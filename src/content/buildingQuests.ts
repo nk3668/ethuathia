@@ -5,7 +5,7 @@
  * building's `unlock` names it with an `objectiveDone` milestone (`exited: true`), so it counts
  * only when the party walks out with the objective done.
  *
- * Quests that open later buildings (the Library, Temple and so on) come with those buildings.
+ * Quests that open later buildings (the Temple, Cartographer and so on) come with those buildings.
  * Original names and text throughout.
  */
 import { defineContract } from './contracts';
@@ -89,4 +89,39 @@ export const CONTRACT_LONG_MUSTER = defineContract({
   reward: { renown: 150 },
   opens: { building: 'building.guild_hall', fromTier: 4 },
   openedText: 'you proved the company can go deep and come home',
+});
+
+/** The folio the Library's stand-in quest asks for (ETH-197). Placed only by that quest, never by loot. */
+export const ITEM_CHAINED_FOLIO = defineItem({
+  id: 'item.chained_folio',
+  name: 'Chained folio',
+  description:
+    'A thick vellum ledger bound in iron boards, a snapped reading chain still bolted to its spine. The guild’s scholars ' +
+    'lost it on the fourth floor and will not open the reading room without it. It is never dropped.',
+  hint: 'An iron-bound guild ledger waiting on the fourth floor.',
+  tags: ['relic', 'contract'],
+  glyph: { ch: '&', color: '#c4a7e7', bold: true },
+  category: 'relic',
+  weight: 5,
+  value: 0,
+});
+
+/**
+ * The Library's stand-in building quest (ETH-197, until named foes arrive in M6, ETH-026): recover a
+ * chained folio from floor 4 and walk back out. Offered once the default 30% share of open buildings'
+ * upgrades is bought (`BUILDING_QUEST_SHARE`), and leaves floors 5–6 for the Library's Tier II quest (ETH-163).
+ */
+export const CONTRACT_CHAINED_FOLIO = defineContract({
+  id: 'contract.chained_folio',
+  name: 'The Chained Folio',
+  description:
+    'A company of scribes left an iron-bound book of field tactics on the fourth floor when a delve went bad. Find it, ' +
+    'carry it, and walk back out of the dungeon with it, and the Library will open its doors. If its bearer falls, the ' +
+    'contract is no longer complete.',
+  hint: 'A scholars’ writ to bring a chained folio of tactics back from the fourth floor and open the Library.',
+  tags: ['contract', 'building'],
+  objective: { kind: 'recover', item: ITEM_CHAINED_FOLIO.id, depth: 4 },
+  reward: { renown: 120 },
+  opens: 'building.library',
+  openedText: 'you brought the chained folio home',
 });

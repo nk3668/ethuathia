@@ -4,7 +4,7 @@
  * result says so for the milestone that opens the building. Fixed seeds and hand-built floors.
  */
 import { describe, expect, it } from 'vitest';
-import { CONTRACT_COLD_ANVIL, CONTRACT_RECOVER_RELIC, ITEM_EMBER_RELIQUARY, ITEM_GUILD_ANVIL } from '../../src/content';
+import { CONTRACT_CHAINED_FOLIO, CONTRACT_COLD_ANVIL, CONTRACT_RECOVER_RELIC, ITEM_CHAINED_FOLIO, ITEM_EMBER_RELIQUARY, ITEM_GUILD_ANVIL } from '../../src/content';
 import { checkInvariants, completedObjectives, createRun, describeObjective, planFloor, runResult, step } from '../../src/sim';
 import type { RunConfig, RunState } from '../../src/sim';
 
@@ -15,6 +15,7 @@ const FLOORS = [
   ['##########', '#<.......#', '##########'],
 ];
 const ANVIL = CONTRACT_COLD_ANVIL.id;
+const FOLIO = CONTRACT_CHAINED_FOLIO.id;
 const RELIC = CONTRACT_RECOVER_RELIC.id;
 
 function run(config: Partial<RunConfig> = {}, depth = 3): RunState {
@@ -75,5 +76,44 @@ describe('The Cold Anvil in a run', () => {
     stepAll(state);
     expect(state.domains.run.end?.outcome).toBe('retreat');
     expect(completedObjectives(runResult(state).extras)).not.toContain(`contract:${ANVIL}`);
+  });
+});
+
+const FOUR_FLOORS = [
+  ['##########', '#<@.....>#', '##########'],
+  ['##########', '#<.....>.#', '##########'],
+  ['##########', '#<.....>.#', '##########'],
+  ['##########', '#<.......#', '##########'],
+];
+const FIVE_FLOORS = [
+  ['##########', '#<@.....>#', '##########'],
+  ['##########', '#<.....>.#', '##########'],
+  ['##########', '#<.....>.#', '##########'],
+  ['##########', '#<.....>.#', '##########'],
+  ['##########', '#<.......#', '##########'],
+];
+
+describe('The Chained Folio in a run (ETH-197)', () => {
+  it('places the chained folio only on floor 4 and words its objective', () => {
+    const state = run({ contracts: [FOLIO], floorTexts: FIVE_FLOORS }, 5);
+    expect(planFloor(state, 'd4').items?.map((i) => i.item.def)).toEqual([ITEM_CHAINED_FOLIO.id]);
+    for (const floor of ['d1', 'd2', 'd3', 'd5']) expect(planFloor(state, floor).items ?? []).toEqual([]);
+    expect(describeObjective(CONTRACT_CHAINED_FOLIO.objective)).toBe('Find the Chained folio on floor 4 and carry it out');
+  });
+
+  it('completes on a walk-out with the folio and awards at-risk Renown', () => {
+    const state = run({ contracts: [FOLIO], floorTexts: FOUR_FLOORS }, 4);
+    stepAll(state);
+    expect(state.domains.run.end?.outcome).toBe('victory');
+    expect(completedObjectives(runResult(state).extras)).toContain(`contract:${FOLIO}`);
+    expect(runResult(state).atRisk.renown).toBeGreaterThanOrEqual(120);
+  });
+
+  it('is not complete if the party turns back before reaching it', () => {
+    const state = run({ contracts: [FOLIO], floorTexts: FOUR_FLOORS }, 4);
+    for (let i = 0; i < 3; i++) step(state, [{ type: 'retreat' }]);
+    stepAll(state);
+    expect(state.domains.run.end?.outcome).toBe('retreat');
+    expect(completedObjectives(runResult(state).extras)).not.toContain(`contract:${FOLIO}`);
   });
 });

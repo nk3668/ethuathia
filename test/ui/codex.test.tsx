@@ -7,9 +7,11 @@ import {
   CLASS_VANGUARD,
   CLASSES,
   CONTENT_KINDS,
+  CONTRACT_CHAINED_FOLIO,
   enchantmentFits,
   FEATURE_DOOR,
   HINT_REQUIRED_KINDS,
+  ITEM_CHAINED_FOLIO,
   ITEM_FLANGED_MACE,
   ITEM_OWL_EYE_RING,
   ITEMS,
@@ -532,6 +534,32 @@ describe('Explain', () => {
     const tip = await screen.findByRole('tooltip');
     expect(tip.textContent).toContain('Works as');
     expect(tip.textContent).toContain('Healing');
+  });
+
+  it('explains The Chained Folio contract and hides/reveals the Chained folio item by discovery (ETH-197)', async () => {
+    const user = userEvent.setup();
+    render(<Explain id={CONTRACT_CHAINED_FOLIO.id} />);
+    await user.tab();
+    const contractTip = await screen.findByRole('tooltip');
+    expect(contractTip.textContent).toContain('Find the Chained folio on floor 4 and carry it out');
+    expect(contractTip.textContent).toContain('OpensLibrary');
+    expect(contractTip.textContent).toContain('Reward120 Renown');
+    cleanup();
+
+    render(<Explain id={ITEM_CHAINED_FOLIO.id} />);
+    await user.tab();
+    const hiddenTip = await screen.findByRole('tooltip');
+    expect(hiddenTip.textContent).toContain('???');
+    expect(hiddenTip.textContent).toContain(ITEM_CHAINED_FOLIO.hint ?? '');
+    expect(hiddenTip.textContent).not.toContain(ITEM_CHAINED_FOLIO.description);
+    cleanup();
+
+    bank({ [ITEM_CHAINED_FOLIO.id]: ['seen'] });
+    render(<Explain id={ITEM_CHAINED_FOLIO.id} />);
+    await user.tab();
+    const seenTip = await screen.findByRole('tooltip');
+    expect(seenTip.textContent).toContain(ITEM_CHAINED_FOLIO.name);
+    expect(seenTip.textContent).toContain(ITEM_CHAINED_FOLIO.description);
   });
 
   it('includes an Enchantments section in the Codex (ETH-044)', () => {
