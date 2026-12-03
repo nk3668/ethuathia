@@ -2,7 +2,7 @@
  * The item actions: `pickup`, `drop` and `use` (ETH-061), `equip` and `unequip` (ETH-043). The AI, behavior rules and a possessed
  * adventurer all go through these, like every other action (docs/ARCHITECTURE.md §2.3).
  */
-import { EQUIP_SLOTS, gearSlots, isEquipSlot, isUsable } from '../../content';
+import { EQUIP_SLOTS, gearSlots, isEquipSlot, isThrown, isUsable } from '../../content';
 import type { EquipSlot } from '../../content';
 import type { ActionRecord } from '../actions';
 import { removeEntity } from '../entities';
@@ -196,6 +196,7 @@ export const ITEMS_ACTIONS: ActionRecord<ItemsRequest> = {
     validate: ({ actor }, { index }) => {
       const entry = inventoryOf(actor)[index];
       if (entry === undefined) return 'There is no such item in the pack';
+      if (isThrown(itemDef(entry))) return `${itemDef(entry).name} is thrown at an enemy, not used`;
       return isUsable(itemDef(entry)) ? null : `${itemDef(entry).name} can't be used`;
     },
     execute: ({ state, actor, emit }, { index }) => {

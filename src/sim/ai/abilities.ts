@@ -3,15 +3,16 @@
  * this target right now". Tactics and rule actions ask for a tag, never for a class, a spell or an
  * item, so a new class only has to tag its abilities to work with every option.
  *
- * Sources today are the usable items in the actor's pack. Class abilities and wands join them
- * (ETH-037, ETH-195) by adding another source kind to `TaggedSource` and another branch in
+ * Sources today are the usable items in the actor's pack: drunk, read or eaten on the user, or
+ * thrown at an enemy (ETH-195). Class abilities and wands join them
+ * (ETH-037) by adding another source kind to `TaggedSource` and another branch in
  * `candidates`; callers don't change.
  *
  * Secrecy (docs/ARCHITECTURE.md §11.6): an item whose type is still unidentified is never a
  * source, because its tags would give away what it is. The resolver reads only what the party
  * knows, so it answers the same whatever an unidentified item really is.
  */
-import { abilityTagsText, healAmount } from '../../content';
+import { abilityTagsText, healAmount, isThrown, THROW_RANGE } from '../../content';
 import type { AbilityTag, ItemDef } from '../../content';
 import { isInstanceTypeKnown } from '../items/identify';
 import { itemDef } from '../items/instance';
@@ -44,14 +45,18 @@ export type SourceFilter = (item: ItemInstance, def: ItemDef) => boolean;
 /** The sources of `tag` the actor can use on `target` right now, in pack order. */
 export function sourcesByTag(ctx: AiCtx, tag: AbilityTag, target?: Entity, filter?: SourceFilter): TaggedSource[] {
   const { state, actor } = ctx;
-  // Items act on their user only: nothing reaches another target until a ranged source exists.
-  // TODO(ETH-193, ETH-195): sources that reach allies or enemies must be returned here.
-  if (target !== undefined && target.id !== actor.id) return [];
+  // Items act on their user (the actor, or no target) or, thrown (ETH-195), on an enemy within `THROW_RANGE`.
+  // Nothing reaches an ally yet: that arrives with class abilities (M4). The caller checks the enemy is in sight.
+  const onSelf = target === undefined || target.id === actor.id;
+  if (!onSelf && (target.actor === undefined || target.actor.hp <= 0 || target.actor.faction === actor.actor.faction || target.floor !== actor.floor)) return [];
+  if (!onSelf && Math.max(Math.abs(target.pos.x - actor.pos.x), Math.abs(target.pos.y - actor.pos.y)) > THROW_RANGE) return [];
   const found: TaggedSource[] = [];
   for (const [index, item] of inventoryOf(actor).entries()) {
     if (!isInstanceTypeKnown(state, item)) continue;
     const def = itemDef(item);
     if (!(def.abilityTags ?? []).includes(tag)) continue;
+    // A thrown item is for an enemy, never for the user (`act.use_ability` must not quaff a Thunderpod).
+    if (isThrown(def) === onSelf) continue;
     if (filter !== undefined && !filter(item, def)) continue;
     const power = tag === 'heal' ? healAmount(def) : 0;
     found.push({ kind: 'item', index, item, def, power, reason: `${itemName(state, item, actor)} (${abilityTagsText(def.abilityTags).toLowerCase()})` });

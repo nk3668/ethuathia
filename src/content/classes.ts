@@ -59,6 +59,11 @@ export interface ClassDef extends Def {
    * fit the slot of the piece it replaces. A class that has a `kit` names an upgrade for each of its two pieces (a kit with no armor needs only the weapon).
    */
   readonly kitUpgrade?: { readonly weapon?: string; readonly defense?: string };
+  /**
+   * Consumables every adventurer of the class carries from the start, one of each (ETH-195): known on
+   * sight and never sold, like start stock. Unlike `kit` they are not worn, so they may be any usable item.
+   */
+  readonly supplies?: readonly string[];
   /** The class's Apprentice Trinket (ETH-188): a ring or amulet worn from the start as kit. Required of every class with a `kit`. */
   readonly trinket?: string;
   /** The class's default Forge Stamp (ETH-188), used for random recruits and a slot left on the default. Required of every class with a `kit`. */
@@ -185,10 +190,12 @@ export const CLASS_KIND: ContentKind<ClassDef> = {
     kitUpgrade: z.strictObject({ weapon: z.string().min(1).optional(), defense: z.string().min(1).optional() }).optional(),
     trinket: z.string().min(1).optional(),
     stamp: z.enum(STAMP_IDS).optional(),
+    supplies: z.array(z.string().min(1)).min(1, 'supplies list at least one item (leave it out for none)').optional(),
     tactics: picksSchema.optional(),
   }),
   refs: (def) => [
     ...(def.kit ?? []).map((id, i) => ({ path: `kit[${i}]`, kind: 'item' as const, id })),
+    ...(def.supplies ?? []).map((id, i) => ({ path: `supplies[${i}]`, kind: 'item' as const, id })),
     ...(['weapon', 'defense'] as const).flatMap((part) => {
       const id = def.kitUpgrade?.[part];
       return id === undefined ? [] : [{ path: `kitUpgrade.${part}`, kind: 'item' as const, id }];
@@ -277,6 +284,8 @@ export const CLASS_LOREKEEPER = defineClass({
     grit: { min: 1, max: 1, chance: 0.75 },
   },
   kit: ['item.ashwood_staff', 'item.quilted_jerkin'],
+  // Tools of a scholar who would rather keep a fight at a distance (ETH-195): a stun and a slow to throw.
+  supplies: ['item.thunderpod', 'item.hobbling_tar'],
   kitUpgrade: { weapon: 'item.ironshod_staff', defense: 'item.scribes_coat' },
   trinket: 'item.hearthstone_amulet',
   stamp: 'warding',

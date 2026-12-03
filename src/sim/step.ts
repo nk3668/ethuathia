@@ -16,6 +16,7 @@ import { applyCommand } from './commands';
 import type { Command } from './commands';
 import { runStepEnd, runTurnEnd, runTurnStart } from './domains';
 import { statValue } from './stats/getStat';
+import { disablingStatus } from './stats/statuses';
 import type { Emit, SimEvent } from './events';
 import { perceive } from './perception';
 import { announceStart, runOver, settleRun } from './run/end';
@@ -80,7 +81,7 @@ export function step(state: RunState, commands: readonly Command[], options: Ste
     for (const actor of scheduledActors(state)) {
       // An earlier action this pass may have removed or disabled it.
       if (!canActIn(state, state.entities[actor.id]) || actor.actor.energy < ENERGY_THRESHOLD) continue;
-      if (awaitsPlayer(actor)) {
+      if (awaitsPlayer(actor) && disablingStatus(actor) === null) {
         // Wait for the player's command; what the adventurer sees now is what they decide on.
         perceive(state, actor.id);
         held = true;
@@ -117,6 +118,16 @@ function takeTurn(state: RunState, actor: ActorEntity, decide: Decide, emit: Emi
   runTurnStart({ state, actor, emit, events });
   if (state.entities[actor.id] === undefined || actor.actor.hp <= 0) {
     delete actor.actor.queued;
+    return;
+  }
+  // A stunned actor (ETH-195) loses the turn: whatever was queued is dropped, and the status still ticks down below.
+  const stun = disablingStatus(actor);
+  if (stun !== null) {
+    delete actor.actor.queued;
+    emit({ type: 'turnLost', actor: actor.id, status: stun });
+    actor.actor.energy -= ENERGY_THRESHOLD;
+    runTurnEnd({ state, actor, emit, events });
+    if (inParty && state.entities[actor.id] !== undefined) perceive(state, actor.id);
     return;
   }
   let request = actor.actor.queued;

@@ -40,6 +40,7 @@ const AVOIDS = 'tactic.avoids_combat';
 const FINISHER = 'tactic.finisher';
 const BODYGUARD = 'tactic.bodyguard';
 const CURIOUS = 'tactic.curious';
+const SOFTENS = 'tactic.softens_targets';
 
 const member = (name: string, tactics: Partial<TacticPicks> = {}): AdventurerConfig => ({ name, classId: 'class.reaver', raceId: 'race.human', tactics });
 
@@ -72,9 +73,9 @@ function foe(state: RunState, x: number, y: number, hp?: number): ActorEntity {
 }
 
 describe('habit content', () => {
-  it('passes the game checks and lists the six M3 habits', () => {
+  it('passes the game checks and lists the M3 habits (Softens targets joined with ETH-195)', () => {
     expect(checkGame()).toEqual([]);
-    expect(tacticsOn('habit').map((t) => t.id).sort()).toEqual([AVOIDS, BODYGUARD, CURIOUS, FINISHER, HUNTER, QUICK, SPARING].sort());
+    expect(tacticsOn('habit').map((t) => t.id).sort()).toEqual([AVOIDS, BODYGUARD, CURIOUS, FINISHER, HUNTER, QUICK, SOFTENS, SPARING].sort());
   });
 
   it('makes Quick to quaff and Sparing one exclusive pair, and Avoids combat and Finisher another', () => {

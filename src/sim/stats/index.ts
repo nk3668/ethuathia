@@ -63,7 +63,7 @@ export {
 export { combatValue, exactText, roundedText } from './combatValue';
 export { baseSourceId, groupLabel, groupStatParts } from './groupParts';
 export type { StatPartGroup } from './groupParts';
-export { applyStatus, ensureStats, removeStatus, resistedTurns, tickStatuses } from './statuses';
+export { applyStatus, disablingStatus, ensureStats, removeStatus, resistedTurns, tickStatuses } from './statuses';
 export type { StatusApplyMode } from './statuses';
 export { fireTrigger, MAX_TRIGGER_DEPTH, runEffect, runEffects } from './effects';
 export { attachBundle, detachBundles } from './bundles';
@@ -156,6 +156,10 @@ export type StatsEvent =
   | { type: 'statusExpired'; actor: EntityId; status: string }
   /** A status was taken off early (a cure). */
   | { type: 'statusRemoved'; actor: EntityId; status: string }
+  /** A status could not land because one of its `blockedBy` statuses is active (a second stun right after the first, ETH-195). `by` is that blocking status. */
+  | { type: 'statusResisted'; actor: EntityId; status: string; by: string }
+  /** The holder of a `disables` status (stun) lost its turn (ETH-195). */
+  | { type: 'turnLost'; actor: EntityId; status: string }
   /** An effect restored `amount` HP. `source` is the content id it came from (a status, an item). */
   | { type: 'healed'; actor: EntityId; amount: number; source: string }
   /** An effect took `amount` HP. `source` is the content id it came from. */

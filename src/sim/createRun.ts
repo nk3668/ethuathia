@@ -104,6 +104,9 @@ export function createRun(config: RunConfig, seed: number): RunState {
       ...(stamp === undefined ? {} : { stamp }),
     });
     for (const id of worn) identifyType(state, id);
+    // The class's consumable supplies (ETH-195): one of each, known on sight and never sold.
+    const supplies = CLASSES.has(member.classId) ? CLASSES.get(member.classId).supplies : undefined;
+    if (supplies !== undefined) giveStock(state, entity, supplies.map((item) => ({ item, qty: 1 })));
     state.party.push(entity.id);
   });
   // Start perks (ETH-159): kinds known from the first turn, and starting items for the first member or for each.

@@ -19,7 +19,7 @@
  */
 import { Grid } from '../../core';
 import type { Pos } from '../../core';
-import { ENCHANTMENTS, gearSlots, isEquipSlot, isUsable, ITEMS } from '../../content';
+import { ENCHANTMENTS, gearSlots, isEquipSlot, isThrown, isUsable, ITEMS } from '../../content';
 import type { EquipSlot, StartEnchantPiece, StartKnownCategory } from '../../content';
 import type { CommandRecord } from '../commands';
 import type { RunTracker, SimDomain, SnapshotCtx, TurnCtx } from '../domain';
@@ -300,7 +300,8 @@ export function itemsSnapshot({ state, floor }: SnapshotCtx): ItemsSnapshot {
           qty: item.qty,
           weight: itemWeight(item),
           value: itemValue(state, item),
-          usable: isUsable(itemDef(item)),
+          // A thrown item is not "used" (the `use` action refuses it), so a possessed player gets no Use button for it.
+          usable: isUsable(itemDef(item)) && !isThrown(itemDef(item)),
           ...scalingField(e, item),
           ...(identified ? {} : { unidentified: true as const }),
           ...(typeKnown ? {} : { typeUnknown: true as const }),

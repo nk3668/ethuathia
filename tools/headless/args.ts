@@ -49,6 +49,8 @@ export interface SimArgs {
   recruits: boolean;
   /** The one habit every adventurer carries (`--habit`, ETH-194); null is none. */
   habit: string | null;
+  /** The role every adventurer plays (`--role`, ETH-195); null is each class's own. */
+  role: string | null;
   /** Worker threads to run seeds on (`--jobs`); 1 is a serial run. Doesn't change the results. */
   jobs: number;
   /** Write the report as JSON to this file (`--json`). */
@@ -62,7 +64,7 @@ export interface SimArgs {
 
 export const USAGE = `Usage: npm run sim -- [--seeds N] [--from S] [--cap T] [--party P]
                       [--preset fresh|progressed] [--upgrades id1,id2,...] [--rules baseline|cautious] [--opt-ins on|off]
-                      [--class ID | --race ID | --recruits] [--contract ID] [--stance ID] [--formation ID] [--habit ID] [--omens id:rank,...]
+                      [--class ID | --race ID | --recruits] [--contract ID] [--stance ID] [--formation ID] [--habit ID] [--role ID] [--omens id:rank,...]
                       [--party-sweep] [--pacing] [--jobs N] [--json FILE] [--compare REF | --baseline FILE]
 
 Runs N seeded runs headlessly, each until the party settles on the bottom floor or the cap is
@@ -87,6 +89,7 @@ above the bottom or trigger stuck detection are listed at the end.
   --omens ID:RANK,...     Omens switched on, each at a rank, e.g. deep_surge:3,omen.cursed_hoards:2 (default none). They need
                           not be unlocked in the town, so a sweep can measure one in isolation
   --habit ID              give every adventurer one habit, e.g. treasure_hunter or tactic.treasure_hunter (default none)
+  --role ID               give every adventurer one role, e.g. controller or tactic.controller (default: each class's own)
   --recruits              field the party the Prepare screen gives a new player: random recruits from the
                           available classes and races, drawn from each seed (--party sets the size), and add
                           a per-class and per-race breakdown to the report (not with --class or --race)
@@ -124,6 +127,14 @@ function parseContentId(flag: string, kind: 'class' | 'race', raw: string | unde
   const id = raw.includes('.') ? raw : `${kind}.${raw}`;
   if (registry.has(id)) return id;
   throw new Error(`${flag} "${raw}" is not a ${kind}. Available: ${registry.all().map((d) => d.id).join(', ')}`);
+}
+
+/** Reads `--role`: a role option id, with or without the `tactic.` prefix. */
+function parseRole(raw: string | undefined): string | null {
+  if (raw === undefined) return null;
+  const id = raw.includes('.') ? raw : `tactic.${raw}`;
+  if (TACTICS.has(id) && TACTICS.get(id).axis === 'role') return id;
+  throw new Error(`--role "${raw}" is not a role. Available: ${tacticsOn('role').map((d) => d.id).join(', ')}`);
 }
 
 /** Reads `--habit`: a habit option id, with or without the `tactic.` prefix. */
@@ -206,6 +217,7 @@ export function parseSimArgs(argv: readonly string[]): SimArgs {
       omens: { type: 'string' },
       recruits: { type: 'boolean' },
       habit: { type: 'string' },
+      role: { type: 'string' },
       'party-sweep': { type: 'boolean' },
       pacing: { type: 'boolean' },
       jobs: { type: 'string' },
@@ -244,6 +256,7 @@ export function parseSimArgs(argv: readonly string[]): SimArgs {
     omens: parseOmens(values.omens),
     recruits: values.recruits ?? false,
     habit: parseHabit(values.habit),
+    role: parseRole(values.role),
     partySweep: values['party-sweep'] ?? false,
     pacing: values.pacing ?? false,
     jobs: int('--jobs', values.jobs, defaultJobs(), 1, MAX_JOBS),

@@ -16,12 +16,13 @@ import { defShape, glyphSchema, positiveInt } from './schema';
 import type { Glyph } from './schema';
 
 /** Every item category, in Codex order. */
-export const ITEM_CATEGORIES = ['potion', 'scroll', 'food', 'weapon', 'armor', 'jewelry', 'relic', 'gold', 'junk'] as const;
+export const ITEM_CATEGORIES = ['potion', 'flask', 'scroll', 'food', 'weapon', 'armor', 'jewelry', 'relic', 'gold', 'junk'] as const;
 export type ItemCategory = (typeof ITEM_CATEGORIES)[number];
 
 /** How each category reads: the Codex group, and the verb used when an adventurer uses one. */
 export const ITEM_CATEGORY_INFO: Readonly<Record<ItemCategory, { readonly label: string; readonly verb: string }>> = {
   potion: { label: 'Potions', verb: 'quaffs' },
+  flask: { label: 'Thrown items', verb: 'throws' },
   scroll: { label: 'Scrolls', verb: 'reads' },
   food: { label: 'Food', verb: 'eats' },
   weapon: { label: 'Weapons', verb: 'uses' },
@@ -208,6 +209,14 @@ export const ITEM_KIND: ContentKind<ItemDef> = {
       message: 'a usable item needs at least one ability tag, and an item that cannot be used may not have any',
       path: ['abilityTags'],
     })
+    .refine((d) => isThrown(d as unknown as ItemDef) === (d.abilityTags ?? []).includes('ranged'), {
+      message: 'an item is thrown (all its effects land on the other party) exactly when it has the ranged ability tag',
+      path: ['abilityTags'],
+    })
+    .refine((d) => isThrown(d as unknown as ItemDef) === (d.category === 'flask'), {
+      message: 'thrown items are in the flask category, and flasks are thrown',
+      path: ['category'],
+    })
     .refine((d) => (d.loot?.qty?.max ?? 1) <= (d.stack ?? 1), {
       message: 'a loot pile must fit in one stack',
       path: ['loot', 'qty', 'max'],
@@ -241,6 +250,19 @@ export function isJunk(def: ItemDef): boolean {
 /** True if using the item does something: its bundle has effects to run. */
 export function isUsable(def: ItemDef): boolean {
   return (def.bundle?.effects?.length ?? 0) > 0;
+}
+
+/** How far, in tiles, an adventurer can throw something at a foe it can see (ETH-195). */
+export const THROW_RANGE = 5;
+
+/**
+ * True if the item is thrown at an enemy rather than used on its user (ETH-195): it has effects, and
+ * every one of them lands on the other party (`to: 'other'`). Such an item is used with the `throw`
+ * action, never `use`.
+ */
+export function isThrown(def: ItemDef): boolean {
+  const effects = def.bundle?.effects ?? [];
+  return effects.length > 0 && effects.every((e) => e.to === 'other');
 }
 
 /** HP the item's use restores to its user (its `heal` effects on `self`), 0 if none. */
