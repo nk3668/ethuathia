@@ -48,7 +48,8 @@ export function playablePicks(profile: Profile, picks: Partial<AdventurerPicks> 
       if ((TACTICS.get(id).exclusiveWith ?? []).some((other) => habits.includes(other))) continue;
       habits.push(id);
     }
-    out.habits = habits;
+    // An empty list the player chose stays empty (no habits); a list that filtered down to nothing is dropped, so the class default applies.
+    if (habits.length > 0 || picks.habits.length === 0) out.habits = habits;
   }
   return Object.keys(out).length === 0 ? undefined : out;
 }

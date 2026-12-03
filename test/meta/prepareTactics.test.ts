@@ -47,7 +47,11 @@ describe('playablePicks', () => {
 
   it('keeps playable picks and drops unknown, wrong-axis and locked ones', () => {
     expect(playablePicks(profile, { role: 'tactic.healer', range: 'tactic.healer', focus: 'tactic.nope' })).toEqual({ role: 'tactic.healer' });
-    expect(playablePicks(profile, { habits: ['tactic.finisher'] })).toEqual({ habits: [] });
+    // Every habit dropped: the class default applies, so habits is left out.
+    expect(playablePicks(profile, { habits: ['tactic.finisher'] })).toBeUndefined();
+    expect(playablePicks(profile, { role: 'tactic.healer', habits: ['tactic.finisher', 'tactic.nope'] })).toEqual({ role: 'tactic.healer' });
+    // An empty list the player chose is kept: no habits at all.
+    expect(playablePicks(profile, { habits: [] })).toEqual({ habits: [] });
   });
 
   it('cuts habits to the slots and drops repeats and exclusive pairs, in pick order', () => {
