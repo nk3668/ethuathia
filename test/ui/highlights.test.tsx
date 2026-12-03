@@ -37,6 +37,7 @@ const names = (id: EntityId) => (id === 1 ? 'Mira' : `#${id}`);
 const SNAPSHOT: Snapshot = {
   turn: 10,
   seed: 1,
+  habitSlots: 1,
   floor: {
     id: 'f1',
     depth: 1,
@@ -62,6 +63,7 @@ const SNAPSHOT: Snapshot = {
       mp: 0,
       maxMp: 0,
       intent: null,
+      tactics: null,
       possessed: false,
       awaitingInput: false,
     },

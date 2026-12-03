@@ -38,6 +38,7 @@ const member = (id: EntityId, name: string, hp: number): Snapshot['party'][numbe
   mp: 3,
   maxMp: 5,
   intent: { rule: { set: 'baseline', index: 2 }, action: 'explore', detail: 'Explore: heading for unexplored ground' },
+  tactics: null,
   possessed: false,
   awaitingInput: false,
 });
@@ -45,6 +46,7 @@ const member = (id: EntityId, name: string, hp: number): Snapshot['party'][numbe
 const SNAPSHOT: Snapshot = {
   turn: 4812,
   seed: 1,
+  habitSlots: 1,
   floor: {
     id: 'f1',
     depth: 3,

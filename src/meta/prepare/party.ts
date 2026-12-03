@@ -6,8 +6,8 @@
  * Picking named adventurers from a roster joins this section with the roster (M5).
  */
 import { z } from 'zod';
-import { CLASSES, generateText, GRAMMAR_ADVENTURER_NAME, isStampId, STAMP_IDS } from '../../content';
-import type { StampId } from '../../content';
+import { CLASSES, generateText, GRAMMAR_ADVENTURER_NAME, isStampId, STAMP_IDS, TACTICS } from '../../content';
+import type { AdventurerPicks, StampId } from '../../content';
 import { idSchema } from '../../content/schema';
 import { textRng } from '../../core';
 import type { Profile } from '../profile';
@@ -15,6 +15,7 @@ import { capacity, profileGrants } from '../upgrades';
 import { availableClasses, availableRaces, teaserClasses, teaserRaces } from './available';
 import { defineRunChoice } from './choice';
 import type { BuildCtx } from './choice';
+import { isTacticAvailable, playablePicks } from './tacticPicks';
 
 /** Party slots before any Guild Hall upgrade. */
 export const BASE_PARTY_SIZE = 1;
@@ -28,11 +29,19 @@ export interface RecruitPick {
   readonly raceId: string | null;
   /** The Forge Stamp (ETH-188) for this slot's kit; `null` is the class's default. Only used once the Smithy's Forge Stamps are owned. */
   readonly stamp?: StampId | null;
+  /**
+   * This slot's own tactics picks (ETH-196), used only while the slot names a class; any axis left
+   * out plays the class's default. Picks the profile can't play are dropped at the run's start.
+   */
+  readonly tactics?: Partial<AdventurerPicks>;
 }
 
 export interface PartyChoice {
   /** Slot `i`'s pick. Slots past the end of the list are random recruits. */
   readonly slots: readonly RecruitPick[];
+  /** The party's stance and formation (ETH-196). Left out, the neutral defaults. */
+  readonly stance?: string;
+  readonly formation?: string;
 }
 
 export const RANDOM_PICK: RecruitPick = { classId: null, raceId: null };
@@ -42,6 +51,11 @@ const pickSchema = z.object({
   raceId: idSchema('race').nullable(),
   // A save from before Forge Stamps has no stamp; a stamp that is no longer known reads as the default.
   stamp: z.enum(STAMP_IDS).nullable().optional().catch(null),
+  // A save from before the tactics panel has none; a malformed one reads as none.
+  tactics: z
+    .object({ role: z.string().optional(), range: z.string().optional(), focus: z.string().optional(), habits: z.array(z.string()).optional() })
+    .optional()
+    .catch(undefined),
 });
 
 /** True if the profile owns the Smithy's Forge Stamps (ETH-188): the stamp select shows and stamps are applied. */
@@ -101,12 +115,28 @@ export function fillParty({ profile, seed, rng, config }: BuildCtx, slots: reado
     const name = recruitName(seed, i, config.party.map((m) => m.name));
     // Forge Stamps (ETH-188): the slot's pick, else the class's default, resolved here so the sim sees one id. No RNG is drawn.
     const stamp = ownsStamps(profile) ? (isStampId(pick.stamp) ? pick.stamp : CLASSES.get(classId).stamp) : undefined;
-    config.party.push({ name, classId, raceId, ...(stamp === undefined ? {} : { stamp }) });
+    // The slot's own tactics (ETH-196) count only for a class the player chose; a random recruit plays its class default.
+    const tactics = pick.classId !== null && classId === pick.classId ? playablePicks(profile, pick.tactics) : undefined;
+    config.party.push({ name, classId, raceId, ...(stamp === undefined ? {} : { stamp }), ...(tactics === undefined ? {} : { tactics }) });
   }
 }
 
 export const PARTY_CHOICE = defineRunChoice<PartyChoice>({
-  schema: z.object({ slots: z.array(pickSchema).max(MAX_PARTY_SIZE) }),
+  schema: z.object({
+    slots: z.array(pickSchema).max(MAX_PARTY_SIZE),
+    stance: z.string().optional().catch(undefined),
+    formation: z.string().optional().catch(undefined),
+  }),
   init: () => ({ slots: [] }),
-  apply: (ctx, choice) => fillParty(ctx, choice.slots, partySize(ctx.profile)),
+  apply: (ctx, choice) => {
+    fillParty(ctx, choice.slots, partySize(ctx.profile));
+    // The party's stance and formation (ETH-196): an unknown, wrong-axis or locked pick plays the default.
+    const playable = (axis: 'stance' | 'formation', id: string | undefined) =>
+      id !== undefined && TACTICS.has(id) && TACTICS.get(id).axis === axis && isTacticAvailable(ctx.profile, id) ? id : undefined;
+    const stance = playable('stance', choice.stance);
+    const formation = playable('formation', choice.formation);
+    if (stance !== undefined || formation !== undefined) {
+      ctx.config.tactics = { ...(stance === undefined ? {} : { stance }), ...(formation === undefined ? {} : { formation }) };
+    }
+  },
 });

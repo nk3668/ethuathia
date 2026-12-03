@@ -2,14 +2,14 @@
 id: ETH-196
 title: Tactics panel, party-card intent and the Prepare tactics column
 type: feature
-status: idea
+status: in-progress
 priority: P1
 milestone: M3
 epic: behavior-rules
 size: M
 depends_on: [ETH-162]
 created: 2026-11-25
-updated: 2026-11-25
+updated: 2026-12-03
 ---
 
 ## Summary
@@ -31,3 +31,4 @@ Swapping tactics mid-run is the main way to interact during a run (`CLAUDE.md` Â
 
 ## Log
 - 2026-11-25: Created from the tactics design (Nate, 2026-11-25).
+- 2026-12-03: Started. Design call to confirm with Nate: an option unlocked in Town during a run is pickable at once, while habit slots stay at the run's config value (the sim enforces them).

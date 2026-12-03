@@ -11,7 +11,8 @@ import type { Pos } from '../core';
 import { getFloor } from './entities';
 import { explored, getMemory, partyVisible } from './perception';
 import type { Explored } from './perception';
-import type { Intent } from './ai/types';
+import { MAX_HABITS } from '../content';
+import type { Intent, TacticPicks } from './ai/types';
 import type { DomainSnapshots } from './domain';
 import { domainSnapshots } from './domains';
 import type { EntityId, Faction, FeaturePart, FloorId, RunState } from './state';
@@ -92,6 +93,8 @@ export interface PartyMemberView {
   maxMp: number;
   /** The rule behind its current goal, shown as its intent; `null` before its first decision. */
   intent: Intent | null;
+  /** Its tactics picks (ETH-196): the party's stance and formation and its own role, range, focus and habits; `null` for an actor with none. */
+  tactics: TacticPicks | null;
   /** True while the player possesses it (ETH-066). */
   possessed: boolean;
   /** True when it is possessed and its turn is waiting for the player's command. */
@@ -106,6 +109,8 @@ export interface Snapshot {
   floor: FloorView;
   /** The party, in party order, including members who have died but are still in the state. */
   party: PartyMemberView[];
+  /** How many habits each adventurer may carry this run (`RunConfig.habitSlots`, ETH-194), for the tactics panel. */
+  habitSlots: number;
   /**
    * Each domain's slice, keyed by domain (`snapshot.domains.combat`), from its snapshot builder.
    * Per-member data goes in a domain's slice keyed by entity id, not in `PartyMemberView`.
@@ -125,6 +130,7 @@ export function snapshot(state: RunState, view: ViewOptions = {}): Snapshot {
     seed: state.seed,
     floor: floorView(state, floor),
     party: state.party.flatMap((id) => memberView(state, id)),
+    habitSlots: state.config.habitSlots ?? MAX_HABITS,
     domains: domainSnapshots({ state, floor }),
   };
 }
@@ -200,6 +206,7 @@ function memberView(state: RunState, id: EntityId): PartyMemberView[] {
     mp: actor.mp,
     maxMp: statValue(state, e, 'mp'),
     intent: intent ? clonePlain(intent) : null,
+    tactics: e.ai?.tactics === undefined ? null : clonePlain(e.ai.tactics),
     possessed: e.ai?.possessed === true,
     awaitingInput: e.ai?.possessed === true && actor.hp > 0 && actor.queued === undefined,
   };

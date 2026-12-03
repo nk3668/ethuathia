@@ -25,6 +25,7 @@ const member = (id: EntityId, name: string, alive: boolean): Snapshot['party'][n
   mp: 0,
   maxMp: 0,
   intent: null,
+  tactics: null,
   possessed: false,
   awaitingInput: false,
 });
@@ -33,6 +34,7 @@ function snapshotWith(party: Snapshot['party']): Snapshot {
   return {
     turn: 1,
     seed: 1,
+    habitSlots: 1,
     floor: {
       id: 'f1',
       depth: 1,
