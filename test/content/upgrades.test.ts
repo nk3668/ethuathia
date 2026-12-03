@@ -71,6 +71,7 @@ describe('upgrade node content', () => {
     expect(BUILDINGS.all().map((b) => [b.id, b.kind])).toEqual([
       ['building.guild_hall', 'foundations'],
       ['building.smithy', 'foundations'],
+      ['building.library', 'tactics'],
     ]);
   });
 

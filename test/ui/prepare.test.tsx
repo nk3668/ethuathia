@@ -99,7 +99,8 @@ describe('PrepareScreen', () => {
     expect(town.getByText('Extraction Drills')).toBeTruthy();
 
     const contracts = within(screen.getByTestId('prepare-contracts'));
-    expect(contracts.getAllByText(/\+10% Guild/)).toHaveLength(3);
+    // Four non-hidden contracts: Recover the relic, The Cold Anvil, The Long Muster (locked) and The Chained Folio (locked).
+    expect(contracts.getAllByText(/\+10% Guild/)).toHaveLength(4);
   });
 
   it('says why a run could not start', () => {
