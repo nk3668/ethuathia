@@ -1,0 +1,150 @@
+import { EQUIP_SLOT_INFO, gearSlots, ITEM_CATEGORY_INFO, ITEMS } from '../../content';
+import type { ActionRequest, EntityId, InventoryView } from '../../sim';
+import { Explain } from '../codex/Explain';
+import { runKeyAction } from '../input/useKeymap';
+import { Button, Tooltip } from '../kit';
+import { useSimStore } from '../stores/simStore';
+import styles from './PartyColumn.module.css';
+
+/** True if the item def `def` can be worn (ETH-043). */
+function wearable(def: string): boolean {
+  return ITEMS.has(def) && gearSlots(ITEMS.get(def)).length > 0;
+}
+
+/** Sends `action` as the possessed adventurer's next move (ETH-066). */
+function act(action: ActionRequest): void {
+  runKeyAction({ type: 'act', action });
+}
+
+/** Joins an item's state note (ETH-044) and weapon scaling note (ETH-082) for `Explain`. */
+function itemNote(stateNote?: string, scaling?: string, locked?: string): string | undefined {
+  // Scaling changes are exact (+1.4); the damage total they feed is rounded in combat (ETH-181).
+  const scalingNote = scaling === undefined ? undefined : `${scaling} (the total is rounded to a whole number in combat).`;
+  const parts = [stateNote, scalingNote, locked].filter((s): s is string => s !== undefined && s !== '');
+  return parts.length === 0 ? undefined : parts.join(' ');
+}
+
+/** A small pack button for a possessed adventurer's item actions, with a tooltip saying what it does (or why it is disabled). */
+function PackAction({
+  label,
+  hint,
+  disabledReason,
+  onClick,
+}: {
+  label: string;
+  hint: string;
+  disabledReason?: string;
+  onClick(): void;
+}) {
+  if (disabledReason !== undefined) {
+    return (
+      <Button variant="ghost" className={styles.packAction} disabledReason={disabledReason} onClick={onClick}>
+        {label}
+      </Button>
+    );
+  }
+  return (
+    <Tooltip content={hint}>
+      <Button variant="ghost" className={styles.packAction} onClick={onClick}>
+        {label}
+      </Button>
+    </Tooltip>
+  );
+}
+
+/**
+ * The selected member's pack (ETH-061): weight carried against the Carry stat, the party's gold,
+ * then one line per stack with an `Explain` tooltip. The selector returns one string, so the list
+ * only re-renders when the pack or the gold changes. While the member is possessed (ETH-066),
+ * gear gets Equip and Take off buttons and usable items a Use button, each spending its turn.
+ */
+export function Pack({ id, possessed }: { id: EntityId; possessed: boolean }) {
+  const key = useSimStore((s) => {
+    const items = s.snapshot?.domains.items;
+    const pack = items?.members[id];
+    return pack === undefined ? '' : JSON.stringify({ gold: items?.gold ?? 0, ...pack });
+  });
+  if (key === '') return null;
+  const pack = JSON.parse(key) as InventoryView & { gold: number };
+  const over = pack.weight > pack.carry;
+  return (
+    <section className={styles.pack} aria-label="Pack">
+      <p className={styles.packHeader}>
+        <Tooltip content="Weight carried, and the Carry stat. Over it, the least valuable things get dropped.">
+          <span tabIndex={0} data-over={over || undefined}>
+            Pack {pack.weight}/{pack.carry}
+            {over && ' (overloaded)'}
+          </span>
+        </Tooltip>
+        <Tooltip content="The party's gold this run, for merchants.">
+          <span tabIndex={0}>
+            <span aria-hidden="true">$ </span>
+            {pack.gold} gold
+          </span>
+        </Tooltip>
+      </p>
+      {pack.equipped.length > 0 && (
+        <ul className={styles.packList} aria-label="Worn">
+          {pack.equipped.map((worn) => (
+            <li key={worn.slot} className={styles.packRow}>
+              <span>
+                <span className={styles.packSlot}>{EQUIP_SLOT_INFO[worn.slot].label}: </span>
+                <Explain id={worn.def} name={worn.name} note={itemNote(worn.stateNote, worn.scaling, worn.locked)} />
+                {worn.locked !== undefined && <span className={styles.packSlot}> (slot locked: cursed)</span>}
+              </span>
+              {possessed && (
+                <PackAction
+                  label={worn.cursed === true ? 'Cursed' : 'Take off'}
+                  disabledReason={
+                    worn.cursed === true
+                      ? (worn.locked ?? `${worn.name} is cursed and cannot be removed until uncursed.`)
+                      : undefined
+                  }
+                  hint={`Take off ${worn.name} and put it in the pack. Spends the turn.`}
+                  onClick={() => act({ id: 'unequip', slot: worn.slot })}
+                />
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {pack.items.length === 0 ? (
+        <p className={styles.packEmpty}>Nothing carried.</p>
+      ) : (
+        <ul className={styles.packList}>
+          {pack.items.map((item, i) => {
+            const categoryLabel = ITEMS.has(item.def) ? ITEM_CATEGORY_INFO[ITEMS.get(item.def).category].label : 'Item';
+            return (
+              <li key={`${item.def}-${i}`} className={styles.packRow}>
+                <span>
+                  <Explain
+                    id={item.def}
+                    name={item.name}
+                    note={itemNote(item.stateNote, item.scaling)}
+                    unidentified={item.typeUnknown === true ? { name: item.name, category: categoryLabel } : undefined}
+                  />
+                  {item.qty > 1 && <span className={styles.packQty}> ×{item.qty}</span>}
+                </span>
+                {possessed && wearable(item.def) && (
+                  <PackAction
+                    label="Equip"
+                    hint={`Put on ${item.name}; whatever was worn there goes into the pack. Spends the turn.`}
+                    onClick={() => act({ id: 'equip', index: i })}
+                  />
+                )}
+                {possessed && item.usable && (
+                  <PackAction
+                    label="Use"
+                    hint={`Use one ${item.name}. Spends the turn.`}
+                    onClick={() => act({ id: 'use', index: i })}
+                  />
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
