@@ -140,3 +140,10 @@ export const PARTY_CHOICE = defineRunChoice<PartyChoice>({
     }
   },
 });
+
+/** `pick` without its own tactics (ETH-196): when the class changes, picks made for the old class no longer apply. */
+export function withoutTactics(pick: RecruitPick): RecruitPick {
+  const { tactics, ...rest } = pick;
+  void tactics;
+  return rest;
+}

@@ -59,7 +59,7 @@ beforeEach(() => {
   window.matchMedia = (query: string) =>
     ({ matches: false, media: query, addEventListener: () => undefined, removeEventListener: () => undefined }) as unknown as MediaQueryList;
   useSimStore.getState().reset();
-  useUiStore.setState({ logHeight: LOG_HEIGHT.default, tab: 'rules', selected: null, drawerOpen: false });
+  useUiStore.setState({ logHeight: LOG_HEIGHT.default, tab: 'tactics', selected: null, drawerOpen: false });
 });
 afterEach(() => {
   cleanup();

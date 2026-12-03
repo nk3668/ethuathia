@@ -77,7 +77,7 @@ HTMLCanvasElement.prototype.getContext = (() => null) as typeof HTMLCanvasElemen
 function resetUi() {
   useUiStore.setState({
     logHeight: LOG_HEIGHT.default,
-    tab: 'rules',
+    tab: 'tactics',
     selected: null,
     drawerOpen: false,
     mapCamera: 'follow',

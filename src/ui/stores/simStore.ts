@@ -7,6 +7,8 @@
 import { create } from 'zustand';
 import { CHRONICLE_TRACKER, CODEX_TRACKER, KILLS_TRACKER } from '../../sim';
 import type { Chronicle, CodexDiscoveries, Command, SimEvent, SimHost, Snapshot, Speed, Unsubscribe } from '../../sim';
+import { NO_HITS, tallyOptionHits } from './optionHits';
+import type { OptionHits } from './optionHits';
 
 /**
  * How many recent events the store keeps, for the full log. Older ones drop off the front; the
@@ -57,6 +59,8 @@ export interface SimStoreState {
    * tiers update live without rolling off the event buffer (ETH-091).
    */
   monsterKills: Readonly<Record<string, number>>;
+  /** How often each tactic option decided something this run (ETH-196), for the option tooltips. Not kept by the sim. */
+  optionHits: OptionHits;
   /** The speed last sent to the host. 0 is paused. */
   speed: Speed;
   /** The speed resuming goes back to: the last running speed chosen. */
@@ -96,6 +100,7 @@ export const useSimStore = create<SimStoreState>()((set, get) => ({
   chronicle: CHRONICLE_TRACKER.init(),
   banked: false,
   monsterKills: KILLS_TRACKER.init().byMonster,
+  optionHits: NO_HITS,
   speed: DEFAULT_SPEED,
   resumeSpeed: DEFAULT_SPEED,
   error: null,
@@ -110,7 +115,7 @@ export const useSimStore = create<SimStoreState>()((set, get) => ({
       const discoveries = incoming.reduce(CODEX_TRACKER.reduce, state.discoveries);
       const chronicle = incoming.reduce(CHRONICLE_TRACKER.reduce, state.chronicle);
       const killsState = incoming.reduce(KILLS_TRACKER.reduce, { kills: 0, trophies: 0, byMonster: state.monsterKills, byActor: {} });
-      return { events, nextSeq: state.nextSeq + incoming.length, discoveries, chronicle, monsterKills: killsState.byMonster };
+      return { events, nextSeq: state.nextSeq + incoming.length, discoveries, chronicle, monsterKills: killsState.byMonster, optionHits: tallyOptionHits(state.optionHits, incoming) };
     }),
   setSpeed: (speed) => {
     if (speed !== 0 && get().error !== null) return;
@@ -135,6 +140,7 @@ export const useSimStore = create<SimStoreState>()((set, get) => ({
       chronicle: CHRONICLE_TRACKER.init(),
       banked: false,
       monsterKills: KILLS_TRACKER.init().byMonster,
+      optionHits: NO_HITS,
       error: null,
     }),
 }));

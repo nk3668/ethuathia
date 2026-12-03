@@ -1,5 +1,6 @@
 import { useShallow } from 'zustand/react/shallow';
 import { isAvailable } from '../../meta';
+import { optionName } from '../../sim';
 import type { EntityId } from '../../sim';
 import { Explain } from '../codex/Explain';
 import { keyHint } from '../input/keymap';
@@ -11,7 +12,8 @@ import { useUiStore } from '../stores/uiStore';
 import styles from './PartyColumn.module.css';
 import { Pack } from './PartyPack';
 import { AttributeChips, LevelBadge, StatusBadges, XpBar } from './PartyStats';
-import { contentName, ruleLabel } from './text';
+import { intentView } from '../tactics/intentText';
+import { contentName } from './text';
 
 export interface PartyColumnProps {
   /** One line per member (number, name, HP) instead of the full card. */
@@ -116,8 +118,9 @@ function useMember(id: EntityId) {
         maxHp: m.maxHp,
         mp: m.mp,
         maxMp: m.maxMp,
-        intent: m.intent?.detail ?? null,
-        rule: m.intent ? ruleLabel(m.intent.rule) : null,
+        intent: m.intent === null ? null : intentView(m.intent).text,
+        rule: m.intent === null ? null : intentView(m.intent).via,
+        role: m.tactics === null ? null : optionName(m.tactics.role),
         possessed: m.possessed,
         awaitingInput: m.awaitingInput,
       };
@@ -220,7 +223,10 @@ function PartyCard({ id, slot, compact }: PartyCardProps) {
         </p>
       )}
       <div className={styles.header}>
-        {nameButton}
+        <span className={styles.who}>
+          {nameButton}
+          {member.role !== null && <span className={styles.role}> · {member.role}</span>}
+        </span>
         <LevelBadge id={id} classId={member.classId} />
       </div>
       <p className={styles.kind}>
