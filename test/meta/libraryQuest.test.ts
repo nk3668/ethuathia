@@ -14,6 +14,7 @@ import {
   CONTRACT_CHAINED_FOLIO,
   CONTRACT_COLD_ANVIL,
   CONTRACT_RECOVER_RELIC,
+  CONTRACT_SEALED_INDEX,
   CONTRACTS,
   defineBuilding,
   defineContract,
@@ -90,7 +91,13 @@ function folioResult(outcome: RunResult['outcome'], complete = true): RunResult 
 describe('the Library building and quest defs (ETH-197)', () => {
   it('defines the Library as a locked tactics building tied to The Chained Folio', () => {
     expect(BUILDING_LIBRARY.kind).toBe('tactics');
-    expect(BUILDING_LIBRARY.tierGates).toBeUndefined();
+    expect(BUILDING_LIBRARY.tierGates).toEqual([
+      {
+        fromTier: 4,
+        name: 'Library Tier II',
+        unlock: { kind: 'objectiveDone', owner: { kind: 'contract', id: CONTRACT_SEALED_INDEX.id }, exited: true },
+      },
+    ]);
     expect(BUILDING_LIBRARY.unlock).toEqual({ kind: 'objectiveDone', owner: { kind: 'contract', id: FOLIO }, exited: true });
     expect(isMilestoneOpen(newProfile(), LIBRARY)).toBe(false);
     expect(lockingMilestone(newProfile(), LIBRARY)).toEqual(BUILDING_LIBRARY.unlock);

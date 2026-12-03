@@ -11,11 +11,13 @@ import {
   OMEN_CURSED_HOARDS,
   OMEN_DEEP_SURGE,
   OMEN_STALKERS_LEDGER,
+  OMEN_TEEMING_DARK,
   OMENS,
   UPGRADE_ARMED_WARBANDS,
   UPGRADE_CURSED_HOARDS,
   UPGRADE_DEEP_SURGE,
   UPGRADE_STALKERS_LEDGER,
+  UPGRADE_TEEMING_DARK,
   UPGRADES,
 } from '../../src/content';
 import type { OmenSelection } from '../../src/content';
@@ -35,6 +37,7 @@ import {
   stairsOn,
   statValue,
   surgeFloor,
+  teemingEffect,
 } from '../../src/sim';
 import type { ActorEntity, Entity, RunState, SimEvent } from '../../src/sim';
 import { isCursed } from '../../src/sim/items/enchant';
@@ -48,8 +51,8 @@ const run = (seed: number, omens?: OmenSelection[]): RunState =>
   createRun({ party: [HERO], depth: DEPTH, ...(omens === undefined ? {} : { omens }) }, seed);
 const floorIds = (state: RunState): string[] => Object.keys(state.dungeon.nodes);
 
-describe('the four Omens as content', () => {
-  const defs = [OMEN_STALKERS_LEDGER, OMEN_DEEP_SURGE, OMEN_CURSED_HOARDS, OMEN_ARMED_WARBANDS];
+describe('the town Omens as content', () => {
+  const defs = [OMEN_STALKERS_LEDGER, OMEN_DEEP_SURGE, OMEN_CURSED_HOARDS, OMEN_ARMED_WARBANDS, OMEN_TEEMING_DARK];
 
   it('have three ranks each, a rising reward, and one flag per rank for the sim to read', () => {
     for (const def of defs) {
@@ -69,6 +72,7 @@ describe('the four Omens as content', () => {
       [UPGRADE_DEEP_SURGE, OMEN_DEEP_SURGE, 'building.guild_hall', 4, { renown: 1500 }],
       [UPGRADE_CURSED_HOARDS, OMEN_CURSED_HOARDS, 'building.smithy', 3, { trophies: 225 }],
       [UPGRADE_ARMED_WARBANDS, OMEN_ARMED_WARBANDS, 'building.smithy', 4, { trophies: 1350 }],
+      [UPGRADE_TEEMING_DARK, OMEN_TEEMING_DARK, 'building.library', 4, { renown: 1500 }],
     ] as const;
     for (const [node, omen, building, tier, cost] of nodes) {
       expect(UPGRADES.has(node.id)).toBe(true);
@@ -303,18 +307,54 @@ describe('Deep Surge', () => {
   });
 });
 
-describe('stacking all four Omens', () => {
+describe('Teeming Dark (ETH-163)', () => {
+  const counts = (omens?: OmenSelection[]) => {
+    let monsters = 0;
+    let patrolGroups = 0;
+    for (const seed of SEEDS) {
+      const state = run(seed, omens);
+      for (const id of floorIds(state)) {
+        const spawns = planFloor(state, id).spawns ?? [];
+        monsters += spawns.length;
+        const groups = new Set(spawns.filter((s) => s.monster?.patrol !== undefined).map((s) => s.monster?.groupId));
+        patrolGroups += groups.size;
+      }
+      expect(checkInvariants(state)).toEqual([]);
+    }
+    return { monsters, patrolGroups };
+  };
+
+  it('reads as a rank into FloorRisk', () => {
+    const state = run(1, on(OMEN_TEEMING_DARK.id, 2));
+    expect(omenRankOn(state, OMEN_TEEMING_DARK.id)).toBe(2);
+    expect(teemingEffect(state)).toEqual({ budgetMul: 1.5, extraPatrols: 2 });
+    expect(floorRisk(state)).toMatchObject({ budgetMul: 1.5, extraPatrols: 2 });
+  });
+
+  it('spawns more room monsters and more corridor patrols, with rank 1 gentler than rank 3', () => {
+    const off = counts();
+    const rank1 = counts(on(OMEN_TEEMING_DARK.id, 1));
+    const rank3 = counts(on(OMEN_TEEMING_DARK.id, 3));
+    expect(rank1.monsters).toBeGreaterThan(off.monsters);
+    expect(rank3.monsters).toBeGreaterThan(rank1.monsters);
+    expect(rank1.patrolGroups).toBeGreaterThan(off.patrolGroups);
+    expect(rank3.patrolGroups).toBeGreaterThan(rank1.patrolGroups);
+  });
+});
+
+describe('stacking all five Omens', () => {
   it('stacks reward multiplier, multi-item carries, floor loot/spawns, and return surge cleanly', () => {
-    const allFour: OmenSelection[] = [
+    const allFive: OmenSelection[] = [
       { id: OMEN_STALKERS_LEDGER.id, rank: 3 },
       { id: OMEN_DEEP_SURGE.id, rank: 3 },
       { id: OMEN_CURSED_HOARDS.id, rank: 3 },
       { id: OMEN_ARMED_WARBANDS.id, rank: 3 },
+      { id: OMEN_TEEMING_DARK.id, rank: 3 },
     ];
     let multiCarryCount = 0;
     for (const seed of SEEDS) {
-      const state = run(seed, allFour);
-      expect(rewardMultiplier(state)).toBeCloseTo(2.26);
+      const state = run(seed, allFive);
+      expect(rewardMultiplier(state)).toBeCloseTo(2.56);
       for (const id of floorIds(state)) {
         ensureFloor(state, id);
         for (const eid of getFloor(state, id).entities) {

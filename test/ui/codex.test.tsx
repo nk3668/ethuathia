@@ -8,19 +8,23 @@ import {
   CLASSES,
   CONTENT_KINDS,
   CONTRACT_CHAINED_FOLIO,
+  CONTRACT_SEALED_INDEX,
   enchantmentFits,
   FEATURE_DOOR,
   HINT_REQUIRED_KINDS,
   ITEM_CHAINED_FOLIO,
   ITEM_FLANGED_MACE,
   ITEM_OWL_EYE_RING,
+  ITEM_SEALED_INDEX,
   ITEMS,
   MONSTER_BASALT_GIANT,
   MONSTER_GLOAM_RAT,
   MONSTER_TEMPLATES,
   MONSTERS,
+  OMEN_TEEMING_DARK,
   STATUS_POISONED,
   TERRAIN_WALL,
+  UPGRADE_WARDING_LORE,
   UPGRADES,
 } from '../../src/content';
 import type { EnchantmentDef, ItemDef, MonsterDef } from '../../src/content';
@@ -560,6 +564,48 @@ describe('Explain', () => {
     const seenTip = await screen.findByRole('tooltip');
     expect(seenTip.textContent).toContain(ITEM_CHAINED_FOLIO.name);
     expect(seenTip.textContent).toContain(ITEM_CHAINED_FOLIO.description);
+  });
+
+  it('explains The Sealed Index, Sealed index, Teeming Dark and Warding Lore (ETH-163)', async () => {
+    const user = userEvent.setup();
+    render(<Explain id={CONTRACT_SEALED_INDEX.id} />);
+    await user.tab();
+    const contractTip = await screen.findByRole('tooltip');
+    expect(contractTip.textContent).toContain('Find the Sealed index on floor 6 and carry it out');
+    expect(contractTip.textContent).toContain('OpensLibrary, tier 2');
+    expect(contractTip.textContent).toContain('Reward300 Renown');
+    cleanup();
+
+    render(<Explain id={ITEM_SEALED_INDEX.id} />);
+    await user.tab();
+    const hiddenIndexTip = await screen.findByRole('tooltip');
+    expect(hiddenIndexTip.textContent).toContain('???');
+    expect(hiddenIndexTip.textContent).toContain(ITEM_SEALED_INDEX.hint ?? '');
+    expect(hiddenIndexTip.textContent).not.toContain(ITEM_SEALED_INDEX.description);
+    cleanup();
+
+    bank({ [ITEM_SEALED_INDEX.id]: ['seen'], [OMEN_TEEMING_DARK.id]: ['seen'] });
+    render(<Explain id={ITEM_SEALED_INDEX.id} />);
+    await user.tab();
+    const seenIndexTip = await screen.findByRole('tooltip');
+    expect(seenIndexTip.textContent).toContain(ITEM_SEALED_INDEX.name);
+    expect(seenIndexTip.textContent).toContain(ITEM_SEALED_INDEX.description);
+    cleanup();
+
+    render(<Explain id={OMEN_TEEMING_DARK.id} />);
+    await user.tab();
+    const omenTip = await screen.findByRole('tooltip');
+    expect(omenTip.textContent).toContain(OMEN_TEEMING_DARK.name);
+    expect(omenTip.textContent).toContain(OMEN_TEEMING_DARK.description);
+    expect(omenTip.textContent).toContain('Rank I');
+    cleanup();
+
+    render(<Explain id={UPGRADE_WARDING_LORE.id} />);
+    await user.tab();
+    const upgradeTip = await screen.findByRole('tooltip');
+    expect(upgradeTip.textContent).toContain(UPGRADE_WARDING_LORE.name);
+    expect(upgradeTip.textContent).toContain(UPGRADE_WARDING_LORE.description);
+    expect(upgradeTip.textContent).not.toContain('???');
   });
 
   it('includes an Enchantments section in the Codex (ETH-044)', () => {

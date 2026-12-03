@@ -125,3 +125,37 @@ export const CONTRACT_CHAINED_FOLIO = defineContract({
   opens: 'building.library',
   openedText: 'you brought the chained folio home',
 });
+
+/** The index the Library's Tier II quest asks for (ETH-163). Placed only by that quest, never by loot. */
+export const ITEM_SEALED_INDEX = defineItem({
+  id: 'item.sealed_index',
+  name: 'Sealed index',
+  description:
+    'A brass-clasped index ledger of deep-floor tactics, its clasp stamped in guild wax and left on the sixth floor. ' +
+    'The scholars need its catalogue to open the Library’s inner stacks, and it is never dropped.',
+  hint: 'A wax-sealed, brass-clasped index waiting on the sixth floor.',
+  tags: ['relic', 'contract'],
+  glyph: { ch: '&', color: '#d9b08c', bold: true },
+  category: 'relic',
+  weight: 5,
+  value: 0,
+});
+
+/**
+ * The Library's Tier II quest (ETH-163): recover a sealed index from floor 6 and walk back out.
+ * Opens rows 4 to 6 of its tree (`TIER_QUEST_SHARE`, 50% of Library Tier I slots).
+ */
+export const CONTRACT_SEALED_INDEX = defineContract({
+  id: 'contract.sealed_index',
+  name: 'The Sealed Index',
+  description:
+    'The Library’s deeper treatises are useless without the master index sealed on the sixth floor. Find it, carry it, ' +
+    'and walk back out of the dungeon with it, and the Library will open its second tier. If its bearer falls, the ' +
+    'contract is no longer complete.',
+  hint: 'A scholars’ writ to bring a sealed index back from the sixth floor and open the Library’s deeper shelves.',
+  tags: ['contract', 'building'],
+  objective: { kind: 'recover', item: ITEM_SEALED_INDEX.id, depth: 6 },
+  reward: { renown: 300 },
+  opens: { building: 'building.library', fromTier: 4 },
+  openedText: 'you brought the sealed index home',
+});

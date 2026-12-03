@@ -269,7 +269,7 @@ export function populateEncounters(draft: FloorDraft, params: EncounterGenParams
     tiles: new Map(),
   };
 
-  const budgetMul = draft.dungeon?.encounters?.budgetMul ?? 1;
+  const budgetMul = (draft.dungeon?.encounters?.budgetMul ?? 1) * (draft.risk?.budgetMul ?? 1);
   const patrolMul = draft.dungeon?.encounters?.patrolMul ?? 1;
 
   const eligibleRooms = draft.rooms.filter((room, idx) => {

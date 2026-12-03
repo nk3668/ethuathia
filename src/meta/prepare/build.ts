@@ -17,6 +17,7 @@ import {
   upgradeBundle,
   upgradeRunGate,
 } from '../../content';
+import type { AdventurerPicks } from '../../content';
 import { Rng } from '../../core';
 import { configDepth, hasBundle, omenModifiers, omenProblems, requirementProblems, runModifierListProblems, startingPicks, tacticPickProblems } from '../../sim';
 import type { AdventurerConfig, RunConfig, RunModifierConfig } from '../../sim';
@@ -24,6 +25,7 @@ import type { Profile } from '../profile';
 import { milestoneRequirements } from '../milestones';
 import { newRecord } from '../adventurers';
 import { ownedNodes, rankOf } from '../upgrades';
+import { isAvailable } from './available';
 import { CHOICE_ENTRIES } from './index';
 import type { RunChoices } from './index';
 import { withOptIns } from './optIns';
@@ -159,12 +161,21 @@ export function startRun(
   let adventurers = profile.adventurers;
   const taken = new Set<string>();
   // A record's own tactics picks (ETH-162) go into the config; ones that can no longer be played
-  // (an option the content dropped) are ignored, so the class's default build applies. A build
-  // with more habits than the profile has slots keeps its first ones (`fitHabits`).
+  // (an option the content dropped or one locked by an unowned Library node, ETH-163) are
+  // omitted so the class's starter build applies. A build with more habits than the profile has
+  // slots keeps its first ones (`fitHabits`).
   const withPicks = (member: AdventurerConfig, id: string): AdventurerConfig => {
     const tactics = adventurers.records[id]?.tactics;
     if (tactics === undefined || picksProblems(tactics).length > 0) return member;
-    return { ...member, tactics: fitHabits({ ...tactics, habits: [...tactics.habits] }, built.habitSlots ?? tactics.habits.length).picks };
+    const openHabits = tactics.habits.filter((h) => isAvailable(profile, h));
+    const habits = fitHabits({ habits: openHabits }, built.habitSlots ?? openHabits.length).picks.habits;
+    const filtered: Partial<AdventurerPicks> = {
+      ...(isAvailable(profile, tactics.role) ? { role: tactics.role } : {}),
+      ...(isAvailable(profile, tactics.range) ? { range: tactics.range } : {}),
+      ...(isAvailable(profile, tactics.focus) ? { focus: tactics.focus } : {}),
+      ...(habits.length > 0 || tactics.habits.length === 0 ? { habits } : {}),
+    };
+    return Object.keys(filtered).length === 0 ? member : { ...member, tactics: filtered };
   };
   const party = built.party.map((member) => {
     const same = previous?.party.find(

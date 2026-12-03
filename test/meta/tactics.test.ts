@@ -4,6 +4,7 @@
  * without picks) still load.
  */
 import { describe, expect, it } from 'vitest';
+import { UPGRADE_TARGET_TREATISES, UPGRADE_WARDENS_COMPENDIUM } from '../../src/content';
 import { applyRunResult, checkProfile, decodeSave, defaultRunChoices, encodeSave, newProfile, recordOf, setRecordTactics, startRun } from '../../src/meta';
 import { adventurersSlice } from '../../src/meta/slices/adventurers';
 import type { Profile, RunChoices } from '../../src/meta';
@@ -12,7 +13,7 @@ import type { AiActor } from '../../src/sim';
 import { emptyRunResult } from '../../src/sim';
 
 const choices: RunChoices = { ...defaultRunChoices(), party: { slots: [{ classId: 'class.vanguard', raceId: 'race.human' }] } };
-const PICKS = { role: 'tactic.healer', range: 'tactic.back_line', focus: 'tactic.strongest', habits: ['tactic.treasure_hunter'] };
+const PICKS = { role: 'tactic.healer', range: 'tactic.back_line', focus: 'tactic.nearest', habits: ['tactic.treasure_hunter'] };
 
 /** A profile whose first adventurer (adv.1) exists after one banked run. */
 function withRecord(): { profile: Profile; id: string } {
@@ -52,8 +53,30 @@ describe('a record\'s tactics picks', () => {
     expect(second.config.party[0]?.tactics).toEqual(PICKS);
     const state = createRun({ ...second.config, floorText: ['####', '#@.#', '####'], depth: 1 }, 5);
     const hero = getEntity(state, state.party[0] as number) as AiActor;
-    expect(hero.ai.tactics).toMatchObject({ role: 'tactic.healer', focus: 'tactic.strongest', habits: ['tactic.treasure_hunter'] });
+    expect(hero.ai.tactics).toMatchObject({ role: 'tactic.healer', focus: 'tactic.nearest', habits: ['tactic.treasure_hunter'] });
     expect(hero.ai.rules.map((r) => r.option)).toEqual(['tactic.treasure_hunter', 'tactic.healer', 'tactic.healer', 'tactic.healer']);
+  });
+
+  it('drops Library-locked picks until their unlocking nodes are owned (ETH-163)', () => {
+    const { profile, id } = withRecord();
+    const lockedPicks = { role: 'tactic.scout', range: 'tactic.back_line', focus: 'tactic.strongest', habits: ['tactic.curious'] };
+    const stored = { ...profile, adventurers: setRecordTactics(profile.adventurers, id, lockedPicks) };
+    const first = startRun(stored, choices, 5);
+    const previous = { ...first.config, party: first.config.party.map((m) => ({ ...m, recordId: id })) };
+
+    // Without Library nodes, locked role/focus/habit are omitted and fall back to class defaults while starter Back line stays.
+    const withoutLibrary = startRun(stored, choices, 5, previous);
+    expect(withoutLibrary.config.party[0]?.tactics).toEqual({ range: 'tactic.back_line' });
+
+    // Once the Library nodes are owned, the locked picks flow into the run config.
+    const withLibrary: Profile = {
+      ...stored,
+      upgrades: {
+        ...stored.upgrades,
+        owned: ['upgrade.scout_manuals', UPGRADE_TARGET_TREATISES.id, UPGRADE_WARDENS_COMPENDIUM.id],
+      },
+    };
+    expect(startRun(withLibrary, choices, 5, previous).config.party[0]?.tactics).toEqual(lockedPicks);
   });
 
   it('are ignored when the content no longer has the option', () => {

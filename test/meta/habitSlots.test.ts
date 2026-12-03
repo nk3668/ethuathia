@@ -44,7 +44,7 @@ describe('fitHabits', () => {
       ...first.profile,
       adventurers: {
         ...first.profile.adventurers,
-        records: { ...first.profile.adventurers.records, [id]: { ...(first.profile.adventurers.records[id] as object), tactics: { role: 'tactic.damage', range: 'tactic.front_line', focus: 'tactic.weakest', habits: ['tactic.treasure_hunter', 'tactic.finisher'] } } },
+        records: { ...first.profile.adventurers.records, [id]: { ...(first.profile.adventurers.records[id] as object), tactics: { role: 'tactic.damage', range: 'tactic.front_line', focus: 'tactic.weakest', habits: ['tactic.treasure_hunter', 'tactic.quick_to_quaff'] } } },
       },
     } as Profile;
     const again = startRun(stored, choices, 5, first.config);

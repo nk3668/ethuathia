@@ -4,7 +4,7 @@
  * result says so for the milestone that opens the building. Fixed seeds and hand-built floors.
  */
 import { describe, expect, it } from 'vitest';
-import { CONTRACT_CHAINED_FOLIO, CONTRACT_COLD_ANVIL, CONTRACT_RECOVER_RELIC, ITEM_CHAINED_FOLIO, ITEM_EMBER_RELIQUARY, ITEM_GUILD_ANVIL } from '../../src/content';
+import { CONTRACT_CHAINED_FOLIO, CONTRACT_COLD_ANVIL, CONTRACT_RECOVER_RELIC, CONTRACT_SEALED_INDEX, ITEM_CHAINED_FOLIO, ITEM_EMBER_RELIQUARY, ITEM_GUILD_ANVIL, ITEM_SEALED_INDEX } from '../../src/content';
 import { checkInvariants, completedObjectives, createRun, describeObjective, planFloor, runResult, step } from '../../src/sim';
 import type { RunConfig, RunState } from '../../src/sim';
 
@@ -115,5 +115,32 @@ describe('The Chained Folio in a run (ETH-197)', () => {
     stepAll(state);
     expect(state.domains.run.end?.outcome).toBe('retreat');
     expect(completedObjectives(runResult(state).extras)).not.toContain(`contract:${FOLIO}`);
+  });
+});
+
+const SIX_FLOORS = [
+  ['##########', '#<@.....>#', '##########'],
+  ['##########', '#<.....>.#', '##########'],
+  ['##########', '#<.....>.#', '##########'],
+  ['##########', '#<.....>.#', '##########'],
+  ['##########', '#<.....>.#', '##########'],
+  ['##########', '#<.......#', '##########'],
+];
+const INDEX = CONTRACT_SEALED_INDEX.id;
+
+describe('The Sealed Index in a run (ETH-163)', () => {
+  it('places the sealed index only on floor 6 and words its objective', () => {
+    const state = run({ contracts: [INDEX], floorTexts: [...SIX_FLOORS, ['##########', '#<.......#', '##########']] }, 7);
+    expect(planFloor(state, 'd6').items?.map((i) => i.item.def)).toEqual([ITEM_SEALED_INDEX.id]);
+    for (const floor of ['d1', 'd2', 'd3', 'd4', 'd5', 'd7']) expect(planFloor(state, floor).items ?? []).toEqual([]);
+    expect(describeObjective(CONTRACT_SEALED_INDEX.objective)).toBe('Find the Sealed index on floor 6 and carry it out');
+  });
+
+  it('completes on a walk-out with the index and awards at-risk Renown', () => {
+    const state = run({ contracts: [INDEX], floorTexts: SIX_FLOORS }, 6);
+    stepAll(state, 1000);
+    expect(state.domains.run.end?.outcome).toBe('victory');
+    expect(completedObjectives(runResult(state).extras)).toContain(`contract:${INDEX}`);
+    expect(runResult(state).atRisk.renown).toBeGreaterThanOrEqual(300);
   });
 });

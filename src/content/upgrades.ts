@@ -23,12 +23,14 @@ import { Registry } from '../core';
 import type { Def } from '../core';
 import { bundleRefs, bundleSchema } from './bundles';
 import type { Bundle } from './bundles';
+import { CLASSES, classTactics } from './classes';
 import type { ContentKind, ContentRef } from './kind';
 import { milestoneRefs, milestoneSchema } from './milestones';
 import type { Milestone } from './milestones';
 import { defShape, idSchema, positiveInt } from './schema';
 import { startPerkRefs, startPerkSchema } from './startPerks';
 import type { StartPerk } from './startPerks';
+import { TACTICS } from './tactics';
 
 // --- Buildings -------------------------------------------------------------------------------
 
@@ -456,6 +458,24 @@ export function checkUpgradeTrees(defs: readonly UpgradeNodeDef[]): string[] {
     for (const m of members.slice(1)) {
       if (m.building !== first.building || m.tier !== first.tier) {
         problems.push(`${label(m)}: pick-one group "${group}" must be on one tier of one building, like "${first.id}"`);
+      }
+    }
+  }
+
+  // Starter and class-default tactics must stay free from the first run (ETH-163).
+  for (const def of defs) {
+    for (const grant of def.grants) {
+      if (grant.kind !== 'unlock' || !grant.id.startsWith('tactic.') || !TACTICS.has(grant.id)) continue;
+      if (TACTICS.get(grant.id).tags.includes('default')) {
+        problems.push(`${label(def)}: unlocks default tactic "${grant.id}", which must stay free from the start`);
+      }
+      for (const cls of CLASSES.all()) {
+        const build = classTactics(cls);
+        if ([build.role, build.range, build.focus, ...build.habits].includes(grant.id)) {
+          problems.push(
+            `${label(def)}: unlocks "${grant.id}", which is in class "${cls.id}"'s default build (every class default build must use only starter tactics)`,
+          );
+        }
       }
     }
   }

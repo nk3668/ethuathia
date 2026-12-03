@@ -58,6 +58,7 @@ describe('content reachability (ETH-143)', () => {
       expect.stringContaining('item "item.guild_anvil": has no loot entry'),
       expect.stringContaining('item "item.star_iron": has no loot entry'),
       expect.stringContaining('item "item.chained_folio": has no loot entry'),
+      expect.stringContaining('item "item.sealed_index": has no loot entry'),
     ]);
   });
 

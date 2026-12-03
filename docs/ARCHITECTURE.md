@@ -1939,7 +1939,10 @@ interface RuleActionDef extends Def {
     `focus` and `habits`. Checked whole before anything changes; emits one `tacticsSet` event per
     axis changed; the new rules apply at the adventurer's next decision. The sim never changes
     picks on its own (no automatic switching). Habit slots are checked here (see Habits below);
-    unlock checks (Library, ETH-163) belong to the callers and to that item.
+    the 14 starter tactics stay free from run 1 while the 17 remaining tactics are unlocked by
+    the 16-node Library Tactics tree (`src/content/town/library.ts`, ETH-163; `UPGRADE_KIND.check`
+    refuses any node that locks a `default` tactic or a class default build's pick, and `startRun`
+    drops Library-locked roster picks until their nodes are owned).
   - **Roster and saves:** `AdventurerRecord.tactics` (optional `AdventurerPicks`, adventurers
     slice version 2, a no-op migration since old records simply have none) is set with
     `setRecordTactics`; `startRun` copies a record's playable picks into the member's config.
@@ -2341,7 +2344,7 @@ As built (ETH-063):
   `milestones` slice and never closes again. `tierGate(profile, building, tier)` returns the
   closed gate over a row (or `null`), `closedGates` lists them, and `canPurchase` refuses such a
   node as `locked` with `describeGate` ("Tier 4 and up open when you reach floor 6."). A node's
-  `tier` stays its row; the UI numbers bands I, II, III from the gates (`tierBand`). The Smithy (ETH-159) and the Guild Hall (ETH-132) both ship ranked nodes and tier gates.
+  `tier` stays its row; the UI numbers bands I, II, III from the gates (`tierBand`). The Smithy (ETH-159), the Guild Hall (ETH-132), and the Library (ETH-163, Tiers I–II gated by *The Sealed Index* on floor 6) all ship ranked nodes and tier gates.
 - **Start perks (ETH-159, ETH-187, ETH-188):** a fourth grant kind, `{ kind: 'start', start }` (`src/content/startPerks.ts`), changes how a run begins: `know` (every potion or jewelry kind is known from the first turn), `enchant` (the `weapon` or first `defense` piece of each class kit is worn at +1 through `giveKit`, using that gear type's own base enchantment, so a staff gains Max MP through `enchant.channeled`), `tier` (swaps a weapon or defense piece for the class's `kitUpgrade`), `trinket` (equips `ClassDef.trinket`), `stamps` (works each adventurer's Forge Stamp into their kit), `salvage` (enables Field Salvage Kit breakdown of plain identified gear), `crate` (first adventurer carries a sealed unidentified item from `CRATE_TABLE`), and `stock` (extra kit items for the first party member, or for each adventurer with `each`, as the Medic's Satchel does). Ranked nodes cannot carry `unlock` or `start` perks; opt-in nodes accept `bundle` and `start`. `upgradeStartConfig` (`src/meta/prepare/startPerks.ts`) reads the active grants into `RunConfig`; `createRun` applies them (`knowKinds`, `giveKit`, `giveStock`, `giveCrate`), `kitIssued` lists the issued items and `startKnown` is logged once. `PROP_KIT` may mark gear, potions, scrolls or food. The `tradeBonus` capacity (percent, 15 per Smelting Pit rank) becomes `RunConfig.tradeBonus`, which `itemSale` and the gold conversion add before their one rounding down; it is never Omen-multiplied.
 - **Tier quests (ETH-170):** `ContractDef.opens` is a building id (a building quest, ETH-093) or
   `{ building, fromTier }` (a tier quest); `opensBuilding`, `opensTier` and `opensTarget` read
@@ -2455,7 +2458,7 @@ As built (ETH-064, `src/meta/prepare/`):
   finds. The enchantment cap bonus (zero since ETH-191) could push floor gear to +4 and +5: the base enchantments
   (`enchant.honed`, `reinforced`, `attuned`, `channeled`) allow up to +5, while ordinary loot still caps at +3. The unlock nodes are ordinary `unlock` grants (Guild Hall row 1 and row 4,
   Smithy row 3 and row 4, column 2); `reachabilityProblems` reports an Omen no node unlocks. `npm run sim --
-  --omens id:rank,...` fields them without owning the nodes.
+  --omens id:rank,...` fields them without owning the nodes. ETH-163 adds the fifth town-tree Omen, *Teeming Dark* (`omen.teeming_dark`, unlocked in Library row 4, column 2), wired through `FloorRisk.budgetMul` (+25%/+50%/+75% room encounter threat budget) and `FloorRisk.extraPatrols` (+1/+2/+3 corridor patrols per floor).
 - **Availability:** `isAvailable(profile, id)`: content that some upgrade node unlocks is locked
   until that node is owned; everything else is open from the start (`availableClasses`,
   `availableRaces`, `availableDungeons`).
