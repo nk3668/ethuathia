@@ -2,7 +2,7 @@
 id: ETH-197
 title: The Library building and its building quest
 type: feature
-status: pending-review
+status: done
 priority: P1
 milestone: M3
 epic: town-meta
@@ -34,3 +34,4 @@ Neither the Library nor its quest exists yet: `src/content/buildingQuests.ts` sa
 - 2026-11-25: Created from the tactics design (Nate, 2026-11-25).
 - 2026-11-25: Spec confirmed with Nate (stand-in floor-4 tome recovery, 120 Renown, 30% default gate; Tier II gate/quest deferred to ETH-163). Implemented `building.library` (`src/content/town/library.ts`), `item.chained_folio` and `contract.chained_folio` (`src/content/buildingQuests.ts`), plus meta/sim/UI tests on `eth-197-library-building-quest`.
 - 2026-12-03: Rebased onto `origin/main` (`1f70e94`), added starter-tactics and Codex tests, and committed implementation in `3faa5f6`. Verified `npm run validate:content` (no problems), `npm run typecheck`, `npm run lint`, `npm test` (150 files / 1831 tests passed), and `npm run build`. Sim (`3faa5f6`): T0 identity `--seeds 20 --compare origin/main` gave 0/20 hash diffs; 20-seed smoke `--contract chained_folio` fresh solo gave 17 victory / 3 wipe (85.0% win, 20/20 reached floor 4, mean 1325 turns, mean 250.3 Renown banked, 0 turn-cap hits, 0 stalls) and `--preset progressed --contract chained_folio` (party of 3) gave 19 victory / 1 wipe (95.0% win, 20/20 reached floor 4, mean 1204 turns, mean 263.6 Renown banked, 0 turn-cap hits, 0 stalls). Status `pending-review`.
+- 2026-12-03: Reviewed by Claude (npm run check 150 files / 1831 tests; T0 0/20 hash diffs; folio smoke matches). Merged in PR #144. Status done.
