@@ -81,6 +81,8 @@ export const BASELINE_RULES: readonly Rule[] = [
   ...ITEMS_BASELINE_URGENT,
   { condition: { id: 'cond.stuck' }, action: { id: 'act.back_off' }, enabled: true },
   { condition: { id: 'cond.fleeing' }, action: { id: 'act.flee' }, enabled: true },
+  // Ranged weapons (ETH-208): a change of Range pick applies at once, fight or no fight.
+  { condition: { id: 'cond.always' }, action: { id: 'act.wield_by_pick' }, enabled: true },
   // Range options (ETH-193): keep the preferred engagement distance while an ally holds the front.
   // Always null at Front line (the default) and with nobody up front, so it changes nothing then.
   { condition: { id: 'cond.always' }, action: { id: 'act.hold_range' }, enabled: true },

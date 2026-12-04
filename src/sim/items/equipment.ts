@@ -304,7 +304,15 @@ export function evaluateUpgrade(state: RunState, entity: Entity, item: ItemInsta
     };
   }
   const choice = weaponChoice(state, entity, item);
-  if (choice === 'no') return { slot: null };
+  if (choice === 'no') {
+    // A two-handed weapon the pick wants, but a shield is worn: say why it stays in the pack (ETH-208).
+    const off = equippedIn(entity, 'offHand');
+    const mainWorn = equippedIn(entity, 'mainHand');
+    if (off !== null && isTwoHanded(def) && preferredWeaponKind(entity) === 'ranged' && (mainWorn === null || weaponKindOf(mainWorn) !== 'ranged') && !isKnownCursed(state, item)) {
+      return { slot: null, held: `keeps its ${itemName(state, off, entity)}: the ${itemName(state, item, entity)} takes both hands` };
+    }
+    return { slot: null };
+  }
   const empty = slots.find((s) => equippedIn(entity, s) === null);
   let slot: EquipSlot | null;
   if (choice === 'swap') {
@@ -352,6 +360,26 @@ export interface GearUpgrade {
   gate?: string;
   /** Set when the Range pick (this name) wants this kind of weapon (ETH-208). */
   swap?: string;
+}
+
+/**
+ * The weapon the Range pick wants in the main hand that is not wielded yet (ETH-208): a pack weapon of
+ * the pick's kind while the other kind is wielded, as an upgrade for `equip`. `null` if the wielded
+ * kind is already the one wanted or nothing wieldable of it is carried. Same-kind stat upgrades are
+ * `bestUpgrade`'s business; this one is for the swap rule, which does not wait for a calm moment.
+ */
+export function bestWieldSwap(state: RunState, entity: Entity): GearUpgrade | null {
+  const pack = inventoryOf(entity);
+  const candidates: number[] = [];
+  pack.forEach((item, index) => {
+    if (evaluateUpgrade(state, entity, item).swap !== undefined) candidates.push(index);
+  });
+  const best = candidates.find((i) => !candidates.some((j) => compareGear(state, entity, pack[j] as ItemInstance, pack[i] as ItemInstance, true) === 'better'));
+  if (best === undefined) return null;
+  const item = pack[best] as ItemInstance;
+  const verdict = evaluateUpgrade(state, entity, item);
+  if (verdict.slot === null || verdict.swap === undefined) return null;
+  return { index: best, slot: verdict.slot, item, replaces: equippedIn(entity, verdict.slot), swap: verdict.swap, ...(verdict.gate === undefined ? {} : { gate: verdict.gate }) };
 }
 
 /**

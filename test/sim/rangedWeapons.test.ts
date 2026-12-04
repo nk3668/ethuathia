@@ -13,6 +13,7 @@ import {
   chooseRule,
   createRun,
   droppableIndices,
+  evaluateUpgrade,
   equippedIn,
   getEntity,
   getFloor,
@@ -199,7 +200,7 @@ describe('wielding the kind the Range pick wants', () => {
     const events: SimEvent[] = [...setRange(state, hero, FRONT)];
     for (let i = 0; i < 6; i++) events.push(...step(state, []));
     expect(main(hero)).toBe('item.ashwood_staff');
-    const fired = events.filter((e) => e.type === 'ruleFired' && e.actor === hero.id && e.action === 'act.equip_upgrade');
+    const fired = events.filter((e) => e.type === 'ruleFired' && e.actor === hero.id && e.action === 'act.wield_by_pick');
     expect(fired).toHaveLength(1);
     expect(fired[0]).toMatchObject({ detail: expect.stringMatching(/taking up the Ashwood staff.*\(Front line\)/) });
     // Nothing flaps with the pick unchanged.
@@ -212,15 +213,25 @@ describe('wielding the kind the Range pick wants', () => {
     expect(checkInvariants(state)).toEqual([]);
   });
 
-  it('does not swap with a foe next to it, and swaps once the fight is over', () => {
+  it('swaps on the next decision even with a foe next to it, exactly once, then fights', () => {
     const { state, actors } = party(1, member('Lore', 'class.lorekeeper'));
     const [hero] = actors as [AiActor];
     at(state, hero, 2, 1);
     const rat = foe(state, 3, 1);
     rat.actor.hp = 1000;
-    setRange(state, hero, FRONT);
-    expect(chooseRule({ state, actor: hero })?.action).toBe('act.attack_adjacent');
-    expect(main(hero)).toBe('item.sling');
+    const events: SimEvent[] = setRange(state, hero, FRONT);
+    expect(main(hero)).toBe('item.ashwood_staff');
+    for (let i = 0; i < 6; i++) events.push(...step(state, []));
+    expect(events.filter((e) => e.type === 'equipped' && e.actor === hero.id)).toHaveLength(1);
+    expect(events.some((e) => e.type === 'ruleFired' && e.action === 'act.attack_adjacent' && e.actor === hero.id)).toBe(true);
+  });
+
+  it('says why a bow stays in the pack while a shield is worn', () => {
+    const { state, actors } = party(1, member('Vee', 'class.vanguard', { range: BACK }));
+    const [hero] = actors as [AiActor];
+    const bow = newItem('item.shortbow');
+    addToInventory(hero, bow);
+    expect(evaluateUpgrade(state, hero, bow).held).toMatch(/keeps its Round shield: the Shortbow takes both hands/);
   });
 
   it('keeps a found bow in the pack at Front line, and wields it once the pick is Back line', () => {
@@ -232,7 +243,7 @@ describe('wielding the kind the Range pick wants', () => {
     const events = setRange(state, hero, BACK);
     for (let i = 0; i < 4; i++) events.push(...step(state, []));
     expect(main(hero)).toBe('item.shortbow');
-    expect(events.some((e) => e.type === 'ruleFired' && e.action === 'act.equip_upgrade' && /taking up the Shortbow/.test(e.detail))).toBe(true);
+    expect(events.some((e) => e.type === 'ruleFired' && e.action === 'act.wield_by_pick' && /taking up the Shortbow/.test(e.detail))).toBe(true);
   });
 
   it('never takes a bow over a worn shield, but takes a sling beside one', () => {

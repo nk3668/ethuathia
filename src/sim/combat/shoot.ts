@@ -14,7 +14,8 @@ import { nameOf } from '../ai/navigate';
 import { defineRuleAction, noParams } from '../ai/types';
 import type { AiCtx, Resolved } from '../ai/types';
 import type { ActionDef } from '../actions';
-import { equippedIn } from '../items/equipment';
+import { bestWieldSwap, equippedIn } from '../items/equipment';
+import { itemName } from '../items/name';
 import type { ItemInstance } from '../items/instance';
 import type { ActorEntity, EntityId, RunState } from '../state';
 import { chooseTarget } from './focus';
@@ -110,4 +111,28 @@ export const ACT_SHOOT = defineRuleAction({
   describe: () => 'shoot an enemy in sight with a ranged weapon',
 });
 
-export const SHOOT_RULE_ACTIONS = [ACT_SHOOT];
+/**
+ * Take up the weapon the Range pick wants (ETH-208): Back line and Keep away the ranged one, Front
+ * line and Close support the melee one. A change of pick applies on the next decision, fight or no
+ * fight; nothing else triggers it (a stat upgrade within a kind is the calm equip rule's).
+ */
+export const ACT_WIELD_BY_PICK = defineRuleAction({
+  id: 'act.wield_by_pick',
+  name: 'Wield by pick',
+  description:
+    'If your Range pick wants the other kind of weapon (a ranged one for Back line and Keep away, a melee one for Front line and Close support) and you carry one you can wield, ' +
+    'put it on at once, even in a fight. Never over a worn shield for a two-handed bow. Does nothing otherwise.',
+  parse: noParams,
+  resolve({ state, actor }): Resolved | null {
+    if (actor.actor.faction !== 'party') return null;
+    const up = bestWieldSwap(state, actor);
+    if (up === null) return null;
+    const name = itemName(state, up.item, actor);
+    const instead = up.replaces === null ? '' : ` in place of the ${itemName(state, up.replaces, actor)}`;
+    const risk = up.gate === undefined ? '' : `; ${up.gate}`;
+    return { request: { id: 'equip', index: up.index, slot: up.slot }, detail: `taking up the ${name}${instead} (${up.swap ?? ''})${risk}` };
+  },
+  describe: () => 'take up the weapon my Range pick wants',
+});
+
+export const SHOOT_RULE_ACTIONS = [ACT_SHOOT, ACT_WIELD_BY_PICK];
