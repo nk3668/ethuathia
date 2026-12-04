@@ -385,3 +385,42 @@ describe('Serialize round-trip and invariants with ETH-199 statuses', () => {
     expect(e2).toEqual(e1);
   });
 });
+
+describe('Control avoid resist mode on fixed seed (ETH-199)', () => {
+  it('lets high statusResist shrug off 1-turn control statuses whole without triggering immunities, while 0 resist draws no RNG', () => {
+    const controlStatuses = [
+      ['status.stunned', 'status.steadied'],
+      ['status.rooted', 'status.sure_footed'],
+      ['status.feared', 'status.resolved'],
+      ['status.taunted', 'status.wary'],
+      ['status.silenced', 'status.clear_voiced'],
+    ] as const;
+
+    for (const [statusId, immunityId] of controlStatuses) {
+      let shrugged = false;
+      for (let seed = 1; seed <= 10 && !shrugged; seed++) {
+        const { state, actors } = setup([VANGUARD], ROOM, seed);
+        const [hero] = actors as [AiActor];
+        const target = monster(state, 'monster.gloam_rat', 4, 1);
+        if (target.stats !== undefined) target.stats.base.statusResist = 75;
+        const events: SimEventBody[] = [];
+        const ok = applyStatus(state, target, statusId, 1, (e) => events.push(e), 1, true, hero);
+        if (!ok) {
+          shrugged = true;
+          expect(events).toEqual([{ type: 'statusResisted', actor: target.id, status: statusId, chance: 75 }]);
+          expect(has(target, statusId)).toBe(false);
+          expect(has(target, immunityId)).toBe(false);
+        }
+      }
+      expect(shrugged, `${statusId} should shrug off on high statusResist`).toBe(true);
+
+      // 0% statusResist draws nothing from RNG and always lands.
+      const zero = setup([VANGUARD], ROOM, 1);
+      const [zHero] = zero.actors as [AiActor];
+      const rat = monster(zero.state, 'monster.gloam_rat', 3, 1);
+      const rngBefore = JSON.stringify(zero.state.rng);
+      expect(applyStatus(zero.state, rat, statusId, 1, () => undefined, 1, true, zHero)).toBe(true);
+      expect(JSON.stringify(zero.state.rng)).toBe(rngBefore);
+    }
+  });
+});

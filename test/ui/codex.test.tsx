@@ -27,6 +27,7 @@ import {
   OMEN_TEEMING_DARK,
   STATUS_POISONED,
   STATUSES,
+  statusResistMode,
   TERRAIN_WALL,
   UPGRADE_WARDING_LORE,
   UPGRADES,
@@ -726,5 +727,12 @@ describe('Codex discoverability / reachability (ETH-131)', () => {
     expect(effectOf('status.taunted')).toBe('Forces focus on the taunter');
     expect(effectOf('status.feared')).toBe('Forces fleeing from the source');
     expect(effectOf('status.wary')).toBe('Blocks Taunted');
+
+    for (const def of STATUSES.all()) {
+      const resist = (statusRenderer.fields?.(def) ?? []).find((f) => f.label === 'Resistance')?.value;
+      if (!def.harmful) expect(resist, def.id).toBeUndefined();
+      else if (statusResistMode(def) === 'avoid') expect(resist, def.id).toBe('Chance to shrug off whole (Status resistance)');
+      else expect(resist, def.id).toBe('Duration shortened by Status resistance (at least 1 turn)');
+    }
   });
 });

@@ -26,6 +26,14 @@ import type { Glyph } from './schema';
  */
 export type StatusStacking = 'refresh' | 'extend' | 'stack';
 
+/**
+ * How the target's Status resistance applies when this harmful status lands (ETH-199, from ETH-182):
+ *
+ * - `shorten` (default): resistance trims turns (`resistedTurns`), leaving at least 1 turn.
+ * - `avoid`: rolls once against the resistance percent to shrug the status off whole (catches 1-turn control).
+ */
+export type StatusResistMode = 'shorten' | 'avoid';
+
 export interface StatusDef extends Def {
   /** What the status does while active. Its `modifiers` and `triggers` are scaled by potency. */
   readonly bundle: Bundle;
@@ -36,6 +44,8 @@ export interface StatusDef extends Def {
   readonly maxStacks?: number;
   /** A debuff. The UI colors it as danger (with a sign, never color alone). */
   readonly harmful: boolean;
+  /** How Status resistance answers a harmful status (`'shorten'` if omitted). */
+  readonly resist?: StatusResistMode;
   /** The badge shown on the party card. */
   readonly glyph: Glyph;
   /** While active the holder loses its turns (stun, ETH-195), or cannot use abilities/powers (`'abilities'`, ETH-199). */
@@ -68,6 +78,7 @@ export const STATUS_KIND: ContentKind<StatusDef> = {
     group: idSchema('status').optional(),
     maxStacks: positiveInt.optional(),
     harmful: z.boolean(),
+    resist: z.enum(['shorten', 'avoid']).optional(),
     glyph: glyphSchema,
     disables: z.union([z.literal(true), z.literal('abilities')]).optional(),
     immobilizes: z.literal(true).optional(),
@@ -82,6 +93,8 @@ export const STATUS_KIND: ContentKind<StatusDef> = {
     ...(def.then === undefined ? [] : [{ path: 'then.status', kind: 'status', id: def.then.status }]),
     ...(def.blockedBy ?? []).map((id, i) => ({ path: `blockedBy[${i}]`, kind: 'status', id })),
   ],
+  check: (defs) =>
+    defs.flatMap((def) => (!def.harmful && def.resist !== undefined ? [`status "${def.id}" sets resist="${def.resist}" on a helpful status`] : [])),
 };
 
 /** Registers a status def and returns it. Its shape is checked by `validateContent`. */
@@ -92,6 +105,11 @@ export function defineStatus(def: StatusDef): StatusDef {
 /** The stacking group of a status: its `group`, or its id. */
 export function statusGroup(def: StatusDef): string {
   return def.group ?? def.id;
+}
+
+/** How Status resistance interacts with a harmful status (`'shorten'` if omitted). */
+export function statusResistMode(def: StatusDef): StatusResistMode {
+  return def.resist ?? 'shorten';
 }
 
 export const STATUS_HASTED = defineStatus({
@@ -193,13 +211,14 @@ export const STATUS_STUNNED = defineStatus({
   id: 'status.stunned',
   name: 'Stunned',
   description:
-    'Reeling and unable to act: loses its turns while it lasts. When it wears off the holder is Steadied for a while, so it cannot be stunned again at once. ' +
+    'Reeling and unable to act: loses its turns while it lasts. Status resistance can shrug it off whole. When it wears off the holder is Steadied for a while, so it cannot be stunned again at once. ' +
     'Reapplying refreshes the duration.',
   hint: 'A ringing in the skull that leaves the limbs deaf to orders.',
   tags: ['debuff'],
   bundle: {},
   stacking: 'refresh',
   harmful: true,
+  resist: 'avoid',
   glyph: { ch: 'Z', color: '#c9a0ff' },
   disables: true,
   then: { status: 'status.steadied', turns: 6 },
@@ -304,12 +323,13 @@ export const STATUS_TAUNTED = defineStatus({
   id: 'status.taunted',
   name: 'Taunted',
   description:
-    'Baited into tunnel vision: attacks and pursues only the taunter while it lives. When it wears off the target becomes Wary for 4 turns and cannot be taunted again at once.',
+    'Baited into tunnel vision: attacks and pursues only the taunter while it lives. Status resistance can shrug it off whole. When it wears off the target becomes Wary for 4 turns and cannot be taunted again at once.',
   hint: 'Blind fury aimed at a single foe.',
   tags: ['debuff'],
   bundle: {},
   stacking: 'refresh',
   harmful: true,
+  resist: 'avoid',
   glyph: { ch: '!', color: '#e86a4a' },
   behavior: 'taunt',
   then: { status: 'status.wary', turns: 4 },
@@ -332,12 +352,13 @@ export const STATUS_FEARED = defineStatus({
   id: 'status.feared',
   name: 'Feared',
   description:
-    'Driven by panic: flees from what terrified it and cowers if cornered. When it wears off the target becomes Resolved for 6 turns and cannot be feared again at once.',
+    'Driven by panic: flees from what terrified it and cowers if cornered. Status resistance can shrug it off whole. When it wears off the target becomes Resolved for 6 turns and cannot be feared again at once.',
   hint: 'Cold terror that scatters discipline.',
   tags: ['debuff'],
   bundle: {},
   stacking: 'refresh',
   harmful: true,
+  resist: 'avoid',
   glyph: { ch: '?', color: '#c988e8' },
   behavior: 'fear',
   then: { status: 'status.resolved', turns: 6 },
@@ -360,12 +381,13 @@ export const STATUS_ROOTED = defineStatus({
   id: 'status.rooted',
   name: 'Rooted',
   description:
-    'Pinned in place: cannot move, swap places, flee or take stairs, though it can still fight and act from its tile. When it wears off the target becomes Sure-footed for 6 turns.',
+    'Pinned in place: cannot move, swap places, flee or take stairs, though it can still fight and act from its tile. Status resistance can shrug it off whole. When it wears off the target becomes Sure-footed for 6 turns.',
   hint: 'Something holds the boots fast to the stone.',
   tags: ['debuff'],
   bundle: {},
   stacking: 'refresh',
   harmful: true,
+  resist: 'avoid',
   glyph: { ch: '#', color: '#8c6d46' },
   immobilizes: true,
   then: { status: 'status.sure_footed', turns: 6 },
@@ -411,10 +433,10 @@ export const STATUS_WEAKENED = defineStatus({
 export const STATUS_EXPOSED = defineStatus({
   id: 'status.exposed',
   name: 'Exposed',
-  description: 'Guard and armor battered open: −2 armor per stack, up to 2 stacks.',
+  description: 'Guard and armor battered open: −1 armor per stack, up to 2 stacks.',
   hint: 'A cracked plate or open stance begging for another blow.',
   tags: ['debuff'],
-  bundle: { modifiers: [{ stat: 'armor', op: 'add', value: -2 }] },
+  bundle: { modifiers: [{ stat: 'armor', op: 'add', value: -1 }] },
   stacking: 'stack',
   maxStacks: 2,
   harmful: true,
@@ -424,10 +446,10 @@ export const STATUS_EXPOSED = defineStatus({
 export const STATUS_FORTIFIED = defineStatus({
   id: 'status.fortified',
   name: 'Fortified',
-  description: 'Braced behind raised guard: +2 armor (scaled by potency). Reapplying refreshes the duration.',
+  description: 'Braced behind raised guard: +1 armor (scaled by potency). Reapplying refreshes the duration.',
   hint: 'Shoulders set and shield locked tight.',
   tags: ['buff'],
-  bundle: { modifiers: [{ stat: 'armor', op: 'add', value: 2 }] },
+  bundle: { modifiers: [{ stat: 'armor', op: 'add', value: 1 }] },
   stacking: 'refresh',
   harmful: false,
   glyph: { ch: '[', color: '#a8c7e0' },
@@ -454,12 +476,13 @@ export const STATUS_SILENCED = defineStatus({
   id: 'status.silenced',
   name: 'Silenced',
   description:
-    'Voice and focus choked off: cannot use abilities or monster powers. When it wears off the target becomes Clear-voiced for 6 turns and cannot be silenced again at once.',
+    'Voice and focus choked off: cannot use abilities or monster powers. Status resistance can shrug it off whole. When it wears off the target becomes Clear-voiced for 6 turns and cannot be silenced again at once.',
   hint: 'A hush that snaps chants and incantations in the throat.',
   tags: ['debuff'],
   bundle: {},
   stacking: 'refresh',
   harmful: true,
+  resist: 'avoid',
   glyph: { ch: 'x', color: '#9a8ec2' },
   disables: 'abilities',
   then: { status: 'status.clear_voiced', turns: 6 },

@@ -172,8 +172,12 @@ export type StatsEvent =
   | { type: 'statusExpired'; actor: EntityId; status: string }
   /** A status was taken off early (a cure). */
   | { type: 'statusRemoved'; actor: EntityId; status: string }
-  /** A status could not land because one of its `blockedBy` statuses is active (a second stun right after the first, ETH-195). `by` is that blocking status. */
-  | { type: 'statusResisted'; actor: EntityId; status: string; by: string }
+  /**
+   * A status could not land: either one of its `blockedBy` statuses is active (`by` is that
+   * blocking status id, ETH-195), or the holder's `statusResist` shrugged off an `'avoid'` status
+   * whole (`by` is omitted and `chance` is the resistance percent rolled against, ETH-199).
+   */
+  | { type: 'statusResisted'; actor: EntityId; status: string; by?: string; chance?: number }
   /** The holder of a `disables` status (stun) lost its turn (ETH-195). */
   | { type: 'turnLost'; actor: EntityId; status: string }
   /** An effect restored `amount` HP. `source` is the content id it came from (a status, an item). */

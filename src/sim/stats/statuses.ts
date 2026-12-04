@@ -8,7 +8,8 @@
  *   that turn, so a 3-turn potion lasts the rest of that turn and the next two.
  * - **Triggers** in a status's bundle fire like any bundle's (`trigger.turn_start` each turn).
  */
-import { DEFAULT_MAX_STACKS, STATUSES, statusGroup } from '../../content';
+import { DEFAULT_MAX_STACKS, STATUSES, statusGroup, statusResistMode } from '../../content';
+import { Rng } from '../../core';
 import type { Emit } from '../events';
 import type { Entity, EntityId, RunState } from '../state';
 import { registerInvariant } from '../invariants';
@@ -36,11 +37,13 @@ export function resistedTurns(turns: number, resist: number): number {
 
 /**
  * Applies status `statusId` to `entity` for `turns` of its turns at `potency`, following the
- * def's stacking rule, and emits `statusApplied`. A harmful status is shortened first by the
- * holder's status resistance (`resistedTurns`) unless `resistible` is false (a run's starting
- * statuses). `by` is whoever inflicted it, if someone else did; a merged status takes the latest
- * applier (ETH-075). Does nothing to an entity without a living actor part, and returns whether it
- * applied. Throws on an unknown status id or bad numbers.
+ * def's stacking rule, and emits `statusApplied`. A harmful status checks the holder's
+ * `statusResist` unless `resistible` is false (a run's starting statuses): `'shorten'` cuts turns
+ * via `resistedTurns`, while `'avoid'` draws on `state.rng.combat` against `statusResist`% to
+ * shrug the status off whole (`statusResisted` without `by`). `by` is whoever inflicted it, if
+ * someone else did; a merged status takes the latest applier (ETH-075). Does nothing to an entity
+ * without a living actor part, and returns whether it applied. Throws on an unknown status id or
+ * bad numbers.
  */
 export function applyStatus(
   state: RunState,
@@ -69,8 +72,20 @@ export function applyStatus(
     return false;
   }
 
-  const resisted = def.harmful && resistible ? resistedTurns(turns, statValue(state, entity, 'statusResist')) : 0;
-  turns -= resisted;
+  let resisted = 0;
+  if (def.harmful && resistible) {
+    const resist = statValue(state, entity, 'statusResist');
+    if (statusResistMode(def) === 'avoid') {
+      // Guard on resist > 0 so 0%-resist targets draw nothing from the combat stream.
+      if (resist > 0 && new Rng(state.rng.combat).chance(resist / 100)) {
+        emit({ type: 'statusResisted', actor: entity.id, status: statusId, chance: resist });
+        return false;
+      }
+    } else {
+      resisted = resistedTurns(turns, resist);
+      turns -= resisted;
+    }
+  }
 
   const statuses = ensureStats(entity).statuses;
   const group = statusGroup(def);

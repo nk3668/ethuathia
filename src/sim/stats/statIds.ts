@@ -114,7 +114,7 @@ export const STAT_INFO: Readonly<Record<StatId, StatInfo>> = {
   },
   statusResist: {
     label: 'Status resistance',
-    description: `Share of a harmful status's turns shrugged off when it lands (it always lasts at least 1 turn). Rises with Grit, up to ${STATUS_RESIST_CAP}%.`,
+    description: `Shortens most harmful statuses by this share of their turns (at least 1 turn left), or rolls at this chance to shrug off short control statuses whole. Rises with Grit, up to ${STATUS_RESIST_CAP}%.`,
     base: 0,
     min: 0,
     max: STATUS_RESIST_CAP,

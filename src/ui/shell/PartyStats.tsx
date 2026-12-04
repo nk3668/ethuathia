@@ -1,4 +1,4 @@
-import { ATTRIBUTE_IDS, attributeDef, attributeDefId, CLASSES, STATUSES } from '../../content';
+import { ATTRIBUTE_IDS, attributeDef, attributeDefId, CLASSES, STATUSES, statusResistMode } from '../../content';
 import type { AttributeId } from '../../content';
 import { groupLabel, groupStatParts, roundedText, STAT_IDS, STAT_INFO } from '../../sim';
 import type { EntityId, LevelView, MemberStatsView } from '../../sim';
@@ -47,6 +47,14 @@ export function StatusBadges({ id }: { id: EntityId }) {
                   {def?.harmful ? ' (harmful)' : ' (helpful)'}
                   <br />
                   {def?.description}
+                  {def?.harmful && (
+                    <>
+                      <br />
+                      {statusResistMode(def) === 'avoid'
+                        ? 'Status resistance rolls to shrug this off whole.'
+                        : 'Status resistance shortens its duration.'}
+                    </>
+                  )}
                   {shield !== null && (
                     <>
                       <br />

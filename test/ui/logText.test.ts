@@ -384,5 +384,9 @@ describe('ETH-199 ward, guarded and status rule log text', () => {
     ).toBe('Bram steps in to guard Mira from the gloam rat.');
 
     expect(ruleLabel({ set: 'status', index: 0 })).toBe('status #1');
+
+    expect(
+      describeEvent({ type: 'statusResisted', turn: 5, actor: 1, status: 'status.stunned', chance: 30 }, name).text,
+    ).toBe('Bram shrugs off Stunned.');
   });
 });

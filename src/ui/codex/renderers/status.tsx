@@ -1,6 +1,6 @@
 /** Codex view of timed statuses (buffs and debuffs, ETH-057). */
-import { DEFAULT_MAX_STACKS, STATUSES, statusGroup } from '../../../content';
-import type { Bundle, Effect, StatusDef } from '../../../content';
+import { DEFAULT_MAX_STACKS, STATUSES, statusGroup, statusResistMode } from '../../../content';
+import type { Bundle, Effect, StatusDef, StatusResistMode } from '../../../content';
 import { isStatId, STAT_INFO } from '../../../sim';
 import { defineCodexRenderer } from '../types';
 
@@ -8,6 +8,17 @@ const STACKING_TEXT: Readonly<Record<StatusDef['stacking'], string>> = {
   refresh: 'Refreshes: the longer duration and the stronger dose win',
   extend: 'Extends: more turns are added',
   stack: 'Stacks: each dose runs on its own',
+};
+
+const RESIST_TEXT: Readonly<Record<StatusResistMode, { value: string; hint: string }>> = {
+  shorten: {
+    value: 'Duration shortened by Status resistance (at least 1 turn)',
+    hint: 'Status resistance cuts a share of the duration when applied, always leaving at least 1 turn.',
+  },
+  avoid: {
+    value: 'Chance to shrug off whole (Status resistance)',
+    hint: 'Rolls against the target’s Status resistance when applied; on a resist, the status does not land.',
+  },
 };
 
 function statLabel(stat: string): string {
@@ -94,6 +105,7 @@ export default defineCodexRenderer({
       hint: `What happens when it lands again while active.${def.group !== undefined ? ` Shares its slot with others of group ${statusGroup(def)}.` : ''}`,
     },
     { label: 'Kind', value: def.harmful ? 'Harmful' : 'Helpful', hint: 'Harmful statuses are debuffs.', key: true },
+    ...(def.harmful ? [{ label: 'Resistance', ...RESIST_TEXT[statusResistMode(def)] }] : []),
     ...(def.then === undefined
       ? []
       : [

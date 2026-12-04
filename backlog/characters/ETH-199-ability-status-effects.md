@@ -40,21 +40,24 @@ Nate (2026-12-04): more buffs, debuffs and control. The five classes' trees (ETH
 - [x] Monster statuses are visible: `ActorView` (`src/sim/snapshot.ts`) carries them, and the map's hover inspect lists them, so a player can see what a Taunted or Chilled foe is under
 
 ## Approved spec (Nate, 2026-12-04)
+- **Per-status resistance mode (`StatusDef.resist`, folded from ETH-182):**
+  - `'shorten'` (default): Grit's `statusResist` trims turns via `resistedTurns`, leaving at least 1 turn.
+  - `'avoid'`: rolls once on `state.rng.combat` against `statusResist`% (`resist > 0`) to shrug the status off whole (catches 1-turn control statuses; emits `statusResisted` without `by`, leaving no `then` immunity). Used on **Stunned**, **Rooted**, **Feared**, **Taunted**, and **Silenced**; disallowed on helpful statuses.
 - **14 new statuses + 4 post-control immunities** (`src/content/statuses.ts`):
   - `status.renewing` (Renewing, `refresh`): `trigger.turn_start` heal 1 scaled by potency.
   - `status.burning` (Burning, `refresh`): `trigger.turn_start` damage 2 scaled by potency.
   - `status.bleeding` (Bleeding, `stack` max 5): `trigger.turn_start` damage 1 scaled by potency.
   - `status.warded` (Warded, `refresh`, `shield: true`): `{ kind: 'ward', amount, turns }` effect; absorbs damage in `strike` and `runEffect` (`damage`) via optional `ActiveStatus.shield` (no `STATE_VERSION` bump), keeps max remaining & max shield on refresh, emits `shieldAbsorbed`.
   - `status.guarded` (Guarded, `refresh`, `guards: true`): redirects blows in `strike` before hit roll to living, same-floor, adjacent (`distance <= 1`), non-stunned `ActiveStatus.by` (no chaining; emits `guarded`).
-  - `status.taunted` (Taunted, `refresh`, `behavior: 'taunt'`): monster AI rule (`set: 'status'`) attacks/bolts/pursues `ActiveStatus.by`, waits if Rooted/unreachable; expires into `status.wary` (Wary, 4 turns).
-  - `status.feared` (Feared, `refresh`, `behavior: 'fear'`): monster AI rule (`set: 'status'`, checked before Taunted) flees `ActiveStatus.by` via `buildFleeMap` + `escapeStep`, cowers (`wait`) if cornered or Rooted; expires into `status.resolved` (Resolved, 6 turns).
-  - `status.rooted` (Rooted, `refresh`, `immobilizes: true`): blocks `move`, `swap` (either actor), `flee`, `stairs` while allowing attacks/actions; expires into `status.sure_footed` (Sure-footed, 6 turns).
+  - `status.taunted` (Taunted, `refresh`, `behavior: 'taunt'`, `resist: 'avoid'`): monster AI rule (`set: 'status'`) attacks/bolts/pursues `ActiveStatus.by`, waits if Rooted/unreachable; expires into `status.wary` (Wary, 4 turns).
+  - `status.feared` (Feared, `refresh`, `behavior: 'fear'`, `resist: 'avoid'`): monster AI rule (`set: 'status'`, checked before Taunted) flees `ActiveStatus.by` via `buildFleeMap` + `escapeStep`, cowers (`wait`) if cornered or Rooted; expires into `status.resolved` (Resolved, 6 turns).
+  - `status.rooted` (Rooted, `refresh`, `immobilizes: true`, `resist: 'avoid'`): blocks `move`, `swap` (either actor), `flee`, `stairs` while allowing attacks/actions; expires into `status.sure_footed` (Sure-footed, 6 turns).
   - `status.chilled` (Chilled, `refresh`): `speed ×0.7`.
   - `status.weakened` (Weakened, `refresh`): `damage −2` (existing `min: 0` clamp kept for T0 identity).
-  - `status.exposed` (Exposed, `stack` max 2): `armor −2` per stack (existing `min: 0` clamp kept for T0 identity; revisiting `min: 0` belongs to ETH-182).
-  - `status.fortified` (Fortified, `refresh`): `armor +2` scaled by potency.
+  - `status.exposed` (Exposed, `stack` max 2): `armor −1` per stack (max −2 total; calibrated per ETH-182's +1 armor finding, flagged for ETH-146 measurement; existing `min: 0` clamp kept for T0 identity).
+  - `status.fortified` (Fortified, `refresh`): `armor +1` scaled by potency (calibrated small/short per ETH-182's +1 armor finding, flagged for ETH-146 measurement; sources should keep stronger doses short at 2–3 turns).
   - `status.inspired` (Inspired, `refresh`): `accuracy +1`, `damage +1` scaled by potency (kept separate from monster `status.emboldened`).
-  - `status.silenced` (Silenced, `refresh`, `disables: 'abilities'`): blocks monster `bolt`/`aid` and excludes silenced casters from `castersInRange` (ETH-037 wires class abilities); expires into `status.clear_voiced` (Clear-voiced, 6 turns).
+  - `status.silenced` (Silenced, `refresh`, `disables: 'abilities'`, `resist: 'avoid'`): blocks monster `bolt`/`aid` and excludes silenced casters from `castersInRange` (ETH-037 wires class abilities); expires into `status.clear_voiced` (Clear-voiced, 6 turns).
 
 ## Seams with other items
 Gemini (Antigravity) builds this item and writes its spec for Nate to approve. The ability engine (ETH-037, Claude) is built at the same time, so keep to these lines:
@@ -80,3 +83,4 @@ Gemini (Antigravity) builds this item and writes its spec for Nate to approve. T
 - 2026-12-04: Nate added *Guarded* to the list (design page question 8).
 - 2026-12-04: Spec written and approved by Nate (all defaults accepted).
 - 2026-12-04: Implemented on branch `eth-199-ability-status-effects`; status `pending-review`.
+- 2026-12-04: Folded ETH-182 findings (Claude): reduced Fortified (+1 armor) and Exposed (−1 armor/stack, max 2) for ETH-146 measurement, and added per-status resist mode ('shorten' | 'avoid') with 'avoid' on the five control statuses + §11.6 guards.
