@@ -1,6 +1,6 @@
 # Backlog Index
 
-**Next ID: ETH-210**
+**Next ID: ETH-211**
 
 **Current milestone: M4 (Classes and roles).** M3 (Tactics and AI) is complete: its capstone ETH-165 Stage 1 merged 2026-12-04, and Stage 2 was folded into the M4 capstone ETH-146. M4 gives every class abilities (an ability engine, starting abilities, statuses), talent trees per class, class fit for tactics, a fifth class (the Mistcaller) and a fourth race.
 
@@ -201,7 +201,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-205](characters/ETH-205-class-starting-abilities.md) | Starting abilities for the Vanguard, Outrider, Reaver and Lorekeeper | characters | M4 | P2 | idea | M |
 | [ETH-206](characters/ETH-206-ability-bar-possessed-casting.md) | Ability bar on the party card, and casting and throwing while possessed | characters | M4 | P2 | idea | M |
 | [ETH-209](combat-items/ETH-209-ground-zones.md) | Ground zones - lasting effects on floor tiles that act on whoever stands in them | combat-items | M4 | P2 | idea | M |
-| [ETH-207](town-meta/ETH-207-guild-hall-tier-three.md) | Guild Hall Tier III - its tier quest and the Training Grounds node that opens talent trees | town-meta | M4 | P2 | in-progress | M |
+| [ETH-207](town-meta/ETH-207-guild-hall-tier-three.md) | Guild Hall: Field Instructors, and the Training Grounds placement for ETH-088 | town-meta | M4 | P2 | in-progress | S |
 | [ETH-041](bestiary/ETH-041-named-uniques.md) | Named uniques and bosses | bestiary | M5 | P2 | idea | M |
 | [ETH-042](bestiary/ETH-042-monster-families-floor-themes.md) | Monster families and floor themes | bestiary | M5 | P2 | idea | M |
 | [ETH-045](combat-items/ETH-045-affixes-artifacts.md) | Light affixes and named artifacts | combat-items | M5 | P2 | idea | M |
@@ -267,3 +267,4 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-102](dungeon-gen/ETH-102-rival-guild.md) | A rival guild party in the dungeon | dungeon-gen | later | P3 | idea | M |
 | [ETH-106](combat-items/ETH-106-pets-that-level.md) | Pets that persist and level up | combat-items | later | P3 | idea | M |
 | [ETH-127](town-meta/ETH-127-achievements.md) | Achievements tracked with the objective engine | town-meta | later | P3 | idea | M |
+| [ETH-210](town-meta/ETH-210-guild-hall-tier-three-deeper-dungeon.md) | Guild Hall Tier III and harder tier quests, once a deeper dungeon exists | town-meta | later | P3 | idea | M |
