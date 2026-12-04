@@ -2,7 +2,7 @@
  * Ranged weapons (ETH-208): slings and bows. A kit or loot weapon whose gear type has a `range`
  * (`GEAR_TYPE_INFO`) is shot, not swung; the type also says whether it is two-handed. Both scale with
  * Finesse. The Tier-1 pieces are issued by a class's `kitUpgrade.ranged` (the Smithy's Artisan
- * Implements) and also lie in the dungeon from floor 3.
+ * Implements) and also lie in the dungeon from floor 3; the plain ones from floor 1.
  */
 import { defineItem } from './itemTypes';
 
@@ -25,6 +25,7 @@ export const ITEM_SLING = defineItem({
       { stat: 'accuracy', op: 'add', value: 1 },
     ],
   },
+  loot: { weight: 1 },
 });
 
 export const ITEM_SHORTBOW = defineItem({
@@ -41,6 +42,7 @@ export const ITEM_SHORTBOW = defineItem({
   value: 30,
   gear: { type: 'shortbow' },
   bundle: { modifiers: [{ stat: 'damage', op: 'add', value: 2 }] },
+  loot: { weight: 1 },
 });
 
 export const ITEM_STITCHED_SLING = defineItem({
@@ -60,6 +62,7 @@ export const ITEM_STITCHED_SLING = defineItem({
       { stat: 'accuracy', op: 'add', value: 1 },
     ],
   },
+  loot: { weight: 0.3, minDepth: 3 },
 });
 
 export const ITEM_RECURVE_SHORTBOW = defineItem({
@@ -74,4 +77,5 @@ export const ITEM_RECURVE_SHORTBOW = defineItem({
   value: 50,
   gear: { type: 'shortbow' },
   bundle: { modifiers: [{ stat: 'damage', op: 'add', value: 3 }] },
+  loot: { weight: 0.3, minDepth: 3 },
 });

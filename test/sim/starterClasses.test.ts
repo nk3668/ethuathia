@@ -22,8 +22,8 @@ type Row = readonly [brawn: number, finesse: number, wits: number, grit: number]
 /** Each class's starting attributes and average growth per level, as in the backlog item (with ETH-160's balance changes). */
 const CLASS_TABLE: Record<string, { attrs: Row; growth: Row; kit: string[] }> = {
   'class.vanguard': { attrs: [11, 9, 4, 13], growth: [1, 0.5, 0.25, 1.5], kit: ['item.oak_cudgel', 'item.round_shield'] },
-  'class.outrider': { attrs: [8, 14, 7, 8], growth: [0.75, 1.5, 0.5, 0.5], kit: ['item.skinning_knife', 'item.soft_boots'] },
-  'class.lorekeeper': { attrs: [5, 8, 12, 8], growth: [0.5, 0.5, 1.5, 0.75], kit: ['item.ashwood_staff', 'item.quilted_jerkin'] },
+  'class.outrider': { attrs: [8, 14, 7, 8], growth: [0.75, 1.5, 0.5, 0.5], kit: ['item.shortbow', 'item.skinning_knife', 'item.soft_boots'] },
+  'class.lorekeeper': { attrs: [5, 8, 12, 8], growth: [0.5, 0.5, 1.5, 0.75], kit: ['item.sling', 'item.ashwood_staff', 'item.quilted_jerkin'] },
   'class.reaver': { attrs: [11, 9, 4, 9], growth: [1.5, 0.5, 0.25, 1], kit: ['item.iron_hatchet', 'item.iron_cap'] },
 };
 
@@ -53,7 +53,9 @@ describe('the starter classes', () => {
       const { state, hero } = start(id, 'race.human');
       for (const a of ATTRIBUTE_IDS) expect(getAttribute(hero, a).value).toBe(def.attributes[a] + 1);
       const worn = Object.values(hero.inventory?.equipped ?? {}).map((i) => i.def);
-      expect(worn.sort()).toEqual([...row.kit].sort());
+      // One of a ranged and a melee main-hand weapon is worn, the other carried (ETH-208).
+      const carried = (hero.inventory?.items ?? []).filter((i) => i.kit === true && ITEMS.get(i.def).gear !== undefined).map((i) => i.def);
+      expect([...worn, ...carried].sort()).toEqual([...row.kit].sort());
       expect(checkInvariants(state)).toEqual([]);
     });
   }

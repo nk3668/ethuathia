@@ -304,8 +304,9 @@ export const CLASS_OUTRIDER = defineClass({
     wits: { min: 1, max: 1, chance: 0.5 },
     grit: { min: 1, max: 1, chance: 0.5 },
   },
-  kit: ['item.skinning_knife', 'item.soft_boots'],
-  kitUpgrade: { weapon: 'item.trail_dirk', defense: 'item.ridge_boots' },
+  // A shortbow and a knife (ETH-208): the neutral default wields the knife until the player picks Back line or Keep away.
+  kit: ['item.shortbow', 'item.skinning_knife', 'item.soft_boots'],
+  kitUpgrade: { weapon: 'item.trail_dirk', ranged: 'item.recurve_shortbow', defense: 'item.ridge_boots' },
   trinket: 'item.knotwork_pendant',
   stamp: 'nimble',
   // Neutral for now (ETH-193): at party 3 the Scout role and Close support each cost about 2 wins in 20 against neutral (see the item Log).
@@ -330,10 +331,11 @@ export const CLASS_LOREKEEPER = defineClass({
     wits: { min: 1, max: 2 },
     grit: { min: 1, max: 1, chance: 0.75 },
   },
-  kit: ['item.ashwood_staff', 'item.quilted_jerkin'],
+  // A sling and a staff (ETH-208): Back line wields the sling and keeps the staff for a change of pick.
+  kit: ['item.sling', 'item.ashwood_staff', 'item.quilted_jerkin'],
   // Tools of a scholar who would rather keep a fight at a distance (ETH-195): a stun and a slow to throw.
   supplies: ['item.thunderpod', 'item.hobbling_tar'],
-  kitUpgrade: { weapon: 'item.ironshod_staff', defense: 'item.scribes_coat' },
+  kitUpgrade: { weapon: 'item.ironshod_staff', ranged: 'item.stitched_sling', defense: 'item.scribes_coat' },
   trinket: 'item.hearthstone_amulet',
   stamp: 'warding',
   // A fragile scholar fights from behind the others, going for casters first (ETH-193).

@@ -289,6 +289,26 @@ All in `src/sim/run/`:
 - **Attack:** hit chance 70% + 5% per point of accuracy over evasion (5%–95%); a hit does
   1–`BASE_BLOW` plus the `damage` stat, less armor, at least 1. One draw each from the combat
   stream. Events `attacked` / `missed`; `trigger.struck` and `trigger.hit` fire after the blow.
+- **Strike and shots (ETH-208):** the rolls and `strike(state, actor, target, emit, options)` live in
+  `combat/strike.ts` (re-exported by the index); every melee blow, monster bolt and ranged shot goes
+  through it, with options `{ ranged, weapon, accuracyPenalty }` (the events carry `ranged` and the
+  shot's `weapon` def). An ability that "uses the wielded weapon" calls it too. A gear type with a
+  `range` (`GEAR_TYPE_INFO`: sling 4, shortbow 6) is a ranged weapon; `twoHanded` types also take
+  the off hand. The `shoot` action (`combat/shoot.ts`, `{ target }`, cost 100) needs a wielded ranged
+  weapon and a hostile within its range and in sight (`canSee`, so walls and doors block it and
+  creatures in between don't); at an adjacent foe it is at `POINT_BLANK_PENALTY` (2) accuracy. An
+  `attack` by an adventurer who wields a ranged weapon resolves as that point-blank shot. The
+  baseline row `act.shoot` (after `act.attack_adjacent`) shoots a foe 2 or more tiles away picked by
+  the Focus; `act.hold_range` steps back first but no longer waits when a shot is available.
+- **Wield by Range pick (ETH-208):** an adventurer may carry a ranged and a melee main-hand weapon
+  (a class kit holds one of each; the spare is carried, kit-marked, never dropped while it is the
+  other kind, never sold). `evaluateUpgrade` (`items/equipment.ts`) makes the pick's kind (ranged
+  for Back line and Keep away, melee for Front line and Close support) wanted: swapping to it is an
+  `equip` by `act.equip_upgrade` ("taking up the Sling (Back line)"), and any other kind is held
+  back; within one kind `compareGear` decides. It never fires with a foe adjacent or a shot available
+  (those rules come first). A two-handed weapon is never taken over a worn shield, nor a shield over
+  one; a manual equip of a bow moves the shield to the pack. Invariant: a worn two-hander has an
+  empty off hand. `kitUpgrade.ranged` is the Tier-1 version of a kit's ranged weapon.
 - **Death:** a monster at 0 HP gets `died` (with its cause: the killer's def, or its latest
   harmful status) and leaves the run. A party member at 0 HP stays in the state at 0 HP, off the
   schedule and taking up no tile (`isStanding`); the run domain reports it (`fell`) and ends the

@@ -63,6 +63,27 @@ function scalingFields(def: ItemDef): CodexField[] {
   ];
 }
 
+/** The range and hands of a ranged or two-handed weapon (ETH-208); nothing for other gear. */
+function handsFields(def: ItemDef): CodexField[] {
+  if (def.gear === undefined) return [];
+  const type = GEAR_TYPE_INFO[def.gear.type];
+  const out: CodexField[] = [];
+  if (type.range !== undefined) {
+    out.push({
+      label: 'Range',
+      value: `${type.range} tiles`,
+      hint:
+        `Shoots a foe in sight up to ${type.range} tiles away (less if the wielder sees less); no ammunition. Creatures in between don’t block the shot. ` +
+        'Against an adjacent foe it is at −2 accuracy. Adventurers wield it when their Range pick is Back line or Keep away, and a melee weapon otherwise.',
+      key: true,
+    });
+  }
+  if (type.twoHanded === true) {
+    out.push({ label: 'Hands', value: 'Two-handed', hint: 'Takes the off hand as well, so no shield is worn with it. Adventurers never put it on over a shield.', key: true });
+  }
+  return out;
+}
+
 /** Slot, base type and stats of a weapon, piece of armor or jewelry; nothing for other items. */
 function gearFields(def: ItemDef): CodexField[] {
   if (def.gear === undefined) return [];
@@ -84,6 +105,7 @@ function gearFields(def: ItemDef): CodexField[] {
       key: true,
     },
     ...scalingFields(def),
+    ...handsFields(def),
   ];
 }
 
