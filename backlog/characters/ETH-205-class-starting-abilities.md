@@ -1,0 +1,38 @@
+---
+id: ETH-205
+title: Starting abilities for the Vanguard, Outrider, Reaver and Lorekeeper
+type: content
+status: idea
+priority: P2
+milestone: M4
+epic: characters
+size: M
+depends_on: [ETH-037]
+created: 2026-12-04
+updated: 2026-12-04
+---
+
+## Summary
+Each of the four existing classes starts every run with 1–2 abilities from the ability engine (ETH-037), including its minor heal. The Mistcaller's starting abilities come with the class (ETH-198).
+
+## Why
+Nate (2026-12-04): every class starts with 1–2 abilities before any talents, and every class has a heal. The Lorekeeper is the best healer, with a heal that reaches every ally in range. This fills M3's gaps: the Healer can finally heal an ally, and the Back line gets a ranged attack.
+
+## Acceptance criteria
+- [ ] The abilities and numbers from stage 1 of the M4 class design page, as Nate approved them. Draft:
+  - Vanguard: a self heal (*Second Wind*)
+  - Outrider: a small ally heal (*Field Bandage*) and a ranged shot
+  - Reaver: heals a little on a kill or hit
+  - Lorekeeper: a heal for all allies within a range (*Mending Circle*)
+- [ ] Each ability declares its tags and a use-when condition, so the tactics and the baseline AI use it with no new AI code. If one can't be expressed in ETH-037's condition vocabulary, extend the vocabulary rather than adding per-ability code.
+- [ ] Only existing statuses are used (e.g. Regenerating), so this item doesn't wait for ETH-199. Abilities that need new statuses go into the talent trees.
+- [ ] The Lorekeeper's supplies and the class default tactics are rechecked against the new abilities. Retunes wait for ETH-038 and the capstone (ETH-146); note anything that looks off.
+- [ ] Codex, tooltip and log text for each ability.
+- [ ] Sim tests with a fixed seed and a hand-built map for each ability's use-when condition. T0 identity check with the abilities switched off, plus a 20-seed smoke run with them on, compared with main (record the class spread: the M2 baseline at party size 3 was Outrider 57%, Reaver 54.5%, Vanguard 39.5%, Lorekeeper 36.5%).
+
+## Notes
+- The Outrider's heal stays a direct heal, so heals over time remain the Mistcaller's specialty.
+- The Reaver's heal is a trigger (on a kill or hit), not a cast. If ETH-037 has no trigger-based abilities, build it as a bundle trigger and say so in the Codex.
+
+## Log
+- 2026-12-04: Created when ETH-037 was split (M4 plan with Nate).

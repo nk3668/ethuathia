@@ -1,10 +1,15 @@
 # Backlog Index
 
-**Next ID: ETH-205**
+**Next ID: ETH-208**
 
-**Current milestone: M3 (Tactics and AI).** M2 (Meta loop) is complete: its capstone ETH-161 and the follow-up ETH-191 merged 2026-11-25. On 2026-11-25 Nate replaced player-written behavior rules with **tactics** the player picks and swaps (`CLAUDE.md` §5.2), and the M3 items were rewritten for it.
+**Current milestone: M4 (Classes and roles).** M3 (Tactics and AI) is complete: its capstone ETH-165 Stage 1 merged 2026-12-04, and Stage 2 was folded into the M4 capstone ETH-146. M4 gives every class abilities (an ability engine, starting abilities, statuses), talent trees per class, class fit for tactics, a fifth class (the Mistcaller) and a fourth race.
 
-**Assigned to Gemini (Antigravity):** none right now. Earlier items (ETH-083, ETH-095, ETH-157, ETH-158, ETH-175, ETH-197, ETH-163, ETH-164) are reviewed and merged.
+**Assigned to Gemini (Antigravity), one at a time, in this order** (Nate, 2026-12-04). Gemini writes each item's spec for Nate to approve, then builds it; each item has a Seams section:
+1. ETH-199 status effects (start now)
+2. ETH-088 talent engine and tree UI (after ETH-037 and ETH-207)
+3. ETH-179 woodland race and corpses (after ETH-035)
+
+The Mistcaller (ETH-198 with ETH-204) may become a fourth. Earlier Gemini items (ETH-083, ETH-095, ETH-157, ETH-158, ETH-175, ETH-197, ETH-163, ETH-164) are reviewed and merged.
 
 Sorted by milestone, then priority. See [README.md](README.md) for conventions.
 
@@ -36,7 +41,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [behavior-rules](behavior-rules/_epic.md) | Tactics (formerly behavior rules) | active | M2, M3 |
 | [combat-items](combat-items/_epic.md) | Combat, items and statuses | active | M1, M1.6, M5, M7, later |
 | [content](content/_epic.md) | Content definitions | active | M0, M7 |
-| [town-meta](town-meta/_epic.md) | Town, currencies and upgrades | active | M2, M2.1, M3, M6, M7, M8, later |
+| [town-meta](town-meta/_epic.md) | Town, currencies and upgrades | active | M2, M2.1, M3, M4, M6, M7, M8, later |
 | [saves-platform](saves-platform/_epic.md) | Saves, desktop packaging and time-away | active | M2, M8 |
 | [risk-omens](risk-omens/_epic.md) | Omens and conducts | active | M2, M2.2, M6 |
 | [lineage](lineage/_epic.md) | Lineage | active | M2, M7, M8 |
@@ -178,7 +183,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-154](adventurer-ai/ETH-154-smarter-escape-direction.md) | Smarter escape direction: flee toward allies, stairs or home instead of just away | adventurer-ai | M3 | P2 | done | M |
 | [ETH-195](behavior-rules/ETH-195-controller-role.md) | Controller role and Softens targets habit, with a stun status and the first control and debuff sources | behavior-rules | M3 | P2 | done | M |
 | [ETH-035](characters/ETH-035-proficiencies-aptitudes.md) | Class equipment proficiencies and race aptitudes | characters | M4 | P2 | idea | M |
-| [ETH-037](characters/ETH-037-class-signature-abilities.md) | Ability engine and each class's starting abilities | characters | M4 | P2 | idea | L |
+| [ETH-037](characters/ETH-037-class-signature-abilities.md) | Ability engine - class abilities with targeting, cooldowns, MP and use-when conditions | characters | M4 | P2 | idea | M |
 | [ETH-038](characters/ETH-038-class-aware-ai-roles.md) | Class fit for tactics - class-only options and bonuses for a good fit | characters | M4 | P2 | idea | M |
 | [ETH-088](characters/ETH-088-class-mastery-trees.md) | Talent tree engine: three trees per class and a build per adventurer | characters | M4 | P2 | idea | M |
 | [ETH-146](tools-balance/ETH-146-composition-balance-pass.md) | Composition and tactics balance pass (M4 capstone, with ETH-165 Stage 2) | tools-balance | M4 | P2 | idea | M |
@@ -192,6 +197,9 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-202](characters/ETH-202-reaver-talent-trees.md) | Reaver talent trees: Carnage, Bloodrage and Dread | characters | M4 | P2 | idea | M |
 | [ETH-203](characters/ETH-203-lorekeeper-talent-trees.md) | Lorekeeper talent trees: Mending, Hexcraft and Insight | characters | M4 | P2 | idea | M |
 | [ETH-204](characters/ETH-204-mistcaller-talent-trees.md) | Mistcaller talent trees: Wellspring, Pyre and Undertow | characters | M4 | P2 | idea | M |
+| [ETH-205](characters/ETH-205-class-starting-abilities.md) | Starting abilities for the Vanguard, Outrider, Reaver and Lorekeeper | characters | M4 | P2 | idea | M |
+| [ETH-206](characters/ETH-206-ability-bar-possessed-casting.md) | Ability bar on the party card, and casting and throwing while possessed | characters | M4 | P2 | idea | M |
+| [ETH-207](town-meta/ETH-207-guild-hall-tier-three.md) | Guild Hall Tier III - its tier quest and the Training Grounds node that opens talent trees | town-meta | M4 | P2 | idea | M |
 | [ETH-041](bestiary/ETH-041-named-uniques.md) | Named uniques and bosses | bestiary | M5 | P2 | idea | M |
 | [ETH-042](bestiary/ETH-042-monster-families-floor-themes.md) | Monster families and floor themes | bestiary | M5 | P2 | idea | M |
 | [ETH-045](combat-items/ETH-045-affixes-artifacts.md) | Light affixes and named artifacts | combat-items | M5 | P2 | idea | M |

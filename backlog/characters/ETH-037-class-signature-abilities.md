@@ -1,19 +1,19 @@
 ---
 id: ETH-037
-title: Ability engine and each class's starting abilities
+title: Ability engine - class abilities with targeting, cooldowns, MP and use-when conditions
 type: feature
 status: idea
 priority: P2
 milestone: M4
 epic: characters
-size: L
+size: M
 depends_on: [ETH-034, ETH-057, ETH-192, ETH-182]
 created: 2026-11-17
 updated: 2026-12-04
 ---
 
 ## Summary
-Class abilities: active skills and spells, defined as data and used by the AI and by a possessed adventurer. Each class starts every run with 1–2 abilities, including its minor heal. Talent trees (ETH-088 and the per-class tree items) add more.
+The engine for class abilities: active skills and spells, defined as data and used by the AI with no per-ability code. Each class's starting abilities are ETH-205, the ability bar and possessed casting are ETH-206, and the talent trees (ETH-088, ETH-200 to ETH-204) add more abilities on top of this engine.
 
 ## Why
 M3 left the Healer with no heal that reaches an ally, the Back line with no ranged attack, and the Lorekeeper's supplies as the only `control` and `debuff` source. Class abilities fill those gaps and give each class its own part in a fight. Nate's decisions (2026-12-04):
@@ -26,34 +26,30 @@ M3 left the Healer with no heal that reaches an ally, the Back line with no rang
 See `CLAUDE.md` §4 (Class Mastery and talents) and §5.2.
 
 ## Acceptance criteria
-- [ ] Spec reviewed by Nate before building (spec gate)
+- [ ] Spec reviewed by Nate before building (spec gate), with the ability rules from stage 1 of the M4 class design page
 - [ ] **Abilities are content** (`src/content/`), validated at load. Each declares:
   - effects, built from the existing effect and bundle system (ETH-057)
-  - targeting: self, one ally, allies within a radius, one enemy, or enemies in an area
+  - targeting: self, one ally, allies within a radius, one enemy, or enemies in an area. Line of fire is sight plus range, as `canSee` uses for monster bolts
   - range
   - cooldown in turns (every ability)
   - MP cost (stronger spells only)
   - ability tags (ETH-192)
   - a **use-when condition** in data, e.g. "2+ allies in range below 60% HP", "3+ enemies in the area", or "the target isn't already affected"
-- [ ] **MP becomes a working pool.** Current MP is spent and recovered by a rule set in the spec (e.g. a slow regeneration plus resting). MP bars appear on the party cards.
-- [ ] **The AI uses abilities with no per-ability code.** Tactics still name tags only ("the best `heal` I have"). An ability is considered only when its use-when condition holds and it is off cooldown and affordable. With several candidates, the AI scores them. The trace and log say why ("Mira casts Mending Circle: 3 allies hurt").
+- [ ] `ClassDef` gains an `abilities` field (the starting abilities), and a run's adventurers carry their abilities. Nothing ships in it yet: ETH-205 fills it.
+- [ ] **MP becomes a working pool.** Current MP (`ActorPart.mp`) is spent and recovered by a rule set in the spec (e.g. a slow regeneration plus resting). Cooldowns and MP are run state with invariants and a `STATE_VERSION` bump.
+- [ ] **The AI uses abilities with no per-ability code.** `TaggedSource` (`src/sim/ai/abilities.ts`) gains an `ability` kind that can target allies, so tactics still name tags only ("the best `heal` I have"). `act.tend_ally` (`src/sim/combat/tacticRoles.ts`, a stub today) heals allies through it. An ability is considered only when its use-when condition holds and it is off cooldown and affordable. With several candidates, the AI scores them. The trace and log say why ("Mira casts Mending Circle: 3 allies hurt").
 - [ ] The baseline AI (no tactics) uses heals, buffs and attacks sensibly too.
-- [ ] **Starting abilities:** each of the five classes starts every run with 1–2 abilities, including its minor heal. Draft, to settle in the spec:
-  - Vanguard: a self heal (Second Wind)
-  - Outrider: a small ally heal (Field Bandage) and a ranged shot
-  - Reaver: heals a little on a kill or hit
-  - Lorekeeper: a heal for all allies within a range (Mending Circle)
-  - Mistcaller (ETH-198): a heal over time on one ally and a fire bolt
+- [ ] Codex, tooltip and log text for abilities as a content kind. Extend the §11.6 guards (`docs/ARCHITECTURE.md`) for any new `Effect` kinds and the new Codex kind.
+- [ ] Sim tests with a fixed seed and hand-built maps, using test-only abilities, for targeting, cooldowns, MP and each use-when condition. T0 identity check: no class has abilities yet, so 0 hash diffs apart from the version bump.
 
-  Statuses that don't exist yet arrive with ETH-199; the starting abilities use the ones that already exist (e.g. Regenerating).
-- [ ] A possessed adventurer can use their abilities from the keyboard (`CLAUDE.md` §5.4).
-- [ ] Party cards and tooltips show each ability's cooldown and cost. Codex, tooltip and log text for every ability.
-- [ ] Sim tests with a fixed seed and hand-built maps for targeting, cooldowns, MP and each use-when condition. T0 identity check with the new abilities switched off, plus a smoke run with them on.
+## Seams with other items
+- **ETH-199 (statuses, Gemini) is built in parallel.** Abilities apply its statuses through the existing `applyStatus` effect. ETH-199 ships *Silenced* with a flag that this engine honors. Whichever item merges second wires the check.
+- **ETH-088 (talent engine, Gemini) starts after this item merges.** It adds talent nodes that grant an ability by id, so keep the ability lookup by id simple and public.
+- **ETH-205** fills `ClassDef.abilities`. **ETH-206** adds the party-card ability row and possessed casting. Keep the cast action a normal `ActionRequest`, so possession only needs keys and a target picker.
 
 ## Notes
-- Abilities that talent nodes unlock use this same engine. ETH-088 only adds "this node grants ability X".
-- Possible split at spec time: (a) engine, MP and AI, then (b) the starting abilities.
-- ETH-182 comes first because ability damage and healing scale from attributes.
+- ETH-182 comes first because ability damage and healing scale from attributes. This item can start once ETH-182's spec is approved; it doesn't have to wait for ETH-182's balance check.
+- The closest existing thing is the monster role powers (`bolt`, `mend`, `bolster`, `src/sim/combat/roles.ts`). Look at them; the class engine may be able to serve monsters later, but that isn't required here.
 
 ## Log
 - 2026-11-17: Created from a design discussion on quests, depth and extra features.
@@ -61,3 +57,4 @@ See `CLAUDE.md` §4 (Class Mastery and talents) and §5.2.
 - 2026-11-24: Moved from M3 to M4 in the backlog reorganization by theme.
 - 2026-11-25: Linked to the M3 tactics design (ability tags, saved loadouts).
 - 2026-12-04: Rewritten from M4 planning with Nate: from "a signature ability per class" to the ability engine plus each class's starting abilities. Several abilities per class arrive through talent trees. Size M → L; depends on ETH-192 and ETH-182. The file name keeps its old slug so links stay valid.
+- 2026-12-04: Size L, so split (M4 plan with Nate): this item is the engine (M). The starting abilities moved to ETH-205, and the ability bar and possessed casting to ETH-206. Added the seams with ETH-199 and ETH-088, which Gemini builds.

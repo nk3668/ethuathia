@@ -36,8 +36,11 @@ Nate (2026-12-04): "Let's make another casting class that has a healing speciali
 ## Notes
 - Original names and lore only (`CLAUDE.md` §9, clean-room).
 - The Lorekeeper's trees are Mending, Hexcraft and Insight (ETH-203), not elemental, so the two casters don't overlap.
-- Its heals over time need the heal-over-time status from the status-effects work in M4.
+- Its heals over time need the heal-over-time status from the status-effects work in M4 (ETH-199).
+- Adding a fifth class touches the tests that list the classes (`test/sim/starterClasses.test.ts`, `test/meta/smithyKit.test.ts`, `test/meta/classUnlocks.test.ts`), the Smithy text that lists each class's kit pieces (`src/content/town/smithy.ts`), and new kit, Tier-1 upgrade and trinket items. The Codex, Prepare and the harness `--class` flags already handle any class.
+- **Owner:** Claude, unless Nate gives this item and ETH-204 to Gemini as its fourth M4 item (decided later).
 
 ## Log
 - 2026-12-04: Created from Nate's request during M4 planning.
 - 2026-12-04: Nate confirmed the names Mistcaller, Wellspring, Pyre and Undertow. Trees split out to ETH-204.
+- 2026-12-04: M4 plan: a possible fourth Gemini item with ETH-204; until then Claude's. Its starting abilities stay in this item (ETH-205 covers the other four classes).

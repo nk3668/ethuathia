@@ -7,7 +7,7 @@ priority: P2
 milestone: M4
 epic: tools-balance
 size: M
-depends_on: [ETH-080, ETH-165, ETH-182, ETH-035, ETH-037, ETH-038, ETH-088, ETH-173, ETH-179, ETH-198, ETH-199, ETH-200, ETH-201, ETH-202, ETH-203, ETH-204]
+depends_on: [ETH-080, ETH-165, ETH-182, ETH-035, ETH-037, ETH-038, ETH-088, ETH-173, ETH-179, ETH-198, ETH-199, ETH-200, ETH-201, ETH-202, ETH-203, ETH-204, ETH-205, ETH-206, ETH-207]
 created: 2026-11-23
 updated: 2026-12-04
 ---
@@ -19,7 +19,7 @@ M4's balance check. Once the classes have their abilities, class fit and talent 
 ETH-080 originally asked for a spread between naive mono-melee stacks (~35–40%) and composed parties with matching tactics (~55–65%). That couldn't be measured with one class and no tactics. ETH-165 Stage 2 (tactics margins, habit slots, the Controller) was tabled at the end of M3 because the Healer, Back line and Controller options had little to work with until M4 adds class abilities.
 
 ## Harness
-ETH-165 Stage 1 (PR #155) built what this item needs: `--classes`, `--loadout`, `--tactics none|defaults`, the per-axis flags, `--habit` lists with `--habit-slots`, `--tactics-sweep` (with `--party-sweep` for the grid), and per-option hit counts, flee, control, isolated-death and lone-survivor metrics. M4 adds talent builds: extend the harness to field a named build per member if ETH-088 hasn't already.
+ETH-165 Stage 1 (PR #155) built what this item needs: `--classes`, `--loadout`, `--tactics none|defaults`, the per-axis flags, `--habit` lists with `--habit-slots`, `--tactics-sweep` (with `--party-sweep` for the grid), and per-option hit counts, flee, control, isolated-death and lone-survivor metrics. M4 adds talent builds: ETH-088 adds a harness flag to field a build per member.
 
 ## Checks
 **Composition (from ETH-080):**
@@ -55,7 +55,7 @@ Re-check each once M4's abilities are in; several should be fixed by them.
 
 ## Acceptance criteria
 - [x] The harness can build mixed-class parties and attach tactics per adventurer (ETH-165 Stage 1, #155).
-- [ ] The harness can field a talent build per member.
+- [ ] The harness can field a talent build per member (built in ETH-088).
 - [ ] Composition targets above met, or each miss explained and accepted by Nate.
 - [ ] Target tactics margins written down in `docs/DIFFICULTY_PHILOSOPHY.md` and met: the best loadout beats class defaults by the agreed margin, and no loadout is best at every party size.
 - [ ] The habit-slot experiment (1, 2 and 3 slots) is reported to Nate, with the cap and costs he picks.
@@ -68,3 +68,4 @@ Re-check each once M4's abilities are in; several should be fixed by them.
 - 2026-11-24: Moved from M3 to M4 in the backlog reorganization by theme.
 - 2026-12-04: ETH-165 Stage 2 folded in (Nate). Rewritten for tactics (the rules editor was replaced in M3), with Stage 2's checks, open questions and known suspects. The harness from ETH-165 Stage 1 ticks the first box. Depends on the M4 class items.
 - 2026-12-04: Depends on every M4 item, including the new class, statuses and talent-tree content.
+- 2026-12-04: Also depends on ETH-205, ETH-206 and ETH-207 (split out of ETH-037 or added in the M4 plan). The per-member talent-build harness flag moved to ETH-088.
