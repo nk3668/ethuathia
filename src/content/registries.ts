@@ -31,7 +31,10 @@ import type { Glyph } from './schema';
 import { TERRAIN, TERRAIN_KIND } from './terrain';
 import './town';
 import './townOmens';
+import { TALENT_KIND, TALENT_TREE_KIND } from './talents';
 import { BUILDING_KIND, UPGRADE_KIND } from './upgrades';
+import './vanguardSampleAbilities';
+import './vanguardSampleTalents';
 
 /** Every content kind, in the order they are validated. A new kind is added here. */
 export const CONTENT_KINDS: readonly ContentKind[] = [
@@ -58,6 +61,8 @@ export const CONTENT_KINDS: readonly ContentKind[] = [
   TACTIC_KIND,
   BUILDING_KIND,
   UPGRADE_KIND,
+  TALENT_TREE_KIND,
+  TALENT_KIND,
   LOADOUT_KIND,
   GRAMMAR_KIND,
 ];
@@ -86,6 +91,7 @@ export const HINT_REQUIRED_KINDS: ReadonlySet<string> = new Set([
   'doctrine',
   'tactic',
   'ability',
+  'talent',
 ]);
 
 /** Checks that every def in `kinds` belonging to `HINT_REQUIRED_KINDS` has a non-empty `hint`. */
