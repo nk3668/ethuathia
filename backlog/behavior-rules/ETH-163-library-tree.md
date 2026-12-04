@@ -2,7 +2,7 @@
 id: ETH-163
 title: Library tree unlocks tactics and habit slots
 type: feature
-status: pending-review
+status: done
 priority: P1
 milestone: M3
 epic: behavior-rules
@@ -54,3 +54,4 @@ The player starts with a small set of tactics, and the Library grows it (`CLAUDE
 - 2026-11-25: Also depends on ETH-193, ETH-194, ETH-071 and ETH-151, since the tree unlocks the options those items add.
 - 2026-12-03: Spec confirmed with Nate and implemented on `eth-163-library-tree` (commit `eb9f5f3`): 16-node Library Tactics tree in `src/content/town/library.ts`, `ITEM_SEALED_INDEX` / `CONTRACT_SEALED_INDEX` in `src/content/buildingQuests.ts`, `OMEN_TEEMING_DARK` in `src/content/townOmens.ts` + `src/sim/stats/omenEffects.ts` + encounter hooks, `checkUpgradeTrees` starter/class-default tactic guard in `src/content/upgrades.ts`, and `startRun` lock filtering in `src/meta/prepare/build.ts`, plus unit/UI tests and `docs/ARCHITECTURE.md` / `docs/VISUAL-DESIGN.md` updates. Verified `npm run validate:content` (no problems), `npm run typecheck`, `npm run lint`, `npm test` (151 files / 1847 tests passed), `npm run build`, and `npm run dev` probe (`HTTP 200 OK`). Sim (`eb9f5f3`): T0 identity `--seeds 20 --compare origin/main` gave 0/20 state hash diffs; 20-seed `--preset progressed --party 3 --contract sealed_index` gave 18 victory / 2 wipe (90.0% win, 19/20 reached floor 6, mean 1852 turns, mean 606.0 Renown banked, 0 turn-cap hits, 0 stalls); 20-seed `--preset progressed --party 3 --omens teeming_dark:3` gave 2 victory / 18 wipe (10.0% win vs 50.0% off, mean 172.9 kills/run vs 117.8 off, mean depth 6.3, 0 turn-cap hits, 0 stalls); `--pacing` showed Library cheapest node 0.3 progressed (0.44 fresh) runs, Tier I 7.4 progressed runs, Tier II 34.2 progressed runs (`Expedition Charter` 9.4 progressed / 14.0 fresh runs alone). Status `pending-review`.
 - 2026-12-03: Merged onto main with ETH-195 and ETH-196 (`eth-163-update`). Added the Tier II node *Disruption Drills* (row 6, col 2) that unlocks `tactic.controller` and `tactic.softens_targets` (Library now 17 nodes, 19 Library-locked tactics, 14 starters; Lorekeeper's default Healer build stays starter-only). `startRun` lock filtering now reuses `playablePicks` (`src/meta/prepare/tacticPicks.ts`), so Prepare and stored-record picks share one filter; ETH-196's early return for Prepare picks is kept. Status stays `pending-review`.
+- 2026-12-03: Reviewed by Claude, merged onto main with ETH-195/196/#149 (check 154 files / 1895 tests; T0 0/20). Merged in PR #148. Status done.
