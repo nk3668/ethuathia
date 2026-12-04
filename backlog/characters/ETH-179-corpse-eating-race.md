@@ -25,6 +25,7 @@ Nate (2026-11-24): a race with a real tradeoff that changes how a run plays, not
 
 ## Acceptance criteria
 - [ ] Spec reviewed by Nate before building (spec gate): name, lore, numbers, and how consuming works (time taken, HP per body, decay, monster types that can't be consumed)
+- [ ] Its unlock building: the roster plan (`_epic.md`) puts it at the Ossuary, which doesn't exist in M4, so pick an existing building in the spec
 
 ## Log
 - 2026-11-24: Created from Nate's idea; tabled to M4 because corpses, rule-changing race traits and AI support come first.

@@ -1,6 +1,6 @@
 # Backlog Index
 
-**Next ID: ETH-199**
+**Next ID: ETH-205**
 
 **Current milestone: M3 (Tactics and AI).** M2 (Meta loop) is complete: its capstone ETH-161 and the follow-up ETH-191 merged 2026-11-25. On 2026-11-25 Nate replaced player-written behavior rules with **tactics** the player picks and swaps (`CLAUDE.md` §5.2), and the M3 items were rewritten for it.
 
@@ -178,14 +178,20 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-154](adventurer-ai/ETH-154-smarter-escape-direction.md) | Smarter escape direction: flee toward allies, stairs or home instead of just away | adventurer-ai | M3 | P2 | done | M |
 | [ETH-195](behavior-rules/ETH-195-controller-role.md) | Controller role and Softens targets habit, with a stun status and the first control and debuff sources | behavior-rules | M3 | P2 | done | M |
 | [ETH-035](characters/ETH-035-proficiencies-aptitudes.md) | Class equipment proficiencies and race aptitudes | characters | M4 | P2 | idea | M |
-| [ETH-037](characters/ETH-037-class-signature-abilities.md) | A signature ability per class | characters | M4 | P2 | idea | M |
+| [ETH-037](characters/ETH-037-class-signature-abilities.md) | Ability engine and each class's starting abilities | characters | M4 | P2 | idea | L |
 | [ETH-038](characters/ETH-038-class-aware-ai-roles.md) | Class fit for tactics - class-only options and bonuses for a good fit | characters | M4 | P2 | idea | M |
 | [ETH-088](characters/ETH-088-class-mastery-trees.md) | Talent tree engine: three trees per class and a build per adventurer | characters | M4 | P2 | idea | M |
 | [ETH-146](tools-balance/ETH-146-composition-balance-pass.md) | Composition and tactics balance pass (M4 capstone, with ETH-165 Stage 2) | tools-balance | M4 | P2 | idea | M |
 | [ETH-173](characters/ETH-173-resurrection-class.md) | Resurrection - the capstone of the Lorekeeper's healing tree | characters | M4 | P2 | idea | M |
 | [ETH-179](characters/ETH-179-corpse-eating-race.md) | A woodland race that heals by consuming the fallen but can't drink healing potions | characters | M4 | P2 | idea | M |
 | [ETH-182](characters/ETH-182-attribute-stat-revisit.md) | Revisit attributes and derived stats, starting with Grit | characters | M4 | P2 | idea | M |
-| [ETH-198](characters/ETH-198-elemental-caster-class.md) | A fifth class - an elemental caster with heal-over-time, fire and water trees | characters | M4 | P2 | idea | M |
+| [ETH-198](characters/ETH-198-elemental-caster-class.md) | The Mistcaller: a fifth class, an elemental caster with heal-over-time, fire and water trees | characters | M4 | P2 | idea | M |
+| [ETH-199](characters/ETH-199-ability-status-effects.md) | Status effects for class abilities - over-time effects, shields, taunt, buffs, debuffs and control | characters | M4 | P2 | idea | L |
+| [ETH-200](characters/ETH-200-vanguard-talent-trees.md) | Vanguard talent trees: Bulwark, Warlord and Breaker | characters | M4 | P2 | idea | M |
+| [ETH-201](characters/ETH-201-outrider-talent-trees.md) | Outrider talent trees: Marksman, Pathfinder and Skirmisher | characters | M4 | P2 | idea | M |
+| [ETH-202](characters/ETH-202-reaver-talent-trees.md) | Reaver talent trees: Carnage, Bloodrage and Dread | characters | M4 | P2 | idea | M |
+| [ETH-203](characters/ETH-203-lorekeeper-talent-trees.md) | Lorekeeper talent trees: Mending, Hexcraft and Insight | characters | M4 | P2 | idea | M |
+| [ETH-204](characters/ETH-204-mistcaller-talent-trees.md) | Mistcaller talent trees: Wellspring, Pyre and Undertow | characters | M4 | P2 | idea | M |
 | [ETH-041](bestiary/ETH-041-named-uniques.md) | Named uniques and bosses | bestiary | M5 | P2 | idea | M |
 | [ETH-042](bestiary/ETH-042-monster-families-floor-themes.md) | Monster families and floor themes | bestiary | M5 | P2 | idea | M |
 | [ETH-045](combat-items/ETH-045-affixes-artifacts.md) | Light affixes and named artifacts | combat-items | M5 | P2 | idea | M |

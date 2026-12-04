@@ -7,7 +7,7 @@ priority: P2
 milestone: M4
 epic: tools-balance
 size: M
-depends_on: [ETH-080, ETH-165, ETH-182, ETH-035, ETH-037, ETH-038, ETH-088]
+depends_on: [ETH-080, ETH-165, ETH-182, ETH-035, ETH-037, ETH-038, ETH-088, ETH-173, ETH-179, ETH-198, ETH-199, ETH-200, ETH-201, ETH-202, ETH-203, ETH-204]
 created: 2026-11-23
 updated: 2026-12-04
 ---
@@ -67,3 +67,4 @@ Re-check each once M4's abilities are in; several should be fixed by them.
 - 2026-11-23: Created. Composition-spread criterion moved here from ETH-080.
 - 2026-11-24: Moved from M3 to M4 in the backlog reorganization by theme.
 - 2026-12-04: ETH-165 Stage 2 folded in (Nate). Rewritten for tactics (the rules editor was replaced in M3), with Stage 2's checks, open questions and known suspects. The harness from ETH-165 Stage 1 ticks the first box. Depends on the M4 class items.
+- 2026-12-04: Depends on every M4 item, including the new class, statuses and talent-tree content.

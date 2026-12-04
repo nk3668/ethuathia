@@ -7,7 +7,7 @@ priority: P2
 milestone: M4
 epic: characters
 size: M
-depends_on: [ETH-037, ETH-088, ETH-160]
+depends_on: [ETH-037, ETH-088, ETH-160, ETH-203]
 created: 2026-11-24
 updated: 2026-12-04
 ---
@@ -28,3 +28,4 @@ Nate's idea (2026-11-24). Death is permanent, so a way to undo one, at a real pr
 ## Log
 - 2026-11-24: Created from the progression discussion with Nate.
 - 2026-12-04: Rescoped by Nate: resurrection is the Lorekeeper's healing-tree capstone, not a new class. Now depends on the talent engine (ETH-088); P3 → P2 since it is part of the Lorekeeper's trees. The file name keeps its old slug so links stay valid.
+- 2026-12-04: Depends on ETH-203, the Lorekeeper trees item, which holds the capstone slot that this item fills.
