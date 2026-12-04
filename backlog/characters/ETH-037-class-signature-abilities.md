@@ -2,7 +2,7 @@
 id: ETH-037
 title: Ability engine - class abilities with targeting, cooldowns, MP and use-when conditions
 type: feature
-status: pending-review
+status: done
 priority: P2
 milestone: M4
 epic: characters
@@ -376,3 +376,4 @@ If ETH-199 or ETH-208 has not merged when this starts, rebase onto it first (ste
 - 2026-12-04: Implementation spec drafted (section "Spec (draft for Nate)") for the spec gate; no code yet.
 - 2026-12-04: Built to the approved spec (content kind, run state, pushBack, targeting, use-when and scaling, cast, MP and cooldowns, both triggers, AI rule and tag sources, snapshot, Codex, docs, tests). Weapon blows use the combat `strike` from ETH-208. Run state version 43. The Guarded and Ward ordering for `allyWouldFall` waits on ETH-199. Pending review.
 - 2026-12-04: Review fixes (PR #161): merged ETH-199 and ETH-207; `allyWouldFall` now comes after the Ward and the Guarded redirect; Silenced and Stunned holders fire no trigger; push back skips a Rooted target. Changed from the spec: `act.cast_ability` is the first baseline rule, before the urgent item rules and `cond.stuck`, to follow Nate's "abilities before potions". Added the AI, content, edge-case and guard tests the spec listed.
+- 2026-12-04: Reviewed by the orchestrator in two rounds (ETH-199 wiring, Silenced and Stunned triggers, the missing spec tests and §11.6 guards). Verified: `npm run check` green (2067 tests); T0 (20 seeds) has every outcome metric identical, with hashes differing only from `STATE_VERSION` 43 and the new first baseline rule (the agent reverted both and all 20 matched). Status done.
