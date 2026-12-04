@@ -2,7 +2,7 @@
 id: ETH-165
 title: Tactics balance pass (M3 capstone)
 type: chore
-status: ready
+status: in-progress
 priority: P1
 milestone: M3
 epic: tools-balance
@@ -122,3 +122,4 @@ Stage 2 (deferred):
 - 2026-11-24: Created in the backlog reorganization by theme.
 - 2026-11-25: Retargeted to the tactics design (Nate, 2026-11-25). Added the habit-slot experiment and the new M3 items to `depends_on`.
 - 2026-12-03: Split into two stages (Nate). Stage 1, the harness for M3, is specified above and is `ready`. Stage 2, the sweeps, experiments and retunes, waits until Nate starts it. Every dependency is done.
+- 2026-12-03: Stage 1 started (Nate). Branch `eth-165-harness`, worktree `.claude/worktrees/eth-165`. A Sonnet subagent implements it; Claude (Opus) reviews and tests.
