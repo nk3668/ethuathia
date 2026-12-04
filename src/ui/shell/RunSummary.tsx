@@ -417,7 +417,8 @@ function TrophiesFormulaContent({
  */
 function Mastery({ report }: { report: RunReport }) {
   const mastery = useProfileStore((s) => s.profile.mastery);
-  const gains = masteryGainBanked({ mastery }, report.result);
+  const upgrades = useProfileStore((s) => s.profile.upgrades);
+  const gains = masteryGainBanked({ mastery, upgrades }, report.result);
   if (gains.length === 0) return null;
   return (
     <section aria-label="Class Mastery">

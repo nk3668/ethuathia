@@ -6,6 +6,9 @@
  * capacity that issues rations), Extraction Drills and Waymark Lanterns (gated run bundles, each
  * the pick-one partner of an older node) and the opt-in Mystery Crate. ETH-186 adds the Omen unlocks.
  *
+ * ETH-207 adds Field Instructors (a ranked Mastery bonus) in Tier I, row 2, a fourth column; Training Grounds,
+ * which opens the talent trees, joins at row 3, column 3 with ETH-088.
+ *
  * Rows 1 to 3 are Tier I and open from the start. Rows 4 to 6 are Tier II and stay locked until
  * *The Long Muster* (`buildingQuests.ts`) is done: reach floor 6 and walk out.
  *
@@ -167,7 +170,24 @@ export const UPGRADE_FENLING_RECRUITMENT = defineUpgrade({
   grants: [{ kind: 'unlock', id: 'race.fenling' }],
 });
 
-// --- Tier II (opens with The Long Muster) ----------------------------------------------------
+export const UPGRADE_FIELD_INSTRUCTORS = defineUpgrade({
+  id: 'upgrade.field_instructors',
+  name: 'Field Instructors',
+  description:
+    'Veterans of the hall coach every company on what it learned below. The Class Mastery bonus you earn at the end of a run ' +
+    '(for floors reached and contracts completed) is 15% larger per rank, up to 3 ranks. It adds to the end-of-run bonus only, ' +
+    'not to the XP each adventurer earns. Each rank costs more than the one before.',
+  tags: ['party', 'numeric'],
+  building,
+  tier: 2,
+  column: 3,
+  cost: { renown: 240 },
+  requires: [],
+  ranks: { max: 3, costGrowth: 1.5 },
+  grants: [{ kind: 'capacity', key: 'masteryBonus', amount: 15 }],
+});
+
+// --- Tier II (opens with The Long Muster)----------------------------------------------------
 
 export const UPGRADE_LOREKEEPER_TRAINING = defineUpgrade({
   id: 'upgrade.lorekeeper_training',

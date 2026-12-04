@@ -2,7 +2,7 @@
 id: ETH-207
 title: "Guild Hall: Field Instructors, and the Training Grounds placement for ETH-088"
 type: feature
-status: in-progress
+status: pending-review
 priority: P2
 milestone: M4
 epic: town-meta
@@ -20,12 +20,12 @@ Nate (2026-11-24): talent trees are opened through the town. The first plan was 
 
 ## Acceptance criteria
 - [x] Spec reviewed by Nate before building (spec gate): approved with the decisions below, 2026-12-04
-- [ ] **Field Instructors**, `upgrade.field_instructors`, Guild Hall Tier I (row 2, column 3): 3 ranks, each adding 15% to the run-end Mastery bonus of every class in the party (`masteryBonus` capacity)
-- [ ] A `masteryBonus` capacity in `CAPACITY_INFO`, read by `masteryShares`; the per-member XP and the 100/75/50/25 shares are unchanged, and zero ranks changes nothing
-- [ ] The run summary's Mastery tooltip shows the percentage when it is above zero; Codex and tooltip text for the node
-- [ ] ETH-088's item holds the exact `upgrade.training_grounds` definition (below), and ETH-088 adds the node
-- [ ] `checkUpgradeTrees` still passes; `--pacing` shows the new Tier I numbers
-- [ ] T0 identity check (a fresh profile owns nothing), so 0 hash diffs
+- [x] **Field Instructors**, `upgrade.field_instructors`, Guild Hall Tier I (row 2, column 3): 3 ranks, each adding 15% to the run-end Mastery bonus of every class in the party (`masteryBonus` capacity)
+- [x] A `masteryBonus` capacity in `CAPACITY_INFO`, read by `masteryShares`; the per-member XP and the 100/75/50/25 shares are unchanged, and zero ranks changes nothing
+- [x] The run summary's Mastery tooltip shows the percentage when it is above zero; Codex and tooltip text for the node
+- [x] ETH-088's item holds the exact `upgrade.training_grounds` definition (below), and ETH-088 adds the node
+- [x] `checkUpgradeTrees` still passes; `--pacing` shows the new Tier I numbers
+- [x] T0 identity check (a fresh profile owns nothing), so 0 hash diffs
 
 ## Spec decisions (Nate, 2026-12-04)
 1. **Talent trees open early.** *Training Grounds* is a **Guild Hall Tier I** node at about 1,500 Renown, typically bought around run 10 for a fresh player. A class played every run banks its full 40 points in about 20 to 25 runs, so a Tier III node at run 50 to 60 would open every played class's trees full.
@@ -77,3 +77,4 @@ No Tier III and no new tier quest here. A fixed floor can't pass both content ch
 - 2026-12-04: Created from the M4 plan with Nate, so ETH-088 has its gate.
 - 2026-12-04: Started (wave 2 of M4), branch `eth-207-guild-hall-tier-three`. A Sonnet agent wrote a Tier III spec for Nate's spec gate.
 - 2026-12-04: The spec found that no fixed floor can pass `checkBuildingQuests` and `checkQuestDepths` together (every dungeon is 6 to 10 floors, and The Long Muster already asks for 6), and that Tier III would open talent trees at run 50 to 60. Nate decided: no Tier III, Training Grounds is a Tier I node that ETH-088 adds, and Field Instructors joins Tier I. Renamed, size S. Tier III moved to the new idea ETH-210.
+- 2026-12-04: Built. `masteryBonus` capacity, `masteryBonusPercent` (`src/meta/mastery.ts`), `ProfileBefore` gains `upgrades`, Field Instructors at row 2, column 3 (240 / 360 / 540 Renown). Measured `--pacing` for Guild Hall Tier I: 26.4 to 29.7 fresh runs (19.5 to 21.9 progressed); both tiers 73.5 to 76.7 (56.6 progressed). With Training Grounds at 1,500 added by ETH-088: Tier I about 33.9 fresh and 25 progressed, both tiers about 81. The Long Muster is now offered at 5 of 9 Tier I slots (was 4 of 8). T0: 20 seeds against origin/main, all hashes equal. `npm run check` passes (1980 tests). PR opened; status pending-review.

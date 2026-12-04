@@ -14,10 +14,12 @@
  * only banked until M4 (ETH-088) lets adventurers spend them. All helpers are pure.
  */
 import { z } from 'zod';
+import { maxRank, UPGRADES } from '../content';
 import { objectiveRecords } from '../sim';
 import type { RunResult } from '../sim';
 import type { Profile } from './profile';
 import type { ClassMastery, Mastery } from './slices/mastery';
+import type { Upgrades } from './slices/upgrades';
 
 /** XP the 1st, 2nd, 3rd and 4th highest earner of a class contribute (tunable); any further member gets the last. */
 export const MASTERY_SHARES: readonly number[] = [1, 0.75, 0.5, 0.25];
@@ -116,6 +118,8 @@ export interface MasteryBonus {
   readonly objectives: number;
   readonly depthXp: number;
   readonly objectiveXp: number;
+  /** The percent Field Instructors add to both terms (0 without them). */
+  readonly percent: number;
   readonly total: number;
 }
 
@@ -143,21 +147,40 @@ const COUNTED_OWNERS: readonly string[] = ['contract', 'bounty'];
 /** A class's gain from `result` without levels: what `masteryGain` adds to the stored XP. */
 export type MasteryShare = Omit<ClassMasteryGain, 'levelBefore' | 'levelAfter'>;
 
-/** What each class in the run's party earns, in the order the classes first appear in the party. */
-export function masteryShares(result: RunResult): MasteryShare[] {
+/**
+ * The percent added to the run-end Mastery bonus by the owned `masteryBonus` capacity grants
+ * (Field Instructors, ETH-207), once per rank. It reads the upgrades slice alone, so the mastery
+ * slice can use it without the whole profile.
+ */
+export function masteryBonusPercent(upgrades: Upgrades | undefined): number {
+  if (upgrades === undefined) return 0;
+  let percent = 0;
+  for (const id of upgrades.owned) {
+    if (!UPGRADES.has(id)) continue;
+    const node = UPGRADES.get(id);
+    const rank = Math.min(upgrades.ranks[id] ?? 1, maxRank(node));
+    for (const grant of node.grants) {
+      if (grant.kind === 'capacity' && grant.key === 'masteryBonus') percent += grant.amount * rank;
+    }
+  }
+  return percent;
+}
+
+/**
+ * What each class in the run's party earns, in the order the classes first appear in the party.
+ * `bonusPercent` (see `masteryBonusPercent`) enlarges the run-end bonus only, not the members' XP.
+ */
+export function masteryShares(result: RunResult, bonusPercent = 0): MasteryShare[] {
   const party = partyExtras.safeParse(result.extras['run.party']);
   if (!party.success) return [];
   const xp = xpExtras.safeParse(result.extras['track.xp']);
   const earned = (actor: number) => (xp.success ? Math.max(0, xp.data.byActor[actor]?.xp ?? 0) : 0);
   const objectives = objectiveRecords(result.extras).filter((r) => r.status === 'complete' && COUNTED_OWNERS.includes(r.owner.kind)).length;
   const depth = Math.max(0, Math.floor(result.deepestDepth));
-  const bonus: MasteryBonus = {
-    depth,
-    objectives,
-    depthXp: Math.round(depth * MASTERY_BONUS_PER_DEPTH),
-    objectiveXp: Math.round(objectives * MASTERY_BONUS_PER_OBJECTIVE),
-    total: Math.round(depth * MASTERY_BONUS_PER_DEPTH) + Math.round(objectives * MASTERY_BONUS_PER_OBJECTIVE),
-  };
+  const percent = Math.max(0, bonusPercent);
+  const depthXp = Math.round(depth * MASTERY_BONUS_PER_DEPTH * (1 + percent / 100));
+  const objectiveXp = Math.round(objectives * MASTERY_BONUS_PER_OBJECTIVE * (1 + percent / 100));
+  const bonus: MasteryBonus = { depth, objectives, depthXp, objectiveXp, percent, total: depthXp + objectiveXp };
 
   const classIds = [...new Set(party.data.map((m) => m.classId))];
   return classIds.map((classId) => {
@@ -179,8 +202,8 @@ export function masteryShares(result: RunResult): MasteryShare[] {
  * What `result` gives each class in its party, with the class's level before and after, given the
  * Mastery as it stood before the run was banked.
  */
-export function masteryGain(before: Pick<Profile, 'mastery'>, result: RunResult): ClassMasteryGain[] {
-  return masteryShares(result).map((share) => {
+export function masteryGain(before: Pick<Profile, 'mastery'> & Partial<Pick<Profile, 'upgrades'>>, result: RunResult): ClassMasteryGain[] {
+  return masteryShares(result, masteryBonusPercent(before.upgrades)).map((share) => {
     const xp = classMastery(before.mastery, share.classId).xp;
     return { ...share, levelBefore: masteryLevel(xp), levelAfter: masteryLevel(xp + share.xp) };
   });
@@ -190,8 +213,8 @@ export function masteryGain(before: Pick<Profile, 'mastery'>, result: RunResult)
  * The same gain, read from a profile that has already banked `result` (the run summary opens
  * after banking): the "before" is the banked XP minus the gain. Only valid for the run just banked.
  */
-export function masteryGainBanked(banked: Pick<Profile, 'mastery'>, result: RunResult): ClassMasteryGain[] {
-  return masteryShares(result).map((share) => {
+export function masteryGainBanked(banked: Pick<Profile, 'mastery'> & Partial<Pick<Profile, 'upgrades'>>, result: RunResult): ClassMasteryGain[] {
+  return masteryShares(result, masteryBonusPercent(banked.upgrades)).map((share) => {
     const now = classMastery(banked.mastery, share.classId).xp;
     return { ...share, levelBefore: masteryLevel(Math.max(0, now - share.xp)), levelAfter: masteryLevel(now) };
   });

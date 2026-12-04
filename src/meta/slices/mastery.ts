@@ -5,7 +5,7 @@
  * as `{ classes: {} }`. Unknown class ids are kept and ignored, like unknown upgrade ids.
  */
 import { z } from 'zod';
-import { masteryShares } from '../mastery';
+import { masteryBonusPercent, masteryShares } from '../mastery';
 import { defineSlice } from '../slice';
 
 export interface ClassMastery {
@@ -29,8 +29,8 @@ export const masterySlice = defineSlice<Mastery>({
   version: 1,
   schema: masterySchema,
   init: () => ({ classes: {} }),
-  onRunResult: (mastery, result) => {
-    const shares = masteryShares(result);
+  onRunResult: (mastery, result, before) => {
+    const shares = masteryShares(result, masteryBonusPercent(before.upgrades));
     if (shares.length === 0) return mastery;
     const classes = { ...mastery.classes };
     for (const share of shares) {

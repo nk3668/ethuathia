@@ -62,6 +62,7 @@ export {
   MASTERY_COMPANION_SHARE,
   MASTERY_CURVE,
   MASTERY_SHARES,
+  masteryBonusPercent,
   masteryGain,
   masteryGainBanked,
   masteryLevel,

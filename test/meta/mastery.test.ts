@@ -10,6 +10,7 @@ import {
   MASTERY_BONUS_PER_OBJECTIVE,
   MASTERY_COMPANION_SHARE,
   MASTERY_CURVE,
+  masteryBonusPercent,
   masteryGain,
   masteryGainBanked,
   masteryLevel,
@@ -204,5 +205,45 @@ describe('the mastery slice in saves', () => {
   it('round-trips through a save', () => {
     const profile = applyRunResult(newProfile(), run([{ actor: 1, xp: 700 }], { deepest: 3 }));
     expect(decodeSave(encodeSave(profile, 5))).toEqual({ ok: true, profile, savedAt: 5, notes: [] });
+  });
+});
+
+describe('Field Instructors (ETH-207)', () => {
+  const own = (rank: number): Profile => {
+    const p = newProfile();
+    if (rank === 0) return p;
+    return { ...p, upgrades: { owned: ['upgrade.field_instructors'], ranks: rank > 1 ? { 'upgrade.field_instructors': rank } : {} } };
+  };
+  const result = run([{ actor: 1, xp: 400 }, { actor: 2, xp: 300 }], { deepest: 6, contracts: 2 });
+  const base = (): number => 6 * MASTERY_BONUS_PER_DEPTH + 2 * MASTERY_BONUS_PER_OBJECTIVE;
+
+  it('adds 15% a rank to the run-end bonus terms', () => {
+    expect(masteryBonusPercent(own(0).upgrades)).toBe(0);
+    for (const rank of [1, 2, 3]) {
+      const gain = masteryGain(own(rank), result)[0];
+      expect(gain?.bonus.percent).toBe(15 * rank);
+      expect(gain?.bonus.total).toBe(Math.round(6 * MASTERY_BONUS_PER_DEPTH * (1 + 0.15 * rank)) + Math.round(2 * MASTERY_BONUS_PER_OBJECTIVE * (1 + 0.15 * rank)));
+    }
+    expect(masteryGain(own(3), result)[0]?.bonus.total).toBe(Math.round(base() * 1.45));
+  });
+
+  it('leaves per-member XP and the 100/75 shares alone', () => {
+    const plain = masteryGain(own(0), result)[0];
+    const boosted = masteryGain(own(3), result)[0];
+    expect(boosted?.members).toEqual(plain?.members);
+    expect(boosted?.members.map((m) => m.gained)).toEqual([400, 225]);
+  });
+
+  it('changes nothing at zero ranks', () => {
+    const gain = masteryGain(own(0), result)[0];
+    expect(gain?.bonus).toMatchObject({ percent: 0, total: base() });
+    expect(masteryGain(newProfile(), result)).toEqual(masteryGain({ mastery: newProfile().mastery }, result));
+  });
+
+  it('banks the larger bonus, and the run summary reads the same gain from the banked profile', () => {
+    const start = own(2);
+    const banked = applyRunResult(start, result);
+    expect(banked.mastery.classes['class.vanguard']?.xp).toBe(masteryGain(start, result)[0]?.xp);
+    expect(masteryGainBanked(banked, result)[0]?.xp).toBe(masteryGain(start, result)[0]?.xp);
   });
 });

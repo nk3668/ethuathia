@@ -7,6 +7,7 @@
 import type { z } from 'zod';
 import type { RunResult } from '../sim';
 import type { History } from './slices/history';
+import type { Upgrades } from './slices/upgrades';
 
 /**
  * What a slice's `onRunResult` may read of the profile as it was before the run was banked. Written
@@ -15,6 +16,8 @@ import type { History } from './slices/history';
  */
 export interface ProfileBefore {
   readonly history: History;
+  /** The owned upgrades, for the Mastery bonus of Field Instructors (ETH-207). */
+  readonly upgrades: Upgrades;
 }
 
 /** Upgrades a slice's stored data by one version: from `to - 1` to `to`. */
