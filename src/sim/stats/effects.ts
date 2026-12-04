@@ -51,7 +51,7 @@ export function runEffect(ctx: EffectCtx, effect: Effect): void {
     }
     case 'damage': {
       const incoming = scaled(effect.amount, ctx.potency);
-      const absorbed = absorbShield(ctx.state, target, incoming, ctx.emit, ctx.source);
+      const absorbed = absorbShield(target, incoming, ctx.emit, ctx.source);
       const lost = Math.min(incoming - absorbed, actor.hp);
       if (lost <= 0) return;
       actor.hp -= lost;

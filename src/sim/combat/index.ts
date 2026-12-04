@@ -423,7 +423,7 @@ function strike(state: RunState, actor: ActorEntity, target: ActorEntity, emit: 
     return;
   }
   const raw = afterArmor(rollDamage(rng, statValue(state, actor, 'damage')), statValue(state, target, 'armor'));
-  const absorbed = absorbShield(state, target, raw, emit, actor.def);
+  const absorbed = absorbShield(target, raw, emit, actor.def);
   const dealt = Math.min(target.actor.hp, raw - absorbed);
   target.actor.hp -= dealt;
   emit({
@@ -441,8 +441,11 @@ function strike(state: RunState, actor: ActorEntity, target: ActorEntity, emit: 
     ...namesOf(actor, target),
   });
   alertMonsterOnDamage(state, target, actor);
-  if (target.actor.hp > 0) fireTrigger(state, target, TRIGGER_STRUCK.id, emit, actor.id);
-  if (actor.actor.hp > 0) fireTrigger(state, actor, TRIGGER_HIT.id, emit, target.id);
+  // A blow wholly absorbed by a Ward does nothing beyond the absorb (ETH-199).
+  if (dealt > 0) {
+    if (target.actor.hp > 0) fireTrigger(state, target, TRIGGER_STRUCK.id, emit, actor.id);
+    if (actor.actor.hp > 0) fireTrigger(state, actor, TRIGGER_HIT.id, emit, target.id);
+  }
   const floor = actor.floor;
   if (state.entities[target.id] !== undefined && target.actor.hp <= 0) {
     killActor(state, target, emit, { cause: actor.def, killer: actor, ranged });

@@ -84,3 +84,4 @@ Gemini (Antigravity) builds this item and writes its spec for Nate to approve. T
 - 2026-12-04: Spec written and approved by Nate (all defaults accepted).
 - 2026-12-04: Implemented on branch `eth-199-ability-status-effects`; status `pending-review`.
 - 2026-12-04: Folded ETH-182 findings (Claude): reduced Fortified (+1 armor) and Exposed (−1 armor/stack, max 2) for ETH-146 measurement, and added per-status resist mode ('shorten' | 'avoid') with 'avoid' on the five control statuses + §11.6 guards.
+- 2026-12-04: Merged `origin/main` (ETH-182, PR #158) and addressed PR #157 review comments (Claude & Nate): skipped `trigger.hit`/`trigger.struck` on fully Ward-absorbed blows (with a test), dropped unused `_state` from `absorbShield`, marked Taunted/Feared descriptions and Codex rows `(creatures only)`, and documented the ETH-199 additions and §11.6 guards in `docs/ARCHITECTURE.md`.

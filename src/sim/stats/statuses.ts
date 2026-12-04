@@ -152,7 +152,7 @@ export function applyStatus(
  * emitting `shieldAbsorbed` for each shield hit and removing shields whose pool reaches 0. Returns
  * the total damage absorbed.
  */
-export function absorbShield(_state: RunState, entity: Entity, incoming: number, emit: Emit, source: string): number {
+export function absorbShield(entity: Entity, incoming: number, emit: Emit, source: string): number {
   if (incoming <= 0 || entity.stats === undefined || entity.stats.statuses.length === 0) return 0;
   let left = incoming;
   let absorbedTotal = 0;

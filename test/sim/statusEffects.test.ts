@@ -4,9 +4,11 @@
  * serialize round-trip invariants) on hand-built maps with fixed seeds.
  */
 import { describe, expect, it } from 'vitest';
+import { defineBundle } from '../../src/content';
 import {
   addToInventory,
   applyStatus,
+  attachBundle,
   bumpTarget,
   checkInvariants,
   chooseRule,
@@ -35,6 +37,14 @@ const TWO_HERO_ROOM = [WALL, '#@@........#', '#..........#', '#.<.......>#', WAL
 const VANGUARD: AdventurerConfig = { name: 'Bram', classId: 'class.vanguard', raceId: 'race.human' };
 const LOREKEEPER: AdventurerConfig = { name: 'Mira', classId: 'class.lorekeeper', raceId: 'race.human' };
 const OUTRIDER: AdventurerConfig = { name: 'Sera', classId: 'class.outrider', raceId: 'race.human' };
+
+const WARD_THORNS = defineBundle({
+  id: 'bundle.test_ward_thorns',
+  name: 'Test ward thorns',
+  description: 'Reflects 1 damage when struck.',
+  tags: [],
+  bundle: { triggers: [{ on: 'trigger.struck', effects: [{ kind: 'damage', amount: 1, to: 'other' }] }] },
+});
 
 function setup(party: AdventurerConfig[] = [VANGUARD], floorText = ROOM, seed = 1): { state: RunState; actors: AiActor[] } {
   const state = createRun({ party, floorText, depth: 2, monsters: false }, seed);
@@ -99,6 +109,45 @@ describe('Ward in combat (ETH-199)', () => {
     expect((partialAttack as Extract<SimEventBody, { type: 'attacked' }>).damage).toBeGreaterThan(0);
     expect(hero.actor.hp).toBeLessThan(hpBefore);
     expect(has(hero, 'status.warded')).toBe(false);
+    expect(checkInvariants(state)).toEqual([]);
+  });
+
+  it('skips hit and struck triggers when Ward absorbs the whole blow, and fires both on partial absorb', () => {
+    const { state, actors } = setup([VANGUARD], ROOM, 43);
+    const [hero] = actors as [AiActor];
+    const stalker = monster(state, 'monster.fetid_stalker', 2, 1);
+    if (stalker.stats !== undefined) {
+      stalker.stats.base.accuracy = 30;
+      stalker.stats.base.damage = 5;
+    }
+    if (hero.stats !== undefined) hero.stats.base.armor = 0;
+    attachBundle(state, hero, WARD_THORNS.id);
+    const events: SimEventBody[] = [];
+    const emit = (e: SimEventBody) => events.push(e);
+
+    // Full absorb: neither the stalker's venomous trigger.hit nor the hero's trigger.struck fires.
+    applyStatus(state, hero, 'status.warded', 8, emit, 1, false, undefined, 25);
+    const heroHpBefore = hero.actor.hp;
+    const stalkerHpBefore = stalker.actor.hp;
+    hitTarget(state, stalker, { id: 'attack', dir: { x: -1, y: 0 } }, emit, events);
+    expect(hero.actor.hp).toBe(heroHpBefore);
+    expect(events.find((e) => e.type === 'attacked')).toMatchObject({ target: hero.id, damage: 0 });
+    expect(events.some((e) => e.type === 'shieldAbsorbed')).toBe(true);
+    expect(has(hero, 'status.poisoned')).toBe(false);
+    expect(events.some((e) => e.type === 'statusApplied' && e.status === 'status.poisoned')).toBe(false);
+    expect(stalker.actor.hp).toBe(stalkerHpBefore);
+    expect(events.some((e) => e.type === 'damaged' && e.actor === stalker.id)).toBe(false);
+
+    // Partial absorb: Ward shatters, remainder drops HP, and both triggers fire.
+    removeStatus(state, hero, 'status.warded', emit);
+    applyStatus(state, hero, 'status.warded', 8, emit, 1, false, undefined, 2);
+    hitTarget(state, stalker, { id: 'attack', dir: { x: -1, y: 0 } }, emit, events);
+    expect(events.find((e) => e.type === 'shieldAbsorbed')).toMatchObject({ amount: 2, remaining: 0 });
+    expect((events.find((e) => e.type === 'attacked') as Extract<SimEventBody, { type: 'attacked' }>).damage).toBeGreaterThan(0);
+    expect(hero.actor.hp).toBeLessThan(heroHpBefore);
+    expect(has(hero, 'status.warded')).toBe(false);
+    expect(has(hero, 'status.poisoned')).toBe(true);
+    expect(stalker.actor.hp).toBe(stalkerHpBefore - 1);
     expect(checkInvariants(state)).toEqual([]);
   });
 });
