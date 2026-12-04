@@ -51,6 +51,7 @@ export * from './tactics';
 export * from './tacticsRoles';
 export * from './tacticsHabits';
 export * from './stances';
+export * from './loadouts';
 export * from './upgrades';
 export * from './town';
 export * from './bundles';

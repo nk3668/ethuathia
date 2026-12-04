@@ -164,3 +164,105 @@
   display: flex;
   gap: var(--space-2);
 }
+
+.bar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.barRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.barLabel {
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  letter-spacing: var(--letter-spacing-label);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.barSelect {
+  flex: 1 1 140px;
+  min-width: 0;
+  height: var(--control-height);
+  padding: 0 var(--space-1);
+  background: var(--bg-panel);
+  color: var(--text);
+  border: var(--border-width) solid var(--border-strong);
+  border-radius: var(--radius-control);
+  font: inherit;
+}
+
+.barControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.nameForm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.nameInput {
+  flex: 1 1 140px;
+  min-width: 0;
+  height: var(--control-height);
+  padding: 0 var(--space-2);
+  background: var(--bg-panel);
+  color: var(--text);
+  border: var(--border-width) solid var(--border-strong);
+  border-radius: var(--radius-control);
+  font: inherit;
+}
+
+.confirmRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--font-size-log);
+}
+
+.preview {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--font-size-log);
+  line-height: var(--line-height-log);
+}
+
+.linkedBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--space-2);
+  height: 20px;
+  background: var(--bg-panel);
+  border: var(--border-width) solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-label);
+  color: var(--text-muted);
+}
+
+.notice {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--font-size-log);
+  line-height: var(--line-height-log);
+}
+
+.noticeWarn {
+  color: var(--warn);
+}
+
+.noticeError {
+  color: var(--danger);
+}

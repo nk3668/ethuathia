@@ -9,6 +9,7 @@ import { adventurersSlice } from './adventurers';
 import { codexSlice } from './codex';
 import { currenciesSlice } from './currencies';
 import { historySlice } from './history';
+import { loadoutsSlice } from './loadouts';
 import { masterySlice } from './mastery';
 import { milestonesSlice } from './milestones';
 import { prepareSlice } from './prepare';
@@ -25,4 +26,5 @@ export const PROFILE_SLICES = {
   prepare: prepareSlice,
   adventurers: adventurersSlice,
   mastery: masterySlice,
+  loadouts: loadoutsSlice,
 } as const;

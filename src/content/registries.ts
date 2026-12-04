@@ -19,6 +19,7 @@ import { GRAMMAR_KIND } from './grammars';
 import { ITEM_KIND, ITEMS } from './items';
 import { checkKinds, ContentError } from './kind';
 import type { ContentKind, RefTarget } from './kind';
+import { LOADOUT_KIND } from './loadouts';
 import { MONSTER_KIND, MONSTERS } from './monsters';
 import { MONSTER_TEMPLATE_KIND } from './monsterTemplates';
 import { OMEN_KIND } from './omens';
@@ -55,6 +56,7 @@ export const CONTENT_KINDS: readonly ContentKind[] = [
   TACTIC_KIND,
   BUILDING_KIND,
   UPGRADE_KIND,
+  LOADOUT_KIND,
   GRAMMAR_KIND,
 ];
 

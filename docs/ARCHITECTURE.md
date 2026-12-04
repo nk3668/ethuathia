@@ -2272,14 +2272,14 @@ The profile is changed only by pure functions: `purchase(profile, nodeId)`,
 makes them easy to test and safe to autosave after.
 
 As built (ETH-059), `src/meta/profile.ts` composes the profile from slices (Contracts, "Profile
-slices"). The slices so far are `currencies` (banked Renown, Trophies and Favor per deity id,
+slices"). The slices include `currencies` (banked Renown, Trophies and Favor per deity id,
 `{ renown, trophies, favor: Record<deity id, number> }`), `history` (lifetime totals and the
 last `HISTORY_LIMIT` (50, tunable; a save holding more is trimmed on load) runs as compact
 `RunRecord`s, newest first: outcome, turns, deepest floor, banked and lost currencies, the
 cause, the party `{ name, classId, raceId, fell: { depth, turn } | null }` and the content ids
 met; `runRecord(run, result)` builds one from `extras['run.end']`, `['run.party']`,
 `['track.deaths']` and `['track.codex']`. Slice version 2 (ETH-048); v1 lists were oldest
-first without the details), `upgrades` (owned upgrade node ids, §6.2) and `codex` (ETH-065: `{ entries: CodexDiscoveries }`, merged from `extras["track.codex"]`, Contracts "Codex discoveries"), `settings` and `milestones` (ETH-074: `{ unlocked: { id, run }[] }`, filled by `unlockMilestones` at the end of `applyRunResult`, §6.2). `checkProfile(profile)` returns one line per
+first without the details), `upgrades` (owned upgrade node ids, §6.2), `codex` (ETH-065: `{ entries: CodexDiscoveries }`, merged from `extras["track.codex"]`, Contracts "Codex discoveries"), `settings`, `milestones` (ETH-074: `{ unlocked: { id, run }[] }`, filled by `unlockMilestones` at the end of `applyRunResult`, §6.2), `prepare`, `adventurers`, `mastery`, and `loadouts` (ETH-164: saved `party` loadouts referencing `ref` builds or holding `inline` slot copies, and per-adventurer `builds` carrying `{ role, range, focus, habits, talents, classId? }` with `talents: {}` ready for ETH-088). `checkProfile(profile)` returns one line per
 problem. Currency names and tooltip text are `CURRENCY_INFO` in `src/meta/currencies.ts`.
 
 ### 6.2 Upgrade engine
