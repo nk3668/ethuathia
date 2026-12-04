@@ -72,7 +72,7 @@ export function candidatesOf(ctx: AiCtx, tag?: AbilityTag, scope?: Entity): Cand
   for (const def of abilitiesOf(actor)) {
     if (def.trigger !== undefined || (tag !== undefined && !def.abilityTags.includes(tag))) continue;
     const res = resolveAbility(state, actor, def);
-    if (castBlocker(state, actor, def, res) !== null) continue;
+    if (castBlocker(actor, def, res) !== null) continue;
     let primaries: (ActorEntity | undefined)[] = [undefined];
     if (def.target === 'ally' || def.target === 'enemy') {
       primaries = validTargets(state, actor, def, res).filter((t) => scope === undefined || t.id === scope.id);

@@ -30,7 +30,7 @@ export interface CastRequest {
 }
 
 /** Why `caster` can't use `def` now (everything but the target), or `null`. */
-export function castBlocker(_state: RunState, caster: ActorEntity, def: AbilityDef, res: ResolvedAbility): string | null {
+export function castBlocker(caster: ActorEntity, def: AbilityDef, res: ResolvedAbility): string | null {
   if (!abilitiesOf(caster).some((a) => a.id === def.id)) return `${caster.adventurer?.name ?? 'This creature'} doesn't have ${def.name}`;
   if (def.trigger !== undefined) return `${def.name} works by itself and can't be cast`;
   const silenced = silencedBy(caster);
@@ -47,7 +47,7 @@ export function castProblem(state: RunState, caster: ActorEntity, request: CastR
   if (!ABILITIES.has(request.ability)) return `There is no ability "${request.ability}"`;
   const def = ABILITIES.get(request.ability);
   const res = resolveAbility(state, caster, def);
-  const blocked = castBlocker(state, caster, def, res);
+  const blocked = castBlocker(caster, def, res);
   if (blocked !== null) return blocked;
   let primary: ActorEntity | undefined;
   if (takesTarget(def)) {

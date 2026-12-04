@@ -27,11 +27,11 @@ Lets two adventurers of the same class play differently (e.g. a damage Vanguard 
 - [ ] Named builds can be saved and applied on the Prepare screen, stored in the adventurer-build records of saved loadouts (ETH-164); rebuilding is free between runs and never possible during one
 - [ ] An adventurer spends up to 40 points across the three trees, which hold about 80. Each Mastery level past 40 gives **+1 max HP** to every adventurer of the class, with no cap (Nate, 2026-12-04)
 - [ ] Every node has Codex and tooltip text
-- [ ] Talent trees are opened through the town (Nate, 2026-11-24: they belong in the building trees too): a Guild Hall Tier III node, *Training Grounds*, opens them. Mastery XP banks before then, and the points wait.
+- [ ] Talent trees are opened through the town (Nate, 2026-11-24; placement decided 2026-12-04): this item **adds** the Guild Hall Tier I node *Training Grounds*, and the talent screen opens once it is owned. The node stays out of the tree until this item lands, so there is no hide flag. Its exact definition is under Seams. Mastery XP banks before then, and the points wait.
 - [ ] The harness can field a talent build per member (ETH-146 needs it)
 
 ## Seams with other items
-Gemini (Antigravity) builds this item, its second in M4 after ETH-199, and writes its spec for Nate to approve. Start once ETH-037 (the ability engine) and ETH-207 (Guild Hall Tier III) have merged.
+Gemini (Antigravity) builds this item, its second in M4 after ETH-199, and writes its spec for Nate to approve. Start once ETH-037 (the ability engine) and ETH-207 (Field Instructors, which settles the Training Grounds placement) have merged.
 - **Owns:**
   - a talent content kind and registry, separate from `UPGRADES`. The town engine's shapes are a good model (row and column, `requires`, ranks, bundle grants), but tree-depth gates count points spent in the tree, not milestones, and the state is per adventurer, not the global `profile.upgrades`
   - points from Mastery (`masteryPoints`, `src/meta/mastery.ts`): the 40-point budget, tree-depth gates, ranks, capstones, and the small repeatable bonuses past 40
@@ -41,7 +41,11 @@ Gemini (Antigravity) builds this item, its second in M4 after ETH-199, and write
   - default builds per class, used by random recruits
   - a harness flag for a build per member, in the same five places as the tactics flags: a parser in `tools/headless/tacticsArgs.ts`, a `SimArgs`/`RunArgs` field, a layer like `setupTactics`, `compareFlags.ts` (so `--compare` passes it on) and the `tacticsSweep.ts` exclusions
 - **Talent nodes that grant an ability** name it by id from ETH-037's ability registry.
-- **Gate:** the talent screen opens once `upgrade.training_grounds` (ETH-207) is owned.
+- **Gate and the Training Grounds node:** the talent screen opens once `upgrade.training_grounds` is owned. This item adds that node to `src/content/town/guildHall.ts`. Nate settled the definition (2026-12-04), so copy it and do not retune:
+  - id `upgrade.training_grounds`; Guild Hall Tier I, **row 3, column 3** (ETH-207 adds the fourth column, with Field Instructors at row 2, column 3); cost **1,500 Renown**; one rank; tags `['party', 'capability']`; no `requires`; no pick-one group.
+  - grant `{ kind: 'capacity', key: 'talentTrees', amount: 1 }`, because the schema needs a grant. Add a `talentTrees` entry to `CAPACITY_INFO` ("Talent trees": "Whether the class talent trees are open") and gate on `capacity(profile, 'talentTrees', 0) > 0`.
+  - description: "A yard behind the hall where veterans drill the young. Opens the class talent trees: every adventurer of a class spends that class's Mastery points on their own build. Mastery XP already banks from every run, so points saved up are waiting."
+  - check that `checkUpgradeTrees` and the Guild Hall tree tests still pass, and run `--pacing` (Tier I grows by 1,500 Renown, about 4 fresh runs).
 - **Content:** this item may ship the Vanguard sample trees from stage 1 of the M4 class design page (`docs/design/m4-classes.html`) to exercise the engine and UI. ETH-200 owns the final Vanguard trees; ETH-201 to ETH-204 the others.
 - **Must not touch:** the ability engine (`src/sim/ai/abilities.ts`, the ability kind) or the statuses beyond using them.
 
@@ -56,3 +60,4 @@ Decided (Nate, 2026-12-04): **40 points across all three trees**, and the trees 
 - 2026-12-04: M4 planning with Nate: 40 points across all three trees (trees hold ~80, levels past 40 give repeatable bonuses); nodes can grant abilities; trees content is ETH-200 to ETH-204.
 - 2026-12-04: Nate approved the talent rules on the design page: gates 0/4/8/13/20 (one capstone per build), a pick-one row 3 per tree, and +1 max HP per Mastery level past 40.
 - 2026-12-04: Assigned to Gemini (Antigravity), its second M4 item after ETH-199 (Nate). Added the seams, the harness criterion (moved from ETH-146), and a dependency on ETH-207, which adds *Training Grounds*.
+- 2026-12-04: ETH-207 shrank (Nate): no Guild Hall Tier III. This item now adds the Tier I node Training Grounds (definition under Seams) and no longer waits on a Tier III.

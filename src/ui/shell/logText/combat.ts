@@ -172,6 +172,17 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
     category: 'combat',
     text: (e, nameOf) => [`${nameOf(e.actor)} tries to break away, but `, ...who(e.enemy, e.enemyDef, nameOf, false, e.names), ` holds them back (Flee ${e.chance}%).`],
   },
+  guarded: {
+    category: 'combat',
+    text: (e, nameOf) => [
+      ...who(e.actor, e.actorDef, nameOf, true, e.names),
+      ' steps in to guard ',
+      ...who(e.protected, e.protectedDef, nameOf, false, e.names),
+      ' from ',
+      ...who(e.attacker, e.attackerDef, nameOf, false, e.names),
+      '.',
+    ],
+  },
 };
 
 /** How the combat domain's chronicle moments read (ETH-120). */

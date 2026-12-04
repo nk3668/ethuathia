@@ -20,7 +20,8 @@ export function ruleLabel(rule: RuleRef): string {
   if (rule.set === 'player') return 'player';
   // A row built from a tactic option (ETH-162): the log line's detail already names the option.
   if (rule.option !== undefined) return 'tactic';
-  return `${rule.set === 'own' ? 'rule' : 'baseline'} #${rule.index + 1}`;
+  const setName = rule.set === 'own' ? 'rule' : rule.set;
+  return `${setName} #${rule.index + 1}`;
 }
 
 export const CORE_LOG_TEXT: LogTextRecord<CoreEvent> = {

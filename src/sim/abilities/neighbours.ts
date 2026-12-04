@@ -7,6 +7,7 @@ import type { Emit } from '../events';
 import { shotRange, wieldedRanged } from '../combat/shoot';
 import { strike } from '../combat/strike';
 import type { ActorEntity, RunState } from '../state';
+import { silencingStatus } from '../stats/statuses';
 
 /** How far the wielded ranged weapon shoots, or 0 with none. */
 export function weaponRangeOf(actor: ActorEntity): number {
@@ -14,8 +15,8 @@ export function weaponRangeOf(actor: ActorEntity): number {
 }
 
 /** The status id that keeps `actor` from using abilities, or `null`. */
-export function silencedBy(_actor: ActorEntity): string | null {
-  return null;
+export function silencedBy(actor: ActorEntity): string | null {
+  return silencingStatus(actor);
 }
 
 /** What one weapon blow of an ability changes. */
@@ -32,7 +33,8 @@ export interface BlowOptions {
 export function strikeBlow(state: RunState, actor: ActorEntity, target: ActorEntity, emit: Emit, options: BlowOptions): 'hit' | 'miss' {
   let outcome: 'hit' | 'miss' = 'miss';
   const watching: Emit = (e) => {
-    if (e.type === 'attacked' && e.target === target.id) outcome = 'hit';
+    // A blow taken by a guard in the target's place still landed (ETH-199).
+    if (e.type === 'attacked' && e.actor === actor.id) outcome = 'hit';
     emit(e);
   };
   const weapon = options.ranged ? wieldedRanged(actor)?.def : undefined;

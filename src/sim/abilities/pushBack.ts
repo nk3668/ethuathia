@@ -4,6 +4,7 @@
  * closed door, a doorway taken diagonally (`stepBlocker`) or another actor (`blockerAt`). No damage.
  */
 import type { EffectHandler } from '../stats/types';
+import { immobilizingStatus } from '../stats/statuses';
 import { stepBlocker } from '../coreActions';
 import { blockerAt, moveEntity } from '../entities';
 
@@ -17,6 +18,8 @@ export const EFFECT_PUSH_BACK: EffectHandler<'pushBack'> = {
     const originId = toSelf ? ctx.other : ctx.self;
     const origin = originId === undefined ? undefined : state.entities[originId];
     if (origin === undefined || origin.floor !== target.floor || origin.id === target.id) return;
+    // A rooted target holds its ground (ETH-199): no push, no event.
+    if (immobilizingStatus(target) !== null) return;
     const dir = { x: sign(target.pos.x - origin.pos.x), y: sign(target.pos.y - origin.pos.y) };
     if (dir.x === 0 && dir.y === 0) return;
     const wanted = Math.max(1, Math.round(effect.tiles * ctx.potency));

@@ -7,13 +7,14 @@
  * `domains.ts`, `index.ts`), so any domain may import its helpers (`isStep`, `stepBlocker`).
  */
 import { Grid } from '../core';
-import { MONSTERS } from '../content';
+import { MONSTERS, STATUSES } from '../content';
 import type { Pos } from '../core';
 import { performAction, validateAction } from './actions';
 import type { ActionRecord, ActionRequest, ActorCtx } from './actions';
 import { actorAt, blockerAt, featureAt, getFloor, inFloorBounds, moveEntity } from './entities';
 import { Terrain } from './state';
 import type { Entity, FloorId, RunState } from './state';
+import { immobilizingStatus } from './stats/statuses';
 
 // ---------------------------------------------------------------------------------------------
 // Requests
@@ -86,6 +87,8 @@ export const CORE_ACTIONS: ActionRecord<CoreRequest> = {
     cost: 100,
     parse: (raw) => (isStep(raw.dir) ? { id: 'move', dir: { x: raw.dir.x, y: raw.dir.y } } : BAD_DIR),
     validate: ({ state, actor }, { dir }) => {
+      const rooted = immobilizingStatus(actor);
+      if (rooted !== null) return `${STATUSES.get(rooted).name}: cannot move`;
       const blocked = stepBlocker(state, actor.floor, actor.pos, dir);
       if (blocked !== null) return blocked;
       const other = blockerAt(state, actor, actor.floor, add(actor.pos, dir));
@@ -134,6 +137,8 @@ export const CORE_ACTIONS: ActionRecord<CoreRequest> = {
     cost: 100,
     parse: (raw) => (isStep(raw.dir) ? { id: 'swap', dir: { x: raw.dir.x, y: raw.dir.y } } : BAD_DIR),
     validate: ({ state, actor }, { dir }) => {
+      const rooted = immobilizingStatus(actor);
+      if (rooted !== null) return `${STATUSES.get(rooted).name}: cannot move`;
       const blocked = stepBlocker(state, actor.floor, actor.pos, dir);
       if (blocked !== null) return blocked;
       const to = add(actor.pos, dir);
@@ -142,6 +147,8 @@ export const CORE_ACTIONS: ActionRecord<CoreRequest> = {
       if (actor.actor.faction !== 'party' || other.actor?.faction !== 'party') {
         return `${describe(other)} is not in the party`;
       }
+      const otherRooted = immobilizingStatus(other);
+      if (otherRooted !== null) return `${describe(other)} is ${STATUSES.get(otherRooted).name.toLowerCase()} and cannot swap places`;
       return stepBlocker(state, actor.floor, to, { x: -dir.x, y: -dir.y });
     },
     execute: ({ state, actor, emit }, { dir }) => {

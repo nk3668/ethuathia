@@ -54,4 +54,5 @@ More items are added when M2 becomes the current milestone.
 - [x] [ETH-180 Stat tooltips name a ranked upgrade once, with its rank count](ETH-180-ranked-tooltip-stacking.md)
 - [ ] [ETH-174 The Cartographer building](ETH-174-cartographer.md)
 - [ ] [ETH-190 Cartographer Tier I node that raises the quality of dungeon loot](ETH-190-better-loot-nodes.md)
-- [ ] [ETH-207 Guild Hall Tier III - its tier quest and the Training Grounds node that opens talent trees](ETH-207-guild-hall-tier-three.md)
+- [x] [ETH-207 Guild Hall: Field Instructors, and the Training Grounds placement for ETH-088](ETH-207-guild-hall-tier-three.md)
+- [ ] [ETH-210 Guild Hall Tier III and harder tier quests, once a deeper dungeon exists](ETH-210-guild-hall-tier-three-deeper-dungeon.md)

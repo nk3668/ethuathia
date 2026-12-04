@@ -58,7 +58,9 @@ export type Effect =
    * Moves the target `tiles` tiles straight away from the other party of the event (ETH-037),
    * stopping at walls, closed doors and other actors. `potency` scales the distance.
    */
-  | { readonly kind: 'pushBack'; readonly tiles: number; readonly to?: EffectTarget };
+  | { readonly kind: 'pushBack'; readonly tiles: number; readonly to?: EffectTarget }
+  /** Grants a damage-absorbing Ward (`status.warded`) for `turns` turns, absorbing `amount` damage. */
+  | { readonly kind: 'ward'; readonly amount: number; readonly turns: number; readonly to?: EffectTarget };
 
 export type EffectKind = Effect['kind'];
 
@@ -106,6 +108,12 @@ export const effectSchema: z.ZodType<Effect> = z.discriminatedUnion('kind', [
     to: targetSchema,
   }),
   z.strictObject({ kind: z.literal('pushBack'), tiles: z.number().int('must be a whole number').min(1, 'must be at least 1').max(4, 'must be at most 4'), to: targetSchema }),
+  z.strictObject({
+    kind: z.literal('ward'),
+    amount: positiveInt,
+    turns: positiveInt,
+    to: targetSchema,
+  }),
 ]);
 
 export const triggerSchema: z.ZodType<Trigger> = z.strictObject({

@@ -243,6 +243,65 @@ describe('AppShell at desktop width', () => {
     expect(within(badges[0] as HTMLElement).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['! Poisoned 4', '» Hasted 1']);
   });
 
+  it('shows Ward shield amount on the badge and in its tooltip (ETH-199)', async () => {
+    const user = userEvent.setup();
+    const domains = fixtureDomains();
+    const stats = { ...(domains.stats.members[1] as NonNullable<(typeof domains.stats.members)[number]>) };
+    const warded: Snapshot = {
+      ...SNAPSHOT,
+      domains: {
+        ...domains,
+        stats: {
+          ...domains.stats,
+          members: {
+            1: { ...stats, statuses: [{ status: 'status.warded', remaining: 8, potency: 1, shield: 6 }] },
+            2: stats,
+          },
+        },
+      },
+    };
+    useSimStore.getState().receiveSnapshot(warded);
+    render(<AppShell />);
+    const badgeList = within(screen.getByRole('region', { name: 'Party' })).getByRole('list', { name: 'Statuses' });
+    expect(within(badgeList).getByRole('listitem').textContent).toBe('O Warded 6 8');
+    await user.hover(within(badgeList).getByText(/Warded/));
+    const tip = await screen.findByRole('tooltip');
+    expect(tip.textContent).toContain('Absorbs 6 more damage.');
+    expect(tip.textContent).toContain('8 turns left.');
+    expect(tip.textContent).not.toContain('Status resistance');
+  });
+
+  it('shows status resistance mode in harmful status tooltips (ETH-199)', async () => {
+    const user = userEvent.setup();
+    const domains = fixtureDomains();
+    const stats = { ...(domains.stats.members[1] as NonNullable<(typeof domains.stats.members)[number]>) };
+    useSimStore.getState().receiveSnapshot({
+      ...SNAPSHOT,
+      domains: {
+        ...domains,
+        stats: {
+          ...domains.stats,
+          members: {
+            1: {
+              ...stats,
+              statuses: [
+                { status: 'status.stunned', remaining: 1, potency: 1 },
+                { status: 'status.poisoned', remaining: 3, potency: 1 },
+              ],
+            },
+            2: stats,
+          },
+        },
+      },
+    });
+    render(<AppShell />);
+    const harmfulBadges = within(screen.getByRole('region', { name: 'Party' })).getByRole('list', { name: 'Statuses' });
+    await user.hover(within(harmfulBadges).getByText(/Stunned/));
+    expect((await screen.findByRole('tooltip')).textContent).toContain('Status resistance rolls to shrug this off whole.');
+    await user.hover(within(harmfulBadges).getByText(/Poisoned/));
+    expect((await screen.findByRole('tooltip')).textContent).toContain('Status resistance shortens its duration.');
+  });
+
   it('shows attributes as compact chips, explaining where each comes from and what it adds', async () => {
     const user = userEvent.setup();
     useSimStore.getState().receiveSnapshot({ ...SNAPSHOT, domains: fixtureDomains() });

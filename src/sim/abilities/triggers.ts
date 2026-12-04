@@ -14,6 +14,7 @@ import type { DamageInterceptor } from '../stats/types';
 import type { Emit } from '../events';
 import type { ActorEntity, Entity, RunState } from '../state';
 import { runEffect } from '../stats/effects';
+import { disablingStatus } from '../stats/statuses';
 import { rolledEffect } from './numbers';
 import { silencedBy } from './neighbours';
 import { abilitiesOf, cooldownLeft, resolveAbility, startCooldown } from './state';
@@ -22,8 +23,10 @@ import { abilitiesOf, cooldownLeft, resolveAbility, startCooldown } from './stat
 function ready(state: RunState, holder: ActorEntity, trigger: 'kill' | 'allyWouldFall'): AbilityDef[] {
   return abilitiesOf(holder).filter((def) => {
     if (def.trigger !== trigger || cooldownLeft(holder, def.id) > 0) return false;
+    // Silenced ("can't use abilities") and Stunned holders fire nothing, like a stunned guard takes no blow.
+    if (silencedBy(holder) !== null || disablingStatus(holder) !== null) return false;
     const { mp } = resolveAbility(state, holder, def);
-    return holder.actor.mp >= mp && (mp === 0 || silencedBy(holder) === null);
+    return holder.actor.mp >= mp;
   });
 }
 

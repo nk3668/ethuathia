@@ -3,7 +3,7 @@ import { ITEMS } from '../../src/content';
 import { CHRONICLE_TRACKER, discoveriesOf } from '../../src/sim';
 import type { SimEvent, SimEventType } from '../../src/sim';
 import { COMBAT_LOG_TEXT, COMBAT_MOMENT_TEXT, HIGHLIGHT_OOD_SIGHTED } from '../../src/ui/shell/logText/combat';
-import { CORE_LOG_TEXT } from '../../src/ui/shell/logText/core';
+import { CORE_LOG_TEXT, ruleLabel } from '../../src/ui/shell/logText/core';
 import { FLOORS_LOG_TEXT } from '../../src/ui/shell/logText/floors';
 import { ITEMS_LOG_TEXT } from '../../src/ui/shell/logText/items';
 import { QUESTS_LOG_TEXT } from '../../src/ui/shell/logText/quests';
@@ -337,5 +337,56 @@ describe('stun and throwing text (ETH-195)', () => {
     expect(describeEvent(lost, name).text).toBe('the rat is Stunned and loses the turn.');
     const blocked = { type: 'statusResisted', turn: 1, actor: 2, status: 'status.stunned', by: 'status.steadied' } as SimEvent;
     expect(describeEvent(blocked, name).text).toBe("the rat can't be Stunned right now: Steadied.");
+  });
+});
+
+describe('ETH-199 ward, guarded and status rule log text', () => {
+  const name = (id: number) => (id === 1 ? 'Bram' : id === 2 ? 'Mira' : 'the rat');
+
+  it('formats shield applications, partial/shattered absorption, guarded blows and status rules', () => {
+    expect(
+      describeEvent(
+        { type: 'statusApplied', turn: 1, actor: 2, status: 'status.warded', turns: 8, potency: 1, mode: 'new', shield: 10 },
+        name,
+      ).text,
+    ).toBe('Mira is Warded (absorbs 10; 8 turns).');
+
+    expect(
+      describeEvent(
+        { type: 'shieldAbsorbed', turn: 2, actor: 2, status: 'status.warded', amount: 4, remaining: 6, source: 'monster.gloam_rat' },
+        name,
+      ).text,
+    ).toBe('Mira’s Warded absorbs 4 damage (6 left).');
+
+    expect(
+      describeEvent(
+        { type: 'shieldAbsorbed', turn: 3, actor: 2, status: 'status.warded', amount: 6, remaining: 0, source: 'monster.gloam_rat' },
+        name,
+      ).text,
+    ).toBe('Mira’s Warded absorbs 6 damage and shatters.');
+
+    expect(
+      describeEvent(
+        {
+          type: 'guarded',
+          turn: 4,
+          actor: 1,
+          actorDef: 'actor.adventurer',
+          protected: 2,
+          protectedDef: 'actor.adventurer',
+          attacker: 3,
+          attackerDef: 'monster.gloam_rat',
+          floor: 'd1',
+          pos: { x: 2, y: 1 },
+        },
+        name,
+      ).text,
+    ).toBe('Bram steps in to guard Mira from the gloam rat.');
+
+    expect(ruleLabel({ set: 'status', index: 0 })).toBe('status #1');
+
+    expect(
+      describeEvent({ type: 'statusResisted', turn: 5, actor: 1, status: 'status.stunned', chance: 30 }, name).text,
+    ).toBe('Bram shrugs off Stunned.');
   });
 });

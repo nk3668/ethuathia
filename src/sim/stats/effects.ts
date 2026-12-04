@@ -15,7 +15,7 @@ import type { Emit } from '../events';
 import { DAMAGE_INTERCEPTORS, EFFECT_HANDLERS } from '../registries';
 import type { ActorEntity, Entity, EntityId, RunState } from '../state';
 import { forEachBundle, statValue } from './getStat';
-import { applyStatus } from './statuses';
+import { absorbShield, applyStatus } from './statuses';
 import type { EffectCtx } from './types';
 
 /** Triggers nested deeper than this (a trigger whose effect fires another trigger…) are dropped. */
@@ -60,12 +60,19 @@ export function runEffect(ctx: EffectCtx, effect: Effect): void {
       return;
     }
     case 'damage': {
-      const lost = interceptDamage(ctx.state, target as ActorEntity, Math.min(scaled(effect.amount, ctx.potency), actor.hp), ctx.emit);
+      const incoming = scaled(effect.amount, ctx.potency);
+      const absorbed = absorbShield(target, incoming, ctx.emit, ctx.source);
+      const lost = interceptDamage(ctx.state, target as ActorEntity, Math.min(incoming - absorbed, actor.hp), ctx.emit);
       if (lost <= 0) return;
       actor.hp -= lost;
       // The dead don't act, so a queued action would be stale (invariant core.actors).
       if (actor.hp <= 0) delete actor.queued;
       ctx.emit({ type: 'damaged', actor: target.id, amount: lost, source: ctx.source });
+      return;
+    }
+    case 'ward': {
+      const amount = scaled(effect.amount, ctx.potency);
+      applyStatus(ctx.state, target, 'status.warded', effect.turns, ctx.emit, 1, false, ctx.state.entities[ctx.self], amount);
       return;
     }
     case 'applyStatus':

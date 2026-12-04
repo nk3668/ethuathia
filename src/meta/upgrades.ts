@@ -87,7 +87,7 @@ export function formatCurrencies(c: Currencies): string {
 
 // --- Owned nodes -----------------------------------------------------------------------------
 
-export function owns(profile: Profile, nodeId: string): boolean {
+export function owns(profile: Pick<Profile, 'upgrades'>, nodeId: string): boolean {
   return profile.upgrades.owned.includes(nodeId);
 }
 
@@ -95,7 +95,7 @@ export function owns(profile: Profile, nodeId: string): boolean {
  * The rank the player holds of `nodeId`: 0 if not owned, else 1 up to the node's top rank. A
  * node whose content lost ranks since the save is held at its new top rank.
  */
-export function rankOf(profile: Profile, nodeId: string): number {
+export function rankOf(profile: Pick<Profile, 'upgrades'>, nodeId: string): number {
   if (!owns(profile, nodeId)) return 0;
   const stored = profile.upgrades.ranks[nodeId] ?? 1;
   return UPGRADES.has(nodeId) ? Math.min(stored, maxRank(UPGRADES.get(nodeId))) : stored;
@@ -110,7 +110,7 @@ export function nextRankCost(profile: Profile, nodeId: string): Currencies | nul
 }
 
 /** The owned nodes that exist in content, oldest purchase first. */
-export function ownedNodes(profile: Profile): UpgradeNodeDef[] {
+export function ownedNodes(profile: Pick<Profile, 'upgrades'>): UpgradeNodeDef[] {
   return profile.upgrades.owned.filter((id) => UPGRADES.has(id)).map((id) => UPGRADES.get(id));
 }
 
@@ -238,14 +238,14 @@ export function purchase(profile: Profile, nodeId: string): Profile {
 // --- Grants ----------------------------------------------------------------------------------
 
 /** Every grant of every owned node, in purchase order, with the node it came from, once per rank. */
-export function profileGrants(profile: Profile): ActiveGrant[] {
+export function profileGrants(profile: Pick<Profile, 'upgrades'>): ActiveGrant[] {
   return ownedNodes(profile).flatMap((node) =>
     Array.from({ length: rankOf(profile, node.id) }, () => node.grants.map((grant) => ({ source: node.id, grant }))).flat(),
   );
 }
 
 /** `base` plus every owned `capacity` grant for `key`. */
-export function capacity(profile: Profile, key: CapacityKey, base: number): number {
+export function capacity(profile: Pick<Profile, 'upgrades'>, key: CapacityKey, base: number): number {
   let total = base;
   for (const { grant } of profileGrants(profile)) {
     if (grant.kind === 'capacity' && grant.key === key) total += grant.amount;

@@ -7,11 +7,13 @@ import { Rng } from '../../core';
 import type { RunState, ActorEntity } from '../state';
 import type { Emit } from '../events';
 import { fireTrigger, interceptDamage } from '../stats/effects';
+import { absorbShield, disablingStatus, guardingSource } from '../stats/statuses';
 import { statValue } from '../stats/getStat';
 import type { TriggerKindDef } from '../stats/types';
 import { alertMonsterOnDamage } from './groupAi';
 import { killActor, reapDead } from './death';
 import { namesOf } from './overlay';
+import { distance } from './rules';
 
 /** The chance to hit when accuracy equals evasion. */
 export const BASE_HIT_CHANCE = 0.7;
@@ -77,6 +79,31 @@ export interface StrikeOptions {
  * "uses the wielded weapon" (ETH-037) calls this too.
  */
 export function strike(state: RunState, actor: ActorEntity, target: ActorEntity, emit: Emit, options: StrikeOptions = {}): void {
+  const guardId = guardingSource(target);
+  if (guardId !== null && guardId !== actor.id) {
+    const guard = state.entities[guardId];
+    if (
+      guard?.actor !== undefined &&
+      guard.actor.hp > 0 &&
+      guard.floor === target.floor &&
+      distance(guard.pos, target.pos) <= 1 &&
+      disablingStatus(guard) === null
+    ) {
+      emit({
+        type: 'guarded',
+        actor: guard.id,
+        actorDef: guard.def,
+        protected: target.id,
+        protectedDef: target.def,
+        attacker: actor.id,
+        attackerDef: actor.def,
+        floor: guard.floor,
+        pos: { x: guard.pos.x, y: guard.pos.y },
+        ...namesOf(actor, target, guard),
+      });
+      target = guard as ActorEntity;
+    }
+  }
   const rng = new Rng(state.rng.combat);
   const ranged = options.ranged === true;
   const how = { ...(ranged ? { ranged: true } : {}), ...(options.weapon === undefined ? {} : { weapon: options.weapon }) };
@@ -86,7 +113,9 @@ export function strike(state: RunState, actor: ActorEntity, target: ActorEntity,
     emit({ type: 'missed', actor: actor.id, actorDef: actor.def, target: target.id, targetDef: target.def, ...how, ...namesOf(actor, target) });
     return;
   }
-  const dealt = interceptDamage(state, target, Math.min(target.actor.hp, afterArmor(rollDamage(rng, statValue(state, actor, 'damage') + (options.damageBonus ?? 0)), statValue(state, target, 'armor'))), emit);
+  const raw = afterArmor(rollDamage(rng, statValue(state, actor, 'damage') + (options.damageBonus ?? 0)), statValue(state, target, 'armor'));
+  const absorbed = absorbShield(target, raw, emit, actor.def);
+  const dealt = interceptDamage(state, target, Math.min(target.actor.hp, raw - absorbed), emit);
   target.actor.hp -= dealt;
   emit({
     type: 'attacked',
@@ -103,8 +132,11 @@ export function strike(state: RunState, actor: ActorEntity, target: ActorEntity,
     ...namesOf(actor, target),
   });
   alertMonsterOnDamage(state, target, actor);
-  if (target.actor.hp > 0) fireTrigger(state, target, TRIGGER_STRUCK.id, emit, actor.id);
-  if (actor.actor.hp > 0) fireTrigger(state, actor, TRIGGER_HIT.id, emit, target.id);
+  // A blow wholly absorbed by a Ward does nothing beyond the absorb (ETH-199).
+  if (dealt > 0) {
+    if (target.actor.hp > 0) fireTrigger(state, target, TRIGGER_STRUCK.id, emit, actor.id);
+    if (actor.actor.hp > 0) fireTrigger(state, actor, TRIGGER_HIT.id, emit, target.id);
+  }
   const floor = actor.floor;
   if (state.entities[target.id] !== undefined && target.actor.hp <= 0) {
     killActor(state, target, emit, { cause: actor.def, killer: actor, ranged });

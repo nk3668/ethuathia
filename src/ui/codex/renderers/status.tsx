@@ -1,6 +1,6 @@
 /** Codex view of timed statuses (buffs and debuffs, ETH-057). */
-import { DEFAULT_MAX_STACKS, STATUSES, statusGroup } from '../../../content';
-import type { Bundle, Effect, StatusDef } from '../../../content';
+import { DEFAULT_MAX_STACKS, STATUSES, statusGroup, statusResistMode } from '../../../content';
+import type { Bundle, Effect, StatusDef, StatusResistMode } from '../../../content';
 import { isStatId, STAT_INFO } from '../../../sim';
 import { defineCodexRenderer } from '../types';
 
@@ -8,6 +8,17 @@ const STACKING_TEXT: Readonly<Record<StatusDef['stacking'], string>> = {
   refresh: 'Refreshes: the longer duration and the stronger dose win',
   extend: 'Extends: more turns are added',
   stack: 'Stacks: each dose runs on its own',
+};
+
+const RESIST_TEXT: Readonly<Record<StatusResistMode, { value: string; hint: string }>> = {
+  shorten: {
+    value: 'Duration shortened by Status resistance (at least 1 turn)',
+    hint: 'Status resistance cuts a share of the duration when applied, always leaving at least 1 turn.',
+  },
+  avoid: {
+    value: 'Chance to shrug off whole (Status resistance)',
+    hint: 'Rolls against the target’s Status resistance when applied; on a resist, the status does not land.',
+  },
 };
 
 function statLabel(stat: string): string {
@@ -29,6 +40,8 @@ export function effectText(effect: Effect): string {
       return effect.scope === 'all' ? 'uncurses all items' : 'uncurses worn gear';
     case 'pushBack':
       return `knocks back ${effect.tiles} tiles`;
+    case 'ward':
+      return `grants Warded (${effect.amount} shield for ${effect.turns} turns)`;
   }
 }
 
@@ -62,6 +75,12 @@ function blockedByThis(def: StatusDef): StatusDef[] {
 function effectSummary(def: StatusDef): string {
   const parts: string[] = [];
   if (def.disables === true) parts.push('Loses its turns');
+  else if (def.disables === 'abilities') parts.push('Cannot use abilities or monster powers');
+  if (def.immobilizes === true) parts.push('Cannot move');
+  if (def.shield === true) parts.push('Absorbs incoming damage until broken');
+  if (def.guards === true) parts.push('Redirects blows to an adjacent guard');
+  if (def.behavior === 'taunt') parts.push('Forces focus on the taunter (creatures only)');
+  else if (def.behavior === 'fear') parts.push('Forces fleeing from the source (creatures only)');
   const blocks = blockedByThis(def);
   if (blocks.length > 0) parts.push(`Blocks ${blocks.map((s) => s.name).join(', ')}`);
   const bundle = bundleText(def.bundle);
@@ -88,6 +107,7 @@ export default defineCodexRenderer({
       hint: `What happens when it lands again while active.${def.group !== undefined ? ` Shares its slot with others of group ${statusGroup(def)}.` : ''}`,
     },
     { label: 'Kind', value: def.harmful ? 'Harmful' : 'Helpful', hint: 'Harmful statuses are debuffs.', key: true },
+    ...(def.harmful ? [{ label: 'Resistance', ...RESIST_TEXT[statusResistMode(def)] }] : []),
     ...(def.then === undefined
       ? []
       : [
