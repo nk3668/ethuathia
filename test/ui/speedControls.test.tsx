@@ -29,7 +29,7 @@ beforeEach(() => {
     ({ matches: false, media: query, addEventListener: () => undefined, removeEventListener: () => undefined }) as unknown as MediaQueryList;
   useSimStore.getState().reset();
   useSimStore.setState({ speed: DEFAULT_SPEED, resumeSpeed: DEFAULT_SPEED });
-  useUiStore.setState({ logHeight: LOG_HEIGHT.default, tab: 'rules', selected: null, drawerOpen: false });
+  useUiStore.setState({ logHeight: LOG_HEIGHT.default, tab: 'tactics', selected: null, drawerOpen: false });
   host = new InlineHost();
   unbind = bindHost(host);
   host.start(TWO_VANGUARDS, 7);

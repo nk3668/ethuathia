@@ -17,7 +17,6 @@ import {
   upgradeBundle,
   upgradeRunGate,
 } from '../../content';
-import type { AdventurerPicks } from '../../content';
 import { Rng } from '../../core';
 import { configDepth, hasBundle, omenModifiers, omenProblems, requirementProblems, runModifierListProblems, startingPicks, tacticPickProblems } from '../../sim';
 import type { AdventurerConfig, RunConfig, RunModifierConfig } from '../../sim';
@@ -25,13 +24,13 @@ import type { Profile } from '../profile';
 import { milestoneRequirements } from '../milestones';
 import { newRecord } from '../adventurers';
 import { ownedNodes, rankOf } from '../upgrades';
-import { isAvailable } from './available';
 import { CHOICE_ENTRIES } from './index';
 import type { RunChoices } from './index';
 import { withOptIns } from './optIns';
-import { fitHabits, habitSlotsOf } from './habits';
+import { habitSlotsOf } from './habits';
 import { fillParty, MAX_PARTY_SIZE, partySize } from './party';
 import { upgradeStartConfig } from './startPerks';
+import { playablePicks } from './tacticPicks';
 
 /** The RNG stream name recruits and other setup draws use, seeded from the run's seed. */
 export const PREPARE_STREAM = 'prepare';
@@ -163,19 +162,13 @@ export function startRun(
   // A record's own tactics picks (ETH-162) go into the config; ones that can no longer be played
   // (an option the content dropped or one locked by an unowned Library node, ETH-163) are
   // omitted so the class's starter build applies. A build with more habits than the profile has
-  // slots keeps its first ones (`fitHabits`).
+  // slots keeps its first ones (`playablePicks`, the one filter shared with the Prepare screen).
   const withPicks = (member: AdventurerConfig, id: string): AdventurerConfig => {
-    const tactics = adventurers.records[id]?.tactics;
-    if (tactics === undefined || picksProblems(tactics).length > 0) return member;
-    const openHabits = tactics.habits.filter((h) => isAvailable(profile, h));
-    const habits = fitHabits({ habits: openHabits }, built.habitSlots ?? openHabits.length).picks.habits;
-    const filtered: Partial<AdventurerPicks> = {
-      ...(isAvailable(profile, tactics.role) ? { role: tactics.role } : {}),
-      ...(isAvailable(profile, tactics.range) ? { range: tactics.range } : {}),
-      ...(isAvailable(profile, tactics.focus) ? { focus: tactics.focus } : {}),
-      ...(habits.length > 0 || tactics.habits.length === 0 ? { habits } : {}),
-    };
-    return Object.keys(filtered).length === 0 ? member : { ...member, tactics: filtered };
+    if (member.tactics !== undefined) return member; // the Prepare screen's own picks (ETH-196) win over the record's
+    const stored = adventurers.records[id]?.tactics;
+    if (stored === undefined || picksProblems(stored).length > 0) return member;
+    const tactics = playablePicks(profile, stored);
+    return tactics === undefined ? member : { ...member, tactics };
   };
   const party = built.party.map((member) => {
     const same = previous?.party.find(

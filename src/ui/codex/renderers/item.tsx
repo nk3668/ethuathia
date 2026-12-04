@@ -2,7 +2,7 @@
  * Codex view of items (ETH-061): grouped by category, with weight, value and what using one does;
  * for weapons and armor (ETH-043) the slot, base type and stats while worn.
  */
-import { abilityTagsHint, abilityTagsText, attributeDef, EQUIP_SLOT_INFO, GEAR_TYPE_INFO, isAppearanceCategory, isJunk, ITEM_CATEGORIES, ITEM_CATEGORY_INFO, ITEM_STATE_INFO, ITEMS, STATUSES, UNARMED_ATTRIBUTE } from '../../../content';
+import { abilityTagsHint, abilityTagsText, attributeDef, EQUIP_SLOT_INFO, GEAR_TYPE_INFO, isAppearanceCategory, isJunk, isThrown, ITEM_CATEGORIES, ITEM_CATEGORY_INFO, ITEM_STATE_INFO, ITEMS, STATUSES, THROW_RANGE, UNARMED_ATTRIBUTE } from '../../../content';
 import type { Effect, ItemDef } from '../../../content';
 import { bundleStatsText, DAMAGE_FORMULA } from '../../../sim';
 import type { CodexField } from '../types';
@@ -89,7 +89,18 @@ export default defineCodexRenderer({
         key: true,
       },
       ...gearFields(def),
-      ...(use === null ? [] : [{ label: 'When used', value: use, hint: 'What using one does. It is used up.', key: true }]),
+      ...(use === null
+        ? []
+        : isThrown(def)
+          ? [
+              {
+                label: 'When thrown',
+                value: `puts ${use} on the target`,
+                hint: `Thrown at an enemy in sight up to ${THROW_RANGE} tiles away. It never misses and is used up.`,
+                key: true,
+              },
+            ]
+          : [{ label: 'When used', value: use, hint: 'What using one does. It is used up.', key: true }]),
       ...((def.abilityTags ?? []).length === 0
         ? []
         : [

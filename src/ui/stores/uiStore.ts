@@ -15,7 +15,7 @@ import { isCameraMode } from '../map/camera';
 import type { CameraMode } from '../map/camera';
 
 /** The side panel's tabs, in order. */
-export const SIDE_TABS = ['rules', 'town', 'codex', 'graveyard', 'stats', 'options'] as const;
+export const SIDE_TABS = ['tactics', 'town', 'codex', 'graveyard', 'stats', 'options'] as const;
 export type SideTab = (typeof SIDE_TABS)[number];
 
 export function isSideTab(value: unknown): value is SideTab {
@@ -135,7 +135,9 @@ function readRemembered(saved: unknown): Partial<Remembered> {
   const { logHeight, tab, mapCamera, autoPause } = saved as Record<string, unknown>;
   const out: Partial<Remembered> = {};
   if (typeof logHeight === 'number') out.logHeight = clampLogHeight(logHeight);
-  if (isSideTab(tab)) out.tab = tab;
+  // The Tactics tab was the Rules tab before ETH-196; an old remembered value opens it.
+  if (tab === 'rules') out.tab = 'tactics';
+  else if (isSideTab(tab)) out.tab = tab;
   if (isCameraMode(mapCamera)) out.mapCamera = mapCamera;
   // Unknown kind ids are kept: they may belong to a kind a later version adds back.
   if (Array.isArray(autoPause)) out.autoPause = [...new Set(autoPause.filter((k) => typeof k === 'string'))];
@@ -146,7 +148,7 @@ export const useUiStore = create<UiStoreState>()(
   persist(
     (set) => ({
       selected: null,
-      tab: 'rules',
+      tab: 'tactics',
       drawerOpen: false,
       codexOpen: false,
       logHeight: LOG_HEIGHT.default,

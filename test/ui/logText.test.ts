@@ -327,3 +327,15 @@ describe('non-spoiling unidentified item sweep (ETH-131)', () => {
     }
   });
 });
+
+describe('stun and throwing text (ETH-195)', () => {
+  const name = (id: number) => (id === 1 ? 'Mira' : 'the rat');
+  it('words a throw, a lost turn and a blocked stun', () => {
+    const thrown = { type: 'thrown', turn: 1, actor: 1, actorDef: 'adventurer', target: 2, targetDef: 'monster.gloam_rat', item: 'item.thunderpod', floor: 'd1', pos: { x: 1, y: 1 } } as SimEvent;
+    expect(describeEvent(thrown, name).text).toBe('Mira throws Thunderpod at the gloam rat.');
+    const lost = { type: 'turnLost', turn: 1, actor: 2, status: 'status.stunned' } as SimEvent;
+    expect(describeEvent(lost, name).text).toBe('the rat is Stunned and loses the turn.');
+    const blocked = { type: 'statusResisted', turn: 1, actor: 2, status: 'status.stunned', by: 'status.steadied' } as SimEvent;
+    expect(describeEvent(blocked, name).text).toBe("the rat can't be Stunned right now: Steadied.");
+  });
+});

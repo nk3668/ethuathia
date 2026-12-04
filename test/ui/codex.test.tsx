@@ -421,7 +421,7 @@ describe('CodexModal', () => {
   it('makes the narrow SideDrawer inert behind the Codex modal and restores it on close', async () => {
     setNarrow(true);
     const user = userEvent.setup();
-    useUiStore.setState({ drawerOpen: false, codexOpen: false, tab: 'rules' });
+    useUiStore.setState({ drawerOpen: false, codexOpen: false, tab: 'tactics' });
     render(<AppShell />);
 
     await user.click(screen.getByRole('button', { name: /Panels/ }));
@@ -660,7 +660,10 @@ describe('Codex discoverability / reachability (ETH-131)', () => {
       item: (id, def) =>
         (def as ItemDef).category === 'gold'
           ? [{ type: 'goldPickedUp', turn: 1, actor: 1, item: id, amount: 10, floor: 'd1', pos }]
-          : [{ type: 'pickedUp', turn: 1, actor: 1, item: id, qty: 1, value: 10, floor: 'd1', pos }],
+          : // A thrown flask (ETH-195) is never picked up from the floor: it is issued, then thrown.
+            (def as ItemDef).category === 'flask'
+            ? [{ type: 'thrown', turn: 1, actor: 1, actorDef: 'adventurer', target: 5, targetDef: MONSTER_GLOAM_RAT.id, item: id, floor: 'd1', pos }]
+            : [{ type: 'pickedUp', turn: 1, actor: 1, item: id, qty: 1, value: 10, floor: 'd1', pos }],
       enchantment: (_id, def) => eventsForEnchantment(def as EnchantmentDef),
       // An Omen is met when a run starts under it (ETH-185): its run modifier is announced.
       omen: (id) => [{ type: 'runModifierAdded', turn: 0, key: id, source: { id, label: id }, scope: 'monsters', atStart: true }],

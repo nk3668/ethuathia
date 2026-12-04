@@ -17,6 +17,7 @@ import {
   tierGateId,
   UPGRADE_BATTLEFIELD_DIAGRAMS,
   UPGRADE_CAMPAIGN_LEDGERS,
+  UPGRADE_DISRUPTION_DRILLS,
   UPGRADE_EXPEDITION_CHARTER,
   UPGRADE_FIELD_GLOSSARIES,
   UPGRADE_FIELD_HABITS,
@@ -103,14 +104,15 @@ const LIBRARY_UNLOCKS: readonly { nodeId: string; tactics: readonly string[] }[]
   { nodeId: UPGRADE_SHOCK_DOCTRINE.id, tactics: ['tactic.reckless', 'tactic.finisher'] },
   { nodeId: UPGRADE_SKIRMISH_TREATISE.id, tactics: ['tactic.spread_out', 'tactic.keep_away'] },
   { nodeId: UPGRADE_WARDENS_COMPENDIUM.id, tactics: ['tactic.bodyguard', 'tactic.curious'] },
+  { nodeId: UPGRADE_DISRUPTION_DRILLS.id, tactics: ['tactic.controller', 'tactic.softens_targets'] },
 ];
 
 describe('the Library tree (ETH-163)', () => {
-  it('replaces the placeholder with a 16-node Tactics tree across Tiers I and II', () => {
+  it('replaces the placeholder with a 17-node Tactics tree across Tiers I and II', () => {
     expect(BUILDING_LIBRARY.kind).toBe('tactics');
     expect(BUILDING_LIBRARY.tags).not.toContain('placeholder');
     const nodes = buildingNodes(LIBRARY);
-    expect(nodes).toHaveLength(16);
+    expect(nodes).toHaveLength(17);
     expect(UPGRADES.has('upgrade.fourth_berth')).toBe(false);
     for (const node of nodes) {
       expect(node.cost.renown).toBeGreaterThan(0);
@@ -136,11 +138,11 @@ describe('the Library tree (ETH-163)', () => {
 });
 
 describe('starter tactics vs Library unlocks', () => {
-  it('keeps the 14 starter tactics free on a fresh profile and locks the other 17 behind Library nodes', () => {
+  it('keeps the 14 starter tactics free on a fresh profile and locks the other 19 behind Library nodes', () => {
     const fresh = newProfile();
     const lockedTactics = LIBRARY_UNLOCKS.flatMap((entry) => entry.tactics);
     expect(STARTER_TACTICS.length).toBe(14);
-    expect(lockedTactics.length).toBe(17);
+    expect(lockedTactics.length).toBe(19);
     expect(STARTER_TACTICS.length + lockedTactics.length).toBe(TACTICS.size);
 
     for (const id of STARTER_TACTICS) {
@@ -205,6 +207,7 @@ describe('the Library Tier II lock (The Sealed Index)', () => {
       UPGRADE_TEEMING_DARK.id,
       UPGRADE_WARDENS_COMPENDIUM.id,
       UPGRADE_EXPEDITION_CHARTER.id,
+      UPGRADE_DISRUPTION_DRILLS.id,
     ]) {
       expect(canPurchase(p, nodeId), nodeId).toMatchObject({ ok: false, status: 'locked' });
     }

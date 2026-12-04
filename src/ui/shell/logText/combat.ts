@@ -90,6 +90,18 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
       '.',
     ],
   },
+  // "Mira throws a Thunderpod at the gloam rat." (ETH-195)
+  thrown: {
+    category: 'combat',
+    text: (e, nameOf) => [
+      ...who(e.actor, e.actorDef, nameOf, true, e.names),
+      ' throws ',
+      mention(e.item, e.name),
+      ' at ',
+      ...who(e.target, e.targetDef, nameOf, false, e.names),
+      '.',
+    ],
+  },
   // A monster's death. A party member's is the run domain's `fell` line.
   died: {
     category: 'combat',

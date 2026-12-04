@@ -57,6 +57,13 @@ export function applyStatus(
   if (!Number.isFinite(potency) || potency <= 0) throw new Error(`Status "${statusId}" needs a potency above 0, got ${potency}`);
   if (entity.actor === undefined || entity.actor.hp <= 0) return false;
 
+  // A status the holder is protected from (a stun right after a stun, ETH-195): nothing lands, and the log says why.
+  const blocker = (def.blockedBy ?? []).find((id) => (entity.stats?.statuses ?? []).some((s) => s.status === id));
+  if (blocker !== undefined) {
+    emit({ type: 'statusResisted', actor: entity.id, status: statusId, by: blocker });
+    return false;
+  }
+
   const resisted = def.harmful && resistible ? resistedTurns(turns, statValue(state, entity, 'statusResist')) : 0;
   turns -= resisted;
 
@@ -138,7 +145,18 @@ export function tickStatuses(state: RunState, entity: Entity, emit: Emit): void 
   if (expired.length === 0) return;
   stats.statuses = stats.statuses.filter((s) => s.remaining > 0);
   for (const s of expired) emit({ type: 'statusExpired', actor: entity.id, status: s.status });
+  // A status that leaves something behind (a stun's brief immunity, ETH-195).
+  for (const s of expired) {
+    const next = STATUSES.get(s.status).then;
+    if (next !== undefined) applyStatus(state, entity, next.status, next.turns, emit, 1, false);
+  }
   clampVitals(state, entity);
+}
+
+/** True while `entity` holds a status that makes it lose its turns (stun, ETH-195). Returns that status's id, or `null`. */
+export function disablingStatus(entity: Entity): string | null {
+  for (const s of entity.stats?.statuses ?? []) if (STATUSES.get(s.status).disables === true) return s.status;
+  return null;
 }
 
 /**

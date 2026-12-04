@@ -13,9 +13,7 @@
  * Treasure hunter, Quick to quaff and Sparing with potions. Every class's default build uses only
  * starter options (`checkUpgradeTrees` enforces both).
  *
- * Reserved empty cells in row 6:
- * - Row 6, column 1: reserved for a future Library class (Hexer, `backlog/characters/_epic.md`).
- * - Row 6, column 2: reserved for ETH-195 (Controller role and Softens targets habit).
+ * Reserved empty cell in row 6, column 1: a future Library class (Hexer, `backlog/characters/_epic.md`).
  */
 import { CONTRACT_CHAINED_FOLIO, CONTRACT_SEALED_INDEX } from '../buildingQuests';
 import { STANCE_CAUTIOUS, STANCE_DELVE, STANCE_FALL_BACK, STANCE_PLUNDER, STANCE_RECKLESS } from '../stances';
@@ -25,12 +23,14 @@ import {
   HABIT_BODYGUARD,
   HABIT_CURIOUS,
   HABIT_FINISHER,
+  HABIT_SOFTENS_TARGETS,
 } from '../tacticsHabits';
 import {
   FOCUS_MELEE,
   FOCUS_RANGED,
   RANGE_CLOSE_SUPPORT,
   RANGE_KEEP_AWAY,
+  ROLE_CONTROLLER,
   ROLE_SCOUT,
 } from '../tacticsRoles';
 import { OMEN_TEEMING_DARK } from '../townOmens';
@@ -336,4 +336,20 @@ export const UPGRADE_EXPEDITION_CHARTER = defineUpgrade({
   grants: [{ kind: 'capacity', key: 'partySize', amount: 1 }],
 });
 // Row 6, column 1 is reserved for a future Library class (Hexer, backlog/characters/_epic.md).
-// Row 6, column 2 is left open for ETH-195 (Controller role and Softens targets habit).
+
+export const UPGRADE_DISRUPTION_DRILLS = defineUpgrade({
+  id: 'upgrade.disruption_drills',
+  name: 'Disruption Drills',
+  description:
+    'Practice sheets for companies that stop the worst foe in the room before it acts. Unlocks the Controller role and the Softens targets habit.',
+  tags: ['tactics', 'role', 'habits', 'capability'],
+  building,
+  tier: 6,
+  column: 2,
+  cost: { renown: 1800 },
+  requires: [],
+  grants: [
+    { kind: 'unlock', id: ROLE_CONTROLLER.id },
+    { kind: 'unlock', id: HABIT_SOFTENS_TARGETS.id },
+  ],
+});

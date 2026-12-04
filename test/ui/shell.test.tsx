@@ -38,6 +38,7 @@ const member = (id: EntityId, name: string, hp: number): Snapshot['party'][numbe
   mp: 3,
   maxMp: 5,
   intent: { rule: { set: 'baseline', index: 2 }, action: 'explore', detail: 'Explore: heading for unexplored ground' },
+  tactics: null,
   possessed: false,
   awaitingInput: false,
 });
@@ -45,6 +46,7 @@ const member = (id: EntityId, name: string, hp: number): Snapshot['party'][numbe
 const SNAPSHOT: Snapshot = {
   turn: 4812,
   seed: 1,
+  habitSlots: 1,
   floor: {
     id: 'f1',
     depth: 3,
@@ -77,7 +79,7 @@ beforeEach(() => {
   localStorage.clear();
   setNarrow(false);
   useSimStore.getState().reset();
-  useUiStore.setState({ logHeight: LOG_HEIGHT.default, tab: 'rules', selected: null, drawerOpen: false });
+  useUiStore.setState({ logHeight: LOG_HEIGHT.default, tab: 'tactics', selected: null, drawerOpen: false });
 });
 afterEach(() => {
   cleanup();
@@ -271,19 +273,19 @@ describe('AppShell at desktop width', () => {
     expect(useUiStore.getState().selected).toBeNull();
   });
 
-  it('switches between empty tab panels and remembers the open tab', async () => {
+  it('switches between tab panels and remembers the open tab', async () => {
     const user = userEvent.setup();
     render(<AppShell />);
     const tabs = within(screen.getByRole('region', { name: 'Side panel' }));
     expect(tabs.getAllByRole('tab').map((t) => t.textContent)).toEqual([
-      'Rules',
+      'Tactics',
       'Town',
       'Codex',
       'Graveyard',
       'Stats',
       'Options',
     ]);
-    expect(tabs.getByRole('tabpanel', { name: 'Rules' }).textContent).toContain('Behavior rules');
+    expect(tabs.getByRole('tabpanel', { name: 'Tactics' }).textContent).toContain('Tactics are picked here');
     await user.click(tabs.getByRole('tab', { name: 'Town' }));
     expect(tabs.getByRole('tabpanel', { name: 'Town' }).textContent).toContain('Guild Hall');
     expect(useUiStore.getState().tab).toBe('town');

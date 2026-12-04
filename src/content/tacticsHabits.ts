@@ -6,7 +6,7 @@
  *
  * Every habit is neutral when it has nothing to act on: its action says so in the trace and the
  * baseline carries on. Their conditions and actions are in `src/sim/combat/habitRules.ts` and
- * `src/sim/items/habitRules.ts`. *Softens targets* comes with the first debuff sources (ETH-195),
+ * `src/sim/items/habitRules.ts`. *Softens targets* (ETH-195) is in `src/sim/combat/controlRules.ts`,
  * *Ambusher* with sleeping monsters (ETH-097) and *Secret seeker* with secrets (M8).
  */
 import { defineTactic } from './tactics';
@@ -87,6 +87,18 @@ export const HABIT_BODYGUARD = defineTactic({
   tags: [],
   axis: 'habit',
   rows: [{ condition: { id: 'cond.healer_far' }, action: { id: 'act.stay_by_healer' } }],
+});
+
+export const HABIT_SOFTENS_TARGETS = defineTactic({
+  id: 'tactic.softens_targets',
+  name: 'Softens targets',
+  description:
+    'Weakens a foe before the fight: throws the best thing it carries that weakens (slows) at the enemy it is about to fight, ' +
+    'once per enemy while the effect lasts, then attacks as normal. With nothing that weakens it says so in the log and just attacks.',
+  hint: 'A little tar in the right place wins the argument early.',
+  tags: [],
+  axis: 'habit',
+  rows: [{ condition: { id: 'cond.soften_ready' }, action: { id: 'act.soften_target', params: { tag: 'debuff' } } }],
 });
 
 export const HABIT_CURIOUS = defineTactic({

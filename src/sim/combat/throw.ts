@@ -1,0 +1,73 @@
+/**
+ * Throwing (ETH-195): the one action that puts a carried item's effects on an enemy rather than on
+ * the user. A thrown item (`isThrown`: every effect has `to: 'other'`) is a flask of the `flask`
+ * category with the `ranged` ability tag, plus `control` or `debuff` for what it does to the foe.
+ *
+ * A throw needs a hostile in sight within `THROW_RANGE`, never misses and draws no randomness, so a
+ * Controller's pod always lands (a stun can still be shortened by the target's status resistance,
+ * and does nothing to one that is Steadied).
+ */
+import { isThrown, ITEMS, THROW_RANGE } from '../../content';
+import type { ActionDef } from '../actions';
+import type { EntityId } from '../state';
+import { itemDef } from '../items/instance';
+import { consumablePotency } from '../items/enchant';
+import { inventoryOf, takeFromInventory } from '../items/inventory';
+import { nameField } from '../items/name';
+import { runEffects } from '../stats/effects';
+import { namesOf } from './overlay';
+import { canSee } from './roles';
+import { distance, isHostile } from './rules';
+
+/** Throw the pack entry at `index` at the enemy `target`. */
+export interface ThrowRequest {
+  id: 'throw';
+  index: number;
+  target: EntityId;
+}
+
+const isIndex = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
+const isEntityId = (v: unknown): v is EntityId => typeof v === 'number' && Number.isSafeInteger(v) && v > 0;
+
+export const THROW_ACTION: ActionDef<ThrowRequest> = {
+  id: 'throw',
+  name: 'Throw',
+  description:
+    `Throw one thrown item from your pack (a Thunderpod, Hobbling tar) at an enemy you can see up to ${THROW_RANGE} tiles away. ` +
+    'It never misses, and is used up. Items meant for the user (potions, scrolls, food) are used, not thrown.',
+  tags: [],
+  cost: 100,
+  parse: (raw) => {
+    if (!isIndex(raw.index)) return 'The pack index must be a whole number from 0';
+    return isEntityId(raw.target) ? { id: 'throw', index: raw.index, target: raw.target } : 'The target must be an entity id';
+  },
+  validate: ({ state, actor }, { index, target }) => {
+    const entry = inventoryOf(actor)[index];
+    if (entry === undefined) return 'There is no such item in the pack';
+    if (!isThrown(itemDef(entry))) return `${itemDef(entry).name} can't be thrown`;
+    const t = state.entities[target];
+    if (t?.actor === undefined || t.actor.hp <= 0 || !isHostile(actor, t)) return 'There is no enemy to throw at there';
+    if (distance(t.pos, actor.pos) > THROW_RANGE || !canSee(state, actor, t)) return 'That enemy is out of sight or range';
+    return null;
+  },
+  execute: ({ state, actor, emit }, { index, target }) => {
+    const t = state.entities[target];
+    const entry = inventoryOf(actor)[index];
+    if (t === undefined || entry === undefined) return;
+    const def = ITEMS.get(entry.def);
+    const thrown = takeFromInventory(actor, index, 1, state);
+    emit({
+      type: 'thrown',
+      actor: actor.id,
+      actorDef: actor.def,
+      target: t.id,
+      targetDef: t.def,
+      item: def.id,
+      ...nameField(state, thrown, actor),
+      floor: t.floor,
+      pos: { x: t.pos.x, y: t.pos.y },
+      ...namesOf(actor, t),
+    });
+    runEffects({ state, emit, self: actor.id, other: t.id, source: def.id, potency: consumablePotency(thrown) }, def.bundle?.effects ?? []);
+  },
+};

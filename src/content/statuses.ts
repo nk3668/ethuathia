@@ -38,6 +38,12 @@ export interface StatusDef extends Def {
   readonly harmful: boolean;
   /** The badge shown on the party card. */
   readonly glyph: Glyph;
+  /** While active the holder loses its turns (stun, ETH-195). The scheduler skips them; the status still ticks down. */
+  readonly disables?: true;
+  /** Applied to the holder when this status runs out by itself (not when cured): the stun's brief immunity. */
+  readonly then?: { readonly status: string; readonly turns: number };
+  /** Status ids that stop this one from being applied while they are active. */
+  readonly blockedBy?: readonly string[];
 }
 
 /** How many instances of a `stack` status can be active when its def doesn't say. */
@@ -55,8 +61,15 @@ export const STATUS_KIND: ContentKind<StatusDef> = {
     maxStacks: positiveInt.optional(),
     harmful: z.boolean(),
     glyph: glyphSchema,
+    disables: z.literal(true).optional(),
+    then: z.strictObject({ status: idSchema('status'), turns: positiveInt }).optional(),
+    blockedBy: z.array(idSchema('status')).min(1).optional(),
   }),
-  refs: (def) => bundleRefs('bundle', def.bundle),
+  refs: (def) => [
+    ...bundleRefs('bundle', def.bundle),
+    ...(def.then === undefined ? [] : [{ path: 'then.status', kind: 'status', id: def.then.status }]),
+    ...(def.blockedBy ?? []).map((id, i) => ({ path: `blockedBy[${i}]`, kind: 'status', id })),
+  ],
 };
 
 /** Registers a status def and returns it. Its shape is checked by `validateContent`. */
@@ -161,4 +174,48 @@ export const STATUS_EMBOLDENED = defineStatus({
   stacking: 'refresh',
   harmful: false,
   glyph: { ch: '!', color: '#e8a33d' },
+});
+
+/** From a Thunderpod (ETH-195): the holder loses its turns, then is briefly immune (`status.steadied`). */
+export const STATUS_STUNNED = defineStatus({
+  id: 'status.stunned',
+  name: 'Stunned',
+  description:
+    'Reeling and unable to act: loses its turns while it lasts. When it wears off the holder is Steadied for a while, so it cannot be stunned again at once. ' +
+    'Reapplying refreshes the duration.',
+  hint: 'A ringing in the skull that leaves the limbs deaf to orders.',
+  tags: ['debuff'],
+  bundle: {},
+  stacking: 'refresh',
+  harmful: true,
+  glyph: { ch: 'Z', color: '#c9a0ff' },
+  disables: true,
+  then: { status: 'status.steadied', turns: 6 },
+  blockedBy: ['status.steadied'],
+});
+
+/** Follows a stun (ETH-195): nothing but protection against being stunned again. */
+export const STATUS_STEADIED = defineStatus({
+  id: 'status.steadied',
+  name: 'Steadied',
+  description: 'Just shaken off a stun: cannot be stunned again for a few turns, so a fight is never locked down for good. Other statuses still land.',
+  hint: 'The head has cleared, and will not be rung twice so soon.',
+  tags: [],
+  bundle: {},
+  stacking: 'refresh',
+  harmful: false,
+  glyph: { ch: '=', color: '#9fb4c7' },
+});
+
+/** From Hobbling tar (ETH-195). */
+export const STATUS_HOBBLED = defineStatus({
+  id: 'status.hobbled',
+  name: 'Hobbled',
+  description: 'Feet caught in sticky tar: acts much more slowly (speed ×0.6). Reapplying refreshes the duration.',
+  hint: 'Every step drags against something black and clinging.',
+  tags: ['debuff'],
+  bundle: { modifiers: [{ stat: 'speed', op: 'mul', value: 0.6 }] },
+  stacking: 'refresh',
+  harmful: true,
+  glyph: { ch: '~', color: '#6b5a8a' },
 });

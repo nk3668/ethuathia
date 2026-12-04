@@ -24,6 +24,43 @@ export const ITEM_FIELD_RATION = defineItem({
   bundle: { effects: [{ kind: 'applyStatus', status: 'status.regenerating', turns: 10 }] },
 });
 
+// --- Thrown supplies (ETH-195) -----------------------------------------------------------------
+// The first control and debuff sources. Issued by a class's `supplies` (the Lorekeeper), never found as loot.
+
+export const ITEM_THUNDERPOD = defineItem({
+  id: 'item.thunderpod',
+  name: 'Thunderpod',
+  description:
+    'A brittle seed-case packed with a pinch of flash-powder. Thrown at a foe in sight (up to 5 tiles), it cracks like a thunderclap and Stuns the target for 2 turns: ' +
+    'it loses its turns, then is Steadied and cannot be stunned again for a while. It never misses, and is used up.',
+  hint: 'A papery black pod that rattles and smells of scorched pepper.',
+  tags: [],
+  glyph: { ch: '*', color: '#c9a0ff' },
+  category: 'flask',
+  weight: 1,
+  value: 40,
+  stack: 5,
+  abilityTags: ['control', 'ranged'],
+  bundle: { effects: [{ kind: 'applyStatus', status: 'status.stunned', turns: 2, to: 'other' }] },
+});
+
+export const ITEM_HOBBLING_TAR = defineItem({
+  id: 'item.hobbling_tar',
+  name: 'Hobbling tar',
+  description:
+    'A clay flask of black pitch that never quite sets. Thrown at a foe in sight (up to 5 tiles), it Hobbles the target for 8 turns: it acts far more slowly. ' +
+    'It never misses, and is used up.',
+  hint: 'A stoppered clay jar, sticky at the neck.',
+  tags: [],
+  glyph: { ch: '*', color: '#6b5a8a' },
+  category: 'flask',
+  weight: 1,
+  value: 30,
+  stack: 5,
+  abilityTags: ['debuff', 'ranged'],
+  bundle: { effects: [{ kind: 'applyStatus', status: 'status.hobbled', turns: 8, to: 'other' }] },
+});
+
 // --- Tier-1 kit pieces (ETH-188) ---------------------------------------------------------------
 // Issued by a class's `kitUpgrade` (the Smithy's Artisan Implements and Tailored Attire). They have no
 // loot entry: a kit upgrade is the only way to get one, so loot tables are unchanged.

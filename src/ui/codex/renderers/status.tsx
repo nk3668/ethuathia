@@ -58,12 +58,38 @@ export default defineCodexRenderer({
   hint: 'Have an adventurer gain it to learn about it.',
   group: (def) => (def.harmful ? 'Harmful' : 'Helpful'),
   fields: (def) => [
-    { label: 'Effect', value: bundleText(def.bundle), hint: 'What it does while it lasts, at normal strength.', key: true },
+    {
+      label: 'Effect',
+      value: def.disables === true ? 'Loses its turns' : bundleText(def.bundle),
+      hint:
+        def.disables === true
+          ? 'The holder skips its turns while it lasts, though the status still counts down.'
+          : 'What it does while it lasts, at normal strength.',
+      key: true,
+    },
     {
       label: 'Stacking',
       value: def.stacking === 'stack' ? `${STACKING_TEXT.stack} (up to ${def.maxStacks ?? DEFAULT_MAX_STACKS})` : STACKING_TEXT[def.stacking],
       hint: `What happens when it lands again while active.${def.group !== undefined ? ` Shares its slot with others of group ${statusGroup(def)}.` : ''}`,
     },
     { label: 'Kind', value: def.harmful ? 'Harmful' : 'Helpful', hint: 'Harmful statuses are debuffs.', key: true },
+    ...(def.then === undefined
+      ? []
+      : [
+          {
+            label: 'Afterwards',
+            value: `${STATUSES.has(def.then.status) ? STATUSES.get(def.then.status).name : def.then.status} for ${def.then.turns} turns`,
+            hint: 'What follows when it runs out by itself.',
+          },
+        ]),
+    ...((def.blockedBy ?? []).length === 0
+      ? []
+      : [
+          {
+            label: 'Blocked by',
+            value: (def.blockedBy ?? []).map((id) => (STATUSES.has(id) ? STATUSES.get(id).name : id)).join(', '),
+            hint: 'It cannot land while any of these is active.',
+          },
+        ]),
   ],
 });

@@ -145,7 +145,7 @@ In dev mode, `?kit` on the dev server URL opens a gallery of every component and
 ┌───────────────────────────────────────────────────────────────────────────────────┐
 │ ♛ 12.4k   ☠ 3.1k   ♨ 40      Floor 7 / 20 · Turn 4,812        ⏸  1×  2×  4×  8×  » │  44px
 ├──────────────┬───────────────────────────────────────────────┬────────────────────┤
-│ PARTY        │                                               │ Rules  Town  Codex │
+│ PARTY        │                                               │ Tactics Town Codex │
 │ ╭──────────╮ │       ##########          #########           │ Graveyard  Stats ⚙ │
 │ │1 Mira    │ │       #........#          #.......#           │ ────────────────── │
 │ │  Vanguard│ │       #..@.....+##########+...g...#           │ ╭────────────────╮ │
@@ -316,7 +316,7 @@ wipe's loss) keeps the `★` and the accent color but is plain text, not a butto
 | Altar | `_` | Patron's color, or grey when unaligned |
 | Grave | `†` | `#a886e0` |
 | Fountain | `{` | `#4f8fd9`; `#5b6573` once it has run dry |
-| Item | by category: `!` potion, `?` scroll, `%` food, `)` weapon, `[` armor, `=` ring, `"` amulet, `$` gold (bold), `,` junk, `&` relic (bold) | Per item: Mending draught `#e3706b`, Quickstep tonic `#8fd16a`, Scroll of renewal `#d9c58a`, Scroll of identify `#9ec5e6`, Scroll of uncursing `#e8e0c5`, Trail biscuit `#c9a36b`, Field ration `#b9d68a`, Iron hatchet `#b8c4cf`, Quilted jerkin `#9c8f7a`, Skinning knife `#c9d1d9`, Oak cudgel `#a07850`, Ashwood staff `#d8c9a3`, Arming sword `#e6edf3` (bold), Flanged mace `#9aa7b3` (bold), Riveted mail `#b8c4cf` (bold), Round shield `#c08a52`, Iron cap `#8f9ba6`, Grip gloves `#a8865e`, Soft boots `#7d6a55`, Copper band `#c87f4a`, Garnet signet `#c2414b`, Owl-eye ring `#d9a441`, Knotwork pendant `#b08d57`, Hearthstone amulet `#e08a5a` (bold), Trail dirk `#d3dbe3`, Ironshod staff `#cfc3a3` (bold), Bearded axe `#c4ced8` (bold), Banded shield `#b98f5c` (bold), Ridge boots `#8a7660`, Scribe’s coat `#a79a82`, Brow helm `#9ca8b3` (bold), gold `#f2c14e`, Bent nail `#8a8f96`, Ember Reliquary `#ffb347`, Guild anvil `#8d99a6`, Star-iron `#9fb4d9`, Chained folio `#c4a7e7`, Sealed index `#d9b08c`. Items are drawn over features and under actors; remembered items are dimmed like terrain |
+| Item | by category: `!` potion, `*` thrown flask, `?` scroll, `%` food, `)` weapon, `[` armor, `=` ring, `"` amulet, `$` gold (bold), `,` junk, `&` relic (bold) | Per item: Mending draught `#e3706b`, Quickstep tonic `#8fd16a`, Scroll of renewal `#d9c58a`, Scroll of identify `#9ec5e6`, Scroll of uncursing `#e8e0c5`, Trail biscuit `#c9a36b`, Field ration `#b9d68a`, Iron hatchet `#b8c4cf`, Quilted jerkin `#9c8f7a`, Skinning knife `#c9d1d9`, Oak cudgel `#a07850`, Ashwood staff `#d8c9a3`, Arming sword `#e6edf3` (bold), Flanged mace `#9aa7b3` (bold), Riveted mail `#b8c4cf` (bold), Round shield `#c08a52`, Iron cap `#8f9ba6`, Grip gloves `#a8865e`, Soft boots `#7d6a55`, Copper band `#c87f4a`, Garnet signet `#c2414b`, Owl-eye ring `#d9a441`, Knotwork pendant `#b08d57`, Hearthstone amulet `#e08a5a` (bold), Trail dirk `#d3dbe3`, Ironshod staff `#cfc3a3` (bold), Bearded axe `#c4ced8` (bold), Banded shield `#b98f5c` (bold), Thunderpod `#c9a0ff`, Hobbling tar `#6b5a8a`, Ridge boots `#8a7660`, Scribe’s coat `#a79a82`, Brow helm `#9ca8b3` (bold), gold `#f2c14e`, Bent nail `#8a8f96`, Ember Reliquary `#ffb347`, Guild anvil `#8d99a6`, Star-iron `#9fb4d9`, Chained folio `#c4a7e7`, Sealed index `#d9b08c`. Items are drawn over features and under actors; remembered items are dimmed like terrain |
 
 The glyph and color for each content entry live on its definition, so the Codex shows exactly
 what the map shows.
@@ -416,6 +416,8 @@ Loadout [ Careful delve ▾ ]  [Save as…]
 - Each option's tooltip says what it does, which ability tags it uses, and its hit count this
   run. An adventurer with nothing of a tag shows the fallback ("no control abilities").
 - The "now" line repeats the party card's intent and names the option behind it.
+
+As built (ETH-196, `src/ui/tactics/`): the side tab is **Tactics** (it was Rules; an old remembered "rules" tab opens it). A "Party" block holds the Stance and Formation pickers, then one block per adventurer ("Mira · Lorekeeper") with Role, Range and Focus pickers, the habit chips with "used / total" and an "Add a habit" picker, and the "now:" line. Each picker is a native `select` with the picked option's description under it (focusable, opening the option tooltip). A locked option stays in the list, disabled, with a "🔒 Name (locked: <node>)" label (the same padlock and "(locked)" screen-reader text as locked buildings); a habit that clashes with a picked one reads "Name (can't be taken with X)". Habit slots past the run's own show "🔒 N more slots (locked) come from upgrades in Town". The option tooltip lists what it does, the ability tags its rows ask for, "decided N times" this run (stances, roles and habits; range, focus and formation say they shape every decision) and the fallback with no such ability. "Reset to class defaults" puts each living adventurer's role, range, focus and habits back to their class build and leaves stance and formation alone. Party cards show "Name · Role" and the intent as "mending Bram (30% HP) · Healer". The Prepare screen's Tactics panel (Loadout & tactics column) uses the same pickers per slot that names a class; a random recruit plays the class default.
 
 ### 5.2 Town
 
@@ -526,7 +528,7 @@ toggled, and its tooltip lists each Omen's contribution.
 
 As built (ETH-064, `ui/prepare/`): the app opens on it, and it fills the party, map and log
 areas while the top bar and side tabs stay. A heading "Prepare the next run" and a one-line
-lead, then the columns (small uppercase labels **Party**, **Loadout & rules**, **Where & how
+lead, then the columns (small uppercase labels **Party**, **Loadout & tactics**, **Where & how
 hard**; a column with no panels is left out), each a stack of kit `Panel`s, and **Descend**
 (primary, focused) at the bottom right. Party: one raised row per open slot with Class and Race
 selects ("Random" first) and a line naming the picks with `Explain` links; slots past the party
