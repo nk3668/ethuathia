@@ -2,7 +2,7 @@
 id: ETH-207
 title: Guild Hall Tier III - its tier quest and the Training Grounds node that opens talent trees
 type: feature
-status: idea
+status: in-progress
 priority: P2
 milestone: M4
 epic: town-meta
@@ -31,3 +31,4 @@ Nate (2026-11-24): talent trees are opened through the town; they belong in the 
 
 ## Log
 - 2026-12-04: Created from the M4 plan with Nate, so ETH-088 has its gate.
+- 2026-12-04: Started (wave 2 of M4), branch `eth-207-guild-hall-tier-three`. A Sonnet agent writes the spec first for Nate's spec gate.
