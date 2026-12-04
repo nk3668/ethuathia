@@ -2,14 +2,14 @@
 id: ETH-182
 title: Revisit attributes and derived stats, starting with Grit
 type: spike
-status: idea
+status: in-progress
 priority: P2
 milestone: M4
 epic: characters
 size: M
 depends_on: [ETH-177]
 created: 2026-11-24
-updated: 2026-11-24
+updated: 2026-12-04
 ---
 
 ## Summary
@@ -27,3 +27,4 @@ ETH-177 evened out Brawn and Finesse, but measured Grit at about 0 extra depth p
 
 ## Log
 - 2026-11-24: Created from the ETH-177 review; Nate put it in M4.
+- 2026-12-04: Started (wave 1 of M4), branch `eth-182-attribute-revisit`. A Sonnet agent measures each attribute per point and writes a proposal for Nate's spec gate. ETH-037 (ability engine) starts once that spec is approved, since ability damage and healing scale from attributes.
