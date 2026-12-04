@@ -53,7 +53,12 @@ export type Effect =
    * Lifts curses from items (ETH-044): `worn` (default) uncurses worn gear, `all` (or
    * `potency >= 1.5`, e.g. a blessed scroll) uncurses worn gear and carried items alike.
    */
-  | { readonly kind: 'uncurse'; readonly scope?: 'worn' | 'all'; readonly to?: EffectTarget };
+  | { readonly kind: 'uncurse'; readonly scope?: 'worn' | 'all'; readonly to?: EffectTarget }
+  /**
+   * Moves the target `tiles` tiles straight away from the other party of the event (ETH-037),
+   * stopping at walls, closed doors and other actors. `potency` scales the distance.
+   */
+  | { readonly kind: 'pushBack'; readonly tiles: number; readonly to?: EffectTarget };
 
 export type EffectKind = Effect['kind'];
 
@@ -100,6 +105,7 @@ export const effectSchema: z.ZodType<Effect> = z.discriminatedUnion('kind', [
     scope: z.enum(['worn', 'all']).optional(),
     to: targetSchema,
   }),
+  z.strictObject({ kind: z.literal('pushBack'), tiles: z.number().int('must be a whole number').min(1, 'must be at least 1').max(4, 'must be at most 4'), to: targetSchema }),
 ]);
 
 export const triggerSchema: z.ZodType<Trigger> = z.strictObject({

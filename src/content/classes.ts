@@ -75,6 +75,8 @@ export interface ClassDef extends Def {
    * (`NEUTRAL_PICKS`), which behaves as the baseline always has.
    */
   readonly tactics?: AdventurerPicks;
+  /** The class's starting abilities (ETH-037), ids of `ability.*` defs. Every adventurer of the class has them from the first turn. */
+  readonly abilities?: readonly string[];
 }
 
 /** The default tactics picks of the class `classId`: its own build, or the neutral one. */
@@ -212,6 +214,7 @@ export const CLASS_KIND: ContentKind<ClassDef> = {
     stamp: z.enum(STAMP_IDS).optional(),
     supplies: z.array(z.string().min(1)).min(1, 'supplies list at least one item (leave it out for none)').optional(),
     tactics: picksSchema.optional(),
+    abilities: z.array(z.string().min(1)).min(1, 'abilities list at least one (leave it out for none)').optional(),
   }),
   refs: (def) => [
     ...(def.kit ?? []).map((id, i) => ({ path: `kit[${i}]`, kind: 'item' as const, id })),
@@ -222,6 +225,7 @@ export const CLASS_KIND: ContentKind<ClassDef> = {
     }),
     ...(def.trinket === undefined ? [] : [{ path: 'trinket', kind: 'item' as const, id: def.trinket }]),
     ...(def.tactics === undefined ? [] : picksRefs('tactics', def.tactics)),
+    ...(def.abilities ?? []).map((id, i) => ({ path: `abilities[${i}]`, kind: 'ability' as const, id })),
   ],
   check: (defs) =>
     defs.flatMap((d) =>

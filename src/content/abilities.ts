@@ -1,0 +1,288 @@
+/**
+ * Class abilities (ETH-037, CLAUDE.md §4 and §5.2): active skills and spells, and triggered ones,
+ * as data. The AI never has code for one ability: tactics ask for an ability tag ("the best heal I
+ * have") and an ability is a candidate only when its use-when condition holds, it is off cooldown
+ * and its cost is affordable. The sim side is `src/sim/abilities/`.
+ *
+ * An ability is built from the shared pieces: its `effects` are ordinary `Effect`s (run once per
+ * member of the affected set, `to: 'other'` being that member and `to: 'self'` the caster), its
+ * numbers can scale with an attribute, the level or max HP, and a weapon blow goes through the
+ * combat `strike`. A triggered ability has a `trigger` instead of a target and fires on an event.
+ */
+import { z } from 'zod';
+import { Registry } from '../core';
+import type { Def } from '../core';
+import { abilityTagsSchema } from './abilityTags';
+import type { AbilityTag } from './abilityTags';
+import { ATTRIBUTE_IDS } from './attributes';
+import type { AttributeId } from './attributes';
+import { effectRefs, effectSchema } from './bundles';
+import type { Effect } from './bundles';
+import type { ContentKind } from './kind';
+import { defShape, positiveInt } from './schema';
+
+/** Who a cast ability aims at; see `AbilityDef.target`. */
+export const ABILITY_TARGETS = ['self', 'ally', 'alliesAround', 'enemy', 'enemiesAround'] as const;
+export type AbilityTarget = (typeof ABILITY_TARGETS)[number];
+
+/** Events a triggered ability fires on. */
+export const ABILITY_TRIGGERS = ['kill', 'allyWouldFall'] as const;
+export type AbilityTrigger = (typeof ABILITY_TRIGGERS)[number];
+
+/** How candidate targets are ordered before the actor's focus (enemies) or lowest HP (allies). */
+export const ABILITY_PREFERENCES = ['lowestHp', 'caster', 'hitsAlly', 'strongest', 'nearest'] as const;
+export type AbilityPreference = (typeof ABILITY_PREFERENCES)[number];
+
+/** Caps that keep content sane. */
+export const MAX_ABILITY_RANGE = 10;
+export const MAX_ABILITY_RADIUS = 5;
+export const MAX_ABILITY_COOLDOWN = 200;
+export const MAX_ABILITY_MP = 30;
+
+/** What an effect's number scales with: `base + per x value`, rounded. */
+export interface AbilityScale {
+  readonly from: AttributeId | 'level' | 'maxHp';
+  readonly per: number;
+  /** Which number of the effect is scaled (default `amount`). */
+  readonly into?: 'amount' | 'turns' | 'potency';
+  /** Default `floor`. */
+  readonly round?: 'floor' | 'round';
+}
+
+export interface AbilityEffect {
+  /** Run through `runEffect` for each member of the affected set. */
+  readonly effect: Effect;
+  readonly scale?: AbilityScale;
+  /** The amount varies by up to this much either way: one combat-stream draw per effect per cast. */
+  readonly spread?: number;
+  /** `hit`: only if the strike hit and the target is alive (needs a `strike`). */
+  readonly when?: 'always' | 'hit';
+}
+
+/** A weapon blow, through the combat `strike`, with these changes. */
+export interface AbilityStrike {
+  readonly weapon: 'melee' | 'ranged';
+  readonly accuracy?: number;
+  readonly damage?: number;
+}
+
+/**
+ * One use-when clause. Clauses about the affected set take `atLeast` (default 1): how many members
+ * of the set must satisfy them.
+ */
+export type Clause =
+  | { readonly kind: 'selfHpBelow'; readonly percent: number }
+  | { readonly kind: 'mpLeft'; readonly atLeast: number }
+  | { readonly kind: 'foesInSight'; readonly atLeast?: number; readonly atMost?: number }
+  | { readonly kind: 'foesNear'; readonly within: number; readonly atLeast?: number; readonly atMost?: number }
+  | { readonly kind: 'affectedAtLeast'; readonly n: number }
+  | { readonly kind: 'hpBelow'; readonly percent: number; readonly atLeast?: number }
+  | { readonly kind: 'lacksStatus'; readonly status: string; readonly atLeast?: number }
+  | { readonly kind: 'statusWouldLand'; readonly atLeast?: number }
+  | { readonly kind: 'isCaster'; readonly atLeast?: number }
+  | { readonly kind: 'hitsAlly'; readonly allyBelow?: number; readonly atLeast?: number }
+  | { readonly kind: 'armorAtLeast'; readonly armor: number; readonly atLeast?: number };
+
+export type ClauseKind = Clause['kind'];
+
+export interface AbilityDef extends Def {
+  /** At least one (ETH-192): what tactics ask for. */
+  readonly abilityTags: readonly AbilityTag[];
+  /** Left out for a triggered ability. */
+  readonly target?: AbilityTarget;
+  /** `ally` only: the caster is not a valid target. */
+  readonly notSelf?: true;
+  /** Tiles, diagonals count 1. `'weapon'` is the wielded ranged weapon's range. */
+  readonly range?: number | 'weapon';
+  /** Around the caster for the area targets; a splash around the target for `enemy`; the reach of `allyWouldFall`. */
+  readonly radius?: number;
+  /** The caster's own turns. */
+  readonly cooldown: number;
+  readonly mp?: number;
+  readonly strike?: AbilityStrike;
+  readonly effects: readonly AbilityEffect[];
+  /** An OR of AND-groups. Left out for a triggered ability. */
+  readonly useWhen?: readonly (readonly Clause[])[];
+  readonly prefer?: readonly AbilityPreference[];
+  /** A triggered ability: fires on this event instead of being cast. */
+  readonly trigger?: AbilityTrigger;
+  /** `allyWouldFall`: the blow is cut down so the ally is left at this much HP. */
+  readonly intercept?: { readonly leaveAt: number };
+}
+
+export const ABILITIES = new Registry<AbilityDef>('ability');
+
+const count = z.number().int('must be a whole number').min(1, 'must be at least 1');
+const percent = z.number().int('must be a whole number').min(1, 'must be at least 1').max(100, 'must be at most 100');
+const maybeCount = count.optional();
+const atMost = z.number().int('must be a whole number').min(0, 'must be at least 0').optional();
+
+const clauseSchema: z.ZodType<Clause> = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('selfHpBelow'), percent }),
+  z.strictObject({ kind: z.literal('mpLeft'), atLeast: count }),
+  z.strictObject({ kind: z.literal('foesInSight'), atLeast: maybeCount, atMost }),
+  z.strictObject({ kind: z.literal('foesNear'), within: count, atLeast: maybeCount, atMost }),
+  z.strictObject({ kind: z.literal('affectedAtLeast'), n: count }),
+  z.strictObject({ kind: z.literal('hpBelow'), percent, atLeast: maybeCount }),
+  z.strictObject({ kind: z.literal('lacksStatus'), status: z.string().min(1), atLeast: maybeCount }),
+  z.strictObject({ kind: z.literal('statusWouldLand'), atLeast: maybeCount }),
+  z.strictObject({ kind: z.literal('isCaster'), atLeast: maybeCount }),
+  z.strictObject({ kind: z.literal('hitsAlly'), allyBelow: percent.optional(), atLeast: maybeCount }),
+  z.strictObject({ kind: z.literal('armorAtLeast'), armor: count, atLeast: maybeCount }),
+]);
+
+const finite = z.number().refine(Number.isFinite, 'must be a finite number');
+
+const abilityEffectSchema: z.ZodType<AbilityEffect> = z.strictObject({
+  effect: effectSchema,
+  scale: z
+    .strictObject({
+      from: z.enum([...ATTRIBUTE_IDS, 'level', 'maxHp']),
+      per: finite.refine((n) => n > 0, 'must be above 0'),
+      into: z.enum(['amount', 'turns', 'potency']).optional(),
+      round: z.enum(['floor', 'round']).optional(),
+    })
+    .optional(),
+  spread: positiveInt.optional(),
+  when: z.enum(['always', 'hit']).optional(),
+});
+
+const bounded = (max: number) => z.number().int('must be a whole number').min(0, 'must be at least 0').max(max, `must be at most ${max}`);
+
+/** Why an ability's fields don't fit together, as problem lines. */
+export function abilityProblems(def: AbilityDef): string[] {
+  const problems: string[] = [];
+  const hasEffects = def.effects.length > 0;
+  if (def.trigger !== undefined) {
+    for (const f of ['target', 'range', 'useWhen', 'prefer', 'strike', 'notSelf'] as const) if (def[f] !== undefined) problems.push(`a triggered ability has no ${f}`);
+    if (!hasEffects) problems.push('a triggered ability needs at least one effect');
+    if (def.trigger === 'allyWouldFall') {
+      if (def.radius === undefined || def.radius < 1) problems.push('allyWouldFall needs a radius of 1 or more');
+      if (def.intercept === undefined) problems.push('allyWouldFall needs intercept');
+    } else {
+      if (def.radius !== undefined) problems.push('only allyWouldFall has a radius');
+      if (def.intercept !== undefined) problems.push('intercept is only for allyWouldFall');
+    }
+  } else {
+    const target = def.target;
+    if (target === undefined) problems.push('a cast ability needs a target (or a trigger)');
+    if (def.useWhen === undefined) problems.push('a cast ability needs useWhen');
+    if (def.intercept !== undefined) problems.push('intercept is only for allyWouldFall');
+    if (target === 'self' || target === 'alliesAround' || target === 'enemiesAround') {
+      if (def.range !== undefined && def.range !== 0 && target === 'self') problems.push('a self ability has no range');
+    }
+    if ((target === 'ally' || target === 'enemy') && def.range === undefined) problems.push(`${target} needs a range`);
+    if (def.notSelf === true && target !== 'ally') problems.push('notSelf is only for ally');
+    if (target === 'alliesAround' || target === 'enemiesAround') {
+      if (def.radius === undefined || def.radius < 1) problems.push(`${target} needs a radius of 1 or more`);
+    } else if (def.radius !== undefined && target !== 'enemy') problems.push('radius is only for area targets and enemy');
+    if (def.strike !== undefined && target !== 'enemy') problems.push('a strike needs an enemy target');
+    if (def.range === 'weapon' && (target !== 'enemy' || def.strike?.weapon !== 'ranged')) problems.push('range "weapon" needs an enemy target and a ranged strike');
+    if (def.strike?.weapon === 'ranged' && def.range !== 'weapon') problems.push('a ranged strike needs range "weapon"');
+    if (!hasEffects && def.strike === undefined) problems.push('needs a strike or at least one effect');
+    if (target !== undefined && target !== 'enemy' && (def.prefer ?? []).some((p) => p === 'caster' || p === 'hitsAlly' || p === 'strongest')) {
+      problems.push('caster, hitsAlly and strongest preferences are for enemy targets');
+    }
+  }
+  def.effects.forEach((e, i) => {
+    if (e.when === 'hit' && def.strike === undefined) problems.push(`effects[${i}]: when hit needs a strike`);
+    const into = e.scale?.into ?? 'amount';
+    if (into === 'turns' && e.effect.kind !== 'applyStatus' && (e.effect.kind as string) !== 'ward') problems.push(`effects[${i}]: turns scaling is for applyStatus and ward`);
+    if (into === 'potency' && e.effect.kind !== 'applyStatus') problems.push(`effects[${i}]: potency scaling is for applyStatus`);
+    if (into === 'amount' && !('amount' in e.effect) && !(e.scale === undefined)) problems.push(`effects[${i}]: ${e.effect.kind} has no amount to scale`);
+    if (e.spread !== undefined && !('amount' in e.effect)) problems.push(`effects[${i}]: ${e.effect.kind} has no amount to vary`);
+    if (def.trigger !== undefined && e.when === 'hit') problems.push(`effects[${i}]: a triggered ability has no strike`);
+  });
+  return problems;
+}
+
+const abilityObject = z.strictObject({
+  ...defShape('ability'),
+  abilityTags: abilityTagsSchema.min(1, 'must have at least one ability tag'),
+  target: z.enum(ABILITY_TARGETS).optional(),
+  notSelf: z.literal(true).optional(),
+  range: z.union([bounded(MAX_ABILITY_RANGE), z.literal('weapon')]).optional(),
+  radius: bounded(MAX_ABILITY_RADIUS).optional(),
+  cooldown: count.max(MAX_ABILITY_COOLDOWN, `must be at most ${MAX_ABILITY_COOLDOWN}`),
+  mp: bounded(MAX_ABILITY_MP).optional(),
+  strike: z.strictObject({ weapon: z.enum(['melee', 'ranged']), accuracy: finite.optional(), damage: finite.optional() }).optional(),
+  effects: z.array(abilityEffectSchema),
+  useWhen: z.array(z.array(clauseSchema).min(1, 'a group needs at least one clause')).min(1, 'needs at least one group').optional(),
+  prefer: z.array(z.enum(ABILITY_PREFERENCES)).optional(),
+  trigger: z.enum(ABILITY_TRIGGERS).optional(),
+  intercept: z.strictObject({ leaveAt: count }).optional(),
+});
+
+export const ABILITY_KIND: ContentKind<AbilityDef> = {
+  registry: ABILITIES,
+  schema: abilityObject as unknown as z.ZodType<AbilityDef>,
+  refs: (def) => [
+    ...effectRefs('effects', def.effects.map((e) => e.effect)).map((r) => ({ ...r, path: r.path.replace(/^effects\[(\d+)\]/, 'effects[$1].effect') })),
+    ...(def.useWhen ?? []).flatMap((group, g) =>
+      group.flatMap((c, i) => (c.kind === 'lacksStatus' ? [{ path: `useWhen[${g}][${i}].status`, kind: 'status', id: c.status }] : [])),
+    ),
+  ],
+  check: (defs) => defs.flatMap((d) => abilityProblems(d).map((p) => `ability "${d.id}": ${p}`)),
+};
+
+/** Registers an ability def and returns it. Its shape is checked by `validateContent`. */
+export function defineAbility(def: AbilityDef): AbilityDef {
+  return ABILITIES.register(def);
+}
+
+/** True if `def` fires on an event instead of being cast. */
+export function isTriggered(def: AbilityDef): boolean {
+  return def.trigger !== undefined;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Text (Codex, tooltips, the trace)
+
+const ATTRIBUTE_NAMES: Readonly<Record<string, string>> = { brawn: 'Brawn', finesse: 'Finesse', wits: 'Wits', grit: 'Grit', level: 'level', maxHp: 'max HP' };
+
+/** A scale in words: "plus half of Wits", "plus 20% of max HP". */
+export function scaleText(scale: AbilityScale): string {
+  const what = ATTRIBUTE_NAMES[scale.from] ?? scale.from;
+  const { per } = scale;
+  const share = per === 0.5 ? 'half of' : per === 0.25 ? 'a quarter of' : Math.abs(per - 1 / 3) < 1e-9 ? 'a third of' : per === 1 ? '' : per < 1 ? `${Math.round(per * 100)}% of` : `${per} x`;
+  return `plus ${share === '' ? '' : `${share} `}${what}`;
+}
+
+const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
+const atLeastText = (n: number | undefined) => (n === undefined || n <= 1 ? '' : `${n} or more `);
+
+/** One clause in words, for the Codex ("2 or more in the area are below 70% HP"). */
+export function clauseText(c: Clause): string {
+  switch (c.kind) {
+    case 'selfHpBelow':
+      return `own HP is below ${c.percent}%`;
+    case 'mpLeft':
+      return `at least ${c.atLeast} MP is left after the cost`;
+    case 'foesInSight':
+      return c.atMost === 0 ? 'no foe is in sight' : `${atLeastText(c.atLeast)}${plural(c.atLeast ?? 1, 'foe is', 'foes are')} in sight${c.atMost === undefined ? '' : ` (at most ${c.atMost})`}`;
+    case 'foesNear':
+      return c.atMost === 0
+        ? `no foe is within ${c.within} ${plural(c.within, 'tile', 'tiles')}`
+        : `${atLeastText(c.atLeast)}${plural(c.atLeast ?? 1, 'foe is', 'foes are')} within ${c.within} ${plural(c.within, 'tile', 'tiles')}${c.atMost === undefined ? '' : ` (at most ${c.atMost})`}`;
+    case 'affectedAtLeast':
+      return `${c.n} or more would be affected`;
+    case 'hpBelow':
+      return `${atLeastText(c.atLeast)}${plural(c.atLeast ?? 1, 'target is', 'targets are')} below ${c.percent}% HP`;
+    case 'lacksStatus':
+      return `${atLeastText(c.atLeast)}${plural(c.atLeast ?? 1, 'target lacks', 'targets lack')} ${c.status}`;
+    case 'statusWouldLand':
+      return `${atLeastText(c.atLeast)}${plural(c.atLeast ?? 1, 'target is', 'targets are')} not already affected or immune`;
+    case 'isCaster':
+      return `${atLeastText(c.atLeast)}${plural(c.atLeast ?? 1, 'target is a caster', 'targets are casters')}`;
+    case 'hitsAlly':
+      return `${atLeastText(c.atLeast)}${plural(c.atLeast ?? 1, 'target is', 'targets are')} hitting an ally${c.allyBelow === undefined ? '' : ` below ${c.allyBelow}% HP`}`;
+    case 'armorAtLeast':
+      return `${atLeastText(c.atLeast)}${plural(c.atLeast ?? 1, 'target has', 'targets have')} ${c.armor} or more armor`;
+  }
+}
+
+/** The whole condition in words: groups joined by "or", clauses by "and". */
+export function useWhenText(useWhen: readonly (readonly Clause[])[] | undefined): string {
+  if (useWhen === undefined) return 'automatic';
+  return useWhen.map((g) => g.map(clauseText).join(' and ')).join(', or ');
+}

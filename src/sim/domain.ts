@@ -10,7 +10,7 @@
  *
  * Types only: this file has no runtime code, so anything may import it.
  */
-import type { BaseRequest, ActionRecord } from './actions';
+import type { ActionRecord, ActionRequest, BaseRequest } from './actions';
 import type { ConditionDef, RuleActionDef } from './ai/types';
 import type { BaseCommand, CommandRecord } from './commands';
 import type { CombatTypes } from './combat';
@@ -25,7 +25,7 @@ import type { FloorPlan } from './floorText';
 import type { RewardAmounts } from './run/result';
 import type { ActorEntity, FloorId, RunConfig, RunState } from './state';
 import type { StatsTypes } from './stats';
-import type { BundleSource, EffectHandler, StatProvider, TriggerKindDef } from './stats/types';
+import type { BundleSource, DamageInterceptor, EffectHandler, StatProvider, TriggerKindDef } from './stats/types';
 
 /** The types one domain contributes. Each domain exports one of these as `<Domain>Types`. */
 export interface DomainShape {
@@ -190,6 +190,8 @@ export interface SimDomain<T extends DomainShape> {
   readonly bundleSources?: readonly BundleSource[];
   /** The trigger kinds this domain fires (`TRIGGERS`, ids `trigger.*`). */
   readonly triggers?: readonly TriggerKindDef[];
+  /** Things that may cut a blow down before it drops an ally to 0 HP (`DAMAGE_INTERCEPTORS`, ETH-037). */
+  readonly damageInterceptors?: readonly DamageInterceptor[];
   /** Custom effect interpreters owned by this domain (`EFFECT_HANDLERS`, ETH-044). */
   readonly effectHandlers?: readonly EffectHandler[];
   /**
@@ -215,6 +217,8 @@ export interface TurnCtx {
   readonly emit: Emit;
   /** The step's events so far, oldest first (ETH-114). Read only: emit through `emit`. */
   readonly events: readonly SimEvent[];
+  /** The request the actor just performed (ETH-037: resting means it waited). Only in `turnEnd`, and absent for a turn lost to a stun. */
+  readonly request?: ActionRequest;
 }
 
 /** What a domain's `stepEnd` hook gets (ETH-114). */

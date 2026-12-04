@@ -17,7 +17,7 @@
  */
 import { ABILITY_TAG_INFO, STATUSES, THROW_RANGE } from '../../content';
 import type { ItemDef } from '../../content';
-import { bestByTag, sourcesByTag } from '../ai/abilities';
+import { bestByTag, requestOf, sourcesByTag } from '../ai/abilities';
 import { nameOf } from '../ai/navigate';
 import { parseTag } from '../ai/tacticActions';
 import type { TagParams } from '../ai/tacticActions';
@@ -113,7 +113,7 @@ export const ACT_DISABLE_FOE = defineRuleAction({
       const source = bestByTag(ctx, tag, target, (_item, def) => canLandOn(target, def));
       if (source === null) continue;
       return {
-        request: { id: 'throw', index: source.index, target: target.id },
+        request: requestOf(source, target),
         detail: `disabling ${nameOf(target)}, the most dangerous, with ${source.reason}`,
         goal: { x: target.pos.x, y: target.pos.y },
       };
@@ -141,7 +141,7 @@ export const ACT_SOFTEN_TARGET = defineRuleAction({
     const source = bestByTag(ctx, tag, target, (_item, def) => canLandOn(target, def));
     if (source === null) return null;
     return {
-      request: { id: 'throw', index: source.index, target: target.id },
+      request: requestOf(source, target),
       detail: `softening ${nameOf(target)} with ${source.reason} before the attack`,
       goal: { x: target.pos.x, y: target.pos.y },
     };

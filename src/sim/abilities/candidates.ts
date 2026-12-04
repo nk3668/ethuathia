@@ -1,0 +1,150 @@
+/**
+ * The abilities an adventurer could use right now, and which to use (ETH-037). A candidate is an
+ * ability aimed at one target (or none) that is off cooldown, affordable, not Silenced, in reach,
+ * and whose use-when holds. Nothing here knows an ability by name: tags, targeting and the
+ * use-when conditions in the data decide, and `chooseBest` ranks what is left.
+ *
+ * Ranking: for a tag the AI was asked about, the ability with the most power (HP restored, damage
+ * done, or members affected), then the cheaper in MP, then the shorter cooldown, then by id. With
+ * no tag (the baseline), the tag order `heal, buff, control, debuff, damage, rest` comes first.
+ */
+import { abilityTagsText } from '../../content';
+import type { AbilityDef, AbilityPreference, AbilityTag } from '../../content';
+import type { AiCtx } from '../ai/types';
+import { chooseTarget, enemyKind, isHittingAlly } from '../combat/focus';
+import { distance, hpPercent } from '../combat/rules';
+import type { ActorEntity, Entity } from '../state';
+import { statValue } from '../stats/getStat';
+import { castBlocker } from './cast';
+import { scaledEffect } from './numbers';
+import { abilitiesOf, resolveAbility } from './state';
+import type { ResolvedAbility } from './state';
+import { affectedSet, validTargets } from './targets';
+import { judgeUseWhen } from './useWhen';
+
+/** The order the baseline weighs tags in when several abilities qualify at once. */
+export const BASELINE_TAG_ORDER: readonly AbilityTag[] = ['heal', 'buff', 'control', 'debuff', 'damage'];
+
+export interface Candidate {
+  def: AbilityDef;
+  res: ResolvedAbility;
+  /** The target of an `ally` or `enemy` ability. */
+  primary?: ActorEntity;
+  affected: ActorEntity[];
+  /** What the tag is worth here: HP restored for `heal`, damage for `damage`, else members affected. */
+  power: number;
+  /** Why the use-when holds, for the trace. */
+  why: string;
+}
+
+/** The tag that decides how an ability's power is measured: the one asked for, else the earliest in the baseline order. */
+function measuredTag(def: AbilityDef, tag?: AbilityTag): AbilityTag {
+  if (tag !== undefined) return tag;
+  return BASELINE_TAG_ORDER.find((t) => def.abilityTags.includes(t)) ?? (def.abilityTags[0] as AbilityTag);
+}
+
+/** What `def` is worth against `affected` for `tag`. */
+export function powerOf(ctx: AiCtx, def: AbilityDef, affected: readonly ActorEntity[], tag?: AbilityTag): number {
+  const { state, actor } = ctx;
+  const measure = measuredTag(def, tag);
+  if (measure !== 'heal' && measure !== 'damage') return affected.length;
+  let total = 0;
+  for (const entry of def.effects) {
+    if (entry.effect.kind !== measure) continue;
+    const amount = (scaledEffect(state, actor, entry) as { amount: number }).amount;
+    const members = entry.effect.to === 'other' ? affected : [actor];
+    for (const m of members) {
+      total += measure === 'heal' ? Math.max(0, Math.min(amount, statValue(state, m, 'hp') - m.actor.hp)) : Math.min(amount, m.actor.hp);
+    }
+  }
+  if (measure === 'damage' && def.strike !== undefined) total += Math.max(1, statValue(state, actor, 'damage') + (def.strike.damage ?? 0) + 2);
+  return total;
+}
+
+/**
+ * Every candidate of `actor`, tag-filtered if `tag` is given. `scope` narrows to those that would
+ * affect that entity: for an ally or foe the one the ability is aimed at, or any member of an area;
+ * for the actor itself, abilities that affect it (a self-heal, a circle around it).
+ */
+export function candidatesOf(ctx: AiCtx, tag?: AbilityTag, scope?: Entity): Candidate[] {
+  const { state, actor } = ctx;
+  const out: Candidate[] = [];
+  for (const def of abilitiesOf(actor)) {
+    if (def.trigger !== undefined || (tag !== undefined && !def.abilityTags.includes(tag))) continue;
+    const res = resolveAbility(state, actor, def);
+    if (castBlocker(state, actor, def, res) !== null) continue;
+    let primaries: (ActorEntity | undefined)[] = [undefined];
+    if (def.target === 'ally' || def.target === 'enemy') {
+      primaries = validTargets(state, actor, def, res).filter((t) => scope === undefined || t.id === scope.id);
+    }
+    for (const primary of primaries) {
+      const affected = affectedSet(state, actor, def, res, primary);
+      if (affected.length === 0 || (scope !== undefined && !affected.some((m) => m.id === scope.id))) continue;
+      const judged = judgeUseWhen({ state, caster: actor, def, res, affected });
+      if (!judged.ok) continue;
+      out.push({ def, res, ...(primary === undefined ? {} : { primary }), affected, power: powerOf(ctx, def, affected, tag), why: judged.detail });
+    }
+  }
+  return out;
+}
+
+const PREFERRED: Record<AbilityPreference, (ctx: AiCtx, e: ActorEntity) => boolean> = {
+  lowestHp: () => false,
+  caster: (_ctx, e) => enemyKind(e).caster,
+  hitsAlly: (ctx, e) => isHittingAlly(ctx.state, ctx.actor, e),
+  strongest: () => false,
+  nearest: () => false,
+};
+
+/** Of the candidates for one ability, the one aimed at the best target: its `prefer` list, then the actor's focus (foes) or the lowest HP share (allies). */
+function pickTarget(ctx: AiCtx, def: AbilityDef, list: Candidate[]): Candidate {
+  const first = list[0] as Candidate;
+  if (list.length === 1 || first.primary === undefined) return first;
+  const keys = def.prefer ?? [];
+  const vector = (c: Candidate): number[] => keys.map((k) => (PREFERRED[k](ctx, c.primary as ActorEntity) ? 0 : 1));
+  const less = (a: number[], b: number[]): boolean => {
+    for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return (a[i] as number) < (b[i] as number);
+    return false;
+  };
+  let best = [first];
+  let bestVec = vector(first);
+  for (const c of list.slice(1)) {
+    const v = vector(c);
+    if (less(v, bestVec)) {
+      best = [c];
+      bestVec = v;
+    } else if (!less(bestVec, v)) best.push(c);
+  }
+  if (def.target === 'enemy') {
+    const chosen = chooseTarget(ctx, best.map((c) => c.primary as ActorEntity), 'strike');
+    return best.find((c) => c.primary?.id === chosen?.target.id) ?? (best[0] as Candidate);
+  }
+  const { state, actor } = ctx;
+  return [...best].sort(
+    (a, b) =>
+      hpPercent(state, a.primary as ActorEntity) - hpPercent(state, b.primary as ActorEntity) ||
+      distance((a.primary as ActorEntity).pos, actor.pos) - distance((b.primary as ActorEntity).pos, actor.pos) ||
+      (a.primary as ActorEntity).id - (b.primary as ActorEntity).id,
+  )[0] as Candidate;
+}
+
+/** The best candidate of the list, or `null`. `byTag`: rank by the baseline tag order first (no tag was asked for). */
+export function chooseBest(ctx: AiCtx, candidates: readonly Candidate[], byTag: boolean): Candidate | null {
+  const perAbility = new Map<string, Candidate[]>();
+  for (const c of candidates) perAbility.set(c.def.id, [...(perAbility.get(c.def.id) ?? []), c]);
+  const picks = [...perAbility.values()].map((list) => pickTarget(ctx, (list[0] as Candidate).def, list));
+  const rank = (c: Candidate): number => {
+    const i = BASELINE_TAG_ORDER.findIndex((t) => c.def.abilityTags.includes(t));
+    return i < 0 ? BASELINE_TAG_ORDER.length : i;
+  };
+  picks.sort(
+    (a, b) => (byTag ? rank(a) - rank(b) : 0) || b.power - a.power || a.res.mp - b.res.mp || a.res.cooldown - b.res.cooldown || (a.def.id < b.def.id ? -1 : 1),
+  );
+  return picks[0] ?? null;
+}
+
+/** One candidate in words for the trace: "Mending Circle (Healing, Area): 3 below 70% HP, heals 14". */
+export function candidateText(c: Candidate, tag?: AbilityTag): string {
+  const how = tag === 'heal' && c.power > 0 ? `, heals ${c.power}` : tag === 'damage' && c.power > 0 ? `, about ${c.power} damage` : '';
+  return `${c.def.name} (${abilityTagsText(c.def.abilityTags)}): ${c.why}${how}`;
+}

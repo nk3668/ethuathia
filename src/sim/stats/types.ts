@@ -5,7 +5,7 @@
 import type { Def } from '../../core';
 import type { AttributeId, Bundle, Effect, EffectKind } from '../../content';
 import type { Emit } from '../events';
-import type { Entity, EntityId, RunState } from '../state';
+import type { ActorEntity, Entity, EntityId, RunState } from '../state';
 import type { StatId } from './statIds';
 
 /** A bundle attached to an actor, by content id. Saves store ids only (§2.1). */
@@ -127,6 +127,12 @@ export interface TriggerKindDef extends Def {
   /** `trigger.*`, e.g. `trigger.turn_start`. */
   readonly id: string;
 }
+
+/**
+ * Lets something step in when `victim` is about to lose `lost` HP (ETH-037: an ally's Last Bastion)
+ * and returns the HP it loses instead. Called at the two HP-drop points, after the Ward.
+ */
+export type DamageInterceptor = (state: RunState, victim: ActorEntity, lost: number, emit: Emit) => number;
 
 /** What `fireTrigger` and the effect interpreter run in. */
 export interface EffectCtx {

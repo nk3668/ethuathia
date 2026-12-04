@@ -140,7 +140,7 @@ function takeTurn(state: RunState, actor: ActorEntity, decide: Decide, emit: Emi
   }
   actor.actor.energy -= performAction(state, actor, request, emit);
   if (state.entities[actor.id] === undefined) return;
-  runTurnEnd({ state, actor, emit, events });
+  runTurnEnd({ state, actor, emit, events, request });
   if (inParty && state.entities[actor.id] !== undefined) perceive(state, actor.id);
 }
 

@@ -40,6 +40,7 @@ import {
   CHRONICLE_KINDS,
   CHRONICLE_RULES,
   CONDITIONS,
+  DAMAGE_INTERCEPTORS,
   DISCOVERY_RULES,
   EFFECT_HANDLERS,
   FLOOR_PLAN_HOOKS,
@@ -115,6 +116,7 @@ for (const handler of ALL.flatMap((d) => d.effectHandlers ?? [])) {
   if (EFFECT_HANDLERS.has(handler.kind)) throw new Error(`Two domains define the effect handler "${handler.kind}"`);
   EFFECT_HANDLERS.set(handler.kind, handler);
 }
+DAMAGE_INTERCEPTORS.push(...ALL.flatMap((d) => d.damageInterceptors ?? []));
 STAT_PROVIDERS.push(...unique('stat provider', ALL.flatMap((d) => d.statProviders ?? [])));
 BUNDLE_SOURCES.push(...unique('bundle source', ALL.flatMap((d) => d.bundleSources ?? [])));
 

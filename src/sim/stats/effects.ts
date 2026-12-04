@@ -12,8 +12,8 @@
  */
 import type { Effect, Trigger } from '../../content';
 import type { Emit } from '../events';
-import { EFFECT_HANDLERS } from '../registries';
-import type { Entity, EntityId, RunState } from '../state';
+import { DAMAGE_INTERCEPTORS, EFFECT_HANDLERS } from '../registries';
+import type { ActorEntity, Entity, EntityId, RunState } from '../state';
 import { forEachBundle, statValue } from './getStat';
 import { applyStatus } from './statuses';
 import type { EffectCtx } from './types';
@@ -26,6 +26,16 @@ let depth = 0;
 /** An effect's amount at `potency`, rounded, never below 1. */
 function scaled(amount: number, potency: number): number {
   return Math.max(1, Math.round(amount * potency));
+}
+
+/**
+ * The HP a blow of `lost` on `victim` really takes once whatever can step in has (ETH-037: a
+ * Last Bastion keeps an ally standing). Called at each HP-drop point after the Ward.
+ */
+export function interceptDamage(state: RunState, victim: ActorEntity, lost: number, emit: Emit): number {
+  let kept = lost;
+  for (const interceptor of DAMAGE_INTERCEPTORS) kept = interceptor(state, victim, kept, emit);
+  return kept;
 }
 
 /** The living actor an effect lands on, or `undefined` if there is none (no `other`, or dead). */
@@ -50,7 +60,8 @@ export function runEffect(ctx: EffectCtx, effect: Effect): void {
       return;
     }
     case 'damage': {
-      const lost = Math.min(scaled(effect.amount, ctx.potency), actor.hp);
+      const lost = interceptDamage(ctx.state, target as ActorEntity, Math.min(scaled(effect.amount, ctx.potency), actor.hp), ctx.emit);
+      if (lost <= 0) return;
       actor.hp -= lost;
       // The dead don't act, so a queued action would be stale (invariant core.actors).
       if (actor.hp <= 0) delete actor.queued;

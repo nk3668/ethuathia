@@ -3,7 +3,7 @@
  */
 import { clonePlain, Grid, seedStreams } from '../core';
 import type { Pos } from '../core';
-import { CLASSES, isStampId, RACES } from '../content';
+import { ABILITIES, CLASSES, isStampId, RACES } from '../content';
 import { startingPicks, tacticPickProblems, applyTactics } from './ai/tactics';
 import { newAiPart } from './ai/types';
 import { initDomains } from './domains';
@@ -31,6 +31,13 @@ export function adventurerActor(member: AdventurerConfig): ActorPart {
   if (!CLASSES.has(member.classId)) throw new Error(`Adventurer "${member.name}" has unknown class id "${member.classId}"`);
   if (!RACES.has(member.raceId)) throw new Error(`Adventurer "${member.name}" has unknown race id "${member.raceId}"`);
   return { energy: 0, hp: 1, mp: 0, faction: 'party' };
+}
+
+/** The `abilities` field of a new adventurer (ETH-037): the class's abilities and the granted ones, no repeats, or nothing. */
+function startingAbilities(member: AdventurerConfig): { abilities?: string[] } {
+  const ids = [...new Set([...(CLASSES.get(member.classId).abilities ?? []), ...(member.abilities ?? [])])];
+  for (const id of ids) if (!ABILITIES.has(id)) throw new Error(`Adventurer "${member.name}" has unknown ability id "${id}"`);
+  return ids.length === 0 ? {} : { abilities: ids };
 }
 
 /**
@@ -93,6 +100,7 @@ export function createRun(config: RunConfig, seed: number): RunState {
         classId: member.classId,
         raceId: member.raceId,
         ...(member.recordId === undefined ? {} : { recordId: member.recordId }),
+        ...startingAbilities(member),
       },
       stats: newStatsPart(),
       ai: startingAi(member, config),

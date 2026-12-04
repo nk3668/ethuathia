@@ -3,28 +3,44 @@
  * this target right now". Tactics and rule actions ask for a tag, never for a class, a spell or an
  * item, so a new class only has to tag its abilities to work with every option.
  *
- * Sources today are the usable items in the actor's pack: drunk, read or eaten on the user, or
- * thrown at an enemy (ETH-195). Class abilities and wands join them
- * (ETH-037) by adding another source kind to `TaggedSource` and another branch in
- * `candidates`; callers don't change.
+ * Sources are the usable items in the actor's pack (drunk, read or eaten on the user, or thrown at
+ * an enemy, ETH-195) and the class abilities it can use right now (ETH-037: off cooldown, paid for,
+ * in reach, use-when holding), which may reach allies. Abilities rank before items, since they renew.
+ * Callers build the request with `requestOf`, so none names an item or an ability.
  *
  * Secrecy (docs/ARCHITECTURE.md §11.6): an item whose type is still unidentified is never a
  * source, because its tags would give away what it is. The resolver reads only what the party
  * knows, so it answers the same whatever an unidentified item really is.
  */
 import { abilityTagsText, healAmount, isThrown, THROW_RANGE } from '../../content';
-import type { AbilityTag, ItemDef } from '../../content';
+import type { AbilityDef, AbilityTag, ItemDef } from '../../content';
 import { isInstanceTypeKnown } from '../items/identify';
 import { itemDef } from '../items/instance';
 import type { ItemInstance } from '../items/instance';
 import { inventoryOf } from '../items/inventory';
 import { itemName } from '../items/name';
+import { candidateText, candidatesOf } from '../abilities/candidates';
+import type { ActionRequest } from '../actions';
 import type { Entity } from '../state';
 import { statValue } from '../stats/getStat';
 import type { AiCtx } from './types';
 
-/** One usable source of a tag: today, a pack item the actor can use. */
-export interface TaggedSource {
+/** One usable class ability (ETH-037): which, whom it is aimed at, and why. */
+export interface AbilitySource {
+  kind: 'ability';
+  def: AbilityDef;
+  /** The ally or foe a single-target ability is aimed at. */
+  target?: Entity;
+  /** What the tag is worth: HP restored for `heal`, damage for `damage`, else the members affected. */
+  power: number;
+  reason: string;
+}
+
+/** One usable source of a tag: a pack item or a class ability. */
+export type TaggedSource = ItemSource | AbilitySource;
+
+/** One usable pack item the actor can use. */
+export interface ItemSource {
   kind: 'item';
   /** Index into the actor's pack, as the `use` action takes it. */
   index: number;
@@ -42,15 +58,40 @@ export interface TaggedSource {
 /** Optional narrowing of the pack to look at (a rule action that only quaffs, say). */
 export type SourceFilter = (item: ItemInstance, def: ItemDef) => boolean;
 
-/** The sources of `tag` the actor can use on `target` right now, in pack order. */
+/**
+ * The sources of `tag` the actor can use on `target` right now: its abilities, best first, then its
+ * pack items in pack order. `target` is the actor itself (the default), an ally (abilities only) or a
+ * foe. A `filter` narrows items only: an ability's own use-when already says whether it fits.
+ */
 export function sourcesByTag(ctx: AiCtx, tag: AbilityTag, target?: Entity, filter?: SourceFilter): TaggedSource[] {
+  return [...abilitySources(ctx, tag, target), ...itemSources(ctx, tag, target, filter)];
+}
+
+/** The class abilities with `tag` that would affect `target` (default: the actor), best first. */
+function abilitySources(ctx: AiCtx, tag: AbilityTag, target?: Entity): AbilitySource[] {
+  if (ctx.actor.adventurer?.abilities === undefined) return [];
+  const scope = target ?? ctx.actor;
+  const sources: AbilitySource[] = [];
+  for (const c of candidatesOf(ctx, tag, scope)) {
+    sources.push({ kind: 'ability', def: c.def, ...(c.primary === undefined ? {} : { target: c.primary }), power: c.power, reason: candidateText(c, tag) });
+  }
+  return sources.sort((a, b) => b.power - a.power || (a.def.mp ?? 0) - (b.def.mp ?? 0) || a.def.cooldown - b.def.cooldown || (a.def.id < b.def.id ? -1 : 1));
+}
+
+/** The request that uses `source`: a cast, or for an item a `use` on the actor (no `target`) or a `throw` at `target`. */
+export function requestOf(source: TaggedSource, target?: Entity): ActionRequest {
+  if (source.kind === 'ability') return { id: 'cast', ability: source.def.id, ...(source.target === undefined ? {} : { target: source.target.id }) };
+  return target === undefined ? { id: 'use', index: source.index } : { id: 'throw', index: source.index, target: target.id };
+}
+
+function itemSources(ctx: AiCtx, tag: AbilityTag, target?: Entity, filter?: SourceFilter): ItemSource[] {
   const { state, actor } = ctx;
   // Items act on their user (the actor, or no target) or, thrown (ETH-195), on an enemy within `THROW_RANGE`.
   // Nothing reaches an ally yet: that arrives with class abilities (M4). The caller checks the enemy is in sight.
   const onSelf = target === undefined || target.id === actor.id;
   if (!onSelf && (target.actor === undefined || target.actor.hp <= 0 || target.actor.faction === actor.actor.faction || target.floor !== actor.floor)) return [];
   if (!onSelf && Math.max(Math.abs(target.pos.x - actor.pos.x), Math.abs(target.pos.y - actor.pos.y)) > THROW_RANGE) return [];
-  const found: TaggedSource[] = [];
+  const found: ItemSource[] = [];
   for (const [index, item] of inventoryOf(actor).entries()) {
     if (!isInstanceTypeKnown(state, item)) continue;
     const def = itemDef(item);
@@ -71,14 +112,18 @@ export function sourcesByTag(ctx: AiCtx, tag: AbilityTag, target?: Entity, filte
  * in the pack. Changes nothing.
  */
 export function bestByTag(ctx: AiCtx, tag: AbilityTag, target?: Entity, filter?: SourceFilter): TaggedSource | null {
-  const sources = sourcesByTag(ctx, tag, target, filter);
+  const all = sourcesByTag(ctx, tag, target, filter);
+  // Abilities renew and potions don't: an ability that fits is always used first (sorted best first).
+  const ability = all.find((s) => s.kind === 'ability');
+  if (ability !== undefined) return ability;
+  const sources = all.filter((s): s is ItemSource => s.kind === 'item');
   if (sources.length === 0) return null;
   if (tag !== 'heal') return sources[0] ?? null;
   const subject = target ?? ctx.actor;
   const missing = subject.actor === undefined ? 0 : statValue(ctx.state, subject, 'hp') - subject.actor.hp;
-  let cover: TaggedSource | null = null;
-  let strongest: TaggedSource | null = null;
-  let over: TaggedSource | null = null;
+  let cover: ItemSource | null = null;
+  let strongest: ItemSource | null = null;
+  let over: ItemSource | null = null;
   for (const s of sources) {
     if (s.power <= 0) {
       over ??= s;
