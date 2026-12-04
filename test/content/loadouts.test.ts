@@ -10,24 +10,25 @@ import {
   HABIT_QUICK_TO_QUAFF,
   HABIT_TREASURE_HUNTER,
   LOADOUT_CAREFUL,
-  LOADOUT_DELVER,
+  LOADOUT_BOLD,
   LOADOUT_KIND,
-  LOADOUT_PLUNDERER,
+  LOADOUT_GREEDY,
   LOADOUTS,
   RANGE_FRONT_LINE,
   ROLE_DAMAGE,
   ROLE_SCOUT,
   STANCE_CAUTIOUS,
+  tacticsOn,
   UPGRADES,
 } from '../../src/content';
 import type { LoadoutDef } from '../../src/content';
 
 describe('shipped loadouts (ETH-164)', () => {
-  it('ships Careful, Delver and Plunderer with valid descriptions and zero problems', () => {
+  it('ships Careful, Bold and Greedy with valid descriptions and zero problems', () => {
     expect(LOADOUTS.all().map((d) => d.id)).toEqual([
       LOADOUT_CAREFUL.id,
-      LOADOUT_DELVER.id,
-      LOADOUT_PLUNDERER.id,
+      LOADOUT_BOLD.id,
+      LOADOUT_GREEDY.id,
     ]);
     for (const def of LOADOUTS.all()) {
       expect(LOADOUT_KIND.schema.safeParse(def).success, def.id).toBe(true);
@@ -47,6 +48,15 @@ describe('shipped loadouts (ETH-164)', () => {
         for (const id of [slot.role, slot.range, slot.focus, ...slot.habits]) {
           expect(lockedByUpgrades.has(id), `${def.id} tactic ${id}`).toBe(false);
         }
+      }
+    }
+  });
+
+  it('names no shipped loadout after a stance it does not use (Delver/Plunderer ran Steady)', () => {
+    for (const def of LOADOUTS.all()) {
+      for (const stance of tacticsOn('stance')) {
+        if (stance.id === def.stance) continue;
+        expect(def.name.toLowerCase().startsWith(stance.name.toLowerCase()), `${def.id} vs ${stance.id}`).toBe(false);
       }
     }
   });

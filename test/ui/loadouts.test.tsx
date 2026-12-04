@@ -12,7 +12,7 @@ import {
   HABIT_QUICK_TO_QUAFF,
   HABIT_TREASURE_HUNTER,
   LOADOUT_CAREFUL,
-  LOADOUT_PLUNDERER,
+  LOADOUT_GREEDY,
   RANGE_BACK_LINE,
   RANGE_FRONT_LINE,
   ROLE_DAMAGE,
@@ -256,7 +256,7 @@ describe('In-run Tactics tab loadouts and builds (ETH-164)', () => {
     useProfileStore.setState({ profile: build.profile });
 
     render(<TacticsPanel />);
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Party loadout' }), LOADOUT_PLUNDERER.id);
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Party loadout' }), LOADOUT_GREEDY.id);
     await user.click(within(screen.getByRole('region', { name: 'Party loadouts' })).getByRole('button', { name: 'Apply' }));
 
     expect(sent).toEqual([
