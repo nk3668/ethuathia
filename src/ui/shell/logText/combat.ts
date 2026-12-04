@@ -90,7 +90,7 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
       '.',
     ],
   },
-  // "Mira throws a Thunderpod at the gloam rat." (ETH-195)
+  // "Mira throws Thunderpod at the gloam rat." (ETH-195; item names carry no article elsewhere in the log either: "quaffs Mending draught")
   thrown: {
     category: 'combat',
     text: (e, nameOf) => [

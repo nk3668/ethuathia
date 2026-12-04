@@ -15,17 +15,16 @@
  * Both say nothing (`null`) when there is nothing to do, so the baseline plays on, and neither fires
  * while the adventurer is running away.
  */
-import { ABILITY_TAG_INFO, isThrown, STATUSES, THROW_RANGE } from '../../content';
-import type { AbilityTag, ItemDef } from '../../content';
+import { ABILITY_TAG_INFO, STATUSES, THROW_RANGE } from '../../content';
+import type { ItemDef } from '../../content';
 import { bestByTag, sourcesByTag } from '../ai/abilities';
 import { nameOf } from '../ai/navigate';
 import { parseTag } from '../ai/tacticActions';
 import type { TagParams } from '../ai/tacticActions';
 import { defineCondition, defineRuleAction, noParams } from '../ai/types';
 import type { AiCtx, ConditionDef, ResolveResult, RuleActionDef } from '../ai/types';
-import { itemDef } from '../items/instance';
-import { inventoryOf } from '../items/inventory';
 import type { ActorEntity, Entity } from '../state';
+import { disablingStatus } from '../stats/statuses';
 import { habitYields } from './habitRules';
 import { chooseTarget } from './focus';
 import { monsterThreat } from './overlay';
@@ -55,11 +54,6 @@ function inRange(ctx: AiCtx): ActorEntity[] {
 function byDanger(ctx: AiCtx) {
   return (a: ActorEntity, b: ActorEntity) =>
     monsterThreat(b) - monsterThreat(a) || b.actor.hp - a.actor.hp || distance(a.pos, ctx.actor.pos) - distance(b.pos, ctx.actor.pos) || a.id - b.id;
-}
-
-/** True if the actor carries something thrown with `tag`, whether or not it can reach anyone now. */
-function carriesThrown(ctx: AiCtx, tag: AbilityTag): boolean {
-  return inventoryOf(ctx.actor).some((item) => isThrown(itemDef(item)) && (itemDef(item).abilityTags ?? []).includes(tag));
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -107,8 +101,15 @@ export const ACT_DISABLE_FOE = defineRuleAction({
     'A foe that is already stunned or Steadied is passed over, so the next one is picked. With nothing of the tag the log says so and the adventurer carries on as normal.',
   parse: parseTag,
   resolve(ctx, { tag }: TagParams): ResolveResult {
-    if (!carriesThrown(ctx, tag)) return { skipped: `no ${tag} abilities, fighting normally` };
-    for (const target of [...inRange(ctx)].sort(byDanger(ctx))) {
+    const targets = [...inRange(ctx)].sort(byDanger(ctx));
+    if (targets.length === 0) return null;
+    // Sources are found only through `sourcesByTag`, which never reads an unidentified item (§11.6): none for any target means none carried.
+    if (targets.every((t) => sourcesByTag(ctx, tag, t).length === 0)) {
+      return { skipped: `no ${ABILITY_TAG_INFO[tag].label.toLowerCase()} abilities, fighting normally` };
+    }
+    for (const target of targets) {
+      // Stunned (or otherwise disabled) already: on to the next.
+      if (disablingStatus(target) !== null) continue;
       const source = bestByTag(ctx, tag, target, (_item, def) => canLandOn(target, def));
       if (source === null) continue;
       return {
@@ -136,7 +137,7 @@ export const ACT_SOFTEN_TARGET = defineRuleAction({
     if (chosen === null) return null;
     const { target } = chosen;
     // Anything thrown in the pack with the tag reaches a foe in range, so none means none carried.
-    if (sourcesByTag(ctx, tag, target).length === 0) return { skipped: `no ${tag} to use, attacking as normal` };
+    if (sourcesByTag(ctx, tag, target).length === 0) return { skipped: `no ${ABILITY_TAG_INFO[tag].label.toLowerCase()} to use, attacking as normal` };
     const source = bestByTag(ctx, tag, target, (_item, def) => canLandOn(target, def));
     if (source === null) return null;
     return {
