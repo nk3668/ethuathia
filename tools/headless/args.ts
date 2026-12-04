@@ -2,7 +2,7 @@
  * Command-line argument parsing and usage help for `tools/sim.ts` (and `int` helper shared with `tools/run-soak.ts`).
  */
 import { parseArgs } from 'node:util';
-import { CLASSES, CONTRACTS, maxOmenRank, OMENS, RACES, TACTICS, tacticsOn } from '../../src/content';
+import { CLASSES, CONTRACTS, maxOmenRank, OMENS, RACES } from '../../src/content';
 import type { OmenSelection } from '../../src/content';
 import { partySize } from '../../src/meta';
 import {
@@ -16,6 +16,7 @@ import {
 } from './config';
 import type { HeadlessPreset, HeadlessRulesPreset } from './config';
 import { PARTY_SWEEP_MIN_RATIO } from './summary';
+import { parseTacticOption } from './tacticsArgs';
 
 export interface SimArgs {
   /** Run party sizes 1 to `MAX_PARTY` and check the win-rate ordering (`--party-sweep`, ETH-145). */
@@ -129,22 +130,6 @@ function parseContentId(flag: string, kind: 'class' | 'race', raw: string | unde
   throw new Error(`${flag} "${raw}" is not a ${kind}. Available: ${registry.all().map((d) => d.id).join(', ')}`);
 }
 
-/** Reads `--role`: a role option id, with or without the `tactic.` prefix. */
-function parseRole(raw: string | undefined): string | null {
-  if (raw === undefined) return null;
-  const id = raw.includes('.') ? raw : `tactic.${raw}`;
-  if (TACTICS.has(id) && TACTICS.get(id).axis === 'role') return id;
-  throw new Error(`--role "${raw}" is not a role. Available: ${tacticsOn('role').map((d) => d.id).join(', ')}`);
-}
-
-/** Reads `--habit`: a habit option id, with or without the `tactic.` prefix. */
-function parseHabit(raw: string | undefined): string | null {
-  if (raw === undefined) return null;
-  const id = raw.includes('.') ? raw : `tactic.${raw}`;
-  if (TACTICS.has(id) && TACTICS.get(id).axis === 'habit') return id;
-  throw new Error(`--habit "${raw}" is not a habit. Available: ${tacticsOn('habit').map((d) => d.id).join(', ')}`);
-}
-
 /** Reads `--omens`: `id:rank` pairs, an id with or without the `omen.` prefix and a rank from 1 to the Omen's top rank. */
 export function parseOmens(raw: string | undefined): OmenSelection[] {
   if (raw === undefined) return [];
@@ -162,22 +147,6 @@ export function parseOmens(raw: string | undefined): OmenSelection[] {
     seen.add(id);
     return { id, rank };
   });
-}
-
-/** Resolves `--stance`: a full id or the part after the dot, one of the stance options. */
-function parseStance(raw: string | undefined): string | null {
-  if (raw === undefined) return null;
-  const id = raw.includes('.') ? raw : `tactic.${raw}`;
-  if (tacticsOn('stance').some((t) => t.id === id)) return id;
-  throw new Error(`--stance "${raw}" is not a stance. Available: ${tacticsOn('stance').map((t) => t.id).join(', ')}`);
-}
-
-/** Resolves `--formation`: a full id or the part after the dot, one of the formation options. */
-function parseFormation(raw: string | undefined): string | null {
-  if (raw === undefined) return null;
-  const id = raw.includes('.') ? raw : `tactic.${raw}`;
-  if (tacticsOn('formation').some((t) => t.id === id)) return id;
-  throw new Error(`--formation "${raw}" is not a formation. Available: ${tacticsOn('formation').map((t) => t.id).join(', ')}`);
 }
 
 /** Resolves `--contract`: a full id or the part after the dot. */
@@ -251,12 +220,12 @@ export function parseSimArgs(argv: readonly string[]): SimArgs {
     classId: parseContentId('--class', 'class', values.class),
     raceId: parseContentId('--race', 'race', values.race),
     contract: parseContract(values.contract),
-    stance: parseStance(values.stance),
-    formation: parseFormation(values.formation),
+    stance: parseTacticOption('--stance', 'stance', values.stance),
+    formation: parseTacticOption('--formation', 'formation', values.formation),
     omens: parseOmens(values.omens),
     recruits: values.recruits ?? false,
-    habit: parseHabit(values.habit),
-    role: parseRole(values.role),
+    habit: parseTacticOption('--habit', 'habit', values.habit),
+    role: parseTacticOption('--role', 'role', values.role),
     partySweep: values['party-sweep'] ?? false,
     pacing: values.pacing ?? false,
     jobs: int('--jobs', values.jobs, defaultJobs(), 1, MAX_JOBS),
