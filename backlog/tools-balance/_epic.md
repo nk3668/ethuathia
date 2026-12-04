@@ -38,7 +38,7 @@ Confidence that the sim is deterministic and that balance changes are measured, 
 - [x] [ETH-152 Run harness seeds in parallel across CPU cores](ETH-152-parallel-sim-harness.md)
 - [ ] [ETH-153 Scale the return-trip surge with party size](ETH-153-party-scaled-return-surge.md)
 - [ ] [ETH-161 Meta-loop economy balance pass (M2 capstone)](ETH-161-meta-loop-economy-balance.md)
-- [ ] [ETH-165 Rules and presets balance pass (M3 capstone)](ETH-165-rules-balance-pass.md)
+- [ ] [ETH-165 Tactics balance pass (M3 capstone)](ETH-165-rules-balance-pass.md)
 - [ ] [ETH-166 Foes and loot balance pass (M5 capstone)](ETH-166-foes-and-loot-balance-pass.md)
 - [ ] [ETH-167 Quests, Omens and reward multiplier balance pass (M6 capstone)](ETH-167-quests-and-risk-balance-pass.md)
 - [ ] [ETH-168 Lineage balance pass (M7 capstone)](ETH-168-lineage-balance-pass.md)
