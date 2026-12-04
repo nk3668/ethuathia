@@ -81,5 +81,7 @@ export default defineConfig({
     // Seed sweeps (the soak, 100-floor exploration) take a few seconds alone and can pass 5 s
     // when the whole suite runs in parallel on a busy machine.
     testTimeout: 20_000,
+    // Class starting abilities are off in tests unless a test turns them on (ETH-205).
+    setupFiles: ['test/setup/noClassAbilities.ts'],
   },
 });

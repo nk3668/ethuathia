@@ -4,6 +4,9 @@ import { describe, expect, it } from 'vitest';
 import { defaultJobs, formatPartySweep, formatReport, headlessParty, MAX_JOBS, parseSimArgs, partySweepRow, runSeeds } from '../../tools/headless';
 import { runPartySweep, runSeedsParallel } from '../../tools/parallel';
 import { formatComparison, jobsFlagSupported, makeReport } from '../../tools/compare';
+import { useClassAbilities } from '../setup/noClassAbilities';
+
+useClassAbilities();
 
 describe('parallel harness (ETH-152)', () => {
   it('gives the same report for --jobs 1 and --jobs 3', async () => {

@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { formatReport, main, validateContent } from '../../tools/validate-content';
+import { useClassAbilities } from '../setup/noClassAbilities';
+
+useClassAbilities();
 
 describe('tools/validate-content', () => {
   it('finds no problems in the shipped content', () => {
