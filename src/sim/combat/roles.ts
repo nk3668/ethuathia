@@ -23,6 +23,7 @@ import { blockerAt, getEntity, getFloor, inFloorBounds } from '../entities';
 import { buildGoalMap, UNREACHABLE } from '../goalMap';
 import { fieldOfView, sightRadius } from '../perception';
 import type { ActorEntity, Entity, RunState } from '../state';
+import { silencingStatus } from '../stats/statuses';
 import { templatesOf } from './overlay';
 import { adjacentEnemies, distance, fleeingNow, hpPercent, isHostile, pathGridFor, visibleEnemies } from './rules';
 import { isThreat } from './threat';
@@ -299,6 +300,7 @@ export const ACT_HANG_BACK = defineRuleAction({
 /** Enemies in sight with a bolt that reaches `actor`, nearest first. */
 function castersInRange(state: RunState, actor: ActorEntity): ActorEntity[] {
   return visibleEnemies(state, actor).filter((e) => {
+    if (silencingStatus(e) !== null) return false;
     const { bolt } = rolePowers(e);
     return bolt !== undefined && distance(e.pos, actor.pos) <= bolt.range;
   });

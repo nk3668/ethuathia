@@ -286,9 +286,9 @@ All in `src/sim/run/`:
 - **Spawning:** the `gen.monsters` step (after `gen.fountains`, so no monster stands on a feature)
   puts `spawns` in the floor plan from the dungeon stream, away from the stairs; building the
   floor makes them. `RunConfig.monsters: false` leaves them out (tests of other systems).
-- **Attack:** hit chance 70% + 5% per point of accuracy over evasion (5%–95%); a hit does
-  1–`BASE_BLOW` plus the `damage` stat, less armor, at least 1. One draw each from the combat
-  stream. Events `attacked` / `missed`; `trigger.struck` and `trigger.hit` fire after the blow.
+- **Attack:** before the hit roll, `strike` checks `guardingSource(target)` (`status.guarded`, ETH-199): if a living, non-disabled guard (`ActiveStatus.by`) stands within 1 tile and is not the attacker, the blow redirects once to that guard (`guarded { actor, actorDef, protected, protectedDef, attacker, attackerDef, floor, pos, names? }`). Hit chance is 70% + 5% per point of accuracy over evasion (5%–95%); a hit does
+  1–`BASE_BLOW` plus the `damage` stat, less armor, at least 1, then passes through `absorbShield` (`status.warded`, emitting `shieldAbsorbed`). One draw each from the combat
+  stream. Events `attacked` / `missed`; `trigger.struck` and `trigger.hit` fire after the blow only when `dealt > 0` (a blow wholly absorbed by a Ward fires neither; a partly absorbed blow fires both).
 - **Strike and shots (ETH-208):** the rolls and `strike(state, actor, target, emit, options)` live in
   `combat/strike.ts` (re-exported by the index); every melee blow, monster bolt and ranged shot goes
   through it, with options `{ ranged, weapon, accuracyPenalty }` (the events carry `ranged` and the
@@ -317,7 +317,7 @@ All in `src/sim/run/`:
   domain's wipe check.
 - **Recovery:** an adventurer with no enemy next to them gets 1 HP back every
   `RECOVERY_INTERVAL` turns (`recovered`, quiet in the log).
-- **Snapshot:** `ActorView` carries `name`, `hp` and `maxHp` for each visible actor.
+- **Snapshot:** `ActorView` carries `name`, `hp`, `maxHp`, optional `tint` (ETH-117), and optional `statuses?: StatusView[]` (omitted when empty, ETH-199; rendered in the map hover tooltip by `describeTile`) for each visible actor.
 - **Roles (ETH-040):** every `MonsterDef` has a `role` (`MONSTER_ROLES`: `brute`, `skirmisher`,
   `caster`, `support`, `swarm`; Codex text in `ROLE_INFO`). The role picks the rule set
   (`ROLE_RULES`) unless the def lists its own `rules`; read the rules in force with
@@ -413,10 +413,9 @@ Trap spotting 3 × Wits, Status resistance 2 × Grit, Disarm 3 × Finesse, Flee 
 doors 4 × Brawn. Like any stat, gear and statuses can modify them (`modifiers: [{ stat: 'disarm', … }]`).
 Consumers read them with `statValue` and roll `chance(value / 100)` on their own stream:
 
-- `statusResist` (wired): `applyStatus` shortens a **harmful** status by `resistedTurns(turns,
-  resist)` = round(turns × resist / 100), leaving at least 1 turn; no roll. `statusApplied`
-  carries `resisted` (turns shrugged off) when any were. Pass `resistible = false` for a status
-  that is not an affliction (the config's `partyStatuses` do).
+- `statusResist` (wired): `applyStatus` checks `statusResistMode(def)` (`StatusResistMode`, ETH-199 from ETH-182) on **harmful** statuses when `resistible` is true (pass `resistible = false` for a starting status that is not an affliction, as `partyStatuses` does):
+  - `'shorten'` (default): shortens turns deterministically by `resistedTurns(turns, resist)` = round(turns × resist / 100), leaving at least 1 turn; no roll (`statusApplied` carries `resisted` when any turns were shrugged off).
+  - `'avoid'` (used by short control statuses — Stunned, Taunted, Feared, Rooted, Silenced): when `resist > 0`, draws once on `state.rng.combat` against `resist / 100` to shrug the status off whole, emitting `statusResisted { actor, status, chance }` (with `by` omitted) and skipping `then` immunity. `STATUS_KIND.check` rejects `resist` on helpful statuses.
 - `flee` (wired): the combat `flee { dir }` action (`combat/flee.ts`), which `act.flee` uses.
   With an enemy adjacent and attributes to test, one combat-stream draw; a failure leaves the
   actor in place and spends the turn (`fleeFailed { actor, enemy, enemyDef, chance, floor, pos }`).
@@ -515,12 +514,12 @@ The API every later item uses (ETH-057, §2.2):
   `detachBundles(state, entity, source)`; saves keep ids only. `StatsConfig.partyBundles` attaches
   bundles to every party member at the start of a run.
 - **Effects:** `runEffect(ctx, effect)` / `runEffects` with `EffectCtx = { state, emit, self,
-  other?, source, potency }`. Built-in kinds: `heal`, `damage`, `applyStatus`; domain-owned
+  other?, source, potency }`. Built-in kinds: `heal`, `damage`, `applyStatus`, `ward` (ETH-199: grants `status.warded` with a potency-scaled `shield` pool for `turns`); domain-owned
   kinds (`identify`, `uncurse`, ETH-044) register an `EffectHandler` via `SimDomain.effectHandlers`
   (`EFFECT_HANDLERS`), avoiding circular imports with `src/sim/stats/effects.ts`. Each may say
   `to: 'other'` (default `self`). Effects on a missing or dead target do nothing. **A new kind** is
   one member of `Effect` and one option in `effectSchema` (`content/bundles.ts`), plus either a
-  case in `runEffect` or an `EffectHandler` in the owning domain. The `damage` effect only lowers HP (never below 0, clears
+  case in `runEffect` or an `EffectHandler` in the owning domain. The `damage` effect passes `incoming` through `absorbShield` first, then lowers HP by the remainder (never below 0, clears
   a queued action at 0) and emits `damaged`. Combat's turn hooks settle a monster left at 0 HP
   (`died`, blaming the status); a party member at 0 HP is the run domain's `fell`.
 - **Triggers:** content writes `{ on: 'trigger.some_kind', effects }`. A trigger kind is a
@@ -537,20 +536,20 @@ The API every later item uses (ETH-057, §2.2):
   skips its action. The stats domain fires `trigger.turn_start` at the start, and at the end fires
   `trigger.turn_end` and ticks statuses.
 - **Statuses** are content (`STATUSES`, `status.*`): `{ bundle, stacking, group?, maxStacks?,
-  harmful, glyph }`. `applyStatus(state, entity, statusId, turns, emit, potency = 1)`,
+  harmful, resist?, glyph, disables?, immobilizes?, shield?, guards?, behavior?, then?, blockedBy? }`. `applyStatus(state, entity, statusId, turns, emit, potency = 1)`,
   `removeStatus(state, entity, statusId, emit)` (the whole group), `tickStatuses`. `applyStatus`
-  takes an optional last `by` (the inflicter): a `to: 'other'` effect passes the bundle's holder
+  takes an optional last `by` (the inflicter) and `shieldAmount` (explicit shield pool for `shield: true` statuses, stored on `ActiveStatus.shield` and absent on non-shield statuses): a `to: 'other'` effect passes the bundle's holder
   and `aid` the supporter, stored as `ActiveStatus.by { id, def }` (the latest applier on a
   merge), so a death from the status names its source (ETH-075; invariant `stats.statusSources`). Stacking is per
   def, within a `group` (default: its id): `refresh` keeps one, with the longer remaining turns
-  and the stronger potency (the stronger status replaces the weaker); `extend` keeps one and adds
+  and the stronger potency or shield pool (the stronger status replaces the weaker); `extend` keeps one and adds
   the turns; `stack` keeps separate instances up to `maxStacks` (default 5), then replaces the
   one with the fewest turns left. **Food buffs (ETH-054)** are `refresh` statuses with one group
   per effect type. Remaining turns count down at the end of each of the holder's turns; at 0 the
   status expires (`statusExpired`). One applied during the holder's own action counts that turn.
   `StatsConfig.partyStatuses` starts the party with statuses.
-- **Disabling statuses (ETH-195).** Three optional `StatusDef` fields: `disables` (the holder loses
-  its turns), `then { status, turns }` (applied when it runs out by itself, not when cured) and
+- **Disabling statuses (ETH-195).** Three optional `StatusDef` fields: `disables` (`true` so the holder loses
+  its turns, or `'abilities'` in ETH-199), `then { status, turns }` (applied when it runs out by itself, not when cured) and
   `blockedBy` (statuses that stop it landing, answered by `statusResisted`). *Stunned*
   (`status.stunned`, 2 turns from a Thunderpod) uses all three: `takeTurn` in `step.ts` sees
   `disablingStatus(actor)`, emits `turnLost`, drops a queued action, charges 100 energy and runs the
@@ -558,17 +557,23 @@ The API every later item uses (ETH-057, §2.2):
   proof against a second stun and nothing else. It works on any actor, a possessed one included (the
   step never waits for a stunned player). It can't be a speed modifier: a speed-0 actor isn't
   scheduled, so the status would never tick.
-- **Events** (log text in `logText/stats.ts`): `statusApplied` (with `mode`: `new`, `refreshed`,
-  `extended`, `stacked`), `statusExpired`, `statusRemoved`, `healed`, `damaged` (each with
+- **Class ability statuses (ETH-199).** Five more optional `StatusDef` flags/fields:
+  - `resist?: 'shorten' | 'avoid'` (`statusResistMode`: `'avoid'` rolls `statusResist`% to shrug off whole, used by Stunned, Taunted, Feared, Rooted and Silenced).
+  - `disables: 'abilities'` (`status.silenced`, checked via `silencingStatus`): blocks monster `bolt` and `aid` actions (`validateAction`), stops `cond.in_bolt_range` from rushing silenced casters, and ships the flag ETH-037's ability engine honors; leaves *Clear-voiced* via `then`/`blockedBy`.
+  - `immobilizes: true` (`status.rooted`, checked via `immobilizingStatus`): blocks `move`, `swap` (for both parties), `flee` and `stairs`, while allowing `attack`, `openDoor`, `use` and `throw`; leaves *Sure-footed* via `then`/`blockedBy`.
+  - `shield: true` (`status.warded`): tracks an integer pool in `ActiveStatus.shield` (`potency` stays 1); `absorbShield(entity, incoming, emit, source)` absorbs up to `incoming` before HP drops in both `strike` and `runEffect('damage')`, emitting `shieldAbsorbed` and removing depleted shields.
+  - `guards: true` (`status.guarded`, checked via `guardingSource`): redirects blows once in `strike` to the adjacent, living, non-disabled `ActiveStatus.by` guard (`guarded`).
+  - `behavior: 'taunt' | 'fear'` (`status.taunted`, `status.feared`, creatures only): monster AI overrides via `MONSTER_STATUS_RULES`, leaving *Wary* and *Resolved* via `then`/`blockedBy`.
+- **Events** (log text in `logText/stats.ts` and `logText/combat.ts`): `statusApplied` (with `mode`: `new`, `refreshed`,
+  `extended`, `stacked`, optional `resisted` turns and optional `shield`), `shieldAbsorbed { actor, status, amount, remaining, source }`, `statusExpired`, `statusRemoved`, `statusResisted { actor, status, by?, chance? }` (`by` when blocked by an immunity status, or `by` omitted with `chance` on an `'avoid'` status-resistance roll), `turnLost`, `guarded { actor, actorDef, protected, protectedDef, attacker, attackerDef, floor, pos, names? }`, `healed`, `damaged` (each with
   `source`, a content id).
-- **Snapshot:** `snapshot.domains.stats.members[id]` = `{ statuses: [{ status, remaining,
-  potency }], stats: Record<StatId, StatResult> }` for each party member. The party card shows
-  the statuses as badges; stat tooltips can read `stats`.
+- **Snapshot:** `snapshot.domains.stats.members[id]` = `{ statuses: StatusView[] /* { status, remaining, potency, shield? } */, stats: Record<StatId, StatResult> }` for each party member; `ActorView.statuses` carries the same `StatusView[]` for visible actors on the map (used by `describeTile`). The party card shows
+  the statuses as badges (including remaining `shield`); stat tooltips can read `stats`.
 - **Codex:** `STATS_DISCOVERIES` marks a status `seen` on `statusApplied`;
-  `ui/codex/renderers/status.tsx` shows its effect, stacking rule and whether it is harmful.
+  `ui/codex/renderers/status.tsx` shows its effect, stacking rule, resistance mode (when harmful), and whether it is harmful.
 - **Invariants:** `stats.values` (every stat finite, max HP ≥ 1) and `stats.parts` (known stat
-  ids with finite bases, known bundles, known statuses with whole turns above 0 and potency
-  above 0); `core.actors` checks HP and MP against the maxima from `statValue`.
+  ids with finite bases, known bundles, known statuses with whole turns above 0, potency
+  above 0, positive integer `shield` iff `def.shield === true` and omitted otherwise); `core.actors` checks HP and MP against the maxima from `statValue`.
 
 ### Rewards
 
@@ -2014,14 +2019,14 @@ As built in `src/sim/ai/` (ETH-009):
   outside rules (Contracts, "Shared conditions"). `paramSchema` arrives with the rules editor (M3). Since ETH-055
   the registries live in `registries.ts` and the hub fills them: the core lists
   (`CORE_CONDITIONS`, `CORE_RULE_ACTIONS`) first, then each domain's (Contracts).
-- **Walking the rules:** the actor's own rules, then `BASELINE_RULES`. A rule is taken if it is
+- **Walking the rules:** `rulesOf(actor)` walks `MONSTER_STATUS_RULES` ahead of `actor.ai.rules` for non-adventurers (`src/sim/combat/statusAi.ts`, ETH-199: `cond.feared → act.flee_fear`, then `cond.taunted → act.attack_taunter`, without altering saved `ai.rules`), then the actor's own rules, then `BASELINE_RULES` (for adventurers). A rule is taken if it is
   enabled, isn't a dropped goal, names a registered condition and rule action with good params,
   its condition holds, and its action resolves to a request that passes `validateAction`.
   A rule action whose condition held may return `{ skipped: string }` (`RuleSkipped`, ETH-094) to
   pass without acting while appending a note to the trace of whichever later rule fires.
   Anything else is skipped, never an error. `chooseRule` does the walk without side effects.
 - **Trace:** `ruleFired { actor, rule: RuleRef, condition, action, detail }`, where `RuleRef` is
-  `{ set: 'own' | 'baseline', index }` and `detail` reads "Explore: heading for unexplored ground
+  `{ set: 'status' | 'own' | 'baseline' | 'player', index, option? }` and `detail` reads "Explore: heading for unexplored ground
   6 turns away", with the condition's detail in brackets when it has one. The same is kept as
   `ai.memory.intent` for the party card, along with optional `goal?: Pos` (ETH-019) for the tile
   the actor is heading for or targeting (`pathAlong` endpoint for map-following/flee rules, or
@@ -3060,7 +3065,7 @@ critical service or extension seam is added.
 
 Unit tests verify paths the author had in mind, whereas cross-domain contract and property-based
 guards verify invariants across *all* registered kinds, domains, or states so future features fail
-fast instead of regressing silently. Apply and extend these six guards whenever building or
+fast instead of regressing silently. Apply and extend these guards whenever building or
 modifying a critical service in the categories below:
 
 | When adding or changing… | Required guard | Where to extend | Impact / Value |
@@ -3068,6 +3073,7 @@ modifying a critical service in the categories below:
 | Any **AI rule, condition, or scoring helper** that reads state with hidden/unidentified information (potions, scrolls, jewelry, traps, monsters, shrines, merchants) | **AI indistinguishability property test:** mutate hidden fields (`enchant`, `blessing`, `enchantments`) or swap same-category `def`s on `identified: false` items and assert `chooseRule` returns the identical `{ action, request }`. | `test/sim/enchantIdentify.test.ts` (or the feature's AI suite, e.g. `test/sim/salvage.test.ts` for the Field Salvage Kit rule, ETH-188) | **High / Very High** — prevents secret-peeking bugs in new AI domains |
 | Any **SimEvent, log formatter, highlight rule, chronicle rule, or drop payload** carrying a player-discoverable secret (`item`, unseen trap/encounter, etc.) | **Non-spoiling event / log / chronicle sweep:** run unidentified/secret event payloads through `describeEvent`, `highlightWhen`, `discoveriesOf`, and `CHRONICLE_TRACKER`, asserting zero `{ ref }` Codex links, zero real-name substrings, `highlight: undefined`, and `[]` discoveries/entries. | `test/ui/logText.test.ts` | **High / Very High** — blocks UI tooltip, highlight, and chronicle spoilers |
 | A new **`Effect['kind']`**, potency-scaled consumable, trait, shrine/fountain effect, or ranked enchantment trigger | **Exhaustive `Effect['kind']` potency contract:** `EFFECT_POTENCY_CASES: Record<EffectKind, () => void>` forces a TypeScript compile error until the new kind's `0.5×` / `1×` / `1.5×+` scaling is specified and tested. | `test/sim/stats.test.ts` | **High / High** — catches unscaled `ctx.potency` at compile time |
+| A new **`StatusResistMode`**, harmful/control status, or **`shield` status** | **Exhaustive `StatusResistMode` & shield invariants:** `STATUS_RESIST_CASES: Record<StatusResistMode, () => void>` covers every resist mode (`shorten` / `avoid`), the `STATUSES.all()` sweep checks resist metadata (`!harmful` omits `resist`; control statuses use `avoid`) and exercises resistance on every status, and invariant `stats.parts` enforces a positive integer `ActiveStatus.shield` iff `def.shield === true`. | `test/sim/stats.test.ts`, `src/sim/stats/index.ts` | **High / High** — catches control statuses missing `'avoid'` or malformed shields |
 | A new **content kind, Codex renderer, or non-`alwaysKnown` def** (items, statuses, monsters, enchantments, deities, omens, bounties) | **Codex discoverability / reachability check:** map the kind's real producer event(s) in `probesByKind` and verify every non-`alwaysKnown`, non-`hidden` entry yields `>= 1` discovery mark via `discoveriesOf`. | `test/ui/codex.test.tsx` | **Medium-High / High** — guarantees no entry stays permanently stuck at `???` |
 | Anything that sets an item's **`identified` flag** (loot, drops, monster carries) | **Secrecy property guard:** roll gear, potions and scrolls across every def and depth and assert `identified === false` for all of it, plain or not; the snapshot flag, name and `stateNote` of plain and hidden-property variants must be equal, with the type known or not; pickup, drop and sighting events and the AI's quaff and read choices must match too; a stack mixing blessings must look like a pure one. | `test/sim/identifySecrecy.test.ts`, `test/sim/consumableSecrecy.test.ts` | **High / High**: the flag never leaks what an item rolled |
 | A new **`ItemPropertyKind`** (or similar sparse optional field on `ItemInstance` / `RunState` used in equality or `canStack` checks) | **Canonical-value invariant test:** ensure `schema` rejects every default/no-op value (`0`, `true`, `[]`, `{}`, `'uncursed'`) and register it in `CANONICAL_REJECTED`. | `test/sim/itemProperties.test.ts` | **Medium / High** — prevents duplicate unstackable instances and save bloat |

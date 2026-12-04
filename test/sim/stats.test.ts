@@ -3,8 +3,8 @@
  * rules, the effect interpreter, triggers, turn hooks and invariants.
  */
 import { describe, expect, it } from 'vitest';
-import { bundleRefs, defineBundle, defineStatus } from '../../src/content';
-import type { EffectKind } from '../../src/content';
+import { bundleRefs, defineBundle, defineStatus, STATUSES, STATUS_KIND, statusResistMode } from '../../src/content';
+import type { EffectKind, StatusResistMode } from '../../src/content';
 import {
   addEntity,
   applyStatus,
@@ -14,6 +14,7 @@ import {
   checkInvariants,
   combatValue,
   createRun,
+  deserialize,
   exactText,
   detachBundles,
   discoveriesOf,
@@ -25,6 +26,7 @@ import {
   removeStatus,
   roundedText,
   runEffect,
+  serialize,
   snapshot,
   STAT_IDS,
   STAT_INFO,
@@ -448,9 +450,237 @@ describe('exhaustive Effect potency contract (ETH-131)', () => {
         expect(events.filter((e) => e.type === 'itemUncursed'), `uncurse @ ${potency}`).toHaveLength(expectedUncursed);
       }
     },
+    ward: () => {
+      for (const [potency, expected] of [[0.5, 5], [1, 10], [1.5, 15]] as const) {
+        const { state, hero, emit } = setup();
+        runEffect({ state, emit, self: hero.id, source: 'test', potency }, { kind: 'ward', amount: 10, turns: 8 });
+        expect(hero.stats?.statuses, `ward @ ${potency}`).toEqual([
+          { status: 'status.warded', remaining: 8, potency: 1, shield: expected },
+        ]);
+      }
+    },
   };
 
   for (const [kind, verify] of Object.entries(EFFECT_POTENCY_CASES)) {
     it(`honors ctx.potency for "${kind}"`, verify);
   }
+});
+
+describe('ETH-199 data statuses, ward stacking and shield invariants', () => {
+  it('heals with Renewing scaled by potency, and hurts with Burning and stacked Bleeding', () => {
+    const { state, hero } = setup();
+    hero.actor.hp = 10;
+    applyStatus(state, hero, 'status.renewing', 3, noop, 2);
+    const renewEvents = step(state, [], { decide: waitDecide });
+    expect(renewEvents.find((e) => e.type === 'healed')).toMatchObject({ actor: hero.id, amount: 2, source: 'status.renewing' });
+    expect(hero.actor.hp).toBe(12);
+    removeStatus(state, hero, 'status.renewing', noop);
+
+    applyStatus(state, hero, 'status.burning', 2, noop, 1, false);
+    const burnEvents = step(state, [], { decide: waitDecide });
+    expect(burnEvents.find((e) => e.type === 'damaged')).toMatchObject({ actor: hero.id, amount: 2, source: 'status.burning' });
+    expect(hero.actor.hp).toBe(10);
+    removeStatus(state, hero, 'status.burning', noop);
+
+    // Bleeding stacks up to 5.
+    for (let i = 0; i < 6; i++) applyStatus(state, hero, 'status.bleeding', 3, noop, 1, false);
+    expect(hero.stats?.statuses.filter((s) => s.status === 'status.bleeding')).toHaveLength(5);
+    const bleedEvents = step(state, [], { decide: waitDecide });
+    expect(bleedEvents.filter((e) => e.type === 'damaged' && e.source === 'status.bleeding')).toHaveLength(5);
+    expect(hero.actor.hp).toBe(5);
+  });
+
+  it('applies Chilled, Weakened, Exposed (stacking to 2), Fortified and Inspired modifiers', () => {
+    const { state } = setup();
+    const dummy = addDummy(state, 20, 100);
+    if (dummy.stats !== undefined) {
+      dummy.stats.base.damage = 5;
+      dummy.stats.base.armor = 5;
+      dummy.stats.base.accuracy = 2;
+    }
+
+    applyStatus(state, dummy, 'status.chilled', 4, noop, 1, false);
+    expect(statValue(state, dummy, 'speed')).toBe(70);
+
+    applyStatus(state, dummy, 'status.weakened', 4, noop, 1, false);
+    expect(statValue(state, dummy, 'damage')).toBe(3);
+
+    for (let i = 0; i < 3; i++) applyStatus(state, dummy, 'status.exposed', 4, noop, 1, false);
+    expect(dummy.stats?.statuses.filter((s) => s.status === 'status.exposed')).toHaveLength(2);
+    expect(statValue(state, dummy, 'armor')).toBe(3);
+
+    removeStatus(state, dummy, 'status.exposed', noop);
+    applyStatus(state, dummy, 'status.fortified', 4, noop, 2, false);
+    expect(statValue(state, dummy, 'armor')).toBe(7);
+
+    removeStatus(state, dummy, 'status.weakened', noop);
+    applyStatus(state, dummy, 'status.inspired', 4, noop, 2, false);
+    expect(statValue(state, dummy, 'accuracy')).toBe(4);
+    expect(statValue(state, dummy, 'damage')).toBe(7);
+  });
+
+  it('refreshes Ward keeping the stronger shield and longer duration, and absorbs effect damage', () => {
+    const { state, hero, emit, events } = setup();
+    runEffect({ state, emit, self: hero.id, source: 'test', potency: 1 }, { kind: 'ward', amount: 6, turns: 4 });
+    runEffect({ state, emit, self: hero.id, source: 'test', potency: 1 }, { kind: 'ward', amount: 10, turns: 2 });
+    runEffect({ state, emit, self: hero.id, source: 'test', potency: 1 }, { kind: 'ward', amount: 4, turns: 8 });
+    expect(hero.stats?.statuses).toEqual([{ status: 'status.warded', remaining: 8, potency: 1, shield: 10 }]);
+
+    // Full absorb: no damaged event, HP untouched.
+    hero.actor.hp = 20;
+    runEffect({ state, emit, self: hero.id, source: 'status.burning', potency: 1 }, { kind: 'damage', amount: 6 });
+    expect(hero.actor.hp).toBe(20);
+    expect(hero.stats?.statuses).toEqual([{ status: 'status.warded', remaining: 8, potency: 1, shield: 4 }]);
+    expect(events.filter((e) => e.type === 'damaged')).toHaveLength(0);
+    expect(events.at(-1)).toEqual({
+      type: 'shieldAbsorbed',
+      actor: hero.id,
+      status: 'status.warded',
+      amount: 6,
+      remaining: 4,
+      source: 'status.burning',
+    });
+
+    // Partial absorb: remaining 4 breaks, remaining 3 hits HP.
+    runEffect({ state, emit, self: hero.id, source: 'status.burning', potency: 1 }, { kind: 'damage', amount: 7 });
+    expect(hero.actor.hp).toBe(17);
+    expect(hero.stats?.statuses).toEqual([]);
+    expect(events.slice(-2)).toEqual([
+      { type: 'shieldAbsorbed', actor: hero.id, status: 'status.warded', amount: 4, remaining: 0, source: 'status.burning' },
+      { type: 'damaged', actor: hero.id, amount: 3, source: 'status.burning' },
+    ]);
+  });
+
+  it('enforces the shield pool invariant on ActiveStatus in stats.parts', () => {
+    const { state, hero, emit } = setup();
+    applyStatus(state, hero, 'status.warded', 5, emit, 1, false, undefined, 8);
+    const stats = hero.stats as NonNullable<Entity['stats']>;
+    stats.statuses[0] = { status: 'status.warded', remaining: 5, potency: 1, shield: 0 };
+    expect(checkInvariants(state)).toContainEqual(expect.stringMatching(/^\[stats\.parts\] .*shield status "status\.warded" with shield 0/));
+
+    stats.statuses = [{ status: 'status.hasted', remaining: 5, potency: 1, shield: 4 }];
+    expect(checkInvariants(state)).toContainEqual(expect.stringMatching(/^\[stats\.parts\] .*non-shield status "status\.hasted" with shield 4/));
+  });
+});
+
+describe('exhaustive StatusResistMode contract & status resist guards (ETH-199, §11.6)', () => {
+  const STATUS_RESIST_CASES: Record<StatusResistMode, () => void> = {
+    shorten: () => {
+      const { state, emit, events } = setup();
+      const dummy = addDummy(state, 20, 100);
+      if (dummy.stats !== undefined) dummy.stats.base.statusResist = 50;
+      const rngBefore = JSON.stringify(state.rng);
+
+      expect(applyStatus(state, dummy, 'status.poisoned', 4, emit)).toBe(true);
+      expect(events.at(-1)).toMatchObject({ type: 'statusApplied', status: 'status.poisoned', turns: 2, resisted: 2 });
+
+      // Never shortens below 1 turn, and draws nothing from RNG.
+      expect(applyStatus(state, dummy, 'status.chilled', 1, emit)).toBe(true);
+      const chillEvent = events.at(-1) as Extract<SimEventBody, { type: 'statusApplied' }>;
+      expect(chillEvent).toMatchObject({ type: 'statusApplied', status: 'status.chilled', turns: 1 });
+      expect(chillEvent.resisted).toBeUndefined();
+      expect(JSON.stringify(state.rng)).toBe(rngBefore);
+
+      // resistible = false bypasses shortening.
+      removeStatus(state, dummy, 'status.poisoned', noop);
+      expect(applyStatus(state, dummy, 'status.poisoned', 4, emit, 1, false)).toBe(true);
+      const nonResist = events.at(-1) as Extract<SimEventBody, { type: 'statusApplied' }>;
+      expect(nonResist.turns).toBe(4);
+      expect(nonResist.resisted).toBeUndefined();
+    },
+    avoid: () => {
+      // With high statusResist, even a 1-turn control status can be shrugged off whole (without leaving its `then` immunity).
+      let avoided = 0;
+      let landed = 0;
+      for (let seed = 1; seed <= 20; seed++) {
+        const s = createRun(CONFIG, seed);
+        const dummy = addDummy(s, 20, 100);
+        if (dummy.stats !== undefined) dummy.stats.base.statusResist = 75;
+        const evs: SimEventBody[] = [];
+        const ok = applyStatus(s, dummy, 'status.stunned', 1, (e) => evs.push(e));
+        if (ok) {
+          landed++;
+          expect(dummy.stats?.statuses).toEqual([{ status: 'status.stunned', remaining: 1, potency: 1 }]);
+        } else {
+          avoided++;
+          expect(evs).toEqual([{ type: 'statusResisted', actor: dummy.id, status: 'status.stunned', chance: 75 }]);
+          expect(dummy.stats?.statuses).toEqual([]);
+        }
+      }
+      expect(avoided).toBeGreaterThan(0);
+      expect(landed).toBeGreaterThan(0);
+
+      // Deterministic across runs with the same seed.
+      const runSeq = () => {
+        const s = createRun(CONFIG, 42);
+        const dummy = addDummy(s, 20, 100);
+        if (dummy.stats !== undefined) dummy.stats.base.statusResist = 50;
+        const results = Array.from({ length: 12 }, () => {
+          removeStatus(s, dummy, 'status.stunned', noop);
+          return applyStatus(s, dummy, 'status.stunned', 1, noop);
+        });
+        return { results, saved: serialize(s) };
+      };
+      expect(runSeq()).toEqual(runSeq());
+      expect(deserialize(runSeq().saved).seed).toBe(42);
+
+      // 0% resist draws nothing from RNG and always lands; resistible = false also skips RNG.
+      const zero = setup();
+      const rat = addDummy(zero.state, 20, 100);
+      const zeroRng = JSON.stringify(zero.state.rng);
+      expect(applyStatus(zero.state, rat, 'status.stunned', 1, zero.emit)).toBe(true);
+      expect(JSON.stringify(zero.state.rng)).toBe(zeroRng);
+
+      const nonResist = setup();
+      const target = addDummy(nonResist.state, 20, 100);
+      if (target.stats !== undefined) target.stats.base.statusResist = 75;
+      const nonResistRng = JSON.stringify(nonResist.state.rng);
+      expect(applyStatus(nonResist.state, target, 'status.stunned', 1, nonResist.emit, 1, false)).toBe(true);
+      expect(JSON.stringify(nonResist.state.rng)).toBe(nonResistRng);
+    },
+  };
+
+  for (const [mode, verify] of Object.entries(STATUS_RESIST_CASES)) {
+    it(`honors resist mode "${mode}"`, verify);
+  }
+
+  it('keeps resist metadata valid and exercises status resistance across all registered statuses', () => {
+    expect(STATUS_KIND.check?.([{ ...STATUSES.get('status.hasted'), resist: 'avoid' }])).toEqual([
+      'status "status.hasted" sets resist="avoid" on a helpful status',
+    ]);
+
+    for (const def of STATUSES.all()) {
+      if (!def.harmful) {
+        expect(def.resist, `${def.id} is helpful and must not set resist`).toBeUndefined();
+      }
+      if (def.harmful && (def.disables !== undefined || def.immobilizes === true || def.behavior !== undefined)) {
+        expect(statusResistMode(def), `${def.id} is harmful control and should use avoid`).toBe('avoid');
+      }
+
+      if (def.id.includes('test_')) continue;
+      if (!def.harmful) {
+        const { state, emit, events } = setup();
+        const dummy = addDummy(state, 20, 100);
+        if (dummy.stats !== undefined) dummy.stats.base.statusResist = 75;
+        expect(applyStatus(state, dummy, def.id, 4, emit), def.id).toBe(true);
+        expect(events.some((e) => e.type === 'statusResisted'), def.id).toBe(false);
+        expect(events.find((e) => e.type === 'statusApplied'), def.id).toMatchObject({ turns: 4 });
+      } else if (statusResistMode(def) === 'shorten') {
+        const { state, emit, events } = setup();
+        const dummy = addDummy(state, 20, 100);
+        if (dummy.stats !== undefined) dummy.stats.base.statusResist = 75;
+        expect(applyStatus(state, dummy, def.id, 4, emit), def.id).toBe(true);
+        expect(events.find((e) => e.type === 'statusApplied'), def.id).toMatchObject({ turns: 1, resisted: 3 });
+      } else {
+        const { state, emit, events } = setup();
+        const dummy = addDummy(state, 20, 100);
+        if (dummy.stats !== undefined) dummy.stats.base.statusResist = 75;
+        for (let i = 0; i < 20; i++) {
+          removeStatus(state, dummy, def.id, noop);
+          applyStatus(state, dummy, def.id, 1, emit);
+        }
+        expect(events.some((e) => e.type === 'statusResisted' && e.by === undefined && e.chance === 75), def.id).toBe(true);
+      }
+    }
+  });
 });

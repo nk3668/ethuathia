@@ -71,7 +71,7 @@ function throwOnce(target: EntityId, index = 0) {
 describe('stun status', () => {
   it('is content that passes the game checks, with the fields that make it a stun', () => {
     expect(checkGame()).toEqual([]);
-    expect(STATUSES.get(STUNNED)).toMatchObject({ harmful: true, disables: true, then: { status: STEADIED, turns: 6 }, blockedBy: [STEADIED] });
+    expect(STATUSES.get(STUNNED)).toMatchObject({ harmful: true, resist: 'avoid', disables: true, then: { status: STEADIED, turns: 6 }, blockedBy: [STEADIED] });
     expect(STATUSES.get(STEADIED).harmful).toBe(false);
     expect(STATUSES.get(HOBBLED).bundle.modifiers).toEqual([{ stat: 'speed', op: 'mul', value: 0.6 }]);
   });
@@ -121,7 +121,7 @@ describe('stun status', () => {
   it('takes a stunned adventurer’s turn too, even a possessed one, and its queued action with it', () => {
     const { state, hero: h } = setup({});
     step(state, [{ type: 'possess', actor: h.id }]);
-    applyStatus(state, h, STUNNED, 2, () => undefined);
+    applyStatus(state, h, STUNNED, 2, () => undefined, 1, false);
     h.actor.queued = { id: 'wait' };
     const events = step(state, [], {});
     expect(types(events, 'turnLost').filter((e) => e.actor === h.id)).toHaveLength(1);

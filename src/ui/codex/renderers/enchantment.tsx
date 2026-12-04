@@ -27,6 +27,8 @@ function effectSummary(effect: Effect): string {
       return effect.scope === 'all' ? 'identifies all carried items' : 'identifies an item';
     case 'uncurse':
       return effect.scope === 'all' ? 'uncurses all items' : 'uncurses worn gear';
+    case 'ward':
+      return `grants Warded (${effect.amount} shield, ${effect.turns} turns)`;
   }
 }
 
