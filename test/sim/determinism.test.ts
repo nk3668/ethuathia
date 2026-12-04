@@ -121,8 +121,9 @@ describe('determinism', () => {
     // Four setTactics commands (role and focus; formation; habits; role again) make five tacticsSet events.
     expect(all.filter((e) => e.type === 'tacticsSet')).toHaveLength(5);
     expect(all.some((e) => e.type === 'turnedBack' && e.reason === 'ordered')).toBe(true);
-    // The run goes down the stairs, building a floor mid-run (seed 3: the party finds them within the steps).
-    expect(all.some((e) => e.type === 'floorEntered' && e.firstVisit)).toBe(true);
+    // Some run goes down the stairs, building a floor mid-run (which seeds find them within the steps depends on the loot they pick up).
+    const descends = (seed: number) => play(createRun(CONFIG, seed), 0, STEPS).events.flat().some((e) => e.type === 'floorEntered' && e.firstVisit);
+    expect(SEEDS.some(descends)).toBe(true);
     // A command changes the run: the same seed without them ends somewhere else.
     const quiet = createRun(CONFIG, 3);
     for (let i = 0; i < STEPS; i++) step(quiet, []);

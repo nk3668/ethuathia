@@ -1,5 +1,5 @@
 /** Log wording for the combat domain's events (`src/sim/combat/`). One entry per event type. */
-import { findDef, MONSTERS } from '../../../content';
+import { findDef, ITEMS, MONSTERS } from '../../../content';
 import { HIGHLIGHT_OOD_ID, isNearDeathBlow } from '../../../sim';
 import type { CombatEvent, DroppedLoot, EntityId, EventNames } from '../../../sim';
 import { defineHighlight, mention } from './types';
@@ -57,6 +57,11 @@ function boltName(def: string): string {
   return (MONSTERS.has(def) ? MONSTERS.get(def).bolt?.name : undefined) ?? 'bolt';
 }
 
+/** A ranged weapon's name for the log ("Shortbow"; item names carry no article in the log). */
+function weaponName(def: string): string {
+  return ITEMS.has(def) ? ITEMS.get(def).name : 'a ranged weapon';
+}
+
 export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
   attacked: {
     category: 'combat',
@@ -65,9 +70,9 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
     highlightWhen: isNearDeathBlow,
     text: (e, nameOf) => [
       ...who(e.actor, e.actorDef, nameOf, true, e.names),
-      ' hits ',
+      e.weapon === undefined ? ' hits ' : ' shoots ',
       ...who(e.target, e.targetDef, nameOf, false, e.names),
-      e.ranged === true ? ` with a ${boltName(e.actorDef)}` : '',
+      e.weapon !== undefined ? ` with ${weaponName(e.weapon)}` : e.ranged === true ? ` with a ${boltName(e.actorDef)}` : '',
       ` for ${e.damage} (${e.hp}/${e.maxHp} HP left).`,
     ],
   },
@@ -75,9 +80,9 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
     category: 'combat',
     text: (e, nameOf) => [
       ...who(e.actor, e.actorDef, nameOf, true, e.names),
-      ' misses ',
+      e.weapon === undefined ? ' misses ' : ' shoots at ',
       ...who(e.target, e.targetDef, nameOf, false, e.names),
-      e.ranged === true ? ` with a ${boltName(e.actorDef)}` : '',
+      e.weapon !== undefined ? ` with ${weaponName(e.weapon)} and misses` : e.ranged === true ? ` with a ${boltName(e.actorDef)}` : '',
       '.',
     ],
   },

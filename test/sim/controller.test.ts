@@ -327,7 +327,8 @@ describe('Lorekeeper supplies', () => {
   it('carry one Thunderpod and one Hobbling tar, known on sight and marked as kit', () => {
     const state = createRun({ party: [{ name: 'Orla', classId: 'class.lorekeeper', raceId: 'race.human' }], floorText: HALL, depth: 1, monsters: false }, 3);
     const lore = getEntity(state, state.party[0] as EntityId);
-    const pack = lore.inventory?.items ?? [];
+    // The pack also holds the spare staff of its kit (ETH-208); the supplies are everything that is not gear.
+    const pack = (lore.inventory?.items ?? []).filter((i) => ITEMS.get(i.def).gear === undefined);
     expect(pack.map((i) => i.def).sort()).toEqual([TAR, POD].sort());
     for (const item of pack) {
       expect(item.kit).toBe(true);

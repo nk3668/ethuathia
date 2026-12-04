@@ -10,7 +10,7 @@
  */
 import { clonePlain, Grid, Rng } from '../../core';
 import type { Pos } from '../../core';
-import { isJunk } from '../../content';
+import { gearSlots, isJunk } from '../../content';
 import { addEntity, getEntity, getFloor } from '../entities';
 import type { Emit } from '../events';
 import { fieldOfView } from '../perception';
@@ -21,7 +21,7 @@ import { appearanceName, isItemIdentified, isTypeIdentified } from './identify';
 import { addToStacks, canStack, itemDef, itemWeight, stackSize, takePart } from './instance';
 import { drawHidden, hiddenCounts, isSecretConsumable, mergeHidden, setHiddenCounts } from './mix';
 import type { InventoryPart, ItemInstance } from './instance';
-import { upgradeSlot } from './equipment';
+import { upgradeSlot, weaponKindOf } from './equipment';
 import { unitValue } from './value';
 
 /** An item as the party last saw it on a tile. A copy, so it goes stale when the real one changes. */
@@ -150,6 +150,17 @@ export function takeFromInventory(entity: Entity, index: number, qty: number, st
 }
 
 /**
+ * A kit main-hand weapon carried as the spare of the other kind (ETH-208): the sling beside a worn
+ * staff, the staff beside a worn sling. Never dropped, so a Range pick change can always swap to it.
+ * A kit weapon replaced by one of its own kind is plain baggage again.
+ */
+function isSpareKitGear(entity: Entity, item: ItemInstance): boolean {
+  if (item.kit !== true || !gearSlots(itemDef(item)).includes('mainHand')) return false;
+  const worn = entity.inventory?.equipped?.mainHand;
+  return worn !== undefined && weaponKindOf(worn) !== weaponKindOf(item);
+}
+
+/**
  * Pack entries that can be dropped to lighten the load: anything with weight that isn't a relic.
  * Returned as indices into the pack.
  */
@@ -157,7 +168,7 @@ export function droppableIndices(entity: Entity): number[] {
   const out: number[] = [];
   inventoryOf(entity).forEach((item, i) => {
     const def = itemDef(item);
-    if (def.weight > 0 && def.category !== 'relic') out.push(i);
+    if (def.weight > 0 && def.category !== 'relic' && !isSpareKitGear(entity, item)) out.push(i);
   });
   return out;
 }
@@ -181,7 +192,7 @@ function firstToDrop(entries: readonly DropCandidate[]): number | null {
 function candidates(state: RunState, entity: Entity): DropCandidate[] {
   return inventoryOf(entity).map((item) => {
     const def = itemDef(item);
-    const droppable = def.weight > 0 && def.category !== 'relic';
+    const droppable = def.weight > 0 && def.category !== 'relic' && !isSpareKitGear(entity, item);
     return { value: unitValue(state, item), weight: droppable ? def.weight : 0, qty: item.qty };
   });
 }

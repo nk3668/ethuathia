@@ -340,7 +340,7 @@ export const RANGE_FRONT_LINE = defineTactic({
 export const RANGE_BACK_LINE = defineTactic({
   id: 'tactic.back_line',
   name: 'Back line',
-  description: 'Prefers to engage from a few tiles back, behind whoever holds the front.',
+  description: 'Prefers to engage from a few tiles back, behind whoever holds the front. Wields a ranged weapon if it has one and shoots from there.',
   hint: 'Fights from behind the shields.',
   tags: [],
   axis: 'range',

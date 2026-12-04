@@ -15,7 +15,8 @@ import { addToInventory, ensureInventory } from './inventory';
 import { identifyType } from './identify';
 import { itemDef, newItem } from './instance';
 import type { ItemInstance } from './instance';
-import { slotFor } from './equipment';
+import { slotFor, weaponKindOf } from './equipment';
+import type { WeaponKind } from './equipment';
 
 /** The enchantment level a Smithy kit upgrade (`enchant` start perk, ETH-159) gives a kit piece. */
 export const KIT_ENCHANT_LEVEL = 1;
@@ -52,6 +53,11 @@ export interface KitExtras {
   readonly trinket?: boolean;
   /** The Forge Stamp worked into the kit (`stamps` start perk, resolved per adventurer). */
   readonly stamp?: StampId;
+  /**
+   * Which main-hand weapon to wear when the kit holds a ranged and a melee one (ETH-208): the kind the
+   * adventurer's Range pick wants. The other is carried in the pack. Default melee.
+   */
+  readonly wield?: WeaponKind;
 }
 
 /**
@@ -65,6 +71,7 @@ export function kitIdsFor(classId: string, extras: KitExtras = {}): string[] {
   const swap = (id: string): string => {
     if (def?.kitUpgrade === undefined) return id;
     if (id === pieces.weapon && extras.tier?.includes('weapon') === true) return def.kitUpgrade.weapon ?? id;
+    if (id === pieces.ranged && extras.tier?.includes('weapon') === true) return def.kitUpgrade.ranged ?? id;
     if (id === pieces.defense && extras.tier?.includes('defense') === true) return def.kitUpgrade.defense ?? id;
     return id;
   };
@@ -83,10 +90,19 @@ export function kitIdsFor(classId: string, extras: KitExtras = {}): string[] {
 export function giveKit(entity: Entity, classId: string, enchant: readonly StartEnchantPiece[] = [], extras: KitExtras = {}): string[] {
   const worn: string[] = [];
   let defenseDone = false;
+  const ids = kitIdsFor(classId, extras);
+  // A kit may hold a ranged and a melee main-hand weapon (ETH-208): one is worn, the other carried (kit-marked, so never dropped or sold).
+  const mains = ids.filter((id) => ITEMS.has(id) && weaponKindOf(newItem(id)) !== null);
+  const spare = mains.length > 1 ? mains.find((id) => weaponKindOf(newItem(id)) !== (extras.wield ?? 'melee')) : undefined;
   const stamp = extras.stamp !== undefined && isStampId(extras.stamp) ? STAMPS[extras.stamp] : undefined;
-  for (const id of kitIdsFor(classId, extras)) {
+  for (const id of ids) {
     if (!ITEMS.has(id)) throw new Error(`Class "${classId}" kit names unknown item "${id}"`);
     const item = newKitItem(id);
+    if (id === spare) {
+      addToInventory(entity, item);
+      worn.push(id);
+      continue;
+    }
     const slot = slotFor(entity, item);
     const equipped = (ensureInventory(entity).equipped ??= {});
     if (slot === null || equipped[slot] !== undefined) throw new Error(`Class "${classId}" kit item "${id}" has no free slot`);

@@ -9,6 +9,7 @@ import { newAiPart } from './ai/types';
 import { initDomains } from './domains';
 import { giveCrate } from './items/crate';
 import { identifyType } from './items/identify';
+import { preferredWeaponKind } from './items/equipment';
 import { giveKit, giveStock, knowKinds } from './items/kit';
 import { actorAt, addEntity, addFloor, featureAt, getFloor } from './entities';
 import { buildDungeon, DEFAULT_FLOOR_TYPE, planFloor, resolveRunDepth } from './floors';
@@ -102,6 +103,7 @@ export function createRun(config: RunConfig, seed: number): RunState {
       ...(config.kitTier === undefined ? {} : { tier: config.kitTier }),
       ...(config.trinket === true ? { trinket: true } : {}),
       ...(stamp === undefined ? {} : { stamp }),
+      wield: preferredWeaponKind(entity) ?? 'melee',
     });
     for (const id of worn) identifyType(state, id);
     // The class's consumable supplies (ETH-195): one of each, known on sight and never sold.

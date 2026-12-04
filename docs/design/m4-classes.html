@@ -148,7 +148,7 @@ td.code { white-space: nowrap; font: 12px var(--mono); color: var(--muted); }
     <h2 id="ranged-h">Ranged weapons from the first floor (ETH-208)</h2>
     <p class="sub">The Back line needs something to do from the rear at level 1, before any ability or spell is off cooldown or affordable. A ranged weapon is that basic attack: always there, no cooldown, no MP.</p>
     <div class="cols">
-      <div class="card"><h3>Decided: in the main hand, no ammunition</h3><ul id="ranged-rules" style="font-size:13px"></ul></div>
+      <div class="card"><h3>Decided: in the main hand, no ammunition, swapped by Range pick</h3><ul id="ranged-rules" style="font-size:13px"></ul></div>
       <div class="card"><h3>Who carries what at level 1</h3><div class="mini" id="ranged-kits"></div></div>
     </div>
   </section>
@@ -213,7 +213,7 @@ const QUESTIONS = [
   ['Mastery past 40: +1 max HP per level.', 'To every adventurer of the class, no cap (ETH-088).'],
   ['Push back goes in the ability engine; ground zones are a new item.', 'Push back is an ETH-037 effect kind. Zones are ETH-209, for the Warlord’s banner and the Mistcaller’s spring.'],
   ['Guarded joins the status list.', 'A guard takes the blows aimed at an adjacent ally (ETH-199, Gemini).'],
-  ['Ranged weapons go in the main hand, with no ammunition.', 'Not a separate slot: a bow is a real trade against a melee weapon, and a two-handed bow leaves no hand for a shield (ETH-208, wave 1).'],
+  ['Ranged weapons go in the main hand, with no ammunition.', 'Not a separate slot: a bow is a real trade against a melee weapon, and a two-handed bow leaves no hand for a shield. Adventurers carry both kinds and wield the one their Range pick wants (ETH-208, wave 1).'],
 ];
 const GAPS = [
   ['The Healer can’t heal an ally', 'Mend and Mending Circle (Lorekeeper), Field Bandage (Outrider), Spring Rain (Mistcaller)'],
@@ -287,15 +287,16 @@ const RANGED_RULES = [
   '<b>No ammunition.</b> Shots are unlimited, as an idle game should be.',
   '<b>Two base types to start</b>, both scaling with Finesse: a sling (one-handed, so a shield still fits; range 4, weak) and a shortbow (two-handed; range 6). A crossbow or javelins can come later as content.',
   '<b>Same rolls as melee</b> (hit chance, damage, armor). Line of fire is sight plus range, as monster bolts use.',
-  '<b>Up close</b> (default for the spec): a point-blank shot at −2 accuracy. Back line and Keep away step back first when they can. No weapon swapping; a sidearm habit could come later.',
-  '<b>Auto-equip keeps the kind that fits the Range pick</b>: Back line and Keep away keep a ranged weapon, Front line a melee one. It never trades one for the other on raw stats.',
+  '<b>Up close:</b> a point-blank shot at −2 accuracy. Back line and Keep away step back first when they can.',
+  '<b>Carry both, wield by Range pick</b> (Nate): an adventurer can carry a ranged and a melee weapon. Back line and Keep away wield the ranged one, Front line and Close support the melee one. Changing the pick swaps weapons on the adventurer’s next turn; the AI never swaps on its own mid-fight (a sidearm habit could come later). Spare kit weapons are never dropped or sold.',
+  '<b>Never a bow over a shield:</b> the AI never takes up a two-handed bow while wearing a shield; a one-handed sling fits beside one.',
   '<b>Found in the dungeon from floor 1</b>, so an off-class Back-line pick can arm itself. Possessed firing comes with the target picker (ETH-206); proficiencies with ETH-035.',
 ];
 const RANGED_KITS = [
-  ['Lorekeeper', 'A sling instead of its staff. The staff’s +2 MP moves to its trinket, so its MP is unchanged. Shoots while Mend is on cooldown.'],
-  ['Outrider', 'A shortbow instead of its knife. Aimed Shot builds on it.'],
+  ['Lorekeeper', 'Carries a sling and its staff. Its default Back line wields the sling, so it shoots while Mend is on cooldown. Its MP comes from Wits and is unchanged. With the Smithy’s Enchant perk a +1 sling is Honed (+1 damage) where the staff was Channeled (+2 MP): accepted for now, looked at in ETH-146.'],
+  ['Outrider', 'Carries a shortbow and its knife. Its default is neutral (Front line), so it wields the knife until set to Back line or Keep away. Aimed Shot needs the bow in hand, so ETH-038 settles its default.'],
   ['Mistcaller', 'Settled in ETH-198: a sling for when MP runs low, or a staff.'],
-  ['Vanguard, Reaver', 'Melee kits as today: they are front-line classes. Either can pick up a bow.'],
+  ['Vanguard, Reaver', 'Melee kits as today: they are front-line classes. A bow found in the dungeon goes in the pack and is wielded if the player picks Back line or Keep away (a sling beside a shield; never a bow over one).'],
 ];
 const CONDS = [
   'own HP below X%', 'an ally (or N allies) within R below X%', 'N or more foes within R of the target or caster',
