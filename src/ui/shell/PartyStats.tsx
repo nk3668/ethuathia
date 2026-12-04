@@ -2,17 +2,11 @@ import { ATTRIBUTE_IDS, attributeDef, attributeDefId, CLASSES, STATUSES, statusR
 import type { AttributeId } from '../../content';
 import { groupLabel, groupStatParts, roundedText, STAT_IDS, STAT_INFO } from '../../sim';
 import type { EntityId, LevelView, MemberStatsView } from '../../sim';
-import { attributeEffectText, growthLine, xpSourcesText } from '../codex/attributeText';
+import { attributeEffectText, growthLine, signed, xpSourcesText } from '../codex/attributeText';
 import { Bar, Tooltip } from '../kit';
 import { useSimStore } from '../stores/simStore';
 import styles from './PartyColumn.module.css';
 import { contentName } from './text';
-
-/** A number as a signed contribution: "+6", "−1", "+0.5". */
-function signed(value: number): string {
-  const rounded = Math.round(value * 100) / 100;
-  return `${rounded < 0 ? '−' : '+'}${Math.abs(rounded)}`;
-}
 
 export interface PartyColumnProps {
   /** One line per member (number, name, HP) instead of the full card. */
@@ -108,7 +102,7 @@ function attributeChips(view: MemberStatsView | undefined): AttributeChip[] {
         if (part.source.id === source && part.op === 'add') total += part.value;
       }
       // Fractional formulas (ETH-177) leave float dust where the two scaling parts cancel.
-      if (Math.round(total * 100) !== 0) {
+      if (Math.round(total * 1000) !== 0) {
         adds.push(`${STAT_INFO[stat].label} ${signed(total)}${STAT_INFO[stat].percent === true ? '%' : ''}`);
         const text = roundedText(stat, view.stats[stat].raw);
         if (text.includes('rounded')) totals.push(`${STAT_INFO[stat].label} ${text}`);

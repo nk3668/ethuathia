@@ -24,6 +24,22 @@ export interface AttributeFormula {
   readonly attribute: AttributeId;
   readonly perPoint: number;
   readonly from: number;
+  /** The lowest this row's contribution can be: 0 keeps a low attribute from subtracting (Grit below 14 takes no armor off gear). */
+  readonly min?: number;
+}
+
+/** What `f` adds to its stat at attribute value `value`: `(value - from) * perPoint`, not below `f.min`. */
+export function formulaValue(f: AttributeFormula, value: number): number {
+  const raw = (value - f.from) * f.perPoint;
+  return f.min === undefined ? raw : Math.max(f.min, raw);
+}
+
+/**
+ * The lowest attribute value at which `f` rounds to `points` in combat (ETH-181 rounds half up),
+ * for tooltips: Grit 18 for the first point of armor, 26 for the second. Needs a positive `perPoint`.
+ */
+export function attributeForPoints(f: AttributeFormula, points: number): number {
+  return Math.ceil(f.from + (points - 0.5) / f.perPoint - 1e-9);
 }
 
 /**
@@ -38,13 +54,16 @@ export const DAMAGE_FORMULA: AttributeFormula = { stat: 'damage', attribute: UNA
  * Every stat each attribute derives, in tooltip order. A starting Human Vanguard (Brawn 12,
  * Finesse 10, Wits 5, Grit 14) gets 33 max HP, 5 MP, 2 accuracy and evasion, 2 damage, 24 carry.
  *
- * Pricing (ETH-177): a point of Brawn (through a mace or axe), of Finesse (through a sword or
+ * Pricing (ETH-177, ETH-182): a point of Brawn (through a mace or axe), of Finesse (through a sword or
  * dagger) and of Grit is worth about the same in a fight. Finesse also feeds accuracy and
- * evasion, so those pay less per point than damage does, and Grit pays 4.5 HP a point.
+ * evasion, so those pay less per point than damage does, and Grit pays 4.5 HP a point and, past 14, 0.125 armor.
  */
 export const ATTRIBUTE_FORMULAS: readonly AttributeFormula[] = [
   { stat: 'hp', attribute: 'grit', perPoint: 4.5, from: 8 },
   { stat: 'hp', attribute: 'brawn', perPoint: 0.5, from: 0 },
+  // Armor (ETH-182): Grit toughens past 14, 1 armor at Grit 18 and 2 at 26 once rounded in combat.
+  // It never goes below 0, so a frail class loses nothing of its gear's armor.
+  { stat: 'armor', attribute: 'grit', perPoint: 0.125, from: 14, min: 0 },
   { stat: 'mp', attribute: 'wits', perPoint: 1, from: 0 },
   { stat: 'accuracy', attribute: 'finesse', perPoint: 0.3, from: 5 },
   { stat: 'evasion', attribute: 'finesse', perPoint: 0.3, from: 5 },
@@ -143,7 +162,7 @@ export const PROVIDER_ATTRIBUTES: StatProvider = {
     if (formulas === undefined || !hasAttributes(entity)) return;
     for (const f of formulas) {
       const value = attributeValue(entity, f.attribute);
-      sink('add', (value - f.from) * f.perPoint, attributeDefId(f.attribute), `${attributeDef(f.attribute).name} ${value}`);
+      sink('add', formulaValue(f, value), attributeDefId(f.attribute), `${attributeDef(f.attribute).name} ${value}`);
     }
   },
 };

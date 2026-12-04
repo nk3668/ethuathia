@@ -4,12 +4,19 @@
  */
 import { ATTRIBUTE_IDS, attributeDef, expectedGrowth, ITEMS } from '../../content';
 import type { AttributeGrowth, AttributeId } from '../../content';
-import { formulasFor, KILL_SHARE_RADIUS, STAT_INFO, XP_PER_DEPTH, XP_PER_THREAT } from '../../sim';
+import type { AttributeFormula } from '../../sim';
+import { attributeForPoints, formulasFor, KILL_SHARE_RADIUS, STAT_INFO, XP_PER_DEPTH, XP_PER_THREAT } from '../../sim';
+/** For a floored fractional row, how it rounds in combat: " (rounded in combat: 1 at 18, 2 at 26)". */
+function stepText(f: AttributeFormula): string {
+  if (f.min !== 0 || Number.isInteger(f.perPoint)) return '';
+  return ` (rounded in combat: 1 at ${attributeForPoints(f, 1)}, 2 at ${attributeForPoints(f, 2)})`;
+}
+
 /** "Max HP +1 per point; Damage +0.5 per point above 10", for the core stats (`skills` false) or the skills. */
 function formulaText(attribute: AttributeId, skills: boolean): string {
   return formulasFor(attribute)
     .filter((f) => (STAT_INFO[f.stat].percent === true) === skills)
-    .map((f) => `${STAT_INFO[f.stat].label} +${f.perPoint}${skills ? '%' : ''} per point${f.from > 0 ? ` above ${f.from}` : ''}`)
+    .map((f) => `${STAT_INFO[f.stat].label} +${f.perPoint}${skills ? '%' : ''} per point${f.from > 0 ? ` above ${f.from}` : ''}${stepText(f)}`)
     .join('; ');
 }
 
@@ -83,4 +90,10 @@ export const SUPPLIES_HINT =
 /** A class kit as a list: "Oak cudgel, Round shield". Unknown ids show as their id. */
 export function kitLine(kit: readonly string[]): string {
   return kit.map((id) => (ITEMS.has(id) ? ITEMS.get(id).name : id)).join(', ');
+}
+
+/** A number as a signed contribution: "+6", "−1", "+0.5". */
+export function signed(value: number): string {
+  const rounded = Math.round(value * 1000) / 1000;
+  return `${rounded < 0 ? '−' : '+'}${Math.abs(rounded)}`;
 }
