@@ -1,4 +1,4 @@
-/**
+﻿/**
  * What the tactics did in a run (ETH-165), counted from the events the harness already reads and
  * summed over a report: the decisions each option caused (the numbers behind the tooltip hit
  * counts, via `tallyOptionHits`), fleeing and escaping, control landed on foes, and deaths far from
@@ -13,12 +13,16 @@
  * - **Flee episode**: a run of `act.flee` / `act.hold_position` decisions by one adventurer. It
  *   *starts* at the first, and ends at their next decision: a fight action is a *return to the
  *   fight*, anything else (exploring, resting, ...) an *escape*, and a death during it a *catch*.
+ *   Urgent one-turn rules that can fire mid-flight (quaff, back off, ability, ration, drop) are
+ *   neutral: they neither end an episode nor start one.
+ * - **Rest episode**: a run of `act.rest` decisions by one adventurer from the recovery rules
+ *   (`cond.recovering`, `cond.cycle_blocked`, `cond.cycle_blocked_leaving`): one count per rest, not per turn.
  * - **Isolated death**: a member who fell while another was alive on the party but none was within
  *   the formation's leash (`cohesionOfPicks`, same floor). The last survivor's death isn't one.
  */
 import { STATUSES, TACTICS } from '../../src/content';
 import { cohesionOfPicks, tallyOptionHits } from '../../src/sim';
-import type { OptionHits, SimEvent, Snapshot } from '../../src/sim';
+import type { FloorId, OptionHits, SimEvent, Snapshot } from '../../src/sim';
 import type { SeedResult } from './runner';
 
 /** Flee episodes and what they came to. */
@@ -29,7 +33,7 @@ export interface FleeMetrics {
   catches: number;
   /** Flee steps that took the tie-break toward an ally or the stairs up (ETH-154). */
   toward: number;
-  /** Rests after fleeing the same trouble over and over (ETH-189). */
+  /** Rest episodes after fleeing the same trouble over and over, or with nowhere else to go (ETH-189, ETH-154). */
   rests: number;
 }
 
@@ -57,6 +61,8 @@ export interface TacticsMetrics {
   flee: FleeMetrics;
   control: ControlMetrics;
   isolatedDeaths: number;
+  /** Set when `--rules` replaced every entity's rules, so the tactic rule rows never ran and the counts above are not live. */
+  rulesReplaced?: true;
 }
 
 /** Decisions that go back to fighting: ending a flee episode with one of these is a return to the fight. */
@@ -67,7 +73,15 @@ export const FIGHT_ACTIONS: ReadonlySet<string> = new Set([
   'act.disable_foe',
   'act.soften_target',
   'act.finish_wounded',
+  'act.charge',
+  'act.guard_front',
 ]);
+
+/** Urgent rules that can fire for a turn while an adventurer is still fleeing: they leave a flee episode as it was. */
+const NEUTRAL_ACTIONS: ReadonlySet<string> = new Set(['act.quaff_healing', 'act.back_off', 'act.use_ability', 'act.eat_ration', 'act.drop_lowest']);
+
+/** The conditions whose `act.rest` is a rest after fleeing (see `engine.ts`). */
+const REST_CONDITIONS: ReadonlySet<string> = new Set(['cond.recovering', 'cond.cycle_blocked', 'cond.cycle_blocked_leaving']);
 
 const FLEE_ACTIONS: ReadonlySet<string> = new Set(['act.flee', 'act.hold_position']);
 
@@ -99,11 +113,16 @@ export class TacticsTracker {
   private readonly flee = zeroFlee();
   private readonly control = zeroControl();
   private readonly fleeing = new Set<number>();
+  private readonly resting = new Set<number>();
+  /** Where each party member is now: `record` keeps it current through a batch of events, since one step moves everyone. */
+  private readonly where = new Map<number, { floor: FloorId; pos: { x: number; y: number } }>();
   private readonly fallen = new Set<number>();
   private isolatedDeaths = 0;
 
-  constructor(start: Snapshot) {
+  /** `rulesReplaced`: the run played its own rule list (`--rules cautious`) instead of the baseline plus tactic rows. */
+  constructor(start: Snapshot, private readonly rulesReplaced = false) {
     this.party = new Set(start.party.map((m) => m.id));
+    for (const m of start.party) this.where.set(m.id, { floor: m.floor, pos: { ...m.pos } });
     for (const m of start.party) {
       const picks = m.tactics;
       if (picks === null) continue;
@@ -117,6 +136,11 @@ export class TacticsTracker {
   record(events: readonly SimEvent[], before: Snapshot): void {
     this.hits = tallyOptionHits(this.hits, events);
     for (const e of events) {
+      if (e.type === 'moved') this.moveTo(e.actor, undefined, e.to);
+      else if (e.type === 'swapped') {
+        this.moveTo(e.actor, undefined, e.to);
+        this.moveTo(e.other, undefined, e.from);
+      } else if (e.type === 'tookStairs') this.moveTo(e.actor, e.to, e.pos);
       if (e.type === 'ruleFired' && this.party.has(e.actor)) this.fired(e);
       else if (e.type === 'statusApplied' && !this.party.has(e.actor)) this.applied(e.status, e.turns);
       else if (e.type === 'turnLost' && !this.party.has(e.actor)) this.control.foeTurnsLost++;
@@ -125,19 +149,31 @@ export class TacticsTracker {
     }
   }
 
+  private moveTo(id: number, floor: FloorId | undefined, pos: { x: number; y: number }): void {
+    const at = this.where.get(id);
+    if (at !== undefined) this.where.set(id, { floor: floor ?? at.floor, pos: { ...pos } });
+  }
+
   private fired(e: Extract<SimEvent, { type: 'ruleFired' }>): void {
     for (const note of e.skipped ?? []) {
       const id = this.names.get(note.slice(0, Math.max(0, note.indexOf(': '))));
       if (id !== undefined) this.fallbacks[id] = (this.fallbacks[id] ?? 0) + 1;
     }
     if (e.action === 'act.soften_target') this.control.softens++;
-    if (e.condition === 'cond.recovering' && e.action === 'act.rest') this.flee.rests++;
+    if (e.action === 'act.rest' && REST_CONDITIONS.has(e.condition)) {
+      if (!this.resting.has(e.actor)) {
+        this.resting.add(e.actor);
+        this.flee.rests++;
+      }
+    } else this.resting.delete(e.actor);
     if (FLEE_ACTIONS.has(e.action)) {
       if (!this.fleeing.has(e.actor)) {
         this.fleeing.add(e.actor);
         this.flee.starts++;
       }
       if (e.action === 'act.flee' && e.detail.includes('fleeing toward')) this.flee.toward++;
+    } else if (NEUTRAL_ACTIONS.has(e.action)) {
+      // an urgent one-turn rule: still fleeing, or not fleeing, as before
     } else if (this.fleeing.delete(e.actor)) {
       if (FIGHT_ACTIONS.has(e.action)) this.flee.returns++;
       else this.flee.escapes++;
@@ -155,12 +191,16 @@ export class TacticsTracker {
 
   private fell(e: Extract<SimEvent, { type: 'fell' }>, before: Snapshot): void {
     this.fallen.add(e.actor);
+    this.resting.delete(e.actor);
     if (this.fleeing.delete(e.actor)) this.flee.catches++;
     const allies = before.party.filter((m) => m.alive && m.id !== e.actor && !this.fallen.has(m.id));
     if (allies.length === 0) return;
     const me = before.party.find((m) => m.id === e.actor);
     const leash = cohesionOfPicks(me?.tactics ?? undefined).leash;
-    const near = allies.some((a) => a.floor === e.floor && Math.max(Math.abs(a.pos.x - e.pos.x), Math.abs(a.pos.y - e.pos.y)) <= leash);
+    const near = allies.some((a) => {
+      const at = this.where.get(a.id) ?? { floor: a.floor, pos: a.pos };
+      return at.floor === e.floor && Math.max(Math.abs(at.pos.x - e.pos.x), Math.abs(at.pos.y - e.pos.y)) <= leash;
+    });
     if (!near) this.isolatedDeaths++;
   }
 
@@ -172,6 +212,7 @@ export class TacticsTracker {
       flee: { ...this.flee },
       control: { ...this.control },
       isolatedDeaths: this.isolatedDeaths,
+      ...(this.rulesReplaced ? { rulesReplaced: true as const } : {}),
     };
   }
 }
@@ -201,6 +242,8 @@ export interface TacticsSummary {
   isolatedDeaths: number;
   isolatedDeathsPerRun: number;
   loneSurvivorCaps: number;
+  /** The runs played their own rule list, which dropped the tactic rule rows. */
+  rulesReplaced: boolean;
   runs: number;
 }
 
@@ -255,6 +298,7 @@ export function summarizeTactics(results: readonly SeedResult[]): TacticsSummary
     isolatedDeaths: isolated,
     isolatedDeathsPerRun: isolated / runs,
     loneSurvivorCaps: results.filter((r) => r.loneSurvivor === true).length,
+    rulesReplaced: counted.some(({ t }) => t.rulesReplaced === true),
     runs,
   };
 }
@@ -276,12 +320,17 @@ export function formatTactics(summary: TacticsSummary | undefined): string {
   const f = summary.flee;
   const c = summary.control;
   const n = (x: number) => x.toFixed(2);
+  const optionLines = summary.rulesReplaced
+    ? ['Tactics: --rules cautious replaced the tactic rule rows with its own rules, so no option rule ran (hits and fallbacks are not counted). Range, focus and formation still shape decisions.']
+    : [
+        'Tactics in play (hits and fallbacks are per run the option was in play; "-" means the option has no rule rows to count):',
+        line(header),
+        ...body.map(line),
+      ];
   return [
-    'Tactics in play (hits and fallbacks are per run the option was in play; "-" means the option has no rule rows to count):',
-    line(header),
-    ...body.map(line),
+    ...optionLines,
     `Fleeing, per run: ${n(f.starts)} flights started: ${n(f.escapes)} got away, ${n(f.returns)} went back to the fight, ${n(f.catches)} died fleeing. ` +
-      `${n(f.toward)} flee steps toward an ally or the stairs, ${n(f.rests)} rests after repeated flights, ${n(f.fleeFails)} failed Flee checks.`,
+      `${n(f.toward)} flee steps toward an ally or the stairs, ${n(f.rests)} rest episodes after repeated flights, ${n(f.fleeFails)} failed Flee checks.`,
     `Control, per run: ${n(c.stuns)} stuns, ${n(c.slows)} slows and ${n(c.blinds)} blinds landed on foes (${n(c.turns)} turns applied, ${n(c.foeTurnsLost)} foe turns lost to stun, ${n(c.blocked)} stuns blocked); ` +
       `${n(c.softens)} Softens targets debuffs.`,
     `Isolated deaths (no ally within the formation's leash): ${summary.isolatedDeaths} (${n(summary.isolatedDeathsPerRun)} per run). Lone-survivor cap runs: ${summary.loneSurvivorCaps}.`,
@@ -300,6 +349,7 @@ export const TACTICS_METRIC_ROWS: { name: string; value(rs: readonly SeedResult[
   { name: 'flights: back to the fight, mean', value: (rs) => meanOfPresent(rs, (t) => t.flee.returns), digits: 2 },
   { name: 'flights: died fleeing, mean', value: (rs) => meanOfPresent(rs, (t) => t.flee.catches), digits: 2 },
   { name: 'flee steps toward ally/stairs, mean', value: (rs) => meanOfPresent(rs, (t) => t.flee.toward), digits: 2 },
+  { name: 'rest episodes after flights, mean', value: (rs) => meanOfPresent(rs, (t) => t.flee.rests), digits: 2 },
   { name: 'foes stunned, mean', value: (rs) => meanOfPresent(rs, (t) => t.control.stuns), digits: 2 },
   { name: 'foes slowed, mean', value: (rs) => meanOfPresent(rs, (t) => t.control.slows), digits: 2 },
   { name: 'foes blinded, mean', value: (rs) => meanOfPresent(rs, (t) => t.control.blinds), digits: 2 },

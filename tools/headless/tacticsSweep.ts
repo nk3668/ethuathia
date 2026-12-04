@@ -1,4 +1,4 @@
-/**
+﻿/**
  * `--tactics-sweep` (ETH-165): one line per tactics configuration on the same seeds, preset and
  * party, so the harness can show how the plain AI, the class defaults, each shipped loadout, each
  * stance and each formation compare. The list comes from content, so a new option joins by itself.
@@ -30,12 +30,25 @@ export function sweepConfigs(): SweepConfig[] {
 }
 
 /** Flags that the sweep itself sets on every line, so naming one with it is a mistake. */
-export function sweepConflicts(args: { tactics: string; loadout: string | null; stance: string | null; formation: string | null }): string | null {
+export function sweepConflicts(args: {
+  tactics: string;
+  loadout: string | null;
+  stance: string | null;
+  formation: string | null;
+  role?: string | null;
+  range?: string | null;
+  focus?: string | null;
+  habits?: readonly string[];
+}): string | null {
   const named = [
     ...(args.tactics === 'none' ? ['--tactics'] : []),
     ...(args.loadout === null ? [] : ['--loadout']),
     ...(args.stance === null ? [] : ['--stance']),
     ...(args.formation === null ? [] : ['--formation']),
+    ...(args.role == null ? [] : ['--role']),
+    ...(args.range == null ? [] : ['--range']),
+    ...(args.focus == null ? [] : ['--focus']),
+    ...((args.habits?.length ?? 0) === 0 ? [] : ['--habit']),
   ];
   return named.length === 0 ? null : `--tactics-sweep sets ${named.join(', ')} itself on each line, so it can't be combined with ${named.length === 1 ? 'it' : 'them'}`;
 }

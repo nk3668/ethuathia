@@ -24,6 +24,21 @@ import {
 import type { SimArgs } from './headless';
 import { runPartySweep, runSeedsParallel, runTacticsSweep, sweepSizes } from './parallel';
 
+/** The party and setup flags that shape every line of a run or sweep, for its header. */
+function setupDetails(args: SimArgs): string[] {
+  return [
+    ...(args.recruits ? ['random recruits'] : []),
+    ...(args.classes === null ? [] : [`classes ${args.classes.join(',')}`]),
+    ...(args.classId === null ? [] : [`class ${args.classId}`]),
+    ...(args.raceId === null ? [] : [`race ${args.raceId}`]),
+    ...(args.contract === null ? [] : [`contract ${args.contract}`]),
+    ...(args.omens.length === 0 ? [] : [`omens ${args.omens.map((o) => `${o.id}:${o.rank}`).join(',')}`]),
+    ...(args.upgrades.length === 0 ? [] : [`upgrades ${args.upgrades.join(',')}`]),
+    ...(args.optIns ? [] : ['opt-ins off']),
+    ...(args.habitSlots === null ? [] : [`habit slots ${args.habitSlots}`]),
+  ];
+}
+
 async function main(argv: readonly string[]): Promise<number> {
   let args: SimArgs;
   try {
@@ -54,6 +69,7 @@ ${USAGE}`);
     console.log(
       `Tactics sweep: seeds ${args.from}-${args.from + args.seeds - 1}, preset ${args.preset}, rules ${args.rules}, cap ${args.cap}, ` +
         (args.partySweep ? `party sizes ${sizes[0]}-${sizes.at(-1)}` : `party of ${args.party}`) +
+        setupDetails(args).map((d) => `, ${d}`).join('') +
         '\n',
     );
     const started = performance.now();
@@ -102,11 +118,7 @@ ${USAGE}`);
     `cap ${args.cap} party turns per run`,
     `preset ${args.preset}`,
     `rules ${args.rules}`,
-    ...(args.recruits ? ['random recruits'] : []),
-    ...(args.classes === null ? [] : [`classes ${args.classes.join(',')}`]),
-    ...(args.classId === null ? [] : [`class ${args.classId}`]),
-    ...(args.raceId === null ? [] : [`race ${args.raceId}`]),
-    ...(args.contract === null ? [] : [`contract ${args.contract}`]),
+    ...setupDetails(args),
     ...(args.tactics === 'none' ? ['tactics none'] : []),
     ...(args.loadout === null ? [] : [`loadout ${args.loadout}`]),
     ...(args.stance === null ? [] : [`stance ${args.stance}`]),
@@ -115,10 +127,6 @@ ${USAGE}`);
     ...(args.range === null ? [] : [`range ${args.range}`]),
     ...(args.focus === null ? [] : [`focus ${args.focus}`]),
     ...(args.habits.length === 0 ? [] : [`habits ${args.habits.join(',')}`]),
-    ...(args.habitSlots === null ? [] : [`habit slots ${args.habitSlots}`]),
-    ...(args.omens.length === 0 ? [] : [`omens ${args.omens.map((o) => `${o.id}:${o.rank}`).join(',')}`]),
-    ...(args.upgrades.length === 0 ? [] : [`upgrades ${args.upgrades.join(',')}`]),
-    ...(args.optIns ? [] : ['opt-ins off']),
   ].join(', ');
   console.log(`Headless run: ${details}\n`);
   const fielded = runOptionsOf(args, args.party).party;

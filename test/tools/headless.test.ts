@@ -509,6 +509,16 @@ describe('party-size sweep (ETH-145)', () => {
     expect(formatPartySweep(rows)).toContain('Party-size ordering holds');
   });
 
+  it('states only the checks the party sizes that ran allow', () => {
+    const short = formatPartySweep([row(1, 20), row(2, 30)]);
+    expect(short).toContain('Party-size ordering holds');
+    expect(short).not.toContain('at least');
+    expect(short).toContain('did not run');
+    const one = formatPartySweep([row(1, 20)]);
+    expect(one).toContain("can't be checked");
+    expect(one).not.toContain('ordering holds');
+  });
+
   it('warns when a larger party does no better, or the 2x rule fails', () => {
     const flat = partySweepWarnings([row(1, 30), row(2, 30), row(3, 40), row(4, 70)]);
     expect(flat).toEqual(['ordering broken: party 2 wins 30.0%, not more than party 1 at 30.0%']);

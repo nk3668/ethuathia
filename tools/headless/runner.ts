@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Headless seed runner: steps seeded runs through `SimSession` (or `createRun` + `step` with custom rules)
  * and records per-seed metrics into `SeedResult`.
  */
@@ -73,7 +73,7 @@ export interface SeedResult {
   turnedBack?: boolean;
   /** Whether the party ever picked up a contract item (`contractCompleted` event). */
   relicTaken?: boolean;
-  /** The run's at-risk currency when it stopped (currency id → amount). */
+  /** The run's at-risk currency when it stopped (currency id â†’ amount). */
   atRisk?: RewardAmounts;
   /** What a wipe took from `atRisk` (ETH-023); empty otherwise. Missing from reports before ETH-023. */
   lost?: RewardAmounts;
@@ -101,7 +101,7 @@ export interface SeedResult {
   kills?: number;
   /** Party members who died. Missing from reports made before ETH-060. */
   deaths?: number;
-  /** What killed them: the killer's def (`other` for a status or anything else) → deaths. */
+  /** What killed them: the killer's def (`other` for a status or anything else) â†’ deaths. */
   deathCauses?: Record<string, number>;
   /** Draughts drunk from fountains (ETH-072). */
   drinks?: number;
@@ -218,7 +218,7 @@ export function runSeed(seed: number, options: HeadlessOptions = {}): SeedResult
   let steps = 0;
   let items = 0;
   let snap = runner.snapshot();
-  const tactics = new TacticsTracker(snap);
+  const tactics = new TacticsTracker(snap, ownRules.length > 0);
 
   let kills = 0;
   let deaths = 0;

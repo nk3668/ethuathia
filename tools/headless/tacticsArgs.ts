@@ -3,7 +3,7 @@
  * `--focus`, `--habit`, `--tactics`, `--loadout`, `--classes`). Each option flag takes an id with or
  * without its prefix (`tactic.`, `loadout.`, `class.`) and names the valid choices when it is wrong.
  */
-import { CLASSES, LOADOUTS, NEUTRAL_PICKS, picksProblems, TACTICS, tacticsOn } from '../../src/content';
+import { CLASSES, LOADOUTS, MAX_HABITS, NEUTRAL_PICKS, picksProblems, TACTICS, tacticsOn } from '../../src/content';
 import type { TacticAxis } from '../../src/content';
 import { MAX_PARTY } from './config';
 import type { TacticsMode } from './tactics';
@@ -38,7 +38,7 @@ export function parseHabits(raw: string | undefined, slots: number): string[] {
     return parseTacticOption('--habit', 'habit', name) as string;
   });
   const problems = picksProblems({ ...NEUTRAL_PICKS, habits }, undefined, slots);
-  if (problems.length > 0) throw new Error(`--habit: ${problems.join('; ')}${slots < 3 ? ' (raise the slots with --habit-slots)' : ''}`);
+  if (problems.length > 0) throw new Error(`--habit: ${problems.join('; ')}${habits.length > slots && slots < MAX_HABITS ? ' (raise the slots with --habit-slots)' : ''}`);
   return habits;
 }
 

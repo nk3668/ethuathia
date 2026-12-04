@@ -1,4 +1,4 @@
-/**
+﻿/**
  * The tactics flags of the balance harness (ETH-165): their parsing and errors, the picks and run
  * config each builds, the tactics metrics on hand-built runs and events, and the sweep.
  */
@@ -31,6 +31,7 @@ import {
   mixedParty,
   parseSimArgs,
   partyOptions,
+  USAGE,
   runSeed,
   summarizeReport,
   summarizeTactics,
@@ -69,6 +70,19 @@ describe('tactics flags: parsing', () => {
       /habit "tactic\.quick_to_quaff" can't be taken with "tactic\.sparing_with_potions"/,
     );
     expect(() => args('--habit', 'treasure_hunter,treasure_hunter', '--habit-slots', '2')).toThrow(/picked twice/);
+    // The slots hint only helps when more habits than slots were asked for, and not past the most slots there are.
+    const messageOf = (...flags: string[]): string => {
+      try {
+        args(...flags);
+      } catch (error) {
+        return (error as Error).message;
+      }
+      return '';
+    };
+    expect(messageOf('--habit', 'quick_to_quaff,sparing_with_potions', '--habit-slots', '2')).not.toContain('--habit-slots');
+    expect(messageOf('--habit', 'treasure_hunter,treasure_hunter', '--habit-slots', '2')).not.toContain('--habit-slots');
+    expect(messageOf('--habit', 'treasure_hunter,finisher,curious,bodyguard', '--habit-slots', '3')).not.toContain('--habit-slots');
+    expect(messageOf('--habit', 'treasure_hunter,finisher')).toContain('--habit-slots');
     expect(() => args('--habit', 'tank')).toThrow(/not a habit/);
     expect(() => args('--habit', 'treasure_hunter,,finisher')).toThrow(/empty habit/);
     expect(() => args('--habit', '')).toThrow(/comma-separated list of habits/);
@@ -88,6 +102,23 @@ describe('tactics flags: parsing', () => {
     expect(() => args('--loadout', 'reckless')).toThrow(/--loadout "reckless" is not a loadout\. Available: loadout\.careful, loadout\.bold, loadout\.greedy/);
     expect(args('--tactics-sweep').tacticsSweep).toBe(true);
     expect(args().tacticsSweep).toBe(false);
+  });
+
+  it('refuses flag combinations that would silently override each other', () => {
+    expect(() => args('--tactics', 'none', '--loadout', 'bold')).toThrow(/--tactics none.*--loadout/);
+    expect(args('--tactics', 'defaults', '--loadout', 'bold').loadout).toBe(LOADOUT_BOLD.id);
+    // --rules cautious replaces the tactic rule rows, so no tactics flag can mean anything with it.
+    expect(args('--rules', 'cautious').rules).toBe('cautious');
+    expect(() => args('--rules', 'cautious', '--role', 'controller')).toThrow(/--rules cautious.*--role/);
+    expect(() => args('--rules', 'cautious', '--habit', 'curious')).toThrow(/--habit/);
+    expect(() => args('--rules', 'cautious', '--stance', 'delve', '--loadout', 'bold')).toThrow(/--loadout|--stance/);
+    expect(() => args('--rules', 'cautious', '--tactics-sweep')).toThrow(/--tactics-sweep/);
+    expect(() => args('--rules', 'cautious', '--tactics', 'none')).toThrow(/--tactics/);
+  });
+
+  it('lists each tactics flag once in the usage text, under the Tactics heading', () => {
+    for (const flag of ['--stance ID', '--formation ID']) expect(USAGE.split(`\n  ${flag} `).length - 1).toBe(1);
+    expect(USAGE.indexOf('\n  --stance ID')).toBeGreaterThan(USAGE.indexOf('Tactics (named'));
   });
 
   it('reads --classes: the list sets the party size, and conflicts are errors', () => {
@@ -134,7 +165,9 @@ describe('tactics flags: the config each builds', () => {
     for (const [i, id] of [CLASS_VANGUARD.id, CLASS_REAVER.id].entries()) {
       const base = classTactics(i === 0 ? CLASS_VANGUARD : CLASS_REAVER);
       expect(id).toBeTruthy();
-      expect(config.party[i]?.tactics).toEqual({ ...base, range: RANGE_BACK_LINE.id, focus: FOCUS_STRONGEST.id, habits: [...base.habits] });
+      // Only the overridden fields are stored (`RunConfig` is hashed, so a full set would differ from main's); the class fills the rest.
+      expect(config.party[i]?.tactics).toEqual({ range: RANGE_BACK_LINE.id, focus: FOCUS_STRONGEST.id });
+      expect(startingPicks(id, undefined, config.party[i]?.tactics)).toMatchObject({ role: base.role, range: RANGE_BACK_LINE.id, focus: FOCUS_STRONGEST.id, habits: [...base.habits] });
     }
     const asTank = buildHeadlessConfig({ party, role: ROLE_TANK.id, tactics: 'none' });
     expect(picks(asTank)).toEqual([{ ...NEUTRAL_PICKS, role: ROLE_TANK.id }, { ...NEUTRAL_PICKS, role: ROLE_TANK.id }]);
@@ -151,8 +184,25 @@ describe('tactics flags: the config each builds', () => {
     expect(() => buildHeadlessConfig({ party, habits: ['tactic.quick_to_quaff', 'tactic.sparing_with_potions'], habitSlots: 2 })).toThrow(
       /can't be taken with/,
     );
-    // The profile's own slots count when --habit-slots is left out: the Guild Hall's Habit Tutor.
-    expect(buildHeadlessProfile('fresh').upgrades.owned).toEqual([]);
+  });
+
+  it('counts the profile\'s own habit slots when --habit-slots is left out: the Guild Hall\'s Habit Tutor', () => {
+    expect(() => args('--habit', 'treasure_hunter,finisher')).toThrow(/only 1 habit slot/);
+    const tutored = args('--upgrades', 'upgrade.rule_clerk!', '--habit', 'treasure_hunter,finisher');
+    expect(tutored.habitSlots).toBeNull();
+    expect(tutored.habits).toEqual(['tactic.treasure_hunter', 'tactic.finisher']);
+    const config = buildHeadlessConfig({ party: headlessParty(1), upgrades: tutored.upgrades, habits: tutored.habits });
+    expect(config.party[0]?.tactics?.habits).toEqual(tutored.habits);
+    // Three habits still need a third slot.
+    expect(() => args('--upgrades', 'upgrade.rule_clerk!', '--habit', 'treasure_hunter,finisher,curious')).toThrow(/3 habits, but only 2 habit slots/);
+  });
+
+  it('stores only the overridden fields without --tactics none or a loadout, so --compare hashes match main', () => {
+    const party = mixedParty([CLASS_VANGUARD.id]);
+    expect(picks(buildHeadlessConfig({ party, role: 'tactic.controller' }))).toEqual([{ role: 'tactic.controller' }]);
+    expect(picks(buildHeadlessConfig({ party, habits: ['tactic.curious'], habitSlots: 1 }))).toEqual([{ habits: ['tactic.curious'] }]);
+    // The picks are still validated whole: a Controller with a bad habit pairing is refused.
+    expect(() => buildHeadlessConfig({ party, habits: ['tactic.quick_to_quaff', 'tactic.sparing_with_potions'], habitSlots: 2 })).toThrow(/can't be taken with/);
   });
 
   it('--loadout puts slot i on member i, applies its stance and formation, and the per-axis flags win', () => {
@@ -271,6 +321,96 @@ describe('tactics metrics on events', () => {
     expect(tracker.result().flee).toEqual({ starts: 3, escapes: 1, returns: 1, catches: 1, toward: 1, rests: 1 });
   });
 
+  it('counts rest episodes, not rest turns, from every recovery rule', () => {
+    const tracker = new TacticsTracker(snap(member(1, 1), member(2, 2)));
+    const rest = (actor: number, condition: string) => fired(actor, 'act.rest', { condition });
+    tracker.record(
+      [
+        rest(1, 'cond.recovering'),
+        rest(1, 'cond.recovering'),
+        rest(1, 'cond.recovering'),
+        fired(1, 'act.explore'),
+        rest(1, 'cond.cycle_blocked'),
+        rest(1, 'cond.cycle_blocked_leaving'),
+        // Two adventurers resting are two episodes; a rest from another rule (boxed in) is not one of these.
+        rest(2, 'cond.cycle_blocked_leaving'),
+        fired(2, 'act.wait'),
+        rest(2, 'cond.boxed_in'),
+      ],
+      snap(member(1, 1), member(2, 2)),
+    );
+    expect(tracker.result().flee.rests).toBe(3);
+  });
+
+  it('ends a flight in a return to the fight for Reckless\'s charge and the Tank\'s guard, and ignores urgent one-turn rules', () => {
+    const tracker = new TacticsTracker(snap(member(1, 1), member(2, 2), member(3, 3)));
+    tracker.record(
+      [
+        fired(1, 'act.flee'),
+        fired(1, 'act.charge'),
+        fired(2, 'act.flee'),
+        fired(2, 'act.guard_front'),
+        // A quaff, a back-off, an ability, a ration or a drop mid-flight neither ends the flight nor starts one.
+        fired(3, 'act.flee'),
+        fired(3, 'act.quaff_healing'),
+        fired(3, 'act.back_off'),
+        fired(3, 'act.use_ability'),
+        fired(3, 'act.eat_ration'),
+        fired(3, 'act.drop_lowest'),
+        fired(3, 'act.flee'),
+        fired(1, 'act.quaff_healing'),
+      ],
+      snap(member(1, 1), member(2, 2), member(3, 3)),
+    );
+    expect(tracker.result().flee).toMatchObject({ starts: 3, returns: 2, escapes: 0, catches: 0 });
+    tracker.record([fired(3, 'act.explore')], snap(member(1, 1), member(2, 2), member(3, 3)));
+    expect(tracker.result().flee).toMatchObject({ starts: 3, returns: 2, escapes: 1 });
+    // A death after neutral rules is still a catch.
+    const caught = new TacticsTracker(snap(member(1, 1), member(2, 2)));
+    caught.record([fired(1, 'act.flee'), fired(1, 'act.quaff_healing'), fell(1, 1)], snap(member(1, 1), member(2, 2)));
+    expect(caught.result().flee).toMatchObject({ starts: 1, catches: 1, escapes: 0 });
+  });
+
+  it('judges isolation by where allies are when the member falls, after the moves earlier in the same step', () => {
+    const move = (actor: number, x: number): SimEvent => ({ type: 'moved', actor, from: { x: 0, y: 1 }, to: { x, y: 1 } }) as SimEvent;
+    // The ally was beside the member before the step, and walked off before the fall: isolated.
+    const left = new TacticsTracker(snap(member(1, 1), member(2, 2)));
+    left.record([move(2, 40), fell(1, 1)], snap(member(1, 1), member(2, 2)));
+    expect(left.result().isolatedDeaths).toBe(1);
+    // The ally was far, and closed in before the fall: not isolated.
+    const closed = new TacticsTracker(snap(member(1, 1), member(2, 40)));
+    closed.record([move(2, 2), fell(1, 1)], snap(member(1, 1), member(2, 40)));
+    expect(closed.result().isolatedDeaths).toBe(0);
+    // A swap puts the other member at the swapper's old tile.
+    const swapped = new TacticsTracker(snap(member(1, 1), member(2, 40), member(3, 41)));
+    swapped.record(
+      [{ type: 'swapped', actor: 3, other: 2, from: { x: 2, y: 1 }, to: { x: 41, y: 1 } } as SimEvent, fell(1, 1)],
+      snap(member(1, 1), member(2, 40), member(3, 41)),
+    );
+    expect(swapped.result().isolatedDeaths).toBe(0);
+    // Taking the stairs puts the ally on another floor; the position is carried on later moves too.
+    const stairs = new TacticsTracker(snap(member(1, 1), member(2, 2)));
+    stairs.record([{ type: 'tookStairs', actor: 2, dir: 'down', from: 'd1', to: 'd2', depth: 2, pos: { x: 2, y: 1 } } as SimEvent, fell(1, 1)], snap(member(1, 1), member(2, 2)));
+    expect(stairs.result().isolatedDeaths).toBe(1);
+    // The tracker remembers positions across steps.
+    const later = new TacticsTracker(snap(member(1, 1), member(2, 2)));
+    later.record([move(2, 40)], snap(member(1, 1), member(2, 2)));
+    later.record([fell(1, 1)], snap(member(1, 1), member(2, 40)));
+    expect(later.result().isolatedDeaths).toBe(1);
+  });
+
+  it('says tactic rule rows were replaced under --rules cautious, instead of listing 0 hits', () => {
+    const live = runSeed(2, { cap: 150, party: headlessParty(2) });
+    expect(live.tactics?.rulesReplaced).toBeUndefined();
+    expect(formatTactics(summarizeTactics([live]))).toContain('tactic option');
+    const cautious = runSeed(2, { cap: 150, party: headlessParty(2), rules: 'cautious' });
+    expect(cautious.tactics?.rulesReplaced).toBe(true);
+    const text = formatTactics(summarizeTactics([cautious]));
+    expect(text).toContain('replaced the tactic rule rows');
+    expect(text).not.toContain('tactic option');
+    expect(text).toContain('Fleeing, per run:');
+  });
+
   it('counts control by the kind of status, on foes only, and the Softens targets throws', () => {
     expect(controlKind('status.stunned')).toBe('stun');
     expect(controlKind('status.hobbled')).toBe('slow');
@@ -377,9 +517,12 @@ describe('--tactics-sweep', () => {
 
   it('refuses the flags it sets itself', () => {
     expect(sweepConflicts(args())).toBeNull();
-    expect(sweepConflicts(args('--role', 'tank', '--habit', 'curious'))).toBeNull();
+    expect(sweepConflicts(args('--habit-slots', '2'))).toBeNull();
+    expect(sweepConflicts(args('--role', 'tank', '--habit', 'curious'))).toMatch(/--role, --habit itself/);
+    expect(sweepConflicts(args('--range', 'back_line'))).toMatch(/--range itself/);
+    expect(sweepConflicts(args('--focus', 'strongest'))).toMatch(/--focus itself/);
     expect(sweepConflicts(args('--stance', 'delve'))).toMatch(/--stance itself on each line/);
-    expect(sweepConflicts(args('--tactics', 'none', '--loadout', 'bold'))).toMatch(/--tactics, --loadout/);
+    expect(sweepConflicts({ ...args(), tactics: 'none', loadout: LOADOUT_BOLD.id })).toMatch(/--tactics, --loadout/);
   });
 
   it('computes each line against the class defaults of the same party size', () => {

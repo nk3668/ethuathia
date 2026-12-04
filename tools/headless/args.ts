@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Command-line argument parsing and usage help for `tools/sim.ts` (and `int` helper shared with `tools/run-soak.ts`).
  */
 import { parseArgs } from 'node:util';
@@ -102,8 +102,6 @@ above the bottom or trigger stuck detection are listed at the end.
   --class ID              class of every adventurer, e.g. outrider or class.outrider (default vanguard)
   --race ID               race of every adventurer, e.g. fenling or race.fenling (default human)
   --contract ID           the contract every run takes, e.g. cold_anvil or contract.cold_anvil (default recover_relic)
-  --stance ID             the party stance every adventurer starts with, e.g. delve or tactic.delve (default steady)
-  --formation ID          the party formation every adventurer starts with, e.g. loose or tactic.spread_out (default stick_together)
   --omens ID:RANK,...     Omens switched on, each at a rank, e.g. deep_surge:3,omen.cursed_hoards:2 (default none). They need
                           not be unlocked in the town, so a sweep can measure one in isolation
   --classes ID,ID,...     field a fixed mixed party: member i is class i, e.g. vanguard,lorekeeper,reaver,outrider. The
@@ -129,7 +127,7 @@ Tactics (named on the command line they need not be unlocked in the Library, so 
                           class defaults, each shipped loadout, each stance and each formation, with win rate, depth,
                           deaths, stuck and turn-cap runs, return-trip deaths and the win-rate change against the class
                           defaults. With --party-sweep it runs the configuration x party size grid as one table. Not with
-                          --tactics, --loadout, --stance or --formation, nor with --compare, --baseline or --json
+                          --tactics, --loadout, --stance, --formation, --role, --range, --focus or --habit, nor with --compare, --baseline or --json
   --recruits              field the party the Prepare screen gives a new player: random recruits from the
                           available classes and races, drawn from each seed (--party sets the size), and add
                           a per-class and per-race breakdown to the report (not with --class or --race)
@@ -260,6 +258,14 @@ export function parseSimArgs(argv: readonly string[]): SimArgs {
     if (values.party !== undefined && int('--party', values.party, 1, 1, MAX_PARTY) !== classes.length) {
       throw new Error(`--classes names ${classes.length} classes, so the party has ${classes.length} members, not --party ${values.party}`);
     }
+  }
+  if (values.tactics === 'none' && values.loadout !== undefined) {
+    throw new Error('--tactics none plays the neutral picks, so it can not be combined with --loadout (which would replace them)');
+  }
+  const tacticsFlags = ['tactics', 'loadout', 'stance', 'formation', 'role', 'range', 'focus', 'habit', 'habit-slots', 'tactics-sweep'] as const;
+  const named = tacticsFlags.filter((flag) => values[flag] !== undefined && values[flag] !== false);
+  if (rules === 'cautious' && named.length > 0) {
+    throw new Error(`--rules cautious replaces every tactic rule row, so it can not be combined with ${named.map((f) => `--${f}`).join(', ')}`);
   }
   const habitSlots = values['habit-slots'] === undefined ? null : int('--habit-slots', values['habit-slots'], 1, 1, MAX_HABITS);
   return {

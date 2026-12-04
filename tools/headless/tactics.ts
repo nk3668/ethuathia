@@ -84,7 +84,10 @@ export function setupTactics(party: readonly AdventurerConfig[], options: Tactic
     };
     const problems = picksProblems(picks, undefined, slots);
     if (problems.length > 0) throw new Error(`${member.name}'s tactics can't be played: ${problems.join('; ')}`);
-    return { ...member, tactics: picks };
+    // Without --tactics none or a loadout, store only what was overridden: `RunConfig` is hashed, so
+    // a full pick set would make `--compare` show a diff against a run that stores `{ role }` alone.
+    const sparse = !none && Object.keys(slotPicks).length === 0;
+    return { ...member, tactics: sparse ? { ...own, ...flags } : picks };
   });
 
   const stance = options.stance ?? applied?.stance;
