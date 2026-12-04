@@ -19,11 +19,24 @@ export {
   headlessParty,
   MAX_JOBS,
   MAX_PARTY,
+  mixedParty,
   partyOptions,
   PROGRESSED_UPGRADES,
   resolveHeadlessRules,
 } from './headless/config';
 export type { HeadlessOptions, HeadlessPreset, HeadlessRulesPreset } from './headless/config';
+
+export { hasTactics, loadoutNote, runHabitSlots, setupTactics } from './headless/tactics';
+export type { TacticsMode, TacticsOptions, TacticsSetup } from './headless/tactics';
+
+export { completeRunArgs, runOptionsOf, tacticsOptionsOf } from './headless/runOptions';
+export type { PartialRunArgs, RunArgs } from './headless/runOptions';
+
+export { formatTacticsSweep, SWEEP_BASELINE, sweepConfigs, sweepConflicts, tacticsSweepRow, withDeltas } from './headless/tacticsSweep';
+export type { SweepConfig, TacticsSweepRow } from './headless/tacticsSweep';
+
+export { controlKind, FIGHT_ACTIONS, formatTactics, summarizeTactics, TACTICS_METRIC_ROWS, TacticsTracker } from './headless/tacticsMetrics';
+export type { ControlMetrics, FleeMetrics, OptionRow, TacticsMetrics, TacticsSummary } from './headless/tacticsMetrics';
 
 export { runSeed, runSeeds } from './headless/runner';
 export type { FloorResult, MemberResult, Outcome, SeedResult } from './headless/runner';

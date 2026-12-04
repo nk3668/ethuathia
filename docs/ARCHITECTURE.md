@@ -3007,6 +3007,22 @@ cards show every member, and the top bar and log show the run.
   `--upgrades` and `--rules` (omitting defaults so older refs still run), and `formatComparison`
   throws when two reports ran with different arguments.
 
+- ETH-165 teaches the harness the M3 tactics. New flags: `--tactics none|defaults`, `--range`, `--focus`,
+  `--habit ID,ID,...` with `--habit-slots N`, `--loadout ID` and `--classes ID,ID,...`, beside `--stance`,
+  `--formation` and `--role`. The parsers are in `tools/headless/tacticsArgs.ts`, and
+  `tools/headless/tactics.ts` turns them into each member's picks (class build or neutral picks, then the
+  loadout slot through `applyPartyLoadout`, then the per-axis flags). `runOptionsOf`
+  (`tools/headless/runOptions.ts`) builds the options for a plain run and both sweeps, so a flag can't reach one
+  and miss another. `--tactics-sweep` (`tools/headless/tacticsSweep.ts`, `runTacticsSweep` in
+  `tools/parallel.ts`) lists its configurations from content, and with `--party-sweep` prints the grid. It is
+  not combined with `--compare`, `--baseline` or `--json`, nor with `--tactics`, `--loadout`, `--stance` or
+  `--formation`. `SeedResult.tactics` (optional, so older reports still load) holds the per-option hit and
+  fallback counts, flee, control and isolated-death counts, and `loneSurvivor` marks a turn-cap run left with one
+  adventurer; `tools/headless/tacticsMetrics.ts` counts them from the event stream, and the hit counts use the
+  same `tallyOptionHits` (`src/sim/ai/optionHits.ts`) as the UI tooltips. `--compare` forwards every tactics
+  flag, including `--contract`, `--stance`, `--formation`, `--habit` and `--role`, which it did not before
+  (`tools/compareFlags.ts`); a flag the base ref's usage text lacks stops the run with an error.
+
 ### 11.5 PR gates
 
 Listed for contributors in [`../backlog/README.md`](../backlog/README.md#gates): `npm run

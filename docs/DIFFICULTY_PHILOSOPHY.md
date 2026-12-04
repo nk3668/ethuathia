@@ -274,7 +274,12 @@ npm run sim -- --seeds 20 --compare origin/main                          # T0: e
 npm run sim -- --seeds 50 --preset fresh                                 # T1 while tuning
 npm run sim -- --seeds 100 --compare <item base>                         # T2 gate
 npm run sim -- --seeds 200 --preset progressed --party 4                 # T3, one configuration
+npm run sim -- --seeds 50 --tactics-sweep --party 3                      # tactics: one line per configuration
+npm run sim -- --seeds 50 --tactics-sweep --party-sweep                  # tactics x party size 1-4, one table
+npm run sim -- --seeds 50 --loadout bold --party 3 --stance delve        # one tactics setup, with its metrics
 ```
+
+The tactics flags (ETH-165) need no Library unlocks, so one option can be measured alone: `--tactics none|defaults`, `--loadout ID`, `--stance`, `--formation`, `--role`, `--range`, `--focus`, `--habit ID,ID,...` with `--habit-slots N`, and `--classes ID,ID,...` for a fixed mixed party (member *i* is class *i*). The per-axis flags override a loadout. `--tactics-sweep` runs the plain AI, the class defaults, each loadout, each stance and each formation on the same seeds and prints the win-rate change against the class defaults; with `--party-sweep` it is the configuration x party size grid. `--compare` forwards all of them to the base ref and stops with an error when that ref's harness doesn't know one. The report adds, per tactic option in play, its hits and fallbacks per run, then fleeing, control, isolated deaths and lone-survivor turn-cap runs (the definitions are at the top of `tools/headless/tacticsMetrics.ts`).
 
 ### Metrics
 

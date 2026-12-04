@@ -15,8 +15,9 @@ import { createRequire } from 'node:module';
 import { existsSync, mkdirSync, readFileSync, rmdirSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { bankedRenown, floorTurns, median, renownPerHour, summarizeReport } from './headless';
-import type { HeadlessPreset, HeadlessRulesPreset, Outcome, ReportSummary, SeedResult } from './headless';
+import { tacticsFlags, tacticsReportArgs, unsupportedFlags, unsupportedMessage } from './compareFlags';
+import { bankedRenown, floorTurns, median, renownPerHour, summarizeReport, TACTICS_METRIC_ROWS } from './headless';
+import type { HeadlessPreset, HeadlessRulesPreset, Outcome, ReportSummary, SeedResult, TacticsMode } from './headless';
 import type { RunOutcome } from '../src/sim';
 
 /** Bumped when the shape of `SimReport` changes. */
@@ -39,6 +40,20 @@ export interface ReportArgs {
   omens?: { id: string; rank: number }[];
   /** Random recruits from the Prepare screen's fill (`--recruits`, ETH-178). Absent for a uniform party. */
   recruits?: boolean;
+  /** A fixed mixed party, member i being class i (`--classes`, ETH-165). Absent for one shared class. */
+  classes?: string[] | null;
+  /** The contract every run takes (`--contract`). Absent for the default. */
+  contract?: string | null;
+  /** The tactics flags (ETH-165, and `--stance`, `--formation`, `--role`, `--habit` from before). Absent when not given. */
+  tactics?: TacticsMode;
+  loadout?: string | null;
+  stance?: string | null;
+  formation?: string | null;
+  role?: string | null;
+  range?: string | null;
+  focus?: string | null;
+  habits?: string[];
+  habitSlots?: number | null;
   /** Worker threads (`--jobs`). Not part of a report: it never changes the results. */
   jobs?: number;
 }
@@ -65,6 +80,7 @@ export function makeReport(args: ReportArgs, results: SeedResult[]): SimReport {
     ...(args.raceId != null ? { raceId: args.raceId } : {}),
     ...(args.recruits === true ? { recruits: true } : {}),
     ...(args.omens !== undefined && args.omens.length > 0 ? { omens: args.omens.map((o) => ({ ...o })) } : {}),
+    ...tacticsReportArgs(args),
   };
   return { version: REPORT_VERSION, args: reportArgs, summary: summarizeReport(results), results };
 }
@@ -203,6 +219,8 @@ export const METRICS: Metric[] = [
   { name: 'gear equipped, mean', value: (rs) => mean(rs.map((r) => r.equips ?? 0)), digits: 1 },
   // The run chronicle (ETH-120). Reports from before it kept none, so this reads 0.
   { name: 'chronicle moments, mean', value: (rs) => mean(rs.map((r) => r.moments ?? 0)), digits: 1 },
+  // Tactics (ETH-165). Reports from before it read '-'.
+  ...TACTICS_METRIC_ROWS,
 ];
 
 function fmt(value: number | null, digits: number): string {
@@ -249,8 +267,10 @@ export function formatComparison(
       ? `State hashes: all ${shared.length} shared seeds end the same (no behavior change).`
       : `State hashes: ${changed.length} of ${shared.length} shared seeds end differently: ${changed.slice(0, 20).join(', ')}${changed.length > 20 ? ', ...' : ''}.`,
   );
-  const a = JSON.stringify(before.args);
-  const b = JSON.stringify(after.args);
+  // Key order is not part of the arguments: a ref that predates the tactics flags records them in its own order.
+  const keyed = (args: ReportArgs) => JSON.stringify(Object.fromEntries(Object.entries(args).sort(([x], [y]) => x.localeCompare(y))));
+  const a = keyed(before.args);
+  const b = keyed(after.args);
   if (a !== b) throw new Error(`The reports ran with different arguments, so they can't be compared (${labels.before} ${a}, ${labels.after} ${b}).`);
   for (const warning of warnings) if (warning !== '') out.push(warning);
   return out.join('\n');
@@ -347,6 +367,7 @@ export function simArgv(args: ReportArgs): string[] {
     ...(args.raceId != null ? ['--race', args.raceId] : []),
     ...(args.recruits === true ? ['--recruits'] : []),
     ...(args.omens !== undefined && args.omens.length > 0 ? ['--omens', args.omens.map((o) => `${o.id}:${o.rank}`).join(',')] : []),
+    ...tacticsFlags(args).flatMap(([flag, value]) => [flag, value]),
   ];
 }
 
@@ -382,6 +403,10 @@ export function runRef(ref: string | ResolvedCompareRef, args: ReportArgs): SimR
     const tsx = join(dirname(createRequire(join(REPO_ROOT, 'package.json')).resolve('tsx/package.json')), 'dist', 'cli.mjs');
     const out = join(dir, 'sim-report.json');
     // Only refs from after ETH-152 know --jobs; older ones run serially.
+    const missing = unsupportedFlags(dir, args);
+    if (missing.length > 0) {
+      throw new Error(unsupportedMessage(label, missing));
+    }
     const jobs = args.jobs !== undefined && jobsFlagSupported(dir) ? ['--jobs', String(args.jobs)] : [];
     const run = (extra: string[]) =>
       spawnSync(process.execPath, [tsx, 'tools/sim.ts', ...simArgv(args), ...jobs, ...extra], {
@@ -390,7 +415,11 @@ export function runRef(ref: string | ResolvedCompareRef, args: ReportArgs): SimR
         maxBuffer: 256 * 1024 * 1024,
       });
     const withJson = run(['--json', out]);
-    if (withJson.status === 0 && existsSync(out)) return parseReport(readFileSync(out, 'utf8'), `${label}'s report`);
+    if (withJson.status === 0 && existsSync(out)) {
+      // The ref ran the tactics flags we passed but may not record them in its report; they are part of the setup.
+      const report = parseReport(readFileSync(out, 'utf8'), `${label}'s report`);
+      return { ...report, args: { ...report.args, ...tacticsReportArgs(args) } };
+    }
     if (withJson.status === 2 && /--json/.test(withJson.stderr)) {
       // A ref from before --json: read its printed table instead.
       const plain = run([]);

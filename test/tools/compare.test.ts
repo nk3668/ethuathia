@@ -1,5 +1,5 @@
-import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+﻿import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -12,7 +12,8 @@ import {
   simArgv,
   staleBaseWarning,
 } from '../../tools/compare';
-import { formatReport, headlessParty, runSeeds } from '../../tools/headless';
+import { unsupportedFlags, unsupportedMessage } from '../../tools/compareFlags';
+import { formatReport, headlessParty, parseSimArgs, runSeeds } from '../../tools/headless';
 import type { SeedResult } from '../../tools/headless';
 
 const ARGS = { from: 1, seeds: 3, cap: 1000, party: 4 };
@@ -83,6 +84,64 @@ describe('tools/compare', () => {
     expect(simArgv({ ...ARGS, recruits: true })).toEqual([...simArgv(ARGS), '--recruits']);
     expect(makeReport({ ...ARGS, recruits: true }, []).args.recruits).toBe(true);
     expect(makeReport(ARGS, []).args).not.toHaveProperty('recruits');
+  });
+
+  it('forwards every tactics flag to the ref, and records them in the report arguments (ETH-165)', () => {
+    const flags = [
+      '--classes', 'vanguard,reaver', '--contract', 'cold_anvil', '--tactics', 'none', '--stance', 'delve', '--formation', 'loose',
+      '--role', 'healer', '--range', 'back_line', '--focus', 'strongest', '--habit', 'treasure_hunter,finisher', '--habit-slots', '2',
+    ];
+    const parsed = parseSimArgs(flags);
+    expect(simArgv(parsed)).toEqual([
+      '--seeds', '10', '--from', '1', '--cap', '6000', '--party', '2',
+      '--classes', 'class.vanguard,class.reaver', '--contract', 'contract.cold_anvil', '--tactics', 'none',
+      '--stance', 'tactic.delve', '--formation', 'tactic.loose', '--role', 'tactic.healer', '--range', 'tactic.back_line',
+      '--focus', 'tactic.strongest', '--habit', 'tactic.treasure_hunter,tactic.finisher', '--habit-slots', '2',
+    ]);
+    // What the ref is asked to run parses back to the same arguments.
+    expect(parseSimArgs(simArgv(parsed))).toMatchObject({
+      classes: parsed.classes, contract: parsed.contract, tactics: 'none', stance: parsed.stance, formation: parsed.formation,
+      role: parsed.role, range: parsed.range, focus: parsed.focus, habits: parsed.habits, habitSlots: 2,
+    });
+    const report = makeReport(parsed, []);
+    expect(report.args).toMatchObject({ classes: parsed.classes, tactics: 'none', habits: parsed.habits, habitSlots: 2, range: 'tactic.back_line' });
+    // A loadout is forwarded too (it can't be combined with --tactics none).
+    expect(simArgv(parseSimArgs(['--loadout', 'bold']))).toEqual([...simArgv(parseSimArgs([])), '--loadout', 'loadout.bold']);
+    expect(makeReport(parseSimArgs(['--loadout', 'bold']), []).args).toMatchObject({ loadout: 'loadout.bold' });
+    // A plain run records none of them, so reports from before them still compare.
+    expect(makeReport(parseSimArgs([]), []).args).toEqual({ from: 1, seeds: 10, cap: 6000, party: 1 });
+    expect(simArgv(parseSimArgs([]))).toEqual(['--seeds', '10', '--from', '1', '--cap', '6000', '--party', '1']);
+    // A ref that records the arguments in another order still compares equal.
+    const shuffled = { ...report, args: Object.fromEntries(Object.entries(report.args).reverse()) as typeof report.args };
+    expect(formatComparison(report, shuffled)).toContain('State hashes');
+    // Reports run with different tactics are not comparable.
+    expect(() => formatComparison(makeReport(parseSimArgs(['--stance', 'delve']), []), makeReport(parseSimArgs([]), []))).toThrow(/different arguments/);
+  });
+
+  it('stops when the base harness lacks a tactics flag, instead of dropping it', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'eth-flags-'));
+    try {
+      mkdirSync(join(dir, 'tools', 'headless'), { recursive: true });
+      // A harness from before ETH-165: it knows --stance and --jobs, takes one --habit, and has --tactics-sweep-like words but none of the new flags.
+      writeFileSync(join(dir, 'tools', 'headless', 'args.ts'), '--jobs N  --stance ID  --habit ID  --formation ID  --role ID');
+      const base = parseSimArgs([]);
+      expect(unsupportedFlags(dir, base)).toEqual([]);
+      expect(unsupportedFlags(dir, parseSimArgs(['--stance', 'delve', '--habit', 'curious']))).toEqual([]);
+      expect(unsupportedFlags(dir, parseSimArgs(['--range', 'back_line', '--focus', 'strongest', '--loadout', 'bold']))).toEqual(['--loadout', '--range', '--focus']);
+      expect(unsupportedFlags(dir, parseSimArgs(['--tactics', 'none', '--classes', 'vanguard', '--habit-slots', '2']))).toEqual(['--classes', '--tactics', '--habit-slots']);
+      // The list form of --habit is a flag of its own.
+      expect(unsupportedFlags(dir, parseSimArgs(['--habit', 'curious,finisher', '--habit-slots', '2']))).toEqual(['--habit-slots', '--habit with a list']);
+      // A word that only starts with the flag does not count: --tactics-sweep is not --tactics.
+      writeFileSync(join(dir, 'tools', 'headless', 'args.ts'), '--tactics-sweep  --habit ID,ID,... --habit-slots N');
+      expect(unsupportedFlags(dir, parseSimArgs(['--tactics', 'none']))).toEqual(['--tactics']);
+      expect(unsupportedFlags(dir, parseSimArgs(['--habit', 'curious,finisher', '--habit-slots', '2']))).toEqual([]);
+      expect(unsupportedMessage('origin/main', ['--range'])).toBe(
+        "origin/main's harness doesn't know --range, so --compare can't run the same setup on it. Compare against a newer ref, or drop that flag.",
+      );
+      expect(unsupportedMessage('v1', ['--range', '--focus'])).toContain('drop those flags');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it('compares banked Renown per hour before and after, and prints - for older reports without it (ETH-085)', () => {

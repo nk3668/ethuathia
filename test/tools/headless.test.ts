@@ -210,8 +210,15 @@ describe('tools/headless', () => {
       formation: null,
       omens: [],
       recruits: false,
-      habit: null,
+      habits: [],
+      habitSlots: null,
       role: null,
+      range: null,
+      focus: null,
+      tactics: 'defaults',
+      loadout: null,
+      classes: null,
+      tacticsSweep: false,
       partySweep: false,
       pacing: false,
       jobs: defaultJobs(),
@@ -236,8 +243,15 @@ describe('tools/headless', () => {
       formation: null,
       omens: [],
       recruits: false,
-      habit: null,
+      habits: [],
+      habitSlots: null,
       role: null,
+      range: null,
+      focus: null,
+      tactics: 'defaults',
+      loadout: null,
+      classes: null,
+      tacticsSweep: false,
       partySweep: false,
       pacing: false,
       jobs: defaultJobs(),
@@ -257,8 +271,8 @@ describe('tools/headless', () => {
       { id: 'omen.deep_surge', rank: 3 },
       { id: 'omen.cursed_hoards', rank: 1 },
     ]);
-    expect(parseSimArgs(['--habit', 'treasure_hunter']).habit).toBe('tactic.treasure_hunter');
-    expect(parseSimArgs(['--habit', 'tactic.curious']).habit).toBe('tactic.curious');
+    expect(parseSimArgs(['--habit', 'treasure_hunter']).habits).toEqual(['tactic.treasure_hunter']);
+    expect(parseSimArgs(['--habit', 'tactic.curious']).habits).toEqual(['tactic.curious']);
     expect(() => parseSimArgs(['--habit', 'tank'])).toThrow(/not a habit/);
     expect(parseSimArgs(['--role', 'controller']).role).toBe('tactic.controller');
     expect(parseSimArgs(['--role', 'tactic.tank']).role).toBe('tactic.tank');
@@ -493,6 +507,16 @@ describe('party-size sweep (ETH-145)', () => {
     const rows = [row(1, 20), row(2, 30), row(3, 40), row(4, 50)];
     expect(partySweepWarnings(rows)).toEqual([]);
     expect(formatPartySweep(rows)).toContain('Party-size ordering holds');
+  });
+
+  it('states only the checks the party sizes that ran allow', () => {
+    const short = formatPartySweep([row(1, 20), row(2, 30)]);
+    expect(short).toContain('Party-size ordering holds');
+    expect(short).not.toContain('at least');
+    expect(short).toContain('did not run');
+    const one = formatPartySweep([row(1, 20)]);
+    expect(one).toContain("can't be checked");
+    expect(one).not.toContain('ordering holds');
   });
 
   it('warns when a larger party does no better, or the 2x rule fails', () => {

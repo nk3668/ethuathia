@@ -1,9 +1,10 @@
-/**
+﻿/**
  * Console table formatting for headless run reports and `--party-sweep` tables.
  */
 import { RUN_OUTCOMES, TURNS_PER_SECOND } from '../../src/sim';
 import { DEFAULT_TURN_CAP, MAX_PARTY } from './config';
 import { formatMixed } from './mixed';
+import { formatTactics } from './tacticsMetrics';
 import type { SeedResult } from './runner';
 import { flagReason, PARTY_SWEEP_MIN_RATIO, partySweepWarnings, percent, summarizeReport } from './summary';
 import type { PartySweepRow } from './summary';
@@ -103,6 +104,7 @@ export function formatReport(results: readonly SeedResult[], cap = DEFAULT_TURN_
           : `\nTrophies banked per run: mean ${s.trophiesBankedMean.toFixed(1)}, ${s.trophiesPerHour1x.toFixed(1)}/hr at 1x.`);
 
   const mixedText = formatMixed(s.mixed);
+  const tacticsText = formatTactics(s.tactics);
 
   const flagged = results.flatMap((r) => {
     const reason = flagReason(r, cap);
@@ -125,8 +127,18 @@ export function formatReport(results: readonly SeedResult[], cap = DEFAULT_TURN_
     ...(renownLine === '' ? [] : [renownLine]),
     ...(masteryLine === '' ? [] : [masteryLine]),
     ...(mixedText === '' ? [] : [mixedText]),
+    ...(tacticsText === '' ? [] : [tacticsText]),
     flagged.length === 0 ? 'Flagged seeds: none.' : `Flagged seeds:\n${flagged.join('\n')}`,
   ].join('\n');
+}
+
+/** The line printed when partySweepWarnings is empty: it states only the checks the sizes that ran allow. */
+function partySweepHolds(rows: readonly PartySweepRow[]): string {
+  if (rows.length < 2) return 'Only one party size ran, so the party-size ordering can\'t be checked.';
+  const full = rows.some((r) => r.size === MAX_PARTY);
+  return full
+    ? `Party-size ordering holds: win rate rises with every adventurer and party ${MAX_PARTY} wins at least ${PARTY_SWEEP_MIN_RATIO}x as often as solo.`
+    : `Party-size ordering holds: win rate rises with every adventurer (party ${MAX_PARTY} did not run, so the ${PARTY_SWEEP_MIN_RATIO}x check against solo was skipped).`;
 }
 
 /** The sweep as a table plus a warning line per broken rule (or "ordering holds"). */
@@ -151,7 +163,7 @@ export function formatPartySweep(rows: readonly PartySweepRow[]): string {
     ...body.map(line),
     '',
     ...(warnings.length === 0
-      ? [`Party-size ordering holds: win rate rises with every adventurer and party ${MAX_PARTY} wins at least ${PARTY_SWEEP_MIN_RATIO}x as often as solo.`]
+      ? [partySweepHolds(rows)]
       : warnings.map((w) => `WARNING: ${w}`)),
   ].join('\n');
 }

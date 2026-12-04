@@ -7,11 +7,15 @@
 import { DEFAULT_FORMATION, STICK_TOGETHER_CLOSE, STICK_TOGETHER_LEASH, TACTICS } from '../../content';
 import type { StanceParamKey } from '../../content';
 import { BASELINE_FLEE_PERCENT, FLEE_RELEASE_PERCENT } from '../combat/fleeConfig';
-import type { AiActor } from './types';
+import type { AiActor, TacticPicks } from './types';
 
 /** The stance parameter `key` for `actor`, or `fallback` when its stance doesn't set it. */
 export function stanceParamOf(actor: AiActor, key: StanceParamKey, fallback: number): number {
-  const picks = actor.ai.tactics;
+  return stanceParamOfPicks(actor.ai.tactics, key, fallback);
+}
+
+/** `stanceParamOf` for a set of picks (or none), so the harness can read it without an entity. */
+function stanceParamOfPicks(picks: TacticPicks | undefined, key: StanceParamKey, fallback: number): number {
   if (picks === undefined || !TACTICS.has(picks.stance)) return fallback;
   const value = TACTICS.get(picks.stance).params?.[key];
   return typeof value === 'number' ? value : fallback;
@@ -32,13 +36,17 @@ export interface PartyCohesion {
  * other rules (the Scout, ETH-193) can range by the same numbers.
  */
 export function partyCohesionOf(actor: AiActor): PartyCohesion {
-  const picks = actor.ai.tactics;
+  return cohesionOfPicks(actor.ai.tactics);
+}
+
+/** `partyCohesionOf` for a set of picks (or none): the same numbers, read without an entity (the balance harness). */
+export function cohesionOfPicks(picks: TacticPicks | undefined): PartyCohesion {
   const id = picks !== undefined && TACTICS.has(picks.formation) ? picks.formation : DEFAULT_FORMATION;
   const formation = TACTICS.get(id);
   const leashBase = formation.params?.leash;
   const closeBase = formation.params?.close;
   const base = { leash: typeof leashBase === 'number' ? leashBase : STICK_TOGETHER_LEASH, close: typeof closeBase === 'number' ? closeBase : STICK_TOGETHER_CLOSE };
-  const percent = stanceParamOf(actor, 'leashPercent', 100);
+  const percent = stanceParamOfPicks(picks, 'leashPercent', 100);
   if (percent === 100) return { ...base, formation: { id, name: formation.name } };
   const leash = Math.max(2, Math.round((base.leash * percent) / 100));
   const close = Math.max(2, Math.min(leash, Math.round((base.close * percent) / 100)));

@@ -8,9 +8,36 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
 import { formatComparison, makeReport, parseReport, resolveCompareRef, runRef } from './compare';
 import type { SimReport } from './compare';
-import { formatPacing, formatReport, parseSimArgs, partyOptions, summarizeReport, USAGE } from './headless';
+import {
+  buildHeadlessProfile,
+  formatPacing,
+  formatReport,
+  loadoutNote,
+  headlessParty,
+  parseSimArgs,
+  runOptionsOf,
+  summarizeReport,
+  sweepConflicts,
+  tacticsOptionsOf,
+  USAGE,
+} from './headless';
 import type { SimArgs } from './headless';
-import { runPartySweep, runSeedsParallel } from './parallel';
+import { runPartySweep, runSeedsParallel, runTacticsSweep, sweepSizes } from './parallel';
+
+/** The party and setup flags that shape every line of a run or sweep, for its header. */
+function setupDetails(args: SimArgs): string[] {
+  return [
+    ...(args.recruits ? ['random recruits'] : []),
+    ...(args.classes === null ? [] : [`classes ${args.classes.join(',')}`]),
+    ...(args.classId === null ? [] : [`class ${args.classId}`]),
+    ...(args.raceId === null ? [] : [`race ${args.raceId}`]),
+    ...(args.contract === null ? [] : [`contract ${args.contract}`]),
+    ...(args.omens.length === 0 ? [] : [`omens ${args.omens.map((o) => `${o.id}:${o.rank}`).join(',')}`]),
+    ...(args.upgrades.length === 0 ? [] : [`upgrades ${args.upgrades.join(',')}`]),
+    ...(args.optIns ? [] : ['opt-ins off']),
+    ...(args.habitSlots === null ? [] : [`habit slots ${args.habitSlots}`]),
+  ];
+}
 
 async function main(argv: readonly string[]): Promise<number> {
   let args: SimArgs;
@@ -25,11 +52,30 @@ async function main(argv: readonly string[]): Promise<number> {
     return 0;
   }
 
-  if (args.partySweep && (args.compare !== null || args.baseline !== null || args.json !== null)) {
-    console.error(`--party-sweep prints its own table and can't be combined with --compare, --baseline or --json
+  const sweeping = args.partySweep || args.tacticsSweep;
+  if (sweeping && (args.compare !== null || args.baseline !== null || args.json !== null)) {
+    console.error(`${args.tacticsSweep ? '--tactics-sweep' : '--party-sweep'} prints its own table and can't be combined with --compare, --baseline or --json
 
 ${USAGE}`);
     return 2;
+  }
+  const conflict = args.tacticsSweep ? sweepConflicts(args) : null;
+  if (conflict !== null) {
+    console.error(`${conflict}\n\n${USAGE}`);
+    return 2;
+  }
+  if (args.tacticsSweep) {
+    const sizes = args.partySweep ? sweepSizes(args) : [args.party];
+    console.log(
+      `Tactics sweep: seeds ${args.from}-${args.from + args.seeds - 1}, preset ${args.preset}, rules ${args.rules}, cap ${args.cap}, ` +
+        (args.partySweep ? `party sizes ${sizes[0]}-${sizes.at(-1)}` : `party of ${args.party}`) +
+        setupDetails(args).map((d) => `, ${d}`).join('') +
+        '\n',
+    );
+    const started = performance.now();
+    console.log(await runTacticsSweep(args, sizes));
+    console.log(`\nRan in ${((performance.now() - started) / 1000).toFixed(2)} s on ${args.jobs} job${args.jobs === 1 ? '' : 's'}.`);
+    return 0;
   }
   if (args.partySweep) {
     console.log(`Party sweep: seeds ${args.from}-${args.from + args.seeds - 1}, preset ${args.preset}, rules ${args.rules}, cap ${args.cap}\n`);
@@ -72,37 +118,25 @@ ${USAGE}`);
     `cap ${args.cap} party turns per run`,
     `preset ${args.preset}`,
     `rules ${args.rules}`,
-    ...(args.recruits ? ['random recruits'] : []),
-    ...(args.classId === null ? [] : [`class ${args.classId}`]),
-    ...(args.raceId === null ? [] : [`race ${args.raceId}`]),
-    ...(args.contract === null ? [] : [`contract ${args.contract}`]),
+    ...setupDetails(args),
+    ...(args.tactics === 'none' ? ['tactics none'] : []),
+    ...(args.loadout === null ? [] : [`loadout ${args.loadout}`]),
     ...(args.stance === null ? [] : [`stance ${args.stance}`]),
     ...(args.formation === null ? [] : [`formation ${args.formation}`]),
-    ...(args.habit === null ? [] : [`habit ${args.habit}`]),
     ...(args.role === null ? [] : [`role ${args.role}`]),
-    ...(args.omens.length === 0 ? [] : [`omens ${args.omens.map((o) => `${o.id}:${o.rank}`).join(',')}`]),
-    ...(args.upgrades.length === 0 ? [] : [`upgrades ${args.upgrades.join(',')}`]),
-    ...(args.optIns ? [] : ['opt-ins off']),
+    ...(args.range === null ? [] : [`range ${args.range}`]),
+    ...(args.focus === null ? [] : [`focus ${args.focus}`]),
+    ...(args.habits.length === 0 ? [] : [`habits ${args.habits.join(',')}`]),
   ].join(', ');
   console.log(`Headless run: ${details}\n`);
+  const fielded = runOptionsOf(args, args.party).party;
+  const note = loadoutNote(tacticsOptionsOf(args), fielded ?? headlessParty(args.party), buildHeadlessProfile(args.preset, args.upgrades), fielded !== undefined);
+  if (note !== null) console.log(`${note}\n`);
   const started = performance.now();
   const results = await runSeedsParallel(
     args.from,
     args.seeds,
-    {
-      cap: args.cap,
-      ...partyOptions(args.party, args),
-      preset: args.preset,
-      upgrades: args.upgrades,
-      optIns: args.optIns,
-      rules: args.rules,
-      ...(args.contract === null ? {} : { contracts: [args.contract] }),
-      ...(args.stance === null ? {} : { stance: args.stance }),
-      ...(args.formation === null ? {} : { formation: args.formation }),
-      ...(args.habit === null ? {} : { habit: args.habit }),
-      ...(args.role === null ? {} : { role: args.role }),
-      ...(args.omens.length === 0 ? {} : { omens: args.omens }),
-    },
+    runOptionsOf(args, args.party),
     args.jobs,
   );
   const seconds = (performance.now() - started) / 1000;
