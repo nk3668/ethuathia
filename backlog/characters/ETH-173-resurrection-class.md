@@ -1,22 +1,22 @@
 ---
 id: ETH-173
-title: A class that can resurrect a fallen party member during a run
+title: Resurrection - the capstone of the Lorekeeper's healing tree
 type: feature
 status: idea
-priority: P3
+priority: P2
 milestone: M4
 epic: characters
 size: M
-depends_on: [ETH-037, ETH-160]
+depends_on: [ETH-037, ETH-088, ETH-160]
 created: 2026-11-24
-updated: 2026-11-24
+updated: 2026-12-04
 ---
 
 ## Summary
-A class with a costly resurrection ability that brings a fallen party member back during the run. It needs a rare reagent, bought in town (so the party comes prepared) or found in the dungeon.
+A costly resurrection ability that brings a fallen party member back during the run. It is the capstone of the Lorekeeper's healing tree (Nate, 2026-12-04), not a class of its own. It needs a rare reagent, bought in town (so the party comes prepared) or found in the dungeon.
 
 ## Why
-Nate's idea (2026-11-24). Death is permanent, so a way to undo one, at a real price, is a strong reason to bring this class and to prepare for it.
+Nate's idea (2026-11-24). Death is permanent, so a way to undo one, at a real price, is a strong reason to build a Lorekeeper for it and to prepare for it. As the healing tree's capstone, it makes the Lorekeeper the guild's best healer.
 
 ## Acceptance criteria
 - [ ] Spec reviewed by Nate before building (spec gate)
@@ -27,3 +27,4 @@ Nate's idea (2026-11-24). Death is permanent, so a way to undo one, at a real pr
 
 ## Log
 - 2026-11-24: Created from the progression discussion with Nate.
+- 2026-12-04: Rescoped by Nate: resurrection is the Lorekeeper's healing-tree capstone, not a new class. Now depends on the talent engine (ETH-088); P3 → P2 since it is part of the Lorekeeper's trees. The file name keeps its old slug so links stay valid.

@@ -3,13 +3,13 @@ id: ETH-179
 title: A woodland race that heals by consuming the fallen but can't drink healing potions
 type: content
 status: idea
-priority: P3
+priority: P2
 milestone: M4
 epic: characters
 size: M
-depends_on: [ETH-160]
+depends_on: [ETH-160, ETH-035]
 created: 2026-11-24
-updated: 2026-11-24
+updated: 2026-12-04
 ---
 
 ## Summary
@@ -28,3 +28,4 @@ Nate (2026-11-24): a race with a real tradeoff that changes how a run plays, not
 
 ## Log
 - 2026-11-24: Created from Nate's idea; tabled to M4 because corpses, rule-changing race traits and AI support come first.
+- 2026-12-04: Kept in M4 (Nate), no longer optional: P3 → P2. Depends on ETH-035, where rule-changing race traits land. Corpses are new to this item; if they turn out large, split them into their own item at spec time.
