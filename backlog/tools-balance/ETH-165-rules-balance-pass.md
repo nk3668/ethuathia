@@ -2,7 +2,7 @@
 id: ETH-165
 title: Tactics balance pass (M3 capstone)
 type: chore
-status: in-progress
+status: blocked
 priority: P1
 milestone: M3
 epic: tools-balance
@@ -125,3 +125,11 @@ Stage 2 (deferred):
 - 2026-12-03: Stage 1 started (Nate). Branch `eth-165-harness`, worktree `.claude/worktrees/eth-165`. A Sonnet subagent implements it; Claude (Opus) reviews and tests.
 - 2026-12-03: Stage 1 built on `eth-165-harness` (commits 3bf0609, b5cfd65, 5aa6083, 0c8e12f). `npm run check` passes. T0 (`--seeds 20 --compare origin/main`): all 20 shared seeds end the same. 20-seed smoke runs of `--tactics none`, `--range`, `--focus`, `--habit` lists with `--habit-slots 2` and `3`, `--loadout bold --party 3`, `--loadout greedy --party 4 --stance delve` and `--classes vanguard,lorekeeper,reaver,outrider` ran with no crash or stall; `--tactics-sweep --party 3` (20 seeds) and `--tactics-sweep --party-sweep` (10 seeds, 269 s) printed their tables. No balance read made (Stage 2). Compare note: `--compare` used to drop `--contract`, `--stance`, `--formation`, `--habit` and `--role`; it now forwards them.
 - 2026-12-03: Reviewed by Claude (Opus) at 53d929b. `npm run check` passes (159 files, 1,944 tests), and T0 shows all 20 seeds the same. Spot checks: `--classes` with `--loadout` and a 2-habit list ran cleanly. `--role controller --habit softens_targets` reads 0 control on Vanguards (they carry nothing with the `control` tag) and 3 stuns, 3 slows and 3 Softens debuffs a run on Lorekeepers, so the metric works. Notes for Stage 2: the Lorekeeper's supplies are the only control and debuff source, so the Controller check needs a party with one. Fallback counts are per decision, so they run into the hundreds per run. A solo Tank's role never fires. Stage 1 goes to Nate in one PR. The item stays `in-progress` because Stage 2 waits for Nate.
+- 2026-12-04: Gemini reviewed PR #155 with 11 comments. A Sonnet subagent fixed them all in f423b81:
+  - picks stay sparse, so `--compare` hashes match main
+  - flag conflicts rejected: `--tactics none` with `--loadout`, `--rules cautious` with tactics flags, per-axis flags with `--tactics-sweep`
+  - flee rests counted as episodes, mid-flight urgent rules neutral, charge and guard-front counted as fight actions, isolated deaths use in-step positions
+  - honest party-sweep 2x wording, sweep header shows the setup, duplicate usage lines removed, the profile habit-slot test made real
+
+  Claude (Opus) verified: `npm run check` passes (159 files, 1,953 tests), and T0 shows 0 hash diffs plain, with `--role controller` and with `--habit curious`.
+- 2026-12-04: **Stage 2 tabled by Nate** ("I want to table stage 2 of ETH-165"). Stage 1 is merged with PR #155. Status `blocked` until Nate picks Stage 2 back up. Claude suggested folding it into the M4 capstone (ETH-146); that is not decided.
