@@ -24,7 +24,8 @@ export function tickCooldowns({ actor }: TurnCtx): void {
 /** Turn end: an adventurer below full MP advances its clock and may regain 1 MP. */
 export function regenMp({ state, actor, request }: TurnCtx): void {
   const a = actor.actor;
-  if (a.faction !== 'party' || a.hp <= 0) return;
+  // Only an adventurer with abilities spends MP, so only it needs the clock (a class with none changes nothing).
+  if (a.faction !== 'party' || a.hp <= 0 || actor.adventurer?.abilities === undefined) return;
   const max = statValue(state, actor, 'mp');
   if (a.mp >= max) {
     delete a.mpClock;
