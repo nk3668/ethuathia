@@ -17,6 +17,9 @@ import {
   ITEM_OWL_EYE_RING,
   ITEM_SEALED_INDEX,
   ITEMS,
+  LOADOUT_CAREFUL,
+  LOADOUT_DELVER,
+  LOADOUT_PLUNDERER,
   MONSTER_BASALT_GIANT,
   MONSTER_GLOAM_RAT,
   MONSTER_TEMPLATES,
@@ -621,6 +624,28 @@ describe('Explain', () => {
     const { container } = render(<LogPanel />);
     const link = container.querySelector(`[data-explain="${FEATURE_DOOR.id}"]`);
     expect(link?.textContent).toBe('door');
+  });
+
+  it('shows starter Loadouts as always known in the Codex with slot details and Explain tooltip (ETH-164)', async () => {
+    const user = userEvent.setup();
+    render(<CodexPanel />);
+    const loadouts = section('Loadouts');
+    expect(within(loadouts).getByText(LOADOUT_CAREFUL.name)).toBeTruthy();
+    expect(within(loadouts).getByText(LOADOUT_DELVER.name)).toBeTruthy();
+    expect(within(loadouts).getByText(LOADOUT_PLUNDERER.name)).toBeTruthy();
+
+    await user.click(within(loadouts).getByRole('button', { name: new RegExp(LOADOUT_CAREFUL.name) }));
+    const detail = detailPane();
+    expect(within(detail).getByText('Stance').nextSibling?.textContent).toBe('Steady');
+    expect(within(detail).getByText('Formation').nextSibling?.textContent).toBe('Stick together');
+    expect(within(detail).getByText('Saved loadouts')).toBeTruthy();
+    cleanup();
+
+    render(<Explain id={LOADOUT_CAREFUL.id} />);
+    await user.tab();
+    const tip = await screen.findByRole('tooltip');
+    expect(tip.textContent).toContain(LOADOUT_CAREFUL.name);
+    expect(tip.textContent).toContain('Tank');
   });
 });
 

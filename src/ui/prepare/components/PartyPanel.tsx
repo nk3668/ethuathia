@@ -41,7 +41,7 @@ export function PartyPanel({ profile, choices, update }: PreparePanelProps) {
   const setSlot = (i: number, pick: RecruitPick) => {
     const next = Array.from({ length: Math.max(slots.length, i + 1) }, (_, j) => slots[j] ?? RANDOM_PICK);
     next[i] = pick;
-    update('party', { slots: next });
+    update('party', { ...choices.party, slots: next });
   };
 
   return (

@@ -2,14 +2,14 @@
 id: ETH-164
 title: Saved tactics loadouts for the party and each adventurer, ready for talent builds
 type: feature
-status: idea
+status: pending-review
 priority: P1
 milestone: M3
 epic: behavior-rules
 size: S
 depends_on: [ETH-162, ETH-196, ETH-071]
 created: 2026-11-24
-updated: 2026-11-25
+updated: 2026-12-03
 ---
 
 ## Summary
@@ -19,18 +19,20 @@ The player saves named loadouts and applies them on the Prepare screen or the ta
 "Saved loadouts could be nice. Incorporate the class talent trees as well" (Nate, 2026-11-25). See `CLAUDE.md` §5.2 and §4 (Builds).
 
 ## Acceptance criteria
-- [ ] The player can save, rename, apply and delete loadouts. They are saved with the profile (save migration).
-- [ ] There are two scopes:
+- [x] The player can save, rename, apply and delete loadouts. They are saved with the profile (save migration).
+- [x] There are two scopes:
   - **party loadouts** hold stance, formation and one build per slot
   - **adventurer builds** hold role, range, focus and habits
   
   A party loadout can point at adventurer builds or embed them.
-- [ ] Applying a loadout skips options that are now locked or over the habit-slot limit, and says which ones.
-- [ ] The adventurer-build record has a `talents` field, empty until ETH-088 fills it. ETH-088's named talent builds save into these records rather than a separate list.
-- [ ] A few shipped loadouts, e.g. "Careful", "Delver" and "Plunderer", use only starter options.
-- [ ] Tooltips and Codex text. `npm run check` passes.
+- [x] Applying a loadout skips options that are now locked or over the habit-slot limit, and says which ones.
+- [x] The adventurer-build record has a `talents` field, empty until ETH-088 fills it. ETH-088's named talent builds save into these records rather than a separate list.
+- [x] A few shipped loadouts, e.g. "Careful", "Delver" and "Plunderer", use only starter options.
+- [x] Tooltips and Codex text. `npm run check` passes.
 
 ## Log
 - 2026-11-24: Created in the backlog reorganization by theme.
 - 2026-11-25: Rewritten for the tactics design: rule presets become saved tactics loadouts, with room for M4 talent builds.
 - 2026-11-25: Also depends on ETH-071: loadouts hold the party stance.
+- 2026-12-03: Implemented saved party loadouts and adventurer builds (`src/content/loadouts.ts`, `src/meta/slices/loadouts.ts`, `src/meta/loadouts.ts`, `src/ui/tactics/PartyLoadoutBar.tsx`, `src/ui/tactics/BuildBar.tsx`, `src/ui/codex/renderers/loadout.tsx`), with 3 starter-only shipped loadouts (`Careful`, `Delver`, `Plunderer`), `talents: {}` placeholder on adventurer builds for ETH-088, `ref`/`inline` party slots with inline fallback when a linked build is deleted, locked/over-slot skip reporting, tooltips, Codex section, and Prepare `PartyPanel` stance/formation preservation fix.
+- 2026-12-03: Verified: `npm run validate:content` (0 problems), `npm run lint` (0 errors), `npm run typecheck`, `npm test` (157 files / 1915 tests passed), `npm run build`, Vite dev server HTTP 200 probe, and `npm run sim -- --seeds 20 --compare origin/main` (20/20 state hashes identical). Set status to `pending-review`.

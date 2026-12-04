@@ -155,3 +155,53 @@ export {
   treeKind,
 } from './respec';
 export type { RespecOptions, RespecPlan, ResetPlan } from './respec';
+export {
+  ADVENTURER_BUILD_ID_PATTERN,
+  adventurerBuildId,
+  adventurerBuildIdNumber,
+  MAX_LOADOUT_NAME,
+  MAX_SAVED_BUILDS,
+  MAX_SAVED_PARTY_LOADOUTS,
+  PARTY_LOADOUT_ID_PATTERN,
+  partyLoadoutId,
+  partyLoadoutIdNumber,
+} from './slices/loadouts';
+export type {
+  AdventurerBuildData,
+  AdventurerBuildId,
+  AdventurerBuildRecord,
+  Loadouts,
+  PartyLoadoutId,
+  PartyLoadoutRecord,
+  PartyLoadoutSlot,
+  TalentRanks,
+} from './slices/loadouts';
+export {
+  applyAdventurerBuild,
+  applyPartyLoadout,
+  deleteAdventurerBuild,
+  deletePartyLoadout,
+  formatSkippedOptions,
+  isShippedLoadoutId,
+  mergeAppliedSlotPicks,
+  normalizeLoadoutName,
+  partyLoadoutById,
+  renameAdventurerBuild,
+  renamePartyLoadout,
+  resolvePartyLoadoutSlot,
+  saveAdventurerBuild,
+  savePartyLoadout,
+  savedAdventurerBuilds,
+  savedPartyLoadouts,
+} from './loadouts';
+export type {
+  AppliedBuild,
+  AppliedPartyLoadout,
+  AppliedPartySlot,
+  ApplyBuildOptions,
+  ApplyPartyLoadoutOptions,
+  SaveAdventurerBuildInput,
+  SavePartyLoadoutInput,
+  SkippedOption,
+  SkipReason,
+} from './loadouts';

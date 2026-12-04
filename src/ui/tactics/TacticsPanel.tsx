@@ -1,16 +1,19 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { CLASSES, DEFAULT_FORMATION, DEFAULT_STANCE, MAX_HABITS } from '../../content';
 import type { AdventurerPicks } from '../../content';
-import { isTacticAvailable } from '../../meta';
+import { applyAdventurerBuild, applyPartyLoadout, isTacticAvailable } from '../../meta';
+import type { AdventurerBuildId, PartyLoadoutSlot } from '../../meta';
 import { defaultPicks } from '../../sim';
 import type { EntityId, TacticPicks } from '../../sim';
 import type { IntentView } from './intentText';
 import { Button } from '../kit';
 import { contentName } from '../shell/text';
 import { useProfileStore } from '../stores/profileStore';
-import { useRunStore } from '../stores/runStore';
+import { useRunActive, useRunStore } from '../stores/runStore';
 import { useSimStore } from '../stores/simStore';
+import { BuildBar } from './BuildBar';
 import { intentView } from './intentText';
+import { PartyLoadoutBar } from './PartyLoadoutBar';
 import { PartyPicks } from './PartyPicks';
 import { PicksEditor } from './PicksEditor';
 import styles from './tactics.module.css';
@@ -64,11 +67,13 @@ function tacticsFields(picks: Partial<AdventurerPicks>) {
 export function TacticsPanel() {
   const profile = useProfileStore((s) => s.profile);
   const screen = useRunStore((s) => s.screen);
+  const runActive = useRunActive();
   const hasRun = useSimStore((s) => s.snapshot !== null);
   const slots = useSimStore((s) => s.snapshot?.habitSlots ?? MAX_HABITS);
   const hits = useSimStore((s) => s.optionHits);
   const send = useSimStore((s) => s.send);
   const members = useMembers();
+  const [linkedBuilds, setLinkedBuilds] = useState<ReadonlyMap<EntityId, AdventurerBuildId>>(() => new Map());
   const isLocked = (id: string) => !isTacticAvailable(profile, id);
 
   if (screen === 'prepare' || !hasRun || members.length === 0) {
@@ -84,13 +89,78 @@ export function TacticsPanel() {
   const setParty = (patch: { stance?: string; formation?: string }) => send({ type: 'setTactics', ...patch });
   const setAdventurer = (actor: EntityId, patch: Partial<AdventurerPicks>) =>
     send({ type: 'setTactics', actor, ...tacticsFields(patch) });
+  const unlinkActor = (actor: EntityId) => {
+    setLinkedBuilds((prev) => {
+      if (!prev.has(actor)) return prev;
+      const next = new Map(prev);
+      next.delete(actor);
+      return next;
+    });
+  };
   const resetAll = () => {
     for (const m of members) if (m.alive && m.tactics !== null) send({ type: 'setTactics', actor: m.id, ...tacticsFields(defaultPicks(m.classId)) });
+    setLinkedBuilds(new Map());
   };
 
   return (
     <div className={styles.root} data-testid="tactics-panel">
       <p className={styles.note}>A change shows on each adventurer&rsquo;s next decision. Nothing here switches by itself.</p>
+      <PartyLoadoutBar
+        profile={profile}
+        disabled={!runActive}
+        disabledReason={runActive ? null : 'The run has ended; apply loadouts between runs or while a run is going.'}
+        slotNames={members.map((m) => m.name)}
+        onApply={(loadout) => {
+          const applied = applyPartyLoadout(profile, loadout, {
+            slotCount: members.length,
+            habitSlots: slots,
+            activeSlots: members.map((m) => m.alive && m.tactics !== null),
+          });
+          if (applied.stance !== undefined || applied.formation !== undefined) {
+            setParty({
+              ...(applied.stance === undefined ? {} : { stance: applied.stance }),
+              ...(applied.formation === undefined ? {} : { formation: applied.formation }),
+            });
+          }
+          members.forEach((m, i) => {
+            const slotRes = applied.slots[i];
+            if (slotRes?.applied === true) setAdventurer(m.id, slotRes.picks);
+          });
+          setLinkedBuilds((prev) => {
+            const next = new Map(prev);
+            members.forEach((m, i) => {
+              const slotRes = applied.slots[i];
+              if (slotRes?.applied !== true) return;
+              if (slotRes.buildId !== undefined) next.set(m.id, slotRes.buildId);
+              else next.delete(m.id);
+            });
+            return next;
+          });
+          return { skipped: applied.skipped };
+        }}
+        captureCurrent={() => ({
+          stance: lead?.stance ?? DEFAULT_STANCE,
+          formation: lead?.formation ?? DEFAULT_FORMATION,
+          slots: members.map((m): PartyLoadoutSlot => {
+            const linked = linkedBuilds.get(m.id);
+            if (linked !== undefined && Object.hasOwn(profile.loadouts.builds, linked)) {
+              return { kind: 'ref', buildId: linked };
+            }
+            const current = m.tactics ?? defaultPicks(m.classId);
+            return {
+              kind: 'inline',
+              build: {
+                role: current.role,
+                range: current.range,
+                focus: current.focus,
+                habits: [...current.habits],
+                talents: {},
+                classId: m.classId,
+              },
+            };
+          }),
+        })}
+      />
       {lead !== null && (
         <section className={styles.group} aria-label="Party tactics">
           <h3 className={styles.heading}>Party</h3>
@@ -107,6 +177,11 @@ export function TacticsPanel() {
       {members.map((m) => {
         const picks = m.tactics;
         const className = CLASSES.has(m.classId) ? CLASSES.get(m.classId).name : contentName(m.classId);
+        const buildDisabledReason = !runActive
+          ? 'The run has ended.'
+          : !m.alive
+            ? 'Fallen adventurers cannot change tactics.'
+            : null;
         return (
           <section key={m.id} className={styles.group} data-dead={!m.alive || undefined} aria-label={`${m.name} tactics`}>
             <h3 className={styles.heading}>
@@ -117,6 +192,36 @@ export function TacticsPanel() {
               <p className={styles.note}>No tactics to pick.</p>
             ) : (
               <>
+                <BuildBar
+                  profile={profile}
+                  slotLabel={m.name}
+                  linkedBuildId={linkedBuilds.get(m.id)}
+                  disabled={!runActive || !m.alive}
+                  disabledReason={buildDisabledReason}
+                  onApply={(build) => {
+                    const applied = applyAdventurerBuild(profile, build, { habitSlots: slots });
+                    setAdventurer(m.id, applied.picks);
+                    setLinkedBuilds((prev) => new Map(prev).set(m.id, build.id));
+                    return { skipped: applied.skipped };
+                  }}
+                  captureCurrent={() => ({
+                    role: picks.role,
+                    range: picks.range,
+                    focus: picks.focus,
+                    habits: [...picks.habits],
+                    classId: m.classId,
+                  })}
+                  onSaved={(rec) => setLinkedBuilds((prev) => new Map(prev).set(m.id, rec.id))}
+                  onDeleted={(id) =>
+                    setLinkedBuilds((prev) => {
+                      const next = new Map(prev);
+                      for (const [k, v] of next) {
+                        if (v === id) next.delete(k);
+                      }
+                      return next;
+                    })
+                  }
+                />
                 <PicksEditor
                   name={`tactics-${m.id}`}
                   picks={picks}
@@ -124,7 +229,10 @@ export function TacticsPanel() {
                   isLocked={isLocked}
                   hits={hits}
                   disabled={!m.alive}
-                  onChange={(patch) => setAdventurer(m.id, patch)}
+                  onChange={(patch) => {
+                    setAdventurer(m.id, patch);
+                    unlinkActor(m.id);
+                  }}
                 />
                 {m.alive && (
                   <p className={styles.now}>

@@ -8,8 +8,37 @@
  * overwritten; importing a save or a hard reset recovers from a failed load.
  */
 import { create } from 'zustand';
-import { applyRunResult, canPurchase, decodeSave, encodeSave, newProfile, purchase, respec, respecBlock, respecPlan, resetPlan, resetTree, startRun } from '../../meta';
-import type { Profile, RunChoices, Settings } from '../../meta';
+import {
+  applyRunResult,
+  canPurchase,
+  decodeSave,
+  deleteAdventurerBuild,
+  deletePartyLoadout,
+  encodeSave,
+  newProfile,
+  purchase,
+  renameAdventurerBuild,
+  renamePartyLoadout,
+  respec,
+  respecBlock,
+  respecPlan,
+  resetPlan,
+  resetTree,
+  saveAdventurerBuild,
+  savePartyLoadout,
+  startRun,
+} from '../../meta';
+import type {
+  AdventurerBuildId,
+  AdventurerBuildRecord,
+  PartyLoadoutId,
+  PartyLoadoutRecord,
+  Profile,
+  RunChoices,
+  SaveAdventurerBuildInput,
+  SavePartyLoadoutInput,
+  Settings,
+} from '../../meta';
 import { startAutosave } from '../../platform';
 import type { AutosaveOptions, SaveStore } from '../../platform';
 import type { RunConfig, RunResult } from '../../sim';
@@ -54,6 +83,18 @@ export interface ProfileStoreState {
   respec(group: string, runActive: boolean): boolean;
   /** Gives up a building's whole tree and refunds it (meta `resetTree`). Same refusals as `respec`. */
   resetTree(buildingId: string, runActive: boolean): boolean;
+  /** Saves a new named party loadout (ETH-164). */
+  savePartyLoadout(input: SavePartyLoadoutInput): PartyLoadoutRecord;
+  /** Renames a saved party loadout. */
+  renamePartyLoadout(id: PartyLoadoutId, name: string): void;
+  /** Deletes a saved party loadout. */
+  deletePartyLoadout(id: PartyLoadoutId): void;
+  /** Saves a new named adventurer build (ETH-164). */
+  saveAdventurerBuild(input: SaveAdventurerBuildInput): AdventurerBuildRecord;
+  /** Renames a saved adventurer build. */
+  renameAdventurerBuild(id: AdventurerBuildId, name: string): void;
+  /** Deletes a saved adventurer build, keeping an inline copy in any party loadout that linked to it. */
+  deleteAdventurerBuild(id: AdventurerBuildId): void;
   /** Writes the profile now if it changed (or always, with `force`). */
   save(force?: boolean): Promise<void>;
   /** The save string, for export. */
@@ -119,6 +160,34 @@ export const useProfileStore = create<ProfileStoreState>()((set, get) => ({
     if (respecBlock({ runActive }) !== null || resetPlan(get().profile, buildingId) === null) return false;
     set((s) => ({ profile: resetTree(s.profile, buildingId, { runActive }), dirty: true }));
     return true;
+  },
+
+  savePartyLoadout: (input) => {
+    const saved = savePartyLoadout(get().profile, input);
+    set({ profile: saved.profile, dirty: true });
+    return saved.record;
+  },
+
+  renamePartyLoadout: (id, name) => {
+    set((s) => ({ profile: renamePartyLoadout(s.profile, id, name), dirty: true }));
+  },
+
+  deletePartyLoadout: (id) => {
+    set((s) => ({ profile: deletePartyLoadout(s.profile, id), dirty: true }));
+  },
+
+  saveAdventurerBuild: (input) => {
+    const saved = saveAdventurerBuild(get().profile, input);
+    set({ profile: saved.profile, dirty: true });
+    return saved.record;
+  },
+
+  renameAdventurerBuild: (id, name) => {
+    set((s) => ({ profile: renameAdventurerBuild(s.profile, id, name), dirty: true }));
+  },
+
+  deleteAdventurerBuild: (id) => {
+    set((s) => ({ profile: deleteAdventurerBuild(s.profile, id), dirty: true }));
   },
 
   save: async (force = false) => {
