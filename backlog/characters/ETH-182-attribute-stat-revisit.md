@@ -22,6 +22,12 @@ ETH-177 evened out Brawn and Finesse, but measured Grit at about 0 extra depth p
 - [ ] Spec reviewed by Nate before building (spec gate): what each attribute should mean in play, measured per point with the harness (`--class`, `--recruits`)
 - [ ] Proposal for Grit's new job, and any other attribute changes, with a T2 balance check
 
+## Decisions (Nate, 2026-12-04)
+1. Grit's new job is armor: 0.125 a point above Grit 14, never below 0. The tooltip makes the rounding clear (1 armor at Grit 18, 2 at Grit 26). Status resistance stays at 2% a point.
+2. Finesse waits: re-measure after ETH-208. Note for ETH-146: trim accuracy and evasion 0.3 to 0.25 if Finesse still leads.
+3. Frail classes (Outrider, Lorekeeper) unchanged.
+4. The ETH-199 seams (an `'avoid'` resist mode, armor sensitivity of Fortified and Exposed) go to the ETH-199 owner through Nate; this item does not touch statuses.
+
 ## Proposal (draft for Nate)
 
 ### 1. Measured per-point value today
