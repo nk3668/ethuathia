@@ -2,14 +2,14 @@
 id: ETH-165
 title: Tactics balance pass (M3 capstone)
 type: chore
-status: blocked
+status: done
 priority: P1
 milestone: M3
 epic: tools-balance
 size: M
 depends_on: [ETH-162, ETH-163, ETH-164, ETH-071, ETH-151, ETH-154, ETH-189, ETH-193, ETH-194, ETH-195]
 created: 2026-11-24
-updated: 2026-12-03
+updated: 2026-12-04
 ---
 
 ## Summary
@@ -84,7 +84,9 @@ Today the harness can only give the whole party one stance (`--stance`), one for
 - Tests for every flag's parsing and errors, for the config each flag builds (picks per member, habit slots, loadout slots, class list), for the metric counters on a hand-built map with a fixed seed, and for the compare-flag forwarding.
 - Update the usage text, the `docs/DIFFICULTY_PHILOSOPHY.md` §9 command examples (add a `--tactics-sweep` line), and the harness section of `docs/ARCHITECTURE.md` if it lists flags.
 
-## Stage 2: the balance pass (deferred; Nate starts it)
+## Stage 2: the balance pass (moved to ETH-146)
+**Folded into ETH-146, the M4 capstone (Nate, 2026-12-04).** The text below is kept for history; ETH-146 carries it forward.
+
 Not before Nate says so. Then, using Stage 1's flags:
 - The full §9.1 sweep at T3 (both presets × party 1–4, 200 seeds) against the M2 baseline (`4f1dcfd`). Explain every target that moved, and record the M3 row in §9.2.
 - The tactics matrix (`--tactics-sweep --party-sweep`): T1 to explore, then T3 for acceptance.
@@ -112,7 +114,7 @@ Stage 1:
 - [x] `--compare` forwards every tactics flag, or stops with a clear error when the base ref lacks one.
 - [x] Docs and usage text updated. `npm run check` passes. T0 (`--seeds 20 --compare origin/main`) shows 0 hash diffs. A 20-seed smoke run of each new flag and of `--tactics-sweep` is recorded in the Log with the commit hash.
 
-Stage 2 (deferred):
+Stage 2 (moved to ETH-146; these boxes are tracked there):
 - [ ] Target margins are written down in `docs/DIFFICULTY_PHILOSOPHY.md` and met: the best loadout beats class defaults by the agreed margin, and no loadout is best at every party size.
 - [ ] A habit-slot experiment (1, 2 and 3 slots) is reported to Nate, with the cap and costs he picks.
 - [ ] The Controller role is worth taking in at least one party shape.
@@ -133,3 +135,4 @@ Stage 2 (deferred):
 
   Claude (Opus) verified: `npm run check` passes (159 files, 1,953 tests), and T0 shows 0 hash diffs plain, with `--role controller` and with `--habit curious`.
 - 2026-12-04: **Stage 2 tabled by Nate** ("I want to table stage 2 of ETH-165"). Stage 1 is merged with PR #155. Status `blocked` until Nate picks Stage 2 back up. Claude suggested folding it into the M4 capstone (ETH-146); that is not decided.
+- 2026-12-04: **Stage 2 folded into ETH-146** (Nate: "Yes fold ETH-165 into ETH-146 please"). Stage 1 is done and merged (#155), so this item is `done`. Stage 2's checks, open questions and known suspects now live in ETH-146 and will be measured with M4's classes and abilities in place.
