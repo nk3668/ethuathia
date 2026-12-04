@@ -1,0 +1,113 @@
+/**
+ * Shooting (ETH-208): the `shoot` action and the baseline's `act.shoot`. A ranged weapon (a sling, a
+ * bow: a gear type with a `range`) in the main hand is shot at a foe in sight within its range, with
+ * the same rolls as a blow (`strike`). Line of fire is sight plus range, as monster bolts use:
+ * creatures in between don't block it and nobody is hit by accident. Up close (an adjacent foe) it
+ * still works, at `POINT_BLANK_PENALTY` accuracy.
+ *
+ * Nothing here names a weapon: it reads "is the main-hand item's gear type ranged, and how far".
+ * Which weapon is wielded is the wield-by-pick rule's business (`evaluateUpgrade`).
+ */
+import { ITEMS, weaponRange } from '../../content';
+import { tacticsOf } from '../ai/tactics';
+import { nameOf } from '../ai/navigate';
+import { defineRuleAction, noParams } from '../ai/types';
+import type { AiCtx, Resolved } from '../ai/types';
+import type { ActionDef } from '../actions';
+import { equippedIn } from '../items/equipment';
+import type { ItemInstance } from '../items/instance';
+import type { ActorEntity, EntityId, RunState } from '../state';
+import { chooseTarget } from './focus';
+import { canSee } from './roles';
+import { distance, isHostile, visibleEnemies } from './rules';
+import { POINT_BLANK_PENALTY, strike } from './strike';
+
+/** Shoot the foe `target` with the ranged weapon in the main hand. */
+export interface ShootRequest {
+  id: 'shoot';
+  target: EntityId;
+}
+
+/** The ranged weapon `actor` wields, or `null` if its main hand holds no ranged weapon. */
+export function wieldedRanged(actor: ActorEntity): ItemInstance | null {
+  const item = equippedIn(actor, 'mainHand');
+  return item !== null && ITEMS.has(item.def) && weaponRange(ITEMS.get(item.def)) !== undefined ? item : null;
+}
+
+/** How far the wielded ranged weapon shoots, or 0 with none. */
+export function shotRange(actor: ActorEntity): number {
+  const item = wieldedRanged(actor);
+  return item === null ? 0 : (weaponRange(ITEMS.get(item.def)) ?? 0);
+}
+
+/** The enemies `actor` could shoot from where it stands, 2 or more tiles away (an adjacent foe is a melee matter), nearest first as `visibleEnemies` gives them. */
+export function shotTargets(state: RunState, actor: ActorEntity): ActorEntity[] {
+  const range = shotRange(actor);
+  if (range < 2) return [];
+  return visibleEnemies(state, actor).filter((e) => {
+    const d = distance(e.pos, actor.pos);
+    return d >= 2 && d <= range;
+  });
+}
+
+/** True if `actor` has a ranged weapon and a foe in its line of fire at 2 or more tiles. */
+export function canShootNow(ctx: AiCtx): boolean {
+  return ctx.actor.actor.faction === 'party' && shotTargets(ctx.state, ctx.actor).length > 0;
+}
+
+export const SHOOT_ACTION: ActionDef<ShootRequest> = {
+  id: 'shoot',
+  name: 'Shoot',
+  description:
+    'Shoot the ranged weapon in your main hand (a sling, a bow) at an enemy you can see within its range. It never runs out of ammunition. Hits and damage are ' +
+    `worked out as for a blow; creatures in between don’t block it. At an adjacent enemy it is at −${POINT_BLANK_PENALTY} accuracy.`,
+  tags: [],
+  cost: 100,
+  parse: (raw) => (typeof raw.target === 'number' && Number.isSafeInteger(raw.target) && raw.target > 0 ? { id: 'shoot', target: raw.target } : 'The target must be an entity id'),
+  validate: ({ state, actor }, { target }) => {
+    const range = shotRange(actor);
+    if (range === 0) return 'You have no ranged weapon in your hand';
+    const t = state.entities[target];
+    if (t?.actor === undefined || t.actor.hp <= 0 || !isHostile(actor, t)) return 'There is no enemy to shoot there';
+    if (distance(t.pos, actor.pos) > range || !canSee(state, actor, t)) return 'That enemy is out of sight or range';
+    return null;
+  },
+  execute: ({ state, actor, emit }, { target }) => {
+    const t = state.entities[target];
+    const weapon = wieldedRanged(actor);
+    if (t?.actor === undefined || weapon === null) return;
+    const close = distance(t.pos, actor.pos) <= 1;
+    strike(state, actor, t as ActorEntity, emit, { ranged: true, weapon: weapon.def, ...(close ? { accuracyPenalty: POINT_BLANK_PENALTY } : {}) });
+  },
+};
+
+/** Shoot the foe the focus picks among those in the line of fire. */
+export const ACT_SHOOT = defineRuleAction({
+  id: 'act.shoot',
+  name: 'Shoot',
+  description:
+    'With a ranged weapon in hand, shoot an enemy in sight 2 or more tiles away and within its range, picking by your focus (the weakest, by default). ' +
+    'Does nothing without a ranged weapon or a target in line; an enemy next to you is shot point-blank by the attack rule instead.',
+  // Standing to shoot is the point: stuck detection must not drop it.
+  idle: true,
+  parse: noParams,
+  resolve(ctx): Resolved | null {
+    const { state, actor } = ctx;
+    if (actor.actor.faction !== 'party') return null;
+    const targets = shotTargets(state, actor);
+    const chosen = chooseTarget(ctx, targets, 'strike');
+    if (chosen === null) return null;
+    const { target, note } = chosen;
+    const tiles = distance(target.pos, actor.pos);
+    const weapon = wieldedRanged(actor) as ItemInstance;
+    return {
+      request: { id: 'shoot', target: target.id },
+      detail: `shooting ${nameOf(target)} with the ${ITEMS.get(weapon.def).name} (${tiles} tiles, ${tacticsOf(ctx).range.name})`,
+      goal: { x: target.pos.x, y: target.pos.y },
+      ...(note === undefined ? {} : { skipped: note }),
+    };
+  },
+  describe: () => 'shoot an enemy in sight with a ranged weapon',
+});
+
+export const SHOOT_RULE_ACTIONS = [ACT_SHOOT];

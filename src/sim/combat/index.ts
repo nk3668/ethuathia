@@ -29,7 +29,9 @@ import { statValue } from '../stats/getStat';
 import { STAT_IDS } from '../stats/statIds';
 import { actorName, reapDead } from './death';
 import type { DroppedLoot } from './death';
-import { strike, TRIGGER_HIT, TRIGGER_STRUCK } from './strike';
+import { POINT_BLANK_PENALTY, strike, TRIGGER_HIT, TRIGGER_STRUCK } from './strike';
+import { SHOOT_ACTION, SHOOT_RULE_ACTIONS, wieldedRanged } from './shoot';
+import type { ShootRequest } from './shoot';
 import { THROW_ACTION } from './throw';
 import type { ThrowRequest } from './throw';
 import { FLEE_ACTION } from './flee';
@@ -64,6 +66,7 @@ export * from './monsters';
 export * from './ood';
 export * from './overlay';
 export * from './risk';
+export * from './shoot';
 export * from './strike';
 export * from './roles';
 export * from './rules';
@@ -80,7 +83,7 @@ export type CombatEvent =
   /**
    * `actor` hit `target` for `damage`, leaving it at `hp` of `maxHp`. `floor` and `pos` are the
    * target's place. The defs name both sides for the log after either has died. `ranged` is set
-   * for a bolt from a distance (ETH-040).
+   * for a bolt from a distance (ETH-040), or a shot from a ranged weapon, whose item def is `weapon` (ETH-208).
    */
   | {
       type: 'attacked';
@@ -94,10 +97,11 @@ export type CombatEvent =
       floor: FloorId;
       pos: Pos;
       ranged?: boolean;
+      weapon?: string;
       names?: EventNames;
     }
   /** `actor` swung at (or, `ranged`, bolted) `target` and missed. */
-  | { type: 'missed'; actor: EntityId; actorDef: string; target: EntityId; targetDef: string; ranged?: boolean; names?: EventNames }
+  | { type: 'missed'; actor: EntityId; actorDef: string; target: EntityId; targetDef: string; ranged?: boolean; weapon?: string; names?: EventNames }
   /**
    * `actor` used a support power on its ally `target` (ETH-040): `mend` heals it (a `healed`
    * event follows), `bolster` gives it a status (a `statusApplied` follows).
@@ -201,7 +205,7 @@ export interface AidRequest {
 }
 
 /** The action requests this domain defines. */
-export type CombatRequest = AttackRequest | BoltRequest | AidRequest | FleeRequest | ThrowRequest;
+export type CombatRequest = AttackRequest | BoltRequest | AidRequest | FleeRequest | ThrowRequest | ShootRequest;
 
 /** The commands this domain accepts. */
 export type CombatCommand = never;
@@ -258,7 +262,11 @@ export const COMBAT_ACTIONS: ActionRecord<CombatRequest> = {
     validate: ({ state, actor }, { dir }) => (targetAt(state, actor, dir) === undefined ? 'There is no enemy there' : null),
     execute: ({ state, actor, emit }, { dir }) => {
       const target = targetAt(state, actor, dir);
-      if (target !== undefined) strike(state, actor, target, emit, false);
+      if (target === undefined) return;
+      // A ranged weapon in hand is never swung (ETH-208): an adjacent foe gets a point-blank shot.
+      const weapon = wieldedRanged(actor);
+      if (weapon === null) strike(state, actor, target, emit);
+      else strike(state, actor, target, emit, { ranged: true, weapon: weapon.def, accuracyPenalty: POINT_BLANK_PENALTY });
     },
   },
   bolt: {
@@ -280,7 +288,7 @@ export const COMBAT_ACTIONS: ActionRecord<CombatRequest> = {
     },
     execute: ({ state, actor, emit }, { target }) => {
       const t = state.entities[target];
-      if (t?.actor !== undefined) strike(state, actor, t as ActorEntity, emit, true);
+      if (t?.actor !== undefined) strike(state, actor, t as ActorEntity, emit, { ranged: true });
     },
   },
   aid: {
@@ -331,6 +339,7 @@ export const COMBAT_ACTIONS: ActionRecord<CombatRequest> = {
   },
   flee: FLEE_ACTION,
   throw: THROW_ACTION,
+  shoot: SHOOT_ACTION,
 };
 
 function isEntityId(value: unknown): value is EntityId {
@@ -478,7 +487,7 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
   init: initCombat,
   snapshot: combatSnapshot,
   conditions: [...COMBAT_CONDITIONS, ...RECOVER_CONDITIONS, ...ESCAPE_CONDITIONS, ...ROLE_CONDITIONS, ...GROUP_CONDITIONS, ...TACTIC_ROLE_CONDITIONS, ...HABIT_CONDITIONS, ...CONTROL_CONDITIONS],
-  ruleActions: [...COMBAT_RULE_ACTIONS, ...RECOVER_RULE_ACTIONS, ...ROLE_RULE_ACTIONS, ...GROUP_RULE_ACTIONS, ...TACTIC_ROLE_RULE_ACTIONS, ...HABIT_RULE_ACTIONS, ...CONTROL_RULE_ACTIONS],
+  ruleActions: [...COMBAT_RULE_ACTIONS, ...RECOVER_RULE_ACTIONS, ...ROLE_RULE_ACTIONS, ...GROUP_RULE_ACTIONS, ...TACTIC_ROLE_RULE_ACTIONS, ...SHOOT_RULE_ACTIONS, ...HABIT_RULE_ACTIONS, ...CONTROL_RULE_ACTIONS],
   genSteps: [GEN_MONSTERS],
   floorPlanHooks: [RISK_PLAN_HOOK],
   triggers: [TRIGGER_HIT, TRIGGER_STRUCK],

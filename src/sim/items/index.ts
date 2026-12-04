@@ -19,7 +19,7 @@
  */
 import { Grid } from '../../core';
 import type { Pos } from '../../core';
-import { ENCHANTMENTS, gearSlots, isEquipSlot, isThrown, isUsable, ITEMS } from '../../content';
+import { ENCHANTMENTS, gearSlots, isEquipSlot, isThrown, isTwoHanded, isUsable, ITEMS } from '../../content';
 import type { EquipSlot, StartEnchantPiece, StartKnownCategory } from '../../content';
 import type { CommandRecord } from '../commands';
 import type { RunTracker, SimDomain, SnapshotCtx, TurnCtx } from '../domain';
@@ -424,6 +424,10 @@ registerInvariant('items.parts', (state) => {
         else if (!(gearSlots(ITEMS.get(item.def)) as readonly string[]).includes(slot)) {
           problems.push(`entity ${e.id} wears "${item.def}" in ${slot}, not one of its slots`);
         }
+      }
+      const main = e.inventory.equipped?.mainHand;
+      if (main !== undefined && ITEMS.has(main.def) && isTwoHanded(ITEMS.get(main.def)) && e.inventory.equipped?.offHand !== undefined) {
+        problems.push(`entity ${e.id} wears "${main.def}", which takes both hands, and something in its off hand`);
       }
     }
   }

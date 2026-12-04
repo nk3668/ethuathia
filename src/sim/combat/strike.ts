@@ -55,15 +55,31 @@ export const TRIGGER_STRUCK: TriggerKindDef = {
   tags: [],
 };
 
+/** How much a shot at an adjacent foe loses in accuracy (ETH-208): a ranged weapon is clumsy up close. */
+export const POINT_BLANK_PENALTY = 2;
+
+/** What sets one blow apart from a plain melee swing. */
+export interface StrikeOptions {
+  /** A bolt or a shot from a distance: the events say so. */
+  ranged?: boolean;
+  /** The wielded ranged weapon's def, named by the events (ETH-208). */
+  weapon?: string;
+  /** Taken off the attacker's accuracy for this blow (`POINT_BLANK_PENALTY`). */
+  accuracyPenalty?: number;
+}
+
 /**
- * One blow (or, `ranged`, one bolt) from `actor` at `target`: the hit roll, damage after armor,
- * the hit and struck triggers, and death. Draws from the combat stream: one roll to hit, one for
- * damage when it lands.
+ * One blow (or, `ranged`, one bolt or shot) from `actor` at `target`: the hit roll, damage after
+ * armor, the hit and struck triggers, and death. Draws from the combat stream: one roll to hit, one
+ * for damage when it lands. The damage stat already includes the wielded weapon, so an ability that
+ * "uses the wielded weapon" (ETH-037) calls this too.
  */
-export function strike(state: RunState, actor: ActorEntity, target: ActorEntity, emit: Emit, ranged: boolean): void {
+export function strike(state: RunState, actor: ActorEntity, target: ActorEntity, emit: Emit, options: StrikeOptions = {}): void {
   const rng = new Rng(state.rng.combat);
-  const how = ranged ? { ranged: true } : {};
-  const chance = hitChance(statValue(state, actor, 'accuracy'), statValue(state, target, 'evasion'));
+  const ranged = options.ranged === true;
+  const how = { ...(ranged ? { ranged: true } : {}), ...(options.weapon === undefined ? {} : { weapon: options.weapon }) };
+  const accuracy = statValue(state, actor, 'accuracy') - (options.accuracyPenalty ?? 0);
+  const chance = hitChance(accuracy, statValue(state, target, 'evasion'));
   if (!rng.chance(chance)) {
     emit({ type: 'missed', actor: actor.id, actorDef: actor.def, target: target.id, targetDef: target.def, ...how, ...namesOf(actor, target) });
     return;

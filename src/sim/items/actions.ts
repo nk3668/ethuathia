@@ -2,7 +2,7 @@
  * The item actions: `pickup`, `drop` and `use` (ETH-061), `equip` and `unequip` (ETH-043). The AI, behavior rules and a possessed
  * adventurer all go through these, like every other action (docs/ARCHITECTURE.md §2.3).
  */
-import { EQUIP_SLOTS, gearSlots, isEquipSlot, isThrown, isUsable } from '../../content';
+import { EQUIP_SLOTS, gearSlots, isEquipSlot, isThrown, isTwoHanded, isUsable } from '../../content';
 import type { EquipSlot } from '../../content';
 import type { ActionRecord } from '../actions';
 import { removeEntity } from '../entities';
@@ -235,6 +235,15 @@ export const ITEMS_ACTIONS: ActionRecord<ItemsRequest> = {
       if (target !== null) {
         const worn = equippedIn(actor, target);
         if (worn !== null && isCursed(worn)) return `${itemName(state, worn, actor)} is cursed and cannot be replaced`;
+        // Two hands (ETH-208): a two-handed weapon pushes the off-hand item into the pack, and a shield never goes on over one.
+        if (target === 'mainHand' && isTwoHanded(def)) {
+          const off = equippedIn(actor, 'offHand');
+          if (off !== null && isCursed(off)) return `the cursed ${itemName(state, off, actor)} in your off hand cannot be removed`;
+        }
+        if (target === 'offHand') {
+          const main = equippedIn(actor, 'mainHand');
+          if (main !== null && isTwoHanded(itemDef(main))) return `the ${itemDef(main).name} takes both hands: take it off first`;
+        }
       }
       return null;
     },
@@ -245,6 +254,13 @@ export const ITEMS_ACTIONS: ActionRecord<ItemsRequest> = {
       const item = takeFromInventory(actor, index, 1);
       const equipped = (ensureInventory(actor).equipped ??= {});
       const old = equipped[slot];
+      // A two-handed weapon takes the off hand too: the shield goes back into the pack first (ETH-208).
+      const off = slot === 'mainHand' && isTwoHanded(itemDef(item)) ? equipped.offHand : undefined;
+      if (off !== undefined) {
+        Reflect.deleteProperty(equipped, 'offHand');
+        addToInventory(actor, off);
+        emit({ type: 'unequipped', actor: actor.id, item: off.def, ...nameField(state, off, actor), slot: 'offHand', floor: actor.floor, pos: { x: actor.pos.x, y: actor.pos.y } });
+      }
       equipped[slot] = item;
       if (old !== undefined) addToInventory(actor, old);
       // Putting on gear identifies its properties and reveals any curse immediately (ETH-044).
