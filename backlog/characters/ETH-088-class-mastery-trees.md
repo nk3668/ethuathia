@@ -2,7 +2,7 @@
 id: ETH-088
 title: Talent tree engine: three trees per class and a build per adventurer
 type: feature
-status: idea
+status: in-progress
 priority: P2
 milestone: M4
 epic: characters
@@ -20,7 +20,7 @@ The capability for class talents: each class has three named trees, every advent
 Lets two adventurers of the same class play differently (e.g. a damage Vanguard and a tank Vanguard). Decided with Nate on 2026-11-24. See `CLAUDE.md` §4 (Class Mastery and talents).
 
 ## Acceptance criteria
-- [ ] Spec reviewed by Nate before building (spec gate). The rules and the sample class (the Vanguard draft for ETH-200) are on the M4 class design page, [`docs/design/m4-classes.html`](../../docs/design/m4-classes.html)
+- [x] Spec reviewed by Nate before building (spec gate). The rules and the sample class (the Vanguard draft for ETH-200) are on the M4 class design page, [`docs/design/m4-classes.html`](../../docs/design/m4-classes.html)
 - [ ] Talent nodes are content: skills and bonuses (starting level, damage, mitigation, starting weapon, ...); nodes can have several ranks; a node can grant an ability from the ability engine (ETH-037)
 - [ ] Mixing trees is allowed; deeper nodes need a number of points already spent in that tree; each tree ends in a capstone. Approved rules (Nate, 2026-12-04): rows open at **0 / 4 / 8 / 13 / 20 points** spent in the tree, so a 40-point build reaches exactly one capstone; **row 3 of each tree is a pick-one** of two nodes; node kinds are ability, upgrade (ranks that improve an ability), passive (ranks of small bonuses) and capstone.
 - [ ] Each adventurer record stores its build, with a migration; random recruits get the class's default build
@@ -52,6 +52,15 @@ Gemini (Antigravity) builds this item, its second in M4 after ETH-199, and write
 ## Spec (draft for Nate)
 
 Read against `main` at `b5266f8` (after ETH-182, ETH-199, ETH-207, ETH-208 and ETH-037 merged; `STATE_VERSION` is 43). Nothing below is built yet. "The design page" is [`docs/design/m4-classes.html`](../../docs/design/m4-classes.html).
+
+### Spec decisions (Nate, 2026-12-04)
+- **Approved as drafted** with all 6 default answers confirmed:
+  1. Ship an engine-native subset of `docs/design/m4-classes.html`'s Vanguard sample trees (`Bulwark`, `Warlord`, `Breaker`, 78 spendable points, 12 sample abilities, 40-step default build) using existing ETH-037/ETH-199/ETH-088 primitives (ETH-200 completes/refines Vanguard content and ETH-209 adds Banner ground zones).
+  2. Extend `ResolvedAbility` (`src/sim/abilities/state.ts`) now with flat/percent `abilityMod` modifiers for `strike` accuracy/damage and `effect` amount/turns/potency alongside `{ range, radius, cooldown, mp }`.
+  3. Untouched chosen-class Prepare slots descend with `defaultTalentBuild(classId, budget)` once *Training Grounds* is owned and class Mastery > 0 (matching `classTactics`).
+  4. Mastery overflow (`+1 max HP` per level > 40) applies automatically to every adventurer of that class once Mastery exceeds 40 (not gated behind *Training Grounds*).
+  5. Place inline tabbed `TalentsPanel` in `Loadout & tactics` column (`column: 'loadout', order: 10`, gated by `ownsTalentTrees(profile)`), reusing an extracted `<NodeTree />` from `src/ui/town/UpgradeTree.tsx`.
+  6. Allow `--talents ...` alongside `--tactics-sweep`; conflict only if `--party-sweep` is combined with multi-slot semicolon `--talents`.
 
 ### 1. Talent content kinds & registries (`src/content/talents.ts`)
 
@@ -276,3 +285,4 @@ Decided (Nate, 2026-12-04): **40 points across all three trees**, and the trees 
 - 2026-12-04: Assigned to Gemini (Antigravity), its second M4 item after ETH-199 (Nate). Added the seams, the harness criterion (moved from ETH-146), and a dependency on ETH-207, which adds *Training Grounds*.
 - 2026-12-04: ETH-207 shrank (Nate): no Guild Hall Tier III. This item now adds the Tier I node Training Grounds (definition under Seams) and no longer waits on a Tier III.
 - 2026-12-04: ETH-037 merged (`b5266f8`); drafted the ETH-088 implementation spec (`## Spec (draft for Nate)`) on branch `eth-088-talent-engine` for Nate's spec gate review. No code yet.
+- 2026-12-04: Nate approved the spec and all 6 defaults. Status in-progress.
