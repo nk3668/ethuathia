@@ -68,6 +68,8 @@ export const GEAR_TYPES = [
   'axe',
   'mace',
   'staff',
+  'sling',
+  'shortbow',
   'shield',
   'helm',
   'lightArmor',
@@ -94,6 +96,13 @@ export interface GearTypeInfo {
    * scaling item property, `src/sim/items/scaling.ts`).
    */
   readonly scalesWith?: AttributeId;
+  /**
+   * How many tiles a ranged weapon shoots (ETH-208). Set on ranged weapon types only; its presence is
+   * what makes a weapon ranged. A shot is also limited by the wielder's sight.
+   */
+  readonly range?: number;
+  /** Two-handed (ETH-208): a main-hand weapon that also takes the off hand, so no shield is worn with it. */
+  readonly twoHanded?: true;
 }
 
 /**
@@ -108,6 +117,24 @@ export const GEAR_TYPE_INFO: Readonly<Record<GearType, GearTypeInfo>> = {
   axe: { label: 'Axe', slots: ['mainHand'], category: 'weapon', scalesWith: 'brawn', description: 'A hafted blade that hits hard.' },
   mace: { label: 'Mace', slots: ['mainHand'], category: 'weapon', scalesWith: 'brawn', description: 'A club or flanged head that crushes rather than cuts.' },
   staff: { label: 'Staff', slots: ['mainHand'], category: 'weapon', scalesWith: 'wits', description: 'A long shaft of wood, good for keeping foes at bay.' },
+  sling: {
+    label: 'Sling',
+    slots: ['mainHand'],
+    category: 'weapon',
+    scalesWith: 'finesse',
+    range: 4,
+    description: 'A cord and a pouch for hurling stones: one-handed, so a shield still fits. Shoots up to 4 tiles; no ammunition. Against an adjacent foe it is at −2 accuracy.',
+  },
+  shortbow: {
+    label: 'Shortbow',
+    slots: ['mainHand'],
+    category: 'weapon',
+    scalesWith: 'finesse',
+    range: 6,
+    twoHanded: true,
+    description:
+      'A bow of bent wood: shoots up to 6 tiles; no ammunition. Two-handed, so it takes the off hand as well and no shield is worn with it. Against an adjacent foe it is at −2 accuracy.',
+  },
   shield: { label: 'Shield', slots: ['offHand'], category: 'armor', description: 'Held in the off hand to turn blows aside.' },
   helm: { label: 'Helm', slots: ['head'], category: 'armor', description: 'Protection for the head.' },
   lightArmor: { label: 'Light armor', slots: ['body'], category: 'armor', description: 'Cloth or leather: a little protection, no hindrance.' },
@@ -127,6 +154,21 @@ export const GEAR_TYPE_INFO: Readonly<Record<GearType, GearTypeInfo>> = {
 /** What makes an item wearable: its base type, which names the slots it fits. */
 export interface ItemGear {
   readonly type: GearType;
+}
+
+/** How far a ranged weapon shoots, or undefined for anything else (ETH-208). */
+export function weaponRange(def: ItemDef): number | undefined {
+  return def.gear === undefined ? undefined : GEAR_TYPE_INFO[def.gear.type].range;
+}
+
+/** True for a weapon that shoots (a sling, a bow): it has a range. */
+export function isRangedWeapon(def: ItemDef): boolean {
+  return weaponRange(def) !== undefined;
+}
+
+/** True for gear that takes both hands: a main-hand weapon that leaves the off hand empty. */
+export function isTwoHanded(def: ItemDef): boolean {
+  return def.gear !== undefined && GEAR_TYPE_INFO[def.gear.type].twoHanded === true;
 }
 
 /** The slots an item can be worn in, in `EQUIP_SLOTS` order; empty if it can't be worn. */

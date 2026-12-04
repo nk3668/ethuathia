@@ -81,10 +81,14 @@ export const BASELINE_RULES: readonly Rule[] = [
   ...ITEMS_BASELINE_URGENT,
   { condition: { id: 'cond.stuck' }, action: { id: 'act.back_off' }, enabled: true },
   { condition: { id: 'cond.fleeing' }, action: { id: 'act.flee' }, enabled: true },
+  // Ranged weapons (ETH-208): a change of Range pick applies at once, fight or no fight.
+  { condition: { id: 'cond.always' }, action: { id: 'act.wield_by_pick' }, enabled: true },
   // Range options (ETH-193): keep the preferred engagement distance while an ally holds the front.
   // Always null at Front line (the default) and with nobody up front, so it changes nothing then.
   { condition: { id: 'cond.always' }, action: { id: 'act.hold_range' }, enabled: true },
   { condition: { id: 'cond.enemy_adjacent' }, action: { id: 'act.attack_adjacent' }, enabled: true },
+  // Ranged weapons (ETH-208): shoot a foe in the line of fire; null with no ranged weapon in hand.
+  { condition: { id: 'cond.enemy_visible' }, action: { id: 'act.shoot' }, enabled: true },
   // Combat roles (ETH-040): rush a caster that can bolt you rather than stand under fire.
   { condition: { id: 'cond.in_bolt_range' }, action: { id: 'act.rush_caster' }, enabled: true },
   // Recovery (ETH-187): hurt with nothing in sight, eat a ration.

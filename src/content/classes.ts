@@ -11,7 +11,7 @@ import { Registry } from '../core';
 import type { Def } from '../core';
 import { ATTRIBUTE_IDS, attributesSchema } from './attributes';
 import type { AttributeId, Attributes } from './attributes';
-import { gearSlots, isUsable, ITEMS } from './items';
+import { gearSlots, isRangedWeapon, isTwoHanded, isUsable, ITEMS } from './items';
 import { isStampId, STAMP_IDS, STAMPS } from './stamps';
 import type { StampId } from './stamps';
 import type { ContentKind } from './kind';
@@ -50,15 +50,19 @@ export interface ClassDef extends Def {
   /**
    * Item def ids every adventurer of the class starts each run wearing (ETH-176): identified, plain,
    * and marked as kit so they are never sold for Trophies. Each must be gear, and no two may fit
-   * only the same slot. Left out, the class starts empty-handed.
+   * only the same slot, except that the kit may hold one melee and one ranged main-hand weapon
+   * (ETH-208): the one the adventurer's Range pick wants is worn at the start and the other is
+   * carried. Left out, the class starts empty-handed.
    */
   readonly kit?: readonly string[];
   /**
-   * The class's own Tier-1 version of its kit's main-hand item and first piece of armor (ETH-188):
+   * The class's own Tier-1 version of its kit's main-hand items and first piece of armor (ETH-188):
    * what the Smithy's Artisan Implements and Tailored Attire swap in for the base piece. Each must
-   * fit the slot of the piece it replaces. A class that has a `kit` names an upgrade for each of its two pieces (a kit with no armor needs only the weapon).
+   * fit the slot of the piece it replaces. A class that has a `kit` names an upgrade for each piece it
+   * has: `weapon` for the melee main-hand item, `ranged` for a ranged one (ETH-208), `defense` for the
+   * first armor piece (a kit with no armor needs no `defense`).
    */
-  readonly kitUpgrade?: { readonly weapon?: string; readonly defense?: string };
+  readonly kitUpgrade?: { readonly weapon?: string; readonly ranged?: string; readonly defense?: string };
   /**
    * Consumables every adventurer of the class carries from the start, one of each (ETH-195): known on
    * sight and never sold, like start stock. Unlike `kit` they are not worn, so they may be any usable item.
@@ -85,16 +89,26 @@ export function classTactics(def: Pick<ClassDef, 'tactics'>): AdventurerPicks {
 }
 
 /**
- * The kit's two upgradeable pieces (ETH-188), as def ids: the first item that fits the main hand and
- * the first piece of armor, the same two `giveKit` enchants and upgrades. Either may be missing.
+ * The kit's upgradeable pieces (ETH-188, ETH-208), as def ids: the first melee item that fits the main
+ * hand (`weapon`; the first main-hand item if the kit has no melee one), the first ranged one
+ * (`ranged`) and the first piece of armor (`defense`). Any may be missing.
  */
-export function kitPieceIds(kit: readonly string[]): { weapon?: string; defense?: string } {
-  const out: { weapon?: string; defense?: string } = {};
+export function kitPieceIds(kit: readonly string[]): { weapon?: string; ranged?: string; defense?: string } {
+  const out: { weapon?: string; ranged?: string; defense?: string } = {};
+  let firstMain: string | undefined;
   for (const id of kit) {
     if (!ITEMS.has(id)) continue;
     const def = ITEMS.get(id);
-    if (out.weapon === undefined && gearSlots(def).includes('mainHand')) out.weapon = id;
+    if (gearSlots(def).includes('mainHand')) {
+      firstMain ??= id;
+      if (isRangedWeapon(def)) out.ranged ??= id;
+      else out.weapon ??= id;
+    }
     if (out.defense === undefined && def.category === 'armor') out.defense = id;
+  }
+  if (out.weapon === undefined && firstMain !== undefined) {
+    out.weapon = firstMain;
+    delete out.ranged;
   }
   return out;
 }
@@ -123,6 +137,7 @@ const growthSchema = z
 export function kitProblems(kit: readonly string[]): string[] {
   const problems: string[] = [];
   const used = new Set<string>();
+  const mainHand = new Set<'ranged' | 'melee'>();
   for (const id of kit) {
     if (!ITEMS.has(id)) continue;
     const def = ITEMS.get(id);
@@ -131,9 +146,21 @@ export function kitProblems(kit: readonly string[]): string[] {
       problems.push(`kit item "${id}" is not gear`);
       continue;
     }
+    // One melee and one ranged main-hand weapon may both be in the kit (ETH-208): one is worn, the other carried.
+    if (slots.includes('mainHand')) {
+      const kind = isRangedWeapon(def) ? 'ranged' : 'melee';
+      if (mainHand.has(kind)) problems.push(`kit item "${id}" is a second ${kind} main-hand weapon`);
+      else if (mainHand.size > 0 && used.has('mainHand')) {
+        mainHand.add(kind);
+        continue;
+      } else mainHand.add(kind);
+    }
     const free = slots.find((s) => !used.has(s));
     if (free === undefined) problems.push(`kit item "${id}" shares a slot (${slots.join(', ')}) with another kit item`);
     else used.add(free);
+  }
+  for (const id of kit) {
+    if (ITEMS.has(id) && isTwoHanded(ITEMS.get(id)) && used.has('offHand')) problems.push(`kit item "${id}" is two-handed but the kit has an off-hand item`);
   }
   return problems;
 }
@@ -166,11 +193,11 @@ export function smithyKitProblems(def: Pick<ClassDef, 'kit' | 'kitUpgrade' | 'tr
   }
   const problems: string[] = [];
   const pieces = kitPieceIds(kit);
-  for (const part of ['weapon', 'defense'] as const) {
+  for (const part of ['weapon', 'ranged', 'defense'] as const) {
     {
       const base = pieces[part];
       const id = def.kitUpgrade?.[part];
-      const what = part === 'weapon' ? 'main-hand item' : 'armor piece';
+      const what = part === 'weapon' ? 'main-hand item' : part === 'ranged' ? 'ranged weapon' : 'armor piece';
       if (base === undefined) {
         if (id !== undefined) problems.push(`kitUpgrade.${part}: the kit has no ${what} to upgrade`);
         continue;
@@ -209,7 +236,7 @@ export const CLASS_KIND: ContentKind<ClassDef> = {
     attributes: attributesSchema,
     growth: growthSchema,
     kit: z.array(z.string().min(1)).min(1, 'a kit lists at least one item (leave it out for none)').optional(),
-    kitUpgrade: z.strictObject({ weapon: z.string().min(1).optional(), defense: z.string().min(1).optional() }).optional(),
+    kitUpgrade: z.strictObject({ weapon: z.string().min(1).optional(), ranged: z.string().min(1).optional(), defense: z.string().min(1).optional() }).optional(),
     trinket: z.string().min(1).optional(),
     stamp: z.enum(STAMP_IDS).optional(),
     supplies: z.array(z.string().min(1)).min(1, 'supplies list at least one item (leave it out for none)').optional(),
@@ -219,7 +246,7 @@ export const CLASS_KIND: ContentKind<ClassDef> = {
   refs: (def) => [
     ...(def.kit ?? []).map((id, i) => ({ path: `kit[${i}]`, kind: 'item' as const, id })),
     ...(def.supplies ?? []).map((id, i) => ({ path: `supplies[${i}]`, kind: 'item' as const, id })),
-    ...(['weapon', 'defense'] as const).flatMap((part) => {
+    ...(['weapon', 'ranged', 'defense'] as const).flatMap((part) => {
       const id = def.kitUpgrade?.[part];
       return id === undefined ? [] : [{ path: `kitUpgrade.${part}`, kind: 'item' as const, id }];
     }),
@@ -281,8 +308,9 @@ export const CLASS_OUTRIDER = defineClass({
     wits: { min: 1, max: 1, chance: 0.5 },
     grit: { min: 1, max: 1, chance: 0.5 },
   },
-  kit: ['item.skinning_knife', 'item.soft_boots'],
-  kitUpgrade: { weapon: 'item.trail_dirk', defense: 'item.ridge_boots' },
+  // A shortbow and a knife (ETH-208): the neutral default wields the knife until the player picks Back line or Keep away.
+  kit: ['item.shortbow', 'item.skinning_knife', 'item.soft_boots'],
+  kitUpgrade: { weapon: 'item.trail_dirk', ranged: 'item.recurve_shortbow', defense: 'item.ridge_boots' },
   trinket: 'item.knotwork_pendant',
   stamp: 'nimble',
   // Neutral for now (ETH-193): at party 3 the Scout role and Close support each cost about 2 wins in 20 against neutral (see the item Log).
@@ -307,10 +335,11 @@ export const CLASS_LOREKEEPER = defineClass({
     wits: { min: 1, max: 2 },
     grit: { min: 1, max: 1, chance: 0.75 },
   },
-  kit: ['item.ashwood_staff', 'item.quilted_jerkin'],
+  // A sling and a staff (ETH-208): Back line wields the sling and keeps the staff for a change of pick.
+  kit: ['item.sling', 'item.ashwood_staff', 'item.quilted_jerkin'],
   // Tools of a scholar who would rather keep a fight at a distance (ETH-195): a stun and a slow to throw.
   supplies: ['item.thunderpod', 'item.hobbling_tar'],
-  kitUpgrade: { weapon: 'item.ironshod_staff', defense: 'item.scribes_coat' },
+  kitUpgrade: { weapon: 'item.ironshod_staff', ranged: 'item.stitched_sling', defense: 'item.scribes_coat' },
   trinket: 'item.hearthstone_amulet',
   stamp: 'warding',
   // A fragile scholar fights from behind the others, going for casters first (ETH-193).

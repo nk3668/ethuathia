@@ -1,5 +1,5 @@
 /** Log wording for the combat domain's events (`src/sim/combat/`). One entry per event type. */
-import { findDef, MONSTERS } from '../../../content';
+import { ABILITIES, findDef, ITEMS, MONSTERS } from '../../../content';
 import { HIGHLIGHT_OOD_ID, isNearDeathBlow } from '../../../sim';
 import type { CombatEvent, DroppedLoot, EntityId, EventNames } from '../../../sim';
 import { defineHighlight, mention } from './types';
@@ -57,6 +57,11 @@ function boltName(def: string): string {
   return (MONSTERS.has(def) ? MONSTERS.get(def).bolt?.name : undefined) ?? 'bolt';
 }
 
+/** A ranged weapon's name for the log ("Shortbow"; item names carry no article in the log). */
+function weaponName(def: string): string {
+  return ITEMS.has(def) ? ITEMS.get(def).name : 'a ranged weapon';
+}
+
 export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
   attacked: {
     category: 'combat',
@@ -65,9 +70,9 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
     highlightWhen: isNearDeathBlow,
     text: (e, nameOf) => [
       ...who(e.actor, e.actorDef, nameOf, true, e.names),
-      ' hits ',
+      e.weapon === undefined ? ' hits ' : ' shoots ',
       ...who(e.target, e.targetDef, nameOf, false, e.names),
-      e.ranged === true ? ` with a ${boltName(e.actorDef)}` : '',
+      e.weapon !== undefined ? ` with ${weaponName(e.weapon)}` : e.ranged === true ? ` with a ${boltName(e.actorDef)}` : '',
       ` for ${e.damage} (${e.hp}/${e.maxHp} HP left).`,
     ],
   },
@@ -75,9 +80,9 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
     category: 'combat',
     text: (e, nameOf) => [
       ...who(e.actor, e.actorDef, nameOf, true, e.names),
-      ' misses ',
+      e.weapon === undefined ? ' misses ' : ' shoots at ',
       ...who(e.target, e.targetDef, nameOf, false, e.names),
-      e.ranged === true ? ` with a ${boltName(e.actorDef)}` : '',
+      e.weapon !== undefined ? ` with ${weaponName(e.weapon)} and misses` : e.ranged === true ? ` with a ${boltName(e.actorDef)}` : '',
       '.',
     ],
   },
@@ -130,6 +135,37 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
       ...who(e.monster, e.def, nameOf, false, e.names),
       e.ood === true ? ' — far above its usual depth!' : '.',
     ],
+  },
+  // An ability used (ETH-037): "Mira casts Mend on Bram.", "Bram uses Shield Bash on the gloam rat.", "Mira casts Mending Circle on 3 allies."
+  abilityUsed: {
+    category: 'combat',
+    text: (e, nameOf) => {
+      const def = ABILITIES.has(e.ability) ? ABILITIES.get(e.ability) : undefined;
+      const others = e.targets.filter((t) => t !== e.actor);
+      const foes = def?.target === 'enemiesAround' || def?.target === 'enemy';
+      const onWhom: LogPart[] =
+        e.targets.length === 1 && others.length === 1
+          ? [' on ', ...(e.targetDef === undefined ? [nameOf(others[0] as EntityId)] : who(others[0] as EntityId, e.targetDef, nameOf, false, e.names))]
+          : e.targets.length > 1
+            ? [` on ${e.targets.length} ${foes ? 'foes' : 'allies'}`]
+            : [];
+      return [`${nameOf(e.actor)} ${(def?.mp ?? 0) > 0 ? 'casts' : 'uses'} `, mention(e.ability, def?.name), ...onWhom, '.'];
+    },
+  },
+  // A triggered ability fired by itself (ETH-037): "Bram’s Last Bastion keeps an ally on their feet."
+  abilityTriggered: {
+    category: 'combat',
+    text: (e, nameOf) => {
+      const def = ABILITIES.has(e.ability) ? ABILITIES.get(e.ability) : undefined;
+      return [`${nameOf(e.actor)}’s `, mention(e.ability, def?.name), def?.trigger === 'allyWouldFall' ? ' keeps an ally on their feet.' : ' answers the kill.'];
+    },
+  },
+  pushedBack: {
+    category: 'combat',
+    text: (e, nameOf) => {
+      const subject = MONSTERS.has(e.actorDef) ? `The ${MONSTERS.get(e.actorDef).name.toLowerCase()}` : nameOf(e.actor);
+      return e.tiles === 0 ? `${subject} holds its ground.` : `${subject} is knocked back ${e.tiles} ${e.tiles === 1 ? 'tile' : 'tiles'}.`;
+    },
   },
   recovered: { category: 'combat', quiet: true, text: (e, nameOf) => `${nameOf(e.actor)} catches their breath (+${e.amount} HP).` },
   fleeFailed: {

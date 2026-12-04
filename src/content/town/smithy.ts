@@ -92,7 +92,8 @@ export const UPGRADE_ARTISAN_IMPLEMENTS = defineUpgrade({
   name: 'Artisan Implements',
   description:
     'The smiths forge each trade its proper tool. Every adventurer’s starting main-hand item is replaced by their class’s own ' +
-    'Tier-1 piece: an oak cudgel becomes a flanged mace, a skinning knife a trail dirk, a staff an ironshod staff, a hatchet a bearded axe. ' +
+    'Tier-1 piece: an oak cudgel becomes a flanged mace, a skinning knife a trail dirk, a staff an ironshod staff, a hatchet a bearded axe, ' +
+    'and a class that carries a ranged weapon gets its Tier-1 version too: a sling becomes a stitched sling and a shortbow a recurve shortbow. ' +
     'Kit pieces are never sold.',
   tags: ['kit', 'capability'],
   building,

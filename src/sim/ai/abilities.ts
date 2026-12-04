@@ -112,11 +112,13 @@ function itemSources(ctx: AiCtx, tag: AbilityTag, target?: Entity, filter?: Sour
  * in the pack. Changes nothing.
  */
 export function bestByTag(ctx: AiCtx, tag: AbilityTag, target?: Entity, filter?: SourceFilter): TaggedSource | null {
-  const all = sourcesByTag(ctx, tag, target, filter);
   // Abilities renew and potions don't: an ability that fits is always used first (sorted best first).
-  const ability = all.find((s) => s.kind === 'ability');
-  if (ability !== undefined) return ability;
-  const sources = all.filter((s): s is ItemSource => s.kind === 'item');
+  return abilitySources(ctx, tag, target)[0] ?? bestItemByTag(ctx, tag, target, filter);
+}
+
+/** `bestByTag` over the pack's items only: what the baseline's potion rules want. */
+export function bestItemByTag(ctx: AiCtx, tag: AbilityTag, target?: Entity, filter?: SourceFilter): ItemSource | null {
+  const sources = itemSources(ctx, tag, target, filter);
   if (sources.length === 0) return null;
   if (tag !== 'heal') return sources[0] ?? null;
   const subject = target ?? ctx.actor;

@@ -83,13 +83,22 @@ describe('Runed Implements and Warded Attire (kitEnchant)', () => {
   });
 
   it("uses each gear type's own enchantment: a staff gains Max MP, a cudgel gains damage", () => {
-    const plain = setup({}, ['class.lorekeeper', 'class.vanguard']);
-    const runed = setup({ kitEnchant: ['weapon'] }, ['class.lorekeeper', 'class.vanguard']);
+    // A Front line Lorekeeper wields its staff (ETH-208); the default Back line wields the sling, which is Honed like any weapon.
+    const front = { tactics: { range: 'tactic.front_line' } };
+    const make = (extra: Partial<RunConfig>) =>
+      createRun({ party: [{ ...member('Hero0', 'class.lorekeeper'), ...front }, member('Hero1', 'class.vanguard')], depth: 1, floorTexts: [ROOM], monsters: false, ...extra }, 1);
+    const plain = { state: make({}), party: [] as ActorEntity[] };
+    const runed = { state: make({ kitEnchant: ['weapon'] }), party: [] as ActorEntity[] };
+    for (const r of [plain, runed]) r.party = r.state.party.map((id) => getEntity(r.state, id as EntityId) as ActorEntity);
     const [loreP, vanP] = plain.party as [ActorEntity, ActorEntity];
     const [loreR, vanR] = runed.party as [ActorEntity, ActorEntity];
     expect(worn(loreR).mainHand?.def).toBe(ITEM_ASHWOOD_STAFF.id);
     expect(statValue(runed.state, loreR, 'mp') - statValue(plain.state, loreP, 'mp')).toBe(2);
     expect(statValue(runed.state, loreR, 'damage')).toBe(statValue(plain.state, loreP, 'damage'));
+    const back = setup({ kitEnchant: ['weapon'] }, ['class.lorekeeper']);
+    const loreB = back.party[0] as ActorEntity;
+    expect(worn(loreB).mainHand?.def).toBe('item.sling');
+    expect(statValue(back.state, loreB, 'mp')).toBe(statValue(setup({}, ['class.lorekeeper']).state, setup({}, ['class.lorekeeper']).party[0] as ActorEntity, 'mp'));
     expect(statValue(runed.state, vanR, 'damage') - statValue(plain.state, vanP, 'damage')).toBe(1);
     expect(statValue(runed.state, vanR, 'mp')).toBe(statValue(plain.state, vanP, 'mp'));
   });
@@ -125,7 +134,8 @@ describe('Scroll Case (startStock)', () => {
       { def: ITEM_SCROLL_OF_IDENTIFY.id, qty: 1, kit: true },
       { def: ITEM_SCROLL_OF_UNCURSING.id, qty: 1, kit: true },
     ]);
-    expect((party[1] as ActorEntity).inventory?.items ?? []).toEqual([]);
+    // The Outrider's pack holds only its spare bow (ETH-208), no scrolls.
+    expect(((party[1] as ActorEntity).inventory?.items ?? []).map((i) => i.def)).toEqual(['item.shortbow']);
     expect(checkInvariants(state)).toEqual([]);
   });
 

@@ -448,6 +448,16 @@ describe('exhaustive Effect potency contract (ETH-131)', () => {
         expect(events.filter((e) => e.type === 'itemUncursed'), `uncurse @ ${potency}`).toHaveLength(expectedUncursed);
       }
     },
+    pushBack: () => {
+      for (const [potency, expected] of [[0.5, 1], [1, 2], [1.5, 3]] as const) {
+        const { state, hero, emit, events } = setup();
+        const dummy = addDummy(state, 10, 0, { x: hero.pos.x + 1, y: hero.pos.y });
+        runEffect({ state, emit, self: hero.id, other: dummy.id, source: 'test', potency }, { kind: 'pushBack', tiles: 2, to: 'other' });
+        const moved = events.find((e) => e.type === 'pushedBack');
+        expect(moved && 'tiles' in moved ? moved.tiles : -1, `pushBack @ ${potency}`).toBeLessThanOrEqual(expected);
+        expect(moved, `pushBack @ ${potency}`).toBeDefined();
+      }
+    },
   };
 
   for (const [kind, verify] of Object.entries(EFFECT_POTENCY_CASES)) {

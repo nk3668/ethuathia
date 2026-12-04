@@ -1,0 +1,112 @@
+/**
+ * One blow from one actor at another (ETH-060, ETH-208): the rolls (`hitChance`, `rollDamage`,
+ * `afterArmor`), the `hit` and `struck` triggers, and `strike`, which every melee swing, monster
+ * bolt and ranged shot goes through. Abilities that "use the wielded weapon" (ETH-037) call `strike`.
+ */
+import { Rng } from '../../core';
+import type { RunState, ActorEntity } from '../state';
+import type { Emit } from '../events';
+import { fireTrigger, interceptDamage } from '../stats/effects';
+import { statValue } from '../stats/getStat';
+import type { TriggerKindDef } from '../stats/types';
+import { alertMonsterOnDamage } from './groupAi';
+import { killActor, reapDead } from './death';
+import { namesOf } from './overlay';
+
+/** The chance to hit when accuracy equals evasion. */
+export const BASE_HIT_CHANCE = 0.7;
+/** How much each point of accuracy over the target's evasion adds to the chance to hit. */
+export const HIT_PER_POINT = 0.05;
+export const MIN_HIT_CHANCE = 0.05;
+export const MAX_HIT_CHANCE = 0.95;
+
+/** The chance that a blow with `accuracy` lands on a target with `evasion`. */
+export function hitChance(accuracy: number, evasion: number): number {
+  return Math.min(MAX_HIT_CHANCE, Math.max(MIN_HIT_CHANCE, BASE_HIT_CHANCE + (accuracy - evasion) * HIT_PER_POINT));
+}
+
+/**
+ * Every blow that lands rolls 1 to `BASE_BLOW` before the attacker's `damage` stat is added: what
+ * any creature does with fists, teeth or claws. Weapons (ETH-043) and attributes raise `damage`.
+ */
+export const BASE_BLOW = 3;
+
+/** A blow's damage before armor: 1 to `BASE_BLOW`, plus the `damage` stat, at least 1. One draw. */
+export function rollDamage(rng: Rng, damage: number): number {
+  return Math.max(1, rng.int(1, BASE_BLOW) + damage);
+}
+
+/** The damage a blow does after `armor`: never below 1. */
+export function afterArmor(raw: number, armor: number): number {
+  return Math.max(1, raw - armor);
+}
+
+export const TRIGGER_HIT: TriggerKindDef = {
+  id: 'trigger.hit',
+  name: 'Hit',
+  description: 'When the holder lands a blow, after the damage. The one struck is the other party.',
+  tags: [],
+};
+
+export const TRIGGER_STRUCK: TriggerKindDef = {
+  id: 'trigger.struck',
+  name: 'Struck',
+  description: 'When a blow lands on the holder and it survives. The attacker is the other party.',
+  tags: [],
+};
+
+/** How much a shot at an adjacent foe loses in accuracy (ETH-208): a ranged weapon is clumsy up close. */
+export const POINT_BLANK_PENALTY = 2;
+
+/** What sets one blow apart from a plain melee swing. */
+export interface StrikeOptions {
+  /** A bolt or a shot from a distance: the events say so. */
+  ranged?: boolean;
+  /** The wielded ranged weapon's def, named by the events (ETH-208). */
+  weapon?: string;
+  /** Taken off the attacker's accuracy for this blow (`POINT_BLANK_PENALTY`). */
+  accuracyPenalty?: number;
+}
+
+/**
+ * One blow (or, `ranged`, one bolt or shot) from `actor` at `target`: the hit roll, damage after
+ * armor, the hit and struck triggers, and death. Draws from the combat stream: one roll to hit, one
+ * for damage when it lands. The damage stat already includes the wielded weapon, so an ability that
+ * "uses the wielded weapon" (ETH-037) calls this too.
+ */
+export function strike(state: RunState, actor: ActorEntity, target: ActorEntity, emit: Emit, options: StrikeOptions = {}): void {
+  const rng = new Rng(state.rng.combat);
+  const ranged = options.ranged === true;
+  const how = { ...(ranged ? { ranged: true } : {}), ...(options.weapon === undefined ? {} : { weapon: options.weapon }) };
+  const accuracy = statValue(state, actor, 'accuracy') - (options.accuracyPenalty ?? 0);
+  const chance = hitChance(accuracy, statValue(state, target, 'evasion'));
+  if (!rng.chance(chance)) {
+    emit({ type: 'missed', actor: actor.id, actorDef: actor.def, target: target.id, targetDef: target.def, ...how, ...namesOf(actor, target) });
+    return;
+  }
+  const dealt = interceptDamage(state, target, Math.min(target.actor.hp, afterArmor(rollDamage(rng, statValue(state, actor, 'damage')), statValue(state, target, 'armor'))), emit);
+  target.actor.hp -= dealt;
+  emit({
+    type: 'attacked',
+    actor: actor.id,
+    actorDef: actor.def,
+    target: target.id,
+    targetDef: target.def,
+    damage: dealt,
+    hp: target.actor.hp,
+    maxHp: statValue(state, target, 'hp'),
+    floor: target.floor,
+    pos: { x: target.pos.x, y: target.pos.y },
+    ...how,
+    ...namesOf(actor, target),
+  });
+  alertMonsterOnDamage(state, target, actor);
+  if (target.actor.hp > 0) fireTrigger(state, target, TRIGGER_STRUCK.id, emit, actor.id);
+  if (actor.actor.hp > 0) fireTrigger(state, actor, TRIGGER_HIT.id, emit, target.id);
+  const floor = actor.floor;
+  if (state.entities[target.id] !== undefined && target.actor.hp <= 0) {
+    killActor(state, target, emit, { cause: actor.def, killer: actor, ranged });
+  }
+  reapDead(state, floor, emit);
+}
+
