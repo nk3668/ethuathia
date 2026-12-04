@@ -40,5 +40,6 @@ export function masteryBreakdown(gain: ClassMasteryGain): string[] {
     ...members,
     `Floors reached: ${bonus.depth} × ${MASTERY_BONUS_PER_DEPTH} = ${formatNumber(bonus.depthXp)}`,
     `Contracts and bounties completed: ${bonus.objectives} × ${MASTERY_BONUS_PER_OBJECTIVE} = ${formatNumber(bonus.objectiveXp)}`,
+    ...(bonus.percent > 0 ? [`Field Instructors: both bonus terms above include +${bonus.percent}%`] : []),
   ];
 }

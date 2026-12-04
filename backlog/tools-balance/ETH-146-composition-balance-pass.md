@@ -56,6 +56,7 @@ Re-check each once M4's abilities are in; several should be fixed by them.
 ## Carried from M4 items
 - **Finesse (ETH-182):** about 1.75 times a point of Brawn before ranged weapons. Re-measure after ETH-208; if it still leads, trim accuracy and evasion from 0.3 to 0.25 a point.
 - **Armor (ETH-182):** one point is worth +11 to +18 wins in 100. Grit gives 0.125 a point above 14 (1 at Grit 18). The solo Stonekin Vanguard went from 16% to 36% in a 50-seed smoke run, above the 15–25% band; run the T2 check for the races and classes, then retune `budgetMul` (1.4), the rate, or cap armor from Grit. Also measure Fortified, Exposed and the shields (ETH-199, ETH-205).
+- **Guild Hall pacing (ETH-207):** the Guild Hall tiers finish around runs 73 to 77 for a fresh player, at the edge of the `docs/DIFFICULTY_PHILOSOPHY.md` §9.3 target of 45 to 75. Field Instructors adds 1,140 Renown to Tier I, and Training Grounds (ETH-088) 1,500 more, so Tier I moves from about 26 to 34 fresh runs and both tiers to about 81. Re-check the town pacing here and decide whether to retune or accept.
 - **Lorekeeper and the Smithy Enchant perk (ETH-208):** with a sling, the perk gives Honed (+1 damage) where the staff's Channeled gave +2 MP. Accepted by Nate for now; look again once MP has costs.
 
 ## Acceptance criteria

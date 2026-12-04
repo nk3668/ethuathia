@@ -189,12 +189,21 @@ describe('Class Mastery on the summary (ETH-087)', () => {
     expect(masteryBreakdown(gain)[0]).toBe('Mira: 600 XP × 100% = 600');
   });
 
+  it('names Field Instructors in the breakdown only when it adds to the bonus', () => {
+    const plain = masteryGainBanked(applyRunResult(newProfile(), MIRA_RUN.result), MIRA_RUN.result)[0] as ClassMasteryGain;
+    expect(masteryBreakdown(plain).some((line) => line.includes('Field Instructors'))).toBe(false);
+    const start = { ...newProfile(), upgrades: { owned: ['upgrade.field_instructors'], ranks: { 'upgrade.field_instructors': 2 } } };
+    const boosted = masteryGainBanked(applyRunResult(start, MIRA_RUN.result), MIRA_RUN.result)[0] as ClassMasteryGain;
+    expect(boosted.bonus.depthXp).toBe(Math.round(3 * 25 * 1.3));
+    expect(masteryBreakdown(boosted).at(-1)).toContain('+30%');
+  });
+
   it('words an unchanged level without an arrow', () => {
     const gain = {
       classId: 'class.vanguard',
       xp: 5,
       members: [],
-      bonus: { depth: 0, objectives: 0, depthXp: 0, objectiveXp: 0, total: 5 },
+      bonus: { depth: 0, objectives: 0, depthXp: 0, objectiveXp: 0, percent: 0, total: 5 },
       levelBefore: 2,
       levelAfter: 2,
     };
