@@ -144,6 +144,8 @@ export interface HeadlessOptions {
   partySize?: number;
   /** One habit (`tactic.*`) every adventurer carries (`--habit`, ETH-194). Default none. */
   habit?: string;
+  /** The role (`tactic.*`) every adventurer plays (`--role`, ETH-195). Default: each class's own. */
+  role?: string;
 }
 
 /** The contracts a headless run takes on by default (ETH-024): Recover the relic, the Prepare default. */
@@ -256,8 +258,10 @@ export function buildHeadlessConfig(options: HeadlessOptions = {}, seed = 0): Ru
   const stamped = useStamps
     ? baseParty.map((m) => (m.stamp !== undefined || !CLASSES.has(m.classId) ? m : { ...m, stamp: CLASSES.get(m.classId).stamp }))
     : baseParty;
-  const party =
+  const withHabit =
     options.habit === undefined ? stamped : stamped.map((m) => ({ ...m, tactics: { ...m.tactics, habits: [options.habit as string] } }));
+  const party =
+    options.role === undefined ? withHabit : withHabit.map((m) => ({ ...m, tactics: { ...m.tactics, role: options.role as string } }));
 
   const config: RunConfig = {
     party,

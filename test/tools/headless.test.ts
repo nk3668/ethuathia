@@ -211,6 +211,7 @@ describe('tools/headless', () => {
       omens: [],
       recruits: false,
       habit: null,
+      role: null,
       partySweep: false,
       pacing: false,
       jobs: defaultJobs(),
@@ -236,6 +237,7 @@ describe('tools/headless', () => {
       omens: [],
       recruits: false,
       habit: null,
+      role: null,
       partySweep: false,
       pacing: false,
       jobs: defaultJobs(),
@@ -258,6 +260,9 @@ describe('tools/headless', () => {
     expect(parseSimArgs(['--habit', 'treasure_hunter']).habit).toBe('tactic.treasure_hunter');
     expect(parseSimArgs(['--habit', 'tactic.curious']).habit).toBe('tactic.curious');
     expect(() => parseSimArgs(['--habit', 'tank'])).toThrow(/not a habit/);
+    expect(parseSimArgs(['--role', 'controller']).role).toBe('tactic.controller');
+    expect(parseSimArgs(['--role', 'tactic.tank']).role).toBe('tactic.tank');
+    expect(() => parseSimArgs(['--role', 'curious'])).toThrow(/not a role/);
     expect(() => parseSimArgs(['--omens', 'deep_surge:4'])).toThrow(/rank for omen.deep_surge/);
     expect(() => parseSimArgs(['--omens', 'nothing:1'])).toThrow(/not an Omen/);
     expect(() => parseSimArgs(['--omens', 'deep_surge'])).toThrow(/id:rank/);

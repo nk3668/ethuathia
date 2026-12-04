@@ -30,6 +30,7 @@ export function issuedItemIds(): Set<string> {
   const out = new Set<string>();
   for (const c of CLASSES.all()) {
     for (const id of c.kit ?? []) out.add(id);
+    for (const id of c.supplies ?? []) out.add(id);
     // The Smithy's Tier-1 kit pieces and Apprentice Trinket (ETH-188).
     for (const id of [c.kitUpgrade?.weapon, c.kitUpgrade?.defense, c.trinket]) if (id !== undefined) out.add(id);
   }

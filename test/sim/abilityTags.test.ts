@@ -53,7 +53,10 @@ describe('the tag vocabulary', () => {
         if (e.kind === 'applyStatus') {
           const status = STATUSES.get(e.status).tags;
           const wanted: AbilityTag[] = (['buff', 'debuff'] as const).filter((t) => status.includes(t));
-          if (wanted.length > 0) expect(tags.some((t) => t === 'heal' || wanted.includes(t)), def.id).toBe(true);
+          // A status that takes its holder out of the fight is `control` (a stun), a weaker one is `debuff` (ETH-195).
+          const control = STATUSES.get(e.status).disables === true;
+          if (wanted.length > 0) expect(tags.some((t) => t === 'heal' || wanted.includes(t) || (control && t === 'control')), def.id).toBe(true);
+          if (control) expect(tags, def.id).toContain('control');
         }
       }
     }

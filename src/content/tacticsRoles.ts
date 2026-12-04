@@ -36,6 +36,19 @@ export const ROLE_SCOUT = defineTactic({
   ],
 });
 
+export const ROLE_CONTROLLER = defineTactic({
+  id: 'tactic.controller',
+  name: 'Controller',
+  description:
+    'Locks the biggest threat down: throws the best thing it carries that controls (stuns) at the most dangerous enemy in sight within 5 tiles, ' +
+    'skipping any that is already stunned or Steadied, so it moves on to the next. With nothing that controls it says so in the log ' +
+    'and fights as a Damage adventurer would.',
+  hint: 'Takes the loudest thing in the room out of the fight first.',
+  tags: [],
+  axis: 'role',
+  rows: [{ condition: { id: 'cond.control_target' }, action: { id: 'act.disable_foe', params: { tag: 'control' } } }],
+});
+
 export const RANGE_CLOSE_SUPPORT = defineTactic({
   id: 'tactic.close_support',
   name: 'Close support',

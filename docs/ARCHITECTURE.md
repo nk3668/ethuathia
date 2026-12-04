@@ -525,6 +525,15 @@ The API every later item uses (ETH-057, §2.2):
   per effect type. Remaining turns count down at the end of each of the holder's turns; at 0 the
   status expires (`statusExpired`). One applied during the holder's own action counts that turn.
   `StatsConfig.partyStatuses` starts the party with statuses.
+- **Disabling statuses (ETH-195).** Three optional `StatusDef` fields: `disables` (the holder loses
+  its turns), `then { status, turns }` (applied when it runs out by itself, not when cured) and
+  `blockedBy` (statuses that stop it landing, answered by `statusResisted`). *Stunned*
+  (`status.stunned`, 2 turns from a Thunderpod) uses all three: `takeTurn` in `step.ts` sees
+  `disablingStatus(actor)`, emits `turnLost`, drops a queued action, charges 100 energy and runs the
+  turn end, so it ticks down; `tickStatuses` then applies *Steadied* (6 turns), which `blockedBy` makes
+  proof against a second stun and nothing else. It works on any actor, a possessed one included (the
+  step never waits for a stunned player). It can't be a speed modifier: a speed-0 actor isn't
+  scheduled, so the status would never tick.
 - **Events** (log text in `logText/stats.ts`): `statusApplied` (with `mode`: `new`, `refreshed`,
   `extended`, `stacked`), `statusExpired`, `statusRemoved`, `healed`, `damaged` (each with
   `source`, a content id).
@@ -1878,6 +1887,22 @@ interface RuleActionDef extends Def {
     support each cost about 2 wins in 20 at party 3; see ETH-193's Log). The baseline rules after
     `act.hold_range` moved up one index, so state hashes differ from ETH-162 though behavior with
     neutral picks is identical (a test compares neutral picks' event streams against no tactics).
+  - **Thrown items, Controller and Softens targets (ETH-195).** An item is *thrown* (`isThrown`) when
+    every effect has `to: 'other'`; the schema ties that to the `ranged` ability tag and the `flask`
+    category. The `throw` action (`src/sim/combat/throw.ts`, `{ index, target }`) needs a hostile in
+    sight within `THROW_RANGE` (5), never misses and draws no randomness; `use` refuses such items.
+    `sourcesByTag(ctx, tag, target)` returns thrown sources for an enemy target and none of them for
+    the user, so `act.use_ability` can never "quaff" a Thunderpod. Sources today: *Thunderpod* (`control`,
+    stun 2) and *Hobbling tar* (`debuff`, Hobbled 8, speed x0.6), issued by `ClassDef.supplies` (the
+    Lorekeeper, one each; known on sight, kit, never sold) and never loot, so they sit behind no run
+    switch and only Lorekeeper runs change. *Controller* `cond.control_target` -> `act.disable_foe
+    { tag: 'control' }`: the most dangerous threat in range (`monsterThreat`, then HP) that the source can
+    still affect (`canLandOn`: not stunned, not Steadied, not already carrying the status); one it
+    can't affect is skipped, so it moves on without memory. Nothing carried -> the skipped note
+    "no control abilities, fighting normally", the same trace route as `act.use_ability`. *Softens targets*
+    `cond.soften_ready` -> `act.soften_target { tag: 'debuff' }` throws at the foe it is about to fight
+    (adjacent first, else the focus's pick in range) while it lacks the debuff: once per target while
+    it lasts, no counter. Rules: `src/sim/combat/controlRules.ts`. `--role ID` in `npm run sim`.
   - **Habits (ETH-194).** Content in `src/content/tacticsHabits.ts`, six habits, each rows or one
     parameter, never both. *Quick to quaff* and *Sparing with potions* (an exclusive pair) carry
     `params.healBelow` (60 and 20), which the baseline's first urgent rule reads through the new

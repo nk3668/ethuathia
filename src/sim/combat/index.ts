@@ -13,7 +13,7 @@
  */
 import { Rng } from '../../core';
 import type { Pos } from '../../core';
-import { MONSTERS } from '../../content';
+import { ITEMS, MONSTERS } from '../../content';
 import type { ActionRecord } from '../actions';
 import type { CommandRecord } from '../commands';
 import { isStep } from '../coreActions';
@@ -32,6 +32,8 @@ import { STAT_IDS } from '../stats/statIds';
 import type { TriggerKindDef } from '../stats/types';
 import { actorName, killActor, reapDead } from './death';
 import type { DroppedLoot } from './death';
+import { THROW_ACTION } from './throw';
+import type { ThrowRequest } from './throw';
 import { FLEE_ACTION } from './flee';
 import type { FleeRequest } from './flee';
 import {
@@ -51,6 +53,7 @@ import type { ShownName } from './overlay';
 import { boltable, canSee, isAlly, rolePowers, ROLE_CONDITIONS, ROLE_RULE_ACTIONS } from './roles';
 import { TACTIC_ROLE_CONDITIONS, TACTIC_ROLE_RULE_ACTIONS } from './tacticRoles';
 import { HABIT_CONDITIONS, HABIT_RULE_ACTIONS } from './habitRules';
+import { CONTROL_CONDITIONS, CONTROL_RULE_ACTIONS } from './controlRules';
 import { adjacentEnemies, COMBAT_CONDITIONS, COMBAT_RULE_ACTIONS, distance, hpPercent, isHostile } from './rules';
 import { ESCAPE_CONDITIONS } from './escape';
 import { RECOVER_CONDITIONS, RECOVER_RULE_ACTIONS } from './recover';
@@ -108,6 +111,19 @@ export type CombatEvent =
       target: EntityId;
       targetDef: string;
       power: AidPower;
+      floor: FloorId;
+      pos: Pos;
+      names?: EventNames;
+    }
+  /** `actor` threw one `item` (a flask, ETH-195) at the enemy `target`; the item's effects' events follow. */
+  | {
+      type: 'thrown';
+      actor: EntityId;
+      actorDef: string;
+      target: EntityId;
+      targetDef: string;
+      item: string;
+      name?: string;
       floor: FloorId;
       pos: Pos;
       names?: EventNames;
@@ -187,7 +203,7 @@ export interface AidRequest {
 }
 
 /** The action requests this domain defines. */
-export type CombatRequest = AttackRequest | BoltRequest | AidRequest | FleeRequest;
+export type CombatRequest = AttackRequest | BoltRequest | AidRequest | FleeRequest | ThrowRequest;
 
 /** The commands this domain accepts. */
 export type CombatCommand = never;
@@ -344,6 +360,7 @@ export const COMBAT_ACTIONS: ActionRecord<CombatRequest> = {
     },
   },
   flee: FLEE_ACTION,
+  throw: THROW_ACTION,
 };
 
 function isEntityId(value: unknown): value is EntityId {
@@ -543,8 +560,8 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
   commands: COMBAT_COMMANDS,
   init: initCombat,
   snapshot: combatSnapshot,
-  conditions: [...COMBAT_CONDITIONS, ...RECOVER_CONDITIONS, ...ESCAPE_CONDITIONS, ...ROLE_CONDITIONS, ...GROUP_CONDITIONS, ...TACTIC_ROLE_CONDITIONS, ...HABIT_CONDITIONS],
-  ruleActions: [...COMBAT_RULE_ACTIONS, ...RECOVER_RULE_ACTIONS, ...ROLE_RULE_ACTIONS, ...GROUP_RULE_ACTIONS, ...TACTIC_ROLE_RULE_ACTIONS, ...HABIT_RULE_ACTIONS],
+  conditions: [...COMBAT_CONDITIONS, ...RECOVER_CONDITIONS, ...ESCAPE_CONDITIONS, ...ROLE_CONDITIONS, ...GROUP_CONDITIONS, ...TACTIC_ROLE_CONDITIONS, ...HABIT_CONDITIONS, ...CONTROL_CONDITIONS],
+  ruleActions: [...COMBAT_RULE_ACTIONS, ...RECOVER_RULE_ACTIONS, ...ROLE_RULE_ACTIONS, ...GROUP_RULE_ACTIONS, ...TACTIC_ROLE_RULE_ACTIONS, ...HABIT_RULE_ACTIONS, ...CONTROL_RULE_ACTIONS],
   genSteps: [GEN_MONSTERS],
   floorPlanHooks: [RISK_PLAN_HOOK],
   triggers: [TRIGGER_HIT, TRIGGER_STRUCK],
@@ -565,6 +582,7 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
           ]
         : [],
     killed: (e) => (MONSTERS.has(e.victimDef) ? [{ id: e.victimDef, mark: 'killed' }] : []),
+    thrown: (e) => (ITEMS.has(e.item) ? [{ id: e.item, mark: 'used' }] : []),
   },
   chronicle: COMBAT_CHRONICLE,
   chronicleKinds: [CHRONICLE_NEAR_DEATH, CHRONICLE_OOD_SIGHTED],
