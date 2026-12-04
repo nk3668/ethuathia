@@ -54,6 +54,7 @@ export interface ReportArgs {
   focus?: string | null;
   habits?: string[];
   habitSlots?: number | null;
+  talents?: string | null;
   /** Worker threads (`--jobs`). Not part of a report: it never changes the results. */
   jobs?: number;
 }

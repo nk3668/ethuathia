@@ -30,6 +30,7 @@ export interface RunArgs {
   focus: string | null;
   habits: string[];
   habitSlots: number | null;
+  talents: string | null;
 }
 
 /** The tactics flags alone, as options (nothing for a flag left at its default). */
@@ -58,6 +59,7 @@ export function runOptionsOf(args: RunArgs, size: number): HeadlessOptions {
     rules: args.rules,
     ...(args.contract === null ? {} : { contracts: [args.contract] }),
     ...tacticsOptionsOf(args),
+    ...(args.talents === null ? {} : { talents: args.talents }),
     ...(args.omens.length === 0 ? {} : { omens: args.omens }),
   };
 }
@@ -84,6 +86,7 @@ export function completeRunArgs(args: PartialRunArgs): RunArgs {
     focus: null,
     habits: [],
     habitSlots: null,
+    talents: null,
     ...args,
   };
 }

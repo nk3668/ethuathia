@@ -22,6 +22,7 @@ export function tacticsFlags(args: ReportArgs): [string, string][] {
   if (args.focus != null) out.push(['--focus', args.focus]);
   if (args.habits !== undefined && args.habits.length > 0) out.push(['--habit', args.habits.join(',')]);
   if (args.habitSlots != null) out.push(['--habit-slots', String(args.habitSlots)]);
+  if (args.talents != null) out.push(['--talents', args.talents]);
   return out;
 }
 
@@ -39,6 +40,7 @@ export function tacticsReportArgs(args: ReportArgs): Partial<ReportArgs> {
     ...(args.focus != null ? { focus: args.focus } : {}),
     ...(args.habits !== undefined && args.habits.length > 0 ? { habits: [...args.habits] } : {}),
     ...(args.habitSlots != null ? { habitSlots: args.habitSlots } : {}),
+    ...(args.talents != null ? { talents: args.talents } : {}),
   };
 }
 

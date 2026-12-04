@@ -16,7 +16,7 @@ import {
 } from './config';
 import type { HeadlessPreset, HeadlessRulesPreset } from './config';
 import { PARTY_SWEEP_MIN_RATIO } from './summary';
-import { parseClassList, parseHabits, parseLoadout, parseTacticOption, parseTacticsMode } from './tacticsArgs';
+import { parseClassList, parseHabits, parseLoadout, parseTacticOption, parseTacticsMode, parseTalents } from './tacticsArgs';
 import type { TacticsMode } from './tactics';
 
 export interface SimArgs {
@@ -67,6 +67,8 @@ export interface SimArgs {
   classes: string[] | null;
   /** Run one line per tactics configuration (`--tactics-sweep`, ETH-165). */
   tacticsSweep: boolean;
+  /** Shared or `;`-separated per-slot talent build specs (`--talents`, ETH-088). */
+  talents: string | null;
   /** Worker threads to run seeds on (`--jobs`); 1 is a serial run. Doesn't change the results. */
   jobs: number;
   /** Write the report as JSON to this file (`--json`). */
@@ -82,7 +84,7 @@ export const USAGE = `Usage: npm run sim -- [--seeds N] [--from S] [--cap T] [--
                       [--preset fresh|progressed] [--upgrades id1,id2,...] [--rules baseline|cautious] [--opt-ins on|off]
                       [--class ID | --race ID | --recruits] [--contract ID] [--omens id:rank,...]
                       [--classes ID,ID,...] [--tactics none|defaults] [--loadout ID] [--stance ID] [--formation ID]
-                      [--role ID] [--range ID] [--focus ID] [--habit ID,ID,...] [--habit-slots N]
+                      [--role ID] [--range ID] [--focus ID] [--habit ID,ID,...] [--habit-slots N] [--talents SPEC]
                       [--party-sweep] [--tactics-sweep] [--pacing] [--jobs N] [--json FILE] [--compare REF | --baseline FILE]
 
 Runs N seeded runs headlessly, each until the party settles on the bottom floor or the cap is
@@ -123,6 +125,10 @@ Tactics (named on the command line they need not be unlocked in the Library, so 
                           At most the habit slots; two exclusive habits are an error
   --habit-slots N         habit slots for the run, 1 to ${MAX_HABITS} (default: the profile's, 1 to start), so a sweep can try
                           2 or 3 habits without buying the slot nodes
+  --talents SPEC[;SPEC...]
+                          talent build for every adventurer (or per slot separated by ';'):
+                          none, default, default:N (Mastery level N), or id[:rank],...
+                          (e.g. default:40 or vanguard_iron_skin:3,vanguard_steadfast:2)
   --tactics-sweep         run one line per tactics configuration on the same seeds, party and preset: --tactics none, the
                           class defaults, each shipped loadout, each stance and each formation, with win rate, depth,
                           deaths, stuck and turn-cap runs, return-trip deaths and the win-rate change against the class
@@ -230,6 +236,7 @@ export function parseSimArgs(argv: readonly string[]): SimArgs {
       tactics: { type: 'string' },
       loadout: { type: 'string' },
       classes: { type: 'string' },
+      talents: { type: 'string' },
       'tactics-sweep': { type: 'boolean' },
       'party-sweep': { type: 'boolean' },
       pacing: { type: 'boolean' },
@@ -268,11 +275,20 @@ export function parseSimArgs(argv: readonly string[]): SimArgs {
     throw new Error(`--rules cautious replaces every tactic rule row, so it can not be combined with ${named.map((f) => `--${f}`).join(', ')}`);
   }
   const habitSlots = values['habit-slots'] === undefined ? null : int('--habit-slots', values['habit-slots'], 1, 1, MAX_HABITS);
+  const parsedTalents = parseTalents(values.talents);
+  const partySweep = values['party-sweep'] ?? false;
+  const party = classes?.length ?? int('--party', values.party, partySize(profile), 1, MAX_PARTY);
+  if (partySweep && parsedTalents !== null && parsedTalents.length > 1) {
+    throw new Error('--talents has multiple ;-separated builds, so it can not be combined with --party-sweep (which varies party size)');
+  }
+  if (!partySweep && parsedTalents !== null && parsedTalents.length > 1 && parsedTalents.length !== party) {
+    throw new Error(`--talents names ${parsedTalents.length} builds, so the party has ${parsedTalents.length} members, not ${party}`);
+  }
   return {
     seeds: int('--seeds', values.seeds, 10, 1),
     from: int('--from', values.from, 1, 0),
     cap: int('--cap', values.cap, DEFAULT_TURN_CAP, 1),
-    party: classes?.length ?? int('--party', values.party, partySize(profile), 1, MAX_PARTY),
+    party,
     preset,
     upgrades,
     optIns: parseOnOff('--opt-ins', values['opt-ins']),
@@ -292,8 +308,9 @@ export function parseSimArgs(argv: readonly string[]): SimArgs {
     tactics: parseTacticsMode(values.tactics),
     loadout: parseLoadout(values.loadout),
     classes,
+    talents: values.talents ?? null,
     tacticsSweep: values['tactics-sweep'] ?? false,
-    partySweep: values['party-sweep'] ?? false,
+    partySweep,
     pacing: values.pacing ?? false,
     jobs: int('--jobs', values.jobs, defaultJobs(), 1, MAX_JOBS),
     json: values.json ?? null,
