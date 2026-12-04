@@ -282,7 +282,7 @@ export function clauseText(c: Clause): string {
 }
 
 /** The whole condition in words: groups joined by "or", clauses by "and". */
-export function useWhenText(useWhen: readonly (readonly Clause[])[] | undefined): string {
+export function usedWhenText(useWhen: readonly (readonly Clause[])[] | undefined): string {
   if (useWhen === undefined) return 'automatic';
   return useWhen.map((g) => g.map(clauseText).join(' and ')).join(', or ');
 }

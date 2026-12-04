@@ -10,6 +10,7 @@
 import { DIRS_8 } from '../../core';
 import type { Pos } from '../../core';
 import { ABILITY_TAG_INFO } from '../../content';
+import { requestOf, sourcesByTag } from '../ai/abilities';
 import { engageDistance, tacticsOf } from '../ai/tactics';
 import { partyCohesionOf } from '../ai/stanceParams';
 import { parseTag } from '../ai/tacticActions';
@@ -110,20 +111,25 @@ export const ACT_GUARD_FRONT = defineRuleAction({
 });
 
 /**
- * Healer: heal the most hurt ally in sight with the best source of a tag. Sources reach only their
- * user today (`sourcesByTag`), so this always says there is nothing that fits, and the next rule
- * carries on; a source that can target an ally (ETH-195, M4) is wired in here.
+ * Healer: use the best source of a tag on the most hurt ally in sight. Only class abilities reach an
+ * ally (ETH-037); with none that fits, it says so and the next rule carries on.
  */
 export const ACT_TEND_ALLY = defineRuleAction({
   id: 'act.tend_ally',
   name: 'Tend an ally',
   description:
-    'Use the best thing you have with an ability tag, such as healing, on the most hurt ally in sight. Only possible with a source ' +
-    'that can reach another adventurer; with none, the log says so and the adventurer carries on as normal.',
+    'Use the best ability you have with an ability tag, such as healing, on the most hurt ally in sight. Needs an ability that can reach ' +
+    'another adventurer; with none, the log says so and the adventurer carries on as normal.',
   parse: parseTag,
-  resolve({ state, actor }, { tag }): ResolveResult {
-    const hurt = visibleAllies(state, actor).find((a) => hpPercent(state, a) < 100);
-    if (hurt === undefined) return null;
+  resolve(ctx, { tag }): ResolveResult {
+    const { state, actor } = ctx;
+    const hurt = visibleAllies(state, actor).filter((a) => hpPercent(state, a) < 100).sort((a, b) => hpPercent(state, a) - hpPercent(state, b) || a.id - b.id);
+    const first = hurt[0];
+    if (first === undefined) return null;
+    for (const ally of hurt) {
+      const source = sourcesByTag(ctx, tag, ally).find((s) => s.kind === 'ability');
+      if (source !== undefined) return { request: requestOf(source), detail: `using ${source.reason}, on ${nameOf(ally)}`, goal: { x: ally.pos.x, y: ally.pos.y } };
+    }
     return { skipped: `no ${ABILITY_TAG_INFO[tag].label.toLowerCase()} that reaches allies, carrying on as normal` };
   },
   describe: ({ tag }) => `use the best ${ABILITY_TAG_INFO[tag].label.toLowerCase()} on a hurt ally`,

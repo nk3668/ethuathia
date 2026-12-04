@@ -4,11 +4,13 @@
  * the engine reads them in one place.
  */
 import type { Emit } from '../events';
+import { shotRange, wieldedRanged } from '../combat/shoot';
+import { strike } from '../combat/strike';
 import type { ActorEntity, RunState } from '../state';
 
 /** How far the wielded ranged weapon shoots, or 0 with none. */
-export function weaponRangeOf(_actor: ActorEntity): number {
-  return 0;
+export function weaponRangeOf(actor: ActorEntity): number {
+  return shotRange(actor);
 }
 
 /** The status id that keeps `actor` from using abilities, or `null`. */
@@ -23,7 +25,22 @@ export interface BlowOptions {
   damage: number;
 }
 
-/** One blow with the wielded weapon, through the combat `strike`. Returns whether it hit. */
-export function strikeBlow(_state: RunState, _actor: ActorEntity, _target: ActorEntity, _emit: Emit, _options: BlowOptions): 'hit' | 'miss' {
-  throw new Error('Weapon abilities need the combat strike of ETH-208');
+/**
+ * One blow with the wielded weapon, through the combat `strike`. Returns whether it hit, read from
+ * the events the blow emits (they are passed on unchanged).
+ */
+export function strikeBlow(state: RunState, actor: ActorEntity, target: ActorEntity, emit: Emit, options: BlowOptions): 'hit' | 'miss' {
+  let outcome: 'hit' | 'miss' = 'miss';
+  const watching: Emit = (e) => {
+    if (e.type === 'attacked' && e.target === target.id) outcome = 'hit';
+    emit(e);
+  };
+  const weapon = options.ranged ? wieldedRanged(actor)?.def : undefined;
+  strike(state, actor, target, watching, {
+    ...(options.ranged ? { ranged: true } : {}),
+    ...(weapon === undefined ? {} : { weapon }),
+    accuracyPenalty: -options.accuracy,
+    damageBonus: options.damage,
+  });
+  return outcome;
 }

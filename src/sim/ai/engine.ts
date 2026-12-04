@@ -77,6 +77,9 @@ export const DROP_TURNS = 20;
  * their def's rules alone.
  */
 export const BASELINE_RULES: readonly Rule[] = [
+  // Class abilities (ETH-037): the best one that fits right now, before potions (they renew, potions don't).
+  // Null for an adventurer with none; while running, only heals and escapes count.
+  { condition: { id: 'cond.always' }, action: { id: 'act.cast_ability' }, enabled: true },
   // Items (ETH-061): quaff healing when hurt, drop the least valuable thing when overloaded.
   ...ITEMS_BASELINE_URGENT,
   { condition: { id: 'cond.stuck' }, action: { id: 'act.back_off' }, enabled: true },

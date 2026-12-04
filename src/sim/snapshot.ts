@@ -6,6 +6,7 @@
  * fresh copy, so it shares no object with the `RunState` it came from and later steps never
  * change it. It is plain data, so a worker host can post it as it is.
  */
+import { abilitiesOf, cooldownLeft, resolveAbility } from './abilities/state';
 import { clonePlain } from '../core';
 import type { Pos } from '../core';
 import { getFloor } from './entities';
@@ -15,7 +16,7 @@ import { MAX_HABITS } from '../content';
 import type { Intent, TacticPicks } from './ai/types';
 import type { DomainSnapshots } from './domain';
 import { domainSnapshots } from './domains';
-import type { EntityId, Faction, FeaturePart, FloorId, RunState } from './state';
+import type { ActorEntity, EntityId, Faction, FeaturePart, FloorId, RunState } from './state';
 import { statValue } from './stats/getStat';
 import { actorName } from './combat/death';
 import { monsterTint } from './combat/overlay';
@@ -95,10 +96,21 @@ export interface PartyMemberView {
   intent: Intent | null;
   /** Its tactics picks (ETH-196): the party's stance and formation and its own role, range, focus and habits; `null` for an actor with none. */
   tactics: TacticPicks | null;
+  /** Its class abilities and where each stands (ETH-037); empty for a class with none. */
+  abilities: AbilityView[];
   /** True while the player possesses it (ETH-066). */
   possessed: boolean;
   /** True when it is possessed and its turn is waiting for the player's command. */
   awaitingInput: boolean;
+}
+
+/** One of an adventurer's abilities: `cooldown` turns left (0 when ready) and what a use costs now (`mp`, ETH-037). */
+export interface AbilityView {
+  id: string;
+  cooldown: number;
+  mp: number;
+  /** True for one that fires by itself (a kill, an ally about to fall) rather than being chosen. */
+  triggered: boolean;
 }
 
 export interface Snapshot {
@@ -207,6 +219,7 @@ function memberView(state: RunState, id: EntityId): PartyMemberView[] {
     maxMp: statValue(state, e, 'mp'),
     intent: intent ? clonePlain(intent) : null,
     tactics: e.ai?.tactics === undefined ? null : clonePlain(e.ai.tactics),
+    abilities: abilitiesOf(e).map((def) => ({ id: def.id, cooldown: cooldownLeft(e, def.id), mp: resolveAbility(state, e as ActorEntity, def).mp, triggered: def.trigger !== undefined })),
     possessed: e.ai?.possessed === true,
     awaitingInput: e.ai?.possessed === true && actor.hp > 0 && actor.queued === undefined,
   };
