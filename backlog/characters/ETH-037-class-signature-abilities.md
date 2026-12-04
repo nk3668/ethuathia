@@ -2,7 +2,7 @@
 id: ETH-037
 title: Ability engine - class abilities with targeting, cooldowns, MP and use-when conditions
 type: feature
-status: idea
+status: in-progress
 priority: P2
 milestone: M4
 epic: characters
@@ -59,4 +59,5 @@ See `CLAUDE.md` §4 (Class Mastery and talents) and §5.2.
 - 2026-11-25: Linked to the M3 tactics design (ability tags, saved loadouts).
 - 2026-12-04: Rewritten from M4 planning with Nate: from "a signature ability per class" to the ability engine plus each class's starting abilities. Several abilities per class arrive through talent trees. Size M → L; depends on ETH-192 and ETH-182. The file name keeps its old slug so links stay valid.
 - 2026-12-04: Nate's answers on the design page: MP recovery is option B (calm and rest); push back is an effect kind in this item; zones are ETH-209.
-- 2026-12-04: Size L, so split (M4 plan with Nate): this item is the engine (M). The starting abilities moved to ETH-205, and the ability bar and possessed casting to ETH-206. Added the seams with ETH-199 and ETH-088, which Gemini builds.
+- 2026-12-04: Size L, so split (M4 plan with Nate): this item is the engine (M).
+- 2026-12-04: Started (wave 2 of M4) after ETH-182 merged, branch `eth-037-ability-engine`. A Sonnet agent writes the implementation spec first for Nate's spec gate. The starting abilities moved to ETH-205, and the ability bar and possessed casting to ETH-206. Added the seams with ETH-199 and ETH-088, which Gemini builds.
