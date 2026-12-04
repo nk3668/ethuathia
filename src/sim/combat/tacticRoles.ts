@@ -25,6 +25,7 @@ import type { ActorEntity, RunState } from '../state';
 import { enemyKind } from './focus';
 import { visibleAllies } from './roles';
 import { adjacentEnemies, distance, fleeingNow, hpPercent, pathGridFor, visibleEnemies } from './rules';
+import { canShootNow } from './shoot';
 import { visibleThreats } from './threat';
 
 /** A Scout may range up to this many times the formation's leash from the party's lead (ETH-193). */
@@ -229,6 +230,8 @@ export const ACT_HOLD_RANGE = defineRuleAction({
       if (step === null || step.gap <= here) return null;
       return { request: { id: 'move', dir: step.dir }, detail: `${range}: backing off to ${engage} tiles from ${nameOf(nearest)}, behind ${nameOf(front)}`, goal: step.to };
     }
+    // With a ranged weapon and a target in the line of fire, `act.shoot` (next in the baseline) takes the turn instead of waiting.
+    if (canShootNow(ctx)) return null;
     return { request: { id: 'wait' }, detail: `${range}: holding ${here} tiles from ${nameOf(nearest)}, behind ${nameOf(front)}` };
   },
   describe: () => 'hold my preferred distance behind the ally at the front',

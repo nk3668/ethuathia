@@ -1,6 +1,8 @@
 /**
- * Town-issued starting supplies and Tier-1 class kit pieces (ETH-187, ETH-188). None of these
- * carry a `loot` entry: they enter runs solely through Guild Hall or Smithy upgrades (`src/content/items.ts`).
+ * Town-issued starting supplies and Tier-1 class kit pieces (ETH-187, ETH-188). The supplies carry no
+ * `loot` entry: they enter runs solely through Guild Hall or Smithy upgrades (`src/content/items.ts`). The
+ * Ironshod staff and Trail dirk are also found from floor 3 (ETH-208, since a ranged kit weapon
+ * took over the kit upgrade they used to be the only source of).
  */
 import { defineItem } from './itemTypes';
 
@@ -82,6 +84,7 @@ export const ITEM_TRAIL_DIRK = defineItem({
       { stat: 'accuracy', op: 'add', value: 1 },
     ],
   },
+  loot: { weight: 0.3, minDepth: 3 },
 });
 
 export const ITEM_IRONSHOD_STAFF = defineItem({
@@ -101,6 +104,7 @@ export const ITEM_IRONSHOD_STAFF = defineItem({
       { stat: 'evasion', op: 'add', value: 1 },
     ],
   },
+  loot: { weight: 0.3, minDepth: 3 },
 });
 
 export const ITEM_BEARDED_AXE = defineItem({

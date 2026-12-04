@@ -3,7 +3,7 @@
  * the kit an adventurer wears.
  */
 import { describe, expect, it } from 'vitest';
-import { BUILDING_SMITHY, CLASSES, ITEMS, smithyKitProblems, tierGateId, UPGRADES } from '../../src/content';
+import { BUILDING_SMITHY, CLASSES, ITEMS, kitPieceIds, smithyKitProblems, tierGateId, UPGRADES } from '../../src/content';
 import { buildRunConfig, canPurchase, defaultRunChoices, describeGrant, newProfile, purchase, recruitParty } from '../../src/meta';
 import type { Profile } from '../../src/meta';
 import { PARTY_CHOICE } from '../../src/meta/prepare/party';
@@ -58,10 +58,10 @@ describe('Artisan Implements and Tailored Attire', () => {
   it('swaps the named piece for every class’s own Tier-1 item, still kit', () => {
     party({ kitTier: ['weapon', 'defense'] }).forEach((e, i) => {
       const def = CLASSES.get(CLASS_IDS[i] as string);
-      const gear = Object.values(worn(e)).map((it) => it.def);
-      expect(gear, def.id).toContain(def.kitUpgrade?.weapon);
-      expect(gear, def.id).toContain(def.kitUpgrade?.defense);
-      expect(gear, def.id).not.toContain(def.kit?.[0]);
+      // The worn kit and the spare main-hand weapon carried in the pack (ETH-208).
+      const gear = [...Object.values(worn(e)), ...(e.inventory?.items ?? []).filter((it) => it.kit === true && ITEMS.get(it.def).gear !== undefined)].map((it) => it.def);
+      for (const upgrade of [def.kitUpgrade?.weapon, def.kitUpgrade?.ranged, def.kitUpgrade?.defense]) if (upgrade !== undefined) expect(gear, def.id).toContain(upgrade);
+      for (const base of Object.values(kitPieceIds(def.kit ?? []))) expect(gear, def.id).not.toContain(base);
       for (const it of Object.values(worn(e))) expect(it.kit).toBe(true);
     });
   });
@@ -69,7 +69,7 @@ describe('Artisan Implements and Tailored Attire', () => {
   it('upgrades only the weapon with the weapon perk, and the +1 stacks on the new piece', () => {
     party({ kitTier: ['weapon'], kitEnchant: ['weapon'] }).forEach((e, i) => {
       const def = CLASSES.get(CLASS_IDS[i] as string);
-      expect(worn(e).mainHand?.def).toBe(def.kitUpgrade?.weapon);
+      expect([def.kitUpgrade?.weapon, def.kitUpgrade?.ranged]).toContain(worn(e).mainHand?.def);
       expect(worn(e).mainHand?.enchant).toBe(1);
     });
     const vanguard = party({ kitTier: ['weapon'] })[0] as ActorEntity;

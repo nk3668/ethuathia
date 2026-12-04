@@ -64,7 +64,7 @@ export const RANGE_KEEP_AWAY = defineTactic({
   name: 'Keep away',
   description:
     'Prefers to engage from six tiles away, and steps back from an enemy another ally is already fighting. With no one in front ' +
-    'it fights up close.',
+    'it fights up close. Wields a ranged weapon if it has one and shoots from there.',
   hint: 'Never within arm’s reach if someone else can take it.',
   tags: [],
   axis: 'range',

@@ -1,4 +1,4 @@
-import { EQUIP_SLOT_INFO, gearSlots, ITEM_CATEGORY_INFO, ITEMS } from '../../content';
+import { EQUIP_SLOT_INFO, gearSlots, isTwoHanded, ITEM_CATEGORY_INFO, ITEMS, weaponRange } from '../../content';
 import type { ActionRequest, EntityId, InventoryView } from '../../sim';
 import { Explain } from '../codex/Explain';
 import { runKeyAction } from '../input/useKeymap';
@@ -52,6 +52,15 @@ function PackAction({
   );
 }
 
+/** "(ranged, 6 tiles, two-handed)" for a ranged or two-handed weapon, in words so it never relies on color (ETH-208); empty otherwise. */
+function handsTag(def: string): string {
+  if (!ITEMS.has(def)) return '';
+  const item = ITEMS.get(def);
+  const range = weaponRange(item);
+  const parts = [...(range === undefined ? [] : ['ranged', `${range} tiles`]), ...(isTwoHanded(item) ? ['two-handed'] : [])];
+  return parts.length === 0 ? '' : ` (${parts.join(', ')})`;
+}
+
 /**
  * The selected member's pack (ETH-061): weight carried against the Carry stat, the party's gold,
  * then one line per stack with an `Explain` tooltip. The selector returns one string, so the list
@@ -67,6 +76,7 @@ export function Pack({ id, possessed }: { id: EntityId; possessed: boolean }) {
   if (key === '') return null;
   const pack = JSON.parse(key) as InventoryView & { gold: number };
   const over = pack.weight > pack.carry;
+  const twoHander = pack.equipped.find((w) => w.slot === 'mainHand' && ITEMS.has(w.def) && isTwoHanded(ITEMS.get(w.def)) && !pack.equipped.some((o) => o.slot === 'offHand'));
   return (
     <section className={styles.pack} aria-label="Pack">
       <p className={styles.packHeader}>
@@ -90,6 +100,7 @@ export function Pack({ id, possessed }: { id: EntityId; possessed: boolean }) {
               <span>
                 <span className={styles.packSlot}>{EQUIP_SLOT_INFO[worn.slot].label}: </span>
                 <Explain id={worn.def} name={worn.name} note={itemNote(worn.stateNote, worn.scaling, worn.locked)} />
+                {handsTag(worn.def) !== '' && <span className={styles.packSlot}>{handsTag(worn.def)}</span>}
                 {worn.locked !== undefined && <span className={styles.packSlot}> (slot locked: cursed)</span>}
               </span>
               {possessed && (
@@ -106,6 +117,14 @@ export function Pack({ id, possessed }: { id: EntityId; possessed: boolean }) {
               )}
             </li>
           ))}
+          {twoHander !== undefined && (
+            <li className={styles.packRow}>
+              <span>
+                <span className={styles.packSlot}>{EQUIP_SLOT_INFO.offHand.label}: </span>
+                <span className={styles.packSlot}>taken by the {twoHander.name} (two-handed)</span>
+              </span>
+            </li>
+          )}
         </ul>
       )}
       {pack.items.length === 0 ? (

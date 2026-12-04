@@ -12,6 +12,10 @@
  *   `act.equip_upgrade`: one that is at least as good in every stat and better in one. Anything
  *   with a tradeoff (or with triggers, whose worth the AI can't weigh) is left to the player's
  *   rules or to possession.
+ * - Ranged weapons (ETH-208): an adventurer carries a ranged and a melee weapon and wields the kind
+ *   its Range pick wants (`preferredWeaponKind`); `evaluateUpgrade` makes a swap to that kind an
+ *   upgrade whatever the stats, and holds back every other kind. A two-handed weapon is never taken
+ *   over a worn shield, nor a shield over one.
  * - A gear type may fit several slots (a ring fits either ring slot, ETH-111): `slotFor` picks
  *   where a piece goes when put on, `upgradeSlot` where it would be an upgrade.
  *
@@ -21,7 +25,7 @@
  * scaling depends on the wielder, `compareGear` weighs a sword higher for a deft wielder than for
  * a strong one.
  */
-import { baseEnchantmentFor, EQUIP_SLOT_INFO, EQUIP_SLOTS, gearSlots, hasEffectKind, ITEM_SCROLL_OF_IDENTIFY } from '../../content';
+import { baseEnchantmentFor, EQUIP_SLOT_INFO, EQUIP_SLOTS, gearSlots, hasEffectKind, isRangedWeapon, isTwoHanded, ITEM_SCROLL_OF_IDENTIFY, TACTICS } from '../../content';
 import type { Bundle, EquipSlot, Modifier } from '../../content';
 import type { Entity, RunState } from '../state';
 import { scaleModifier } from '../stats/getStat';
@@ -182,10 +186,67 @@ export function upgradeSlot(state: RunState, entity: Entity, item: ItemInstance)
   return evaluateUpgrade(state, entity, item).slot;
 }
 
+/** Which kind of main-hand weapon: shot from a distance, or swung. */
+export type WeaponKind = 'ranged' | 'melee';
+
+/** Which kind of weapon `item` is, or `null` if it doesn't fit the main hand. */
+export function weaponKindOf(item: ItemInstance): WeaponKind | null {
+  const def = itemDef(item);
+  if (!gearSlots(def).includes('mainHand')) return null;
+  return isRangedWeapon(def) ? 'ranged' : 'melee';
+}
+
+/**
+ * The kind of main-hand weapon `entity`'s Range pick wants (ETH-208): ranged for Back line and Keep
+ * away (`engage` 4 or more), melee for Front line and Close support. `null` for an actor with no
+ * picks (a monster, a hand-built actor), which never changes kind.
+ */
+export function preferredWeaponKind(entity: Entity): WeaponKind | null {
+  const id = entity.ai?.tactics?.range;
+  if (id === undefined || !TACTICS.has(id)) return null;
+  const engage = TACTICS.get(id).params?.engage;
+  return typeof engage === 'number' && engage >= 4 ? 'ranged' : 'melee';
+}
+
+/** The name of `entity`'s Range pick ("Back line"), for the trace. */
+function rangePickName(entity: Entity): string {
+  const id = entity.ai?.tactics?.range;
+  return id !== undefined && TACTICS.has(id) ? TACTICS.get(id).name : 'no range pick';
+}
+
+/** True if `item` could be put in the main hand now: not known-cursed, and a two-hander only with the off hand empty. */
+function wieldable(state: RunState, entity: Entity, item: ItemInstance): boolean {
+  return !isKnownCursed(state, item) && !(isTwoHanded(itemDef(item)) && equippedIn(entity, 'offHand') !== null);
+}
+
+/**
+ * What the Range pick makes of a pack weapon for the main hand (ETH-208): `no` (the wrong kind, or a
+ * hand rule), `swap` (the pick wants this kind and the wielded weapon is the other) or `compare` (the
+ * same kind as the wielded one, so the stats decide). The kind wanted is the pick's if the pack holds a
+ * weapon of it that can be wielded, else the kind already wielded, so nothing flaps.
+ */
+function weaponChoice(state: RunState, entity: Entity, item: ItemInstance): 'no' | 'swap' | 'compare' {
+  const def = itemDef(item);
+  const mainWorn = equippedIn(entity, 'mainHand');
+  // A shield never goes on over a two-hander.
+  if (gearSlots(def).includes('offHand')) return mainWorn !== null && isTwoHanded(itemDef(mainWorn)) ? 'no' : 'compare';
+  const kind = weaponKindOf(item);
+  if (kind === null) return 'compare';
+  if (!wieldable(state, entity, item)) return 'no';
+  if (mainWorn === null) return 'compare';
+  const worn = weaponKindOf(mainWorn) ?? 'melee';
+  const pref = preferredWeaponKind(entity);
+  const want = pref !== null && pref !== worn && inventoryOf(entity).some((it) => weaponKindOf(it) === pref && wieldable(state, entity, it)) ? pref : worn;
+  if (kind !== want) return 'no';
+  return kind === worn ? 'compare' : 'swap';
+}
+
 /** What the baseline decided about putting `item` on (ETH-142): where, and why it did or didn't. */
 export interface UpgradeVerdict {
   /** The slot it would go in, or `null` if it won't be put on. */
   slot: EquipSlot | null;
+  /** Set when the item is taken up because the Range pick wants its kind of weapon (ETH-208): the pick's name. */
+  swap?: string;
   /** Why an item that looks better was held back (a locked slot, an unidentified item not worth the risk, a pending identify). Stable while nothing changes. */
   held?: string;
   /** For an unidentified item put on anyway: the numbers it beat. */
@@ -242,15 +303,28 @@ export function evaluateUpgrade(state: RunState, entity: Entity, item: ItemInsta
       held: `the ${itemName(state, item, entity)} would be better, but the ${EQUIP_SLOT_INFO[locked].label.toLowerCase()} slot is locked by the cursed ${itemName(state, worn, entity)} (a Scroll of Uncursing frees it)`,
     };
   }
+  const choice = weaponChoice(state, entity, item);
+  if (choice === 'no') {
+    // A two-handed weapon the pick wants, but a shield is worn: say why it stays in the pack (ETH-208).
+    const off = equippedIn(entity, 'offHand');
+    const mainWorn = equippedIn(entity, 'mainHand');
+    if (off !== null && isTwoHanded(def) && preferredWeaponKind(entity) === 'ranged' && (mainWorn === null || weaponKindOf(mainWorn) !== 'ranged') && !isKnownCursed(state, item)) {
+      return { slot: null, held: `keeps its ${itemName(state, off, entity)}: the ${itemName(state, item, entity)} takes both hands` };
+    }
+    return { slot: null };
+  }
   const empty = slots.find((s) => equippedIn(entity, s) === null);
   let slot: EquipSlot | null;
-  if (empty !== undefined) {
+  if (choice === 'swap') {
+    slot = 'mainHand';
+  } else if (empty !== undefined) {
     slot = cmp(item, null) === 'better' ? empty : null;
   } else {
     const beaten = slots.filter((s) => cmp(item, equippedIn(entity, s)) === 'better');
     slot = beaten.find((s) => beaten.some((o) => o !== s && cmp(equippedIn(entity, o), equippedIn(entity, s)) === 'better')) ?? beaten[0] ?? null;
   }
-  if (slot === null || isItemIdentified(state, item)) return { slot };
+  const swap = choice === 'swap' ? { swap: rangePickName(entity) } : {};
+  if (slot === null || isItemIdentified(state, item)) return { slot, ...swap };
 
   const name = itemName(state, item, entity);
   if (canIdentifyFirst(state, entity)) return { slot: null, held: `the ${name} can wait: a ${ITEM_SCROLL_OF_IDENTIFY.name} will name it first` };
@@ -258,7 +332,7 @@ export function evaluateUpgrade(state: RunState, entity: Entity, item: ItemInsta
   const { expected, curseRisk, margin } = hiddenGearMargin(def, floorDepth(state, entity));
   const numbers = `gain +${fmt(gain)} vs margin ${fmt(margin)} (expected hidden ${expected < 0 ? '' : '+'}${fmt(expected)}, curse lock risk +${fmt(curseRisk)})`;
   if (gain <= margin) return { slot: null, held: `the unidentified ${name} isn't worth the risk: ${numbers}` };
-  return { slot, gate: `unidentified, but ${numbers}` };
+  return { slot, ...swap, gate: `unidentified, but ${numbers}` };
 }
 
 /** The depth number of the floor `entity` is on (1 is the first floor): what the party can count, not the hidden dungeon depth. */
@@ -284,6 +358,32 @@ export interface GearUpgrade {
   replaces: ItemInstance | null;
   /** For an unidentified item put on anyway: the numbers it beat (ETH-142). */
   gate?: string;
+  /** Set when the Range pick (this name) wants this kind of weapon (ETH-208). */
+  swap?: string;
+}
+
+/**
+ * The weapon the Range pick wants in the main hand that is not wielded yet (ETH-208): a pack weapon of
+ * the pick's kind while the other kind is wielded, as an upgrade for `equip`. `null` if the wielded
+ * kind is already the one wanted or nothing wieldable of it is carried. Same-kind stat upgrades are
+ * `bestUpgrade`'s business; this one is for the swap rule, which does not wait for a calm moment.
+ */
+export function bestWieldSwap(state: RunState, entity: Entity): GearUpgrade | null {
+  // Nearly every turn the wielded kind is the wanted one: answer without weighing a single item.
+  const pref = preferredWeaponKind(entity);
+  const mainWorn = equippedIn(entity, 'mainHand');
+  if (pref === null || mainWorn === null || weaponKindOf(mainWorn) === pref) return null;
+  const pack = inventoryOf(entity);
+  const candidates: number[] = [];
+  pack.forEach((item, index) => {
+    if (weaponKindOf(item) === pref && evaluateUpgrade(state, entity, item).swap !== undefined) candidates.push(index);
+  });
+  const best = candidates.find((i) => !candidates.some((j) => compareGear(state, entity, pack[j] as ItemInstance, pack[i] as ItemInstance, true) === 'better'));
+  if (best === undefined) return null;
+  const item = pack[best] as ItemInstance;
+  const verdict = evaluateUpgrade(state, entity, item);
+  if (verdict.slot === null || verdict.swap === undefined) return null;
+  return { index: best, slot: verdict.slot, item, replaces: equippedIn(entity, verdict.slot), swap: verdict.swap, ...(verdict.gate === undefined ? {} : { gate: verdict.gate }) };
 }
 
 /**
@@ -305,8 +405,8 @@ export function bestUpgrade(state: RunState, entity: Entity): GearUpgrade | null
     const best = candidates.find((i) => !candidates.some((j) => compareGear(state, entity, pack[j] as ItemInstance, pack[i] as ItemInstance, true) === 'better'));
     if (best !== undefined) {
       const item = pack[best] as ItemInstance;
-      const gate = evaluateUpgrade(state, entity, item).gate;
-      return { index: best, slot, item, replaces: worn, ...(gate === undefined ? {} : { gate }) };
+      const verdict = evaluateUpgrade(state, entity, item);
+      return { index: best, slot, item, replaces: worn, ...(verdict.gate === undefined ? {} : { gate: verdict.gate }), ...(verdict.swap === undefined ? {} : { swap: verdict.swap }) };
     }
   }
   return null;
