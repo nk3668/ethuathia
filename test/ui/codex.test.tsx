@@ -26,6 +26,8 @@ import {
   MONSTERS,
   OMEN_TEEMING_DARK,
   STATUS_POISONED,
+  STATUSES,
+  statusResistMode,
   TERRAIN_WALL,
   UPGRADE_WARDING_LORE,
   UPGRADES,
@@ -34,6 +36,7 @@ import type { EnchantmentDef, ItemDef, MonsterDef } from '../../src/content';
 import { applyRunResult, newProfile } from '../../src/meta';
 import { discoveriesOf, emptyRunResult, itemEnchantmentIds } from '../../src/sim';
 import type { ItemInstance, SimEvent } from '../../src/sim';
+import statusRenderer, { effectText as statusEffectText } from '../../src/ui/codex/renderers/status';
 import { CodexModal, CodexPanel, CodexTab } from '../../src/ui/codex/CodexPanel';
 import { Explain } from '../../src/ui/codex/Explain';
 import { ALL_RENDERERS, CODEX_RENDERERS, codexEntry, collectRenderers } from '../../src/ui/codex/registry';
@@ -707,5 +710,31 @@ describe('Codex discoverability / reachability (ETH-131)', () => {
     }
     expect(MONSTERS.all().length).toBeGreaterThanOrEqual(18);
     expect(MONSTER_TEMPLATES.all().length).toBeGreaterThanOrEqual(8);
+  });
+
+  it('gives every registered status a meaningful Codex effect summary and formats ward effects (ETH-199)', () => {
+    expect(statusEffectText({ kind: 'ward', amount: 8, turns: 6 })).toBe('grants Warded (8 shield for 6 turns)');
+    for (const def of STATUSES.all()) {
+      const effect = (statusRenderer.fields?.(def) ?? []).find((f) => f.label === 'Effect')?.value;
+      expect(effect, `${def.id} Codex Effect`).toBeTruthy();
+      expect(effect, `${def.id} Codex Effect`).not.toBe('No effect');
+    }
+    const effectOf = (id: string) => (statusRenderer.fields?.(STATUSES.get(id)) ?? []).find((f) => f.label === 'Effect')?.value;
+    expect(effectOf('status.warded')).toBe('Absorbs incoming damage until broken');
+    expect(effectOf('status.guarded')).toBe('Redirects blows to an adjacent guard');
+    expect(effectOf('status.rooted')).toBe('Cannot move');
+    expect(effectOf('status.silenced')).toBe('Cannot use abilities or monster powers');
+    expect(effectOf('status.taunted')).toBe('Forces focus on the taunter (creatures only)');
+    expect(effectOf('status.feared')).toBe('Forces fleeing from the source (creatures only)');
+    expect(STATUSES.get('status.taunted').description).toContain('(creatures only)');
+    expect(STATUSES.get('status.feared').description).toContain('(creatures only)');
+    expect(effectOf('status.wary')).toBe('Blocks Taunted');
+
+    for (const def of STATUSES.all()) {
+      const resist = (statusRenderer.fields?.(def) ?? []).find((f) => f.label === 'Resistance')?.value;
+      if (!def.harmful) expect(resist, def.id).toBeUndefined();
+      else if (statusResistMode(def) === 'avoid') expect(resist, def.id).toBe('Chance to shrug off whole (Status resistance)');
+      else expect(resist, def.id).toBe('Duration shortened by Status resistance (at least 1 turn)');
+    }
   });
 });

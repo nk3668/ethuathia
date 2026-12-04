@@ -17,6 +17,8 @@ import type { DomainSnapshots } from './domain';
 import { domainSnapshots } from './domains';
 import type { EntityId, Faction, FeaturePart, FloorId, RunState } from './state';
 import { statValue } from './stats/getStat';
+import { statusViews } from './stats/statuses';
+import type { StatusView } from './stats/types';
 import { actorName } from './combat/death';
 import { monsterTint } from './combat/overlay';
 
@@ -55,6 +57,8 @@ export interface ActorView {
   maxHp: number;
   /** A templated monster's map color (`glyphTint`, ETH-117), drawn instead of its def's. */
   tint?: string;
+  /** Active timed statuses on this actor, omitted when none (ETH-199). */
+  statuses?: StatusView[];
 }
 
 /** The shown floor, fog applied. */
@@ -162,6 +166,7 @@ function floorView(state: RunState, floorId: FloorId): FloorView {
     const e = state.entities[id];
     if (e?.actor === undefined || visible[e.pos.y * width + e.pos.x] !== 1) continue;
     const tint = monsterTint(e);
+    const statuses = statusViews(e);
     actors.push({
       id: e.id,
       def: e.def,
@@ -171,6 +176,7 @@ function floorView(state: RunState, floorId: FloorId): FloorView {
       hp: e.actor.hp,
       maxHp: statValue(state, e, 'hp'),
       ...(tint === undefined ? {} : { tint }),
+      ...(statuses.length === 0 ? {} : { statuses }),
     });
   }
 

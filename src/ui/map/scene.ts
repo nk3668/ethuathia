@@ -4,8 +4,9 @@
  * overlays), so two frames can be compared tile by tile to redraw only what changed.
  */
 import type { Pos } from '../../core';
+import { STATUSES } from '../../content';
 import { TERRAIN_IDS } from '../../sim';
-import type { EntityId, Snapshot } from '../../sim';
+import type { EntityId, Snapshot, StatusView } from '../../sim';
 import { contentName } from '../shell/text';
 import { actorGlyphId, featureGlyphId } from './glyphs';
 
@@ -180,6 +181,36 @@ export function tileSubject(snap: Snapshot, pos: Pos): string | null {
   return snap.floor.features.find((f) => f.pos.x === pos.x && f.pos.y === pos.y)?.def ?? null;
 }
 
+function formatActorStatuses(statuses: readonly StatusView[]): string {
+  const grouped = new Map<string, { name: string; count: number; maxRemaining: number; potency: number; shield?: number }>();
+  for (const s of statuses) {
+    const name = STATUSES.has(s.status) ? STATUSES.get(s.status).name : contentName(s.status);
+    const prev = grouped.get(s.status);
+    if (prev === undefined) {
+      grouped.set(s.status, {
+        name,
+        count: 1,
+        maxRemaining: s.remaining,
+        potency: s.potency,
+        ...(s.shield === undefined ? {} : { shield: s.shield }),
+      });
+    } else {
+      prev.count++;
+      prev.maxRemaining = Math.max(prev.maxRemaining, s.remaining);
+      prev.potency = Math.max(prev.potency, s.potency);
+      if (s.shield !== undefined) prev.shield = Math.max(prev.shield ?? 0, s.shield);
+    }
+  }
+  return [...grouped.values()]
+    .map((g) => {
+      if (g.shield !== undefined) return `${g.name} ${g.shield} (${g.maxRemaining})`;
+      if (g.count > 1) return `${g.name} ×${g.count} (${g.maxRemaining})`;
+      if (g.potency !== 1) return `${g.name} ×${Math.round(g.potency * 100) / 100} (${g.maxRemaining})`;
+      return `${g.name} (${g.maxRemaining})`;
+    })
+    .join(', ');
+}
+
 /** Names what the party knows to be on a tile, or `null` if it is off the floor. */
 export function describeTile(snap: Snapshot, pos: Pos): TileInfo | null {
   const { width, height, terrain, visible } = snap.floor;
@@ -194,9 +225,13 @@ export function describeTile(snap: Snapshot, pos: Pos): TileInfo | null {
     if (a.pos.x !== pos.x || a.pos.y !== pos.y) continue;
     const party = members.get(a.id);
     if (party) {
-      if (party.member.alive) things.push(`${party.member.name} (party ${party.slot})`);
+      if (party.member.alive) {
+        things.push(`${party.member.name} (party ${party.slot})`);
+        if (a.statuses !== undefined && a.statuses.length > 0) things.push(`Statuses: ${formatActorStatuses(a.statuses)}`);
+      }
     } else {
       things.push(contentName(a.def));
+      if (a.statuses !== undefined && a.statuses.length > 0) things.push(`Statuses: ${formatActorStatuses(a.statuses)}`);
     }
   }
   const items = snap.domains.items.floor.filter((it) => it.pos.x === pos.x && it.pos.y === pos.y);

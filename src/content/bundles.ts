@@ -53,7 +53,9 @@ export type Effect =
    * Lifts curses from items (ETH-044): `worn` (default) uncurses worn gear, `all` (or
    * `potency >= 1.5`, e.g. a blessed scroll) uncurses worn gear and carried items alike.
    */
-  | { readonly kind: 'uncurse'; readonly scope?: 'worn' | 'all'; readonly to?: EffectTarget };
+  | { readonly kind: 'uncurse'; readonly scope?: 'worn' | 'all'; readonly to?: EffectTarget }
+  /** Grants a damage-absorbing Ward (`status.warded`) for `turns` turns, absorbing `amount` damage. */
+  | { readonly kind: 'ward'; readonly amount: number; readonly turns: number; readonly to?: EffectTarget };
 
 export type EffectKind = Effect['kind'];
 
@@ -98,6 +100,12 @@ export const effectSchema: z.ZodType<Effect> = z.discriminatedUnion('kind', [
   z.strictObject({
     kind: z.literal('uncurse'),
     scope: z.enum(['worn', 'all']).optional(),
+    to: targetSchema,
+  }),
+  z.strictObject({
+    kind: z.literal('ward'),
+    amount: positiveInt,
+    turns: positiveInt,
     to: targetSchema,
   }),
 ]);

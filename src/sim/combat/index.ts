@@ -24,7 +24,7 @@ import type { ChronicleRules } from '../run/chronicle';
 import { fieldOfView, sightRadius } from '../perception';
 import type { ActorEntity, EntityId, FloorId, RunConfig, RunState } from '../state';
 import { runEffect } from '../stats/effects';
-import { applyStatus } from '../stats/statuses';
+import { applyStatus, silencingStatus } from '../stats/statuses';
 import { statValue } from '../stats/getStat';
 import { STAT_IDS } from '../stats/statIds';
 import { actorName, reapDead } from './death';
@@ -56,6 +56,7 @@ import { CONTROL_CONDITIONS, CONTROL_RULE_ACTIONS } from './controlRules';
 import { adjacentEnemies, COMBAT_CONDITIONS, COMBAT_RULE_ACTIONS, distance, hpPercent, isHostile } from './rules';
 import { ESCAPE_CONDITIONS } from './escape';
 import { RECOVER_CONDITIONS, RECOVER_RULE_ACTIONS } from './recover';
+import { STATUS_AI_CONDITIONS, STATUS_AI_RULE_ACTIONS } from './statusAi';
 
 export * from './death';
 export * from './encounters';
@@ -70,6 +71,7 @@ export * from './shoot';
 export * from './strike';
 export * from './roles';
 export * from './rules';
+export * from './statusAi';
 export * from './threat';
 
 /**
@@ -180,7 +182,20 @@ export type CombatEvent =
    * `actor` tried to flee but `enemy` (def `enemyDef`), next to it, held it back: it failed its
    * `chance`% Flee check (ETH-081, Finesse) and lost the turn at `pos`.
    */
-  | { type: 'fleeFailed'; actor: EntityId; enemy: EntityId; enemyDef: string; chance: number; floor: FloorId; pos: Pos; names?: EventNames };
+  | { type: 'fleeFailed'; actor: EntityId; enemy: EntityId; enemyDef: string; chance: number; floor: FloorId; pos: Pos; names?: EventNames }
+  /** `actor` stepped in to take a blow aimed at `protected` from `attacker` (`status.guarded`, ETH-199). */
+  | {
+      type: 'guarded';
+      actor: EntityId;
+      actorDef: string;
+      protected: EntityId;
+      protectedDef: string;
+      attacker: EntityId;
+      attackerDef: string;
+      floor: FloorId;
+      pos: Pos;
+      names?: EventNames;
+    };
 
 /** Strike the creature one step away in `dir`. */
 export interface AttackRequest {
@@ -279,6 +294,7 @@ export const COMBAT_ACTIONS: ActionRecord<CombatRequest> = {
     cost: 100,
     parse: (raw) => (isEntityId(raw.target) ? { id: 'bolt', target: raw.target } : 'The target must be an entity id'),
     validate: ({ state, actor }, { target }) => {
+      if (silencingStatus(actor) !== null) return 'Silenced: cannot use powers';
       const { bolt } = rolePowers(actor);
       if (bolt === undefined) return 'Only creatures with a ranged attack can do that';
       const t = state.entities[target];
@@ -306,6 +322,7 @@ export const COMBAT_ACTIONS: ActionRecord<CombatRequest> = {
         : 'The power must be "mend" or "bolster"';
     },
     validate: ({ state, actor }, { target, power }) => {
+      if (silencingStatus(actor) !== null) return 'Silenced: cannot use powers';
       const powers = rolePowers(actor);
       const reach = power === 'mend' ? powers.mend?.range : powers.bolster?.range;
       if (reach === undefined) return `Only creatures that can ${power} can do that`;
@@ -486,8 +503,28 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
   commands: COMBAT_COMMANDS,
   init: initCombat,
   snapshot: combatSnapshot,
-  conditions: [...COMBAT_CONDITIONS, ...RECOVER_CONDITIONS, ...ESCAPE_CONDITIONS, ...ROLE_CONDITIONS, ...GROUP_CONDITIONS, ...TACTIC_ROLE_CONDITIONS, ...HABIT_CONDITIONS, ...CONTROL_CONDITIONS],
-  ruleActions: [...COMBAT_RULE_ACTIONS, ...RECOVER_RULE_ACTIONS, ...ROLE_RULE_ACTIONS, ...GROUP_RULE_ACTIONS, ...TACTIC_ROLE_RULE_ACTIONS, ...SHOOT_RULE_ACTIONS, ...HABIT_RULE_ACTIONS, ...CONTROL_RULE_ACTIONS],
+  conditions: [
+    ...COMBAT_CONDITIONS,
+    ...RECOVER_CONDITIONS,
+    ...ESCAPE_CONDITIONS,
+    ...ROLE_CONDITIONS,
+    ...GROUP_CONDITIONS,
+    ...TACTIC_ROLE_CONDITIONS,
+    ...HABIT_CONDITIONS,
+    ...CONTROL_CONDITIONS,
+    ...STATUS_AI_CONDITIONS,
+  ],
+  ruleActions: [
+    ...COMBAT_RULE_ACTIONS,
+    ...RECOVER_RULE_ACTIONS,
+    ...ROLE_RULE_ACTIONS,
+    ...GROUP_RULE_ACTIONS,
+    ...TACTIC_ROLE_RULE_ACTIONS,
+    ...SHOOT_RULE_ACTIONS,
+    ...HABIT_RULE_ACTIONS,
+    ...CONTROL_RULE_ACTIONS,
+    ...STATUS_AI_RULE_ACTIONS,
+  ],
   genSteps: [GEN_MONSTERS],
   floorPlanHooks: [RISK_PLAN_HOOK],
   triggers: [TRIGGER_HIT, TRIGGER_STRUCK],

@@ -58,13 +58,24 @@ export const STATS_LOG_TEXT: LogTextRecord<StatsEvent> = {
   statusApplied: {
     category: 'combat',
     text: (e, nameOf) =>
-      `${nameOf(e.actor)} is ${nameOfDef(e.status)}${potencyText(e.potency)}${APPLIED_TAIL[e.mode]} (${turnsText(e.turns)}` +
+      `${nameOf(e.actor)} is ${nameOfDef(e.status)}${potencyText(e.potency)}${APPLIED_TAIL[e.mode]} (` +
+      `${e.shield === undefined ? '' : `absorbs ${e.shield}; `}${turnsText(e.turns)}` +
       `${e.resisted === undefined ? '' : `; shrugged off ${turnsText(e.resisted)}`}).`,
+  },
+  shieldAbsorbed: {
+    category: 'combat',
+    text: (e, nameOf) =>
+      e.remaining === 0
+        ? `${nameOf(e.actor)}’s ${nameOfDef(e.status)} absorbs ${e.amount} damage and shatters.`
+        : `${nameOf(e.actor)}’s ${nameOfDef(e.status)} absorbs ${e.amount} damage (${e.remaining} left).`,
   },
   statusExpired: { category: 'combat', text: (e, nameOf) => `${nameOf(e.actor)} is no longer ${nameOfDef(e.status)}.` },
   statusResisted: {
     category: 'combat',
-    text: (e, nameOf) => `${nameOf(e.actor)} can't be ${nameOfDef(e.status)} right now: ${nameOfDef(e.by)}.`,
+    text: (e, nameOf) =>
+      e.by === undefined
+        ? `${nameOf(e.actor)} shrugs off ${nameOfDef(e.status)}.`
+        : `${nameOf(e.actor)} can't be ${nameOfDef(e.status)} right now: ${nameOfDef(e.by)}.`,
   },
   turnLost: { category: 'combat', text: (e, nameOf) => `${nameOf(e.actor)} is ${nameOfDef(e.status)} and loses the turn.` },
   statusRemoved: { category: 'combat', text: (e, nameOf) => `${nameOf(e.actor)} is cured of ${nameOfDef(e.status)}.` },
