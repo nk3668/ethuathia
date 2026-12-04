@@ -2,7 +2,7 @@
 id: ETH-208
 title: Ranged weapons - slings and bows in the main hand, and a shot the Back line uses from the first floor
 type: feature
-status: pending-review
+status: done
 priority: P1
 milestone: M4
 epic: combat-items
@@ -194,3 +194,4 @@ All eight were answered by Nate (see Spec decisions). Choices the spec did not c
 - 2026-12-04: Smoke, 20 seeds, mixed party Lorekeeper, Outrider, Vanguard, Reaver with class defaults: no stalls or caps, win 55% (60% base), mean depth 7.35 (7.30), 123.5 shots per run (all the Lorekeeper's), 0 weapon swaps per run without a pick change. An Outrider and Lorekeeper pair with the Outrider at Back line: 307 shots per run (183 and 124), 0 swaps.
 - 2026-12-04: Decisions the spec did not cover: (1) the log says "shoots ... with Sling" but does not word point-blank separately (the trace and the 2-accuracy rule are in the tooltips); (2) a cross-kind swap of an unidentified found weapon keeps the existing identify gate, so a found unidentified bow waits for an identify; (3) the kit spare is protected from dropping only while it is the other kind from the wielded weapon; a kit weapon replaced by one of its own kind is plain baggage again; (4) while a foe is adjacent or a shot is available a pick change waits (the equip rule sits after fighting and shooting); (5) the determinism test looks for a descending seed across all seeds, and the headless bigger-party test uses seed 2, since loot changed which seeds do what. Follow-ups for ETH-146: slings and bows have no base enchantment of their own (a +1 sling is Honed), and the Lorekeeper no longer gets +2 Max MP from the Smithy Enchant perk.
 - 2026-12-04: Status pending-review; PR opened.
+- 2026-12-04: Reviewed by the orchestrator: a pick change now applies on the next decision (own baseline row `act.wield_by_pick`), a held note for a bow blocked by a shield, and an early exit in `bestWieldSwap`. Verified: `npm run check` green (1975 tests); mixed-party smoke run (20 seeds) wins 70% against 65% on main, with fewer deaths and stuck events. Merged before ETH-199 (#157), which carries its Guarded and Ward changes into `strike.ts`. Status done.
