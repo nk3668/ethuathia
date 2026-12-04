@@ -2,12 +2,13 @@
 id: ETH-164
 title: Saved tactics loadouts for the party and each adventurer, ready for talent builds
 type: feature
-status: pending-review
+status: done
 priority: P1
 milestone: M3
 epic: behavior-rules
 size: S
 depends_on: [ETH-162, ETH-196, ETH-071]
+assignee: antigravity
 created: 2026-11-24
 updated: 2026-12-03
 ---
@@ -36,3 +37,4 @@ The player saves named loadouts and applies them on the Prepare screen or the ta
 - 2026-11-25: Also depends on ETH-071: loadouts hold the party stance.
 - 2026-12-03: Implemented saved party loadouts and adventurer builds (`src/content/loadouts.ts`, `src/meta/slices/loadouts.ts`, `src/meta/loadouts.ts`, `src/ui/tactics/PartyLoadoutBar.tsx`, `src/ui/tactics/BuildBar.tsx`, `src/ui/codex/renderers/loadout.tsx`), with 3 starter-only shipped loadouts (`Careful`, `Delver`, `Plunderer`), `talents: {}` placeholder on adventurer builds for ETH-088, `ref`/`inline` party slots with inline fallback when a linked build is deleted, locked/over-slot skip reporting, tooltips, Codex section, and Prepare `PartyPanel` stance/formation preservation fix.
 - 2026-12-03: Verified: `npm run validate:content` (0 problems), `npm run lint` (0 errors), `npm run typecheck`, `npm test` (157 files / 1915 tests passed), `npm run build`, Vite dev server HTTP 200 probe, and `npm run sim -- --seeds 20 --compare origin/main` (20/20 state hashes identical). Set status to `pending-review`.
+- 2026-12-03: Reviewed by Claude: `npm run check` passed (157 files), and T0 identity (`--seeds 20 --compare origin/main`) showed all 20 state hashes the same. Merged in PR #151. Status done. The spec in PR #150 was written in parallel and was closed as superseded. Follow-up for Nate: the shipped *Delver* and *Plunderer* use the Steady stance, because the Delve and Plunder stances are Library unlocks, so their names promise more than they do. Rename them, or let them use the locked stances with a padlock.
