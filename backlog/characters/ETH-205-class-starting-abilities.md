@@ -2,7 +2,7 @@
 id: ETH-205
 title: Starting abilities for the Vanguard, Outrider, Reaver and Lorekeeper
 type: content
-status: idea
+status: in-progress
 priority: P2
 milestone: M4
 epic: characters
@@ -38,3 +38,4 @@ Nate (2026-12-04): every class starts with 1–2 abilities before any talents, a
 - 2026-12-04: Created when ETH-037 was split (M4 plan with Nate).
 - 2026-12-04: Depends on ETH-208 (ranged weapons): the Outrider's Quick Shot became Aimed Shot, which uses its kit bow.
 - 2026-12-04: Nate approved the starting abilities on the design page, including Shield Bash for the Vanguard and one ability for the Reaver.
+- 2026-12-04: Started (wave 3 of M4, now that ETH-037 is merged), branch `eth-205-starting-abilities`. No separate spec gate: the abilities and numbers are the approved design page; content judgment calls are listed in the PR.
