@@ -27,9 +27,10 @@ import { ownedNodes, rankOf } from '../upgrades';
 import { CHOICE_ENTRIES } from './index';
 import type { RunChoices } from './index';
 import { withOptIns } from './optIns';
-import { fitHabits, habitSlotsOf } from './habits';
+import { habitSlotsOf } from './habits';
 import { fillParty, MAX_PARTY_SIZE, partySize } from './party';
 import { upgradeStartConfig } from './startPerks';
+import { playablePicks } from './tacticPicks';
 
 /** The RNG stream name recruits and other setup draws use, seeded from the run's seed. */
 export const PREPARE_STREAM = 'prepare';
@@ -159,13 +160,15 @@ export function startRun(
   let adventurers = profile.adventurers;
   const taken = new Set<string>();
   // A record's own tactics picks (ETH-162) go into the config; ones that can no longer be played
-  // (an option the content dropped) are ignored, so the class's default build applies. A build
-  // with more habits than the profile has slots keeps its first ones (`fitHabits`).
+  // (an option the content dropped or one locked by an unowned Library node, ETH-163) are
+  // omitted so the class's starter build applies. A build with more habits than the profile has
+  // slots keeps its first ones (`playablePicks`, the one filter shared with the Prepare screen).
   const withPicks = (member: AdventurerConfig, id: string): AdventurerConfig => {
     if (member.tactics !== undefined) return member; // the Prepare screen's own picks (ETH-196) win over the record's
-    const tactics = adventurers.records[id]?.tactics;
-    if (tactics === undefined || picksProblems(tactics).length > 0) return member;
-    return { ...member, tactics: fitHabits({ ...tactics, habits: [...tactics.habits] }, built.habitSlots ?? tactics.habits.length).picks };
+    const stored = adventurers.records[id]?.tactics;
+    if (stored === undefined || picksProblems(stored).length > 0) return member;
+    const tactics = playablePicks(profile, stored);
+    return tactics === undefined ? member : { ...member, tactics };
   };
   const party = built.party.map((member) => {
     const same = previous?.party.find(

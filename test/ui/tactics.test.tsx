@@ -7,7 +7,7 @@
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { defineUpgrade } from '../../src/content';
+import { UPGRADE_RETREAT_SIGNALS } from '../../src/content';
 import { createRun, snapshot } from '../../src/sim';
 import type { Command, SimEvent, Snapshot } from '../../src/sim';
 import { PartyColumn } from '../../src/ui/shell/PartyColumn';
@@ -21,20 +21,6 @@ import { intentView } from '../../src/ui/tactics/intentText';
 import { OptionTooltip } from '../../src/ui/tactics/OptionTooltip';
 import { ROLE_HEALER, tacticsOn } from '../../src/content';
 import type { TacticDef } from '../../src/content';
-
-// A fixture node that locks Finisher behind a Library-style node, as ETH-163 will for real.
-defineUpgrade({
-  id: 'upgrade.test_finisher_lock',
-  name: 'Finishing Lore',
-  description: 'A fixture node.',
-  tags: [],
-  building: 'building.library',
-  tier: 1,
-  column: 0,
-  cost: { renown: 1 },
-  requires: [],
-  grants: [{ kind: 'unlock', id: 'tactic.finisher' }],
-});
 
 const CONFIG = {
   party: [
@@ -50,6 +36,8 @@ let snap: Snapshot;
 
 beforeEach(() => {
   resetProfileStore();
+  // Retreat Signals owns the Cautious stance; Shock Doctrine (Finisher) and Warden's Compendium (Curious) stay unowned.
+  useProfileStore.setState((s) => ({ profile: { ...s.profile, upgrades: { ...s.profile.upgrades, owned: [UPGRADE_RETREAT_SIGNALS.id] } } }));
   window.matchMedia = (query: string) =>
     ({ matches: false, media: query, addEventListener: () => undefined, removeEventListener: () => undefined }) as unknown as MediaQueryList;
   snap = snapshot(createRun(CONFIG, 3));
@@ -81,8 +69,8 @@ describe('the Tactics tab', () => {
     const finisher = within(add).getByRole('option', { name: /Finisher/ }) as HTMLOptionElement;
     expect(finisher.disabled).toBe(true);
     expect(finisher.textContent).toContain('locked');
-    expect(finisher.textContent).toContain('Finishing Lore');
-    expect((within(add).getByRole('option', { name: 'Curious' }) as HTMLOptionElement).disabled).toBe(false);
+    expect(finisher.textContent).toContain('Shock Doctrine');
+    expect((within(add).getByRole('option', { name: 'Treasure hunter' }) as HTMLOptionElement).disabled).toBe(false);
   });
 
   it('shows habit slots used / total, adds and removes habits, and explains an exclusive pair', async () => {

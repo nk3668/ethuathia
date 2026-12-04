@@ -55,9 +55,9 @@ describe('playablePicks', () => {
   });
 
   it('cuts habits to the slots and drops repeats and exclusive pairs, in pick order', () => {
-    const picks = { habits: ['tactic.quick_to_quaff', 'tactic.sparing_with_potions', 'tactic.curious', 'tactic.treasure_hunter'] };
-    expect(playablePicks(profile, picks)).toEqual({ habits: ['tactic.quick_to_quaff', 'tactic.curious'] });
-    expect(playablePicks(newProfile(), { habits: ['tactic.curious', 'tactic.curious'] })).toEqual({ habits: ['tactic.curious'] });
+    const picks = { habits: ['tactic.quick_to_quaff', 'tactic.sparing_with_potions', 'tactic.treasure_hunter', 'tactic.finisher'] };
+    expect(playablePicks(profile, picks)).toEqual({ habits: ['tactic.quick_to_quaff', 'tactic.treasure_hunter'] });
+    expect(playablePicks(newProfile(), { habits: ['tactic.treasure_hunter', 'tactic.treasure_hunter'] })).toEqual({ habits: ['tactic.treasure_hunter'] });
   });
 
   it('gives nothing back when nothing is picked', () => {
@@ -79,17 +79,17 @@ describe('buildRunConfig with tactics', () => {
 
   it('passes a slot’s picks and the party’s stance and formation to the config', () => {
     const profile = own(newProfile(), ['upgrade.rule_clerk']);
-    const choices = withParty({ stance: 'tactic.steady', formation: 'tactic.loose' }, { role: 'tactic.healer', habits: ['tactic.curious'] });
+    const choices = withParty({ stance: 'tactic.steady', formation: 'tactic.stick_together' }, { role: 'tactic.healer', habits: ['tactic.treasure_hunter'] });
     const config = buildRunConfig(profile, choices, 9);
-    expect(config.tactics).toEqual({ stance: 'tactic.steady', formation: 'tactic.loose' });
-    expect(config.party[0]?.tactics).toEqual({ role: 'tactic.healer', habits: ['tactic.curious'] });
+    expect(config.tactics).toEqual({ stance: 'tactic.steady', formation: 'tactic.stick_together' });
+    expect(config.party[0]?.tactics).toEqual({ role: 'tactic.healer', habits: ['tactic.treasure_hunter'] });
   });
 
   it('ignores picks the profile can’t play, so a stored choice never fails a run start', () => {
-    const choices = withParty({ stance: 'tactic.healer', formation: 'tactic.nope' }, { role: 'tactic.healer', habits: ['tactic.finisher', 'tactic.curious'] });
+    const choices = withParty({ stance: 'tactic.healer', formation: 'tactic.nope' }, { role: 'tactic.healer', habits: ['tactic.finisher', 'tactic.treasure_hunter'] });
     const config = buildRunConfig(newProfile(), choices, 9);
     expect(config.tactics).toBeUndefined();
-    expect(config.party[0]?.tactics).toEqual({ role: 'tactic.healer', habits: ['tactic.curious'] });
+    expect(config.party[0]?.tactics).toEqual({ role: 'tactic.healer', habits: ['tactic.treasure_hunter'] });
     expect(() => startRun(newProfile(), choices, 9)).not.toThrow();
   });
 

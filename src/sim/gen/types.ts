@@ -33,6 +33,10 @@ export interface FloorRisk {
   enchantBonus?: number;
   /** Added to the highest enchantment loot can roll (Cursed Hoards). */
   enchantCapBonus?: number;
+  /** Multiplier on each floor's room encounter threat budget (Teeming Dark). */
+  budgetMul?: number;
+  /** Extra corridor patrols added to each floor (Teeming Dark). */
+  extraPatrols?: number;
 }
 
 /**

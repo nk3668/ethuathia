@@ -189,6 +189,19 @@ describe('upgrade node content', () => {
       'upgrade "upgrade.c": pick-one group "hall.split" must be on one tier of one building, like "upgrade.b"',
     ]);
   });
+
+  it('keeps default tactics and class-default tactics free from run 1 (ETH-163)', () => {
+    const problems = check([
+      node('lock_default', { grants: [{ kind: 'unlock', id: 'tactic.steady' }] }),
+      node('lock_vanguard', { column: 1, grants: [{ kind: 'unlock', id: 'tactic.protect_allies' }] }),
+      node('lock_lorekeeper', { column: 2, grants: [{ kind: 'unlock', id: 'tactic.casters' }] }),
+    ]);
+    expect(problems).toEqual([
+      'upgrade "upgrade.lock_default": unlocks default tactic "tactic.steady", which must stay free from the start',
+      'upgrade "upgrade.lock_vanguard": unlocks "tactic.protect_allies", which is in class "class.vanguard"\'s default build (every class default build must use only starter tactics)',
+      'upgrade "upgrade.lock_lorekeeper": unlocks "tactic.casters", which is in class "class.lorekeeper"\'s default build (every class default build must use only starter tactics)',
+    ]);
+  });
 });
 
 describe('the Guild Hall tree (ETH-132)', () => {

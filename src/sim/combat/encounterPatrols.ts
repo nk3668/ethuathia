@@ -151,7 +151,7 @@ export function populatePatrols(
   nextGroupIdStart: number,
   rng: Rng,
 ): void {
-  const count = patrolCountFor(baseDanger, patrolMul, rng);
+  const count = patrolCountFor(baseDanger, patrolMul, rng) + (draft.risk?.extraPatrols ?? 0);
   if (count === 0) return;
 
   const paths = buildDraftPathGrid(draft);

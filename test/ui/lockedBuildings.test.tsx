@@ -131,6 +131,10 @@ describe('locked buildings in the Town tab', () => {
     const unlocked = within(screen.getByRole('dialog')).getByRole('region', { name: 'Unlocked' });
     expect(unlocked.textContent).toContain('Library opens in town: you brought the chained folio home.');
     await user.click(openTab);
-    expect(screen.getByRole('tabpanel').textContent).toContain('Nothing to build here yet.');
+    const libraryPanel = screen.getByRole('tabpanel');
+    expect(libraryPanel.textContent).toContain('Tactic tree');
+    expect(libraryPanel.textContent).toContain('Retreat Signals');
+    expect(libraryPanel.textContent).toContain('Warding Lore');
+    expect(libraryPanel.textContent).toContain('The Sealed Index');
   });
 });

@@ -1,12 +1,12 @@
 /**
- * What the first four Omens do, per rank (ETH-186). The Omen defs (`src/content/townOmens.ts`)
+ * What the town-tree Omens do, per rank (ETH-186, ETH-163). The Omen defs (`src/content/townOmens.ts`)
  * switch on one flag per rank (`omen.deep_surge.2`); this file turns the highest rank flag in the
  * run into numbers, and the text on the defs says the same thing in words. Keep them in step.
  *
  * Nothing here draws from an RNG or changes state. With no Omen on, every function returns
  * `undefined` or a no-op, so a run without Omens replays exactly as before.
  */
-import { OMEN_ARMED_WARBANDS, OMEN_CURSED_HOARDS, OMEN_DEEP_SURGE, OMEN_STALKERS_LEDGER } from '../../content';
+import { OMEN_ARMED_WARBANDS, OMEN_CURSED_HOARDS, OMEN_DEEP_SURGE, OMEN_STALKERS_LEDGER, OMEN_TEEMING_DARK } from '../../content';
 import type { FloorRisk } from '../gen/types';
 import type { RunState } from '../state';
 import { runModifiers } from './runModifiers';
@@ -52,6 +52,13 @@ export const WARBAND_RANKS = [
   { chance: 0.55, armor: 0, damage: 1, enchant: 0 },
 ] as const;
 
+/** What Teeming Dark does at a rank: multiplies room encounter budget and adds corridor patrols. */
+export const TEEMING_RANKS = [
+  { budgetMul: 1.25, extraPatrols: 1 },
+  { budgetMul: 1.5, extraPatrols: 2 },
+  { budgetMul: 1.75, extraPatrols: 3 },
+] as const;
+
 /** The monsters this tough (`MonsterDef.threat`) can be armed by Armed Warbands. */
 export const WARBAND_MIN_THREAT = 3;
 
@@ -84,6 +91,11 @@ export function warbandEffect(state: RunState): { rank: number; effect: (typeof 
   return effect === undefined ? undefined : { rank: Math.min(rank, WARBAND_RANKS.length), effect };
 }
 
+/** The run's Teeming Dark effect, or `undefined` when it is off. */
+export function teemingEffect(state: RunState): (typeof TEEMING_RANKS)[number] | undefined {
+  return at(TEEMING_RANKS, omenRankOn(state, OMEN_TEEMING_DARK.id));
+}
+
 /**
  * What floor generation reads (`FloorDraft.risk`): the parts of the Omens that change how a floor
  * is built, or `undefined` when none of them is on, so generation takes the path it always did.
@@ -91,11 +103,13 @@ export function warbandEffect(state: RunState): { rank: number; effect: (typeof 
 export function floorRisk(state: RunState): FloorRisk | undefined {
   const stalker = stalkerEffect(state);
   const hoard = hoardEffect(state);
-  if (stalker === undefined && hoard === undefined) return undefined;
+  const teeming = teemingEffect(state);
+  if (stalker === undefined && hoard === undefined && teeming === undefined) return undefined;
   return {
     ...(stalker === undefined ? {} : { templateShift: stalker.shift, oodBonus: stalker.oodBonus }),
     ...(hoard === undefined
       ? {}
       : { curseBonus: hoard.curse, lootCut: hoard.lootCut, consumableCurseBonus: hoard.consumableCurse, enchantBonus: hoard.enchant, enchantCapBonus: hoard.enchantCap }),
+    ...(teeming === undefined ? {} : { budgetMul: teeming.budgetMul, extraPatrols: teeming.extraPatrols }),
   };
 }

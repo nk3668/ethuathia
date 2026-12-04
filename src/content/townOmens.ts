@@ -1,11 +1,12 @@
 /**
- * The first four Omens (ETH-186), each unlocked by a town node: Stalker's Ledger and Deep Surge in
- * the Guild Hall, Cursed Hoards and Armed Warbands in the Smithy (`town/guildHall.ts`, `town/smithy.ts`).
+ * The town-tree Omens (ETH-186, ETH-163), each unlocked by a town node: Stalker's Ledger and Deep
+ * Surge in the Guild Hall, Cursed Hoards and Armed Warbands in the Smithy, and Teeming Dark in the
+ * Library (`town/guildHall.ts`, `town/smithy.ts`, `town/library.ts`).
  *
  * Every rank switches on one named flag, `omen.<name>.<rank>`, and the sim reads the highest one
  * (`src/sim/stats/omenEffects.ts` holds the numbers per rank). The text here must say what the
  * numbers there do. `reward` is the total reward bonus at that rank, not an increment, and every
- * number is a starting shape for the pacing work (ETH-161).
+ * number is a starting shape for the pacing work (ETH-161, ETH-165).
  */
 import { defineOmen } from './omens';
 
@@ -121,6 +122,32 @@ export const OMEN_ARMED_WARBANDS = defineOmen({
       reward: 0.36,
       text: '55% of the tougher monsters (threat 3 or more) are Armed: 1 more damage, and a plain weapon or armor piece dropped when slain.',
       flags: [omenRankFlag('omen.armed_warbands', 3)],
+    },
+  ],
+});
+
+export const OMEN_TEEMING_DARK = defineOmen({
+  id: 'omen.teeming_dark',
+  name: 'Teeming Dark',
+  description:
+    'The dungeon is crowded wall to wall. Rooms hold thicker warbands and more patrols prowl the corridors on every floor.',
+  hint: 'Footsteps echoing from every corridor at once.',
+  tags: ['monsters', 'spawns'],
+  ranks: [
+    {
+      reward: 0.1,
+      text: 'Room encounters carry 25% more threat and each floor gets 1 more corridor patrol.',
+      flags: [omenRankFlag('omen.teeming_dark', 1)],
+    },
+    {
+      reward: 0.2,
+      text: 'Room encounters carry 50% more threat and each floor gets 2 more corridor patrols.',
+      flags: [omenRankFlag('omen.teeming_dark', 2)],
+    },
+    {
+      reward: 0.3,
+      text: 'Room encounters carry 75% more threat and each floor gets 3 more corridor patrols.',
+      flags: [omenRankFlag('omen.teeming_dark', 3)],
     },
   ],
 });
