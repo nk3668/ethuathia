@@ -37,7 +37,8 @@ Nate (2026-11-24): leave room in the town trees for future classes and races; no
 | Reaver | class | Smithy | built (ETH-160), sold in town (ETH-036) |
 | Tinker (traps and gadgets) | class | Smithy | placeholder |
 | Hexer (curses) | class | Library | placeholder |
-| Mender (healer, can raise the fallen) | class | Temple | placeholder (ETH-173) |
+| Mistcaller (heals over time, fire and water) | class | Guild Hall or Library (settle in ETH-198) | planned for M4 (ETH-198, trees ETH-204) |
+| ~~Mender (healer, can raise the fallen)~~ | class | Temple | dropped 2026-12-04: resurrection is the Lorekeeper's healing-tree capstone (ETH-173) |
 | Wayfinder (ranged tracker) | class | Cartographer | placeholder |
 | Gravecaller (calls on the dead) | class | Ossuary | placeholder |
 | Chanter (party buffs) | class | Tavern | placeholder |
@@ -46,14 +47,14 @@ Nate (2026-11-24): leave room in the town trees for future classes and races; no
 | Stonekin | race | Smithy | built (ETH-160), sold in town (ETH-036) |
 | Ashborn (fire-touched) | race | Temple | placeholder |
 | Tidefolk (flooded floors) | race | Cartographer | placeholder |
-| Woodland race (consumes the fallen) | race | Ossuary | placeholder (ETH-179) |
+| Woodland race (consumes the fallen) | race | Ossuary, which doesn't exist yet: settle in ETH-179 | planned for M4 (ETH-179) |
 
 ## Items
 - [x] [ETH-033 Four attributes and the stats derived from them](ETH-033-attributes-derived-stats.md)
 - [x] [ETH-034 XP, leveling and per-class attribute growth](ETH-034-xp-leveling-class-growth.md)
 - [ ] [ETH-035 Class equipment proficiencies and race aptitudes](ETH-035-proficiencies-aptitudes.md)
 - [x] [ETH-036 Milestone-gated class and race unlocks bought at the Guild Hall](ETH-036-milestone-unlocks-guild-hall.md)
-- [ ] [ETH-037 A signature ability per class](ETH-037-class-signature-abilities.md)
+- [ ] [ETH-037 Ability engine - class abilities with targeting, cooldowns, MP and use-when conditions](ETH-037-class-signature-abilities.md)
 - [ ] [ETH-038 Class fit for tactics - class-only options and bonuses for a good fit](ETH-038-class-aware-ai-roles.md)
 - [x] [ETH-039 Survey ideas from DCSS and NetHack with clean-room notes](ETH-039-survey-roguelike-ideas.md)
 - [x] [ETH-081 Give each attribute a second job](ETH-081-attribute-secondary-jobs.md)
@@ -67,4 +68,13 @@ Nate (2026-11-24): leave room in the town trees for future classes and races; no
 - [ ] [ETH-179 A woodland race that heals by consuming the fallen but can't drink healing potions](ETH-179-corpse-eating-race.md)
 - [ ] [ETH-182 Revisit attributes and derived stats, starting with Grit](ETH-182-attribute-stat-revisit.md)
 - [x] [ETH-184 Run-scope kill and identify counts, so the Reaver and Lorekeeper get their intended reveals](ETH-184-kill-identify-reveal-conditions.md)
-- [ ] [ETH-173 A class that can resurrect a fallen party member during a run](ETH-173-resurrection-class.md)
+- [ ] [ETH-173 Resurrection - the capstone of the Lorekeeper's healing tree](ETH-173-resurrection-class.md)
+- [ ] [ETH-198 The Mistcaller: a fifth class, an elemental caster with heal-over-time, fire and water trees](ETH-198-elemental-caster-class.md)
+- [ ] [ETH-199 Status effects for class abilities](ETH-199-ability-status-effects.md)
+- [ ] [ETH-200 Vanguard talent trees: Bulwark, Warlord and Breaker](ETH-200-vanguard-talent-trees.md)
+- [ ] [ETH-201 Outrider talent trees: Marksman, Pathfinder and Skirmisher](ETH-201-outrider-talent-trees.md)
+- [ ] [ETH-202 Reaver talent trees: Carnage, Bloodrage and Dread](ETH-202-reaver-talent-trees.md)
+- [ ] [ETH-203 Lorekeeper talent trees: Mending, Hexcraft and Insight](ETH-203-lorekeeper-talent-trees.md)
+- [ ] [ETH-204 Mistcaller talent trees: Wellspring, Pyre and Undertow](ETH-204-mistcaller-talent-trees.md)
+- [ ] [ETH-205 Starting abilities for the Vanguard, Outrider, Reaver and Lorekeeper](ETH-205-class-starting-abilities.md)
+- [ ] [ETH-206 Ability bar on the party card, and casting and throwing while possessed](ETH-206-ability-bar-possessed-casting.md)
