@@ -18,8 +18,8 @@ import {
   ITEM_SEALED_INDEX,
   ITEMS,
   LOADOUT_CAREFUL,
-  LOADOUT_DELVER,
-  LOADOUT_PLUNDERER,
+  LOADOUT_BOLD,
+  LOADOUT_GREEDY,
   MONSTER_BASALT_GIANT,
   MONSTER_GLOAM_RAT,
   MONSTER_TEMPLATES,
@@ -631,8 +631,8 @@ describe('Explain', () => {
     render(<CodexPanel />);
     const loadouts = section('Loadouts');
     expect(within(loadouts).getByText(LOADOUT_CAREFUL.name)).toBeTruthy();
-    expect(within(loadouts).getByText(LOADOUT_DELVER.name)).toBeTruthy();
-    expect(within(loadouts).getByText(LOADOUT_PLUNDERER.name)).toBeTruthy();
+    expect(within(loadouts).getByText(LOADOUT_BOLD.name)).toBeTruthy();
+    expect(within(loadouts).getByText(LOADOUT_GREEDY.name)).toBeTruthy();
 
     await user.click(within(loadouts).getByRole('button', { name: new RegExp(LOADOUT_CAREFUL.name) }));
     const detail = detailPane();

@@ -163,11 +163,11 @@ export const LOADOUT_CAREFUL = defineLoadout({
   ],
 });
 
-export const LOADOUT_DELVER = defineLoadout({
-  id: 'loadout.delver',
-  name: 'Delver',
+export const LOADOUT_BOLD = defineLoadout({
+  id: 'loadout.bold',
+  name: 'Bold',
   description:
-    'Presses hard for the stairs: bursts down weak and casting foes while holding healing potions back until HP drops critical.',
+    'Fights to finish foes fast: two damage dealers burst down weak and casting foes behind a tank, and everyone saves healing potions until HP drops critical.',
   tags: ['starter', 'aggressive'],
   stance: DEFAULT_STANCE,
   formation: DEFAULT_FORMATION,
@@ -179,11 +179,11 @@ export const LOADOUT_DELVER = defineLoadout({
   ],
 });
 
-export const LOADOUT_PLUNDERER = defineLoadout({
-  id: 'loadout.plunderer',
-  name: 'Plunderer',
+export const LOADOUT_GREEDY = defineLoadout({
+  id: 'loadout.greedy',
+  name: 'Greedy',
   description:
-    'Sweeps rooms clean for useful gear and coin with Treasure hunter on every adventurer, covered by a steady tank and healer.',
+    'Detours for every item in sight with Treasure hunter on every adventurer, covered by a steady tank and healer.',
   tags: ['starter', 'loot'],
   stance: DEFAULT_STANCE,
   formation: DEFAULT_FORMATION,
