@@ -92,7 +92,7 @@ export const STAT_INFO: Readonly<Record<StatId, StatInfo>> = {
   accuracy: { label: 'Accuracy', description: 'How likely an attack is to hit.', base: 0, min: 0 },
   evasion: { label: 'Evasion', description: 'How likely an attack against this actor is to miss.', base: 0, min: 0 },
   damage: { label: 'Damage', description: 'Damage dealt by an attack, before armor.', base: 0, min: 0 },
-  armor: { label: 'Armor', description: 'Damage taken off each hit.', base: 0, min: 0 },
+  armor: { label: 'Armor', description: 'Damage taken off each hit (at least 1 always gets through). Gear adds to it, and so does Grit above 14.', base: 0, min: 0 },
   speed: { label: 'Speed', description: 'Energy gained each turn: 100 acts once a turn, 200 twice.', base: 0, min: 0 },
   sight: { label: 'Sight', description: 'How many tiles away this actor can see.', base: BASE_SIGHT_RADIUS, min: 0 },
   carry: { label: 'Carry', description: 'How much can be carried before being overloaded.', base: 0, min: 0 },

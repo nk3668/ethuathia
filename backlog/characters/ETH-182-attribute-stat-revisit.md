@@ -2,7 +2,7 @@
 id: ETH-182
 title: Revisit attributes and derived stats, starting with Grit
 type: spike
-status: in-progress
+status: review
 priority: P2
 milestone: M4
 epic: characters
@@ -19,8 +19,8 @@ Look at the four attributes and the stats they drive as a whole, now that there 
 ETH-177 evened out Brawn and Finesse, but measured Grit at about 0 extra depth per point against +0.35 for Brawn. Fixing that needs Grit to do new work (armor, status resistance that matters, recovery), which is a new mechanic. Nate (2026-11-24): revisit the stats in general in M4.
 
 ## Acceptance criteria
-- [ ] Spec reviewed by Nate before building (spec gate): what each attribute should mean in play, measured per point with the harness (`--class`, `--recruits`)
-- [ ] Proposal for Grit's new job, and any other attribute changes, with a T2 balance check
+- [x] Spec reviewed by Nate before building (spec gate): what each attribute should mean in play, measured per point with the harness (`--class`, `--recruits`)
+- [x] Proposal for Grit's new job, and any other attribute changes, built (Grit gives armor above 14); the T2 balance check moves to ETH-146, the M4 balance pass, per `CLAUDE.md` section 9 (T0 and a 50-seed smoke run done here, see the Log)
 
 ## Decisions (Nate, 2026-12-04)
 1. Grit's new job is armor: 0.125 a point above Grit 14, never below 0. The tooltip makes the rounding clear (1 armor at Grit 18, 2 at Grit 26). Status resistance stays at 2% a point.
@@ -88,7 +88,7 @@ One point of armor is worth about 4 points of Finesse; recovery and status resis
 | Lorekeeper | 6/9/13/9 | 7.5 | 13 | 1.2 | 1.2 | 2.0 (staff, Wits) | 0 / 0 |
 | Reaver | 12/10/5/10 | 15 | 5 | 1.5 | 1.5 | 1.8 | 0 / 0 |
 
-Every number is unchanged at level 1, so a run starts the same. Stonekin Vanguard (Grit 18) goes from 0 to 0.5 (1 in combat). For the Human Vanguard the change shows from about level 4, when Grit reaches 18. (The design page's fifth class, the Mistcaller, is not in the content yet.) No other formula change is proposed. Finesse is still about 1.75 times Brawn per point; trimming accuracy and evasion from 0.3 to 0.25 would close most of that, but it waits for ETH-208, which gives Finesse a second job.
+Every number is unchanged at level 1, so a run starts the same. (Correction when built: the Stonekin Vanguard starts at Grit 17, not 18, so it also starts at 0 armor and gets 1 from its first Grit point.) For the Human Vanguard the change shows from about level 4, when Grit reaches 18. (The design page's fifth class, the Mistcaller, is not in the content yet.) No other formula change is proposed. Finesse is still about 1.75 times Brawn per point; trimming accuracy and evasion from 0.3 to 0.25 would close most of that, but it waits for ETH-208, which gives Finesse a second job.
 
 ### 5. Seams
 - **ETH-037 (abilities):** ability power (Mend 6 + Wits/2 and so on) lives in the ability defs, not in `ATTRIBUTE_FORMULAS`, and reads `attributeValue(entity, 'wits')`. This item adds no ability rows; Wits keeps 1 MP a point.
@@ -110,9 +110,11 @@ Every number is unchanged at level 1, so a run starts the same. Stonekin Vanguar
 5. **Armor is worth a lot** (+11 to +18 win a point). Should the M4 armor numbers (Fortified, Exposed, shields) be reviewed in the ETH-199 and ETH-205 specs? Recommend yes.
 
 ## Notes
+- For ETH-146 (M4 balance pass): trim Finesse accuracy and evasion from 0.3 to 0.25 if Finesse still leads after ETH-208 lands. Also run the T2 check for the Grit armor row (100 seeds per class with Human, plus Stonekin), and measure armor-sensitive M4 content (Fortified, Exposed, shields): one armor was worth +11 to +18 win here.
 - Related findings from ETH-177: accuracy and evasion clamp at 0, so Finesse below 5 has no penalty; damage and accuracy are fractional but used rounded (ETH-181 fixes the display).
 
 ## Log
 - 2026-11-24: Created from the ETH-177 review; Nate put it in M4.
 - 2026-12-04: Started (wave 1 of M4), branch `eth-182-attribute-revisit`. A Sonnet agent measures each attribute per point and writes a proposal for Nate's spec gate. ETH-037 (ability engine) starts once that spec is approved, since ability damage and healing scale from attributes.
 - 2026-12-04: Measured per point (100 seeds, a temporary local patch, reverted) and wrote the proposal for Nate's spec gate. Grit is weakest only for high-Grit classes; the recommended job is armor.
+- 2026-12-04: Nate approved option A (decisions above). Built: `ATTRIBUTE_FORMULAS` row Grit to armor, 0.125 a point above 14, with a new optional `min` on `AttributeFormula` (`formulaValue`, `attributeForPoints` helpers); the Codex and attribute tooltip text says "rounded in combat: 1 at 18, 2 at 26"; the Prepare preview uses the same helper; tests at Grit 14/17/18/25/26, Stonekin and the text. T0 (20 seeds, vs `origin/main`): Outrider, Lorekeeper and Reaver hashes identical; Vanguard and Stonekin Vanguard differ in all 20, as expected. Smoke (50 seeds, vs main on the same seeds): Vanguard/Human win 20% to 26%, depth 6.6 to 6.8; Vanguard/Stonekin 16% to 36%, depth 6.3 to 6.9 (above the 15-25% band, within noise of 50 seeds; ETH-146 decides on `budgetMul` or the rate). Status review.

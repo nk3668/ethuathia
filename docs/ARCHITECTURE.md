@@ -447,8 +447,12 @@ only current `hp` and `mp` (plus energy, faction, queued).
   the one table of tunable constants): each row adds `(attribute − from) × perPoint` to a stat,
   credited to `attribute.<key>` and labeled with name and value ("Grit 14"). Max HP = 4.5 × (Grit − 8)
   + ½ Brawn, MP = Wits, carry = 2 × Brawn; accuracy and evasion = 0.3 × (Finesse − 5), damage =
-  0.2 × (Brawn − 3) (a low attribute subtracts, and the stat clamps at its minimum). ETH-177 priced
-  them so a point of Brawn, of Finesse (through its weapon) and of Grit is worth about the same. An entity with no adventurer part and no `stats.attributes` gets no attribute parts,
+  0.2 × (Brawn − 3) (a low attribute subtracts, and the stat clamps at its minimum), armor =
+  0.125 × (Grit − 14) (a row with a `min` of 0 never subtracts, so a frail class keeps its gear's
+  armor; armor rounds in combat, 1 at Grit 18 and 2 at 26, ETH-182). ETH-177 priced
+  them so a point of Brawn, of Finesse (through its weapon) and of Grit is worth about the same;
+  ETH-182 found Grit the weakest point only for classes that already have plenty (HP has
+  diminishing returns) and gave it the armor row. An entity with no adventurer part and no `stats.attributes` gets no attribute parts,
   so monsters built from `stats.base` alone are unaffected. The snapshot's
   `domains.stats.members[id].attributes` carries each `AttributeResult`.
 - **XP and levels (ETH-034, ETH-110, `src/sim/stats/leveling.ts`).** An adventurer's `growth`
