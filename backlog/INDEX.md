@@ -182,7 +182,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-151](behavior-rules/ETH-151-formation-doctrine.md) | Formation tactic - Stick together, Loose or Spread out | behavior-rules | M3 | P2 | done | S |
 | [ETH-154](adventurer-ai/ETH-154-smarter-escape-direction.md) | Smarter escape direction: flee toward allies, stairs or home instead of just away | adventurer-ai | M3 | P2 | done | M |
 | [ETH-195](behavior-rules/ETH-195-controller-role.md) | Controller role and Softens targets habit, with a stun status and the first control and debuff sources | behavior-rules | M3 | P2 | done | M |
-| [ETH-208](combat-items/ETH-208-ranged-weapons.md) | Ranged weapons - slings and bows in the main hand, and a shot the Back line uses from the first floor | combat-items | M4 | P1 | in-progress | M |
+| [ETH-208](combat-items/ETH-208-ranged-weapons.md) | Ranged weapons - slings and bows in the main hand, and a shot the Back line uses from the first floor | combat-items | M4 | P1 | pending-review | M |
 | [ETH-035](characters/ETH-035-proficiencies-aptitudes.md) | Class equipment proficiencies and race aptitudes | characters | M4 | P2 | idea | M |
 | [ETH-037](characters/ETH-037-class-signature-abilities.md) | Ability engine - class abilities with targeting, cooldowns, MP and use-when conditions | characters | M4 | P2 | idea | M |
 | [ETH-038](characters/ETH-038-class-aware-ai-roles.md) | Class fit for tactics - class-only options and bonuses for a good fit | characters | M4 | P2 | idea | M |
