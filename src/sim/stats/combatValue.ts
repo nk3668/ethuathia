@@ -15,9 +15,9 @@ export function combatValue(stat: StatId, raw: number): number {
   return info.max === undefined ? value : Math.min(info.max, value);
 }
 
-/** A number for a tooltip: at most two decimals, so float noise like 2.4000000000000004 never shows. */
+/** A number for a tooltip: at most three decimals (Grit armor is 0.125 a point), so float noise like 2.4000000000000004 never shows. */
 export function exactText(value: number): string {
-  return String(Number(value.toFixed(2)));
+  return String(Number(value.toFixed(3)));
 }
 
 /**

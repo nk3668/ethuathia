@@ -19,7 +19,7 @@
  */
 import { attributeDef, attributeDefId, GEAR_TYPE_INFO, ITEMS } from '../../content';
 import type { AttributeId } from '../../content';
-import { attributeValue, DAMAGE_FORMULA, hasAttributes } from '../stats/attributes';
+import { attributeValue, DAMAGE_FORMULA, formulaValue, hasAttributes } from '../stats/attributes';
 import type { Entity } from '../state';
 import type { ItemInstance } from './instance';
 import type { ItemBundle, ItemDerivedProperty } from './properties';
@@ -45,7 +45,7 @@ export interface WeaponScaling {
 }
 
 function formulaDamage(value: number): number {
-  return (value - DAMAGE_FORMULA.from) * DAMAGE_FORMULA.perPoint;
+  return formulaValue(DAMAGE_FORMULA, value);
 }
 
 /**
