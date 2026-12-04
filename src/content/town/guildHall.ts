@@ -187,7 +187,7 @@ export const UPGRADE_FIELD_INSTRUCTORS = defineUpgrade({
   grants: [{ kind: 'capacity', key: 'masteryBonus', amount: 15 }],
 });
 
-// --- Tier II (opens with The Long Muster)----------------------------------------------------
+// --- Tier II (opens with The Long Muster) ----------------------------------------------------
 
 export const UPGRADE_LOREKEEPER_TRAINING = defineUpgrade({
   id: 'upgrade.lorekeeper_training',

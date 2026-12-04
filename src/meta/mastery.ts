@@ -14,12 +14,12 @@
  * only banked until M4 (ETH-088) lets adventurers spend them. All helpers are pure.
  */
 import { z } from 'zod';
-import { maxRank, UPGRADES } from '../content';
 import { objectiveRecords } from '../sim';
 import type { RunResult } from '../sim';
 import type { Profile } from './profile';
 import type { ClassMastery, Mastery } from './slices/mastery';
 import type { Upgrades } from './slices/upgrades';
+import { capacity } from './upgrades';
 
 /** XP the 1st, 2nd, 3rd and 4th highest earner of a class contribute (tunable); any further member gets the last. */
 export const MASTERY_SHARES: readonly number[] = [1, 0.75, 0.5, 0.25];
@@ -153,17 +153,7 @@ export type MasteryShare = Omit<ClassMasteryGain, 'levelBefore' | 'levelAfter'>;
  * slice can use it without the whole profile.
  */
 export function masteryBonusPercent(upgrades: Upgrades | undefined): number {
-  if (upgrades === undefined) return 0;
-  let percent = 0;
-  for (const id of upgrades.owned) {
-    if (!UPGRADES.has(id)) continue;
-    const node = UPGRADES.get(id);
-    const rank = Math.min(upgrades.ranks[id] ?? 1, maxRank(node));
-    for (const grant of node.grants) {
-      if (grant.kind === 'capacity' && grant.key === 'masteryBonus') percent += grant.amount * rank;
-    }
-  }
-  return percent;
+  return upgrades === undefined ? 0 : capacity({ upgrades }, 'masteryBonus', 0);
 }
 
 /**
