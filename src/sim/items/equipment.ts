@@ -369,10 +369,14 @@ export interface GearUpgrade {
  * `bestUpgrade`'s business; this one is for the swap rule, which does not wait for a calm moment.
  */
 export function bestWieldSwap(state: RunState, entity: Entity): GearUpgrade | null {
+  // Nearly every turn the wielded kind is the wanted one: answer without weighing a single item.
+  const pref = preferredWeaponKind(entity);
+  const mainWorn = equippedIn(entity, 'mainHand');
+  if (pref === null || mainWorn === null || weaponKindOf(mainWorn) === pref) return null;
   const pack = inventoryOf(entity);
   const candidates: number[] = [];
   pack.forEach((item, index) => {
-    if (evaluateUpgrade(state, entity, item).swap !== undefined) candidates.push(index);
+    if (weaponKindOf(item) === pref && evaluateUpgrade(state, entity, item).swap !== undefined) candidates.push(index);
   });
   const best = candidates.find((i) => !candidates.some((j) => compareGear(state, entity, pack[j] as ItemInstance, pack[i] as ItemInstance, true) === 'better'));
   if (best === undefined) return null;
