@@ -106,11 +106,11 @@ Known suspects from the M3 work:
 
 ## Acceptance criteria
 Stage 1:
-- [ ] `--tactics none|defaults`, `--range`, `--focus`, `--habit` lists with `--habit-slots`, `--loadout` and `--classes` work as specified, with clear errors for bad input.
-- [ ] `--tactics-sweep` prints the configuration table, and the configuration × party-size grid when combined with `--party-sweep`.
-- [ ] The report and JSON carry per-option hit counts, flee and escape counts, control counts, isolated deaths and lone-survivor cap runs. Older reports still load with `--baseline`.
-- [ ] `--compare` forwards every tactics flag, or stops with a clear error when the base ref lacks one.
-- [ ] Docs and usage text updated. `npm run check` passes. T0 (`--seeds 20 --compare origin/main`) shows 0 hash diffs. A 20-seed smoke run of each new flag and of `--tactics-sweep` is recorded in the Log with the commit hash.
+- [x] `--tactics none|defaults`, `--range`, `--focus`, `--habit` lists with `--habit-slots`, `--loadout` and `--classes` work as specified, with clear errors for bad input.
+- [x] `--tactics-sweep` prints the configuration table, and the configuration × party-size grid when combined with `--party-sweep`.
+- [x] The report and JSON carry per-option hit counts, flee and escape counts, control counts, isolated deaths and lone-survivor cap runs. Older reports still load with `--baseline`.
+- [x] `--compare` forwards every tactics flag, or stops with a clear error when the base ref lacks one.
+- [x] Docs and usage text updated. `npm run check` passes. T0 (`--seeds 20 --compare origin/main`) shows 0 hash diffs. A 20-seed smoke run of each new flag and of `--tactics-sweep` is recorded in the Log with the commit hash.
 
 Stage 2 (deferred):
 - [ ] Target margins are written down in `docs/DIFFICULTY_PHILOSOPHY.md` and met: the best loadout beats class defaults by the agreed margin, and no loadout is best at every party size.
@@ -123,3 +123,4 @@ Stage 2 (deferred):
 - 2026-11-25: Retargeted to the tactics design (Nate, 2026-11-25). Added the habit-slot experiment and the new M3 items to `depends_on`.
 - 2026-12-03: Split into two stages (Nate). Stage 1, the harness for M3, is specified above and is `ready`. Stage 2, the sweeps, experiments and retunes, waits until Nate starts it. Every dependency is done.
 - 2026-12-03: Stage 1 started (Nate). Branch `eth-165-harness`, worktree `.claude/worktrees/eth-165`. A Sonnet subagent implements it; Claude (Opus) reviews and tests.
+- 2026-12-03: Stage 1 built on `eth-165-harness` (commits 3bf0609, b5cfd65, 5aa6083, 0c8e12f). `npm run check` passes. T0 (`--seeds 20 --compare origin/main`): all 20 shared seeds end the same. 20-seed smoke runs of `--tactics none`, `--range`, `--focus`, `--habit` lists with `--habit-slots 2` and `3`, `--loadout bold --party 3`, `--loadout greedy --party 4 --stance delve` and `--classes vanguard,lorekeeper,reaver,outrider` ran with no crash or stall; `--tactics-sweep --party 3` (20 seeds) and `--tactics-sweep --party-sweep` (10 seeds, 269 s) printed their tables. No balance read made (Stage 2). Compare note: `--compare` used to drop `--contract`, `--stance`, `--formation`, `--habit` and `--role`; it now forwards them.
