@@ -2,7 +2,7 @@
 id: ETH-199
 title: Status effects for class abilities - over-time effects, shields, taunt, buffs, debuffs and control
 type: feature
-status: pending-review
+status: done
 priority: P2
 milestone: M4
 epic: characters
@@ -86,3 +86,4 @@ Gemini (Antigravity) builds this item and writes its spec for Nate to approve. T
 - 2026-12-04: Folded ETH-182 findings (Claude): reduced Fortified (+1 armor) and Exposed (−1 armor/stack, max 2) for ETH-146 measurement, and added per-status resist mode ('shorten' | 'avoid') with 'avoid' on the five control statuses + §11.6 guards.
 - 2026-12-04: Merged `origin/main` (ETH-182, PR #158) and addressed PR #157 review comments (Claude & Nate): skipped `trigger.hit`/`trigger.struck` on fully Ward-absorbed blows (with a test), dropped unused `_state` from `absorbShield`, marked Taunted/Feared descriptions and Codex rows `(creatures only)`, and documented the ETH-199 additions and §11.6 guards in `docs/ARCHITECTURE.md`.
 - 2026-12-04: Merged `origin/main` (ETH-208, PR #159), carried Guarded redirect, `absorbShield`, and the `dealt > 0` trigger guard into `src/sim/combat/strike.ts`, and added a ranged-shot Ward/Guarded seam test.
+- 2026-12-04: Merged as PR #157 after the review round (Guarded and Ward carried into `strike.ts`, no triggers on a fully absorbed blow, "(creatures only)", ARCHITECTURE.md). Verified by the orchestrator: `npm run check` green (1999 tests), T0 20 of 20 hashes equal. Status done (set in the ETH-207 PR).

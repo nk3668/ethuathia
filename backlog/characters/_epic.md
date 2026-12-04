@@ -70,7 +70,7 @@ Nate (2026-11-24): leave room in the town trees for future classes and races; no
 - [x] [ETH-184 Run-scope kill and identify counts, so the Reaver and Lorekeeper get their intended reveals](ETH-184-kill-identify-reveal-conditions.md)
 - [ ] [ETH-173 Resurrection - the capstone of the Lorekeeper's healing tree](ETH-173-resurrection-class.md)
 - [ ] [ETH-198 The Mistcaller: a fifth class, an elemental caster with heal-over-time, fire and water trees](ETH-198-elemental-caster-class.md)
-- [ ] [ETH-199 Status effects for class abilities](ETH-199-ability-status-effects.md)
+- [x] [ETH-199 Status effects for class abilities](ETH-199-ability-status-effects.md)
 - [ ] [ETH-200 Vanguard talent trees: Bulwark, Warlord and Breaker](ETH-200-vanguard-talent-trees.md)
 - [ ] [ETH-201 Outrider talent trees: Marksman, Pathfinder and Skirmisher](ETH-201-outrider-talent-trees.md)
 - [ ] [ETH-202 Reaver talent trees: Carnage, Bloodrage and Dread](ETH-202-reaver-talent-trees.md)
