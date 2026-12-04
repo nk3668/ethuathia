@@ -4,7 +4,9 @@
 export { bestByTag, sourcesByTag } from './abilities';
 export { ACT_USE_ABILITY, TACTIC_RULE_ACTIONS } from './tacticActions';
 export { applyTactics, buildTacticRules, defaultPicks, focusPreference, optionName, resolveTactics, startingPicks, tacticPickProblems, tacticsOf } from './tactics';
-export { partyCohesionOf } from './stanceParams';
+export { cohesionOfPicks, partyCohesionOf } from './stanceParams';
+export { NO_HITS, tallyOptionHits } from './optionHits';
+export type { OptionHits } from './optionHits';
 export type { PartyCohesion } from './stanceParams';
 export { TACTICS_COMMANDS } from './tacticsCommand';
 export type { SetTacticsCommand } from './tacticsCommand';
