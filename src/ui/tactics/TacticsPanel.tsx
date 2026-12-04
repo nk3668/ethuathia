@@ -24,6 +24,7 @@ interface MemberRow {
   classId: string;
   alive: boolean;
   tactics: TacticPicks | null;
+  talents: Record<string, number>;
   intent: IntentView | null;
 }
 
@@ -40,6 +41,7 @@ function useMembers(): MemberRow[] {
         classId: m.classId,
         alive: m.alive,
         tactics: m.tactics,
+        talents: m.talents,
         intent: m.intent === null ? null : intentView(m.intent),
       })),
     ),
@@ -115,6 +117,8 @@ export function TacticsPanel() {
             slotCount: members.length,
             habitSlots: slots,
             activeSlots: members.map((m) => m.alive && m.tactics !== null),
+            slotClasses: members.map((m) => m.classId),
+            allowTalents: false,
           });
           if (applied.stance !== undefined || applied.formation !== undefined) {
             setParty({
@@ -154,7 +158,7 @@ export function TacticsPanel() {
                 range: current.range,
                 focus: current.focus,
                 habits: [...current.habits],
-                talents: {},
+                talents: { ...m.talents },
                 classId: m.classId,
               },
             };
@@ -199,7 +203,7 @@ export function TacticsPanel() {
                   disabled={!runActive || !m.alive}
                   disabledReason={buildDisabledReason}
                   onApply={(build) => {
-                    const applied = applyAdventurerBuild(profile, build, { habitSlots: slots });
+                    const applied = applyAdventurerBuild(profile, build, { habitSlots: slots, classId: m.classId, allowTalents: false });
                     setAdventurer(m.id, applied.picks);
                     setLinkedBuilds((prev) => new Map(prev).set(m.id, build.id));
                     return { skipped: applied.skipped };
@@ -209,6 +213,7 @@ export function TacticsPanel() {
                     range: picks.range,
                     focus: picks.focus,
                     habits: [...picks.habits],
+                    talents: { ...m.talents },
                     classId: m.classId,
                   })}
                   onSaved={(rec) => setLinkedBuilds((prev) => new Map(prev).set(m.id, rec.id))}

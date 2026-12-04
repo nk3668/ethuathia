@@ -93,3 +93,19 @@ export function playableTalents(
   }
   return out;
 }
+
+/**
+ * Effective talent build for a chosen Prepare slot of `classId`: if `own` is explicit, normalizes
+ * it via `playableTalents`; otherwise returns `defaultTalentBuild(classId, budget)` when budget > 0.
+ * Always `{}` when Training Grounds is not yet owned.
+ */
+export function effectiveSlotTalents(
+  profile: Pick<Profile, 'upgrades' | 'mastery'>,
+  classId: string,
+  own: TalentBuild | undefined,
+): Record<string, number> {
+  if (!ownsTalentTrees(profile)) return {};
+  const budget = talentBudget(profile, classId);
+  if (own !== undefined) return playableTalents(profile, classId, own, { budget });
+  return budget > 0 ? defaultTalentBuild(classId, budget) : {};
+}

@@ -1,12 +1,12 @@
 /**
- * Per-adventurer / per-slot build bar (ETH-164): apply, save, rename, and delete individual
- * adventurer builds (`role`, `range`, `focus`, `habits`, plus M4 `talents: {}` placeholder).
+ * Per-adventurer / per-slot build bar (ETH-164, ETH-088): apply, save, rename, and delete individual
+ * adventurer builds (`role`, `range`, `focus`, `habits`, plus `talents`).
  * Applying or saving links the slot to that build record so saving a party loadout references it.
  */
 import { useId, useState } from 'react';
 import { LOADOUT_HELP } from '../../content';
 import { formatSkippedOptions, MAX_SAVED_BUILDS, savedAdventurerBuilds } from '../../meta';
-import type { AdventurerBuildId, AdventurerBuildRecord, Profile, SkippedOption } from '../../meta';
+import type { AdventurerBuildId, AdventurerBuildRecord, Profile, SkippedOption, TalentRanks } from '../../meta';
 import { Tooltip } from '../kit';
 import { useProfileStore } from '../stores/profileStore';
 import { LoadoutInlineEditor, LoadoutStatusNotice, TipButton } from './LoadoutBarShared';
@@ -25,6 +25,7 @@ export interface BuildBarProps {
     readonly range: string;
     readonly focus: string;
     readonly habits: readonly string[];
+    readonly talents?: TalentRanks;
     readonly classId?: string;
   };
   readonly onSaved?: (record: AdventurerBuildRecord) => void;
@@ -79,7 +80,7 @@ export function BuildBar({
           range: current.range,
           focus: current.focus,
           habits: current.habits,
-          talents: {},
+          talents: current.talents ?? {},
           ...(current.classId === undefined ? {} : { classId: current.classId }),
         });
         setSelectedId(record.id);
@@ -152,14 +153,14 @@ export function BuildBar({
                   ? 'Save a build first to apply one.'
                   : null
             }
-            tooltip="Apply this saved build's role, range, focus and habits."
+            tooltip="Apply this saved build's role, range, focus, habits and talents."
             onClick={handleApply}
           >
             Apply
           </TipButton>
           <TipButton
             disabledReason={full ? `Saved build limit (${MAX_SAVED_BUILDS}) reached.` : null}
-            tooltip="Save these tactics picks as a named adventurer build."
+            tooltip="Save these tactics picks and talents as a named adventurer build."
             onClick={() => {
               setMode({ kind: 'save', draft: '' });
               setStatus(null);

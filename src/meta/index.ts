@@ -115,6 +115,7 @@ export {
   canRemovePoint,
   canSpendPoint,
   defaultTalentBuild,
+  effectiveSlotTalents,
   ownsTalentTrees,
   playableTalents,
   pointsBelowRow,
