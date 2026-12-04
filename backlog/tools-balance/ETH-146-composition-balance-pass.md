@@ -7,7 +7,7 @@ priority: P2
 milestone: M4
 epic: tools-balance
 size: M
-depends_on: [ETH-080, ETH-165, ETH-182, ETH-035, ETH-037, ETH-038, ETH-088, ETH-173, ETH-179, ETH-198, ETH-199, ETH-200, ETH-201, ETH-202, ETH-203, ETH-204, ETH-205, ETH-206, ETH-207]
+depends_on: [ETH-080, ETH-165, ETH-182, ETH-035, ETH-037, ETH-038, ETH-088, ETH-173, ETH-179, ETH-198, ETH-199, ETH-200, ETH-201, ETH-202, ETH-203, ETH-204, ETH-205, ETH-206, ETH-207, ETH-208]
 created: 2026-11-23
 updated: 2026-12-04
 ---
@@ -45,7 +45,7 @@ ETH-165 Stage 1 (PR #155) built what this item needs: `--classes`, `--loadout`, 
 ## Known suspects from M3
 Re-check each once M4's abilities are in; several should be fixed by them.
 - The Healer can't heal allies without an ally-reaching source (M4 class heals).
-- Back line has no ranged attack (M4 ranged abilities and proficiencies).
+- Back line has no ranged attack (ranged weapons, ETH-208, and M4 ranged abilities).
 - The Lorekeeper's supplies are the only `control` and `debuff` source, so the Controller and *Softens targets* need a Lorekeeper (M4 abilities).
 - A solo Tank's role never fires.
 - Scout, *Avoids combat* and *Bodyguard* are weak.

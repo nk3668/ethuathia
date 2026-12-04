@@ -20,7 +20,7 @@ The capability for class talents: each class has three named trees, every advent
 Lets two adventurers of the same class play differently (e.g. a damage Vanguard and a tank Vanguard). Decided with Nate on 2026-11-24. See `CLAUDE.md` §4 (Class Mastery and talents).
 
 ## Acceptance criteria
-- [ ] Spec reviewed by Nate before building (spec gate). The sample class is the Vanguard draft from ETH-200 on the M4 class design page
+- [ ] Spec reviewed by Nate before building (spec gate). The rules and the sample class (the Vanguard draft for ETH-200) are on the M4 class design page, [`docs/design/m4-classes.html`](../../docs/design/m4-classes.html)
 - [ ] Talent nodes are content: skills and bonuses (starting level, damage, mitigation, starting weapon, ...); nodes can have several ranks; a node can grant an ability from the ability engine (ETH-037)
 - [ ] Mixing trees is allowed; deeper nodes need a number of points already spent in that tree; each tree ends in a capstone
 - [ ] Each adventurer record stores its build, with a migration; random recruits get the class's default build
@@ -42,7 +42,7 @@ Gemini (Antigravity) builds this item, its second in M4 after ETH-199, and write
   - a harness flag for a build per member, in the same five places as the tactics flags: a parser in `tools/headless/tacticsArgs.ts`, a `SimArgs`/`RunArgs` field, a layer like `setupTactics`, `compareFlags.ts` (so `--compare` passes it on) and the `tacticsSweep.ts` exclusions
 - **Talent nodes that grant an ability** name it by id from ETH-037's ability registry.
 - **Gate:** the talent screen opens once `upgrade.training_grounds` (ETH-207) is owned.
-- **Content:** this item may ship the Vanguard sample trees from stage 1 of the M4 class design page to exercise the engine and UI. ETH-200 owns the final Vanguard trees; ETH-201 to ETH-204 the others.
+- **Content:** this item may ship the Vanguard sample trees from stage 1 of the M4 class design page (`docs/design/m4-classes.html`) to exercise the engine and UI. ETH-200 owns the final Vanguard trees; ETH-201 to ETH-204 the others.
 - **Must not touch:** the ability engine (`src/sim/ai/abilities.ts`, the ability kind) or the statuses beyond using them.
 
 ## Notes

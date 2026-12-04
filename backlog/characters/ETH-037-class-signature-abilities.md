@@ -26,7 +26,7 @@ M3 left the Healer with no heal that reaches an ally, the Back line with no rang
 See `CLAUDE.md` §4 (Class Mastery and talents) and §5.2.
 
 ## Acceptance criteria
-- [ ] Spec reviewed by Nate before building (spec gate), with the ability rules from stage 1 of the M4 class design page
+- [ ] Spec reviewed by Nate before building (spec gate), with the ability rules from stage 1 of the M4 class design page ([`docs/design/m4-classes.html`](../../docs/design/m4-classes.html))
 - [ ] **Abilities are content** (`src/content/`), validated at load. Each declares:
   - effects, built from the existing effect and bundle system (ETH-057)
   - targeting: self, one ally, allies within a radius, one enemy, or enemies in an area. Line of fire is sight plus range, as `canSee` uses for monster bolts

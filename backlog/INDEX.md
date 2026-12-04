@@ -1,6 +1,6 @@
 # Backlog Index
 
-**Next ID: ETH-208**
+**Next ID: ETH-209**
 
 **Current milestone: M4 (Classes and roles).** M3 (Tactics and AI) is complete: its capstone ETH-165 Stage 1 merged 2026-12-04, and Stage 2 was folded into the M4 capstone ETH-146. M4 gives every class abilities (an ability engine, starting abilities, statuses), talent trees per class, class fit for tactics, a fifth class (the Mistcaller) and a fourth race.
 
@@ -9,7 +9,7 @@
 2. ETH-088 talent engine and tree UI (after ETH-037 and ETH-207)
 3. ETH-179 woodland race and corpses (after ETH-035)
 
-The Mistcaller (ETH-198 with ETH-204) may become a fourth. Earlier Gemini items (ETH-083, ETH-095, ETH-157, ETH-158, ETH-175, ETH-197, ETH-163, ETH-164) are reviewed and merged.
+The Mistcaller (ETH-198 with ETH-204) may become a fourth. The M4 class design page, which these items read, is [`docs/design/m4-classes.html`](../docs/design/m4-classes.html). Earlier Gemini items (ETH-083, ETH-095, ETH-157, ETH-158, ETH-175, ETH-197, ETH-163, ETH-164) are reviewed and merged.
 
 Sorted by milestone, then priority. See [README.md](README.md) for conventions.
 
@@ -39,7 +39,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [dungeon-gen](dungeon-gen/_epic.md) | Dungeon generation | active | M0, M1.5, M2, M6, M8, later |
 | [adventurer-ai](adventurer-ai/_epic.md) | Decision engine and baseline AI | active | M0, M1, M1.6, M3, M6 |
 | [behavior-rules](behavior-rules/_epic.md) | Tactics (formerly behavior rules) | active | M2, M3 |
-| [combat-items](combat-items/_epic.md) | Combat, items and statuses | active | M1, M1.6, M5, M7, later |
+| [combat-items](combat-items/_epic.md) | Combat, items and statuses | active | M1, M1.6, M4, M5, M7, later |
 | [content](content/_epic.md) | Content definitions | active | M0, M7 |
 | [town-meta](town-meta/_epic.md) | Town, currencies and upgrades | active | M2, M2.1, M3, M4, M6, M7, M8, later |
 | [saves-platform](saves-platform/_epic.md) | Saves, desktop packaging and time-away | active | M2, M8 |
@@ -182,6 +182,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-151](behavior-rules/ETH-151-formation-doctrine.md) | Formation tactic - Stick together, Loose or Spread out | behavior-rules | M3 | P2 | done | S |
 | [ETH-154](adventurer-ai/ETH-154-smarter-escape-direction.md) | Smarter escape direction: flee toward allies, stairs or home instead of just away | adventurer-ai | M3 | P2 | done | M |
 | [ETH-195](behavior-rules/ETH-195-controller-role.md) | Controller role and Softens targets habit, with a stun status and the first control and debuff sources | behavior-rules | M3 | P2 | done | M |
+| [ETH-208](combat-items/ETH-208-ranged-weapons.md) | Ranged weapons - a ranged slot, slings and bows, and a shot the Back line uses from the first floor | combat-items | M4 | P1 | idea | M |
 | [ETH-035](characters/ETH-035-proficiencies-aptitudes.md) | Class equipment proficiencies and race aptitudes | characters | M4 | P2 | idea | M |
 | [ETH-037](characters/ETH-037-class-signature-abilities.md) | Ability engine - class abilities with targeting, cooldowns, MP and use-when conditions | characters | M4 | P2 | idea | M |
 | [ETH-038](characters/ETH-038-class-aware-ai-roles.md) | Class fit for tactics - class-only options and bonuses for a good fit | characters | M4 | P2 | idea | M |

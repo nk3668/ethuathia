@@ -24,7 +24,7 @@ Nate (2026-12-04): several abilities per class, unlocked through talents, each t
 - **Skirmisher:** mobility: an escape roll, a hamstring that slows
 
 ## Acceptance criteria
-- [ ] Design reviewed by Nate before building (spec gate), on the M4 class design page: every node, ability, number and capstone
+- [ ] Design reviewed by Nate before building (spec gate), on the M4 class design page ([`docs/design/m4-classes.html`](../../docs/design/m4-classes.html)): every node, ability, number and capstone
 - [ ] Three trees with about 80 points between them. Each tree has 3–4 abilities built on the ability engine (ETH-037) and statuses (ETH-199), plus passive nodes (some with ranks) and a capstone
 - [ ] Every ability declares its ability tags and a use-when condition, so tactics and the baseline AI use it with no new AI code
 - [ ] A default build for random recruits, and a check that the class's default tactics still fit it (ETH-038)

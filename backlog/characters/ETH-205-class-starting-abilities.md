@@ -7,7 +7,7 @@ priority: P2
 milestone: M4
 epic: characters
 size: M
-depends_on: [ETH-037]
+depends_on: [ETH-037, ETH-208]
 created: 2026-12-04
 updated: 2026-12-04
 ---
@@ -16,12 +16,12 @@ updated: 2026-12-04
 Each of the four existing classes starts every run with 1–2 abilities from the ability engine (ETH-037), including its minor heal. The Mistcaller's starting abilities come with the class (ETH-198).
 
 ## Why
-Nate (2026-12-04): every class starts with 1–2 abilities before any talents, and every class has a heal. The Lorekeeper is the best healer, with a heal that reaches every ally in range. This fills M3's gaps: the Healer can finally heal an ally, and the Back line gets a ranged attack.
+Nate (2026-12-04): every class starts with 1–2 abilities before any talents, and every class has a heal. The Lorekeeper is the best healer, with a heal that reaches every ally in range. This fills M3's gaps: the Healer can finally heal an ally. The Back line's basic ranged attack is a weapon (ETH-208); these abilities add stronger shots and spells on top.
 
 ## Acceptance criteria
-- [ ] The abilities and numbers from stage 1 of the M4 class design page, as Nate approved them. Draft:
+- [ ] The abilities and numbers from stage 1 of the M4 class design page ([`docs/design/m4-classes.html`](../../docs/design/m4-classes.html)), as Nate approved them. Draft:
   - Vanguard: a self heal (*Second Wind*)
-  - Outrider: a small ally heal (*Field Bandage*) and a ranged shot
+  - Outrider: a small ally heal (*Field Bandage*) and a stronger shot with its kit bow (*Aimed Shot*; the bow itself is ETH-208)
   - Reaver: heals a little on a kill or hit
   - Lorekeeper: a heal for all allies within a range (*Mending Circle*)
 - [ ] Each ability declares its tags and a use-when condition, so the tactics and the baseline AI use it with no new AI code. If one can't be expressed in ETH-037's condition vocabulary, extend the vocabulary rather than adding per-ability code.
@@ -36,3 +36,4 @@ Nate (2026-12-04): every class starts with 1–2 abilities before any talents, a
 
 ## Log
 - 2026-12-04: Created when ETH-037 was split (M4 plan with Nate).
+- 2026-12-04: Depends on ETH-208 (ranged weapons): the Outrider's Quick Shot became Aimed Shot, which uses its kit bow.

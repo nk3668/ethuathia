@@ -7,7 +7,7 @@ priority: P2
 milestone: M4
 epic: characters
 size: M
-depends_on: [ETH-033, ETH-043]
+depends_on: [ETH-033, ETH-043, ETH-208]
 created: 2026-11-17
 updated: 2026-12-04
 ---
@@ -27,8 +27,10 @@ Makes class and race choices matter for gear. See `CLAUDE.md` §5.
 - **Where it plugs in:** gear types are `GEAR_TYPES` and `GEAR_TYPE_INFO` (`src/content/itemTypes.ts`). Auto-equip is `compareGear`, `evaluateUpgrade` and `bestUpgrade` (`src/sim/items/equipment.ts`). The trace detail is built in `act.equip_upgrade` (`src/sim/items/rules.ts`). There is no proficiency code yet.
 - **Race traits that change rules** ("can't use healing potions", "consumes corpses") are not part of this item. They moved to ETH-179 (Gemini), which builds on the race aptitude shape added here. Keep that shape easy to extend.
 - Check the class kits and the Smithy's Tier-1 kit upgrades (ETH-188) stay proficient for their class.
+- Cover the ranged weapon types from ETH-208 (sling, shortbow), which lands first.
 
 ## Log
 - 2026-11-17: Created from a design discussion on quests, depth and extra features.
 - 2026-11-24: Moved from M2 to M4 in the backlog reorganization by theme.
 - 2026-12-04: M4 plan with Nate: rule-changing race traits moved to ETH-179. Added notes on where it plugs in.
+- 2026-12-04: Depends on ETH-208, so proficiencies cover the new ranged weapon types.

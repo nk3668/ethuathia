@@ -48,7 +48,7 @@ Gemini (Antigravity) builds this item and writes its spec for Nate to approve. T
   - Rooted (no moves, can still act), and the monster status display above
 - **Silenced:** ship the def and a flag on `StatusDef` (e.g. `disables: 'abilities'`). ETH-037 makes the engine honor it. Whichever item merges second wires the check.
 - **Must not touch:** `src/sim/ai/abilities.ts` and the ability content kind; they are ETH-037's.
-- **Input:** stage 1 of the M4 class design page names the statuses the classes need and what each class uses them for. This item's spec sets their mechanics, numbers and stacking rules.
+- **Input:** stage 1 of the M4 class design page ([`docs/design/m4-classes.html`](../../docs/design/m4-classes.html), section "Statuses the classes need") names the statuses the classes need and what each class uses them for. This item's spec sets their mechanics, numbers and stacking rules.
 - **Checks:** nothing in shipped content applies the new statuses, so the T0 identity check shows 0 hash diffs. New `Effect` kinds (e.g. a shield) need cases in `EFFECT_POTENCY_CASES` (`test/sim/stats.test.ts`), the Codex probes (`test/ui/codex.test.tsx`) and the exhaustive `effectText` switches in the Codex renderers (`status.tsx`, `item.tsx`, `enchantment.tsx`).
 
 ## Notes

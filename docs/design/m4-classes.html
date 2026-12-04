@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ethuathia M4 classes</title>
+<!--
+  M4 class design page, stage 1: the review copy for agents and the repo. Open it in any browser.
+  Nate reviews the same page as the claude.ai artifact "Ethuathia M4 classes"; keep the two in sync.
+  Offline-only: this copy loads no web fonts, so it falls back to system fonts (CLAUDE.md, offline-only rule).
+  Items that read it: ETH-208, ETH-037, ETH-088, ETH-199, ETH-205 and ETH-200 to ETH-204.
+-->
+<style>
+/* VOICE work: a design review Nate reads and answers, like the town-trees page
+   IDEA the game's own guild ledger: dark panels, glyph-coloured tags, rows gated by points
+   PICTURE the three Vanguard trees as gated bands; starting abilities as cards per class
+   COLOUR the game's dark palette; amber for decisions, violet for abilities, green for heals
+   TYPE Inter + JetBrains Mono for numbers and tags
+   LAYOUT decisions and gaps first, then abilities, rules, statuses, tree rules, Vanguard trees */
+:root {
+  --bg: #0e1116; --panel: #151a21; --raised: #1c232c; --border: #2a333f; --border-strong: #3a4656;
+  --text: #e3e8ee; --muted: #97a3b3; --faint: #7e8a99;
+  --accent: #e8a33d; --ability: #b58cf0; --heal: #6fcf97; --dmg: #e3706b; --ctrl: #6fb7e8; --buff: #d6c85a; --cap: #e07fd0;
+  --ui: 'Inter', system-ui, 'Segoe UI', sans-serif; --mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) {
+  --bg: #f4f2ee; --panel: #ffffff; --raised: #f1eee8; --border: #ddd7cc; --border-strong: #c7bfb1;
+  --text: #1d222a; --muted: #5a6472; --faint: #6c7583;
+  --accent: #a8640f; --ability: #6e45b8; --heal: #23804d; --dmg: #b23b36; --ctrl: #1f6fa6; --buff: #7d6f00; --cap: #9b2f8a;
+  color-scheme: light; } }
+:root[data-theme="light"] {
+  --bg: #f4f2ee; --panel: #ffffff; --raised: #f1eee8; --border: #ddd7cc; --border-strong: #c7bfb1;
+  --text: #1d222a; --muted: #5a6472; --faint: #6c7583;
+  --accent: #a8640f; --ability: #6e45b8; --heal: #23804d; --dmg: #b23b36; --ctrl: #1f6fa6; --buff: #7d6f00; --cap: #9b2f8a;
+  color-scheme: light; }
+* { box-sizing: border-box; min-width: 0; }
+body { background: var(--bg); color: var(--text); font: 14px/1.55 var(--ui); margin: 0; overflow-x: clip;
+  padding: 28px max(16px, 4vw) 56px; }
+.wrap { max-width: 1200px; margin: 0 auto; display: grid; gap: 30px; }
+h1 { font-size: 26px; line-height: 1.1; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+h2 { font-size: 18px; margin: 0 0 4px; text-wrap: balance; }
+h3 { font-size: 15px; margin: 0; }
+p { margin: 0; }
+.lede { color: var(--muted); max-width: 78ch; margin-top: 8px; font-size: 15px; }
+.sub { color: var(--muted); max-width: 80ch; margin-bottom: 12px; }
+.links { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 12px; font-size: 13px; }
+.links a { color: var(--accent); text-decoration: none; }
+.links a:hover, .links a:focus-visible { text-decoration: underline; }
+.tag { font: 600 10.5px/1 var(--mono); letter-spacing: 0.03em; padding: 3px 6px; border-radius: 4px; border: 1px solid currentColor; white-space: nowrap; }
+.k-ability { color: var(--ability); } .k-upgrade { color: var(--ctrl); } .k-passive { color: var(--muted); } .k-capstone { color: var(--cap); } .k-pick { color: var(--accent); border-style: dashed; }
+.g-heal { color: var(--heal); } .g-damage { color: var(--dmg); } .g-control, .g-debuff { color: var(--ctrl); } .g-buff { color: var(--buff); } .g-ranged, .g-area, .g-escape { color: var(--muted); }
+.cols { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); }
+.card { border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; background: var(--panel); display: grid; gap: 10px; align-content: start; }
+.card.key { border-color: var(--accent); }
+.card.key h2 { color: var(--accent); }
+.card ol, .card ul { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+.rec { color: var(--muted); font-size: 13px; }
+.gap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 4px 12px; padding: 7px 0; border-top: 1px solid var(--border); font-size: 13px; }
+.gap:first-of-type { border-top: 0; }
+.gap b { font-weight: 600; }
+.gap span { color: var(--muted); }
+.classes { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); }
+.cls { border: 1px solid var(--border); border-radius: 8px; background: var(--panel); overflow: hidden; }
+.cls header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 12px 14px; border-bottom: 1px solid var(--border); background: var(--raised); }
+.cls header span { color: var(--muted); font-size: 12.5px; }
+.abil { display: grid; gap: 6px; padding: 12px 14px; border-top: 1px dashed var(--border); }
+.cls header + .abil { border-top: 0; }
+.abil .top, .node .top { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.abil .name, .node .name { font-weight: 600; }
+.facts { display: flex; flex-wrap: wrap; gap: 4px 14px; font: 12px var(--mono); color: var(--accent); }
+.facts span { white-space: nowrap; }
+.when { font-size: 12.5px; color: var(--muted); }
+.when b { color: var(--text); font-weight: 500; }
+.scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { font-weight: 600; font-size: 12px; color: var(--faint); }
+tr:last-child td { border-bottom: 0; }
+td.b { font-weight: 600; white-space: nowrap; }
+td.code { white-space: nowrap; font: 12px var(--mono); color: var(--muted); }
+.mini { display: grid; gap: 6px; }
+.mini div { display: grid; grid-template-columns: 7.5em minmax(0, 1fr); gap: 10px; font-size: 13px; }
+.mini b { font: 600 12px var(--mono); color: var(--accent); padding-top: 1px; }
+.opt { padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--raised); display: grid; gap: 2px; }
+.opt.pick { border-color: var(--accent); }
+.opt b { font-size: 13px; }
+.opt span { color: var(--muted); font-size: 12.5px; }
+.gates { display: grid; gap: 10px; }
+.gbar { display: grid; grid-template-columns: 9em minmax(0, 1fr) 3.5em; gap: 10px; align-items: center; font-size: 13px; }
+.gtrack { position: relative; height: 22px; border-radius: 4px; background: var(--raised); border: 1px solid var(--border); overflow: hidden; }
+.gfill { position: absolute; inset: 0 auto 0 0; background: color-mix(in srgb, var(--ability) 45%, transparent); }
+.gfill.two { background: color-mix(in srgb, var(--ctrl) 45%, transparent); }
+.gmark { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--border-strong); }
+.gnum { font: 12px var(--mono); color: var(--muted); text-align: right; white-space: nowrap; }
+.gscale { display: grid; grid-template-columns: 9em minmax(0, 1fr) 3.5em; gap: 10px; font: 11px var(--mono); color: var(--faint); }
+.gscale div { position: relative; height: 14px; }
+.gscale i { position: absolute; transform: translateX(-50%); font-style: normal; }
+.trees { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); align-items: start; }
+.tree { border: 1px solid var(--border); border-radius: 8px; background: var(--panel); overflow: hidden; }
+.thead { padding: 12px 14px; border-bottom: 1px solid var(--border); display: grid; gap: 2px; }
+.thead .meta { font: 12px var(--mono); color: var(--muted); }
+.trow { border-top: 1px solid var(--border); }
+.thead + .trow { border-top: 0; }
+.trow > b { display: block; padding: 6px 14px; background: var(--raised); font: 600 11.5px var(--mono); color: var(--accent); }
+.trow > b span { color: var(--muted); font-weight: 400; }
+.nodes { display: grid; gap: 8px; padding: 10px 14px; }
+.node { display: grid; gap: 4px; padding: 8px 10px; border-radius: 6px; background: var(--raised); border: 1px solid var(--border); }
+.node.capstone { border-color: color-mix(in srgb, var(--cap) 60%, var(--border)); }
+.pickbox { display: grid; gap: 6px; padding: 6px; border: 1px dashed var(--accent); border-radius: 8px; }
+.pickbox > span { font: 600 11px var(--mono); color: var(--accent); padding-left: 4px; }
+.node .eff { font-size: 13px; }
+.node .when { font-size: 12px; }
+.note { color: var(--muted); font-size: 13px; }
+@media (max-width: 600px) { .gap { grid-template-columns: 1fr; } .gbar, .gscale { grid-template-columns: 6.5em minmax(0, 1fr) 3em; } h1 { font-size: 22px; } }
+@media (max-width: 600px) { .stack thead { display: none; } .stack tr { display: grid; padding-block: 8px; border-bottom: 1px solid var(--border); } .stack td { display: grid; grid-template-columns: 6.5em minmax(0, 1fr); gap: 8px; border: 0; padding: 3px 12px; white-space: normal; } .stack td::before { content: attr(data-l); color: var(--faint); font: 600 12px var(--ui); } }
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>M4 classes, stage 1: abilities, statuses and the Vanguard's trees</h1>
+    <p class="lede">For Nate's review before ETH-208 (ranged weapons), ETH-037 (ability engine), ETH-205 (starting abilities) and ETH-088 (talent engine) start, and as input to Gemini's ETH-199 status spec. Every number is a first draft for the M4 capstone (ETH-146) to tune. Stage 2 adds the Outrider, Reaver, Lorekeeper and Mistcaller trees.</p>
+    <nav class="links" aria-label="Sections">
+      <a href="#decide">Decisions</a><a href="#starting">Starting abilities</a><a href="#ranged">Ranged weapons</a><a href="#rules">Ability rules</a><a href="#statuses">Statuses</a><a href="#talents">Talent rules</a><a href="#vanguard">Vanguard trees</a>
+    </nav>
+  </header>
+
+  <div class="cols">
+    <section class="card key" id="decide" aria-labelledby="decide-h">
+      <h2 id="decide-h">Decide these</h2>
+      <ol id="questions"></ol>
+    </section>
+    <section class="card" aria-labelledby="gaps-h">
+      <h2 id="gaps-h">What the starting abilities fix from M3</h2>
+      <div id="gaps"></div>
+    </section>
+  </div>
+
+  <section id="starting" aria-labelledby="starting-h">
+    <h2 id="starting-h">Starting abilities</h2>
+    <p class="sub">Every class starts each run with these, before any talents. A starting Human Vanguard has 33 HP and a Lorekeeper about 8 (both roughly treble by level 7); a healing potion heals 12; early foes hit for 1–3 plus their damage stat. Spell power scales with Wits, martial heals with max HP.</p>
+    <div class="classes" id="classes"></div>
+  </section>
+
+  <section id="ranged" aria-labelledby="ranged-h">
+    <h2 id="ranged-h">Ranged weapons from the first floor (ETH-208)</h2>
+    <p class="sub">The Back line needs something to do from the rear at level 1, before any ability or spell is off cooldown or affordable. A ranged weapon is that basic attack: always there, no cooldown, no MP.</p>
+    <div class="cols">
+      <div class="card"><h3>Proposed default (question 9)</h3><ul id="ranged-rules" style="font-size:13px"></ul></div>
+      <div class="card"><h3>Who carries what at level 1</h3><div class="mini" id="ranged-kits"></div></div>
+    </div>
+  </section>
+
+  <section id="rules" aria-labelledby="rules-h">
+    <h2 id="rules-h">Ability rules (ETH-037)</h2>
+    <p class="sub">Abilities are content. The AI never has code for one ability: tactics ask for a tag ("the best heal I have"), and an ability is a candidate only when its use-when condition holds, it is off cooldown and its cost is affordable.</p>
+    <div class="cols">
+      <div class="card"><h3>Targeting</h3><div class="mini" id="targeting"></div></div>
+      <div class="card"><h3>Cooldowns and MP</h3><div class="mini" id="costs"></div></div>
+      <div class="card"><h3>MP recovery: pick one</h3><div class="mini" style="gap:8px" id="regen"></div></div>
+      <div class="card"><h3>Use-when conditions (data)</h3><ul id="conds" style="font-size:13px;gap:4px"></ul></div>
+    </div>
+  </section>
+
+  <section id="statuses" aria-labelledby="statuses-h">
+    <h2 id="statuses-h">Statuses the classes need (input to ETH-199)</h2>
+    <p class="sub">Names and intent only. Gemini's ETH-199 spec sets the numbers, stacking and immunity rules. "Data" means a bundle with modifiers or a turn trigger, like today's statuses; "sim code" needs new engine or monster-AI work.</p>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th>Status</th><th>What it does</th><th>Who uses it</th><th>Build</th></tr></thead>
+      <tbody id="status-rows"></tbody>
+    </table></div>
+  </section>
+
+  <section id="talents" aria-labelledby="talents-h">
+    <h2 id="talents-h">Talent-tree rules (ETH-088)</h2>
+    <div class="cols">
+      <div class="card">
+        <ul id="trules"></ul>
+      </div>
+      <div class="card">
+        <h3>Gates: points spent in that tree to open each row</h3>
+        <div class="gates" id="gatebars"></div>
+        <p class="note">A capstone needs 20 points in its tree plus its own point. Two capstones would need 42, more than the 40-point budget, so <b>every build has exactly one capstone at most</b> without a separate rule.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="vanguard" aria-labelledby="vanguard-h">
+    <h2 id="vanguard-h">Vanguard trees in full (sample for ETH-088, content for ETH-200)</h2>
+    <p class="sub" id="vg-sub"></p>
+    <div class="trees" id="trees"></div>
+  </section>
+
+  <section class="card" aria-labelledby="next-h">
+    <h2 id="next-h">After this review</h2>
+    <ul>
+      <li>Your answers go into ETH-208, ETH-037, ETH-205 and ETH-088 as their approved specs, and the status list goes to Gemini for ETH-199.</li>
+      <li>Stage 2 (written while the engines are built): the Outrider (Marksman, Pathfinder, Skirmisher), Reaver (Carnage, Bloodrage, Dread), Lorekeeper (Mending with the resurrection capstone, Hexcraft, Insight) and Mistcaller (Wellspring, Pyre, Undertow) trees, in this same form.</li>
+    </ul>
+  </section>
+</div>
+
+<script>
+{
+const QUESTIONS = [
+  ['MP recovery.', 'Option B below: fast out of a fight, slow in one, doubled while resting. Recommended, because the AI already rests between fights.'],
+  ['Shield Bash as a Vanguard starting ability.', 'It gives a class other than the Lorekeeper a control source from the first run. The Breaker tree then deepens the stun instead of granting it. Recommended.'],
+  ['The Reaver starts with one ability (Blood Tithe).', 'It already wins most (54.5% at party 3 in M2), so it gets less up front. Recommended; its trees add the rest.'],
+  ['Row gates of 0 / 4 / 8 / 13 / 20 points.', 'They give one capstone per build. The alternative, two capstones, would make builds converge on capstone hopping.'],
+  ['One pick-one row per tree (row 3).', 'It keeps the CLAUDE.md branching rule in talents too. Free respecs make it cheap to try both.'],
+  ['Mastery past 40.', 'Each level past 40 gives +1 max HP to every adventurer of the class, with no cap. Small, endless, never a power spike.'],
+  ['Push back and ground zones.', 'Two new effects the trees want: push back (Overpower, the Mistcaller’s Undertow) and a zone on the floor (the Warlord’s banner, the Mistcaller’s spring). Proposal: push back goes in ETH-037; zones become a new item next to the Mistcaller trees.'],
+  ['Guarded joins the ETH-199 list.', 'A guard takes the hits aimed at an adjacent ally. It is not in the draft list; the Bulwark tree needs it.'],
+  ['Ranged weapons (new ETH-208, wave 1).', 'A separate ranged slot worn beside the melee weapon, no ammunition, a sling and a shortbow to start, and kits that give the Back-line classes one. Recommended: the AI never has to swap weapons, so the Back line shoots from turn one.'],
+];
+const GAPS = [
+  ['The Healer can’t heal an ally', 'Mend and Mending Circle (Lorekeeper), Field Bandage (Outrider), Spring Rain (Mistcaller)'],
+  ['The Back line has no ranged attack', 'Ranged weapons in the kit from level 1 (ETH-208); then Aimed Shot (Outrider) and Ember Bolt (Mistcaller)'],
+  ['Only the Lorekeeper’s supplies carry control', 'Shield Bash (Vanguard) stuns from the first run'],
+  ['A solo Tank’s role never fires', 'Taunt and Guardian in the Bulwark tree; Second Wind keeps a lone Vanguard up'],
+  ['Lorekeeper wins least (36.5% at party 3)', 'Two heals at the start; the class is now the best healer'],
+];
+const CLASSES = [
+  { name: 'Vanguard', note: 'Tank · Front line · Protect allies', abilities: [
+    { name: 'Second Wind', tags: ['heal'], target: 'self', range: '—', cd: 30, mp: 0,
+      eff: 'Heals 20% of max HP (7 at level 1, about 15 by level 7).',
+      when: 'own HP below 40% with a foe within 2 tiles, or below 25% at any time' },
+    { name: 'Shield Bash', tags: ['control', 'damage'], target: 'one adjacent enemy', range: '1', cd: 12, mp: 0,
+      eff: 'A blow at −1 damage that leaves the foe Stunned for 1 turn (Steadied foes can’t be stunned).',
+      when: 'an adjacent foe that isn’t Steadied, preferring a caster or one hitting an ally below 50%' },
+  ]},
+  { name: 'Outrider', note: 'Neutral build today; maybe Back line once it carries a bow (ETH-038)', abilities: [
+    { name: 'Field Bandage', tags: ['heal'], target: 'self or one adjacent ally', range: '1', cd: 20, mp: 0,
+      eff: 'Heals 5 + a quarter of Finesse (8 at Finesse 15).',
+      when: 'that ally below 50% and no foe adjacent to the Outrider, or the Outrider itself below 30%' },
+    { name: 'Aimed Shot', tags: ['damage', 'ranged'], target: 'one enemy in sight', range: 'bow’s', cd: 6, mp: 0,
+      eff: 'A careful shot with the kit shortbow (ETH-208): +2 accuracy and +2 damage. Plain shots in between cost nothing.',
+      when: 'a foe in range and none adjacent to the Outrider, preferring a caster or a foe hitting an ally' },
+  ]},
+  { name: 'Reaver', note: 'Neutral build', abilities: [
+    { name: 'Blood Tithe', tags: ['heal'], target: 'self, on a kill', range: '—', cd: 4, mp: 0,
+      eff: 'A kill heals 3 + half the Reaver’s level. Fires by itself, at most once every 4 turns.',
+      when: 'automatic (a trigger, not a cast)' },
+  ]},
+  { name: 'Lorekeeper', note: 'Healer · Back line · Casters', abilities: [
+    { name: 'Mend', tags: ['heal'], target: 'self or one ally in sight', range: '5', cd: 5, mp: 3,
+      eff: 'Heals 6 + half of Wits (12 at Wits 13: a potion’s worth).',
+      when: 'an ally below 50%, lowest first' },
+    { name: 'Mending Circle', tags: ['heal', 'area'], target: 'all allies around the caster', range: 'radius 3', cd: 15, mp: 6,
+      eff: 'Heals every ally in the circle, the Lorekeeper included, for 3 + a third of Wits (7 at Wits 13).',
+      when: '2 or more allies in the circle below 70%' },
+  ]},
+  { name: 'Mistcaller', note: 'Arrives with ETH-198 · Healer · Back line', abilities: [
+    { name: 'Spring Rain', tags: ['heal'], target: 'one ally in sight', range: '5', cd: 6, mp: 3,
+      eff: 'A heal over time: 2 HP a turn for 6 turns (12 in all). Needs ETH-199’s heal-over-time status.',
+      when: 'an ally below 80% without one already, preferring whoever is being hit' },
+    { name: 'Ember Bolt', tags: ['damage', 'ranged'], target: 'one enemy in sight', range: '6', cd: 2, mp: 2,
+      eff: 'Fire for 2–4 + a quarter of Wits.',
+      when: 'a foe in range, keeping enough MP back for one Spring Rain' },
+  ]},
+];
+const TARGETING = [
+  ['Self', 'The caster.'],
+  ['Ally', 'One ally in sight within range, or the caster.'],
+  ['Allies around', 'Every ally within a radius of the caster.'],
+  ['Enemy', 'One foe in sight within range. Line of fire is sight plus range, as monster bolts use; bodies in between don’t block.'],
+  ['Enemy area', 'Every foe within a radius of a tile in sight.'],
+  ['Trigger', 'Fires on an event (a kill, a hit) instead of being cast. It still has a cooldown.'],
+];
+const COSTS = [
+  ['Cooldowns', 'Counted in the caster’s own turns, so speed matters the same way it does for statuses.'],
+  ['Quick', '2–4 turns: basic shots and bolts.'],
+  ['Short', '5–12: single-target heals and debuffs.'],
+  ['Long', '15–30: buffs, big heals, defensive moves.'],
+  ['Capstone', '40 or more: about once a fight.'],
+  ['MP', 'Martial abilities cost none. Spells cost 2–3 (cheap), 4–6 (strong) or 8+ (capstone). Max MP is Wits: about 13 for a Lorekeeper at level 1, 22 by level 7.'],
+];
+const REGEN = [
+  ['A · Trickle', '1 MP every 5 turns, always. Simplest; casters pace themselves.', false],
+  ['B · Calm and rest', '1 MP every 3 turns with no foe in sight, every 8 in a fight; resting doubles it. Recommended.', true],
+  ['C · Wits-paced', '1 MP every (12 − Wits/2) turns, at least every 3. Makes Wits a caster’s engine (ties into ETH-182).', false],
+];
+const RANGED_RULES = [
+  '<b>A separate ranged slot</b>, a tenth equipment slot worn beside the melee weapon. Adjacent foes get the melee weapon, foes further off get shot. No weapon swapping, so the AI stays simple.',
+  '<b>No ammunition.</b> Shots are unlimited, as an idle game should be.',
+  '<b>Two base types to start:</b> a sling (range 4, weak, Finesse) and a shortbow (range 6, Finesse). A crossbow or javelins can come later as content.',
+  '<b>Same rolls as melee</b> (hit chance, damage, armor). Line of fire is sight plus range, as monster bolts use.',
+  '<b>The AI:</b> with no foe adjacent, shoot a foe in range picked by Focus. Back line, Keep away and Close support hold their distance and shoot. Front line still closes in, and shoots only when it can’t reach.',
+  '<b>Found in the dungeon from floor 1</b>, so an off-class Back-line pick can arm itself. Possessed firing comes with the target picker (ETH-206); proficiencies with ETH-035.',
+];
+const RANGED_KITS = [
+  ['Lorekeeper', 'Sling, beside its staff. Shoots while Mend is on cooldown.'],
+  ['Outrider', 'Shortbow, beside its knife. Aimed Shot builds on it.'],
+  ['Mistcaller', 'A sling for when MP runs low (settled in ETH-198).'],
+  ['Vanguard, Reaver', 'None in the kit: they are front-line classes. They can pick one up.'],
+];
+const CONDS = [
+  'own HP below X%', 'an ally (or N allies) within R below X%', 'N or more foes within R of the target or caster',
+  'a foe adjacent to the caster / none adjacent', 'the target lacks status S (and isn’t immune to it)',
+  'the target is a caster, the strongest foe, or hitting an ally', 'in a fight / out of a fight',
+  'MP left after the cost is at least M (keeps a reserve)',
+];
+const STATUSES = [
+  ['Heal over time', 'Heals a set amount each turn; the strength comes from the source.', 'Mistcaller (Spring Rain, Wellspring); Lorekeeper (Mending)', 'data'],
+  ['Burning', 'Fire damage each turn.', 'Mistcaller (Pyre)', 'data'],
+  ['Bleeding', 'Damage each turn; stacks.', 'Reaver (Carnage)', 'data'],
+  ['Ward', 'Absorbs a set amount of damage, then breaks.', 'Vanguard (Hold Fast); Lorekeeper (Mending); Mistcaller (Undertow)', 'sim code'],
+  ['Taunted', 'Attacks the taunter, nobody else.', 'Vanguard (Taunt)', 'sim code'],
+  ['Guarded', 'Hits aimed at this ally land on its adjacent guard instead. New to the list.', 'Vanguard (Guardian, Last Bastion)', 'sim code'],
+  ['Feared', 'Flees from the source.', 'Reaver (Dread); Mistcaller (Pyre)', 'sim code'],
+  ['Rooted', 'Can’t move; can still act.', 'Outrider (Marksman); Mistcaller (Undertow)', 'sim code'],
+  ['Chilled', 'Acts more slowly.', 'Mistcaller (Undertow); Outrider (hamstring)', 'data'],
+  ['Weakened', 'Deals less damage.', 'Reaver (Dread); Lorekeeper (Hexcraft)', 'data'],
+  ['Exposed', 'Armor broken: takes more damage.', 'Vanguard (Sunder, Earthshaker)', 'data'],
+  ['Fortified', 'More armor.', 'Vanguard (Shield Wall, Last Bastion)', 'data'],
+  ['Inspired', 'More accuracy and damage. May reuse Emboldened.', 'Vanguard (Rallying Cry)', 'data'],
+  ['Silenced', 'Can’t use abilities or monster powers (bolt, mend, bolster).', 'Lorekeeper (Hexcraft)', 'sim code'],
+  ['Stunned, Hobbled, Hasted, Regenerating', 'Already exist; reused as they are.', 'Vanguard (Shield Bash, Overpower, Battle Orders)', 'exists'],
+];
+const TRULES = [
+  'Three trees per class, about 27 points each and 80 in all. Each tree has 3–4 abilities, passive nodes (some with ranks) and a capstone.',
+  'Each Mastery level is one point, and every adventurer of the class gets the full budget to spend on their own build. The budget stops at 40; ETH-087 calibrated the 40th point at about 20 good runs.',
+  'Node kinds: <b>ability</b> (1 point, grants an ability), <b>upgrade</b> (ranks that improve an ability), <b>passive</b> (ranks of small bonuses), <b>capstone</b> (1 point, needs 20 in the tree).',
+  'Row 3 of each tree is a pick-one: two nodes, only one can be taken.',
+  'Mixing trees is allowed. Builds are free to redo between runs and never during one.',
+  'Random recruits use the class default build at the guild’s Mastery level, spent along a fixed path.',
+];
+const GATES = [0, 4, 8, 13, 20];
+const TREE_MAX = 27;
+const VANGUARD_BUILD = 'Default build for random recruits: Bulwark to its capstone (21 points), then 19 in Breaker (rows 1–3 and Breaker’s Rhythm). The class default tactics (Tank · Front line · Protect allies) fit it as they are.';
+const TREES = [
+  { name: 'Bulwark', theme: 'Holding the front: draw blows, take them, cover allies.', nodes: [
+    { row: 1, kind: 'ability', name: 'Taunt', tags: ['control'], facts: 'radius 2 · cd 12', eff: 'Foes within 2 that can see the Vanguard are Taunted for 3 turns.', when: 'a foe is hitting an ally below 60%, or 2+ foes are next to allies' },
+    { row: 1, kind: 'passive', name: 'Thick Hide', ranks: 5, eff: '+3 max HP per rank.' },
+    { row: 2, kind: 'ability', name: 'Shield Wall', tags: ['buff'], facts: 'self · cd 18', eff: 'Fortified (+2 armor) for 5 turns.', when: '2+ foes adjacent, or below 50% HP with a foe adjacent' },
+    { row: 2, kind: 'upgrade', name: 'Wide Taunt', ranks: 3, eff: 'Taunt: +1 radius at ranks 2 and 3, and −2 cooldown per rank.' },
+    { row: 2, kind: 'passive', name: 'Steadfast', ranks: 5, eff: '+5% status resistance per rank.' },
+    { row: 3, kind: 'ability', name: 'Guardian', tags: ['buff'], facts: 'adjacent ally · cd 15', eff: 'Guards the ally for 4 turns: hits aimed at them land on the Vanguard.', when: 'an adjacent ally below 40% is being hit' },
+    { row: 3, kind: 'passive', pick: 'a', name: 'Unyielding', eff: 'Once a floor, a blow that would drop the Vanguard to 0 leaves 1 HP.' },
+    { row: 3, kind: 'upgrade', pick: 'a', name: 'Second Breath', eff: 'Second Wind heals half again as much and its cooldown drops by 10.' },
+    { row: 4, kind: 'upgrade', name: 'Bastion', ranks: 3, eff: 'Shield Wall: +1 armor and +1 turn per rank.' },
+    { row: 4, kind: 'passive', name: 'Drilled Reflexes', ranks: 5, eff: 'Taunt, Shield Wall and Guardian cooldowns −10% per rank.' },
+    { row: 5, kind: 'capstone', name: 'Last Bastion', tags: ['buff'], facts: 'trigger · cd 50', eff: 'When an ally within 3 would fall, they stay at 1 HP and are Guarded for 3 turns, and the Vanguard gains Shield Wall.', when: 'automatic' },
+  ]},
+  { name: 'Warlord', theme: 'Leading the party: shouts, orders and staying power for everyone.', nodes: [
+    { row: 1, kind: 'ability', name: 'Rallying Cry', tags: ['buff', 'area'], facts: 'allies within 4 · cd 20', eff: 'Inspired (+1 accuracy, +1 damage) for 6 turns.', when: '2+ allies and 2+ foes in sight' },
+    { row: 1, kind: 'passive', name: 'Long Campaign', ranks: 5, eff: '+1 max HP per rank for every party member.' },
+    { row: 2, kind: 'ability', name: 'Hold Fast', tags: ['buff', 'area'], facts: 'allies within 4 · cd 25', eff: 'A Ward on each ally that absorbs 4 + the Vanguard’s level, for 8 turns.', when: '2+ allies below 70%, or 3+ foes in sight' },
+    { row: 2, kind: 'upgrade', name: 'Commanding Voice', ranks: 3, eff: 'Rallying Cry: +1 radius and +2 turns per rank.' },
+    { row: 2, kind: 'passive', name: 'Campaigner', ranks: 3, eff: 'Every other party member heals 1 more HP from each heal they receive, per rank.' },
+    { row: 3, kind: 'ability', name: 'Battle Orders', tags: ['buff'], facts: 'one ally within 5 · cd 25', eff: 'Hasted for 3 turns.', when: 'an ally fighting a foe below 50%, or a healer with someone below 40%' },
+    { row: 3, kind: 'passive', name: 'Drillmaster', ranks: 3, eff: '+1 accuracy per rank for the Vanguard.' },
+    { row: 3, kind: 'upgrade', pick: 'b', name: 'Shared Wind', eff: 'Second Wind also heals adjacent allies for half as much.' },
+    { row: 3, kind: 'upgrade', pick: 'b', name: 'Iron Discipline', eff: 'Inspired also gives +10% status resistance.' },
+    { row: 4, kind: 'upgrade', name: 'Warlord’s Presence', ranks: 2, eff: 'Inspired gives +1 more damage per rank.' },
+    { row: 4, kind: 'upgrade', name: 'Quartermaster', ranks: 3, eff: 'Hold Fast’s Ward absorbs 2 more per rank.' },
+    { row: 4, kind: 'upgrade', name: 'Orders Ring Out', ranks: 3, eff: 'Battle Orders: −3 cooldown and +1 turn of haste at rank 3.' },
+    { row: 5, kind: 'capstone', name: 'Banner of the Guild', tags: ['buff', 'area'], facts: 'a tile in sight · cd 60', eff: 'Plants a banner for 12 turns: allies within 3 of it are Inspired and Fortified. Needs ground zones (question 7).', when: '3+ foes in sight and 2+ allies near the tile' },
+  ]},
+  { name: 'Breaker', theme: 'Breaking the enemy: armor, footing and nerve.', nodes: [
+    { row: 1, kind: 'ability', name: 'Sunder', tags: ['debuff', 'damage'], facts: 'adjacent · cd 10', eff: 'A blow that leaves the foe Exposed (−2 armor) for 6 turns.', when: 'the target has armor or is the strongest adjacent foe, and isn’t Exposed' },
+    { row: 1, kind: 'passive', name: 'Heavy Hands', ranks: 3, eff: '+1 damage per rank.' },
+    { row: 1, kind: 'passive', name: 'Brutal Precision', ranks: 3, eff: '+1 accuracy per rank.' },
+    { row: 2, kind: 'upgrade', name: 'Concussive Bash', ranks: 2, eff: 'Shield Bash: +1 stun turn and −2 cooldown per rank.' },
+    { row: 2, kind: 'ability', name: 'Overpower', tags: ['control'], facts: 'adjacent · cd 12', eff: 'Knocks the foe back a tile and leaves it Hobbled for 3 turns. Needs push back (question 7).', when: 'a foe adjacent to a hurt ally, or a caster in reach' },
+    { row: 2, kind: 'passive', name: 'Bully', ranks: 3, eff: '+1 damage per rank against Stunned or Hobbled foes.' },
+    { row: 3, kind: 'ability', name: 'Crushing Blow', tags: ['damage'], facts: 'adjacent · cd 8', eff: 'A blow with +4 damage.', when: 'a foe that one normal blow won’t kill' },
+    { row: 3, kind: 'upgrade', name: 'Follow Through', ranks: 2, eff: 'Crushing Blow: −2 cooldown per rank.' },
+    { row: 3, kind: 'passive', pick: 'c', name: 'Ringing Blows', eff: 'Blows against a Stunned foe deal +2 damage.' },
+    { row: 3, kind: 'upgrade', pick: 'c', name: 'Shatter', eff: 'Sunder’s Exposed lasts until the foe dies and stacks twice.' },
+    { row: 4, kind: 'passive', name: 'Breaker’s Rhythm', ranks: 2, eff: 'Each kill cuts Shield Bash and Sunder cooldowns by 3 per rank.' },
+    { row: 4, kind: 'passive', name: 'Shieldbreaker', ranks: 3, eff: 'Exposed also lowers the foe’s evasion by 1 per rank.' },
+    { row: 4, kind: 'upgrade', name: 'Ruin', ranks: 3, eff: 'Crushing Blow: +2 damage per rank.' },
+    { row: 5, kind: 'capstone', name: 'Earthshaker', tags: ['control', 'area'], facts: 'foes within 2 · cd 40', eff: 'Stuns every foe within 2 for 1 turn and leaves them Exposed for 6.', when: '3+ foes within 2' },
+  ]},
+];
+
+const tagHtml = (t) => `<span class="tag g-${t}">${t}</span>`;
+document.getElementById('questions').innerHTML = QUESTIONS.map(([q, r]) => `<li><b>${q}</b> <span class="rec">${r}</span></li>`).join('');
+document.getElementById('gaps').innerHTML = GAPS.map(([g, f]) => `<div class="gap"><b>${g}</b><span>${f}</span></div>`).join('');
+document.getElementById('classes').innerHTML = CLASSES.map((c) => `
+  <article class="cls"><header><h3>${c.name}</h3><span>${c.note}</span></header>
+  ${c.abilities.map((a) => `<div class="abil">
+    <div class="top"><span class="name">${a.name}</span>${a.tags.map(tagHtml).join('')}</div>
+    <div class="facts"><span>${a.target}</span><span>range ${a.range}</span><span>cd ${a.cd}</span><span>${a.mp ? a.mp + ' MP' : 'no MP'}</span></div>
+    <p>${a.eff}</p>
+    <p class="when"><b>Uses it when</b> ${a.when}.</p>
+  </div>`).join('')}</article>`).join('');
+document.getElementById('ranged-rules').innerHTML = RANGED_RULES.map((r) => `<li>${r}</li>`).join('');
+document.getElementById('ranged-kits').innerHTML = RANGED_KITS.map(([k, v]) => `<div><b>${k}</b><span>${v}</span></div>`).join('');
+document.getElementById('targeting').innerHTML = TARGETING.map(([k, v]) => `<div><b>${k}</b><span>${v}</span></div>`).join('');
+document.getElementById('costs').innerHTML = COSTS.map(([k, v]) => `<div><b>${k}</b><span>${v}</span></div>`).join('');
+document.getElementById('regen').innerHTML = REGEN.map(([k, v, rec]) => `<div class="opt${rec ? ' pick' : ''}"><b>${k}</b><span>${v}</span></div>`).join('');
+document.getElementById('conds').innerHTML = CONDS.map((c) => `<li>${c}</li>`).join('');
+document.getElementById('status-rows').innerHTML = STATUSES.map(([n, d, u, b]) => `<tr><td class="b">${n}</td><td>${d}</td><td>${u}</td><td class="code">${b}</td></tr>`).join('');
+document.getElementById('trules').innerHTML = TRULES.map((r) => `<li>${r}</li>`).join('');
+
+const pointsOf = (n) => n.ranks || 1;
+const spendable = (t) => {
+  const picks = new Set();
+  return t.nodes.reduce((sum, n) => {
+    if (n.pick) { if (picks.has(n.pick)) return sum; picks.add(n.pick); }
+    return sum + pointsOf(n);
+  }, 0);
+};
+const marks = GATES.map((g) => `<i class="gmark" style="left:${(g / TREE_MAX) * 100}%"></i>`).join('');
+const bar = (label, pts, cls) => `<div class="gbar"><span>${label}</span><div class="gtrack"><div class="gfill ${cls}" style="width:${(Math.min(pts, TREE_MAX) / TREE_MAX) * 100}%"></div>${marks}</div><span class="gnum">${pts} pts</span></div>`;
+document.getElementById('gatebars').innerHTML =
+  `<div class="gscale"><span></span><div>${GATES.map((g) => `<i style="left:${(g / TREE_MAX) * 100}%">${g}</i>`).join('')}</div><span></span></div>` +
+  bar('Main tree', 21, '') + bar('Second tree', 19, 'two') +
+  `<p class="note">The default 40-point build: a capstone in one tree (21), and rows 1–4 of another (19).</p>`;
+
+document.getElementById('vg-sub').textContent = VANGUARD_BUILD;
+const rowNames = ['', 'Row 1', 'Row 2', 'Row 3', 'Row 4', 'Capstone'];
+const nodeHtml = (n) => `<div class="node${n.kind === 'capstone' ? ' capstone' : ''}">
+  <div class="top"><span class="name">${n.name}</span><span class="tag k-${n.kind}">${n.kind}${n.ranks ? ' ×' + n.ranks : ''}</span>${(n.tags || []).map(tagHtml).join('')}</div>
+  ${n.facts ? `<div class="facts"><span>${n.facts}</span></div>` : ''}
+  <p class="eff">${n.eff}</p>
+  ${n.when ? `<p class="when"><b>Uses it when</b> ${n.when}.</p>` : ''}
+</div>`;
+document.getElementById('trees').innerHTML = TREES.map((t) => {
+  const total = spendable(t);
+  const abilities = t.nodes.filter((n) => n.kind === 'ability' || (n.kind === 'capstone' && n.tags)).length;
+  const rows = [1, 2, 3, 4, 5].map((r) => {
+    const here = t.nodes.filter((n) => n.row === r);
+    const plain = here.filter((n) => !n.pick).map(nodeHtml).join('');
+    const picked = here.filter((n) => n.pick);
+    const pick = picked.length ? `<div class="pickbox"><span>Pick one</span>${picked.map(nodeHtml).join('')}</div>` : '';
+    return `<div class="trow"><b>${rowNames[r]} <span>· needs ${GATES[r - 1]} points in ${t.name}</span></b><div class="nodes">${plain}${pick}</div></div>`;
+  }).join('');
+  return `<article class="tree"><div class="thead"><h3>${t.name}</h3><p class="note">${t.theme}</p><span class="meta">${total} points to fill · ${abilities} abilities with the capstone</span></div>${rows}</article>`;
+}).join('');
+const sum = TREES.reduce((s, t) => s + spendable(t), 0);
+document.getElementById('vg-sub').textContent = VANGUARD_BUILD + ' The three trees hold ' + sum + ' points between them.';
+}
+</script>
+</body>
+</html>

@@ -30,6 +30,7 @@ Without this the AI wastes class depth. See `CLAUDE.md` §5.2 and §5.3.
 
 ## Notes
 - Talent nodes can unlock tactic options too (ETH-088).
+- The Outrider's default build is neutral because the Scout role and Close support cost wins in M3. Once it carries a bow (ETH-208), check whether Back line suits it better.
 - Nothing reads `requires` or `favors` today: not `picksProblems` (`src/content/tactics.ts`), `isTacticAvailable` (`src/meta/prepare/tacticPicks.ts`) or `applyAdventurerBuild` (`src/meta/loadouts.ts`). `checkUpgradeTrees` already forbids locking a tactic that a class default build uses; keep that guard working with class-only options.
 
 ## Log

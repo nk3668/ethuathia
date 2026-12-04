@@ -7,7 +7,7 @@ priority: P2
 milestone: M4
 epic: characters
 size: M
-depends_on: [ETH-037]
+depends_on: [ETH-037, ETH-208]
 created: 2026-12-04
 updated: 2026-12-04
 ---
@@ -24,6 +24,7 @@ The party card shows each adventurer's abilities with their cooldowns and MP cos
 - [ ] **Keys for casting while possessed.** Digits 1–5 are already bound to speed (`src/ui/input/keymap.ts`), so the spec picks other keys (e.g. a cast key that opens a list, or Shift with a digit). The keyboard help and the Options key list show them.
 - [ ] **Target picker:** after choosing an ability or a thrown item, the player moves a cursor over valid targets (keyboard and mouse), sees the range and area, and confirms or cancels. Invalid targets say why.
 - [ ] **Possessed Throw:** thrown items (`usable` leaves them out today, `src/sim/items/index.ts`) can be thrown through the picker.
+- [ ] **Possessed Fire:** an adventurer with a ranged weapon (ETH-208) shoots a target chosen with the picker.
 - [ ] Respects `prefers-reduced-motion`. Works at tablet width.
 - [ ] UI tests for the row, the keys and the picker. Check it in `npm run dev` with no console errors.
 
@@ -33,3 +34,4 @@ The party card shows each adventurer's abilities with their cooldowns and MP cos
 
 ## Log
 - 2026-12-04: Created when ETH-037 was split (M4 plan with Nate). Possessed throwing was an M3 follow-up idea (ETH-195).
+- 2026-12-04: Also covers possessed firing of the ranged weapons from ETH-208.
