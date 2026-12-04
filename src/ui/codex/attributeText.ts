@@ -75,6 +75,11 @@ export const KIT_HINT =
   'Gear every adventurer of the class wears from the first turn of each run, identified. It can be dropped or swapped for ' +
   'an upgrade like any other gear, but it is issued, not found, so it is never sold for Trophies.';
 
+/** What a class's supplies are, for its Codex entry's tooltip (ETH-195). */
+export const SUPPLIES_HINT =
+  'Consumables every adventurer of the class carries from the start, one of each. They are known on sight and never sold, ' +
+  'and are used up when thrown or used.';
+
 /** A class kit as a list: "Oak cudgel, Round shield". Unknown ids show as their id. */
 export function kitLine(kit: readonly string[]): string {
   return kit.map((id) => (ITEMS.has(id) ? ITEMS.get(id).name : id)).join(', ');

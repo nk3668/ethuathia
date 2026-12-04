@@ -6,7 +6,8 @@
  * Softens targets throws once per target while the debuff lasts.
  */
 import { describe, expect, it } from 'vitest';
-import { ITEMS, STATUSES, TACTICS } from '../../src/content';
+import { ITEMS, STATUSES, suppliesProblems, TACTICS } from '../../src/content';
+import statusRenderer from '../../src/ui/codex/renderers/status';
 import type { TacticPicks } from '../../src/sim';
 import {
   addToInventory,
@@ -19,6 +20,8 @@ import {
   getFloor,
   getMemory,
   moveEntity,
+  RULE_ACTIONS,
+  sourcesByTag,
   spawnMonster,
   step,
   validateAction,
@@ -209,8 +212,8 @@ describe('Controller', () => {
     const rat = foe(state, RAT, 2);
     const c = chooseRule({ state, actor: h });
     expect(c?.request.id).not.toBe('throw');
-    expect(c?.skipped).toContain('Controller: no control abilities, fighting normally');
-    expect(c?.detail).toContain('Controller: no control abilities, fighting normally');
+    expect(c?.skipped).toContain('Controller: no controlling abilities, fighting normally');
+    expect(c?.detail).toContain('Controller: no controlling abilities, fighting normally');
     // The same fight as a Damage adventurer's.
     const damage = setup({}, []);
     foe(damage.state, RAT, 2);
@@ -218,11 +221,46 @@ describe('Controller', () => {
     expect(rat.id).toBeGreaterThan(0);
   });
 
-  it('does not use the Thunderpod on itself for another option asking for control', () => {
+  it('never offers the Thunderpod to the user: only an enemy in range can be its target', () => {
     const { state, hero: h } = setup({}, [[POD, 1]]);
-    // `act.use_ability` is for the user: a thrown item is never a source for it.
     const ctx = { state, actor: h };
-    expect(chooseRule(ctx)?.request.id).not.toBe('use');
+    const near = foe(state, RAT, 4);
+    const far = foe(state, RAT, 20);
+    expect(sourcesByTag(ctx, 'control')).toEqual([]);
+    expect(sourcesByTag(ctx, 'control', h)).toEqual([]);
+    expect(sourcesByTag(ctx, 'control', far)).toEqual([]);
+    expect(sourcesByTag(ctx, 'control', near).map((s) => s.def.id)).toEqual([POD]);
+    // `act.use_ability` is for the user: with only a thrown item it skips, and says so, rather than `use`-ing it.
+    expect(RULE_ACTIONS.get('act.use_ability').resolve(ctx, { tag: 'control' })).toMatchObject({ skipped: expect.stringContaining('no controlling to use') });
+  });
+
+  it('decides the same whatever an unidentified item is: it never reads one (§11.6)', () => {
+    const decide = (def: string) => {
+      const { state, hero: h } = setup(CONTROLLER, []);
+      addToInventory(h, { def, qty: 1, identified: false });
+      foe(state, GNAWER, 4);
+      const c = chooseRule({ state, actor: h });
+      return JSON.stringify({ request: c?.request, detail: c?.detail, skipped: c?.skipped, rule: c?.rule });
+    };
+    // Unknown potions and scrolls, whatever they really are, look alike to the Controller.
+    const answers = ['item.mending_draught', 'item.quickstep_tonic', 'item.scroll_of_renewal'].map(decide);
+    for (const a of answers) expect(a).toBe(answers[0]);
+    expect(answers[0]).toContain('no controlling abilities');
+  });
+
+  it('knows a thrown flask by its category, since flasks have no hidden type', () => {
+    const { state, hero: h } = setup(CONTROLLER, []);
+    addToInventory(h, { def: POD, qty: 1, identified: false });
+    foe(state, GNAWER, 4);
+    expect(chooseRule({ state, actor: h })?.request.id).toBe('throw');
+  });
+
+  it('skips a foe that is disabled however it came by it', () => {
+    const { state, hero: h } = setup(CONTROLLER, [[POD, 1]]);
+    const gnawer = foe(state, GNAWER, 5);
+    const rat = foe(state, RAT, 3);
+    applyStatus(state, gnawer, STUNNED, 2, () => undefined);
+    expect(chooseRule({ state, actor: h })?.request).toEqual({ id: 'throw', index: 0, target: rat.id });
   });
 });
 
@@ -247,7 +285,7 @@ describe('Softens targets', () => {
     foe(state, RAT, 2);
     const c = chooseRule({ state, actor: h });
     expect(c?.request.id).not.toBe('throw');
-    expect(c?.skipped).toContain('Softens targets: no debuff to use, attacking as normal');
+    expect(c?.skipped).toContain('Softens targets: no weakening to use, attacking as normal');
   });
 
   it('stays out of the way when nothing is in range, and a Controller can carry it too', () => {
@@ -264,6 +302,24 @@ describe('Softens targets', () => {
     expect(chooseRule({ state, actor: h })?.detail).toMatch(/^Controller: disabling/);
     moveEntity(state, rat.id, 'd1', { x: 4, y: 2 });
     expect(rat.pos).toEqual({ x: 4, y: 2 });
+  });
+});
+
+describe('class supplies content', () => {
+  it('accepts usable kit consumables and names anything else', () => {
+    expect(suppliesProblems([POD, TAR, 'item.mending_draught', 'item.trail_biscuit', 'item.scroll_of_renewal'])).toEqual([]);
+    expect(suppliesProblems(['item.iron_hatchet'])).toEqual([
+      'supplies item "item.iron_hatchet" cannot be used',
+      'supplies item "item.iron_hatchet" is a weapon, not one of potion, flask, scroll, food',
+    ]);
+    expect(suppliesProblems(['item.bent_nail'])[0]).toContain('cannot be used');
+  });
+
+  it('shows Steadied as what it blocks and Stunned as lost turns, never "No effect"', () => {
+    const effect = (id: string) => (statusRenderer.fields?.(STATUSES.get(id)) ?? []).find((f) => f.label === 'Effect')?.value;
+    expect(effect(STEADIED)).toBe('Blocks Stunned');
+    expect(effect(STUNNED)).toBe('Loses its turns');
+    expect(effect(HOBBLED)).toBe('Speed ×0.6');
   });
 });
 

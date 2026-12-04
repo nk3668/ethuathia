@@ -51,6 +51,22 @@ export function bundleText(bundle: Bundle): string {
   return parts.length > 0 ? parts.join('; ') : 'No effect';
 }
 
+/** The statuses that can't land while `def` is active (the other end of `blockedBy`). */
+function blockedByThis(def: StatusDef): StatusDef[] {
+  return STATUSES.all().filter((s) => (s.blockedBy ?? []).includes(def.id));
+}
+
+/** What a status does, in parts: lost turns, what it keeps from landing, then its stat changes and triggers. */
+function effectSummary(def: StatusDef): string {
+  const parts: string[] = [];
+  if (def.disables === true) parts.push('Loses its turns');
+  const blocks = blockedByThis(def);
+  if (blocks.length > 0) parts.push(`Blocks ${blocks.map((s) => s.name).join(', ')}`);
+  const bundle = bundleText(def.bundle);
+  if (bundle !== 'No effect' || parts.length === 0) parts.push(bundle);
+  return parts.join('; ');
+}
+
 export default defineCodexRenderer({
   registry: STATUSES,
   label: 'Statuses',
@@ -60,11 +76,8 @@ export default defineCodexRenderer({
   fields: (def) => [
     {
       label: 'Effect',
-      value: def.disables === true ? 'Loses its turns' : bundleText(def.bundle),
-      hint:
-        def.disables === true
-          ? 'The holder skips its turns while it lasts, though the status still counts down.'
-          : 'What it does while it lasts, at normal strength.',
+      value: effectSummary(def),
+      hint: 'What it does while it lasts, at normal strength. A status that costs its holder turns still counts down.',
       key: true,
     },
     {

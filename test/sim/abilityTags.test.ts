@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { ABILITY_TAGS, abilityTagsSchema, isUsable, ITEM_KIND, ITEMS, STATUSES } from '../../src/content';
 import type { AbilityTag } from '../../src/content';
-import { bestByTag, createRun, getEntity, sourcesByTag } from '../../src/sim';
+import { bestByTag, createRun, getEntity, sourcesByTag, spawnMonster } from '../../src/sim';
 import type { ActorEntity, AiActor, AiCtx, EntityId, ItemInstance, RunState } from '../../src/sim';
 
 const HERO = { name: 'Brannoc', classId: 'class.vanguard', raceId: 'race.human' };
@@ -109,11 +109,23 @@ describe('bestByTag', () => {
     expect(sourcesByTag(ctx, 'heal')).toHaveLength(2);
   });
 
-  it('has no source for another target yet, and works on the actor itself', () => {
-    const { ctx, hero } = setup([one(DRAUGHT)], 5);
+  it('finds drunk sources on the actor itself and none for an ally, and thrown flasks only for an enemy in range', () => {
+    const { ctx, hero, state } = setup([one(DRAUGHT), one('item.thunderpod'), one('item.hobbling_tar')], 5);
     expect(bestByTag(ctx, 'heal', hero)).not.toBeNull();
-    const other = { ...hero, id: 9999 as EntityId } as ActorEntity;
-    expect(bestByTag(ctx, 'heal', other)).toBeNull();
+    const ally = { ...hero, id: 9999 as EntityId } as ActorEntity;
+    expect(bestByTag(ctx, 'heal', ally)).toBeNull();
+    expect(sourcesByTag(ctx, 'control', ally)).toEqual([]);
+    // A thrown flask is never a source for the user ...
+    expect(sourcesByTag(ctx, 'control')).toEqual([]);
+    expect(sourcesByTag(ctx, 'control', hero)).toEqual([]);
+    // ... but is one for a foe in range, and a drunk potion is not.
+    const rat = spawnMonster(state, 'monster.gloam_rat', 'd1', { x: 4, y: 1 });
+    expect(sourcesByTag(ctx, 'control', rat).map((s) => s.def.id)).toEqual(['item.thunderpod']);
+    expect(sourcesByTag(ctx, 'debuff', rat).map((s) => s.def.id)).toEqual(['item.hobbling_tar']);
+    expect(sourcesByTag(ctx, 'heal', rat)).toEqual([]);
+    // Out of throwing range: nothing.
+    const far = spawnMonster(state, 'monster.gloam_rat', 'd1', { x: 7, y: 2 });
+    expect(sourcesByTag(ctx, 'control', far)).toEqual([]);
   });
 
   it('never reads an unidentified item: the answer is the same whatever it really is', () => {

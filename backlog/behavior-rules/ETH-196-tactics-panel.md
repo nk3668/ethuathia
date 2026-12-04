@@ -2,7 +2,7 @@
 id: ETH-196
 title: Tactics panel, party-card intent and the Prepare tactics column
 type: feature
-status: pending-review
+status: done
 priority: P1
 milestone: M3
 epic: behavior-rules
@@ -33,3 +33,4 @@ Swapping tactics mid-run is the main way to interact during a run (`CLAUDE.md` Â
 - 2026-11-25: Created from the tactics design (Nate, 2026-11-25).
 - 2026-12-03: Started. Design call to confirm with Nate: an option unlocked in Town during a run is pickable at once, while habit slots stay at the run's config value (the sim enforces them).
 - 2026-12-03: Implemented (Claude), pending review. Snapshot carries each member's picks and the run's habit slots (snapshot only, T0 0/20 diffs). Hit counts are a UI-side tally of option-tagged ruleFired events (simStore.optionHits); formation, range and focus tooltips say they shape every decision. Locks read generically from upgrade unlock grants of tactic ids, so they light up when ETH-163 lands. Rules tab renamed Tactics (old remembered tab maps over). PartyColumn split in its own refactor commit.
+- 2026-12-03: Reviewed by Claude (npm run check, T0 0/20). Merged in PR #146. Status done.

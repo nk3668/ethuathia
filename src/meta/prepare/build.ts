@@ -226,7 +226,7 @@ export function checkRunConfig(config: RunConfig): string[] {
     if (!ITEMS.has(item)) problems.push(`unknown starting item "${item}"`);
     else {
       const def = ITEMS.get(item);
-      if (def.gear === undefined && def.category !== 'potion' && def.category !== 'scroll' && def.category !== 'food') {
+      if (def.gear === undefined && def.category !== 'potion' && def.category !== 'flask' && def.category !== 'scroll' && def.category !== 'food') {
         problems.push(`starting item "${item}" cannot be kit (${def.category})`);
       }
     }
