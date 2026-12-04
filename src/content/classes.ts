@@ -11,7 +11,7 @@ import { Registry } from '../core';
 import type { Def } from '../core';
 import { ATTRIBUTE_IDS, attributesSchema } from './attributes';
 import type { AttributeId, Attributes } from './attributes';
-import { gearSlots, ITEMS } from './items';
+import { gearSlots, isUsable, ITEMS } from './items';
 import { isStampId, STAMP_IDS, STAMPS } from './stamps';
 import type { StampId } from './stamps';
 import type { ContentKind } from './kind';
@@ -136,6 +136,26 @@ export function kitProblems(kit: readonly string[]): string[] {
   return problems;
 }
 
+/** The item categories a kit consumable (class supplies, start stock) may be in: the same set `propertyProblems` allows for a kit mark. */
+export const SUPPLY_CATEGORIES = ['potion', 'flask', 'scroll', 'food'] as const;
+
+/**
+ * Why a class's `supplies` can't be issued, as problem lines (ETH-195): each must be an existing,
+ * usable item in a kit-consumable category. Ids that don't exist are left to the ref check.
+ */
+export function suppliesProblems(supplies: readonly string[]): string[] {
+  const problems: string[] = [];
+  for (const id of supplies) {
+    if (!ITEMS.has(id)) continue;
+    const def = ITEMS.get(id);
+    if (!isUsable(def)) problems.push(`supplies item "${id}" cannot be used`);
+    if (!(SUPPLY_CATEGORIES as readonly string[]).includes(def.category)) {
+      problems.push(`supplies item "${id}" is a ${def.category}, not one of ${SUPPLY_CATEGORIES.join(', ')}`);
+    }
+  }
+  return problems;
+}
+
 /** Why a class's Smithy pieces (`kitUpgrade`, `trinket`, `stamp`) don't work with its kit, as problem lines (ETH-188). */
 export function smithyKitProblems(def: Pick<ClassDef, 'kit' | 'kitUpgrade' | 'trinket' | 'stamp'>): string[] {
   const kit = def.kit ?? [];
@@ -205,7 +225,7 @@ export const CLASS_KIND: ContentKind<ClassDef> = {
   ],
   check: (defs) =>
     defs.flatMap((d) =>
-      [...kitProblems(d.kit ?? []), ...smithyKitProblems(d), ...(d.tactics === undefined ? [] : picksProblems(d.tactics).map((p) => `tactics: ${p}`))].map(
+      [...kitProblems(d.kit ?? []), ...suppliesProblems(d.supplies ?? []), ...smithyKitProblems(d), ...(d.tactics === undefined ? [] : picksProblems(d.tactics).map((p) => `tactics: ${p}`))].map(
         (p) => `class "${d.id}": ${p}`,
       ),
     ),

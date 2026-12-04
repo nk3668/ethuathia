@@ -29,7 +29,8 @@ function raceModifiersText(race: RaceDef): string {
 function formatDerivedLine(attrs: Attributes, cls?: ClassDef, kitText?: string): string {
   const itemsText = kitText ?? (cls?.kit === undefined ? '' : kitLine(cls.kit));
   const kit = itemsText === '' ? '' : ` · Kit: ${itemsText}`;
-  return `${attributeLine(attrs)} · HP ${deriveStat('hp', attrs)} · MP ${deriveStat('mp', attrs)}${kit}`;
+  const supplies = cls?.supplies === undefined ? '' : ` · Supplies: ${kitLine(cls.supplies)}`;
+  return `${attributeLine(attrs)} · HP ${deriveStat('hp', attrs)} · MP ${deriveStat('mp', attrs)}${kit}${supplies}`;
 }
 
 /** Class `<option>` label: `Vanguard (BRN 11 · FIN 9 · WIT 4 · GRT 13)`. */

@@ -23,6 +23,20 @@ function effectText(effect: Effect): string {
   }
 }
 
+/** One effect of a thrown item, worded for its target: "makes the target Stunned for 2 turns", "deals 3 damage to the target". */
+function thrownEffectText(effect: Effect): string {
+  switch (effect.kind) {
+    case 'heal':
+      return `heals the target for ${effect.amount} HP`;
+    case 'damage':
+      return `deals ${effect.amount} damage to the target`;
+    case 'applyStatus':
+      return `makes the target ${effectText(effect)}`;
+    default:
+      return `${effectText(effect)} (the target's)`;
+  }
+}
+
 /** What using the item does, or `null` if it can't be used. */
 function usedText(def: ItemDef): string | null {
   const effects = def.bundle?.effects ?? [];
@@ -95,7 +109,7 @@ export default defineCodexRenderer({
           ? [
               {
                 label: 'When thrown',
-                value: `puts ${use} on the target`,
+                value: (def.bundle?.effects ?? []).map(thrownEffectText).join(', '),
                 hint: `Thrown at an enemy in sight up to ${THROW_RANGE} tiles away. It never misses and is used up.`,
                 key: true,
               },
