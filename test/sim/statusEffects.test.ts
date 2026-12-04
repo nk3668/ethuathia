@@ -473,3 +473,48 @@ describe('Control avoid resist mode on fixed seed (ETH-199)', () => {
     }
   });
 });
+
+describe('Ranged shoot through Ward and Guarded (ETH-199 + ETH-208)', () => {
+  it('routes ranged shots through Ward absorption (skipping triggers on full absorb) and Guarded redirect', () => {
+    const { state, actors } = setup([LOREKEEPER], ROOM, 19);
+    const [lore] = actors as [AiActor];
+    if (lore.stats !== undefined) lore.stats.base.accuracy = 30;
+    const target = monster(state, 'monster.gloam_rat', 4, 1);
+    const guard = monster(state, 'monster.cavern_brute', 3, 1);
+    target.actor.hp = 20;
+    if (target.stats !== undefined) target.stats.base.armor = 0;
+    if (guard.stats !== undefined) guard.stats.base.armor = 0;
+    attachBundle(state, target, WARD_THORNS.id);
+    const events: SimEventBody[] = [];
+    const emit = (e: SimEventBody) => events.push(e);
+
+    // Full Ward absorb on a ranged Sling shot skips `trigger.struck` on the target.
+    applyStatus(state, target, 'status.warded', 6, emit, 1, false, undefined, 25);
+    const loreHp = lore.actor.hp;
+    const targetHp = target.actor.hp;
+    hitTarget(state, lore, { id: 'shoot', target: target.id }, emit, events);
+    expect(events.find((e) => e.type === 'attacked')).toMatchObject({ target: target.id, damage: 0, ranged: true, weapon: 'item.sling' });
+    expect(events.some((e) => e.type === 'shieldAbsorbed')).toBe(true);
+    expect(target.actor.hp).toBe(targetHp);
+    expect(lore.actor.hp).toBe(loreHp);
+
+    // Partial Ward absorb shatters the shield and fires `trigger.struck`.
+    removeStatus(state, target, 'status.warded', emit);
+    applyStatus(state, target, 'status.warded', 6, emit, 1, false, undefined, 1);
+    hitTarget(state, lore, { id: 'shoot', target: target.id }, emit, events);
+    expect(has(target, 'status.warded')).toBe(false);
+    expect(target.actor.hp).toBeLessThan(targetHp);
+    expect(lore.actor.hp).toBe(loreHp - 1);
+
+    // Guarded redirects a ranged shot to the adjacent guard.
+    const targetHpBeforeGuard = target.actor.hp;
+    const guardHp = guard.actor.hp;
+    applyStatus(state, target, 'status.guarded', 4, emit, 1, false, guard);
+    hitTarget(state, lore, { id: 'shoot', target: target.id }, emit, events);
+    expect(events.some((e) => e.type === 'guarded' && e.actor === guard.id && e.protected === target.id && e.attacker === lore.id)).toBe(true);
+    expect(events.some((e) => e.type === 'attacked' && e.target === guard.id && e.ranged === true && e.weapon === 'item.sling')).toBe(true);
+    expect(target.actor.hp).toBe(targetHpBeforeGuard);
+    expect(guard.actor.hp).toBeLessThan(guardHp);
+    expect(checkInvariants(state)).toEqual([]);
+  });
+});
