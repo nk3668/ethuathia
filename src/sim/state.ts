@@ -221,6 +221,10 @@ export interface AdventurerPart {
   recordId?: string;
   /** The `ability.*` ids this adventurer can use (ETH-037): the class's and any granted. Absent when none. */
   abilities?: string[];
+  /** Active talent ranks (ETH-088): `talent.*` id -> positive integer rank. Absent when none. */
+  talents?: Record<string, number>;
+  /** Class Mastery levels above 40 (ETH-088), each adding +1 max HP automatically. */
+  masteryOverflow?: number;
 }
 
 /**

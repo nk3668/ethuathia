@@ -27,6 +27,7 @@ const member = (id: EntityId, name: string, alive: boolean): Snapshot['party'][n
   intent: null,
   tactics: null,
   abilities: [],
+  talents: {},
   possessed: false,
   awaitingInput: false,
 });

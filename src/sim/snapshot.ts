@@ -102,6 +102,8 @@ export interface PartyMemberView {
   tactics: TacticPicks | null;
   /** Its class abilities and where each stands (ETH-037); empty for a class with none. */
   abilities: AbilityView[];
+  /** Active talent ranks (ETH-088). Empty object when none are spent. */
+  talents: Record<string, number>;
   /** True while the player possesses it (ETH-066). */
   possessed: boolean;
   /** True when it is possessed and its turn is waiting for the player's command. */
@@ -226,6 +228,7 @@ function memberView(state: RunState, id: EntityId): PartyMemberView[] {
     intent: intent ? clonePlain(intent) : null,
     tactics: e.ai?.tactics === undefined ? null : clonePlain(e.ai.tactics),
     abilities: abilitiesOf(e).map((def) => ({ id: def.id, cooldown: cooldownLeft(e, def.id), mp: resolveAbility(state, e as ActorEntity, def).mp, triggered: def.trigger !== undefined })),
+    talents: adventurer.talents === undefined ? {} : { ...adventurer.talents },
     possessed: e.ai?.possessed === true,
     awaitingInput: e.ai?.possessed === true && actor.hp > 0 && actor.queued === undefined,
   };
