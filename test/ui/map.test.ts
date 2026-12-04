@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { FEATURES, ITEMS, TERRAIN } from '../../src/content';
-import { addEntity, createRun, moveEntity, newStatsPart, perceiveParty, placeItem, snapshot } from '../../src/sim';
+import { addEntity, applyStatus, createRun, moveEntity, newStatsPart, perceiveParty, placeItem, snapshot } from '../../src/sim';
 import type { ActorPart, RunState, Snapshot } from '../../src/sim';
 import {
   atlasLayout,
@@ -289,6 +289,33 @@ describe('scene', () => {
     expect(describeTile(snap, { x: 0, y: 0 })?.things).toEqual(['Wall']);
     expect(describeTile(snap, { x: 8, y: 2 })).toEqual({ pos: { x: 8, y: 2 }, fog: 'unknown', things: ['Unexplored'] });
     expect(describeTile(snap, { x: -1, y: 0 })).toBeNull();
+  });
+
+  it('includes active statuses on ActorView and hover inspect only when present (ETH-199)', () => {
+    const state = run();
+    const rat = addEntity(state, { def: 'monster.cave_rat', floor: 'd1', pos: { x: 3, y: 2 }, actor: { ...STATUE }, stats: newStatsPart({ hp: 5 }) });
+    perceiveParty(state);
+    const plainActor = snapshot(state).floor.actors.find((a) => a.id === rat.id);
+    expect(plainActor?.statuses).toBeUndefined();
+
+    const noop = () => undefined;
+    applyStatus(state, rat, 'status.warded', 8, noop, 1, false, undefined, 6);
+    applyStatus(state, rat, 'status.chilled', 4, noop, 1, false);
+    applyStatus(state, rat, 'status.bleeding', 5, noop, 1, false);
+    applyStatus(state, rat, 'status.bleeding', 3, noop, 1, false);
+    const snap = snapshot(state);
+    const view = snap.floor.actors.find((a) => a.id === rat.id);
+    expect(view?.statuses).toEqual([
+      { status: 'status.warded', remaining: 8, potency: 1, shield: 6 },
+      { status: 'status.chilled', remaining: 4, potency: 1 },
+      { status: 'status.bleeding', remaining: 5, potency: 1 },
+      { status: 'status.bleeding', remaining: 3, potency: 1 },
+    ]);
+    expect(describeTile(snap, { x: 3, y: 2 })?.things).toEqual([
+      'Cave rat',
+      'Statuses: Warded 6 (8), Chilled (4), Bleeding ×2 (5)',
+      'Floor',
+    ]);
   });
 
   it('draws, names and explains items lying on a tile (ETH-061)', () => {

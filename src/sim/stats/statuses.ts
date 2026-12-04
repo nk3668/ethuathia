@@ -10,10 +10,10 @@
  */
 import { DEFAULT_MAX_STACKS, STATUSES, statusGroup } from '../../content';
 import type { Emit } from '../events';
-import type { Entity, RunState } from '../state';
+import type { Entity, EntityId, RunState } from '../state';
 import { registerInvariant } from '../invariants';
 import { clampVitals, newStatsPart, statValue } from './getStat';
-import type { ActiveStatus, StatsPart } from './types';
+import type { ActiveStatus, StatsPart, StatusView } from './types';
 
 /** How an application landed: a new status, or merged into one of its group per its stacking rule. */
 export type StatusApplyMode = 'new' | 'refreshed' | 'extended' | 'stacked';
@@ -51,10 +51,15 @@ export function applyStatus(
   potency = 1,
   resistible = true,
   by?: Entity,
+  shieldAmount?: number,
 ): boolean {
   const def = STATUSES.get(statusId);
   if (!Number.isInteger(turns) || turns <= 0) throw new Error(`Status "${statusId}" needs whole turns above 0, got ${turns}`);
   if (!Number.isFinite(potency) || potency <= 0) throw new Error(`Status "${statusId}" needs a potency above 0, got ${potency}`);
+  const shield = def.shield === true ? (shieldAmount ?? Math.max(1, Math.round(potency))) : undefined;
+  if (shield !== undefined && (!Number.isInteger(shield) || shield <= 0)) {
+    throw new Error(`Shield status "${statusId}" needs whole shield above 0, got ${shield}`);
+  }
   if (entity.actor === undefined || entity.actor.hp <= 0) return false;
 
   // A status the holder is protected from (a stun right after a stun, ETH-195): nothing lands, and the log says why.
@@ -71,7 +76,14 @@ export function applyStatus(
   const group = statusGroup(def);
   const same = statuses.filter((s) => statusGroup(STATUSES.get(s.status)) === group);
   const source = by === undefined || by.id === entity.id ? undefined : { id: by.id, def: by.def };
-  const fresh: ActiveStatus = source === undefined ? { status: statusId, remaining: turns, potency } : { status: statusId, remaining: turns, potency, by: source };
+  const effectivePotency = shield === undefined ? potency : 1;
+  const fresh: ActiveStatus = {
+    status: statusId,
+    remaining: turns,
+    potency: effectivePotency,
+    ...(shield === undefined ? {} : { shield }),
+    ...(source === undefined ? {} : { by: source }),
+  };
   let mode: StatusApplyMode;
   let result: ActiveStatus;
 
@@ -92,8 +104,13 @@ export function applyStatus(
     result = fresh;
   } else {
     first.remaining = def.stacking === 'extend' ? first.remaining + turns : Math.max(first.remaining, turns);
-    if (potency > first.potency) {
-      first.potency = potency;
+    if (shield !== undefined) {
+      if (shield > (first.shield ?? 0)) {
+        first.shield = shield;
+        first.status = statusId;
+      }
+    } else if (effectivePotency > first.potency) {
+      first.potency = effectivePotency;
       first.status = statusId;
     }
     if (source !== undefined) first.by = source;
@@ -109,9 +126,38 @@ export function applyStatus(
     potency: result.potency,
     mode,
     ...(resisted > 0 ? { resisted } : {}),
+    ...(result.shield === undefined ? {} : { shield: result.shield }),
   });
   clampVitals(state, entity);
   return true;
+}
+
+/**
+ * Absorbs up to `incoming` damage across any active `shield` statuses (`status.warded`, ETH-199),
+ * emitting `shieldAbsorbed` for each shield hit and removing shields whose pool reaches 0. Returns
+ * the total damage absorbed.
+ */
+export function absorbShield(_state: RunState, entity: Entity, incoming: number, emit: Emit, source: string): number {
+  if (incoming <= 0 || entity.stats === undefined || entity.stats.statuses.length === 0) return 0;
+  let left = incoming;
+  let absorbedTotal = 0;
+  const depleted: ActiveStatus[] = [];
+  for (const s of entity.stats.statuses) {
+    if (left <= 0) break;
+    if (STATUSES.get(s.status).shield !== true || (s.shield ?? 0) <= 0) continue;
+    const pool = s.shield as number;
+    const absorbed = Math.min(left, pool);
+    const remaining = pool - absorbed;
+    s.shield = remaining;
+    left -= absorbed;
+    absorbedTotal += absorbed;
+    if (remaining <= 0) depleted.push(s);
+    emit({ type: 'shieldAbsorbed', actor: entity.id, status: s.status, amount: absorbed, remaining, source });
+  }
+  if (depleted.length > 0) {
+    entity.stats.statuses = entity.stats.statuses.filter((s) => !depleted.includes(s));
+  }
+  return absorbedTotal;
 }
 
 /**
@@ -157,6 +203,36 @@ export function tickStatuses(state: RunState, entity: Entity, emit: Emit): void 
 export function disablingStatus(entity: Entity): string | null {
   for (const s of entity.stats?.statuses ?? []) if (STATUSES.get(s.status).disables === true) return s.status;
   return null;
+}
+
+/** True while `entity` holds a status that blocks movement (`status.rooted`, ETH-199). Returns that status's id, or `null`. */
+export function immobilizingStatus(entity: Entity): string | null {
+  for (const s of entity.stats?.statuses ?? []) if (STATUSES.get(s.status).immobilizes === true) return s.status;
+  return null;
+}
+
+/** True while `entity` holds a status that blocks abilities and monster powers (`status.silenced`, ETH-199). Returns that status's id, or `null`. */
+export function silencingStatus(entity: Entity): string | null {
+  for (const s of entity.stats?.statuses ?? []) if (STATUSES.get(s.status).disables === 'abilities') return s.status;
+  return null;
+}
+
+/** Returns the guard's entity id when `entity` holds a `guards` status (`status.guarded`, ETH-199), or `null`. */
+export function guardingSource(entity: Entity): EntityId | null {
+  for (const s of entity.stats?.statuses ?? []) {
+    if (STATUSES.get(s.status).guards === true && s.by !== undefined) return s.by.id;
+  }
+  return null;
+}
+
+/** Plain-data snapshot views of `entity`'s active statuses (ETH-057, ETH-199). */
+export function statusViews(entity: Entity): StatusView[] {
+  return (entity.stats?.statuses ?? []).map((s) => ({
+    status: s.status,
+    remaining: s.remaining,
+    potency: s.potency,
+    ...(s.shield === undefined ? {} : { shield: s.shield }),
+  }));
 }
 
 /**

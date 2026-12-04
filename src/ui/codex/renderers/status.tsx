@@ -27,6 +27,8 @@ export function effectText(effect: Effect): string {
       return effect.scope === 'all' ? 'identifies all carried items' : 'identifies an item';
     case 'uncurse':
       return effect.scope === 'all' ? 'uncurses all items' : 'uncurses worn gear';
+    case 'ward':
+      return `grants Warded (${effect.amount} shield for ${effect.turns} turns)`;
   }
 }
 
@@ -60,6 +62,12 @@ function blockedByThis(def: StatusDef): StatusDef[] {
 function effectSummary(def: StatusDef): string {
   const parts: string[] = [];
   if (def.disables === true) parts.push('Loses its turns');
+  else if (def.disables === 'abilities') parts.push('Cannot use abilities or monster powers');
+  if (def.immobilizes === true) parts.push('Cannot move');
+  if (def.shield === true) parts.push('Absorbs incoming damage until broken');
+  if (def.guards === true) parts.push('Redirects blows to an adjacent guard');
+  if (def.behavior === 'taunt') parts.push('Forces focus on the taunter');
+  else if (def.behavior === 'fear') parts.push('Forces fleeing from the source');
   const blocks = blockedByThis(def);
   if (blocks.length > 0) parts.push(`Blocks ${blocks.map((s) => s.name).join(', ')}`);
   const bundle = bundleText(def.bundle);

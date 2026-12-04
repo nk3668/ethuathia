@@ -19,6 +19,14 @@ export interface AttachedBundle {
   source?: string;
 }
 
+/** A timed status as the UI shows it (party card and hover inspect). Look the def up in `STATUSES` for its name and badge. */
+export interface StatusView {
+  status: string;
+  remaining: number;
+  potency: number;
+  shield?: number;
+}
+
 /** A timed status on an actor (`src/sim/stats/statuses.ts`). */
 export interface ActiveStatus {
   /** Status def id, e.g. `status.poisoned`. */
@@ -27,6 +35,8 @@ export interface ActiveStatus {
   remaining: number;
   /** Scales the status's modifiers and trigger amounts. 1 is the def as written. */
   potency: number;
+  /** Damage absorption pool remaining on a `shield` status (`status.warded`, ETH-199). Absent on other statuses. */
+  shield?: number;
   /**
    * Who inflicted it, if someone else did (a monster's hit trigger, an ally's bolster): the latest
    * applier's id and def, so a death from it can name its source (ETH-075). Left out when unknown

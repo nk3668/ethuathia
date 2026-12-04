@@ -35,11 +35,12 @@ export interface Rule {
 /**
  * Which rule an event or memory entry is about: `own` rules are the actor's (the player's, for
  * an adventurer), indexed into `AiPart.rules`; `baseline` rules are the built-in ones checked
- * after them, indexed into `BASELINE_RULES`. `player` (index 0) is no rule at all: the player
- * chose the action, by possessing the adventurer or with a `playerAction` command (ETH-066).
+ * after them, indexed into `BASELINE_RULES`; `status` rules are status-driven monster overrides
+ * (Feared, Taunted, ETH-199) checked ahead of `own`. `player` (index 0) is no rule at all: the
+ * player chose the action, by possessing the adventurer or with a `playerAction` command (ETH-066).
  */
 export interface RuleRef {
-  set: 'own' | 'baseline' | 'player';
+  set: 'own' | 'baseline' | 'player' | 'status';
   index: number;
   /** For an `own` rule built from a tactic option, the option's id (`Rule.option`, ETH-162). */
   option?: string;

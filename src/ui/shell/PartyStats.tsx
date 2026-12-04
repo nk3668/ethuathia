@@ -24,16 +24,19 @@ export interface PartyColumnProps {
  */
 export function StatusBadges({ id }: { id: EntityId }) {
   const key = useSimStore((s) =>
-    (s.snapshot?.domains.stats.members[id]?.statuses ?? []).map((st) => `${st.status} ${st.remaining} ${st.potency}`).join('|'),
+    (s.snapshot?.domains.stats.members[id]?.statuses ?? [])
+      .map((st) => `${st.status} ${st.remaining} ${st.potency} ${st.shield ?? ''}`)
+      .join('|'),
   );
   if (key === '') return null;
   return (
     <ul className={styles.statuses} aria-label="Statuses">
       {key.split('|').map((entry, i) => {
-        const [statusId = '', remaining = '0', potency = '1'] = entry.split(' ');
+        const [statusId = '', remaining = '0', potency = '1', shieldStr = ''] = entry.split(' ');
         const def = STATUSES.has(statusId) ? STATUSES.get(statusId) : undefined;
         const name = def?.name ?? contentName(statusId);
         const turns = Number(remaining);
+        const shield = shieldStr === '' ? null : Number(shieldStr);
         return (
           <li key={`${statusId}-${i}`}>
             <Tooltip
@@ -44,6 +47,12 @@ export function StatusBadges({ id }: { id: EntityId }) {
                   {def?.harmful ? ' (harmful)' : ' (helpful)'}
                   <br />
                   {def?.description}
+                  {shield !== null && (
+                    <>
+                      <br />
+                      Absorbs {shield} more damage.
+                    </>
+                  )}
                   <br />
                   {turns} turn{turns === 1 ? '' : 's'} left.
                 </>
@@ -53,7 +62,8 @@ export function StatusBadges({ id }: { id: EntityId }) {
                 <span aria-hidden="true" style={def ? { color: def.glyph.color } : undefined}>
                   {def?.glyph.ch ?? '•'}
                 </span>{' '}
-                {name} <span className={styles.statusTurns}>{turns}</span>
+                {name}
+                {shield !== null && <> {shield}</>} <span className={styles.statusTurns}>{turns}</span>
               </span>
             </Tooltip>
           </li>

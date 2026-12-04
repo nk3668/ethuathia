@@ -58,8 +58,16 @@ export const STATS_LOG_TEXT: LogTextRecord<StatsEvent> = {
   statusApplied: {
     category: 'combat',
     text: (e, nameOf) =>
-      `${nameOf(e.actor)} is ${nameOfDef(e.status)}${potencyText(e.potency)}${APPLIED_TAIL[e.mode]} (${turnsText(e.turns)}` +
+      `${nameOf(e.actor)} is ${nameOfDef(e.status)}${potencyText(e.potency)}${APPLIED_TAIL[e.mode]} (` +
+      `${e.shield === undefined ? '' : `absorbs ${e.shield}; `}${turnsText(e.turns)}` +
       `${e.resisted === undefined ? '' : `; shrugged off ${turnsText(e.resisted)}`}).`,
+  },
+  shieldAbsorbed: {
+    category: 'combat',
+    text: (e, nameOf) =>
+      e.remaining === 0
+        ? `${nameOf(e.actor)}’s ${nameOfDef(e.status)} absorbs ${e.amount} damage and shatters.`
+        : `${nameOf(e.actor)}’s ${nameOfDef(e.status)} absorbs ${e.amount} damage (${e.remaining} left).`,
   },
   statusExpired: { category: 'combat', text: (e, nameOf) => `${nameOf(e.actor)} is no longer ${nameOfDef(e.status)}.` },
   statusResisted: {

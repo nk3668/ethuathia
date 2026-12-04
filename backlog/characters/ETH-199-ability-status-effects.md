@@ -2,7 +2,7 @@
 id: ETH-199
 title: Status effects for class abilities - over-time effects, shields, taunt, buffs, debuffs and control
 type: feature
-status: idea
+status: pending-review
 priority: P2
 milestone: M4
 epic: characters
@@ -20,8 +20,8 @@ The statuses that class abilities and talent trees need, beyond the ones that ex
 Nate (2026-12-04): more buffs, debuffs and control. The five classes' trees (ETH-200 to ETH-204) are built from these.
 
 ## Acceptance criteria
-- [ ] Spec reviewed by Nate before building (spec gate): the final list, numbers and stacking rules
-- [ ] Draft list:
+- [x] Spec reviewed by Nate before building (spec gate): the final list, numbers and stacking rules
+- [x] Draft list:
   - **Heal over time** with a set strength per source, beyond Regenerating's 1 HP a turn.
   - **Damage over time:** Burning and Bleeding.
   - **Shield / Ward:** absorbs a set amount of damage.
@@ -32,12 +32,29 @@ Nate (2026-12-04): more buffs, debuffs and control. The five classes' trees (ETH
   - **Chilled:** slowed. It may reuse the Hobbled speed rule.
   - **Attack and defense buffs and debuffs:** Weakened, Exposed (armor broken), Fortified, Inspired.
   - **Silenced:** can't use abilities. Monsters with abilities only; settle in the spec.
-- [ ] Each status has a stacking rule (refresh, stack with a cap, or the stronger wins), like the existing ones
-- [ ] Control statuses keep fights from locking up for good: a short immunity after they end, as Stunned has Steadied
-- [ ] Each one has Codex, tooltip and log text, and an icon that doesn't rely on color alone
-- [ ] Extend the cross-domain contract and property guards (`docs/ARCHITECTURE.md` §11.6) for any new `Effect` kinds
-- [ ] Sim tests with a fixed seed for each status, and for the monster AI under Taunted and Feared. T0 identity check (nothing applies them yet), so 0 hash diffs.
-- [ ] Monster statuses are visible: `ActorView` (`src/sim/snapshot.ts`) carries them, and the map's hover inspect lists them, so a player can see what a Taunted or Chilled foe is under
+- [x] Each status has a stacking rule (refresh, stack with a cap, or the stronger wins), like the existing ones
+- [x] Control statuses keep fights from locking up for good: a short immunity after they end, as Stunned has Steadied
+- [x] Each one has Codex, tooltip and log text, and an icon that doesn't rely on color alone
+- [x] Extend the cross-domain contract and property guards (`docs/ARCHITECTURE.md` §11.6) for any new `Effect` kinds
+- [x] Sim tests with a fixed seed for each status, and for the monster AI under Taunted and Feared. T0 identity check (nothing applies them yet), so 0 hash diffs.
+- [x] Monster statuses are visible: `ActorView` (`src/sim/snapshot.ts`) carries them, and the map's hover inspect lists them, so a player can see what a Taunted or Chilled foe is under
+
+## Approved spec (Nate, 2026-12-04)
+- **14 new statuses + 4 post-control immunities** (`src/content/statuses.ts`):
+  - `status.renewing` (Renewing, `refresh`): `trigger.turn_start` heal 1 scaled by potency.
+  - `status.burning` (Burning, `refresh`): `trigger.turn_start` damage 2 scaled by potency.
+  - `status.bleeding` (Bleeding, `stack` max 5): `trigger.turn_start` damage 1 scaled by potency.
+  - `status.warded` (Warded, `refresh`, `shield: true`): `{ kind: 'ward', amount, turns }` effect; absorbs damage in `strike` and `runEffect` (`damage`) via optional `ActiveStatus.shield` (no `STATE_VERSION` bump), keeps max remaining & max shield on refresh, emits `shieldAbsorbed`.
+  - `status.guarded` (Guarded, `refresh`, `guards: true`): redirects blows in `strike` before hit roll to living, same-floor, adjacent (`distance <= 1`), non-stunned `ActiveStatus.by` (no chaining; emits `guarded`).
+  - `status.taunted` (Taunted, `refresh`, `behavior: 'taunt'`): monster AI rule (`set: 'status'`) attacks/bolts/pursues `ActiveStatus.by`, waits if Rooted/unreachable; expires into `status.wary` (Wary, 4 turns).
+  - `status.feared` (Feared, `refresh`, `behavior: 'fear'`): monster AI rule (`set: 'status'`, checked before Taunted) flees `ActiveStatus.by` via `buildFleeMap` + `escapeStep`, cowers (`wait`) if cornered or Rooted; expires into `status.resolved` (Resolved, 6 turns).
+  - `status.rooted` (Rooted, `refresh`, `immobilizes: true`): blocks `move`, `swap` (either actor), `flee`, `stairs` while allowing attacks/actions; expires into `status.sure_footed` (Sure-footed, 6 turns).
+  - `status.chilled` (Chilled, `refresh`): `speed ×0.7`.
+  - `status.weakened` (Weakened, `refresh`): `damage −2` (existing `min: 0` clamp kept for T0 identity).
+  - `status.exposed` (Exposed, `stack` max 2): `armor −2` per stack (existing `min: 0` clamp kept for T0 identity; revisiting `min: 0` belongs to ETH-182).
+  - `status.fortified` (Fortified, `refresh`): `armor +2` scaled by potency.
+  - `status.inspired` (Inspired, `refresh`): `accuracy +1`, `damage +1` scaled by potency (kept separate from monster `status.emboldened`).
+  - `status.silenced` (Silenced, `refresh`, `disables: 'abilities'`): blocks monster `bolt`/`aid` and excludes silenced casters from `castersInRange` (ETH-037 wires class abilities); expires into `status.clear_voiced` (Clear-voiced, 6 turns).
 
 ## Seams with other items
 Gemini (Antigravity) builds this item and writes its spec for Nate to approve. The ability engine (ETH-037, Claude) is built at the same time, so keep to these lines:
@@ -61,3 +78,5 @@ Gemini (Antigravity) builds this item and writes its spec for Nate to approve. T
 - 2026-12-04: Created from M4 planning with Nate.
 - 2026-12-04: Assigned to Gemini (Antigravity), the first of its three M4 items (Nate). Added the seams with ETH-037 and the monster status display.
 - 2026-12-04: Nate added *Guarded* to the list (design page question 8).
+- 2026-12-04: Spec written and approved by Nate (all defaults accepted).
+- 2026-12-04: Implemented on branch `eth-199-ability-status-effects`; status `pending-review`.

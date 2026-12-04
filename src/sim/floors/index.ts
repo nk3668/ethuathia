@@ -13,7 +13,7 @@
  * trigger): depth rewards, contracts that complete on reaching a floor, run end at the exit.
  * Never import `domains.ts` or `index.ts` from this folder.
  */
-import { DRAUGHTS, FEATURE_FOUNTAIN, FEATURE_STAIRS_DOWN, FEATURE_STAIRS_UP } from '../../content';
+import { DRAUGHTS, FEATURE_FOUNTAIN, FEATURE_STAIRS_DOWN, FEATURE_STAIRS_UP, STATUSES } from '../../content';
 import type { Pos } from '../../core';
 import type { ActionRecord } from '../actions';
 import type { CommandRecord } from '../commands';
@@ -22,6 +22,7 @@ import { featureAt, moveEntity } from '../entities';
 import { registerInvariant } from '../invariants';
 import { runEffects } from '../stats/effects';
 import { grantDepthXp } from '../stats/leveling';
+import { immobilizingStatus } from '../stats/statuses';
 import type { EntityId, FloorId } from '../state';
 import {
   arrivalStairs,
@@ -186,6 +187,8 @@ export const FLOORS_ACTIONS: ActionRecord<FloorsRequest> = {
     cost: 100,
     parse: (raw) => (isDir(raw.dir) ? { id: 'stairs', dir: raw.dir } : 'The direction must be "up" or "down"'),
     validate: ({ state, actor }, { dir }) => {
+      const rooted = immobilizingStatus(actor);
+      if (rooted !== null) return `${STATUSES.get(rooted).name}: cannot take stairs`;
       const here = featureAt(state, actor.floor, actor.pos)?.feature;
       if (here?.kind !== 'stairs' || here.dir !== dir) return `There are no stairs ${dir} here`;
       if (stairsTarget(state, actor.floor, dir) === null) {

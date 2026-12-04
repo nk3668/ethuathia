@@ -38,8 +38,16 @@ export interface StatusDef extends Def {
   readonly harmful: boolean;
   /** The badge shown on the party card. */
   readonly glyph: Glyph;
-  /** While active the holder loses its turns (stun, ETH-195). The scheduler skips them; the status still ticks down. */
-  readonly disables?: true;
+  /** While active the holder loses its turns (stun, ETH-195), or cannot use abilities/powers (`'abilities'`, ETH-199). */
+  readonly disables?: true | 'abilities';
+  /** While active the holder cannot move, swap, flee or take stairs, though it can still act (`Rooted`, ETH-199). */
+  readonly immobilizes?: true;
+  /** Absorbs incoming damage from `ActiveStatus.shield` before HP drops, then breaks (`Warded`, ETH-199). */
+  readonly shield?: true;
+  /** Blows aimed at the holder redirect to its adjacent guard (`ActiveStatus.by`, `Guarded`, ETH-199). */
+  readonly guards?: true;
+  /** Monster AI override while active (`Taunted`, `Feared`, ETH-199). */
+  readonly behavior?: 'taunt' | 'fear';
   /** Applied to the holder when this status runs out by itself (not when cured): the stun's brief immunity. */
   readonly then?: { readonly status: string; readonly turns: number };
   /** Status ids that stop this one from being applied while they are active. */
@@ -61,7 +69,11 @@ export const STATUS_KIND: ContentKind<StatusDef> = {
     maxStacks: positiveInt.optional(),
     harmful: z.boolean(),
     glyph: glyphSchema,
-    disables: z.literal(true).optional(),
+    disables: z.union([z.literal(true), z.literal('abilities')]).optional(),
+    immobilizes: z.literal(true).optional(),
+    shield: z.literal(true).optional(),
+    guards: z.literal(true).optional(),
+    behavior: z.enum(['taunt', 'fear']).optional(),
     then: z.strictObject({ status: idSchema('status'), turns: positiveInt }).optional(),
     blockedBy: z.array(idSchema('status')).min(1).optional(),
   }),
@@ -218,4 +230,250 @@ export const STATUS_HOBBLED = defineStatus({
   stacking: 'refresh',
   harmful: true,
   glyph: { ch: '~', color: '#6b5a8a' },
+});
+
+// ---------------------------------------------------------------------------------------------
+// Class ability statuses (ETH-199)
+
+/** Potency-scaled heal over time (e.g. Spring Rain at potency 2 heals 2 HP/turn), separate from Regenerating. */
+export const STATUS_RENEWING = defineStatus({
+  id: 'status.renewing',
+  name: 'Renewing',
+  description:
+    'Soothing magic mends wounds each turn: heals 1 HP at turn start (scaled by the caster’s power). Reapplying refreshes the duration and keeps the stronger strength.',
+  hint: 'A steady tide of mending that closes cuts beat by beat.',
+  tags: ['buff'],
+  bundle: { triggers: [{ on: 'trigger.turn_start', effects: [{ kind: 'heal', amount: 1 }] }] },
+  stacking: 'refresh',
+  harmful: false,
+  glyph: { ch: '+', color: '#6fcf97' },
+});
+
+export const STATUS_BURNING = defineStatus({
+  id: 'status.burning',
+  name: 'Burning',
+  description: 'Wreathed in stubborn flame: loses 2 HP at the start of each turn. Reapplying refreshes the duration.',
+  hint: 'Fierce sparks that keep biting until they burn out.',
+  tags: ['debuff'],
+  bundle: { triggers: [{ on: 'trigger.turn_start', effects: [{ kind: 'damage', amount: 2 }] }] },
+  stacking: 'refresh',
+  harmful: true,
+  glyph: { ch: '^', color: '#f08040' },
+});
+
+export const STATUS_BLEEDING = defineStatus({
+  id: 'status.bleeding',
+  name: 'Bleeding',
+  description: 'Open wounds drain strength: loses 1 HP at the start of each turn. Each fresh cut stacks, up to 5.',
+  hint: 'A ragged gash that worsens with every fresh strike.',
+  tags: ['debuff'],
+  bundle: { triggers: [{ on: 'trigger.turn_start', effects: [{ kind: 'damage', amount: 1 }] }] },
+  stacking: 'stack',
+  maxStacks: 5,
+  harmful: true,
+  glyph: { ch: '%', color: '#d9534f' },
+});
+
+export const STATUS_WARDED = defineStatus({
+  id: 'status.warded',
+  name: 'Warded',
+  description: 'Sheathed in a protective barrier that absorbs incoming damage before HP falls, shattering once spent. Reapplying keeps the stronger barrier and longer duration.',
+  hint: 'A shimmering shell that drinks the first blows.',
+  tags: ['buff'],
+  bundle: {},
+  stacking: 'refresh',
+  harmful: false,
+  glyph: { ch: 'O', color: '#6fb7e8' },
+  shield: true,
+});
+
+export const STATUS_GUARDED = defineStatus({
+  id: 'status.guarded',
+  name: 'Guarded',
+  description: 'Covered by a stalwart companion: blows aimed at this adventurer strike the adjacent guard instead.',
+  hint: 'A heavy shield raised across an ally’s blind side.',
+  tags: ['buff'],
+  bundle: {},
+  stacking: 'refresh',
+  harmful: false,
+  glyph: { ch: ']', color: '#8fb8de' },
+  guards: true,
+});
+
+export const STATUS_TAUNTED = defineStatus({
+  id: 'status.taunted',
+  name: 'Taunted',
+  description:
+    'Baited into tunnel vision: attacks and pursues only the taunter while it lives. When it wears off the target becomes Wary for 4 turns and cannot be taunted again at once.',
+  hint: 'Blind fury aimed at a single foe.',
+  tags: ['debuff'],
+  bundle: {},
+  stacking: 'refresh',
+  harmful: true,
+  glyph: { ch: '!', color: '#e86a4a' },
+  behavior: 'taunt',
+  then: { status: 'status.wary', turns: 4 },
+  blockedBy: ['status.wary'],
+});
+
+export const STATUS_WARY = defineStatus({
+  id: 'status.wary',
+  name: 'Wary',
+  description: 'On guard against provocation: cannot be Taunted for a few turns. Other statuses still land.',
+  hint: 'Cool-headed enough not to fall for the same jeer twice.',
+  tags: [],
+  bundle: {},
+  stacking: 'refresh',
+  harmful: false,
+  glyph: { ch: '=', color: '#9fb4c7' },
+});
+
+export const STATUS_FEARED = defineStatus({
+  id: 'status.feared',
+  name: 'Feared',
+  description:
+    'Driven by panic: flees from what terrified it and cowers if cornered. When it wears off the target becomes Resolved for 6 turns and cannot be feared again at once.',
+  hint: 'Cold terror that scatters discipline.',
+  tags: ['debuff'],
+  bundle: {},
+  stacking: 'refresh',
+  harmful: true,
+  glyph: { ch: '?', color: '#c988e8' },
+  behavior: 'fear',
+  then: { status: 'status.resolved', turns: 6 },
+  blockedBy: ['status.resolved'],
+});
+
+export const STATUS_RESOLVED = defineStatus({
+  id: 'status.resolved',
+  name: 'Resolved',
+  description: 'Steeled after shaking off fear: cannot be Feared again for a few turns. Other statuses still land.',
+  hint: 'Breath steadied, nerves hardened against terror.',
+  tags: [],
+  bundle: {},
+  stacking: 'refresh',
+  harmful: false,
+  glyph: { ch: '=', color: '#9fb4c7' },
+});
+
+export const STATUS_ROOTED = defineStatus({
+  id: 'status.rooted',
+  name: 'Rooted',
+  description:
+    'Pinned in place: cannot move, swap places, flee or take stairs, though it can still fight and act from its tile. When it wears off the target becomes Sure-footed for 6 turns.',
+  hint: 'Something holds the boots fast to the stone.',
+  tags: ['debuff'],
+  bundle: {},
+  stacking: 'refresh',
+  harmful: true,
+  glyph: { ch: '#', color: '#8c6d46' },
+  immobilizes: true,
+  then: { status: 'status.sure_footed', turns: 6 },
+  blockedBy: ['status.sure_footed'],
+});
+
+export const STATUS_SURE_FOOTED = defineStatus({
+  id: 'status.sure_footed',
+  name: 'Sure-footed',
+  description: 'Freed from binding snares: cannot be Rooted again for a few turns. Other statuses still land.',
+  hint: 'Light-footed and watching the ground ahead.',
+  tags: [],
+  bundle: {},
+  stacking: 'refresh',
+  harmful: false,
+  glyph: { ch: '=', color: '#9fb4c7' },
+});
+
+export const STATUS_CHILLED = defineStatus({
+  id: 'status.chilled',
+  name: 'Chilled',
+  description: 'Numbed by biting cold: acts more slowly (speed ×0.7). Reapplying refreshes the duration.',
+  hint: 'Frost creeping up the limbs, slowing every stride.',
+  tags: ['debuff'],
+  bundle: { modifiers: [{ stat: 'speed', op: 'mul', value: 0.7 }] },
+  stacking: 'refresh',
+  harmful: true,
+  glyph: { ch: '*', color: '#85d6ff' },
+});
+
+export const STATUS_WEAKENED = defineStatus({
+  id: 'status.weakened',
+  name: 'Weakened',
+  description: 'Sapped of force: deals 2 less damage with attacks. Reapplying refreshes the duration.',
+  hint: 'Arms grown heavy so every swing lands dull.',
+  tags: ['debuff'],
+  bundle: { modifiers: [{ stat: 'damage', op: 'add', value: -2 }] },
+  stacking: 'refresh',
+  harmful: true,
+  glyph: { ch: '-', color: '#c48a6b' },
+});
+
+export const STATUS_EXPOSED = defineStatus({
+  id: 'status.exposed',
+  name: 'Exposed',
+  description: 'Guard and armor battered open: −2 armor per stack, up to 2 stacks.',
+  hint: 'A cracked plate or open stance begging for another blow.',
+  tags: ['debuff'],
+  bundle: { modifiers: [{ stat: 'armor', op: 'add', value: -2 }] },
+  stacking: 'stack',
+  maxStacks: 2,
+  harmful: true,
+  glyph: { ch: '/', color: '#e3706b' },
+});
+
+export const STATUS_FORTIFIED = defineStatus({
+  id: 'status.fortified',
+  name: 'Fortified',
+  description: 'Braced behind raised guard: +2 armor (scaled by potency). Reapplying refreshes the duration.',
+  hint: 'Shoulders set and shield locked tight.',
+  tags: ['buff'],
+  bundle: { modifiers: [{ stat: 'armor', op: 'add', value: 2 }] },
+  stacking: 'refresh',
+  harmful: false,
+  glyph: { ch: '[', color: '#a8c7e0' },
+});
+
+export const STATUS_INSPIRED = defineStatus({
+  id: 'status.inspired',
+  name: 'Inspired',
+  description: 'Rallied in battle: +1 accuracy and +1 damage (scaled by potency). Reapplying refreshes the duration.',
+  hint: 'A battle cry that sharpens aim and stroke alike.',
+  tags: ['buff'],
+  bundle: {
+    modifiers: [
+      { stat: 'accuracy', op: 'add', value: 1 },
+      { stat: 'damage', op: 'add', value: 1 },
+    ],
+  },
+  stacking: 'refresh',
+  harmful: false,
+  glyph: { ch: '^', color: '#f0c94d' },
+});
+
+export const STATUS_SILENCED = defineStatus({
+  id: 'status.silenced',
+  name: 'Silenced',
+  description:
+    'Voice and focus choked off: cannot use abilities or monster powers. When it wears off the target becomes Clear-voiced for 6 turns and cannot be silenced again at once.',
+  hint: 'A hush that snaps chants and incantations in the throat.',
+  tags: ['debuff'],
+  bundle: {},
+  stacking: 'refresh',
+  harmful: true,
+  glyph: { ch: 'x', color: '#9a8ec2' },
+  disables: 'abilities',
+  then: { status: 'status.clear_voiced', turns: 6 },
+  blockedBy: ['status.clear_voiced'],
+});
+
+export const STATUS_CLEAR_VOICED = defineStatus({
+  id: 'status.clear_voiced',
+  name: 'Clear-voiced',
+  description: 'Recovered from silence: cannot be Silenced again for a few turns. Other statuses still land.',
+  hint: 'Throat cleared, words and focus ringing true.',
+  tags: [],
+  bundle: {},
+  stacking: 'refresh',
+  harmful: false,
+  glyph: { ch: '=', color: '#9fb4c7' },
 });

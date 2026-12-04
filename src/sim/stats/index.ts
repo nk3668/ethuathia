@@ -40,9 +40,9 @@ import {
   toRunModifier,
 } from './runModifiers';
 import type { RunModifier, RunModifierConfig, RunModifierEvent } from './runModifiers';
-import { applyStatus, tickStatuses } from './statuses';
+import { applyStatus, statusViews, tickStatuses } from './statuses';
 import type { StatusApplyMode } from './statuses';
-import type { BundleSource, StatProvider, StatResult, StatsPart, TriggerKindDef } from './types';
+import type { BundleSource, StatProvider, StatResult, StatsPart, StatusView, TriggerKindDef } from './types';
 
 export { BASE_SIGHT_RADIUS, isStatId, SKILL_CAP, SKILL_STAT_IDS, STAT_IDS, STAT_INFO, STAT_REFS, STATUS_RESIST_CAP } from './statIds';
 export type { StatId, StatInfo } from './statIds';
@@ -63,7 +63,19 @@ export {
 export { combatValue, exactText, roundedText } from './combatValue';
 export { baseSourceId, groupLabel, groupStatParts } from './groupParts';
 export type { StatPartGroup } from './groupParts';
-export { applyStatus, disablingStatus, ensureStats, removeStatus, resistedTurns, tickStatuses } from './statuses';
+export {
+  absorbShield,
+  applyStatus,
+  disablingStatus,
+  ensureStats,
+  guardingSource,
+  immobilizingStatus,
+  removeStatus,
+  resistedTurns,
+  silencingStatus,
+  statusViews,
+  tickStatuses,
+} from './statuses';
 export type { StatusApplyMode } from './statuses';
 export { fireTrigger, MAX_TRIGGER_DEPTH, runEffect, runEffects } from './effects';
 export { attachBundle, detachBundles } from './bundles';
@@ -151,7 +163,11 @@ export type StatsEvent =
       mode: StatusApplyMode;
       /** Turns of a harmful status shrugged off by status resistance (ETH-081); left out when none. */
       resisted?: number;
+      /** Initial or refreshed shield absorb pool (`status.warded`, ETH-199); left out on non-shield statuses. */
+      shield?: number;
     }
+  /** A shield status absorbed `amount` damage, leaving `remaining` (0 when it shatters, ETH-199). */
+  | { type: 'shieldAbsorbed'; actor: EntityId; status: string; amount: number; remaining: number; source: string }
   /** A status ran out of turns. */
   | { type: 'statusExpired'; actor: EntityId; status: string }
   /** A status was taken off early (a cure). */
@@ -185,13 +201,6 @@ export interface StatsState {
   runModifiers: RunModifier[];
   /** Whether the config's modifiers have been announced (`runModifierAdded` with `atStart`, on the first turn). */
   runModifiersAnnounced: boolean;
-}
-
-/** A timed status as the party card shows it. Look the def up in `STATUSES` for its name and badge. */
-export interface StatusView {
-  status: string;
-  remaining: number;
-  potency: number;
 }
 
 /** One party member's stats for the UI. */
@@ -306,7 +315,7 @@ export function statsSnapshot({ state }: SnapshotCtx): StatsSnapshot {
     const entity = state.entities[id];
     if (entity?.actor === undefined) continue;
     members[id] = {
-      statuses: (entity.stats?.statuses ?? []).map((s) => ({ status: s.status, remaining: s.remaining, potency: s.potency })),
+      statuses: statusViews(entity),
       stats: getStats(state, entity),
       attributes: getAttributes(entity),
       level: levelView(entity),
@@ -430,11 +439,19 @@ registerInvariant('stats.parts', (state) => {
       if (!hasBundle(b.bundle)) problems.push(`entity ${entity.id} has unknown bundle "${b.bundle}"`);
     }
     for (const s of stats.statuses) {
-      if (!STATUSES.has(s.status)) problems.push(`entity ${entity.id} has unknown status "${s.status}"`);
+      const known = STATUSES.has(s.status);
+      if (!known) problems.push(`entity ${entity.id} has unknown status "${s.status}"`);
       if (!Number.isInteger(s.remaining) || s.remaining <= 0) {
         problems.push(`entity ${entity.id} has status "${s.status}" with ${s.remaining} turns left`);
       }
       if (!Number.isFinite(s.potency) || s.potency <= 0) problems.push(`entity ${entity.id} has status "${s.status}" at potency ${s.potency}`);
+      if (known && STATUSES.get(s.status).shield === true) {
+        if (typeof s.shield !== 'number' || !Number.isInteger(s.shield) || s.shield <= 0) {
+          problems.push(`entity ${entity.id} has shield status "${s.status}" with shield ${String(s.shield)}`);
+        }
+      } else if (s.shield !== undefined) {
+        problems.push(`entity ${entity.id} has non-shield status "${s.status}" with shield ${String(s.shield)}`);
+      }
     }
     for (const [attribute, value] of Object.entries(stats.attributes ?? {})) {
       if (!isAttributeId(attribute)) problems.push(`entity ${entity.id} has points in unknown attribute "${attribute}"`);
