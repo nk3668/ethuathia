@@ -40,6 +40,8 @@ import type { OmenSelection } from '../../src/content';
 import type { Profile } from '../../src/meta';
 import { CONDITIONS, RULE_ACTIONS } from '../../src/sim';
 import type { AdventurerConfig, Rule, RunConfig } from '../../src/sim';
+import { setupTactics } from './tactics';
+import type { TacticsOptions } from './tactics';
 
 /**
  * Party turns a run may take before it is stopped. A lone adventurer takes about 200–300 party
@@ -65,15 +67,22 @@ export function headlessParty(size: number, classId: string = CLASS_VANGUARD.id,
   return NAMES.slice(0, size).map((name) => ({ name, classId, raceId }));
 }
 
+/** A party whose member `i` has class `classIds[i]` (`--classes`, ETH-165), all of one race (the Human unless given). */
+export function mixedParty(classIds: readonly string[], raceId: string = RACE_HUMAN.id): AdventurerConfig[] {
+  return classIds.map((classId, i) => ({ name: NAMES[i] ?? `Recruit ${i + 1}`, classId, raceId }));
+}
+
 /**
  * The party options for `size` adventurers: the Prepare screen's random recruits with `recruits`
- * (ETH-178), else one shared class and race (`headlessParty`). Shared by `--party-sweep` and a plain run.
+ * (ETH-178), the first `size` of a fixed class list with `classes` (ETH-165), else one shared class
+ * and race (`headlessParty`). Shared by the sweeps and a plain run.
  */
 export function partyOptions(
   size: number,
-  who: { classId?: string | null; raceId?: string | null; recruits?: boolean },
-): Pick<HeadlessOptions, 'party' | 'recruits' | 'partySize'> {
+  who: { classId?: string | null; raceId?: string | null; recruits?: boolean; classes?: readonly string[] | null },
+): Pick<HeadlessOptions, 'party' | 'recruits' | 'partySize' | 'mixed'> {
   if (who.recruits === true) return { recruits: true, partySize: size };
+  if (who.classes != null) return { party: mixedParty(who.classes.slice(0, size), who.raceId ?? undefined), mixed: true };
   return { party: headlessParty(size, who.classId ?? undefined, who.raceId ?? undefined) };
 }
 
@@ -111,7 +120,7 @@ export const CAUTIOUS_RULES: readonly Rule[] = [
   { condition: { id: 'cond.hurt_no_healing', params: { below: 75 } }, action: { id: 'act.drink_fountain' }, enabled: true },
 ];
 
-export interface HeadlessOptions {
+export interface HeadlessOptions extends TacticsOptions {
   /** Party turns before giving up on the run. Default `DEFAULT_TURN_CAP`. */
   cap?: number;
   /** Default: `headlessParty(partySize(profile))` (one adventurer when `fresh` with no upgrades). */
@@ -120,10 +129,6 @@ export interface HeadlessOptions {
   depth?: number;
   /** The contracts the run takes on. Default `HEADLESS_CONTRACTS` (or profile's `chosenContracts` when upgraded). */
   contracts?: string[];
-  /** The party stance every adventurer starts with (`--stance`, ETH-071). Default Steady. */
-  stance?: string;
-  /** The party formation every adventurer starts with (`--formation`, ETH-151). Default Stick together. */
-  formation?: string;
   /** Meta-progression preset (`fresh` or `progressed`). Default `'fresh'`. */
   preset?: HeadlessPreset;
   /** Explicit upgrade node ids to apply via `meta` helpers. */
@@ -142,10 +147,8 @@ export interface HeadlessOptions {
   recruits?: boolean;
   /** The party size for `recruits`. Default: the profile's party size. */
   partySize?: number;
-  /** One habit (`tactic.*`) every adventurer carries (`--habit`, ETH-194). Default none. */
-  habit?: string;
-  /** The role (`tactic.*`) every adventurer plays (`--role`, ETH-195). Default: each class's own. */
-  role?: string;
+  /** Report the per-class breakdown for an explicit mixed party (`--classes`, ETH-165); `recruits` always does. */
+  mixed?: boolean;
 }
 
 /** The contracts a headless run takes on by default (ETH-024): Recover the relic, the Prepare default. */
@@ -258,17 +261,13 @@ export function buildHeadlessConfig(options: HeadlessOptions = {}, seed = 0): Ru
   const stamped = useStamps
     ? baseParty.map((m) => (m.stamp !== undefined || !CLASSES.has(m.classId) ? m : { ...m, stamp: CLASSES.get(m.classId).stamp }))
     : baseParty;
-  const withHabit =
-    options.habit === undefined ? stamped : stamped.map((m) => ({ ...m, tactics: { ...m.tactics, habits: [options.habit as string] } }));
-  const party =
-    options.role === undefined ? withHabit : withHabit.map((m) => ({ ...m, tactics: { ...m.tactics, role: options.role as string } }));
+  const setup = setupTactics(stamped, options, profile);
 
   const config: RunConfig = {
-    party,
+    party: setup.party,
     contracts: [...contracts],
-    ...(options.stance === undefined && options.formation === undefined
-      ? {}
-      : { tactics: { ...(options.stance === undefined ? {} : { stance: options.stance }), ...(options.formation === undefined ? {} : { formation: options.formation }) } }),
+    ...(setup.tactics === undefined ? {} : { tactics: setup.tactics }),
+    ...(setup.habitSlots === undefined ? {} : { habitSlots: setup.habitSlots }),
     ...(options.depth === undefined ? {} : { depth: options.depth }),
     ...(options.omens === undefined || options.omens.length === 0 ? {} : { omens: options.omens.map((o) => ({ ...o })) }),
     ...(partyBundles.length === 0 ? {} : { partyBundles }),

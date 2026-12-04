@@ -30,6 +30,8 @@ import type {
 } from '../../src/sim';
 import { buildHeadlessConfig, DEFAULT_TURN_CAP, resolveHeadlessRules } from './config';
 import type { HeadlessOptions } from './config';
+import { TacticsTracker } from './tacticsMetrics';
+import type { TacticsMetrics } from './tacticsMetrics';
 
 /**
  * How one seed's run went.
@@ -119,6 +121,10 @@ export interface SeedResult {
   moments?: number;
   /** Class Mastery XP the run banked, summed over its classes (ETH-087). Only for runs that ended. */
   masteryXp?: number;
+  /** What the tactics did (ETH-165): option hits, fleeing, control, isolated deaths. Missing from reports before it. */
+  tactics?: TacticsMetrics;
+  /** A turn-cap run that ended with exactly one adventurer alive, of a party of two or more (ETH-165). */
+  loneSurvivor?: true;
   /** Each party member, for a mixed party (`--recruits`, ETH-178). Absent for a uniform party. */
   members?: MemberResult[];
   /** Class Mastery XP the run banked per class (ETH-178), with `members`; empty until the run ended. */
@@ -212,6 +218,7 @@ export function runSeed(seed: number, options: HeadlessOptions = {}): SeedResult
   let steps = 0;
   let items = 0;
   let snap = runner.snapshot();
+  const tactics = new TacticsTracker(snap);
 
   let kills = 0;
   let deaths = 0;
@@ -229,6 +236,7 @@ export function runSeed(seed: number, options: HeadlessOptions = {}): SeedResult
 
   while (steps < cap) {
     const { events, progressed } = runner.step();
+    tactics.record(events, snap);
     for (const e of events) {
       if (e.type === 'floorEntered' && !reached.has(e.depth)) reached.set(e.depth, e.turn);
       if (e.type === 'turnedBack') turnedBack ??= e.turn;
@@ -321,7 +329,9 @@ export function runSeed(seed: number, options: HeadlessOptions = {}): SeedResult
     convertedTrophies: runner.report()?.result.converted?.trophies ?? 0,
     itemTrophies: itemTrophiesOf(runner.report()),
     ...masteryOf(runner.report()),
-    ...(options.recruits === true ? mixedOf(runner.report(), roster, fallen) : {}),
+    tactics: tactics.result(),
+    ...(outcome === 'cap' && roster.length > 1 && snap.party.filter((m) => m.alive).length === 1 ? { loneSurvivor: true as const } : {}),
+    ...(options.recruits === true || options.mixed === true ? mixedOf(runner.report(), roster, fallen) : {}),
   };
 }
 

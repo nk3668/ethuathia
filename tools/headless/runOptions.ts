@@ -1,0 +1,89 @@
+/**
+ * The `HeadlessOptions` a command line asks for, for one party size. One place for the plain run,
+ * `--party-sweep` and `--tactics-sweep`, so a flag (a stance, a loadout, a habit) can never reach
+ * one and be dropped by another.
+ */
+import type { OmenSelection } from '../../src/content';
+import { partyOptions } from './config';
+import type { HeadlessOptions, HeadlessPreset, HeadlessRulesPreset } from './config';
+import type { TacticsMode } from './tactics';
+
+/** The parts of `SimArgs` a run is built from. */
+export interface RunArgs {
+  cap: number;
+  preset: HeadlessPreset;
+  upgrades: string[];
+  optIns: boolean;
+  rules: HeadlessRulesPreset;
+  classId: string | null;
+  raceId: string | null;
+  recruits: boolean;
+  classes: string[] | null;
+  contract: string | null;
+  omens: OmenSelection[];
+  tactics: TacticsMode;
+  loadout: string | null;
+  stance: string | null;
+  formation: string | null;
+  role: string | null;
+  range: string | null;
+  focus: string | null;
+  habits: string[];
+  habitSlots: number | null;
+}
+
+/** The tactics flags alone, as options (nothing for a flag left at its default). */
+export function tacticsOptionsOf(args: Pick<RunArgs, 'tactics' | 'loadout' | 'stance' | 'formation' | 'role' | 'range' | 'focus' | 'habits' | 'habitSlots'>): HeadlessOptions {
+  return {
+    ...(args.tactics === 'none' ? { tactics: 'none' as const } : {}),
+    ...(args.loadout === null ? {} : { loadout: args.loadout }),
+    ...(args.stance === null ? {} : { stance: args.stance }),
+    ...(args.formation === null ? {} : { formation: args.formation }),
+    ...(args.role === null ? {} : { role: args.role }),
+    ...(args.range === null ? {} : { range: args.range }),
+    ...(args.focus === null ? {} : { focus: args.focus }),
+    ...(args.habits.length === 0 ? {} : { habits: args.habits }),
+    ...(args.habitSlots === null ? {} : { habitSlots: args.habitSlots }),
+  };
+}
+
+/** The options for a run of `size` adventurers. */
+export function runOptionsOf(args: RunArgs, size: number): HeadlessOptions {
+  return {
+    cap: args.cap,
+    ...partyOptions(size, args),
+    preset: args.preset,
+    upgrades: args.upgrades,
+    optIns: args.optIns,
+    rules: args.rules,
+    ...(args.contract === null ? {} : { contracts: [args.contract] }),
+    ...tacticsOptionsOf(args),
+    ...(args.omens.length === 0 ? {} : { omens: args.omens }),
+  };
+}
+
+/** `RunArgs` with everything but the preset, upgrades, rules and cap optional (tests and other callers leave the rest at its default). */
+export type PartialRunArgs = Pick<RunArgs, 'cap' | 'preset' | 'upgrades' | 'rules'> & Partial<Omit<RunArgs, 'cap' | 'preset' | 'upgrades' | 'rules'>>;
+
+/** Fills in the defaults of a `PartialRunArgs`. */
+export function completeRunArgs(args: PartialRunArgs): RunArgs {
+  return {
+    optIns: true,
+    classId: null,
+    raceId: null,
+    recruits: false,
+    classes: null,
+    contract: null,
+    omens: [],
+    tactics: 'defaults',
+    loadout: null,
+    stance: null,
+    formation: null,
+    role: null,
+    range: null,
+    focus: null,
+    habits: [],
+    habitSlots: null,
+    ...args,
+  };
+}

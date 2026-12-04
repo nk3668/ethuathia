@@ -7,6 +7,8 @@ import { DEFAULT_TURN_CAP, MAX_PARTY } from './config';
 import { summarizeMixed } from './mixed';
 import type { MixedSummary } from './mixed';
 import type { Outcome, SeedResult } from './runner';
+import { summarizeTactics } from './tacticsMetrics';
+import type { TacticsSummary } from './tacticsMetrics';
 
 /** Why a seed needs a look, or `null` if it went fine. */
 export function flagReason(result: SeedResult, cap = DEFAULT_TURN_CAP): string | null {
@@ -16,6 +18,7 @@ export function flagReason(result: SeedResult, cap = DEFAULT_TURN_CAP): string |
   if (result.outcome === 'idle') reasons.push(`settled on ${where} with no way further down`);
   if (result.outcome === 'early') reasons.push(`ended (${result.end ?? '?'}) on turn ${result.runTurns ?? result.turns} without reaching the bottom (${where})`);
   if (result.outcome === 'stalled') reasons.push(`stalled on turn ${result.turns}: nobody could act`);
+  if (result.loneSurvivor === true) reasons.push('lone survivor: one adventurer left alive at the turn cap');
   const { count, firstTurn } = result.stuck;
   if (count > 0) reasons.push(`stuck detection fired ${count} time${count === 1 ? '' : 's'} (first on turn ${firstTurn})`);
   return reasons.length === 0 ? null : reasons.join('; ');
@@ -143,6 +146,8 @@ export interface ReportSummary {
   masteryXpMean: number | null;
   /** Per-class and per-race breakdown; only when the party was mixed (`--recruits`, ETH-178). */
   mixed?: MixedSummary;
+  /** What the tactics did (ETH-165); only when the runs carry the counts. */
+  tactics?: TacticsSummary;
 }
 
 const avg = (xs: readonly number[]): number | null => (xs.length === 0 ? null : xs.reduce((a, b) => a + b, 0) / xs.length);
@@ -184,6 +189,7 @@ export function summarizeReport(results: readonly SeedResult[]): ReportSummary {
   }
   const banked = results.map(bankedRenown).filter((n): n is number => n !== null);
   const mixed = summarizeMixed(results);
+  const tactics = summarizeTactics(results);
 
   return {
     runs,
@@ -236,6 +242,7 @@ export function summarizeReport(results: readonly SeedResult[]): ReportSummary {
     masteryXpWinMedian: median(results.flatMap((r) => (r.end === 'victory' && r.masteryXp !== undefined ? [r.masteryXp] : []))),
     masteryXpMean: avg(results.flatMap((r) => (r.masteryXp === undefined ? [] : [r.masteryXp]))),
     ...(mixed === undefined ? {} : { mixed }),
+    ...(tactics === undefined ? {} : { tactics }),
   };
 }
 

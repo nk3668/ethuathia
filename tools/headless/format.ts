@@ -4,6 +4,7 @@
 import { RUN_OUTCOMES, TURNS_PER_SECOND } from '../../src/sim';
 import { DEFAULT_TURN_CAP, MAX_PARTY } from './config';
 import { formatMixed } from './mixed';
+import { formatTactics } from './tacticsMetrics';
 import type { SeedResult } from './runner';
 import { flagReason, PARTY_SWEEP_MIN_RATIO, partySweepWarnings, percent, summarizeReport } from './summary';
 import type { PartySweepRow } from './summary';
@@ -103,6 +104,7 @@ export function formatReport(results: readonly SeedResult[], cap = DEFAULT_TURN_
           : `\nTrophies banked per run: mean ${s.trophiesBankedMean.toFixed(1)}, ${s.trophiesPerHour1x.toFixed(1)}/hr at 1x.`);
 
   const mixedText = formatMixed(s.mixed);
+  const tacticsText = formatTactics(s.tactics);
 
   const flagged = results.flatMap((r) => {
     const reason = flagReason(r, cap);
@@ -125,6 +127,7 @@ export function formatReport(results: readonly SeedResult[], cap = DEFAULT_TURN_
     ...(renownLine === '' ? [] : [renownLine]),
     ...(masteryLine === '' ? [] : [masteryLine]),
     ...(mixedText === '' ? [] : [mixedText]),
+    ...(tacticsText === '' ? [] : [tacticsText]),
     flagged.length === 0 ? 'Flagged seeds: none.' : `Flagged seeds:\n${flagged.join('\n')}`,
   ].join('\n');
 }

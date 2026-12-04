@@ -2,9 +2,9 @@
  * Command-line argument parsing and usage help for `tools/sim.ts` (and `int` helper shared with `tools/run-soak.ts`).
  */
 import { parseArgs } from 'node:util';
-import { CLASSES, CONTRACTS, maxOmenRank, OMENS, RACES } from '../../src/content';
+import { CLASSES, CONTRACTS, MAX_HABITS, maxOmenRank, OMENS, RACES } from '../../src/content';
 import type { OmenSelection } from '../../src/content';
-import { partySize } from '../../src/meta';
+import { habitSlotsOf, partySize } from '../../src/meta';
 import {
   buildHeadlessProfile,
   DEFAULT_TURN_CAP,
@@ -16,7 +16,8 @@ import {
 } from './config';
 import type { HeadlessPreset, HeadlessRulesPreset } from './config';
 import { PARTY_SWEEP_MIN_RATIO } from './summary';
-import { parseTacticOption } from './tacticsArgs';
+import { parseClassList, parseHabits, parseLoadout, parseTacticOption, parseTacticsMode } from './tacticsArgs';
+import type { TacticsMode } from './tactics';
 
 export interface SimArgs {
   /** Run party sizes 1 to `MAX_PARTY` and check the win-rate ordering (`--party-sweep`, ETH-145). */
@@ -48,10 +49,24 @@ export interface SimArgs {
   formation: string | null;
   /** Field the Prepare screen's random party per seed (`--recruits`, ETH-178); `party` is its size. */
   recruits: boolean;
-  /** The one habit every adventurer carries (`--habit`, ETH-194); null is none. */
-  habit: string | null;
+  /** The habits every adventurer carries (`--habit ID,ID,...`, ETH-194); empty is none. */
+  habits: string[];
   /** The role every adventurer plays (`--role`, ETH-195); null is each class's own. */
   role: string | null;
+  /** The range every adventurer plays (`--range`, ETH-165); null is each class's own. */
+  range: string | null;
+  /** The focus every adventurer plays (`--focus`, ETH-165); null is each class's own. */
+  focus: string | null;
+  /** Habit slots for the run (`--habit-slots`, ETH-165); null is the profile's (1 to start). */
+  habitSlots: number | null;
+  /** `none`: the plain baseline AI; `defaults`: each class's default build (`--tactics`, ETH-165). */
+  tactics: TacticsMode;
+  /** A shipped loadout the party fields (`--loadout`, ETH-165); null is none. */
+  loadout: string | null;
+  /** A fixed mixed party, member *i* being class *i* (`--classes`, ETH-165); null is one shared class. */
+  classes: string[] | null;
+  /** Run one line per tactics configuration (`--tactics-sweep`, ETH-165). */
+  tacticsSweep: boolean;
   /** Worker threads to run seeds on (`--jobs`); 1 is a serial run. Doesn't change the results. */
   jobs: number;
   /** Write the report as JSON to this file (`--json`). */
@@ -65,8 +80,10 @@ export interface SimArgs {
 
 export const USAGE = `Usage: npm run sim -- [--seeds N] [--from S] [--cap T] [--party P]
                       [--preset fresh|progressed] [--upgrades id1,id2,...] [--rules baseline|cautious] [--opt-ins on|off]
-                      [--class ID | --race ID | --recruits] [--contract ID] [--stance ID] [--formation ID] [--habit ID] [--role ID] [--omens id:rank,...]
-                      [--party-sweep] [--pacing] [--jobs N] [--json FILE] [--compare REF | --baseline FILE]
+                      [--class ID | --race ID | --recruits] [--contract ID] [--omens id:rank,...]
+                      [--classes ID,ID,...] [--tactics none|defaults] [--loadout ID] [--stance ID] [--formation ID]
+                      [--role ID] [--range ID] [--focus ID] [--habit ID,ID,...] [--habit-slots N]
+                      [--party-sweep] [--tactics-sweep] [--pacing] [--jobs N] [--json FILE] [--compare REF | --baseline FILE]
 
 Runs N seeded runs headlessly, each until the party settles on the bottom floor or the cap is
 hit, and reports per seed the turns taken, the depth reached, how much of the last floor was
@@ -89,12 +106,34 @@ above the bottom or trigger stuck detection are listed at the end.
   --formation ID          the party formation every adventurer starts with, e.g. loose or tactic.spread_out (default stick_together)
   --omens ID:RANK,...     Omens switched on, each at a rank, e.g. deep_surge:3,omen.cursed_hoards:2 (default none). They need
                           not be unlocked in the town, so a sweep can measure one in isolation
-  --habit ID              give every adventurer one habit, e.g. treasure_hunter or tactic.treasure_hunter (default none)
+  --classes ID,ID,...     field a fixed mixed party: member i is class i, e.g. vanguard,lorekeeper,reaver,outrider. The
+                          list's length is the party size (--party must agree), and the report adds the per-class
+                          breakdown (not with --class or --recruits; --race still applies to every member)
+
+Tactics (named on the command line they need not be unlocked in the Library, so one option can be measured alone):
+  --tactics MODE          defaults (each class's default build, the default) or none (every adventurer plays the neutral
+                          picks with no habits: the plain baseline AI)
+  --loadout ID            field a shipped loadout, e.g. bold or loadout.bold: its stance, formation and slot i for party
+                          member i, applied the way the Prepare screen does (options it skips are printed above the report).
+                          The per-axis flags below override it
+  --stance ID             the party stance every adventurer starts with, e.g. delve or tactic.delve (default steady)
+  --formation ID          the party formation every adventurer starts with, e.g. loose or tactic.spread_out (default stick_together)
   --role ID               give every adventurer one role, e.g. controller or tactic.controller (default: each class's own)
+  --range ID              give every adventurer one range, e.g. back_line (default: each class's own)
+  --focus ID              give every adventurer one focus, e.g. strongest (default: each class's own)
+  --habit ID,ID,...       give every adventurer these habits, e.g. treasure_hunter or tactic.treasure_hunter,finisher (default none).
+                          At most the habit slots; two exclusive habits are an error
+  --habit-slots N         habit slots for the run, 1 to ${MAX_HABITS} (default: the profile's, 1 to start), so a sweep can try
+                          2 or 3 habits without buying the slot nodes
+  --tactics-sweep         run one line per tactics configuration on the same seeds, party and preset: --tactics none, the
+                          class defaults, each shipped loadout, each stance and each formation, with win rate, depth,
+                          deaths, stuck and turn-cap runs, return-trip deaths and the win-rate change against the class
+                          defaults. With --party-sweep it runs the configuration x party size grid as one table. Not with
+                          --tactics, --loadout, --stance or --formation, nor with --compare, --baseline or --json
   --recruits              field the party the Prepare screen gives a new player: random recruits from the
                           available classes and races, drawn from each seed (--party sets the size), and add
                           a per-class and per-race breakdown to the report (not with --class or --race)
-  --party-sweep           run party sizes 1 to ${MAX_PARTY} on the same seeds and preset, print win rate and
+  --party-sweep           run party sizes 1 to ${MAX_PARTY} (or 1 to the --classes length) on the same seeds and preset, print win rate and
                           level per size, and warn when win rate does not rise with party size or party
                           ${MAX_PARTY} wins less than ${PARTY_SWEEP_MIN_RATIO}x as often as solo (--party is ignored; not with
                           --compare, --baseline or --json)
@@ -186,7 +225,14 @@ export function parseSimArgs(argv: readonly string[]): SimArgs {
       omens: { type: 'string' },
       recruits: { type: 'boolean' },
       habit: { type: 'string' },
+      'habit-slots': { type: 'string' },
       role: { type: 'string' },
+      range: { type: 'string' },
+      focus: { type: 'string' },
+      tactics: { type: 'string' },
+      loadout: { type: 'string' },
+      classes: { type: 'string' },
+      'tactics-sweep': { type: 'boolean' },
       'party-sweep': { type: 'boolean' },
       pacing: { type: 'boolean' },
       jobs: { type: 'string' },
@@ -208,11 +254,19 @@ export function parseSimArgs(argv: readonly string[]): SimArgs {
   const upgrades = parseUpgradeList(values.upgrades);
   const rules = parseRulesPreset(values.rules);
   const profile = buildHeadlessProfile(preset, upgrades);
+  const classes = parseClassList(values.classes);
+  if (classes !== null) {
+    if (values.class !== undefined || values.recruits === true) throw new Error('--classes names each member\'s class, so it can not be combined with --class or --recruits');
+    if (values.party !== undefined && int('--party', values.party, 1, 1, MAX_PARTY) !== classes.length) {
+      throw new Error(`--classes names ${classes.length} classes, so the party has ${classes.length} members, not --party ${values.party}`);
+    }
+  }
+  const habitSlots = values['habit-slots'] === undefined ? null : int('--habit-slots', values['habit-slots'], 1, 1, MAX_HABITS);
   return {
     seeds: int('--seeds', values.seeds, 10, 1),
     from: int('--from', values.from, 1, 0),
     cap: int('--cap', values.cap, DEFAULT_TURN_CAP, 1),
-    party: int('--party', values.party, partySize(profile), 1, MAX_PARTY),
+    party: classes?.length ?? int('--party', values.party, partySize(profile), 1, MAX_PARTY),
     preset,
     upgrades,
     optIns: parseOnOff('--opt-ins', values['opt-ins']),
@@ -224,8 +278,15 @@ export function parseSimArgs(argv: readonly string[]): SimArgs {
     formation: parseTacticOption('--formation', 'formation', values.formation),
     omens: parseOmens(values.omens),
     recruits: values.recruits ?? false,
-    habit: parseTacticOption('--habit', 'habit', values.habit),
+    habits: parseHabits(values.habit, habitSlots ?? habitSlotsOf(profile)),
+    habitSlots,
     role: parseTacticOption('--role', 'role', values.role),
+    range: parseTacticOption('--range', 'range', values.range),
+    focus: parseTacticOption('--focus', 'focus', values.focus),
+    tactics: parseTacticsMode(values.tactics),
+    loadout: parseLoadout(values.loadout),
+    classes,
+    tacticsSweep: values['tactics-sweep'] ?? false,
     partySweep: values['party-sweep'] ?? false,
     pacing: values.pacing ?? false,
     jobs: int('--jobs', values.jobs, defaultJobs(), 1, MAX_JOBS),

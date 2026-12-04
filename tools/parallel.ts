@@ -6,8 +6,8 @@
  * `--jobs N` give identical reports. `jobs <= 1` runs serially in this thread.
  */
 import { Worker } from 'node:worker_threads';
-import { formatPartySweep, MAX_PARTY, partyOptions, partySweepRow, runSeeds } from './headless';
-import type { HeadlessOptions, SeedResult, SimArgs } from './headless';
+import { formatPartySweep, completeRunArgs, formatTacticsSweep, MAX_PARTY, partySweepRow, runOptionsOf, runSeeds, sweepConfigs, tacticsSweepRow, withDeltas } from './headless';
+import type { HeadlessOptions, PartialRunArgs, SeedResult, SimArgs } from './headless';
 
 interface Reply {
   seed: number;
@@ -60,29 +60,36 @@ export async function runSeedsParallel(
   return results;
 }
 
+/** The party sizes a sweep covers: 1 to `MAX_PARTY`, or 1 to the length of a fixed `--classes` list. */
+export function sweepSizes(args: { classes?: readonly string[] | null }): number[] {
+  const top = args.classes?.length ?? MAX_PARTY;
+  return Array.from({ length: top }, (_, i) => i + 1);
+}
+
+/** The arguments a sweep reads: what a run needs, plus the seeds and workers. */
+export type SweepArgs = PartialRunArgs & Pick<SimArgs, 'from' | 'seeds' | 'jobs'>;
+
 /** `--party-sweep`: runs party sizes 1 to `MAX_PARTY` on the pool, one size after another, and returns the table text. */
-export async function runPartySweep(
-  args: Pick<SimArgs, 'from' | 'seeds' | 'cap' | 'preset' | 'upgrades' | 'rules' | 'jobs'> &
-    Partial<Pick<SimArgs, 'classId' | 'raceId' | 'recruits' | 'optIns' | 'omens' | 'contract'>>,
-): Promise<string> {
+export async function runPartySweep(args: SweepArgs): Promise<string> {
   const rows = [];
-  for (let size = 1; size <= MAX_PARTY; size++) {
-    const results = await runSeedsParallel(
-      args.from,
-      args.seeds,
-      {
-        cap: args.cap,
-        ...partyOptions(size, args),
-        preset: args.preset,
-        upgrades: args.upgrades,
-        rules: args.rules,
-        ...(args.optIns === false ? { optIns: false } : {}),
-        ...(args.contract !== undefined && args.contract !== null ? { contracts: [args.contract] } : {}),
-        ...(args.omens !== undefined && args.omens.length > 0 ? { omens: args.omens } : {}),
-      },
-      args.jobs,
-    );
+  for (const size of sweepSizes(args)) {
+    const results = await runSeedsParallel(args.from, args.seeds, runOptionsOf(completeRunArgs(args), size), args.jobs);
     rows.push(partySweepRow(size, results));
   }
   return formatPartySweep(rows);
+}
+
+/**
+ * `--tactics-sweep`: runs each tactics configuration (`sweepConfigs`) on the same seeds at each of
+ * `sizes`, and returns the table text. The per-axis flags (a role, a habit) hold on every line.
+ */
+export async function runTacticsSweep(args: SweepArgs, sizes: readonly number[]): Promise<string> {
+  const rows = [];
+  for (const size of sizes) {
+    for (const config of sweepConfigs()) {
+      const results = await runSeedsParallel(args.from, args.seeds, { ...runOptionsOf(completeRunArgs(args), size), ...config.options }, args.jobs);
+      rows.push(tacticsSweepRow(config.label, size, results));
+    }
+  }
+  return formatTacticsSweep(withDeltas(rows), sizes.length > 1);
 }
