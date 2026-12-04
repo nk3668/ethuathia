@@ -102,8 +102,9 @@ export {
   teaserClasses,
   teaserRaces,
 } from './prepare/available';
-export { BASE_PARTY_SIZE, MAX_PARTY_SIZE, ownsStamps, partySize, RANDOM_PICK, recruitName, TEASER_CHANCE } from './prepare/party';
+export { BASE_PARTY_SIZE, MAX_PARTY_SIZE, ownsStamps, partySize, RANDOM_PICK, recruitName, TEASER_CHANCE, withoutTactics } from './prepare/party';
 export type { PartyChoice, RecruitPick } from './prepare/party';
+export { availableTactics, isTacticAvailable, playablePicks } from './prepare/tacticPicks';
 export { chosenDungeon } from './prepare/dungeon';
 export type { DungeonChoice } from './prepare/dungeon';
 export { availableContracts, BASE_CONTRACT_SLOTS, chosenContracts, contractSlots, lockedBuildingQuests } from './prepare/contracts';

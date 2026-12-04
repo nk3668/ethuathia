@@ -11,7 +11,7 @@ import type { Profile, RunChoiceKey, RunChoices } from '../../meta';
 /** The screen's columns, in the order the decisions are made (CLAUDE.md §2). */
 export const PREPARE_COLUMNS = [
   { id: 'party', label: 'Party' },
-  { id: 'loadout', label: 'Loadout & rules' },
+  { id: 'loadout', label: 'Loadout & tactics' },
   { id: 'risk', label: 'Where & how hard' },
 ] as const;
 

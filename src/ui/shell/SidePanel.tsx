@@ -4,6 +4,7 @@ import { CodexTab } from '../codex/CodexPanel';
 import { Button, Panel, Tabs } from '../kit';
 import type { TabItem } from '../kit';
 import { StatsPanel } from '../stats/StatsPanel';
+import { TacticsPanel } from '../tactics/TacticsPanel';
 import { isSideTab, SIDE_TABS, useUiStore } from '../stores/uiStore';
 import type { SideTab } from '../stores/uiStore';
 import { TownPanel } from '../town/TownPanel';
@@ -13,7 +14,7 @@ import styles from './SidePanel.module.css';
 
 /** Each tab's label and, until its feature lands, a line saying when it will. */
 const TAB_INFO: Readonly<Record<SideTab, { label: string; empty?: string }>> = {
-  rules: { label: 'Rules', empty: 'Behavior rules arrive in M3.' },
+  tactics: { label: 'Tactics' },
   town: { label: 'Town' },
   codex: { label: 'Codex' },
   graveyard: { label: 'Graveyard', empty: 'No one has fallen yet.' },
@@ -23,6 +24,7 @@ const TAB_INFO: Readonly<Record<SideTab, { label: string; empty?: string }>> = {
 
 /** Tabs whose feature has landed: one line per tab. The rest show their `empty` line. */
 const TAB_CONTENT: Partial<Record<SideTab, ReactNode>> = {
+  tactics: <TacticsPanel />,
   town: <TownPanel />,
   codex: <CodexTab />,
   stats: <StatsPanel />,
@@ -40,7 +42,7 @@ const ITEMS: TabItem[] = SIDE_TABS.map((id) => ({
   content: TAB_CONTENT[id] ?? <p className={styles.empty}>{TAB_INFO[id].empty}</p>,
 }));
 
-/** The tabbed side panel: Rules, Town, Codex, Graveyard, Stats and Options. */
+/** The tabbed side panel: Tactics, Town, Codex, Graveyard, Stats and Options. */
 export function SidePanel({ className }: { className?: string }) {
   const tab = useUiStore((s) => s.tab);
   const openTab = useUiStore((s) => s.openTab);

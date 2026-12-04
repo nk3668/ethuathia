@@ -40,6 +40,19 @@
   gap: var(--space-2);
 }
 
+/* The name and, after it, the role (ETH-196). */
+.who {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+}
+
+.role {
+  margin-inline-start: var(--space-1);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
 /* The name doubles as the select toggle. */
 .name {
   display: inline-flex;

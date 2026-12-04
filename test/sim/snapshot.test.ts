@@ -85,6 +85,14 @@ describe('snapshot', () => {
         mp: 5,
         maxMp: 5,
         intent: null,
+        tactics: {
+          stance: 'tactic.steady',
+          formation: 'tactic.stick_together',
+          role: 'tactic.tank',
+          range: 'tactic.front_line',
+          focus: 'tactic.protect_allies',
+          habits: [],
+        },
         possessed: false,
         awaitingInput: false,
       },
@@ -92,6 +100,19 @@ describe('snapshot', () => {
     step(state, []);
     const snap = snapshot(state);
     expect(snap.party[0]?.intent).toMatchObject({ rule: { set: 'baseline' }, action: 'act.explore', goal: { x: 5, y: 1 } });
+  });
+
+  it('shows the tactics picks and the habit slots of the run (ETH-196)', () => {
+    const state = createRun({ ...CONFIG, habitSlots: 2 }, 1);
+    const hero = state.party[0] as EntityId;
+    expect(snapshot(state).habitSlots).toBe(2);
+    step(state, [{ type: 'setTactics', actor: hero, role: 'tactic.healer' }]);
+    const snap = snapshot(state);
+    expect(snap.party[0]?.tactics?.role).toBe('tactic.healer');
+    // The snapshot's picks are a copy: changing them never changes the run.
+    (snap.party[0]?.tactics?.habits as string[]).push('tactic.curious');
+    expect(getEntity(state, hero).ai?.tactics?.habits).toEqual([]);
+    expect(snapshot(createRun(CONFIG, 1)).habitSlots).toBe(3);
   });
 
   it('keeps remembered tiles but takes them out of view once the party leaves', () => {

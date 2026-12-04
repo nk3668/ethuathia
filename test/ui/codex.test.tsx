@@ -417,7 +417,7 @@ describe('CodexModal', () => {
   it('makes the narrow SideDrawer inert behind the Codex modal and restores it on close', async () => {
     setNarrow(true);
     const user = userEvent.setup();
-    useUiStore.setState({ drawerOpen: false, codexOpen: false, tab: 'rules' });
+    useUiStore.setState({ drawerOpen: false, codexOpen: false, tab: 'tactics' });
     render(<AppShell />);
 
     await user.click(screen.getByRole('button', { name: /Panels/ }));

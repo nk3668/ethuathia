@@ -162,6 +162,7 @@ export function startRun(
   // (an option the content dropped) are ignored, so the class's default build applies. A build
   // with more habits than the profile has slots keeps its first ones (`fitHabits`).
   const withPicks = (member: AdventurerConfig, id: string): AdventurerConfig => {
+    if (member.tactics !== undefined) return member; // the Prepare screen's own picks (ETH-196) win over the record's
     const tactics = adventurers.records[id]?.tactics;
     if (tactics === undefined || picksProblems(tactics).length > 0) return member;
     return { ...member, tactics: fitHabits({ ...tactics, habits: [...tactics.habits] }, built.habitSlots ?? tactics.habits.length).picks };
