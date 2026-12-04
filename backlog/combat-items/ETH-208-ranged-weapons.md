@@ -29,7 +29,7 @@ Nate (2026-12-04): "Backline on the first floor or level 1 need to have somethin
 - [ ] **Up close:** a ranged weapon still works against an adjacent foe, at a penalty set in the spec (default: a point-blank shot at −2 accuracy). Back line and Keep away step back first when they can. No weapon swapping in this item.
 - [ ] **The AI shoots** with no per-weapon code: an adventurer wielding a ranged weapon shoots a foe in range, picked by their Focus. Back line, Keep away and Close support hold their distance and shoot. The trace and log say why ("Mira shoots the gloam rat (Back line)").
 - [ ] **Auto-equip** (`compareGear`, `evaluateUpgrade`, `src/sim/items/equipment.ts`) never trades a ranged weapon for a melee one, or the reverse, on raw stats. It keeps the kind that fits the adventurer's Range pick (Back line and Keep away: ranged; Front line: melee; Close support and neutral: what they hold), and the trace explains it.
-- [ ] **Kits:** the Back-line classes start with a ranged weapon (`ClassDef.kit`, ETH-176). The default to confirm in the spec: the **Lorekeeper** wields a sling instead of its staff (the staff's +2 MP moves to its trinket, so it keeps its MP), and the **Outrider** a shortbow instead of its knife. The Smithy's Tier-1 kit upgrades (ETH-188) get a ranged piece to match. Ranged weapons also appear in the dungeon from floor 1, so an off-class Back-line pick can arm itself.
+- [ ] **Kits:** the Back-line classes carry a ranged and a melee weapon (`ClassDef.kit`, ETH-176) and wield the one their Range pick wants (see Spec, sections 5 and 6): the **Lorekeeper** a sling and its staff (Back line, so the sling; its MP comes from Wits and the trinket and is unchanged), and the **Outrider** a shortbow and its knife (neutral, so the knife until the player picks Back line or Keep away). The Smithy's Tier-1 kit upgrades (ETH-188) give both the melee and the ranged piece a Tier-1 version. Ranged weapons also appear in the dungeon from floor 1, so an off-class Back-line pick can arm itself.
 - [ ] Party cards, the pack and the Prepare preview show a ranged weapon's range and that it is two-handed. Codex, tooltip and log text for the types, the two-handed rule and every new item.
 - [ ] Sim tests with a fixed seed and a hand-built map: Back line shoots and holds distance, a point-blank shot takes the penalty, no shot through walls, a two-handed bow unequips the shield, and auto-equip keeps a bow on a Back-line adventurer. T0 identity check with the kits unchanged (new items unowned), so 0 hash diffs apart from any version bump; a 20-seed smoke run with the kits on, recording the class spread.
 
@@ -38,13 +38,25 @@ Nate (2026-12-04): "Backline on the first floor or level 1 need to have somethin
 - **ETH-035** (proficiencies) adds sling and bow proficiencies and aptitudes for the new types.
 - **ETH-205:** the Outrider's *Aimed Shot* uses the equipped bow, so it builds on this item.
 - **ETH-038** may move the Outrider's default range to Back line once it carries a bow.
+- **ETH-205:** the Outrider's *Aimed Shot* needs the bow in hand, and the neutral Outrider wields its knife, so ETH-038 should settle the Outrider's default range before ETH-205 is tuned.
 - **ETH-037** abilities can name "uses the wielded weapon" for their damage; keep the shot's damage roll reusable.
 
-## Spec (draft for Nate)
+## Spec (approved by Nate with changes, 2026-12-04)
 
 Written 2026-12-04 from the code on `main` (a90665b). Numbers use a Human at level 1 (every attribute +1) against floor-1 foes. Rolls: hit chance 0.7 + 0.05 × (accuracy − evasion), clamped 5–95%; damage 1–3 plus the `damage` stat, minus armor, at least 1; `damage` and `accuracy` are rounded to whole numbers in combat. A weapon's `scalesWith` attribute replaces Brawn in the damage formula: (attribute − 3) × 0.2. Accuracy is (Finesse − 5) × 0.3 plus gear.
 
 > **Correction to the item and the design page.** The Ashwood staff has no MP: its bundle is Damage +1, Evasion +1. The Lorekeeper's MP comes from Wits, and its Hearthstone amulet (the trinket) already carries +2 MP. The "+2 MP" only appears when the Smithy's *Enchant* kit perk puts the staff at +1 (the Channeled base enchantment). So there is no MP to move: the Lorekeeper's level-1 MP (13) is unchanged by the swap. What it loses is that Smithy bonus (question 4).
+
+### Spec decisions (Nate, 2026-12-04)
+1. Point-blank is −2 accuracy only.
+2. The Outrider stays neutral; ETH-038 decides its default range.
+3. The AI never drops a shield for a two-handed bow; a sling is how a shield-bearer arms itself.
+4. A +1 sling is Honed, not Channeled: accepted for the Lorekeeper, noted for ETH-146.
+5. The Ironshod staff and Trail dirk become loot (weight 0.3, from floor 3).
+6. The starting numbers in section 1 stand; tuning is at the capstone.
+7. Range is Chebyshev and creatures in the line of fire do not block.
+8. **Carry both, wield by Range pick** (Nate's change): kits hold a ranged and a melee weapon; Back line and Keep away wield the ranged one, Front line and Close support (and neutral) the melee one; the swap is an `equip` on the adventurer's next decision, never made by the AI on its own mid-fight; spare kit weapons are never dropped or sold. Sections 5 and 6 are rewritten for it.
+9. An `attack` by a ranged wielder resolves as a point-blank shot (kept; to be confirmed in the PR).
 
 ### 1. Base types and numbers
 New fields on `GearTypeInfo`: `range?: number` (tiles; its presence means "ranged weapon") and `twoHanded?: true`. Both new gear types are main hand and `scalesWith: 'finesse'`. Range belongs to the type; an item cannot change it. A shot is also limited by sight (8 by default; the Gloom Omen shortens it), so the effective range is min(range, sight).
@@ -76,7 +88,7 @@ So a bow in good Finesse hands is a little better than the knife at range and ab
 - **Equipping a bow over a shield** (`equip`, `src/sim/items/actions.ts`): the shield goes to the pack and an `unequipped` event for the off hand is emitted before the `equipped` one. If the shield is cursed, `validate` refuses ("the cursed X in your off hand can't be removed").
 - **Equipping a shield while a two-hander is wielded:** `validate` refuses with "the Shortbow takes both hands: take it off first". It never swaps the bow out silently.
 - **Invariant** (`src/sim/items/index.ts`): a worn two-handed main-hand weapon with anything in the off hand is a problem line. `kitProblems` also rejects a kit that pairs a two-hander with an off-hand item.
-- **Auto-equip** (`evaluateUpgrade`, `equipment.ts`): the AI never takes a two-hander while an off-hand item is worn (held note: "keeps its shield"), and never takes a shield while wielding one (slot `null`). Taking a bow over a shield is a possessed or manual choice. A one-handed sling always fits, which is how a shield-bearer with a Back-line pick arms itself.
+- **Auto-equip** (`evaluateUpgrade`, `equipment.ts`): the AI never takes a two-hander while an off-hand item is worn, and never takes a shield while wielding one. Taking a bow over a shield is a possessed or manual choice. A one-handed sling always fits, which is how a shield-bearer with a Back-line pick arms itself.
 
 ### 3. The shot action
 - **Request:** `{ id: 'shoot', target: EntityId }` (`ShootRequest` in new `src/sim/combat/shoot.ts`, added to `CombatRequest`). Energy cost 100, the same as `attack`.
@@ -96,22 +108,22 @@ No per-weapon code: one rule action reads "does the main-hand item's type have a
 - **Monsters:** unchanged. `shoot` is refused for them (no weapon).
 - The flee rule sits above shooting, so a fleeing adventurer runs as today.
 
-### 5. Auto-equip by Range pick
-Lives in `evaluateUpgrade` (`src/sim/items/equipment.ts`), which `upgradeSlot` and `bestUpgrade` both use, as a "kind" check before `cmp` for the main hand. A weapon's kind is `ranged` (its type has a `range`) or `melee`. The wielder's preference comes from its Range pick's `engage` (`engageDistance`): Back line (4) and Keep away (6) prefer ranged; Front line (1) and Close support (2) hold what they have.
-- Candidate and worn weapon are the same kind: the existing `compareGear` decides.
-- Candidate is melee, worn is ranged: never.
-- Candidate is ranged, worn is melee: only for engage ≥ 4, and then regardless of raw stats (kind outweighs stats). The melee weapon stays in the pack. A melee weapon never replaces a ranged one, so there is no swap loop.
-- Candidate is ranged and nothing is wielded: an upgrade, as today.
-- The held note and `gate` text name the rule ("Back line: keeps its Sling over the hatchet").
-It reads only the def and the Range option, never hidden properties, so the secrecy guards are unaffected.
-- **Note on "Front line: melee":** the item says a Front line pick keeps melee. The Outrider's default is neutral, which is Front line, and it will start with a bow. This spec reads the rule as "never adopts ranged": a Front line holder of a ranged weapon keeps it. Question 2.
+### 5. Wield by Range pick (replaces "auto-equip by pick")
+An adventurer may carry a ranged and a melee weapon and wields the kind its Range pick wants. The pick's `engage` decides: Back line (4) and Keep away (6) want **ranged**; Front line (1) and Close support (2) want **melee** (neutral is Front line). An actor with no picks (a monster, a hand-built test actor) wants nothing and never changes kind.
+- **Where:** `evaluateUpgrade` (`src/sim/items/equipment.ts`), which `upgradeSlot`, `bestUpgrade` and so `act.equip_upgrade` already use. The swap is therefore an ordinary `equip` action, logged and traced: "Mira takes up her sling (Back line)". The equip rule sits in the baseline's loot block, after fighting and shooting, so the AI never swaps with a foe adjacent or a shot available, and never on its own initiative: a swap is only wanted when the pick (or a found weapon) makes the wielded kind the wrong one. A pick changed mid-fight takes effect at the first decision with no foe to hit or shoot.
+- **Rule for the main hand:** let *wanted* = the pick's kind if the pack holds a wieldable weapon of it, else the kind already wielded. A pack weapon qualifies only if its kind is *wanted*. Of a different kind from the wielded one it qualifies unconditionally (the kind is chosen by the pick, not by stats). Of the same kind, the existing `compareGear` decides, as before. A same-kind upgrade is held back while a swap is pending, so the two never flap.
+- **Wieldable:** not known-cursed, and a two-hander only with the off hand empty. Unidentified found weapons keep the existing gain-versus-margin gate, which a cross-kind swap rarely passes, so a found unidentified bow waits for an identify.
+- **Shield rule:** a two-hander is never taken over a worn shield, and a shield is never taken over a worn two-hander.
+- **No flap:** Back line to Front line to Back line swaps twice, each time on the player's change. Nothing swaps without a change in the pick, the pack or the off hand.
+- **Spare kit weapons:** `droppableIndices` and the drop candidates skip kit-marked gear, so an overloaded adventurer never drops its spare kit weapon. Sale (`isKitItem`) and salvage already skip kit items.
 
 ### 6. Kits and loot
-- **Lorekeeper:** `kit: ['item.sling', 'item.quilted_jerkin']`; `kitUpgrade.weapon: 'item.stitched_sling'`. The Ashwood staff stays in the loot table as a rare find.
-- **Outrider:** `kit: ['item.shortbow', 'item.soft_boots']`; `kitUpgrade.weapon: 'item.recurve_shortbow'`.
-- **Smithy Tier-1 piece:** the Artisan Implements node (`upgrade.artisan_implements`) already swaps each class's main hand for its `kitUpgrade.weapon`, so the ranged piece is that field. Its description text (staff to ironshod staff, knife to trail dirk) is rewritten. The Ironshod staff and Trail dirk lose their only source; they get a loot entry (weight 0.3, from floor 3) so the ETH-143 reachability check still passes (question 5).
-- **Smithy Enchant perk:** a +1 sling or bow takes the weapon category's Honed (+1 Damage), since slings and bows have no base enchantment of their own. The Lorekeeper no longer gets +2 Max MP from it (question 4).
-- **Loot:** sling and shortbow with `loot: { weight: 1 }` (floor 1 and up), the weight of the cudgel and the knife (the hatchet is 1.5; most other gear 0.5). No new table. They roll enchantment and curses like any weapon.
+- **Kit:** may hold at most one ranged and one melee main-hand weapon (`kitProblems`); the others must fit different slots as before. At run start `giveKit` wears the one the adventurer's starting Range pick wants (`KitExtras.wield`, worked out in `createRun` from the picks) and puts the other in the pack, kit-marked. The Smithy `enchant` and Forge Stamp perks apply to the worn weapon.
+- **Lorekeeper:** `kit: ['item.sling', 'item.ashwood_staff', 'item.quilted_jerkin']`. Back line, so it starts with the sling.
+- **Outrider:** `kit: ['item.shortbow', 'item.skinning_knife', 'item.soft_boots']`. Neutral, so it starts with the knife and carries the bow.
+- **`kitUpgrade`:** `weapon` is the melee piece's Tier-1 version (as today), and a new optional `ranged` is the ranged piece's. A class with a ranged kit weapon needs both (`smithyKitProblems`). Lorekeeper: `weapon: item.ironshod_staff`, `ranged: item.stitched_sling`. Outrider: `weapon: item.trail_dirk`, `ranged: item.recurve_shortbow`. The `tier` start perk with piece `weapon` swaps both main-hand pieces, so Artisan Implements stays true: its text says "a staff becomes an ironshod staff and a sling a stitched sling, a knife a trail dirk and a shortbow a recurve shortbow".
+- **Smithy Enchant perk:** worn weapon only. A +1 sling is Honed (+1 damage) where the staff was Channeled (+2 MP): accepted (Nate); noted for ETH-146.
+- **Loot:** sling and shortbow weight 1 from floor 1; Stitched sling and Recurve shortbow, Ironshod staff and Trail dirk weight 0.3 from floor 3. They roll enchantment and curses like any weapon. A found bow stays in the pack of a Front-line adventurer and is wielded if the pick becomes Back line (never over a shield).
 
 ### 7. UI and text
 No colour alone: every ranged cue is words, and any glyph or tag ("2H") is paired with text.
@@ -133,10 +145,10 @@ Sim tests, fixed seed, hand-built map (new `test/sim/rangedWeapons.test.ts`, plu
 2. Point-blank: the same foe adjacent takes a shot at −2 accuracy (assert the hit chance used, and the log wording).
 3. No shot through a wall or a closed door, none beyond range or sight; a shot passes over a creature in between.
 4. A shortbow over a shield moves the shield to the pack; a shield cannot go on over a bow; a cursed shield blocks the bow; the invariant catches a hand-built violation.
-5. Auto-equip: Back line adopts a found sling over its melee weapon and never trades a ranged weapon for a better melee one; Front line keeps its bow; no flapping.
+5. Wield by pick: the Range pick changes mid-run and the adventurer swaps on its next decision (an `equip`, traced); Front line keeps a found bow in the pack; no swap with a foe adjacent; no flapping; the spare kit weapon is never dropped.
 6. Focus picks the shot target (Weakest; Casters with a fallback note).
 7. A possessed `attack` bump and `shoot` give the same result as the AI's with the same seed.
-8. Kit tests: the Lorekeeper wields the sling with 13 MP at level 1 (unchanged); the Tier-1 swap gives the stitched sling and the recurve bow; content validation rejects a two-hander kit with a shield.
+8. Kit tests: the Lorekeeper wields the sling (staff in the pack) with 13 MP at level 1 (unchanged); the neutral Outrider wields the knife; the Tier-1 swap gives both Tier-1 pieces; content validation rejects a two-hander kit with a shield.
 9. Update the tests that name the staff and knife as kit: `test/meta/smithyKit.test.ts`, `test/sim/starterClasses.test.ts`, `test/sim/weaponScaling.test.ts`.
 
 **T0 and smoke (`DIFFICULTY_PHILOSOPHY.md` §9):** built in two commits so the identity check means something.
@@ -166,15 +178,8 @@ Then `npm run check`.
 
 No file is expected to pass 400 lines except those already past it; `equipment.ts` nears it, and `index.ts` must stay at or below 590.
 
-### 11. Open questions for Nate
-1. **Point-blank penalty:** −2 accuracy (recommended; it cuts a bow's hit chance by 10 points and leaves its damage, so it is about equal to a knife up close). Alternative: also −1 damage. Recommend −2 accuracy only.
-2. **Front line with a bow** (the Outrider's neutral default): it shoots what comes into range and fires point-blank when adjacent, and is not forced to a melee weapon. Alternative: set the Outrider's default range to Back line now (ETH-038 may do it later). Recommend leaving it neutral here and deciding in ETH-038, since the Outrider is also the Scout.
-3. **A shield-bearer and a found bow:** the AI never takes a two-hander over a shield; a one-handed sling is the route. Alternative: let a Back-line pick drop the shield. Recommend the first (no silent armor loss).
-4. **Lorekeeper and the Smithy Enchant perk:** the staff never had MP; the Enchant perk gave +2 Max MP (Channeled), and a sling gets Honed (+1 damage) instead. Options: (a) accept it; (b) give slings and bows their own base enchantment (say +1 Accuracy); (c) give the Lorekeeper's trinket more. Recommend (a) now and a note for the capstone.
-5. **Orphaned Tier-1 items** (Ironshod staff, Trail dirk): give them a loot entry (recommended, from floor 3, weight 0.3) rather than delete them, or keep them for the Mistcaller (ETH-198).
-6. **Starting numbers** in section 1 (sling +1/+1 range 4, bow +2/0 range 6): tuned at the capstone.
-7. **`attack` by a ranged wielder resolves as a point-blank shot** (recommended: one path, and possession works unchanged) versus a melee bash with the bow. Recommend the shot.
-8. **Range counts tiles Chebyshev and creatures in the line of fire do not block** (as with bolts). Alternative: a creature in between blocks the shot. Recommend the bolt rule.
+### 11. Open questions
+All eight were answered by Nate (see Spec decisions). Choices the spec did not cover are recorded in the Log.
 
 ## Notes
 - A sidearm (a melee weapon carried in the pack and swapped in when a foe closes) is a possible later habit; it is out of scope here.
