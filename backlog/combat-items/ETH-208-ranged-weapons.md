@@ -2,7 +2,7 @@
 id: ETH-208
 title: Ranged weapons - slings and bows in the main hand, and a shot the Back line uses from the first floor
 type: feature
-status: idea
+status: in-progress
 priority: P1
 milestone: M4
 epic: combat-items
@@ -47,3 +47,4 @@ Nate (2026-12-04): "Backline on the first floor or level 1 need to have somethin
 ## Log
 - 2026-12-04: Created from Nate's request during M4 planning. P1 and in wave 1, since the Back line needs it before the abilities arrive.
 - 2026-12-04: Nate chose ranged weapons in the main hand (not a separate slot) and no ammunition. Rewritten for it: two-handed bows, a point-blank penalty, an auto-equip rule by Range pick, and kit swaps for the Lorekeeper and Outrider.
+- 2026-12-04: Started (wave 1 of M4), branch `eth-208-ranged-weapons`. A Sonnet agent writes the implementation spec first for Nate's spec gate.
