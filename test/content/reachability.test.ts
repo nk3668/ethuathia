@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DUNGEON_OLD_DELVE, ENCHANT_HONED, ENCHANT_KEEN, MONSTER_TEMPLATES, MONSTERS, OMEN_DEEP_SURGE } from '../../src/content';
-import type { DungeonDef, EnchantmentDef, MonsterDef, MonsterTemplateDef } from '../../src/content';
+import type { AbilityDef, ClassDef, DungeonDef, EnchantmentDef, MonsterDef, MonsterTemplateDef } from '../../src/content';
 import { reachabilityProblems } from '../../tools/content-reachability';
 
 const rat = MONSTERS.all()[0] as MonsterDef;
@@ -79,5 +79,15 @@ describe('content reachability (ETH-143)', () => {
       p.startsWith('omen'),
     );
     expect(problems).toEqual([expect.stringContaining('omen "omen.lonely": no upgrade node unlocks it')]);
+  });
+});
+
+describe('ability reachability (ETH-037)', () => {
+  const ability = { id: 'ability.unlisted' } as unknown as AbilityDef;
+  const klass = (abilities?: string[]) => ({ id: 'class.t', ...(abilities === undefined ? {} : { abilities }) }) as unknown as ClassDef;
+
+  it('names an ability no class lists, and passes one a class lists', () => {
+    expect(reachabilityProblems({ abilities: [ability], classes: [klass()] })).toEqual([expect.stringContaining('ability "ability.unlisted": no class lists it')]);
+    expect(reachabilityProblems({ abilities: [ability], classes: [klass(['ability.unlisted'])] })).toEqual([]);
   });
 });

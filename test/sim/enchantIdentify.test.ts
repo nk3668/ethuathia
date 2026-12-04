@@ -18,6 +18,7 @@ import {
   ITEM_SCROLL_OF_IDENTIFY,
   ITEM_SCROLL_OF_UNCURSING,
   ITEMS,
+  defineAbility,
 } from '../../src/content';
 import { Rng } from '../../src/core';
 import {
@@ -451,6 +452,29 @@ describe('AI information-leak guards (ETH-131)', () => {
     const choice = chooseRule({ state, actor: hero as AiActor });
     return { action: choice?.action ?? null, request: choice?.request ?? null };
   };
+
+  it('a caster with abilities chooses the same whatever its unidentified potions really are (ETH-037)', () => {
+    defineAbility({
+      id: 'ability.secrecy_mend', name: 'Secrecy Mend', description: 'Heals.', hint: 'Heals.', tags: [], abilityTags: ['heal'], target: 'self', cooldown: 4, mp: 1,
+      effects: [{ effect: { kind: 'heal', amount: 5 } }], useWhen: [[{ kind: 'selfHpBelow', percent: 60 }]],
+    });
+    // Critically wounded with a ready ability: it casts, never touching the potion; with the ability cooling down the potion rule decides.
+    for (const cooling of [false, true]) {
+      const decisions = (['blessed', undefined, 'cursed'] as const).flatMap((blessing) =>
+        [POTION, 'item.quickstep_tonic'].map((def) => {
+          const s = createRun({ party: [{ ...HERO, abilities: ['ability.secrecy_mend'] }], depth: 1, floorText: ROOM, monsters: false }, 19);
+          const h = getEntity(s, s.party[0] as EntityId) as ActorEntity;
+          h.actor.hp = 7;
+          h.actor.mp = 3;
+          if (cooling) h.actor.cooldowns = { 'ability.secrecy_mend': 5 };
+          h.inventory = { items: [{ def, qty: 1, identified: false, ...(blessing === undefined ? {} : { blessing }) }] };
+          return decisionOf(s, h);
+        }),
+      );
+      for (const d of decisions) expect(d).toEqual(decisions[0]);
+      if (!cooling) expect(decisions[0]).toEqual({ action: 'act.cast_ability', request: { id: 'cast', ability: 'ability.secrecy_mend' } });
+    }
+  });
 
   it('makes identical decisions regardless of hidden fields or unknown-type item identity', () => {
     // 1. Hurt with fountain in view (HP 15/33 = 45%, between 35% quaff threshold and 50% fountain threshold):

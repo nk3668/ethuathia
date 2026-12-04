@@ -87,6 +87,8 @@ export {
   possessedMember,
   tracePlayerAction,
   bestByTag,
+  bestItemByTag,
+  requestOf,
   sourcesByTag,
   ACT_USE_ABILITY,
   applyTactics,

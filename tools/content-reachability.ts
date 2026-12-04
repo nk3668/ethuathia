@@ -14,6 +14,8 @@
  * not counted, so a def that only appears through them is reported rather than silently passing.
  */
 import {
+  ABILITIES,
+  CLASSES,
   CONTRACTS,
   DUNGEONS,
   ENCHANTMENTS,
@@ -27,7 +29,7 @@ import {
   enchantmentFits,
   templateFits,
 } from '../src/content';
-import type { ContractDef, DungeonDef, EnchantmentDef, ItemDef, MonsterDef, MonsterTemplateDef, OmenDef, UpgradeNodeDef } from '../src/content';
+import type { AbilityDef, ClassDef, ContractDef, DungeonDef, EnchantmentDef, ItemDef, MonsterDef, MonsterTemplateDef, OmenDef, UpgradeNodeDef } from '../src/content';
 // The sim's entry point first: its modules import each other in a cycle that only resolves from there.
 import '../src/sim';
 import { monsterWeightAt } from '../src/sim/combat/monsters';
@@ -47,6 +49,8 @@ export interface ReachabilityInput {
   contracts?: readonly ContractDef[];
   omens?: readonly OmenDef[];
   upgrades?: readonly UpgradeNodeDef[];
+  abilities?: readonly AbilityDef[];
+  classes?: readonly ClassDef[];
 }
 
 
@@ -82,6 +86,8 @@ export function reachabilityProblems(input: ReachabilityInput = {}): string[] {
   const contracts = input.contracts ?? CONTRACTS.all();
   const omens = input.omens ?? OMENS.all();
   const upgrades = input.upgrades ?? UPGRADES.all();
+  const abilities = input.abilities ?? ABILITIES.all();
+  const classes = input.classes ?? CLASSES.all();
   const floors = floorsOf(dungeons);
   const maxDepth = dungeons.reduce((m, d) => Math.max(m, d.depth.max), 0);
   const problems: string[] = [];
@@ -161,6 +167,12 @@ export function reachabilityProblems(input: ReachabilityInput = {}): string[] {
   const unlocked = new Set(upgrades.flatMap((u) => u.grants.flatMap((g) => (g.kind === 'unlock' ? [g.id] : []))));
   for (const o of omens) {
     if (!unlocked.has(o.id)) problems.push(`omen "${o.id}": no upgrade node unlocks it, so it stays locked forever.`);
+  }
+
+  // Abilities (ETH-037): a class must list it. (Talent grants join the sources with ETH-088.)
+  const listed = new Set(classes.flatMap((c) => c.abilities ?? []));
+  for (const a of abilities) {
+    if (!listed.has(a.id)) problems.push(`ability "${a.id}": no class lists it, so no adventurer ever has it.`);
   }
 
   return problems;

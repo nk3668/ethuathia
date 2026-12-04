@@ -187,7 +187,7 @@ export function abilityProblems(def: AbilityDef): string[] {
   def.effects.forEach((e, i) => {
     if (e.when === 'hit' && def.strike === undefined) problems.push(`effects[${i}]: when hit needs a strike`);
     const into = e.scale?.into ?? 'amount';
-    if (into === 'turns' && e.effect.kind !== 'applyStatus' && (e.effect.kind as string) !== 'ward') problems.push(`effects[${i}]: turns scaling is for applyStatus and ward`);
+    if (into === 'turns' && e.effect.kind !== 'applyStatus' && e.effect.kind !== 'ward') problems.push(`effects[${i}]: turns scaling is for applyStatus and ward`);
     if (into === 'potency' && e.effect.kind !== 'applyStatus') problems.push(`effects[${i}]: potency scaling is for applyStatus`);
     if (into === 'amount' && !('amount' in e.effect) && !(e.scale === undefined)) problems.push(`effects[${i}]: ${e.effect.kind} has no amount to scale`);
     if (e.spread !== undefined && !('amount' in e.effect)) problems.push(`effects[${i}]: ${e.effect.kind} has no amount to vary`);

@@ -316,7 +316,7 @@ export const ROLE_HEALER = defineTactic({
   description:
     'Looks after the party’s health first: uses the best healing it carries once below half HP, tends an ally below 60% ' +
     'with healing that can reach them, and keeps back from a fight its allies are already in. With no healing that fits ' +
-    'it says so in the log and carries on as normal (nothing the party carries reaches an ally yet).',
+    'it says so in the log and carries on as normal (only class abilities reach an ally).',
   hint: 'Keeps a hand on the wounded and a flask at the ready.',
   tags: [],
   axis: 'role',

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ITEMS } from '../../src/content';
+import { defineAbility, ITEMS } from '../../src/content';
 import { CHRONICLE_TRACKER, discoveriesOf } from '../../src/sim';
 import type { SimEvent, SimEventType } from '../../src/sim';
 import { COMBAT_LOG_TEXT, COMBAT_MOMENT_TEXT, HIGHLIGHT_OOD_SIGHTED } from '../../src/ui/shell/logText/combat';
@@ -34,6 +34,31 @@ describe('log text', () => {
       .filter(([, entry]) => entry.quiet === true)
       .map(([type]) => type as SimEventType);
     expect(quiet.sort()).toEqual(['floorEntered', 'floorRespawned', 'killed', 'moved', 'recovered', 'waited', 'xpGained']);
+  });
+
+  it('words abilityUsed, abilityTriggered and pushedBack without secrets, highlights or discoveries beyond the ability itself (ETH-037)', () => {
+    defineAbility({
+      id: 'ability.log_mend', name: 'Log Mend', description: 'Heals.', hint: 'Heals.', tags: [], abilityTags: ['heal'], target: 'ally', range: 3, cooldown: 4, mp: 1,
+      effects: [{ effect: { kind: 'heal', amount: 5, to: 'other' } }], useWhen: [[{ kind: 'hpBelow', percent: 60 }]],
+    });
+    defineAbility({
+      id: 'ability.log_bastion', name: 'Log Bastion', description: 'Keeps an ally up.', hint: 'Keeps an ally up.', tags: [], abilityTags: ['buff'], trigger: 'allyWouldFall', radius: 3,
+      cooldown: 50, intercept: { leaveAt: 1 }, effects: [{ effect: { kind: 'heal', amount: 1, to: 'other' } }],
+    });
+    const at = { floor: 'd1', pos: { x: 1, y: 1 } };
+    const used = { type: 'abilityUsed' as const, turn: 3, actor: 1, actorDef: 'actor.adventurer', ability: 'ability.log_mend', targets: [2], ...at };
+    const nameOf = (id: number) => (id === 1 ? 'Mira' : 'Bram');
+    expect(describeEvent(used, nameOf).text).toBe('Mira casts Log Mend on Bram.');
+    expect(describeEvent({ ...used, targets: [1, 2, 3] }, nameOf).text).toBe('Mira casts Log Mend on 3 allies.');
+    const fired = { type: 'abilityTriggered' as const, turn: 3, actor: 1, actorDef: 'actor.adventurer', ability: 'ability.log_bastion', other: 2, ...at };
+    expect(describeEvent(fired, nameOf).text).toBe('Mira’s Log Bastion keeps an ally on their feet.');
+    const pushed = { type: 'pushedBack' as const, turn: 3, actor: 5, actorDef: 'monster.gloam_rat', from: { x: 2, y: 1 }, to: { x: 4, y: 1 }, tiles: 2, floor: 'd1', source: 'ability.log_mend' };
+    expect(describeEvent(pushed, nameOf).text).toBe('The gloam rat is knocked back 2 tiles.');
+    expect(describeEvent({ ...pushed, tiles: 0 }, nameOf).text).toBe('The gloam rat holds its ground.');
+    for (const e of [used, fired, pushed]) {
+      expect(highlightOf(e)).toBeUndefined();
+      expect(discoveriesOf(e).every((d) => d.id === (e as { ability?: string }).ability)).toBe(true);
+    }
   });
 
   it('makes a missing formatter a compile error', () => {

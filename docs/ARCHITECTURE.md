@@ -694,7 +694,9 @@ class lists `abilities` (ids); `AdventurerConfig.abilities` grants more. Each ad
   `mpClock`: +1 a turn (+2 on a `wait`), 1 MP per 3 (no foe in sight) or 8 (a foe in sight).
 - **Triggers:** `fireKillTriggers` runs from `killActor`. `allyWouldFall` goes through
   `DAMAGE_INTERCEPTORS` (`interceptDamage`, called at the two HP-drop points: `strike` and the
-  `damage` effect) and cuts the blow so the ally keeps `intercept.leaveAt` HP.
+  `damage` effect) and cuts the blow so the ally keeps `intercept.leaveAt` HP. The interception comes
+  after the Ward (`absorbShield`) and the Guarded redirect, so a blow the Ward eats fells nobody. A
+  Silenced or Stunned holder fires no triggered ability, and any lethal damage counts (a poison tick too).
 - **`pushBack`** is a new `Effect` kind (`pushBack.ts`): straight away from the other party, one
   tile at a time, stopping at anything that blocks a step; emits `pushedBack`.
 - **Events:** `abilityUsed`, `abilityTriggered`, `pushedBack`. The snapshot lists each member's

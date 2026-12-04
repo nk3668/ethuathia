@@ -13,8 +13,8 @@ const TARGET_TEXT: Readonly<Record<NonNullable<AbilityDef['target']>, string>> =
 };
 
 const TRIGGER_TEXT: Readonly<Record<NonNullable<AbilityDef['trigger']>, string>> = {
-  kill: 'On a kill the holder makes',
-  allyWouldFall: 'When a blow would drop an ally within reach',
+  kill: 'When the holder kills a foe',
+  allyWouldFall: 'When any lethal damage would drop an ally within reach (a blow, a poison tick)',
 };
 
 /** One effect entry in words: "heals 3 plus half of Wits (to the target)". */
@@ -41,7 +41,7 @@ export default defineCodexRenderer({
     { label: 'Tags', value: abilityTagsText(def.abilityTags), hint: 'What tactics such as Healer or Controller look for.', key: true },
     ...(def.trigger === undefined
       ? [{ label: 'Aims at', value: TARGET_TEXT[def.target ?? 'self'], hint: 'Who the ability is used on.', key: true }]
-      : [{ label: 'Fires', value: TRIGGER_TEXT[def.trigger], hint: 'A triggered ability is never chosen: it fires by itself.', key: true }]),
+      : [{ label: 'Fires', value: TRIGGER_TEXT[def.trigger], hint: 'A triggered ability is never chosen: it fires by itself, once off cooldown. It does nothing while its holder is Silenced (cannot use abilities) or Stunned.', key: true }]),
     { label: 'Cost', value: costText(def), hint: 'Cooldowns count the user’s own turns. MP comes back slowly, faster while resting.', key: true },
     ...(def.range === undefined ? [] : [{ label: 'Range', value: def.range === 'weapon' ? 'The wielded weapon’s' : `${def.range} tiles`, hint: 'Tiles away, diagonals count one.' }]),
     ...(def.radius === undefined ? [] : [{ label: 'Radius', value: `${def.radius} tiles`, hint: 'How far around the user or target it reaches.' }]),
