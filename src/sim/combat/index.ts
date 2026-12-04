@@ -11,7 +11,6 @@
  *
  * Never import `domains.ts` or `index.ts` from this folder.
  */
-import { Rng } from '../../core';
 import type { Pos } from '../../core';
 import { ITEMS, MONSTERS } from '../../content';
 import type { ActionRecord } from '../actions';
@@ -24,20 +23,18 @@ import { defineChronicleKind, momentAt } from '../run/chronicle';
 import type { ChronicleRules } from '../run/chronicle';
 import { fieldOfView, sightRadius } from '../perception';
 import type { ActorEntity, EntityId, FloorId, RunConfig, RunState } from '../state';
-import type { Emit } from '../events';
-import { fireTrigger, runEffect } from '../stats/effects';
+import { runEffect } from '../stats/effects';
 import { applyStatus } from '../stats/statuses';
 import { statValue } from '../stats/getStat';
 import { STAT_IDS } from '../stats/statIds';
-import type { TriggerKindDef } from '../stats/types';
-import { actorName, killActor, reapDead } from './death';
+import { actorName, reapDead } from './death';
 import type { DroppedLoot } from './death';
+import { strike, TRIGGER_HIT, TRIGGER_STRUCK } from './strike';
 import { THROW_ACTION } from './throw';
 import type { ThrowRequest } from './throw';
 import { FLEE_ACTION } from './flee';
 import type { FleeRequest } from './flee';
 import {
-  alertMonsterOnDamage,
   GROUP_CONDITIONS,
   GROUP_RULE_ACTIONS,
   groupInvariantProblems,
@@ -67,6 +64,7 @@ export * from './monsters';
 export * from './ood';
 export * from './overlay';
 export * from './risk';
+export * from './strike';
 export * from './roles';
 export * from './rules';
 export * from './threat';
@@ -238,34 +236,6 @@ export interface CombatTypes {
 // ---------------------------------------------------------------------------------------------
 // Attack resolution
 
-/** The chance to hit when accuracy equals evasion. */
-export const BASE_HIT_CHANCE = 0.7;
-/** How much each point of accuracy over the target's evasion adds to the chance to hit. */
-export const HIT_PER_POINT = 0.05;
-export const MIN_HIT_CHANCE = 0.05;
-export const MAX_HIT_CHANCE = 0.95;
-
-/** The chance that a blow with `accuracy` lands on a target with `evasion`. */
-export function hitChance(accuracy: number, evasion: number): number {
-  return Math.min(MAX_HIT_CHANCE, Math.max(MIN_HIT_CHANCE, BASE_HIT_CHANCE + (accuracy - evasion) * HIT_PER_POINT));
-}
-
-/**
- * Every blow that lands rolls 1 to `BASE_BLOW` before the attacker's `damage` stat is added: what
- * any creature does with fists, teeth or claws. Weapons (ETH-043) and attributes raise `damage`.
- */
-export const BASE_BLOW = 3;
-
-/** A blow's damage before armor: 1 to `BASE_BLOW`, plus the `damage` stat, at least 1. One draw. */
-export function rollDamage(rng: Rng, damage: number): number {
-  return Math.max(1, rng.int(1, BASE_BLOW) + damage);
-}
-
-/** The damage a blow does after `armor`: never below 1. */
-export function afterArmor(raw: number, armor: number): number {
-  return Math.max(1, raw - armor);
-}
-
 function targetAt(state: RunState, actor: ActorEntity, dir: Pos): ActorEntity | undefined {
   const pos = { x: actor.pos.x + dir.x, y: actor.pos.y + dir.y };
   const floor = getFloor(state, actor.floor);
@@ -367,45 +337,6 @@ function isEntityId(value: unknown): value is EntityId {
   return typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
 }
 
-/**
- * One blow (or, `ranged`, one bolt) from `actor` at `target`: the hit roll, damage after armor,
- * the hit and struck triggers, and death. Draws from the combat stream: one roll to hit, one for
- * damage when it lands.
- */
-function strike(state: RunState, actor: ActorEntity, target: ActorEntity, emit: Emit, ranged: boolean): void {
-  const rng = new Rng(state.rng.combat);
-  const how = ranged ? { ranged: true } : {};
-  const chance = hitChance(statValue(state, actor, 'accuracy'), statValue(state, target, 'evasion'));
-  if (!rng.chance(chance)) {
-    emit({ type: 'missed', actor: actor.id, actorDef: actor.def, target: target.id, targetDef: target.def, ...how, ...namesOf(actor, target) });
-    return;
-  }
-  const dealt = Math.min(target.actor.hp, afterArmor(rollDamage(rng, statValue(state, actor, 'damage')), statValue(state, target, 'armor')));
-  target.actor.hp -= dealt;
-  emit({
-    type: 'attacked',
-    actor: actor.id,
-    actorDef: actor.def,
-    target: target.id,
-    targetDef: target.def,
-    damage: dealt,
-    hp: target.actor.hp,
-    maxHp: statValue(state, target, 'hp'),
-    floor: target.floor,
-    pos: { x: target.pos.x, y: target.pos.y },
-    ...how,
-    ...namesOf(actor, target),
-  });
-  alertMonsterOnDamage(state, target, actor);
-  if (target.actor.hp > 0) fireTrigger(state, target, TRIGGER_STRUCK.id, emit, actor.id);
-  if (actor.actor.hp > 0) fireTrigger(state, actor, TRIGGER_HIT.id, emit, target.id);
-  const floor = actor.floor;
-  if (state.entities[target.id] !== undefined && target.actor.hp <= 0) {
-    killActor(state, target, emit, { cause: actor.def, killer: actor, ranged });
-  }
-  reapDead(state, floor, emit);
-}
-
 export const COMBAT_COMMANDS: CommandRecord<CombatCommand> = {};
 
 /** The state slice for a new run. */
@@ -420,20 +351,6 @@ export function combatSnapshot(_ctx: SnapshotCtx): CombatSnapshot {
 
 // ---------------------------------------------------------------------------------------------
 // Triggers and turn hooks
-
-export const TRIGGER_HIT: TriggerKindDef = {
-  id: 'trigger.hit',
-  name: 'Hit',
-  description: 'When the holder lands a blow, after the damage. The one struck is the other party.',
-  tags: [],
-};
-
-export const TRIGGER_STRUCK: TriggerKindDef = {
-  id: 'trigger.struck',
-  name: 'Struck',
-  description: 'When a blow lands on the holder and it survives. The attacker is the other party.',
-  tags: [],
-};
 
 /** An adventurer with no enemy next to them gets back 1 HP every this many game turns. */
 export const RECOVERY_INTERVAL = 12;
