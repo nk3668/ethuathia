@@ -53,6 +53,11 @@ Re-check each once M4's abilities are in; several should be fixed by them.
 - ETH-154 costs about 1 win in 20 at party 3.
 - *Spread out* has more stuck runs at party 4.
 
+## Carried from M4 items
+- **Finesse (ETH-182):** about 1.75 times a point of Brawn before ranged weapons. Re-measure after ETH-208; if it still leads, trim accuracy and evasion from 0.3 to 0.25 a point.
+- **Armor (ETH-182):** one point is worth +11 to +18 wins in 100. Grit gives 0.125 a point above 14 (1 at Grit 18). The solo Stonekin Vanguard went from 16% to 36% in a 50-seed smoke run, above the 15–25% band; run the T2 check for the races and classes, then retune `budgetMul` (1.4), the rate, or cap armor from Grit. Also measure Fortified, Exposed and the shields (ETH-199, ETH-205).
+- **Lorekeeper and the Smithy Enchant perk (ETH-208):** with a sling, the perk gives Honed (+1 damage) where the staff's Channeled gave +2 MP. Accepted by Nate for now; look again once MP has costs.
+
 ## Acceptance criteria
 - [x] The harness can build mixed-class parties and attach tactics per adventurer (ETH-165 Stage 1, #155).
 - [ ] The harness can field a talent build per member (built in ETH-088).
@@ -67,5 +72,6 @@ Re-check each once M4's abilities are in; several should be fixed by them.
 - 2026-11-23: Created. Composition-spread criterion moved here from ETH-080.
 - 2026-11-24: Moved from M3 to M4 in the backlog reorganization by theme.
 - 2026-12-04: ETH-165 Stage 2 folded in (Nate). Rewritten for tactics (the rules editor was replaced in M3), with Stage 2's checks, open questions and known suspects. The harness from ETH-165 Stage 1 ticks the first box. Depends on the M4 class items.
+- 2026-12-04: Carried in the follow-ups from ETH-182 (Finesse, armor and the Stonekin Vanguard) and ETH-208 (the Lorekeeper's Smithy Enchant perk).
 - 2026-12-04: Depends on every M4 item, including the new class, statuses and talent-tree content.
 - 2026-12-04: Also depends on ETH-205, ETH-206 and ETH-207 (split out of ETH-037 or added in the M4 plan). The per-member talent-build harness flag moved to ETH-088.
