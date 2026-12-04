@@ -13,6 +13,7 @@ import { placeItem } from '../items/inventory';
 import { nameField } from '../items/name';
 import type { Emit, SimEvent } from '../events';
 import type { ActorEntity, Entity, EntityId, FloorId, RunState } from '../state';
+import { fireKillTriggers } from '../abilities/triggers';
 import { grantKillXp } from '../stats/leveling';
 import { monsterName, monsterThreat, namesOf, overlayOf, shownName, templatesField } from './overlay';
 import { rolePowers } from './roles';
@@ -106,6 +107,7 @@ export function killActor(state: RunState, victim: ActorEntity, emit: Emit, { ca
     });
     // Kill XP (ETH-034, ETH-110): shared by the party members in the fight, if a member struck it.
     grantKillXp(state, killer, victim, threat, emit);
+    fireKillTriggers(state, killer, victim, emit);
   }
   if (inParty) return;
   const shown = shownName(victim);

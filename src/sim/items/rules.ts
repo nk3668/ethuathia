@@ -7,7 +7,7 @@
  */
 import type { Pos } from '../../core';
 import { EQUIP_SLOT_INFO, gearSlots, hasEffectKind, ITEMS, STATUS_REGENERATING } from '../../content';
-import { bestByTag } from '../ai/abilities';
+import { bestItemByTag } from '../ai/abilities';
 import { stanceParamOf } from '../ai/stanceParams';
 import { aiPathGrid, followMap } from '../ai/navigate';
 import { defineCondition, defineRuleAction, noParams, parseMinCount } from '../ai/types';
@@ -188,7 +188,7 @@ export const COND_RUN_IDENTIFIED = defineCondition({
 export function bestHealing(ctx: AiCtx): { index: number; heal: number } | null {
   const { state, actor } = ctx;
   // Known healing potions come from the ability-tag resolver (ETH-192); the rest is the emergency gamble.
-  const known = bestByTag(ctx, 'heal', undefined, (_item, def) => def.category === 'potion');
+  const known = bestItemByTag(ctx, 'heal', undefined, (_item, def) => def.category === 'potion');
   if (known !== null && known.power > 0) return { index: known.index, heal: known.power };
   const unknown = inventoryOf(actor).findIndex((item) => itemDef(item).category === 'potion' && !isInstanceTypeKnown(state, item));
   return unknown < 0 ? null : { index: unknown, heal: 0 };

@@ -54,6 +54,11 @@ export type Effect =
    * `potency >= 1.5`, e.g. a blessed scroll) uncurses worn gear and carried items alike.
    */
   | { readonly kind: 'uncurse'; readonly scope?: 'worn' | 'all'; readonly to?: EffectTarget }
+  /**
+   * Moves the target `tiles` tiles straight away from the other party of the event (ETH-037),
+   * stopping at walls, closed doors and other actors. `potency` scales the distance.
+   */
+  | { readonly kind: 'pushBack'; readonly tiles: number; readonly to?: EffectTarget }
   /** Grants a damage-absorbing Ward (`status.warded`) for `turns` turns, absorbing `amount` damage. */
   | { readonly kind: 'ward'; readonly amount: number; readonly turns: number; readonly to?: EffectTarget };
 
@@ -102,6 +107,7 @@ export const effectSchema: z.ZodType<Effect> = z.discriminatedUnion('kind', [
     scope: z.enum(['worn', 'all']).optional(),
     to: targetSchema,
   }),
+  z.strictObject({ kind: z.literal('pushBack'), tiles: z.number().int('must be a whole number').min(1, 'must be at least 1').max(4, 'must be at most 4'), to: targetSchema }),
   z.strictObject({
     kind: z.literal('ward'),
     amount: positiveInt,

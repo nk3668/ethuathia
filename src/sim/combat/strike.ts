@@ -6,7 +6,7 @@
 import { Rng } from '../../core';
 import type { RunState, ActorEntity } from '../state';
 import type { Emit } from '../events';
-import { fireTrigger } from '../stats/effects';
+import { fireTrigger, interceptDamage } from '../stats/effects';
 import { absorbShield, disablingStatus, guardingSource } from '../stats/statuses';
 import { statValue } from '../stats/getStat';
 import type { TriggerKindDef } from '../stats/types';
@@ -68,6 +68,8 @@ export interface StrikeOptions {
   weapon?: string;
   /** Taken off the attacker's accuracy for this blow (`POINT_BLANK_PENALTY`). */
   accuracyPenalty?: number;
+  /** Added to the attacker's damage stat before the roll (an ability's blow, ETH-037). */
+  damageBonus?: number;
 }
 
 /**
@@ -111,9 +113,9 @@ export function strike(state: RunState, actor: ActorEntity, target: ActorEntity,
     emit({ type: 'missed', actor: actor.id, actorDef: actor.def, target: target.id, targetDef: target.def, ...how, ...namesOf(actor, target) });
     return;
   }
-  const raw = afterArmor(rollDamage(rng, statValue(state, actor, 'damage')), statValue(state, target, 'armor'));
+  const raw = afterArmor(rollDamage(rng, statValue(state, actor, 'damage') + (options.damageBonus ?? 0)), statValue(state, target, 'armor'));
   const absorbed = absorbShield(target, raw, emit, actor.def);
-  const dealt = Math.min(target.actor.hp, raw - absorbed);
+  const dealt = interceptDamage(state, target, Math.min(target.actor.hp, raw - absorbed), emit);
   target.actor.hp -= dealt;
   emit({
     type: 'attacked',

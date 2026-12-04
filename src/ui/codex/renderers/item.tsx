@@ -20,6 +20,8 @@ function effectText(effect: Effect): string {
       return effect.scope === 'all' ? 'identifies all carried items' : 'identifies an unidentified item';
     case 'uncurse':
       return effect.scope === 'all' ? 'uncurses all items' : 'uncurses worn gear';
+    case 'pushBack':
+      return `knocks back ${effect.tiles} tiles`;
     case 'ward':
       return `grants Warded (${effect.amount} shield for ${effect.turns} turns)`;
   }

@@ -54,7 +54,7 @@ Nate (2026-11-24): leave room in the town trees for future classes and races; no
 - [x] [ETH-034 XP, leveling and per-class attribute growth](ETH-034-xp-leveling-class-growth.md)
 - [ ] [ETH-035 Class equipment proficiencies and race aptitudes](ETH-035-proficiencies-aptitudes.md)
 - [x] [ETH-036 Milestone-gated class and race unlocks bought at the Guild Hall](ETH-036-milestone-unlocks-guild-hall.md)
-- [ ] [ETH-037 Ability engine - class abilities with targeting, cooldowns, MP and use-when conditions](ETH-037-class-signature-abilities.md)
+- [x] [ETH-037 Ability engine - class abilities with targeting, cooldowns, MP and use-when conditions](ETH-037-class-signature-abilities.md)
 - [ ] [ETH-038 Class fit for tactics - class-only options and bonuses for a good fit](ETH-038-class-aware-ai-roles.md)
 - [x] [ETH-039 Survey ideas from DCSS and NetHack with clean-room notes](ETH-039-survey-roguelike-ideas.md)
 - [x] [ETH-081 Give each attribute a second job](ETH-081-attribute-secondary-jobs.md)

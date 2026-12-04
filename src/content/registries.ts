@@ -3,6 +3,7 @@
  * tooltips and the map.
  */
 import type { Def } from '../core';
+import { ABILITY_KIND } from './abilities';
 import { ATTRIBUTE_KIND } from './attributes';
 import { BOUNTY_KIND } from './bounties';
 import { BUNDLE_KIND } from './bundles';
@@ -43,6 +44,7 @@ export const CONTENT_KINDS: readonly ContentKind[] = [
   DUNGEON_KIND,
   BUNDLE_KIND,
   STATUS_KIND,
+  ABILITY_KIND,
   DRAUGHT_KIND,
   MONSTER_KIND,
   MONSTER_TEMPLATE_KIND,
@@ -83,6 +85,7 @@ export const HINT_REQUIRED_KINDS: ReadonlySet<string> = new Set([
   'deity',
   'doctrine',
   'tactic',
+  'ability',
 ]);
 
 /** Checks that every def in `kinds` belonging to `HINT_REQUIRED_KINDS` has a non-empty `hint`. */

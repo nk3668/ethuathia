@@ -5,7 +5,7 @@
 import { ABILITY_TAG_INFO, healAmount, isAbilityTag, STATUS_REGENERATING } from '../../content';
 import type { AbilityTag } from '../../content';
 import { RATION_REFRESH_TURNS } from '../items/rules';
-import { bestByTag } from './abilities';
+import { bestByTag, requestOf } from './abilities';
 import { defineRuleAction } from './types';
 import type { ParamParser, RuleActionDef } from './types';
 
@@ -40,7 +40,7 @@ export const ACT_USE_ABILITY = defineRuleAction({
     const refreshing = running !== undefined && running.remaining >= RATION_REFRESH_TURNS;
     const best = bestByTag(ctx, tag, undefined, tag === 'heal' && refreshing ? (_item, def) => healAmount(def) > 0 : undefined);
     if (best === null) return { skipped: `no ${ABILITY_TAG_INFO[tag].label.toLowerCase()} to use, carrying on as normal` };
-    return { request: { id: 'use', index: best.index }, detail: `using ${best.reason}` };
+    return { request: requestOf(best), detail: `using ${best.reason}` };
   },
   describe: ({ tag }) => `use the best ${ABILITY_TAG_INFO[tag].label.toLowerCase()} it has`,
 });

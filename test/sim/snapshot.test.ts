@@ -93,6 +93,7 @@ describe('snapshot', () => {
           focus: 'tactic.protect_allies',
           habits: [],
         },
+        abilities: [],
         possessed: false,
         awaitingInput: false,
       },

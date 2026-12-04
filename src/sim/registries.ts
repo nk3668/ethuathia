@@ -14,7 +14,7 @@ import type { FloorPlanHook, RunTracker, VictoryCheck } from './domain';
 import type { GenStepDef } from './gen/types';
 import type { ChronicleKind, ChronicleRule } from './run/chronicle';
 import type { DiscoveryRule } from './run/codex';
-import type { BundleSource, EffectHandler, StatProvider, TriggerKindDef } from './stats/types';
+import type { BundleSource, DamageInterceptor, EffectHandler, StatProvider, TriggerKindDef } from './stats/types';
 import type { EffectKind } from '../content';
 
 /** Every rule condition, by id (`cond.*`). The rules editor is generated from it (M3). */
@@ -37,6 +37,9 @@ export const TRIGGERS = new Registry<TriggerKindDef>('trigger');
 
 /** Every stat provider, in run order (core, then domain order): `getStat`'s derivation steps. */
 export const STAT_PROVIDERS: StatProvider[] = [];
+
+/** Everything that may cut a blow down before it drops an ally to 0 HP (ETH-037), in domain order. Read at run time only. */
+export const DAMAGE_INTERCEPTORS: DamageInterceptor[] = [];
 
 /** Every bundle source, in run order: what `getStat` and `fireTrigger` read bundles from. */
 export const BUNDLE_SOURCES: BundleSource[] = [];

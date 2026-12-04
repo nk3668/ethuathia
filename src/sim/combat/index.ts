@@ -12,7 +12,7 @@
  * Never import `domains.ts` or `index.ts` from this folder.
  */
 import type { Pos } from '../../core';
-import { ITEMS, MONSTERS } from '../../content';
+import { ABILITIES, ITEMS, MONSTERS } from '../../content';
 import type { ActionRecord } from '../actions';
 import type { CommandRecord } from '../commands';
 import { isStep } from '../coreActions';
@@ -27,8 +27,16 @@ import { runEffect } from '../stats/effects';
 import { applyStatus, silencingStatus } from '../stats/statuses';
 import { statValue } from '../stats/getStat';
 import { STAT_IDS } from '../stats/statIds';
+import type { EffectHandler } from '../stats/types';
 import { actorName, reapDead } from './death';
 import type { DroppedLoot } from './death';
+import { CAST_ACTION } from '../abilities/cast';
+import type { CastRequest } from '../abilities/cast';
+import { ABILITY_RULE_ACTIONS } from '../abilities/ai';
+import { EFFECT_PUSH_BACK } from '../abilities/pushBack';
+import { regenMp, tickCooldowns } from '../abilities/regen';
+import { interceptFall } from '../abilities/triggers';
+import '../abilities/state';
 import { POINT_BLANK_PENALTY, strike, TRIGGER_HIT, TRIGGER_STRUCK } from './strike';
 import { SHOOT_ACTION, SHOOT_RULE_ACTIONS, wieldedRanged } from './shoot';
 import type { ShootRequest } from './shoot';
@@ -182,6 +190,15 @@ export type CombatEvent =
    * `actor` tried to flee but `enemy` (def `enemyDef`), next to it, held it back: it failed its
    * `chance`% Flee check (ETH-081, Finesse) and lost the turn at `pos`.
    */
+  /**
+   * `actor` used its ability `ability` (ETH-037) on `targets` (the members of its affected set; for
+   * a weapon blow the events of the blow follow, then the effects').
+   */
+  | { type: 'abilityUsed'; actor: EntityId; actorDef: string; ability: string; targets: EntityId[]; targetDef?: string; floor: FloorId; pos: Pos; names?: EventNames }
+  /** `actor`'s triggered ability `ability` fired by itself (a kill, an ally about to fall: `other`, ETH-037). */
+  | { type: 'abilityTriggered'; actor: EntityId; actorDef: string; ability: string; other?: EntityId; floor: FloorId; pos: Pos }
+  /** `actor` was pushed back `tiles` tiles from `from` to `to` by `source`; `tiles` 0 means it held its ground (ETH-037). */
+  | { type: 'pushedBack'; actor: EntityId; actorDef: string; from: Pos; to: Pos; tiles: number; floor: FloorId; source: string }
   | { type: 'fleeFailed'; actor: EntityId; enemy: EntityId; enemyDef: string; chance: number; floor: FloorId; pos: Pos; names?: EventNames }
   /** `actor` stepped in to take a blow aimed at `protected` from `attacker` (`status.guarded`, ETH-199). */
   | {
@@ -220,7 +237,7 @@ export interface AidRequest {
 }
 
 /** The action requests this domain defines. */
-export type CombatRequest = AttackRequest | BoltRequest | AidRequest | FleeRequest | ThrowRequest | ShootRequest;
+export type CombatRequest = AttackRequest | BoltRequest | AidRequest | FleeRequest | ThrowRequest | ShootRequest | CastRequest;
 
 /** The commands this domain accepts. */
 export type CombatCommand = never;
@@ -357,6 +374,7 @@ export const COMBAT_ACTIONS: ActionRecord<CombatRequest> = {
   flee: FLEE_ACTION,
   throw: THROW_ACTION,
   shoot: SHOOT_ACTION,
+  cast: CAST_ACTION,
 };
 
 function isEntityId(value: unknown): value is EntityId {
@@ -382,7 +400,9 @@ export function combatSnapshot(_ctx: SnapshotCtx): CombatSnapshot {
 export const RECOVERY_INTERVAL = 12;
 
 /** Turn start: reap any 0 HP actors, then refresh group alerts and patrol progress for living monsters. */
-function combatTurnStart({ state, actor, emit }: TurnCtx): void {
+function combatTurnStart(ctx: TurnCtx): void {
+  const { state, actor, emit } = ctx;
+  tickCooldowns(ctx);
   reapDead(state, actor.floor, emit);
   if (state.entities[actor.id] !== undefined && actor.actor.hp > 0 && actor.monster !== undefined) {
     updateMonsterTurnState(state, actor);
@@ -393,10 +413,12 @@ function combatTurnStart({ state, actor, emit }: TurnCtx): void {
  * Turn end: deaths from the action's triggers, then for a party member, monsters it sees for
  * the first time and natural recovery.
  */
-function combatTurnEnd({ state, actor, emit }: TurnCtx): void {
+function combatTurnEnd(ctx: TurnCtx): void {
+  const { state, actor, emit } = ctx;
   reapDead(state, actor.floor, emit);
   if (state.entities[actor.id] === undefined || actor.actor.faction !== 'party' || actor.actor.hp <= 0) return;
   noticeMonsters(state, actor, emit);
+  regenMp(ctx);
   if (state.turn % RECOVERY_INTERVAL === 0 && actor.actor.hp < statValue(state, actor, 'hp') && adjacentEnemies(state, actor).length === 0) {
     actor.actor.hp += 1;
     emit({ type: 'recovered', actor: actor.id, amount: 1 });
@@ -523,11 +545,14 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
     ...SHOOT_RULE_ACTIONS,
     ...HABIT_RULE_ACTIONS,
     ...CONTROL_RULE_ACTIONS,
+    ...ABILITY_RULE_ACTIONS,
     ...STATUS_AI_RULE_ACTIONS,
   ],
   genSteps: [GEN_MONSTERS],
   floorPlanHooks: [RISK_PLAN_HOOK],
   triggers: [TRIGGER_HIT, TRIGGER_STRUCK],
+  effectHandlers: [EFFECT_PUSH_BACK as EffectHandler],
+  damageInterceptors: [interceptFall],
   statProviders: [PROVIDER_OVERLAY],
   bundleSources: [SOURCE_MONSTER_INNATE, SOURCE_TEMPLATES],
   turnStart: combatTurnStart,
@@ -546,6 +571,8 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
         : [],
     killed: (e) => (MONSTERS.has(e.victimDef) ? [{ id: e.victimDef, mark: 'killed' }] : []),
     thrown: (e) => (ITEMS.has(e.item) ? [{ id: e.item, mark: 'used' }] : []),
+    abilityUsed: (e) => (ABILITIES.has(e.ability) ? [{ id: e.ability, mark: 'used' }] : []),
+    abilityTriggered: (e) => (ABILITIES.has(e.ability) ? [{ id: e.ability, mark: 'used' }] : []),
   },
   chronicle: COMBAT_CHRONICLE,
   chronicleKinds: [CHRONICLE_NEAR_DEATH, CHRONICLE_OOD_SIGHTED],

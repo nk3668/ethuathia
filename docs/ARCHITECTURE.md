@@ -666,6 +666,45 @@ slice.
 The `settings` slice (ETH-062, `src/meta/slices/settings.ts`) holds game settings kept with the
 save: `autoRestart` (default `false`) so far. `profileStore.updateSettings(changes)` changes it.
 
+### Class abilities (ETH-037)
+
+`src/content/abilities.ts` is the `ability` content kind and `src/sim/abilities/` the engine. A
+class lists `abilities` (ids); `AdventurerConfig.abilities` grants more. Each adventurer carries
+`AdventurerPart.abilities` (ids), and `ActorPart.cooldowns` / `mpClock` hold the running state.
+
+- **Def:** `abilityTags` (what tactics ask for), `target` (`self`, `ally`, `alliesAround`, `enemy`,
+  `enemiesAround`), `range`, `radius`, `cooldown` (the caster's own turns), `mp`, an optional weapon
+  `strike`, `effects` (`{ effect, scale?, spread?, when? }`: the shared `Effect` union, scaled by an
+  attribute, level or max HP, spread rolled from the combat RNG), `useWhen` and `prefer`. Spell
+  `damage` always hits and ignores armor. A `trigger` ability (`kill`, `allyWouldFall`) has no
+  target, `useWhen` or `prefer` and is never chosen.
+- **Use-when** is an OR of AND-groups of eleven typed clauses (`useWhen.ts`). Nothing in the engine
+  names an ability: tags, targeting and these clauses decide.
+- **One resolver:** `resolveAbility(state, caster, def)` gives the cost, cooldown and range after
+  modifiers. The `cast` action, the AI and the snapshot all call it.
+- **Action:** `cast { ability, target? }` (cost 100). Order: `abilityUsed`, pay MP and start the
+  cooldown, the weapon blow if any (`strikeBlow` -> combat `strike`), each effect on the affected
+  set (an effect aimed at the caster runs once), then kill credit for the caster (effect damage is
+  reaped with no killer, so `runCast` calls `killActor`).
+- **AI:** `sourcesByTag` / `bestByTag` now return abilities before pack items (`requestOf` builds
+  the request, so no rule names either). `act.cast_ability` is the first baseline rule: heal, buff,
+  control, debuff, damage, then most power; while fleeing only `heal` and `escape` count.
+  `act.tend_ally` uses it for an ally. The baseline potion rules use `bestItemByTag` (items only).
+- **Time:** cooldowns tick at the start of the owner's turn. MP regenerates at turn end by an
+  `mpClock`: +1 a turn (+2 on a `wait`), 1 MP per 3 (no foe in sight) or 8 (a foe in sight).
+- **Triggers:** `fireKillTriggers` runs from `killActor`. `allyWouldFall` goes through
+  `DAMAGE_INTERCEPTORS` (`interceptDamage`, called at the two HP-drop points: `strike` and the
+  `damage` effect) and cuts the blow so the ally keeps `intercept.leaveAt` HP. The interception comes
+  after the Ward (`absorbShield`) and the Guarded redirect, so a blow the Ward eats fells nobody. A
+  Silenced or Stunned holder fires no triggered ability, and any lethal damage counts (a poison tick too).
+- **`pushBack`** is a new `Effect` kind (`pushBack.ts`): straight away from the other party, one
+  tile at a time, stopping at anything that blocks a step; emits `pushedBack`.
+- **Events:** `abilityUsed`, `abilityTriggered`, `pushedBack`. The snapshot lists each member's
+  `abilities` (`AbilityView`: cooldown, MP, triggered).
+- **Guards:** `pushBack` in `EFFECT_POTENCY_CASES`, an `ability` probe in the Codex reachability
+  test, the `combat.abilities` invariant (known ids, cooldowns, `mpClock` below its interval and only
+  below max MP).
+
 ### State version
 
 `STATE_VERSION` (`src/sim/state.ts`) changes whenever the shape of `RunState` changes, entity
@@ -683,7 +722,7 @@ ETH-075 20 (`ActiveStatus.by` and the killer in `track.deaths`), ETH-121 21
 (`RunConfig.watchRequirements` and the `track.requirements` tracker state), ETH-120 22 (the
 `track.chronicle` tracker state), ETH-115 23 (the stats slice's `runModifiers` and
 `runModifiersAnnounced`), ETH-114 24 (the quests slice's `objectives` and `folded`, and the
-`quests.objectives` tracker state), ETH-117 25 (`monster.overlay`), ETH-019 26 (`intent.goal`), ETH-025 27 (`FloorsState.respawns`, `stirAnnounced`, `lastVacated`), ETH-044 28 (`ItemsState.identifiedTypes`), ETH-094 29 (`floors.observedFountains`), ETH-091 30 (`track.kills.byMonster`), ETH-133 31 (`FloorsConfig.dungeonId`, Danger-scaled floors, variable hidden depth), ETH-134 32 (`MonsterPart.ood`, `monsterSighted.ood`, `oodSighted` chronicle kind), ETH-135 33 (`MonsterPart.groupId`, `homeRoom`, `alert`, `patrol`), and ETH-142 34 (the `track.cursedGear` tracker state and the `identifyTried` item field), then 35 (`ItemsState.heldNotes`), and ETH-147 36 (the `mix` item field: hidden blessing counts in a stack of unidentified potions or scrolls), then ETH-148 37 (`AiMemory.fleeing`, `AiMemory.threats`), ETH-119 38 (`AdventurerPart.recordId` and `track.kills.byActor`), and ETH-184 39 (`track.identified`), then 40 on main, and ETH-162 41 (`AiPart.tactics`, and the `option` tag on `Rule` and `RuleRef`), then ETH-194 42 (`RunConfig.habitSlots`).
+`quests.objectives` tracker state), ETH-117 25 (`monster.overlay`), ETH-019 26 (`intent.goal`), ETH-025 27 (`FloorsState.respawns`, `stirAnnounced`, `lastVacated`), ETH-044 28 (`ItemsState.identifiedTypes`), ETH-094 29 (`floors.observedFountains`), ETH-091 30 (`track.kills.byMonster`), ETH-133 31 (`FloorsConfig.dungeonId`, Danger-scaled floors, variable hidden depth), ETH-134 32 (`MonsterPart.ood`, `monsterSighted.ood`, `oodSighted` chronicle kind), ETH-135 33 (`MonsterPart.groupId`, `homeRoom`, `alert`, `patrol`), and ETH-142 34 (the `track.cursedGear` tracker state and the `identifyTried` item field), then 35 (`ItemsState.heldNotes`), and ETH-147 36 (the `mix` item field: hidden blessing counts in a stack of unidentified potions or scrolls), then ETH-148 37 (`AiMemory.fleeing`, `AiMemory.threats`), ETH-119 38 (`AdventurerPart.recordId` and `track.kills.byActor`), and ETH-184 39 (`track.identified`), then 40 on main, and ETH-162 41 (`AiPart.tactics`, and the `option` tag on `Rule` and `RuleRef`), then ETH-194 42 (`RunConfig.habitSlots`), and ETH-037 43 (`AdventurerPart.abilities`, `ActorPart.cooldowns` and `mpClock`).
 
 ### Contracts in the run (ETH-024)
 
@@ -2000,7 +2039,7 @@ interface RuleActionDef extends Def {
   - **Roster and saves:** `AdventurerRecord.tactics` (optional `AdventurerPicks`, adventurers
     slice version 2, a no-op migration since old records simply have none) is set with
     `setRecordTactics`; `startRun` copies a record's playable picks into the member's config.
-    The run state version is 42 (ETH-194: `RunConfig.habitSlots`, kept in `state.config`). The save
+    The run state version is 43 (ETH-037: `AdventurerPart.abilities`, `ActorPart.cooldowns`, `ActorPart.mpClock`; before it, ETH-194: `RunConfig.habitSlots`, kept in `state.config`). The save
     envelope version is unchanged: nothing about its layout changed.
 - **Stuck detection** lives in `AiMemory`: if position and explored percentage are unchanged
   for N turns, the current goal is dropped, a different one is chosen and the change is logged.

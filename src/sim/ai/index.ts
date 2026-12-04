@@ -1,7 +1,7 @@
 /**
  * The decision engine and the baseline AI (docs/ARCHITECTURE.md §4).
  */
-export { bestByTag, sourcesByTag } from './abilities';
+export { bestByTag, bestItemByTag, requestOf, sourcesByTag } from './abilities';
 export { ACT_USE_ABILITY, TACTIC_RULE_ACTIONS } from './tacticActions';
 export { applyTactics, buildTacticRules, defaultPicks, focusPreference, optionName, resolveTactics, startingPicks, tacticPickProblems, tacticsOf } from './tactics';
 export { cohesionOfPicks, partyCohesionOf } from './stanceParams';

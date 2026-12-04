@@ -23,7 +23,7 @@ import type { StatsConfig, StatsParts } from './stats';
  * A branch that changes the shape sets it to (the version on main) + 1 when it rebases, so two
  * branches never ship different shapes under one number (docs/ARCHITECTURE.md, Contracts).
  */
-export const STATE_VERSION = 42;
+export const STATE_VERSION = 43;
 
 /**
  * Entity ids are positive integers handed out in order from `RunState.nextEntityId` and never
@@ -91,6 +91,11 @@ export interface AdventurerConfig {
    * as their class does. A roster record's stored picks arrive here (`startRun`).
    */
   tactics?: Partial<AdventurerPicks>;
+  /**
+   * Abilities beyond the class's starting ones (ETH-037), as `ability.*` ids: what talent nodes
+   * grant (ETH-088). Added to `ClassDef.abilities` at the start of the run.
+   */
+  abilities?: string[];
 }
 
 /**
@@ -194,6 +199,13 @@ export interface ActorPart {
    * deciding, then clears it.
    */
   queued?: ActionRequest;
+  /**
+   * Own turns left before each ability can be used again (ETH-037), only entries of 1 or more.
+   * Absent until something is used. Counted down at the start of the actor's turn.
+   */
+  cooldowns?: Record<string, number>;
+  /** Own turns accumulated toward the next MP (ETH-037). Only present while `mp` is below its maximum. */
+  mpClock?: number;
 }
 
 /** The parts of a party member that monsters don't have. */
@@ -203,6 +215,8 @@ export interface AdventurerPart {
   raceId: string;
   /** The profile record's id (`AdventurerConfig.recordId`), when the adventurer has one (ETH-119). */
   recordId?: string;
+  /** The `ability.*` ids this adventurer can use (ETH-037): the class's and any granted. Absent when none. */
+  abilities?: string[];
 }
 
 /**
