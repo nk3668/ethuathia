@@ -2,7 +2,7 @@
 id: ETH-037
 title: Ability engine - class abilities with targeting, cooldowns, MP and use-when conditions
 type: feature
-status: in-progress
+status: pending-review
 priority: P2
 milestone: M4
 epic: characters
@@ -374,3 +374,4 @@ If ETH-199 or ETH-208 has not merged when this starts, rebase onto it first (ste
 - 2026-12-04: Size L, so split (M4 plan with Nate): this item is the engine (M).
 - 2026-12-04: Started (wave 2 of M4) after ETH-182 merged, branch `eth-037-ability-engine`. A Sonnet agent writes the implementation spec first for Nate's spec gate. The starting abilities moved to ETH-205, and the ability bar and possessed casting to ETH-206. Added the seams with ETH-199 and ETH-088, which Gemini builds.
 - 2026-12-04: Implementation spec drafted (section "Spec (draft for Nate)") for the spec gate; no code yet.
+- 2026-12-04: Built to the approved spec (content kind, run state, pushBack, targeting, use-when and scaling, cast, MP and cooldowns, both triggers, AI rule and tag sources, snapshot, Codex, docs, tests). Weapon blows use the combat `strike` from ETH-208. Run state version 43. The Guarded and Ward ordering for `allyWouldFall` waits on ETH-199. Pending review.
