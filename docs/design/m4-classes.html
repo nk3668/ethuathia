@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ethuathia M4 classes</title>
 <!--
-  M4 class design page, stage 1: the review copy for agents and the repo. Open it in any browser.
+  M4 class design page, stage 1 (decided by Nate, 2026-12-04): the review copy for agents and the repo. Open it in any browser.
   Nate reviews the same page as the claude.ai artifact "Ethuathia M4 classes"; keep the two in sync.
   Offline-only: this copy loads no web fonts, so it falls back to system fonts (CLAUDE.md, offline-only rule).
-  Items that read it: ETH-208, ETH-037, ETH-088, ETH-199, ETH-205 and ETH-200 to ETH-204.
+  Items that read it: ETH-208, ETH-037, ETH-088, ETH-199, ETH-205, ETH-209 and ETH-200 to ETH-204.
 -->
 <style>
 /* VOICE work: a design review Nate reads and answers, like the town-trees page
@@ -121,7 +121,7 @@ td.code { white-space: nowrap; font: 12px var(--mono); color: var(--muted); }
 <div class="wrap">
   <header>
     <h1>M4 classes, stage 1: abilities, statuses and the Vanguard's trees</h1>
-    <p class="lede">For Nate's review before ETH-208 (ranged weapons), ETH-037 (ability engine), ETH-205 (starting abilities) and ETH-088 (talent engine) start, and as input to Gemini's ETH-199 status spec. Every number is a first draft for the M4 capstone (ETH-146) to tune. Stage 2 adds the Outrider, Reaver, Lorekeeper and Mistcaller trees.</p>
+    <p class="lede">Reviewed by Nate on 2026-12-04; his answers are under Decided. This page is the design input for ETH-208 (ranged weapons), ETH-037 (ability engine), ETH-205 (starting abilities), ETH-088 (talent engine) and Gemini's ETH-199 (statuses). Every number is a first draft for the M4 capstone (ETH-146) to tune. Stage 2 adds the Outrider, Reaver, Lorekeeper and Mistcaller trees.</p>
     <nav class="links" aria-label="Sections">
       <a href="#decide">Decisions</a><a href="#starting">Starting abilities</a><a href="#ranged">Ranged weapons</a><a href="#rules">Ability rules</a><a href="#statuses">Statuses</a><a href="#talents">Talent rules</a><a href="#vanguard">Vanguard trees</a>
     </nav>
@@ -129,7 +129,7 @@ td.code { white-space: nowrap; font: 12px var(--mono); color: var(--muted); }
 
   <div class="cols">
     <section class="card key" id="decide" aria-labelledby="decide-h">
-      <h2 id="decide-h">Decide these</h2>
+      <h2 id="decide-h">Decided (Nate, 2026-12-04)</h2>
       <ol id="questions"></ol>
     </section>
     <section class="card" aria-labelledby="gaps-h">
@@ -148,7 +148,7 @@ td.code { white-space: nowrap; font: 12px var(--mono); color: var(--muted); }
     <h2 id="ranged-h">Ranged weapons from the first floor (ETH-208)</h2>
     <p class="sub">The Back line needs something to do from the rear at level 1, before any ability or spell is off cooldown or affordable. A ranged weapon is that basic attack: always there, no cooldown, no MP.</p>
     <div class="cols">
-      <div class="card"><h3>Proposed default (question 9)</h3><ul id="ranged-rules" style="font-size:13px"></ul></div>
+      <div class="card"><h3>Decided: in the main hand, no ammunition</h3><ul id="ranged-rules" style="font-size:13px"></ul></div>
       <div class="card"><h3>Who carries what at level 1</h3><div class="mini" id="ranged-kits"></div></div>
     </div>
   </section>
@@ -159,7 +159,7 @@ td.code { white-space: nowrap; font: 12px var(--mono); color: var(--muted); }
     <div class="cols">
       <div class="card"><h3>Targeting</h3><div class="mini" id="targeting"></div></div>
       <div class="card"><h3>Cooldowns and MP</h3><div class="mini" id="costs"></div></div>
-      <div class="card"><h3>MP recovery: pick one</h3><div class="mini" style="gap:8px" id="regen"></div></div>
+      <div class="card"><h3>MP recovery: B chosen</h3><div class="mini" style="gap:8px" id="regen"></div></div>
       <div class="card"><h3>Use-when conditions (data)</h3><ul id="conds" style="font-size:13px;gap:4px"></ul></div>
     </div>
   </section>
@@ -196,7 +196,7 @@ td.code { white-space: nowrap; font: 12px var(--mono); color: var(--muted); }
   <section class="card" aria-labelledby="next-h">
     <h2 id="next-h">After this review</h2>
     <ul>
-      <li>Your answers go into ETH-208, ETH-037, ETH-205 and ETH-088 as their approved specs, and the status list goes to Gemini for ETH-199.</li>
+      <li>The answers are in ETH-208, ETH-037, ETH-205 and ETH-088, and the status list (with Guarded) is in Gemini’s ETH-199. Each item still writes its implementation spec for Nate before building.</li>
       <li>Stage 2 (written while the engines are built): the Outrider (Marksman, Pathfinder, Skirmisher), Reaver (Carnage, Bloodrage, Dread), Lorekeeper (Mending with the resurrection capstone, Hexcraft, Insight) and Mistcaller (Wellspring, Pyre, Undertow) trees, in this same form.</li>
     </ul>
   </section>
@@ -205,15 +205,15 @@ td.code { white-space: nowrap; font: 12px var(--mono); color: var(--muted); }
 <script>
 {
 const QUESTIONS = [
-  ['MP recovery.', 'Option B below: fast out of a fight, slow in one, doubled while resting. Recommended, because the AI already rests between fights.'],
-  ['Shield Bash as a Vanguard starting ability.', 'It gives a class other than the Lorekeeper a control source from the first run. The Breaker tree then deepens the stun instead of granting it. Recommended.'],
-  ['The Reaver starts with one ability (Blood Tithe).', 'It already wins most (54.5% at party 3 in M2), so it gets less up front. Recommended; its trees add the rest.'],
-  ['Row gates of 0 / 4 / 8 / 13 / 20 points.', 'They give one capstone per build. The alternative, two capstones, would make builds converge on capstone hopping.'],
-  ['One pick-one row per tree (row 3).', 'It keeps the CLAUDE.md branching rule in talents too. Free respecs make it cheap to try both.'],
-  ['Mastery past 40.', 'Each level past 40 gives +1 max HP to every adventurer of the class, with no cap. Small, endless, never a power spike.'],
-  ['Push back and ground zones.', 'Two new effects the trees want: push back (Overpower, the Mistcaller’s Undertow) and a zone on the floor (the Warlord’s banner, the Mistcaller’s spring). Proposal: push back goes in ETH-037; zones become a new item next to the Mistcaller trees.'],
-  ['Guarded joins the ETH-199 list.', 'A guard takes the hits aimed at an adjacent ally. It is not in the draft list; the Bulwark tree needs it.'],
-  ['Ranged weapons (new ETH-208, wave 1).', 'A separate ranged slot worn beside the melee weapon, no ammunition, a sling and a shortbow to start, and kits that give the Back-line classes one. Recommended: the AI never has to swap weapons, so the Back line shoots from turn one.'],
+  ['MP recovery: option B, calm and rest.', '1 MP every 3 turns with no foe in sight, every 8 in a fight, doubled while resting (ETH-037).'],
+  ['Shield Bash is a Vanguard starting ability.', 'A control source other than the Lorekeeper from the first run. The Breaker tree deepens the stun (ETH-205).'],
+  ['The Reaver starts with one ability, Blood Tithe.', 'It already wins most; its trees add the rest (ETH-205).'],
+  ['Row gates of 0 / 4 / 8 / 13 / 20 points.', 'Exactly one capstone per 40-point build (ETH-088).'],
+  ['Row 3 of each tree is a pick-one.', 'The branching rule holds in talents too; free respecs make it cheap to try both (ETH-088).'],
+  ['Mastery past 40: +1 max HP per level.', 'To every adventurer of the class, no cap (ETH-088).'],
+  ['Push back goes in the ability engine; ground zones are a new item.', 'Push back is an ETH-037 effect kind. Zones are ETH-209, for the Warlord’s banner and the Mistcaller’s spring.'],
+  ['Guarded joins the status list.', 'A guard takes the blows aimed at an adjacent ally (ETH-199, Gemini).'],
+  ['Ranged weapons go in the main hand, with no ammunition.', 'Not a separate slot: a bow is a real trade against a melee weapon, and a two-handed bow leaves no hand for a shield (ETH-208, wave 1).'],
 ];
 const GAPS = [
   ['The Healer can’t heal an ally', 'Mend and Mending Circle (Lorekeeper), Field Bandage (Outrider), Spring Rain (Mistcaller)'],
@@ -236,7 +236,7 @@ const CLASSES = [
       eff: 'Heals 5 + a quarter of Finesse (8 at Finesse 15).',
       when: 'that ally below 50% and no foe adjacent to the Outrider, or the Outrider itself below 30%' },
     { name: 'Aimed Shot', tags: ['damage', 'ranged'], target: 'one enemy in sight', range: 'bow’s', cd: 6, mp: 0,
-      eff: 'A careful shot with the kit shortbow (ETH-208): +2 accuracy and +2 damage. Plain shots in between cost nothing.',
+      eff: 'A careful shot with the kit shortbow (ETH-208), wielded in the main hand: +2 accuracy and +2 damage. Plain shots in between cost nothing.',
       when: 'a foe in range and none adjacent to the Outrider, preferring a caster or a foe hitting an ally' },
   ]},
   { name: 'Reaver', note: 'Neutral build', abilities: [
@@ -279,22 +279,23 @@ const COSTS = [
 ];
 const REGEN = [
   ['A · Trickle', '1 MP every 5 turns, always. Simplest; casters pace themselves.', false],
-  ['B · Calm and rest', '1 MP every 3 turns with no foe in sight, every 8 in a fight; resting doubles it. Recommended.', true],
+  ['B · Calm and rest (chosen)', '1 MP every 3 turns with no foe in sight, every 8 in a fight; resting doubles it.', true],
   ['C · Wits-paced', '1 MP every (12 − Wits/2) turns, at least every 3. Makes Wits a caster’s engine (ties into ETH-182).', false],
 ];
 const RANGED_RULES = [
-  '<b>A separate ranged slot</b>, a tenth equipment slot worn beside the melee weapon. Adjacent foes get the melee weapon, foes further off get shot. No weapon swapping, so the AI stays simple.',
+  '<b>In the main hand</b>, in place of a melee weapon. A bow is a real trade: weaker up close, and a two-handed bow leaves no hand for a shield.',
   '<b>No ammunition.</b> Shots are unlimited, as an idle game should be.',
-  '<b>Two base types to start:</b> a sling (range 4, weak, Finesse) and a shortbow (range 6, Finesse). A crossbow or javelins can come later as content.',
+  '<b>Two base types to start</b>, both scaling with Finesse: a sling (one-handed, so a shield still fits; range 4, weak) and a shortbow (two-handed; range 6). A crossbow or javelins can come later as content.',
   '<b>Same rolls as melee</b> (hit chance, damage, armor). Line of fire is sight plus range, as monster bolts use.',
-  '<b>The AI:</b> with no foe adjacent, shoot a foe in range picked by Focus. Back line, Keep away and Close support hold their distance and shoot. Front line still closes in, and shoots only when it can’t reach.',
+  '<b>Up close</b> (default for the spec): a point-blank shot at −2 accuracy. Back line and Keep away step back first when they can. No weapon swapping; a sidearm habit could come later.',
+  '<b>Auto-equip keeps the kind that fits the Range pick</b>: Back line and Keep away keep a ranged weapon, Front line a melee one. It never trades one for the other on raw stats.',
   '<b>Found in the dungeon from floor 1</b>, so an off-class Back-line pick can arm itself. Possessed firing comes with the target picker (ETH-206); proficiencies with ETH-035.',
 ];
 const RANGED_KITS = [
-  ['Lorekeeper', 'Sling, beside its staff. Shoots while Mend is on cooldown.'],
-  ['Outrider', 'Shortbow, beside its knife. Aimed Shot builds on it.'],
-  ['Mistcaller', 'A sling for when MP runs low (settled in ETH-198).'],
-  ['Vanguard, Reaver', 'None in the kit: they are front-line classes. They can pick one up.'],
+  ['Lorekeeper', 'A sling instead of its staff. The staff’s +2 MP moves to its trinket, so its MP is unchanged. Shoots while Mend is on cooldown.'],
+  ['Outrider', 'A shortbow instead of its knife. Aimed Shot builds on it.'],
+  ['Mistcaller', 'Settled in ETH-198: a sling for when MP runs low, or a staff.'],
+  ['Vanguard, Reaver', 'Melee kits as today: they are front-line classes. Either can pick up a bow.'],
 ];
 const CONDS = [
   'own HP below X%', 'an ally (or N allies) within R below X%', 'N or more foes within R of the target or caster',
@@ -357,14 +358,14 @@ const TREES = [
     { row: 4, kind: 'upgrade', name: 'Warlord’s Presence', ranks: 2, eff: 'Inspired gives +1 more damage per rank.' },
     { row: 4, kind: 'upgrade', name: 'Quartermaster', ranks: 3, eff: 'Hold Fast’s Ward absorbs 2 more per rank.' },
     { row: 4, kind: 'upgrade', name: 'Orders Ring Out', ranks: 3, eff: 'Battle Orders: −3 cooldown and +1 turn of haste at rank 3.' },
-    { row: 5, kind: 'capstone', name: 'Banner of the Guild', tags: ['buff', 'area'], facts: 'a tile in sight · cd 60', eff: 'Plants a banner for 12 turns: allies within 3 of it are Inspired and Fortified. Needs ground zones (question 7).', when: '3+ foes in sight and 2+ allies near the tile' },
+    { row: 5, kind: 'capstone', name: 'Banner of the Guild', tags: ['buff', 'area'], facts: 'a tile in sight · cd 60', eff: 'Plants a banner for 12 turns: allies within 3 of it are Inspired and Fortified. Needs ground zones (ETH-209).', when: '3+ foes in sight and 2+ allies near the tile' },
   ]},
   { name: 'Breaker', theme: 'Breaking the enemy: armor, footing and nerve.', nodes: [
     { row: 1, kind: 'ability', name: 'Sunder', tags: ['debuff', 'damage'], facts: 'adjacent · cd 10', eff: 'A blow that leaves the foe Exposed (−2 armor) for 6 turns.', when: 'the target has armor or is the strongest adjacent foe, and isn’t Exposed' },
     { row: 1, kind: 'passive', name: 'Heavy Hands', ranks: 3, eff: '+1 damage per rank.' },
     { row: 1, kind: 'passive', name: 'Brutal Precision', ranks: 3, eff: '+1 accuracy per rank.' },
     { row: 2, kind: 'upgrade', name: 'Concussive Bash', ranks: 2, eff: 'Shield Bash: +1 stun turn and −2 cooldown per rank.' },
-    { row: 2, kind: 'ability', name: 'Overpower', tags: ['control'], facts: 'adjacent · cd 12', eff: 'Knocks the foe back a tile and leaves it Hobbled for 3 turns. Needs push back (question 7).', when: 'a foe adjacent to a hurt ally, or a caster in reach' },
+    { row: 2, kind: 'ability', name: 'Overpower', tags: ['control'], facts: 'adjacent · cd 12', eff: 'Knocks the foe back a tile and leaves it Hobbled for 3 turns. Uses push back (ETH-037).', when: 'a foe adjacent to a hurt ally, or a caster in reach' },
     { row: 2, kind: 'passive', name: 'Bully', ranks: 3, eff: '+1 damage per rank against Stunned or Hobbled foes.' },
     { row: 3, kind: 'ability', name: 'Crushing Blow', tags: ['damage'], facts: 'adjacent · cd 8', eff: 'A blow with +4 damage.', when: 'a foe that one normal blow won’t kill' },
     { row: 3, kind: 'upgrade', name: 'Follow Through', ranks: 2, eff: 'Crushing Blow: −2 cooldown per rank.' },

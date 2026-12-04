@@ -7,7 +7,7 @@ priority: P2
 milestone: M4
 epic: characters
 size: M
-depends_on: [ETH-037, ETH-088, ETH-199, ETH-198]
+depends_on: [ETH-037, ETH-088, ETH-199, ETH-198, ETH-209]
 created: 2026-12-04
 updated: 2026-12-04
 ---

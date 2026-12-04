@@ -26,6 +26,7 @@ Nate (2026-12-04): more buffs, debuffs and control. The five classes' trees (ETH
   - **Damage over time:** Burning and Bleeding.
   - **Shield / Ward:** absorbs a set amount of damage.
   - **Taunted:** a monster attacks the taunter. This needs monster AI support.
+  - **Guarded:** blows aimed at the holder land on its adjacent guard instead (the Vanguard's *Guardian* and *Last Bastion*). Added by Nate on 2026-12-04. This needs sim code where a blow picks its target.
   - **Feared:** a monster flees from the source. This needs monster AI support.
   - **Rooted:** can't move, can still act.
   - **Chilled:** slowed. It may reuse the Hobbled speed rule.
@@ -59,3 +60,4 @@ Gemini (Antigravity) builds this item and writes its spec for Nate to approve. T
 ## Log
 - 2026-12-04: Created from M4 planning with Nate.
 - 2026-12-04: Assigned to Gemini (Antigravity), the first of its three M4 items (Nate). Added the seams with ETH-037 and the monster status display.
+- 2026-12-04: Nate added *Guarded* to the list (design page question 8).

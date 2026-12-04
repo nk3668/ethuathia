@@ -47,4 +47,5 @@ More items are added when M1 becomes the current milestone.
 - [x] [ETH-142 Identification secrecy and curse safety for the idle player](ETH-142-identify-secrecy-and-curse-safety.md)
 - [x] [ETH-147 Known-type potions and scrolls stop giving away a hidden blessing or curse](ETH-147-consumable-hidden-property-leak.md)
 - [ ] [ETH-155 Smarter Scroll of Identify use: better targets, optionally skip consumables](ETH-155-smarter-identify-scrolls.md)
-- [ ] [ETH-208 Ranged weapons - a ranged slot, slings and bows, and a shot the Back line uses from the first floor](ETH-208-ranged-weapons.md)
+- [ ] [ETH-208 Ranged weapons - slings and bows in the main hand, and a shot the Back line uses from the first floor](ETH-208-ranged-weapons.md)
+- [ ] [ETH-209 Ground zones - lasting effects on floor tiles that act on whoever stands in them](ETH-209-ground-zones.md)

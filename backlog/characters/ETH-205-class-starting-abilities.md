@@ -19,11 +19,11 @@ Each of the four existing classes starts every run with 1–2 abilities from the
 Nate (2026-12-04): every class starts with 1–2 abilities before any talents, and every class has a heal. The Lorekeeper is the best healer, with a heal that reaches every ally in range. This fills M3's gaps: the Healer can finally heal an ally. The Back line's basic ranged attack is a weapon (ETH-208); these abilities add stronger shots and spells on top.
 
 ## Acceptance criteria
-- [ ] The abilities and numbers from stage 1 of the M4 class design page ([`docs/design/m4-classes.html`](../../docs/design/m4-classes.html)), as Nate approved them. Draft:
-  - Vanguard: a self heal (*Second Wind*)
+- [ ] The abilities and numbers from stage 1 of the M4 class design page ([`docs/design/m4-classes.html`](../../docs/design/m4-classes.html)), as Nate approved them on 2026-12-04:
+  - Vanguard: a self heal (*Second Wind*) and a 1-turn stun (*Shield Bash*), so the Lorekeeper isn't the only control source
   - Outrider: a small ally heal (*Field Bandage*) and a stronger shot with its kit bow (*Aimed Shot*; the bow itself is ETH-208)
-  - Reaver: heals a little on a kill or hit
-  - Lorekeeper: a heal for all allies within a range (*Mending Circle*)
+  - Reaver: only *Blood Tithe*, a heal on a kill (it already wins most; its trees add the rest)
+  - Lorekeeper: a single-ally heal (*Mend*) and a heal for all allies within a range (*Mending Circle*)
 - [ ] Each ability declares its tags and a use-when condition, so the tactics and the baseline AI use it with no new AI code. If one can't be expressed in ETH-037's condition vocabulary, extend the vocabulary rather than adding per-ability code.
 - [ ] Only existing statuses are used (e.g. Regenerating), so this item doesn't wait for ETH-199. Abilities that need new statuses go into the talent trees.
 - [ ] The Lorekeeper's supplies and the class default tactics are rechecked against the new abilities. Retunes wait for ETH-038 and the capstone (ETH-146); note anything that looks off.
@@ -37,3 +37,4 @@ Nate (2026-12-04): every class starts with 1–2 abilities before any talents, a
 ## Log
 - 2026-12-04: Created when ETH-037 was split (M4 plan with Nate).
 - 2026-12-04: Depends on ETH-208 (ranged weapons): the Outrider's Quick Shot became Aimed Shot, which uses its kit bow.
+- 2026-12-04: Nate approved the starting abilities on the design page, including Shield Bash for the Vanguard and one ability for the Reaver.

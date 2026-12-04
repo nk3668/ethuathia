@@ -22,10 +22,10 @@ Lets two adventurers of the same class play differently (e.g. a damage Vanguard 
 ## Acceptance criteria
 - [ ] Spec reviewed by Nate before building (spec gate). The rules and the sample class (the Vanguard draft for ETH-200) are on the M4 class design page, [`docs/design/m4-classes.html`](../../docs/design/m4-classes.html)
 - [ ] Talent nodes are content: skills and bonuses (starting level, damage, mitigation, starting weapon, ...); nodes can have several ranks; a node can grant an ability from the ability engine (ETH-037)
-- [ ] Mixing trees is allowed; deeper nodes need a number of points already spent in that tree; each tree ends in a capstone
+- [ ] Mixing trees is allowed; deeper nodes need a number of points already spent in that tree; each tree ends in a capstone. Approved rules (Nate, 2026-12-04): rows open at **0 / 4 / 8 / 13 / 20 points** spent in the tree, so a 40-point build reaches exactly one capstone; **row 3 of each tree is a pick-one** of two nodes; node kinds are ability, upgrade (ranks that improve an ability), passive (ranks of small bonuses) and capstone.
 - [ ] Each adventurer record stores its build, with a migration; random recruits get the class's default build
 - [ ] Named builds can be saved and applied on the Prepare screen, stored in the adventurer-build records of saved loadouts (ETH-164); rebuilding is free between runs and never possible during one
-- [ ] An adventurer spends up to 40 points across the three trees, which hold about 80; Mastery levels past 40 go into small repeatable bonuses
+- [ ] An adventurer spends up to 40 points across the three trees, which hold about 80. Each Mastery level past 40 gives **+1 max HP** to every adventurer of the class, with no cap (Nate, 2026-12-04)
 - [ ] Every node has Codex and tooltip text
 - [ ] Talent trees are opened through the town (Nate, 2026-11-24: they belong in the building trees too): a Guild Hall Tier III node, *Training Grounds*, opens them. Mastery XP banks before then, and the points wait.
 - [ ] The harness can field a talent build per member (ETH-146 needs it)
@@ -54,4 +54,5 @@ Decided (Nate, 2026-12-04): **40 points across all three trees**, and the trees 
 - 2026-11-24: Rewritten from the progression discussion with Nate: three trees per class, a full budget per adventurer, ranks, capstones, free rebuilds. Engine first; talents populated later.
 - 2026-11-25: Linked to the M3 tactics design (ability tags, saved loadouts).
 - 2026-12-04: M4 planning with Nate: 40 points across all three trees (trees hold ~80, levels past 40 give repeatable bonuses); nodes can grant abilities; trees content is ETH-200 to ETH-204.
+- 2026-12-04: Nate approved the talent rules on the design page: gates 0/4/8/13/20 (one capstone per build), a pick-one row 3 per tree, and +1 max HP per Mastery level past 40.
 - 2026-12-04: Assigned to Gemini (Antigravity), its second M4 item after ETH-199 (Nate). Added the seams, the harness criterion (moved from ETH-146), and a dependency on ETH-207, which adds *Training Grounds*.

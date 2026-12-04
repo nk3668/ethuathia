@@ -36,7 +36,8 @@ See `CLAUDE.md` §4 (Class Mastery and talents) and §5.2.
   - ability tags (ETH-192)
   - a **use-when condition** in data, e.g. "2+ allies in range below 60% HP", "3+ enemies in the area", or "the target isn't already affected"
 - [ ] `ClassDef` gains an `abilities` field (the starting abilities), and a run's adventurers carry their abilities. Nothing ships in it yet: ETH-205 fills it.
-- [ ] **MP becomes a working pool.** Current MP (`ActorPart.mp`) is spent and recovered by a rule set in the spec (e.g. a slow regeneration plus resting). Cooldowns and MP are run state with invariants and a `STATE_VERSION` bump.
+- [ ] **MP becomes a working pool.** Current MP (`ActorPart.mp`) is spent, and recovered by option B, "calm and rest" (Nate, 2026-12-04): 1 MP every 3 turns with no foe in sight, every 8 turns in a fight, and twice as fast while resting. Cooldowns and MP are run state with invariants and a `STATE_VERSION` bump.
+- [ ] **Push back**, a new `Effect` kind (Nate, 2026-12-04): moves the target a set number of tiles straight away from the source, stopping at walls and other actors. The Breaker's *Overpower* and the Mistcaller's Undertow tree use it. Floor zones are a separate item (ETH-209).
 - [ ] **The AI uses abilities with no per-ability code.** `TaggedSource` (`src/sim/ai/abilities.ts`) gains an `ability` kind that can target allies, so tactics still name tags only ("the best `heal` I have"). `act.tend_ally` (`src/sim/combat/tacticRoles.ts`, a stub today) heals allies through it. An ability is considered only when its use-when condition holds and it is off cooldown and affordable. With several candidates, the AI scores them. The trace and log say why ("Mira casts Mending Circle: 3 allies hurt").
 - [ ] The baseline AI (no tactics) uses heals, buffs and attacks sensibly too.
 - [ ] Codex, tooltip and log text for abilities as a content kind. Extend the §11.6 guards (`docs/ARCHITECTURE.md`) for any new `Effect` kinds and the new Codex kind.
@@ -57,4 +58,5 @@ See `CLAUDE.md` §4 (Class Mastery and talents) and §5.2.
 - 2026-11-24: Moved from M3 to M4 in the backlog reorganization by theme.
 - 2026-11-25: Linked to the M3 tactics design (ability tags, saved loadouts).
 - 2026-12-04: Rewritten from M4 planning with Nate: from "a signature ability per class" to the ability engine plus each class's starting abilities. Several abilities per class arrive through talent trees. Size M → L; depends on ETH-192 and ETH-182. The file name keeps its old slug so links stay valid.
+- 2026-12-04: Nate's answers on the design page: MP recovery is option B (calm and rest); push back is an effect kind in this item; zones are ETH-209.
 - 2026-12-04: Size L, so split (M4 plan with Nate): this item is the engine (M). The starting abilities moved to ETH-205, and the ability bar and possessed casting to ETH-206. Added the seams with ETH-199 and ETH-088, which Gemini builds.
