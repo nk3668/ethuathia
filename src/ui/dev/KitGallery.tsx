@@ -150,7 +150,7 @@ function TabSamples() {
       <Tabs
         label="Side panel"
         items={[
-          { id: 'rules', label: 'Rules', content: <p className={styles.sample}>The rules editor goes here.</p> },
+          { id: 'tactics', label: 'Tactics', content: <p className={styles.sample}>The tactics panel goes here.</p> },
           { id: 'town', label: 'Town', content: <p className={styles.sample}>Town buildings go here.</p> },
           { id: 'codex', label: 'Codex', content: <p className={styles.sample}>Codex entries go here.</p> },
           { id: 'graveyard', label: 'Graveyard', content: null, disabled: true },

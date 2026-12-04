@@ -145,7 +145,7 @@ In dev mode, `?kit` on the dev server URL opens a gallery of every component and
 ┌───────────────────────────────────────────────────────────────────────────────────┐
 │ ♛ 12.4k   ☠ 3.1k   ♨ 40      Floor 7 / 20 · Turn 4,812        ⏸  1×  2×  4×  8×  » │  44px
 ├──────────────┬───────────────────────────────────────────────┬────────────────────┤
-│ PARTY        │                                               │ Rules  Town  Codex │
+│ PARTY        │                                               │ Tactics Town Codex │
 │ ╭──────────╮ │       ##########          #########           │ Graveyard  Stats ⚙ │
 │ │1 Mira    │ │       #........#          #.......#           │ ────────────────── │
 │ │  Vanguard│ │       #..@.....+##########+...g...#           │ ╭────────────────╮ │
@@ -417,6 +417,8 @@ Loadout [ Careful delve ▾ ]  [Save as…]
   run. An adventurer with nothing of a tag shows the fallback ("no control abilities").
 - The "now" line repeats the party card's intent and names the option behind it.
 
+As built (ETH-196, `src/ui/tactics/`): the side tab is **Tactics** (it was Rules; an old remembered "rules" tab opens it). A "Party" block holds the Stance and Formation pickers, then one block per adventurer ("Mira · Lorekeeper") with Role, Range and Focus pickers, the habit chips with "used / total" and an "Add a habit" picker, and the "now:" line. Each picker is a native `select` with the picked option's description under it (focusable, opening the option tooltip). A locked option stays in the list, disabled, with a "🔒 Name (locked: <node>)" label (the same padlock and "(locked)" screen-reader text as locked buildings); a habit that clashes with a picked one reads "Name (can't be taken with X)". Habit slots past the run's own show "🔒 N more slots (locked) come from upgrades in Town". The option tooltip lists what it does, the ability tags its rows ask for, "decided N times" this run (stances, roles and habits; range, focus and formation say they shape every decision) and the fallback with no such ability. "Reset to class defaults" puts each living adventurer's role, range, focus and habits back to their class build and leaves stance and formation alone. Party cards show "Name · Role" and the intent as "mending Bram (30% HP) · Healer". The Prepare screen's Tactics panel (Loadout & tactics column) uses the same pickers per slot that names a class; a random recruit plays the class default.
+
 ### 5.2 Town
 
 ```
@@ -526,7 +528,7 @@ toggled, and its tooltip lists each Omen's contribution.
 
 As built (ETH-064, `ui/prepare/`): the app opens on it, and it fills the party, map and log
 areas while the top bar and side tabs stay. A heading "Prepare the next run" and a one-line
-lead, then the columns (small uppercase labels **Party**, **Loadout & rules**, **Where & how
+lead, then the columns (small uppercase labels **Party**, **Loadout & tactics**, **Where & how
 hard**; a column with no panels is left out), each a stack of kit `Panel`s, and **Descend**
 (primary, focused) at the bottom right. Party: one raised row per open slot with Class and Race
 selects ("Random" first) and a line naming the picks with `Explain` links; slots past the party

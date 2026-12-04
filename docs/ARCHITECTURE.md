@@ -1432,7 +1432,7 @@ Events are the sim's only output besides snapshots. Consumers:
 
 - **Log:** one formatter per event type, in `ui/shell/logText/<domain>.ts` (Contracts, "Log
   text").
-- **AI trace:** `ruleFired` drives the party card intent line and the rules editor counters.
+- **AI trace:** `ruleFired` drives the party card intent line, and `simStore` tallies the option-tagged ones into `optionHits` for the tactics tooltips (ETH-196; the sim keeps no counter, since one in `RunState` would change every state hash).
 - **Rewards and conducts:** reducers over the stream (§6).
 - **Codex:** first sighting of an id marks it discovered.
 - **Triggers:** bundles subscribe to events inside the sim.

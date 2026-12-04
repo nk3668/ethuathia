@@ -5,7 +5,7 @@
  */
 import { CAPACITY_INFO, gearSlots, isStampId, ITEMS, STAMP_IDS, STAMPS } from '../../../content';
 import type { ClassDef, StampId } from '../../../content';
-import { availableClasses, availableRaces, MAX_PARTY_SIZE, ownsStamps, partySize, RANDOM_PICK, upgradeStartConfig, withOptIns } from '../../../meta';
+import { availableClasses, availableRaces, MAX_PARTY_SIZE, ownsStamps, partySize, RANDOM_PICK, upgradeStartConfig, withOptIns, withoutTactics } from '../../../meta';
 import type { RecruitPick } from '../../../meta';
 import { kitIdsFor } from '../../../sim';
 import { Explain } from '../../codex/Explain';
@@ -75,7 +75,7 @@ export function PartyPanel({ profile, choices, update }: PreparePanelProps) {
                 <select
                   name={`slot-${i}-class`}
                   value={selectedClass?.id ?? RANDOM}
-                  onChange={(e) => setSlot(i, { ...pick, classId: e.currentTarget.value === RANDOM ? null : e.currentTarget.value })}
+                  onChange={(e) => setSlot(i, { ...withoutTactics(pick), classId: e.currentTarget.value === RANDOM ? null : e.currentTarget.value })}
                 >
                   <option value={RANDOM}>Random</option>
                   {classes.map((c) => (
