@@ -69,8 +69,10 @@ export { fireTrigger, MAX_TRIGGER_DEPTH, runEffect, runEffects } from './effects
 export { attachBundle, detachBundles } from './bundles';
 export {
   ATTRIBUTE_FORMULAS,
+  attributeForPoints,
   attributeValue,
   DAMAGE_FORMULA,
+  formulaValue,
   formulasFor,
   getAttribute,
   getAttributes,

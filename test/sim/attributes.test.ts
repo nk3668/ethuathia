@@ -11,6 +11,7 @@ import {
   checkInvariants,
   createRun,
   formulasFor,
+  formulaValue,
   getAttribute,
   getEntity,
   getStat,
@@ -53,7 +54,7 @@ function hero(classId = CLASS_VANGUARD.id): { state: RunState; hero: ActorEntity
 
 /** What the formula table says `stat` gains from `values`, worked by hand. */
 function derived(values: Record<string, number>, stat: StatId): number {
-  return ATTRIBUTE_FORMULAS.filter((f) => f.stat === stat).reduce((sum, f) => sum + ((values[f.attribute] ?? 0) - f.from) * f.perPoint, 0);
+  return ATTRIBUTE_FORMULAS.filter((f) => f.stat === stat).reduce((sum, f) => sum + formulaValue(f, values[f.attribute] ?? 0), 0);
 }
 
 describe('attributes', () => {
@@ -140,6 +141,33 @@ describe('derived stats', () => {
     // Finesse 16: (16 − 5) × 0.3 = 3.3 accuracy and evasion, rounded. Wits 21: 21 MP.
     (h.stats as NonNullable<typeof h.stats>).attributes = {};
     expect([statValue(state, h, 'accuracy'), statValue(state, h, 'evasion'), statValue(state, h, 'mp')]).toEqual([3, 3, 21]);
+  });
+
+  it('give armor from Grit only above 14, rounded in combat: 1 at 18 and 2 at 26 (ETH-182)', () => {
+    const { state, hero: h } = hero();
+    const armorAt = (grit: number): number => {
+      // Human Vanguard has Grit 14; its own points move it to `grit`.
+      (h.stats as NonNullable<typeof h.stats>).attributes = { grit: grit - 14 };
+      return statValue(state, h, 'armor');
+    };
+    expect([14, 17, 18, 25, 26].map(armorAt)).toEqual([0, 0, 1, 1, 2]);
+    // Below 14 the row never subtracts: a frail Grit leaves the armor stat at 0, not below it.
+    expect(armorAt(6)).toBe(0);
+    expect(getStat(state, h, 'armor').parts.find((p) => p.source.id === 'attribute.grit')).toBeUndefined();
+    // The tooltip part at Grit 18 is the unrounded 0.5.
+    armorAt(18);
+    expect(getStat(state, h, 'armor').parts.find((p) => p.source.id === 'attribute.grit')?.value).toBeCloseTo(0.5);
+  });
+
+  it('give a starting Stonekin Vanguard (Grit 17) no armor, and 1 from its first Grit point (ETH-182)', () => {
+    const config: RunConfig = { party: [{ name: 'Brun', classId: CLASS_VANGUARD.id, raceId: 'race.stonekin' }], floorText: ROOM };
+    const state = createRun(config, 1);
+    const h = getEntity(state, state.party[0] as EntityId) as ActorEntity;
+    Reflect.deleteProperty(h, 'inventory');
+    expect(attributeValue(h, 'grit')).toBe(17);
+    expect(statValue(state, h, 'armor')).toBe(0);
+    (h.stats as NonNullable<typeof h.stats>).attributes = { grit: 1 };
+    expect(statValue(state, h, 'armor')).toBe(1);
   });
 
   it('rise with points the actor gains (leveling)', () => {
