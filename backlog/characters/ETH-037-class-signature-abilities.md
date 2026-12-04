@@ -52,6 +52,11 @@ See `CLAUDE.md` §4 (Class Mastery and talents) and §5.2.
 
 Read against `main` at ETH-182, ETH-199 (PR #157, statuses, `silencingStatus`, the `ward` effect) and ETH-208 (`strike.ts`, `shoot.ts`). Nothing below is built yet. "The design page" is `docs/design/m4-classes.html`.
 
+### Spec decisions (Nate, 2026-12-04)
+1. **Triggers: both forms are in this item**: `trigger: 'kill'` (Blood Tithe) and `trigger: 'allyWouldFall'` (Last Bastion). See "Triggers" below.
+2. **Spells always hit and ignore armor.** The `damage` effect stays as it is; Ember Bolt uses `spread`.
+3. **Approved as recommended:** abilities before potions; the MP clock in the caster's own turns (resting means `wait`, a fight means a foe in sight); heal choice by HP restored, then cost; tag order heal, buff, control, debuff, damage; `resolveAbility` as the single resolver; `ActorView.abilities` in the snapshot.
+
 ### 1. The ability content kind
 
 New file `src/content/abilities.ts`; ids are `ability.*`; registry `ABILITIES`, kind `ABILITY_KIND` (added to `CONTENT_KINDS` and `HINT_REQUIRED_KINDS`: a hint is required). Like items, the tag field is `abilityTags` (the closed ETH-192 list), not the free-form `tags`.
@@ -217,6 +222,22 @@ interface CastRequest { id: 'cast'; ability: string; target?: EntityId }
 - **log:** "Mira casts Mend on Bram." / "Mira casts Mending Circle on 3 allies." / "Bram uses Shield Bash on the gloam rat." ("casts" when the ability costs MP, "uses" otherwise), in `src/ui/shell/logText/combat.ts` (163 lines today).
 - **trace:** the AI's `ruleFired` detail, see section 7.
 - **possession (ETH-206):** nothing extra; the player's key and target picker queue a `CastRequest` through `playerAction`, and the same `validate` explains a bad one.
+
+### Triggers
+
+A triggered ability is an ordinary `ability.*` def with `trigger` set and no `target`, `range`, `useWhen` or `prefer`; `cooldown` is required, and `mp` is allowed (default 0). The AI never chooses it; it fires on its event, starts its cooldown, and is logged and traced.
+
+| `trigger` | Fires when | `to: 'self'` | `to: 'other'` |
+|---|---|---|---|
+| `'kill'` | the holder lands the blow or effect that kills a foe (the `killed` event, `killer` is the holder) | the holder | the victim |
+| `'allyWouldFall'` | a hit or `damage` effect would take a living ally of the holder (not the holder) within `radius` tiles, on its floor, to 0 HP | the holder | the ally |
+
+- `allyWouldFall` also needs `intercept: { leaveAt: 1 }`: the blow is cut down so the ally is left at 1 HP, then the effects run. (Last Bastion in the design page: "they stay at 1 HP and are Guarded for 3 turns, and the Vanguard gains Shield Wall": effects `applyStatus status.guarded 3 to 'other'` and `applyStatus status.fortified 5 to 'self'`; `radius: 3`, `cooldown: 50`.) Only that one intercept form exists. Blood Tithe: `trigger: 'kill'`, `cooldown: 4`, effect `heal 3` to `'self'`, scaled `{ from: 'level', per: 0.5 }`.
+- Placement of the interception: at the two HP-drop points, `strike` and `runEffect`'s `damage` case, **after** the Ward (`absorbShield`) and after Guarded redirects the blow, so a blow the Ward absorbs fully fells nobody. One function, `interceptFall(state, victim, damage, emit)`, returns the damage to apply; it looks for a holder with an off-cooldown `allyWouldFall` ability (nearest first, then id), sets the cooldown, emits `abilityTriggered` and runs the effects.
+- `kill` fires from `killActor` (after the `killed` event) through `fireKillTriggers`. Both forms need the holder alive, not Silenced for MP-costing triggers, and MP enough; otherwise they stay quiet.
+- Event `abilityTriggered { actor, ability, other?, floor, pos }`; log "Bram's Last Bastion: Mira is left standing at 1 HP." / "Kerr's Blood Tithe: heals 4." The trace: no AI rule fires, so the log line is the trace; `ruleFired` is not emitted. Codex: `used`.
+- Validation: `trigger` defs have no `target`, `range`, `useWhen`; `intercept` only with `allyWouldFall`, and `allyWouldFall` needs `radius` (1 to 5) and `intercept`; effects may use `to: 'self' | 'other'` only.
+- Invariants and cooldown ticking are the same as for cast abilities.
 
 ### 7. AI
 
