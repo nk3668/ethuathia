@@ -96,6 +96,10 @@ export interface AdventurerConfig {
    * grant (ETH-088). Added to `ClassDef.abilities` at the start of the run.
    */
   abilities?: string[];
+  /** Talent ranks chosen for this adventurer (ETH-088): `talent.*` id -> positive rank. */
+  talents?: Record<string, number>;
+  /** Class Mastery levels above 40 (ETH-088), each adding +1 max HP automatically. */
+  masteryOverflow?: number;
 }
 
 /**
