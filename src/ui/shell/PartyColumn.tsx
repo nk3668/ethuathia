@@ -142,7 +142,7 @@ function PossessButton({ id, name, possessed }: { id: EntityId; name: string; po
           <br />
           {possessed
             ? 'Hand them back to the AI, which decides their next turn.'
-            : 'Play them yourself: the run waits for your command at each of their turns. Move or attack with WASD (Q/E/Z/C diagonals), the arrows or the numpad; G picks up, > and < take the stairs, F drinks from a fountain underfoot, . or X waits.'}
+            : 'Play them yourself: the run waits for your command at each of their turns. Move or attack with WASD (Q/E/Z/C diagonals), the arrows or the numpad; G picks up, > and < take the stairs, F drinks from a fountain underfoot, V consumes a nearby corpse, . or X waits.'}
           {keys.hint && (
             <>
               <br />

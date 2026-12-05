@@ -202,7 +202,7 @@ function Possession() {
           <br />
           {member.waiting ? 'The run waits for your command.' : 'Carrying out your command.'} Move or attack with WASD (Q/E/Z/C
           diagonals), the arrows or the numpad; G picks up, &gt; and &lt; take the stairs, F drinks from a fountain underfoot,
-          . or X waits. Gear and items are in the pack on the party card.
+          V consumes a nearby corpse, . or X waits. Gear and items are in the pack on the party card.
           <br />
           Click to release {member.name} to the AI.
           {keys.hint && (

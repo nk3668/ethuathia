@@ -9,7 +9,7 @@
  */
 import type { Pos } from '../../core';
 import { MONSTERS, monsterLeavesCorpse } from '../../content';
-import type { ActionRecord } from '../actions';
+import type { ActionDef } from '../actions';
 import { aiPathGrid, followMap } from '../ai/navigate';
 import { defineRuleAction, noParams } from '../ai/types';
 import type { AiCtx, Resolved, RuleActionDef } from '../ai/types';
@@ -20,7 +20,7 @@ import { getMemory } from '../perception';
 import type { ActorEntity, Entity, FloorId, RunState } from '../state';
 import { Terrain } from '../state';
 import { statValue } from '../stats/getStat';
-import { actorName } from './death';
+import { monsterName } from './overlay';
 import { distance } from './rules';
 
 /** Active-floor party steps before a corpse rots away. */
@@ -84,7 +84,7 @@ export function leaveCorpse(state: RunState, victim: ActorEntity): void {
     floor: victim.floor,
     pos: { x: victim.pos.x, y: victim.pos.y },
     monsterDef: victim.def,
-    name: actorName(victim),
+    name: monsterName(victim),
     heal: corpseHealFor(maxHp),
     turnsLeft: CORPSE_DECAY_TURNS,
   };
@@ -178,7 +178,7 @@ export function corpseInvariantProblems(state: RunState): string[] {
 // ---------------------------------------------------------------------------------------------
 // Action & AI rules
 
-export const CONSUME_CORPSE_ACTION: ActionRecord<{ consumeCorpse: ConsumeCorpseRequest }>['consumeCorpse'] = {
+export const CONSUME_CORPSE_ACTION: ActionDef<ConsumeCorpseRequest> = {
   id: 'consumeCorpse',
   name: 'Consume corpse',
   description: 'Consume the fresh remains of a slain foe on your tile or a neighboring tile to mend your wounds. Spends the turn.',

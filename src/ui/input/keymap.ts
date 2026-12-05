@@ -78,7 +78,7 @@ function actKey(code: string, label: string, action: ActionRequest, extra: Parti
 /**
  * Possession's keys (ETH-066, CLAUDE.md §8): WASD with Q/E/Z/C for diagonals, the arrows and the
  * numpad move or bump-attack; `.`, X or numpad 5 wait; G picks up; `>` and `<` take the stairs;
- * F drinks from the fountain underfoot. Equipping and taking off gear are buttons in the pack.
+ * F drinks from the fountain underfoot; V consumes a nearby corpse. Equipping and taking off gear are buttons in the pack.
  */
 export const POSSESSED_KEYS: readonly KeyBinding[] = [
   moveKey('KeyW', 'W', 'n'),
@@ -108,6 +108,7 @@ export const POSSESSED_KEYS: readonly KeyBinding[] = [
   actKey('Numpad5', 'Numpad5', { id: 'wait' }, { repeat: true }),
   actKey('KeyG', 'G', { id: 'pickup' }),
   actKey('KeyF', 'F', { id: 'drink' }),
+  actKey('KeyV', 'V', { id: 'consumeCorpse' }),
 ];
 
 export const KEYMAP: readonly KeyBinding[] = [

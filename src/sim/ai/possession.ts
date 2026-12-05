@@ -152,6 +152,8 @@ export function describePlayerAction(state: RunState, actor: ActorEntity, reques
       return `swap places ${compassName(request.dir)}`;
     case 'stairs':
       return `take the stairs ${request.dir}`;
+    case 'consumeCorpse':
+      return 'consume a corpse';
     default:
       return Object.hasOwn(ACTIONS, request.id) ? ACTIONS[request.id as ActionId].name.toLowerCase() : request.id;
   }
