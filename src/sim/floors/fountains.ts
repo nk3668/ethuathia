@@ -28,6 +28,7 @@ import type { FloorPlan } from '../floorText';
 import { buildGoalMap, UNREACHABLE } from '../goalMap';
 import { registerInvariant } from '../invariants';
 import { isInstanceTypeKnown } from '../items/identify';
+import { knownUseBlockedReason } from '../items/restrictions';
 import { inventoryOf } from '../items/inventory';
 import { getMemory } from '../perception';
 import { statValue } from '../stats/getStat';
@@ -194,7 +195,13 @@ function describeSkippedFountains(draughtIds: readonly string[]): string {
  * (ETH-044) and whose use heals its user (`healAmount`), matching `act.quaff_healing` (ETH-061).
  */
 export function carriesHealingPotion(state: RunState, actor: ActorEntity): boolean {
-  return inventoryOf(actor).some((item) => ITEMS.has(item.def) && isInstanceTypeKnown(state, item) && healAmount(ITEMS.get(item.def)) > 0);
+  return inventoryOf(actor).some(
+    (item) =>
+      ITEMS.has(item.def) &&
+      isInstanceTypeKnown(state, item) &&
+      knownUseBlockedReason(state, actor, item) === null &&
+      healAmount(ITEMS.get(item.def)) > 0,
+  );
 }
 
 // ---------------------------------------------------------------------------------------------

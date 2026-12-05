@@ -154,6 +154,7 @@ export function Pack({ id, possessed }: { id: EntityId; possessed: boolean }) {
                 {possessed && item.usable && (
                   <PackAction
                     label="Use"
+                    disabledReason={item.unusableReason}
                     hint={`Use one ${item.name}. Spends the turn.`}
                     onClick={() => act({ id: 'use', index: i })}
                   />

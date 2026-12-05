@@ -1,7 +1,7 @@
 /**
  * Attribute and derived HP/MP previews for the Prepare screen's party slots (ETH-077).
  */
-import { ATTRIBUTE_IDS } from '../../../content';
+import { ATTRIBUTE_IDS, RACE_TRAIT_INFO } from '../../../content';
 import type { Attributes, ClassDef, RaceDef } from '../../../content';
 import { ATTRIBUTE_FORMULAS, combatValue, formulaValue, STAT_INFO } from '../../../sim';
 import type { StatId } from '../../../sim';
@@ -49,20 +49,26 @@ export interface SlotPreview {
   readonly resolved: boolean;
 }
 
+function raceTraitsText(race: RaceDef | undefined): string {
+  if (race?.traits === undefined || race.traits.length === 0) return '';
+  return ` · ${race.traits.map((t) => RACE_TRAIT_INFO[t].shortLabel).join(' · ')}`;
+}
+
 /**
  * Preview line for an unlocked party slot from the selected class and/or race.
  * Shows base class + race attributes and derived HP/MP without town upgrades.
  */
 export function slotAttributePreview(cls: ClassDef | undefined, race: RaceDef | undefined, kitText?: string): SlotPreview {
+  const traits = raceTraitsText(race);
   if (cls && race) {
-    return { text: formatDerivedLine(combineAttributes(cls, race), cls, kitText), resolved: true };
+    return { text: `${formatDerivedLine(combineAttributes(cls, race), cls, kitText)}${traits}`, resolved: true };
   }
   if (cls) {
     return { text: `${formatDerivedLine(cls.attributes, cls, kitText)} (before race)`, resolved: true };
   }
   if (race) {
     const mod = raceModifiersText(race);
-    return { text: `${mod || 'No attribute modifiers'} (before class)`, resolved: true };
+    return { text: `${mod || 'No attribute modifiers'}${traits} (before class)`, resolved: true };
   }
   return { text: 'Attributes rolled on descent', resolved: false };
 }

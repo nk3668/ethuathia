@@ -92,6 +92,7 @@ describe('building rules from picks', () => {
       [STANCE_FALL_BACK.id, 'act.retreat_run'],
       [HABIT_TREASURE_HUNTER.id, 'act.pick_up'],
       [ROLE_HEALER.id, 'act.use_ability'],
+      [ROLE_HEALER.id, 'act.consume_corpse'],
       [ROLE_HEALER.id, 'act.tend_ally'],
       [ROLE_HEALER.id, 'act.hang_back'],
     ]);

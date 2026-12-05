@@ -2,8 +2,8 @@
  * Attributes in words (ETH-033), for the Codex renderers and the party card: what each one
  * raises, read from the sim's formula table so the text never drifts from the numbers.
  */
-import { ATTRIBUTE_IDS, attributeDef, expectedGrowth, GEAR_FAMILIES, GEAR_FAMILY_INFO, ITEMS } from '../../content';
-import type { AttributeGrowth, AttributeId, GearFamily } from '../../content';
+import { ATTRIBUTE_IDS, attributeDef, expectedGrowth, GEAR_FAMILIES, GEAR_FAMILY_INFO, ITEMS, RACE_TRAIT_INFO } from '../../content';
+import type { AttributeGrowth, AttributeId, GearFamily, RaceTrait } from '../../content';
 import type { AttributeFormula } from '../../sim';
 import { attributeForPoints, formulasFor, KILL_SHARE_RADIUS, STAT_INFO, XP_PER_DEPTH, XP_PER_THREAT } from '../../sim';
 /** For a floored fractional row, how it rounds in combat: " (rounded in combat: 1 at 18, 2 at 26)". */
@@ -116,4 +116,19 @@ export function aptitudeLine(aptitudes: Readonly<Partial<Record<GearFamily, 1 | 
   const poor = list(-1);
   const parts = [...(gifted.length > 0 ? [`Gifted: ${gifted.join(', ')}.`] : []), ...(poor.length > 0 ? [`Poor: ${poor.join(', ')}.`] : [])];
   return parts.length === 0 ? 'None' : parts.join(' ');
+}
+
+/** Tooltip hint for race traits when a race has none (ETH-179). */
+export const TRAITS_HINT = 'Rule-changing traits carried by this race, beyond attributes, speed and gear aptitudes.';
+
+/** "Refuses healing potions · Consumes the fallen", or "None". */
+export function traitLine(traits: readonly RaceTrait[] | undefined): string {
+  if (traits === undefined || traits.length === 0) return 'None';
+  return traits.map((t) => RACE_TRAIT_INFO[t].name).join(' · ');
+}
+
+/** Each trait's name and rule text joined for a tooltip (ETH-179). */
+export function traitDetails(traits: readonly RaceTrait[] | undefined): string {
+  if (traits === undefined || traits.length === 0) return TRAITS_HINT;
+  return traits.map((t) => `${RACE_TRAIT_INFO[t].name}: ${RACE_TRAIT_INFO[t].description}`).join(' ');
 }

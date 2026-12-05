@@ -4,7 +4,7 @@
  * overlays), so two frames can be compared tile by tile to redraw only what changed.
  */
 import type { Pos } from '../../core';
-import { STATUSES } from '../../content';
+import { FEATURE_CORPSE, STATUSES } from '../../content';
 import { TERRAIN_IDS } from '../../sim';
 import type { EntityId, Snapshot, StatusView } from '../../sim';
 import { contentName } from '../shell/text';
@@ -103,7 +103,10 @@ export function buildScene(snap: Snapshot, options: SceneOptions, glyphs: GlyphT
   for (const f of snap.floor.features) {
     glyph[f.pos.y * width + f.pos.x] = glyphs.intern(featureGlyphId(f));
   }
-  // Items lie over features; the last listed on a tile is on top.
+  for (const c of snap.domains.combat.corpses ?? []) {
+    glyph[c.pos.y * width + c.pos.x] = glyphs.intern(FEATURE_CORPSE.id);
+  }
+  // Items lie over features and corpses; the last listed on a tile is on top.
   for (const item of snap.domains.items.floor) glyph[item.pos.y * width + item.pos.x] = glyphs.intern(item.def);
 
   const slots = partySlots(snap);
@@ -178,6 +181,9 @@ export function tileSubject(snap: Snapshot, pos: Pos): string | null {
     const top = items[items.length - 1] as (typeof items)[number];
     return top.typeUnknown === true ? null : top.def;
   }
+  if ((snap.domains.combat.corpses ?? []).some((c) => c.pos.x === pos.x && c.pos.y === pos.y)) {
+    return FEATURE_CORPSE.id;
+  }
   return snap.floor.features.find((f) => f.pos.x === pos.x && f.pos.y === pos.y)?.def ?? null;
 }
 
@@ -238,6 +244,10 @@ export function describeTile(snap: Snapshot, pos: Pos): TileInfo | null {
   for (const it of [...items].reverse()) {
     const label = it.name ?? contentName(it.def);
     things.push(it.qty === 1 ? label : `${label} ×${it.qty}`);
+  }
+  for (const c of snap.domains.combat.corpses ?? []) {
+    if (c.pos.x !== pos.x || c.pos.y !== pos.y) continue;
+    things.push(`${c.name} corpse (heals ${c.heal} HP, ${c.turnsLeft} ${c.turnsLeft === 1 ? 'turn' : 'turns'} left)`);
   }
   const feature = snap.floor.features.find((f) => f.pos.x === pos.x && f.pos.y === pos.y);
   if (feature) {

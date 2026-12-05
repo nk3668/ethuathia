@@ -183,6 +183,14 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
       '.',
     ],
   },
+  corpseConsumed: {
+    category: 'combat',
+    text: (e, nameOf) => [
+      `${nameOf(e.actor)} consumes `,
+      ...(e.proper === true ? [mention(e.monsterDef, e.monsterName)] : ['the ', mention(e.monsterDef, e.monsterName.toLowerCase())]),
+      `’s remains, restoring ${e.healed} HP.`,
+    ],
+  },
 };
 
 /** How the combat domain's chronicle moments read (ETH-120). */

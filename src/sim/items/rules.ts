@@ -24,6 +24,7 @@ import { appearanceName, isInstanceTypeKnown, isItemIdentified, isTypeIdentified
 import { itemDef } from './instance';
 import type { ItemInstance } from './instance';
 import { itemName } from './name';
+import { actorHasRaceTrait } from './restrictions';
 import { carryLimit, carryWeight, inventoryOf, isOverloaded, itemsAt, knownItems, lowestValueIndex, wantsItem } from './inventory';
 import { canSalvage } from './salvage';
 import { itemValue } from './value';
@@ -187,6 +188,7 @@ export const COND_RUN_IDENTIFIED = defineCondition({
  */
 export function bestHealing(ctx: AiCtx): { index: number; heal: number } | null {
   const { state, actor } = ctx;
+  if (actorHasRaceTrait(actor, 'no_healing_potions')) return null;
   // Known healing potions come from the ability-tag resolver (ETH-192); the rest is the emergency gamble.
   const known = bestItemByTag(ctx, 'heal', undefined, (_item, def) => def.category === 'potion');
   if (known !== null && known.power > 0) return { index: known.index, heal: known.power };
