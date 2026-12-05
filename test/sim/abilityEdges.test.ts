@@ -114,6 +114,17 @@ describe('use-when clauses', () => {
     expect(judge(state, mira, AREA, { kind: 'lacksStatus', status: 'status.hasted', atLeast: 2 })).toBe(true);
   });
 
+  it('isSelf holds only when the target is the caster', () => {
+    const { state, heroes } = build(open(), [member('Mira'), member('Bram')]);
+    const [mira, bram] = heroes as [AiActor, AiActor];
+    place(mira, 1, 1);
+    place(bram, 2, 1);
+    expect(judge(state, mira, ALLY, { kind: 'isSelf' }, mira)).toBe(true);
+    expect(judge(state, mira, ALLY, { kind: 'isSelf' }, bram)).toBe(false);
+    expect(judge(state, mira, SELF, { kind: 'isSelf' })).toBe(true);
+    expect(judge(state, mira, AREA, { kind: 'isSelf' })).toBe(false);
+  });
+
   it('statusWouldLand, isCaster, hitsAlly and armorAtLeast judge the foes affected', () => {
     const { state, heroes } = build(open(), [member('Mira'), member('Bram')]);
     const [mira, bram] = heroes as [AiActor, AiActor];

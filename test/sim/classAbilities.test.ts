@@ -23,9 +23,7 @@ import { rolledEffect } from '../../src/sim/abilities/numbers';
 import { attributeValue } from '../../src/sim/stats/attributes';
 import { levelOf } from '../../src/sim/stats/leveling';
 import { statValue } from '../../src/sim/stats/getStat';
-import { realClassAbilities, useClassAbilities } from '../setup/noClassAbilities';
-
-useClassAbilities();
+import abilityRenderer from '../../src/ui/codex/renderers/ability';
 
 const WIDTH = 40;
 const wall = '#'.repeat(WIDTH);
@@ -61,10 +59,10 @@ const amount = (state: RunState, caster: ActorEntity, id: string): number =>
 describe('the classes list their abilities', () => {
   it('passes the game checks and gives each class the design page set', () => {
     expect(checkGame()).toEqual([]);
-    expect(realClassAbilities('class.vanguard')).toEqual(['ability.second_wind', 'ability.shield_bash']);
-    expect(realClassAbilities('class.outrider')).toEqual(['ability.field_bandage', 'ability.aimed_shot']);
-    expect(realClassAbilities('class.reaver')).toEqual(['ability.blood_tithe']);
-    expect(realClassAbilities('class.lorekeeper')).toEqual(['ability.mend', 'ability.mending_circle']);
+    expect(CLASSES.get('class.vanguard').abilities).toEqual(['ability.second_wind', 'ability.shield_bash']);
+    expect(CLASSES.get('class.outrider').abilities).toEqual(['ability.field_bandage', 'ability.aimed_shot']);
+    expect(CLASSES.get('class.reaver').abilities).toEqual(['ability.blood_tithe']);
+    expect(CLASSES.get('class.lorekeeper').abilities).toEqual(['ability.mend', 'ability.mending_circle']);
     for (const c of CLASSES.all()) expect(c.abilities?.length).toBeGreaterThanOrEqual(1);
   });
 
@@ -155,10 +153,8 @@ describe('Shield Bash', () => {
     van.pos = { x: 5, y: 2 };
     foe(state, 5, 1);
     const toad = foe(state, 6, 2, 'monster.mire_toad');
-    // Only one is a caster; whichever it is, the bash picks it when both are adjacent.
-    const caster = [toad].find((m) => m.def === 'monster.mire_toad') as AiActor;
-    expect(cast(state, van)?.ability).toBe('ability.shield_bash');
-    expect(caster).toBeDefined();
+    // Both are adjacent and the plain foe has the lower id; only the toad is a caster, so the bash goes to it.
+    expect(cast(state, van)).toEqual({ id: 'cast', ability: 'ability.shield_bash', target: toad.id });
   });
 });
 
@@ -180,6 +176,15 @@ describe('Field Bandage', () => {
     hurt(state, van, 40);
     foe(state, 1, 2);
     expect(cast(state, rid)?.ability).not.toBe('ability.field_bandage');
+    hurt(state, rid, 25);
+    expect(cast(state, rid)).toEqual({ id: 'cast', ability: 'ability.field_bandage', target: rid.id });
+  });
+
+  it('goes to the dying Outrider, not to an adjacent ally who is hurt worse', () => {
+    const { state, heroes } = party(1, member('Rid', 'class.outrider'), member('Van', 'class.vanguard'));
+    const [rid, van] = heroes as [AiActor, AiActor];
+    foe(state, 1, 2);
+    hurt(state, van, 15);
     hurt(state, rid, 25);
     expect(cast(state, rid)).toEqual({ id: 'cast', ability: 'ability.field_bandage', target: rid.id });
   });
@@ -285,6 +290,44 @@ describe('Mending Circle', () => {
   });
 });
 
+describe('a Healer hanging back behind the front (ETH-205 review)', () => {
+  const healer = { role: 'tactic.healer' };
+
+  it('shoots its sling at the foe instead of waiting while an ally holds the front', () => {
+    const { state, heroes } = party(1, member('Lore', 'class.lorekeeper', healer), member('Van', 'class.vanguard'));
+    const [lore, van] = heroes as [AiActor, AiActor];
+    expect(equippedIn(lore, 'mainHand')?.def).toBe('item.sling');
+    lore.pos = { x: 7, y: 1 }; // the sling shoots 4 tiles
+    van.pos = { x: 10, y: 1 };
+    foe(state, 11, 1);
+    const choice = chooseRule({ state, actor: lore });
+    expect(choice?.action).toBe('act.shoot');
+    expect(choice?.request.id).toBe('shoot');
+  });
+
+  it('still hangs back when it has nothing to shoot or cast', () => {
+    const { state, heroes } = party(1, member('Lore', 'class.lorekeeper', healer), member('Van', 'class.vanguard'));
+    const [lore, van] = heroes as [AiActor, AiActor];
+    lore.pos = { x: 3, y: 1 };
+    van.pos = { x: 10, y: 1 };
+    foe(state, 11, 1);
+    expect(chooseRule({ state, actor: lore })?.action).toBe('act.hang_back');
+  });
+
+  it('casts Mending Circle for two allies at 65% while hanging back, not wait', () => {
+    const { state, heroes } = party(1, member('Lore', 'class.lorekeeper', healer), member('Van', 'class.vanguard'), member('Rea', 'class.reaver'));
+    const [lore, van, rea] = heroes as [AiActor, AiActor, AiActor];
+    lore.actor.mp = 10;
+    lore.pos = { x: 2, y: 1 };
+    van.pos = { x: 4, y: 1 };
+    rea.pos = { x: 3, y: 2 };
+    foe(state, 5, 1);
+    hurt(state, van, 65);
+    hurt(state, rea, 65);
+    expect(cast(state, lore)).toEqual({ id: 'cast', ability: 'ability.mending_circle' });
+  });
+});
+
 describe('Codex and trace text', () => {
   it('reads well for every starting ability', () => {
     const texts = new Map(
@@ -295,9 +338,20 @@ describe('Codex and trace text', () => {
         return [n, `${abilityTagsText(d.abilityTags)} | ${usedWhenText(d.useWhen)}`] as const;
       }),
     );
-    expect(texts.get('second_wind')).toContain('own HP is below 40% and foe is within 2 tiles, or own HP is below 25%');
+    expect(texts.get('second_wind')).toContain('own HP is below 40% and a foe is within 2 tiles, or own HP is below 25%');
     expect(texts.get('blood_tithe')).toContain('automatic');
     expect(texts.get('mending_circle')).toContain('2 or more targets are below 70% HP');
+  });
+
+  it('shows the strike bonuses in the Codex and leaves out an empty Effects row', () => {
+    const fieldsOf = (id: string) => (abilityRenderer.fields?.(ABILITIES.get(id)) ?? []) as { label: string; value: unknown }[];
+    const aimed = fieldsOf('ability.aimed_shot');
+    expect(aimed.find((f) => f.label === 'Weapon blow')?.value).toBe('A ranged attack with your weapon, +2 accuracy, +2 damage');
+    expect(aimed.some((f) => f.label === 'Effects')).toBe(false);
+    const bash = fieldsOf('ability.shield_bash');
+    expect(bash.find((f) => f.label === 'Weapon blow')?.value).toBe('A melee attack with your weapon, -1 damage');
+    expect(bash.some((f) => f.label === 'Effects')).toBe(true);
+    expect(usedWhenText(ABILITIES.get('ability.field_bandage').useWhen)).toContain('the target is the user and own HP is below 30%');
   });
 
   it('names the ability in the trace', () => {

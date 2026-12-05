@@ -324,11 +324,11 @@ export const CLASS_LOREKEEPER = defineClass({
   name: 'Lorekeeper',
   description:
     'A scholar of the guild’s library who goes down to read the dungeon itself: its marks, its traps and the ' +
-    'things it leaves lying about. Until its spells arrive the Lorekeeper is a weak fighter, and the most ' +
-    'fragile of the guild.',
+    'things it leaves lying about. Its Mend and Mending Circle keep the party on its feet, but in a fight of its ' +
+    'own the Lorekeeper is a weak fighter, and the most fragile of the guild.',
   hint: 'Reads the dark the way others read a ledger.',
   tags: ['scholar'],
-  // 33 starting points, +3.25 a level. Wits has no combat use until spells, so it is trimmed to trail the field.
+  // 33 starting points, +3.25 a level. Wits only feeds Mend and Mending Circle, not blows, so the Lorekeeper is trimmed to trail the field.
   attributes: { brawn: 5, finesse: 8, wits: 12, grit: 8 },
   // Each level, on average: Wits +1.5, Grit +0.75, Brawn +0.5, Finesse +0.5.
   growth: {

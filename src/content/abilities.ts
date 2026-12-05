@@ -80,6 +80,7 @@ export type Clause =
   | { readonly kind: 'lacksStatus'; readonly status: string; readonly atLeast?: number }
   | { readonly kind: 'statusWouldLand'; readonly atLeast?: number }
   | { readonly kind: 'isCaster'; readonly atLeast?: number }
+  | { readonly kind: 'isSelf' }
   | { readonly kind: 'hitsAlly'; readonly allyBelow?: number; readonly atLeast?: number }
   | { readonly kind: 'armorAtLeast'; readonly armor: number; readonly atLeast?: number };
 
@@ -127,6 +128,7 @@ const clauseSchema: z.ZodType<Clause> = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('lacksStatus'), status: z.string().min(1), atLeast: maybeCount }),
   z.strictObject({ kind: z.literal('statusWouldLand'), atLeast: maybeCount }),
   z.strictObject({ kind: z.literal('isCaster'), atLeast: maybeCount }),
+  z.strictObject({ kind: z.literal('isSelf') }),
   z.strictObject({ kind: z.literal('hitsAlly'), allyBelow: percent.optional(), atLeast: maybeCount }),
   z.strictObject({ kind: z.literal('armorAtLeast'), armor: count, atLeast: maybeCount }),
 ]);
@@ -259,11 +261,11 @@ export function clauseText(c: Clause): string {
     case 'mpLeft':
       return `at least ${c.atLeast} MP is left after the cost`;
     case 'foesInSight':
-      return c.atMost === 0 ? 'no foe is in sight' : `${atLeastText(c.atLeast)}${plural(c.atLeast ?? 1, 'foe is', 'foes are')} in sight${c.atMost === undefined ? '' : ` (at most ${c.atMost})`}`;
+      return c.atMost === 0 ? 'no foe is in sight' : `${atLeastText(c.atLeast) || 'a '}${plural(c.atLeast ?? 1, 'foe is', 'foes are')} in sight${c.atMost === undefined ? '' : ` (at most ${c.atMost})`}`;
     case 'foesNear':
       return c.atMost === 0
         ? `no foe is within ${c.within} ${plural(c.within, 'tile', 'tiles')}`
-        : `${atLeastText(c.atLeast)}${plural(c.atLeast ?? 1, 'foe is', 'foes are')} within ${c.within} ${plural(c.within, 'tile', 'tiles')}${c.atMost === undefined ? '' : ` (at most ${c.atMost})`}`;
+        : `${atLeastText(c.atLeast) || 'a '}${plural(c.atLeast ?? 1, 'foe is', 'foes are')} within ${c.within} ${plural(c.within, 'tile', 'tiles')}${c.atMost === undefined ? '' : ` (at most ${c.atMost})`}`;
     case 'affectedAtLeast':
       return `${c.n} or more would be affected`;
     case 'hpBelow':
@@ -274,6 +276,8 @@ export function clauseText(c: Clause): string {
       return `${atLeastText(c.atLeast)}${plural(c.atLeast ?? 1, 'target is', 'targets are')} not already affected or immune`;
     case 'isCaster':
       return `${atLeastText(c.atLeast)}${plural(c.atLeast ?? 1, 'target is a caster', 'targets are casters')}`;
+    case 'isSelf':
+      return 'the target is the user';
     case 'hitsAlly':
       return `${atLeastText(c.atLeast)}${plural(c.atLeast ?? 1, 'target is', 'targets are')} hitting an ally${c.allyBelow === undefined ? '' : ` below ${c.allyBelow}% HP`}`;
     case 'armorAtLeast':

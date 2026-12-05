@@ -44,7 +44,7 @@ export const ABILITY_FIELD_BANDAGE: AbilityDef = defineAbility({
   id: 'ability.field_bandage',
   name: 'Field Bandage',
   description:
-    'A quick wrap of cloth and a knot. Heals the user or an adjacent ally for 5 plus a quarter of Finesse. Used on an ally below 50% HP when no foe is next to the user, or on whoever is below 30% HP when the user is too.',
+    'A quick wrap of cloth and a knot. Heals the user or an adjacent ally for 5 plus a quarter of Finesse. Used on an ally below 50% HP when no foe is next to the user, or on the user itself when below 30% HP, foes or no foes.',
   hint: 'Learned on the road, where nobody else was going to do it.',
   tags: [],
   abilityTags: ['heal'],
@@ -52,7 +52,7 @@ export const ABILITY_FIELD_BANDAGE: AbilityDef = defineAbility({
   range: 1,
   cooldown: 20,
   effects: [{ effect: { kind: 'heal', amount: 5, to: 'other' }, scale: { from: 'finesse', per: 0.25 } }],
-  useWhen: [[{ kind: 'hpBelow', percent: 50 }, { kind: 'foesNear', within: 1, atMost: 0 }], [{ kind: 'selfHpBelow', percent: 30 }, { kind: 'hpBelow', percent: 30 }]],
+  useWhen: [[{ kind: 'hpBelow', percent: 50 }, { kind: 'foesNear', within: 1, atMost: 0 }], [{ kind: 'isSelf' }, { kind: 'selfHpBelow', percent: 30 }]],
   prefer: ['lowestHp'],
 });
 
