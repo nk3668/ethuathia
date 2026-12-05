@@ -86,7 +86,8 @@ export function runCast(state: RunState, caster: ActorEntity, def: AbilityDef, p
       damage: strike.damage,
     });
   }
-  const hurt = new Set<EntityId>();
+  // Foes hurt, controlled or shoved (ETH-037 spec) wake their group.
+  const stirred = new Set<EntityId>();
   for (const entry of def.effects) {
     if (entry.when === 'hit' && outcome !== 'hit') continue;
     const effect = rolledEffect(state, caster, entry, res);
@@ -94,7 +95,7 @@ export function runCast(state: RunState, caster: ActorEntity, def: AbilityDef, p
     for (const member of members) {
       if (state.entities[member.id] === undefined) continue;
       runEffect({ state, emit, self: caster.id, other: member.id, source: def.id, potency: 1 }, effect);
-      if (effect.kind === 'damage' && effect.to === 'other') hurt.add(member.id);
+      if ((effect.kind === 'damage' || effect.kind === 'applyStatus' || effect.kind === 'pushBack') && effect.to === 'other') stirred.add(member.id);
     }
   }
   // Foes the ability hurt wake their group and, if it dropped one, the caster gets the kill (XP, Trophies, log).
@@ -102,7 +103,7 @@ export function runCast(state: RunState, caster: ActorEntity, def: AbilityDef, p
     const e = state.entities[member.id] as ActorEntity | undefined;
     if (e?.actor === undefined || !isHostile(caster, e)) continue;
     if (e.actor.hp > 0) {
-      if (hurt.has(e.id)) alertMonsterOnDamage(state, e, caster);
+      if (stirred.has(e.id)) alertMonsterOnDamage(state, e, caster);
     } else killActor(state, e, emit, { cause: caster.def, killer: caster, ranged: distance(e.pos, caster.pos) > 1 });
   }
   reapDead(state, caster.floor, emit);
