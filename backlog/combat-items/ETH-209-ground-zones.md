@@ -2,14 +2,15 @@
 id: ETH-209
 title: Ground zones - lasting effects on floor tiles that act on whoever stands in them
 type: feature
-status: idea
+status: ready
 priority: P2
 milestone: M4
 epic: combat-items
 size: M
 depends_on: [ETH-037, ETH-199]
+assignee: antigravity
 created: 2026-12-04
-updated: 2026-12-04
+updated: 2026-12-05
 ---
 
 ## Summary
@@ -27,8 +28,16 @@ Nate (2026-12-04): push back goes into the ability engine (ETH-037), and zones b
 - [ ] Codex, tooltip and log text. Sim tests with a fixed seed and a hand-built map. T0 identity check (nothing creates zones yet), so 0 hash diffs apart from the version bump.
 
 ## Notes
-- Owner: Claude by default. If Nate gives the Mistcaller (ETH-198 and ETH-204) to Gemini as its fourth item, this may go with it.
+- **Owner: Gemini** (Nate, 2026-12-05), its first item of the rest of M4, followed by ETH-200 and ETH-173. Gemini writes the spec for Nate, then builds.
 - Monster AI avoiding harmful zones can wait for a monster that uses them.
+- It unblocks ETH-200 (Banner of the Guild) and ETH-204 (the Wellspring capstone).
+
+## Seams
+- **The Effect union, `src/content/bundles.ts` and `src/sim/stats/effects.ts` (`runEffect`):** ETH-218 (talent mechanics, Claude) adds its effect kinds there at the same time. Add the zone kind as its own union member and `runEffect` case. Whichever PR lands second merges main and keeps both.
+- **`STATE_VERSION` in `src/sim/state.ts`** (45 on main): bump it, and re-bump on merge if another item has bumped it first.
+- **`src/sim/abilities/cast.ts` and `useWhen.ts`:** ETH-212 (review fixes) edits these first. Merge main after it lands.
+- **The map renderer and hover inspect** are yours alone for now.
 
 ## Log
 - 2026-12-04: Created from Nate's answer on the M4 class design page (question 7).
+- 2026-12-05: Rest-of-M4 plan (Nate): assigned to Gemini as its first item; idea → ready (all dependencies are done).

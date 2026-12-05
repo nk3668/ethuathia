@@ -7,7 +7,7 @@ priority: P2
 milestone: M4
 epic: characters
 size: M
-depends_on: [ETH-037, ETH-088, ETH-199, ETH-198, ETH-209]
+depends_on: [ETH-037, ETH-088, ETH-199, ETH-198, ETH-209, ETH-218]
 created: 2026-12-04
 updated: 2026-12-05
 ---
@@ -34,8 +34,10 @@ Nate (2026-12-04): several abilities per class, unlocked through talents, each t
 ## Notes
 - Names confirmed by Nate (2026-12-04).
 - Balance waits for the M4 capstone (ETH-146).
-- Reuses ETH-200's conditional modifier (Fuel the Blaze) and ETH-201's status removal (Purify, Cleansing Spring). Wellspring needs ground zones (ETH-209).
+- Uses ETH-218's conditional modifier (Fuel the Blaze) and status removal (Purify, Cleansing Spring). Wellspring needs ground zones (ETH-209).
+- Smoke runs use ETH-217's `--talents random:40` flag, so land ETH-217 first or field explicit builds.
 
 ## Log
 - 2026-12-04: Created from M4 planning with Nate.
 - 2026-12-05: Stage 2 decided by Nate. The trees are approved as drawn, with numbers as first drafts for ETH-146. There is no default build: ETH-217 rolls recruit builds.
+- 2026-12-05: Rest-of-M4 plan (Nate): the shared mechanics moved to ETH-218, and this item now depends on it instead of on ETH-200 and ETH-201.

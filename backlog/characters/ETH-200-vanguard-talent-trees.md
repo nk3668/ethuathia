@@ -7,7 +7,8 @@ priority: P2
 milestone: M4
 epic: characters
 size: M
-depends_on: [ETH-037, ETH-088, ETH-199, ETH-209]
+depends_on: [ETH-037, ETH-088, ETH-199, ETH-209, ETH-217, ETH-218]
+assignee: antigravity
 created: 2026-12-04
 updated: 2026-12-05
 ---
@@ -34,9 +35,18 @@ Nate (2026-12-04): several abilities per class, unlocked through talents, each t
 ## Notes
 - The ETH-088 spec uses this item's draft as its sample class.
 - Balance waits for the M4 capstone (ETH-146).
-- **Builds three shared mechanics** (design page, "New mechanics"): the one **conditional modifier** in the talent bundles (Bully first; the other tree items reuse it, Nate 2026-12-05), the **self would-fall trigger** (Unyielding) and the **kill hook that cuts cooldowns** (Breaker's Rhythm).
+- **Owner: Gemini** (Nate, 2026-12-05), its second M4 item after ETH-209. Gemini writes the implementation spec for Nate, then builds.
+- **Uses the shared mechanics from ETH-218** (design page, "New mechanics"): the **conditional modifier** (Bully, Ringing Blows), the **self would-fall trigger** (Unyielding) and the **kill hook that cuts cooldowns** (Breaker's Rhythm). They were first planned here and moved to ETH-218 so the tree items can run side by side (Nate, 2026-12-05).
+- Banner of the Guild needs ground zones (ETH-209).
+- ETH-217 lands first: it removes the class default builds and replaces `vanguardSampleTalents.ts`, the file this item rewrites. Its `--talents random:40` flag is the smoke run below.
+
+## Seams
+- `src/content/vanguardSampleTalents.ts` and `vanguardSampleAbilities.ts` are replaced by the real trees; keep ETH-217's random-build tests and the ETH-088 engine tests green.
+- `src/content/registries.ts` and `src/content/index.ts`: one import line each, and other tree items add theirs at the same time. Merge main before the PR.
+- Banner of the Guild uses ETH-209's zone effect kind as built; don't add a second zone path.
 - Last Bastion catches any lethal damage, damage-over-time ticks included (Nate, 2026-12-04).
 
 ## Log
 - 2026-12-04: Created from M4 planning with Nate.
 - 2026-12-05: Stage 2 decided by Nate. The trees are approved as drawn, with numbers as first drafts for ETH-146. This item builds the single conditional modifier. There is no default build: ETH-217 rolls recruit builds.
+- 2026-12-05: Rest-of-M4 plan (Nate): the shared mechanics moved to ETH-218, and this item went to Gemini after ETH-209. Now depends on ETH-217 and ETH-218.

@@ -1,15 +1,29 @@
 # Backlog Index
 
-**Next ID: ETH-218**
+**Next ID: ETH-219**
 
 **Current milestone: M4 (Classes and roles).** M3 (Tactics and AI) is complete: its capstone ETH-165 Stage 1 merged 2026-12-04, and Stage 2 was folded into the M4 capstone ETH-146. M4 gives every class abilities (an ability engine, starting abilities, statuses), talent trees per class, class fit for tactics, a fifth class (the Mistcaller) and a fourth race.
 
-**Assigned to Gemini (Antigravity), one at a time, in this order** (Nate, 2026-12-04). Gemini writes each item's spec for Nate to approve, then builds it; each item has a Seams section:
-1. ETH-199 status effects (start now)
-2. ETH-088 talent engine and tree UI (after ETH-037 and ETH-207)
-3. ETH-179 woodland race and corpses (after ETH-035)
+**Assigned to Gemini (Antigravity), one at a time, in this order** (Nate, 2026-12-05, the rest-of-M4 plan). Gemini writes each item's spec for Nate to approve, then builds it; each item has a Seams section:
+1. ETH-209 ground zones (start now)
+2. ETH-200 Vanguard talent trees (after ETH-209, ETH-217 and ETH-218)
+3. ETH-173 Call Back, the Lorekeeper's revival capstone (after ETH-203)
 
-The Mistcaller (ETH-198 with ETH-204) may become a fourth. The M4 class design page, which these items read, is [`docs/design/m4-classes.html`](../docs/design/m4-classes.html). Earlier Gemini items (ETH-083, ETH-095, ETH-157, ETH-158, ETH-175, ETH-197, ETH-163, ETH-164) are reviewed and merged.
+**Claude's lanes** (two Sonnet items at a time), in waves:
+1. ETH-212 review fixes and ETH-217 recruit builds
+2. ETH-218 talent mechanics (after ETH-212), and ETH-038 class fit, then ETH-213 and ETH-214
+3. ETH-203 Lorekeeper trees first (ETH-173 waits on it), and ETH-201 Outrider then ETH-202 Reaver
+4. ETH-198 Mistcaller class then ETH-204 Mistcaller trees, and ETH-206 ability bar then ETH-211 tradeoff gear
+5. ETH-146 capstone
+
+**Dependencies to watch:**
+- ETH-218 holds the four mechanics every tree item uses, so ETH-200 to ETH-204 wait for it.
+- ETH-209 → ETH-200 and ETH-204 (zones). ETH-198 → ETH-204. ETH-203 → ETH-173.
+- ETH-212 lands before ETH-218, ETH-206, ETH-211 and ETH-038, which edit the same files.
+- ETH-217 lands before ETH-200 (both edit the Vanguard sample talents) and before the tree smoke runs (`--talents random:40`).
+- ETH-209 and ETH-218 both add `Effect` kinds: whichever lands second merges main and keeps both.
+
+Earlier Gemini items (ETH-083, ETH-095, ETH-157, ETH-158, ETH-175, ETH-197, ETH-163, ETH-164, ETH-199, ETH-088, ETH-179) are reviewed and merged. The M4 class design page, which these items read, is [`docs/design/m4-classes.html`](../docs/design/m4-classes.html).
 
 Sorted by milestone, then priority. See [README.md](README.md) for conventions.
 
@@ -200,13 +214,14 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-204](characters/ETH-204-mistcaller-talent-trees.md) | Mistcaller talent trees: Wellspring, Pyre and Undertow | characters | M4 | P2 | idea | M |
 | [ETH-205](characters/ETH-205-class-starting-abilities.md) | Starting abilities for the Vanguard, Outrider, Reaver and Lorekeeper | characters | M4 | P2 | done | M |
 | [ETH-206](characters/ETH-206-ability-bar-possessed-casting.md) | Ability bar on the party card, and casting and throwing while possessed | characters | M4 | P2 | idea | M |
-| [ETH-209](combat-items/ETH-209-ground-zones.md) | Ground zones - lasting effects on floor tiles that act on whoever stands in them | combat-items | M4 | P2 | idea | M |
+| [ETH-209](combat-items/ETH-209-ground-zones.md) | Ground zones - lasting effects on floor tiles that act on whoever stands in them | combat-items | M4 | P2 | ready | M |
 | [ETH-211](combat-items/ETH-211-tradeoff-gear.md) | Tradeoff gear: the AI weighs mail and plate, plate joins the loot, the Vanguard kit gets body armor | combat-items | M4 | P2 | idea | M |
 | [ETH-207](town-meta/ETH-207-guild-hall-tier-three.md) | Guild Hall: Field Instructors, and the Training Grounds placement for ETH-088 | town-meta | M4 | P2 | done | S |
 | [ETH-212](ETH-212-m4-merged-pr-review-fixes.md) | M4 review fixes: ETH-208 ranged weapons, ETH-207 Mastery summary and ETH-037 ability engine | none | M4 | P2 | ready | M |
 | [ETH-213](adventurer-ai/ETH-213-hold-range-yields-to-casts.md) | Holding range yields to a ready ability, as hanging back does | adventurer-ai | M4 | P2 | idea | S |
 | [ETH-214](adventurer-ai/ETH-214-lorekeeper-party-stuck-seed-12.md) | Find why a three-Lorekeeper party still trips stuck detection on seed 12 | adventurer-ai | M4 | P2 | idea | S |
 | [ETH-217](characters/ETH-217-recruit-talent-builds.md) | Talent builds without class defaults - a new slot starts blank and keeps its build, random recruits roll one | characters | M4 | P2 | ready | M |
+| [ETH-218](characters/ETH-218-talent-mechanics.md) | Talent mechanics: conditional modifiers, self would-fall, kill hooks that cut cooldowns, and status removal | characters | M4 | P2 | idea | M |
 | [ETH-041](bestiary/ETH-041-named-uniques.md) | Named uniques and bosses | bestiary | M5 | P2 | idea | M |
 | [ETH-042](bestiary/ETH-042-monster-families-floor-themes.md) | Monster families and floor themes | bestiary | M5 | P2 | idea | M |
 | [ETH-045](combat-items/ETH-045-affixes-artifacts.md) | Light affixes and named artifacts | combat-items | M5 | P2 | idea | M |
