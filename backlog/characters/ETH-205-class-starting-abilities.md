@@ -2,7 +2,7 @@
 id: ETH-205
 title: Starting abilities for the Vanguard, Outrider, Reaver and Lorekeeper
 type: content
-status: idea
+status: done
 priority: P2
 milestone: M4
 epic: characters
@@ -38,3 +38,7 @@ Nate (2026-12-04): every class starts with 1–2 abilities before any talents, a
 - 2026-12-04: Created when ETH-037 was split (M4 plan with Nate).
 - 2026-12-04: Depends on ETH-208 (ranged weapons): the Outrider's Quick Shot became Aimed Shot, which uses its kit bow.
 - 2026-12-04: Nate approved the starting abilities on the design page, including Shield Bash for the Vanguard and one ability for the Reaver.
+- 2026-12-04: Started (wave 3 of M4, now that ETH-037 is merged), branch `eth-205-starting-abilities`. No separate spec gate: the abilities and numbers are the approved design page; content judgment calls are listed in the PR.
+- 2026-12-04: Built to the design page: seven abilities in `src/content/classAbilities.ts`, listed on the four classes; tests in `test/sim/classAbilities.test.ts`. Tests now run with class starting abilities off (`test/setup/noClassAbilities.ts`) unless a file turns them on. T0 (abilities emptied) 0 hash diffs on 20 seeds. PR open; pending review.
+- 2026-12-04: Review fixes. The global test strip is gone: real abilities are on in every test, and 16 sim test files that test one rule with a blank-slate hero call `withoutClassAbilities()` (strip in `beforeAll`, restore in `afterAll`); `useClassAbilities()` is removed. Lorekeeper stalemate: `act.hang_back` waited ahead of `act.cast_ability` and `act.shoot`; it now yields to a shot or a castable ability (all-Lorekeeper party-3, seeds 1-20: turn-cap runs 7 to 0, stuck events 201 to 16). New `isSelf` use-when clause so Field Bandage heals the Outrider itself below 30%. Codex: Aimed Shot shows its strike bonuses and no empty Effects row. Shield Bash caster test asserts its target. T0 (abilities emptied) 0 hash diffs on 20 seeds default party; an all-Lorekeeper party differs only through the hang_back fix (identical with it reverted).
+- 2026-12-04: Review fixes verified by Claude: `npm run check` green; T0 with abilities emptied gives all 20 seeds identical to main; three-Lorekeeper party over 20 seeds: 0 turn-cap runs, stuck events 29 on main to 16. Follow-ups filed: ETH-213 (hold range yields to a ready ability) and ETH-214 (seed 12 stuck events). Merged (PR #164) on Nate's go-ahead. Done.

@@ -20,6 +20,9 @@ import {
 } from '../../src/content';
 import { checkInvariants, CONDITIONS, createRun, RULE_ACTIONS, FLOOR_TURN_CAP, getEntity, getFloor, getMemory, moveEntity, placeItem, spawnMonster, step } from '../../src/sim';
 import type { ActorEntity, AiActor, AiCtx, Command, EntityId, Rule, RunState, SimEvent } from '../../src/sim';
+import { withoutClassAbilities } from '../setup/noClassAbilities';
+
+withoutClassAbilities();
 
 const HERO = { name: 'Brannoc', classId: 'class.vanguard', raceId: 'race.human' };
 const DRAUGHT = 'item.mending_draught';

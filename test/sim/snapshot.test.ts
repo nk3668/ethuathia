@@ -93,7 +93,10 @@ describe('snapshot', () => {
           focus: 'tactic.protect_allies',
           habits: [],
         },
-        abilities: [],
+        abilities: [
+          { id: 'ability.second_wind', cooldown: 0, mp: 0, triggered: false },
+          { id: 'ability.shield_bash', cooldown: 0, mp: 0, triggered: false },
+        ],
         talents: {},
         possessed: false,
         awaitingInput: false,

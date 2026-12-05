@@ -63,7 +63,12 @@ describe('createRun', () => {
     expect(hero.def).toBe(DEFS.adventurer);
     expect(hero.floor).toBe('d1');
     expect(hero.pos).toEqual({ x: 4, y: 2 }); // the @ in HALL
-    expect(hero.adventurer).toEqual({ name: 'Brannoc', classId: 'class.vanguard', raceId: 'race.human' });
+    expect(hero.adventurer).toEqual({
+      name: 'Brannoc',
+      classId: 'class.vanguard',
+      raceId: 'race.human',
+      abilities: ['ability.second_wind', 'ability.shield_bash'],
+    });
     expect(hero.actor).toMatchObject({ faction: 'party', energy: 0 });
     expect(statValue(state, hero, 'speed')).toBe(100);
   });

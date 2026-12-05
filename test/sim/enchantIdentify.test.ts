@@ -51,6 +51,9 @@ import {
 } from '../../src/sim';
 import type { ActionRequest, ActorEntity, AiActor, Command, EntityId, ItemInstance, RunState, SimEvent } from '../../src/sim';
 import { CLASS_VANGUARD, defineClass, GEAR_FAMILIES } from '../../src/content';
+import { withoutClassAbilities } from '../setup/noClassAbilities';
+
+withoutClassAbilities();
 
 // A Vanguard trained in every gear family, so these tests weigh the gear's own stats (training is `training.test.ts`).
 defineClass({ ...CLASS_VANGUARD, id: 'class.test_trained', name: 'Trained', proficiencies: [...GEAR_FAMILIES] });

@@ -329,6 +329,7 @@ export const CLASS_VANGUARD = defineClass({
   stamp: 'warding',
   // Holds the front and answers whoever hits an ally (ETH-193, CLAUDE.md §5.2).
   tactics: { role: ROLE_TANK.id, range: RANGE_FRONT_LINE.id, focus: FOCUS_PROTECT_ALLIES.id, habits: [] },
+  abilities: ['ability.second_wind', 'ability.shield_bash'],
 });
 
 export const CLASS_OUTRIDER = defineClass({
@@ -356,6 +357,7 @@ export const CLASS_OUTRIDER = defineClass({
   stamp: 'nimble',
   // Neutral for now (ETH-193): at party 3 the Scout role and Close support each cost about 2 wins in 20 against neutral (see the item Log).
   tactics: { ...NEUTRAL_PICKS },
+  abilities: ['ability.field_bandage', 'ability.aimed_shot'],
 });
 
 export const CLASS_LOREKEEPER = defineClass({
@@ -363,11 +365,11 @@ export const CLASS_LOREKEEPER = defineClass({
   name: 'Lorekeeper',
   description:
     'A scholar of the guild’s library who goes down to read the dungeon itself: its marks, its traps and the ' +
-    'things it leaves lying about. Until its spells arrive the Lorekeeper is a weak fighter, and the most ' +
-    'fragile of the guild.',
+    'things it leaves lying about. Its Mend and Mending Circle keep the party on its feet, but in a fight of its ' +
+    'own the Lorekeeper is a weak fighter, and the most fragile of the guild.',
   hint: 'Reads the dark the way others read a ledger.',
   tags: ['scholar'],
-  // 33 starting points, +3.25 a level. Wits has no combat use until spells, so it is trimmed to trail the field.
+  // 33 starting points, +3.25 a level. Wits only feeds Mend and Mending Circle, not blows, so the Lorekeeper is trimmed to trail the field.
   attributes: { brawn: 5, finesse: 8, wits: 12, grit: 8 },
   // Each level, on average: Wits +1.5, Grit +0.75, Brawn +0.5, Finesse +0.5.
   growth: {
@@ -386,6 +388,7 @@ export const CLASS_LOREKEEPER = defineClass({
   stamp: 'warding',
   // A fragile scholar fights from behind the others, going for casters first (ETH-193).
   tactics: { role: ROLE_HEALER.id, range: RANGE_BACK_LINE.id, focus: FOCUS_CASTERS.id, habits: [] },
+  abilities: ['ability.mend', 'ability.mending_circle'],
 });
 
 export const CLASS_REAVER = defineClass({
@@ -411,4 +414,5 @@ export const CLASS_REAVER = defineClass({
   stamp: 'keen',
   // Neutral on purpose: the Reaver is the control group of the tactics defaults (ETH-193).
   tactics: { ...NEUTRAL_PICKS },
+  abilities: ['ability.blood_tithe'],
 });

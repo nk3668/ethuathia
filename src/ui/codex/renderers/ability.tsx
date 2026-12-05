@@ -26,6 +26,17 @@ function entryText(e: AbilityEffect): string {
   return `${base}${scale}${spread}${toTarget}`;
 }
 
+const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);
+
+/** The blow in words: "A ranged attack with your weapon, +2 accuracy, +2 damage". */
+function strikeText(strike: NonNullable<AbilityDef['strike']>): string {
+  const changes = [
+    ...(strike.accuracy === undefined || strike.accuracy === 0 ? [] : [`${signed(strike.accuracy)} accuracy`]),
+    ...(strike.damage === undefined || strike.damage === 0 ? [] : [`${signed(strike.damage)} damage`]),
+  ];
+  return `A ${strike.weapon} attack with your weapon${changes.length === 0 ? '' : `, ${changes.join(', ')}`}`;
+}
+
 function costText(def: AbilityDef): string {
   const cooldown = `${def.cooldown}-turn cooldown`;
   return def.mp === undefined ? cooldown : `${def.mp} MP, ${cooldown}`;
@@ -45,8 +56,8 @@ export default defineCodexRenderer({
     { label: 'Cost', value: costText(def), hint: 'Cooldowns count the user’s own turns. MP comes back slowly, faster while resting.', key: true },
     ...(def.range === undefined ? [] : [{ label: 'Range', value: def.range === 'weapon' ? 'The wielded weapon’s' : `${def.range} tiles`, hint: 'Tiles away, diagonals count one.' }]),
     ...(def.radius === undefined ? [] : [{ label: 'Radius', value: `${def.radius} tiles`, hint: 'How far around the user or target it reaches.' }]),
-    ...(def.strike === undefined ? [] : [{ label: 'Weapon blow', value: `A ${def.strike.weapon} attack with your weapon`, hint: 'Hits and misses like an ordinary attack, then the effects follow.' }]),
-    { label: 'Effects', value: def.effects.map(entryText).join('; '), hint: 'In the order they happen.', key: true },
+    ...(def.strike === undefined ? [] : [{ label: 'Weapon blow', value: strikeText(def.strike), hint: 'Hits and misses like an ordinary attack, then the effects follow.', key: true }]),
+    ...(def.effects.length === 0 ? [] : [{ label: 'Effects', value: def.effects.map(entryText).join('; '), hint: 'In the order they happen.', key: true }]),
     ...(def.intercept === undefined ? [] : [{ label: 'Saves', value: `Leaves the ally at ${def.intercept.leaveAt} HP`, hint: 'The blow is cut down so the ally stays on their feet.' }]),
     ...(def.trigger === undefined ? [{ label: 'Used when', value: usedWhenText(def.useWhen), hint: 'The conditions the AI checks before using it on its own.' }] : []),
   ],

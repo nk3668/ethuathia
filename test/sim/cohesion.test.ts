@@ -20,6 +20,9 @@ import {
   step,
 } from '../../src/sim';
 import type { ActorEntity, AiActor, EntityId, Rule, RunState, SimEvent } from '../../src/sim';
+import { withoutClassAbilities } from '../setup/noClassAbilities';
+
+withoutClassAbilities();
 
 const HERO = { name: 'Brannoc', classId: 'class.vanguard', raceId: 'race.human' };
 const ALLY = { name: 'Isolde', classId: 'class.vanguard', raceId: 'race.human' };

@@ -29,3 +29,5 @@ Adventurers that explore, fight and survive competently with zero player rules, 
 - [x] [ETH-148 Smarter fleeing: hysteresis, only from real threats, and no walking back into danger](ETH-148-flee-hysteresis.md)
 - [x] [ETH-154 Smarter escape direction: flee toward allies, stairs or home instead of just away](ETH-154-smarter-escape-direction.md)
 - [x] [ETH-189 Break the flee-and-return loop against a ranged foe](ETH-189-flee-return-oscillation.md)
+- [ ] [ETH-213 Holding range yields to a ready ability, as hanging back does](ETH-213-hold-range-yields-to-casts.md)
+- [ ] [ETH-214 Find why a three-Lorekeeper party still trips stuck detection on seed 12](ETH-214-lorekeeper-party-stuck-seed-12.md)

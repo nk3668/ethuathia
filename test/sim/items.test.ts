@@ -28,6 +28,9 @@ import {
 } from '../../src/sim';
 import type { ActionRequest, ActorEntity, Command, EntityId, ItemInstance, RunState, SimEvent } from '../../src/sim';
 import { Rng } from '../../src/core';
+import { withoutClassAbilities } from '../setup/noClassAbilities';
+
+withoutClassAbilities();
 
 const HERO = { name: 'Brannoc', classId: 'class.vanguard', raceId: 'race.human' };
 const POTION = 'item.mending_draught';

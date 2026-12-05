@@ -18,6 +18,7 @@ import type { BoltPower, BolsterPower, MendPower } from '../../content';
 import { followMap, nameOf } from '../ai/navigate';
 import { defineCondition, defineRuleAction, noParams } from '../ai/types';
 import type { ConditionDef, ParamParser, Resolved, RuleActionDef } from '../ai/types';
+import { candidatesOf } from '../abilities/candidates';
 import { stepBlocker } from '../coreActions';
 import { blockerAt, getEntity, getFloor, inFloorBounds } from '../entities';
 import { buildGoalMap, UNREACHABLE } from '../goalMap';
@@ -26,6 +27,7 @@ import type { ActorEntity, Entity, RunState } from '../state';
 import { silencingStatus } from '../stats/statuses';
 import { templatesOf } from './overlay';
 import { adjacentEnemies, distance, fleeingNow, hpPercent, isHostile, pathGridFor, visibleEnemies } from './rules';
+import { canShootNow } from './shoot';
 import { isThreat } from './threat';
 
 /** The role powers of an actor: those on its monster def, or none (adventurers, for now). */
@@ -268,7 +270,8 @@ export const ACT_HANG_BACK = defineRuleAction({
   name: 'Hang back',
   description:
     'Keep out of the fight but close to your allies: move toward the ally nearest the enemy while they are out of ' +
-    'reach, otherwise wait where you are.',
+    'reach, otherwise wait where you are. An adventurer that can shoot or has an ability that fits right now ' +
+    'does that instead of waiting.',
   idle: true,
   parse: noParams,
   resolve(ctx): Resolved | null {
@@ -286,6 +289,9 @@ export const ACT_HANG_BACK = defineRuleAction({
       if (adjacentEnemies(state, actor).length > 0 || fleeingNow(state, actor)) return null;
       // Only while the ally is actually fighting: waiting on a foe that is not coming would stall the party.
       if (adjacentEnemies(state, front).length === 0) return null;
+      // Hanging back is for a hero with nothing to do: one that can shoot, or has an ability that fits
+      // right now (a heal, a spell), lets the baseline's `act.cast_ability` / `act.shoot` take the turn.
+      if (canShootNow(ctx) || candidatesOf(ctx).length > 0) return null;
     }
     if (front !== undefined && distance(front.pos, actor.pos) > reach) {
       const paths = pathGridFor(ctx);

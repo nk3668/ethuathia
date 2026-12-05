@@ -82,6 +82,8 @@ export function judgeClause(ctx: UseCtx, c: Clause): Judged {
       return of((e) => landing(def, e), c.atLeast, 'not yet affected');
     case 'isCaster':
       return of((e) => enemyKind(e).caster, c.atLeast, 'casters');
+    case 'isSelf':
+      return affected.length > 0 && affected.every((e) => e.id === caster.id) ? { ok: true, detail: 'aimed at itself' } : NO;
     case 'hitsAlly':
       return of((e) => hitsAlly(ctx, e, c.allyBelow), c.atLeast, 'hitting an ally');
     case 'armorAtLeast':
