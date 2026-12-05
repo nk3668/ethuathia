@@ -181,4 +181,53 @@ describe('possession keys', () => {
     await act(async () => (cursedBtn.parentElement as HTMLElement).focus());
     expect((await screen.findByRole('tooltip')).textContent).toBe('Head slot is locked until uncursed.');
   });
+
+  describe('ranged and two-handed weapons in the pack (ETH-208)', () => {
+    const SHIELD = { def: 'item.round_shield', name: 'Round shield', weight: 4, value: 5 };
+    const BOW = { def: 'item.shortbow', name: 'Shortbow', weight: 3, value: 6 };
+    const SLING = { def: 'item.sling', name: 'Sling', weight: 1, value: 3 };
+
+    function possessWithPack(pack: { items: object[]; equipped: object[] }) {
+      render(<AppShell />);
+      run(1);
+      act(() => useUiStore.getState().select(mira()?.id ?? null));
+      fireEvent.click(partyPanel().getByRole('button', { name: 'Possess' }));
+      run(2);
+      const snap = structuredClone(useSimStore.getState().snapshot);
+      if (snap === null) throw new Error('no snapshot');
+      snap.domains.items.members[mira()?.id ?? 0] = { weight: 4, carry: 50, ...pack } as never;
+      act(() => useSimStore.getState().receiveSnapshot(snap));
+    }
+
+    it('tags a ranged or two-handed weapon in words in the pack as well as when worn, and says Equip replaces the shield', async () => {
+      possessWithPack({ items: [{ ...BOW, qty: 1, usable: false }, { ...SLING, qty: 1, usable: false }], equipped: [{ ...SHIELD, slot: 'offHand' }] });
+      const panel = partyPanel();
+      expect(panel.getByText('(ranged, 6 tiles, two-handed)')).toBeTruthy();
+      expect(panel.getByText('(ranged, 4 tiles)')).toBeTruthy();
+      const [bowEquip, slingEquip] = panel.getAllByRole('button', { name: 'Equip' }) as HTMLButtonElement[];
+      expect(bowEquip?.disabled).toBe(false);
+      await act(async () => bowEquip?.focus());
+      expect((await screen.findByRole('tooltip')).textContent).toContain('Replaces your shield');
+      expect(slingEquip?.disabled).toBe(false);
+    });
+
+    it('disables Equip for a bow over a cursed shield, and for a shield while a two-hander is worn', async () => {
+      possessWithPack({ items: [{ ...BOW, qty: 1, usable: false }], equipped: [{ ...SHIELD, slot: 'offHand', cursed: true, locked: 'locked' }] });
+      const bow = partyPanel().getByRole('button', { name: 'Equip' }) as HTMLButtonElement;
+      expect(bow.disabled).toBe(true);
+      await act(async () => (bow.parentElement as HTMLElement).focus());
+      expect((await screen.findByRole('tooltip')).textContent).toBe('The Shortbow takes both hands: the cursed Round shield cannot be taken off.');
+      cleanup();
+      unbind();
+      host.dispose();
+      host = new InlineHost();
+      unbind = bindHost(host);
+      host.start({ party: [{ name: 'Mira', classId: 'class.vanguard', raceId: 'race.human' }], depth: 2, floorText: ROOM, monsters: false }, 3);
+      possessWithPack({ items: [{ ...SHIELD, qty: 1, usable: false }], equipped: [{ ...BOW, slot: 'mainHand' }] });
+      const shield = partyPanel().getByRole('button', { name: 'Equip' }) as HTMLButtonElement;
+      expect(shield.disabled).toBe(true);
+      await act(async () => (shield.parentElement as HTMLElement).focus());
+      expect((await screen.findByRole('tooltip')).textContent).toBe('The Shortbow takes both hands: take it off first.');
+    });
+  });
 });

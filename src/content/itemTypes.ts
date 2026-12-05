@@ -180,6 +180,22 @@ export const GEAR_TYPE_INFO: Readonly<Record<GearType, GearTypeInfo>> = {
   },
 };
 
+/**
+ * Problems with the gear types (ETH-208): a type with a `range` or `twoHanded` must be a main-hand
+ * weapon, and a `range` a positive whole number of tiles, since the shot, the point-blank rule and
+ * the two-handed rule read them on the main hand only. `types` is overridable for tests.
+ */
+export function gearTypeProblems(types: Readonly<Record<string, GearTypeInfo>> = GEAR_TYPE_INFO): string[] {
+  const problems: string[] = [];
+  for (const [id, info] of Object.entries(types)) {
+    if (info.range === undefined && info.twoHanded === undefined) continue;
+    const what = info.range !== undefined ? 'ranged' : 'two-handed';
+    if (info.category !== 'weapon' || !info.slots.includes('mainHand')) problems.push(`gear type "${id}" is ${what} but is not a main-hand weapon`);
+    if (info.range !== undefined && (!Number.isInteger(info.range) || info.range < 1)) problems.push(`gear type "${id}" has range ${String(info.range)}, not a positive whole number`);
+  }
+  return problems;
+}
+
 /** What makes an item wearable: its base type, which names the slots it fits. */
 export interface ItemGear {
   readonly type: GearType;

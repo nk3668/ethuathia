@@ -102,6 +102,16 @@ export function resolveAbility(_state: RunState, caster: ActorEntity, def: Abili
   };
 }
 
+/**
+ * The longest a cooldown on `def` may run for `caster`: the larger of the def's own and the resolved
+ * one (`resolveAbility`), so a talent that lengthens a cooldown never trips the `combat.abilities`
+ * invariant, and one that shortens it never makes a cooldown already running look too long. The one
+ * place that bound is read; effects that change a cooldown while it runs (ETH-218) rely on it.
+ */
+export function cooldownCap(state: RunState, caster: ActorEntity, def: AbilityDef): number {
+  return Math.max(def.cooldown, resolveAbility(state, caster, def).cooldown);
+}
+
 /** Final strike accuracy and damage bonus options passed to `strikeBlow` and AI damage scoring. */
 export function strikeModifiers(
   state: RunState,
@@ -138,7 +148,7 @@ registerInvariant('combat.abilities', (state) => {
     const actor = e.actor;
     if (actor === undefined) continue;
     for (const [id, left] of Object.entries(actor.cooldowns ?? {})) {
-      const limit = ABILITIES.has(id) ? resolveAbility(state, e as ActorEntity, ABILITIES.get(id)).cooldown : 0;
+      const limit = ABILITIES.has(id) ? cooldownCap(state, e as ActorEntity, ABILITIES.get(id)) : 0;
       if (owned?.includes(id) !== true) problems.push(`actor ${e.id} has a cooldown for "${id}", which it does not have`);
       else if (!Number.isSafeInteger(left) || left < 1 || left > limit) problems.push(`actor ${e.id} has cooldown ${left} for "${id}" (limit ${limit})`);
     }
