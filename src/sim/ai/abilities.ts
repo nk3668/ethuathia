@@ -22,6 +22,7 @@ import { inventoryOf } from '../items/inventory';
 import { itemName } from '../items/name';
 import { knownUseBlockedReason } from '../items/restrictions';
 import { candidateText, candidatesOf } from '../abilities/candidates';
+import type { ResolvedAbility } from '../abilities/state';
 import type { ActionRequest } from '../actions';
 import type { Entity } from '../state';
 import { statValue } from '../stats/getStat';
@@ -38,6 +39,8 @@ export interface AbilitySource {
   /** What the tag is worth: HP restored for `heal`, damage for `damage`, else the members affected. */
   power: number;
   reason: string;
+  /** The ability's numbers for this caster (`resolveAbility`), which the ranking reads. */
+  res: ResolvedAbility;
 }
 
 /** One usable source of a tag: a pack item or a class ability. */
@@ -84,9 +87,11 @@ function abilitySources(ctx: AiCtx, tag: AbilityTag, target?: Entity): AbilitySo
       ...(c.pos === undefined ? {} : { pos: c.pos }),
       power: c.power,
       reason: candidateText(c, tag),
+      res: c.res,
     });
   }
-  return sources.sort((a, b) => b.power - a.power || (a.def.mp ?? 0) - (b.def.mp ?? 0) || a.def.cooldown - b.def.cooldown || (a.def.id < b.def.id ? -1 : 1));
+  // Cheaper and quicker as this caster has them (talents change both), like `chooseBest`.
+  return sources.sort((a, b) => b.power - a.power || a.res.mp - b.res.mp || a.res.cooldown - b.res.cooldown || (a.def.id < b.def.id ? -1 : 1));
 }
 
 /** The request that uses `source`: a cast, or for an item a `use` on the actor (no `target`) or a `throw` at `target`. */

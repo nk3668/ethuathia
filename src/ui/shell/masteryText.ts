@@ -3,6 +3,7 @@
  * text the Guild Hall and the Codex share. Pure, so it can be tested on its own.
  */
 import { formatNumber } from '../../core';
+import { CAPACITY_INFO } from '../../content';
 import {
   MASTERY_BONUS_PER_DEPTH,
   MASTERY_BONUS_PER_OBJECTIVE,
@@ -36,10 +37,13 @@ export function masteryBreakdown(gain: ClassMasteryGain): string[] {
       `${m.name}${m.companion ? ' (companion)' : ''}: ${formatNumber(m.xp)} XP × ${percent(m.share)} = ${formatNumber(m.gained)}`,
   );
   const { bonus } = gain;
+  // "(+30%)" sits on each term it applies to, so the product shown is the one the XP comes from.
+  const boost = bonus.percent > 0 ? ` (+${bonus.percent}%)` : '';
+  const label = CAPACITY_INFO.masteryBonus.name.replace(/\s*\(%\)$/, '');
   return [
     ...members,
-    `Floors reached: ${bonus.depth} × ${MASTERY_BONUS_PER_DEPTH} = ${formatNumber(bonus.depthXp)}`,
-    `Contracts and bounties completed: ${bonus.objectives} × ${MASTERY_BONUS_PER_OBJECTIVE} = ${formatNumber(bonus.objectiveXp)}`,
-    ...(bonus.percent > 0 ? [`Field Instructors: both bonus terms above include +${bonus.percent}%`] : []),
+    `Floors reached: ${bonus.depth} × ${MASTERY_BONUS_PER_DEPTH}${boost} = ${formatNumber(bonus.depthXp)}`,
+    `Contracts and bounties completed: ${bonus.objectives} × ${MASTERY_BONUS_PER_OBJECTIVE}${boost} = ${formatNumber(bonus.objectiveXp)}`,
+    ...(bonus.percent > 0 ? [`${label}: +${bonus.percent}% on both bonus terms above`] : []),
   ];
 }

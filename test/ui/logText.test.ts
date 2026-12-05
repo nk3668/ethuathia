@@ -140,7 +140,7 @@ describe('log text', () => {
       },
       () => 'Mira',
     );
-    expect(hit).toEqual(['The ', { ref: 'monster.gloam_rat', label: 'venomous gloam rat' }, ' hits ', 'Mira', '', ' for 2 (5/9 HP left).']);
+    expect(hit).toEqual(['The ', { ref: 'monster.gloam_rat', label: 'venomous gloam rat' }, ' hits ', 'Mira', ' for 2 (5/9 HP left).']);
     const died = COMBAT_LOG_TEXT.died.text(
       {
         type: 'died',
@@ -437,6 +437,43 @@ describe('ETH-199 ward, guarded and status rule log text', () => {
     expect(
       describeEvent({ type: 'statusResisted', turn: 5, actor: 1, status: 'status.stunned', chance: 30 }, name).text,
     ).toBe('Bram shrugs off Stunned.');
+  });
+});
+
+    expect(expired.text).toBe('Wellspring fades away.');
+    expect(expired.parts).toEqual([
+      { ref: 'feature.ground_zone', label: 'Wellspring' },
+      ' fades away.',
+    ]);
+  });
+});
+
+describe('ranged weapon log wording (ETH-208)', () => {
+  const nameOf = (id: number) => (id === 1 ? 'Mira' : 'Bram');
+  const at = { floor: 'd1', pos: { x: 3, y: 1 } };
+  const shot = { type: 'attacked' as const, turn: 4, actor: 1, actorDef: 'actor.adventurer', target: 7, targetDef: 'monster.gloam_rat', damage: 3, hp: 2, maxHp: 5, ranged: true, weapon: 'item.sling', ...at };
+
+  it('words a shot with the weapon as a Codex mention, as a thrown item is', () => {
+    const line = describeEvent(shot, nameOf);
+    expect(line.text).toBe('Mira shoots the gloam rat with Sling for 3 (2/5 HP left).');
+    expect(line.parts).toContainEqual({ ref: 'item.sling', label: 'Sling' });
+  });
+
+  it('words a missed shot, and leaves a swung blow and a monster bolt as they were', () => {
+    const miss = { type: 'missed' as const, turn: 4, actor: 1, actorDef: 'actor.adventurer', target: 7, targetDef: 'monster.gloam_rat', ranged: true, weapon: 'item.shortbow' };
+    const line = describeEvent(miss, nameOf);
+    expect(line.text).toBe('Mira shoots at the gloam rat with Shortbow and misses.');
+    expect(line.parts).toContainEqual({ ref: 'item.shortbow', label: 'Shortbow' });
+    const { weapon, ranged, ...swung } = shot;
+    void weapon;
+    void ranged;
+    expect(describeEvent(swung, nameOf).text).toBe('Mira hits the gloam rat for 3 (2/5 HP left).');
+  });
+
+  it('links the pushed monster to its Codex entry', () => {
+    const pushed = { type: 'pushedBack' as const, turn: 3, actor: 5, actorDef: 'monster.gloam_rat', from: { x: 2, y: 1 }, to: { x: 4, y: 1 }, tiles: 2, floor: 'd1', source: 'ability.x' };
+    expect(describeEvent(pushed, nameOf).parts).toContainEqual({ ref: 'monster.gloam_rat', label: 'gloam rat' });
+    expect(describeEvent({ ...pushed, actor: 1, actorDef: 'actor.adventurer' }, nameOf).text).toBe('Mira is knocked back 2 tiles.');
   });
 });
 

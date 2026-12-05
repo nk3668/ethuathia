@@ -3,7 +3,7 @@
  * with a class and a race to recruit, or "Random". Slots the party can't use yet are listed
  * locked, with what opens them.
  */
-import { CAPACITY_INFO, gearSlots, isStampId, ITEMS, STAMP_IDS, STAMPS } from '../../../content';
+import { CAPACITY_INFO, gearSlots, isStampId, isTwoHanded, ITEMS, STAMP_IDS, STAMPS, weaponRange } from '../../../content';
 import type { ClassDef, StampId } from '../../../content';
 import {
   availableClasses,
@@ -21,13 +21,22 @@ import {
   withoutBuild,
 } from '../../../meta';
 import type { RecruitPick } from '../../../meta';
-import { kitIdsFor } from '../../../sim';
+import { kitIdsFor, startingPicks, weaponKindForRange } from '../../../sim';
 import { Explain } from '../../codex/Explain';
 import styles from '../panels.module.css';
 import type { PreparePanelProps } from '../types';
 import { classOptionLabel, raceOptionLabel, slotAttributePreview } from './attributePreview';
 
 const RANDOM = '';
+
+/** " (ranged, 6 tiles, two-handed)" for a ranged or two-handed weapon in a kit, in words (ETH-208); empty for anything else. */
+function handsText(id: string): string {
+  if (!ITEMS.has(id)) return '';
+  const item = ITEMS.get(id);
+  const range = weaponRange(item);
+  const parts = [...(range === undefined ? [] : ['ranged', `${range} tiles`]), ...(isTwoHanded(item) ? ['two-handed'] : [])];
+  return parts.length === 0 ? '' : ` (${parts.join(', ')})`;
+}
 
 export function PartyPanel({ profile, choices, update }: PreparePanelProps) {
   const size = partySize(profile);
@@ -36,18 +45,23 @@ export function PartyPanel({ profile, choices, update }: PreparePanelProps) {
   const slots = choices.party.slots;
   const stamps = ownsStamps(profile);
   const start = upgradeStartConfig(withOptIns(profile, choices.optIns));
-  const kitText = (cls: ClassDef | undefined, stamp: StampId | undefined): string | undefined => {
+  const kitText = (cls: ClassDef | undefined, stamp: StampId | undefined, ownRange: string | undefined): string | undefined => {
     if (cls?.kit === undefined) return undefined;
     if (!start.kitTier && !start.kitEnchant && start.trinket !== true && !stamps) return undefined;
     const ids = kitIdsFor(cls.id, { tier: start.kitTier, trinket: start.trinket });
-    const weaponIdx = ids.findIndex((id) => ITEMS.has(id) && gearSlots(ITEMS.get(id)).includes('mainHand'));
+    const isMain = (id: string) => ITEMS.has(id) && gearSlots(ITEMS.get(id)).includes('mainHand');
+    // The weapon worn is the one the slot's Range pick wants, as `createRun` gives the kit; the other kind rides in the pack.
+    const wield = weaponKindForRange(startingPicks(cls.id, {}, ownRange === undefined ? {} : { range: ownRange }).range) ?? 'melee';
+    const mains = ids.filter(isMain);
+    const wornMain = mains.length > 1 ? (mains.find((id) => (weaponRange(ITEMS.get(id)) !== undefined ? 'ranged' : 'melee') === wield) ?? mains[0]) : mains[0];
+    const weaponIdx = ids.findIndex((id) => id === wornMain);
     const defenseIdx = ids.findIndex((id) => ITEMS.has(id) && ITEMS.get(id).category === 'armor');
     return ids
       .map((id, idx) => {
         const name = ITEMS.has(id) ? ITEMS.get(id).name : id;
         const plus = (idx === weaponIdx && start.kitEnchant?.includes('weapon') === true) || (idx === defenseIdx && start.kitEnchant?.includes('defense') === true);
         const marked = stamps && stamp !== undefined && ((idx === weaponIdx && STAMPS[stamp].piece === 'weapon') || (idx === defenseIdx && STAMPS[stamp].piece === 'defense'));
-        return `${name}${plus ? ' +1' : ''}${marked ? ` (${stamp})` : ''}`;
+        return `${name}${plus ? ' +1' : ''}${marked ? ` (${stamp})` : ''}${handsText(id)}`;
       })
       .join(', ');
   };
@@ -80,7 +94,7 @@ export function PartyPanel({ profile, choices, update }: PreparePanelProps) {
           const selectedClass = pick.classId === null ? undefined : classes.find((c) => c.id === pick.classId);
           const selectedRace = pick.raceId === null ? undefined : races.find((r) => r.id === pick.raceId);
           const effectiveStamp = isStampId(pick.stamp) ? pick.stamp : selectedClass?.stamp;
-          const preview = slotAttributePreview(selectedClass, selectedRace, kitText(selectedClass, effectiveStamp));
+          const preview = slotAttributePreview(selectedClass, selectedRace, kitText(selectedClass, effectiveStamp, pick.tactics?.range));
           const classMastery = selectedClass === undefined ? undefined : masteryOf(profile, selectedClass.id);
           const talentCount =
             selectedClass !== undefined && ownsTalentTrees(profile)

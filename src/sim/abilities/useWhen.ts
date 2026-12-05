@@ -77,7 +77,7 @@ export function judgeClause(ctx: UseCtx, c: Clause): Judged {
     case 'hpBelow':
       return of((e) => hpPercent(state, e) < c.percent, c.atLeast, `below ${c.percent}% HP`);
     case 'lacksStatus':
-      return of((e) => !has(e, c.status), c.atLeast, `without ${c.status}`);
+      return of((e) => !has(e, c.status), c.atLeast, `without ${STATUSES.has(c.status) ? STATUSES.get(c.status).name : c.status}`);
     case 'statusWouldLand':
       return of((e) => landing(def, e), c.atLeast, 'not yet affected');
     case 'isCaster':

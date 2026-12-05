@@ -516,6 +516,29 @@ describe('Explain', () => {
     expect(tip.textContent).toContain('StatsSight +1, Accuracy +1');
   });
 
+  it('shows a ranged weapon’s Range and a two-hander’s Hands, and neither for a plain weapon (ETH-208)', async () => {
+    const user = userEvent.setup();
+    bank({ 'item.sling': ['seen'], 'item.shortbow': ['seen'] });
+    const sling = render(<Explain id="item.sling" />);
+    await user.tab();
+    const slingTip = await screen.findByRole('tooltip');
+    expect(slingTip.textContent).toContain('Range4 tiles');
+    expect(slingTip.textContent).not.toContain('HandsTwo-handed');
+    sling.unmount();
+    cleanup();
+    render(<Explain id="item.shortbow" />);
+    await user.tab();
+    const bowTip = await screen.findByRole('tooltip');
+    expect(bowTip.textContent).toContain('Range6 tiles');
+    expect(bowTip.textContent).toContain('HandsTwo-handed');
+    cleanup();
+    bank({ [ITEM_FLANGED_MACE.id]: ['seen'] });
+    render(<Explain id={ITEM_FLANGED_MACE.id} />);
+    await user.tab();
+    const maceTip = await screen.findByRole('tooltip');
+    expect(maceTip.textContent).not.toMatch(/Range\d|HandsTwo/);
+  });
+
   it('renders an unknown id as plain text', () => {
     const { container } = render(<Explain id="monster.nothing">a thing</Explain>);
     expect(container.textContent).toBe('a thing');

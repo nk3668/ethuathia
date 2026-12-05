@@ -1,5 +1,5 @@
 import { EQUIP_SLOT_INFO, gearSlots, isTwoHanded, ITEM_CATEGORY_INFO, ITEMS, weaponRange } from '../../content';
-import type { ActionRequest, EntityId, InventoryView } from '../../sim';
+import type { ActionRequest, EntityId, InventoryView, WornView } from '../../sim';
 import { Explain } from '../codex/Explain';
 import { runKeyAction } from '../input/useKeymap';
 import { Button, Tooltip } from '../kit';
@@ -59,6 +59,32 @@ function handsTag(def: string): string {
   const range = weaponRange(item);
   const parts = [...(range === undefined ? [] : ['ranged', `${range} tiles`]), ...(isTwoHanded(item) ? ['two-handed'] : [])];
   return parts.length === 0 ? '' : ` (${parts.join(', ')})`;
+}
+
+/**
+ * What an Equip button says and does for the pack item `def` at `index` (ETH-208): a two-hander
+ * replaces a worn shield (or is refused over a cursed one), and a shield is refused while a
+ * two-hander is worn. The sim refuses these too; saying so here keeps the button honest.
+ */
+function equipAction(
+  def: string,
+  name: string,
+  index: number,
+  pack: InventoryView,
+  twoHander: WornView | undefined,
+): { hint: string; disabledReason?: string; onClick(): void } {
+  const base = `Put on ${name}; whatever was worn there goes into the pack. Spends the turn.`;
+  const onClick = () => act({ id: 'equip', index });
+  const item = ITEMS.get(def);
+  const shield = pack.equipped.find((w) => w.slot === 'offHand');
+  if (isTwoHanded(item) && shield !== undefined) {
+    if (shield.cursed === true) return { hint: base, disabledReason: `The ${name} takes both hands: the cursed ${shield.name} cannot be taken off.`, onClick };
+    return { hint: `${base} Replaces your shield: the ${name} takes both hands, so the ${shield.name} goes into the pack.`, onClick };
+  }
+  if (gearSlots(item).includes('offHand') && twoHander !== undefined) {
+    return { hint: base, disabledReason: `The ${twoHander.name} takes both hands: take it off first.`, onClick };
+  }
+  return { hint: base, onClick };
 }
 
 /**
@@ -143,13 +169,10 @@ export function Pack({ id, possessed }: { id: EntityId; possessed: boolean }) {
                     unidentified={item.typeUnknown === true ? { name: item.name, category: categoryLabel } : undefined}
                   />
                   {item.qty > 1 && <span className={styles.packQty}> ×{item.qty}</span>}
+                  {handsTag(item.def) !== '' && <span className={styles.packSlot}>{handsTag(item.def)}</span>}
                 </span>
                 {possessed && wearable(item.def) && (
-                  <PackAction
-                    label="Equip"
-                    hint={`Put on ${item.name}; whatever was worn there goes into the pack. Spends the turn.`}
-                    onClick={() => act({ id: 'equip', index: i })}
-                  />
+                  <PackAction label="Equip" {...equipAction(item.def, item.name, i, pack, twoHander)} />
                 )}
                 {possessed && item.usable && (
                   <PackAction

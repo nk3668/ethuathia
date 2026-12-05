@@ -120,12 +120,14 @@ export function candidatesOf(ctx: AiCtx, tag?: AbilityTag, scope?: Entity): Cand
   return out;
 }
 
-const PREFERRED: Record<AbilityPreference, (ctx: AiCtx, e: ActorEntity) => boolean> = {
-  lowestHp: () => false,
-  caster: (_ctx, e) => enemyKind(e).caster,
-  hitsAlly: (ctx, e) => isHittingAlly(ctx.state, ctx.actor, e),
-  strongest: () => false,
-  nearest: () => false,
+/** How each preference scores a target, lower being better: 0 or 1 for a yes-or-no one, else a measure. */
+const PREFERRED: Record<AbilityPreference, (ctx: AiCtx, e: ActorEntity) => number> = {
+  lowestHp: (ctx, e) => hpPercent(ctx.state, e),
+  caster: (_ctx, e) => (enemyKind(e).caster ? 0 : 1),
+  hitsAlly: (ctx, e) => (isHittingAlly(ctx.state, ctx.actor, e) ? 0 : 1),
+  // The most HP left, as the Strongest focus reads it (`focus.ts`).
+  strongest: (_ctx, e) => -e.actor.hp,
+  nearest: (ctx, e) => distance(e.pos, ctx.actor.pos),
 };
 
 /** Of the candidates for one ability, the one aimed at the best target: its `prefer` list, then the actor's focus (foes) or the lowest HP share (allies). */
@@ -145,7 +147,7 @@ function pickTarget(ctx: AiCtx, def: AbilityDef, list: Candidate[]): Candidate {
   }
   if (first.primary === undefined) return first;
   const keys = def.prefer ?? [];
-  const vector = (c: Candidate): number[] => keys.map((k) => (PREFERRED[k](ctx, c.primary as ActorEntity) ? 0 : 1));
+  const vector = (c: Candidate): number[] => keys.map((k) => PREFERRED[k](ctx, c.primary as ActorEntity));
   const less = (a: number[], b: number[]): boolean => {
     for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return (a[i] as number) < (b[i] as number);
     return false;

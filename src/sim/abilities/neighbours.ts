@@ -3,9 +3,10 @@
  * and the weapon blow (ETH-208), and the Silenced status (ETH-199). Each is one small function so
  * the engine reads them in one place.
  */
+import { distance } from '../combat/rules';
 import type { Emit } from '../events';
 import { shotRange, wieldedRanged } from '../combat/shoot';
-import { strike } from '../combat/strike';
+import { POINT_BLANK_PENALTY, strike } from '../combat/strike';
 import type { ActorEntity, RunState } from '../state';
 import { silencingStatus } from '../stats/statuses';
 
@@ -38,10 +39,12 @@ export function strikeBlow(state: RunState, actor: ActorEntity, target: ActorEnt
     emit(e);
   };
   const weapon = options.ranged ? wieldedRanged(actor)?.def : undefined;
+  // A shot at a foe next to the shooter is at point-blank, as the plain shot is (ETH-208).
+  const pointBlank = options.ranged && distance(actor.pos, target.pos) <= 1 ? POINT_BLANK_PENALTY : 0;
   strike(state, actor, target, watching, {
     ...(options.ranged ? { ranged: true } : {}),
     ...(weapon === undefined ? {} : { weapon }),
-    accuracyPenalty: -options.accuracy,
+    accuracyPenalty: pointBlank - options.accuracy,
     damageBonus: options.damage,
   });
   return outcome;

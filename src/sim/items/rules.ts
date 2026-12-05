@@ -367,9 +367,21 @@ export const ACT_PICK_UP = defineRuleAction({
   describe: ({ maxDetour }) => `pick up items within ${maxDetour ?? PICKUP_DETOUR} steps`,
 });
 
+/** `{ swaps?: boolean }` for `act.equip_upgrade`: `false` leaves out a change of weapon kind for the Range pick. */
+const equipUpgradeParams: ParamParser<{ swaps: boolean }> = (raw) => {
+  if (raw === undefined || raw === null) return { swaps: true };
+  if (typeof raw !== 'object' || Array.isArray(raw)) return 'Params must be an object';
+  const { swaps, ...rest } = raw as Record<string, unknown>;
+  if (Object.keys(rest).length > 0) return `Unknown parameter "${Object.keys(rest)[0] as string}"`;
+  if (swaps === undefined) return { swaps: true };
+  return typeof swaps === 'boolean' ? { swaps } : '"swaps" must be true or false';
+};
+
 /**
  * Put on a clear upgrade from the pack (ETH-043, `bestUpgrade`): gear at least as good as what is
- * worn in its slot in every stat and better in one. Gear with a tradeoff is left alone.
+ * worn in its slot in every stat and better in one. Gear with a tradeoff is left alone. The
+ * overloaded baseline rule passes `swaps: false`: trading one kind of weapon for the other can add
+ * weight, and the Range pick's own rule handles it (ETH-208).
  */
 export const ACT_EQUIP_UPGRADE = defineRuleAction({
   id: 'act.equip_upgrade',
@@ -377,9 +389,9 @@ export const ACT_EQUIP_UPGRADE = defineRuleAction({
   description:
     'Put on a weapon or piece of armor from the pack that is clearly better than what is worn in its slot: at least as good in every ' +
     'stat and better in one. Gear with a tradeoff (more damage but less accuracy, say) is left for the player to decide.',
-  parse: noParams,
-  resolve({ state, actor }): Resolved | null {
-    const up = bestUpgrade(state, actor);
+  parse: equipUpgradeParams,
+  resolve({ state, actor }, { swaps }): Resolved | null {
+    const up = bestUpgrade(state, actor, { swaps });
     if (up === null) return null;
     const name = itemName(state, up.item, actor);
     const stats = gearStatsText(state, actor, up.item, true);
@@ -390,7 +402,7 @@ export const ACT_EQUIP_UPGRADE = defineRuleAction({
     const where = gearSlotsCount(up.item) > 1 ? ` (${EQUIP_SLOT_INFO[up.slot].label.toLowerCase()})` : '';
     return { request: { id: 'equip', index: up.index, slot: up.slot }, detail: `equipping ${what}${where}${instead}${risk}` };
   },
-  describe: () => 'equip clear upgrades',
+  describe: ({ swaps }) => (swaps ? 'equip clear upgrades' : 'equip clear upgrades (not a change of weapon kind)'),
 });
 
 /** Read a known Scroll of Uncursing to break curses on worn gear (ETH-044). */
@@ -480,7 +492,7 @@ export const ITEMS_RULE_ACTIONS: readonly RuleActionDef[] = [
 export const ITEMS_BASELINE_URGENT: readonly Rule[] = [
   { condition: { id: 'cond.needs_healing' }, action: { id: 'act.quaff_healing' }, enabled: true },
   { condition: { id: 'cond.wearing_cursed' }, action: { id: 'act.use_uncurse' }, enabled: true },
-  { condition: { id: 'cond.overloaded' }, action: { id: 'act.equip_upgrade' }, enabled: true },
+  { condition: { id: 'cond.overloaded' }, action: { id: 'act.equip_upgrade', params: { swaps: false } }, enabled: true },
   { condition: { id: 'cond.overloaded' }, action: { id: 'act.salvage_lowest' }, enabled: true },
   { condition: { id: 'cond.overloaded' }, action: { id: 'act.drop_lowest' }, enabled: true },
 ];

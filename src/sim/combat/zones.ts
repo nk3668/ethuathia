@@ -279,6 +279,7 @@ export function pulseZonesOnFloor(
       if (state.entities[actor.id] === undefined || actor.actor.hp <= 0) break;
       const prevHp = actor.actor.hp;
       const ownerEntity = state.entities[z.owner];
+      let stirred = false;
       for (const eff of z.effects) {
         if (state.entities[actor.id] === undefined || actor.actor.hp <= 0) break;
         const asOther: Effect = { ...eff, to: 'other' };
@@ -294,19 +295,24 @@ export function pulseZonesOnFloor(
           },
           asOther,
         );
-      }
-      if (actor.actor.hp < prevHp) {
-        if (actor.actor.hp > 0) {
-          if (ownerEntity?.actor !== undefined && actor.monster !== undefined) {
-            alertMonsterOnDamage(state, actor, ownerEntity as ActorEntity);
-          }
-        } else {
-          killActor(state, actor, emit, {
-            cause: z.source,
-            killer: ownerEntity ?? null,
-            ranged: true,
-          });
+        if (
+          eff.kind === 'damage' ||
+          eff.kind === 'pushBack' ||
+          (eff.kind === 'applyStatus' && STATUSES.has(eff.status) && STATUSES.get(eff.status).harmful)
+        ) {
+          stirred = true;
         }
+      }
+      if (actor.actor.hp > 0) {
+        if ((actor.actor.hp < prevHp || stirred) && ownerEntity?.actor !== undefined && actor.monster !== undefined) {
+          alertMonsterOnDamage(state, actor, ownerEntity as ActorEntity);
+        }
+      } else if (actor.actor.hp < prevHp) {
+        killActor(state, actor, emit, {
+          cause: z.source,
+          killer: ownerEntity ?? null,
+          ranged: true,
+        });
       }
     }
   }
