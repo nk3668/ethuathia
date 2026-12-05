@@ -4,7 +4,7 @@
  * change of pick, found weapons, the shield rule, spare kit weapons).
  */
 import { describe, expect, it } from 'vitest';
-import { GEAR_TYPE_INFO, ITEMS } from '../../src/content';
+import { GEAR_TYPE_INFO } from '../../src/content';
 import { kitProblems } from '../../src/content/classes';
 import {
   addToInventory,
