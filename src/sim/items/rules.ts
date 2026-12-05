@@ -382,7 +382,7 @@ export const ACT_EQUIP_UPGRADE = defineRuleAction({
     const name = itemName(state, up.item, actor);
     const stats = gearStatsText(state, actor, up.item, true);
     const what = stats === null ? `the ${name}` : `the ${name} (${stats})`;
-    const risk = up.gate === undefined ? '' : `; ${up.gate}`;
+    const risk = `${up.training === undefined ? '' : `; ${up.training}`}${up.gate === undefined ? '' : `; ${up.gate}`}`;
     const instead = up.replaces === null ? `, nothing worn there yet` : ` in place of the ${itemName(state, up.replaces, actor)}`;
     if (up.swap !== undefined) return { request: { id: 'equip', index: up.index, slot: up.slot }, detail: `taking up the ${name}${instead} (${up.swap})${risk}` };
     const where = gearSlotsCount(up.item) > 1 ? ` (${EQUIP_SLOT_INFO[up.slot].label.toLowerCase()})` : '';

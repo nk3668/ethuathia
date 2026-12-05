@@ -50,8 +50,11 @@ import {
   wantsItem,
 } from '../../src/sim';
 import type { ActionRequest, ActorEntity, AiActor, Command, EntityId, ItemInstance, RunState, SimEvent } from '../../src/sim';
+import { CLASS_VANGUARD, defineClass, GEAR_FAMILIES } from '../../src/content';
 
-const HERO = { name: 'Brannoc', classId: 'class.vanguard', raceId: 'race.human' };
+// A Vanguard trained in every gear family, so these tests weigh the gear's own stats (training is `training.test.ts`).
+defineClass({ ...CLASS_VANGUARD, id: 'class.test_trained', name: 'Trained', proficiencies: [...GEAR_FAMILIES] });
+const HERO = { name: 'Brannoc', classId: 'class.test_trained', raceId: 'race.human' };
 const HATCHET = 'item.iron_hatchet';
 const SWORD = 'item.arming_sword';
 const POTION = 'item.mending_draught';
