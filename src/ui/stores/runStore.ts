@@ -14,7 +14,8 @@
  * config from the profile's remembered Prepare choices with `buildRunConfig` (ETH-064).
  */
 import { create } from 'zustand';
-import type { RunRecord } from '../../meta';
+import { masteryGainBanked } from '../../meta';
+import type { ClassMasteryGain, RunRecord } from '../../meta';
 import type { RunReport, Unsubscribe } from '../../sim';
 import { useProfileStore } from './profileStore';
 
@@ -34,6 +35,11 @@ export interface RunStoreState {
   startError: string | null;
   /** The run that just ended, until the next one starts; `null` while a run goes on. */
   report: RunReport | null;
+  /**
+   * What the run added to each class's Mastery, read when the run ended (ETH-207) and kept as it
+   * was: buying or resetting Field Instructors later in Town cannot change the summary's numbers.
+   */
+  masteryGains: readonly ClassMasteryGain[];
   /** Whether the run summary modal is showing. */
   summaryOpen: boolean;
   /** When the pending auto-restart fires (ms since the epoch), or `null` if none is pending. */
@@ -42,7 +48,7 @@ export interface RunStoreState {
   restartCancelled: boolean;
   /** A past run whose summary is open from the run history (ETH-048), or `null`. */
   pastRun: RunRecord | null;
-  /** Records a finished run and opens the summary. */
+  /** Records a finished run and opens the summary. The profile has banked the run already: its Mastery gain is snapshotted here. */
   runEnded(report: RunReport): void;
   setSummaryOpen(open: boolean): void;
   /** Opens a past run's summary from the run history, or closes it with `null`. */
@@ -82,20 +88,24 @@ export const useRunStore = create<RunStoreState>()((set) => ({
   screen: 'run',
   startError: null,
   report: null,
+  masteryGains: [],
   summaryOpen: false,
   restartAt: null,
   restartCancelled: false,
   pastRun: null,
-  runEnded: (report) => set({ report, summaryOpen: true, restartCancelled: false }),
+  runEnded: (report) => {
+    const { mastery, upgrades } = useProfileStore.getState().profile;
+    set({ report, masteryGains: masteryGainBanked({ mastery, upgrades }, report.result), summaryOpen: true, restartCancelled: false });
+  },
   setSummaryOpen: (summaryOpen) => set({ summaryOpen }),
   showPastRun: (pastRun) => set({ pastRun }),
   cancelRestart: () => set({ restartCancelled: true, restartAt: null }),
   startNext: () => starter?.(),
   rematch: () => starter?.({ sameSeed: true }),
-  runStarted: () => set({ screen: 'run', startError: null, report: null, summaryOpen: false, restartAt: null, restartCancelled: false }),
-  openPrepare: () => set({ screen: 'prepare', report: null, summaryOpen: false, restartAt: null, restartCancelled: false }),
+  runStarted: () => set({ screen: 'run', startError: null, report: null, masteryGains: [], summaryOpen: false, restartAt: null, restartCancelled: false }),
+  openPrepare: () => set({ screen: 'prepare', report: null, masteryGains: [], summaryOpen: false, restartAt: null, restartCancelled: false }),
   startFailed: (message) =>
-    set({ screen: 'prepare', startError: message, report: null, summaryOpen: false, restartAt: null, restartCancelled: false }),
+    set({ screen: 'prepare', startError: message, report: null, masteryGains: [], summaryOpen: false, restartAt: null, restartCancelled: false }),
 }));
 
 /** Timers, injectable for tests. */

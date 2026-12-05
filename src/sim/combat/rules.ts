@@ -20,6 +20,8 @@ import { statValue } from '../stats/getStat';
 import { escapeStep } from './escape';
 import { BASELINE_FLEE_PERCENT, FLEE_CALM_TURNS, FLEE_RELEASE_PERCENT } from './fleeConfig';
 import { chooseTarget } from './focus';
+import { wieldedRanged } from './shoot';
+import { POINT_BLANK_PENALTY } from './strike';
 import { freshThreats, visibleThreats } from './threat';
 import { DIRS_8 } from '../../core';
 
@@ -208,9 +210,11 @@ export const ACT_ATTACK_ADJACENT = defineRuleAction({
     if (chosen === null) return null;
     const { target, note } = chosen;
     const dir = { x: target.pos.x - actor.pos.x, y: target.pos.y - actor.pos.y };
+    // A ranged weapon in the main hand fires point-blank at a foe this close (ETH-208).
+    const detail = wieldedRanged(actor) === null ? `attacking ${nameOf(target)}` : `shooting ${nameOf(target)} point-blank (−${POINT_BLANK_PENALTY} accuracy)`;
     return {
       request: { id: 'attack', dir },
-      detail: `attacking ${nameOf(target)}`,
+      detail,
       goal: { x: target.pos.x, y: target.pos.y },
       ...(note === undefined ? {} : { skipped: note }),
     };

@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { GOLD_PER_TROPHY, rankNumeral } from '../../content';
 import { formatNumber } from '../../core';
-import { goldConversionText, itemSaleText, masteryGainBanked, multiplierText, OMEN_MULTIPLIER_TEXT, TROPHIES_KILLS_TEXT, TROPHIES_OMEN_TEXT } from '../../meta';
+import { goldConversionText, itemSaleText, multiplierText, OMEN_MULTIPLIER_TEXT, TROPHIES_KILLS_TEXT, TROPHIES_OMEN_TEXT } from '../../meta';
 import { RENOWN, TROPHIES } from '../../sim';
 import type { GoldConversionRecord, ItemSaleRecord, RunOutcome, RunReport } from '../../sim';
 import { Button, Tooltip } from '../kit';
@@ -307,7 +307,7 @@ function SummaryDialog({ report, run }: { report: RunReport; run?: number }) {
           </section>
         )}
 
-        {!past && <Mastery report={report} />}
+        {!past && <Mastery />}
 
         <Unlocked run={run} />
 
@@ -417,13 +417,12 @@ function TrophiesFormulaContent({
 
 /**
  * What the run added to each class's Mastery (ETH-087): one line per class in the party, with a
- * tooltip of the breakdown. The profile has already banked the run, so the "before" level is the
- * banked XP minus the run's gain (`masteryGainBanked`). Only for the run that just ended.
+ * tooltip of the breakdown. The numbers are the snapshot `runStore` took when the run ended
+ * (`masteryGainBanked`, read once the profile had banked it), so spending in Town afterwards, Field
+ * Instructors included, never changes them. Only for the run that just ended.
  */
-function Mastery({ report }: { report: RunReport }) {
-  const mastery = useProfileStore((s) => s.profile.mastery);
-  const upgrades = useProfileStore((s) => s.profile.upgrades);
-  const gains = masteryGainBanked({ mastery, upgrades }, report.result);
+function Mastery() {
+  const gains = useRunStore((s) => s.masteryGains);
   if (gains.length === 0) return null;
   return (
     <section aria-label="Class Mastery">

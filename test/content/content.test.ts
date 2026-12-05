@@ -15,6 +15,8 @@ import {
   FLOOR_TYPE_KIND,
   findDef,
   findGlyph,
+  GEAR_TYPE_INFO,
+  gearTypeProblems,
   HINT_REQUIRED_KINDS,
   RACE_KIND,
   RACES,
@@ -64,6 +66,37 @@ describe('shipped content', () => {
     }
     expect(checkDefHints([withDefs(CLASS_KIND, [vanguard])])).toEqual([
       'class "class.test": hint: must not be empty',
+    ]);
+  });
+});
+
+describe('gear types (ETH-208)', () => {
+  it('has a range or two hands only on main-hand weapons, and a positive whole range', () => {
+    expect(gearTypeProblems()).toEqual([]);
+    const ranged = Object.values(GEAR_TYPE_INFO).filter((t) => t.range !== undefined || t.twoHanded === true);
+    expect(ranged.length).toBeGreaterThan(0);
+    for (const t of ranged) {
+      expect(t.category).toBe('weapon');
+      expect(t.slots).toContain('mainHand');
+    }
+  });
+
+  it('reports a ranged or two-handed type that is not a main-hand weapon, and a bad range', () => {
+    const sword = GEAR_TYPE_INFO.sword;
+    const problems = gearTypeProblems({
+      sword,
+      bowShield: { ...GEAR_TYPE_INFO.shield, range: 4 },
+      ringBow: { ...GEAR_TYPE_INFO.ring, twoHanded: true },
+      offHandBow: { ...sword, slots: ['offHand'], range: 3 },
+      zero: { ...sword, range: 0 },
+      half: { ...sword, range: 2.5 },
+    });
+    expect(problems).toEqual([
+      'gear type "bowShield" is ranged but is not a main-hand weapon',
+      'gear type "ringBow" is two-handed but is not a main-hand weapon',
+      'gear type "offHandBow" is ranged but is not a main-hand weapon',
+      'gear type "zero" has range 0, not a positive whole number',
+      'gear type "half" has range 2.5, not a positive whole number',
     ]);
   });
 });

@@ -62,6 +62,12 @@ function weaponName(def: string): string {
   return ITEMS.has(def) ? ITEMS.get(def).name : 'a ranged weapon';
 }
 
+/** " with Shortbow" (an Explain link, as `thrown` links its item), or the monster's bolt, or nothing; `tail` follows a weapon only. */
+function withWeapon(weapon: string | undefined, ranged: boolean | undefined, actorDef: string, tail: string): LogPart[] {
+  if (weapon !== undefined) return [' with ', mention(weapon, weaponName(weapon)), ...(tail === '' ? [] : [tail])];
+  return ranged === true ? [` with a ${boltName(actorDef)}`] : [];
+}
+
 export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
   attacked: {
     category: 'combat',
@@ -72,7 +78,7 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
       ...who(e.actor, e.actorDef, nameOf, true, e.names),
       e.weapon === undefined ? ' hits ' : ' shoots ',
       ...who(e.target, e.targetDef, nameOf, false, e.names),
-      e.weapon !== undefined ? ` with ${weaponName(e.weapon)}` : e.ranged === true ? ` with a ${boltName(e.actorDef)}` : '',
+      ...withWeapon(e.weapon, e.ranged, e.actorDef, ''),
       ` for ${e.damage} (${e.hp}/${e.maxHp} HP left).`,
     ],
   },
@@ -82,7 +88,7 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
       ...who(e.actor, e.actorDef, nameOf, true, e.names),
       e.weapon === undefined ? ' misses ' : ' shoots at ',
       ...who(e.target, e.targetDef, nameOf, false, e.names),
-      e.weapon !== undefined ? ` with ${weaponName(e.weapon)} and misses` : e.ranged === true ? ` with a ${boltName(e.actorDef)}` : '',
+      ...withWeapon(e.weapon, e.ranged, e.actorDef, ' and misses'),
       '.',
     ],
   },
@@ -163,8 +169,8 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
   pushedBack: {
     category: 'combat',
     text: (e, nameOf) => {
-      const subject = MONSTERS.has(e.actorDef) ? `The ${MONSTERS.get(e.actorDef).name.toLowerCase()}` : nameOf(e.actor);
-      return e.tiles === 0 ? `${subject} holds its ground.` : `${subject} is knocked back ${e.tiles} ${e.tiles === 1 ? 'tile' : 'tiles'}.`;
+      const subject = who(e.actor, e.actorDef, nameOf, true);
+      return [...subject, e.tiles === 0 ? ' holds its ground.' : ` is knocked back ${e.tiles} ${e.tiles === 1 ? 'tile' : 'tiles'}.`];
     },
   },
   recovered: { category: 'combat', quiet: true, text: (e, nameOf) => `${nameOf(e.actor)} catches their breath (+${e.amount} HP).` },
