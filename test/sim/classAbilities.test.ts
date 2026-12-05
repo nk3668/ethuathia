@@ -56,7 +56,7 @@ const cast = (state: RunState, actor: AiActor) => {
   return c?.request.id === 'cast' ? (c.request as { ability: string; target?: EntityId }) : null;
 };
 const amount = (state: RunState, caster: ActorEntity, id: string): number =>
-  ((rolledEffect(state, caster, ABILITIES.get(id).effects[0]!) as unknown) as { amount: number }).amount;
+  ((rolledEffect(state, caster, ABILITIES.get(id).effects[0] as never) as unknown) as { amount: number }).amount;
 
 describe('the classes list their abilities', () => {
   it('passes the game checks and gives each class the design page set', () => {
@@ -291,7 +291,7 @@ describe('Codex and trace text', () => {
       ['second_wind', 'shield_bash', 'field_bandage', 'aimed_shot', 'blood_tithe', 'mend', 'mending_circle'].map((n) => {
         const d = ABILITIES.get(`ability.${n}`);
         expect(d.description.length).toBeGreaterThan(40);
-        expect(d.hint.length).toBeGreaterThan(10);
+        expect((d.hint ?? '').length).toBeGreaterThan(10);
         return [n, `${abilityTagsText(d.abilityTags)} | ${usedWhenText(d.useWhen)}`] as const;
       }),
     );
