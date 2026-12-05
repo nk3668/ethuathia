@@ -27,6 +27,10 @@ import {
 } from '../../src/content';
 import type { AbilityDef, TalentDef, TalentTreeDef } from '../../src/content';
 import { reachabilityProblems } from '../../tools/content-reachability';
+import { useClassAbilities } from '../setup/noClassAbilities';
+
+// The reachability check reads the classes' real starting abilities (ETH-205).
+useClassAbilities();
 
 const TEST_TREE = 'talent_tree.test_tree';
 
