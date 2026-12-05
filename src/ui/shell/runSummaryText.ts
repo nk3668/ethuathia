@@ -4,7 +4,7 @@
  */
 import { addCurrencies, CURRENCY_INFO, latestUnlocks, milestoneTargets, RUN_RECORD_MOMENTS } from '../../meta';
 import type { Currencies, Profile, RunRecord } from '../../meta';
-import { BUILDINGS, CONTRACTS, defName, DEITIES, describeMilestoneMet, itemValueToTrophies, tierBand, tierGateId, UPGRADES, VALUE_PER_TROPHY } from '../../content';
+import { BUILDINGS, CONTRACTS, TALENT_TREES, TALENTS, defName, DEITIES, describeMilestoneMet, itemValueToTrophies, tierBand, tierGateId, UPGRADES, VALUE_PER_TROPHY } from '../../content';
 import type { Milestone } from '../../content';
 import {
   CHRONICLE_TRACKER,
@@ -263,6 +263,21 @@ function unlockWhy(unlock: Milestone): string {
     if (text !== undefined) return text;
   }
   return describeMilestoneMet(unlock, describeRequirement, defName);
+}
+
+/**
+ * A talent build in words (ETH-217), tree by tree with the points spent: "Bulwark 12 · Warlord 5".
+ * Empty for no talents. Trees are listed most points first.
+ */
+export function talentBuildText(build: Readonly<Record<string, number>> | undefined): string {
+  const byTree = new Map<string, number>();
+  for (const [id, rank] of Object.entries(build ?? {})) {
+    if (rank > 0 && TALENTS.has(id)) byTree.set(TALENTS.get(id).tree, (byTree.get(TALENTS.get(id).tree) ?? 0) + rank);
+  }
+  return [...byTree.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .map(([tree, points]) => `${TALENT_TREES.has(tree) ? TALENT_TREES.get(tree).name : tree} ${points}`)
+    .join(' · ');
 }
 
 /** Who set out (`extras['run.party']`, ETH-048), or an empty list if the result doesn't say. */

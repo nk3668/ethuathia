@@ -10,7 +10,6 @@ import {
   TALENT_VANGUARD_SHIELD_SLAM,
   TALENT_VANGUARD_STEADFAST,
   TALENT_VANGUARD_TACTICAL_TEMPO,
-  defaultTalentBuild,
   defineAbility,
   defineTalent,
   defineTalentTree,
@@ -33,6 +32,16 @@ import { abilitiesOf, resolveAbility } from '../../src/sim/abilities/state';
 import { scaledEffect } from '../../src/sim/abilities/numbers';
 import { interceptFall } from '../../src/sim/abilities/triggers';
 import { getStat, statValue } from '../../src/sim/stats/getStat';
+
+/** A legal 40-point Vanguard build (22 Bulwark + 18 Warlord) that takes Rallying Cry's upgrades, written out by hand. */
+const FORTY_POINT_VANGUARD: Record<string, number> = {
+  'talent.vanguard_iron_skin': 3, 'talent.vanguard_steadfast': 1, 'talent.vanguard_shield_slam': 1, 'talent.vanguard_concussive_blows': 3,
+  'talent.vanguard_taunting_roar': 1, 'talent.vanguard_heavy_impact': 2, 'talent.vanguard_deep_guards': 2, 'talent.vanguard_towering_presence': 3,
+  'talent.vanguard_brace': 1, 'talent.vanguard_bastion_reserve': 1, 'talent.vanguard_shield_discipline': 2, 'talent.vanguard_guardian_vow': 1,
+  'talent.vanguard_living_bastion': 1, 'talent.vanguard_battle_voice': 3, 'talent.vanguard_drillmaster': 1, 'talent.vanguard_rallying_cry': 1,
+  'talent.vanguard_carrying_cadence': 2, 'talent.vanguard_banner_march': 2, 'talent.vanguard_war_horn': 1, 'talent.vanguard_field_surgeons': 3,
+  'talent.vanguard_united_front': 2, 'talent.vanguard_tactical_tempo': 2, 'talent.vanguard_second_wind': 1,
+};
 
 const WIDTH = 20;
 const WALL = '#'.repeat(WIDTH);
@@ -185,9 +194,7 @@ describe('sim talent integration (ETH-088)', () => {
     expect(eff.kind === 'applyStatus' && eff.turns).toBe(4);
 
     // Check Rallying Cry effectAmountPct + radiusAdd + cooldownAdd stacking too.
-    const cryBuild = {
-      ...defaultTalentBuild('class.vanguard', 40),
-    };
+    const cryBuild = FORTY_POINT_VANGUARD;
     const state40 = setup([{ name: 'Brannoc', classId: 'class.vanguard', raceId: 'race.human', talents: cryBuild }]);
     const hero40 = getEntity(state40, state40.party[0] as EntityId) as ActorEntity;
     const cry = ABILITIES.get('ability.vanguard_rallying_cry');

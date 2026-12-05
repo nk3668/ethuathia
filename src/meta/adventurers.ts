@@ -114,7 +114,7 @@ export function setRecordTactics(slice: Adventurers, id: AdventurerId, picks: Ad
 
 /**
  * Stores an adventurer's own talent build on their record (ETH-088), or clears it with `null` / `{}`
- * so the class default build applies again. Throws on an unknown id or illegal build (`talentBuildProblems`).
+ * so the record has no build. Throws on an unknown id or illegal build (`talentBuildProblems`).
  */
 export function setRecordTalents(slice: Adventurers, id: AdventurerId, build: TalentBuild | null): Adventurers {
   const record = existing(slice, id);

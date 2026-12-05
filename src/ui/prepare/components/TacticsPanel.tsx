@@ -89,7 +89,7 @@ export function TacticsPanel({ profile, choices, update }: PreparePanelProps) {
     <div className={tactics.root}>
       <p className={tactics.note}>
         The party&rsquo;s stance and formation, and each adventurer&rsquo;s own picks. Left alone, everyone plays their class&rsquo;s default
-        build. Tactics can be swapped during the run too, in the Tactics tab.
+        tactics. Tactics can be swapped during the run too, in the Tactics tab.
       </p>
       <PartyLoadoutBar
         profile={profile}
@@ -182,7 +182,7 @@ export function TacticsPanel({ profile, choices, update }: PreparePanelProps) {
               {i + 1} · {cls === undefined ? 'Random recruit' : cls.name}
             </h3>
             {cls === undefined ? (
-              <p className={tactics.note}>Pick a class in the Party panel to set tactics. A random recruit plays their class&rsquo;s default build.</p>
+              <p className={tactics.note}>Pick a class in the Party panel to set tactics. A random recruit plays their class&rsquo;s default tactics.</p>
             ) : (
               <>
                 <BuildBar

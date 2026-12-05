@@ -6,10 +6,10 @@
  * Picking named adventurers from a roster joins this section with the roster (M5).
  */
 import { z } from 'zod';
-import { CLASSES, defaultTalentBuild, generateText, GRAMMAR_ADVENTURER_NAME, isStampId, STAMP_IDS, TACTICS } from '../../content';
+import { CLASSES, generateText, GRAMMAR_ADVENTURER_NAME, isStampId, rollRecruitBuild, STAMP_IDS, TACTICS } from '../../content';
 import type { AdventurerPicks, StampId } from '../../content';
 import { idSchema } from '../../content/schema';
-import { textRng } from '../../core';
+import { Rng, textRng } from '../../core';
 import { masteryOf, masteryOverflowLevels } from '../mastery';
 import type { Profile } from '../profile';
 import type { TalentRanks } from '../slices/loadouts';
@@ -82,6 +82,9 @@ export function partySize(profile: Profile): number {
  */
 export const TEASER_CHANCE = 0.1;
 
+/** The RNG stream a random recruit's talent roll draws from (`/slot` follows), apart from the `prepare` stream. */
+export const RECRUIT_TALENTS_STREAM = 'recruit-talents';
+
 const MAX_NAME_ATTEMPTS = 16;
 
 /**
@@ -126,16 +129,20 @@ export function fillParty({ profile, seed, rng, config }: BuildCtx, slots: reado
     const chosenSlot = pick.classId !== null && classId === pick.classId;
     const tactics = chosenSlot ? playablePicks(profile, pick.tactics) : undefined;
     // Class Mastery budget & overflow (ETH-088): overflow applies past level 40 regardless of Training Grounds;
-    // talent spending opens once Training Grounds is owned (explicit pick.talents overrides untouched class default).
+    // talent spending opens once Training Grounds is owned. There are no class default builds (ETH-217): a
+    // chosen slot plays the build it carries (blank for a class newly put in the slot), and a random recruit
+    // rolls one from the guild's Mastery points, from a stream of its own so no other draw moves.
     const mastery = CLASSES.has(classId) ? masteryOf(profile, classId) : undefined;
     const budget = mastery?.points ?? 0;
     const overflow = mastery === undefined ? 0 : masteryOverflowLevels(mastery.level);
     const resolvedTalents =
       ownsTalentTrees(profile) && CLASSES.has(classId)
-        ? chosenSlot && pick.talents !== undefined
-          ? playableTalents(profile, classId, pick.talents, { budget })
+        ? chosenSlot
+          ? pick.talents === undefined
+            ? {}
+            : playableTalents(profile, classId, pick.talents, { budget })
           : budget > 0
-            ? defaultTalentBuild(classId, budget)
+            ? rollRecruitBuild(classId, budget, Rng.seeded(seed, `${RECRUIT_TALENTS_STREAM}/${i}`))
             : {}
         : {};
     config.party.push({

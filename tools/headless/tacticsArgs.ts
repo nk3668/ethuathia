@@ -76,14 +76,17 @@ export function parseClassList(raw: string | undefined): string[] | null {
 /** Parsed per-slot specification from `--talents` (ETH-088). */
 export type TalentSpec =
   | { kind: 'none' }
-  | { kind: 'default'; level: number }
+  | { kind: 'random'; level: number }
   | { kind: 'explicit'; ranks: Record<string, number> };
 
 function parseTalentSegment(segment: string): TalentSpec {
   if (segment === 'none') return { kind: 'none' };
-  if (segment === 'default') return { kind: 'default', level: MASTERY_TALENT_CAP };
-  if (segment.startsWith('default:')) {
-    const rawLevel = segment.slice('default:'.length).trim();
+  if (segment === 'default' || segment.startsWith('default:')) {
+    throw new Error(`--talents "${segment}": there are no default builds any more, use random or random:N (ETH-217)`);
+  }
+  if (segment === 'random') return { kind: 'random', level: MASTERY_TALENT_CAP };
+  if (segment.startsWith('random:')) {
+    const rawLevel = segment.slice('random:'.length).trim();
     if (!/^\d+$/.test(rawLevel)) {
       throw new Error(`--talents "${segment}": Mastery level must be a whole number >= 0, got "${rawLevel}"`);
     }
@@ -91,7 +94,7 @@ function parseTalentSegment(segment: string): TalentSpec {
     if (!Number.isSafeInteger(level)) {
       throw new Error(`--talents "${segment}": Mastery level "${rawLevel}" is out of range`);
     }
-    return { kind: 'default', level };
+    return { kind: 'random', level };
   }
 
   const ranks: Record<string, number> = {};
@@ -129,13 +132,13 @@ function parseTalentSegment(segment: string): TalentSpec {
 
 /**
  * Parses `--talents SPEC[;SPEC...]`: either one build shared across every party member or a
- * semicolon-separated list of per-member builds (1 to `MAX_PARTY`). Each build is `none`, `default`,
- * `default:N` (Mastery level `N`), or `id[:rank],...` (`talent.` prefix optional).
+ * semicolon-separated list of per-member builds (1 to `MAX_PARTY`). Each build is `none`, `random`,
+ * `random:N` (Mastery level `N`), or `id[:rank],...` (`talent.` prefix optional).
  */
 export function parseTalents(raw: string | undefined): TalentSpec[] | null {
   if (raw === undefined) return null;
   if (raw.trim() === '') {
-    throw new Error('--talents must not be empty (use none, default, default:N, or id[:rank],...)');
+    throw new Error('--talents must not be empty (use none, random, random:N, or id[:rank],...)');
   }
   const segments = raw.split(';').map((part) => part.trim());
   if (segments.some((s) => s === '')) {

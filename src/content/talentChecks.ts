@@ -1,10 +1,8 @@
 /**
- * Cross-node validation for talent trees, nodes, and default build sequences (ETH-088).
+ * Cross-node validation for talent trees and nodes (ETH-088).
  */
 import { ABILITIES } from './abilities';
-import { CLASSES } from './classes';
 import {
-  MASTERY_TALENT_CAP,
   MAX_TALENT_ROWS,
   TALENT_TREES,
   talentMaxRank,
@@ -78,34 +76,6 @@ export function checkTalentTrees(defs: readonly TalentTreeDef[]): string[] {
   return problems;
 }
 
-/** Validates default spend sequences against `byId` talent definitions. */
-export function checkTalentDefaultOrder(classId: string, order: readonly string[], byId: ReadonlyMap<string, TalentDef>): string[] {
-  const problems: string[] = [];
-  if (!CLASSES.has(classId)) {
-    problems.push(`talentDefault "${classId}": unknown class "${classId}"`);
-    return problems;
-  }
-  if (order.length > MASTERY_TALENT_CAP) {
-    problems.push(`talentDefault "${classId}": has ${order.length} points (max ${MASTERY_TALENT_CAP})`);
-  }
-  const counts: Record<string, number> = {};
-  const classTrees = new Set(TALENT_TREES.all().filter((t) => t.classId === classId).map((t) => t.id));
-  order.forEach((id, index) => {
-    const def = byId.get(id);
-    if (def === undefined) {
-      problems.push(`talentDefault "${classId}"[${index}]: unknown talent "${id}"`);
-      return;
-    }
-    if (classTrees.size > 0 && !classTrees.has(def.tree)) {
-      problems.push(`talentDefault "${classId}"[${index}]: talent "${id}" is in tree "${def.tree}", not one of "${classId}"'s trees`);
-    }
-    const problem = spendStepProblem(counts, def, byId);
-    if (problem !== null) problems.push(`talentDefault "${classId}"[${index}]: "${id}": ${problem}`);
-    counts[id] = (counts[id] ?? 0) + 1;
-  });
-  return problems;
-}
-
 function hasRequirementCycle(def: TalentDef, byId: ReadonlyMap<string, TalentDef>): boolean {
   const visited = new Set<string>();
   const stack = [...(def.requires ?? [])];
@@ -120,8 +90,8 @@ function hasRequirementCycle(def: TalentDef, byId: ReadonlyMap<string, TalentDef
   return false;
 }
 
-/** Tree-wide structural checks across all `TalentDef` definitions (with optional default sequences). */
-export function checkTalentsWithDefaults(defs: readonly TalentDef[], defaults: ReadonlyMap<string, readonly string[]>): string[] {
+/** Tree-wide structural checks across all `TalentDef` definitions. */
+export function checkTalentNodes(defs: readonly TalentDef[]): string[] {
   const problems: string[] = [];
   const byId = new Map(defs.map((d) => [d.id, d]));
   const label = (d: TalentDef) => `talent "${d.id}"`;
@@ -214,10 +184,5 @@ export function checkTalentsWithDefaults(defs: readonly TalentDef[], defaults: R
     }
   }
 
-  for (const [classId, order] of defaults) {
-    if (order.some((id) => byId.has(id))) {
-      problems.push(...checkTalentDefaultOrder(classId, order, byId));
-    }
-  }
   return problems;
 }

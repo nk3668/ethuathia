@@ -69,10 +69,9 @@ function orMarksFor(nodes: readonly TalentDef[]): NodeTreeOrMark[] {
   return marks;
 }
 
-function clearSlotTalents(pick: RecruitPick): RecruitPick {
-  const { talents: _drop, ...rest } = pick;
-  void _drop;
-  return rest;
+/** Mastery points a chosen slot has not spent yet (ETH-217). */
+function unspentFor(profile: PreparePanelProps['profile'], classId: string, pick: RecruitPick): number {
+  return Math.max(0, masteryOf(profile, classId).points - pointsSpent(effectiveSlotTalents(profile, classId, pick.talents)));
 }
 
 /**
@@ -100,7 +99,7 @@ export function TalentsPanel({ profile, choices, update }: PreparePanelProps) {
   return (
     <div className={styles.root}>
       <p className={styles.note}>
-        Spend each class&rsquo;s Mastery points (up to 40) freely between runs. Untouched slots start with their class default build.
+        Spend each class&rsquo;s Mastery points (up to 40) freely between runs. A class newly put in a slot starts blank and keeps its build from run to run; points you earn stay unspent until you spend them.
       </p>
       <div className={styles.tabs} role="group" aria-label="Party member talents">
         {Array.from({ length: slotCount }, (_, i) => {
@@ -117,13 +116,14 @@ export function TalentsPanel({ profile, choices, update }: PreparePanelProps) {
               }}
             >
               {i + 1} · {slotCls === undefined ? 'Random' : slotCls.name}
+              {slotCls !== undefined && unspentFor(profile, slotCls.id, slotPick) > 0 ? ` (${unspentFor(profile, slotCls.id, slotPick)} unspent)` : ''}
             </Button>
           );
         })}
       </div>
       {cls === undefined ? (
         <p className={styles.note}>
-          Pick a class in the Party panel to customize talents. Random recruits play their class&rsquo;s default build.
+          Pick a class in the Party panel to set its talents. Random recruits roll a build from the guild&rsquo;s Mastery points for their class when you descend.
         </p>
       ) : (
         <ClassTalentEditor
@@ -138,7 +138,7 @@ export function TalentsPanel({ profile, choices, update }: PreparePanelProps) {
             setSelectedId(null);
           }}
           onSelectNode={(id) => setSelectedId((prev) => (prev === id ? null : id))}
-          onUpdateBuild={(next) => setSlot(activeSlot, next === undefined ? clearSlotTalents(pick) : { ...pick, talents: next })}
+          onUpdateBuild={(next) => setSlot(activeSlot, { ...pick, talents: next })}
         />
       )}
     </div>
@@ -154,7 +154,7 @@ interface ClassTalentEditorProps {
   readonly selectedId: string | null;
   readonly onSelectTree: (index: number) => void;
   readonly onSelectNode: (id: string) => void;
-  readonly onUpdateBuild: (build: TalentBuild | undefined) => void;
+  readonly onUpdateBuild: (build: TalentBuild) => void;
 }
 
 function ClassTalentEditor({
@@ -239,14 +239,7 @@ function ClassTalentEditor({
         <div className={styles.headerActions}>
           <Button
             variant="secondary"
-            disabledReason={pick.talents === undefined ? 'Already using the class default build.' : null}
-            onClick={() => onUpdateBuild(undefined)}
-          >
-            Use default
-          </Button>
-          <Button
-            variant="secondary"
-            disabledReason={spent === 0 && pick.talents !== undefined ? 'No talent points spent.' : null}
+            disabledReason={spent === 0 ? 'No talent points spent.' : null}
             onClick={() => onUpdateBuild(resetTalents())}
           >
             Reset build

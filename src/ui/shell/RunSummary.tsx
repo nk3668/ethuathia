@@ -30,6 +30,7 @@ import {
   renownBreakdown,
   reportFromRecord,
   salvageOf,
+  talentBuildText,
   tierOpenText,
   unlockLines,
 } from './runSummaryText';
@@ -74,6 +75,7 @@ function SummaryDialog({ report, run }: { report: RunReport; run?: number }) {
   const liveParty = useSimStore((s) => s.snapshot?.party);
   const recorded = partyOf(report);
   const party = recorded.length > 0 || past ? recorded.map((m) => ({ id: m.actor, name: m.name })) : liveParty;
+  const records = useProfileStore((s) => s.profile.adventurers.records);
   const openPrepare = useRunStore((s) => s.openPrepare);
   const look = OUTCOME_LOOK[report.end.outcome];
   const fallen = fallenOf(report);
@@ -136,10 +138,13 @@ function SummaryDialog({ report, run }: { report: RunReport; run?: number }) {
             <ul className={styles.list}>
               {party.map((m) => {
                 const fell = fallen.find((f) => f.actor === m.id);
+                const recordId = recorded.find((r) => r.actor === m.id)?.recordId;
+                const talents = talentBuildText(recordId === undefined ? undefined : records[recordId]?.talents);
                 return (
                   <li key={m.id}>
                     <span className={styles.name}>{m.name}</span>{' '}
                     {fell === undefined ? <span>survived</span> : <span className={styles.fell}>✝ {fell.how} on floor {fell.depth}</span>}
+                    {talents !== '' && <span> · Talents: {talents}</span>}
                   </li>
                 );
               })}
