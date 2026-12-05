@@ -2,7 +2,7 @@
 id: ETH-179
 title: A woodland race that heals by consuming the fallen but can't drink healing potions
 type: content
-status: idea
+status: in-progress
 priority: P2
 milestone: M4
 epic: characters
@@ -25,7 +25,7 @@ Nate (2026-11-24): a race with a real tradeoff that changes how a run plays, not
 - **AI support.** The baseline must know to consume a nearby body when hurt instead of reaching for a potion, and the potion-quaffing logic must skip a race that can't use them: a "consume corpse" condition and action.
 
 ## Acceptance criteria
-- [ ] Spec reviewed by Nate before building (spec gate): name, lore, numbers, and how consuming works (time taken, HP per body, decay, monster types that can't be consumed)
+- [x] Spec reviewed by Nate before building (spec gate): name, lore, numbers, and how consuming works (time taken, HP per body, decay, monster types that can't be consumed)
 - [ ] Its unlock building: the roster plan (`_epic.md`) puts it at the Ossuary, which doesn't exist in M4, so pick an existing building in the spec
 - [ ] **Race traits that change rules:** a `traits` field on `RaceDef` (`src/content/races.ts`), validated at load, with at least "can't use healing potions" and "consumes corpses". Moved here from ETH-035, which keeps proficiencies and aptitudes.
 - [ ] **Corpses:** a slain foe leaves a body (a floor feature or an item) that decays after some turns. Monster types that leave none are data.
@@ -146,3 +146,4 @@ The Ossuary does not exist in M4, so the unlock sits in the **Guild Hall** (`fou
 - 2026-12-04: Kept in M4 (Nate), no longer optional: P3 → P2. Depends on ETH-035, where rule-changing race traits land. Corpses are new to this item; if they turn out large, split them into their own item at spec time.
 - 2026-12-04: Assigned to Gemini (Antigravity), its third M4 item (Nate). Rule-changing race traits moved here from ETH-035. Added acceptance criteria and the seams.
 - 2026-12-04: Implementation spec drafted for Nate's spec-gate review.
+- 2026-12-04: Spec approved by Nate; starting implementation.
