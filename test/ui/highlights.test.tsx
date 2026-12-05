@@ -65,6 +65,7 @@ const SNAPSHOT: Snapshot = {
       intent: null,
       tactics: null,
       abilities: [],
+      talents: {},
       possessed: false,
       awaitingInput: false,
     },

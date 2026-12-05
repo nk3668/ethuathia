@@ -51,6 +51,7 @@ export {
   retiredRecords,
   ROSTER_SIZE,
   setRecordTactics,
+  setRecordTalents,
   setStatus,
 } from './adventurers';
 export type { NewRecordInit } from './adventurers';
@@ -61,12 +62,16 @@ export {
   MASTERY_BONUS_PER_OBJECTIVE,
   MASTERY_COMPANION_SHARE,
   MASTERY_CURVE,
+  MASTERY_OVERFLOW_HP,
   MASTERY_SHARES,
+  MASTERY_TALENT_CAP,
   masteryBonusPercent,
   masteryGain,
   masteryGainBanked,
   masteryLevel,
   masteryOf,
+  masteryOverflowHp,
+  masteryOverflowLevels,
   masteryPoints,
   masteryProgress,
   masteryShares,
@@ -103,9 +108,29 @@ export {
   teaserClasses,
   teaserRaces,
 } from './prepare/available';
-export { BASE_PARTY_SIZE, MAX_PARTY_SIZE, ownsStamps, partySize, RANDOM_PICK, recruitName, TEASER_CHANCE, withoutTactics } from './prepare/party';
+export { BASE_PARTY_SIZE, MAX_PARTY_SIZE, ownsStamps, partySize, RANDOM_PICK, recruitName, TEASER_CHANCE, withoutBuild, withoutTactics } from './prepare/party';
 export type { PartyChoice, RecruitPick } from './prepare/party';
 export { availableTactics, isTacticAvailable, playablePicks } from './prepare/tacticPicks';
+export {
+  canRemovePoint,
+  canSpendPoint,
+  defaultTalentBuild,
+  effectiveSlotTalents,
+  ownsTalentTrees,
+  playableTalents,
+  pointsBelowRow,
+  pointsInTree,
+  pointsSpent,
+  removePoint,
+  resetTalents,
+  resetTalentTree,
+  spendPoint,
+  talentBudget,
+  talentBuildProblems,
+  talentRank,
+  talentStatus,
+} from './talents';
+export type { SpendCheck, TalentBuild, TalentStatus } from './talents';
 export { chosenDungeon } from './prepare/dungeon';
 export type { DungeonChoice } from './prepare/dungeon';
 export { availableContracts, BASE_CONTRACT_SLOTS, chosenContracts, contractSlots, lockedBuildingQuests } from './prepare/contracts';

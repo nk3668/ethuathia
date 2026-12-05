@@ -188,11 +188,18 @@ describe('getStat', () => {
   });
 
   it('is fed by the stats domain providers and bundle sources, in order', () => {
-    expect(STAT_PROVIDERS.map((p) => p.id)).toEqual(['stats.base', 'stats.class_race', 'stats.attributes', 'combat.overlay']);
+    expect(STAT_PROVIDERS.map((p) => p.id)).toEqual([
+      'stats.base',
+      'stats.class_race',
+      'stats.attributes',
+      'stats.mastery_overflow',
+      'combat.overlay',
+    ]);
     expect(BUNDLE_SOURCES.map((s) => s.id)).toEqual([
       'stats.attached',
       'stats.statuses',
       'stats.run',
+      'stats.talents',
       'combat.innate',
       'combat.templates',
       'items.equipped',

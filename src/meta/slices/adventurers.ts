@@ -16,6 +16,7 @@ import { defineSlice } from '../slice';
 import { MAX_HABITS } from '../../content';
 import type { AdventurerPicks } from '../../content';
 import type { RunResult } from '../../sim';
+import type { TalentRanks } from './loadouts';
 
 /** A record's id: `adv.<n>`, issued from `Adventurers.nextId`. */
 export type AdventurerId = string;
@@ -80,6 +81,8 @@ export interface AdventurerRecord {
    * with these (`startRun`).
    */
   readonly tactics?: AdventurerPicks;
+  /** Their own talent build (ETH-088): sparse `talent.*` id -> positive rank map. */
+  readonly talents?: TalentRanks;
 }
 
 export interface Adventurers {
@@ -98,6 +101,7 @@ const MAX_TEXT = 200;
 const count = z.number().int().nonnegative();
 const idString = z.string().regex(ADVENTURER_ID_PATTERN);
 const tacticId = z.string().regex(/^tactic\.[a-z][a-z0-9_]*$/).max(80);
+const talentId = z.string().regex(/^talent\.[a-z][a-z0-9_]*$/).max(80);
 
 const recordSchema = z.object({
   id: idString,
@@ -132,6 +136,10 @@ const recordSchema = z.object({
       focus: tacticId,
       habits: z.array(tacticId).max(MAX_HABITS),
     })
+    .optional(),
+  talents: z
+    .record(talentId, z.number().int().positive())
+    .refine((t) => Object.keys(t).length > 0, 'talents must not be empty')
     .optional(),
 });
 
@@ -248,13 +256,15 @@ export function recordRun(slice: Adventurers, result: RunResult, run: number): A
 }
 
 export const adventurersSlice = defineSlice<Adventurers>({
-  version: 2,
+  version: 3,
   schema: adventurersSchema,
   init: () => ({ nextId: 1, records: {} }),
   migrations: {
     // v2 (ETH-162): records may carry their tactics picks. Every existing record has none yet, so
     // it plays its class's default build; the data is unchanged.
     2: (old) => old,
+    // v3 (ETH-088): records may carry their talent builds. Older records have none until edited.
+    3: (old) => old,
   },
   onRunResult: (adventurers, result, before) => recordRun(adventurers, result, before.history.totals.runs + 1),
 });

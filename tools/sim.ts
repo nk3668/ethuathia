@@ -36,6 +36,7 @@ function setupDetails(args: SimArgs): string[] {
     ...(args.upgrades.length === 0 ? [] : [`upgrades ${args.upgrades.join(',')}`]),
     ...(args.optIns ? [] : ['opt-ins off']),
     ...(args.habitSlots === null ? [] : [`habit slots ${args.habitSlots}`]),
+    ...(args.talents === null ? [] : [`talents ${args.talents}`]),
   ];
 }
 

@@ -159,6 +159,10 @@ export const CAPACITY_INFO = {
     name: 'Mastery bonus (%)',
     about: 'Extra Class Mastery XP from the run-end bonus (floors reached and contracts completed), in percent. The XP each adventurer earns is unchanged.',
   },
+  talentTrees: {
+    name: 'Talent trees',
+    about: 'Whether the class talent trees are open.',
+  },
 } as const satisfies Record<string, { name: string; about: string; issues?: string }>;
 
 export type CapacityKey = keyof typeof CAPACITY_INFO;

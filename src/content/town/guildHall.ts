@@ -187,6 +187,20 @@ export const UPGRADE_FIELD_INSTRUCTORS = defineUpgrade({
   grants: [{ kind: 'capacity', key: 'masteryBonus', amount: 15 }],
 });
 
+export const UPGRADE_TRAINING_GROUNDS = defineUpgrade({
+  id: 'upgrade.training_grounds',
+  name: 'Training Grounds',
+  description:
+    "A yard behind the hall where veterans drill the young. Opens the class talent trees: every adventurer of a class spends that class's Mastery points on their own build. Mastery XP already banks from every run, so points saved up are waiting.",
+  tags: ['party', 'capability'],
+  building,
+  tier: 3,
+  column: 3,
+  cost: { renown: 1500 },
+  requires: [],
+  grants: [{ kind: 'capacity', key: 'talentTrees', amount: 1 }],
+});
+
 // --- Tier II (opens with The Long Muster) ----------------------------------------------------
 
 export const UPGRADE_LOREKEEPER_TRAINING = defineUpgrade({

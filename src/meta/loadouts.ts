@@ -11,12 +11,22 @@
  *   the wrong axis, exclusive with an already-kept habit, or past the active habit-slot limit,
  *   returning a structured `SkippedOption[]` list and a human-readable `formatSkippedOptions` summary.
  */
-import { BUILDINGS, LOADOUTS, MAX_HABITS, TACTICS, UPGRADES } from '../content';
+import {
+  BUILDINGS,
+  classTalentTrees,
+  LOADOUTS,
+  MAX_HABITS,
+  TACTICS,
+  TALENTS,
+  UPGRADES,
+  pointsSpent,
+} from '../content';
 import type { AdventurerPicks, LoadoutDef, TacticAxis } from '../content';
 import { habitSlotsOf } from './prepare/habits';
 import { MAX_PARTY_SIZE } from './prepare/party';
 import { isTacticAvailable, SINGLE_PICK_AXES } from './prepare/tacticPicks';
 import type { Profile } from './profile';
+import { ownsTalentTrees, playableTalents, talentBudget } from './talents';
 import {
   adventurerBuildId,
   adventurerBuildIdNumber,
@@ -44,10 +54,13 @@ export type SkipReason =
   | 'unknown'
   | 'wrongAxis'
   | 'duplicate'
-  | 'missingBuild';
+  | 'missingBuild'
+  | 'wrongClass'
+  | 'overBudget'
+  | 'inRun';
 
 export interface SkippedOption {
-  readonly axis: TacticAxis | 'build';
+  readonly axis: TacticAxis | 'build' | 'talent';
   readonly id: string;
   readonly name: string;
   readonly reason: SkipReason;
@@ -64,6 +77,8 @@ export interface SkippedOption {
 export interface AppliedBuild {
   /** Accepted picks; any skipped single-axis option is omitted so the caller keeps the existing playable option. */
   readonly picks: Partial<AdventurerPicks> & { readonly habits: readonly string[] };
+  /** Accepted talent ranks when a build carries talents and they apply; omitted otherwise. */
+  readonly talents?: TalentRanks;
   readonly skipped: readonly SkippedOption[];
 }
 
@@ -100,6 +115,10 @@ export interface SavePartyLoadoutInput {
 
 export interface ApplyBuildOptions {
   readonly habitSlots?: number;
+  /** Target adventurer's class id, needed when the build includes talents. */
+  readonly classId?: string;
+  /** False during an active run: tactics apply, while any non-empty talents report `inRun`. */
+  readonly allowTalents?: boolean;
 }
 
 export interface ApplyPartyLoadoutOptions {
@@ -109,6 +128,10 @@ export interface ApplyPartyLoadoutOptions {
   readonly habitSlots?: number;
   /** Per-slot active mask (`false` skips applying that slot cleanly). */
   readonly activeSlots?: readonly boolean[];
+  /** Per-slot target class id for talent matching. */
+  readonly slotClasses?: readonly (string | undefined)[];
+  /** False during an active run: tactics apply, while any non-empty talents report `inRun`. */
+  readonly allowTalents?: boolean;
 }
 
 /** Normalizes and validates a loadout or build display name. */
@@ -324,14 +347,67 @@ function checkSingleAxis(
   return { ok: true, id };
 }
 
+function resolveBuildTalents(
+  profile: Profile,
+  raw: TalentRanks | undefined,
+  buildClassId: string | undefined,
+  options: ApplyBuildOptions | undefined,
+  skipped: SkippedOption[],
+): TalentRanks | undefined {
+  if (raw === undefined) return undefined;
+  const entries = Object.entries(raw).filter(([, rank]) => rank > 0);
+  if (entries.length === 0) return undefined;
+  if (options?.allowTalents === false) {
+    skipped.push({ axis: 'talent', id: 'talents', name: 'Talents', reason: 'inRun' });
+    return undefined;
+  }
+  if (!ownsTalentTrees(profile)) {
+    skipped.push({ axis: 'talent', id: 'talents', name: 'Talents', reason: 'locked', unlockedBy: { node: 'Training Grounds', building: 'Guild Hall' } });
+    return undefined;
+  }
+  const targetClass = options?.classId;
+  if (targetClass === undefined || (buildClassId !== undefined && buildClassId !== targetClass)) {
+    skipped.push({ axis: 'talent', id: 'talents', name: 'Talents', reason: 'wrongClass' });
+    return undefined;
+  }
+
+  const classTrees = new Set(classTalentTrees(targetClass).map((t) => t.id));
+  const budget = talentBudget(profile, targetClass);
+  const kept = playableTalents(profile, targetClass, raw, { budget });
+  for (const [id, want] of entries) {
+    if (!TALENTS.has(id)) {
+      skipped.push({ axis: 'talent', id, name: id, reason: 'unknown' });
+      continue;
+    }
+    const def = TALENTS.get(id);
+    if (!classTrees.has(def.tree)) {
+      skipped.push({ axis: 'talent', id, name: def.name, reason: 'wrongClass' });
+      continue;
+    }
+    if ((kept[id] ?? 0) >= want) continue;
+    const clash = def.exclusiveGroup === undefined ? undefined : TALENTS.all().find((o) => o.id !== id && o.exclusiveGroup === def.exclusiveGroup && (kept[o.id] ?? 0) > 0);
+    if (clash !== undefined) {
+      skipped.push({ axis: 'talent', id, name: def.name, reason: 'exclusive', clashesWith: clash.name });
+    } else if (pointsSpent(kept) >= budget) {
+      skipped.push({ axis: 'talent', id, name: def.name, reason: 'overBudget' });
+    } else {
+      skipped.push({ axis: 'talent', id, name: def.name, reason: 'locked' });
+    }
+  }
+  return Object.keys(kept).length > 0 ? kept : undefined;
+}
+
 /**
  * Resolves a single adventurer build against what `profile` (and optional `habitSlots`) currently
- * allows. Locked, unknown, wrong-axis, duplicate, exclusive or over-limit options are omitted from
- * `picks` and returned in `skipped`.
+ * allows. Locked, unknown, wrong-axis, duplicate, exclusive, over-limit or unplayable talent
+ * options are omitted and returned in `skipped`.
  */
 export function applyAdventurerBuild(
   profile: Profile,
-  build: Pick<AdventurerPicks, 'role' | 'range' | 'focus' | 'habits'>,
+  build: Pick<AdventurerPicks, 'role' | 'range' | 'focus' | 'habits'> & {
+    readonly talents?: TalentRanks;
+    readonly classId?: string;
+  },
   options?: ApplyBuildOptions,
 ): AppliedBuild {
   const picks: { role?: string; range?: string; focus?: string; habits: string[] } = { habits: [] };
@@ -385,8 +461,9 @@ export function applyAdventurerBuild(
     kept.push(id);
   }
   picks.habits = kept;
+  const talents = resolveBuildTalents(profile, build.talents, build.classId, options, skipped);
 
-  return { picks, skipped };
+  return { picks, ...(talents === undefined ? {} : { talents }), skipped };
 }
 
 /**
@@ -440,7 +517,12 @@ export function applyPartyLoadout(
     const rawSlot = loadout.slots[i];
     if (rawSlot === undefined) continue;
 
-    let build: AdventurerPicks | undefined;
+    let build:
+      | (Pick<AdventurerPicks, 'role' | 'range' | 'focus' | 'habits'> & {
+          readonly talents?: TalentRanks;
+          readonly classId?: string;
+        })
+      | undefined;
     let buildId: AdventurerBuildId | undefined;
     if ('kind' in rawSlot) {
       if (rawSlot.kind === 'ref') {
@@ -468,12 +550,22 @@ export function applyPartyLoadout(
       continue;
     }
 
-    const res = applyAdventurerBuild(profile, build, options);
+    const slotClass = options?.slotClasses?.[i];
+    const slotOptions: ApplyBuildOptions | undefined =
+      slotClass === undefined
+        ? options
+        : {
+            ...(options?.habitSlots === undefined ? {} : { habitSlots: options.habitSlots }),
+            ...(options?.allowTalents === undefined ? {} : { allowTalents: options.allowTalents }),
+            classId: slotClass,
+          };
+    const res = applyAdventurerBuild(profile, build, slotOptions);
     const taggedSkips = res.skipped.map((s): SkippedOption => ({ ...s, slot: i }));
     skipped.push(...taggedSkips);
     slots.push({
       applied: true,
       picks: res.picks,
+      ...(res.talents === undefined ? {} : { talents: res.talents }),
       skipped: taggedSkips,
       ...(buildId === undefined ? {} : { buildId }),
     });
@@ -505,6 +597,12 @@ function skipDetail(s: SkippedOption): string {
       return `${s.name} (duplicate)`;
     case 'missingBuild':
       return `${s.name} (missing build)`;
+    case 'wrongClass':
+      return `${s.name} (wrong class)`;
+    case 'overBudget':
+      return `${s.name} (not enough Mastery points)`;
+    case 'inRun':
+      return 'Talents cannot be changed during a run';
   }
 }
 

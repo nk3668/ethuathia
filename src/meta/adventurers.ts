@@ -4,8 +4,8 @@
  * here (or `applyRunResult`), which return a new slice and never edit one in place. Reads take
  * the `Profile`, mutations the `Adventurers` slice.
  */
-import { picksProblems } from '../content';
-import type { AdventurerPicks } from '../content';
+import { picksProblems, talentBuildProblems } from '../content';
+import type { AdventurerPicks, TalentBuild } from '../content';
 import type { Profile } from './profile';
 import type { AdventurerId, AdventurerOrigin, AdventurerRecord, Adventurers } from './slices/adventurers';
 
@@ -110,6 +110,24 @@ export function setRecordTactics(slice: Adventurers, id: AdventurerId, picks: Ad
   const problems = picksProblems(picks);
   if (problems.length > 0) throw new RangeError(`Invalid tactics for "${id}": ${problems.join('; ')}`);
   return { ...slice, records: { ...slice.records, [id]: { ...record, tactics: { ...picks, habits: [...picks.habits] } } } };
+}
+
+/**
+ * Stores an adventurer's own talent build on their record (ETH-088), or clears it with `null` / `{}`
+ * so the class default build applies again. Throws on an unknown id or illegal build (`talentBuildProblems`).
+ */
+export function setRecordTalents(slice: Adventurers, id: AdventurerId, build: TalentBuild | null): Adventurers {
+  const record = existing(slice, id);
+  const entries = build === null ? [] : Object.entries(build).filter(([, r]) => r > 0);
+  if (entries.length === 0) {
+    const { talents: _drop, ...rest } = record;
+    void _drop;
+    return { ...slice, records: { ...slice.records, [id]: rest } };
+  }
+  const clean = Object.fromEntries(entries);
+  const problems = talentBuildProblems(record.classId, clean);
+  if (problems.length > 0) throw new RangeError(`Invalid talents for "${id}": ${problems.join('; ')}`);
+  return { ...slice, records: { ...slice.records, [id]: { ...record, talents: clean } } };
 }
 
 /**

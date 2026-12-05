@@ -94,6 +94,7 @@ describe('snapshot', () => {
           habits: [],
         },
         abilities: [],
+        talents: {},
         possessed: false,
         awaitingInput: false,
       },
