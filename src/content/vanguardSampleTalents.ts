@@ -1,8 +1,8 @@
 /**
  * Sample Vanguard talent trees for ETH-088 (Bulwark, Warlord and Breaker: 78 spendable points,
- * 12 sample abilities, and a 40-point default build). ETH-200 refines and completes class trees later.
+ * 12 sample abilities, and no default build). ETH-200 refines and completes class trees later.
  */
-import { defineTalent, defineTalentDefault, defineTalentTree } from './talents';
+import { defineTalent, defineTalentTree } from './talents';
 import {
   ABILITY_VANGUARD_BULL_RUSH,
   ABILITY_VANGUARD_CRUSHING_STRIKE,
@@ -370,19 +370,3 @@ export const TALENT_VANGUARD_WRECKING_FORCE = defineTalent({
   tags: ['offense'], tree: TREE_VANGUARD_BREAKER.id, row: 5, column: 2,
   grants: [{ kind: 'bundle', bundle: { modifiers: [{ stat: 'damage', op: 'add', value: 4 }, { stat: 'accuracy', op: 'add', value: 10 }, { stat: 'speed', op: 'add', value: 10 }] } }],
 });
-
-// --- 40-point default Vanguard build (22 Bulwark + 18 Warlord) ----------------------------------
-
-export const VANGUARD_DEFAULT_TALENTS = defineTalentDefault('class.vanguard', [
-  TALENT_VANGUARD_IRON_SKIN.id, TALENT_VANGUARD_IRON_SKIN.id, TALENT_VANGUARD_IRON_SKIN.id, TALENT_VANGUARD_STEADFAST.id,
-  TALENT_VANGUARD_SHIELD_SLAM.id, TALENT_VANGUARD_CONCUSSIVE_BLOWS.id, TALENT_VANGUARD_CONCUSSIVE_BLOWS.id, TALENT_VANGUARD_CONCUSSIVE_BLOWS.id,
-  TALENT_VANGUARD_TAUNTING_ROAR.id, TALENT_VANGUARD_HEAVY_IMPACT.id, TALENT_VANGUARD_HEAVY_IMPACT.id, TALENT_VANGUARD_DEEP_GUARDS.id, TALENT_VANGUARD_DEEP_GUARDS.id,
-  TALENT_VANGUARD_TOWERING_PRESENCE.id, TALENT_VANGUARD_TOWERING_PRESENCE.id, TALENT_VANGUARD_TOWERING_PRESENCE.id,
-  TALENT_VANGUARD_BRACE.id, TALENT_VANGUARD_BASTION_RESERVE.id, TALENT_VANGUARD_SHIELD_DISCIPLINE.id, TALENT_VANGUARD_SHIELD_DISCIPLINE.id,
-  TALENT_VANGUARD_GUARDIAN_VOW.id, TALENT_VANGUARD_LIVING_BASTION.id,
-  TALENT_VANGUARD_BATTLE_VOICE.id, TALENT_VANGUARD_BATTLE_VOICE.id, TALENT_VANGUARD_BATTLE_VOICE.id, TALENT_VANGUARD_DRILLMASTER.id,
-  TALENT_VANGUARD_RALLYING_CRY.id, TALENT_VANGUARD_CARRYING_CADENCE.id, TALENT_VANGUARD_CARRYING_CADENCE.id, TALENT_VANGUARD_BANNER_MARCH.id,
-  TALENT_VANGUARD_WAR_HORN.id, TALENT_VANGUARD_FIELD_SURGEONS.id, TALENT_VANGUARD_FIELD_SURGEONS.id, TALENT_VANGUARD_FIELD_SURGEONS.id,
-  TALENT_VANGUARD_BANNER_MARCH.id, TALENT_VANGUARD_UNITED_FRONT.id, TALENT_VANGUARD_UNITED_FRONT.id,
-  TALENT_VANGUARD_TACTICAL_TEMPO.id, TALENT_VANGUARD_TACTICAL_TEMPO.id, TALENT_VANGUARD_SECOND_WIND.id,
-]);

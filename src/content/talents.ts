@@ -13,7 +13,7 @@ import type { Bundle } from './bundles';
 import { bundleRefs, bundleSchema } from './bundles';
 import type { ContentKind, ContentRef } from './kind';
 import { defShape, idSchema, positiveInt } from './schema';
-import { checkTalentTrees, checkTalentsWithDefaults } from './talentChecks';
+import { checkTalentNodes, checkTalentTrees } from './talentChecks';
 
 /** Maximum spendable talent points per adventurer (Class Mastery levels 1..40). */
 export const MASTERY_TALENT_CAP = 40;
@@ -79,9 +79,6 @@ export interface TalentDef extends Def {
 export const TALENT_TREES = new Registry<TalentTreeDef>('talent tree');
 export const TALENTS = new Registry<TalentDef>('talent');
 
-/** Ordered default talent spend sequences keyed by class id (`class.*`). */
-export const TALENT_DEFAULTS = new Map<string, readonly string[]>();
-
 /** Maximum ranks a talent node takes (`maxRank`, or 1 when omitted). */
 export function talentMaxRank(def: Pick<TalentDef, 'maxRank'>): number {
   return def.maxRank ?? 1;
@@ -106,11 +103,6 @@ export function treeTalents(treeId: string): TalentDef[] {
     .sort((a, b) => a.row - b.row || a.column - b.column);
 }
 
-/** Default build spend sequence for `classId`, or empty if none is registered. */
-export function classTalentOrder(classId: string): readonly string[] {
-  return TALENT_DEFAULTS.get(classId) ?? [];
-}
-
 /** Registers a talent tree def and returns it. */
 export function defineTalentTree(def: TalentTreeDef): TalentTreeDef {
   return TALENT_TREES.register(def);
@@ -119,12 +111,6 @@ export function defineTalentTree(def: TalentTreeDef): TalentTreeDef {
 /** Registers a talent def and returns it. */
 export function defineTalent(def: TalentDef): TalentDef {
   return TALENTS.register(def);
-}
-
-/** Registers a class's default spend sequence (up to `MASTERY_TALENT_CAP` entries). */
-export function defineTalentDefault(classId: string, order: readonly string[]): readonly string[] {
-  TALENT_DEFAULTS.set(classId, order);
-  return order;
 }
 
 const finiteNumber = z.number().refine(Number.isFinite, 'must be a finite number');
@@ -217,7 +203,7 @@ export const talentSchema: z.ZodType<TalentDef> = z.strictObject({
 
 /** Tree-wide structural checks across `TalentDef` definitions. */
 export function checkTalents(defs: readonly TalentDef[]): string[] {
-  return checkTalentsWithDefaults(defs, TALENT_DEFAULTS);
+  return checkTalentNodes(defs);
 }
 
 export const TALENT_TREE_KIND: ContentKind<TalentTreeDef> = {

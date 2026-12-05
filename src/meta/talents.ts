@@ -6,7 +6,6 @@ import {
   canRemovePoint,
   canSpendPoint,
   classTalentTrees,
-  defaultTalentBuild,
   pointsBelowRow,
   pointsInTree,
   pointsSpent,
@@ -29,7 +28,6 @@ export type { SpendCheck, TalentBuild, TalentStatus };
 export {
   canRemovePoint,
   canSpendPoint,
-  defaultTalentBuild,
   pointsBelowRow,
   pointsInTree,
   pointsSpent,
@@ -95,9 +93,10 @@ export function playableTalents(
 }
 
 /**
- * Effective talent build for a chosen Prepare slot of `classId`: if `own` is explicit, normalizes
- * it via `playableTalents`; otherwise returns `defaultTalentBuild(classId, budget)` when budget > 0.
- * Always `{}` when Training Grounds is not yet owned.
+ * Effective talent build for a chosen Prepare slot of `classId` (ETH-217): `own` normalized via
+ * `playableTalents`, or `{}` for a slot that has none (a class newly put in a slot starts blank).
+ * Always `{}` when Training Grounds is not yet owned. Random recruits roll theirs at Descend
+ * (`rollRecruitBuild`), so they are not shown here.
  */
 export function effectiveSlotTalents(
   profile: Pick<Profile, 'upgrades' | 'mastery'>,
@@ -106,6 +105,5 @@ export function effectiveSlotTalents(
 ): Record<string, number> {
   if (!ownsTalentTrees(profile)) return {};
   const budget = talentBudget(profile, classId);
-  if (own !== undefined) return playableTalents(profile, classId, own, { budget });
-  return budget > 0 ? defaultTalentBuild(classId, budget) : {};
+  return own === undefined ? {} : playableTalents(profile, classId, own, { budget });
 }

@@ -265,7 +265,7 @@ export function buildHeadlessConfig(options: HeadlessOptions = {}, seed = 0): Ru
     ? baseParty.map((m) => (m.stamp !== undefined || !CLASSES.has(m.classId) ? m : { ...m, stamp: CLASSES.get(m.classId).stamp }))
     : baseParty;
   const setup = setupTactics(stamped, options, profile);
-  const party = setupTalents(setup.party, options);
+  const party = setupTalents(setup.party, options, seed);
 
   const config: RunConfig = {
     party,

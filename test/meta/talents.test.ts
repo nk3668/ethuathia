@@ -8,7 +8,6 @@ import {
   checkProfile,
   decodeSave,
   defaultRunChoices,
-  defaultTalentBuild,
   encodeSave,
   formatSkippedOptions,
   masteryOf,
@@ -77,17 +76,25 @@ describe('ownsTalentTrees, playableTalents, and prepare/startRun integration', (
     expect(cfgLocked.party[0]?.masteryOverflow).toBe(5);
   });
 
-  it('fills untouched chosen slots and random recruits with class default build once Training Grounds is owned', () => {
+  it('leaves a class newly put in a slot blank and keeps a slot build as it was (ETH-217)', () => {
     const profile = withMastery(6, true);
     expect(ownsTalentTrees(profile)).toBe(true);
     const choices = {
       ...defaultRunChoices(),
       party: { slots: [{ classId: 'class.vanguard', raceId: 'race.human' }] },
     };
-    const cfg = buildRunConfig(profile, choices, 1);
-    expect(cfg.party[0]?.talents).toEqual(defaultTalentBuild('class.vanguard', 6));
+    // A chosen slot with no build of its own plays blank: Mastery points stay unspent.
+    expect(buildRunConfig(profile, choices, 1).party[0]?.talents).toBeUndefined();
 
-    // Explicit reset (`{}`) on Prepare keeps 0 spent points instead of falling back to default.
+    // A slot's own build is kept, and more Mastery points leave it unchanged (nothing is spent for the player).
+    const own = {
+      ...defaultRunChoices(),
+      party: { slots: [{ classId: 'class.vanguard', raceId: 'race.human', talents: { [TALENT_VANGUARD_IRON_SKIN.id]: 3 } }] },
+    };
+    expect(buildRunConfig(profile, own, 1).party[0]?.talents).toEqual({ [TALENT_VANGUARD_IRON_SKIN.id]: 3 });
+    expect(buildRunConfig(withMastery(9, true), own, 1).party[0]?.talents).toEqual({ [TALENT_VANGUARD_IRON_SKIN.id]: 3 });
+
+    // Explicit reset (`{}`) on Prepare keeps 0 spent points.
     const explicitEmpty = {
       ...defaultRunChoices(),
       party: { slots: [{ classId: 'class.vanguard', raceId: 'race.human', talents: {} }] },
@@ -218,5 +225,62 @@ describe('loadouts and builds with talents (ETH-088)', () => {
       slotClasses: ['class.vanguard'],
     });
     expect(partyRes.slots[0]?.talents).toEqual({ [TALENT_VANGUARD_IRON_SKIN.id]: 3 });
+  });
+});
+
+describe('random recruit talent rolls (ETH-217)', () => {
+  const recruits = (profile: Profile, seed: number) => buildRunConfig(profile, defaultRunChoices(), seed).party;
+  const ironSkin2 = { ...defaultRunChoices(), party: { slots: [{ classId: 'class.vanguard', raceId: 'race.human', talents: { [TALENT_VANGUARD_IRON_SKIN.id]: 2 } }] } };
+
+  it('spends exactly the guild Mastery points, only with Training Grounds, and repeats for a seed', () => {
+    const profile = withMastery(9, true);
+    let seen = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const member = recruits(profile, seed)[0];
+      if (member?.classId !== 'class.vanguard') {
+        expect(member?.talents).toBeUndefined();
+        continue;
+      }
+      seen++;
+      expect(Object.values(member.talents ?? {}).reduce((a, b) => a + b, 0)).toBe(9);
+      expect(recruits(profile, seed)[0]?.talents).toEqual(member.talents);
+    }
+    expect(seen).toBeGreaterThan(0);
+    expect(recruits(withMastery(9, false), 1)[0]?.talents).toBeUndefined();
+  });
+
+  it('draws the roll from a stream of its own, so classes, races and names do not move', () => {
+    for (let seed = 1; seed <= 10; seed++) {
+      const strip = (profile: Profile) => recruits(profile, seed).map(({ talents: _t, ...rest }) => rest);
+      expect(strip(withMastery(9, true))).toEqual(strip(withMastery(9, false)));
+    }
+  });
+
+  it('keeps a slot build from run to run and stores a recruit roll on its record', () => {
+    const profile = withMastery(9, true);
+    const first = startRun(profile, ironSkin2, 1);
+    const second = startRun(first.profile, ironSkin2, 2);
+    expect(first.config.party[0]?.talents).toEqual({ [TALENT_VANGUARD_IRON_SKIN.id]: 2 });
+    expect(second.config.party[0]?.talents).toEqual({ [TALENT_VANGUARD_IRON_SKIN.id]: 2 });
+
+    let found = false;
+    for (let seed = 1; seed <= 40 && !found; seed++) {
+      const started = startRun(profile, defaultRunChoices(), seed);
+      const member = started.config.party[0];
+      if (member?.classId !== 'class.vanguard') continue;
+      found = true;
+      const record = member.recordId === undefined ? undefined : started.profile.adventurers.records[member.recordId];
+      expect(record?.talents).toEqual(member.talents);
+      // Rematch: the same adventurer comes back with the same build.
+      expect(startRun(started.profile, defaultRunChoices(), seed, started.config).config.party[0]?.talents).toEqual(member.talents);
+    }
+    expect(found).toBe(true);
+  });
+
+  it('keeps the slot build through a save and load', () => {
+    const saved = encodeSave({ ...withMastery(9, true), prepare: { choices: ironSkin2 } }, 0);
+    const loaded = decodeSave(saved);
+    if (!loaded.ok) throw new Error(loaded.error);
+    expect(startRun(loaded.profile, loaded.profile.prepare.choices, 3).config.party[0]?.talents).toEqual({ [TALENT_VANGUARD_IRON_SKIN.id]: 2 });
   });
 });

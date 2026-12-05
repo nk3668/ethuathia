@@ -711,8 +711,7 @@ Each class has three named trees in `TALENT_TREES` (`src/content/talents.ts`, `t
 `order: 0 | 1 | 2`), and its nodes live in `TALENTS` (`talent.*`, kinds `ability`, `upgrade`,
 `passive`, `capstone`). A build spends up to `MASTERY_TALENT_CAP` (40) points across the three
 trees for an adventurer of that class (`TALENT_ROW_GATES = [0, 4, 8, 13, 20]` points already spent in
-that tree; row 3 nodes share a pick-one `exclusiveGroup` per tree; `TALENT_DEFAULTS` holds the
-40-step class default spend order). `src/content/talentChecks.ts` checks tree/row/rank/cycle rules,
+that tree; row 3 nodes share a pick-one `exclusiveGroup` per tree). There are no class default builds (ETH-217). `src/content/talentChecks.ts` checks tree/row/rank/cycle rules,
 and `src/content/talentBuild.ts` holds pure build math and validation. Sample Vanguard trees and 12
 engine-native sample abilities live in `src/content/vanguardSampleTalents.ts` and
 `vanguardSampleAbilities.ts` until ETH-200 completes final class trees.
@@ -725,8 +724,11 @@ engine-native sample abilities live in `src/content/vanguardSampleTalents.ts` an
 - **Saves & Prepare (`src/meta/slices/adventurers.ts`, `src/meta/loadouts.ts`, `src/ui/`):**
   `AdventurerRecord.talents` (`adventurers` slice v3, no-op migration) stores custom builds; saved
   `loadouts` apply and capture `talents` on Prepare (skipping talent edits with a notice mid-run).
-  Untouched chosen-class Prepare slots and random recruits use `defaultTalentBuild(classId, budget)`
-  once *Training Grounds* is owned and Mastery > 0. The town tree component was extracted into shared
+  A chosen-class Prepare slot plays the build it carries (blank for a class newly put in the slot), and a random
+  recruit rolls one at Descend with `rollRecruitBuild(classId, budget, rng)` (`src/content/talentRoll.ts`; the RNG
+  is `Rng.seeded(seed, 'recruit-talents/<slot>')`, apart from the `prepare` stream): the RNG only picks a node in the
+  deepest open row, that node takes points up to max rank, then the next is picked, a new tree after the capstone.
+  `fullTreeBuild` gives a found adventurer one tree in full (ETH-089). The roll is stored on the recruit's record. The town tree component was extracted into shared
   `<NodeTree />` (`src/ui/kit/NodeTree.tsx`), backing both `UpgradeTree` and `TalentsPanel`.
 - **Sim & Harness (`src/sim/stats/talents.ts`, `src/sim/abilities/state.ts`, `tools/headless/`):**
   `AdventurerConfig` / `AdventurerPart` carry `talents` and `masteryOverflow`. At run start,
@@ -734,7 +736,7 @@ engine-native sample abilities live in `src/content/vanguardSampleTalents.ts` an
   and party-scope bundles per rank; `PROVIDER_MASTERY_OVERFLOW` adds `+1 max HP` per overflow level;
   and `resolveAbility` applies `abilityMod` upgrades (range, radius, cooldown, MP, strike, effect).
   Invariant `stats.talents` validates all builds in the run, `PartyMemberView.talents` exposes live
-  allocations to the snapshot, and the headless harness adds `--talents SPEC[;SPEC...]`.
+  allocations to the snapshot, and the headless harness adds `--talents SPEC[;SPEC...]` (`none`, `random[:N]`, or explicit ranks).
 
 ### State version
 

@@ -100,8 +100,13 @@ export function PartyPanel({ profile, choices, update }: PreparePanelProps) {
             selectedClass !== undefined && ownsTalentTrees(profile)
               ? pointsSpent(effectiveSlotTalents(profile, selectedClass.id, pick.talents))
               : undefined;
+          const unspent = Math.max(0, (classMastery?.points ?? 0) - (talentCount ?? 0));
           const talentParts = [
-            ...(talentCount === undefined ? [] : [`Talents ${talentCount}/${classMastery?.points ?? 0}`]),
+            ...(talentCount === undefined
+              ? ownsTalentTrees(profile) && selectedClass === undefined
+                ? ['Talents rolled when you descend']
+                : []
+              : [`Talents ${talentCount}/${classMastery?.points ?? 0}${unspent > 0 ? ` (${unspent} unspent)` : ''}`]),
             ...((classMastery?.overflowHp ?? 0) > 0 ? [`+${classMastery?.overflowHp} HP Mastery`] : []),
           ];
           return (
