@@ -18,6 +18,7 @@ import { buildGoalMap, UNREACHABLE } from '../goalMap';
 import { CONDITIONS } from '../registries';
 import type { ActorEntity, RunState } from '../state';
 import { adjacentEnemies, distance, fleeingNow, hpPercent, pathGridFor, visibleEnemies } from './rules';
+import { corpseInReach } from './corpses';
 import { visibleThreats } from './threat';
 
 /** Finisher goes for an enemy at or below this share of its HP, within `FINISHER_RANGE` tiles. */
@@ -39,7 +40,8 @@ function errandFirst(ctx: AiCtx): boolean {
  */
 export function habitYields(ctx: AiCtx): boolean {
   if (CONDITIONS.get('cond.overloaded').evaluate(ctx, undefined).ok) return true;
-  return CONDITIONS.get('cond.needs_healing').evaluate(ctx, undefined).ok && bestByTag(ctx, 'heal') !== null;
+  if (!CONDITIONS.get('cond.needs_healing').evaluate(ctx, undefined).ok) return false;
+  return bestByTag(ctx, 'heal') !== null || corpseInReach(ctx.state, ctx.actor);
 }
 
 /** The wounded enemy Finisher would go for: the nearest threat at or below the HP share, in range, none being next to the actor. */
