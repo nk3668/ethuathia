@@ -2,7 +2,7 @@
 id: ETH-212
 title: "M4 review fixes: ETH-208 ranged weapons, ETH-207 Mastery summary and ETH-037 ability engine"
 type: bug
-status: pending-review
+status: done
 priority: P2
 milestone: M4
 epic: none
@@ -64,3 +64,4 @@ PR #158 (ETH-182), PR #159 (ETH-208), PR #160 (ETH-207), and PR #161 (ETH-037) a
 - 2026-12-04: Renumbered from ETH-211 to ETH-212 (Nate): PR #163 (ETH-035) had already filed ETH-211 for tradeoff gear. Next ID is ETH-213.
 - 2026-12-05: Started (Claude Sonnet, branch eth-212-review-fixes).
 - 2026-12-05: Built (Claude Sonnet, branch eth-212-review-fixes), pending review. `npm run check` green (176 files, 2204 tests). T0 (20 seeds, default party, vs d9bb368): 0 hash diffs. Smoke (20 seeds, party 3, vanguard + lorekeeper + outrider): every outcome metric identical; 1 seed (seed 1) ends with a different state hash, from the new "shooting ... point-blank" trace line on `act.attack_adjacent` for a ranged wielder (confirmed by reverting only that text: hash returns to the base's). Notes: `interceptFall` already read `resolveAbility(...).radius` on main, so it needed no change; the cooldown cap is now the exported `cooldownCap` in `src/sim/abilities/state.ts` (max of the def's and the resolved cooldown) for ETH-218. The urgent overloaded rule is `act.equip_upgrade` with `params: { swaps: false }`.
+- 2026-12-05: Reviewed and verified by Claude (Opus): `npm run check` green (2204 tests); T0 (20 seeds vs origin/main): all 20 state hashes identical. UI changes covered by jsdom tests and a dev-browser look after merge. Merged in PR #172; done.
