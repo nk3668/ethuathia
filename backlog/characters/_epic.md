@@ -79,3 +79,4 @@ Nate (2026-11-24): leave room in the town trees for future classes and races; no
 - [x] [ETH-205 Starting abilities for the Vanguard, Outrider, Reaver and Lorekeeper](ETH-205-class-starting-abilities.md)
 - [ ] [ETH-206 Ability bar on the party card, and casting and throwing while possessed](ETH-206-ability-bar-possessed-casting.md)
 - [ ] [ETH-217 Talent builds without class defaults - a new slot starts blank and keeps its build, random recruits roll one](ETH-217-recruit-talent-builds.md)
+- [ ] [ETH-218 Talent mechanics: conditional modifiers, self would-fall, kill hooks that cut cooldowns, and status removal](ETH-218-talent-mechanics.md)

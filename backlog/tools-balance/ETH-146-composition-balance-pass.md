@@ -7,7 +7,7 @@ priority: P2
 milestone: M4
 epic: tools-balance
 size: M
-depends_on: [ETH-080, ETH-165, ETH-182, ETH-035, ETH-037, ETH-038, ETH-088, ETH-173, ETH-179, ETH-198, ETH-199, ETH-200, ETH-201, ETH-202, ETH-203, ETH-204, ETH-205, ETH-206, ETH-207, ETH-208, ETH-209, ETH-211, ETH-213, ETH-214, ETH-217]
+depends_on: [ETH-080, ETH-165, ETH-182, ETH-035, ETH-037, ETH-038, ETH-088, ETH-173, ETH-179, ETH-198, ETH-199, ETH-200, ETH-201, ETH-202, ETH-203, ETH-204, ETH-205, ETH-206, ETH-207, ETH-208, ETH-209, ETH-211, ETH-212, ETH-213, ETH-214, ETH-217, ETH-218]
 created: 2026-11-23
 updated: 2026-12-05
 ---
@@ -78,3 +78,4 @@ Re-check each once M4's abilities are in; several should be fixed by them.
 - 2026-12-04: Also depends on ETH-205, ETH-206 and ETH-207 (split out of ETH-037 or added in the M4 plan). The per-member talent-build harness flag moved to ETH-088.
 - 2026-12-04: Depends on ETH-213 and ETH-214 (AI faults found in the ETH-205 review): Back line and all-caster parties must play right before their outcomes are judged.
 - 2026-12-05: Depends on ETH-217 (random recruit builds replace class default builds, Stage 2 decision).
+- 2026-12-05: Also depends on ETH-212 (review fixes to the ability resolver and gear swaps) and ETH-218 (talent mechanics), from the rest-of-M4 plan.

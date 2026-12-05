@@ -7,7 +7,7 @@ priority: P2
 milestone: M4
 epic: characters
 size: M
-depends_on: [ETH-037, ETH-088, ETH-199]
+depends_on: [ETH-037, ETH-088, ETH-199, ETH-218]
 created: 2026-12-04
 updated: 2026-12-05
 ---
@@ -34,8 +34,11 @@ Nate (2026-12-04): several abilities per class, unlocked through talents, each t
 ## Notes
 - The Lorekeeper is the guild's best healer (Nate, 2026-12-04). Its trees are not elemental, so they don't overlap the Mistcaller's.
 - Balance waits for the M4 capstone (ETH-146).
-- Builds the **MP-restore** and **cooldown-cut** effect kinds and the "own MP below a share" and "has a helpful status" use-when clauses (Clarity, Moment of Clarity, Unravel). Reuses ETH-200's conditional modifier (Triage, Malice) and ETH-201's status removal (Unravel). The Mending capstone, Call Back, is ETH-173.
+- Builds the **MP-restore** and **cooldown-cut** effect kinds and the "own MP below a share" and "has a helpful status" use-when clauses (Clarity, Moment of Clarity, Unravel). Uses ETH-218's conditional modifier (Triage, Malice) and status removal (Unravel). The Mending capstone, Call Back, is ETH-173. Its cooldown cut reads cooldowns through ETH-037's single resolver, as ETH-212 and ETH-218 leave it.
+- **Run it early among the tree items:** ETH-173 (Gemini) waits on it (rest-of-M4 plan, Nate 2026-12-05).
+- Smoke runs use ETH-217's `--talents random:40` flag, so land ETH-217 first or field explicit builds.
 
 ## Log
 - 2026-12-04: Created from M4 planning with Nate.
 - 2026-12-05: Stage 2 decided by Nate. The trees are approved as drawn, with numbers as first drafts for ETH-146. Insight stays a utility tree. There is no default build: ETH-217 rolls recruit builds.
+- 2026-12-05: Rest-of-M4 plan (Nate): the conditional modifier and status removal moved to ETH-218, and this item now depends on it instead of on ETH-200 and ETH-201.
