@@ -17,6 +17,7 @@
 import { CONTRACT_LONG_MUSTER } from '../buildingQuests';
 import { ITEM_MENDING_DRAUGHT } from '../items';
 import { OMEN_DEEP_SURGE, OMEN_STALKERS_LEDGER } from '../townOmens';
+import { RACE_BRIARFOLK } from '../races';
 import { defineBuilding, defineUpgrade } from '../upgrades';
 
 /** The first row of Tier II: the row the Long Muster opens. */
@@ -216,6 +217,23 @@ export const UPGRADE_LOREKEEPER_TRAINING = defineUpgrade({
   requires: [],
   reveal: { kind: 'metInRun', requirement: { cond: 'cond.run_identified', params: { min: 5 } } },
   grants: [{ kind: 'unlock', id: 'class.lorekeeper' }],
+});
+
+export const UPGRADE_BRIARFOLK_RECRUITMENT = defineUpgrade({
+  id: 'upgrade.briarfolk_recruitment',
+  name: 'Briar Pact',
+  description:
+    'A pact sealed in thorn and sap with the folk of the deep briar-woods. Unlocks the Briarfolk race for recruits: ' +
+    'nimble and sharp-witted, gifted with bows and light armor, they cannot drink healing potions and instead mend ' +
+    'their wounds by consuming the bodies of slain foes.',
+  tags: ['roster', 'race'],
+  building,
+  tier: GUILD_HALL_TIER_TWO_ROW,
+  column: 3,
+  cost: { renown: 750 },
+  requires: [],
+  reveal: { kind: 'reachDepth', depth: 6 },
+  grants: [{ kind: 'unlock', id: RACE_BRIARFOLK.id }],
 });
 
 export const UPGRADE_MEDICS_SATCHEL = defineUpgrade({
