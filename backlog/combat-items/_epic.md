@@ -50,3 +50,4 @@ More items are added when M1 becomes the current milestone.
 - [x] [ETH-208 Ranged weapons - slings and bows in the main hand, and a shot the Back line uses from the first floor](ETH-208-ranged-weapons.md)
 - [ ] [ETH-209 Ground zones - lasting effects on floor tiles that act on whoever stands in them](ETH-209-ground-zones.md)
 - [ ] [ETH-211 Tradeoff gear: the AI weighs mail and plate, plate joins the loot, the Vanguard kit gets body armor](ETH-211-tradeoff-gear.md)
+- [ ] [ETH-215 Equip gear from an adventurer's pack without possessing them](ETH-215-equip-from-pack-without-possessing.md)
