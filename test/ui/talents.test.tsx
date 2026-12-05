@@ -66,7 +66,7 @@ describe('Prepare TalentsPanel & loadouts UI (ETH-088)', () => {
     render(<PrepareScreen />);
     const panel = screen.getByTestId('prepare-talents');
     expect(panel.textContent).toContain('Random');
-    expect(panel.textContent).toContain('Pick a class in the Party panel to customize talents.');
+    expect(panel.textContent).toContain('Pick a class in the Party panel to set its talents.');
   });
 
   it('spends, removes, checks row gates and pick-one exclusions, and clears build on class change', async () => {
@@ -79,14 +79,11 @@ describe('Prepare TalentsPanel & loadouts UI (ETH-088)', () => {
     await user.selectOptions(slot0Class, 'class.vanguard');
 
     const panel = screen.getByTestId('prepare-talents');
-    expect(panel.textContent).toContain('Points 40 / 40');
+    // A class newly put in a slot starts blank; the Mastery points show as unspent.
+    expect(panel.textContent).toContain('Points 0 / 40');
+    expect(panel.textContent).toContain('(40 unspent)');
     expect(panel.textContent).toContain('Mastery 43');
     expect(panel.textContent).toContain('+3 max HP');
-
-    // Reset build sets explicit 0 spent.
-    await user.click(within(panel).getByRole('button', { name: 'Reset build' }));
-    expect(panel.textContent).toContain('Points 0 / 40');
-    expect(useProfileStore.getState().profile.prepare.choices.party.slots[0]?.talents).toEqual({});
 
     // Spend 3 in Iron Skin + 1 in Steadfast to unlock row 2, then spend Shield Slam.
     await user.click(within(panel).getByRole('button', { name: /Iron Skin/ }));

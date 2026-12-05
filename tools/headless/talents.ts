@@ -3,13 +3,14 @@
  * member after tactics setup, leaving `AdventurerConfig` untouched when `--talents` is omitted so
  * baseline runs without the flag hash identically.
  */
-import { defaultTalentBuild, MASTERY_TALENT_CAP, talentBuildProblems } from '../../src/content';
-import { masteryOverflowLevels, masteryPoints } from '../../src/meta';
+import { MASTERY_TALENT_CAP, rollRecruitBuild, talentBuildProblems } from '../../src/content';
+import { Rng } from '../../src/core';
+import { masteryOverflowLevels, masteryPoints, RECRUIT_TALENTS_STREAM } from '../../src/meta';
 import type { AdventurerConfig } from '../../src/sim';
 import { parseTalents } from './tacticsArgs';
 
 /** Applies `--talents` specs to `party`. Throws, naming the adventurer, when a member's build is invalid. */
-export function setupTalents(party: readonly AdventurerConfig[], options: { talents?: string }): AdventurerConfig[] {
+export function setupTalents(party: readonly AdventurerConfig[], options: { talents?: string }, seed = 0): AdventurerConfig[] {
   const specs = parseTalents(options.talents);
   if (specs === null) return [...party];
   if (specs.length > 1 && specs.length !== party.length) {
@@ -24,10 +25,11 @@ export function setupTalents(party: readonly AdventurerConfig[], options: { tale
     delete base.masteryOverflow;
 
     if (spec.kind === 'none') return base;
-    if (spec.kind === 'default') {
+    if (spec.kind === 'random') {
       const budget = masteryPoints(spec.level);
       const overflow = masteryOverflowLevels(spec.level);
-      const ranks = budget > 0 ? defaultTalentBuild(member.classId, budget) : {};
+      // The same function and stream as a random recruit's roll (`fillParty`), so a build here is the one Prepare would give.
+      const ranks = budget > 0 ? rollRecruitBuild(member.classId, budget, Rng.seeded(seed, `${RECRUIT_TALENTS_STREAM}/${i}`)) : {};
       return {
         ...base,
         ...(Object.keys(ranks).length > 0 ? { talents: ranks } : {}),

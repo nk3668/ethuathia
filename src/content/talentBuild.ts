@@ -1,10 +1,9 @@
 /**
  * Pure talent build engine (ETH-088): point budgets, row gates, pick-one rules, prerequisites,
- * spend/remove/reset operations, default class builds, and validation. Lives in `src/content`
+ * spend/remove/reset operations, and validation. Lives in `src/content`
  * so `meta`, `sim`, `ui`, and `tools` all share one rule set without cross-layer imports.
  */
 import {
-  classTalentOrder,
   classTalentTrees,
   MASTERY_TALENT_CAP,
   TALENT_TREES,
@@ -164,19 +163,6 @@ export function talentStatus(classId: string, build: TalentBuild, talentId: stri
     if (excluded) return 'excluded';
   }
   return canSpendPoint(classId, build, talentId, budget).ok ? 'available' : 'locked';
-}
-
-/** Default build for `classId` spending up to `Math.min(budget, order.length)` points from `TALENT_DEFAULTS`. */
-export function defaultTalentBuild(classId: string, budget = MASTERY_TALENT_CAP): Record<string, number> {
-  const limit = Math.min(MASTERY_TALENT_CAP, Math.max(0, Math.floor(budget)));
-  const order = classTalentOrder(classId);
-  const out: Record<string, number> = {};
-  for (let i = 0; i < Math.min(limit, order.length); i++) {
-    const id = order[i] as string;
-    if (!TALENTS.has(id)) continue;
-    out[id] = (out[id] ?? 0) + 1;
-  }
-  return out;
 }
 
 /** Problems with `build` for `classId` within `budget` (empty means legal). */

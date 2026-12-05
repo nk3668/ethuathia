@@ -58,6 +58,7 @@ export * from './tacticsHabits';
 export * from './talents';
 export * from './talentChecks';
 export * from './talentBuild';
+export * from './talentRoll';
 export * from './vanguardSampleAbilities';
 export * from './vanguardSampleTalents';
 export * from './stances';

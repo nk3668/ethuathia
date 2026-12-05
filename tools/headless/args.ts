@@ -127,8 +127,9 @@ Tactics (named on the command line they need not be unlocked in the Library, so 
                           2 or 3 habits without buying the slot nodes
   --talents SPEC[;SPEC...]
                           talent build for every adventurer (or per slot separated by ';'):
-                          none, default, default:N (Mastery level N), or id[:rank],...
-                          (e.g. default:40 or vanguard_iron_skin:3,vanguard_steadfast:2)
+                          none, random, random:N (a build rolled from the run seed at Mastery
+                          level N, as a random recruit's is), or id[:rank],...
+                          (e.g. random:40 or vanguard_iron_skin:3,vanguard_steadfast:2)
   --tactics-sweep         run one line per tactics configuration on the same seeds, party and preset: --tactics none, the
                           class defaults, each shipped loadout, each stance and each formation, with win rate, depth,
                           deaths, stuck and turn-cap runs, return-trip deaths and the win-rate change against the class

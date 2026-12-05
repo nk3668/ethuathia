@@ -108,13 +108,12 @@ export {
   teaserClasses,
   teaserRaces,
 } from './prepare/available';
-export { BASE_PARTY_SIZE, MAX_PARTY_SIZE, ownsStamps, partySize, RANDOM_PICK, recruitName, TEASER_CHANCE, withoutBuild, withoutTactics } from './prepare/party';
+export { BASE_PARTY_SIZE, MAX_PARTY_SIZE, ownsStamps, partySize, RANDOM_PICK, RECRUIT_TALENTS_STREAM, recruitName, TEASER_CHANCE, withoutBuild, withoutTactics } from './prepare/party';
 export type { PartyChoice, RecruitPick } from './prepare/party';
 export { availableTactics, isTacticAvailable, playablePicks } from './prepare/tacticPicks';
 export {
   canRemovePoint,
   canSpendPoint,
-  defaultTalentBuild,
   effectiveSlotTalents,
   ownsTalentTrees,
   playableTalents,

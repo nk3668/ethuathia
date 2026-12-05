@@ -182,7 +182,7 @@ export function TacticsPanel({ profile, choices, update }: PreparePanelProps) {
               {i + 1} · {cls === undefined ? 'Random recruit' : cls.name}
             </h3>
             {cls === undefined ? (
-              <p className={tactics.note}>Pick a class in the Party panel to set tactics. A random recruit plays their class&rsquo;s default build.</p>
+              <p className={tactics.note}>Pick a class in the Party panel to set tactics. A random recruit plays their class&rsquo;s default tactics.</p>
             ) : (
               <>
                 <BuildBar

@@ -23,7 +23,7 @@ import { configDepth, hasBundle, omenModifiers, omenProblems, requirementProblem
 import type { AdventurerConfig, RunConfig, RunModifierConfig } from '../../sim';
 import type { Profile } from '../profile';
 import { milestoneRequirements } from '../milestones';
-import { newRecord } from '../adventurers';
+import { newRecord, setRecordTalents } from '../adventurers';
 import { ownsTalentTrees, playableTalents } from '../talents';
 import { ownedNodes, rankOf } from '../upgrades';
 import { CHOICE_ENTRIES } from './index';
@@ -200,6 +200,10 @@ export function startRun(
     }
     const made = newRecord(adventurers, { name: member.name, classId: member.classId, raceId: member.raceId, born: run });
     adventurers = made.slice;
+    // A random recruit's rolled talents (ETH-217) go on its new record, so a survivor joins the roster with them.
+    const slotPick = choices.party.slots[slotIndex];
+    const chosenClass = slotPick?.classId !== null && slotPick?.classId === member.classId;
+    if (!chosenClass && member.talents !== undefined) adventurers = setRecordTalents(adventurers, made.record.id, member.talents);
     taken.add(made.record.id);
     return withPicks({ ...member, recordId: made.record.id }, made.record.id, slotIndex);
   });
