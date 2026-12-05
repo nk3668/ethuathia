@@ -1,6 +1,6 @@
 # Backlog Index
 
-**Next ID: ETH-215**
+**Next ID: ETH-218**
 
 **Current milestone: M4 (Classes and roles).** M3 (Tactics and AI) is complete: its capstone ETH-165 Stage 1 merged 2026-12-04, and Stage 2 was folded into the M4 capstone ETH-146. M4 gives every class abilities (an ability engine, starting abilities, statuses), talent trees per class, class fit for tactics, a fifth class (the Mistcaller) and a fourth race.
 
@@ -206,6 +206,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-212](ETH-212-m4-merged-pr-review-fixes.md) | M4 review fixes: ETH-208 ranged weapons, ETH-207 Mastery summary and ETH-037 ability engine | none | M4 | P2 | ready | M |
 | [ETH-213](adventurer-ai/ETH-213-hold-range-yields-to-casts.md) | Holding range yields to a ready ability, as hanging back does | adventurer-ai | M4 | P2 | idea | S |
 | [ETH-214](adventurer-ai/ETH-214-lorekeeper-party-stuck-seed-12.md) | Find why a three-Lorekeeper party still trips stuck detection on seed 12 | adventurer-ai | M4 | P2 | idea | S |
+| [ETH-217](characters/ETH-217-recruit-talent-builds.md) | Talent builds without class defaults - roster adventurers start blank, random recruits roll a build | characters | M4 | P2 | ready | M |
 | [ETH-041](bestiary/ETH-041-named-uniques.md) | Named uniques and bosses | bestiary | M5 | P2 | idea | M |
 | [ETH-042](bestiary/ETH-042-monster-families-floor-themes.md) | Monster families and floor themes | bestiary | M5 | P2 | idea | M |
 | [ETH-045](combat-items/ETH-045-affixes-artifacts.md) | Light affixes and named artifacts | combat-items | M5 | P2 | idea | M |

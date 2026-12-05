@@ -7,9 +7,9 @@ priority: P3
 milestone: M7
 epic: lineage
 size: M
-depends_on: [ETH-068, ETH-116, ETH-119, ETH-122, ETH-123]
+depends_on: [ETH-068, ETH-116, ETH-119, ETH-122, ETH-123, ETH-217]
 created: 2026-11-18
-updated: 2026-11-24
+updated: 2026-12-05
 ---
 
 ## Summary
@@ -24,6 +24,7 @@ A rare, exciting find that can bring a class or race not yet unlocked. Decided i
 - [ ] Recruit level below the party's highest level
 - [ ] Companions leave after the run unless their class was unlocked during it; then they join the roster (the spec decides what happens when the roster is full)
 - [ ] Companions add 50% Mastery XP to their class
+- [ ] Talents (Nate, 2026-12-05): a found adventurer has **one random tree in full, capstone included**, whatever the guild's Mastery in that class (the class may be locked). Use ETH-217's helper, with the run's seeded RNG. If they join the roster, they keep that build
 - [ ] Log, highlight and Codex text
 
 ## Notes
@@ -34,3 +35,4 @@ Spec gate.
 - 2026-11-19: Added ETH-116 (dungeon encounters), ETH-119 (adventurer records), ETH-122 (seeded text generator), ETH-123 (allied creatures) to `depends_on`: build on the shared system instead of a parallel version.
 - 2026-11-24: Moved from M5 to M7 in the backlog reorganization by theme.
 - 2026-11-24: Progression discussion with Nate: companions leave after the run unless their class is unlocked during it; they earn 50% Mastery XP; they can be of a locked class.
+- 2026-12-05: M4 Stage 2 (Nate): a found adventurer gets one random talent tree in full, capstone included (ETH-217 builds the helper).
