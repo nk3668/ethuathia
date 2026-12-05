@@ -211,7 +211,11 @@ export function weaponKindOf(item: ItemInstance): WeaponKind | null {
  * picks (a monster, a hand-built actor), which never changes kind.
  */
 export function preferredWeaponKind(entity: Entity): WeaponKind | null {
-  const id = entity.ai?.tactics?.range;
+  return weaponKindForRange(entity.ai?.tactics?.range);
+}
+
+/** `preferredWeaponKind` for a Range pick's id alone (the Prepare screen has picks, not an actor yet); `null` for no or an unknown pick. */
+export function weaponKindForRange(id: string | undefined): WeaponKind | null {
   if (id === undefined || !TACTICS.has(id)) return null;
   const engage = TACTICS.get(id).params?.engage;
   return typeof engage === 'number' && engage >= 4 ? 'ranged' : 'melee';
