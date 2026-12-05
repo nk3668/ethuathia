@@ -248,6 +248,22 @@ export function proficiencyProblems(def: Pick<ClassDef, 'proficiencies' | 'kit' 
   return problems;
 }
 
+/**
+ * Gear families that loot can place but no class is trained in (ETH-035), as problem lines: a find nobody
+ * in the guild could ever use at full strength. Looks at every lootable item that has a family. It
+ * spans all classes and all items, so `checkContent` runs it over the registered ones (a per-class
+ * check would trip on a test registry of one class).
+ */
+export function untrainedLootProblems(classes: readonly Pick<ClassDef, 'proficiencies'>[]): string[] {
+  const problems: string[] = [];
+  for (const def of ITEMS.all()) {
+    const family = gearFamily(def);
+    if (family === undefined || def.loot === undefined) continue;
+    if (!classes.some((c) => c.proficiencies.includes(family))) problems.push(`no class is trained in ${family}, the family of lootable item "${def.id}"`);
+  }
+  return problems;
+}
+
 export const CLASS_KIND: ContentKind<ClassDef> = {
   registry: CLASSES,
   schema: z.strictObject({

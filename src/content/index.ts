@@ -5,7 +5,7 @@
 export * from './abilityTags';
 export * from './abilities';
 export * from './attributes';
-export { CLASS_KIND, classTactics, CLASS_LOREKEEPER, CLASS_OUTRIDER, CLASS_REAVER, CLASS_VANGUARD, CLASSES, defineClass, expectedGrowth, kitPieceIds, MAX_GROWTH_RATE, proficiencyProblems, smithyKitProblems, suppliesProblems } from './classes';
+export { CLASS_KIND, classTactics, CLASS_LOREKEEPER, CLASS_OUTRIDER, CLASS_REAVER, CLASS_VANGUARD, CLASSES, defineClass, expectedGrowth, kitPieceIds, MAX_GROWTH_RATE, proficiencyProblems, smithyKitProblems, suppliesProblems, untrainedLootProblems } from './classes';
 export type { AttributeGrowth, ClassDef, GrowthRoll } from './classes';
 export {
   defineFeature,
