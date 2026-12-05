@@ -1,0 +1,101 @@
+/** Codex view of class talents (ETH-088): tree, kind, row gate, prerequisites and grants per rank. */
+import { ABILITIES, CLASSES, TALENT_TREES, TALENTS, talentMaxRank, talentRowGate } from '../../../content';
+import type { AbilityModGrant, TalentDef, TalentGrant, TalentNodeKind } from '../../../content';
+import { defineCodexRenderer } from '../types';
+import { bundleText } from './status';
+
+const KIND_LABEL: Readonly<Record<TalentNodeKind, string>> = {
+  ability: 'Ability',
+  upgrade: 'Upgrade',
+  passive: 'Passive',
+  capstone: 'Capstone',
+};
+
+function signed(n: number, suffix = ''): string {
+  return `${n >= 0 ? '+' : '−'}${Math.abs(n)}${suffix}`;
+}
+
+function abilityModText(grant: AbilityModGrant): string {
+  const targets = grant.abilities.map((id) => (ABILITIES.has(id) ? ABILITIES.get(id).name : id)).join(', ');
+  const parts: string[] = [];
+  if (grant.rangeAdd !== undefined) parts.push(`Range ${signed(grant.rangeAdd)}`);
+  if (grant.radiusAdd !== undefined) parts.push(`Radius ${signed(grant.radiusAdd)}`);
+  if (grant.radiusByRank !== undefined) parts.push(`Radius [${grant.radiusByRank.map((n) => signed(n)).join(' / ')}]`);
+  if (grant.cooldownAdd !== undefined) parts.push(`Cooldown ${signed(grant.cooldownAdd)}`);
+  if (grant.cooldownPct !== undefined) parts.push(`Cooldown ${signed(grant.cooldownPct, '%')}`);
+  if (grant.mpAdd !== undefined) parts.push(`MP ${signed(grant.mpAdd)}`);
+  if (grant.strikeDamageAdd !== undefined) parts.push(`Strike damage ${signed(grant.strikeDamageAdd)}`);
+  if (grant.strikeDamagePct !== undefined) parts.push(`Strike damage ${signed(grant.strikeDamagePct, '%')}`);
+  if (grant.strikeAccuracyAdd !== undefined) parts.push(`Strike accuracy ${signed(grant.strikeAccuracyAdd)}`);
+  if (grant.strikeAccuracyPct !== undefined) parts.push(`Strike accuracy ${signed(grant.strikeAccuracyPct, '%')}`);
+  if (grant.effectAmountAdd !== undefined) parts.push(`Effect ${signed(grant.effectAmountAdd)}`);
+  if (grant.effectAmountPct !== undefined) parts.push(`Effect ${signed(grant.effectAmountPct, '%')}`);
+  if (grant.effectTurnsAdd !== undefined) parts.push(`Duration ${signed(grant.effectTurnsAdd, ' turns')}`);
+  if (grant.effectTurnsByRank !== undefined) parts.push(`Duration [${grant.effectTurnsByRank.map((n) => signed(n, 't')).join(' / ')}]`);
+  if (grant.statusPotencyAdd !== undefined) parts.push(`Potency ${signed(grant.statusPotencyAdd)}`);
+  return `${targets}: ${parts.join(', ')}`;
+}
+
+function grantText(grant: TalentGrant): string {
+  switch (grant.kind) {
+    case 'bundle': {
+      const text = bundleText(grant.bundle);
+      return grant.scope === 'party' ? `Party: ${text}` : text;
+    }
+    case 'ability': {
+      const name = ABILITIES.has(grant.ability) ? ABILITIES.get(grant.ability).name : grant.ability;
+      return `Grants ability: ${name}`;
+    }
+    case 'abilityMod':
+      return abilityModText(grant);
+  }
+}
+
+function treeLabel(def: TalentDef): string {
+  if (!TALENT_TREES.has(def.tree)) return def.tree;
+  const tree = TALENT_TREES.get(def.tree);
+  const cls = CLASSES.has(tree.classId) ? CLASSES.get(tree.classId).name : tree.classId;
+  return `${cls} · ${tree.name}`;
+}
+
+function treeGroup(def: TalentDef): string {
+  return TALENT_TREES.has(def.tree) ? TALENT_TREES.get(def.tree).name : def.tree;
+}
+
+function peerChoiceNames(def: TalentDef): string | undefined {
+  if (def.exclusiveGroup === undefined) return undefined;
+  const peers = TALENTS.all()
+    .filter((t) => t.exclusiveGroup === def.exclusiveGroup && t.id !== def.id)
+    .map((t) => t.name);
+  return peers.length > 0 ? peers.join(', ') : undefined;
+}
+
+export default defineCodexRenderer({
+  registry: TALENTS,
+  label: 'Talents',
+  order: 13,
+  alwaysKnown: true,
+  group: (def) => treeGroup(def as TalentDef),
+  fields: (raw) => {
+    const def = raw as TalentDef;
+    const gate = talentRowGate(def.row);
+    const peers = peerChoiceNames(def);
+    const reqs = def.requires ?? [];
+    return [
+      { label: 'Tree', value: treeLabel(def), hint: 'Which class and talent tree holds this node.', key: true },
+      { label: 'Kind', value: KIND_LABEL[def.kind], hint: 'Ability unlocks, ability upgrades, passive bonuses, or row-5 capstones.', key: true },
+      {
+        label: 'Row gate',
+        value: gate === 0 ? `Row ${def.row} (open immediately)` : `Row ${def.row} (needs ${gate} earlier points in tree)`,
+        hint: 'Deeper rows open once enough points are spent in shallower rows of the same tree.',
+        key: true,
+      },
+      { label: 'Ranks', value: talentMaxRank(def), hint: 'How many points can be spent in this talent.', key: true },
+      ...(reqs.length === 0
+        ? []
+        : [{ label: 'Requires', value: reqs.map((id) => (TALENTS.has(id) ? TALENTS.get(id).name : id)).join(', '), hint: 'Prerequisite talents needed first.', key: true }]),
+      ...(peers === undefined ? [] : [{ label: 'Pick one with', value: peers, hint: 'Only one talent in a pick-one group can be active at a time.', key: true }]),
+      { label: 'Effect per rank', value: def.grants.map(grantText).join('; '), hint: 'Ranked talents apply each grant once per rank spent.', key: true },
+    ];
+  },
+});

@@ -44,7 +44,7 @@ function fire(state: RunState, holder: ActorEntity, def: AbilityDef, other: Enti
     floor: holder.floor,
     pos: { x: holder.pos.x, y: holder.pos.y },
   });
-  for (const entry of def.effects) runEffect({ state, emit, self: holder.id, other: other.id, source: def.id, potency: 1 }, rolledEffect(state, holder, entry));
+  for (const entry of def.effects) runEffect({ state, emit, self: holder.id, other: other.id, source: def.id, potency: 1 }, rolledEffect(state, holder, entry, res));
 }
 
 /** The holder of a `kill` ability that just killed `victim` fires it. */
@@ -65,7 +65,7 @@ export const interceptFall: DamageInterceptor = (state, victim, lost, emit) => {
     if (holder?.actor === undefined || holder.actor.hp <= 0 || holder.id === victim.id || holder.floor !== victim.floor) continue;
     for (const def of ready(state, holder, 'allyWouldFall')) {
       const gap = distance(holder.pos, victim.pos);
-      if (gap > (def.radius ?? 0)) continue;
+      if (gap > resolveAbility(state, holder, def).radius) continue;
       if (best === undefined || gap < best.gap || (gap === best.gap && holder.id < best.holder.id)) best = { holder, def, gap };
     }
   }

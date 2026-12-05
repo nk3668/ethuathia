@@ -28,6 +28,9 @@ export type { HeadlessOptions, HeadlessPreset, HeadlessRulesPreset } from './hea
 
 export { hasTactics, loadoutNote, runHabitSlots, setupTactics } from './headless/tactics';
 export type { TacticsMode, TacticsOptions, TacticsSetup } from './headless/tactics';
+export { parseTalents } from './headless/tacticsArgs';
+export type { TalentSpec } from './headless/tacticsArgs';
+export { setupTalents } from './headless/talents';
 
 export { completeRunArgs, runOptionsOf, tacticsOptionsOf } from './headless/runOptions';
 export type { PartialRunArgs, RunArgs } from './headless/runOptions';

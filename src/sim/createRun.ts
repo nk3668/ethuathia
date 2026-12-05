@@ -3,7 +3,7 @@
  */
 import { clonePlain, Grid, seedStreams } from '../core';
 import type { Pos } from '../core';
-import { ABILITIES, CLASSES, isStampId, RACES } from '../content';
+import { ABILITIES, CLASSES, isStampId, RACES, TALENTS, talentBuildProblems } from '../content';
 import { startingPicks, tacticPickProblems, applyTactics } from './ai/tactics';
 import { newAiPart } from './ai/types';
 import { initDomains } from './domains';
@@ -34,11 +34,35 @@ export function adventurerActor(member: AdventurerConfig): ActorPart {
   return { energy: 0, hp: 1, mp: 0, faction: 'party' };
 }
 
-/** The `abilities` field of a new adventurer (ETH-037): the class's abilities and the granted ones, no repeats, or nothing. */
+/** The `abilities` field of a new adventurer (ETH-037, ETH-088): class, config, and talent grants, no repeats, or nothing. */
 function startingAbilities(member: AdventurerConfig): { abilities?: string[] } {
-  const ids = [...new Set([...(CLASSES.get(member.classId).abilities ?? []), ...(member.abilities ?? [])])];
+  const fromTalents: string[] = [];
+  for (const [id, rank] of Object.entries(member.talents ?? {})) {
+    if (rank <= 0 || !TALENTS.has(id)) continue;
+    for (const grant of TALENTS.get(id).grants) {
+      if (grant.kind === 'ability') fromTalents.push(grant.ability);
+    }
+  }
+  const ids = [...new Set([...(CLASSES.get(member.classId).abilities ?? []), ...(member.abilities ?? []), ...fromTalents])];
   for (const id of ids) if (!ABILITIES.has(id)) throw new Error(`Adventurer "${member.name}" has unknown ability id "${id}"`);
   return ids.length === 0 ? {} : { abilities: ids };
+}
+
+/** Validated `talents` and `masteryOverflow` fields for a new adventurer (ETH-088). */
+function startingTalents(member: AdventurerConfig): { talents?: Record<string, number>; masteryOverflow?: number } {
+  let talents: Record<string, number> | undefined;
+  if (member.talents !== undefined) {
+    const problems = talentBuildProblems(member.classId, member.talents);
+    if (problems.length > 0) throw new Error(`Adventurer "${member.name}" has invalid talents: ${problems.join('; ')}`);
+    if (Object.keys(member.talents).length > 0) talents = { ...member.talents };
+  }
+  if (member.masteryOverflow !== undefined && (!Number.isSafeInteger(member.masteryOverflow) || member.masteryOverflow < 1)) {
+    throw new Error(`Adventurer "${member.name}" has invalid masteryOverflow ${String(member.masteryOverflow)}`);
+  }
+  return {
+    ...(talents === undefined ? {} : { talents }),
+    ...(member.masteryOverflow === undefined ? {} : { masteryOverflow: member.masteryOverflow }),
+  };
 }
 
 /**
@@ -102,6 +126,7 @@ export function createRun(config: RunConfig, seed: number): RunState {
         raceId: member.raceId,
         ...(member.recordId === undefined ? {} : { recordId: member.recordId }),
         ...startingAbilities(member),
+        ...startingTalents(member),
       },
       stats: newStatsPart(),
       ai: startingAi(member, config),

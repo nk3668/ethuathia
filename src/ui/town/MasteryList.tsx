@@ -35,9 +35,10 @@ export function MasteryList() {
                 tone="xp"
               />
               <span className={styles.xp}>{formatNumber(m.xp)} XP</span>
-              <Tooltip content="Talent points banked: one per level. They are spent on class talent trees from a later update.">
+              <Tooltip content="Talent points spendable once Training Grounds is built in the Guild Hall (1 per level, up to 40). Levels past 40 add +1 max HP automatically.">
                 <span className={styles.points} tabIndex={0}>
                   {m.points} {m.points === 1 ? 'point' : 'points'}
+                  {m.overflowHp > 0 && ` · +${m.overflowHp} HP`}
                 </span>
               </Tooltip>
             </li>

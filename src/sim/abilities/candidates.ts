@@ -17,7 +17,7 @@ import type { ActorEntity, Entity } from '../state';
 import { statValue } from '../stats/getStat';
 import { castBlocker } from './cast';
 import { scaledEffect } from './numbers';
-import { abilitiesOf, resolveAbility } from './state';
+import { abilitiesOf, resolveAbility, strikeModifiers } from './state';
 import type { ResolvedAbility } from './state';
 import { affectedSet, validTargets } from './targets';
 import { judgeUseWhen } from './useWhen';
@@ -44,20 +44,23 @@ function measuredTag(def: AbilityDef, tag?: AbilityTag): AbilityTag {
 }
 
 /** What `def` is worth against `affected` for `tag`. */
-export function powerOf(ctx: AiCtx, def: AbilityDef, affected: readonly ActorEntity[], tag?: AbilityTag): number {
+export function powerOf(ctx: AiCtx, def: AbilityDef, affected: readonly ActorEntity[], tag?: AbilityTag, res?: ResolvedAbility): number {
   const { state, actor } = ctx;
+  const resolved = res ?? resolveAbility(state, actor, def);
   const measure = measuredTag(def, tag);
   if (measure !== 'heal' && measure !== 'damage') return affected.length;
   let total = 0;
   for (const entry of def.effects) {
     if (entry.effect.kind !== measure) continue;
-    const amount = (scaledEffect(state, actor, entry) as { amount: number }).amount;
+    const amount = (scaledEffect(state, actor, entry, 0, resolved) as { amount: number }).amount;
     const members = entry.effect.to === 'other' ? affected : [actor];
     for (const m of members) {
       total += measure === 'heal' ? Math.max(0, Math.min(amount, statValue(state, m, 'hp') - m.actor.hp)) : Math.min(amount, m.actor.hp);
     }
   }
-  if (measure === 'damage' && def.strike !== undefined) total += Math.max(1, statValue(state, actor, 'damage') + (def.strike.damage ?? 0) + 2);
+  if (measure === 'damage' && def.strike !== undefined) {
+    total += Math.max(1, statValue(state, actor, 'damage') + strikeModifiers(state, actor, def, resolved).damage + 2);
+  }
   return total;
 }
 
@@ -82,7 +85,7 @@ export function candidatesOf(ctx: AiCtx, tag?: AbilityTag, scope?: Entity): Cand
       if (affected.length === 0 || (scope !== undefined && !affected.some((m) => m.id === scope.id))) continue;
       const judged = judgeUseWhen({ state, caster: actor, def, res, affected });
       if (!judged.ok) continue;
-      out.push({ def, res, ...(primary === undefined ? {} : { primary }), affected, power: powerOf(ctx, def, affected, tag), why: judged.detail });
+      out.push({ def, res, ...(primary === undefined ? {} : { primary }), affected, power: powerOf(ctx, def, affected, tag, res), why: judged.detail });
     }
   }
   return out;

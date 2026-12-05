@@ -18,7 +18,7 @@ import { runEffect } from '../stats/effects';
 import { namesOf } from '../combat/overlay';
 import { rolledEffect } from './numbers';
 import { silencedBy, strikeBlow } from './neighbours';
-import { abilitiesOf, cooldownLeft, resolveAbility, startCooldown } from './state';
+import { abilitiesOf, cooldownLeft, resolveAbility, startCooldown, strikeModifiers } from './state';
 import type { ResolvedAbility } from './state';
 import { affectedSet, isValidTarget, takesTarget } from './targets';
 
@@ -79,16 +79,17 @@ export function runCast(state: RunState, caster: ActorEntity, def: AbilityDef, p
   startCooldown(caster, def, res.cooldown);
   let outcome: 'hit' | 'miss' | undefined;
   if (def.strike !== undefined && primary !== undefined) {
+    const strike = strikeModifiers(state, caster, def, res);
     outcome = strikeBlow(state, caster, primary, emit, {
       ranged: def.strike.weapon === 'ranged',
-      accuracy: def.strike.accuracy ?? 0,
-      damage: def.strike.damage ?? 0,
+      accuracy: strike.accuracy,
+      damage: strike.damage,
     });
   }
   const hurt = new Set<EntityId>();
   for (const entry of def.effects) {
     if (entry.when === 'hit' && outcome !== 'hit') continue;
-    const effect = rolledEffect(state, caster, entry);
+    const effect = rolledEffect(state, caster, entry, res);
     const members = effect.to === 'other' ? affected : [primary ?? affected[0] ?? caster];
     for (const member of members) {
       if (state.entities[member.id] === undefined) continue;

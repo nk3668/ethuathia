@@ -6,11 +6,14 @@
  * Picking named adventurers from a roster joins this section with the roster (M5).
  */
 import { z } from 'zod';
-import { CLASSES, generateText, GRAMMAR_ADVENTURER_NAME, isStampId, STAMP_IDS, TACTICS } from '../../content';
+import { CLASSES, defaultTalentBuild, generateText, GRAMMAR_ADVENTURER_NAME, isStampId, STAMP_IDS, TACTICS } from '../../content';
 import type { AdventurerPicks, StampId } from '../../content';
 import { idSchema } from '../../content/schema';
 import { textRng } from '../../core';
+import { masteryOf, masteryOverflowLevels } from '../mastery';
 import type { Profile } from '../profile';
+import type { TalentRanks } from '../slices/loadouts';
+import { ownsTalentTrees, playableTalents } from '../talents';
 import { capacity, profileGrants } from '../upgrades';
 import { availableClasses, availableRaces, teaserClasses, teaserRaces } from './available';
 import { defineRunChoice } from './choice';
@@ -34,6 +37,8 @@ export interface RecruitPick {
    * out plays the class's default. Picks the profile can't play are dropped at the run's start.
    */
   readonly tactics?: Partial<AdventurerPicks>;
+  /** This slot's own talent build (ETH-088), used while the slot names a class. `{}` clears to 0 spent. */
+  readonly talents?: TalentRanks;
 }
 
 export interface PartyChoice {
@@ -56,6 +61,8 @@ const pickSchema = z.object({
     .object({ role: z.string().optional(), range: z.string().optional(), focus: z.string().optional(), habits: z.array(z.string()).optional() })
     .optional()
     .catch(undefined),
+  // A save from before talents has none; a malformed one reads as none.
+  talents: z.record(z.string(), z.number().int().positive()).optional().catch(undefined),
 });
 
 /** True if the profile owns the Smithy's Forge Stamps (ETH-188): the stamp select shows and stamps are applied. */
@@ -116,8 +123,30 @@ export function fillParty({ profile, seed, rng, config }: BuildCtx, slots: reado
     // Forge Stamps (ETH-188): the slot's pick, else the class's default, resolved here so the sim sees one id. No RNG is drawn.
     const stamp = ownsStamps(profile) ? (isStampId(pick.stamp) ? pick.stamp : CLASSES.get(classId).stamp) : undefined;
     // The slot's own tactics (ETH-196) count only for a class the player chose; a random recruit plays its class default.
-    const tactics = pick.classId !== null && classId === pick.classId ? playablePicks(profile, pick.tactics) : undefined;
-    config.party.push({ name, classId, raceId, ...(stamp === undefined ? {} : { stamp }), ...(tactics === undefined ? {} : { tactics }) });
+    const chosenSlot = pick.classId !== null && classId === pick.classId;
+    const tactics = chosenSlot ? playablePicks(profile, pick.tactics) : undefined;
+    // Class Mastery budget & overflow (ETH-088): overflow applies past level 40 regardless of Training Grounds;
+    // talent spending opens once Training Grounds is owned (explicit pick.talents overrides untouched class default).
+    const mastery = CLASSES.has(classId) ? masteryOf(profile, classId) : undefined;
+    const budget = mastery?.points ?? 0;
+    const overflow = mastery === undefined ? 0 : masteryOverflowLevels(mastery.level);
+    const resolvedTalents =
+      ownsTalentTrees(profile) && CLASSES.has(classId)
+        ? chosenSlot && pick.talents !== undefined
+          ? playableTalents(profile, classId, pick.talents, { budget })
+          : budget > 0
+            ? defaultTalentBuild(classId, budget)
+            : {}
+        : {};
+    config.party.push({
+      name,
+      classId,
+      raceId,
+      ...(stamp === undefined ? {} : { stamp }),
+      ...(tactics === undefined ? {} : { tactics }),
+      ...(Object.keys(resolvedTalents).length === 0 ? {} : { talents: resolvedTalents }),
+      ...(overflow > 0 ? { masteryOverflow: overflow } : {}),
+    });
   }
 }
 
@@ -145,5 +174,13 @@ export const PARTY_CHOICE = defineRunChoice<PartyChoice>({
 export function withoutTactics(pick: RecruitPick): RecruitPick {
   const { tactics, ...rest } = pick;
   void tactics;
+  return rest;
+}
+
+/** `pick` without its own tactics or talents (ETH-088): used when a Prepare slot switches class. */
+export function withoutBuild(pick: RecruitPick): RecruitPick {
+  const { tactics, talents, ...rest } = pick;
+  void tactics;
+  void talents;
   return rest;
 }
