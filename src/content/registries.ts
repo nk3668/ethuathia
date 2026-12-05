@@ -17,7 +17,7 @@ import { ENCHANTMENT_KIND } from './enchantments';
 import { FEATURE_KIND, FEATURES } from './features';
 import { FLOOR_TYPE_KIND } from './floors';
 import { GRAMMAR_KIND } from './grammars';
-import { ITEM_KIND, ITEMS } from './items';
+import { gearTypeProblems, ITEM_KIND, ITEMS } from './items';
 import { checkKinds, ContentError } from './kind';
 import type { ContentKind, RefTarget } from './kind';
 import { LOADOUT_KIND } from './loadouts';
@@ -113,7 +113,12 @@ export function checkDefHints(kinds: readonly ContentKind[] = CONTENT_KINDS): st
  * content that defs refer to, such as the sim's generation steps.
  */
 export function checkContent(targets: readonly RefTarget[] = []): string[] {
-  return [...checkKinds(CONTENT_KINDS, targets), ...checkDefHints(CONTENT_KINDS), ...untrainedLootProblems(CLASSES.all()).map((p) => `class: ${p}`)];
+  return [
+    ...checkKinds(CONTENT_KINDS, targets),
+    ...checkDefHints(CONTENT_KINDS),
+    ...untrainedLootProblems(CLASSES.all()).map((p) => `class: ${p}`),
+    ...gearTypeProblems().map((p) => `item: ${p}`),
+  ];
 }
 
 /** Throws a `ContentError` listing every problem with the registered content. */

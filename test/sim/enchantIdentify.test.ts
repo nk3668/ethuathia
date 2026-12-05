@@ -31,6 +31,7 @@ import {
   compareGear,
   createRun,
   deserialize,
+  evaluateUpgrade,
   discoveriesOf,
   generateFloor,
   getEntity,
@@ -575,4 +576,42 @@ describe('AI information-leak guards (ETH-131)', () => {
     });
     for (const d of jewelryFloorDecisions) expect(d).toEqual(jewelryFloorDecisions[0]);
   });
+});
+
+describe('ranged weapons keep the same secrecy (ETH-208)', () => {
+  const BACK = 'tactic.back_line';
+  const variants = (def: string): ItemInstance[] => [
+    { def, qty: 1, identified: false },
+    { def, qty: 1, enchant: 3, blessing: 'blessed', enchantments: [{ id: ENCHANT_KEEN.id, level: 2 }], identified: false },
+    { def, qty: 1, enchant: -2, blessing: 'cursed', identified: false },
+  ];
+  const backLiner = (seed: number) => {
+    const s = createRun({ party: [{ ...HERO, tactics: { range: BACK } }], depth: 1, floorText: ROOM, monsters: false }, seed);
+    const h = getEntity(s, s.party[0] as EntityId) as ActorEntity;
+    h.inventory = { items: [], equipped: { mainHand: { def: HATCHET, qty: 1 } } };
+    return { state: s, hero: h };
+  };
+  const view = (state: RunState, hero: ActorEntity, item: ItemInstance) => {
+    const choice = chooseRule({ state, actor: hero as AiActor });
+    return { decision: { action: choice?.action ?? null, request: choice?.request ?? null, detail: choice?.detail ?? null }, verdict: evaluateUpgrade(state, hero, item), wants: wantsItem(state, hero, item), slot: upgradeSlot(state, hero, item) };
+  };
+
+  for (const def of ['item.sling', 'item.shortbow']) {
+    it(`weighs an unidentified ${def} the same whatever it hides, in the pack and on the floor`, () => {
+      const inPack = variants(def).map((variant) => {
+        const { state, hero } = backLiner(37);
+        hero.inventory?.items.push(variant);
+        return view(state, hero, variant);
+      });
+      // It is a real decision (taken up with a gate, or held with a reason), not a silent no.
+      expect(inPack[0]?.verdict.slot !== null || inPack[0]?.verdict.held !== undefined).toBe(true);
+      for (const v of inPack) expect(v).toEqual(inPack[0]);
+      const onFloor = variants(def).map((variant) => {
+        const { state, hero } = backLiner(37);
+        placeItem(state, 'd1', hero.pos, variant);
+        return view(state, hero, variant);
+      });
+      for (const v of onFloor) expect(v).toEqual(onFloor[0]);
+    });
+  }
 });

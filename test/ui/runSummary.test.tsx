@@ -189,13 +189,37 @@ describe('Class Mastery on the summary (ETH-087)', () => {
     expect(masteryBreakdown(gain)[0]).toBe('Mira: 600 XP × 100% = 600');
   });
 
-  it('names Field Instructors in the breakdown only when it adds to the bonus', () => {
+  it('shows the bonus on each term line and names it from its capacity, only when it adds to the bonus', () => {
     const plain = masteryGainBanked(applyRunResult(newProfile(), MIRA_RUN.result), MIRA_RUN.result)[0] as ClassMasteryGain;
-    expect(masteryBreakdown(plain).some((line) => line.includes('Field Instructors'))).toBe(false);
+    expect(masteryBreakdown(plain).some((line) => line.includes('Mastery bonus') || line.includes('(+'))).toBe(false);
+    expect(masteryBreakdown(plain)).toContain('Floors reached: 3 × 25 = 75');
     const start = { ...newProfile(), upgrades: { owned: ['upgrade.field_instructors'], ranks: { 'upgrade.field_instructors': 2 } } };
     const boosted = masteryGainBanked(applyRunResult(start, MIRA_RUN.result), MIRA_RUN.result)[0] as ClassMasteryGain;
     expect(boosted.bonus.depthXp).toBe(Math.round(3 * 25 * 1.3));
-    expect(masteryBreakdown(boosted).at(-1)).toContain('+30%');
+    const lines = masteryBreakdown(boosted);
+    // The percentage sits on the term, so the product printed is the one the XP comes from.
+    expect(lines).toContain(`Floors reached: 3 × 25 (+30%) = ${boosted.bonus.depthXp}`);
+    expect(lines.at(-1)).toBe('Mastery bonus: +30% on both bonus terms above');
+    expect(lines.some((line) => line.includes('Field Instructors'))).toBe(false);
+  });
+
+  it('keeps the Mastery numbers the run ended with when Field Instructors is reset afterwards', () => {
+    const start = { ...newProfile(), upgrades: { owned: ['upgrade.field_instructors'], ranks: { 'upgrade.field_instructors': 2 } } };
+    useProfileStore.setState({ profile: applyRunResult(start, MIRA_RUN.result) });
+    render(<RunSummary />);
+    act(() => useRunStore.getState().runEnded(MIRA_RUN));
+    const shown = () => screen.getByRole('region', { name: 'Class Mastery' }).textContent;
+    const before = shown();
+    expect((useRunStore.getState().masteryGains[0] as ClassMasteryGain).bonus.percent).toBe(30);
+    // Town: the upgrade is reset while the summary is closed, then the summary is reopened.
+    act(() => useRunStore.getState().setSummaryOpen(false));
+    act(() => useProfileStore.setState({ profile: { ...useProfileStore.getState().profile, upgrades: { owned: [], ranks: {} } } }));
+    act(() => useRunStore.getState().setSummaryOpen(true));
+    expect(shown()).toBe(before);
+    expect((useRunStore.getState().masteryGains[0] as ClassMasteryGain).bonus.percent).toBe(30);
+    // Starting the next run forgets it.
+    act(() => useRunStore.getState().runStarted());
+    expect(useRunStore.getState().masteryGains).toEqual([]);
   });
 
   it('words an unchanged level without an arrow', () => {

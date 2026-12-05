@@ -22,10 +22,12 @@ import {
   moveEntity,
   newItem,
   spawnMonster,
+  upgradeSlot,
   step,
   validateAction,
+  wantsItem,
 } from '../../src/sim';
-import type { ActorEntity, AdventurerConfig, AiActor, EntityId, RunState, SimEvent } from '../../src/sim';
+import type { ActorEntity, AdventurerConfig, AiActor, EntityId, ItemInstance, RunState, SimEvent } from '../../src/sim';
 
 const WIDTH = 40;
 const wall = '#'.repeat(WIDTH);
@@ -257,14 +259,165 @@ describe('wielding the kind the Range pick wants', () => {
     expect(equippedIn(hero, 'offHand')?.def).toBe('item.round_shield');
   });
 
-  it('never trades a ranged weapon for a melee one on stats alone at Front line', () => {
-    const { state, actors } = party(1, member('Lore', 'class.lorekeeper', { range: FRONT }));
+  it('never trades a ranged weapon for a melee one on stats alone, nor the other way, whatever the stats', () => {
+    // Front line wielding the staff: a strictly stronger bow is not taken, and the sling stays carried.
+    const front = party(1, member('Lore', 'class.lorekeeper', { range: FRONT }));
+    const [lore] = front.actors as [AiActor];
+    expect(main(lore)).toBe('item.ashwood_staff');
+    const strongBow = newItem('item.shortbow');
+    strongBow.enchant = 3;
+    addToInventory(lore, strongBow);
+    expect(evaluateUpgrade(front.state, lore, strongBow).slot).toBeNull();
+    for (let i = 0; i < 4; i++) step(front.state, []);
+    expect(main(lore)).toBe('item.ashwood_staff');
+    expect(inventoryOf(lore).some((i) => i.def === 'item.sling')).toBe(true);
+    // Back line wielding the sling: a strictly stronger sword is not taken either.
+    const back = party(1, member('Lore', 'class.lorekeeper', { range: BACK }));
+    const [archer] = back.actors as [AiActor];
+    expect(main(archer)).toBe('item.sling');
+    const strongSword = newItem('item.arming_sword');
+    strongSword.enchant = 3;
+    addToInventory(archer, strongSword);
+    expect(evaluateUpgrade(back.state, archer, strongSword).slot).toBeNull();
+    for (let i = 0; i < 4; i++) step(back.state, []);
+    expect(main(archer)).toBe('item.sling');
+  });
+});
+
+describe('choosing a weapon from the pack (ETH-208 review)', () => {
+  const bare = (hero: AiActor, items: ItemInstance[], equipped: Record<string, ItemInstance> = {}) => {
+    hero.inventory = { items, equipped };
+  };
+  const rea = (range: string, seed = 1) => {
+    const { state, actors } = party(seed, member('Rea', 'class.reaver', { range }));
+    return { state, hero: actors[0] as AiActor };
+  };
+
+  it('counts the item being weighed: a bow on the floor is an upgrade for a Back-line adventurer wearing melee', () => {
+    const { state, hero } = rea(BACK);
+    expect(main(hero)).toBe('item.iron_hatchet');
+    const sling = newItem('item.sling');
+    const verdict = evaluateUpgrade(state, hero, sling);
+    expect(verdict).toMatchObject({ slot: 'mainHand', swap: 'Back line' });
+    expect(upgradeSlot(state, hero, sling)).toBe('mainHand');
+    expect(wantsItem(state, hero, sling)).toBe(true);
+  });
+
+  it('is not held back from identified melee upgrades by an unidentified bow that is not worth the risk', () => {
+    const { state, hero } = rea(BACK);
+    const bow = { ...newItem('item.shortbow'), identified: false as const };
+    const better = newItem('item.iron_hatchet');
+    better.enchant = 2;
+    // The bow is not worth wearing unidentified (a gain below the margin)...
+    addToInventory(hero, bow);
+    expect(evaluateUpgrade(state, hero, bow).held).toMatch(/isn't worth the risk/);
+    // ...so it does not stop a clear melee upgrade being put on.
+    addToInventory(hero, better);
+    expect(evaluateUpgrade(state, hero, better).slot).toBe('mainHand');
+  });
+
+  it('formats a gain with its own sign, never "+-"', () => {
+    const { state, hero } = rea(BACK);
+    const sling = { ...newItem('item.sling'), identified: false as const };
+    addToInventory(hero, sling);
+    const verdict = evaluateUpgrade(state, hero, sling);
+    expect((verdict.held ?? '') + (verdict.gate ?? '')).not.toContain('+-');
+  });
+
+  it('puts its ranged weapon on first when bare-handed at Back line, and a melee one at Front line', () => {
+    const back = rea(BACK);
+    const hatchet = newItem('item.iron_hatchet');
+    const sling = newItem('item.sling');
+    bare(back.hero, [hatchet, sling]);
+    expect(evaluateUpgrade(back.state, back.hero, hatchet).slot).toBeNull();
+    expect(evaluateUpgrade(back.state, back.hero, sling)).toMatchObject({ slot: 'mainHand', swap: 'Back line' });
+    expect(chooseRule({ state: back.state, actor: back.hero })?.action).toBe('act.wield_by_pick');
+    const front = rea(FRONT);
+    const h2 = newItem('item.iron_hatchet');
+    const s2 = newItem('item.sling');
+    bare(front.hero, [h2, s2]);
+    expect(evaluateUpgrade(front.state, front.hero, s2).slot).toBeNull();
+    expect(evaluateUpgrade(front.state, front.hero, h2).slot).toBe('mainHand');
+  });
+
+  it('says nothing about a bow behind a cursed weapon of the wrong kind, but says so for the weapon the pick wants', () => {
+    const cursedAxe: ItemInstance = { ...newItem('item.iron_hatchet'), blessing: 'cursed' };
+    const front = rea(FRONT);
+    const bow = newItem('item.shortbow');
+    bare(front.hero, [bow], { mainHand: cursedAxe });
+    expect(evaluateUpgrade(front.state, front.hero, bow).held).toBeUndefined();
+    const back = party(1, member('Lore', 'class.lorekeeper', { range: BACK }));
+    const lore = back.actors[0] as AiActor;
+    const cursedStaff: ItemInstance = { ...newItem('item.ashwood_staff'), blessing: 'cursed' };
+    const sling = newItem('item.sling');
+    bare(lore, [sling], { mainHand: cursedStaff });
+    expect(evaluateUpgrade(back.state, lore, sling).held).toMatch(/Sling is what Back line wants, but the main hand slot is locked by the cursed/);
+  });
+
+  it('says why a bow stays in the pack beside a one-handed sling and a shield', () => {
+    const { state, actors } = party(1, member('Vee', 'class.vanguard', { range: BACK }));
     const [hero] = actors as [AiActor];
-    expect(main(hero)).toBe('item.ashwood_staff');
-    addToInventory(hero, newItem('item.arming_sword'));
-    // Same kind: the existing comparison decides, as before.
+    const bow = newItem('item.shortbow');
+    bare(hero, [bow], { mainHand: newItem('item.sling'), offHand: newItem('item.round_shield') });
+    expect(evaluateUpgrade(state, hero, bow).held).toMatch(/keeps its Round shield: the Shortbow takes both hands/);
+  });
+
+  it('will not put a bow on over a cursed shield', () => {
+    const { state, actors } = party(1, member('Vee', 'class.vanguard', { range: BACK }));
+    const [hero] = actors as [AiActor];
+    const bow = newItem('item.shortbow');
+    const cursedShield: ItemInstance = { ...newItem('item.round_shield'), blessing: 'cursed' };
+    bare(hero, [bow], { mainHand: newItem('item.iron_hatchet'), offHand: cursedShield });
+    expect(validateAction(state, hero, { id: 'equip', index: 0 })).toMatch(/cursed Round shield.*cannot be removed/);
+    expect(evaluateUpgrade(state, hero, bow).slot).toBeNull();
     for (let i = 0; i < 4; i++) step(state, []);
-    expect(ITEMS.has(main(hero) as string)).toBe(true);
-    expect(inventoryOf(hero).some((i) => i.def === 'item.sling')).toBe(true);
+    expect(main(hero)).toBe('item.iron_hatchet');
+  });
+
+  it('does not swap weapon kinds in the urgent overloaded rule', () => {
+    const { state, hero } = rea(BACK);
+    bare(hero, [newItem('item.sling'), { def: 'item.riveted_mail', qty: 6 }], { mainHand: newItem('item.iron_hatchet') });
+    const choice = chooseRule({ state, actor: hero });
+    expect(choice?.action).not.toBe('act.equip_upgrade');
+    expect(choice?.action).toMatch(/drop_lowest|salvage_lowest|wield_by_pick/);
+  });
+});
+
+describe('focus and holding range with a ranged weapon (ETH-208 review)', () => {
+  it('shoots the foe its focus picks among several in the line of fire', () => {
+    const picked = (focus: string | undefined) => {
+      const { state, actors } = party(1, member('Lore', 'class.lorekeeper', focus === undefined ? {} : { focus }));
+      const [hero] = actors as [AiActor];
+      at(state, hero, 2, 1);
+      const near = foe(state, 5, 1);
+      const far = foe(state, 6, 1);
+      near.actor.hp = 2;
+      far.actor.hp = 40;
+      const choice = chooseRule({ state, actor: hero });
+      expect(choice?.action).toBe('act.shoot');
+      return { target: (choice?.request as { target: number }).target, near: near.id, far: far.id };
+    };
+    const weakest = picked(undefined);
+    expect(weakest.target).toBe(weakest.near);
+    const strongest = picked('tactic.strongest');
+    expect(strongest.target).toBe(strongest.far);
+  });
+
+  it('steps back from a foe closer than its range behind an ally, and shoots once at the distance', () => {
+    const closeIn = party(1, member('Lore', 'class.lorekeeper'), member('Ally', 'class.reaver'));
+    const [hero, ally] = closeIn.actors as [AiActor, AiActor];
+    at(closeIn.state, hero, 3, 1);
+    at(closeIn.state, ally, 4, 1);
+    const rat = foe(closeIn.state, 5, 1);
+    rat.actor.hp = 1000;
+    const back = chooseRule({ state: closeIn.state, actor: hero });
+    expect(back?.action).toBe('act.hold_range');
+    expect(back?.request).toMatchObject({ id: 'move', dir: { x: -1 } });
+    const atRange = party(1, member('Lore', 'class.lorekeeper'), member('Ally', 'class.reaver'));
+    const [h2, a2] = atRange.actors as [AiActor, AiActor];
+    at(atRange.state, h2, 1, 1);
+    at(atRange.state, a2, 4, 1);
+    foe(atRange.state, 5, 1).actor.hp = 1000;
+    expect(chooseRule({ state: atRange.state, actor: h2 })?.action).toBe('act.shoot');
   });
 });
