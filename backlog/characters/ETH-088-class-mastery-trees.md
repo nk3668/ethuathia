@@ -2,7 +2,7 @@
 id: ETH-088
 title: Talent tree engine: three trees per class and a build per adventurer
 type: feature
-status: pending-review
+status: done
 priority: P2
 milestone: M4
 epic: characters
@@ -287,3 +287,4 @@ Decided (Nate, 2026-12-04): **40 points across all three trees**, and the trees 
 - 2026-12-04: ETH-037 merged (`b5266f8`); drafted the ETH-088 implementation spec (`## Spec (draft for Nate)`) on branch `eth-088-talent-engine` for Nate's spec gate review. No code yet.
 - 2026-12-04: Nate approved the spec and all 6 defaults. Status in-progress.
 - 2026-12-04: Implemented talent content/engine/UI/headless `--talents` across `src/content/`, `src/meta/`, `src/sim/`, `src/ui/`, and `tools/`. Pre-bump T0 `--compare origin/main` passed 20/20 identical state hashes; `--talents default:40` and `default:50` ran 20 seeds at 95.0% win, 0 deaths, 8.25 stuns/run with 0 invariant errors; `--pacing` shows *Training Grounds* (1,500 Renown, 3.7 runs alone, Guild Hall Tier I band 29.3 runs). Bumped `STATE_VERSION` 43 -> 44 and marked `pending-review`.
+- 2026-12-04: Reviewed by Claude: `npm run check` green (2095 tests); T0 against `origin/main` gives every metric identical over 20 seeds (all hashes differ only from `STATE_VERSION` 44). Sample Vanguard trees are stand-ins: ETH-200 replaces them with the design page's trees and retargets upgrades such as Concussive Bash at ETH-205's Shield Bash. Merged on Nate's go-ahead. Done.
