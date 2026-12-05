@@ -36,6 +36,7 @@ import { ITEMS_DOMAIN } from './items';
 import { QUESTS_DOMAIN } from './quests';
 import { CORE_CHRONICLE, CORE_CHRONICLE_KINDS, CORE_DISCOVERIES } from './coreEvents';
 import {
+  AI_PATH_PENALTIES,
   BUNDLE_SOURCES,
   CHRONICLE_KINDS,
   CHRONICLE_RULES,
@@ -117,6 +118,7 @@ for (const handler of ALL.flatMap((d) => d.effectHandlers ?? [])) {
   EFFECT_HANDLERS.set(handler.kind, handler);
 }
 DAMAGE_INTERCEPTORS.push(...ALL.flatMap((d) => d.damageInterceptors ?? []));
+AI_PATH_PENALTIES.push(...ALL.flatMap((d) => d.pathPenalties ?? []));
 STAT_PROVIDERS.push(...unique('stat provider', ALL.flatMap((d) => d.statProviders ?? [])));
 BUNDLE_SOURCES.push(...unique('bundle source', ALL.flatMap((d) => d.bundleSources ?? [])));
 

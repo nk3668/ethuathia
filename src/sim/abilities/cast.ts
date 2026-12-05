@@ -6,7 +6,8 @@
  * weapon blow if the ability has one, then run each effect on every member of the affected set
  * (an effect aimed at the caster runs once), then credit any kill to the caster, as a blow would.
  */
-import { ABILITIES, STATUSES } from '../../content';
+import type { Pos } from '../../core';
+import { ABILITIES, MAX_ZONE_RADIUS, STATUSES } from '../../content';
 import type { AbilityDef } from '../../content';
 import type { ActionDef } from '../actions';
 import type { Emit } from '../events';
@@ -20,13 +21,14 @@ import { rolledEffect } from './numbers';
 import { silencedBy, strikeBlow } from './neighbours';
 import { abilitiesOf, cooldownLeft, resolveAbility, startCooldown, strikeModifiers } from './state';
 import type { ResolvedAbility } from './state';
-import { affectedSet, isValidTarget, takesTarget } from './targets';
+import { affectedAtTile, affectedSet, isValidTarget, isValidTileTarget, takesTarget, takesTile } from './targets';
 
-/** Use the ability `ability`, on `target` for the kinds that take one (an ally, one foe). */
+/** Use the ability `ability`, on `target` (ally/enemy) or `pos` (tile). */
 export interface CastRequest {
   id: 'cast';
   ability: string;
   target?: EntityId;
+  pos?: Pos;
 }
 
 /** Why `caster` can't use `def` now (everything but the target), or `null`. */
@@ -50,6 +52,13 @@ export function castProblem(state: RunState, caster: ActorEntity, request: CastR
   const blocked = castBlocker(caster, def, res);
   if (blocked !== null) return blocked;
   let primary: ActorEntity | undefined;
+  if (takesTile(def)) {
+    if (request.target !== undefined) return `${def.name} targets a tile, not an actor`;
+    if (request.pos === undefined) return `${def.name} needs a tile`;
+    if (!isValidTileTarget(state, caster, res, request.pos)) return 'That tile is not in sight or reach';
+    return null;
+  }
+  if (request.pos !== undefined) return `${def.name} takes no tile`;
   if (takesTarget(def)) {
     if (request.target === undefined) return `${def.name} needs a target`;
     const t = state.entities[request.target];
@@ -61,9 +70,9 @@ export function castProblem(state: RunState, caster: ActorEntity, request: CastR
 }
 
 /** Runs a cast already validated. Exported for the AI and tests. */
-export function runCast(state: RunState, caster: ActorEntity, def: AbilityDef, primary: ActorEntity | undefined, emit: Emit): void {
+export function runCast(state: RunState, caster: ActorEntity, def: AbilityDef, primary: ActorEntity | undefined, emit: Emit, targetPos?: Pos): void {
   const res = resolveAbility(state, caster, def);
-  const affected = affectedSet(state, caster, def, res, primary);
+  const affected = takesTile(def) && targetPos !== undefined ? affectedAtTile(state, caster, def, res, targetPos) : affectedSet(state, caster, def, res, primary);
   emit({
     type: 'abilityUsed',
     actor: caster.id,
@@ -87,9 +96,16 @@ export function runCast(state: RunState, caster: ActorEntity, def: AbilityDef, p
     });
   }
   const hurt = new Set<EntityId>();
+  const radiusDelta = Math.max(0, res.radius - (def.radius ?? 0));
   for (const entry of def.effects) {
     if (entry.when === 'hit' && outcome !== 'hit') continue;
-    const effect = rolledEffect(state, caster, entry, res);
+    let effect = rolledEffect(state, caster, entry, res);
+    if (effect.kind === 'createZone') {
+      if (radiusDelta > 0) effect = { ...effect, radius: Math.min(MAX_ZONE_RADIUS, effect.radius + radiusDelta) };
+      const zoneCenter = targetPos ?? (effect.to === 'other' ? primary?.pos : undefined) ?? caster.pos;
+      runEffect({ state, emit, self: caster.id, ...(primary === undefined ? {} : { other: primary.id }), source: def.id, potency: 1, pos: zoneCenter }, effect);
+      continue;
+    }
     const members = effect.to === 'other' ? affected : [primary ?? affected[0] ?? caster];
     for (const member of members) {
       if (state.entities[member.id] === undefined) continue;
@@ -118,14 +134,27 @@ export const CAST_ACTION: ActionDef<CastRequest> = {
   cost: 100,
   parse: (raw) => {
     if (typeof raw.ability !== 'string' || raw.ability === '') return 'The ability must be an ability id';
-    if (raw.target === undefined) return { id: 'cast', ability: raw.ability };
-    return typeof raw.target === 'number' && Number.isSafeInteger(raw.target) && raw.target > 0
-      ? { id: 'cast', ability: raw.ability, target: raw.target }
-      : 'The target must be an entity id';
+    if (raw.target !== undefined && (!Number.isSafeInteger(raw.target) || (raw.target as number) <= 0)) {
+      return 'The target must be an entity id';
+    }
+    let pos: Pos | undefined;
+    if (raw.pos !== undefined) {
+      const p = raw.pos as Partial<Pos>;
+      if (typeof p !== 'object' || p === null || !Number.isSafeInteger(p.x) || !Number.isSafeInteger(p.y)) {
+        return 'The tile must be { x, y } integer coordinates';
+      }
+      pos = { x: p.x as number, y: p.y as number };
+    }
+    return {
+      id: 'cast',
+      ability: raw.ability,
+      ...(raw.target === undefined ? {} : { target: raw.target as EntityId }),
+      ...(pos === undefined ? {} : { pos }),
+    };
   },
   validate: ({ state, actor }, request) => castProblem(state, actor, request),
   execute: ({ state, actor, emit }, request) => {
     const t = request.target === undefined ? undefined : (state.entities[request.target] as ActorEntity | undefined);
-    runCast(state, actor, ABILITIES.get(request.ability), t, emit);
+    runCast(state, actor, ABILITIES.get(request.ability), t, emit, request.pos);
   },
 };

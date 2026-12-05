@@ -99,3 +99,17 @@ export const FEATURE_CORPSE = defineFeature({
   tags: ['corpse'],
   glyph: { ch: '%', color: '#c9887a' },
 });
+
+/** A lasting floor zone placed by an ability (ETH-209): Codex entry for hover inspect and log links. */
+export const FEATURE_GROUND_ZONE = defineFeature({
+  id: 'feature.ground_zone',
+  name: 'Ground zone',
+  description:
+    'A lasting area laid across floor tiles in line of sight of its center, clipped by stone walls and closed doors. ' +
+    'Each active turn it acts on living allies, foes, or both within its reach before fading away; vacated floors ' +
+    'freeze until the party returns. Zones of different kinds stack freely, while overlapping zones of the same kind ' +
+    'apply only their longest-lasting instance.',
+  hint: 'Lingering ground touched by steel or spell, blessing allies or burning foes each turn.',
+  tags: ['zone'],
+  glyph: { ch: '~', color: '#4ad295' },
+});

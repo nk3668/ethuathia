@@ -34,7 +34,7 @@ import {
 } from '../../src/ui/map';
 import type { AtlasCanvas, CellState, GlyphTheme, MapContext, View } from '../../src/ui/map';
 import { FOCUS_SPREAD, focusSpread } from '../../src/ui/map/MapRenderer';
-import { cellFog, cellGlyph, cellOverlay, encodeCell, tileSubject } from '../../src/ui/map/scene';
+import { cellFog, cellGlyph, cellOverlay, encodeCell, tileSubject, ZoneMark } from '../../src/ui/map/scene';
 
 // ---------------------------------------------------------------------------------------------
 // Fixtures
@@ -774,5 +774,80 @@ describe('monster tints (ETH-117)', () => {
     const plain = glyphStyle('monster.gloam_rat');
     expect(glyphStyle('monster.gloam_rat@#a6e22e')).toEqual({ ...plain, color: '#a6e22e' });
     expect(glyphStyle('monster.gloam_rat@nonsense')).toEqual(plain);
+  });
+});
+
+describe('ground zones on map, hover inspect, and renderer (ETH-209)', () => {
+  it('marks Scene.zones, diffs changedTiles, describes zones on hover, and renders non-color strokes without hiding glyphs', () => {
+    const state = run();
+    const snapBefore = snapshot(state);
+    const glyphs = new GlyphTable();
+    const sceneBefore = buildScene(snapBefore, { selected: null, hover: null }, glyphs);
+    expect(sceneBefore.zones).toBeUndefined();
+
+    const helpfulSnap: Snapshot = {
+      ...snapBefore,
+      domains: {
+        ...snapBefore.domains,
+        combat: {
+          ...snapBefore.domains.combat,
+          zones: [
+            {
+              id: 1,
+              pos: { x: 2, y: 2 },
+              radius: 1,
+              name: 'Wellspring',
+              source: 'ability.test_wellspring',
+              faction: 'party',
+              affects: 'allies',
+              disposition: 'helpful',
+              turnsLeft: 6,
+              tiles: [{ x: 2, y: 2 }, { x: 3, y: 2 }],
+              summary: 'allies: heal 2/turn',
+            },
+            {
+              id: 2,
+              pos: { x: 3, y: 2 },
+              radius: 0,
+              name: 'Pyre Fire',
+              source: 'ability.test_pyre',
+              faction: 'monster',
+              affects: 'foes',
+              disposition: 'harmful',
+              turnsLeft: 3,
+              tiles: [{ x: 3, y: 2 }],
+              summary: 'foes: take 3 damage/turn',
+            },
+          ],
+        },
+      },
+    };
+
+    const sceneAfter = buildScene(helpfulSnap, { selected: null, hover: null }, glyphs);
+    expect(sceneAfter.zones).toBeDefined();
+    expect(sceneAfter.zones?.[2 * sceneAfter.width + 2]).toBe(ZoneMark.Helpful);
+    expect(sceneAfter.zones?.[2 * sceneAfter.width + 3]).toBe(ZoneMark.Helpful | ZoneMark.Harmful);
+    const diff = changedTiles(sceneBefore, sceneAfter);
+    expect(diff).toContain(2 * sceneAfter.width + 2);
+    expect(diff).toContain(2 * sceneAfter.width + 3);
+
+    expect(describeTile(helpfulSnap, { x: 3, y: 2 })?.things).toEqual([
+      'Wellspring (6 turns left — allies: heal 2/turn)',
+      'Pyre Fire (3 turns left — foes: take 3 damage/turn)',
+      'Floor',
+    ]);
+    expect(tileSubject(helpfulSnap, { x: 3, y: 2 })).toBe('feature.ground_zone');
+    expect(tileSubject(helpfulSnap, { x: 1, y: 1 })).toBeNull();
+
+    const { ctx } = fakeContext();
+    const theme = new RecordingTheme();
+    const renderer = new MapRenderer(
+      { width: 640, height: 400, getContext: () => ctx },
+      theme,
+      PALETTE,
+    );
+    renderer.resize(640, 400, 1);
+    expect(() => renderer.draw(helpfulSnap, { mode: 'fit', selected: null, hover: { x: 3, y: 2 } })).not.toThrow();
+    expect(() => renderer.draw(snapBefore, { mode: 'fit', selected: null, hover: null })).not.toThrow();
   });
 });

@@ -22,7 +22,7 @@ import type { ContentKind } from './kind';
 import { defShape, positiveInt } from './schema';
 
 /** Who a cast ability aims at; see `AbilityDef.target`. */
-export const ABILITY_TARGETS = ['self', 'ally', 'alliesAround', 'enemy', 'enemiesAround'] as const;
+export const ABILITY_TARGETS = ['self', 'ally', 'alliesAround', 'enemy', 'enemiesAround', 'tile'] as const;
 export type AbilityTarget = (typeof ABILITY_TARGETS)[number];
 
 /** Events a triggered ability fires on. */
@@ -173,11 +173,13 @@ export function abilityProblems(def: AbilityDef): string[] {
     if (target === 'self' || target === 'alliesAround' || target === 'enemiesAround') {
       if (def.range !== undefined && def.range !== 0 && target === 'self') problems.push('a self ability has no range');
     }
-    if ((target === 'ally' || target === 'enemy') && def.range === undefined) problems.push(`${target} needs a range`);
+    if ((target === 'ally' || target === 'enemy' || target === 'tile') && def.range === undefined) problems.push(`${target} needs a range`);
     if (def.notSelf === true && target !== 'ally') problems.push('notSelf is only for ally');
     if (target === 'alliesAround' || target === 'enemiesAround') {
       if (def.radius === undefined || def.radius < 1) problems.push(`${target} needs a radius of 1 or more`);
-    } else if (def.radius !== undefined && target !== 'enemy') problems.push('radius is only for area targets and enemy');
+    } else if (target === 'tile') {
+      if (def.radius === undefined || def.radius < 0) problems.push('tile needs a radius of 0 or more');
+    } else if (def.radius !== undefined && target !== 'enemy') problems.push('radius is only for area targets, tile and enemy');
     if (def.strike !== undefined && target !== 'enemy') problems.push('a strike needs an enemy target');
     if (def.range === 'weapon' && (target !== 'enemy' || def.strike?.weapon !== 'ranged')) problems.push('range "weapon" needs an enemy target and a ranged strike');
     if (def.strike?.weapon === 'ranged' && def.range !== 'weapon') problems.push('a ranged strike needs range "weapon"');
@@ -189,7 +191,9 @@ export function abilityProblems(def: AbilityDef): string[] {
   def.effects.forEach((e, i) => {
     if (e.when === 'hit' && def.strike === undefined) problems.push(`effects[${i}]: when hit needs a strike`);
     const into = e.scale?.into ?? 'amount';
-    if (into === 'turns' && e.effect.kind !== 'applyStatus' && e.effect.kind !== 'ward') problems.push(`effects[${i}]: turns scaling is for applyStatus and ward`);
+    if (into === 'turns' && e.effect.kind !== 'applyStatus' && e.effect.kind !== 'ward' && e.effect.kind !== 'createZone') {
+      problems.push(`effects[${i}]: turns scaling is for applyStatus, ward and createZone`);
+    }
     if (into === 'potency' && e.effect.kind !== 'applyStatus') problems.push(`effects[${i}]: potency scaling is for applyStatus`);
     if (into === 'amount' && !('amount' in e.effect) && !(e.scale === undefined)) problems.push(`effects[${i}]: ${e.effect.kind} has no amount to scale`);
     if (e.spread !== undefined && !('amount' in e.effect)) problems.push(`effects[${i}]: ${e.effect.kind} has no amount to vary`);

@@ -26,6 +26,7 @@ import type { RewardAmounts } from './run/result';
 import type { ActorEntity, FloorId, RunConfig, RunState } from './state';
 import type { StatsTypes } from './stats';
 import type { BundleSource, DamageInterceptor, EffectHandler, StatProvider, TriggerKindDef } from './stats/types';
+import type { PathPenalty } from './registries';
 
 /** The types one domain contributes. Each domain exports one of these as `<Domain>Types`. */
 export interface DomainShape {
@@ -192,6 +193,8 @@ export interface SimDomain<T extends DomainShape> {
   readonly triggers?: readonly TriggerKindDef[];
   /** Things that may cut a blow down before it drops an ally to 0 HP (`DAMAGE_INTERCEPTORS`, ETH-037). */
   readonly damageInterceptors?: readonly DamageInterceptor[];
+  /** Path-cost penalties applied by `aiPathGrid` (e.g. visible ground hazards, ETH-209). */
+  readonly pathPenalties?: readonly PathPenalty[];
   /** Custom effect interpreters owned by this domain (`EFFECT_HANDLERS`, ETH-044). */
   readonly effectHandlers?: readonly EffectHandler[];
   /**

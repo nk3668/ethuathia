@@ -705,6 +705,31 @@ class lists `abilities` (ids); `AdventurerConfig.abilities` grants more. Each ad
   test, the `combat.abilities` invariant (known ids, cooldowns, `mpClock` below its interval and only
   below max MP).
 
+### Ground zones (ETH-209)
+
+- **Content (`src/content/bundles.ts`, `src/content/abilities.ts`, `src/content/features.ts`):**
+  `createZone` is an `Effect` kind carrying `{ name, radius, turns, affects, effects }` (`ZoneAffects`:
+  `'allies' | 'foes' | 'both'`; `ZoneTickEffect` excludes nested `createZone`). `ABILITY_TARGETS` adds
+  `'tile'` (`range` + `radius >= 0`, no `strike` or `notSelf`). `FEATURE_GROUND_ZONE` (`feature.ground_zone`,
+  `~`) serves as the Codex entry, hover-inspect subject, and log link.
+- **State & lifecycle (`src/sim/combat/zones.ts`):** `CombatState.zones` (`GroundZoneRecord[]`, omitted
+  when empty) and `CombatState.nextZoneId` store active zones; `STATE_VERSION` bumped to `46`. Area is
+  computed via `computeFov` + `sightBlockers` (`!blocksSight`), so walls and closed doors clip zones.
+  Creation emits `zoneCreated` and runs pulse #1 immediately; `combatTurnEnd` (`tickGroundZones`) ticks
+  by elapsed `state.turn` on floors with a living party member (vacated floors freeze; held possession
+  steps do not tick), emitting `zoneExpired` at `0`. Different `(source, faction)` zones stack; same
+  `(floor, pos, source, faction)` refreshes in place; overlapping same-`(source, faction)` zones apply
+  at most once per actor (highest `turnsLeft`, tie-break highest `id`); `MAX_ZONES_PER_FLOOR` is `16`.
+- **AI & rendering (`src/sim/combat/zoneAi.ts`, `src/ui/map/`):** `COMBAT_DOMAIN.pathPenalties` registers
+  `penalizeHarmfulZones` on `AI_PATH_PENALTIES` (`aiPathGrid`) for visible hazards. `BASELINE_RULES` adds
+  `cond.in_harmful_zone → act.leave_zone` (and `habitYields` yields) and
+  `cond.hurt_near_helpful_zone → act.seek_helpful_zone`. `CombatSnapshot.zones` projects only visible
+  tiles (§11.6); `MapRenderer` draws translucent washes and non-color geometric cues (corner ticks,
+  dotted + diagonal corner hatches, dashed perimeter) without hiding glyphs; `describeTile` lists each
+  zone's name, turns left, and summary.
+- **Guards:** `createZone` in `EFFECT_POTENCY_CASES`, `combat.zones` invariant, `feature.ground_zone` in
+  `probesByKind.feature` (`test/ui/codex.test.tsx`), `test/sim/zones.test.ts` (including §11.6 secrecy).
+
 ### Class talents (ETH-088)
 
 Each class has three named trees in `TALENT_TREES` (`src/content/talents.ts`, `talent_tree.*`,
@@ -753,7 +778,7 @@ ETH-075 20 (`ActiveStatus.by` and the killer in `track.deaths`), ETH-121 21
 (`RunConfig.watchRequirements` and the `track.requirements` tracker state), ETH-120 22 (the
 `track.chronicle` tracker state), ETH-115 23 (the stats slice's `runModifiers` and
 `runModifiersAnnounced`), ETH-114 24 (the quests slice's `objectives` and `folded`, and the
-`quests.objectives` tracker state), ETH-117 25 (`monster.overlay`), ETH-019 26 (`intent.goal`), ETH-025 27 (`FloorsState.respawns`, `stirAnnounced`, `lastVacated`), ETH-044 28 (`ItemsState.identifiedTypes`), ETH-094 29 (`floors.observedFountains`), ETH-091 30 (`track.kills.byMonster`), ETH-133 31 (`FloorsConfig.dungeonId`, Danger-scaled floors, variable hidden depth), ETH-134 32 (`MonsterPart.ood`, `monsterSighted.ood`, `oodSighted` chronicle kind), ETH-135 33 (`MonsterPart.groupId`, `homeRoom`, `alert`, `patrol`), and ETH-142 34 (the `track.cursedGear` tracker state and the `identifyTried` item field), then 35 (`ItemsState.heldNotes`), and ETH-147 36 (the `mix` item field: hidden blessing counts in a stack of unidentified potions or scrolls), then ETH-148 37 (`AiMemory.fleeing`, `AiMemory.threats`), ETH-119 38 (`AdventurerPart.recordId` and `track.kills.byActor`), and ETH-184 39 (`track.identified`), then 40 on main, and ETH-162 41 (`AiPart.tactics`, and the `option` tag on `Rule` and `RuleRef`), then ETH-194 42 (`RunConfig.habitSlots`), ETH-037 43 (`AdventurerPart.abilities`, `ActorPart.cooldowns` and `mpClock`), and ETH-088 44 (`AdventurerPart.talents`, `AdventurerPart.masteryOverflow`).
+`quests.objectives` tracker state), ETH-117 25 (`monster.overlay`), ETH-019 26 (`intent.goal`), ETH-025 27 (`FloorsState.respawns`, `stirAnnounced`, `lastVacated`), ETH-044 28 (`ItemsState.identifiedTypes`), ETH-094 29 (`floors.observedFountains`), ETH-091 30 (`track.kills.byMonster`), ETH-133 31 (`FloorsConfig.dungeonId`, Danger-scaled floors, variable hidden depth), ETH-134 32 (`MonsterPart.ood`, `monsterSighted.ood`, `oodSighted` chronicle kind), ETH-135 33 (`MonsterPart.groupId`, `homeRoom`, `alert`, `patrol`), and ETH-142 34 (the `track.cursedGear` tracker state and the `identifyTried` item field), then 35 (`ItemsState.heldNotes`), and ETH-147 36 (the `mix` item field: hidden blessing counts in a stack of unidentified potions or scrolls), then ETH-148 37 (`AiMemory.fleeing`, `AiMemory.threats`), ETH-119 38 (`AdventurerPart.recordId` and `track.kills.byActor`), and ETH-184 39 (`track.identified`), then 40 on main, and ETH-162 41 (`AiPart.tactics`, and the `option` tag on `Rule` and `RuleRef`), then ETH-194 42 (`RunConfig.habitSlots`), ETH-037 43 (`AdventurerPart.abilities`, `ActorPart.cooldowns` and `mpClock`), ETH-088 44 (`AdventurerPart.talents`, `AdventurerPart.masteryOverflow`), ETH-179 45 (`CombatState.corpses`), and ETH-209 46 (`CombatState.zones`, `CombatState.nextZoneId`).
 
 ### Contracts in the run (ETH-024)
 

@@ -27,11 +27,16 @@ export interface Modifier {
 /** Who an effect lands on: the bundle's holder (default), or the other party to the event. */
 export type EffectTarget = 'self' | 'other';
 
-/**
- * One effect. The sim's interpreter (`runEffect` in `src/sim/stats/effects.ts`) has one case per
- * `kind`; a new kind is one member here, one schema option below and one case there.
- */
-export type Effect =
+/** Who a ground zone acts on relative to its creator's faction (`ETH-209`). */
+export const ZONE_AFFECTS = ['allies', 'foes', 'both'] as const;
+export type ZoneAffects = (typeof ZONE_AFFECTS)[number];
+
+/** Maximum radius (in tiles) and duration (in turns) for a ground zone. */
+export const MAX_ZONE_RADIUS = 5;
+export const MAX_ZONE_TURNS = 50;
+
+/** Effects that can run each turn on actors standing inside a ground zone. */
+export type ZoneTickEffect =
   /** Restores `amount` HP, never above maximum HP. */
   | { readonly kind: 'heal'; readonly amount: number; readonly to?: EffectTarget }
   /** Removes `amount` HP, never below 0. Death is the combat domain's (ETH-060). */
@@ -62,6 +67,26 @@ export type Effect =
   /** Grants a damage-absorbing Ward (`status.warded`) for `turns` turns, absorbing `amount` damage. */
   | { readonly kind: 'ward'; readonly amount: number; readonly turns: number; readonly to?: EffectTarget };
 
+/**
+ * One effect. The sim's interpreter (`runEffect` in `src/sim/stats/effects.ts`) has one case per
+ * `kind`; a new kind is one member here, one schema option below and one case there.
+ */
+export type Effect =
+  | ZoneTickEffect
+  /**
+   * Places a lasting ground zone (`ETH-209`) centered at the target tile (or `pos` in `EffectCtx`)
+   * that pulses its `effects` each turn on matching actors within `radius`.
+   */
+  | {
+      readonly kind: 'createZone';
+      readonly name: string;
+      readonly radius: number;
+      readonly turns: number;
+      readonly affects: ZoneAffects;
+      readonly effects: readonly ZoneTickEffect[];
+      readonly to?: EffectTarget;
+    };
+
 export type EffectKind = Effect['kind'];
 
 /** "When `on` happens to the holder, run `effects`." `on` is a trigger kind id (`trigger.*`). */
@@ -87,7 +112,7 @@ export const modifierSchema: z.ZodType<Modifier> = z
   })
   .refine((m) => m.op !== 'mul' || m.value >= 0, { message: 'a mul modifier must not be negative', path: ['value'] });
 
-export const effectSchema: z.ZodType<Effect> = z.discriminatedUnion('kind', [
+const zoneTickEffectOptions = [
   z.strictObject({ kind: z.literal('heal'), amount: positiveInt, to: targetSchema }),
   z.strictObject({ kind: z.literal('damage'), amount: positiveInt, to: targetSchema }),
   z.strictObject({
@@ -114,6 +139,21 @@ export const effectSchema: z.ZodType<Effect> = z.discriminatedUnion('kind', [
     turns: positiveInt,
     to: targetSchema,
   }),
+] as const;
+
+export const zoneTickEffectSchema: z.ZodType<ZoneTickEffect> = z.discriminatedUnion('kind', [...zoneTickEffectOptions]);
+
+export const effectSchema: z.ZodType<Effect> = z.discriminatedUnion('kind', [
+  ...zoneTickEffectOptions,
+  z.strictObject({
+    kind: z.literal('createZone'),
+    name: z.string().min(1),
+    radius: z.number().int('must be a whole number').min(0, 'must be at least 0').max(MAX_ZONE_RADIUS, `must be at most ${MAX_ZONE_RADIUS}`),
+    turns: positiveInt.max(MAX_ZONE_TURNS, `must be at most ${MAX_ZONE_TURNS}`),
+    affects: z.enum(ZONE_AFFECTS),
+    effects: z.array(zoneTickEffectSchema).min(1, 'must have at least one effect'),
+    to: targetSchema,
+  }),
 ]);
 
 export const triggerSchema: z.ZodType<Trigger> = z.strictObject({
@@ -132,6 +172,7 @@ export function effectRefs(path: string, effects: readonly Effect[] | undefined)
   const refs: ContentRef[] = [];
   effects?.forEach((e, i) => {
     if (e.kind === 'applyStatus') refs.push({ path: `${path}[${i}].status`, kind: 'status', id: e.status });
+    else if (e.kind === 'createZone') refs.push(...effectRefs(`${path}[${i}].effects`, e.effects));
   });
   return refs;
 }

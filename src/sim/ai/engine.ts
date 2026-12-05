@@ -87,6 +87,8 @@ export const BASELINE_RULES: readonly Rule[] = [
   ...ITEMS_BASELINE_URGENT,
   { condition: { id: 'cond.stuck' }, action: { id: 'act.back_off' }, enabled: true },
   { condition: { id: 'cond.fleeing' }, action: { id: 'act.flee' }, enabled: true },
+  // Ground zones (ETH-209): step out of any harmful ground zone.
+  { condition: { id: 'cond.in_harmful_zone' }, action: { id: 'act.leave_zone' }, enabled: true },
   // Ranged weapons (ETH-208): a change of Range pick applies at once, fight or no fight.
   { condition: { id: 'cond.always' }, action: { id: 'act.wield_by_pick' }, enabled: true },
   // Range options (ETH-193): keep the preferred engagement distance while an ally holds the front.
@@ -97,6 +99,8 @@ export const BASELINE_RULES: readonly Rule[] = [
   { condition: { id: 'cond.enemy_visible' }, action: { id: 'act.shoot' }, enabled: true },
   // Combat roles (ETH-040): rush a caster that can bolt you rather than stand under fire.
   { condition: { id: 'cond.in_bolt_range' }, action: { id: 'act.rush_caster' }, enabled: true },
+  // Ground zones (ETH-209): when hurt, step into a nearby helpful zone before seeking corpses or rations.
+  { condition: { id: 'cond.hurt_near_helpful_zone' }, action: { id: 'act.seek_helpful_zone' }, enabled: true },
   // Recovery (ETH-187, ETH-179): hurt with nothing in sight, seek a nearby fresh corpse first, else eat a ration.
   { condition: { id: 'cond.hurt_calm', params: { percent: 85 } }, action: { id: 'act.seek_corpse' }, enabled: true },
   ...ITEMS_BASELINE_RECOVER,

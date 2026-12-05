@@ -7,6 +7,7 @@ import type { Effect, EnchantmentDef, EnchantTarget } from '../../../content';
 import { bundleStatsText } from '../../../sim';
 import type { CodexField } from '../types';
 import { defineCodexRenderer } from '../types';
+import { effectText as statusEffectText } from './status';
 
 function targetLabel(target: EnchantTarget): string {
   if (target === 'weapon') return 'Weapons';
@@ -31,6 +32,8 @@ function effectSummary(effect: Effect): string {
       return `knocks back ${effect.tiles} tiles`;
     case 'ward':
       return `grants Warded (${effect.amount} shield, ${effect.turns} turns)`;
+    case 'createZone':
+      return statusEffectText(effect);
   }
 }
 

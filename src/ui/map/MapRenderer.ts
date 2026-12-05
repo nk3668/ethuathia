@@ -20,7 +20,7 @@ import {
   visibleRange,
 } from './camera';
 import type { CameraMode, View, Viewport } from './camera';
-import { buildScene, cellFog, cellGlyph, cellOverlay, changedTiles, Fog, GlyphTable, Overlay } from './scene';
+import { buildScene, cellFog, cellGlyph, cellOverlay, changedTiles, Fog, GlyphTable, Overlay, ZoneMark } from './scene';
 import type { Scene } from './scene';
 import { parseHex } from './color';
 import type { GlyphTheme, MapContext } from './theme';
@@ -162,7 +162,8 @@ export class MapRenderer {
       ctx.fillRect(0, 0, vw, vh);
       for (let y = range.y0; y < range.y1; y++) {
         for (let x = range.x0; x < range.x1; x++) {
-          this.drawTile(x, y, scene.codes[y * floor.width + x] as number, true);
+          const i = y * floor.width + x;
+          this.drawTile(x, y, scene.codes[i] as number, scene.zones?.[i] ?? 0, true);
           tiles++;
         }
       }
@@ -181,7 +182,7 @@ export class MapRenderer {
       const x = i % floor.width;
       const y = (i - x) / floor.width;
       if (x < range.x0 || x >= range.x1 || y < range.y0 || y >= range.y1) continue;
-      this.drawTile(x, y, scene.codes[i] as number, false);
+      this.drawTile(x, y, scene.codes[i] as number, scene.zones?.[i] ?? 0, false);
       tiles++;
     }
     if (goal) this.drawGoalLine(goal.from, goal.to);
@@ -277,7 +278,7 @@ export class MapRenderer {
     return followView(floor, this.viewport, cellH, this.theme.aspect, target?.pos ?? null, prev);
   }
 
-  private drawTile(x: number, y: number, code: number, cleared: boolean): void {
+  private drawTile(x: number, y: number, code: number, zoneMask: number, cleared: boolean): void {
     const view = this.view as View;
     const ctx = this.ctx;
     const px = view.originX + x * view.cellW;
@@ -291,6 +292,10 @@ export class MapRenderer {
     } else {
       const glyph = this.glyphs.id(cellGlyph(code));
       this.theme.drawCell(ctx, px, py, glyph, fog === Fog.Visible ? 'visible' : 'remembered');
+    }
+
+    if (fog === Fog.Visible && zoneMask !== ZoneMark.None) {
+      this.drawZoneMarks(px, py, view.cellW, view.cellH, zoneMask);
     }
 
     const overlay = cellOverlay(code);
@@ -324,6 +329,62 @@ export class MapRenderer {
       const extra = overlay & Overlay.Possessed ? line * 2 : overlay & Overlay.Selected ? line : 0;
       ctx.strokeRect(px + inset + extra, py + inset + extra, view.cellW - line - 2 * extra, view.cellH - line - 2 * extra);
       ctx.setLineDash([]);
+    }
+  }
+
+  /**
+   * Translucent zone washes plus distinct non-color geometric cues (corner L-ticks for helpful,
+   * diagonal corner ticks + dotted frame for harmful, dashed frame for foe-only) so glyphs stay
+   * readable and color is never the sole indicator (CLAUDE.md §8, ETH-209).
+   */
+  private drawZoneMarks(px: number, py: number, w: number, h: number, mask: number): void {
+    const ctx = this.ctx;
+    const line = Math.max(1, Math.round(this.dpr));
+    const tick = Math.max(2, Math.round(Math.min(w, h) * 0.24));
+    const inset = line / 2;
+    ctx.lineWidth = line;
+
+    if (mask & ZoneMark.Helpful) {
+      ctx.fillStyle = 'rgba(74, 210, 149, 0.16)';
+      ctx.fillRect(px, py, w, h);
+      ctx.strokeStyle = 'rgba(74, 210, 149, 0.72)';
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.moveTo(px + inset, py + tick);
+      ctx.lineTo(px + inset, py + inset);
+      ctx.lineTo(px + tick, py + inset);
+      ctx.moveTo(px + w - tick, py + inset);
+      ctx.lineTo(px + w - inset, py + inset);
+      ctx.lineTo(px + w - inset, py + tick);
+      ctx.moveTo(px + inset, py + h - tick);
+      ctx.lineTo(px + inset, py + h - inset);
+      ctx.lineTo(px + tick, py + h - inset);
+      ctx.moveTo(px + w - tick, py + h - inset);
+      ctx.lineTo(px + w - inset, py + h - inset);
+      ctx.lineTo(px + w - inset, py + h - tick);
+      ctx.stroke();
+    }
+    if (mask & ZoneMark.Foes) {
+      ctx.fillStyle = 'rgba(232, 168, 74, 0.16)';
+      ctx.fillRect(px, py, w, h);
+      ctx.strokeStyle = 'rgba(232, 168, 74, 0.75)';
+      ctx.setLineDash([line * 2, line * 2]);
+      ctx.strokeRect(px + inset, py + inset, w - line, h - line);
+      ctx.setLineDash([]);
+    }
+    if (mask & ZoneMark.Harmful) {
+      ctx.fillStyle = 'rgba(232, 93, 74, 0.22)';
+      ctx.fillRect(px, py, w, h);
+      ctx.strokeStyle = 'rgba(232, 93, 74, 0.85)';
+      ctx.setLineDash([line, line * 2]);
+      ctx.strokeRect(px + inset, py + inset, w - line, h - line);
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.moveTo(px + inset, py + tick);
+      ctx.lineTo(px + tick, py + inset);
+      ctx.moveTo(px + w - tick, py + h - inset);
+      ctx.lineTo(px + w - inset, py + h - tick);
+      ctx.stroke();
     }
   }
 }

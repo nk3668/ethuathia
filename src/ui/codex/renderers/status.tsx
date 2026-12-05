@@ -42,6 +42,11 @@ export function effectText(effect: Effect): string {
       return `knocks back ${effect.tiles} tiles`;
     case 'ward':
       return `grants Warded (${effect.amount} shield for ${effect.turns} turns)`;
+    case 'createZone': {
+      const who = effect.affects === 'both' ? 'everyone' : effect.affects;
+      const body = effect.effects.map(effectText).join(', ');
+      return `creates ${effect.name} (radius ${effect.radius}, ${effect.turns} ${effect.turns === 1 ? 'turn' : 'turns'}, ${who}: ${body})`;
+    }
   }
 }
 

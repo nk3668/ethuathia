@@ -476,6 +476,23 @@ describe('exhaustive Effect potency contract (ETH-131)', () => {
         ]);
       }
     },
+    createZone: () => {
+      for (const [potency, expectedTurns] of [[0.5, 4], [1, 8], [1.5, 12]] as const) {
+        const { state, hero, emit } = setup();
+        runEffect(
+          { state, emit, self: hero.id, source: 'test.zone', potency, pos: { x: hero.pos.x, y: hero.pos.y } },
+          {
+            kind: 'createZone',
+            name: 'Test Spring',
+            radius: 1,
+            turns: 8,
+            affects: 'allies',
+            effects: [{ kind: 'heal', amount: 2 }],
+          },
+        );
+        expect(state.domains.combat.zones?.[0]?.turnsLeft, `createZone @ ${potency}`).toBe(expectedTurns);
+      }
+    },
   };
 
   for (const [kind, verify] of Object.entries(EFFECT_POTENCY_CASES)) {

@@ -20,6 +20,7 @@ import type { ActorEntity, RunState } from '../state';
 import { adjacentEnemies, distance, fleeingNow, hpPercent, pathGridFor, visibleEnemies } from './rules';
 import { corpseInReach } from './corpses';
 import { visibleThreats } from './threat';
+import { inHarmfulZone } from './zoneAi';
 
 /** Finisher goes for an enemy at or below this share of its HP, within `FINISHER_RANGE` tiles. */
 export const FINISHER_HP_PERCENT = 35;
@@ -39,6 +40,7 @@ function errandFirst(ctx: AiCtx): boolean {
  * or shedding weight while overloaded.
  */
 export function habitYields(ctx: AiCtx): boolean {
+  if (inHarmfulZone(ctx.state, ctx.actor)) return true;
   if (CONDITIONS.get('cond.overloaded').evaluate(ctx, undefined).ok) return true;
   if (!CONDITIONS.get('cond.needs_healing').evaluate(ctx, undefined).ok) return false;
   return bestByTag(ctx, 'heal') !== null || corpseInReach(ctx.state, ctx.actor);

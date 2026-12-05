@@ -176,10 +176,20 @@ export function checkTalentsWithDefaults(defs: readonly TalentDef[], defaults: R
         if ((grant.strikeDamageAdd !== undefined || grant.strikeDamagePct !== undefined || grant.strikeAccuracyAdd !== undefined || grant.strikeAccuracyPct !== undefined) && ab.strike === undefined) {
           problems.push(`${label(def)}: grants[${i}] strike modifier targets "${abId}", which has no strike`);
         }
-        if ((grant.effectTurnsAdd !== undefined || grant.effectTurnsByRank !== undefined) && !ab.effects.some((e) => e.effect.kind === 'applyStatus' || e.effect.kind === 'ward')) {
+        if (
+          (grant.effectTurnsAdd !== undefined || grant.effectTurnsByRank !== undefined) &&
+          !ab.effects.some((e) => e.effect.kind === 'applyStatus' || e.effect.kind === 'ward' || e.effect.kind === 'createZone')
+        ) {
           problems.push(`${label(def)}: grants[${i}] effectTurns modifier targets "${abId}", which has no duration effect`);
         }
-        if (grant.statusPotencyAdd !== undefined && !ab.effects.some((e) => e.effect.kind === 'applyStatus')) {
+        if (
+          grant.statusPotencyAdd !== undefined &&
+          !ab.effects.some(
+            (e) =>
+              e.effect.kind === 'applyStatus' ||
+              (e.effect.kind === 'createZone' && e.effect.effects.some((z) => z.kind === 'applyStatus')),
+          )
+        ) {
           problems.push(`${label(def)}: grants[${i}].statusPotencyAdd targets "${abId}", which applies no status`);
         }
       }

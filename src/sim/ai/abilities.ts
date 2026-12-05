@@ -12,6 +12,7 @@
  * source, because its tags would give away what it is. The resolver reads only what the party
  * knows, so it answers the same whatever an unidentified item really is.
  */
+import type { Pos } from '../../core';
 import { abilityTagsText, healAmount, isThrown, THROW_RANGE } from '../../content';
 import type { AbilityDef, AbilityTag, ItemDef } from '../../content';
 import { isInstanceTypeKnown } from '../items/identify';
@@ -32,6 +33,8 @@ export interface AbilitySource {
   def: AbilityDef;
   /** The ally or foe a single-target ability is aimed at. */
   target?: Entity;
+  /** The target tile of a `tile` ability (`ETH-209`). */
+  pos?: Pos;
   /** What the tag is worth: HP restored for `heal`, damage for `damage`, else the members affected. */
   power: number;
   reason: string;
@@ -74,14 +77,28 @@ function abilitySources(ctx: AiCtx, tag: AbilityTag, target?: Entity): AbilitySo
   const scope = target ?? ctx.actor;
   const sources: AbilitySource[] = [];
   for (const c of candidatesOf(ctx, tag, scope)) {
-    sources.push({ kind: 'ability', def: c.def, ...(c.primary === undefined ? {} : { target: c.primary }), power: c.power, reason: candidateText(c, tag) });
+    sources.push({
+      kind: 'ability',
+      def: c.def,
+      ...(c.primary === undefined ? {} : { target: c.primary }),
+      ...(c.pos === undefined ? {} : { pos: c.pos }),
+      power: c.power,
+      reason: candidateText(c, tag),
+    });
   }
   return sources.sort((a, b) => b.power - a.power || (a.def.mp ?? 0) - (b.def.mp ?? 0) || a.def.cooldown - b.def.cooldown || (a.def.id < b.def.id ? -1 : 1));
 }
 
 /** The request that uses `source`: a cast, or for an item a `use` on the actor (no `target`) or a `throw` at `target`. */
 export function requestOf(source: TaggedSource, target?: Entity): ActionRequest {
-  if (source.kind === 'ability') return { id: 'cast', ability: source.def.id, ...(source.target === undefined ? {} : { target: source.target.id }) };
+  if (source.kind === 'ability') {
+    return {
+      id: 'cast',
+      ability: source.def.id,
+      ...(source.target === undefined ? {} : { target: source.target.id }),
+      ...(source.pos === undefined ? {} : { pos: { x: source.pos.x, y: source.pos.y } }),
+    };
+  }
   return target === undefined ? { id: 'use', index: source.index } : { id: 'throw', index: source.index, target: target.id };
 }
 
