@@ -89,7 +89,7 @@ export function TacticsPanel({ profile, choices, update }: PreparePanelProps) {
     <div className={tactics.root}>
       <p className={tactics.note}>
         The party&rsquo;s stance and formation, and each adventurer&rsquo;s own picks. Left alone, everyone plays their class&rsquo;s default
-        build. Tactics can be swapped during the run too, in the Tactics tab.
+        tactics. Tactics can be swapped during the run too, in the Tactics tab.
       </p>
       <PartyLoadoutBar
         profile={profile}

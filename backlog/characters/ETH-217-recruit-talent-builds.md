@@ -2,7 +2,7 @@
 id: ETH-217
 title: Talent builds without class defaults - a new slot starts blank and keeps its build, random recruits roll one
 type: feature
-status: pending-review
+status: done
 priority: P2
 milestone: M4
 epic: characters
@@ -94,6 +94,7 @@ The spec gate still applies: the implementation spec goes to Nate before buildin
 - Pairs with CLAUDE.md §4 (Builds) and §7 (Found in the dungeon), updated with this item's creation.
 
 ## Log
+- 2026-12-05: Reviewed and verified by Claude (Opus), after merging main (ETH-212). `npm run check` green (2218 tests). T0 (20 seeds vs origin/main) gave identical state hashes on all 20 seeds. Dev-browser check of the Prepare screen with Training Grounds owned and Vanguard at Mastery 12: a chosen slot shows "Talents 0/12 (12 unspent)" and starts blank; random slots read "Talents rolled when you descend"; on Descend each random recruit rolled exactly 12 points, filling each node to max rank. The Tactics note now says "default tactics". Merged in PR #173; done.
 - 2026-12-05: Built (branch eth-217-recruit-builds). `rollRecruitBuild` and `fullTreeBuild` in `src/content/talentRoll.ts`; default builds removed; random recruits roll at Descend from a `recruit-talents/<slot>` stream and the roll is stored on the new record; `--talents random[:N]` replaces `default[:N]`; Prepare/Talents text, unspent counts and a run summary talents line. No save migration, no `STATE_VERSION` change. T0 against d9bb368: 20/20 state hashes identical. Smoke (20 seeds, party of 4, Training Grounds): `random:40` 100% win, `random:10` 100% win with one stuck-detection run. `npm run check` passes (177 files, 2188 tests).
 - 2026-12-05: Nate approved the spec with two changes: no save migration (reverses decided point 1), and the roll allocates per node (the RNG picks a node, which is filled to max rank before the next is picked).
 - 2026-12-05: Started. Implementation spec written for Nate's review (spec gate); no code yet.
