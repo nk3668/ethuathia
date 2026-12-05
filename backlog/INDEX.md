@@ -183,7 +183,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-154](adventurer-ai/ETH-154-smarter-escape-direction.md) | Smarter escape direction: flee toward allies, stairs or home instead of just away | adventurer-ai | M3 | P2 | done | M |
 | [ETH-195](behavior-rules/ETH-195-controller-role.md) | Controller role and Softens targets habit, with a stun status and the first control and debuff sources | behavior-rules | M3 | P2 | done | M |
 | [ETH-208](combat-items/ETH-208-ranged-weapons.md) | Ranged weapons - slings and bows in the main hand, and a shot the Back line uses from the first floor | combat-items | M4 | P1 | done | M |
-| [ETH-035](characters/ETH-035-proficiencies-aptitudes.md) | Class equipment proficiencies and race aptitudes | characters | M4 | P2 | idea | M |
+| [ETH-035](characters/ETH-035-proficiencies-aptitudes.md) | Class equipment proficiencies and race aptitudes | characters | M4 | P2 | pending-review | M |
 | [ETH-037](characters/ETH-037-class-signature-abilities.md) | Ability engine - class abilities with targeting, cooldowns, MP and use-when conditions | characters | M4 | P2 | done | M |
 | [ETH-038](characters/ETH-038-class-aware-ai-roles.md) | Class fit for tactics - class-only options and bonuses for a good fit | characters | M4 | P2 | idea | M |
 | [ETH-088](characters/ETH-088-class-mastery-trees.md) | Talent tree engine: three trees per class and a build per adventurer | characters | M4 | P2 | done | M |
@@ -201,6 +201,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-205](characters/ETH-205-class-starting-abilities.md) | Starting abilities for the Vanguard, Outrider, Reaver and Lorekeeper | characters | M4 | P2 | idea | M |
 | [ETH-206](characters/ETH-206-ability-bar-possessed-casting.md) | Ability bar on the party card, and casting and throwing while possessed | characters | M4 | P2 | idea | M |
 | [ETH-209](combat-items/ETH-209-ground-zones.md) | Ground zones - lasting effects on floor tiles that act on whoever stands in them | combat-items | M4 | P2 | idea | M |
+| [ETH-211](combat-items/ETH-211-tradeoff-gear.md) | Tradeoff gear: the AI weighs mail and plate, plate joins the loot, the Vanguard kit gets body armor | combat-items | M4 | P2 | idea | M |
 | [ETH-207](town-meta/ETH-207-guild-hall-tier-three.md) | Guild Hall: Field Instructors, and the Training Grounds placement for ETH-088 | town-meta | M4 | P2 | done | S |
 | [ETH-212](ETH-212-m4-merged-pr-review-fixes.md) | M4 review fixes: ETH-208 ranged weapons, ETH-207 Mastery summary and ETH-037 ability engine | none | M4 | P2 | ready | M |
 | [ETH-041](bestiary/ETH-041-named-uniques.md) | Named uniques and bosses | bestiary | M5 | P2 | idea | M |

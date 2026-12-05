@@ -2,8 +2,8 @@
  * Attributes in words (ETH-033), for the Codex renderers and the party card: what each one
  * raises, read from the sim's formula table so the text never drifts from the numbers.
  */
-import { ATTRIBUTE_IDS, attributeDef, expectedGrowth, ITEMS } from '../../content';
-import type { AttributeGrowth, AttributeId } from '../../content';
+import { ATTRIBUTE_IDS, attributeDef, expectedGrowth, GEAR_FAMILIES, GEAR_FAMILY_INFO, ITEMS } from '../../content';
+import type { AttributeGrowth, AttributeId, GearFamily } from '../../content';
 import type { AttributeFormula } from '../../sim';
 import { attributeForPoints, formulasFor, KILL_SHARE_RADIUS, STAT_INFO, XP_PER_DEPTH, XP_PER_THREAT } from '../../sim';
 /** For a floored fractional row, how it rounds in combat: " (rounded in combat: 1 at 18, 2 at 26)". */
@@ -96,4 +96,24 @@ export function kitLine(kit: readonly string[]): string {
 export function signed(value: number): string {
   const rounded = Math.round(value * 1000) / 1000;
   return `${rounded < 0 ? '−' : '+'}${Math.abs(rounded)}`;
+}
+
+/** What the training ladder means, for the tooltips of the class and race Codex fields (ETH-035). */
+export const TRAINING_HINT =
+  'Gear of a family a class is not trained with gives half of each bonus, rounded down (drawbacks stay in full). ' +
+  'A race can make a family harder (poor) or easier (gifted) by one step: Gifted gives full bonuses and +1 Accuracy (weapons) or +1 Evasion (armor), ' +
+  'Trained full bonuses, Untrained half, Unfit none.';
+
+/** "Blades, Blunt weapons, Shields": gear families as a list. */
+export function familyList(families: readonly GearFamily[]): string {
+  return families.map((f) => GEAR_FAMILY_INFO[f].label).join(', ');
+}
+
+/** "Gifted: Heavy armor. Poor: Bows.", or "None" for a race with no aptitudes. */
+export function aptitudeLine(aptitudes: Readonly<Partial<Record<GearFamily, 1 | -1>>> | undefined): string {
+  const list = (want: number) => GEAR_FAMILIES.filter((f) => aptitudes?.[f] === want).map((f) => GEAR_FAMILY_INFO[f].label);
+  const gifted = list(1);
+  const poor = list(-1);
+  const parts = [...(gifted.length > 0 ? [`Gifted: ${gifted.join(', ')}.`] : []), ...(poor.length > 0 ? [`Poor: ${poor.join(', ')}.`] : [])];
+  return parts.length === 0 ? 'None' : parts.join(' ');
 }

@@ -129,7 +129,7 @@ export const ACT_WIELD_BY_PICK = defineRuleAction({
     if (up === null) return null;
     const name = itemName(state, up.item, actor);
     const instead = up.replaces === null ? '' : ` in place of the ${itemName(state, up.replaces, actor)}`;
-    const risk = up.gate === undefined ? '' : `; ${up.gate}`;
+    const risk = `${up.training === undefined ? '' : `; ${up.training}`}${up.gate === undefined ? '' : `; ${up.gate}`}`;
     return { request: { id: 'equip', index: up.index, slot: up.slot }, detail: `taking up the ${name}${instead} (${up.swap ?? ''})${risk}` };
   },
   describe: () => 'take up the weapon my Range pick wants',

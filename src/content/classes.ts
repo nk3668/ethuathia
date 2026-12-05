@@ -11,9 +11,10 @@ import { Registry } from '../core';
 import type { Def } from '../core';
 import { ATTRIBUTE_IDS, attributesSchema } from './attributes';
 import type { AttributeId, Attributes } from './attributes';
-import { gearSlots, isRangedWeapon, isTwoHanded, isUsable, ITEMS } from './items';
+import { gearFamily, GEAR_FAMILIES, gearSlots, isRangedWeapon, isTwoHanded, isUsable, ITEMS } from './items';
 import { isStampId, STAMP_IDS, STAMPS } from './stamps';
 import type { StampId } from './stamps';
+import type { GearFamily } from './itemTypes';
 import type { ContentKind } from './kind';
 import { defShape } from './schema';
 import { NEUTRAL_PICKS, picksProblems, picksRefs, picksSchema, RANGE_BACK_LINE, RANGE_FRONT_LINE, ROLE_HEALER } from './tactics';
@@ -47,6 +48,12 @@ export interface ClassDef extends Def {
   readonly attributes: Attributes;
   /** How each attribute may rise per level (`AttributeGrowth`). */
   readonly growth: AttributeGrowth;
+  /**
+   * The gear families the class is trained in (ETH-035, `src/content/proficiency.ts`): gear of any
+   * other family gives half its bonuses. Gear with no family (helms, boots, jewelry) is for everyone.
+   * Every kit piece must be trained.
+   */
+  readonly proficiencies: readonly GearFamily[];
   /**
    * Item def ids every adventurer of the class starts each run wearing (ETH-176): identified, plain,
    * and marked as kit so they are never sold for Trophies. Each must be gear, and no two may fit
@@ -229,12 +236,44 @@ export function smithyKitProblems(def: Pick<ClassDef, 'kit' | 'kitUpgrade' | 'tr
   return problems;
 }
 
+/** Why a class's kit pieces can't be worn at full strength by it, as problem lines (ETH-035): each must be a family it is trained in. */
+export function proficiencyProblems(def: Pick<ClassDef, 'proficiencies' | 'kit' | 'kitUpgrade' | 'trinket'>): string[] {
+  const ids = [...(def.kit ?? []), ...Object.values(def.kitUpgrade ?? {}), ...(def.trinket === undefined ? [] : [def.trinket])];
+  const problems: string[] = [];
+  for (const id of ids) {
+    if (!ITEMS.has(id)) continue;
+    const family = gearFamily(ITEMS.get(id));
+    if (family !== undefined && !def.proficiencies.includes(family)) problems.push(`kit item "${id}" is a ${family} item, which the class is not trained in`);
+  }
+  return problems;
+}
+
+/**
+ * Gear families that loot can place but no class is trained in (ETH-035), as problem lines: a find nobody
+ * in the guild could ever use at full strength. Looks at every lootable item that has a family. It
+ * spans all classes and all items, so `checkContent` runs it over the registered ones (a per-class
+ * check would trip on a test registry of one class).
+ */
+export function untrainedLootProblems(classes: readonly Pick<ClassDef, 'proficiencies'>[]): string[] {
+  const problems: string[] = [];
+  for (const def of ITEMS.all()) {
+    const family = gearFamily(def);
+    if (family === undefined || def.loot === undefined) continue;
+    if (!classes.some((c) => c.proficiencies.includes(family))) problems.push(`no class is trained in ${family}, the family of lootable item "${def.id}"`);
+  }
+  return problems;
+}
+
 export const CLASS_KIND: ContentKind<ClassDef> = {
   registry: CLASSES,
   schema: z.strictObject({
     ...defShape('class'),
     attributes: attributesSchema,
     growth: growthSchema,
+    proficiencies: z
+      .array(z.enum(GEAR_FAMILIES))
+      .min(1, 'a class is trained in at least one gear family')
+      .refine((l) => new Set(l).size === l.length, 'a family may be listed once'),
     kit: z.array(z.string().min(1)).min(1, 'a kit lists at least one item (leave it out for none)').optional(),
     kitUpgrade: z.strictObject({ weapon: z.string().min(1).optional(), ranged: z.string().min(1).optional(), defense: z.string().min(1).optional() }).optional(),
     trinket: z.string().min(1).optional(),
@@ -256,7 +295,7 @@ export const CLASS_KIND: ContentKind<ClassDef> = {
   ],
   check: (defs) =>
     defs.flatMap((d) =>
-      [...kitProblems(d.kit ?? []), ...suppliesProblems(d.supplies ?? []), ...smithyKitProblems(d), ...(d.tactics === undefined ? [] : picksProblems(d.tactics).map((p) => `tactics: ${p}`))].map(
+      [...kitProblems(d.kit ?? []), ...suppliesProblems(d.supplies ?? []), ...smithyKitProblems(d), ...proficiencyProblems(d), ...(d.tactics === undefined ? [] : picksProblems(d.tactics).map((p) => `tactics: ${p}`))].map(
         (p) => `class "${d.id}": ${p}`,
       ),
     ),
@@ -283,6 +322,7 @@ export const CLASS_VANGUARD = defineClass({
     wits: { min: 1, max: 1, chance: 0.25 },
     grit: { min: 1, max: 2 },
   },
+  proficiencies: ['blade', 'blunt', 'shield', 'light', 'medium', 'heavy'],
   kit: ['item.oak_cudgel', 'item.round_shield'],
   kitUpgrade: { weapon: 'item.flanged_mace', defense: 'item.banded_shield' },
   trinket: 'item.copper_band',
@@ -309,6 +349,7 @@ export const CLASS_OUTRIDER = defineClass({
     grit: { min: 1, max: 1, chance: 0.5 },
   },
   // A shortbow and a knife (ETH-208): the neutral default wields the knife until the player picks Back line or Keep away.
+  proficiencies: ['blade', 'bow', 'sling', 'light'],
   kit: ['item.shortbow', 'item.skinning_knife', 'item.soft_boots'],
   kitUpgrade: { weapon: 'item.trail_dirk', ranged: 'item.recurve_shortbow', defense: 'item.ridge_boots' },
   trinket: 'item.knotwork_pendant',
@@ -336,6 +377,7 @@ export const CLASS_LOREKEEPER = defineClass({
     grit: { min: 1, max: 1, chance: 0.75 },
   },
   // A sling and a staff (ETH-208): Back line wields the sling and keeps the staff for a change of pick.
+  proficiencies: ['staff', 'sling', 'light'],
   kit: ['item.sling', 'item.ashwood_staff', 'item.quilted_jerkin'],
   // Tools of a scholar who would rather keep a fight at a distance (ETH-195): a stun and a slow to throw.
   supplies: ['item.thunderpod', 'item.hobbling_tar'],
@@ -362,6 +404,7 @@ export const CLASS_REAVER = defineClass({
     wits: { min: 1, max: 1, chance: 0.25 },
     grit: { min: 1, max: 1 },
   },
+  proficiencies: ['axe', 'blade', 'blunt', 'light', 'medium'],
   kit: ['item.iron_hatchet', 'item.iron_cap'],
   kitUpgrade: { weapon: 'item.bearded_axe', defense: 'item.brow_helm' },
   trinket: 'item.garnet_signet',

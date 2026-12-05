@@ -82,6 +82,28 @@ export const GEAR_TYPES = [
 ] as const;
 export type GearType = (typeof GEAR_TYPES)[number];
 
+/**
+ * Gear families (ETH-035): the groups classes are trained in and races have aptitudes for. A gear type
+ * names its family in `GearTypeInfo.family`; a type with none (helm, gloves, boots, jewelry) is worn by
+ * everyone. A new weapon type (a crossbow, a javelin) joins a family as content.
+ */
+export const GEAR_FAMILIES = ['blade', 'axe', 'blunt', 'staff', 'sling', 'bow', 'shield', 'light', 'medium', 'heavy'] as const;
+export type GearFamily = (typeof GEAR_FAMILIES)[number];
+
+/** How a family reads: its Codex label (plural, for "not trained with blades"), whether it is a weapon or armor family, and a line of text. */
+export const GEAR_FAMILY_INFO: Readonly<Record<GearFamily, { readonly label: string; readonly kind: 'weapon' | 'armor'; readonly description: string }>> = {
+  blade: { label: 'Blades', kind: 'weapon', description: 'Swords and daggers.' },
+  axe: { label: 'Axes', kind: 'weapon', description: 'Hafted blades that hit hard.' },
+  blunt: { label: 'Blunt weapons', kind: 'weapon', description: 'Maces and clubs.' },
+  staff: { label: 'Staves', kind: 'weapon', description: 'Long shafts of wood.' },
+  sling: { label: 'Slings', kind: 'weapon', description: 'Cords and pouches for hurling stones.' },
+  bow: { label: 'Bows', kind: 'weapon', description: 'Bent wood and string.' },
+  shield: { label: 'Shields', kind: 'armor', description: 'Held in the off hand to turn blows aside.' },
+  light: { label: 'Light armor', kind: 'armor', description: 'Cloth and leather.' },
+  medium: { label: 'Medium armor', kind: 'armor', description: 'Mail and scale.' },
+  heavy: { label: 'Heavy armor', kind: 'armor', description: 'Plate.' },
+};
+
 /** What a base gear type is: its name, the slots it fits and the item category it belongs to. */
 export interface GearTypeInfo {
   readonly label: string;
@@ -89,6 +111,11 @@ export interface GearTypeInfo {
   readonly slots: readonly EquipSlot[];
   readonly category: 'weapon' | 'armor' | 'jewelry';
   readonly description: string;
+  /**
+   * The family a class is trained in and a race has an aptitude for (ETH-035). Left out, everyone
+   * wears the type with no training: helms, gloves, boots and jewelry.
+   */
+  readonly family?: GearFamily;
   /**
    * The attribute a weapon type's damage scales with (ETH-082): swords and daggers Finesse, axes
    * and maces Brawn, staves Wits. Set on every weapon type and nothing else. Wielding one, the
@@ -112,13 +139,14 @@ export interface GearTypeInfo {
 export const UNARMED_ATTRIBUTE: AttributeId = 'brawn';
 
 export const GEAR_TYPE_INFO: Readonly<Record<GearType, GearTypeInfo>> = {
-  sword: { label: 'Sword', slots: ['mainHand'], category: 'weapon', scalesWith: 'finesse', description: 'A straight blade, quick and accurate.' },
-  dagger: { label: 'Dagger', slots: ['mainHand'], category: 'weapon', scalesWith: 'finesse', description: 'A short blade: light and precise, never heavy-hitting.' },
-  axe: { label: 'Axe', slots: ['mainHand'], category: 'weapon', scalesWith: 'brawn', description: 'A hafted blade that hits hard.' },
-  mace: { label: 'Mace', slots: ['mainHand'], category: 'weapon', scalesWith: 'brawn', description: 'A club or flanged head that crushes rather than cuts.' },
-  staff: { label: 'Staff', slots: ['mainHand'], category: 'weapon', scalesWith: 'wits', description: 'A long shaft of wood, good for keeping foes at bay.' },
+  sword: { label: 'Sword', family: 'blade', slots: ['mainHand'], category: 'weapon', scalesWith: 'finesse', description: 'A straight blade, quick and accurate.' },
+  dagger: { label: 'Dagger', family: 'blade', slots: ['mainHand'], category: 'weapon', scalesWith: 'finesse', description: 'A short blade: light and precise, never heavy-hitting.' },
+  axe: { label: 'Axe', family: 'axe', slots: ['mainHand'], category: 'weapon', scalesWith: 'brawn', description: 'A hafted blade that hits hard.' },
+  mace: { label: 'Mace', family: 'blunt', slots: ['mainHand'], category: 'weapon', scalesWith: 'brawn', description: 'A club or flanged head that crushes rather than cuts.' },
+  staff: { label: 'Staff', family: 'staff', slots: ['mainHand'], category: 'weapon', scalesWith: 'wits', description: 'A long shaft of wood, good for keeping foes at bay.' },
   sling: {
     label: 'Sling',
+    family: 'sling',
     slots: ['mainHand'],
     category: 'weapon',
     scalesWith: 'finesse',
@@ -127,6 +155,7 @@ export const GEAR_TYPE_INFO: Readonly<Record<GearType, GearTypeInfo>> = {
   },
   shortbow: {
     label: 'Shortbow',
+    family: 'bow',
     slots: ['mainHand'],
     category: 'weapon',
     scalesWith: 'finesse',
@@ -135,11 +164,11 @@ export const GEAR_TYPE_INFO: Readonly<Record<GearType, GearTypeInfo>> = {
     description:
       'A bow of bent wood: shoots up to 6 tiles; no ammunition. Two-handed, so it takes the off hand as well and no shield is worn with it. Against an adjacent foe it is at −2 accuracy.',
   },
-  shield: { label: 'Shield', slots: ['offHand'], category: 'armor', description: 'Held in the off hand to turn blows aside.' },
+  shield: { label: 'Shield', family: 'shield', slots: ['offHand'], category: 'armor', description: 'Held in the off hand to turn blows aside.' },
   helm: { label: 'Helm', slots: ['head'], category: 'armor', description: 'Protection for the head.' },
-  lightArmor: { label: 'Light armor', slots: ['body'], category: 'armor', description: 'Cloth or leather: a little protection, no hindrance.' },
-  mediumArmor: { label: 'Medium armor', slots: ['body'], category: 'armor', description: 'Mail or scale: real protection, a little less nimble.' },
-  heavyArmor: { label: 'Heavy armor', slots: ['body'], category: 'armor', description: 'Plate: the most protection, at a cost in nimbleness.' },
+  lightArmor: { label: 'Light armor', family: 'light', slots: ['body'], category: 'armor', description: 'Cloth or leather: a little protection, no hindrance.' },
+  mediumArmor: { label: 'Medium armor', family: 'medium', slots: ['body'], category: 'armor', description: 'Mail or scale: real protection, a little less nimble.' },
+  heavyArmor: { label: 'Heavy armor', family: 'heavy', slots: ['body'], category: 'armor', description: 'Plate: the most protection, at a cost in nimbleness.' },
   gloves: { label: 'Gloves', slots: ['hands'], category: 'armor', description: 'A better grip, and some protection for the hands.' },
   boots: { label: 'Boots', slots: ['feet'], category: 'armor', description: 'Sure footing.' },
   amulet: { label: 'Amulet', slots: ['neck'], category: 'jewelry', description: 'Worn at the throat. Small, but often more than it seems.' },
@@ -159,6 +188,11 @@ export interface ItemGear {
 /** How far a ranged weapon shoots, or undefined for anything else (ETH-208). */
 export function weaponRange(def: ItemDef): number | undefined {
   return def.gear === undefined ? undefined : GEAR_TYPE_INFO[def.gear.type].range;
+}
+
+/** The family `def` is trained as (ETH-035), or undefined for gear everyone wears (and for non-gear). */
+export function gearFamily(def: ItemDef): GearFamily | undefined {
+  return def.gear === undefined ? undefined : GEAR_TYPE_INFO[def.gear.type].family;
 }
 
 /** True for a weapon that shoots (a sling, a bow): it has a range. */

@@ -52,6 +52,7 @@ import { SALVAGE_TRACKER, SALVAGE_TRACKER_ID } from './salvage';
 import type { SalvageTrackerState } from './salvage';
 import { propertyProblems } from './properties';
 import { weaponScalingText } from './scaling';
+import { trainingText } from './training';
 import type { InventoryPart, ItemInstance } from './instance';
 import { carryLimit, carryWeight, floorItems, inventoryOf, noticeItems } from './inventory';
 import type { KnownItems } from './inventory';
@@ -70,6 +71,7 @@ export * from './kit';
 export * from './sale';
 export * from './salvage';
 export * from './scaling';
+export * from './training';
 export * from './name';
 export * from './equipment';
 export * from './value';
@@ -173,6 +175,8 @@ export interface ItemView {
   usable: boolean;
   /** For a weapon, how its attribute changes this member's damage (`weaponScalingText`, ETH-082); absent when it changes nothing. */
   scaling?: string;
+  /** For gear with a family, how well this member is trained with it (`trainingText`, ETH-035); absent for helms, boots and jewelry. */
+  training?: string;
   /** Present when this item's hidden properties are not yet known (ETH-044). */
   unidentified?: true;
   /** Present when this item's base type is still unknown (potions/scrolls/jewelry; ETH-044). */
@@ -191,6 +195,8 @@ export interface WornView {
   value: number;
   /** For a weapon, how its attribute changes the wearer's damage (`weaponScalingText`, ETH-082); absent when it changes nothing. */
   scaling?: string;
+  /** How well the wearer is trained with it (`trainingText`, ETH-035); absent for gear with no family. */
+  training?: string;
   /** Present when the worn item is cursed and cannot be unequipped until uncursed (ETH-044). */
   cursed?: true;
   /** Why the slot is locked, when it is (ETH-142). */
@@ -283,6 +289,12 @@ function scalingField(member: Entity, item: ItemInstance): { scaling?: string } 
   return text === null ? {} : { scaling: text };
 }
 
+/** `{ training }` for a view, when the gear has a family (ETH-035). */
+function trainingField(member: Entity, item: ItemInstance): { training?: string } {
+  const text = trainingText(member, item);
+  return text === null ? {} : { training: text };
+}
+
 /** The snapshot slice. Shares nothing with the state. */
 export function itemsSnapshot({ state, floor }: SnapshotCtx): ItemsSnapshot {
   const members: Record<EntityId, InventoryView> = {};
@@ -303,6 +315,7 @@ export function itemsSnapshot({ state, floor }: SnapshotCtx): ItemsSnapshot {
           // A thrown item is not "used" (the `use` action refuses it), so a possessed player gets no Use button for it.
           usable: isUsable(itemDef(item)) && !isThrown(itemDef(item)),
           ...scalingField(e, item),
+          ...trainingField(e, item),
           ...(identified ? {} : { unidentified: true as const }),
           ...(typeKnown ? {} : { typeUnknown: true as const }),
           ...(note === null ? {} : { stateNote: note }),
@@ -317,6 +330,7 @@ export function itemsSnapshot({ state, floor }: SnapshotCtx): ItemsSnapshot {
           weight: itemWeight(item),
           value: itemValue(state, item),
           ...scalingField(e, item),
+          ...trainingField(e, item),
           ...(isCursed(item) ? { cursed: true as const } : {}),
           ...(isCursed(item) ? { locked: lockedReason(e, slot) as string } : {}),
           ...(note === null ? {} : { stateNote: note }),

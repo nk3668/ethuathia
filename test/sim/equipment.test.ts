@@ -4,6 +4,7 @@
  * clear upgrades (with a trace line). Fixed seeds and hand-built floors.
  */
 import { describe, expect, it } from 'vitest';
+import { CLASS_VANGUARD, defineClass, GEAR_FAMILIES } from '../../src/content';
 import { EQUIP_SLOTS, GEAR_TYPE_INFO, gearSlots, ITEM_KIND, ITEMS } from '../../src/content';
 import {
   bestUpgrade,
@@ -27,7 +28,9 @@ import {
 } from '../../src/sim';
 import type { ActionRequest, ActorEntity, Command, EntityId, RunState, SimEvent } from '../../src/sim';
 
-const HERO = { name: 'Brannoc', classId: 'class.vanguard', raceId: 'race.human' };
+// A Vanguard trained in every gear family, so these tests weigh the gear's own stats (training is `training.test.ts`).
+defineClass({ ...CLASS_VANGUARD, id: 'class.test_trained', name: 'Trained', proficiencies: [...GEAR_FAMILIES] });
+const HERO = { name: 'Brannoc', classId: 'class.test_trained', raceId: 'race.human' };
 const HATCHET = 'item.iron_hatchet';
 const SWORD = 'item.arming_sword';
 const MACE = 'item.flanged_mace';
@@ -133,7 +136,7 @@ describe('equipping', () => {
     expect(hero.inventory.equipped).toEqual({ body: one(MAIL) });
 
     const view = snapshot(state).domains.items.members[hero.id];
-    expect(view?.equipped).toEqual([{ slot: 'body', def: MAIL, name: 'Riveted mail', weight: 14, value: 60 }]);
+    expect(view?.equipped).toEqual([{ slot: 'body', def: MAIL, name: 'Riveted mail', weight: 14, value: 60, training: 'Trained with medium armor: full bonuses (Trained: trained).' }]);
     // Worn gear doesn't count against Carry: only the jerkin in the pack does.
     expect(view?.weight).toBe(10);
 

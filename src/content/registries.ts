@@ -7,7 +7,7 @@ import { ABILITY_KIND } from './abilities';
 import { ATTRIBUTE_KIND } from './attributes';
 import { BOUNTY_KIND } from './bounties';
 import { BUNDLE_KIND } from './bundles';
-import { CLASS_KIND } from './classes';
+import { CLASS_KIND, CLASSES, untrainedLootProblems } from './classes';
 import { CONTRACT_KIND } from './contracts';
 import { DEITY_KIND } from './deities';
 import { DOCTRINE_KIND } from './doctrines';
@@ -113,7 +113,7 @@ export function checkDefHints(kinds: readonly ContentKind[] = CONTENT_KINDS): st
  * content that defs refer to, such as the sim's generation steps.
  */
 export function checkContent(targets: readonly RefTarget[] = []): string[] {
-  return [...checkKinds(CONTENT_KINDS, targets), ...checkDefHints(CONTENT_KINDS)];
+  return [...checkKinds(CONTENT_KINDS, targets), ...checkDefHints(CONTENT_KINDS), ...untrainedLootProblems(CLASSES.all()).map((p) => `class: ${p}`)];
 }
 
 /** Throws a `ContentError` listing every problem with the registered content. */

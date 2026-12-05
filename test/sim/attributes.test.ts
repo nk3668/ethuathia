@@ -31,6 +31,7 @@ const PLAIN = defineClass({
   tags: [],
   attributes: { brawn: 10, finesse: 10, wits: 10, grit: 10 },
   growth: { grit: { min: 1, max: 1 } },
+  proficiencies: ['blade'],
 });
 const ODD = defineClass({
   id: 'class.test_odd',
@@ -39,6 +40,7 @@ const ODD = defineClass({
   tags: [],
   attributes: { brawn: 5, finesse: 15, wits: 20, grit: 7 },
   growth: { wits: { min: 1, max: 1 } },
+  proficiencies: ['blade'],
 });
 
 const ROOM = ['#######', '#@....#', '#.....#', '#######'];
