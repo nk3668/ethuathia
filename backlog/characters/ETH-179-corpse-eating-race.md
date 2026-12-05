@@ -2,7 +2,7 @@
 id: ETH-179
 title: A woodland race that heals by consuming the fallen but can't drink healing potions
 type: content
-status: pending-review
+status: done
 priority: P2
 milestone: M4
 epic: characters
@@ -10,7 +10,7 @@ size: M
 depends_on: [ETH-160, ETH-035]
 assignee: antigravity
 created: 2026-11-24
-updated: 2026-12-04
+updated: 2026-12-05
 ---
 
 ## Summary
@@ -149,3 +149,4 @@ The Ossuary does not exist in M4, so the unlock sits in the **Guild Hall** (`fou
 - 2026-12-04: Spec approved by Nate; starting implementation.
 - 2026-12-04: Built Briarfolk (`race.briarfolk`), `RaceDef.traits`, Guild Hall Tier II unlock `upgrade.briarfolk_recruitment`, `CombatState.corpses` (`STATE_VERSION` 44 → 45), `consumeCorpse` action (`V` possessed keybind), §11.6 secrecy-safe healing-potion block, baseline/Healer/habit AI rules, Codex/Prepare/map/log UI, and `test/sim/corpses.test.ts`. Verified: `npm run check` green (175 files, 2172 tests); T0 identity vs `origin/main` (`dac563a`, pre-version-bump at `4f0a751`) showed delta 0 across all gameplay metrics (hashes differed only from the 2 new `BASELINE_RULES` shifting `RuleRef.index`; with those 2 rows commented out, 20/20 state hashes matched identically); smoke runs (`--seeds 20 --race briarfolk`: 11 victory / 9 wipe, 55.0% win rate, mean depth 7.0; `--party 4 --recruits --upgrades upgrade.briarfolk_recruitment!`: 16 victory / 2 wipe / 2 cap, 80.0% win rate, 37 Briarfolk fielded); `npm run build` clean; 200-seed default soak passed 198/200 (0 throws/invariant/roundtrip failures; seeds 68 and 120 failed identically on `origin/main` with 22 and 7 stuck events respectively) plus 20 Briarfolk soak seeds × 500 turns with 0 invariant/round-trip failures. Status `pending-review`.
 - 2026-12-04: Addressed PR #167 review feedback: moved corpse decay into `combatTurnEnd` keyed by elapsed `state.turn` (`lastTurn`) so held possession steps never decay corpses and multi-member parties decay once per turn; preserved `proper` names on `CorpseRecord`/`CorpseView`/`corpseConsumed` and `COMBAT_LOG_TEXT.corpseConsumed`; moved `CORPSE_DECAY_TURNS` to `src/content/features.ts`; gated `act.seek_corpse` on party `seen`/visible corpses (§11.6); added regression tests (`npm run check`: 175 files, 2174 tests; T0 0 delta; `--race briarfolk`: 50.0% win rate).
+- 2026-12-05: Re-verified at ad2603e by Claude (npm run check: 175 files, 2174 tests; T0 vs origin/main: every metric delta 0, hashes differ only from the 2 new baseline rows). Merged on Nate's word. Done.
