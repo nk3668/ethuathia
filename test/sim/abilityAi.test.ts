@@ -19,6 +19,9 @@ import {
   spawnMonster,
 } from '../../src/sim';
 import type { ActorEntity, AdventurerConfig, AiActor, AiCtx, EntityId, RunState } from '../../src/sim';
+import { withoutClassAbilities } from '../setup/noClassAbilities';
+
+withoutClassAbilities();
 
 const WIDTH = 40;
 const wall = '#'.repeat(WIDTH);

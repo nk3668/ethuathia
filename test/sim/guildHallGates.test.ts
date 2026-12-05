@@ -8,6 +8,9 @@ import { buildRunConfig, defaultRunChoices, newProfile } from '../../src/meta';
 import type { Profile } from '../../src/meta';
 import { checkInvariants, createRun, getEntity, getFloor, getMemory, getStat, isPossessed, runModifierProblems, spawnMonster, step } from '../../src/sim';
 import type { ActorEntity, AiActor, RunConfig, RunState } from '../../src/sim';
+import { withoutClassAbilities } from '../setup/noClassAbilities';
+
+withoutClassAbilities();
 
 const HERO = { name: 'Brannoc', classId: 'class.vanguard', raceId: 'race.human' };
 const W = 90;

@@ -31,6 +31,9 @@ import {
   validateAction,
 } from '../../src/sim';
 import type { ActorEntity, Entity, EntityId, RunConfig, RunState, SimEvent } from '../../src/sim';
+import { withoutClassAbilities } from '../setup/noClassAbilities';
+
+withoutClassAbilities();
 
 const HERO = { name: 'Mira', classId: 'class.vanguard', raceId: 'race.human' };
 

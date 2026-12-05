@@ -7,6 +7,9 @@ import { ABILITY_TAGS, abilityTagsSchema, isUsable, ITEM_KIND, ITEMS, STATUSES }
 import type { AbilityTag } from '../../src/content';
 import { bestByTag, createRun, getEntity, sourcesByTag, spawnMonster } from '../../src/sim';
 import type { ActorEntity, AiActor, AiCtx, EntityId, ItemInstance, RunState } from '../../src/sim';
+import { withoutClassAbilities } from '../setup/noClassAbilities';
+
+withoutClassAbilities();
 
 const HERO = { name: 'Brannoc', classId: 'class.vanguard', raceId: 'race.human' };
 const ROOM = ['#########', '#@......#', '#.......#', '#########'];

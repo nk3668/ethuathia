@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ABILITIES,
   BUILDING_KIND,
   BUILDINGS,
   buildingNodes,
@@ -48,7 +49,7 @@ const stats = { kind: 'stat', has: (id: string) => id === 'hp' };
 function check(nodes: unknown[]): string[] {
   return checkKinds(
     [withDefs(BUILDING_KIND, [hall, other]), withDefs(UPGRADE_KIND, nodes), CLASS_KIND, DEITY_KIND],
-    [stats, ITEMS, TACTICS],
+    [stats, ITEMS, TACTICS, ABILITIES],
   );
 }
 

@@ -28,6 +28,9 @@ import {
   UNREACHABLE,
 } from '../../src/sim';
 import type { ActorEntity, EntityId, Rule, RunState, SimEvent } from '../../src/sim';
+import { withoutClassAbilities } from '../setup/noClassAbilities';
+
+withoutClassAbilities();
 
 const HERO = { name: 'Brannoc', classId: 'class.vanguard', raceId: 'race.human' };
 

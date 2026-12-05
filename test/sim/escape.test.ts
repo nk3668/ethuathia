@@ -6,6 +6,9 @@
 import { describe, expect, it } from 'vitest';
 import { addToInventory, checkInvariants, chooseRule, createRun, FLEE_RELEASE_PERCENT, getEntity, getFloor, getMemory, isWounded, newItem, spawnMonster, step } from '../../src/sim';
 import type { ActorEntity, AiActor, EntityId, RunState, SimEvent } from '../../src/sim';
+import { withoutClassAbilities } from '../setup/noClassAbilities';
+
+withoutClassAbilities();
 
 const HERO = { name: 'Brannoc', classId: 'class.vanguard', raceId: 'race.human' };
 const ALLY = { name: 'Isolde', classId: 'class.vanguard', raceId: 'race.human' };

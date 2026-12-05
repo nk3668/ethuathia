@@ -2,9 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { DUNGEON_OLD_DELVE, ENCHANT_HONED, ENCHANT_KEEN, MONSTER_TEMPLATES, MONSTERS, OMEN_DEEP_SURGE } from '../../src/content';
 import type { AbilityDef, ClassDef, DungeonDef, EnchantmentDef, MonsterDef, MonsterTemplateDef } from '../../src/content';
 import { reachabilityProblems } from '../../tools/content-reachability';
-import { useClassAbilities } from '../setup/noClassAbilities';
-
-useClassAbilities();
 
 const rat = MONSTERS.all()[0] as MonsterDef;
 const shallow: DungeonDef = { ...DUNGEON_OLD_DELVE, depth: { min: 1, max: 1 } };

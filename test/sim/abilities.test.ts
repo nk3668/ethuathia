@@ -24,6 +24,9 @@ import type { ActorEntity, AdventurerConfig, AiActor, EntityId, RunState, SimEve
 import { statValue } from '../../src/sim/stats/getStat';
 import { runEffect } from '../../src/sim/stats/effects';
 import { levelOf } from '../../src/sim/stats/leveling';
+import { withoutClassAbilities } from '../setup/noClassAbilities';
+
+withoutClassAbilities();
 
 const WIDTH = 40;
 const wall = '#'.repeat(WIDTH);
