@@ -29,7 +29,7 @@
  * scaling depends on the wielder, `compareGear` weighs a sword higher for a deft wielder than for
  * a strong one.
  */
-import { baseEnchantmentFor, EQUIP_SLOT_INFO, EQUIP_SLOTS, gearFamily, GEAR_FAMILY_INFO, gearSlots, hasEffectKind, isRangedWeapon, isTwoHanded, ITEM_SCROLL_OF_IDENTIFY, TACTICS } from '../../content';
+import { baseEnchantmentFor, EQUIP_SLOT_INFO, EQUIP_SLOTS, gearFamily, gearSlots, hasEffectKind, isRangedWeapon, isTwoHanded, ITEM_SCROLL_OF_IDENTIFY, TACTICS } from '../../content';
 import type { Bundle, EquipSlot, Modifier } from '../../content';
 import type { Entity, RunState } from '../state';
 import { scaleModifier } from '../stats/getStat';
@@ -43,7 +43,7 @@ import { inventoryOf } from './inventory';
 import { hiddenGearMargin } from './hiddenValue';
 import { itemName } from './name';
 import { propertyBundleParts } from './properties';
-import { itemTraining } from './training';
+import { itemTraining, trainingShortfall } from './training';
 import type { ItemBundle } from './properties';
 
 /** One worn item and its slot. */
@@ -143,7 +143,9 @@ export type GearComparison = 'better' | 'worse' | 'same' | 'mixed';
  * with triggers is always `mixed` (against anything but nothing at all on both sides): the AI
  * can't tell whether a trigger helps. Every stat counts higher as better. Both are weighed as
  * `wearer` would wear them (`gearBundles`), item properties included. When `knownOnly` is true,
- * unidentified hidden properties are ignored so the AI doesn't peek.
+ * unidentified hidden properties are ignored so the AI doesn't peek. `skipTraining` leaves gear
+ * training (ETH-035) out of one side or the other, to weigh an item as if its wearer were trained
+ * while the other side stays as it really is.
  */
 export function compareGear(
   state: RunState,
@@ -151,10 +153,10 @@ export function compareGear(
   a: ItemInstance | null,
   b: ItemInstance | null,
   knownOnly = false,
-  skipTraining = false,
+  skipTraining: { a?: boolean; b?: boolean } = {},
 ): GearComparison {
-  const ta = statTotals(state, wearer, a, knownOnly, skipTraining);
-  const tb = statTotals(state, wearer, b, knownOnly, skipTraining);
+  const ta = statTotals(state, wearer, a, knownOnly, skipTraining.a === true);
+  const tb = statTotals(state, wearer, b, knownOnly, skipTraining.b === true);
   if (ta === null || tb === null) return 'mixed';
   let up = false;
   let down = false;
@@ -254,10 +256,15 @@ export interface UpgradeVerdict {
   slot: EquipSlot | null;
   /** Set when the item is taken up because the Range pick wants its kind of weapon (ETH-208): the pick's name. */
   swap?: string;
-  /** Set when the item is put on although the wearer is not trained with it (ETH-035): "untrained with axes: half its bonuses". */
+  /** Set only when the item is put on (`slot` is set) although the wearer is not trained with it (ETH-035): "untrained with axes: half its bonuses". */
   training?: string;
-  /** Why an item that looks better was held back (a locked slot, an unidentified item not worth the risk, a pending identify). Stable while nothing changes. */
+  /** Why an item that looks better was held back (a locked slot, an unidentified item not worth the risk, a pending identify, training). Stable while nothing changes. */
   held?: string;
+  /**
+   * Set with `held` when the item is held back only because the wearer is not trained with it (ETH-035):
+   * not a temporary hold (a cursed lock, a pending identify), so the item is plain spare gear and may be salvaged.
+   */
+  heldFor?: 'training';
   /** For an unidentified item put on anyway: the numbers it beat. */
   gate?: string;
 }
@@ -337,9 +344,9 @@ export function evaluateUpgrade(state: RunState, entity: Entity, item: ItemInsta
   const untrained = trained !== null && trained.level < 0;
   if (slot === null && untrained && choice === 'compare') {
     const held = untrainedHeld(state, entity, item, slots, empty);
-    if (held !== null) return { slot: null, held };
+    if (held !== null) return { slot: null, held, heldFor: 'training' };
   }
-  const note = untrained ? { training: `${trained.label.charAt(0).toLowerCase()}${trained.label.slice(1)}: ${trained.level === -1 ? 'half its bonuses' : 'no bonuses'}` } : {};
+  const note = untrained && slot !== null ? { training: `${trained.label.charAt(0).toLowerCase()}${trained.label.slice(1)}: ${trained.level === -1 ? 'half its bonuses' : 'no bonuses'}` } : {};
   if (slot === null || isItemIdentified(state, item)) return { slot, ...swap, ...note };
 
   const name = itemName(state, item, entity);
@@ -358,14 +365,15 @@ export function evaluateUpgrade(state: RunState, entity: Entity, item: ItemInsta
 function untrainedHeld(state: RunState, entity: Entity, item: ItemInstance, slots: readonly EquipSlot[], empty: EquipSlot | undefined): string | null {
   const family = gearFamily(itemDef(item));
   if (family === undefined) return null;
-  const rawBetter = (b: ItemInstance | null) => compareGear(state, entity, item, b, true, true) === 'better';
+  // The candidate as if trained, against what the worn item really gives this wearer (its own training applied).
+  const rawBetter = (b: ItemInstance | null) => compareGear(state, entity, item, b, true, { a: true }) === 'better';
   const against = empty !== undefined ? null : (slots.find((s) => rawBetter(equippedIn(entity, s))) ?? undefined);
   if (against === undefined || (empty !== undefined && !rawBetter(null))) return null;
   const worn = against === null ? null : equippedIn(entity, against);
   const name = itemName(state, item, entity);
   const gives = gearStatsText(state, entity, item, true) ?? 'nothing';
   const would = gearStatsText(state, entity, item, true, true) ?? 'nothing';
-  const why = `not trained with ${GEAR_FAMILY_INFO[family].label.toLowerCase()} (the ${name} gives ${gives} here, not ${would})`;
+  const why = `${trainingShortfall(entity, item) ?? 'not trained'}: the ${name} gives ${gives} here, not ${would}`;
   return worn === null ? `leaves the ${name} in the pack: ${why}` : `keeps its ${itemName(state, worn, entity)}: ${why}`;
 }
 

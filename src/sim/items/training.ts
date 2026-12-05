@@ -50,23 +50,42 @@ export function trainingText(wearer: Entity | undefined, item: ItemInstance): st
   return `${t.label}: ${TRAINING_LEVEL_TEXT[t.level]}${why === '' ? '' : ` (${why})`}.`;
 }
 
-/** Each stat's total positive flat bonus across `bundles` (a bundle's `potency` applied). */
+/**
+ * Why `wearer` gets less than full from `item`, for the AI trace: "untrained with axes (Vanguard: not
+ * trained)" or "unfit with bows (Vanguard: not trained; Stonekin: poor)", or `null` if the wearer is
+ * trained or gifted, or the item has no family.
+ */
+export function trainingShortfall(wearer: Entity | undefined, item: ItemInstance): string | null {
+  const t = itemTraining(wearer, item);
+  const adv = wearer?.adventurer;
+  if (t === null || adv === undefined || t.level >= 0) return null;
+  const why = trainingLevel(adv.classId, adv.raceId, gearFamily(ITEMS.get(item.def))).parts.map((p) => p.label).join('; ');
+  return `${t.label.charAt(0).toLowerCase()}${t.label.slice(1)}${why === '' ? '' : ` (${why})`}`;
+}
+
+/**
+ * Each stat's net flat bonus across `bundles` and the def's own bundle (a bundle's `potency` applied),
+ * for the stats whose net is above zero. Everything adds up first, so a curse or a negative enchantment
+ * on a stat eats into that stat's bonus before the penalty looks at it, and the penalty never takes an
+ * item below what its own net gives. Drawbacks on other stats are not part of it.
+ */
 export function positiveBonuses(bundles: readonly ItemBundle[], def: ItemDef): Map<string, number> {
-  const totals = new Map<string, number>();
+  const net = new Map<string, number>();
   const add = (bundle: Bundle, potency: number): void => {
     for (const m of bundle.modifiers ?? ([] as readonly Modifier[])) {
-      if (m.op !== 'add') continue;
-      const value = m.value * potency;
-      if (value > 0) totals.set(m.stat, (totals.get(m.stat) ?? 0) + value);
+      if (m.op === 'add') net.set(m.stat, (net.get(m.stat) ?? 0) + m.value * potency);
     }
   };
   if (def.bundle !== undefined) add(def.bundle, 1);
   for (const p of bundles) add(p.bundle, p.potency ?? 1);
+  const totals = new Map<string, number>();
+  for (const [stat, value] of net) if (value > 0) totals.set(stat, value);
   return totals;
 }
 
-/** What an untrained or unfit wearer loses from `bonuses`: half of each, rounded up (so half is kept, rounded down), or all of it. */
+/** What an untrained or unfit wearer loses from `bonuses`: half of each, rounded up (so half is kept, rounded down), or all of it. Nothing at level 0 or above. */
 export function trainingPenalty(level: TrainingLevel, bonuses: ReadonlyMap<string, number>): Modifier[] {
+  if (level >= 0) return [];
   const out: Modifier[] = [];
   for (const [stat, total] of bonuses) {
     const lost = level === -2 ? total : total - Math.floor(total / 2);
