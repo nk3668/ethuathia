@@ -42,6 +42,7 @@ import { CONDITIONS, RULE_ACTIONS } from '../../src/sim';
 import type { AdventurerConfig, Rule, RunConfig } from '../../src/sim';
 import { setupTactics } from './tactics';
 import type { TacticsOptions } from './tactics';
+import { setupTalents } from './talents';
 
 /**
  * Party turns a run may take before it is stopped. A lone adventurer takes about 200–300 party
@@ -149,6 +150,8 @@ export interface HeadlessOptions extends TacticsOptions {
   partySize?: number;
   /** Report the per-class breakdown for an explicit mixed party (`--classes`, ETH-165); `recruits` always does. */
   mixed?: boolean;
+  /** Per-member or shared talent build spec (`--talents`, ETH-088). */
+  talents?: string;
 }
 
 /** The contracts a headless run takes on by default (ETH-024): Recover the relic, the Prepare default. */
@@ -262,9 +265,10 @@ export function buildHeadlessConfig(options: HeadlessOptions = {}, seed = 0): Ru
     ? baseParty.map((m) => (m.stamp !== undefined || !CLASSES.has(m.classId) ? m : { ...m, stamp: CLASSES.get(m.classId).stamp }))
     : baseParty;
   const setup = setupTactics(stamped, options, profile);
+  const party = setupTalents(setup.party, options);
 
   const config: RunConfig = {
-    party: setup.party,
+    party,
     contracts: [...contracts],
     ...(setup.tactics === undefined ? {} : { tactics: setup.tactics }),
     ...(setup.habitSlots === undefined ? {} : { habitSlots: setup.habitSlots }),

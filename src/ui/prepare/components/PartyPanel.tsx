@@ -5,7 +5,21 @@
  */
 import { CAPACITY_INFO, gearSlots, isStampId, ITEMS, STAMP_IDS, STAMPS } from '../../../content';
 import type { ClassDef, StampId } from '../../../content';
-import { availableClasses, availableRaces, MAX_PARTY_SIZE, ownsStamps, partySize, RANDOM_PICK, upgradeStartConfig, withOptIns, withoutTactics } from '../../../meta';
+import {
+  availableClasses,
+  availableRaces,
+  effectiveSlotTalents,
+  masteryOf,
+  MAX_PARTY_SIZE,
+  ownsStamps,
+  ownsTalentTrees,
+  partySize,
+  pointsSpent,
+  RANDOM_PICK,
+  upgradeStartConfig,
+  withOptIns,
+  withoutBuild,
+} from '../../../meta';
 import type { RecruitPick } from '../../../meta';
 import { kitIdsFor } from '../../../sim';
 import { Explain } from '../../codex/Explain';
@@ -67,6 +81,15 @@ export function PartyPanel({ profile, choices, update }: PreparePanelProps) {
           const selectedRace = pick.raceId === null ? undefined : races.find((r) => r.id === pick.raceId);
           const effectiveStamp = isStampId(pick.stamp) ? pick.stamp : selectedClass?.stamp;
           const preview = slotAttributePreview(selectedClass, selectedRace, kitText(selectedClass, effectiveStamp));
+          const classMastery = selectedClass === undefined ? undefined : masteryOf(profile, selectedClass.id);
+          const talentCount =
+            selectedClass !== undefined && ownsTalentTrees(profile)
+              ? pointsSpent(effectiveSlotTalents(profile, selectedClass.id, pick.talents))
+              : undefined;
+          const talentParts = [
+            ...(talentCount === undefined ? [] : [`Talents ${talentCount}/${classMastery?.points ?? 0}`]),
+            ...((classMastery?.overflowHp ?? 0) > 0 ? [`+${classMastery?.overflowHp} HP Mastery`] : []),
+          ];
           return (
             <li key={i} className={styles.slot}>
               <span className={styles.slotNumber}>{i + 1}</span>
@@ -75,7 +98,7 @@ export function PartyPanel({ profile, choices, update }: PreparePanelProps) {
                 <select
                   name={`slot-${i}-class`}
                   value={selectedClass?.id ?? RANDOM}
-                  onChange={(e) => setSlot(i, { ...withoutTactics(pick), classId: e.currentTarget.value === RANDOM ? null : e.currentTarget.value })}
+                  onChange={(e) => setSlot(i, { ...withoutBuild(pick), classId: e.currentTarget.value === RANDOM ? null : e.currentTarget.value })}
                 >
                   <option value={RANDOM}>Random</option>
                   {classes.map((c) => (
@@ -133,6 +156,7 @@ export function PartyPanel({ profile, choices, update }: PreparePanelProps) {
               </span>
               <span className={styles.preview} data-random={preview.resolved ? undefined : 'true'}>
                 {preview.text}
+                {talentParts.length > 0 && ` · ${talentParts.join(' · ')}`}
               </span>
             </li>
           );

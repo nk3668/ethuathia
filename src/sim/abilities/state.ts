@@ -4,7 +4,7 @@
  * `resolveAbility` is the one place the numbers of an ability are read through, so talent upgrades
  * (ETH-088) can change them without touching the engine.
  */
-import { ABILITIES } from '../../content';
+import { ABILITIES, TALENTS } from '../../content';
 import type { AbilityDef } from '../../content';
 import { registerInvariant } from '../invariants';
 import type { ActorEntity, Entity, RunState } from '../state';
@@ -26,22 +26,96 @@ export function cooldownLeft(entity: Entity, id: string): number {
   return entity.actor?.cooldowns?.[id] ?? 0;
 }
 
-/** An ability's numbers for one caster, after any modifiers (none yet: ETH-088 adds them here). */
+/** An ability's numbers for one caster, after active talent `abilityMod` adjustments (ETH-088). */
 export interface ResolvedAbility {
   /** Tiles; 0 for self. A ranged-weapon ability has the wielded weapon's range (0 without one). */
   range: number;
   radius: number;
   cooldown: number;
   mp: number;
+  strikeDamageAdd: number;
+  strikeDamagePct: number;
+  strikeAccuracyAdd: number;
+  strikeAccuracyPct: number;
+  effectAmountAdd: number;
+  effectAmountPct: number;
+  effectTurnsAdd: number;
+  statusPotencyAdd: number;
 }
 
 export function resolveAbility(_state: RunState, caster: ActorEntity, def: AbilityDef): ResolvedAbility {
+  let rangeAdd = 0;
+  let radiusAdd = 0;
+  let cooldownAdd = 0;
+  let cooldownPct = 0;
+  let mpAdd = 0;
+  let strikeDamageAdd = 0;
+  let strikeDamagePct = 0;
+  let strikeAccuracyAdd = 0;
+  let strikeAccuracyPct = 0;
+  let effectAmountAdd = 0;
+  let effectAmountPct = 0;
+  let effectTurnsAdd = 0;
+  let statusPotencyAdd = 0;
+
+  for (const [id, rank] of Object.entries(caster.adventurer?.talents ?? {})) {
+    if (rank <= 0 || !TALENTS.has(id)) continue;
+    for (const grant of TALENTS.get(id).grants) {
+      if (grant.kind !== 'abilityMod' || !grant.abilities.includes(def.id)) continue;
+      rangeAdd += (grant.rangeAdd ?? 0) * rank;
+      radiusAdd +=
+        (grant.radiusAdd ?? 0) * rank +
+        (grant.radiusByRank === undefined ? 0 : (grant.radiusByRank[Math.min(rank, grant.radiusByRank.length) - 1] ?? 0));
+      cooldownAdd += (grant.cooldownAdd ?? 0) * rank;
+      cooldownPct += (grant.cooldownPct ?? 0) * rank;
+      mpAdd += (grant.mpAdd ?? 0) * rank;
+      strikeDamageAdd += (grant.strikeDamageAdd ?? 0) * rank;
+      strikeDamagePct += (grant.strikeDamagePct ?? 0) * rank;
+      strikeAccuracyAdd += (grant.strikeAccuracyAdd ?? 0) * rank;
+      strikeAccuracyPct += (grant.strikeAccuracyPct ?? 0) * rank;
+      effectAmountAdd += (grant.effectAmountAdd ?? 0) * rank;
+      effectAmountPct += (grant.effectAmountPct ?? 0) * rank;
+      effectTurnsAdd +=
+        (grant.effectTurnsAdd ?? 0) * rank +
+        (grant.effectTurnsByRank === undefined ? 0 : (grant.effectTurnsByRank[Math.min(rank, grant.effectTurnsByRank.length) - 1] ?? 0));
+      statusPotencyAdd += (grant.statusPotencyAdd ?? 0) * rank;
+    }
+  }
+
+  const baseRange = def.range === 'weapon' ? weaponRangeOf(caster) : (def.range ?? 0);
+  const range =
+    def.range === undefined ? 0 : def.range === 'weapon' && baseRange === 0 ? 0 : Math.max(0, baseRange + rangeAdd);
+  const radius = def.radius === undefined && radiusAdd === 0 ? 0 : Math.max(0, (def.radius ?? 0) + radiusAdd);
   return {
-    range: def.range === 'weapon' ? weaponRangeOf(caster) : (def.range ?? 0),
-    radius: def.radius ?? 0,
-    cooldown: def.cooldown,
-    mp: def.mp ?? 0,
+    range,
+    radius,
+    cooldown: Math.max(1, Math.round((def.cooldown + cooldownAdd) * (1 + cooldownPct / 100))),
+    mp: Math.max(0, (def.mp ?? 0) + mpAdd),
+    strikeDamageAdd,
+    strikeDamagePct,
+    strikeAccuracyAdd,
+    strikeAccuracyPct,
+    effectAmountAdd,
+    effectAmountPct,
+    effectTurnsAdd,
+    statusPotencyAdd,
   };
+}
+
+/** Final strike accuracy and damage bonus options passed to `strikeBlow` and AI damage scoring. */
+export function strikeModifiers(
+  state: RunState,
+  caster: ActorEntity,
+  def: AbilityDef,
+  res: ResolvedAbility,
+): { accuracy: number; damage: number } {
+  const flatAcc = (def.strike?.accuracy ?? 0) + res.strikeAccuracyAdd;
+  const flatDmg = (def.strike?.damage ?? 0) + res.strikeDamageAdd;
+  const pctAcc =
+    res.strikeAccuracyPct === 0 ? 0 : Math.round((statValue(state, caster, 'accuracy') + flatAcc) * (res.strikeAccuracyPct / 100));
+  const pctDmg =
+    res.strikeDamagePct === 0 ? 0 : Math.round((statValue(state, caster, 'damage') + flatDmg) * (res.strikeDamagePct / 100));
+  return { accuracy: flatAcc + pctAcc, damage: flatDmg + pctDmg };
 }
 
 /** Starts `def`'s cooldown on `caster`. */
@@ -64,7 +138,7 @@ registerInvariant('combat.abilities', (state) => {
     const actor = e.actor;
     if (actor === undefined) continue;
     for (const [id, left] of Object.entries(actor.cooldowns ?? {})) {
-      const limit = ABILITIES.has(id) ? ABILITIES.get(id).cooldown : 0;
+      const limit = ABILITIES.has(id) ? resolveAbility(state, e as ActorEntity, ABILITIES.get(id)).cooldown : 0;
       if (owned?.includes(id) !== true) problems.push(`actor ${e.id} has a cooldown for "${id}", which it does not have`);
       else if (!Number.isSafeInteger(left) || left < 1 || left > limit) problems.push(`actor ${e.id} has cooldown ${left} for "${id}" (limit ${limit})`);
     }

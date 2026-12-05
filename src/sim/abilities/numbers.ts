@@ -9,6 +9,7 @@ import type { ActorEntity, RunState } from '../state';
 import { levelOf } from '../stats/leveling';
 import { attributeValue } from '../stats/attributes';
 import { statValue } from '../stats/getStat';
+import type { ResolvedAbility } from './state';
 
 /** The value an effect's scale reads from `caster`. */
 function scaleSource(state: RunState, caster: ActorEntity, from: NonNullable<AbilityEffect['scale']>['from']): number {
@@ -17,20 +18,41 @@ function scaleSource(state: RunState, caster: ActorEntity, from: NonNullable<Abi
   return attributeValue(caster, from);
 }
 
-/** The effect with its scaled number, before any roll (what the AI weighs). At least 1. */
-export function scaledEffect(state: RunState, caster: ActorEntity, entry: AbilityEffect, roll = 0): Effect {
+/** The effect with its scaled and `abilityMod`-adjusted numbers, before any roll (what the AI weighs). At least 1. */
+export function scaledEffect(state: RunState, caster: ActorEntity, entry: AbilityEffect, roll = 0, res?: ResolvedAbility): Effect {
   const { effect, scale } = entry;
   const into = scale?.into ?? 'amount';
-  const base = (effect as unknown as Record<string, number>)[into] ?? 1;
+  const baseInto = (effect as unknown as Record<string, number>)[into] ?? 1;
   const extra = scale === undefined ? 0 : scale.per * scaleSource(state, caster, scale.from);
-  const raw = base + extra + roll;
-  const value = Math.max(1, scale?.round === 'round' ? Math.round(raw) : Math.floor(raw + 1e-9));
-  if (scale === undefined && roll === 0) return effect;
-  return { ...effect, [into]: value } as Effect;
+  const rawInto = baseInto + extra + roll;
+  const scaledInto = scale === undefined && roll === 0 ? baseInto : Math.max(1, scale?.round === 'round' ? Math.round(rawInto) : Math.floor(rawInto + 1e-9));
+
+  const amtAdd = res?.effectAmountAdd ?? 0;
+  const amtPct = res?.effectAmountPct ?? 0;
+  const turnsAdd = res?.effectTurnsAdd ?? 0;
+  const potencyAdd = res?.statusPotencyAdd ?? 0;
+  const hasResMods = amtAdd !== 0 || amtPct !== 0 || turnsAdd !== 0 || potencyAdd !== 0;
+
+  if (scale === undefined && roll === 0 && !hasResMods) return effect;
+
+  const out: Record<string, unknown> = { ...effect };
+  if ('amount' in effect) {
+    const baseAmt = into === 'amount' ? scaledInto : effect.amount;
+    out.amount = Math.max(1, Math.round((baseAmt + amtAdd) * (1 + amtPct / 100)));
+  }
+  if ('turns' in effect) {
+    const baseTurns = into === 'turns' ? scaledInto : effect.turns;
+    out.turns = Math.max(1, baseTurns + turnsAdd);
+  }
+  if (effect.kind === 'applyStatus' && (into === 'potency' || potencyAdd !== 0 || effect.potency !== undefined)) {
+    const basePotency = into === 'potency' ? scaledInto : (effect.potency ?? 1);
+    out.potency = Math.max(0.1, Number((basePotency + potencyAdd).toFixed(4)));
+  }
+  return out as unknown as Effect;
 }
 
 /** The effect with its numbers worked out for one cast, rolling `spread` once from the combat stream. */
-export function rolledEffect(state: RunState, caster: ActorEntity, entry: AbilityEffect): Effect {
+export function rolledEffect(state: RunState, caster: ActorEntity, entry: AbilityEffect, res?: ResolvedAbility): Effect {
   const roll = entry.spread === undefined ? 0 : new Rng(state.rng.combat).int(-entry.spread, entry.spread);
-  return scaledEffect(state, caster, entry, roll);
+  return scaledEffect(state, caster, entry, roll, res);
 }
