@@ -202,6 +202,23 @@ describe('log text', () => {
     expect(describeEvent(surgedMany, () => '').text).toBe('3 deep creatures surge onto floor 2.');
   });
 
+  it('words corpseConsumed and potionIneffective without leaking secrets (ETH-179)', () => {
+    const at = { turn: 5, floor: 'd1', pos: { x: 2, y: 2 } };
+    const consumed = describeEvent(
+      { type: 'corpseConsumed', ...at, actor: 1, monsterDef: 'monster.gloam_rat', monsterName: 'Gloam rat', healed: 5, hp: 15, maxHp: 20 },
+      () => 'Syl',
+    );
+    expect(consumed.text).toBe('Syl consumes the gloam rat’s remains, restoring 5 HP.');
+    expect(consumed.parts).toEqual(['Syl consumes the ', { ref: 'monster.gloam_rat', label: 'gloam rat' }, '’s remains, restoring 5 HP.']);
+
+    const soured = describeEvent(
+      { type: 'potionIneffective', ...at, actor: 1, item: 'item.mending_draught' },
+      () => 'Syl',
+    );
+    expect(soured.text).toBe('Syl tastes Mending draught, but it turns sour and has no effect.');
+    expect(soured.parts).toEqual(['Syl tastes ', { ref: 'item.mending_draught', label: undefined }, ', but it turns sour and has no effect.']);
+  });
+
   it('mentions the first floor type in runStarted when present and omits it for hand-built floors (ETH-079)', () => {
     type RunStartedEvent = Extract<SimEvent, { type: 'runStarted' }>;
     const party = [{ actor: 1, name: 'Mira', classId: 'class.vanguard', raceId: 'race.human' }];

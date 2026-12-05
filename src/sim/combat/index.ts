@@ -75,6 +75,7 @@ import { STATUS_AI_CONDITIONS, STATUS_AI_RULE_ACTIONS } from './statusAi';
 
 export * from './corpses';
 export * from './death';
+export { habitYields } from './habitRules';
 export * from './encounters';
 export * from './flee';
 export * from './fleeConfig';
