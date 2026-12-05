@@ -2,7 +2,7 @@
 id: ETH-217
 title: Talent builds without class defaults - a new slot starts blank and keeps its build, random recruits roll one
 type: feature
-status: ready
+status: in-progress
 priority: P2
 milestone: M4
 epic: characters
@@ -51,12 +51,54 @@ Nate's answer to Stage 2 question 5 on the M4 class design page ([`docs/design/m
 
 The spec gate still applies: the implementation spec goes to Nate before building, with these three points settled.
 
+## Spec
+**Random build** (`src/content/talentRoll.ts`, pure, exported from `src/content/index.ts`; `Rng` is from `core`):
+`rollRecruitBuild(classId: string, budget: number, rng: Rng): Record<string, number>`.
+1. `limit = clamp(floor(budget), 0, MASTERY_TALENT_CAP)`; `build = {}`; `open` = the class's tree ids (`classTalentTrees`), each equally likely.
+2. While `pointsSpent(build) < limit` and `open` is not empty: `tree = rng.pick(open)`, remove it from `open`, then race it.
+3. Racing a tree, one point at a time: stop if the tree's capstone (`kind: 'capstone'`) is at max rank. Candidates are the tree's nodes where `canSpendPoint(classId, build, id, limit).ok` (this already enforces rank, gates, `requires` and pick-one). None: stop. Keep only the candidates in the deepest row, prefer ones on the capstone's `requires` chain if any are there, `rng.pick` one, `spendPoint`. The first pick in a pick-one row decides the side, so it is random.
+4. A second tree starts only after the first has its capstone or is stuck. With a 40 budget only one capstone fits (20 gate points + 1 capstone + the rest).
+
+**RNG:** `fillParty` (`src/meta/prepare/party.ts`) rolls with `Rng.seeded(seed, 'recruit-talents/' + slot)`, a stream of its own per slot. It is NOT drawn from the `prepare` stream, so class, race and name draws are unchanged. `fillParty` runs inside `buildRunConfig`, which Descend, Start next run, Rematch (same seed) and auto-restart (new seed) all call, so Rematch repeats the roll and it happens at Descend. Budget is `masteryOf(profile, classId).points` when the roll happens. A roll happens only for a random recruit (a slot with no class, or a class the profile no longer allows) when `ownsTalentTrees(profile)` and budget > 0; otherwise nothing, so T0 hashes with Training Grounds unowned don't move.
+
+**Full-tree helper** (same file, for ETH-089): `fullTreeBuild(classId: string, rng: Rng, treeId?: string): Record<string, number>`. It picks a random tree of the class (or `treeId`), picks one side of every `exclusiveGroup` with `rng.pick`, and sets every other node of the tree to its max rank. Capstone included, ignores the guild's Mastery. If the result spends more than 40 or fails `talentBuildProblems`, it throws (a content bug the test also catches for the sample tree).
+
+**Removed:** `defaultTalentBuild`, `classTalentOrder`, `TALENT_DEFAULTS`, `defineTalentDefault` and `checkTalentsWithDefaults` (its default-order legality checks; the rest of `checkTalents` stays), `VANGUARD_DEFAULT_TALENTS` (sample trees stay, nothing else in `vanguardSampleTalents.ts` changes), and their re-exports in `src/meta/talents.ts` and `src/meta/index.ts`. ARCHITECTURE.md §"Class talents" and the ETH-088 file's mentions are updated. Tests that used `defaultTalentBuild` use `rollRecruitBuild` or explicit builds.
+
+**Data and state:** nothing new in run state, so `STATE_VERSION` does not change. `AdventurerConfig.talents` and `AdventurerRecord.talents` already exist. `startRun` stores a random recruit's rolled build on its new record with `setRecordTalents`, so a survivor joins the roster with it and Rematch (which keeps the record) sees the same build.
+`effectiveSlotTalents` and `fillParty`: a chosen-class slot gets `playableTalents(pick.talents)` or `{}`, never a default; a random recruit gets the roll. `startRun`'s `withPicks` is unchanged (a record's build still applies when the slot has no explicit one).
+
+**Save migration:** the envelope `SAVE_VERSION` goes 2 -> 3 (`ENVELOPE_MIGRATIONS[3]` in `save.ts`, next to `refundRemovedNodes`), in a new `src/meta/slices/legacyTalentDefaults.ts`. A slice migration can't do it, because it needs Mastery and the upgrades from other slices. It runs on raw envelope data and: if `upgrade.training_grounds` is in `slices.upgrades.data.owned`, then for each adventurer record that is not `fallen` and has no `talents`, and for each chosen-class (`classId` not null) `prepare.data.choices.party.slots[i]` with no `talents`, it writes the old default, `legacy order prefix of min(budget, 40)` where budget is the class's Mastery points from `slices.mastery.data`. The old Vanguard order is frozen in that file as a plain list of ids (the engine function is gone). A class without a legacy order, or budget 0, is left alone. Nothing is written for random slots (they roll). The result must pass the existing slice schemas, and ids that ETH-200 later removes are dropped by `playableTalents`. The migration runs once, because the version only moves forward.
+
+**Carry-over and unspent display:** a chosen-class slot's `pick.talents` already persists in the `prepare` slice and `withoutBuild` already clears it on class switch; no code change, only tests. `PartyPanel.tsx` slot summary (ETH-212 edits this file too, so touch only this line): chosen slot `Talents 12/17 (5 unspent)`, random slot `Talents rolled at Descend (all N points)`. The Talents panel slot tab for a chosen class with unspent points gets a plain count, `1 · Vanguard (5 unspent)`, with no badge, animation or modal.
+
+**UI text:** `TalentsPanel.tsx` note becomes "Spend each class's Mastery points (up to 40) between runs. A new class starts blank and keeps its build from run to run; points you earn stay unspent until you spend them." Random slot note: "Random recruits roll a build from the guild's Mastery points for their class when you descend." The "Use default" button goes; "Reset build" stays (disabled when 0 spent, "Nothing spent."). `src/ui/tactics/TacticsPanel.tsx`/`src/ui/prepare/components/TacticsPanel.tsx`: only the wording that says a build is the class default talents is fixed; the class default *tactics* text stays. Codex: the Class Mastery entry/tooltip text drops the default-build sentence and says how recruits get theirs. Log: a one-line chronicle entry per random recruit at run start ("Mira rolled Bulwark talents: 12 points, capstone").
+
+**Where the rolled build shows:** the run summary (`src/ui/shell/RunSummary.tsx`, `runSummaryText.ts`) lists each member's talents as "Talents: Bulwark 12, Vanguard 5" (tree names with points; members with none show nothing). It reads the party's final `talents` from the result, with no flag needed, and works for hand-built and rolled builds alike. There is no preview on the Prepare screen, because the roll happens at Descend.
+
+**Harness:** `--talents random[:N]` replaces `default[:N]` in `tools/headless/tacticsArgs.ts` (parser), `tools/headless/talents.ts`, `args.ts` help; `N` is the Mastery level (budget `masteryPoints(N)`, overflow past 40 as before; bare `random` is 40). It rolls per member with `Rng.seeded(runSeed, 'recruit-talents/' + memberIndex)`, so the harness uses the same function and stream as `fillParty`. `none` and explicit lists are unchanged. Using `default` errors with "renamed to random". Docs citing `default:40` (ETH-088 file, ARCHITECTURE.md, DIFFICULTY_PHILOSOPHY.md if any, backlog tree items' smoke lines) are updated.
+
+**Tests:**
+- `test/content/talentRoll.test.ts`: budget never exceeded for 0..40 over many seeds; `talentBuildProblems` empty; budget 21 gives the capstone, 20 does not; deepest open row preferred (every point was in the deepest candidate row at its time, checked by replaying); exactly one side of each pick-one; a second tree starts only after the capstone or a stuck first tree (budget 40 stays in one tree, the rest goes to a second tree when a tree can't take more); same seed same build, different seeds differ; trees are chosen about equally over many seeds; `fullTreeBuild` is legal, has the capstone, one side of each pick-one, each tree is reachable.
+- `test/meta/talents.test.ts`: chosen slot without talents gets none; random recruit gets a roll that spends exactly the Mastery points; Training Grounds unowned gives none; Rematch (same seed) repeats it; a new seed rolls anew; the prepare stream draws (class, race, name) are unchanged with and without Training Grounds.
+- Carry-over: slot talents survive Descend, Rematch, auto-restart and a save/load; class switch clears; new Mastery points stay unspent (budget up, build unchanged); `startRun` stores a recruit's roll on its record.
+- `test/meta/save.test.ts`: v2 save with a default-playing record and chosen slot migrates to the legacy prefix at its budget; fallen record, random slot and non-owner untouched; migration result decodes; a v3 save is not touched again.
+- `test/tools/talents.test.ts`: `random[:N]` parsing, per-member rolls, `default` rejected. Run summary and Talents panel text tests. The content-reachability and §11.6 guards updated for the removed content kinds.
+
+**T0 and smoke plan:** T0 `npm run sim -- --seeds 20 --compare <main base>` with Training Grounds unowned expects 0 hash differences (the roll and the migration can't run; `STATE_VERSION` is unchanged). Smoke: `--upgrades upgrade.training_grounds --talents random:40` and `random:10` with mixed classes (`--classes vanguard,...`, 20 seeds), expecting no invariant errors, a legal build per member, and the run summary/trace line present.
+
+**Open questions for Nate:**
+1. The migration freezes the old Vanguard default order in a legacy file, since the engine function is removed. Only the Vanguard sample trees exist today, so the list is 40 ids. *Recommendation:* do that, and delete the file when saves from before this item no longer matter.
+2. A surviving random recruit keeps the rolled build on the roster record, so a Rematch brings the same build back even if Mastery has grown. *Recommendation:* keep it; the unspent new points then show for the player to spend, as for any chosen slot.
+3. Stuck trees: if a tree's remaining nodes can't take points (a capstone `requires` a node the roll skipped), the roll moves to a new tree early rather than failing. *Recommendation:* accept it, and the roll prefers the capstone's `requires` chain to make it rare.
+
 ## Notes
 - Every tree item (ETH-200 to ETH-204) now smoke-tests with `--talents random:40` instead of a default build, so this item should land before their smoke runs, or they use `--talents` with explicit builds until it does.
 - ETH-146 (the M4 capstone) runs compositions over seeded random builds and reports the spread across builds.
 - Pairs with CLAUDE.md §4 (Builds) and §7 (Found in the dungeon), updated with this item's creation.
 
 ## Log
+- 2026-12-05: Started. Implementation spec written for Nate's review (spec gate); no code yet.
 - 2026-12-05: Nate answered the three spec questions: migrate existing saves, roll at Descend, all trees equally likely. Title reworded for the carry-over rule.
 - 2026-12-05: Nate's follow-up: the blank slate is only for a class newly put in a slot; a slot that keeps its class keeps the last run's talents; new Mastery points stay unspent for the player to use.
 - 2026-12-05: Created from Nate's Stage 2 answers on the M4 class design page (question 5 and its follow-ups: the capstone is included for found adventurers, random builds spend only the guild's Mastery points, capstone first, no preset builds).
