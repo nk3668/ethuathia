@@ -1,6 +1,6 @@
 ---
 id: ETH-217
-title: Talent builds without class defaults - roster adventurers start blank, random recruits roll a build
+title: Talent builds without class defaults - a new slot starts blank and keeps its build, random recruits roll one
 type: feature
 status: ready
 priority: P2
@@ -44,10 +44,12 @@ Nate's answer to Stage 2 question 5 on the M4 class design page ([`docs/design/m
 - [ ] T0 identity check: with Training Grounds unowned, every state hash matches main. Smoke runs: `--upgrades upgrade.training_grounds --talents random:40` and `random:10` with mixed classes
 - [ ] `npm run check` passes
 
-## Open questions for the spec
-1. **Existing saves:** roster adventurers who never set a build played the class default until now. Recommend: a save migration writes the old default build into their record, so nobody silently loses talents. The other option is to leave them blank.
-2. **Roll timing:** roll at Descend, or when the empty slot is shown on Prepare (so the player can look before starting)? Recommend: at Descend, since the recruit doesn't exist before then. The run summary shows what was rolled.
-3. **Tree weighting:** uniform over the class's three trees, or weighted towards the tree that suits the class's default tactics? Recommend: uniform, as Nate asked for random.
+## Decided (Nate, 2026-12-05)
+1. **Existing saves are migrated.** A save migration writes the old class default build into every roster adventurer record, and every chosen-class Prepare slot, that has no build of its own but played the default until now. Do it once, before `defaultTalentBuild` is removed, so nobody silently loses talents. After that, everything follows the carry-over rule.
+2. **The roll happens at Descend** (and at each auto-restart), since the recruit doesn't exist before then. The party card or run summary shows what was rolled.
+3. **Trees are equally likely.** Each of the class's three trees has the same chance, with no weighting towards the default tactics.
+
+The spec gate still applies: the implementation spec goes to Nate before building, with these three points settled.
 
 ## Notes
 - Every tree item (ETH-200 to ETH-204) now smoke-tests with `--talents random:40` instead of a default build, so this item should land before their smoke runs, or they use `--talents` with explicit builds until it does.
@@ -55,5 +57,6 @@ Nate's answer to Stage 2 question 5 on the M4 class design page ([`docs/design/m
 - Pairs with CLAUDE.md §4 (Builds) and §7 (Found in the dungeon), updated with this item's creation.
 
 ## Log
+- 2026-12-05: Nate answered the three spec questions: migrate existing saves, roll at Descend, all trees equally likely. Title reworded for the carry-over rule.
 - 2026-12-05: Nate's follow-up: the blank slate is only for a class newly put in a slot; a slot that keeps its class keeps the last run's talents; new Mastery points stay unspent for the player to use.
 - 2026-12-05: Created from Nate's Stage 2 answers on the M4 class design page (question 5 and its follow-ups: the capstone is included for found adventurers, random builds spend only the guild's Mastery points, capstone first, no preset builds).
