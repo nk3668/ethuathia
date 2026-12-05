@@ -9,7 +9,7 @@ epic: characters
 size: M
 depends_on: [ETH-037, ETH-160]
 created: 2026-12-04
-updated: 2026-12-04
+updated: 2026-12-05
 ---
 
 ## Summary
@@ -44,3 +44,4 @@ Nate (2026-12-04): "Let's make another casting class that has a healing speciali
 - 2026-12-04: Created from Nate's request during M4 planning.
 - 2026-12-04: Nate confirmed the names Mistcaller, Wellspring, Pyre and Undertow. Trees split out to ETH-204.
 - 2026-12-04: M4 plan: a possible fourth Gemini item with ETH-204; until then Claude's. Its starting abilities stay in this item (ETH-205 covers the other four classes).
+- 2026-12-05: Stage 2 decided by Nate: the Mistcaller's trees (ETH-204) are approved as drawn. There is no default talent build: recruits roll theirs (ETH-217). The class still needs its default tactics.

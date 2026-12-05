@@ -9,7 +9,7 @@ epic: characters
 size: M
 depends_on: [ETH-037, ETH-088, ETH-199, ETH-198, ETH-209]
 created: 2026-12-04
-updated: 2026-12-04
+updated: 2026-12-05
 ---
 
 ## Summary
@@ -27,13 +27,15 @@ Nate (2026-12-04): several abilities per class, unlocked through talents, each t
 - [ ] Design reviewed by Nate before building (spec gate), on the M4 class design page ([`docs/design/m4-classes.html`](../../docs/design/m4-classes.html)): every node, ability, number and capstone
 - [ ] Three trees with about 80 points between them. Each tree has 3–4 abilities built on the ability engine (ETH-037) and statuses (ETH-199), plus passive nodes (some with ranks) and a capstone
 - [ ] Every ability declares its ability tags and a use-when condition, so tactics and the baseline AI use it with no new AI code
-- [ ] A default build for random recruits, and a check that the class's default tactics still fit it (ETH-038)
+- [ ] No default build (Stage 2 decision, Nate 2026-12-05): roster adventurers start blank and random recruits roll their build (ETH-217). Check that the class's default tactics (ETH-038) suit at least one of its trees
 - [ ] Codex, tooltip and log text for every node and ability
-- [ ] Sim tests with a fixed seed for each ability's use-when condition. T0 identity check with the trees unowned, plus a smoke run with a full default build
+- [ ] Sim tests with a fixed seed for each ability's use-when condition. T0 identity check with the trees unowned, plus a smoke run with random 40-point builds (ETH-217's harness flag)
 
 ## Notes
 - Names confirmed by Nate (2026-12-04).
 - Balance waits for the M4 capstone (ETH-146).
+- Reuses ETH-200's conditional modifier (Fuel the Blaze) and ETH-201's status removal (Purify, Cleansing Spring). Wellspring needs ground zones (ETH-209).
 
 ## Log
 - 2026-12-04: Created from M4 planning with Nate.
+- 2026-12-05: Stage 2 decided by Nate. The trees are approved as drawn, with numbers as first drafts for ETH-146. There is no default build: ETH-217 rolls recruit builds.

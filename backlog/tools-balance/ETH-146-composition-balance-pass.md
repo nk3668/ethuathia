@@ -7,9 +7,9 @@ priority: P2
 milestone: M4
 epic: tools-balance
 size: M
-depends_on: [ETH-080, ETH-165, ETH-182, ETH-035, ETH-037, ETH-038, ETH-088, ETH-173, ETH-179, ETH-198, ETH-199, ETH-200, ETH-201, ETH-202, ETH-203, ETH-204, ETH-205, ETH-206, ETH-207, ETH-208, ETH-209, ETH-211, ETH-213, ETH-214]
+depends_on: [ETH-080, ETH-165, ETH-182, ETH-035, ETH-037, ETH-038, ETH-088, ETH-173, ETH-179, ETH-198, ETH-199, ETH-200, ETH-201, ETH-202, ETH-203, ETH-204, ETH-205, ETH-206, ETH-207, ETH-208, ETH-209, ETH-211, ETH-213, ETH-214, ETH-217]
 created: 2026-11-23
-updated: 2026-12-04
+updated: 2026-12-05
 ---
 
 ## Summary
@@ -61,7 +61,7 @@ Re-check each once M4's abilities are in; several should be fixed by them.
 
 ## Acceptance criteria
 - [x] The harness can build mixed-class parties and attach tactics per adventurer (ETH-165 Stage 1, #155).
-- [ ] The harness can field a talent build per member (built in ETH-088).
+- [ ] The harness can field a talent build per member (built in ETH-088). There are no class default builds (Nate, 2026-12-05): composition runs use ETH-217's seeded random builds at a set Mastery, and report the spread across builds as well as the mean.
 - [ ] Composition targets above met, or each miss explained and accepted by Nate.
 - [ ] Target tactics margins written down in `docs/DIFFICULTY_PHILOSOPHY.md` and met: the best loadout beats class defaults by the agreed margin, and no loadout is best at every party size.
 - [ ] The habit-slot experiment (1, 2 and 3 slots) is reported to Nate, with the cap and costs he picks.
@@ -77,3 +77,4 @@ Re-check each once M4's abilities are in; several should be fixed by them.
 - 2026-12-04: Depends on every M4 item, including the new class, statuses and talent-tree content.
 - 2026-12-04: Also depends on ETH-205, ETH-206 and ETH-207 (split out of ETH-037 or added in the M4 plan). The per-member talent-build harness flag moved to ETH-088.
 - 2026-12-04: Depends on ETH-213 and ETH-214 (AI faults found in the ETH-205 review): Back line and all-caster parties must play right before their outcomes are judged.
+- 2026-12-05: Depends on ETH-217 (random recruit builds replace class default builds, Stage 2 decision).

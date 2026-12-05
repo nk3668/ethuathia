@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ethuathia M4 classes</title>
 <!--
-  M4 class design page, stage 1 (decided by Nate, 2026-12-04): the review copy for agents and the repo. Open it in any browser.
+  M4 class design page, stages 1 and 2 (decided by Nate, 2026-12-04 and 2026-12-05): the review copy for agents and the repo. Open it in any browser.
   Nate reviews the same page as the claude.ai artifact "Ethuathia M4 classes"; keep the two in sync.
   Offline-only: this copy loads no web fonts, so it falls back to system fonts (CLAUDE.md, offline-only rule).
-  Items that read it: ETH-208, ETH-037, ETH-088, ETH-199, ETH-205, ETH-209 and ETH-200 to ETH-204.
+  Items that read it: ETH-208, ETH-037, ETH-088, ETH-199, ETH-205, ETH-209, ETH-200 to ETH-204, ETH-173, ETH-198 and ETH-217.
 -->
 <style>
 /* VOICE work: a design review Nate reads and answers, like the town-trees page
@@ -112,6 +112,10 @@ td.code { white-space: nowrap; font: 12px var(--mono); color: var(--muted); }
 .node .eff { font-size: 13px; }
 .node .when { font-size: 12px; }
 .note { color: var(--muted); font-size: 13px; }
+.node .needs { font-size: 12px; color: var(--accent); }
+.node .needs b { font-weight: 600; }
+.clshead { display: grid; gap: 4px; margin-bottom: 12px; }
+.clshead .sub { margin-bottom: 0; }
 @media (max-width: 600px) { .gap { grid-template-columns: 1fr; } .gbar, .gscale { grid-template-columns: 6.5em minmax(0, 1fr) 3em; } h1 { font-size: 22px; } }
 @media (max-width: 600px) { .stack thead { display: none; } .stack tr { display: grid; padding-block: 8px; border-bottom: 1px solid var(--border); } .stack td { display: grid; grid-template-columns: 6.5em minmax(0, 1fr); gap: 8px; border: 0; padding: 3px 12px; white-space: normal; } .stack td::before { content: attr(data-l); color: var(--faint); font: 600 12px var(--ui); } }
 </style>
@@ -120,12 +124,18 @@ td.code { white-space: nowrap; font: 12px var(--mono); color: var(--muted); }
 <body>
 <div class="wrap">
   <header>
-    <h1>M4 classes, stage 1: abilities, statuses and the Vanguard's trees</h1>
-    <p class="lede">Reviewed by Nate on 2026-12-04; his answers are under Decided. This page is the design input for ETH-208 (ranged weapons), ETH-037 (ability engine), ETH-205 (starting abilities), ETH-088 (talent engine) and Gemini's ETH-199 (statuses). Every number is a first draft for the M4 capstone (ETH-146) to tune. Stage 2 adds the Outrider, Reaver, Lorekeeper and Mistcaller trees.</p>
+    <h1>M4 classes: abilities, statuses and every class's talent trees</h1>
+    <p class="lede">Stage 1 (abilities, statuses, talent rules and the Vanguard's trees) was reviewed by Nate on 2026-12-04, and his answers are under Decided. Stage 2 (the Outrider, Reaver, Lorekeeper and Mistcaller trees, written against the ability engine and statuses as built in ETH-037 and ETH-199) was reviewed by Nate on 2026-12-05; his answers are at the top. It is the design input for ETH-201 to ETH-204, ETH-173, ETH-198 and ETH-217 (talent builds for recruits). Every number is a first draft for the M4 capstone (ETH-146) to tune.</p>
     <nav class="links" aria-label="Sections">
-      <a href="#decide">Decisions</a><a href="#starting">Starting abilities</a><a href="#ranged">Ranged weapons</a><a href="#rules">Ability rules</a><a href="#statuses">Statuses</a><a href="#talents">Talent rules</a><a href="#vanguard">Vanguard trees</a>
+      <a href="#stage2">Stage 2 decisions</a><a href="#tree-outrider">Outrider trees</a><a href="#tree-reaver">Reaver trees</a><a href="#tree-lorekeeper">Lorekeeper trees</a><a href="#tree-mistcaller">Mistcaller trees</a><a href="#mechanics">New mechanics</a><a href="#decide">Stage 1 decisions</a><a href="#starting">Starting abilities</a><a href="#ranged">Ranged weapons</a><a href="#rules">Ability rules</a><a href="#statuses">Statuses</a><a href="#talents">Talent rules</a><a href="#vanguard">Vanguard trees</a>
     </nav>
   </header>
+
+  <section class="card key" id="stage2" aria-labelledby="stage2-h">
+    <h2 id="stage2-h">Stage 2: decided (Nate, 2026-12-05)</h2>
+    <p class="note">Questions 1–4 went as recommended. Question 5 replaced the per-class default builds with the recruit rules below.</p>
+    <ol id="s2questions"></ol>
+  </section>
 
   <div class="cols">
     <section class="card key" id="decide" aria-labelledby="decide-h">
@@ -193,11 +203,22 @@ td.code { white-space: nowrap; font: 12px var(--mono); color: var(--muted); }
     <div class="trees" id="trees"></div>
   </section>
 
+  <div id="classtrees"></div>
+
+  <section id="mechanics" aria-labelledby="mech-h">
+    <h2 id="mech-h">New mechanics the trees need</h2>
+    <p class="sub">Most nodes are data on the engines as built: an ability is a def, and an upgrade changes an ability's numbers through ETH-037's single resolver. Nodes marked <b>Needs</b> on the trees use one of these. Each is built once, by the first item that needs it, and reused after that.</p>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th>Mechanic</th><th>Used by</th><th>Built in</th></tr></thead>
+      <tbody id="mech-rows"></tbody>
+    </table></div>
+  </section>
+
   <section class="card" aria-labelledby="next-h">
     <h2 id="next-h">After this review</h2>
     <ul>
-      <li>The answers are in ETH-208, ETH-037, ETH-205 and ETH-088, and the status list (with Guarded) is in Gemini’s ETH-199. Each item still writes its implementation spec for Nate before building.</li>
-      <li>Stage 2 (written while the engines are built): the Outrider (Marksman, Pathfinder, Skirmisher), Reaver (Carnage, Bloodrage, Dread), Lorekeeper (Mending with the resurrection capstone, Hexcraft, Insight) and Mistcaller (Wellspring, Pyre, Undertow) trees, in this same form.</li>
+      <li>Stage 1's answers are in ETH-208, ETH-037, ETH-205 and ETH-088 (all but ETH-088 built), and the status list is in ETH-199 (built).</li>
+      <li>Stage 2's answers are in the tree items (ETH-200 to ETH-204), resurrection (ETH-173) the Mistcaller (ETH-198) and ETH-217 (talent builds for recruits). Each still writes its implementation spec for Nate before building, and the mechanics table says which item builds what.</li>
     </ul>
   </section>
 </div>
@@ -327,11 +348,11 @@ const TRULES = [
   'Node kinds: <b>ability</b> (1 point, grants an ability), <b>upgrade</b> (ranks that improve an ability), <b>passive</b> (ranks of small bonuses), <b>capstone</b> (1 point, needs 20 in the tree).',
   'Row 3 of each tree is a pick-one: two nodes, only one can be taken.',
   'Mixing trees is allowed. Builds are free to redo between runs and never during one.',
-  'Random recruits use the class default build at the guild’s Mastery level, spent along a fixed path.',
+  'There are no default builds. Roster adventurers start blank for the player to fill; random recruits roll a build within the guild’s Mastery points, capstone first; a lost adventurer found below gets one random tree in full (Stage 2 decisions, ETH-217).',
 ];
 const GATES = [0, 4, 8, 13, 20];
 const TREE_MAX = 27;
-const VANGUARD_BUILD = 'Default build for random recruits: Bulwark to its capstone (21 points), then 19 in Breaker (rows 1–3 and Breaker’s Rhythm). The class default tactics (Tank · Front line · Protect allies) fit it as they are.';
+const VANGUARD_BUILD = 'The class default tactics (Tank · Front line · Protect allies) suit Bulwark best, but no build is preset: recruits roll theirs (Stage 2 decisions).';
 const TREES = [
   { name: 'Bulwark', theme: 'Holding the front: draw blows, take them, cover allies.', nodes: [
     { row: 1, kind: 'ability', name: 'Taunt', tags: ['control'], facts: 'radius 2 · cd 12', eff: 'Foes within 2 that can see the Vanguard are Taunted for 3 turns.', when: 'a foe is hitting an ally below 60%, or 2+ foes are next to allies' },
@@ -379,6 +400,229 @@ const TREES = [
   ]},
 ];
 
+const S2_QUESTIONS = [
+  ['The four classes’ trees are approved as drawn.', 'Twelve trees in the Vanguard’s form: 23–27 points each, 3–4 abilities including the capstone, a pick-one in row 3. Every number is a first draft for ETH-146 (ETH-201 to ETH-204).'],
+  ['Insight stays a utility tree.', 'The Lorekeeper’s third tree is MP, item knowledge and support (Clarity, Foresight, Unravel, Moment of Clarity), so it doesn’t blur into the Mistcaller (ETH-203).'],
+  ['One conditional-modifier mechanism, built once.', 'Eleven nodes give a bonus “against a Rooted foe”, “while below half HP” or “with a blade”. ETH-200 (Bully) builds it once in the talent bundles, and the other tree items reuse it.'],
+  ['Call Back: once a floor, with a reagent.', 'The Lorekeeper’s resurrection capstone revives a fallen ally on the same floor at a third of their HP, for 12 MP and a reagent bought in town or found below. ETH-173 sets the reagent and the price.'],
+  ['No default builds: how each kind of adventurer gets talents.', '<b>Picked from the roster:</b> a blank slate the player fills on the Prepare screen before the run (an adventurer keeps the build they had). <b>A random recruit</b> filling an empty slot (on Descend or auto-restart): a random build that spends exactly the guild’s Mastery points for the class, never more. It picks a random tree and races to its capstone, spending each point on a random node in the deepest row open to it, then starts another random tree the same way. Pick-one rows are chosen at random. The roll uses the run seed, so Rematch repeats it. <b>A lost adventurer found in the dungeon</b> (§7, M7): one random tree in full, capstone included, whatever the guild’s Mastery. No preset or suggested build per class. Built in ETH-217.'],
+];
+
+const CLASS_TREES = [
+  { id: 'outrider', name: 'Outrider', item: 'ETH-201', starting: 'Field Bandage, Aimed Shot',
+    build: 'Marksman wants the bow in hand, so it fits a Back line pick; ETH-038 settles the Outrider’s default Range.',
+    trees: [
+    { name: 'Marksman', theme: 'The bow: careful shots at range, and foes pinned where they stand.', nodes: [
+      { row: 1, kind: 'ability', name: 'Pinning Shot', tags: ['control', 'ranged'], facts: 'bow’s range · cd 10', eff: 'A shot with the wielded bow or sling that leaves the foe Rooted for 3 turns on a hit.', when: 'a foe in range that isn’t Rooted, none adjacent to the Outrider, preferring the strongest' },
+      { row: 1, kind: 'passive', name: 'Steady Hands', ranks: 3, eff: '+1 accuracy per rank.' },
+      { row: 1, kind: 'passive', name: 'Hunter’s Stamina', ranks: 3, eff: '+3 max HP per rank.' },
+      { row: 2, kind: 'upgrade', name: 'Dead Aim', ranks: 3, eff: 'Aimed Shot: +1 damage per rank, and −2 cooldown at rank 3.' },
+      { row: 2, kind: 'upgrade', name: 'Barbed Pins', ranks: 2, eff: 'Pinning Shot roots 1 more turn per rank.' },
+      { row: 2, kind: 'passive', name: 'Long Draw', ranks: 2, eff: '+1 range with a bow or sling per rank.', needs: 'a range modifier on the wielded weapon' },
+      { row: 3, kind: 'ability', name: 'Mark Prey', tags: ['debuff', 'ranged'], facts: 'one foe in sight · cd 15', eff: 'Marks the foe: Exposed (−2 armor) for 8 turns, so every ally’s blows bite deeper.', when: 'the strongest foe in sight is fighting an ally and isn’t Exposed' },
+      { row: 3, kind: 'passive', name: 'Sharpened Focus', ranks: 3, eff: '+1 damage per rank against Rooted or Exposed foes.', needs: 'a conditional modifier' },
+      { row: 3, kind: 'upgrade', pick: 'a', name: 'Overdraw', eff: 'Aimed Shot: +3 damage, but +3 cooldown.' },
+      { row: 3, kind: 'upgrade', pick: 'a', name: 'Quick Release', eff: 'Aimed Shot: −3 cooldown.' },
+      { row: 4, kind: 'upgrade', name: 'Pinning Volley', ranks: 2, eff: 'Pinning Shot: −3 cooldown per rank; at rank 2 it also roots foes within 1 of the target.' },
+      { row: 4, kind: 'upgrade', name: 'Marked for Death', ranks: 3, eff: 'Mark Prey: −3 cooldown and +1 turn per rank.' },
+      { row: 5, kind: 'capstone', name: 'Rain of Arrows', tags: ['damage', 'area'], facts: 'a foe in sight and those within 1 · cd 40', eff: 'Arrows fall on the target and every foe within 1 of it: 4 + a third of Finesse each, ignoring armor.', when: '3+ foes within 1 of a foe in range' },
+    ]},
+    { name: 'Pathfinder', theme: 'Ranging ahead: seeing further, moving faster and getting the party out alive.', nodes: [
+      { row: 1, kind: 'ability', name: 'Fleet Foot', tags: ['escape', 'buff'], facts: 'self · cd 20', eff: 'Hasted for 4 turns.', when: 'own HP below 40% with a foe within 2' },
+      { row: 1, kind: 'passive', name: 'Light Step', ranks: 3, eff: '+1 evasion per rank.' },
+      { row: 1, kind: 'passive', name: 'Far Sight', ranks: 2, eff: '+1 sight per rank.' },
+      { row: 2, kind: 'passive', name: 'Trailwise', ranks: 3, eff: 'Out of a fight, the Outrider moves 10% faster per rank.', needs: 'an out-of-fight speed modifier' },
+      { row: 2, kind: 'upgrade', name: 'Fleet Recovery', ranks: 2, eff: 'Fleet Foot: −4 cooldown per rank.' },
+      { row: 2, kind: 'passive', name: 'Hardy Traveler', ranks: 5, eff: '+2 max HP per rank.' },
+      { row: 3, kind: 'ability', name: 'Flare', tags: ['control', 'area'], facts: 'a foe in sight and those within 1 · cd 18', eff: 'A burst of light: Dazzled (sees 3 tiles less) for 4 turns.', when: '2+ foes within 1 of a foe in sight' },
+      { row: 3, kind: 'passive', name: 'Trail Hardened', ranks: 3, eff: '+5% status resistance per rank.' },
+      { row: 3, kind: 'upgrade', pick: 'b', name: 'Quick Hands', eff: 'Field Bandage: −8 cooldown.' },
+      { row: 3, kind: 'upgrade', pick: 'b', name: 'Thick Bandage', eff: 'Field Bandage heals 4 more.' },
+      { row: 4, kind: 'upgrade', name: 'Blinding Powder', ranks: 2, eff: 'Flare: +1 turn per rank, and +1 radius at rank 2.' },
+      { row: 4, kind: 'passive', name: 'Lay of the Land', eff: 'On arriving on a floor, the Outrider knows where the stairs down are.', needs: 'a floor-start reveal' },
+      { row: 4, kind: 'upgrade', name: 'Ghost Step', ranks: 2, eff: 'Fleet Foot: +1 turn of haste per rank.' },
+      { row: 5, kind: 'capstone', name: 'Escape Route', tags: ['escape', 'area'], facts: 'allies within 3 · cd 60', eff: 'Every ally within 3 is Hasted for 3 turns and freed of Rooted, Hobbled and Chilled.', when: '2+ allies below 40% with 3+ foes in sight', needs: 'status removal' },
+    ]},
+    { name: 'Skirmisher', theme: 'Close and quick: knife work, slipping away, and keeping allies on their feet.', nodes: [
+      { row: 1, kind: 'ability', name: 'Hamstring', tags: ['control', 'debuff'], facts: 'adjacent · cd 10', eff: 'A blow with the melee weapon that leaves the foe Chilled (acts more slowly) for 4 turns on a hit.', when: 'an adjacent foe that isn’t Chilled, preferring the strongest' },
+      { row: 1, kind: 'passive', name: 'Knife Work', ranks: 3, eff: '+1 damage per rank with a blade.', needs: 'a conditional modifier (weapon family, ETH-035)' },
+      { row: 1, kind: 'upgrade', name: 'Field Medic', ranks: 2, eff: 'Field Bandage heals 2 more per rank.' },
+      { row: 2, kind: 'ability', name: 'Disengage', tags: ['escape'], facts: 'an adjacent foe · cd 15', eff: 'Springs back 2 tiles from the foe (push back on the Outrider itself).', when: 'a foe adjacent and own HP below 60%' },
+      { row: 2, kind: 'upgrade', name: 'Deep Cuts', ranks: 2, eff: 'Hamstring: +2 turns of Chilled per rank.' },
+      { row: 2, kind: 'upgrade', name: 'Long Reach', ranks: 2, eff: 'Field Bandage reaches 1 tile further per rank.' },
+      { row: 3, kind: 'ability', name: 'Low Blow', tags: ['debuff'], facts: 'adjacent · cd 12', eff: 'A blow that leaves the foe Weakened (deals less damage) for 5 turns on a hit.', when: 'an adjacent foe hitting an ally, that isn’t Weakened' },
+      { row: 3, kind: 'passive', name: 'Wiry', ranks: 5, eff: '+2 max HP per rank.' },
+      { row: 3, kind: 'passive', pick: 'c', name: 'Opportunist', eff: '+2 damage against Chilled, Hobbled or Rooted foes.', needs: 'a conditional modifier' },
+      { row: 3, kind: 'upgrade', pick: 'c', name: 'Slippery', eff: 'Disengage: −5 cooldown, and the Outrider is Hasted for 2 turns after.' },
+      { row: 4, kind: 'passive', name: 'Blade Dancer', ranks: 3, eff: '+1 accuracy per rank.' },
+      { row: 4, kind: 'passive', name: 'Steady Nerves', ranks: 2, eff: '+5% status resistance per rank.' },
+      { row: 4, kind: 'upgrade', name: 'Quick Cuts', ranks: 2, eff: 'Hamstring and Low Blow: −2 cooldown per rank.' },
+      { row: 5, kind: 'capstone', name: 'Whirling Blades', tags: ['damage', 'area'], facts: 'every adjacent foe · cd 40', eff: 'A whirl of steel: 3 + half of Finesse to every adjacent foe, and each is Chilled for 2 turns.', when: '2+ foes adjacent' },
+    ]},
+  ]},
+  { id: 'reaver', name: 'Reaver', item: 'ETH-202', starting: 'Blood Tithe',
+    build: 'Every tree plays at the front, as the Reaver does today.',
+    trees: [
+    { name: 'Carnage', theme: 'Wounds that keep bleeding, and blows that carry through to the next foe.', nodes: [
+      { row: 1, kind: 'ability', name: 'Rend', tags: ['damage', 'debuff'], facts: 'adjacent · cd 8', eff: 'A blow that leaves the foe Bleeding for 5 turns on a hit (Bleeding stacks).', when: 'an adjacent foe that isn’t Bleeding' },
+      { row: 1, kind: 'passive', name: 'Brute Force', ranks: 3, eff: '+1 damage per rank.' },
+      { row: 1, kind: 'upgrade', name: 'Serrated Edge', ranks: 2, eff: 'Rend: Bleeding lasts 2 more turns per rank.' },
+      { row: 2, kind: 'ability', name: 'Cleave', tags: ['damage', 'area'], facts: 'adjacent, and foes next to the target · cd 10', eff: 'A blow at the target; every other foe within 1 of it takes 2 + a quarter of Brawn.', when: '2+ foes within 1 of an adjacent foe' },
+      { row: 2, kind: 'upgrade', name: 'Deep Wounds', ranks: 3, eff: 'Rend: Bleeding deals 1 more a turn per rank.' },
+      { row: 2, kind: 'passive', name: 'Bloodied Grip', ranks: 2, eff: '+1 accuracy per rank.' },
+      { row: 3, kind: 'ability', name: 'Execute', tags: ['damage'], facts: 'adjacent · cd 12', eff: 'A blow with +5 damage at a foe below 30% HP.', when: 'an adjacent foe below 30% HP' },
+      { row: 3, kind: 'passive', name: 'Hardened', ranks: 3, eff: '+3 max HP per rank.' },
+      { row: 3, kind: 'upgrade', pick: 'd', name: 'Wide Arc', eff: 'Cleave hits foes within 2 of the target.' },
+      { row: 3, kind: 'upgrade', pick: 'd', name: 'Bite Deep', eff: 'Cleave’s splash also leaves each foe Bleeding for 3 turns.' },
+      { row: 4, kind: 'upgrade', name: 'Headsman', ranks: 3, eff: 'Execute works 5% higher per rank (35%, 40%, 45%) and −2 cooldown per rank.' },
+      { row: 4, kind: 'passive', name: 'Relentless', ranks: 2, eff: 'Each kill cuts Rend and Cleave cooldowns by 2 per rank.', needs: 'a kill hook that cuts cooldowns' },
+      { row: 4, kind: 'passive', name: 'Carver', ranks: 2, eff: '+1 damage per rank against Bleeding foes.', needs: 'a conditional modifier' },
+      { row: 5, kind: 'capstone', name: 'Butcher’s Sweep', tags: ['damage', 'area'], facts: 'every adjacent foe · cd 35', eff: 'A wide sweep: 5 + a third of Brawn to every adjacent foe, and each is Bleeding for 4 turns.', when: '2+ foes adjacent' },
+    ]},
+    { name: 'Bloodrage', theme: 'Fighting hurt: kills feed the Reaver, and wounds make it hit harder.', nodes: [
+      { row: 1, kind: 'ability', name: 'Reckless Swing', tags: ['damage'], facts: 'adjacent · cd 6', eff: 'A wild blow: −2 accuracy, +4 damage.', when: 'an adjacent foe' },
+      { row: 1, kind: 'passive', name: 'Thick Blood', ranks: 5, eff: '+3 max HP per rank.' },
+      { row: 1, kind: 'upgrade', name: 'Thirst', ranks: 2, eff: 'Blood Tithe heals 1 more per rank.' },
+      { row: 2, kind: 'ability', name: 'Berserk', tags: ['buff'], facts: 'self · cd 25', eff: 'Hasted and Emboldened (+1 accuracy, +1 damage) for 4 turns.', when: '2+ foes adjacent, or own HP below 50% with a foe adjacent' },
+      { row: 2, kind: 'passive', name: 'Pain Fuels', ranks: 3, eff: '+1 damage per rank while below half HP.', needs: 'a conditional modifier' },
+      { row: 2, kind: 'upgrade', name: 'Feast', ranks: 2, eff: 'Blood Tithe: −1 cooldown per rank.' },
+      { row: 3, kind: 'passive', name: 'Iron Gut', ranks: 3, eff: '+5% status resistance per rank.' },
+      { row: 3, kind: 'upgrade', pick: 'e', name: 'Wild Abandon', eff: 'Berserk lasts 2 more turns.' },
+      { row: 3, kind: 'upgrade', pick: 'e', name: 'Cold Fury', eff: 'Berserk also makes the Reaver Steadied (can’t be stunned).' },
+      { row: 4, kind: 'upgrade', name: 'Blood for Blood', ranks: 3, eff: 'Reckless Swing: −1 cooldown and +1 damage per rank.' },
+      { row: 4, kind: 'passive', name: 'Scarred Hide', eff: '+1 armor.' },
+      { row: 4, kind: 'passive', name: 'Savagery', ranks: 3, eff: '+1 accuracy per rank.' },
+      { row: 5, kind: 'capstone', name: 'Undying Rage', tags: ['buff'], facts: 'trigger · cd 80', eff: 'When a blow would drop the Reaver to 0, it stays at 1 HP and goes Berserk for 4 turns.', when: 'automatic', needs: 'a self form of the would-fall trigger' },
+    ]},
+    { name: 'Dread', theme: 'Fear as a weapon: foes that flee, falter and hit softer.', nodes: [
+      { row: 1, kind: 'ability', name: 'Menace', tags: ['debuff'], facts: 'one foe in sight within 4 · cd 10', eff: 'A promise of violence: Weakened (deals less damage) for 5 turns.', when: 'the strongest foe in sight isn’t Weakened' },
+      { row: 1, kind: 'passive', name: 'Heavy Arm', ranks: 3, eff: '+1 damage per rank.' },
+      { row: 1, kind: 'passive', name: 'Hard Eyes', ranks: 3, eff: '+5% status resistance per rank.' },
+      { row: 2, kind: 'ability', name: 'Bellow', tags: ['control', 'area'], facts: 'foes within 2 · cd 20', eff: 'A roar: Feared (flees from the Reaver) for 3 turns.', when: '2+ foes within 2 that can be Feared' },
+      { row: 2, kind: 'upgrade', name: 'Withering Glare', ranks: 2, eff: 'Menace: Weakened takes off 1 more damage per rank.' },
+      { row: 2, kind: 'upgrade', name: 'Carrying Voice', ranks: 2, eff: 'Bellow: −3 cooldown per rank, and +1 radius at rank 2.' },
+      { row: 3, kind: 'ability', name: 'Cowing Blow', tags: ['damage', 'control'], facts: 'adjacent · cd 12', eff: 'A blow that leaves the foe Feared for 2 turns on a hit.', when: 'an adjacent foe hitting an ally, that can be Feared' },
+      { row: 3, kind: 'passive', name: 'Thick Neck', ranks: 5, eff: '+3 max HP per rank.' },
+      { row: 3, kind: 'passive', pick: 'f', name: 'Rout', eff: '+2 damage against Feared foes.', needs: 'a conditional modifier' },
+      { row: 3, kind: 'upgrade', pick: 'f', name: 'Hollowed', eff: 'Menace’s Weakened also takes 1 accuracy.' },
+      { row: 4, kind: 'upgrade', name: 'Lingering Dread', ranks: 3, eff: 'Bellow and Cowing Blow: Feared lasts 1 more turn per rank.' },
+      { row: 4, kind: 'passive', name: 'Prey on Fear', ranks: 2, eff: '+1 accuracy per rank against Feared or Weakened foes.', needs: 'a conditional modifier' },
+      { row: 5, kind: 'capstone', name: 'Harbinger', tags: ['control', 'area'], facts: 'foes within 3 · cd 50', eff: 'Every foe within 3 is Feared for 4 turns and Weakened for 6.', when: '3+ foes within 3' },
+    ]},
+  ]},
+  { id: 'lorekeeper', name: 'Lorekeeper', item: 'ETH-203 (Call Back: ETH-173)', starting: 'Mend, Mending Circle',
+    build: 'Hexcraft silences the casters its default Focus picks. Call Back waits for ETH-173.',
+    trees: [
+    { name: 'Mending', theme: 'The guild’s best healer: steady heals, mending over time, wards, and calling the fallen back.', nodes: [
+      { row: 1, kind: 'ability', name: 'Renew', tags: ['heal'], facts: 'one ally within 5 · cd 8 · 3 MP', eff: 'Renewing (heals 1 a turn, scaled by Wits) for 8 turns.', when: 'an ally below 80% without Renewing, preferring whoever is being hit' },
+      { row: 1, kind: 'upgrade', name: 'Gentle Hands', ranks: 3, eff: 'Mend heals 2 more per rank.' },
+      { row: 1, kind: 'passive', name: 'Hale', ranks: 3, eff: '+2 max HP per rank.' },
+      { row: 2, kind: 'ability', name: 'Sanctuary Ward', tags: ['buff'], facts: 'one ally within 5 · cd 18 · 4 MP', eff: 'A Ward that absorbs 5 + half of Wits, for 8 turns.', when: 'an ally below 60% being hit, without a Ward' },
+      { row: 2, kind: 'upgrade', name: 'Wide Circle', ranks: 2, eff: 'Mending Circle: +1 radius per rank.' },
+      { row: 2, kind: 'upgrade', name: 'Swift Mending', ranks: 3, eff: 'Mend: −1 cooldown per rank.' },
+      { row: 2, kind: 'upgrade', name: 'Patient Healer', ranks: 2, eff: 'Mending Circle: −3 cooldown per rank.' },
+      { row: 3, kind: 'passive', name: 'Serene', ranks: 3, eff: '+5% status resistance per rank.' },
+      { row: 3, kind: 'upgrade', pick: 'g', name: 'Circle of Renewal', eff: 'Mending Circle also leaves Renewing for 4 turns.' },
+      { row: 3, kind: 'upgrade', pick: 'g', name: 'Triage', eff: 'Mend heals half again as much on an ally below 25%.', needs: 'a conditional modifier' },
+      { row: 4, kind: 'upgrade', name: 'Bulwark of Faith', ranks: 3, eff: 'Sanctuary Ward absorbs 2 more per rank.' },
+      { row: 4, kind: 'upgrade', name: 'Abiding Renewal', ranks: 2, eff: 'Renew lasts 3 more turns per rank.' },
+      { row: 5, kind: 'capstone', name: 'Call Back', tags: ['heal'], facts: 'a fallen ally on this floor · once a floor · 12 MP + a reagent', eff: 'Calls a fallen ally back at a third of their HP. Spends a reagent bought in town or found below.', when: 'an ally has fallen on this floor and no foe is within 3', needs: 'revival (ETH-173)' },
+    ]},
+    { name: 'Hexcraft', theme: 'Curses: hush the casters, sap the strong, slow the swarm.', nodes: [
+      { row: 1, kind: 'ability', name: 'Frailty', tags: ['debuff'], facts: 'one foe in sight within 6 · cd 10 · 2 MP', eff: 'Weakened (deals less damage) and Exposed (−2 armor) for 5 turns.', when: 'the strongest foe in sight is fighting an ally and isn’t Weakened' },
+      { row: 1, kind: 'passive', name: 'Steady Gaze', ranks: 3, eff: '+1 accuracy per rank (the sling lands more often).' },
+      { row: 1, kind: 'upgrade', name: 'Bitter Words', ranks: 2, eff: 'Frailty lasts 2 more turns per rank.' },
+      { row: 2, kind: 'ability', name: 'Hush', tags: ['control'], facts: 'one foe in sight within 6 · cd 14 · 3 MP', eff: 'Silenced (no abilities or monster powers) for 3 turns.', when: 'a caster in sight that can be Silenced' },
+      { row: 2, kind: 'upgrade', name: 'Deep Silence', ranks: 2, eff: 'Hush: +1 turn per rank.' },
+      { row: 2, kind: 'upgrade', name: 'Twisted Ink', ranks: 2, eff: 'Frailty’s Weakened takes off 1 more damage per rank.' },
+      { row: 3, kind: 'ability', name: 'Leaden Limbs', tags: ['control', 'area'], facts: 'a foe in sight and those within 1 · cd 18 · 5 MP', eff: 'Chilled (acts more slowly) for 4 turns.', when: '2+ foes within 1 of a foe in sight' },
+      { row: 3, kind: 'passive', name: 'Warded Mind', ranks: 3, eff: '+5% status resistance per rank.' },
+      { row: 3, kind: 'upgrade', pick: 'h', name: 'Quick Curse', eff: 'Frailty and Hush cost 1 less MP.' },
+      { row: 3, kind: 'upgrade', pick: 'h', name: 'Long Curse', eff: 'Frailty and Hush last 2 more turns.' },
+      { row: 4, kind: 'upgrade', name: 'Creeping Cold', ranks: 3, eff: 'Leaden Limbs: +1 turn per rank, and +1 radius at rank 3.' },
+      { row: 4, kind: 'upgrade', name: 'Spreading Curse', ranks: 2, eff: 'Frailty: −2 cooldown per rank; at rank 2 it also curses foes within 1 of the target.' },
+      { row: 4, kind: 'passive', name: 'Malice', ranks: 3, eff: '+1 damage per rank against Weakened, Chilled or Silenced foes.', needs: 'a conditional modifier' },
+      { row: 5, kind: 'capstone', name: 'Unmaking', tags: ['debuff', 'area'], facts: 'a foe in sight and those within 2 · cd 45 · 8 MP', eff: 'Silenced for 3 turns, and Weakened and Exposed for 6, on every foe in the area.', when: '3+ foes within 2 of a foe in sight' },
+    ]},
+    { name: 'Insight', theme: 'Knowing things: MP well spent, items read at a glance, and help that lands before the blow.', nodes: [
+      { row: 1, kind: 'ability', name: 'Clarity', tags: ['buff'], facts: 'self · cd 30', eff: 'Recovers 4 + a quarter of Wits MP.', when: 'own MP below a third, with a foe in sight or an ally hurt', needs: 'an MP-restoring effect and an own-MP condition' },
+      { row: 1, kind: 'passive', name: 'Studied Mind', ranks: 5, eff: '+2 max MP per rank.' },
+      { row: 1, kind: 'passive', name: 'Lore of Things', ranks: 3, eff: 'Each rank gives a 20% chance to know an item’s type when it is picked up.', needs: 'an identify-on-pickup hook' },
+      { row: 2, kind: 'ability', name: 'Foresight', tags: ['buff'], facts: 'one ally within 5 · cd 15 · 3 MP', eff: 'Foreseen (+2 evasion) for 5 turns.', when: 'an ally being hit, without Foreseen', needs: 'a new status, Foreseen (data)' },
+      { row: 2, kind: 'upgrade', name: 'Efficient Casting', ranks: 2, eff: 'Mend and Mending Circle cost 1 less MP per rank.' },
+      { row: 2, kind: 'passive', name: 'Measured Breath', ranks: 2, eff: 'In a fight, MP comes back one turn sooner per rank (every 7 turns, then 6).', needs: 'an MP-recovery modifier' },
+      { row: 3, kind: 'ability', name: 'Unravel', tags: ['debuff'], facts: 'one foe in sight within 6 · cd 15 · 3 MP', eff: 'Strips the foe’s helpful statuses (Emboldened, Hasted, Warded, Fortified, Regenerating, Inspired).', when: 'a foe with a helpful status', needs: 'status removal and a “has a helpful status” condition' },
+      { row: 3, kind: 'passive', name: 'Scholar’s Calm', ranks: 3, eff: '+5% status resistance per rank.' },
+      { row: 3, kind: 'upgrade', pick: 'i', name: 'Second Sight', eff: 'Foresight also gives +2 accuracy.' },
+      { row: 3, kind: 'upgrade', pick: 'i', name: 'Long Sight', eff: 'Foresight reaches an ally within 8 and lasts 3 more turns.' },
+      { row: 4, kind: 'upgrade', name: 'Recall', ranks: 2, eff: 'Clarity: −6 cooldown per rank.' },
+      { row: 4, kind: 'upgrade', name: 'Keen Analysis', ranks: 3, eff: 'Unravel also leaves the foe Exposed for 2 turns per rank.' },
+      { row: 5, kind: 'capstone', name: 'Moment of Clarity', tags: ['buff', 'area'], facts: 'allies within 4 · cd 60', eff: 'Every ally’s ability cooldowns drop by 6, and each regains 4 MP.', when: '3+ foes in sight and 2+ of the party’s abilities recovering', needs: 'a cooldown-cutting effect and the MP-restoring effect' },
+    ]},
+  ]},
+  { id: 'mistcaller', name: 'Mistcaller', item: 'ETH-204 (the class: ETH-198)', starting: 'Spring Rain, Ember Bolt',
+    build: 'Its default tactics are Healer · Back line, as stage 1 set out, which Wellspring suits best.',
+    trees: [
+    { name: 'Wellspring', theme: 'Water that heals: rain over time, cleansing, and springs on the ground.', nodes: [
+      { row: 1, kind: 'ability', name: 'Purify', tags: ['heal'], facts: 'one ally within 5 · cd 12 · 3 MP', eff: 'Washes away Poisoned, Burning, Bleeding and Chilled, and heals 3.', when: 'an ally with one of those statuses', needs: 'status removal' },
+      { row: 1, kind: 'upgrade', name: 'Clear Water', ranks: 3, eff: 'Spring Rain heals 1 more a turn per rank.' },
+      { row: 1, kind: 'passive', name: 'Still Waters', ranks: 5, eff: '+2 max MP per rank.' },
+      { row: 2, kind: 'ability', name: 'Tide of Renewal', tags: ['heal', 'area'], facts: 'allies within 3 · cd 20 · 5 MP', eff: 'Renewing (1 a turn, scaled by Wits) for 6 turns on every ally in the circle, the Mistcaller included.', when: '2+ allies in the circle below 80%' },
+      { row: 2, kind: 'upgrade', name: 'Rising Tide', ranks: 2, eff: 'Tide of Renewal: +1 radius per rank.' },
+      { row: 2, kind: 'upgrade', name: 'Gentle Current', ranks: 2, eff: 'Spring Rain: −1 cooldown per rank.' },
+      { row: 3, kind: 'ability', name: 'Wellspring', tags: ['heal', 'area'], facts: 'a tile in sight · cd 30 · 6 MP', eff: 'A spring wells up for 10 turns: allies within 1 of it heal 2 a turn.', when: '2+ hurt allies near a tile they hold', needs: 'ground zones (ETH-209)' },
+      { row: 3, kind: 'passive', name: 'Serenity', ranks: 3, eff: '+5% status resistance per rank.' },
+      { row: 3, kind: 'upgrade', pick: 'j', name: 'Deep Spring', eff: 'Wellspring lasts 6 more turns.' },
+      { row: 3, kind: 'upgrade', pick: 'j', name: 'Cleansing Spring', eff: 'Wellspring also washes away one harmful status a turn.' },
+      { row: 4, kind: 'upgrade', name: 'Overflowing', ranks: 3, eff: 'Tide of Renewal heals 1 more a turn per rank.' },
+      { row: 4, kind: 'upgrade', name: 'Lasting Rain', ranks: 2, eff: 'Spring Rain lasts 2 more turns per rank.' },
+      { row: 5, kind: 'capstone', name: 'Font of Life', tags: ['heal', 'area'], facts: 'every ally in sight · cd 60 · 10 MP', eff: 'Heals every ally in sight for 10 + half of Wits at once, and leaves Renewing for 6 turns.', when: '3+ allies below 50%, or 2 below 30%' },
+    ]},
+    { name: 'Pyre', theme: 'Fire: burning foes, bursts that catch a crowd, and flames that scare.', nodes: [
+      { row: 1, kind: 'ability', name: 'Kindle', tags: ['damage', 'debuff'], facts: 'one foe in sight within 6 · cd 6 · 3 MP', eff: 'Burning (fire damage each turn) for 4 turns.', when: 'a foe in sight that isn’t Burning, keeping MP for one Spring Rain' },
+      { row: 1, kind: 'upgrade', name: 'Ember Focus', ranks: 3, eff: 'Ember Bolt deals 1 more per rank.' },
+      { row: 1, kind: 'upgrade', name: 'Stoked', ranks: 3, eff: 'Kindle’s Burning deals 1 more a turn per rank.' },
+      { row: 2, kind: 'ability', name: 'Fireburst', tags: ['damage', 'area'], facts: 'a foe in sight and those within 1 · cd 14 · 6 MP', eff: '4 + a third of Wits to the target and every foe within 1, ignoring armor, and Burning for 2 turns.', when: '2+ foes within 1 of a foe in sight' },
+      { row: 2, kind: 'upgrade', name: 'Wildfire', ranks: 2, eff: 'Fireburst: −2 cooldown per rank, and +1 radius at rank 2.' },
+      { row: 2, kind: 'passive', name: 'Kindled Will', ranks: 3, eff: '+5% status resistance per rank.' },
+      { row: 3, kind: 'ability', name: 'Searing Brand', tags: ['control', 'debuff'], facts: 'one foe within 5 · cd 15 · 3 MP', eff: 'Feared for 3 turns and Burning for 2.', when: 'a foe hitting an ally below 50%' },
+      { row: 3, kind: 'passive', name: 'Ashen Skin', ranks: 5, eff: '+2 max HP per rank.' },
+      { row: 3, kind: 'upgrade', pick: 'k', name: 'Fuel the Blaze', eff: 'Ember Bolt deals 3 more to a Burning foe.', needs: 'a conditional modifier' },
+      { row: 3, kind: 'upgrade', pick: 'k', name: 'Quick Kindling', eff: 'Kindle costs 1 less MP and has −2 cooldown.' },
+      { row: 4, kind: 'upgrade', name: 'Lingering Embers', ranks: 2, eff: 'Burning from the Mistcaller lasts 1 more turn per rank.' },
+      { row: 4, kind: 'upgrade', name: 'Terror of Flame', ranks: 2, eff: 'Searing Brand’s Feared lasts 1 more turn per rank.' },
+      { row: 5, kind: 'capstone', name: 'Inferno', tags: ['damage', 'area'], facts: 'a foe in sight and those within 2 · cd 45 · 10 MP', eff: '8 + half of Wits to every foe in the area, ignoring armor, and Burning for 4 turns.', when: '3+ foes within 2 of a foe in sight' },
+    ]},
+    { name: 'Undertow', theme: 'Water that binds: roots, chill, a shield of water and the pull of the tide.', nodes: [
+      { row: 1, kind: 'ability', name: 'Grasping Tide', tags: ['control'], facts: 'one foe within 5 · cd 12 · 3 MP', eff: 'Rooted (can’t move, can still act) for 3 turns.', when: 'a foe in sight that isn’t Rooted, none adjacent to the Mistcaller, preferring the strongest' },
+      { row: 1, kind: 'passive', name: 'Riverborn', ranks: 3, eff: '+1 evasion per rank.' },
+      { row: 1, kind: 'upgrade', name: 'Undertow Pull', ranks: 2, eff: 'Grasping Tide: +1 turn per rank.' },
+      { row: 2, kind: 'ability', name: 'Water Shield', tags: ['buff'], facts: 'one ally within 5 · cd 18 · 4 MP', eff: 'A Ward that absorbs 4 + a third of Wits, for 8 turns.', when: 'an ally below 60% being hit, without a Ward' },
+      { row: 2, kind: 'upgrade', name: 'Bracing Cold', ranks: 2, eff: 'Water Shield absorbs 2 more per rank.' },
+      { row: 2, kind: 'passive', name: 'Tidecaller', ranks: 3, eff: '+5% status resistance per rank.' },
+      { row: 3, kind: 'ability', name: 'Chill Mist', tags: ['control', 'area'], facts: 'a foe in sight and those within 1 · cd 16 · 5 MP', eff: 'Chilled (acts more slowly) for 4 turns.', when: '2+ foes within 1 of a foe in sight' },
+      { row: 3, kind: 'passive', name: 'Cold Blood', ranks: 5, eff: '+2 max HP per rank.' },
+      { row: 3, kind: 'upgrade', pick: 'l', name: 'Drowning Grip', eff: 'Grasping Tide also Chills.' },
+      { row: 3, kind: 'upgrade', pick: 'l', name: 'Shield of Ice', eff: 'Water Shield also gives Fortified (more armor) while it lasts.' },
+      { row: 4, kind: 'upgrade', name: 'Spreading Mist', ranks: 2, eff: 'Chill Mist: +1 turn per rank, and +1 radius at rank 2.' },
+      { row: 4, kind: 'upgrade', name: 'Stillwater', ranks: 3, eff: 'Water Shield: −2 cooldown per rank.' },
+      { row: 5, kind: 'capstone', name: 'Riptide', tags: ['control', 'area'], facts: 'foes within 3 · cd 50 · 10 MP', eff: 'The tide pulls back: every foe within 3 is pushed back 2 tiles and Chilled for 4 turns.', when: '3+ foes within 3' },
+    ]},
+  ]},
+];
+
+const MECHANICS = [
+  ['Ability upgrades', 'Every “upgrade” node: more radius, turns, amount or reach, less cooldown or MP.', 'ETH-088, through ETH-037’s single resolver (already planned)'],
+  ['A conditional modifier', 'A bonus that holds only against a foe with a status, while own HP is below a share, or with a weapon family. Bully and Ringing Blows (Vanguard); Sharpened Focus, Knife Work, Opportunist (Outrider); Carver, Pain Fuels, Rout, Prey on Fear (Reaver); Triage, Malice (Lorekeeper); Fuel the Blaze (Mistcaller).', 'The first tree item that needs it (ETH-200), as one mechanism in the talent bundles'],
+  ['A self would-fall trigger', 'Unyielding (Vanguard), Undying Rage (Reaver). ETH-037’s ally-would-fall trigger, with the holder as the one saved.', 'ETH-200'],
+  ['A kill hook that cuts cooldowns', 'Breaker’s Rhythm (Vanguard), Relentless (Reaver).', 'ETH-200'],
+  ['Status removal', 'Escape Route (Outrider), Unravel (Lorekeeper), Purify and Cleansing Spring (Mistcaller). One effect kind that removes listed statuses, or the helpful or harmful ones.', 'ETH-201 (the first to need it)'],
+  ['MP restore, cooldown cut, and two conditions', 'Clarity and Moment of Clarity (Lorekeeper). Two effect kinds, plus “own MP below a share” and “has a helpful status” use-when clauses.', 'ETH-203'],
+  ['Ground zones', 'Banner of the Guild (Vanguard), Wellspring (Mistcaller).', 'ETH-209'],
+  ['Revival', 'Call Back (Lorekeeper): a dead ally as a target, the reagent, once a floor.', 'ETH-173'],
+  ['Small stat hooks', 'Long Draw (weapon range), Trailwise (out-of-fight speed), Lay of the Land (stairs known on arrival), Measured Breath (MP-recovery rate), Lore of Things (identify on pickup, within ETH-142’s secrecy rules), and Foreseen (a new evasion status, data only).', 'The tree item that holds each node'],
+];
+
 const tagHtml = (t) => `<span class="tag g-${t}">${t}</span>`;
 document.getElementById('questions').innerHTML = QUESTIONS.map(([q, r]) => `<li><b>${q}</b> <span class="rec">${r}</span></li>`).join('');
 document.getElementById('gaps').innerHTML = GAPS.map(([g, f]) => `<div class="gap"><b>${g}</b><span>${f}</span></div>`).join('');
@@ -412,7 +656,7 @@ const bar = (label, pts, cls) => `<div class="gbar"><span>${label}</span><div cl
 document.getElementById('gatebars').innerHTML =
   `<div class="gscale"><span></span><div>${GATES.map((g) => `<i style="left:${(g / TREE_MAX) * 100}%">${g}</i>`).join('')}</div><span></span></div>` +
   bar('Main tree', 21, '') + bar('Second tree', 19, 'two') +
-  `<p class="note">The default 40-point build: a capstone in one tree (21), and rows 1–4 of another (19).</p>`;
+  `<p class="note">A full 40-point build that takes one capstone: 21 in one tree, and rows 1–4 of another (19). A random recruit at Mastery 40 ends up in this shape.</p>`;
 
 document.getElementById('vg-sub').textContent = VANGUARD_BUILD;
 const rowNames = ['', 'Row 1', 'Row 2', 'Row 3', 'Row 4', 'Capstone'];
@@ -421,8 +665,9 @@ const nodeHtml = (n) => `<div class="node${n.kind === 'capstone' ? ' capstone' :
   ${n.facts ? `<div class="facts"><span>${n.facts}</span></div>` : ''}
   <p class="eff">${n.eff}</p>
   ${n.when ? `<p class="when"><b>Uses it when</b> ${n.when}.</p>` : ''}
+  ${n.needs ? `<p class="needs"><b>Needs</b> ${n.needs}.</p>` : ''}
 </div>`;
-document.getElementById('trees').innerHTML = TREES.map((t) => {
+const treesHtml = (trees) => trees.map((t) => {
   const total = spendable(t);
   const abilities = t.nodes.filter((n) => n.kind === 'ability' || (n.kind === 'capstone' && n.tags)).length;
   const rows = [1, 2, 3, 4, 5].map((r) => {
@@ -434,8 +679,20 @@ document.getElementById('trees').innerHTML = TREES.map((t) => {
   }).join('');
   return `<article class="tree"><div class="thead"><h3>${t.name}</h3><p class="note">${t.theme}</p><span class="meta">${total} points to fill · ${abilities} abilities with the capstone</span></div>${rows}</article>`;
 }).join('');
-const sum = TREES.reduce((s, t) => s + spendable(t), 0);
-document.getElementById('vg-sub').textContent = VANGUARD_BUILD + ' The three trees hold ' + sum + ' points between them.';
+const pointsIn = (trees) => trees.reduce((s, t) => s + spendable(t), 0);
+document.getElementById('trees').innerHTML = treesHtml(TREES);
+document.getElementById('vg-sub').textContent = VANGUARD_BUILD + ' The three trees hold ' + pointsIn(TREES) + ' points between them.';
+
+document.getElementById('s2questions').innerHTML = S2_QUESTIONS.map(([q, r]) => `<li><b>${q}</b> <span class="rec">${r}</span></li>`).join('');
+document.getElementById('classtrees').innerHTML = CLASS_TREES.map((c) => `
+  <section id="tree-${c.id}" aria-labelledby="tree-${c.id}-h" style="margin-bottom:30px">
+    <div class="clshead">
+      <h2 id="tree-${c.id}-h">${c.name} trees <span class="note">(stage 2 · ${c.item})</span></h2>
+      <p class="sub">Starts each run with ${c.starting}. ${c.build} The three trees hold ${pointsIn(c.trees)} points between them.</p>
+    </div>
+    <div class="trees">${treesHtml(c.trees)}</div>
+  </section>`).join('');
+document.getElementById('mech-rows').innerHTML = MECHANICS.map(([m, u, b]) => `<tr><td class="b">${m}</td><td>${u}</td><td>${b}</td></tr>`).join('');
 }
 </script>
 </body>
