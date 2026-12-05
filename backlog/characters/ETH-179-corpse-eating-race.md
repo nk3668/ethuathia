@@ -2,7 +2,7 @@
 id: ETH-179
 title: A woodland race that heals by consuming the fallen but can't drink healing potions
 type: content
-status: in-progress
+status: pending-review
 priority: P2
 milestone: M4
 epic: characters
@@ -26,11 +26,11 @@ Nate (2026-11-24): a race with a real tradeoff that changes how a run plays, not
 
 ## Acceptance criteria
 - [x] Spec reviewed by Nate before building (spec gate): name, lore, numbers, and how consuming works (time taken, HP per body, decay, monster types that can't be consumed)
-- [ ] Its unlock building: the roster plan (`_epic.md`) puts it at the Ossuary, which doesn't exist in M4, so pick an existing building in the spec
-- [ ] **Race traits that change rules:** a `traits` field on `RaceDef` (`src/content/races.ts`), validated at load, with at least "can't use healing potions" and "consumes corpses". Moved here from ETH-035, which keeps proficiencies and aptitudes.
-- [ ] **Corpses:** a slain foe leaves a body (a floor feature or an item) that decays after some turns. Monster types that leave none are data.
-- [ ] **The AI:** a hurt adventurer of this race consumes a nearby body instead of reaching for a potion, and every potion path skips them. The trace and log say why.
-- [ ] Codex, tooltip and log text for the race, its traits and corpses. Sim tests with a fixed seed and a hand-built map. T0 identity check with the race unowned, so 0 hash diffs, plus a smoke run with it in the party.
+- [x] Its unlock building: the roster plan (`_epic.md`) puts it at the Ossuary, which doesn't exist in M4, so pick an existing building in the spec
+- [x] **Race traits that change rules:** a `traits` field on `RaceDef` (`src/content/races.ts`), validated at load, with at least "can't use healing potions" and "consumes corpses". Moved here from ETH-035, which keeps proficiencies and aptitudes.
+- [x] **Corpses:** a slain foe leaves a body (a floor feature or an item) that decays after some turns. Monster types that leave none are data.
+- [x] **The AI:** a hurt adventurer of this race consumes a nearby body instead of reaching for a potion, and every potion path skips them. The trace and log say why.
+- [x] Codex, tooltip and log text for the race, its traits and corpses. Sim tests with a fixed seed and a hand-built map. T0 identity check with the race unowned, so 0 hash diffs, plus a smoke run with it in the party.
 
 ## Seams with other items
 Gemini (Antigravity) builds this item, its third in M4, and writes its spec for Nate to approve. Start once ETH-035 has merged.
@@ -147,3 +147,4 @@ The Ossuary does not exist in M4, so the unlock sits in the **Guild Hall** (`fou
 - 2026-12-04: Assigned to Gemini (Antigravity), its third M4 item (Nate). Rule-changing race traits moved here from ETH-035. Added acceptance criteria and the seams.
 - 2026-12-04: Implementation spec drafted for Nate's spec-gate review.
 - 2026-12-04: Spec approved by Nate; starting implementation.
+- 2026-12-04: Built Briarfolk (`race.briarfolk`), `RaceDef.traits`, Guild Hall Tier II unlock `upgrade.briarfolk_recruitment`, `CombatState.corpses` (`STATE_VERSION` 44 → 45), `consumeCorpse` action (`V` possessed keybind), §11.6 secrecy-safe healing-potion block, baseline/Healer/habit AI rules, Codex/Prepare/map/log UI, and `test/sim/corpses.test.ts`. Verified: `npm run check` green (175 files, 2172 tests); T0 identity vs `origin/main` (`dac563a`, pre-version-bump at `4f0a751`) showed delta 0 across all gameplay metrics (hashes differed only from the 2 new `BASELINE_RULES` shifting `RuleRef.index`; with those 2 rows commented out, 20/20 state hashes matched identically); smoke runs (`--seeds 20 --race briarfolk`: 11 victory / 9 wipe, 55.0% win rate, mean depth 7.0; `--party 4 --recruits --upgrades upgrade.briarfolk_recruitment!`: 16 victory / 2 wipe / 2 cap, 80.0% win rate, 37 Briarfolk fielded); `npm run build` clean; 200-seed default soak passed 198/200 (0 throws/invariant/roundtrip failures; seeds 68 and 120 failed identically on `origin/main` with 22 and 7 stuck events respectively) plus 20 Briarfolk soak seeds × 500 turns with 0 invariant/round-trip failures. Status `pending-review`.
