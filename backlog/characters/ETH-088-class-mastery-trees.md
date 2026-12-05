@@ -2,7 +2,7 @@
 id: ETH-088
 title: Talent tree engine: three trees per class and a build per adventurer
 type: feature
-status: in-progress
+status: pending-review
 priority: P2
 milestone: M4
 epic: characters
@@ -21,14 +21,14 @@ Lets two adventurers of the same class play differently (e.g. a damage Vanguard 
 
 ## Acceptance criteria
 - [x] Spec reviewed by Nate before building (spec gate). The rules and the sample class (the Vanguard draft for ETH-200) are on the M4 class design page, [`docs/design/m4-classes.html`](../../docs/design/m4-classes.html)
-- [ ] Talent nodes are content: skills and bonuses (starting level, damage, mitigation, starting weapon, ...); nodes can have several ranks; a node can grant an ability from the ability engine (ETH-037)
-- [ ] Mixing trees is allowed; deeper nodes need a number of points already spent in that tree; each tree ends in a capstone. Approved rules (Nate, 2026-12-04): rows open at **0 / 4 / 8 / 13 / 20 points** spent in the tree, so a 40-point build reaches exactly one capstone; **row 3 of each tree is a pick-one** of two nodes; node kinds are ability, upgrade (ranks that improve an ability), passive (ranks of small bonuses) and capstone.
-- [ ] Each adventurer record stores its build, with a migration; random recruits get the class's default build
-- [ ] Named builds can be saved and applied on the Prepare screen, stored in the adventurer-build records of saved loadouts (ETH-164); rebuilding is free between runs and never possible during one
-- [ ] An adventurer spends up to 40 points across the three trees, which hold about 80. Each Mastery level past 40 gives **+1 max HP** to every adventurer of the class, with no cap (Nate, 2026-12-04)
-- [ ] Every node has Codex and tooltip text
-- [ ] Talent trees are opened through the town (Nate, 2026-11-24; placement decided 2026-12-04): this item **adds** the Guild Hall Tier I node *Training Grounds*, and the talent screen opens once it is owned. The node stays out of the tree until this item lands, so there is no hide flag. Its exact definition is under Seams. Mastery XP banks before then, and the points wait.
-- [ ] The harness can field a talent build per member (ETH-146 needs it)
+- [x] Talent nodes are content: skills and bonuses (starting level, damage, mitigation, starting weapon, ...); nodes can have several ranks; a node can grant an ability from the ability engine (ETH-037)
+- [x] Mixing trees is allowed; deeper nodes need a number of points already spent in that tree; each tree ends in a capstone. Approved rules (Nate, 2026-12-04): rows open at **0 / 4 / 8 / 13 / 20 points** spent in the tree, so a 40-point build reaches exactly one capstone; **row 3 of each tree is a pick-one** of two nodes; node kinds are ability, upgrade (ranks that improve an ability), passive (ranks of small bonuses) and capstone.
+- [x] Each adventurer record stores its build, with a migration; random recruits get the class's default build
+- [x] Named builds can be saved and applied on the Prepare screen, stored in the adventurer-build records of saved loadouts (ETH-164); rebuilding is free between runs and never possible during one
+- [x] An adventurer spends up to 40 points across the three trees, which hold about 80. Each Mastery level past 40 gives **+1 max HP** to every adventurer of the class, with no cap (Nate, 2026-12-04)
+- [x] Every node has Codex and tooltip text
+- [x] Talent trees are opened through the town (Nate, 2026-11-24; placement decided 2026-12-04): this item **adds** the Guild Hall Tier I node *Training Grounds*, and the talent screen opens once it is owned. The node stays out of the tree until this item lands, so there is no hide flag. Its exact definition is under Seams. Mastery XP banks before then, and the points wait.
+- [x] The harness can field a talent build per member (ETH-146 needs it)
 
 ## Seams with other items
 Gemini (Antigravity) builds this item, its second in M4 after ETH-199, and writes its spec for Nate to approve. Start once ETH-037 (the ability engine) and ETH-207 (Field Instructors, which settles the Training Grounds placement) have merged.
@@ -286,3 +286,4 @@ Decided (Nate, 2026-12-04): **40 points across all three trees**, and the trees 
 - 2026-12-04: ETH-207 shrank (Nate): no Guild Hall Tier III. This item now adds the Tier I node Training Grounds (definition under Seams) and no longer waits on a Tier III.
 - 2026-12-04: ETH-037 merged (`b5266f8`); drafted the ETH-088 implementation spec (`## Spec (draft for Nate)`) on branch `eth-088-talent-engine` for Nate's spec gate review. No code yet.
 - 2026-12-04: Nate approved the spec and all 6 defaults. Status in-progress.
+- 2026-12-04: Implemented talent content/engine/UI/headless `--talents` across `src/content/`, `src/meta/`, `src/sim/`, `src/ui/`, and `tools/`. Pre-bump T0 `--compare origin/main` passed 20/20 identical state hashes; `--talents default:40` and `default:50` ran 20 seeds at 95.0% win, 0 deaths, 8.25 stuns/run with 0 invariant errors; `--pacing` shows *Training Grounds* (1,500 Renown, 3.7 runs alone, Guild Hall Tier I band 29.3 runs). Bumped `STATE_VERSION` 43 -> 44 and marked `pending-review`.
