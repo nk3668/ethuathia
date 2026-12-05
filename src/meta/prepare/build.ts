@@ -14,6 +14,7 @@ import {
   START_ENCHANT_PIECES,
   picksProblems,
   START_KNOWN_CATEGORIES,
+  talentBuildProblems,
   upgradeBundle,
   upgradeRunGate,
 } from '../../content';
@@ -23,6 +24,7 @@ import type { AdventurerConfig, RunConfig, RunModifierConfig } from '../../sim';
 import type { Profile } from '../profile';
 import { milestoneRequirements } from '../milestones';
 import { newRecord } from '../adventurers';
+import { ownsTalentTrees, playableTalents } from '../talents';
 import { ownedNodes, rankOf } from '../upgrades';
 import { CHOICE_ENTRIES } from './index';
 import type { RunChoices } from './index';
@@ -163,14 +165,26 @@ export function startRun(
   // (an option the content dropped or one locked by an unowned Library node, ETH-163) are
   // omitted so the class's starter build applies. A build with more habits than the profile has
   // slots keeps its first ones (`playablePicks`, the one filter shared with the Prepare screen).
-  const withPicks = (member: AdventurerConfig, id: string): AdventurerConfig => {
-    if (member.tactics !== undefined) return member; // the Prepare screen's own picks (ETH-196) win over the record's
-    const stored = adventurers.records[id]?.tactics;
-    if (stored === undefined || picksProblems(stored).length > 0) return member;
-    const tactics = playablePicks(profile, stored);
-    return tactics === undefined ? member : { ...member, tactics };
+  const withPicks = (member: AdventurerConfig, id: string, slotIndex: number): AdventurerConfig => {
+    const rec = adventurers.records[id];
+    let next = member;
+    if (member.tactics === undefined) {
+      const stored = rec?.tactics;
+      if (stored !== undefined && picksProblems(stored).length === 0) {
+        const tactics = playablePicks(profile, stored);
+        if (tactics !== undefined) next = { ...next, tactics };
+      }
+    }
+    const explicitSlot = choices.party.slots[slotIndex]?.classId === member.classId && choices.party.slots[slotIndex]?.talents !== undefined;
+    if (!explicitSlot && ownsTalentTrees(profile) && rec?.talents !== undefined) {
+      const storedTalents = playableTalents(profile, member.classId, rec.talents);
+      const { talents: _drop, ...rest } = next;
+      void _drop;
+      next = Object.keys(storedTalents).length === 0 ? rest : { ...rest, talents: storedTalents };
+    }
+    return next;
   };
-  const party = built.party.map((member) => {
+  const party = built.party.map((member, slotIndex) => {
     const same = previous?.party.find(
       (p) =>
         p.recordId !== undefined &&
@@ -182,12 +196,12 @@ export function startRun(
     );
     if (same?.recordId !== undefined) {
       taken.add(same.recordId);
-      return withPicks({ ...member, recordId: same.recordId }, same.recordId);
+      return withPicks({ ...member, recordId: same.recordId }, same.recordId, slotIndex);
     }
     const made = newRecord(adventurers, { name: member.name, classId: member.classId, raceId: member.raceId, born: run });
     adventurers = made.slice;
     taken.add(made.record.id);
-    return withPicks({ ...member, recordId: made.record.id }, made.record.id);
+    return withPicks({ ...member, recordId: made.record.id }, made.record.id, slotIndex);
   });
   return { profile: { ...profile, adventurers }, config: { ...built, party } };
 }
@@ -204,6 +218,12 @@ export function checkRunConfig(config: RunConfig): string[] {
     if (m.stamp !== undefined && !isStampId(m.stamp)) problems.push(`party[${i}] has unknown stamp "${m.stamp}"`);
     if (CLASSES.has(m.classId)) {
       for (const p of tacticPickProblems(startingPicks(m.classId, config.tactics, m.tactics), config.habitSlots)) problems.push(`party[${i}] has invalid tactics: ${p}`);
+      if (m.talents !== undefined) {
+        for (const p of talentBuildProblems(m.classId, m.talents)) problems.push(`party[${i}] has invalid talents: ${p}`);
+      }
+    }
+    if (m.masteryOverflow !== undefined && (!Number.isSafeInteger(m.masteryOverflow) || m.masteryOverflow < 1)) {
+      problems.push(`party[${i}] has invalid masteryOverflow "${String(m.masteryOverflow)}"`);
     }
   });
   for (const id of config.partyBundles ?? []) if (!hasBundle(id)) problems.push(`unknown party bundle "${id}"`);

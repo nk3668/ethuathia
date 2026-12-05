@@ -63,6 +63,7 @@ describe('Town tab', () => {
       'Extraction Drills0/3',
       'Marsh Envoy',
       'Field Instructors0/3',
+      'Training Grounds',
       'Library Ties',
       "Medic's Satchel",
       'Guild Chronicles0/3',

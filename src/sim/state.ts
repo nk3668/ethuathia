@@ -23,7 +23,7 @@ import type { StatsConfig, StatsParts } from './stats';
  * A branch that changes the shape sets it to (the version on main) + 1 when it rebases, so two
  * branches never ship different shapes under one number (docs/ARCHITECTURE.md, Contracts).
  */
-export const STATE_VERSION = 43;
+export const STATE_VERSION = 44;
 
 /**
  * Entity ids are positive integers handed out in order from `RunState.nextEntityId` and never
@@ -96,6 +96,10 @@ export interface AdventurerConfig {
    * grant (ETH-088). Added to `ClassDef.abilities` at the start of the run.
    */
   abilities?: string[];
+  /** Talent ranks chosen for this adventurer (ETH-088): `talent.*` id -> positive rank. */
+  talents?: Record<string, number>;
+  /** Class Mastery levels above 40 (ETH-088), each adding +1 max HP automatically. */
+  masteryOverflow?: number;
 }
 
 /**
@@ -217,6 +221,10 @@ export interface AdventurerPart {
   recordId?: string;
   /** The `ability.*` ids this adventurer can use (ETH-037): the class's and any granted. Absent when none. */
   abilities?: string[];
+  /** Active talent ranks (ETH-088): `talent.*` id -> positive integer rank. Absent when none. */
+  talents?: Record<string, number>;
+  /** Class Mastery levels above 40 (ETH-088), each adding +1 max HP automatically. */
+  masteryOverflow?: number;
 }
 
 /**

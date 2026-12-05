@@ -88,11 +88,12 @@ describe('a record\'s tactics picks', () => {
   });
 });
 
-describe('the adventurers slice, version 2', () => {
-  it('upgrades version 1 data unchanged, and saves round-trip with picks', () => {
+describe('the adventurers slice, version 3', () => {
+  it('upgrades version 1 and 2 data unchanged, and saves round-trip with picks', () => {
     const v1 = { nextId: 1, records: {} };
-    expect(adventurersSlice.version).toBe(2);
+    expect(adventurersSlice.version).toBe(3);
     expect(adventurersSlice.migrations?.[2]?.(v1)).toEqual(v1);
+    expect(adventurersSlice.migrations?.[3]?.(v1)).toEqual(v1);
 
     const { profile, id } = withRecord();
     const stored = { ...profile, adventurers: setRecordTactics(profile.adventurers, id, PICKS) };

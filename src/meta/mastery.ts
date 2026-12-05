@@ -14,12 +14,15 @@
  * only banked until M4 (ETH-088) lets adventurers spend them. All helpers are pure.
  */
 import { z } from 'zod';
+import { MASTERY_OVERFLOW_HP, MASTERY_TALENT_CAP } from '../content';
 import { objectiveRecords } from '../sim';
 import type { RunResult } from '../sim';
 import type { Profile } from './profile';
 import type { ClassMastery, Mastery } from './slices/mastery';
 import type { Upgrades } from './slices/upgrades';
 import { capacity } from './upgrades';
+
+export { MASTERY_OVERFLOW_HP, MASTERY_TALENT_CAP };
 
 /** XP the 1st, 2nd, 3rd and 4th highest earner of a class contribute (tunable); any further member gets the last. */
 export const MASTERY_SHARES: readonly number[] = [1, 0.75, 0.5, 0.25];
@@ -39,9 +42,19 @@ export const MASTERY_BONUS_PER_OBJECTIVE = 150;
  */
 export const MASTERY_CURVE: { readonly base: number; readonly growth: number } = { base: 156, growth: 0.1 };
 
-/** Talent points banked at `level`: one per level until M4 adds spending. */
+/** Talent points spendable at `level`: 1 per level capped at `MASTERY_TALENT_CAP` (40). */
 export function masteryPoints(level: number): number {
-  return level;
+  return Math.min(MASTERY_TALENT_CAP, Math.max(0, Math.floor(level)));
+}
+
+/** Class Mastery levels above `MASTERY_TALENT_CAP` (40), each adding `+1` max HP automatically. */
+export function masteryOverflowLevels(level: number): number {
+  return Math.max(0, Math.floor(level) - MASTERY_TALENT_CAP);
+}
+
+/** Total max HP gained from Mastery levels above `MASTERY_TALENT_CAP`. */
+export function masteryOverflowHp(level: number): number {
+  return masteryOverflowLevels(level) * MASTERY_OVERFLOW_HP;
 }
 
 /** XP to go from `level` to the next level. */
@@ -86,17 +99,26 @@ export function classMastery(mastery: Mastery, classId: string): ClassMastery {
   return Object.hasOwn(mastery.classes, classId) ? (mastery.classes[classId] as ClassMastery) : { xp: 0, runs: 0 };
 }
 
-/** A class's Mastery in a profile: its XP and runs, level, progress and banked talent points. */
+/** A class's Mastery in a profile: its XP and runs, level, progress, spendable points, and overflow HP. */
 export interface MasteryView extends MasteryProgress {
   readonly classId: string;
   readonly xp: number;
   readonly runs: number;
   readonly points: number;
+  readonly overflowHp: number;
 }
 
 export function masteryOf(profile: Pick<Profile, 'mastery'>, classId: string): MasteryView {
   const { xp, runs } = classMastery(profile.mastery, classId);
-  return { classId, xp, runs, points: masteryPoints(masteryLevel(xp)), ...masteryProgress(xp) };
+  const progress = masteryProgress(xp);
+  return {
+    classId,
+    xp,
+    runs,
+    points: masteryPoints(progress.level),
+    overflowHp: masteryOverflowHp(progress.level),
+    ...progress,
+  };
 }
 
 /** One member's part of a class's gain. */

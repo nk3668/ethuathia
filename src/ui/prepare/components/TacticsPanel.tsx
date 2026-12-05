@@ -11,6 +11,7 @@ import {
   applyAdventurerBuild,
   applyPartyLoadout,
   availableClasses,
+  effectiveSlotTalents,
   habitSlotsOf,
   isTacticAvailable,
   MAX_PARTY_SIZE,
@@ -95,13 +96,22 @@ export function TacticsPanel({ profile, choices, update }: PreparePanelProps) {
         slotNames={slotClasses.map((cls, i) => (cls === undefined ? `Slot ${i + 1}` : `Slot ${i + 1} (${cls.name})`))}
         onApply={(loadout) => {
           const activeSlots = slotClasses.map((cls) => cls !== undefined);
-          const applied = applyPartyLoadout(profile, loadout, { slotCount, habitSlots: slots, activeSlots });
+          const applied = applyPartyLoadout(profile, loadout, {
+            slotCount,
+            habitSlots: slots,
+            activeSlots,
+            slotClasses: slotClasses.map((cls) => cls?.id),
+          });
           const next = Array.from({ length: Math.max(party.slots.length, applied.slots.length) }, (_, j) => party.slots[j] ?? RANDOM_PICK);
           for (let i = 0; i < applied.slots.length; i++) {
             const slotRes = applied.slots[i];
             if (slotRes?.applied !== true) continue;
             const existing = next[i] ?? RANDOM_PICK;
-            next[i] = { ...existing, tactics: mergeAppliedSlotPicks(profile, existing.tactics, slotRes.picks) };
+            next[i] = {
+              ...existing,
+              tactics: mergeAppliedSlotPicks(profile, existing.tactics, slotRes.picks),
+              ...(slotRes.talents === undefined ? {} : { talents: slotRes.talents }),
+            };
           }
           update(
             'party',
@@ -146,7 +156,7 @@ export function TacticsPanel({ profile, choices, update }: PreparePanelProps) {
                 range: current.range,
                 focus: current.focus,
                 habits: [...current.habits],
-                talents: {},
+                talents: cls === undefined ? {} : effectiveSlotTalents(profile, cls.id, pick.talents),
                 ...(cls === undefined ? {} : { classId: cls.id }),
               },
             };
@@ -180,13 +190,18 @@ export function TacticsPanel({ profile, choices, update }: PreparePanelProps) {
                   slotLabel={`Slot ${i + 1}`}
                   linkedBuildId={linkedBuildFor(i, cls.id)}
                   onApply={(build) => {
-                    const applied = applyAdventurerBuild(profile, build, { habitSlots: slots });
-                    setSlot(i, { ...pick, tactics: mergeAppliedSlotPicks(profile, pick.tactics, applied.picks) });
+                    const applied = applyAdventurerBuild(profile, build, { habitSlots: slots, classId: cls.id });
+                    setSlot(i, {
+                      ...pick,
+                      tactics: mergeAppliedSlotPicks(profile, pick.tactics, applied.picks),
+                      ...(applied.talents === undefined ? {} : { talents: applied.talents }),
+                    });
                     setLinkedBuilds((prev) => new Map(prev).set(i, { buildId: build.id, classId: cls.id }));
                     return { skipped: applied.skipped };
                   }}
                   captureCurrent={() => ({
                     ...slotPicks(cls.id, pick),
+                    talents: effectiveSlotTalents(profile, cls.id, pick.talents),
                     classId: cls.id,
                   })}
                   onSaved={(rec) => setLinkedBuilds((prev) => new Map(prev).set(i, { buildId: rec.id, classId: cls.id }))}

@@ -59,7 +59,7 @@ Nate (2026-11-24): leave room in the town trees for future classes and races; no
 - [x] [ETH-039 Survey ideas from DCSS and NetHack with clean-room notes](ETH-039-survey-roguelike-ideas.md)
 - [x] [ETH-081 Give each attribute a second job](ETH-081-attribute-secondary-jobs.md)
 - [x] [ETH-087 Class Mastery XP: every run banks XP toward a guild-wide level per class](ETH-087-class-mastery-levels.md)
-- [ ] [ETH-088 Talent tree engine: three trees per class and a build per adventurer](ETH-088-class-mastery-trees.md)
+- [x] [ETH-088 Talent tree engine: three trees per class and a build per adventurer](ETH-088-class-mastery-trees.md)
 - [ ] [ETH-104 Personality quirks](ETH-104-personality-quirks.md)
 - [x] [ETH-110 Rolled growth, shared kill XP and uncapped levels](ETH-110-leveling-followup.md)
 - [x] [ETH-160 Starter set of unlockable classes and races](ETH-160-starter-classes-and-races.md)

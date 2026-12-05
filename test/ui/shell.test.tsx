@@ -40,6 +40,7 @@ const member = (id: EntityId, name: string, hp: number): Snapshot['party'][numbe
   intent: { rule: { set: 'baseline', index: 2 }, action: 'explore', detail: 'Explore: heading for unexplored ground' },
   tactics: null,
   abilities: [],
+  talents: {},
   possessed: false,
   awaitingInput: false,
 });

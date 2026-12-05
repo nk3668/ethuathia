@@ -3,7 +3,7 @@
  * `--focus`, `--habit`, `--tactics`, `--loadout`, `--classes`). Each option flag takes an id with or
  * without its prefix (`tactic.`, `loadout.`, `class.`) and names the valid choices when it is wrong.
  */
-import { CLASSES, LOADOUTS, MAX_HABITS, NEUTRAL_PICKS, picksProblems, TACTICS, tacticsOn } from '../../src/content';
+import { CLASSES, LOADOUTS, MASTERY_TALENT_CAP, MAX_HABITS, NEUTRAL_PICKS, picksProblems, TACTICS, tacticsOn, TALENTS, talentMaxRank } from '../../src/content';
 import type { TacticAxis } from '../../src/content';
 import { MAX_PARTY } from './config';
 import type { TacticsMode } from './tactics';
@@ -71,4 +71,78 @@ export function parseClassList(raw: string | undefined): string[] | null {
   });
   if (ids.length > MAX_PARTY) throw new Error(`--classes names ${ids.length} classes, but a party has at most ${MAX_PARTY}`);
   return ids;
+}
+
+/** Parsed per-slot specification from `--talents` (ETH-088). */
+export type TalentSpec =
+  | { kind: 'none' }
+  | { kind: 'default'; level: number }
+  | { kind: 'explicit'; ranks: Record<string, number> };
+
+function parseTalentSegment(segment: string): TalentSpec {
+  if (segment === 'none') return { kind: 'none' };
+  if (segment === 'default') return { kind: 'default', level: MASTERY_TALENT_CAP };
+  if (segment.startsWith('default:')) {
+    const rawLevel = segment.slice('default:'.length).trim();
+    if (!/^\d+$/.test(rawLevel)) {
+      throw new Error(`--talents "${segment}": Mastery level must be a whole number >= 0, got "${rawLevel}"`);
+    }
+    const level = Number(rawLevel);
+    if (!Number.isSafeInteger(level)) {
+      throw new Error(`--talents "${segment}": Mastery level "${rawLevel}" is out of range`);
+    }
+    return { kind: 'default', level };
+  }
+
+  const ranks: Record<string, number> = {};
+  for (const part of segment.split(',')) {
+    const trimmed = part.trim();
+    if (trimmed === '') throw new Error('--talents must not contain empty talent ids');
+    const [idPart = '', rankPart, ...extra] = trimmed.split(':');
+    const rawId = idPart.trim();
+    if (extra.length > 0 || rawId === '') {
+      throw new Error(`--talents "${trimmed}" must be id or id:rank`);
+    }
+    const id = rawId.startsWith('talent.') ? rawId : `talent.${rawId}`;
+    if (!TALENTS.has(id)) {
+      throw new Error(`--talents "${rawId}" is not a known talent`);
+    }
+    if (Object.hasOwn(ranks, id)) {
+      throw new Error(`--talents lists "${id}" more than once`);
+    }
+    const max = talentMaxRank(TALENTS.get(id));
+    let rank = 1;
+    if (rankPart !== undefined) {
+      const rawRank = rankPart.trim();
+      if (!/^\d+$/.test(rawRank)) {
+        throw new Error(`--talents "${id}": rank must be 1 to ${max}, got "${rankPart}"`);
+      }
+      rank = Number(rawRank);
+      if (!Number.isSafeInteger(rank) || rank < 1 || rank > max) {
+        throw new Error(`--talents "${id}": rank must be 1 to ${max}, got "${rankPart}"`);
+      }
+    }
+    ranks[id] = rank;
+  }
+  return { kind: 'explicit', ranks };
+}
+
+/**
+ * Parses `--talents SPEC[;SPEC...]`: either one build shared across every party member or a
+ * semicolon-separated list of per-member builds (1 to `MAX_PARTY`). Each build is `none`, `default`,
+ * `default:N` (Mastery level `N`), or `id[:rank],...` (`talent.` prefix optional).
+ */
+export function parseTalents(raw: string | undefined): TalentSpec[] | null {
+  if (raw === undefined) return null;
+  if (raw.trim() === '') {
+    throw new Error('--talents must not be empty (use none, default, default:N, or id[:rank],...)');
+  }
+  const segments = raw.split(';').map((part) => part.trim());
+  if (segments.some((s) => s === '')) {
+    throw new Error('--talents must not contain empty ;-separated entries');
+  }
+  if (segments.length > MAX_PARTY) {
+    throw new Error(`--talents names ${segments.length} builds, but a party has at most ${MAX_PARTY}`);
+  }
+  return segments.map(parseTalentSegment);
 }

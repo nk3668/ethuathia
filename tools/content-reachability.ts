@@ -23,13 +23,14 @@ import {
   MONSTER_TEMPLATES,
   MONSTERS,
   OMENS,
+  TALENTS,
   UPGRADES,
   baseEnchantmentFor,
   issuedItemIds,
   enchantmentFits,
   templateFits,
 } from '../src/content';
-import type { AbilityDef, ClassDef, ContractDef, DungeonDef, EnchantmentDef, ItemDef, MonsterDef, MonsterTemplateDef, OmenDef, UpgradeNodeDef } from '../src/content';
+import type { AbilityDef, ClassDef, ContractDef, DungeonDef, EnchantmentDef, ItemDef, MonsterDef, MonsterTemplateDef, OmenDef, TalentDef, UpgradeNodeDef } from '../src/content';
 // The sim's entry point first: its modules import each other in a cycle that only resolves from there.
 import '../src/sim';
 import { monsterWeightAt } from '../src/sim/combat/monsters';
@@ -51,6 +52,7 @@ export interface ReachabilityInput {
   upgrades?: readonly UpgradeNodeDef[];
   abilities?: readonly AbilityDef[];
   classes?: readonly ClassDef[];
+  talents?: readonly TalentDef[];
 }
 
 
@@ -169,10 +171,14 @@ export function reachabilityProblems(input: ReachabilityInput = {}): string[] {
     if (!unlocked.has(o.id)) problems.push(`omen "${o.id}": no upgrade node unlocks it, so it stays locked forever.`);
   }
 
-  // Abilities (ETH-037): a class must list it. (Talent grants join the sources with ETH-088.)
-  const listed = new Set(classes.flatMap((c) => c.abilities ?? []));
+  // Abilities (ETH-037, ETH-088): a class or talent must grant it.
+  const talents = input.talents ?? TALENTS.all();
+  const listed = new Set([
+    ...classes.flatMap((c) => c.abilities ?? []),
+    ...talents.flatMap((t) => t.grants.flatMap((g) => (g.kind === 'ability' ? [g.ability] : []))),
+  ]);
   for (const a of abilities) {
-    if (!listed.has(a.id)) problems.push(`ability "${a.id}": no class lists it, so no adventurer ever has it.`);
+    if (!listed.has(a.id)) problems.push(`ability "${a.id}": no class lists it (and no talent grants it), so no adventurer ever has it.`);
   }
 
   return problems;

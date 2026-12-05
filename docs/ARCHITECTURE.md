@@ -705,6 +705,37 @@ class lists `abilities` (ids); `AdventurerConfig.abilities` grants more. Each ad
   test, the `combat.abilities` invariant (known ids, cooldowns, `mpClock` below its interval and only
   below max MP).
 
+### Class talents (ETH-088)
+
+Each class has three named trees in `TALENT_TREES` (`src/content/talents.ts`, `talent_tree.*`,
+`order: 0 | 1 | 2`), and its nodes live in `TALENTS` (`talent.*`, kinds `ability`, `upgrade`,
+`passive`, `capstone`). A build spends up to `MASTERY_TALENT_CAP` (40) points across the three
+trees for an adventurer of that class (`TALENT_ROW_GATES = [0, 4, 8, 13, 20]` points already spent in
+that tree; row 3 nodes share a pick-one `exclusiveGroup` per tree; `TALENT_DEFAULTS` holds the
+40-step class default spend order). `src/content/talentChecks.ts` checks tree/row/rank/cycle rules,
+and `src/content/talentBuild.ts` holds pure build math and validation. Sample Vanguard trees and 12
+engine-native sample abilities live in `src/content/vanguardSampleTalents.ts` and
+`vanguardSampleAbilities.ts` until ETH-200 completes final class trees.
+
+- **Town & Mastery cap (`src/meta/mastery.ts`, `src/meta/talents.ts`):** Guild Hall Tier I
+  *Training Grounds* (`upgrade.training_grounds`, row 3 col 3, 1,500 Renown) grants capacity
+  `talentTrees` and opens the talent screen (`TalentsPanel`) once owned. `masteryPoints` caps talent
+  points at 40; each Mastery level above 40 adds `MASTERY_OVERFLOW_HP` (+1 max HP) automatically to
+  every adventurer of that class (`masteryOverflowLevels`, `masteryOverflowHp`).
+- **Saves & Prepare (`src/meta/slices/adventurers.ts`, `src/meta/loadouts.ts`, `src/ui/`):**
+  `AdventurerRecord.talents` (`adventurers` slice v3, no-op migration) stores custom builds; saved
+  `loadouts` apply and capture `talents` on Prepare (skipping talent edits with a notice mid-run).
+  Untouched chosen-class Prepare slots and random recruits use `defaultTalentBuild(classId, budget)`
+  once *Training Grounds* is owned and Mastery > 0. The town tree component was extracted into shared
+  `<NodeTree />` (`src/ui/kit/NodeTree.tsx`), backing both `UpgradeTree` and `TalentsPanel`.
+- **Sim & Harness (`src/sim/stats/talents.ts`, `src/sim/abilities/state.ts`, `tools/headless/`):**
+  `AdventurerConfig` / `AdventurerPart` carry `talents` and `masteryOverflow`. At run start,
+  `createRun` adds talent `ability` grants to `startingAbilities`; `SOURCE_TALENTS` attaches self
+  and party-scope bundles per rank; `PROVIDER_MASTERY_OVERFLOW` adds `+1 max HP` per overflow level;
+  and `resolveAbility` applies `abilityMod` upgrades (range, radius, cooldown, MP, strike, effect).
+  Invariant `stats.talents` validates all builds in the run, `PartyMemberView.talents` exposes live
+  allocations to the snapshot, and the headless harness adds `--talents SPEC[;SPEC...]`.
+
 ### State version
 
 `STATE_VERSION` (`src/sim/state.ts`) changes whenever the shape of `RunState` changes, entity
@@ -722,7 +753,7 @@ ETH-075 20 (`ActiveStatus.by` and the killer in `track.deaths`), ETH-121 21
 (`RunConfig.watchRequirements` and the `track.requirements` tracker state), ETH-120 22 (the
 `track.chronicle` tracker state), ETH-115 23 (the stats slice's `runModifiers` and
 `runModifiersAnnounced`), ETH-114 24 (the quests slice's `objectives` and `folded`, and the
-`quests.objectives` tracker state), ETH-117 25 (`monster.overlay`), ETH-019 26 (`intent.goal`), ETH-025 27 (`FloorsState.respawns`, `stirAnnounced`, `lastVacated`), ETH-044 28 (`ItemsState.identifiedTypes`), ETH-094 29 (`floors.observedFountains`), ETH-091 30 (`track.kills.byMonster`), ETH-133 31 (`FloorsConfig.dungeonId`, Danger-scaled floors, variable hidden depth), ETH-134 32 (`MonsterPart.ood`, `monsterSighted.ood`, `oodSighted` chronicle kind), ETH-135 33 (`MonsterPart.groupId`, `homeRoom`, `alert`, `patrol`), and ETH-142 34 (the `track.cursedGear` tracker state and the `identifyTried` item field), then 35 (`ItemsState.heldNotes`), and ETH-147 36 (the `mix` item field: hidden blessing counts in a stack of unidentified potions or scrolls), then ETH-148 37 (`AiMemory.fleeing`, `AiMemory.threats`), ETH-119 38 (`AdventurerPart.recordId` and `track.kills.byActor`), and ETH-184 39 (`track.identified`), then 40 on main, and ETH-162 41 (`AiPart.tactics`, and the `option` tag on `Rule` and `RuleRef`), then ETH-194 42 (`RunConfig.habitSlots`), and ETH-037 43 (`AdventurerPart.abilities`, `ActorPart.cooldowns` and `mpClock`).
+`quests.objectives` tracker state), ETH-117 25 (`monster.overlay`), ETH-019 26 (`intent.goal`), ETH-025 27 (`FloorsState.respawns`, `stirAnnounced`, `lastVacated`), ETH-044 28 (`ItemsState.identifiedTypes`), ETH-094 29 (`floors.observedFountains`), ETH-091 30 (`track.kills.byMonster`), ETH-133 31 (`FloorsConfig.dungeonId`, Danger-scaled floors, variable hidden depth), ETH-134 32 (`MonsterPart.ood`, `monsterSighted.ood`, `oodSighted` chronicle kind), ETH-135 33 (`MonsterPart.groupId`, `homeRoom`, `alert`, `patrol`), and ETH-142 34 (the `track.cursedGear` tracker state and the `identifyTried` item field), then 35 (`ItemsState.heldNotes`), and ETH-147 36 (the `mix` item field: hidden blessing counts in a stack of unidentified potions or scrolls), then ETH-148 37 (`AiMemory.fleeing`, `AiMemory.threats`), ETH-119 38 (`AdventurerPart.recordId` and `track.kills.byActor`), and ETH-184 39 (`track.identified`), then 40 on main, and ETH-162 41 (`AiPart.tactics`, and the `option` tag on `Rule` and `RuleRef`), then ETH-194 42 (`RunConfig.habitSlots`), ETH-037 43 (`AdventurerPart.abilities`, `ActorPart.cooldowns` and `mpClock`), and ETH-088 44 (`AdventurerPart.talents`, `AdventurerPart.masteryOverflow`).
 
 ### Contracts in the run (ETH-024)
 
@@ -1316,7 +1347,7 @@ the features that use it.
 | Monster templates | ETH-117 | built | `MonsterOverlay` (templates, name, title, stats, bundles, threat, loot tier, carried items) layered on a `MonsterDef` at `spawnMonster`: uniques, elites, mini-bosses, nemeses, heirloom carriers, families, hostile ghosts. See "Monster templates (ETH-117)" above |
 | Item properties | ETH-118 | built | `ITEM_PROPERTIES`: per-instance `ItemInstance` fields that feed `gearBundles`, `ITEM_VALUE_HOOKS`, `canStack` and `itemName`: enchantment, curses, affixes, charges, origin, scaling. See "Item properties (ETH-118)" |
 | Adventurer records | ETH-119 | built | The `adventurers` profile slice (`src/meta/slices/adventurers.ts`, API in `src/meta/adventurers.ts`): a stable id (`adv.<n>`, issued only by `startRun`) carried through the run as `AdventurerConfig.recordId`, then peak level, traits, status, lifetime history and the death of the fallen. Levels reset every run. Fallen records are capped at 200 (kin are never trimmed): roster, graveyard, recruits, quirks, Mastery, lineage |
-| Class Mastery | ETH-087 | built | The `mastery` profile slice (`src/meta/slices/mastery.ts`, curve and helpers in `src/meta/mastery.ts`): per class only `{ xp, runs }` is stored; level and talent points (one per level, spent from M4) come from `MASTERY_CURVE`. A run gives each class in the party its members' `track.xp` (highest earner 100% / 75% / 50% / 25%, a `companion` flag 50%) plus a run-end bonus per floor reached and per completed contract or bounty, paid in full on a wipe. `masteryGain` (profile before) and `masteryGainBanked` (profile after, for the run summary) are pure; `npm run sim` reports the XP per run |
+| Class Mastery | ETH-087 | built | The `mastery` profile slice (`src/meta/slices/mastery.ts`, curve and helpers in `src/meta/mastery.ts`): per class only `{ xp, runs }` is stored; level and talent points (1 per level up to `MASTERY_TALENT_CAP` = 40, plus `+1 max HP` per level past 40 via `MASTERY_OVERFLOW_HP`, spent in ETH-088 talent trees once *Training Grounds* is owned) come from `MASTERY_CURVE`. A run gives each class in the party its members' `track.xp` (highest earner 100% / 75% / 50% / 25%, a `companion` flag 50%) plus a run-end bonus per floor reached and per completed contract or bounty, paid in full on a wipe. `masteryGain` (profile before) and `masteryGainBanked` (profile after, for the run summary) are pure; `npm run sim` reports the XP per run |
 | Run chronicle | ETH-120 | built | `track.chronicle`: the run's notable moments, durable for the whole run (unlike `simStore`'s `EVENT_BUFFER_SIZE` buffer): Highlights, run summary, epitaphs, ballads, history, time-away. API in "Run chronicle (ETH-120)" above |
 | Shared conditions | ETH-121 | built | Run-scope `CONDITIONS` and a data `Requirement` (all / any / not) checked outside rules, plus the `metInRun` milestone: unlocks, taboos, quirk triggers, building quests. See "Shared conditions (ETH-121)" above |
 | Seeded text generator | ETH-122 | planned | Grammar content expanded with a per-purpose seeded RNG that never touches sim streams: names, titles, epitaphs, ballads, backstories |
@@ -2039,7 +2070,7 @@ interface RuleActionDef extends Def {
   - **Roster and saves:** `AdventurerRecord.tactics` (optional `AdventurerPicks`, adventurers
     slice version 2, a no-op migration since old records simply have none) is set with
     `setRecordTactics`; `startRun` copies a record's playable picks into the member's config.
-    The run state version is 43 (ETH-037: `AdventurerPart.abilities`, `ActorPart.cooldowns`, `ActorPart.mpClock`; before it, ETH-194: `RunConfig.habitSlots`, kept in `state.config`). The save
+    The run state version is 44 (ETH-088: `AdventurerPart.talents`, `AdventurerPart.masteryOverflow`; before it, ETH-037 43: `AdventurerPart.abilities`, `ActorPart.cooldowns`, `ActorPart.mpClock`, and ETH-194 42: `RunConfig.habitSlots`, kept in `state.config`). The save
     envelope version is unchanged: nothing about its layout changed.
 - **Stuck detection** lives in `AiMemory`: if position and explored percentage are unchanged
   for N turns, the current goal is dropped, a different one is chosen and the change is logged.
@@ -2347,7 +2378,7 @@ last `HISTORY_LIMIT` (50, tunable; a save holding more is trimmed on load) runs 
 cause, the party `{ name, classId, raceId, fell: { depth, turn } | null }` and the content ids
 met; `runRecord(run, result)` builds one from `extras['run.end']`, `['run.party']`,
 `['track.deaths']` and `['track.codex']`. Slice version 2 (ETH-048); v1 lists were oldest
-first without the details), `upgrades` (owned upgrade node ids, §6.2), `codex` (ETH-065: `{ entries: CodexDiscoveries }`, merged from `extras["track.codex"]`, Contracts "Codex discoveries"), `settings`, `milestones` (ETH-074: `{ unlocked: { id, run }[] }`, filled by `unlockMilestones` at the end of `applyRunResult`, §6.2), `prepare`, `adventurers`, `mastery`, and `loadouts` (ETH-164: saved `party` loadouts referencing `ref` builds or holding `inline` slot copies, and per-adventurer `builds` carrying `{ role, range, focus, habits, talents, classId? }` with `talents: {}` ready for ETH-088). `checkProfile(profile)` returns one line per
+first without the details), `upgrades` (owned upgrade node ids, §6.2), `codex` (ETH-065: `{ entries: CodexDiscoveries }`, merged from `extras["track.codex"]`, Contracts "Codex discoveries"), `settings`, `milestones` (ETH-074: `{ unlocked: { id, run }[] }`, filled by `unlockMilestones` at the end of `applyRunResult`, §6.2), `prepare`, `adventurers`, `mastery`, and `loadouts` (ETH-164, ETH-088: saved `party` loadouts referencing `ref` builds or holding `inline` slot copies, and per-adventurer `builds` carrying `{ role, range, focus, habits, talents, classId? }` applied/captured via `applyAdventurerBuild` and Prepare/Tactics UI). `checkProfile(profile)` returns one line per
 problem. Currency names and tooltip text are `CURRENCY_INFO` in `src/meta/currencies.ts`.
 
 ### 6.2 Upgrade engine

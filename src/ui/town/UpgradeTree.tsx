@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { BUILDINGS, buildingNodes, CONTRACTS, maxRank, opensBuilding, opensTier, tierBand, tierGateId, TREE_KIND_INFO, UPGRADE_HELP, UPGRADES } from '../../content';
 import type { TierGate, UpgradeNodeDef } from '../../content';
 import { formatNumber } from '../../core';
@@ -22,17 +22,14 @@ import {
   shortfall,
 } from '../../meta';
 import type { Currencies, NodeStatus, Profile } from '../../meta';
-import { Button, Card, Tooltip } from '../kit';
+import { Button, Card, NodeTree, nodeTreeStyles, Tooltip } from '../kit';
+import type { NodeTreeDivider, NodeTreeEdge } from '../kit';
 import { cx } from '../kit/cx';
 import { useProfileStore } from '../stores/profileStore';
 import { useRunActive } from '../stores/runStore';
 import { NodeFacts, NodeTooltip } from './NodeFacts';
 import { feeText, roman, STATUS_TEXT } from './nodeText';
 import styles from './UpgradeTree.module.css';
-
-/** Row height and gap of the graph in px. Set here once and passed to CSS, so edges line up. */
-const ROW_HEIGHT = 60;
-const ROW_GAP = 24;
 
 const STATUS_ICON: Readonly<Partial<Record<NodeStatus, string>>> = { owned: '✓', locked: '🔒' };
 
@@ -54,15 +51,38 @@ export function UpgradeTree({ buildingId }: UpgradeTreeProps) {
 
   const tiers = Math.max(...nodes.map((n) => n.tier));
   const columns = Math.max(...nodes.map((n) => n.column)) + 1;
-  const height = tiers * ROW_HEIGHT + (tiers - 1) * ROW_GAP;
-  const x = (column: number) => `${((column + 0.5) / columns) * 100}%`;
-  const top = (tier: number) => (tier - 1) * (ROW_HEIGHT + ROW_GAP);
   // The bands the latest run opened (ETH-170): their tier labels and a note say so.
   const building = BUILDINGS.get(buildingId);
   const freshIds = new Set(latestUnlocks(profile).map((u) => u.id));
   const freshBands = (building.tierGates ?? []).filter((g) => freshIds.has(tierGateId(buildingId, g.fromTier))).map((g) => tierBand(building, g.fromTier));
   const selectedNode = selected !== null && UPGRADES.has(selected) ? UPGRADES.get(selected) : null;
-  const vars = { '--row-height': `${ROW_HEIGHT}px`, '--row-gap': `${ROW_GAP}px`, '--columns': columns } as CSSProperties;
+
+  const rowLabels = Array.from({ length: tiers }, (_, i) => ({
+    label: roman(i + 1),
+    fresh: freshBands.includes(tierBand(building, i + 1)),
+  }));
+  const edges: NodeTreeEdge[] = nodes.flatMap((node) =>
+    node.requires.filter(UPGRADES.has.bind(UPGRADES)).map((reqId) => {
+      const req = UPGRADES.get(reqId);
+      return {
+        key: `${reqId}>${node.id}`,
+        fromRow: req.tier,
+        fromColumn: req.column,
+        toRow: node.tier,
+        toColumn: node.column,
+        open: owns(profile, reqId),
+      };
+    }),
+  );
+  const dividers: NodeTreeDivider[] = closedGates(profile, buildingId)
+    .filter((gate) => gate.fromTier <= tiers)
+    .map((gate) => ({
+      key: gate.id,
+      row: gate.fromTier,
+      render: (y) => (
+        <GateDivider key={gate.id} gate={gate} buildingId={buildingId} band={tierBand(building, gate.fromTier)} y={y} />
+      ),
+    }));
 
   return (
     <div className={styles.tree}>
@@ -72,61 +92,28 @@ export function UpgradeTree({ buildingId }: UpgradeTreeProps) {
           <span className={styles.fresh}>New</span> {freshBands.map((b) => `Tier ${roman(b)}`).join(' and ')} just opened.
         </p>
       )}
-      <div className={styles.graphRow} style={vars}>
-        <ol className={styles.tiers} aria-hidden="true">
-          {Array.from({ length: tiers }, (_, i) => (
-            <li key={i} className={cx(styles.tierLabel, freshBands.includes(tierBand(building, i + 1)) && styles.freshTier)}>
-              {roman(i + 1)}
-            </li>
-          ))}
-        </ol>
-        <div className={styles.graph} style={{ height }}>
-          <svg className={styles.edges} aria-hidden="true" focusable="false">
-            {nodes.flatMap((node) =>
-              node.requires.filter(UPGRADES.has.bind(UPGRADES)).map((reqId) => {
-                const req = UPGRADES.get(reqId);
-                return (
-                  <line
-                    key={`${reqId}>${node.id}`}
-                    x1={x(req.column)}
-                    y1={top(req.tier) + ROW_HEIGHT}
-                    x2={x(node.column)}
-                    y2={top(node.tier)}
-                    className={cx(styles.edge, owns(profile, reqId) && styles.edgeOpen)}
-                  />
-                );
-              }),
-            )}
-          </svg>
-          {orMarks(nodes).map(({ key, tier, column }) => (
-            <span
-              key={key}
-              aria-hidden="true"
-              className={styles.or}
-              style={{ left: `${(column / columns) * 100}%`, top: top(tier) + ROW_HEIGHT / 2 }}
-            >
-              or
-            </span>
-          ))}
-          {closedGates(profile, buildingId)
-            .filter((gate) => gate.fromTier <= tiers)
-            .map((gate) => (
-              <GateDivider key={gate.id} gate={gate} buildingId={buildingId} band={tierBand(BUILDINGS.get(buildingId), gate.fromTier)} y={top(gate.fromTier) - ROW_GAP / 2} />
-            ))}
-          <ul className={styles.nodes} aria-label="Upgrades">
-            {nodes.map((node) => (
-              <li key={node.id} style={{ gridRow: node.tier, gridColumn: node.column + 1 }} className={styles.cell}>
-                <TreeNode
-                  node={node}
-                  profile={profile}
-                  selected={node.id === selected}
-                  onSelect={() => setSelected(node.id === selected ? null : node.id)}
-                />
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
+      <NodeTree
+        rows={tiers}
+        columns={columns}
+        rowLabels={rowLabels}
+        edges={edges}
+        orMarks={orMarks(nodes).map((m) => ({ key: m.key, row: m.tier, column: m.column }))}
+        dividers={dividers}
+        ariaLabel="Upgrades"
+        nodes={nodes.map((node) => ({
+          id: node.id,
+          row: node.tier,
+          column: node.column,
+          render: () => (
+            <TreeNode
+              node={node}
+              profile={profile}
+              selected={node.id === selected}
+              onSelect={() => setSelected(node.id === selected ? null : node.id)}
+            />
+          ),
+        }))}
+      />
       {selectedNode ? (
         <NodeDetail node={selectedNode} profile={profile} />
       ) : (
@@ -183,6 +170,13 @@ interface TreeNodeProps {
   onSelect(): void;
 }
 
+const STATUS_CLASS: Readonly<Partial<Record<NodeStatus, string>>> = {
+  owned: nodeTreeStyles.owned,
+  available: nodeTreeStyles.available,
+  locked: nodeTreeStyles.locked,
+  excluded: nodeTreeStyles.excluded,
+};
+
 function TreeNode({ node, profile, selected, onSelect }: TreeNodeProps) {
   const status = nodeStatus(profile, node.id);
   const rank = rankOf(profile, node.id);
@@ -196,18 +190,18 @@ function TreeNode({ node, profile, selected, onSelect }: TreeNodeProps) {
         type="button"
         aria-pressed={selected}
         data-status={status}
-        className={cx(styles.node, styles[status], selected && styles.selected)}
+        className={cx(nodeTreeStyles.node, STATUS_CLASS[status], selected && nodeTreeStyles.selected)}
         onClick={onSelect}
       >
-        <span className={styles.nodeName}>
+        <span className={nodeTreeStyles.nodeName}>
           {icon !== undefined && (
-            <span aria-hidden="true" className={styles.icon}>
+            <span aria-hidden="true" className={nodeTreeStyles.icon}>
               {icon}
             </span>
           )}
-          <span className={styles.name}>{node.name}</span>
+          <span className={nodeTreeStyles.name}>{node.name}</span>
           {max > 1 && (
-            <span className={cx(styles.rank, rank === max && styles.maxed)}>
+            <span className={cx(nodeTreeStyles.rank, rank === max && nodeTreeStyles.maxed)}>
               <span aria-hidden="true">
                 {rank}/{max}
               </span>
@@ -254,8 +248,8 @@ function GateDivider({ gate, buildingId, band, y }: { gate: TierGate; buildingId
         </div>
       }
     >
-      <div tabIndex={0} className={styles.gate} style={{ top: y }}>
-        <span className={styles.gateLabel}>
+      <div tabIndex={0} className={nodeTreeStyles.gate} style={{ top: y }}>
+        <span className={nodeTreeStyles.gateLabel}>
           <span aria-hidden="true">🔒 </span>
           Tier {roman(band)} — locked: {gateGoal(gate)}
         </span>
