@@ -31,6 +31,7 @@ const RACE_TABLE: Record<string, { attrs: Row; speed: number }> = {
   'race.human': { attrs: [1, 1, 1, 1], speed: 100 },
   'race.stonekin': { attrs: [3, 1, 0, 4], speed: 90 },
   'race.fenling': { attrs: [-2, 2, 2, -1], speed: 110 },
+  'race.briarfolk': { attrs: [0, 2, 2, 0], speed: 100 },
 };
 
 describe('the starter classes', () => {

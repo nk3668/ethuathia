@@ -59,6 +59,7 @@ import type { KnownItems } from './inventory';
 import { GEN_LOOT } from './loot';
 import { ITEMS_CONDITIONS, ITEMS_RULE_ACTIONS } from './rules';
 import { ITEMS_HABIT_CONDITIONS, ITEMS_HABIT_RULE_ACTIONS } from './habitRules';
+import { knownUseBlockedReason } from './restrictions';
 import { itemValue } from './value';
 
 export * from './instance';
@@ -81,6 +82,7 @@ export * from './actions';
 export * from './loot';
 export * from './hiddenValue';
 export * from './cursedGear';
+export * from './restrictions';
 export * from './rules';
 
 /** A picked-up item worth at least this much is a highlight. */
@@ -108,6 +110,8 @@ export type ItemsEvent =
   | { type: 'itemSalvaged'; actor: EntityId; item: string; name?: string; qty: number; value: number; floor: FloorId; pos: Pos }
   /** `actor` used one `item` (quaffed, read, ate). Its effects' events follow. */
   | { type: 'used'; actor: EntityId; item: string; name?: string; floor: FloorId; pos: Pos }
+  /** `actor` tasted an unknown healing potion whose race refuses it; it identifies and has no effect (ETH-179). */
+  | { type: 'potionIneffective'; actor: EntityId; item: string; name?: string; floor: FloorId; pos: Pos }
   /** `actor` put on `item` in `slot`; `replaced` is the item it took off there (now in its pack), if any, and `replacedName` its name when it differs from the def's. */
   | {
       type: 'equipped';
@@ -173,6 +177,8 @@ export interface ItemView {
   /** `itemValue` of the whole stack. */
   value: number;
   usable: boolean;
+  /** Present when the pack `Use` action is known to be barred for this adventurer (ETH-179). */
+  unusableReason?: string;
   /** For a weapon, how its attribute changes this member's damage (`weaponScalingText`, ETH-082); absent when it changes nothing. */
   scaling?: string;
   /** For gear with a family, how well this member is trained with it (`trainingText`, ETH-035); absent for helms, boots and jewelry. */
@@ -306,6 +312,7 @@ export function itemsSnapshot({ state, floor }: SnapshotCtx): ItemsSnapshot {
         const typeKnown = isInstanceTypeKnown(state, item);
         const identified = isItemIdentified(state, item);
         const note = itemStateNote(state, item, e);
+        const unusableReason = knownUseBlockedReason(state, e, item);
         return {
           def: item.def,
           name: itemName(state, item, e),
@@ -314,6 +321,7 @@ export function itemsSnapshot({ state, floor }: SnapshotCtx): ItemsSnapshot {
           value: itemValue(state, item),
           // A thrown item is not "used" (the `use` action refuses it), so a possessed player gets no Use button for it.
           usable: isUsable(itemDef(item)) && !isThrown(itemDef(item)),
+          ...(unusableReason === null ? {} : { unusableReason }),
           ...scalingField(e, item),
           ...trainingField(e, item),
           ...(identified ? {} : { unidentified: true as const }),

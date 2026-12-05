@@ -81,6 +81,8 @@ export const BASELINE_RULES: readonly Rule[] = [
   // Class abilities (ETH-037): the best one that fits right now, before potions (they renew, potions don't).
   // Null for an adventurer with none; while running, only heals and escapes count.
   { condition: { id: 'cond.always' }, action: { id: 'act.cast_ability' }, enabled: true },
+  // Corpses (ETH-179): urgent in-reach feeding for races that consume the fallen (no-op for others).
+  { condition: { id: 'cond.needs_healing' }, action: { id: 'act.consume_corpse' }, enabled: true },
   // Items (ETH-061): quaff healing when hurt, drop the least valuable thing when overloaded.
   ...ITEMS_BASELINE_URGENT,
   { condition: { id: 'cond.stuck' }, action: { id: 'act.back_off' }, enabled: true },
@@ -95,7 +97,8 @@ export const BASELINE_RULES: readonly Rule[] = [
   { condition: { id: 'cond.enemy_visible' }, action: { id: 'act.shoot' }, enabled: true },
   // Combat roles (ETH-040): rush a caster that can bolt you rather than stand under fire.
   { condition: { id: 'cond.in_bolt_range' }, action: { id: 'act.rush_caster' }, enabled: true },
-  // Recovery (ETH-187): hurt with nothing in sight, eat a ration.
+  // Recovery (ETH-187, ETH-179): hurt with nothing in sight, seek a nearby fresh corpse first, else eat a ration.
+  { condition: { id: 'cond.hurt_calm', params: { percent: 85 } }, action: { id: 'act.seek_corpse' }, enabled: true },
   ...ITEMS_BASELINE_RECOVER,
   // Fleeing with nowhere left to run: hold still rather than walk back toward the threat (ETH-148).
   { condition: { id: 'cond.fleeing' }, action: { id: 'act.hold_position' }, enabled: true },

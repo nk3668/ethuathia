@@ -679,6 +679,9 @@ describe('Codex discoverability / reachability (ETH-131)', () => {
         if (id === 'feature.stairs_up') return [{ type: 'tookStairs', turn: 1, actor: 1, dir: 'up', from: 'd2', to: 'd1', depth: 1, pos }];
         if (id === 'feature.stairs_down') return [{ type: 'tookStairs', turn: 1, actor: 1, dir: 'down', from: 'd1', to: 'd2', depth: 2, pos }];
         if (id === 'feature.fountain') return [{ type: 'drankFountain', turn: 1, actor: 1, fountain: 3, draught: 'draught.clear', left: 0, floor: 'd1', pos }];
+        if (id === 'feature.corpse') {
+          return [{ type: 'corpseConsumed', turn: 1, actor: 1, monsterDef: MONSTER_GLOAM_RAT.id, monsterName: 'Gloam rat', healed: 4, hp: 10, maxHp: 12, floor: 'd1', pos }];
+        }
         return [];
       },
       draught: (id) => [{ type: 'drankFountain', turn: 1, actor: 1, fountain: 3, draught: id, left: 0, floor: 'd1', pos }],

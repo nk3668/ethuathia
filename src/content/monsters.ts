@@ -212,6 +212,20 @@ export interface MonsterDef extends Def {
    * realistically reach 50 kills: uniques and bosses, very rare spawns, out-of-depth monsters.
    */
   readonly codexTiers?: MonsterKillTiers;
+  /**
+   * Whether a slain monster of this species leaves a consumable corpse (ETH-179). Leave out to
+   * derive from `tags`: `undead`, `construct` and `swarm` leave none; everything else does.
+   */
+  readonly leavesCorpse?: boolean;
+}
+
+/** Tags whose monsters leave no consumable corpse unless `leavesCorpse` overrides it (ETH-179). */
+export const NO_CORPSE_TAGS = ['undead', 'construct', 'swarm'] as const;
+
+/** True when a slain monster of `def` leaves a consumable body on the floor (ETH-179). */
+export function monsterLeavesCorpse(def: MonsterDef): boolean {
+  if (def.leavesCorpse !== undefined) return def.leavesCorpse;
+  return !def.tags.some((t) => (NO_CORPSE_TAGS as readonly string[]).includes(t));
 }
 
 /** Kill counts that unlock each Codex tier of a monster. */
@@ -313,6 +327,7 @@ export const MONSTER_KIND: ContentKind<MonsterDef> = {
       sharesTile: z.boolean().optional(),
       handPlaced: z.boolean().optional(),
       codexTiers: z.strictObject({ basics: positiveInt, stats: positiveInt, lore: positiveInt }).optional(),
+      leavesCorpse: z.boolean().optional(),
     })
     .refine((def) => def.codexTiers === undefined || (def.codexTiers.basics < def.codexTiers.stats && def.codexTiers.stats < def.codexTiers.lore), {
       message: 'codexTiers must be strictly increasing (basics < stats < lore)',
@@ -649,6 +664,7 @@ export const MONSTER_BASALT_GIANT = defineMonster({
   danger: { min: 8, peak: 10, max: 16 },
   weight: 4,
   threat: 10,
+  leavesCorpse: false,
 });
 
 export const MONSTER_GRAVE_CANTOR = defineMonster({

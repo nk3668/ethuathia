@@ -12,7 +12,7 @@
  * Never import `domains.ts` or `index.ts` from this folder.
  */
 import type { Pos } from '../../core';
-import { ABILITIES, ITEMS, MONSTERS } from '../../content';
+import { ABILITIES, FEATURE_CORPSE, ITEMS, MONSTERS } from '../../content';
 import type { ActionRecord } from '../actions';
 import type { CommandRecord } from '../commands';
 import { isStep } from '../coreActions';
@@ -21,13 +21,20 @@ import { actorsAt, getFloor } from '../entities';
 import { registerInvariant } from '../invariants';
 import { defineChronicleKind, momentAt } from '../run/chronicle';
 import type { ChronicleRules } from '../run/chronicle';
-import { fieldOfView, sightRadius } from '../perception';
+import { fieldOfView, partyVisible, sightRadius } from '../perception';
 import type { ActorEntity, EntityId, FloorId, RunConfig, RunState } from '../state';
 import { runEffect } from '../stats/effects';
 import { applyStatus, silencingStatus } from '../stats/statuses';
 import { statValue } from '../stats/getStat';
 import { STAT_IDS } from '../stats/statIds';
 import type { EffectHandler } from '../stats/types';
+import {
+  CONSUME_CORPSE_ACTION,
+  CORPSE_RULE_ACTIONS,
+  corpseInvariantProblems,
+  decayCorpses,
+} from './corpses';
+import type { ConsumeCorpseRequest, CorpseRecord, CorpseView } from './corpses';
 import { actorName, reapDead } from './death';
 import type { DroppedLoot } from './death';
 import { CAST_ACTION } from '../abilities/cast';
@@ -66,7 +73,9 @@ import { ESCAPE_CONDITIONS } from './escape';
 import { RECOVER_CONDITIONS, RECOVER_RULE_ACTIONS } from './recover';
 import { STATUS_AI_CONDITIONS, STATUS_AI_RULE_ACTIONS } from './statusAi';
 
+export * from './corpses';
 export * from './death';
+export { habitYields } from './habitRules';
 export * from './encounters';
 export * from './flee';
 export * from './fleeConfig';
@@ -212,6 +221,18 @@ export type CombatEvent =
       floor: FloorId;
       pos: Pos;
       names?: EventNames;
+    }
+  /** `actor` consumed a slain monster's remains (`monsterDef`), restoring `healed` HP (ETH-179). */
+  | {
+      type: 'corpseConsumed';
+      actor: EntityId;
+      monsterDef: string;
+      monsterName: string;
+      healed: number;
+      hp: number;
+      maxHp: number;
+      floor: FloorId;
+      pos: Pos;
     };
 
 /** Strike the creature one step away in `dir`. */
@@ -237,16 +258,22 @@ export interface AidRequest {
 }
 
 /** The action requests this domain defines. */
-export type CombatRequest = AttackRequest | BoltRequest | AidRequest | FleeRequest | ThrowRequest | ShootRequest | CastRequest;
+export type CombatRequest = AttackRequest | BoltRequest | AidRequest | FleeRequest | ThrowRequest | ShootRequest | CastRequest | ConsumeCorpseRequest;
 
 /** The commands this domain accepts. */
 export type CombatCommand = never;
 
-/** This domain's slice of the run state, at `state.domains.combat`. Nothing yet: monsters carry their own part. */
-export interface CombatState {}
+/** This domain's slice of the run state, at `state.domains.combat`. */
+export interface CombatState {
+  /** Slain living monsters' bodies awaiting consumption or decay (ETH-179). Omitted when empty. */
+  corpses?: CorpseRecord[];
+}
 
-/** This domain's slice of the snapshot, at `snapshot.domains.combat`. Visible actors' HP is on `ActorView`. */
-export interface CombatSnapshot {}
+/** This domain's slice of the snapshot, at `snapshot.domains.combat`. */
+export interface CombatSnapshot {
+  /** Corpses on currently visible tiles of the shown floor (ETH-179). Omitted when none. */
+  corpses?: readonly CorpseView[];
+}
 
 /** Optional parts this domain adds to `Entity`. */
 export interface CombatParts {
@@ -375,6 +402,7 @@ export const COMBAT_ACTIONS: ActionRecord<CombatRequest> = {
   throw: THROW_ACTION,
   shoot: SHOOT_ACTION,
   cast: CAST_ACTION,
+  consumeCorpse: CONSUME_CORPSE_ACTION,
 };
 
 function isEntityId(value: unknown): value is EntityId {
@@ -389,8 +417,23 @@ export function initCombat(_config: RunConfig): CombatState {
 }
 
 /** The snapshot slice. Shares nothing with the state. */
-export function combatSnapshot(_ctx: SnapshotCtx): CombatSnapshot {
-  return {};
+export function combatSnapshot({ state, floor }: SnapshotCtx): CombatSnapshot {
+  const list = state.domains.combat.corpses;
+  if (list === undefined || list.length === 0) return {};
+  const visible = partyVisible(state, floor);
+  const { width } = getFloor(state, floor).terrain;
+  const corpses: CorpseView[] = [];
+  for (const c of list) {
+    if (c.floor !== floor || visible.cells[c.pos.y * width + c.pos.x] !== 1) continue;
+    corpses.push({
+      pos: { x: c.pos.x, y: c.pos.y },
+      monsterDef: c.monsterDef,
+      name: c.name,
+      heal: c.heal,
+      turnsLeft: c.turnsLeft,
+    });
+  }
+  return corpses.length === 0 ? {} : { corpses };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -498,6 +541,7 @@ registerInvariant('combat.overlay', (state) => {
 
 registerInvariant('combat.groups', groupInvariantProblems);
 registerInvariant('combat.patrols', patrolInvariantProblems);
+registerInvariant('combat.corpses', corpseInvariantProblems);
 
 /** The share of max HP under which a blow on an adventurer leaves them near death (a highlight, ETH-047). */
 export const NEAR_DEATH_FRACTION = 0.25;
@@ -547,6 +591,7 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
     ...CONTROL_RULE_ACTIONS,
     ...ABILITY_RULE_ACTIONS,
     ...STATUS_AI_RULE_ACTIONS,
+    ...CORPSE_RULE_ACTIONS,
   ],
   genSteps: [GEN_MONSTERS],
   floorPlanHooks: [RISK_PLAN_HOOK],
@@ -557,6 +602,7 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
   bundleSources: [SOURCE_MONSTER_INNATE, SOURCE_TEMPLATES],
   turnStart: combatTurnStart,
   turnEnd: combatTurnEnd,
+  stepEnd: ({ state }) => decayCorpses(state),
   discoveries: {
     // A templated monster also discovers its templates, and which of them were met on this kind (ETH-117).
     monsterSighted: (e) =>
@@ -573,6 +619,7 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
     thrown: (e) => (ITEMS.has(e.item) ? [{ id: e.item, mark: 'used' }] : []),
     abilityUsed: (e) => (ABILITIES.has(e.ability) ? [{ id: e.ability, mark: 'used' }] : []),
     abilityTriggered: (e) => (ABILITIES.has(e.ability) ? [{ id: e.ability, mark: 'used' }] : []),
+    corpseConsumed: () => [{ id: FEATURE_CORPSE.id, mark: 'used' }],
   },
   chronicle: COMBAT_CHRONICLE,
   chronicleKinds: [CHRONICLE_NEAR_DEATH, CHRONICLE_OOD_SIGHTED],
