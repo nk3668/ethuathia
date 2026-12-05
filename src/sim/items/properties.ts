@@ -41,6 +41,7 @@ import { itemDef } from './instance';
 import type { ItemInstance, ItemOrigin } from './instance';
 import { isSecretConsumable } from './mix';
 import { PROP_WEAPON_SCALING } from './scaling';
+import { PROP_TRAINING } from './training';
 
 /** The fields of `ItemInstance` a property may own: every one but `def` and `qty`. */
 export type ItemPropertyField = Exclude<keyof ItemInstance, 'def' | 'qty'>;
@@ -56,6 +57,8 @@ export interface ItemPropertyCtx {
    * AI never peeks at unidentified enchantments or curses. Worn stats always use `false`.
    */
   readonly knownOnly?: boolean;
+  /** When true, gear training (`prop.training`, ETH-035) adds nothing: the AI weighing what an untrained item would give a trained wearer, for its trace. */
+  readonly skipTraining?: boolean;
 }
 
 /** A name part from one property: before the base name or after it. */
@@ -116,8 +119,12 @@ export interface ItemBundle {
 export interface ItemDerivedProperty {
   /** Unique, e.g. `prop.weapon_scaling`. */
   readonly id: string;
-  /** Extra bundles while `ctx.wearer` wears `ctx.item`, after every field kind's. Must not change anything. */
-  bundles(ctx: ItemPropertyCtx): readonly ItemBundle[];
+  /**
+   * Extra bundles while `ctx.wearer` wears `ctx.item`, after every field kind's. `prior` is what the
+   * field kinds added (as the viewer sees it, `ctx.knownOnly`); a property that works from the item's
+   * other bonuses (`prop.training`, ETH-035) reads it. Must not change anything.
+   */
+  bundles(ctx: ItemPropertyCtx, prior: readonly ItemBundle[]): readonly ItemBundle[];
 }
 
 /**
@@ -156,7 +163,7 @@ const kinds: ItemPropertyKind[] = [];
 export const ITEM_PROPERTIES: readonly ItemPropertyKind[] = kinds;
 
 /** The items domain's derived properties, in order. */
-const derived: ItemDerivedProperty[] = [PROP_WEAPON_SCALING];
+const derived: ItemDerivedProperty[] = [PROP_WEAPON_SCALING, PROP_TRAINING];
 
 /** Every derived property, in order. Read at run time only. */
 export const ITEM_DERIVED_PROPERTIES: readonly ItemDerivedProperty[] = derived;
@@ -207,7 +214,11 @@ export function propertyBundleParts(ctx: ItemPropertyCtx): ItemBundle[] {
       for (const bundle of kind.bundles(ctx, value)) out.push({ bundle });
     }
   }
-  for (const prop of derived) out.push(...prop.bundles(ctx));
+  const prior = [...out];
+  for (const prop of derived) {
+    if (ctx.skipTraining === true && prop.id === PROP_TRAINING.id) continue;
+    out.push(...prop.bundles(ctx, prior));
+  }
   return out;
 }
 

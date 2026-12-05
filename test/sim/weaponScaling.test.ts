@@ -5,6 +5,7 @@
  * the baseline's choice of weapon, and the snapshot's tooltip line. Fixed seeds, hand-built floors.
  */
 import { describe, expect, it } from 'vitest';
+import { CLASS_VANGUARD, defineClass, GEAR_FAMILIES } from '../../src/content';
 import { GEAR_TYPE_INFO, UNARMED_ATTRIBUTE } from '../../src/content';
 import {
   bestUpgrade,
@@ -28,7 +29,9 @@ import {
 import type { ActorEntity, EntityId, RunState, SimEvent } from '../../src/sim';
 
 // A Human Vanguard: Brawn 12, Finesse 10, Wits 5.
-const HERO = { name: 'Brannoc', classId: 'class.vanguard', raceId: 'race.human' };
+// A Vanguard trained in every gear family, so these tests weigh the gear's own stats (training is `training.test.ts`).
+defineClass({ ...CLASS_VANGUARD, id: 'class.test_trained', name: 'Trained', proficiencies: [...GEAR_FAMILIES] });
+const HERO = { name: 'Brannoc', classId: 'class.test_trained', raceId: 'race.human' };
 const HATCHET = 'item.iron_hatchet';
 const SWORD = 'item.arming_sword';
 const KNIFE = 'item.skinning_knife';
@@ -69,7 +72,7 @@ describe('which attribute a weapon uses', () => {
     expect(weaponScalesWith(one(KNIFE))).toBe('finesse');
     expect(weaponScalesWith(one('item.quilted_jerkin'))).toBeNull();
     expect(weaponScalesWith(one('item.mending_draught'))).toBeNull();
-    expect(ITEM_DERIVED_PROPERTIES.map((p) => p.id)).toEqual(['prop.weapon_scaling']);
+    expect(ITEM_DERIVED_PROPERTIES.map((p) => p.id)).toEqual(['prop.weapon_scaling', 'prop.training']);
   });
 });
 

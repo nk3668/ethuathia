@@ -2,7 +2,7 @@
  * Codex view of items (ETH-061): grouped by category, with weight, value and what using one does;
  * for weapons and armor (ETH-043) the slot, base type and stats while worn.
  */
-import { abilityTagsHint, abilityTagsText, attributeDef, EQUIP_SLOT_INFO, GEAR_TYPE_INFO, isAppearanceCategory, isJunk, isThrown, ITEM_CATEGORIES, ITEM_CATEGORY_INFO, ITEM_STATE_INFO, ITEMS, STATUSES, THROW_RANGE, UNARMED_ATTRIBUTE } from '../../../content';
+import { abilityTagsHint, abilityTagsText, attributeDef, CLASSES, EQUIP_SLOT_INFO, gearFamily, GEAR_FAMILY_INFO, GEAR_TYPE_INFO, isAppearanceCategory, isJunk, isThrown, ITEM_CATEGORIES, ITEM_CATEGORY_INFO, ITEM_STATE_INFO, ITEMS, STATUSES, THROW_RANGE, UNARMED_ATTRIBUTE } from '../../../content';
 import type { Effect, ItemDef } from '../../../content';
 import { bundleStatsText, DAMAGE_FORMULA } from '../../../sim';
 import type { CodexField } from '../types';
@@ -88,6 +88,21 @@ function handsFields(def: ItemDef): CodexField[] {
   return out;
 }
 
+/** Which classes are trained with a weapon or armor's family (ETH-035); nothing for gear everyone wears. */
+function trainingFields(def: ItemDef): CodexField[] {
+  const family = gearFamily(def);
+  if (family === undefined) return [];
+  const trained = CLASSES.all().filter((c) => c.proficiencies.includes(family)).map((c) => c.name);
+  return [
+    {
+      label: 'Trained',
+      value: `${GEAR_FAMILY_INFO[family].label}: ${trained.length === 0 ? 'no class' : trained.join(', ')}`,
+      hint: 'Classes trained with this kind of gear get all of its bonuses. Anyone else gets half of each, rounded down, and keeps its drawbacks in full; a race can shift that by one step.',
+      key: true,
+    },
+  ];
+}
+
 /** Slot, base type and stats of a weapon, piece of armor or jewelry; nothing for other items. */
 function gearFields(def: ItemDef): CodexField[] {
   if (def.gear === undefined) return [];
@@ -110,6 +125,7 @@ function gearFields(def: ItemDef): CodexField[] {
     },
     ...scalingFields(def),
     ...handsFields(def),
+    ...trainingFields(def),
   ];
 }
 

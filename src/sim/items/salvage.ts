@@ -65,5 +65,6 @@ export function canSalvage(state: RunState, actor: Entity, item: ItemInstance): 
   const def = itemDef(item);
   if (def.weight <= 0 || def.value <= 0) return false;
   const verdict = evaluateUpgrade(state, actor, item);
-  return verdict.slot === null && verdict.held === undefined;
+  // A hold for lack of training is no reason to keep it: the item is plain spare gear for this wearer.
+  return verdict.slot === null && (verdict.held === undefined || verdict.heldFor === 'training');
 }

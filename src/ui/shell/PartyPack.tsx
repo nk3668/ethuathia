@@ -17,10 +17,10 @@ function act(action: ActionRequest): void {
 }
 
 /** Joins an item's state note (ETH-044) and weapon scaling note (ETH-082) for `Explain`. */
-function itemNote(stateNote?: string, scaling?: string, locked?: string): string | undefined {
+function itemNote(stateNote?: string, scaling?: string, locked?: string, training?: string): string | undefined {
   // Scaling changes are exact (+1.4); the damage total they feed is rounded in combat (ETH-181).
   const scalingNote = scaling === undefined ? undefined : `${scaling} (the total is rounded to a whole number in combat).`;
-  const parts = [stateNote, scalingNote, locked].filter((s): s is string => s !== undefined && s !== '');
+  const parts = [stateNote, scalingNote, training, locked].filter((s): s is string => s !== undefined && s !== '');
   return parts.length === 0 ? undefined : parts.join(' ');
 }
 
@@ -99,7 +99,7 @@ export function Pack({ id, possessed }: { id: EntityId; possessed: boolean }) {
             <li key={worn.slot} className={styles.packRow}>
               <span>
                 <span className={styles.packSlot}>{EQUIP_SLOT_INFO[worn.slot].label}: </span>
-                <Explain id={worn.def} name={worn.name} note={itemNote(worn.stateNote, worn.scaling, worn.locked)} />
+                <Explain id={worn.def} name={worn.name} note={itemNote(worn.stateNote, worn.scaling, worn.locked, worn.training)} />
                 {handsTag(worn.def) !== '' && <span className={styles.packSlot}>{handsTag(worn.def)}</span>}
                 {worn.locked !== undefined && <span className={styles.packSlot}> (slot locked: cursed)</span>}
               </span>
@@ -139,7 +139,7 @@ export function Pack({ id, possessed }: { id: EntityId; possessed: boolean }) {
                   <Explain
                     id={item.def}
                     name={item.name}
-                    note={itemNote(item.stateNote, item.scaling)}
+                    note={itemNote(item.stateNote, item.scaling, undefined, item.training)}
                     unidentified={item.typeUnknown === true ? { name: item.name, category: categoryLabel } : undefined}
                   />
                   {item.qty > 1 && <span className={styles.packQty}> ×{item.qty}</span>}
