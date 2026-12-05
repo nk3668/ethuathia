@@ -12,7 +12,7 @@ import { MONSTERS, monsterLeavesCorpse } from '../../content';
 import type { ActionDef } from '../actions';
 import { aiPathGrid, followMap } from '../ai/navigate';
 import { defineRuleAction, noParams } from '../ai/types';
-import type { AiCtx, Resolved, RuleActionDef } from '../ai/types';
+import type { Resolved, RuleActionDef } from '../ai/types';
 import { getFloor } from '../entities';
 import { buildGoalMap, UNREACHABLE } from '../goalMap';
 import { actorHasRaceTrait } from '../items/restrictions';
@@ -165,7 +165,7 @@ export function corpseInvariantProblems(state: RunState): string[] {
     const { width, height } = floor.terrain;
     if (!Number.isInteger(c.pos.x) || !Number.isInteger(c.pos.y) || c.pos.x < 0 || c.pos.y < 0 || c.pos.x >= width || c.pos.y >= height) {
       problems.push(`corpse ${i} at (${c.pos.x},${c.pos.y}) is outside floor "${c.floor}"`);
-    } else if (floor.terrain.get(c.pos.x, c.pos.y) === Terrain.Wall) {
+    } else if (floor.terrain.cells[c.pos.y * width + c.pos.x] === Terrain.Wall) {
       problems.push(`corpse ${i} at (${c.pos.x},${c.pos.y}) on "${c.floor}" sits inside a wall`);
     }
     if (!MONSTERS.has(c.monsterDef)) problems.push(`corpse ${i} names unknown monster "${c.monsterDef}"`);
@@ -260,7 +260,7 @@ export const ACT_SEEK_CORPSE = defineRuleAction({
     const floor = getFloor(state, actor.floor);
     const { width, height } = floor.terrain;
     const remembered = getMemory(state, actor.floor).terrain;
-    const candidates = corpsesOnFloor(state, actor.floor).filter((c) => remembered.get(c.pos.x, c.pos.y) !== 0);
+    const candidates = corpsesOnFloor(state, actor.floor).filter((c) => remembered.cells[c.pos.y * width + c.pos.x] !== 0);
     if (candidates.length === 0) return null;
 
     const paths = aiPathGrid(ctx);
