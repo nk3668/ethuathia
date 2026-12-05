@@ -209,7 +209,14 @@ describe('log text', () => {
       () => 'Syl',
     );
     expect(consumed.text).toBe('Syl consumes the gloam rat’s remains, restoring 5 HP.');
-    expect(consumed.parts).toEqual(['Syl consumes the ', { ref: 'monster.gloam_rat', label: 'gloam rat' }, '’s remains, restoring 5 HP.']);
+    expect(consumed.parts).toEqual(['Syl consumes ', 'the ', { ref: 'monster.gloam_rat', label: 'gloam rat' }, '’s remains, restoring 5 HP.']);
+
+    const consumedProper = describeEvent(
+      { type: 'corpseConsumed', ...at, actor: 1, monsterDef: 'monster.gloam_rat', monsterName: 'Grak the Bold', proper: true, healed: 5, hp: 15, maxHp: 20 },
+      () => 'Syl',
+    );
+    expect(consumedProper.text).toBe('Syl consumes Grak the Bold’s remains, restoring 5 HP.');
+    expect(consumedProper.parts).toEqual(['Syl consumes ', { ref: 'monster.gloam_rat', label: 'Grak the Bold' }, '’s remains, restoring 5 HP.']);
 
     const soured = describeEvent(
       { type: 'potionIneffective', ...at, actor: 1, item: 'item.mending_draught' },

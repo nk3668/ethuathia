@@ -188,6 +188,49 @@ describe('ETH-179 corpses: spawning, coexistence, decay, action, and serializati
     expect(checkInvariants(state)).toEqual([]);
   });
 
+  it('does not decay corpses while the run waits for a possessed adventurer and ticks once per turn in multi-member parties', () => {
+    const { state, hero } = setup([BRIAR]);
+    killFoeAt(state, hero, 'monster.gloam_rat', { x: 5, y: 2 });
+    const before = corpsesOnFloor(state, hero.floor)[0]?.turnsLeft;
+    expect(before).toBe(CORPSE_DECAY_TURNS);
+
+    step(state, [{ type: 'possess', actor: hero.id }]);
+    const turn = state.turn;
+    for (let i = 0; i < 10; i++) step(state, []);
+    expect(state.turn).toBe(turn);
+    expect(corpsesOnFloor(state, hero.floor)[0]?.turnsLeft).toBe(before);
+
+    // Once the player acts, one turn passes and the corpse decays by 1.
+    act(state, hero, { id: 'wait' });
+    expect(corpsesOnFloor(state, hero.floor)[0]?.turnsLeft).toBe((before as number) - 1);
+    expect(checkInvariants(state)).toEqual([]);
+
+    // A 3-member party decays corpses once per game turn, not once per member.
+    const trio = setup([BRIAR, { ...HUMAN, name: 'Bram' }, { ...HUMAN, name: 'Orin' }]);
+    killFoeAt(trio.state, trio.hero, 'monster.gloam_rat', { x: 5, y: 2 });
+    const turnStart = trio.state.turn;
+    for (let i = 0; i < 4; i++) step(trio.state, [], { decide: waitDecide });
+    const elapsed = trio.state.turn - turnStart;
+    expect(elapsed).toBeGreaterThanOrEqual(3);
+    expect(corpsesOnFloor(trio.state, trio.hero.floor)[0]?.turnsLeft).toBe(CORPSE_DECAY_TURNS - elapsed);
+    expect(checkInvariants(trio.state)).toEqual([]);
+  });
+
+  it('preserves proper names on named monster corpses and in corpseConsumed events', () => {
+    const { state, hero } = setup([BRIAR]);
+    const named = spawnMonster(state, 'monster.gloam_rat', hero.floor, { x: 2, y: 1 }, { name: 'Grak', title: 'the Bold' }) as ActorEntity;
+    named.actor.hp = 0;
+    killActor(state, named, sink(), { cause: 'actor.adventurer', killer: hero });
+
+    const corpse = corpsesOnFloor(state, hero.floor)[0];
+    expect(corpse).toMatchObject({ name: 'Grak the Bold', proper: true });
+    expect(snapshot(state).domains.combat.corpses?.[0]).toMatchObject({ name: 'Grak the Bold', proper: true });
+
+    hero.actor.hp = Math.max(1, statValue(state, hero, 'hp') - 5);
+    const consumed = act(state, hero, { id: 'consumeCorpse' }).find((e) => e.type === 'corpseConsumed');
+    expect(consumed).toMatchObject({ monsterName: 'Grak the Bold', proper: true });
+  });
+
   it('consumes from own or adjacent tile, prefers own tile then highest heal, and validates barriers', () => {
     const { state, hero } = setup([BRIAR]);
     expect(validateAction(state, hero, { id: 'consumeCorpse' })).toMatch(/no fresh body/i);
@@ -365,6 +408,31 @@ describe('ETH-179 corpse AI rules', () => {
     if (list?.[0] !== undefined) list[0].turnsLeft = 2;
     const fallbackChoice = chooseRule({ state: seekRun.state, actor: seekRun.hero as AiActor });
     expect(fallbackChoice?.action).not.toBe('act.seek_corpse');
+
+    // Does not seek corpses behind a closed door that the party has never seen (§11.6), even on an explored tile.
+    const gatedRoom = [
+      '###########',
+      '#@..+.....#',
+      '###########',
+    ];
+    const unseenRun = setup([BRIAR], [gatedRoom]);
+    unseenRun.hero.actor.cooldowns = { [ABILITY_SECOND_WIND.id]: 20 };
+    unseenRun.hero.actor.hp = Math.floor(statValue(unseenRun.state, unseenRun.hero, 'hp') * 0.65);
+    // Open the door to explore the far room, then shut it again before spawning/killing out of sight.
+    unseenRun.hero.pos = { x: 3, y: 1 };
+    act(unseenRun.state, unseenRun.hero, { id: 'openDoor', dir: { x: 1, y: 0 } });
+    unseenRun.hero.pos = { x: 1, y: 1 };
+    const door = Object.values(unseenRun.state.entities).find((e) => e.feature?.kind === 'door');
+    if (door?.feature?.kind === 'door') door.feature.open = false;
+    perceiveParty(unseenRun.state);
+    killFoeAt(unseenRun.state, unseenRun.hero, 'monster.cavern_brute', { x: 6, y: 1 });
+    expect(corpsesOnFloor(unseenRun.state, unseenRun.hero.floor)[0]?.seen).toBeUndefined();
+    expect(chooseRule({ state: unseenRun.state, actor: unseenRun.hero as AiActor })?.action).not.toBe('act.seek_corpse');
+
+    // Opening the door and seeing the corpse makes it eligible to seek.
+    if (door?.feature?.kind === 'door') door.feature.open = true;
+    perceiveParty(unseenRun.state);
+    expect(chooseRule({ state: unseenRun.state, actor: unseenRun.hero as AiActor })?.action).toBe('act.seek_corpse');
 
     expect(corpseHealFor(4)).toBe(4);
     expect(corpseHealFor(100)).toBe(18);

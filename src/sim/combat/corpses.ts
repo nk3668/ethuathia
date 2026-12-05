@@ -8,7 +8,7 @@
  * consumer so non-Briarfolk runs keep an identical state hash.
  */
 import type { Pos } from '../../core';
-import { MONSTERS, monsterLeavesCorpse } from '../../content';
+import { CORPSE_DECAY_TURNS, MONSTERS, monsterLeavesCorpse } from '../../content';
 import type { ActionDef } from '../actions';
 import { aiPathGrid, followMap } from '../ai/navigate';
 import { defineRuleAction, noParams } from '../ai/types';
@@ -16,15 +16,14 @@ import type { Resolved, RuleActionDef } from '../ai/types';
 import { getFloor } from '../entities';
 import { buildGoalMap, UNREACHABLE } from '../goalMap';
 import { actorHasRaceTrait } from '../items/restrictions';
-import { getMemory } from '../perception';
+import { fieldOfView, partyVisible, sightRadius } from '../perception';
 import type { ActorEntity, Entity, FloorId, RunState } from '../state';
 import { Terrain } from '../state';
 import { statValue } from '../stats/getStat';
-import { monsterName } from './overlay';
+import { monsterName, shownName } from './overlay';
 import { distance } from './rules';
 
-/** Active-floor party steps before a corpse rots away. */
-export const CORPSE_DECAY_TURNS = 25;
+export { CORPSE_DECAY_TURNS };
 /** Fraction of victim max HP restored by consuming its corpse. */
 export const CORPSE_HEAL_RATIO = 0.45;
 export const CORPSE_HEAL_MIN = 4;
@@ -40,8 +39,14 @@ export interface CorpseRecord {
   readonly pos: Pos;
   readonly monsterDef: string;
   readonly name: string;
+  /** True when an overlay gave the slain monster a proper name (`shownName`, ETH-117). */
+  readonly proper?: true;
   readonly heal: number;
   turnsLeft: number;
+  /** Last `state.turn` accounted for by `decayCorpses`; prevents decay on held steps with no time passing. */
+  lastTurn: number;
+  /** True once at least one party member has had line of sight to this corpse (§11.6). */
+  seen?: true;
 }
 
 /** Visible corpse data exposed in `CombatSnapshot` (ETH-179). */
@@ -49,6 +54,7 @@ export interface CorpseView {
   readonly pos: Pos;
   readonly monsterDef: string;
   readonly name: string;
+  readonly proper?: true;
   readonly heal: number;
   readonly turnsLeft: number;
 }
@@ -80,22 +86,43 @@ export function leaveCorpse(state: RunState, victim: ActorEntity): void {
   if (!MONSTERS.has(victim.def)) return;
   if (!monsterLeavesCorpse(MONSTERS.get(victim.def))) return;
   const maxHp = statValue(state, victim, 'hp');
+  const shown = shownName(victim);
+  const { width } = getFloor(state, victim.floor).terrain;
+  const visible = partyVisible(state, victim.floor).cells[victim.pos.y * width + victim.pos.x] === 1;
   const record: CorpseRecord = {
     floor: victim.floor,
     pos: { x: victim.pos.x, y: victim.pos.y },
     monsterDef: victim.def,
     name: monsterName(victim),
+    ...(shown?.proper === true ? { proper: true as const } : {}),
     heal: corpseHealFor(maxHp),
     turnsLeft: CORPSE_DECAY_TURNS,
+    lastTurn: state.turn,
+    ...(visible ? { seen: true as const } : {}),
   };
   const list = state.domains.combat.corpses;
   if (list === undefined) state.domains.combat.corpses = [record];
   else list.push(record);
 }
 
+/** Marks any unseen corpses currently in `viewer`'s field of view as seen by the party (§11.6). */
+export function noticeCorpses(state: RunState, viewer: ActorEntity): void {
+  const list = state.domains.combat.corpses;
+  if (list === undefined) return;
+  const radius = sightRadius(state, viewer);
+  const unseen = list.filter((c) => c.floor === viewer.floor && c.seen !== true && distance(c.pos, viewer.pos) <= radius);
+  if (unseen.length === 0) return;
+  const { width } = getFloor(state, viewer.floor).terrain;
+  const seen = new Set(fieldOfView(state, viewer).map((p) => p.y * width + p.x));
+  for (const c of unseen) {
+    if (seen.has(c.pos.y * width + c.pos.x)) c.seen = true;
+  }
+}
+
 /**
- * Ticks decay on corpses lying on floors currently occupied by at least one living party member;
- * corpses on vacated floors stay frozen. Removes expired corpses and omits the array when empty.
+ * Ticks decay by elapsed `state.turn` on corpses lying on floors currently occupied by at least one
+ * living party member; corpses on vacated floors stay frozen and held steps where `state.turn`
+ * did not advance cost nothing. Removes expired corpses and omits the array when empty.
  */
 export function decayCorpses(state: RunState): void {
   const list = state.domains.combat.corpses;
@@ -107,7 +134,11 @@ export function decayCorpses(state: RunState): void {
   }
   const kept: CorpseRecord[] = [];
   for (const c of list) {
-    if (activeFloors.has(c.floor)) c.turnsLeft -= 1;
+    const elapsed = state.turn - c.lastTurn;
+    if (elapsed > 0) {
+      c.lastTurn = state.turn;
+      if (activeFloors.has(c.floor)) c.turnsLeft -= elapsed;
+    }
     if (c.turnsLeft > 0) kept.push(c);
   }
   if (kept.length === 0) delete state.domains.combat.corpses;
@@ -171,6 +202,9 @@ export function corpseInvariantProblems(state: RunState): string[] {
     if (!MONSTERS.has(c.monsterDef)) problems.push(`corpse ${i} names unknown monster "${c.monsterDef}"`);
     if (!Number.isInteger(c.heal) || c.heal < 1) problems.push(`corpse ${i} has invalid heal ${c.heal}`);
     if (!Number.isInteger(c.turnsLeft) || c.turnsLeft < 1) problems.push(`corpse ${i} has invalid turnsLeft ${c.turnsLeft}`);
+    if (!Number.isInteger(c.lastTurn) || c.lastTurn < 0 || c.lastTurn > state.turn) {
+      problems.push(`corpse ${i} has invalid lastTurn ${c.lastTurn} at turn ${state.turn}`);
+    }
   }
   return problems;
 }
@@ -208,6 +242,7 @@ export const CONSUME_CORPSE_ACTION: ActionDef<ConsumeCorpseRequest> = {
       actor: actor.id,
       monsterDef: corpse.monsterDef,
       monsterName: corpse.name,
+      ...(corpse.proper === true ? { proper: true as const } : {}),
       healed,
       hp: after,
       maxHp,
@@ -259,8 +294,10 @@ export const ACT_SEEK_CORPSE = defineRuleAction({
 
     const floor = getFloor(state, actor.floor);
     const { width, height } = floor.terrain;
-    const remembered = getMemory(state, actor.floor).terrain;
-    const candidates = corpsesOnFloor(state, actor.floor).filter((c) => remembered.cells[c.pos.y * width + c.pos.x] !== 0);
+    const visible = partyVisible(state, actor.floor);
+    const candidates = corpsesOnFloor(state, actor.floor).filter(
+      (c) => c.seen === true || visible.cells[c.pos.y * width + c.pos.x] === 1,
+    );
     if (candidates.length === 0) return null;
 
     const paths = aiPathGrid(ctx);

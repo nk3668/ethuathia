@@ -84,14 +84,17 @@ export const FEATURE_FOUNTAIN = defineFeature({
   states: { flowing: FOUNTAIN_FLOWING, dry: { ch: '{', color: '#5b6573' } },
 });
 
+/** Active-floor turns before a slain monster's corpse decays away (ETH-179). */
+export const CORPSE_DECAY_TURNS = 25;
+
 /** A slain living monster's remains (ETH-179): Codex entry and map glyph for `CombatState.corpses`. */
 export const FEATURE_CORPSE = defineFeature({
   id: 'feature.corpse',
   name: 'Corpse',
   description:
     'The fresh remains of a slain living foe. Folk bound to the briar-woods can spend a turn on or beside a body ' +
-    'to consume it and mend their wounds. Bodies decay after 25 turns on an active floor. Undead, constructs, ' +
-    'swarms and creatures of stone leave no body to consume.',
+    `to consume it and mend their wounds. Bodies decay after ${CORPSE_DECAY_TURNS} turns on an active floor. Undead, ` +
+    'constructs, swarms and creatures of stone leave no body to consume.',
   hint: 'Warm remains left behind by the living, quick to fade back into the dark.',
   tags: ['corpse'],
   glyph: { ch: '%', color: '#c9887a' },

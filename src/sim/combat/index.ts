@@ -33,6 +33,7 @@ import {
   CORPSE_RULE_ACTIONS,
   corpseInvariantProblems,
   decayCorpses,
+  noticeCorpses,
 } from './corpses';
 import type { ConsumeCorpseRequest, CorpseRecord, CorpseView } from './corpses';
 import { actorName, reapDead } from './death';
@@ -228,6 +229,7 @@ export type CombatEvent =
       actor: EntityId;
       monsterDef: string;
       monsterName: string;
+      proper?: true;
       healed: number;
       hp: number;
       maxHp: number;
@@ -429,6 +431,7 @@ export function combatSnapshot({ state, floor }: SnapshotCtx): CombatSnapshot {
       pos: { x: c.pos.x, y: c.pos.y },
       monsterDef: c.monsterDef,
       name: c.name,
+      ...(c.proper === true ? { proper: true as const } : {}),
       heal: c.heal,
       turnsLeft: c.turnsLeft,
     });
@@ -461,6 +464,8 @@ function combatTurnEnd(ctx: TurnCtx): void {
   reapDead(state, actor.floor, emit);
   if (state.entities[actor.id] === undefined || actor.actor.faction !== 'party' || actor.actor.hp <= 0) return;
   noticeMonsters(state, actor, emit);
+  noticeCorpses(state, actor);
+  decayCorpses(state);
   regenMp(ctx);
   if (state.turn % RECOVERY_INTERVAL === 0 && actor.actor.hp < statValue(state, actor, 'hp') && adjacentEnemies(state, actor).length === 0) {
     actor.actor.hp += 1;
@@ -602,7 +607,6 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
   bundleSources: [SOURCE_MONSTER_INNATE, SOURCE_TEMPLATES],
   turnStart: combatTurnStart,
   turnEnd: combatTurnEnd,
-  stepEnd: ({ state }) => decayCorpses(state),
   discoveries: {
     // A templated monster also discovers its templates, and which of them were met on this kind (ETH-117).
     monsterSighted: (e) =>
