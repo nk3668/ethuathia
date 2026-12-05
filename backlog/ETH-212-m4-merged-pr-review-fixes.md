@@ -2,14 +2,14 @@
 id: ETH-212
 title: "M4 review fixes: ETH-208 ranged weapons, ETH-207 Mastery summary and ETH-037 ability engine"
 type: bug
-status: ready
+status: in-progress
 priority: P2
 milestone: M4
 epic: none
 size: M
 depends_on: [ETH-037, ETH-207, ETH-208]
 created: 2026-12-04
-updated: 2026-12-04
+updated: 2026-12-05
 ---
 
 ## Summary
@@ -62,3 +62,4 @@ PR #158 (ETH-182), PR #159 (ETH-208), PR #160 (ETH-207), and PR #161 (ETH-037) a
 ## Log
 - 2026-12-04: Created from Gemini (Antigravity) review of Claude's recently merged M4 PRs (#158 ETH-182, #159 ETH-208, #160 ETH-207, #161 ETH-037).
 - 2026-12-04: Renumbered from ETH-211 to ETH-212 (Nate): PR #163 (ETH-035) had already filed ETH-211 for tradeoff gear. Next ID is ETH-213.
+- 2026-12-05: Started (Claude Sonnet, branch eth-212-review-fixes).
