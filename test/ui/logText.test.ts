@@ -440,14 +440,6 @@ describe('ETH-199 ward, guarded and status rule log text', () => {
   });
 });
 
-    expect(expired.text).toBe('Wellspring fades away.');
-    expect(expired.parts).toEqual([
-      { ref: 'feature.ground_zone', label: 'Wellspring' },
-      ' fades away.',
-    ]);
-  });
-});
-
 describe('ranged weapon log wording (ETH-208)', () => {
   const nameOf = (id: number) => (id === 1 ? 'Mira' : 'Bram');
   const at = { floor: 'd1', pos: { x: 3, y: 1 } };

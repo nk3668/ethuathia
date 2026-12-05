@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import {
   ABILITY_KIND,
   abilityProblems,
-  checkTalentsWithDefaults,
+  checkTalentNodes,
   defineAbility,
   effectRefs,
   effectSchema,
@@ -213,7 +213,7 @@ describe('ETH-209 content schemas, refs, tile ability validation & talent checks
       requires: [],
       grants: [{ kind: 'abilityMod', abilities: [WELLSPRING.id], effectTurnsAdd: 6 }],
     };
-    expect(checkTalentsWithDefaults([deepSpringTalent], new Map())).toEqual([]);
+    expect(checkTalentNodes([deepSpringTalent])).toEqual([]);
   });
 });
 
