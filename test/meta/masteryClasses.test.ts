@@ -13,6 +13,7 @@ defineClass({
   tags: [],
   attributes: { brawn: 10, finesse: 10, wits: 10, grit: 10 },
   growth: { brawn: { min: 1, max: 1 } },
+  proficiencies: ['blade'],
 });
 defineUpgrade({
   id: 'upgrade.test_unseal',

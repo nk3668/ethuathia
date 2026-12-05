@@ -34,6 +34,7 @@ const BARE = defineClass({
   tags: [],
   attributes: { brawn: 10, finesse: 10, wits: 10, grit: 10 },
   growth: { brawn: { min: 1, max: 1 } },
+  proficiencies: ['blade'],
 });
 
 function setup(classId: string = CLASS_VANGUARD.id): { state: RunState; hero: ActorEntity } {
@@ -109,6 +110,7 @@ describe('kit content validation', () => {
     const registry = new Registry<ClassDef & Def>('class');
     registry.register({
       ...CLASS_VANGUARD,
+      proficiencies: [...CLASS_VANGUARD.proficiencies, 'staff'],
       kit,
       ...(upgrade === undefined ? {} : { kitUpgrade: upgrade }),
       ...(stamp === undefined ? {} : { stamp }),
