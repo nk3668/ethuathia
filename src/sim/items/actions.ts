@@ -15,6 +15,7 @@ import { equippedIn, slotFor } from './equipment';
 import { isInstanceTypeKnown } from './identify';
 import { itemDef } from './instance';
 import { itemName, nameField } from './name';
+import { actorHasRaceTrait, isHealingPotion, knownUseBlockedReason } from './restrictions';
 import { canSalvage } from './salvage';
 import { addToInventory, ensureInventory, inventoryOf, itemsAt, placeItem, rememberTile, takeFromInventory } from './inventory';
 import { itemValue } from './value';
@@ -193,11 +194,12 @@ export const ITEMS_ACTIONS: ActionRecord<ItemsRequest> = {
     tags: [],
     cost: 100,
     parse: (raw) => (isIndex(raw.index) ? { id: 'use', index: raw.index } : 'The pack index must be a whole number from 0'),
-    validate: ({ actor }, { index }) => {
+    validate: ({ state, actor }, { index }) => {
       const entry = inventoryOf(actor)[index];
       if (entry === undefined) return 'There is no such item in the pack';
       if (isThrown(itemDef(entry))) return `${itemDef(entry).name} is thrown at an enemy, not used`;
-      return isUsable(itemDef(entry)) ? null : `${itemDef(entry).name} can't be used`;
+      if (!isUsable(itemDef(entry))) return `${itemDef(entry).name} can't be used`;
+      return knownUseBlockedReason(state, actor, entry);
     },
     execute: ({ state, actor, emit }, { index }) => {
       const entry = inventoryOf(actor)[index];
@@ -209,6 +211,10 @@ export const ITEMS_ACTIONS: ActionRecord<ItemsRequest> = {
       identifyItemFor(state, actor, used, 'use', emit);
       const named = nameField(state, used, actor);
       emit({ type: 'used', actor: actor.id, item: def.id, ...named, floor: actor.floor, pos: { x: actor.pos.x, y: actor.pos.y } });
+      if (actorHasRaceTrait(actor, 'no_healing_potions') && isHealingPotion(def)) {
+        emit({ type: 'potionIneffective', actor: actor.id, item: def.id, ...named, floor: actor.floor, pos: { x: actor.pos.x, y: actor.pos.y } });
+        return;
+      }
       runEffects({ state, emit, self: actor.id, source: def.id, potency }, def.bundle?.effects ?? []);
     },
   },

@@ -322,6 +322,7 @@ export const ROLE_HEALER = defineTactic({
   axis: 'role',
   rows: [
     { condition: { id: 'cond.wounded', params: { percent: 50 } }, action: { id: 'act.use_ability', params: { tag: 'heal' } } },
+    { condition: { id: 'cond.wounded', params: { percent: 50 } }, action: { id: 'act.consume_corpse' } },
     { condition: { id: 'cond.ally_hurt', params: { percent: 60 } }, action: { id: 'act.tend_ally', params: { tag: 'heal' } } },
     { condition: { id: 'cond.enemy_visible' }, action: { id: 'act.hang_back' } },
   ],

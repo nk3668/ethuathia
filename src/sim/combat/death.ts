@@ -15,6 +15,7 @@ import type { Emit, SimEvent } from '../events';
 import type { ActorEntity, Entity, EntityId, FloorId, RunState } from '../state';
 import { fireKillTriggers } from '../abilities/triggers';
 import { grantKillXp } from '../stats/leveling';
+import { leaveCorpse } from './corpses';
 import { monsterName, monsterThreat, namesOf, overlayOf, shownName, templatesField } from './overlay';
 import { rolePowers } from './roles';
 
@@ -133,6 +134,7 @@ export function killActor(state: RunState, victim: ActorEntity, emit: Emit, { ca
     ...templatesField(victim),
     ...(drops.length === 0 ? {} : { drops }),
   });
+  leaveCorpse(state, victim);
   removeEntity(state, victim.id);
   for (const item of carried) placeItem(state, floor, pos, clonePlain(item));
 }

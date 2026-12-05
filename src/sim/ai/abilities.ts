@@ -19,6 +19,7 @@ import { itemDef } from '../items/instance';
 import type { ItemInstance } from '../items/instance';
 import { inventoryOf } from '../items/inventory';
 import { itemName } from '../items/name';
+import { knownUseBlockedReason } from '../items/restrictions';
 import { candidateText, candidatesOf } from '../abilities/candidates';
 import type { ActionRequest } from '../actions';
 import type { Entity } from '../state';
@@ -94,6 +95,7 @@ function itemSources(ctx: AiCtx, tag: AbilityTag, target?: Entity, filter?: Sour
   const found: ItemSource[] = [];
   for (const [index, item] of inventoryOf(actor).entries()) {
     if (!isInstanceTypeKnown(state, item)) continue;
+    if (knownUseBlockedReason(state, actor, item) !== null) continue;
     const def = itemDef(item);
     if (!(def.abilityTags ?? []).includes(tag)) continue;
     // A thrown item is for an enemy, never for the user (`act.use_ability` must not quaff a Thunderpod).

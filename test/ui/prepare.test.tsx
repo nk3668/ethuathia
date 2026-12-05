@@ -2,7 +2,7 @@
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { CLASS_VANGUARD, RACE_HUMAN } from '../../src/content';
+import { CLASS_VANGUARD, RACE_BRIARFOLK, RACE_HUMAN } from '../../src/content';
 import type { RaceDef } from '../../src/content';
 import { buildRunConfig } from '../../src/meta';
 import { raceOptionLabel, slotAttributePreview } from '../../src/ui/prepare/components/attributePreview';
@@ -157,6 +157,21 @@ describe('PrepareScreen', () => {
     const plainRace: RaceDef = { id: 'race.plain', name: 'Plain', description: 'No modifiers.', tags: [], attributes: {}, speed: 100 };
     expect(raceOptionLabel(plainRace)).toBe('Plain');
     expect(slotAttributePreview(undefined, plainRace)).toEqual({ text: 'No attribute modifiers (before class)', resolved: true });
+  });
+
+  it('shows race traits and restrictions on Prepare for Briarfolk (ETH-179)', async () => {
+    const user = userEvent.setup();
+    useProfileStore.setState((s) => ({
+      profile: {
+        ...s.profile,
+        upgrades: { owned: ['upgrade.briarfolk_recruitment'], ranks: {} },
+      },
+    }));
+    render(<PrepareScreen />);
+    const party = within(screen.getByTestId('prepare-party'));
+    await user.selectOptions(party.getByRole('combobox', { name: 'Class' }), CLASS_VANGUARD.id);
+    await user.selectOptions(party.getByRole('combobox', { name: 'Race' }), RACE_BRIARFOLK.id);
+    expect(party.getByText(/No healing potions · Consumes corpses/)).toBeTruthy();
   });
 });
 

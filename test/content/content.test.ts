@@ -43,13 +43,13 @@ describe('shipped content', () => {
 
   it('defines the terrain and features M0 draws, each with a glyph', () => {
     expect(TERRAIN.all().map((d) => d.id)).toEqual(['terrain.wall', 'terrain.floor']);
-    expect(FEATURES.all().map((d) => d.id)).toEqual(['feature.door', 'feature.stairs_up', 'feature.stairs_down', 'feature.fountain']);
+    expect(FEATURES.all().map((d) => d.id)).toEqual(['feature.door', 'feature.stairs_up', 'feature.stairs_down', 'feature.fountain', 'feature.corpse']);
     for (const def of [...TERRAIN.all(), ...FEATURES.all()]) expect([...def.glyph.ch]).toHaveLength(1);
   });
 
   it('defines the starter classes and races', () => {
     expect(CLASSES.all().map((d) => d.id)).toEqual(['class.vanguard', 'class.outrider', 'class.lorekeeper', 'class.reaver']);
-    expect(RACES.all().map((d) => d.id)).toEqual(['race.human', 'race.stonekin', 'race.fenling']);
+    expect(RACES.all().map((d) => d.id)).toEqual(['race.human', 'race.stonekin', 'race.fenling', 'race.briarfolk']);
   });
 
   it('gives every def a name, Codex description and (for discoverable kinds) a riddle hint', () => {
@@ -140,6 +140,18 @@ describe('validation', () => {
       expect.stringMatching(/^class "class\.weak": attributes\.grit: /),
       expect.stringMatching(/^race "race\.odd": attributes/),
     ]);
+  });
+
+  it('rejects unknown or duplicate race traits', () => {
+    const problems = checkKinds([
+      withDefs(RACE_KIND, [
+        { id: 'race.dup', name: 'Dup', description: 'Dup.', tags: [], attributes: {}, speed: 100, traits: ['consumes_corpses', 'consumes_corpses'] },
+        { id: 'race.bad', name: 'Bad', description: 'Bad.', tags: [], attributes: {}, speed: 100, traits: ['flies'] as never },
+      ]),
+    ]);
+    expect(problems).toHaveLength(2);
+    expect(problems[0]).toContain('duplicate race trait');
+    expect(problems[1]).toContain('traits[0]');
   });
 
   it('needs one attribute def per attribute key, with a matching id', () => {

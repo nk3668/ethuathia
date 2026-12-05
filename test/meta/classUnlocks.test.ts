@@ -31,6 +31,7 @@ const OUTRIDER = 'upgrade.outrider_training';
 const LOREKEEPER = 'upgrade.lorekeeper_training';
 const REAVER = 'upgrade.reaver_training';
 const STONEKIN = 'upgrade.stonekin_recruitment';
+const BRIARFOLK = 'upgrade.briarfolk_recruitment';
 const SMITHY = 'building.smithy';
 const REAVER_REQ: Requirement = { cond: 'cond.run_kills', params: { min: 40 } };
 const LOREKEEPER_REQ: Requirement = { cond: 'cond.run_identified', params: { min: 5 } };
@@ -95,6 +96,25 @@ describe('revealing a class or race', () => {
     expect(canPurchase(tierTwo(open), STONEKIN)).toMatchObject({ ok: false, reason: 'Revealed when you win a run.' });
     const won = tierTwo(smithyOpen(applyRunResult(rich(), reached(1, 'victory'))));
     expect(raceIds(purchase(won, STONEKIN))).toContain('race.stonekin');
+  });
+
+  it('reveals and unlocks Briarfolk in Guild Hall Tier II at depth 6 (ETH-179)', () => {
+    expect(UPGRADES.get(BRIARFOLK).cost).toEqual({ renown: 750 });
+    expect(canPurchase(rich(), BRIARFOLK)).toMatchObject({ ok: false, status: 'locked', reason: expect.stringContaining('Tier 4 and up open') });
+    expect(canPurchase(hallTwoOpen(rich()), BRIARFOLK)).toMatchObject({
+      ok: false,
+      status: 'locked',
+      reason: 'Revealed when you reach floor 6.',
+    });
+    expect(trainingFields('race.briarfolk')[0]?.value).toBe('Reach floor 6. Then bought at the Guild Hall for 750 Renown.');
+
+    const revealed = applyRunResult(hallTwoOpen(rich()), reached(6));
+    expect(isMilestoneOpen(revealed, BRIARFOLK)).toBe(true);
+    expect(isTeaser(revealed, 'race.briarfolk')).toBe(true);
+    expect(canPurchase(revealed, BRIARFOLK)).toEqual({ ok: true });
+    const bought = purchase(revealed, BRIARFOLK);
+    expect(raceIds(bought)).toContain('race.briarfolk');
+    expect(isTeaser(bought, 'race.briarfolk')).toBe(false);
   });
 
   it('reveals the Lorekeeper at 5 identifications in one run, words sealed/Codex/summary text, and keeps old fallback saves (ETH-184)', () => {

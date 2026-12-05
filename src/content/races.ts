@@ -13,6 +13,38 @@ import type { GearFamily } from './itemTypes';
 import type { ContentKind } from './kind';
 import { defShape, positiveInt } from './schema';
 
+/**
+ * Rule-changing traits carried by a race (ETH-179). Sit beside `aptitudes` without touching
+ * `src/content/proficiency.ts`.
+ */
+export const RACE_TRAITS = ['no_healing_potions', 'consumes_corpses'] as const;
+export type RaceTrait = (typeof RACE_TRAITS)[number];
+
+/** Display and tooltip text for each race trait. */
+export interface RaceTraitInfo {
+  readonly id: RaceTrait;
+  readonly name: string;
+  readonly shortLabel: string;
+  readonly description: string;
+}
+
+export const RACE_TRAIT_INFO: Readonly<Record<RaceTrait, RaceTraitInfo>> = {
+  no_healing_potions: {
+    id: 'no_healing_potions',
+    name: 'Refuses healing potions',
+    shortLabel: 'No healing potions',
+    description:
+      'Cannot drink healing potions; unknown healing vials are wasted when tasted. Class heals, scrolls, food and fountains still work.',
+  },
+  consumes_corpses: {
+    id: 'consumes_corpses',
+    name: 'Consumes the fallen',
+    shortLabel: 'Consumes corpses',
+    description:
+      'Living foes leave fresh bodies that decay over time. Can spend a turn on or beside a body to consume it and mend wounds.',
+  },
+};
+
 export interface RaceDef extends Def {
   /** Added to the class's starting attributes; may be negative. Attributes left out get 0. */
   readonly attributes: Readonly<Partial<Record<AttributeId, number>>>;
@@ -23,6 +55,8 @@ export interface RaceDef extends Def {
    * the training ladder (`src/content/proficiency.ts`), on top of the class. Families left out get 0.
    */
   readonly aptitudes?: Readonly<Partial<Record<GearFamily, 1 | -1>>>;
+  /** Rule-changing racial traits (ETH-179). */
+  readonly traits?: readonly RaceTrait[];
 }
 
 export const RACES = new Registry<RaceDef>('race');
@@ -34,8 +68,17 @@ export const RACE_KIND: ContentKind<RaceDef> = {
     attributes: attributeBonusSchema,
     speed: positiveInt,
     aptitudes: z.partialRecord(z.enum(GEAR_FAMILIES), z.union([z.literal(1), z.literal(-1)])).optional(),
+    traits: z
+      .array(z.enum(RACE_TRAITS))
+      .refine((list) => new Set(list).size === list.length, 'duplicate race trait')
+      .optional(),
   }),
 };
+
+/** True when `raceId` is a known race carrying `trait` (ETH-179). */
+export function raceHasTrait(raceId: string, trait: RaceTrait): boolean {
+  return RACES.has(raceId) && (RACES.get(raceId).traits?.includes(trait) ?? false);
+}
 
 /** Registers a race def and returns it. Its shape is checked by `validateContent`. */
 export function defineRace(def: RaceDef): RaceDef {
@@ -79,4 +122,18 @@ export const RACE_FENLING = defineRace({
   speed: 110,
   // Small and sharp-eyed: good with sling and bow, swamped by plate (ETH-035).
   aptitudes: { sling: 1, bow: 1, heavy: -1 },
+});
+
+export const RACE_BRIARFOLK = defineRace({
+  id: 'race.briarfolk',
+  name: 'Briarfolk',
+  description:
+    'Tall, lean folk of the deep briar-woods, bound to the old bargain of root and marrow. Alchemical healing draughts ' +
+    'turn sour in their throats; instead they draw strength straight from the warm fallen.',
+  hint: 'Deep-wood folk who refuse healing vials and mend their wounds from the fallen.',
+  tags: [],
+  attributes: { finesse: 2, wits: 2 },
+  speed: 100,
+  aptitudes: { bow: 1, light: 1, heavy: -1 },
+  traits: ['no_healing_potions', 'consumes_corpses'],
 });

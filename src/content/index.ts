@@ -9,7 +9,9 @@ export * from './attributes';
 export { CLASS_KIND, classTactics, CLASS_LOREKEEPER, CLASS_OUTRIDER, CLASS_REAVER, CLASS_VANGUARD, CLASSES, defineClass, expectedGrowth, kitPieceIds, MAX_GROWTH_RATE, proficiencyProblems, smithyKitProblems, suppliesProblems, untrainedLootProblems } from './classes';
 export type { AttributeGrowth, ClassDef, GrowthRoll } from './classes';
 export {
+  CORPSE_DECAY_TURNS,
   defineFeature,
+  FEATURE_CORPSE,
   FEATURE_DOOR,
   FEATURE_FOUNTAIN,
   FEATURE_KIND,
@@ -22,8 +24,8 @@ export { defineFloorType, FLOOR_HALLS, FLOOR_TYPE_KIND, FLOOR_TYPES } from './fl
 export type { FloorStepRef, FloorTypeDef } from './floors';
 export { checkKinds, ContentError } from './kind';
 export type { ContentKind, ContentRef, RefTarget } from './kind';
-export { defineRace, RACE_FENLING, RACE_HUMAN, RACE_KIND, RACE_STONEKIN, RACES } from './races';
-export type { RaceDef } from './races';
+export { defineRace, RACE_BRIARFOLK, RACE_FENLING, RACE_HUMAN, RACE_KIND, RACE_STONEKIN, RACE_TRAIT_INFO, RACE_TRAITS, raceHasTrait, RACES } from './races';
+export type { RaceDef, RaceTrait, RaceTraitInfo } from './races';
 export { checkContent, checkDefHints, CONTENT_KINDS, defName, findDef, findGlyph, HINT_REQUIRED_KINDS, validateContent } from './registries';
 export { defShape, glyphSchema, idSchema, nonNegativeInt, positiveInt } from './schema';
 export type { Glyph } from './schema';

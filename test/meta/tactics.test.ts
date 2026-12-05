@@ -54,7 +54,7 @@ describe('a record\'s tactics picks', () => {
     const state = createRun({ ...second.config, floorText: ['####', '#@.#', '####'], depth: 1 }, 5);
     const hero = getEntity(state, state.party[0] as number) as AiActor;
     expect(hero.ai.tactics).toMatchObject({ role: 'tactic.healer', focus: 'tactic.nearest', habits: ['tactic.treasure_hunter'] });
-    expect(hero.ai.rules.map((r) => r.option)).toEqual(['tactic.treasure_hunter', 'tactic.healer', 'tactic.healer', 'tactic.healer']);
+    expect(hero.ai.rules.map((r) => r.option)).toEqual(['tactic.treasure_hunter', 'tactic.healer', 'tactic.healer', 'tactic.healer', 'tactic.healer']);
   });
 
   it('drops Library-locked picks until their unlocking nodes are owned (ETH-163)', () => {

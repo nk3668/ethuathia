@@ -54,6 +54,10 @@ export const ITEMS_LOG_TEXT: LogTextRecord<ItemsEvent> = {
     category: 'loot',
     text: (e, nameOf) => [`${nameOf(e.actor)} ${verb(e.item)} `, mention(e.item, e.name), '.'],
   },
+  potionIneffective: {
+    category: 'loot',
+    text: (e, nameOf) => [`${nameOf(e.actor)} tastes `, mention(e.item, e.name), ', but it turns sour and has no effect.'],
+  },
   equipped: {
     category: 'loot',
     text: (e, nameOf) => [
