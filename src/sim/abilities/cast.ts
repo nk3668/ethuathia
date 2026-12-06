@@ -12,6 +12,7 @@ import type { AbilityDef } from '../../content';
 import type { ActionDef } from '../actions';
 import type { Emit } from '../events';
 import { killActor, reapDead } from '../combat/death';
+import { conditionalEffect } from '../combat/conditional';
 import { alertMonsterOnDamage } from '../combat/groupAi';
 import { distance, isHostile } from '../combat/rules';
 import type { ActorEntity, EntityId, RunState } from '../state';
@@ -93,6 +94,7 @@ export function runCast(state: RunState, caster: ActorEntity, def: AbilityDef, p
       ranged: def.strike.weapon === 'ranged',
       accuracy: strike.accuracy,
       damage: strike.damage,
+      ability: def.id,
     });
   }
   // Foes hurt, controlled or shoved (ETH-037 spec) wake their group.
@@ -123,7 +125,8 @@ export function runCast(state: RunState, caster: ActorEntity, def: AbilityDef, p
     for (const member of members) {
       if (state.entities[member.id] === undefined || member.actor.hp <= 0) continue;
       const beforeHp = member.actor.hp;
-      runEffect({ state, emit, self: caster.id, other: member.id, source: def.id, potency: 1 }, effect);
+      const applied = conditionalEffect(state, caster, effect.to === 'other' ? member : caster, def.id, effect, emit);
+      runEffect({ state, emit, self: caster.id, other: member.id, source: def.id, potency: 1 }, applied);
       if (member.actor.hp <= 0 && beforeHp > 0) downed.add(member.id);
       if ((effect.kind === 'damage' || effect.kind === 'applyStatus' || effect.kind === 'pushBack') && effect.to === 'other') stirred.add(member.id);
     }

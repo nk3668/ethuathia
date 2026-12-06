@@ -2,7 +2,7 @@
 id: ETH-218
 title: "Talent mechanics: conditional modifiers, self would-fall, kill hooks that cut cooldowns, and status removal"
 type: feature
-status: in-progress
+status: done
 priority: P2
 milestone: M4
 epic: characters
@@ -29,14 +29,14 @@ Who uses each mechanic (design page, "New mechanics"):
 - Status removal: Escape Route (Outrider), Unravel (Lorekeeper), Purify and Cleansing Spring (Mistcaller).
 
 ## Acceptance criteria
-- [ ] Spec reviewed by Nate before building (spec gate). It covers the data shape of each mechanic, how each one reads in tooltips, the Codex and the log, and the open points below.
-- [ ] **Conditional modifier:** one mechanism in the talent bundles (`src/content/bundles.ts`), not one per node. It covers three conditions: the foe has a status, own HP is below a share, and the wielded weapon family. Combat reads it at the point of the hit, and the tooltip states the condition ("+1 damage against Stunned foes").
-- [ ] **Self would-fall:** it reuses ETH-037's `allyWouldFall` interception. Once a floor (or on a cooldown) it leaves the holder at 1 HP and can apply a status (Undying Rage: Berserk). It catches any lethal damage, damage-over-time ticks included (Nate, 2026-12-04, for Last Bastion). Its order against Ward absorb, Guard redirect and an ally's Last Bastion is set and tested.
-- [ ] **Kill hook that cuts cooldowns:** on a kill by the holder, it cuts named abilities' cooldowns by N per rank, never below 0. It reads cooldowns through the single resolver as ETH-212 leaves it, so the `combat.abilities` invariant still holds.
-- [ ] **Status removal:** one `Effect` kind that removes a list of status ids, or every helpful or every harmful status, from the target. Removal logs and shows in the trace. A "has a helpful status" use-when clause is not part of it (ETH-203 adds that).
-- [ ] Each mechanic has a test-only bundle or ability, and sim tests with a fixed seed and a hand-built map. No shipped content uses them yet.
-- [ ] §11.6 guards extended for the new `Effect` kind and any new trigger (`docs/ARCHITECTURE.md` §11.6).
-- [ ] T0 identity check: no content uses the mechanics yet, so 0 differences apart from any `STATE_VERSION` bump. `npm run check` green.
+- [x] Spec reviewed by Nate before building (spec gate). It covers the data shape of each mechanic, how each one reads in tooltips, the Codex and the log, and the open points below.
+- [x] **Conditional modifier:** one mechanism in the talent bundles (`src/content/bundles.ts`), not one per node. It covers three conditions: the foe has a status, own HP is below a share, and the wielded weapon family. Combat reads it at the point of the hit, and the tooltip states the condition ("+1 damage against Stunned foes").
+- [x] **Self would-fall:** it reuses ETH-037's `allyWouldFall` interception. Once a floor (or on a cooldown) it leaves the holder at 1 HP and can apply a status (Undying Rage: Berserk). It catches any lethal damage, damage-over-time ticks included (Nate, 2026-12-04, for Last Bastion). Its order against Ward absorb, Guard redirect and an ally's Last Bastion is set and tested.
+- [x] **Kill hook that cuts cooldowns:** on a kill by the holder, it cuts named abilities' cooldowns by N per rank, never below 0. It reads cooldowns through the single resolver as ETH-212 leaves it, so the `combat.abilities` invariant still holds.
+- [x] **Status removal:** one `Effect` kind that removes a list of status ids, or every helpful or every harmful status, from the target. Removal logs and shows in the trace. A "has a helpful status" use-when clause is not part of it (ETH-203 adds that).
+- [x] Each mechanic has a test-only bundle or ability, and sim tests with a fixed seed and a hand-built map. No shipped content uses them yet.
+- [x] §11.6 guards extended for the new `Effect` kind and any new trigger (`docs/ARCHITECTURE.md` §11.6).
+- [x] T0 identity check: no content uses the mechanics yet, so 0 differences apart from any `STATE_VERSION` bump. `npm run check` green.
 
 ## Notes
 - **Open for the spec:** whether the self would-fall is limited per floor or by a cooldown (the design page uses once a floor for Unyielding and cd 80 for Undying Rage, so both may be needed); whether one modifier can hold several conditions (all must hold) or exactly one; and the order of the would-fall checks (own save before an ally's Last Bastion is the proposal).
@@ -147,6 +147,8 @@ Exactly one of `statuses` or `which` (schema refine). `max` limits how many go (
 Bump 46 to 47: `actor.floorUses` is new optional state. Metrics in the T0 check should be identical; only state hashes change. If main's version moves first, rebase to main + 1.
 
 ### Open questions for Nate
+Nate approved all six recommendations on 2026-12-05.
+
 1. **Stunned or Silenced holder and the self save.** Recommend it still fires (it is survival, not an action). Last Bastion stays blocked as today.
 2. **Once a floor needs `cooldown: 1` as a placeholder.** Recommend this over allowing cooldown 0 (smaller change, invariant stays simple). Alternative: allow 0 only with `oncePerFloor`.
 3. **Own save before an ally's Last Bastion** (the note's proposal). Recommend yes, and Last Bastion is not spent when the holder is saved first.
@@ -157,3 +159,4 @@ Bump 46 to 47: `actor.floorUses` is new optional state. Metrics in the T0 check 
 ## Log
 - 2026-12-05: Created from the rest-of-M4 plan (Nate): split out of ETH-200 and ETH-201 so the tree items can run in parallel.
 - 2026-12-05: Started (wave 2); spec written for Nate.
+- 2026-12-05: Spec approved by Nate (all six recommendations). Built: conditional modifiers (`Bundle.conditional`, `src/sim/combat/conditional.ts`, words in `src/content/conditions.ts`), `selfWouldFall` plus `oncePerFloor` (`actor.floorUses`, `STATE_VERSION` 47), `cutOnKill` on `abilityMod` grants (`src/sim/abilities/killCut.ts`), and the `removeStatus` effect (also a zone tick effect). Small differences from the spec: the `attacked` event's `bonuses` entries carry a `stat` ("damage" or "accuracy"); ability effects report their bonus through a new `bonusApplied` event; `ResolvedAbility.cutOnKill` is the resolver field; a talent visited once per rank counts as one bonus line.

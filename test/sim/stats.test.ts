@@ -476,6 +476,15 @@ describe('exhaustive Effect potency contract (ETH-131)', () => {
         ]);
       }
     },
+    removeStatus: () => {
+      for (const potency of [0.5, 1, 1.5]) {
+        const { state, hero, emit } = setup();
+        applyStatus(state, hero, 'status.burning', 5, emit);
+        applyStatus(state, hero, 'status.hasted', 5, emit);
+        runEffect({ state, emit, self: hero.id, source: 'test', potency }, { kind: 'removeStatus', which: 'harmful' });
+        expect(hero.stats?.statuses.map((s) => s.status), `removeStatus @ ${potency}`).toEqual(['status.hasted']);
+      }
+    },
     createZone: () => {
       for (const [potency, expectedTurns] of [[0.5, 4], [1, 8], [1.5, 12]] as const) {
         const { state, hero, emit } = setup();

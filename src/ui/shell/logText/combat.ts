@@ -6,6 +6,17 @@ import { defineHighlight, mention } from './types';
 import { onFloor } from './types';
 import type { LogPart, LogTextRecord, MomentTextRecord, NameOf } from './types';
 
+/** The display name of a content def, or its id. */
+function defName(id: string): string {
+  return findDef(id)?.name ?? id;
+}
+
+/** " (Bully +2 damage)" for the conditional bonuses a blow got (ETH-218), or nothing. */
+function bonusTail(bonuses: readonly { source: string; stat: string; amount: number }[] | undefined): string {
+  if (bonuses === undefined || bonuses.length === 0) return '';
+  return ` (${bonuses.map((b) => `${defName(b.source)} ${b.amount > 0 ? '+' : '−'}${Math.abs(b.amount)} ${b.stat}`).join(', ')})`;
+}
+
 /** A blow left an adventurer under a quarter of their HP. */
 export const HIGHLIGHT_NEAR_DEATH = defineHighlight({
   id: 'nearDeath',
@@ -79,7 +90,7 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
       e.weapon === undefined ? ' hits ' : ' shoots ',
       ...who(e.target, e.targetDef, nameOf, false, e.names),
       ...withWeapon(e.weapon, e.ranged, e.actorDef, ''),
-      ` for ${e.damage} (${e.hp}/${e.maxHp} HP left).`,
+      ` for ${e.damage} (${e.hp}/${e.maxHp} HP left)${bonusTail(e.bonuses)}.`,
     ],
   },
   missed: {
@@ -174,8 +185,28 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
     category: 'combat',
     text: (e, nameOf) => {
       const def = ABILITIES.has(e.ability) ? ABILITIES.get(e.ability) : undefined;
-      return [`${nameOf(e.actor)}’s `, mention(e.ability, def?.name), def?.trigger === 'allyWouldFall' ? ' keeps an ally on their feet.' : ' answers the kill.'];
+      const tail =
+        def?.trigger === 'allyWouldFall' ? ' keeps an ally on their feet.' : def?.trigger === 'selfWouldFall' ? ' keeps them on their feet.' : ' answers the kill.';
+      return [`${nameOf(e.actor)}’s `, mention(e.ability, def?.name), tail];
     },
+  },
+  // A kill shortened a cooldown (ETH-218): "Mira’s Shield Bash is 3 turns closer to ready after the kill."
+  cooldownCut: {
+    category: 'combat',
+    text: (e, nameOf) => [
+      `${nameOf(e.actor)}’s `,
+      mention(e.ability, ABILITIES.has(e.ability) ? ABILITIES.get(e.ability).name : undefined),
+      e.left === 0 ? ' is ready again after the kill.' : ` is ${e.turns} ${e.turns === 1 ? 'turn' : 'turns'} closer to ready after the kill.`,
+    ],
+  },
+  // A conditional bonus changed an ability's amount (ETH-218): "Mira’s Mend gains +3 healing (Triage)."
+  bonusApplied: {
+    category: 'combat',
+    text: (e, nameOf) => [
+      `${nameOf(e.actor)}’s `,
+      mention(e.ability, ABILITIES.has(e.ability) ? ABILITIES.get(e.ability).name : undefined),
+      ` gains ${e.amount > 0 ? '+' : '−'}${Math.abs(e.amount)} ${e.stat} (${defName(e.source)}).`,
+    ],
   },
   pushedBack: {
     category: 'combat',

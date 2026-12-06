@@ -65,7 +65,19 @@ export type ZoneTickEffect =
    */
   | { readonly kind: 'pushBack'; readonly tiles: number; readonly to?: EffectTarget }
   /** Grants a damage-absorbing Ward (`status.warded`) for `turns` turns, absorbing `amount` damage. */
-  | { readonly kind: 'ward'; readonly amount: number; readonly turns: number; readonly to?: EffectTarget };
+  | { readonly kind: 'ward'; readonly amount: number; readonly turns: number; readonly to?: EffectTarget }
+  /**
+   * Removes statuses from the target (ETH-218): the listed `statuses`, or every `helpful` or every
+   * `harmful` one (`StatusDef.harmful`). Exactly one of the two selectors. `max` limits how many go
+   * (oldest first); left out, all that match. Potency does not change what is removed.
+   */
+  | {
+      readonly kind: 'removeStatus';
+      readonly statuses?: readonly string[];
+      readonly which?: 'helpful' | 'harmful';
+      readonly max?: number;
+      readonly to?: EffectTarget;
+    };
 
 /**
  * One effect. The sim's interpreter (`runEffect` in `src/sim/stats/effects.ts`) has one case per
@@ -95,8 +107,45 @@ export interface Trigger {
   readonly effects: readonly Effect[];
 }
 
+/**
+ * A fact about the foe or the holder at the moment of a blow (ETH-218). `who` is `target` (the one
+ * struck or healed, the default) or `self` (the holder).
+ */
+export type Condition =
+  /** Any one of `statuses` is active. */
+  | { readonly kind: 'status'; readonly statuses: readonly string[]; readonly who?: 'target' | 'self' }
+  /** HP is strictly below `pct` percent of its maximum. */
+  | { readonly kind: 'hpBelow'; readonly pct: number; readonly who?: 'target' | 'self' }
+  /** The holder's main-hand weapon is of one of these families (ETH-035). */
+  | { readonly kind: 'weapon'; readonly families: readonly string[] };
+
+export type ConditionKind = Condition['kind'];
+
+/** Weapon families a `weapon` condition may name (kept equal to `GEAR_FAMILY_INFO`'s weapons by a test). */
+export const WEAPON_FAMILIES = ['blade', 'axe', 'blunt', 'staff', 'sling', 'bow'] as const;
+
+/** What a conditional modifier changes: a blow's damage or accuracy, or the amount a heal restores. */
+export const CONDITIONAL_STATS = ['damage', 'accuracy', 'healing'] as const;
+export type ConditionalStat = (typeof CONDITIONAL_STATS)[number];
+
+/**
+ * A bonus that holds only while every condition in `when` does. It is read at the point of a blow
+ * or an ability effect, never by `statValue`, because it needs a target. Without `abilities` it
+ * touches the holder's plain weapon blows; with them, those abilities' strike and effects.
+ * Each spent talent rank adds the modifier once.
+ */
+export interface ConditionalModifier {
+  readonly stat: ConditionalStat;
+  readonly op: 'add' | 'mul';
+  readonly value: number;
+  readonly when: readonly Condition[];
+  readonly abilities?: readonly string[];
+}
+
 export interface Bundle {
   readonly modifiers?: readonly Modifier[];
+  /** Bonuses that need a foe or a state to hold (ETH-218). */
+  readonly conditional?: readonly ConditionalModifier[];
   /** Run once, by whatever uses the bundle (a potion, a scroll). Attaching a bundle doesn't run them. */
   readonly effects?: readonly Effect[];
   readonly triggers?: readonly Trigger[];
@@ -112,7 +161,41 @@ export const modifierSchema: z.ZodType<Modifier> = z
   })
   .refine((m) => m.op !== 'mul' || m.value >= 0, { message: 'a mul modifier must not be negative', path: ['value'] });
 
+const removeStatusSchema = z
+  .strictObject({
+    kind: z.literal('removeStatus'),
+    statuses: z.array(z.string().min(1)).min(1, 'must name at least one status').optional(),
+    which: z.enum(['helpful', 'harmful']).optional(),
+    max: positiveInt.optional(),
+    to: targetSchema,
+  })
+  .refine((e) => (e.statuses === undefined) !== (e.which === undefined), { message: 'needs exactly one of statuses or which' });
+
+const whoSchema = z.enum(['target', 'self']).optional();
+
+export const conditionSchema: z.ZodType<Condition> = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('status'), statuses: z.array(z.string().min(1)).min(1, 'must name at least one status'), who: whoSchema }),
+  z.strictObject({
+    kind: z.literal('hpBelow'),
+    pct: z.number().int('must be a whole number').min(1, 'must be at least 1').max(99, 'must be at most 99'),
+    who: whoSchema,
+  }),
+  z.strictObject({ kind: z.literal('weapon'), families: z.array(z.enum(WEAPON_FAMILIES)).min(1, 'must name at least one family') }),
+]);
+
+export const conditionalModifierSchema: z.ZodType<ConditionalModifier> = z
+  .strictObject({
+    stat: z.enum(CONDITIONAL_STATS),
+    op: z.enum(['add', 'mul']),
+    value: z.number().refine(Number.isFinite, 'must be a finite number'),
+    when: z.array(conditionSchema).min(1, 'needs at least one condition'),
+    abilities: z.array(z.string().min(1)).min(1, 'must name at least one ability').optional(),
+  })
+  .refine((m) => m.op !== 'mul' || m.value >= 0, { message: 'a mul modifier must not be negative', path: ['value'] })
+  .refine((m) => m.stat !== 'healing' || m.abilities !== undefined, { message: 'a healing bonus needs abilities', path: ['abilities'] });
+
 const zoneTickEffectOptions = [
+  removeStatusSchema,
   z.strictObject({ kind: z.literal('heal'), amount: positiveInt, to: targetSchema }),
   z.strictObject({ kind: z.literal('damage'), amount: positiveInt, to: targetSchema }),
   z.strictObject({
@@ -163,6 +246,7 @@ export const triggerSchema: z.ZodType<Trigger> = z.strictObject({
 
 export const bundleSchema: z.ZodType<Bundle> = z.strictObject({
   modifiers: z.array(modifierSchema).optional(),
+  conditional: z.array(conditionalModifierSchema).optional(),
   effects: z.array(effectSchema).optional(),
   triggers: z.array(triggerSchema).optional(),
 });
@@ -172,6 +256,7 @@ export function effectRefs(path: string, effects: readonly Effect[] | undefined)
   const refs: ContentRef[] = [];
   effects?.forEach((e, i) => {
     if (e.kind === 'applyStatus') refs.push({ path: `${path}[${i}].status`, kind: 'status', id: e.status });
+    else if (e.kind === 'removeStatus') e.statuses?.forEach((id, j) => refs.push({ path: `${path}[${i}].statuses[${j}]`, kind: 'status', id }));
     else if (e.kind === 'createZone') refs.push(...effectRefs(`${path}[${i}].effects`, e.effects));
   });
   return refs;
@@ -184,6 +269,12 @@ export function effectRefs(path: string, effects: readonly Effect[] | undefined)
 export function bundleRefs(path: string, bundle: Bundle): ContentRef[] {
   const refs: ContentRef[] = [];
   bundle.modifiers?.forEach((m, i) => refs.push({ path: `${path}.modifiers[${i}].stat`, kind: 'stat', id: m.stat }));
+  bundle.conditional?.forEach((m, i) => {
+    m.when.forEach((c, j) => {
+      if (c.kind === 'status') c.statuses.forEach((id, k) => refs.push({ path: `${path}.conditional[${i}].when[${j}].statuses[${k}]`, kind: 'status', id }));
+    });
+    m.abilities?.forEach((id, j) => refs.push({ path: `${path}.conditional[${i}].abilities[${j}]`, kind: 'ability', id }));
+  });
   refs.push(...effectRefs(`${path}.effects`, bundle.effects));
   bundle.triggers?.forEach((t, i) => {
     refs.push({ path: `${path}.triggers[${i}].on`, kind: 'trigger', id: t.on });
