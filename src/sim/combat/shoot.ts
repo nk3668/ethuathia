@@ -18,6 +18,7 @@ import { bestWieldSwap, equippedIn } from '../items/equipment';
 import { itemName } from '../items/name';
 import type { ItemInstance } from '../items/instance';
 import type { ActorEntity, EntityId, RunState } from '../state';
+import { statValue } from '../stats/getStat';
 import { chooseTarget } from './focus';
 import { habitYields } from './habitRules';
 import { canSee } from './roles';
@@ -36,15 +37,16 @@ export function wieldedRanged(actor: ActorEntity): ItemInstance | null {
   return item !== null && ITEMS.has(item.def) && weaponRange(ITEMS.get(item.def)) !== undefined ? item : null;
 }
 
-/** How far the wielded ranged weapon shoots, or 0 with none. */
-export function shotRange(actor: ActorEntity): number {
+/** How far the wielded ranged weapon shoots (its own range plus the `range` stat, Long Draw), or 0 with none. */
+export function shotRange(state: RunState, actor: ActorEntity): number {
   const item = wieldedRanged(actor);
-  return item === null ? 0 : (weaponRange(ITEMS.get(item.def)) ?? 0);
+  if (item === null) return 0;
+  return (weaponRange(ITEMS.get(item.def)) ?? 0) + statValue(state, actor, 'range');
 }
 
 /** The enemies `actor` could shoot from where it stands, 2 or more tiles away (an adjacent foe is a melee matter), nearest first as `visibleEnemies` gives them. */
 export function shotTargets(state: RunState, actor: ActorEntity): ActorEntity[] {
-  const range = shotRange(actor);
+  const range = shotRange(state, actor);
   if (range < 2) return [];
   return visibleEnemies(state, actor).filter((e) => {
     const d = distance(e.pos, actor.pos);
@@ -67,7 +69,7 @@ export const SHOOT_ACTION: ActionDef<ShootRequest> = {
   cost: 100,
   parse: (raw) => (typeof raw.target === 'number' && Number.isSafeInteger(raw.target) && raw.target > 0 ? { id: 'shoot', target: raw.target } : 'The target must be an entity id'),
   validate: ({ state, actor }, { target }) => {
-    const range = shotRange(actor);
+    const range = shotRange(state, actor);
     if (range === 0) return 'You have no ranged weapon in your hand';
     const t = state.entities[target];
     if (t?.actor === undefined || t.actor.hp <= 0 || !isHostile(actor, t)) return 'There is no enemy to shoot there';

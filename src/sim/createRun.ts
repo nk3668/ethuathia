@@ -17,7 +17,9 @@ import type { FloorPlan } from './floorText';
 import { perceiveParty } from './perception';
 import { DEFS, RNG_STREAMS, STATE_VERSION, Terrain } from './state';
 import { newStatsPart, startPartyStats } from './stats';
-import type { ActorPart, AdventurerConfig, FloorId, RunConfig, RunState } from './state';
+import { fireTrigger } from './stats/effects';
+import { TRIGGER_FLOOR_ENTERED } from './floors/revealStairs';
+import type { ActorPart, AdventurerConfig, Entity, FloorId, RunConfig, RunState } from './state';
 
 /** The floor type the first floor is generated from when the config has no `floorText`. */
 export const FIRST_FLOOR_TYPE = DEFAULT_FLOOR_TYPE;
@@ -155,6 +157,8 @@ export function createRun(config: RunConfig, seed: number): RunState {
   if (config.startCrate === true && leader !== undefined) giveCrate(state, leader);
   // The run starts before turn 0's step, so events from setting up are not reported.
   startPartyStats(state, () => undefined);
+  // The party arrives on the first floor too: talents that act on arrival (Lay of the Land, ETH-201) fire now, as on the stairs.
+  for (const id of state.party) fireTrigger(state, state.entities[id as number] as Entity, TRIGGER_FLOOR_ENTERED.id, () => undefined);
   perceiveParty(state);
   return state;
 }

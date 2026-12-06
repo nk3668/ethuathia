@@ -58,6 +58,8 @@ export interface AbilityModGrant {
   readonly radiusAdd?: number;
   readonly radiusByRank?: readonly number[];
   readonly cooldownAdd?: number;
+  /** Cooldown change at each rank held, not summed: rank r uses entry r (the last entry past the end). */
+  readonly cooldownByRank?: readonly number[];
   readonly cooldownPct?: number;
   readonly mpAdd?: number;
   readonly strikeDamageAdd?: number;
@@ -82,6 +84,11 @@ export type TalentGrant =
   | { readonly kind: 'ability'; readonly ability: string }
   /** Unlocks a tactic option for the adventurer who holds the node (ETH-038). See `tacticFit.ts`. */
   | { readonly kind: 'tactic'; readonly tactic: string }
+  /**
+   * A node whose effect is a stat provider in `src/sim/stats` (it reads the held rank itself), so it carries no modifier.
+   * `text` is the per-rank wording shown in the Codex and Prepare ("+10% speed with no foe in sight").
+   */
+  | { readonly kind: 'provider'; readonly provider: string; readonly text: string }
   | AbilityModGrant;
 
 export interface TalentDef extends Def {
@@ -157,6 +164,7 @@ const ABILITY_MOD_VALUE_KEYS = [
   'radiusAdd',
   'radiusByRank',
   'cooldownAdd',
+  'cooldownByRank',
   'cooldownPct',
   'mpAdd',
   'strikeDamageAdd',
@@ -183,6 +191,7 @@ const abilityModObjectSchema = z.strictObject({
   radiusAdd: signedInt.optional(),
   radiusByRank: z.array(signedInt).min(1).optional(),
   cooldownAdd: signedInt.optional(),
+  cooldownByRank: z.array(signedInt).min(1).optional(),
   cooldownPct: finiteNumber.optional(),
   mpAdd: signedInt.optional(),
   strikeDamageAdd: signedInt.optional(),
@@ -222,6 +231,11 @@ const talentGrantSchema: z.ZodType<TalentGrant> = z
     z.strictObject({
       kind: z.literal('tactic'),
       tactic: idSchema('tactic'),
+    }),
+    z.strictObject({
+      kind: z.literal('provider'),
+      provider: z.string().regex(/^stats\.[a-z][a-z0-9_]*$/, 'must be a stat provider id such as "stats.trailwise"'),
+      text: z.string().trim().min(8, 'must say what one rank does'),
     }),
     abilityModObjectSchema,
   ])
@@ -272,6 +286,7 @@ function talentRefs(def: TalentDef): ContentRef[] {
     if (grant.kind === 'bundle') refs.push(...bundleRefs(`grants[${i}].bundle`, grant.bundle));
     else if (grant.kind === 'ability') refs.push({ path: `grants[${i}].ability`, kind: 'ability', id: grant.ability });
     else if (grant.kind === 'tactic') refs.push({ path: `grants[${i}].tactic`, kind: 'tactic', id: grant.tactic });
+    else if (grant.kind === 'provider') return;
     else {
       grant.potencyStatuses?.forEach((id, j) => refs.push({ path: `grants[${i}].potencyStatuses[${j}]`, kind: 'status', id }));
       grant.abilities.forEach((id, j) => refs.push({ path: `grants[${i}].abilities[${j}]`, kind: 'ability', id }));

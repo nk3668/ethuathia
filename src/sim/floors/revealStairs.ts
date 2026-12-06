@@ -1,0 +1,47 @@
+/**
+ * Showing the party the way down (ETH-201, Lay of the Land): the `revealStairs` effect and the
+ * `trigger.floor_entered` trigger kind it is fired from.
+ *
+ * The effect writes exactly one tile into the party's memory of the holder's floor: the stairs down,
+ * as `perceive` would record a seen tile (terrain and feature). Nothing else becomes known: no item,
+ * trap, monster or neighbouring tile, so it leaks nothing hidden (docs/ARCHITECTURE.md §11.6).
+ */
+import { clonePlain } from '../../core';
+import type { Pos } from '../../core';
+import { getMemory } from '../perception';
+import { getFloor } from '../entities';
+import type { Entity, RunState } from '../state';
+import type { EffectHandler, TriggerKindDef } from '../stats/types';
+import { stairsOn } from './dungeon';
+
+export const TRIGGER_FLOOR_ENTERED: TriggerKindDef = {
+  id: 'trigger.floor_entered',
+  name: 'Floor entered',
+  description: 'When the holder arrives on a floor, by the stairs or at the start of the run, after it has arrived.',
+  tags: [],
+};
+
+/**
+ * Remembers the stairs down of `floorId` for the party. Returns where they are, or `null` when there
+ * are none (the bottom floor) or the party already remembers that tile.
+ */
+export function revealStairsDown(state: RunState, floorId: string): Pos | null {
+  const stairs = stairsOn(state, floorId, 'down');
+  if (stairs === undefined || stairs.feature === undefined) return null;
+  const memory = getMemory(state, floorId);
+  const { width, cells } = getFloor(state, floorId).terrain;
+  const i = stairs.pos.y * width + stairs.pos.x;
+  if (memory.terrain.cells[i] !== 0 && memory.features[i] !== undefined) return null;
+  memory.terrain.cells[i] = (cells[i] as number) + 1;
+  memory.features[i] = { def: stairs.def, feature: clonePlain(stairs.feature) };
+  return { x: stairs.pos.x, y: stairs.pos.y };
+}
+
+export const EFFECT_REVEAL_STAIRS: EffectHandler<'revealStairs'> = {
+  kind: 'revealStairs',
+  run(ctx, target: Entity) {
+    const pos = revealStairsDown(ctx.state, target.floor);
+    if (pos === null) return;
+    ctx.emit({ type: 'stairsRevealed', actor: target.id, floor: target.floor, pos, source: ctx.source });
+  },
+};

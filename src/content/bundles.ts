@@ -104,7 +104,13 @@ export type Effect =
       readonly affects: ZoneAffects;
       readonly effects: readonly ZoneTickEffect[];
       readonly to?: EffectTarget;
-    };
+    }
+  /**
+   * Shows the party where the stairs down are on the target's floor (ETH-201, Lay of the Land): only that
+   * tile and its feature are written into the party's memory, nothing else. Does nothing on the bottom
+   * floor or when they are already known. Potency does not change it.
+   */
+  | { readonly kind: 'revealStairs'; readonly to?: EffectTarget };
 
 export type EffectKind = Effect['kind'];
 
@@ -246,6 +252,7 @@ export const effectSchema: z.ZodType<Effect> = z.discriminatedUnion('kind', [
     effects: z.array(zoneTickEffectSchema).min(1, 'must have at least one effect'),
     to: targetSchema,
   }),
+  z.strictObject({ kind: z.literal('revealStairs'), to: targetSchema }),
 ]);
 
 export const triggerSchema: z.ZodType<Trigger> = z.strictObject({
