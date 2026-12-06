@@ -108,8 +108,8 @@ export function favoredPicks(picks: { role: string; range: string; focus: string
 
 /**
  * Content-wide fit problems, as problem lines: every class has at least one class-only option
- * (its own way to play), and no class's default build uses an option it can't take or one a talent
- * gates. Spans classes and options, so `checkContent` runs it (like `untrainedLootProblems`).
+ * (its own way to play). Spans classes and options, so `checkContent` runs it (like
+ * `untrainedLootProblems`). A class's default build is checked in `CLASS_KIND` through `fitChecker`.
  */
 export function tacticFitContentProblems(classes: readonly { id: string }[]): string[] {
   const problems: string[] = [];

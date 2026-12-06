@@ -241,6 +241,18 @@ describe('good fit', () => {
     expect(parts(state, actors[0] as AiActor, 'armor')).not.toContain('Good fit: Tank');
   });
 
+  it('grants nothing when the run switches fit bonuses off (the harness tactics none), and gives it back otherwise', () => {
+    const neutral = { role: 'tactic.damage', range: 'tactic.front_line', focus: 'tactic.nearest' };
+    const build = (noFitBonus: boolean) => {
+      const state = createRun({ party: [member('Rea', 'class.reaver', neutral)], floorText: HALL, depth: 1, monsters: false, ...(noFitBonus ? { noFitBonus } : {}) }, 1);
+      return { state, rea: getEntity(state, state.party[0] as EntityId) as AiActor };
+    };
+    const on = build(false);
+    expect(parts(on.state, on.rea, 'damage')).toContain('Good fit: Front line');
+    const off = build(true);
+    expect(parts(off.state, off.rea, 'damage')).not.toContain('Good fit: Front line');
+  });
+
   it('gives each class its table of favored picks, one per axis', () => {
     const { state, actors } = party(member('Rid', 'class.outrider'), member('Lor', 'class.lorekeeper'), member('Rea', 'class.reaver', { habits: ['tactic.finisher'] }));
     const [rid, lor, rea] = actors as [AiActor, AiActor, AiActor];
