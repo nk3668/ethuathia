@@ -2,14 +2,14 @@
 id: ETH-038
 title: Class fit for tactics - class-only options and bonuses for a good fit
 type: feature
-status: idea
+status: in-progress
 priority: P2
 milestone: M4
 epic: characters
 size: M
 depends_on: [ETH-037, ETH-162, ETH-193, ETH-205]
 created: 2026-11-17
-updated: 2026-11-25
+updated: 2026-12-05
 ---
 
 ## Summary
@@ -38,3 +38,4 @@ Without this the AI wastes class depth. See `CLAUDE.md` §5.2 and §5.3.
 - 2026-11-24: Moved from M3 to M4 in the backlog reorganization by theme.
 - 2026-11-25: Rewritten for the tactics design (Nate, 2026-11-25). Roles themselves ship in M3 (ETH-193); M4 adds class fit, and off-class picks stay allowed.
 - 2026-12-04: Depends on ETH-205 (the starting abilities, split out of ETH-037) for the default-build retune.
+- 2026-12-05: Started (wave 2); spec written for Nate.
