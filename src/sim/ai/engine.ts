@@ -27,7 +27,7 @@ import { isBoxedIn } from '../combat/escape';
 import { hpPercent } from '../combat/rules';
 import { MONSTER_STATUS_RULES } from '../combat/statusAi';
 import { isWounded, updateThreatMemory } from '../combat/threat';
-import { nameOf } from './navigate';
+import { fightAhead, nameOf } from './navigate';
 import { explored } from '../perception';
 import { QUESTS_BASELINE } from '../quests/rules';
 import { CONDITIONS, RULE_ACTIONS } from '../registries';
@@ -301,7 +301,10 @@ function checkProgress(ctx: AiCtx, emit: Emit): boolean {
   memory.last = same ? { ...last, party } : { floor: actor.floor, pos: { x: actor.pos.x, y: actor.pos.y }, seen, party };
 
   const intent = memory.intent;
-  const idle = intent === null || !RULE_ACTIONS.has(intent.action) || RULE_ACTIONS.get(intent.action).idle;
+  // Holding behind an ally who is fighting is not stuck while the fight goes on (ETH-214).
+  const holder = memory.waitingFor === null ? undefined : state.entities[memory.waitingFor];
+  const holding = holder !== undefined && holder.actor !== undefined && holder.actor.hp > 0 && fightAhead(state, holder) !== null;
+  const idle = intent === null || !RULE_ACTIONS.has(intent.action) || RULE_ACTIONS.get(intent.action).idle || holding;
   if (!same || idle) {
     memory.still = 0;
     return partyStill;
@@ -360,14 +363,39 @@ function checkBoxedIn(ctx: AiCtx, emit: Emit): void {
   const { state, actor } = ctx;
   const memory = actor.ai.memory;
   if (memory.boxedIn !== undefined) {
-    if (!isWounded(state, actor)) delete memory.boxedIn;
+    if (!isWounded(state, actor)) {
+      delete memory.boxedIn;
+      delete memory.boxedCheck;
+      return;
+    }
+    // Resting that is getting somewhere (HP rising) is not stuck (ETH-214): measure every `STUCK_TURNS` turns and say so
+    // once, only when a whole stretch of resting has not raised HP.
+    const check = memory.boxedCheck;
+    if (check === undefined || check.reported === true) return;
+    // Only a rest is measured: a fight in the middle of it starts the count again.
+    if (memory.intent?.action !== 'act.rest') {
+      memory.boxedCheck = { turn: state.turn, hp: actor.actor.hp };
+      return;
+    }
+    if (state.turn - check.turn < STUCK_TURNS) return;
+    if (actor.actor.hp > check.hp) {
+      memory.boxedCheck = { turn: state.turn, hp: actor.actor.hp };
+      return;
+    }
+    memory.boxedCheck = { ...check, reported: true };
+    emitBoxedIn(ctx, emit, state.turn - check.turn);
     return;
   }
   if (memory.fleeing !== null || !isBoxedIn(ctx)) return;
   memory.boxedIn = state.turn;
+  memory.boxedCheck = { turn: state.turn, hp: actor.actor.hp };
+}
+
+/** The one `stuck` line for a boxed-in rest that is not raising HP. */
+function emitBoxedIn({ actor }: AiCtx, emit: Emit, turns: number): void {
   const rule: RuleRef = { set: 'baseline', index: BASELINE_RULES.findIndex((r) => r.condition.id === 'cond.boxed_in') };
-  const detail = `${nameOf(actor)} is wounded with no healing and threats on every way forward: resting until HP is back to ${FLEE_RELEASE_PERCENT}%. Consider the Fall back stance.`;
-  emit({ type: 'stuck', actor: actor.id, rule, action: 'act.rest', turns: 0, detail, floor: actor.floor, pos: { x: actor.pos.x, y: actor.pos.y } });
+  const detail = `${nameOf(actor)} is wounded with no healing and threats on every way forward: resting until HP is back to ${FLEE_RELEASE_PERCENT}%, but HP has not risen in ${turns} turns. Consider the Fall back stance.`;
+  emit({ type: 'stuck', actor: actor.id, rule, action: 'act.rest', turns, detail, floor: actor.floor, pos: { x: actor.pos.x, y: actor.pos.y } });
 }
 
 /**
