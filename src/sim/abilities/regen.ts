@@ -7,7 +7,7 @@
 import { visibleEnemies } from '../combat/rules';
 import type { TurnCtx } from '../domain';
 import { statValue } from '../stats/getStat';
-import { MP_INTERVAL_CALM, MP_INTERVAL_FIGHT } from './state';
+import { MP_INTERVAL_CALM, MP_INTERVAL_FIGHT, MP_INTERVAL_FIGHT_MIN } from './state';
 
 /** Turn start: every cooldown of the actor drops by one; those reaching 0 are forgotten. */
 export function tickCooldowns({ actor }: TurnCtx): void {
@@ -31,7 +31,8 @@ export function regenMp({ state, actor, request }: TurnCtx): void {
     delete a.mpClock;
     return;
   }
-  const interval = visibleEnemies(state, actor).length === 0 ? MP_INTERVAL_CALM : MP_INTERVAL_FIGHT;
+  const interval =
+    visibleEnemies(state, actor).length === 0 ? MP_INTERVAL_CALM : Math.max(MP_INTERVAL_FIGHT_MIN, MP_INTERVAL_FIGHT - statValue(state, actor, 'mpRecovery'));
   let clock = (a.mpClock ?? 0) + (request?.id === 'wait' ? 2 : 1);
   if (clock >= interval) {
     a.mp += 1;

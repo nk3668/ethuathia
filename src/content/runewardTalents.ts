@@ -310,7 +310,23 @@ export const TALENT_RUNEWARD_CARVED_STAVE = defineTalent({
   id: 'talent.runeward_carved_stave', name: 'Carved Stave', kind: 'passive',
   description: 'Weights rune-scribed staves and maces for close blows: +1 Damage per rank when wielding a staff or blunt weapon.', hint: HINT_SPELLBLADE,
   tags: ['offense'], tree: TREE_RUNEWARD_SPELLBLADE.id, row: 1, column: 1, maxRank: 3,
-  grants: [{ kind: 'bundle', bundle: { conditional: [{ stat: 'damage', op: 'add', value: 1, when: [{ kind: 'weapon', families: ['staff', 'blunt'] }] }] } }],
+  grants: [
+    {
+      kind: 'bundle',
+      bundle: {
+        conditional: [
+          { stat: 'damage', op: 'add', value: 1, when: [{ kind: 'weapon', families: ['staff', 'blunt'] }] },
+          {
+            stat: 'damage',
+            op: 'add',
+            value: 1,
+            abilities: [ABILITY_RUNEWARD_RUNE_STRIKE.id],
+            when: [{ kind: 'weapon', families: ['staff', 'blunt'] }],
+          },
+        ],
+      },
+    },
+  ],
 });
 
 export const TALENT_RUNEWARD_SHARP_SIGHT = defineTalent({

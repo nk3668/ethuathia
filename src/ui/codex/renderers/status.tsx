@@ -44,6 +44,10 @@ export function effectText(effect: Effect): string {
       return `grants Warded (${effect.amount} shield for ${effect.turns} turns)`;
     case 'removeStatus':
       return removalText(effect);
+    case 'restoreMp':
+      return `recovers ${effect.amount} MP`;
+    case 'cutCooldowns':
+      return `takes ${effect.turns} turns off every other running ability cooldown`;
     case 'createZone': {
       const who = effect.affects === 'both' ? 'everyone' : effect.affects;
       const body = effect.effects.map(effectText).join(', ');

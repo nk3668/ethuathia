@@ -477,6 +477,23 @@ describe('exhaustive Effect potency contract (ETH-131)', () => {
         ]);
       }
     },
+    restoreMp: () => {
+      for (const [potency, expected] of [[0.5, 3], [1, 6], [1.5, 9]] as const) {
+        const { state, hero, emit } = setup();
+        if (hero.stats !== undefined) hero.stats.base.mp = 20;
+        hero.actor.mp = 0;
+        runEffect({ state, emit, self: hero.id, source: 'test', potency }, { kind: 'restoreMp', amount: 6 });
+        expect(hero.actor.mp, `restoreMp @ ${potency}`).toBe(expected);
+      }
+    },
+    cutCooldowns: () => {
+      for (const [potency, expected] of [[0.5, 7], [1, 4], [1.5, 1]] as const) {
+        const { state, hero, emit } = setup();
+        hero.actor.cooldowns = { 'ability.other': 10, 'ability.test': 10 };
+        runEffect({ state, emit, self: hero.id, source: 'ability.test', potency }, { kind: 'cutCooldowns', turns: 6 });
+        expect(hero.actor.cooldowns, `cutCooldowns @ ${potency}`).toEqual({ 'ability.other': expected, 'ability.test': 10 });
+      }
+    },
     removeStatus: () => {
       for (const potency of [0.5, 1, 1.5]) {
         const { state, hero, emit } = setup();

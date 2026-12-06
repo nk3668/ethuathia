@@ -101,6 +101,7 @@ describe('derived stats', () => {
       speed: 100,
       sight: 8,
       carry: 24,
+      mpRecovery: 0,
       // Skills (ETH-081): Wits 5, Grit 14, Finesse 10, Brawn 12.
       identify: 15,
       trapSpot: 25,

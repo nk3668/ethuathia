@@ -192,6 +192,7 @@ export function talentBuildProblems(
       problems.push(`talent "${id}" belongs to tree "${def.tree}", not class "${classId}"`);
       continue;
     }
+    if (def.locked !== undefined) problems.push(`talent "${id}" is locked: ${def.locked}`);
     const max = talentMaxRank(def);
     if (rank > max) problems.push(`talent "${id}" has rank ${rank}, max ${max}`);
     const gate = talentRowGate(def.row);

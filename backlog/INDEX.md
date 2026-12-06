@@ -9,7 +9,7 @@
 2. ETH-219 ground zone follow-ups from the ETH-209 review (done)
 3. ETH-200 Vanguard talent trees (after ETH-217, ETH-218 and ETH-219)
 4. ETH-220 M4 review fixes for ETH-218, ETH-038 and ETH-214 (done)
-5. ETH-221 Runeward class and talent trees (Wave 3, M4 melee ward-tank spellcaster; pending review)
+5. ETH-221 Runeward class and talent trees (Wave 3, M4 melee ward-tank spellcaster; done)
 6. ETH-173 Call Back, the Lorekeeper's revival capstone (after ETH-203)
 
 **Claude's lanes** (two Sonnet items at a time), in waves:
@@ -213,7 +213,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-200](characters/ETH-200-vanguard-talent-trees.md) | Vanguard talent trees: Bulwark, Warlord and Breaker | characters | M4 | P2 | idea | M |
 | [ETH-201](characters/ETH-201-outrider-talent-trees.md) | Outrider talent trees: Marksman, Pathfinder and Skirmisher | characters | M4 | P2 | idea | M |
 | [ETH-202](characters/ETH-202-reaver-talent-trees.md) | Reaver talent trees: Carnage, Bloodrage and Dread | characters | M4 | P2 | idea | M |
-| [ETH-203](characters/ETH-203-lorekeeper-talent-trees.md) | Lorekeeper talent trees: Mending, Hexcraft and Insight | characters | M4 | P2 | idea | M |
+| [ETH-203](characters/ETH-203-lorekeeper-talent-trees.md) | Lorekeeper talent trees: Mending, Hexcraft and Insight | characters | M4 | P2 | done | M |
 | [ETH-204](characters/ETH-204-mistcaller-talent-trees.md) | Mistcaller talent trees: Wellspring, Pyre and Undertow | characters | M4 | P2 | idea | M |
 | [ETH-205](characters/ETH-205-class-starting-abilities.md) | Starting abilities for the Vanguard, Outrider, Reaver and Lorekeeper | characters | M4 | P2 | done | M |
 | [ETH-206](characters/ETH-206-ability-bar-possessed-casting.md) | Ability bar on the party card, and casting and throwing while possessed | characters | M4 | P2 | idea | M |
@@ -227,7 +227,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-218](characters/ETH-218-talent-mechanics.md) | Talent mechanics: conditional modifiers, self would-fall, kill hooks that cut cooldowns, and status removal | characters | M4 | P2 | done | M |
 | [ETH-219](combat-items/ETH-219-ground-zone-followups.md) | Ground zone follow-ups: faster tile targeting, no friendly fire, smarter zone seeking | combat-items | M4 | P2 | done | M |
 | [ETH-220](ETH-220-m4-merged-pr-review-fixes.md) | M4 review fixes: ETH-218 talent mechanics, ETH-038 class fit and ETH-214 stuck behind fighters | none | M4 | P2 | done | M |
-| [ETH-221](characters/ETH-221-runeward-class-and-trees.md) | "The Runeward: melee ward-tank spellcaster class and its three talent trees (Aegis, Sigilcraft, Spellblade)" | characters | M4 | P2 | pending-review | M |
+| [ETH-221](characters/ETH-221-runeward-class-and-trees.md) | "The Runeward: melee ward-tank spellcaster class and its three talent trees (Aegis, Sigilcraft, Spellblade)" | characters | M4 | P2 | done | M |
 | [ETH-041](bestiary/ETH-041-named-uniques.md) | Named uniques and bosses | bestiary | M5 | P2 | idea | M |
 | [ETH-042](bestiary/ETH-042-monster-families-floor-themes.md) | Monster families and floor themes | bestiary | M5 | P2 | idea | M |
 | [ETH-045](combat-items/ETH-045-affixes-artifacts.md) | Light affixes and named artifacts | combat-items | M5 | P2 | idea | M |

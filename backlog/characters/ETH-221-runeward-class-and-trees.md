@@ -2,7 +2,7 @@
 id: ETH-221
 title: "The Runeward: melee ward-tank spellcaster class and its three talent trees (Aegis, Sigilcraft, Spellblade)"
 type: feature
-status: pending-review
+status: done
 priority: P2
 milestone: M4
 epic: characters
@@ -61,3 +61,4 @@ Nate (2026-12-06): requested a new spellcaster class themed around a melee-range
 ## Log
 - 2026-12-06: Created and started (`in-progress`) per Nate's request for a melee-range spellcaster tank class and trees in M4 Wave 3 assigned to Antigravity.
 - 2026-12-06: Implemented `CLASS_RUNEWARD`, `ROLE_AEGIS`, kit upgrades (`item.runed_stave`, `item.sigil_buckler`, `item.wardstone_band`), Guild Hall Tier II `upgrade.runeward_training` (`Warding Charter`, `reachDepth: 7`, 900 Renown), 2 starting abilities, and 3 talent trees (`Aegis` 27 pts / 0 damage passives, `Sigilcraft` 27 pts, `Spellblade` 26 pts; 44 nodes, 80 pts, 13 tree abilities), plus `test/sim/runeward.test.ts` (23 tests). Verified `npm run check` (187 files, 2358 tests), `npm run validate:content` (0 problems), `npm run build`, T0 identity check (0 deltas, 20/20 matching hashes), and 20-seed smoke runs: solo base 45.0% win (9/20), solo `--talents random:40` 95.0% win (19/20), 3-party (`runeward,lorekeeper,outrider` at `random:40;none;none`) 100.0% win (20/20, 0 deaths). Moved to `pending-review`.
+- 2026-12-06: Addressed PR #184 review feedback and merged `origin/main` (#183 `ETH-203`, including the `runCast` `to: 'self'` engine fix in `src/sim/abilities/cast.ts`): added the `ability.rune_strike` conditional modifier entry to `TALENT_RUNEWARD_CARVED_STAVE` (`Crackling Follow-up` already covered both plain blows and `Rune Strike`), split `test/sim/runeward.test.ts` into `test/setup/runewardHelpers.ts`, `test/sim/runewardContent.test.ts`, `test/sim/runewardAegisSigilcraft.test.ts`, and `test/sim/runewardSpellblade.test.ts` with explicit `Carved Stave`, `Crackling Follow-up`, and `Sunder the Ward` lethal-first-foe regression tests, resolved merge conflicts (`src/content/tacticsClassRoles.ts`, `test/meta/libraryTree.test.ts`), and marked `ETH-221` `done`.

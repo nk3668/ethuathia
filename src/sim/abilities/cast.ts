@@ -101,7 +101,7 @@ export function runCast(state: RunState, caster: ActorEntity, def: AbilityDef, p
   const stirred = new Set<EntityId>();
   const downed = new Set<EntityId>();
   const radiusDelta = Math.max(0, res.radius - (def.radius ?? 0));
-  for (const entry of def.effects) {
+  for (const entry of [...def.effects, ...res.extraEffects]) {
     if (entry.when === 'hit' && outcome !== 'hit') continue;
     let effect = rolledEffect(state, caster, entry, res);
     if (effect.kind === 'createZone') {
@@ -123,7 +123,10 @@ export function runCast(state: RunState, caster: ActorEntity, def: AbilityDef, p
     }
     const members = effect.to === 'other' ? affected : [primary ?? affected[0] ?? caster];
     for (const member of members) {
-      if (state.entities[member.id] === undefined || member.actor.hp <= 0) continue;
+      // A self effect lands on the caster even when the stand-in target just died (a strike that killed the only foe).
+      if (effect.to === 'self') {
+        if (state.entities[caster.id] === undefined || caster.actor.hp <= 0) continue;
+      } else if (state.entities[member.id] === undefined || member.actor.hp <= 0) continue;
       const beforeHp = member.actor.hp;
       const applied = conditionalEffect(state, caster, effect.to === 'other' ? member : caster, def.id, effect, emit);
       runEffect({ state, emit, self: caster.id, other: member.id, source: def.id, potency: 1 }, applied);
