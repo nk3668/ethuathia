@@ -211,7 +211,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-199](characters/ETH-199-ability-status-effects.md) | Status effects for class abilities - over-time effects, shields, taunt, buffs, debuffs and control | characters | M4 | P2 | done | L |
 | [ETH-200](characters/ETH-200-vanguard-talent-trees.md) | Vanguard talent trees: Bulwark, Warlord and Breaker | characters | M4 | P2 | idea | M |
 | [ETH-201](characters/ETH-201-outrider-talent-trees.md) | Outrider talent trees: Marksman, Pathfinder and Skirmisher | characters | M4 | P2 | done | M |
-| [ETH-202](characters/ETH-202-reaver-talent-trees.md) | Reaver talent trees: Carnage, Bloodrage and Dread | characters | M4 | P2 | idea | M |
+| [ETH-202](characters/ETH-202-reaver-talent-trees.md) | Reaver talent trees: Carnage, Bloodrage and Dread | characters | M4 | P2 | in-progress | M |
 | [ETH-203](characters/ETH-203-lorekeeper-talent-trees.md) | Lorekeeper talent trees: Mending, Hexcraft and Insight | characters | M4 | P2 | done | M |
 | [ETH-204](characters/ETH-204-mistcaller-talent-trees.md) | Mistcaller talent trees: Wellspring, Pyre and Undertow | characters | M4 | P2 | idea | M |
 | [ETH-205](characters/ETH-205-class-starting-abilities.md) | Starting abilities for the Vanguard, Outrider, Reaver and Lorekeeper | characters | M4 | P2 | done | M |
