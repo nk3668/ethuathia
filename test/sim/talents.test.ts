@@ -1,15 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   ABILITIES,
-  TALENT_VANGUARD_CARRYING_CADENCE,
-  TALENT_VANGUARD_CONCUSSIVE_BLOWS,
-  TALENT_VANGUARD_DRILLMASTER,
-  TALENT_VANGUARD_HEAVY_IMPACT,
-  TALENT_VANGUARD_IRON_SKIN,
+  TALENT_VANGUARD_COMMANDING_VOICE,
+  TALENT_VANGUARD_CONCUSSIVE_BASH,
+  TALENT_VANGUARD_HOLD_FAST,
+  TALENT_VANGUARD_LONG_CAMPAIGN,
+  TALENT_VANGUARD_QUARTERMASTER,
   TALENT_VANGUARD_RALLYING_CRY,
-  TALENT_VANGUARD_SHIELD_SLAM,
-  TALENT_VANGUARD_STEADFAST,
-  TALENT_VANGUARD_TACTICAL_TEMPO,
+  TALENT_VANGUARD_SECOND_BREATH,
+  TALENT_VANGUARD_THICK_HIDE,
   defineAbility,
   defineTalent,
   defineTalentTree,
@@ -33,14 +32,19 @@ import { scaledEffect } from '../../src/sim/abilities/numbers';
 import { interceptFall } from '../../src/sim/abilities/triggers';
 import { getStat, statValue } from '../../src/sim/stats/getStat';
 
-/** A legal 40-point Vanguard build (22 Bulwark + 18 Warlord) that takes Rallying Cry's upgrades, written out by hand. */
-const FORTY_POINT_VANGUARD: Record<string, number> = {
-  'talent.vanguard_iron_skin': 3, 'talent.vanguard_steadfast': 1, 'talent.vanguard_shield_slam': 1, 'talent.vanguard_concussive_blows': 3,
-  'talent.vanguard_taunting_roar': 1, 'talent.vanguard_heavy_impact': 2, 'talent.vanguard_deep_guards': 2, 'talent.vanguard_towering_presence': 3,
-  'talent.vanguard_brace': 1, 'talent.vanguard_bastion_reserve': 1, 'talent.vanguard_shield_discipline': 2, 'talent.vanguard_guardian_vow': 1,
-  'talent.vanguard_living_bastion': 1, 'talent.vanguard_battle_voice': 3, 'talent.vanguard_drillmaster': 1, 'talent.vanguard_rallying_cry': 1,
-  'talent.vanguard_carrying_cadence': 2, 'talent.vanguard_banner_march': 2, 'talent.vanguard_war_horn': 1, 'talent.vanguard_field_surgeons': 3,
-  'talent.vanguard_united_front': 2, 'talent.vanguard_tactical_tempo': 2, 'talent.vanguard_second_wind': 1,
+/** A legal 25-point Warlord build that reaches Hold Fast + Quartermaster + Commanding Voice. */
+const WARLORD_BUILD: Record<string, number> = {
+  'talent.vanguard_rallying_cry': 1,
+  'talent.vanguard_long_campaign': 5,
+  'talent.vanguard_hold_fast': 1,
+  'talent.vanguard_commanding_voice': 3,
+  'talent.vanguard_campaigner': 3,
+  'talent.vanguard_battle_orders': 1,
+  'talent.vanguard_drillmaster': 3,
+  'talent.vanguard_shared_wind': 1,
+  'talent.vanguard_warlords_presence': 2,
+  'talent.vanguard_quartermaster': 3,
+  'talent.vanguard_orders_ring_out': 2,
 };
 
 const WIDTH = 20;
@@ -114,21 +118,20 @@ describe('sim talent integration (ETH-088)', () => {
         name: 'Brannoc',
         classId: 'class.vanguard',
         raceId: 'race.human',
-        talents: { [TALENT_VANGUARD_IRON_SKIN.id]: 3 },
+        talents: { [TALENT_VANGUARD_THICK_HIDE.id]: 3 },
       },
     ]);
     const plain = getEntity(baseState, baseState.party[0] as EntityId) as ActorEntity;
     const boosted = getEntity(talentState, talentState.party[0] as EntityId) as ActorEntity;
 
     expect(statValue(talentState, boosted, 'hp')).toBe(statValue(baseState, plain, 'hp') + 9);
-    expect(statValue(talentState, boosted, 'armor')).toBe(statValue(baseState, plain, 'armor') + 3);
     const hpParts = groupStatParts(getStat(talentState, boosted, 'hp').parts).filter(
-      (g) => g.source.id === TALENT_VANGUARD_IRON_SKIN.id,
+      (g) => g.source.id === TALENT_VANGUARD_THICK_HIDE.id,
     );
     expect(hpParts).toHaveLength(1);
     expect(hpParts[0]).toMatchObject({ op: 'add', value: 9, count: 3 });
-    expect(groupLabel(hpParts[0] as StatPartGroup)).toBe(`${TALENT_VANGUARD_IRON_SKIN.name} ×3`);
-    expect(snapshot(talentState).party[0]?.talents).toEqual({ [TALENT_VANGUARD_IRON_SKIN.id]: 3 });
+    expect(groupLabel(hpParts[0] as StatPartGroup)).toBe(`${TALENT_VANGUARD_THICK_HIDE.name} ×3`);
+    expect(snapshot(talentState).party[0]?.talents).toEqual({ [TALENT_VANGUARD_THICK_HIDE.id]: 3 });
     expect(checkInvariants(talentState)).toEqual([]);
   });
 
@@ -142,23 +145,23 @@ describe('sim talent integration (ETH-088)', () => {
         name: 'Brannoc',
         classId: 'class.vanguard',
         raceId: 'race.human',
-        talents: { [TALENT_VANGUARD_DRILLMASTER.id]: 3 },
+        talents: { [TALENT_VANGUARD_LONG_CAMPAIGN.id]: 3 },
       },
       { name: 'Mira', classId: 'class.outrider', raceId: 'race.human' },
     ]);
     const miraPlain = getEntity(baseState, baseState.party[1] as EntityId) as ActorEntity;
     const miraAura = getEntity(auraState, auraState.party[1] as EntityId) as ActorEntity;
-    expect(statValue(auraState, miraAura, 'accuracy')).toBe(statValue(baseState, miraPlain, 'accuracy') + 6);
+    expect(statValue(auraState, miraAura, 'hp')).toBe(statValue(baseState, miraPlain, 'hp') + 3);
 
     // Monsters never receive party-scope auras.
     const rat = spawnMonster(auraState, 'monster.gloam_rat', 'd1', { x: 10, y: 1 }) as ActorEntity;
     const ratBase = spawnMonster(baseState, 'monster.gloam_rat', 'd1', { x: 10, y: 1 }) as ActorEntity;
-    expect(statValue(auraState, rat, 'accuracy')).toBe(statValue(baseState, ratBase, 'accuracy'));
+    expect(statValue(auraState, rat, 'hp')).toBe(statValue(baseState, ratBase, 'hp'));
 
     // Bearer dying removes their party aura from allies cleanly.
     const bearer = getEntity(auraState, auraState.party[0] as EntityId) as ActorEntity;
     bearer.actor.hp = 0;
-    expect(statValue(auraState, miraAura, 'accuracy')).toBe(statValue(baseState, miraPlain, 'accuracy'));
+    expect(statValue(auraState, miraAura, 'hp')).toBe(statValue(baseState, miraPlain, 'hp'));
   });
 
   it('adds +1 max HP per Mastery overflow level past 40', () => {
@@ -174,43 +177,50 @@ describe('sim talent integration (ETH-088)', () => {
 
   it('grants talent abilities and applies resolveAbility + scaledEffect abilityMod modifiers', () => {
     const build = {
-      [TALENT_VANGUARD_IRON_SKIN.id]: 3,
-      [TALENT_VANGUARD_STEADFAST.id]: 1,
-      [TALENT_VANGUARD_SHIELD_SLAM.id]: 1,
-      [TALENT_VANGUARD_CONCUSSIVE_BLOWS.id]: 3,
-      [TALENT_VANGUARD_HEAVY_IMPACT.id]: 2,
+      'talent.vanguard_heavy_hands': 3,
+      'talent.vanguard_brutal_precision': 1,
+      [TALENT_VANGUARD_CONCUSSIVE_BASH.id]: 2,
+      [TALENT_VANGUARD_RALLYING_CRY.id]: 1,
+      'talent.vanguard_taunt': 1,
+      [TALENT_VANGUARD_THICK_HIDE.id]: 5,
+      'talent.vanguard_steadfast': 2,
+      [TALENT_VANGUARD_SECOND_BREATH.id]: 1,
     };
     const state = setup([{ name: 'Brannoc', classId: 'class.vanguard', raceId: 'race.human', talents: build }]);
     const hero = getEntity(state, state.party[0] as EntityId) as ActorEntity;
-    const slam = ABILITIES.get('ability.vanguard_shield_slam');
-    expect(abilitiesOf(hero).map((a) => a.id)).toContain(slam.id);
+    const bash = ABILITIES.get('ability.shield_bash');
+    expect(abilitiesOf(hero).map((a) => a.id)).toContain('ability.vanguard_rallying_cry');
 
-    const res = resolveAbility(state, hero, slam);
-    expect(res.cooldown).toBe(1); // 3 - 2 = 1
-    expect(res.strikeDamageAdd).toBe(3); // +1 * 3 ranks
-    expect(res.strikeAccuracyAdd).toBe(15); // +5 * 3 ranks
+    const res = resolveAbility(state, hero, bash);
+    expect(res.cooldown).toBe(8); // 12 - 4 = 8
     expect(res.effectTurnsAdd).toBe(2); // +1 * 2 ranks
-    const eff = scaledEffect(state, hero, slam.effects[0] as NonNullable<(typeof slam.effects)[number]>, 0, res);
-    expect(eff.kind === 'applyStatus' && eff.turns).toBe(4);
+    const eff = scaledEffect(state, hero, bash.effects[0] as NonNullable<(typeof bash.effects)[number]>, 0, res);
+    expect(eff.kind === 'applyStatus' && eff.turns).toBe(3);
 
-    // Check Rallying Cry effectAmountPct + radiusAdd + cooldownAdd stacking too.
-    const cryBuild = FORTY_POINT_VANGUARD;
-    const state40 = setup([{ name: 'Brannoc', classId: 'class.vanguard', raceId: 'race.human', talents: cryBuild }]);
-    const hero40 = getEntity(state40, state40.party[0] as EntityId) as ActorEntity;
+    const wind = ABILITIES.get('ability.second_wind');
+    const resWind = resolveAbility(state, hero, wind);
+    expect(resWind.cooldown).toBe(20); // 30 - 10 = 20
+    expect(resWind.effectAmountPct).toBe(50);
+
+    // Check Rallying Cry radiusAdd + effectTurnsAdd and Hold Fast effectAmountAdd stacking too.
+    const stateWarlord = setup([{ name: 'Brannoc', classId: 'class.vanguard', raceId: 'race.human', talents: WARLORD_BUILD }]);
+    const heroW = getEntity(stateWarlord, stateWarlord.party[0] as EntityId) as ActorEntity;
     const cry = ABILITIES.get('ability.vanguard_rallying_cry');
-    const resCry = resolveAbility(state40, hero40, cry);
-    expect(resCry.radius).toBe(3 + 2); // Carrying Cadence rank 2 (+2)
-    expect(resCry.cooldown).toBe(4); // Tactical Tempo rank 2 (-2 from 6)
-    expect(resCry.effectAmountAdd).toBe(4); // +2 * 2
-    expect(resCry.effectAmountPct).toBe(30); // +15% * 2
-    const cryEffect = cry.effects[0] as NonNullable<(typeof cry.effects)[number]>;
-    const healBase = scaledEffect(state40, hero40, cryEffect);
-    const healMod = scaledEffect(state40, hero40, cryEffect, 0, resCry);
-    expect((healMod as { amount: number }).amount).toBeGreaterThan((healBase as { amount: number }).amount);
-    expect(TALENT_VANGUARD_RALLYING_CRY.id).toBeTruthy();
-    expect(TALENT_VANGUARD_CARRYING_CADENCE.id).toBeTruthy();
-    expect(TALENT_VANGUARD_TACTICAL_TEMPO.id).toBeTruthy();
-    expect(checkInvariants(state40)).toEqual([]);
+    const resCry = resolveAbility(stateWarlord, heroW, cry);
+    expect(resCry.radius).toBe(4 + 3); // Commanding Voice rank 3 (+3)
+    expect(resCry.effectTurnsAdd).toBe(6); // +2 * 3
+
+    const hold = ABILITIES.get('ability.vanguard_hold_fast');
+    const resHold = resolveAbility(stateWarlord, heroW, hold);
+    expect(resHold.effectAmountAdd).toBe(6); // Quartermaster rank 3 (+2 * 3)
+    const holdEffect = hold.effects[0] as NonNullable<(typeof hold.effects)[number]>;
+    const wardBase = scaledEffect(stateWarlord, heroW, holdEffect);
+    const wardMod = scaledEffect(stateWarlord, heroW, holdEffect, 0, resHold);
+    expect((wardMod as { amount: number }).amount).toBe((wardBase as { amount: number }).amount + 6);
+    expect(TALENT_VANGUARD_COMMANDING_VOICE.id).toBeTruthy();
+    expect(TALENT_VANGUARD_HOLD_FAST.id).toBeTruthy();
+    expect(TALENT_VANGUARD_QUARTERMASTER.id).toBeTruthy();
+    expect(checkInvariants(stateWarlord)).toEqual([]);
   });
 
   it('uses resolved radius for triggered allyWouldFall abilities and enforces stats.talents invariant', () => {
@@ -255,7 +265,7 @@ describe('sim talent integration (ETH-088)', () => {
     step(state, [], { decide: waitDecide });
     expect(checkInvariants(state)).toEqual([]);
 
-    if (outrider.adventurer) outrider.adventurer.talents = { [TALENT_VANGUARD_IRON_SKIN.id]: 1 }; // wrong class
+    if (outrider.adventurer) outrider.adventurer.talents = { [TALENT_VANGUARD_THICK_HIDE.id]: 1 }; // wrong class
     expect(checkInvariants(state)).toContainEqual(expect.stringMatching(/stats\.talents/));
   });
 });

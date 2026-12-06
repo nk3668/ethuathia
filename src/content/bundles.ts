@@ -47,6 +47,10 @@ export type ZoneTickEffect =
       readonly status: string;
       readonly turns: number;
       readonly potency?: number;
+      /** Status does not count down or expire on turn ticks; lasts until death or removal (ETH-200). */
+      readonly permanent?: true;
+      /** Overrides the status def's stacking to stack up to this many instances (ETH-200). */
+      readonly maxStacks?: number;
       readonly to?: EffectTarget;
     }
   /**
@@ -203,6 +207,8 @@ const zoneTickEffectOptions = [
     status: z.string().min(1),
     turns: positiveInt,
     potency: z.number().positive('must be above 0').optional(),
+    permanent: z.literal(true).optional(),
+    maxStacks: z.number().int('must be a whole number').min(2, 'must be at least 2').max(5, 'must be at most 5').optional(),
     to: targetSchema,
   }),
   z.strictObject({

@@ -40,7 +40,7 @@ function sampleTalent(overrides: Partial<TalentDef> = {}): TalentDef {
   };
 }
 
-describe('talent content kinds and Vanguard sample trees (ETH-088)', () => {
+describe('talent content kinds and Vanguard trees (ETH-088, ETH-200)', () => {
   it('registers TALENT_TREE_KIND and TALENT_KIND in CONTENT_KINDS and HINT_REQUIRED_KINDS', () => {
     expect(CONTENT_KINDS).toContain(TALENT_TREE_KIND);
     expect(CONTENT_KINDS).toContain(TALENT_KIND);
@@ -62,13 +62,13 @@ describe('talent content kinds and Vanguard sample trees (ETH-088)', () => {
     expect(UPGRADE_TRAINING_GROUNDS.grants).toEqual([{ kind: 'capacity', key: 'talentTrees', amount: 1 }]);
   });
 
-  it('ships three Vanguard trees with 78 spendable points, 12 abilities, and a valid 40-step default build', () => {
+  it('ships three Vanguard trees with 79 spendable points, 13 abilities, and valid structure', () => {
     const trees = classTalentTrees('class.vanguard');
     expect(trees.map((t) => t.name)).toEqual(['Bulwark', 'Warlord', 'Breaker']);
     expect(trees.map((t) => t.order)).toEqual([0, 1, 2]);
 
     const nodes = trees.flatMap((t) => treeTalents(t.id));
-    expect(nodes.length).toBe(42);
+    expect(nodes.length).toBe(38);
 
     const groups = new Set<string>();
     let spendable = 0;
@@ -86,8 +86,8 @@ describe('talent content kinds and Vanguard sample trees (ETH-088)', () => {
         if (grant.kind === 'ability') abilityIds.add(grant.ability);
       }
     }
-    expect(spendable).toBe(78);
-    expect(abilityIds.size).toBe(12);
+    expect(spendable).toBe(79);
+    expect(abilityIds.size).toBe(13);
     expect(checkTalents(TALENTS.all())).toEqual([]);
     expect(checkTalentTrees(TALENT_TREES.all())).toEqual([]);
     expect(reachabilityProblems()).toEqual([]);
@@ -110,7 +110,7 @@ describe('talent content kinds and Vanguard sample trees (ETH-088)', () => {
       id: 'talent.r_ab',
       kind: 'ability',
       maxRank: 2,
-      grants: [{ kind: 'ability', ability: 'ability.vanguard_shield_slam' }],
+      grants: [{ kind: 'ability', ability: 'ability.vanguard_taunt' }],
     });
     expect(checkTalents([rankedAbility])).toContainEqual(expect.stringMatching(/must have maxRank 1/));
 
@@ -118,27 +118,27 @@ describe('talent content kinds and Vanguard sample trees (ETH-088)', () => {
       id: 'talent.bad_len',
       kind: 'upgrade',
       maxRank: 2,
-      grants: [{ kind: 'abilityMod', abilities: ['ability.vanguard_shield_slam'], radiusByRank: [1] }],
+      grants: [{ kind: 'abilityMod', abilities: ['ability.vanguard_taunt'], radiusByRank: [1] }],
     });
     expect(checkTalents([badLen])).toContainEqual(expect.stringMatching(/radiusByRank length 1 must match maxRank 2/));
   });
 
   it('enforces spend/remove row gates and pick-one rules', () => {
     expect(TALENT_ROW_GATES).toEqual([0, 4, 8, 13, 20]);
-    expect(canSpendPoint('class.vanguard', {}, 'talent.vanguard_shield_slam')).toEqual({
+    expect(canSpendPoint('class.vanguard', {}, 'talent.vanguard_shield_wall')).toEqual({
       ok: false,
       reason: expect.stringMatching(/needs 4/),
     });
 
-    let b = spendPoint('class.vanguard', {}, 'talent.vanguard_iron_skin', 10);
-    b = spendPoint('class.vanguard', b, 'talent.vanguard_iron_skin', 10);
-    b = spendPoint('class.vanguard', b, 'talent.vanguard_iron_skin', 10);
-    expect(canSpendPoint('class.vanguard', b, 'talent.vanguard_shield_slam', 10).ok).toBe(false);
-    b = spendPoint('class.vanguard', b, 'talent.vanguard_steadfast', 10);
-    b = spendPoint('class.vanguard', b, 'talent.vanguard_shield_slam', 10);
-    expect(canRemovePoint('class.vanguard', b, 'talent.vanguard_steadfast').ok).toBe(false);
-    b = removePoint('class.vanguard', b, 'talent.vanguard_shield_slam');
-    expect(canRemovePoint('class.vanguard', b, 'talent.vanguard_steadfast').ok).toBe(true);
+    let b = spendPoint('class.vanguard', {}, 'talent.vanguard_thick_hide', 10);
+    b = spendPoint('class.vanguard', b, 'talent.vanguard_thick_hide', 10);
+    b = spendPoint('class.vanguard', b, 'talent.vanguard_thick_hide', 10);
+    expect(canSpendPoint('class.vanguard', b, 'talent.vanguard_shield_wall', 10).ok).toBe(false);
+    b = spendPoint('class.vanguard', b, 'talent.vanguard_taunt', 10);
+    b = spendPoint('class.vanguard', b, 'talent.vanguard_shield_wall', 10);
+    expect(canRemovePoint('class.vanguard', b, 'talent.vanguard_taunt').ok).toBe(false);
+    b = removePoint('class.vanguard', b, 'talent.vanguard_shield_wall');
+    expect(canRemovePoint('class.vanguard', b, 'talent.vanguard_taunt').ok).toBe(true);
   });
 
   it('treats talent-granted abilities as reachable in reachabilityProblems', () => {

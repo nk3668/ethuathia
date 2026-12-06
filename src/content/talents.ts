@@ -9,8 +9,9 @@
 import { z } from 'zod';
 import { Registry } from '../core';
 import type { Def } from '../core';
-import type { Bundle } from './bundles';
-import { bundleRefs, bundleSchema } from './bundles';
+import { MAX_ABILITY_RADIUS } from './abilities';
+import type { Bundle, Modifier } from './bundles';
+import { bundleRefs, bundleSchema, modifierSchema } from './bundles';
 import type { ContentKind, ContentRef } from './kind';
 import { defShape, idSchema, positiveInt } from './schema';
 import { checkTalentNodes, checkTalentTrees } from './talentChecks';
@@ -56,15 +57,35 @@ export interface AbilityModGrant {
   readonly effectTurnsAdd?: number;
   readonly effectTurnsByRank?: readonly number[];
   readonly statusPotencyAdd?: number;
+  /** Makes statuses applied by these abilities permanent until death or removal (ETH-200). */
+  readonly statusPermanent?: true;
+  /** Allows statuses applied by these abilities to stack up to this many instances (ETH-200). */
+  readonly statusMaxStacks?: number;
   /** Each kill by the holder takes this many turns off these abilities' running cooldowns, per rank (ETH-218). */
   readonly cutOnKill?: number;
+  /** Self-heals also heal living visible allies within `allySplashRadius` for `allySplashPct`% (ETH-200). */
+  readonly allySplashRadius?: number;
+  readonly allySplashPct?: number;
+}
+
+/**
+ * Augments an existing status while it is active on matching actors (ETH-200): e.g. Warlord's
+ * Presence adding +1 damage to `status.inspired` on party members, or Shieldbreaker subtracting 1
+ * evasion from `status.exposed` on foes.
+ */
+export interface StatusModGrant {
+  readonly kind: 'statusMod';
+  readonly status: string;
+  readonly scope: 'self' | 'party' | 'foes';
+  readonly modifiers: readonly Modifier[];
 }
 
 export type TalentGrant =
-  | { readonly kind: 'bundle'; readonly bundle: Bundle; readonly scope?: 'self' | 'party' }
+  | { readonly kind: 'bundle'; readonly bundle: Bundle; readonly scope?: 'self' | 'party' | 'allies' }
   | { readonly kind: 'ability'; readonly ability: string }
   /** Unlocks a tactic option for the adventurer who holds the node (ETH-038). See `tacticFit.ts`. */
   | { readonly kind: 'tactic'; readonly tactic: string }
+  | StatusModGrant
   | AbilityModGrant;
 
 export interface TalentDef extends Def {
@@ -145,7 +166,11 @@ const ABILITY_MOD_VALUE_KEYS = [
   'effectTurnsAdd',
   'effectTurnsByRank',
   'statusPotencyAdd',
+  'statusPermanent',
+  'statusMaxStacks',
   'cutOnKill',
+  'allySplashRadius',
+  'allySplashPct',
 ] as const;
 
 function hasAbilityModField(grant: AbilityModGrant): boolean {
@@ -170,7 +195,11 @@ const abilityModObjectSchema = z.strictObject({
   effectTurnsAdd: signedInt.optional(),
   effectTurnsByRank: z.array(signedInt).min(1).optional(),
   statusPotencyAdd: finiteNumber.optional(),
+  statusPermanent: z.literal(true).optional(),
+  statusMaxStacks: z.number().int('must be a whole number').min(2, 'must be at least 2').max(5, 'must be at most 5').optional(),
   cutOnKill: positiveInt.optional(),
+  allySplashRadius: positiveInt.max(MAX_ABILITY_RADIUS).optional(),
+  allySplashPct: z.number().int('must be a whole number').min(1, 'must be at least 1').max(100, 'must be at most 100').optional(),
 });
 
 const talentGrantSchema: z.ZodType<TalentGrant> = z
@@ -178,7 +207,7 @@ const talentGrantSchema: z.ZodType<TalentGrant> = z
     z.strictObject({
       kind: z.literal('bundle'),
       bundle: talentBundleSchema,
-      scope: z.enum(['self', 'party']).optional(),
+      scope: z.enum(['self', 'party', 'allies']).optional(),
     }),
     z.strictObject({
       kind: z.literal('ability'),
@@ -188,9 +217,19 @@ const talentGrantSchema: z.ZodType<TalentGrant> = z
       kind: z.literal('tactic'),
       tactic: idSchema('tactic'),
     }),
+    z.strictObject({
+      kind: z.literal('statusMod'),
+      status: idSchema('status'),
+      scope: z.enum(['self', 'party', 'foes']),
+      modifiers: z.array(modifierSchema).min(1, 'must modify at least one stat'),
+    }),
     abilityModObjectSchema,
   ])
-  .refine((g) => g.kind !== 'abilityMod' || hasAbilityModField(g), 'abilityMod must modify at least one ability value');
+  .refine((g) => g.kind !== 'abilityMod' || hasAbilityModField(g), 'abilityMod must modify at least one ability value')
+  .refine(
+    (g) => g.kind !== 'abilityMod' || (g.allySplashRadius === undefined) === (g.allySplashPct === undefined),
+    'allySplashRadius and allySplashPct must be set together',
+  );
 
 export const talentTreeSchema: z.ZodType<TalentTreeDef> = z.strictObject({
   ...defShape('talent_tree'),
@@ -230,7 +269,10 @@ function talentRefs(def: TalentDef): ContentRef[] {
     if (grant.kind === 'bundle') refs.push(...bundleRefs(`grants[${i}].bundle`, grant.bundle));
     else if (grant.kind === 'ability') refs.push({ path: `grants[${i}].ability`, kind: 'ability', id: grant.ability });
     else if (grant.kind === 'tactic') refs.push({ path: `grants[${i}].tactic`, kind: 'tactic', id: grant.tactic });
-    else grant.abilities.forEach((id, j) => refs.push({ path: `grants[${i}].abilities[${j}]`, kind: 'ability', id }));
+    else if (grant.kind === 'statusMod') {
+      refs.push({ path: `grants[${i}].status`, kind: 'status', id: grant.status });
+      grant.modifiers.forEach((m, j) => refs.push({ path: `grants[${i}].modifiers[${j}].stat`, kind: 'stat', id: m.stat }));
+    } else grant.abilities.forEach((id, j) => refs.push({ path: `grants[${i}].abilities[${j}]`, kind: 'ability', id }));
   });
   return refs;
 }

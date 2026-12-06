@@ -29,7 +29,7 @@ import type { Profile } from '../../src/meta';
 import { fillParty } from '../../src/meta/prepare/party';
 import { adventurersSlice } from '../../src/meta/slices/adventurers';
 import type { RunConfig } from '../../src/sim';
-import { NEUTRAL_PICKS, TALENT_VANGUARD_IRON_SKIN, TALENT_VANGUARD_SHIELD_SLAM, TALENT_VANGUARD_STEADFAST } from '../../src/content';
+import { NEUTRAL_PICKS, TALENT_VANGUARD_BRUTAL_PRECISION, TALENT_VANGUARD_HEAVY_HANDS, TALENT_VANGUARD_OVERPOWER } from '../../src/content';
 import { Rng } from '../../src/core';
 
 function withMastery(level: number, withTrainingGrounds = true): Profile {
@@ -62,7 +62,7 @@ describe('ownsTalentTrees, playableTalents, and prepare/startRun integration', (
     expect(ownsTalentTrees(profileLocked)).toBe(false);
     expect(
       playableTalents(profileLocked, 'class.vanguard', {
-        [TALENT_VANGUARD_IRON_SKIN.id]: 3,
+        [TALENT_VANGUARD_HEAVY_HANDS.id]: 3,
       }),
     ).toEqual({});
 
@@ -89,10 +89,10 @@ describe('ownsTalentTrees, playableTalents, and prepare/startRun integration', (
     // A slot's own build is kept, and more Mastery points leave it unchanged (nothing is spent for the player).
     const own = {
       ...defaultRunChoices(),
-      party: { slots: [{ classId: 'class.vanguard', raceId: 'race.human', talents: { [TALENT_VANGUARD_IRON_SKIN.id]: 3 } }] },
+      party: { slots: [{ classId: 'class.vanguard', raceId: 'race.human', talents: { [TALENT_VANGUARD_HEAVY_HANDS.id]: 3 } }] },
     };
-    expect(buildRunConfig(profile, own, 1).party[0]?.talents).toEqual({ [TALENT_VANGUARD_IRON_SKIN.id]: 3 });
-    expect(buildRunConfig(withMastery(9, true), own, 1).party[0]?.talents).toEqual({ [TALENT_VANGUARD_IRON_SKIN.id]: 3 });
+    expect(buildRunConfig(profile, own, 1).party[0]?.talents).toEqual({ [TALENT_VANGUARD_HEAVY_HANDS.id]: 3 });
+    expect(buildRunConfig(withMastery(9, true), own, 1).party[0]?.talents).toEqual({ [TALENT_VANGUARD_HEAVY_HANDS.id]: 3 });
 
     // Explicit reset (`{}`) on Prepare keeps 0 spent points.
     const explicitEmpty = {
@@ -107,7 +107,7 @@ describe('ownsTalentTrees, playableTalents, and prepare/startRun integration', (
         classId: 'class.vanguard',
         raceId: 'race.human',
         tactics: { role: 'tactic.role_tank' },
-        talents: { [TALENT_VANGUARD_IRON_SKIN.id]: 2 },
+        talents: { [TALENT_VANGUARD_HEAVY_HANDS.id]: 2 },
       }),
     ).toEqual({ classId: 'class.vanguard', raceId: 'race.human' });
   });
@@ -116,18 +116,18 @@ describe('ownsTalentTrees, playableTalents, and prepare/startRun integration', (
     const profile = withMastery(6, true);
     const messy = {
       'talent.unknown': 2,
-      [TALENT_VANGUARD_IRON_SKIN.id]: 99,
-      [TALENT_VANGUARD_STEADFAST.id]: 2,
-      [TALENT_VANGUARD_SHIELD_SLAM.id]: 1,
+      [TALENT_VANGUARD_HEAVY_HANDS.id]: 99,
+      [TALENT_VANGUARD_BRUTAL_PRECISION.id]: 2,
+      [TALENT_VANGUARD_OVERPOWER.id]: 1,
     };
     expect(playableTalents(profile, 'class.vanguard', messy)).toEqual({
-      [TALENT_VANGUARD_IRON_SKIN.id]: 3,
-      [TALENT_VANGUARD_STEADFAST.id]: 2,
-      [TALENT_VANGUARD_SHIELD_SLAM.id]: 1,
+      [TALENT_VANGUARD_HEAVY_HANDS.id]: 3,
+      [TALENT_VANGUARD_BRUTAL_PRECISION.id]: 2,
+      [TALENT_VANGUARD_OVERPOWER.id]: 1,
     });
-    // Budget 4 unlocks Shield Slam only if row 1 sums to 4, so budget 3 drops Shield Slam cleanly.
+    // Budget 4 unlocks Overpower only if row 1 sums to 4, so budget 3 drops Overpower cleanly.
     expect(playableTalents(profile, 'class.vanguard', messy, { budget: 3 })).toEqual({
-      [TALENT_VANGUARD_IRON_SKIN.id]: 3,
+      [TALENT_VANGUARD_HEAVY_HANDS.id]: 3,
     });
   });
 
@@ -158,7 +158,7 @@ describe('ownsTalentTrees, playableTalents, and prepare/startRun integration', (
     };
     const first = startRun(p0, choices, 1);
     const recordId = first.config.party[0]?.recordId as string;
-    const build = { [TALENT_VANGUARD_IRON_SKIN.id]: 3, [TALENT_VANGUARD_STEADFAST.id]: 1 };
+    const build = { [TALENT_VANGUARD_HEAVY_HANDS.id]: 3, [TALENT_VANGUARD_BRUTAL_PRECISION.id]: 1 };
     const updated = { ...first.profile, adventurers: setRecordTalents(first.profile.adventurers, recordId, build) };
     expect(checkProfile(updated)).toEqual([]);
 
@@ -183,15 +183,15 @@ describe('loadouts and builds with talents (ETH-088)', () => {
       ...NEUTRAL_PICKS,
       classId: 'class.vanguard',
       talents: {
-        [TALENT_VANGUARD_IRON_SKIN.id]: 3,
-        [TALENT_VANGUARD_STEADFAST.id]: 2,
+        [TALENT_VANGUARD_HEAVY_HANDS.id]: 3,
+        [TALENT_VANGUARD_BRUTAL_PRECISION.id]: 2,
       },
     };
     const saved = saveAdventurerBuild(profile, buildData);
 
-    // Prepare, matching class, budget 3: Iron Skin fits (3), Steadfast skipped as overBudget.
+    // Prepare, matching class, budget 3: Heavy Hands fits (3), Brutal Precision skipped as overBudget.
     const resOk = applyAdventurerBuild(saved.profile, saved.record, { classId: 'class.vanguard' });
-    expect(resOk.talents).toEqual({ [TALENT_VANGUARD_IRON_SKIN.id]: 3 });
+    expect(resOk.talents).toEqual({ [TALENT_VANGUARD_HEAVY_HANDS.id]: 3 });
     expect(resOk.skipped.map((s) => s.reason)).toEqual(['overBudget']);
 
     // Wrong class rejects talent block cleanly without disturbing tactics.
@@ -224,13 +224,13 @@ describe('loadouts and builds with talents (ETH-088)', () => {
     const partyRes = applyPartyLoadout(partySaved.profile, partySaved.record, {
       slotClasses: ['class.vanguard'],
     });
-    expect(partyRes.slots[0]?.talents).toEqual({ [TALENT_VANGUARD_IRON_SKIN.id]: 3 });
+    expect(partyRes.slots[0]?.talents).toEqual({ [TALENT_VANGUARD_HEAVY_HANDS.id]: 3 });
   });
 });
 
 describe('random recruit talent rolls (ETH-217)', () => {
   const recruits = (profile: Profile, seed: number) => buildRunConfig(profile, defaultRunChoices(), seed).party;
-  const ironSkin2 = { ...defaultRunChoices(), party: { slots: [{ classId: 'class.vanguard', raceId: 'race.human', talents: { [TALENT_VANGUARD_IRON_SKIN.id]: 2 } }] } };
+  const heavyHands2 = { ...defaultRunChoices(), party: { slots: [{ classId: 'class.vanguard', raceId: 'race.human', talents: { [TALENT_VANGUARD_HEAVY_HANDS.id]: 2 } }] } };
 
   it('spends exactly the guild Mastery points, only with Training Grounds, and repeats for a seed', () => {
     const profile = withMastery(9, true);
@@ -258,10 +258,10 @@ describe('random recruit talent rolls (ETH-217)', () => {
 
   it('keeps a slot build from run to run and stores a recruit roll on its record', () => {
     const profile = withMastery(9, true);
-    const first = startRun(profile, ironSkin2, 1);
-    const second = startRun(first.profile, ironSkin2, 2);
-    expect(first.config.party[0]?.talents).toEqual({ [TALENT_VANGUARD_IRON_SKIN.id]: 2 });
-    expect(second.config.party[0]?.talents).toEqual({ [TALENT_VANGUARD_IRON_SKIN.id]: 2 });
+    const first = startRun(profile, heavyHands2, 1);
+    const second = startRun(first.profile, heavyHands2, 2);
+    expect(first.config.party[0]?.talents).toEqual({ [TALENT_VANGUARD_HEAVY_HANDS.id]: 2 });
+    expect(second.config.party[0]?.talents).toEqual({ [TALENT_VANGUARD_HEAVY_HANDS.id]: 2 });
 
     let found = false;
     for (let seed = 1; seed <= 40 && !found; seed++) {
@@ -278,9 +278,9 @@ describe('random recruit talent rolls (ETH-217)', () => {
   });
 
   it('keeps the slot build through a save and load', () => {
-    const saved = encodeSave({ ...withMastery(9, true), prepare: { choices: ironSkin2 } }, 0);
+    const saved = encodeSave({ ...withMastery(9, true), prepare: { choices: heavyHands2 } }, 0);
     const loaded = decodeSave(saved);
     if (!loaded.ok) throw new Error(loaded.error);
-    expect(startRun(loaded.profile, loaded.profile.prepare.choices, 3).config.party[0]?.talents).toEqual({ [TALENT_VANGUARD_IRON_SKIN.id]: 2 });
+    expect(startRun(loaded.profile, loaded.profile.prepare.choices, 3).config.party[0]?.talents).toEqual({ [TALENT_VANGUARD_HEAVY_HANDS.id]: 2 });
   });
 });

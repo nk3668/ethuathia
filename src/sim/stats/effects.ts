@@ -54,7 +54,8 @@ export function runEffect(ctx: EffectCtx, effect: Effect): void {
   const actor = target.actor;
   switch (effect.kind) {
     case 'heal': {
-      const gained = Math.min(scaled(effect.amount, ctx.potency), statValue(ctx.state, target, 'hp') - actor.hp);
+      const amount = scaled(effect.amount, ctx.potency) + statValue(ctx.state, target, 'healingReceived');
+      const gained = Math.min(amount, statValue(ctx.state, target, 'hp') - actor.hp);
       if (gained <= 0) return;
       actor.hp += gained;
       ctx.emit({ type: 'healed', actor: target.id, amount: gained, source: ctx.source });
@@ -95,6 +96,10 @@ export function runEffect(ctx: EffectCtx, effect: Effect): void {
         effect.potency ?? 1,
         true,
         ctx.state.entities[ctx.self],
+        undefined,
+        effect.permanent !== undefined || effect.maxStacks !== undefined
+          ? { ...(effect.permanent === undefined ? {} : { permanent: effect.permanent }), ...(effect.maxStacks === undefined ? {} : { maxStacks: effect.maxStacks }) }
+          : undefined,
       );
       return;
     default: {

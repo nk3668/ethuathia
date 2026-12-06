@@ -31,7 +31,13 @@ export function scaledEffect(state: RunState, caster: ActorEntity, entry: Abilit
   const amtPct = res?.effectAmountPct ?? 0;
   const turnsAdd = res?.effectTurnsAdd ?? 0;
   const potencyAdd = res?.statusPotencyAdd ?? 0;
-  const hasResMods = amtAdd !== 0 || amtPct !== 0 || turnsAdd !== 0 || potencyAdd !== 0;
+  const hasResMods =
+    amtAdd !== 0 ||
+    amtPct !== 0 ||
+    turnsAdd !== 0 ||
+    potencyAdd !== 0 ||
+    res?.statusPermanent === true ||
+    res?.statusMaxStacks !== undefined;
 
   if (scale === undefined && roll === 0 && !hasResMods) return effect;
 
@@ -66,6 +72,10 @@ export function scaledEffect(state: RunState, caster: ActorEntity, entry: Abilit
   if (effect.kind === 'applyStatus' && (into === 'potency' || potencyAdd !== 0 || effect.potency !== undefined)) {
     const basePotency = into === 'potency' ? scaledInto : (effect.potency ?? 1);
     out.potency = Math.max(0.1, Number((basePotency + potencyAdd).toFixed(4)));
+  }
+  if (effect.kind === 'applyStatus') {
+    if (res?.statusPermanent === true) out.permanent = true;
+    if (res?.statusMaxStacks !== undefined) out.maxStacks = res.statusMaxStacks;
   }
   return out as unknown as Effect;
 }
