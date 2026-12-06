@@ -2,7 +2,7 @@
 id: ETH-202
 title: "Reaver talent trees: Carnage, Bloodrage and Dread"
 type: content
-status: pending-review
+status: done
 priority: P2
 milestone: M4
 epic: characters
@@ -143,3 +143,4 @@ Ideas noticed along the way (not in scope, not filed): (a) Bleeding could be a s
 - 2026-12-05: Rest-of-M4 plan (Nate): the shared mechanics moved to ETH-218, and this item now depends on it instead of on ETH-200.
 - 2026-12-06: Started. Spec written for Nate's review (spec gate); no code yet.
 - 2026-12-06: Spec approved by Nate (Q3 changed: Undying Rage once a floor). Built: three trees, eleven abilities, Shaken, the Dreadbringer role, `splashOnly` and `hpBelowAdd`. Check green, T0 identical, smoke clean. Status pending-review.
+- 2026-12-06: Done. Gemini's review (approve with nits) addressed in bcc34a0 after merging main 93289ca (ETH-200); re-verified (check 2545 green; T0 against 93289ca identical, all 20 hashes match) and merged on Nate's go-ahead.
