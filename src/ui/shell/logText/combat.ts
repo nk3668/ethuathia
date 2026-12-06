@@ -196,8 +196,19 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
     text: (e, nameOf) => [
       `${nameOf(e.actor)}’s `,
       mention(e.ability, ABILITIES.has(e.ability) ? ABILITIES.get(e.ability).name : undefined),
-      e.left === 0 ? ' is ready again after the kill.' : ` is ${e.turns} ${e.turns === 1 ? 'turn' : 'turns'} closer to ready after the kill.`,
+      e.source !== undefined
+        ? e.left === 0
+          ? ` is ready again (${defName(e.source)}).`
+          : ` is ${e.turns} ${e.turns === 1 ? 'turn' : 'turns'} closer to ready (${defName(e.source)}).`
+        : e.left === 0
+          ? ' is ready again after the kill.'
+          : ` is ${e.turns} ${e.turns === 1 ? 'turn' : 'turns'} closer to ready after the kill.`,
     ],
+  },
+  // An effect gave MP back (ETH-203): "Mira regains 7 MP (Clarity)."
+  mpRestored: {
+    category: 'combat',
+    text: (e, nameOf) => [`${nameOf(e.actor)} regains ${e.amount} MP (${defName(e.source)}).`],
   },
   // A conditional bonus changed an ability's amount (ETH-218): "Mira’s Mend gains +3 healing (Triage)."
   bonusApplied: {

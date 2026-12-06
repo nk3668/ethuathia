@@ -34,6 +34,11 @@ import './town';
 import './townOmens';
 import { TALENT_KIND, TALENT_TREE_KIND } from './talents';
 import { BUILDING_KIND, UPGRADE_KIND } from './upgrades';
+import './lorekeeperAbilities';
+import './lorekeeperHexcraft';
+import './lorekeeperInsight';
+import './lorekeeperMending';
+import './lorekeeperStatuses';
 import './vanguardSampleAbilities';
 import './vanguardSampleTalents';
 

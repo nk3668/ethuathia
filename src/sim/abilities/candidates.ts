@@ -12,8 +12,8 @@ import type { Pos } from '../../core';
 import { abilityTagsText } from '../../content';
 import type { AbilityDef, AbilityPreference, AbilityTag } from '../../content';
 import type { AiCtx, DecisionCache } from '../ai/types';
-import { chooseTarget, enemyKind, isHittingAlly } from '../combat/focus';
-import { distance, hpPercent, isHostile } from '../combat/rules';
+import { chooseTarget, enemyHits, enemyKind, isHittingAlly } from '../combat/focus';
+import { distance, hpPercent, isHostile, visibleEnemies } from '../combat/rules';
 import { cachedZoneTileKeys, zoneEffectsPolarity, zoneHarmfulFor, zonesOnFloor } from '../combat/zones';
 import { getFloor } from '../entities';
 import type { ActorEntity, Entity } from '../state';
@@ -104,6 +104,11 @@ export function powerOf(ctx: AiCtx, def: AbilityDef, affected: readonly ActorEnt
       for (const m of members) {
         total += measure === 'heal' ? Math.max(0, Math.min(amount, statValue(state, m, 'hp') - m.actor.hp)) : Math.min(amount, m.actor.hp);
       }
+    } else if (measure === 'heal' && scaled.kind === 'applyStatus' && scaled.status === 'status.renewing') {
+      // A heal over time is worth what it will restore (ETH-203), so it ranks against a direct heal.
+      const total1 = Math.max(1, Math.round(scaled.potency ?? 1)) * scaled.turns;
+      const members = scaled.to === 'other' ? affected : [actor];
+      for (const m of members) total += Math.max(0, Math.min(total1, statValue(state, m, 'hp') - m.actor.hp));
     } else if (scaled.kind === 'createZone') {
       const affectsBoth = scaled.affects === 'both';
       for (const sub of scaled.effects) {
@@ -210,6 +215,8 @@ const PREFERRED: Record<AbilityPreference, (ctx: AiCtx, e: ActorEntity) => numbe
   // The most HP left, as the Strongest focus reads it (`focus.ts`).
   strongest: (_ctx, e) => -e.actor.hp,
   nearest: (ctx, e) => distance(e.pos, ctx.actor.pos),
+  // Being hit: a foe next to it or that just struck its tile (ETH-203).
+  engaged: (ctx, e) => (visibleEnemies(ctx.state, ctx.actor, ctx.cache).some((foe) => enemyHits(foe, e)) ? 0 : 1),
 };
 
 /** Of the candidates for one ability, the one aimed at the best target: its `prefer` list, then the actor's focus (foes) or the lowest HP share (allies). */
