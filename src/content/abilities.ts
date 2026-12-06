@@ -140,16 +140,17 @@ const clauseSchema: z.ZodType<Clause> = z.discriminatedUnion('kind', [
 
 const finite = z.number().refine(Number.isFinite, 'must be a finite number');
 
+/** The schema of an `AbilityScale` (also used by talent `addEffects`). */
+export const abilityScaleSchema: z.ZodType<AbilityScale> = z.strictObject({
+  from: z.enum([...ATTRIBUTE_IDS, 'level', 'maxHp']),
+  per: finite.refine((n) => n > 0, 'must be above 0'),
+  into: z.enum(['amount', 'turns', 'potency']).optional(),
+  round: z.enum(['floor', 'round']).optional(),
+});
+
 const abilityEffectSchema: z.ZodType<AbilityEffect> = z.strictObject({
   effect: effectSchema,
-  scale: z
-    .strictObject({
-      from: z.enum([...ATTRIBUTE_IDS, 'level', 'maxHp']),
-      per: finite.refine((n) => n > 0, 'must be above 0'),
-      into: z.enum(['amount', 'turns', 'potency']).optional(),
-      round: z.enum(['floor', 'round']).optional(),
-    })
-    .optional(),
+  scale: abilityScaleSchema.optional(),
   spread: positiveInt.optional(),
   when: z.enum(['always', 'hit']).optional(),
 });

@@ -101,7 +101,7 @@ export function runCast(state: RunState, caster: ActorEntity, def: AbilityDef, p
   const stirred = new Set<EntityId>();
   const downed = new Set<EntityId>();
   const radiusDelta = Math.max(0, res.radius - (def.radius ?? 0));
-  for (const entry of def.effects) {
+  for (const entry of [...def.effects, ...res.extraEffects]) {
     if (entry.when === 'hit' && outcome !== 'hit') continue;
     let effect = rolledEffect(state, caster, entry, res);
     if (effect.kind === 'createZone') {

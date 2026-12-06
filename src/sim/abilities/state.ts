@@ -5,7 +5,7 @@
  * (ETH-088) can change them without touching the engine.
  */
 import { ABILITIES, TALENTS } from '../../content';
-import type { AbilityDef } from '../../content';
+import type { AbilityDef, AbilityEffect } from '../../content';
 import { registerInvariant } from '../invariants';
 import type { ActorEntity, Entity, RunState } from '../state';
 import { statValue } from '../stats/getStat';
@@ -43,6 +43,8 @@ export interface ResolvedAbility {
   statusPotencyAdd: number;
   /** Turns each kill by the caster takes off this ability's running cooldown (ETH-218). */
   cutOnKill: number;
+  /** Effects talents add to this ability (ETH-203), run after its own, rank-multiplied where `perRank`. */
+  extraEffects: AbilityEffect[];
 }
 
 export function resolveAbility(_state: RunState, caster: ActorEntity, def: AbilityDef): ResolvedAbility {
@@ -60,6 +62,7 @@ export function resolveAbility(_state: RunState, caster: ActorEntity, def: Abili
   let effectTurnsAdd = 0;
   let statusPotencyAdd = 0;
   let cutOnKill = 0;
+  const extraEffects: AbilityEffect[] = [];
 
   for (const [id, rank] of Object.entries(caster.adventurer?.talents ?? {})) {
     if (rank <= 0 || !TALENTS.has(id)) continue;
@@ -85,6 +88,11 @@ export function resolveAbility(_state: RunState, caster: ActorEntity, def: Abili
         (grant.effectTurnsByRank === undefined ? 0 : (grant.effectTurnsByRank[Math.min(rank, grant.effectTurnsByRank.length) - 1] ?? 0));
       statusPotencyAdd += (grant.statusPotencyAdd ?? 0) * rank;
       cutOnKill += (grant.cutOnKill ?? 0) * rank;
+      for (const add of grant.addEffects ?? []) {
+        const e = add.effect;
+        const effect = add.perRank === true ? { ...e, turns: e.turns * rank } : e;
+        extraEffects.push({ effect, ...(add.scale === undefined ? {} : { scale: add.scale }) });
+      }
     }
   }
 
@@ -106,6 +114,7 @@ export function resolveAbility(_state: RunState, caster: ActorEntity, def: Abili
     effectTurnsAdd,
     statusPotencyAdd,
     cutOnKill,
+    extraEffects,
   };
 }
 
