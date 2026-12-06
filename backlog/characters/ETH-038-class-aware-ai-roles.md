@@ -2,7 +2,7 @@
 id: ETH-038
 title: Class fit for tactics - class-only options and bonuses for a good fit
 type: feature
-status: in-progress
+status: done
 priority: P2
 milestone: M4
 epic: characters
@@ -22,11 +22,11 @@ M3 gives every class a default tactics build, and lets any adventurer take any r
 Without this the AI wastes class depth. See `CLAUDE.md` §5.2 and §5.3.
 
 ## Acceptance criteria
-- [ ] The `requires` and `favors` fields on tactic defs (validated since ETH-162) take effect. The tactics panel shows why an option is unavailable or favored.
-- [ ] At least one class-only option per M4 class, e.g. a signature-ability role.
-- [ ] Class default builds are retuned with the starting abilities (ETH-205).
-- [ ] The trace names the option and the class fit behind a decision.
-- [ ] Sim tests with hand-built maps cover each class-only option.
+- [x] The `requires` and `favors` fields on tactic defs (validated since ETH-162) take effect. The tactics panel shows why an option is unavailable or favored.
+- [x] At least one class-only option per M4 class, e.g. a signature-ability role.
+- [x] Class default builds are retuned with the starting abilities (ETH-205).
+- [x] The trace names the option and the class fit behind a decision.
+- [x] Sim tests with hand-built maps cover each class-only option.
 
 ## Notes
 - Talent nodes can unlock tactic options too (ETH-088).
@@ -34,7 +34,7 @@ Without this the AI wastes class depth. See `CLAUDE.md` §5.2 and §5.3.
 - Nothing reads `requires` or `favors` today: not `picksProblems` (`src/content/tactics.ts`), `isTacticAvailable` (`src/meta/prepare/tacticPicks.ts`) or `applyAdventurerBuild` (`src/meta/loadouts.ts`). `checkUpgradeTrees` already forbids locking a tactic that a class default build uses; keep that guard working with class-only options.
 
 ## Spec
-Written 2026-12-05 for Nate's review. Nothing is built yet.
+Written 2026-12-05 for Nate's review. Nate answered it on 2026-12-05; the answers and what was built are in "As built" at the end of this section. Where the two differ, "As built" wins.
 
 ### 1. What `requires` and `favors` do
 - **`requires: { classes }`** means class-only. An adventurer of another class can't take the option.
@@ -133,9 +133,22 @@ The Outrider's default Range is settled as **Back line** (not Keep away: Keep aw
 6. **Reaver stays the control group?** M3 kept it neutral on purpose. **Recommend Berserker default** if the smoke run is no worse; else neutral.
 7. **Vanguard and Lorekeeper defaults change** (Bulwark, Warden), also measured. **Recommend yes**, falling back to today's if worse.
 
+### As built
+Nate answered the spec on 2026-12-05 (folded in here): good fit gives flat bonuses (ETH-146 tunes them); the four class-only roles are approved, on Role, free, as each class's base option; a class may have several class-only options (the guard stays "at least one"); a talent can grant a tactic option; ship all four new defaults whatever the smoke shows; a wrong-class pick from a loadout, saved build or class change is dropped with a note.
+
+- **Class-only (`requires`)** is enforced by `tacticFitProblem` and `fitChecker` (`src/content/tacticFit.ts`) in `picksProblems`, `createRun`, `setTactics`, the `core.tactics` invariant, `playablePicks`, `fillParty`, `applyAdventurerBuild`, loadouts and the pickers (listed, disabled, "Reaver only").
+- **Talent-gated options.** A talent grant `{ kind: 'tactic', tactic }` (rank 1 only, ref-checked) gates the option. There is no `requires.talent` field: the grant is the single source, it mirrors the Library's unlock grants, and a talent tree belongs to one class. An option is talent-gated if any talent grants it, and an adventurer needs a rank in one of those talents. It acts like a wrong-class pick everywhere: listed, disabled, "needs the X talent", dropped with a note from loadouts and builds, and dropped again when a rebuild removes the node. Tested with one test-only option and one test-only node. A class default may never use a talent-gated option (content check).
+- **`favors` is an array** of `{ classes, bonus }`, because Back line favors Outrider (+1 accuracy) and Lorekeeper (+1 evasion) with different bonuses. Bonuses are flat `add` modifiers, at most 2 per entry, each at most 3. The bonus is derived live from the picks (`SOURCE_FIT`, "Good fit: <option>"), one favored pick per axis, so a swap adds or removes it at once and nothing is stored (`STATE_VERSION` is unchanged). The start-of-run log line from the spec was dropped: the stat tooltip names the source, and the option tooltip and label show the bonus.
+- **Favors added beyond the table:** Bulwark (Vanguard armor +1) and Warden (Lorekeeper MP +2), for parity with Tank and Healer, whose fit they replace as defaults.
+- **Roles.** Bulwark and Warden use a new `cond.control_ready` (like `cond.control_target` but it yields to healing, overload and harmful zones) so they never throw or bash ahead of something urgent. `act.disable_foe` needed no `within` param: it works on threats within 5 tiles, and Shield Bash lands on whoever is chosen. Berserker reuses `cond.reckless_charge -> act.charge`.
+- **Skirmisher.** `act.use_ability { tag }` only reaches self-targeted sources and does honour an ability's `useWhen`, so it cannot carry Aimed Shot. A bare `act.shoot` row alone would also be redundant: the baseline already shoots. Its real job is to shoot instead of the baseline's `act.hold_range` stepping back behind allies, so the new `cond.shot_clear` (can shoot now, not fleeing, nothing adjacent) gates `act.cast_ability` (Aimed Shot first) and then `act.shoot`, both ahead of any stepping.
+- **Defaults.** Vanguard Bulwark, Front line, Protect allies; Outrider Skirmisher, Back line, Weakest; Reaver Berserker, Front line, Weakest; Lorekeeper Warden, Back line, Casters. The four roles are free (starter tactics 14 to 18). Tests that used the Reaver or Outrider as a neutral actor now use `NEUTRAL_REAVER` (`test/setup/neutralClass.ts`) or explicit picks.
+- **Balance.** T0 (`--tactics none`, party 3, 20 seeds, vs origin/main): identical, all 20 state hashes the same. Smoke at party 3, one class at a time against origin/main (main to branch): see the PR for the numbers. No class lost wins except the Lorekeeper (95 to 85, two turn-cap runs that the Healer role also shows on the new Back line default). All four roles fire (hits over 20 seeds, mixed party of four: Bulwark 1382, Skirmisher 2011, Warden 1114, Berserker 3399). ETH-146 does the real composition pass.
+
 ## Log
 - 2026-11-17: Created from a design discussion on quests, depth and extra features.
 - 2026-11-24: Moved from M3 to M4 in the backlog reorganization by theme.
 - 2026-11-25: Rewritten for the tactics design (Nate, 2026-11-25). Roles themselves ship in M3 (ETH-193); M4 adds class fit, and off-class picks stay allowed.
 - 2026-12-04: Depends on ETH-205 (the starting abilities, split out of ETH-037) for the default-build retune.
 - 2026-12-05: Started (wave 2); spec written for Nate.
+- 2026-12-05: Nate answered the spec (class-only roles approved, talent-gated options, flat bonuses, ship all defaults). Built and done: class-only and talent-gated options enforced everywhere, favors, four class roles and defaults.

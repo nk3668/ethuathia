@@ -1972,7 +1972,11 @@ interface RuleActionDef extends Def {
     rows naming conditions and rule actions by id, params checked by `checkGame`) or `params`
     (formation `{ leash, close }`, range `{ engage }`, focus `{ prefer }`, checked by
     `tacticParamProblems`). Habits may list `exclusiveWith` (mutual, checked at load).
-    `requires` and `favors` (`{ classes }`) are validated and unused until M4. An option with no
+    `requires` (`{ classes }`) makes an option class-only and a talent grant `{ kind: 'tactic' }`
+    gates it behind a talent; both are enforced by `tacticFitProblem` / `fitChecker`
+    (`src/content/tacticFit.ts`) at `createRun`, `setTactics`, the pickers, loadouts and builds (ETH-038).
+    `favors` is a list of `{ classes, bonus }`: flat `add` modifiers, derived live from the picks as
+    the bundle source `stats.fit` ("Good fit: <option>"), never stored. An option with no
     rows and no effect-bearing params is **neutral**; the first option on each axis (tagged
     `default`) is, so default picks change nothing.
   - **Picks** are option ids: `TacticPicks` = stance, formation (the party's, kept equal on every
