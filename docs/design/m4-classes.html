@@ -511,7 +511,7 @@ const CLASS_TREES = [
     ]},
   ]},
   { id: 'lorekeeper', name: 'Lorekeeper', item: 'ETH-203 (Call Back: ETH-173)', starting: 'Mend, Mending Circle',
-    build: 'Hexcraft silences the casters its default Focus picks. Call Back waits for ETH-173.',
+    build: 'Hexcraft silences the casters its default Focus picks, and its Frailty node unlocks the Hexer role (curse and silence before fighting). Call Back is a locked placeholder until ETH-173.',
     trees: [
     { name: 'Mending', theme: 'The guild’s best healer: steady heals, mending over time, wards, and calling the fallen back.', nodes: [
       { row: 1, kind: 'ability', name: 'Renew', tags: ['heal'], facts: 'one ally within 5 · cd 8 · 3 MP', eff: 'Renewing (heals 1 a turn, scaled by Wits) for 8 turns.', when: 'an ally below 80% without Renewing, preferring whoever is being hit' },
@@ -545,9 +545,9 @@ const CLASS_TREES = [
       { row: 5, kind: 'capstone', name: 'Unmaking', tags: ['debuff', 'area'], facts: 'a foe in sight and those within 2 · cd 45 · 8 MP', eff: 'Silenced for 3 turns, and Weakened and Exposed for 6, on every foe in the area.', when: '3+ foes within 2 of a foe in sight' },
     ]},
     { name: 'Insight', theme: 'Knowing things: MP well spent, items read at a glance, and help that lands before the blow.', nodes: [
-      { row: 1, kind: 'ability', name: 'Clarity', tags: ['buff'], facts: 'self · cd 30', eff: 'Recovers 4 + a quarter of Wits MP.', when: 'own MP below a third, with a foe in sight or an ally hurt', needs: 'an MP-restoring effect and an own-MP condition' },
+      { row: 1, kind: 'ability', name: 'Clarity', tags: ['buff'], facts: 'self · cd 30', eff: 'Recovers 4 + a quarter of Wits MP.', when: 'own MP below a third, with a foe in sight or an ally in sight below 60% HP', needs: 'an MP-restoring effect and an own-MP condition' },
       { row: 1, kind: 'passive', name: 'Studied Mind', ranks: 5, eff: '+2 max MP per rank.' },
-      { row: 1, kind: 'passive', name: 'Lore of Things', ranks: 3, eff: 'Each rank gives a 20% chance to know an item’s type when it is picked up.', needs: 'an identify-on-pickup hook' },
+      { row: 1, kind: 'passive', name: 'Lore of Things', ranks: 3, eff: '+20 identify per rank, so more items are known when picked up.' },
       { row: 2, kind: 'ability', name: 'Foresight', tags: ['buff'], facts: 'one ally within 5 · cd 15 · 3 MP', eff: 'Foreseen (+2 evasion) for 5 turns.', when: 'an ally being hit, without Foreseen', needs: 'a new status, Foreseen (data)' },
       { row: 2, kind: 'upgrade', name: 'Efficient Casting', ranks: 2, eff: 'Mend and Mending Circle cost 1 less MP per rank.' },
       { row: 2, kind: 'passive', name: 'Measured Breath', ranks: 2, eff: 'In a fight, MP comes back one turn sooner per rank (every 7 turns, then 6).', needs: 'an MP-recovery modifier' },
@@ -617,7 +617,7 @@ const MECHANICS = [
   ['A self would-fall trigger', 'Unyielding (Vanguard), Undying Rage (Reaver). ETH-037’s ally-would-fall trigger, with the holder as the one saved.', 'ETH-218'],
   ['A kill hook that cuts cooldowns', 'Breaker’s Rhythm (Vanguard), Relentless (Reaver).', 'ETH-218'],
   ['Status removal', 'Escape Route (Outrider), Unravel (Lorekeeper), Purify and Cleansing Spring (Mistcaller). One effect kind that removes listed statuses, or the helpful or harmful ones.', 'ETH-218'],
-  ['MP restore, cooldown cut, and two conditions', 'Clarity and Moment of Clarity (Lorekeeper). Two effect kinds, plus “own MP below a share” and “has a helpful status” use-when clauses.', 'ETH-203'],
+  ['MP restore, cooldown cut, new clauses and talent hooks', 'Clarity, Moment of Clarity, Unravel and the Hexcraft curses (Lorekeeper). Effect kinds restoreMp and cutCooldowns; use-when clauses selfMpBelow, hasStatus, engaged, abilitiesRecovering and partyHpBelow; the engaged preference; abilityMod addEffects and potencyStatuses; the mpRecovery stat; a locked flag on a talent (Call Back, until ETH-173); the Hexer role.', 'ETH-203'],
   ['Ground zones', 'Banner of the Guild (Vanguard), Wellspring (Mistcaller).', 'ETH-209'],
   ['Revival', 'Call Back (Lorekeeper): a dead ally as a target, the reagent, once a floor.', 'ETH-173'],
   ['Small stat hooks', 'Long Draw (weapon range), Trailwise (out-of-fight speed), Lay of the Land (stairs known on arrival), Measured Breath (MP-recovery rate), Lore of Things (identify on pickup, within ETH-142’s secrecy rules), and Foreseen (a new evasion status, data only).', 'The tree item that holds each node'],

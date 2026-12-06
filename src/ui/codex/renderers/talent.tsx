@@ -1,5 +1,5 @@
 /** Codex view of class talents (ETH-088): tree, kind, row gate, prerequisites and grants per rank. */
-import { ABILITIES, CLASSES, TACTICS, TALENT_TREES, TALENTS, talentMaxRank, talentRowGate } from '../../../content';
+import { ABILITIES, CLASSES, STATUSES, TACTICS, TALENT_TREES, TALENTS, talentMaxRank, talentRowGate } from '../../../content';
 import type { AbilityModGrant, TalentDef, TalentGrant, TalentNodeKind } from '../../../content';
 import { defineCodexRenderer } from '../types';
 import { bundleText, effectText } from './status';
@@ -32,7 +32,11 @@ function abilityModText(grant: AbilityModGrant): string {
   if (grant.effectAmountPct !== undefined) parts.push(`Effect ${signed(grant.effectAmountPct, '%')}`);
   if (grant.effectTurnsAdd !== undefined) parts.push(`Duration ${signed(grant.effectTurnsAdd, ' turns')}`);
   if (grant.effectTurnsByRank !== undefined) parts.push(`Duration [${grant.effectTurnsByRank.map((n) => signed(n, 't')).join(' / ')}]`);
-  if (grant.statusPotencyAdd !== undefined) parts.push(`Potency ${signed(grant.statusPotencyAdd)}`);
+  if (grant.statusPotencyAdd !== undefined) parts.push(
+      grant.potencyStatuses === undefined
+        ? `Potency ${signed(grant.statusPotencyAdd)}`
+        : `${grant.potencyStatuses.map((id) => (STATUSES.has(id) ? STATUSES.get(id).name : id)).join(' / ')} potency ${signed(grant.statusPotencyAdd)}`,
+    );
   if (grant.cutOnKill !== undefined) parts.push(`Each kill takes ${grant.cutOnKill} off the cooldown`);
   for (const add of grant.addEffects ?? []) parts.push(`Also ${effectText(add.effect)}${add.perRank === true ? ' (turns per rank)' : ''}`);
   return `${targets}: ${parts.join(', ')}`;

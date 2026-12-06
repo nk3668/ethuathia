@@ -312,7 +312,7 @@ export function clauseText(c: Clause): string {
     case 'hpBelow':
       return `${atLeastText(c.atLeast)}${plural(c.atLeast ?? 1, 'target is', 'targets are')} below ${c.percent}% HP`;
     case 'lacksStatus':
-      return `${atLeastText(c.atLeast)}${plural(c.atLeast ?? 1, 'target lacks', 'targets lack')} ${c.status}`;
+      return `${atLeastText(c.atLeast)}${plural(c.atLeast ?? 1, 'target lacks', 'targets lack')} ${statusLabel(c.status)}`;
     case 'statusWouldLand':
       return `${atLeastText(c.atLeast)}${plural(c.atLeast ?? 1, 'target is', 'targets are')} not already affected or immune`;
     case 'isCaster':

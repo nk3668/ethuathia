@@ -9,7 +9,7 @@
  * no tag (the baseline), the tag order `heal, buff, control, debuff, damage, rest` comes first.
  */
 import type { Pos } from '../../core';
-import { abilityTagsText } from '../../content';
+import { abilityTagsText, STATUSES } from '../../content';
 import type { AbilityDef, AbilityPreference, AbilityTag } from '../../content';
 import type { AiCtx, DecisionCache } from '../ai/types';
 import { chooseTarget, enemyHits, enemyKind, isHittingAlly } from '../combat/focus';
@@ -82,6 +82,17 @@ function harmfulToCaster(actor: ActorEntity, def: AbilityDef): boolean {
 }
 
 /** What `def` is worth against `affected` for `tag`. */
+/** HP a status heals each turn at potency 1, from its turn-start and turn-end `heal` triggers. */
+function healPerTurn(status: string): number {
+  if (!STATUSES.has(status)) return 0;
+  let total = 0;
+  for (const t of STATUSES.get(status).bundle.triggers ?? []) {
+    if (t.on !== 'trigger.turn_start' && t.on !== 'trigger.turn_end') continue;
+    for (const e of t.effects) if (e.kind === 'heal') total += e.amount;
+  }
+  return total;
+}
+
 export function powerOf(ctx: AiCtx, def: AbilityDef, affected: readonly ActorEntity[], tag?: AbilityTag, res?: ResolvedAbility): number {
   const { state, actor } = ctx;
   const resolved = res ?? resolveAbility(state, actor, def);
@@ -104,9 +115,9 @@ export function powerOf(ctx: AiCtx, def: AbilityDef, affected: readonly ActorEnt
       for (const m of members) {
         total += measure === 'heal' ? Math.max(0, Math.min(amount, statValue(state, m, 'hp') - m.actor.hp)) : Math.min(amount, m.actor.hp);
       }
-    } else if (measure === 'heal' && scaled.kind === 'applyStatus' && scaled.status === 'status.renewing') {
+    } else if (measure === 'heal' && scaled.kind === 'applyStatus' && healPerTurn(scaled.status) > 0) {
       // A heal over time is worth what it will restore (ETH-203), so it ranks against a direct heal.
-      const total1 = Math.max(1, Math.round(scaled.potency ?? 1)) * scaled.turns;
+      const total1 = healPerTurn(scaled.status) * Math.max(1, Math.round(scaled.potency ?? 1)) * scaled.turns;
       const members = scaled.to === 'other' ? affected : [actor];
       for (const m of members) total += Math.max(0, Math.min(total1, statValue(state, m, 'hp') - m.actor.hp));
     } else if (scaled.kind === 'createZone') {

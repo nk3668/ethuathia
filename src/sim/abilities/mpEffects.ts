@@ -13,9 +13,12 @@ export const EFFECT_RESTORE_MP: EffectHandler<'restoreMp'> = {
   run(ctx, target, effect) {
     const actor = target.actor;
     if (actor === undefined) return;
-    const gained = Math.min(scaled(effect.amount, ctx.potency), statValue(ctx.state, target, 'mp') - actor.mp);
+    const max = statValue(ctx.state, target, 'mp');
+    const gained = Math.min(scaled(effect.amount, ctx.potency), max - actor.mp);
     if (gained <= 0) return;
     actor.mp += gained;
+    // At full MP the regen clock must not run (the combat.abilities invariant), and an off-turn ally never reaches regenMp.
+    if (actor.mp >= max) delete actor.mpClock;
     ctx.emit({ type: 'mpRestored', actor: target.id, actorDef: target.def, amount: gained, source: ctx.source });
   },
 };
