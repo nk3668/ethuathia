@@ -26,6 +26,7 @@ import type { ActorEntity, RunState } from '../state';
 import { enemyKind } from './focus';
 import { visibleAllies } from './roles';
 import { adjacentEnemies, distance, fleeingNow, hpPercent, pathGridFor, visibleEnemies } from './rules';
+import { canCastNow } from './idle';
 import { canShootNow } from './shoot';
 import { visibleThreats } from './threat';
 
@@ -142,11 +143,13 @@ export const ACT_AVOID_FIGHT = defineRuleAction({
   description:
     `Walk away from enemies that will hurt the party and are within ${SCOUT_AVOID_RANGE} tiles but not yet next to you, toward open ground. ` +
     'Only while an ally nearer the enemy is already fighting, to take the fight. Does nothing alone, once an enemy is next to you, or when there is no ' +
-    'step that leaves them all farther away.',
+    'step that leaves them all farther away. An adventurer with an ability that fits right now uses it instead.',
   parse: noParams,
   resolve(ctx): Resolved | null {
     const { state, actor } = ctx;
     if (actor.actor.faction !== 'party' || adjacentEnemies(state, actor).length > 0 || fleeingNow(state, actor)) return null;
+    // An ability that fits right now comes before backing away (ETH-213). A shot does not: a Scout with a sling still slips away.
+    if (canCastNow(ctx)) return null;
     // Only when someone else is nearer the enemy to take the fight: a Scout on its own would just
     // be walked back to the foe by exploring, so it plays as normal (and a pack of foes is not avoided).
     const front = frontOf(ctx);
@@ -204,7 +207,7 @@ export const ACT_HOLD_RANGE = defineRuleAction({
   description:
     'Keep your range option’s distance from the enemy while an ally is fighting up front: step back when closer, wait when at ' +
     'the distance. Keep away also steps back from an enemy an ally is already fighting. With no ally at the front, or at Front line, ' +
-    'it does nothing and you fight up close.',
+    'it does nothing and you fight up close. An ability that fits right now (a heal, a spell) comes first, and a shot comes before waiting.',
   idle: true,
   parse: noParams,
   resolve(ctx): Resolved | null {
@@ -215,6 +218,8 @@ export const ACT_HOLD_RANGE = defineRuleAction({
     const enemies = visibleThreats(state, actor);
     const nearest = enemies[0];
     if (nearest === undefined) return null;
+    // An ability that fits right now (a heal, a spell) comes before stepping back or waiting, as for `act.hang_back` (ETH-213).
+    if (canCastNow(ctx)) return null;
     const allies = visibleAllies(state, actor);
     const fighters = (e: ActorEntity) => allies.filter((a) => distance(a.pos, e.pos) <= 1);
     const next = adjacentEnemies(state, actor);
@@ -237,6 +242,7 @@ export const ACT_HOLD_RANGE = defineRuleAction({
       return { request: { id: 'move', dir: step.dir }, detail: `${range}: backing off to ${engage} tiles from ${nameOf(nearest)}, behind ${nameOf(front)}`, goal: step.to };
     }
     // With a ranged weapon and a target in the line of fire, `act.shoot` (next in the baseline) takes the turn instead of waiting.
+    // (After the step-back branches above: a bowman backs off before it shoots when a tile is free.)
     if (canShootNow(ctx)) return null;
     return { request: { id: 'wait' }, detail: `${range}: holding ${here} tiles from ${nameOf(nearest)}, behind ${nameOf(front)}` };
   },

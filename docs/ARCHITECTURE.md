@@ -300,6 +300,9 @@ All in `src/sim/run/`:
   `attack` by an adventurer who wields a ranged weapon resolves as that point-blank shot. The
   baseline row `act.shoot` (after `act.attack_adjacent`) shoots a foe 2 or more tiles away picked by
   the Focus; `act.hold_range` steps back first but no longer waits when a shot is available.
+  Idle tactic rules (`act.hang_back`, `act.hold_range`, `act.avoid_fight`) yield to an ability that
+  fits now through the shared `canCastNow` / `hasBetterToDo` checks in `src/sim/combat/idle.ts`
+  (ETH-213); a new rule or option that waits or backs away uses them too.
 - **Wield by Range pick (ETH-208):** an adventurer may carry a ranged and a melee main-hand weapon
   (a class kit holds one of each; the spare is carried, kit-marked, never dropped while it is the
   other kind, never sold). `evaluateUpgrade` (`items/equipment.ts`) makes the pick's kind (ranged
