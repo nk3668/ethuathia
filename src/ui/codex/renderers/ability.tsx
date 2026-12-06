@@ -16,6 +16,7 @@ const TARGET_TEXT: Readonly<Record<NonNullable<AbilityDef['target']>, string>> =
 const TRIGGER_TEXT: Readonly<Record<NonNullable<AbilityDef['trigger']>, string>> = {
   kill: 'When the holder kills a foe',
   allyWouldFall: 'When any lethal damage would drop an ally within reach (a blow, a poison tick)',
+  selfWouldFall: 'When any lethal damage would drop the holder (a blow, a poison tick), even while Stunned or Silenced',
 };
 
 /** One effect entry in words: "heals 3 plus half of Wits (to the target)". */
@@ -59,7 +60,8 @@ export default defineCodexRenderer({
     ...(def.radius === undefined ? [] : [{ label: 'Radius', value: `${def.radius} tiles`, hint: 'How far around the user or target it reaches.' }]),
     ...(def.strike === undefined ? [] : [{ label: 'Weapon blow', value: strikeText(def.strike), hint: 'Hits and misses like an ordinary attack, then the effects follow.', key: true }]),
     ...(def.effects.length === 0 ? [] : [{ label: 'Effects', value: def.effects.map(entryText).join('; '), hint: 'In the order they happen.', key: true }]),
-    ...(def.intercept === undefined ? [] : [{ label: 'Saves', value: `Leaves the ally at ${def.intercept.leaveAt} HP`, hint: 'The blow is cut down so the ally stays on their feet.' }]),
+    ...(def.intercept === undefined ? [] : [{ label: 'Saves', value: `Leaves ${def.trigger === 'selfWouldFall' ? 'the holder' : 'the ally'} at ${def.intercept.leaveAt} HP`, hint: 'The blow is cut down so they stay on their feet.' }]),
+    ...(def.oncePerFloor === true ? [{ label: 'Limit', value: 'Once on each floor', hint: 'On top of the cooldown, it works once per floor.' }] : []),
     ...(def.trigger === undefined ? [{ label: 'Used when', value: usedWhenText(def.useWhen), hint: 'The conditions the AI checks before using it on its own.' }] : []),
   ],
 });

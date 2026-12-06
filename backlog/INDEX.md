@@ -222,7 +222,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-213](adventurer-ai/ETH-213-hold-range-yields-to-casts.md) | Holding range yields to a ready ability, as hanging back does | adventurer-ai | M4 | P2 | idea | S |
 | [ETH-214](adventurer-ai/ETH-214-lorekeeper-party-stuck-seed-12.md) | Find why a three-Lorekeeper party still trips stuck detection on seed 12 | adventurer-ai | M4 | P2 | idea | S |
 | [ETH-217](characters/ETH-217-recruit-talent-builds.md) | Talent builds without class defaults - a new slot starts blank and keeps its build, random recruits roll one | characters | M4 | P2 | done | M |
-| [ETH-218](characters/ETH-218-talent-mechanics.md) | Talent mechanics: conditional modifiers, self would-fall, kill hooks that cut cooldowns, and status removal | characters | M4 | P2 | idea | M |
+| [ETH-218](characters/ETH-218-talent-mechanics.md) | Talent mechanics: conditional modifiers, self would-fall, kill hooks that cut cooldowns, and status removal | characters | M4 | P2 | done | M |
 | [ETH-219](combat-items/ETH-219-ground-zone-followups.md) | Ground zone follow-ups: faster tile targeting, no friendly fire, smarter zone seeking | combat-items | M4 | P2 | ready | M |
 | [ETH-041](bestiary/ETH-041-named-uniques.md) | Named uniques and bosses | bestiary | M5 | P2 | idea | M |
 | [ETH-042](bestiary/ETH-042-monster-families-floor-themes.md) | Monster families and floor themes | bestiary | M5 | P2 | idea | M |

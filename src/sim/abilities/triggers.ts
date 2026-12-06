@@ -7,6 +7,10 @@
  *   0 HP. The blow is cut down so the ally keeps `intercept.leaveAt` HP. Fired from the two HP-drop
  *   points (`strike` and the `damage` effect) through `DAMAGE_INTERCEPTORS`, after the Ward and
  *   after a Guarded ally's blow was redirected.
+ * - `selfWouldFall` (ETH-218): the same, with the holder as the one saved. It is tried first, so an
+ *   ally's Last Bastion is not spent when the holder's own save already keeps the holder standing.
+ *   It works while Stunned or Silenced: staying alive is not an action. `oncePerFloor` limits either
+ *   fall trigger to one use on each floor, on top of the cooldown.
  */
 import type { AbilityDef } from '../../content';
 import { distance } from '../combat/rules';
@@ -17,14 +21,16 @@ import { runEffect } from '../stats/effects';
 import { disablingStatus } from '../stats/statuses';
 import { rolledEffect } from './numbers';
 import { silencedBy } from './neighbours';
-import { abilitiesOf, cooldownLeft, resolveAbility, startCooldown } from './state';
+import { abilitiesOf, cooldownLeft, markFloorUse, resolveAbility, startCooldown, usedOnThisFloor } from './state';
 
 /** The abilities of `holder` that fire on `trigger`, ready to fire (off cooldown, MP paid for, not Silenced if they cost MP). */
-function ready(state: RunState, holder: ActorEntity, trigger: 'kill' | 'allyWouldFall'): AbilityDef[] {
+function ready(state: RunState, holder: ActorEntity, trigger: 'kill' | 'allyWouldFall' | 'selfWouldFall'): AbilityDef[] {
   return abilitiesOf(holder).filter((def) => {
     if (def.trigger !== trigger || cooldownLeft(holder, def.id) > 0) return false;
+    if (def.oncePerFloor === true && usedOnThisFloor(holder, def.id)) return false;
     // Silenced ("can't use abilities") and Stunned holders fire nothing, like a stunned guard takes no blow.
-    if (silencedBy(holder) !== null || disablingStatus(holder) !== null) return false;
+    // Saving oneself is not an action, so `selfWouldFall` still works.
+    if (trigger !== 'selfWouldFall' && (silencedBy(holder) !== null || disablingStatus(holder) !== null)) return false;
     const { mp } = resolveAbility(state, holder, def);
     return holder.actor.mp >= mp;
   });
@@ -35,6 +41,7 @@ function fire(state: RunState, holder: ActorEntity, def: AbilityDef, other: Enti
   const res = resolveAbility(state, holder, def);
   holder.actor.mp -= res.mp;
   startCooldown(holder, def, res.cooldown);
+  if (def.oncePerFloor === true) markFloorUse(holder, def.id);
   emit({
     type: 'abilityTriggered',
     actor: holder.id,
@@ -54,11 +61,20 @@ export function fireKillTriggers(state: RunState, killer: Entity, victim: Entity
 }
 
 /**
- * Cuts a blow of `lost` HP on `victim` so a nearby holder's `allyWouldFall` ability can keep it
- * standing, and returns the damage to apply. The nearest ready holder fires (ties by id).
+ * Cuts a blow of `lost` HP on `victim` so its own `selfWouldFall` ability, or failing that a nearby
+ * holder's `allyWouldFall` ability, can keep it standing, and returns the damage to apply. The
+ * victim's own save is tried first; the nearest ready ally holder fires next (ties by id).
  */
 export const interceptFall: DamageInterceptor = (state, victim, lost, emit) => {
   if (victim.actor.faction !== 'party' || lost < victim.actor.hp) return lost;
+  if (victim.adventurer !== undefined) {
+    const own = ready(state, victim, 'selfWouldFall')[0];
+    if (own !== undefined) {
+      fire(state, victim, own, victim, emit);
+      lost = Math.max(0, Math.min(lost, victim.actor.hp - (own.intercept?.leaveAt ?? 1)));
+      if (lost < victim.actor.hp) return lost;
+    }
+  }
   let best: { holder: ActorEntity; def: AbilityDef; gap: number } | undefined;
   for (const id of state.party) {
     const holder = state.entities[id] as ActorEntity | undefined;

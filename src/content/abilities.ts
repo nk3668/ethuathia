@@ -26,7 +26,7 @@ export const ABILITY_TARGETS = ['self', 'ally', 'alliesAround', 'enemy', 'enemie
 export type AbilityTarget = (typeof ABILITY_TARGETS)[number];
 
 /** Events a triggered ability fires on. */
-export const ABILITY_TRIGGERS = ['kill', 'allyWouldFall'] as const;
+export const ABILITY_TRIGGERS = ['kill', 'allyWouldFall', 'selfWouldFall'] as const;
 export type AbilityTrigger = (typeof ABILITY_TRIGGERS)[number];
 
 /** How candidate targets are ordered before the actor's focus (enemies) or lowest HP (allies). */
@@ -109,6 +109,11 @@ export interface AbilityDef extends Def {
   readonly trigger?: AbilityTrigger;
   /** `allyWouldFall`: the blow is cut down so the ally is left at this much HP. */
   readonly intercept?: { readonly leaveAt: number };
+  /**
+   * `allyWouldFall` and `selfWouldFall` only (ETH-218): usable once on each floor, on top of the
+   * cooldown. Give such an ability `cooldown: 1`, which is no separate cooldown.
+   */
+  readonly oncePerFloor?: true;
 }
 
 export const ABILITIES = new Registry<AbilityDef>('ability');
@@ -160,16 +165,19 @@ export function abilityProblems(def: AbilityDef): string[] {
     if (!hasEffects) problems.push('a triggered ability needs at least one effect');
     if (def.trigger === 'allyWouldFall') {
       if (def.radius === undefined || def.radius < 1) problems.push('allyWouldFall needs a radius of 1 or more');
-      if (def.intercept === undefined) problems.push('allyWouldFall needs intercept');
+    } else if (def.radius !== undefined) problems.push('only allyWouldFall has a radius');
+    if (def.trigger === 'allyWouldFall' || def.trigger === 'selfWouldFall') {
+      if (def.intercept === undefined) problems.push(`${def.trigger} needs intercept`);
     } else {
-      if (def.radius !== undefined) problems.push('only allyWouldFall has a radius');
-      if (def.intercept !== undefined) problems.push('intercept is only for allyWouldFall');
+      if (def.intercept !== undefined) problems.push('intercept is only for allyWouldFall and selfWouldFall');
+      if (def.oncePerFloor !== undefined) problems.push('oncePerFloor is only for allyWouldFall and selfWouldFall');
     }
   } else {
     const target = def.target;
     if (target === undefined) problems.push('a cast ability needs a target (or a trigger)');
     if (def.useWhen === undefined) problems.push('a cast ability needs useWhen');
-    if (def.intercept !== undefined) problems.push('intercept is only for allyWouldFall');
+    if (def.intercept !== undefined) problems.push('intercept is only for allyWouldFall and selfWouldFall');
+    if (def.oncePerFloor !== undefined) problems.push('oncePerFloor is only for allyWouldFall and selfWouldFall');
     if (target === 'self' || target === 'alliesAround' || target === 'enemiesAround') {
       if (def.range !== undefined && def.range !== 0 && target === 'self') problems.push('a self ability has no range');
     }
@@ -221,6 +229,7 @@ const abilityObject = z.strictObject({
   prefer: z.array(z.enum(ABILITY_PREFERENCES)).optional(),
   trigger: z.enum(ABILITY_TRIGGERS).optional(),
   intercept: z.strictObject({ leaveAt: count }).optional(),
+  oncePerFloor: z.literal(true).optional(),
 });
 
 export const ABILITY_KIND: ContentKind<AbilityDef> = {

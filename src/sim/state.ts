@@ -23,7 +23,7 @@ import type { StatsConfig, StatsParts } from './stats';
  * A branch that changes the shape sets it to (the version on main) + 1 when it rebases, so two
  * branches never ship different shapes under one number (docs/ARCHITECTURE.md, Contracts).
  */
-export const STATE_VERSION = 46;
+export const STATE_VERSION = 47;
 
 /**
  * Entity ids are positive integers handed out in order from `RunState.nextEntityId` and never
@@ -210,6 +210,11 @@ export interface ActorPart {
   cooldowns?: Record<string, number>;
   /** Own turns accumulated toward the next MP (ETH-037). Only present while `mp` is below its maximum. */
   mpClock?: number;
+  /**
+   * The floors on which each `oncePerFloor` ability has been used this run (ETH-218), by ability id.
+   * Absent until one is used.
+   */
+  floorUses?: Record<string, FloorId[]>;
 }
 
 /** The parts of a party member that monsters don't have. */

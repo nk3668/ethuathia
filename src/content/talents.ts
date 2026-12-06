@@ -56,6 +56,8 @@ export interface AbilityModGrant {
   readonly effectTurnsAdd?: number;
   readonly effectTurnsByRank?: readonly number[];
   readonly statusPotencyAdd?: number;
+  /** Each kill by the holder takes this many turns off these abilities' running cooldowns, per rank (ETH-218). */
+  readonly cutOnKill?: number;
 }
 
 export type TalentGrant =
@@ -121,7 +123,7 @@ const groupSchema = z
   .regex(/^[a-z][a-z0-9_]*(\.[a-z0-9_]+)*$/, 'must be lowercase words joined by "." (e.g. "talent_tree.vanguard_bulwark.row3")');
 
 const talentBundleSchema = bundleSchema.refine(
-  (b) => (b.modifiers?.length ?? 0) + (b.triggers?.length ?? 0) + (b.effects?.length ?? 0) > 0,
+  (b) => (b.modifiers?.length ?? 0) + (b.conditional?.length ?? 0) + (b.triggers?.length ?? 0) + (b.effects?.length ?? 0) > 0,
   'must change at least one stat, effect, or trigger',
 );
 
@@ -141,6 +143,7 @@ const ABILITY_MOD_VALUE_KEYS = [
   'effectTurnsAdd',
   'effectTurnsByRank',
   'statusPotencyAdd',
+  'cutOnKill',
 ] as const;
 
 function hasAbilityModField(grant: AbilityModGrant): boolean {
@@ -165,6 +168,7 @@ const abilityModObjectSchema = z.strictObject({
   effectTurnsAdd: signedInt.optional(),
   effectTurnsByRank: z.array(signedInt).min(1).optional(),
   statusPotencyAdd: finiteNumber.optional(),
+  cutOnKill: positiveInt.optional(),
 });
 
 const talentGrantSchema: z.ZodType<TalentGrant> = z

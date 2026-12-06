@@ -129,6 +129,8 @@ export type CombatEvent =
       pos: Pos;
       ranged?: boolean;
       weapon?: string;
+      /** Conditional bonuses that applied to this blow (ETH-218), by the talent that gave them; left out when none. */
+      bonuses?: readonly { source: string; stat: 'damage' | 'accuracy'; amount: number }[];
       names?: EventNames;
     }
   /** `actor` swung at (or, `ranged`, bolted) `target` and missed. */
@@ -218,6 +220,10 @@ export type CombatEvent =
   | { type: 'abilityUsed'; actor: EntityId; actorDef: string; ability: string; targets: EntityId[]; targetDef?: string; floor: FloorId; pos: Pos; names?: EventNames }
   /** `actor`'s triggered ability `ability` fired by itself (a kill, an ally about to fall: `other`, ETH-037). */
   | { type: 'abilityTriggered'; actor: EntityId; actorDef: string; ability: string; other?: EntityId; floor: FloorId; pos: Pos }
+  /** A conditional bonus changed the amount of `ability`'s effect (ETH-218): `amount` points of `stat`, from the talent `source`. */
+  | { type: 'bonusApplied'; actor: EntityId; actorDef: string; ability: string; source: string; stat: 'damage' | 'healing'; amount: number }
+  /** A kill took `turns` off the running cooldown of `ability`, leaving `left` (0: ready) (ETH-218). */
+  | { type: 'cooldownCut'; actor: EntityId; actorDef: string; ability: string; turns: number; left: number }
   /** `actor` was pushed back `tiles` tiles from `from` to `to` by `source`; `tiles` 0 means it held its ground (ETH-037). */
   | { type: 'pushedBack'; actor: EntityId; actorDef: string; from: Pos; to: Pos; tiles: number; floor: FloorId; source: string }
   | { type: 'fleeFailed'; actor: EntityId; enemy: EntityId; enemyDef: string; chance: number; floor: FloorId; pos: Pos; names?: EventNames }

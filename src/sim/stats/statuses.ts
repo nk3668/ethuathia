@@ -192,6 +192,29 @@ export function removeStatus(state: RunState, entity: Entity, statusId: string, 
 }
 
 /**
+ * Removes up to `max` (default all) of `entity`'s active statuses that `pick` accepts, oldest first
+ * (the `removeStatus` effect, ETH-218), emitting `statusRemoved` with `source` for each. Returns how
+ * many went.
+ */
+export function removeStatusesWhere(
+  state: RunState,
+  entity: Entity,
+  pick: (statusId: string) => boolean,
+  max: number | undefined,
+  emit: Emit,
+  source: string,
+): number {
+  const stats = entity.stats;
+  if (stats === undefined) return 0;
+  const removed = stats.statuses.filter((s) => STATUSES.has(s.status) && pick(s.status)).slice(0, max ?? stats.statuses.length);
+  if (removed.length === 0) return 0;
+  stats.statuses = stats.statuses.filter((s) => !removed.includes(s));
+  for (const s of removed) emit({ type: 'statusRemoved', actor: entity.id, status: s.status, source });
+  clampVitals(state, entity);
+  return removed.length;
+}
+
+/**
  * One turn passes for `entity`'s statuses: each loses a turn, and those at 0 expire with a
  * `statusExpired` event, in the order they were applied.
  */
