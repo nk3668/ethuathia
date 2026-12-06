@@ -138,6 +138,11 @@ export interface AiMemory {
   fleeCycle?: { episodes: number; last: number; pos: Pos; restUntil?: number; rests?: number; blocked?: Pos };
   /** The turn the adventurer was boxed in (wounded, no healing, a threat on every way forward) and began resting; cleared once it recovers (ETH-154). */
   boxedIn?: number;
+  /**
+   * How the rest of a boxed-in adventurer is going (ETH-214): the turn and HP it was last measured at, and whether the
+   * `stuck` event was sent. The event is sent only when a rest of `STUCK_TURNS` turns has not raised HP; while HP rises, resting is not stuck.
+   */
+  boxedCheck?: { turn: number; hp: number; reported?: true };
 }
 
 /**
