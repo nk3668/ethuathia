@@ -57,7 +57,7 @@ describe('shipped content', () => {
   });
 
   it('defines the starter classes and races', () => {
-    expect(CLASSES.all().map((d) => d.id)).toEqual(['class.vanguard', 'class.outrider', 'class.lorekeeper', 'class.reaver']);
+    expect(CLASSES.all().map((d) => d.id)).toEqual(['class.vanguard', 'class.outrider', 'class.lorekeeper', 'class.reaver', 'class.runeward']);
     expect(RACES.all().map((d) => d.id)).toEqual(['race.human', 'race.stonekin', 'race.fenling', 'race.briarfolk']);
   });
 

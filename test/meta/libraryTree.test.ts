@@ -98,6 +98,7 @@ const STARTER_TACTICS = [
   'tactic.skirmisher',
   'tactic.berserker',
   'tactic.warden',
+  'tactic.aegis',
   // Talent-gated, not Library-gated (ETH-201): free to every profile, and the Lay of the Land talent unlocks it.
   'tactic.trailblazer',
   // A talent-gated class role (ETH-203) needs no Library node: its talent is the gate.

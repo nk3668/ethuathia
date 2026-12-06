@@ -30,6 +30,7 @@ import { unlockLines } from '../../src/ui/shell/runSummaryText';
 const OUTRIDER = 'upgrade.outrider_training';
 const LOREKEEPER = 'upgrade.lorekeeper_training';
 const REAVER = 'upgrade.reaver_training';
+const RUNEWARD = 'upgrade.runeward_training';
 const STONEKIN = 'upgrade.stonekin_recruitment';
 const BRIARFOLK = 'upgrade.briarfolk_recruitment';
 const SMITHY = 'building.smithy';
@@ -115,6 +116,43 @@ describe('revealing a class or race', () => {
     const bought = purchase(revealed, BRIARFOLK);
     expect(raceIds(bought)).toContain('race.briarfolk');
     expect(isTeaser(bought, 'race.briarfolk')).toBe(false);
+  });
+
+  it('reveals and unlocks Runeward ("Warding Charter") in Guild Hall Tier II (tier 5, col 3) at depth 7 for 900 Renown (ETH-221)', () => {
+    const def = UPGRADES.get(RUNEWARD);
+    expect(def.name).toBe('Warding Charter');
+    expect(def.building).toBe('building.guild_hall');
+    expect(def.tier).toBe(5);
+    expect(def.column).toBe(3);
+    expect(def.cost).toEqual({ renown: 900 });
+    expect(def.reveal).toEqual({ kind: 'reachDepth', depth: 7 });
+
+    expect(canPurchase(rich(), RUNEWARD)).toMatchObject({ ok: false, status: 'locked', reason: expect.stringContaining('Tier 4 and up open') });
+    expect(canPurchase(hallTwoOpen(rich()), RUNEWARD)).toMatchObject({
+      ok: false,
+      status: 'locked',
+      reason: 'Revealed when you reach floor 7.',
+    });
+    expect(trainingFields('class.runeward')[0]?.value).toBe('Reach floor 7. Then bought at the Guild Hall for 900 Renown.');
+
+    const notYet = applyRunResult(hallTwoOpen(rich()), reached(6));
+    expect(isMilestoneOpen(notYet, RUNEWARD)).toBe(false);
+    expect(isTeaser(notYet, 'class.runeward')).toBe(false);
+
+    const revealed = applyRunResult(notYet, reached(7));
+    expect(isMilestoneOpen(revealed, RUNEWARD)).toBe(true);
+    expect(isTeaser(revealed, 'class.runeward')).toBe(true);
+    expect(unlockLines(revealed)).toContainEqual({
+      id: RUNEWARD,
+      name: 'Warding Charter',
+      why: 'you reached floor 7',
+      reveals: { building: 'Guild Hall' },
+    });
+    expect(canPurchase(revealed, RUNEWARD)).toEqual({ ok: true });
+
+    const bought = purchase(revealed, RUNEWARD);
+    expect(classIds(bought)).toContain('class.runeward');
+    expect(isTeaser(bought, 'class.runeward')).toBe(false);
   });
 
   it('reveals the Lorekeeper at 5 identifications in one run, words sealed/Codex/summary text, and keeps old fallback saves (ETH-184)', () => {

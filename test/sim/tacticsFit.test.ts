@@ -56,6 +56,7 @@ const BERSERKER = 'tactic.berserker';
 const BULWARK = 'tactic.bulwark';
 const SKIRMISHER = 'tactic.skirmisher';
 const WARDEN = 'tactic.warden';
+const AEGIS = 'tactic.aegis';
 
 // A test-only talent-gated role and the test-only talent that grants it (the tree items add real ones, ETH-200 to ETH-204).
 const GATED = defineTactic({
@@ -110,6 +111,7 @@ describe('class-only options', () => {
       ['class.outrider', SKIRMISHER],
       ['class.reaver', BERSERKER],
       ['class.lorekeeper', WARDEN],
+      ['class.runeward', AEGIS],
     ] as const) {
       expect(TACTICS.get(role).requires?.classes).toEqual([id]);
       expect(defaultPicks(id).role).toBe(role);
@@ -265,6 +267,8 @@ describe('good fit', () => {
     expect(parts(state, lor, 'mp')).toContain('Good fit: Warden');
     expect(parts(state, rea, 'damage')).toContain('Good fit: Front line');
     expect(parts(state, rea, 'accuracy')).toContain('Good fit: Finisher');
+    const run = party(member('Run', 'class.runeward'));
+    expect(parts(run.state, run.actors[0] as AiActor, 'mp')).toContain('Good fit: Aegis');
   });
 });
 
