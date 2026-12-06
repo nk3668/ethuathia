@@ -43,8 +43,8 @@ import './lorekeeperHexcraft';
 import './lorekeeperInsight';
 import './lorekeeperMending';
 import './lorekeeperStatuses';
-import './vanguardSampleAbilities';
-import './vanguardSampleTalents';
+import './vanguardAbilities';
+import './vanguardTalents';
 import './runewardAbilities';
 import './runewardTalents';
 

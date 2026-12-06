@@ -28,6 +28,7 @@ const CLAUSES: Record<ClauseKind, Clause> = {
   isSelf: { kind: 'isSelf' },
   hitsAlly: { kind: 'hitsAlly' },
   armorAtLeast: { kind: 'armorAtLeast', armor: 3 },
+  allyBeingHit: { kind: 'allyBeingHit', percent: 40 },
   selfMpBelow: { kind: 'selfMpBelow', percent: 33 },
   hasStatus: { kind: 'hasStatus', statuses: ['status.hasted', 'status.warded'] },
   engaged: { kind: 'engaged' },

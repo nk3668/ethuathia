@@ -76,19 +76,19 @@ describe('rollRecruitBuild (ETH-217)', () => {
   it('goes for the deepest open row: points past a gate land in the row it opens', () => {
     const deepestRow = (build: Record<string, number>) => Math.max(...Object.keys(build).map((id) => TALENTS.get(id).row));
     for (let seed = 1; seed <= 40; seed++) {
-      // Rows open at 4, 8, 13 and 20 points below them; a node in progress may overshoot a gate by up to 2 before the next pick.
-      expect(deepestRow(rollRecruitBuild(CLASS, 7, rng(seed)))).toBeGreaterThanOrEqual(2);
-      expect(deepestRow(rollRecruitBuild(CLASS, 11, rng(seed)))).toBeGreaterThanOrEqual(3);
-      expect(deepestRow(rollRecruitBuild(CLASS, 16, rng(seed)))).toBeGreaterThanOrEqual(4);
+      // Rows open at 4, 8, 13 and 20 points below them; a rank-5 node in progress may overshoot a gate by up to 4 before the next pick.
+      expect(deepestRow(rollRecruitBuild(CLASS, 9, rng(seed)))).toBeGreaterThanOrEqual(2);
+      expect(deepestRow(rollRecruitBuild(CLASS, 13, rng(seed)))).toBeGreaterThanOrEqual(3);
+      expect(deepestRow(rollRecruitBuild(CLASS, 18, rng(seed)))).toBeGreaterThanOrEqual(4);
     }
   });
 
   it('reaches a capstone once the budget allows it, and starts a second tree only after one', () => {
     let reached21 = 0;
     for (let seed = 1; seed <= 80; seed++) {
-      // A node filled to rank 3 can overshoot the 20-point gate by 2, so 23 points always reach it.
-      const b23 = rollRecruitBuild(CLASS, 23, rng(seed));
-      expect(treesOf(b23).some((t) => hasCapstone(b23, t))).toBe(true);
+      // A node filled to rank 5 (e.g. Drilled Reflexes) can overshoot the 20-point gate by 4, so 25 points always reach it.
+      const b25 = rollRecruitBuild(CLASS, 25, rng(seed));
+      expect(treesOf(b25).some((t) => hasCapstone(b25, t))).toBe(true);
       // 21 points reach it when the gate points land exactly on 20, and never overspend.
       const b21 = rollRecruitBuild(CLASS, 21, rng(seed));
       expect(pointsSpent(b21)).toBe(21);

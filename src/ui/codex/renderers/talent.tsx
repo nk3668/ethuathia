@@ -1,8 +1,8 @@
 /** Codex view of class talents (ETH-088): tree, kind, row gate, prerequisites and grants per rank. */
 import { ABILITIES, CLASSES, STATUSES, TACTICS, TALENT_TREES, TALENTS, talentMaxRank, talentRowGate } from '../../../content';
-import type { AbilityModGrant, TalentDef, TalentGrant, TalentNodeKind } from '../../../content';
+import type { AbilityModGrant, StatusModGrant, TalentDef, TalentGrant, TalentNodeKind } from '../../../content';
 import { defineCodexRenderer } from '../types';
-import { bundleText, effectText } from './status';
+import { bundleText, changeText, effectText } from './status';
 
 const KIND_LABEL: Readonly<Record<TalentNodeKind, string>> = {
   ability: 'Ability',
@@ -39,8 +39,18 @@ function abilityModText(grant: AbilityModGrant): string {
         : `${grant.potencyStatuses.map((id) => (STATUSES.has(id) ? STATUSES.get(id).name : id)).join(' / ')} potency ${signed(grant.statusPotencyAdd)}`,
     );
   if (grant.cutOnKill !== undefined) parts.push(`Each kill takes ${grant.cutOnKill} off the cooldown`);
+  if (grant.allySplashRadius !== undefined && grant.allySplashPct !== undefined) {
+    parts.push(`Also heals allies within ${grant.allySplashRadius} for ${grant.allySplashPct}%`);
+  }
   for (const add of grant.addEffects ?? []) parts.push(`Also ${effectText(add.effect)}${add.perRank === true ? ' (turns per rank)' : ''}`);
   return `${targets}: ${parts.join(', ')}`;
+}
+
+function statusModText(grant: StatusModGrant): string {
+  const statusName = STATUSES.has(grant.status) ? STATUSES.get(grant.status).name : grant.status;
+  const changes = grant.modifiers.map((m) => changeText(m.stat, m.op, m.value)).join(', ');
+  const scope = grant.scope === 'party' ? 'party' : grant.scope === 'foes' ? 'foes' : 'self';
+  return `${statusName} (${scope}): ${changes}`;
 }
 
 /** Text summary of a single talent grant for Codex entries and Prepare talent tooltips. */
@@ -48,7 +58,9 @@ export function grantText(grant: TalentGrant): string {
   switch (grant.kind) {
     case 'bundle': {
       const text = bundleText(grant.bundle);
-      return grant.scope === 'party' ? `Party: ${text}` : text;
+      if (grant.scope === 'party') return `Party: ${text}`;
+      if (grant.scope === 'allies') return `Other allies: ${text}`;
+      return text;
     }
     case 'ability': {
       const name = ABILITIES.has(grant.ability) ? ABILITIES.get(grant.ability).name : grant.ability;
@@ -58,6 +70,8 @@ export function grantText(grant: TalentGrant): string {
       const name = TACTICS.has(grant.tactic) ? TACTICS.get(grant.tactic).name : grant.tactic;
       return `Unlocks tactic: ${name}`;
     }
+    case 'statusMod':
+      return statusModText(grant);
     case 'provider':
       return grant.text;
     case 'abilityMod':

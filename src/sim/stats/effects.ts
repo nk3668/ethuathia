@@ -54,7 +54,8 @@ export function runEffect(ctx: EffectCtx, effect: Effect): void {
   const actor = target.actor;
   switch (effect.kind) {
     case 'heal': {
-      const gained = Math.min(scaled(effect.amount, ctx.potency), statValue(ctx.state, target, 'hp') - actor.hp);
+      const amount = scaled(effect.amount, ctx.potency) + statValue(ctx.state, target, 'healingReceived');
+      const gained = Math.min(amount, statValue(ctx.state, target, 'hp') - actor.hp);
       if (gained <= 0) return;
       actor.hp += gained;
       ctx.emit({ type: 'healed', actor: target.id, amount: gained, source: ctx.source });

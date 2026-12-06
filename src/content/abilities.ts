@@ -20,7 +20,7 @@ import { effectRefs, effectSchema, MAX_ZONE_RADIUS } from './bundles';
 import { STATUSES } from './statuses';
 import type { Effect } from './bundles';
 import type { ContentKind } from './kind';
-import { defShape, positiveInt } from './schema';
+import { defShape, idSchema, positiveInt } from './schema';
 
 /** Who a cast ability aims at; see `AbilityDef.target`. */
 export const ABILITY_TARGETS = ['self', 'ally', 'alliesAround', 'enemy', 'enemiesAround', 'tile'] as const;
@@ -58,6 +58,8 @@ export interface AbilityEffect {
   readonly spread?: number;
   /** `hit`: only if the strike hit and the target is alive (needs a `strike`). */
   readonly when?: 'always' | 'hit';
+  /** Also apply `resolveAbility` modifiers from this named ability (e.g. Last Bastion's Shield Wall scaling with Bastion, ETH-200). */
+  readonly fromAbility?: string;
 }
 
 /** A weapon blow, through the combat `strike`, with these changes. */
@@ -84,6 +86,7 @@ export type Clause =
   | { readonly kind: 'isSelf' }
   | { readonly kind: 'hitsAlly'; readonly allyBelow?: number; readonly atLeast?: number }
   | { readonly kind: 'armorAtLeast'; readonly armor: number; readonly atLeast?: number }
+  | { readonly kind: 'allyBeingHit'; readonly percent?: number; readonly atLeast?: number }
   /** The caster's own MP is below this share of its maximum (ETH-203). */
   | { readonly kind: 'selfMpBelow'; readonly percent: number }
   /** Members of the affected set that have any of these statuses (ETH-203). */
@@ -147,6 +150,7 @@ const clauseSchema: z.ZodType<Clause> = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('isSelf') }),
   z.strictObject({ kind: z.literal('hitsAlly'), allyBelow: percent.optional(), atLeast: maybeCount }),
   z.strictObject({ kind: z.literal('armorAtLeast'), armor: count, atLeast: maybeCount }),
+  z.strictObject({ kind: z.literal('allyBeingHit'), percent: percent.optional(), atLeast: maybeCount }),
   z.strictObject({ kind: z.literal('selfMpBelow'), percent }),
   z.strictObject({ kind: z.literal('hasStatus'), statuses: z.array(z.string().min(1)).min(1, 'must name at least one status'), atLeast: maybeCount }),
   z.strictObject({ kind: z.literal('engaged'), atLeast: maybeCount }),
@@ -169,6 +173,7 @@ const abilityEffectSchema: z.ZodType<AbilityEffect> = z.strictObject({
   scale: abilityScaleSchema.optional(),
   spread: positiveInt.optional(),
   when: z.enum(['always', 'hit']).optional(),
+  fromAbility: idSchema('ability').optional(),
 });
 
 const bounded = (max: number) => z.number().int('must be a whole number').min(0, 'must be at least 0').max(max, `must be at most ${max}`);
@@ -254,6 +259,7 @@ export const ABILITY_KIND: ContentKind<AbilityDef> = {
   schema: abilityObject as unknown as z.ZodType<AbilityDef>,
   refs: (def) => [
     ...effectRefs('effects', def.effects.map((e) => e.effect)).map((r) => ({ ...r, path: r.path.replace(/^effects\[(\d+)\]/, 'effects[$1].effect') })),
+    ...def.effects.flatMap((e, i) => (e.fromAbility === undefined ? [] : [{ path: `effects[${i}].fromAbility`, kind: 'ability' as const, id: e.fromAbility }])),
     ...(def.useWhen ?? []).flatMap((group, g) =>
       group.flatMap((c, i) =>
         c.kind === 'lacksStatus'
@@ -323,6 +329,8 @@ export function clauseText(c: Clause): string {
       return `${atLeastText(c.atLeast)}${plural(c.atLeast ?? 1, 'target is', 'targets are')} hitting an ally${c.allyBelow === undefined ? '' : ` below ${c.allyBelow}% HP`}`;
     case 'armorAtLeast':
       return `${atLeastText(c.atLeast)}${plural(c.atLeast ?? 1, 'target has', 'targets have')} ${c.armor} or more armor`;
+    case 'allyBeingHit':
+      return `${atLeastText(c.atLeast)}${plural(c.atLeast ?? 1, 'ally is', 'allies are')}${c.percent === undefined ? '' : ` below ${c.percent}% HP and`} being hit by an adjacent foe`;
     case 'selfMpBelow':
       return `own MP is below ${c.percent}% of its maximum`;
     case 'hasStatus':
