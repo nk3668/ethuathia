@@ -128,7 +128,9 @@ export function clampVitals(state: RunState, entity: Entity): void {
   const actor = entity.actor;
   if (actor === undefined) return;
   actor.hp = Math.min(actor.hp, statValue(state, entity, 'hp'));
-  actor.mp = Math.min(actor.mp, statValue(state, entity, 'mp'));
+  const maxMp = statValue(state, entity, 'mp');
+  actor.mp = Math.min(actor.mp, maxMp);
+  if (actor.mp >= maxMp) delete actor.mpClock;
 }
 
 /** Sets current HP and MP to their maxima, e.g. for a fresh adventurer. */

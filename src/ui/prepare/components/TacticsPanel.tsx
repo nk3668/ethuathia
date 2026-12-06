@@ -17,6 +17,7 @@ import {
   MAX_PARTY_SIZE,
   mergeAppliedSlotPicks,
   partySize,
+  playablePicks,
   RANDOM_PICK,
   withoutTactics,
 } from '../../../meta';
@@ -155,7 +156,7 @@ export function TacticsPanel({ profile, choices, update }: PreparePanelProps) {
             const cls = slotClasses[i];
             const linked = linkedBuildFor(i, cls?.id);
             if (linked !== undefined) return { kind: 'ref', buildId: linked };
-            const current = cls === undefined ? NEUTRAL_PICKS : slotPicks(cls.id, pick);
+            const current = cls === undefined ? NEUTRAL_PICKS : slotPicks(profile, cls.id, pick);
             return {
               kind: 'inline',
               build: {
@@ -207,7 +208,7 @@ export function TacticsPanel({ profile, choices, update }: PreparePanelProps) {
                     return { skipped: applied.skipped };
                   }}
                   captureCurrent={() => ({
-                    ...slotPicks(cls.id, pick),
+                    ...slotPicks(profile, cls.id, pick),
                     talents: effectiveSlotTalents(profile, cls.id, pick.talents),
                     classId: cls.id,
                   })}
@@ -224,7 +225,7 @@ export function TacticsPanel({ profile, choices, update }: PreparePanelProps) {
                 />
                 <PicksEditor
                   name={`prepare-slot-${i}`}
-                  picks={slotPicks(cls.id, pick)}
+                  picks={slotPicks(profile, cls.id, pick)}
                   slots={slots}
                   who={{ classId: cls.id, talents: effectiveSlotTalents(profile, cls.id, pick.talents) }}
                   isLocked={isLocked}
@@ -248,13 +249,14 @@ export function TacticsPanel({ profile, choices, update }: PreparePanelProps) {
   );
 }
 
-/** The picks a slot of class `classId` plays: its own over the class's default build. */
-function slotPicks(classId: string, pick: RecruitPick): AdventurerPicks {
+/** The picks a slot of class `classId` plays: its own playable picks over the class's default build. */
+function slotPicks(profile: PreparePanelProps['profile'], classId: string, pick: RecruitPick): AdventurerPicks {
   const base = defaultPicks(classId);
+  const owned = playablePicks(profile, pick.tactics, { classId, talents: effectiveSlotTalents(profile, classId, pick.talents) });
   return {
-    role: pick.tactics?.role ?? base.role,
-    range: pick.tactics?.range ?? base.range,
-    focus: pick.tactics?.focus ?? base.focus,
-    habits: pick.tactics?.habits ?? base.habits,
+    role: owned?.role ?? base.role,
+    range: owned?.range ?? base.range,
+    focus: owned?.focus ?? base.focus,
+    habits: owned?.habits ?? base.habits,
   };
 }

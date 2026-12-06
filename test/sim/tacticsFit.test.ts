@@ -27,16 +27,20 @@ import {
   playablePicks,
 } from '../../src/meta';
 import {
+  addToInventory,
   checkGame,
   checkInvariants,
   chooseRule,
+  createGroundZone,
   createRun,
   defaultPicks,
   getEntity,
   getFloor,
   getMemory,
   moveEntity,
+  newItem,
   spawnMonster,
+  statValue,
   step,
 } from '../../src/sim';
 import type { ActorEntity, AdventurerConfig, AiActor, EntityId, RunState } from '../../src/sim';
@@ -414,5 +418,80 @@ describe('Warden', () => {
     const none = chooseRule({ state, actor: lor });
     expect(none?.action).not.toBe('act.disable_foe');
     expect(none?.skipped).toContain('Warden: no controlling abilities, fighting normally');
+  });
+});
+
+describe('ETH-220 review fixes for ETH-038', () => {
+  it('clamps MP and clears mpClock when setTactics drops Warden +2 MP bonus mid-run', () => {
+    const { state, actors } = party(member('Lor', 'class.lorekeeper'));
+    const lor = actors[0] as AiActor;
+    const wardenMax = statValue(state, lor, 'mp');
+    lor.actor.mp = wardenMax;
+    lor.actor.mpClock = 1; // Simulate an in-flight clock below full MP if it wasn't at full before swap or manual lower.
+    lor.actor.mp = wardenMax - 1;
+    step(state, [{ type: 'setTactics', actor: lor.id, role: 'tactic.damage' }]);
+    const damageMax = statValue(state, lor, 'mp');
+    expect(damageMax).toBe(wardenMax - 2);
+    expect(lor.actor.mp).toBe(damageMax);
+    expect(lor.actor.mpClock).toBeUndefined();
+    expect(checkInvariants(state)).toEqual([]);
+  });
+
+  it('Skirmisher yields shooting to leave a harmful zone or take urgent healing actions', () => {
+    const { state, actors } = party(member('Rid', 'class.outrider'));
+    const rid = actors[0] as AiActor;
+    rid.actor.cooldowns = { 'ability.aimed_shot': 5 };
+    at(state, rid, 2, 1);
+    foe(state, RAT, 7, 1);
+    createGroundZone(
+      state,
+      {
+        floor: rid.floor,
+        pos: { x: 2, y: 1 },
+        radius: 0,
+        turns: 3,
+        name: 'Acid Pool',
+        source: 'monster.test_acid',
+        faction: 'monster',
+        owner: 1,
+        affects: 'foes',
+        effects: [{ kind: 'damage', amount: 2 }],
+      },
+      () => undefined,
+    );
+    expect(chooseRule({ state, actor: rid })?.action).toBe('act.leave_zone');
+
+    // Out of zone, hurt between flee (25%) and urgent-heal (35%) thresholds with an identified healing draught: yields shot to drink.
+    const healState = createRun(
+      { party: [member('Rid', 'class.outrider')], floorText: HALL, depth: 1, monsters: false, startKnown: ['potion'] },
+      1,
+    );
+    const healTerrain = getFloor(healState, 'd1').terrain.cells;
+    const healMemory = getMemory(healState, 'd1').terrain.cells;
+    for (let i = 0; i < healTerrain.length; i++) healMemory[i] = (healTerrain[i] as number) + 1;
+    const hRid = getEntity(healState, healState.party[0] as EntityId) as AiActor;
+    hRid.actor.cooldowns = { 'ability.aimed_shot': 5, 'ability.field_bandage': 5 };
+    at(healState, hRid, 4, 1);
+    foe(healState, RAT, 8, 1);
+    addToInventory(hRid, newItem('item.mending_draught', 1));
+    hurtTo(hRid, Math.floor(statValue(healState, hRid, 'hp') * 0.3));
+    expect(chooseRule({ state: healState, actor: hRid })?.action).toBe('act.quaff_healing');
+  });
+
+  it('rejects duplicate class ids across favors entries in TACTIC_KIND', async () => {
+    const { TACTIC_KIND } = await import('../../src/content');
+    const dup = {
+      id: 'tactic.test_dup_favors',
+      name: 'Dup Favors',
+      description: 'Test duplicate favors.',
+      hint: 'Test.',
+      tags: [],
+      axis: 'role' as const,
+      favors: [
+        { classes: ['class.vanguard'], bonus: [{ stat: 'armor', op: 'add', value: 1 }] },
+        { classes: ['class.vanguard'], bonus: [{ stat: 'damage', op: 'add', value: 1 }] },
+      ],
+    };
+    expect(TACTIC_KIND.schema.safeParse(dup).success).toBe(false);
   });
 });

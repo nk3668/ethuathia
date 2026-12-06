@@ -16,6 +16,7 @@ import type { CommandRecord } from '../commands';
 import type { TacticAxis } from '../../content';
 import type { Emit } from '../events';
 import type { Entity, EntityId, RunState } from '../state';
+import { clampVitals } from '../stats/getStat';
 import { applyTactics, tacticPickProblems } from './tactics';
 import type { AiPart, TacticPicks } from './types';
 
@@ -95,6 +96,7 @@ export const TACTICS_COMMANDS: CommandRecord<SetTacticsCommand> = {
       }
 
       targets.forEach((m, i) => applyTactics(m.ai, next[i] as TacticPicks));
+      targets.forEach((m) => clampVitals(state, m));
       for (const field of fields) {
         const value = changes[field];
         if (value === undefined) continue;

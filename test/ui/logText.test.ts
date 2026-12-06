@@ -581,3 +581,85 @@ describe('ETH-209 ground zone log text and discovery', () => {
     ]);
   });
 });
+
+describe('ETH-218 log wording', () => {
+  const name = (id: number) => (id === 1 ? 'Mira' : 'Bram');
+
+  it('formats attacked.bonuses, selfWouldFall abilityTriggered, cooldownCut, bonusApplied, and statusRemoved with source', () => {
+    const atk = describeEvent(
+      {
+        type: 'attacked',
+        turn: 1,
+        actor: 1,
+        actorDef: 'actor.adventurer',
+        target: 7,
+        targetDef: 'monster.gloam_rat',
+        damage: 5,
+        hp: 0,
+        maxHp: 5,
+        floor: 'd1',
+        pos: { x: 2, y: 1 },
+        bonuses: [{ source: 'talent.vanguard_iron_skin', stat: 'damage', amount: 2 }],
+      },
+      name,
+    );
+    expect(atk.text).toContain('Iron Skin');
+    expect(atk.text).toContain('+2 damage');
+
+    const cut = describeEvent(
+      {
+        type: 'cooldownCut',
+        turn: 2,
+        actor: 1,
+        actorDef: 'actor.adventurer',
+        ability: 'ability.shield_bash',
+        turns: 3,
+        left: 0,
+      },
+      name,
+    );
+    expect(cut.text).toBe('Mira’s Shield Bash is ready again after the kill.');
+
+    const pos = describeEvent(
+      {
+        type: 'bonusApplied',
+        turn: 3,
+        actor: 1,
+        actorDef: 'actor.adventurer',
+        ability: 'ability.mend',
+        source: 'upgrade.warding_lore',
+        stat: 'healing',
+        amount: 3,
+      },
+      name,
+    );
+    expect(pos.text).toContain('gains +3 healing');
+
+    const neg = describeEvent(
+      {
+        type: 'bonusApplied',
+        turn: 3,
+        actor: 1,
+        actorDef: 'actor.adventurer',
+        ability: 'ability.mend',
+        source: 'upgrade.warding_lore',
+        stat: 'damage',
+        amount: -2,
+      },
+      name,
+    );
+    expect(neg.text).toContain('loses 2 damage');
+
+    const rem = describeEvent(
+      {
+        type: 'statusRemoved',
+        turn: 4,
+        actor: 2,
+        status: 'status.poisoned',
+        source: 'ability.mend',
+      },
+      name,
+    );
+    expect(rem.text).toContain('Mend');
+  });
+});

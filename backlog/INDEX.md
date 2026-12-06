@@ -6,10 +6,11 @@
 
 **Assigned to Gemini (Antigravity), one at a time, in this order** (Nate, 2026-12-05, the rest-of-M4 plan). Gemini writes each item's spec for Nate to approve, then builds it; each item has a Seams section:
 1. ETH-209 ground zones (done, merged in #174)
-2. ETH-219 ground zone follow-ups from the ETH-209 review (pending review)
+2. ETH-219 ground zone follow-ups from the ETH-209 review (done)
 3. ETH-200 Vanguard talent trees (after ETH-217, ETH-218 and ETH-219)
-4. ETH-221 Runeward class and talent trees (Wave 3, M4 melee ward-tank spellcaster)
-5. ETH-173 Call Back, the Lorekeeper's revival capstone (after ETH-203)
+4. ETH-220 M4 review fixes for ETH-218, ETH-038 and ETH-214 (done)
+5. ETH-221 Runeward class and talent trees (Wave 3, M4 melee ward-tank spellcaster; pending review)
+6. ETH-173 Call Back, the Lorekeeper's revival capstone (after ETH-203)
 
 **Claude's lanes** (two Sonnet items at a time), in waves:
 1. ETH-212 review fixes and ETH-217 recruit builds
@@ -225,6 +226,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-217](characters/ETH-217-recruit-talent-builds.md) | Talent builds without class defaults - a new slot starts blank and keeps its build, random recruits roll one | characters | M4 | P2 | done | M |
 | [ETH-218](characters/ETH-218-talent-mechanics.md) | Talent mechanics: conditional modifiers, self would-fall, kill hooks that cut cooldowns, and status removal | characters | M4 | P2 | done | M |
 | [ETH-219](combat-items/ETH-219-ground-zone-followups.md) | Ground zone follow-ups: faster tile targeting, no friendly fire, smarter zone seeking | combat-items | M4 | P2 | done | M |
+| [ETH-220](ETH-220-m4-merged-pr-review-fixes.md) | M4 review fixes: ETH-218 talent mechanics, ETH-038 class fit and ETH-214 stuck behind fighters | none | M4 | P2 | done | M |
 | [ETH-221](characters/ETH-221-runeward-class-and-trees.md) | "The Runeward: melee ward-tank spellcaster class and its three talent trees (Aegis, Sigilcraft, Spellblade)" | characters | M4 | P2 | pending-review | M |
 | [ETH-041](bestiary/ETH-041-named-uniques.md) | Named uniques and bosses | bestiary | M5 | P2 | idea | M |
 | [ETH-042](bestiary/ETH-042-monster-families-floor-themes.md) | Monster families and floor themes | bestiary | M5 | P2 | idea | M |
