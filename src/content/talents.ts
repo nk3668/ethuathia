@@ -82,6 +82,11 @@ export type TalentGrant =
   | { readonly kind: 'ability'; readonly ability: string }
   /** Unlocks a tactic option for the adventurer who holds the node (ETH-038). See `tacticFit.ts`. */
   | { readonly kind: 'tactic'; readonly tactic: string }
+  /**
+   * A node whose effect is a stat provider in `src/sim/stats` (it reads the held rank itself), so it carries no modifier.
+   * `text` is the per-rank wording shown in the Codex and Prepare ("+10% speed with no foe in sight").
+   */
+  | { readonly kind: 'provider'; readonly provider: string; readonly text: string }
   | AbilityModGrant;
 
 export interface TalentDef extends Def {
@@ -218,6 +223,11 @@ const talentGrantSchema: z.ZodType<TalentGrant> = z
       kind: z.literal('tactic'),
       tactic: idSchema('tactic'),
     }),
+    z.strictObject({
+      kind: z.literal('provider'),
+      provider: z.string().regex(/^stats.[a-z][a-z0-9_]*$/, 'must be a stat provider id such as "stats.trailwise"'),
+      text: z.string().trim().min(8, 'must say what one rank does'),
+    }),
     abilityModObjectSchema,
   ])
   .refine((g) => g.kind !== 'abilityMod' || hasAbilityModField(g), 'abilityMod must modify at least one ability value');
@@ -260,6 +270,7 @@ function talentRefs(def: TalentDef): ContentRef[] {
     if (grant.kind === 'bundle') refs.push(...bundleRefs(`grants[${i}].bundle`, grant.bundle));
     else if (grant.kind === 'ability') refs.push({ path: `grants[${i}].ability`, kind: 'ability', id: grant.ability });
     else if (grant.kind === 'tactic') refs.push({ path: `grants[${i}].tactic`, kind: 'tactic', id: grant.tactic });
+    else if (grant.kind === 'provider') return;
     else {
       grant.abilities.forEach((id, j) => refs.push({ path: `grants[${i}].abilities[${j}]`, kind: 'ability', id }));
       if (grant.addEffects !== undefined) refs.push(...effectRefs(`grants[${i}].addEffects`, grant.addEffects.map((a) => a.effect)));

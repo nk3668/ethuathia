@@ -202,6 +202,12 @@ describe('log text', () => {
     expect(describeEvent(surgedMany, () => '').text).toBe('3 deep creatures surge onto floor 2.');
   });
 
+  it('words stairsRevealed with the talent that showed them (ETH-201)', () => {
+    const e = { type: 'stairsRevealed' as const, turn: 3, actor: 1, floor: 'd2', pos: { x: 7, y: 1 }, source: 'talent.outrider_lay_of_the_land' };
+    expect(FLOORS_LOG_TEXT.stairsRevealed.category).toBe('discovery');
+    expect(describeEvent(e, () => 'Rid').text).toBe('Rid marks the way down (Lay of the Land).');
+  });
+
   it('words corpseConsumed and potionIneffective without leaking secrets (ETH-179)', () => {
     const at = { turn: 5, floor: 'd1', pos: { x: 2, y: 2 } };
     const consumed = describeEvent(

@@ -42,8 +42,8 @@ export const TALENT_OUTRIDER_FAR_SIGHT = defineTalent({
 export const TALENT_OUTRIDER_TRAILWISE = defineTalent({
   id: 'talent.outrider_trailwise', name: 'Trailwise', kind: 'passive', hint: HINT, tags: ['scouting'], tree, row: 2, column: 0, maxRank: 3,
   description: 'While no foe is in sight, the Outrider moves 10% faster per rank.',
-  // The speed itself is the `stats.trailwise` provider (src/sim/stats/talents.ts); the node only has to be held.
-  grants: [{ kind: 'bundle', bundle: { modifiers: [{ stat: 'speed', op: 'add', value: 0 }] } }],
+  // The speed itself is the `stats.trailwise` provider (src/sim/stats/talents.ts), which reads the held rank.
+  grants: [{ kind: 'provider', provider: 'stats.trailwise', text: '+10% speed with no foe in sight' }],
 });
 export const TALENT_OUTRIDER_FLEET_RECOVERY = defineTalent({
   id: 'talent.outrider_fleet_recovery', name: 'Fleet Recovery', kind: 'upgrade', hint: HINT, tags: ['escape'], tree, row: 2, column: 1, maxRank: 2,

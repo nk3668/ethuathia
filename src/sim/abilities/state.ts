@@ -47,7 +47,7 @@ export interface ResolvedAbility {
   extraEffects: AbilityEffect[];
 }
 
-export function resolveAbility(_state: RunState, caster: ActorEntity, def: AbilityDef): ResolvedAbility {
+export function resolveAbility(state: RunState, caster: ActorEntity, def: AbilityDef): ResolvedAbility {
   let rangeAdd = 0;
   let radiusAdd = 0;
   let cooldownAdd = 0;
@@ -96,7 +96,7 @@ export function resolveAbility(_state: RunState, caster: ActorEntity, def: Abili
     }
   }
 
-  const baseRange = def.range === 'weapon' ? weaponRangeOf(_state, caster) : (def.range ?? 0);
+  const baseRange = def.range === 'weapon' ? weaponRangeOf(state, caster) : (def.range ?? 0);
   const range =
     def.range === undefined ? 0 : def.range === 'weapon' && baseRange === 0 ? 0 : Math.max(0, baseRange + rangeAdd);
   const radius = def.radius === undefined && radiusAdd === 0 ? 0 : Math.max(0, (def.radius ?? 0) + radiusAdd);

@@ -138,6 +138,9 @@ export function checkTalentNodes(defs: readonly TalentDef[]): string[] {
       if (grant.radiusByRank !== undefined && grant.radiusByRank.length !== max) {
         problems.push(`${label(def)}: grants[${i}].radiusByRank length ${grant.radiusByRank.length} must match maxRank ${max}`);
       }
+      if (grant.cooldownByRank !== undefined && grant.cooldownByRank.length !== max) {
+        problems.push(`${label(def)}: grants[${i}].cooldownByRank length ${grant.cooldownByRank.length} must match maxRank ${max}`);
+      }
       if (grant.effectTurnsByRank !== undefined && grant.effectTurnsByRank.length !== max) {
         problems.push(`${label(def)}: grants[${i}].effectTurnsByRank length ${grant.effectTurnsByRank.length} must match maxRank ${max}`);
       }

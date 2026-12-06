@@ -17,7 +17,7 @@ import { stairsOn } from './dungeon';
 export const TRIGGER_FLOOR_ENTERED: TriggerKindDef = {
   id: 'trigger.floor_entered',
   name: 'Floor entered',
-  description: 'When the holder arrives on a floor by the stairs, after it has arrived.',
+  description: 'When the holder arrives on a floor, by the stairs or at the start of the run, after it has arrived.',
   tags: [],
 };
 

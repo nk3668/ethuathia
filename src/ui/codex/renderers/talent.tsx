@@ -21,6 +21,7 @@ function abilityModText(grant: AbilityModGrant): string {
   if (grant.rangeAdd !== undefined) parts.push(`Range ${signed(grant.rangeAdd)}`);
   if (grant.radiusAdd !== undefined) parts.push(`Radius ${signed(grant.radiusAdd)}`);
   if (grant.radiusByRank !== undefined) parts.push(`Radius [${grant.radiusByRank.map((n) => signed(n)).join(' / ')}]`);
+  if (grant.cooldownByRank !== undefined) parts.push(`Cooldown [${grant.cooldownByRank.map((n) => signed(n)).join(' / ')}]`);
   if (grant.cooldownAdd !== undefined) parts.push(`Cooldown ${signed(grant.cooldownAdd)}`);
   if (grant.cooldownPct !== undefined) parts.push(`Cooldown ${signed(grant.cooldownPct, '%')}`);
   if (grant.mpAdd !== undefined) parts.push(`MP ${signed(grant.mpAdd)}`);
@@ -53,6 +54,8 @@ export function grantText(grant: TalentGrant): string {
       const name = TACTICS.has(grant.tactic) ? TACTICS.get(grant.tactic).name : grant.tactic;
       return `Unlocks tactic: ${name}`;
     }
+    case 'provider':
+      return grant.text;
     case 'abilityMod':
       return abilityModText(grant);
   }

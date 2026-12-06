@@ -24,12 +24,12 @@ Nate (2026-12-04): several abilities per class, unlocked through talents, each t
 - **Skirmisher:** mobility: an escape roll, a hamstring that slows
 
 ## Acceptance criteria
-- [ ] Design reviewed by Nate before building (spec gate), on the M4 class design page ([`docs/design/m4-classes.html`](../../docs/design/m4-classes.html)): every node, ability, number and capstone
-- [ ] Three trees with about 80 points between them. Each tree has 3–4 abilities built on the ability engine (ETH-037) and statuses (ETH-199), plus passive nodes (some with ranks) and a capstone
-- [ ] Every ability declares its ability tags and a use-when condition, so tactics and the baseline AI use it with no new AI code
-- [ ] No default build (Stage 2 decision, Nate 2026-12-05): roster adventurers start blank and random recruits roll their build (ETH-217). Check that the class's default tactics (ETH-038) suit at least one of its trees
-- [ ] Codex, tooltip and log text for every node and ability
-- [ ] Sim tests with a fixed seed for each ability's use-when condition. T0 identity check with the trees unowned, plus a smoke run with random 40-point builds (ETH-217's harness flag)
+- [x] Design reviewed by Nate before building (spec gate), on the M4 class design page ([`docs/design/m4-classes.html`](../../docs/design/m4-classes.html)): every node, ability, number and capstone
+- [x] Three trees with about 80 points between them. Each tree has 3–4 abilities built on the ability engine (ETH-037) and statuses (ETH-199), plus passive nodes (some with ranks) and a capstone
+- [x] Every ability declares its ability tags and a use-when condition, so tactics and the baseline AI use it with no new AI code
+- [x] No default build (Stage 2 decision, Nate 2026-12-05): roster adventurers start blank and random recruits roll their build (ETH-217). Check that the class's default tactics (ETH-038) suit at least one of its trees
+- [x] Codex, tooltip and log text for every node and ability
+- [x] Sim tests with a fixed seed for each ability's use-when condition. T0 identity check with the trees unowned, plus a smoke run with random 40-point builds (ETH-217's harness flag)
 
 ## Notes
 - Balance waits for the M4 capstone (ETH-146).
