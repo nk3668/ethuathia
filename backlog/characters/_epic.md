@@ -38,6 +38,7 @@ Nate (2026-11-24): leave room in the town trees for future classes and races; no
 | Tinker (traps and gadgets) | class | Smithy | placeholder |
 | Hexer (curses) | class | Library | placeholder |
 | Mistcaller (heals over time, fire and water) | class | Guild Hall or Library (settle in ETH-198) | planned for M4 (ETH-198, trees ETH-204) |
+| Runeward (melee ward-tank spellcaster) | class | Guild Hall | in progress (ETH-221) |
 | ~~Mender (healer, can raise the fallen)~~ | class | Temple | dropped 2026-12-04: resurrection is the Lorekeeper's healing-tree capstone (ETH-173) |
 | Wayfinder (ranged tracker) | class | Cartographer | placeholder |
 | Gravecaller (calls on the dead) | class | Ossuary | placeholder |
@@ -80,3 +81,4 @@ Nate (2026-11-24): leave room in the town trees for future classes and races; no
 - [ ] [ETH-206 Ability bar on the party card, and casting and throwing while possessed](ETH-206-ability-bar-possessed-casting.md)
 - [x] [ETH-217 Talent builds without class defaults - a new slot starts blank and keeps its build, random recruits roll one](ETH-217-recruit-talent-builds.md)
 - [ ] [ETH-218 Talent mechanics: conditional modifiers, self would-fall, kill hooks that cut cooldowns, and status removal](ETH-218-talent-mechanics.md)
+- [ ] [ETH-221 The Runeward: melee ward-tank spellcaster class and its three talent trees (Aegis, Sigilcraft, Spellblade)](ETH-221-runeward-class-and-trees.md)

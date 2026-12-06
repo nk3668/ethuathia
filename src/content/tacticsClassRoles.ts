@@ -81,3 +81,22 @@ export const ROLE_WARDEN = defineTactic({
   requires: { classes: ['class.lorekeeper'] },
   favors: [{ classes: ['class.lorekeeper'], bonus: [{ stat: 'mp', op: 'add', value: 2 }] }],
 });
+
+/** Runeward: Tank, and locks down the biggest threat it can reach with control. */
+export const ROLE_AEGIS = defineTactic({
+  id: 'tactic.aegis',
+  name: 'Aegis',
+  description:
+    'A Tank that pairs the shield wall with wardcraft: steps up between an ally and the enemy as Tank does, then uses the best thing it has that ' +
+    'controls on the most dangerous foe in reach that is not already stunned or Steadied, before ordinary blows. ' +
+    'With nothing that controls it says so in the log and fights as a Tank would. Runeward only.',
+  hint: 'Stands in the breach and seals the worst threat before it swings.',
+  tags: [],
+  axis: 'role',
+  rows: [
+    ...(ROLE_TANK.rows ?? []),
+    { condition: { id: 'cond.control_ready' }, action: { id: 'act.disable_foe', params: { tag: 'control' } } },
+  ],
+  requires: { classes: ['class.runeward'] },
+  favors: [{ classes: ['class.runeward'], bonus: [{ stat: 'mp', op: 'add', value: 2 }] }],
+});

@@ -19,7 +19,7 @@ import type { ContentKind } from './kind';
 import { defShape } from './schema';
 import { fitChecker } from './tacticFit';
 import { FOCUS_WEAKEST, NEUTRAL_PICKS, picksProblems, picksRefs, picksSchema, RANGE_BACK_LINE, RANGE_FRONT_LINE } from './tactics';
-import { ROLE_BERSERKER, ROLE_BULWARK, ROLE_SKIRMISHER, ROLE_WARDEN } from './tacticsClassRoles';
+import { ROLE_AEGIS, ROLE_BERSERKER, ROLE_BULWARK, ROLE_SKIRMISHER, ROLE_WARDEN } from './tacticsClassRoles';
 import { FOCUS_CASTERS, FOCUS_PROTECT_ALLIES } from './tacticsRoles';
 import type { AdventurerPicks } from './tactics';
 
@@ -417,4 +417,28 @@ export const CLASS_REAVER = defineClass({
   // Seeks the fight, since each kill heals it (ETH-038). It was the control group of the tactics defaults (ETH-193).
   tactics: { role: ROLE_BERSERKER.id, range: RANGE_FRONT_LINE.id, focus: FOCUS_WEAKEST.id, habits: [] },
   abilities: ['ability.blood_tithe'],
+});
+
+export const CLASS_RUNEWARD = defineClass({
+  id: 'class.runeward',
+  name: 'Runeward',
+  description:
+    'A scholar-guardian trained to hold the line with staff, buckler, and etched barriers. Less heavy-handed than a Vanguard, ' +
+    'a Runeward turns blows with Runic Ward and patches its own hurts with Siphon Mend while stepping between allies and danger.',
+  hint: 'Holds the door with ashwood, shield, and a shell of drawn runes.',
+  tags: ['scholar', 'ward'],
+  attributes: { brawn: 5, finesse: 8, wits: 12, grit: 11 },
+  growth: {
+    brawn: { min: 1, max: 1, chance: 0.25 },
+    finesse: { min: 1, max: 1, chance: 0.5 },
+    wits: { min: 1, max: 2 },
+    grit: { min: 0, max: 2 },
+  },
+  proficiencies: ['staff', 'blunt', 'shield', 'light', 'medium'],
+  kit: ['item.ashwood_staff', 'item.round_shield'],
+  kitUpgrade: { weapon: 'item.runed_stave', defense: 'item.sigil_buckler' },
+  trinket: 'item.wardstone_band',
+  stamp: 'warding',
+  tactics: { role: ROLE_AEGIS.id, range: RANGE_FRONT_LINE.id, focus: FOCUS_PROTECT_ALLIES.id, habits: [] },
+  abilities: ['ability.runic_ward', 'ability.siphon_mend'],
 });

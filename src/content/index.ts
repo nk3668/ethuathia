@@ -6,7 +6,7 @@ export * from './abilityTags';
 export * from './abilities';
 export * from './classAbilities';
 export * from './attributes';
-export { CLASS_KIND, classTactics, CLASS_LOREKEEPER, CLASS_OUTRIDER, CLASS_REAVER, CLASS_VANGUARD, CLASSES, defineClass, expectedGrowth, kitPieceIds, MAX_GROWTH_RATE, proficiencyProblems, smithyKitProblems, suppliesProblems, untrainedLootProblems } from './classes';
+export { CLASS_KIND, classTactics, CLASS_LOREKEEPER, CLASS_OUTRIDER, CLASS_REAVER, CLASS_RUNEWARD, CLASS_VANGUARD, CLASSES, defineClass, expectedGrowth, kitPieceIds, MAX_GROWTH_RATE, proficiencyProblems, smithyKitProblems, suppliesProblems, untrainedLootProblems } from './classes';
 export type { AttributeGrowth, ClassDef, GrowthRoll } from './classes';
 export {
   CORPSE_DECAY_TURNS,
@@ -64,6 +64,8 @@ export * from './talentBuild';
 export * from './talentRoll';
 export * from './vanguardSampleAbilities';
 export * from './vanguardSampleTalents';
+export * from './runewardAbilities';
+export * from './runewardTalents';
 export * from './stances';
 export * from './loadouts';
 export * from './upgrades';
