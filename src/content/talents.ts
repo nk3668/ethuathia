@@ -9,8 +9,10 @@
 import { z } from 'zod';
 import { Registry } from '../core';
 import type { Def } from '../core';
-import type { Bundle } from './bundles';
-import { bundleRefs, bundleSchema } from './bundles';
+import { abilityScaleSchema } from './abilities';
+import type { AbilityScale } from './abilities';
+import type { Bundle, Effect } from './bundles';
+import { bundleRefs, bundleSchema, effectRefs, effectSchema } from './bundles';
 import type { ContentKind, ContentRef } from './kind';
 import { defShape, idSchema, positiveInt } from './schema';
 import { checkTalentNodes, checkTalentTrees } from './talentChecks';
@@ -38,6 +40,17 @@ export interface TalentTreeDef extends Def {
   readonly order: 0 | 1 | 2;
 }
 
+/**
+ * An effect a talent adds to an ability (ETH-203): a status or a ward, run on the same affected set
+ * as the ability's own effects (`to: 'other'` on each member, `to: 'self'` on the caster). With
+ * `perRank`, its `turns` are multiplied by the rank held; otherwise it is added once.
+ */
+export interface AbilityModEffect {
+  readonly effect: Extract<Effect, { kind: 'applyStatus' | 'ward' }>;
+  readonly scale?: AbilityScale;
+  readonly perRank?: true;
+}
+
 export interface AbilityModGrant {
   readonly kind: 'abilityMod';
   readonly abilities: readonly string[];
@@ -56,8 +69,12 @@ export interface AbilityModGrant {
   readonly effectTurnsAdd?: number;
   readonly effectTurnsByRank?: readonly number[];
   readonly statusPotencyAdd?: number;
+  /** With `statusPotencyAdd`: only these statuses gain the potency (ETH-203). Left out: every status the ability applies. */
+  readonly potencyStatuses?: readonly string[];
   /** Each kill by the holder takes this many turns off these abilities' running cooldowns, per rank (ETH-218). */
   readonly cutOnKill?: number;
+  /** Effects added to these abilities for the holder (ETH-203). */
+  readonly addEffects?: readonly AbilityModEffect[];
 }
 
 export type TalentGrant =
@@ -77,6 +94,12 @@ export interface TalentDef extends Def {
   readonly maxRank?: number;
   readonly exclusiveGroup?: string;
   readonly requires?: readonly string[];
+  /**
+   * A placeholder node that can't be bought yet (ETH-203): the text says why ("Arrives with ETH-173").
+   * It has no grants, never counts as spendable (not in builds, recruit rolls, `fullTreeBuild`), and
+   * the item that builds it removes this field and adds the grants.
+   */
+  readonly locked?: string;
   readonly grants: readonly TalentGrant[];
 }
 
@@ -146,6 +169,7 @@ const ABILITY_MOD_VALUE_KEYS = [
   'effectTurnsByRank',
   'statusPotencyAdd',
   'cutOnKill',
+  'addEffects',
 ] as const;
 
 function hasAbilityModField(grant: AbilityModGrant): boolean {
@@ -170,7 +194,18 @@ const abilityModObjectSchema = z.strictObject({
   effectTurnsAdd: signedInt.optional(),
   effectTurnsByRank: z.array(signedInt).min(1).optional(),
   statusPotencyAdd: finiteNumber.optional(),
+  potencyStatuses: z.array(z.string().min(1)).min(1, 'must name at least one status').optional(),
   cutOnKill: positiveInt.optional(),
+  addEffects: z
+    .array(
+      z.strictObject({
+        effect: effectSchema.refine((e) => e.kind === 'applyStatus' || e.kind === 'ward', 'an added effect must be applyStatus or ward'),
+        scale: abilityScaleSchema.optional(),
+        perRank: z.literal(true).optional(),
+      }),
+    )
+    .min(1, 'must add at least one effect')
+    .optional(),
 });
 
 const talentGrantSchema: z.ZodType<TalentGrant> = z
@@ -190,7 +225,8 @@ const talentGrantSchema: z.ZodType<TalentGrant> = z
     }),
     abilityModObjectSchema,
   ])
-  .refine((g) => g.kind !== 'abilityMod' || hasAbilityModField(g), 'abilityMod must modify at least one ability value');
+  .refine((g) => g.kind !== 'abilityMod' || hasAbilityModField(g), 'abilityMod must modify at least one ability value')
+  .refine((g) => g.kind !== 'abilityMod' || g.potencyStatuses === undefined || g.statusPotencyAdd !== undefined, 'potencyStatuses needs statusPotencyAdd');
 
 export const talentTreeSchema: z.ZodType<TalentTreeDef> = z.strictObject({
   ...defShape('talent_tree'),
@@ -198,7 +234,8 @@ export const talentTreeSchema: z.ZodType<TalentTreeDef> = z.strictObject({
   order: z.union([z.literal(0), z.literal(1), z.literal(2)]),
 });
 
-export const talentSchema: z.ZodType<TalentDef> = z.strictObject({
+export const talentSchema: z.ZodType<TalentDef> = z
+  .strictObject({
   ...defShape('talent'),
   hint: z.string().trim().min(1, 'must not be empty'),
   tree: idSchema('talent_tree'),
@@ -208,8 +245,13 @@ export const talentSchema: z.ZodType<TalentDef> = z.strictObject({
   maxRank: positiveInt.max(MAX_TALENT_RANKS, `must be at most ${MAX_TALENT_RANKS}`).optional(),
   exclusiveGroup: groupSchema.optional(),
   requires: z.array(idSchema('talent')).optional(),
-  grants: z.array(talentGrantSchema).min(1, 'must grant something'),
-});
+  locked: z.string().trim().min(1, 'must not be empty').optional(),
+  grants: z.array(talentGrantSchema),
+  })
+  .refine((t) => (t.locked === undefined ? t.grants.length > 0 : t.grants.length === 0), {
+    message: 'must grant something, unless it is a locked placeholder (which grants nothing)',
+    path: ['grants'],
+  });
 
 /** Tree-wide structural checks across `TalentDef` definitions. */
 export function checkTalents(defs: readonly TalentDef[]): string[] {
@@ -230,7 +272,11 @@ function talentRefs(def: TalentDef): ContentRef[] {
     if (grant.kind === 'bundle') refs.push(...bundleRefs(`grants[${i}].bundle`, grant.bundle));
     else if (grant.kind === 'ability') refs.push({ path: `grants[${i}].ability`, kind: 'ability', id: grant.ability });
     else if (grant.kind === 'tactic') refs.push({ path: `grants[${i}].tactic`, kind: 'tactic', id: grant.tactic });
-    else grant.abilities.forEach((id, j) => refs.push({ path: `grants[${i}].abilities[${j}]`, kind: 'ability', id }));
+    else {
+      grant.potencyStatuses?.forEach((id, j) => refs.push({ path: `grants[${i}].potencyStatuses[${j}]`, kind: 'status', id }));
+      grant.abilities.forEach((id, j) => refs.push({ path: `grants[${i}].abilities[${j}]`, kind: 'ability', id }));
+      if (grant.addEffects !== undefined) refs.push(...effectRefs(`grants[${i}].addEffects`, grant.addEffects.map((a) => a.effect)));
+    }
   });
   return refs;
 }

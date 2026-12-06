@@ -2,7 +2,7 @@
 import { ABILITIES, CLASSES, TACTICS, TALENT_TREES, TALENTS, talentMaxRank, talentRowGate } from '../../../content';
 import type { AbilityModGrant, TalentDef, TalentGrant, TalentNodeKind } from '../../../content';
 import { defineCodexRenderer } from '../types';
-import { bundleText } from './status';
+import { bundleText, effectText } from './status';
 
 const KIND_LABEL: Readonly<Record<TalentNodeKind, string>> = {
   ability: 'Ability',
@@ -34,6 +34,7 @@ function abilityModText(grant: AbilityModGrant): string {
   if (grant.effectTurnsByRank !== undefined) parts.push(`Duration [${grant.effectTurnsByRank.map((n) => signed(n, 't')).join(' / ')}]`);
   if (grant.statusPotencyAdd !== undefined) parts.push(`Potency ${signed(grant.statusPotencyAdd)}`);
   if (grant.cutOnKill !== undefined) parts.push(`Each kill takes ${grant.cutOnKill} off the cooldown`);
+  for (const add of grant.addEffects ?? []) parts.push(`Also ${effectText(add.effect)}${add.perRank === true ? ' (turns per rank)' : ''}`);
   return `${targets}: ${parts.join(', ')}`;
 }
 
@@ -101,7 +102,8 @@ export default defineCodexRenderer({
         ? []
         : [{ label: 'Requires', value: reqs.map((id) => (TALENTS.has(id) ? TALENTS.get(id).name : id)).join(', '), hint: 'Prerequisite talents needed first.', key: true }]),
       ...(peers === undefined ? [] : [{ label: 'Pick one with', value: peers, hint: 'Only one talent in a pick-one group can be active at a time.', key: true }]),
-      { label: 'Effect per rank', value: def.grants.map(grantText).join('; '), hint: 'Ranked talents apply each grant once per rank spent.', key: true },
+      ...(def.locked === undefined ? [] : [{ label: 'Locked', value: def.locked, hint: 'This node is in the tree but cannot be bought yet.', key: true }]),
+      { label: 'Effect per rank', value: def.grants.length === 0 ? 'Nothing yet.' : def.grants.map(grantText).join('; '), hint: 'Ranked talents apply each grant once per rank spent.', key: true },
     ];
   },
 });

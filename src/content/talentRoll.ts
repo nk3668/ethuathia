@@ -76,7 +76,8 @@ export function fullTreeBuild(classId: string, rng: Rng, treeId?: string): Recor
   const trees = classTalentTrees(classId);
   const tree = treeId === undefined ? (trees.length === 0 ? undefined : rng.pick(trees)) : trees.find((t) => t.id === treeId);
   if (tree === undefined) throw new RangeError(`No talent tree for class "${classId}"${treeId === undefined ? '' : ` named "${treeId}"`}`);
-  const nodes = treeTalents(tree.id);
+  // A locked placeholder (ETH-203) is not part of a full tree.
+  const nodes = treeTalents(tree.id).filter((n) => n.locked === undefined);
   const groups = new Map<string, TalentDef[]>();
   for (const n of nodes) if (n.exclusiveGroup !== undefined) groups.set(n.exclusiveGroup, [...(groups.get(n.exclusiveGroup) ?? []), n]);
   const dropped = new Set<string>();

@@ -64,6 +64,7 @@ const STAT_NAMES: Readonly<Record<string, string>> = {
   speed: 'speed',
   sight: 'sight',
   carry: 'carry',
+  mpRecovery: 'MP recovery in a fight (turns)',
   identify: 'identify chance (%)',
   statusResist: 'status resistance (%)',
   trapSpot: 'trap spotting (%)',
