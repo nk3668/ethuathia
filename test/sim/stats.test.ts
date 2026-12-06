@@ -200,6 +200,7 @@ describe('getStat', () => {
       'stats.statuses',
       'stats.run',
       'stats.talents',
+      'stats.fit',
       'combat.innate',
       'combat.templates',
       'items.equipped',
@@ -474,6 +475,15 @@ describe('exhaustive Effect potency contract (ETH-131)', () => {
         expect(hero.stats?.statuses, `ward @ ${potency}`).toEqual([
           { status: 'status.warded', remaining: 8, potency: 1, shield: expected },
         ]);
+      }
+    },
+    removeStatus: () => {
+      for (const potency of [0.5, 1, 1.5]) {
+        const { state, hero, emit } = setup();
+        applyStatus(state, hero, 'status.burning', 5, emit);
+        applyStatus(state, hero, 'status.hasted', 5, emit);
+        runEffect({ state, emit, self: hero.id, source: 'test', potency }, { kind: 'removeStatus', which: 'harmful' });
+        expect(hero.stats?.statuses.map((s) => s.status), `removeStatus @ ${potency}`).toEqual(['status.hasted']);
       }
     },
     createZone: () => {

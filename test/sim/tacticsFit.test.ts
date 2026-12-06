@@ -1,0 +1,414 @@
+/**
+ * Class fit for tactics (ETH-038): class-only options (`requires`), talent-gated options (a talent's
+ * `{ kind: 'tactic' }` grant), good-fit bonuses (`favors`), where each is enforced, and the four
+ * class roles at work (Bulwark, Skirmisher, Berserker, Warden) on a hand-built hall with a fixed seed.
+ */
+import { describe, expect, it } from 'vitest';
+import {
+  CLASS_KIND,
+  CLASS_VANGUARD,
+  CLASSES,
+  defineTactic,
+  defineTalent,
+  fitChecker,
+  picksProblems,
+  TACTICS,
+  tacticFitContentProblems,
+  tacticFitProblem,
+  TALENTS,
+  TREE_VANGUARD_BULWARK,
+} from '../../src/content';
+import {
+  applyAdventurerBuild,
+  applyPartyLoadout,
+  formatSkippedOptions,
+  mergeAppliedSlotPicks,
+  newProfile,
+  playablePicks,
+} from '../../src/meta';
+import {
+  checkGame,
+  checkInvariants,
+  chooseRule,
+  createRun,
+  defaultPicks,
+  getEntity,
+  getFloor,
+  getMemory,
+  moveEntity,
+  spawnMonster,
+  step,
+} from '../../src/sim';
+import type { ActorEntity, AdventurerConfig, AiActor, EntityId, RunState } from '../../src/sim';
+import { getStat } from '../../src/sim/stats/getStat';
+
+const WIDTH = 40;
+const wall = '#'.repeat(WIDTH);
+const HALL = [wall, `#@${'.'.repeat(WIDTH - 3)}#`, `#${'.'.repeat(WIDTH - 2)}#`, wall];
+const RAT = 'monster.gloam_rat';
+const GNAWER = 'monster.bone_gnawer';
+
+const BERSERKER = 'tactic.berserker';
+const BULWARK = 'tactic.bulwark';
+const SKIRMISHER = 'tactic.skirmisher';
+const WARDEN = 'tactic.warden';
+
+// A test-only talent-gated role and the test-only talent that grants it (the tree items add real ones, ETH-200 to ETH-204).
+const GATED = defineTactic({
+  id: 'tactic.test_talent_role',
+  name: 'Test Stand',
+  description: 'A test-only role granted by a talent.',
+  hint: 'Test only.',
+  tags: [],
+  axis: 'role',
+  rows: [{ condition: { id: 'cond.ally_ahead' }, action: { id: 'act.guard_front' } }],
+});
+const GATE_TALENT = defineTalent({
+  id: 'talent.test_role_gate',
+  name: 'Test Gate',
+  description: 'Test only: grants the Test Stand role.',
+  hint: 'Test only.',
+  tags: [],
+  tree: TREE_VANGUARD_BULWARK.id,
+  kind: 'upgrade',
+  row: 1,
+  column: 9,
+  grants: [{ kind: 'tactic', tactic: GATED.id }],
+});
+
+const member = (name: string, classId: string, tactics: AdventurerConfig['tactics'] = {}, more: Partial<AdventurerConfig> = {}): AdventurerConfig => ({
+  name,
+  classId,
+  raceId: 'race.human',
+  tactics,
+  ...more,
+});
+
+function party(...members: AdventurerConfig[]): { state: RunState; actors: AiActor[] } {
+  const state = createRun({ party: members, floorText: HALL, depth: 1, monsters: false }, 1);
+  const terrain = getFloor(state, 'd1').terrain.cells;
+  const memory = getMemory(state, 'd1').terrain.cells;
+  for (let i = 0; i < terrain.length; i++) memory[i] = (terrain[i] as number) + 1;
+  return { state, actors: state.party.map((id) => getEntity(state, id as EntityId) as AiActor) };
+}
+
+const at = (state: RunState, who: ActorEntity, x: number, y: number) => moveEntity(state, who.id, 'd1', { x, y });
+const foe = (state: RunState, def: string, x: number, y: number): ActorEntity => spawnMonster(state, def, 'd1', { x, y }) as AiActor;
+const hurtTo = (e: ActorEntity, hp: number) => {
+  e.actor.hp = hp;
+};
+
+describe('class-only options', () => {
+  it('has one class-only role per class, free of any Library node, and the class default uses it', () => {
+    expect(checkGame()).toEqual([]);
+    for (const [id, role] of [
+      ['class.vanguard', BULWARK],
+      ['class.outrider', SKIRMISHER],
+      ['class.reaver', BERSERKER],
+      ['class.lorekeeper', WARDEN],
+    ] as const) {
+      expect(TACTICS.get(role).requires?.classes).toEqual([id]);
+      expect(defaultPicks(id).role).toBe(role);
+      expect(picksProblems(defaultPicks(id), undefined, undefined, fitChecker({ classId: id, talents: {} }))).toEqual([]);
+    }
+    expect(tacticFitContentProblems(CLASSES.all())).toEqual([]);
+  });
+
+  it('may have several per class, and the content check wants at least one', () => {
+    expect(tacticFitContentProblems([{ id: 'class.nobody' }])).toEqual(['class "class.nobody": has no class-only tactic option']);
+  });
+
+  it('names who may take an option, class first', () => {
+    const berserker = TACTICS.get(BERSERKER);
+    expect(tacticFitProblem(berserker, { classId: 'class.reaver' })).toBeNull();
+    expect(tacticFitProblem(berserker, { classId: 'class.vanguard' })).toMatchObject({ reason: 'wrongClass', label: 'Reaver only', text: 'Berserker is for the Reaver only.' });
+    expect(tacticFitProblem(TACTICS.get('tactic.tank'), { classId: 'class.reaver' })).toBeNull();
+  });
+
+  it('is refused by createRun and setTactics for another class, and changes nothing', () => {
+    expect(() => createRun({ party: [member('Van', 'class.vanguard', { role: BERSERKER })], floorText: HALL, depth: 1, monsters: false }, 1)).toThrow('Berserker is for the Reaver only');
+    const { state, actors } = party(member('Van', 'class.vanguard'));
+    const van = actors[0] as AiActor;
+    const before = JSON.stringify(van.ai.tactics);
+    step(state, [{ type: 'setTactics', actor: van.id, role: BERSERKER }]);
+    expect(JSON.stringify(van.ai.tactics)).toBe(before);
+    step(state, [{ type: 'setTactics', actor: van.id, role: 'tactic.tank' }]);
+    expect(van.ai.tactics?.role).toBe('tactic.tank');
+    expect(checkInvariants(state)).toEqual([]);
+  });
+
+  it('is flagged by the invariant if a stored pick names another class option', () => {
+    const { state, actors } = party(member('Van', 'class.vanguard'));
+    (actors[0] as AiActor).ai.tactics = { ...((actors[0] as AiActor).ai.tactics as NonNullable<AiActor['ai']['tactics']>), role: BERSERKER };
+    expect(checkInvariants(state).join('\n')).toContain('Berserker is for the Reaver only');
+  });
+});
+
+describe('class-only options in loadouts, saved builds and class changes', () => {
+  const profile = newProfile();
+  const build = { role: BERSERKER, range: 'tactic.front_line', focus: 'tactic.weakest', habits: [] as string[] };
+
+  it('drops the pick with a note for another class, and keeps it for its own', () => {
+    const wrong = applyAdventurerBuild(profile, build, { classId: 'class.vanguard' });
+    expect(wrong.picks.role).toBeUndefined();
+    expect(wrong.skipped).toEqual([expect.objectContaining({ axis: 'role', id: BERSERKER, reason: 'wrongClass', fitLabel: 'Reaver only' })]);
+    expect(formatSkippedOptions(wrong.skipped)).toBe('Berserker (Reaver only)');
+    expect(applyAdventurerBuild(profile, build, { classId: 'class.reaver' })).toMatchObject({ picks: { role: BERSERKER }, skipped: [] });
+  });
+
+  it('drops a class-only habit the same way', () => {
+    defineTactic({ id: 'tactic.test_reaver_habit', name: 'Test Habit', description: 'Test.', hint: 'Test.', tags: [], axis: 'habit', requires: { classes: ['class.reaver'] } });
+    const res = applyAdventurerBuild(profile, { ...build, role: 'tactic.damage', habits: ['tactic.test_reaver_habit'] }, { classId: 'class.outrider' });
+    expect(res.picks.habits).toEqual([]);
+    expect(res.skipped).toEqual([expect.objectContaining({ axis: 'habit', reason: 'wrongClass' })]);
+  });
+
+  it('applies a party loadout slot by slot against each slot class', () => {
+    const slot = { kind: 'inline' as const, build: { ...build, talents: {} } };
+    const loadout = { id: 'party_loadout.1', name: 'Test', stance: 'tactic.steady', formation: 'tactic.stick_together', slots: [slot, slot] };
+    const res = applyPartyLoadout(profile, loadout, { slotClasses: ['class.reaver', 'class.vanguard'] });
+    expect(res.slots[0]?.picks.role).toBe(BERSERKER);
+    expect(res.slots[1]?.picks.role).toBeUndefined();
+    expect(formatSkippedOptions(res.skipped, ['Rea', 'Van'])).toBe('Van: Berserker (Reaver only)');
+  });
+
+  it('does not keep an existing pick the class cannot take when merging', () => {
+    const merged = mergeAppliedSlotPicks(profile, { role: BERSERKER }, { habits: [] }, { classId: 'class.vanguard', talents: {} });
+    expect(merged.role).toBeUndefined();
+    expect(mergeAppliedSlotPicks(profile, { role: BERSERKER }, { habits: [] }, { classId: 'class.reaver', talents: {} }).role).toBe(BERSERKER);
+  });
+
+  it('drops a stored class-only pick when the class in the slot changes, so the class default applies', () => {
+    const picks = { role: BERSERKER, range: 'tactic.front_line' };
+    expect(playablePicks(profile, picks, { classId: 'class.vanguard', talents: {} })).toEqual({ range: 'tactic.front_line' });
+    expect(playablePicks(profile, picks, { classId: 'class.reaver', talents: {} })).toEqual(picks);
+    expect(playablePicks(profile, { role: BERSERKER }, { classId: 'class.vanguard', talents: {} })).toBeUndefined();
+  });
+});
+
+describe('talent-gated options', () => {
+  const profile = newProfile();
+  const build = { role: GATED.id, range: 'tactic.front_line', focus: 'tactic.weakest', habits: [] as string[] };
+
+  it('needs the talent that grants it', () => {
+    expect(tacticFitProblem(GATED, { classId: 'class.vanguard', talents: {} })).toMatchObject({ reason: 'needsTalent', label: 'needs the Test Gate talent' });
+    expect(tacticFitProblem(GATED, { classId: 'class.vanguard', talents: { [GATE_TALENT.id]: 1 } })).toBeNull();
+  });
+
+  it('is refused by createRun without the talent and played with it', () => {
+    expect(() => createRun({ party: [member('Van', 'class.vanguard', { role: GATED.id })], floorText: HALL, depth: 1, monsters: false }, 1)).toThrow('needs the Test Gate talent');
+    const { state, actors } = party(member('Van', 'class.vanguard', { role: GATED.id }, { talents: { [GATE_TALENT.id]: 1 } }));
+    expect((actors[0] as AiActor).ai.tactics?.role).toBe(GATED.id);
+    expect(checkInvariants(state)).toEqual([]);
+  });
+
+  it('is listed in a build as needing the talent, and kept once the adventurer holds it', () => {
+    const lacking = applyAdventurerBuild(profile, build, { classId: 'class.vanguard', talents: {} });
+    expect(lacking.picks.role).toBeUndefined();
+    expect(formatSkippedOptions(lacking.skipped)).toBe('Test Stand (needs the Test Gate talent)');
+    expect(applyAdventurerBuild(profile, build, { classId: 'class.vanguard', talents: { [GATE_TALENT.id]: 1 } }).picks.role).toBe(GATED.id);
+  });
+
+  it('is dropped from a stored build when a rebuild removes the node between runs', () => {
+    expect(playablePicks(profile, { role: GATED.id }, { classId: 'class.vanguard', talents: { [GATE_TALENT.id]: 1 } })).toEqual({ role: GATED.id });
+    expect(playablePicks(profile, { role: GATED.id }, { classId: 'class.vanguard', talents: {} })).toBeUndefined();
+  });
+
+  it('never appears in a class default build', () => {
+    const bad = { ...CLASS_VANGUARD, tactics: { role: GATED.id, range: 'tactic.front_line', focus: 'tactic.weakest', habits: [] } };
+    expect(CLASS_KIND.check?.([bad]).join('\n')).toContain('needs the Test Gate talent');
+    expect(TALENTS.has(GATE_TALENT.id)).toBe(true);
+  });
+});
+
+describe('good fit', () => {
+  const parts = (state: RunState, who: ActorEntity, stat: 'armor' | 'accuracy' | 'evasion' | 'mp' | 'damage') => getStat(state, who, stat).parts.map((p) => p.source.label);
+
+  it('adds the favored picks bonus, named, and drops it on a swap', () => {
+    const { state, actors } = party(member('Van', 'class.vanguard'));
+    const van = actors[0] as AiActor;
+    expect(parts(state, van, 'armor')).toContain('Good fit: Bulwark');
+    expect(parts(state, van, 'accuracy')).toContain('Good fit: Protect allies');
+    step(state, [{ type: 'setTactics', actor: van.id, role: 'tactic.damage', focus: 'tactic.weakest' }]);
+    expect(parts(state, van, 'armor')).not.toContain('Good fit: Bulwark');
+    expect(parts(state, van, 'accuracy')).not.toContain('Good fit: Protect allies');
+    step(state, [{ type: 'setTactics', actor: van.id, role: 'tactic.tank' }]);
+    expect(parts(state, van, 'armor')).toContain('Good fit: Tank');
+  });
+
+  it('gives the bonus only to a class the option favors', () => {
+    const { state, actors } = party(member('Rea', 'class.reaver', { role: 'tactic.tank' }));
+    expect(parts(state, actors[0] as AiActor, 'armor')).not.toContain('Good fit: Tank');
+  });
+
+  it('grants nothing when the run switches fit bonuses off (the harness tactics none), and gives it back otherwise', () => {
+    const neutral = { role: 'tactic.damage', range: 'tactic.front_line', focus: 'tactic.nearest' };
+    const build = (noFitBonus: boolean) => {
+      const state = createRun({ party: [member('Rea', 'class.reaver', neutral)], floorText: HALL, depth: 1, monsters: false, ...(noFitBonus ? { noFitBonus } : {}) }, 1);
+      return { state, rea: getEntity(state, state.party[0] as EntityId) as AiActor };
+    };
+    const on = build(false);
+    expect(parts(on.state, on.rea, 'damage')).toContain('Good fit: Front line');
+    const off = build(true);
+    expect(parts(off.state, off.rea, 'damage')).not.toContain('Good fit: Front line');
+  });
+
+  it('gives each class its table of favored picks, one per axis', () => {
+    const { state, actors } = party(member('Rid', 'class.outrider'), member('Lor', 'class.lorekeeper'), member('Rea', 'class.reaver', { habits: ['tactic.finisher'] }));
+    const [rid, lor, rea] = actors as [AiActor, AiActor, AiActor];
+    expect(parts(state, rid, 'accuracy')).toContain('Good fit: Back line');
+    expect(parts(state, lor, 'evasion')).toContain('Good fit: Back line');
+    expect(parts(state, lor, 'mp')).toContain('Good fit: Warden');
+    expect(parts(state, rea, 'damage')).toContain('Good fit: Front line');
+    expect(parts(state, rea, 'accuracy')).toContain('Good fit: Finisher');
+  });
+});
+
+describe('Bulwark', () => {
+  it('steps up like a Tank, and stuns the most dangerous foe next to it before ordinary blows', () => {
+    const { state, actors } = party(member('Van', 'class.vanguard'), member('Ally', 'class.reaver', { role: 'tactic.damage' }));
+    const [van, ally] = actors as [AiActor, AiActor];
+    at(state, van, 2, 1);
+    at(state, ally, 8, 1);
+    foe(state, RAT, 9, 1);
+    const guard = chooseRule({ state, actor: van });
+    expect(guard?.action).toBe('act.guard_front');
+    expect(guard?.rule).toMatchObject({ set: 'own', option: BULWARK });
+    const rat = foe(state, RAT, 3, 1);
+    const bash = chooseRule({ state, actor: van });
+    expect(bash?.action).toBe('act.disable_foe');
+    expect(bash?.request).toMatchObject({ id: 'cast', ability: 'ability.shield_bash', target: rat.id });
+    expect(bash?.detail).toMatch(/^Bulwark: disabling the gloam rat/);
+  });
+
+  it('says so and fights as a Tank when it has nothing that controls', () => {
+    const { state, actors } = party(member('Van', 'class.vanguard'));
+    const van = actors[0] as AiActor;
+    delete (van.adventurer as { abilities?: string[] }).abilities;
+    at(state, van, 2, 1);
+    foe(state, RAT, 4, 1);
+    const choice = chooseRule({ state, actor: van });
+    expect(choice?.action).not.toBe('act.disable_foe');
+    expect(choice?.skipped).toContain('Bulwark: no controlling abilities, fighting normally');
+  });
+
+  it('does not bash ahead of something more urgent (the healing it needs)', () => {
+    const { state, actors } = party(member('Van', 'class.vanguard'));
+    const van = actors[0] as AiActor;
+    at(state, van, 2, 1);
+    foe(state, RAT, 3, 1);
+    hurtTo(van, 1);
+    expect(chooseRule({ state, actor: van })?.action).not.toBe('act.disable_foe');
+  });
+});
+
+describe('Skirmisher', () => {
+  it('uses the ready ranged ability, then the plain shot, with the bow in hand and nothing adjacent', () => {
+    const { state, actors } = party(member('Rid', 'class.outrider'));
+    const rid = actors[0] as AiActor;
+    expect(rid.ai.tactics?.range).toBe('tactic.back_line');
+    at(state, rid, 2, 1);
+    const rat = foe(state, RAT, 7, 1);
+    const aimed = chooseRule({ state, actor: rid });
+    expect(aimed?.action).toBe('act.cast_ability');
+    expect(aimed?.request).toMatchObject({ id: 'cast', ability: 'ability.aimed_shot', target: rat.id });
+    expect(aimed?.rule).toMatchObject({ option: SKIRMISHER });
+    rid.actor.cooldowns = { 'ability.aimed_shot': 5 };
+    const shot = chooseRule({ state, actor: rid });
+    expect(shot?.action).toBe('act.shoot');
+    expect(shot?.rule).toMatchObject({ option: SKIRMISHER });
+    expect(shot?.request).toMatchObject({ id: 'shoot', target: rat.id });
+  });
+
+  it('shoots rather than stepping back behind an ally, which a plain Back-line Damage adventurer does', () => {
+    const build = (role: string) => {
+      const { state, actors } = party(member('Rid', 'class.outrider', { role }), member('Ally', 'class.reaver', { role: 'tactic.damage' }));
+      const [rid, ally] = actors as [AiActor, AiActor];
+      at(state, rid, 5, 1);
+      at(state, ally, 7, 1);
+      foe(state, RAT, 8, 1);
+      rid.actor.cooldowns = { 'ability.aimed_shot': 5 };
+      return chooseRule({ state, actor: rid });
+    };
+    expect(build(SKIRMISHER)?.action).toBe('act.shoot');
+    expect(build('tactic.damage')?.action).toBe('act.hold_range');
+  });
+
+  it('does nothing with a foe adjacent, or with the knife in hand (Front line)', () => {
+    const adjacent = party(member('Rid', 'class.outrider'));
+    const rid = adjacent.actors[0] as AiActor;
+    at(adjacent.state, rid, 2, 1);
+    foe(adjacent.state, RAT, 3, 1);
+    expect(chooseRule({ state: adjacent.state, actor: rid })?.rule).not.toMatchObject({ option: SKIRMISHER });
+    const knife = party(member('Rid', 'class.outrider', { range: 'tactic.front_line' }));
+    const k = knife.actors[0] as AiActor;
+    at(knife.state, k, 2, 1);
+    foe(knife.state, RAT, 7, 1);
+    expect(chooseRule({ state: knife.state, actor: k })?.rule).not.toMatchObject({ option: SKIRMISHER });
+  });
+});
+
+describe('Berserker', () => {
+  it('walks at the nearest foe in sight, and says so', () => {
+    const { state, actors } = party(member('Rea', 'class.reaver'));
+    const rea = actors[0] as AiActor;
+    at(state, rea, 2, 1);
+    foe(state, RAT, 9, 1);
+    const choice = chooseRule({ state, actor: rea });
+    expect(choice?.action).toBe('act.charge');
+    expect(choice?.rule).toMatchObject({ option: BERSERKER });
+    expect(choice?.detail).toMatch(/^Berserker: charging the gloam rat/);
+  });
+
+  it('does not charge at low HP, with a foe already next to it, or on the neutral build', () => {
+    const low = party(member('Rea', 'class.reaver'));
+    const rea = low.actors[0] as AiActor;
+    at(low.state, rea, 2, 1);
+    foe(low.state, RAT, 9, 1);
+    hurtTo(rea, 1);
+    expect(chooseRule({ state: low.state, actor: rea })?.action).not.toBe('act.charge');
+    const next = party(member('Rea', 'class.reaver'));
+    const r2 = next.actors[0] as AiActor;
+    at(next.state, r2, 2, 1);
+    foe(next.state, RAT, 3, 1);
+    expect(chooseRule({ state: next.state, actor: r2 })?.action).toBe('act.attack_adjacent');
+    const neutral = party(member('Rea', 'class.reaver', { role: 'tactic.damage' }));
+    const n = neutral.actors[0] as AiActor;
+    at(neutral.state, n, 2, 1);
+    foe(neutral.state, RAT, 9, 1);
+    expect(chooseRule({ state: neutral.state, actor: n })?.action).not.toBe('act.charge');
+  });
+});
+
+describe('Warden', () => {
+  const setup = () => {
+    const { state, actors } = party(member('Lor', 'class.lorekeeper'), member('Van', 'class.vanguard', { role: 'tactic.damage' }));
+    const [lor, van] = actors as [AiActor, AiActor];
+    at(state, lor, 2, 1);
+    at(state, van, 3, 1);
+    return { state, lor, van };
+  };
+
+  it('heals a hurt ally first', () => {
+    const { state, lor, van } = setup();
+    foe(state, GNAWER, 8, 1);
+    hurtTo(van, 4);
+    const choice = chooseRule({ state, actor: lor });
+    expect(choice?.request).toMatchObject({ id: 'cast', target: van.id });
+    expect(choice?.rule).toMatchObject({ option: WARDEN });
+  });
+
+  it('throws its Thunderpod at the most dangerous foe in range once nobody needs mending, and says so when it has none', () => {
+    const { state, lor } = setup();
+    const gnawer = foe(state, GNAWER, 6, 1);
+    foe(state, RAT, 5, 1);
+    const choice = chooseRule({ state, actor: lor });
+    expect(choice?.action).toBe('act.disable_foe');
+    expect(choice?.request).toMatchObject({ id: 'throw', target: gnawer.id });
+    expect(choice?.detail).toMatch(/^Warden: disabling the bone gnawer, the most dangerous, with Thunderpod/);
+    lor.inventory = { items: (lor.inventory?.items ?? []).filter((i) => i.def !== 'item.thunderpod' && i.def !== 'item.hobbling_tar') };
+    const none = chooseRule({ state, actor: lor });
+    expect(none?.action).not.toBe('act.disable_foe');
+    expect(none?.skipped).toContain('Warden: no controlling abilities, fighting normally');
+  });
+});

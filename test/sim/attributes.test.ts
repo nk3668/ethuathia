@@ -3,7 +3,7 @@
  * points, tooltip parts, monsters with attributes, the snapshot and the invariants.
  */
 import { describe, expect, it } from 'vitest';
-import { ATTRIBUTE_IDS, ATTRIBUTES, attributeDefId, CLASS_VANGUARD, defineClass, RACE_HUMAN } from '../../src/content';
+import { ATTRIBUTE_IDS, ATTRIBUTES, attributeDefId, CLASS_VANGUARD, defineClass, NEUTRAL_PICKS, RACE_HUMAN } from '../../src/content';
 import {
   addEntity,
   ATTRIBUTE_FORMULAS,
@@ -46,7 +46,8 @@ const ODD = defineClass({
 const ROOM = ['#######', '#@....#', '#.....#', '#######'];
 
 function hero(classId = CLASS_VANGUARD.id): { state: RunState; hero: ActorEntity } {
-  const config: RunConfig = { party: [{ name: 'Mira', classId, raceId: RACE_HUMAN.id }], floorText: ROOM };
+  // These tests are about attributes alone: neutral picks, so no good-fit bonus (ETH-038) joins the stats.
+  const config: RunConfig = { party: [{ name: 'Mira', classId, raceId: RACE_HUMAN.id, tactics: { ...NEUTRAL_PICKS } }], floorText: ROOM };
   const state = createRun(config, 1);
   const entity = getEntity(state, state.party[0] as EntityId) as ActorEntity;
   // These tests are about attributes alone, so the class kit (ETH-176) is taken off.
@@ -162,7 +163,7 @@ describe('derived stats', () => {
   });
 
   it('give a starting Stonekin Vanguard (Grit 17) no armor, and 1 from its first Grit point (ETH-182)', () => {
-    const config: RunConfig = { party: [{ name: 'Brun', classId: CLASS_VANGUARD.id, raceId: 'race.stonekin' }], floorText: ROOM };
+    const config: RunConfig = { party: [{ name: 'Brun', classId: CLASS_VANGUARD.id, raceId: 'race.stonekin', tactics: { ...NEUTRAL_PICKS } }], floorText: ROOM };
     const state = createRun(config, 1);
     const h = getEntity(state, state.party[0] as EntityId) as ActorEntity;
     Reflect.deleteProperty(h, 'inventory');

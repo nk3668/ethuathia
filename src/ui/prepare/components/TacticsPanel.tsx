@@ -6,7 +6,7 @@
  */
 import { useState } from 'react';
 import { DEFAULT_FORMATION, DEFAULT_STANCE, NEUTRAL_PICKS } from '../../../content';
-import type { AdventurerPicks } from '../../../content';
+import type { AdventurerPicks, TacticWielder } from '../../../content';
 import {
   applyAdventurerBuild,
   applyPartyLoadout,
@@ -20,7 +20,7 @@ import {
   RANDOM_PICK,
   withoutTactics,
 } from '../../../meta';
-import type { AdventurerBuildId, PartyChoice, PartyLoadoutSlot, RecruitPick } from '../../../meta';
+import type { AdventurerBuildId, PartyChoice, PartyLoadoutSlot, RecruitPick, TalentRanks } from '../../../meta';
 import { defaultPicks } from '../../../sim';
 import { Button } from '../../kit';
 import { NO_HITS } from '../../stores/optionHits';
@@ -74,6 +74,12 @@ export function TacticsPanel({ profile, choices, update }: PreparePanelProps) {
     });
   };
 
+  /** Slot `i`'s class and talents, for class-only and talent-gated options (ETH-038); `undefined` for a random recruit. */
+  const wielder = (i: number, talents: TalentRanks | undefined): TacticWielder | undefined => {
+    const cls = slotClasses[i];
+    return cls === undefined ? undefined : { classId: cls.id, talents: effectiveSlotTalents(profile, cls.id, talents) };
+  };
+
   const setSlot = (i: number, pick: RecruitPick) => {
     const next = Array.from({ length: Math.max(party.slots.length, i + 1) }, (_, j) => party.slots[j] ?? RANDOM_PICK);
     next[i] = pick;
@@ -101,6 +107,7 @@ export function TacticsPanel({ profile, choices, update }: PreparePanelProps) {
             habitSlots: slots,
             activeSlots,
             slotClasses: slotClasses.map((cls) => cls?.id),
+            slotTalents: slotClasses.map((cls, i) => (cls === undefined ? undefined : effectiveSlotTalents(profile, cls.id, party.slots[i]?.talents))),
           });
           const next = Array.from({ length: Math.max(party.slots.length, applied.slots.length) }, (_, j) => party.slots[j] ?? RANDOM_PICK);
           for (let i = 0; i < applied.slots.length; i++) {
@@ -109,7 +116,7 @@ export function TacticsPanel({ profile, choices, update }: PreparePanelProps) {
             const existing = next[i] ?? RANDOM_PICK;
             next[i] = {
               ...existing,
-              tactics: mergeAppliedSlotPicks(profile, existing.tactics, slotRes.picks),
+              tactics: mergeAppliedSlotPicks(profile, existing.tactics, slotRes.picks, wielder(i, slotRes.talents ?? existing.talents)),
               ...(slotRes.talents === undefined ? {} : { talents: slotRes.talents }),
             };
           }
@@ -190,10 +197,10 @@ export function TacticsPanel({ profile, choices, update }: PreparePanelProps) {
                   slotLabel={`Slot ${i + 1}`}
                   linkedBuildId={linkedBuildFor(i, cls.id)}
                   onApply={(build) => {
-                    const applied = applyAdventurerBuild(profile, build, { habitSlots: slots, classId: cls.id });
+                    const applied = applyAdventurerBuild(profile, build, { habitSlots: slots, classId: cls.id, talents: effectiveSlotTalents(profile, cls.id, pick.talents) });
                     setSlot(i, {
                       ...pick,
-                      tactics: mergeAppliedSlotPicks(profile, pick.tactics, applied.picks),
+                      tactics: mergeAppliedSlotPicks(profile, pick.tactics, applied.picks, wielder(i, applied.talents ?? pick.talents)),
                       ...(applied.talents === undefined ? {} : { talents: applied.talents }),
                     });
                     setLinkedBuilds((prev) => new Map(prev).set(i, { buildId: build.id, classId: cls.id }));
@@ -219,6 +226,7 @@ export function TacticsPanel({ profile, choices, update }: PreparePanelProps) {
                   name={`prepare-slot-${i}`}
                   picks={slotPicks(cls.id, pick)}
                   slots={slots}
+                  who={{ classId: cls.id, talents: effectiveSlotTalents(profile, cls.id, pick.talents) }}
                   isLocked={isLocked}
                   hits={NO_HITS}
                   onChange={(patch) => {

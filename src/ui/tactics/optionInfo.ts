@@ -6,8 +6,8 @@
  * An option names ability tags in its rows (`act.use_ability { tag: 'heal' }`), never a class, a
  * spell or an item, so the tags are read off the rows rather than stored a second time.
  */
-import { ABILITY_TAG_INFO, BUILDINGS, isAbilityTag, TACTICS, UPGRADES } from '../../content';
-import type { AbilityTag, TacticAxis, TacticDef } from '../../content';
+import { ABILITY_TAG_INFO, bonusText, BUILDINGS, favoredNames, fitBonus, isAbilityTag, TACTICS, tacticFitProblem, UPGRADES } from '../../content';
+import type { AbilityTag, TacticAxis, TacticDef, TacticWielder } from '../../content';
 
 /** The axis names the pickers show. */
 export const AXIS_LABEL: Readonly<Record<TacticAxis, string>> = {
@@ -63,12 +63,37 @@ export function exclusiveReason(def: TacticDef, chosen: readonly string[]): stri
   return `Can't be taken with ${names}.`;
 }
 
-/** The text of an option as one `<option>`'s label: its name, and a locked marker with the reason. */
-export function optionLabel(def: TacticDef, locked: boolean, blocked: string | null): string {
+/** The short reason `who` can't take `def` ("Reaver only", "needs the Bulwark talent"), or `null` if they can or it isn't known who. */
+export function unfitLabel(def: TacticDef, who: TacticWielder | undefined): string | null {
+  return who === undefined ? null : (tacticFitProblem(def, who)?.label ?? null);
+}
+
+/** The class line of an option's tooltip (ETH-038): who may take it, and who it is a good fit for with its bonus; `null` for an option for everyone with no bonus. */
+export function fitLine(def: TacticDef, who?: TacticWielder): string | null {
+  const parts: string[] = [];
+  const unfit = who === undefined ? null : tacticFitProblem(def, who);
+  if (unfit !== null) parts.push(unfit.text);
+  else if (def.requires?.classes !== undefined) parts.push('Class-only: you can take it.');
+  const favored = favoredNames(def);
+  if (favored.length > 0) {
+    const mine = who === undefined ? '' : bonusText(def, who.classId);
+    parts.push(mine === '' ? `Good fit for the ${favored.join(' and ')}: a small bonus while it is picked.` : `Good fit for this class: ${mine} while it is picked.`);
+  }
+  return parts.length === 0 ? null : parts.join(' ');
+}
+
+/**
+ * The text of an option as one `<option>`'s label: its name, and a locked marker with the reason; a class-only or
+ * talent-gated option the adventurer can't take says why ("Reaver only") and a good fit says so with its bonus.
+ */
+export function optionLabel(def: TacticDef, locked: boolean, blocked: string | null, who?: TacticWielder): string {
   if (locked) {
     const source = unlockSource(def.id);
     return `🔒 ${def.name} (locked${source === undefined ? '' : `: ${source.node}`})`;
   }
+  const unfit = unfitLabel(def, who);
+  if (unfit !== null) return `${def.name} (${unfit})`;
+  if (blocked === null && who !== undefined && fitBonus(def, who.classId).length > 0) return `${def.name} (good fit: ${bonusText(def, who.classId)})`;
   if (blocked === null) return def.name;
   const reason = blocked.replace(/\.$/, '');
   return `${def.name} (${reason.charAt(0).toLowerCase()}${reason.slice(1)})`;

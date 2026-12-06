@@ -23,7 +23,7 @@ import type { StatsConfig, StatsParts } from './stats';
  * A branch that changes the shape sets it to (the version on main) + 1 when it rebases, so two
  * branches never ship different shapes under one number (docs/ARCHITECTURE.md, Contracts).
  */
-export const STATE_VERSION = 46;
+export const STATE_VERSION = 48;
 
 /**
  * Entity ids are positive integers handed out in order from `RunState.nextEntityId` and never
@@ -121,6 +121,11 @@ export interface RunConfig
    */
   habitSlots?: number;
   /**
+   * Switches off the good-fit bonuses (ETH-038): the headless harness sets it for `--tactics none`, so a
+   * "no tactics" run stays the plain baseline even where the neutral picks happen to be a class's favored ones.
+   */
+  noFitBonus?: boolean;
+  /**
    * A hand-built first floor as text (see `parseFloorText`). Tests use it for hand-built maps.
    * Leave it out to generate the first floor from the run's seed.
    */
@@ -210,6 +215,11 @@ export interface ActorPart {
   cooldowns?: Record<string, number>;
   /** Own turns accumulated toward the next MP (ETH-037). Only present while `mp` is below its maximum. */
   mpClock?: number;
+  /**
+   * The floors on which each `oncePerFloor` ability has been used this run (ETH-218), by ability id.
+   * Absent until one is used.
+   */
+  floorUses?: Record<string, FloorId[]>;
 }
 
 /** The parts of a party member that monsters don't have. */

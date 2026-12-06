@@ -19,8 +19,8 @@
  * to one with tactics off. Roles, ranges, focuses, habits, stances and formations arrive with
  * ETH-193, ETH-194, ETH-071 and ETH-151; this file ships a small set that exercises every axis.
  *
- * `requires` and `favors` are validated but unused until M4 (class-only options, bonuses for a
- * good fit). Until then any adventurer can take any option.
+ * `requires` (class-only options) and `favors` (a small bonus for a good fit) are read through
+ * `tacticFit.ts` (ETH-038). An option that names no class and that no talent grants is for everyone.
  */
 import { z } from 'zod';
 import { Registry } from '../core';
@@ -34,6 +34,8 @@ import {
   STICK_TOGETHER_CLOSE,
   STICK_TOGETHER_LEASH,
 } from './formations';
+import { modifierSchema } from './bundles';
+import type { Modifier } from './bundles';
 import { defShape, idSchema } from './schema';
 
 /** The six axes, in the order the panel lists them. */
@@ -54,11 +56,23 @@ export interface TacticRow {
   readonly action: { readonly id: string; readonly params?: unknown };
 }
 
-/** Who an option is for (M4): validated now, enforced later. */
+/** Who may take an option (ETH-038): only an adventurer of one of these classes. */
 export interface TacticFit {
   /** Class ids. */
   readonly classes?: readonly string[];
 }
+
+/** Who gets a bonus for taking an option (ETH-038), and what they get. */
+export interface TacticFavors {
+  /** Class ids. */
+  readonly classes: readonly string[];
+  /** Flat stat modifiers (`add` only) while the option is picked, small. The tooltip shows them as "Good fit: +1 accuracy". */
+  readonly bonus: readonly Modifier[];
+}
+
+/** The most good-fit modifiers one option may carry, and the largest one's size (a flat `add`). */
+export const MAX_FIT_BONUS_MODIFIERS = 2;
+export const MAX_FIT_BONUS_VALUE = 3;
 
 /** The target preferences a focus option can have. */
 export const FOCUS_PREFERENCES = ['weakest', 'strongest', 'nearest', 'casters', 'melee', 'ranged', 'protect'] as const;
@@ -94,10 +108,10 @@ export interface TacticDef extends Def {
   readonly params?: TacticParams;
   /** Habit options only: habits that can't be picked together with this one. Must be mutual. */
   readonly exclusiveWith?: readonly string[];
-  /** Who may take it (M4). */
+  /** Who may take it: a class-only option (ETH-038). A talent that grants the option gates it too (`tacticFit.ts`). */
   readonly requires?: TacticFit;
-  /** Who gets a bonus for taking it (M4). */
-  readonly favors?: TacticFit;
+  /** Who gets a bonus for taking it (ETH-038). */
+  readonly favors?: readonly TacticFavors[];
 }
 
 export const TACTICS = new Registry<TacticDef>('tactic');
@@ -109,6 +123,10 @@ export const NEUTRAL_CLOSE = 3;
 const ruleRef = (prefix: string) => z.strictObject({ id: idSchema(prefix), params: z.unknown().optional() });
 const rowSchema = z.strictObject({ condition: ruleRef('cond'), action: ruleRef('act') });
 const fitSchema = z.strictObject({ classes: z.array(idSchema('class')).min(1).optional() });
+const favorsSchema = z.strictObject({
+  classes: z.array(idSchema('class')).min(1),
+  bonus: z.array(modifierSchema).min(1).max(MAX_FIT_BONUS_MODIFIERS),
+});
 const paramValue = z.union([z.number(), z.string()]);
 
 /**
@@ -196,7 +214,7 @@ export const TACTIC_KIND: ContentKind<TacticDef> = {
       params: z.record(z.string(), paramValue).optional(),
       exclusiveWith: z.array(idSchema('tactic')).optional(),
       requires: fitSchema.optional(),
-      favors: fitSchema.optional(),
+      favors: z.array(favorsSchema).min(1).optional(),
     })
     .superRefine((def, ctx) => {
       const problem = (path: string, message: string) => ctx.addIssue({ code: 'custom', path: [path], message });
@@ -204,6 +222,9 @@ export const TACTIC_KIND: ContentKind<TacticDef> = {
       if (def.exclusiveWith !== undefined && def.axis !== 'habit') problem('exclusiveWith', 'only habit options can be exclusive');
       if (def.exclusiveWith?.includes(def.id) === true) problem('exclusiveWith', 'must not list itself');
       for (const message of tacticParamProblems(def.axis, def.params)) problem('params', message);
+      for (const m of (def.favors ?? []).flatMap((f) => f.bonus)) {
+        if (m.op !== 'add' || Math.abs(m.value) > MAX_FIT_BONUS_VALUE) problem('favors', `a good-fit bonus is a flat add of at most ${MAX_FIT_BONUS_VALUE}`);
+      }
     }),
   refs: (def) => [
     ...(def.rows ?? []).flatMap((row, i): ContentRef[] => [
@@ -212,7 +233,8 @@ export const TACTIC_KIND: ContentKind<TacticDef> = {
     ]),
     ...(def.exclusiveWith ?? []).map((id, i) => ({ path: `exclusiveWith[${i}]`, kind: 'tactic', id })),
     ...(def.requires?.classes ?? []).map((id, i) => ({ path: `requires.classes[${i}]`, kind: 'class', id })),
-    ...(def.favors?.classes ?? []).map((id, i) => ({ path: `favors.classes[${i}]`, kind: 'class', id })),
+    ...(def.favors ?? []).flatMap((f, n) => f.classes.map((id, i) => ({ path: `favors[${n}].classes[${i}]`, kind: 'class', id }))),
+    ...(def.favors ?? []).flatMap((f, n) => f.bonus.map((m, i) => ({ path: `favors[${n}].bonus[${i}].stat`, kind: 'stat', id: m.stat }))),
   ],
   check: (defs) => {
     const problems: string[] = [];
@@ -326,6 +348,7 @@ export const ROLE_HEALER = defineTactic({
     { condition: { id: 'cond.ally_hurt', params: { percent: 60 } }, action: { id: 'act.tend_ally', params: { tag: 'heal' } } },
     { condition: { id: 'cond.enemy_visible' }, action: { id: 'act.hang_back' } },
   ],
+  favors: [{ classes: ['class.lorekeeper'], bonus: [{ stat: 'mp', op: 'add', value: 2 }] }],
 });
 
 export const RANGE_FRONT_LINE = defineTactic({
@@ -336,6 +359,7 @@ export const RANGE_FRONT_LINE = defineTactic({
   tags: ['default'],
   axis: 'range',
   params: { engage: 1 },
+  favors: [{ classes: ['class.reaver'], bonus: [{ stat: 'damage', op: 'add', value: 1 }] }],
 });
 
 export const RANGE_BACK_LINE = defineTactic({
@@ -346,6 +370,10 @@ export const RANGE_BACK_LINE = defineTactic({
   tags: [],
   axis: 'range',
   params: { engage: 4 },
+  favors: [
+    { classes: ['class.outrider'], bonus: [{ stat: 'accuracy', op: 'add', value: 1 }] },
+    { classes: ['class.lorekeeper'], bonus: [{ stat: 'evasion', op: 'add', value: 1 }] },
+  ],
 });
 
 /** Strikes the adjacent enemy with the least HP left: the baseline's own choice. */
@@ -413,18 +441,25 @@ export const MAX_HABITS = 3;
 /**
  * Why `picks` can't be played, as problem lines: an id that is not an option, an option on the
  * wrong axis, a repeated or exclusive habit, too many habits. `lookup` finds an option by id
- * (default: the registry), so tests can check against options of their own.
+ * (default: the registry), so tests can check against options of their own. `fit` (from
+ * `fitChecker`, `tacticFit.ts`) says why the adventurer can't take an option, or `null`: class-only
+ * and talent-gated options. Left out, any adventurer may take any option.
  */
 export function picksProblems(
   picks: AdventurerPicks,
   lookup: (id: string) => TacticDef | undefined = (id) => (TACTICS.has(id) ? TACTICS.get(id) : undefined),
   slots: number = MAX_HABITS,
+  fit?: (def: TacticDef) => string | null,
 ): string[] {
   const problems: string[] = [];
   const one = (axis: TacticAxis, id: string): TacticDef | undefined => {
     const def = lookup(id);
     if (def === undefined) problems.push(`unknown ${axis} tactic "${id}"`);
     else if (def.axis !== axis) problems.push(`"${id}" is a ${def.axis} tactic, not a ${axis} tactic`);
+    else {
+      const why = fit?.(def) ?? null;
+      if (why !== null) problems.push(why);
+    }
     return def;
   };
   one('role', picks.role);

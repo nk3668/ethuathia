@@ -300,6 +300,9 @@ All in `src/sim/run/`:
   `attack` by an adventurer who wields a ranged weapon resolves as that point-blank shot. The
   baseline row `act.shoot` (after `act.attack_adjacent`) shoots a foe 2 or more tiles away picked by
   the Focus; `act.hold_range` steps back first but no longer waits when a shot is available.
+  Idle tactic rules (`act.hang_back`, `act.hold_range`, `act.avoid_fight`) yield to an ability that
+  fits now through the shared `canCastNow` / `hasBetterToDo` checks in `src/sim/combat/idle.ts`
+  (ETH-213); a new rule or option that waits or backs away uses them too.
 - **Wield by Range pick (ETH-208):** an adventurer may carry a ranged and a melee main-hand weapon
   (a class kit holds one of each; the spare is carried, kit-marked, never dropped while it is the
   other kind, never sold). `evaluateUpgrade` (`items/equipment.ts`) makes the pick's kind (ranged
@@ -1972,7 +1975,11 @@ interface RuleActionDef extends Def {
     rows naming conditions and rule actions by id, params checked by `checkGame`) or `params`
     (formation `{ leash, close }`, range `{ engage }`, focus `{ prefer }`, checked by
     `tacticParamProblems`). Habits may list `exclusiveWith` (mutual, checked at load).
-    `requires` and `favors` (`{ classes }`) are validated and unused until M4. An option with no
+    `requires` (`{ classes }`) makes an option class-only and a talent grant `{ kind: 'tactic' }`
+    gates it behind a talent; both are enforced by `tacticFitProblem` / `fitChecker`
+    (`src/content/tacticFit.ts`) at `createRun`, `setTactics`, the pickers, loadouts and builds (ETH-038).
+    `favors` is a list of `{ classes, bonus }`: flat `add` modifiers, derived live from the picks as
+    the bundle source `stats.fit` ("Good fit: <option>"), never stored. An option with no
     rows and no effect-bearing params is **neutral**; the first option on each axis (tagged
     `default`) is, so default picks change nothing.
   - **Picks** are option ids: `TacticPicks` = stance, formation (the party's, kept equal on every
@@ -2190,7 +2197,12 @@ As built in `src/sim/ai/` (ETH-009):
     way"), recorded as `memory.waitingFor`, unless it is a party member willing to swap
     (`willingToSwap`, ETH-017): one whose own last decision waited on this actor, or one with no
     decision yet or an `idle` one. Then it becomes a `swap` ("squeezing past X"). A member busy
-    heading elsewhere is waited behind, never pushed back the way it came. This lives in
+    heading elsewhere is waited behind, never pushed back the way it came. One whose last decision
+    was to attack, shoot, cast or tend (`isFighting`) is never swapped with by an adventurer that
+    is itself ranged (ETH-214), so two slingers don't trade places forever; a melee adventurer
+    still comes through past a shooter or caster, who fires on from behind. Otherwise the follower
+    holds ("holding behind X, who is fighting Y", `fightAhead` follows a queue) and stuck detection
+    does not count holding behind a fight. This lives in
     `followMap`, so every map-following rule action gets it. It returns `null` once no frontier tile is reachable, and the actor settles on
     `act.wait`. Tiles where an adjacent actor stands cost extra in `aiPathGrid` (`ALLY_OCCUPIED_COST`
     (2) for party members, `OCCUPIED_COST` (8) for others), while distant party members are not
@@ -2275,9 +2287,10 @@ As built in `src/sim/ai/` (ETH-009):
   ", fleeing toward Mira" or ", fleeing toward the stairs up" when that decided the step. `cond.boxed_in → act.rest`
   (baseline, after `cond.recovering`) holds an adventurer still when it is wounded (`isWounded`), has fresh remembered
   threats, and every frontier tile and known way down is within `GUARDED_RADIUS` (= `AVOID_RADIUS`, 6) of one (`isBoxedIn`).
-  `checkBoxedIn` (engine) latches `AiMemory.boxedIn` (optional, so no version bump) and emits one `stuck` line per episode
-  ("Mira is wounded with no healing and threats on every way forward: resting until HP is back to 60%. Consider the Fall back
-  stance."); the latch ends when the adventurer is no longer wounded. `act.rest` is ETH-189's. This never ends the run. On the
+  `checkBoxedIn` (engine) latches `AiMemory.boxedIn` (optional, so no version bump) and, since ETH-214, emits its one `stuck`
+  line per episode only when `STUCK_TURNS` turns of resting have not raised HP (`AiMemory.boxedCheck`, optional; `STATE_VERSION` 48; a rest that is
+  recovering is not stuck) ("Mira is wounded with no healing and threats on every way forward: resting until HP is back to
+  60%, but HP has not risen in 10 turns. Consider the Fall back stance."); the latch ends when the adventurer is no longer wounded. `act.rest` is ETH-189's. This never ends the run. On the
   way out, `cond.cycle_blocked_leaving → act.rest` (above `act.retreat_run`) keeps a hopeless-cycle adventurer from looping
   flee / walk back toward the stairs past the foe (the rest ends at `FLEE_HOPELESS_RECOVER_PERCENT`).
 - **Ability tags (ETH-192).** A source the AI can use (a usable item today; class abilities and

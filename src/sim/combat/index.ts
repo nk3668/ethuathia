@@ -47,7 +47,7 @@ import { regenMp, tickCooldowns } from '../abilities/regen';
 import { interceptFall } from '../abilities/triggers';
 import '../abilities/state';
 import { POINT_BLANK_PENALTY, strike, TRIGGER_HIT, TRIGGER_STRUCK } from './strike';
-import { SHOOT_ACTION, SHOOT_RULE_ACTIONS, wieldedRanged } from './shoot';
+import { SHOOT_ACTION, SHOOT_CONDITIONS, SHOOT_RULE_ACTIONS, wieldedRanged } from './shoot';
 import type { ShootRequest } from './shoot';
 import { THROW_ACTION } from './throw';
 import type { ThrowRequest } from './throw';
@@ -129,6 +129,8 @@ export type CombatEvent =
       pos: Pos;
       ranged?: boolean;
       weapon?: string;
+      /** Conditional bonuses that applied to this blow (ETH-218), by the talent that gave them; left out when none. */
+      bonuses?: readonly { source: string; stat: 'damage' | 'accuracy'; amount: number }[];
       names?: EventNames;
     }
   /** `actor` swung at (or, `ranged`, bolted) `target` and missed. */
@@ -218,6 +220,10 @@ export type CombatEvent =
   | { type: 'abilityUsed'; actor: EntityId; actorDef: string; ability: string; targets: EntityId[]; targetDef?: string; floor: FloorId; pos: Pos; names?: EventNames }
   /** `actor`'s triggered ability `ability` fired by itself (a kill, an ally about to fall: `other`, ETH-037). */
   | { type: 'abilityTriggered'; actor: EntityId; actorDef: string; ability: string; other?: EntityId; floor: FloorId; pos: Pos }
+  /** A conditional bonus changed the amount of `ability`'s effect (ETH-218): `amount` points of `stat`, from the talent `source`. */
+  | { type: 'bonusApplied'; actor: EntityId; actorDef: string; ability: string; source: string; stat: 'damage' | 'healing'; amount: number }
+  /** A kill took `turns` off the running cooldown of `ability`, leaving `left` (0: ready) (ETH-218). */
+  | { type: 'cooldownCut'; actor: EntityId; actorDef: string; ability: string; turns: number; left: number }
   /** `actor` was pushed back `tiles` tiles from `from` to `to` by `source`; `tiles` 0 means it held its ground (ETH-037). */
   | { type: 'pushedBack'; actor: EntityId; actorDef: string; from: Pos; to: Pos; tiles: number; floor: FloorId; source: string }
   | { type: 'fleeFailed'; actor: EntityId; enemy: EntityId; enemyDef: string; chance: number; floor: FloorId; pos: Pos; names?: EventNames }
@@ -634,6 +640,7 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
     ...ROLE_CONDITIONS,
     ...GROUP_CONDITIONS,
     ...TACTIC_ROLE_CONDITIONS,
+    ...SHOOT_CONDITIONS,
     ...HABIT_CONDITIONS,
     ...CONTROL_CONDITIONS,
     ...STATUS_AI_CONDITIONS,

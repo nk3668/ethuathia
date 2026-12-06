@@ -93,6 +93,11 @@ const STARTER_TACTICS = [
   'tactic.treasure_hunter',
   'tactic.quick_to_quaff',
   'tactic.sparing_with_potions',
+  // The class-only roles (ETH-038) are free: they are class defaults.
+  'tactic.bulwark',
+  'tactic.skirmisher',
+  'tactic.berserker',
+  'tactic.warden',
 ] as const;
 
 const LIBRARY_UNLOCKS: readonly { nodeId: string; tactics: readonly string[] }[] = [
@@ -138,10 +143,10 @@ describe('the Library tree (ETH-163)', () => {
 });
 
 describe('starter tactics vs Library unlocks', () => {
-  it('keeps the 14 starter tactics free on a fresh profile and locks the other 19 behind Library nodes', () => {
+  it('keeps the 18 starter tactics free on a fresh profile and locks the other 19 behind Library nodes', () => {
     const fresh = newProfile();
     const lockedTactics = LIBRARY_UNLOCKS.flatMap((entry) => entry.tactics);
-    expect(STARTER_TACTICS.length).toBe(14);
+    expect(STARTER_TACTICS.length).toBe(18);
     expect(lockedTactics.length).toBe(19);
     expect(STARTER_TACTICS.length + lockedTactics.length).toBe(TACTICS.size);
 

@@ -2,7 +2,7 @@
 id: ETH-219
 title: "Ground zone follow-ups: faster tile targeting, no friendly fire, smarter zone seeking"
 type: bug
-status: pending-review
+status: done
 priority: P2
 milestone: M4
 epic: combat-items
@@ -10,7 +10,7 @@ size: M
 depends_on: [ETH-209]
 assignee: antigravity
 created: 2026-12-05
-updated: 2026-12-05
+updated: 2026-12-06
 ---
 
 ## Summary
@@ -34,3 +34,4 @@ The PR #174 verification comment has the measurements. In a 20-seed smoke run wi
 ## Log
 - 2026-12-05: Created from the second review on PR #174 (ETH-209), carried over when Nate merged it. ETH-200 and ETH-204 now depend on it.
 - 2026-12-05: Implemented all four follow-ups on `eth-219-ground-zone-followups`: (1) `DecisionCache` (`chooseRule`) + cached FOV/sightBlockers/partyVisible/zoneTiles + symmetric `tileCandidatesWithAffected` and `canEverPassUseWhen` pre-check + precomputed `activeSameCovered` set in `candidatesOf`; (2) `affects: 'both'` friendly-fire filtering/scoring in `powerOf`, `candidatesOf`, and `pickTarget`; (3) calm healing-only zone seeking and `cond.heading_out` / `cond.party_scattered` yield in `zoneAi.ts`; (4) `visible?: false` gate on `zoneCreated`/`zoneExpired` for `logLines` (`quietWhen`) and `discoveries.zoneCreated`. Verified: `npm run check` (179 files, 2242 tests), `npm run validate:content`, `npm run build` all pass; PR #174 20-seed `--jobs 1` smoke benchmark ran in 85.28 s (mean 2565 turns) with temporary zone abilities vs 81.84 s (mean 2579 turns) without (+4.2% slowdown, down from ~43% on PR #174); T0 `sim --compare origin/main` showed 0 delta across all metrics and 20/20 identical state hashes; 200-seed soak (`--cap 2000`, 392,759 steps) passed 198/200 (0 throws, 0 invariant failures, pre-existing stuck-storm seeds 68 and 120 matching `main`). Status `pending-review`.
+- 2026-12-06: Reviewed (Claude) and merged main into the branch (conflicts only in `INDEX.md` and one `roles.ts` import). On the merged result: `npm run check` green (186 files, 2333 tests), T0 20/20 identical hashes, and a 3-party smoke with ETH-200's trees (`--talents random:40;none;none`) had the same 20 hashes as ETH-200 alone and ran in 86 s against 100 s. Non-blocking notes are on PR #176. Status `done`.

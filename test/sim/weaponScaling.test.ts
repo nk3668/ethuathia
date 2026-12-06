@@ -30,7 +30,7 @@ import type { ActorEntity, EntityId, RunState, SimEvent } from '../../src/sim';
 
 // A Human Vanguard: Brawn 12, Finesse 10, Wits 5.
 // A Vanguard trained in every gear family, so these tests weigh the gear's own stats (training is `training.test.ts`).
-defineClass({ ...CLASS_VANGUARD, id: 'class.test_trained', name: 'Trained', proficiencies: [...GEAR_FAMILIES] });
+defineClass({ ...CLASS_VANGUARD, id: 'class.test_trained', name: 'Trained', proficiencies: [...GEAR_FAMILIES], tactics: { role: 'tactic.tank', range: 'tactic.front_line', focus: 'tactic.protect_allies', habits: [] } });
 const HERO = { name: 'Brannoc', classId: 'class.test_trained', raceId: 'race.human' };
 const HATCHET = 'item.iron_hatchet';
 const SWORD = 'item.arming_sword';

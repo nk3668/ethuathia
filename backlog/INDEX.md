@@ -200,7 +200,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-208](combat-items/ETH-208-ranged-weapons.md) | Ranged weapons - slings and bows in the main hand, and a shot the Back line uses from the first floor | combat-items | M4 | P1 | done | M |
 | [ETH-035](characters/ETH-035-proficiencies-aptitudes.md) | Class equipment proficiencies and race aptitudes | characters | M4 | P2 | done | M |
 | [ETH-037](characters/ETH-037-class-signature-abilities.md) | Ability engine - class abilities with targeting, cooldowns, MP and use-when conditions | characters | M4 | P2 | done | M |
-| [ETH-038](characters/ETH-038-class-aware-ai-roles.md) | Class fit for tactics - class-only options and bonuses for a good fit | characters | M4 | P2 | idea | M |
+| [ETH-038](characters/ETH-038-class-aware-ai-roles.md) | Class fit for tactics - class-only options and bonuses for a good fit | characters | M4 | P2 | done | M |
 | [ETH-088](characters/ETH-088-class-mastery-trees.md) | Talent tree engine: three trees per class and a build per adventurer | characters | M4 | P2 | done | M |
 | [ETH-146](tools-balance/ETH-146-composition-balance-pass.md) | Composition and tactics balance pass (M4 capstone, with ETH-165 Stage 2) | tools-balance | M4 | P2 | idea | M |
 | [ETH-173](characters/ETH-173-resurrection-class.md) | Resurrection - the capstone of the Lorekeeper's healing tree | characters | M4 | P2 | idea | M |
@@ -219,11 +219,11 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-211](combat-items/ETH-211-tradeoff-gear.md) | Tradeoff gear: the AI weighs mail and plate, plate joins the loot, the Vanguard kit gets body armor | combat-items | M4 | P2 | idea | M |
 | [ETH-207](town-meta/ETH-207-guild-hall-tier-three.md) | Guild Hall: Field Instructors, and the Training Grounds placement for ETH-088 | town-meta | M4 | P2 | done | S |
 | [ETH-212](ETH-212-m4-merged-pr-review-fixes.md) | M4 review fixes: ETH-208 ranged weapons, ETH-207 Mastery summary and ETH-037 ability engine | none | M4 | P2 | done | M |
-| [ETH-213](adventurer-ai/ETH-213-hold-range-yields-to-casts.md) | Holding range yields to a ready ability, as hanging back does | adventurer-ai | M4 | P2 | idea | S |
-| [ETH-214](adventurer-ai/ETH-214-lorekeeper-party-stuck-seed-12.md) | Find why a three-Lorekeeper party still trips stuck detection on seed 12 | adventurer-ai | M4 | P2 | idea | S |
+| [ETH-213](adventurer-ai/ETH-213-hold-range-yields-to-casts.md) | Holding range yields to a ready ability, as hanging back does | adventurer-ai | M4 | P2 | done | S |
+| [ETH-214](adventurer-ai/ETH-214-lorekeeper-party-stuck-seed-12.md) | Find why a three-Lorekeeper party still trips stuck detection on seed 12 | adventurer-ai | M4 | P2 | done | S |
 | [ETH-217](characters/ETH-217-recruit-talent-builds.md) | Talent builds without class defaults - a new slot starts blank and keeps its build, random recruits roll one | characters | M4 | P2 | done | M |
-| [ETH-218](characters/ETH-218-talent-mechanics.md) | Talent mechanics: conditional modifiers, self would-fall, kill hooks that cut cooldowns, and status removal | characters | M4 | P2 | idea | M |
-| [ETH-219](combat-items/ETH-219-ground-zone-followups.md) | Ground zone follow-ups: faster tile targeting, no friendly fire, smarter zone seeking | combat-items | M4 | P2 | pending-review | M |
+| [ETH-218](characters/ETH-218-talent-mechanics.md) | Talent mechanics: conditional modifiers, self would-fall, kill hooks that cut cooldowns, and status removal | characters | M4 | P2 | done | M |
+| [ETH-219](combat-items/ETH-219-ground-zone-followups.md) | Ground zone follow-ups: faster tile targeting, no friendly fire, smarter zone seeking | combat-items | M4 | P2 | done | M |
 | [ETH-041](bestiary/ETH-041-named-uniques.md) | Named uniques and bosses | bestiary | M5 | P2 | idea | M |
 | [ETH-042](bestiary/ETH-042-monster-families-floor-themes.md) | Monster families and floor themes | bestiary | M5 | P2 | idea | M |
 | [ETH-045](combat-items/ETH-045-affixes-artifacts.md) | Light affixes and named artifacts | combat-items | M5 | P2 | idea | M |

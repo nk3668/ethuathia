@@ -13,6 +13,7 @@
  */
 import {
   BUILDINGS,
+  tacticFitProblem,
   classTalentTrees,
   LOADOUTS,
   MAX_HABITS,
@@ -21,7 +22,7 @@ import {
   UPGRADES,
   pointsSpent,
 } from '../content';
-import type { AdventurerPicks, LoadoutDef, TacticAxis } from '../content';
+import type { AdventurerPicks, LoadoutDef, TacticAxis, TacticWielder } from '../content';
 import { habitSlotsOf } from './prepare/habits';
 import { MAX_PARTY_SIZE } from './prepare/party';
 import { isTacticAvailable, SINGLE_PICK_AXES } from './prepare/tacticPicks';
@@ -56,6 +57,7 @@ export type SkipReason =
   | 'duplicate'
   | 'missingBuild'
   | 'wrongClass'
+  | 'needsTalent'
   | 'overBudget'
   | 'inRun';
 
@@ -72,6 +74,8 @@ export interface SkippedOption {
   readonly clashesWith?: string;
   /** For `reason === 'overSlots'`, the habit slot limit that was exceeded. */
   readonly habitSlots?: number;
+  /** For a tactic option skipped as `wrongClass` or `needsTalent` (ETH-038), the short reason: "Reaver only" or "needs the Bulwark talent". */
+  readonly fitLabel?: string;
 }
 
 export interface AppliedBuild {
@@ -115,8 +119,10 @@ export interface SavePartyLoadoutInput {
 
 export interface ApplyBuildOptions {
   readonly habitSlots?: number;
-  /** Target adventurer's class id, needed when the build includes talents. */
+  /** Target adventurer's class id, needed when the build includes talents; also what class-only options are checked against (ETH-038). */
   readonly classId?: string;
+  /** The target adventurer's current talent ranks: what a talent-gated option (ETH-038) is checked against when the build brings none. */
+  readonly talents?: TalentRanks;
   /** False during an active run: tactics apply, while any non-empty talents report `inRun`. */
   readonly allowTalents?: boolean;
 }
@@ -128,8 +134,10 @@ export interface ApplyPartyLoadoutOptions {
   readonly habitSlots?: number;
   /** Per-slot active mask (`false` skips applying that slot cleanly). */
   readonly activeSlots?: readonly boolean[];
-  /** Per-slot target class id for talent matching. */
+  /** Per-slot target class id for talent matching and class-only options. */
   readonly slotClasses?: readonly (string | undefined)[];
+  /** Per-slot current talent ranks, for talent-gated options (ETH-038). */
+  readonly slotTalents?: readonly (TalentRanks | undefined)[];
   /** False during an active run: tactics apply, while any non-empty talents report `inRun`. */
   readonly allowTalents?: boolean;
 }
@@ -329,10 +337,19 @@ function unlockSourceInfo(id: string): { readonly node: string; readonly buildin
   };
 }
 
+/** The skip for an option `who` can't take (class-only or talent-gated, ETH-038), or `undefined` if they can. */
+function fitSkip(axis: TacticAxis, id: string, who: TacticWielder | undefined): SkippedOption | undefined {
+  if (who === undefined || !TACTICS.has(id)) return undefined;
+  const def = TACTICS.get(id);
+  const problem = tacticFitProblem(def, who);
+  return problem === null ? undefined : { axis, id, name: def.name, reason: problem.reason, fitLabel: problem.label };
+}
+
 function checkSingleAxis(
   profile: Profile,
   axis: Exclude<TacticAxis, 'habit'>,
   id: string,
+  who?: TacticWielder,
 ): { readonly ok: true; readonly id: string } | { readonly ok: false; readonly skip: SkippedOption } {
   if (!TACTICS.has(id)) return { ok: false, skip: { axis, id, name: id, reason: 'unknown' } };
   const def = TACTICS.get(id);
@@ -344,6 +361,8 @@ function checkSingleAxis(
       skip: { axis, id, name: def.name, reason: 'locked', ...(unlockedBy === undefined ? {} : { unlockedBy }) },
     };
   }
+  const unfit = fitSkip(axis, id, who);
+  if (unfit !== undefined) return { ok: false, skip: unfit };
   return { ok: true, id };
 }
 
@@ -412,9 +431,14 @@ export function applyAdventurerBuild(
 ): AppliedBuild {
   const picks: { role?: string; range?: string; focus?: string; habits: string[] } = { habits: [] };
   const skipped: SkippedOption[] = [];
+  // Talents first, so a talent-gated option is judged against the talents the adventurer will have; their skips are listed last.
+  const talentSkips: SkippedOption[] = [];
+  const talents = resolveBuildTalents(profile, build.talents, build.classId, options, talentSkips);
+  const classId = options?.classId ?? build.classId;
+  const who: TacticWielder | undefined = classId === undefined ? undefined : { classId, talents: talents ?? options?.talents ?? {} };
 
   for (const axis of SINGLE_PICK_AXES) {
-    const res = checkSingleAxis(profile, axis, build[axis]);
+    const res = checkSingleAxis(profile, axis, build[axis], who);
     if (res.ok) picks[axis] = res.id;
     else skipped.push(res.skip);
   }
@@ -446,6 +470,11 @@ export function applyAdventurerBuild(
       });
       continue;
     }
+    const unfit = fitSkip('habit', id, who);
+    if (unfit !== undefined) {
+      skipped.push(unfit);
+      continue;
+    }
     const clashId = kept.find((otherId) => {
       const other = TACTICS.get(otherId);
       return (def.exclusiveWith ?? []).includes(otherId) || (other.exclusiveWith ?? []).includes(id);
@@ -461,7 +490,7 @@ export function applyAdventurerBuild(
     kept.push(id);
   }
   picks.habits = kept;
-  const talents = resolveBuildTalents(profile, build.talents, build.classId, options, skipped);
+  skipped.push(...talentSkips);
 
   return { picks, ...(talents === undefined ? {} : { talents }), skipped };
 }
@@ -469,12 +498,13 @@ export function applyAdventurerBuild(
 /**
  * Merges `appliedPicks` onto a slot's existing stored `tactics` on the Prepare screen:
  * any single-axis field skipped on apply keeps the existing value only if it is still playable;
- * `habits` always takes `appliedPicks.habits`.
+ * `habits` always takes `appliedPicks.habits`. With `who` (ETH-038) a kept pick must also be one they can take.
  */
 export function mergeAppliedSlotPicks(
   profile: Profile,
   existing: Partial<AdventurerPicks> | undefined,
   applied: Partial<AdventurerPicks> & { readonly habits: readonly string[] },
+  who?: TacticWielder,
 ): Partial<AdventurerPicks> {
   const out: { role?: string; range?: string; focus?: string; habits: string[] } = { habits: [...applied.habits] };
   for (const axis of SINGLE_PICK_AXES) {
@@ -483,7 +513,7 @@ export function mergeAppliedSlotPicks(
       out[axis] = next;
     } else {
       const prev = existing?.[axis];
-      if (prev !== undefined && TACTICS.has(prev) && TACTICS.get(prev).axis === axis && isTacticAvailable(profile, prev)) {
+      if (prev !== undefined && TACTICS.has(prev) && TACTICS.get(prev).axis === axis && isTacticAvailable(profile, prev) && fitSkip(axis, prev, who) === undefined) {
         out[axis] = prev;
       }
     }
@@ -557,6 +587,7 @@ export function applyPartyLoadout(
         : {
             ...(options?.habitSlots === undefined ? {} : { habitSlots: options.habitSlots }),
             ...(options?.allowTalents === undefined ? {} : { allowTalents: options.allowTalents }),
+            ...(options?.slotTalents?.[i] === undefined ? {} : { talents: options.slotTalents[i] }),
             classId: slotClass,
           };
     const res = applyAdventurerBuild(profile, build, slotOptions);
@@ -598,7 +629,8 @@ function skipDetail(s: SkippedOption): string {
     case 'missingBuild':
       return `${s.name} (missing build)`;
     case 'wrongClass':
-      return `${s.name} (wrong class)`;
+    case 'needsTalent':
+      return `${s.name} (${s.fitLabel ?? (s.reason === 'wrongClass' ? 'wrong class' : 'needs a talent')})`;
     case 'overBudget':
       return `${s.name} (not enough Mastery points)`;
     case 'inRun':

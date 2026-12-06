@@ -33,6 +33,7 @@ function effectSummary(effect: Effect): string {
     case 'ward':
       return `grants Warded (${effect.amount} shield, ${effect.turns} turns)`;
     case 'createZone':
+    case 'removeStatus':
       return statusEffectText(effect);
   }
 }

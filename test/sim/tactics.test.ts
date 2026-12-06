@@ -4,6 +4,7 @@
  * the tag fallback in the trace, and the neutral defaults that leave the baseline untouched.
  */
 import { describe, expect, it } from 'vitest';
+import { NEUTRAL_REAVER } from '../setup/neutralClass';
 import {
   CLASSES,
   FOCUS_STRONGEST,
@@ -21,7 +22,7 @@ import type { TacticDef } from '../../src/content';
 import { buildTacticRules, checkGame, createRun, defaultPicks, getEntity, startingPicks } from '../../src/sim';
 import type { AdventurerConfig, AiActor, EntityId, RunState, TacticPicks } from '../../src/sim';
 
-const HERO: AdventurerConfig = { name: 'Brannoc', classId: 'class.reaver', raceId: 'race.human' };
+const HERO: AdventurerConfig = { name: 'Brannoc', classId: NEUTRAL_REAVER, raceId: 'race.human' };
 const WALL = '#'.repeat(40);
 const HALL = [WALL, '#<@' + '.'.repeat(36) + '#', '#' + '.'.repeat(38) + '#', WALL];
 
@@ -29,7 +30,7 @@ function hall(party = [HERO], seed = 3): { state: RunState; hero: AiActor } {
   const state = createRun({ party, floorText: HALL, depth: 1, monsters: false }, seed);
   return { state, hero: getEntity(state, state.party[0] as EntityId) as AiActor };
 }
-const picks = (over: Partial<TacticPicks> = {}): TacticPicks => ({ ...defaultPicks('class.reaver'), ...over });
+const picks = (over: Partial<TacticPicks> = {}): TacticPicks => ({ ...defaultPicks(NEUTRAL_REAVER), ...over });
 
 describe('tactic content', () => {
   it('passes the game checks, including every row accepting its params', () => {
@@ -62,7 +63,10 @@ describe('tactic content', () => {
     expect(ok({ axis: 'habit', exclusiveWith: ['tactic.other'] })).toBe(true);
     expect(ok({ exclusiveWith: ['tactic.other'] })).toBe(false);
     expect(ok({ axis: 'habit', exclusiveWith: ['tactic.test_x'] })).toBe(false);
-    expect(ok({ requires: { classes: ['class.vanguard'] }, favors: { classes: ['class.reaver'] } })).toBe(true);
+    expect(ok({ requires: { classes: ['class.vanguard'] }, favors: [{ classes: ['class.reaver'], bonus: [{ stat: 'damage', op: 'add', value: 1 }] }] })).toBe(true);
+    expect(ok({ favors: [{ classes: ['class.reaver'], bonus: [] }] })).toBe(false);
+    expect(ok({ favors: [{ classes: ['class.reaver'], bonus: [{ stat: 'damage', op: 'mul', value: 1.2 }] }] })).toBe(false);
+    expect(ok({ favors: [{ classes: ['class.reaver'], bonus: [{ stat: 'damage', op: 'add', value: 9 }] }] })).toBe(false);
     expect(ok({ requires: { classes: ['vanguard'] } })).toBe(false);
   });
 
@@ -112,10 +116,10 @@ describe('building rules from picks', () => {
   });
 
   it('starts a recruit on the class build, with their own picks over it and the party axes from the config', () => {
-    const own = startingPicks('class.reaver', { stance: STANCE_FALL_BACK.id }, { role: ROLE_HEALER.id });
-    expect(own).toMatchObject({ stance: STANCE_FALL_BACK.id, role: ROLE_HEALER.id, focus: defaultPicks('class.reaver').focus });
+    const own = startingPicks(NEUTRAL_REAVER, { stance: STANCE_FALL_BACK.id }, { role: ROLE_HEALER.id });
+    expect(own).toMatchObject({ stance: STANCE_FALL_BACK.id, role: ROLE_HEALER.id, focus: defaultPicks(NEUTRAL_REAVER).focus });
     const { hero } = hall();
-    expect(hero.ai.tactics).toEqual(defaultPicks('class.reaver'));
+    expect(hero.ai.tactics).toEqual(defaultPicks(NEUTRAL_REAVER));
     expect(hero.ai.rules).toEqual([]);
   });
 

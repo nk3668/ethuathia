@@ -25,6 +25,8 @@ export interface BlowOptions {
   ranged: boolean;
   accuracy: number;
   damage: number;
+  /** The ability whose blow this is (conditional modifiers may name it, ETH-218). */
+  ability?: string;
 }
 
 /**
@@ -46,6 +48,7 @@ export function strikeBlow(state: RunState, actor: ActorEntity, target: ActorEnt
     ...(weapon === undefined ? {} : { weapon }),
     accuracyPenalty: pointBlank - options.accuracy,
     damageBonus: options.damage,
+    ...(options.ability === undefined ? {} : { ability: options.ability }),
   });
   return outcome;
 }

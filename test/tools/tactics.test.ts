@@ -491,8 +491,8 @@ describe('tactics metrics on events', () => {
 
   it('records the counts on a real run, in the report and its JSON', () => {
     const result = runSeed(2, { cap: 400, party: headlessParty(2) });
-    expect(result.tactics?.inPlay['tactic.tank']).toBe(2);
-    expect(result.tactics?.hits['tactic.tank']).toBeGreaterThan(0);
+    expect(result.tactics?.inPlay['tactic.bulwark']).toBe(2);
+    expect(result.tactics?.hits['tactic.bulwark']).toBeGreaterThan(0);
     const roundTrip = JSON.parse(JSON.stringify(result)) as typeof result;
     expect(roundTrip.tactics).toEqual(result.tactics);
     expect(formatTactics(summarizeTactics([result]))).toMatch(/Fleeing, per run:.*\nControl, per run:.*\nIsolated deaths/);

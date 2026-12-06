@@ -75,6 +75,7 @@ export const HABIT_FINISHER = defineTactic({
   axis: 'habit',
   rows: [{ condition: { id: 'cond.finisher_target' }, action: { id: 'act.finish_wounded' } }],
   exclusiveWith: ['tactic.avoids_combat'],
+  favors: [{ classes: ['class.reaver'], bonus: [{ stat: 'accuracy', op: 'add', value: 1 }] }],
 });
 
 export const HABIT_BODYGUARD = defineTactic({

@@ -21,6 +21,7 @@ import type { Pos } from '../../core';
 import {
   MAX_ZONE_RADIUS,
   MAX_ZONE_TURNS,
+  removalText,
   STATUSES,
   ZONE_AFFECTS,
 } from '../../content';
@@ -197,6 +198,11 @@ export function zoneEffectsPolarity(effects: readonly ZoneTickEffect[]): { helpf
       case 'pushBack':
         harmful = true;
         break;
+      case 'removeStatus':
+        // Stripping helpful statuses hurts; cleansing helps.
+        if (e.which === 'helpful') harmful = true;
+        else helpful = true;
+        break;
       case 'applyStatus':
         if (STATUSES.has(e.status) && STATUSES.get(e.status).harmful) harmful = true;
         else helpful = true;
@@ -246,6 +252,8 @@ function tickEffectPhrase(e: ZoneTickEffect): string {
       return 'identify';
     case 'uncurse':
       return 'uncurse';
+    case 'removeStatus':
+      return removalText(e);
   }
 }
 
