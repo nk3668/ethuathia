@@ -2,7 +2,7 @@
 id: ETH-220
 title: "M4 review fixes: ETH-218 talent mechanics, ETH-038 class fit and ETH-214 stuck behind fighters"
 type: bug
-status: pending-review
+status: done
 priority: P2
 milestone: M4
 epic: none
@@ -51,3 +51,4 @@ PRs #177–#180 merged in rapid succession on 2026-12-06. Post-merge code review
 ## Log
 - 2026-12-06: Created from Gemini (Antigravity) post-merge review of PRs #177 (`ETH-218`), #178 (`ETH-038`), #179 (`ETH-213`), and #180 (`ETH-214`), and pulled immediately into `eth-220-review-fixes`.
 - 2026-12-06: Fixed all items and merged `origin/main` (including PR #176 `ETH-219`). Moved to `pending-review`.
+- 2026-12-06: Reviewed by Claude on PR #182: every fix checked against the code and its tests, `npm run check` green, T0 (20 seeds, solo and a 3-class party) identical to main in metrics and state hashes. Marked `done` and merged.
