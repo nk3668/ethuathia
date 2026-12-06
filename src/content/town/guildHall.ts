@@ -236,6 +236,22 @@ export const UPGRADE_BRIARFOLK_RECRUITMENT = defineUpgrade({
   grants: [{ kind: 'unlock', id: RACE_BRIARFOLK.id }],
 });
 
+export const UPGRADE_RUNEWARD_TRAINING = defineUpgrade({
+  id: 'upgrade.runeward_training',
+  name: 'Warding Charter',
+  description:
+    'A charter sealed in blue wax invites the ward-trained scholars of the front line to take guild contracts. ' +
+    'Runewards can be recruited, and a random recruit may be one.',
+  tags: ['roster', 'class'],
+  building,
+  tier: 5,
+  column: 3,
+  cost: { renown: 900 },
+  requires: [],
+  reveal: { kind: 'reachDepth', depth: 7 },
+  grants: [{ kind: 'unlock', id: 'class.runeward' }],
+});
+
 export const UPGRADE_MEDICS_SATCHEL = defineUpgrade({
   id: 'upgrade.medics_satchel',
   name: "Medic's Satchel",

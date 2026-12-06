@@ -66,6 +66,7 @@ describe('Town tab', () => {
       'Training Grounds',
       'Library Ties',
       'Briar Pact',
+      'Warding Charter',
       "Medic's Satchel",
       'Guild Chronicles0/3',
       'Waymark Lanterns',

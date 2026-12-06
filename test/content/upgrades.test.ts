@@ -200,6 +200,7 @@ describe('upgrade node content', () => {
     expect(problems).toEqual([
       'upgrade "upgrade.lock_default": unlocks default tactic "tactic.steady", which must stay free from the start',
       'upgrade "upgrade.lock_vanguard": unlocks "tactic.protect_allies", which is in class "class.vanguard"\'s default build (every class default build must use only starter tactics)',
+      'upgrade "upgrade.lock_vanguard": unlocks "tactic.protect_allies", which is in class "class.runeward"\'s default build (every class default build must use only starter tactics)',
       'upgrade "upgrade.lock_lorekeeper": unlocks "tactic.casters", which is in class "class.lorekeeper"\'s default build (every class default build must use only starter tactics)',
     ]);
   });
