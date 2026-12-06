@@ -2,7 +2,7 @@
 id: ETH-203
 title: "Lorekeeper talent trees: Mending, Hexcraft and Insight"
 type: content
-status: in-progress
+status: pending-review
 priority: P2
 milestone: M4
 epic: characters
@@ -24,12 +24,12 @@ Nate (2026-12-04): several abilities per class, unlocked through talents, each t
 - **Insight:** a utility tree (decided by Nate, 2026-12-05): MP, item knowledge and support (Clarity, Foresight, Unravel, Moment of Clarity), not battle spells, so it stays apart from the Mistcaller
 
 ## Acceptance criteria
-- [ ] Design reviewed by Nate before building (spec gate), on the M4 class design page ([`docs/design/m4-classes.html`](../../docs/design/m4-classes.html)): every node, ability, number and capstone
-- [ ] Three trees with about 80 points between them. Each tree has 3–4 abilities built on the ability engine (ETH-037) and statuses (ETH-199), plus passive nodes (some with ranks) and a capstone
-- [ ] Every ability declares its ability tags and a use-when condition, so tactics and the baseline AI use it with no new AI code
-- [ ] No default build (Stage 2 decision, Nate 2026-12-05): roster adventurers start blank and random recruits roll their build (ETH-217). Check that the class's default tactics (ETH-038) suit at least one of its trees
-- [ ] Codex, tooltip and log text for every node and ability
-- [ ] Sim tests with a fixed seed for each ability's use-when condition. T0 identity check with the trees unowned, plus a smoke run with random 40-point builds (ETH-217's harness flag)
+- [x] Design reviewed by Nate before building (spec gate), on the M4 class design page ([`docs/design/m4-classes.html`](../../docs/design/m4-classes.html)): every node, ability, number and capstone
+- [x] Three trees with about 80 points between them. Each tree has 3–4 abilities built on the ability engine (ETH-037) and statuses (ETH-199), plus passive nodes (some with ranks) and a capstone
+- [x] Every ability declares its ability tags and a use-when condition, so tactics and the baseline AI use it with no new AI code
+- [x] No default build (Stage 2 decision, Nate 2026-12-05): roster adventurers start blank and random recruits roll their build (ETH-217). Check that the class's default tactics (ETH-038) suit at least one of its trees
+- [x] Codex, tooltip and log text for every node and ability
+- [x] Sim tests with a fixed seed for each ability's use-when condition. T0 identity check with the trees unowned, plus a smoke run with random 40-point builds (ETH-217's harness flag)
 
 ## Notes
 - The Lorekeeper is the guild's best healer (Nate, 2026-12-04). Its trees are not elemental, so they don't overlap the Mistcaller's.
@@ -139,7 +139,15 @@ The tree item leaves the row-5 Mending slot open and fixes these names so ETH-17
 - ETH-173 must: allow `oncePerFloor` on a cast ability (today `abilityProblems` limits it to would-fall triggers), add a `revive` effect kind with a dead-ally target in `targets.ts` (every other target filter keeps skipping the dead), the reagent item and shop entry, the invariant and `STATE_VERSION` bump, and extend `test/content/lorekeeperTrees.test.ts` (24 becomes 25 points, a capstone check).
 - Until it lands, no adventurer can reach a capstone in Mending; random recruits that pick Mending just fill its rows, and `fullTreeBuild('mending')` has no capstone (the found-adventurer case, M7, is far off).
 
-### Open questions for Nate
+### Decisions (Nate, 2026-12-06) and how they were built
+1. **Call Back** is an inert, locked placeholder: node `talent.lorekeeper_call_back` (Mending, row 5, column 0) with the generic `locked` text field on the talent def and no grants. It shows in the tree and Codex ("Arrives with ETH-173"), cannot be bought (`canSpendPoint`, `talentBuildProblems`), and is skipped by `fullTreeBuild` and `rollRecruitBuild`. Spendable points stay 74. **ETH-173 must:** remove the `locked` field and set `grants: [{ kind: 'ability', ability: 'ability.call_back' }]`, add `ability.call_back`, allow `oncePerFloor` on cast abilities, add a `revive` effect and dead-ally target, the reagent, the invariants and the `STATE_VERSION` bump, and update `test/content/lorekeeperTrees.test.ts` (24 becomes 25 points, a capstone check, the placeholder tests).
+2. **Hexer** role granted by Frailty (`tactic.hexer`, Lorekeeper only). It mirrors Warden's structure (Healer heal rows first, then debuff and control disables, then hang back), so it heals before it curses; the Phase 1 text said "debuff first".
+3. **Clarity** keeps the page's wording through a new `partyHpBelow { percent, atLeast? }` clause (an ally other than the caster below 60% max HP, in sight). Departure: 60% is my choice.
+4. **Lore of Things** is +20 identify per rank.
+5. Q5 to Q10 as recommended. Correction to Q7: `scaledEffect` rounds potency, so Renewing is potency 2 at Wits 13 and still 2 at Wits 26 (3 from Wits 39).
+6. **addEffects** landed first in its own commit (96f0723) for ETH-201: an added effect on a self-targeted ability lands on the caster.
+
+### Open questions for Nate (answered above)
 1. **Call Back's slot.** Recommend **ETH-173 adds the node and ability** (above), so the game never carries a capstone that does nothing. Alternative: this item registers the node with an inert placeholder ability that can never fire, and ETH-173 fills it in. A random recruit that races to Mending would then spend its capstone point on nothing until ETH-173 lands.
 2. **A themed role from a tree.** Recommend one: **Hexer**, granted by the Frailty node (`{ kind: 'tactic', tactic: 'tactic.hexer' }`, Lorekeeper only). It is Controller-flavoured: the best `debuff` on the biggest threat first, then the best `control`, then Healer's rows. The default Warden stays free and class-only. Mending and Insight grant none (Healer and Warden already cover them). It costs one `defineTactic`, a test and Codex text in this item. Alternative: none now, and revisit in ETH-146 once the trees are played.
 3. **Clarity's "or an ally hurt".** The use-when on the page is "own MP below a third, with a foe in sight or an ally hurt". An ally-hurt clause needs a party-wide check the single-target sets don't give. Recommend **foes in sight only**: with no foe in sight the Lorekeeper rests and recovers MP twice as fast anyway. Alternative: one more clause, `partyHpBelow`.
@@ -156,3 +164,4 @@ The tree item leaves the row-5 Mending slot open and fixes these names so ETH-17
 - 2026-12-05: Stage 2 decided by Nate. The trees are approved as drawn, with numbers as first drafts for ETH-146. Insight stays a utility tree. There is no default build: ETH-217 rolls recruit builds.
 - 2026-12-05: Rest-of-M4 plan (Nate): the conditional modifier and status removal moved to ETH-218, and this item now depends on it instead of on ETH-200 and ETH-201.
 - 2026-12-06: Started. Spec written for Nate (no code yet).
+- 2026-12-06: Spec approved by Nate (decisions above). Built: three trees, ten abilities, Hexer role, restoreMp and cutCooldowns effects, five new clauses, potencyStatuses, mpRecovery stat, locked Call Back placeholder. `npm run check` green. Status pending-review.
