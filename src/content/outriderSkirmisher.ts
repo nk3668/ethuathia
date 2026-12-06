@@ -88,8 +88,15 @@ export const TALENT_OUTRIDER_OPPORTUNIST = defineTalent({
 export const TALENT_OUTRIDER_SLIPPERY = defineTalent({
   id: 'talent.outrider_slippery', name: 'Slippery', kind: 'upgrade', hint: HINT, tags: ['escape'], tree, row: 3, column: 3, exclusiveGroup: PICK_ROW3,
   requires: [TALENT_OUTRIDER_DISENGAGE.id],
-  description: 'Disengage: −5 cooldown. Pick this or Opportunist.',
-  grants: [{ kind: 'abilityMod', abilities: [ABILITY_OUTRIDER_DISENGAGE.id], cooldownAdd: -5 }],
+  description: 'Disengage: −5 cooldown, and the Outrider is Hasted for 2 turns after springing back. Pick this or Opportunist.',
+  grants: [
+    {
+      kind: 'abilityMod',
+      abilities: [ABILITY_OUTRIDER_DISENGAGE.id],
+      cooldownAdd: -5,
+      addEffects: [{ effect: { kind: 'applyStatus', status: 'status.hasted', turns: 2, to: 'self' } }],
+    },
+  ],
 });
 
 // Row 4 (7 points)

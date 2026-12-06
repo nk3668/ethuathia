@@ -599,3 +599,18 @@ describe('engine additions', () => {
     expect(STAT_INFO.range.label).toBe('Shot range');
   });
 });
+
+describe('Slippery', () => {
+  it('Hastes the Outrider for 2 turns after Disengage, and shortens its cooldown', () => {
+    const slippery = { ...SKIRMISHER_BASE, 'talent.outrider_low_blow': 1, 'talent.outrider_slippery': 1 };
+    const { state, heroes } = party(5, rider('Rid', FRONT, slippery));
+    const [rid] = heroes as [AiActor];
+    moveEntity(state, rid.id, 'd1', { x: 10, y: 2 });
+    const rat = foe(state, 11, 2);
+    runCast(state, rid, ABILITY_OUTRIDER_DISENGAGE, rat, quiet);
+    expect(rid.pos).toEqual({ x: 8, y: 2 });
+    expect(turnsOf(rid, 'status.hasted')).toBe(2);
+    expect(hasStatus(rat, 'status.hasted')).toBe(false);
+    expect(rid.actor.cooldowns?.[ABILITY_OUTRIDER_DISENGAGE.id]).toBe(10);
+  });
+});
