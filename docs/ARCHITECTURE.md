@@ -740,9 +740,11 @@ Each class has three named trees in `TALENT_TREES` (`src/content/talents.ts`, `t
 `passive`, `capstone`). A build spends up to `MASTERY_TALENT_CAP` (40) points across the three
 trees for an adventurer of that class (`TALENT_ROW_GATES = [0, 4, 8, 13, 20]` points already spent in
 that tree; row 3 nodes share a pick-one `exclusiveGroup` per tree). There are no class default builds (ETH-217). `src/content/talentChecks.ts` checks tree/row/rank/cycle rules,
-and `src/content/talentBuild.ts` holds pure build math and validation. Sample Vanguard trees and 12
-engine-native sample abilities live in `src/content/vanguardSampleTalents.ts` and
-`vanguardSampleAbilities.ts` until ETH-200 completes final class trees.
+and `src/content/talentBuild.ts` holds pure build math and validation. Each class's trees are content
+files named for the class: a `<class>Abilities.ts` with its tree abilities, then one file per tree
+(e.g. `vanguardBulwark.ts`, `lorekeeperMending.ts`, `outriderMarksman.ts`, `reaverCarnage.ts`) or a
+single `<class>Talents.ts` (Runeward). The Vanguard (ETH-200), Lorekeeper (ETH-203), Outrider (ETH-201),
+Reaver (ETH-202) and Runeward (ETH-221) trees are built; the Mistcaller's come with ETH-204.
 
 - **Town & Mastery cap (`src/meta/mastery.ts`, `src/meta/talents.ts`):** Guild Hall Tier I
   *Training Grounds* (`upgrade.training_grounds`, row 3 col 3, 1,500 Renown) grants capacity
