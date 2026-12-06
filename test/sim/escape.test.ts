@@ -6,6 +6,8 @@
 import { describe, expect, it } from 'vitest';
 import { addToInventory, checkInvariants, chooseRule, createRun, FLEE_RELEASE_PERCENT, getEntity, getFloor, getMemory, isWounded, newItem, spawnMonster, step } from '../../src/sim';
 import type { ActorEntity, AiActor, EntityId, RunState, SimEvent } from '../../src/sim';
+import { BOXED_STUCK_TURNS } from '../../src/sim/ai/engine';
+import { RECOVERY_INTERVAL } from '../../src/sim/combat';
 import { withoutClassAbilities } from '../setup/noClassAbilities';
 
 withoutClassAbilities();
@@ -120,19 +122,30 @@ type Stuck = Extract<SimEvent, { type: 'stuck' }>;
 const stucks = (events: SimEvent[]): Stuck[] => events.filter((e): e is Stuck => e.type === 'stuck');
 
 describe('boxed in', () => {
-  it('a wounded adventurer with no healing and a threat on every way forward rests, says so once, and never ends the run', () => {
+  it('waits strictly longer than natural recovery interval before reporting stuck', () => {
+    expect(BOXED_STUCK_TURNS).toBeGreaterThan(RECOVERY_INTERVAL);
+  });
+
+  it('a wounded adventurer with no healing and a threat on every way forward rests without false stuck while recovering, and says so once if flat', () => {
     const { state, hero } = hall();
     guardShaft(state, hero);
     hpTo(hero, FLEE_RELEASE_PERCENT - 20);
     expect(isWounded(state, hero)).toBe(true);
     const lines: Stuck[] = [];
     const rules: string[] = [];
-    for (let i = 0; i < 40; i++) {
+    // Starting on turn 1 (12k + 1), natural recovery hits at turns 12 and 24 — no false-positive stuck line.
+    for (let i = 0; i < 30; i++) {
       const events = step(state, []);
       lines.push(...stucks(events));
       for (const e of events) if (e.type === 'ruleFired' && e.actor === hero.id) rules.push(e.action);
     }
-    // One player-facing line, naming the adventurer, the cause and the Fall back stance.
+    expect(lines).toHaveLength(0);
+    // Once HP stops rising across BOXED_STUCK_TURNS, one player-facing line fires.
+    const flat = hero.actor.hp;
+    for (let i = 0; i < 16; i++) {
+      hero.actor.hp = flat;
+      lines.push(...stucks(step(state, [])));
+    }
     expect(lines).toHaveLength(1);
     expect(lines[0]?.detail).toContain('Brannoc is wounded with no healing and threats on every way forward: resting');
     expect(lines[0]?.detail).toContain('Fall back stance');
@@ -156,21 +169,36 @@ describe('boxed in', () => {
     guardShaft(state, hero);
     hpTo(hero, FLEE_RELEASE_PERCENT - 20);
     const lines: Stuck[] = [];
-    // Slow natural recovery (one HP every 5 turns) for twice the check window: no line.
-    for (let i = 0; i < 20; i++) {
-      if (i % 5 === 0) hero.actor.hp += 1;
+    // Real natural recovery every RECOVERY_INTERVAL (12) turns for two full windows: no stuck line.
+    for (let i = 0; i < 28; i++) {
       lines.push(...stucks(step(state, [])));
     }
     expect(hero.ai.memory.boxedIn).toBeDefined();
     expect(lines).toHaveLength(0);
-    // Then HP stops rising: one line, within two windows.
+    // Then HP stops rising: one line, within BOXED_STUCK_TURNS.
     const flat = hero.actor.hp;
-    for (let i = 0; i < 24; i++) {
+    for (let i = 0; i < 20; i++) {
       hero.actor.hp = flat;
       lines.push(...stucks(step(state, [])));
     }
     expect(lines).toHaveLength(1);
     expect(lines[0]?.detail).toContain('HP has not risen');
+  });
+
+  it('clears boxedIn and boxedCheck when the adventurer is no longer boxed in, even while still wounded', () => {
+    const { state, hero } = hall();
+    guardShaft(state, hero);
+    hpTo(hero, FLEE_RELEASE_PERCENT - 20);
+    step(state, []);
+    expect(hero.ai.memory.boxedIn).toBeDefined();
+    expect(hero.ai.memory.boxedCheck).toBeDefined();
+    // Open safe unexplored ground far west of the threat.
+    const memory = getMemory(state, 'd1').terrain.cells;
+    memory[1 * W + 1] = 0;
+    memory[1 * W + 2] = 0;
+    step(state, []);
+    expect(hero.ai.memory.boxedIn).toBeUndefined();
+    expect(hero.ai.memory.boxedCheck).toBeUndefined();
   });
 
   it('a healthy adventurer in the same spot goes on exploring', () => {
@@ -278,7 +306,11 @@ describe('boxed in, edge cases', () => {
     hero.ai.memory.threats = [{ id: badger.id, name: 'the pit badger', floor: 'd1', pos: { x: W - 4, y: 1 }, seen: state.turn }];
     hpTo(hero, FLEE_RELEASE_PERCENT - 20);
     const lines: Stuck[] = [];
-    for (let i = 0; i < 14; i++) lines.push(...stucks(step(state, [])));
+    const flat = hero.actor.hp;
+    for (let i = 0; i < 16; i++) {
+      hero.actor.hp = flat;
+      lines.push(...stucks(step(state, [])));
+    }
     expect(lines).toHaveLength(1);
     expect(hero.ai.memory.boxedIn).toBeDefined();
     expect(state.domains.run.leaving).toBeNull();

@@ -2287,10 +2287,10 @@ As built in `src/sim/ai/` (ETH-009):
   ", fleeing toward Mira" or ", fleeing toward the stairs up" when that decided the step. `cond.boxed_in → act.rest`
   (baseline, after `cond.recovering`) holds an adventurer still when it is wounded (`isWounded`), has fresh remembered
   threats, and every frontier tile and known way down is within `GUARDED_RADIUS` (= `AVOID_RADIUS`, 6) of one (`isBoxedIn`).
-  `checkBoxedIn` (engine) latches `AiMemory.boxedIn` (optional, so no version bump) and, since ETH-214, emits its one `stuck`
-  line per episode only when `STUCK_TURNS` turns of resting have not raised HP (`AiMemory.boxedCheck`, optional; `STATE_VERSION` 48; a rest that is
-  recovering is not stuck) ("Mira is wounded with no healing and threats on every way forward: resting until HP is back to
-  60%, but HP has not risen in 10 turns. Consider the Fall back stance."); the latch ends when the adventurer is no longer wounded. `act.rest` is ETH-189's. This never ends the run. On the
+  `checkBoxedIn` (engine) latches `AiMemory.boxedIn` (optional, so no version bump) and, since ETH-214/ETH-220, emits its one `stuck`
+  line per episode only when `BOXED_STUCK_TURNS` (13) turns of resting have not raised HP (`AiMemory.boxedCheck`, optional; `STATE_VERSION` 48; a rest that is
+  recovering is not stuck, and the window spans `RECOVERY_INTERVAL`) ("Mira is wounded with no healing and threats on every way forward: resting until HP is back to
+  60%, but HP has not risen in 13 turns. Consider the Fall back stance."); the latch ends when the adventurer is no longer wounded or boxed in. `act.rest` is ETH-189's. This never ends the run. On the
   way out, `cond.cycle_blocked_leaving → act.rest` (above `act.retreat_run`) keeps a hopeless-cycle adventurer from looping
   flee / walk back toward the stairs past the foe (the rest ends at `FLEE_HOPELESS_RECOVER_PERCENT`).
 - **Ability tags (ETH-192).** A source the AI can use (a usable item today; class abilities and

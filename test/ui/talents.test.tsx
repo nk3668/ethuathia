@@ -5,12 +5,15 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   DEFAULT_FORMATION,
   DEFAULT_STANCE,
+  defineTactic,
+  defineTalent,
   NEUTRAL_PICKS,
   TALENT_VANGUARD_IRON_SKIN,
   TALENT_VANGUARD_SHIELD_SLAM,
   TALENT_VANGUARD_SHIELD_WALL,
   TALENT_VANGUARD_STEADFAST,
   TALENT_VANGUARD_TAUNTING_ROAR,
+  TREE_VANGUARD_BULWARK,
   UPGRADE_TRAINING_GROUNDS,
 } from '../../src/content';
 import { masteryXpForLevel, newProfile, saveAdventurerBuild, savedAdventurerBuilds } from '../../src/meta';
@@ -214,5 +217,64 @@ describe('Prepare TalentsPanel & loadouts UI (ETH-088)', () => {
     await user.click(within(tactics).getByRole('button', { name: 'Save' }));
     const liveSaved = savedAdventurerBuilds(useProfileStore.getState().profile).find((b) => b.name === 'Live Copy');
     expect(liveSaved?.talents).toEqual({ [TALENT_VANGUARD_IRON_SKIN.id]: 2 });
+  });
+
+  it('shows generated grant summaries in Prepare talent details and prunes removed talent-gated tactics from Prepare picks', async () => {
+    const user = userEvent.setup();
+    const GATED_ROLE = defineTactic({
+      id: 'tactic.test_ui_gated',
+      name: 'Test Shield Stance',
+      description: 'Test only.',
+      hint: 'Test only.',
+      tags: [],
+      axis: 'role',
+      rows: [{ condition: { id: 'cond.ally_ahead' }, action: { id: 'act.guard_front' } }],
+    });
+    const GATE_NODE = defineTalent({
+      id: 'talent.test_ui_gate',
+      name: 'Test Gate',
+      description: 'Test gate node.',
+      hint: 'Test.',
+      tags: [],
+      tree: TREE_VANGUARD_BULWARK.id,
+      kind: 'upgrade',
+      row: 1,
+      column: 4,
+      grants: [{ kind: 'tactic', tactic: GATED_ROLE.id }],
+    });
+
+    const prof0 = profileWith({ masteryLevel: 10, trainingGrounds: true });
+    const prof = {
+      ...prof0,
+      prepare: {
+        ...prof0.prepare,
+        choices: {
+          ...prof0.prepare.choices,
+          party: {
+            ...prof0.prepare.choices.party,
+            slots: [
+              {
+                classId: 'class.vanguard',
+                raceId: 'race.human',
+                talents: { [GATE_NODE.id]: 1 },
+                tactics: { role: GATED_ROLE.id },
+              },
+            ],
+          },
+        },
+      },
+    };
+    loadPrepare(prof);
+    const view = render(<PrepareScreen />);
+    const talentsPanel = screen.getByTestId('prepare-talents');
+    await user.click(within(talentsPanel).getByRole('button', { name: /Test Gate/ }));
+    expect(within(talentsPanel).getByRole('region', { name: 'Test Gate details' }).textContent).toContain(`Unlocks tactic: ${GATED_ROLE.name}`);
+
+    // Unspend the gating talent: TacticsPanel falls back to the class default role instead of keeping the unplayable id.
+    const roleSelect = () => screen.getByRole('combobox', { name: 'Role' }) as HTMLSelectElement;
+    expect(roleSelect().value).toBe(GATED_ROLE.id);
+    await user.click(within(talentsPanel).getByRole('button', { name: 'Remove point' }));
+    view.rerender(<PrepareScreen />);
+    expect(roleSelect().value).toBe('tactic.bulwark');
   });
 });
