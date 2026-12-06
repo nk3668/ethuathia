@@ -34,6 +34,8 @@ function effectSummary(effect: Effect): string {
       return `grants Warded (${effect.amount} shield, ${effect.turns} turns)`;
     case 'createZone':
     case 'removeStatus':
+    case 'restoreMp':
+    case 'cutCooldowns':
       return statusEffectText(effect);
   }
 }

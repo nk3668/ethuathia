@@ -31,7 +31,8 @@ export function scaledEffect(state: RunState, caster: ActorEntity, entry: Abilit
   const amtPct = res?.effectAmountPct ?? 0;
   const turnsAdd = res?.effectTurnsAdd ?? 0;
   const potencyAdd = res?.statusPotencyAdd ?? 0;
-  const hasResMods = amtAdd !== 0 || amtPct !== 0 || turnsAdd !== 0 || potencyAdd !== 0;
+  const forStatus = (id: string): number => potencyAdd + (res?.statusPotencyFor[id] ?? 0);
+  const hasResMods = amtAdd !== 0 || amtPct !== 0 || turnsAdd !== 0 || potencyAdd !== 0 || Object.keys(res?.statusPotencyFor ?? {}).length > 0;
 
   if (scale === undefined && roll === 0 && !hasResMods) return effect;
 
@@ -39,14 +40,14 @@ export function scaledEffect(state: RunState, caster: ActorEntity, entry: Abilit
     const out: Record<string, unknown> = { ...effect };
     const baseTurns = into === 'turns' ? scaledInto : effect.turns;
     out.turns = Math.max(1, baseTurns + turnsAdd);
-    if (amtAdd !== 0 || amtPct !== 0 || potencyAdd !== 0) {
+    if (hasResMods) {
       out.effects = effect.effects.map((sub) => {
         const copy: Record<string, unknown> = { ...sub };
         if ('amount' in sub) {
           copy.amount = Math.max(1, Math.round((sub.amount + amtAdd) * (1 + amtPct / 100)));
         }
-        if (sub.kind === 'applyStatus' && (potencyAdd !== 0 || sub.potency !== undefined)) {
-          copy.potency = Math.max(0.1, Number(((sub.potency ?? 1) + potencyAdd).toFixed(4)));
+        if (sub.kind === 'applyStatus' && (forStatus(sub.status) !== 0 || sub.potency !== undefined)) {
+          copy.potency = Math.max(0.1, Number(((sub.potency ?? 1) + forStatus(sub.status)).toFixed(4)));
         }
         return copy as unknown as ZoneTickEffect;
       });
@@ -63,9 +64,9 @@ export function scaledEffect(state: RunState, caster: ActorEntity, entry: Abilit
     const baseTurns = into === 'turns' ? scaledInto : effect.turns;
     out.turns = Math.max(1, baseTurns + turnsAdd);
   }
-  if (effect.kind === 'applyStatus' && (into === 'potency' || potencyAdd !== 0 || effect.potency !== undefined)) {
+  if (effect.kind === 'applyStatus' && (into === 'potency' || forStatus(effect.status) !== 0 || effect.potency !== undefined)) {
     const basePotency = into === 'potency' ? scaledInto : (effect.potency ?? 1);
-    out.potency = Math.max(0.1, Number((basePotency + potencyAdd).toFixed(4)));
+    out.potency = Math.max(0.1, Number((basePotency + forStatus(effect.status)).toFixed(4)));
   }
   return out as unknown as Effect;
 }

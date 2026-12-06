@@ -30,14 +30,19 @@ export function enemyKind(enemy: Entity): { caster: boolean; ranged: boolean } {
   return { caster: ranged || powers.mend !== undefined || powers.bolster !== undefined, ranged };
 }
 
+/** True when `enemy` is hitting `ally`: next to it, or its last decision struck its tile (ETH-203). */
+export function enemyHits(enemy: Entity, ally: Entity): boolean {
+  if (gap(ally, enemy) <= 1) return true;
+  const target = enemy.ai?.memory.intent?.goal;
+  return enemy.ai?.memory.intent?.action === 'act.attack_adjacent' && target !== undefined && target.x === ally.pos.x && target.y === ally.pos.y;
+}
+
 /** True when `enemy` is hitting a party member other than `me`: next to one, or its last decision struck one. */
 export function isHittingAlly(state: RunState, me: Entity, enemy: Entity): boolean {
-  const target = enemy.ai?.memory.intent?.goal;
   for (const id of state.party) {
     const ally = state.entities[id];
     if (ally?.actor === undefined || ally.actor.hp <= 0 || ally.id === me.id || ally.floor !== enemy.floor) continue;
-    if (gap(ally, enemy) <= 1) return true;
-    if (enemy.ai?.memory.intent?.action === 'act.attack_adjacent' && target !== undefined && target.x === ally.pos.x && target.y === ally.pos.y) return true;
+    if (enemyHits(enemy, ally)) return true;
   }
   return false;
 }
