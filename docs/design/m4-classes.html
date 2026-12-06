@@ -127,7 +127,7 @@ td.code { white-space: nowrap; font: 12px var(--mono); color: var(--muted); }
     <h1>M4 classes: abilities, statuses and every class's talent trees</h1>
     <p class="lede">Stage 1 (abilities, statuses, talent rules and the Vanguard's trees) was reviewed by Nate on 2026-12-04, and his answers are under Decided. Stage 2 (the Outrider, Reaver, Lorekeeper and Mistcaller trees, written against the ability engine and statuses as built in ETH-037 and ETH-199) was reviewed by Nate on 2026-12-05; his answers are at the top. It is the design input for ETH-201 to ETH-204, ETH-173, ETH-198 and ETH-217 (talent builds for recruits). Every number is a first draft for the M4 capstone (ETH-146) to tune.</p>
     <nav class="links" aria-label="Sections">
-      <a href="#stage2">Stage 2 decisions</a><a href="#tree-outrider">Outrider trees</a><a href="#tree-reaver">Reaver trees</a><a href="#tree-lorekeeper">Lorekeeper trees</a><a href="#tree-mistcaller">Mistcaller trees</a><a href="#mechanics">New mechanics</a><a href="#decide">Stage 1 decisions</a><a href="#starting">Starting abilities</a><a href="#ranged">Ranged weapons</a><a href="#rules">Ability rules</a><a href="#statuses">Statuses</a><a href="#talents">Talent rules</a><a href="#vanguard">Vanguard trees</a>
+      <a href="#stage2">Stage 2 decisions</a><a href="#tree-outrider">Outrider trees</a><a href="#tree-reaver">Reaver trees</a><a href="#tree-lorekeeper">Lorekeeper trees</a><a href="#tree-mistcaller">Mistcaller trees</a><a href="#tree-runeward">Runeward trees</a><a href="#mechanics">New mechanics</a><a href="#decide">Stage 1 decisions</a><a href="#starting">Starting abilities</a><a href="#ranged">Ranged weapons</a><a href="#rules">Ability rules</a><a href="#statuses">Statuses</a><a href="#talents">Talent rules</a><a href="#vanguard">Vanguard trees</a>
     </nav>
   </header>
 
@@ -280,6 +280,14 @@ const CLASSES = [
     { name: 'Ember Bolt', tags: ['damage', 'ranged'], target: 'one enemy in sight', range: '6', cd: 2, mp: 2,
       eff: 'Fire for 2–4 + a quarter of Wits.',
       when: 'a foe in range, keeping enough MP back for one Spring Rain' },
+  ]},
+  { name: 'Runeward', note: 'Arrives with ETH-221 · Aegis · Front line · Protect allies', abilities: [
+    { name: 'Runic Ward', tags: ['buff'], target: 'self', range: '—', cd: 12, mp: 3,
+      eff: 'Weaves a Ward absorbing 4 + a quarter of Wits (7 at Wits 12) for 6 turns.',
+      when: 'a foe within 2 without Warded, or below 65% HP with a foe in sight and no Ward' },
+    { name: 'Siphon Mend', tags: ['heal'], target: 'self', range: '—', cd: 22, mp: 3,
+      eff: 'Draws vitality from ambient runes to heal 3 + a quarter of Wits.',
+      when: 'own HP below 45% with a foe within 2, or below 30% at any time' },
   ]},
 ];
 const TARGETING = [
@@ -607,6 +615,60 @@ const CLASS_TREES = [
       { row: 4, kind: 'upgrade', name: 'Spreading Mist', ranks: 2, eff: 'Chill Mist: +1 turn per rank, and +1 radius at rank 2.' },
       { row: 4, kind: 'upgrade', name: 'Stillwater', ranks: 3, eff: 'Water Shield: −2 cooldown per rank.' },
       { row: 5, kind: 'capstone', name: 'Riptide', tags: ['control', 'area'], facts: 'foes within 3 · cd 50 · 10 MP', eff: 'The tide pulls back: every foe within 3 is pushed back 2 tiles and Chilled for 4 turns.', when: '3+ foes within 3' },
+    ]},
+  ]},
+  { id: 'runeward', name: 'Runeward', item: 'ETH-221', starting: 'Runic Ward, Siphon Mend',
+    build: 'Its default tactics (Aegis · Front line · Protect allies) suit the Aegis ward-tank tree best.',
+    trees: [
+    { name: 'Aegis', theme: 'Holding the doorway with wards, armor and interposition — low damage, high staying power.', nodes: [
+      { row: 1, kind: 'ability', name: 'Beckoning Sigil', tags: ['control'], facts: 'foes within 2 · cd 12 · 3 MP', eff: 'Every foe within 2 that can be Taunted is Taunted for 3 turns.', when: 'a foe hitting an ally below 65% or 2+ foes within 2' },
+      { row: 1, kind: 'upgrade', name: 'Layered Chalk', ranks: 3, eff: 'Runic Ward absorbs 2 more per rank.' },
+      { row: 1, kind: 'passive', name: 'Warded Flesh', ranks: 3, eff: '+2 max HP and +3% status resistance per rank.' },
+      { row: 2, kind: 'ability', name: 'Interpose Ward', tags: ['buff'], facts: 'other ally within 2 · cd 16 · 4 MP', eff: 'Wards the ally for 4 + a quarter of Wits (7t) and Guards them for 3 turns.', when: 'an adjacent ally below 55% is being hit' },
+      { row: 2, kind: 'upgrade', name: 'Enduring Shell', ranks: 3, eff: 'Runic Ward: +1 turn and −1 cooldown per rank.' },
+      { row: 2, kind: 'passive', name: 'Dampening Rune', eff: 'Struck by a melee blow, the attacker becomes Weakened for 2 turns.' },
+      { row: 2, kind: 'passive', name: 'Deep Reservoir', ranks: 3, eff: '+2 max MP per rank.' },
+      { row: 3, kind: 'ability', name: 'Sanctuary Shell', tags: ['buff'], facts: 'self · cd 18 · 4 MP', eff: 'Fortified (+2 armor) for 5 turns and washes away 1 harmful status.', when: '2+ foes adjacent, or below 55% HP with a foe adjacent' },
+      { row: 3, kind: 'passive', name: 'Steady Mind', ranks: 3, eff: '+1 max HP and +5% status resistance per rank.' },
+      { row: 3, kind: 'passive', pick: 'm', name: 'Aegis Vow', eff: 'Party aura: +2 max HP and +5% status resistance for everyone.' },
+      { row: 3, kind: 'passive', pick: 'm', name: 'Ward of Last Breath', eff: 'Once a floor, a blow that would drop the Runeward leaves 1 HP and weaves a Ward (6 + a quarter of Wits, 4t).' },
+      { row: 4, kind: 'upgrade', name: 'Wide Beckon', ranks: 2, eff: 'Beckoning Sigil: −2 cooldown per rank, and +1 radius at rank 2.' },
+      { row: 4, kind: 'upgrade', name: 'Thickened Shell', ranks: 2, eff: 'Sanctuary Shell: +1 armor potency and +1 turn per rank.' },
+      { row: 4, kind: 'upgrade', name: 'Thrifty Wards', ranks: 2, eff: 'Runic Ward, Interpose Ward and Siphon Mend: −10% cooldown and +2 amount per rank.' },
+      { row: 5, kind: 'capstone', name: 'Dome of Chalk', tags: ['buff', 'area'], facts: 'tile within 3 · radius 2 · cd 50 · 8 MP', eff: 'Chalks a dome for 10 turns: allies within 2 gain Ward (3, 3t) and Fortified (+2 armor, 2t) each turn.', when: '2+ allies near the tile and 2+ foes in sight' },
+    ]},
+    { name: 'Sigilcraft', theme: 'Runes that bind, silence and slow the room.', nodes: [
+      { row: 1, kind: 'ability', name: 'Snare Glyph', tags: ['control', 'debuff'], facts: 'foe within 3 · cd 10 · 3 MP', eff: 'Rooted and Chilled for 3 turns.', when: 'a foe in reach that can be Rooted or lacks Chilled, preferring strongest or hitting ally' },
+      { row: 1, kind: 'passive', name: 'Deep Well', ranks: 3, eff: '+2 max MP per rank.' },
+      { row: 1, kind: 'passive', name: 'Steady Hand', ranks: 3, eff: '+1 accuracy and +3% identify per rank.' },
+      { row: 2, kind: 'ability', name: 'Null Circle', tags: ['control', 'debuff'], facts: 'foe within 4 · radius 1 · cd 16 · 4 MP', eff: 'Silenced for 3 turns and strips 1 helpful status in the circle.', when: 'a caster in reach that can be Silenced, or 2+ foes within 1' },
+      { row: 2, kind: 'upgrade', name: 'Tightened Snare', ranks: 3, eff: 'Snare Glyph: +1 turn and −1 cooldown per rank.' },
+      { row: 2, kind: 'passive', name: 'Warding Chalk', ranks: 2, eff: '+2 max HP and +5% status resistance per rank.' },
+      { row: 2, kind: 'upgrade', name: 'Siphoning Lines', ranks: 2, eff: 'Siphon Mend: +2 heal and −3 cooldown per rank.' },
+      { row: 3, kind: 'ability', name: 'Mire Rune', tags: ['control', 'area'], facts: 'tile within 4 · radius 2 · cd 22 · 5 MP', eff: 'Scribes a mire rune for 8 turns: foes inside are Chilled (2t) and Weakened (2t) each turn.', when: '2+ foes near the tile' },
+      { row: 3, kind: 'passive', name: 'Rune Sense', ranks: 3, eff: '+1 evasion and +4% trap spotting per rank.' },
+      { row: 3, kind: 'upgrade', pick: 'n', name: 'Wide Circles', eff: 'Null Circle and Mire Rune: +1 radius.' },
+      { row: 3, kind: 'upgrade', pick: 'n', name: 'Etched in Stone', eff: 'Null Circle and Mire Rune: +3 turns and −1 MP cost.' },
+      { row: 4, kind: 'upgrade', name: 'Hushing Ink', ranks: 2, eff: 'Null Circle: +1 turn and −2 cooldown per rank.' },
+      { row: 4, kind: 'passive', name: 'Exploit Bindings', ranks: 2, eff: '+1 accuracy and +1 damage per rank against Rooted, Chilled, Weakened or Silenced foes.' },
+      { row: 4, kind: 'upgrade', name: 'Swift Scribe', ranks: 2, eff: 'Snare Glyph, Null Circle and Mire Rune: −12% cooldown per rank.' },
+      { row: 5, kind: 'capstone', name: 'Seal of Repulsion', tags: ['control', 'area'], facts: 'foes within 3 · cd 45 · 8 MP', eff: 'Pushes every foe within 3 back 2 tiles, leaves them Dazzled (4t) and Weakened (5t), and deals 3 + a quarter of Wits.', when: '3+ foes within 3' },
+    ]},
+    { name: 'Spellblade', theme: 'Trading ward-craft for close-range arcane blows.', nodes: [
+      { row: 1, kind: 'ability', name: 'Rune Strike', tags: ['damage', 'debuff'], facts: 'adjacent · cd 6 · 2 MP', eff: 'A melee blow (+2 damage) that leaves the foe Exposed for 4 turns on a hit.', when: 'an adjacent foe, keeping MP for Runic Ward' },
+      { row: 1, kind: 'passive', name: 'Carved Stave', ranks: 3, eff: '+1 damage per rank when wielding a staff or blunt weapon.' },
+      { row: 1, kind: 'passive', name: 'Sharp Sight', ranks: 3, eff: '+1 accuracy per rank.' },
+      { row: 2, kind: 'ability', name: 'Arcane Lash', tags: ['damage', 'debuff'], facts: 'foe within 2 · cd 10 · 3 MP', eff: 'Deals 3 + a quarter of Wits and leaves the foe Burning for 3 turns.', when: 'a foe within 2 that isn’t Burning, or keeping 2 MP' },
+      { row: 2, kind: 'upgrade', name: 'Honed Runes', ranks: 3, eff: 'Rune Strike: +1 strike damage and −1 cooldown per rank.' },
+      { row: 2, kind: 'passive', name: 'Battle Temper', ranks: 3, eff: '+2 max HP and +1 max MP per rank.' },
+      { row: 3, kind: 'ability', name: 'Shattering Sweep', tags: ['damage', 'area'], facts: 'foes within 1 · cd 14 · 4 MP', eff: 'Deals 3 + 0.3 of Wits to every adjacent foe and pushes them back 1 tile.', when: '2+ foes adjacent' },
+      { row: 3, kind: 'upgrade', name: 'Ember Etching', ranks: 3, eff: 'Arcane Lash: +1 damage and +1 turn of Burning per rank.' },
+      { row: 3, kind: 'passive', pick: 'o', name: 'Thorns of Chalk', eff: 'When struck in melee, the attacker is left Burning for 2 turns.' },
+      { row: 3, kind: 'passive', pick: 'o', name: 'Siphoning Edge', eff: 'Landing a weapon blow heals 1 HP.' },
+      { row: 4, kind: 'passive', name: 'Spellblade’s Tempo', ranks: 2, eff: 'Each kill cuts Rune Strike and Arcane Lash cooldowns by 2 per rank.' },
+      { row: 4, kind: 'passive', name: 'Crackling Follow-up', ranks: 2, eff: '+1 damage per rank with plain blows and Rune Strike against Exposed or Burning foes.' },
+      { row: 4, kind: 'upgrade', name: 'Wide Sweep', ranks: 2, eff: 'Shattering Sweep: +2 damage and −2 cooldown per rank.' },
+      { row: 5, kind: 'capstone', name: 'Sunder the Ward', tags: ['damage', 'area'], facts: 'foes within 2 · cd 35 · 8 MP', eff: 'Deals 6 + 0.4 of Wits to foes within 2, leaves them Exposed (5t) and Burning (3t), and weaves a self Ward (4 + 0.25 of Wits, 4t).', when: '3+ foes within 2' },
     ]},
   ]},
 ];

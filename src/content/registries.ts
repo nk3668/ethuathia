@@ -45,6 +45,8 @@ import './lorekeeperMending';
 import './lorekeeperStatuses';
 import './vanguardSampleAbilities';
 import './vanguardSampleTalents';
+import './runewardAbilities';
+import './runewardTalents';
 
 /** Every content kind, in the order they are validated. A new kind is added here. */
 export const CONTENT_KINDS: readonly ContentKind[] = [

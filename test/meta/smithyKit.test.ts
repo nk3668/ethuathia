@@ -56,22 +56,33 @@ describe('Artisan Implements and Tailored Attire', () => {
   });
 
   it('swaps the named piece for every class’s own Tier-1 item, still kit', () => {
-    party({ kitTier: ['weapon', 'defense'] }).forEach((e, i) => {
-      const def = CLASSES.get(CLASS_IDS[i] as string);
-      // The worn kit and the spare main-hand weapon carried in the pack (ETH-208).
-      const gear = [...Object.values(worn(e)), ...(e.inventory?.items ?? []).filter((it) => it.kit === true && ITEMS.get(it.def).gear !== undefined)].map((it) => it.def);
-      for (const upgrade of [def.kitUpgrade?.weapon, def.kitUpgrade?.ranged, def.kitUpgrade?.defense]) if (upgrade !== undefined) expect(gear, def.id).toContain(upgrade);
-      for (const base of Object.values(kitPieceIds(def.kit ?? []))) expect(gear, def.id).not.toContain(base);
-      for (const it of Object.values(worn(e))) expect(it.kit).toBe(true);
-    });
+    const checkSwaps = (classes: readonly string[]) => {
+      party({ kitTier: ['weapon', 'defense'] }, classes).forEach((e, i) => {
+        const def = CLASSES.get(classes[i] as string);
+        // The worn kit and the spare main-hand weapon carried in the pack (ETH-208).
+        const gear = [...Object.values(worn(e)), ...(e.inventory?.items ?? []).filter((it) => it.kit === true && ITEMS.get(it.def).gear !== undefined)].map((it) => it.def);
+        for (const upgrade of [def.kitUpgrade?.weapon, def.kitUpgrade?.ranged, def.kitUpgrade?.defense]) if (upgrade !== undefined) expect(gear, def.id).toContain(upgrade);
+        for (const base of Object.values(kitPieceIds(def.kit ?? []))) expect(gear, def.id).not.toContain(base);
+        for (const it of Object.values(worn(e))) expect(it.kit).toBe(true);
+      });
+    };
+    checkSwaps(CLASS_IDS);
+    checkSwaps(['class.runeward']);
+    const [runeward] = party({ kitTier: ['weapon', 'defense'] }, ['class.runeward']) as [ActorEntity];
+    expect(worn(runeward).mainHand?.def).toBe('item.runed_stave');
+    expect(worn(runeward).offHand?.def).toBe('item.sigil_buckler');
   });
 
   it('upgrades only the weapon with the weapon perk, and the +1 stacks on the new piece', () => {
-    party({ kitTier: ['weapon'], kitEnchant: ['weapon'] }).forEach((e, i) => {
-      const def = CLASSES.get(CLASS_IDS[i] as string);
-      expect([def.kitUpgrade?.weapon, def.kitUpgrade?.ranged]).toContain(worn(e).mainHand?.def);
-      expect(worn(e).mainHand?.enchant).toBe(1);
-    });
+    const checkWeaponOnly = (classes: readonly string[]) => {
+      party({ kitTier: ['weapon'], kitEnchant: ['weapon'] }, classes).forEach((e, i) => {
+        const def = CLASSES.get(classes[i] as string);
+        expect([def.kitUpgrade?.weapon, def.kitUpgrade?.ranged]).toContain(worn(e).mainHand?.def);
+        expect(worn(e).mainHand?.enchant).toBe(1);
+      });
+    };
+    checkWeaponOnly(CLASS_IDS);
+    checkWeaponOnly(['class.runeward']);
     const vanguard = party({ kitTier: ['weapon'] })[0] as ActorEntity;
     expect(Object.values(worn(vanguard)).map((it) => it.def)).toContain('item.round_shield');
   });
@@ -83,15 +94,20 @@ describe('Apprentice Trinket', () => {
     const trinket = purchase(withCase(), id('apprentice_trinket'));
     expect(config(trinket).trinket).toBe(true);
     expect(canPurchase(trinket, id('forge_stamps'))).toMatchObject({ ok: false, status: 'excluded' });
-    const state = createRun({ party: CLASS_IDS.map((c, i) => ({ name: `T${i}`, classId: c, raceId: 'race.human' })), depth: 1, floorTexts: ROOM, monsters: false, trinket: true }, 1);
-    for (const c of CLASS_IDS) expect(isTypeIdentified(state, CLASSES.get(c).trinket as string), c).toBe(true);
-    party({ trinket: true }).forEach((e, i) => {
-      const def = CLASSES.get(CLASS_IDS[i] as string);
-      const jewelry = wornItems(e).filter((w) => ITEMS.get(w.item.def).category === 'jewelry');
-      expect(jewelry.map((w) => w.item.def)).toEqual([def.trinket]);
-      expect(jewelry[0]?.item.kit).toBe(true);
-      expect(soldOnExit(jewelry[0]?.item as ItemInstance)).toBe(false);
-    });
+    const checkTrinket = (classes: readonly string[]) => {
+      const state = createRun({ party: classes.map((c, i) => ({ name: `T${i}`, classId: c, raceId: 'race.human' })), depth: 1, floorTexts: ROOM, monsters: false, trinket: true }, 1);
+      for (const c of classes) expect(isTypeIdentified(state, CLASSES.get(c).trinket as string), c).toBe(true);
+      party({ trinket: true }, classes).forEach((e, i) => {
+        const def = CLASSES.get(classes[i] as string);
+        const jewelry = wornItems(e).filter((w) => ITEMS.get(w.item.def).category === 'jewelry');
+        expect(jewelry.map((w) => w.item.def)).toEqual([def.trinket]);
+        expect(jewelry[0]?.item.kit).toBe(true);
+        expect(soldOnExit(jewelry[0]?.item as ItemInstance)).toBe(false);
+      });
+    };
+    checkTrinket(CLASS_IDS);
+    checkTrinket(['class.runeward']);
+    expect(CLASSES.get('class.runeward').trinket).toBe('item.wardstone_band');
   });
 });
 
@@ -111,6 +127,8 @@ describe('Forge Stamps', () => {
     expect(ench(members[0] as ActorEntity)['item.round_shield']).toBe('enchant.warding');
     expect(ench(members[1] as ActorEntity)['item.soft_boots']).toBe('enchant.nimble');
     expect(ench(members[3] as ActorEntity)['item.iron_hatchet']).toBe('enchant.keen');
+    const [runeward] = party({ stamps: true }, ['class.runeward'], undefined) as [ActorEntity];
+    expect(ench(runeward)['item.round_shield']).toBe('enchant.warding');
   });
 
   it('use the stamp the config names per adventurer, and ignore it without the node', () => {
