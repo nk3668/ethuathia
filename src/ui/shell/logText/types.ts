@@ -44,6 +44,8 @@ export interface LogText<E> {
   readonly category: LogCategory;
   /** Left out of the log, because the map already shows it and it happens every turn. */
   readonly quiet?: boolean;
+  /** Left out of the log when true for this event (e.g. out-of-sight zones, `ETH-219`). */
+  readonly quietWhen?: (event: E) => boolean;
   /**
    * Marks the event as a highlight of this kind. Only events that say where they happened can be
    * highlights: the event must carry `floor` and `pos` (a type error otherwise).

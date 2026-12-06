@@ -8,6 +8,7 @@
  */
 import { clonePlain, Grid } from '../core';
 import type { Pos } from '../core';
+import type { DecisionCache } from './ai/types';
 import { getEntity, getFloor } from './entities';
 import { computeFov } from './fov';
 import { Terrain } from './state';
@@ -56,6 +57,45 @@ export function fieldOfView(state: RunState, actor: ActorEntity, blocksSight = s
 /** True if `viewer` can see the tile `pos` on its own floor right now. */
 export function canSee(state: RunState, viewer: ActorEntity, pos: Pos): boolean {
   return fieldOfView(state, viewer).some((p) => p.x === pos.x && p.y === pos.y);
+}
+
+function cacheMatchesFloor(cache: DecisionCache | undefined, floorId: FloorId): cache is DecisionCache {
+  return cache !== undefined && (cache.floor === undefined || cache.floor === floorId);
+}
+
+/** `sightBlockers` backed by a per-decision `DecisionCache` when on the same floor (`ETH-219`). */
+export function cachedBlocksSight(state: RunState, floorId: FloorId, cache?: DecisionCache): (x: number, y: number) => boolean {
+  if (!cacheMatchesFloor(cache, floorId)) return sightBlockers(state, floorId);
+  cache.floor = floorId;
+  return (cache.blocksSight ??= sightBlockers(state, floorId));
+}
+
+/** `fieldOfView` backed by a per-decision `DecisionCache` (`ETH-219`). */
+export function cachedFov(state: RunState, actor: ActorEntity, cache?: DecisionCache): Pos[] {
+  if (!cacheMatchesFloor(cache, actor.floor)) return fieldOfView(state, actor);
+  cache.floor = actor.floor;
+  if (cache.fov !== undefined) return cache.fov;
+  const blocks = cachedBlocksSight(state, actor.floor, cache);
+  return (cache.fov = fieldOfView(state, actor, blocks));
+}
+
+/** Tile-key set (`y * width + x`) for `actor`'s FOV, backed by `DecisionCache` (`ETH-219`). */
+export function cachedFovSet(state: RunState, actor: ActorEntity, cache?: DecisionCache): Set<number> {
+  const { width } = getFloor(state, actor.floor).terrain;
+  if (!cacheMatchesFloor(cache, actor.floor)) {
+    return new Set(fieldOfView(state, actor).map((p) => p.y * width + p.x));
+  }
+  cache.floor = actor.floor;
+  if (cache.fovSet !== undefined) return cache.fovSet;
+  const fov = cachedFov(state, actor, cache);
+  return (cache.fovSet = new Set(fov.map((p) => p.y * width + p.x)));
+}
+
+/** `partyVisible` backed by a per-decision `DecisionCache` (`ETH-219`). */
+export function cachedPartyVisible(state: RunState, floorId: FloorId, cache?: DecisionCache): Grid {
+  if (!cacheMatchesFloor(cache, floorId)) return partyVisible(state, floorId);
+  cache.floor = floorId;
+  return (cache.partyVisible ??= partyVisible(state, floorId));
 }
 
 // ---------------------------------------------------------------------------------------------

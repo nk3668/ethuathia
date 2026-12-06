@@ -5,6 +5,7 @@
  */
 import { STATUSES } from '../../content';
 import type { AbilityDef, Clause } from '../../content';
+import type { DecisionCache } from '../ai/types';
 import { enemyKind, isHittingAlly } from '../combat/focus';
 import { distance, hpPercent, visibleEnemies } from '../combat/rules';
 import type { ActorEntity, Entity, RunState } from '../state';
@@ -19,6 +20,8 @@ export interface UseCtx {
   res: ResolvedAbility;
   /** Who the ability would affect (`affectedSet`). */
   affected: readonly ActorEntity[];
+  /** Per-decision scratch cache (`ETH-219`). */
+  cache?: DecisionCache;
 }
 
 export interface Judged {
@@ -70,11 +73,11 @@ export function judgeClause(ctx: UseCtx, c: Clause): Judged {
     case 'mpLeft':
       return caster.actor.mp - res.mp >= c.atLeast ? { ok: true, detail: `${caster.actor.mp - res.mp} MP left` } : NO;
     case 'foesInSight': {
-      const n = visibleEnemies(state, caster).length;
+      const n = visibleEnemies(state, caster, ctx.cache).length;
       return count(n, c.atLeast ?? (c.atMost === undefined ? 1 : 0), c.atMost) ? { ok: true, detail: `${n} ${n === 1 ? 'foe' : 'foes'} in sight` } : NO;
     }
     case 'foesNear': {
-      const n = visibleEnemies(state, caster).filter((e) => distance(e.pos, caster.pos) <= c.within).length;
+      const n = visibleEnemies(state, caster, ctx.cache).filter((e) => distance(e.pos, caster.pos) <= c.within).length;
       return count(n, c.atLeast ?? (c.atMost === undefined ? 1 : 0), c.atMost) ? { ok: true, detail: `${n} ${n === 1 ? 'foe' : 'foes'} within ${c.within}` } : NO;
     }
     case 'affectedAtLeast':
@@ -112,4 +115,43 @@ export function judgeUseWhen(ctx: UseCtx): Judged {
     if (ok) return { ok: true, detail: parts.join(', ') };
   }
   return NO;
+}
+
+/**
+ * Fast upper-bound pre-check (`ETH-219`): true when at least one `useWhen` AND-group could hold
+ * for some non-empty subset of `pool`. Lets `candidatesOf` skip tile enumeration on calm turns.
+ */
+export function canEverPassUseWhen(ctx: Omit<UseCtx, 'affected'>, pool: readonly ActorEntity[]): boolean {
+  if (pool.length === 0) return false;
+  const fullCtx: UseCtx = { ...ctx, affected: pool };
+  for (const group of ctx.def.useWhen ?? []) {
+    let ok = true;
+    for (const clause of group) {
+      let clauseOk: boolean;
+      switch (clause.kind) {
+        case 'selfHpBelow':
+        case 'mpLeft':
+        case 'foesInSight':
+        case 'foesNear':
+        case 'affectedAtLeast':
+        case 'hpBelow':
+        case 'lacksStatus':
+        case 'statusWouldLand':
+        case 'isCaster':
+        case 'hitsAlly':
+        case 'armorAtLeast':
+          clauseOk = judgeClause(fullCtx, clause).ok;
+          break;
+        case 'isSelf':
+          clauseOk = pool.some((e) => e.id === ctx.caster.id);
+          break;
+      }
+      if (!clauseOk) {
+        ok = false;
+        break;
+      }
+    }
+    if (ok) return true;
+  }
+  return false;
 }

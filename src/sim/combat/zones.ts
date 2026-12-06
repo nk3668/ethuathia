@@ -26,9 +26,10 @@ import {
   ZONE_AFFECTS,
 } from '../../content';
 import type { Effect, ZoneAffects, ZoneTickEffect } from '../../content';
+import type { DecisionCache } from '../ai/types';
 import { getFloor, inFloorBounds } from '../entities';
 import { computeFov } from '../fov';
-import { partyVisible, sightBlockers } from '../perception';
+import { cachedBlocksSight, partyVisible, sightBlockers } from '../perception';
 import type { Emit } from '../events';
 import type { ActorEntity, EntityId, Faction, FloorId, RunState } from '../state';
 import { Terrain } from '../state';
@@ -96,10 +97,15 @@ function cloneTickEffect(e: ZoneTickEffect): ZoneTickEffect {
  * Every open floor tile covered by a zone centered at `center` with `radius`, clipped by walls
  * and closed doors (`sightBlockers`), in deterministic `y * width + x` order.
  */
-export function zoneTiles(state: RunState, floorId: FloorId, center: Pos, radius: number): Pos[] {
+export function zoneTiles(
+  state: RunState,
+  floorId: FloorId,
+  center: Pos,
+  radius: number,
+  blocksSight: (x: number, y: number) => boolean = sightBlockers(state, floorId),
+): Pos[] {
   const floor = state.floors[floorId];
   if (floor === undefined || !inFloorBounds(floor, center)) return [];
-  const blocksSight = sightBlockers(state, floorId);
   if (blocksSight(center.x, center.y)) return [];
   const { width } = floor.terrain;
   const clamped = Math.max(0, Math.min(MAX_ZONE_RADIUS, Math.floor(radius)));
@@ -111,6 +117,53 @@ export function zoneTiles(state: RunState, floorId: FloorId, center: Pos, radius
   });
   open.sort((a, b) => a - b);
   return open.map((i) => ({ x: i % width, y: Math.floor(i / width) }));
+}
+
+/** `zoneTiles` backed by a per-decision `DecisionCache` (`ETH-219`). */
+export function cachedZoneTiles(
+  state: RunState,
+  floorId: FloorId,
+  center: Pos,
+  radius: number,
+  cache?: DecisionCache,
+): Pos[] {
+  const floor = state.floors[floorId];
+  if (floor === undefined || !inFloorBounds(floor, center)) return [];
+  const clamped = Math.max(0, Math.min(MAX_ZONE_RADIUS, Math.floor(radius)));
+  const usable = cache !== undefined && (cache.floor === undefined || cache.floor === floorId);
+  if (!usable) return zoneTiles(state, floorId, center, clamped);
+  cache.floor = floorId;
+  const key = (center.y * floor.terrain.width + center.x) * (MAX_ZONE_RADIUS + 1) + clamped;
+  const map = (cache.zoneTiles ??= new Map());
+  const hit = map.get(key);
+  if (hit !== undefined) return hit;
+  const tiles = zoneTiles(state, floorId, center, clamped, cachedBlocksSight(state, floorId, cache));
+  map.set(key, tiles);
+  return tiles;
+}
+
+/** Tile-key set (`y * width + x`) for `cachedZoneTiles` (`ETH-219`). */
+export function cachedZoneTileKeys(
+  state: RunState,
+  floorId: FloorId,
+  center: Pos,
+  radius: number,
+  cache?: DecisionCache,
+): Set<number> {
+  const floor = state.floors[floorId];
+  if (floor === undefined || !inFloorBounds(floor, center)) return new Set();
+  const clamped = Math.max(0, Math.min(MAX_ZONE_RADIUS, Math.floor(radius)));
+  const { width } = floor.terrain;
+  const usable = cache !== undefined && (cache.floor === undefined || cache.floor === floorId);
+  if (!usable) return new Set(zoneTiles(state, floorId, center, clamped).map((t) => t.y * width + t.x));
+  cache.floor = floorId;
+  const key = (center.y * width + center.x) * (MAX_ZONE_RADIUS + 1) + clamped;
+  const map = (cache.zoneTileKeys ??= new Map());
+  const hit = map.get(key);
+  if (hit !== undefined) return hit;
+  const keys = new Set(cachedZoneTiles(state, floorId, center, clamped, cache).map((t) => t.y * width + t.x));
+  map.set(key, keys);
+  return keys;
 }
 
 /** True when `zone` covers `pos` on `zone.floor` (excluding tiles behind walls/closed doors). */
@@ -221,7 +274,14 @@ export function zoneSummaryText(affects: ZoneAffects, effects: readonly ZoneTick
   return `${who}: ${effects.map(tickEffectPhrase).join(', ')}`;
 }
 
-function emitZoneCreated(emit: Emit, zone: GroundZoneRecord): void {
+/** True when at least one open tile of `zone` is currently visible to the party (`ETH-219`). */
+export function zoneVisibleToParty(state: RunState, zone: Pick<GroundZoneRecord, 'floor' | 'pos' | 'radius'>): boolean {
+  const visible = partyVisible(state, zone.floor);
+  const { width } = getFloor(state, zone.floor).terrain;
+  return zoneTiles(state, zone.floor, zone.pos, zone.radius).some((t) => visible.cells[t.y * width + t.x] === 1);
+}
+
+function emitZoneCreated(state: RunState, emit: Emit, zone: GroundZoneRecord): void {
   emit({
     type: 'zoneCreated',
     zoneId: zone.id,
@@ -234,10 +294,11 @@ function emitZoneCreated(emit: Emit, zone: GroundZoneRecord): void {
     turns: zone.turnsLeft,
     floor: zone.floor,
     pos: { x: zone.pos.x, y: zone.pos.y },
+    ...(zoneVisibleToParty(state, zone) ? {} : { visible: false as const }),
   });
 }
 
-function emitZoneExpired(emit: Emit, zone: GroundZoneRecord): void {
+function emitZoneExpired(state: RunState, emit: Emit, zone: GroundZoneRecord): void {
   emit({
     type: 'zoneExpired',
     zoneId: zone.id,
@@ -246,6 +307,7 @@ function emitZoneExpired(emit: Emit, zone: GroundZoneRecord): void {
     disposition: zoneDispositionForParty(zone),
     floor: zone.floor,
     pos: { x: zone.pos.x, y: zone.pos.y },
+    ...(zoneVisibleToParty(state, zone) ? {} : { visible: false as const }),
   });
 }
 
@@ -381,7 +443,7 @@ export function createGroundZone(state: RunState, input: CreateZoneInput, emit: 
       lastTurn: state.turn,
     };
     list[existingIndex] = updated;
-    emitZoneCreated(emit, updated);
+    emitZoneCreated(state, emit, updated);
     pulseZonesOnFloor(state, input.floor, [updated], emit);
     return updated;
   }
@@ -399,7 +461,7 @@ export function createGroundZone(state: RunState, input: CreateZoneInput, emit: 
     }
     if (victimIdx < 0) break;
     const [evicted] = list.splice(victimIdx, 1);
-    if (evicted !== undefined) emitZoneExpired(emit, evicted);
+    if (evicted !== undefined) emitZoneExpired(state, emit, evicted);
   }
 
   const id = state.domains.combat.nextZoneId ?? 1;
@@ -419,7 +481,7 @@ export function createGroundZone(state: RunState, input: CreateZoneInput, emit: 
     lastTurn: state.turn,
   };
   list.push(record);
-  emitZoneCreated(emit, record);
+  emitZoneCreated(state, emit, record);
   pulseZonesOnFloor(state, input.floor, [record], emit);
   return record;
 }
@@ -458,7 +520,7 @@ export function tickGroundZones(state: RunState, emit: Emit): void {
         entry.steps--;
         entry.zone.turnsLeft--;
         if (entry.zone.turnsLeft > 0) toPulse.push(entry.zone);
-        else emitZoneExpired(emit, entry.zone);
+        else emitZoneExpired(state, emit, entry.zone);
       }
       if (toPulse.length > 0) pulseZonesOnFloor(state, floorId, toPulse, emit);
     }

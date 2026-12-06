@@ -9,12 +9,12 @@ import { aiPathGrid, followMap, nameOf } from '../ai/navigate';
 import { engageDistance } from '../ai/tactics';
 import { fleeBelowOf, fleeReleaseOf } from '../ai/stanceParams';
 import { defineCondition, defineRuleAction, noParams } from '../ai/types';
-import type { AiActor, AiCtx, ConditionDef, ParamParser, ResolveResult, Resolved, RuleActionDef } from '../ai/types';
+import type { AiActor, AiCtx, ConditionDef, DecisionCache, ParamParser, ResolveResult, Resolved, RuleActionDef } from '../ai/types';
 import { stepBlocker } from '../coreActions';
 import { blockerAt, featureAt, getEntity, getFloor, mayShareTile } from '../entities';
 import { buildFleeMap, buildGoalMap, floorPathGrid, OPEN_DOOR_COST, pathAlong, UNREACHABLE } from '../goalMap';
 import type { PathGrid } from '../goalMap';
-import { fieldOfView, sightRadius } from '../perception';
+import { cachedFovSet, sightRadius } from '../perception';
 import type { ActorEntity, Entity, RunState } from '../state';
 import { statValue } from '../stats/getStat';
 import { escapeStep } from './escape';
@@ -58,15 +58,28 @@ export function adjacentEnemies(state: RunState, actor: ActorEntity): ActorEntit
  * only worked out when an enemy is within sight range, so idle monsters far from the party stay
  * cheap.
  */
-export function visibleEnemies(state: RunState, actor: ActorEntity): ActorEntity[] {
+export function visibleEnemies(state: RunState, actor: ActorEntity, cache?: DecisionCache): ActorEntity[] {
+  const usable = cache !== undefined && (cache.floor === undefined || cache.floor === actor.floor);
+  if (usable && cache.enemies !== undefined) return cache.enemies;
   const radius = sightRadius(state, actor);
   const near = hostilesOnFloor(state, actor).filter((e) => distance(e.pos, actor.pos) <= radius);
-  if (near.length === 0) return [];
+  if (near.length === 0) {
+    if (usable) {
+      cache.floor = actor.floor;
+      cache.enemies = [];
+    }
+    return [];
+  }
   const { width } = getFloor(state, actor.floor).terrain;
-  const seen = new Set(fieldOfView(state, actor).map((p) => p.y * width + p.x));
-  return near
+  const seen = cachedFovSet(state, actor, cache);
+  const result = near
     .filter((e) => seen.has(e.pos.y * width + e.pos.x))
     .sort((a, b) => distance(a.pos, actor.pos) - distance(b.pos, actor.pos) || a.id - b.id);
+  if (usable) {
+    cache.floor = actor.floor;
+    cache.enemies = result;
+  }
+  return result;
 }
 
 /** `actor`'s HP as a percentage of its maximum. */

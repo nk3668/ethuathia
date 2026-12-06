@@ -515,6 +515,71 @@ describe('ETH-209 ground zone log text and discovery', () => {
       ' fades away.',
     ]);
   });
+
+  it('omits out-of-sight zone events from logLines, highlights, discoveries, and chronicle (§11.6)', () => {
+    const hiddenCreated: SimEvent = {
+      type: 'zoneCreated',
+      turn: 1,
+      zoneId: 1,
+      name: 'Secret Fire',
+      source: 'ability.test',
+      faction: 'monster',
+      affects: 'foes',
+      disposition: 'harmful',
+      radius: 1,
+      turns: 4,
+      floor: 'd1',
+      pos: { x: 8, y: 2 },
+      visible: false,
+    };
+    const hiddenExpired: SimEvent = {
+      type: 'zoneExpired',
+      turn: 5,
+      zoneId: 1,
+      name: 'Secret Fire',
+      source: 'ability.test',
+      disposition: 'harmful',
+      floor: 'd1',
+      pos: { x: 8, y: 2 },
+      visible: false,
+    };
+    expect(logLines([{ seq: 1, event: hiddenCreated }, { seq: 2, event: hiddenExpired }], name)).toEqual([]);
+    expect(highlightOf(hiddenCreated)).toBeUndefined();
+    expect(highlightOf(hiddenExpired)).toBeUndefined();
+    expect(discoveriesOf(hiddenCreated)).toEqual([]);
+    expect(discoveriesOf(hiddenExpired)).toEqual([]);
+    expect(CHRONICLE_TRACKER.reduce(CHRONICLE_TRACKER.init(), hiddenCreated).entries).toEqual([]);
+    expect(CHRONICLE_TRACKER.reduce(CHRONICLE_TRACKER.init(), hiddenExpired).entries).toEqual([]);
+
+    const visibleCreated: SimEvent = {
+      type: 'zoneCreated',
+      turn: 2,
+      zoneId: 2,
+      name: 'Wellspring',
+      source: 'ability.test',
+      faction: 'party',
+      affects: 'allies',
+      disposition: 'helpful',
+      radius: 1,
+      turns: 4,
+      floor: 'd1',
+      pos: { x: 2, y: 1 },
+    };
+    const visibleExpired: SimEvent = {
+      type: 'zoneExpired',
+      turn: 6,
+      zoneId: 2,
+      name: 'Wellspring',
+      source: 'ability.test',
+      disposition: 'helpful',
+      floor: 'd1',
+      pos: { x: 2, y: 1 },
+    };
+    expect(logLines([{ seq: 3, event: visibleCreated }, { seq: 4, event: visibleExpired }], name).map((l) => l.text)).toEqual([
+      'Wellspring covers the ground for 4 turns.',
+      'Wellspring fades away.',
+    ]);
+  });
 });
 
 describe('ETH-218 log wording', () => {

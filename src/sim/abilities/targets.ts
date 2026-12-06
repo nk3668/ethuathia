@@ -5,11 +5,12 @@
  */
 import type { Pos } from '../../core';
 import type { AbilityDef, ZoneAffects } from '../../content';
+import type { DecisionCache } from '../ai/types';
 import { isHostile, distance, visibleEnemies } from '../combat/rules';
 import { isAlly, visibleAllies } from '../combat/roles';
-import { zoneTiles } from '../combat/zones';
+import { cachedZoneTileKeys, cachedZoneTiles } from '../combat/zones';
 import { getFloor, inFloorBounds } from '../entities';
-import { canSee, fieldOfView, sightBlockers } from '../perception';
+import { cachedBlocksSight, cachedFov, cachedFovSet, canSee, sightBlockers } from '../perception';
 import type { ActorEntity, Entity, RunState } from '../state';
 import type { ResolvedAbility } from './state';
 
@@ -47,46 +48,115 @@ export function zoneAffectsOf(def: AbilityDef): ZoneAffects {
   return def.abilityTags.some((t) => t === 'heal' || t === 'buff') ? 'allies' : 'foes';
 }
 
+/** Deduplicated, id-sorted pool of living visible actors that `def` could affect (`ETH-219`). */
+export function tileActorPool(state: RunState, caster: ActorEntity, def: AbilityDef, cache?: DecisionCache): ActorEntity[] {
+  const affects = zoneAffectsOf(def);
+  const raw: ActorEntity[] = [];
+  if (affects === 'allies' || affects === 'both') raw.push(caster, ...visibleAllies(state, caster, cache));
+  if (affects === 'foes' || affects === 'both') raw.push(...visibleEnemies(state, caster, cache));
+  const seen = new Set<number>();
+  const pool: ActorEntity[] = [];
+  for (const a of raw) {
+    if (seen.has(a.id)) continue;
+    seen.add(a.id);
+    pool.push(a);
+  }
+  return pool.sort((a, b) => a.id - b.id);
+}
+
 /**
  * Living visible actors (plus `caster` when standing in the area) that a `tile` ability aimed
  * at `pos` would affect, sorted by entity id.
  */
-export function affectedAtTile(state: RunState, caster: ActorEntity, def: AbilityDef, res: ResolvedAbility, pos: Pos): ActorEntity[] {
-  const tiles = zoneTiles(state, caster.floor, pos, res.radius);
-  if (tiles.length === 0) return [];
+export function affectedAtTile(
+  state: RunState,
+  caster: ActorEntity,
+  def: AbilityDef,
+  res: ResolvedAbility,
+  pos: Pos,
+  cache?: DecisionCache,
+  prebuiltPool?: readonly ActorEntity[],
+): ActorEntity[] {
+  const covered = cachedZoneTileKeys(state, caster.floor, pos, res.radius, cache);
+  if (covered.size === 0) return [];
   const { width } = getFloor(state, caster.floor).terrain;
-  const covered = new Set(tiles.map((t) => t.y * width + t.x));
-  const affects = zoneAffectsOf(def);
-  const pool: ActorEntity[] = [];
-  if (affects === 'allies' || affects === 'both') pool.push(caster, ...visibleAllies(state, caster));
-  if (affects === 'foes' || affects === 'both') pool.push(...visibleEnemies(state, caster));
-  const seen = new Set<number>();
-  const out: ActorEntity[] = [];
-  for (const a of pool) {
-    if (seen.has(a.id)) continue;
-    seen.add(a.id);
-    if (covered.has(a.pos.y * width + a.pos.x)) out.push(a);
-  }
-  return out.sort((a, b) => a.id - b.id);
+  const pool = prebuiltPool ?? tileActorPool(state, caster, def, cache);
+  return pool.filter((a) => covered.has(a.pos.y * width + a.pos.x));
 }
 
 /**
  * Candidate tile targets for an AI-cast `tile` ability: open visible floor tiles within
  * `res.range` of `caster` that lie within `res.radius` of at least one relevant living actor.
  */
-export function validTileTargets(state: RunState, caster: ActorEntity, def: AbilityDef, res: ResolvedAbility): Pos[] {
-  const blocksSight = sightBlockers(state, caster.floor);
-  const affects = zoneAffectsOf(def);
-  const relevant: ActorEntity[] = [];
-  if (affects === 'allies' || affects === 'both') relevant.push(caster, ...visibleAllies(state, caster));
-  if (affects === 'foes' || affects === 'both') relevant.push(...visibleEnemies(state, caster));
+export function validTileTargets(
+  state: RunState,
+  caster: ActorEntity,
+  def: AbilityDef,
+  res: ResolvedAbility,
+  cache?: DecisionCache,
+  prebuiltPool?: readonly ActorEntity[],
+): Pos[] {
+  const blocksSight = cachedBlocksSight(state, caster.floor, cache);
+  const relevant = prebuiltPool ?? tileActorPool(state, caster, def, cache);
   if (relevant.length === 0) return [];
   const candidates: Pos[] = [];
-  for (const p of fieldOfView(state, caster, blocksSight)) {
+  for (const p of cachedFov(state, caster, cache)) {
     if (blocksSight(p.x, p.y) || distance(p, caster.pos) > res.range) continue;
     if (relevant.some((a) => distance(p, a.pos) <= res.radius)) candidates.push(p);
   }
   return candidates;
+}
+
+export interface TileAffected {
+  pos: Pos;
+  affected: ActorEntity[];
+}
+
+/**
+ * Candidate tiles and their exact `affected` sets for a `tile` ability, computed via symmetric FOV
+ * (`computeFov`) from the prebuilt, id-sorted `pool` (`ETH-219`). When `requiredIds` is passed,
+ * only tiles covering at least one actor in `requiredIds` are returned (still keeping all `pool`
+ * members on that tile in `affected`).
+ */
+export function tileCandidatesWithAffected(
+  state: RunState,
+  caster: ActorEntity,
+  res: ResolvedAbility,
+  pool: readonly ActorEntity[],
+  cache?: DecisionCache,
+  requiredIds?: ReadonlySet<number>,
+): TileAffected[] {
+  if (pool.length === 0 || (requiredIds !== undefined && requiredIds.size === 0)) return [];
+  const { width } = getFloor(state, caster.floor).terrain;
+  const blocksSight = cachedBlocksSight(state, caster.floor, cache);
+  const fov = cachedFov(state, caster, cache);
+  const fovSet = cachedFovSet(state, caster, cache);
+
+  const byTile = new Map<number, ActorEntity[]>();
+  for (const a of pool) {
+    if (blocksSight(a.pos.x, a.pos.y)) continue;
+    for (const t of cachedZoneTiles(state, caster.floor, a.pos, res.radius, cache)) {
+      if (distance(t, caster.pos) > res.range) continue;
+      const k = t.y * width + t.x;
+      if (!fovSet.has(k)) continue;
+      let list = byTile.get(k);
+      if (list === undefined) {
+        list = [];
+        byTile.set(k, list);
+      }
+      list.push(a);
+    }
+  }
+  if (byTile.size === 0) return [];
+
+  const out: TileAffected[] = [];
+  for (const p of fov) {
+    const affected = byTile.get(p.y * width + p.x);
+    if (affected === undefined) continue;
+    if (requiredIds !== undefined && !affected.some((m) => requiredIds.has(m.id))) continue;
+    out.push({ pos: p, affected });
+  }
+  return out;
 }
 
 /**
