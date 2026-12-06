@@ -200,6 +200,7 @@ describe('getStat', () => {
       'stats.statuses',
       'stats.run',
       'stats.talents',
+      'stats.fit',
       'combat.innate',
       'combat.templates',
       'items.equipped',

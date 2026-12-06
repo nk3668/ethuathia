@@ -1,10 +1,10 @@
 import { useId } from 'react';
 import { MAX_HABITS, TACTICS } from '../../content';
-import type { TacticDef } from '../../content';
+import type { TacticDef, TacticWielder } from '../../content';
 import { Tooltip } from '../kit';
 import type { OptionHits } from '../stores/optionHits';
 import { OptionTooltip } from './OptionTooltip';
-import { exclusiveReason, optionLabel } from './optionInfo';
+import { exclusiveReason, optionLabel, unfitLabel } from './optionInfo';
 import styles from './tactics.module.css';
 
 export interface HabitPickerProps {
@@ -16,6 +16,8 @@ export interface HabitPickerProps {
   options: readonly TacticDef[];
   isLocked(id: string): boolean;
   onChange(habits: string[]): void;
+  /** Who is picking, for class-only and talent-gated habits and good fits (ETH-038). */
+  who?: TacticWielder;
   hits: OptionHits;
   disabled?: boolean;
   name: string;
@@ -26,7 +28,7 @@ export interface HabitPickerProps {
  * to add one. A habit that is locked or can't be taken with one already picked is listed disabled
  * with the reason in its text. Slots the profile doesn't have yet are said to be locked.
  */
-export function HabitPicker({ habits, slots, options, isLocked, onChange, hits, disabled, name }: HabitPickerProps) {
+export function HabitPicker({ habits, slots, options, isLocked, onChange, who, hits, disabled, name }: HabitPickerProps) {
   const id = useId();
   const full = habits.length >= slots;
   const moreSlots = MAX_HABITS - slots;
@@ -47,7 +49,7 @@ export function HabitPicker({ habits, slots, options, isLocked, onChange, hits, 
           const label = def?.name ?? habit;
           return (
             <li key={habit} className={styles.chip}>
-              <Tooltip content={def === undefined ? habit : <OptionTooltip def={def} hits={hits} />}>
+              <Tooltip content={def === undefined ? habit : <OptionTooltip def={def} hits={hits} {...(who === undefined ? {} : { who })} />}>
                 <span tabIndex={0}>{label}</span>
               </Tooltip>
               <button
@@ -78,9 +80,10 @@ export function HabitPicker({ habits, slots, options, isLocked, onChange, hits, 
           .map((def) => {
             const locked = isLocked(def.id);
             const blocked = exclusiveReason(def, habits);
+            const unfit = unfitLabel(def, who) !== null;
             return (
-              <option key={def.id} value={def.id} disabled={locked || blocked !== null} title={def.description}>
-                {optionLabel(def, locked, blocked)}
+              <option key={def.id} value={def.id} disabled={locked || blocked !== null || unfit} title={def.description}>
+                {optionLabel(def, locked, blocked, who)}
               </option>
             );
           })}

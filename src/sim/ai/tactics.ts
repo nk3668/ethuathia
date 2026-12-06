@@ -14,7 +14,8 @@
  */
 import { clonePlain } from '../../core';
 import { registerInvariant } from '../invariants';
-import { classTactics, CLASSES, DEFAULT_FORMATION, DEFAULT_STANCE, FOCUS_PREFERENCES, picksProblems, TACTICS } from '../../content';
+import { classTactics, CLASSES, DEFAULT_FORMATION, DEFAULT_STANCE, fitChecker, FOCUS_PREFERENCES, picksProblems, TACTICS } from '../../content';
+import type { TacticWielder } from '../../content';
 import type { AdventurerPicks, FocusPreference, TacticDef } from '../../content';
 import type { AiCtx, AiPart, ResolvedTactics, Rule, TacticPicks } from './types';
 
@@ -119,9 +120,11 @@ export function startingPicks(
 /**
  * Why `picks` can't be played, as problem lines: the adventurer's own picks, and the party's two
  * axes. `slots` is the run's habit slots (`RunConfig.habitSlots`); left out, no limit but `MAX_HABITS`.
+ * `who` is the adventurer's class and talents: with it, a class-only or talent-gated option they can't take
+ * is a problem too (ETH-038); left out, any option goes.
  */
-export function tacticPickProblems(picks: TacticPicks, slots?: number): string[] {
-  const problems = picksProblems(picks, undefined, slots);
+export function tacticPickProblems(picks: TacticPicks, slots?: number, who?: TacticWielder): string[] {
+  const problems = picksProblems(picks, undefined, slots, who === undefined ? undefined : fitChecker(who));
   for (const axis of ['stance', 'formation'] as const) {
     const id = picks[axis];
     if (!TACTICS.has(id)) problems.push(`unknown ${axis} tactic "${id}"`);
@@ -178,7 +181,8 @@ registerInvariant('core.tactics', (state) => {
   for (const entity of Object.values(state.entities)) {
     const picks = entity.ai?.tactics;
     if (entity.ai === undefined || picks === undefined) continue;
-    const bad = tacticPickProblems(picks, state.config.habitSlots);
+    const adventurer = entity.adventurer;
+    const bad = tacticPickProblems(picks, state.config.habitSlots, adventurer === undefined ? undefined : { classId: adventurer.classId, talents: adventurer.talents ?? {} });
     if (bad.length > 0) {
       problems.push(`actor ${entity.id} has unplayable tactics: ${bad.join('; ')}`);
       continue;

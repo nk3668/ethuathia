@@ -100,7 +100,7 @@ describe('the Tactics tab', () => {
     render(<TacticsPanel />);
     await user.click(screen.getByRole('button', { name: 'Reset to class defaults' }));
     expect(sent).toHaveLength(2);
-    expect(sent[0]).toMatchObject({ type: 'setTactics', actor: snap.party[0]?.id, role: 'tactic.healer' });
+    expect(sent[0]).toMatchObject({ type: 'setTactics', actor: snap.party[0]?.id, role: 'tactic.warden' });
     expect(sent.every((c) => c.type === 'setTactics' && !('stance' in c))).toBe(true);
   });
 

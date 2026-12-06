@@ -1,7 +1,7 @@
 import { ABILITY_TAG_INFO, PARAM_AXES } from '../../content';
-import type { TacticDef } from '../../content';
+import type { TacticDef, TacticWielder } from '../../content';
 import type { OptionHits } from '../stores/optionHits';
-import { AXIS_LABEL, fallbackText, firesRows, lockText, optionTags, unlockSource } from './optionInfo';
+import { AXIS_LABEL, fallbackText, fitLine, firesRows, lockText, optionTags, unlockSource } from './optionInfo';
 
 export interface OptionTooltipProps {
   def: TacticDef;
@@ -9,6 +9,8 @@ export interface OptionTooltipProps {
   locked?: boolean;
   /** Why the option can't be picked right now (an exclusive habit), if so. */
   blocked?: string | null;
+  /** Who is picking, so the class line says whether they can take it and what a good fit gives them (ETH-038). */
+  who?: TacticWielder;
 }
 
 /**
@@ -16,7 +18,8 @@ export interface OptionTooltipProps {
  * uses, how often it decided something this run, and what it falls back to when the adventurer
  * has nothing of a tag. Shared by the Tactics tab and the Prepare screen.
  */
-export function OptionTooltip({ def, hits, locked = false, blocked = null }: OptionTooltipProps) {
+export function OptionTooltip({ def, hits, locked = false, blocked = null, who }: OptionTooltipProps) {
+  const fit = fitLine(def, who);
   const tags = optionTags(def);
   const fallback = fallbackText(def);
   const count = hits[def.id] ?? 0;
@@ -35,6 +38,12 @@ export function OptionTooltip({ def, hits, locked = false, blocked = null }: Opt
         <>
           <br />
           {fallback}
+        </>
+      )}
+      {fit !== null && (
+        <>
+          <br />
+          {fit}
         </>
       )}
       <br />

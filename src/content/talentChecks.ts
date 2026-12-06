@@ -130,6 +130,7 @@ export function checkTalentNodes(defs: readonly TalentDef[]): string[] {
 
     for (const [i, grant] of def.grants.entries()) {
       if (grant.kind === 'ability' && max !== 1) problems.push(`${label(def)}: grants[${i}] ability grant requires maxRank 1`);
+      if (grant.kind === 'tactic' && max !== 1) problems.push(`${label(def)}: grants[${i}] tactic grant requires maxRank 1`);
       if (grant.kind !== 'abilityMod') continue;
       if (def.kind !== 'upgrade' && def.kind !== 'passive') {
         problems.push(`${label(def)}: grants[${i}] abilityMod is only allowed on upgrade or passive nodes`);

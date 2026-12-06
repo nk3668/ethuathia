@@ -127,7 +127,6 @@ export function fillParty({ profile, seed, rng, config }: BuildCtx, slots: reado
     const stamp = ownsStamps(profile) ? (isStampId(pick.stamp) ? pick.stamp : CLASSES.get(classId).stamp) : undefined;
     // The slot's own tactics (ETH-196) count only for a class the player chose; a random recruit plays its class default.
     const chosenSlot = pick.classId !== null && classId === pick.classId;
-    const tactics = chosenSlot ? playablePicks(profile, pick.tactics) : undefined;
     // Class Mastery budget & overflow (ETH-088): overflow applies past level 40 regardless of Training Grounds;
     // talent spending opens once Training Grounds is owned. There are no class default builds (ETH-217): a
     // chosen slot plays the build it carries (blank for a class newly put in the slot), and a random recruit
@@ -145,6 +144,8 @@ export function fillParty({ profile, seed, rng, config }: BuildCtx, slots: reado
             ? rollRecruitBuild(classId, budget, Rng.seeded(seed, `${RECRUIT_TALENTS_STREAM}/${i}`))
             : {}
         : {};
+    // Class-only and talent-gated options (ETH-038) count against the class and the talents the adventurer starts with.
+    const tactics = chosenSlot ? playablePicks(profile, pick.tactics, { classId, talents: resolvedTalents }) : undefined;
     config.party.push({
       name,
       classId,

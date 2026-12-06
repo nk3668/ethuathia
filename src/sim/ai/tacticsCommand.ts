@@ -88,8 +88,9 @@ export const TACTICS_COMMANDS: CommandRecord<SetTacticsCommand> = {
 
       // Check every target's new picks before changing any.
       const next = targets.map((m): TacticPicks => ({ ...m.ai.tactics, ...(changes as Partial<TacticPicks>) }));
-      for (const picks of next) {
-        const problems = tacticPickProblems(picks, state.config.habitSlots);
+      for (const [i, picks] of next.entries()) {
+        const adv = (targets[i] as Member).adventurer;
+        const problems = tacticPickProblems(picks, state.config.habitSlots, adv === undefined ? undefined : { classId: adv.classId, talents: adv.talents ?? {} });
         if (problems.length > 0) return problems.join('; ');
       }
 

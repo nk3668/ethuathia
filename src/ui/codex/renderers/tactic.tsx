@@ -3,8 +3,8 @@
  * (ETH-196) lists them with their tooltips and the Library (ETH-163) decides how a locked one is
  * discovered. `Explain` still reads these entries, so every option has its text wherever it shows.
  */
-import { TACTICS } from '../../../content';
-import type { TacticAxis } from '../../../content';
+import { bonusText, classOnlyNames, favoredNames, TACTICS, talentsGranting } from '../../../content';
+import type { TacticAxis, TacticDef } from '../../../content';
 import { defineCodexRenderer } from '../types';
 
 const AXIS_LABEL: Readonly<Record<TacticAxis, string>> = {
@@ -22,7 +22,16 @@ export default defineCodexRenderer({
   order: 66,
   hidden: true,
   group: (def) => AXIS_LABEL[(def as { axis: TacticAxis }).axis],
-  fields: (def) => [
-    { label: 'Kind', value: AXIS_LABEL[(def as { axis: TacticAxis }).axis], hint: 'Which choice this option is on: a party stance or formation, or one adventurer’s role, range, focus or habit.', key: true },
-  ],
+  fields: (def) => {
+    const tactic = def as TacticDef;
+    const only = classOnlyNames(tactic);
+    const talents = talentsGranting(tactic.id).map((t) => t.name);
+    const good = (tactic.favors ?? []).map((f) => `${favoredNames({ ...tactic, favors: [f] }).join(' and ')} (${bonusText(tactic, f.classes[0] as string)})`);
+    const takenBy = [...(only.length === 0 ? [] : [`${only.join(' or ')} only`]), ...(talents.length === 0 ? [] : [`needs the ${talents.join(' or ')} talent`])].join(', ');
+    return [
+      { label: 'Kind', value: AXIS_LABEL[tactic.axis], hint: 'Which choice this option is on: a party stance or formation, or one adventurer’s role, range, focus or habit.', key: true },
+      ...(takenBy === '' ? [] : [{ label: 'Taken by', value: takenBy, hint: 'A class-only option can only be picked by an adventurer of that class; a talent-gated one by an adventurer who holds that talent.', key: true }]),
+      ...(good.length === 0 ? [] : [{ label: 'Good fit for', value: good.join('; '), hint: 'Anyone may take it, but an adventurer of this class gets the small bonus while it is picked.', key: true }]),
+    ];
+  },
 });

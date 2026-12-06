@@ -1,5 +1,5 @@
 /** Codex view of class talents (ETH-088): tree, kind, row gate, prerequisites and grants per rank. */
-import { ABILITIES, CLASSES, TALENT_TREES, TALENTS, talentMaxRank, talentRowGate } from '../../../content';
+import { ABILITIES, CLASSES, TACTICS, TALENT_TREES, TALENTS, talentMaxRank, talentRowGate } from '../../../content';
 import type { AbilityModGrant, TalentDef, TalentGrant, TalentNodeKind } from '../../../content';
 import { defineCodexRenderer } from '../types';
 import { bundleText } from './status';
@@ -45,6 +45,10 @@ function grantText(grant: TalentGrant): string {
     case 'ability': {
       const name = ABILITIES.has(grant.ability) ? ABILITIES.get(grant.ability).name : grant.ability;
       return `Grants ability: ${name}`;
+    }
+    case 'tactic': {
+      const name = TACTICS.has(grant.tactic) ? TACTICS.get(grant.tactic).name : grant.tactic;
+      return `Unlocks tactic: ${name}`;
     }
     case 'abilityMod':
       return abilityModText(grant);

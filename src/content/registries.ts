@@ -8,6 +8,7 @@ import { ATTRIBUTE_KIND } from './attributes';
 import { BOUNTY_KIND } from './bounties';
 import { BUNDLE_KIND } from './bundles';
 import { CLASS_KIND, CLASSES, untrainedLootProblems } from './classes';
+import { tacticFitContentProblems } from './tacticFit';
 import { CONTRACT_KIND } from './contracts';
 import { DEITY_KIND } from './deities';
 import { DOCTRINE_KIND } from './doctrines';
@@ -117,6 +118,7 @@ export function checkContent(targets: readonly RefTarget[] = []): string[] {
     ...checkKinds(CONTENT_KINDS, targets),
     ...checkDefHints(CONTENT_KINDS),
     ...untrainedLootProblems(CLASSES.all()).map((p) => `class: ${p}`),
+    ...tacticFitContentProblems(CLASSES.all()),
     ...gearTypeProblems().map((p) => `item: ${p}`),
   ];
 }

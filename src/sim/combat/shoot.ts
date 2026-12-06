@@ -11,7 +11,7 @@
 import { ITEMS, weaponRange } from '../../content';
 import { tacticsOf } from '../ai/tactics';
 import { nameOf } from '../ai/navigate';
-import { defineRuleAction, noParams } from '../ai/types';
+import { defineCondition, defineRuleAction, noParams } from '../ai/types';
 import type { AiCtx, Resolved } from '../ai/types';
 import type { ActionDef } from '../actions';
 import { bestWieldSwap, equippedIn } from '../items/equipment';
@@ -20,7 +20,7 @@ import type { ItemInstance } from '../items/instance';
 import type { ActorEntity, EntityId, RunState } from '../state';
 import { chooseTarget } from './focus';
 import { canSee } from './roles';
-import { distance, isHostile, visibleEnemies } from './rules';
+import { adjacentEnemies, distance, fleeingNow, isHostile, visibleEnemies } from './rules';
 import { POINT_BLANK_PENALTY, strike } from './strike';
 
 /** Shoot the foe `target` with the ranged weapon in the main hand. */
@@ -136,3 +136,23 @@ export const ACT_WIELD_BY_PICK = defineRuleAction({
 });
 
 export const SHOOT_RULE_ACTIONS = [ACT_SHOOT, ACT_WIELD_BY_PICK];
+
+/**
+ * True when a foe is in the line of fire of the wielded ranged weapon (2 or more tiles away), none is next
+ * to the adventurer and it isn't running away (ETH-038). The Skirmisher's gate: shoot before stepping.
+ */
+export const COND_SHOT_CLEAR = defineCondition({
+  id: 'cond.shot_clear',
+  name: 'Clear shot',
+  description: 'True when an enemy is in sight within range of the ranged weapon in hand, none is next to this adventurer and it is not running away. False with no ranged weapon wielded.',
+  parse: noParams,
+  evaluate(ctx) {
+    const { state, actor } = ctx;
+    if (!canShootNow(ctx) || fleeingNow(state, actor) || adjacentEnemies(state, actor).length > 0) return { ok: false, detail: '' };
+    const first = shotTargets(state, actor)[0] as ActorEntity;
+    return { ok: true, detail: `${nameOf(first)} in the line of fire` };
+  },
+  describe: () => 'an enemy is in the line of fire and none is next to me',
+});
+
+export const SHOOT_CONDITIONS = [COND_SHOT_CLEAR];

@@ -1,5 +1,5 @@
 import { tacticsOn } from '../../content';
-import type { AdventurerPicks } from '../../content';
+import type { AdventurerPicks, TacticWielder } from '../../content';
 import type { OptionHits } from '../stores/optionHits';
 import { HabitPicker } from './HabitPicker';
 import { TacticSelect } from './TacticSelect';
@@ -17,6 +17,8 @@ export interface PicksEditorProps {
   disabled?: boolean;
   /** Prefix for the pickers' names, e.g. `tactics-4`. */
   name: string;
+  /** The adventurer's class and talents: class-only and talent-gated options they can't take are listed disabled with why (ETH-038). */
+  who?: TacticWielder;
 }
 
 /**
@@ -24,8 +26,8 @@ export interface PicksEditorProps {
  * where a change is sent as `setTactics`, and on the Prepare screen, where it is stored with the
  * slot (ETH-196).
  */
-export function PicksEditor({ picks, slots, isLocked, onChange, hits, disabled, name }: PicksEditorProps) {
-  const shared = { isLocked, hits, disabled };
+export function PicksEditor({ picks, slots, isLocked, onChange, hits, disabled, name, who }: PicksEditorProps) {
+  const shared = { isLocked, hits, disabled, ...(who === undefined ? {} : { who }) };
   return (
     <div className={styles.picks}>
       <div className={styles.row}>

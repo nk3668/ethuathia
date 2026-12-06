@@ -35,7 +35,13 @@ const shaft = `###.${'#'.repeat(WIDTH - 4)}`;
 const HALL = [wall, `#@${'.'.repeat(WIDTH - 3)}#`, `#${'.'.repeat(WIDTH - 2)}#`, shaft, shaft, shaft, wall];
 const RAT = 'monster.gloam_rat';
 
-const member = (name: string, classId: string, tactics: AdventurerConfig['tactics'] = {}): AdventurerConfig => ({ name, classId, raceId: 'race.human', tactics });
+// The Lorekeeper plays Healer here: its default Warden throws its Thunderpod at the first foe in sight (ETH-038), which these tests are not about.
+const member = (name: string, classId: string, tactics: AdventurerConfig['tactics'] = {}): AdventurerConfig => ({
+  name,
+  classId,
+  raceId: 'race.human',
+  tactics: { ...(classId === 'class.lorekeeper' ? { role: 'tactic.healer' } : {}), ...tactics },
+});
 
 function party(seed: number, ...members: AdventurerConfig[]): { state: RunState; actors: AiActor[] } {
   const state = createRun({ party: members, floorText: HALL, depth: 1, monsters: false }, seed);
@@ -70,7 +76,7 @@ describe('ranged weapon content', () => {
 
 describe('the kits', () => {
   it('has the Lorekeeper wield its sling with the staff in the pack, and the neutral Outrider its knife with the bow', () => {
-    const { state, actors } = party(1, member('Lore', 'class.lorekeeper'), member('Rider', 'class.outrider'));
+    const { state, actors } = party(1, member('Lore', 'class.lorekeeper'), member('Rider', 'class.outrider', { range: FRONT }));
     const [lore, rider] = actors as [AiActor, AiActor];
     expect(main(lore)).toBe('item.sling');
     expect(inventoryOf(lore).some((i) => i.def === 'item.ashwood_staff' && i.kit === true)).toBe(true);

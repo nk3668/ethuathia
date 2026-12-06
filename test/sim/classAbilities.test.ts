@@ -211,7 +211,7 @@ describe('Aimed Shot', () => {
     const far = party(1, member('Rid', 'class.outrider', back));
     foe(far.state, 20);
     expect(cast(far.state, far.heroes[0] as AiActor)).toBeNull();
-    const knife = party(1, member('Rid', 'class.outrider'));
+    const knife = party(1, member('Rid', 'class.outrider', { range: 'tactic.front_line' }));
     expect(hasBow(knife.heroes[0] as AiActor)).toBe(false);
     foe(knife.state, 5);
     expect(cast(knife.state, knife.heroes[0] as AiActor)).toBeNull();

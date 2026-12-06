@@ -5,6 +5,7 @@
  * was with no tactics at all.
  */
 import { describe, expect, it } from 'vitest';
+import { NEUTRAL_REAVER } from '../setup/neutralClass';
 import {
   CLASSES,
   FOCUS_INFO,
@@ -37,7 +38,7 @@ const HALL = [wall, `#@${'.'.repeat(WIDTH - 3)}#`, `#${'.'.repeat(WIDTH - 2)}#`,
 
 const member = (name: string, tactics: Partial<TacticPicks> = {}): AdventurerConfig => ({
   name,
-  classId: 'class.reaver',
+  classId: NEUTRAL_REAVER,
   raceId: 'race.human',
   tactics,
 });
@@ -74,9 +75,11 @@ describe('role, range and focus content', () => {
   it('gives every focus a label and every class a playable default build', () => {
     for (const p of FOCUS_PREFERENCES) expect(FOCUS_INFO[p].label).not.toBe('');
     for (const c of CLASSES.all()) expect(defaultPicks(c.id).role, c.id).toMatch(/^tactic\./);
-    expect(defaultPicks('class.vanguard')).toMatchObject({ role: 'tactic.tank', range: 'tactic.front_line', focus: 'tactic.protect_allies' });
-    expect(defaultPicks('class.lorekeeper')).toMatchObject({ role: 'tactic.healer', range: 'tactic.back_line', focus: 'tactic.casters' });
-    expect(defaultPicks('class.reaver')).toMatchObject(NEUTRAL_PICKS);
+    expect(defaultPicks('class.vanguard')).toMatchObject({ role: 'tactic.bulwark', range: 'tactic.front_line', focus: 'tactic.protect_allies' });
+    expect(defaultPicks('class.outrider')).toMatchObject({ role: 'tactic.skirmisher', range: 'tactic.back_line', focus: 'tactic.weakest' });
+    expect(defaultPicks('class.reaver')).toMatchObject({ role: 'tactic.berserker', range: 'tactic.front_line', focus: 'tactic.weakest' });
+    expect(defaultPicks('class.lorekeeper')).toMatchObject({ role: 'tactic.warden', range: 'tactic.back_line', focus: 'tactic.casters' });
+    expect(defaultPicks(NEUTRAL_REAVER)).toMatchObject(NEUTRAL_PICKS);
   });
 
   it('only gives the options named by ability tag and never by class', () => {

@@ -17,8 +17,10 @@ import type { StampId } from './stamps';
 import type { GearFamily } from './itemTypes';
 import type { ContentKind } from './kind';
 import { defShape } from './schema';
-import { NEUTRAL_PICKS, picksProblems, picksRefs, picksSchema, RANGE_BACK_LINE, RANGE_FRONT_LINE, ROLE_HEALER } from './tactics';
-import { FOCUS_CASTERS, FOCUS_PROTECT_ALLIES, ROLE_TANK } from './tacticsRoles';
+import { fitChecker } from './tacticFit';
+import { FOCUS_WEAKEST, NEUTRAL_PICKS, picksProblems, picksRefs, picksSchema, RANGE_BACK_LINE, RANGE_FRONT_LINE } from './tactics';
+import { ROLE_BERSERKER, ROLE_BULWARK, ROLE_SKIRMISHER, ROLE_WARDEN } from './tacticsClassRoles';
+import { FOCUS_CASTERS, FOCUS_PROTECT_ALLIES } from './tacticsRoles';
 import type { AdventurerPicks } from './tactics';
 
 /**
@@ -295,7 +297,7 @@ export const CLASS_KIND: ContentKind<ClassDef> = {
   ],
   check: (defs) =>
     defs.flatMap((d) =>
-      [...kitProblems(d.kit ?? []), ...suppliesProblems(d.supplies ?? []), ...smithyKitProblems(d), ...proficiencyProblems(d), ...(d.tactics === undefined ? [] : picksProblems(d.tactics).map((p) => `tactics: ${p}`))].map(
+      [...kitProblems(d.kit ?? []), ...suppliesProblems(d.supplies ?? []), ...smithyKitProblems(d), ...proficiencyProblems(d), ...(d.tactics === undefined ? [] : picksProblems(d.tactics, undefined, undefined, fitChecker({ classId: d.id, talents: {} })).map((p) => `tactics: ${p}`))].map(
         (p) => `class "${d.id}": ${p}`,
       ),
     ),
@@ -327,8 +329,8 @@ export const CLASS_VANGUARD = defineClass({
   kitUpgrade: { weapon: 'item.flanged_mace', defense: 'item.banded_shield' },
   trinket: 'item.copper_band',
   stamp: 'warding',
-  // Holds the front and answers whoever hits an ally (ETH-193, CLAUDE.md §5.2).
-  tactics: { role: ROLE_TANK.id, range: RANGE_FRONT_LINE.id, focus: FOCUS_PROTECT_ALLIES.id, habits: [] },
+  // Holds the front, stuns the biggest threat first and answers whoever hits an ally (ETH-193, ETH-038, CLAUDE.md §5.2).
+  tactics: { role: ROLE_BULWARK.id, range: RANGE_FRONT_LINE.id, focus: FOCUS_PROTECT_ALLIES.id, habits: [] },
   abilities: ['ability.second_wind', 'ability.shield_bash'],
 });
 
@@ -355,8 +357,8 @@ export const CLASS_OUTRIDER = defineClass({
   kitUpgrade: { weapon: 'item.trail_dirk', ranged: 'item.recurve_shortbow', defense: 'item.ridge_boots' },
   trinket: 'item.knotwork_pendant',
   stamp: 'nimble',
-  // Neutral for now (ETH-193): at party 3 the Scout role and Close support each cost about 2 wins in 20 against neutral (see the item Log).
-  tactics: { ...NEUTRAL_PICKS },
+  // Shoots from behind with the bow in hand, so Aimed Shot works (ETH-038). The Scout role and Close support cost wins at party 3 (ETH-193).
+  tactics: { role: ROLE_SKIRMISHER.id, range: RANGE_BACK_LINE.id, focus: FOCUS_WEAKEST.id, habits: [] },
   abilities: ['ability.field_bandage', 'ability.aimed_shot'],
 });
 
@@ -387,7 +389,7 @@ export const CLASS_LOREKEEPER = defineClass({
   trinket: 'item.hearthstone_amulet',
   stamp: 'warding',
   // A fragile scholar fights from behind the others, going for casters first (ETH-193).
-  tactics: { role: ROLE_HEALER.id, range: RANGE_BACK_LINE.id, focus: FOCUS_CASTERS.id, habits: [] },
+  tactics: { role: ROLE_WARDEN.id, range: RANGE_BACK_LINE.id, focus: FOCUS_CASTERS.id, habits: [] },
   abilities: ['ability.mend', 'ability.mending_circle'],
 });
 
@@ -412,7 +414,7 @@ export const CLASS_REAVER = defineClass({
   kitUpgrade: { weapon: 'item.bearded_axe', defense: 'item.brow_helm' },
   trinket: 'item.garnet_signet',
   stamp: 'keen',
-  // Neutral on purpose: the Reaver is the control group of the tactics defaults (ETH-193).
-  tactics: { ...NEUTRAL_PICKS },
+  // Seeks the fight, since each kill heals it (ETH-038). It was the control group of the tactics defaults (ETH-193).
+  tactics: { role: ROLE_BERSERKER.id, range: RANGE_FRONT_LINE.id, focus: FOCUS_WEAKEST.id, habits: [] },
   abilities: ['ability.blood_tithe'],
 });
