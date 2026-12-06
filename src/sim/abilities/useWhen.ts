@@ -23,6 +23,8 @@ export interface UseCtx {
   affected: readonly ActorEntity[];
   /** Per-decision scratch cache (`ETH-219`). */
   cache?: DecisionCache;
+  /** The target of an `enemy` or `ally` ability; a `splashOnly` effect does not reach it (ETH-202). */
+  primary?: ActorEntity;
 }
 
 export interface Judged {
@@ -39,9 +41,10 @@ export function statusWouldLand(target: Entity, status: string): boolean {
   return !(STATUSES.get(status).blockedBy ?? []).some((b) => has(target, b));
 }
 
-function landing(def: AbilityDef, target: Entity, extra: readonly AbilityEffect[] = []): boolean {
+function landing(def: AbilityDef, target: Entity, extra: readonly AbilityEffect[] = [], primary?: Entity): boolean {
   return [...def.effects, ...extra].some(
     (e) =>
+      !(e.splashOnly === true && target.id === primary?.id) &&
       (e.effect.kind === 'applyStatus' && e.effect.to !== 'self' && statusWouldLand(target, e.effect.status)) ||
       (e.effect.kind === 'createZone' &&
         e.effect.effects.some((z) => z.kind === 'applyStatus' && statusWouldLand(target, z.status))),
@@ -90,7 +93,7 @@ export function judgeClause(ctx: UseCtx, c: Clause): Judged {
     case 'lacksStatus':
       return of((e) => !has(e, c.status), c.atLeast, `without ${STATUSES.has(c.status) ? STATUSES.get(c.status).name : c.status}`);
     case 'statusWouldLand':
-      return of((e) => landing(def, e, res.extraEffects), c.atLeast, 'not yet affected');
+      return of((e) => landing(def, e, res.extraEffects, ctx.primary), c.atLeast, 'not yet affected');
     case 'isCaster':
       return of((e) => enemyKind(e).caster, c.atLeast, 'casters');
     case 'isSelf':
