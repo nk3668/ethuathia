@@ -14,6 +14,7 @@ import type { Emit } from '../events';
 import { killActor, reapDead } from '../combat/death';
 import { conditionalEffect } from '../combat/conditional';
 import { alertMonsterOnDamage } from '../combat/groupAi';
+import { visibleAllies } from '../combat/roles';
 import { distance, isHostile } from '../combat/rules';
 import type { ActorEntity, EntityId, RunState } from '../state';
 import { runEffect } from '../stats/effects';
@@ -127,6 +128,14 @@ export function runCast(state: RunState, caster: ActorEntity, def: AbilityDef, p
       const beforeHp = member.actor.hp;
       const applied = conditionalEffect(state, caster, effect.to === 'other' ? member : caster, def.id, effect, emit);
       runEffect({ state, emit, self: caster.id, other: member.id, source: def.id, potency: 1 }, applied);
+      if (applied.kind === 'heal' && (effect.to ?? 'self') === 'self' && res.allySplashRadius > 0 && res.allySplashPct > 0) {
+        const splashAmount = Math.max(1, Math.round(applied.amount * (res.allySplashPct / 100)));
+        for (const ally of visibleAllies(state, caster)) {
+          if (distance(ally.pos, caster.pos) <= res.allySplashRadius) {
+            runEffect({ state, emit, self: caster.id, other: ally.id, source: def.id, potency: 1 }, { kind: 'heal', amount: splashAmount, to: 'other' });
+          }
+        }
+      }
       if (member.actor.hp <= 0 && beforeHp > 0) downed.add(member.id);
       if ((effect.kind === 'damage' || effect.kind === 'applyStatus' || effect.kind === 'pushBack') && effect.to === 'other') stirred.add(member.id);
     }

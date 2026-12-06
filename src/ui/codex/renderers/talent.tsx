@@ -34,6 +34,9 @@ function abilityModText(grant: AbilityModGrant): string {
   if (grant.effectTurnsByRank !== undefined) parts.push(`Duration [${grant.effectTurnsByRank.map((n) => signed(n, 't')).join(' / ')}]`);
   if (grant.statusPotencyAdd !== undefined) parts.push(`Potency ${signed(grant.statusPotencyAdd)}`);
   if (grant.cutOnKill !== undefined) parts.push(`Each kill takes ${grant.cutOnKill} off the cooldown`);
+  if (grant.allySplashRadius !== undefined && grant.allySplashPct !== undefined) {
+    parts.push(`Also heals allies within ${grant.allySplashRadius} for ${grant.allySplashPct}%`);
+  }
   return `${targets}: ${parts.join(', ')}`;
 }
 
@@ -41,7 +44,9 @@ function grantText(grant: TalentGrant): string {
   switch (grant.kind) {
     case 'bundle': {
       const text = bundleText(grant.bundle);
-      return grant.scope === 'party' ? `Party: ${text}` : text;
+      if (grant.scope === 'party') return `Party: ${text}`;
+      if (grant.scope === 'allies') return `Other allies: ${text}`;
+      return text;
     }
     case 'ability': {
       const name = ABILITIES.has(grant.ability) ? ABILITIES.get(grant.ability).name : grant.ability;

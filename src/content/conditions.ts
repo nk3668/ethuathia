@@ -42,6 +42,9 @@ export function conditionText(c: Condition, ally = false): string {
 function amountText(m: ConditionalModifier): string {
   const share = (): string => `${Math.round(Math.abs(m.value - 1) * 100)}% ${m.value >= 1 ? 'more' : 'less'}`;
   if (m.stat === 'healing') return m.op === 'add' ? `heals ${m.value} more` : `heals ${share()}`;
+  if (m.stat === 'statusResist') {
+    return m.op === 'add' ? `${m.value >= 0 ? '+' : '−'}${Math.abs(m.value)}% status resistance` : `${share()} status resistance`;
+  }
   return m.op === 'add' ? `${m.value >= 0 ? '+' : '−'}${Math.abs(m.value)} ${m.stat}` : `${share()} ${m.stat}`;
 }
 

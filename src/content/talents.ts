@@ -9,6 +9,7 @@
 import { z } from 'zod';
 import { Registry } from '../core';
 import type { Def } from '../core';
+import { MAX_ABILITY_RADIUS } from './abilities';
 import type { Bundle } from './bundles';
 import { bundleRefs, bundleSchema } from './bundles';
 import type { ContentKind, ContentRef } from './kind';
@@ -58,10 +59,13 @@ export interface AbilityModGrant {
   readonly statusPotencyAdd?: number;
   /** Each kill by the holder takes this many turns off these abilities' running cooldowns, per rank (ETH-218). */
   readonly cutOnKill?: number;
+  /** Self-heals also heal living visible allies within `allySplashRadius` for `allySplashPct`% (ETH-200). */
+  readonly allySplashRadius?: number;
+  readonly allySplashPct?: number;
 }
 
 export type TalentGrant =
-  | { readonly kind: 'bundle'; readonly bundle: Bundle; readonly scope?: 'self' | 'party' }
+  | { readonly kind: 'bundle'; readonly bundle: Bundle; readonly scope?: 'self' | 'party' | 'allies' }
   | { readonly kind: 'ability'; readonly ability: string }
   /** Unlocks a tactic option for the adventurer who holds the node (ETH-038). See `tacticFit.ts`. */
   | { readonly kind: 'tactic'; readonly tactic: string }
@@ -146,6 +150,8 @@ const ABILITY_MOD_VALUE_KEYS = [
   'effectTurnsByRank',
   'statusPotencyAdd',
   'cutOnKill',
+  'allySplashRadius',
+  'allySplashPct',
 ] as const;
 
 function hasAbilityModField(grant: AbilityModGrant): boolean {
@@ -171,6 +177,8 @@ const abilityModObjectSchema = z.strictObject({
   effectTurnsByRank: z.array(signedInt).min(1).optional(),
   statusPotencyAdd: finiteNumber.optional(),
   cutOnKill: positiveInt.optional(),
+  allySplashRadius: positiveInt.max(MAX_ABILITY_RADIUS).optional(),
+  allySplashPct: z.number().int('must be a whole number').min(1, 'must be at least 1').max(100, 'must be at most 100').optional(),
 });
 
 const talentGrantSchema: z.ZodType<TalentGrant> = z
@@ -178,7 +186,7 @@ const talentGrantSchema: z.ZodType<TalentGrant> = z
     z.strictObject({
       kind: z.literal('bundle'),
       bundle: talentBundleSchema,
-      scope: z.enum(['self', 'party']).optional(),
+      scope: z.enum(['self', 'party', 'allies']).optional(),
     }),
     z.strictObject({
       kind: z.literal('ability'),
@@ -190,7 +198,11 @@ const talentGrantSchema: z.ZodType<TalentGrant> = z
     }),
     abilityModObjectSchema,
   ])
-  .refine((g) => g.kind !== 'abilityMod' || hasAbilityModField(g), 'abilityMod must modify at least one ability value');
+  .refine((g) => g.kind !== 'abilityMod' || hasAbilityModField(g), 'abilityMod must modify at least one ability value')
+  .refine(
+    (g) => g.kind !== 'abilityMod' || (g.allySplashRadius === undefined) === (g.allySplashPct === undefined),
+    'allySplashRadius and allySplashPct must be set together',
+  );
 
 export const talentTreeSchema: z.ZodType<TalentTreeDef> = z.strictObject({
   ...defShape('talent_tree'),

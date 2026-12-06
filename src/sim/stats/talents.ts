@@ -34,7 +34,8 @@ export const SOURCE_TALENTS: BundleSource = {
         if (rank <= 0 || !TALENTS.has(id)) continue;
         const def = TALENTS.get(id);
         for (const grant of def.grants) {
-          if (grant.kind !== 'bundle' || grant.scope !== 'party') continue;
+          if (grant.kind !== 'bundle') continue;
+          if (grant.scope !== 'party' && (grant.scope !== 'allies' || ally.id === entity.id)) continue;
           for (let r = 0; r < rank; r++) visit(grant.bundle, def.id, 1);
         }
       }

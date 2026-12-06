@@ -108,6 +108,7 @@ describe('derived stats', () => {
       disarm: 50,
       flee: 70,
       forceDoor: 48,
+      healingReceived: 0,
     });
     expect(h.actor).toMatchObject({ hp: 33, mp: 5 });
   });

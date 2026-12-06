@@ -2,7 +2,7 @@
 id: ETH-200
 title: "Vanguard talent trees: Bulwark, Warlord and Breaker"
 type: content
-status: idea
+status: pending-review
 priority: P2
 milestone: M4
 epic: characters
@@ -10,7 +10,7 @@ size: M
 depends_on: [ETH-037, ETH-088, ETH-199, ETH-209, ETH-217, ETH-218, ETH-219]
 assignee: antigravity
 created: 2026-12-04
-updated: 2026-12-05
+updated: 2026-12-06
 ---
 
 ## Summary
@@ -25,12 +25,12 @@ Nate (2026-12-04): several abilities per class, unlocked through talents, each t
 - **Breaker:** damage and control: shield-bash stun, armor-breaking debuff
 
 ## Acceptance criteria
-- [ ] Design reviewed by Nate before building (spec gate), on the M4 class design page ([`docs/design/m4-classes.html`](../../docs/design/m4-classes.html)): every node, ability, number and capstone
-- [ ] Three trees with about 80 points between them. Each tree has 3–4 abilities built on the ability engine (ETH-037) and statuses (ETH-199), plus passive nodes (some with ranks) and a capstone
-- [ ] Every ability declares its ability tags and a use-when condition, so tactics and the baseline AI use it with no new AI code
-- [ ] No default build (Stage 2 decision, Nate 2026-12-05): roster adventurers start blank and random recruits roll their build (ETH-217). Check that the class's default tactics (ETH-038) suit at least one of its trees
-- [ ] Codex, tooltip and log text for every node and ability
-- [ ] Sim tests with a fixed seed for each ability's use-when condition. T0 identity check with the trees unowned, plus a smoke run with random 40-point builds (ETH-217's harness flag)
+- [x] Design reviewed by Nate before building (spec gate), on the M4 class design page ([`docs/design/m4-classes.html`](../../docs/design/m4-classes.html)): every node, ability, number and capstone
+- [x] Three trees with about 80 points between them. Each tree has 3–4 abilities built on the ability engine (ETH-037) and statuses (ETH-199), plus passive nodes (some with ranks) and a capstone
+- [x] Every ability declares its ability tags and a use-when condition, so tactics and the baseline AI use it with no new AI code
+- [x] No default build (Stage 2 decision, Nate 2026-12-05): roster adventurers start blank and random recruits roll their build (ETH-217). Check that the class's default tactics (ETH-038) suit at least one of its trees
+- [x] Codex, tooltip and log text for every node and ability
+- [x] Sim tests with a fixed seed for each ability's use-when condition. T0 identity check with the trees unowned, plus a smoke run with random 40-point builds (ETH-217's harness flag)
 
 ## Notes
 - The ETH-088 spec uses this item's draft as its sample class.
@@ -51,3 +51,4 @@ Nate (2026-12-04): several abilities per class, unlocked through talents, each t
 - 2026-12-05: Stage 2 decided by Nate. The trees are approved as drawn, with numbers as first drafts for ETH-146. This item builds the single conditional modifier. There is no default build: ETH-217 rolls recruit builds.
 - 2026-12-05: Rest-of-M4 plan (Nate): the shared mechanics moved to ETH-218, and this item went to Gemini after ETH-209. Now depends on ETH-217 and ETH-218.
 - 2026-12-05: Now also depends on ETH-219 (ground zone follow-ups from the ETH-209 review), which Banner of the Guild needs: faster tile targeting and calm adventurers not walking into the banner.
+- 2026-12-06: Implemented the 3 Vanguard talent trees (`Bulwark`, `Warlord`, `Breaker`: 38 nodes, 79 spendable points) and 13 abilities in `src/content/vanguardTalents.ts` and `src/content/vanguardAbilities.ts`, replacing `vanguardSample*`, plus supporting mechanics (`healingReceived`, `scope: 'allies'`, `allySplashRadius`/`allySplashPct`, conditional `statusResist`, intercept-only trigger validation, Codex wording). Verified `npm run check` (186 files, 2332 tests), `npm run validate:content`, `npm run build`, 20-seed `--compare origin/main` T0 identity check (0 deltas, 20/20 matching hashes), and 20-seed `--talents random:40` solo (90% win) and 3-party (100% win) smoke runs. Moved to `pending-review`.

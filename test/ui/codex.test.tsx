@@ -254,7 +254,7 @@ describe('CodexPanel', () => {
     expect(screen.queryByRole('region', { name: /^Terrain/ })).toBeNull();
 
     await user.clear(search);
-    await user.type(search, 'vanguard');
+    await user.type(search, 'gloam');
     expect(screen.getByText(/Nothing you have discovered matches/)).toBeTruthy();
 
     await user.clear(search);

@@ -34,8 +34,8 @@ import './town';
 import './townOmens';
 import { TALENT_KIND, TALENT_TREE_KIND } from './talents';
 import { BUILDING_KIND, UPGRADE_KIND } from './upgrades';
-import './vanguardSampleAbilities';
-import './vanguardSampleTalents';
+import './vanguardAbilities';
+import './vanguardTalents';
 
 /** Every content kind, in the order they are validated. A new kind is added here. */
 export const CONTENT_KINDS: readonly ContentKind[] = [

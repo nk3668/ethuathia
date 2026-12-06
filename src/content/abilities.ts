@@ -162,7 +162,7 @@ export function abilityProblems(def: AbilityDef): string[] {
   const hasEffects = def.effects.length > 0;
   if (def.trigger !== undefined) {
     for (const f of ['target', 'range', 'useWhen', 'prefer', 'strike', 'notSelf'] as const) if (def[f] !== undefined) problems.push(`a triggered ability has no ${f}`);
-    if (!hasEffects) problems.push('a triggered ability needs at least one effect');
+    if (!hasEffects && def.intercept === undefined) problems.push('a triggered ability needs at least one effect');
     if (def.trigger === 'allyWouldFall') {
       if (def.radius === undefined || def.radius < 1) problems.push('allyWouldFall needs a radius of 1 or more');
     } else if (def.radius !== undefined) problems.push('only allyWouldFall has a radius');

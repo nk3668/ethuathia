@@ -43,6 +43,8 @@ export const STAT_IDS = [
   'flee',
   /** Chance to force a stuck or locked door (Brawn). Read once such doors exist. */
   'forceDoor',
+  /** Extra HP restored from each heal received. */
+  'healingReceived',
 ] as const;
 
 /** The skill stats (ETH-081): percent chances derived from attributes, shown apart from the core stats. */
@@ -144,5 +146,11 @@ export const STAT_INFO: Readonly<Record<StatId, StatInfo>> = {
     min: 0,
     max: SKILL_CAP,
     percent: true,
+  },
+  healingReceived: {
+    label: 'Healing received',
+    description: 'Extra HP gained from each heal received.',
+    base: 0,
+    min: 0,
   },
 };

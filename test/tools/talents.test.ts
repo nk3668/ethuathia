@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   rollRecruitBuild,
   MASTERY_TALENT_CAP,
-  TALENT_VANGUARD_IRON_SKIN,
-  TALENT_VANGUARD_SHIELD_SLAM,
-  TALENT_VANGUARD_STEADFAST,
+  TALENT_VANGUARD_BRUTAL_PRECISION,
+  TALENT_VANGUARD_HEAVY_HANDS,
+  TALENT_VANGUARD_SHIELD_WALL,
 } from '../../src/content';
 import { Rng } from '../../src/core';
 import { tacticsFlags, tacticsReportArgs } from '../../tools/compareFlags';
@@ -24,20 +24,20 @@ describe('headless --talents (ETH-088)', () => {
     expect(parseTalents('random:15')).toEqual([{ kind: 'random', level: 15 }]);
     expect(parseTalents('random:50')).toEqual([{ kind: 'random', level: 50 }]);
     expect(
-      parseTalents(`${TALENT_VANGUARD_IRON_SKIN.id}:2,vanguard_steadfast`),
+      parseTalents(`${TALENT_VANGUARD_HEAVY_HANDS.id}:2,vanguard_brutal_precision`),
     ).toEqual([
       {
         kind: 'explicit',
         ranks: {
-          [TALENT_VANGUARD_IRON_SKIN.id]: 2,
-          [TALENT_VANGUARD_STEADFAST.id]: 1,
+          [TALENT_VANGUARD_HEAVY_HANDS.id]: 2,
+          [TALENT_VANGUARD_BRUTAL_PRECISION.id]: 1,
         },
       },
     ]);
-    expect(parseTalents('none;random:10;vanguard_iron_skin:3')).toEqual([
+    expect(parseTalents('none;random:10;vanguard_heavy_hands:3')).toEqual([
       { kind: 'none' },
       { kind: 'random', level: 10 },
-      { kind: 'explicit', ranks: { [TALENT_VANGUARD_IRON_SKIN.id]: 3 } },
+      { kind: 'explicit', ranks: { [TALENT_VANGUARD_HEAVY_HANDS.id]: 3 } },
     ]);
   });
 
@@ -51,8 +51,8 @@ describe('headless --talents (ETH-088)', () => {
     expect(() => parseTalents('random:1.5')).toThrow(/whole number >= 0/);
     expect(() => parseTalents('random:abc')).toThrow(/whole number >= 0/);
     expect(() => parseTalents('nonexistent_talent')).toThrow(/not a known talent/);
-    expect(() => parseTalents('vanguard_iron_skin:9')).toThrow(/rank must be 1 to 3/);
-    expect(() => parseTalents('vanguard_iron_skin,vanguard_iron_skin')).toThrow(/more than once/);
+    expect(() => parseTalents('vanguard_heavy_hands:9')).toThrow(/rank must be 1 to 3/);
+    expect(() => parseTalents('vanguard_heavy_hands,vanguard_heavy_hands')).toThrow(/more than once/);
   });
 
   it('leaves AdventurerConfig untouched when omitted and populates talents/overflow cleanly when set', () => {
@@ -72,13 +72,13 @@ describe('headless --talents (ETH-088)', () => {
     expect(cfg50.party[0]?.talents).toEqual(cfg40.party[0]?.talents);
     expect(cfg50.party[0]?.masteryOverflow).toBe(10);
 
-    const multi = setupTalents(baseParty, { talents: 'none;vanguard_iron_skin:2' });
+    const multi = setupTalents(baseParty, { talents: 'none;vanguard_heavy_hands:2' });
     expect(multi[0]?.talents).toBeUndefined();
-    expect(multi[1]?.talents).toEqual({ [TALENT_VANGUARD_IRON_SKIN.id]: 2 });
+    expect(multi[1]?.talents).toEqual({ [TALENT_VANGUARD_HEAVY_HANDS.id]: 2 });
 
     expect(() => setupTalents(baseParty, { talents: 'none;random;random:5' })).toThrow(/must have 3 members, not 2/);
     expect(() =>
-      setupTalents(headlessParty(1), { talents: TALENT_VANGUARD_SHIELD_SLAM.id }),
+      setupTalents(headlessParty(1), { talents: TALENT_VANGUARD_SHIELD_WALL.id }),
     ).toThrow(/Brannoc's talents can't be played/);
   });
 

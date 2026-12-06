@@ -6,11 +6,12 @@ import {
   DEFAULT_FORMATION,
   DEFAULT_STANCE,
   NEUTRAL_PICKS,
-  TALENT_VANGUARD_IRON_SKIN,
-  TALENT_VANGUARD_SHIELD_SLAM,
+  TALENT_VANGUARD_SECOND_BREATH,
   TALENT_VANGUARD_SHIELD_WALL,
   TALENT_VANGUARD_STEADFAST,
-  TALENT_VANGUARD_TAUNTING_ROAR,
+  TALENT_VANGUARD_TAUNT,
+  TALENT_VANGUARD_THICK_HIDE,
+  TALENT_VANGUARD_UNYIELDING,
   UPGRADE_TRAINING_GROUNDS,
 } from '../../src/content';
 import { masteryXpForLevel, newProfile, saveAdventurerBuild, savedAdventurerBuilds } from '../../src/meta';
@@ -85,41 +86,42 @@ describe('Prepare TalentsPanel & loadouts UI (ETH-088)', () => {
     expect(panel.textContent).toContain('Mastery 43');
     expect(panel.textContent).toContain('+3 max HP');
 
-    // Spend 3 in Iron Skin + 1 in Steadfast to unlock row 2, then spend Shield Slam.
-    await user.click(within(panel).getByRole('button', { name: /Iron Skin/ }));
+    // Spend 3 in Thick Hide + 1 in Taunt to unlock row 2, then spend Shield Wall.
+    await user.click(within(panel).getByRole('button', { name: /Thick Hide/ }));
     const spendBtn = () => within(panel).getByRole('button', { name: 'Spend point' }) as HTMLButtonElement;
     await user.click(spendBtn());
     await user.click(spendBtn());
     await user.click(spendBtn());
     expect(panel.textContent).toContain('Points 3 / 40');
 
-    await user.click(within(panel).getByRole('button', { name: /Shield Slam/ }));
+    await user.click(within(panel).getByRole('button', { name: /Shield Wall/ }));
     expect(spendBtn().disabled).toBe(true);
 
-    await user.click(within(panel).getByRole('button', { name: /Steadfast/ }));
+    await user.click(within(panel).getByRole('button', { name: /^Taunt\s*Ability/ }));
     await user.click(spendBtn());
     expect(panel.textContent).toContain('Points 4 / 40');
 
-    // Unlock row 2 (gate 4): spend Shield Slam; removing Steadfast is now blocked (4 - 1 < 4).
-    await user.click(within(panel).getByRole('button', { name: /Shield Slam/ }));
+    // Unlock row 2 (gate 4): spend Shield Wall; removing Taunt is now blocked (4 - 1 < 4).
+    await user.click(within(panel).getByRole('button', { name: /Shield Wall/ }));
     await user.click(spendBtn());
     expect(panel.textContent).toContain('Points 5 / 40');
-    await user.click(within(panel).getByRole('button', { name: /Steadfast/ }));
+    await user.click(within(panel).getByRole('button', { name: /^Taunt\s*Ability/ }));
     expect((within(panel).getByRole('button', { name: 'Remove point' }) as HTMLButtonElement).disabled).toBe(true);
 
-    // Spend 2 more Steadfast + 1 Concussive Blows -> 8 total, opening row 3 (gate 8).
+    // Spend 2 more Thick Hide + 1 Steadfast -> 8 total, opening row 3 (gate 8).
+    await user.click(within(panel).getByRole('button', { name: /Thick Hide/ }));
     await user.click(spendBtn());
     await user.click(spendBtn());
-    await user.click(within(panel).getByRole('button', { name: /Concussive Blows/ }));
+    await user.click(within(panel).getByRole('button', { name: /Steadfast/ }));
     await user.click(spendBtn());
     expect(panel.textContent).toContain('Points 8 / 40');
 
-    // Row 3 pick-one: pick Taunting Roar, making Shield Wall excluded.
-    await user.click(within(panel).getByRole('button', { name: /Taunting Roar/ }));
+    // Row 3 pick-one: pick Unyielding, making Second Breath excluded.
+    await user.click(within(panel).getByRole('button', { name: /Unyielding/ }));
     await user.click(spendBtn());
-    const wallBtn = within(panel).getByRole('button', { name: /Shield Wall/ });
-    expect(wallBtn.getAttribute('data-status')).toBe('excluded');
-    await user.click(wallBtn);
+    const breathBtn = within(panel).getByRole('button', { name: /Second Breath/ });
+    expect(breathBtn.getAttribute('data-status')).toBe('excluded');
+    await user.click(breathBtn);
     expect(spendBtn().disabled).toBe(true);
 
     // Save this customized build via BuildBar on TacticsPanel.
@@ -128,9 +130,9 @@ describe('Prepare TalentsPanel & loadouts UI (ETH-088)', () => {
     await user.type(within(tacticsPanel).getByRole('textbox', { name: 'Slot 1 build name' }), 'Custom Bulwark');
     await user.click(within(tacticsPanel).getByRole('button', { name: 'Save' }));
     const saved = savedAdventurerBuilds(useProfileStore.getState().profile)[0];
-    expect(saved?.talents[TALENT_VANGUARD_IRON_SKIN.id]).toBe(3);
-    expect(saved?.talents[TALENT_VANGUARD_TAUNTING_ROAR.id]).toBe(1);
-    expect(saved?.talents[TALENT_VANGUARD_SHIELD_WALL.id]).toBeUndefined();
+    expect(saved?.talents[TALENT_VANGUARD_THICK_HIDE.id]).toBe(5);
+    expect(saved?.talents[TALENT_VANGUARD_UNYIELDING.id]).toBe(1);
+    expect(saved?.talents[TALENT_VANGUARD_SECOND_BREATH.id]).toBeUndefined();
 
     // Switching class clears both tactics and talents (`withoutBuild`).
     await user.selectOptions(slot0Class, '');
@@ -142,9 +144,10 @@ describe('Prepare TalentsPanel & loadouts UI (ETH-088)', () => {
     const slotApplyBtn = within(tacticsPanel).getAllByRole('button', { name: 'Apply' })[1];
     if (!slotApplyBtn) throw new Error('Missing Slot 1 Apply button');
     await user.click(slotApplyBtn);
-    expect(useProfileStore.getState().profile.prepare.choices.party.slots[0]?.talents?.[TALENT_VANGUARD_TAUNTING_ROAR.id]).toBe(1);
+    expect(useProfileStore.getState().profile.prepare.choices.party.slots[0]?.talents?.[TALENT_VANGUARD_UNYIELDING.id]).toBe(1);
     expect(TALENT_VANGUARD_STEADFAST.id).toBeTruthy();
-    expect(TALENT_VANGUARD_SHIELD_SLAM.id).toBeTruthy();
+    expect(TALENT_VANGUARD_SHIELD_WALL.id).toBeTruthy();
+    expect(TALENT_VANGUARD_TAUNT.id).toBeTruthy();
   });
 
   it('captures active member talents mid-run and skips talent edits with a notice when applying a build in a run', async () => {
@@ -154,7 +157,7 @@ describe('Prepare TalentsPanel & loadouts UI (ETH-088)', () => {
       name: 'Saved Frontline',
       ...NEUTRAL_PICKS,
       classId: 'class.vanguard',
-      talents: { [TALENT_VANGUARD_IRON_SKIN.id]: 3 },
+      talents: { [TALENT_VANGUARD_THICK_HIDE.id]: 3 },
     }).profile;
 
     const snap: Snapshot = {
@@ -188,7 +191,7 @@ describe('Prepare TalentsPanel & loadouts UI (ETH-088)', () => {
           intent: null,
           tactics: { stance: DEFAULT_STANCE, formation: DEFAULT_FORMATION, ...NEUTRAL_PICKS },
           abilities: [],
-          talents: { [TALENT_VANGUARD_IRON_SKIN.id]: 2 },
+          talents: { [TALENT_VANGUARD_THICK_HIDE.id]: 2 },
           possessed: false,
           awaitingInput: false,
         },
@@ -213,6 +216,6 @@ describe('Prepare TalentsPanel & loadouts UI (ETH-088)', () => {
     await user.type(within(tactics).getByRole('textbox', { name: 'Brannoc build name' }), 'Live Copy');
     await user.click(within(tactics).getByRole('button', { name: 'Save' }));
     const liveSaved = savedAdventurerBuilds(useProfileStore.getState().profile).find((b) => b.name === 'Live Copy');
-    expect(liveSaved?.talents).toEqual({ [TALENT_VANGUARD_IRON_SKIN.id]: 2 });
+    expect(liveSaved?.talents).toEqual({ [TALENT_VANGUARD_THICK_HIDE.id]: 2 });
   });
 });

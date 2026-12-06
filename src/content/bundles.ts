@@ -124,8 +124,8 @@ export type ConditionKind = Condition['kind'];
 /** Weapon families a `weapon` condition may name (kept equal to `GEAR_FAMILY_INFO`'s weapons by a test). */
 export const WEAPON_FAMILIES = ['blade', 'axe', 'blunt', 'staff', 'sling', 'bow'] as const;
 
-/** What a conditional modifier changes: a blow's damage or accuracy, or the amount a heal restores. */
-export const CONDITIONAL_STATS = ['damage', 'accuracy', 'healing'] as const;
+/** What a conditional modifier changes: a blow's damage or accuracy, the amount a heal restores, or self-status-gated resistance. */
+export const CONDITIONAL_STATS = ['damage', 'accuracy', 'healing', 'statusResist'] as const;
 export type ConditionalStat = (typeof CONDITIONAL_STATS)[number];
 
 /**
@@ -192,7 +192,11 @@ export const conditionalModifierSchema: z.ZodType<ConditionalModifier> = z
     abilities: z.array(z.string().min(1)).min(1, 'must name at least one ability').optional(),
   })
   .refine((m) => m.op !== 'mul' || m.value >= 0, { message: 'a mul modifier must not be negative', path: ['value'] })
-  .refine((m) => m.stat !== 'healing' || m.abilities !== undefined, { message: 'a healing bonus needs abilities', path: ['abilities'] });
+  .refine((m) => m.stat !== 'healing' || m.abilities !== undefined, { message: 'a healing bonus needs abilities', path: ['abilities'] })
+  .refine(
+    (m) => m.stat !== 'statusResist' || (m.abilities === undefined && m.when.every((c) => c.kind === 'status' && c.who === 'self')),
+    { message: 'a statusResist bonus needs self status conditions only', path: ['when'] },
+  );
 
 const zoneTickEffectOptions = [
   removeStatusSchema,
