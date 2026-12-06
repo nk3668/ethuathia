@@ -47,13 +47,13 @@ describe('Dread nodes', () => {
 
   it('Withering Glare makes Menace’s Weakened take off 3, then 4 damage; only Weakened gets it', () => {
     const damageAt = (rank: number) => {
-      const { state, rav } = scene(rank === 0 ? { ...DREAD, [T('withering_glare')]: 1 } : { ...DREAD, [T('withering_glare')]: rank });
+      const { state, rav } = scene({ ...DREAD, [T('withering_glare')]: rank });
       const rat = brawny(foe(state, 4));
       const before = statValue(state, rat, 'damage');
       runCast(state, rav, def('menace'), rat, quiet);
       return before - statValue(state, rat, 'damage');
     };
-    expect([damageAt(0), damageAt(2)]).toEqual([3, 4]);
+    expect([damageAt(1), damageAt(2)]).toEqual([3, 4]);
     const plain = scene({ [T('menace')]: 1 });
     const rat = brawny(foe(plain.state, 4));
     const before = statValue(plain.state, rat, 'damage');

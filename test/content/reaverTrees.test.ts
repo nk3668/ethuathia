@@ -132,4 +132,11 @@ describe('splashOnly and hpBelowAdd guards', () => {
     const bad = { ...node({}), grants: [grant] } as TalentDef;
     expect(checkTalentNodes([...TALENTS.all(), bad]).join()).toContain('splashOnly');
   });
+
+  it('addEffects splashOnly rejects an effect not aimed at the other party', () => {
+    const effect = { kind: 'applyStatus' as const, status: 'status.bleeding', turns: 3, to: 'self' as const };
+    const grant = { kind: 'abilityMod' as const, abilities: ['ability.reaver_cleave'], addEffects: [{ effect, splashOnly: true as const }] };
+    const bad = { ...node({}), grants: [grant] } as TalentDef;
+    expect(checkTalentNodes([...TALENTS.all(), bad]).join()).toContain("to: 'other'");
+  });
 });

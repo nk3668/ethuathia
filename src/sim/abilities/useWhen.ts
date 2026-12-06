@@ -45,9 +45,9 @@ function landing(def: AbilityDef, target: Entity, extra: readonly AbilityEffect[
   return [...def.effects, ...extra].some(
     (e) =>
       !(e.splashOnly === true && target.id === primary?.id) &&
-      (e.effect.kind === 'applyStatus' && e.effect.to !== 'self' && statusWouldLand(target, e.effect.status)) ||
-      (e.effect.kind === 'createZone' &&
-        e.effect.effects.some((z) => z.kind === 'applyStatus' && statusWouldLand(target, z.status))),
+      ((e.effect.kind === 'applyStatus' && e.effect.to !== 'self' && statusWouldLand(target, e.effect.status)) ||
+        (e.effect.kind === 'createZone' &&
+          e.effect.effects.some((z) => z.kind === 'applyStatus' && statusWouldLand(target, z.status)))),
   );
 }
 

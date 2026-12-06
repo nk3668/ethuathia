@@ -10,6 +10,7 @@ import type { AiActor, SimEvent } from '../../src/sim';
 import { runCast } from '../../src/sim/abilities/cast';
 import { resolveAbility } from '../../src/sim/abilities/state';
 import { conditionalFor } from '../../src/sim/combat/conditional';
+import { runTurnStart } from '../../src/sim/domains';
 import { killActor } from '../../src/sim/combat/death';
 import { A, T, can, foe, hasStatus, hurt, party, quiet, reaver, setHpPercent, stacksOf, tough, turnsOf } from '../setup/reaverFixtures';
 
@@ -54,13 +55,14 @@ describe('Carnage nodes', () => {
   });
 
   it('Serrated Edge and Deep Wounds: Bleeding lasts 9 turns at potency 4 and hurts 4 a turn per stack', () => {
-    const { rat } = castUntilHit(CARNAGE, 'rend', { x: 2, y: 1 });
+    const { state, rat } = castUntilHit(CARNAGE, 'rend', { x: 2, y: 1 });
     expect(turnsOf(rat, 'status.bleeding')).toBe(9);
     expect(rat.stats?.statuses.find((s) => s.status === 'status.bleeding')?.potency).toBe(4);
-    const hp = rat.actor.hp;
-    // The turn-start trigger deals potency times 1.
     expect(resolved(CARNAGE, def('rend').id).statusPotencyAdd).toBe(3);
-    expect(hp).toBeGreaterThan(0);
+    // The turn-start trigger deals potency times 1: four HP for the one stack.
+    const before = rat.actor.hp;
+    runTurnStart({ state, actor: rat, emit: quiet, events: [] });
+    expect(before - rat.actor.hp).toBe(4);
   });
 
   it('Rend with no Deep Wounds leaves Bleeding at potency 1 for 5 turns', () => {
