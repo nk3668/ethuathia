@@ -762,7 +762,10 @@ engine-native sample abilities live in `src/content/vanguardSampleTalents.ts` an
   `AdventurerConfig` / `AdventurerPart` carry `talents` and `masteryOverflow`. At run start,
   `createRun` adds talent `ability` grants to `startingAbilities`; `SOURCE_TALENTS` attaches self
   and party-scope bundles per rank; `PROVIDER_MASTERY_OVERFLOW` adds `+1 max HP` per overflow level;
-  and `resolveAbility` applies `abilityMod` upgrades (range, radius, cooldown, MP, strike, effect).
+  and `resolveAbility` applies `abilityMod` upgrades (range, radius, cooldown, MP, strike, effect). Two fields from
+  ETH-202: `AbilityEffect.splashOnly` (an effect on an `enemy` ability with a strike and a radius skips the primary
+  target) and `abilityMod.hpBelowAdd` (raises the percentage of the ability's `hpBelow` use-when clauses, per rank).
+  `abilityProblems` and `talentChecks` guard both (`test/content/reaverTrees.test.ts`).
   Invariant `stats.talents` validates all builds in the run, `PartyMemberView.talents` exposes live
   allocations to the snapshot, and the headless harness adds `--talents SPEC[;SPEC...]` (`none`, `random[:N]`, or explicit ranks).
 
