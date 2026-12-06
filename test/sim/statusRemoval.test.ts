@@ -6,9 +6,10 @@
 import { describe, expect, it } from 'vitest';
 import { ABILITY_KIND, bundleRefs, defineAbility, effectRefs, effectSchema, removalText } from '../../src/content';
 import type { Effect } from '../../src/content';
-import { applyStatus, checkInvariants, createGroundZone, createRun, getEntity, getFloor, getMemory, tickGroundZones } from '../../src/sim';
+import { applyStatus, checkInvariants, createGroundZone, createRun, getEntity, getFloor, getMemory, spawnMonster, tickGroundZones } from '../../src/sim';
 import type { AiActor, EntityId, RunState, SimEvent } from '../../src/sim';
 import { runCast } from '../../src/sim/abilities/cast';
+import { zoneEffectsPolarity, zoneInvariantProblems } from '../../src/sim/combat/zones';
 import { runEffect } from '../../src/sim/stats/effects';
 import { withoutClassAbilities } from '../setup/noClassAbilities';
 
@@ -143,6 +144,48 @@ describe('removeStatus effect', () => {
     tickGroundZones(state, emit);
     expect(statuses(ally)).toEqual(['status.hasted']);
   });
+
+  it('stripping helpful statuses from an unaware monster alerts it in both runCast and ground zones', () => {
+    const DISPEL = defineAbility({
+      tags: [],
+      hint: 'Test.',
+      description: 'Test.',
+      id: 'ability.t218_dispel_test',
+      name: 'T218 Dispel',
+      abilityTags: ['debuff'],
+      target: 'enemy',
+      range: 5,
+      cooldown: 4,
+      effects: [{ effect: { kind: 'removeStatus', which: 'helpful', to: 'other' } }],
+      useWhen: [[{ kind: 'foesInSight' }]],
+    });
+    const a = build();
+    const rat1 = spawnMonster(a.state, 'monster.gloam_rat', a.hero.floor, { x: 4, y: 1 }) as AiActor;
+    expect(rat1.monster?.alert).toBeUndefined();
+    runCast(a.state, a.hero, DISPEL, rat1, a.emit);
+    expect(rat1.monster?.alert).toBeDefined();
+
+    const b = build();
+    const rat2 = spawnMonster(b.state, 'monster.gloam_rat', b.hero.floor, { x: 4, y: 1 }) as AiActor;
+    expect(rat2.monster?.alert).toBeUndefined();
+    createGroundZone(
+      b.state,
+      {
+        floor: b.hero.floor,
+        pos: { x: 4, y: 1 },
+        radius: 0,
+        turns: 2,
+        name: 'Null Field',
+        source: 'ability.t218_null',
+        faction: 'party',
+        owner: b.hero.id,
+        affects: 'foes',
+        effects: [{ kind: 'removeStatus', statuses: ['status.warded'] }],
+      },
+      b.emit,
+    );
+    expect(rat2.monster?.alert).toBeDefined();
+  });
 });
 
 describe('removeStatus content', () => {
@@ -163,6 +206,31 @@ describe('removeStatus content', () => {
     const zone: Effect = { kind: 'createZone', name: 'Z', radius: 1, turns: 2, affects: 'allies', effects: [list] };
     expect(effectRefs('effects', [zone]).map((r) => r.id)).toEqual(['status.burning', 'status.nope']);
     expect(bundleRefs('bundle', { triggers: [{ on: 'trigger.hit', effects: [list] }] }).filter((r) => r.kind === 'status')).toHaveLength(2);
+  });
+
+  it('classifies removeStatus zone polarity by explicit status harmfulness and checks zone invariants', () => {
+    expect(zoneEffectsPolarity([{ kind: 'removeStatus', statuses: ['status.warded'] }])).toEqual({ helpful: false, harmful: true, heals: false });
+    expect(zoneEffectsPolarity([{ kind: 'removeStatus', statuses: ['status.poisoned'] }])).toEqual({ helpful: true, harmful: false, heals: false });
+    expect(zoneEffectsPolarity([{ kind: 'removeStatus', which: 'helpful' }])).toEqual({ helpful: false, harmful: true, heals: false });
+
+    const { state, hero, emit } = build();
+    createGroundZone(
+      state,
+      {
+        floor: hero.floor,
+        pos: { x: 2, y: 1 },
+        radius: 1,
+        turns: 2,
+        name: 'Bad Zone',
+        source: 'ability.t218_bad_zone',
+        faction: 'party',
+        owner: hero.id,
+        affects: 'allies',
+        effects: [{ kind: 'removeStatus', statuses: ['status.does_not_exist'] }],
+      },
+      emit,
+    );
+    expect(zoneInvariantProblems(state).join('\n')).toContain('status.does_not_exist');
   });
 
   it('the test ability is valid and its text is plain', () => {

@@ -169,8 +169,6 @@ export type StatsEvent =
       resisted?: number;
       /** Initial or refreshed shield absorb pool (`status.warded`, ETH-199); left out on non-shield statuses. */
       shield?: number;
-      /** True when the status lasts until death or removal (ETH-200). */
-      permanent?: true;
     }
   /** A shield status absorbed `amount` damage, leaving `remaining` (0 when it shatters, ETH-199). */
   | { type: 'shieldAbsorbed'; actor: EntityId; status: string; amount: number; remaining: number; source: string }

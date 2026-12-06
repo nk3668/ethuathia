@@ -55,7 +55,6 @@ export function applyStatus(
   resistible = true,
   by?: Entity,
   shieldAmount?: number,
-  options?: { readonly permanent?: boolean; readonly maxStacks?: number },
 ): boolean {
   const def = STATUSES.get(statusId);
   if (!Number.isInteger(turns) || turns <= 0) throw new Error(`Status "${statusId}" needs whole turns above 0, got ${turns}`);
@@ -74,7 +73,6 @@ export function applyStatus(
   }
 
   let resisted = 0;
-  const permanent = options?.permanent === true;
   if (def.harmful && resistible) {
     const resist = statValue(state, entity, 'statusResist');
     if (statusResistMode(def) === 'avoid') {
@@ -83,7 +81,7 @@ export function applyStatus(
         emit({ type: 'statusResisted', actor: entity.id, status: statusId, chance: resist });
         return false;
       }
-    } else if (!permanent) {
+    } else {
       resisted = resistedTurns(turns, resist);
       turns -= resisted;
     }
@@ -98,21 +96,19 @@ export function applyStatus(
     status: statusId,
     remaining: turns,
     potency: effectivePotency,
-    ...(permanent ? { permanent: true as const } : {}),
     ...(shield === undefined ? {} : { shield }),
     ...(source === undefined ? {} : { by: source }),
   };
   let mode: StatusApplyMode;
   let result: ActiveStatus;
 
-  const stackLimit = options?.maxStacks ?? (def.stacking === 'stack' ? (def.maxStacks ?? DEFAULT_MAX_STACKS) : undefined);
   const first = same[0];
   if (first === undefined) {
     statuses.push(fresh);
     mode = 'new';
     result = fresh;
-  } else if (def.stacking === 'stack' || (stackLimit !== undefined && stackLimit > 1)) {
-    if (same.length < (stackLimit ?? DEFAULT_MAX_STACKS)) {
+  } else if (def.stacking === 'stack') {
+    if (same.length < (def.maxStacks ?? DEFAULT_MAX_STACKS)) {
       statuses.push(fresh);
     } else {
       // Full: the instance with the fewest turns left (the first such) makes way.
@@ -123,7 +119,6 @@ export function applyStatus(
     result = fresh;
   } else {
     first.remaining = def.stacking === 'extend' ? first.remaining + turns : Math.max(first.remaining, turns);
-    if (permanent) first.permanent = true;
     if (shield !== undefined) {
       if (shield > (first.shield ?? 0)) {
         first.shield = shield;
@@ -145,7 +140,6 @@ export function applyStatus(
     turns: result.remaining,
     potency: result.potency,
     mode,
-    ...(result.permanent === true ? { permanent: true as const } : {}),
     ...(resisted > 0 ? { resisted } : {}),
     ...(result.shield === undefined ? {} : { shield: result.shield }),
   });
@@ -229,7 +223,6 @@ export function tickStatuses(state: RunState, entity: Entity, emit: Emit): void 
   if (stats === undefined || stats.statuses.length === 0) return;
   const expired: ActiveStatus[] = [];
   for (const s of stats.statuses) {
-    if (s.permanent === true) continue;
     s.remaining--;
     if (s.remaining <= 0) expired.push(s);
   }
@@ -277,7 +270,6 @@ export function statusViews(entity: Entity): StatusView[] {
     remaining: s.remaining,
     potency: s.potency,
     ...(s.shield === undefined ? {} : { shield: s.shield }),
-    ...(s.permanent === undefined ? {} : { permanent: s.permanent }),
   }));
 }
 

@@ -784,9 +784,9 @@ describe('Codex discoverability / reachability (ETH-131)', () => {
     }
 
     const talentEffect = (def: unknown) => (talentRenderer.fields?.(def as never) ?? []).find((f) => f.label === 'Effect per rank')?.value;
-    expect(talentEffect(TALENT_VANGUARD_SHATTER)).toContain('Lasts until death');
-    expect(talentEffect(TALENT_VANGUARD_SHATTER)).toContain('Stacks up to 2 times');
+    expect(talentEffect(TALENT_VANGUARD_SHATTER)).toContain('Duration +994 turns');
+    expect(talentEffect(TALENT_VANGUARD_SHATTER)).toContain('Potency +2');
     expect(talentEffect(TALENT_VANGUARD_IRON_DISCIPLINE)).toContain('Inspired (party)');
-    expect(talentEffect(TALENT_VANGUARD_SHIELDBREAKER)).toContain('Exposed (foes)');
+    expect(talentEffect(TALENT_VANGUARD_SHIELDBREAKER)).toContain('Party: +1 accuracy against Exposed foes (on every blow)');
   });
 });

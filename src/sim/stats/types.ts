@@ -25,7 +25,6 @@ export interface StatusView {
   remaining: number;
   potency: number;
   shield?: number;
-  permanent?: true;
 }
 
 /** A timed status on an actor (`src/sim/stats/statuses.ts`). */
@@ -38,8 +37,6 @@ export interface ActiveStatus {
   potency: number;
   /** Damage absorption pool remaining on a `shield` status (`status.warded`, ETH-199). Absent on other statuses. */
   shield?: number;
-  /** When true, the status never ticks down or expires on turn ticks (lasts until death or removal, ETH-200). */
-  permanent?: true;
   /**
    * Who inflicted it, if someone else did (a monster's hit trigger, an ally's bolster): the latest
    * applier's id and def, so a death from it can name its source (ETH-075). Left out when unknown

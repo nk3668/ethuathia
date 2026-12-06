@@ -24,4 +24,5 @@ export function cutCooldownsOnKill(state: RunState, killer: Entity, emit: Emit):
     else cooldowns[id] = now;
     emit({ type: 'cooldownCut', actor: killer.id, actorDef: killer.def, ability: id, turns: left - now, left: now });
   }
+  if (Object.keys(cooldowns).length === 0) delete killer.actor.cooldowns;
 }

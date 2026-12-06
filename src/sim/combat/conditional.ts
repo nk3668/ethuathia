@@ -3,9 +3,10 @@
  * foe or the holder is in a given state. They are read at the point of a blow (`strike`) or an
  * ability effect (`runCast`), where the target is known, never by `statValue`.
  *
- * A modifier with no `abilities` touches only plain weapon blows; with `abilities`, only those
- * abilities' blows and effects. Each spent talent rank visits the bundle once, so ranks add. The
- * AI's scoring does not read these bonuses (it weighs the base numbers).
+ * A modifier with no `abilities` touches only plain weapon blows; with `'all'`, plain blows and
+ * every ability's blows and effects; with a list, only those abilities' blows and effects. Each
+ * spent talent rank visits the bundle once, so ranks add. The AI's scoring does not read these
+ * bonuses (it weighs the base numbers).
  */
 import { ITEMS, gearFamily } from '../../content';
 import type { Condition, ConditionalStat, Effect } from '../../content';
@@ -61,7 +62,13 @@ export function conditionalFor(
   forEachBundle(state, holder, (bundle, source, potency) => {
     for (const m of bundle.conditional ?? []) {
       if (m.stat !== stat) continue;
-      if (m.abilities === undefined ? ability !== undefined : ability === undefined || !m.abilities.includes(ability)) continue;
+      const matchesAbility =
+        m.abilities === 'all'
+          ? true
+          : m.abilities === undefined
+            ? ability === undefined
+            : ability !== undefined && m.abilities.includes(ability);
+      if (!matchesAbility) continue;
       if (!m.when.every((c) => conditionHolds(state, c, holder, target))) continue;
       const value = scaleModifier(m.op, m.value, potency);
       if (m.op === 'add') out.add += value;
@@ -98,7 +105,7 @@ export function conditionalEffect(
   const result = conditionalFor(state, caster, recipient, stat, ability);
   if (result.parts.length === 0) return effect;
   for (const p of result.parts) {
-    const amount = p.op === 'add' ? p.value : Math.round(effect.amount * (p.value - 1));
+    const amount = p.op === 'add' ? p.value : Math.round((effect.amount + result.add) * (p.value - 1));
     if (amount !== 0) emit({ type: 'bonusApplied', actor: caster.id, actorDef: caster.def, ability, source: p.source, stat, amount });
   }
   return { ...effect, amount: Math.max(1, applyConditional(effect.amount, result)) };

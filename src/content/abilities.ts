@@ -85,11 +85,7 @@ export type Clause =
   | { readonly kind: 'isSelf' }
   | { readonly kind: 'hitsAlly'; readonly allyBelow?: number; readonly atLeast?: number }
   | { readonly kind: 'armorAtLeast'; readonly armor: number; readonly atLeast?: number }
-  | { readonly kind: 'allyBeingHit'; readonly percent?: number; readonly atLeast?: number }
-  | { readonly kind: 'fightingFoeBelow'; readonly percent: number; readonly atLeast?: number }
-  | { readonly kind: 'isHealerWithAllyBelow'; readonly percent: number; readonly atLeast?: number }
-  | { readonly kind: 'survivesNormalBlow'; readonly atLeast?: number }
-  | { readonly kind: 'isStrongestAdjacent'; readonly atLeast?: number };
+  | { readonly kind: 'allyBeingHit'; readonly percent?: number; readonly atLeast?: number };
 
 export type ClauseKind = Clause['kind'];
 
@@ -144,10 +140,6 @@ const clauseSchema: z.ZodType<Clause> = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('hitsAlly'), allyBelow: percent.optional(), atLeast: maybeCount }),
   z.strictObject({ kind: z.literal('armorAtLeast'), armor: count, atLeast: maybeCount }),
   z.strictObject({ kind: z.literal('allyBeingHit'), percent: percent.optional(), atLeast: maybeCount }),
-  z.strictObject({ kind: z.literal('fightingFoeBelow'), percent, atLeast: maybeCount }),
-  z.strictObject({ kind: z.literal('isHealerWithAllyBelow'), percent, atLeast: maybeCount }),
-  z.strictObject({ kind: z.literal('survivesNormalBlow'), atLeast: maybeCount }),
-  z.strictObject({ kind: z.literal('isStrongestAdjacent'), atLeast: maybeCount }),
 ]);
 
 const finite = z.number().refine(Number.isFinite, 'must be a finite number');
@@ -315,14 +307,6 @@ export function clauseText(c: Clause): string {
       return `${atLeastText(c.atLeast)}${plural(c.atLeast ?? 1, 'target has', 'targets have')} ${c.armor} or more armor`;
     case 'allyBeingHit':
       return `${atLeastText(c.atLeast)}${plural(c.atLeast ?? 1, 'ally is', 'allies are')}${c.percent === undefined ? '' : ` below ${c.percent}% HP and`} being hit by an adjacent foe`;
-    case 'fightingFoeBelow':
-      return `${atLeastText(c.atLeast)}${plural(c.atLeast ?? 1, 'ally is', 'allies are')} fighting a foe below ${c.percent}% HP`;
-    case 'isHealerWithAllyBelow':
-      return `${atLeastText(c.atLeast)}${plural(c.atLeast ?? 1, 'ally is a healer', 'allies are healers')} while someone is below ${c.percent}% HP`;
-    case 'survivesNormalBlow':
-      return `${atLeastText(c.atLeast)}${plural(c.atLeast ?? 1, 'target would survive', 'targets would survive')} a normal blow`;
-    case 'isStrongestAdjacent':
-      return `${atLeastText(c.atLeast)}${plural(c.atLeast ?? 1, 'target is', 'targets are')} the strongest adjacent foe`;
   }
 }
 

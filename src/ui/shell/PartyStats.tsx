@@ -19,17 +19,16 @@ export interface PartyColumnProps {
 export function StatusBadges({ id }: { id: EntityId }) {
   const key = useSimStore((s) =>
     (s.snapshot?.domains.stats.members[id]?.statuses ?? [])
-      .map((st) => `${st.status} ${st.remaining} ${st.potency} ${st.shield ?? ''} ${st.permanent === true ? '1' : ''}`)
+      .map((st) => `${st.status} ${st.remaining} ${st.potency} ${st.shield ?? ''}`)
       .join('|'),
   );
   if (key === '') return null;
   return (
     <ul className={styles.statuses} aria-label="Statuses">
       {key.split('|').map((entry, i) => {
-        const [statusId = '', remaining = '0', potency = '1', shieldStr = '', perm = ''] = entry.split(' ');
+        const [statusId = '', remaining = '0', potency = '1', shieldStr = ''] = entry.split(' ');
         const def = STATUSES.has(statusId) ? STATUSES.get(statusId) : undefined;
         const name = def?.name ?? contentName(statusId);
-        const permanent = perm === '1';
         const turns = Number(remaining);
         const shield = shieldStr === '' ? null : Number(shieldStr);
         return (
@@ -57,7 +56,7 @@ export function StatusBadges({ id }: { id: EntityId }) {
                     </>
                   )}
                   <br />
-                  {permanent ? 'Lasts until death.' : `${turns} turn${turns === 1 ? '' : 's'} left.`}
+                  {turns} turn{turns === 1 ? '' : 's'} left.
                 </>
               }
             >
@@ -66,7 +65,7 @@ export function StatusBadges({ id }: { id: EntityId }) {
                   {def?.glyph.ch ?? '•'}
                 </span>{' '}
                 {name}
-                {shield !== null && <> {shield}</>} <span className={styles.statusTurns}>{permanent ? '∞' : turns}</span>
+                {shield !== null && <> {shield}</>} <span className={styles.statusTurns}>{turns}</span>
               </span>
             </Tooltip>
           </li>

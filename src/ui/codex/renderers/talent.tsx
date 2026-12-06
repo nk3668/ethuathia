@@ -33,8 +33,6 @@ function abilityModText(grant: AbilityModGrant): string {
   if (grant.effectTurnsAdd !== undefined) parts.push(`Duration ${signed(grant.effectTurnsAdd, ' turns')}`);
   if (grant.effectTurnsByRank !== undefined) parts.push(`Duration [${grant.effectTurnsByRank.map((n) => signed(n, 't')).join(' / ')}]`);
   if (grant.statusPotencyAdd !== undefined) parts.push(`Potency ${signed(grant.statusPotencyAdd)}`);
-  if (grant.statusPermanent === true) parts.push('Lasts until death');
-  if (grant.statusMaxStacks !== undefined) parts.push(`Stacks up to ${grant.statusMaxStacks} times`);
   if (grant.cutOnKill !== undefined) parts.push(`Each kill takes ${grant.cutOnKill} off the cooldown`);
   if (grant.allySplashRadius !== undefined && grant.allySplashPct !== undefined) {
     parts.push(`Also heals allies within ${grant.allySplashRadius} for ${grant.allySplashPct}%`);
@@ -49,7 +47,8 @@ function statusModText(grant: StatusModGrant): string {
   return `${statusName} (${scope}): ${changes}`;
 }
 
-function grantText(grant: TalentGrant): string {
+/** Text summary of a single talent grant for Codex entries and Prepare talent tooltips. */
+export function grantText(grant: TalentGrant): string {
   switch (grant.kind) {
     case 'bundle': {
       const text = bundleText(grant.bundle);

@@ -57,10 +57,6 @@ export interface AbilityModGrant {
   readonly effectTurnsAdd?: number;
   readonly effectTurnsByRank?: readonly number[];
   readonly statusPotencyAdd?: number;
-  /** Makes statuses applied by these abilities permanent until death or removal (ETH-200). */
-  readonly statusPermanent?: true;
-  /** Allows statuses applied by these abilities to stack up to this many instances (ETH-200). */
-  readonly statusMaxStacks?: number;
   /** Each kill by the holder takes this many turns off these abilities' running cooldowns, per rank (ETH-218). */
   readonly cutOnKill?: number;
   /** Self-heals also heal living visible allies within `allySplashRadius` for `allySplashPct`% (ETH-200). */
@@ -166,8 +162,6 @@ const ABILITY_MOD_VALUE_KEYS = [
   'effectTurnsAdd',
   'effectTurnsByRank',
   'statusPotencyAdd',
-  'statusPermanent',
-  'statusMaxStacks',
   'cutOnKill',
   'allySplashRadius',
   'allySplashPct',
@@ -195,8 +189,6 @@ const abilityModObjectSchema = z.strictObject({
   effectTurnsAdd: signedInt.optional(),
   effectTurnsByRank: z.array(signedInt).min(1).optional(),
   statusPotencyAdd: finiteNumber.optional(),
-  statusPermanent: z.literal(true).optional(),
-  statusMaxStacks: z.number().int('must be a whole number').min(2, 'must be at least 2').max(5, 'must be at most 5').optional(),
   cutOnKill: positiveInt.optional(),
   allySplashRadius: positiveInt.max(MAX_ABILITY_RADIUS).optional(),
   allySplashPct: z.number().int('must be a whole number').min(1, 'must be at least 1').max(100, 'must be at most 100').optional(),

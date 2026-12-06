@@ -96,10 +96,6 @@ export function runEffect(ctx: EffectCtx, effect: Effect): void {
         effect.potency ?? 1,
         true,
         ctx.state.entities[ctx.self],
-        undefined,
-        effect.permanent !== undefined || effect.maxStacks !== undefined
-          ? { ...(effect.permanent === undefined ? {} : { permanent: effect.permanent }), ...(effect.maxStacks === undefined ? {} : { maxStacks: effect.maxStacks }) }
-          : undefined,
       );
       return;
     default: {

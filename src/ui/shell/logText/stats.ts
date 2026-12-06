@@ -59,7 +59,7 @@ export const STATS_LOG_TEXT: LogTextRecord<StatsEvent> = {
     category: 'combat',
     text: (e, nameOf) =>
       `${nameOf(e.actor)} is ${nameOfDef(e.status)}${potencyText(e.potency)}${APPLIED_TAIL[e.mode]} (` +
-      `${e.shield === undefined ? '' : `absorbs ${e.shield}; `}${e.permanent === true ? 'until death' : turnsText(e.turns)}` +
+      `${e.shield === undefined ? '' : `absorbs ${e.shield}; `}${turnsText(e.turns)}` +
       `${e.resisted === undefined ? '' : `; shrugged off ${turnsText(e.resisted)}`}).`,
   },
   shieldAbsorbed: {

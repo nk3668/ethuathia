@@ -83,10 +83,18 @@ export function isFavored(def: TacticDef, classId: string): boolean {
   return fitBonus(def, classId).length > 0;
 }
 
+const FIT_STAT_LABELS: Readonly<Record<string, string>> = {
+  hp: 'max HP',
+  mp: 'MP',
+  statusResist: 'status resistance',
+  trapSpot: 'trap spotting',
+  forceDoor: 'force doors',
+};
+
 /** "+1 accuracy, +1 evasion": the bonus `def` gives `classId`, in words, for tooltips and the log. */
 export function bonusText(def: TacticDef, classId: string): string {
   return fitBonus(def, classId)
-    .map((m) => `${m.value >= 0 ? '+' : ''}${m.value} ${m.stat}`)
+    .map((m) => `${m.value >= 0 ? '+' : ''}${m.value} ${FIT_STAT_LABELS[m.stat] ?? m.stat}`)
     .join(', ');
 }
 

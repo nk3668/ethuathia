@@ -179,7 +179,9 @@ export function willingToSwap({ actor }: AiCtx, other: Entity): boolean {
   // Nor does it displace one that is shooting, casting or striking: the swap would only take it off its target, and two
   // ranged heroes would trade places forever (ETH-214). A melee fighter may still come through to the front past a
   // shooter or caster, who keeps firing from behind it.
-  if (isFighting(other) && !(wieldsRanged(other) && !wieldsRanged(actor))) return false;
+  const otherAction = other.ai.memory.intent?.action;
+  const casterOrRanged = wieldsRanged(other) || otherAction === 'act.cast_ability' || otherAction === 'act.shoot';
+  if (isFighting(other) && !(casterOrRanged && !wieldsRanged(actor))) return false;
   const memory = other.ai.memory;
   if (memory.waitingFor === actor.id) return true;
   const intent = memory.intent;

@@ -93,6 +93,14 @@ describe('kill hook that cuts cooldowns', () => {
     expect(checkInvariants(state)).toEqual([]);
   });
 
+  it('deletes actor.cooldowns when the last cooldown is cut to 0 so state hashes match expired cooldowns', () => {
+    const { state, hero, foe, emit } = build(2);
+    hero.actor.cooldowns = { [B.id]: 4 };
+    killActor(state, foe, emit, { cause: hero.def, killer: hero });
+    expect(hero.actor.cooldowns).toBeUndefined();
+    expect(checkInvariants(state)).toEqual([]);
+  });
+
   it('one rank cuts 3', () => {
     const { state, hero, foe, emit } = build(1);
     hero.actor.cooldowns = { [A.id]: 10 };

@@ -132,8 +132,8 @@ export const ABILITY_VANGUARD_BATTLE_ORDERS = defineAbility({
   cooldown: 25,
   effects: [{ effect: { kind: 'applyStatus', status: 'status.hasted', turns: 3, to: 'other' } }],
   useWhen: [
-    [{ kind: 'fightingFoeBelow', percent: 50 }, { kind: 'lacksStatus', status: 'status.hasted' }],
-    [{ kind: 'isHealerWithAllyBelow', percent: 40 }, { kind: 'lacksStatus', status: 'status.hasted' }],
+    [{ kind: 'hpBelow', percent: 50 }, { kind: 'foesInSight', atLeast: 1 }, { kind: 'lacksStatus', status: 'status.hasted' }],
+    [{ kind: 'foesInSight', atLeast: 2 }, { kind: 'lacksStatus', status: 'status.hasted' }],
   ],
   prefer: ['lowestHp'],
 });
@@ -181,10 +181,7 @@ export const ABILITY_VANGUARD_SUNDER = defineAbility({
   cooldown: 10,
   strike: { weapon: 'melee' },
   effects: [{ effect: { kind: 'applyStatus', status: 'status.exposed', turns: 6, potency: 2, to: 'other' }, when: 'hit' }],
-  useWhen: [
-    [{ kind: 'armorAtLeast', armor: 1 }, { kind: 'lacksStatus', status: 'status.exposed' }],
-    [{ kind: 'isStrongestAdjacent' }, { kind: 'lacksStatus', status: 'status.exposed' }],
-  ],
+  useWhen: [[{ kind: 'lacksStatus', status: 'status.exposed' }]],
   prefer: ['strongest'],
 });
 
@@ -218,7 +215,7 @@ export const ABILITY_VANGUARD_CRUSHING_BLOW = defineAbility({
   cooldown: 8,
   strike: { weapon: 'melee', damage: 4 },
   effects: [],
-  useWhen: [[{ kind: 'survivesNormalBlow' }]],
+  useWhen: [[{ kind: 'affectedAtLeast', n: 1 }]],
   prefer: ['strongest'],
 });
 

@@ -157,14 +157,14 @@ export function checkTalentNodes(defs: readonly TalentDef[]): string[] {
           problems.push(`${label(def)}: grants[${i}] effectTurns modifier targets "${abId}", which has no duration effect`);
         }
         if (
-          (grant.statusPotencyAdd !== undefined || grant.statusPermanent !== undefined || grant.statusMaxStacks !== undefined) &&
+          grant.statusPotencyAdd !== undefined &&
           !ab.effects.some(
             (e) =>
               e.effect.kind === 'applyStatus' ||
               (e.effect.kind === 'createZone' && e.effect.effects.some((z) => z.kind === 'applyStatus')),
           )
         ) {
-          problems.push(`${label(def)}: grants[${i}] status modifier targets "${abId}", which applies no status`);
+          problems.push(`${label(def)}: grants[${i}].statusPotencyAdd targets "${abId}", which applies no status`);
         }
       }
     }

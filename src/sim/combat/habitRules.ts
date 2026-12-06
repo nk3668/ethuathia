@@ -9,7 +9,7 @@
  * holds with an enemy in sight, while fleeing, or while the party is heading out. Each action
  * says nothing (`null`) when it can't be done, and the baseline carries on.
  */
-import { ROLE_HEALER } from '../../content';
+import { TACTICS } from '../../content';
 import { bestByTag } from '../ai/abilities';
 import { followMap, nameOf } from '../ai/navigate';
 import { defineCondition, defineRuleAction, noParams } from '../ai/types';
@@ -58,13 +58,15 @@ function finisherTarget(state: RunState, actor: ActorEntity): ActorEntity | null
   return best;
 }
 
-/** The party's Healer (a living ally on this floor whose picked role is Healer) farther than the leash, or null. */
+/** The party's Healer (a living ally on this floor whose picked role tends allies, e.g. Healer or Warden) farther than the leash, or null. */
 function farHealer(state: RunState, actor: ActorEntity): ActorEntity | null {
   let best: ActorEntity | null = null;
   for (const id of state.party) {
     const ally = state.entities[id];
     if (ally === undefined || ally.id === actor.id || ally.actor === undefined || ally.actor.hp <= 0 || ally.floor !== actor.floor) continue;
-    if (ally.ai?.tactics?.role !== ROLE_HEALER.id) continue;
+    const roleId = ally.ai?.tactics?.role;
+    const isHealer = roleId !== undefined && TACTICS.has(roleId) && TACTICS.get(roleId).rows?.some((r) => r.action.id === 'act.tend_ally') === true;
+    if (!isHealer) continue;
     const gap = distance(ally.pos, actor.pos);
     if (gap > BODYGUARD_LEASH && (best === null || gap < distance(best.pos, actor.pos))) best = ally as ActorEntity;
   }

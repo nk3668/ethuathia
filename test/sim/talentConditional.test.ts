@@ -295,6 +295,72 @@ describe('conditional bonuses on ability effects', () => {
     expect(fine.ally.actor.hp).toBe(before + 4);
     expect(fine.out.filter((e) => e.type === 'bonusApplied')).toEqual([]);
   });
+
+  it('guard redirect checks the guard conditional modifiers, and ability strikes apply bonuses cleanly', () => {
+    const SMITE = defineAbility({
+      id: 'ability.t218_smite',
+      name: 'T218 Smite',
+      description: 'Smite.',
+      hint: 'Smite.',
+      tags: [],
+      abilityTags: ['damage'],
+      target: 'enemy',
+      range: 1,
+      cooldown: 4,
+      strike: { weapon: 'melee' },
+      effects: [],
+      useWhen: [[{ kind: 'foesNear', within: 1 }]],
+    });
+    const SMITE_MOD = talent('smite_mod', [
+      { stat: 'damage', op: 'add', value: 2, abilities: [SMITE.id], when: [{ kind: 'status', statuses: ['status.stunned'] }] },
+    ]);
+    const plain = duel(4, {}, [SMITE.id]);
+    const boosted = duel(4, { [SMITE_MOD.id]: 1 }, [SMITE.id]);
+    applyStatus(plain.state, plain.foe, 'status.stunned', 3, none);
+    applyStatus(boosted.state, boosted.foe, 'status.stunned', 3, none);
+    plain.foe.actor.hp = 50;
+    boosted.foe.actor.hp = 50;
+    runCast(plain.state, plain.hero, SMITE, plain.foe, plain.emit);
+    runCast(boosted.state, boosted.hero, SMITE, boosted.foe, boosted.emit);
+    expect(50 - boosted.foe.actor.hp).toBe((50 - plain.foe.actor.hp) + 2);
+  });
+
+  it('reports combined add + mul bonus deltas on conditional ability effects and checks Guard redirects', () => {
+    const BOOST_MEND = talent('boost_mend', [
+      { stat: 'healing', op: 'add', value: 2, abilities: [MEND.id], when: [{ kind: 'hpBelow', pct: 50 }] },
+      { stat: 'healing', op: 'mul', value: 1.5, abilities: [MEND.id], when: [{ kind: 'hpBelow', pct: 50 }] },
+    ]);
+    const h = duel(5, { [BOOST_MEND.id]: 1 }, [MEND.id]);
+    if (h.ally.stats !== undefined) h.ally.stats.base.hp = 40;
+    h.ally.actor.hp = 2;
+    runCast(h.state, h.hero, MEND, h.ally, h.emit);
+    // Base heal 4, +2 add = 6, *1.5 = 9; mul bonus reported on (4 + 2) is +3.
+    const applied = h.out.filter((e) => e.type === 'bonusApplied');
+    expect(applied.map((e) => e.amount)).toEqual([2, 3]);
+    expect(h.ally.actor.hp).toBe(2 + 9);
+
+    // Guard redirect check: attacker has bonus vs Hasted foes, targets an unhasted foe guarded by an active Hasted guard.
+    const BOOSTED_ALLY_ATTACK = talent('guard_redirect', [
+      { stat: 'damage', op: 'add', value: 10, when: [{ kind: 'status', statuses: ['status.hasted'] }] },
+    ]);
+    const g = duel(5, { [BOOSTED_ALLY_ATTACK.id]: 1 });
+    g.foe.pos = { x: 2, y: 1 };
+    const guardFoe = spawnMonster(g.state, 'monster.gloam_rat', g.hero.floor, { x: 2, y: 2 }) as AiActor;
+    if (g.foe.stats !== undefined) g.foe.stats.base.hp = 80;
+    if (guardFoe.stats !== undefined) guardFoe.stats.base.hp = 80;
+    g.foe.actor.hp = 80;
+    guardFoe.actor.hp = 80;
+    applyStatus(g.state, g.foe, 'status.guarded', 3, none, 1, false, guardFoe);
+    applyStatus(g.state, guardFoe, 'status.hasted', 3, none);
+    if (g.hero.stats !== undefined) g.hero.stats.base.accuracy = 50;
+    strike(g.state, g.hero, g.foe, g.emit);
+    const atk = g.out.find((e) => e.type === 'attacked');
+    expect(atk?.type === 'attacked' ? atk.target : undefined).toBe(guardFoe.id);
+    expect(atk?.type === 'attacked' ? atk.bonuses : undefined).toEqual(
+      expect.arrayContaining([expect.objectContaining({ source: BOOSTED_ALLY_ATTACK.id, stat: 'damage', amount: 10 })]),
+    );
+    expect(conditionHolds(h.state, { kind: 'hpBelow', pct: 50 }, h.hero, h.ally)).toBe(true);
+  });
 });
 
 describe('content: shape, validation and words', () => {

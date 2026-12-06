@@ -42,17 +42,7 @@ export type ZoneTickEffect =
   /** Removes `amount` HP, never below 0. Death is the combat domain's (ETH-060). */
   | { readonly kind: 'damage'; readonly amount: number; readonly to?: EffectTarget }
   /** Applies the status `status` for `turns` of the target's turns, at `potency` (default 1). */
-  | {
-      readonly kind: 'applyStatus';
-      readonly status: string;
-      readonly turns: number;
-      readonly potency?: number;
-      /** Status does not count down or expire on turn ticks; lasts until death or removal (ETH-200). */
-      readonly permanent?: true;
-      /** Overrides the status def's stacking to stack up to this many instances (ETH-200). */
-      readonly maxStacks?: number;
-      readonly to?: EffectTarget;
-    }
+  | { readonly kind: 'applyStatus'; readonly status: string; readonly turns: number; readonly potency?: number; readonly to?: EffectTarget }
   /**
    * Identifies unidentified carried or worn items (ETH-044): `one` (default) identifies one item,
    * `all` (or `potency >= 1.5`, e.g. a blessed scroll) identifies everything carried and worn.
@@ -135,7 +125,8 @@ export type ConditionalStat = (typeof CONDITIONAL_STATS)[number];
 /**
  * A bonus that holds only while every condition in `when` does. It is read at the point of a blow
  * or an ability effect, never by `statValue`, because it needs a target. Without `abilities` it
- * touches the holder's plain weapon blows; with them, those abilities' strike and effects.
+ * touches the holder's plain weapon blows; with `'all'` it touches plain blows and every ability's
+ * blows/effects; with a list, only those abilities' strike and effects.
  * Each spent talent rank adds the modifier once.
  */
 export interface ConditionalModifier {
@@ -143,7 +134,7 @@ export interface ConditionalModifier {
   readonly op: 'add' | 'mul';
   readonly value: number;
   readonly when: readonly Condition[];
-  readonly abilities?: readonly string[];
+  readonly abilities?: 'all' | readonly string[];
 }
 
 export interface Bundle {
@@ -193,7 +184,9 @@ export const conditionalModifierSchema: z.ZodType<ConditionalModifier> = z
     op: z.enum(['add', 'mul']),
     value: z.number().refine(Number.isFinite, 'must be a finite number'),
     when: z.array(conditionSchema).min(1, 'needs at least one condition'),
-    abilities: z.array(z.string().min(1)).min(1, 'must name at least one ability').optional(),
+    abilities: z
+      .union([z.literal('all'), z.array(z.string().min(1)).min(1, 'must name at least one ability')])
+      .optional(),
   })
   .refine((m) => m.op !== 'mul' || m.value >= 0, { message: 'a mul modifier must not be negative', path: ['value'] })
   .refine((m) => m.stat !== 'healing' || m.abilities !== undefined, { message: 'a healing bonus needs abilities', path: ['abilities'] });
@@ -207,8 +200,6 @@ const zoneTickEffectOptions = [
     status: z.string().min(1),
     turns: positiveInt,
     potency: z.number().positive('must be above 0').optional(),
-    permanent: z.literal(true).optional(),
-    maxStacks: z.number().int('must be a whole number').min(2, 'must be at least 2').max(5, 'must be at most 5').optional(),
     to: targetSchema,
   }),
   z.strictObject({
@@ -279,7 +270,7 @@ export function bundleRefs(path: string, bundle: Bundle): ContentRef[] {
     m.when.forEach((c, j) => {
       if (c.kind === 'status') c.statuses.forEach((id, k) => refs.push({ path: `${path}.conditional[${i}].when[${j}].statuses[${k}]`, kind: 'status', id }));
     });
-    m.abilities?.forEach((id, j) => refs.push({ path: `${path}.conditional[${i}].abilities[${j}]`, kind: 'ability', id }));
+    if (Array.isArray(m.abilities)) m.abilities.forEach((id, j) => refs.push({ path: `${path}.conditional[${i}].abilities[${j}]`, kind: 'ability', id }));
   });
   refs.push(...effectRefs(`${path}.effects`, bundle.effects));
   bundle.triggers?.forEach((t, i) => {
