@@ -4,7 +4,7 @@
  * overlays), so two frames can be compared tile by tile to redraw only what changed.
  */
 import type { Pos } from '../../core';
-import { FEATURE_CORPSE, STATUSES } from '../../content';
+import { FEATURE_CORPSE, FEATURE_GROUND_ZONE, STATUSES } from '../../content';
 import { TERRAIN_IDS } from '../../sim';
 import type { EntityId, Snapshot, StatusView } from '../../sim';
 import { contentName } from '../shell/text';
@@ -16,6 +16,9 @@ export type Fog = (typeof Fog)[keyof typeof Fog];
 
 /** Overlays drawn over a tile's glyph (§4.3), as bit flags. */
 export const Overlay = { None: 0, Hover: 1, Selected: 2, Focus: 4, Possessed: 8, HitFlash: 16 } as const;
+
+/** Ground-zone disposition flags per tile on `Scene.zones` (`ETH-209`). */
+export const ZoneMark = { None: 0, Helpful: 1, Harmful: 2, Foes: 4 } as const;
 
 const FOG_BITS = 2;
 const OVERLAY_BITS = 5;
@@ -68,6 +71,8 @@ export interface Scene {
   height: number;
   /** One code per tile, row by row (`y * width + x`). */
   codes: Int32Array;
+  /** Ground-zone bit flags per tile (`ZoneMark`), omitted when no zones are visible. */
+  zones?: Uint8Array;
 }
 
 export interface SceneOptions {
@@ -136,12 +141,26 @@ export function buildScene(snap: Snapshot, options: SceneOptions, glyphs: GlyphT
   if (focus && inside(focus)) mark(focus, Overlay.Focus);
   if (flashes) for (const pos of flashes) if (inside(pos)) mark(pos, Overlay.HitFlash);
 
+  let zones: Uint8Array | undefined;
+  const visibleZones = snap.domains.combat.zones;
+  if (visibleZones !== undefined && visibleZones.length > 0) {
+    zones = new Uint8Array(size);
+    for (const z of visibleZones) {
+      const flag = z.disposition === 'helpful' ? ZoneMark.Helpful : z.disposition === 'harmful' ? ZoneMark.Harmful : ZoneMark.Foes;
+      for (const t of z.tiles) {
+        if (!inside(t)) continue;
+        const i = t.y * width + t.x;
+        if (terrain[i] !== 0 && visible[i] === 1) zones[i] = (zones[i] as number) | flag;
+      }
+    }
+  }
+
   const codes = new Int32Array(size);
   for (let i = 0; i < size; i++) {
     const fog: Fog = terrain[i] === 0 ? Fog.Unknown : visible[i] === 1 ? Fog.Visible : Fog.Remembered;
     codes[i] = encodeCell(fog === Fog.Unknown ? 0 : (glyph[i] as number), fog, overlay[i] as number);
   }
-  return { floor: snap.floor.id, width, height, codes };
+  return zones === undefined ? { floor: snap.floor.id, width, height, codes } : { floor: snap.floor.id, width, height, codes, zones };
 }
 
 /**
@@ -153,7 +172,11 @@ export function changedTiles(prev: Scene | null, next: Scene): number[] | null {
   const changed: number[] = [];
   const a = prev.codes;
   const b = next.codes;
-  for (let i = 0; i < b.length; i++) if (a[i] !== b[i]) changed.push(i);
+  const za = prev.zones;
+  const zb = next.zones;
+  for (let i = 0; i < b.length; i++) {
+    if (a[i] !== b[i] || (za?.[i] ?? 0) !== (zb?.[i] ?? 0)) changed.push(i);
+  }
   return changed;
 }
 
@@ -184,7 +207,12 @@ export function tileSubject(snap: Snapshot, pos: Pos): string | null {
   if ((snap.domains.combat.corpses ?? []).some((c) => c.pos.x === pos.x && c.pos.y === pos.y)) {
     return FEATURE_CORPSE.id;
   }
-  return snap.floor.features.find((f) => f.pos.x === pos.x && f.pos.y === pos.y)?.def ?? null;
+  const feature = snap.floor.features.find((f) => f.pos.x === pos.x && f.pos.y === pos.y);
+  if (feature) return feature.def;
+  if ((snap.domains.combat.zones ?? []).some((z) => z.tiles.some((t) => t.x === pos.x && t.y === pos.y))) {
+    return FEATURE_GROUND_ZONE.id;
+  }
+  return null;
 }
 
 function formatActorStatuses(statuses: readonly StatusView[]): string {
@@ -248,6 +276,10 @@ export function describeTile(snap: Snapshot, pos: Pos): TileInfo | null {
   for (const c of snap.domains.combat.corpses ?? []) {
     if (c.pos.x !== pos.x || c.pos.y !== pos.y) continue;
     things.push(`${c.name} corpse (heals ${c.heal} HP, ${c.turnsLeft} ${c.turnsLeft === 1 ? 'turn' : 'turns'} left)`);
+  }
+  for (const z of snap.domains.combat.zones ?? []) {
+    if (!z.tiles.some((pt) => pt.x === pos.x && pt.y === pos.y)) continue;
+    things.push(`${z.name} (${z.turnsLeft} ${z.turnsLeft === 1 ? 'turn' : 'turns'} left — ${z.summary})`);
   }
   const feature = snap.floor.features.find((f) => f.pos.x === pos.x && f.pos.y === pos.y);
   if (feature) {

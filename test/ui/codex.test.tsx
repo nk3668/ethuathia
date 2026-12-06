@@ -705,6 +705,9 @@ describe('Codex discoverability / reachability (ETH-131)', () => {
         if (id === 'feature.corpse') {
           return [{ type: 'corpseConsumed', turn: 1, actor: 1, monsterDef: MONSTER_GLOAM_RAT.id, monsterName: 'Gloam rat', healed: 4, hp: 10, maxHp: 12, floor: 'd1', pos }];
         }
+        if (id === 'feature.ground_zone') {
+          return [{ type: 'zoneCreated', turn: 1, zoneId: 1, name: 'Wellspring', source: 'ability.test', faction: 'party', affects: 'allies', disposition: 'helpful', radius: 1, turns: 6, floor: 'd1', pos }];
+        }
         return [];
       },
       draught: (id) => [{ type: 'drankFountain', turn: 1, actor: 1, fountain: 3, draught: id, left: 0, floor: 'd1', pos }],
@@ -741,6 +744,18 @@ describe('Codex discoverability / reachability (ETH-131)', () => {
 
   it('gives every registered status a meaningful Codex effect summary and formats ward effects (ETH-199)', () => {
     expect(statusEffectText({ kind: 'ward', amount: 8, turns: 6 })).toBe('grants Warded (8 shield for 6 turns)');
+    const zoneText = statusEffectText({
+      kind: 'createZone',
+      name: 'Wellspring',
+      radius: 1,
+      turns: 10,
+      affects: 'allies',
+      effects: [{ kind: 'heal', amount: 2 }],
+    });
+    expect(zoneText).toContain('Wellspring');
+    expect(zoneText).toContain('radius 1');
+    expect(zoneText).toContain('10 turns');
+    expect(zoneText).toContain('heals 2 HP');
     for (const def of STATUSES.all()) {
       const effect = (statusRenderer.fields?.(def) ?? []).find((f) => f.label === 'Effect')?.value;
       expect(effect, `${def.id} Codex Effect`).toBeTruthy();

@@ -31,11 +31,23 @@ export const ACT_CAST_ABILITY = defineRuleAction({
     if (fleeingNow(state, actor)) candidates = candidates.filter((c) => c.def.abilityTags.some((t) => t === 'heal' || t === 'escape'));
     const best = chooseBest(ctx, candidates, true);
     if (best === null) return null;
-    const { def, primary } = best;
+    const { def, primary, pos } = best;
+    const goal = pos !== undefined ? { x: pos.x, y: pos.y } : primary !== undefined && primary.id !== actor.id ? { x: primary.pos.x, y: primary.pos.y } : undefined;
     return {
-      request: { id: 'cast', ability: def.id, ...(primary === undefined ? {} : { target: primary.id }) },
-      detail: `${candidateText(best)}${primary === undefined || primary.id === actor.id ? '' : `, on ${nameOf(primary)}`}`,
-      ...(primary === undefined ? {} : { goal: { x: primary.pos.x, y: primary.pos.y } }),
+      request: {
+        id: 'cast',
+        ability: def.id,
+        ...(primary === undefined ? {} : { target: primary.id }),
+        ...(pos === undefined ? {} : { pos: { x: pos.x, y: pos.y } }),
+      },
+      detail: `${candidateText(best)}${
+        pos !== undefined
+          ? `, at (${pos.x}, ${pos.y})`
+          : primary === undefined || primary.id === actor.id
+            ? ''
+            : `, on ${nameOf(primary)}`
+      }`,
+      ...(goal === undefined ? {} : { goal }),
     };
   },
   describe: () => 'use the best class ability that fits right now',

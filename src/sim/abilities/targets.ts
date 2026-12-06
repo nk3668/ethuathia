@@ -3,9 +3,13 @@
  * range, as monster bolts and throws use it: `distance <= range` and `canSee`; bodies in between
  * don't block. The affected set is what the effects run on, one member at a time.
  */
-import type { AbilityDef } from '../../content';
+import type { Pos } from '../../core';
+import type { AbilityDef, ZoneAffects } from '../../content';
 import { isHostile, distance, visibleEnemies } from '../combat/rules';
-import { canSee, isAlly, visibleAllies } from '../combat/roles';
+import { isAlly, visibleAllies } from '../combat/roles';
+import { zoneTiles } from '../combat/zones';
+import { getFloor, inFloorBounds } from '../entities';
+import { canSee, fieldOfView, sightBlockers } from '../perception';
 import type { ActorEntity, Entity, RunState } from '../state';
 import type { ResolvedAbility } from './state';
 
@@ -13,12 +17,76 @@ const living = (e: Entity | undefined): e is ActorEntity => e?.actor !== undefin
 
 /** True when `target` is in the caster's line of fire at `range` tiles. */
 export function inLineOfFire(state: RunState, caster: ActorEntity, target: Entity, range: number): boolean {
-  return distance(target.pos, caster.pos) <= range && canSee(state, caster, target);
+  return target.floor === caster.floor && distance(target.pos, caster.pos) <= range && canSee(state, caster, target.pos);
 }
 
-/** True when `def` takes a target in its request (an ally or one enemy). */
+/** True when `def` takes an entity target in its request (an ally or one enemy). */
 export function takesTarget(def: AbilityDef): boolean {
   return def.target === 'ally' || def.target === 'enemy';
+}
+
+/** True when `def` aims at a floor tile (`pos`) in line of sight (`ETH-209`). */
+export function takesTile(def: AbilityDef): boolean {
+  return def.target === 'tile';
+}
+
+/** True when `pos` is a valid non-wall, non-closed-door tile in `caster`'s line of fire at `res.range`. */
+export function isValidTileTarget(state: RunState, caster: ActorEntity, res: ResolvedAbility, pos: Pos): boolean {
+  if (!Number.isSafeInteger(pos.x) || !Number.isSafeInteger(pos.y)) return false;
+  const floor = getFloor(state, caster.floor);
+  if (!inFloorBounds(floor, pos)) return false;
+  if (sightBlockers(state, caster.floor)(pos.x, pos.y)) return false;
+  return distance(pos, caster.pos) <= res.range && canSee(state, caster, pos);
+}
+
+/** Who a `tile` ability affects, inferred from its `createZone` effect (else its tags). */
+export function zoneAffectsOf(def: AbilityDef): ZoneAffects {
+  for (const entry of def.effects) {
+    if (entry.effect.kind === 'createZone') return entry.effect.affects;
+  }
+  return def.abilityTags.some((t) => t === 'heal' || t === 'buff') ? 'allies' : 'foes';
+}
+
+/**
+ * Living visible actors (plus `caster` when standing in the area) that a `tile` ability aimed
+ * at `pos` would affect, sorted by entity id.
+ */
+export function affectedAtTile(state: RunState, caster: ActorEntity, def: AbilityDef, res: ResolvedAbility, pos: Pos): ActorEntity[] {
+  const tiles = zoneTiles(state, caster.floor, pos, res.radius);
+  if (tiles.length === 0) return [];
+  const { width } = getFloor(state, caster.floor).terrain;
+  const covered = new Set(tiles.map((t) => t.y * width + t.x));
+  const affects = zoneAffectsOf(def);
+  const pool: ActorEntity[] = [];
+  if (affects === 'allies' || affects === 'both') pool.push(caster, ...visibleAllies(state, caster));
+  if (affects === 'foes' || affects === 'both') pool.push(...visibleEnemies(state, caster));
+  const seen = new Set<number>();
+  const out: ActorEntity[] = [];
+  for (const a of pool) {
+    if (seen.has(a.id)) continue;
+    seen.add(a.id);
+    if (covered.has(a.pos.y * width + a.pos.x)) out.push(a);
+  }
+  return out.sort((a, b) => a.id - b.id);
+}
+
+/**
+ * Candidate tile targets for an AI-cast `tile` ability: open visible floor tiles within
+ * `res.range` of `caster` that lie within `res.radius` of at least one relevant living actor.
+ */
+export function validTileTargets(state: RunState, caster: ActorEntity, def: AbilityDef, res: ResolvedAbility): Pos[] {
+  const blocksSight = sightBlockers(state, caster.floor);
+  const affects = zoneAffectsOf(def);
+  const relevant: ActorEntity[] = [];
+  if (affects === 'allies' || affects === 'both') relevant.push(caster, ...visibleAllies(state, caster));
+  if (affects === 'foes' || affects === 'both') relevant.push(...visibleEnemies(state, caster));
+  if (relevant.length === 0) return [];
+  const candidates: Pos[] = [];
+  for (const p of fieldOfView(state, caster, blocksSight)) {
+    if (blocksSight(p.x, p.y) || distance(p, caster.pos) > res.range) continue;
+    if (relevant.some((a) => distance(p, a.pos) <= res.radius)) candidates.push(p);
+  }
+  return candidates;
 }
 
 /**

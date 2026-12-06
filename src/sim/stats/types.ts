@@ -2,7 +2,7 @@
  * The stats domain's types (docs/ARCHITECTURE.md §2.2 and Contracts, "Stats"). Types only, so
  * the root `registries.ts` and `domain.ts` can import them without a cycle.
  */
-import type { Def } from '../../core';
+import type { Def, Pos } from '../../core';
 import type { AttributeId, Bundle, Effect, EffectKind } from '../../content';
 import type { Emit } from '../events';
 import type { ActorEntity, Entity, EntityId, RunState } from '../state';
@@ -156,6 +156,8 @@ export interface EffectCtx {
   readonly source: string;
   /** Scales `heal` and `damage` amounts. 1 is the def as written. */
   readonly potency: number;
+  /** Optional target tile for tile-targeted effects such as `createZone` (`ETH-209`). */
+  readonly pos?: Pos;
 }
 
 /**

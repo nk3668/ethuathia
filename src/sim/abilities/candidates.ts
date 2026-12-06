@@ -8,18 +8,20 @@
  * done, or members affected), then the cheaper in MP, then the shorter cooldown, then by id. With
  * no tag (the baseline), the tag order `heal, buff, control, debuff, damage, rest` comes first.
  */
+import type { Pos } from '../../core';
 import { abilityTagsText } from '../../content';
 import type { AbilityDef, AbilityPreference, AbilityTag } from '../../content';
 import type { AiCtx } from '../ai/types';
 import { chooseTarget, enemyKind, isHittingAlly } from '../combat/focus';
 import { distance, hpPercent } from '../combat/rules';
+import { zoneCovers, zonesOnFloor } from '../combat/zones';
 import type { ActorEntity, Entity } from '../state';
 import { statValue } from '../stats/getStat';
 import { castBlocker } from './cast';
 import { scaledEffect } from './numbers';
 import { abilitiesOf, resolveAbility, strikeModifiers } from './state';
 import type { ResolvedAbility } from './state';
-import { affectedSet, validTargets } from './targets';
+import { affectedAtTile, affectedSet, validTargets, validTileTargets } from './targets';
 import { judgeUseWhen } from './useWhen';
 
 /** The order the baseline weighs tags in when several abilities qualify at once. */
@@ -30,6 +32,8 @@ export interface Candidate {
   res: ResolvedAbility;
   /** The target of an `ally` or `enemy` ability. */
   primary?: ActorEntity;
+  /** The target tile of a `tile` ability (`ETH-209`). */
+  pos?: Pos;
   affected: ActorEntity[];
   /** What the tag is worth here: HP restored for `heal`, damage for `damage`, else members affected. */
   power: number;
@@ -51,11 +55,21 @@ export function powerOf(ctx: AiCtx, def: AbilityDef, affected: readonly ActorEnt
   if (measure !== 'heal' && measure !== 'damage') return affected.length;
   let total = 0;
   for (const entry of def.effects) {
-    if (entry.effect.kind !== measure) continue;
-    const amount = (scaledEffect(state, actor, entry, 0, resolved) as { amount: number }).amount;
-    const members = entry.effect.to === 'other' ? affected : [actor];
-    for (const m of members) {
-      total += measure === 'heal' ? Math.max(0, Math.min(amount, statValue(state, m, 'hp') - m.actor.hp)) : Math.min(amount, m.actor.hp);
+    const scaled = scaledEffect(state, actor, entry, 0, resolved);
+    if (scaled.kind === measure) {
+      const amount = (scaled as { amount: number }).amount;
+      const members = scaled.to === 'other' ? affected : [actor];
+      for (const m of members) {
+        total += measure === 'heal' ? Math.max(0, Math.min(amount, statValue(state, m, 'hp') - m.actor.hp)) : Math.min(amount, m.actor.hp);
+      }
+    } else if (scaled.kind === 'createZone') {
+      for (const sub of scaled.effects) {
+        if (sub.kind !== measure) continue;
+        const amount = (sub as { amount: number }).amount;
+        for (const m of affected) {
+          total += measure === 'heal' ? Math.max(0, Math.min(amount, statValue(state, m, 'hp') - m.actor.hp)) : Math.min(amount, m.actor.hp);
+        }
+      }
     }
   }
   if (measure === 'damage' && def.strike !== undefined) {
@@ -76,6 +90,21 @@ export function candidatesOf(ctx: AiCtx, tag?: AbilityTag, scope?: Entity): Cand
     if (def.trigger !== undefined || (tag !== undefined && !def.abilityTags.includes(tag))) continue;
     const res = resolveAbility(state, actor, def);
     if (castBlocker(actor, def, res) !== null) continue;
+    if (def.target === 'tile') {
+      const activeSame = def.effects.some((e) => e.effect.kind === 'createZone')
+        ? zonesOnFloor(state, actor.floor).filter((z) => z.source === def.id && z.faction === actor.actor.faction && z.turnsLeft >= 2)
+        : [];
+      for (const pos of validTileTargets(state, actor, def, res)) {
+        const affected = affectedAtTile(state, actor, def, res, pos);
+        if (affected.length === 0 || (scope !== undefined && !affected.some((m) => m.id === scope.id))) continue;
+        // Avoid recasting the same zone on actors already standing inside an active one.
+        if (activeSame.length > 0 && affected.every((m) => activeSame.some((z) => zoneCovers(state, z, m.pos)))) continue;
+        const judged = judgeUseWhen({ state, caster: actor, def, res, affected });
+        if (!judged.ok) continue;
+        out.push({ def, res, pos, affected, power: powerOf(ctx, def, affected, tag, res), why: judged.detail });
+      }
+      continue;
+    }
     let primaries: (ActorEntity | undefined)[] = [undefined];
     if (def.target === 'ally' || def.target === 'enemy') {
       primaries = validTargets(state, actor, def, res).filter((t) => scope === undefined || t.id === scope.id);
@@ -102,9 +131,21 @@ const PREFERRED: Record<AbilityPreference, (ctx: AiCtx, e: ActorEntity) => numbe
 };
 
 /** Of the candidates for one ability, the one aimed at the best target: its `prefer` list, then the actor's focus (foes) or the lowest HP share (allies). */
-function pickTarget(ctx: AiCtx, def: AbilityDef, list: Candidate[]): Candidate {
+export function pickTarget(ctx: AiCtx, def: AbilityDef, list: Candidate[]): Candidate {
   const first = list[0] as Candidate;
-  if (list.length === 1 || first.primary === undefined) return first;
+  if (list.length === 1) return first;
+  if (first.pos !== undefined) {
+    const { actor } = ctx;
+    return [...list].sort(
+      (a, b) =>
+        b.power - a.power ||
+        b.affected.length - a.affected.length ||
+        distance(a.pos as Pos, actor.pos) - distance(b.pos as Pos, actor.pos) ||
+        (a.pos as Pos).y - (b.pos as Pos).y ||
+        (a.pos as Pos).x - (b.pos as Pos).x,
+    )[0] as Candidate;
+  }
+  if (first.primary === undefined) return first;
   const keys = def.prefer ?? [];
   const vector = (c: Candidate): number[] => keys.map((k) => PREFERRED[k](ctx, c.primary as ActorEntity));
   const less = (a: number[], b: number[]): boolean => {
@@ -143,7 +184,12 @@ export function chooseBest(ctx: AiCtx, candidates: readonly Candidate[], byTag: 
     return i < 0 ? BASELINE_TAG_ORDER.length : i;
   };
   picks.sort(
-    (a, b) => (byTag ? rank(a) - rank(b) : 0) || b.power - a.power || a.res.mp - b.res.mp || a.res.cooldown - b.res.cooldown || (a.def.id < b.def.id ? -1 : 1),
+    (a, b) =>
+      (byTag ? rank(a) - rank(b) : 0) ||
+      b.power - a.power ||
+      a.res.mp - b.res.mp ||
+      a.res.cooldown - b.res.cooldown ||
+      (a.def.id < b.def.id ? -1 : a.def.id > b.def.id ? 1 : 0),
   );
   return picks[0] ?? null;
 }

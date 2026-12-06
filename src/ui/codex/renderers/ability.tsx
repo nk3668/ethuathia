@@ -10,6 +10,7 @@ const TARGET_TEXT: Readonly<Record<NonNullable<AbilityDef['target']>, string>> =
   alliesAround: 'Every ally around you',
   enemy: 'One foe in reach',
   enemiesAround: 'Every foe around you',
+  tile: 'A tile in sight',
 };
 
 const TRIGGER_TEXT: Readonly<Record<NonNullable<AbilityDef['trigger']>, string>> = {
@@ -22,7 +23,7 @@ function entryText(e: AbilityEffect): string {
   const base = effectText(e.effect);
   const spread = e.spread === undefined ? '' : ` (varies by up to ${e.spread})`;
   const scale = e.scale === undefined ? '' : ` ${scaleText(e.scale)}`;
-  const toTarget = e.effect.to === 'other' && e.effect.kind !== 'pushBack' ? ' (to the target)' : '';
+  const toTarget = e.effect.to === 'other' && e.effect.kind !== 'pushBack' && e.effect.kind !== 'createZone' ? ' (to the target)' : '';
   return `${base}${scale}${spread}${toTarget}`;
 }
 

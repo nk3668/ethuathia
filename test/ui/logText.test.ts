@@ -468,3 +468,51 @@ describe('ranged weapon log wording (ETH-208)', () => {
     expect(describeEvent({ ...pushed, actor: 1, actorDef: 'actor.adventurer' }, nameOf).text).toBe('Mira is knocked back 2 tiles.');
   });
 });
+
+describe('ETH-209 ground zone log text and discovery', () => {
+  const name = (id: number) => (id === 1 ? 'Mira' : 'Actor');
+
+  it('formats zoneCreated and zoneExpired with feature.ground_zone mentions', () => {
+    const created = describeEvent(
+      {
+        type: 'zoneCreated',
+        turn: 1,
+        zoneId: 1,
+        name: 'Wellspring',
+        source: 'ability.test',
+        faction: 'party',
+        affects: 'allies',
+        disposition: 'helpful',
+        radius: 1,
+        turns: 10,
+        floor: 'd1',
+        pos: { x: 2, y: 2 },
+      },
+      name,
+    );
+    expect(created.text).toBe('Wellspring covers the ground for 10 turns.');
+    expect(created.parts).toEqual([
+      { ref: 'feature.ground_zone', label: 'Wellspring' },
+      ' covers the ground for 10 turns.',
+    ]);
+
+    const expired = describeEvent(
+      {
+        type: 'zoneExpired',
+        turn: 11,
+        zoneId: 1,
+        name: 'Wellspring',
+        source: 'ability.test',
+        disposition: 'helpful',
+        floor: 'd1',
+        pos: { x: 2, y: 2 },
+      },
+      name,
+    );
+    expect(expired.text).toBe('Wellspring fades away.');
+    expect(expired.parts).toEqual([
+      { ref: 'feature.ground_zone', label: 'Wellspring' },
+      ' fades away.',
+    ]);
+  });
+});

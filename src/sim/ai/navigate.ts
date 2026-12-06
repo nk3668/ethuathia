@@ -8,7 +8,7 @@ import { blockerAt, featureAt, getEntity, getFloor } from '../entities';
 import { memoryPathGrid, OPEN_DOOR_COST, pathAlong, stepToward } from '../goalMap';
 import type { PathGrid } from '../goalMap';
 import { getMemory } from '../perception';
-import { RULE_ACTIONS } from '../registries';
+import { AI_PATH_PENALTIES, RULE_ACTIONS } from '../registries';
 import type { Entity } from '../state';
 import type { AiCtx, Resolved } from './types';
 
@@ -32,7 +32,8 @@ export const ALLY_OCCUPIED_COST = 2;
  * `occupied` is `'blocked'`. Distant party members are not penalized so allies in another corridor
  * don't flip route choices.
  */
-export function aiPathGrid({ state, actor }: AiCtx, occupied: 'costly' | 'blocked' = 'costly'): PathGrid {
+export function aiPathGrid(ctx: AiCtx, occupied: 'costly' | 'blocked' = 'costly'): PathGrid {
+  const { state, actor } = ctx;
   const paths = memoryPathGrid(state, actor.floor, { closedDoorCost: OPEN_DOOR_COST });
   const { width } = paths;
   for (const id of getFloor(state, actor.floor).entities) {
@@ -46,6 +47,7 @@ export function aiPathGrid({ state, actor }: AiCtx, occupied: 'costly' | 'blocke
     const extra = state.party.includes(id) ? ALLY_OCCUPIED_COST : OCCUPIED_COST;
     if (cost !== 0) paths.cost[i] = occupied === 'blocked' ? 0 : Math.min(0xffff, cost + extra);
   }
+  for (const penalty of AI_PATH_PENALTIES) penalty(ctx, paths);
   return paths;
 }
 

@@ -1,5 +1,5 @@
 /** Log wording for the combat domain's events (`src/sim/combat/`). One entry per event type. */
-import { ABILITIES, findDef, ITEMS, MONSTERS } from '../../../content';
+import { ABILITIES, FEATURE_GROUND_ZONE, findDef, ITEMS, MONSTERS } from '../../../content';
 import { HIGHLIGHT_OOD_ID, isNearDeathBlow } from '../../../sim';
 import type { CombatEvent, DroppedLoot, EntityId, EventNames } from '../../../sim';
 import { defineHighlight, mention } from './types';
@@ -148,12 +148,23 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
     text: (e, nameOf) => {
       const def = ABILITIES.has(e.ability) ? ABILITIES.get(e.ability) : undefined;
       const others = e.targets.filter((t) => t !== e.actor);
-      const foes = def?.target === 'enemiesAround' || def?.target === 'enemy';
+      const zoneEffect = def?.effects.find((entry) => entry.effect.kind === 'createZone')?.effect;
+      const zoneAffects = zoneEffect?.kind === 'createZone' ? zoneEffect.affects : undefined;
+      const groupNoun =
+        def?.target === 'tile'
+          ? zoneAffects === 'foes'
+            ? 'foes'
+            : zoneAffects === 'both'
+              ? 'creatures'
+              : 'allies'
+          : def?.target === 'enemiesAround' || def?.target === 'enemy'
+            ? 'foes'
+            : 'allies';
       const onWhom: LogPart[] =
         e.targets.length === 1 && others.length === 1
           ? [' on ', ...(e.targetDef === undefined ? [nameOf(others[0] as EntityId)] : who(others[0] as EntityId, e.targetDef, nameOf, false, e.names))]
           : e.targets.length > 1
-            ? [` on ${e.targets.length} ${foes ? 'foes' : 'allies'}`]
+            ? [` on ${e.targets.length} ${groupNoun}`]
             : [];
       return [`${nameOf(e.actor)} ${(def?.mp ?? 0) > 0 ? 'casts' : 'uses'} `, mention(e.ability, def?.name), ...onWhom, '.'];
     },
@@ -196,6 +207,17 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
       ...(e.proper === true ? [mention(e.monsterDef, e.monsterName)] : ['the ', mention(e.monsterDef, e.monsterName.toLowerCase())]),
       `’s remains, restoring ${e.healed} HP.`,
     ],
+  },
+  zoneCreated: {
+    category: 'combat',
+    text: (e) => [
+      mention(FEATURE_GROUND_ZONE.id, e.name),
+      ` covers the ground for ${e.turns} ${e.turns === 1 ? 'turn' : 'turns'}.`,
+    ],
+  },
+  zoneExpired: {
+    category: 'combat',
+    text: (e) => [mention(FEATURE_GROUND_ZONE.id, e.name), ' fades away.'],
   },
 };
 

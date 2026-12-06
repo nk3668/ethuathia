@@ -36,7 +36,12 @@ export function statusWouldLand(target: Entity, status: string): boolean {
 }
 
 function landing(def: AbilityDef, target: Entity): boolean {
-  return def.effects.some((e) => e.effect.kind === 'applyStatus' && e.effect.to !== 'self' && statusWouldLand(target, e.effect.status));
+  return def.effects.some(
+    (e) =>
+      (e.effect.kind === 'applyStatus' && e.effect.to !== 'self' && statusWouldLand(target, e.effect.status)) ||
+      (e.effect.kind === 'createZone' &&
+        e.effect.effects.some((z) => z.kind === 'applyStatus' && statusWouldLand(target, z.status))),
+  );
 }
 
 function hitsAlly(ctx: UseCtx, foe: ActorEntity, allyBelow?: number): boolean {

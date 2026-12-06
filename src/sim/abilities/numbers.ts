@@ -4,7 +4,7 @@
  * draws once from the combat stream, so a cast's numbers are fixed before they are applied.
  */
 import { Rng } from '../../core';
-import type { AbilityEffect, Effect } from '../../content';
+import type { AbilityEffect, Effect, ZoneTickEffect } from '../../content';
 import type { ActorEntity, RunState } from '../state';
 import { levelOf } from '../stats/leveling';
 import { attributeValue } from '../stats/attributes';
@@ -34,6 +34,25 @@ export function scaledEffect(state: RunState, caster: ActorEntity, entry: Abilit
   const hasResMods = amtAdd !== 0 || amtPct !== 0 || turnsAdd !== 0 || potencyAdd !== 0;
 
   if (scale === undefined && roll === 0 && !hasResMods) return effect;
+
+  if (effect.kind === 'createZone') {
+    const out: Record<string, unknown> = { ...effect };
+    const baseTurns = into === 'turns' ? scaledInto : effect.turns;
+    out.turns = Math.max(1, baseTurns + turnsAdd);
+    if (amtAdd !== 0 || amtPct !== 0 || potencyAdd !== 0) {
+      out.effects = effect.effects.map((sub) => {
+        const copy: Record<string, unknown> = { ...sub };
+        if ('amount' in sub) {
+          copy.amount = Math.max(1, Math.round((sub.amount + amtAdd) * (1 + amtPct / 100)));
+        }
+        if (sub.kind === 'applyStatus' && (potencyAdd !== 0 || sub.potency !== undefined)) {
+          copy.potency = Math.max(0.1, Number(((sub.potency ?? 1) + potencyAdd).toFixed(4)));
+        }
+        return copy as unknown as ZoneTickEffect;
+      });
+    }
+    return out as unknown as Effect;
+  }
 
   const out: Record<string, unknown> = { ...effect };
   if ('amount' in effect) {

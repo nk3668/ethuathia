@@ -9,7 +9,8 @@
  * Look-ups happen at run time only: never read a registry while modules are still loading.
  */
 import { Registry } from '../core';
-import type { ConditionDef, RuleActionDef } from './ai/types';
+import type { AiCtx, ConditionDef, RuleActionDef } from './ai/types';
+import type { PathGrid } from './goalMap';
 import type { FloorPlanHook, RunTracker, VictoryCheck } from './domain';
 import type { GenStepDef } from './gen/types';
 import type { ChronicleKind, ChronicleRule } from './run/chronicle';
@@ -37,6 +38,10 @@ export const TRIGGERS = new Registry<TriggerKindDef>('trigger');
 
 /** Every stat provider, in run order (core, then domain order): `getStat`'s derivation steps. */
 export const STAT_PROVIDERS: StatProvider[] = [];
+
+/** Domain hooks that raise path costs on `aiPathGrid` (e.g. visible ground hazards, ETH-209). */
+export type PathPenalty = (ctx: AiCtx, paths: PathGrid) => void;
+export const AI_PATH_PENALTIES: PathPenalty[] = [];
 
 /** Everything that may cut a blow down before it drops an ally to 0 HP (ETH-037), in domain order. Read at run time only. */
 export const DAMAGE_INTERCEPTORS: DamageInterceptor[] = [];

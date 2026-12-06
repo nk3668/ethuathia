@@ -12,7 +12,8 @@
  * Never import `domains.ts` or `index.ts` from this folder.
  */
 import type { Pos } from '../../core';
-import { ABILITIES, FEATURE_CORPSE, ITEMS, MONSTERS } from '../../content';
+import { ABILITIES, FEATURE_CORPSE, FEATURE_GROUND_ZONE, ITEMS, MONSTERS } from '../../content';
+import type { ZoneAffects } from '../../content';
 import type { ActionRecord } from '../actions';
 import type { CommandRecord } from '../commands';
 import { isStep } from '../coreActions';
@@ -22,7 +23,7 @@ import { registerInvariant } from '../invariants';
 import { defineChronicleKind, momentAt } from '../run/chronicle';
 import type { ChronicleRules } from '../run/chronicle';
 import { fieldOfView, partyVisible, sightRadius } from '../perception';
-import type { ActorEntity, EntityId, FloorId, RunConfig, RunState } from '../state';
+import type { ActorEntity, EntityId, Faction, FloorId, RunConfig, RunState } from '../state';
 import { runEffect } from '../stats/effects';
 import { applyStatus, silencingStatus } from '../stats/statuses';
 import { statValue } from '../stats/getStat';
@@ -73,6 +74,14 @@ import { adjacentEnemies, COMBAT_CONDITIONS, COMBAT_RULE_ACTIONS, distance, hpPe
 import { ESCAPE_CONDITIONS } from './escape';
 import { RECOVER_CONDITIONS, RECOVER_RULE_ACTIONS } from './recover';
 import { STATUS_AI_CONDITIONS, STATUS_AI_RULE_ACTIONS } from './statusAi';
+import {
+  EFFECT_CREATE_ZONE,
+  tickGroundZones,
+  zoneInvariantProblems,
+  zonesSnapshot,
+} from './zones';
+import type { GroundZoneRecord, GroundZoneView, ZoneDisposition } from './zones';
+import { penalizeHarmfulZones, ZONE_CONDITIONS, ZONE_RULE_ACTIONS } from './zoneAi';
 
 export * from './corpses';
 export * from './death';
@@ -91,6 +100,8 @@ export * from './roles';
 export * from './rules';
 export * from './statusAi';
 export * from './threat';
+export * from './zones';
+export * from './zoneAi';
 
 /**
  * How an event names the monsters in it whose overlay changes their name (ETH-117), keyed by
@@ -235,6 +246,30 @@ export type CombatEvent =
       maxHp: number;
       floor: FloorId;
       pos: Pos;
+    }
+  /** A lasting ground zone was placed (or refreshed) on `floor` at `pos` (`ETH-209`). */
+  | {
+      type: 'zoneCreated';
+      zoneId: number;
+      name: string;
+      source: string;
+      faction: Faction;
+      affects: ZoneAffects;
+      disposition: ZoneDisposition;
+      radius: number;
+      turns: number;
+      floor: FloorId;
+      pos: Pos;
+    }
+  /** A ground zone on `floor` ran out of turns or was evicted (`ETH-209`). */
+  | {
+      type: 'zoneExpired';
+      zoneId: number;
+      name: string;
+      source: string;
+      disposition: ZoneDisposition;
+      floor: FloorId;
+      pos: Pos;
     };
 
 /** Strike the creature one step away in `dir`. */
@@ -269,12 +304,18 @@ export type CombatCommand = never;
 export interface CombatState {
   /** Slain living monsters' bodies awaiting consumption or decay (ETH-179). Omitted when empty. */
   corpses?: CorpseRecord[];
+  /** Active lasting ground zones on dungeon floors (ETH-209). Omitted when empty. */
+  zones?: GroundZoneRecord[];
+  /** Monotonic per-run id counter for ground zones, omitted until a zone is created. */
+  nextZoneId?: number;
 }
 
 /** This domain's slice of the snapshot, at `snapshot.domains.combat`. */
 export interface CombatSnapshot {
   /** Corpses on currently visible tiles of the shown floor (ETH-179). Omitted when none. */
   corpses?: readonly CorpseView[];
+  /** Ground zones with at least one visible tile on the shown floor (ETH-209). Omitted when none. */
+  zones?: readonly GroundZoneView[];
 }
 
 /** Optional parts this domain adds to `Entity`. */
@@ -421,22 +462,28 @@ export function initCombat(_config: RunConfig): CombatState {
 /** The snapshot slice. Shares nothing with the state. */
 export function combatSnapshot({ state, floor }: SnapshotCtx): CombatSnapshot {
   const list = state.domains.combat.corpses;
-  if (list === undefined || list.length === 0) return {};
-  const visible = partyVisible(state, floor);
-  const { width } = getFloor(state, floor).terrain;
+  const zones = zonesSnapshot(state, floor);
+  if ((list === undefined || list.length === 0) && zones === undefined) return {};
   const corpses: CorpseView[] = [];
-  for (const c of list) {
-    if (c.floor !== floor || visible.cells[c.pos.y * width + c.pos.x] !== 1) continue;
-    corpses.push({
-      pos: { x: c.pos.x, y: c.pos.y },
-      monsterDef: c.monsterDef,
-      name: c.name,
-      ...(c.proper === true ? { proper: true as const } : {}),
-      heal: c.heal,
-      turnsLeft: c.turnsLeft,
-    });
+  if (list !== undefined && list.length > 0) {
+    const visible = partyVisible(state, floor);
+    const { width } = getFloor(state, floor).terrain;
+    for (const c of list) {
+      if (c.floor !== floor || visible.cells[c.pos.y * width + c.pos.x] !== 1) continue;
+      corpses.push({
+        pos: { x: c.pos.x, y: c.pos.y },
+        monsterDef: c.monsterDef,
+        name: c.name,
+        ...(c.proper === true ? { proper: true as const } : {}),
+        heal: c.heal,
+        turnsLeft: c.turnsLeft,
+      });
+    }
   }
-  return corpses.length === 0 ? {} : { corpses };
+  return {
+    ...(corpses.length > 0 ? { corpses } : {}),
+    ...(zones !== undefined ? { zones } : {}),
+  };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -466,6 +513,7 @@ function combatTurnEnd(ctx: TurnCtx): void {
   noticeMonsters(state, actor, emit);
   noticeCorpses(state, actor);
   decayCorpses(state);
+  tickGroundZones(state, emit);
   regenMp(ctx);
   if (state.turn % RECOVERY_INTERVAL === 0 && actor.actor.hp < statValue(state, actor, 'hp') && adjacentEnemies(state, actor).length === 0) {
     actor.actor.hp += 1;
@@ -547,6 +595,7 @@ registerInvariant('combat.overlay', (state) => {
 registerInvariant('combat.groups', groupInvariantProblems);
 registerInvariant('combat.patrols', patrolInvariantProblems);
 registerInvariant('combat.corpses', corpseInvariantProblems);
+registerInvariant('combat.zones', zoneInvariantProblems);
 
 /** The share of max HP under which a blow on an adventurer leaves them near death (a highlight, ETH-047). */
 export const NEAR_DEATH_FRACTION = 0.25;
@@ -584,6 +633,7 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
     ...HABIT_CONDITIONS,
     ...CONTROL_CONDITIONS,
     ...STATUS_AI_CONDITIONS,
+    ...ZONE_CONDITIONS,
   ],
   ruleActions: [
     ...COMBAT_RULE_ACTIONS,
@@ -597,12 +647,14 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
     ...ABILITY_RULE_ACTIONS,
     ...STATUS_AI_RULE_ACTIONS,
     ...CORPSE_RULE_ACTIONS,
+    ...ZONE_RULE_ACTIONS,
   ],
   genSteps: [GEN_MONSTERS],
   floorPlanHooks: [RISK_PLAN_HOOK],
   triggers: [TRIGGER_HIT, TRIGGER_STRUCK],
-  effectHandlers: [EFFECT_PUSH_BACK as EffectHandler],
+  effectHandlers: [EFFECT_PUSH_BACK as EffectHandler, EFFECT_CREATE_ZONE as EffectHandler],
   damageInterceptors: [interceptFall],
+  pathPenalties: [penalizeHarmfulZones],
   statProviders: [PROVIDER_OVERLAY],
   bundleSources: [SOURCE_MONSTER_INNATE, SOURCE_TEMPLATES],
   turnStart: combatTurnStart,
@@ -624,6 +676,7 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
     abilityUsed: (e) => (ABILITIES.has(e.ability) ? [{ id: e.ability, mark: 'used' }] : []),
     abilityTriggered: (e) => (ABILITIES.has(e.ability) ? [{ id: e.ability, mark: 'used' }] : []),
     corpseConsumed: () => [{ id: FEATURE_CORPSE.id, mark: 'used' }],
+    zoneCreated: () => [{ id: FEATURE_GROUND_ZONE.id, mark: 'seen' }],
   },
   chronicle: COMBAT_CHRONICLE,
   chronicleKinds: [CHRONICLE_NEAR_DEATH, CHRONICLE_OOD_SIGHTED],
