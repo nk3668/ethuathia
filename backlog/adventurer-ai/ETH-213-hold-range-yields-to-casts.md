@@ -2,14 +2,14 @@
 id: ETH-213
 title: Holding range yields to a ready ability, as hanging back does
 type: bug
-status: idea
+status: in-progress
 priority: P2
 milestone: M4
 epic: adventurer-ai
 size: S
 depends_on: [ETH-205]
 created: 2026-12-04
-updated: 2026-12-04
+updated: 2026-12-05
 ---
 
 ## Summary
@@ -30,3 +30,4 @@ Found in the review of PR #164 (ETH-205). There, a Healer's `act.hang_back` retu
 
 ## Log
 - 2026-12-04: Created from the review of PR #164 (ETH-205), on Nate's go-ahead.
+- 2026-12-05: Started (in-progress).
