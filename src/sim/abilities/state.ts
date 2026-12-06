@@ -47,6 +47,8 @@ export interface ResolvedAbility {
   statusPotencyFor: Record<string, number>;
   /** Turns each kill by the caster takes off this ability's running cooldown (ETH-218). */
   cutOnKill: number;
+  /** Percentage points added to the ability's `hpBelow` use-when thresholds (ETH-202). */
+  hpBelowAdd: number;
   /** Effects talents add to this ability (ETH-203), run after its own, rank-multiplied where `perRank`. */
   extraEffects: AbilityEffect[];
 }
@@ -67,6 +69,7 @@ export function resolveAbility(state: RunState, caster: ActorEntity, def: Abilit
   let statusPotencyAdd = 0;
   const statusPotencyFor: Record<string, number> = {};
   let cutOnKill = 0;
+  let hpBelowAdd = 0;
   const extraEffects: AbilityEffect[] = [];
 
   for (const [id, rank] of Object.entries(caster.adventurer?.talents ?? {})) {
@@ -94,10 +97,11 @@ export function resolveAbility(state: RunState, caster: ActorEntity, def: Abilit
       if (grant.potencyStatuses === undefined) statusPotencyAdd += (grant.statusPotencyAdd ?? 0) * rank;
       else for (const st of grant.potencyStatuses) statusPotencyFor[st] = (statusPotencyFor[st] ?? 0) + (grant.statusPotencyAdd ?? 0) * rank;
       cutOnKill += (grant.cutOnKill ?? 0) * rank;
+      hpBelowAdd += (grant.hpBelowAdd ?? 0) * rank;
       for (const add of grant.addEffects ?? []) {
         const e = add.effect;
         const effect = add.perRank === true ? { ...e, turns: e.turns * rank } : e;
-        extraEffects.push({ effect, ...(add.scale === undefined ? {} : { scale: add.scale }) });
+        extraEffects.push({ effect, ...(add.scale === undefined ? {} : { scale: add.scale }), ...(add.splashOnly === true ? { splashOnly: true as const } : {}) });
       }
     }
   }
@@ -121,6 +125,7 @@ export function resolveAbility(state: RunState, caster: ActorEntity, def: Abilit
     statusPotencyAdd,
     statusPotencyFor,
     cutOnKill,
+    hpBelowAdd,
     extraEffects,
   };
 }

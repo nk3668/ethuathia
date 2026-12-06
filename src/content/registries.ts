@@ -43,6 +43,11 @@ import './lorekeeperHexcraft';
 import './lorekeeperInsight';
 import './lorekeeperMending';
 import './lorekeeperStatuses';
+import './reaverAbilities';
+import './reaverBloodrage';
+import './reaverCarnage';
+import './reaverDread';
+import './reaverStatuses';
 import './vanguardSampleAbilities';
 import './vanguardSampleTalents';
 

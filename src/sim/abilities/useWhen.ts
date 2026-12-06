@@ -83,8 +83,10 @@ export function judgeClause(ctx: UseCtx, c: Clause): Judged {
     }
     case 'affectedAtLeast':
       return affected.length >= c.n ? { ok: true, detail: `${affected.length} in reach` } : NO;
-    case 'hpBelow':
-      return of((e) => hpPercent(state, e) < c.percent, c.atLeast, `below ${c.percent}% HP`);
+    case 'hpBelow': {
+      const percent = Math.min(100, c.percent + res.hpBelowAdd);
+      return of((e) => hpPercent(state, e) < percent, c.atLeast, `below ${percent}% HP`);
+    }
     case 'lacksStatus':
       return of((e) => !has(e, c.status), c.atLeast, `without ${STATUSES.has(c.status) ? STATUSES.get(c.status).name : c.status}`);
     case 'statusWouldLand':
