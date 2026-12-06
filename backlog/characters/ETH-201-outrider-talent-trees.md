@@ -2,7 +2,7 @@
 id: ETH-201
 title: "Outrider talent trees: Marksman, Pathfinder and Skirmisher"
 type: content
-status: pending-review
+status: done
 priority: P2
 milestone: M4
 epic: characters
@@ -141,3 +141,4 @@ Ideas noticed along the way (not in scope, not filed): (a) a `favors` bonus for 
 - 2026-12-05: Rest-of-M4 plan (Nate): status removal moved to ETH-218, and this item now depends on it instead of on ETH-200.
 - 2026-12-06: Started. Implementation spec written for Nate's review (spec gate); no code yet.
 - 2026-12-06: Built to the approved spec (Q1-Q9 as recommended; Slippery uses the shared addEffects from ETH-203). Check green, T0 20 seeds identical against main a667531, smoke clean. PR opened, pending review.
+- 2026-12-06: Done. Gemini review addressed and main 2355858 merged in (4cf4ea3); re-verified (check 2450 green; T0 against 2355858 identical, all 20 hashes match) and merged on Nate's go-ahead.
