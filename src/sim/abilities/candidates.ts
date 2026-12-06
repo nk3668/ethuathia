@@ -96,7 +96,7 @@ export function powerOf(ctx: AiCtx, def: AbilityDef, affected: readonly ActorEnt
     return affected.length;
   }
   let total = 0;
-  for (const entry of def.effects) {
+  for (const entry of [...def.effects, ...resolved.extraEffects]) {
     const scaled = scaledEffect(state, actor, entry, 0, resolved);
     if (scaled.kind === measure) {
       const amount = (scaled as { amount: number }).amount;

@@ -2,7 +2,7 @@
 import { ABILITIES, CLASSES, TACTICS, TALENT_TREES, TALENTS, talentMaxRank, talentRowGate } from '../../../content';
 import type { AbilityModGrant, TalentDef, TalentGrant, TalentNodeKind } from '../../../content';
 import { defineCodexRenderer } from '../types';
-import { bundleText } from './status';
+import { bundleText, effectText } from './status';
 
 const KIND_LABEL: Readonly<Record<TalentNodeKind, string>> = {
   ability: 'Ability',
@@ -34,6 +34,7 @@ function abilityModText(grant: AbilityModGrant): string {
   if (grant.effectTurnsByRank !== undefined) parts.push(`Duration [${grant.effectTurnsByRank.map((n) => signed(n, 't')).join(' / ')}]`);
   if (grant.statusPotencyAdd !== undefined) parts.push(`Potency ${signed(grant.statusPotencyAdd)}`);
   if (grant.cutOnKill !== undefined) parts.push(`Each kill takes ${grant.cutOnKill} off the cooldown`);
+  for (const add of grant.addEffects ?? []) parts.push(`Also ${effectText(add.effect)}${add.perRank === true ? ' (turns per rank)' : ''}`);
   return `${targets}: ${parts.join(', ')}`;
 }
 

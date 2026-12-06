@@ -9,8 +9,10 @@
 import { z } from 'zod';
 import { Registry } from '../core';
 import type { Def } from '../core';
-import type { Bundle } from './bundles';
-import { bundleRefs, bundleSchema } from './bundles';
+import { abilityScaleSchema } from './abilities';
+import type { AbilityScale } from './abilities';
+import type { Bundle, Effect } from './bundles';
+import { bundleRefs, bundleSchema, effectRefs, effectSchema } from './bundles';
 import type { ContentKind, ContentRef } from './kind';
 import { defShape, idSchema, positiveInt } from './schema';
 import { checkTalentNodes, checkTalentTrees } from './talentChecks';
@@ -38,6 +40,17 @@ export interface TalentTreeDef extends Def {
   readonly order: 0 | 1 | 2;
 }
 
+/**
+ * An effect a talent adds to an ability (ETH-203): a status or a ward, run on the same affected set
+ * as the ability's own effects (`to: 'other'` on each member, `to: 'self'` on the caster). With
+ * `perRank`, its `turns` are multiplied by the rank held; otherwise it is added once.
+ */
+export interface AbilityModEffect {
+  readonly effect: Extract<Effect, { kind: 'applyStatus' | 'ward' }>;
+  readonly scale?: AbilityScale;
+  readonly perRank?: true;
+}
+
 export interface AbilityModGrant {
   readonly kind: 'abilityMod';
   readonly abilities: readonly string[];
@@ -58,6 +71,8 @@ export interface AbilityModGrant {
   readonly statusPotencyAdd?: number;
   /** Each kill by the holder takes this many turns off these abilities' running cooldowns, per rank (ETH-218). */
   readonly cutOnKill?: number;
+  /** Effects added to these abilities for the holder (ETH-203). */
+  readonly addEffects?: readonly AbilityModEffect[];
 }
 
 export type TalentGrant =
@@ -146,6 +161,7 @@ const ABILITY_MOD_VALUE_KEYS = [
   'effectTurnsByRank',
   'statusPotencyAdd',
   'cutOnKill',
+  'addEffects',
 ] as const;
 
 function hasAbilityModField(grant: AbilityModGrant): boolean {
@@ -171,6 +187,16 @@ const abilityModObjectSchema = z.strictObject({
   effectTurnsByRank: z.array(signedInt).min(1).optional(),
   statusPotencyAdd: finiteNumber.optional(),
   cutOnKill: positiveInt.optional(),
+  addEffects: z
+    .array(
+      z.strictObject({
+        effect: effectSchema.refine((e) => e.kind === 'applyStatus' || e.kind === 'ward', 'an added effect must be applyStatus or ward'),
+        scale: abilityScaleSchema.optional(),
+        perRank: z.literal(true).optional(),
+      }),
+    )
+    .min(1, 'must add at least one effect')
+    .optional(),
 });
 
 const talentGrantSchema: z.ZodType<TalentGrant> = z
@@ -230,7 +256,10 @@ function talentRefs(def: TalentDef): ContentRef[] {
     if (grant.kind === 'bundle') refs.push(...bundleRefs(`grants[${i}].bundle`, grant.bundle));
     else if (grant.kind === 'ability') refs.push({ path: `grants[${i}].ability`, kind: 'ability', id: grant.ability });
     else if (grant.kind === 'tactic') refs.push({ path: `grants[${i}].tactic`, kind: 'tactic', id: grant.tactic });
-    else grant.abilities.forEach((id, j) => refs.push({ path: `grants[${i}].abilities[${j}]`, kind: 'ability', id }));
+    else {
+      grant.abilities.forEach((id, j) => refs.push({ path: `grants[${i}].abilities[${j}]`, kind: 'ability', id }));
+      if (grant.addEffects !== undefined) refs.push(...effectRefs(`grants[${i}].addEffects`, grant.addEffects.map((a) => a.effect)));
+    }
   });
   return refs;
 }
