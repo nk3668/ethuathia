@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { ABILITY_KIND, abilityProblems, defineAbility } from '../../src/content';
 import type { AbilityDef, AbilityTrigger } from '../../src/content';
-import { applyStatus, checkInvariants, createRun, getEntity, getFloor, getMemory, spawnMonster } from '../../src/sim';
+import { applyStatus, checkInvariants, createRun, deserialize, getEntity, getFloor, getMemory, serialize, spawnMonster } from '../../src/sim';
 import type { AiActor, EntityId, RunState, SimEvent } from '../../src/sim';
 import { fireTrigger, runEffect } from '../../src/sim/stats/effects';
 import { strike } from '../../src/sim/combat/strike';
@@ -241,8 +241,33 @@ describe('selfWouldFall content', () => {
     );
   });
 
-  it('the floor-use invariant flags a use of an ability that is not once-a-floor', () => {
+  it('accepts an intercept-only selfWouldFall ability with empty effects and persists floorUses across save/load', () => {
+    const bare = defineAbility({
+      ...base,
+      id: 'ability.t218_bare_iny',
+      name: 'T218 Bare Save',
+      trigger: 'selfWouldFall',
+      intercept: { leaveAt: 1 },
+      oncePerFloor: true,
+      cooldown: 1,
+      effects: [],
+    });
+    expect(abilityProblems(bare)).toEqual([]);
+    const { state, bram, out, emit } = build([bare.id]);
+    bram.actor.hp = 5;
+    lethal(state, bram, emit);
+    expect(bram.actor.hp).toBe(1);
+    expect(fired(out)).toEqual([bare.id]);
+    expect(bram.actor.floorUses).toEqual({ [bare.id]: ['d1'] });
+    const roundTrip = deserialize(serialize(state));
+    expect(getEntity(roundTrip, bram.id).actor?.floorUses).toEqual({ [bare.id]: ['d1'] });
+    expect(checkInvariants(roundTrip)).toEqual([]);
+  });
+
+  it('the floor-use invariant flags an empty floorUses map as well as an invalid ability', () => {
     const { state, bram } = build([RAGE.id]);
+    bram.actor.floorUses = {};
+    expect(checkInvariants(state).join('\n')).toContain('empty floorUses');
     bram.actor.floorUses = { [RAGE.id]: ['d1'] };
     expect(checkInvariants(state).join('\n')).toContain('floor uses');
   });

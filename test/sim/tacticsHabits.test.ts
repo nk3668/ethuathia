@@ -251,6 +251,12 @@ describe('Bodyguard', () => {
     const c = choose(state, hero);
     expect(c).toMatchObject({ action: 'act.stay_by_healer', rule: { option: BODYGUARD } });
     expect(c?.detail).toMatch(/^Bodyguard: staying close to Mira, 10 tiles away/);
+
+    // Also follows a Warden Lorekeeper (class default since ETH-038).
+    const w = party({}, member('Hero', { habits: [BODYGUARD] }), { name: 'Lor', classId: 'class.lorekeeper', raceId: 'race.human' });
+    at(w.state, w.actors[0] as AiActor, 2, 1);
+    at(w.state, w.actors[1] as AiActor, 12, 1);
+    expect(choose(w.state, w.actors[0] as AiActor)).toMatchObject({ action: 'act.stay_by_healer', rule: { option: BODYGUARD } });
   });
 
   it('does nothing near the Healer, with no Healer, or with an enemy next to it', () => {

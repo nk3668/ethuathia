@@ -128,7 +128,16 @@ export function runCast(state: RunState, caster: ActorEntity, def: AbilityDef, p
       const applied = conditionalEffect(state, caster, effect.to === 'other' ? member : caster, def.id, effect, emit);
       runEffect({ state, emit, self: caster.id, other: member.id, source: def.id, potency: 1 }, applied);
       if (member.actor.hp <= 0 && beforeHp > 0) downed.add(member.id);
-      if ((effect.kind === 'damage' || effect.kind === 'applyStatus' || effect.kind === 'pushBack') && effect.to === 'other') stirred.add(member.id);
+      if (
+        effect.to === 'other' &&
+        (effect.kind === 'damage' ||
+          effect.kind === 'applyStatus' ||
+          effect.kind === 'pushBack' ||
+          (effect.kind === 'removeStatus' &&
+            (effect.which === 'helpful' || (effect.statuses?.some((id) => STATUSES.has(id) && !STATUSES.get(id).harmful) === true))))
+      ) {
+        stirred.add(member.id);
+      }
     }
   }
   // Foes the ability hurt wake their group and, if it dropped one, the caster gets the kill (XP, Trophies, log).

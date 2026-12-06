@@ -127,7 +127,10 @@ export function strike(state: RunState, actor: ActorEntity, target: ActorEntity,
   const damageBonus = conditionalFor(state, actor, target, 'damage', options.ability);
   const rolled = rollDamage(rng, statValue(state, actor, 'damage') + (options.damageBonus ?? 0) + damageBonus.add);
   const raw = afterArmor(damageBonus.mul === 1 ? rolled : Math.max(1, Math.round(rolled * damageBonus.mul)), statValue(state, target, 'armor'));
-  const bonuses = [...bonusEntries(damageBonus.parts, 'damage', rolled), ...bonusEntries(accuracyBonus.parts, 'accuracy', baseAccuracy)];
+  const bonuses = [
+    ...bonusEntries(damageBonus.parts, 'damage', rolled),
+    ...bonusEntries(accuracyBonus.parts, 'accuracy', baseAccuracy + accuracyBonus.add),
+  ];
   const absorbed = absorbShield(target, raw, emit, actor.def);
   const dealt = interceptDamage(state, target, Math.min(target.actor.hp, raw - absorbed), emit);
   target.actor.hp -= dealt;

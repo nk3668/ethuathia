@@ -38,7 +38,8 @@ function abilityModText(grant: AbilityModGrant): string {
   return `${targets}: ${parts.join(', ')}`;
 }
 
-function grantText(grant: TalentGrant): string {
+/** Text summary of a single talent grant for Codex entries and Prepare talent tooltips. */
+export function grantText(grant: TalentGrant): string {
   switch (grant.kind) {
     case 'bundle': {
       const text = bundleText(grant.bundle);

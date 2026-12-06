@@ -20,6 +20,7 @@ import type { ItemInstance } from '../items/instance';
 import type { ActorEntity, EntityId, RunState } from '../state';
 import { statValue } from '../stats/getStat';
 import { chooseTarget } from './focus';
+import { habitYields } from './habitRules';
 import { canSee } from './roles';
 import { adjacentEnemies, distance, fleeingNow, isHostile, visibleEnemies } from './rules';
 import { POINT_BLANK_PENALTY, strike } from './strike';
@@ -141,16 +142,18 @@ export const SHOOT_RULE_ACTIONS = [ACT_SHOOT, ACT_WIELD_BY_PICK];
 
 /**
  * True when a foe is in the line of fire of the wielded ranged weapon (2 or more tiles away), none is next
- * to the adventurer and it isn't running away (ETH-038). The Skirmisher's gate: shoot before stepping.
+ * to the adventurer, it isn't running away, and nothing more urgent is needed (ETH-038). The Skirmisher's gate: shoot before stepping.
  */
 export const COND_SHOT_CLEAR = defineCondition({
   id: 'cond.shot_clear',
   name: 'Clear shot',
-  description: 'True when an enemy is in sight within range of the ranged weapon in hand, none is next to this adventurer and it is not running away. False with no ranged weapon wielded.',
+  description:
+    'True when an enemy is in sight within range of the ranged weapon in hand, none is next to this adventurer, ' +
+    'it is not running away, and nothing more urgent is going on (healing it needs, being overloaded, standing in a harmful zone). False with no ranged weapon wielded.',
   parse: noParams,
   evaluate(ctx) {
     const { state, actor } = ctx;
-    if (!canShootNow(ctx) || fleeingNow(state, actor) || adjacentEnemies(state, actor).length > 0) return { ok: false, detail: '' };
+    if (!canShootNow(ctx) || fleeingNow(state, actor) || adjacentEnemies(state, actor).length > 0 || habitYields(ctx)) return { ok: false, detail: '' };
     const first = shotTargets(state, actor)[0] as ActorEntity;
     return { ok: true, detail: `${nameOf(first)} in the line of fire` };
   },
