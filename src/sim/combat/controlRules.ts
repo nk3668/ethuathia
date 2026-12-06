@@ -89,6 +89,25 @@ export const COND_SOFTEN_READY = defineCondition({
   describe: () => 'a foe is in range and nothing is more urgent',
 });
 
+/**
+ * The gate for a class role's control row (ETH-038: Bulwark, Warden): like `cond.control_target`, but false while the
+ * adventurer needs the healing it carries, is overloaded or stands in a harmful zone (every habit's gate), so a
+ * role never throws or bashes ahead of something more urgent.
+ */
+export const COND_CONTROL_READY = defineCondition({
+  id: 'cond.control_ready',
+  name: 'Free to disable a threat',
+  description: `True when an enemy that will come and hurt the party is in sight within ${THROW_RANGE} tiles, the adventurer is not running away and nothing more urgent is going on (healing it needs, being overloaded, standing in a harmful zone).`,
+  parse: noParams,
+  evaluate(ctx) {
+    const { state, actor } = ctx;
+    if (actor.actor.faction !== 'party' || fleeingNow(state, actor) || habitYields(ctx)) return { ok: false, detail: '' };
+    const near = inRange(ctx)[0];
+    return near === undefined ? { ok: false, detail: '' } : { ok: true, detail: `${nameOf(near)} in range` };
+  },
+  describe: () => 'a threat is within throwing range and nothing is more urgent',
+});
+
 // ---------------------------------------------------------------------------------------------
 // Rule actions
 
@@ -150,7 +169,7 @@ export const ACT_SOFTEN_TARGET = defineRuleAction({
 });
 
 /** The Controller and Softens targets conditions, in registration order. */
-export const CONTROL_CONDITIONS: readonly ConditionDef[] = [COND_CONTROL_TARGET, COND_SOFTEN_READY];
+export const CONTROL_CONDITIONS: readonly ConditionDef[] = [COND_CONTROL_TARGET, COND_SOFTEN_READY, COND_CONTROL_READY];
 
 /** The Controller and Softens targets rule actions, in registration order. */
 export const CONTROL_RULE_ACTIONS: readonly RuleActionDef[] = [ACT_DISABLE_FOE, ACT_SOFTEN_TARGET];

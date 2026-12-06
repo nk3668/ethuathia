@@ -47,7 +47,7 @@ import { regenMp, tickCooldowns } from '../abilities/regen';
 import { interceptFall } from '../abilities/triggers';
 import '../abilities/state';
 import { POINT_BLANK_PENALTY, strike, TRIGGER_HIT, TRIGGER_STRUCK } from './strike';
-import { SHOOT_ACTION, SHOOT_RULE_ACTIONS, wieldedRanged } from './shoot';
+import { SHOOT_ACTION, SHOOT_CONDITIONS, SHOOT_RULE_ACTIONS, wieldedRanged } from './shoot';
 import type { ShootRequest } from './shoot';
 import { THROW_ACTION } from './throw';
 import type { ThrowRequest } from './throw';
@@ -636,6 +636,7 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
     ...ROLE_CONDITIONS,
     ...GROUP_CONDITIONS,
     ...TACTIC_ROLE_CONDITIONS,
+    ...SHOOT_CONDITIONS,
     ...HABIT_CONDITIONS,
     ...CONTROL_CONDITIONS,
     ...STATUS_AI_CONDITIONS,

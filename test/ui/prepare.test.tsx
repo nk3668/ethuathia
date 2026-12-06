@@ -113,15 +113,15 @@ describe('PrepareScreen', () => {
     const party = () => within(screen.getByTestId('prepare-party'));
     await user.selectOptions(party().getByRole('combobox', { name: 'Class' }), 'class.outrider');
     await user.selectOptions(party().getByRole('combobox', { name: 'Forge Stamp' }), 'keen');
-    // The neutral Outrider wields the knife: the stamp goes on it, and the bow is listed with its range and hands.
-    expect(party().getByText(/Shortbow \(ranged, 6 tiles, two-handed\), Skinning knife \(keen\), Soft boots/)).toBeTruthy();
-    // With Back line picked it wields the bow, so the stamp moves to the bow.
+    // The Outrider's default is Back line (ETH-038), so it wields the bow: the stamp goes on it, and the bow is listed with its range and hands.
+    expect(party().getByText(/Shortbow \(keen\) \(ranged, 6 tiles, two-handed\), Skinning knife, Soft boots/)).toBeTruthy();
+    // With Front line picked it wields the knife, so the stamp moves to the knife.
     useProfileStore.setState((s) => {
-      const slots = s.profile.prepare.choices.party.slots.map((slot, i) => (i === 0 ? { ...slot, tactics: { range: 'tactic.back_line' } } : slot));
+      const slots = s.profile.prepare.choices.party.slots.map((slot, i) => (i === 0 ? { ...slot, tactics: { range: 'tactic.front_line' } } : slot));
       return { profile: { ...s.profile, prepare: { ...s.profile.prepare, choices: { ...s.profile.prepare.choices, party: { ...s.profile.prepare.choices.party, slots } } } } };
     });
     view.rerender(<PrepareScreen />);
-    expect(party().getByText(/Shortbow \(keen\) \(ranged, 6 tiles, two-handed\), Skinning knife, Soft boots/)).toBeTruthy();
+    expect(party().getByText(/Shortbow \(ranged, 6 tiles, two-handed\), Skinning knife \(keen\), Soft boots/)).toBeTruthy();
   });
 
   it('says why a run could not start', () => {

@@ -134,8 +134,8 @@ describe('Scroll Case (startStock)', () => {
       { def: ITEM_SCROLL_OF_IDENTIFY.id, qty: 1, kit: true },
       { def: ITEM_SCROLL_OF_UNCURSING.id, qty: 1, kit: true },
     ]);
-    // The Outrider's pack holds only its spare bow (ETH-208), no scrolls.
-    expect(((party[1] as ActorEntity).inventory?.items ?? []).map((i) => i.def)).toEqual(['item.shortbow']);
+    // The Outrider's pack holds only its spare weapon (ETH-208; the knife, since it defaults to Back line and wields the bow), no scrolls.
+    expect(((party[1] as ActorEntity).inventory?.items ?? []).map((i) => i.def)).toEqual(['item.skinning_knife']);
     expect(checkInvariants(state)).toEqual([]);
   });
 

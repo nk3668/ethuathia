@@ -168,19 +168,20 @@ export function startRun(
   const withPicks = (member: AdventurerConfig, id: string, slotIndex: number): AdventurerConfig => {
     const rec = adventurers.records[id];
     let next = member;
-    if (member.tactics === undefined) {
-      const stored = rec?.tactics;
-      if (stored !== undefined && picksProblems(stored).length === 0) {
-        const tactics = playablePicks(profile, stored);
-        if (tactics !== undefined) next = { ...next, tactics };
-      }
-    }
     const explicitSlot = choices.party.slots[slotIndex]?.classId === member.classId && choices.party.slots[slotIndex]?.talents !== undefined;
     if (!explicitSlot && ownsTalentTrees(profile) && rec?.talents !== undefined) {
       const storedTalents = playableTalents(profile, member.classId, rec.talents);
       const { talents: _drop, ...rest } = next;
       void _drop;
       next = Object.keys(storedTalents).length === 0 ? rest : { ...rest, talents: storedTalents };
+    }
+    // Picks come after talents: an option a talent gates (ETH-038) stays only while the adventurer still holds it.
+    if (member.tactics === undefined) {
+      const stored = rec?.tactics;
+      if (stored !== undefined && picksProblems(stored).length === 0) {
+        const tactics = playablePicks(profile, stored, { classId: member.classId, talents: next.talents ?? {} });
+        if (tactics !== undefined) next = { ...next, tactics };
+      }
     }
     return next;
   };
@@ -221,7 +222,7 @@ export function checkRunConfig(config: RunConfig): string[] {
     if (!RACES.has(m.raceId)) problems.push(`party[${i}] has unknown race "${m.raceId}"`);
     if (m.stamp !== undefined && !isStampId(m.stamp)) problems.push(`party[${i}] has unknown stamp "${m.stamp}"`);
     if (CLASSES.has(m.classId)) {
-      for (const p of tacticPickProblems(startingPicks(m.classId, config.tactics, m.tactics), config.habitSlots)) problems.push(`party[${i}] has invalid tactics: ${p}`);
+      for (const p of tacticPickProblems(startingPicks(m.classId, config.tactics, m.tactics), config.habitSlots, { classId: m.classId, talents: m.talents ?? {} })) problems.push(`party[${i}] has invalid tactics: ${p}`);
       if (m.talents !== undefined) {
         for (const p of talentBuildProblems(m.classId, m.talents)) problems.push(`party[${i}] has invalid talents: ${p}`);
       }

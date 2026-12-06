@@ -118,6 +118,7 @@ export function TacticsPanel() {
             habitSlots: slots,
             activeSlots: members.map((m) => m.alive && m.tactics !== null),
             slotClasses: members.map((m) => m.classId),
+            slotTalents: members.map((m) => m.talents),
             allowTalents: false,
           });
           if (applied.stance !== undefined || applied.formation !== undefined) {
@@ -203,7 +204,7 @@ export function TacticsPanel() {
                   disabled={!runActive || !m.alive}
                   disabledReason={buildDisabledReason}
                   onApply={(build) => {
-                    const applied = applyAdventurerBuild(profile, build, { habitSlots: slots, classId: m.classId, allowTalents: false });
+                    const applied = applyAdventurerBuild(profile, build, { habitSlots: slots, classId: m.classId, talents: m.talents, allowTalents: false });
                     setAdventurer(m.id, applied.picks);
                     setLinkedBuilds((prev) => new Map(prev).set(m.id, build.id));
                     return { skipped: applied.skipped };
@@ -229,6 +230,7 @@ export function TacticsPanel() {
                 />
                 <PicksEditor
                   name={`tactics-${m.id}`}
+                  who={{ classId: m.classId, talents: m.talents }}
                   picks={picks}
                   slots={slots}
                   isLocked={isLocked}

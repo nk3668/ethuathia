@@ -121,6 +121,11 @@ export interface RunConfig
    */
   habitSlots?: number;
   /**
+   * Switches off the good-fit bonuses (ETH-038): the headless harness sets it for `--tactics none`, so a
+   * "no tactics" run stays the plain baseline even where the neutral picks happen to be a class's favored ones.
+   */
+  noFitBonus?: boolean;
+  /**
    * A hand-built first floor as text (see `parseFloorText`). Tests use it for hand-built maps.
    * Leave it out to generate the first floor from the run's seed.
    */

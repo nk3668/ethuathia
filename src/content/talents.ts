@@ -63,6 +63,8 @@ export interface AbilityModGrant {
 export type TalentGrant =
   | { readonly kind: 'bundle'; readonly bundle: Bundle; readonly scope?: 'self' | 'party' }
   | { readonly kind: 'ability'; readonly ability: string }
+  /** Unlocks a tactic option for the adventurer who holds the node (ETH-038). See `tacticFit.ts`. */
+  | { readonly kind: 'tactic'; readonly tactic: string }
   | AbilityModGrant;
 
 export interface TalentDef extends Def {
@@ -182,6 +184,10 @@ const talentGrantSchema: z.ZodType<TalentGrant> = z
       kind: z.literal('ability'),
       ability: idSchema('ability'),
     }),
+    z.strictObject({
+      kind: z.literal('tactic'),
+      tactic: idSchema('tactic'),
+    }),
     abilityModObjectSchema,
   ])
   .refine((g) => g.kind !== 'abilityMod' || hasAbilityModField(g), 'abilityMod must modify at least one ability value');
@@ -223,6 +229,7 @@ function talentRefs(def: TalentDef): ContentRef[] {
   def.grants.forEach((grant, i) => {
     if (grant.kind === 'bundle') refs.push(...bundleRefs(`grants[${i}].bundle`, grant.bundle));
     else if (grant.kind === 'ability') refs.push({ path: `grants[${i}].ability`, kind: 'ability', id: grant.ability });
+    else if (grant.kind === 'tactic') refs.push({ path: `grants[${i}].tactic`, kind: 'tactic', id: grant.tactic });
     else grant.abilities.forEach((id, j) => refs.push({ path: `grants[${i}].abilities[${j}]`, kind: 'ability', id }));
   });
   return refs;

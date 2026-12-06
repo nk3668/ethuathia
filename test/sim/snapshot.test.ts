@@ -88,7 +88,7 @@ describe('snapshot', () => {
         tactics: {
           stance: 'tactic.steady',
           formation: 'tactic.stick_together',
-          role: 'tactic.tank',
+          role: 'tactic.bulwark',
           range: 'tactic.front_line',
           focus: 'tactic.protect_allies',
           habits: [],

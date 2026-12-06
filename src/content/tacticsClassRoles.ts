@@ -1,0 +1,83 @@
+/**
+ * The class-only roles (ETH-038, CLAUDE.md §5.2): one signature role per class, free from the
+ * start and each the class's own default. A class-only option lists its class in `requires`; a
+ * talent that grants an option (`{ kind: 'tactic' }`, `talents.ts`) gates more of them for the
+ * adventurers who hold it (themed roles per talent tree come with the tree items).
+ *
+ * Like every option these name ability tags, never a spell: *Bulwark* asks for the best `control`
+ * source, *Warden* the best `heal` and `control`. *Skirmisher* uses the plain ranged weapon.
+ * The Mistcaller (ETH-198) adds its own the same way: one `defineTactic` with `requires`.
+ */
+import { defineTactic, ROLE_HEALER } from './tactics';
+import { ROLE_TANK } from './tacticsRoles';
+
+/** Vanguard: Tank, and its stun goes on the most dangerous foe next to it. */
+export const ROLE_BULWARK = defineTactic({
+  id: 'tactic.bulwark',
+  name: 'Bulwark',
+  description:
+    'A Tank that also locks the biggest threat down: steps up between an ally and the enemy as Tank does, then uses the best thing it has that ' +
+    'controls (stuns) on the most dangerous enemy it can reach that is not already stunned or Steadied, before ordinary blows. ' +
+    'With nothing that controls it says so in the log and fights as a Tank would. Vanguard only.',
+  hint: 'The wall that answers back.',
+  tags: [],
+  axis: 'role',
+  rows: [
+    ...(ROLE_TANK.rows ?? []),
+    { condition: { id: 'cond.control_ready' }, action: { id: 'act.disable_foe', params: { tag: 'control' } } },
+  ],
+  requires: { classes: ['class.vanguard'] },
+  favors: [{ classes: ['class.vanguard'], bonus: [{ stat: 'armor', op: 'add', value: 1 }] }],
+});
+
+/** Outrider: shoots before it steps. */
+export const ROLE_SKIRMISHER = defineTactic({
+  id: 'tactic.skirmisher',
+  name: 'Skirmisher',
+  description:
+    'Shoots before it moves: with a ranged weapon in hand and an enemy in its line of fire, none next to it, it uses the best ranged ability that is ready ' +
+    'and otherwise shoots (choosing by its focus), rather than stepping back to keep distance, so every turn at range is a shot. ' +
+    'With no ranged weapon wielded it plays as a Damage adventurer (pair it with Back line or Keep away to wield the bow). Outrider only.',
+  hint: 'Never wastes a turn walking when it could be shooting.',
+  tags: [],
+  axis: 'role',
+  rows: [
+    // The ready ranged ability first (a role's rows run before the baseline's own casting), then the plain shot, both ahead of any stepping.
+    { condition: { id: 'cond.shot_clear' }, action: { id: 'act.cast_ability' } },
+    { condition: { id: 'cond.shot_clear' }, action: { id: 'act.shoot' } },
+  ],
+  requires: { classes: ['class.outrider'] },
+});
+
+/** Reaver: seeks the fight, since kills heal it. */
+export const ROLE_BERSERKER = defineTactic({
+  id: 'tactic.berserker',
+  name: 'Berserker',
+  description:
+    'Goes looking for the fight: walks straight at the nearest enemy that can hurt the party, as the Reckless stance does, but only for this adventurer. ' +
+    'Never while running away, in need of the healing it carries or overloaded. Each kill heals a Reaver, so the faster the next foe is reached the better. Reaver only.',
+  hint: 'Why wait for it to come?',
+  tags: [],
+  axis: 'role',
+  rows: [{ condition: { id: 'cond.reckless_charge' }, action: { id: 'act.charge' } }],
+  requires: { classes: ['class.reaver'] },
+});
+
+/** Lorekeeper: Healer, and throws what it carries that controls once nobody needs mending. */
+export const ROLE_WARDEN = defineTactic({
+  id: 'tactic.warden',
+  name: 'Warden',
+  description:
+    'A Healer that also keeps the dark off the party: heals first as Healer does, then throws the best thing it carries that controls (a Thunderpod) at the ' +
+    'most dangerous enemy in sight within 5 tiles that is not already stunned, before it keeps back from the fight. With nothing that controls it says so in the log and plays as a Healer. Lorekeeper only.',
+  hint: 'Reads the room, then closes the book on the loudest thing in it.',
+  tags: [],
+  axis: 'role',
+  rows: [
+    ...(ROLE_HEALER.rows ?? []).filter((row) => row.action.id !== 'act.hang_back'),
+    { condition: { id: 'cond.control_ready' }, action: { id: 'act.disable_foe', params: { tag: 'control' } } },
+    ...(ROLE_HEALER.rows ?? []).filter((row) => row.action.id === 'act.hang_back'),
+  ],
+  requires: { classes: ['class.lorekeeper'] },
+  favors: [{ classes: ['class.lorekeeper'], bonus: [{ stat: 'mp', op: 'add', value: 2 }] }],
+});

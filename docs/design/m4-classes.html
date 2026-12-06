@@ -252,7 +252,7 @@ const CLASSES = [
       eff: 'A blow at −1 damage that leaves the foe Stunned for 1 turn (Steadied foes can’t be stunned).',
       when: 'an adjacent foe that isn’t Steadied, preferring a caster or one hitting an ally below 50%' },
   ]},
-  { name: 'Outrider', note: 'Neutral build today; maybe Back line once it carries a bow (ETH-038)', abilities: [
+  { name: 'Outrider', note: 'Skirmisher, Back line, Weakest (ETH-038)', abilities: [
     { name: 'Field Bandage', tags: ['heal'], target: 'self or one adjacent ally', range: '1', cd: 20, mp: 0,
       eff: 'Heals 5 + a quarter of Finesse (8 at Finesse 15).',
       when: 'that ally below 50% and no foe adjacent to the Outrider, or the Outrider itself below 30%' },
@@ -315,7 +315,7 @@ const RANGED_RULES = [
 ];
 const RANGED_KITS = [
   ['Lorekeeper', 'Carries a sling and its staff. Its default Back line wields the sling, so it shoots while Mend is on cooldown. Its MP comes from Wits and is unchanged. With the Smithy’s Enchant perk a +1 sling is Honed (+1 damage) where the staff was Channeled (+2 MP): accepted for now, looked at in ETH-146.'],
-  ['Outrider', 'Carries a shortbow and its knife. Its default is neutral (Front line), so it wields the knife until set to Back line or Keep away. Aimed Shot needs the bow in hand, so ETH-038 settles its default.'],
+  ['Outrider', 'Carries a shortbow and its knife. Its default is Skirmisher, Back line, Weakest (ETH-038), so it wields the bow and Aimed Shot is available.'],
   ['Mistcaller', 'Settled in ETH-198: a sling for when MP runs low, or a staff.'],
   ['Vanguard, Reaver', 'Melee kits as today: they are front-line classes. A bow found in the dungeon goes in the pack and is wielded if the player picks Back line or Keep away (a sling beside a shield; never a bow over one).'],
 ];
@@ -410,7 +410,7 @@ const S2_QUESTIONS = [
 
 const CLASS_TREES = [
   { id: 'outrider', name: 'Outrider', item: 'ETH-201', starting: 'Field Bandage, Aimed Shot',
-    build: 'Marksman wants the bow in hand, so it fits a Back line pick; ETH-038 settles the Outrider’s default Range.',
+    build: 'Marksman wants the bow in hand, so it fits a Back line pick; ETH-038 settled it: the Outrider defaults to Back line.',
     trees: [
     { name: 'Marksman', theme: 'The bow: careful shots at range, and foes pinned where they stand.', nodes: [
       { row: 1, kind: 'ability', name: 'Pinning Shot', tags: ['control', 'ranged'], facts: 'bow’s range · cd 10', eff: 'A shot with the wielded bow or sling that leaves the foe Rooted for 3 turns on a hit.', when: 'a foe in range that isn’t Rooted, none adjacent to the Outrider, preferring the strongest' },

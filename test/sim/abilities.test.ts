@@ -5,6 +5,7 @@
  * The abilities here are test content: the engine ships no class abilities of its own.
  */
 import { describe, expect, it } from 'vitest';
+import { NEUTRAL_REAVER } from '../setup/neutralClass';
 import { ABILITIES, abilityProblems, defineAbility } from '../../src/content';
 import type { AbilityDef } from '../../src/content';
 import {
@@ -129,7 +130,7 @@ const BASH = defineAbility({
   useWhen: [[{ kind: 'foesNear', within: 1 }]],
 });
 
-const member = (name: string, abilities: string[] = [], classId = 'class.reaver'): AdventurerConfig => ({ name, classId, raceId: 'race.human', abilities });
+const member = (name: string, abilities: string[] = [], classId = NEUTRAL_REAVER): AdventurerConfig => ({ name, classId, raceId: 'race.human', abilities });
 
 function setup(party: AdventurerConfig[], seed = 1): { state: RunState; heroes: AiActor[] } {
   const state = createRun({ party, floorText: HALL, depth: 1, monsters: false }, seed);

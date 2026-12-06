@@ -272,6 +272,7 @@ export function buildHeadlessConfig(options: HeadlessOptions = {}, seed = 0): Ru
     contracts: [...contracts],
     ...(setup.tactics === undefined ? {} : { tactics: setup.tactics }),
     ...(setup.habitSlots === undefined ? {} : { habitSlots: setup.habitSlots }),
+    ...(options.tactics === 'none' ? { noFitBonus: true } : {}),
     ...(options.depth === undefined ? {} : { depth: options.depth }),
     ...(options.omens === undefined || options.omens.length === 0 ? {} : { omens: options.omens.map((o) => ({ ...o })) }),
     ...(partyBundles.length === 0 ? {} : { partyBundles }),

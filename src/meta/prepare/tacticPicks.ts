@@ -6,8 +6,8 @@
  * and races) and that node isn't owned. The Library (ETH-163) locks options by granting
  * `{ kind: 'unlock', id: 'tactic.*' }`; until then nothing is locked.
  */
-import { TACTICS } from '../../content';
-import type { AdventurerPicks, TacticAxis, TacticDef } from '../../content';
+import { tacticFitProblem, TACTICS } from '../../content';
+import type { AdventurerPicks, TacticAxis, TacticDef, TacticWielder } from '../../content';
 import type { Profile } from '../profile';
 import { isAvailable } from './available';
 import { habitSlotsOf } from './habits';
@@ -30,21 +30,27 @@ export function availableTactics(profile: Profile, axis: TacticAxis): TacticDef[
  * option on the wrong axis, unknown or locked is dropped (the class's default applies in its
  * place), habits are kept in order while they are playable, free of exclusive pairs and within
  * the profile's habit slots. Returns `undefined` when nothing is left, so a config with no picks
- * stays exactly as it was.
+ * stays exactly as it was. With `who` (the adventurer's class and talents, ETH-038), an option they can't
+ * take (class-only, or gated by a talent they lack) is dropped the same way.
  */
-export function playablePicks(profile: Profile, picks: Partial<AdventurerPicks> | undefined): Partial<AdventurerPicks> | undefined {
+export function playablePicks(
+  profile: Profile,
+  picks: Partial<AdventurerPicks> | undefined,
+  who?: TacticWielder,
+): Partial<AdventurerPicks> | undefined {
+  const fits = (id: string) => who === undefined || tacticFitProblem(TACTICS.get(id), who) === null;
   if (picks === undefined) return undefined;
   const out: { role?: string; range?: string; focus?: string; habits?: string[] } = {};
   for (const axis of SINGLE_PICK_AXES) {
     const id = picks[axis];
-    if (id !== undefined && TACTICS.has(id) && TACTICS.get(id).axis === axis && isTacticAvailable(profile, id)) out[axis] = id;
+    if (id !== undefined && TACTICS.has(id) && TACTICS.get(id).axis === axis && isTacticAvailable(profile, id) && fits(id)) out[axis] = id;
   }
   if (picks.habits !== undefined) {
     const slots = habitSlotsOf(profile);
     const habits: string[] = [];
     for (const id of picks.habits) {
       if (habits.length >= slots || habits.includes(id)) continue;
-      if (!TACTICS.has(id) || TACTICS.get(id).axis !== 'habit' || !isTacticAvailable(profile, id)) continue;
+      if (!TACTICS.has(id) || TACTICS.get(id).axis !== 'habit' || !isTacticAvailable(profile, id) || !fits(id)) continue;
       if ((TACTICS.get(id).exclusiveWith ?? []).some((other) => habits.includes(other))) continue;
       habits.push(id);
     }

@@ -5,12 +5,18 @@
  * switches tactics on its own.
  */
 import { describe, expect, it } from 'vitest';
+import { NEUTRAL_REAVER } from '../setup/neutralClass';
 import { FOCUS_STRONGEST, HABIT_QUICK_TO_QUAFF, HABIT_TREASURE_HUNTER, ROLE_DAMAGE, ROLE_HEALER, STANCE_FALL_BACK } from '../../src/content';
 import { checkInvariants, chooseRule, createRun, defaultPicks, deserialize, getEntity, moveEntity, placeItem, serialize, spawnMonster, step, waitDecide } from '../../src/sim';
 import type { ActorEntity, AdventurerConfig, AiActor, TacticPicks, Command, EntityId, RunState, SimEvent } from '../../src/sim';
 
-const HERO: AdventurerConfig = { name: 'Brannoc', classId: 'class.reaver', raceId: 'race.human' };
-const ALLY: AdventurerConfig = { name: 'Mira', classId: 'class.outrider', raceId: 'race.human' };
+const HERO: AdventurerConfig = { name: 'Brannoc', classId: NEUTRAL_REAVER, raceId: 'race.human' };
+const ALLY: AdventurerConfig = {
+  name: 'Mira',
+  classId: 'class.outrider',
+  raceId: 'race.human',
+  tactics: { role: 'tactic.damage', range: 'tactic.front_line', focus: 'tactic.weakest', habits: [] },
+};
 const DRAUGHT = 'item.mending_draught';
 const WALL = '#'.repeat(40);
 // Long enough that most of it is unexplored, so the baseline explores rather than turns back.
@@ -172,7 +178,7 @@ describe('setTactics checking', () => {
     const events = step(state, [make(hero)]);
     expect(rejected(events)).toHaveLength(1);
     expect(events.filter((e) => e.type === 'tacticsSet')).toEqual([]);
-    expect(hero.ai.tactics).toEqual(defaultPicks('class.reaver'));
+    expect(hero.ai.tactics).toEqual(defaultPicks(NEUTRAL_REAVER));
     expect(hero.ai.rules).toEqual([]);
     // No rule list was touched anywhere.
     for (const id of state.party) expect((getEntity(state, id) as AiActor).ai.rules).toEqual([]);

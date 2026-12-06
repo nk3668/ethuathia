@@ -20,6 +20,7 @@ import type { EntityId, RunConfig, RunState } from '../state';
 import { getAttributes, PROVIDER_ATTRIBUTES } from './attributes';
 import type { AttributeResult } from './attributes';
 import { attachBundle } from './bundles';
+import { SOURCE_FIT } from './fit';
 import { PROVIDER_MASTERY_OVERFLOW, SOURCE_TALENTS } from './talents';
 import { fireTrigger } from './effects';
 import { bundleOf, fillVitals, getStats, hasBundle, statValue } from './getStat';
@@ -514,7 +515,7 @@ export const STATS_DOMAIN: SimDomain<StatsTypes> = {
   init: initStats,
   snapshot: statsSnapshot,
   statProviders: [PROVIDER_BASE, PROVIDER_CLASS_RACE, PROVIDER_ATTRIBUTES, PROVIDER_MASTERY_OVERFLOW],
-  bundleSources: [SOURCE_ATTACHED, SOURCE_STATUSES, SOURCE_RUN, SOURCE_TALENTS],
+  bundleSources: [SOURCE_ATTACHED, SOURCE_STATUSES, SOURCE_RUN, SOURCE_TALENTS, SOURCE_FIT],
   conditions: [COND_RUN_FLAG],
   triggers: [TRIGGER_TURN_START, TRIGGER_TURN_END],
   turnStart: statsTurnStart,

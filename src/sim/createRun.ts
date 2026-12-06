@@ -72,7 +72,7 @@ function startingTalents(member: AdventurerConfig): { talents?: Record<string, n
  */
 function startingAi(member: AdventurerConfig, config: RunConfig) {
   const picks = startingPicks(member.classId, config.tactics, member.tactics);
-  const problems = tacticPickProblems(picks, config.habitSlots);
+  const problems = tacticPickProblems(picks, config.habitSlots, { classId: member.classId, talents: member.talents ?? {} });
   if (problems.length > 0) throw new Error(`Adventurer "${member.name}" has invalid tactics: ${problems.join('; ')}`);
   const ai = newAiPart();
   applyTactics(ai, picks);
