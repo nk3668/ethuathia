@@ -32,6 +32,7 @@ export function spendStepProblem(
   def: TalentDef,
   byId: ReadonlyMap<string, TalentDef>,
 ): string | null {
+  if (def.locked !== undefined) return `${def.name} is locked: ${def.locked}`;
   const rank = build[def.id] ?? 0;
   const max = talentMaxRank(def);
   if (rank >= max) return `${def.name} is already at max rank (${max}).`;
@@ -141,12 +142,21 @@ export function checkTalentNodes(defs: readonly TalentDef[]): string[] {
       if (grant.radiusByRank !== undefined && grant.radiusByRank.length !== max) {
         problems.push(`${label(def)}: grants[${i}].radiusByRank length ${grant.radiusByRank.length} must match maxRank ${max}`);
       }
+      if (grant.cooldownByRank !== undefined && grant.cooldownByRank.length !== max) {
+        problems.push(`${label(def)}: grants[${i}].cooldownByRank length ${grant.cooldownByRank.length} must match maxRank ${max}`);
+      }
       if (grant.effectTurnsByRank !== undefined && grant.effectTurnsByRank.length !== max) {
         problems.push(`${label(def)}: grants[${i}].effectTurnsByRank length ${grant.effectTurnsByRank.length} must match maxRank ${max}`);
       }
       for (const abId of grant.abilities) {
         if (!ABILITIES.has(abId)) continue;
         const ab = ABILITIES.get(abId);
+        for (const st of grant.potencyStatuses ?? []) {
+          const applies = (kind: { kind: string; status?: string }) => kind.kind === 'applyStatus' && kind.status === st;
+          if (!ab.effects.some((e) => applies(e.effect) || (e.effect.kind === 'createZone' && e.effect.effects.some(applies)))) {
+            problems.push(`${label(def)}: grants[${i}].potencyStatuses names "${st}", which "${abId}" does not apply`);
+          }
+        }
         if ((grant.strikeDamageAdd !== undefined || grant.strikeDamagePct !== undefined || grant.strikeAccuracyAdd !== undefined || grant.strikeAccuracyPct !== undefined) && ab.strike === undefined) {
           problems.push(`${label(def)}: grants[${i}] strike modifier targets "${abId}", which has no strike`);
         }

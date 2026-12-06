@@ -17,6 +17,7 @@ import type { AbilityTag } from './abilityTags';
 import { ATTRIBUTE_IDS } from './attributes';
 import type { AttributeId } from './attributes';
 import { effectRefs, effectSchema, MAX_ZONE_RADIUS } from './bundles';
+import { STATUSES } from './statuses';
 import type { Effect } from './bundles';
 import type { ContentKind } from './kind';
 import { defShape, idSchema, positiveInt } from './schema';
@@ -30,7 +31,7 @@ export const ABILITY_TRIGGERS = ['kill', 'allyWouldFall', 'selfWouldFall'] as co
 export type AbilityTrigger = (typeof ABILITY_TRIGGERS)[number];
 
 /** How candidate targets are ordered before the actor's focus (enemies) or lowest HP (allies). */
-export const ABILITY_PREFERENCES = ['lowestHp', 'caster', 'hitsAlly', 'strongest', 'nearest'] as const;
+export const ABILITY_PREFERENCES = ['lowestHp', 'caster', 'hitsAlly', 'strongest', 'nearest', 'engaged'] as const;
 export type AbilityPreference = (typeof ABILITY_PREFERENCES)[number];
 
 /** Caps that keep content sane. */
@@ -85,7 +86,17 @@ export type Clause =
   | { readonly kind: 'isSelf' }
   | { readonly kind: 'hitsAlly'; readonly allyBelow?: number; readonly atLeast?: number }
   | { readonly kind: 'armorAtLeast'; readonly armor: number; readonly atLeast?: number }
-  | { readonly kind: 'allyBeingHit'; readonly percent?: number; readonly atLeast?: number };
+  | { readonly kind: 'allyBeingHit'; readonly percent?: number; readonly atLeast?: number }
+  /** The caster's own MP is below this share of its maximum (ETH-203). */
+  | { readonly kind: 'selfMpBelow'; readonly percent: number }
+  /** Members of the affected set that have any of these statuses (ETH-203). */
+  | { readonly kind: 'hasStatus'; readonly statuses: readonly string[]; readonly atLeast?: number }
+  /** Members of the affected set that are being hit: a foe next to them, or one that just struck their tile (ETH-203). */
+  | { readonly kind: 'engaged'; readonly atLeast?: number }
+  /** Running ability cooldowns on the affected set, not counting the casting ability (ETH-203). */
+  | { readonly kind: 'abilitiesRecovering'; readonly atLeast: number }
+  /** Allies in sight other than the caster that are below this share of their max HP (ETH-203). */
+  | { readonly kind: 'partyHpBelow'; readonly percent: number; readonly atLeast?: number };
 
 export type ClauseKind = Clause['kind'];
 
@@ -140,20 +151,26 @@ const clauseSchema: z.ZodType<Clause> = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('hitsAlly'), allyBelow: percent.optional(), atLeast: maybeCount }),
   z.strictObject({ kind: z.literal('armorAtLeast'), armor: count, atLeast: maybeCount }),
   z.strictObject({ kind: z.literal('allyBeingHit'), percent: percent.optional(), atLeast: maybeCount }),
+  z.strictObject({ kind: z.literal('selfMpBelow'), percent }),
+  z.strictObject({ kind: z.literal('hasStatus'), statuses: z.array(z.string().min(1)).min(1, 'must name at least one status'), atLeast: maybeCount }),
+  z.strictObject({ kind: z.literal('engaged'), atLeast: maybeCount }),
+  z.strictObject({ kind: z.literal('abilitiesRecovering'), atLeast: count }),
+  z.strictObject({ kind: z.literal('partyHpBelow'), percent, atLeast: maybeCount }),
 ]);
 
 const finite = z.number().refine(Number.isFinite, 'must be a finite number');
 
+/** The schema of an `AbilityScale` (also used by talent `addEffects`). */
+export const abilityScaleSchema: z.ZodType<AbilityScale> = z.strictObject({
+  from: z.enum([...ATTRIBUTE_IDS, 'level', 'maxHp']),
+  per: finite.refine((n) => n > 0, 'must be above 0'),
+  into: z.enum(['amount', 'turns', 'potency']).optional(),
+  round: z.enum(['floor', 'round']).optional(),
+});
+
 const abilityEffectSchema: z.ZodType<AbilityEffect> = z.strictObject({
   effect: effectSchema,
-  scale: z
-    .strictObject({
-      from: z.enum([...ATTRIBUTE_IDS, 'level', 'maxHp']),
-      per: finite.refine((n) => n > 0, 'must be above 0'),
-      into: z.enum(['amount', 'turns', 'potency']).optional(),
-      round: z.enum(['floor', 'round']).optional(),
-    })
-    .optional(),
+  scale: abilityScaleSchema.optional(),
   spread: positiveInt.optional(),
   when: z.enum(['always', 'hit']).optional(),
   fromAbility: idSchema('ability').optional(),
@@ -244,7 +261,13 @@ export const ABILITY_KIND: ContentKind<AbilityDef> = {
     ...effectRefs('effects', def.effects.map((e) => e.effect)).map((r) => ({ ...r, path: r.path.replace(/^effects\[(\d+)\]/, 'effects[$1].effect') })),
     ...def.effects.flatMap((e, i) => (e.fromAbility === undefined ? [] : [{ path: `effects[${i}].fromAbility`, kind: 'ability' as const, id: e.fromAbility }])),
     ...(def.useWhen ?? []).flatMap((group, g) =>
-      group.flatMap((c, i) => (c.kind === 'lacksStatus' ? [{ path: `useWhen[${g}][${i}].status`, kind: 'status', id: c.status }] : [])),
+      group.flatMap((c, i) =>
+        c.kind === 'lacksStatus'
+          ? [{ path: `useWhen[${g}][${i}].status`, kind: 'status', id: c.status }]
+          : c.kind === 'hasStatus'
+            ? c.statuses.map((id, j) => ({ path: `useWhen[${g}][${i}].statuses[${j}]`, kind: 'status', id }))
+            : [],
+      ),
     ),
   ],
   check: (defs) => defs.flatMap((d) => abilityProblems(d).map((p) => `ability "${d.id}": ${p}`)),
@@ -273,6 +296,7 @@ export function scaleText(scale: AbilityScale): string {
   return `plus ${share === '' ? '' : `${share} `}${what}`;
 }
 
+const statusLabel = (id: string): string => (STATUSES.has(id) ? STATUSES.get(id).name : id);
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 const atLeastText = (n: number | undefined) => (n === undefined || n <= 1 ? '' : `${n} or more `);
 
@@ -294,7 +318,7 @@ export function clauseText(c: Clause): string {
     case 'hpBelow':
       return `${atLeastText(c.atLeast)}${plural(c.atLeast ?? 1, 'target is', 'targets are')} below ${c.percent}% HP`;
     case 'lacksStatus':
-      return `${atLeastText(c.atLeast)}${plural(c.atLeast ?? 1, 'target lacks', 'targets lack')} ${c.status}`;
+      return `${atLeastText(c.atLeast)}${plural(c.atLeast ?? 1, 'target lacks', 'targets lack')} ${statusLabel(c.status)}`;
     case 'statusWouldLand':
       return `${atLeastText(c.atLeast)}${plural(c.atLeast ?? 1, 'target is', 'targets are')} not already affected or immune`;
     case 'isCaster':
@@ -307,6 +331,16 @@ export function clauseText(c: Clause): string {
       return `${atLeastText(c.atLeast)}${plural(c.atLeast ?? 1, 'target has', 'targets have')} ${c.armor} or more armor`;
     case 'allyBeingHit':
       return `${atLeastText(c.atLeast)}${plural(c.atLeast ?? 1, 'ally is', 'allies are')}${c.percent === undefined ? '' : ` below ${c.percent}% HP and`} being hit by an adjacent foe`;
+    case 'selfMpBelow':
+      return `own MP is below ${c.percent}% of its maximum`;
+    case 'hasStatus':
+      return `${atLeastText(c.atLeast)}${plural(c.atLeast ?? 1, 'target has', 'targets have')} ${c.statuses.map(statusLabel).join(', ').replace(/, ([^,]*)$/, ' or $1')}`;
+    case 'engaged':
+      return `${atLeastText(c.atLeast)}${plural(c.atLeast ?? 1, 'target is', 'targets are')} being hit`;
+    case 'abilitiesRecovering':
+      return `${c.atLeast} or more abilities are recovering (not counting this one)`;
+    case 'partyHpBelow':
+      return `${atLeastText(c.atLeast) || 'an '}${plural(c.atLeast ?? 1, 'ally', 'allies')} in sight (not the user) ${plural(c.atLeast ?? 1, 'is', 'are')} below ${c.percent}% HP`;
   }
 }
 

@@ -120,3 +120,40 @@ export const ABILITY_MENDING_CIRCLE: AbilityDef = defineAbility({
   effects: [{ effect: { kind: 'heal', amount: 3, to: 'other' }, scale: { from: 'wits', per: 1 / 3 } }],
   useWhen: [[{ kind: 'hpBelow', percent: 70, atLeast: 2 }]],
 });
+
+/** Runeward: a self-cast damage-absorbing ward. 4 + a quarter of Wits, 7 at Wits 12. */
+export const ABILITY_RUNIC_WARD: AbilityDef = defineAbility({
+  id: 'ability.runic_ward',
+  name: 'Runic Ward',
+  description:
+    'Traces a pale sigil in the air around the caster, granting Warded for 6 turns to absorb 4 plus a quarter of Wits in incoming damage. ' +
+    'Used when not already Warded and either a foe is within 2 tiles or the caster is below 65% HP with a foe in sight.',
+  hint: 'Draws a quiet shell of etched force before the blade falls.',
+  tags: [],
+  abilityTags: ['buff'],
+  target: 'self',
+  cooldown: 12,
+  mp: 3,
+  effects: [{ effect: { kind: 'ward', amount: 4, turns: 6, to: 'self' }, scale: { from: 'wits', per: 0.25 } }],
+  useWhen: [
+    [{ kind: 'foesNear', within: 2, atLeast: 1 }, { kind: 'lacksStatus', status: 'status.warded' }],
+    [{ kind: 'selfHpBelow', percent: 65 }, { kind: 'foesInSight', atLeast: 1 }, { kind: 'lacksStatus', status: 'status.warded' }],
+  ],
+});
+
+/** Runeward: a self-heal drawn from its own reserve. 3 + a quarter of Wits, 6 at Wits 12. */
+export const ABILITY_SIPHON_MEND: AbilityDef = defineAbility({
+  id: 'ability.siphon_mend',
+  name: 'Siphon Mend',
+  description:
+    'Pulls loose warmth back through the ward-marks to knit the caster’s own wounds for 3 plus a quarter of Wits. ' +
+    'Used when below 45% HP with a foe within 2 tiles, or below 30% HP at any time.',
+  hint: 'Calls the spent spark back inward to close the cut.',
+  tags: [],
+  abilityTags: ['heal'],
+  target: 'self',
+  cooldown: 22,
+  mp: 3,
+  effects: [{ effect: { kind: 'heal', amount: 3, to: 'self' }, scale: { from: 'wits', per: 0.25 } }],
+  useWhen: [[{ kind: 'selfHpBelow', percent: 45 }, { kind: 'foesNear', within: 2, atLeast: 1 }], [{ kind: 'selfHpBelow', percent: 30 }]],
+});

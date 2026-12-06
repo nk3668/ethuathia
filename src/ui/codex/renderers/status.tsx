@@ -44,6 +44,12 @@ export function effectText(effect: Effect): string {
       return `grants Warded (${effect.amount} shield for ${effect.turns} turns)`;
     case 'removeStatus':
       return removalText(effect);
+    case 'revealStairs':
+      return 'shows where the stairs down are';
+    case 'restoreMp':
+      return `recovers ${effect.amount} MP`;
+    case 'cutCooldowns':
+      return `takes ${effect.turns} turns off every other running ability cooldown`;
     case 'createZone': {
       const who = effect.affects === 'both' ? 'everyone' : effect.affects;
       const body = effect.effects.map(effectText).join(', ');
@@ -62,6 +68,7 @@ const TRIGGER_WORDS: Readonly<Record<string, string>> = {
   'trigger.turn_end': 'at turn end',
   'trigger.hit': 'on a hit',
   'trigger.struck': 'when struck',
+  'trigger.floor_entered': 'on arriving on a floor',
 };
 
 /** A bundle in words: "Speed ×1.5", "Sight −3", "each turn: heals 1 HP". Also used by the template renderer. */

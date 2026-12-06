@@ -22,6 +22,7 @@ import {
   fireTrigger,
   getEntity,
   getStat,
+  knownStairs,
   newStatsPart,
   removeStatus,
   roundedText,
@@ -193,6 +194,7 @@ describe('getStat', () => {
       'stats.class_race',
       'stats.attributes',
       'stats.mastery_overflow',
+      'stats.trailwise',
       'combat.overlay',
     ]);
     expect(BUNDLE_SOURCES.map((s) => s.id)).toEqual([
@@ -477,6 +479,23 @@ describe('exhaustive Effect potency contract (ETH-131)', () => {
         ]);
       }
     },
+    restoreMp: () => {
+      for (const [potency, expected] of [[0.5, 3], [1, 6], [1.5, 9]] as const) {
+        const { state, hero, emit } = setup();
+        if (hero.stats !== undefined) hero.stats.base.mp = 20;
+        hero.actor.mp = 0;
+        runEffect({ state, emit, self: hero.id, source: 'test', potency }, { kind: 'restoreMp', amount: 6 });
+        expect(hero.actor.mp, `restoreMp @ ${potency}`).toBe(expected);
+      }
+    },
+    cutCooldowns: () => {
+      for (const [potency, expected] of [[0.5, 7], [1, 4], [1.5, 1]] as const) {
+        const { state, hero, emit } = setup();
+        hero.actor.cooldowns = { 'ability.other': 10, 'ability.test': 10 };
+        runEffect({ state, emit, self: hero.id, source: 'ability.test', potency }, { kind: 'cutCooldowns', turns: 6 });
+        expect(hero.actor.cooldowns, `cutCooldowns @ ${potency}`).toEqual({ 'ability.other': expected, 'ability.test': 10 });
+      }
+    },
     removeStatus: () => {
       for (const potency of [0.5, 1, 1.5]) {
         const { state, hero, emit } = setup();
@@ -484,6 +503,15 @@ describe('exhaustive Effect potency contract (ETH-131)', () => {
         applyStatus(state, hero, 'status.hasted', 5, emit);
         runEffect({ state, emit, self: hero.id, source: 'test', potency }, { kind: 'removeStatus', which: 'harmful' });
         expect(hero.stats?.statuses.map((s) => s.status), `removeStatus @ ${potency}`).toEqual(['status.hasted']);
+      }
+    },
+    revealStairs: () => {
+      // The stairs down are shown at any potency, and nothing else on the floor is.
+      for (const potency of [0.5, 1, 1.5]) {
+        const state = createRun({ party: [{ name: 'Rid', classId: 'class.outrider', raceId: 'race.human' }], depth: 2, floorTexts: [['#########', '#@.+...>#', '#########'], ['#####', '#<.>#', '#####']] }, 1);
+        const hero = getEntity(state, state.party[0] as EntityId) as ActorEntity;
+        runEffect({ state, emit: () => undefined, self: hero.id, source: 'test', potency }, { kind: 'revealStairs' });
+        expect(knownStairs(state, 'd1', 'down'), `revealStairs @ ${potency}`).toEqual({ x: 7, y: 1 });
       }
     },
     createZone: () => {

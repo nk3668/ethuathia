@@ -4,9 +4,10 @@
  * for the AI trace ("3 targets are below 70% HP"). Nothing here changes the state.
  */
 import { STATUSES } from '../../content';
-import type { AbilityDef, Clause } from '../../content';
+import type { AbilityDef, AbilityEffect, Clause } from '../../content';
 import type { DecisionCache } from '../ai/types';
-import { enemyKind, isHittingAlly } from '../combat/focus';
+import { enemyHits, enemyKind, isHittingAlly } from '../combat/focus';
+import { visibleAllies } from '../combat/roles';
 import { distance, hpPercent, visibleEnemies } from '../combat/rules';
 import type { ActorEntity, Entity, RunState } from '../state';
 import { statValue } from '../stats/getStat';
@@ -38,8 +39,8 @@ export function statusWouldLand(target: Entity, status: string): boolean {
   return !(STATUSES.get(status).blockedBy ?? []).some((b) => has(target, b));
 }
 
-function landing(def: AbilityDef, target: Entity): boolean {
-  return def.effects.some(
+function landing(def: AbilityDef, target: Entity, extra: readonly AbilityEffect[] = []): boolean {
+  return [...def.effects, ...extra].some(
     (e) =>
       (e.effect.kind === 'applyStatus' && e.effect.to !== 'self' && statusWouldLand(target, e.effect.status)) ||
       (e.effect.kind === 'createZone' &&
@@ -87,7 +88,7 @@ export function judgeClause(ctx: UseCtx, c: Clause): Judged {
     case 'lacksStatus':
       return of((e) => !has(e, c.status), c.atLeast, `without ${STATUSES.has(c.status) ? STATUSES.get(c.status).name : c.status}`);
     case 'statusWouldLand':
-      return of((e) => landing(def, e), c.atLeast, 'not yet affected');
+      return of((e) => landing(def, e, res.extraEffects), c.atLeast, 'not yet affected');
     case 'isCaster':
       return of((e) => enemyKind(e).caster, c.atLeast, 'casters');
     case 'isSelf':
@@ -103,6 +104,25 @@ export function judgeClause(ctx: UseCtx, c: Clause): Judged {
         c.atLeast,
         c.percent === undefined ? 'being hit' : `below ${c.percent}% HP and being hit`,
       );
+    }
+    case 'selfMpBelow': {
+      const max = Math.max(1, statValue(state, caster, 'mp'));
+      const pct = (caster.actor.mp / max) * 100;
+      return pct < c.percent ? { ok: true, detail: `own MP at ${Math.round(pct)}%` } : NO;
+    }
+    case 'hasStatus':
+      return of((e) => c.statuses.some((s) => has(e, s)), c.atLeast, 'with a status to strip');
+    case 'engaged': {
+      const foes = visibleEnemies(state, caster, ctx.cache);
+      return of((e) => foes.some((foe) => enemyHits(foe, e)), c.atLeast, 'being hit');
+    }
+    case 'abilitiesRecovering': {
+      const n = affected.reduce((sum, e) => sum + Object.keys(e.actor.cooldowns ?? {}).filter((id) => id !== def.id).length, 0);
+      return n >= c.atLeast ? { ok: true, detail: `${n} abilities recovering` } : NO;
+    }
+    case 'partyHpBelow': {
+      const n = visibleAllies(state, caster, ctx.cache).filter((a) => hpPercent(state, a) < c.percent).length;
+      return n >= (c.atLeast ?? 1) ? { ok: true, detail: `${n} ${n === 1 ? 'ally' : 'allies'} below ${c.percent}% HP` } : NO;
     }
   }
 }
@@ -149,6 +169,11 @@ export function canEverPassUseWhen(ctx: Omit<UseCtx, 'affected'>, pool: readonly
         case 'hitsAlly':
         case 'armorAtLeast':
         case 'allyBeingHit':
+        case 'selfMpBelow':
+        case 'hasStatus':
+        case 'engaged':
+        case 'abilitiesRecovering':
+        case 'partyHpBelow':
           clauseOk = judgeClause(fullCtx, clause).ok;
           break;
         case 'isSelf':

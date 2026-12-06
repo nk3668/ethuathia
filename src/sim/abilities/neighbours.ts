@@ -11,8 +11,8 @@ import type { ActorEntity, RunState } from '../state';
 import { silencingStatus } from '../stats/statuses';
 
 /** How far the wielded ranged weapon shoots, or 0 with none. */
-export function weaponRangeOf(actor: ActorEntity): number {
-  return shotRange(actor);
+export function weaponRangeOf(state: RunState, actor: ActorEntity): number {
+  return shotRange(state, actor);
 }
 
 /** The status id that keeps `actor` from using abilities, or `null`. */

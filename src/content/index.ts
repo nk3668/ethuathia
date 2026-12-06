@@ -6,7 +6,7 @@ export * from './abilityTags';
 export * from './abilities';
 export * from './classAbilities';
 export * from './attributes';
-export { CLASS_KIND, classTactics, CLASS_LOREKEEPER, CLASS_OUTRIDER, CLASS_REAVER, CLASS_VANGUARD, CLASSES, defineClass, expectedGrowth, kitPieceIds, MAX_GROWTH_RATE, proficiencyProblems, smithyKitProblems, suppliesProblems, untrainedLootProblems } from './classes';
+export { CLASS_KIND, classTactics, CLASS_LOREKEEPER, CLASS_OUTRIDER, CLASS_REAVER, CLASS_RUNEWARD, CLASS_VANGUARD, CLASSES, defineClass, expectedGrowth, kitPieceIds, MAX_GROWTH_RATE, proficiencyProblems, smithyKitProblems, suppliesProblems, untrainedLootProblems } from './classes';
 export type { AttributeGrowth, ClassDef, GrowthRoll } from './classes';
 export {
   CORPSE_DECAY_TURNS,
@@ -62,8 +62,19 @@ export * from './talents';
 export * from './talentChecks';
 export * from './talentBuild';
 export * from './talentRoll';
+export * from './outriderAbilities';
+export * from './outriderMarksman';
+export * from './outriderPathfinder';
+export * from './outriderSkirmisher';
+export * from './lorekeeperAbilities';
+export * from './lorekeeperHexcraft';
+export * from './lorekeeperInsight';
+export * from './lorekeeperMending';
+export * from './lorekeeperStatuses';
 export * from './vanguardAbilities';
 export * from './vanguardTalents';
+export * from './runewardAbilities';
+export * from './runewardTalents';
 export * from './stances';
 export * from './loadouts';
 export * from './upgrades';

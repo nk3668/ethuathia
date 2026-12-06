@@ -121,6 +121,14 @@ describe('talent content kinds and Vanguard trees (ETH-088, ETH-200)', () => {
       grants: [{ kind: 'abilityMod', abilities: ['ability.vanguard_taunt'], radiusByRank: [1] }],
     });
     expect(checkTalents([badLen])).toContainEqual(expect.stringMatching(/radiusByRank length 1 must match maxRank 2/));
+
+    const badCooldown = sampleTalent({
+      id: 'talent.bad_cooldown_len',
+      kind: 'upgrade',
+      maxRank: 3,
+      grants: [{ kind: 'abilityMod', abilities: ['ability.vanguard_shield_slam'], cooldownByRank: [0, -2] }],
+    });
+    expect(checkTalents([badCooldown])).toContainEqual(expect.stringMatching(/cooldownByRank length 2 must match maxRank 3/));
   });
 
   it('enforces spend/remove row gates and pick-one rules', () => {

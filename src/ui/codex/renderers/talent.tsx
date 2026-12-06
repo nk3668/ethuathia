@@ -2,7 +2,7 @@
 import { ABILITIES, CLASSES, STATUSES, TACTICS, TALENT_TREES, TALENTS, talentMaxRank, talentRowGate } from '../../../content';
 import type { AbilityModGrant, StatusModGrant, TalentDef, TalentGrant, TalentNodeKind } from '../../../content';
 import { defineCodexRenderer } from '../types';
-import { bundleText, changeText } from './status';
+import { bundleText, changeText, effectText } from './status';
 
 const KIND_LABEL: Readonly<Record<TalentNodeKind, string>> = {
   ability: 'Ability',
@@ -21,6 +21,7 @@ function abilityModText(grant: AbilityModGrant): string {
   if (grant.rangeAdd !== undefined) parts.push(`Range ${signed(grant.rangeAdd)}`);
   if (grant.radiusAdd !== undefined) parts.push(`Radius ${signed(grant.radiusAdd)}`);
   if (grant.radiusByRank !== undefined) parts.push(`Radius [${grant.radiusByRank.map((n) => signed(n)).join(' / ')}]`);
+  if (grant.cooldownByRank !== undefined) parts.push(`Cooldown [${grant.cooldownByRank.map((n) => signed(n)).join(' / ')}]`);
   if (grant.cooldownAdd !== undefined) parts.push(`Cooldown ${signed(grant.cooldownAdd)}`);
   if (grant.cooldownPct !== undefined) parts.push(`Cooldown ${signed(grant.cooldownPct, '%')}`);
   if (grant.mpAdd !== undefined) parts.push(`MP ${signed(grant.mpAdd)}`);
@@ -32,11 +33,16 @@ function abilityModText(grant: AbilityModGrant): string {
   if (grant.effectAmountPct !== undefined) parts.push(`Effect ${signed(grant.effectAmountPct, '%')}`);
   if (grant.effectTurnsAdd !== undefined) parts.push(`Duration ${signed(grant.effectTurnsAdd, ' turns')}`);
   if (grant.effectTurnsByRank !== undefined) parts.push(`Duration [${grant.effectTurnsByRank.map((n) => signed(n, 't')).join(' / ')}]`);
-  if (grant.statusPotencyAdd !== undefined) parts.push(`Potency ${signed(grant.statusPotencyAdd)}`);
+  if (grant.statusPotencyAdd !== undefined) parts.push(
+      grant.potencyStatuses === undefined
+        ? `Potency ${signed(grant.statusPotencyAdd)}`
+        : `${grant.potencyStatuses.map((id) => (STATUSES.has(id) ? STATUSES.get(id).name : id)).join(' / ')} potency ${signed(grant.statusPotencyAdd)}`,
+    );
   if (grant.cutOnKill !== undefined) parts.push(`Each kill takes ${grant.cutOnKill} off the cooldown`);
   if (grant.allySplashRadius !== undefined && grant.allySplashPct !== undefined) {
     parts.push(`Also heals allies within ${grant.allySplashRadius} for ${grant.allySplashPct}%`);
   }
+  for (const add of grant.addEffects ?? []) parts.push(`Also ${effectText(add.effect)}${add.perRank === true ? ' (turns per rank)' : ''}`);
   return `${targets}: ${parts.join(', ')}`;
 }
 
@@ -66,6 +72,8 @@ export function grantText(grant: TalentGrant): string {
     }
     case 'statusMod':
       return statusModText(grant);
+    case 'provider':
+      return grant.text;
     case 'abilityMod':
       return abilityModText(grant);
   }
@@ -115,7 +123,8 @@ export default defineCodexRenderer({
         ? []
         : [{ label: 'Requires', value: reqs.map((id) => (TALENTS.has(id) ? TALENTS.get(id).name : id)).join(', '), hint: 'Prerequisite talents needed first.', key: true }]),
       ...(peers === undefined ? [] : [{ label: 'Pick one with', value: peers, hint: 'Only one talent in a pick-one group can be active at a time.', key: true }]),
-      { label: 'Effect per rank', value: def.grants.map(grantText).join('; '), hint: 'Ranked talents apply each grant once per rank spent.', key: true },
+      ...(def.locked === undefined ? [] : [{ label: 'Locked', value: def.locked, hint: 'This node is in the tree but cannot be bought yet.', key: true }]),
+      { label: 'Effect per rank', value: def.grants.length === 0 ? 'Nothing yet.' : def.grants.map(grantText).join('; '), hint: 'Ranked talents apply each grant once per rank spent.', key: true },
     ];
   },
 });

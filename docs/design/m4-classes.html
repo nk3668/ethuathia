@@ -127,7 +127,7 @@ td.code { white-space: nowrap; font: 12px var(--mono); color: var(--muted); }
     <h1>M4 classes: abilities, statuses and every class's talent trees</h1>
     <p class="lede">Stage 1 (abilities, statuses, talent rules and the Vanguard's trees) was reviewed by Nate on 2026-12-04, and his answers are under Decided. Stage 2 (the Outrider, Reaver, Lorekeeper and Mistcaller trees, written against the ability engine and statuses as built in ETH-037 and ETH-199) was reviewed by Nate on 2026-12-05; his answers are at the top. It is the design input for ETH-201 to ETH-204, ETH-173, ETH-198 and ETH-217 (talent builds for recruits). Every number is a first draft for the M4 capstone (ETH-146) to tune.</p>
     <nav class="links" aria-label="Sections">
-      <a href="#stage2">Stage 2 decisions</a><a href="#tree-outrider">Outrider trees</a><a href="#tree-reaver">Reaver trees</a><a href="#tree-lorekeeper">Lorekeeper trees</a><a href="#tree-mistcaller">Mistcaller trees</a><a href="#mechanics">New mechanics</a><a href="#decide">Stage 1 decisions</a><a href="#starting">Starting abilities</a><a href="#ranged">Ranged weapons</a><a href="#rules">Ability rules</a><a href="#statuses">Statuses</a><a href="#talents">Talent rules</a><a href="#vanguard">Vanguard trees</a>
+      <a href="#stage2">Stage 2 decisions</a><a href="#tree-outrider">Outrider trees</a><a href="#tree-reaver">Reaver trees</a><a href="#tree-lorekeeper">Lorekeeper trees</a><a href="#tree-mistcaller">Mistcaller trees</a><a href="#tree-runeward">Runeward trees</a><a href="#mechanics">New mechanics</a><a href="#decide">Stage 1 decisions</a><a href="#starting">Starting abilities</a><a href="#ranged">Ranged weapons</a><a href="#rules">Ability rules</a><a href="#statuses">Statuses</a><a href="#talents">Talent rules</a><a href="#vanguard">Vanguard trees</a>
     </nav>
   </header>
 
@@ -281,6 +281,14 @@ const CLASSES = [
       eff: 'Fire for 2–4 + a quarter of Wits.',
       when: 'a foe in range, keeping enough MP back for one Spring Rain' },
   ]},
+  { name: 'Runeward', note: 'Arrives with ETH-221 · Aegis · Front line · Protect allies', abilities: [
+    { name: 'Runic Ward', tags: ['buff'], target: 'self', range: '—', cd: 12, mp: 3,
+      eff: 'Weaves a Ward absorbing 4 + a quarter of Wits (7 at Wits 12) for 6 turns.',
+      when: 'a foe within 2 without Warded, or below 65% HP with a foe in sight and no Ward' },
+    { name: 'Siphon Mend', tags: ['heal'], target: 'self', range: '—', cd: 22, mp: 3,
+      eff: 'Draws vitality from ambient runes to heal 3 + a quarter of Wits.',
+      when: 'own HP below 45% with a foe within 2, or below 30% at any time' },
+  ]},
 ];
 const TARGETING = [
   ['Self', 'The caster.'],
@@ -416,7 +424,7 @@ const CLASS_TREES = [
       { row: 1, kind: 'ability', name: 'Pinning Shot', tags: ['control', 'ranged'], facts: 'bow’s range · cd 10', eff: 'A shot with the wielded bow or sling that leaves the foe Rooted for 3 turns on a hit.', when: 'a foe in range that isn’t Rooted, none adjacent to the Outrider, preferring the strongest' },
       { row: 1, kind: 'passive', name: 'Steady Hands', ranks: 3, eff: '+1 accuracy per rank.' },
       { row: 1, kind: 'passive', name: 'Hunter’s Stamina', ranks: 3, eff: '+3 max HP per rank.' },
-      { row: 2, kind: 'upgrade', name: 'Dead Aim', ranks: 3, eff: 'Aimed Shot: +1 damage per rank, and −2 cooldown at rank 3.' },
+      { row: 2, kind: 'upgrade', name: 'Dead Aim', ranks: 3, eff: 'Aimed Shot: +1 damage per rank, and −2 cooldown at rank 3.', needs: 'a per-rank cooldown (cooldownByRank)' },
       { row: 2, kind: 'upgrade', name: 'Barbed Pins', ranks: 2, eff: 'Pinning Shot roots 1 more turn per rank.' },
       { row: 2, kind: 'passive', name: 'Long Draw', ranks: 2, eff: '+1 range with a bow or sling per rank.', needs: 'a range modifier on the wielded weapon' },
       { row: 3, kind: 'ability', name: 'Mark Prey', tags: ['debuff', 'ranged'], facts: 'one foe in sight · cd 15', eff: 'Marks the foe: Exposed (−2 armor) for 8 turns, so every ally’s blows bite deeper.', when: 'the strongest foe in sight is fighting an ally and isn’t Exposed' },
@@ -439,7 +447,7 @@ const CLASS_TREES = [
       { row: 3, kind: 'upgrade', pick: 'b', name: 'Quick Hands', eff: 'Field Bandage: −8 cooldown.' },
       { row: 3, kind: 'upgrade', pick: 'b', name: 'Thick Bandage', eff: 'Field Bandage heals 4 more.' },
       { row: 4, kind: 'upgrade', name: 'Blinding Powder', ranks: 2, eff: 'Flare: +1 turn per rank, and +1 radius at rank 2.' },
-      { row: 4, kind: 'passive', name: 'Lay of the Land', eff: 'On arriving on a floor, the Outrider knows where the stairs down are.', needs: 'a floor-start reveal' },
+      { row: 4, kind: 'passive', name: 'Lay of the Land', eff: 'On arriving on a floor (the first included), the Outrider knows where the stairs down are: only that tile, and the party explores toward it while it cannot be walked to yet. Also unlocks the Trailblazer role (Scout-like, ranges up to 4 times the leash).', needs: 'a floor-start reveal, an explore bias and a themed role' },
       { row: 4, kind: 'upgrade', name: 'Ghost Step', ranks: 2, eff: 'Fleet Foot: +1 turn of haste per rank.' },
       { row: 5, kind: 'capstone', name: 'Escape Route', tags: ['escape', 'area'], facts: 'allies within 3 · cd 60', eff: 'Every ally within 3 is Hasted for 3 turns and freed of Rooted, Hobbled and Chilled.', when: '2+ allies below 40% with 3+ foes in sight', needs: 'status removal' },
     ]},
@@ -453,7 +461,7 @@ const CLASS_TREES = [
       { row: 3, kind: 'ability', name: 'Low Blow', tags: ['debuff'], facts: 'adjacent · cd 12', eff: 'A blow that leaves the foe Weakened (deals less damage) for 5 turns on a hit.', when: 'an adjacent foe hitting an ally, that isn’t Weakened' },
       { row: 3, kind: 'passive', name: 'Wiry', ranks: 5, eff: '+2 max HP per rank.' },
       { row: 3, kind: 'passive', pick: 'c', name: 'Opportunist', eff: '+2 damage against Chilled, Hobbled or Rooted foes.', needs: 'a conditional modifier' },
-      { row: 3, kind: 'upgrade', pick: 'c', name: 'Slippery', eff: 'Disengage: −5 cooldown, and the Outrider is Hasted for 2 turns after.' },
+      { row: 3, kind: 'upgrade', pick: 'c', name: 'Slippery', eff: 'Disengage: −5 cooldown, and the Outrider is Hasted for 2 turns after.', needs: 'an added effect on an ability (addEffects, shared with ETH-203)' },
       { row: 4, kind: 'passive', name: 'Blade Dancer', ranks: 3, eff: '+1 accuracy per rank.' },
       { row: 4, kind: 'passive', name: 'Steady Nerves', ranks: 2, eff: '+5% status resistance per rank.' },
       { row: 4, kind: 'upgrade', name: 'Quick Cuts', ranks: 2, eff: 'Hamstring and Low Blow: −2 cooldown per rank.' },
@@ -511,7 +519,7 @@ const CLASS_TREES = [
     ]},
   ]},
   { id: 'lorekeeper', name: 'Lorekeeper', item: 'ETH-203 (Call Back: ETH-173)', starting: 'Mend, Mending Circle',
-    build: 'Hexcraft silences the casters its default Focus picks. Call Back waits for ETH-173.',
+    build: 'Hexcraft silences the casters its default Focus picks, and its Frailty node unlocks the Hexer role (curse and silence before fighting). Call Back is a locked placeholder until ETH-173.',
     trees: [
     { name: 'Mending', theme: 'The guild’s best healer: steady heals, mending over time, wards, and calling the fallen back.', nodes: [
       { row: 1, kind: 'ability', name: 'Renew', tags: ['heal'], facts: 'one ally within 5 · cd 8 · 3 MP', eff: 'Renewing (heals 1 a turn, scaled by Wits) for 8 turns.', when: 'an ally below 80% without Renewing, preferring whoever is being hit' },
@@ -545,9 +553,9 @@ const CLASS_TREES = [
       { row: 5, kind: 'capstone', name: 'Unmaking', tags: ['debuff', 'area'], facts: 'a foe in sight and those within 2 · cd 45 · 8 MP', eff: 'Silenced for 3 turns, and Weakened and Exposed for 6, on every foe in the area.', when: '3+ foes within 2 of a foe in sight' },
     ]},
     { name: 'Insight', theme: 'Knowing things: MP well spent, items read at a glance, and help that lands before the blow.', nodes: [
-      { row: 1, kind: 'ability', name: 'Clarity', tags: ['buff'], facts: 'self · cd 30', eff: 'Recovers 4 + a quarter of Wits MP.', when: 'own MP below a third, with a foe in sight or an ally hurt', needs: 'an MP-restoring effect and an own-MP condition' },
+      { row: 1, kind: 'ability', name: 'Clarity', tags: ['buff'], facts: 'self · cd 30', eff: 'Recovers 4 + a quarter of Wits MP.', when: 'own MP below a third, with a foe in sight or an ally in sight below 60% HP', needs: 'an MP-restoring effect and an own-MP condition' },
       { row: 1, kind: 'passive', name: 'Studied Mind', ranks: 5, eff: '+2 max MP per rank.' },
-      { row: 1, kind: 'passive', name: 'Lore of Things', ranks: 3, eff: 'Each rank gives a 20% chance to know an item’s type when it is picked up.', needs: 'an identify-on-pickup hook' },
+      { row: 1, kind: 'passive', name: 'Lore of Things', ranks: 3, eff: '+20 identify per rank, so more items are known when picked up.' },
       { row: 2, kind: 'ability', name: 'Foresight', tags: ['buff'], facts: 'one ally within 5 · cd 15 · 3 MP', eff: 'Foreseen (+2 evasion) for 5 turns.', when: 'an ally being hit, without Foreseen', needs: 'a new status, Foreseen (data)' },
       { row: 2, kind: 'upgrade', name: 'Efficient Casting', ranks: 2, eff: 'Mend and Mending Circle cost 1 less MP per rank.' },
       { row: 2, kind: 'passive', name: 'Measured Breath', ranks: 2, eff: 'In a fight, MP comes back one turn sooner per rank (every 7 turns, then 6).', needs: 'an MP-recovery modifier' },
@@ -609,6 +617,60 @@ const CLASS_TREES = [
       { row: 5, kind: 'capstone', name: 'Riptide', tags: ['control', 'area'], facts: 'foes within 3 · cd 50 · 10 MP', eff: 'The tide pulls back: every foe within 3 is pushed back 2 tiles and Chilled for 4 turns.', when: '3+ foes within 3' },
     ]},
   ]},
+  { id: 'runeward', name: 'Runeward', item: 'ETH-221', starting: 'Runic Ward, Siphon Mend',
+    build: 'Its default tactics (Aegis · Front line · Protect allies) suit the Aegis ward-tank tree best.',
+    trees: [
+    { name: 'Aegis', theme: 'Holding the doorway with wards, armor and interposition — low damage, high staying power.', nodes: [
+      { row: 1, kind: 'ability', name: 'Beckoning Sigil', tags: ['control'], facts: 'foes within 2 · cd 12 · 3 MP', eff: 'Every foe within 2 that can be Taunted is Taunted for 3 turns.', when: 'a foe hitting an ally below 65% or 2+ foes within 2' },
+      { row: 1, kind: 'upgrade', name: 'Layered Chalk', ranks: 3, eff: 'Runic Ward absorbs 2 more per rank.' },
+      { row: 1, kind: 'passive', name: 'Warded Flesh', ranks: 3, eff: '+2 max HP and +3% status resistance per rank.' },
+      { row: 2, kind: 'ability', name: 'Interpose Ward', tags: ['buff'], facts: 'other ally within 2 · cd 16 · 4 MP', eff: 'Wards the ally for 4 + a quarter of Wits (7t) and Guards them for 3 turns.', when: 'an adjacent ally below 55% is being hit' },
+      { row: 2, kind: 'upgrade', name: 'Enduring Shell', ranks: 3, eff: 'Runic Ward: +1 turn and −1 cooldown per rank.' },
+      { row: 2, kind: 'passive', name: 'Dampening Rune', eff: 'Struck by a melee blow, the attacker becomes Weakened for 2 turns.' },
+      { row: 2, kind: 'passive', name: 'Deep Reservoir', ranks: 3, eff: '+2 max MP per rank.' },
+      { row: 3, kind: 'ability', name: 'Sanctuary Shell', tags: ['buff'], facts: 'self · cd 18 · 4 MP', eff: 'Fortified (+2 armor) for 5 turns and washes away 1 harmful status.', when: '2+ foes adjacent, or below 55% HP with a foe adjacent' },
+      { row: 3, kind: 'passive', name: 'Steady Mind', ranks: 3, eff: '+1 max HP and +5% status resistance per rank.' },
+      { row: 3, kind: 'passive', pick: 'm', name: 'Aegis Vow', eff: 'Party aura: +2 max HP and +5% status resistance for everyone.' },
+      { row: 3, kind: 'passive', pick: 'm', name: 'Ward of Last Breath', eff: 'Once a floor, a blow that would drop the Runeward leaves 1 HP and weaves a Ward (6 + a quarter of Wits, 4t).' },
+      { row: 4, kind: 'upgrade', name: 'Wide Beckon', ranks: 2, eff: 'Beckoning Sigil: −2 cooldown per rank, and +1 radius at rank 2.' },
+      { row: 4, kind: 'upgrade', name: 'Thickened Shell', ranks: 2, eff: 'Sanctuary Shell: +1 armor potency and +1 turn per rank.' },
+      { row: 4, kind: 'upgrade', name: 'Thrifty Wards', ranks: 2, eff: 'Runic Ward, Interpose Ward and Siphon Mend: −10% cooldown and +2 amount per rank.' },
+      { row: 5, kind: 'capstone', name: 'Dome of Chalk', tags: ['buff', 'area'], facts: 'tile within 3 · radius 2 · cd 50 · 8 MP', eff: 'Chalks a dome for 10 turns: allies within 2 gain Ward (3, 3t) and Fortified (+2 armor, 2t) each turn.', when: '2+ allies near the tile and 2+ foes in sight' },
+    ]},
+    { name: 'Sigilcraft', theme: 'Runes that bind, silence and slow the room.', nodes: [
+      { row: 1, kind: 'ability', name: 'Snare Glyph', tags: ['control', 'debuff'], facts: 'foe within 3 · cd 10 · 3 MP', eff: 'Rooted and Chilled for 3 turns.', when: 'a foe in reach that can be Rooted or lacks Chilled, preferring strongest or hitting ally' },
+      { row: 1, kind: 'passive', name: 'Deep Well', ranks: 3, eff: '+2 max MP per rank.' },
+      { row: 1, kind: 'passive', name: 'Steady Hand', ranks: 3, eff: '+1 accuracy and +3% identify per rank.' },
+      { row: 2, kind: 'ability', name: 'Null Circle', tags: ['control', 'debuff'], facts: 'foe within 4 · radius 1 · cd 16 · 4 MP', eff: 'Silenced for 3 turns and strips 1 helpful status in the circle.', when: 'a caster in reach that can be Silenced, or 2+ foes within 1' },
+      { row: 2, kind: 'upgrade', name: 'Tightened Snare', ranks: 3, eff: 'Snare Glyph: +1 turn and −1 cooldown per rank.' },
+      { row: 2, kind: 'passive', name: 'Warding Chalk', ranks: 2, eff: '+2 max HP and +5% status resistance per rank.' },
+      { row: 2, kind: 'upgrade', name: 'Siphoning Lines', ranks: 2, eff: 'Siphon Mend: +2 heal and −3 cooldown per rank.' },
+      { row: 3, kind: 'ability', name: 'Mire Rune', tags: ['control', 'area'], facts: 'tile within 4 · radius 2 · cd 22 · 5 MP', eff: 'Scribes a mire rune for 8 turns: foes inside are Chilled (2t) and Weakened (2t) each turn.', when: '2+ foes near the tile' },
+      { row: 3, kind: 'passive', name: 'Rune Sense', ranks: 3, eff: '+1 evasion and +4% trap spotting per rank.' },
+      { row: 3, kind: 'upgrade', pick: 'n', name: 'Wide Circles', eff: 'Null Circle and Mire Rune: +1 radius.' },
+      { row: 3, kind: 'upgrade', pick: 'n', name: 'Etched in Stone', eff: 'Null Circle and Mire Rune: +3 turns and −1 MP cost.' },
+      { row: 4, kind: 'upgrade', name: 'Hushing Ink', ranks: 2, eff: 'Null Circle: +1 turn and −2 cooldown per rank.' },
+      { row: 4, kind: 'passive', name: 'Exploit Bindings', ranks: 2, eff: '+1 accuracy and +1 damage per rank against Rooted, Chilled, Weakened or Silenced foes.' },
+      { row: 4, kind: 'upgrade', name: 'Swift Scribe', ranks: 2, eff: 'Snare Glyph, Null Circle and Mire Rune: −12% cooldown per rank.' },
+      { row: 5, kind: 'capstone', name: 'Seal of Repulsion', tags: ['control', 'area'], facts: 'foes within 3 · cd 45 · 8 MP', eff: 'Pushes every foe within 3 back 2 tiles, leaves them Dazzled (4t) and Weakened (5t), and deals 3 + a quarter of Wits.', when: '3+ foes within 3' },
+    ]},
+    { name: 'Spellblade', theme: 'Trading ward-craft for close-range arcane blows.', nodes: [
+      { row: 1, kind: 'ability', name: 'Rune Strike', tags: ['damage', 'debuff'], facts: 'adjacent · cd 6 · 2 MP', eff: 'A melee blow (+2 damage) that leaves the foe Exposed for 4 turns on a hit.', when: 'an adjacent foe, keeping MP for Runic Ward' },
+      { row: 1, kind: 'passive', name: 'Carved Stave', ranks: 3, eff: '+1 damage per rank when wielding a staff or blunt weapon.' },
+      { row: 1, kind: 'passive', name: 'Sharp Sight', ranks: 3, eff: '+1 accuracy per rank.' },
+      { row: 2, kind: 'ability', name: 'Arcane Lash', tags: ['damage', 'debuff'], facts: 'foe within 2 · cd 10 · 3 MP', eff: 'Deals 3 + a quarter of Wits and leaves the foe Burning for 3 turns.', when: 'a foe within 2 that isn’t Burning, or keeping 2 MP' },
+      { row: 2, kind: 'upgrade', name: 'Honed Runes', ranks: 3, eff: 'Rune Strike: +1 strike damage and −1 cooldown per rank.' },
+      { row: 2, kind: 'passive', name: 'Battle Temper', ranks: 3, eff: '+2 max HP and +1 max MP per rank.' },
+      { row: 3, kind: 'ability', name: 'Shattering Sweep', tags: ['damage', 'area'], facts: 'foes within 1 · cd 14 · 4 MP', eff: 'Deals 3 + 0.3 of Wits to every adjacent foe and pushes them back 1 tile.', when: '2+ foes adjacent' },
+      { row: 3, kind: 'upgrade', name: 'Ember Etching', ranks: 3, eff: 'Arcane Lash: +1 damage and +1 turn of Burning per rank.' },
+      { row: 3, kind: 'passive', pick: 'o', name: 'Thorns of Chalk', eff: 'When struck in melee, the attacker is left Burning for 2 turns.' },
+      { row: 3, kind: 'passive', pick: 'o', name: 'Siphoning Edge', eff: 'Landing a weapon blow heals 1 HP.' },
+      { row: 4, kind: 'passive', name: 'Spellblade’s Tempo', ranks: 2, eff: 'Each kill cuts Rune Strike and Arcane Lash cooldowns by 2 per rank.' },
+      { row: 4, kind: 'passive', name: 'Crackling Follow-up', ranks: 2, eff: '+1 damage per rank with plain blows and Rune Strike against Exposed or Burning foes.' },
+      { row: 4, kind: 'upgrade', name: 'Wide Sweep', ranks: 2, eff: 'Shattering Sweep: +2 damage and −2 cooldown per rank.' },
+      { row: 5, kind: 'capstone', name: 'Sunder the Ward', tags: ['damage', 'area'], facts: 'foes within 2 · cd 35 · 8 MP', eff: 'Deals 6 + 0.4 of Wits to foes within 2, leaves them Exposed (5t) and Burning (3t), and weaves a self Ward (4 + 0.25 of Wits, 4t).', when: '3+ foes within 2' },
+    ]},
+  ]},
 ];
 
 const MECHANICS = [
@@ -617,7 +679,7 @@ const MECHANICS = [
   ['A self would-fall trigger', 'Unyielding (Vanguard), Undying Rage (Reaver). ETH-037’s ally-would-fall trigger, with the holder as the one saved.', 'ETH-218'],
   ['A kill hook that cuts cooldowns', 'Breaker’s Rhythm (Vanguard), Relentless (Reaver).', 'ETH-218'],
   ['Status removal', 'Escape Route (Outrider), Unravel (Lorekeeper), Purify and Cleansing Spring (Mistcaller). One effect kind that removes listed statuses, or the helpful or harmful ones.', 'ETH-218'],
-  ['MP restore, cooldown cut, and two conditions', 'Clarity and Moment of Clarity (Lorekeeper). Two effect kinds, plus “own MP below a share” and “has a helpful status” use-when clauses.', 'ETH-203'],
+  ['MP restore, cooldown cut, new clauses and talent hooks', 'Clarity, Moment of Clarity, Unravel and the Hexcraft curses (Lorekeeper). Effect kinds restoreMp and cutCooldowns; use-when clauses selfMpBelow, hasStatus, engaged, abilitiesRecovering and partyHpBelow; the engaged preference; abilityMod addEffects and potencyStatuses; the mpRecovery stat; a locked flag on a talent (Call Back, until ETH-173); the Hexer role.', 'ETH-203'],
   ['Ground zones', 'Banner of the Guild (Vanguard), Wellspring (Mistcaller).', 'ETH-209'],
   ['Revival', 'Call Back (Lorekeeper): a dead ally as a target, the reagent, once a floor.', 'ETH-173'],
   ['Small stat hooks', 'Long Draw (weapon range), Trailwise (out-of-fight speed), Lay of the Land (stairs known on arrival), Measured Breath (MP-recovery rate), Lore of Things (identify on pickup, within ETH-142’s secrecy rules), and Foreseen (a new evasion status, data only).', 'The tree item that holds each node'],

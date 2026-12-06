@@ -176,3 +176,64 @@ export const ITEM_BROW_HELM = defineItem({
   gear: { type: 'helm' },
   bundle: { modifiers: [{ stat: 'armor', op: 'add', value: 2 }] },
 });
+
+export const ITEM_RUNED_STAVE = defineItem({
+  id: 'item.runed_stave',
+  name: 'Runed stave',
+  description:
+    'An ashwood stave notched and inlaid with silver ward-marks along the grip. It turns a blow as well as a plain staff and holds a deeper reserve of mana.',
+  hint: 'A pale stave etched with thin silver ward-marks along the shaft.',
+  tags: [],
+  glyph: { ch: ')', color: '#7fd1ff', bold: true },
+  category: 'weapon',
+  weight: 4,
+  value: 40,
+  gear: { type: 'staff' },
+  bundle: {
+    modifiers: [
+      { stat: 'damage', op: 'add', value: 1 },
+      { stat: 'mp', op: 'add', value: 2 },
+      { stat: 'evasion', op: 'add', value: 1 },
+    ],
+  },
+});
+
+export const ITEM_SIGIL_BUCKLER = defineItem({
+  id: 'item.sigil_buckler',
+  name: 'Sigil buckler',
+  description:
+    'A tight round buckler bound in iron with a pressed ward-sigil across its boss. Built to catch a blade at close quarters while keeping a spark in reserve.',
+  hint: 'A compact iron-rimmed buckler stamped with a pale sigil at the boss.',
+  tags: [],
+  glyph: { ch: '[', color: '#7fd1ff', bold: true },
+  category: 'armor',
+  weight: 7,
+  value: 40,
+  gear: { type: 'shield' },
+  bundle: {
+    modifiers: [
+      { stat: 'armor', op: 'add', value: 2 },
+      { stat: 'mp', op: 'add', value: 1 },
+    ],
+  },
+});
+
+export const ITEM_WARDSTONE_BAND = defineItem({
+  id: 'item.wardstone_band',
+  name: 'Wardstone band',
+  description:
+    'A silver band set with a flat sliver of pale wardstone. It steadies its bearer’s breath and deepens the pool behind every sigil they draw.',
+  hint: 'A cool silver ring holding a cloudy blue-grey stone.',
+  tags: [],
+  glyph: { ch: '=', color: '#6fb7e8', bold: true },
+  category: 'jewelry',
+  weight: 0,
+  value: 45,
+  gear: { type: 'ring' },
+  bundle: {
+    modifiers: [
+      { stat: 'hp', op: 'add', value: 2 },
+      { stat: 'mp', op: 'add', value: 2 },
+    ],
+  },
+});

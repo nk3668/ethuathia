@@ -5,7 +5,7 @@
  * (ETH-088) can change them without touching the engine.
  */
 import { ABILITIES, TALENTS } from '../../content';
-import type { AbilityDef } from '../../content';
+import type { AbilityDef, AbilityEffect } from '../../content';
 import { registerInvariant } from '../invariants';
 import type { ActorEntity, Entity, RunState } from '../state';
 import { statValue } from '../stats/getStat';
@@ -15,6 +15,8 @@ import { weaponRangeOf } from './neighbours';
 export const MP_INTERVAL_CALM = 3;
 /** ...or this many with a foe in sight. Resting adds 2 to the clock a turn instead of 1. */
 export const MP_INTERVAL_FIGHT = 8;
+/** The fewest turns the in-fight interval can shrink to (stat `mpRecovery`, ETH-203). */
+export const MP_INTERVAL_FIGHT_MIN = 2;
 
 /** The abilities `entity` has, in the order it got them. Unknown ids are skipped. */
 export function abilitiesOf(entity: Entity): AbilityDef[] {
@@ -41,14 +43,18 @@ export interface ResolvedAbility {
   effectAmountPct: number;
   effectTurnsAdd: number;
   statusPotencyAdd: number;
+  /** Potency added to one named status only (a grant with `potencyStatuses`, ETH-203). */
+  statusPotencyFor: Record<string, number>;
   /** Turns each kill by the caster takes off this ability's running cooldown (ETH-218). */
   cutOnKill: number;
   /** Self-heals also heal living visible allies within `allySplashRadius` for `allySplashPct`% (ETH-200). */
   allySplashRadius: number;
   allySplashPct: number;
+  /** Effects talents add to this ability (ETH-203), run after its own, rank-multiplied where `perRank`. */
+  extraEffects: AbilityEffect[];
 }
 
-export function resolveAbility(_state: RunState, caster: ActorEntity, def: AbilityDef): ResolvedAbility {
+export function resolveAbility(state: RunState, caster: ActorEntity, def: AbilityDef): ResolvedAbility {
   let rangeAdd = 0;
   let radiusAdd = 0;
   let cooldownAdd = 0;
@@ -62,9 +68,11 @@ export function resolveAbility(_state: RunState, caster: ActorEntity, def: Abili
   let effectAmountPct = 0;
   let effectTurnsAdd = 0;
   let statusPotencyAdd = 0;
+  const statusPotencyFor: Record<string, number> = {};
   let cutOnKill = 0;
   let allySplashRadius = 0;
   let allySplashPct = 0;
+  const extraEffects: AbilityEffect[] = [];
 
   for (const [id, rank] of Object.entries(caster.adventurer?.talents ?? {})) {
     if (rank <= 0 || !TALENTS.has(id)) continue;
@@ -74,7 +82,9 @@ export function resolveAbility(_state: RunState, caster: ActorEntity, def: Abili
       radiusAdd +=
         (grant.radiusAdd ?? 0) * rank +
         (grant.radiusByRank === undefined ? 0 : (grant.radiusByRank[Math.min(rank, grant.radiusByRank.length) - 1] ?? 0));
-      cooldownAdd += (grant.cooldownAdd ?? 0) * rank;
+      cooldownAdd +=
+        (grant.cooldownAdd ?? 0) * rank +
+        (grant.cooldownByRank === undefined ? 0 : (grant.cooldownByRank[Math.min(rank, grant.cooldownByRank.length) - 1] ?? 0));
       cooldownPct += (grant.cooldownPct ?? 0) * rank;
       mpAdd += (grant.mpAdd ?? 0) * rank;
       strikeDamageAdd += (grant.strikeDamageAdd ?? 0) * rank;
@@ -86,14 +96,20 @@ export function resolveAbility(_state: RunState, caster: ActorEntity, def: Abili
       effectTurnsAdd +=
         (grant.effectTurnsAdd ?? 0) * rank +
         (grant.effectTurnsByRank === undefined ? 0 : (grant.effectTurnsByRank[Math.min(rank, grant.effectTurnsByRank.length) - 1] ?? 0));
-      statusPotencyAdd += (grant.statusPotencyAdd ?? 0) * rank;
+      if (grant.potencyStatuses === undefined) statusPotencyAdd += (grant.statusPotencyAdd ?? 0) * rank;
+      else for (const st of grant.potencyStatuses) statusPotencyFor[st] = (statusPotencyFor[st] ?? 0) + (grant.statusPotencyAdd ?? 0) * rank;
       cutOnKill += (grant.cutOnKill ?? 0) * rank;
       allySplashRadius += (grant.allySplashRadius ?? 0) * rank;
       allySplashPct += (grant.allySplashPct ?? 0) * rank;
+      for (const add of grant.addEffects ?? []) {
+        const e = add.effect;
+        const effect = add.perRank === true ? { ...e, turns: e.turns * rank } : e;
+        extraEffects.push({ effect, ...(add.scale === undefined ? {} : { scale: add.scale }) });
+      }
     }
   }
 
-  const baseRange = def.range === 'weapon' ? weaponRangeOf(caster) : (def.range ?? 0);
+  const baseRange = def.range === 'weapon' ? weaponRangeOf(state, caster) : (def.range ?? 0);
   const range =
     def.range === undefined ? 0 : def.range === 'weapon' && baseRange === 0 ? 0 : Math.max(0, baseRange + rangeAdd);
   const radius = def.radius === undefined && radiusAdd === 0 ? 0 : Math.max(0, (def.radius ?? 0) + radiusAdd);
@@ -110,9 +126,11 @@ export function resolveAbility(_state: RunState, caster: ActorEntity, def: Abili
     effectAmountPct,
     effectTurnsAdd,
     statusPotencyAdd,
+    statusPotencyFor,
     cutOnKill,
     allySplashRadius,
     allySplashPct,
+    extraEffects,
   };
 }
 

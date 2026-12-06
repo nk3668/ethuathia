@@ -49,6 +49,30 @@ export const ROLE_SKIRMISHER = defineTactic({
   requires: { classes: ['class.outrider'] },
 });
 
+/** How many times the formation's leash a Trailblazer may range from the party's lead (a Scout: 2). */
+const TRAILBLAZER_LEASH_FACTOR = 4;
+
+/**
+ * Outrider, talent-gated (ETH-201): the Pathfinder's Lay of the Land unlocks it (`{ kind: 'tactic' }`
+ * grant). A Scout that ranges twice as far from the party.
+ */
+export const ROLE_TRAILBLAZER = defineTactic({
+  id: 'tactic.trailblazer',
+  name: 'Trailblazer',
+  description:
+    'A Scout that blazes the trail: backs away from enemies that are not yet next to it, as Scout does, and keeps exploring ahead of the party up to ' +
+    `${TRAILBLAZER_LEASH_FACTOR} times the formation’s leash from its lead (a Scout: 2). Cornered, or with an enemy next to it, it fights as normal. ` +
+    'Needs the Lay of the Land talent (Outrider, Pathfinder tree).',
+  hint: 'Goes first, and goes far.',
+  tags: [],
+  axis: 'role',
+  rows: [
+    { condition: { id: 'cond.enemy_visible' }, action: { id: 'act.avoid_fight' } },
+    { condition: { id: 'cond.party_scattered' }, action: { id: 'act.scout_ahead', params: { factor: TRAILBLAZER_LEASH_FACTOR } } },
+  ],
+  requires: { classes: ['class.outrider'] },
+});
+
 /** Reaver: seeks the fight, since kills heal it. */
 export const ROLE_BERSERKER = defineTactic({
   id: 'tactic.berserker',
@@ -75,6 +99,50 @@ export const ROLE_WARDEN = defineTactic({
   axis: 'role',
   rows: [
     ...(ROLE_HEALER.rows ?? []).filter((row) => row.action.id !== 'act.hang_back'),
+    { condition: { id: 'cond.control_ready' }, action: { id: 'act.disable_foe', params: { tag: 'control' } } },
+    ...(ROLE_HEALER.rows ?? []).filter((row) => row.action.id === 'act.hang_back'),
+  ],
+  requires: { classes: ['class.lorekeeper'] },
+  favors: [{ classes: ['class.lorekeeper'], bonus: [{ stat: 'mp', op: 'add', value: 2 }] }],
+});
+
+/** Runeward: Tank, and locks down the biggest threat it can reach with control. */
+export const ROLE_AEGIS = defineTactic({
+  id: 'tactic.aegis',
+  name: 'Aegis',
+  description:
+    'A Tank that pairs the shield wall with wardcraft: steps up between an ally and the enemy as Tank does, then uses the best thing it has that ' +
+    'controls on the most dangerous foe in reach that is not already stunned or Steadied, before ordinary blows. ' +
+    'With nothing that controls it says so in the log and fights as a Tank would. Runeward only.',
+  hint: 'Stands in the breach and seals the worst threat before it swings.',
+  tags: [],
+  axis: 'role',
+  rows: [
+    ...(ROLE_TANK.rows ?? []),
+    { condition: { id: 'cond.control_ready' }, action: { id: 'act.disable_foe', params: { tag: 'control' } } },
+  ],
+  requires: { classes: ['class.runeward'] },
+  favors: [{ classes: ['class.runeward'], bonus: [{ stat: 'mp', op: 'add', value: 2 }] }],
+});
+
+/**
+ * Lorekeeper, from the Hexcraft tree's Frailty node (ETH-203): a Healer that curses and silences. Heals first as
+ * Healer does, then uses the best `debuff` (Frailty) and the best `control` (Hush) on the most dangerous foe, then
+ * keeps back. Talent-gated: only a Lorekeeper who holds Frailty may pick it (`tacticFit.ts`).
+ */
+export const ROLE_HEXER = defineTactic({
+  id: 'tactic.hexer',
+  name: 'Hexer',
+  description:
+    'A Healer that hexes: heals first as Healer does, then uses the best thing it has that weakens, and the best that controls, on the most dangerous ' +
+    'enemy in sight within 5 tiles that it can still affect, before it keeps back from the fight. With nothing that weakens or controls it says so in the log ' +
+    'and plays as a Healer. Lorekeeper only, and it needs the Frailty talent.',
+  hint: 'Curses first, then closes the book.',
+  tags: [],
+  axis: 'role',
+  rows: [
+    ...(ROLE_HEALER.rows ?? []).filter((row) => row.action.id !== 'act.hang_back'),
+    { condition: { id: 'cond.control_ready' }, action: { id: 'act.disable_foe', params: { tag: 'debuff' } } },
     { condition: { id: 'cond.control_ready' }, action: { id: 'act.disable_foe', params: { tag: 'control' } } },
     ...(ROLE_HEALER.rows ?? []).filter((row) => row.action.id === 'act.hang_back'),
   ],

@@ -34,8 +34,19 @@ import './town';
 import './townOmens';
 import { TALENT_KIND, TALENT_TREE_KIND } from './talents';
 import { BUILDING_KIND, UPGRADE_KIND } from './upgrades';
+import './outriderAbilities';
+import './outriderMarksman';
+import './outriderPathfinder';
+import './outriderSkirmisher';
+import './lorekeeperAbilities';
+import './lorekeeperHexcraft';
+import './lorekeeperInsight';
+import './lorekeeperMending';
+import './lorekeeperStatuses';
 import './vanguardAbilities';
 import './vanguardTalents';
+import './runewardAbilities';
+import './runewardTalents';
 
 /** Every content kind, in the order they are validated. A new kind is added here. */
 export const CONTENT_KINDS: readonly ContentKind[] = [

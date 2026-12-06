@@ -1,7 +1,9 @@
 /**
  * Talent bundles, Mastery overflow HP, and state invariants (ETH-088).
  */
-import { CLASSES, MASTERY_OVERFLOW_HP, TALENTS, talentBuildProblems } from '../../content';
+import { CLASSES, MASTERY_OVERFLOW_HP, TALENT_OUTRIDER_TRAILWISE, TALENTS, talentBuildProblems } from '../../content';
+import { visibleEnemies } from '../combat/rules';
+import type { ActorEntity } from '../state';
 import { registerInvariant } from '../invariants';
 import type { BundleSource, StatProvider } from './types';
 
@@ -67,6 +69,24 @@ export const PROVIDER_MASTERY_OVERFLOW: StatProvider = {
     if (a === undefined || overflow <= 0) return;
     const className = CLASSES.has(a.classId) ? CLASSES.get(a.classId).name : a.classId;
     sink('add', overflow * MASTERY_OVERFLOW_HP, a.classId, `${className} Mastery (+${overflow})`);
+  },
+};
+
+/** Speed gained per rank of Trailwise while no foe is in sight (ETH-201). */
+export const TRAILWISE_SPEED_PER_RANK = 0.1;
+
+/**
+ * Trailwise (ETH-201): +10% speed per rank while no foe is in sight, the same calm test as MP recovery.
+ * Ranks add (1.1, 1.2, 1.3). Only an adventurer holding the node does any work.
+ */
+export const PROVIDER_TRAILWISE: StatProvider = {
+  id: 'stats.trailwise',
+  contribute(state, entity, stat, sink) {
+    if (stat !== 'speed') return;
+    const rank = entity.adventurer?.talents?.[TALENT_OUTRIDER_TRAILWISE.id] ?? 0;
+    if (rank <= 0 || entity.actor === undefined || entity.actor.hp <= 0) return;
+    if (visibleEnemies(state, entity as ActorEntity).length > 0) return;
+    sink('mul', 1 + TRAILWISE_SPEED_PER_RANK * rank, TALENT_OUTRIDER_TRAILWISE.id, `${TALENT_OUTRIDER_TRAILWISE.name} (rank ${rank})`);
   },
 };
 

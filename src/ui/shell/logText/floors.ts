@@ -35,6 +35,10 @@ export const FLOORS_LOG_TEXT: LogTextRecord<FloorsEvent> = {
     category: 'discovery',
     text: () => ['The ', mention(FEATURE_FOUNTAIN.id, 'fountain'), ' runs dry.'],
   },
+  stairsRevealed: {
+    category: 'discovery',
+    text: (e, nameOf) => [`${nameOf(e.actor)} marks the way down (`, mention(e.source, findDef(e.source)?.name ?? e.source), ').'],
+  },
   dungeonStirred: {
     category: 'discovery',
     text: () => 'The dungeon stirs.',

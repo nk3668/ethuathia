@@ -18,7 +18,10 @@ export const ROLE_TANK = defineTactic({
   tags: [],
   axis: 'role',
   rows: [{ condition: { id: 'cond.ally_ahead' }, action: { id: 'act.guard_front' } }],
-  favors: [{ classes: ['class.vanguard'], bonus: [{ stat: 'armor', op: 'add', value: 1 }] }],
+  favors: [
+    { classes: ['class.vanguard'], bonus: [{ stat: 'armor', op: 'add', value: 1 }] },
+    { classes: ['class.runeward'], bonus: [{ stat: 'mp', op: 'add', value: 2 }] },
+  ],
 });
 
 export const ROLE_SCOUT = defineTactic({
@@ -125,5 +128,8 @@ export const FOCUS_PROTECT_ALLIES = defineTactic({
   tags: [],
   axis: 'focus',
   params: { prefer: 'protect' },
-  favors: [{ classes: ['class.vanguard'], bonus: [{ stat: 'accuracy', op: 'add', value: 1 }] }],
+  favors: [
+    { classes: ['class.vanguard'], bonus: [{ stat: 'accuracy', op: 'add', value: 1 }] },
+    { classes: ['class.runeward'], bonus: [{ stat: 'evasion', op: 'add', value: 1 }] },
+  ],
 });

@@ -2,7 +2,7 @@
 id: ETH-200
 title: "Vanguard talent trees: Bulwark, Warlord and Breaker"
 type: content
-status: pending-review
+status: done
 priority: P2
 milestone: M4
 epic: characters
@@ -54,6 +54,7 @@ Nate (2026-12-04): several abilities per class, unlocked through talents, each t
 - 2026-12-06: Implemented the 3 Vanguard talent trees (`Bulwark`, `Warlord`, `Breaker`: 38 nodes, 79 spendable points) and 13 abilities in `src/content/vanguardTalents.ts` and `src/content/vanguardAbilities.ts`, replacing `vanguardSample*`, plus supporting mechanics (`healingReceived`, `scope: 'allies'`, `allySplashRadius`/`allySplashPct`, conditional `statusResist`, intercept-only trigger validation, Codex wording). Verified `npm run check` (186 files, 2332 tests), `npm run validate:content`, `npm run build`, 20-seed `--compare origin/main` T0 identity check (0 deltas, 20/20 matching hashes), and 20-seed `--talents random:40` solo (90% win) and 3-party (100% win) smoke runs. Moved to `pending-review`.
 - 2026-12-06: Merged `origin/main` (including ETH-219) and addressed first PR #181 review feedback (`062ab57`).
 - 2026-12-06: Merged `origin/main` (ETH-220) and addressed re-review feedback on PR #181: reverted unapproved `statusPermanent`/`statusMaxStacks`/`STATE_VERSION = 49` engine surface (keeping `STATE_VERSION` at `48`); added `abilities: 'all'` to `ConditionalModifier` (`src/content/bundles.ts`, `src/content/conditions.ts`, `src/sim/combat/conditional.ts`) for Bully, Ringing Blows, and Shieldbreaker; restored Shieldbreaker to `+1` party accuracy per rank against Exposed foes; restored Shatter to `effectTurnsAdd: UNTIL_DEATH_TURNS` (`994`) + `statusPotencyAdd: 2` (`-4` armor per stack, 2-stack cap); restored Battle Orders and Crushing Blow `useWhen` rules, simplified Sunder `useWhen` to `lacksStatus`, and pruned the 4 unused clauses; dropped monster hidden-intent read from `allyBeingHit`; split `vanguardTalents.ts` into `vanguardBulwark.ts`, `vanguardWarlord.ts`, `vanguardBreaker.ts` (barrel in `vanguardTalents.ts`) and split `vanguardTrees.test.ts` into `vanguardAbilities.test.ts` and `vanguardTalents.test.ts`; synced `docs/design/m4-classes.html`.
+- 2026-12-06: Merged `origin/main` (ETH-203, ETH-201, ETH-221) and marked `ETH-200` as `done`.
 
 ## Spec (as built)
 Engine mechanics added or extended for `ETH-200` (and reusable by `ETH-201`–`ETH-204`):
