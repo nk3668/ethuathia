@@ -2,14 +2,14 @@
 id: ETH-214
 title: Find why a three-Lorekeeper party still trips stuck detection on seed 12
 type: bug
-status: idea
+status: in-progress
 priority: P2
 milestone: M4
 epic: adventurer-ai
 size: S
 depends_on: [ETH-205]
 created: 2026-12-04
-updated: 2026-12-04
+updated: 2026-12-05
 ---
 
 ## Summary
@@ -30,3 +30,4 @@ Found in the review of PR #164 (ETH-205). Its `act.hang_back` fix took the three
 
 ## Log
 - 2026-12-04: Created from the review of PR #164 (ETH-205), on Nate's go-ahead.
+- 2026-12-05: Started (in-progress).
