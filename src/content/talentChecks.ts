@@ -160,6 +160,15 @@ export function checkTalentNodes(defs: readonly TalentDef[]): string[] {
         if ((grant.strikeDamageAdd !== undefined || grant.strikeDamagePct !== undefined || grant.strikeAccuracyAdd !== undefined || grant.strikeAccuracyPct !== undefined) && ab.strike === undefined) {
           problems.push(`${label(def)}: grants[${i}] strike modifier targets "${abId}", which has no strike`);
         }
+        if (grant.hpBelowAdd !== undefined && !(ab.useWhen ?? []).some((g) => g.some((c) => c.kind === 'hpBelow'))) {
+          problems.push(`${label(def)}: grants[${i}].hpBelowAdd targets "${abId}", which has no hpBelow use-when clause`);
+        }
+        if (grant.addEffects?.some((a) => a.splashOnly === true && a.effect.to !== 'other') === true) {
+          problems.push(`${label(def)}: grants[${i}].addEffects splashOnly is for effects aimed at the other party (to: 'other')`);
+        }
+        if (grant.addEffects?.some((a) => a.splashOnly === true) === true && (ab.target !== 'enemy' || ab.strike === undefined || (ab.radius ?? 0) < 1)) {
+          problems.push(`${label(def)}: grants[${i}].addEffects splashOnly targets "${abId}", which needs an enemy target, a strike and a radius`);
+        }
         if (
           (grant.effectTurnsAdd !== undefined || grant.effectTurnsByRank !== undefined) &&
           !ab.effects.some((e) => e.effect.kind === 'applyStatus' || e.effect.kind === 'ward' || e.effect.kind === 'createZone')

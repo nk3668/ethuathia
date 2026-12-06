@@ -58,6 +58,11 @@ export interface AbilityEffect {
   readonly spread?: number;
   /** `hit`: only if the strike hit and the target is alive (needs a `strike`). */
   readonly when?: 'always' | 'hit';
+  /**
+   * `to: 'other'` effects skip the primary target and reach only the foes around it (ETH-202, Cleave's splash).
+   * For an `enemy` ability with a strike and a radius, so the target is never hit twice.
+   */
+  readonly splashOnly?: true;
   /** Also apply `resolveAbility` modifiers from this named ability (e.g. Last Bastion's Shield Wall scaling with Bastion, ETH-200). */
   readonly fromAbility?: string;
 }
@@ -173,6 +178,7 @@ const abilityEffectSchema: z.ZodType<AbilityEffect> = z.strictObject({
   scale: abilityScaleSchema.optional(),
   spread: positiveInt.optional(),
   when: z.enum(['always', 'hit']).optional(),
+  splashOnly: z.literal(true).optional(),
   fromAbility: idSchema('ability').optional(),
 });
 
@@ -232,6 +238,10 @@ export function abilityProblems(def: AbilityDef): string[] {
     if (into === 'amount' && !('amount' in e.effect) && !(e.scale === undefined)) problems.push(`effects[${i}]: ${e.effect.kind} has no amount to scale`);
     if (e.spread !== undefined && !('amount' in e.effect)) problems.push(`effects[${i}]: ${e.effect.kind} has no amount to vary`);
     if (def.trigger !== undefined && e.when === 'hit') problems.push(`effects[${i}]: a triggered ability has no strike`);
+    if (e.splashOnly === true) {
+      if (def.target !== 'enemy' || def.strike === undefined || (def.radius ?? 0) < 1) problems.push(`effects[${i}]: splashOnly needs an enemy ability with a strike and a radius`);
+      if (e.effect.to !== 'other') problems.push(`effects[${i}]: splashOnly is for effects aimed at the other party (to: 'other')`);
+    }
   });
   return problems;
 }

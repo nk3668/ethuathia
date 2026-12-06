@@ -87,6 +87,29 @@ export const ROLE_BERSERKER = defineTactic({
   requires: { classes: ['class.reaver'] },
 });
 
+/**
+ * Reaver, from the Dread tree's Menace node (ETH-202): frightens before it charges. Uses the best `debuff` (Menace)
+ * and the best `control` (Bellow, Cowing Blow) on the most dangerous foe, then goes looking for the fight as a
+ * Berserker does. Talent-gated: only a Reaver who holds Menace may pick it (`tacticFit.ts`).
+ */
+export const ROLE_DREADBRINGER = defineTactic({
+  id: 'tactic.dreadbringer',
+  name: 'Dreadbringer',
+  description:
+    'Frightens before it charges: uses the best thing it has that weakens, then the best that controls (a fear), on the most dangerous enemy in sight within 5 tiles ' +
+    'that it can still affect, and then goes looking for the fight as a Berserker does. With nothing that weakens or controls it says so in the log and charges. ' +
+    'Reaver only, and it needs the Menace talent.',
+  hint: 'Lets the dread arrive first.',
+  tags: [],
+  axis: 'role',
+  rows: [
+    { condition: { id: 'cond.control_ready' }, action: { id: 'act.disable_foe', params: { tag: 'debuff' } } },
+    { condition: { id: 'cond.control_ready' }, action: { id: 'act.disable_foe', params: { tag: 'control' } } },
+    { condition: { id: 'cond.reckless_charge' }, action: { id: 'act.charge' } },
+  ],
+  requires: { classes: ['class.reaver'] },
+});
+
 /** Lorekeeper: Healer, and throws what it carries that controls once nobody needs mending. */
 export const ROLE_WARDEN = defineTactic({
   id: 'tactic.warden',

@@ -123,7 +123,7 @@ export function runCast(state: RunState, caster: ActorEntity, def: AbilityDef, p
       );
       continue;
     }
-    const members = effect.to === 'other' ? affected : [primary ?? affected[0] ?? caster];
+    const members = effect.to === 'other' ? (entry.splashOnly === true ? affected.filter((m) => m.id !== primary?.id) : affected) : [primary ?? affected[0] ?? caster];
     for (const member of members) {
       // A self effect lands on the caster even when the stand-in target just died (a strike that killed the only foe).
       if (effect.to !== 'other') {

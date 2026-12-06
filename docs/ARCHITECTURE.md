@@ -740,9 +740,11 @@ Each class has three named trees in `TALENT_TREES` (`src/content/talents.ts`, `t
 `passive`, `capstone`). A build spends up to `MASTERY_TALENT_CAP` (40) points across the three
 trees for an adventurer of that class (`TALENT_ROW_GATES = [0, 4, 8, 13, 20]` points already spent in
 that tree; row 3 nodes share a pick-one `exclusiveGroup` per tree). There are no class default builds (ETH-217). `src/content/talentChecks.ts` checks tree/row/rank/cycle rules,
-and `src/content/talentBuild.ts` holds pure build math and validation. Sample Vanguard trees and 12
-engine-native sample abilities live in `src/content/vanguardSampleTalents.ts` and
-`vanguardSampleAbilities.ts` until ETH-200 completes final class trees.
+and `src/content/talentBuild.ts` holds pure build math and validation. Each class's trees are content
+files named for the class: a `<class>Abilities.ts` with its tree abilities, then one file per tree
+(e.g. `vanguardBulwark.ts`, `lorekeeperMending.ts`, `outriderMarksman.ts`, `reaverCarnage.ts`) or a
+single `<class>Talents.ts` (Runeward). The Vanguard (ETH-200), Lorekeeper (ETH-203), Outrider (ETH-201),
+Reaver (ETH-202) and Runeward (ETH-221) trees are built; the Mistcaller's come with ETH-204.
 
 - **Town & Mastery cap (`src/meta/mastery.ts`, `src/meta/talents.ts`):** Guild Hall Tier I
   *Training Grounds* (`upgrade.training_grounds`, row 3 col 3, 1,500 Renown) grants capacity
@@ -762,7 +764,10 @@ engine-native sample abilities live in `src/content/vanguardSampleTalents.ts` an
   `AdventurerConfig` / `AdventurerPart` carry `talents` and `masteryOverflow`. At run start,
   `createRun` adds talent `ability` grants to `startingAbilities`; `SOURCE_TALENTS` attaches self
   and party-scope bundles per rank; `PROVIDER_MASTERY_OVERFLOW` adds `+1 max HP` per overflow level;
-  and `resolveAbility` applies `abilityMod` upgrades (range, radius, cooldown, MP, strike, effect).
+  and `resolveAbility` applies `abilityMod` upgrades (range, radius, cooldown, MP, strike, effect). Two fields from
+  ETH-202: `AbilityEffect.splashOnly` (an effect on an `enemy` ability with a strike and a radius skips the primary
+  target) and `abilityMod.hpBelowAdd` (raises the percentage of the ability's `hpBelow` use-when clauses, per rank).
+  `abilityProblems` and `talentChecks` guard both (`test/content/reaverTrees.test.ts`).
   Invariant `stats.talents` validates all builds in the run, `PartyMemberView.talents` exposes live
   allocations to the snapshot, and the headless harness adds `--talents SPEC[;SPEC...]` (`none`, `random[:N]`, or explicit ranks).
 

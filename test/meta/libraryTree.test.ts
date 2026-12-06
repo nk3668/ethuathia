@@ -103,6 +103,8 @@ const STARTER_TACTICS = [
   'tactic.trailblazer',
   // A talent-gated class role (ETH-203) needs no Library node: its talent is the gate.
   'tactic.hexer',
+  // Talent-gated (ETH-202): the Menace talent unlocks it.
+  'tactic.dreadbringer',
 ] as const;
 
 const LIBRARY_UNLOCKS: readonly { nodeId: string; tactics: readonly string[] }[] = [
@@ -148,10 +150,10 @@ describe('the Library tree (ETH-163)', () => {
 });
 
 describe('starter tactics vs Library unlocks', () => {
-  it('keeps the 21 starter tactics free on a fresh profile and locks the other 19 behind Library nodes', () => {
+  it('keeps the 22 starter tactics free on a fresh profile and locks the other 19 behind Library nodes', () => {
     const fresh = newProfile();
     const lockedTactics = LIBRARY_UNLOCKS.flatMap((entry) => entry.tactics);
-    expect(STARTER_TACTICS.length).toBe(21);
+    expect(STARTER_TACTICS.length).toBe(22);
     expect(lockedTactics.length).toBe(19);
     expect(STARTER_TACTICS.length + lockedTactics.length).toBe(TACTICS.size);
 

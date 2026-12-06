@@ -49,6 +49,8 @@ export interface AbilityModEffect {
   readonly effect: Extract<Effect, { kind: 'applyStatus' | 'ward' }>;
   readonly scale?: AbilityScale;
   readonly perRank?: true;
+  /** Only the foes around the primary target get it, not the target itself (ETH-202; see `AbilityEffect.splashOnly`). */
+  readonly splashOnly?: true;
 }
 
 export interface AbilityModGrant {
@@ -75,6 +77,8 @@ export interface AbilityModGrant {
   readonly potencyStatuses?: readonly string[];
   /** Each kill by the holder takes this many turns off these abilities' running cooldowns, per rank (ETH-218). */
   readonly cutOnKill?: number;
+  /** Percentage points per rank added to the threshold of the ability's `hpBelow` use-when clauses, up to 100 (ETH-202, Headsman). */
+  readonly hpBelowAdd?: number;
   /** Self-heals also heal living visible allies within `allySplashRadius` for `allySplashPct`% (ETH-200). */
   readonly allySplashRadius?: number;
   readonly allySplashPct?: number;
@@ -193,6 +197,7 @@ const ABILITY_MOD_VALUE_KEYS = [
   'effectTurnsByRank',
   'statusPotencyAdd',
   'cutOnKill',
+  'hpBelowAdd',
   'allySplashRadius',
   'allySplashPct',
   'addEffects',
@@ -223,6 +228,7 @@ const abilityModObjectSchema = z.strictObject({
   statusPotencyAdd: finiteNumber.optional(),
   potencyStatuses: z.array(z.string().min(1)).min(1, 'must name at least one status').optional(),
   cutOnKill: positiveInt.optional(),
+  hpBelowAdd: positiveInt.max(100, 'must be at most 100').optional(),
   allySplashRadius: positiveInt.max(MAX_ABILITY_RADIUS).optional(),
   allySplashPct: z.number().int('must be a whole number').min(1, 'must be at least 1').max(100, 'must be at most 100').optional(),
   addEffects: z
@@ -231,6 +237,7 @@ const abilityModObjectSchema = z.strictObject({
         effect: effectSchema.refine((e) => e.kind === 'applyStatus' || e.kind === 'ward', 'an added effect must be applyStatus or ward'),
         scale: abilityScaleSchema.optional(),
         perRank: z.literal(true).optional(),
+        splashOnly: z.literal(true).optional(),
       }),
     )
     .min(1, 'must add at least one effect')

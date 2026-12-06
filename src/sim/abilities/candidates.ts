@@ -10,7 +10,7 @@
  */
 import type { Pos } from '../../core';
 import { abilityTagsText, STATUSES } from '../../content';
-import type { AbilityDef, AbilityPreference, AbilityTag } from '../../content';
+import type { AbilityDef, AbilityEffect, AbilityPreference, AbilityTag } from '../../content';
 import type { AiCtx, DecisionCache } from '../ai/types';
 import { chooseTarget, enemyHits, enemyKind, isHittingAlly } from '../combat/focus';
 import { distance, hpPercent, isHostile, visibleEnemies } from '../combat/rules';
@@ -93,7 +93,12 @@ function healPerTurn(status: string): number {
   return total;
 }
 
-export function powerOf(ctx: AiCtx, def: AbilityDef, affected: readonly ActorEntity[], tag?: AbilityTag, res?: ResolvedAbility): number {
+/** The members an effect reaches: a `splashOnly` one skips the primary target (ETH-202). */
+function reached(affected: readonly ActorEntity[], entry: AbilityEffect, primary?: ActorEntity): readonly ActorEntity[] {
+  return entry.splashOnly === true ? affected.filter((m) => m.id !== primary?.id) : affected;
+}
+
+export function powerOf(ctx: AiCtx, def: AbilityDef, affected: readonly ActorEntity[], tag?: AbilityTag, res?: ResolvedAbility, primary?: ActorEntity): number {
   const { state, actor } = ctx;
   const resolved = res ?? resolveAbility(state, actor, def);
   const measure = measuredTag(def, tag);
@@ -111,14 +116,14 @@ export function powerOf(ctx: AiCtx, def: AbilityDef, affected: readonly ActorEnt
     const scaled = scaledEffect(state, actor, entry, 0, resolved);
     if (scaled.kind === measure) {
       const amount = (scaled as { amount: number }).amount;
-      const members = scaled.to === 'other' ? affected : [actor];
+      const members = scaled.to === 'other' ? reached(affected, entry, primary) : [actor];
       for (const m of members) {
         total += measure === 'heal' ? Math.max(0, Math.min(amount, statValue(state, m, 'hp') - m.actor.hp)) : Math.min(amount, m.actor.hp);
       }
     } else if (measure === 'heal' && scaled.kind === 'applyStatus' && healPerTurn(scaled.status) > 0) {
       // A heal over time is worth what it will restore (ETH-203), so it ranks against a direct heal.
       const total1 = healPerTurn(scaled.status) * Math.max(1, Math.round(scaled.potency ?? 1)) * scaled.turns;
-      const members = scaled.to === 'other' ? affected : [actor];
+      const members = scaled.to === 'other' ? reached(affected, entry, primary) : [actor];
       for (const m of members) total += Math.max(0, Math.min(total1, statValue(state, m, 'hp') - m.actor.hp));
     } else if (scaled.kind === 'createZone') {
       const affectsBoth = scaled.affects === 'both';
@@ -210,9 +215,9 @@ export function candidatesOf(ctx: AiCtx, tag?: AbilityTag, scope?: Entity): Cand
     for (const primary of primaries) {
       const affected = affectedSet(state, actor, def, res, primary);
       if (affected.length === 0 || (scope !== undefined && !affected.some((m) => m.id === scope.id))) continue;
-      const judged = judgeUseWhen({ state, caster: actor, def, res, affected, cache });
+      const judged = judgeUseWhen({ state, caster: actor, def, res, affected, cache, ...(primary === undefined ? {} : { primary }) });
       if (!judged.ok) continue;
-      out.push({ def, res, ...(primary === undefined ? {} : { primary }), affected, power: powerOf(ctx, def, affected, tag, res), why: judged.detail });
+      out.push({ def, res, ...(primary === undefined ? {} : { primary }), affected, power: powerOf(ctx, def, affected, tag, res, primary), why: judged.detail });
     }
   }
   return out;

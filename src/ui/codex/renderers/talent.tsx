@@ -39,10 +39,13 @@ function abilityModText(grant: AbilityModGrant): string {
         : `${grant.potencyStatuses.map((id) => (STATUSES.has(id) ? STATUSES.get(id).name : id)).join(' / ')} potency ${signed(grant.statusPotencyAdd)}`,
     );
   if (grant.cutOnKill !== undefined) parts.push(`Each kill takes ${grant.cutOnKill} off the cooldown`);
+  if (grant.hpBelowAdd !== undefined) parts.push(`Its "below x% HP" use-when threshold ${signed(grant.hpBelowAdd, '%')}`);
   if (grant.allySplashRadius !== undefined && grant.allySplashPct !== undefined) {
     parts.push(`Also heals allies within ${grant.allySplashRadius} for ${grant.allySplashPct}%`);
   }
-  for (const add of grant.addEffects ?? []) parts.push(`Also ${effectText(add.effect)}${add.perRank === true ? ' (turns per rank)' : ''}`);
+  for (const add of grant.addEffects ?? []) {
+    parts.push(`Also ${effectText(add.effect)}${add.perRank === true ? ' (turns per rank)' : ''}${add.splashOnly === true ? ', on every other foe around the target only' : ''}`);
+  }
   return `${targets}: ${parts.join(', ')}`;
 }
 
