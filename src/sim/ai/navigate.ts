@@ -3,7 +3,8 @@
  * frontier, and turning one step along a goal map into an action.
  */
 import type { Grid, Pos } from '../../core';
-import { isProperName, monsterDisplayName, MONSTERS } from '../../content';
+import { isProperName, ITEMS, monsterDisplayName, MONSTERS, weaponRange } from '../../content';
+import { equippedIn } from '../items/equipment';
 import { blockerAt, featureAt, getEntity, getFloor } from '../entities';
 import { memoryPathGrid, OPEN_DOOR_COST, pathAlong, stepToward } from '../goalMap';
 import type { PathGrid } from '../goalMap';
@@ -139,6 +140,12 @@ const FIGHTING_ACTIONS: ReadonlySet<string> = new Set([
   'act.finish_wounded',
 ]);
 
+/** True if `entity` holds a ranged weapon (a sling, a bow) in its main hand: it fights from behind, not up close. */
+function wieldsRanged(entity: Entity): boolean {
+  const item = equippedIn(entity, 'mainHand');
+  return item !== null && ITEMS.has(item.def) && weaponRange(ITEMS.get(item.def)) !== undefined;
+}
+
 /** True if `entity`'s last decision was to attack, shoot or cast (so it is in a fight and should not be moved or waited out). */
 export function isFighting(entity: Entity): boolean {
   const intent = entity.ai?.memory.intent;
@@ -169,8 +176,10 @@ export function willingToSwap({ actor }: AiCtx, other: Entity): boolean {
   if (actor.actor.faction !== 'party' || other.actor?.faction !== 'party' || other.ai === undefined) return false;
   // The player moves a possessed adventurer; the AI never pushes it around (ETH-066).
   if (other.ai.possessed === true) return false;
-  // Nor does it displace one that is shooting, casting or striking: the swap would only take it off its target (ETH-214).
-  if (isFighting(other)) return false;
+  // Nor does it displace one that is shooting, casting or striking: the swap would only take it off its target, and two
+  // ranged heroes would trade places forever (ETH-214). A melee fighter may still come through to the front past a
+  // shooter or caster, who keeps firing from behind it.
+  if (isFighting(other) && !(wieldsRanged(other) && !wieldsRanged(actor))) return false;
   const memory = other.ai.memory;
   if (memory.waitingFor === actor.id) return true;
   const intent = memory.intent;

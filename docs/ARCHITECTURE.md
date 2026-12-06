@@ -2198,7 +2198,9 @@ As built in `src/sim/ai/` (ETH-009):
     (`willingToSwap`, ETH-017): one whose own last decision waited on this actor, or one with no
     decision yet or an `idle` one. Then it becomes a `swap` ("squeezing past X"). A member busy
     heading elsewhere is waited behind, never pushed back the way it came. One whose last decision
-    was to attack, shoot, cast or tend (`isFighting`) is never swapped with (ETH-214): the follower
+    was to attack, shoot, cast or tend (`isFighting`) is never swapped with by an adventurer that
+    is itself ranged (ETH-214), so two slingers don't trade places forever; a melee adventurer
+    still comes through past a shooter or caster, who fires on from behind. Otherwise the follower
     holds ("holding behind X, who is fighting Y", `fightAhead` follows a queue) and stuck detection
     does not count holding behind a fight. This lives in
     `followMap`, so every map-following rule action gets it. It returns `null` once no frontier tile is reachable, and the actor settles on
@@ -2286,7 +2288,7 @@ As built in `src/sim/ai/` (ETH-009):
   (baseline, after `cond.recovering`) holds an adventurer still when it is wounded (`isWounded`), has fresh remembered
   threats, and every frontier tile and known way down is within `GUARDED_RADIUS` (= `AVOID_RADIUS`, 6) of one (`isBoxedIn`).
   `checkBoxedIn` (engine) latches `AiMemory.boxedIn` (optional, so no version bump) and, since ETH-214, emits its one `stuck`
-  line per episode only when `STUCK_TURNS` turns of resting have not raised HP (`AiMemory.boxedCheck`; a rest that is
+  line per episode only when `STUCK_TURNS` turns of resting have not raised HP (`AiMemory.boxedCheck`, optional; `STATE_VERSION` 48; a rest that is
   recovering is not stuck) ("Mira is wounded with no healing and threats on every way forward: resting until HP is back to
   60%, but HP has not risen in 10 turns. Consider the Fall back stance."); the latch ends when the adventurer is no longer wounded. `act.rest` is ETH-189's. This never ends the run. On the
   way out, `cond.cycle_blocked_leaving → act.rest` (above `act.retreat_run`) keeps a hopeless-cycle adventurer from looping
