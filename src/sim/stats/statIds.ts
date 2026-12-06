@@ -32,6 +32,8 @@ export const STAT_IDS = [
   'carry',
   /** Tiles added to the range of a wielded bow or sling (ETH-201, Long Draw). 0 for most. */
   'range',
+  /** Turns off the in-fight MP recovery interval (Measured Breath, ETH-203). Read by `regenMp`. */
+  'mpRecovery',
   // Skills (ETH-081): each attribute's second job, a percent chance or share (`StatInfo.percent`).
   /** Chance to work out what an unknown item is (Wits). Read by identification (ETH-044). */
   'identify',
@@ -103,6 +105,13 @@ export const STAT_INFO: Readonly<Record<StatId, StatInfo>> = {
     description: 'Extra tiles a wielded bow or sling shoots, on top of the weapon’s own range. Does nothing for other weapons.',
     base: 0,
     min: 0,
+  },
+  mpRecovery: {
+    label: 'MP recovery',
+    description: 'Turns taken off the interval between MP points while a foe is in sight (8 turns without it, never fewer than 2).',
+    base: 0,
+    min: 0,
+    max: 5,
   },
   identify: {
     label: 'Identify',

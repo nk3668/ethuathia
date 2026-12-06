@@ -15,6 +15,8 @@ import { weaponRangeOf } from './neighbours';
 export const MP_INTERVAL_CALM = 3;
 /** ...or this many with a foe in sight. Resting adds 2 to the clock a turn instead of 1. */
 export const MP_INTERVAL_FIGHT = 8;
+/** The fewest turns the in-fight interval can shrink to (stat `mpRecovery`, ETH-203). */
+export const MP_INTERVAL_FIGHT_MIN = 2;
 
 /** The abilities `entity` has, in the order it got them. Unknown ids are skipped. */
 export function abilitiesOf(entity: Entity): AbilityDef[] {
@@ -41,6 +43,8 @@ export interface ResolvedAbility {
   effectAmountPct: number;
   effectTurnsAdd: number;
   statusPotencyAdd: number;
+  /** Potency added to one named status only (a grant with `potencyStatuses`, ETH-203). */
+  statusPotencyFor: Record<string, number>;
   /** Turns each kill by the caster takes off this ability's running cooldown (ETH-218). */
   cutOnKill: number;
   /** Effects talents add to this ability (ETH-203), run after its own, rank-multiplied where `perRank`. */
@@ -61,6 +65,7 @@ export function resolveAbility(state: RunState, caster: ActorEntity, def: Abilit
   let effectAmountPct = 0;
   let effectTurnsAdd = 0;
   let statusPotencyAdd = 0;
+  const statusPotencyFor: Record<string, number> = {};
   let cutOnKill = 0;
   const extraEffects: AbilityEffect[] = [];
 
@@ -86,7 +91,8 @@ export function resolveAbility(state: RunState, caster: ActorEntity, def: Abilit
       effectTurnsAdd +=
         (grant.effectTurnsAdd ?? 0) * rank +
         (grant.effectTurnsByRank === undefined ? 0 : (grant.effectTurnsByRank[Math.min(rank, grant.effectTurnsByRank.length) - 1] ?? 0));
-      statusPotencyAdd += (grant.statusPotencyAdd ?? 0) * rank;
+      if (grant.potencyStatuses === undefined) statusPotencyAdd += (grant.statusPotencyAdd ?? 0) * rank;
+      else for (const st of grant.potencyStatuses) statusPotencyFor[st] = (statusPotencyFor[st] ?? 0) + (grant.statusPotencyAdd ?? 0) * rank;
       cutOnKill += (grant.cutOnKill ?? 0) * rank;
       for (const add of grant.addEffects ?? []) {
         const e = add.effect;
@@ -113,6 +119,7 @@ export function resolveAbility(state: RunState, caster: ActorEntity, def: Abilit
     effectAmountPct,
     effectTurnsAdd,
     statusPotencyAdd,
+    statusPotencyFor,
     cutOnKill,
     extraEffects,
   };

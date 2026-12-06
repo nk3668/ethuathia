@@ -100,6 +100,8 @@ const STARTER_TACTICS = [
   'tactic.warden',
   // Talent-gated, not Library-gated (ETH-201): free to every profile, and the Lay of the Land talent unlocks it.
   'tactic.trailblazer',
+  // A talent-gated class role (ETH-203) needs no Library node: its talent is the gate.
+  'tactic.hexer',
 ] as const;
 
 const LIBRARY_UNLOCKS: readonly { nodeId: string; tactics: readonly string[] }[] = [

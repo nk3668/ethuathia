@@ -105,3 +105,28 @@ export const ROLE_WARDEN = defineTactic({
   requires: { classes: ['class.lorekeeper'] },
   favors: [{ classes: ['class.lorekeeper'], bonus: [{ stat: 'mp', op: 'add', value: 2 }] }],
 });
+
+/**
+ * Lorekeeper, from the Hexcraft tree's Frailty node (ETH-203): a Healer that curses and silences. Heals first as
+ * Healer does, then uses the best `debuff` (Frailty) and the best `control` (Hush) on the most dangerous foe, then
+ * keeps back. Talent-gated: only a Lorekeeper who holds Frailty may pick it (`tacticFit.ts`).
+ */
+export const ROLE_HEXER = defineTactic({
+  id: 'tactic.hexer',
+  name: 'Hexer',
+  description:
+    'A Healer that hexes: heals first as Healer does, then uses the best thing it has that weakens, and the best that controls, on the most dangerous ' +
+    'enemy in sight within 5 tiles that it can still affect, before it keeps back from the fight. With nothing that weakens or controls it says so in the log ' +
+    'and plays as a Healer. Lorekeeper only, and it needs the Frailty talent.',
+  hint: 'Curses first, then closes the book.',
+  tags: [],
+  axis: 'role',
+  rows: [
+    ...(ROLE_HEALER.rows ?? []).filter((row) => row.action.id !== 'act.hang_back'),
+    { condition: { id: 'cond.control_ready' }, action: { id: 'act.disable_foe', params: { tag: 'debuff' } } },
+    { condition: { id: 'cond.control_ready' }, action: { id: 'act.disable_foe', params: { tag: 'control' } } },
+    ...(ROLE_HEALER.rows ?? []).filter((row) => row.action.id === 'act.hang_back'),
+  ],
+  requires: { classes: ['class.lorekeeper'] },
+  favors: [{ classes: ['class.lorekeeper'], bonus: [{ stat: 'mp', op: 'add', value: 2 }] }],
+});

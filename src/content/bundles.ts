@@ -85,6 +85,13 @@ export type ZoneTickEffect =
  */
 export type Effect =
   | ZoneTickEffect
+  /** Restores `amount` MP, never above maximum MP (ETH-203). */
+  | { readonly kind: 'restoreMp'; readonly amount: number; readonly to?: EffectTarget }
+  /**
+   * Takes `turns` off every running ability cooldown of the target, except the ability that is the
+   * effect's source (ETH-203). A cooldown that reaches 0 ends.
+   */
+  | { readonly kind: 'cutCooldowns'; readonly turns: number; readonly to?: EffectTarget }
   /**
    * Places a lasting ground zone (`ETH-209`) centered at the target tile (or `pos` in `EffectCtx`)
    * that pulses its `effects` each turn on matching actors within `radius`.
@@ -234,6 +241,8 @@ export const zoneTickEffectSchema: z.ZodType<ZoneTickEffect> = z.discriminatedUn
 
 export const effectSchema: z.ZodType<Effect> = z.discriminatedUnion('kind', [
   ...zoneTickEffectOptions,
+  z.strictObject({ kind: z.literal('restoreMp'), amount: positiveInt, to: targetSchema }),
+  z.strictObject({ kind: z.literal('cutCooldowns'), turns: positiveInt, to: targetSchema }),
   z.strictObject({
     kind: z.literal('createZone'),
     name: z.string().min(1),

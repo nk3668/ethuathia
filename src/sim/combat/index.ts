@@ -42,6 +42,7 @@ import type { DroppedLoot } from './death';
 import { CAST_ACTION } from '../abilities/cast';
 import type { CastRequest } from '../abilities/cast';
 import { ABILITY_RULE_ACTIONS } from '../abilities/ai';
+import { EFFECT_CUT_COOLDOWNS, EFFECT_RESTORE_MP } from '../abilities/mpEffects';
 import { EFFECT_PUSH_BACK } from '../abilities/pushBack';
 import { regenMp, tickCooldowns } from '../abilities/regen';
 import { interceptFall } from '../abilities/triggers';
@@ -222,8 +223,10 @@ export type CombatEvent =
   | { type: 'abilityTriggered'; actor: EntityId; actorDef: string; ability: string; other?: EntityId; floor: FloorId; pos: Pos }
   /** A conditional bonus changed the amount of `ability`'s effect (ETH-218): `amount` points of `stat`, from the talent `source`. */
   | { type: 'bonusApplied'; actor: EntityId; actorDef: string; ability: string; source: string; stat: 'damage' | 'healing'; amount: number }
-  /** A kill took `turns` off the running cooldown of `ability`, leaving `left` (0: ready) (ETH-218). */
-  | { type: 'cooldownCut'; actor: EntityId; actorDef: string; ability: string; turns: number; left: number }
+  /** A kill (ETH-218) or the effect of `source` (ETH-203) took `turns` off the running cooldown of `ability`, leaving `left` (0: ready). */
+  | { type: 'cooldownCut'; actor: EntityId; actorDef: string; ability: string; turns: number; left: number; source?: string }
+  /** `actor` regained `amount` MP from `source` (ETH-203). */
+  | { type: 'mpRestored'; actor: EntityId; actorDef: string; amount: number; source: string }
   /** `actor` was pushed back `tiles` tiles from `from` to `to` by `source`; `tiles` 0 means it held its ground (ETH-037). */
   | { type: 'pushedBack'; actor: EntityId; actorDef: string; from: Pos; to: Pos; tiles: number; floor: FloorId; source: string }
   | { type: 'fleeFailed'; actor: EntityId; enemy: EntityId; enemyDef: string; chance: number; floor: FloorId; pos: Pos; names?: EventNames }
@@ -663,7 +666,7 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
   genSteps: [GEN_MONSTERS],
   floorPlanHooks: [RISK_PLAN_HOOK],
   triggers: [TRIGGER_HIT, TRIGGER_STRUCK],
-  effectHandlers: [EFFECT_PUSH_BACK as EffectHandler, EFFECT_CREATE_ZONE as EffectHandler],
+  effectHandlers: [EFFECT_PUSH_BACK as EffectHandler, EFFECT_CREATE_ZONE as EffectHandler, EFFECT_RESTORE_MP as EffectHandler, EFFECT_CUT_COOLDOWNS as EffectHandler],
   damageInterceptors: [interceptFall],
   pathPenalties: [penalizeHarmfulZones],
   statProviders: [PROVIDER_OVERLAY],

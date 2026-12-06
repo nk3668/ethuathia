@@ -35,6 +35,8 @@ function effectSummary(effect: Effect): string {
     case 'createZone':
     case 'removeStatus':
     case 'revealStairs':
+    case 'restoreMp':
+    case 'cutCooldowns':
       return statusEffectText(effect);
   }
 }

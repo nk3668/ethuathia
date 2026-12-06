@@ -38,6 +38,11 @@ import './outriderAbilities';
 import './outriderMarksman';
 import './outriderPathfinder';
 import './outriderSkirmisher';
+import './lorekeeperAbilities';
+import './lorekeeperHexcraft';
+import './lorekeeperInsight';
+import './lorekeeperMending';
+import './lorekeeperStatuses';
 import './vanguardSampleAbilities';
 import './vanguardSampleTalents';
 
