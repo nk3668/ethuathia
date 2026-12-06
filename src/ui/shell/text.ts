@@ -141,7 +141,8 @@ export function logLines(events: readonly { seq: number; event: SimEvent }[], na
   /** The last line, while it is an AI decision that identical ones can still fold into. */
   let run: { actor: EntityId; key: string } | null = null;
   for (const { seq, event } of events) {
-    if (textOf(event).quiet === true) continue;
+    const entry = textOf(event);
+    if (entry.quiet === true || entry.quietWhen?.(event) === true) continue;
     if (event.type === 'ruleFired') {
       const skipped = event.skipped === undefined || event.skipped.length === 0 ? '' : `|${event.skipped.join('|')}`;
       const goal = `${event.rule.set}:${event.rule.index}:${event.rule.option ?? ''}:${event.action}${skipped}`;

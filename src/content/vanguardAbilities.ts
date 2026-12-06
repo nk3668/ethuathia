@@ -12,7 +12,7 @@ export const ABILITY_VANGUARD_TAUNT = defineAbility({
   description: 'Calls out nearby foes within 2 tiles in sight, forcing them to attack the Vanguard for 3 turns.',
   hint: 'Unlocked in the Vanguard Bulwark talent tree once Training Grounds is open.',
   tags: ['martial', 'shout'],
-  abilityTags: ['control', 'area'],
+  abilityTags: ['control'],
   target: 'enemiesAround',
   radius: 2,
   cooldown: 12,
@@ -51,7 +51,7 @@ export const ABILITY_VANGUARD_GUARDIAN = defineAbility({
   range: 1,
   cooldown: 15,
   effects: [{ effect: { kind: 'applyStatus', status: 'status.guarded', turns: 4, to: 'other' } }],
-  useWhen: [[{ kind: 'hpBelow', percent: 40 }, { kind: 'lacksStatus', status: 'status.guarded' }, { kind: 'foesNear', within: 2, atLeast: 1 }]],
+  useWhen: [[{ kind: 'allyBeingHit', percent: 40 }, { kind: 'lacksStatus', status: 'status.guarded' }]],
   prefer: ['lowestHp'],
 });
 
@@ -82,7 +82,7 @@ export const ABILITY_VANGUARD_LAST_BASTION = defineAbility({
   intercept: { leaveAt: 1 },
   effects: [
     { effect: { kind: 'applyStatus', status: 'status.guarded', turns: 3, to: 'other' } },
-    { effect: { kind: 'applyStatus', status: 'status.fortified', turns: 5, potency: 2, to: 'self' } },
+    { effect: { kind: 'applyStatus', status: 'status.fortified', turns: 5, potency: 2, to: 'self' }, fromAbility: ABILITY_VANGUARD_SHIELD_WALL.id },
   ],
 });
 
@@ -132,8 +132,8 @@ export const ABILITY_VANGUARD_BATTLE_ORDERS = defineAbility({
   cooldown: 25,
   effects: [{ effect: { kind: 'applyStatus', status: 'status.hasted', turns: 3, to: 'other' } }],
   useWhen: [
-    [{ kind: 'hpBelow', percent: 50 }, { kind: 'foesInSight', atLeast: 1 }, { kind: 'lacksStatus', status: 'status.hasted' }],
-    [{ kind: 'foesInSight', atLeast: 2 }, { kind: 'lacksStatus', status: 'status.hasted' }],
+    [{ kind: 'fightingFoeBelow', percent: 50 }, { kind: 'lacksStatus', status: 'status.hasted' }],
+    [{ kind: 'isHealerWithAllyBelow', percent: 40 }, { kind: 'lacksStatus', status: 'status.hasted' }],
   ],
   prefer: ['lowestHp'],
 });
@@ -183,7 +183,7 @@ export const ABILITY_VANGUARD_SUNDER = defineAbility({
   effects: [{ effect: { kind: 'applyStatus', status: 'status.exposed', turns: 6, potency: 2, to: 'other' }, when: 'hit' }],
   useWhen: [
     [{ kind: 'armorAtLeast', armor: 1 }, { kind: 'lacksStatus', status: 'status.exposed' }],
-    [{ kind: 'lacksStatus', status: 'status.exposed' }],
+    [{ kind: 'isStrongestAdjacent' }, { kind: 'lacksStatus', status: 'status.exposed' }],
   ],
   prefer: ['strongest'],
 });
@@ -218,7 +218,7 @@ export const ABILITY_VANGUARD_CRUSHING_BLOW = defineAbility({
   cooldown: 8,
   strike: { weapon: 'melee', damage: 4 },
   effects: [],
-  useWhen: [[{ kind: 'affectedAtLeast', n: 1 }]],
+  useWhen: [[{ kind: 'survivesNormalBlow' }]],
   prefer: ['strongest'],
 });
 

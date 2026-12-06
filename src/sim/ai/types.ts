@@ -6,7 +6,7 @@
  * actions by id only. The definitions are code, kept in the `CONDITIONS` and `RULE_ACTIONS`
  * registries.
  */
-import type { Def, Pos } from '../../core';
+import type { Def, Grid, Pos } from '../../core';
 import type { AdventurerPicks, TacticDef } from '../../content';
 import type { ActionRequest } from '../actions';
 import type { ActorEntity, EntityId, FloorId, RunState } from '../state';
@@ -138,6 +138,11 @@ export interface AiMemory {
   fleeCycle?: { episodes: number; last: number; pos: Pos; restUntil?: number; rests?: number; blocked?: Pos };
   /** The turn the adventurer was boxed in (wounded, no healing, a threat on every way forward) and began resting; cleared once it recovers (ETH-154). */
   boxedIn?: number;
+  /**
+   * How the rest of a boxed-in adventurer is going (ETH-214): the turn and HP it was last measured at, and whether the
+   * `stuck` event was sent. The event is sent only when a rest of `STUCK_TURNS` turns has not raised HP; while HP rises, resting is not stuck.
+   */
+  boxedCheck?: { turn: number; hp: number; reported?: true };
 }
 
 /**
@@ -180,6 +185,19 @@ export interface RunCtx {
   readonly state: RunState;
 }
 
+/** Read-only per-decision scratch cache for one actor on one floor (ETH-219). Never serialized. */
+export interface DecisionCache {
+  floor?: FloorId;
+  blocksSight?: (x: number, y: number) => boolean;
+  fov?: Pos[];
+  fovSet?: Set<number>;
+  allies?: ActorEntity[];
+  enemies?: ActorEntity[];
+  partyVisible?: Grid;
+  zoneTiles?: Map<number, Pos[]>;
+  zoneTileKeys?: Map<number, Set<number>>;
+}
+
 /** What conditions and rule actions get to look at. They must not change the run state. */
 export interface AiCtx extends RunCtx {
   readonly actor: AiActor;
@@ -189,6 +207,8 @@ export interface AiCtx extends RunCtx {
    * which falls back to resolving the actor's picks when a caller built the ctx by hand.
    */
   readonly tactics?: ResolvedTactics;
+  /** Per-decision scratch cache populated by `chooseRule` (`ETH-219`). */
+  readonly cache?: DecisionCache;
 }
 
 /** An adventurer's picks as ids (ETH-162): what is stored in the AI part and on the roster record. */

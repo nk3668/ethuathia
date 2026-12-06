@@ -216,31 +216,35 @@ export function tileSubject(snap: Snapshot, pos: Pos): string | null {
 }
 
 function formatActorStatuses(statuses: readonly StatusView[]): string {
-  const grouped = new Map<string, { name: string; count: number; maxRemaining: number; potency: number; shield?: number }>();
+  const grouped = new Map<string, { name: string; count: number; maxRemaining: number; permanent: boolean; potency: number; shield?: number }>();
   for (const s of statuses) {
     const name = STATUSES.has(s.status) ? STATUSES.get(s.status).name : contentName(s.status);
     const prev = grouped.get(s.status);
+    const isPerm = s.permanent === true;
     if (prev === undefined) {
       grouped.set(s.status, {
         name,
         count: 1,
         maxRemaining: s.remaining,
+        permanent: isPerm,
         potency: s.potency,
         ...(s.shield === undefined ? {} : { shield: s.shield }),
       });
     } else {
       prev.count++;
       prev.maxRemaining = Math.max(prev.maxRemaining, s.remaining);
+      prev.permanent = prev.permanent || isPerm;
       prev.potency = Math.max(prev.potency, s.potency);
       if (s.shield !== undefined) prev.shield = Math.max(prev.shield ?? 0, s.shield);
     }
   }
   return [...grouped.values()]
     .map((g) => {
-      if (g.shield !== undefined) return `${g.name} ${g.shield} (${g.maxRemaining})`;
-      if (g.count > 1) return `${g.name} ×${g.count} (${g.maxRemaining})`;
-      if (g.potency !== 1) return `${g.name} ×${Math.round(g.potency * 100) / 100} (${g.maxRemaining})`;
-      return `${g.name} (${g.maxRemaining})`;
+      const dur = g.permanent ? 'until death' : `${g.maxRemaining}`;
+      if (g.shield !== undefined) return `${g.name} ${g.shield} (${dur})`;
+      if (g.count > 1) return `${g.name} ×${g.count} (${dur})`;
+      if (g.potency !== 1) return `${g.name} ×${Math.round(g.potency * 100) / 100} (${dur})`;
+      return `${g.name} (${dur})`;
     })
     .join(', ');
 }

@@ -340,11 +340,10 @@ export const TALENT_VANGUARD_IRON_DISCIPLINE = defineTalent({
   exclusiveGroup: 'talent_tree.vanguard_warlord.row3',
   grants: [
     {
-      kind: 'bundle',
+      kind: 'statusMod',
+      status: 'status.inspired',
       scope: 'party',
-      bundle: {
-        conditional: [{ stat: 'statusResist', op: 'add', value: 10, when: [{ kind: 'status', statuses: ['status.inspired'], who: 'self' }] }],
-      },
+      modifiers: [{ stat: 'statusResist', op: 'add', value: 10 }],
     },
   ],
 });
@@ -362,11 +361,10 @@ export const TALENT_VANGUARD_WARLORDS_PRESENCE = defineTalent({
   maxRank: 2,
   grants: [
     {
-      kind: 'bundle',
+      kind: 'statusMod',
+      status: 'status.inspired',
       scope: 'party',
-      bundle: {
-        conditional: [{ stat: 'damage', op: 'add', value: 1, when: [{ kind: 'status', statuses: ['status.inspired'], who: 'self' }] }],
-      },
+      modifiers: [{ stat: 'damage', op: 'add', value: 1 }],
     },
   ],
 });
@@ -499,7 +497,16 @@ export const TALENT_VANGUARD_BULLY = defineTalent({
     {
       kind: 'bundle',
       bundle: {
-        conditional: [{ stat: 'damage', op: 'add', value: 1, when: [{ kind: 'status', statuses: ['status.stunned', 'status.hobbled'] }] }],
+        conditional: [
+          { stat: 'damage', op: 'add', value: 1, when: [{ kind: 'status', statuses: ['status.stunned', 'status.hobbled'] }] },
+          {
+            stat: 'damage',
+            op: 'add',
+            value: 1,
+            abilities: ['ability.shield_bash', ABILITY_VANGUARD_SUNDER.id, ABILITY_VANGUARD_CRUSHING_BLOW.id],
+            when: [{ kind: 'status', statuses: ['status.stunned', 'status.hobbled'] }],
+          },
+        ],
       },
     },
   ],
@@ -548,7 +555,16 @@ export const TALENT_VANGUARD_RINGING_BLOWS = defineTalent({
     {
       kind: 'bundle',
       bundle: {
-        conditional: [{ stat: 'damage', op: 'add', value: 2, when: [{ kind: 'status', statuses: ['status.stunned'] }] }],
+        conditional: [
+          { stat: 'damage', op: 'add', value: 2, when: [{ kind: 'status', statuses: ['status.stunned'] }] },
+          {
+            stat: 'damage',
+            op: 'add',
+            value: 2,
+            abilities: ['ability.shield_bash', ABILITY_VANGUARD_SUNDER.id, ABILITY_VANGUARD_CRUSHING_BLOW.id],
+            when: [{ kind: 'status', statuses: ['status.stunned'] }],
+          },
+        ],
       },
     },
   ],
@@ -558,7 +574,7 @@ export const TALENT_VANGUARD_SHATTER = defineTalent({
   id: 'talent.vanguard_shatter',
   name: 'Shatter',
   kind: 'upgrade',
-  description: 'Sunder’s Exposed lasts until the foe dies and hits twice as hard (−4 armor). Pick this or Ringing Blows.',
+  description: 'Sunder’s Exposed lasts until the foe dies and stacks twice. Pick this or Ringing Blows.',
   hint: HINT_BREAKER,
   tags: ['offense', 'debuff'],
   tree: TREE_VANGUARD_BREAKER.id,
@@ -566,7 +582,7 @@ export const TALENT_VANGUARD_SHATTER = defineTalent({
   column: 3,
   requires: [TALENT_VANGUARD_SUNDER.id],
   exclusiveGroup: 'talent_tree.vanguard_breaker.row3',
-  grants: [{ kind: 'abilityMod', abilities: [ABILITY_VANGUARD_SUNDER.id], effectTurnsAdd: 994, statusPotencyAdd: 2 }],
+  grants: [{ kind: 'abilityMod', abilities: [ABILITY_VANGUARD_SUNDER.id], statusPermanent: true, statusMaxStacks: 2 }],
 });
 
 export const TALENT_VANGUARD_BREAKERS_RHYTHM = defineTalent({
@@ -587,7 +603,7 @@ export const TALENT_VANGUARD_SHIELDBREAKER = defineTalent({
   id: 'talent.vanguard_shieldbreaker',
   name: 'Shieldbreaker',
   kind: 'passive',
-  description: 'Every party member gains +1 accuracy per rank against Exposed foes.',
+  description: 'Exposed also lowers the foe’s evasion by 1 per rank.',
   hint: HINT_BREAKER,
   tags: ['offense', 'debuff'],
   tree: TREE_VANGUARD_BREAKER.id,
@@ -596,11 +612,10 @@ export const TALENT_VANGUARD_SHIELDBREAKER = defineTalent({
   maxRank: 3,
   grants: [
     {
-      kind: 'bundle',
-      scope: 'party',
-      bundle: {
-        conditional: [{ stat: 'accuracy', op: 'add', value: 1, when: [{ kind: 'status', statuses: ['status.exposed'] }] }],
-      },
+      kind: 'statusMod',
+      status: 'status.exposed',
+      scope: 'foes',
+      modifiers: [{ stat: 'evasion', op: 'add', value: -1 }],
     },
   ],
 });

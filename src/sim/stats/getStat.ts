@@ -78,14 +78,6 @@ function collect(state: RunState, entity: Entity, stat: StatId, sink: StatSink):
     for (const m of bundle.modifiers ?? []) {
       if (m.stat === stat) sink(m.op, scaleModifier(m.op, m.value, potency), sourceId, label);
     }
-    if (stat === 'statusResist') {
-      for (const m of bundle.conditional ?? []) {
-        if (m.stat !== 'statusResist') continue;
-        if (m.when.every((c) => c.kind === 'status' && entity.stats?.statuses.some((s) => c.statuses.includes(s.status)) === true)) {
-          sink(m.op, scaleModifier(m.op, m.value, potency), sourceId, label);
-        }
-      }
-    }
   });
 }
 

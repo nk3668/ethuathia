@@ -76,9 +76,12 @@ import {
   chooseRule,
   createRun,
   defaultPicks,
+  deserialize,
   getEntity,
   getStat,
+  groupStatParts,
   perceiveParty,
+  serialize,
   spawnMonster,
   statValue,
   step,
@@ -89,6 +92,7 @@ import { runCast } from '../../src/sim/abilities/cast';
 import { resolveAbility } from '../../src/sim/abilities/state';
 import { strike } from '../../src/sim/combat/strike';
 import { fireTrigger, runEffect } from '../../src/sim/stats/effects';
+import { tickStatuses } from '../../src/sim/stats/statuses';
 import { withoutClassAbilities } from '../setup/noClassAbilities';
 
 withoutClassAbilities();
@@ -146,6 +150,7 @@ describe('ETH-200 Vanguard trees and abilities structure', () => {
     expect(checkTalentTrees(TALENT_TREES.all())).toEqual([]);
     expect(checkTalentNodes(TALENTS.all())).toEqual([]);
     for (const ab of ALL_VANGUARD_ABILITIES) expect(abilityProblems(ab), ab.id).toEqual([]);
+    expect(ABILITY_VANGUARD_TAUNT.abilityTags).toEqual(['control']);
 
     const spendable = (treeId: string) => {
       const seen = new Set<string>();
@@ -196,12 +201,15 @@ describe('ETH-200 Vanguard abilities useWhen & execution', () => {
     runCast(s2, h2, ABILITY_VANGUARD_SHIELD_WALL, undefined, () => undefined);
     expect(statValue(s2, h2, 'armor')).toBe(baseArmor + 2);
 
-    // 3) Guardian: guards an adjacent ally below 40% HP while a foe is within 2.
+    // 3) Guardian: guards an adjacent ally below 40% HP while a foe is adjacent to that ally; not if foe is near VG only.
     const { state: s3, hero: h3 } = setup([VANGUARD('Brannoc', undefined, [ABILITY_VANGUARD_GUARDIAN.id]), ALLY('Mira')]);
     const ally3 = getEntity(s3, s3.party[1] as EntityId) as AiActor;
     ally3.pos = { x: 2, y: 1 };
     ally3.actor.hp = Math.max(1, Math.floor(statValue(s3, ally3, 'hp') * 0.3));
-    spawnMonster(s3, 'monster.gloam_rat', h3.floor, { x: 3, y: 1 });
+    const farFoe3 = spawnMonster(s3, 'monster.gloam_rat', h3.floor, { x: 1, y: 3 }) as ActorEntity;
+    perceiveParty(s3);
+    expect(candidatesOf({ state: s3, actor: h3 })).toEqual([]);
+    farFoe3.pos = { x: 3, y: 1 };
     perceiveParty(s3);
     const guardCand = chooseBest({ state: s3, actor: h3 }, candidatesOf({ state: s3, actor: h3 }), true);
     expect(guardCand?.def.id).toBe(ABILITY_VANGUARD_GUARDIAN.id);
@@ -221,8 +229,22 @@ describe('ETH-200 Vanguard abilities useWhen & execution', () => {
     runEffect({ state: s1, emit: () => undefined, self: h1.id, source: 'test', potency: 1 }, { kind: 'damage', amount: 50 });
     expect(h1.actor.hp).toBe(0);
 
-    // 2) Last Bastion: keeps ally within 3 at 1 HP, Guards ally, and Fortifies Vanguard (+2 armor).
-    const { state: s2, hero: h2 } = setup([VANGUARD('Brannoc', undefined, [ABILITY_VANGUARD_LAST_BASTION.id]), ALLY('Mira')]);
+    // 2) Last Bastion: keeps ally within 3 at 1 HP, Guards ally (3t), and Fortifies Vanguard scaling with Bastion.
+    const bastionBuild = {
+      [TALENT_VANGUARD_TAUNT.id]: 1,
+      [TALENT_VANGUARD_THICK_HIDE.id]: 5,
+      [TALENT_VANGUARD_SHIELD_WALL.id]: 1,
+      [TALENT_VANGUARD_STEADFAST.id]: 5,
+      [TALENT_VANGUARD_GUARDIAN.id]: 1,
+      [TALENT_VANGUARD_SECOND_BREATH.id]: 1,
+      [TALENT_VANGUARD_BASTION.id]: 3,
+      [TALENT_VANGUARD_DRILLED_REFLEXES.id]: 3,
+      [TALENT_VANGUARD_LAST_BASTION.id]: 1,
+    };
+    const { state: s2, hero: h2 } = setup([
+      VANGUARD('Brannoc', bastionBuild, [ABILITY_VANGUARD_SHIELD_WALL.id, ABILITY_VANGUARD_LAST_BASTION.id]),
+      ALLY('Mira'),
+    ]);
     const ally2 = getEntity(s2, s2.party[1] as EntityId) as AiActor;
     ally2.pos = { x: 3, y: 1 };
     const armorBefore = statValue(s2, h2, 'armor');
@@ -233,8 +255,9 @@ describe('ETH-200 Vanguard abilities useWhen & execution', () => {
       { kind: 'damage', amount: 50 },
     );
     expect(ally2.actor.hp).toBe(1);
-    expect(ally2.stats?.statuses.some((s) => s.status === 'status.guarded')).toBe(true);
-    expect(statValue(s2, h2, 'armor')).toBe(armorBefore + 2);
+    expect(ally2.stats?.statuses.find((s) => s.status === 'status.guarded')?.remaining).toBe(3);
+    expect(h2.stats?.statuses.find((s) => s.status === 'status.fortified')).toMatchObject({ potency: 5, remaining: 8 });
+    expect(statValue(s2, h2, 'armor')).toBe(armorBefore + 5);
     expect(events.some((e) => e.type === 'abilityTriggered' && e.ability === ABILITY_VANGUARD_LAST_BASTION.id)).toBe(true);
     expect(checkInvariants(s2)).toEqual([]);
   });
@@ -264,17 +287,37 @@ describe('ETH-200 Vanguard abilities useWhen & execution', () => {
     runCast(s2, h2, ABILITY_VANGUARD_HOLD_FAST, undefined, () => undefined);
     expect(ally2.stats?.statuses.find((s) => s.status === 'status.warded')?.shield).toBe(5);
 
-    // 3) Battle Orders: wounded ally in fight -> Hasted.
+    // 3) Battle Orders: does NOT fire on idle/full-HP non-healer with healthy foes; fires when ally fights a <50% foe OR is a healer with <40% party member.
     const { state: s3, hero: h3 } = setup([VANGUARD('Brannoc', undefined, [ABILITY_VANGUARD_BATTLE_ORDERS.id]), ALLY('Mira')]);
     const ally3 = getEntity(s3, s3.party[1] as EntityId) as AiActor;
     ally3.pos = { x: 3, y: 1 };
-    ally3.actor.hp = Math.max(1, Math.floor(statValue(s3, ally3, 'hp') * 0.4));
-    spawnMonster(s3, 'monster.gloam_rat', h3.floor, { x: 6, y: 1 });
+    const boRat1 = spawnMonster(s3, 'monster.gloam_rat', h3.floor, { x: 7, y: 1 }) as ActorEntity;
+    const boRat2 = spawnMonster(s3, 'monster.gloam_rat', h3.floor, { x: 7, y: 2 }) as ActorEntity;
+    if (boRat1.stats !== undefined) boRat1.stats.base.hp = 50;
+    if (boRat2.stats !== undefined) boRat2.stats.base.hp = 50;
+    boRat1.actor.hp = 50;
+    boRat2.actor.hp = 50;
+    perceiveParty(s3);
+    expect(candidatesOf({ state: s3, actor: h3 })).toEqual([]);
+    // Move one low-HP foe adjacent to ally3 -> fightingFoeBelow fires.
+    boRat1.pos = { x: 4, y: 1 };
+    boRat1.actor.hp = 10;
     perceiveParty(s3);
     const bo = chooseBest({ state: s3, actor: h3 }, candidatesOf({ state: s3, actor: h3 }), true);
     expect(bo?.def.id).toBe(ABILITY_VANGUARD_BATTLE_ORDERS.id);
     runCast(s3, h3, ABILITY_VANGUARD_BATTLE_ORDERS, ally3, () => undefined);
     expect(ally3.stats?.statuses.some((s) => s.status === 'status.hasted')).toBe(true);
+
+    // 3b) Battle Orders also fires on a healer ally when someone in party is below 40% HP.
+    const { state: s3b, hero: h3b } = setup([
+      VANGUARD('Brannoc', undefined, [ABILITY_VANGUARD_BATTLE_ORDERS.id]),
+      { name: 'Vera', classId: 'class.lorekeeper', raceId: 'race.human', abilities: ['ability.mend'] },
+    ]);
+    const healer3b = getEntity(s3b, s3b.party[1] as EntityId) as AiActor;
+    healer3b.pos = { x: 3, y: 1 };
+    h3b.actor.hp = Math.max(1, Math.floor(statValue(s3b, h3b, 'hp') * 0.3));
+    perceiveParty(s3b);
+    expect(chooseBest({ state: s3b, actor: h3b }, candidatesOf({ state: s3b, actor: h3b }), true)?.primary?.id).toBe(healer3b.id);
 
     // 4) Banner of the Guild: tile zone with 3+ foes in sight and 2+ allies near tile -> Inspired + Fortified zone.
     const { state: s4, hero: h4 } = setup([VANGUARD('Brannoc', undefined, [ABILITY_VANGUARD_BANNER_OF_THE_GUILD.id]), ALLY('Mira')]);
@@ -295,13 +338,17 @@ describe('ETH-200 Vanguard abilities useWhen & execution', () => {
   });
 
   it('fires Breaker active abilities (Sunder, Overpower, Crushing Blow, Earthshaker)', () => {
-    // 1) Sunder: strikes adjacent foe and applies Exposed (-2 armor).
+    // 1) Sunder: fires on strongest adjacent (or armored) foe, not weaker unarmored foe; applies Exposed (-2 armor).
     const { state: s1, hero: h1 } = setup([VANGUARD('Brannoc', undefined, [ABILITY_VANGUARD_SUNDER.id])]);
-    const rat1 = spawnMonster(s1, 'monster.gloam_rat', h1.floor, { x: 2, y: 1 }) as ActorEntity;
+    const weakRat1 = spawnMonster(s1, 'monster.gloam_rat', h1.floor, { x: 2, y: 1 }) as ActorEntity;
+    const rat1 = spawnMonster(s1, 'monster.gloam_rat', h1.floor, { x: 1, y: 2 }) as ActorEntity;
     if (rat1.stats !== undefined) rat1.stats.base.hp = 50;
     rat1.actor.hp = 50;
     perceiveParty(s1);
-    expect(chooseBest({ state: s1, actor: h1 }, candidatesOf({ state: s1, actor: h1 }), true)?.def.id).toBe(ABILITY_VANGUARD_SUNDER.id);
+    const sunderCands = candidatesOf({ state: s1, actor: h1 });
+    expect(sunderCands.map((c) => c.primary?.id)).toEqual([rat1.id]);
+    expect(sunderCands.some((c) => c.primary?.id === weakRat1.id)).toBe(false);
+    expect(chooseBest({ state: s1, actor: h1 }, sunderCands, true)?.def.id).toBe(ABILITY_VANGUARD_SUNDER.id);
     for (let i = 0; i < 10 && !rat1.stats?.statuses.some((s) => s.status === 'status.exposed'); i++) {
       runCast(s1, h1, ABILITY_VANGUARD_SUNDER, rat1, () => undefined);
     }
@@ -319,9 +366,12 @@ describe('ETH-200 Vanguard abilities useWhen & execution', () => {
     expect(rat2.pos).toEqual({ x: 3, y: 1 });
     expect(rat2.stats?.statuses.some((s) => s.status === 'status.hobbled')).toBe(true);
 
-    // 3) Crushing Blow: adjacent foe -> +4 strike damage.
+    // 3) Crushing Blow: skipped on a 1-HP foe killed by a normal blow, fires on a tougher adjacent foe.
     const { state: s3, hero: h3 } = setup([VANGUARD('Brannoc', undefined, [ABILITY_VANGUARD_CRUSHING_BLOW.id])]);
     const rat3 = spawnMonster(s3, 'monster.gloam_rat', h3.floor, { x: 2, y: 1 }) as ActorEntity;
+    rat3.actor.hp = 1;
+    perceiveParty(s3);
+    expect(candidatesOf({ state: s3, actor: h3 })).toEqual([]);
     if (rat3.stats !== undefined) rat3.stats.base.hp = 50;
     rat3.actor.hp = 50;
     perceiveParty(s3);
@@ -400,7 +450,7 @@ describe('ETH-200 new Vanguard node mechanics and upgrades', () => {
     expect(checkInvariants(state)).toEqual([]);
   });
 
-  it('Iron Discipline adds +10% statusResist while Inspired, and Warlord’s Presence adds damage while Inspired', () => {
+  it('Iron Discipline adds +10% statusResist while Inspired, and Warlord’s Presence adds damage while Inspired (plain blows and ability strikes)', () => {
     const build = {
       [TALENT_VANGUARD_RALLYING_CRY.id]: 1,
       [TALENT_VANGUARD_LONG_CAMPAIGN.id]: 5,
@@ -411,34 +461,46 @@ describe('ETH-200 new Vanguard node mechanics and upgrades', () => {
       [TALENT_VANGUARD_IRON_DISCIPLINE.id]: 1,
       [TALENT_VANGUARD_WARLORDS_PRESENCE.id]: 2,
     };
-    const { state, hero } = setup([VANGUARD('Brannoc', build), ALLY('Mira')]);
+    const { state, hero } = setup([VANGUARD('Brannoc', build, [ABILITY_VANGUARD_RALLYING_CRY.id, 'ability.shield_bash']), ALLY('Mira')]);
     const ally = getEntity(state, state.party[1] as EntityId) as AiActor;
     ally.pos = { x: 1, y: 2 };
     const foe = spawnMonster(state, 'monster.gloam_rat', hero.floor, { x: 2, y: 1 }) as ActorEntity;
-    if (foe.stats !== undefined) foe.stats.base.hp = 500;
+    if (foe.stats !== undefined) {
+      foe.stats.base.hp = 500;
+      foe.stats.base.evasion = 5;
+    }
     foe.actor.hp = 500;
 
+    const heroResistBefore = statValue(state, hero, 'statusResist');
     const resistBefore = statValue(state, ally, 'statusResist');
+    const heroDmgBefore = statValue(state, hero, 'damage');
+    const allyDmgBefore = statValue(state, ally, 'damage');
     applyStatus(state, ally, 'status.inspired', 5, () => undefined);
+    applyStatus(state, hero, 'status.inspired', 5, () => undefined);
+
     expect(statValue(state, ally, 'statusResist')).toBe(resistBefore + 10);
+    expect(statValue(state, hero, 'statusResist')).toBe(heroResistBefore + 10);
     expect(getStat(state, ally, 'statusResist').parts).toContainEqual(
       expect.objectContaining({ source: expect.objectContaining({ id: TALENT_VANGUARD_IRON_DISCIPLINE.id }), value: 10 }),
     );
+    // Inspired (+1) + Warlord's Presence (+2) = +3 damage on both plain swings and ability strikes.
+    expect(statValue(state, hero, 'damage')).toBe(heroDmgBefore + 3);
+    expect(statValue(state, ally, 'damage')).toBe(allyDmgBefore + 3);
+    expect(groupStatParts(getStat(state, hero, 'damage').parts)).toContainEqual(
+      expect.objectContaining({ source: expect.objectContaining({ id: TALENT_VANGUARD_WARLORDS_PRESENCE.id }), value: 2, count: 2 }),
+    );
 
-    applyStatus(state, hero, 'status.inspired', 5, () => undefined);
     const hits: SimEvent[] = [];
     for (let i = 0; i < 15 && !hits.some((e) => e.type === 'attacked'); i++) {
       strike(state, hero, foe, (e) => hits.push({ ...e, turn: state.turn } as SimEvent));
     }
-    const atk = hits.find((e) => e.type === 'attacked');
-    expect(atk?.type === 'attacked' ? atk.bonuses : undefined).toContainEqual({
-      source: TALENT_VANGUARD_WARLORDS_PRESENCE.id,
-      stat: 'damage',
-      amount: 2,
-    });
+    expect(hits.some((e) => e.type === 'attacked')).toBe(true);
+    const bashHits: SimEvent[] = [];
+    runCast(state, hero, ABILITIES.get('ability.shield_bash'), foe, (e) => bashHits.push({ ...e, turn: state.turn } as SimEvent));
+    expect(bashHits.some((e) => e.type === 'abilityUsed')).toBe(true);
   });
 
-  it('Bully, Ringing Blows, Shieldbreaker, Shatter, and Breaker’s Rhythm apply in combat', () => {
+  it('Bully, Ringing Blows, Shieldbreaker, Shatter, and Breaker’s Rhythm apply cleanly across blows and abilities', () => {
     const build = {
       [TALENT_VANGUARD_SUNDER.id]: 1,
       [TALENT_VANGUARD_HEAVY_HANDS.id]: 3,
@@ -449,20 +511,57 @@ describe('ETH-200 new Vanguard node mechanics and upgrades', () => {
       [TALENT_VANGUARD_BREAKERS_RHYTHM.id]: 2,
       [TALENT_VANGUARD_SHIELDBREAKER.id]: 2,
     };
-    const { state, hero } = setup([VANGUARD('Brannoc', build, ['ability.shield_bash', ABILITY_VANGUARD_SUNDER.id])]);
+    const { state, hero } = setup([
+      VANGUARD('Brannoc', build, ['ability.shield_bash', ABILITY_VANGUARD_SUNDER.id, ABILITY_VANGUARD_CRUSHING_BLOW.id]),
+    ]);
     const foe = spawnMonster(state, 'monster.gloam_rat', hero.floor, { x: 2, y: 1 }) as ActorEntity;
-    if (foe.stats !== undefined) foe.stats.base.hp = 500;
+    if (foe.stats !== undefined) {
+      foe.stats.base.hp = 500;
+      foe.stats.base.evasion = 5;
+    }
     foe.actor.hp = 500;
     const baseArmor = statValue(state, foe, 'armor');
+    const baseEvasion = statValue(state, foe, 'evasion');
+    if (hero.actor.cooldowns !== undefined) hero.actor.cooldowns = {};
 
-    for (let i = 0; i < 10 && !foe.stats?.statuses.some((s) => s.status === 'status.exposed'); i++) {
+    // Shatter 1st stack: permanent Exposed (-2 armor), survives 20 ticks, and Sunder still passes lacksStatus (< 2 stacks).
+    for (let i = 0; i < 15 && (foe.stats?.statuses.filter((s) => s.status === 'status.exposed').length ?? 0) < 1; i++) {
+      hero.actor.cooldowns = {};
       runCast(state, hero, ABILITY_VANGUARD_SUNDER, foe, () => undefined);
     }
-    const exp = foe.stats?.statuses.find((s) => s.status === 'status.exposed');
-    expect(exp?.potency).toBe(4);
-    expect(exp?.remaining).toBe(1000);
-    expect(statValue(state, foe, 'armor')).toBe(Math.max(0, baseArmor - 4));
+    expect(foe.stats?.statuses.filter((s) => s.status === 'status.exposed').length).toBe(1);
+    expect(foe.stats?.statuses.find((s) => s.status === 'status.exposed')?.permanent).toBe(true);
+    for (let t = 0; t < 20; t++) tickStatuses(state, foe, () => undefined);
+    expect(foe.stats?.statuses.filter((s) => s.status === 'status.exposed').length).toBe(1);
+    expect(statValue(state, foe, 'armor')).toBe(Math.max(0, baseArmor - 2));
+    // Shieldbreaker (-1 evasion/rank on Exposed foes) applies directly to foe evasion so shots, blows & strikes all benefit.
+    expect(statValue(state, foe, 'evasion')).toBe(baseEvasion - 2);
+    expect(groupStatParts(getStat(state, foe, 'evasion').parts)).toContainEqual(
+      expect.objectContaining({ source: expect.objectContaining({ id: TALENT_VANGUARD_SHIELDBREAKER.id }), value: -2, count: 2 }),
+    );
+    perceiveParty(state);
+    hero.actor.cooldowns = {};
+    expect(candidatesOf({ state, actor: hero }).some((c) => c.def.id === ABILITY_VANGUARD_SUNDER.id && c.primary?.id === foe.id)).toBe(true);
 
+    // Shatter 2nd stack: -4 armor total, caps at 2 stacks on a 3rd Sunder, and Sunder stops triggering at 2 stacks.
+    for (let i = 0; i < 15 && (foe.stats?.statuses.filter((s) => s.status === 'status.exposed').length ?? 0) < 2; i++) {
+      hero.actor.cooldowns = {};
+      runCast(state, hero, ABILITY_VANGUARD_SUNDER, foe, () => undefined);
+    }
+    expect(foe.stats?.statuses.filter((s) => s.status === 'status.exposed').length).toBe(2);
+    expect(statValue(state, foe, 'armor')).toBe(Math.max(0, baseArmor - 4));
+    hero.actor.cooldowns = {};
+    runCast(state, hero, ABILITY_VANGUARD_SUNDER, foe, () => undefined);
+    expect(foe.stats?.statuses.filter((s) => s.status === 'status.exposed').length).toBe(2);
+    hero.actor.cooldowns = {};
+    expect(candidatesOf({ state, actor: hero }).some((c) => c.def.id === ABILITY_VANGUARD_SUNDER.id && c.primary?.id === foe.id)).toBe(false);
+
+    // serialize / deserialize preserves permanent status flag.
+    const reloaded = deserialize(serialize(state));
+    const reloadedFoe = getEntity(reloaded, foe.id) as ActorEntity;
+    expect(reloadedFoe.stats?.statuses.every((s) => (s.status === 'status.exposed' ? s.permanent === true : true))).toBe(true);
+
+    // Bully applies on BOTH plain blows and Vanguard strike abilities (Crushing Blow / Sunder / Shield Bash).
     applyStatus(state, foe, 'status.stunned', 4, () => undefined);
     const events: SimEvent[] = [];
     for (let i = 0; i < 15 && !events.some((e) => e.type === 'attacked'); i++) {
@@ -470,10 +569,16 @@ describe('ETH-200 new Vanguard node mechanics and upgrades', () => {
     }
     const atk = events.find((e) => e.type === 'attacked');
     expect(atk?.type === 'attacked' ? atk.bonuses : undefined).toEqual(
-      expect.arrayContaining([
-        { source: TALENT_VANGUARD_BULLY.id, stat: 'damage', amount: 3 },
-        { source: TALENT_VANGUARD_SHIELDBREAKER.id, stat: 'accuracy', amount: 2 },
-      ]),
+      expect.arrayContaining([{ source: TALENT_VANGUARD_BULLY.id, stat: 'damage', amount: 3 }]),
+    );
+    const crushEvents: SimEvent[] = [];
+    for (let i = 0; i < 15 && !crushEvents.some((e) => e.type === 'attacked'); i++) {
+      hero.actor.cooldowns = {};
+      runCast(state, hero, ABILITY_VANGUARD_CRUSHING_BLOW, foe, (e) => crushEvents.push({ ...e, turn: state.turn } as SimEvent));
+    }
+    const crushAtk = crushEvents.find((e) => e.type === 'attacked');
+    expect(crushAtk?.type === 'attacked' ? crushAtk.bonuses : undefined).toEqual(
+      expect.arrayContaining([{ source: TALENT_VANGUARD_BULLY.id, stat: 'damage', amount: 3 }]),
     );
 
     // Breaker's Rhythm cuts Shield Bash and Sunder cooldowns by 6 on a kill.
@@ -486,24 +591,28 @@ describe('ETH-200 new Vanguard node mechanics and upgrades', () => {
     expect(hero.actor.cooldowns?.['ability.shield_bash']).toBe(4);
     expect(hero.actor.cooldowns?.[ABILITY_VANGUARD_SUNDER.id]).toBe(4);
 
-    // Ringing Blows (+2 damage vs Stunned) and upgrade resolvers.
+    // Ringing Blows (+2 damage vs Stunned) on both plain blows and Crushing Blow + upgrade resolvers.
     const r = setup([
-      VANGUARD('Brannoc', {
-        [TALENT_VANGUARD_TAUNT.id]: 1,
-        [TALENT_VANGUARD_THICK_HIDE.id]: 5,
-        [TALENT_VANGUARD_WIDE_TAUNT.id]: 3,
-        [TALENT_VANGUARD_SHIELD_WALL.id]: 1,
-        [TALENT_VANGUARD_STEADFAST.id]: 2,
-        [TALENT_VANGUARD_GUARDIAN.id]: 1,
-        [TALENT_VANGUARD_BASTION.id]: 2,
-        [TALENT_VANGUARD_DRILLED_REFLEXES.id]: 2,
-        [TALENT_VANGUARD_SUNDER.id]: 1,
-        [TALENT_VANGUARD_HEAVY_HANDS.id]: 3,
-        [TALENT_VANGUARD_BULLY.id]: 3,
-        [TALENT_VANGUARD_CONCUSSIVE_BASH.id]: 1,
-        [TALENT_VANGUARD_CRUSHING_BLOW.id]: 1,
-        [TALENT_VANGUARD_RINGING_BLOWS.id]: 1,
-      }),
+      VANGUARD(
+        'Brannoc',
+        {
+          [TALENT_VANGUARD_TAUNT.id]: 1,
+          [TALENT_VANGUARD_THICK_HIDE.id]: 5,
+          [TALENT_VANGUARD_WIDE_TAUNT.id]: 3,
+          [TALENT_VANGUARD_SHIELD_WALL.id]: 1,
+          [TALENT_VANGUARD_STEADFAST.id]: 2,
+          [TALENT_VANGUARD_GUARDIAN.id]: 1,
+          [TALENT_VANGUARD_BASTION.id]: 2,
+          [TALENT_VANGUARD_DRILLED_REFLEXES.id]: 2,
+          [TALENT_VANGUARD_SUNDER.id]: 1,
+          [TALENT_VANGUARD_HEAVY_HANDS.id]: 3,
+          [TALENT_VANGUARD_BULLY.id]: 3,
+          [TALENT_VANGUARD_CONCUSSIVE_BASH.id]: 1,
+          [TALENT_VANGUARD_CRUSHING_BLOW.id]: 1,
+          [TALENT_VANGUARD_RINGING_BLOWS.id]: 1,
+        },
+        [ABILITY_VANGUARD_CRUSHING_BLOW.id],
+      ),
     ]);
     const w = setup([
       VANGUARD('Brannoc', {
@@ -535,6 +644,17 @@ describe('ETH-200 new Vanguard node mechanics and upgrades', () => {
     }
     const rAtk = rEvents.find((e) => e.type === 'attacked');
     expect(rAtk?.type === 'attacked' ? rAtk.bonuses : undefined).toContainEqual({
+      source: TALENT_VANGUARD_RINGING_BLOWS.id,
+      stat: 'damage',
+      amount: 2,
+    });
+    const rCrushEvents: SimEvent[] = [];
+    for (let i = 0; i < 15 && !rCrushEvents.some((e) => e.type === 'attacked'); i++) {
+      r.hero.actor.cooldowns = {};
+      runCast(r.state, r.hero, ABILITY_VANGUARD_CRUSHING_BLOW, rFoe, (e) => rCrushEvents.push({ ...e, turn: r.state.turn } as SimEvent));
+    }
+    const rCrushAtk = rCrushEvents.find((e) => e.type === 'attacked');
+    expect(rCrushAtk?.type === 'attacked' ? rCrushAtk.bonuses : undefined).toContainEqual({
       source: TALENT_VANGUARD_RINGING_BLOWS.id,
       stat: 'damage',
       amount: 2,

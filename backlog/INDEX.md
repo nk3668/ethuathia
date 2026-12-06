@@ -6,8 +6,8 @@
 
 **Assigned to Gemini (Antigravity), one at a time, in this order** (Nate, 2026-12-05, the rest-of-M4 plan). Gemini writes each item's spec for Nate to approve, then builds it; each item has a Seams section:
 1. ETH-209 ground zones (done, merged in #174)
-2. ETH-219 ground zone follow-ups from the ETH-209 review (start now)
-3. ETH-200 Vanguard talent trees (pending review, PR pending)
+2. ETH-219 ground zone follow-ups from the ETH-209 review (done)
+3. ETH-200 Vanguard talent trees (pending review; PR #181 updated after review)
 4. ETH-173 Call Back, the Lorekeeper's revival capstone (after ETH-203)
 
 **Claude's lanes** (two Sonnet items at a time), in waves:
@@ -220,10 +220,10 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-207](town-meta/ETH-207-guild-hall-tier-three.md) | Guild Hall: Field Instructors, and the Training Grounds placement for ETH-088 | town-meta | M4 | P2 | done | S |
 | [ETH-212](ETH-212-m4-merged-pr-review-fixes.md) | M4 review fixes: ETH-208 ranged weapons, ETH-207 Mastery summary and ETH-037 ability engine | none | M4 | P2 | done | M |
 | [ETH-213](adventurer-ai/ETH-213-hold-range-yields-to-casts.md) | Holding range yields to a ready ability, as hanging back does | adventurer-ai | M4 | P2 | done | S |
-| [ETH-214](adventurer-ai/ETH-214-lorekeeper-party-stuck-seed-12.md) | Find why a three-Lorekeeper party still trips stuck detection on seed 12 | adventurer-ai | M4 | P2 | idea | S |
+| [ETH-214](adventurer-ai/ETH-214-lorekeeper-party-stuck-seed-12.md) | Find why a three-Lorekeeper party still trips stuck detection on seed 12 | adventurer-ai | M4 | P2 | done | S |
 | [ETH-217](characters/ETH-217-recruit-talent-builds.md) | Talent builds without class defaults - a new slot starts blank and keeps its build, random recruits roll one | characters | M4 | P2 | done | M |
 | [ETH-218](characters/ETH-218-talent-mechanics.md) | Talent mechanics: conditional modifiers, self would-fall, kill hooks that cut cooldowns, and status removal | characters | M4 | P2 | done | M |
-| [ETH-219](combat-items/ETH-219-ground-zone-followups.md) | Ground zone follow-ups: faster tile targeting, no friendly fire, smarter zone seeking | combat-items | M4 | P2 | ready | M |
+| [ETH-219](combat-items/ETH-219-ground-zone-followups.md) | Ground zone follow-ups: faster tile targeting, no friendly fire, smarter zone seeking | combat-items | M4 | P2 | done | M |
 | [ETH-041](bestiary/ETH-041-named-uniques.md) | Named uniques and bosses | bestiary | M5 | P2 | idea | M |
 | [ETH-042](bestiary/ETH-042-monster-families-floor-themes.md) | Monster families and floor themes | bestiary | M5 | P2 | idea | M |
 | [ETH-045](combat-items/ETH-045-affixes-artifacts.md) | Light affixes and named artifacts | combat-items | M5 | P2 | idea | M |

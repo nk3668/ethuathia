@@ -46,6 +46,9 @@ export interface ResolvedAbility {
   /** Self-heals also heal living visible allies within `allySplashRadius` for `allySplashPct`% (ETH-200). */
   allySplashRadius: number;
   allySplashPct: number;
+  /** Applied status does not tick down or expire on turn ticks; stacks up to `statusMaxStacks` (ETH-200). */
+  statusPermanent: boolean;
+  statusMaxStacks: number | undefined;
 }
 
 export function resolveAbility(_state: RunState, caster: ActorEntity, def: AbilityDef): ResolvedAbility {
@@ -65,6 +68,8 @@ export function resolveAbility(_state: RunState, caster: ActorEntity, def: Abili
   let cutOnKill = 0;
   let allySplashRadius = 0;
   let allySplashPct = 0;
+  let statusPermanent = false;
+  let statusMaxStacks: number | undefined;
 
   for (const [id, rank] of Object.entries(caster.adventurer?.talents ?? {})) {
     if (rank <= 0 || !TALENTS.has(id)) continue;
@@ -90,6 +95,10 @@ export function resolveAbility(_state: RunState, caster: ActorEntity, def: Abili
       cutOnKill += (grant.cutOnKill ?? 0) * rank;
       allySplashRadius += (grant.allySplashRadius ?? 0) * rank;
       allySplashPct += (grant.allySplashPct ?? 0) * rank;
+      if (grant.statusPermanent === true) statusPermanent = true;
+      if (grant.statusMaxStacks !== undefined) {
+        statusMaxStacks = statusMaxStacks === undefined ? grant.statusMaxStacks : Math.max(statusMaxStacks, grant.statusMaxStacks);
+      }
     }
   }
 
@@ -113,6 +122,8 @@ export function resolveAbility(_state: RunState, caster: ActorEntity, def: Abili
     cutOnKill,
     allySplashRadius,
     allySplashPct,
+    statusPermanent,
+    statusMaxStacks,
   };
 }
 

@@ -13,18 +13,25 @@ import type { BundleSource, StatProvider } from './types';
 export const SOURCE_TALENTS: BundleSource = {
   id: 'stats.talents',
   visit(state, entity, visit) {
+    const hasStatus = (status: string) => entity.stats?.statuses.some((s) => s.status === status) === true;
+    const isParty = entity.actor?.faction === 'party';
+    const isFoe = entity.actor !== undefined && entity.actor.faction !== 'party' && entity.actor.faction !== 'neutral';
+
     const selfTalents = entity.adventurer?.talents;
     if (selfTalents !== undefined) {
       for (const [id, rank] of Object.entries(selfTalents)) {
         if (rank <= 0 || !TALENTS.has(id)) continue;
         const def = TALENTS.get(id);
         for (const grant of def.grants) {
-          if (grant.kind !== 'bundle' || (grant.scope ?? 'self') !== 'self') continue;
-          for (let r = 0; r < rank; r++) visit(grant.bundle, def.id, 1);
+          if (grant.kind === 'bundle' && (grant.scope ?? 'self') === 'self') {
+            for (let r = 0; r < rank; r++) visit(grant.bundle, def.id, 1);
+          } else if (grant.kind === 'statusMod' && grant.scope === 'self' && hasStatus(grant.status)) {
+            for (let r = 0; r < rank; r++) visit({ modifiers: grant.modifiers }, def.id, 1);
+          }
         }
       }
     }
-    if (entity.actor?.faction !== 'party') return;
+    if (!isParty && !isFoe) return;
     for (const memberId of state.party) {
       const ally = state.entities[memberId];
       if (ally?.actor === undefined || ally.actor.hp <= 0) continue;
@@ -34,9 +41,16 @@ export const SOURCE_TALENTS: BundleSource = {
         if (rank <= 0 || !TALENTS.has(id)) continue;
         const def = TALENTS.get(id);
         for (const grant of def.grants) {
-          if (grant.kind !== 'bundle') continue;
-          if (grant.scope !== 'party' && (grant.scope !== 'allies' || ally.id === entity.id)) continue;
-          for (let r = 0; r < rank; r++) visit(grant.bundle, def.id, 1);
+          if (grant.kind === 'bundle') {
+            if (isParty && (grant.scope === 'party' || (grant.scope === 'allies' && ally.id !== entity.id))) {
+              for (let r = 0; r < rank; r++) visit(grant.bundle, def.id, 1);
+            }
+          } else if (grant.kind === 'statusMod') {
+            const scopeMatches = (grant.scope === 'party' && isParty) || (grant.scope === 'foes' && isFoe);
+            if (scopeMatches && hasStatus(grant.status)) {
+              for (let r = 0; r < rank; r++) visit({ modifiers: grant.modifiers }, def.id, 1);
+            }
+          }
         }
       }
     }

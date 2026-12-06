@@ -151,6 +151,28 @@ describe('boxed in', () => {
     expect(state.domains.run.leaving).toBeNull();
   });
 
+  it('a rest that is raising HP is not stuck (ETH-214); one that is not still says so', () => {
+    const { state, hero } = hall();
+    guardShaft(state, hero);
+    hpTo(hero, FLEE_RELEASE_PERCENT - 20);
+    const lines: Stuck[] = [];
+    // Slow natural recovery (one HP every 5 turns) for twice the check window: no line.
+    for (let i = 0; i < 20; i++) {
+      if (i % 5 === 0) hero.actor.hp += 1;
+      lines.push(...stucks(step(state, [])));
+    }
+    expect(hero.ai.memory.boxedIn).toBeDefined();
+    expect(lines).toHaveLength(0);
+    // Then HP stops rising: one line, within two windows.
+    const flat = hero.actor.hp;
+    for (let i = 0; i < 24; i++) {
+      hero.actor.hp = flat;
+      lines.push(...stucks(step(state, [])));
+    }
+    expect(lines).toHaveLength(1);
+    expect(lines[0]?.detail).toContain('HP has not risen');
+  });
+
   it('a healthy adventurer in the same spot goes on exploring', () => {
     const { state, hero } = hall();
     guardShaft(state, hero);
@@ -256,7 +278,7 @@ describe('boxed in, edge cases', () => {
     hero.ai.memory.threats = [{ id: badger.id, name: 'the pit badger', floor: 'd1', pos: { x: W - 4, y: 1 }, seen: state.turn }];
     hpTo(hero, FLEE_RELEASE_PERCENT - 20);
     const lines: Stuck[] = [];
-    for (let i = 0; i < 5; i++) lines.push(...stucks(step(state, [])));
+    for (let i = 0; i < 14; i++) lines.push(...stucks(step(state, [])));
     expect(lines).toHaveLength(1);
     expect(hero.ai.memory.boxedIn).toBeDefined();
     expect(state.domains.run.leaving).toBeNull();

@@ -104,7 +104,8 @@ export function runCast(state: RunState, caster: ActorEntity, def: AbilityDef, p
   const radiusDelta = Math.max(0, res.radius - (def.radius ?? 0));
   for (const entry of def.effects) {
     if (entry.when === 'hit' && outcome !== 'hit') continue;
-    let effect = rolledEffect(state, caster, entry, res);
+    const entryRes = entry.fromAbility !== undefined && ABILITIES.has(entry.fromAbility) ? resolveAbility(state, caster, ABILITIES.get(entry.fromAbility)) : res;
+    let effect = rolledEffect(state, caster, entry, entryRes);
     if (effect.kind === 'createZone') {
       if (radiusDelta > 0) effect = { ...effect, radius: Math.min(MAX_ZONE_RADIUS, effect.radius + radiusDelta) };
       const zoneCenter = targetPos ?? (effect.to === 'other' ? primary?.pos : undefined) ?? caster.pos;

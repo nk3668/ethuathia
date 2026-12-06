@@ -1,8 +1,8 @@
 /** Codex view of class talents (ETH-088): tree, kind, row gate, prerequisites and grants per rank. */
-import { ABILITIES, CLASSES, TACTICS, TALENT_TREES, TALENTS, talentMaxRank, talentRowGate } from '../../../content';
-import type { AbilityModGrant, TalentDef, TalentGrant, TalentNodeKind } from '../../../content';
+import { ABILITIES, CLASSES, STATUSES, TACTICS, TALENT_TREES, TALENTS, talentMaxRank, talentRowGate } from '../../../content';
+import type { AbilityModGrant, StatusModGrant, TalentDef, TalentGrant, TalentNodeKind } from '../../../content';
 import { defineCodexRenderer } from '../types';
-import { bundleText } from './status';
+import { bundleText, changeText } from './status';
 
 const KIND_LABEL: Readonly<Record<TalentNodeKind, string>> = {
   ability: 'Ability',
@@ -33,11 +33,20 @@ function abilityModText(grant: AbilityModGrant): string {
   if (grant.effectTurnsAdd !== undefined) parts.push(`Duration ${signed(grant.effectTurnsAdd, ' turns')}`);
   if (grant.effectTurnsByRank !== undefined) parts.push(`Duration [${grant.effectTurnsByRank.map((n) => signed(n, 't')).join(' / ')}]`);
   if (grant.statusPotencyAdd !== undefined) parts.push(`Potency ${signed(grant.statusPotencyAdd)}`);
+  if (grant.statusPermanent === true) parts.push('Lasts until death');
+  if (grant.statusMaxStacks !== undefined) parts.push(`Stacks up to ${grant.statusMaxStacks} times`);
   if (grant.cutOnKill !== undefined) parts.push(`Each kill takes ${grant.cutOnKill} off the cooldown`);
   if (grant.allySplashRadius !== undefined && grant.allySplashPct !== undefined) {
     parts.push(`Also heals allies within ${grant.allySplashRadius} for ${grant.allySplashPct}%`);
   }
   return `${targets}: ${parts.join(', ')}`;
+}
+
+function statusModText(grant: StatusModGrant): string {
+  const statusName = STATUSES.has(grant.status) ? STATUSES.get(grant.status).name : grant.status;
+  const changes = grant.modifiers.map((m) => changeText(m.stat, m.op, m.value)).join(', ');
+  const scope = grant.scope === 'party' ? 'party' : grant.scope === 'foes' ? 'foes' : 'self';
+  return `${statusName} (${scope}): ${changes}`;
 }
 
 function grantText(grant: TalentGrant): string {
@@ -56,6 +65,8 @@ function grantText(grant: TalentGrant): string {
       const name = TACTICS.has(grant.tactic) ? TACTICS.get(grant.tactic).name : grant.tactic;
       return `Unlocks tactic: ${name}`;
     }
+    case 'statusMod':
+      return statusModText(grant);
     case 'abilityMod':
       return abilityModText(grant);
   }
