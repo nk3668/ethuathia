@@ -29,6 +29,7 @@ import {
 } from '../../../meta';
 import type { RecruitPick, TalentBuild, TalentStatus } from '../../../meta';
 import { Explain } from '../../codex/Explain';
+import { grantText } from '../../codex/renderers/talent';
 import { Button, Card, NodeTree, nodeTreeStyles, Tooltip } from '../../kit';
 import type { NodeTreeDivider, NodeTreeEdge, NodeTreeOrMark } from '../../kit';
 import { cx } from '../../kit/cx';
@@ -285,6 +286,11 @@ function ClassTalentEditor({
                   <div className={styles.tooltip}>
                     <p className={styles.tooltipMeta}><strong>{node.name}</strong> · {KIND_LABEL[node.kind]} · {rank}/{max}</p>
                     <p className={styles.description}>{node.description}</p>
+                    {node.grants
+                      .filter((g) => g.kind !== 'ability')
+                      .map((g, i) => (
+                        <p key={i} className={styles.grants}>{grantText(g)}</p>
+                      ))}
                     {!check.ok && status !== 'maxed' && <p className={styles.reason}>{check.reason}</p>}
                   </div>
                 }
@@ -358,6 +364,11 @@ function TalentNodeDetail({ node, classId, treeName, build, budget, treeSpent, o
         </span>
       </p>
       <p className={styles.description}>{node.description}</p>
+      {node.grants
+        .filter((g) => g.kind !== 'ability')
+        .map((g, i) => (
+          <p key={i} className={styles.grants}>{grantText(g)}</p>
+        ))}
       {abilities.length > 0 && (
         <p className={styles.grants}>
           Grants:{' '}

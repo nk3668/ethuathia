@@ -98,7 +98,7 @@ export function conditionalEffect(
   const result = conditionalFor(state, caster, recipient, stat, ability);
   if (result.parts.length === 0) return effect;
   for (const p of result.parts) {
-    const amount = p.op === 'add' ? p.value : Math.round(effect.amount * (p.value - 1));
+    const amount = p.op === 'add' ? p.value : Math.round((effect.amount + result.add) * (p.value - 1));
     if (amount !== 0) emit({ type: 'bonusApplied', actor: caster.id, actorDef: caster.def, ability, source: p.source, stat, amount });
   }
   return { ...effect, amount: Math.max(1, applyConditional(effect.amount, result)) };

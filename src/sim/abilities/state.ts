@@ -184,6 +184,9 @@ registerInvariant('combat.abilities', (state) => {
       if (owned?.includes(id) !== true) problems.push(`actor ${e.id} has a cooldown for "${id}", which it does not have`);
       else if (!Number.isSafeInteger(left) || left < 1 || left > limit) problems.push(`actor ${e.id} has cooldown ${left} for "${id}" (limit ${limit})`);
     }
+    if (actor.floorUses !== undefined && Object.keys(actor.floorUses).length === 0) {
+      problems.push(`actor ${e.id} has an empty floorUses map`);
+    }
     for (const [id, floors] of Object.entries(actor.floorUses ?? {})) {
       const def = ABILITIES.has(id) ? ABILITIES.get(id) : undefined;
       if (owned?.includes(id) !== true || def?.oncePerFloor !== true) problems.push(`actor ${e.id} has floor uses for "${id}", which is not one of its once-a-floor abilities`);

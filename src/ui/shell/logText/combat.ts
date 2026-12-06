@@ -216,7 +216,7 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
     text: (e, nameOf) => [
       `${nameOf(e.actor)}’s `,
       mention(e.ability, ABILITIES.has(e.ability) ? ABILITIES.get(e.ability).name : undefined),
-      ` gains ${e.amount > 0 ? '+' : '−'}${Math.abs(e.amount)} ${e.stat} (${defName(e.source)}).`,
+      e.amount >= 0 ? ` gains +${e.amount} ${e.stat} (${defName(e.source)}).` : ` loses ${Math.abs(e.amount)} ${e.stat} (${defName(e.source)}).`,
     ],
   },
   pushedBack: {

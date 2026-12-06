@@ -225,6 +225,13 @@ export const TACTIC_KIND: ContentKind<TacticDef> = {
       for (const m of (def.favors ?? []).flatMap((f) => f.bonus)) {
         if (m.op !== 'add' || Math.abs(m.value) > MAX_FIT_BONUS_VALUE) problem('favors', `a good-fit bonus is a flat add of at most ${MAX_FIT_BONUS_VALUE}`);
       }
+      const favoredClasses = new Set<string>();
+      for (const f of def.favors ?? []) {
+        for (const id of f.classes) {
+          if (favoredClasses.has(id)) problem('favors', `class "${id}" appears more than once`);
+          favoredClasses.add(id);
+        }
+      }
     }),
   refs: (def) => [
     ...(def.rows ?? []).flatMap((row, i): ContentRef[] => [
