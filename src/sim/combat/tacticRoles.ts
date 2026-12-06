@@ -16,6 +16,7 @@ import { partyCohesionOf } from '../ai/stanceParams';
 import { parseTag } from '../ai/tacticActions';
 import { followMap, nameOf } from '../ai/navigate';
 import { defineCondition, defineRuleAction, noParams } from '../ai/types';
+import type { ParamParser } from '../ai/types';
 import type { ConditionDef, Resolved, ResolveResult, RuleActionDef } from '../ai/types';
 import { stepBlocker } from '../coreActions';
 import { blockerAt } from '../entities';
@@ -32,6 +33,8 @@ import { visibleThreats } from './threat';
 
 /** A Scout may range up to this many times the formation's leash from the party's lead (ETH-193). */
 export const SCOUT_LEASH_FACTOR = 2;
+/** The most a role may stretch the scout leash to (Trailblazer uses 4, ETH-201). */
+export const SCOUT_MAX_LEASH_FACTOR = 6;
 /** A Scout keeps ranging ahead only at or above this share of its maximum HP. */
 export const SCOUT_MIN_HP_PERCENT = 50;
 /** A Scout only backs away from threats this close; farther ones are not yet a fight to avoid. */
@@ -169,15 +172,30 @@ export const ACT_AVOID_FIGHT = defineRuleAction({
   describe: () => 'back away from enemies that are not yet next to me',
 });
 
-/** Scout: keep exploring instead of regrouping, within `SCOUT_LEASH_FACTOR` times the formation's leash. */
+/** Params of `act.scout_ahead`: how many times the formation's leash it may range (default `SCOUT_LEASH_FACTOR`). */
+export interface ScoutAheadParams {
+  factor: number;
+}
+
+const parseScoutAhead: ParamParser<ScoutAheadParams> = (raw) => {
+  if (raw === undefined || raw === null) return { factor: SCOUT_LEASH_FACTOR };
+  if (typeof raw !== 'object' || Array.isArray(raw)) return 'Params must be an object with "factor"';
+  const { factor, ...rest } = raw as Record<string, unknown>;
+  if (Object.keys(rest).length > 0) return `Unknown parameter "${Object.keys(rest)[0] as string}"`;
+  if (factor === undefined) return { factor: SCOUT_LEASH_FACTOR };
+  if (typeof factor !== 'number' || !Number.isInteger(factor) || factor < 1 || factor > SCOUT_MAX_LEASH_FACTOR) return `"factor" must be a whole number from 1 to ${SCOUT_MAX_LEASH_FACTOR}`;
+  return { factor };
+};
+
+/** Scout: keep exploring instead of regrouping, within `factor` (default `SCOUT_LEASH_FACTOR`) times the formation's leash. */
 export const ACT_SCOUT_AHEAD = defineRuleAction({
   id: 'act.scout_ahead',
   name: 'Scout ahead',
   description:
-    `Keep exploring when the party has fallen behind, up to ${SCOUT_LEASH_FACTOR} times the formation’s leash from its lead. ` +
+    `Keep exploring when the party has fallen behind, up to ${SCOUT_LEASH_FACTOR} times the formation’s leash from its lead (a role may allow more). ` +
     `Not with an enemy in sight, below ${SCOUT_MIN_HP_PERCENT}% HP, or once the party is heading out or the floor has been overstayed.`,
-  parse: noParams,
-  resolve(ctx): Resolved | null {
+  parse: parseScoutAhead,
+  resolve(ctx, { factor }): Resolved | null {
     const { state, actor } = ctx;
     const lead = partyLead(state, actor.floor);
     if (lead === null || lead.id === actor.id) return null;
@@ -185,14 +203,14 @@ export const ACT_SCOUT_AHEAD = defineRuleAction({
     // The formation leash as the stance scales it (ETH-151): a Cautious scout ranges less far.
     const leash = partyCohesionOf(actor).leash;
     const gap = distance(lead.pos, actor.pos);
-    if (gap > SCOUT_LEASH_FACTOR * leash) return null;
+    if (gap > factor * leash) return null;
     // Errands the baseline puts first (heading out, a floor overstayed) still come first.
     for (const id of ['cond.heading_out', 'cond.floor_overstayed']) if (CONDITIONS.get(id).evaluate(ctx, undefined).ok) return null;
     const explore = RULE_ACTIONS.get('act.explore').resolve(ctx, undefined);
     if (explore === null || !('request' in explore)) return null;
     return { ...explore, detail: `ranging ahead, ${gap} tiles from ${nameOf(lead)}; ${explore.detail}` };
   },
-  describe: () => 'keep exploring ahead of the party',
+  describe: ({ factor }) => (factor === SCOUT_LEASH_FACTOR ? 'keep exploring ahead of the party' : `keep exploring up to ${factor} times the leash ahead of the party`),
 });
 
 /**

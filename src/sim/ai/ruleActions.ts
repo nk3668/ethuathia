@@ -12,6 +12,7 @@ import type { Pos } from '../../core';
 import { buildFleeMap, buildGoalMap, UNREACHABLE } from '../goalMap';
 import { avoidThreats } from '../combat/threat';
 import { aiPathGrid, followMap, frontier } from './navigate';
+import { hintedGoals } from './stairsHint';
 import { defineRuleAction, noParams } from './types';
 import type { AiCtx, RuleActionDef } from './types';
 
@@ -50,13 +51,19 @@ export const ACT_EXPLORE = defineRuleAction({
     const paths = aiPathGrid(ctx);
     // Wounded with no healing: steer clear of where the last threat was seen (ETH-148).
     const avoiding = avoidThreats(ctx, paths);
-    const goals = frontier(ctx, paths);
-    if (goals.length === 0) return null;
+    const frontierGoals = frontier(ctx, paths);
+    if (frontierGoals.length === 0) return null;
+    // Lay of the Land (ETH-201): stairs known but not yet reachable pull exploration toward them.
+    const goals = hintedGoals(ctx, paths, frontierGoals);
     const shared = sharedExploreGoal(ctx, goals);
     let map = buildGoalMap(paths, shared ?? goals);
     let cost = map.get(ctx.actor.pos.x, ctx.actor.pos.y);
     if (cost === UNREACHABLE && shared !== null) {
       map = buildGoalMap(paths, goals);
+      cost = map.get(ctx.actor.pos.x, ctx.actor.pos.y);
+    }
+    if (cost === UNREACHABLE && goals !== frontierGoals) {
+      map = buildGoalMap(paths, frontierGoals);
       cost = map.get(ctx.actor.pos.x, ctx.actor.pos.y);
     }
     if (cost === UNREACHABLE) return null;

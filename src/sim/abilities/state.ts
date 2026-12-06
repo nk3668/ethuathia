@@ -51,7 +51,7 @@ export interface ResolvedAbility {
   extraEffects: AbilityEffect[];
 }
 
-export function resolveAbility(_state: RunState, caster: ActorEntity, def: AbilityDef): ResolvedAbility {
+export function resolveAbility(state: RunState, caster: ActorEntity, def: AbilityDef): ResolvedAbility {
   let rangeAdd = 0;
   let radiusAdd = 0;
   let cooldownAdd = 0;
@@ -77,7 +77,9 @@ export function resolveAbility(_state: RunState, caster: ActorEntity, def: Abili
       radiusAdd +=
         (grant.radiusAdd ?? 0) * rank +
         (grant.radiusByRank === undefined ? 0 : (grant.radiusByRank[Math.min(rank, grant.radiusByRank.length) - 1] ?? 0));
-      cooldownAdd += (grant.cooldownAdd ?? 0) * rank;
+      cooldownAdd +=
+        (grant.cooldownAdd ?? 0) * rank +
+        (grant.cooldownByRank === undefined ? 0 : (grant.cooldownByRank[Math.min(rank, grant.cooldownByRank.length) - 1] ?? 0));
       cooldownPct += (grant.cooldownPct ?? 0) * rank;
       mpAdd += (grant.mpAdd ?? 0) * rank;
       strikeDamageAdd += (grant.strikeDamageAdd ?? 0) * rank;
@@ -100,7 +102,7 @@ export function resolveAbility(_state: RunState, caster: ActorEntity, def: Abili
     }
   }
 
-  const baseRange = def.range === 'weapon' ? weaponRangeOf(caster) : (def.range ?? 0);
+  const baseRange = def.range === 'weapon' ? weaponRangeOf(state, caster) : (def.range ?? 0);
   const range =
     def.range === undefined ? 0 : def.range === 'weapon' && baseRange === 0 ? 0 : Math.max(0, baseRange + rangeAdd);
   const radius = def.radius === undefined && radiusAdd === 0 ? 0 : Math.max(0, (def.radius ?? 0) + radiusAdd);

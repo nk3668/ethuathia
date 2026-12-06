@@ -22,6 +22,7 @@ import {
   fireTrigger,
   getEntity,
   getStat,
+  knownStairs,
   newStatsPart,
   removeStatus,
   roundedText,
@@ -193,6 +194,7 @@ describe('getStat', () => {
       'stats.class_race',
       'stats.attributes',
       'stats.mastery_overflow',
+      'stats.trailwise',
       'combat.overlay',
     ]);
     expect(BUNDLE_SOURCES.map((s) => s.id)).toEqual([
@@ -501,6 +503,15 @@ describe('exhaustive Effect potency contract (ETH-131)', () => {
         applyStatus(state, hero, 'status.hasted', 5, emit);
         runEffect({ state, emit, self: hero.id, source: 'test', potency }, { kind: 'removeStatus', which: 'harmful' });
         expect(hero.stats?.statuses.map((s) => s.status), `removeStatus @ ${potency}`).toEqual(['status.hasted']);
+      }
+    },
+    revealStairs: () => {
+      // The stairs down are shown at any potency, and nothing else on the floor is.
+      for (const potency of [0.5, 1, 1.5]) {
+        const state = createRun({ party: [{ name: 'Rid', classId: 'class.outrider', raceId: 'race.human' }], depth: 2, floorTexts: [['#########', '#@.+...>#', '#########'], ['#####', '#<.>#', '#####']] }, 1);
+        const hero = getEntity(state, state.party[0] as EntityId) as ActorEntity;
+        runEffect({ state, emit: () => undefined, self: hero.id, source: 'test', potency }, { kind: 'revealStairs' });
+        expect(knownStairs(state, 'd1', 'down'), `revealStairs @ ${potency}`).toEqual({ x: 7, y: 1 });
       }
     },
     createZone: () => {
