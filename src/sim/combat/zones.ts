@@ -125,6 +125,11 @@ export function zoneAffectsFaction(zone: Pick<GroundZoneRecord, 'faction' | 'aff
   return zone.affects === 'allies' ? faction === zone.faction : faction !== zone.faction;
 }
 
+/** True when a `removeStatus` effect strips helpful statuses (either by `which` or explicit status list). */
+function isHarmfulRemoval(e: Extract<ZoneTickEffect, { kind: 'removeStatus' }>): boolean {
+  return e.which === 'helpful' || (e.statuses?.some((id) => !STATUSES.has(id) || !STATUSES.get(id).harmful) === true);
+}
+
 /** Polarity summary of a zone's tick effects. */
 export function zoneEffectsPolarity(effects: readonly ZoneTickEffect[]): { helpful: boolean; harmful: boolean; heals: boolean } {
   let helpful = false;
@@ -146,9 +151,15 @@ export function zoneEffectsPolarity(effects: readonly ZoneTickEffect[]): { helpf
         harmful = true;
         break;
       case 'removeStatus':
-        // Stripping helpful statuses hurts; cleansing helps.
+        // Stripping helpful statuses hurts; cleansing harmful statuses helps.
         if (e.which === 'helpful') harmful = true;
-        else helpful = true;
+        else if (e.which === 'harmful') helpful = true;
+        else {
+          for (const id of e.statuses ?? []) {
+            if (STATUSES.has(id) && STATUSES.get(id).harmful) helpful = true;
+            else harmful = true;
+          }
+        }
         break;
       case 'applyStatus':
         if (STATUSES.has(e.status) && STATUSES.get(e.status).harmful) harmful = true;
@@ -306,7 +317,8 @@ export function pulseZonesOnFloor(
         if (
           eff.kind === 'damage' ||
           eff.kind === 'pushBack' ||
-          (eff.kind === 'applyStatus' && STATUSES.has(eff.status) && STATUSES.get(eff.status).harmful)
+          (eff.kind === 'applyStatus' && STATUSES.has(eff.status) && STATUSES.get(eff.status).harmful) ||
+          (eff.kind === 'removeStatus' && isHarmfulRemoval(eff))
         ) {
           stirred = true;
         }
@@ -572,6 +584,10 @@ export function zoneInvariantProblems(state: RunState): string[] {
       for (const eff of z.effects) {
         if (eff.kind === 'applyStatus' && !STATUSES.has(eff.status)) {
           problems.push(`zone ${i} names unknown status "${eff.status}"`);
+        } else if (eff.kind === 'removeStatus') {
+          for (const id of eff.statuses ?? []) {
+            if (!STATUSES.has(id)) problems.push(`zone ${i} names unknown status "${id}"`);
+          }
         }
       }
     }

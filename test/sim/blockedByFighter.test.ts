@@ -73,6 +73,13 @@ describe('behind a fighting ally in a corridor (ETH-214)', () => {
     const melee = corridor(VAN, VAN);
     melee.front.ai.memory.intent = intent('act.attack_adjacent');
     expect(willingToSwap({ state: melee.state, actor: melee.back }, melee.front)).toBe(false);
+
+    // A melee hero may also come through past a staff-wielding (Front-line, non-ranged) caster whose intent is act.cast_ability.
+    const staffCaster = corridor(LORE, VAN);
+    step(staffCaster.state, [{ type: 'setTactics', actor: staffCaster.front.id, range: 'tactic.front_line' }]);
+    expect(equippedIn(staffCaster.front, 'mainHand')?.def).not.toBe('item.sling');
+    staffCaster.front.ai.memory.intent = intent('act.cast_ability');
+    expect(willingToSwap({ state: staffCaster.state, actor: staffCaster.back }, staffCaster.front)).toBe(true);
   });
 
   it('holds behind a fighter it may not pass, naming the fight, instead of swapping past it', () => {

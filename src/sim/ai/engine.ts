@@ -39,6 +39,13 @@ import type { AiActor, AiCtx, AiMemory, Rule, RuleRef, ThreatMark } from './type
 /** Decisions in a row without progress after which the current goal is dropped. */
 export const STUCK_TURNS = 10;
 
+/**
+ * Turns a boxed-in rest must go without raising HP before saying it is stuck (ETH-220):
+ * strictly above `RECOVERY_INTERVAL` (12), so resting that begins on `12k + 1` still gets
+ * a natural recovery tick before this check fires.
+ */
+export const BOXED_STUCK_TURNS = 13;
+
 /** How far (in tiles, either axis) an actor may stray from where it started counting and still count as not moving. */
 export const LOITER_RADIUS = 1;
 
@@ -363,12 +370,12 @@ function checkBoxedIn(ctx: AiCtx, emit: Emit): void {
   const { state, actor } = ctx;
   const memory = actor.ai.memory;
   if (memory.boxedIn !== undefined) {
-    if (!isWounded(state, actor)) {
+    if (!isWounded(state, actor) || !isBoxedIn(ctx)) {
       delete memory.boxedIn;
       delete memory.boxedCheck;
       return;
     }
-    // Resting that is getting somewhere (HP rising) is not stuck (ETH-214): measure every `STUCK_TURNS` turns and say so
+    // Resting that is getting somewhere (HP rising) is not stuck (ETH-214): measure every `BOXED_STUCK_TURNS` turns and say so
     // once, only when a whole stretch of resting has not raised HP.
     const check = memory.boxedCheck;
     if (check === undefined || check.reported === true) return;
@@ -377,7 +384,7 @@ function checkBoxedIn(ctx: AiCtx, emit: Emit): void {
       memory.boxedCheck = { turn: state.turn, hp: actor.actor.hp };
       return;
     }
-    if (state.turn - check.turn < STUCK_TURNS) return;
+    if (state.turn - check.turn < BOXED_STUCK_TURNS) return;
     if (actor.actor.hp > check.hp) {
       memory.boxedCheck = { turn: state.turn, hp: actor.actor.hp };
       return;
