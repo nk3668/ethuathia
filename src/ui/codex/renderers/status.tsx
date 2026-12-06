@@ -1,5 +1,5 @@
 /** Codex view of timed statuses (buffs and debuffs, ETH-057). */
-import { DEFAULT_MAX_STACKS, STATUSES, statusGroup, statusResistMode } from '../../../content';
+import { DEFAULT_MAX_STACKS, describeConditional, removalText, STATUSES, statusGroup, statusResistMode } from '../../../content';
 import type { Bundle, Effect, StatusDef, StatusResistMode } from '../../../content';
 import { isStatId, STAT_INFO } from '../../../sim';
 import { defineCodexRenderer } from '../types';
@@ -42,6 +42,8 @@ export function effectText(effect: Effect): string {
       return `knocks back ${effect.tiles} tiles`;
     case 'ward':
       return `grants Warded (${effect.amount} shield for ${effect.turns} turns)`;
+    case 'removeStatus':
+      return removalText(effect);
     case 'createZone': {
       const who = effect.affects === 'both' ? 'everyone' : effect.affects;
       const body = effect.effects.map(effectText).join(', ');
@@ -68,6 +70,7 @@ export function bundleText(bundle: Bundle): string {
   for (const t of bundle.triggers ?? []) {
     parts.push(`${TRIGGER_WORDS[t.on] ?? t.on}: ${t.effects.map((e) => `${effectText(e)}${e.to === 'other' ? ' to the other' : ''}`).join(', ')}`);
   }
+  parts.push(...(bundle.conditional ?? []).map(describeConditional));
   return parts.length > 0 ? parts.join('; ') : 'No effect';
 }
 

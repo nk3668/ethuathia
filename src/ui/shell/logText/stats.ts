@@ -78,7 +78,10 @@ export const STATS_LOG_TEXT: LogTextRecord<StatsEvent> = {
         : `${nameOf(e.actor)} can't be ${nameOfDef(e.status)} right now: ${nameOfDef(e.by)}.`,
   },
   turnLost: { category: 'combat', text: (e, nameOf) => `${nameOf(e.actor)} is ${nameOfDef(e.status)} and loses the turn.` },
-  statusRemoved: { category: 'combat', text: (e, nameOf) => `${nameOf(e.actor)} is cured of ${nameOfDef(e.status)}.` },
+  statusRemoved: {
+    category: 'combat',
+    text: (e, nameOf) => `${nameOf(e.actor)} is cured of ${nameOfDef(e.status)}${e.source === undefined ? '' : ` (${nameOfDef(e.source)})`}.`,
+  },
   healed: { category: 'combat', text: (e, nameOf) => `${nameOf(e.actor)} heals ${e.amount} HP (${nameOfDef(e.source)}).` },
   damaged: { category: 'combat', text: (e, nameOf) => `${nameOf(e.actor)} loses ${e.amount} HP (${nameOfDef(e.source)}).` },
   // Every kill and new floor earns XP: too frequent for the log, so only level-ups show.

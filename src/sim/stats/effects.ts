@@ -10,12 +10,13 @@
  * `trigger.turn_start` and `trigger.turn_end` from its turn hooks; combat would fire, say,
  * `trigger.hit` after an attack lands, with the target as `other`.
  */
+import { STATUSES } from '../../content';
 import type { Effect, Trigger } from '../../content';
 import type { Emit } from '../events';
 import { DAMAGE_INTERCEPTORS, EFFECT_HANDLERS } from '../registries';
 import type { ActorEntity, Entity, EntityId, RunState } from '../state';
 import { forEachBundle, statValue } from './getStat';
-import { absorbShield, applyStatus } from './statuses';
+import { absorbShield, applyStatus, removeStatusesWhere } from './statuses';
 import type { EffectCtx } from './types';
 
 /** Triggers nested deeper than this (a trigger whose effect fires another trigger…) are dropped. */
@@ -73,6 +74,12 @@ export function runEffect(ctx: EffectCtx, effect: Effect): void {
     case 'ward': {
       const amount = scaled(effect.amount, ctx.potency);
       applyStatus(ctx.state, target, 'status.warded', effect.turns, ctx.emit, 1, false, ctx.state.entities[ctx.self], amount);
+      return;
+    }
+    case 'removeStatus': {
+      const listed = effect.statuses;
+      const pick = listed !== undefined ? (id: string) => listed.includes(id) : (id: string) => STATUSES.get(id).harmful === (effect.which === 'harmful');
+      removeStatusesWhere(ctx.state, target, pick, effect.max, ctx.emit, ctx.source);
       return;
     }
     case 'applyStatus':

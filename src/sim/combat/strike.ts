@@ -10,6 +10,8 @@ import { fireTrigger, interceptDamage } from '../stats/effects';
 import { absorbShield, disablingStatus, guardingSource } from '../stats/statuses';
 import { statValue } from '../stats/getStat';
 import type { TriggerKindDef } from '../stats/types';
+import { applyConditional, conditionalFor } from './conditional';
+import type { AppliedBonus } from './conditional';
 import { alertMonsterOnDamage } from './groupAi';
 import { killActor, reapDead } from './death';
 import { namesOf } from './overlay';
@@ -70,6 +72,13 @@ export interface StrikeOptions {
   accuracyPenalty?: number;
   /** Added to the attacker's damage stat before the roll (an ability's blow, ETH-037). */
   damageBonus?: number;
+  /** The ability whose blow this is: conditional modifiers that name abilities apply to it (ETH-218). */
+  ability?: string;
+}
+
+/** The bonuses a blow got, for the `attacked` event: a multiplier is shown as the points it added to `base`. */
+function bonusEntries(parts: readonly AppliedBonus[], stat: 'damage' | 'accuracy', base: number): { source: string; stat: 'damage' | 'accuracy'; amount: number }[] {
+  return parts.map((p) => ({ source: p.source, stat, amount: p.op === 'add' ? p.value : Math.round(base * (p.value - 1)) })).filter((b) => b.amount !== 0);
 }
 
 /**
@@ -107,13 +116,18 @@ export function strike(state: RunState, actor: ActorEntity, target: ActorEntity,
   const rng = new Rng(state.rng.combat);
   const ranged = options.ranged === true;
   const how = { ...(ranged ? { ranged: true } : {}), ...(options.weapon === undefined ? {} : { weapon: options.weapon }) };
-  const accuracy = statValue(state, actor, 'accuracy') - (options.accuracyPenalty ?? 0);
+  const accuracyBonus = conditionalFor(state, actor, target, 'accuracy', options.ability);
+  const baseAccuracy = statValue(state, actor, 'accuracy') - (options.accuracyPenalty ?? 0);
+  const accuracy = accuracyBonus.parts.length === 0 ? baseAccuracy : applyConditional(baseAccuracy, accuracyBonus);
   const chance = hitChance(accuracy, statValue(state, target, 'evasion'));
   if (!rng.chance(chance)) {
     emit({ type: 'missed', actor: actor.id, actorDef: actor.def, target: target.id, targetDef: target.def, ...how, ...namesOf(actor, target) });
     return;
   }
-  const raw = afterArmor(rollDamage(rng, statValue(state, actor, 'damage') + (options.damageBonus ?? 0)), statValue(state, target, 'armor'));
+  const damageBonus = conditionalFor(state, actor, target, 'damage', options.ability);
+  const rolled = rollDamage(rng, statValue(state, actor, 'damage') + (options.damageBonus ?? 0) + damageBonus.add);
+  const raw = afterArmor(damageBonus.mul === 1 ? rolled : Math.max(1, Math.round(rolled * damageBonus.mul)), statValue(state, target, 'armor'));
+  const bonuses = [...bonusEntries(damageBonus.parts, 'damage', rolled), ...bonusEntries(accuracyBonus.parts, 'accuracy', baseAccuracy)];
   const absorbed = absorbShield(target, raw, emit, actor.def);
   const dealt = interceptDamage(state, target, Math.min(target.actor.hp, raw - absorbed), emit);
   target.actor.hp -= dealt;
@@ -129,6 +143,7 @@ export function strike(state: RunState, actor: ActorEntity, target: ActorEntity,
     floor: target.floor,
     pos: { x: target.pos.x, y: target.pos.y },
     ...how,
+    ...(bonuses.length === 0 ? {} : { bonuses }),
     ...namesOf(actor, target),
   });
   alertMonsterOnDamage(state, target, actor);

@@ -175,7 +175,7 @@ export type StatsEvent =
   /** A status ran out of turns. */
   | { type: 'statusExpired'; actor: EntityId; status: string }
   /** A status was taken off early (a cure). */
-  | { type: 'statusRemoved'; actor: EntityId; status: string }
+  | { type: 'statusRemoved'; actor: EntityId; status: string; /** The ability or item that removed it (ETH-218); left out for a cure by group. */ source?: string }
   /**
    * A status could not land: either one of its `blockedBy` statuses is active (`by` is that
    * blocking status id, ETH-195), or the holder's `statusResist` shrugged off an `'avoid'` status
