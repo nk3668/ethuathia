@@ -17,11 +17,11 @@ import { MONSTERS, monsterPowers } from '../../content';
 import type { BoltPower, BolsterPower, MendPower } from '../../content';
 import { followMap, nameOf } from '../ai/navigate';
 import { defineCondition, defineRuleAction, noParams } from '../ai/types';
-import type { ConditionDef, ParamParser, Resolved, RuleActionDef } from '../ai/types';
+import type { ConditionDef, DecisionCache, ParamParser, Resolved, RuleActionDef } from '../ai/types';
 import { stepBlocker } from '../coreActions';
 import { blockerAt, getEntity, getFloor, inFloorBounds } from '../entities';
 import { buildGoalMap, UNREACHABLE } from '../goalMap';
-import { fieldOfView, sightRadius } from '../perception';
+import { cachedFovSet, fieldOfView, sightRadius } from '../perception';
 import type { ActorEntity, Entity, RunState } from '../state';
 import { silencingStatus } from '../stats/statuses';
 import { templatesOf } from './overlay';
@@ -58,19 +58,32 @@ export function canSee(state: RunState, viewer: ActorEntity, target: Entity): bo
  * Living allies `actor` can see right now, nearest first (ties by id). Its field of view is only
  * worked out when an ally is within sight range.
  */
-export function visibleAllies(state: RunState, actor: ActorEntity): ActorEntity[] {
+export function visibleAllies(state: RunState, actor: ActorEntity, cache?: DecisionCache): ActorEntity[] {
+  const usable = cache !== undefined && (cache.floor === undefined || cache.floor === actor.floor);
+  if (usable && cache.allies !== undefined) return cache.allies;
   const radius = sightRadius(state, actor);
   const near: ActorEntity[] = [];
   for (const id of getFloor(state, actor.floor).entities) {
     const e = getEntity(state, id);
     if (isAlly(actor, e) && distance(e.pos, actor.pos) <= radius) near.push(e as ActorEntity);
   }
-  if (near.length === 0) return [];
+  if (near.length === 0) {
+    if (usable) {
+      cache.floor = actor.floor;
+      cache.allies = [];
+    }
+    return [];
+  }
   const { width } = getFloor(state, actor.floor).terrain;
-  const seen = new Set(fieldOfView(state, actor).map((p) => p.y * width + p.x));
-  return near
+  const seen = cachedFovSet(state, actor, cache);
+  const result = near
     .filter((e) => seen.has(e.pos.y * width + e.pos.x))
     .sort((a, b) => distance(a.pos, actor.pos) - distance(b.pos, actor.pos) || a.id - b.id);
+  if (usable) {
+    cache.floor = actor.floor;
+    cache.allies = result;
+  }
+  return result;
 }
 
 function hasStatus(entity: Entity, statusId: string): boolean {

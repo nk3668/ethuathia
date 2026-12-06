@@ -4,7 +4,8 @@
  *   and habits yield while standing in one (`habitYields`).
  * - Adventurers below `HELPFUL_ZONE_HP_PERCENT` with a nearby visible helpful zone step into it
  *   (`cond.hurt_near_helpful_zone` -> `act.seek_helpful_zone`), holding in a healing zone while
- *   calm and still wounded.
+ *   calm and still wounded. Out of combat (no foe in sight), only healing zones are sought; and
+ *   seeking/holding yields to `cond.heading_out` and `cond.party_scattered`.
  * - `penalizeHarmfulZones` raises `aiPathGrid` cost on visible harmful zone tiles so normal
  *   pathing routes around them when another way exists.
  */
@@ -12,22 +13,24 @@ import { DIRS_8 } from '../../core';
 import type { Pos } from '../../core';
 import { aiPathGrid, followMap } from '../ai/navigate';
 import { defineCondition, defineRuleAction, noParams } from '../ai/types';
-import type { AiCtx, ConditionDef, Resolved, RuleActionDef } from '../ai/types';
+import type { AiCtx, ConditionDef, DecisionCache, Resolved, RuleActionDef } from '../ai/types';
 import { stepBlocker } from '../coreActions';
 import { blockerAt, getFloor } from '../entities';
 import { buildGoalMap, UNREACHABLE } from '../goalMap';
 import type { PathGrid } from '../goalMap';
-import { partyVisible } from '../perception';
+import { cachedPartyVisible } from '../perception';
+import { CONDITIONS } from '../registries';
 import type { ActorEntity, FloorId, RunState } from '../state';
 import { immobilizingStatus } from '../stats/statuses';
 import { adjacentEnemies, distance, hpPercent, visibleEnemies } from './rules';
 import {
+  cachedZoneTileKeys,
+  cachedZoneTiles,
   zoneCovers,
   zoneHarmfulFor,
   zoneHealsActor,
   zoneHelpfulFor,
   zonesOnFloor,
-  zoneTiles,
 } from './zones';
 import type { GroundZoneRecord } from './zones';
 
@@ -52,15 +55,21 @@ export function inHarmfulZone(state: RunState, actor: ActorEntity): boolean {
   return harmfulZonesAt(state, actor).length > 0;
 }
 
-function visibleHarmfulTileKeys(state: RunState, actor: ActorEntity, floorId: FloorId): Set<number> {
+const ZONE_SEEK_YIELD_CONDS = ['cond.heading_out', 'cond.party_scattered'] as const;
+
+function zoneSeekYields(ctx: AiCtx): boolean {
+  return ZONE_SEEK_YIELD_CONDS.some((id) => CONDITIONS.has(id) && CONDITIONS.get(id).evaluate(ctx, undefined).ok);
+}
+
+function visibleHarmfulTileKeys(state: RunState, actor: ActorEntity, floorId: FloorId, cache?: DecisionCache): Set<number> {
   const keys = new Set<number>();
   const list = state.domains.combat.zones;
   if (list === undefined || list.length === 0) return keys;
-  const visible = partyVisible(state, floorId);
+  const visible = cachedPartyVisible(state, floorId, cache);
   const { width } = getFloor(state, floorId).terrain;
   for (const z of list) {
     if (z.floor !== floorId || !zoneHarmfulFor(z, actor)) continue;
-    for (const t of zoneTiles(state, floorId, z.pos, z.radius)) {
+    for (const t of cachedZoneTiles(state, floorId, z.pos, z.radius, cache)) {
       const k = t.y * width + t.x;
       if (visible.cells[k] === 1 || (t.x === actor.pos.x && t.y === actor.pos.y)) keys.add(k);
     }
@@ -73,15 +82,15 @@ function visibleHarmfulTileKeys(state: RunState, actor: ActorEntity, floorId: Fl
  * visible tiles covered by zones harmful to `ctx.actor` (never blocking `actor.pos`).
  */
 export function penalizeHarmfulZones(ctx: AiCtx, paths: PathGrid): void {
-  const { state, actor } = ctx;
+  const { state, actor, cache } = ctx;
   if (actor.actor.faction !== 'party') return;
   const list = state.domains.combat.zones;
   if (list === undefined || list.length === 0) return;
-  const visible = partyVisible(state, actor.floor);
+  const visible = cachedPartyVisible(state, actor.floor, cache);
   const { width, height, cost } = paths;
   for (const z of list) {
     if (z.floor !== actor.floor || !zoneHarmfulFor(z, actor)) continue;
-    for (const t of zoneTiles(state, actor.floor, z.pos, z.radius)) {
+    for (const t of cachedZoneTiles(state, actor.floor, z.pos, z.radius, cache)) {
       if (t.x === actor.pos.x && t.y === actor.pos.y) continue;
       if (t.x < 0 || t.y < 0 || t.x >= width || t.y >= height) continue;
       const i = t.y * width + t.x;
@@ -112,18 +121,22 @@ export const COND_IN_HARMFUL_ZONE = defineCondition({
 export const COND_HURT_NEAR_HELPFUL_ZONE = defineCondition({
   id: 'cond.hurt_near_helpful_zone',
   name: 'Hurt near helpful zone',
-  description: `True when below ${HELPFUL_ZONE_HP_PERCENT}% HP and a visible helpful ground zone is on this floor.`,
+  description: `True when below ${HELPFUL_ZONE_HP_PERCENT}% HP and a visible helpful ground zone (healing-only while calm) is on this floor, yielding when heading out or scattered.`,
   parse: noParams,
-  evaluate({ state, actor }) {
+  evaluate(ctx) {
+    const { state, actor, cache } = ctx;
     const list = state.domains.combat.zones;
     if (list === undefined || list.length === 0) return { ok: false, detail: '' };
     const hp = hpPercent(state, actor);
     if (hp >= HELPFUL_ZONE_HP_PERCENT) return { ok: false, detail: '' };
-    const visible = partyVisible(state, actor.floor);
+    if (zoneSeekYields(ctx)) return { ok: false, detail: '' };
+    const calm = visibleEnemies(state, actor, cache).length === 0;
+    const visible = cachedPartyVisible(state, actor.floor, cache);
     const { width } = getFloor(state, actor.floor).terrain;
     for (const z of list) {
-      if (z.floor !== actor.floor || z.turnsLeft <= 1 || !zoneHelpfulFor(z, actor)) continue;
-      const tiles = zoneTiles(state, actor.floor, z.pos, z.radius);
+      if (z.floor !== actor.floor || z.turnsLeft <= 1) continue;
+      if (calm ? !zoneHealsActor(z, actor) : !zoneHelpfulFor(z, actor)) continue;
+      const tiles = cachedZoneTiles(state, actor.floor, z.pos, z.radius, cache);
       if (tiles.some((t) => visible.cells[t.y * width + t.x] === 1)) {
         return { ok: true, detail: `${Math.round(hp)}% HP near ${z.name}` };
       }
@@ -140,7 +153,7 @@ export const ACT_LEAVE_ZONE = defineRuleAction({
   description: 'Step onto the nearest safe floor tile outside a harmful ground zone.',
   parse: noParams,
   resolve(ctx): Resolved | null {
-    const { state, actor } = ctx;
+    const { state, actor, cache } = ctx;
     if (immobilizingStatus(actor) !== null) return null;
     const hazards = harmfulZonesAt(state, actor);
     const primary = hazards[0];
@@ -148,8 +161,8 @@ export const ACT_LEAVE_ZONE = defineRuleAction({
 
     const floor = getFloor(state, actor.floor);
     const { width, height } = floor.terrain;
-    const hazardKeys = visibleHarmfulTileKeys(state, actor, actor.floor);
-    const foes = visibleEnemies(state, actor);
+    const hazardKeys = visibleHarmfulTileKeys(state, actor, actor.floor, cache);
+    const foes = visibleEnemies(state, actor, cache);
 
     // Prefer an immediate unblocked adjacent step out of all visible hazards.
     const adjacent: { dir: Pos; to: Pos; foeAdj: number; distFromCenter: number }[] = [];
@@ -203,25 +216,29 @@ export const ACT_LEAVE_ZONE = defineRuleAction({
 export const ACT_SEEK_HELPFUL_ZONE = defineRuleAction({
   id: 'act.seek_helpful_zone',
   name: 'Step into helpful zone',
-  description: `Move into a visible helpful ground zone within ${HELPFUL_ZONE_SEEK_RANGE} steps when hurt, and hold in a healing zone while calm.`,
+  description: `Move into a visible helpful ground zone (healing-only while calm) within ${HELPFUL_ZONE_SEEK_RANGE} steps when hurt, holding in a healing zone while calm and yielding when heading out or scattered.`,
   parse: noParams,
   resolve(ctx): Resolved | null {
-    const { state, actor } = ctx;
+    const { state, actor, cache } = ctx;
     const hp = hpPercent(state, actor);
     if (hp >= HELPFUL_ZONE_HP_PERCENT) return null;
-    const helpful = zonesOnFloor(state, actor.floor).filter((z) => z.turnsLeft >= 2 && zoneHelpfulFor(z, actor));
+    if (zoneSeekYields(ctx)) return null;
+    const calm = visibleEnemies(state, actor, cache).length === 0;
+    const helpful = zonesOnFloor(state, actor.floor).filter(
+      (z) => z.turnsLeft >= 2 && (calm ? zoneHealsActor(z, actor) : zoneHelpfulFor(z, actor)),
+    );
     if (helpful.length === 0) return null;
 
     const { width } = getFloor(state, actor.floor).terrain;
-    const visible = partyVisible(state, actor.floor);
-    const harmfulKeys = visibleHarmfulTileKeys(state, actor, actor.floor);
+    const visible = cachedPartyVisible(state, actor.floor, cache);
+    const harmfulKeys = visibleHarmfulTileKeys(state, actor, actor.floor, cache);
     const selfKey = actor.pos.y * width + actor.pos.x;
     if (harmfulKeys.has(selfKey)) return null;
 
     // If already standing in a healing zone with no foes around, hold to receive healing ticks.
-    const standingHealing = helpful.find((z) => zoneHealsActor(z, actor) && zoneCovers(state, z, actor.pos));
+    const standingHealing = helpful.find((z) => zoneHealsActor(z, actor) && cachedZoneTileKeys(state, actor.floor, z.pos, z.radius, cache).has(selfKey));
     if (standingHealing !== undefined) {
-      if (adjacentEnemies(state, actor).length === 0 && visibleEnemies(state, actor).length === 0) {
+      if (calm && adjacentEnemies(state, actor).length === 0) {
         return {
           request: { id: 'wait' },
           detail: `holding in ${standingHealing.name} (${Math.round(hp)}% HP)`,
@@ -231,7 +248,7 @@ export const ACT_SEEK_HELPFUL_ZONE = defineRuleAction({
     }
 
     // If already standing inside a non-healing helpful zone (e.g. Banner) and no healing zone is active, don't shuffle.
-    const standingAny = helpful.find((z) => zoneCovers(state, z, actor.pos));
+    const standingAny = helpful.find((z) => cachedZoneTileKeys(state, actor.floor, z.pos, z.radius, cache).has(selfKey));
     const hasOtherHealing = helpful.some((z) => zoneHealsActor(z, actor));
     if (standingAny !== undefined && !hasOtherHealing) return null;
 
@@ -239,7 +256,7 @@ export const ACT_SEEK_HELPFUL_ZONE = defineRuleAction({
     let best: { zone: GroundZoneRecord; heals: number; steps: number; map: ReturnType<typeof buildGoalMap> } | null = null;
     for (const z of helpful) {
       const heals = zoneHealsActor(z, actor) ? 1 : 0;
-      const goals = zoneTiles(state, actor.floor, z.pos, z.radius).filter((t) => {
+      const goals = cachedZoneTiles(state, actor.floor, z.pos, z.radius, cache).filter((t) => {
         const k = t.y * width + t.x;
         return visible.cells[k] === 1 && !harmfulKeys.has(k) && (paths.cost[k] as number) > 0;
       });

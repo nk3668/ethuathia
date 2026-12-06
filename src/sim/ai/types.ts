@@ -6,7 +6,7 @@
  * actions by id only. The definitions are code, kept in the `CONDITIONS` and `RULE_ACTIONS`
  * registries.
  */
-import type { Def, Pos } from '../../core';
+import type { Def, Grid, Pos } from '../../core';
 import type { AdventurerPicks, TacticDef } from '../../content';
 import type { ActionRequest } from '../actions';
 import type { ActorEntity, EntityId, FloorId, RunState } from '../state';
@@ -185,6 +185,19 @@ export interface RunCtx {
   readonly state: RunState;
 }
 
+/** Read-only per-decision scratch cache for one actor on one floor (ETH-219). Never serialized. */
+export interface DecisionCache {
+  floor?: FloorId;
+  blocksSight?: (x: number, y: number) => boolean;
+  fov?: Pos[];
+  fovSet?: Set<number>;
+  allies?: ActorEntity[];
+  enemies?: ActorEntity[];
+  partyVisible?: Grid;
+  zoneTiles?: Map<number, Pos[]>;
+  zoneTileKeys?: Map<number, Set<number>>;
+}
+
 /** What conditions and rule actions get to look at. They must not change the run state. */
 export interface AiCtx extends RunCtx {
   readonly actor: AiActor;
@@ -194,6 +207,8 @@ export interface AiCtx extends RunCtx {
    * which falls back to resolving the actor's picks when a caller built the ctx by hand.
    */
   readonly tactics?: ResolvedTactics;
+  /** Per-decision scratch cache populated by `chooseRule` (`ETH-219`). */
+  readonly cache?: DecisionCache;
 }
 
 /** An adventurer's picks as ids (ETH-162): what is stored in the AI part and on the roster record. */
