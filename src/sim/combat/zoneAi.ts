@@ -122,7 +122,7 @@ export const COND_HURT_NEAR_HELPFUL_ZONE = defineCondition({
     const visible = partyVisible(state, actor.floor);
     const { width } = getFloor(state, actor.floor).terrain;
     for (const z of list) {
-      if (z.floor !== actor.floor || !zoneHelpfulFor(z, actor)) continue;
+      if (z.floor !== actor.floor || z.turnsLeft <= 1 || !zoneHelpfulFor(z, actor)) continue;
       const tiles = zoneTiles(state, actor.floor, z.pos, z.radius);
       if (tiles.some((t) => visible.cells[t.y * width + t.x] === 1)) {
         return { ok: true, detail: `${Math.round(hp)}% HP near ${z.name}` };
@@ -209,7 +209,7 @@ export const ACT_SEEK_HELPFUL_ZONE = defineRuleAction({
     const { state, actor } = ctx;
     const hp = hpPercent(state, actor);
     if (hp >= HELPFUL_ZONE_HP_PERCENT) return null;
-    const helpful = zonesOnFloor(state, actor.floor).filter((z) => zoneHelpfulFor(z, actor));
+    const helpful = zonesOnFloor(state, actor.floor).filter((z) => z.turnsLeft >= 2 && zoneHelpfulFor(z, actor));
     if (helpful.length === 0) return null;
 
     const { width } = getFloor(state, actor.floor).terrain;

@@ -3,6 +3,7 @@
  * event, one tile at a time, and stops at the first tile it can't enter: a wall, the map's edge, a
  * closed door, a doorway taken diagonally (`stepBlocker`) or another actor (`blockerAt`). No damage.
  */
+import type { Pos } from '../../core';
 import type { EffectHandler } from '../stats/types';
 import { immobilizingStatus } from '../stats/statuses';
 import { stepBlocker } from '../coreActions';
@@ -14,13 +15,19 @@ export const EFFECT_PUSH_BACK: EffectHandler<'pushBack'> = {
   kind: 'pushBack',
   run(ctx, target, effect) {
     const { state, emit } = ctx;
-    const toSelf = (effect.to ?? 'self') === 'self';
-    const originId = toSelf ? ctx.other : ctx.self;
-    const origin = originId === undefined ? undefined : state.entities[originId];
-    if (origin === undefined || origin.floor !== target.floor || origin.id === target.id) return;
+    let originPos: Pos;
+    if (ctx.pos !== undefined) {
+      originPos = ctx.pos;
+    } else {
+      const toSelf = (effect.to ?? 'self') === 'self';
+      const originId = toSelf ? ctx.other : ctx.self;
+      const origin = originId === undefined ? undefined : state.entities[originId];
+      if (origin === undefined || origin.floor !== target.floor || origin.id === target.id) return;
+      originPos = origin.pos;
+    }
     // A rooted target holds its ground (ETH-199): no push, no event.
     if (immobilizingStatus(target) !== null) return;
-    const dir = { x: sign(target.pos.x - origin.pos.x), y: sign(target.pos.y - origin.pos.y) };
+    const dir = { x: sign(target.pos.x - originPos.x), y: sign(target.pos.y - originPos.y) };
     if (dir.x === 0 && dir.y === 0) return;
     const wanted = Math.max(1, Math.round(effect.tiles * ctx.potency));
     const from = { x: target.pos.x, y: target.pos.y };

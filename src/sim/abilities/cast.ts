@@ -97,6 +97,7 @@ export function runCast(state: RunState, caster: ActorEntity, def: AbilityDef, p
   }
   // Foes hurt, controlled or shoved (ETH-037 spec) wake their group.
   const stirred = new Set<EntityId>();
+  const downed = new Set<EntityId>();
   const radiusDelta = Math.max(0, res.radius - (def.radius ?? 0));
   for (const entry of def.effects) {
     if (entry.when === 'hit' && outcome !== 'hit') continue;
@@ -104,13 +105,26 @@ export function runCast(state: RunState, caster: ActorEntity, def: AbilityDef, p
     if (effect.kind === 'createZone') {
       if (radiusDelta > 0) effect = { ...effect, radius: Math.min(MAX_ZONE_RADIUS, effect.radius + radiusDelta) };
       const zoneCenter = targetPos ?? (effect.to === 'other' ? primary?.pos : undefined) ?? caster.pos;
-      runEffect({ state, emit, self: caster.id, ...(primary === undefined ? {} : { other: primary.id }), source: def.id, potency: 1, pos: zoneCenter }, effect);
+      runEffect(
+        {
+          state,
+          emit,
+          self: caster.id,
+          ...(primary === undefined ? {} : { other: primary.id }),
+          source: def.id,
+          potency: 1,
+          pos: zoneCenter,
+        },
+        { ...effect, to: 'self' },
+      );
       continue;
     }
     const members = effect.to === 'other' ? affected : [primary ?? affected[0] ?? caster];
     for (const member of members) {
-      if (state.entities[member.id] === undefined) continue;
+      if (state.entities[member.id] === undefined || member.actor.hp <= 0) continue;
+      const beforeHp = member.actor.hp;
       runEffect({ state, emit, self: caster.id, other: member.id, source: def.id, potency: 1 }, effect);
+      if (member.actor.hp <= 0 && beforeHp > 0) downed.add(member.id);
       if ((effect.kind === 'damage' || effect.kind === 'applyStatus' || effect.kind === 'pushBack') && effect.to === 'other') stirred.add(member.id);
     }
   }
@@ -120,7 +134,9 @@ export function runCast(state: RunState, caster: ActorEntity, def: AbilityDef, p
     if (e?.actor === undefined || !isHostile(caster, e)) continue;
     if (e.actor.hp > 0) {
       if (stirred.has(e.id)) alertMonsterOnDamage(state, e, caster);
-    } else killActor(state, e, emit, { cause: caster.def, killer: caster, ranged: distance(e.pos, caster.pos) > 1 });
+    } else if (downed.has(e.id)) {
+      killActor(state, e, emit, { cause: caster.def, killer: caster, ranged: distance(e.pos, caster.pos) > 1 });
+    }
   }
   reapDead(state, caster.floor, emit);
 }

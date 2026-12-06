@@ -35,7 +35,7 @@ import { runEffect } from '../stats/effects';
 import type { EffectHandler } from '../stats/types';
 import { killActor, reapDead } from './death';
 import { alertMonsterOnDamage } from './groupAi';
-import { distance } from './rules';
+import { distance, isHostile } from './rules';
 
 /** Maximum concurrent zones allowed on one floor; oldest/shortest is evicted if exceeded. */
 export const MAX_ZONES_PER_FLOOR = 16;
@@ -308,10 +308,11 @@ export function pulseZonesOnFloor(
           alertMonsterOnDamage(state, actor, ownerEntity as ActorEntity);
         }
       } else if (actor.actor.hp < prevHp) {
+        const hostileKiller =
+          ownerEntity?.actor !== undefined && isHostile(ownerEntity as ActorEntity, actor) ? ownerEntity : null;
         killActor(state, actor, emit, {
           cause: z.source,
-          killer: ownerEntity ?? null,
-          ranged: true,
+          killer: hostileKiller,
         });
       }
     }

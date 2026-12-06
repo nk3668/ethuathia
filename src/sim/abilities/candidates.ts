@@ -131,7 +131,7 @@ const PREFERRED: Record<AbilityPreference, (ctx: AiCtx, e: ActorEntity) => numbe
 };
 
 /** Of the candidates for one ability, the one aimed at the best target: its `prefer` list, then the actor's focus (foes) or the lowest HP share (allies). */
-function pickTarget(ctx: AiCtx, def: AbilityDef, list: Candidate[]): Candidate {
+export function pickTarget(ctx: AiCtx, def: AbilityDef, list: Candidate[]): Candidate {
   const first = list[0] as Candidate;
   if (list.length === 1) return first;
   if (first.pos !== undefined) {
@@ -184,7 +184,12 @@ export function chooseBest(ctx: AiCtx, candidates: readonly Candidate[], byTag: 
     return i < 0 ? BASELINE_TAG_ORDER.length : i;
   };
   picks.sort(
-    (a, b) => (byTag ? rank(a) - rank(b) : 0) || b.power - a.power || a.res.mp - b.res.mp || a.res.cooldown - b.res.cooldown || (a.def.id < b.def.id ? -1 : 1),
+    (a, b) =>
+      (byTag ? rank(a) - rank(b) : 0) ||
+      b.power - a.power ||
+      a.res.mp - b.res.mp ||
+      a.res.cooldown - b.res.cooldown ||
+      (a.def.id < b.def.id ? -1 : a.def.id > b.def.id ? 1 : 0),
   );
   return picks[0] ?? null;
 }

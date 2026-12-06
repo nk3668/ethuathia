@@ -25,16 +25,20 @@ import {
   chooseRule,
   createGroundZone,
   createRun,
+  deathPredicate,
   deserialize,
   getEntity,
   habitYields,
+  killerOf,
   MAX_ZONES_PER_FLOOR,
   moveEntity,
   partyVisible,
   perceiveParty,
   performAction,
+  removeEntity,
   serialize,
   snapshot,
+  sourcesByTag,
   spawnMonster,
   stateHash,
   statValue,
@@ -46,6 +50,7 @@ import {
   zoneTiles,
 } from '../../src/sim';
 import { candidatesOf, chooseBest } from '../../src/sim/abilities/candidates';
+import { runCast } from '../../src/sim/abilities/cast';
 import type { ActorEntity, AiActor, AiCtx, EntityId, RunConfig, RunState, SimEvent } from '../../src/sim';
 import { withoutClassAbilities } from '../setup/noClassAbilities';
 
@@ -198,6 +203,22 @@ describe('ETH-209 content schemas, refs, tile ability validation & talent checks
     expect(probs).toContain('tile needs a range');
     expect(probs).toContain('tile needs a radius of 0 or more');
     expect(probs).toContain('a strike needs an enemy target');
+
+    const badRadiusTile: AbilityDef = {
+      ...WELLSPRING,
+      id: 'ability.test_bad_radius_tile',
+      radius: MAX_ZONE_RADIUS + 1,
+    };
+    const radiusProbs = abilityProblems(badRadiusTile);
+    expect(radiusProbs).toContain(`tile radius must be at most ${MAX_ZONE_RADIUS}`);
+    expect(radiusProbs.some((p) => p.includes('must match tile ability radius'))).toBe(true);
+
+    const mismatchTile: AbilityDef = {
+      ...WELLSPRING,
+      id: 'ability.test_mismatch_tile',
+      radius: 2,
+    };
+    expect(abilityProblems(mismatchTile).some((p) => p.includes('createZone radius (1) must match tile ability radius (2)'))).toBe(true);
 
     const deepSpringTalent: TalentDef = {
       id: 'talent.test_deep_spring',
@@ -677,5 +698,260 @@ describe('ETH-209 tile-targeted abilities & AI zone awareness', () => {
     expect(choice?.action).not.toBe('act.seek_helpful_zone');
     expect(BASELINE_RULES.some((r) => r.action.id === 'act.leave_zone')).toBe(true);
     expect(FEATURE_GROUND_ZONE.id).toBe('feature.ground_zone');
+  });
+});
+
+describe('ETH-209 PR #174 review feedback regressions', () => {
+  it('creates a zone on a tile ability even when createZone specifies to: "other"', () => {
+    const zoneOther = defineAbility({
+      id: 'ability.test_zone_to_other',
+      name: 'Tile Zone To Other',
+      description: 'Places a zone.',
+      hint: 'Places a zone.',
+      tags: ['heal', 'area'],
+      abilityTags: ['heal', 'area'],
+      target: 'tile',
+      range: 5,
+      radius: 1,
+      cooldown: 10,
+      mp: 2,
+      effects: [
+        {
+          effect: {
+            kind: 'createZone',
+            name: 'Other Spring',
+            radius: 1,
+            turns: 4,
+            affects: 'allies',
+            effects: [{ kind: 'heal', amount: 2 }],
+            to: 'other',
+          },
+        },
+      ],
+      useWhen: [[{ kind: 'hpBelow', percent: 90 }]],
+    });
+    const { state, hero } = setup([HERO_CFG], [ROOM]);
+    if (hero.adventurer !== undefined) hero.adventurer.abilities = [zoneOther.id];
+    hero.actor.mp = 10;
+    hero.actor.hp = 5;
+    const events: SimEvent[] = [];
+    performAction(state, hero, { id: 'cast', ability: zoneOther.id, pos: { x: 2, y: 1 } }, (e) =>
+      events.push({ ...e, turn: state.turn } as SimEvent),
+    );
+    expect(events.some((e) => e.type === 'zoneCreated' && e.name === 'Other Spring')).toBe(true);
+    expect(state.domains.combat.zones).toHaveLength(1);
+    expect(hero.actor.hp).toBe(7);
+  });
+
+  it('collapses multi-tile ability candidates in sourcesByTag via pickTarget', () => {
+    const { state, hero } = setup([HERO_CFG, ALLY_CFG], [ROOM]);
+    const ally = getEntity(state, state.party[1] as EntityId) as ActorEntity;
+    if (hero.adventurer !== undefined) hero.adventurer.abilities = [WELLSPRING.id];
+    hero.actor.mp = 20;
+    hero.actor.hp = 5;
+    ally.actor.hp = 5;
+    ally.pos = { x: 3, y: 1 };
+    perceiveParty(state);
+
+    const sources = sourcesByTag(makeAiCtx(state, hero), 'heal', hero).filter((s) => s.kind === 'ability');
+    expect(sources).toHaveLength(1);
+    const chosen = sources[0];
+    expect(chosen?.kind).toBe('ability');
+    if (chosen?.kind === 'ability') {
+      expect(chosen.pos).toBeDefined();
+      const targetPos = chosen.pos ?? { x: 0, y: 0 };
+      expect(zoneCovers(state, { floor: hero.floor, pos: targetPos, radius: 1 }, hero.pos)).toBe(true);
+      expect(zoneCovers(state, { floor: hero.floor, pos: targetPos, radius: 1 }, ally.pos)).toBe(true);
+    }
+  });
+
+  it('pushes targets away from zone center (ctx.pos) even after the owner leaves the state', () => {
+    const { state, hero } = setup([HERO_CFG], [ROOM]);
+    const rat = spawnMonster(state, 'monster.gloam_rat', hero.floor, { x: 5, y: 2 }) as ActorEntity;
+    // Place zone center at (4, 2) while hero stands at (1, 1); target at (5, 2) should be pushed east to (6, 2).
+    createGroundZone(
+      state,
+      {
+        floor: hero.floor,
+        pos: { x: 4, y: 2 },
+        radius: 2,
+        turns: 3,
+        name: 'Gale Field',
+        source: 'ability.test_gale',
+        faction: 'party',
+        owner: hero.id,
+        affects: 'foes',
+        effects: [{ kind: 'pushBack', tiles: 1 }],
+      },
+      () => undefined,
+    );
+    expect(rat.pos).toEqual({ x: 6, y: 2 });
+
+    // Remove the owner entity and verify the next tick still pushes away from z.pos (4, 2) -> (7, 2).
+    const dummyOwner = spawnMonster(state, 'monster.gloam_rat', hero.floor, { x: 8, y: 1 }) as ActorEntity;
+    const rat2 = spawnMonster(state, 'monster.gloam_rat', hero.floor, { x: 5, y: 3 }) as ActorEntity;
+    state.domains.combat.zones = undefined;
+    createGroundZone(
+      state,
+      {
+        floor: hero.floor,
+        pos: { x: 4, y: 3 },
+        radius: 2,
+        turns: 3,
+        name: 'Gale Field',
+        source: 'ability.test_gale',
+        faction: 'party',
+        owner: dummyOwner.id,
+        affects: 'foes',
+        effects: [{ kind: 'pushBack', tiles: 1 }],
+      },
+      () => undefined,
+    );
+    expect(rat2.pos).toEqual({ x: 6, y: 3 });
+    removeEntity(state, dummyOwner.id);
+    step(state, [], { decide: waitDecide });
+    expect(rat2.pos).toEqual({ x: 7, y: 3 });
+  });
+
+  it('attributes zone kills without bolt wording, avoids friendly-fire kill credit, and does not double-kill in runCast', () => {
+    // 1) Monster zone killing an adventurer does not format as a bolt kill.
+    const { state: s1, hero: h1 } = setup([HERO_CFG], [ROOM]);
+    const toad = spawnMonster(s1, 'monster.mire_toad', h1.floor, { x: 5, y: 1 }) as ActorEntity;
+    h1.actor.hp = 2;
+    const e1: SimEvent[] = [];
+    createGroundZone(
+      s1,
+      {
+        floor: h1.floor,
+        pos: { x: h1.pos.x, y: h1.pos.y },
+        radius: 0,
+        turns: 2,
+        name: 'Bog Mire',
+        source: 'ability.test_bog',
+        faction: 'monster',
+        owner: toad.id,
+        affects: 'foes',
+        effects: [{ kind: 'damage', amount: 5 }],
+      },
+      (ev) => e1.push({ ...ev, turn: s1.turn } as SimEvent),
+    );
+    const killer1 = killerOf(s1, h1, e1, 0);
+    expect(killer1?.ranged).toBeUndefined();
+    expect(deathPredicate(killer1)).toBe('was slain by a mire toad');
+
+    // 2) Friendly-fire affects:'both' kill does not emit a `killed` event or credit owner.
+    const { state: s2, hero: h2 } = setup([HERO_CFG, ALLY_CFG], [ROOM]);
+    const ally2 = getEntity(s2, s2.party[1] as EntityId) as ActorEntity;
+    ally2.actor.hp = 2;
+    const e2: SimEvent[] = [];
+    createGroundZone(
+      s2,
+      {
+        floor: h2.floor,
+        pos: { x: ally2.pos.x, y: ally2.pos.y },
+        radius: 0,
+        turns: 2,
+        name: 'Volatile Ring',
+        source: 'ability.test_volatile',
+        faction: 'party',
+        owner: h2.id,
+        affects: 'both',
+        effects: [{ kind: 'damage', amount: 5 }],
+      },
+      (ev) => e2.push({ ...ev, turn: s2.turn } as SimEvent),
+    );
+    expect(e2.some((ev) => ev.type === 'killed')).toBe(false);
+    expect(killerOf(s2, ally2, e2, 0)?.kind).toBe('other');
+
+    // 3) Hostile runCast placing a lethal zone emits exactly one `killed` event for a downed party member.
+    const foeZoneAb = defineAbility({
+      id: 'ability.test_foe_lethal_zone',
+      name: 'Foe Lethal Zone',
+      description: 'Drops a lethal fire patch.',
+      hint: 'Lethal zone.',
+      tags: ['damage', 'area'],
+      abilityTags: ['damage', 'area'],
+      target: 'tile',
+      range: 5,
+      radius: 1,
+      cooldown: 10,
+      effects: [
+        {
+          effect: {
+            kind: 'createZone',
+            name: 'Lethal Ash',
+            radius: 1,
+            turns: 3,
+            affects: 'foes',
+            effects: [{ kind: 'damage', amount: 10 }],
+          },
+        },
+      ],
+      useWhen: [[{ kind: 'affectedAtLeast', n: 1 }]],
+    });
+    const { state: s3, hero: h3 } = setup([HERO_CFG], [ROOM]);
+    const caster = spawnMonster(s3, 'monster.gloam_rat', h3.floor, { x: 4, y: 1 }) as ActorEntity;
+    h3.actor.hp = 2;
+    const e3: SimEvent[] = [];
+    runCast(s3, caster, foeZoneAb, undefined, (ev) => e3.push({ ...ev, turn: s3.turn } as SimEvent), { x: h3.pos.x, y: h3.pos.y });
+    expect(e3.filter((ev) => ev.type === 'killed' && ev.victim === h3.id)).toHaveLength(1);
+  });
+
+  it('does not wait in a healing zone with turnsLeft === 1 (0 pulses remaining)', () => {
+    const { state, hero } = setup([HERO_CFG], [ROOM]);
+    if (hero.stats !== undefined) hero.stats.base.hp = 40;
+    hero.actor.hp = 10;
+    createGroundZone(
+      state,
+      {
+        floor: hero.floor,
+        pos: { x: hero.pos.x, y: hero.pos.y },
+        radius: 1,
+        turns: 1,
+        name: 'Fading Spring',
+        source: 'ability.test_fading',
+        faction: 'party',
+        owner: hero.id,
+        affects: 'allies',
+        effects: [{ kind: 'heal', amount: 3 }],
+      },
+      () => undefined,
+    );
+    const choice = chooseRule(makeAiCtx(state, hero));
+    expect(choice?.action).not.toBe('act.seek_helpful_zone');
+  });
+
+  it('checks nested createZone applyStatus effects for useWhen statusWouldLand', () => {
+    const statusZoneAb = defineAbility({
+      id: 'ability.test_status_zone',
+      name: 'Banner Test',
+      description: 'Applies Inspired in a zone.',
+      hint: 'Banner.',
+      tags: ['buff', 'area'],
+      abilityTags: ['buff', 'area'],
+      target: 'tile',
+      range: 5,
+      radius: 1,
+      cooldown: 10,
+      effects: [
+        {
+          effect: {
+            kind: 'createZone',
+            name: 'Banner Zone',
+            radius: 1,
+            turns: 5,
+            affects: 'allies',
+            effects: [{ kind: 'applyStatus', status: 'status.inspired', turns: 2 }],
+          },
+        },
+      ],
+      useWhen: [[{ kind: 'statusWouldLand' }]],
+    });
+    const { state, hero } = setup([HERO_CFG], [ROOM]);
+    if (hero.adventurer !== undefined) hero.adventurer.abilities = [statusZoneAb.id];
+    expect(candidatesOf(makeAiCtx(state, hero)).some((c) => c.def.id === statusZoneAb.id)).toBe(true);
+
+    applyStatus(state, hero, 'status.inspired', 3, () => undefined, 1, false);
+    expect(candidatesOf(makeAiCtx(state, hero)).some((c) => c.def.id === statusZoneAb.id)).toBe(false);
   });
 });

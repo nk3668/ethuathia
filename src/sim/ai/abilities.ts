@@ -21,7 +21,8 @@ import type { ItemInstance } from '../items/instance';
 import { inventoryOf } from '../items/inventory';
 import { itemName } from '../items/name';
 import { knownUseBlockedReason } from '../items/restrictions';
-import { candidateText, candidatesOf } from '../abilities/candidates';
+import { candidateText, candidatesOf, pickTarget } from '../abilities/candidates';
+import type { Candidate } from '../abilities/candidates';
 import type { ResolvedAbility } from '../abilities/state';
 import type { ActionRequest } from '../actions';
 import type { Entity } from '../state';
@@ -78,8 +79,15 @@ export function sourcesByTag(ctx: AiCtx, tag: AbilityTag, target?: Entity, filte
 function abilitySources(ctx: AiCtx, tag: AbilityTag, target?: Entity): AbilitySource[] {
   if (ctx.actor.adventurer?.abilities === undefined) return [];
   const scope = target ?? ctx.actor;
-  const sources: AbilitySource[] = [];
+  const perAbility = new Map<string, Candidate[]>();
   for (const c of candidatesOf(ctx, tag, scope)) {
+    const list = perAbility.get(c.def.id);
+    if (list === undefined) perAbility.set(c.def.id, [c]);
+    else list.push(c);
+  }
+  const sources: AbilitySource[] = [];
+  for (const list of perAbility.values()) {
+    const c = pickTarget(ctx, (list[0] as Candidate).def, list);
     sources.push({
       kind: 'ability',
       def: c.def,
@@ -91,7 +99,13 @@ function abilitySources(ctx: AiCtx, tag: AbilityTag, target?: Entity): AbilitySo
     });
   }
   // Cheaper and quicker as this caster has them (talents change both), like `chooseBest`.
-  return sources.sort((a, b) => b.power - a.power || a.res.mp - b.res.mp || a.res.cooldown - b.res.cooldown || (a.def.id < b.def.id ? -1 : 1));
+  return sources.sort(
+    (a, b) =>
+      b.power - a.power ||
+      a.res.mp - b.res.mp ||
+      a.res.cooldown - b.res.cooldown ||
+      (a.def.id < b.def.id ? -1 : a.def.id > b.def.id ? 1 : 0),
+  );
 }
 
 /** The request that uses `source`: a cast, or for an item a `use` on the actor (no `target`) or a `throw` at `target`. */

@@ -16,7 +16,7 @@ import { abilityTagsSchema } from './abilityTags';
 import type { AbilityTag } from './abilityTags';
 import { ATTRIBUTE_IDS } from './attributes';
 import type { AttributeId } from './attributes';
-import { effectRefs, effectSchema } from './bundles';
+import { effectRefs, effectSchema, MAX_ZONE_RADIUS } from './bundles';
 import type { Effect } from './bundles';
 import type { ContentKind } from './kind';
 import { defShape, positiveInt } from './schema';
@@ -179,6 +179,7 @@ export function abilityProblems(def: AbilityDef): string[] {
       if (def.radius === undefined || def.radius < 1) problems.push(`${target} needs a radius of 1 or more`);
     } else if (target === 'tile') {
       if (def.radius === undefined || def.radius < 0) problems.push('tile needs a radius of 0 or more');
+      else if (def.radius > MAX_ZONE_RADIUS) problems.push(`tile radius must be at most ${MAX_ZONE_RADIUS}`);
     } else if (def.radius !== undefined && target !== 'enemy') problems.push('radius is only for area targets, tile and enemy');
     if (def.strike !== undefined && target !== 'enemy') problems.push('a strike needs an enemy target');
     if (def.range === 'weapon' && (target !== 'enemy' || def.strike?.weapon !== 'ranged')) problems.push('range "weapon" needs an enemy target and a ranged strike');
@@ -190,6 +191,9 @@ export function abilityProblems(def: AbilityDef): string[] {
   }
   def.effects.forEach((e, i) => {
     if (e.when === 'hit' && def.strike === undefined) problems.push(`effects[${i}]: when hit needs a strike`);
+    if (def.target === 'tile' && e.effect.kind === 'createZone' && def.radius !== undefined && e.effect.radius !== def.radius) {
+      problems.push(`effects[${i}]: createZone radius (${e.effect.radius}) must match tile ability radius (${def.radius})`);
+    }
     const into = e.scale?.into ?? 'amount';
     if (into === 'turns' && e.effect.kind !== 'applyStatus' && e.effect.kind !== 'ward' && e.effect.kind !== 'createZone') {
       problems.push(`effects[${i}]: turns scaling is for applyStatus, ward and createZone`);
