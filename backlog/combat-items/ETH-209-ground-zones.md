@@ -2,7 +2,7 @@
 id: ETH-209
 title: Ground zones - lasting effects on floor tiles that act on whoever stands in them
 type: feature
-status: pending-review
+status: done
 priority: P2
 milestone: M4
 epic: combat-items
@@ -54,3 +54,4 @@ Nate (2026-12-04): push back goes into the ability engine (ETH-037), and zones b
 - 2026-12-04: Created from Nate's answer on the M4 class design page (question 7).
 - 2026-12-05: Rest-of-M4 plan (Nate): assigned to Gemini as its first item; idea → ready (all dependencies are done).
 - 2026-12-05: Implemented ETH-209 (Ground zones, `STATE_VERSION` 45 → 46) on `eth-209-ground-zones`, merged `origin/main` through `cc16f32` (ETH-212 and ETH-217), and opened PR for review. Verified: `npm run check` green (179 files, 2231 tests), `npm run validate:content` (0 problems), `npm run build` clean, T0 sim compare vs `origin/main` (`cc16f32`) showed 0 delta across all gameplay metrics (20/20 state hashes differ only from `STATE_VERSION` bump and 2 new `BASELINE_RULES` rows), and 200-seed soak (`--cap 2000`, 392,759 steps) passed 198/200 (0 throws, 0 invariant failures, 0 round-trip failures; pre-existing stuck-storm seeds 68 and 120 failed identically as on `main`). Status `pending-review`.
+- 2026-12-05: Two review rounds on PR #174. `dc04f54` fixed the first round's 7 points. Claude verified it: `npm run check` green (2237 tests), T0 metrics identical to `main`, and a 20-seed smoke run with temporary zone abilities (zones cast, pulse and expire cleanly). Merged as `f11d60d` on Nate's word. Status done. The second round's 4 points (speed, `'both'` friendly fire, seeking helpful zones, log gate) carry over to ETH-219.

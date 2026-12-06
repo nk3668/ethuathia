@@ -7,7 +7,7 @@ priority: P2
 milestone: M4
 epic: characters
 size: M
-depends_on: [ETH-037, ETH-088, ETH-199, ETH-209, ETH-217, ETH-218]
+depends_on: [ETH-037, ETH-088, ETH-199, ETH-209, ETH-217, ETH-218, ETH-219]
 assignee: antigravity
 created: 2026-12-04
 updated: 2026-12-05
@@ -50,3 +50,4 @@ Nate (2026-12-04): several abilities per class, unlocked through talents, each t
 - 2026-12-04: Created from M4 planning with Nate.
 - 2026-12-05: Stage 2 decided by Nate. The trees are approved as drawn, with numbers as first drafts for ETH-146. This item builds the single conditional modifier. There is no default build: ETH-217 rolls recruit builds.
 - 2026-12-05: Rest-of-M4 plan (Nate): the shared mechanics moved to ETH-218, and this item went to Gemini after ETH-209. Now depends on ETH-217 and ETH-218.
+- 2026-12-05: Now also depends on ETH-219 (ground zone follow-ups from the ETH-209 review), which Banner of the Guild needs: faster tile targeting and calm adventurers not walking into the banner.
