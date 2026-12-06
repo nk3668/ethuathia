@@ -150,10 +150,10 @@ describe('the Library tree (ETH-163)', () => {
 });
 
 describe('starter tactics vs Library unlocks', () => {
-  it('keeps the 21 starter tactics free on a fresh profile and locks the other 19 behind Library nodes', () => {
+  it('keeps the 22 starter tactics free on a fresh profile and locks the other 19 behind Library nodes', () => {
     const fresh = newProfile();
     const lockedTactics = LIBRARY_UNLOCKS.flatMap((entry) => entry.tactics);
-    expect(STARTER_TACTICS.length).toBe(21);
+    expect(STARTER_TACTICS.length).toBe(22);
     expect(lockedTactics.length).toBe(19);
     expect(STARTER_TACTICS.length + lockedTactics.length).toBe(TACTICS.size);
 
