@@ -27,6 +27,7 @@ function effectText(effect: Effect): string {
       return `grants Warded (${effect.amount} shield for ${effect.turns} turns)`;
     case 'createZone':
     case 'removeStatus':
+    case 'revealStairs':
       return statusEffectText(effect);
   }
 }

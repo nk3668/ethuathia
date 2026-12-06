@@ -88,6 +88,7 @@ describe('stat ids', () => {
       'speed',
       'sight',
       'carry',
+      'range',
       // Skills (ETH-081).
       'identify',
       'trapSpot',

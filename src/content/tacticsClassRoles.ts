@@ -49,6 +49,30 @@ export const ROLE_SKIRMISHER = defineTactic({
   requires: { classes: ['class.outrider'] },
 });
 
+/** How many times the formation's leash a Trailblazer may range from the party's lead (a Scout: 2). */
+const TRAILBLAZER_LEASH_FACTOR = 4;
+
+/**
+ * Outrider, talent-gated (ETH-201): the Pathfinder's Lay of the Land unlocks it (`{ kind: 'tactic' }`
+ * grant). A Scout that ranges twice as far from the party.
+ */
+export const ROLE_TRAILBLAZER = defineTactic({
+  id: 'tactic.trailblazer',
+  name: 'Trailblazer',
+  description:
+    'A Scout that blazes the trail: backs away from enemies that are not yet next to it, as Scout does, and keeps exploring ahead of the party up to ' +
+    `${TRAILBLAZER_LEASH_FACTOR} times the formation’s leash from its lead (a Scout: 2). Cornered, or with an enemy next to it, it fights as normal. ` +
+    'Needs the Lay of the Land talent (Outrider, Pathfinder tree).',
+  hint: 'Goes first, and goes far.',
+  tags: [],
+  axis: 'role',
+  rows: [
+    { condition: { id: 'cond.enemy_visible' }, action: { id: 'act.avoid_fight' } },
+    { condition: { id: 'cond.party_scattered' }, action: { id: 'act.scout_ahead', params: { factor: TRAILBLAZER_LEASH_FACTOR } } },
+  ],
+  requires: { classes: ['class.outrider'] },
+});
+
 /** Reaver: seeks the fight, since kills heal it. */
 export const ROLE_BERSERKER = defineTactic({
   id: 'tactic.berserker',

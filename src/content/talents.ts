@@ -45,6 +45,8 @@ export interface AbilityModGrant {
   readonly radiusAdd?: number;
   readonly radiusByRank?: readonly number[];
   readonly cooldownAdd?: number;
+  /** Cooldown change at each rank held, not summed: rank r uses entry r (the last entry past the end). */
+  readonly cooldownByRank?: readonly number[];
   readonly cooldownPct?: number;
   readonly mpAdd?: number;
   readonly strikeDamageAdd?: number;
@@ -134,6 +136,7 @@ const ABILITY_MOD_VALUE_KEYS = [
   'radiusAdd',
   'radiusByRank',
   'cooldownAdd',
+  'cooldownByRank',
   'cooldownPct',
   'mpAdd',
   'strikeDamageAdd',
@@ -159,6 +162,7 @@ const abilityModObjectSchema = z.strictObject({
   radiusAdd: signedInt.optional(),
   radiusByRank: z.array(signedInt).min(1).optional(),
   cooldownAdd: signedInt.optional(),
+  cooldownByRank: z.array(signedInt).min(1).optional(),
   cooldownPct: finiteNumber.optional(),
   mpAdd: signedInt.optional(),
   strikeDamageAdd: signedInt.optional(),

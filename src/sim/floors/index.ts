@@ -20,7 +20,8 @@ import type { CommandRecord } from '../commands';
 import type { SimDomain, SnapshotCtx } from '../domain';
 import { featureAt, moveEntity } from '../entities';
 import { registerInvariant } from '../invariants';
-import { runEffects } from '../stats/effects';
+import { fireTrigger, runEffects } from '../stats/effects';
+import type { EffectHandler } from '../stats/types';
 import { grantDepthXp } from '../stats/leveling';
 import { immobilizingStatus } from '../stats/statuses';
 import type { EntityId, FloorId } from '../state';
@@ -39,6 +40,7 @@ import {
 import type { StairsDir } from './dungeon';
 import { fountainAt, FOUNTAIN_CONDITIONS, FOUNTAIN_GEN_STEPS, FOUNTAIN_RULE_ACTIONS } from './fountains';
 import { maybeRespawnFloor } from './respawn';
+import { EFFECT_REVEAL_STAIRS, TRIGGER_FLOOR_ENTERED } from './revealStairs';
 import type { RespawnConfig } from './respawn';
 import { FLOORS_CONDITIONS, FLOORS_RULE_ACTIONS, names, partyOnFloor, stairsGathering } from './rules';
 
@@ -46,6 +48,7 @@ export * from './dungeon';
 export * from './rules';
 export * from './fountains';
 export * from './respawn';
+export * from './revealStairs';
 
 /** The events this domain emits (bodies, without `turn`). Each has wording in `ui/shell/logText/floors.ts`. */
 export type FloorsEvent =
@@ -85,7 +88,9 @@ export type FloorsEvent =
    * ETH-136). `surged` is set for post-contract return-trip deep surges. Quiet in the log
    * (`dungeonStirred` announces it once); observable by tests and trackers.
    */
-  | { type: 'floorRespawned'; floor: FloorId; depth: number; count: number; wave: number; surged?: true };
+  | { type: 'floorRespawned'; floor: FloorId; depth: number; count: number; wave: number; surged?: true }
+  /** `actor`'s `source` (a talent) showed the party the stairs down at `pos` on `floor` (ETH-201). */
+  | { type: 'stairsRevealed'; actor: EntityId; floor: FloorId; pos: Pos; source: string };
 
 /** Take the stairs you are standing on, going `dir`. */
 export interface StairsRequest {
@@ -222,6 +227,8 @@ export const FLOORS_ACTIONS: ActionRecord<FloorsRequest> = {
       slice.deepest = Math.max(slice.deepest, depth);
       emit({ type: 'tookStairs', actor: actor.id, dir, from, to, depth, pos: { x: pos.x, y: pos.y } });
       emit({ type: 'floorEntered', actor: actor.id, floor: to, depth, firstVisit, floorType: floorTypeOf(state, to) });
+      // Talents that act on arrival, such as Lay of the Land (ETH-201).
+      fireTrigger(state, actor, TRIGGER_FLOOR_ENTERED.id, emit);
       // Repopulate visited floors on the return trip (or continuously with the Guild Hall flag, ETH-025 / ETH-136).
       maybeRespawnFloor(state, to, pos, wasEmpty, firstVisit, emit, dir);
       // A new deepest floor is worth XP to every living member (ETH-034).
@@ -348,6 +355,8 @@ export const FLOORS_DOMAIN: SimDomain<FloorsTypes> = {
   actions: FLOORS_ACTIONS,
   commands: FLOORS_COMMANDS,
   init: initFloors,
+  triggers: [TRIGGER_FLOOR_ENTERED],
+  effectHandlers: [EFFECT_REVEAL_STAIRS as EffectHandler],
   snapshot: floorsSnapshot,
   conditions: [...FLOORS_CONDITIONS, ...FOUNTAIN_CONDITIONS],
   ruleActions: [...FLOORS_RULE_ACTIONS, ...FOUNTAIN_RULE_ACTIONS],

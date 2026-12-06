@@ -30,6 +30,8 @@ export const STAT_IDS = [
   'sight',
   /** How much can be carried before being overloaded. */
   'carry',
+  /** Tiles added to the range of a wielded bow or sling (ETH-201, Long Draw). 0 for most. */
+  'range',
   // Skills (ETH-081): each attribute's second job, a percent chance or share (`StatInfo.percent`).
   /** Chance to work out what an unknown item is (Wits). Read by identification (ETH-044). */
   'identify',
@@ -96,6 +98,12 @@ export const STAT_INFO: Readonly<Record<StatId, StatInfo>> = {
   speed: { label: 'Speed', description: 'Energy gained each turn: 100 acts once a turn, 200 twice.', base: 0, min: 0 },
   sight: { label: 'Sight', description: 'How many tiles away this actor can see.', base: BASE_SIGHT_RADIUS, min: 0 },
   carry: { label: 'Carry', description: 'How much can be carried before being overloaded.', base: 0, min: 0 },
+  range: {
+    label: 'Shot range',
+    description: 'Extra tiles a wielded bow or sling shoots, on top of the weapon’s own range. Does nothing for other weapons.',
+    base: 0,
+    min: 0,
+  },
   identify: {
     label: 'Identify',
     description: 'Chance to work out what an unknown item is by studying it. Rises with Wits.',
