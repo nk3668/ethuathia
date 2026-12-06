@@ -2,7 +2,7 @@
 id: ETH-203
 title: "Lorekeeper talent trees: Mending, Hexcraft and Insight"
 type: content
-status: pending-review
+status: done
 priority: P2
 milestone: M4
 epic: characters
@@ -166,3 +166,4 @@ The tree item leaves the row-5 Mending slot open and fixes these names so ETH-17
 - 2026-12-06: Started. Spec written for Nate (no code yet).
 - 2026-12-06: Spec approved by Nate (decisions above). Built: three trees, ten abilities, Hexer role, restoreMp and cutCooldowns effects, five new clauses, potencyStatuses, mpRecovery stat, locked Call Back placeholder. `npm run check` green. Status pending-review.
 - 2026-12-06: Gemini review (PR #183) addressed: restoreMp clears a full-MP mpClock; powerOf reads heal-over-time from the status (no hard-coded id); potencyStatuses in talent text; statusWouldLand counts addEffects; lacksStatus text uses the status name; a to:self effect now lands on a living caster even when the stand-in target died; clause and preference sweeps, talent-text sweep and two full-turn AI tests added; design page updated.
+- 2026-12-06: Done. Re-verified at 8668b86 (check 2412 green; T0 against a667531 identical, all 20 hashes match) and merged on Nate's go-ahead.
