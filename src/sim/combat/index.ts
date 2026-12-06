@@ -260,6 +260,8 @@ export type CombatEvent =
       turns: number;
       floor: FloorId;
       pos: Pos;
+      /** Set to `false` when no tile of the zone is in party sight (`ETH-219`). */
+      visible?: false;
     }
   /** A ground zone on `floor` ran out of turns or was evicted (`ETH-209`). */
   | {
@@ -270,6 +272,8 @@ export type CombatEvent =
       disposition: ZoneDisposition;
       floor: FloorId;
       pos: Pos;
+      /** Set to `false` when no tile of the zone is in party sight (`ETH-219`). */
+      visible?: false;
     };
 
 /** Strike the creature one step away in `dir`. */
@@ -676,7 +680,7 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
     abilityUsed: (e) => (ABILITIES.has(e.ability) ? [{ id: e.ability, mark: 'used' }] : []),
     abilityTriggered: (e) => (ABILITIES.has(e.ability) ? [{ id: e.ability, mark: 'used' }] : []),
     corpseConsumed: () => [{ id: FEATURE_CORPSE.id, mark: 'used' }],
-    zoneCreated: () => [{ id: FEATURE_GROUND_ZONE.id, mark: 'seen' }],
+    zoneCreated: (e) => (e.visible === false ? [] : [{ id: FEATURE_GROUND_ZONE.id, mark: 'seen' }]),
   },
   chronicle: COMBAT_CHRONICLE,
   chronicleKinds: [CHRONICLE_NEAR_DEATH, CHRONICLE_OOD_SIGHTED],

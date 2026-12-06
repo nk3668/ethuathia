@@ -11,18 +11,19 @@
 import type { Pos } from '../../core';
 import { abilityTagsText } from '../../content';
 import type { AbilityDef, AbilityPreference, AbilityTag } from '../../content';
-import type { AiCtx } from '../ai/types';
+import type { AiCtx, DecisionCache } from '../ai/types';
 import { chooseTarget, enemyKind, isHittingAlly } from '../combat/focus';
-import { distance, hpPercent } from '../combat/rules';
-import { zoneCovers, zonesOnFloor } from '../combat/zones';
+import { distance, hpPercent, isHostile } from '../combat/rules';
+import { cachedZoneTileKeys, zoneEffectsPolarity, zoneHarmfulFor, zonesOnFloor } from '../combat/zones';
+import { getFloor } from '../entities';
 import type { ActorEntity, Entity } from '../state';
 import { statValue } from '../stats/getStat';
 import { castBlocker } from './cast';
 import { scaledEffect } from './numbers';
 import { abilitiesOf, resolveAbility, strikeModifiers } from './state';
 import type { ResolvedAbility } from './state';
-import { affectedAtTile, affectedSet, validTargets, validTileTargets } from './targets';
-import { judgeUseWhen } from './useWhen';
+import { affectedSet, tileActorPool, tileCandidatesWithAffected, validTargets } from './targets';
+import { canEverPassUseWhen, judgeUseWhen } from './useWhen';
 
 /** The order the baseline weighs tags in when several abilities qualify at once. */
 export const BASELINE_TAG_ORDER: readonly AbilityTag[] = ['heal', 'buff', 'control', 'debuff', 'damage'];
@@ -47,12 +48,53 @@ function measuredTag(def: AbilityDef, tag?: AbilityTag): AbilityTag {
   return BASELINE_TAG_ORDER.find((t) => def.abilityTags.includes(t)) ?? (def.abilityTags[0] as AbilityTag);
 }
 
+interface ZonePolarity {
+  hasZone: boolean;
+  affectsBoth: boolean;
+  helpful: boolean;
+  harmful: boolean;
+}
+
+function zonePolarityOf(def: AbilityDef): ZonePolarity {
+  let hasZone = false;
+  let affectsBoth = false;
+  let helpful = false;
+  let harmful = false;
+  for (const entry of def.effects) {
+    if (entry.effect.kind !== 'createZone') continue;
+    hasZone = true;
+    if (entry.effect.affects === 'both') affectsBoth = true;
+    const pol = zoneEffectsPolarity(entry.effect.effects);
+    if (pol.helpful) helpful = true;
+    if (pol.harmful) harmful = true;
+  }
+  return { hasZone, affectsBoth, helpful, harmful };
+}
+
+function harmfulToCaster(actor: ActorEntity, def: AbilityDef): boolean {
+  for (const entry of def.effects) {
+    if (entry.effect.kind !== 'createZone') continue;
+    if (zoneHarmfulFor({ faction: actor.actor.faction, affects: entry.effect.affects, effects: entry.effect.effects }, actor)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /** What `def` is worth against `affected` for `tag`. */
 export function powerOf(ctx: AiCtx, def: AbilityDef, affected: readonly ActorEntity[], tag?: AbilityTag, res?: ResolvedAbility): number {
   const { state, actor } = ctx;
   const resolved = res ?? resolveAbility(state, actor, def);
   const measure = measuredTag(def, tag);
-  if (measure !== 'heal' && measure !== 'damage') return affected.length;
+  if (measure !== 'heal' && measure !== 'damage') {
+    const zpol = zonePolarityOf(def);
+    if (!zpol.affectsBoth) return affected.length;
+    if (measure === 'buff') return affected.filter((m) => m.actor.faction === actor.actor.faction).length;
+    if (measure === 'control' || measure === 'debuff') return affected.filter((m) => isHostile(actor, m)).length;
+    if (zpol.harmful && !zpol.helpful) return affected.filter((m) => isHostile(actor, m)).length;
+    if (zpol.helpful && !zpol.harmful) return affected.filter((m) => m.actor.faction === actor.actor.faction).length;
+    return affected.length;
+  }
   let total = 0;
   for (const entry of def.effects) {
     const scaled = scaledEffect(state, actor, entry, 0, resolved);
@@ -63,10 +105,15 @@ export function powerOf(ctx: AiCtx, def: AbilityDef, affected: readonly ActorEnt
         total += measure === 'heal' ? Math.max(0, Math.min(amount, statValue(state, m, 'hp') - m.actor.hp)) : Math.min(amount, m.actor.hp);
       }
     } else if (scaled.kind === 'createZone') {
+      const affectsBoth = scaled.affects === 'both';
       for (const sub of scaled.effects) {
         if (sub.kind !== measure) continue;
         const amount = (sub as { amount: number }).amount;
         for (const m of affected) {
+          if (affectsBoth) {
+            if (measure === 'damage' && !isHostile(actor, m)) continue;
+            if (measure === 'heal' && m.actor.faction !== actor.actor.faction) continue;
+          }
           total += measure === 'heal' ? Math.max(0, Math.min(amount, statValue(state, m, 'hp') - m.actor.hp)) : Math.min(amount, m.actor.hp);
         }
       }
@@ -85,21 +132,56 @@ export function powerOf(ctx: AiCtx, def: AbilityDef, affected: readonly ActorEnt
  */
 export function candidatesOf(ctx: AiCtx, tag?: AbilityTag, scope?: Entity): Candidate[] {
   const { state, actor } = ctx;
+  const cache: DecisionCache = ctx.cache ?? { floor: actor.floor };
+  const floorWidth = getFloor(state, actor.floor).terrain.width;
   const out: Candidate[] = [];
   for (const def of abilitiesOf(actor)) {
     if (def.trigger !== undefined || (tag !== undefined && !def.abilityTags.includes(tag))) continue;
     const res = resolveAbility(state, actor, def);
     if (castBlocker(actor, def, res) !== null) continue;
     if (def.target === 'tile') {
-      const activeSame = def.effects.some((e) => e.effect.kind === 'createZone')
+      const pool = tileActorPool(state, actor, def, cache);
+      if (pool.length === 0 || (scope !== undefined && !pool.some((m) => m.id === scope.id))) continue;
+
+      const zpol = zonePolarityOf(def);
+      const harmfulBothOnly = zpol.affectsBoth && zpol.harmful && !zpol.helpful;
+      const helpfulBothOnly = zpol.affectsBoth && zpol.helpful && !zpol.harmful;
+      const filterIntended = (list: readonly ActorEntity[]): ActorEntity[] =>
+        harmfulBothOnly
+          ? list.filter((m) => isHostile(actor, m))
+          : helpfulBothOnly
+            ? list.filter((m) => m.actor.faction === actor.actor.faction)
+            : [...list];
+
+      const intendedPool = filterIntended(pool);
+      if (intendedPool.length === 0 || (scope !== undefined && !intendedPool.some((m) => m.id === scope.id))) continue;
+      if (!canEverPassUseWhen({ state, caster: actor, def, res, cache }, intendedPool)) continue;
+
+      const activeSame = zpol.hasZone
         ? zonesOnFloor(state, actor.floor).filter((z) => z.source === def.id && z.faction === actor.actor.faction && z.turnsLeft >= 2)
         : [];
-      for (const pos of validTileTargets(state, actor, def, res)) {
-        const affected = affectedAtTile(state, actor, def, res, pos);
-        if (affected.length === 0 || (scope !== undefined && !affected.some((m) => m.id === scope.id))) continue;
+      let activeSameCovered: Set<number> | null = null;
+      if (activeSame.length > 0) {
+        const covered = new Set<number>();
+        for (const z of activeSame) {
+          for (const k of cachedZoneTileKeys(state, actor.floor, z.pos, z.radius, cache)) covered.add(k);
+        }
+        if (intendedPool.every((m) => covered.has(m.pos.y * floorWidth + m.pos.x))) continue;
+        activeSameCovered = covered;
+      }
+
+      const requiredIds =
+        scope !== undefined
+          ? new Set([scope.id])
+          : harmfulBothOnly || helpfulBothOnly
+            ? new Set(intendedPool.map((m) => m.id))
+            : undefined;
+      for (const { pos, affected } of tileCandidatesWithAffected(state, actor, res, pool, cache, requiredIds)) {
+        const useWhenAffected = harmfulBothOnly || helpfulBothOnly ? filterIntended(affected) : affected;
+        if (useWhenAffected.length === 0 || (scope !== undefined && !useWhenAffected.some((m) => m.id === scope.id))) continue;
         // Avoid recasting the same zone on actors already standing inside an active one.
-        if (activeSame.length > 0 && affected.every((m) => activeSame.some((z) => zoneCovers(state, z, m.pos)))) continue;
-        const judged = judgeUseWhen({ state, caster: actor, def, res, affected });
+        if (activeSameCovered !== null && useWhenAffected.every((m) => activeSameCovered.has(m.pos.y * floorWidth + m.pos.x))) continue;
+        const judged = judgeUseWhen({ state, caster: actor, def, res, affected: useWhenAffected, cache });
         if (!judged.ok) continue;
         out.push({ def, res, pos, affected, power: powerOf(ctx, def, affected, tag, res), why: judged.detail });
       }
@@ -112,7 +194,7 @@ export function candidatesOf(ctx: AiCtx, tag?: AbilityTag, scope?: Entity): Cand
     for (const primary of primaries) {
       const affected = affectedSet(state, actor, def, res, primary);
       if (affected.length === 0 || (scope !== undefined && !affected.some((m) => m.id === scope.id))) continue;
-      const judged = judgeUseWhen({ state, caster: actor, def, res, affected });
+      const judged = judgeUseWhen({ state, caster: actor, def, res, affected, cache });
       if (!judged.ok) continue;
       out.push({ def, res, ...(primary === undefined ? {} : { primary }), affected, power: powerOf(ctx, def, affected, tag, res), why: judged.detail });
     }
@@ -136,10 +218,16 @@ export function pickTarget(ctx: AiCtx, def: AbilityDef, list: Candidate[]): Cand
   if (list.length === 1) return first;
   if (first.pos !== undefined) {
     const { actor } = ctx;
+    const avoidsFriendlyFire = harmfulToCaster(actor, def);
+    const friendlyHits = (c: Candidate): number =>
+      avoidsFriendlyFire ? c.affected.filter((m) => m.actor.faction === actor.actor.faction).length : 0;
+    const relevantCount = (c: Candidate): number =>
+      avoidsFriendlyFire ? c.affected.filter((m) => isHostile(actor, m)).length : c.affected.length;
     return [...list].sort(
       (a, b) =>
+        friendlyHits(a) - friendlyHits(b) ||
         b.power - a.power ||
-        b.affected.length - a.affected.length ||
+        relevantCount(b) - relevantCount(a) ||
         distance(a.pos as Pos, actor.pos) - distance(b.pos as Pos, actor.pos) ||
         (a.pos as Pos).y - (b.pos as Pos).y ||
         (a.pos as Pos).x - (b.pos as Pos).x,

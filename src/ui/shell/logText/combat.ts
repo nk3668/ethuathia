@@ -210,6 +210,7 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
   },
   zoneCreated: {
     category: 'combat',
+    quietWhen: (e) => e.visible === false,
     text: (e) => [
       mention(FEATURE_GROUND_ZONE.id, e.name),
       ` covers the ground for ${e.turns} ${e.turns === 1 ? 'turn' : 'turns'}.`,
@@ -217,6 +218,7 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
   },
   zoneExpired: {
     category: 'combat',
+    quietWhen: (e) => e.visible === false,
     text: (e) => [mention(FEATURE_GROUND_ZONE.id, e.name), ' fades away.'],
   },
 };

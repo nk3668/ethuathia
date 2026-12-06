@@ -27,6 +27,7 @@ import {
   createRun,
   deathPredicate,
   deserialize,
+  discoveriesOf,
   getEntity,
   habitYields,
   killerOf,
@@ -49,9 +50,12 @@ import {
   zoneCovers,
   zoneTiles,
 } from '../../src/sim';
-import { candidatesOf, chooseBest } from '../../src/sim/abilities/candidates';
+import { candidatesOf, chooseBest, powerOf } from '../../src/sim/abilities/candidates';
 import { runCast } from '../../src/sim/abilities/cast';
+import { resolveAbility } from '../../src/sim/abilities/state';
+import { affectedAtTile, tileActorPool, tileCandidatesWithAffected, validTileTargets } from '../../src/sim/abilities/targets';
 import type { ActorEntity, AiActor, AiCtx, EntityId, RunConfig, RunState, SimEvent } from '../../src/sim';
+import { logLines } from '../../src/ui/shell/text';
 import { withoutClassAbilities } from '../setup/noClassAbilities';
 
 withoutClassAbilities();
@@ -953,5 +957,338 @@ describe('ETH-209 PR #174 review feedback regressions', () => {
 
     applyStatus(state, hero, 'status.inspired', 3, () => undefined, 1, false);
     expect(candidatesOf(makeAiCtx(state, hero)).some((c) => c.def.id === statusZoneAb.id)).toBe(false);
+  });
+});
+
+describe('ETH-219 ground zone follow-ups', () => {
+  it('matches validTileTargets + affectedAtTile identically in tileCandidatesWithAffected across walls and closed doors', () => {
+    const PARITY_ROOM = [
+      '#############',
+      '#@..........#',
+      '#..#..+.....#',
+      '#..#..#.....#',
+      '#.....#.....#',
+      '#############',
+    ];
+    const parityAb = defineAbility({
+      id: 'ability.test_parity_both',
+      name: 'Parity Zone',
+      description: 'Tests tile candidate parity.',
+      hint: 'Parity.',
+      tags: ['damage', 'area'],
+      abilityTags: ['damage', 'area'],
+      target: 'tile',
+      range: 6,
+      radius: 2,
+      cooldown: 10,
+      effects: [
+        {
+          effect: {
+            kind: 'createZone',
+            name: 'Parity Field',
+            radius: 2,
+            turns: 4,
+            affects: 'both',
+            effects: [{ kind: 'damage', amount: 3 }],
+          },
+        },
+      ],
+      useWhen: [[{ kind: 'affectedAtLeast', n: 1 }]],
+    });
+    const { state, hero } = setup([HERO_CFG, ALLY_CFG], [PARITY_ROOM]);
+    const ally = getEntity(state, state.party[1] as EntityId) as ActorEntity;
+    ally.pos = { x: 4, y: 1 };
+    spawnMonster(state, 'monster.gloam_rat', hero.floor, { x: 4, y: 3 });
+    spawnMonster(state, 'monster.gloam_rat', hero.floor, { x: 8, y: 2 });
+    perceiveParty(state);
+
+    const res = resolveAbility(state, hero, parityAb);
+    const pool = tileActorPool(state, hero, parityAb);
+    const fast = tileCandidatesWithAffected(state, hero, res, pool, { floor: hero.floor });
+    const refTiles = validTileTargets(state, hero, parityAb, res);
+    const expected = refTiles
+      .map((pos) => ({ pos, ids: affectedAtTile(state, hero, parityAb, res, pos).map((a) => a.id) }))
+      .filter((entry) => entry.ids.length > 0);
+
+    expect(fast.map((entry) => entry.pos)).toEqual(expected.map((entry) => entry.pos));
+    expect(fast.map((entry) => entry.affected.map((a) => a.id))).toEqual(expected.map((entry) => entry.ids));
+  });
+
+  it('scores affects:both zones without friendly fire and chooses tiles that spare the party', () => {
+    const bothDamage = defineAbility({
+      id: 'ability.test_both_damage',
+      name: 'Volatile Blast',
+      description: 'Hurts everyone inside.',
+      hint: 'Hurts all.',
+      tags: ['damage', 'area'],
+      abilityTags: ['damage', 'area'],
+      target: 'tile',
+      range: 5,
+      radius: 1,
+      cooldown: 10,
+      effects: [
+        {
+          effect: {
+            kind: 'createZone',
+            name: 'Volatile Zone',
+            radius: 1,
+            turns: 4,
+            affects: 'both',
+            effects: [{ kind: 'damage', amount: 4 }],
+          },
+        },
+      ],
+      useWhen: [[{ kind: 'affectedAtLeast', n: 1 }]],
+    });
+    const bothHeal = defineAbility({
+      id: 'ability.test_both_heal',
+      name: 'Shared Spring',
+      description: 'Heals everyone inside.',
+      hint: 'Heals all.',
+      tags: ['heal', 'area'],
+      abilityTags: ['heal', 'area'],
+      target: 'tile',
+      range: 5,
+      radius: 1,
+      cooldown: 10,
+      effects: [
+        {
+          effect: {
+            kind: 'createZone',
+            name: 'Shared Spring',
+            radius: 1,
+            turns: 4,
+            affects: 'both',
+            effects: [{ kind: 'heal', amount: 5 }],
+          },
+        },
+      ],
+      useWhen: [[{ kind: 'hpBelow', percent: 90 }]],
+    });
+    const bothControl = defineAbility({
+      id: 'ability.test_both_control',
+      name: 'Shock Field',
+      description: 'Stuns everyone inside.',
+      hint: 'Stuns all.',
+      tags: ['control', 'area'],
+      abilityTags: ['control', 'area'],
+      target: 'tile',
+      range: 5,
+      radius: 1,
+      cooldown: 10,
+      effects: [
+        {
+          effect: {
+            kind: 'createZone',
+            name: 'Shock Field',
+            radius: 1,
+            turns: 4,
+            affects: 'both',
+            effects: [{ kind: 'applyStatus', status: 'status.stunned', turns: 1 }],
+          },
+        },
+      ],
+      useWhen: [[{ kind: 'affectedAtLeast', n: 1 }]],
+    });
+
+    const { state, hero } = setup([HERO_CFG, ALLY_CFG], [ROOM]);
+    const ally = getEntity(state, state.party[1] as EntityId) as ActorEntity;
+    if (hero.adventurer !== undefined) hero.adventurer.abilities = [bothDamage.id];
+    hero.pos = { x: 1, y: 1 };
+    ally.pos = { x: 2, y: 1 };
+    const rat = spawnMonster(state, 'monster.gloam_rat', hero.floor, { x: 3, y: 1 }) as ActorEntity;
+    rat.actor.hp = 3;
+    perceiveParty(state);
+
+    const ctx = makeAiCtx(state, hero);
+    expect(powerOf(ctx, bothDamage, [hero, ally, rat])).toBe(3);
+    expect(powerOf(ctx, bothDamage, [hero, ally])).toBe(0);
+    expect(powerOf(ctx, bothDamage, [rat])).toBe(3);
+
+    hero.actor.hp = 5;
+    ally.actor.hp = 5;
+    expect(powerOf(ctx, bothHeal, [hero, ally, rat])).toBe(powerOf(ctx, bothHeal, [hero, ally]));
+    expect(powerOf(ctx, bothControl, [hero, ally, rat])).toBe(1);
+
+    const cands = candidatesOf(ctx);
+    expect(cands.some((c) => c.pos?.x === 1 && c.pos?.y === 1)).toBe(false);
+    const best = chooseBest(ctx, cands, true);
+    expect(best).not.toBeNull();
+    expect(best?.affected.map((m) => m.id)).toEqual([rat.id]);
+    expect(best?.pos).toEqual({ x: 4, y: 1 });
+
+    // Even with a second foe at (2,2) giving (2,1) higher raw foe damage, tile choice spares the party.
+    const rat2 = spawnMonster(state, 'monster.gloam_rat', hero.floor, { x: 2, y: 2 }) as ActorEntity;
+    rat2.actor.hp = 3;
+    perceiveParty(state);
+    const bestAvoid = chooseBest(ctx, candidatesOf(ctx), true);
+    expect(bestAvoid).not.toBeNull();
+    expect(bestAvoid?.affected.some((m) => m.id === hero.id || m.id === ally.id)).toBe(false);
+    expect(bestAvoid?.affected.some((m) => m.id === rat.id || m.id === rat2.id)).toBe(true);
+  });
+
+  it('seeks only healing zones while calm, and yields zone seeking to heading_out and party_scattered', () => {
+    // 1) Calm Banner zone is ignored; once a foe is in sight, Banner is sought.
+    const { state: s1, hero: h1 } = setup([HERO_CFG], [ROOM]);
+    if (h1.stats !== undefined) h1.stats.base.hp = 40;
+    h1.actor.hp = 10;
+    createGroundZone(
+      s1,
+      {
+        floor: h1.floor,
+        pos: { x: 4, y: 1 },
+        radius: 1,
+        turns: 8,
+        name: 'Guild Banner',
+        source: 'ability.test_banner',
+        faction: 'party',
+        owner: h1.id,
+        affects: 'allies',
+        effects: [{ kind: 'applyStatus', status: 'status.inspired', turns: 2 }],
+      },
+      () => undefined,
+    );
+    expect(chooseRule(makeAiCtx(s1, h1))?.action).not.toBe('act.seek_helpful_zone');
+
+    spawnMonster(s1, 'monster.gloam_rat', h1.floor, { x: 6, y: 2 });
+    perceiveParty(s1);
+    expect(chooseRule(makeAiCtx(s1, h1))?.action).toBe('act.seek_helpful_zone');
+
+    // 2) Healing zone yields to cond.heading_out (both inside and 1 step outside the zone).
+    const EXIT_ROOM = ['###########', '#@<.......#', '#.........#', '###########'];
+    const { state: s2, hero: h2 } = setup([HERO_CFG], [EXIT_ROOM]);
+    if (h2.stats !== undefined) h2.stats.base.hp = 40;
+    h2.actor.hp = 10;
+    moveEntity(s2, h2.id, h2.floor, { x: 5, y: 1 });
+    perceiveParty(s2);
+    createGroundZone(
+      s2,
+      {
+        floor: h2.floor,
+        pos: { x: 5, y: 1 },
+        radius: 1,
+        turns: 8,
+        name: 'Wellspring',
+        source: 'ability.test_wellspring',
+        faction: 'party',
+        owner: h2.id,
+        affects: 'allies',
+        effects: [{ kind: 'heal', amount: 3 }],
+      },
+      () => undefined,
+    );
+    s2.domains.run.leaving = { reason: 'ordered', by: h2.id, turn: 1, announced: true };
+    const leavingInside = chooseRule(makeAiCtx(s2, h2));
+    expect(leavingInside?.action).toBe('act.retreat_run');
+    step(s2, []);
+    expect(h2.pos.x).toBeLessThan(5);
+    const leavingOutside = chooseRule(makeAiCtx(s2, h2));
+    expect(leavingOutside?.action).toBe('act.retreat_run');
+
+    // 3) Healing zone yields to cond.party_scattered (both inside and 1 step outside the zone).
+    const WIDE_ROOM = [
+      '###################################',
+      '#@................................#',
+      '#.................................#',
+      '###################################',
+    ];
+    const { state: s3, hero: lead } = setup([HERO_CFG, ALLY_CFG], [WIDE_ROOM]);
+    const follower = getEntity(s3, s3.party[1] as EntityId) as ActorEntity;
+    if (follower.stats !== undefined) follower.stats.base.hp = 40;
+    follower.actor.hp = 10;
+    moveEntity(s3, follower.id, follower.floor, { x: 18, y: 1 });
+    perceiveParty(s3);
+    createGroundZone(
+      s3,
+      {
+        floor: follower.floor,
+        pos: { x: 18, y: 1 },
+        radius: 1,
+        turns: 8,
+        name: 'Wellspring',
+        source: 'ability.test_wellspring',
+        faction: 'party',
+        owner: follower.id,
+        affects: 'allies',
+        effects: [{ kind: 'heal', amount: 3 }],
+      },
+      () => undefined,
+    );
+    const scatteredInside = chooseRule(makeAiCtx(s3, follower));
+    expect(scatteredInside?.action).toBe('act.regroup');
+    expect(lead.id).not.toBe(follower.id);
+    moveEntity(s3, follower.id, follower.floor, { x: 16, y: 1 });
+    perceiveParty(s3);
+    expect(chooseRule(makeAiCtx(s3, follower))?.action).toBe('act.regroup');
+  });
+
+  it('gates zoneCreated and zoneExpired log lines and discoveries on party sight (§11.6 secrecy)', () => {
+    const { state, hero } = setup([HERO_CFG], [DOOR_ROOM]);
+    const events: SimEvent[] = [];
+    const emit = (e: Parameters<typeof createGroundZone>[2] extends (x: infer E) => void ? E : never) =>
+      events.push({ ...e, turn: state.turn } as SimEvent);
+
+    // Out-of-sight zone behind closed door at (7, 2).
+    createGroundZone(
+      state,
+      {
+        floor: hero.floor,
+        pos: { x: 7, y: 2 },
+        radius: 1,
+        turns: 2,
+        name: 'Hidden Spring',
+        source: 'ability.test_hidden',
+        faction: 'party',
+        owner: hero.id,
+        affects: 'allies',
+        effects: [{ kind: 'heal', amount: 3 }],
+      },
+      emit,
+    );
+    const createdHidden = events.find((e) => e.type === 'zoneCreated');
+    expect(createdHidden?.type === 'zoneCreated' ? createdHidden.visible : undefined).toBe(false);
+    expect(snapshot(state).domains.combat.zones).toBeUndefined();
+    expect(events.flatMap(discoveriesOf)).toEqual([]);
+    expect(logLines(events.map((event, seq) => ({ seq, event })), () => 'Mira')).toEqual([]);
+
+    const step1 = step(state, [], { decide: waitDecide });
+    const step2 = step(state, [], { decide: waitDecide });
+    const zoneHiddenEvents = [...events, ...step1, ...step2].filter(
+      (e) => e.type === 'zoneCreated' || e.type === 'zoneExpired',
+    );
+    const expiredHidden = zoneHiddenEvents.find((e) => e.type === 'zoneExpired');
+    expect(expiredHidden?.type === 'zoneExpired' ? expiredHidden.visible : undefined).toBe(false);
+    expect(logLines(zoneHiddenEvents.map((event, seq) => ({ seq, event })), () => 'Mira')).toEqual([]);
+
+    // Visible zone in the same room omits `visible`, logs both creation and expiration, and discovers ground zones.
+    const visEvents: SimEvent[] = [];
+    createGroundZone(
+      state,
+      {
+        floor: hero.floor,
+        pos: { x: 2, y: 1 },
+        radius: 1,
+        turns: 2,
+        name: 'Open Spring',
+        source: 'ability.test_open',
+        faction: 'party',
+        owner: hero.id,
+        affects: 'allies',
+        effects: [{ kind: 'heal', amount: 3 }],
+      },
+      (e) => visEvents.push({ ...e, turn: state.turn } as SimEvent),
+    );
+    const createdVis = visEvents.find((e) => e.type === 'zoneCreated');
+    expect(createdVis?.type === 'zoneCreated' ? createdVis.visible : 'missing').toBeUndefined();
+    expect(visEvents.flatMap(discoveriesOf)).toEqual([{ id: FEATURE_GROUND_ZONE.id, mark: 'seen' }]);
+
+    const v1 = step(state, [], { decide: waitDecide });
+    const v2 = step(state, [], { decide: waitDecide });
+    const allVis = [...visEvents, ...v1, ...v2];
+    const expiredVis = allVis.find((e) => e.type === 'zoneExpired');
+    expect(expiredVis?.type === 'zoneExpired' ? expiredVis.visible : 'missing').toBeUndefined();
+    const lines = logLines(allVis.map((event, seq) => ({ seq, event })), () => 'Mira');
+    expect(lines.some((l) => l.text === 'Open Spring covers the ground for 2 turns.')).toBe(true);
+    expect(lines.some((l) => l.text === 'Open Spring fades away.')).toBe(true);
   });
 });

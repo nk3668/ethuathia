@@ -216,15 +216,16 @@ export const ruleDecide: Decide = ({ state, actor, emit }) => {
  */
 export function chooseRule(ctx: AiCtx): Choice | null {
   const { state, actor } = ctx;
+  const dctx: AiCtx = { ...ctx, cache: { floor: actor.floor } };
   const notes: string[] = [];
   for (const [rule, ref] of rulesOf(actor)) {
     if (!rule.enabled || isDropped(state, actor.ai.memory, ref)) continue;
     if (!CONDITIONS.has(rule.condition.id) || !RULE_ACTIONS.has(rule.action.id)) continue;
     const condition = CONDITIONS.get(rule.condition.id);
-    const held = condition.evaluate(ctx, rule.condition.params);
+    const held = condition.evaluate(dctx, rule.condition.params);
     if (!held.ok) continue;
     const action = RULE_ACTIONS.get(rule.action.id);
-    const resolved = action.resolve(ctx, rule.action.params);
+    const resolved = action.resolve(dctx, rule.action.params);
     if (resolved === null) continue;
     if (!('request' in resolved)) {
       // A tactic option says which option passed: "Healer: no healing to use, carrying on as normal".
