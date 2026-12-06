@@ -49,6 +49,9 @@ export interface ResolvedAbility {
   cutOnKill: number;
   /** Percentage points added to the ability's `hpBelow` use-when thresholds (ETH-202). */
   hpBelowAdd: number;
+  /** Self-heals also heal living visible allies within `allySplashRadius` for `allySplashPct`% (ETH-200). */
+  allySplashRadius: number;
+  allySplashPct: number;
   /** Effects talents add to this ability (ETH-203), run after its own, rank-multiplied where `perRank`. */
   extraEffects: AbilityEffect[];
 }
@@ -70,6 +73,8 @@ export function resolveAbility(state: RunState, caster: ActorEntity, def: Abilit
   const statusPotencyFor: Record<string, number> = {};
   let cutOnKill = 0;
   let hpBelowAdd = 0;
+  let allySplashRadius = 0;
+  let allySplashPct = 0;
   const extraEffects: AbilityEffect[] = [];
 
   for (const [id, rank] of Object.entries(caster.adventurer?.talents ?? {})) {
@@ -98,6 +103,8 @@ export function resolveAbility(state: RunState, caster: ActorEntity, def: Abilit
       else for (const st of grant.potencyStatuses) statusPotencyFor[st] = (statusPotencyFor[st] ?? 0) + (grant.statusPotencyAdd ?? 0) * rank;
       cutOnKill += (grant.cutOnKill ?? 0) * rank;
       hpBelowAdd += (grant.hpBelowAdd ?? 0) * rank;
+      allySplashRadius += (grant.allySplashRadius ?? 0) * rank;
+      allySplashPct += (grant.allySplashPct ?? 0) * rank;
       for (const add of grant.addEffects ?? []) {
         const e = add.effect;
         const effect = add.perRank === true ? { ...e, turns: e.turns * rank } : e;
@@ -126,6 +133,8 @@ export function resolveAbility(state: RunState, caster: ActorEntity, def: Abilit
     statusPotencyFor,
     cutOnKill,
     hpBelowAdd,
+    allySplashRadius,
+    allySplashPct,
     extraEffects,
   };
 }

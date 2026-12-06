@@ -51,6 +51,7 @@ function amountText(m: ConditionalModifier): string {
 export function describeConditional(m: ConditionalModifier): string {
   const body = `${amountText(m)} ${m.when.map((c) => conditionText(c, m.stat === 'healing')).join(' and ')}`;
   if (m.abilities === undefined) return body;
+  if (m.abilities === 'all') return `${body} (on every blow)`;
   const names = m.abilities.map((id) => (ABILITIES.has(id) ? ABILITIES.get(id).name : id)).join(', ');
   return `${names}: ${body}`;
 }

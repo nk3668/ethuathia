@@ -14,6 +14,7 @@ import type { Emit } from '../events';
 import { killActor, reapDead } from '../combat/death';
 import { conditionalEffect } from '../combat/conditional';
 import { alertMonsterOnDamage } from '../combat/groupAi';
+import { visibleAllies } from '../combat/roles';
 import { distance, isHostile } from '../combat/rules';
 import type { ActorEntity, EntityId, RunState } from '../state';
 import { runEffect } from '../stats/effects';
@@ -103,7 +104,8 @@ export function runCast(state: RunState, caster: ActorEntity, def: AbilityDef, p
   const radiusDelta = Math.max(0, res.radius - (def.radius ?? 0));
   for (const entry of [...def.effects, ...res.extraEffects]) {
     if (entry.when === 'hit' && outcome !== 'hit') continue;
-    let effect = rolledEffect(state, caster, entry, res);
+    const entryRes = entry.fromAbility !== undefined && ABILITIES.has(entry.fromAbility) ? resolveAbility(state, caster, ABILITIES.get(entry.fromAbility)) : res;
+    let effect = rolledEffect(state, caster, entry, entryRes);
     if (effect.kind === 'createZone') {
       if (radiusDelta > 0) effect = { ...effect, radius: Math.min(MAX_ZONE_RADIUS, effect.radius + radiusDelta) };
       const zoneCenter = targetPos ?? (effect.to === 'other' ? primary?.pos : undefined) ?? caster.pos;
@@ -124,12 +126,20 @@ export function runCast(state: RunState, caster: ActorEntity, def: AbilityDef, p
     const members = effect.to === 'other' ? (entry.splashOnly === true ? affected.filter((m) => m.id !== primary?.id) : affected) : [primary ?? affected[0] ?? caster];
     for (const member of members) {
       // A self effect lands on the caster even when the stand-in target just died (a strike that killed the only foe).
-      if (effect.to === 'self') {
+      if (effect.to !== 'other') {
         if (state.entities[caster.id] === undefined || caster.actor.hp <= 0) continue;
       } else if (state.entities[member.id] === undefined || member.actor.hp <= 0) continue;
       const beforeHp = member.actor.hp;
       const applied = conditionalEffect(state, caster, effect.to === 'other' ? member : caster, def.id, effect, emit);
       runEffect({ state, emit, self: caster.id, other: member.id, source: def.id, potency: 1 }, applied);
+      if (applied.kind === 'heal' && (effect.to ?? 'self') === 'self' && res.allySplashRadius > 0 && res.allySplashPct > 0) {
+        const splashAmount = Math.max(1, Math.round(applied.amount * (res.allySplashPct / 100)));
+        for (const ally of visibleAllies(state, caster)) {
+          if (distance(ally.pos, caster.pos) <= res.allySplashRadius) {
+            runEffect({ state, emit, self: caster.id, other: ally.id, source: def.id, potency: 1 }, { kind: 'heal', amount: splashAmount, to: 'other' });
+          }
+        }
+      }
       if (member.actor.hp <= 0 && beforeHp > 0) downed.add(member.id);
       if (
         effect.to === 'other' &&

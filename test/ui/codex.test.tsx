@@ -28,6 +28,9 @@ import {
   STATUS_POISONED,
   STATUSES,
   statusResistMode,
+  TALENT_VANGUARD_IRON_DISCIPLINE,
+  TALENT_VANGUARD_SHATTER,
+  TALENT_VANGUARD_SHIELDBREAKER,
   TERRAIN_WALL,
   UPGRADE_WARDING_LORE,
   UPGRADES,
@@ -37,6 +40,7 @@ import { applyRunResult, newProfile } from '../../src/meta';
 import { discoveriesOf, emptyRunResult, itemEnchantmentIds } from '../../src/sim';
 import type { ItemInstance, SimEvent } from '../../src/sim';
 import statusRenderer, { effectText as statusEffectText } from '../../src/ui/codex/renderers/status';
+import talentRenderer from '../../src/ui/codex/renderers/talent';
 import { CodexModal, CodexPanel, CodexTab } from '../../src/ui/codex/CodexPanel';
 import { Explain } from '../../src/ui/codex/Explain';
 import { ALL_RENDERERS, CODEX_RENDERERS, codexEntry, collectRenderers } from '../../src/ui/codex/registry';
@@ -254,7 +258,7 @@ describe('CodexPanel', () => {
     expect(screen.queryByRole('region', { name: /^Terrain/ })).toBeNull();
 
     await user.clear(search);
-    await user.type(search, 'vanguard');
+    await user.type(search, 'gloam');
     expect(screen.getByText(/Nothing you have discovered matches/)).toBeTruthy();
 
     await user.clear(search);
@@ -778,5 +782,11 @@ describe('Codex discoverability / reachability (ETH-131)', () => {
       else if (statusResistMode(def) === 'avoid') expect(resist, def.id).toBe('Chance to shrug off whole (Status resistance)');
       else expect(resist, def.id).toBe('Duration shortened by Status resistance (at least 1 turn)');
     }
+
+    const talentEffect = (def: unknown) => (talentRenderer.fields?.(def as never) ?? []).find((f) => f.label === 'Effect per rank')?.value;
+    expect(talentEffect(TALENT_VANGUARD_SHATTER)).toContain('Duration +994 turns');
+    expect(talentEffect(TALENT_VANGUARD_SHATTER)).toContain('Potency +2');
+    expect(talentEffect(TALENT_VANGUARD_IRON_DISCIPLINE)).toContain('Inspired (party)');
+    expect(talentEffect(TALENT_VANGUARD_SHIELDBREAKER)).toContain('Party: +1 accuracy against Exposed foes (on every blow)');
   });
 });

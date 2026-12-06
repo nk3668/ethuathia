@@ -12,6 +12,7 @@
  *   It works while Stunned or Silenced: staying alive is not an action. `oncePerFloor` limits either
  *   fall trigger to one use on each floor, on top of the cooldown.
  */
+import { ABILITIES } from '../../content';
 import type { AbilityDef } from '../../content';
 import { distance } from '../combat/rules';
 import type { DamageInterceptor } from '../stats/types';
@@ -51,7 +52,10 @@ function fire(state: RunState, holder: ActorEntity, def: AbilityDef, other: Enti
     floor: holder.floor,
     pos: { x: holder.pos.x, y: holder.pos.y },
   });
-  for (const entry of def.effects) runEffect({ state, emit, self: holder.id, other: other.id, source: def.id, potency: 1 }, rolledEffect(state, holder, entry, res));
+  for (const entry of def.effects) {
+    const entryRes = entry.fromAbility !== undefined && ABILITIES.has(entry.fromAbility) ? resolveAbility(state, holder, ABILITIES.get(entry.fromAbility)) : res;
+    runEffect({ state, emit, self: holder.id, other: other.id, source: def.id, potency: 1 }, rolledEffect(state, holder, entry, entryRes));
+  }
 }
 
 /** The holder of a `kill` ability that just killed `victim` fires it. */

@@ -605,11 +605,11 @@ describe('ETH-218 log wording', () => {
         maxHp: 5,
         floor: 'd1',
         pos: { x: 2, y: 1 },
-        bonuses: [{ source: 'talent.vanguard_iron_skin', stat: 'damage', amount: 2 }],
+        bonuses: [{ source: 'talent.vanguard_thick_hide', stat: 'damage', amount: 2 }],
       },
       name,
     );
-    expect(atk.text).toContain('Iron Skin');
+    expect(atk.text).toContain('Thick Hide');
     expect(atk.text).toContain('+2 damage');
 
     const cut = describeEvent(

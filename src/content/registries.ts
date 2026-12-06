@@ -48,8 +48,8 @@ import './reaverBloodrage';
 import './reaverCarnage';
 import './reaverDread';
 import './reaverStatuses';
-import './vanguardSampleAbilities';
-import './vanguardSampleTalents';
+import './vanguardAbilities';
+import './vanguardTalents';
 import './runewardAbilities';
 import './runewardTalents';
 

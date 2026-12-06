@@ -2,7 +2,7 @@
 id: ETH-200
 title: "Vanguard talent trees: Bulwark, Warlord and Breaker"
 type: content
-status: idea
+status: done
 priority: P2
 milestone: M4
 epic: characters
@@ -10,7 +10,7 @@ size: M
 depends_on: [ETH-037, ETH-088, ETH-199, ETH-209, ETH-217, ETH-218, ETH-219]
 assignee: antigravity
 created: 2026-12-04
-updated: 2026-12-05
+updated: 2026-12-06
 ---
 
 ## Summary
@@ -25,12 +25,12 @@ Nate (2026-12-04): several abilities per class, unlocked through talents, each t
 - **Breaker:** damage and control: shield-bash stun, armor-breaking debuff
 
 ## Acceptance criteria
-- [ ] Design reviewed by Nate before building (spec gate), on the M4 class design page ([`docs/design/m4-classes.html`](../../docs/design/m4-classes.html)): every node, ability, number and capstone
-- [ ] Three trees with about 80 points between them. Each tree has 3–4 abilities built on the ability engine (ETH-037) and statuses (ETH-199), plus passive nodes (some with ranks) and a capstone
-- [ ] Every ability declares its ability tags and a use-when condition, so tactics and the baseline AI use it with no new AI code
-- [ ] No default build (Stage 2 decision, Nate 2026-12-05): roster adventurers start blank and random recruits roll their build (ETH-217). Check that the class's default tactics (ETH-038) suit at least one of its trees
-- [ ] Codex, tooltip and log text for every node and ability
-- [ ] Sim tests with a fixed seed for each ability's use-when condition. T0 identity check with the trees unowned, plus a smoke run with random 40-point builds (ETH-217's harness flag)
+- [x] Design reviewed by Nate before building (spec gate), on the M4 class design page ([`docs/design/m4-classes.html`](../../docs/design/m4-classes.html)): every node, ability, number and capstone
+- [x] Three trees with about 80 points between them. Each tree has 3–4 abilities built on the ability engine (ETH-037) and statuses (ETH-199), plus passive nodes (some with ranks) and a capstone
+- [x] Every ability declares its ability tags and a use-when condition, so tactics and the baseline AI use it with no new AI code
+- [x] No default build (Stage 2 decision, Nate 2026-12-05): roster adventurers start blank and random recruits roll their build (ETH-217). Check that the class's default tactics (ETH-038) suit at least one of its trees
+- [x] Codex, tooltip and log text for every node and ability
+- [x] Sim tests with a fixed seed for each ability's use-when condition. T0 identity check with the trees unowned, plus a smoke run with random 40-point builds (ETH-217's harness flag)
 
 ## Notes
 - The ETH-088 spec uses this item's draft as its sample class.
@@ -51,3 +51,17 @@ Nate (2026-12-04): several abilities per class, unlocked through talents, each t
 - 2026-12-05: Stage 2 decided by Nate. The trees are approved as drawn, with numbers as first drafts for ETH-146. This item builds the single conditional modifier. There is no default build: ETH-217 rolls recruit builds.
 - 2026-12-05: Rest-of-M4 plan (Nate): the shared mechanics moved to ETH-218, and this item went to Gemini after ETH-209. Now depends on ETH-217 and ETH-218.
 - 2026-12-05: Now also depends on ETH-219 (ground zone follow-ups from the ETH-209 review), which Banner of the Guild needs: faster tile targeting and calm adventurers not walking into the banner.
+- 2026-12-06: Implemented the 3 Vanguard talent trees (`Bulwark`, `Warlord`, `Breaker`: 38 nodes, 79 spendable points) and 13 abilities in `src/content/vanguardTalents.ts` and `src/content/vanguardAbilities.ts`, replacing `vanguardSample*`, plus supporting mechanics (`healingReceived`, `scope: 'allies'`, `allySplashRadius`/`allySplashPct`, conditional `statusResist`, intercept-only trigger validation, Codex wording). Verified `npm run check` (186 files, 2332 tests), `npm run validate:content`, `npm run build`, 20-seed `--compare origin/main` T0 identity check (0 deltas, 20/20 matching hashes), and 20-seed `--talents random:40` solo (90% win) and 3-party (100% win) smoke runs. Moved to `pending-review`.
+- 2026-12-06: Merged `origin/main` (including ETH-219) and addressed first PR #181 review feedback (`062ab57`).
+- 2026-12-06: Merged `origin/main` (ETH-220) and addressed re-review feedback on PR #181: reverted unapproved `statusPermanent`/`statusMaxStacks`/`STATE_VERSION = 49` engine surface (keeping `STATE_VERSION` at `48`); added `abilities: 'all'` to `ConditionalModifier` (`src/content/bundles.ts`, `src/content/conditions.ts`, `src/sim/combat/conditional.ts`) for Bully, Ringing Blows, and Shieldbreaker; restored Shieldbreaker to `+1` party accuracy per rank against Exposed foes; restored Shatter to `effectTurnsAdd: UNTIL_DEATH_TURNS` (`994`) + `statusPotencyAdd: 2` (`-4` armor per stack, 2-stack cap); restored Battle Orders and Crushing Blow `useWhen` rules, simplified Sunder `useWhen` to `lacksStatus`, and pruned the 4 unused clauses; dropped monster hidden-intent read from `allyBeingHit`; split `vanguardTalents.ts` into `vanguardBulwark.ts`, `vanguardWarlord.ts`, `vanguardBreaker.ts` (barrel in `vanguardTalents.ts`) and split `vanguardTrees.test.ts` into `vanguardAbilities.test.ts` and `vanguardTalents.test.ts`; synced `docs/design/m4-classes.html`.
+- 2026-12-06: Merged `origin/main` (ETH-203, ETH-201, ETH-221) and marked `ETH-200` as `done`.
+
+## Spec (as built)
+Engine mechanics added or extended for `ETH-200` (and reusable by `ETH-201`–`ETH-204`):
+- **Stat `healingReceived` + talent `scope: 'allies'`** (`Campaigner`): flat stat (`add` only) added to every non-zero `heal` effect targeting the actor in `runEffect` (`src/sim/stats/effects.ts`). *Note for Nate to confirm:* because Regenerating (`status.regenerating`) and healing zones execute via `{ kind: 'heal' }` per tick, `healingReceived` adds per heal tick as well as per direct heal cast/potion. `BundleGrant.scope` gained `'allies'` alongside `'self'` and `'party'`, applying only to other living party members (`ally.id !== entity.id`).
+- **Self-heal splash (`allySplashRadius` / `allySplashPct`)** (`Shared Wind`): on `AbilityModGrant`, when a self-targeted `heal` ability resolves (`runCast`), also heals living visible allies within `allySplashRadius` tiles for `Math.max(1, Math.round(amount * pct / 100))`.
+- **All-blow conditional modifiers (`abilities: 'all'`)** (`Bully`, `Ringing Blows`, `Shieldbreaker`): `ConditionalModifier.abilities` now accepts `'all'` in addition to `undefined` (plain blows only) or an explicit `string[]` list, applying the bonus to both plain blows and every ability's blows/effects (`src/sim/combat/conditional.ts`, rendered in Codex/tooltips as `"(on every blow)"` in `src/content/conditions.ts`).
+- **Status-gated modifier grant (`kind: 'statusMod'`)** (`Iron Discipline`, `Warlord's Presence`): a talent grant `{ kind: 'statusMod', status, scope: 'self' | 'party' | 'foes', modifiers }` evaluated in `SOURCE_TALENTS` (`src/sim/stats/talents.ts`) whenever the target entity currently has `status` (matching `'self'`, living party members for `'party'`, or non-party/non-neutral actors for `'foes'`). Only allowed on passive/upgrade nodes (`src/content/talentChecks.ts`).
+- **Effect ability inheritance (`AbilityEffect.fromAbility`)** (`Last Bastion`): lets one ability's effect entry resolve its `AbilityModGrant` bonuses from another named ability (so `Last Bastion`'s self-Fortified scales potency and turns with `Bastion`).
+- **`allyBeingHit` `useWhen` clause** (`Guardian`, `src/content/abilities.ts`, `src/sim/abilities/useWhen.ts`, also registered in `canEverPassUseWhen`): true when an adjacent ally below `percent`% HP has a visible foe adjacent to it (`distance(foe.pos, ally.pos) <= 1`).
+- **`UNTIL_DEATH_TURNS` constant (`994`)** (`Shatter`, `src/content/vanguardBreaker.ts`): added to Sunder's 6-turn Exposed so it lasts 1000 turns alongside `statusPotencyAdd: 2` (`-4` armor per stack, capped at Exposed's 2 stacks). `STATE_VERSION` remains `48`.

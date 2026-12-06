@@ -7,7 +7,7 @@
 **Assigned to Gemini (Antigravity), one at a time, in this order** (Nate, 2026-12-05, the rest-of-M4 plan). Gemini writes each item's spec for Nate to approve, then builds it; each item has a Seams section:
 1. ETH-209 ground zones (done, merged in #174)
 2. ETH-219 ground zone follow-ups from the ETH-209 review (done)
-3. ETH-200 Vanguard talent trees (after ETH-217, ETH-218 and ETH-219)
+3. ETH-200 Vanguard talent trees (done)
 4. ETH-220 M4 review fixes for ETH-218, ETH-038 and ETH-214 (done)
 5. ETH-221 Runeward class and talent trees (Wave 3, M4 melee ward-tank spellcaster; done)
 6. ETH-173 Call Back, the Lorekeeper's revival capstone (after ETH-203)
@@ -210,7 +210,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-182](characters/ETH-182-attribute-stat-revisit.md) | Revisit attributes and derived stats, starting with Grit | characters | M4 | P2 | done | M |
 | [ETH-198](characters/ETH-198-elemental-caster-class.md) | The Mistcaller: a fifth class, an elemental caster with heal-over-time, fire and water trees | characters | M4 | P2 | idea | M |
 | [ETH-199](characters/ETH-199-ability-status-effects.md) | Status effects for class abilities - over-time effects, shields, taunt, buffs, debuffs and control | characters | M4 | P2 | done | L |
-| [ETH-200](characters/ETH-200-vanguard-talent-trees.md) | Vanguard talent trees: Bulwark, Warlord and Breaker | characters | M4 | P2 | idea | M |
+| [ETH-200](characters/ETH-200-vanguard-talent-trees.md) | Vanguard talent trees: Bulwark, Warlord and Breaker | characters | M4 | P2 | done | M |
 | [ETH-201](characters/ETH-201-outrider-talent-trees.md) | Outrider talent trees: Marksman, Pathfinder and Skirmisher | characters | M4 | P2 | done | M |
 | [ETH-202](characters/ETH-202-reaver-talent-trees.md) | Reaver talent trees: Carnage, Bloodrage and Dread | characters | M4 | P2 | pending-review | M |
 | [ETH-203](characters/ETH-203-lorekeeper-talent-trees.md) | Lorekeeper talent trees: Mending, Hexcraft and Insight | characters | M4 | P2 | done | M |

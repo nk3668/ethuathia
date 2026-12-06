@@ -102,6 +102,14 @@ export function judgeClause(ctx: UseCtx, c: Clause): Judged {
       return of((e) => hitsAlly(ctx, e, c.allyBelow), c.atLeast, 'hitting an ally');
     case 'armorAtLeast':
       return of((e) => statValue(state, e, 'armor') >= c.armor, c.atLeast, `with armor ${c.armor}+`);
+    case 'allyBeingHit': {
+      const foes = visibleEnemies(state, caster, ctx.cache);
+      return of(
+        (e) => (c.percent === undefined || hpPercent(state, e) < c.percent) && foes.some((f) => distance(f.pos, e.pos) <= 1),
+        c.atLeast,
+        c.percent === undefined ? 'being hit' : `below ${c.percent}% HP and being hit`,
+      );
+    }
     case 'selfMpBelow': {
       const max = Math.max(1, statValue(state, caster, 'mp'));
       const pct = (caster.actor.mp / max) * 100;
@@ -165,6 +173,7 @@ export function canEverPassUseWhen(ctx: Omit<UseCtx, 'affected'>, pool: readonly
         case 'isCaster':
         case 'hitsAlly':
         case 'armorAtLeast':
+        case 'allyBeingHit':
         case 'selfMpBelow':
         case 'hasStatus':
         case 'engaged':

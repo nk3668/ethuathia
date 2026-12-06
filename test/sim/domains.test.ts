@@ -97,6 +97,8 @@ describe('stat ids', () => {
       'disarm',
       'flee',
       'forceDoor',
+      // Healing bonus (ETH-200).
+      'healingReceived',
     ]);
     expect(isStatId('sight')).toBe(true);
     expect(isStatId('luck')).toBe(false);
