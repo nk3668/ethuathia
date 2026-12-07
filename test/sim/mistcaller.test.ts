@@ -128,7 +128,7 @@ describe('Spring Rain (ETH-198)', () => {
   it('prefers an engaged ally over an unengaged ally when both are below 80% HP', () => {
     const { state, heroes } = party(
       1,
-      member('Mis', 'class.mistcaller', { role: 'tactic.damage' }),
+      member('Mis', 'class.mistcaller'),
       member('Uneng', 'class.vanguard'),
       member('Eng', 'class.reaver'),
     );
