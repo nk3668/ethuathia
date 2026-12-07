@@ -13,6 +13,8 @@ import { HIGHLIGHT_KINDS } from './text';
 export function OptionsPanel() {
   const autoPause = useUiStore((s) => s.autoPause);
   const setAutoPause = useUiStore((s) => s.setAutoPause);
+  const mapVfx = useUiStore((s) => s.mapVfx);
+  const setMapVfx = useUiStore((s) => s.setMapVfx);
   const autoRestart = useProfileStore((s) => s.profile.settings.autoRestart);
   const updateSettings = useProfileStore((s) => s.updateSettings);
   return (
@@ -26,6 +28,18 @@ export function OptionsPanel() {
             <span className={styles.description}>
               When a run ends, start the next one with the same party after a short countdown. Off: the game waits on
               the run summary until you start the next run. Saved with your profile.
+            </span>
+          </span>
+        </label>
+      </fieldset>
+      <fieldset className={styles.group}>
+        <legend className={styles.legend}>Map &amp; Display</legend>
+        <label className={styles.choice}>
+          <input type="checkbox" checked={mapVfx} onChange={(e) => setMapVfx(e.currentTarget.checked)} />
+          <span>
+            Combat callouts on map
+            <span className={styles.description}>
+              Show floating damage/heal numbers, ranged rays, and AoE pulses over the dungeon map. Automatically suppressed at Max speed and when reduced motion is enabled.
             </span>
           </span>
         </label>

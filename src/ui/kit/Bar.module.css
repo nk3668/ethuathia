@@ -40,6 +40,8 @@
 }
 
 .track {
+  --shield-fraction: 0;
+
   position: relative;
   height: var(--bar-height);
   overflow: hidden;
@@ -57,8 +59,29 @@
   transition: transform var(--duration-fast) ease-out;
 }
 
+.shieldFill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--bar-fraction) * 100%);
+  width: calc(var(--shield-fraction) * 100%);
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--mp),
+    var(--mp) var(--space-1),
+    color-mix(in srgb, var(--text) 25%, transparent) var(--space-1),
+    color-mix(in srgb, var(--text) 25%, transparent) var(--space-2)
+  );
+  transition: left var(--duration-fast) ease-out, width var(--duration-fast) ease-out;
+}
+
 .value {
   font-variant-numeric: tabular-nums;
   color: var(--text);
   white-space: nowrap;
+}
+
+.shield {
+  color: var(--mp);
+  font-weight: var(--font-weight-medium);
 }

@@ -1,7 +1,7 @@
 import { ATTRIBUTE_IDS, attributeDef, attributeDefId, CLASSES, STATUSES, statusResistMode } from '../../content';
 import type { AttributeId } from '../../content';
 import { groupLabel, groupStatParts, roundedText, STAT_IDS, STAT_INFO } from '../../sim';
-import type { EntityId, LevelView, MemberStatsView } from '../../sim';
+import type { EntityId, LevelView, MemberStatsView, StatId, StatPart } from '../../sim';
 import { attributeEffectText, growthLine, signed, xpSourcesText } from '../codex/attributeText';
 import { Bar, Tooltip } from '../kit';
 import { useSimStore } from '../stores/simStore';
@@ -224,5 +224,83 @@ export function XpBar({ id, name }: { id: EntityId; name: string }) {
       max={level.nextXp - level.levelXp}
       ariaLabel={`${name}'s XP toward the next level`}
     />
+  );
+}
+
+const COMBAT_STATS: readonly { stat: StatId; abbr: string }[] = [
+  { stat: 'damage', abbr: 'DMG' },
+  { stat: 'accuracy', abbr: 'ACC' },
+  { stat: 'evasion', abbr: 'EVA' },
+  { stat: 'armor', abbr: 'ARM' },
+];
+
+interface CombatStatChip {
+  stat: StatId;
+  abbr: string;
+  value: number;
+  raw: number;
+  parts: StatPart[];
+}
+
+function formatPartBreakdown(parts: readonly StatPart[]): string[] {
+  const grouped = groupStatParts(parts);
+  return grouped.map((g) => {
+    const label = groupLabel(g);
+    if (g.op === 'mul') return `${label} ×${Math.round(g.value * 100) / 100}`;
+    return `${label} ${signed(g.value)}`;
+  });
+}
+
+/**
+ * Compact mono combat-stats row (`DMG · ACC · EVA · ARM`) on the party card with full
+ * stat-source breakdown tooltips from `snapshot.domains.stats.members[id].stats` (ETH-223).
+ */
+export function CombatStats({ id }: { id: EntityId }) {
+  const key = useSimStore((s) => {
+    const stats = s.snapshot?.domains.stats.members[id]?.stats;
+    if (stats === undefined) return '';
+    const list: CombatStatChip[] = COMBAT_STATS.map(({ stat, abbr }) => {
+      const res = stats[stat];
+      return { stat, abbr, value: res.value, raw: res.raw, parts: res.parts };
+    });
+    return JSON.stringify(list);
+  });
+  if (key === '') return null;
+  const chips = JSON.parse(key) as CombatStatChip[];
+
+  return (
+    <ul className={styles.attributes} aria-label="Combat stats">
+      {chips.map((chip) => {
+        const info = STAT_INFO[chip.stat];
+        const exactNote = roundedText(chip.stat, chip.raw);
+        const sources = formatPartBreakdown(chip.parts);
+        return (
+          <li key={chip.stat}>
+            <Tooltip
+              content={
+                <>
+                  <strong>
+                    {info.label} {chip.value}
+                  </strong>
+                  {exactNote.includes('rounded') && <> ({exactNote})</>}
+                  <br />
+                  {info.description}
+                  {sources.length > 0 && (
+                    <>
+                      <br />
+                      From: {sources.join(', ')}.
+                    </>
+                  )}
+                </>
+              }
+            >
+              <span className={styles.attribute} tabIndex={0} aria-label={`${info.label} ${chip.value}`}>
+                <span className={styles.attributeAbbr}>{chip.abbr}</span> {chip.value}
+              </span>
+            </Tooltip>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

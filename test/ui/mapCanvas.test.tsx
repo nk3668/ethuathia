@@ -45,7 +45,16 @@ beforeEach(() => {
       return true;
     },
   });
-  HTMLCanvasElement.prototype.getContext = (() => ctx) as unknown as typeof HTMLCanvasElement.prototype.getContext;
+  const noopOverlayCtx = new Proxy({} as Record<string, unknown>, {
+    get: (target, key) => (typeof key === 'string' && key in target ? target[key] : () => undefined),
+    set: (target, key, value) => {
+      if (typeof key === 'string') target[key] = value;
+      return true;
+    },
+  });
+  HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement) {
+    return this.getAttribute('aria-hidden') === 'true' ? noopOverlayCtx : ctx;
+  } as unknown as typeof HTMLCanvasElement.prototype.getContext;
   Object.defineProperty(HTMLCanvasElement.prototype, 'clientWidth', { configurable: true, get: () => WIDTH });
   Object.defineProperty(HTMLCanvasElement.prototype, 'clientHeight', { configurable: true, get: () => HEIGHT });
   localStorage.clear();

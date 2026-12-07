@@ -72,6 +72,10 @@ export interface UiStoreState {
   helpOpen: boolean;
   /** Brief feedback message when an action or shortcut cannot be used (ETH-206), transient. */
   actionNotice: string | null;
+  /** Whether floating combat callouts, rays, and pulses render on the map overlay (ETH-223). */
+  mapVfx: boolean;
+  /** Tiles temporarily highlighted from UI hover (e.g. Foes & Zones strip, ETH-223), transient. */
+  mapHighlight: readonly Pos[] | null;
   select(id: EntityId | null): void;
   openTab(tab: SideTab): void;
   setDrawerOpen(open: boolean): void;
@@ -91,6 +95,8 @@ export interface UiStoreState {
   closePalette(): void;
   setHelpOpen(open: boolean): void;
   setActionNotice(notice: string | null): void;
+  setMapVfx(on: boolean): void;
+  setMapHighlight(tiles: readonly Pos[] | null): void;
 }
 
 /**
@@ -116,7 +122,7 @@ export function cycleSelection(
 }
 
 /** The fields saved to `localStorage`. */
-type Remembered = Pick<UiStoreState, 'logHeight' | 'tab' | 'mapCamera' | 'autoPause'>;
+type Remembered = Pick<UiStoreState, 'logHeight' | 'tab' | 'mapCamera' | 'autoPause' | 'mapVfx'>;
 
 export const UI_STORAGE_KEY = 'ethuathia.ui';
 
@@ -151,7 +157,7 @@ const safeLocalStorage: StateStorage = {
 /** Takes only valid remembered values, so a hand-edited or old entry can't break the screen. */
 function readRemembered(saved: unknown): Partial<Remembered> {
   if (typeof saved !== 'object' || saved === null) return {};
-  const { logHeight, tab, mapCamera, autoPause } = saved as Record<string, unknown>;
+  const { logHeight, tab, mapCamera, autoPause, mapVfx } = saved as Record<string, unknown>;
   const out: Partial<Remembered> = {};
   if (typeof logHeight === 'number') out.logHeight = clampLogHeight(logHeight);
   // The Tactics tab was the Rules tab before ETH-196; an old remembered value opens it.
@@ -160,6 +166,7 @@ function readRemembered(saved: unknown): Partial<Remembered> {
   if (isCameraMode(mapCamera)) out.mapCamera = mapCamera;
   // Unknown kind ids are kept: they may belong to a kind a later version adds back.
   if (Array.isArray(autoPause)) out.autoPause = [...new Set(autoPause.filter((k) => typeof k === 'string'))];
+  if (typeof mapVfx === 'boolean') out.mapVfx = mapVfx;
   return out;
 }
 
@@ -181,6 +188,8 @@ export const useUiStore = create<UiStoreState>()(
       palette: null,
       helpOpen: false,
       actionNotice: null,
+      mapVfx: true,
+      mapHighlight: null,
       select: (selected) => set({ selected, mapFocus: null }),
       openTab: (tab) => set({ tab }),
       setDrawerOpen: (drawerOpen) => set({ drawerOpen }),
@@ -211,6 +220,8 @@ export const useUiStore = create<UiStoreState>()(
       closePalette: () => set({ palette: null }),
       setHelpOpen: (helpOpen) => set({ helpOpen }),
       setActionNotice: (actionNotice) => set({ actionNotice }),
+      setMapVfx: (mapVfx) => set({ mapVfx }),
+      setMapHighlight: (mapHighlight) => set({ mapHighlight }),
     }),
     {
       name: UI_STORAGE_KEY,
@@ -221,6 +232,7 @@ export const useUiStore = create<UiStoreState>()(
         tab: state.tab,
         mapCamera: state.mapCamera,
         autoPause: state.autoPause,
+        mapVfx: state.mapVfx,
       }),
       merge: (saved, current) => ({ ...current, ...readRemembered(saved) }),
     },

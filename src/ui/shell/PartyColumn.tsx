@@ -1,6 +1,6 @@
 import { useShallow } from 'zustand/react/shallow';
 import { isAvailable } from '../../meta';
-import { optionName } from '../../sim';
+import { NEAR_DEATH_FRACTION, optionName } from '../../sim';
 import type { EntityId } from '../../sim';
 import { Explain } from '../codex/Explain';
 import { keyHint } from '../input/keymap';
@@ -12,7 +12,7 @@ import { useUiStore } from '../stores/uiStore';
 import styles from './PartyColumn.module.css';
 import { PartyAbilities } from './PartyAbilities';
 import { Pack } from './PartyPack';
-import { AttributeChips, LevelBadge, StatusBadges, XpBar } from './PartyStats';
+import { AttributeChips, CombatStats, LevelBadge, StatusBadges, XpBar } from './PartyStats';
 import { intentView } from '../tactics/intentText';
 import { contentName } from './text';
 
@@ -110,6 +110,11 @@ function useMember(id: EntityId) {
     useShallow((s) => {
       const m = s.snapshot?.party.find((member) => member.id === id);
       if (!m) return null;
+      const statuses = s.snapshot?.domains.stats.members[id]?.statuses ?? [];
+      let ward = 0;
+      for (const st of statuses) {
+        if (st.shield !== undefined && st.shield > 0) ward += st.shield;
+      }
       return {
         name: m.name,
         raceId: m.raceId,
@@ -117,6 +122,7 @@ function useMember(id: EntityId) {
         alive: m.alive,
         hp: m.hp,
         maxHp: m.maxHp,
+        ward,
         mp: m.mp,
         maxMp: m.maxMp,
         intent: m.intent === null ? null : intentView(m.intent).text,
@@ -190,12 +196,14 @@ function PartyCard({ id, slot, compact }: PartyCardProps) {
       {member.name}
     </button>
   );
+  const lowHp = member.alive && member.maxHp > 0 && member.hp / member.maxHp < NEAR_DEATH_FRACTION;
   const hp = (
     <Bar
       label="HP"
       tone="hp"
       value={member.hp}
       max={member.maxHp}
+      shield={member.ward}
       showValue={!compact}
       ariaLabel={`${member.name}'s HP`}
       className={compact ? styles.compactBar : undefined}
@@ -204,9 +212,26 @@ function PartyCard({ id, slot, compact }: PartyCardProps) {
 
   if (compact) {
     return (
-      <Card selected={selected} className={styles.compact} data-dead={!member.alive || undefined}>
+      <Card
+        selected={selected}
+        className={styles.compact}
+        data-dead={!member.alive || undefined}
+        data-low-hp={lowHp || undefined}
+      >
         {nameButton}
-        {member.alive ? hp : <span className={styles.dead}>✝ Dead</span>}
+        {member.alive ? (
+          <div className={styles.compactHp}>
+            {lowHp && (
+              <span className={styles.lowHpCompact} title="Low HP (under 25%)">
+                <span aria-hidden="true">⚠</span>
+                <span className="sr-only">Low HP</span>
+              </span>
+            )}
+            {hp}
+          </div>
+        ) : (
+          <span className={styles.dead}>✝ Dead</span>
+        )}
       </Card>
     );
   }
@@ -216,6 +241,7 @@ function PartyCard({ id, slot, compact }: PartyCardProps) {
       selected={selected}
       className={styles.card}
       data-dead={!member.alive || undefined}
+      data-low-hp={lowHp || undefined}
       data-possessed={(member.alive && member.possessed) || undefined}
     >
       {member.alive && member.possessed && (
@@ -228,7 +254,10 @@ function PartyCard({ id, slot, compact }: PartyCardProps) {
           {nameButton}
           {member.role !== null && <span className={styles.role}> · {member.role}</span>}
         </span>
-        <LevelBadge id={id} classId={member.classId} />
+        <span className={styles.headerMeta}>
+          {lowHp && <span className={styles.lowHp}>⚠ Low HP</span>}
+          <LevelBadge id={id} classId={member.classId} />
+        </span>
       </div>
       <p className={styles.kind}>
         <Explain id={member.raceId}>{contentName(member.raceId)}</Explain> <Explain id={member.classId}>{contentName(member.classId)}</Explain>
@@ -246,6 +275,7 @@ function PartyCard({ id, slot, compact }: PartyCardProps) {
       )}
       {member.alive && <XpBar id={id} name={member.name} />}
       {member.alive && <AttributeChips id={id} />}
+      {member.alive && <CombatStats id={id} />}
       {member.alive && <StatusBadges id={id} />}
       {member.alive && <PartyAbilities id={id} name={member.name} possessed={member.possessed} />}
       {member.alive && selected && <Pack id={id} possessed={member.possessed} />}
