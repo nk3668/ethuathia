@@ -1,0 +1,237 @@
+/**
+ * Where an adventurer can aim (ETH-206): per-actor sight, reachable tiles, target candidates,
+ * cursor snapping and cycling, and the footprint of an area. Uses per-actor FOV (`computeFov`
+ * intersected with `snapshot.floor.visible`) rather than the party's shared sight mask, so a
+ * target around a corner that only an ally sees is out of sight, as in `castProblem`,
+ * `THROW_ACTION` and `SHOOT_ACTION` in the sim.
+ */
+import type { Pos } from '../../core';
+import { ABILITIES, MAX_ZONE_RADIUS } from '../../content';
+import type { AbilityDef } from '../../content';
+import { BASE_SIGHT_RADIUS, computeFov, distance, Terrain, zoneAffectsOf } from '../../sim';
+import type { ActorView, EntityId, PartyMemberView, Snapshot } from '../../sim';
+import type { TargetingSource, TargetingState } from './targeting';
+
+/** Returns true for tiles that block sight/targeting: non-floor tiles (walls/unknown) and closed doors. */
+export function openFloorBlocker(snap: Snapshot): (x: number, y: number) => boolean {
+  const { width, height, terrain, features } = snap.floor;
+  const closedDoors = new Set<number>();
+  for (const f of features) {
+    if (f.feature.kind === 'door' && !f.feature.open) closedDoors.add(f.pos.y * width + f.pos.x);
+  }
+  return (x, y) => {
+    if (x < 0 || y < 0 || x >= width || y >= height) return true;
+    const i = y * width + x;
+    const code = terrain[i] ?? 0;
+    return code === 0 || code - 1 !== Terrain.Floor || closedDoors.has(i);
+  };
+}
+
+/** Tile keys (`y * width + x`) in `actorId`'s own field of view and currently visible on `snap.floor`. */
+export function actorSightSet(snap: Snapshot, actorId: EntityId): Set<number> {
+  const member = snap.party.find((m) => m.id === actorId);
+  if (member === undefined || !member.alive || member.floor !== snap.floor.id) return new Set();
+  const { width, height, visible } = snap.floor;
+  if (member.pos.x < 0 || member.pos.y < 0 || member.pos.x >= width || member.pos.y >= height) return new Set();
+  const sight = Math.max(0, snap.domains.stats.members[actorId]?.stats.sight?.value ?? BASE_SIGHT_RADIUS);
+  const blocksSight = openFloorBlocker(snap);
+  const indices = computeFov({ width, height, origin: member.pos, radius: sight, blocksSight });
+  const out = new Set<number>();
+  for (const i of indices) {
+    if (visible[i] === 1) out.add(i);
+  }
+  return out;
+}
+
+function samePos(a: Pos, b: Pos): boolean {
+  return a.x === b.x && a.y === b.y;
+}
+
+export function inBounds(snap: Snapshot, p: Pos): boolean {
+  return p.x >= 0 && p.y >= 0 && p.x < snap.floor.width && p.y < snap.floor.height;
+}
+
+/** Every open tile within `targeting.range` and the caster's own sight. */
+export function reachableTiles(snap: Snapshot, targeting: TargetingState): Pos[] {
+  const member = snap.party.find((m) => m.id === targeting.actor);
+  if (member === undefined || member.floor !== snap.floor.id) return [];
+  const { width } = snap.floor;
+  const blocks = openFloorBlocker(snap);
+  const sight = actorSightSet(snap, member.id);
+  const out: Pos[] = [];
+  for (const i of sight) {
+    const x = i % width;
+    const y = (i - x) / width;
+    if (blocks(x, y)) continue;
+    if (distance({ x, y }, member.pos) <= targeting.range) out.push({ x, y });
+  }
+  return out;
+}
+
+/** Candidate enemy `ActorView`s in range and per-actor sight, nearest first. */
+function candidateEnemies(snap: Snapshot, actor: PartyMemberView, range: number, sight: Set<number>): ActorView[] {
+  const { width } = snap.floor;
+  const partyIds = new Set(snap.party.map((m) => m.id));
+  return snap.floor.actors
+    .filter(
+      (a) =>
+        a.faction !== 'party' &&
+        !partyIds.has(a.id) &&
+        a.hp > 0 &&
+        sight.has(a.pos.y * width + a.pos.x) &&
+        distance(a.pos, actor.pos) <= range,
+    )
+    .sort((a, b) => distance(a.pos, actor.pos) - distance(b.pos, actor.pos) || a.id - b.id);
+}
+
+/** Candidate ally `ActorView`s in range and per-actor sight, most wounded first. */
+function candidateAllies(
+  snap: Snapshot,
+  actor: PartyMemberView,
+  range: number,
+  sight: Set<number>,
+  notSelf: boolean,
+): ActorView[] {
+  const { width } = snap.floor;
+  const partyById = new Map(snap.party.map((m) => [m.id, m]));
+  return snap.floor.actors
+    .filter((a) => {
+      const m = partyById.get(a.id);
+      if (m === undefined || !m.alive || m.floor !== snap.floor.id) return false;
+      if (notSelf && m.id === actor.id) return false;
+      if (m.id !== actor.id && distance(a.pos, actor.pos) > range) return false;
+      return sight.has(a.pos.y * width + a.pos.x);
+    })
+    .sort(
+      (a, b) =>
+        a.hp / Math.max(1, a.maxHp) - b.hp / Math.max(1, b.maxHp) ||
+        distance(a.pos, actor.pos) - distance(b.pos, actor.pos) ||
+        a.id - b.id,
+    );
+}
+
+/** The ability a cast source names, if any. */
+export function abilityDefOf(source: TargetingSource): AbilityDef | undefined {
+  return source.kind === 'cast' && ABILITIES.has(source.abilityId) ? ABILITIES.get(source.abilityId) : undefined;
+}
+
+/** Legal target tiles for cycling and map markers. */
+export function validTargetsFor(snap: Snapshot, targeting: TargetingState): Pos[] {
+  const member = snap.party.find((m) => m.id === targeting.actor);
+  if (member === undefined || !member.alive || member.floor !== snap.floor.id) return [];
+  const sight = actorSightSet(snap, member.id);
+  const def = abilityDefOf(targeting.source);
+  switch (targeting.mode) {
+    case 'enemy':
+      return candidateEnemies(snap, member, targeting.range, sight).map((a) => ({ x: a.pos.x, y: a.pos.y }));
+    case 'ally':
+      return candidateAllies(snap, member, targeting.range, sight, def?.notSelf === true).map((a) => ({
+        x: a.pos.x,
+        y: a.pos.y,
+      }));
+    case 'tile':
+      return reachableTiles(snap, targeting);
+    case 'areaSelf':
+      return [{ x: member.pos.x, y: member.pos.y }];
+  }
+}
+
+/** Initial auto-snap cursor position when opening targeting. */
+export function initialCursor(snap: Snapshot, targeting: Omit<TargetingState, 'cursor'>): Pos {
+  const member = snap.party.find((m) => m.id === targeting.actor);
+  if (member === undefined) return { x: 0, y: 0 };
+  const dummy: TargetingState = { ...targeting, cursor: member.pos };
+  const sight = actorSightSet(snap, member.id);
+  const def = abilityDefOf(targeting.source);
+  if (targeting.mode === 'enemy') {
+    const first = candidateEnemies(snap, member, targeting.range, sight)[0];
+    return first ? { x: first.pos.x, y: first.pos.y } : { x: member.pos.x, y: member.pos.y };
+  }
+  if (targeting.mode === 'ally') {
+    const first = candidateAllies(snap, member, targeting.range, sight, def?.notSelf === true)[0];
+    return first ? { x: first.pos.x, y: first.pos.y } : { x: member.pos.x, y: member.pos.y };
+  }
+  if (targeting.mode === 'tile' && def !== undefined) {
+    const affects = zoneAffectsOf(def);
+    if (affects === 'allies') {
+      const ally = candidateAllies(snap, member, targeting.range, sight, false)[0];
+      if (ally) return { x: ally.pos.x, y: ally.pos.y };
+    } else {
+      const enemy = candidateEnemies(snap, member, targeting.range, sight)[0];
+      if (enemy) return { x: enemy.pos.x, y: enemy.pos.y };
+    }
+    return { x: member.pos.x, y: member.pos.y };
+  }
+  return dummy.cursor;
+}
+
+/** Cycles `[` / `]` through valid targets (for `tile`, cycles visible actors in range). */
+export function cycleTarget(snap: Snapshot, targeting: TargetingState, step: 1 | -1): Pos {
+  const member = snap.party.find((m) => m.id === targeting.actor);
+  if (member === undefined || !member.alive || member.floor !== snap.floor.id) return targeting.cursor;
+  let candidates: Pos[];
+  if (targeting.mode === 'tile') {
+    const sight = actorSightSet(snap, member.id);
+    const def = abilityDefOf(targeting.source);
+    const affects = def === undefined ? 'foes' : zoneAffectsOf(def);
+    const actors =
+      affects === 'allies'
+        ? candidateAllies(snap, member, targeting.range, sight, false)
+        : affects === 'foes'
+          ? candidateEnemies(snap, member, targeting.range, sight)
+          : [
+              ...candidateEnemies(snap, member, targeting.range, sight),
+              ...candidateAllies(snap, member, targeting.range, sight, false),
+            ];
+    candidates = actors.map((a) => a.pos);
+  } else {
+    candidates = validTargetsFor(snap, targeting);
+  }
+  if (candidates.length === 0) return targeting.cursor;
+  const idx = candidates.findIndex((p) => samePos(p, targeting.cursor));
+  if (idx === -1) return candidates[step === 1 ? 0 : candidates.length - 1] ?? targeting.cursor;
+  const next = (((idx + step) % candidates.length) + candidates.length) % candidates.length;
+  return candidates[next] ?? targeting.cursor;
+}
+
+/** Footprint tiles around `cursor` (or around the caster for `areaSelf`). */
+export function areaTilesAt(snap: Snapshot, targeting: TargetingState, cursor: Pos): Pos[] {
+  const member = snap.party.find((m) => m.id === targeting.actor);
+  if (member === undefined || member.floor !== snap.floor.id) return [];
+  const blocks = openFloorBlocker(snap);
+  const { width, height } = snap.floor;
+
+  if (targeting.mode === 'tile') {
+    if (!inBounds(snap, cursor) || blocks(cursor.x, cursor.y)) return [];
+    const clamped = Math.max(0, Math.min(MAX_ZONE_RADIUS, Math.floor(targeting.radius)));
+    const indices = computeFov({ width, height, origin: cursor, radius: clamped, blocksSight: blocks })
+      .filter((i) => !blocks(i % width, Math.floor(i / width)))
+      .sort((a, b) => a - b);
+    return indices.map((i) => ({ x: i % width, y: Math.floor(i / width) }));
+  }
+
+  if (targeting.mode === 'enemy' && targeting.radius > 0) {
+    if (!inBounds(snap, cursor) || blocks(cursor.x, cursor.y)) return [];
+    const sight = actorSightSet(snap, member.id);
+    const out: Pos[] = [];
+    for (const i of sight) {
+      const x = i % width;
+      const y = (i - x) / width;
+      if (!blocks(x, y) && distance({ x, y }, cursor) <= targeting.radius) out.push({ x, y });
+    }
+    return out;
+  }
+
+  if (targeting.mode === 'areaSelf') {
+    const sight = actorSightSet(snap, member.id);
+    const out: Pos[] = [];
+    for (const i of sight) {
+      const x = i % width;
+      const y = (i - x) / width;
+      if (!blocks(x, y) && distance({ x, y }, member.pos) <= targeting.radius) out.push({ x, y });
+    }
+    return out;
+  }
+
+  return [];
+}

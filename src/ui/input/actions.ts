@@ -8,14 +8,9 @@ import { ABILITIES, THROW_RANGE } from '../../content';
 import type { Snapshot } from '../../sim';
 import { useSimStore } from '../stores/simStore';
 import { useUiStore } from '../stores/uiStore';
-import {
-  abilityBlocker,
-  activeAbilities,
-  evaluateCursor,
-  initialCursor,
-  shootInfo,
-  throwableEntries,
-} from './targeting';
+import { evaluateCursor } from './targetEval';
+import { initialCursor } from './targetSight';
+import { abilityBlocker, activeAbilities, shootInfo, throwableEntries } from './targeting';
 import type { TargetMode, TargetingSource, TargetingState } from './targeting';
 
 export interface HotkeyRef {
@@ -61,7 +56,7 @@ export function triggerAbility(abilityId: string, slot?: number, hotkey?: Hotkey
     ui.setActionNotice('That ability is not available');
     return;
   }
-  const blocker = abilityBlocker(snap, member, view);
+  const blocker = abilityBlocker(view);
   if (blocker !== null) {
     ui.setActionNotice(blocker);
     return;

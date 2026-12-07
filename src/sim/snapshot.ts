@@ -6,6 +6,7 @@
  * fresh copy, so it shares no object with the `RunState` it came from and later steps never
  * change it. It is plain data, so a worker host can post it as it is.
  */
+import { castBlocker } from './abilities/cast';
 import { abilitiesOf, cooldownLeft, resolveAbility, usedOnThisFloor } from './abilities/state';
 import { clonePlain } from '../core';
 import type { Pos } from '../core';
@@ -122,6 +123,8 @@ export interface AbilityView {
   triggered: boolean;
   /** Present when a `oncePerFloor` triggered ability has already fired on the actor's current floor (ETH-206). */
   usedThisFloor?: true;
+  /** Why the adventurer can't cast it right now (the sim's own castBlocker: silence, cooldown, MP, a missing ranged weapon, anything added later), or absent when it can; never set for a triggered one. */
+  blocker?: string;
 }
 
 export interface Snapshot {
@@ -234,6 +237,7 @@ function memberView(state: RunState, id: EntityId): PartyMemberView[] {
     tactics: e.ai?.tactics === undefined ? null : clonePlain(e.ai.tactics),
     abilities: abilitiesOf(e).map((def) => {
       const res = resolveAbility(state, e as ActorEntity, def);
+      const blocker = castBlocker(e as ActorEntity, def, res);
       return {
         id: def.id,
         cooldown: cooldownLeft(e, def.id),
@@ -242,6 +246,7 @@ function memberView(state: RunState, id: EntityId): PartyMemberView[] {
         radius: res.radius,
         maxCooldown: res.cooldown,
         triggered: def.trigger !== undefined,
+        ...(def.trigger === undefined && blocker !== null ? { blocker } : {}),
         ...(def.oncePerFloor === true && usedOnThisFloor(e as ActorEntity, def.id) ? { usedThisFloor: true as const } : {}),
       };
     }),

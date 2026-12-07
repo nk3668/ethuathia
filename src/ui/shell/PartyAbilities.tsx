@@ -5,7 +5,7 @@ import type { AbilityView, EntityId } from '../../sim';
 import { ExplainCard } from '../codex/Explain';
 import { triggerAbility } from '../input/actions';
 import { keyHint } from '../input/keymap';
-import { abilityBlockerFrom, silencingStatusOn } from '../input/targeting';
+import { abilityBlocker, silencingStatusOn } from '../input/targeting';
 import { Tooltip } from '../kit';
 import { HIT_FLASH_MS, REDUCED_MOTION_QUERY } from '../map/MapCanvas';
 import { useSimStore } from '../stores/simStore';
@@ -196,7 +196,7 @@ export function PartyAbilities({ id, name, possessed }: { id: EntityId; name: st
       {ordered.map((view) => {
         const def = ABILITIES.has(view.id) ? ABILITIES.get(view.id) : undefined;
         const label = def?.name ?? view.id;
-        const blocker = view.triggered ? null : abilityBlockerFrom(view, slice.mp, slice.silenced);
+        const blocker = view.triggered ? null : abilityBlocker(view);
         const state = chipState(view, def, slice.mp, slice.silenced, blocker);
         const meta = chipMetaText(view, state);
         const slot = slotIndex.get(view.id);

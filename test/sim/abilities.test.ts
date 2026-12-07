@@ -381,7 +381,7 @@ describe('snapshot', () => {
     mira.actor.cooldowns = { [MEND.id]: 2 };
     const view = snapshot(state).party[0];
     expect(view?.abilities).toEqual([
-      { id: MEND.id, cooldown: 2, mp: 2, range: 4, radius: 0, maxCooldown: 5, triggered: false },
+      { id: MEND.id, cooldown: 2, mp: 2, range: 4, radius: 0, maxCooldown: 5, triggered: false, blocker: 'Test Mend is recovering: 2 turns' },
       { id: TITHE.id, cooldown: 0, mp: 0, range: 0, radius: 0, maxCooldown: 4, triggered: true },
     ]);
   });
