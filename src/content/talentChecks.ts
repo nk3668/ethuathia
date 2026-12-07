@@ -157,6 +157,15 @@ export function checkTalentNodes(defs: readonly TalentDef[]): string[] {
             problems.push(`${label(def)}: grants[${i}].potencyStatuses names "${st}", which "${abId}" does not apply`);
           }
         }
+        for (const st of grant.turnsStatuses ?? []) {
+          const applies = (kind: { kind: string; status?: string }) => kind.kind === 'applyStatus' && kind.status === st;
+          if (!ab.effects.some((e) => applies(e.effect) || (e.effect.kind === 'createZone' && e.effect.effects.some(applies)))) {
+            problems.push(`${label(def)}: grants[${i}].turnsStatuses names "${st}", which "${abId}" does not apply`);
+          }
+        }
+        if (grant.addZoneEffects !== undefined && !ab.effects.some((e) => e.effect.kind === 'createZone')) {
+          problems.push(`${label(def)}: grants[${i}].addZoneEffects targets "${abId}", which creates no ground zone`);
+        }
         if ((grant.strikeDamageAdd !== undefined || grant.strikeDamagePct !== undefined || grant.strikeAccuracyAdd !== undefined || grant.strikeAccuracyPct !== undefined) && ab.strike === undefined) {
           problems.push(`${label(def)}: grants[${i}] strike modifier targets "${abId}", which has no strike`);
         }

@@ -52,6 +52,10 @@ import './vanguardAbilities';
 import './vanguardTalents';
 import './runewardAbilities';
 import './runewardTalents';
+import './mistcallerAbilities';
+import './mistcallerWellspring';
+import './mistcallerPyre';
+import './mistcallerUndertow';
 
 /** Every content kind, in the order they are validated. A new kind is added here. */
 export const CONTENT_KINDS: readonly ContentKind[] = [

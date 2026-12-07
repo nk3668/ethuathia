@@ -108,6 +108,7 @@ export function runCast(state: RunState, caster: ActorEntity, def: AbilityDef, p
     let effect = rolledEffect(state, caster, entry, entryRes);
     if (effect.kind === 'createZone') {
       if (radiusDelta > 0) effect = { ...effect, radius: Math.min(MAX_ZONE_RADIUS, effect.radius + radiusDelta) };
+      if (res.extraZoneEffects.length > 0) effect = { ...effect, effects: [...effect.effects, ...res.extraZoneEffects] };
       const zoneCenter = targetPos ?? (effect.to === 'other' ? primary?.pos : undefined) ?? caster.pos;
       runEffect(
         {

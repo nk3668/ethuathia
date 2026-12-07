@@ -11,8 +11,8 @@ import { Registry } from '../core';
 import type { Def } from '../core';
 import { abilityScaleSchema, MAX_ABILITY_RADIUS } from './abilities';
 import type { AbilityScale } from './abilities';
-import type { Bundle, Effect, Modifier } from './bundles';
-import { bundleRefs, bundleSchema, effectRefs, effectSchema, modifierSchema } from './bundles';
+import type { Bundle, Effect, Modifier, ZoneTickEffect } from './bundles';
+import { bundleRefs, bundleSchema, effectRefs, effectSchema, modifierSchema, zoneTickEffectSchema } from './bundles';
 import type { ContentKind, ContentRef } from './kind';
 import { defShape, idSchema, positiveInt } from './schema';
 import { checkTalentNodes, checkTalentTrees } from './talentChecks';
@@ -72,6 +72,8 @@ export interface AbilityModGrant {
   readonly effectAmountPct?: number;
   readonly effectTurnsAdd?: number;
   readonly effectTurnsByRank?: readonly number[];
+  /** With `effectTurnsAdd` / `effectTurnsByRank`: only these statuses gain the turns (ETH-204). Left out: every duration effect. */
+  readonly turnsStatuses?: readonly string[];
   readonly statusPotencyAdd?: number;
   /** With `statusPotencyAdd`: only these statuses gain the potency (ETH-203). Left out: every status the ability applies. */
   readonly potencyStatuses?: readonly string[];
@@ -84,6 +86,8 @@ export interface AbilityModGrant {
   readonly allySplashPct?: number;
   /** Effects added to these abilities for the holder (ETH-203). */
   readonly addEffects?: readonly AbilityModEffect[];
+  /** Tick effects added to `createZone` abilities for the holder (ETH-204, Cleansing Spring). */
+  readonly addZoneEffects?: readonly ZoneTickEffect[];
 }
 
 /**
@@ -201,6 +205,7 @@ const ABILITY_MOD_VALUE_KEYS = [
   'allySplashRadius',
   'allySplashPct',
   'addEffects',
+  'addZoneEffects',
 ] as const;
 
 function hasAbilityModField(grant: AbilityModGrant): boolean {
@@ -225,6 +230,7 @@ const abilityModObjectSchema = z.strictObject({
   effectAmountPct: finiteNumber.optional(),
   effectTurnsAdd: signedInt.optional(),
   effectTurnsByRank: z.array(signedInt).min(1).optional(),
+  turnsStatuses: z.array(z.string().min(1)).min(1, 'must name at least one status').optional(),
   statusPotencyAdd: finiteNumber.optional(),
   potencyStatuses: z.array(z.string().min(1)).min(1, 'must name at least one status').optional(),
   cutOnKill: positiveInt.optional(),
@@ -242,6 +248,7 @@ const abilityModObjectSchema = z.strictObject({
     )
     .min(1, 'must add at least one effect')
     .optional(),
+  addZoneEffects: z.array(zoneTickEffectSchema).min(1, 'must add at least one zone effect').optional(),
 });
 
 const talentGrantSchema: z.ZodType<TalentGrant> = z
@@ -277,7 +284,11 @@ const talentGrantSchema: z.ZodType<TalentGrant> = z
     (g) => g.kind !== 'abilityMod' || (g.allySplashRadius === undefined) === (g.allySplashPct === undefined),
     'allySplashRadius and allySplashPct must be set together',
   )
-  .refine((g) => g.kind !== 'abilityMod' || g.potencyStatuses === undefined || g.statusPotencyAdd !== undefined, 'potencyStatuses needs statusPotencyAdd');
+  .refine((g) => g.kind !== 'abilityMod' || g.potencyStatuses === undefined || g.statusPotencyAdd !== undefined, 'potencyStatuses needs statusPotencyAdd')
+  .refine(
+    (g) => g.kind !== 'abilityMod' || g.turnsStatuses === undefined || g.effectTurnsAdd !== undefined || g.effectTurnsByRank !== undefined,
+    'turnsStatuses needs effectTurnsAdd or effectTurnsByRank',
+  );
 
 export const talentTreeSchema: z.ZodType<TalentTreeDef> = z.strictObject({
   ...defShape('talent_tree'),
@@ -329,8 +340,10 @@ function talentRefs(def: TalentDef): ContentRef[] {
     } else if (grant.kind === 'provider') return;
     else {
       grant.potencyStatuses?.forEach((id, j) => refs.push({ path: `grants[${i}].potencyStatuses[${j}]`, kind: 'status', id }));
+      grant.turnsStatuses?.forEach((id, j) => refs.push({ path: `grants[${i}].turnsStatuses[${j}]`, kind: 'status', id }));
       grant.abilities.forEach((id, j) => refs.push({ path: `grants[${i}].abilities[${j}]`, kind: 'ability', id }));
       if (grant.addEffects !== undefined) refs.push(...effectRefs(`grants[${i}].addEffects`, grant.addEffects.map((a) => a.effect)));
+      if (grant.addZoneEffects !== undefined) refs.push(...effectRefs(`grants[${i}].addZoneEffects`, grant.addZoneEffects));
     }
   });
   return refs;

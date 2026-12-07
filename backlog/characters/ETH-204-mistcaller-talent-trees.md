@@ -2,14 +2,15 @@
 id: ETH-204
 title: "Mistcaller talent trees: Wellspring, Pyre and Undertow"
 type: content
-status: idea
+status: pending-review
 priority: P2
 milestone: M4
 epic: characters
 size: M
 depends_on: [ETH-037, ETH-088, ETH-199, ETH-198, ETH-209, ETH-218, ETH-219]
+assignee: antigravity
 created: 2026-12-04
-updated: 2026-12-05
+updated: 2026-12-07
 ---
 
 ## Summary
@@ -24,12 +25,12 @@ Nate (2026-12-04): several abilities per class, unlocked through talents, each t
 - **Undertow:** water control and protection: chill, root, push back, a water ward
 
 ## Acceptance criteria
-- [ ] Design reviewed by Nate before building (spec gate), on the M4 class design page ([`docs/design/m4-classes.html`](../../docs/design/m4-classes.html)): every node, ability, number and capstone
-- [ ] Three trees with about 80 points between them. Each tree has 3–4 abilities built on the ability engine (ETH-037) and statuses (ETH-199), plus passive nodes (some with ranks) and a capstone
-- [ ] Every ability declares its ability tags and a use-when condition, so tactics and the baseline AI use it with no new AI code
-- [ ] No default build (Stage 2 decision, Nate 2026-12-05): roster adventurers start blank and random recruits roll their build (ETH-217). Check that the class's default tactics (ETH-038) suit at least one of its trees
-- [ ] Codex, tooltip and log text for every node and ability
-- [ ] Sim tests with a fixed seed for each ability's use-when condition. T0 identity check with the trees unowned, plus a smoke run with random 40-point builds (ETH-217's harness flag)
+- [x] Design reviewed by Nate before building (spec gate), on the M4 class design page ([`docs/design/m4-classes.html`](../../docs/design/m4-classes.html)): every node, ability, number and capstone
+- [x] Three trees with about 80 points between them. Each tree has 3–4 abilities built on the ability engine (ETH-037) and statuses (ETH-199), plus passive nodes (some with ranks) and a capstone
+- [x] Every ability declares its ability tags and a use-when condition, so tactics and the baseline AI use it with no new AI code
+- [x] No default build (Stage 2 decision, Nate 2026-12-05): roster adventurers start blank and random recruits roll their build (ETH-217). Check that the class's default tactics (ETH-038) suit at least one of its trees
+- [x] Codex, tooltip and log text for every node and ability
+- [x] Sim tests with a fixed seed for each ability's use-when condition. T0 identity check with the trees unowned, plus a smoke run with random 40-point builds (ETH-217's harness flag)
 
 ## Notes
 - Names confirmed by Nate (2026-12-04).
@@ -42,3 +43,4 @@ Nate (2026-12-04): several abilities per class, unlocked through talents, each t
 - 2026-12-05: Stage 2 decided by Nate. The trees are approved as drawn, with numbers as first drafts for ETH-146. There is no default build: ETH-217 rolls recruit builds.
 - 2026-12-05: Rest-of-M4 plan (Nate): the shared mechanics moved to ETH-218, and this item now depends on it instead of on ETH-200 and ETH-201.
 - 2026-12-05: Now also depends on ETH-219 (ground zone follow-ups from the ETH-209 review): Wellspring needs faster tile targeting, and any Pyre or Undertow zone that hits everyone in it needs the friendly-fire fix.
+- 2026-12-07: Implemented on `eth-204-mistcaller-trees` (cut from `eth-198-mistcaller-class`): 3 talent trees (`Wellspring`, `Pyre`, `Undertow`), 39 nodes (13+13+13), 75 spendable points (25+25+25), and 12 tree abilities (`src/content/mistcallerAbilities.ts`, `mistcallerNodes.ts`, `mistcallerWellspring.ts`, `mistcallerPyre.ts`, `mistcallerUndertow.ts`), plus `turnsStatuses` and `addZoneEffects` support on `AbilityModGrant` (no `STATE_VERSION` or `SAVE_VERSION` bump). Verified `npm run check` (210 files, 2568 tests), `npm run validate:content` (0 problems; `talent tree: 18, talent: 242, ability: 80`), `npm run build`, 20-seed T0 identity check (`--compare origin/main`: 0 deltas, 20/20 matching hashes), solo `--class mistcaller --talents random:40` (13/20 wins = 65.0%, 0 stuck), and 3-party `--classes vanguard,mistcaller,outrider --talents none;random:40;none` (20/20 wins = 100.0%, 0 deaths, 1 stuck on seed 20). Moved to `pending-review`.

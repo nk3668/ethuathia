@@ -5,7 +5,7 @@
  * (ETH-088) can change them without touching the engine.
  */
 import { ABILITIES, TALENTS } from '../../content';
-import type { AbilityDef, AbilityEffect } from '../../content';
+import type { AbilityDef, AbilityEffect, ZoneTickEffect } from '../../content';
 import { registerInvariant } from '../invariants';
 import type { ActorEntity, Entity, RunState } from '../state';
 import { statValue } from '../stats/getStat';
@@ -42,6 +42,8 @@ export interface ResolvedAbility {
   effectAmountAdd: number;
   effectAmountPct: number;
   effectTurnsAdd: number;
+  /** Duration turns added to one named status only (a grant with `turnsStatuses`, ETH-204). */
+  statusTurnsFor: Record<string, number>;
   statusPotencyAdd: number;
   /** Potency added to one named status only (a grant with `potencyStatuses`, ETH-203). */
   statusPotencyFor: Record<string, number>;
@@ -54,6 +56,8 @@ export interface ResolvedAbility {
   allySplashPct: number;
   /** Effects talents add to this ability (ETH-203), run after its own, rank-multiplied where `perRank`. */
   extraEffects: AbilityEffect[];
+  /** Tick effects talents add to `createZone` abilities (ETH-204). */
+  extraZoneEffects: ZoneTickEffect[];
 }
 
 export function resolveAbility(state: RunState, caster: ActorEntity, def: AbilityDef): ResolvedAbility {
@@ -69,6 +73,7 @@ export function resolveAbility(state: RunState, caster: ActorEntity, def: Abilit
   let effectAmountAdd = 0;
   let effectAmountPct = 0;
   let effectTurnsAdd = 0;
+  const statusTurnsFor: Record<string, number> = {};
   let statusPotencyAdd = 0;
   const statusPotencyFor: Record<string, number> = {};
   let cutOnKill = 0;
@@ -76,6 +81,7 @@ export function resolveAbility(state: RunState, caster: ActorEntity, def: Abilit
   let allySplashRadius = 0;
   let allySplashPct = 0;
   const extraEffects: AbilityEffect[] = [];
+  const extraZoneEffects: ZoneTickEffect[] = [];
 
   for (const [id, rank] of Object.entries(caster.adventurer?.talents ?? {})) {
     if (rank <= 0 || !TALENTS.has(id)) continue;
@@ -96,9 +102,11 @@ export function resolveAbility(state: RunState, caster: ActorEntity, def: Abilit
       strikeAccuracyPct += (grant.strikeAccuracyPct ?? 0) * rank;
       effectAmountAdd += (grant.effectAmountAdd ?? 0) * rank;
       effectAmountPct += (grant.effectAmountPct ?? 0) * rank;
-      effectTurnsAdd +=
+      const turnsDelta =
         (grant.effectTurnsAdd ?? 0) * rank +
         (grant.effectTurnsByRank === undefined ? 0 : (grant.effectTurnsByRank[Math.min(rank, grant.effectTurnsByRank.length) - 1] ?? 0));
+      if (grant.turnsStatuses === undefined) effectTurnsAdd += turnsDelta;
+      else for (const st of grant.turnsStatuses) statusTurnsFor[st] = (statusTurnsFor[st] ?? 0) + turnsDelta;
       if (grant.potencyStatuses === undefined) statusPotencyAdd += (grant.statusPotencyAdd ?? 0) * rank;
       else for (const st of grant.potencyStatuses) statusPotencyFor[st] = (statusPotencyFor[st] ?? 0) + (grant.statusPotencyAdd ?? 0) * rank;
       cutOnKill += (grant.cutOnKill ?? 0) * rank;
@@ -110,6 +118,7 @@ export function resolveAbility(state: RunState, caster: ActorEntity, def: Abilit
         const effect = add.perRank === true ? { ...e, turns: e.turns * rank } : e;
         extraEffects.push({ effect, ...(add.scale === undefined ? {} : { scale: add.scale }), ...(add.splashOnly === true ? { splashOnly: true as const } : {}) });
       }
+      if (grant.addZoneEffects !== undefined) extraZoneEffects.push(...grant.addZoneEffects);
     }
   }
 
@@ -129,6 +138,7 @@ export function resolveAbility(state: RunState, caster: ActorEntity, def: Abilit
     effectAmountAdd,
     effectAmountPct,
     effectTurnsAdd,
+    statusTurnsFor,
     statusPotencyAdd,
     statusPotencyFor,
     cutOnKill,
@@ -136,6 +146,7 @@ export function resolveAbility(state: RunState, caster: ActorEntity, def: Abilit
     allySplashRadius,
     allySplashPct,
     extraEffects,
+    extraZoneEffects,
   };
 }
 
