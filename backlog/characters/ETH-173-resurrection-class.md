@@ -2,7 +2,7 @@
 id: ETH-173
 title: Resurrection - the capstone of the Lorekeeper's healing tree
 type: feature
-status: idea
+status: in-progress
 priority: P2
 milestone: M4
 epic: characters
@@ -10,7 +10,7 @@ size: M
 depends_on: [ETH-037, ETH-088, ETH-160, ETH-203]
 assignee: antigravity
 created: 2026-11-24
-updated: 2026-12-05
+updated: 2026-12-06
 ---
 
 ## Summary
@@ -35,9 +35,64 @@ Nate's idea (2026-11-24). Death is permanent, so a way to undo one, at a real pr
 - A per-floor "used" flag and any revival state are run state: register invariants and bump `STATE_VERSION`.
 - The reagent goes in `src/content/items.ts`, with town shop content and rare dungeon loot. ETH-143's reachability check must see it.
 
+## Spec
+Plain summary: unlocks the Lorekeeper's Mending capstone (`talent.lorekeeper_call_back`, bringing Mending to 25 spendable points and 75 across the Lorekeeper's three trees), adds `ability.call_back`, a new `'reagent'` item category with **Calling Salt** (`item.calling_salt`), a dedicated revival weakness status **Frail** (`status.frail`, since `status.shaken` was taken by ETH-202), a Guild Hall **Supplies** pantry (`supplies` profile slice + Prepare packing stepper), rare dungeon drops, and the `fallenAlly` / `revive` / cast `oncePerFloor` + `reagent` engine support. Numbers are first drafts; ETH-146 tunes them.
+
+### Files and IDs
+- **Content:**
+  - `src/content/itemTypes.ts`: add `'reagent'` to `ITEM_CATEGORIES` and `ITEM_CATEGORY_INFO` (`{ label: 'Reagents', verb: 'uses' }`).
+  - `src/content/starterItems.ts` (or `src/content/reagentItems.ts` re-exported from `src/content/items.ts`): `ITEM_CALLING_SALT` (`id: 'item.calling_salt'`, category `'reagent'`, weight `1`, stack `5`, value `100`, `loot: { weight: 0.6, minDepth: 3 }`).
+  - `src/content/lorekeeperStatuses.ts`: `STATUS_FRAIL` (`id: 'status.frail'`, harmful, `stacking: 'refresh'`, 25 turns: `−2` damage, `−2` accuracy, `−1` armor).
+  - `src/content/lorekeeperAbilities.ts`: `ABILITY_CALL_BACK` (`id: 'ability.call_back'`, `tags: ['heal']`, `target: 'fallenAlly'`, `oncePerFloor: true`, `cooldown: 1`, `mp: 12`, `reagent: 'item.calling_salt'`, effect `{ kind: 'revive', hpShare: 1 / 3, status: 'status.frail', turns: 25, to: 'other' }`, `useWhen: [[{ kind: 'foesNear', within: 3, atMost: 0 }]]`).
+  - `src/content/lorekeeperMending.ts`: unlock `TALENT_LOREKEEPER_CALL_BACK` (remove `locked`, set `grants: [{ kind: 'ability', ability: ABILITY_CALL_BACK.id }]`, update description).
+  - `src/content/abilities.ts`: add `'fallenAlly'` to `ABILITY_TARGETS`, allow `oncePerFloor: true` on cast abilities, add optional `reagent?: string` item id + ref check in `ABILITY_KIND`, and update `abilityProblems`.
+  - `src/content/bundles.ts`: add `revive` (`{ kind: 'revive', hpShare, status?, turns?, to? }`) to `Effect` union, schema, and `effectRefs`.
+- **Sim:**
+  - `src/sim/abilities/{targets,cast,candidates,state}.ts`: isolate `'fallenAlly'` targeting in `targets.ts` (fallen party members on the same floor) so every existing `ally`/`living` filter keeps skipping the dead; support `oncePerFloor: true` in `castBlocker` and `runCast` via `usedOnThisFloor` / `markFloorUse`; look up and consume `def.reagent` across the caster's pack first, then any living party member's pack on the same floor; rank `revive` in `powerOf` above normal heals.
+  - `src/sim/abilities/reviveEffects.ts` (or `src/sim/stats/effects.ts` + handler registration in `src/sim/combat/index.ts`): `revive` effect handler sets HP to `Math.max(1, Math.floor(maxHp / 3))`, keeps remaining MP (clamped to max), resets energy to `0`, clears pre-death statuses, applies `status.frail` (bypassing `statusResist` as a revival cost), places the ally on their death tile or the nearest open non-blocking tile (falling back near the caster), removes their id from `state.domains.run.fallen`, and emits `revived`.
+  - `src/sim/run/{index,trackers}.ts`: add `revived` event; `DEATHS_TRACKER` removes the earlier `fell` entry on `revived` so revived survivors return `active` in the roster while a second fall records their final death.
+  - `src/sim/combat/tacticRoles.ts`: let `act.tend_ally` also pick `Call Back` when an ally has fallen on this floor.
+  - `src/sim/items/{loot,sale,inventory,kit}.ts`: gate dungeon `reagent` drops in `lootTable` on at least one party member knowing a reagent-using ability (keeping T0 at 0 hash diffs); mark town-brought supplies (`ItemInstance.townSupply`) so unused ones return to town stock on victory/retreat instead of selling for Trophies; protect reagents from auto-drop when a party member knows Call Back; record unused carried reagents in `RunResult.extras`.
+  - `src/sim/state.ts`: bump `STATE_VERSION` from `48` to `49` (with migration) if run-state fields such as `ItemInstance.townSupply` / `RunConfig.townSupplies` are added, plus invariants (`combat.abilities` / `items`).
+- **Meta and UI:**
+  - `src/meta/slices/supplies.ts`: new `supplies` profile slice (`Record<string, number>`, cap `10`); auto-initializes on older saves without bumping `SAVE_VERSION`; `onRunResult` returns unused town-bought supplies and banks dungeon-found reagents up to cap (excess sold for Trophies).
+  - `src/meta/supplies.ts`: pure buy helper (**150 Trophies** per Calling Salt).
+  - `src/meta/prepare/supplies.ts`, `src/meta/prepare/index.ts`, `src/meta/prepare/build.ts`: pack `0–3` reagents from town stock (default `1` when stock > 0 and a Lorekeeper in the party has Call Back); deduct packed reagents on `startRun`.
+  - `src/ui/town/GuildHallPanel.tsx`: **Supplies** buy section beside `MasteryList`.
+  - `src/ui/prepare/panels/supplies.ts`: packing stepper on Prepare.
+  - `src/ui/codex/`: Reagents item category, ability `reagent`/`fallenAlly`/`oncePerFloor` facts, and `revive` effect text.
+  - `src/ui/shell/logText/`: `revived` log line and chronicle moment.
+  - `docs/design/m4-classes.html`: update the Call Back placeholder note once built.
+
+### Guards, tests, T0 and smoke
+- **Guards (§11.6):** `EFFECT_POTENCY_CASES` in `test/sim/stats.test.ts` gets `revive` (`0.5x` / `1x` / `1.5x`); Codex discoverability (`test/ui/codex.test.tsx`); ETH-143 reachability (`test/content/reachability.test.ts`).
+- **Content tests:** `test/content/lorekeeperTrees.test.ts` updated (`24` → `25` Mending points, capstone check, remove placeholder-locked assertions).
+- **Sim & meta tests (fixed seeds, hand-built maps):** Call Back use-when (`foesNear(3, atMost: 0)` pass/fail, no fallen ally, fallen ally on another floor, `< 12` MP, missing reagent, already used on this floor), reagent consumption from caster vs same-floor ally, placement on blocked death tile, status clearing + Frail applied, double-death vs revive-and-survive `DEATHS_TRACKER` & `adventurers` record status, Healer/Warden/Hexer & baseline AI triggering, and town supply buy/pack/return/wipe-loss.
+- **T0 & smoke:** `npm run sim -- --seeds 20 --compare origin/main` (0 hash diffs with Call Back unowned / no reagents packed), plus a 20-seed smoke run with a Lorekeeper party carrying Call Back + reagents, `npm run check`, `npm run validate:content`, `npm run build`, and `npm run dev` UI check.
+
+### Open questions for Nate
+1. **Run-only resurrection (confirming AC):**
+   - **Recommend:** Call Back only works during the run on an ally fallen on the same floor. Anyone still fallen when the run ends (victory, retreat, or wipe) stays permanently dead in the roster/graveyard; anyone revived who survives to exit returns `active`.
+2. **Reagent name, town shop, currency & price:**
+   - **Recommend:** Add **Calling Salt** (`item.calling_salt`, new `'reagent'` category, always identified on sight, weight 1, stack 5, value 100). Add a **Supplies** buy section to the **Guild Hall** panel (beside Class Mastery) backed by a `supplies` profile slice (cap 10), priced at **150 Trophies** each. On Prepare, pack `0–3` from stock (default `1` when stock > 0 and a Lorekeeper has Call Back). Unused town-bought reagents return to town stock on victory/retreat (not sold for Trophies) and are lost on a wipe or if the carrier ends the run fallen.
+   - *Alternatives:* Price in **Renown** (e.g. 200 Renown) instead of Trophies; or skip a persistent stockpile and use a simpler non-refundable per-run fee on Prepare ("Pack N reagents — 150 Trophies each", spent on Descend).
+3. **Dungeon-found reagents & T0 identity:**
+   - **Recommend:** Rare dungeon drop (`loot: { weight: 0.6, minDepth: 3 }`). Any living party member can pick it up, and `Call Back` consumes a reagent from the caster's pack first or any living ally's pack on the same floor. Unused dungeon-found reagents carried out on victory/retreat bank into town stock (up to cap, excess sold for Trophies). Gate dungeon drops in `lootTable` to runs where someone in the party knows a reagent-using ability — this avoids useless drops before unlocking Call Back and keeps T0 (`--compare origin/main`) at **0 hash diffs**.
+   - *Alternative:* Always include it in the floor 3+ loot table (and document the expected T0 floor 3+ loot-stream shift).
+4. **Revival weakness ("comes back weakened"):**
+   - **Recommend:** Add a dedicated harmful status **`status.frail`** (*Frail*, 25 turns: `−2` damage, `−2` accuracy, `−1` armor, bypassing `statusResist` as a revival cost; note `status.shaken` is already used by ETH-202). Clear pre-death statuses on revival so DoTs (Poison/Burning) don't immediately re-kill the ally on the next tick.
+   - *Alternative:* Reuse existing `status.weakened` (`−2` damage) for 20 turns (no new status def).
+5. **Revival placement, vitals & reach:**
+   - **Recommend:** Can target any fallen party member on the **same floor** regardless of distance/LOS (matching "a fallen ally on this floor", so stepping back for `no foe within 3` doesn't break targeting). Revives on their death tile (or nearest open non-blocking tile to it, falling back near the caster). Restores HP to `Math.max(1, Math.floor(maxHp / 3))`, keeps remaining MP (clamped to max), resets energy to `0`, and keeps existing cooldowns and `floorUses`.
+   - *Alternative:* Summon the revived ally directly onto an open tile adjacent to the Lorekeeper.
+6. **AI behavior when low on MP:**
+   - **Recommend:** Baseline `act.cast_ability` (and Healer/Warden/Hexer `act.tend_ally`) automatically cast Call Back as soon as a fallen ally is on the floor, no foe is within 3, and the Lorekeeper has 12 MP + a reagent (prioritized above normal heals and stairs). Don't add a special "wait/rest until 12 MP before taking stairs" rule (avoids stuck-timer edge cases).
+   - *Alternative:* Add a rule so a Lorekeeper with a reagent and a fallen ally on a safe floor rests until 12 MP instead of leaving the floor without them.
+
 ## Log
 - 2026-11-24: Created from the progression discussion with Nate.
 - 2026-12-04: Rescoped by Nate: resurrection is the Lorekeeper's healing-tree capstone, not a new class. Now depends on the talent engine (ETH-088); P3 → P2 since it is part of the Lorekeeper's trees. The file name keeps its old slug so links stay valid.
 - 2026-12-04: Depends on ETH-203, the Lorekeeper trees item, which holds the capstone slot that this item fills.
 - 2026-12-05: Stage 2 decided by Nate: Call Back works once a floor and needs a reagent, as drawn.
 - 2026-12-05: Rest-of-M4 plan (Nate): assigned to Gemini as its third item.
+- 2026-12-06: Started. Spec written for Nate (no code yet).
