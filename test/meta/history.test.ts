@@ -118,6 +118,41 @@ describe('the history slice', () => {
     expect(decoded.profile.history.recent[0]).toMatchObject({ cause: '', party: [], met: [], contracts: [], moments: [], turns: 20 });
   });
 
+  it('loads a v7 history (no supplies record) as v8, keeping each run and leaving supplies off', () => {
+    const v7Record = {
+      run: 1,
+      outcome: 'victory',
+      turns: 40,
+      deepestDepth: 3,
+      banked: { renown: 5, trophies: 7, favor: {} },
+      lost: { renown: 0, trophies: 0, favor: {} },
+      cause: '',
+      party: [],
+      met: [],
+      contracts: [],
+      moments: [],
+      salvage: { items: 2, value: 12, trophies: 9, rate: 0.75 },
+    };
+    const text = JSON.stringify({
+      format: SAVE_FORMAT,
+      version: SAVE_VERSION,
+      savedAt: 1,
+      slices: {
+        history: {
+          version: 7,
+          data: { totals: { runs: 1, victories: 1, retreats: 0, wipes: 0, turns: 40, deepestDepth: 3 }, recent: [v7Record] },
+        },
+      },
+    });
+    const decoded = decodeSave(text);
+    if (!decoded.ok) throw new Error(decoded.error);
+    const [record] = decoded.profile.history.recent;
+    expect(decoded.profile.history.recent).toHaveLength(1);
+    expect(record).toMatchObject({ run: 1, outcome: 'victory', turns: 40, deepestDepth: 3 });
+    expect(record?.supplies).toBeUndefined();
+    expect(checkProfile(decoded.profile)).toEqual([]);
+  });
+
   it('keeps the lifetime totals through the migration, so milestones (ETH-074) still unlock from them', () => {
     const totals = { runs: 4, victories: 1, retreats: 2, wipes: 1, turns: 900, deepestDepth: 3 };
     const text = JSON.stringify({

@@ -1,5 +1,5 @@
 /**
- * `buildRunConfig` (docs/ARCHITECTURE.md §6.3): profile and Prepare choices in, a checked
+ * `buildRunConfig` (docs/ARCHITECTURE.md Â§6.3): profile and Prepare choices in, a checked
  * `RunConfig` out. The app's Descend, auto-restart and every later way of starting a run go
  * through it, so what the town bought always reaches the run.
  */
@@ -192,7 +192,6 @@ export function startRun(
     }
     return next;
   };
-  const matchedRematch = new Array<boolean>(built.party.length).fill(false);
   const party = built.party.map((member, slotIndex) => {
     const same = previous?.party.find(
       (p) =>
@@ -205,7 +204,6 @@ export function startRun(
     );
     if (same?.recordId !== undefined) {
       taken.add(same.recordId);
-      matchedRematch[slotIndex] = true;
       return withPicks({ ...member, recordId: same.recordId }, same.recordId, slotIndex);
     }
     const made = newRecord(adventurers, { name: member.name, classId: member.classId, raceId: member.raceId, born: run });
@@ -223,7 +221,7 @@ export function startRun(
     const rematchParty: PartyMemberLike[] = party.map((member, slotIndex) => {
       const pick = choices.party.slots[slotIndex];
       const chosen = pick !== undefined && pick.classId !== null && openClasses.has(pick.classId) && pick.classId === member.classId;
-      return chosen || matchedRematch[slotIndex] ? member : { classId: null };
+      return chosen ? member : { classId: null };
     });
     const townSupplies = resolveTownSupplies(profile, choices.supplies, rematchParty);
     const supplyRoom = supplyRoomFor(profile, townSupplies);

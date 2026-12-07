@@ -25,6 +25,7 @@ import {
   partyNeedsReagent,
   plannedPartyMembers,
   runRecord,
+  setRecordTalents,
   SAVE_FORMAT,
   startRun,
   suppliesUnlocked,
@@ -133,6 +134,19 @@ describe('Guild Hall supplies & Prepare packing (ETH-173)', () => {
     expect(checkProfile(p)).toEqual([]);
   });
 
+  it('closes the pantry while a run is active, so returned and banked packets always have room', () => {
+    const p = profileWithTraining(2000);
+    expect(canBuySupply(p, ITEM_CALLING_SALT.id, { runActive: false })).toEqual({ ok: true });
+    const closed = canBuySupply(p, ITEM_CALLING_SALT.id, { runActive: true });
+    expect(closed.ok).toBe(false);
+    expect(() => buySupply(p, ITEM_CALLING_SALT.id, { runActive: true })).toThrow();
+    expect(supplyStock(p, ITEM_CALLING_SALT.id)).toBe(0);
+    // Between runs the same stock-and-pack arithmetic holds: stock 5, pack 1, return 1 and bank 3 all fit.
+    let q = p;
+    for (let i = 0; i < 5; i++) q = buySupply(q, ITEM_CALLING_SALT.id);
+    const after = applyRunResult({ ...q, supplies: deductSupplies(q.supplies, [{ item: ITEM_CALLING_SALT.id, qty: 1 }]) }, exitResult('victory', { returned: 1, banked: 3 }));
+    expect(supplyStock(after, ITEM_CALLING_SALT.id)).toBe(8);
+  });
   it('auto-defaults to packing 1 when stock > 0 and a Lorekeeper has Call Back, caps to 0 when unused, and deducts on startRun', () => {
     let p = buySupply(buySupply(profileWithTraining(500), ITEM_CALLING_SALT.id), ITEM_CALLING_SALT.id);
     p = {
@@ -176,7 +190,7 @@ describe('Guild Hall supplies & Prepare packing (ETH-173)', () => {
     expect(supplyRoomFor(newProfile(), [])).toEqual({});
   });
 
-  it('does not pack for random recruits rolling Call Back, and auto-packs on Rematch for surviving Call Back records', () => {
+  it('does not pack for random recruits rolling Call Back, and packs the same on Rematch', () => {
     let p = buySupply(buySupply(profileWithTraining(500), ITEM_CALLING_SALT.id), ITEM_CALLING_SALT.id);
     p = {
       ...p,
@@ -203,8 +217,31 @@ describe('Guild Hall supplies & Prepare packing (ETH-173)', () => {
     expect(firstRun.config.townSupplies).toBeUndefined();
     expect(supplyStock(firstRun.profile, ITEM_CALLING_SALT.id)).toBe(2);
 
-    // Rematch with surviving record carrying Call Back (without explicit slot talents) auto-packs 1 salt.
+    // Rematch packs what the first run packed (none): a random recruit's Call Back never counts.
     const rematch = startRun(firstRun.profile, choices, callBackSeed, firstRun.config);
+    expect(rematch.config.party[0]?.classId).toBe('class.lorekeeper');
+    expect(rematch.config.townSupplies).toBeUndefined();
+    expect(rematch.config.supplyRoom).toEqual(firstRun.config.supplyRoom);
+    expect(supplyStock(rematch.profile, ITEM_CALLING_SALT.id)).toBe(2);
+  });
+
+  it('on Rematch a chosen slot whose Call Back talents come from its record still auto-packs', () => {
+    let p = buySupply(buySupply(profileWithTraining(500), ITEM_CALLING_SALT.id), ITEM_CALLING_SALT.id);
+    p = {
+      ...p,
+      upgrades: { ...p.upgrades, owned: ['upgrade.training_grounds', 'upgrade.lorekeeper_training'] },
+      mastery: { classes: { 'class.lorekeeper': { xp: masteryXpForLevel(25), runs: 5 } } },
+    };
+    const choices = completeRunChoices({ party: { slots: [{ classId: 'class.lorekeeper', raceId: 'race.human' }] } });
+    const first = startRun(p, choices, 7);
+    expect(first.config.townSupplies).toBeUndefined();
+    const recordId = first.config.party[0]?.recordId as string;
+    const withBuild: Profile = {
+      ...first.profile,
+      adventurers: setRecordTalents(first.profile.adventurers, recordId, CALL_BACK_TALENTS),
+    };
+    const rematch = startRun(withBuild, choices, 7, first.config);
+    expect(rematch.config.party[0]?.recordId).toBe(recordId);
     expect(rematch.config.townSupplies).toEqual([{ item: ITEM_CALLING_SALT.id, qty: 1 }]);
     expect(rematch.config.supplyRoom).toEqual({ [ITEM_CALLING_SALT.id]: 9 });
     expect(supplyStock(rematch.profile, ITEM_CALLING_SALT.id)).toBe(1);

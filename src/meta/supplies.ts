@@ -27,11 +27,20 @@ export function suppliesUnlocked(profile: Pick<Profile, 'upgrades' | 'supplies'>
   return ownsTalentTrees(profile) || TOWN_SUPPLIES.some((def) => supplyStock(profile, def.item) > 0);
 }
 
-/** Whether `itemId` can be bought once from the town pantry right now, and why if not. */
-export function canBuySupply(profile: Pick<Profile, 'supplies' | 'currencies' | 'upgrades'>, itemId: string): SupplyBuyCheck {
+/**
+ * Whether `itemId` can be bought once from the town pantry right now, and why if not. While a run is
+ * going (`runActive`) buying is closed: the run's `supplyRoom` was fixed at its start, so a mid-run
+ * purchase could push returned and banked packets past the cap and make them vanish.
+ */
+export function canBuySupply(
+  profile: Pick<Profile, 'supplies' | 'currencies' | 'upgrades'>,
+  itemId: string,
+  options: { readonly runActive?: boolean } = {},
+): SupplyBuyCheck {
   const def = townSupplyDef(itemId);
   if (def === undefined || !ITEMS.has(itemId)) return { ok: false, reason: `Unknown supply "${itemId}".` };
   if (!suppliesUnlocked(profile)) return { ok: false, reason: 'Unlock Training Grounds in the Guild Hall first.' };
+  if (options.runActive === true) return { ok: false, reason: 'The pantry is closed during a run: packets coming back need its room.' };
   const stock = supplyStock(profile, itemId);
   if (stock >= def.maxStock) return { ok: false, reason: `Pantry is full (${stock}/${def.maxStock}).` };
   const cost = currenciesFromRewards(def.cost);
@@ -42,8 +51,8 @@ export function canBuySupply(profile: Pick<Profile, 'supplies' | 'currencies' | 
 }
 
 /** Purchases one copy of `itemId` for the town pantry. Throws if `canBuySupply` fails. */
-export function buySupply(profile: Profile, itemId: string): Profile {
-  const check = canBuySupply(profile, itemId);
+export function buySupply(profile: Profile, itemId: string, options: { readonly runActive?: boolean } = {}): Profile {
+  const check = canBuySupply(profile, itemId, options);
   if (!check.ok) throw new RangeError(check.reason);
   const def = townSupplyDef(itemId);
   if (def === undefined) throw new RangeError(`Unknown supply "${itemId}"`);

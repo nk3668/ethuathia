@@ -3,6 +3,7 @@ import { canBuySupply, currenciesFromRewards, formatCurrencies, suppliesUnlocked
 import { Explain } from '../codex/Explain';
 import { Button, Tooltip } from '../kit';
 import { useProfileStore } from '../stores/profileStore';
+import { useRunActive } from '../stores/runStore';
 import styles from './SuppliesList.module.css';
 
 /**
@@ -12,6 +13,7 @@ import styles from './SuppliesList.module.css';
 export function SuppliesList() {
   const profile = useProfileStore((s) => s.profile);
   const buy = useProfileStore((s) => s.buySupply);
+  const runActive = useRunActive();
 
   if (!suppliesUnlocked(profile)) return null;
 
@@ -26,14 +28,14 @@ export function SuppliesList() {
         {TOWN_SUPPLIES.map((def) => {
           const item = ITEMS.get(def.item);
           const stock = supplyStock(profile, def.item);
-          const check = canBuySupply(profile, def.item);
+          const check = canBuySupply(profile, def.item, { runActive });
           const price = formatCurrencies(currenciesFromRewards(def.cost));
           const buyButton = (
             <Button
               className={styles.buy}
               variant="secondary"
               disabledReason={check.ok ? undefined : check.reason}
-              onClick={() => buy(def.item)}
+              onClick={() => buy(def.item, runActive)}
             >
               Buy 1 ({price})
             </Button>

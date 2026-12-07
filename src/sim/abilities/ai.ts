@@ -26,7 +26,7 @@ import { findReviveSpot } from './reviveEffects';
 import { abilitiesOf, resolveAbility } from './state';
 import type { ResolvedAbility } from './state';
 import { fallenAlliesOnFloor } from './targets';
-import { judgeUseWhen } from './useWhen';
+import { judgeUseWhen, quietRadius } from './useWhen';
 
 export const ACT_CAST_ABILITY = defineRuleAction({
   id: 'act.cast_ability',
@@ -121,14 +121,17 @@ function buildRevivePlan(
     for (const fallen of fallenList) {
       if (!judgeUseWhen({ state, caster: actor, def, res, affected: [fallen], cache: ctx.cache }).ok) continue;
       if (findReviveSpot(state, actor, fallen) === null) continue;
-      // Avoid walking into a tile adjacent to a body when a visible foe sits close enough to block every touch tile.
-      if (foes.some((foe) => distance(foe.pos, fallen.pos) <= 2)) continue;
+      // Only walk to a touch tile where the cast itself would be allowed: no visible foe within the
+      // ability's own quiet radius (its `foesNear ... atMost 0` clause) of that tile.
+      const quiet = quietRadius(def);
       const goals: Pos[] = [];
       for (let dy = -res.range; dy <= res.range; dy++) {
         for (let dx = -res.range; dx <= res.range; dx++) {
           const p = { x: fallen.pos.x + dx, y: fallen.pos.y + dy };
           if (!inFloorBounds(floor, p) || distance(p, fallen.pos) > res.range) continue;
-          if (paths.cost[p.y * paths.width + p.x] !== 0) goals.push(p);
+          if (paths.cost[p.y * paths.width + p.x] === 0) continue;
+          if (foes.some((foe) => distance(foe.pos, p) <= quiet)) continue;
+          goals.push(p);
         }
       }
       if (goals.length === 0) continue;

@@ -1,5 +1,5 @@
 /**
- * `profileStore` (docs/ARCHITECTURE.md §8): the player's `Profile` (meta, §6.1), everything that
+ * `profileStore` (docs/ARCHITECTURE.md Â§8): the player's `Profile` (meta, Â§6.1), everything that
  * persists between runs. Actions call the pure meta functions, then mark the profile changed so
  * the next autosave writes it.
  *
@@ -79,7 +79,7 @@ export interface ProfileStoreState {
   /** Buys an upgrade node (meta `purchase`). Returns false, changing nothing, if it can't be bought. */
   purchase(nodeId: string): boolean;
   /** Buys one unit of a town supply (meta `buySupply`). Returns false if unavailable or unaffordable. */
-  buySupply(itemId: string): boolean;
+  buySupply(itemId: string, runActive?: boolean): boolean;
   /**
    * Undoes the choice in a pick-one group (meta `respec`). Returns false, changing nothing, if nothing
    * in it is owned or a run is going (`runActive`: see `useRunActive` in `runStore`).
@@ -154,9 +154,9 @@ export const useProfileStore = create<ProfileStoreState>()((set, get) => ({
     return true;
   },
 
-  buySupply: (itemId) => {
-    if (!canBuySupply(get().profile, itemId).ok) return false;
-    set((s) => ({ profile: buySupply(s.profile, itemId), dirty: true }));
+  buySupply: (itemId, runActive = false) => {
+    if (!canBuySupply(get().profile, itemId, { runActive }).ok) return false;
+    set((s) => ({ profile: buySupply(s.profile, itemId, { runActive }), dirty: true }));
     return true;
   },
 

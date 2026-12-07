@@ -640,7 +640,7 @@ states, so the event's figures equal the `RunResult`'s. No new run state.
   `'run.gold'`, `'run.items'`, and `'run.supplies'`.
 - `applyRunResult` in meta (§6.4) checks the result (it throws a `RangeError` on a malformed
   one, including non-finite/negative `converted` or positive `converted` on a `wipe`), then runs each profile slice's `onRunResult` step: the `currencies` slice banks
-  `(atRisk - lost) + (converted ?? {})`, the `supplies` slice (ETH-173) banks returned and dungeon-found reagents up to `maxStock`, the `history` slice (v8: `RunRecord.gold`, `RunRecord.items`, and `RunRecord.supplies`) records the run, the `adventurers` slice (ETH-119) folds it
+  `(atRisk - lost) + (converted ?? {})`, the `supplies` slice (ETH-173) banks the settlement record's `returned` and `banked` reagents up to `maxStock` (`sold` overflow is already Trophies, `lost` is gone), the `history` slice (v8: `RunRecord.gold`, `RunRecord.items`, and `RunRecord.supplies`) records the run, the `adventurers` slice (ETH-119) folds it
   into each party member's record, and the `mastery` slice (ETH-087) adds each class's Mastery XP. A step gets a third argument, `before` (a `ProfileBefore`: the
   history as it was before banking), so it can read the run number without depending on slice order. The reward multiplier is already in
   `atRisk` (see the order above), so the loss follows it, and `converted` is added after both.
@@ -700,7 +700,7 @@ class lists `abilities` (ids); `AdventurerConfig.abilities` grants more. Each ad
   `act.tend_ally` uses it for an ally (prioritizing `fallenAlliesOnFloor` for `heal`). `BASELINE_RULES`
   places `cond.can_revive_ally -> act.seek_fallen_ally` ahead of `cond.heading_out` so an adventurer
   with a ready revival ability and reagent diverts to a reachable fallen ally on the same floor even
-  when heading out; stance, habit, and scout rules yield when `cond.can_revive_ally` holds. The baseline potion rules use `bestItemByTag` (items only).
+  when heading out (it walks only to a touch tile with no visible foe within the ability's own quiet radius, `quietRadius` in `useWhen.ts`, the same `foesNear` rule the cast checks); stance, habit, and scout rules yield when `cond.can_revive_ally` holds. The baseline potion rules use `bestItemByTag` (items only).
 - **Time:** cooldowns tick at the start of the owner's turn. MP regenerates at turn end by an
   `mpClock`: +1 a turn (+2 on a `wait`), 1 MP per 3 (no foe in sight) or 8 (a foe in sight).
 - **Triggers:** `fireKillTriggers` runs from `killActor`. `allyWouldFall` goes through
@@ -711,8 +711,7 @@ class lists `abilities` (ids); `AdventurerConfig.abilities` grants more. Each ad
 - **`pushBack`** is a new `Effect` kind (`pushBack.ts`): straight away from the other party, one
   tile at a time, stopping at anything that blocks a step; emits `pushedBack`.
 - **`revive`** is an `Effect` kind (`EFFECT_REVIVE` in `src/sim/abilities/reviveEffects.ts`, ETH-173):
-  places the fallen party member on their death tile (or nearest open non-blocking tile, falling back
-  near the caster), clears pre-death statuses, restores HP to `hpShare` of max HP, keeps clamped MP
+  places the fallen party member on their death tile (or the nearest open non-blocking tile within `MAX_REVIVE_PLACE_DISTANCE` (3) steps of it, else within 3 of the caster; the cast fails cleanly, spending nothing, when no tile is free), clears pre-death statuses, restores HP to `hpShare` of max HP, keeps clamped MP
   and resets energy to `0`, removes them from `state.domains.run.fallen`, applies optional `status`
   bypassing `statusResist`, and emits `revived`.
 - **Events:** `abilityUsed`, `abilityTriggered`, `pushedBack`, `revived` (plus the `adventurerRevived`

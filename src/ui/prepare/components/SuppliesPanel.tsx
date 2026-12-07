@@ -1,4 +1,4 @@
-import { ITEMS, TOWN_SUPPLIES } from '../../../content';
+import { ABILITIES, ITEMS, TOWN_SUPPLIES } from '../../../content';
 import { effectivePackCount, partyNeedsReagent, plannedPartyMembers, supplyStock } from '../../../meta';
 import { Explain } from '../../codex/Explain';
 import { Button, Tooltip } from '../../kit';
@@ -25,11 +25,12 @@ export function SuppliesPanel({ profile, choices, update }: PreparePanelProps) {
         const stock = supplyStock(profile, def.item);
         const limit = Math.min(stock, def.maxPack);
         const needs = partyNeedsReagent(party, def.item);
+        const users = ABILITIES.all().filter((a) => a.reagent === def.item).map((a) => a.name);
         const count = effectivePackCount(profile, choices.supplies, party, def.item);
         const autoDefault = !Object.hasOwn(choices.supplies.pack, def.item) && count > 0 && needs;
         const minusDisabledReason = count <= 0 ? 'Packing 0.' : undefined;
         const plusDisabledReason = !needs
-          ? 'No party member knows Call Back.'
+          ? `No party member knows ${users.length > 0 ? users.join(' or ') : 'an ability that uses it'}.`
           : stock <= 0
             ? 'None in the Guild Hall pantry.'
             : count >= limit

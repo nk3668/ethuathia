@@ -3,6 +3,7 @@
  * bought in the Guild Hall pantry or found rarely in the dungeon.
  */
 import { defineItem, ITEMS } from './itemTypes';
+import { CURRENCY_KEY } from './upgrades';
 
 export const ITEM_CALLING_SALT = defineItem({
   id: 'item.calling_salt',
@@ -39,8 +40,6 @@ export const TOWN_SUPPLIES: readonly TownSupplyDef[] = [
   },
 ];
 
-const FAVOR_CURRENCY_RE = /^favor:deity\.[a-z][a-z0-9_]*$/;
-
 /** Validates `TOWN_SUPPLIES` entries against item defs, currencies, and stock/pack bounds. */
 export function townSupplyProblems(supplies: readonly TownSupplyDef[] = TOWN_SUPPLIES): string[] {
   const problems: string[] = [];
@@ -58,7 +57,7 @@ export function townSupplyProblems(supplies: readonly TownSupplyDef[] = TOWN_SUP
       problems.push(`"${s.item}": cost must not be empty`);
     } else {
       for (const [currency, amount] of entries) {
-        if (currency !== 'renown' && currency !== 'trophies' && !FAVOR_CURRENCY_RE.test(currency)) {
+        if (!CURRENCY_KEY.test(currency)) {
           problems.push(`"${s.item}": invalid cost currency "${currency}"`);
         }
         if (!Number.isSafeInteger(amount) || amount <= 0) {
