@@ -237,3 +237,65 @@ export const ITEM_WARDSTONE_BAND = defineItem({
     ],
   },
 });
+
+export const ITEM_STEAMBOUND_STAFF = defineItem({
+  id: 'item.steambound_staff',
+  name: 'Steambound staff',
+  description:
+    'An ashwood stave bound in copper bands that hum with warm vapor. It turns a strike cleanly and holds a deeper well of mana for mist and flame.',
+  hint: 'A pale stave banded in verdigris copper that feels faintly warm to the grip.',
+  tags: [],
+  glyph: { ch: ')', color: '#78d4c8', bold: true },
+  category: 'weapon',
+  weight: 4,
+  value: 40,
+  gear: { type: 'staff' },
+  bundle: {
+    modifiers: [
+      { stat: 'damage', op: 'add', value: 1 },
+      { stat: 'mp', op: 'add', value: 2 },
+      { stat: 'evasion', op: 'add', value: 1 },
+    ],
+  },
+});
+
+export const ITEM_MISTWEAVE_COAT = defineItem({
+  id: 'item.mistweave_coat',
+  name: 'Mistweave coat',
+  description:
+    'A supple coat of close-spun grey wool treated against damp and ember alike. Lighter than waxed canvas, it leaves room to step aside while holding a sliver of mana.',
+  hint: 'A soft storm-grey coat stitched with pale thread along the cuffs.',
+  tags: [],
+  glyph: { ch: '[', color: '#78b8c8' },
+  category: 'armor',
+  weight: 6,
+  value: 35,
+  gear: { type: 'lightArmor' },
+  bundle: {
+    modifiers: [
+      { stat: 'armor', op: 'add', value: 1 },
+      { stat: 'evasion', op: 'add', value: 1 },
+      { stat: 'mp', op: 'add', value: 1 },
+    ],
+  },
+});
+
+export const ITEM_SEA_GLASS_PENDANT = defineItem({
+  id: 'item.sea_glass_pendant',
+  name: 'Sea-glass pendant',
+  description:
+    'A shard of river-worn pale green glass wrapped in copper wire on a braided cord. It steadies the wearer’s breath and deepens their reserve of mana.',
+  hint: 'A frosted bead of pale green glass hung on copper wire.',
+  tags: [],
+  glyph: { ch: '"', color: '#6fd1c2', bold: true },
+  category: 'jewelry',
+  weight: 0,
+  value: 45,
+  gear: { type: 'amulet' },
+  bundle: {
+    modifiers: [
+      { stat: 'hp', op: 'add', value: 2 },
+      { stat: 'mp', op: 'add', value: 3 },
+    ],
+  },
+});

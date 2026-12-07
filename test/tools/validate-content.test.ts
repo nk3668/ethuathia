@@ -6,7 +6,7 @@ describe('tools/validate-content', () => {
     const report = validateContent();
     // On failure the message lists every problem, each naming its def.
     expect(report.problems, formatReport(report)).toEqual([]);
-    expect(report.counts).toContain('class: 5');
+    expect(report.counts).toContain('class: 6');
     expect(report.counts).toContain('race: 4');
   });
 

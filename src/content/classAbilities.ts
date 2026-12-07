@@ -157,3 +157,40 @@ export const ABILITY_SIPHON_MEND: AbilityDef = defineAbility({
   effects: [{ effect: { kind: 'heal', amount: 3, to: 'self' }, scale: { from: 'wits', per: 0.25 } }],
   useWhen: [[{ kind: 'selfHpBelow', percent: 45 }, { kind: 'foesNear', within: 2, atLeast: 1 }], [{ kind: 'selfHpBelow', percent: 30 }]],
 });
+
+/** Mistcaller: a heal over time on one ally in sight. 2 HP/turn for 6 turns (12 total). */
+export const ABILITY_SPRING_RAIN: AbilityDef = defineAbility({
+  id: 'ability.spring_rain',
+  name: 'Spring Rain',
+  description:
+    'Calls a cool mist over one ally in sight within 5 tiles, leaving them Renewing for 6 turns to mend 2 HP each turn (12 in all). ' +
+    'Used on an ally below 80% HP who is not already Renewing, preferring whoever is being hit.',
+  hint: 'A steady, cool drizzle that closes wounds beat by beat.',
+  tags: [],
+  abilityTags: ['heal'],
+  target: 'ally',
+  range: 5,
+  cooldown: 6,
+  mp: 3,
+  effects: [{ effect: { kind: 'applyStatus', status: 'status.renewing', turns: 6, potency: 2, to: 'other' } }],
+  useWhen: [[{ kind: 'hpBelow', percent: 80 }, { kind: 'lacksStatus', status: 'status.renewing' }]],
+  prefer: ['engaged', 'lowestHp'],
+});
+
+/** Mistcaller: a ranged fire bolt that keeps enough MP in reserve for one Spring Rain. */
+export const ABILITY_EMBER_BOLT: AbilityDef = defineAbility({
+  id: 'ability.ember_bolt',
+  name: 'Ember Bolt',
+  description:
+    'Flings a bright coal of fire at a foe in sight within 6 tiles for 2–4 plus a quarter of Wits damage, ignoring armor. ' +
+    'Only cast while at least 3 MP will remain afterward, saving enough for one Spring Rain.',
+  hint: 'A quick spark loosed over the shields while the mist still holds.',
+  tags: [],
+  abilityTags: ['damage', 'ranged'],
+  target: 'enemy',
+  range: 6,
+  cooldown: 2,
+  mp: 2,
+  effects: [{ effect: { kind: 'damage', amount: 3, to: 'other' }, spread: 1, scale: { from: 'wits', per: 0.25 } }],
+  useWhen: [[{ kind: 'mpLeft', atLeast: 3 }]],
+});

@@ -273,7 +273,7 @@ const CLASSES = [
       eff: 'Heals every ally in the circle, the Lorekeeper included, for 3 + a third of Wits (7 at Wits 13).',
       when: '2 or more allies in the circle below 70%' },
   ]},
-  { name: 'Mistcaller', note: 'Arrives with ETH-198 · Healer · Back line', abilities: [
+  { name: 'Mistcaller', note: 'Arrives with ETH-198 · Tideweaver · Back line · Casters', abilities: [
     { name: 'Spring Rain', tags: ['heal'], target: 'one ally in sight', range: '5', cd: 6, mp: 3,
       eff: 'A heal over time: 2 HP a turn for 6 turns (12 in all). Needs ETH-199’s heal-over-time status.',
       when: 'an ally below 80% without one already, preferring whoever is being hit' },
@@ -324,7 +324,7 @@ const RANGED_RULES = [
 const RANGED_KITS = [
   ['Lorekeeper', 'Carries a sling and its staff. Its default Back line wields the sling, so it shoots while Mend is on cooldown. Its MP comes from Wits and is unchanged. With the Smithy’s Enchant perk a +1 sling is Honed (+1 damage) where the staff was Channeled (+2 MP): accepted for now, looked at in ETH-146.'],
   ['Outrider', 'Carries a shortbow and its knife. Its default is Skirmisher, Back line, Weakest (ETH-038), so it wields the bow and Aimed Shot is available.'],
-  ['Mistcaller', 'Settled in ETH-198: a sling for when MP runs low, or a staff.'],
+  ['Mistcaller', 'Carries a sling and its staff (settled in ETH-198): Back line wields the sling when MP is low, and switching range swaps to the staff.'],
   ['Vanguard, Reaver', 'Melee kits as today: they are front-line classes. A bow found in the dungeon goes in the pack and is wielded if the player picks Back line or Keep away (a sling beside a shield; never a bow over one).'],
 ];
 const CONDS = [
@@ -570,7 +570,7 @@ const CLASS_TREES = [
     ]},
   ]},
   { id: 'mistcaller', name: 'Mistcaller', item: 'ETH-204 (the class: ETH-198)', starting: 'Spring Rain, Ember Bolt',
-    build: 'Its default tactics are Healer · Back line, as stage 1 set out, which Wellspring suits best.',
+    build: 'Its default tactics are Tideweaver · Back line · Casters, which Wellspring suits best.',
     trees: [
     { name: 'Wellspring', theme: 'Water that heals: rain over time, cleansing, and springs on the ground.', nodes: [
       { row: 1, kind: 'ability', name: 'Purify', tags: ['heal'], facts: 'one ally within 5 · cd 12 · 3 MP', eff: 'Washes away Poisoned, Burning, Bleeding and Chilled, and heals 3.', when: 'an ally with one of those statuses', needs: 'status removal' },

@@ -252,6 +252,22 @@ export const UPGRADE_RUNEWARD_TRAINING = defineUpgrade({
   grants: [{ kind: 'unlock', id: 'class.runeward' }],
 });
 
+export const UPGRADE_MISTCALLER_TRAINING = defineUpgrade({
+  id: 'upgrade.mistcaller_training',
+  name: "Mistcaller's Charter",
+  description:
+    'A river-and-hearth writ invites the elemental casters of the outer valleys to sign the guild ledger. ' +
+    'Mistcallers can be recruited, and a random recruit may be one.',
+  tags: ['roster', 'class'],
+  building,
+  tier: 6,
+  column: 3,
+  cost: { renown: 900 },
+  requires: [],
+  reveal: { kind: 'reachDepth', depth: 8 },
+  grants: [{ kind: 'unlock', id: 'class.mistcaller' }],
+});
+
 export const UPGRADE_MEDICS_SATCHEL = defineUpgrade({
   id: 'upgrade.medics_satchel',
   name: "Medic's Satchel",
