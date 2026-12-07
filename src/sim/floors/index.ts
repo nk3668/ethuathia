@@ -23,7 +23,7 @@ import { registerInvariant } from '../invariants';
 import { fireTrigger, runEffects } from '../stats/effects';
 import type { EffectHandler } from '../stats/types';
 import { grantDepthXp } from '../stats/leveling';
-import { immobilizingStatus } from '../stats/statuses';
+import { clearFloorChangeStatuses, immobilizingStatus } from '../stats/statuses';
 import type { EntityId, FloorId } from '../state';
 import {
   arrivalStairs,
@@ -219,6 +219,7 @@ export const FLOORS_ACTIONS: ActionRecord<FloorsRequest> = {
       const pos = arrivalTile(state, to, arrivalStairs(state, to, dir));
       if (pos === null) throw new Error(`Floor "${to}" has no free tile to arrive on`);
       moveEntity(state, actor.id, to, pos);
+      clearFloorChangeStatuses(state, actor, emit);
       const depth = floorNode(state, to).depth;
       const slice = state.domains.floors;
       if (partyOnFloor(state, from).length === 0) slice.lastVacated[from] = state.turn;

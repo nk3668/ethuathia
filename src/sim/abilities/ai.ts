@@ -8,11 +8,23 @@
  * It says nothing (`null`) for an adventurer with no abilities, so classes without them play as
  * they always did.
  */
-import { nameOf } from '../ai/navigate';
-import { defineRuleAction, noParams } from '../ai/types';
-import type { Resolved, RuleActionDef } from '../ai/types';
-import { fleeingNow } from '../combat/rules';
+import type { Pos } from '../../core';
+import type { AbilityDef } from '../../content';
+import { aiPathGrid, followMap, nameOf } from '../ai/navigate';
+import { defineCondition, defineRuleAction, noParams } from '../ai/types';
+import type { AiCtx, ConditionDef, Resolved, RuleActionDef } from '../ai/types';
+import { adjacentEnemies, distance, fleeingNow, visibleEnemies } from '../combat/rules';
+import { getFloor, inFloorBounds } from '../entities';
+import { buildGoalMap, UNREACHABLE } from '../goalMap';
+import type { Grid } from '../../core';
+import type { PathGrid } from '../goalMap';
+import { canSee } from '../perception';
+import type { ActorEntity } from '../state';
 import { candidateText, candidatesOf, chooseBest } from './candidates';
+import { castBlocker } from './cast';
+import { abilitiesOf, resolveAbility } from './state';
+import { fallenAlliesOnFloor } from './targets';
+import { judgeUseWhen } from './useWhen';
 
 export const ACT_CAST_ABILITY = defineRuleAction({
   id: 'act.cast_ability',
@@ -53,5 +65,105 @@ export const ACT_CAST_ABILITY = defineRuleAction({
   describe: () => 'use the best class ability that fits right now',
 });
 
+interface RevivePlan {
+  def: AbilityDef;
+  fallen: ActorEntity;
+  paths: PathGrid;
+  map: Grid;
+}
+
+function revivePlan(ctx: AiCtx): RevivePlan | null {
+  const { state, actor } = ctx;
+  if (actor.actor.faction !== 'party' || actor.adventurer?.abilities === undefined) return null;
+  if (fleeingNow(state, actor) || adjacentEnemies(state, actor).length > 0) return null;
+  const fallenList = fallenAlliesOnFloor(state, actor);
+  if (fallenList.length === 0) return null;
+
+  const revivers = abilitiesOf(actor).filter((def) => def.target === 'fallenAlly');
+  if (revivers.length === 0) return null;
+
+  const ready: { def: AbilityDef; res: ReturnType<typeof resolveAbility> }[] = [];
+  for (const def of revivers) {
+    const res = resolveAbility(state, actor, def);
+    if (castBlocker(actor, def, res, state) === null) ready.push({ def, res });
+  }
+  if (ready.length === 0) return null;
+
+  // Already in touch range and able to cast: let `act.cast_ability` or `act.tend_ally` cast instead.
+  for (const { def, res } of ready) {
+    for (const fallen of fallenList) {
+      if (
+        distance(fallen.pos, actor.pos) <= res.range &&
+        canSee(state, actor, fallen.pos) &&
+        judgeUseWhen({ state, caster: actor, def, res, affected: [fallen], cache: ctx.cache }).ok
+      ) {
+        return null;
+      }
+    }
+  }
+
+  const floor = getFloor(state, actor.floor);
+  const paths = aiPathGrid(ctx);
+  const foes = visibleEnemies(state, actor, ctx.cache);
+  let best: (RevivePlan & { dist: number }) | null = null;
+
+  for (const { def, res } of ready) {
+    for (const fallen of fallenList) {
+      if (!judgeUseWhen({ state, caster: actor, def, res, affected: [fallen], cache: ctx.cache }).ok) continue;
+      // Avoid walking into a tile adjacent to a body when a visible foe sits close enough to block every touch tile.
+      if (foes.some((foe) => distance(foe.pos, fallen.pos) <= 2)) continue;
+      const goals: Pos[] = [];
+      for (let dy = -res.range; dy <= res.range; dy++) {
+        for (let dx = -res.range; dx <= res.range; dx++) {
+          const p = { x: fallen.pos.x + dx, y: fallen.pos.y + dy };
+          if (!inFloorBounds(floor, p) || distance(p, fallen.pos) > res.range) continue;
+          if (paths.cost[p.y * paths.width + p.x] !== 0) goals.push(p);
+        }
+      }
+      if (goals.length === 0) continue;
+      const map = buildGoalMap(paths, goals);
+      const dist = map.get(actor.pos.x, actor.pos.y);
+      if (dist === UNREACHABLE) continue;
+      if (best === null || dist < best.dist || (dist === best.dist && fallen.id < best.fallen.id)) {
+        best = { def, fallen, paths, map, dist };
+      }
+    }
+  }
+  return best === null ? null : { def: best.def, fallen: best.fallen, paths: best.paths, map: best.map };
+}
+
+/** True when the actor can reach a fallen ally on the same floor to revive them (ETH-173). */
+export const COND_CAN_REVIVE_ALLY = defineCondition({
+  id: 'cond.can_revive_ally',
+  name: 'Fallen ally to revive',
+  description:
+    'True when you have a revival ability ready (off cooldown, MP and reagent available, safe from nearby foes) and can reach a fallen ally on this floor.',
+  parse: noParams,
+  evaluate(ctx) {
+    const plan = revivePlan(ctx);
+    return plan === null
+      ? { ok: false, detail: '' }
+      : { ok: true, detail: `${nameOf(plan.fallen)} has fallen on this floor and can be reached for ${plan.def.name}` };
+  },
+  describe: () => 'a fallen ally on this floor can be reached to revive',
+});
+
+/** Walk toward a fallen ally on this floor to revive them (ETH-173). */
+export const ACT_SEEK_FALLEN_ALLY = defineRuleAction({
+  id: 'act.seek_fallen_ally',
+  name: 'Swing by fallen ally',
+  description: 'Walk to a fallen ally on this floor so you can revive them, even when heading out.',
+  parse: noParams,
+  resolve(ctx): Resolved | null {
+    const plan = revivePlan(ctx);
+    if (plan === null) return null;
+    return followMap(ctx, plan.paths, plan.map, `heading to ${nameOf(plan.fallen)} to cast ${plan.def.name}`);
+  },
+  describe: () => 'walk to a fallen ally to revive them',
+});
+
+/** The ability rule conditions, registered with the combat domain. */
+export const ABILITY_CONDITIONS: readonly ConditionDef[] = [COND_CAN_REVIVE_ALLY];
+
 /** The ability rule actions, registered with the combat domain. */
-export const ABILITY_RULE_ACTIONS: readonly RuleActionDef[] = [ACT_CAST_ABILITY];
+export const ABILITY_RULE_ACTIONS: readonly RuleActionDef[] = [ACT_CAST_ABILITY, ACT_SEEK_FALLEN_ALLY];

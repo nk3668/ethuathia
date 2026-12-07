@@ -15,7 +15,7 @@ import type { Emit, SimEvent } from '../events';
 import { rewardMultiplier } from '../stats/runModifiers';
 import { depthRevealed, dungeonDepth, floorNode, floorTypeOf } from '../floors/dungeon';
 import { carriesCrate, enchantedKitIds, issuedKitSummary, stampedKitIds } from '../items/kit';
-import { itemSale, tradeBonusOf } from '../items/sale';
+import { itemSale, tradeBonusOf, unusedSupplies } from '../items/sale';
 import { VICTORY_CHECKS } from '../registries';
 import type { EntityId, RunState } from '../state';
 import { TROPHIES } from './result';
@@ -283,6 +283,7 @@ export function runResult(state: RunState): RunResult {
   const trophies = runEnd.outcome === 'wipe' ? 0 : goldToTrophies(gold, GOLD_PER_TROPHY, bonus);
   const goldRecord: GoldConversionRecord = { gold, trophies, rate: GOLD_PER_TROPHY, ...(bonus > 0 ? { bonus } : {}) };
   const sale = itemSale(state, runEnd.outcome);
+  const supplies = unusedSupplies(state, runEnd.outcome);
   const converted = trophies + sale.trophies;
   return clonePlain({
     outcome: runEnd.outcome,
@@ -297,6 +298,7 @@ export function runResult(state: RunState): RunResult {
       'run.party': partyRecords(state),
       'run.gold': goldRecord,
       'run.items': sale,
+      ...(supplies === null ? {} : { 'run.supplies': supplies }),
       ...omensExtra(state),
     },
   });

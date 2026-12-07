@@ -104,7 +104,11 @@ export type Effect =
    * tile and its feature are written into the party's memory, nothing else. Does nothing on the bottom
    * floor or when they are already known. Potency does not change it.
    */
-  | { readonly kind: 'revealStairs'; readonly to?: EffectTarget };
+  | { readonly kind: 'revealStairs'; readonly to?: EffectTarget }
+  /**
+   * Revives a fallen party member at `hpShare` of max HP, optionally applying `status` for `turns` (ETH-173).
+   */
+  | { readonly kind: 'revive'; readonly hpShare: number; readonly status?: string; readonly turns?: number; readonly to?: EffectTarget };
 
 export type EffectKind = Effect['kind'];
 
@@ -250,6 +254,15 @@ export const effectSchema: z.ZodType<Effect> = z.discriminatedUnion('kind', [
     to: targetSchema,
   }),
   z.strictObject({ kind: z.literal('revealStairs'), to: targetSchema }),
+  z
+    .strictObject({
+      kind: z.literal('revive'),
+      hpShare: z.number().refine((n) => Number.isFinite(n) && n > 0 && n <= 1, 'hpShare must be in (0, 1]'),
+      status: z.string().min(1).optional(),
+      turns: positiveInt.optional(),
+      to: targetSchema,
+    })
+    .refine((e) => (e.status === undefined) === (e.turns === undefined), { message: 'status and turns must both be set or both omitted' }),
 ]);
 
 export const triggerSchema: z.ZodType<Trigger> = z.strictObject({
@@ -269,6 +282,7 @@ export function effectRefs(path: string, effects: readonly Effect[] | undefined)
   const refs: ContentRef[] = [];
   effects?.forEach((e, i) => {
     if (e.kind === 'applyStatus') refs.push({ path: `${path}[${i}].status`, kind: 'status', id: e.status });
+    else if (e.kind === 'revive' && e.status !== undefined) refs.push({ path: `${path}[${i}].status`, kind: 'status', id: e.status });
     else if (e.kind === 'removeStatus') e.statuses?.forEach((id, j) => refs.push({ path: `${path}[${i}].statuses[${j}]`, kind: 'status', id }));
     else if (e.kind === 'createZone') refs.push(...effectRefs(`${path}[${i}].effects`, e.effects));
   });

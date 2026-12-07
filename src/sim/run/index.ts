@@ -88,6 +88,10 @@ export type RunDomainEvent =
    */
   | { type: 'fell'; actor: EntityId; name: string; floor: FloorId; pos: Pos; depth: number; killer: Killer | null }
   /**
+   * A fallen party member was called back to their feet during the run (ETH-173).
+   */
+  | { type: 'revived'; actor: EntityId; by: EntityId; name: string; hp: number; maxHp: number; floor: FloorId; pos: Pos; depth: number; source: string }
+  /**
    * The party was wiped out: `lost` is what the wipe takes from this run's at-risk earnings
    * (`share` of each, ETH-023), out of `atRisk`; the rest is banked. Just before `runEnded`, only
    * on a wipe that loses something. `lost` equals the `RunResult`'s. `depth` is the deepest floor
@@ -267,6 +271,9 @@ registerInvariant('run.chronicle', (state) => chronicleProblems(state.domains.ru
  */
 export const CHRONICLE_FELL = defineChronicleKind({ id: 'adventurerFell', priority: 100 });
 
+/** A run chronicle moment (ETH-173): a fallen party member was called back during the run. */
+export const CHRONICLE_REVIVED = defineChronicleKind({ id: 'adventurerRevived', priority: 90 });
+
 /**
  * A run chronicle moment: a wipe cost a share of the run's earnings. It has no one place (`floor`
  * and `pos` are `null`); `amount` is the share lost, in percent.
@@ -281,6 +288,7 @@ export const RUN_DOMAIN_CHRONICLE: ChronicleRules = {
     const ids = k === null ? [] : [k.def, ...(k.source === undefined ? [] : [k.source.def])];
     return momentAt(CHRONICLE_FELL, e, actors, ids, { depth: e.depth });
   },
+  revived: (e) => momentAt(CHRONICLE_REVIVED, e, [e.actor, e.by], [e.source], { depth: e.depth, amount: e.hp }),
   earningsLost: (e) => ({
     kind: CHRONICLE_EARNINGS_LOST.id,
     turn: e.turn,
@@ -326,5 +334,5 @@ export const RUN_DOMAIN: SimDomain<RunDomainTypes> = {
     },
   },
   chronicle: RUN_DOMAIN_CHRONICLE,
-  chronicleKinds: [CHRONICLE_FELL, CHRONICLE_EARNINGS_LOST],
+  chronicleKinds: [CHRONICLE_FELL, CHRONICLE_REVIVED, CHRONICLE_EARNINGS_LOST],
 };

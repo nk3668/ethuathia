@@ -7,7 +7,7 @@
  *   items worth nothing (quest relics) and gold are not; heirlooms (M7) will be the next exception.
  * - The price is the def's base `value` per item: enchantment and affixes don't change it yet.
  */
-import { ITEM_GOLD, itemValueToTrophies, VALUE_PER_TROPHY } from '../../content';
+import { ITEM_GOLD, itemValueToTrophies, townSupplyDef, VALUE_PER_TROPHY } from '../../content';
 import type { RunOutcome } from '../run/result';
 import type { RunState } from '../state';
 import { itemDef } from './instance';
@@ -36,11 +36,35 @@ export function tradeBonusOf(state: RunState): number {
   return typeof bonus === 'number' && Number.isFinite(bonus) && bonus > 0 ? bonus : 0;
 }
 
-/** True if `item` is sold for Trophies when the party leaves. The hook for later exceptions (heirlooms, M7). */
+/** True if `item` is sold for Trophies when the party leaves. Kit, gold, worthless items, and reagents are excluded. */
 export function soldOnExit(item: ItemInstance): boolean {
   if (isKitItem(item)) return false;
   const def = itemDef(item);
-  return def.id !== ITEM_GOLD.id && def.value > 0;
+  return def.id !== ITEM_GOLD.id && def.category !== 'reagent' && def.value > 0;
+}
+
+/** Unused town-supplied (`returned`) and dungeon-found (`found`) supplies carried by living party members on exit (ETH-173). */
+export interface UnusedSuppliesRecord {
+  readonly returned: Readonly<Record<string, number>>;
+  readonly found: Readonly<Record<string, number>>;
+}
+
+/** Collects unused `TOWN_SUPPLIES` items carried by living party members on victory or retreat (lost on wipe or if fallen). */
+export function unusedSupplies(state: RunState, outcome: RunOutcome): UnusedSuppliesRecord | null {
+  if (outcome === 'wipe') return null;
+  const returned: Record<string, number> = {};
+  const found: Record<string, number> = {};
+  for (const id of state.party) {
+    const entity = state.entities[id];
+    if (entity?.actor === undefined || entity.actor.hp <= 0) continue;
+    for (const item of inventoryOf(entity)) {
+      if (townSupplyDef(item.def) === undefined) continue;
+      const bucket = isKitItem(item) ? returned : found;
+      bucket[item.def] = (bucket[item.def] ?? 0) + item.qty;
+    }
+  }
+  if (Object.keys(returned).length === 0 && Object.keys(found).length === 0) return null;
+  return { returned, found };
 }
 
 /**

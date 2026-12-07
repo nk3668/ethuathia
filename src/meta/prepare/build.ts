@@ -24,6 +24,7 @@ import type { AdventurerConfig, RunConfig, RunModifierConfig } from '../../sim';
 import type { Profile } from '../profile';
 import { milestoneRequirements } from '../milestones';
 import { newRecord, setRecordTalents } from '../adventurers';
+import { deductSupplies } from '../supplies';
 import { ownsTalentTrees, playableTalents } from '../talents';
 import { ownedNodes, rankOf } from '../upgrades';
 import { CHOICE_ENTRIES } from './index';
@@ -208,7 +209,8 @@ export function startRun(
     taken.add(made.record.id);
     return withPicks({ ...member, recordId: made.record.id }, made.record.id, slotIndex);
   });
-  return { profile: { ...profile, adventurers }, config: { ...built, party } };
+  const supplies = deductSupplies(profile.supplies, built.townSupplies ?? []);
+  return { profile: { ...profile, adventurers, supplies }, config: { ...built, party } };
 }
 
 /** Problems with a run config, one line each, or an empty list if the sim can start it. */
@@ -251,11 +253,16 @@ export function checkRunConfig(config: RunConfig): string[] {
     if (!ITEMS.has(item)) problems.push(`unknown starting item "${item}"`);
     else {
       const def = ITEMS.get(item);
-      if (def.gear === undefined && def.category !== 'potion' && def.category !== 'flask' && def.category !== 'scroll' && def.category !== 'food') {
+      if (def.gear === undefined && def.category !== 'potion' && def.category !== 'flask' && def.category !== 'scroll' && def.category !== 'food' && def.category !== 'reagent') {
         problems.push(`starting item "${item}" cannot be kit (${def.category})`);
       }
     }
     if (!Number.isSafeInteger(qty) || qty < 1) problems.push(`starting item "${item}" has invalid quantity ${String(qty)}`);
+  }
+  for (const { item, qty } of config.townSupplies ?? []) {
+    if (!ITEMS.has(item)) problems.push(`unknown town supply "${item}"`);
+    else if (ITEMS.get(item).category !== 'reagent') problems.push(`town supply "${item}" is not a reagent`);
+    if (!Number.isSafeInteger(qty) || qty < 1) problems.push(`town supply "${item}" has invalid quantity ${String(qty)}`);
   }
   const contracts = config.contracts ?? [];
   for (const id of contracts) if (!CONTRACTS.has(id)) problems.push(`unknown contract "${id}"`);

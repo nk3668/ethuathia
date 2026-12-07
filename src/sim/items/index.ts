@@ -57,6 +57,7 @@ import type { InventoryPart, ItemInstance } from './instance';
 import { carryLimit, carryWeight, floorItems, inventoryOf, noticeItems } from './inventory';
 import type { KnownItems } from './inventory';
 import { GEN_LOOT } from './loot';
+import { REAGENT_PLAN_HOOK } from './reagentDrop';
 import { ITEMS_CONDITIONS, ITEMS_RULE_ACTIONS } from './rules';
 import { ITEMS_HABIT_CONDITIONS, ITEMS_HABIT_RULE_ACTIONS } from './habitRules';
 import { knownUseBlockedReason } from './restrictions';
@@ -67,6 +68,7 @@ export * from './identify';
 export * from './mix';
 export * from './enchant';
 export * from './properties';
+export * from './reagentDrop';
 export * from './crate';
 export * from './kit';
 export * from './sale';
@@ -267,6 +269,8 @@ export interface ItemsConfig {
   salvage?: true;
   /** Extra starting items, never sold: carried by the first party member, or by every member when `each` (Smithy `stock` perks, ETH-159, and the Guild Hall's Medic's Satchel, ETH-132). Leave out for none. */
   startStock?: StartStock[];
+  /** Town-bought supplies packed for this run (ETH-173): issued to a caster who needs them (else the first member), unused ones return to town on exit. */
+  townSupplies?: StartStock[];
   /** The first party member carries one unidentified item rolled from the crate table, never sold (the Mystery Crate, ETH-187). Leave out for none. */
   startCrate?: true;
   /** Percent added to the Trophies the party's gold and carried items convert to on exit (`tradeBonus`, ETH-159). Leave out for none. */
@@ -550,6 +554,7 @@ export const ITEMS_DOMAIN: SimDomain<ItemsTypes> = {
   conditions: [...ITEMS_CONDITIONS, ...ITEMS_HABIT_CONDITIONS],
   ruleActions: [...ITEMS_RULE_ACTIONS, ...ITEMS_HABIT_RULE_ACTIONS],
   genSteps: [GEN_LOOT],
+  floorPlanHooks: [REAGENT_PLAN_HOOK],
   bundleSources: [SOURCE_EQUIPPED],
   effectHandlers: ITEMS_EFFECT_HANDLERS,
   trackers: [CURSED_GEAR_TRACKER as RunTracker<unknown>, IDENTIFIED_TRACKER as RunTracker<unknown>, SALVAGE_TRACKER as RunTracker<unknown>],

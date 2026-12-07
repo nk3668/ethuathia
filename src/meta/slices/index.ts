@@ -14,6 +14,7 @@ import { masterySlice } from './mastery';
 import { milestonesSlice } from './milestones';
 import { prepareSlice } from './prepare';
 import { settingsSlice } from './settings';
+import { suppliesSlice } from './supplies';
 import { upgradesSlice } from './upgrades';
 
 export const PROFILE_SLICES = {
@@ -27,4 +28,5 @@ export const PROFILE_SLICES = {
   adventurers: adventurersSlice,
   mastery: masterySlice,
   loadouts: loadoutsSlice,
+  supplies: suppliesSlice,
 } as const;

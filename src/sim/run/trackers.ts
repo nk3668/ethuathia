@@ -235,7 +235,7 @@ export interface FallenRecord {
   how: string;
 }
 
-/** `track.deaths`: who fell, where, when and to what, from the run domain's `fell` events. */
+/** `track.deaths`: who fell, where, when and to what, from the run domain's `fell` and `revived` events. */
 export const DEATHS_TRACKER: RunTracker<{ fallen: FallenRecord[] }> = {
   id: 'track.deaths',
   init: () => ({ fallen: [] }),
@@ -247,7 +247,9 @@ export const DEATHS_TRACKER: RunTracker<{ fallen: FallenRecord[] }> = {
             { actor: e.actor, name: e.name, depth: e.depth, turn: e.turn, killer: e.killer, how: deathPredicate(e.killer) },
           ],
         }
-      : s,
+      : e.type === 'revived'
+        ? { fallen: s.fallen.filter((f) => f.actor !== e.actor) }
+        : s,
 };
 
 /** The run domain's trackers, in the order they run. */

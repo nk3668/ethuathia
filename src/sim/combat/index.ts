@@ -41,9 +41,10 @@ import { actorName, reapDead } from './death';
 import type { DroppedLoot } from './death';
 import { CAST_ACTION } from '../abilities/cast';
 import type { CastRequest } from '../abilities/cast';
-import { ABILITY_RULE_ACTIONS } from '../abilities/ai';
+import { ABILITY_CONDITIONS, ABILITY_RULE_ACTIONS } from '../abilities/ai';
 import { EFFECT_CUT_COOLDOWNS, EFFECT_RESTORE_MP } from '../abilities/mpEffects';
 import { EFFECT_PUSH_BACK } from '../abilities/pushBack';
+import { EFFECT_REVIVE } from '../abilities/reviveEffects';
 import { regenMp, tickCooldowns } from '../abilities/regen';
 import { interceptFall } from '../abilities/triggers';
 import '../abilities/state';
@@ -648,6 +649,7 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
     ...CONTROL_CONDITIONS,
     ...STATUS_AI_CONDITIONS,
     ...ZONE_CONDITIONS,
+    ...ABILITY_CONDITIONS,
   ],
   ruleActions: [
     ...COMBAT_RULE_ACTIONS,
@@ -666,7 +668,13 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
   genSteps: [GEN_MONSTERS],
   floorPlanHooks: [RISK_PLAN_HOOK],
   triggers: [TRIGGER_HIT, TRIGGER_STRUCK],
-  effectHandlers: [EFFECT_PUSH_BACK as EffectHandler, EFFECT_CREATE_ZONE as EffectHandler, EFFECT_RESTORE_MP as EffectHandler, EFFECT_CUT_COOLDOWNS as EffectHandler],
+  effectHandlers: [
+    EFFECT_PUSH_BACK as EffectHandler,
+    EFFECT_CREATE_ZONE as EffectHandler,
+    EFFECT_RESTORE_MP as EffectHandler,
+    EFFECT_CUT_COOLDOWNS as EffectHandler,
+    EFFECT_REVIVE as EffectHandler,
+  ],
   damageInterceptors: [interceptFall],
   pathPenalties: [penalizeHarmfulZones],
   statProviders: [PROVIDER_OVERLAY],

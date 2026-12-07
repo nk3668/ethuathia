@@ -23,7 +23,7 @@ import type { ContentKind } from './kind';
 import { defShape, idSchema, positiveInt } from './schema';
 
 /** Who a cast ability aims at; see `AbilityDef.target`. */
-export const ABILITY_TARGETS = ['self', 'ally', 'alliesAround', 'enemy', 'enemiesAround', 'tile'] as const;
+export const ABILITY_TARGETS = ['self', 'ally', 'fallenAlly', 'alliesAround', 'enemy', 'enemiesAround', 'tile'] as const;
 export type AbilityTarget = (typeof ABILITY_TARGETS)[number];
 
 /** Events a triggered ability fires on. */
@@ -119,6 +119,8 @@ export interface AbilityDef extends Def {
   /** The caster's own turns. */
   readonly cooldown: number;
   readonly mp?: number;
+  /** Optional item def id consumed from the party's packs on cast (ETH-173). */
+  readonly reagent?: string;
   readonly strike?: AbilityStrike;
   readonly effects: readonly AbilityEffect[];
   /** An OR of AND-groups. Left out for a triggered ability. */
@@ -129,8 +131,8 @@ export interface AbilityDef extends Def {
   /** `allyWouldFall`: the blow is cut down so the ally is left at this much HP. */
   readonly intercept?: { readonly leaveAt: number };
   /**
-   * `allyWouldFall` and `selfWouldFall` only (ETH-218): usable once on each floor, on top of the
-   * cooldown. Give such an ability `cooldown: 1`, which is no separate cooldown.
+   * Usable once on each floor (ETH-218, ETH-173): valid on `allyWouldFall`, `selfWouldFall`, and cast
+   * abilities. For triggered survival abilities, give `cooldown: 1`, which is no separate cooldown.
    */
   readonly oncePerFloor?: true;
 }
@@ -189,7 +191,7 @@ export function abilityProblems(def: AbilityDef): string[] {
   const problems: string[] = [];
   const hasEffects = def.effects.length > 0;
   if (def.trigger !== undefined) {
-    for (const f of ['target', 'range', 'useWhen', 'prefer', 'strike', 'notSelf'] as const) if (def[f] !== undefined) problems.push(`a triggered ability has no ${f}`);
+    for (const f of ['target', 'range', 'useWhen', 'prefer', 'strike', 'notSelf', 'reagent'] as const) if (def[f] !== undefined) problems.push(`a triggered ability has no ${f}`);
     if (!hasEffects && def.intercept === undefined) problems.push('a triggered ability needs at least one effect');
     if (def.trigger === 'allyWouldFall') {
       if (def.radius === undefined || def.radius < 1) problems.push('allyWouldFall needs a radius of 1 or more');
@@ -198,18 +200,17 @@ export function abilityProblems(def: AbilityDef): string[] {
       if (def.intercept === undefined) problems.push(`${def.trigger} needs intercept`);
     } else {
       if (def.intercept !== undefined) problems.push('intercept is only for allyWouldFall and selfWouldFall');
-      if (def.oncePerFloor !== undefined) problems.push('oncePerFloor is only for allyWouldFall and selfWouldFall');
+      if (def.oncePerFloor !== undefined) problems.push('oncePerFloor is only for allyWouldFall, selfWouldFall and cast abilities');
     }
   } else {
     const target = def.target;
     if (target === undefined) problems.push('a cast ability needs a target (or a trigger)');
     if (def.useWhen === undefined) problems.push('a cast ability needs useWhen');
     if (def.intercept !== undefined) problems.push('intercept is only for allyWouldFall and selfWouldFall');
-    if (def.oncePerFloor !== undefined) problems.push('oncePerFloor is only for allyWouldFall and selfWouldFall');
     if (target === 'self' || target === 'alliesAround' || target === 'enemiesAround') {
       if (def.range !== undefined && def.range !== 0 && target === 'self') problems.push('a self ability has no range');
     }
-    if ((target === 'ally' || target === 'enemy' || target === 'tile') && def.range === undefined) problems.push(`${target} needs a range`);
+    if ((target === 'ally' || target === 'fallenAlly' || target === 'enemy' || target === 'tile') && def.range === undefined) problems.push(`${target} needs a range`);
     if (def.notSelf === true && target !== 'ally') problems.push('notSelf is only for ally');
     if (target === 'alliesAround' || target === 'enemiesAround') {
       if (def.radius === undefined || def.radius < 1) problems.push(`${target} needs a radius of 1 or more`);
@@ -224,6 +225,9 @@ export function abilityProblems(def: AbilityDef): string[] {
     if (target !== undefined && target !== 'enemy' && (def.prefer ?? []).some((p) => p === 'caster' || p === 'hitsAlly' || p === 'strongest')) {
       problems.push('caster, hitsAlly and strongest preferences are for enemy targets');
     }
+    const hasRevive = def.effects.some((e) => e.effect.kind === 'revive');
+    if (target === 'fallenAlly' && !hasRevive) problems.push('fallenAlly needs at least one revive effect');
+    if (hasRevive && target !== 'fallenAlly') problems.push('revive effects require target "fallenAlly"');
   }
   def.effects.forEach((e, i) => {
     if (e.when === 'hit' && def.strike === undefined) problems.push(`effects[${i}]: when hit needs a strike`);
@@ -255,6 +259,7 @@ const abilityObject = z.strictObject({
   radius: bounded(MAX_ABILITY_RADIUS).optional(),
   cooldown: count.max(MAX_ABILITY_COOLDOWN, `must be at most ${MAX_ABILITY_COOLDOWN}`),
   mp: bounded(MAX_ABILITY_MP).optional(),
+  reagent: idSchema('item').optional(),
   strike: z.strictObject({ weapon: z.enum(['melee', 'ranged']), accuracy: finite.optional(), damage: finite.optional() }).optional(),
   effects: z.array(abilityEffectSchema),
   useWhen: z.array(z.array(clauseSchema).min(1, 'a group needs at least one clause')).min(1, 'needs at least one group').optional(),
@@ -270,6 +275,7 @@ export const ABILITY_KIND: ContentKind<AbilityDef> = {
   refs: (def) => [
     ...effectRefs('effects', def.effects.map((e) => e.effect)).map((r) => ({ ...r, path: r.path.replace(/^effects\[(\d+)\]/, 'effects[$1].effect') })),
     ...def.effects.flatMap((e, i) => (e.fromAbility === undefined ? [] : [{ path: `effects[${i}].fromAbility`, kind: 'ability' as const, id: e.fromAbility }])),
+    ...(def.reagent === undefined ? [] : [{ path: 'reagent', kind: 'item' as const, id: def.reagent }]),
     ...(def.useWhen ?? []).flatMap((group, g) =>
       group.flatMap((c, i) =>
         c.kind === 'lacksStatus'

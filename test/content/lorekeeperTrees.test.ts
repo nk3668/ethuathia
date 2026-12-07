@@ -1,6 +1,7 @@
 /**
- * The Lorekeeper's three talent trees (ETH-203) as content: shape, point totals, gates, pick-ones,
- * the locked Call Back placeholder, and that every build the recruit roll or a full tree makes is legal.
+ * The Lorekeeper's three talent trees (ETH-203, ETH-173) as content: shape, point totals, gates,
+ * pick-ones, the unlocked Call Back capstone, and that every build the recruit roll or a full tree
+ * makes is legal.
  */
 import { describe, expect, it } from 'vitest';
 import {
@@ -32,9 +33,9 @@ describe('Lorekeeper trees', () => {
     expect(checkGame()).toEqual([]);
   });
 
-  it('holds 24, 25 and 25 spendable points (one side of each pick-one, Call Back not counted)', () => {
+  it('holds 25, 25 and 25 spendable points (one side of each pick-one)', () => {
     const totals = trees.map((t) => pointsSpent(fullTreeBuild(CLASS, rng(1), t.id)));
-    expect(totals).toEqual([24, 25, 25]);
+    expect(totals).toEqual([25, 25, 25]);
   });
 
   it('has exactly one pick-one pair in row 3 of each tree', () => {
@@ -56,12 +57,12 @@ describe('Lorekeeper trees', () => {
     }
   });
 
-  it('has 3 or 4 talent abilities per tree counting Call Back, and Hexcraft and Insight end in a capstone ability', () => {
+  it('has 3 or 4 talent abilities per tree, and all three trees end in a capstone ability', () => {
     const abilityNodes = (id: string) => treeTalents(id).filter((n) => n.grants.some((g) => g.kind === 'ability'));
-    expect(abilityNodes('talent_tree.lorekeeper_mending')).toHaveLength(2);
+    expect(abilityNodes('talent_tree.lorekeeper_mending')).toHaveLength(3);
     expect(abilityNodes('talent_tree.lorekeeper_hexcraft')).toHaveLength(4);
     expect(abilityNodes('talent_tree.lorekeeper_insight')).toHaveLength(4);
-    for (const id of ['talent_tree.lorekeeper_hexcraft', 'talent_tree.lorekeeper_insight']) {
+    for (const id of ['talent_tree.lorekeeper_mending', 'talent_tree.lorekeeper_hexcraft', 'talent_tree.lorekeeper_insight']) {
       expect(treeTalents(id).filter((n) => n.kind === 'capstone')).toHaveLength(1);
     }
   });
@@ -71,37 +72,39 @@ describe('Lorekeeper trees', () => {
   });
 });
 
-describe('the locked Call Back capstone (placeholder until ETH-173)', () => {
+describe('the Call Back capstone (ETH-173)', () => {
   const callBack = TALENTS.get('talent.lorekeeper_call_back');
 
-  it('sits in row 5 of Mending, grants nothing, and says why it is locked', () => {
+  it('sits in row 5 of Mending and grants ability.call_back', () => {
     expect(callBack).toMatchObject({ tree: 'talent_tree.lorekeeper_mending', row: 5, column: 0, kind: 'capstone' });
-    expect(callBack.grants).toEqual([]);
-    expect(callBack.locked).toContain('ETH-173');
-    expect(callBack.description).toContain('ETH-173');
+    expect(callBack.locked).toBeUndefined();
+    expect(callBack.grants).toEqual([{ kind: 'ability', ability: 'ability.call_back' }]);
   });
 
-  it('can never be bought, even with the gate points', () => {
+  it('can be bought once 20 points are spent in Mending', () => {
     const full = fullTreeBuild(CLASS, rng(3), 'talent_tree.lorekeeper_mending');
-    expect(pointsInTree(full, 'talent_tree.lorekeeper_mending')).toBeGreaterThanOrEqual(20);
-    const check = canSpendPoint(CLASS, full, callBack.id, 40);
-    expect(check.ok).toBe(false);
-    expect(check.ok ? '' : check.reason).toContain('locked');
-    expect(talentStatus(CLASS, full, callBack.id, 40)).toBe('locked');
-    expect(talentBuildProblems(CLASS, { ...full, [callBack.id]: 1 })).toContainEqual(expect.stringContaining('locked'));
+    expect(pointsInTree(full, 'talent_tree.lorekeeper_mending')).toBe(25);
+    expect(full[callBack.id]).toBe(1);
+    expect(talentBuildProblems(CLASS, full)).toEqual([]);
+    const { [callBack.id]: _drop, ...withoutCapstone } = full;
+    void _drop;
+    expect(pointsInTree(withoutCapstone, 'talent_tree.lorekeeper_mending')).toBe(24);
+    expect(canSpendPoint(CLASS, withoutCapstone, callBack.id, 40)).toEqual({ ok: true });
+    expect(talentStatus(CLASS, withoutCapstone, callBack.id, 40)).toBe('available');
   });
 
-  it('is never in a full tree or a recruit roll, and rolls spend their points anyway', () => {
+  it('is reachable in full tree builds and recruit rolls', () => {
+    let seenInRoll = false;
     for (let seed = 1; seed <= 60; seed++) {
-      expect(fullTreeBuild(CLASS, rng(seed), 'talent_tree.lorekeeper_mending')[callBack.id]).toBeUndefined();
+      expect(fullTreeBuild(CLASS, rng(seed), 'talent_tree.lorekeeper_mending')[callBack.id]).toBe(1);
       for (const budget of [10, 23, 40]) {
         const build = rollRecruitBuild(CLASS, budget, rng(seed));
-        expect(build[callBack.id]).toBeUndefined();
+        if (build[callBack.id] === 1) seenInRoll = true;
         expect(talentBuildProblems(CLASS, build, budget)).toEqual([]);
         expect(pointsSpent(build)).toBeLessThanOrEqual(budget);
       }
     }
-    // With enough points a roll fills a whole tree, so it does spend them all.
+    expect(seenInRoll).toBe(true);
     expect(pointsSpent(rollRecruitBuild(CLASS, 40, rng(5)))).toBe(40);
   });
 });

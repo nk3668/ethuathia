@@ -215,6 +215,20 @@ export function removeStatusesWhere(
 }
 
 /**
+ * Expires any active status on `entity` marked `clearOnFloorChange` (e.g. Frail after Call Back,
+ * ETH-173), emitting `statusExpired` and clamping vitals.
+ */
+export function clearFloorChangeStatuses(state: RunState, entity: Entity, emit: Emit): void {
+  const stats = entity.stats;
+  if (stats === undefined || stats.statuses.length === 0) return;
+  const cleared = stats.statuses.filter((s) => STATUSES.has(s.status) && STATUSES.get(s.status).clearOnFloorChange === true);
+  if (cleared.length === 0) return;
+  stats.statuses = stats.statuses.filter((s) => !cleared.includes(s));
+  for (const s of cleared) emit({ type: 'statusExpired', actor: entity.id, status: s.status });
+  clampVitals(state, entity);
+}
+
+/**
  * One turn passes for `entity`'s statuses: each loses a turn, and those at 0 expire with a
  * `statusExpired` event, in the order they were applied.
  */

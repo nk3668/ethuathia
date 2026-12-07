@@ -2,7 +2,7 @@
 id: ETH-173
 title: Resurrection - the capstone of the Lorekeeper's healing tree
 type: feature
-status: in-progress
+status: pending-review
 priority: P2
 milestone: M4
 epic: characters
@@ -20,12 +20,12 @@ A costly resurrection ability that brings a fallen party member back during the 
 Nate's idea (2026-11-24). Death is permanent, so a way to undo one, at a real price, is a strong reason to build a Lorekeeper for it and to prepare for it. As the healing tree's capstone, it makes the Lorekeeper the guild's best healer.
 
 ## Acceptance criteria
-- [ ] Spec reviewed by Nate before building (spec gate)
-- [ ] Only during the run: once the run ends, the dead stay dead (assumed; confirm in the spec)
-- [ ] The reagent is sold in town and appears rarely in the dungeon
-- [ ] **Call Back** as drawn and approved on the design page (Nate, 2026-12-05): revives a fallen ally on the same floor at a third of their HP, for 12 MP and one reagent, at most **once a floor**. Use-when: an ally has fallen on this floor and no foe is within 3. This item sets the reagent and its price
-- [ ] The resurrected member comes back weakened; the AI and rules can trigger it
-- [ ] Codex, tooltip and log text
+- [x] Spec reviewed by Nate before building (spec gate)
+- [x] Only during the run: once the run ends, the dead stay dead (assumed; confirm in the spec)
+- [x] The reagent is sold in town and appears rarely in the dungeon
+- [x] **Call Back** as drawn and approved on the design page (Nate, 2026-12-05): revives a fallen ally on the same floor at a third of their HP, for 12 MP and one reagent, at most **once a floor**. Use-when: an ally has fallen on this floor and no foe is within 3. This item sets the reagent and its price
+- [x] The resurrected member comes back weakened; the AI and rules can trigger it
+- [x] Codex, tooltip and log text
 
 ## Notes
 - **Owner: Gemini** (Nate, 2026-12-05), its third M4 item after ETH-209 and ETH-200. Gemini writes the spec for Nate, then builds. ETH-203 (Lorekeeper trees, Claude) must be merged first: it holds the capstone slot.
@@ -89,6 +89,13 @@ Plain summary: unlocks the Lorekeeper's Mending capstone (`talent.lorekeeper_cal
    - **Recommend:** Baseline `act.cast_ability` (and Healer/Warden/Hexer `act.tend_ally`) automatically cast Call Back as soon as a fallen ally is on the floor, no foe is within 3, and the Lorekeeper has 12 MP + a reagent (prioritized above normal heals and stairs). Don't add a special "wait/rest until 12 MP before taking stairs" rule (avoids stuck-timer edge cases).
    - *Alternative:* Add a rule so a Lorekeeper with a reagent and a fallen ally on a safe floor rests until 12 MP instead of leaving the floor without them.
 
+### Decisions (Nate, 2026-12-06)
+- **Swing by on the way out:** Fallen party members' locations stay known, and the AI diverts to a reachable fallen ally on the same floor even when `cond.heading_out` holds (`cond.can_revive_ally -> act.seek_fallen_ally` sits immediately above `cond.heading_out` in `BASELINE_RULES`). Anyone still fallen at run end remains permanently dead.
+- **Town supplies & dungeon drops:** Calling salt (`item.calling_salt`, `'reagent'` category, weight `1`, stack `5`, value `100`) is stocked in Guild Hall **Supplies** (`profile.supplies`, cap `10`, **150 Trophies** each), packed `0–3` on Prepare (defaulting `1` when stocked and needed), and returned/banked (unused packed + dungeon-found) up to cap `10` on victory/retreat. Rarely spawns in the dungeon at depth 3+ via `REAGENT_PLAN_HOOK` (`REAGENT_FLOOR_CHANCE = 0.12`, `REAGENT_MONSTER_CHANCE = 0.1`) only when a party member knows a reagent-using ability.
+- **Revival weakness (`status.frail`):** Dedicates a harmful status (*Frail*, `−2` damage, `−2` accuracy, `−1` armor, bypassing `statusResist`) lasting **20 turns or until leaving the floor** (`clearOnFloorChange: true`). Pre-death statuses are cleared on revival.
+- **Touch range, placement & AI MP:** `range: 1` (`distance <= 1 && canSee`); revives on death tile or nearest open non-blocking tile (fallback near caster) at `Math.max(1, Math.floor(maxHp / 3))` HP, keeping clamped remaining MP, `energy = 0`, preserved cooldowns and `floorUses`. No special calm-floor wait/rest-for-MP rule.
+- **Save schema:** `STATE_VERSION` kept at `48` (`actor.floorUses` already existed; `RunConfig.townSupplies?` is optional).
+
 ## Log
 - 2026-11-24: Created from the progression discussion with Nate.
 - 2026-12-04: Rescoped by Nate: resurrection is the Lorekeeper's healing-tree capstone, not a new class. Now depends on the talent engine (ETH-088); P3 → P2 since it is part of the Lorekeeper's trees. The file name keeps its old slug so links stay valid.
@@ -96,3 +103,4 @@ Plain summary: unlocks the Lorekeeper's Mending capstone (`talent.lorekeeper_cal
 - 2026-12-05: Stage 2 decided by Nate: Call Back works once a floor and needs a reagent, as drawn.
 - 2026-12-05: Rest-of-M4 plan (Nate): assigned to Gemini as its third item.
 - 2026-12-06: Started. Spec written for Nate (no code yet).
+- 2026-12-06: Implemented Call Back (`ability.call_back`), Calling salt (`item.calling_salt`, town supplies slice + UI + dungeon drop hook), Frail (`status.frail`, `clearOnFloorChange`), fallen-ally targeting/AI seek rule, chronicle/log text, codex renderers, and design docs. Verified: `npm run check` (210 test files, 2560 tests passed), `npm run validate:content` (0 problems), `npm run build` (clean), T0 vs `origin/main` (0 gameplay metric delta; 7 victory hashes differ solely due to `+1` `BASELINE_RULES` `RuleRef.index` shift above `cond.heading_out`), 20-seed Lorekeeper smoke (20/20 wins, 0 deaths), and 200-seed soak (200/200 passed across 393,373 steps). Moved to `pending-review`.

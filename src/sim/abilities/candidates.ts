@@ -125,6 +125,10 @@ export function powerOf(ctx: AiCtx, def: AbilityDef, affected: readonly ActorEnt
       const total1 = healPerTurn(scaled.status) * Math.max(1, Math.round(scaled.potency ?? 1)) * scaled.turns;
       const members = scaled.to === 'other' ? reached(affected, entry, primary) : [actor];
       for (const m of members) total += Math.max(0, Math.min(total1, statValue(state, m, 'hp') - m.actor.hp));
+    } else if (measure === 'heal' && scaled.kind === 'revive') {
+      // Revival outranks ordinary heals when an ally can be called back (ETH-173).
+      const members = scaled.to === 'other' ? affected : [actor];
+      for (const m of members) total += 1000 + Math.max(1, Math.floor(statValue(state, m, 'hp') * scaled.hpShare));
     } else if (scaled.kind === 'createZone') {
       const affectsBoth = scaled.affects === 'both';
       for (const sub of scaled.effects) {
@@ -159,7 +163,7 @@ export function candidatesOf(ctx: AiCtx, tag?: AbilityTag, scope?: Entity): Cand
   for (const def of abilitiesOf(actor)) {
     if (def.trigger !== undefined || (tag !== undefined && !def.abilityTags.includes(tag))) continue;
     const res = resolveAbility(state, actor, def);
-    if (castBlocker(actor, def, res) !== null) continue;
+    if (castBlocker(actor, def, res, state) !== null) continue;
     if (def.target === 'tile') {
       const pool = tileActorPool(state, actor, def, cache);
       if (pool.length === 0 || (scope !== undefined && !pool.some((m) => m.id === scope.id))) continue;
@@ -209,7 +213,7 @@ export function candidatesOf(ctx: AiCtx, tag?: AbilityTag, scope?: Entity): Cand
       continue;
     }
     let primaries: (ActorEntity | undefined)[] = [undefined];
-    if (def.target === 'ally' || def.target === 'enemy') {
+    if (def.target === 'ally' || def.target === 'fallenAlly' || def.target === 'enemy') {
       primaries = validTargets(state, actor, def, res).filter((t) => scope === undefined || t.id === scope.id);
     }
     for (const primary of primaries) {

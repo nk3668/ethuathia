@@ -10,6 +10,8 @@
 import { create } from 'zustand';
 import {
   applyRunResult,
+  buySupply,
+  canBuySupply,
   canPurchase,
   decodeSave,
   deleteAdventurerBuild,
@@ -76,6 +78,8 @@ export interface ProfileStoreState {
   updateRunChoices(changes: Partial<RunChoices>): void;
   /** Buys an upgrade node (meta `purchase`). Returns false, changing nothing, if it can't be bought. */
   purchase(nodeId: string): boolean;
+  /** Buys one unit of a town supply (meta `buySupply`). Returns false if unavailable or unaffordable. */
+  buySupply(itemId: string): boolean;
   /**
    * Undoes the choice in a pick-one group (meta `respec`). Returns false, changing nothing, if nothing
    * in it is owned or a run is going (`runActive`: see `useRunActive` in `runStore`).
@@ -147,6 +151,12 @@ export const useProfileStore = create<ProfileStoreState>()((set, get) => ({
   purchase: (nodeId) => {
     if (!canPurchase(get().profile, nodeId).ok) return false;
     set((s) => ({ profile: purchase(s.profile, nodeId), dirty: true }));
+    return true;
+  },
+
+  buySupply: (itemId) => {
+    if (!canBuySupply(get().profile, itemId).ok) return false;
+    set((s) => ({ profile: buySupply(s.profile, itemId), dirty: true }));
     return true;
   },
 

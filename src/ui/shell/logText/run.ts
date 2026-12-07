@@ -15,6 +15,13 @@ export const HIGHLIGHT_FELL = defineHighlight({
   description: 'A party member’s HP reaches 0. Their run is over; the rest of the party carries on.',
 });
 
+/** A fallen adventurer is revived during the run (ETH-173). */
+export const HIGHLIGHT_REVIVED = defineHighlight({
+  id: 'adventurerRevived',
+  label: 'An adventurer is revived',
+  description: 'A fallen party member is called back to their feet during the run.',
+});
+
 /**
  * A wipe cost part of the run's earnings (ETH-120). A chronicle moment only: it is not a log
  * highlight (the run is over, so there is nothing to pause), so it is not in the Options list.
@@ -131,6 +138,11 @@ export const RUN_DOMAIN_LOG_TEXT: LogTextRecord<RunDomainEvent> = {
     // "Mira is slain by a slate hound on floor 4." The killer's kind links to its Codex entry.
     text: (e) => fellText(e),
   },
+  revived: {
+    category: 'combat',
+    highlight: HIGHLIGHT_REVIVED,
+    text: (e, nameOf) => [nameOf(e.by), ' calls ', e.name, ' back with ', mention(e.source), ` (${e.hp}/${e.maxHp} HP).`],
+  },
   earningsLost: {
     category: 'system',
     text: (e) =>
@@ -177,6 +189,11 @@ export const RUN_DOMAIN_MOMENT_TEXT: MomentTextRecord = {
     category: 'combat',
     // "Mira fell on floor 4, slain by a slate hound."
     text: (m, nameOf) => [`${nameOf(m.actors[0] ?? 0)} fell${onFloor(m.depth)}`, ...fellBy(m, nameOf), '.'],
+  },
+  adventurerRevived: {
+    kind: HIGHLIGHT_REVIVED,
+    category: 'combat',
+    text: (m, nameOf) => `${nameOf(m.actors[0] ?? 0)} was called back from death${onFloor(m.depth)}.`,
   },
   earningsLost: {
     kind: MOMENT_EARNINGS_LOST,
