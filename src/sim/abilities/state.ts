@@ -125,7 +125,8 @@ export function resolveAbility(state: RunState, caster: ActorEntity, def: Abilit
   const baseRange = def.range === 'weapon' ? weaponRangeOf(state, caster) : (def.range ?? 0);
   const range =
     def.range === undefined ? 0 : def.range === 'weapon' && baseRange === 0 ? 0 : Math.max(0, baseRange + rangeAdd);
-  const radius = def.radius === undefined && radiusAdd === 0 ? 0 : Math.max(0, (def.radius ?? 0) + radiusAdd);
+  const baseRadius = def.radius === 'sight' ? statValue(state, caster, 'sight') : (def.radius ?? 0);
+  const radius = def.radius === undefined && radiusAdd === 0 ? 0 : Math.max(0, baseRadius + radiusAdd);
   return {
     range,
     radius,

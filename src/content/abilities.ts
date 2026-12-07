@@ -86,7 +86,7 @@ export type Clause =
   | { readonly kind: 'affectedAtLeast'; readonly n: number }
   | { readonly kind: 'hpBelow'; readonly percent: number; readonly atLeast?: number }
   | { readonly kind: 'lacksStatus'; readonly status: string; readonly atLeast?: number }
-  | { readonly kind: 'statusWouldLand'; readonly atLeast?: number }
+  | { readonly kind: 'statusWouldLand'; readonly status?: string; readonly atLeast?: number }
   | { readonly kind: 'isCaster'; readonly atLeast?: number }
   | { readonly kind: 'isSelf' }
   | { readonly kind: 'hitsAlly'; readonly allyBelow?: number; readonly atLeast?: number }
@@ -114,8 +114,8 @@ export interface AbilityDef extends Def {
   readonly notSelf?: true;
   /** Tiles, diagonals count 1. `'weapon'` is the wielded ranged weapon's range. */
   readonly range?: number | 'weapon';
-  /** Around the caster for the area targets; a splash around the target for `enemy`; the reach of `allyWouldFall`. */
-  readonly radius?: number;
+  /** Around the caster for the area targets (`'sight'` matches the caster's sight); a splash around the target for `enemy`; the reach of `allyWouldFall`. */
+  readonly radius?: number | 'sight';
   /** The caster's own turns. */
   readonly cooldown: number;
   readonly mp?: number;
@@ -150,7 +150,7 @@ const clauseSchema: z.ZodType<Clause> = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('affectedAtLeast'), n: count }),
   z.strictObject({ kind: z.literal('hpBelow'), percent, atLeast: maybeCount }),
   z.strictObject({ kind: z.literal('lacksStatus'), status: z.string().min(1), atLeast: maybeCount }),
-  z.strictObject({ kind: z.literal('statusWouldLand'), atLeast: maybeCount }),
+  z.strictObject({ kind: z.literal('statusWouldLand'), status: z.string().min(1).optional(), atLeast: maybeCount }),
   z.strictObject({ kind: z.literal('isCaster'), atLeast: maybeCount }),
   z.strictObject({ kind: z.literal('isSelf') }),
   z.strictObject({ kind: z.literal('hitsAlly'), allyBelow: percent.optional(), atLeast: maybeCount }),
@@ -192,7 +192,7 @@ export function abilityProblems(def: AbilityDef): string[] {
     for (const f of ['target', 'range', 'useWhen', 'prefer', 'strike', 'notSelf'] as const) if (def[f] !== undefined) problems.push(`a triggered ability has no ${f}`);
     if (!hasEffects && def.intercept === undefined) problems.push('a triggered ability needs at least one effect');
     if (def.trigger === 'allyWouldFall') {
-      if (def.radius === undefined || def.radius < 1) problems.push('allyWouldFall needs a radius of 1 or more');
+      if (typeof def.radius !== 'number' || def.radius < 1) problems.push('allyWouldFall needs a radius of 1 or more');
     } else if (def.radius !== undefined) problems.push('only allyWouldFall has a radius');
     if (def.trigger === 'allyWouldFall' || def.trigger === 'selfWouldFall') {
       if (def.intercept === undefined) problems.push(`${def.trigger} needs intercept`);
@@ -212,11 +212,13 @@ export function abilityProblems(def: AbilityDef): string[] {
     if ((target === 'ally' || target === 'enemy' || target === 'tile') && def.range === undefined) problems.push(`${target} needs a range`);
     if (def.notSelf === true && target !== 'ally') problems.push('notSelf is only for ally');
     if (target === 'alliesAround' || target === 'enemiesAround') {
-      if (def.radius === undefined || def.radius < 1) problems.push(`${target} needs a radius of 1 or more`);
+      if (def.radius === undefined || (def.radius !== 'sight' && def.radius < 1)) problems.push(`${target} needs a radius of 1 or more (or "sight")`);
     } else if (target === 'tile') {
-      if (def.radius === undefined || def.radius < 0) problems.push('tile needs a radius of 0 or more');
+      if (def.radius === 'sight') problems.push('radius "sight" is only for alliesAround and enemiesAround');
+      else if (def.radius === undefined || def.radius < 0) problems.push('tile needs a radius of 0 or more');
       else if (def.radius > MAX_ZONE_RADIUS) problems.push(`tile radius must be at most ${MAX_ZONE_RADIUS}`);
     } else if (def.radius !== undefined && target !== 'enemy') problems.push('radius is only for area targets, tile and enemy');
+    else if (def.radius === 'sight') problems.push('radius "sight" is only for alliesAround and enemiesAround');
     if (def.strike !== undefined && target !== 'enemy') problems.push('a strike needs an enemy target');
     if (def.range === 'weapon' && (target !== 'enemy' || def.strike?.weapon !== 'ranged')) problems.push('range "weapon" needs an enemy target and a ranged strike');
     if (def.strike?.weapon === 'ranged' && def.range !== 'weapon') problems.push('a ranged strike needs range "weapon"');
@@ -224,10 +226,20 @@ export function abilityProblems(def: AbilityDef): string[] {
     if (target !== undefined && target !== 'enemy' && (def.prefer ?? []).some((p) => p === 'caster' || p === 'hitsAlly' || p === 'strongest')) {
       problems.push('caster, hitsAlly and strongest preferences are for enemy targets');
     }
+    for (const group of def.useWhen ?? []) {
+      for (const c of group) {
+        if (c.kind === 'statusWouldLand' && c.status !== undefined) {
+          const applies = (k: { kind: string; status?: string }) => k.kind === 'applyStatus' && k.status === c.status;
+          if (!def.effects.some((e) => applies(e.effect) || (e.effect.kind === 'createZone' && e.effect.effects.some(applies)))) {
+            problems.push(`useWhen statusWouldLand names "${c.status}", which this ability does not apply`);
+          }
+        }
+      }
+    }
   }
   def.effects.forEach((e, i) => {
     if (e.when === 'hit' && def.strike === undefined) problems.push(`effects[${i}]: when hit needs a strike`);
-    if (def.target === 'tile' && e.effect.kind === 'createZone' && def.radius !== undefined && e.effect.radius !== def.radius) {
+    if (def.target === 'tile' && e.effect.kind === 'createZone' && typeof def.radius === 'number' && e.effect.radius !== def.radius) {
       problems.push(`effects[${i}]: createZone radius (${e.effect.radius}) must match tile ability radius (${def.radius})`);
     }
     const into = e.scale?.into ?? 'amount';
@@ -239,7 +251,9 @@ export function abilityProblems(def: AbilityDef): string[] {
     if (e.spread !== undefined && !('amount' in e.effect)) problems.push(`effects[${i}]: ${e.effect.kind} has no amount to vary`);
     if (def.trigger !== undefined && e.when === 'hit') problems.push(`effects[${i}]: a triggered ability has no strike`);
     if (e.splashOnly === true) {
-      if (def.target !== 'enemy' || def.strike === undefined || (def.radius ?? 0) < 1) problems.push(`effects[${i}]: splashOnly needs an enemy ability with a strike and a radius`);
+      if (def.target !== 'enemy' || def.strike === undefined || typeof def.radius !== 'number' || def.radius < 1) {
+        problems.push(`effects[${i}]: splashOnly needs an enemy ability with a strike and a radius`);
+      }
       if (e.effect.to !== 'other') problems.push(`effects[${i}]: splashOnly is for effects aimed at the other party (to: 'other')`);
     }
   });
@@ -252,7 +266,7 @@ const abilityObject = z.strictObject({
   target: z.enum(ABILITY_TARGETS).optional(),
   notSelf: z.literal(true).optional(),
   range: z.union([bounded(MAX_ABILITY_RANGE), z.literal('weapon')]).optional(),
-  radius: bounded(MAX_ABILITY_RADIUS).optional(),
+  radius: z.union([bounded(MAX_ABILITY_RADIUS), z.literal('sight')]).optional(),
   cooldown: count.max(MAX_ABILITY_COOLDOWN, `must be at most ${MAX_ABILITY_COOLDOWN}`),
   mp: bounded(MAX_ABILITY_MP).optional(),
   strike: z.strictObject({ weapon: z.enum(['melee', 'ranged']), accuracy: finite.optional(), damage: finite.optional() }).optional(),
@@ -274,9 +288,11 @@ export const ABILITY_KIND: ContentKind<AbilityDef> = {
       group.flatMap((c, i) =>
         c.kind === 'lacksStatus'
           ? [{ path: `useWhen[${g}][${i}].status`, kind: 'status', id: c.status }]
-          : c.kind === 'hasStatus'
-            ? c.statuses.map((id, j) => ({ path: `useWhen[${g}][${i}].statuses[${j}]`, kind: 'status', id }))
-            : [],
+          : c.kind === 'statusWouldLand' && c.status !== undefined
+            ? [{ path: `useWhen[${g}][${i}].status`, kind: 'status', id: c.status }]
+            : c.kind === 'hasStatus'
+              ? c.statuses.map((id, j) => ({ path: `useWhen[${g}][${i}].statuses[${j}]`, kind: 'status', id }))
+              : [],
       ),
     ),
   ],
@@ -330,7 +346,7 @@ export function clauseText(c: Clause): string {
     case 'lacksStatus':
       return `${atLeastText(c.atLeast)}${plural(c.atLeast ?? 1, 'target lacks', 'targets lack')} ${statusLabel(c.status)}`;
     case 'statusWouldLand':
-      return `${atLeastText(c.atLeast)}${plural(c.atLeast ?? 1, 'target is', 'targets are')} not already affected or immune`;
+      return `${atLeastText(c.atLeast)}${plural(c.atLeast ?? 1, 'target is', 'targets are')} not already ${c.status === undefined ? 'affected' : statusLabel(c.status)} or immune`;
     case 'isCaster':
       return `${atLeastText(c.atLeast)}${plural(c.atLeast ?? 1, 'target is a caster', 'targets are casters')}`;
     case 'isSelf':

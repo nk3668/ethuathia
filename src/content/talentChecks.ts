@@ -175,7 +175,7 @@ export function checkTalentNodes(defs: readonly TalentDef[]): string[] {
         if (grant.addEffects?.some((a) => a.splashOnly === true && a.effect.to !== 'other') === true) {
           problems.push(`${label(def)}: grants[${i}].addEffects splashOnly is for effects aimed at the other party (to: 'other')`);
         }
-        if (grant.addEffects?.some((a) => a.splashOnly === true) === true && (ab.target !== 'enemy' || ab.strike === undefined || (ab.radius ?? 0) < 1)) {
+        if (grant.addEffects?.some((a) => a.splashOnly === true) === true && (ab.target !== 'enemy' || ab.strike === undefined || typeof ab.radius !== 'number' || ab.radius < 1)) {
           problems.push(`${label(def)}: grants[${i}].addEffects splashOnly targets "${abId}", which needs an enemy target, a strike and a radius`);
         }
         if (

@@ -86,13 +86,13 @@ export const ABILITY_MISTCALLER_FONT_OF_LIFE: AbilityDef = defineAbility({
   id: 'ability.font_of_life',
   name: 'Font of Life',
   description:
-    'The Wellspring capstone. Pours a brimming tide over every ally in sight (radius 5), healing 10 plus half of Wits at once and leaving them Renewing for 6 turns. ' +
+    'The Wellspring capstone. Pours a brimming tide over every ally in sight, healing 10 plus half of Wits at once and leaving them Renewing for 6 turns. ' +
     'Used when 3 or more allies are below 50% HP, or 2 are below 30%.',
   hint: 'An unbroken spring poured out at once when the line is about to break.',
   tags: ['elemental'],
   abilityTags: ['heal', 'area'],
   target: 'alliesAround',
-  radius: 5,
+  radius: 'sight',
   cooldown: 60,
   mp: 10,
   effects: [
@@ -126,7 +126,7 @@ export const ABILITY_MISTCALLER_FIREBURST: AbilityDef = defineAbility({
   name: 'Fireburst',
   description:
     'Detonates a knot of flame on a foe in sight within 6 tiles and every foe within 1 tile of it, dealing 4 plus a third of Wits damage (ignoring armor) and Burning them for 2 turns. ' +
-    'Used when at least 2 foes stand in the blast.',
+    'Used when at least 2 foes stand in the blast while keeping at least 3 MP for Spring Rain.',
   hint: 'A sudden bloom of hearth-fire that catches everyone shoulder to shoulder.',
   tags: ['elemental'],
   abilityTags: ['damage', 'area'],
@@ -139,7 +139,7 @@ export const ABILITY_MISTCALLER_FIREBURST: AbilityDef = defineAbility({
     { effect: { kind: 'damage', amount: 4, to: 'other' }, scale: { from: 'wits', per: 1 / 3 } },
     { effect: { kind: 'applyStatus', status: 'status.burning', turns: 2, to: 'other' } },
   ],
-  useWhen: [[{ kind: 'affectedAtLeast', n: 2 }]],
+  useWhen: [[{ kind: 'affectedAtLeast', n: 2 }, { kind: 'mpLeft', atLeast: 3 }]],
 });
 
 export const ABILITY_MISTCALLER_SEARING_BRAND: AbilityDef = defineAbility({
@@ -159,7 +159,7 @@ export const ABILITY_MISTCALLER_SEARING_BRAND: AbilityDef = defineAbility({
     { effect: { kind: 'applyStatus', status: 'status.feared', turns: 3, to: 'other' } },
     { effect: { kind: 'applyStatus', status: 'status.burning', turns: 2, to: 'other' } },
   ],
-  useWhen: [[{ kind: 'hitsAlly', allyBelow: 50 }, { kind: 'statusWouldLand' }]],
+  useWhen: [[{ kind: 'hitsAlly', allyBelow: 50 }, { kind: 'statusWouldLand', status: 'status.feared' }]],
 });
 
 export const ABILITY_MISTCALLER_INFERNO: AbilityDef = defineAbility({
@@ -190,7 +190,7 @@ export const ABILITY_MISTCALLER_GRASPING_TIDE: AbilityDef = defineAbility({
   name: 'Grasping Tide',
   description:
     'Coils cold water around the boots of a foe in sight within 5 tiles, leaving it Rooted for 3 turns so it cannot move. ' +
-    'Used on the strongest unrooted foe when no enemy is adjacent.',
+    'Used on the strongest unrooted foe when no enemy is adjacent, while keeping at least 3 MP for Spring Rain.',
   hint: 'Heavy river-water that locks boots to stone.',
   tags: ['elemental'],
   abilityTags: ['control'],
@@ -199,7 +199,7 @@ export const ABILITY_MISTCALLER_GRASPING_TIDE: AbilityDef = defineAbility({
   cooldown: 12,
   mp: 3,
   effects: [{ effect: { kind: 'applyStatus', status: 'status.rooted', turns: 3, to: 'other' } }],
-  useWhen: [[{ kind: 'statusWouldLand' }, { kind: 'foesNear', within: 1, atMost: 0 }]],
+  useWhen: [[{ kind: 'statusWouldLand', status: 'status.rooted' }, { kind: 'foesNear', within: 1, atMost: 0 }, { kind: 'mpLeft', atLeast: 3 }]],
   prefer: ['strongest'],
 });
 
@@ -226,7 +226,7 @@ export const ABILITY_MISTCALLER_CHILL_MIST: AbilityDef = defineAbility({
   name: 'Chill Mist',
   description:
     'Spreads biting river-fog over a foe in sight within 6 tiles and every foe within 1 tile, leaving them Chilled (speed ×0.7) for 4 turns. ' +
-    'Used when 2 or more foes stand together and at least one is not yet Chilled.',
+    'Used when 2 or more foes stand together and at least one is not yet Chilled, while keeping at least 3 MP for Spring Rain.',
   hint: 'A freezing veil that numbs every arm caught inside it.',
   tags: ['elemental'],
   abilityTags: ['control', 'area'],
@@ -236,7 +236,7 @@ export const ABILITY_MISTCALLER_CHILL_MIST: AbilityDef = defineAbility({
   cooldown: 16,
   mp: 5,
   effects: [{ effect: { kind: 'applyStatus', status: 'status.chilled', turns: 4, to: 'other' } }],
-  useWhen: [[{ kind: 'affectedAtLeast', n: 2 }, { kind: 'lacksStatus', status: 'status.chilled' }]],
+  useWhen: [[{ kind: 'affectedAtLeast', n: 2 }, { kind: 'lacksStatus', status: 'status.chilled' }, { kind: 'mpLeft', atLeast: 3 }]],
 });
 
 export const ABILITY_MISTCALLER_RIPTIDE: AbilityDef = defineAbility({

@@ -35,7 +35,7 @@ function abilityModText(grant: AbilityModGrant): string {
     grant.turnsStatuses === undefined
       ? prefix
       : `${grant.turnsStatuses.map((id) => (STATUSES.has(id) ? STATUSES.get(id).name : id)).join(' / ')} ${prefix.toLowerCase()}`;
-  if (grant.effectTurnsAdd !== undefined) parts.push(turnsLabel(`Duration ${signed(grant.effectTurnsAdd, ' turns')}`));
+  if (grant.effectTurnsAdd !== undefined) parts.push(turnsLabel(`Duration ${signed(grant.effectTurnsAdd, Math.abs(grant.effectTurnsAdd) === 1 ? ' turn' : ' turns')}`));
   if (grant.effectTurnsByRank !== undefined) parts.push(turnsLabel(`Duration [${grant.effectTurnsByRank.map((n) => signed(n, 't')).join(' / ')}]`));
   if (grant.statusPotencyAdd !== undefined) parts.push(
       grant.potencyStatuses === undefined
@@ -59,7 +59,7 @@ function abilityModText(grant: AbilityModGrant): string {
 function statusModText(grant: StatusModGrant): string {
   const statusName = STATUSES.has(grant.status) ? STATUSES.get(grant.status).name : grant.status;
   const changes = grant.modifiers.map((m) => changeText(m.stat, m.op, m.value)).join(', ');
-  const scope = grant.scope === 'party' ? 'party' : grant.scope === 'foes' ? 'foes' : 'self';
+  const scope = grant.bySelf === true ? 'applied by you' : grant.scope === 'party' ? 'party' : grant.scope === 'foes' ? 'foes' : 'self';
   return `${statusName} (${scope}): ${changes}`;
 }
 

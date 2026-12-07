@@ -140,7 +140,7 @@ export const TALENT_MISTCALLER_CLEANSING_SPRING = mistcallerNode(T, {
   pick: true,
   requires: ['wellspring'],
   tags: ['heal'],
-  description: 'Wellspring also washes away one harmful status a turn from allies inside it. Pick this or Deep Spring.',
+  description: 'Wellspring also washes away 1 harmful status a turn from allies inside it. Pick this or Deep Spring.',
   grants: [{ kind: 'abilityMod', abilities: [SPRING], addZoneEffects: [{ kind: 'removeStatus', which: 'harmful', max: 1 }] }],
 });
 

@@ -27,9 +27,11 @@ import { checkInvariants, createRun, getEntity, getFloor, getMemory, moveEntity,
 import type { ActorEntity, AiActor, EntityId, RunState, SimEvent } from '../../src/sim';
 import { candidatesOf } from '../../src/sim/abilities/candidates';
 import { runCast } from '../../src/sim/abilities/cast';
+import { scaledEffect } from '../../src/sim/abilities/numbers';
 import { resolveAbility } from '../../src/sim/abilities/state';
 import { zonesOnFloor } from '../../src/sim/combat/zones';
 import { statValue } from '../../src/sim/stats/getStat';
+import { absorbShield } from '../../src/sim/stats/statuses';
 
 const WIDTH = 40;
 const wall = '#'.repeat(WIDTH);
@@ -132,16 +134,19 @@ describe('Wellspring tree abilities & upgrades (ETH-204)', () => {
     expect(statusOf(a1, 'status.renewing')?.potency).toBe(4);
     expect(statusOf(a2, 'status.renewing')?.potency).toBe(4);
 
-    // Font of Life triggers at 2 allies < 30% HP (or 3 < 50%), heals 10 + floor(wits * 0.5) = 16 at Wits 13, and refreshes Renewing.
+    // Font of Life triggers at 2 allies < 30% HP (or 3 < 50%), reaches allies across full sight (distance 6, and 8 with Keen-eyed), heals 16 at Wits 13, and refreshes Renewing.
+    moveEntity(state, a2.id, 'd1', { x: 8, y: 2 });
     hurt(state, a1, 25);
     hurt(state, a2, 25);
     expect(options(state, mis, ABILITY_MISTCALLER_FONT_OF_LIFE.id)).toHaveLength(1);
     const a1Before = a1.actor.hp;
+    const a2Before = a2.actor.hp;
     runCast(state, mis, ABILITIES.get(ABILITY_MISTCALLER_FONT_OF_LIFE.id), undefined, emit);
     expect(a1.actor.hp).toBe(Math.min(maxHp(state, a1), a1Before + 16));
+    expect(a2.actor.hp).toBe(Math.min(maxHp(state, a2), a2Before + 16));
   });
 
-  it('Wellspring places a ground zone, Deep Spring extends it to 16 turns, and Cleansing Spring removes 1 harmful status per turn', () => {
+  it('Wellspring places a ground zone, Deep Spring extends it to 16 turns, and Cleansing Spring integrates with scaledEffect and removes 1 harmful status per turn', () => {
     const { state, mis, allies, emit } = scene(1, 2);
     const ally = allies[0] as AiActor;
     hold(mis, { wellspring: 1, deep_spring: 1 });
@@ -158,6 +163,13 @@ describe('Wellspring tree abilities & upgrades (ETH-204)', () => {
     const s2 = scene(2, 2);
     const a2 = s2.allies[0] as AiActor;
     hold(s2.mis, { purify: 1, clear_water: 3, still_waters: 5, wellspring: 1, cleansing_spring: 1 });
+    const wsDef = ABILITIES.get(ABILITY_MISTCALLER_WELLSPRING.id);
+    const wsRes = resolveAbility(s2.state, s2.mis, wsDef);
+    const scaledZone = scaledEffect(s2.state, s2.mis, wsDef.effects[0] as never, 0, wsRes);
+    expect(scaledZone.kind === 'createZone' && scaledZone.effects).toEqual([
+      { kind: 'heal', amount: 2 },
+      { kind: 'removeStatus', which: 'harmful', max: 1 },
+    ]);
     hurt(s2.state, s2.mis, 70);
     hurt(s2.state, a2, 70);
     addStatus(a2, 'status.poisoned', 5);
@@ -223,14 +235,20 @@ describe('Pyre tree abilities & upgrades (ETH-204)', () => {
 
     hold(mis, { fireburst: 1, wildfire: 2, searing_brand: 1, lingering_embers: 2, terror_of_flame: 1, inferno: 1 });
 
-    // Wildfire rank 2: -4 cd, +1 radius -> radius 2, cooldown 10.
+    // Wildfire rank 2: -4 cd, +1 radius -> radius 2, cooldown 10. Respects mpLeft: 3 (needs >= 9 MP).
     expect(resolveAbility(state, mis, ABILITIES.get(ABILITY_MISTCALLER_FIREBURST.id))).toMatchObject({ radius: 2, cooldown: 10 });
+    mis.actor.mp = 8;
+    expect(options(state, mis, ABILITY_MISTCALLER_FIREBURST.id)).toHaveLength(0);
+    mis.actor.mp = 13;
     expect(options(state, mis, ABILITY_MISTCALLER_FIREBURST.id).length).toBeGreaterThan(0);
 
-    // Searing Brand only triggers when a foe is hitting an ally below 50% HP.
+    // Searing Brand only triggers when a foe is hitting an ally below 50% HP and Fear would land (skips Resolved foes even when not Burning).
     expect(options(state, mis, ABILITY_MISTCALLER_SEARING_BRAND.id)).toHaveLength(0);
     hurt(state, ally, 40);
     expect(options(state, mis, ABILITY_MISTCALLER_SEARING_BRAND.id).map((c) => c.primary?.id)).toContain(f1.id);
+    addStatus(f1, 'status.resolved', 6);
+    expect(options(state, mis, ABILITY_MISTCALLER_SEARING_BRAND.id).map((c) => c.primary?.id)).not.toContain(f1.id);
+    if (f1.stats !== undefined) f1.stats.statuses = [];
 
     // Scoped turnsStatuses check: Lingering Embers (+2) lengthens Burning (2+2=4) without touching Feared; Terror of Flame (+1) lengthens Feared (3+1=4) without touching Burning.
     runCast(state, mis, ABILITIES.get(ABILITY_MISTCALLER_SEARING_BRAND.id), f1, emit);
@@ -248,11 +266,21 @@ describe('Pyre tree abilities & upgrades (ETH-204)', () => {
 });
 
 describe('Undertow tree abilities & upgrades (ETH-204)', () => {
-  it('Grasping Tide + Undertow Pull + Drowning Grip roots and chills when no foe is adjacent', () => {
+  it('Grasping Tide + Undertow Pull + Drowning Grip respects Root immunity, MP reserve, and adjacent foes', () => {
     const { state, mis, emit } = scene(5, 1);
     const f1 = foe(state, 5, 2, 'monster.bone_gnawer');
     hold(mis, { grasping_tide: 1, undertow_pull: 2, drowning_grip: 1 });
     expect(options(state, mis, ABILITY_MISTCALLER_GRASPING_TIDE.id)).toHaveLength(1);
+
+    // Sure-footed (Root-immune) skips Grasping Tide even with Drowning Grip adding Chilled.
+    addStatus(f1, 'status.sure_footed', 5);
+    expect(options(state, mis, ABILITY_MISTCALLER_GRASPING_TIDE.id)).toHaveLength(0);
+    if (f1.stats !== undefined) f1.stats.statuses = [];
+
+    // Keeps 3 MP reserve for Spring Rain (3 MP cost + 3 reserve = 6 MP needed).
+    mis.actor.mp = 5;
+    expect(options(state, mis, ABILITY_MISTCALLER_GRASPING_TIDE.id)).toHaveLength(0);
+    mis.actor.mp = 13;
 
     // Undertow Pull (+2 turns) is scoped to status.rooted so Drowning Grip's status.chilled stays at 3 turns.
     runCast(state, mis, ABILITIES.get(ABILITY_MISTCALLER_GRASPING_TIDE.id), f1, emit);
@@ -265,24 +293,35 @@ describe('Undertow tree abilities & upgrades (ETH-204)', () => {
     expect(options(state, mis, ABILITY_MISTCALLER_GRASPING_TIDE.id)).toHaveLength(0);
   });
 
-  it('Water Shield + Bracing Cold + Stillwater + Shield of Ice grants Ward and Fortified', () => {
-    const { state, mis, allies, emit } = scene(6, 2);
-    const ally = allies[0] as AiActor;
+  it('Water Shield + Bracing Cold + Stillwater + Shield of Ice grants +1 armor only while Mistcaller Ward holds', () => {
+    const { state, mis, allies, emit } = scene(6, 3);
+    const [ally, other] = allies as [AiActor, AiActor];
     hold(mis, { water_shield: 1, bracing_cold: 2, stillwater: 3, shield_of_ice: 1 });
     expect(resolveAbility(state, mis, ABILITIES.get(ABILITY_MISTCALLER_WATER_SHIELD.id))).toMatchObject({ cooldown: 12, effectAmountAdd: 4 });
 
     hurt(state, ally, 50);
     expect(options(state, mis, ABILITY_MISTCALLER_WATER_SHIELD.id)).toHaveLength(0);
-    foe(state, 4, 2);
+    foe(state, 3, 3);
     expect(options(state, mis, ABILITY_MISTCALLER_WATER_SHIELD.id)).toHaveLength(1);
 
+    const baseArmor = statValue(state, ally, 'armor');
     runCast(state, mis, ABILITIES.get(ABILITY_MISTCALLER_WATER_SHIELD.id), ally, emit);
-    // Ward: 4 + floor(13/3) + 4 = 12 shield; Shield of Ice adds Fortified (+1 armor).
+    // Ward: 4 + floor(13/3) + 4 = 12 shield; Shield of Ice adds +1 armor while this Ward holds.
     expect(statusOf(ally, 'status.warded')).toMatchObject({ remaining: 8, shield: 12 });
-    expect(statusOf(ally, 'status.fortified')).toMatchObject({ remaining: 8, potency: 1 });
+    expect(statValue(state, ally, 'armor')).toBe(baseArmor + 1);
+
+    // Breaking the Ward removes the +1 armor immediately.
+    expect(absorbShield(ally, 12, emit, 'monster.bone_gnawer')).toBe(12);
+    expect(statusOf(ally, 'status.warded')).toBeUndefined();
+    expect(statValue(state, ally, 'armor')).toBe(baseArmor);
+
+    // A Ward applied by another party member does NOT gain Mistcaller's Shield of Ice armor.
+    const otherBaseArmor = statValue(state, other, 'armor');
+    other.stats?.statuses.push({ status: 'status.warded', remaining: 5, potency: 1, shield: 5, by: { id: other.id, def: other.def } });
+    expect(statValue(state, other, 'armor')).toBe(otherBaseArmor);
   });
 
-  it('Chill Mist + Spreading Mist and Riptide push back and chill crowds', () => {
+  it('Chill Mist + Spreading Mist (with mpLeft reserve) and Riptide push back and chill crowds', () => {
     const { state, mis, emit } = scene(7, 1);
     mis.pos = { x: 2, y: 3 };
     const f1 = foe(state, 5, 3, 'monster.bone_gnawer');
@@ -303,6 +342,9 @@ describe('Undertow tree abilities & upgrades (ETH-204)', () => {
     });
 
     expect(resolveAbility(state, mis, ABILITIES.get(ABILITY_MISTCALLER_CHILL_MIST.id))).toMatchObject({ radius: 2, effectTurnsAdd: 2 });
+    mis.actor.mp = 7;
+    expect(options(state, mis, ABILITY_MISTCALLER_CHILL_MIST.id)).toHaveLength(0);
+    mis.actor.mp = 13;
     expect(options(state, mis, ABILITY_MISTCALLER_CHILL_MIST.id).length).toBeGreaterThan(0);
 
     // Riptide triggers at 3+ foes within 3 tiles, pushes them back 2 tiles, and chills for 4 turns.

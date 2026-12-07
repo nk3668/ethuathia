@@ -147,12 +147,14 @@ export const TALENT_MISTCALLER_SHIELD_OF_ICE = mistcallerNode(T, {
   pick: true,
   requires: ['water_shield'],
   tags: ['buff'],
-  description: 'Water Shield also grants Fortified (+1 armor) while it lasts. Pick this or Drowning Grip.',
+  description: 'Water Shield also grants +1 armor while your Ward lasts. Pick this or Drowning Grip.',
   grants: [
     {
-      kind: 'abilityMod',
-      abilities: [SHIELD],
-      addEffects: [{ effect: { kind: 'applyStatus', status: 'status.fortified', turns: 8, potency: 1, to: 'other' } }],
+      kind: 'statusMod',
+      status: 'status.warded',
+      scope: 'party',
+      bySelf: true,
+      modifiers: [{ stat: 'armor', op: 'add', value: 1 }],
     },
   ],
 });

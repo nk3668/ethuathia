@@ -3,7 +3,7 @@
  */
 import { CLASSES, MASTERY_OVERFLOW_HP, TALENT_OUTRIDER_TRAILWISE, TALENTS, talentBuildProblems } from '../../content';
 import { visibleEnemies } from '../combat/rules';
-import type { ActorEntity } from '../state';
+import type { ActorEntity, EntityId } from '../state';
 import { registerInvariant } from '../invariants';
 import type { BundleSource, StatProvider } from './types';
 
@@ -15,7 +15,10 @@ import type { BundleSource, StatProvider } from './types';
 export const SOURCE_TALENTS: BundleSource = {
   id: 'stats.talents',
   visit(state, entity, visit) {
-    const hasStatus = (status: string) => entity.stats?.statuses.some((s) => s.status === status) === true;
+    const hasStatus = (status: string, fromId?: EntityId) =>
+      entity.stats?.statuses.some(
+        (s) => s.status === status && (fromId === undefined || (s.by === undefined ? entity.id === fromId : s.by.id === fromId)),
+      ) === true;
     const isParty = entity.actor?.faction === 'party';
     const isFoe = entity.actor !== undefined && entity.actor.faction !== 'party' && entity.actor.faction !== 'neutral';
 
@@ -27,7 +30,7 @@ export const SOURCE_TALENTS: BundleSource = {
         for (const grant of def.grants) {
           if (grant.kind === 'bundle' && (grant.scope ?? 'self') === 'self') {
             for (let r = 0; r < rank; r++) visit(grant.bundle, def.id, 1);
-          } else if (grant.kind === 'statusMod' && grant.scope === 'self' && hasStatus(grant.status)) {
+          } else if (grant.kind === 'statusMod' && grant.scope === 'self' && hasStatus(grant.status, grant.bySelf === true ? entity.id : undefined)) {
             for (let r = 0; r < rank; r++) visit({ modifiers: grant.modifiers }, def.id, 1);
           }
         }
@@ -49,7 +52,7 @@ export const SOURCE_TALENTS: BundleSource = {
             }
           } else if (grant.kind === 'statusMod') {
             const scopeMatches = (grant.scope === 'party' && isParty) || (grant.scope === 'foes' && isFoe);
-            if (scopeMatches && hasStatus(grant.status)) {
+            if (scopeMatches && hasStatus(grant.status, grant.bySelf === true ? ally.id : undefined)) {
               for (let r = 0; r < rank; r++) visit({ modifiers: grant.modifiers }, def.id, 1);
             }
           }

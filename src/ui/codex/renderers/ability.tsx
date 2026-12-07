@@ -62,7 +62,9 @@ export default defineCodexRenderer({
       : [{ label: 'Fires', value: TRIGGER_TEXT[def.trigger], hint: 'A triggered ability is never chosen: it fires by itself, once off cooldown. It does nothing while its holder is Silenced (cannot use abilities) or Stunned.', key: true }]),
     { label: 'Cost', value: costText(def), hint: 'Cooldowns count the user’s own turns. MP comes back slowly, faster while resting.', key: true },
     ...(def.range === undefined ? [] : [{ label: 'Range', value: def.range === 'weapon' ? 'The wielded weapon’s' : `${def.range} tiles`, hint: 'Tiles away, diagonals count one.' }]),
-    ...(def.radius === undefined ? [] : [{ label: 'Radius', value: `${def.radius} tiles`, hint: 'How far around the user or target it reaches.' }]),
+    ...(def.radius === undefined
+      ? []
+      : [{ label: 'Radius', value: def.radius === 'sight' ? 'Everyone in sight' : `${def.radius} tiles`, hint: 'How far around the user or target it reaches.' }]),
     ...(def.strike === undefined ? [] : [{ label: 'Weapon blow', value: strikeText(def.strike), hint: 'Hits and misses like an ordinary attack, then the effects follow.', key: true }]),
     ...(def.effects.length === 0 ? [] : [{ label: 'Effects', value: def.effects.map(entryText).join('; '), hint: 'In the order they happen.', key: true }]),
     ...(def.intercept === undefined ? [] : [{ label: 'Saves', value: `Leaves ${def.trigger === 'selfWouldFall' ? 'the holder' : 'the ally'} at ${def.intercept.leaveAt} HP`, hint: 'The blow is cut down so they stay on their feet.' }]),

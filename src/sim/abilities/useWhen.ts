@@ -4,7 +4,7 @@
  * for the AI trace ("3 targets are below 70% HP"). Nothing here changes the state.
  */
 import { STATUSES } from '../../content';
-import type { AbilityDef, AbilityEffect, Clause } from '../../content';
+import type { AbilityDef, Clause } from '../../content';
 import type { DecisionCache } from '../ai/types';
 import { enemyHits, enemyKind, isHittingAlly } from '../combat/focus';
 import { visibleAllies } from '../combat/roles';
@@ -41,13 +41,15 @@ export function statusWouldLand(target: Entity, status: string): boolean {
   return !(STATUSES.get(status).blockedBy ?? []).some((b) => has(target, b));
 }
 
-function landing(def: AbilityDef, target: Entity, extra: readonly AbilityEffect[] = [], primary?: Entity): boolean {
+function landing(def: AbilityDef, target: Entity, res?: ResolvedAbility, primary?: Entity): boolean {
+  const extra = res?.extraEffects ?? [];
+  const extraZone = res?.extraZoneEffects ?? [];
   return [...def.effects, ...extra].some(
     (e) =>
       !(e.splashOnly === true && target.id === primary?.id) &&
       ((e.effect.kind === 'applyStatus' && e.effect.to !== 'self' && statusWouldLand(target, e.effect.status)) ||
         (e.effect.kind === 'createZone' &&
-          e.effect.effects.some((z) => z.kind === 'applyStatus' && statusWouldLand(target, z.status)))),
+          [...e.effect.effects, ...extraZone].some((z) => z.kind === 'applyStatus' && statusWouldLand(target, z.status)))),
   );
 }
 
@@ -93,7 +95,11 @@ export function judgeClause(ctx: UseCtx, c: Clause): Judged {
     case 'lacksStatus':
       return of((e) => !has(e, c.status), c.atLeast, `without ${STATUSES.has(c.status) ? STATUSES.get(c.status).name : c.status}`);
     case 'statusWouldLand':
-      return of((e) => landing(def, e, res.extraEffects, ctx.primary), c.atLeast, 'not yet affected');
+      return of(
+        (e) => (c.status !== undefined ? statusWouldLand(e, c.status) : landing(def, e, res, ctx.primary)),
+        c.atLeast,
+        c.status !== undefined ? `open to ${STATUSES.has(c.status) ? STATUSES.get(c.status).name : c.status}` : 'not yet affected',
+      );
     case 'isCaster':
       return of((e) => enemyKind(e).caster, c.atLeast, 'casters');
     case 'isSelf':

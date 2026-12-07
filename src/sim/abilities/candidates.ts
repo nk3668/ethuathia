@@ -55,26 +55,29 @@ interface ZonePolarity {
   harmful: boolean;
 }
 
-function zonePolarityOf(def: AbilityDef): ZonePolarity {
+function zonePolarityOf(def: AbilityDef, res?: ResolvedAbility): ZonePolarity {
   let hasZone = false;
   let affectsBoth = false;
   let helpful = false;
   let harmful = false;
+  const extra = res?.extraZoneEffects ?? [];
   for (const entry of def.effects) {
     if (entry.effect.kind !== 'createZone') continue;
     hasZone = true;
     if (entry.effect.affects === 'both') affectsBoth = true;
-    const pol = zoneEffectsPolarity(entry.effect.effects);
+    const pol = zoneEffectsPolarity(extra.length > 0 ? [...entry.effect.effects, ...extra] : entry.effect.effects);
     if (pol.helpful) helpful = true;
     if (pol.harmful) harmful = true;
   }
   return { hasZone, affectsBoth, helpful, harmful };
 }
 
-function harmfulToCaster(actor: ActorEntity, def: AbilityDef): boolean {
+function harmfulToCaster(actor: ActorEntity, def: AbilityDef, res?: ResolvedAbility): boolean {
+  const extra = res?.extraZoneEffects ?? [];
   for (const entry of def.effects) {
     if (entry.effect.kind !== 'createZone') continue;
-    if (zoneHarmfulFor({ faction: actor.actor.faction, affects: entry.effect.affects, effects: entry.effect.effects }, actor)) {
+    const effects = extra.length > 0 ? [...entry.effect.effects, ...extra] : entry.effect.effects;
+    if (zoneHarmfulFor({ faction: actor.actor.faction, affects: entry.effect.affects, effects }, actor)) {
       return true;
     }
   }
@@ -103,7 +106,7 @@ export function powerOf(ctx: AiCtx, def: AbilityDef, affected: readonly ActorEnt
   const resolved = res ?? resolveAbility(state, actor, def);
   const measure = measuredTag(def, tag);
   if (measure !== 'heal' && measure !== 'damage') {
-    const zpol = zonePolarityOf(def);
+    const zpol = zonePolarityOf(def, resolved);
     if (!zpol.affectsBoth) return affected.length;
     if (measure === 'buff') return affected.filter((m) => m.actor.faction === actor.actor.faction).length;
     if (measure === 'control' || measure === 'debuff') return affected.filter((m) => isHostile(actor, m)).length;
@@ -164,7 +167,7 @@ export function candidatesOf(ctx: AiCtx, tag?: AbilityTag, scope?: Entity): Cand
       const pool = tileActorPool(state, actor, def, cache);
       if (pool.length === 0 || (scope !== undefined && !pool.some((m) => m.id === scope.id))) continue;
 
-      const zpol = zonePolarityOf(def);
+      const zpol = zonePolarityOf(def, res);
       const harmfulBothOnly = zpol.affectsBoth && zpol.harmful && !zpol.helpful;
       const helpfulBothOnly = zpol.affectsBoth && zpol.helpful && !zpol.harmful;
       const filterIntended = (list: readonly ActorEntity[]): ActorEntity[] =>
@@ -241,7 +244,7 @@ export function pickTarget(ctx: AiCtx, def: AbilityDef, list: Candidate[]): Cand
   if (list.length === 1) return first;
   if (first.pos !== undefined) {
     const { actor } = ctx;
-    const avoidsFriendlyFire = harmfulToCaster(actor, def);
+    const avoidsFriendlyFire = harmfulToCaster(actor, def, first.res);
     const friendlyHits = (c: Candidate): number =>
       avoidsFriendlyFire ? c.affected.filter((m) => m.actor.faction === actor.actor.faction).length : 0;
     const relevantCount = (c: Candidate): number =>

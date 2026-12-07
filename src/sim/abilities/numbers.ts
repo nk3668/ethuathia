@@ -33,11 +33,13 @@ export function scaledEffect(state: RunState, caster: ActorEntity, entry: Abilit
   const potencyAdd = res?.statusPotencyAdd ?? 0;
   const forStatus = (id: string): number => potencyAdd + (res?.statusPotencyFor[id] ?? 0);
   const turnsForStatus = (id: string): number => turnsAdd + (res?.statusTurnsFor[id] ?? 0);
+  const extraZone = res?.extraZoneEffects ?? [];
   const hasResMods =
     amtAdd !== 0 ||
     amtPct !== 0 ||
     turnsAdd !== 0 ||
     potencyAdd !== 0 ||
+    extraZone.length > 0 ||
     Object.keys(res?.statusPotencyFor ?? {}).length > 0 ||
     Object.keys(res?.statusTurnsFor ?? {}).length > 0;
 
@@ -47,8 +49,9 @@ export function scaledEffect(state: RunState, caster: ActorEntity, entry: Abilit
     const out: Record<string, unknown> = { ...effect };
     const baseTurns = into === 'turns' ? scaledInto : effect.turns;
     out.turns = Math.max(1, baseTurns + turnsAdd);
+    const allEffects = extraZone.length > 0 ? [...effect.effects, ...extraZone] : effect.effects;
     if (hasResMods) {
-      out.effects = effect.effects.map((sub) => {
+      out.effects = allEffects.map((sub) => {
         const copy: Record<string, unknown> = { ...sub };
         if ('amount' in sub) {
           copy.amount = Math.max(1, Math.round((sub.amount + amtAdd) * (1 + amtPct / 100)));

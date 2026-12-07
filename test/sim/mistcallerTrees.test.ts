@@ -11,6 +11,7 @@ import {
   TALENTS,
   TALENT_MISTCALLER_CLEANSING_SPRING,
   TALENT_MISTCALLER_LINGERING_EMBERS,
+  TALENT_MISTCALLER_SHIELD_OF_ICE,
   TALENT_MISTCALLER_TERROR_OF_FLAME,
   TALENT_TREES,
   TREE_MISTCALLER_PYRE,
@@ -29,7 +30,8 @@ import {
 } from '../../src/content';
 import type { TalentDef } from '../../src/content';
 import { Rng } from '../../src/core';
-import { checkGame } from '../../src/sim';
+import { checkGame, checkInvariants, createRun, getEntity, statValue } from '../../src/sim';
+import type { ActorEntity, EntityId } from '../../src/sim';
 import { grantText } from '../../src/ui/codex/renderers/talent';
 import { reachabilityProblems } from '../../tools/content-reachability';
 
@@ -127,11 +129,92 @@ describe('Mistcaller talent trees & content (ETH-204)', () => {
     ]);
   });
 
-  it('renders Codex grantText cleanly for turnsStatuses and addZoneEffects', () => {
-    expect(grantText(TALENT_MISTCALLER_LINGERING_EMBERS.grants[0] as never)).toContain('Burning duration +1 turns');
-    expect(grantText(TALENT_MISTCALLER_TERROR_OF_FLAME.grants[0] as never)).toContain('Feared duration +1 turns');
+  it('renders Codex grantText cleanly for turnsStatuses, addZoneEffects, and Shield of Ice bySelf', () => {
+    expect(grantText(TALENT_MISTCALLER_LINGERING_EMBERS.grants[0] as never)).toContain('Burning duration +1 turn');
+    expect(grantText(TALENT_MISTCALLER_TERROR_OF_FLAME.grants[0] as never)).toContain('Feared duration +1 turn');
     expect(grantText(TALENT_MISTCALLER_CLEANSING_SPRING.grants[0] as never)).toContain(
       `${ABILITY_MISTCALLER_WELLSPRING.name}: Zone also washes away one harmful status`,
     );
+    expect(grantText(TALENT_MISTCALLER_SHIELD_OF_ICE.grants[0] as never)).toBe('Warded (applied by you): Armor +1');
+  });
+
+  it('grants all 12 tree abilities and applies all 7 passives directly through createRun', () => {
+    const T = (k: string) => `talent.mistcaller_${k}`;
+    const wellspring = {
+      [T('purify')]: 1,
+      [T('clear_water')]: 3,
+      [T('still_waters')]: 5,
+      [T('tide_of_renewal')]: 1,
+      [T('rising_tide')]: 2,
+      [T('gentle_current')]: 2,
+      [T('wellspring')]: 1,
+      [T('serenity')]: 3,
+      [T('cleansing_spring')]: 1,
+      [T('overflowing')]: 3,
+      [T('lasting_rain')]: 2,
+      [T('font_of_life')]: 1,
+    };
+    const pyre = {
+      [T('kindle')]: 1,
+      [T('ember_focus')]: 3,
+      [T('stoked')]: 3,
+      [T('fireburst')]: 1,
+      [T('wildfire')]: 2,
+      [T('kindled_will')]: 3,
+      [T('searing_brand')]: 1,
+      [T('ashen_skin')]: 5,
+      [T('fuel_the_blaze')]: 1,
+      [T('lingering_embers')]: 2,
+      [T('terror_of_flame')]: 2,
+      [T('inferno')]: 1,
+    };
+    const undertow = {
+      [T('grasping_tide')]: 1,
+      [T('riverborn')]: 3,
+      [T('undertow_pull')]: 2,
+      [T('water_shield')]: 1,
+      [T('bracing_cold')]: 2,
+      [T('tidecaller')]: 3,
+      [T('chill_mist')]: 1,
+      [T('cold_blood')]: 5,
+      [T('drowning_grip')]: 1,
+      [T('spreading_mist')]: 2,
+      [T('stillwater')]: 3,
+      [T('riptide')]: 1,
+    };
+    const ROOM = ['#########', '#@......#', '#########'];
+    const baseState = createRun({ party: [{ name: 'Base', classId: 'class.mistcaller', raceId: 'race.human' }], floorText: ROOM, depth: 1, monsters: false }, 1);
+    const baseHero = getEntity(baseState, baseState.party[0] as EntityId) as ActorEntity;
+    const baseMp = statValue(baseState, baseHero, 'mp');
+    const baseHp = statValue(baseState, baseHero, 'hp');
+    const baseEva = statValue(baseState, baseHero, 'evasion');
+    const baseRes = statValue(baseState, baseHero, 'statusResist');
+
+    const state = createRun(
+      {
+        party: [
+          { name: 'Well', classId: 'class.mistcaller', raceId: 'race.human', talents: wellspring },
+          { name: 'Pyre', classId: 'class.mistcaller', raceId: 'race.human', talents: pyre },
+          { name: 'Under', classId: 'class.mistcaller', raceId: 'race.human', talents: undertow },
+        ],
+        floorText: ROOM,
+        depth: 1,
+        monsters: false,
+      },
+      1,
+    );
+    expect(checkInvariants(state)).toEqual([]);
+    const [w, p, u] = state.party.map((id) => getEntity(state, id as EntityId) as ActorEntity) as [ActorEntity, ActorEntity, ActorEntity];
+    expect(w.adventurer?.abilities).toEqual(['ability.spring_rain', 'ability.ember_bolt', 'ability.purify', 'ability.tide_of_renewal', 'ability.wellspring', 'ability.font_of_life']);
+    expect(p.adventurer?.abilities).toEqual(['ability.spring_rain', 'ability.ember_bolt', 'ability.kindle', 'ability.fireburst', 'ability.searing_brand', 'ability.inferno']);
+    expect(u.adventurer?.abilities).toEqual(['ability.spring_rain', 'ability.ember_bolt', 'ability.grasping_tide', 'ability.water_shield', 'ability.chill_mist', 'ability.riptide']);
+    // 7 passives across the three builds: Still Waters (+10 MP), Serenity (+15% res), Kindled Will (+15% res), Ashen Skin (+10 HP), Riverborn (+3 eva), Tidecaller (+15% res), Cold Blood (+10 HP).
+    expect(statValue(state, w, 'mp')).toBe(baseMp + 10);
+    expect(statValue(state, w, 'statusResist')).toBe(baseRes + 15);
+    expect(statValue(state, p, 'statusResist')).toBe(baseRes + 15);
+    expect(statValue(state, p, 'hp')).toBe(baseHp + 10);
+    expect(statValue(state, u, 'evasion')).toBe(baseEva + 3);
+    expect(statValue(state, u, 'statusResist')).toBe(baseRes + 15);
+    expect(statValue(state, u, 'hp')).toBe(baseHp + 10);
   });
 });

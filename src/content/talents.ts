@@ -99,6 +99,8 @@ export interface StatusModGrant {
   readonly kind: 'statusMod';
   readonly status: string;
   readonly scope: 'self' | 'party' | 'foes';
+  /** When true, only matches status instances applied by the talent holder (ETH-204, Shield of Ice). */
+  readonly bySelf?: true;
   readonly modifiers: readonly Modifier[];
 }
 
@@ -270,6 +272,7 @@ const talentGrantSchema: z.ZodType<TalentGrant> = z
       kind: z.literal('statusMod'),
       status: idSchema('status'),
       scope: z.enum(['self', 'party', 'foes']),
+      bySelf: z.literal(true).optional(),
       modifiers: z.array(modifierSchema).min(1, 'must modify at least one stat'),
     }),
     z.strictObject({
