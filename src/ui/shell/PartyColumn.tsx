@@ -10,6 +10,7 @@ import { useProfileStore } from '../stores/profileStore';
 import { useSimStore } from '../stores/simStore';
 import { useUiStore } from '../stores/uiStore';
 import styles from './PartyColumn.module.css';
+import { PartyAbilities } from './PartyAbilities';
 import { Pack } from './PartyPack';
 import { AttributeChips, LevelBadge, StatusBadges, XpBar } from './PartyStats';
 import { intentView } from '../tactics/intentText';
@@ -142,7 +143,7 @@ function PossessButton({ id, name, possessed }: { id: EntityId; name: string; po
           <br />
           {possessed
             ? 'Hand them back to the AI, which decides their next turn.'
-            : 'Play them yourself: the run waits for your command at each of their turns. Move or attack with WASD (Q/E/Z/C diagonals), the arrows or the numpad; G picks up, > and < take the stairs, F drinks from a fountain underfoot, V consumes a nearby corpse, . or X waits.'}
+            : 'Play them yourself: the run waits for your command at each of their turns. Move or attack with WASD (Q/E/Z/C diagonals), the arrows or the numpad; Shift+1–9 or M casts abilities, R shoots, T throws, G picks up, > and < take the stairs, F drinks from a fountain underfoot, V consumes a nearby corpse, . or X waits. Press ? for all keys.'}
           {keys.hint && (
             <>
               <br />
@@ -246,6 +247,7 @@ function PartyCard({ id, slot, compact }: PartyCardProps) {
       {member.alive && <XpBar id={id} name={member.name} />}
       {member.alive && <AttributeChips id={id} />}
       {member.alive && <StatusBadges id={id} />}
+      {member.alive && <PartyAbilities id={id} name={member.name} possessed={member.possessed} />}
       {member.alive && selected && <Pack id={id} possessed={member.possessed} />}
       {member.alive && <PossessButton id={id} name={member.name} possessed={member.possessed} />}
       {member.alive ? (

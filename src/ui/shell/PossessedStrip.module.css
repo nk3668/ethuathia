@@ -1,0 +1,28 @@
+.strip {
+  position: absolute;
+  left: var(--space-2);
+  right: var(--space-2);
+  bottom: calc(var(--space-2) + 34px);
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  background: var(--bg-raised);
+  border: var(--border-width) solid var(--accent);
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-overlay);
+  font-size: var(--font-size-label);
+}
+
+.who {
+  font-weight: var(--font-weight-heading);
+  color: var(--accent);
+  margin-inline-end: var(--space-1);
+}
+
+.action {
+  padding: 2px var(--space-2);
+  font-size: var(--font-size-label);
+}

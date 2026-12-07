@@ -1,8 +1,10 @@
 import { MapCanvas } from '../map/MapCanvas';
 import { MapControls } from '../map/MapControls';
 import styles from './MapArea.module.css';
+import { PossessedStrip } from './PossessedStrip';
 import { RunOverBanner } from './RunSummary';
 import { SimErrorBanner } from './SimErrorBanner';
+import { TargetingHud } from './TargetingHud';
 
 /**
  * The map region: the canvas map in the `map-canvas` slot and the follow / whole-floor camera
@@ -15,6 +17,8 @@ export function MapArea() {
       <div className={styles.canvas} data-slot="map-canvas">
         <MapCanvas />
       </div>
+      <TargetingHud />
+      <PossessedStrip />
       <div className={styles.controls} data-slot="map-controls">
         <MapControls />
       </div>

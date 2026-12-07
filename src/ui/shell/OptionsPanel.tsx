@@ -1,3 +1,4 @@
+import { CONTROL_GROUPS } from '../input/keymap';
 import { useProfileStore } from '../stores/profileStore';
 import { useUiStore } from '../stores/uiStore';
 import styles from './OptionsPanel.module.css';
@@ -49,6 +50,25 @@ export function OptionsPanel() {
             </label>
           ))
         )}
+      </fieldset>
+      <fieldset className={styles.group}>
+        <legend className={styles.legend}>Controls</legend>
+        <p className={styles.hint}>Keyboard shortcuts during a run (also shown with ?).</p>
+        {CONTROL_GROUPS.map((group) => (
+          <div key={group.title} className={styles.controlGroup}>
+            <h4 className={styles.controlGroupTitle}>{group.title}</h4>
+            <dl className={styles.controlsList}>
+              {group.entries.map((entry) => (
+                <div key={entry.keys} className={styles.controlRow}>
+                  <dt>
+                    <kbd className={styles.kbd}>{entry.keys}</kbd>
+                  </dt>
+                  <dd className={styles.controlLabel}>{entry.label}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        ))}
       </fieldset>
     </div>
   );

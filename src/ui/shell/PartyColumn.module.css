@@ -263,3 +263,10 @@
   padding: 0 var(--space-1);
   font-size: var(--font-size-label);
 }
+
+.packActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}

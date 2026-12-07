@@ -25,6 +25,16 @@ export type KeyAction =
   | { type: 'cycleSelection'; step: 1 | -1 }
   /** Possess the selected adventurer, or release the possessed one (ETH-066). */
   | { type: 'togglePossession' }
+  /** Cast the active ability at 0-based slot `slot` on the possessed adventurer (ETH-206). */
+  | { type: 'castSlot'; slot: number }
+  /** Open the ability palette for the possessed adventurer (ETH-206). */
+  | { type: 'openAbilityPalette' }
+  /** Start targeting a shot with the possessed adventurer's wielded ranged weapon (ETH-206). */
+  | { type: 'startShoot' }
+  /** Start targeting a thrown flask from the possessed adventurer's pack (ETH-206). */
+  | { type: 'startThrow' }
+  /** Open or close the keyboard shortcuts modal (ETH-206). */
+  | { type: 'toggleHelp' }
   /**
    * What the possessed adventurer does (ETH-066): any sim action, sent as a `playerAction`.
    * Movement keys send `bump`, which attacks, opens or swaps when that is what stepping means. A
@@ -109,21 +119,80 @@ export const POSSESSED_KEYS: readonly KeyBinding[] = [
   actKey('KeyG', 'G', { id: 'pickup' }),
   actKey('KeyF', 'F', { id: 'drink' }),
   actKey('KeyV', 'V', { id: 'consumeCorpse' }),
+  ...Array.from({ length: 9 }, (_, i) => ({
+    code: `Digit${i + 1}`,
+    label: `Shift+${i + 1}`,
+    action: { type: 'castSlot' as const, slot: i },
+    shift: true,
+    when: 'possessed' as const,
+  })),
+  { code: 'KeyM', label: 'M', action: { type: 'openAbilityPalette' }, shift: false, when: 'possessed' },
+  { code: 'KeyR', label: 'R', action: { type: 'startShoot' }, shift: false, when: 'possessed' },
+  { code: 'KeyT', label: 'T', action: { type: 'startThrow' }, shift: false, when: 'possessed' },
 ];
 
 export const KEYMAP: readonly KeyBinding[] = [
   { code: 'Space', label: 'Space', action: { type: 'togglePause' } },
-  { code: 'Digit1', label: '1', action: { type: 'setSpeed', speed: 1 } },
-  { code: 'Digit2', label: '2', action: { type: 'setSpeed', speed: 2 } },
-  { code: 'Digit3', label: '3', action: { type: 'setSpeed', speed: 4 } },
-  { code: 'Digit4', label: '4', action: { type: 'setSpeed', speed: 8 } },
-  { code: 'Digit5', label: '5', action: { type: 'setSpeed', speed: 'max' } },
+  { code: 'Digit1', label: '1', action: { type: 'setSpeed', speed: 1 }, shift: false },
+  { code: 'Digit2', label: '2', action: { type: 'setSpeed', speed: 2 }, shift: false },
+  { code: 'Digit3', label: '3', action: { type: 'setSpeed', speed: 4 }, shift: false },
+  { code: 'Digit4', label: '4', action: { type: 'setSpeed', speed: 8 }, shift: false },
+  { code: 'Digit5', label: '5', action: { type: 'setSpeed', speed: 'max' }, shift: false },
   { code: 'KeyQ', label: 'Q', action: { type: 'cycleSelection', step: -1 }, when: 'unpossessed' },
   { code: 'KeyE', label: 'E', action: { type: 'cycleSelection', step: 1 }, when: 'unpossessed' },
   { code: 'BracketLeft', label: '[', action: { type: 'cycleSelection', step: -1 } },
   { code: 'BracketRight', label: ']', action: { type: 'cycleSelection', step: 1 } },
   { code: 'KeyP', label: 'P', action: { type: 'togglePossession' } },
+  { code: 'Slash', label: '?', action: { type: 'toggleHelp' }, shift: true, when: 'always' },
   ...POSSESSED_KEYS,
+];
+
+export interface ControlEntry {
+  readonly keys: string;
+  readonly label: string;
+}
+
+export interface ControlGroup {
+  readonly title: string;
+  readonly entries: readonly ControlEntry[];
+}
+
+/** Single source of truth for the Options Controls list and the `?` Keyboard Shortcuts modal (ETH-206). */
+export const CONTROL_GROUPS: readonly ControlGroup[] = [
+  {
+    title: 'General',
+    entries: [
+      { keys: 'Space', label: 'Pause or resume the run' },
+      { keys: '1 – 5', label: 'Set speed (1×, 2×, 4×, 8×, max)' },
+      { keys: 'Q / E or [ / ]', label: 'Cycle living adventurers (unpossessed); [ / ] always cycle' },
+      { keys: 'P', label: 'Possess selected adventurer, or release them' },
+      { keys: '?', label: 'Open or close keyboard shortcuts' },
+    ],
+  },
+  {
+    title: 'While possessed',
+    entries: [
+      { keys: 'WASD / QEZC / Arrows / Numpad', label: 'Move, bump-attack, open door or swap with an ally' },
+      { keys: '. / X / Numpad 5', label: 'Wait one turn' },
+      { keys: 'G', label: 'Pick up item underfoot' },
+      { keys: '> / <', label: 'Take stairs down or up' },
+      { keys: 'F', label: 'Drink from fountain underfoot' },
+      { keys: 'V', label: 'Consume a nearby corpse (Briarfolk)' },
+      { keys: 'Shift+1 – Shift+9', label: 'Cast or aim active ability slot 1–9' },
+      { keys: 'M', label: 'Open ability palette' },
+      { keys: 'R', label: 'Aim and shoot wielded ranged weapon' },
+      { keys: 'T', label: 'Aim and throw a flask from the pack' },
+    ],
+  },
+  {
+    title: 'While targeting',
+    entries: [
+      { keys: 'WASD / QEZC / Arrows / Numpad / Hover', label: 'Move targeting cursor' },
+      { keys: '[ / ]', label: 'Cycle valid targets' },
+      { keys: 'Enter / Click / Action key again', label: 'Confirm and perform action' },
+      { keys: 'Esc / Right-click', label: 'Cancel targeting' },
+    ],
+  },
 ];
 
 function sameAction(a: KeyAction, b: KeyAction): boolean {
@@ -136,6 +205,16 @@ function sameAction(a: KeyAction, b: KeyAction): boolean {
       return b.type === 'cycleSelection' && a.step === b.step;
     case 'togglePossession':
       return b.type === 'togglePossession';
+    case 'castSlot':
+      return b.type === 'castSlot' && a.slot === b.slot;
+    case 'openAbilityPalette':
+      return b.type === 'openAbilityPalette';
+    case 'startShoot':
+      return b.type === 'startShoot';
+    case 'startThrow':
+      return b.type === 'startThrow';
+    case 'toggleHelp':
+      return b.type === 'toggleHelp';
     case 'act':
       return b.type === 'act' && JSON.stringify(a.action) === JSON.stringify(b.action);
   }

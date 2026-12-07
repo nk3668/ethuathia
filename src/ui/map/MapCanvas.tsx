@@ -3,7 +3,11 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, MouseEvent } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import type { Pos } from '../../core';
+import type { Snapshot } from '../../sim';
 import { ExplainCard } from '../codex/Explain';
+import { confirmTargeting } from '../input/actions';
+import { evaluateCursor, reachableTiles, validTargetsFor } from '../input/targeting';
+import type { TargetingState } from '../input/targeting';
 import { possessedId, togglePossession } from '../input/useKeymap';
 import { useMediaQuery } from '../shell/useMediaQuery';
 import { useSimStore } from '../stores/simStore';
@@ -12,7 +16,7 @@ import type { MapFocus } from '../stores/uiStore';
 import { followTarget } from './camera';
 import styles from './MapCanvas.module.css';
 import { MapRenderer } from './MapRenderer';
-import type { MapView } from './MapRenderer';
+import type { MapTargetingView, MapView } from './MapRenderer';
 import { describeTile, tileSubject } from './scene';
 import { AsciiTheme } from './theme';
 
@@ -42,6 +46,28 @@ function useTileLines(hover: Pos | null): readonly string[] {
 
 function samePos(a: Pos | null, b: Pos | null): boolean {
   return a === b || (a !== null && b !== null && a.x === b.x && a.y === b.y);
+}
+
+function buildMapTargeting(
+  snap: Snapshot,
+  targeting: TargetingState | null,
+  pulse: number | null,
+): MapTargetingView | null {
+  if (targeting === null || targeting.floor !== snap.floor.id) return null;
+  const member = snap.party.find((m) => m.id === targeting.actor && m.alive && m.floor === snap.floor.id);
+  if (member === undefined) return null;
+  const evalRes = evaluateCursor(snap, targeting, targeting.cursor);
+  return {
+    origin: member.pos,
+    inRange: targeting.mode === 'areaSelf' ? [] : reachableTiles(snap, targeting),
+    validTargets: targeting.mode === 'tile' ? [] : validTargetsFor(snap, targeting),
+    areaTiles: evalRes.areaTiles,
+    areaTone: evalRes.areaTone,
+    affected: evalRes.affected.map((a) => a.pos),
+    cursor: targeting.cursor,
+    cursorValid: evalRes.valid,
+    pulse,
+  };
 }
 
 interface HitFlash {
@@ -83,27 +109,36 @@ export function MapCanvas() {
   const select = useUiStore((s) => s.select);
   const focus = useUiStore((s) => s.mapFocus);
   const focusMap = useUiStore((s) => s.focusMap);
+  const targeting = useUiStore((s) => s.targeting);
+  const moveTargetCursor = useUiStore((s) => s.moveTargetCursor);
+  const cancelTargeting = useUiStore((s) => s.cancelTargeting);
   const autoPaused = useUiStore((s) => s.autoPaused !== null);
   const paused = useSimStore((s) => s.speed === 0);
   const reducedMotion = useMediaQuery(REDUCED_MOTION_QUERY);
   const reducedMotionRef = useRef(reducedMotion);
-  /** The focus marker's pulse phase, or `null` while it is still. Read by `draw`. */
+  /** The focus/targeting marker's pulse phase, or `null` while it is still. Read by `draw`. */
   const pulseRef = useRef<number | null>(null);
   const flashesRef = useRef<HitFlash[]>([]);
   const lastSeqRef = useRef(0);
   const clearFlashTimerRef = useRef<() => void>(() => undefined);
   const depth = useSimStore((s) => s.snapshot?.floor.depth ?? null);
   const [hover, setHover] = useState<Pos | null>(null);
-  const viewRef = useRef<Omit<MapView, 'focus'> & { focus: MapFocus | null }>({ mode, selected, hover, focus });
+  const viewRef = useRef<Omit<MapView, 'focus' | 'targeting'> & { focus: MapFocus | null; targeting: TargetingState | null }>({
+    mode,
+    selected,
+    hover,
+    focus,
+    targeting,
+  });
   /** The pointer's position over the canvas in CSS pixels, or `null` when it is elsewhere. */
   const pointerRef = useRef<{ x: number; y: number } | null>(null);
 
-  // Camera mode, selection and hover are drawn on the next frame. A layout effect declared
-  // before `useFloating`, so the tooltip's anchor already reads the new hover tile.
+  // Camera mode, selection, hover, and targeting are drawn on the next frame. A layout effect
+  // declared before `useFloating`, so the tooltip's anchor already reads the new hover tile.
   useLayoutEffect(() => {
-    viewRef.current = { mode, selected, hover, focus };
+    viewRef.current = { mode, selected, hover, focus, targeting };
     scheduleRef.current();
-  }, [mode, selected, hover, focus]);
+  }, [mode, selected, hover, focus, targeting]);
 
   // Clear active hit flashes immediately if reduced motion is enabled.
   useEffect(() => {
@@ -114,8 +149,8 @@ export function MapCanvas() {
     scheduleRef.current();
   }, [reducedMotion]);
 
-  // Pulse the focus marker while the run is auto-paused on it: one redraw per animation frame.
-  const pulsing = focus !== null && autoPaused && paused && !reducedMotion;
+  // Pulse the focus or targeting cursor marker: one redraw per animation frame.
+  const pulsing = ((focus !== null && autoPaused && paused) || targeting !== null) && !reducedMotion;
   useEffect(() => {
     if (!pulsing) {
       pulseRef.current = null;
@@ -139,7 +174,7 @@ export function MapCanvas() {
 
   const lines = useTileLines(hover);
   const subject = useSimStore((s) => (hover && s.snapshot ? tileSubject(s.snapshot, hover) : null));
-  const tooltipOpen = hover !== null && lines.length > 0;
+  const tooltipOpen = targeting === null && hover !== null && lines.length > 0;
   const tooltipId = useId();
   const [tooltip, setTooltip] = useState<HTMLElement | null>(null);
   // Anchored to the hovered tile, read when Floating UI positions the tooltip.
@@ -228,13 +263,15 @@ export function MapCanvas() {
           schedule();
         }, Math.max(1, earliestUntil - start));
       }
-      const { focus: place, ...view } = viewRef.current;
+      const { focus: place, targeting: activeTarget, ...view } = viewRef.current;
       // A focus on another floor can't be shown; the camera follows as usual.
       renderer.draw(snap, {
         ...view,
+        hover: activeTarget !== null ? null : view.hover,
         focus: place && place.floor === snap.floor.id ? place.pos : null,
         pulse: pulseRef.current,
         flashes: floorFlashes,
+        targeting: buildMapTargeting(snap, activeTarget, pulseRef.current),
       });
       if (import.meta.env.DEV) canvas.dataset.frameMs = (performance.now() - start).toFixed(2);
       // The floor may have moved under a resting pointer.
@@ -366,6 +403,8 @@ export function MapCanvas() {
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLCanvasElement>) => {
+    const ui = useUiStore.getState();
+    if (ui.targeting !== null || ui.palette !== null || ui.helpOpen) return;
     const snap = useSimStore.getState().snapshot;
     // While someone is possessed the arrows move them (the keymap), not the inspect cursor.
     const step = possessedId(snap) === null ? ARROWS[e.key] : undefined;
@@ -399,13 +438,33 @@ export function MapCanvas() {
         onPointerMove={(e) => {
           const tile = tileFromPointer(e);
           if (!samePos(tile, hover)) setHover(tile);
+          const cur = useUiStore.getState().targeting;
+          if (cur !== null && tile !== null && cur.mode !== 'areaSelf') {
+            moveTargetCursor(tile);
+          }
         }}
         onPointerLeave={() => {
           pointerRef.current = null;
           setHover(null);
         }}
-        onClick={(e) => selectAt(tileFromPointer(e))}
-        onDoubleClick={(e) => possessAt(tileFromPointer(e))}
+        onClick={(e) => {
+          const tile = tileFromPointer(e);
+          if (useUiStore.getState().targeting !== null) {
+            if (tile !== null) confirmTargeting(tile);
+            return;
+          }
+          selectAt(tile);
+        }}
+        onDoubleClick={(e) => {
+          if (useUiStore.getState().targeting !== null) return;
+          possessAt(tileFromPointer(e));
+        }}
+        onContextMenu={(e) => {
+          if (useUiStore.getState().targeting !== null) {
+            e.preventDefault();
+            cancelTargeting();
+          }
+        }}
         onKeyDown={onKeyDown}
         onBlur={() => {
           if (pointerRef.current === null) setHover(null);

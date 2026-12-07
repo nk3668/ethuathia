@@ -1,0 +1,96 @@
+.abilities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chipWrap {
+  display: inline-flex;
+  border-radius: var(--radius-control);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px var(--space-1);
+  border: var(--border-width) solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--bg-app);
+  color: var(--text);
+  font-family: inherit;
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  white-space: nowrap;
+}
+
+button.chip {
+  cursor: pointer;
+}
+
+button.chip:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+button.chip:disabled {
+  cursor: not-allowed;
+}
+
+.chip[data-state='cooldown'] {
+  border-style: dashed;
+  border-color: var(--border-strong);
+  color: var(--text-muted);
+}
+
+.chip[data-state='low-mp'] {
+  border-style: dotted;
+  border-color: var(--border-strong);
+  color: var(--text-muted);
+}
+
+.chip[data-state='blocked'] {
+  border-style: dashed;
+  border-color: var(--danger);
+  color: var(--text-muted);
+}
+
+.chip[data-triggered] {
+  background: var(--bg-panel);
+  font-style: italic;
+}
+
+.chip[data-flash] {
+  border-color: var(--accent);
+  background: rgba(232, 163, 61, 0.22);
+}
+
+.slotKey {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+}
+
+.meta {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tooltipFooter {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: var(--space-1);
+  padding-top: var(--space-1);
+  border-top: var(--border-width) solid var(--border);
+  font-size: var(--font-size-label);
+  color: var(--text-muted);
+}
+
+.tooltipState {
+  color: var(--text);
+}

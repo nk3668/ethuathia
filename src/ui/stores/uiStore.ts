@@ -13,6 +13,7 @@ import type { Pos } from '../../core';
 import type { EntityId, FloorId } from '../../sim';
 import { isCameraMode } from '../map/camera';
 import type { CameraMode } from '../map/camera';
+import type { PaletteState, TargetingState } from '../input/targeting';
 
 /** The side panel's tabs, in order. */
 export const SIDE_TABS = ['tactics', 'town', 'codex', 'graveyard', 'stats', 'options'] as const;
@@ -61,6 +62,14 @@ export interface UiStoreState {
   autoPause: readonly string[];
   /** The label of the highlight kind that auto-paused the run, until it is resumed. */
   autoPaused: string | null;
+  /** Active possessed targeting mode (ETH-206), transient (never persisted). */
+  targeting: TargetingState | null;
+  /** Active ability or flask palette chooser (ETH-206), transient (never persisted). */
+  palette: PaletteState;
+  /** Whether the keyboard shortcuts help modal is open (ETH-206), transient. */
+  helpOpen: boolean;
+  /** Brief feedback message when an action or shortcut cannot be used (ETH-206), transient. */
+  actionNotice: string | null;
   select(id: EntityId | null): void;
   openTab(tab: SideTab): void;
   setDrawerOpen(open: boolean): void;
@@ -72,6 +81,13 @@ export interface UiStoreState {
   /** Turns auto-pause on or off for one highlight kind. */
   setAutoPause(kind: string, on: boolean): void;
   noteAutoPause(label: string | null): void;
+  startTargeting(targeting: TargetingState): void;
+  moveTargetCursor(cursor: Pos): void;
+  cancelTargeting(): void;
+  openPalette(palette: Exclude<PaletteState, null>): void;
+  closePalette(): void;
+  setHelpOpen(open: boolean): void;
+  setActionNotice(notice: string | null): void;
 }
 
 /**
@@ -157,6 +173,10 @@ export const useUiStore = create<UiStoreState>()(
       mapFocus: null,
       autoPause: [],
       autoPaused: null,
+      targeting: null,
+      palette: null,
+      helpOpen: false,
+      actionNotice: null,
       select: (selected) => set({ selected, mapFocus: null }),
       openTab: (tab) => set({ tab }),
       setDrawerOpen: (drawerOpen) => set({ drawerOpen }),
@@ -172,6 +192,20 @@ export const useUiStore = create<UiStoreState>()(
           if (has === on) return state;
           return { autoPause: on ? [...state.autoPause, kind] : state.autoPause.filter((k) => k !== kind) };
         }),
+      startTargeting: (targeting) => set({ targeting, palette: null, actionNotice: null }),
+      moveTargetCursor: (cursor) =>
+        set((state) =>
+          state.targeting === null
+            ? state
+            : state.targeting.cursor.x === cursor.x && state.targeting.cursor.y === cursor.y
+              ? state
+              : { targeting: { ...state.targeting, cursor } },
+        ),
+      cancelTargeting: () => set({ targeting: null }),
+      openPalette: (palette) => set({ palette, targeting: null, actionNotice: null }),
+      closePalette: () => set({ palette: null }),
+      setHelpOpen: (helpOpen) => set({ helpOpen }),
+      setActionNotice: (actionNotice) => set({ actionNotice }),
     }),
     {
       name: UI_STORAGE_KEY,

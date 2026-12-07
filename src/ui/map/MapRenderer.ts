@@ -20,8 +20,8 @@ import {
   visibleRange,
 } from './camera';
 import type { CameraMode, View, Viewport } from './camera';
-import { buildScene, cellFog, cellGlyph, cellOverlay, changedTiles, Fog, GlyphTable, Overlay, ZoneMark } from './scene';
-import type { Scene } from './scene';
+import { buildScene, cellFog, cellGlyph, cellOverlay, changedTiles, Fog, GlyphTable, Overlay, TargetMark, ZoneMark } from './scene';
+import type { Scene, SceneTargeting } from './scene';
 import { parseHex } from './color';
 import type { GlyphTheme, MapContext } from './theme';
 
@@ -35,6 +35,12 @@ export interface MapPalette {
   hover: string;
   /** Hit flash wash (`--danger`). */
   danger: string;
+}
+
+/** Active possessed targeting overlay passed from `MapCanvas` (ETH-206). */
+export interface MapTargetingView extends SceneTargeting {
+  readonly origin: Pos;
+  readonly pulse?: number | null;
 }
 
 /** What to draw besides the snapshot. */
@@ -56,6 +62,8 @@ export interface MapView {
   pulse?: number | null;
   /** Tiles on the shown floor currently flashing from a hit (ETH-019). */
   flashes?: readonly Pos[];
+  /** Possessed targeting overlay (ETH-206). */
+  targeting?: MapTargetingView | null;
 }
 
 /** How far out the focus brackets sit, in cells from the focus tile, at rest and at the pulse's tightest. */
@@ -95,6 +103,10 @@ export class MapRenderer {
   private lastFocus: Pos | null = null;
   /** Tiles crossed by the goal line drawn on the last frame, so trails can be cleared. */
   private lastGoalLine: readonly Pos[] = [];
+  /** Tiles crossed by the targeting line of fire on the last frame, so trails can be cleared. */
+  private lastTargetLine: readonly Pos[] = [];
+  /** Cursor tile from the last frame when targeting brackets were drawn. */
+  private lastTargetCursor: Pos | null = null;
   private readonly dangerWash: string;
 
   constructor(
@@ -138,7 +150,7 @@ export class MapRenderer {
     const next = this.nextView(snap, view);
     const scene = buildScene(
       snap,
-      { selected: view.selected, hover: view.hover, focus: view.focus ?? null, flashes: view.flashes },
+      { selected: view.selected, hover: view.hover, focus: view.focus ?? null, flashes: view.flashes, targeting: view.targeting ?? null },
       this.glyphs,
     );
     const changed = this.dirty || !sameView(this.view, next) ? null : changedTiles(this.scene, scene);
@@ -156,6 +168,20 @@ export class MapRenderer {
     const nextGoalLine = goal ? lineTiles(goal.from, goal.to, floor) : [];
     const lastGoalLine = this.lastGoalLine;
     this.lastGoalLine = nextGoalLine;
+    const targeting = view.targeting ?? null;
+    const targetSegment =
+      targeting !== null &&
+      inFloor(floor, targeting.origin) &&
+      inFloor(floor, targeting.cursor) &&
+      (targeting.origin.x !== targeting.cursor.x || targeting.origin.y !== targeting.cursor.y)
+        ? { from: targeting.origin, to: targeting.cursor, valid: targeting.cursorValid }
+        : null;
+    const nextTargetLine = targetSegment ? lineTiles(targetSegment.from, targetSegment.to, floor) : [];
+    const lastTargetLine = this.lastTargetLine;
+    this.lastTargetLine = nextTargetLine;
+    const targetCursor = targeting !== null && targeting.cursorValid && inFloor(floor, targeting.cursor) ? targeting.cursor : null;
+    const lastTargetCursor = this.lastTargetCursor;
+    this.lastTargetCursor = targetCursor;
     let tiles = 0;
     if (changed === null) {
       ctx.fillStyle = this.palette.background;
@@ -163,11 +189,13 @@ export class MapRenderer {
       for (let y = range.y0; y < range.y1; y++) {
         for (let x = range.x0; x < range.x1; x++) {
           const i = y * floor.width + x;
-          this.drawTile(x, y, scene.codes[i] as number, scene.zones?.[i] ?? 0, true);
+          this.drawTile(x, y, scene.codes[i] as number, scene.zones?.[i] ?? 0, scene.targetMask?.[i] ?? 0, true);
           tiles++;
         }
       }
       if (goal) this.drawGoalLine(goal.from, goal.to);
+      if (targetSegment) this.drawTargetLine(targetSegment.from, targetSegment.to, targetSegment.valid);
+      if (targetCursor) this.drawTargetCursor(targetCursor, floor, targeting?.pulse);
       if (focus) this.drawFocus(focus, floor, view.pulse);
       return { full: true, tiles };
     }
@@ -176,16 +204,22 @@ export class MapRenderer {
     const redraw = new Set(changed);
     for (const p of lastGoalLine) redraw.add(p.y * floor.width + p.x);
     for (const p of nextGoalLine) redraw.add(p.y * floor.width + p.x);
+    for (const p of lastTargetLine) redraw.add(p.y * floor.width + p.x);
+    for (const p of nextTargetLine) redraw.add(p.y * floor.width + p.x);
     if (focus) for (const i of neighborhood(floor, focus)) redraw.add(i);
     if (lastFocus) for (const i of neighborhood(floor, lastFocus)) redraw.add(i);
+    if (targetCursor) for (const i of neighborhood(floor, targetCursor)) redraw.add(i);
+    if (lastTargetCursor) for (const i of neighborhood(floor, lastTargetCursor)) redraw.add(i);
     for (const i of redraw) {
       const x = i % floor.width;
       const y = (i - x) / floor.width;
       if (x < range.x0 || x >= range.x1 || y < range.y0 || y >= range.y1) continue;
-      this.drawTile(x, y, scene.codes[i] as number, scene.zones?.[i] ?? 0, false);
+      this.drawTile(x, y, scene.codes[i] as number, scene.zones?.[i] ?? 0, scene.targetMask?.[i] ?? 0, false);
       tiles++;
     }
     if (goal) this.drawGoalLine(goal.from, goal.to);
+    if (targetSegment) this.drawTargetLine(targetSegment.from, targetSegment.to, targetSegment.valid);
+    if (targetCursor) this.drawTargetCursor(targetCursor, floor, targeting?.pulse);
     if (focus) this.drawFocus(focus, floor, view.pulse);
     return { full: false, tiles };
   }
@@ -278,7 +312,61 @@ export class MapRenderer {
     return followView(floor, this.viewport, cellH, this.theme.aspect, target?.pos ?? null, prev);
   }
 
-  private drawTile(x: number, y: number, code: number, zoneMask: number, cleared: boolean): void {
+  /** Line of fire from caster to targeting cursor (solid accent when valid, dashed danger when invalid). */
+  private drawTargetLine(from: Pos, to: Pos, valid: boolean): void {
+    const view = this.view as View;
+    const ctx = this.ctx;
+    const line = Math.max(1, Math.round(this.dpr));
+    ctx.save();
+    ctx.strokeStyle = valid ? this.palette.selection : this.palette.danger;
+    ctx.lineWidth = valid ? line * 1.5 : line;
+    ctx.setLineDash(valid ? [] : [line * 3, line * 3]);
+    ctx.beginPath();
+    ctx.moveTo(view.originX + (from.x + 0.5) * view.cellW, view.originY + (from.y + 0.5) * view.cellH);
+    ctx.lineTo(view.originX + (to.x + 0.5) * view.cellW, view.originY + (to.y + 0.5) * view.cellH);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
+
+  /** Double corner brackets around a valid targeting cursor, optionally pulsing smoothly. */
+  private drawTargetCursor(cursor: Pos, floor: { width: number; height: number }, pulse: number | null | undefined): void {
+    const view = this.view as View;
+    const ctx = this.ctx;
+    const line = Math.max(1, Math.round(this.dpr));
+    const width = line * 2;
+    const spread = pulse === null || pulse === undefined ? 0.15 : 0.05 + 0.25 * ((1 - Math.cos(2 * Math.PI * pulse)) / 2);
+    const spreadX = Math.round(spread * view.cellW);
+    const spreadY = Math.round(spread * view.cellH);
+    const half = width / 2;
+    const fx0 = view.originX;
+    const fy0 = view.originY;
+    const fx1 = view.originX + floor.width * view.cellW;
+    const fy1 = view.originY + floor.height * view.cellH;
+    const x0 = Math.max(fx0, view.originX + cursor.x * view.cellW - spreadX) + half;
+    const y0 = Math.max(fy0, view.originY + cursor.y * view.cellH - spreadY) + half;
+    const x1 = Math.min(fx1, view.originX + (cursor.x + 1) * view.cellW + spreadX) - half;
+    const y1 = Math.min(fy1, view.originY + (cursor.y + 1) * view.cellH + spreadY) - half;
+    const arm = Math.max(line * 2, Math.round(Math.min(x1 - x0, y1 - y0) / 3));
+    ctx.setLineDash([]);
+    ctx.lineWidth = width;
+    ctx.strokeStyle = this.palette.selection;
+    for (const [cx, cy, dx, dy] of [
+      [x0, y0, 1, 1],
+      [x1, y0, -1, 1],
+      [x0, y1, 1, -1],
+      [x1, y1, -1, -1],
+    ] as const) {
+      ctx.beginPath();
+      ctx.moveTo(cx + dx * arm, cy);
+      ctx.lineTo(cx, cy);
+      ctx.lineTo(cx, cy + dy * arm);
+      ctx.stroke();
+    }
+    ctx.lineWidth = line;
+  }
+
+  private drawTile(x: number, y: number, code: number, zoneMask: number, targetMask: number, cleared: boolean): void {
     const view = this.view as View;
     const ctx = this.ctx;
     const px = view.originX + x * view.cellW;
@@ -296,6 +384,10 @@ export class MapRenderer {
 
     if (fog === Fog.Visible && zoneMask !== ZoneMark.None) {
       this.drawZoneMarks(px, py, view.cellW, view.cellH, zoneMask);
+    }
+
+    if (targetMask !== TargetMark.None) {
+      this.drawTargetMarks(px, py, view.cellW, view.cellH, targetMask);
     }
 
     const overlay = cellOverlay(code);
@@ -384,6 +476,87 @@ export class MapRenderer {
       ctx.lineTo(px + tick, py + inset);
       ctx.moveTo(px + w - tick, py + h - inset);
       ctx.lineTo(px + w - inset, py + h - tick);
+      ctx.stroke();
+    }
+  }
+
+  /**
+   * Targeting overlays (ETH-206): range wash, valid-target corner diamonds, area footprint with
+   * tone-distinct strokes, affected-actor ring, and cursor validity cues.
+   */
+  private drawTargetMarks(px: number, py: number, w: number, h: number, mask: number): void {
+    const ctx = this.ctx;
+    const line = Math.max(1, Math.round(this.dpr));
+    const tick = Math.max(2, Math.round(Math.min(w, h) * 0.24));
+    const inset = line / 2;
+    ctx.lineWidth = line;
+
+    if (mask & TargetMark.InRange) {
+      ctx.fillStyle = 'rgba(227, 232, 238, 0.06)';
+      ctx.fillRect(px, py, w, h);
+    }
+
+    if (mask & TargetMark.AreaHelpful) {
+      ctx.fillStyle = 'rgba(74, 210, 149, 0.18)';
+      ctx.fillRect(px, py, w, h);
+      ctx.strokeStyle = 'rgba(74, 210, 149, 0.78)';
+      ctx.setLineDash([]);
+      ctx.strokeRect(px + inset, py + inset, w - line, h - line);
+    } else if (mask & TargetMark.AreaHarmful) {
+      ctx.fillStyle = 'rgba(232, 112, 107, 0.2)';
+      ctx.fillRect(px, py, w, h);
+      ctx.strokeStyle = 'rgba(232, 112, 107, 0.8)';
+      ctx.setLineDash([line * 2, line * 2]);
+      ctx.strokeRect(px + inset, py + inset, w - line, h - line);
+      ctx.setLineDash([]);
+    } else if (mask & TargetMark.AreaMixed) {
+      ctx.fillStyle = 'rgba(232, 163, 61, 0.18)';
+      ctx.fillRect(px, py, w, h);
+      ctx.strokeStyle = 'rgba(232, 163, 61, 0.8)';
+      ctx.setLineDash([line, line * 2]);
+      ctx.strokeRect(px + inset, py + inset, w - line, h - line);
+      ctx.setLineDash([]);
+    }
+
+    if (mask & TargetMark.ValidTarget) {
+      ctx.strokeStyle = this.palette.selection;
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.moveTo(px + inset, py + tick);
+      ctx.lineTo(px + inset, py + inset);
+      ctx.lineTo(px + tick, py + inset);
+      ctx.moveTo(px + w - tick, py + h - inset);
+      ctx.lineTo(px + w - inset, py + h - inset);
+      ctx.lineTo(px + w - inset, py + h - tick);
+      ctx.stroke();
+    }
+
+    if (mask & TargetMark.Affected) {
+      ctx.strokeStyle = mask & TargetMark.AreaHelpful ? 'rgba(74, 210, 149, 0.95)' : this.palette.selection;
+      ctx.setLineDash([]);
+      ctx.lineWidth = line * 2;
+      ctx.strokeRect(px + line * 1.5, py + line * 1.5, w - line * 3, h - line * 3);
+      ctx.lineWidth = line;
+    }
+
+    if (mask & TargetMark.CursorValid) {
+      ctx.strokeStyle = this.palette.selection;
+      ctx.setLineDash([]);
+      ctx.lineWidth = line * 2;
+      ctx.strokeRect(px + line, py + line, w - line * 2, h - line * 2);
+      ctx.lineWidth = line;
+    } else if (mask & TargetMark.CursorInvalid) {
+      ctx.strokeStyle = this.palette.danger;
+      ctx.setLineDash([line * 2, line * 2]);
+      ctx.lineWidth = line * 2;
+      ctx.strokeRect(px + line, py + line, w - line * 2, h - line * 2);
+      ctx.setLineDash([]);
+      ctx.lineWidth = line;
+      ctx.beginPath();
+      ctx.moveTo(px + line * 2, py + line * 2);
+      ctx.lineTo(px + line * 2 + tick, py + line * 2 + tick);
+      ctx.moveTo(px + w - line * 2, py + line * 2);
+      ctx.lineTo(px + w - line * 2 - tick, py + line * 2 + tick);
       ctx.stroke();
     }
   }

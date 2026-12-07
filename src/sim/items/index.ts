@@ -177,6 +177,8 @@ export interface ItemView {
   /** `itemValue` of the whole stack. */
   value: number;
   usable: boolean;
+  /** Present when the item is a flask meant to be thrown at an enemy (ETH-206). */
+  throwable?: true;
   /** Present when the pack `Use` action is known to be barred for this adventurer (ETH-179). */
   unusableReason?: string;
   /** For a weapon, how its attribute changes this member's damage (`weaponScalingText`, ETH-082); absent when it changes nothing. */
@@ -321,6 +323,7 @@ export function itemsSnapshot({ state, floor }: SnapshotCtx): ItemsSnapshot {
           value: itemValue(state, item),
           // A thrown item is not "used" (the `use` action refuses it), so a possessed player gets no Use button for it.
           usable: isUsable(itemDef(item)) && !isThrown(itemDef(item)),
+          ...(isThrown(itemDef(item)) ? { throwable: true as const } : {}),
           ...(unusableReason === null ? {} : { unusableReason }),
           ...scalingField(e, item),
           ...trainingField(e, item),

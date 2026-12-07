@@ -94,8 +94,8 @@ describe('snapshot', () => {
           habits: [],
         },
         abilities: [
-          { id: 'ability.second_wind', cooldown: 0, mp: 0, triggered: false },
-          { id: 'ability.shield_bash', cooldown: 0, mp: 0, triggered: false },
+          { id: 'ability.second_wind', cooldown: 0, mp: 0, range: 0, radius: 0, maxCooldown: 30, triggered: false },
+          { id: 'ability.shield_bash', cooldown: 0, mp: 0, range: 1, radius: 0, maxCooldown: 12, triggered: false },
         ],
         talents: {},
         possessed: false,
