@@ -12,6 +12,7 @@ import { totalFavor, useProfileStore } from '../stores/profileStore';
 import { useSimStore } from '../stores/simStore';
 import { RENOWN_FORMULA_EXAMPLES, RENOWN_FORMULA_TEXT, WIPE_LOSS_PERCENT } from './runSummaryText';
 import { SpeedControls } from './SpeedControls';
+import { AutoPauseQuickMenu, EmergencyRetreat, QuickStance } from './TopBarControls';
 import styles from './TopBar.module.css';
 
 const TURN_FORMAT = new Intl.NumberFormat('en-US');
@@ -31,11 +32,16 @@ export interface TopBarProps {
  */
 export function TopBar({ narrow, drawerOpen, drawerId, onToggleDrawer, drawerButtonRef }: TopBarProps) {
   return (
-    <header className={styles.bar} aria-label="Top bar">
+    <header className={styles.bar} data-narrow={narrow || undefined} aria-label="Top bar">
       <Currencies />
-      <RunPosition />
+      <div className={styles.center}>
+        <RunPosition />
+        <QuickStance narrow={narrow} />
+        <EmergencyRetreat />
+      </div>
       <div className={styles.end}>
         <Possession />
+        <AutoPauseQuickMenu narrow={narrow} />
         <SpeedControls />
         {narrow && (
           <Button

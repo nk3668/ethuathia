@@ -1,0 +1,221 @@
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.heading {
+  color: var(--text-muted);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  letter-spacing: var(--letter-spacing-label);
+  text-transform: uppercase;
+  font-weight: var(--font-weight-medium);
+}
+
+.subHeading {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  font-weight: var(--font-weight-medium);
+}
+
+.tempoGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.tempoCard {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  background: var(--bg-raised);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-control);
+}
+
+.tempoCard dt {
+  color: var(--text-muted);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+}
+
+.tempoCard dd {
+  margin: 0;
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.paceValue {
+  cursor: default;
+}
+
+.renown {
+  color: var(--renown);
+}
+
+.trophies {
+  color: var(--trophies);
+}
+
+.members {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.memberCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  background: var(--bg-raised);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-card);
+}
+
+.memberCard[data-dead] {
+  border-style: dashed;
+  opacity: 0.8;
+}
+
+.memberHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.memberName {
+  font-weight: var(--font-weight-medium);
+}
+
+.deadMark {
+  color: var(--danger);
+}
+
+.memberMeta {
+  color: var(--text-muted);
+  font-size: var(--font-size-label);
+  font-variant-numeric: tabular-nums;
+}
+
+.damageRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: default;
+}
+
+.damageLabel,
+.damageNum {
+  font-size: var(--font-size-label);
+  font-variant-numeric: tabular-nums;
+}
+
+.damageLabel {
+  color: var(--text-muted);
+}
+
+.damageNum {
+  font-weight: var(--font-weight-medium);
+}
+
+.damageTrack {
+  height: var(--bar-height);
+  border-radius: var(--radius-pill);
+  background: var(--bg-app);
+  border: var(--border-width) solid var(--border);
+  overflow: hidden;
+}
+
+.damageFill {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width var(--duration-fast);
+}
+
+.statsRow {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.statCell {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  cursor: default;
+}
+
+.statCell dt {
+  color: var(--text-faint);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+}
+
+.statCell dd {
+  margin: 0;
+  font-size: var(--font-size-label);
+  font-variant-numeric: tabular-nums;
+}
+
+.topAbility {
+  color: var(--text-muted);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  cursor: default;
+}
+
+.topAbility strong {
+  color: var(--text);
+  font-weight: var(--font-weight-medium);
+}
+
+.castList {
+  margin: 0;
+  padding-left: var(--space-4);
+}
+
+.unattributed,
+.idlePicks {
+  color: var(--text-muted);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  cursor: default;
+}
+
+.audit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.driverList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.driverChip {
+  display: inline-block;
+  padding: 1px var(--space-2);
+  background: var(--bg-raised);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-label);
+  font-variant-numeric: tabular-nums;
+  cursor: default;
+}

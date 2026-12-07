@@ -1,0 +1,81 @@
+.pill {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: 15;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: calc(100% - var(--space-4));
+  pointer-events: none;
+}
+
+.chip {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 2px var(--space-2);
+  background: color-mix(in srgb, var(--bg-raised) 92%, transparent);
+  border: var(--border-width) solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-overlay);
+  color: var(--text);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  white-space: nowrap;
+  cursor: default;
+}
+
+.chip[data-complete] {
+  border-color: var(--good);
+  color: var(--good);
+}
+
+.returning {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: var(--font-weight-medium);
+}
+
+.omen {
+  border-color: var(--favor);
+  color: var(--favor);
+}
+
+.gold {
+  color: var(--renown);
+}
+
+.label,
+.muted {
+  color: var(--text-muted);
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--font-weight-medium);
+}
+
+.miniBar {
+  display: inline-block;
+  width: 28px;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-app);
+  border: var(--border-width) solid var(--border);
+  overflow: hidden;
+}
+
+.miniFill {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width var(--duration-fast);
+}
+
+.modList {
+  margin: var(--space-1) 0 0;
+  padding-left: var(--space-4);
+}
