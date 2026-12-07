@@ -19,10 +19,12 @@ import { buildGoalMap, UNREACHABLE } from '../goalMap';
 import type { Grid } from '../../core';
 import type { PathGrid } from '../goalMap';
 import { canSee } from '../perception';
-import type { ActorEntity } from '../state';
+import type { ActorEntity, RunState } from '../state';
 import { candidateText, candidatesOf, chooseBest } from './candidates';
 import { castBlocker } from './cast';
+import { findReviveSpot } from './reviveEffects';
 import { abilitiesOf, resolveAbility } from './state';
+import type { ResolvedAbility } from './state';
 import { fallenAlliesOnFloor } from './targets';
 import { judgeUseWhen } from './useWhen';
 
@@ -72,36 +74,44 @@ interface RevivePlan {
   map: Grid;
 }
 
-function revivePlan(ctx: AiCtx): RevivePlan | null {
-  const { state, actor } = ctx;
-  if (actor.actor.faction !== 'party' || actor.adventurer?.abilities === undefined) return null;
-  if (fleeingNow(state, actor) || adjacentEnemies(state, actor).length > 0) return null;
-  const fallenList = fallenAlliesOnFloor(state, actor);
-  if (fallenList.length === 0) return null;
-
+function readyReviveAbilities(state: RunState, actor: ActorEntity): { def: AbilityDef; res: ResolvedAbility }[] {
   const revivers = abilitiesOf(actor).filter((def) => def.target === 'fallenAlly');
-  if (revivers.length === 0) return null;
-
-  const ready: { def: AbilityDef; res: ReturnType<typeof resolveAbility> }[] = [];
+  if (revivers.length === 0) return [];
+  const ready: { def: AbilityDef; res: ResolvedAbility }[] = [];
   for (const def of revivers) {
     const res = resolveAbility(state, actor, def);
     if (castBlocker(actor, def, res, state) === null) ready.push({ def, res });
   }
-  if (ready.length === 0) return null;
+  return ready;
+}
 
-  // Already in touch range and able to cast: let `act.cast_ability` or `act.tend_ally` cast instead.
+function hasTouchRevive(
+  ctx: AiCtx,
+  ready: readonly { def: AbilityDef; res: ResolvedAbility }[],
+  fallenList: readonly ActorEntity[],
+): boolean {
+  const { state, actor } = ctx;
   for (const { def, res } of ready) {
     for (const fallen of fallenList) {
       if (
         distance(fallen.pos, actor.pos) <= res.range &&
         canSee(state, actor, fallen.pos) &&
-        judgeUseWhen({ state, caster: actor, def, res, affected: [fallen], cache: ctx.cache }).ok
+        judgeUseWhen({ state, caster: actor, def, res, affected: [fallen], cache: ctx.cache }).ok &&
+        findReviveSpot(state, actor, fallen) !== null
       ) {
-        return null;
+        return true;
       }
     }
   }
+  return false;
+}
 
+function buildRevivePlan(
+  ctx: AiCtx,
+  ready: readonly { def: AbilityDef; res: ResolvedAbility }[],
+  fallenList: readonly ActorEntity[],
+): RevivePlan | null {
+  const { state, actor } = ctx;
   const floor = getFloor(state, actor.floor);
   const paths = aiPathGrid(ctx);
   const foes = visibleEnemies(state, actor, ctx.cache);
@@ -110,6 +120,7 @@ function revivePlan(ctx: AiCtx): RevivePlan | null {
   for (const { def, res } of ready) {
     for (const fallen of fallenList) {
       if (!judgeUseWhen({ state, caster: actor, def, res, affected: [fallen], cache: ctx.cache }).ok) continue;
+      if (findReviveSpot(state, actor, fallen) === null) continue;
       // Avoid walking into a tile adjacent to a body when a visible foe sits close enough to block every touch tile.
       if (foes.some((foe) => distance(foe.pos, fallen.pos) <= 2)) continue;
       const goals: Pos[] = [];
@@ -130,6 +141,42 @@ function revivePlan(ctx: AiCtx): RevivePlan | null {
     }
   }
   return best === null ? null : { def: best.def, fallen: best.fallen, paths: best.paths, map: best.map };
+}
+
+function revivePlan(ctx: AiCtx): RevivePlan | null {
+  const { state, actor } = ctx;
+  if (actor.actor.faction !== 'party' || actor.adventurer?.abilities === undefined) return null;
+  if (!abilitiesOf(actor).some((def) => def.target === 'fallenAlly')) return null;
+  if (fleeingNow(state, actor) || adjacentEnemies(state, actor).length > 0) return null;
+  const fallenList = fallenAlliesOnFloor(state, actor);
+  if (fallenList.length === 0) return null;
+
+  const ready = readyReviveAbilities(state, actor);
+  if (ready.length === 0) return null;
+
+  // Already in touch range and able to cast: let `act.cast_ability` or `act.tend_ally` cast instead.
+  if (hasTouchRevive(ctx, ready, fallenList)) return null;
+
+  return buildRevivePlan(ctx, ready, fallenList);
+}
+
+/**
+ * True when `actor` has a ready `fallenAlly` ability and either stands in touch range of a
+ * revivable fallen ally or can safely walk to one on this floor (so stances/roles/habits yield).
+ */
+export function hasReviveWork(ctx: AiCtx): boolean {
+  const { state, actor } = ctx;
+  if (actor.actor.faction !== 'party' || actor.adventurer?.abilities === undefined) return false;
+  if (!abilitiesOf(actor).some((def) => def.target === 'fallenAlly')) return false;
+  if (fleeingNow(state, actor) || adjacentEnemies(state, actor).length > 0) return false;
+  const fallenList = fallenAlliesOnFloor(state, actor);
+  if (fallenList.length === 0) return false;
+
+  const ready = readyReviveAbilities(state, actor);
+  if (ready.length === 0) return false;
+
+  if (hasTouchRevive(ctx, ready, fallenList)) return true;
+  return buildRevivePlan(ctx, ready, fallenList) !== null;
 }
 
 /** True when the actor can reach a fallen ally on the same floor to revive them (ETH-173). */

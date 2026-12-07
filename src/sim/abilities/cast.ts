@@ -22,6 +22,7 @@ import { namesOf } from '../combat/overlay';
 import { rolledEffect } from './numbers';
 import { silencedBy, strikeBlow } from './neighbours';
 import { consumeReagent, findReagentHolder } from './reagent';
+import { findReviveSpot } from './reviveEffects';
 import { abilitiesOf, cooldownLeft, markFloorUse, resolveAbility, startCooldown, strikeModifiers, usedOnThisFloor } from './state';
 import type { ResolvedAbility } from './state';
 import { affectedAtTile, affectedSet, isValidTarget, isValidTileTarget, takesTarget, takesTile } from './targets';
@@ -35,7 +36,7 @@ export interface CastRequest {
 }
 
 /** Why `caster` can't use `def` now (everything but the target), or `null`. */
-export function castBlocker(caster: ActorEntity, def: AbilityDef, res: ResolvedAbility, state?: RunState): string | null {
+export function castBlocker(caster: ActorEntity, def: AbilityDef, res: ResolvedAbility, state: RunState): string | null {
   if (!abilitiesOf(caster).some((a) => a.id === def.id)) return `${caster.adventurer?.name ?? 'This creature'} doesn't have ${def.name}`;
   if (def.trigger !== undefined) return `${def.name} works by itself and can't be cast`;
   if (def.oncePerFloor === true && usedOnThisFloor(caster, def.id)) return `${def.name} has already been used on this floor`;
@@ -44,7 +45,7 @@ export function castBlocker(caster: ActorEntity, def: AbilityDef, res: ResolvedA
   const left = cooldownLeft(caster, def.id);
   if (left > 0) return `${def.name} is recovering: ${left} ${left === 1 ? 'turn' : 'turns'}`;
   if (caster.actor.mp < res.mp) return `${def.name} needs ${res.mp} MP, has ${caster.actor.mp}`;
-  if (def.reagent !== undefined && state !== undefined && findReagentHolder(state, caster, def.reagent) === null) {
+  if (def.reagent !== undefined && findReagentHolder(state, caster, def.reagent) === null) {
     return `${def.name} needs ${ITEMS.has(def.reagent) ? ITEMS.get(def.reagent).name : def.reagent}`;
   }
   if (def.strike?.weapon === 'ranged' && res.range < 1) return `${def.name} needs a ranged weapon in hand`;
@@ -78,6 +79,9 @@ export function castProblem(state: RunState, caster: ActorEntity, request: CastR
     }
     primary = t as ActorEntity;
   } else if (request.target !== undefined) return `${def.name} takes no target`;
+  if (def.target === 'fallenAlly' && primary !== undefined && findReviveSpot(state, caster, primary) === null) {
+    return 'There is no free space to revive them';
+  }
   if (affectedSet(state, caster, def, res, primary).length === 0) return `${def.name} has nothing to affect`;
   return null;
 }

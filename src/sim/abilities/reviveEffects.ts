@@ -5,7 +5,7 @@
  */
 import { Grid } from '../../core';
 import type { Pos } from '../../core';
-import { blockerAt, getFloor, moveEntity } from '../entities';
+import { blockerAt, featureAt, getFloor, moveEntity } from '../entities';
 import { floorNode } from '../floors/dungeon';
 import { perceive } from '../perception';
 import { Terrain } from '../state';
@@ -14,31 +14,52 @@ import { statValue } from '../stats/getStat';
 import { applyStatus } from '../stats/statuses';
 import type { EffectHandler } from '../stats/types';
 
+/** Maximum BFS steps from the body or caster when searching for a free tile to place a revived ally. */
+export const MAX_REVIVE_PLACE_DISTANCE = 3;
+
+function isClosedDoor(state: RunState, floorId: FloorId, pos: Pos): boolean {
+  const feat = featureAt(state, floorId, pos);
+  return feat?.feature?.kind === 'door' && feat.feature.open === false;
+}
+
 function findReviveTile(state: RunState, floorId: FloorId, target: ActorEntity, origin: Pos): Pos | null {
   const terrain = Grid.wrap(getFloor(state, floorId).terrain);
-  if (terrain.get(origin.x, origin.y) === Terrain.Floor && blockerAt(state, target, floorId, origin) === undefined) {
+  if (terrain.get(origin.x, origin.y) === Terrain.Floor && !isClosedDoor(state, floorId, origin) && blockerAt(state, target, floorId, origin) === undefined) {
     return origin;
   }
   const seen = new Grid(terrain.width, terrain.height, 'u8');
   seen.set(origin.x, origin.y, 1);
-  const queue: Pos[] = [origin];
+  const queue: { pos: Pos; dist: number }[] = [{ pos: origin, dist: 0 }];
   let i = 0;
   while (i < queue.length) {
-    const p = queue[i++] as Pos;
+    const { pos: p, dist } = queue[i++] as { pos: Pos; dist: number };
+    if (dist >= MAX_REVIVE_PLACE_DISTANCE) continue;
     let found: Pos | null = null;
     terrain.forEachNeighbor(p.x, p.y, (x, y) => {
       if (found !== null || seen.get(x, y) === 1 || terrain.get(x, y) !== Terrain.Floor) return;
       seen.set(x, y, 1);
       const candidate = { x, y };
+      if (isClosedDoor(state, floorId, candidate)) return;
       if (blockerAt(state, target, floorId, candidate) === undefined) {
         found = candidate;
         return;
       }
-      queue.push(candidate);
+      if (dist + 1 < MAX_REVIVE_PLACE_DISTANCE) queue.push({ pos: candidate, dist: dist + 1 });
     });
     if (found !== null) return found;
   }
   return null;
+}
+
+/**
+ * Finds a free, non-blocking floor tile within `MAX_REVIVE_PLACE_DISTANCE` of `target.pos`, or
+ * `caster.pos` when on the same floor, respecting closed doors. Returns `null` if none exists.
+ */
+export function findReviveSpot(state: RunState, caster: ActorEntity | undefined, target: ActorEntity): Pos | null {
+  return (
+    findReviveTile(state, target.floor, target, target.pos) ??
+    (caster !== undefined && caster.floor === target.floor ? findReviveTile(state, target.floor, target, caster.pos) : null)
+  );
 }
 
 export const EFFECT_REVIVE: EffectHandler<'revive'> = {
@@ -48,11 +69,10 @@ export const EFFECT_REVIVE: EffectHandler<'revive'> = {
     if (target.actor === undefined || target.actor.hp > 0) return;
 
     const actorTarget = target as ActorEntity;
-    const caster = state.entities[ctx.self];
-    const spot =
-      findReviveTile(state, target.floor, actorTarget, target.pos) ??
-      (caster !== undefined && caster.floor === target.floor ? findReviveTile(state, target.floor, actorTarget, caster.pos) : null) ??
-      target.pos;
+    const rawCaster = state.entities[ctx.self];
+    const caster = rawCaster?.actor !== undefined ? (rawCaster as ActorEntity) : undefined;
+    const spot = findReviveSpot(state, caster, actorTarget);
+    if (spot === null) return;
     if (spot.x !== target.pos.x || spot.y !== target.pos.y) {
       moveEntity(state, target.id, target.floor, spot);
     }
@@ -67,6 +87,18 @@ export const EFFECT_REVIVE: EffectHandler<'revive'> = {
     if (target.actor.mp >= maxMp) delete target.actor.mpClock;
     target.actor.energy = 0;
     delete target.actor.queued;
+
+    if (target.ai !== undefined) {
+      target.ai.memory.fleeing = null;
+      target.ai.memory.intent = null;
+      target.ai.memory.waitingFor = null;
+      target.ai.memory.still = 0;
+      target.ai.memory.waited = 0;
+      target.ai.memory.dropped = null;
+      delete target.ai.memory.fleeCycle;
+      delete target.ai.memory.boxedIn;
+      delete target.ai.memory.boxedCheck;
+    }
 
     state.domains.run.fallen = state.domains.run.fallen.filter((id) => id !== target.id);
 

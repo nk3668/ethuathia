@@ -15,6 +15,7 @@ import {
   picksProblems,
   START_KNOWN_CATEGORIES,
   talentBuildProblems,
+  townSupplyDef,
   upgradeBundle,
   upgradeRunGate,
 } from '../../content';
@@ -27,12 +28,16 @@ import { newRecord, setRecordTalents } from '../adventurers';
 import { deductSupplies } from '../supplies';
 import { ownsTalentTrees, playableTalents } from '../talents';
 import { ownedNodes, rankOf } from '../upgrades';
+import { availableClasses } from './available';
+import type { BuildCtx } from './choice';
 import { CHOICE_ENTRIES } from './index';
 import type { RunChoices } from './index';
 import { withOptIns } from './optIns';
 import { habitSlotsOf } from './habits';
 import { fillParty, MAX_PARTY_SIZE, partySize } from './party';
 import { upgradeStartConfig } from './startPerks';
+import { plannedPartyMembers, resolveTownSupplies, supplyRoomFor } from './supplies';
+import type { PartyMemberLike } from './supplies';
 import { playablePicks } from './tacticPicks';
 
 /** The RNG stream name recruits and other setup draws use, seeded from the run's seed. */
@@ -110,7 +115,8 @@ export function upgradeBonusModifiers(profile: Profile): RunModifierConfig[] {
  */
 export function buildRunConfig(profile: Profile, choices: RunChoices, seed: number): RunConfig {
   const config: RunConfig = { party: [] };
-  const ctx = { profile, seed, rng: Rng.seeded(seed, PREPARE_STREAM), config };
+  const plannedParty = plannedPartyMembers(profile, choices.party.slots);
+  const ctx: BuildCtx = { profile, seed, rng: Rng.seeded(seed, PREPARE_STREAM), config, plannedParty };
   for (const [key, section] of CHOICE_ENTRIES) section.apply(ctx, choices[key]);
   // Opt-in nodes count only when switched on (ETH-187); the sections above read the real profile.
   const active = withOptIns(profile, choices.optIns);
@@ -186,6 +192,7 @@ export function startRun(
     }
     return next;
   };
+  const matchedRematch = new Array<boolean>(built.party.length).fill(false);
   const party = built.party.map((member, slotIndex) => {
     const same = previous?.party.find(
       (p) =>
@@ -198,6 +205,7 @@ export function startRun(
     );
     if (same?.recordId !== undefined) {
       taken.add(same.recordId);
+      matchedRematch[slotIndex] = true;
       return withPicks({ ...member, recordId: same.recordId }, same.recordId, slotIndex);
     }
     const made = newRecord(adventurers, { name: member.name, classId: member.classId, raceId: member.raceId, born: run });
@@ -209,8 +217,23 @@ export function startRun(
     taken.add(made.record.id);
     return withPicks({ ...member, recordId: made.record.id }, made.record.id, slotIndex);
   });
-  const supplies = deductSupplies(profile.supplies, built.townSupplies ?? []);
-  return { profile: { ...profile, adventurers, supplies }, config: { ...built, party } };
+  const config: RunConfig = { ...built, party };
+  if (previous !== undefined) {
+    const openClasses = new Set(availableClasses(profile).map((d) => d.id));
+    const rematchParty: PartyMemberLike[] = party.map((member, slotIndex) => {
+      const pick = choices.party.slots[slotIndex];
+      const chosen = pick !== undefined && pick.classId !== null && openClasses.has(pick.classId) && pick.classId === member.classId;
+      return chosen || matchedRematch[slotIndex] ? member : { classId: null };
+    });
+    const townSupplies = resolveTownSupplies(profile, choices.supplies, rematchParty);
+    const supplyRoom = supplyRoomFor(profile, townSupplies);
+    if (townSupplies.length > 0) config.townSupplies = townSupplies;
+    else Reflect.deleteProperty(config, 'townSupplies');
+    if (Object.keys(supplyRoom).length > 0) config.supplyRoom = supplyRoom;
+    else Reflect.deleteProperty(config, 'supplyRoom');
+  }
+  const supplies = deductSupplies(profile.supplies, config.townSupplies ?? []);
+  return { profile: { ...profile, adventurers, supplies }, config };
 }
 
 /** Problems with a run config, one line each, or an empty list if the sim can start it. */
@@ -263,6 +286,15 @@ export function checkRunConfig(config: RunConfig): string[] {
     if (!ITEMS.has(item)) problems.push(`unknown town supply "${item}"`);
     else if (ITEMS.get(item).category !== 'reagent') problems.push(`town supply "${item}" is not a reagent`);
     if (!Number.isSafeInteger(qty) || qty < 1) problems.push(`town supply "${item}" has invalid quantity ${String(qty)}`);
+  }
+  if (config.supplyRoom !== undefined) {
+    for (const [item, room] of Object.entries(config.supplyRoom)) {
+      const def = townSupplyDef(item);
+      if (def === undefined) problems.push(`unknown supplyRoom item "${item}"`);
+      else if (!Number.isSafeInteger(room) || room < 0 || room > def.maxStock) {
+        problems.push(`supplyRoom "${item}" (${String(room)}) must be an integer in 0..${def.maxStock}`);
+      }
+    }
   }
   const contracts = config.contracts ?? [];
   for (const id of contracts) if (!CONTRACTS.has(id)) problems.push(`unknown contract "${id}"`);

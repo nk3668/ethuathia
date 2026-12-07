@@ -2,27 +2,36 @@
  * Pure town-supply buying and packing helpers (ETH-173): checking affordability/stock cap, buying
  * supplies in the Guild Hall, and deducting packed supplies on `startRun`.
  */
-import { ITEMS, townSupplyDef } from '../content';
+import { ITEMS, TOWN_SUPPLIES, townSupplyDef } from '../content';
 import type { StartStock } from '../sim';
 import { subtractCurrencies } from './currencies';
 import type { Profile } from './profile';
 import { currenciesFromRewards } from './runResult';
 import type { Supplies } from './slices/supplies';
+import { ownsTalentTrees } from './talents';
 import { canAfford, formatCurrencies, shortfall } from './upgrades';
 
 export type SupplyBuyCheck =
   | { readonly ok: true }
   | { readonly ok: false; readonly reason: string };
 
-/** How many copies of `itemId` the town pantry currently holds. */
+/** How many copies of `itemId` the town pantry currently holds (0 for unknown ids, clamped to `maxStock`). */
 export function supplyStock(profile: Pick<Profile, 'supplies'>, itemId: string): number {
-  return profile.supplies.stock[itemId] ?? 0;
+  const def = townSupplyDef(itemId);
+  if (def === undefined) return 0;
+  return Math.min(def.maxStock, Math.max(0, profile.supplies.stock[itemId] ?? 0));
+}
+
+/** True once Training Grounds is owned or the pantry already holds at least one supply. */
+export function suppliesUnlocked(profile: Pick<Profile, 'upgrades' | 'supplies'>): boolean {
+  return ownsTalentTrees(profile) || TOWN_SUPPLIES.some((def) => supplyStock(profile, def.item) > 0);
 }
 
 /** Whether `itemId` can be bought once from the town pantry right now, and why if not. */
-export function canBuySupply(profile: Pick<Profile, 'supplies' | 'currencies'>, itemId: string): SupplyBuyCheck {
+export function canBuySupply(profile: Pick<Profile, 'supplies' | 'currencies' | 'upgrades'>, itemId: string): SupplyBuyCheck {
   const def = townSupplyDef(itemId);
   if (def === undefined || !ITEMS.has(itemId)) return { ok: false, reason: `Unknown supply "${itemId}".` };
+  if (!suppliesUnlocked(profile)) return { ok: false, reason: 'Unlock Training Grounds in the Guild Hall first.' };
   const stock = supplyStock(profile, itemId);
   if (stock >= def.maxStock) return { ok: false, reason: `Pantry is full (${stock}/${def.maxStock}).` };
   const cost = currenciesFromRewards(def.cost);
@@ -49,12 +58,15 @@ export function buySupply(profile: Profile, itemId: string): Profile {
   };
 }
 
-/** Deducts packed `townSupplies` quantities from `supplies` when a run starts, omitting zeros. */
+/** Deducts packed `townSupplies` quantities from `supplies` when a run starts, clamping over-cap counts and omitting zeros. */
 export function deductSupplies(supplies: Supplies, packed: readonly StartStock[]): Supplies {
   if (packed.length === 0) return supplies;
   const next: Record<string, number> = { ...supplies.stock };
   for (const { item, qty } of packed) {
-    const left = Math.max(0, (next[item] ?? 0) - qty);
+    const def = townSupplyDef(item);
+    const raw = Math.max(0, next[item] ?? 0);
+    const current = def === undefined ? raw : Math.min(def.maxStock, raw);
+    const left = Math.max(0, current - qty);
     if (left > 0) next[item] = left;
     else Reflect.deleteProperty(next, item);
   }

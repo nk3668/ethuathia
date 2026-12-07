@@ -20,6 +20,7 @@ import type { ActorEntity, Entity } from '../state';
 import { statValue } from '../stats/getStat';
 import { castBlocker } from './cast';
 import { scaledEffect } from './numbers';
+import { findReviveSpot } from './reviveEffects';
 import { abilitiesOf, resolveAbility, strikeModifiers } from './state';
 import type { ResolvedAbility } from './state';
 import { affectedSet, tileActorPool, tileCandidatesWithAffected, validTargets } from './targets';
@@ -217,6 +218,7 @@ export function candidatesOf(ctx: AiCtx, tag?: AbilityTag, scope?: Entity): Cand
       primaries = validTargets(state, actor, def, res).filter((t) => scope === undefined || t.id === scope.id);
     }
     for (const primary of primaries) {
+      if (def.target === 'fallenAlly' && primary !== undefined && findReviveSpot(state, actor, primary) === null) continue;
       const affected = affectedSet(state, actor, def, res, primary);
       if (affected.length === 0 || (scope !== undefined && !affected.some((m) => m.id === scope.id))) continue;
       const judged = judgeUseWhen({ state, caster: actor, def, res, affected, cache, ...(primary === undefined ? {} : { primary }) });

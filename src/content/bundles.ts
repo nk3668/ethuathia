@@ -240,7 +240,7 @@ const zoneTickEffectOptions = [
 
 export const zoneTickEffectSchema: z.ZodType<ZoneTickEffect> = z.discriminatedUnion('kind', [...zoneTickEffectOptions]);
 
-export const effectSchema: z.ZodType<Effect> = z.discriminatedUnion('kind', [
+const sharedEffectOptions = [
   ...zoneTickEffectOptions,
   z.strictObject({ kind: z.literal('restoreMp'), amount: positiveInt, to: targetSchema }),
   z.strictObject({ kind: z.literal('cutCooldowns'), turns: positiveInt, to: targetSchema }),
@@ -254,6 +254,12 @@ export const effectSchema: z.ZodType<Effect> = z.discriminatedUnion('kind', [
     to: targetSchema,
   }),
   z.strictObject({ kind: z.literal('revealStairs'), to: targetSchema }),
+] as const;
+
+export const bundleEffectSchema: z.ZodType<Effect> = z.discriminatedUnion('kind', [...sharedEffectOptions]);
+
+export const effectSchema: z.ZodType<Effect> = z.discriminatedUnion('kind', [
+  ...sharedEffectOptions,
   z
     .strictObject({
       kind: z.literal('revive'),
@@ -267,13 +273,13 @@ export const effectSchema: z.ZodType<Effect> = z.discriminatedUnion('kind', [
 
 export const triggerSchema: z.ZodType<Trigger> = z.strictObject({
   on: z.string().min(1),
-  effects: z.array(effectSchema).min(1, 'must have at least one effect'),
+  effects: z.array(bundleEffectSchema).min(1, 'must have at least one effect'),
 });
 
 export const bundleSchema: z.ZodType<Bundle> = z.strictObject({
   modifiers: z.array(modifierSchema).optional(),
   conditional: z.array(conditionalModifierSchema).optional(),
-  effects: z.array(effectSchema).optional(),
+  effects: z.array(bundleEffectSchema).optional(),
   triggers: z.array(triggerSchema).optional(),
 });
 

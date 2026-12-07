@@ -271,6 +271,8 @@ export interface ItemsConfig {
   startStock?: StartStock[];
   /** Town-bought supplies packed for this run (ETH-173): issued to a caster who needs them (else the first member), unused ones return to town on exit. */
   townSupplies?: StartStock[];
+  /** Remaining pantry room per `TOWN_SUPPLIES` item id at run start (ETH-173): how many dungeon-found copies can still bank before overflowing into Trophies. */
+  supplyRoom?: Record<string, number>;
   /** The first party member carries one unidentified item rolled from the crate table, never sold (the Mystery Crate, ETH-187). Leave out for none. */
   startCrate?: true;
   /** Percent added to the Trophies the party's gold and carried items convert to on exit (`tradeBonus`, ETH-159). Leave out for none. */

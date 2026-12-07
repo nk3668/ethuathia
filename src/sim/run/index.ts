@@ -110,6 +110,20 @@ export type RunDomainEvent =
    * Emitted only when `items > 0`, right before `runEnded` (after `goldSettled`).
    */
   | { type: 'itemsSettled'; items: number; value: number; trophies: number; lost: boolean; bonus?: number }
+  /**
+   * Town supplies and dungeon-found reagents were settled when the run ended (ETH-173): unused
+   * packed supplies `returned`, dungeon finds `banked` up to pantry room, overflow `sold` for
+   * Trophies, and `lost` supplies from fallen carriers or a `wipe`. Emitted only when non-empty,
+   * right after `itemsSettled` and before `runEnded`.
+   */
+  | {
+      type: 'suppliesSettled';
+      returned: Record<string, number>;
+      banked: Record<string, number>;
+      sold: Record<string, number>;
+      lost: Record<string, number>;
+      wipe: boolean;
+    }
   /** The run is over. Always the last event of a run. */
   | { type: 'runEnded'; outcome: RunOutcome; cause: string; depth: number };
 

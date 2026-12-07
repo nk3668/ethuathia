@@ -48,6 +48,18 @@ function pluralItemName(lower: string): string {
   return lower.endsWith('s') ? lower : `${lower}s`;
 }
 
+function supplyListParts(counts: Readonly<Record<string, number>>): LogPart[] {
+  const entries = Object.entries(counts).filter(([, qty]) => qty > 0);
+  const parts: LogPart[] = [];
+  entries.forEach(([itemId, qty], i) => {
+    if (i > 0) parts.push(i === entries.length - 1 ? ' and ' : ', ');
+    const known = ITEMS.has(itemId);
+    const label = known ? ITEMS.get(itemId).name.toLowerCase() : itemId;
+    parts.push(`${formatNumber(qty)} `, known ? mention(itemId, label) : label);
+  });
+  return parts;
+}
+
 function list(names: readonly string[]): string {
   return names.length <= 1 ? (names[0] ?? 'Nobody') : `${names.slice(0, -1).join(', ')} and ${names.at(-1) as string}`;
 }
@@ -164,6 +176,28 @@ export const RUN_DOMAIN_LOG_TEXT: LogTextRecord<RunDomainEvent> = {
       return e.lost
         ? `${things} (worth ${formatNumber(e.value)}) ${e.items === 1 ? 'is' : 'are'} lost in the wipe.`
         : `${things} ${e.items === 1 ? 'sells' : 'sell'} for ${formatNumber(e.trophies)} ${e.trophies === 1 ? 'Trophy' : 'Trophies'} (value ${formatNumber(e.value)}${tradeBonusNote(e.bonus)}).`;
+    },
+  },
+  suppliesSettled: {
+    category: 'system',
+    text: (e) => {
+      const clauses: LogPart[][] = [];
+      const addClause = (counts: Readonly<Record<string, number>>, suffix: string) => {
+        const items = supplyListParts(counts);
+        if (items.length > 0) clauses.push([...items, suffix]);
+      };
+      addClause(e.returned, ' returned to the pantry');
+      addClause(e.banked, ' banked to the pantry');
+      addClause(e.sold, ' overflow sold for Trophies');
+      addClause(e.lost, e.wipe ? ' lost in the wipe' : ' lost with the fallen');
+      if (clauses.length === 0) return 'No supplies settled.';
+      const parts: LogPart[] = ['Supplies: '];
+      clauses.forEach((clause, i) => {
+        if (i > 0) parts.push(', ');
+        parts.push(...clause);
+      });
+      parts.push('.');
+      return parts;
     },
   },
   runEnded: {

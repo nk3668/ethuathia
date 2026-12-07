@@ -4,6 +4,7 @@
  * one and be dropped by another.
  */
 import type { OmenSelection } from '../../src/content';
+import type { StartStock } from '../../src/sim';
 import { partyOptions } from './config';
 import type { HeadlessOptions, HeadlessPreset, HeadlessRulesPreset } from './config';
 import type { TacticsMode } from './tactics';
@@ -21,6 +22,7 @@ export interface RunArgs {
   classes: string[] | null;
   contract: string | null;
   omens: OmenSelection[];
+  supplies: StartStock[];
   tactics: TacticsMode;
   loadout: string | null;
   stance: string | null;
@@ -61,6 +63,7 @@ export function runOptionsOf(args: RunArgs, size: number): HeadlessOptions {
     ...tacticsOptionsOf(args),
     ...(args.talents === null ? {} : { talents: args.talents }),
     ...(args.omens.length === 0 ? {} : { omens: args.omens }),
+    ...(args.supplies.length === 0 ? {} : { supplies: args.supplies }),
   };
 }
 
@@ -77,6 +80,7 @@ export function completeRunArgs(args: PartialRunArgs): RunArgs {
     classes: null,
     contract: null,
     omens: [],
+    supplies: [],
     tactics: 'defaults',
     loadout: null,
     stance: null,

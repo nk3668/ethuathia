@@ -11,7 +11,7 @@
 import { clonePlain, Grid, Rng } from '../../core';
 import type { Pos } from '../../core';
 import { gearSlots, isJunk } from '../../content';
-import { partyHasReagentAbility } from '../abilities/reagent';
+import { partyHasReagentAbility } from './reagentDrop';
 import { addEntity, getEntity, getFloor } from '../entities';
 import type { Emit } from '../events';
 import { fieldOfView } from '../perception';

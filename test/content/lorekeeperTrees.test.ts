@@ -6,9 +6,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   ABILITIES,
+  abilityProblems,
+  bundleSchema,
   canSpendPoint,
   classTalentTrees,
   fullTreeBuild,
+  ITEM_CALLING_SALT,
   pointsInTree,
   pointsSpent,
   rollRecruitBuild,
@@ -18,8 +21,11 @@ import {
   TALENTS,
   tacticFitProblem,
   TACTICS,
+  townSupplyProblems,
   treeTalents,
+  triggerSchema,
 } from '../../src/content';
+import type { AbilityDef } from '../../src/content';
 import { Rng } from '../../src/core';
 import { checkGame } from '../../src/sim';
 
@@ -117,5 +123,61 @@ describe('the Hexer role', () => {
     expect(tacticFitProblem(hexer, { classId: CLASS, talents: { 'talent.lorekeeper_frailty': 1 } })).toBeNull();
     expect(tacticFitProblem(hexer, { classId: 'class.vanguard', talents: { 'talent.lorekeeper_frailty': 1 } })?.reason).toBe('wrongClass');
     expect(talentMaxRank(TALENTS.get('talent.lorekeeper_frailty'))).toBe(1);
+  });
+});
+
+describe('revive & townSupply content validation (PR #187 review)', () => {
+  const baseCallBack = ABILITIES.get('ability.call_back');
+
+  it('abilityProblems rejects revive without to: "other" and revive on triggered abilities', () => {
+    const missingTo: AbilityDef = {
+      ...baseCallBack,
+      id: 'ability.test_revive_no_to',
+      effects: [{ effect: { kind: 'revive', hpShare: 0.5 } }],
+    };
+    expect(abilityProblems(missingTo)).toContain("effects[0]: revive requires to: 'other'");
+
+    const triggeredRevive: AbilityDef = {
+      id: 'ability.test_triggered_revive',
+      name: 'Triggered Revive',
+      description: 'Invalid triggered revive',
+      tags: [],
+      abilityTags: ['heal'],
+      cooldown: 1,
+      trigger: 'kill',
+      effects: [{ effect: { kind: 'revive', hpShare: 0.5, to: 'other' } }],
+    };
+    expect(abilityProblems(triggeredRevive)).toContain('a triggered ability cannot use revive');
+  });
+
+  it('bundleSchema and triggerSchema reject revive effects', () => {
+    const reviveEffect = { kind: 'revive', hpShare: 0.5, to: 'other' };
+    expect(bundleSchema.safeParse({ effects: [reviveEffect] }).success).toBe(false);
+    expect(triggerSchema.safeParse({ on: 'trigger.turn_start', effects: [reviveEffect] }).success).toBe(false);
+    expect(bundleSchema.safeParse({ triggers: [{ on: 'trigger.turn_start', effects: [reviveEffect] }] }).success).toBe(false);
+  });
+
+  it('townSupplyProblems catches invalid items, non-reagents, duplicates, bad costs, invalid maxStock/maxPack, and empty descriptions', () => {
+    expect(townSupplyProblems()).toEqual([]);
+
+    const valid = {
+      item: ITEM_CALLING_SALT.id,
+      cost: { trophies: 100 },
+      maxStock: 5,
+      maxPack: 2,
+      description: 'Valid description.',
+    };
+
+    expect(townSupplyProblems([{ ...valid, item: 'item.does_not_exist' }]).some((p) => p.includes('unknown item'))).toBe(true);
+    expect(townSupplyProblems([{ ...valid, item: 'item.mending_draught' }]).some((p) => p.includes('reagent'))).toBe(true);
+    expect(townSupplyProblems([valid, valid]).some((p) => p.includes('duplicate item'))).toBe(true);
+    expect(townSupplyProblems([{ ...valid, cost: {} }]).some((p) => p.includes('cost must not be empty'))).toBe(true);
+    expect(townSupplyProblems([{ ...valid, cost: { gold: 10 } }]).some((p) => p.includes('invalid cost currency'))).toBe(true);
+    expect(townSupplyProblems([{ ...valid, cost: { renown: 0 } }]).some((p) => p.includes('positive integer'))).toBe(true);
+    expect(townSupplyProblems([{ ...valid, maxStock: 0 }]).some((p) => p.includes('maxStock'))).toBe(true);
+    expect(townSupplyProblems([{ ...valid, maxPack: 6, maxStock: 5 }]).some((p) => p.includes('maxPack (6) must not exceed maxStock (5)'))).toBe(true);
+    expect(townSupplyProblems([{ ...valid, description: '   ' }]).some((p) => p.includes('description'))).toBe(true);
+    // Valid favor currency should pass
+    expect(townSupplyProblems([{ ...valid, cost: { 'favor:deity.hearthmother': 5 } }])).toEqual([]);
   });
 });

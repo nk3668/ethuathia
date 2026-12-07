@@ -2,7 +2,7 @@
  * Reagents and town-bought supplies (ETH-173): rare catalysts consumed by high-tier abilities,
  * bought in the Guild Hall pantry or found rarely in the dungeon.
  */
-import { defineItem } from './itemTypes';
+import { defineItem, ITEMS } from './itemTypes';
 
 export const ITEM_CALLING_SALT = defineItem({
   id: 'item.calling_salt',
@@ -35,9 +35,51 @@ export const TOWN_SUPPLIES: readonly TownSupplyDef[] = [
     maxStock: 10,
     maxPack: 3,
     description:
-      'Carried into the dungeon for a Lorekeeper’s Call Back capstone. Unused packets return to town stock on victory or retreat, and are lost on a wipe.',
+      'Carried into the dungeon for a Lorekeeper’s Call Back capstone. Unused packets return to town stock on victory or retreat (up to the pantry cap; overflow sells for Trophies), and are lost on a wipe or if carried by a fallen adventurer.',
   },
 ];
+
+const FAVOR_CURRENCY_RE = /^favor:deity\.[a-z][a-z0-9_]*$/;
+
+/** Validates `TOWN_SUPPLIES` entries against item defs, currencies, and stock/pack bounds. */
+export function townSupplyProblems(supplies: readonly TownSupplyDef[] = TOWN_SUPPLIES): string[] {
+  const problems: string[] = [];
+  const seen = new Set<string>();
+  for (const s of supplies) {
+    if (seen.has(s.item)) problems.push(`duplicate item "${s.item}"`);
+    seen.add(s.item);
+    if (!ITEMS.has(s.item)) {
+      problems.push(`"${s.item}": unknown item`);
+    } else if (ITEMS.get(s.item).category !== 'reagent') {
+      problems.push(`"${s.item}": item category must be "reagent"`);
+    }
+    const entries = Object.entries(s.cost);
+    if (entries.length === 0) {
+      problems.push(`"${s.item}": cost must not be empty`);
+    } else {
+      for (const [currency, amount] of entries) {
+        if (currency !== 'renown' && currency !== 'trophies' && !FAVOR_CURRENCY_RE.test(currency)) {
+          problems.push(`"${s.item}": invalid cost currency "${currency}"`);
+        }
+        if (!Number.isSafeInteger(amount) || amount <= 0) {
+          problems.push(`"${s.item}": cost for "${currency}" must be a positive integer`);
+        }
+      }
+    }
+    if (!Number.isSafeInteger(s.maxStock) || s.maxStock <= 0) {
+      problems.push(`"${s.item}": maxStock must be a positive integer`);
+    }
+    if (!Number.isSafeInteger(s.maxPack) || s.maxPack <= 0) {
+      problems.push(`"${s.item}": maxPack must be a positive integer`);
+    } else if (Number.isSafeInteger(s.maxStock) && s.maxStock > 0 && s.maxPack > s.maxStock) {
+      problems.push(`"${s.item}": maxPack (${s.maxPack}) must not exceed maxStock (${s.maxStock})`);
+    }
+    if (s.description.trim() === '') {
+      problems.push(`"${s.item}": description must not be empty`);
+    }
+  }
+  return problems;
+}
 
 /** The `TownSupplyDef` for `itemId`, or `undefined` if not sold as town supplies. */
 export function townSupplyDef(itemId: string): TownSupplyDef | undefined {

@@ -6,12 +6,39 @@
  */
 import { Rng, seedState } from '../../core';
 import type { Pos } from '../../core';
-import { ITEM_CALLING_SALT } from '../../content';
-import { partyHasReagentAbility } from '../abilities/reagent';
+import { ABILITIES, CLASSES, ITEM_CALLING_SALT, TALENTS } from '../../content';
 import type { FloorPlanHook } from '../domain';
 import { floorNode } from '../floors/dungeon';
 import { Terrain } from '../state';
+import type { AdventurerConfig, RunConfig, RunState } from '../state';
 import { newItem } from './instance';
+
+/** True if any party member (from entities, or config during floor-1 creation) knows an ability requiring a reagent. */
+export function partyHasReagentAbility(state: RunState): boolean {
+  if (state.party.length > 0) {
+    return state.party.some((id) => {
+      const e = state.entities[id];
+      return e !== undefined && (e.adventurer?.abilities ?? []).some((abId) => ABILITIES.has(abId) && ABILITIES.get(abId).reagent !== undefined);
+    });
+  }
+  return configHasReagentAbility(state.config);
+}
+
+function memberAbilityIds(member: AdventurerConfig): string[] {
+  const ids = [...(CLASSES.has(member.classId) ? (CLASSES.get(member.classId).abilities ?? []) : []), ...(member.abilities ?? [])];
+  for (const [id, rank] of Object.entries(member.talents ?? {})) {
+    if (rank <= 0 || !TALENTS.has(id)) continue;
+    for (const grant of TALENTS.get(id).grants) {
+      if (grant.kind === 'ability') ids.push(grant.ability);
+    }
+  }
+  return ids;
+}
+
+/** True if `config.party` names any ability requiring a reagent (via class, explicit abilities, or talents). */
+export function configHasReagentAbility(config: RunConfig): boolean {
+  return config.party.some((member) => memberAbilityIds(member).some((id) => ABILITIES.has(id) && ABILITIES.get(id).reagent !== undefined));
+}
 
 export const REAGENT_FLOOR_CHANCE = 0.12;
 export const REAGENT_MONSTER_CHANCE = 0.1;

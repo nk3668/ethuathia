@@ -10,7 +10,7 @@ import { itemValueToTrophies, VALUE_PER_TROPHY } from '../../content';
 import { currenciesSchema } from '../currencies';
 import type { Currencies } from '../currencies';
 import { CHRONICLE_TRACKER, CODEX_TRACKER, CONTRACTS_TRACKER, SALVAGE_TRACKER_ID, topMoments } from '../../sim';
-import type { ChronicleEntry, RunOutcome, RunResult } from '../../sim';
+import type { ChronicleEntry, RunOutcome, RunResult, SuppliesSettlementRecord } from '../../sim';
 import { bankedFromRunResult, currenciesFromRewards } from '../runResult';
 import { defineSlice } from '../slice';
 
@@ -96,6 +96,8 @@ export interface RunRecord {
   readonly salvage?: RunRecordSalvage;
   /** Omens on and the reward multiplier they paid at (ETH-185); left out when none was on. */
   readonly omens?: RunRecordOmens;
+  /** Town supply settlement record (ETH-173); left out when no supplies were carried or lost. */
+  readonly supplies?: SuppliesSettlementRecord;
   /** Why the run ended (`RunEnd.cause`); empty for runs recorded before ETH-048. */
   readonly cause: string;
   /** Who set out, in party order; empty for runs recorded before ETH-048. */
@@ -183,6 +185,15 @@ const omensRecordSchema = z.object({
   multiplier: z.number().finite().nonnegative(),
 });
 
+const supplyCountMapSchema = z.record(z.string().max(80), count);
+
+const suppliesRecordSchema = z.object({
+  returned: supplyCountMapSchema,
+  banked: supplyCountMapSchema,
+  sold: supplyCountMapSchema,
+  lost: supplyCountMapSchema,
+});
+
 const recordSchema = z.object({
   run: z.number().int().positive(),
   outcome: z.enum(['victory', 'retreat', 'wipe']),
@@ -194,6 +205,7 @@ const recordSchema = z.object({
   items: itemsRecordSchema.optional(),
   salvage: salvageRecordSchema.optional(),
   omens: omensRecordSchema.optional(),
+  supplies: suppliesRecordSchema.optional(),
   cause: z.string().max(MAX_CAUSE),
   party: z.array(memberSchema).max(16),
   met: z.array(z.string().max(80)).max(1000),
@@ -258,6 +270,15 @@ export function runRecord(run: number, result: RunResult): RunRecord {
       }
     : undefined;
   const omens = omensRecordSchema.safeParse(result.extras['run.omens']);
+  const suppliesRaw = suppliesRecordSchema.safeParse(result.extras['run.supplies']);
+  const supplies =
+    suppliesRaw.success &&
+    (Object.keys(suppliesRaw.data.returned).length > 0 ||
+      Object.keys(suppliesRaw.data.banked).length > 0 ||
+      Object.keys(suppliesRaw.data.sold).length > 0 ||
+      Object.keys(suppliesRaw.data.lost).length > 0)
+      ? suppliesRaw.data
+      : undefined;
   const fallen = deaths.success ? deaths.data.fallen : [];
   return {
     run,
@@ -270,6 +291,7 @@ export function runRecord(run: number, result: RunResult): RunRecord {
     ...(items.success ? { items: items.data } : {}),
     ...(salvage !== undefined ? { salvage } : {}),
     ...(omens.success && omens.data.omens.length > 0 ? { omens: omens.data } : {}),
+    ...(supplies !== undefined ? { supplies } : {}),
     cause: end.success ? end.data.cause.slice(0, MAX_CAUSE) : '',
     party: party.success
       ? party.data.map((m) => {
@@ -288,7 +310,7 @@ export function runRecord(run: number, result: RunResult): RunRecord {
 }
 
 export const historySlice = defineSlice<History>({
-  version: 7,
+  version: 8,
   schema: historySchema,
   init: () => ({
     totals: { runs: 0, victories: 0, retreats: 0, wipes: 0, turns: 0, deepestDepth: 0 },
@@ -319,6 +341,8 @@ export const historySlice = defineSlice<History>({
     6: (old) => old,
     // v7 (ETH-188): each run optionally keeps its salvage tally and trade bonus.
     7: (old) => old,
+    // v8 (ETH-173): each run optionally keeps its town supply settlement record.
+    8: (old) => old,
   },
   onRunResult: (history, result) => {
     const { totals } = history;

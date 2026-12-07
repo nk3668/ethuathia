@@ -190,8 +190,10 @@ const bounded = (max: number) => z.number().int('must be a whole number').min(0,
 export function abilityProblems(def: AbilityDef): string[] {
   const problems: string[] = [];
   const hasEffects = def.effects.length > 0;
+  const hasRevive = def.effects.some((e) => e.effect.kind === 'revive');
   if (def.trigger !== undefined) {
     for (const f of ['target', 'range', 'useWhen', 'prefer', 'strike', 'notSelf', 'reagent'] as const) if (def[f] !== undefined) problems.push(`a triggered ability has no ${f}`);
+    if (hasRevive) problems.push('a triggered ability cannot use revive');
     if (!hasEffects && def.intercept === undefined) problems.push('a triggered ability needs at least one effect');
     if (def.trigger === 'allyWouldFall') {
       if (def.radius === undefined || def.radius < 1) problems.push('allyWouldFall needs a radius of 1 or more');
@@ -225,11 +227,13 @@ export function abilityProblems(def: AbilityDef): string[] {
     if (target !== undefined && target !== 'enemy' && (def.prefer ?? []).some((p) => p === 'caster' || p === 'hitsAlly' || p === 'strongest')) {
       problems.push('caster, hitsAlly and strongest preferences are for enemy targets');
     }
-    const hasRevive = def.effects.some((e) => e.effect.kind === 'revive');
     if (target === 'fallenAlly' && !hasRevive) problems.push('fallenAlly needs at least one revive effect');
     if (hasRevive && target !== 'fallenAlly') problems.push('revive effects require target "fallenAlly"');
   }
   def.effects.forEach((e, i) => {
+    if (e.effect.kind === 'revive' && e.effect.to !== 'other') {
+      problems.push(`effects[${i}]: revive requires to: 'other'`);
+    }
     if (e.when === 'hit' && def.strike === undefined) problems.push(`effects[${i}]: when hit needs a strike`);
     if (def.target === 'tile' && e.effect.kind === 'createZone' && def.radius !== undefined && e.effect.radius !== def.radius) {
       problems.push(`effects[${i}]: createZone radius (${e.effect.radius}) must match tile ability radius (${def.radius})`);
