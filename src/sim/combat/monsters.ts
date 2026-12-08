@@ -8,7 +8,7 @@ import { MONSTERS, monsterRules, templateDefs } from '../../content';
 import type { DungeonDef, DungeonEcology, MonsterDef } from '../../content';
 import { newAiPart } from '../ai/types';
 import { actorsAt, addEntity, blockerAt, featureAt, getFloor } from '../entities';
-import { floorDanger, runDungeon } from '../floors/dungeon';
+import { floorDanger, floorEcology } from '../floors/dungeon';
 import type { NewEntity } from '../entities';
 import { readParams } from '../gen/params';
 import { defineGenStep } from '../gen/types';
@@ -240,7 +240,7 @@ export function respawnFloor(
   const floor = getFloor(state, floorId);
   const depth = floor.depth;
   const depthShift = options.depthShift ?? DEFAULT_RESPAWN_DEPTH_SHIFT;
-  const ecology = runDungeon(state).ecology;
+  const ecology = floorEcology(state, depth);
   const baseDanger = floorDanger(state, depth);
   const allDefs = MONSTERS.all();
   if (allDefs.length === 0) return 0;

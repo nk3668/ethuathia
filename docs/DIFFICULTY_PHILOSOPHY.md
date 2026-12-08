@@ -27,7 +27,7 @@ The living design and tuning guide for difficulty, danger progression, bestiary 
 
 Targets are measured with the headless balance harness (`npm run sim -- --seeds 100`) on a fresh or configured profile:
 
-### Starter dungeon (*The Old Delve*, hidden 6–10 floors)
+### Starter dungeon (*The Old Delve*, hidden 9–12 floors, three strata, ETH-229)
 
 - **Fresh profile (solo Level 1 Vanguard, 0 upgrades):**
   - **Victory rate:** **~15–25%** (target **~20%**). Wins come mostly from shorter rolled depths, favorable gear/fountain drops, or smart retreat/healing rules; deeper rolls and the return trip claim most early runs.
@@ -60,7 +60,7 @@ Hardcoding monster lists or tying monsters permanently to floors `1–10` of a s
 
 Each `DungeonDef` (`src/content/dungeons.ts`) should describe its difficulty curve and ecology as data:
 
-- **Variable depth:** `depth: { min, max }` (e.g., `6–10` for *The Old Delve*, `10–15`+ for harder dungeons).
+- **Variable depth:** `depth: { min, max }` (e.g., `9–12` for *The Old Delve*, `10–15`+ for harder dungeons).
 - **Danger curve:** Maps floor number `d` to effective floor Danger `D`, e.g. `danger: { start, perFloor }` (for *The Old Delve*, `start: 1, perFloor: 1`; for a deeper/harder dungeon like an abyssal forge or crypt, `start: 4, perFloor: 1.2`).
 - **Ecology filter / weights:** Optional tag weights or allow/deny tags so a dungeon draws only fitting families alongside dungeon-agnostic threats.
 - **Density, template, and patrol profiles:** Multipliers or curves for room threat budgets, `templateChance`, patrol count, and return-trip surge strength.
@@ -148,7 +148,8 @@ Three existing mechanics in Ethuathia naturally reward balanced compositions whe
 
 ## 5. Variable and hidden dungeon depth
 
-- **Seeded length:** `DungeonDef.depth` uses `{ min, max }` (e.g., `6–10` for *The Old Delve*), rolled deterministically from the run seed so **Rematch** reproduces the exact same dungeon depth.
+- **Seeded length:** `DungeonDef.depth` uses `{ min, max }` (e.g., `9–12` for *The Old Delve*), rolled deterministically from the run seed so **Rematch** reproduces the exact same dungeon depth.
+- **Strata (ETH-229):** a dungeon is a list of themed bands (`DungeonDef.strata`), each 3–4 floors. The total depth is rolled first, then split across the bands by a second seeded draw (`dungeon/strata`); the split stays hidden like the depth. The Danger curve runs over the whole dungeon, never per band. A stratum's ecology replaces the dungeon's; the last floor of each band calls the mini-boss hook (empty until ETH-041 / ETH-052).
 - **Hidden until reached:** Max depth stays hidden from both the UI (`Floor 3` or `Floor 3 (6–10)`) and the adventurer AI until a living party member enters the bottom floor (verified by `ETH-131` secrecy guards). Not knowing whether the relic sits on floor 6 or floor 10 gives low-HP retreat rules real tension and creates a clean capability upgrade for the Cartographer building (revealing exact depth at run start).
 - **Depth-scaled payouts:** Contract rewards and floor Renown (`ETH-085`) scale with actual depth reached/cleared, turning a deep `9–10` floor roll into a high-risk, high-reward jackpot rather than bad luck.
 

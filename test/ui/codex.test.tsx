@@ -230,7 +230,7 @@ describe('CodexPanel', () => {
 
     // Dungeon Codex entry displays variable depth range and Danger curve without leaking a rolled depth.
     await user.click(within(section('Dungeons')).getByRole('button', { name: /The Old Delve/ }));
-    expect(within(detailPane()).getByText('Depth').nextSibling?.textContent).toBe('6–10 floors');
+    expect(within(detailPane()).getByText('Depth').nextSibling?.textContent).toBe('9–12 floors');
     expect(within(detailPane()).getByText('Danger').nextSibling?.textContent).toBe('1 (+1/floor)');
   });
 
@@ -718,6 +718,7 @@ describe('Codex discoverability / reachability (ETH-131)', () => {
     const probesByKind: Readonly<Record<string, (id: string, def: unknown) => readonly SimEvent[]>> = {
       class: (id) => [{ type: 'runStarted', turn: 0, party: [{ actor: 1, name: 'Mira', classId: id, raceId: 'race.human' }], depth: 1, floorType: null }],
       race: (id) => [{ type: 'runStarted', turn: 0, party: [{ actor: 1, name: 'Mira', classId: CLASS_VANGUARD.id, raceId: id }], depth: 1, floorType: null }],
+      stratum: (id) => [{ type: 'stratumEntered', turn: 1, floor: 'd1', depth: 1, stratum: id, name: 'x' }],
       'floor type': (id) => [{ type: 'floorEntered', turn: 1, actor: 1, floor: 'd2', depth: 2, firstVisit: true, floorType: id }],
       feature: (id) => {
         if (id === 'feature.door') return [{ type: 'doorOpened', turn: 1, actor: 1, door: 2, pos }];

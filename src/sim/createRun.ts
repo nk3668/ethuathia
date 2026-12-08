@@ -13,7 +13,7 @@ import { identifyType } from './items/identify';
 import { preferredWeaponKind } from './items/equipment';
 import { giveKit, giveStock, knowKinds } from './items/kit';
 import { actorAt, addEntity, addFloor, featureAt, getFloor } from './entities';
-import { buildDungeon, DEFAULT_FLOOR_TYPE, planFloor, resolveRunDepth } from './floors';
+import { buildDungeon, DEFAULT_FLOOR_TYPE, planFloor, resolveRunDepth, resolveRunStrata } from './floors';
 import type { FloorPlan } from './floorText';
 import { perceiveParty } from './perception';
 import { DEFS, RNG_STREAMS, STATE_VERSION, Terrain } from './state';
@@ -97,7 +97,8 @@ function startingAi(member: AdventurerConfig, config: RunConfig) {
 export function createRun(config: RunConfig, seed: number): RunState {
   if (config.party.length === 0) throw new Error('A run needs at least one adventurer');
   const actors = config.party.map(adventurerActor);
-  const dungeon = buildDungeon(resolveRunDepth(config, seed));
+  const depth = resolveRunDepth(config, seed);
+  const dungeon = buildDungeon(depth, resolveRunStrata(config, seed, depth));
   const entry = dungeon.entry;
   const state: RunState = {
     version: STATE_VERSION,

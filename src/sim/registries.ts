@@ -12,6 +12,7 @@ import { Registry } from '../core';
 import type { AiCtx, ConditionDef, RuleActionDef } from './ai/types';
 import type { PathGrid } from './goalMap';
 import type { FloorPlanHook, RunTracker, VictoryCheck } from './domain';
+import type { StratumBossHook } from './floors/stratum';
 import type { GenStepDef } from './gen/types';
 import type { ChronicleKind, ChronicleRule } from './run/chronicle';
 import type { DiscoveryRule } from './run/codex';
@@ -66,6 +67,12 @@ export const VICTORY_CHECKS: VictoryCheck[] = [];
 
 /** Every floor plan hook, in domain order (ETH-024). `planFloor` runs them; read at run time only. */
 export const FLOOR_PLAN_HOOKS: FloorPlanHook[] = [];
+
+/**
+ * Every stratum mini-boss hook (ETH-229). Empty until ETH-041 / ETH-052 register the real one;
+ * `planFloor` runs them on the last floor of each stratum. Read at run time only.
+ */
+export const STRATUM_BOSS_HOOKS: StratumBossHook[] = [];
 
 /**
  * Every run chronicle moment kind, by id (ETH-120): each domain's `chronicleKinds`, in domain

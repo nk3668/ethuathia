@@ -246,10 +246,12 @@ function RunPosition() {
   const deepest = useSimStore((s) => s.snapshot?.domains.floors.deepest);
   const turn = useSimStore((s) => s.snapshot?.turn);
   const partySize = useSimStore((s) => s.snapshot?.party.length ?? 1);
+  const stratum = useSimStore((s) => (s.snapshot === undefined || s.snapshot === null ? undefined : s.snapshot.domains.floors.strata[s.snapshot.floor.depth]));
   if (depth === undefined || total === undefined || deepest === undefined || turn === undefined) {
     return <p className={styles.position}>No run</p>;
   }
-  const floorLabel = total === null ? `Floor ${depth}` : `Floor ${depth}/${total}`;
+  const floorBase = total === null ? `Floor ${depth}` : `Floor ${depth}/${total}`;
+  const floorLabel = stratum === undefined ? floorBase : `${floorBase} · ${stratum.name}`;
   const floorHeading = total === null ? `Floor ${depth}` : `Floor ${depth} of ${total}`;
   const floorAbout =
     total === null
@@ -264,6 +266,12 @@ function RunPosition() {
           <br />
           {floorAbout}
           <br />
+          {stratum !== undefined && (
+            <>
+              <strong>{stratum.name}</strong>: {stratum.description}
+              <br />
+            </>
+          )}
           {partySize > 1 && PARTY_SIZE_BUDGET_STEP > 0 && (
             <>
               Bigger parties meet more monsters: +{Math.round(PARTY_SIZE_BUDGET_STEP * 100)}% for each adventurer after the first (+

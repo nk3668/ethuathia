@@ -14,6 +14,7 @@ import { DEITY_KIND } from './deities';
 import { DOCTRINE_KIND } from './doctrines';
 import { DRAUGHT_KIND } from './draughts';
 import { DUNGEON_KIND } from './dungeons';
+import { STRATUM_KIND } from './strata';
 import { AFFIX_KIND } from './affixes';
 import { ARTIFACT_KIND } from './artifacts';
 import { ENCHANTMENT_KIND } from './enchantments';
@@ -68,6 +69,7 @@ export const CONTENT_KINDS: readonly ContentKind[] = [
   CLASS_KIND,
   RACE_KIND,
   FLOOR_TYPE_KIND,
+  STRATUM_KIND,
   DUNGEON_KIND,
   BUNDLE_KIND,
   STATUS_KIND,
@@ -103,6 +105,7 @@ export const HINT_REQUIRED_KINDS: ReadonlySet<string> = new Set([
   'race',
   'floor type',
   'dungeon',
+  'stratum',
   'bundle',
   'status',
   'draught',

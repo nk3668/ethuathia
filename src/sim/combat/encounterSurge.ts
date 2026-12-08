@@ -6,7 +6,7 @@ import type { Pos } from '../../core';
 import { MONSTERS } from '../../content';
 import type { DungeonDef, DungeonEcology, MonsterDef, MonsterRole, SquadSlot, SurgeProfile } from '../../content';
 import { isStanding, sharesTile } from '../entities';
-import { dungeonDepth, floorDanger, runDungeon, stairsOn } from '../floors/dungeon';
+import { dungeonDepth, floorDanger, floorEcology, runDungeon, stairsOn } from '../floors/dungeon';
 import { rectTiles } from '../gen/types';
 import type { Rect } from '../gen/types';
 import { buildGoalMap, pathAlong, UNREACHABLE } from '../goalMap';
@@ -383,7 +383,7 @@ export function surgeFloor(
   const floor = state.floors[floorId];
   if (floor === undefined) throw new Error(`Unknown floor "${floorId}"`);
   const dungeon = runDungeon(state);
-  const ecology = dungeon.ecology;
+  const ecology = floorEcology(state, floor.depth);
   const localDanger = floorDanger(state, floor.depth);
   const bottomDanger = floorDanger(state, dungeonDepth(state));
   const rng = new Rng(seedState(state.seed, `respawn/${floorId}/${wave}`));

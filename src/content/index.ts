@@ -100,6 +100,7 @@ export * from './conditions';
 export * from './statuses';
 export * from './draughts';
 export * from './dungeons';
+export * from './strata';
 export * from './recruits';
 export * from './grammars';
 export * from './economy';

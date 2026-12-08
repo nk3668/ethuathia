@@ -29,6 +29,7 @@ describe('discovery rules', () => {
         type,
         turn: 0,
         floorType: 'floor.halls',
+        stratum: 'stratum.upper_workings',
         party: [{ actor: 1, name: 'Mira', classId: 'class.vanguard', raceId: 'race.human' }],
         items: ['item.oak_cudgel'],
         contracts: [{ contract: 'contract.recover_relic', reward: {} }],

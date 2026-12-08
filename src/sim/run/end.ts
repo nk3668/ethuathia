@@ -14,6 +14,7 @@ import type { Killer } from '../combat/death';
 import type { Emit, SimEvent } from '../events';
 import { rewardMultiplier } from '../stats/runModifiers';
 import { depthRevealed, dungeonDepth, floorNode, floorTypeOf } from '../floors/dungeon';
+import { announceStratum } from '../floors/stratumView';
 import { carriesCrate, enchantedKitIds, issuedKitSummary, stampedKitIds } from '../items/kit';
 import { itemSale, settleSupplies, tradeBonusOf } from '../items/sale';
 import { VICTORY_CHECKS } from '../registries';
@@ -99,6 +100,7 @@ export function announceStart(state: RunState, emit: Emit): void {
     depth: depthRevealed(state) ? dungeonDepth(state) : null,
     floorType: floorTypeOf(state, state.dungeon.entry),
   });
+  announceStratum(state, state.dungeon.entry, 1, true, emit);
   for (const m of partyRecords(state)) {
     const entity = state.entities[m.actor];
     // The Mystery Crate (ETH-187) is announced on its own, without naming what is inside.

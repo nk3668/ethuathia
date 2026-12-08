@@ -10,16 +10,17 @@
 import { clampRange, DIRS_8, Grid, Rng, seedState } from '../../core';
 import type { Pos, RngState } from '../../core';
 import { DUNGEON_OLD_DELVE, DUNGEONS, FLOOR_HALLS, FLOOR_TYPES } from '../../content';
-import type { DungeonDef } from '../../content';
+import type { DungeonDef, DungeonEcology } from '../../content';
 import { actorAt, addFloor, featureAt, getFloor } from '../entities';
 import { parseFloorText } from '../floorText';
 import type { FloorPlan } from '../floorText';
 import { generateFloor } from '../gen/generate';
 import type { FloorRisk } from '../gen/types';
 import { capFountains, configMaxFountains } from './fountains';
-import { FLOOR_PLAN_HOOKS } from '../registries';
+import { planStairsDown, rollStrata, stratumAt, stratumDefAt } from './stratum';
+import { FLOOR_PLAN_HOOKS, STRATUM_BOSS_HOOKS } from '../registries';
 import { Terrain } from '../state';
-import type { DungeonGraph, Entity, Floor, FloorId, FloorNode, RunConfig, RunState } from '../state';
+import type { DungeonGraph, Entity, Floor, FloorId, FloorNode, RunConfig, RunState, StratumSpan } from '../state';
 import { floorRisk } from '../stats/omenEffects';
 import { runFlag } from '../stats/runModifiers';
 
@@ -103,6 +104,21 @@ export function runDungeon(state: RunState): DungeonDef {
   return configDungeon(state.config);
 }
 
+/**
+ * The monster ecology on floor `depth` (ETH-229): its stratum's, which replaces the dungeon's, else
+ * the dungeon's own. `undefined` when neither sets one.
+ */
+export function floorEcology(state: RunState, depth: number): DungeonEcology | undefined {
+  return stratumDefAt(state, depth)?.ecology ?? runDungeon(state).ecology;
+}
+
+/** The dungeon def as floor `depth` sees it: its ecology swapped for the stratum's when the stratum sets one (ETH-229). */
+function floorDungeon(state: RunState, depth: number): DungeonDef {
+  const dungeon = runDungeon(state);
+  const ecology = floorEcology(state, depth);
+  return ecology === dungeon.ecology ? dungeon : { ...dungeon, ecology: ecology as DungeonEcology };
+}
+
 /** Effective Danger on floor `depth` (`1`-indexed) from the run's dungeon Danger curve. */
 export function floorDanger(state: RunState, depth: number): number {
   const { start, perFloor } = runDungeon(state).danger;
@@ -118,13 +134,13 @@ export function depthRevealed(state: RunState): boolean {
  * The dungeon graph for a run: a straight line of `depth` floors, `d1` at the top. Every node
  * exists from the start; only the floors themselves are built lazily (`ensureFloor`).
  */
-export function buildDungeon(depth: number): DungeonGraph {
+export function buildDungeon(depth: number, strata: StratumSpan[] = []): DungeonGraph {
   const nodes: Record<FloorId, FloorNode> = {};
   for (let d = 1; d <= depth; d++) {
     const id = floorIdAt(d);
     nodes[id] = { id, depth: d, up: d === 1 ? null : floorIdAt(d - 1), down: d === depth ? [] : [floorIdAt(d + 1)] };
   }
-  return { entry: floorIdAt(1), nodes };
+  return { entry: floorIdAt(1), nodes, strata };
 }
 
 /** The node of `floorId`. Throws if the dungeon has no such floor. */
@@ -172,7 +188,13 @@ function floorTextAt(state: RunState, depth: number): string[] | undefined {
  * hand-built floor from the config's text. Changes nothing in `state`.
  */
 export function floorTypeOf(state: RunState, floorId: FloorId): string | null {
-  return floorTextAt(state, floorNode(state, floorId).depth) === undefined ? DEFAULT_FLOOR_TYPE : null;
+  const { depth } = floorNode(state, floorId);
+  return floorTextAt(state, depth) === undefined ? (stratumDefAt(state, depth)?.floorType ?? DEFAULT_FLOOR_TYPE) : null;
+}
+
+/** The rolled strata for a new run of `config` and `seed` at `depth` floors (`rollStrata`). */
+export function resolveRunStrata(config: RunConfig, seed: number, depth: number): StratumSpan[] {
+  return rollStrata(configDungeon(config), depth, seed);
 }
 
 /**
@@ -203,10 +225,10 @@ export function planFloor(state: RunState, floorId: FloorId): FloorPlan {
   const plan =
     text !== undefined
       ? parseFloorText(text)
-      : generateFloor(FLOOR_TYPES.get(DEFAULT_FLOOR_TYPE), new Rng(floorRngState(state.seed, floorId)), {
+      : generateFloor(FLOOR_TYPES.get(floorTypeOf(state, floorId) ?? DEFAULT_FLOOR_TYPE), new Rng(floorRngState(state.seed, floorId)), {
           depth: node.depth,
           danger: floorDanger(state, node.depth),
-          dungeon: runDungeon(state),
+          dungeon: floorDungeon(state, node.depth),
           ...riskOption(state),
           partySize: state.config.party.length,
           seed: state.seed,
@@ -221,6 +243,16 @@ export function planFloor(state: RunState, floorId: FloorId): FloorPlan {
   capFountains(plan, configMaxFountains(config.maxFountains));
   // `RunConfig.monsters: false` (the combat domain's config) builds floors without creatures.
   if (config.monsters === false) delete plan.spawns;
+  // The last floor of each stratum calls the mini-boss hooks (ETH-229); hand-built floors have none.
+  const span = text === undefined ? stratumAt(state, node.depth) : undefined;
+  const stratum = span === undefined ? undefined : stratumDefAt(state, node.depth);
+  if (span !== undefined && stratum !== undefined && span.to === node.depth) {
+    const stairsDown = planStairsDown(plan);
+    for (const hook of STRATUM_BOSS_HOOKS) {
+      const ctx = { state, floorId, depth: node.depth, span, stratum, plan, stairsDown, rng: new Rng(seedState(state.seed, `stratum/boss/${floorId}`)) };
+      hook.apply(ctx);
+    }
+  }
   // Other domains' changes (ETH-024: a contract's relic on the bottom floor), in domain order.
   for (const hook of FLOOR_PLAN_HOOKS) hook.apply(state, floorId, plan);
   return plan;

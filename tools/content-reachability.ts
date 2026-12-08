@@ -22,6 +22,8 @@ import {
   CONTRACTS,
   DUNGEONS,
   ENCHANTMENTS,
+  STRATA,
+  stratumPossibleSpans,
   ITEMS,
   MONSTER_TEMPLATES,
   MONSTERS,
@@ -33,7 +35,7 @@ import {
   enchantmentFits,
   templateFits,
 } from '../src/content';
-import type { AbilityDef, AffixDef, ArtifactDef, ClassDef, ContractDef, DungeonDef, EnchantmentDef, ItemDef, MonsterDef, MonsterTemplateDef, OmenDef, TalentDef, UpgradeNodeDef } from '../src/content';
+import type { AbilityDef, AffixDef, ArtifactDef, ClassDef, ContractDef, DungeonDef, DungeonEcology, EnchantmentDef, ItemDef, MonsterDef, MonsterTemplateDef, OmenDef, TalentDef, UpgradeNodeDef } from '../src/content';
 // The sim's entry point first: its modules import each other in a cycle that only resolves from there.
 import '../src/sim';
 import { monsterWeightAt } from '../src/sim/combat/monsters';
@@ -65,16 +67,24 @@ interface Floor {
   readonly dungeon: DungeonDef;
   readonly depth: number;
   readonly danger: number;
+  /** The ecology the floor spawns under: its stratum's, else the dungeon's. */
+  readonly ecology: DungeonEcology | undefined;
 }
 
+/**
+ * Every floor a dungeon can have on some roll. With strata (ETH-229) a depth can fall in more than one
+ * stratum depending on the roll, so it gets one entry per stratum that can cover it.
+ */
 function floorsOf(dungeons: readonly DungeonDef[]): Floor[] {
-  return dungeons.flatMap((dungeon) =>
-    Array.from({ length: dungeon.depth.max }, (_, i) => ({
-      dungeon,
-      depth: i + 1,
-      danger: dungeon.danger.start + i * dungeon.danger.perFloor,
-    })),
-  );
+  return dungeons.flatMap((dungeon) => {
+    const spans = stratumPossibleSpans(dungeon);
+    return Array.from({ length: dungeon.depth.max }, (_, i) => i + 1).flatMap((depth) => {
+      const danger = dungeon.danger.start + (depth - 1) * dungeon.danger.perFloor;
+      const covering = spans.filter((s) => depth >= s.from && depth <= s.to);
+      if (covering.length === 0) return [{ dungeon, depth, danger, ecology: dungeon.ecology }];
+      return covering.map((s) => ({ dungeon, depth, danger, ecology: (STRATA.has(s.stratum) ? STRATA.get(s.stratum).ecology : undefined) ?? dungeon.ecology }));
+    });
+  });
 }
 
 function describeDangers(dungeons: readonly DungeonDef[]): string {
@@ -103,10 +113,12 @@ export function reachabilityProblems(input: ReachabilityInput = {}): string[] {
 
   // Monsters: a nonzero spawn weight on some floor of some dungeon, ecology included.
   const spawnable = monsters.filter(
-    (m) => m.handPlaced !== true && floors.some((f) => monsterWeightAt(m, f.danger, f.dungeon.ecology) > 0),
+    (m) => m.handPlaced !== true && floors.some((f) => monsterWeightAt(m, f.danger, f.ecology) > 0),
   );
+  // A stratum's mini-boss (ETH-229) is placed by its hook, so it counts as reachable once a dungeon uses the stratum.
+  const bosses = new Set(dungeons.flatMap((d) => (d.strata ?? []).flatMap((r) => (STRATA.has(r.stratum) ? (STRATA.get(r.stratum).miniBoss?.monster ?? []) : []))));
   for (const m of monsters) {
-    if (m.handPlaced === true || spawnable.includes(m)) continue;
+    if (m.handPlaced === true || bosses.has(m.id) || spawnable.includes(m)) continue;
     problems.push(
       `monster "${m.id}": can't spawn in any dungeon. Its Danger band ${m.danger.min}..${m.danger.max} meets no floor ` +
         `or its tags are filtered out by the dungeon ecology (floor Danger: ${describeDangers(dungeons)}). ` +

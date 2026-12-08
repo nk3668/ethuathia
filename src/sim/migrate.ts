@@ -28,3 +28,11 @@ export function migrate49to50(state: { entities?: Record<string, LooseEntity> })
     entity.actor.mp = spawnMp(def, entity.monster.overlay);
   }
 }
+
+/**
+ * 50 -> 51 (ETH-229): the dungeon graph gained `strata`. A run saved before it has none, which
+ * stays "no strata": the dungeon's own ecology and floor type apply throughout.
+ */
+export function migrate50to51(state: { dungeon?: { strata?: unknown[] } }): void {
+  if (state.dungeon !== undefined && state.dungeon.strata === undefined) state.dungeon.strata = [];
+}

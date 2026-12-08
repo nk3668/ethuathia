@@ -19,13 +19,13 @@ A dungeon becomes an ordered list of **strata**: themed bands of 3–4 floors ea
 Nate (2026-12-08): floor themes should span 3–4 floors, and the last floor of each theme should have a mini-boss that fits it. Strata give the dungeon a shape the player can feel: a new stratum looks and fights differently, and its mini-boss is a peak before the next one. They are also the frame for the second dungeon (M5.5, ETH-230). This replaces "a mini-boss every 3 floors (default)" in `CLAUDE.md` §6.
 
 ## Acceptance criteria
-- [ ] `DungeonDef` lists strata. Each stratum has a theme id, a length range (3–4 by default), an ecology (families and tag weights, the existing `DungeonEcology`), a floor type, and an optional mini-boss slot. Validated at load time.
-- [ ] Each stratum's length is rolled from the run seed. The dungeon's depth is the sum, and it stays hidden as today (`docs/DIFFICULTY_PHILOSOPHY.md` §5). The Danger curve runs across the whole dungeon, not per stratum.
-- [ ] The last floor of each stratum calls a mini-boss placement hook near the stairs down. ETH-041 and ETH-052 fill it; until then the slot is empty, or holds the floor's strongest template.
-- [ ] Entering a new stratum logs a line with its name and shows it in the HUD floor readout ("Floor 5 · The Flooded Galleries"). Each stratum has a Codex entry, filled in on discovery.
-- [ ] The Old Delve becomes 3 strata (about 9–11 floors, Nate 2026-12-08). Until ETH-042 adds the themes' own monster families, the three strata split today's ecology by Danger band.
-- [ ] The return trip, surge and out-of-depth spawns still work across strata. Content validation (ETH-143 reachability) counts a monster as reachable if any stratum can spawn it.
-- [ ] Sim tests: seeded stratum lengths, depth hidden from the UI snapshot, the mini-boss hook fires on each last floor. Smoke run on the new Old Delve shape. T0 can't match main, because depth changes by design: record the T1 shift instead (50 seeds).
+- [x] `DungeonDef` lists strata. Each stratum has a theme id, a length range (3–4 by default), an ecology (families and tag weights, the existing `DungeonEcology`), a floor type, and an optional mini-boss slot. Validated at load time.
+- [x] Each stratum's length is rolled from the run seed. The dungeon's depth is the sum, and it stays hidden as today (`docs/DIFFICULTY_PHILOSOPHY.md` §5). The Danger curve runs across the whole dungeon, not per stratum.
+- [x] The last floor of each stratum calls a mini-boss placement hook near the stairs down. ETH-041 and ETH-052 fill it; until then the slot is empty, or holds the floor's strongest template.
+- [x] Entering a new stratum logs a line with its name and shows it in the HUD floor readout ("Floor 5 · The Flooded Galleries"). Each stratum has a Codex entry, filled in on discovery.
+- [x] The Old Delve becomes 3 strata (about 9–11 floors, Nate 2026-12-08). Until ETH-042 adds the themes' own monster families, the three strata split today's ecology by Danger band.
+- [x] The return trip, surge and out-of-depth spawns still work across strata. Content validation (ETH-143 reachability) counts a monster as reachable if any stratum can spawn it.
+- [x] Sim tests: seeded stratum lengths, depth hidden from the UI snapshot, the mini-boss hook fires on each last floor. Smoke run on the new Old Delve shape. T0 can't match main, because depth changes by design: record the T1 shift instead (50 seeds).
 
 ## Notes
 - The themes' names and monster mixes for the Old Delve go on the M5 design page (`docs/design/m5-foes.html`) for Nate before ETH-042 builds them.
@@ -47,7 +47,7 @@ Nate (2026-12-08): floor themes should span 3–4 floors, and the last floor of 
 - The Old Delve: `depth { min: 9, max: 11 }`, strata lengths 3-4, 3-4, 3 (see Question 2). Placeholder themes ETH-042
   will rename and re-theme: `stratum.upper_workings` ("The Upper Workings"), `stratum.middle_workings`, `stratum.lower_workings`.
   Today's Old Delve has **no** ecology, so "splitting today's ecology by band" means tag **weights** only, tuned to the bands each
-  stratum covers (Danger 1-4 / 4-8 / 7-11): S1 favors `beast` / `small_folk` / `fungus` / `swarm` (x1.5), S2 favors
+  stratum covers (Danger 1-4 / 4-8 / 7-12): S1 favors `beast` / `small_folk` / `fungus` / `swarm` (x1.5), S2 favors
   `undead` / `construct` (x1.5), S3 favors `giant` / `undead` (x1.5). No `allowTags` / `denyTags`, so every monster's
   Danger band alone still decides if it can spawn and the T1 shift is mostly depth, not pools. `miniBoss` is left off.
 
@@ -95,7 +95,7 @@ Nate (2026-12-08): floor themes should span 3–4 floors, and the last floor of 
 ### Save / STATE_VERSION
 - `DungeonGraph.strata` is new serialized state: `STATE_VERSION` 50 to 51 with a migration `50 -> 51` setting
   `dungeon.strata = []` on old states (legacy = no strata, behaves as before). The `floors.graph` invariant checks the depth range
-  only when `strata` is non-empty, since a pre-change run (rolled 6-10) lies outside the new 9-11 range. Run saves from the old
+  only when `strata` is non-empty, since a pre-change run (rolled 6-10) lies outside the new 9-12 range. Run saves from the old
   version keep their depth; Rematch of an old report's seed on the new version rolls a different dungeon (documented in
   the Log). No profile/meta change.
 
@@ -117,7 +117,7 @@ Nate (2026-12-08): floor themes should span 3–4 floors, and the last floor of 
 
 ### Tests (`test/sim/strata.test.ts`, plus edits)
 - Content: schema rejects unknown refs, sum mismatch, duplicate stratum, bad lengths; the Old Delve has 3 strata and registers.
-- Rolling: same seed gives the same lengths; across 200 seeds every length stays in range and the total in 9-11; every
+- Rolling: same seed gives the same lengths; across 200 seeds every length stays in range and the total in 9-12; every
   allocation reachable (both a 3 and a 4 appear); override edge cases (depth 2, depth 20) do not throw and still sum to the depth.
 - Mapping: `stratumAt` covers each floor exactly once, strata are contiguous, last `to` equals depth.
 - Hidden: snapshot has no unreached floor's stratum and no lengths; `depth` is still null before the bottom.
@@ -127,29 +127,30 @@ Nate (2026-12-08): floor themes should span 3–4 floors, and the last floor of 
 - Ecology: floor ecology resolves from the stratum with dungeon fallback; surge on the return trip still builds waves in
   every stratum on a hand-built map.
 - Migration 50 to 51, invariant on a legacy graph; reachability test updated and a case where a monster only a later
-  stratum can spawn is still reachable. Existing `hiddenDepth.test.ts` ranges (6-10) move to 9-11.
+  stratum can spawn is still reachable. Existing `hiddenDepth.test.ts` ranges (6-10) move to 9-12.
 
 ### Harness plan (`DIFFICULTY_PHILOSOPHY.md` §9)
 - T0 cannot match main: depth changes by design. Instead run the same 20 seeds on `m5-wave-2` and on the branch and confirm
   only depth-driven fields move (turns per floor, floors explored per floor Danger stay close for floors 1-6).
 - T1: 50 seeds, win %, depth reached, death causes, Renown per run, before (`m5-wave-2`) vs after; record the shift in
-  the item Log (and §9 if a number is worth keeping). Expect lower win rate and higher Renown per run (deeper, bottom Danger 9-11 vs 6-10).
+  the item Log (and §9 if a number is worth keeping). Expect lower win rate and higher Renown per run (deeper, bottom Danger 9-12 vs 6-10).
   Balance is deferred (the later balance capstone), so the shift is recorded, not tuned. Plus a smoke run of the new shape.
 
 ## Questions
 
-1. **Empty slot or strongest template as the mini-boss fallback?** Recommend empty (the no-op hook): promoting the strongest
+1. **DECIDED (Nate 2026-12-08): empty slot.** Empty slot or strongest template as the mini-boss fallback? Recommend empty (the no-op hook): promoting the strongest
    template would add a combat difficulty change the T1 comparison cannot separate from the depth change, and ETH-041
    replaces it anyway. The hook is proven by a test hook.
-2. **Old Delve lengths.** Recommend 3-4, 3-4 and a fixed 3 (depth 9-11, matching Nate's "about 9-11"). Three 3-4 strata would
+2. **DECIDED: three strata of 3-4 each, depth 9-12.** Old Delve lengths? Recommend 3-4, 3-4 and a fixed 3 (depth 9-11, matching Nate's "about 9-11"). Three 3-4 strata would
    give 9-12.
-3. **Stratum as a registered content kind (`stratum.*`, shared by dungeons) or inline in `DungeonDef`?** Recommend registered:
+3. **DECIDED: registered `stratum.*` kind.** Stratum as a registered content kind (`stratum.*`, shared by dungeons) or inline in `DungeonDef`?** Recommend registered:
    Codex entries, ref validation and reuse for ETH-230 come from the existing kind machinery. Cost: one more content kind
    to register in the validators and guards.
-4. **Stratum ecology replaces or merges with the dungeon ecology, and are placeholders weights-only?** Recommend replace (a stratum
+4. **DECIDED: replace, weights-only placeholders.** Stratum ecology replaces or merges with the dungeon ecology, and are placeholders weights-only?** Recommend replace (a stratum
    that sets an ecology owns it, so ETH-042 can allow/deny tags freely), with placeholders that use `tagWeights` only so the
    Danger band still decides what can spawn.
 
 ## Log
 - 2026-12-08: Started (status in-progress). Spec written; waiting on answers to Questions before building.
 - 2026-12-08: Created in M5 planning from Nate's feedback (themes span 3–4 floors, with a themed mini-boss on the last floor).
+- 2026-12-08: Built (Nate's answers: empty mini-boss slot, three strata of 3-4 each so the Old Delve is 9-12 floors, registered `stratum.*` kind, stratum ecology replaces, weights-only placeholders). Deviations from the spec: the bottom floor's hook gets no `stairsDown` (nothing to guard); `stratumEntered` is a new floors event (log line, Codex discovery) and is not emitted for hand-built floors, which have no theme; the snapshot's `strata` map is keyed by depth and holds only reached floors. `npm run check` green. Harness vs `m5-wave-2` (fresh profile, solo Vanguard): 20 seeds win 100% -> 85%, depth mean 7.6 -> 10.65, turns (all) 2714 -> 4124, stuck runs 2 -> 9. T1, 50 seeds: win 100% -> 84% (7 wipes, 1 turn-cap), depth mean 7.78 -> 10.52, turns (all) 2787 -> 4104, Renown banked/run 730 -> 1221, Trophies at risk 493 -> 1071, level 8.5 -> 12.0, runs with stuck 7 -> 28. Isolation: the same shape with strata of 2-3 floors (depth 6-9, like the old 6-10) gave win 98%, runs with stuck 7 vs 7 and turns -2.7%, so the strata and the weights-only ecology move nothing; the shift is the extra depth (Danger 9-12). Balance is deferred (recorded only). The Rematch UI test now needs a 60 s timeout because runs are about 50% longer.

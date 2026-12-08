@@ -66,6 +66,12 @@ export interface DungeonEncounterProfile {
   readonly surge?: SurgeProfile;
 }
 
+/** One band of a dungeon: a `stratum.*` theme and how many floors it can span (hidden, rolled per run). */
+export interface DungeonStratumRef {
+  readonly stratum: string;
+  readonly length: DungeonDepthRange;
+}
+
 export interface DungeonDef extends Def {
   /** How many floors deep it goes (`{ min, max }`), rolled deterministically from the run seed. */
   readonly depth: DungeonDepthRange;
@@ -77,6 +83,11 @@ export interface DungeonDef extends Def {
   readonly ecology?: DungeonEcology;
   /** Optional encounter density, template, OOD, patrol, and surge curves. */
   readonly encounters?: DungeonEncounterProfile;
+  /**
+   * Themed bands, top to bottom (ETH-229). When present, `depth` must equal the sums of the length
+   * bounds. A dungeon without strata uses its own `ecology` and floor type throughout.
+   */
+  readonly strata?: readonly DungeonStratumRef[];
 }
 
 export const DUNGEONS = new Registry<DungeonDef>('dungeon');
@@ -86,7 +97,7 @@ const positiveFinite = z.number().refine(Number.isFinite, 'must be a finite numb
 const nonNegativeFinite = z.number().refine(Number.isFinite, 'must be a finite number').nonnegative('must not be negative');
 const unitChance = nonNegativeFinite.max(1, 'must be at most 1');
 
-const ecologySchema: z.ZodType<DungeonEcology> = z.strictObject({
+export const ecologySchema: z.ZodType<DungeonEcology> = z.strictObject({
   allowTags: z.array(tagSchema).min(1, 'leave it out to allow all tags').optional(),
   denyTags: z.array(tagSchema).optional(),
   tagWeights: z.record(tagSchema, nonNegativeFinite).optional(),
@@ -130,9 +141,35 @@ export const DUNGEON_KIND: ContentKind<DungeonDef> = {
       floorType: idSchema('floor'),
       ecology: ecologySchema.optional(),
       encounters: encountersSchema.optional(),
+      strata: z
+        .array(
+          z.strictObject({
+            stratum: idSchema('stratum'),
+            length: z.strictObject({ min: positiveInt.max(8, 'must be at most 8'), max: positiveInt.max(8, 'must be at most 8') }),
+          }),
+        )
+        .min(1, 'leave it out for a dungeon without strata')
+        .optional(),
     })
-    .refine((def) => def.depth.min <= def.depth.max, { message: 'depth.min must not be above depth.max', path: ['depth'] }),
-  refs: (def) => [{ path: 'floorType', kind: 'floor type', id: def.floorType }],
+    .refine((def) => def.depth.min <= def.depth.max, { message: 'depth.min must not be above depth.max', path: ['depth'] })
+    .superRefine((def, ctx) => {
+      if (def.strata === undefined) return;
+      const ids = new Set<string>();
+      def.strata.forEach((s, i) => {
+        if (s.length.min > s.length.max) ctx.addIssue({ code: 'custom', message: 'length.min must not be above length.max', path: ['strata', i, 'length'] });
+        if (ids.has(s.stratum)) ctx.addIssue({ code: 'custom', message: `stratum "${s.stratum}" is listed twice`, path: ['strata', i, 'stratum'] });
+        ids.add(s.stratum);
+      });
+      const min = def.strata.reduce((n, s) => n + s.length.min, 0);
+      const max = def.strata.reduce((n, s) => n + s.length.max, 0);
+      if (def.depth.min !== min || def.depth.max !== max) {
+        ctx.addIssue({ code: 'custom', message: `depth must be ${min}–${max}, the sum of its strata lengths`, path: ['depth'] });
+      }
+    }),
+  refs: (def) => [
+    { path: 'floorType', kind: 'floor type', id: def.floorType },
+    ...(def.strata ?? []).map((s, i) => ({ path: `strata[${i}].stratum`, kind: 'stratum', id: s.stratum })),
+  ],
 };
 
 /** Registers a dungeon variant and returns it. Its shape is checked by `validateContent`. */
@@ -149,9 +186,15 @@ export const DUNGEON_OLD_DELVE = defineDungeon({
     'Every new company starts here.',
   hint: 'Unmapped levels of abandoned workings directly beneath the town.',
   tags: ['dungeon'],
-  depth: { min: 6, max: 10 },
+  depth: { min: 9, max: 12 },
   danger: { start: 1, perFloor: 1 },
   floorType: 'floor.halls',
+  // Three bands of 3-4 floors; their lengths are rolled per run and stay hidden (ETH-229).
+  strata: [
+    { stratum: 'stratum.upper_workings', length: { min: 3, max: 4 } },
+    { stratum: 'stratum.middle_workings', length: { min: 3, max: 4 } },
+    { stratum: 'stratum.lower_workings', length: { min: 3, max: 4 } },
+  ],
   encounters: {
     budgetMul: 1.4,
     templateRamp: { minDanger: 3, base: 0.03, perDanger: 0.03, max: 0.3 },
