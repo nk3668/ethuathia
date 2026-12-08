@@ -228,8 +228,8 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-219](combat-items/ETH-219-ground-zone-followups.md) | Ground zone follow-ups: faster tile targeting, no friendly fire, smarter zone seeking | combat-items | M4 | P2 | done | M |
 | [ETH-220](ETH-220-m4-merged-pr-review-fixes.md) | M4 review fixes: ETH-218 talent mechanics, ETH-038 class fit and ETH-214 stuck behind fighters | none | M4 | P2 | done | M |
 | [ETH-221](characters/ETH-221-runeward-class-and-trees.md) | "The Runeward: melee ward-tank spellcaster class and its three talent trees (Aegis, Sigilcraft, Spellblade)" | characters | M4 | P2 | done | M |
-| [ETH-222](ui-shell/ETH-222-in-run-engagement-hud.md) | "In-run HUD & telemetry: run status pill, quick stance/retreat, auto-pause popover, log filters, live run stats & tactics audit" | ui-shell | M4 | P2 | pending-review | M |
-| [ETH-223](ui-shell/ETH-223-in-run-combat-feel-awareness.md) | "In-run combat feel & awareness: canvas VFX, foes & zones strip, chronicle toast, party vitals/stats, and off-screen pips" | ui-shell | M4 | P2 | pending-review | M |
+| [ETH-222](ui-shell/ETH-222-in-run-engagement-hud.md) | "In-run HUD & telemetry: run status pill, quick stance/retreat, auto-pause popover, log filters, live run stats & tactics audit" | ui-shell | M4 | P2 | done | M |
+| [ETH-223](ui-shell/ETH-223-in-run-combat-feel-awareness.md) | "In-run combat feel & awareness: canvas VFX, foes & zones strip, chronicle toast, party vitals/stats, and off-screen pips" | ui-shell | M4 | P2 | done | M |
 | [ETH-041](bestiary/ETH-041-named-uniques.md) | Named uniques and bosses | bestiary | M5 | P2 | idea | M |
 | [ETH-042](bestiary/ETH-042-monster-families-floor-themes.md) | Monster families and floor themes | bestiary | M5 | P2 | idea | M |
 | [ETH-045](combat-items/ETH-045-affixes-artifacts.md) | Light affixes and named artifacts | combat-items | M5 | P2 | idea | M |

@@ -2,7 +2,7 @@
 id: ETH-223
 title: "In-run combat feel & awareness: canvas VFX, foes & zones strip, chronicle toast, party vitals/stats, and off-screen pips"
 type: feature
-status: pending-review
+status: done
 priority: P2
 milestone: M4
 epic: ui-shell
@@ -60,4 +60,4 @@ Watching idle runs at `1×`–`8×` or playing possessed becomes dramatically cl
 - 2026-12-07: Spec refined and approved by Nate (`mapVfx` in `uiStore`, top-stack toast placement, micro HP/Ward bars); started on `eth-223-in-run-combat-feel-awareness` off `eth-222-in-run-engagement-hud`.
 - 2026-12-07: Implemented UI-only `ETH-223` (`src/ui/map/vfx.ts`, `src/ui/map/edgePips.ts`, `MapCanvas.tsx` sibling overlay canvas, `OptionsPanel.tsx` `mapVfx` toggle in `uiStore`, `FoesZonesStrip.tsx`, `ChronicleToast.tsx` in `MapArea` top stack, `Bar.tsx` Ward shield segment, `PartyColumn.tsx` Low-HP danger cue + Ward readout, `PartyStats.tsx` `CombatStats` row, and `test/ui/mapVfx.test.ts` + `test/ui/combatAwareness.test.tsx`). Verified `npm run check` (214 files, 2,583 tests; `tsc -b` and `eslint .` clean), `npm run build` clean, `npm run dev` startup (`VITE v8.3.8 ready in 178 ms`), and empty `src/sim/` diff against `eth-222-in-run-engagement-hud`. Moved to `pending-review`.
 
-- 2026-12-07: Addressed PR #191 review feedback (extracted `overlayController.ts` to fix overlay rAF doubling and keep `MapCanvas.tsx` small, split `vfx.ts` into `vfxModel.ts`/`vfxExtract.ts`/`vfxDraw.ts` with visibility gating, start-of-batch ray origins, and static reduced-motion callouts, fixed `ChronicleToast` sticky `holdTimer`, `edgePips.ts` `typeUnknown` relic secrecy + palette tokens + Ward micro-bar, `FoesZonesStrip` sticky hover highlight + `useShallow`, `Bar` full-HP Ward overlay, `PartyColumn` `NEAR_DEATH_FRACTION` tooltip, and `PartyStats` `CombatStats` `useShallow`).
+- 2026-12-07: Addressed PR #191 review feedback (extracted `overlayController.ts` to fix overlay rAF doubling and keep `MapCanvas.tsx` small, split `vfx.ts` into `vfxModel.ts`/`vfxExtract.ts`/`vfxDraw.ts` with visibility gating, start-of-batch ray origins, and static reduced-motion callouts, fixed `ChronicleToast` sticky `holdTimer`, `edgePips.ts` `typeUnknown` relic secrecy + palette tokens + Ward micro-bar, `FoesZonesStrip` sticky hover highlight + `useShallow`, `Bar` full-HP Ward overlay, `PartyColumn` `NEAR_DEATH_FRACTION` tooltip, and `PartyStats` `CombatStats` `useShallow`).- 2026-12-07: Review fixes verified by Claude (PR #191 re-review); marked done.
