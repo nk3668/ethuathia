@@ -2,7 +2,7 @@
 id: ETH-229
 title: Dungeon strata - themed bands of 3-4 floors, each ending in a mini-boss floor
 type: feature
-status: in-progress
+status: done
 priority: P1
 milestone: M5
 epic: dungeon-gen
@@ -154,3 +154,4 @@ Nate (2026-12-08): floor themes should span 3–4 floors, and the last floor of 
 - 2026-12-08: Started (status in-progress). Spec written; waiting on answers to Questions before building.
 - 2026-12-08: Created in M5 planning from Nate's feedback (themes span 3–4 floors, with a themed mini-boss on the last floor).
 - 2026-12-08: Built (Nate's answers: empty mini-boss slot, three strata of 3-4 each so the Old Delve is 9-12 floors, registered `stratum.*` kind, stratum ecology replaces, weights-only placeholders). Deviations from the spec: the bottom floor's hook gets no `stairsDown` (nothing to guard); `stratumEntered` is a new floors event (log line, Codex discovery) and is not emitted for hand-built floors, which have no theme; the snapshot's `strata` map is keyed by depth and holds only reached floors. `npm run check` green. Harness vs `m5-wave-2` (fresh profile, solo Vanguard): 20 seeds win 100% -> 85%, depth mean 7.6 -> 10.65, turns (all) 2714 -> 4124, stuck runs 2 -> 9. T1, 50 seeds: win 100% -> 84% (7 wipes, 1 turn-cap), depth mean 7.78 -> 10.52, turns (all) 2787 -> 4104, Renown banked/run 730 -> 1221, Trophies at risk 493 -> 1071, level 8.5 -> 12.0, runs with stuck 7 -> 28. Isolation: the same shape with strata of 2-3 floors (depth 6-9, like the old 6-10) gave win 98%, runs with stuck 7 vs 7 and turns -2.7%, so the strata and the weights-only ecology move nothing; the shift is the extra depth (Danger 9-12). Balance is deferred (recorded only). The Rematch UI test now needs a 60 s timeout because runs are about 50% longer.
+- 2026-12-08: Done (PR open into m5-wave-2). Review follow-ups fixed: legacy-only invariant skip, Codex lists only entered strata with position-neutral placeholder names (Nate: soften the depth leak), no mini-boss hooks when monsters are off, migrated runs show the old 6-10 range, reachability ignores mini-boss slots until ETH-041. Check green (one load-sensitive headless test passed alone). T1 50 seeds vs m5-wave-2: win 100% -> 84%, depth 7.78 -> 10.52, stuck runs 7 -> 28, flights per run 2.6 -> 16.9; strata at the old length are neutral, so the shift is the extra depth (no tuning, balance deferred to ETH-166).
