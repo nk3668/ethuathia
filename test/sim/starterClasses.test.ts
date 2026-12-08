@@ -26,6 +26,7 @@ const CLASS_TABLE: Record<string, { attrs: Row; growth: Row; kit: string[] }> = 
   'class.lorekeeper': { attrs: [5, 8, 12, 8], growth: [0.5, 0.5, 1.5, 0.75], kit: ['item.sling', 'item.ashwood_staff', 'item.quilted_jerkin'] },
   'class.reaver': { attrs: [11, 9, 4, 9], growth: [1.5, 0.5, 0.25, 1], kit: ['item.iron_hatchet', 'item.iron_cap'] },
   'class.runeward': { attrs: [5, 8, 12, 11], growth: [0.25, 0.5, 1.5, 1], kit: ['item.ashwood_staff', 'item.round_shield'] },
+  'class.mistcaller': { attrs: [5, 9, 12, 8], growth: [0.25, 0.75, 1.5, 0.75], kit: ['item.sling', 'item.ashwood_staff', 'item.quilted_jerkin'] },
 };
 
 const RACE_TABLE: Record<string, { attrs: Row; speed: number }> = {
@@ -68,6 +69,7 @@ describe('the starter classes', () => {
     expect(top('class.lorekeeper')).toBe('wits');
     expect(top('class.reaver')).toBe('brawn');
     expect(top('class.runeward')).toBe('wits');
+    expect(top('class.mistcaller')).toBe('wits');
     expect(top('class.vanguard')).toBe('grit');
   });
 

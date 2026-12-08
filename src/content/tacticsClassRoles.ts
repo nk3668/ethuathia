@@ -172,3 +172,27 @@ export const ROLE_HEXER = defineTactic({
   requires: { classes: ['class.lorekeeper'] },
   favors: [{ classes: ['class.lorekeeper'], bonus: [{ stat: 'mp', op: 'add', value: 2 }] }],
 });
+
+/**
+ * Mistcaller: a proactive Healer built for heals over time. Tends allies at 80% HP (so Spring Rain
+ * lands ahead of damage) before falling back to keep distance or letting baseline casts/shots fire.
+ */
+export const ROLE_TIDEWEAVER = defineTactic({
+  id: 'tactic.tideweaver',
+  name: 'Tideweaver',
+  description:
+    'A proactive Healer built for heals over time: uses self-healing below half HP, tends an ally below 80% HP with the best healing it has ' +
+    'ahead of the heavy blows, and keeps back from a fight its allies are already in so it can cast or shoot from range. With no healing that fits ' +
+    'it says so in the log and carries on as normal. Mistcaller only.',
+  hint: 'Sends the mist ahead of the blade, not after it.',
+  tags: [],
+  axis: 'role',
+  rows: [
+    { condition: { id: 'cond.wounded', params: { percent: 50 } }, action: { id: 'act.use_ability', params: { tag: 'heal' } } },
+    { condition: { id: 'cond.wounded', params: { percent: 50 } }, action: { id: 'act.consume_corpse' } },
+    { condition: { id: 'cond.ally_hurt', params: { percent: 80 } }, action: { id: 'act.tend_ally', params: { tag: 'heal' } } },
+    { condition: { id: 'cond.enemy_visible' }, action: { id: 'act.hang_back' } },
+  ],
+  requires: { classes: ['class.mistcaller'] },
+  favors: [{ classes: ['class.mistcaller'], bonus: [{ stat: 'mp', op: 'add', value: 2 }] }],
+});

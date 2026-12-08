@@ -92,7 +92,7 @@ export const UPGRADE_ARTISAN_IMPLEMENTS = defineUpgrade({
   name: 'Artisan Implements',
   description:
     'The smiths forge each trade its proper tool. Every adventurer’s starting main-hand item is replaced by their class’s own ' +
-    'Tier-1 piece: an oak cudgel becomes a flanged mace, a skinning knife a trail dirk, a staff an ironshod staff or a runed stave, ' +
+    'Tier-1 piece: an oak cudgel becomes a flanged mace, a skinning knife a trail dirk, a staff an ironshod staff, a runed stave or a steambound staff, ' +
     'a hatchet a bearded axe, and a class that carries a ranged weapon gets its Tier-1 version too: a sling becomes a stitched sling ' +
     'and a shortbow a recurve shortbow. Kit pieces are never sold.',
   tags: ['kit', 'capability'],
@@ -110,7 +110,7 @@ export const UPGRADE_TAILORED_ATTIRE = defineUpgrade({
   name: 'Tailored Attire',
   description:
     'Fitted by the guild tailors. Every adventurer’s starting defensive piece is replaced by their class’s own Tier-1 piece: ' +
-    'a banded shield, a sigil buckler, ridge boots, a scribe’s coat or a brow helm. Kit pieces are never sold.',
+    'a banded shield, a sigil buckler, ridge boots, a scribe’s coat, a mistweave coat or a brow helm. Kit pieces are never sold.',
   tags: ['kit', 'capability'],
   building,
   tier: 2,
@@ -283,7 +283,7 @@ export const UPGRADE_APPRENTICE_TRINKET = defineUpgrade({
   name: 'Apprentice Trinket',
   description:
     'A piece of the apprentices’ work for every adventurer: a ring or amulet matched to their class (a copper band, a knotwork ' +
-    'pendant, a hearthstone amulet, a garnet signet or a wardstone band), worn from the first turn. Kit pieces are never sold.',
+    'pendant, a hearthstone amulet, a garnet signet, a wardstone band or a sea-glass pendant), worn from the first turn. Kit pieces are never sold.',
   tags: ['kit', 'capability'],
   building,
   tier: 6,

@@ -37,7 +37,7 @@ Nate (2026-11-24): leave room in the town trees for future classes and races; no
 | Reaver | class | Smithy | built (ETH-160), sold in town (ETH-036) |
 | Tinker (traps and gadgets) | class | Smithy | placeholder |
 | Hexer (curses) | class | Library | placeholder |
-| Mistcaller (heals over time, fire and water) | class | Guild Hall or Library (settle in ETH-198) | planned for M4 (ETH-198, trees ETH-204) |
+| Mistcaller (heals over time, fire and water) | class | Guild Hall | pending-review (ETH-198, trees ETH-204) |
 | Runeward (melee ward-tank spellcaster) | class | Guild Hall | in progress (ETH-221) |
 | ~~Mender (healer, can raise the fallen)~~ | class | Temple | dropped 2026-12-04: resurrection is the Lorekeeper's healing-tree capstone (ETH-173) |
 | Wayfinder (ranged tracker) | class | Cartographer | placeholder |

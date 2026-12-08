@@ -208,7 +208,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-173](characters/ETH-173-resurrection-class.md) | Resurrection - the capstone of the Lorekeeper's healing tree | characters | M4 | P2 | done | M |
 | [ETH-179](characters/ETH-179-corpse-eating-race.md) | A woodland race that heals by consuming the fallen but can't drink healing potions | characters | M4 | P2 | done | M |
 | [ETH-182](characters/ETH-182-attribute-stat-revisit.md) | Revisit attributes and derived stats, starting with Grit | characters | M4 | P2 | done | M |
-| [ETH-198](characters/ETH-198-elemental-caster-class.md) | The Mistcaller: a fifth class, an elemental caster with heal-over-time, fire and water trees | characters | M4 | P2 | idea | M |
+| [ETH-198](characters/ETH-198-elemental-caster-class.md) | The Mistcaller: a fifth class, an elemental caster with heal-over-time, fire and water trees | characters | M4 | P2 | pending-review | M |
 | [ETH-199](characters/ETH-199-ability-status-effects.md) | Status effects for class abilities - over-time effects, shields, taunt, buffs, debuffs and control | characters | M4 | P2 | done | L |
 | [ETH-200](characters/ETH-200-vanguard-talent-trees.md) | Vanguard talent trees: Bulwark, Warlord and Breaker | characters | M4 | P2 | done | M |
 | [ETH-201](characters/ETH-201-outrider-talent-trees.md) | Outrider talent trees: Marksman, Pathfinder and Skirmisher | characters | M4 | P2 | done | M |

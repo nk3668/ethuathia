@@ -67,10 +67,12 @@ describe('Artisan Implements and Tailored Attire', () => {
       });
     };
     checkSwaps(CLASS_IDS);
-    checkSwaps(['class.runeward']);
-    const [runeward] = party({ kitTier: ['weapon', 'defense'] }, ['class.runeward']) as [ActorEntity];
+    checkSwaps(['class.runeward', 'class.mistcaller']);
+    const [runeward, mistcaller] = party({ kitTier: ['weapon', 'defense'] }, ['class.runeward', 'class.mistcaller']) as [ActorEntity, ActorEntity];
     expect(worn(runeward).mainHand?.def).toBe('item.runed_stave');
     expect(worn(runeward).offHand?.def).toBe('item.sigil_buckler');
+    expect(worn(mistcaller).mainHand?.def).toBe('item.stitched_sling');
+    expect(worn(mistcaller).body?.def).toBe('item.mistweave_coat');
   });
 
   it('upgrades only the weapon with the weapon perk, and the +1 stacks on the new piece', () => {
@@ -82,7 +84,7 @@ describe('Artisan Implements and Tailored Attire', () => {
       });
     };
     checkWeaponOnly(CLASS_IDS);
-    checkWeaponOnly(['class.runeward']);
+    checkWeaponOnly(['class.runeward', 'class.mistcaller']);
     const vanguard = party({ kitTier: ['weapon'] })[0] as ActorEntity;
     expect(Object.values(worn(vanguard)).map((it) => it.def)).toContain('item.round_shield');
   });
@@ -106,8 +108,9 @@ describe('Apprentice Trinket', () => {
       });
     };
     checkTrinket(CLASS_IDS);
-    checkTrinket(['class.runeward']);
+    checkTrinket(['class.runeward', 'class.mistcaller']);
     expect(CLASSES.get('class.runeward').trinket).toBe('item.wardstone_band');
+    expect(CLASSES.get('class.mistcaller').trinket).toBe('item.sea_glass_pendant');
   });
 });
 
@@ -127,8 +130,9 @@ describe('Forge Stamps', () => {
     expect(ench(members[0] as ActorEntity)['item.round_shield']).toBe('enchant.warding');
     expect(ench(members[1] as ActorEntity)['item.soft_boots']).toBe('enchant.nimble');
     expect(ench(members[3] as ActorEntity)['item.iron_hatchet']).toBe('enchant.keen');
-    const [runeward] = party({ stamps: true }, ['class.runeward'], undefined) as [ActorEntity];
+    const [runeward, mistcaller] = party({ stamps: true }, ['class.runeward', 'class.mistcaller'], undefined) as [ActorEntity, ActorEntity];
     expect(ench(runeward)['item.round_shield']).toBe('enchant.warding');
+    expect(ench(mistcaller)['item.quilted_jerkin']).toBe('enchant.nimble');
   });
 
   it('use the stamp the config names per adventurer, and ignore it without the node', () => {
