@@ -2,7 +2,7 @@
 epic: ui-shell
 title: UI shell and kit
 status: active
-milestones: [M0, M1, M2, M4, later]
+milestones: [M0, M1, M2, M4, M6, later]
 ---
 
 ## Goal
@@ -45,3 +45,5 @@ A consistent, readable dark interface: shared tokens and components, the in-run 
 - [x] [ETH-183 One source for the Trophies tooltip text](ETH-183-trophies-tooltip-single-source.md)
 - [x] [ETH-222 In-run HUD & telemetry: run status pill, quick stance/retreat, auto-pause popover, log filters, live run stats & tactics audit](ETH-222-in-run-engagement-hud.md)
 - [x] [ETH-223 In-run combat feel & awareness: canvas VFX, foes & zones strip, chronicle toast, party vitals/stats, and off-screen pips](ETH-223-in-run-combat-feel-awareness.md)
+- [ ] [ETH-226 Non-blocking decision prompts at notable moments](ETH-226-non-blocking-decision-prompts.md)
+- [ ] [ETH-227 Next-unlock tracker on the HUD and run summary](ETH-227-next-unlock-tracker.md)
