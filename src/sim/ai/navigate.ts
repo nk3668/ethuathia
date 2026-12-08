@@ -9,6 +9,7 @@ import { blockerAt, featureAt, getEntity, getFloor } from '../entities';
 import { memoryPathGrid, OPEN_DOOR_COST, pathAlong, stepToward } from '../goalMap';
 import type { PathGrid } from '../goalMap';
 import { getMemory } from '../perception';
+import { skirtCaches } from './cacheAvoid';
 import { AI_PATH_PENALTIES, RULE_ACTIONS } from '../registries';
 import type { Entity, RunState } from '../state';
 import type { AiCtx, Resolved } from './types';
@@ -58,7 +59,19 @@ export function aiPathGrid(ctx: AiCtx, occupied: 'costly' | 'blocked' = 'costly'
  * neighbors, since an adjacent tile is always in view, so reaching a frontier tile always
  * removes it from the frontier.
  */
-export function frontier({ state, actor }: AiCtx, paths: PathGrid): Pos[] {
+export function frontier(ctx: AiCtx, paths: PathGrid): Pos[] {
+  return frontierSkirting(ctx, paths).tiles;
+}
+
+/**
+ * `frontier` for an actor whose stance steers around guarded caches (ETH-045): the tiles, with a cache
+ * room's ground left out, and the trace phrase when that changed anything (`skirtCaches`).
+ */
+export function frontierSkirting(ctx: AiCtx, paths: PathGrid): { tiles: Pos[]; skirted: string | null } {
+  return skirtCaches(ctx, rawFrontier(ctx, paths));
+}
+
+function rawFrontier({ state, actor }: AiCtx, paths: PathGrid): Pos[] {
   const seen = getMemory(state, actor.floor).terrain.cells;
   const { width, height, cost } = paths;
   const tiles: Pos[] = [];

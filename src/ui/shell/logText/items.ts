@@ -1,5 +1,5 @@
 /** Log wording for the items domain's events (`src/sim/items/`). One entry per event type. */
-import { EQUIP_SLOT_INFO, ITEM_CATEGORY_INFO, ITEMS } from '../../../content';
+import { EQUIP_SLOT_INFO, FEATURE_CACHE, ITEM_CATEGORY_INFO, ITEMS } from '../../../content';
 import { NOTABLE_ITEM_VALUE } from '../../../sim';
 import type { ItemsEvent } from '../../../sim';
 import { defineHighlight, mention } from './types';
@@ -74,9 +74,18 @@ export const ITEMS_LOG_TEXT: LogTextRecord<ItemsEvent> = {
     category: 'discovery',
     text: (e, nameOf) => [
       `${nameOf(e.actor)} identifies ${e.was} as `,
-      mention(e.item, e.name),
+      mention(e.artifact ?? e.item, e.name),
       e.cursed === true ? ' — it is cursed!' : e.plain === true ? (ITEMS.has(e.item) && ITEMS.get(e.item).gear === undefined ? ': no blessing or curse.' : ': no enchantment or curse.') : '.',
     ],
+  },
+  // A cache says nothing about what lies in it (ETH-045).
+  cacheSighted: {
+    category: 'discovery',
+    text: (e, nameOf) => [`${nameOf(e.actor)} spots a guarded `, mention(FEATURE_CACHE.id, 'cache'), '.'],
+  },
+  cacheOpened: {
+    category: 'discovery',
+    text: (e, nameOf) => [`${nameOf(e.actor)} claims what lay in the `, mention(FEATURE_CACHE.id, 'cache'), '.'],
   },
   gearHeld: {
     category: 'ai',

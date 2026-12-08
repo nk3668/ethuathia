@@ -249,9 +249,10 @@ export function chooseRule(ctx: AiCtx): Choice | null {
     const because = held.detail === '' ? '' : ` (${held.detail})`;
     const skipped = notes.length === 0 ? '' : `; ${notes.join('; ')}`;
     // A row from a tactic option (ETH-162) names the option: "Healer: using a potion of healing".
-    const what = rule.option === undefined ? `${action.name}: ${resolved.detail}` : `${optionName(rule.option)}: ${resolved.detail}`;
+    const credit = rule.option ?? resolved.option;
+    const what = credit === undefined ? `${action.name}: ${resolved.detail}` : `${optionName(credit)}: ${resolved.detail}`;
     return {
-      rule: ref,
+      rule: rule.option === undefined && resolved.option !== undefined ? { ...ref, option: resolved.option } : ref,
       condition: condition.id,
       action: action.id,
       request: resolved.request,

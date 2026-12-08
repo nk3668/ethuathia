@@ -33,6 +33,7 @@ Loot variety without heavy loot-sorting for the AI. See the gear decision in `CL
 - 2026-11-24: Moved from M2 to M5 in the backlog reorganization by theme.
 - 2026-12-08: M5 planning: wave 1.
 - 2026-12-08: Started (in-progress). Spec written below; waiting on Nate's answers to the Questions before building.
+- 2026-12-08: Built (not pushed): affixes, artifacts, caches, Cautious/Delve avoidance, worth tiebreak, Codex and log text, tests. T0 (affix chance 0, no artifacts) shows 0 hash diffs over 20 seeds.
 - 2026-12-08: Nate answered: separate affix system, artifacts in guarded caches, worth tiebreak, all 6 artifacts. Spec revised (Decisions); one new question (AI and caches) is open.
 
 ## Spec
@@ -139,8 +140,4 @@ Revised 2026-12-08 after Nate's answers (Decisions below): affixes are their own
 3. **Worth tiebreak: yes.** A higher identified worth wins an equip tie when stats can't separate two items.
 4. **All six starter artifacts**, hidden until identified like other gear.
 
-## Questions
-1. **Should the baseline AI seek out a visible cache?** The cache and its guards are ordinary map content, so today a *Steady* party fights the guards and takes the item only because it explores every room anyway.
-   - (recommended) No special rule: *Plunder* and *Treasure hunter* already cover it, *Delve* skips it, and it is the player's tactic choice, matching "idle decisions matter".
-   - Add a small baseline pull toward a seen cache (a goal weight below stairs), so a Steady party reliably goes for it.
-   - Make *Cautious* and *Delve* actively avoid the cache's room (the guards are tougher than an ordinary room).
+5. **Cache AI (Nate):** no baseline pull toward a cache. *Cautious* and *Delve* steer around a seen cache's room: its unexplored ground stops counting as frontier and its tiles cost extra to path through, unless nothing else is left to explore and the stairs down are unknown (then it is the only way on and they go through). Built as the `avoidCache` stance param plus a frontier filter and path penalty, not a rule row (a row would pre-empt the baseline's heal and equip errands). The explore action credits the stance (`Resolved.option`), so the trace reads "Cautious: avoiding the guarded cache; ..." and the hit count rises. The AI reads only the visible cache marker and room, never the artifact; the §11.6 guards cover it.
