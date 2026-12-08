@@ -140,6 +140,10 @@ export function buildScene(snap: Snapshot, options: SceneOptions, glyphs: GlyphT
   }
   // Items lie over features and corpses; the last listed on a tile is on top.
   for (const item of snap.domains.items.floor) glyph[item.pos.y * width + item.pos.x] = glyphs.intern(item.def);
+  // A closed cache stays in view over what lies on it (ETH-045).
+  for (const f of snap.floor.features) {
+    if (f.feature.kind === 'cache' && !f.feature.open) glyph[f.pos.y * width + f.pos.x] = glyphs.intern(featureGlyphId(f));
+  }
 
   const slots = partySlots(snap);
   const alive = new Set(snap.party.filter((m) => m.alive).map((m) => m.id));

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DUNGEON_OLD_DELVE, ENCHANT_HONED, ENCHANT_KEEN, MONSTER_TEMPLATES, MONSTERS, OMEN_DEEP_SURGE } from '../../src/content';
+import { AFFIX_BRUTAL, ARTIFACT_EMBERBRAND, DUNGEON_OLD_DELVE, ENCHANT_HONED, ENCHANT_KEEN, MONSTER_TEMPLATES, MONSTERS, OMEN_DEEP_SURGE } from '../../src/content';
 import type { AbilityDef, ClassDef, DungeonDef, EnchantmentDef, MonsterDef, MonsterTemplateDef } from '../../src/content';
 import { reachabilityProblems } from '../../tools/content-reachability';
 
@@ -89,5 +89,21 @@ describe('ability reachability (ETH-037)', () => {
   it('names an ability no class lists, and passes one a class lists', () => {
     expect(reachabilityProblems({ abilities: [ability], classes: [klass()] })).toEqual([expect.stringContaining('ability "ability.unlisted": no class lists it')]);
     expect(reachabilityProblems({ abilities: [ability], classes: [klass(['ability.unlisted'])] })).toEqual([]);
+  });
+});
+
+describe('affix and artifact reachability (ETH-045)', () => {
+  it('names an affix that fits no gear and an affix too deep to loot, and passes the shipped ones', () => {
+    const nobody = { ...AFFIX_BRUTAL, id: 'affix.fits_nothing', appliesTo: [] };
+    const deep = { ...AFFIX_BRUTAL, id: 'affix.too_deep', tiers: [{ minDepth: 99, min: 1, max: 1 }] };
+    const problems = reachabilityProblems({ affixes: [nobody, deep], monsters: [], templates: [] });
+    expect(problems).toEqual([expect.stringContaining('affix "affix.fits_nothing": fits no gear'), expect.stringContaining('affix "affix.too_deep": none of the gear it fits loots from floor 99')]);
+  });
+
+  it('names an artifact below every floor and one made on something that is not gear', () => {
+    const deep = { ...ARTIFACT_EMBERBRAND, id: 'artifact.too_deep', minDepth: 99, maxDepth: undefined };
+    const potion = { ...ARTIFACT_EMBERBRAND, id: 'artifact.potion', base: 'item.mending_draught' };
+    const problems = reachabilityProblems({ artifacts: [deep, potion], monsters: [], templates: [] });
+    expect(problems).toEqual([expect.stringContaining('artifact "artifact.too_deep": its minDepth 99'), expect.stringContaining('artifact "artifact.potion": its base')]);
   });
 });

@@ -46,7 +46,7 @@ import { inventoryOf } from './inventory';
 import { hiddenGearMargin } from './hiddenValue';
 import { itemName } from './name';
 import { propertyBundleParts } from './properties';
-import { unitValue } from './value';
+import { worthPair, worthText } from './worthTiebreak';
 import { itemTraining, trainingShortfall } from './training';
 import type { ItemBundle } from './properties';
 
@@ -121,12 +121,12 @@ export function modifierText(m: Pick<Modifier, 'stat' | 'op' | 'value'>): string
 }
 
 /** An item's stat changes, keyed `add:<stat>` / `mul:<stat>`; `null` if it has triggers or effects. */
-function statTotals(state: RunState, wearer: Entity | undefined, item: ItemInstance | null, knownOnly = false, skipTraining = false): Map<string, number> | null {
+function statTotals(state: RunState, wearer: Entity | undefined, item: ItemInstance | null, knownOnly = false, skipTraining = false, stripTriggers = false): Map<string, number> | null {
   const totals = new Map<string, number>();
   if (item === null) return totals;
   for (const part of gearBundleParts(state, wearer, item, knownOnly, skipTraining)) {
     const bundle = part.bundle;
-    if ((bundle.triggers?.length ?? 0) > 0 || (bundle.effects?.length ?? 0) > 0) return null;
+    if (!stripTriggers && ((bundle.triggers?.length ?? 0) > 0 || (bundle.effects?.length ?? 0) > 0)) return null;
     const potency = part.potency ?? 1;
     for (const m of bundle.modifiers ?? []) {
       const scaled = scaleModifier(m.op, m.value, potency);
@@ -184,27 +184,24 @@ function compareTotals(ta: Map<string, number> | null, tb: Map<string, number> |
  * True if `a` is worth putting on in place of `b` (ETH-211): `compareGear` says `better`, or it says
  * `mixed` and the weighing (`gearValue.ts`) nets above zero for `wearer`. Exact opposites never both
  * hold, so two mixed items never swap back and forth.
- *
- * Worth breaks a tie (ETH-045): when the stats can't separate two pieces (the same, or a mix the
- * weighing can't score) and one of them carries a known affix or artifact, the one worth more wins.
- * Only identified gear counts, so worth reads nothing hidden, and a strict order can't swap back.
+ * Worth breaks a tie (ETH-045, `worthTiebreak.ts`), with triggers set aside; `gearVerdict` also returns the worths.
  */
 export function gearBeats(state: RunState, wearer: Entity | undefined, a: ItemInstance | null, b: ItemInstance | null, knownOnly = false, skipTraining: { a?: boolean; b?: boolean } = {}): boolean {
-  const ta = statTotals(state, wearer, a, knownOnly, skipTraining.a === true);
-  const tb = statTotals(state, wearer, b, knownOnly, skipTraining.b === true);
-  const cmp = compareTotals(ta, tb);
-  if (cmp === 'better') return true;
-  if (cmp === 'worse') return false;
-  const w = cmp === 'mixed' ? weighGearTotals(ta, tb, wearer) : null;
-  if (w !== null) return w.net > GEAR_VALUE_EPSILON;
-  return worthBeats(state, a, b);
+  return gearVerdict(state, wearer, a, b, knownOnly, skipTraining).beats;
 }
 
-/** The tiebreak: `a` carries a known affix or artifact, both are identified, and `a` is worth more than `b`. */
-function worthBeats(state: RunState, a: ItemInstance | null, b: ItemInstance | null): boolean {
-  if (a === null || b === null || !isItemIdentified(state, a) || !isItemIdentified(state, b)) return false;
-  if (a.affixes === undefined && a.artifact === undefined && b.affixes === undefined && b.artifact === undefined) return false;
-  return unitValue(state, a) > unitValue(state, b);
+export function gearVerdict(state: RunState, wearer: Entity | undefined, a: ItemInstance | null, b: ItemInstance | null, knownOnly = false, skipTraining: { a?: boolean; b?: boolean } = {}): { beats: boolean; worth?: { a: number; b: number } } {
+  const worth = worthPair(state, a, b);
+  const strip = worth !== null;
+  const ta = statTotals(state, wearer, a, knownOnly, skipTraining.a === true, strip);
+  const tb = statTotals(state, wearer, b, knownOnly, skipTraining.b === true, strip);
+  const cmp = compareTotals(ta, tb);
+  if (cmp === 'better') return { beats: true };
+  if (cmp === 'worse') return { beats: false };
+  const w = cmp === 'mixed' ? weighGearTotals(ta, tb, wearer) : null;
+  if (w !== null && Math.abs(w.net) > GEAR_VALUE_EPSILON) return { beats: w.net > 0 };
+  if (worth !== null && (cmp === 'same' || w !== null)) return { beats: worth.a > worth.b, ...(worth.a > worth.b ? { worth } : {}) };
+  return { beats: false };
 }
 
 function weighGearTotals(ta: Map<string, number> | null, tb: Map<string, number> | null, wearer: Entity | undefined): GearWeighing | null {
@@ -438,7 +435,10 @@ export function evaluateUpgrade(state: RunState, entity: Entity, item: ItemInsta
     if (held !== null) return { slot: null, held, heldFor: 'training' };
   }
   const weighed = slot !== null && choice === 'compare' && compareGear(state, entity, item, equippedIn(entity, slot), true) === 'mixed' ? weighGear(state, entity, item, equippedIn(entity, slot), true) : null;
-  const weighing = weighed === null ? {} : { weighing: weighingText(itemName(state, item, entity), weighed) };
+  const worthed = slot !== null && choice === 'compare' && weighed === null ? gearVerdict(state, entity, item, equippedIn(entity, slot), true) : null;
+  const worn = slot === null ? null : equippedIn(entity, slot);
+  const name0 = itemName(state, item, entity);
+  const weighing = weighed !== null ? { weighing: weighingText(name0, weighed) } : worthed?.worth !== undefined && worn !== null ? { weighing: worthText(name0, itemName(state, worn, entity), worthed.worth) } : {};
   const note = untrained && slot !== null ? { training: `${trained.label.charAt(0).toLowerCase()}${trained.label.slice(1)}: ${trained.level === -1 ? 'half its bonuses' : 'no bonuses'}` } : {};
   if (slot === null || isItemIdentified(state, item)) return { slot, ...swap, ...weighing, ...note };
 

@@ -9,8 +9,9 @@ import { Registry } from '../core';
 import type { Def } from '../core';
 import { bundleRefs, bundleSchema } from './bundles';
 import type { Bundle } from './bundles';
-import { AFFIXES } from './affixes';
-import { ENCHANTMENTS } from './enchantments';
+import { AFFIXES, affixFits } from './affixes';
+import { baseEnchantmentFor, ENCHANTMENTS, enchantmentFits } from './enchantments';
+import { ITEMS } from './items';
 import type { ContentKind } from './kind';
 import { defShape, nonNegativeInt, positiveInt } from './schema';
 
@@ -61,10 +62,15 @@ export const ARTIFACT_KIND: ContentKind<ArtifactDef> = {
   check(defs) {
     const problems: string[] = [];
     for (const def of defs) {
+      const base = ITEMS.has(def.base) ? ITEMS.get(def.base) : undefined;
+      if (base !== undefined && base.gear === undefined) problems.push(`${def.id}: base item "${def.base}" is not gear`);
+      if (base?.gear !== undefined && def.enchant !== undefined && baseEnchantmentFor(base) === undefined) problems.push(`${def.id}: enchant ${def.enchant} but "${def.base}" has no base enchantment`);
       for (const a of def.affixes ?? []) {
+        if (base !== undefined && AFFIXES.has(a.id) && !affixFits(AFFIXES.get(a.id), base)) problems.push(`${def.id}: affix "${a.id}" does not fit "${def.base}"`);
         if (AFFIXES.has(a.id) && a.roll > (AFFIXES.get(a.id).tiers.at(-1)?.max ?? 0)) problems.push(`${def.id}: affix "${a.id}" roll ${a.roll} is above its highest tier`);
       }
       for (const e of def.enchantments ?? []) {
+        if (base !== undefined && ENCHANTMENTS.has(e.id) && !enchantmentFits(ENCHANTMENTS.get(e.id), base)) problems.push(`${def.id}: enchantment "${e.id}" does not fit "${def.base}"`);
         if (ENCHANTMENTS.has(e.id) && e.level > ENCHANTMENTS.get(e.id).maxLevel) problems.push(`${def.id}: enchantment "${e.id}" level ${e.level} is above its maximum`);
       }
     }

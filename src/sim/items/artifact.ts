@@ -19,10 +19,8 @@ import { isItemIdentified } from './identify';
 import type { ItemInstance } from './instance';
 import type { ItemPropertyKind } from './properties';
 
-/** Chance an artifact exists in a run at all (scaled by its `weight`, up to 1). Provisional (ETH-166). */
+/** Chance a run holds an artifact in a cache at all (about one run in two). Provisional (ETH-166). */
 export const ARTIFACT_RUN_CHANCE = 0.5;
-/** Chance, for each floor from its `minDepth`, that an artifact that exists lies there. Provisional (ETH-166). */
-export const ARTIFACT_FLOOR_CHANCE = 0.25;
 /** How many floors past `minDepth` an artifact with no `maxDepth` can lie on. */
 const OPEN_DEPTH_SPAN = 4;
 
@@ -56,24 +54,40 @@ export function makeArtifact(def: ArtifactDef): ItemInstance {
 }
 
 /**
- * The floor depth artifact `def` lies on in the run with `seed`, or `null` if it does not exist
- * this run. Draws only from a stream named for the artifact, so the answer is the same on every
- * call, in any order.
+ * The artifact this run holds in a cache, and the depth of the floor it lies on, or `null` for a run
+ * with none. One roll per run (`ARTIFACT_RUN_CHANCE`), then one artifact by weight, then a depth
+ * within its range, all from a single stream named for the run seed, so the answer is the same on
+ * every call, in any order.
  */
-export function artifactFloor(seed: number, def: ArtifactDef): number | null {
-  if (def.weight <= 0) return null;
-  const rng = Rng.seeded(seed, `items/artifact/${def.id}`);
-  if (!rng.chance(Math.min(1, ARTIFACT_RUN_CHANCE * def.weight))) return null;
-  const last = def.maxDepth ?? def.minDepth + OPEN_DEPTH_SPAN;
-  for (let depth = def.minDepth; depth <= last; depth++) {
-    if (rng.chance(ARTIFACT_FLOOR_CHANCE)) return depth;
+export function runArtifact(seed: number): { def: ArtifactDef; depth: number } | null {
+  const pool = ARTIFACTS.all().filter((d) => d.weight > 0);
+  if (pool.length === 0) return null;
+  const rng = Rng.seeded(seed, 'items/artifact/run');
+  if (!rng.chance(ARTIFACT_RUN_CHANCE)) return null;
+  const total = pool.reduce((n, d) => n + d.weight, 0);
+  let roll = rng.float() * total;
+  let def = pool[pool.length - 1] as ArtifactDef;
+  for (const d of pool) {
+    roll -= d.weight;
+    if (roll < 0) {
+      def = d;
+      break;
+    }
   }
-  return null;
+  const last = def.maxDepth ?? def.minDepth + OPEN_DEPTH_SPAN;
+  return { def, depth: rng.int(def.minDepth, last) };
 }
 
-/** The artifact whose cache is on floor `depth` in the run with `seed` (the first in registry order if two share it), if any. */
+/** The floor depth artifact `def` lies on in the run with `seed`, or `null` if it is not this run's artifact. */
+export function artifactFloor(seed: number, def: ArtifactDef): number | null {
+  const held = runArtifact(seed);
+  return held !== null && held.def.id === def.id ? held.depth : null;
+}
+
+/** The artifact whose cache is on floor depth `depth` in the run with `seed`, if any. */
 export function cacheArtifactFor(seed: number, depth: number): ArtifactDef | undefined {
-  return ARTIFACTS.all().find((a) => artifactFloor(seed, a) === depth);
+  const held = runArtifact(seed);
+  return held !== null && held.depth === depth ? held.def : undefined;
 }
 
 /**

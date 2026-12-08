@@ -68,7 +68,7 @@ export function frontier(ctx: AiCtx, paths: PathGrid): Pos[] {
  * room's ground left out, and the trace phrase when that changed anything (`skirtCaches`).
  */
 export function frontierSkirting(ctx: AiCtx, paths: PathGrid): { tiles: Pos[]; skirted: string | null } {
-  return skirtCaches(ctx, rawFrontier(ctx, paths));
+  return skirtCaches(ctx, rawFrontier(ctx, paths), paths);
 }
 
 function rawFrontier({ state, actor }: AiCtx, paths: PathGrid): Pos[] {

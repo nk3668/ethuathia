@@ -98,7 +98,8 @@ export const ITEMS_ACTIONS: ActionRecord<ItemsRequest> = {
       const floor = actor.floor;
       const pos = { x: actor.pos.x, y: actor.pos.y };
       removeEntity(state, target.id);
-      openCacheAt(state, floor, pos, actor.id, emit);
+      // The cache opens when its artifact is taken, or when nothing else is left on the tile.
+      if (instance.artifact !== undefined || itemsAt(state, floor, pos).length === 0) openCacheAt(state, floor, pos, actor.id, emit);
       if (def.category === 'gold') {
         state.domains.items.gold += instance.qty;
         emit({ type: 'goldPickedUp', actor: actor.id, item: def.id, amount: instance.qty, floor, pos });

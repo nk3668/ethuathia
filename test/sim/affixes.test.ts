@@ -25,6 +25,7 @@ import {
   createRun,
   deserialize,
   generateFloor,
+  evaluateUpgrade,
   gearBeats,
   getEntity,
   getStat,
@@ -105,6 +106,17 @@ describe('rolling affixes', () => {
     for (let n = 0; n < 100; n++) {
       const rolled = rollAffixes(HATCHET, 9, new Rng([n, 1, 1, 1]), 2, { enchantments: [{ id: ENCHANT_KEEN.id, level: 1 }] });
       expect(rolled.map((r) => r.id)).not.toContain(AFFIX_PRECISE.id);
+    }
+  });
+
+  it('reserves the base enchantment keys for a blessed item too, even with no +N', () => {
+    const base = baseEnchantmentFor(HATCHET);
+    expect(base).toBeDefined();
+    const reserved = bundleKeys(base?.bundle ?? {});
+    for (let n = 0; n < 200; n++) {
+      for (const r of rollAffixes(HATCHET, 9, new Rng([n, 3, 3, 3]), 2, { blessing: 'blessed' })) {
+        for (const k of bundleKeys(AFFIXES.get(r.id).bundle)) expect(reserved.has(k), r.id + ' overlaps ' + k).toBe(false);
+      }
     }
   });
 
@@ -199,5 +211,39 @@ describe('worth as a tiebreak', () => {
     expect(gearBeats(state, actor, plain, embers)).toBe(false);
     expect(gearBeats(state, actor, { ...embers, identified: false }, plain, true)).toBe(false);
     expect(gearBeats(state, actor, plain, { ...plain })).toBe(false);
+  });
+});
+
+describe('worth tiebreak safety', () => {
+  const plain: ItemInstance = { def: HATCHET.id, qty: 1 };
+  const strong: ItemInstance = { def: HATCHET.id, qty: 1, enchant: 3 };
+  const embers1: ItemInstance = { def: HATCHET.id, qty: 1, affixes: [{ id: AFFIX_OF_EMBERS.id, roll: 1 }] };
+  const embers2: ItemInstance = { def: HATCHET.id, qty: 1, affixes: [{ id: AFFIX_OF_EMBERS.id, roll: 2 }] };
+
+  it('lets a strictly stronger plain weapon beat a weaker trigger-affixed one', () => {
+    const { state, actor } = setup();
+    expect(gearBeats(state, actor, strong, embers2)).toBe(true);
+    expect(gearBeats(state, actor, embers2, strong)).toBe(false);
+  });
+
+  it('never cycles: among several pieces, no three beat one another in a ring', () => {
+    const { state, actor } = setup();
+    const items = [plain, strong, embers1, embers2];
+    const beats = items.map((a) => items.map((b) => gearBeats(state, actor, a, b)));
+    for (let i = 0; i < items.length; i++) {
+      expect(beats[i]?.[i]).toBe(false);
+      for (let j = 0; j < items.length; j++) {
+        if (beats[i]?.[j] === true) expect(beats[j]?.[i]).toBe(false);
+        for (let k = 0; k < items.length; k++) expect(beats[i]?.[j] === true && beats[j]?.[k] === true && beats[k]?.[i] === true).toBe(false);
+      }
+    }
+  });
+
+  it('names worth in the trace when worth decided the pick', () => {
+    const { state, actor } = setup();
+    actor.inventory = { items: [embers2], equipped: { mainHand: { def: HATCHET.id, qty: 1 } } };
+    const verdict = evaluateUpgrade(state, actor, embers2);
+    expect(verdict.slot).toBe('mainHand');
+    expect(verdict.weighing).toMatch(/over Iron hatchet: worth \d+ vs \d+/);
   });
 });

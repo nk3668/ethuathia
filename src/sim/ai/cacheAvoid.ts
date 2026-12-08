@@ -17,6 +17,7 @@ import type { Pos } from '../../core';
 import { getMemory } from '../perception';
 import type { AiCtx } from './types';
 import { stanceParamOf } from './stanceParams';
+import { buildGoalMap, UNREACHABLE } from '../goalMap';
 import type { PathGrid } from '../goalMap';
 
 /** Extra path cost per tile of an avoided cache room (a corridor step costs 1). */
@@ -64,21 +65,29 @@ export function penalizeCacheRooms(ctx: AiCtx, paths: PathGrid): void {
   }
 }
 
-/** True if the party remembers the stairs down on the actor's floor. */
-function stairsDownKnown(ctx: Pick<AiCtx, 'state' | 'actor'>): boolean {
-  return Object.values(getMemory(ctx.state, ctx.actor.floor).features).some((r) => r.feature.kind === 'stairs' && r.feature.dir === 'down');
+/** The remembered stairs down on the actor's floor. */
+function knownStairsDown(ctx: Pick<AiCtx, 'state' | 'actor'>): Pos[] {
+  const { width } = getMemory(ctx.state, ctx.actor.floor).terrain;
+  return Object.entries(getMemory(ctx.state, ctx.actor.floor).features)
+    .filter(([, r]) => r.feature.kind === 'stairs' && r.feature.dir === 'down')
+    .map(([i]) => ({ x: Number(i) % width, y: Math.floor(Number(i) / width) }));
 }
 
 /**
  * `raw` frontier tiles with an avoided cache room's left out, and the phrase to put in the trace
- * when that changed anything (`null` otherwise). Falls back to `raw` when the room's ground is all
- * that is left to explore and the stairs down are not known: it may be the only way on.
+ * when that changed anything (`null` otherwise). The room is skirted only if the party can still
+ * make progress without it: some frontier tile outside it, or the stairs down, is reachable from the
+ * actor (a stairs tile that is only revealed, or ground cut off from the party, doesn't count).
+ * Otherwise the room may be the only way on and `raw` is returned whole.
  */
-export function skirtCaches(ctx: Pick<AiCtx, 'state' | 'actor'>, raw: Pos[]): { tiles: Pos[]; skirted: string | null } {
+export function skirtCaches(ctx: Pick<AiCtx, 'state' | 'actor'>, raw: Pos[], paths: PathGrid): { tiles: Pos[]; skirted: string | null } {
   const rooms = avoidedCacheRooms(ctx);
   if (rooms.length === 0) return { tiles: raw, skirted: null };
   const outside = raw.filter((p) => !inAny(rooms, p));
   if (outside.length === raw.length) return { tiles: raw, skirted: null };
-  if (outside.length > 0 || stairsDownKnown(ctx)) return { tiles: outside, skirted: CACHE_AVOID_TEXT };
+  const fromActor = buildGoalMap(paths, [ctx.actor.pos]);
+  const reaches = (p: Pos): boolean => fromActor.get(p.x, p.y) !== UNREACHABLE;
+  const reachable = outside.filter(reaches);
+  if (reachable.length > 0 || knownStairsDown(ctx).some(reaches)) return { tiles: reachable, skirted: CACHE_AVOID_TEXT };
   return { tiles: raw, skirted: null };
 }

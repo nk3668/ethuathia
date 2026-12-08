@@ -13,7 +13,7 @@
 import { MONSTERS } from '../../content';
 import { Rng } from '../../core';
 import type { Pos } from '../../core';
-import { floorThreatBudget, populateRoomSquad } from '../combat/encounters';
+import { floorThreatBudget, partySizeBudgetMul, populateRoomSquad } from '../combat/encounters';
 import { inRoom, pickBlueprint, recordPlacement, tileKey } from '../combat/encounterShared';
 import type { OccupancyTracker } from '../combat/encounterShared';
 import { monstersForDanger } from '../combat/monsters';
@@ -76,7 +76,7 @@ function placeGuards(draft: FloorDraft, room: Rect, markerAt: Pos, budgetMul: nu
     tiles: new Map(),
   };
   for (const s of draft.spawns) if (MONSTERS.has(s.def)) recordPlacement(occ, MONSTERS.get(s.def), s.pos);
-  const mul = (draft.dungeon?.encounters?.budgetMul ?? 1) * (draft.risk?.budgetMul ?? 1) * budgetMul;
+  const mul = (draft.dungeon?.encounters?.budgetMul ?? 1) * (draft.risk?.budgetMul ?? 1) * budgetMul * partySizeBudgetMul(draft.partySize, draft.partyBudgetStep);
   const roomBudget = Math.max(2, Math.round(floorThreatBudget(danger, mul) * CACHE_GUARD_ROOM_SHARE));
   const before = draft.spawns.length;
   const bp = pickBlueprint(danger, pool, roomBudget, rng);
@@ -96,9 +96,16 @@ export const GEN_CACHES = defineGenStep({
     if (draft.seed === undefined) return;
     const artifact = cacheArtifactFor(draft.seed, draft.depth);
     if (artifact === undefined) return;
-    const rng = Rng.seeded(draft.seed, `items/cache/${draft.floorId ?? ''}`);
-    const rooms = cacheRooms(draft);
-    if (rooms.length === 0) return;
+    const floorId = draft.floorId ?? '';
+    // With a route fork two floors can share a depth: exactly one of them, picked from the seed, holds the cache.
+    const siblings = [...(draft.siblingFloors ?? [floorId])].sort();
+    if (siblings[Rng.seeded(draft.seed, `items/cache-floor/${draft.depth}`).int(0, siblings.length - 1)] !== floorId) return;
+    const rng = Rng.seeded(draft.seed, `items/cache/${floorId}`);
+    const allRooms = cacheRooms(draft);
+    if (allRooms.length === 0) return;
+    // A room with no encounter of its own, when there is one, so the guards are the only pack in it.
+    const quiet = allRooms.filter((r) => !draft.spawns.some((sp) => inRoom(sp.pos, r)));
+    const rooms = quiet.length > 0 ? quiet : allRooms;
     const room = rng.pick(rooms);
     const pos = rng.pick(freeTiles(draft, room));
     // Guards first: a cache nobody can guard is not placed.

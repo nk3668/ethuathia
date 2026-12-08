@@ -5,8 +5,8 @@
  * The AI reads only the visible marker and room, never the artifact.
  */
 import { describe, expect, it } from 'vitest';
-import { FEATURE_CACHE, STANCE_CAUTIOUS, STANCE_DELVE, STANCE_PLUNDER } from '../../src/content';
-import { addEntity, createRun, getEntity, perceiveParty, step, tallyOptionHits } from '../../src/sim';
+import { ARTIFACT_EMBERBRAND, FEATURE_CACHE, FEATURE_STAIRS_DOWN, STANCE_CAUTIOUS, STANCE_DELVE, STANCE_PLUNDER } from '../../src/content';
+import { addEntity, createRun, getEntity, getMemory, makeArtifact, moveEntity, perceiveParty, placeItem, RULE_ACTIONS, step, tallyOptionHits } from '../../src/sim';
 import type { AiActor, EntityId, RunState, SimEvent } from '../../src/sim';
 import { withoutClassAbilities } from '../setup/noClassAbilities';
 
@@ -97,7 +97,43 @@ describe('a guarded cache seen by the party', () => {
   it('is the same whatever the cache holds, since the AI reads only the marker', () => {
     const a = setup(STANCE_CAUTIOUS.id, true);
     const b = setup(STANCE_CAUTIOUS.id, true);
+    // One cache holds the artifact, the other a plain item of the same kind.
+    placeItem(a, 'd1', { x: 5, y: 4 }, makeArtifact(ARTIFACT_EMBERBRAND));
+    placeItem(b, 'd1', { x: 5, y: 4 }, { def: 'item.iron_hatchet', qty: 1, identified: false });
     const drawn = (s: RunState) => Array.from({ length: 12 }, () => step(s, []).filter((e) => e.type === 'ruleFired').map((e) => (e as RuleFired).detail));
     expect(drawn(a)).toEqual(drawn(b));
+  });
+
+  it.each([STANCE_CAUTIOUS.id, STANCE_DELVE.id])('%s still goes into the room when the only known stairs down are revealed but cut off', (stance) => {
+    const rows = map(false);
+    // A sealed pocket east of the wall at x=9, holding stairs down the party can't reach.
+    const row = rows[1] as string;
+    rows[1] = row.slice(0, 10) + '....>' + row.slice(15);
+    const state = createRun({ party: [HERO], floorText: rows, depth: 2, monsters: false, tactics: { stance } }, 5);
+    addEntity(state, { def: FEATURE_CACHE.id, floor: 'd1', pos: { x: 5, y: 4 }, feature: { kind: 'cache', open: false, room: ROOM } });
+    perceiveParty(state);
+    const memory = getMemory(state, 'd1');
+    const i = (rows[0] as string).length + 14;
+    memory.terrain.cells[i] = 2;
+    memory.features[i] = { def: FEATURE_STAIRS_DOWN.id, feature: { kind: 'stairs', dir: 'down' } };
+    for (let n = 0; n < 15; n++) step(state, []);
+    expect(heroPos(state).y).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('regrouping while exploring is held back by a cache', () => {
+  it('does not regroup (and does not throw) when explore only has a skip note to give', () => {
+    const rows = map(false);
+    const row = rows[1] as string;
+    rows[1] = row.slice(0, 7) + '>' + row.slice(8);
+    const state = createRun({ party: [HERO, { ...HERO, name: 'Mira' }], floorText: rows, depth: 2, monsters: false, tactics: { stance: STANCE_CAUTIOUS.id } }, 5);
+    addEntity(state, { def: FEATURE_CACHE.id, floor: 'd1', pos: { x: 5, y: 4 }, feature: { kind: 'cache', open: false, room: ROOM } });
+    const follower = getEntity(state, state.party[1] as EntityId) as AiActor;
+    moveEntity(state, follower.id, 'd1', { x: 8, y: 1 });
+    perceiveParty(state);
+    for (let n = 0; n < 4; n++) perceiveParty(state);
+    const explore = RULE_ACTIONS.get('act.explore').resolve({ state, actor: follower }, undefined);
+    expect(explore !== null && !('request' in explore)).toBe(true);
+    expect(RULE_ACTIONS.get('act.regroup').resolve({ state, actor: follower }, undefined)).toBeNull();
   });
 });

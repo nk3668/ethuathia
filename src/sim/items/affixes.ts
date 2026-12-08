@@ -100,9 +100,10 @@ export function affixIdsOf(item: ItemInstance): string[] {
 }
 
 /** The bundle keys already taken on `item` by its base enchantment and special enchantments. */
-function takenKeys(def: ItemDef, props: Pick<ItemInstance, 'enchant' | 'enchantments'>): Set<string> {
+function takenKeys(def: ItemDef, props: Pick<ItemInstance, 'blessing' | 'enchant' | 'enchantments'>): Set<string> {
   const taken = new Set<string>();
-  if (props.enchant !== undefined) {
+  // A blessing shifts the base enchantment's stat too, even with no +N of its own.
+  if (props.enchant !== undefined || props.blessing === 'blessed') {
     const base = baseEnchantmentFor(def);
     if (base !== undefined) for (const k of bundleKeys(base.bundle)) taken.add(k);
   }
@@ -133,7 +134,7 @@ export function rollAffixes(
   depth: number,
   rng: Rng,
   count: 1 | 2,
-  props: Pick<ItemInstance, 'enchant' | 'enchantments'> = {},
+  props: Pick<ItemInstance, 'blessing' | 'enchant' | 'enchantments'> = {},
   rankBonus = 0,
 ): ItemAffix[] {
   const out: ItemAffix[] = [];
