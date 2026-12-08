@@ -20,9 +20,11 @@ import {
   visibleRange,
 } from './camera';
 import type { CameraMode, View, Viewport } from './camera';
-import { buildScene, cellFog, cellGlyph, cellOverlay, changedTiles, Fog, GlyphTable, Overlay, ZoneMark } from './scene';
-import type { Scene } from './scene';
+import { buildScene, cellFog, cellGlyph, cellOverlay, changedTiles, Fog, GlyphTable, Overlay, TargetMark, ZoneMark } from './scene';
+import type { Scene, SceneTargeting } from './scene';
 import { parseHex } from './color';
+import { drawTargetCursor, drawTargetLine, drawTargetMarks, targetColors } from './targetOverlay';
+import type { OverlayCtx, TargetColors } from './targetOverlay';
 import type { GlyphTheme, MapContext } from './theme';
 
 /** Colors the renderer draws itself, outside the theme: from the design tokens. */
@@ -33,8 +35,18 @@ export interface MapPalette {
   selection: string;
   /** The hover outline (`--text`). */
   hover: string;
-  /** Hit flash wash (`--danger`). */
+  /** Hit flash wash, invalid targets and harmful areas (`--danger`). */
   danger: string;
+  /** Helpful areas in the targeting picker (`--good`). */
+  good: string;
+  /** Areas that both help and harm in the targeting picker (`--warn`). */
+  warn: string;
+}
+
+/** Active possessed targeting overlay passed from `MapCanvas` (ETH-206). */
+export interface MapTargetingView extends SceneTargeting {
+  readonly origin: Pos;
+  readonly pulse?: number | null;
 }
 
 /** What to draw besides the snapshot. */
@@ -56,6 +68,8 @@ export interface MapView {
   pulse?: number | null;
   /** Tiles on the shown floor currently flashing from a hit (ETH-019). */
   flashes?: readonly Pos[];
+  /** Possessed targeting overlay (ETH-206). */
+  targeting?: MapTargetingView | null;
 }
 
 /** How far out the focus brackets sit, in cells from the focus tile, at rest and at the pulse's tightest. */
@@ -95,7 +109,12 @@ export class MapRenderer {
   private lastFocus: Pos | null = null;
   /** Tiles crossed by the goal line drawn on the last frame, so trails can be cleared. */
   private lastGoalLine: readonly Pos[] = [];
+  /** Tiles crossed by the targeting line of fire on the last frame, so trails can be cleared. */
+  private lastTargetLine: readonly Pos[] = [];
+  /** Cursor tile from the last frame when targeting brackets were drawn. */
+  private lastTargetCursor: Pos | null = null;
   private readonly dangerWash: string;
+  private readonly targetColors: TargetColors;
 
   constructor(
     private readonly canvas: MapCanvasLike | HTMLCanvasElement,
@@ -107,6 +126,7 @@ export class MapRenderer {
     this.ctx = ctx;
     const [r, g, b] = parseHex(palette.danger);
     this.dangerWash = `rgba(${r}, ${g}, ${b}, 0.45)`;
+    this.targetColors = targetColors(palette);
   }
 
   /**
@@ -138,7 +158,7 @@ export class MapRenderer {
     const next = this.nextView(snap, view);
     const scene = buildScene(
       snap,
-      { selected: view.selected, hover: view.hover, focus: view.focus ?? null, flashes: view.flashes },
+      { selected: view.selected, hover: view.hover, focus: view.focus ?? null, flashes: view.flashes, targeting: view.targeting ?? null },
       this.glyphs,
     );
     const changed = this.dirty || !sameView(this.view, next) ? null : changedTiles(this.scene, scene);
@@ -156,6 +176,20 @@ export class MapRenderer {
     const nextGoalLine = goal ? lineTiles(goal.from, goal.to, floor) : [];
     const lastGoalLine = this.lastGoalLine;
     this.lastGoalLine = nextGoalLine;
+    const targeting = view.targeting ?? null;
+    const targetSegment =
+      targeting !== null &&
+      inFloor(floor, targeting.origin) &&
+      inFloor(floor, targeting.cursor) &&
+      (targeting.origin.x !== targeting.cursor.x || targeting.origin.y !== targeting.cursor.y)
+        ? { from: targeting.origin, to: targeting.cursor, valid: targeting.cursorValid }
+        : null;
+    const nextTargetLine = targetSegment ? lineTiles(targetSegment.from, targetSegment.to, floor) : [];
+    const lastTargetLine = this.lastTargetLine;
+    this.lastTargetLine = nextTargetLine;
+    const targetCursor = targeting !== null && targeting.cursorValid && inFloor(floor, targeting.cursor) ? targeting.cursor : null;
+    const lastTargetCursor = this.lastTargetCursor;
+    this.lastTargetCursor = targetCursor;
     let tiles = 0;
     if (changed === null) {
       ctx.fillStyle = this.palette.background;
@@ -163,11 +197,13 @@ export class MapRenderer {
       for (let y = range.y0; y < range.y1; y++) {
         for (let x = range.x0; x < range.x1; x++) {
           const i = y * floor.width + x;
-          this.drawTile(x, y, scene.codes[i] as number, scene.zones?.[i] ?? 0, true);
+          this.drawTile(x, y, scene.codes[i] as number, scene.zones?.[i] ?? 0, scene.targetMask?.[i] ?? 0, true);
           tiles++;
         }
       }
       if (goal) this.drawGoalLine(goal.from, goal.to);
+      if (targetSegment) drawTargetLine(this.overlayCtx(), targetSegment.from, targetSegment.to, targetSegment.valid);
+      if (targetCursor) drawTargetCursor(this.overlayCtx(), targetCursor, floor, targeting?.pulse);
       if (focus) this.drawFocus(focus, floor, view.pulse);
       return { full: true, tiles };
     }
@@ -176,16 +212,22 @@ export class MapRenderer {
     const redraw = new Set(changed);
     for (const p of lastGoalLine) redraw.add(p.y * floor.width + p.x);
     for (const p of nextGoalLine) redraw.add(p.y * floor.width + p.x);
+    for (const p of lastTargetLine) redraw.add(p.y * floor.width + p.x);
+    for (const p of nextTargetLine) redraw.add(p.y * floor.width + p.x);
     if (focus) for (const i of neighborhood(floor, focus)) redraw.add(i);
     if (lastFocus) for (const i of neighborhood(floor, lastFocus)) redraw.add(i);
+    if (targetCursor) for (const i of neighborhood(floor, targetCursor)) redraw.add(i);
+    if (lastTargetCursor) for (const i of neighborhood(floor, lastTargetCursor)) redraw.add(i);
     for (const i of redraw) {
       const x = i % floor.width;
       const y = (i - x) / floor.width;
       if (x < range.x0 || x >= range.x1 || y < range.y0 || y >= range.y1) continue;
-      this.drawTile(x, y, scene.codes[i] as number, scene.zones?.[i] ?? 0, false);
+      this.drawTile(x, y, scene.codes[i] as number, scene.zones?.[i] ?? 0, scene.targetMask?.[i] ?? 0, false);
       tiles++;
     }
     if (goal) this.drawGoalLine(goal.from, goal.to);
+    if (targetSegment) drawTargetLine(this.overlayCtx(), targetSegment.from, targetSegment.to, targetSegment.valid);
+    if (targetCursor) drawTargetCursor(this.overlayCtx(), targetCursor, floor, targeting?.pulse);
     if (focus) this.drawFocus(focus, floor, view.pulse);
     return { full: false, tiles };
   }
@@ -261,6 +303,11 @@ export class MapRenderer {
     return { x: r.x / this.dpr, y: r.y / this.dpr, w: r.w / this.dpr, h: r.h / this.dpr };
   }
 
+  /** What the targeting overlay functions need, for the frame being drawn. */
+  private overlayCtx(): OverlayCtx {
+    return { ctx: this.ctx, view: this.view as View, dpr: this.dpr, colors: this.targetColors };
+  }
+
   /** The view the last frame was drawn with. */
   get currentView(): View | null {
     return this.view;
@@ -278,7 +325,7 @@ export class MapRenderer {
     return followView(floor, this.viewport, cellH, this.theme.aspect, target?.pos ?? null, prev);
   }
 
-  private drawTile(x: number, y: number, code: number, zoneMask: number, cleared: boolean): void {
+  private drawTile(x: number, y: number, code: number, zoneMask: number, targetMask: number, cleared: boolean): void {
     const view = this.view as View;
     const ctx = this.ctx;
     const px = view.originX + x * view.cellW;
@@ -296,6 +343,10 @@ export class MapRenderer {
 
     if (fog === Fog.Visible && zoneMask !== ZoneMark.None) {
       this.drawZoneMarks(px, py, view.cellW, view.cellH, zoneMask);
+    }
+
+    if (targetMask !== TargetMark.None) {
+      drawTargetMarks(this.overlayCtx(), px, py, view.cellW, view.cellH, targetMask);
     }
 
     const overlay = cellOverlay(code);

@@ -15,7 +15,7 @@ beforeEach(() => {
   useSimStore.getState().reset();
 });
 afterEach(() => {
-  useUiStore.setState({ logHeight: LOG_HEIGHT.default, tab: 'tactics', selected: null, drawerOpen: false, mapCamera: 'follow' });
+  useUiStore.setState({ logHeight: LOG_HEIGHT.default, tab: 'tactics', selected: null, drawerOpen: false, mapCamera: 'follow', mapVfx: true, mapHighlight: null });
   localStorage.clear();
 });
 
@@ -74,13 +74,15 @@ describe('uiStore', () => {
     expect(clampLogHeight(200.4)).toBe(200);
   });
 
-  it('remembers the log height, open tab and map camera in localStorage, but not the selection', () => {
+  it('remembers the log height, open tab, map camera and mapVfx in localStorage, but not selection or mapHighlight', () => {
     useUiStore.getState().setLogHeight(240);
     useUiStore.getState().openTab('codex');
     useUiStore.getState().setMapCamera('fit');
+    useUiStore.getState().setMapVfx(false);
+    useUiStore.getState().setMapHighlight([{ x: 1, y: 2 }]);
     useUiStore.getState().select(3);
     const saved = JSON.parse(localStorage.getItem(UI_STORAGE_KEY) ?? 'null') as { state: unknown };
-    expect(saved.state).toEqual({ logHeight: 240, tab: 'codex', mapCamera: 'fit', autoPause: [] });
+    expect(saved.state).toEqual({ logHeight: 240, tab: 'codex', mapCamera: 'fit', autoPause: [], autoPauseEnabled: true, mapVfx: false });
   });
 
   it('restores remembered values and ignores invalid ones', async () => {
@@ -93,11 +95,18 @@ describe('uiStore', () => {
 
     localStorage.setItem(
       UI_STORAGE_KEY,
-      JSON.stringify({ version: 1, state: { logHeight: 'tall', tab: 'nope', mapCamera: 'zoom' } }),
+      JSON.stringify({ version: 1, state: { logHeight: 'tall', tab: 'nope', mapCamera: 'zoom', mapVfx: 'yes' } }),
     );
-    useUiStore.setState({ logHeight: LOG_HEIGHT.default, tab: 'tactics', mapCamera: 'follow' });
+    useUiStore.setState({ logHeight: LOG_HEIGHT.default, tab: 'tactics', mapCamera: 'follow', mapVfx: true });
     await useUiStore.persist.rehydrate();
-    expect(useUiStore.getState()).toMatchObject({ logHeight: LOG_HEIGHT.default, tab: 'tactics', mapCamera: 'follow' });
+    expect(useUiStore.getState()).toMatchObject({ logHeight: LOG_HEIGHT.default, tab: 'tactics', mapCamera: 'follow', mapVfx: true });
+
+    localStorage.setItem(
+      UI_STORAGE_KEY,
+      JSON.stringify({ version: 1, state: { mapVfx: false } }),
+    );
+    await useUiStore.persist.rehydrate();
+    expect(useUiStore.getState().mapVfx).toBe(false);
 
     // The Tactics tab used to be the Rules tab (ETH-196): an old remembered value still opens it.
     useUiStore.setState({ tab: 'codex' });

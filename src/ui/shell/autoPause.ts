@@ -44,6 +44,7 @@ export function watchAutoPause(): Unsubscribe {
     }
     if (state.events === prev.events || state.speed === 0) return;
     const ui = useUiStore.getState();
+    if (!ui.autoPauseEnabled) return;
     const highlight = autoPauseHighlight(state.events, prev.nextSeq, ui.autoPause);
     if (highlight === undefined) return;
     state.setSpeed(0);

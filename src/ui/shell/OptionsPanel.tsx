@@ -1,3 +1,4 @@
+import { CONTROL_GROUPS } from '../input/keymap';
 import { useProfileStore } from '../stores/profileStore';
 import { useUiStore } from '../stores/uiStore';
 import styles from './OptionsPanel.module.css';
@@ -12,6 +13,10 @@ import { HIGHLIGHT_KINDS } from './text';
 export function OptionsPanel() {
   const autoPause = useUiStore((s) => s.autoPause);
   const setAutoPause = useUiStore((s) => s.setAutoPause);
+  const autoPauseEnabled = useUiStore((s) => s.autoPauseEnabled);
+  const setAutoPauseEnabled = useUiStore((s) => s.setAutoPauseEnabled);
+  const mapVfx = useUiStore((s) => s.mapVfx);
+  const setMapVfx = useUiStore((s) => s.setMapVfx);
   const autoRestart = useProfileStore((s) => s.profile.settings.autoRestart);
   const updateSettings = useProfileStore((s) => s.updateSettings);
   return (
@@ -30,13 +35,45 @@ export function OptionsPanel() {
         </label>
       </fieldset>
       <fieldset className={styles.group}>
+        <legend className={styles.legend}>Map &amp; Display</legend>
+        <label className={styles.choice}>
+          <input type="checkbox" checked={mapVfx} onChange={(e) => setMapVfx(e.currentTarget.checked)} />
+          <span>
+            Combat callouts on map
+            <span className={styles.description}>
+              Show floating damage/heal numbers, ranged rays, and AoE pulses over the dungeon map. Automatically suppressed at Max speed and when reduced motion is enabled.
+            </span>
+          </span>
+        </label>
+      </fieldset>
+      <fieldset className={styles.group}>
         <legend className={styles.legend}>Auto-pause</legend>
+        <label className={styles.choice}>
+          <input type="checkbox" checked={autoPauseEnabled} onChange={(e) => setAutoPauseEnabled(e.currentTarget.checked)} />
+          <span>
+            Auto-pause
+            <span className={styles.description}>
+              Master switch. Off: the run never pauses by itself, and the kinds below are kept for when you turn it back
+              on. A display preference, so nothing is written to the run log.
+            </span>
+          </span>
+        </label>
         <p className={styles.hint}>Pause the run and show the spot on the map when one of these happens.</p>
+        {!autoPauseEnabled && (
+          <p className={styles.hint} role="status">
+            Auto-pause is off: the kinds below are kept but inactive.
+          </p>
+        )}
         {HIGHLIGHT_KINDS.length === 0 ? (
           <p className={styles.hint}>Nothing to pause on yet.</p>
         ) : (
           HIGHLIGHT_KINDS.map((kind) => (
-            <label key={kind.id} className={styles.choice} title={kind.description}>
+            <label
+              key={kind.id}
+              className={styles.choice}
+              title={kind.description}
+              style={autoPauseEnabled ? undefined : { opacity: 0.5 }}
+            >
               <input
                 type="checkbox"
                 checked={autoPause.includes(kind.id)}
@@ -49,6 +86,25 @@ export function OptionsPanel() {
             </label>
           ))
         )}
+      </fieldset>
+      <fieldset className={styles.group}>
+        <legend className={styles.legend}>Controls</legend>
+        <p className={styles.hint}>Keyboard shortcuts during a run (also shown with ?).</p>
+        {CONTROL_GROUPS.map((group) => (
+          <div key={group.title} className={styles.controlGroup}>
+            <h4 className={styles.controlGroupTitle}>{group.title}</h4>
+            <dl className={styles.controlsList}>
+              {group.entries.map((entry) => (
+                <div key={entry.keys} className={styles.controlRow}>
+                  <dt>
+                    <kbd className={styles.kbd}>{entry.keys}</kbd>
+                  </dt>
+                  <dd className={styles.controlLabel}>{entry.label}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        ))}
       </fieldset>
     </div>
   );

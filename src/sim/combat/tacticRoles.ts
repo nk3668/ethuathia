@@ -11,6 +11,7 @@ import { DIRS_8 } from '../../core';
 import type { Pos } from '../../core';
 import { ABILITY_TAG_INFO } from '../../content';
 import { candidatesOf, candidateText, chooseBest } from '../abilities/candidates';
+import { requestOf, sourcesByTag } from '../ai/abilities';
 import type { ActionRequest } from '../actions';
 import { engageDistance, tacticsOf } from '../ai/tactics';
 import { partyCohesionOf } from '../ai/stanceParams';
@@ -26,6 +27,8 @@ import { CONDITIONS, RULE_ACTIONS } from '../registries';
 import { partyLead } from '../floors/rules';
 import type { ActorEntity, RunState } from '../state';
 import { enemyKind } from './focus';
+import { hasReviveWork } from '../abilities/ai';
+import { fallenAlliesOnFloor } from '../abilities/targets';
 import { visibleAllies } from './roles';
 import { adjacentEnemies, distance, fleeingNow, hpPercent, pathGridFor, visibleEnemies } from './rules';
 import { canCastNow } from './idle';
@@ -128,6 +131,12 @@ export const ACT_TEND_ALLY = defineRuleAction({
   parse: parseTag,
   resolve(ctx, { tag }): ResolveResult {
     const { state, actor } = ctx;
+    if (tag === 'heal') {
+      for (const fallen of fallenAlliesOnFloor(state, actor)) {
+        const source = sourcesByTag(ctx, tag, fallen).find((s) => s.kind === 'ability');
+        if (source !== undefined) return { request: requestOf(source), detail: `using ${source.reason}, on ${nameOf(fallen)}`, goal: { x: fallen.pos.x, y: fallen.pos.y } };
+      }
+    }
     const hurtIds = new Set(visibleAllies(state, actor).filter((a) => hpPercent(state, a) < 100).map((a) => a.id));
     if (hurtIds.size === 0) return null;
     const best = chooseBest(
@@ -216,6 +225,7 @@ export const ACT_SCOUT_AHEAD = defineRuleAction({
     if (gap > factor * leash) return null;
     // Errands the baseline puts first (heading out, a floor overstayed) still come first.
     for (const id of ['cond.heading_out', 'cond.floor_overstayed']) if (CONDITIONS.get(id).evaluate(ctx, undefined).ok) return null;
+    if (hasReviveWork(ctx)) return null;
     const explore = RULE_ACTIONS.get('act.explore').resolve(ctx, undefined);
     if (explore === null || !('request' in explore)) return null;
     return { ...explore, detail: `ranging ahead, ${gap} tiles from ${nameOf(lead)}; ${explore.detail}` };

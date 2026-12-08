@@ -1,0 +1,195 @@
+.strip {
+  position: absolute;
+  bottom: var(--space-2);
+  left: var(--space-2);
+  z-index: 16;
+  max-width: min(320px, calc(100% - 148px));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  background: color-mix(in srgb, var(--bg-raised) 94%, transparent);
+  border: var(--border-width) solid var(--border-strong);
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-overlay);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  color: var(--text);
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-weight: var(--font-weight-medium);
+  text-align: left;
+  cursor: pointer;
+}
+
+.toggle:hover {
+  color: var(--accent);
+}
+
+.toggleMeta {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+.foes {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.foeBtn {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-1);
+  width: 100%;
+  padding: 2px var(--space-1);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--bg-panel);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.foeBtn:hover {
+  border-color: var(--accent);
+  background: var(--bg-hover);
+}
+
+.glyph {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  min-width: 12px;
+  text-align: center;
+}
+
+.foeName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.foeBarWrap {
+  width: 44px;
+}
+
+.foeBar {
+  grid-template-columns: 1fr;
+  gap: 0;
+}
+
+.foeBar > :first-child {
+  display: none;
+}
+
+.foeHp {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.foeMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+  padding-inline-start: 16px;
+}
+
+.dist {
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.statusTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 4px;
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-control);
+  color: var(--text-muted);
+  font-size: 10px;
+}
+
+.statusTag[data-harmful] {
+  border-style: dashed;
+  border-color: var(--danger);
+}
+
+.more {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 10px;
+}
+
+.zones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.zoneBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px var(--space-1);
+  border: var(--border-width) solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--bg-panel);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.zoneBtn[data-disposition='helpful'] {
+  border-color: var(--good);
+}
+
+.zoneBtn[data-disposition='foes'] {
+  border-style: dashed;
+  border-color: var(--warn);
+}
+
+.zoneBtn[data-disposition='harmful'] {
+  border-style: dotted;
+  border-color: var(--danger);
+}
+
+.zoneBtn:hover {
+  background: var(--bg-hover);
+}
+
+.zoneTurns {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tooltipStatuses {
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-muted);
+}

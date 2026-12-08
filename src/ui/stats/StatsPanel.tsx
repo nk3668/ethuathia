@@ -6,6 +6,7 @@ import { Tooltip } from '../kit';
 import { OUTCOME_LOOK } from '../shell/runSummaryText';
 import { useProfileStore } from '../stores/profileStore';
 import { useRunStore } from '../stores/runStore';
+import { ThisRunStats } from './ThisRunStats';
 import styles from './StatsPanel.module.css';
 
 /** Turn counts in full, as in the top bar and the run summary. */
@@ -19,6 +20,7 @@ export function StatsPanel() {
   const history = useProfileStore((s) => s.profile.history);
   return (
     <div className={styles.stats}>
+      <ThisRunStats />
       <Totals totals={history.totals} />
       <RunHistory recent={history.recent} total={history.totals.runs} />
     </div>

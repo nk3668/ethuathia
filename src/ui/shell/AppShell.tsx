@@ -6,6 +6,7 @@ import { PrepareScreen } from '../prepare/PrepareScreen';
 import { useRunStore } from '../stores/runStore';
 import { useUiStore } from '../stores/uiStore';
 import styles from './AppShell.module.css';
+import { KeyboardHelpModal } from './KeyboardHelpModal';
 import { LogPanel } from './LogPanel';
 import { LogResizer } from './LogResizer';
 import { MapArea } from './MapArea';
@@ -28,6 +29,7 @@ export function AppShell() {
   const logHeight = useUiStore((s) => s.logHeight);
   const drawerOpen = useUiStore((s) => s.drawerOpen);
   const codexOpen = useUiStore((s) => s.codexOpen);
+  const helpOpen = useUiStore((s) => s.helpOpen);
   const screen = useRunStore((s) => s.screen);
   const setDrawerOpen = useUiStore((s) => s.setDrawerOpen);
   const drawerId = useId();
@@ -45,7 +47,7 @@ export function AppShell() {
     wasShown.current = drawerShown;
   }, [drawerShown]);
 
-  const behindDrawer = drawerShown || codexOpen || undefined;
+  const behindDrawer = drawerShown || codexOpen || helpOpen || undefined;
   const gridStyle = { '--log-height': `${logHeight}px` } as CSSProperties;
 
   return (
@@ -86,8 +88,9 @@ export function AppShell() {
           </div>
         )}
       </main>
-      {drawerShown && <SideDrawer id={drawerId} inert={codexOpen} onClose={() => setDrawerOpen(false)} />}
+      {drawerShown && <SideDrawer id={drawerId} inert={codexOpen || helpOpen} onClose={() => setDrawerOpen(false)} />}
       <CodexModal />
+      <KeyboardHelpModal />
       <RunSummary />
     </div>
   );

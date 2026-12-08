@@ -42,14 +42,18 @@ export interface ExplainCardProps {
   fields?: 'key' | 'all';
   /** The heading's name, when it isn't the def's: one item's `itemName` ("+2 Iron hatchet", ETH-118). */
   name?: string;
+  /** Optional footer note below the fields (e.g. per-adventurer ability state, ETH-206). */
+  note?: string;
+  /** Reveal full card even if not yet discovered in the Codex. */
+  reveal?: boolean;
   className?: string;
 }
 
 /** What a content entry is: its name, kind, description and stats, from its Codex renderer. */
-export function ExplainCard({ id, heading = true, fields = 'key', name, className }: ExplainCardProps) {
+export function ExplainCard({ id, heading = true, fields = 'key', name, note, reveal, className }: ExplainCardProps) {
   const entry = codexEntry(id);
   if (entry === undefined) return null;
-  return <EntryCard entry={entry} heading={heading} fields={fields} name={name} className={className} />;
+  return <EntryCard entry={entry} heading={heading} fields={fields} name={name} note={note} reveal={reveal} className={className} />;
 }
 
 function EntryCard({

@@ -7,3 +7,4 @@ export * from './itemTypes';
 export * from './starterItems';
 export * from './kitItems';
 export * from './rangedItems';
+export * from './reagentItems';

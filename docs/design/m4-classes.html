@@ -413,7 +413,7 @@ const S2_QUESTIONS = [
   ['The four classes’ trees are approved as drawn.', 'Twelve trees in the Vanguard’s form: 23–27 points each, 3–4 abilities including the capstone, a pick-one in row 3. Every number is a first draft for ETH-146 (ETH-201 to ETH-204).'],
   ['Insight stays a utility tree.', 'The Lorekeeper’s third tree is MP, item knowledge and support (Clarity, Foresight, Unravel, Moment of Clarity), so it doesn’t blur into the Mistcaller (ETH-203).'],
   ['One conditional-modifier mechanism, built once.', 'Eleven nodes give a bonus “against a Rooted foe”, “while below half HP” or “with a blade”. It is built once in the talent bundles, and every tree item reuses it. (First planned for ETH-200 with Bully; moved to ETH-218, talent mechanics, by Nate on 2026-12-05.)'],
-  ['Call Back: once a floor, with a reagent.', 'The Lorekeeper’s resurrection capstone revives a fallen ally on the same floor at a third of their HP, for 12 MP and a reagent bought in town or found below. ETH-173 sets the reagent and the price.'],
+  ['Call Back: once a floor, with a reagent.', 'The Lorekeeper’s resurrection capstone revives an adjacent fallen ally on the same floor at a third of their HP (leaving them Frail for 20 turns or until leaving the floor), for 12 MP and Calling salt (150 Trophies in Guild Hall or rare depth 3+ floor/monster drop). ETH-173.'],
   ['No default builds: how each kind of adventurer gets talents.', '<b>Set up by the player:</b> a blank slate only when the class first goes into a slot, filled on the Prepare screen. After that the build carries over: a slot that keeps its class keeps the last run’s talents, and a roster adventurer keeps theirs. New Mastery points stay unspent for the player to use. <b>A random recruit</b> filling an empty slot (on Descend or auto-restart): a random build that spends exactly the guild’s Mastery points for the class, never more. It picks a random tree and races to its capstone: it picks a random node in the deepest row open to it and puts as many points into that node as it can take before picking the next (Nate, 2026-12-05), then starts another random tree the same way. Pick-one rows are chosen at random. The roll uses the run seed, so Rematch repeats it. <b>A lost adventurer found in the dungeon</b> (§7, M7): one random tree in full, capstone included, whatever the guild’s Mastery. No preset or suggested build per class. Built in ETH-217.'],
 ];
 
@@ -520,7 +520,7 @@ const CLASS_TREES = [
     ]},
   ]},
   { id: 'lorekeeper', name: 'Lorekeeper', item: 'ETH-203 (Call Back: ETH-173)', starting: 'Mend, Mending Circle',
-    build: 'Hexcraft silences the casters its default Focus picks, and its Frailty node unlocks the Hexer role (curse and silence before fighting). Call Back is a locked placeholder until ETH-173.',
+    build: 'Hexcraft silences the casters its default Focus picks, and its Frailty node unlocks the Hexer role (curse and silence before fighting). Mending ends in Call Back (resurrection).',
     trees: [
     { name: 'Mending', theme: 'The guild’s best healer: steady heals, mending over time, wards, and calling the fallen back.', nodes: [
       { row: 1, kind: 'ability', name: 'Renew', tags: ['heal'], facts: 'one ally within 5 · cd 8 · 3 MP', eff: 'Renewing (heals 1 a turn, scaled by Wits) for 8 turns.', when: 'an ally below 80% without Renewing, preferring whoever is being hit' },
@@ -535,7 +535,7 @@ const CLASS_TREES = [
       { row: 3, kind: 'upgrade', pick: 'g', name: 'Triage', eff: 'Mend heals half again as much on an ally below 25%.', needs: 'a conditional modifier' },
       { row: 4, kind: 'upgrade', name: 'Bulwark of Faith', ranks: 3, eff: 'Sanctuary Ward absorbs 2 more per rank.' },
       { row: 4, kind: 'upgrade', name: 'Abiding Renewal', ranks: 2, eff: 'Renew lasts 3 more turns per rank.' },
-      { row: 5, kind: 'capstone', name: 'Call Back', tags: ['heal'], facts: 'a fallen ally on this floor · once a floor · 12 MP + a reagent', eff: 'Calls a fallen ally back at a third of their HP. Spends a reagent bought in town or found below.', when: 'an ally has fallen on this floor and no foe is within 3', needs: 'revival (ETH-173)' },
+      { row: 5, kind: 'capstone', name: 'Call Back', tags: ['heal'], facts: 'an adjacent fallen ally on this floor · once a floor · 12 MP + Calling salt', eff: 'Calls a fallen ally back at a third of their HP (Frail for 20 turns or until leaving the floor). Spends 1 Calling salt (150 Trophies in Guild Hall or rare depth 3+ floor/monster drop).', when: 'an ally has fallen on this floor and no foe is within 3' },
     ]},
     { name: 'Hexcraft', theme: 'Curses: hush the casters, sap the strong, slow the swarm.', nodes: [
       { row: 1, kind: 'ability', name: 'Frailty', tags: ['debuff'], facts: 'one foe in sight within 6 · cd 10 · 2 MP', eff: 'Weakened (deals less damage) and Exposed (−2 armor) for 5 turns.', when: 'the strongest foe in sight is fighting an ally and isn’t Weakened' },

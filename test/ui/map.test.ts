@@ -110,7 +110,7 @@ class RecordingTheme implements GlyphTheme {
   }
 }
 
-const PALETTE = { background: BG, selection: '#e8a33d', hover: '#e3e8ee', danger: '#e3706b' };
+const PALETTE = { background: BG, selection: '#e8a33d', hover: '#e3e8ee', danger: '#e3706b', good: '#6fbf73', warn: '#e0a84a' };
 
 // ---------------------------------------------------------------------------------------------
 

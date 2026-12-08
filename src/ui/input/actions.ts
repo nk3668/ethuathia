@@ -1,0 +1,203 @@
+/**
+ * Shared possessed action triggers and target confirmation (ETH-206), called by both keyboard
+ * shortcuts (`useKeymap.ts`) and UI buttons (`PartyAbilities.tsx`, `PartyPack.tsx`,
+ * `PossessedStrip.tsx`, `TargetingHud.tsx`).
+ */
+import type { Pos } from '../../core';
+import { ABILITIES, THROW_RANGE } from '../../content';
+import type { Snapshot } from '../../sim';
+import { useSimStore } from '../stores/simStore';
+import { useUiStore } from '../stores/uiStore';
+import { evaluateCursor } from './targetEval';
+import { actorSightSet, fallenBodiesIn, initialCursor } from './targetSight';
+import { abilityBlocker, activeAbilities, shootInfo, throwableEntries } from './targeting';
+import type { TargetMode, TargetingSource, TargetingState } from './targeting';
+
+export interface HotkeyRef {
+  code: string;
+  shift?: boolean;
+}
+
+function possessedMemberView(snap: Snapshot | null) {
+  return snap?.party.find((m) => m.possessed && m.alive) ?? null;
+}
+
+function openTargeting(
+  snap: Snapshot,
+  memberId: number,
+  source: TargetingSource,
+  mode: TargetMode,
+  range: number,
+  radius: number,
+  hotkey?: HotkeyRef,
+): void {
+  const base: Omit<TargetingState, 'cursor'> = {
+    actor: memberId,
+    floor: snap.floor.id,
+    source,
+    mode,
+    range,
+    radius,
+    ...(hotkey === undefined ? {} : { hotkey }),
+  };
+  useUiStore.getState().startTargeting({ ...base, cursor: initialCursor(snap, base) });
+}
+
+/** Triggers casting or targeting for `abilityId` on the currently possessed adventurer. */
+export function triggerAbility(abilityId: string, slot?: number, hotkey?: HotkeyRef): void {
+  const sim = useSimStore.getState();
+  const ui = useUiStore.getState();
+  const snap = sim.snapshot;
+  const member = possessedMemberView(snap);
+  if (snap === null || member === null) return;
+
+  const view = member.abilities.find((a) => a.id === abilityId);
+  if (view === undefined || !ABILITIES.has(abilityId)) {
+    ui.setActionNotice('That ability is not available');
+    return;
+  }
+  const blocker = abilityBlocker(view);
+  if (blocker !== null) {
+    ui.setActionNotice(blocker);
+    return;
+  }
+
+  const def = ABILITIES.get(abilityId);
+  const target = def.target ?? 'self';
+  if (target === 'self') {
+    ui.cancelTargeting();
+    ui.closePalette();
+    ui.setActionNotice(null);
+    sim.send({ type: 'playerAction', actor: member.id, action: { id: 'cast', ability: abilityId } });
+    return;
+  }
+
+  const source: TargetingSource = { kind: 'cast', abilityId, ...(slot === undefined ? {} : { slot }) };
+  if (target === 'alliesAround' || target === 'enemiesAround') {
+    openTargeting(snap, member.id, source, 'areaSelf', 0, view.radius, hotkey);
+    return;
+  }
+
+  if (target === 'fallenAlly' && fallenBodiesIn(snap, member, view.range, actorSightSet(snap, member.id)).length === 0) {
+    ui.setActionNotice(`No fallen ally within ${view.range} ${view.range === 1 ? 'tile' : 'tiles'} to call back`);
+    return;
+  }
+
+  openTargeting(snap, member.id, source, target, view.range, view.radius, hotkey);
+}
+
+/** Triggers the active ability at 0-based slot `slot` on the possessed adventurer (`Shift+1`..`Shift+9`). */
+export function triggerCastSlot(slot: number, hotkey?: HotkeyRef): void {
+  const snap = useSimStore.getState().snapshot;
+  const member = possessedMemberView(snap);
+  if (snap === null || member === null) return;
+  const active = activeAbilities(member);
+  const view = active[slot];
+  if (view === undefined) {
+    useUiStore.getState().setActionNotice(`No ability in slot ${slot + 1}`);
+    return;
+  }
+  triggerAbility(view.id, slot, hotkey);
+}
+
+/** Opens the ability palette (`M`) for the currently possessed adventurer. */
+export function triggerAbilityPalette(): void {
+  const snap = useSimStore.getState().snapshot;
+  const ui = useUiStore.getState();
+  const member = possessedMemberView(snap);
+  if (snap === null || member === null) return;
+  if (activeAbilities(member).length === 0) {
+    ui.setActionNotice(`${member.name} has no active abilities`);
+    return;
+  }
+  ui.openPalette({ kind: 'abilities', actor: member.id, selectedIndex: 0 });
+}
+
+/** Opens the ranged `shoot` target picker (`R`) for the currently possessed adventurer. */
+export function triggerShoot(hotkey?: HotkeyRef): void {
+  const snap = useSimStore.getState().snapshot;
+  const ui = useUiStore.getState();
+  const member = possessedMemberView(snap);
+  if (snap === null || member === null) return;
+  const info = shootInfo(snap, member);
+  if (!info.ok) {
+    ui.setActionNotice(info.reason);
+    return;
+  }
+  openTargeting(
+    snap,
+    member.id,
+    { kind: 'shoot', weaponDef: info.weaponDef, weaponName: info.weaponName },
+    'enemy',
+    info.range,
+    0,
+    hotkey,
+  );
+}
+
+/** Opens the `throw` target picker (or flask chooser when carrying 2+ stacks) for the possessed adventurer (`T`). */
+export function triggerThrow(packIndex?: number, hotkey?: HotkeyRef): void {
+  const snap = useSimStore.getState().snapshot;
+  const ui = useUiStore.getState();
+  const member = possessedMemberView(snap);
+  if (snap === null || member === null) return;
+  const entries = throwableEntries(snap, member.id);
+
+  if (packIndex !== undefined) {
+    const chosen = entries.find((e) => e.index === packIndex);
+    if (chosen === undefined) {
+      ui.setActionNotice('That item cannot be thrown');
+      return;
+    }
+    openTargeting(
+      snap,
+      member.id,
+      { kind: 'throw', packIndex: chosen.index, itemDef: chosen.item.def, itemName: chosen.item.name },
+      'enemy',
+      THROW_RANGE,
+      0,
+      hotkey,
+    );
+    return;
+  }
+
+  if (entries.length === 0) {
+    ui.setActionNotice('No thrown flasks in pack');
+    return;
+  }
+  if (entries.length === 1) {
+    const only = entries[0];
+    if (only === undefined) return;
+    openTargeting(
+      snap,
+      member.id,
+      { kind: 'throw', packIndex: only.index, itemDef: only.item.def, itemName: only.item.name },
+      'enemy',
+      THROW_RANGE,
+      0,
+      hotkey,
+    );
+    return;
+  }
+  ui.openPalette({ kind: 'throw', actor: member.id, selectedIndex: 0 });
+}
+
+/** Confirms the active targeting state at `overrideCursor` (or current cursor), or sets an invalid-target notice. */
+export function confirmTargeting(overrideCursor?: Pos): void {
+  const sim = useSimStore.getState();
+  const ui = useUiStore.getState();
+  const snap = sim.snapshot;
+  const targeting = ui.targeting;
+  if (snap === null || targeting === null) return;
+
+  const cursor = overrideCursor ?? targeting.cursor;
+  if (overrideCursor !== undefined) ui.moveTargetCursor(overrideCursor);
+  const result = evaluateCursor(snap, targeting, cursor);
+  if (!result.valid || result.request === undefined) {
+    ui.setActionNotice(result.reason ?? 'Invalid target');
+    return;
+  }
+  sim.send({ type: 'playerAction', actor: targeting.actor, action: result.request });
+  ui.cancelTargeting();
+  ui.setActionNotice(null);
+}
