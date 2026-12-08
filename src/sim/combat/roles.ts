@@ -17,9 +17,11 @@ import type { Pos } from '../../core';
 import type { AbilityTag } from '../../content';
 import { candidatesOf, chooseBest } from '../abilities/candidates';
 import type { Candidate } from '../abilities/candidates';
+import { castBlocker } from '../abilities/cast';
+import { abilitiesOf, resolveAbility } from '../abilities/state';
 import { followMap, nameOf } from '../ai/navigate';
 import { defineCondition, defineRuleAction, noParams } from '../ai/types';
-import type { AiCtx, ConditionDef, DecisionCache, ParamParser, Resolved, RuleActionDef } from '../ai/types';
+import type { AiCtx, ConditionDef, DecisionCache, ParamParser, ResolveResult, Resolved, RuleActionDef } from '../ai/types';
 import { stepBlocker } from '../coreActions';
 import { blockerAt, getEntity, getFloor, inFloorBounds } from '../entities';
 import { buildGoalMap, UNREACHABLE } from '../goalMap';
@@ -164,6 +166,16 @@ function readyAbility(ctx: AiCtx, tag: AbilityTag): Candidate | null {
   return chooseBest(ctx, candidates, false);
 }
 
+/** Why the actor's abilities with `tag` can't be used now (out of MP, recovering, silenced), for the trace; `null` with no such ability. */
+function blockedReason(ctx: AiCtx, tag: AbilityTag): string | null {
+  for (const def of abilitiesOf(ctx.actor)) {
+    if (!def.abilityTags.includes(tag)) continue;
+    const why = castBlocker(ctx.actor, def, resolveAbility(ctx.state, ctx.actor, def), ctx.state);
+    if (why !== null) return why;
+  }
+  return null;
+}
+
 /** The `cast` request for a chosen candidate. */
 function castOf(best: Candidate): { id: 'cast'; ability: string; target: number } {
   return { id: 'cast', ability: best.def.id, target: (best.primary as ActorEntity).id };
@@ -232,10 +244,14 @@ export const ACT_MEND_ALLY = defineRuleAction({
   name: 'Mend ally',
   description: 'Heal the most hurt ally in sight within reach. Only creatures with a healing ability can do this, and only while it is ready.',
   parse: noParams,
-  resolve(ctx): Resolved | null {
+  resolve(ctx): ResolveResult {
     const best = readyAbility(ctx, 'heal');
     const target = best?.primary;
-    if (best === null || target === undefined) return null;
+    if (best === null || target === undefined) {
+      // A hurt ally is in sight (the rule's condition held) but the healing can't be paid for: say so in the trace.
+      const why = best === null ? blockedReason(ctx, 'heal') : null;
+      return why === null ? null : { skipped: `no healing now: ${why}` };
+    }
     return {
       request: castOf(best),
       detail: `mending ${nameOf(target)}`,

@@ -221,21 +221,30 @@ export const SOURCE_TEMPLATES: BundleSource = {
  * to spawn monsters at full HP.
  */
 export function spawnHp(def: MonsterDef, overlay: MonsterOverlay | undefined): number {
-  if (overlay === undefined && def.bundle === undefined) return def.stats.hp;
-  let add = def.stats.hp;
+  return spawnStat(def, overlay, 'hp', def.stats.hp);
+}
+
+/** The MP pool of a new monster of `def` with `overlay`, worked out as `spawnHp` does (ETH-228). */
+export function spawnMp(def: MonsterDef, overlay: MonsterOverlay | undefined): number {
+  return spawnStat(def, overlay, 'mp', def.stats.mp ?? 0);
+}
+
+function spawnStat(def: MonsterDef, overlay: MonsterOverlay | undefined, stat: StatId, base: number): number {
+  if (overlay === undefined && def.bundle === undefined) return base;
+  let add = base;
   let mul = 1;
   const sink: StatSink = (op, value) => {
     if (op === 'add') add += value;
     else mul *= value;
   };
-  if (overlay !== undefined) overlayStatParts(def, overlay, 'hp', sink);
-  for (const m of def.bundle?.modifiers ?? []) if (m.stat === 'hp') sink(m.op, m.value, def.id);
+  if (overlay !== undefined) overlayStatParts(def, overlay, stat, sink);
+  for (const m of def.bundle?.modifiers ?? []) if (m.stat === stat) sink(m.op, m.value, def.id);
   if (overlay !== undefined) {
     overlayBundles(def, overlay, (bundle, _source, potency) => {
-      for (const m of bundle.modifiers ?? []) if (m.stat === 'hp') sink(m.op, scaleModifier(m.op, m.value, potency), def.id);
+      for (const m of bundle.modifiers ?? []) if (m.stat === stat) sink(m.op, scaleModifier(m.op, m.value, potency), def.id);
     });
   }
-  return Math.max(STAT_INFO.hp.min, Math.round(add * mul));
+  return Math.max(STAT_INFO[stat].min, Math.round(add * mul));
 }
 
 /** Everything wrong with an overlay, as readable lines (an empty list when it is well formed). */

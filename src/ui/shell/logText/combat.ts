@@ -169,7 +169,15 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
           : e.targets.length > 1
             ? [` on ${e.targets.length} ${groupNoun}`]
             : [];
-      return [`${nameOf(e.actor)} ${(def?.mp ?? 0) > 0 ? 'casts' : 'uses'} `, mention(e.ability, def?.name), ...onWhom, '.'];
+      return [...who(e.actor, e.actorDef, nameOf, true, e.names), ` ${(def?.mp ?? 0) > 0 ? 'casts' : 'uses'} `, mention(e.ability, def?.name), ...onWhom, '.'];
+    },
+  },
+  // A monster ran out of MP (ETH-228): "The Grave cantor's bone-knit falters: it is spent."
+  monsterSpent: {
+    category: 'combat',
+    text: (e, nameOf) => {
+      const name = ABILITIES.has(e.ability) ? ABILITIES.get(e.ability).name : 'chant';
+      return [...who(e.actor, e.actorDef, nameOf, true, e.names), `’s ${name.charAt(0).toLowerCase()}${name.slice(1)} falters: it is spent.`];
     },
   },
   // A triggered ability fired by itself (ETH-037): "Bram’s Last Bastion keeps an ally on their feet."

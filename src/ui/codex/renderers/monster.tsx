@@ -73,6 +73,16 @@ export default defineCodexRenderer({
       { label: 'Evasion', value: def.stats.evasion, hint: 'Each point takes 5% off your chance to hit it.', minKills: tiers.stats },
       { label: 'Armor', value: def.stats.armor, hint: 'Taken off the damage of each blow that lands on it.', minKills: tiers.stats },
       { label: 'Speed', value: def.stats.speed, hint: 'Energy gained each tick; 100 acts once a turn.', key: true, minKills: tiers.basics },
+      ...(def.stats.mp === undefined
+        ? []
+        : [
+            {
+              label: 'Magic',
+              value: `${def.stats.mp} MP`,
+              hint: 'What its abilities spend. It starts full, and recovers slowly only while no enemy is in sight, so a healer runs dry in a long fight.',
+              minKills: tiers.stats,
+            },
+          ]),
       ...abilityRows(def.abilities ?? [], tiers.stats),
       ...(def.bundle === undefined
         ? []

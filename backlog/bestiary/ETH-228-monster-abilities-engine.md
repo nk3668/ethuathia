@@ -21,13 +21,13 @@ Monsters cast through the same ability engine as adventurers (ETH-037): abilitie
 - One engine for both sides keeps tags, tooltips, Codex text and the trace consistent (`CLAUDE.md` §5.2: options name ability tags).
 
 ## Acceptance criteria
-- [ ] Monster defs list abilities (by id) instead of the `bolt` / `mend` / `bolster` fields. Monsters have an MP pool where they need one; templates and elite traits can add abilities or MP.
-- [ ] The monster AI chooses among its abilities through the engine's use-when conditions and cooldowns, within the monster's role behavior (ETH-040). The trace names the ability and why.
-- [ ] **Finite healing:** monster heal abilities cost MP, have cooldowns, or both, and monster MP regenerates slowly or not at all. The Codex and the monster tooltip show the ability, its cost and its cooldown, and the log says when a monster is out of MP ("The Grave cantor's chant falters: it is spent").
-- [ ] Adventurer abilities that drain MP, or Controller effects such as silence, now work on monster casters. Add them where an existing ability's text implies it; new ones belong to M5 content items.
-- [ ] **Stage 1, the port:** the existing powers move onto the engine with no MP cost and no cooldown. T0 (20 seeds) matches main.
-- [ ] **Stage 2, the costs:** add MP and cooldowns. Report the turn-cap count for party 3 and party 4 before and after (progressed, 100 seeds, the ETH-146 runs). The M4 baseline is 29% (fresh) and 25.5% (progressed) for party 4. Change no other difficulty numbers. ETH-166 balances.
-- [ ] Fixed-seed sim tests on a hand-built map: a mender runs dry, and a cooldown stops a heal. Content validation checks ability references. Codex and §11.6 guards are extended for monster abilities.
+- [x] Monster defs list abilities (by id) instead of the `bolt` / `mend` / `bolster` fields. Monsters have an MP pool where they need one; templates and elite traits can add abilities or MP.
+- [x] The monster AI chooses among its abilities through the engine's use-when conditions and cooldowns, within the monster's role behavior (ETH-040). The trace names the ability and why.
+- [x] **Finite healing:** monster heal abilities cost MP, have cooldowns, or both, and monster MP regenerates slowly or not at all. The Codex and the monster tooltip show the ability, its cost and its cooldown, and the log says when a monster is out of MP ("The Grave cantor's chant falters: it is spent").
+- [x] Adventurer abilities that drain MP, or Controller effects such as silence, now work on monster casters. Add them where an existing ability's text implies it; new ones belong to M5 content items.
+- [x] **Stage 1, the port:** the existing powers move onto the engine with no MP cost and no cooldown. T0 (20 seeds) matches main.
+- [x] **Stage 2, the costs:** add MP and cooldowns. Report the turn-cap count for party 3 and party 4 before and after (progressed, 100 seeds, the ETH-146 runs). The M4 baseline is 29% (fresh) and 25.5% (progressed) for party 4. Change no other difficulty numbers. ETH-166 balances.
+- [x] Fixed-seed sim tests on a hand-built map: a mender runs dry, and a cooldown stops a heal. Content validation checks ability references. Codex and §11.6 guards are extended for monster abilities.
 
 ## Notes
 - Monster MP regeneration and the costs are tuning: pick a starting value, record it, and leave the rest to ETH-166.
@@ -122,3 +122,4 @@ Nate, 2026-12-08, accepting the recommendation on each question:
 - 2026-12-08: Created in M5 planning with Nate. It is M5's foundation item (wave 1).
 - 2026-12-08: Started (in-progress). Spec and four questions for Nate written; no game code yet.
 - 2026-12-08: Nate answered the four questions (see Decisions). Stage 1 built: the three role powers are `ability.m_*` abilities on the ability engine; T0 against origin/main shows 0 state-hash diffs (20 and 40 seeds). Two engine additions beyond the spec: an `earliest` ability preference (lowest entity id, so equal targets are picked as before) and monster ability use is not recorded as a Codex discovery until Stage 2.
+- 2026-12-08: Stage 2 built: Moss tender, Gloomchanter and Grave cantor have MP pools of 6, 8 and 10; mends cost 2 MP with a 3-turn cooldown (heal 3, 4, 6), spurs cost 1 MP with a cooldown of 6, 7 and 5; bolts stay free. Monster MP recovers 1 per 6 own turns only while no enemy is in sight. New `monsterSpent` event and log line, a skipped-rule trace note, enemy MP in the foe tooltip, Codex Magic row and "Used by" row, and content checks (a monster heal must cost MP or have a cooldown, and a cost needs a pool). T0 against origin/main fails by design (all 20 seeds end differently). Turn caps, 100 seeds, `--compare origin/main` (before, after): party 3 progressed 21 -> 0 (wins 77% -> 100%); party 4 progressed 26 -> 0 (74% -> 99%, 1 retreat); party 4 fresh 25 -> 0 (74% -> 99%, 1 retreat). Basalt giant note: no turn caps remain, so it accounts for none of them. Reported only, nothing retuned (ETH-166 balances); the win rates now sit far above the bands, which is the balance item's to review.

@@ -61,6 +61,18 @@ describe('log text', () => {
     }
   });
 
+  it('words a monster running dry without secrets or highlights, and a monster’s cast by its kind (ETH-228)', () => {
+    const at = { floor: 'd1', pos: { x: 1, y: 1 } };
+    const nameOf = (id: number) => (id === 5 ? 'Grave cantor' : 'Bram');
+    const spent = { type: 'monsterSpent' as const, turn: 4, actor: 5, actorDef: 'monster.grave_cantor', ability: 'ability.m_bone_knit', ...at };
+    expect(describeEvent(spent, nameOf).text).toBe('The grave cantor’s bone-knit falters: it is spent.');
+    expect(highlightOf(spent)).toBeUndefined();
+    expect(discoveriesOf(spent)).toEqual([]);
+    const cast = { type: 'abilityUsed' as const, turn: 4, actor: 5, actorDef: 'monster.grave_cantor', ability: 'ability.m_bone_knit', targets: [7], targetDef: 'monster.mossling', ...at };
+    expect(describeEvent(cast, nameOf).text).toBe('The grave cantor casts Bone-knit on the mossling.');
+    expect(discoveriesOf(cast)).toEqual([{ id: 'ability.m_bone_knit', mark: 'used' }]);
+  });
+
   it('makes a missing formatter a compile error', () => {
     // @ts-expect-error: the `ping` event has no wording.
     const missing: LogTextRecord<{ type: 'ping' }> = {};

@@ -57,6 +57,9 @@ export interface ActorView {
   name: string;
   hp: number;
   maxHp: number;
+  /** A monster's MP and its pool, when it has one (ETH-228); left out otherwise. */
+  mp?: number;
+  maxMp?: number;
   /** A templated monster's map color (`glyphTint`, ETH-117), drawn instead of its def's. */
   tint?: string;
   /** Active timed statuses on this actor, omitted when none (ETH-199). */
@@ -189,6 +192,7 @@ function floorView(state: RunState, floorId: FloorId): FloorView {
     if (e?.actor === undefined || visible[e.pos.y * width + e.pos.x] !== 1) continue;
     const tint = monsterTint(e);
     const statuses = statusViews(e);
+    const maxMp = e.monster === undefined ? 0 : statValue(state, e, 'mp');
     actors.push({
       id: e.id,
       def: e.def,
@@ -197,6 +201,7 @@ function floorView(state: RunState, floorId: FloorId): FloorView {
       name: actorName(e),
       hp: e.actor.hp,
       maxHp: statValue(state, e, 'hp'),
+      ...(maxMp > 0 ? { mp: e.actor.mp, maxMp } : {}),
       ...(tint === undefined ? {} : { tint }),
       ...(statuses.length === 0 ? {} : { statuses }),
     });

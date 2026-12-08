@@ -35,7 +35,7 @@ import { ABILITY_CONDITIONS, ABILITY_RULE_ACTIONS } from '../abilities/ai';
 import { EFFECT_CUT_COOLDOWNS, EFFECT_RESTORE_MP } from '../abilities/mpEffects';
 import { EFFECT_PUSH_BACK } from '../abilities/pushBack';
 import { EFFECT_REVIVE } from '../abilities/reviveEffects';
-import { regenMp, tickCooldowns } from '../abilities/regen';
+import { regenMonsterMp, regenMp, tickCooldowns } from '../abilities/regen';
 import { interceptFall } from '../abilities/triggers';
 import '../abilities/state';
 import { TRIGGER_HIT, TRIGGER_STRUCK } from './strike';
@@ -193,6 +193,11 @@ export type CombatEvent =
    * a weapon blow the events of the blow follow, then the effects').
    */
   | { type: 'abilityUsed'; actor: EntityId; actorDef: string; ability: string; targets: EntityId[]; targetDef?: string; floor: FloorId; pos: Pos; names?: EventNames }
+  /**
+   * A monster's MP fell below the cost of its cheapest ability with `ability`, its last cast (ETH-228):
+   * "The Grave cantor's bone-knit falters: it is spent." It fires once per drop, and can fire again after MP has come back.
+   */
+  | { type: 'monsterSpent'; actor: EntityId; actorDef: string; ability: string; floor: FloorId; pos: Pos; names?: EventNames }
   /** `actor`'s triggered ability `ability` fired by itself (a kill, an ally about to fall: `other`, ETH-037). */
   | { type: 'abilityTriggered'; actor: EntityId; actorDef: string; ability: string; other?: EntityId; floor: FloorId; pos: Pos }
   /** A conditional bonus changed the amount of `ability`'s effect (ETH-218): `amount` points of `stat`, from the talent `source`. */
@@ -358,6 +363,7 @@ function combatTurnStart(ctx: TurnCtx): void {
 function combatTurnEnd(ctx: TurnCtx): void {
   const { state, actor, emit } = ctx;
   reapDead(state, actor.floor, emit);
+  if (state.entities[actor.id] !== undefined && actor.actor.faction === 'monster') regenMonsterMp(ctx);
   if (state.entities[actor.id] === undefined || actor.actor.faction !== 'party' || actor.actor.hp <= 0) return;
   noticeMonsters(state, actor, emit);
   noticeCorpses(state, actor);
@@ -480,8 +486,7 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
         : [],
     killed: (e) => (MONSTERS.has(e.victimDef) ? [{ id: e.victimDef, mark: 'killed' }] : []),
     thrown: (e) => (ITEMS.has(e.item) ? [{ id: e.item, mark: 'used' }] : []),
-    // A monster's own abilities are not discovered by their use (ETH-228 Stage 1 keeps the run state identical).
-    abilityUsed: (e) => (ABILITIES.has(e.ability) && !MONSTERS.has(e.actorDef) ? [{ id: e.ability, mark: 'used' }] : []),
+    abilityUsed: (e) => (ABILITIES.has(e.ability) ? [{ id: e.ability, mark: 'used' }] : []),
     abilityTriggered: (e) => (ABILITIES.has(e.ability) ? [{ id: e.ability, mark: 'used' }] : []),
     corpseConsumed: () => [{ id: FEATURE_CORPSE.id, mark: 'used' }],
     zoneCreated: (e) => (e.visible === false ? [] : [{ id: FEATURE_GROUND_ZONE.id, mark: 'seen' }]),

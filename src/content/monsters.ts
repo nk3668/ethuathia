@@ -35,6 +35,8 @@ export interface MonsterStats {
   readonly speed: number;
   /** How far it sees, in tiles. Defaults to the stat's base. */
   readonly sight?: number;
+  /** Its MP pool, which its abilities spend (ETH-228). Left out: none. It spawns full and recovers only while no enemy is in sight. */
+  readonly mp?: number;
 }
 
 /** One rule a monster's AI checks, as data: a condition id and a rule action id, with params. */
@@ -262,6 +264,21 @@ function hasAbilityTagged(ids: readonly string[], tags: readonly AbilityTag[]): 
   return ids.some((id) => ABILITIES.has(id) && tags.every((t) => ABILITIES.get(id).abilityTags.includes(t)));
 }
 
+/**
+ * Monster healing is finite (ETH-228, Nate 2026-12-08): a heal ability on a monster must cost MP or
+ * have a cooldown, and one that costs MP needs a pool to pay from.
+ */
+export function monsterCostProblems(def: MonsterDef): string[] {
+  const problems: string[] = [];
+  for (const id of def.abilities ?? []) {
+    if (!ABILITIES.has(id)) continue;
+    const a = ABILITIES.get(id);
+    if (a.abilityTags.includes('heal') && (a.mp ?? 0) === 0 && a.cooldown === 0) problems.push(`${id} heals for free: monster healing must cost MP or have a cooldown`);
+    if ((a.mp ?? 0) > 0 && (def.stats.mp ?? 0) < (a.mp ?? 0)) problems.push(`${id} costs ${a.mp} MP but it has a pool of ${def.stats.mp ?? 0}`);
+  }
+  return problems;
+}
+
 /** What the role needs of the abilities, as problem lines (a caster: a ranged attack; a support: a heal or a buff). */
 export function roleAbilityProblems(role: MonsterRole, ids: readonly string[]): string[] {
   if (role === 'caster' && !hasAbilityTagged(ids, ['damage', 'ranged'])) return ['a caster needs an ability tagged damage and ranged'];
@@ -292,6 +309,7 @@ export const MONSTER_KIND: ContentKind<MonsterDef> = {
         armor: nonNegativeInt,
         speed: positiveInt,
         sight: positiveInt.optional(),
+        mp: positiveInt.optional(),
       }),
       role: z.enum(MONSTER_ROLES),
       rules: z.array(ruleSchema).min(1, 'needs at least one rule').optional(),
@@ -322,7 +340,10 @@ export const MONSTER_KIND: ContentKind<MonsterDef> = {
     ...(def.abilities ?? []).map((id, i): ContentRef => ({ path: `abilities[${i}]`, kind: 'ability', id })),
     ...(def.bundle === undefined ? [] : bundleRefs('bundle', def.bundle)),
   ],
-  check: (defs) => defs.flatMap((d) => roleAbilityProblems(d.role, d.abilities ?? []).map((p) => `monster "${d.id}": ${p}`)),
+  check: (defs) =>
+    defs.flatMap((d) =>
+      [...roleAbilityProblems(d.role, d.abilities ?? []), ...monsterCostProblems(d)].map((p) => `monster "${d.id}": ${p}`),
+    ),
 };
 
 /** Registers a def of this kind and returns it. Its shape is checked by `validateContent`. */
@@ -375,7 +396,7 @@ export const MONSTER_MOSS_TENDER = defineMonster({
   hint: 'A hoarse croak from behind the mob, binding its kin’s wounds with wet green moss.',
   tags: ['small_folk'],
   glyph: { ch: 'h', color: '#a8c76a' },
-  stats: { hp: 6, damage: 0, accuracy: 0, evasion: 1, armor: 0, speed: 100 },
+  stats: { hp: 6, damage: 0, accuracy: 0, evasion: 1, armor: 0, speed: 100, mp: 6 },
   role: 'support',
   abilities: ['ability.m_moss_pack', 'ability.m_moss_croak'],
   danger: { min: 2, peak: 3, max: 7 },
@@ -577,7 +598,7 @@ export const MONSTER_GLOOMCHANTER = defineMonster({
   hint: 'A low, resonant hum echoing behind a warband, steadying wounded brutes.',
   tags: ['small_folk'],
   glyph: { ch: 'H', color: '#c298d9' },
-  stats: { hp: 12, damage: 2, accuracy: 1, evasion: 2, armor: 1, speed: 100 },
+  stats: { hp: 12, damage: 2, accuracy: 1, evasion: 2, armor: 1, speed: 100, mp: 8 },
   role: 'support',
   abilities: ['ability.m_mine_salve', 'ability.m_mine_drum'],
   danger: { min: 6, peak: 8, max: 12 },
@@ -646,7 +667,7 @@ export const MONSTER_GRAVE_CANTOR = defineMonster({
   hint: 'A cold, voiceless bell-toll behind the abyssal ranks that quickens every dead hand.',
   tags: ['undead'],
   glyph: { ch: 'V', color: '#d4a3d9' },
-  stats: { hp: 16, damage: 2, accuracy: 2, evasion: 2, armor: 1, speed: 100 },
+  stats: { hp: 16, damage: 2, accuracy: 2, evasion: 2, armor: 1, speed: 100, mp: 10 },
   role: 'support',
   abilities: ['ability.m_bone_knit', 'ability.m_quicken'],
   bundle: { modifiers: [{ stat: 'statusResist', op: 'add', value: 40 }] },
