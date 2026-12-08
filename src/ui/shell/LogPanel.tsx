@@ -1,4 +1,5 @@
 import { memo, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import type { EntityId } from '../../sim';
 import { Explain } from '../codex/Explain';
 import { Button, Panel, Tooltip } from '../kit';
@@ -50,11 +51,14 @@ const HIGHLIGHT_MARK = '★';
 export function LogPanel() {
   const events = useSimStore((s) => s.events);
   const chronicle = useSimStore((s) => s.chronicle);
-  const rawParty = useSimStore((s) => s.snapshot?.party);
-  const party = useMemo(
-    () => (rawParty ?? []).map((m) => ({ id: m.id, name: m.name })),
-    [rawParty],
+  const names = useSimStore(
+    useShallow((s) => Object.fromEntries((s.snapshot?.party ?? []).map((m) => [m.id, m.name])) as Record<number, string>),
   );
+  const party = useMemo(
+    () => Object.entries(names).map(([id, name]) => ({ id: Number(id) as EntityId, name })),
+    [names],
+  );
+  const nameMap = useMemo(() => new Map<EntityId, string>(party.map((m) => [m.id, m.name])), [party]);
   const filter = useUiStore((s) => s.logFilter);
   const setFilter = useUiStore((s) => s.setLogFilter);
   const logActor = useUiStore((s) => s.logActor);
@@ -62,12 +66,12 @@ export function LogPanel() {
   const focusMap = useUiStore((s) => s.focusMap);
   const autoPaused = useUiStore((s) => s.autoPaused);
   const paused = useSimStore((s) => s.speed === 0);
-  const activeActor = logActor !== null && party.some((m) => m.id === logActor) ? logActor : null;
+  const activeActor = logActor !== null && nameMap.has(logActor) ? logActor : null;
 
   // The Highlights filter reads the run chronicle (ETH-120), which keeps the whole run's moments,
   // not the rolling event buffer. Category filters preserve ETH-073 repeat folding from logLines.
   const lines = useMemo(() => {
-    const nameOf = (id: EntityId) => party.find((m) => m.id === id)?.name ?? `#${id}`;
+    const nameOf = (id: EntityId) => nameMap.get(id) ?? `#${id}`;
     const base =
       filter === 'highlights'
         ? momentLines(chronicle.entries, nameOf)
@@ -75,7 +79,7 @@ export function LogPanel() {
           ? logLines(events, nameOf)
           : logLines(events, nameOf).filter((line) => line.category === filter);
     return activeActor === null ? base : base.filter((line) => line.actors?.includes(activeActor) === true);
-  }, [events, chronicle, party, filter, activeActor]);
+  }, [events, chronicle, nameMap, filter, activeActor]);
 
   const scroller = useRef<HTMLOListElement>(null);
   const stick = useRef(true);
@@ -140,7 +144,7 @@ export function LogPanel() {
     </>
   );
 
-  const actorName = activeActor === null ? null : (party.find((m) => m.id === activeActor)?.name ?? null);
+  const actorName = activeActor === null ? null : (nameMap.get(activeActor) ?? null);
   const emptyText =
     actorName !== null ? `No matching entries for ${actorName}.` : EMPTY_TEXT[filter];
 

@@ -207,85 +207,84 @@ function MemberBreakdown({ id, name, classId, alive, level, maxPartyDamage }: Me
   const casts = Object.entries(m.abilityCasts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   const topCast = casts[0];
 
-  return (
-    <article className={styles.memberCard} data-dead={!alive || undefined} aria-label={`${name} run stats`}>
-      <div className={styles.memberHead}>
-        <span className={styles.memberName}>
-          {name}
-          {!alive && <span className={styles.deadMark}> ✝</span>}
-        </span>
-        <span className={styles.memberMeta}>
-          {className} · Lv {level}
-        </span>
-      </div>
+  const cardTooltip = (
+    <>
+      <strong>{name}</strong> · {className} Lv {level}
+      <br />
+      Damage: {TURN_FORMAT.format(m.damageDealt)} (Weapon/Attack: {TURN_FORMAT.format(m.weaponDamage)} · Abilities/Items:{' '}
+      {TURN_FORMAT.format(m.abilityDamage)})
+      <br />
+      Healed: {TURN_FORMAT.format(m.healingDone)} · Ward: {TURN_FORMAT.format(m.wardMitigated)} · Guarded:{' '}
+      {TURN_FORMAT.format(m.hitsGuarded)}
+      <br />
+      Control/Debuffs (approx.): {m.controlLanded}/{m.debuffsLanded} from direct casts and strikes
+      <br />
+      Kills: {m.kills} · Taken: {TURN_FORMAT.format(m.damageTaken)}
+      {casts.length > 0 && (
+        <ul className={styles.castList}>
+          {casts.map(([abilityId, count]) => (
+            <li key={abilityId}>
+              {abilityDisplayName(abilityId)}: ×{TURN_FORMAT.format(count)}
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
 
-      <Tooltip
-        content={`Damage dealt: ${TURN_FORMAT.format(m.damageDealt)} total (Weapon/Attack: ${TURN_FORMAT.format(m.weaponDamage)} · Abilities/Items: ${TURN_FORMAT.format(m.abilityDamage)}).`}
-      >
-        <div className={styles.damageRow} tabIndex={0}>
+  return (
+    <Tooltip content={cardTooltip}>
+      <article className={styles.memberCard} tabIndex={0} data-dead={!alive || undefined} aria-label={`${name} run stats`}>
+        <div className={styles.memberHead}>
+          <span className={styles.memberName}>
+            {name}
+            {!alive && <span className={styles.deadMark}> ✝</span>}
+          </span>
+          <span className={styles.memberMeta}>
+            {className} · Lv {level}
+          </span>
+        </div>
+
+        <div className={styles.damageRow}>
           <span className={styles.damageLabel}>Dmg</span>
           <span className={styles.damageTrack} aria-hidden="true">
             <span className={styles.damageFill} style={{ width: `${damagePct}%` }} />
           </span>
           <span className={styles.damageNum}>{formatNumber(m.damageDealt)}</span>
         </div>
-      </Tooltip>
 
-      <dl className={styles.statsRow}>
-        <Tooltip content="HP restored to allies or self via abilities, consumables, and corpse consumption.">
-          <div className={styles.statCell} tabIndex={0}>
+        <dl className={styles.statsRow}>
+          <div className={styles.statCell}>
             <dt>Heal</dt>
             <dd>{formatNumber(m.healingDone)}</dd>
           </div>
-        </Tooltip>
-        <Tooltip
-          content={`Ward absorbed ${TURN_FORMAT.format(m.wardMitigated)} damage; stepped in to guard allies ${TURN_FORMAT.format(m.hitsGuarded)} ${m.hitsGuarded === 1 ? 'time' : 'times'}.`}
-        >
-          <div className={styles.statCell} tabIndex={0}>
+          <div className={styles.statCell}>
             <dt>Ward/Grd</dt>
             <dd>
               {formatNumber(m.wardMitigated)}
               {m.hitsGuarded > 0 && `/${m.hitsGuarded}`}
             </dd>
           </div>
-        </Tooltip>
-        <Tooltip
-          content={`Control effects landed (stun, root, silence, taunt, fear): ${m.controlLanded}. Total harmful debuffs landed: ${m.debuffsLanded}.`}
-        >
-          <div className={styles.statCell} tabIndex={0}>
+          <div className={styles.statCell}>
             <dt>Ctrl/Deb</dt>
             <dd>
               {m.controlLanded}/{m.debuffsLanded}
             </dd>
           </div>
-        </Tooltip>
-        <Tooltip content={`Monsters slain: ${m.kills}. Damage taken: ${TURN_FORMAT.format(m.damageTaken)}.`}>
-          <div className={styles.statCell} tabIndex={0}>
+          <div className={styles.statCell}>
             <dt>Kill/Tkn</dt>
             <dd>
               {m.kills}/{formatNumber(m.damageTaken)}
             </dd>
           </div>
-        </Tooltip>
-      </dl>
+        </dl>
 
-      {topCast !== undefined && (
-        <Tooltip
-          content={
-            <ul className={styles.castList}>
-              {casts.map(([abilityId, count]) => (
-                <li key={abilityId}>
-                  {abilityDisplayName(abilityId)}: ×{TURN_FORMAT.format(count)}
-                </li>
-              ))}
-            </ul>
-          }
-        >
-          <p className={styles.topAbility} tabIndex={0}>
+        {topCast !== undefined && (
+          <p className={styles.topAbility}>
             Top ability: <strong>{abilityDisplayName(topCast[0])}</strong> ×{TURN_FORMAT.format(topCast[1])}
           </p>
-        </Tooltip>
-      )}
-    </article>
+        )}
+      </article>
+    </Tooltip>
   );
 }

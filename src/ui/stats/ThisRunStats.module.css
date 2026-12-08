@@ -78,6 +78,12 @@
   background: var(--bg-raised);
   border: var(--border-width) solid var(--border);
   border-radius: var(--radius-card);
+  cursor: default;
+}
+
+.memberCard:focus-visible {
+  outline: var(--focus-width) solid var(--accent);
+  outline-offset: var(--focus-offset);
 }
 
 .memberCard[data-dead] {
