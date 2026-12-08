@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_FORMATION, DEFAULT_STANCE, STANCE_CAUTIOUS, STANCE_DELVE, UPGRADE_CAMPAIGN_LEDGERS } from '../../src/content';
 import { newProfile } from '../../src/meta';
 import { defaultPicks } from '../../src/sim';
@@ -9,6 +9,7 @@ import type { Command, SimEvent, SimHost, Snapshot } from '../../src/sim';
 import { LogPanel } from '../../src/ui/shell/LogPanel';
 import { MapArea } from '../../src/ui/shell/MapArea';
 import { TopBar } from '../../src/ui/shell/TopBar';
+import { RETREAT_CONFIRM_MIN_MS } from '../../src/ui/shell/TopBarControls';
 import { StatsPanel } from '../../src/ui/stats/StatsPanel';
 import { useProfileStore } from '../../src/ui/stores/profileStore';
 import { useRunStore } from '../../src/ui/stores/runStore';
@@ -235,19 +236,38 @@ describe('TopBarControls (ETH-222)', () => {
     await user.selectOptions(stanceSelect, STANCE_DELVE.id);
     expect(sent).toContainEqual({ type: 'setTactics', stance: STANCE_DELVE.id });
 
-    // Emergency Retreat: 1st click arms, Escape cancels, 2nd click sends { type: 'retreat' }.
-    const retreatBtn = screen.getByRole('button', { name: 'Retreat from dungeon' });
-    await user.click(retreatBtn);
-    expect(sent.some((c) => c.type === 'retreat')).toBe(false);
-    expect(screen.getByRole('button', { name: 'Confirm retreat from dungeon' })).toBeTruthy();
-    fireEvent.keyDown(window, { key: 'Escape' });
-    expect(screen.getByRole('button', { name: 'Retreat from dungeon' })).toBeTruthy();
+    // Emergency Retreat: 1st click arms, defaultPrevented Escape does not disarm, unhandled Escape cancels,
+    // rapid double-click within RETREAT_CONFIRM_MIN_MS is ignored, delayed 2nd click sends { type: 'retreat' }.
+    let nowMs = 1000;
+    const nowSpy = vi.spyOn(performance, 'now').mockImplementation(() => nowMs);
+    try {
+      const retreatBtn = screen.getByRole('button', { name: 'Retreat from dungeon' });
+      await user.click(retreatBtn);
+      expect(sent.some((c) => c.type === 'retreat')).toBe(false);
+      expect(screen.getByRole('button', { name: 'Confirm retreat from dungeon' })).toBeTruthy();
 
-    await user.click(screen.getByRole('button', { name: 'Retreat from dungeon' }));
-    await user.click(screen.getByRole('button', { name: 'Confirm retreat from dungeon' }));
-    expect(sent).toContainEqual({ type: 'retreat' });
+      const handledEsc = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+      handledEsc.preventDefault();
+      window.dispatchEvent(handledEsc);
+      expect(screen.getByRole('button', { name: 'Confirm retreat from dungeon' })).toBeTruthy();
 
-    // Once leaving, button shows disabled Heading out.
+      fireEvent.keyDown(window, { key: 'Escape' });
+      expect(screen.getByRole('button', { name: 'Retreat from dungeon' })).toBeTruthy();
+
+      await user.click(screen.getByRole('button', { name: 'Retreat from dungeon' }));
+      nowMs += 100;
+      await user.click(screen.getByRole('button', { name: 'Confirm retreat from dungeon' }));
+      expect(sent.some((c) => c.type === 'retreat')).toBe(false);
+      expect(screen.getByRole('button', { name: 'Confirm retreat from dungeon' })).toBeTruthy();
+
+      nowMs += RETREAT_CONFIRM_MIN_MS;
+      await user.click(screen.getByRole('button', { name: 'Confirm retreat from dungeon' }));
+      expect(sent).toContainEqual({ type: 'retreat' });
+    } finally {
+      nowSpy.mockRestore();
+    }
+
+    // Once leaving, button shows disabled Heading out with accessible disabledReason.
     const cur = useSimStore.getState().snapshot as Snapshot;
     act(() => {
       useSimStore.getState().receiveSnapshot({
@@ -257,6 +277,7 @@ describe('TopBarControls (ETH-222)', () => {
     });
     const headingOut = screen.getByRole('button', { name: /Heading out/ }) as HTMLButtonElement;
     expect(headingOut.disabled).toBe(true);
+    expect(headingOut.getAttribute('aria-describedby')).toBeTruthy();
 
     // Quick Auto-Pause popover toggles highlight triggers and closes on Escape.
     const autoTrigger = screen.getByRole('button', { name: /Auto-pause triggers/ });
@@ -371,6 +392,13 @@ describe('LogPanel filters, adventurer filter, and Jump to latest (ETH-222)', ()
     await user.click(jumpBtn);
     expect(scroller.scrollTop).toBe(500);
     expect(within(log).queryByRole('button', { name: 'Jump to latest log entries' })).toBeNull();
+
+    // Unchanged party names across snapshot updates keep rendered log lines intact.
+    const firstItemBefore = within(log).getAllByRole('listitem')[0];
+    act(() => {
+      useSimStore.getState().receiveSnapshot(makeSnapshot({ turn: 26 }));
+    });
+    expect(within(log).getAllByRole('listitem')[0]).toBe(firstItemBefore);
   });
 });
 

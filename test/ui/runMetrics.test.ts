@@ -187,8 +187,8 @@ describe('tallyRunMetrics', () => {
 
     expect(metrics.byActor[1]).toEqual({
       damageDealt: 15,
-      weaponDamage: 15,
-      abilityDamage: 0,
+      weaponDamage: 9,
+      abilityDamage: 6,
       healingDone: 3,
       wardMitigated: 4,
       hitsGuarded: 1,
@@ -264,5 +264,72 @@ describe('tallyRunMetrics', () => {
 
     store.reset();
     expect(useSimStore.getState().runMetrics).toEqual(EMPTY_RUN_METRICS);
+  });
+
+  it('does not attribute unrelated, cross-batch, or DoT-interrupted statusApplied events', () => {
+    const firstBatch = tallyRunMetrics(EMPTY_RUN_METRICS, [
+      {
+        type: 'runStarted',
+        turn: 0,
+        party: [{ actor: 1, name: 'Mira', classId: 'class.vanguard', raceId: 'race.human' }],
+        depth: null,
+        floorType: null,
+      },
+      {
+        type: 'abilityUsed',
+        turn: 2,
+        actor: 1,
+        actorDef: 'actor.adventurer',
+        ability: 'ability.shield_bash',
+        targets: [10],
+        floor: 'f1',
+        pos: { x: 1, y: 1 },
+      },
+      // Non-target monster #11 gets slowed by a zone/DoT on the same turn -> NOT Mira's debuff.
+      {
+        type: 'statusApplied',
+        turn: 2,
+        actor: 11,
+        status: 'status.slowed',
+        turns: 2,
+        potency: 1,
+        mode: 'new',
+      },
+      // Unattributed DoT tick clears statusAction before a status application on target #10.
+      {
+        type: 'damaged',
+        turn: 2,
+        actor: 10,
+        amount: 3,
+        source: 'status.poisoned',
+      },
+      {
+        type: 'statusApplied',
+        turn: 2,
+        actor: 10,
+        status: 'status.weakened',
+        turns: 2,
+        potency: 1,
+        mode: 'new',
+      },
+    ]);
+
+    expect(firstBatch.byActor[1]?.debuffsLanded).toBe(0);
+    expect(firstBatch.byActor[1]?.controlLanded).toBe(0);
+
+    // Separate batch even on the same turn should not attribute statusApplied to prior batch's action.
+    const secondBatch = tallyRunMetrics(firstBatch, [
+      {
+        type: 'statusApplied',
+        turn: 2,
+        actor: 10,
+        status: 'status.stunned',
+        turns: 1,
+        potency: 1,
+        mode: 'new',
+      },
+    ]);
+    expect(secondBatch.byActor[1]?.debuffsLanded).toBe(0);
+    expect(secondBatch.byActor[1]?.controlLanded).toBe(0);
   });
 });
