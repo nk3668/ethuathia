@@ -31,8 +31,12 @@ function abilityModText(grant: AbilityModGrant): string {
   if (grant.strikeAccuracyPct !== undefined) parts.push(`Strike accuracy ${signed(grant.strikeAccuracyPct, '%')}`);
   if (grant.effectAmountAdd !== undefined) parts.push(`Effect ${signed(grant.effectAmountAdd)}`);
   if (grant.effectAmountPct !== undefined) parts.push(`Effect ${signed(grant.effectAmountPct, '%')}`);
-  if (grant.effectTurnsAdd !== undefined) parts.push(`Duration ${signed(grant.effectTurnsAdd, ' turns')}`);
-  if (grant.effectTurnsByRank !== undefined) parts.push(`Duration [${grant.effectTurnsByRank.map((n) => signed(n, 't')).join(' / ')}]`);
+  const turnsLabel = (prefix: string) =>
+    grant.turnsStatuses === undefined
+      ? prefix
+      : `${grant.turnsStatuses.map((id) => (STATUSES.has(id) ? STATUSES.get(id).name : id)).join(' / ')} ${prefix.toLowerCase()}`;
+  if (grant.effectTurnsAdd !== undefined) parts.push(turnsLabel(`Duration ${signed(grant.effectTurnsAdd, Math.abs(grant.effectTurnsAdd) === 1 ? ' turn' : ' turns')}`));
+  if (grant.effectTurnsByRank !== undefined) parts.push(turnsLabel(`Duration [${grant.effectTurnsByRank.map((n) => signed(n, 't')).join(' / ')}]`));
   if (grant.statusPotencyAdd !== undefined) parts.push(
       grant.potencyStatuses === undefined
         ? `Potency ${signed(grant.statusPotencyAdd)}`
@@ -45,6 +49,9 @@ function abilityModText(grant: AbilityModGrant): string {
   }
   for (const add of grant.addEffects ?? []) {
     parts.push(`Also ${effectText(add.effect)}${add.perRank === true ? ' (turns per rank)' : ''}${add.splashOnly === true ? ', on every other foe around the target only' : ''}`);
+  }
+  for (const ze of grant.addZoneEffects ?? []) {
+    parts.push(`Zone also ${effectText(ze)}`);
   }
   return `${targets}: ${parts.join(', ')}`;
 }

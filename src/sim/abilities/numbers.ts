@@ -32,7 +32,16 @@ export function scaledEffect(state: RunState, caster: ActorEntity, entry: Abilit
   const turnsAdd = res?.effectTurnsAdd ?? 0;
   const potencyAdd = res?.statusPotencyAdd ?? 0;
   const forStatus = (id: string): number => potencyAdd + (res?.statusPotencyFor[id] ?? 0);
-  const hasResMods = amtAdd !== 0 || amtPct !== 0 || turnsAdd !== 0 || potencyAdd !== 0 || Object.keys(res?.statusPotencyFor ?? {}).length > 0;
+  const turnsForStatus = (id: string): number => turnsAdd + (res?.statusTurnsFor[id] ?? 0);
+  const extraZone = res?.extraZoneEffects ?? [];
+  const hasResMods =
+    amtAdd !== 0 ||
+    amtPct !== 0 ||
+    turnsAdd !== 0 ||
+    potencyAdd !== 0 ||
+    extraZone.length > 0 ||
+    Object.keys(res?.statusPotencyFor ?? {}).length > 0 ||
+    Object.keys(res?.statusTurnsFor ?? {}).length > 0;
 
   if (scale === undefined && roll === 0 && !hasResMods) return effect;
 
@@ -40,14 +49,19 @@ export function scaledEffect(state: RunState, caster: ActorEntity, entry: Abilit
     const out: Record<string, unknown> = { ...effect };
     const baseTurns = into === 'turns' ? scaledInto : effect.turns;
     out.turns = Math.max(1, baseTurns + turnsAdd);
+    const allEffects = extraZone.length > 0 ? [...effect.effects, ...extraZone] : effect.effects;
     if (hasResMods) {
-      out.effects = effect.effects.map((sub) => {
+      out.effects = allEffects.map((sub) => {
         const copy: Record<string, unknown> = { ...sub };
         if ('amount' in sub) {
           copy.amount = Math.max(1, Math.round((sub.amount + amtAdd) * (1 + amtPct / 100)));
         }
-        if (sub.kind === 'applyStatus' && (forStatus(sub.status) !== 0 || sub.potency !== undefined)) {
-          copy.potency = Math.max(0.1, Number(((sub.potency ?? 1) + forStatus(sub.status)).toFixed(4)));
+        if (sub.kind === 'applyStatus') {
+          const subTurns = res?.statusTurnsFor[sub.status] ?? 0;
+          if (subTurns !== 0) copy.turns = Math.max(1, sub.turns + subTurns);
+          if (forStatus(sub.status) !== 0 || sub.potency !== undefined) {
+            copy.potency = Math.max(0.1, Number(((sub.potency ?? 1) + forStatus(sub.status)).toFixed(4)));
+          }
         }
         return copy as unknown as ZoneTickEffect;
       });
@@ -62,7 +76,8 @@ export function scaledEffect(state: RunState, caster: ActorEntity, entry: Abilit
   }
   if ('turns' in effect && effect.turns !== undefined) {
     const baseTurns = into === 'turns' ? scaledInto : effect.turns;
-    out.turns = Math.max(1, baseTurns + turnsAdd);
+    const extraTurns = effect.kind === 'applyStatus' ? turnsForStatus(effect.status) : turnsAdd;
+    out.turns = Math.max(1, baseTurns + extraTurns);
   }
   if (effect.kind === 'applyStatus' && (into === 'potency' || forStatus(effect.status) !== 0 || effect.potency !== undefined)) {
     const basePotency = into === 'potency' ? scaledInto : (effect.potency ?? 1);

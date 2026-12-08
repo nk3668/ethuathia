@@ -74,7 +74,9 @@ export default defineCodexRenderer({
             hint: 'Tiles away, diagonals count one.',
           },
         ]),
-    ...(def.radius === undefined ? [] : [{ label: 'Radius', value: `${def.radius} tiles`, hint: 'How far around the user or target it reaches.' }]),
+    ...(def.radius === undefined
+      ? []
+      : [{ label: 'Radius', value: def.radius === 'sight' ? 'Everyone in sight' : `${def.radius} tiles`, hint: 'How far around the user or target it reaches.' }]),
     ...(def.strike === undefined ? [] : [{ label: 'Weapon blow', value: strikeText(def.strike), hint: 'Hits and misses like an ordinary attack, then the effects follow.', key: true }]),
     ...(def.effects.length === 0 ? [] : [{ label: 'Effects', value: def.effects.map(entryText).join('; '), hint: 'In the order they happen.', key: true }]),
     ...(def.intercept === undefined ? [] : [{ label: 'Saves', value: `Leaves ${def.trigger === 'selfWouldFall' ? 'the holder' : 'the ally'} at ${def.intercept.leaveAt} HP`, hint: 'The blow is cut down so they stay on their feet.' }]),
