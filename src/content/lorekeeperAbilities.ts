@@ -7,10 +7,14 @@
  */
 import { defineAbility } from './abilities';
 import type { AbilityDef, AbilityScale } from './abilities';
-import { UNRAVEL_STATUSES } from './lorekeeperStatuses';
+import { ITEM_CALLING_SALT } from './reagentItems';
+import { STATUS_FRAIL, UNRAVEL_STATUSES } from './lorekeeperStatuses';
 
 /** Renewing's strength: potency 1 + Wits/26, rounded, so it heals 2 a turn at Wits 13. */
 export const RENEWING_SCALE: AbilityScale = { from: 'wits', per: 1 / 26, into: 'potency', round: 'round' };
+
+/** How many turns Frail lasts after Call Back brings an ally back (also clears on leaving the floor). */
+export const CALL_BACK_FRAIL_TURNS = 20;
 
 // --- Mending -------------------------------------------------------------------------------------
 
@@ -48,6 +52,26 @@ export const ABILITY_SANCTUARY_WARD: AbilityDef = defineAbility({
   effects: [{ effect: { kind: 'ward', amount: 5, turns: 8, to: 'other' }, scale: { from: 'wits', per: 0.5 } }],
   useWhen: [[{ kind: 'hpBelow', percent: 60 }, { kind: 'engaged' }, { kind: 'lacksStatus', status: 'status.warded' }]],
   prefer: ['engaged', 'lowestHp'],
+});
+
+export const ABILITY_CALL_BACK: AbilityDef = defineAbility({
+  id: 'ability.call_back',
+  name: 'Call Back',
+  description:
+    'The Mending capstone. Calls an adjacent fallen ally back to their feet at a third of their HP, leaving them Frail for 20 turns (or until leaving the floor). ' +
+    'Costs 12 MP and one Calling salt; usable once per floor when no foe is within 3 tiles.',
+  hint: 'A quiet litany spoken over hearth-salt to pull a companion back from the edge.',
+  tags: [],
+  abilityTags: ['heal'],
+  target: 'fallenAlly',
+  range: 1,
+  cooldown: 1,
+  mp: 12,
+  reagent: ITEM_CALLING_SALT.id,
+  oncePerFloor: true,
+  effects: [{ effect: { kind: 'revive', hpShare: 1 / 3, status: STATUS_FRAIL.id, turns: CALL_BACK_FRAIL_TURNS, to: 'other' } }],
+  useWhen: [[{ kind: 'foesNear', within: 3, atMost: 0 }]],
+  prefer: ['nearest'],
 });
 
 // --- Hexcraft ------------------------------------------------------------------------------------

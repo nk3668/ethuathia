@@ -2,8 +2,9 @@
  * Command-line argument parsing and usage help for `tools/sim.ts` (and `int` helper shared with `tools/run-soak.ts`).
  */
 import { parseArgs } from 'node:util';
-import { CLASSES, CONTRACTS, MAX_HABITS, maxOmenRank, OMENS, RACES } from '../../src/content';
+import { CLASSES, CONTRACTS, ITEMS, MAX_HABITS, maxOmenRank, OMENS, RACES } from '../../src/content';
 import type { OmenSelection } from '../../src/content';
+import type { StartStock } from '../../src/sim';
 import { habitSlotsOf, partySize } from '../../src/meta';
 import {
   buildHeadlessProfile,
@@ -41,6 +42,8 @@ export interface SimArgs {
   raceId: string | null;
   /** Omens switched on, each at a rank (`--omens id:rank,...`, ETH-186). They need not be unlocked. */
   omens: OmenSelection[];
+  /** Reagents packed into the run (`--supplies item:qty,...`, ETH-173). */
+  supplies: StartStock[];
   /** The one contract every run takes (`--contract`, ETH-093); null is the default, Recover the relic. */
   contract: string | null;
   /** The party stance every adventurer starts with (`--stance`, ETH-071); null is Steady. */
@@ -82,7 +85,7 @@ export interface SimArgs {
 
 export const USAGE = `Usage: npm run sim -- [--seeds N] [--from S] [--cap T] [--party P]
                       [--preset fresh|progressed] [--upgrades id1,id2,...] [--rules baseline|cautious] [--opt-ins on|off]
-                      [--class ID | --race ID | --recruits] [--contract ID] [--omens id:rank,...]
+                      [--class ID | --race ID | --recruits] [--contract ID] [--omens id:rank,...] [--supplies ITEM:QTY,...]
                       [--classes ID,ID,...] [--tactics none|defaults] [--loadout ID] [--stance ID] [--formation ID]
                       [--role ID] [--range ID] [--focus ID] [--habit ID,ID,...] [--habit-slots N] [--talents SPEC]
                       [--party-sweep] [--tactics-sweep] [--pacing] [--jobs N] [--json FILE] [--compare REF | --baseline FILE]
@@ -106,6 +109,7 @@ above the bottom or trigger stuck detection are listed at the end.
   --contract ID           the contract every run takes, e.g. cold_anvil or contract.cold_anvil (default recover_relic)
   --omens ID:RANK,...     Omens switched on, each at a rank, e.g. deep_surge:3,omen.cursed_hoards:2 (default none). They need
                           not be unlocked in the town, so a sweep can measure one in isolation
+  --supplies ITEM:QTY,... Reagents packed into the run, e.g. calling_salt:3 or item.calling_salt:2 (default none)
   --classes ID,ID,...     field a fixed mixed party: member i is class i, e.g. vanguard,lorekeeper,reaver,outrider. The
                           list's length is the party size (--party must agree), and the report adds the per-class
                           breakdown (not with --class or --recruits; --race still applies to every member)
@@ -193,6 +197,34 @@ export function parseOmens(raw: string | undefined): OmenSelection[] {
   });
 }
 
+/** Reads `--supplies`: `item:qty` pairs, an id with or without the `item.` prefix and a positive whole quantity. */
+export function parseSupplies(raw: string | undefined): StartStock[] {
+  if (raw === undefined) return [];
+  if (raw.trim() === '') throw new Error('--supplies must be a comma-separated list of item:qty, e.g. calling_salt:3');
+  const available = ITEMS.all()
+    .filter((d) => d.category === 'reagent')
+    .map((d) => d.id)
+    .join(', ');
+  const seen = new Set<string>();
+  return raw.split(',').map((part) => {
+    const [name, qtyText, ...extra] = part.trim().split(':');
+    if (name === undefined || name === '' || qtyText === undefined || qtyText.trim() === '' || extra.length > 0) {
+      throw new Error(`--supplies entry "${part}" must look like item:qty`);
+    }
+    const id = name.includes('.') ? name : `item.${name}`;
+    if (!ITEMS.has(id) || ITEMS.get(id).category !== 'reagent') {
+      throw new Error(`--supplies "${name}" is not a reagent. Available: ${available}`);
+    }
+    const qty = Number(qtyText);
+    if (!Number.isSafeInteger(qty) || qty < 1) {
+      throw new Error(`--supplies quantity for ${id} must be a positive whole number, got "${qtyText}"`);
+    }
+    if (seen.has(id)) throw new Error(`--supplies names ${id} twice`);
+    seen.add(id);
+    return { item: id, qty };
+  });
+}
+
 /** Resolves `--contract`: a full id or the part after the dot. */
 function parseContract(raw: string | undefined): string | null {
   if (raw === undefined) return null;
@@ -228,6 +260,7 @@ export function parseSimArgs(argv: readonly string[]): SimArgs {
       stance: { type: 'string' },
       formation: { type: 'string' },
       omens: { type: 'string' },
+      supplies: { type: 'string' },
       recruits: { type: 'boolean' },
       habit: { type: 'string' },
       'habit-slots': { type: 'string' },
@@ -300,6 +333,7 @@ export function parseSimArgs(argv: readonly string[]): SimArgs {
     stance: parseTacticOption('--stance', 'stance', values.stance),
     formation: parseTacticOption('--formation', 'formation', values.formation),
     omens: parseOmens(values.omens),
+    supplies: parseSupplies(values.supplies),
     recruits: values.recruits ?? false,
     habits: parseHabits(values.habit, habitSlots ?? habitSlotsOf(profile)),
     habitSlots,

@@ -1,18 +1,17 @@
 /**
- * The Lorekeeper's Mending tree (ETH-203): the guild's best healer. Steady heals, mending over time,
- * wards. 24 spendable points; the capstone, Call Back (resurrection), is a locked placeholder until
- * ETH-173 builds it (Nate, 2026-12-06). Numbers are first drafts for ETH-146 (design page,
- * `docs/design/m4-classes.html`, `#tree-lorekeeper`).
+ * The Lorekeeper's Mending tree (ETH-203, ETH-173): the guild's best healer. Steady heals, mending
+ * over time, wards, and the capstone Call Back (resurrection). 25 spendable points. Numbers are
+ * first drafts for ETH-146 (design page, `docs/design/m4-classes.html`, `#tree-lorekeeper`).
  */
 import { ABILITY_MEND, ABILITY_MENDING_CIRCLE } from './classAbilities';
-import { ABILITY_RENEW, ABILITY_SANCTUARY_WARD, RENEWING_SCALE } from './lorekeeperAbilities';
+import { ABILITY_CALL_BACK, ABILITY_RENEW, ABILITY_SANCTUARY_WARD, RENEWING_SCALE } from './lorekeeperAbilities';
 import { lorekeeperNode } from './lorekeeperNodes';
 import { defineTalentTree } from './talents';
 
 export const TREE_LOREKEEPER_MENDING = defineTalentTree({
   id: 'talent_tree.lorekeeper_mending',
   name: 'Mending',
-  description: 'The guild’s best healer: steady heals, mending over time, wards, and one day calling the fallen back.',
+  description: 'The guild’s best healer: steady heals, mending over time, wards, and calling the fallen back.',
   hint: 'The Lorekeeper’s healing talent tree.',
   tags: ['healing', 'support'],
   classId: 'class.lorekeeper',
@@ -93,11 +92,10 @@ export const TALENT_LOREKEEPER_ABIDING_RENEWAL = lorekeeperNode(T, {
   grants: [{ kind: 'abilityMod', abilities: [ABILITY_RENEW.id], effectTurnsAdd: 3 }],
 });
 
-/** The capstone slot, held until ETH-173 builds resurrection: visible, locked, grants nothing. */
+/** The Mending capstone (ETH-173): revives an adjacent fallen ally on the same floor once per floor. */
 export const TALENT_LOREKEEPER_CALL_BACK = lorekeeperNode(T, {
   key: 'call_back', name: 'Call Back', kind: 'capstone', row: 5, column: 0, tags: ['heal'],
-  locked: 'Arrives with ETH-173 (resurrection).',
   description:
-    'The Mending capstone: calls a fallen ally back to this floor at a third of their HP, once a floor, for 12 MP and a reagent. Locked: it arrives with ETH-173 and cannot be bought yet.',
-  grants: [],
+    'Teaches Call Back: revives an adjacent fallen ally on the same floor at a third of their HP (leaving them Frail for 20 turns or until leaving the floor). Costs 12 MP and one Calling salt; once per floor.',
+  grants: [{ kind: 'ability', ability: ABILITY_CALL_BACK.id }],
 });

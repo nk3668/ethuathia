@@ -115,6 +115,8 @@ export const BASELINE_RULES: readonly Rule[] = [
   { condition: { id: 'cond.fleeing' }, action: { id: 'act.hold_position' }, enabled: true },
   // On the way out with a foe it can't get past: rest rather than loop flee / walk back (ETH-154).
   { condition: { id: 'cond.cycle_blocked_leaving' }, action: { id: 'act.rest' }, enabled: true },
+  // Resurrection (ETH-173): swing by a reachable fallen ally on this floor before leaving or exploring further.
+  { condition: { id: 'cond.can_revive_ally' }, action: { id: 'act.seek_fallen_ally' }, enabled: true },
   { condition: { id: 'cond.heading_out' }, action: { id: 'act.retreat_run' }, enabled: true },
   { condition: { id: 'cond.heading_out' }, action: { id: 'act.gather', params: { dir: 'up' } }, enabled: true },
   // Quests (ETH-024): once every contract is complete, head out; fetch a contract item once seen.

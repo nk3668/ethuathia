@@ -1,5 +1,5 @@
 /** Codex view of class abilities (ETH-037): what one does, whom it aims at, what it costs and when the AI uses it. */
-import { ABILITIES, abilityTagsText, scaleText, usedWhenText } from '../../../content';
+import { ABILITIES, abilityTagsText, ITEMS, scaleText, usedWhenText } from '../../../content';
 import type { AbilityDef, AbilityEffect } from '../../../content';
 import { defineCodexRenderer } from '../types';
 import { effectText } from './status';
@@ -7,6 +7,7 @@ import { effectText } from './status';
 const TARGET_TEXT: Readonly<Record<NonNullable<AbilityDef['target']>, string>> = {
   self: 'Yourself',
   ally: 'One ally in reach',
+  fallenAlly: 'One adjacent fallen ally',
   alliesAround: 'Every ally around you',
   enemy: 'One foe in reach',
   enemiesAround: 'Every foe around you',
@@ -45,8 +46,11 @@ function strikeText(strike: NonNullable<AbilityDef['strike']>): string {
 }
 
 function costText(def: AbilityDef): string {
-  const cooldown = `${def.cooldown}-turn cooldown`;
-  return def.mp === undefined ? cooldown : `${def.mp} MP, ${cooldown}`;
+  const parts: string[] = [];
+  if (def.mp !== undefined && def.mp > 0) parts.push(`${def.mp} MP`);
+  if (def.reagent !== undefined) parts.push(`1 ${ITEMS.has(def.reagent) ? ITEMS.get(def.reagent).name : def.reagent}`);
+  parts.push(`${def.cooldown}-turn cooldown`);
+  return parts.join(', ');
 }
 
 export default defineCodexRenderer({
@@ -61,7 +65,15 @@ export default defineCodexRenderer({
       ? [{ label: 'Aims at', value: TARGET_TEXT[def.target ?? 'self'], hint: 'Who the ability is used on.', key: true }]
       : [{ label: 'Fires', value: TRIGGER_TEXT[def.trigger], hint: 'A triggered ability is never chosen: it fires by itself, once off cooldown. It does nothing while its holder is Silenced (cannot use abilities) or Stunned.', key: true }]),
     { label: 'Cost', value: costText(def), hint: 'Cooldowns count the user’s own turns. MP comes back slowly, faster while resting.', key: true },
-    ...(def.range === undefined ? [] : [{ label: 'Range', value: def.range === 'weapon' ? 'The wielded weapon’s' : `${def.range} tiles`, hint: 'Tiles away, diagonals count one.' }]),
+    ...(def.range === undefined
+      ? []
+      : [
+          {
+            label: 'Range',
+            value: def.range === 'weapon' ? 'The wielded weapon’s' : `${def.range} ${def.range === 1 ? 'tile' : 'tiles'}`,
+            hint: 'Tiles away, diagonals count one.',
+          },
+        ]),
     ...(def.radius === undefined ? [] : [{ label: 'Radius', value: `${def.radius} tiles`, hint: 'How far around the user or target it reaches.' }]),
     ...(def.strike === undefined ? [] : [{ label: 'Weapon blow', value: strikeText(def.strike), hint: 'Hits and misses like an ordinary attack, then the effects follow.', key: true }]),
     ...(def.effects.length === 0 ? [] : [{ label: 'Effects', value: def.effects.map(entryText).join('; '), hint: 'In the order they happen.', key: true }]),

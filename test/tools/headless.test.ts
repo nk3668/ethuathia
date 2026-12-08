@@ -210,6 +210,7 @@ describe('tools/headless', () => {
       stance: null,
       formation: null,
       omens: [],
+      supplies: [],
       recruits: false,
       habits: [],
       habitSlots: null,
@@ -244,6 +245,7 @@ describe('tools/headless', () => {
       stance: null,
       formation: null,
       omens: [],
+      supplies: [],
       recruits: false,
       habits: [],
       habitSlots: null,
@@ -274,6 +276,16 @@ describe('tools/headless', () => {
       { id: 'omen.deep_surge', rank: 3 },
       { id: 'omen.cursed_hoards', rank: 1 },
     ]);
+    expect(parseSimArgs(['--supplies', 'calling_salt:3']).supplies).toEqual([{ item: 'item.calling_salt', qty: 3 }]);
+    expect(parseSimArgs(['--supplies', 'item.calling_salt:2']).supplies).toEqual([{ item: 'item.calling_salt', qty: 2 }]);
+    expect(() => parseSimArgs(['--supplies', ''])).toThrow(/--supplies/);
+    expect(() => parseSimArgs(['--supplies', 'calling_salt'])).toThrow(/item:qty/);
+    expect(() => parseSimArgs(['--supplies', 'calling_salt:'])).toThrow(/item:qty/);
+    expect(() => parseSimArgs(['--supplies', 'potion_healing:1'])).toThrow(/not a reagent/);
+    expect(() => parseSimArgs(['--supplies', 'nothing:1'])).toThrow(/not a reagent/);
+    expect(() => parseSimArgs(['--supplies', 'calling_salt:0'])).toThrow(/positive whole number/);
+    expect(() => parseSimArgs(['--supplies', 'calling_salt:1.5'])).toThrow(/positive whole number/);
+    expect(() => parseSimArgs(['--supplies', 'calling_salt:1,item.calling_salt:2'])).toThrow(/twice/);
     expect(parseSimArgs(['--habit', 'treasure_hunter']).habits).toEqual(['tactic.treasure_hunter']);
     expect(parseSimArgs(['--habit', 'tactic.curious']).habits).toEqual(['tactic.curious']);
     expect(() => parseSimArgs(['--habit', 'tank'])).toThrow(/not a habit/);
@@ -323,6 +335,11 @@ describe('tools/headless', () => {
       contracts: ['contract.recover_relic'],
       watchRequirements: milestoneRequirements(newProfile()),
     });
+
+    const supplied = [{ item: 'item.calling_salt', qty: 2 }];
+    const suppliedConfig = buildHeadlessConfig({ supplies: supplied });
+    expect(suppliedConfig.townSupplies).toEqual([{ item: 'item.calling_salt', qty: 2 }]);
+    expect(suppliedConfig.townSupplies).not.toBe(supplied);
 
     const progressedProfile = buildHeadlessProfile('progressed');
     expect(progressedProfile.upgrades.owned).toEqual(PROGRESSED_UPGRADES);
