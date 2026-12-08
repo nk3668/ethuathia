@@ -63,27 +63,27 @@ export function stratumPossibleSpans(dungeon: DungeonDef): { stratum: string; fr
 // Danger bands it covers (Danger decides what can spawn, never these weights).
 export const STRATUM_UPPER_WORKINGS = defineStratum({
   id: 'stratum.upper_workings',
-  name: 'The Upper Workings',
-  description: 'The first cut levels below the town: small folk and beasts have settled among the old tool racks and fungus beds.',
-  hint: 'The shallow levels just under the town.',
+  name: 'The Mossy Galleries',
+  description: 'Cut galleries where small folk and beasts have settled among the old tool racks and fungus beds.',
+  hint: 'Galleries where something has made a home among the tool racks.',
   tags: ['stratum'],
   ecology: { tagWeights: { beast: 1.5, small_folk: 1.5, fungus: 1.5, swarm: 1.5 } },
 });
 
 export const STRATUM_MIDDLE_WORKINGS = defineStratum({
   id: 'stratum.middle_workings',
-  name: 'The Middle Workings',
-  description: 'Deeper galleries where the miners never finished: the dead walk their old rounds and abandoned machines still turn.',
-  hint: 'Galleries below the first workings, where the old crews never came back.',
+  name: 'The Rustwork Halls',
+  description: 'Halls the miners never finished: the dead walk their old rounds and abandoned machines still turn.',
+  hint: 'Halls where the old crews never came back.',
   tags: ['stratum'],
   ecology: { tagWeights: { undead: 1.5, construct: 1.5 } },
 });
 
 export const STRATUM_LOWER_WORKINGS = defineStratum({
   id: 'stratum.lower_workings',
-  name: 'The Lower Workings',
-  description: 'The deepest cuts, hollowed far past the surveyors\' maps. Whatever is down here is big, and has been waiting.',
-  hint: 'The deepest cuts, past the end of the old maps.',
+  name: 'The Hollow Cuts',
+  description: 'Cuts hollowed wider than any crew could have dug. Whatever is down here is big, and has been waiting.',
+  hint: 'Cuts far wider than a pick could make.',
   tags: ['stratum'],
   ecology: { tagWeights: { giant: 1.5, undead: 1.5 } },
 });

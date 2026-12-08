@@ -4,9 +4,11 @@
  * Codex discovery, per-stratum ecology, the 50 -> 51 migration and the reachability check.
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import { DUNGEON_KIND, DUNGEON_OLD_DELVE, MONSTERS, STRATA, STRATUM_KIND, STRATUM_UPPER_WORKINGS, stratumPossibleSpans } from '../../src/content';
+import { defineDungeon, DUNGEON_KIND, DUNGEON_OLD_DELVE, MONSTERS, STRATA, STRATUM_KIND, STRATUM_UPPER_WORKINGS, stratumPossibleSpans } from '../../src/content';
 import type { DungeonDef, MonsterDef } from '../../src/content';
 import {
+  checkInvariants,
+  configDepthRange,
   createRun,
   deserialize,
   discoveriesOf,
@@ -127,7 +129,7 @@ describe('what the player and AI learn', () => {
     const state = createRun({ ...CONFIG, monsters: false }, 11);
     const snap = snapshot(state).domains.floors;
     expect(Object.keys(snap.strata)).toEqual(['1']);
-    expect(snap.strata[1]?.name).toBe('The Upper Workings');
+    expect(snap.strata[1]?.name).toBe('The Mossy Galleries');
     expect(snap.depth).toBeNull();
     expect(JSON.stringify(snap)).not.toContain('lower_workings');
     expect(JSON.stringify(snap)).not.toContain('"from"');
@@ -138,7 +140,7 @@ describe('what the player and AI learn', () => {
     const first = step(state, []);
     const entered = first.filter((e): e is Extract<SimEvent, { type: 'stratumEntered' }> => e.type === 'stratumEntered');
     expect(entered).toHaveLength(1);
-    expect(describeEvent(entered[0] as SimEvent, () => 'x').text).toBe('The party enters The Upper Workings.');
+    expect(describeEvent(entered[0] as SimEvent, () => 'x').text).toBe('The party enters The Mossy Galleries.');
     expect(discoveriesOf(entered[0] as SimEvent)).toEqual([{ id: 'stratum.upper_workings', mark: 'seen' }]);
     // A later step does not repeat it.
     expect(step(state, []).some((e) => e.type === 'stratumEntered')).toBe(false);
@@ -146,8 +148,9 @@ describe('what the player and AI learn', () => {
 });
 
 describe('the mini-boss hook', () => {
+  const saved = [...STRATUM_BOSS_HOOKS];
   afterEach(() => {
-    STRATUM_BOSS_HOOKS.length = 0;
+    STRATUM_BOSS_HOOKS.splice(0, STRATUM_BOSS_HOOKS.length, ...saved);
   });
 
   it('is empty by default, so a stratum has no guardian until ETH-041 / ETH-052', () => {
@@ -162,7 +165,7 @@ describe('the mini-boss hook', () => {
         calls.push({ depth: ctx.depth, stairs: ctx.stairsDown !== undefined, roll: ctx.rng.int(1, 1_000_000), last: ctx.span.to === ctx.depth });
       },
     });
-    const state = createRun({ ...CONFIG, monsters: false }, 5);
+    const state = createRun(CONFIG, 5);
     const depth = Object.keys(state.dungeon.nodes).length;
     const ends = state.dungeon.strata.map((s) => s.to);
     calls.length = 0;
@@ -175,6 +178,17 @@ describe('the mini-boss hook', () => {
     calls.length = 0;
     for (let d = 1; d <= depth; d++) planFloor(state, `d${d}`);
     expect(calls.map((c) => c.roll).sort()).toEqual([...again].sort());
+  });
+
+  it('does not fire when the run has no monsters', () => {
+    let fired = 0;
+    STRATUM_BOSS_HOOKS.push({ id: 'test.boss', apply: () => void fired++ });
+    const state = createRun({ ...CONFIG, monsters: false }, 5);
+    for (let d = 1; d <= Object.keys(state.dungeon.nodes).length; d++) planFloor(state, `d${d}`);
+    expect(fired).toBe(0);
+    const live = createRun(CONFIG, 5);
+    planFloor(live, `d${live.dungeon.strata[0]?.to ?? 1}`);
+    expect(fired).toBe(1);
   });
 
   it('does not fire on a hand-built floor', () => {
@@ -218,6 +232,20 @@ describe('saves', () => {
     expect(stratumAt(old, 1)).toBeUndefined();
   });
 
+  it('shows a migrated run the old depth range and keeps its depth valid, while a strataless dungeon still checks its range', () => {
+    const state = createRun({ ...CONFIG, depth: 7, monsters: false }, 9);
+    state.dungeon.strata = [];
+    expect(snapshot(state).domains.floors.depthRange).toEqual({ min: 6, max: 10 });
+    expect(checkInvariants(state)).toEqual([]);
+    const plain = defineDungeon({ ...DUNGEON_OLD_DELVE, id: 'dungeon.test_plain', depth: { min: 3, max: 4 }, strata: undefined } as unknown as DungeonDef);
+    const run = createRun({ ...CONFIG, dungeonId: plain.id, monsters: false }, 2);
+    expect(configDepthRange(run.config)).toEqual({ min: 3, max: 4 });
+    expect(snapshot(run).domains.floors.depthRange).toEqual({ min: 3, max: 4 });
+    expect(checkInvariants(run)).toEqual([]);
+    run.config.depth = { min: 8, max: 9 };
+    expect(checkInvariants(run).some((p) => p.startsWith('[floors.graph]'))).toBe(true);
+  });
+
   it('round-trips the rolled strata', () => {
     const state = createRun({ ...CONFIG, monsters: false }, 9);
     expect(deserialize(serialize(state)).dungeon.strata).toEqual(state.dungeon.strata);
@@ -228,6 +256,14 @@ describe('reachability across strata (ETH-143)', () => {
   it('counts a monster reachable if any stratum on any roll can spawn it', () => {
     const giant = MONSTERS.all().find((m) => m.tags.includes('giant')) as MonsterDef;
     expect(reachabilityProblems({ dungeons: [DUNGEON_OLD_DELVE], monsters: [giant], templates: [] })).toEqual([]);
+  });
+
+  it('names a stratum no dungeon lists', () => {
+    const plain = { ...DUNGEON_OLD_DELVE } as { strata?: unknown };
+    delete plain.strata;
+    const problems = reachabilityProblems({ dungeons: [plain as DungeonDef], strata: [STRATUM_UPPER_WORKINGS], monsters: [], templates: [] });
+    expect(problems).toContainEqual(expect.stringContaining('stratum "stratum.upper_workings"'));
+    expect(reachabilityProblems({ strata: [STRATUM_UPPER_WORKINGS], monsters: [], templates: [] })).not.toContainEqual(expect.stringContaining('stratum "'));
   });
 
   it('names a monster no floor of any stratum reaches', () => {

@@ -35,7 +35,7 @@ import {
   enchantmentFits,
   templateFits,
 } from '../src/content';
-import type { AbilityDef, AffixDef, ArtifactDef, ClassDef, ContractDef, DungeonDef, DungeonEcology, EnchantmentDef, ItemDef, MonsterDef, MonsterTemplateDef, OmenDef, TalentDef, UpgradeNodeDef } from '../src/content';
+import type { AbilityDef, AffixDef, ArtifactDef, ClassDef, ContractDef, DungeonDef, DungeonEcology, StratumDef, EnchantmentDef, ItemDef, MonsterDef, MonsterTemplateDef, OmenDef, TalentDef, UpgradeNodeDef } from '../src/content';
 // The sim's entry point first: its modules import each other in a cycle that only resolves from there.
 import '../src/sim';
 import { monsterWeightAt } from '../src/sim/combat/monsters';
@@ -54,6 +54,7 @@ export interface ReachabilityInput {
   affixes?: readonly AffixDef[];
   artifacts?: readonly ArtifactDef[];
   dungeons?: readonly DungeonDef[];
+  strata?: readonly StratumDef[];
   contracts?: readonly ContractDef[];
   omens?: readonly OmenDef[];
   upgrades?: readonly UpgradeNodeDef[];
@@ -115,10 +116,15 @@ export function reachabilityProblems(input: ReachabilityInput = {}): string[] {
   const spawnable = monsters.filter(
     (m) => m.handPlaced !== true && floors.some((f) => monsterWeightAt(m, f.danger, f.ecology) > 0),
   );
-  // A stratum's mini-boss (ETH-229) is placed by its hook, so it counts as reachable once a dungeon uses the stratum.
-  const bosses = new Set(dungeons.flatMap((d) => (d.strata ?? []).flatMap((r) => (STRATA.has(r.stratum) ? (STRATA.get(r.stratum).miniBoss?.monster ?? []) : []))));
+  // A stratum's mini-boss (ETH-229) is not counted: nothing places it until ETH-041 / ETH-052 register a hook.
+  // ETH-041: count `stratum.miniBoss.monster` as reachable here once that hook exists.
+  // A stratum no dungeon lists can never be entered, so its Codex entry would stay locked.
+  const usedStrata = new Set(dungeons.flatMap((d) => (d.strata ?? []).map((r) => r.stratum)));
+  for (const stratum of input.strata ?? (input.dungeons === undefined ? STRATA.all() : [])) {
+    if (!usedStrata.has(stratum.id)) problems.push(`stratum "${stratum.id}": no dungeon lists it, so the party can never enter it.`);
+  }
   for (const m of monsters) {
-    if (m.handPlaced === true || bosses.has(m.id) || spawnable.includes(m)) continue;
+    if (m.handPlaced === true || spawnable.includes(m)) continue;
     problems.push(
       `monster "${m.id}": can't spawn in any dungeon. Its Danger band ${m.danger.min}..${m.danger.max} meets no floor ` +
         `or its tags are filtered out by the dungeon ecology (floor Danger: ${describeDangers(dungeons)}). ` +

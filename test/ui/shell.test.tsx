@@ -473,7 +473,7 @@ describe('App', () => {
     act(() => {
       started.run(10);
     });
-    expect(screen.getByRole('banner', { name: 'Top bar' }).textContent).toMatch(/Floor 1 · The Upper Workings · Turn [1-9]/);
+    expect(screen.getByRole('banner', { name: 'Top bar' }).textContent).toMatch(/Floor 1 · The Mossy Galleries · Turn [1-9]/);
     expect(within(screen.getByRole('region', { name: 'Log' })).getAllByRole('listitem').length).toBeGreaterThan(0);
   });
 });

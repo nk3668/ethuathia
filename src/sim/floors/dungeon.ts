@@ -119,6 +119,17 @@ function floorDungeon(state: RunState, depth: number): DungeonDef {
   return ecology === dungeon.ecology ? dungeon : { ...dungeon, ecology: ecology as DungeonEcology };
 }
 
+/**
+ * True for a run saved before strata existed (ETH-229): its dungeon declares strata but its graph has none,
+ * so it was rolled in the old depth range.
+ */
+export function isLegacyGraph(state: RunState): boolean {
+  return state.dungeon.strata.length === 0 && (runDungeon(state).strata?.length ?? 0) > 0;
+}
+
+/** The Old Delve's depth range before strata (a migrated run's real range). */
+export const LEGACY_DEPTH_RANGE = { min: 6, max: 10 } as const;
+
 /** Effective Danger on floor `depth` (`1`-indexed) from the run's dungeon Danger curve. */
 export function floorDanger(state: RunState, depth: number): number {
   const { start, perFloor } = runDungeon(state).danger;
@@ -246,7 +257,7 @@ export function planFloor(state: RunState, floorId: FloorId): FloorPlan {
   // The last floor of each stratum calls the mini-boss hooks (ETH-229); hand-built floors have none.
   const span = text === undefined ? stratumAt(state, node.depth) : undefined;
   const stratum = span === undefined ? undefined : stratumDefAt(state, node.depth);
-  if (span !== undefined && stratum !== undefined && span.to === node.depth) {
+  if (span !== undefined && stratum !== undefined && span.to === node.depth && state.config.monsters !== false) {
     const stairsDown = planStairsDown(plan);
     for (const hook of STRATUM_BOSS_HOOKS) {
       const ctx = { state, floorId, depth: node.depth, span, stratum, plan, stairsDown, rng: new Rng(seedState(state.seed, `stratum/boss/${floorId}`)) };

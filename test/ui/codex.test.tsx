@@ -33,6 +33,7 @@ import {
   TALENT_VANGUARD_SHATTER,
   TALENT_VANGUARD_SHIELDBREAKER,
   TERRAIN_WALL,
+  STRATA,
   UPGRADE_WARDING_LORE,
   UPGRADES,
 } from '../../src/content';
@@ -90,6 +91,23 @@ function bank(entries: Record<string, string[]>, kills: Record<string, number> =
 
 const section = (name: string) => screen.getByRole('region', { name: new RegExp(`^${name}`) });
 const detailPane = () => screen.getByRole('region', { name: 'Codex entry' });
+
+describe('Strata in the Codex (ETH-229)', () => {
+  it('lists only strata the party has entered, with no locked rows', () => {
+    const { unmount } = render(<CodexPanel />);
+    expect(screen.queryByRole('region', { name: /^Strata/ })).toBeNull();
+    expect(screen.queryByText('???', { selector: '[data-entry^="stratum."] *' })).toBeNull();
+    unmount();
+    bank({ 'stratum.upper_workings': ['seen'] });
+    render(<CodexPanel />);
+    const strata = section('Strata');
+    expect(within(strata).getByText(STRATA.get('stratum.upper_workings').name)).toBeTruthy();
+    expect(within(strata).queryByText(STRATA.get('stratum.middle_workings').name)).toBeNull();
+    expect(within(strata).queryByText(STRATA.get('stratum.lower_workings').name)).toBeNull();
+    expect(within(strata).queryByText('???')).toBeNull();
+    expect(within(strata).getByText('1 / 1')).toBeTruthy();
+  });
+});
 
 describe('Mixed-stack help (ETH-156)', () => {
   it('explains hidden blessings on potion and scroll entries without naming any copy', async () => {

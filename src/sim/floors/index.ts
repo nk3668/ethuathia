@@ -34,6 +34,8 @@ import {
   floorIdAt,
   floorNode,
   floorTypeOf,
+  isLegacyGraph,
+  LEGACY_DEPTH_RANGE,
   stairsOn,
   stairsTarget,
 } from './dungeon';
@@ -297,7 +299,7 @@ export function floorsSnapshot({ state }: SnapshotCtx): FloorsSnapshot {
   return {
     depth: depthRevealed(state) ? dungeonDepth(state) : null,
     deepest: state.domains.floors.deepest,
-    depthRange: configDepthRange(state.config),
+    depthRange: isLegacyGraph(state) ? { ...LEGACY_DEPTH_RANGE } : configDepthRange(state.config),
     strata: reachedStrata(state),
   };
 }
@@ -309,7 +311,7 @@ registerInvariant('floors.graph', (state) => {
   try {
     const range = configDepthRange(state.config);
     // A run saved before strata existed (migrated, no strata) rolled its depth in the old range.
-    if (state.dungeon.strata.length > 0 && (depth < range.min || depth > range.max)) {
+    if (!isLegacyGraph(state) && (depth < range.min || depth > range.max)) {
       problems.push(`the dungeon has ${depth} floors, outside the config range ${range.min}–${range.max}`);
     }
   } catch (error) {

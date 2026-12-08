@@ -5,7 +5,8 @@ import { defineCodexRenderer } from '../types';
 export default defineCodexRenderer({
   registry: STRATA,
   label: 'Strata',
-  order: 66,
+  order: 68,
+  discoveredOnly: true,
   hint: 'Go deep enough to enter it.',
   fields: (def) => [
     ...(def.floorType === undefined
