@@ -207,7 +207,7 @@ export function abilityProblems(def: AbilityDef): string[] {
     }
   } else {
     const target = def.target;
-    if (def.cooldown === 0 && !def.id.startsWith('ability.m_')) problems.push('only monster abilities (ability.m_*) may have no cooldown');
+    if (def.cooldown === 0 && !isMonsterAbilityId(def.id)) problems.push('only monster abilities (ability.m_*) may have no cooldown');
     if (target === undefined) problems.push('a cast ability needs a target (or a trigger)');
     if (def.useWhen === undefined) problems.push('a cast ability needs useWhen');
     if (def.intercept !== undefined) problems.push('intercept is only for allyWouldFall and selfWouldFall');
@@ -311,6 +311,11 @@ export const ABILITY_KIND: ContentKind<AbilityDef> = {
   ],
   check: (defs) => defs.flatMap((d) => abilityProblems(d).map((p) => `ability "${d.id}": ${p}`)),
 };
+
+/** True for an `ability.m_*` id: monster abilities (ETH-228), which a class or a talent may not hold. */
+export function isMonsterAbilityId(id: string): boolean {
+  return id.startsWith('ability.m_');
+}
 
 /** Registers an ability def and returns it. Its shape is checked by `validateContent`. */
 export function defineAbility(def: AbilityDef): AbilityDef {

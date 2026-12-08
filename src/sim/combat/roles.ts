@@ -14,7 +14,7 @@
  */
 import { DIRS_8 } from '../../core';
 import type { Pos } from '../../core';
-import type { AbilityTag } from '../../content';
+import type { AbilityDef, AbilityTag } from '../../content';
 import { candidatesOf, chooseBest } from '../abilities/candidates';
 import type { Candidate } from '../abilities/candidates';
 import { castBlocker } from '../abilities/cast';
@@ -168,12 +168,17 @@ function readyAbility(ctx: AiCtx, tag: AbilityTag): Candidate | null {
 
 /** Why the actor's abilities with `tag` can't be used now (out of MP, recovering, silenced), for the trace; `null` with no such ability. */
 function blockedReason(ctx: AiCtx, tag: AbilityTag): string | null {
-  for (const def of abilitiesOf(ctx.actor)) {
-    if (!def.abilityTags.includes(tag)) continue;
-    const why = castBlocker(ctx.actor, def, resolveAbility(ctx.state, ctx.actor, def), ctx.state);
-    if (why !== null) return why;
-  }
-  return null;
+  const healed = (d: AbilityDef): number => d.effects.reduce((n, e) => n + (e.effect.kind === 'heal' ? e.effect.amount : 0), 0);
+  const blocked = abilitiesOf(ctx.actor)
+    .filter((d) => d.abilityTags.includes(tag))
+    .map((def) => {
+      const res = resolveAbility(ctx.state, ctx.actor, def);
+      return { def, res, why: castBlocker(ctx.actor, def, res, ctx.state) };
+    })
+    .filter((b) => b.why !== null);
+  // The one the engine would have chosen (`chooseBest`): the biggest heal, then the cheapest, then by id.
+  blocked.sort((a, b) => healed(b.def) - healed(a.def) || a.res.mp - b.res.mp || (a.def.id < b.def.id ? -1 : 1));
+  return blocked[0]?.why ?? null;
 }
 
 /** The `cast` request for a chosen candidate. */
@@ -269,10 +274,13 @@ export const ACT_BOLSTER_ALLY = defineRuleAction({
     'Spur on an ally in sight and within reach who is fighting an enemy and isn’t already spurred. Only creatures ' +
     'with a bolstering ability can do this, and only while it is ready.',
   parse: noParams,
-  resolve(ctx): Resolved | null {
+  resolve(ctx): ResolveResult {
     const best = readyAbility(ctx, 'buff');
     const target = best?.primary;
-    if (best === null || target === undefined) return null;
+    if (best === null || target === undefined) {
+      const why = best === null ? blockedReason(ctx, 'buff') : null;
+      return why === null ? null : { skipped: `no bolstering now: ${why}` };
+    }
     return {
       request: castOf(best),
       detail: `spurring on ${nameOf(target)}`,

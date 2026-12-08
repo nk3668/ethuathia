@@ -1,35 +1,36 @@
 /**
- * A monster running dry (ETH-228): when paying for an ability takes its MP below the cheapest
- * cost among its abilities, the log says it is spent. It needs no state: the notice can only fire
- * when a cast crosses that line, so it fires again only after MP has come back and been spent.
+ * A monster running dry (ETH-228): when paying for an ability takes its MP below the cost of a
+ * heal it could afford before, the log says it is spent, naming that heal. It needs no state: the
+ * notice can only fire when a cast crosses that line, so it fires again only after MP has come
+ * back and been spent.
  */
 import type { Emit } from '../events';
 import { namesOf } from '../combat/overlay';
-import type { ActorEntity } from '../state';
+import type { ActorEntity, RunState } from '../state';
 import { abilitiesOf, resolveAbility } from './state';
-import type { RunState } from '../state';
 
-/** The least MP any of `monster`'s abilities costs (those that cost any), or 0 when none does. */
-export function cheapestCost(state: RunState, monster: ActorEntity): number {
-  let least = 0;
+/** The heal ability of `monster` that `paid` MP (just taken off) put out of reach, with the cheapest such cost, or null. */
+export function healLostTo(state: RunState, monster: ActorEntity, paid: number): string | null {
+  const before = monster.actor.mp + paid;
+  let lost: { id: string; mp: number } | null = null;
   for (const def of abilitiesOf(monster)) {
+    if (!def.abilityTags.includes('heal')) continue;
     const mp = resolveAbility(state, monster, def).mp;
-    if (mp > 0 && (least === 0 || mp < least)) least = mp;
+    if (mp > 0 && before >= mp && monster.actor.mp < mp && (lost === null || mp < lost.mp)) lost = { id: def.id, mp };
   }
-  return least;
+  return lost === null ? null : lost.id;
 }
 
-/** Says a monster is spent when `paid` MP just took it from at least its cheapest cost to below it. */
-export function noteSpent(state: RunState, monster: ActorEntity, ability: string, paid: number, emit: Emit): void {
+/** Says a monster is spent when `paid` MP just put one of its heals out of reach. */
+export function noteSpent(state: RunState, monster: ActorEntity, paid: number, emit: Emit): void {
   if (monster.monster === undefined || paid <= 0) return;
-  const least = cheapestCost(state, monster);
-  const before = monster.actor.mp + paid;
-  if (least === 0 || before < least || monster.actor.mp >= least) return;
+  const heal = healLostTo(state, monster, paid);
+  if (heal === null) return;
   emit({
     type: 'monsterSpent',
     actor: monster.id,
     actorDef: monster.def,
-    ability,
+    ability: heal,
     floor: monster.floor,
     pos: { x: monster.pos.x, y: monster.pos.y },
     ...namesOf(monster),

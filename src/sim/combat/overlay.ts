@@ -9,7 +9,7 @@
  * - Stats: the `combat.overlay` stat provider adds each template's and the overlay's stat
  *   changes after `stats.base`, and the `combat.templates` bundle source visits the template and
  *   overlay bundles, each credited to its template ("Venomous") for tooltips.
- * - Role: `monsterRules` and `rolePowers` read the templates' role and powers over the def's.
+ * - Role: `monsterRules` and `abilitiesOf` read the templates' role and abilities over the def's.
  * - Text: `monsterName(entity)` is the name everywhere (`ActorView.name`, log text, death causes).
  * - Rewards: `monsterThreat(entity)` weighs Trophies and kill XP; `monsterLootTier(entity)` is for
  *   the better loot table (ETH-052). `carries` drop where the monster dies.

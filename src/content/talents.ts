@@ -9,7 +9,7 @@
 import { z } from 'zod';
 import { Registry } from '../core';
 import type { Def } from '../core';
-import { abilityScaleSchema, MAX_ABILITY_RADIUS } from './abilities';
+import { abilityScaleSchema, isMonsterAbilityId, MAX_ABILITY_RADIUS } from './abilities';
 import type { AbilityScale } from './abilities';
 import type { Bundle, Effect, Modifier, ZoneTickEffect } from './bundles';
 import { bundleRefs, bundleSchema, effectRefs, effectSchema, modifierSchema, zoneTickEffectSchema } from './bundles';
@@ -317,7 +317,10 @@ export const talentSchema: z.ZodType<TalentDef> = z
 
 /** Tree-wide structural checks across `TalentDef` definitions. */
 export function checkTalents(defs: readonly TalentDef[]): string[] {
-  return checkTalentNodes(defs);
+  const monsterGrants = defs.flatMap((d) =>
+    d.grants.flatMap((g) => (g.kind === 'ability' ? [g.ability] : g.kind === 'abilityMod' ? g.abilities : [])).filter(isMonsterAbilityId).map((id) => `talent "${d.id}": ${id} is a monster ability`),
+  );
+  return [...checkTalentNodes(defs), ...monsterGrants];
 }
 
 export const TALENT_TREE_KIND: ContentKind<TalentTreeDef> = {

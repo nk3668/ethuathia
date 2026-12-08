@@ -12,6 +12,7 @@
 import { z } from 'zod';
 import { Registry } from '../core';
 import type { Def } from '../core';
+import { ABILITIES } from './abilities';
 import { bundleRefs, bundleSchema } from './bundles';
 import type { Bundle } from './bundles';
 import type { ContentKind, ContentRef } from './kind';
@@ -92,8 +93,29 @@ export const MONSTER_TEMPLATE_KIND: ContentKind<MonsterTemplateDef> = {
     ...(def.bundle === undefined ? [] : bundleRefs('bundle', def.bundle)),
     ...(def.abilities ?? []).map((id, i): ContentRef => ({ path: `abilities[${i}]`, kind: 'ability', id })),
   ],
-  check: (defs) => defs.flatMap((d) => (d.role === undefined ? [] : roleAbilityProblems(d.role, d.abilities ?? []).map((p) => `template "${d.id}": ${p}`))),
+  check: (defs) => defs.flatMap((d) => [...(d.role === undefined ? [] : roleAbilityProblems(d.role, d.abilities ?? [])), ...templateCostProblems(d)].map((p) => `template "${d.id}": ${p}`)),
 };
+
+/**
+ * Cost rules for the abilities a template adds (ETH-228): a heal must cost MP or have a cooldown,
+ * and an ability that costs MP needs every monster the template fits to have the MP for it (the
+ * def's pool plus the template's own `stats.add.mp`).
+ */
+export function templateCostProblems(t: MonsterTemplateDef): string[] {
+  const problems: string[] = [];
+  for (const id of t.abilities ?? []) {
+    if (!ABILITIES.has(id)) continue;
+    const a = ABILITIES.get(id);
+    const cost = a.mp ?? 0;
+    if (a.abilityTags.includes('heal') && cost === 0 && a.cooldown === 0) problems.push(`${id} heals for free: monster healing must cost MP or have a cooldown`);
+    if (cost === 0) continue;
+    for (const m of MONSTERS.all()) {
+      const pool = (m.stats.mp ?? 0) + (t.stats?.add?.mp ?? 0);
+      if (templateFits(t, m) && pool < cost) problems.push(`${id} costs ${cost} MP but it fits ${m.id}, which would have a pool of ${pool}`);
+    }
+  }
+  return problems;
+}
 
 /** Registers a def of this kind and returns it. Its shape is checked by `validateContent`. */
 export function defineMonsterTemplate(def: MonsterTemplateDef): MonsterTemplateDef {
