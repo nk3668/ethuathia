@@ -37,7 +37,7 @@ Nate (2026-11-24): leave room in the town trees for future classes and races; no
 | Reaver | class | Smithy | built (ETH-160), sold in town (ETH-036) |
 | Tinker (traps and gadgets) | class | Smithy | placeholder |
 | Hexer (curses) | class | Library | placeholder |
-| Mistcaller (heals over time, fire and water) | class | Guild Hall | pending-review (ETH-198, trees ETH-204) |
+| Mistcaller (heals over time, fire and water) | class | Guild Hall | built (ETH-198, trees ETH-204) |
 | Runeward (melee ward-tank spellcaster) | class | Guild Hall | in progress (ETH-221) |
 | ~~Mender (healer, can raise the fallen)~~ | class | Temple | dropped 2026-12-04: resurrection is the Lorekeeper's healing-tree capstone (ETH-173) |
 | Wayfinder (ranged tracker) | class | Cartographer | placeholder |
@@ -70,13 +70,13 @@ Nate (2026-11-24): leave room in the town trees for future classes and races; no
 - [x] [ETH-182 Revisit attributes and derived stats, starting with Grit](ETH-182-attribute-stat-revisit.md)
 - [x] [ETH-184 Run-scope kill and identify counts, so the Reaver and Lorekeeper get their intended reveals](ETH-184-kill-identify-reveal-conditions.md)
 - [x] [ETH-173 Resurrection - the capstone of the Lorekeeper's healing tree](ETH-173-resurrection-class.md)
-- [ ] [ETH-198 The Mistcaller: a fifth class, an elemental caster with heal-over-time, fire and water trees](ETH-198-elemental-caster-class.md)
+- [x] [ETH-198 The Mistcaller: a fifth class, an elemental caster with heal-over-time, fire and water trees](ETH-198-elemental-caster-class.md)
 - [x] [ETH-199 Status effects for class abilities](ETH-199-ability-status-effects.md)
 - [ ] [ETH-200 Vanguard talent trees: Bulwark, Warlord and Breaker](ETH-200-vanguard-talent-trees.md)
 - [ ] [ETH-201 Outrider talent trees: Marksman, Pathfinder and Skirmisher](ETH-201-outrider-talent-trees.md)
 - [ ] [ETH-202 Reaver talent trees: Carnage, Bloodrage and Dread](ETH-202-reaver-talent-trees.md)
 - [ ] [ETH-203 Lorekeeper talent trees: Mending, Hexcraft and Insight](ETH-203-lorekeeper-talent-trees.md)
-- [ ] [ETH-204 Mistcaller talent trees: Wellspring, Pyre and Undertow](ETH-204-mistcaller-talent-trees.md)
+- [x] [ETH-204 Mistcaller talent trees: Wellspring, Pyre and Undertow](ETH-204-mistcaller-talent-trees.md)
 - [x] [ETH-205 Starting abilities for the Vanguard, Outrider, Reaver and Lorekeeper](ETH-205-class-starting-abilities.md)
 - [x] [ETH-206 Ability bar on the party card, and casting and throwing while possessed](ETH-206-ability-bar-possessed-casting.md)
 - [x] [ETH-217 Talent builds without class defaults - a new slot starts blank and keeps its build, random recruits roll one](ETH-217-recruit-talent-builds.md)
