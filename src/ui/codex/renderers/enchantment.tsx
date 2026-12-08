@@ -37,6 +37,7 @@ function effectSummary(effect: Effect): string {
     case 'revealStairs':
     case 'restoreMp':
     case 'cutCooldowns':
+    case 'revive':
       return statusEffectText(effect);
   }
 }

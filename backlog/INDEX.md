@@ -205,7 +205,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-038](characters/ETH-038-class-aware-ai-roles.md) | Class fit for tactics - class-only options and bonuses for a good fit | characters | M4 | P2 | done | M |
 | [ETH-088](characters/ETH-088-class-mastery-trees.md) | Talent tree engine: three trees per class and a build per adventurer | characters | M4 | P2 | done | M |
 | [ETH-146](tools-balance/ETH-146-composition-balance-pass.md) | Composition and tactics balance pass (M4 capstone, with ETH-165 Stage 2) | tools-balance | M4 | P2 | idea | M |
-| [ETH-173](characters/ETH-173-resurrection-class.md) | Resurrection - the capstone of the Lorekeeper's healing tree | characters | M4 | P2 | idea | M |
+| [ETH-173](characters/ETH-173-resurrection-class.md) | Resurrection - the capstone of the Lorekeeper's healing tree | characters | M4 | P2 | done | M |
 | [ETH-179](characters/ETH-179-corpse-eating-race.md) | A woodland race that heals by consuming the fallen but can't drink healing potions | characters | M4 | P2 | done | M |
 | [ETH-182](characters/ETH-182-attribute-stat-revisit.md) | Revisit attributes and derived stats, starting with Grit | characters | M4 | P2 | done | M |
 | [ETH-198](characters/ETH-198-elemental-caster-class.md) | The Mistcaller: a fifth class, an elemental caster with heal-over-time, fire and water trees | characters | M4 | P2 | idea | M |
@@ -216,7 +216,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-203](characters/ETH-203-lorekeeper-talent-trees.md) | Lorekeeper talent trees: Mending, Hexcraft and Insight | characters | M4 | P2 | done | M |
 | [ETH-204](characters/ETH-204-mistcaller-talent-trees.md) | Mistcaller talent trees: Wellspring, Pyre and Undertow | characters | M4 | P2 | idea | M |
 | [ETH-205](characters/ETH-205-class-starting-abilities.md) | Starting abilities for the Vanguard, Outrider, Reaver and Lorekeeper | characters | M4 | P2 | done | M |
-| [ETH-206](characters/ETH-206-ability-bar-possessed-casting.md) | Ability bar on the party card, and casting and throwing while possessed | characters | M4 | P2 | pending-review | M |
+| [ETH-206](characters/ETH-206-ability-bar-possessed-casting.md) | Ability bar on the party card, and casting and throwing while possessed | characters | M4 | P2 | done | M |
 | [ETH-209](combat-items/ETH-209-ground-zones.md) | Ground zones - lasting effects on floor tiles that act on whoever stands in them | combat-items | M4 | P2 | done | M |
 | [ETH-211](combat-items/ETH-211-tradeoff-gear.md) | Tradeoff gear: the AI weighs mail and plate, plate joins the loot, the Vanguard kit gets body armor | combat-items | M4 | P2 | idea | M |
 | [ETH-207](town-meta/ETH-207-guild-hall-tier-three.md) | Guild Hall: Field Instructors, and the Training Grounds placement for ETH-088 | town-meta | M4 | P2 | done | S |

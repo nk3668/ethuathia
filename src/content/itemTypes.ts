@@ -16,7 +16,7 @@ import { defShape, glyphSchema, positiveInt } from './schema';
 import type { Glyph } from './schema';
 
 /** Every item category, in Codex order. */
-export const ITEM_CATEGORIES = ['potion', 'flask', 'scroll', 'food', 'weapon', 'armor', 'jewelry', 'relic', 'gold', 'junk'] as const;
+export const ITEM_CATEGORIES = ['potion', 'flask', 'scroll', 'food', 'weapon', 'armor', 'jewelry', 'reagent', 'relic', 'gold', 'junk'] as const;
 export type ItemCategory = (typeof ITEM_CATEGORIES)[number];
 
 /** How each category reads: the Codex group, and the verb used when an adventurer uses one. */
@@ -28,6 +28,7 @@ export const ITEM_CATEGORY_INFO: Readonly<Record<ItemCategory, { readonly label:
   weapon: { label: 'Weapons', verb: 'uses' },
   armor: { label: 'Armor', verb: 'uses' },
   jewelry: { label: 'Jewelry', verb: 'uses' },
+  reagent: { label: 'Reagents', verb: 'uses' },
   relic: { label: 'Relics', verb: 'uses' },
   gold: { label: 'Gold', verb: 'uses' },
   junk: { label: 'Junk', verb: 'uses' },

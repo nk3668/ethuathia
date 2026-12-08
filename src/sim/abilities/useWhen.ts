@@ -64,6 +64,21 @@ function count(n: number, atLeast: number | undefined, atMost: number | undefine
   return n >= (atLeast ?? 1) && (atMost === undefined || n <= atMost);
 }
 
+/**
+ * How far from the caster the ability wants no foe (`foesNear` with `atMost: 0`), or 0 when it
+ * has no such condition. Taken over every group: an ability with a group lacking the clause
+ * needs no quiet. Lets a walk to a cast spot use the same radius the cast itself checks.
+ */
+export function quietRadius(def: AbilityDef): number {
+  const groups = def.useWhen ?? [];
+  if (groups.length === 0) return 0;
+  return Math.min(
+    ...groups.map((group) =>
+      group.reduce((r, c) => (c.kind === 'foesNear' && c.atMost === 0 ? Math.max(r, c.within) : r), 0),
+    ),
+  );
+}
+
 /** Whether one clause holds, and why. */
 export function judgeClause(ctx: UseCtx, c: Clause): Judged {
   const { state, caster, def, res, affected } = ctx;

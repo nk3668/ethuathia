@@ -9,6 +9,7 @@ import type { z } from 'zod';
 import type { Rng } from '../../core';
 import type { RunConfig } from '../../sim';
 import type { Profile } from '../profile';
+import type { PartyMemberLike } from './supplies';
 
 /** What a section's `apply` works with while `buildRunConfig` builds a config. */
 export interface BuildCtx {
@@ -22,6 +23,8 @@ export interface BuildCtx {
   readonly rng: Rng;
   /** The config so far, which `apply` adds to. Starts as `{ party: [] }`. */
   readonly config: RunConfig;
+  /** Planned party members visible on Prepare (random/unavailable slots remain `{ classId: null }`). */
+  readonly plannedParty?: readonly PartyMemberLike[];
 }
 
 export interface RunChoiceSection<C> {

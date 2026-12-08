@@ -11,6 +11,7 @@
 import { clonePlain, Grid, Rng } from '../../core';
 import type { Pos } from '../../core';
 import { gearSlots, isJunk } from '../../content';
+import { partyHasReagentAbility } from './reagentDrop';
 import { addEntity, getEntity, getFloor } from '../entities';
 import type { Emit } from '../events';
 import { fieldOfView } from '../perception';
@@ -168,7 +169,7 @@ export function droppableIndices(entity: Entity): number[] {
   const out: number[] = [];
   inventoryOf(entity).forEach((item, i) => {
     const def = itemDef(item);
-    if (def.weight > 0 && def.category !== 'relic' && !isSpareKitGear(entity, item)) out.push(i);
+    if (def.weight > 0 && def.category !== 'relic' && def.category !== 'reagent' && !isSpareKitGear(entity, item)) out.push(i);
   });
   return out;
 }
@@ -192,7 +193,7 @@ function firstToDrop(entries: readonly DropCandidate[]): number | null {
 function candidates(state: RunState, entity: Entity): DropCandidate[] {
   return inventoryOf(entity).map((item) => {
     const def = itemDef(item);
-    const droppable = def.weight > 0 && def.category !== 'relic' && !isSpareKitGear(entity, item);
+    const droppable = def.weight > 0 && def.category !== 'relic' && def.category !== 'reagent' && !isSpareKitGear(entity, item);
     return { value: unitValue(state, item), weight: droppable ? def.weight : 0, qty: item.qty };
   });
 }
@@ -219,6 +220,7 @@ export function wantsItem(state: RunState, actor: Entity, item: ItemInstance): b
   if (isJunk(def)) return false;
   if (isKnownCursed(state, item)) return false;
   if (def.category === 'gold' || def.category === 'relic') return true;
+  if (def.category === 'reagent' && !partyHasReagentAbility(state)) return false;
   if (upgradeSlot(state, actor, item) !== null) return true;
   const limit = carryLimit(state, actor);
   let weight = carryWeight(state, actor) + itemWeight(item);

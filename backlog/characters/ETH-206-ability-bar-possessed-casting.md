@@ -2,7 +2,7 @@
 id: ETH-206
 title: Ability bar on the party card, and casting and throwing while possessed
 type: feature
-status: pending-review
+status: done
 priority: P2
 milestone: M4
 epic: characters
@@ -45,4 +45,7 @@ The party card shows each adventurer's abilities with their cooldowns and MP cos
 - 2026-12-04: Also covers possessed firing of the ranged weapons from ETH-208.
 - 2026-12-07: Spec approved by Nate and started on `eth-206-ability-bar-possessed-casting`.
 - 2026-12-07: Implemented on `eth-206-ability-bar-possessed-casting` (`PartyAbilities.tsx`, `src/ui/input/{keymap,targeting,actions,useKeymap}.ts`, `TargetingHud.tsx`, `PossessedStrip.tsx`, `KeyboardHelpModal.tsx`, `OptionsPanel.tsx`, `PartyPack.tsx`, `MapRenderer.ts`/`scene.ts`/`MapCanvas.tsx`, plus read-only snapshot/trace additions in `snapshot.ts`, `items/index.ts`, and `possession.ts`). Verified `npm run typecheck`, `npm run lint`, `npm run build`, 20-seed `npm run sim -- --seeds 20 --compare main` (0 hash deltas), `npm run dev` HTTP 200 probe, and new tests in `test/sim/possessionDescribe.test.ts`, `test/ui/abilityBar.test.tsx`, and `test/ui/targeting.test.tsx`. Moved to `pending-review`.
+- 2026-12-07 (PR #188 review, Claude): `AbilityView.blocker` now carries the sim's own `castBlocker` (the bar, palette and strip read it, so #187's reagent check will flow through); `shootInfo` matches `shotRange`; Esc clears the stale notice; `targeting.ts` split into `targeting`/`targetSight`/`targetEval` and the map overlay moved to `targetOverlay.ts` (colors from design tokens); picker work cached per (snapshot, targeting) in `targetPreview.ts`; `TargetingHud` and `PossessedStrip` no longer subscribe to the whole snapshot; `?` and the palette's letters match by `event.key`, Shift+digit switches ability while aiming, Space pauses with the palette open, the palette takes focus. The `fallenAlly` target waits for #187.
+- 2026-12-07 (after #187 merged): merged main; `fallenAlly` is a picker mode (`TargetMode`): valid targets are fallen party members on the floor within range and in the caster's sight (`fallenBodiesIn`, as the sim's `validTargets`), the body tile is marked, the banner names "(fallen)", and confirm sends the plain cast. With no body in reach the cast shows "No fallen ally within N tile(s) to call back"; the sim's blocker (no Calling salt, used on this floor, MP) shows through `AbilityView.blocker` (`snapshot.ts` passes the state to `castBlocker`). "No foe within 3 tiles" is an AI-only `useWhen`, not a sim block, so a possessed player may cast regardless. Tests in `test/ui/targeting.test.tsx`.
 - 2026-12-07 (review fixes): Addressed 5 review findings (`PartyAbilities.tsx` fine-grained selector via `abilityBlockerFrom`, `usedThisFloor` & Silenced-over-low-MP `chipState` precedence, suppressing map hover outline & tooltip while targeting in `MapCanvas.tsx`, `M`/`T` palette toggle in `useKeymap.ts`, and updated `Possession` tooltip in `TopBar.tsx`), plus new test coverage. Filed `ETH-222` for M4 in-run engagement HUD additions.
+- 2026-12-07: Taken over from Gemini for the review fixes (Sonnet agent, supervised); merged main after ETH-173 and added the `fallenAlly` picker. Verified (check 2601, typecheck, build, T0 byte-identical vs 608c0b6) and merged on Nate's word. Done.

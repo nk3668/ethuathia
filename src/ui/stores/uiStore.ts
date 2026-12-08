@@ -206,7 +206,9 @@ export const useUiStore = create<UiStoreState>()(
               ? state
               : { targeting: { ...state.targeting, cursor } },
         ),
-      cancelTargeting: () => set({ targeting: null }),
+      // The notice is feedback for the picker's last try ("No enemy on this tile"): it goes with the picker.
+      cancelTargeting: () =>
+        set((state) => (state.targeting === null && state.actionNotice === null ? state : { targeting: null, actionNotice: null })),
       openPalette: (palette) => set({ palette, targeting: null, actionNotice: null }),
       closePalette: () => set({ palette: null }),
       setHelpOpen: (helpOpen) => set({ helpOpen }),
