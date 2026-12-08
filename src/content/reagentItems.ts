@@ -34,7 +34,8 @@ export const TOWN_SUPPLIES: readonly TownSupplyDef[] = [
     item: ITEM_CALLING_SALT.id,
     cost: { trophies: 150 },
     maxStock: 10,
-    maxPack: 3,
+    // Nate 2026-12-07: one packet a run for now; a later unlock may raise it to 2 or 3.
+    maxPack: 1,
     description:
       'Carried into the dungeon for a Lorekeeper’s Call Back capstone. Unused packets return to town stock on victory or retreat (up to the pantry cap; overflow sells for Trophies), and are lost on a wipe or if carried by a fallen adventurer.',
   },

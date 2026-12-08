@@ -95,7 +95,8 @@ describe('Prepare Supplies UI (ETH-173)', () => {
     const disabledPlus = within(panel).getByRole('button', { name: 'Pack more Calling salt' }) as HTMLButtonElement;
     expect(disabledPlus.disabled).toBe(true);
 
-    // Choose a Lorekeeper with Call Back -> auto-defaults to 1, and + / - step up to 2 and down to 1.
+    // Choose a Lorekeeper with Call Back -> auto-defaults to 1 (the pack limit, Nate 2026-12-07), so + is
+    // disabled; - steps down to 0 and + back up to 1.
     act(() => {
       useProfileStore.setState((s) => ({
         profile: {
@@ -111,9 +112,11 @@ describe('Prepare Supplies UI (ETH-173)', () => {
     });
 
     expect(within(panel).getByTestId(`prepare-supply-count-${ITEM_CALLING_SALT.id}`).textContent).toContain('Packing: 1 (auto)');
-    await user.click(within(panel).getByRole('button', { name: 'Pack more Calling salt' }));
-    expect(within(panel).getByTestId(`prepare-supply-count-${ITEM_CALLING_SALT.id}`).textContent).toContain('Packing: 2');
+    expect((within(panel).getByRole('button', { name: 'Pack more Calling salt' }) as HTMLButtonElement).disabled).toBe(true);
     await user.click(within(panel).getByRole('button', { name: 'Pack fewer Calling salt' }));
+    expect(within(panel).getByTestId(`prepare-supply-count-${ITEM_CALLING_SALT.id}`).textContent).toContain('Packing: 0');
+    expect(useProfileStore.getState().profile.prepare.choices.supplies.pack[ITEM_CALLING_SALT.id]).toBe(0);
+    await user.click(within(panel).getByRole('button', { name: 'Pack more Calling salt' }));
     expect(useProfileStore.getState().profile.prepare.choices.supplies.pack[ITEM_CALLING_SALT.id]).toBe(1);
   });
 });
