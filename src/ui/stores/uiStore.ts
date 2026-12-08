@@ -62,6 +62,8 @@ export interface UiStoreState {
   mapFocus: MapFocus | null;
   /** The ids of the highlight kinds that pause the run when they happen. All off by default. */
   autoPause: readonly string[];
+  /** The master switch (ETH-224): off, no kind pauses the run, but the ticked kinds are kept. On by default. */
+  autoPauseEnabled: boolean;
   /** The label of the highlight kind that auto-paused the run, until it is resumed. */
   autoPaused: string | null;
   /** Active possessed targeting mode (ETH-206), transient (never persisted). */
@@ -87,6 +89,8 @@ export interface UiStoreState {
   focusMap(focus: MapFocus | null): void;
   /** Turns auto-pause on or off for one highlight kind. */
   setAutoPause(kind: string, on: boolean): void;
+  /** Turns auto-pause as a whole on or off without touching the chosen kinds. */
+  setAutoPauseEnabled(on: boolean): void;
   noteAutoPause(label: string | null): void;
   startTargeting(targeting: TargetingState): void;
   moveTargetCursor(cursor: Pos): void;
@@ -122,7 +126,7 @@ export function cycleSelection(
 }
 
 /** The fields saved to `localStorage`. */
-type Remembered = Pick<UiStoreState, 'logHeight' | 'tab' | 'mapCamera' | 'autoPause' | 'mapVfx'>;
+type Remembered = Pick<UiStoreState, 'logHeight' | 'tab' | 'mapCamera' | 'autoPause' | 'autoPauseEnabled' | 'mapVfx'>;
 
 export const UI_STORAGE_KEY = 'ethuathia.ui';
 
@@ -157,7 +161,7 @@ const safeLocalStorage: StateStorage = {
 /** Takes only valid remembered values, so a hand-edited or old entry can't break the screen. */
 function readRemembered(saved: unknown): Partial<Remembered> {
   if (typeof saved !== 'object' || saved === null) return {};
-  const { logHeight, tab, mapCamera, autoPause, mapVfx } = saved as Record<string, unknown>;
+  const { logHeight, tab, mapCamera, autoPause, autoPauseEnabled, mapVfx } = saved as Record<string, unknown>;
   const out: Partial<Remembered> = {};
   if (typeof logHeight === 'number') out.logHeight = clampLogHeight(logHeight);
   // The Tactics tab was the Rules tab before ETH-196; an old remembered value opens it.
@@ -166,6 +170,7 @@ function readRemembered(saved: unknown): Partial<Remembered> {
   if (isCameraMode(mapCamera)) out.mapCamera = mapCamera;
   // Unknown kind ids are kept: they may belong to a kind a later version adds back.
   if (Array.isArray(autoPause)) out.autoPause = [...new Set(autoPause.filter((k) => typeof k === 'string'))];
+  if (typeof autoPauseEnabled === 'boolean') out.autoPauseEnabled = autoPauseEnabled;
   if (typeof mapVfx === 'boolean') out.mapVfx = mapVfx;
   return out;
 }
@@ -183,6 +188,7 @@ export const useUiStore = create<UiStoreState>()(
       mapCamera: 'follow',
       mapFocus: null,
       autoPause: [],
+      autoPauseEnabled: true,
       autoPaused: null,
       targeting: null,
       palette: null,
@@ -200,6 +206,7 @@ export const useUiStore = create<UiStoreState>()(
       setLogActor: (logActor) => set({ logActor }),
       focusMap: (mapFocus) => set({ mapFocus }),
       noteAutoPause: (autoPaused) => set({ autoPaused }),
+      setAutoPauseEnabled: (autoPauseEnabled) => set((state) => (state.autoPauseEnabled === autoPauseEnabled ? state : { autoPauseEnabled })),
       setAutoPause: (kind, on) =>
         set((state) => {
           const has = state.autoPause.includes(kind);
@@ -234,6 +241,7 @@ export const useUiStore = create<UiStoreState>()(
         tab: state.tab,
         mapCamera: state.mapCamera,
         autoPause: state.autoPause,
+        autoPauseEnabled: state.autoPauseEnabled,
         mapVfx: state.mapVfx,
       }),
       merge: (saved, current) => ({ ...current, ...readRemembered(saved) }),

@@ -106,6 +106,7 @@ function resetStores() {
     logActor: null,
     mapFocus: null,
     autoPause: [],
+    autoPauseEnabled: true,
     autoPaused: null,
     targeting: null,
     palette: null,
@@ -262,9 +263,17 @@ describe('TopBarControls (ETH-222)', () => {
     const autoTrigger = screen.getByRole('button', { name: /Auto-pause triggers/ });
     await user.click(autoTrigger);
     const popover = screen.getByRole('dialog', { name: 'Auto-pause triggers' });
-    const firstCheckbox = within(popover).getAllByRole('checkbox')[0] as HTMLInputElement;
+    const firstCheckbox = within(popover).getAllByRole('checkbox')[1] as HTMLInputElement;
     await user.click(firstCheckbox);
     expect(useUiStore.getState().autoPause.length).toBe(1);
+    expect(screen.getByRole('button', { name: /Auto-pause triggers \(1 active\)/ })).toBeTruthy();
+
+    // The master switch turns it off without losing the kind, and the trigger says so in text.
+    await user.click(within(popover).getByRole('checkbox', { name: 'Auto-pause' }));
+    expect(useUiStore.getState().autoPauseEnabled).toBe(false);
+    expect(useUiStore.getState().autoPause.length).toBe(1);
+    expect(screen.getByRole('button', { name: 'Auto-pause off' })).toBeTruthy();
+    await user.click(within(popover).getByRole('checkbox', { name: 'Auto-pause' }));
     expect(screen.getByRole('button', { name: /Auto-pause triggers \(1 active\)/ })).toBeTruthy();
 
     fireEvent.keyDown(window, { key: 'Escape' });

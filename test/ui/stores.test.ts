@@ -82,7 +82,7 @@ describe('uiStore', () => {
     useUiStore.getState().setMapHighlight([{ x: 1, y: 2 }]);
     useUiStore.getState().select(3);
     const saved = JSON.parse(localStorage.getItem(UI_STORAGE_KEY) ?? 'null') as { state: unknown };
-    expect(saved.state).toEqual({ logHeight: 240, tab: 'codex', mapCamera: 'fit', autoPause: [], mapVfx: false });
+    expect(saved.state).toEqual({ logHeight: 240, tab: 'codex', mapCamera: 'fit', autoPause: [], autoPauseEnabled: true, mapVfx: false });
   });
 
   it('restores remembered values and ignores invalid ones', async () => {
