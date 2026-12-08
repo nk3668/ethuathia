@@ -85,6 +85,8 @@ tbody th { font-weight: 600; font-size: 13px; color: var(--text); white-space: n
       <li><b>Split:</b> M5 is foes and loot. M5.1 holds small changes that wait until after M5. M5.5 is the second dungeon.</li>
       <li><b>Strata:</b> the Old Delve has 3 strata of 3 to 4 floors each. Lengths are rolled from the run seed and stay hidden, like depth today. A themed mini-boss guards the stairs down on each stratum's last floor (Nate, 2026-12-08).</li>
       <li><b>Dungeon 2</b> unlocks on the first Old Delve victory (the Cartographer may offer it later). It has 6 to 7 strata and is M5.5.</li>
+      <li><b>Depth (Nate, 2026-12-08):</b> 3 strata of 3 to 4 floors each, so the Old Delve is 9 to 12 floors deep.</li>
+      <li><b>Strata as content:</b> a stratum is a registered <code>stratum.*</code> content kind, so dungeon 2 can reuse it. A stratum's ecology replaces the dungeon-wide one for its floors. ETH-229 ships weights-only placeholder strata named upper, middle and lower workings; ETH-042 swaps in the themes on this page.</li>
       <li><b>ETH-045 (done):</b> affixes are a separate system from enchantments. Artifacts come from a guarded cache. All 6 artifacts stay hidden until identified.</li>
       <li><b>ETH-228 (done):</b> only the 7 monsters that already had powers were ported. Each has its own themed ability. Monster healing costs MP and has a cooldown, so healers run dry.</li>
       <li><b>Variety rule (Nate, 2026-12-08):</b> see the next box. It governs every new monster below.</li>
@@ -96,7 +98,7 @@ tbody th { font-weight: 600; font-size: 13px; color: var(--text); white-space: n
     <p>Monster abilities must be thematic, not a generic bolt everywhere. Many monsters should have <b>no abilities at all</b> and instead be very tanky or hit hard with gear and weapons. Variety is the goal.</p>
     <ul>
       <li>A monster only gets an ability when it fits what the monster is (a drummer buffs, a moth snuffs light). It never gets one just because it is a caster.</li>
-      <li>No two new monsters share the same effect. Today four casters use the same plain ranged blow with different names; see question 2.</li>
+      <li>No two new monsters share the same effect. Today four casters use the same plain ranged blow with different names; see question 1.</li>
       <li>Target mix for the whole roster: about one monster in three has an ability. The rest are tanky, hit hard, are fast, or come in swarms. The roster below has 12 of 33 with an ability (36%).</li>
     </ul>
     <div class="scroll"><table>
@@ -117,10 +119,10 @@ tbody th { font-weight: 600; font-size: 13px; color: var(--text); white-space: n
     <p class="sub">A dungeon becomes an ordered list of strata. Each stratum is a themed band with its own name, flavor, floor type, ecology (which monster families it favors) and an optional mini-boss slot on its last floor.</p>
     <div class="cols">
       <div class="card"><h3>How it works</h3><ul>
-        <li>Each stratum rolls a length of 3 or 4 floors from the run seed. The Old Delve's depth is the sum, so <b>9 to 12 floors</b> (see question 1). The party never sees the total.</li>
+        <li>Each stratum rolls a length of 3 or 4 floors from the run seed. The Old Delve's depth is the sum, so <b>9 to 12 floors</b> (decided). The party never sees the total.</li>
         <li>The Danger curve stays one line across the whole dungeon (floor 1 is Danger 1, then +1 per floor). It does not restart in each stratum, so a new stratum is a change of flavor, not a reset.</li>
         <li>A new stratum logs its name and shows in the floor readout ("Floor 5 · The Lampless Galleries"). Each gets a Codex entry on discovery.</li>
-        <li>The last floor of a stratum puts its mini-boss near the stairs down. Until Wave 3 the slot holds the floor's strongest template.</li>
+        <li>The last floor of a stratum puts its mini-boss near the stairs down. Until Wave 3 the slot stays empty (Nate).</li>
       </ul></div>
       <div class="card"><h3>Families and spawning</h3><ul>
         <li>Family becomes a field on every monster def (ETH-042). A stratum's ecology weights families, using the same tag-weight mechanism the dungeon ecology uses today.</li>
@@ -271,18 +273,16 @@ tbody th { font-weight: 600; font-size: 13px; color: var(--text); white-space: n
   </section>
 
   <section class="card key" id="ask" aria-labelledby="ask-h">
-    <h2 id="ask-h">For Nate: five questions</h2>
+    <h2 id="ask-h">For Nate: four questions</h2>
     <ol>
-      <li class="q"><b>1. How long may the Old Delve be?</b> Three strata of 3 to 4 floors add up to 9 to 12 floors, but the backlog says about 9 to 11.
-        <span class="rec"><b>Recommendation:</b> keep 9 to 12. A 12-floor roll only reaches Danger 12, and a long, hard roll is what makes a win feel earned. It also fits the original 6 to 10 shape with a harder bottom, which ETH-146 asked for. If you want 11 as the cap, the third stratum rolls 3 to 4 and the total is capped at 11.</span></li>
-      <li class="q"><b>2. The four plain-bolt casters.</b> The Mire toad, Lantern cap, Tarn spitter and Shroudweaver have different names but the same effect (a ranged blow). That goes against the variety rule.
+      <li class="q"><b>1. The four plain-bolt casters.</b> The Mire toad, Lantern cap, Tarn spitter and Shroudweaver have different names but the same effect (a ranged blow). That goes against the variety rule.
         <span class="rec"><b>Recommendation:</b> re-theme two in ETH-042 and leave two as plain spitters. The Lantern cap becomes a dazzler (a short blind, no damage) and the Shroudweaver a slower (a chill that slows one adventurer). The Mire toad and Tarn spitter stay simple ranged attackers, which suits animals.</span></li>
-      <li class="q"><b>3. One floor type for all three strata.</b> Only Hewn Halls exists, so the strata differ by name, families and mini-boss, not by layout.
+      <li class="q"><b>2. One floor type for all three strata.</b> Only Hewn Halls exists, so the strata differ by name, families and mini-boss, not by layout.
         <span class="rec"><b>Recommendation:</b> accept it for M5 and put cave and flooded-hall types in ETH-232 (M5.5). A cheap middle path is a per-stratum parameter tweak (for example smaller, more crowded rooms in the Outworks), but it costs a balance pass, so skip it for now.</span></li>
-      <li class="q"><b>4. Are the three mini-boss concepts the right shape?</b> A healer boss, a hard-hitting warband leader and an armored warden with ward-casters.
+      <li class="q"><b>3. Are the three mini-boss concepts the right shape?</b> A healer boss, a hard-hitting warband leader and an armored warden with ward-casters.
         <span class="rec"><b>Recommendation:</b> approve the shapes now so Wave 3 can write them. Each teaches a different lesson (kill the healer, split the leader from the band, break the wards first), and only one of the three is a caster, which keeps the variety rule.</span></li>
-      <li class="q"><b>5. Size of ETH-042.</b> 13 new monsters, 5 new abilities and a few new role actions is a lot for one item.
-        <span class="rec"><b>Recommendation:</b> split it into the role actions and family field first, then one small item per stratum (3 to 5 monsters each), so three agents can build in parallel. Total scope stays the same.</span></li>
+      <li class="q"><b>4. Size of ETH-042.</b> 13 new monsters, 5 new abilities and a few new role actions is a lot for one item.
+        <span class="rec"><b>Recommendation:</b> split it into the role actions and family field first, then one small item per stratum (3 to 5 monsters each), so the work can be split across lanes. Total scope stays the same.</span></li>
     </ol>
   </section>
 </div>
