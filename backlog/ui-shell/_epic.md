@@ -2,7 +2,7 @@
 epic: ui-shell
 title: UI shell and kit
 status: active
-milestones: [M0, M1, M2, later]
+milestones: [M0, M1, M2, M6, later]
 ---
 
 ## Goal
@@ -43,3 +43,5 @@ A consistent, readable dark interface: shared tokens and components, the in-run 
 - [x] [ETH-175 Kit button that explains why it is disabled, with a tooltip](ETH-175-disabled-button-tooltips.md)
 - [x] [ETH-181 Show derived stats the way combat uses them, as whole numbers](ETH-181-whole-number-stats.md)
 - [x] [ETH-183 One source for the Trophies tooltip text](ETH-183-trophies-tooltip-single-source.md)
+- [ ] [ETH-226 Non-blocking decision prompts at notable moments](ETH-226-non-blocking-decision-prompts.md)
+- [ ] [ETH-227 Next-unlock tracker on the HUD and run summary](ETH-227-next-unlock-tracker.md)
