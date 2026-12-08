@@ -2,14 +2,14 @@
 id: ETH-156
 title: Codex help text: hidden blessings and mixed stacks of potions and scrolls
 type: feature
-status: idea
+status: done
 priority: P3
 milestone: M5
 epic: codex-tooltips
 size: S
 depends_on: [ETH-147]
 created: 2026-11-24
-updated: 2026-11-24
+updated: 2026-12-08
 ---
 
 ## Summary
@@ -25,11 +25,11 @@ fair, but nothing in the Codex explains it. A player can be surprised when one p
 turns out cursed (`CLAUDE.md` §1 "Readable").
 
 ## Acceptance criteria
-- [ ] The potion and scroll Codex entries, and the "Blessing unknown" tooltip, include the help text
+- [x] The potion and scroll Codex entries, and the "Blessing unknown" tooltip, include the help text
       or link to it.
-- [ ] The text never reveals any specific copy's hidden state, and the §11.6 secrecy guard still
+- [x] The text never reveals any specific copy's hidden state, and the §11.6 secrecy guard still
       passes.
-- [ ] A UI test renders the help text. `npm run check` passes. No sim is needed (UI and text only).
+- [x] A UI test renders the help text. `npm run check` passes. No sim is needed (UI and text only).
 
 ## Notes
 - Filed from ETH-147's out-of-scope idea 5 (Nate approved, 2026-11-24).
@@ -37,3 +37,5 @@ turns out cursed (`CLAUDE.md` §1 "Readable").
 ## Log
 - 2026-11-24: Created (Nate approved filing).
 - 2026-11-24: Moved from M2 to M5 in the backlog reorganization by theme.
+- 2026-12-08: Done. Added ITEM_STATE_INFO.mixedStacks, a "Hidden blessing" field (hover text) on potion and scroll Codex entries, and a stack sentence on the "Blessing unknown" note. Static text only; the secrecy test still passes. UI test in test/ui/codex.test.tsx.
+- 2026-12-08: Review fix. The mixedStacks text wrongly said identifying the kind splits a stack; only identifying the stack itself (Scroll of Identify, use, Wits on pickup) does. Reworded.
