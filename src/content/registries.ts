@@ -29,6 +29,7 @@ import type { ContentKind, RefTarget } from './kind';
 import { LOADOUT_KIND } from './loadouts';
 import { MONSTER_KIND, MONSTERS } from './monsters';
 import { MONSTER_TEMPLATE_KIND } from './monsterTemplates';
+import './starterMonsters';
 import { OMEN_KIND } from './omens';
 import { RACE_KIND } from './races';
 import { STATUS_KIND } from './statuses';
