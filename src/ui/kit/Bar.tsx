@@ -25,10 +25,14 @@ export function Bar({ label, value, max, shield = 0, tone = 'accent', showValue 
   const safeMax = max > 0 ? max : 0;
   const clamped = Math.min(Math.max(value, 0), safeMax);
   const safeShield = shield > 0 ? shield : 0;
-  const denom = Math.max(safeMax, clamped + safeShield);
-  const fraction = denom > 0 ? clamped / denom : 0;
-  const shieldFraction = denom > 0 ? safeShield / denom : 0;
-  const trackStyle = { '--bar-fraction': fraction, '--shield-fraction': shieldFraction } as CSSProperties;
+  const fraction = safeMax > 0 ? clamped / safeMax : 0;
+  const shieldFraction = safeMax > 0 ? Math.min(1, safeShield / safeMax) : 0;
+  const shieldLeft = Math.min(fraction, 1 - shieldFraction);
+  const trackStyle = {
+    '--bar-fraction': fraction,
+    '--shield-left': shieldLeft,
+    '--shield-fraction': shieldFraction,
+  } as CSSProperties;
 
   return (
     <div

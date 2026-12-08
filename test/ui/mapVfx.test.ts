@@ -11,7 +11,7 @@ import {
 } from '../../src/content';
 import { defaultPicks } from '../../src/sim';
 import type { ActorView, SimEvent, Snapshot } from '../../src/sim';
-import { computeEdgePips } from '../../src/ui/map/edgePips';
+import { computeEdgePips, drawActorMicroBars } from '../../src/ui/map/edgePips';
 import {
   emptyVfxState,
   extractVfxFromEvents,
@@ -33,7 +33,7 @@ function makeSnap(overrides: Partial<Snapshot> = {}): Snapshot {
       width: 30,
       height: 30,
       terrain: new Uint8Array(900),
-      visible: new Uint8Array(900),
+      visible: new Uint8Array(900).fill(1),
       features: [],
       actors: [
         { id: 1, def: 'actor.adventurer', pos: { x: 2, y: 2 }, faction: 'party', name: 'Mira', hp: 30, maxHp: 30 },
@@ -79,6 +79,7 @@ const EDGE_PALETTE = {
   mp: '#5a96db',
   renown: '#e6c35c',
   background: '#0e1116',
+  panel: '#151a21',
   borderStrong: '#3a4656',
 } as const;
 
@@ -267,6 +268,102 @@ describe('extractVfxFromEvents (ETH-223)', () => {
     expect(cleared.rays).toHaveLength(0);
     expect(cleared.pulses).toHaveLength(0);
   });
+
+  it('enforces fog visibility, takes ray origins from visible snapshot start positions, and keeps static reduced-motion callouts', () => {
+    const snap = makeSnap();
+    // Fogged tile (20, 20) and unseen archer #77 (not in snap.floor.actors)
+    snap.floor.visible[20 * snap.floor.width + 20] = 0;
+    const cache: ActorPosCache = new Map();
+    const events = logEvents([
+      // DoT tick on unseen actor #77 -> no callout
+      { type: 'damaged', turn: 10, actor: 77, amount: 5, source: 'status.poisoned' },
+      // Ranged attack from unseen archer #77 onto visible Mira (2,2) -> damage callout on Mira, NO ray from fog
+      {
+        type: 'attacked',
+        turn: 10,
+        actor: 77,
+        actorDef: 'monster.ash_archer',
+        target: 1,
+        targetDef: 'actor.adventurer',
+        damage: 4,
+        hp: 26,
+        maxHp: 30,
+        floor: 'f1',
+        pos: { x: 2, y: 2 },
+        ranged: true,
+      },
+      // Ranged attack on fogged tile (20,20) -> skipped completely
+      {
+        type: 'attacked',
+        turn: 10,
+        actor: 1,
+        actorDef: 'actor.adventurer',
+        target: 77,
+        targetDef: 'monster.ash_archer',
+        damage: 7,
+        hp: 5,
+        maxHp: 12,
+        floor: 'f1',
+        pos: { x: 20, y: 20 },
+        ranged: true,
+      },
+      // Visible Mira shoots ranged at Rat (6,2) BEFORE moving from (2,2) -> (1,2) in the same batch
+      {
+        type: 'attacked',
+        turn: 10,
+        actor: 1,
+        actorDef: 'actor.adventurer',
+        target: 10,
+        targetDef: 'monster.gloam_rat',
+        damage: 6,
+        hp: 6,
+        maxHp: 12,
+        floor: 'f1',
+        pos: { x: 6, y: 2 },
+        ranged: true,
+      },
+      {
+        type: 'moved',
+        turn: 10,
+        actor: 1,
+        from: { x: 2, y: 2 },
+        to: { x: 1, y: 2 },
+      },
+    ]);
+    // Update snapshot to reflect Mira's end-of-batch position (1, 2)
+    const p0 = snap.party[0];
+    const a0 = snap.floor.actors[0];
+    if (p0 === undefined || a0 === undefined) throw new Error('Expected party and actor fixture');
+    snap.party[0] = { ...p0, pos: { x: 1, y: 2 } };
+    snap.floor.actors[0] = { ...a0, pos: { x: 1, y: 2 } };
+
+    const next = extractVfxFromEvents(emptyVfxState(), events, 1, snap, cache, 300, 1);
+    expect(next.callouts.map((c) => [c.text, c.pos])).toEqual([
+      ['-4', { x: 2, y: 2 }],
+      ['-6', { x: 6, y: 2 }],
+    ]);
+    expect(next.rays).toHaveLength(1);
+    expect(next.rays[0]?.from).toEqual({ x: 2, y: 2 });
+    expect(next.rays[0]?.to).toEqual({ x: 6, y: 2 });
+
+    // Reduced motion keeps callouts but suppresses rays and pulses.
+    const rm = extractVfxFromEvents(
+      emptyVfxState(),
+      logEvents([
+        { type: 'missed', turn: 11, actor: 1, actorDef: 'actor.adventurer', target: 10, targetDef: 'monster.gloam_rat', ranged: true },
+        { type: 'abilityUsed', turn: 11, actor: 1, actorDef: 'actor.adventurer', ability: ABILITY_VANGUARD_TAUNT.id, targets: [10], floor: 'f1', pos: { x: 1, y: 2 } },
+      ]),
+      1,
+      snap,
+      cache,
+      400,
+      1,
+      { reducedMotion: true },
+    );
+    expect(rm.callouts.map((c) => c.text)).toEqual(['MISS']);
+    expect(rm.rays).toHaveLength(0);
+    expect(rm.pulses).toHaveLength(0);
+  });
 });
 
 describe('computeEdgePips (ETH-223)', () => {
@@ -363,5 +460,48 @@ describe('computeEdgePips (ETH-223)', () => {
       statuses: [{ status: 'status.warded', remaining: 2, potency: 1, shield: 5 }],
     };
     expect(actor.statuses?.[0]?.shield).toBe(5);
+  });
+
+  it('skips unidentified (typeUnknown) non-contract relic floor items in computeEdgePips', () => {
+    const snap = makeSnap();
+    snap.domains.items.floor = [
+      { pos: { x: 25, y: 2 }, def: ITEM_EMBER_RELIQUARY.id, qty: 1, visible: true, typeUnknown: true },
+    ];
+    const tileRect: TileRectFn = (pos) => ({ x: pos.x * 20, y: pos.y * 20, w: 20, h: 20 });
+    const pips = computeEdgePips(snap, tileRect, { width: 300, height: 240 }, EDGE_PALETTE);
+    expect(pips.find((p) => p.kind === 'relic')).toBeUndefined();
+
+    // Known relic without typeUnknown still shows a relic pip.
+    snap.domains.items.floor = [{ pos: { x: 25, y: 2 }, def: ITEM_EMBER_RELIQUARY.id, qty: 1, visible: true }];
+    const pipsKnown = computeEdgePips(snap, tileRect, { width: 300, height: 240 }, EDGE_PALETTE);
+    expect(pipsKnown.find((p) => p.kind === 'relic')).toBeDefined();
+  });
+
+  it('draws full-HP micro bar at 100% width with Ward overlaid on the right end', () => {
+    const snap = makeSnap();
+    const mStats = snap.domains.stats.members[1];
+    if (mStats === undefined) throw new Error('Expected member stats fixture');
+    snap.domains.stats.members[1] = {
+      ...mStats,
+      statuses: [{ status: 'status.warded', remaining: 2, potency: 1, shield: 15 }],
+    };
+    const rects: { style: string; x: number; y: number; w: number; h: number }[] = [];
+    const ctx = {
+      fillStyle: '',
+      save: () => undefined,
+      restore: () => undefined,
+      fillRect: (x: number, y: number, w: number, h: number) => {
+        rects.push({ style: String(ctx.fillStyle), x, y, w, h });
+      },
+    } as unknown as CanvasRenderingContext2D;
+
+    const tileRect: TileRectFn = (pos) => ({ x: pos.x * 20, y: pos.y * 20, w: 20, h: 20 });
+    drawActorMicroBars(ctx, snap, tileRect, EDGE_PALETTE);
+
+    // barW = 18 at x = 41. Full HP (30/30) fills all 18px; Ward (15/30 = 9px) overlays right half.
+    const hpBar = rects.find((r) => r.style === EDGE_PALETTE.good);
+    const wardBar = rects.find((r) => r.style === EDGE_PALETTE.mp);
+    expect(hpBar).toMatchObject({ x: 41, w: 18 });
+    expect(wardBar).toMatchObject({ x: 50, w: 9 });
   });
 });

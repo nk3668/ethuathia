@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
+import type { Pos } from '../../core';
 import { STATUSES } from '../../content';
 import { distance } from '../../sim';
-import type { ActorView, GroundZoneView, Snapshot, ZoneDisposition } from '../../sim';
+import type { ActorView, EntityId, FloorId, GroundZoneView, ZoneDisposition } from '../../sim';
 import { ExplainCard } from '../codex/Explain';
 import { Bar, Tooltip } from '../kit';
 import { actorGlyphId, glyphStyle } from '../map/glyphs';
@@ -12,6 +14,8 @@ import { contentName } from './text';
 import { NARROW_QUERY, useMediaQuery } from './useMediaQuery';
 
 const MAX_FOES_SHOWN = 6;
+const EMPTY_ACTORS: readonly ActorView[] = [];
+const EMPTY_ZONES: readonly GroundZoneView[] = [];
 
 const ZONE_ICON: Readonly<Record<ZoneDisposition, { ch: string; label: string }>> = {
   helpful: { ch: '✦', label: 'Helpful to allies' },
@@ -19,16 +23,12 @@ const ZONE_ICON: Readonly<Record<ZoneDisposition, { ch: string; label: string }>
   harmful: { ch: '⚠', label: 'Harmful to party' },
 };
 
-function anchorPos(snap: Snapshot, selectedId: number | null) {
-  const living = snap.party.filter((m) => m.alive && m.floor === snap.floor.id);
-  const picked = living.find((m) => m.id === selectedId) ?? living[0];
-  return picked?.pos ?? null;
-}
-
-function sortedVisibleFoes(snap: Snapshot, selectedId: number | null): { actor: ActorView; dist: number | null }[] {
-  const partyIds = new Set(snap.party.map((m) => m.id));
-  const anchor = anchorPos(snap, selectedId);
-  return snap.floor.actors
+function sortedVisibleFoes(
+  actors: readonly ActorView[],
+  partyIds: ReadonlySet<EntityId>,
+  anchor: Pos | null,
+): { actor: ActorView; dist: number | null }[] {
+  return actors
     .filter((a) => a.faction !== 'party' && !partyIds.has(a.id) && a.hp > 0)
     .map((actor) => ({
       actor,
@@ -57,30 +57,78 @@ function statusLabel(id: string): { name: string; ch: string; harmful: boolean }
  * ground zones (ETH-223). Auto-hides when neither is visible, defaults collapsed at `< 1000px`.
  */
 export function FoesZonesStrip() {
+  const hasContent = useSimStore((s) => {
+    if (s.error !== null || s.snapshot === null) return false;
+    if ((s.snapshot.domains.combat.zones?.length ?? 0) > 0) return true;
+    const partyIds = new Set(s.snapshot.party.map((m) => m.id));
+    return s.snapshot.floor.actors.some((a) => a.faction !== 'party' && !partyIds.has(a.id) && a.hp > 0);
+  });
+  if (!hasContent) return null;
+  return <FoesZonesStripContent />;
+}
+
+function FoesZonesStripContent() {
   const narrow = useMediaQuery(NARROW_QUERY);
   const [expandedOverride, setExpandedOverride] = useState<boolean | null>(null);
   const expanded = expandedOverride ?? !narrow;
+  const [hovered, setHovered] = useState<{ kind: 'foe' | 'zone'; id: number } | null>(null);
 
-  const snap = useSimStore((s) => s.snapshot);
-  const error = useSimStore((s) => s.error);
   const selected = useUiStore((s) => s.selected);
   const targeting = useUiStore((s) => s.targeting);
   const focusMap = useUiStore((s) => s.focusMap);
   const moveTargetCursor = useUiStore((s) => s.moveTargetCursor);
   const setMapHighlight = useUiStore((s) => s.setMapHighlight);
 
-  const foes = snap === null || error !== null ? [] : sortedVisibleFoes(snap, selected);
-  const zones: readonly GroundZoneView[] = snap === null || error !== null ? [] : (snap.domains.combat.zones ?? []);
-  const empty = foes.length === 0 && zones.length === 0;
+  const { floorId, actors, zones, partyIdsKey, anchorX, anchorY } = useSimStore(
+    useShallow((s) => {
+      const snap = s.snapshot;
+      if (snap === null) {
+        return {
+          floorId: '' as FloorId,
+          actors: EMPTY_ACTORS,
+          zones: EMPTY_ZONES,
+          partyIdsKey: '',
+          anchorX: null as number | null,
+          anchorY: null as number | null,
+        };
+      }
+      const living = snap.party.filter((m) => m.alive && m.floor === snap.floor.id);
+      const anchor = living.find((m) => m.id === selected) ?? living[0];
+      return {
+        floorId: snap.floor.id,
+        actors: snap.floor.actors,
+        zones: snap.domains.combat.zones ?? EMPTY_ZONES,
+        partyIdsKey: snap.party.map((m) => m.id).join(','),
+        anchorX: anchor?.pos.x ?? null,
+        anchorY: anchor?.pos.y ?? null,
+      };
+    }),
+  );
+
+  const foes = useMemo(() => {
+    const partySet = new Set<EntityId>(partyIdsKey === '' ? [] : partyIdsKey.split(',').map(Number));
+    const anchor = anchorX === null || anchorY === null ? null : { x: anchorX, y: anchorY };
+    return sortedVisibleFoes(actors, partySet, anchor);
+  }, [actors, partyIdsKey, anchorX, anchorY]);
+
+  const shownFoes = useMemo(() => foes.slice(0, MAX_FOES_SHOWN), [foes]);
 
   useEffect(() => {
-    if (empty) setMapHighlight(null);
-    return () => setMapHighlight(null);
-  }, [empty, setMapHighlight]);
+    if (!expanded || hovered === null) {
+      setMapHighlight(null);
+      return;
+    }
+    if (hovered.kind === 'foe') {
+      const match = shownFoes.find((f) => f.actor.id === hovered.id);
+      setMapHighlight(match === undefined ? null : [match.actor.pos]);
+    } else {
+      const match = zones.find((z) => z.id === hovered.id);
+      setMapHighlight(match === undefined ? null : match.tiles);
+    }
+  }, [expanded, hovered, shownFoes, zones, setMapHighlight]);
 
-  if (snap === null || error !== null || empty) return null;
+  useEffect(() => () => setMapHighlight(null), [setMapHighlight]);
 
-  const shownFoes = foes.slice(0, MAX_FOES_SHOWN);
   const overflowFoes = foes.length - shownFoes.length;
   const summaryParts: string[] = [];
   if (foes.length > 0) summaryParts.push(`${foes.length} ${foes.length === 1 ? 'foe' : 'foes'}`);
@@ -92,7 +140,7 @@ export function FoesZonesStrip() {
     if (activeTargeting !== null && (activeTargeting.mode === 'enemy' || activeTargeting.mode === 'tile')) {
       moveTargetCursor(actor.pos);
     } else {
-      focusMap({ floor: snap.floor.id, pos: actor.pos });
+      focusMap({ floor: floorId, pos: actor.pos });
     }
   };
 
@@ -157,10 +205,10 @@ export function FoesZonesStrip() {
                       <button
                         type="button"
                         className={styles.foeBtn}
-                        onMouseEnter={() => setMapHighlight([actor.pos])}
-                        onMouseLeave={() => setMapHighlight(null)}
-                        onFocus={() => setMapHighlight([actor.pos])}
-                        onBlur={() => setMapHighlight(null)}
+                        onMouseEnter={() => setHovered({ kind: 'foe', id: actor.id })}
+                        onMouseLeave={() => setHovered(null)}
+                        onFocus={() => setHovered({ kind: 'foe', id: actor.id })}
+                        onBlur={() => setHovered(null)}
                         onClick={() => onFoeClick(actor)}
                       >
                         <span className={styles.glyph} style={{ color: glyph.color }} aria-hidden="true">
@@ -226,11 +274,11 @@ export function FoesZonesStrip() {
                         type="button"
                         className={styles.zoneBtn}
                         data-disposition={z.disposition}
-                        onMouseEnter={() => setMapHighlight(z.tiles)}
-                        onMouseLeave={() => setMapHighlight(null)}
-                        onFocus={() => setMapHighlight(z.tiles)}
-                        onBlur={() => setMapHighlight(null)}
-                        onClick={() => focusMap({ floor: snap.floor.id, pos: z.pos })}
+                        onMouseEnter={() => setHovered({ kind: 'zone', id: z.id })}
+                        onMouseLeave={() => setHovered(null)}
+                        onFocus={() => setHovered({ kind: 'zone', id: z.id })}
+                        onBlur={() => setHovered(null)}
+                        onClick={() => focusMap({ floor: floorId, pos: z.pos })}
                       >
                         <span aria-hidden="true">{icon.ch}</span>
                         <span>{z.name}</span>

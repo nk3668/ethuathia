@@ -40,6 +40,7 @@
 }
 
 .track {
+  --shield-left: 0;
   --shield-fraction: 0;
 
   position: relative;
@@ -63,8 +64,9 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  left: calc(var(--bar-fraction) * 100%);
+  left: calc(var(--shield-left) * 100%);
   width: calc(var(--shield-fraction) * 100%);
+  border-left: var(--border-width) solid var(--mp);
   background: repeating-linear-gradient(
     -45deg,
     var(--mp),
