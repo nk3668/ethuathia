@@ -43,5 +43,5 @@ A consistent, readable dark interface: shared tokens and components, the in-run 
 - [x] [ETH-175 Kit button that explains why it is disabled, with a tooltip](ETH-175-disabled-button-tooltips.md)
 - [x] [ETH-181 Show derived stats the way combat uses them, as whole numbers](ETH-181-whole-number-stats.md)
 - [x] [ETH-183 One source for the Trophies tooltip text](ETH-183-trophies-tooltip-single-source.md)
-- [ ] [ETH-222 In-run HUD & telemetry: run status pill, quick stance/retreat, auto-pause popover, log filters, live run stats & tactics audit](ETH-222-in-run-engagement-hud.md)
+- [x] [ETH-222 In-run HUD & telemetry: run status pill, quick stance/retreat, auto-pause popover, log filters, live run stats & tactics audit](ETH-222-in-run-engagement-hud.md)
 - [ ] [ETH-223 In-run combat feel & awareness: canvas VFX, foes & zones strip, chronicle toast, party vitals/stats, and off-screen pips](ETH-223-in-run-combat-feel-awareness.md)

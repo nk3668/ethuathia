@@ -2,7 +2,7 @@
 id: ETH-222
 title: "In-run HUD & telemetry: run status pill, quick stance/retreat, auto-pause popover, log filters, live run stats & tactics audit"
 type: feature
-status: pending-review
+status: done
 priority: P2
 milestone: M4
 epic: ui-shell
@@ -56,3 +56,4 @@ Now that classes have distinct abilities, ground zones, ranged shots, and posses
 - 2026-12-07: Spec approved by Nate (Option A split into `ETH-222` + `ETH-223`, both M4; `{ type: 'retreat' }` from Run 1 flagged for Claude's PR review). Moved to `in-progress`.
 - 2026-12-07: Implemented UI-only `ETH-222` (`runMetrics.ts` + `simStore.ts`, `RunStatusPill.tsx`, `TopBarControls.tsx` + `TopBar.tsx`, `LogPanel.tsx` + `uiStore.ts` + `text.ts`, `ThisRunStats.tsx` + `StatsPanel.tsx`) and tests (`test/ui/runMetrics.test.ts`, `test/ui/engagementHud.test.tsx`). Verified `npm run check` (212 files, 2,568 tests passed; `tsc -b` and `eslint .` clean), `npm run build` clean, and Vite dev server startup (`VITE v8.3.8 ready in 177 ms`; loopback HTTP fetch inside sandbox timed out). Moved to `pending-review`. **Review note for Claude:** please review whether `EmergencyRetreat` (`{ type: 'retreat' }`) should remain available from Run 1 while `tactic.fall_back` stays gated behind Library Tier I (`UPGRADE_RETREAT_SIGNALS`).
 - 2026-12-07: Addressed PR #190 review feedback (`LogPanel` `useShallow` name map, `EmergencyRetreat` double-click guard + `leaving` wording + `disabledReason` + `defaultPrevented` Escape guard, `QuickStance` locked-node tooltip info, tighter `runMetrics` ability-strike and same-batch target status attribution, and consolidated `MemberBreakdown` card tooltip/tab stop).
+- 2026-12-07: Review fixes verified by Claude (PR #190 re-review); marked done.
