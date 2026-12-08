@@ -11,6 +11,7 @@
 import { clonePlain, Grid, Rng } from '../../core';
 import type { Pos } from '../../core';
 import { gearSlots, isJunk } from '../../content';
+import { hasClosedCacheAt } from './caches';
 import { partyHasReagentAbility } from './reagentDrop';
 import { addEntity, getEntity, getFloor } from '../entities';
 import type { Emit } from '../events';
@@ -308,6 +309,9 @@ export function noticeItems(state: RunState, actor: ActorEntity, emit: Emit): vo
   const memory = (known[floorId] ??= {});
   for (const [i, list] of [...now].sort((a, b) => a[0] - b[0])) {
     const before = new Set((memory[i] ?? []).map((k) => k.def));
+    const pos = { x: i % width, y: Math.floor(i / width) };
+    // The party's first sight of the items on a cache tile is its sight of the cache (ETH-045).
+    if (memory[i] === undefined && hasClosedCacheAt(state, floorId, pos)) emit({ type: 'cacheSighted', actor: actor.id, floor: floorId, pos });
     for (const k of list) {
       if (before.has(k.def)) continue;
       before.add(k.def);

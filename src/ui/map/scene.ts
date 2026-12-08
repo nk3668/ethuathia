@@ -140,6 +140,10 @@ export function buildScene(snap: Snapshot, options: SceneOptions, glyphs: GlyphT
   }
   // Items lie over features and corpses; the last listed on a tile is on top.
   for (const item of snap.domains.items.floor) glyph[item.pos.y * width + item.pos.x] = glyphs.intern(item.def);
+  // A closed cache stays in view over what lies on it (ETH-045).
+  for (const f of snap.floor.features) {
+    if (f.feature.kind === 'cache' && !f.feature.open) glyph[f.pos.y * width + f.pos.x] = glyphs.intern(featureGlyphId(f));
+  }
 
   const slots = partySlots(snap);
   const alive = new Set(snap.party.filter((m) => m.alive).map((m) => m.id));
@@ -343,8 +347,16 @@ export function describeTile(snap: Snapshot, pos: Pos): TileInfo | null {
   const feature = snap.floor.features.find((f) => f.pos.x === pos.x && f.pos.y === pos.y);
   if (feature) {
     const f = feature.feature;
-    const state = f.kind === 'door' ? (f.open ? 'open' : 'closed') : f.kind === 'fountain' ? (f.draughts.length > 0 ? 'flowing' : 'dry') : null;
-    things.push(state === null ? contentName(feature.def) : `${contentName(feature.def)} (${state})`);
+    const state =
+      f.kind === 'door'
+        ? f.open ? 'open' : 'closed'
+        : f.kind === 'fountain'
+          ? f.draughts.length > 0 ? 'flowing' : 'dry'
+          : f.kind === 'cache'
+            ? f.open ? 'open' : null
+            : null;
+    if (f.kind === 'cache' && !f.open) things.push(`${contentName(feature.def)}: something valuable is stashed here, and something is guarding it`);
+    else things.push(state === null ? contentName(feature.def) : `${contentName(feature.def)} (${state})`);
   }
   things.push(contentName(TERRAIN_IDS[t - 1] ?? 'terrain.unknown'));
   return { pos, fog: visible[i] === 1 ? 'visible' : 'remembered', things };

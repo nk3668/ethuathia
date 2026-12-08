@@ -15,6 +15,7 @@ import type { Emit } from '../events';
 import type { ActorEntity, Entity, RunState } from '../state';
 import { statValue } from '../stats/getStat';
 import type { EffectHandler } from '../stats/types';
+import { affixIdsOf } from './affixes';
 import { isCursed, itemEnchantmentIds } from './enchant';
 import { wornItems } from './equipment';
 import { hasHiddenProperties, identifyInstance, isGearDef, isItemIdentified } from './identify';
@@ -57,6 +58,8 @@ export function emitIdentified(
     was,
     method,
     ...(enchantments.length > 0 ? { enchantments } : {}),
+    ...(item.affixes !== undefined ? { affixes: affixIdsOf(item) } : {}),
+    ...(item.artifact !== undefined ? { artifact: item.artifact } : {}),
     ...(isCursed(item) ? { cursed: true } : {}),
     ...((isGearDef(item.def) || isConsumableDef(item.def)) && !hasHiddenProperties(item) ? { plain: true as const } : {}),
     floor: actor.floor,

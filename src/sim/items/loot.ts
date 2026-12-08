@@ -14,6 +14,7 @@ import { readParams } from '../gen/params';
 import { defineGenStep, rectTiles } from '../gen/types';
 import type { FloorDraft, FloorRisk } from '../gen/types';
 import { Terrain } from '../state';
+import { AFFIX_FLOOR_CHANCE, rollFloorAffixes } from './affixes';
 import type { ItemEnchantment, ItemInstance } from './instance';
 
 /**
@@ -142,6 +143,7 @@ export const GEN_LOOT = defineGenStep({
     const p = readParams(raw, {
       minItems: { default: 3, min: 0, max: 200, integer: true },
       maxItems: { default: 6, min: 0, max: 200, integer: true },
+      affixChance: { default: AFFIX_FLOOR_CHANCE, min: 0, max: 1 },
     });
     if (p.minItems > p.maxItems) throw new RangeError(`minItems (${p.minItems}) is above maxItems (${p.maxItems})`);
     return p;
@@ -158,6 +160,11 @@ export const GEN_LOOT = defineGenStep({
       let qty = range === undefined ? 1 : rng.int(range.min, range.max);
       if (def.category === 'gold') qty = Math.min(qty * draft.depth, def.stack ?? 1);
       const props = rollItemProperties(def, draft.depth, rng, draft.risk);
+      // Affixes draw from a stream of their own, so with them off nothing else on the floor moves (ETH-045).
+      if (draft.seed !== undefined) {
+        const affixes = rollFloorAffixes(def, props, draft.depth, draft.seed, draft.floorId ?? '', draft.items.length, p.affixChance);
+        if (affixes !== undefined) props.affixes = affixes;
+      }
       draft.items.push({ pos, item: { def: def.id, qty, ...props } });
     }
   },

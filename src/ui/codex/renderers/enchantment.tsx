@@ -2,56 +2,11 @@
  * Codex view of enchantments (ETH-044): base numeric `+N`/`-N` enhancements and special
  * named/effect enchantments, with their target gear, per-rank effects, and state explanations.
  */
-import { ENCHANTMENTS, GEAR_TYPE_INFO, ITEM_STATE_INFO, STATUSES } from '../../../content';
-import type { Effect, EnchantmentDef, EnchantTarget } from '../../../content';
-import { bundleStatsText } from '../../../sim';
+import { ENCHANTMENTS, ITEM_STATE_INFO } from '../../../content';
+import type { EnchantmentDef } from '../../../content';
 import type { CodexField } from '../types';
 import { defineCodexRenderer } from '../types';
-import { effectText as statusEffectText } from './status';
-
-function targetLabel(target: EnchantTarget): string {
-  if (target === 'weapon') return 'Weapons';
-  if (target === 'armor') return 'Armor';
-  if (target === 'jewelry') return 'Jewelry';
-  return GEAR_TYPE_INFO[target].label;
-}
-
-function effectSummary(effect: Effect): string {
-  switch (effect.kind) {
-    case 'heal':
-      return `heals ${effect.amount} HP`;
-    case 'damage':
-      return `deals ${effect.amount} damage`;
-    case 'applyStatus':
-      return `${STATUSES.has(effect.status) ? STATUSES.get(effect.status).name : effect.status} (${effect.turns} turns)`;
-    case 'identify':
-      return effect.scope === 'all' ? 'identifies all carried items' : 'identifies an item';
-    case 'uncurse':
-      return effect.scope === 'all' ? 'uncurses all items' : 'uncurses worn gear';
-    case 'pushBack':
-      return `knocks back ${effect.tiles} tiles`;
-    case 'ward':
-      return `grants Warded (${effect.amount} shield, ${effect.turns} turns)`;
-    case 'createZone':
-    case 'removeStatus':
-    case 'revealStairs':
-    case 'restoreMp':
-    case 'cutCooldowns':
-    case 'revive':
-      return statusEffectText(effect);
-  }
-}
-
-function triggerSummary(def: EnchantmentDef): string | null {
-  const triggers = def.bundle.triggers ?? [];
-  if (triggers.length === 0) return null;
-  return triggers
-    .map((t) => {
-      const when = t.on === 'trigger.hit' ? 'On hit' : t.on === 'trigger.struck' ? 'When struck' : t.on;
-      return `${when}: ${t.effects.map(effectSummary).join(', ')}`;
-    })
-    .join('; ');
-}
+import { bundleEffectText, targetLabel } from '../bundleText';
 
 function rankText(def: EnchantmentDef): string {
   const fmt = (n: number) => (n > 0 ? `+${n}` : `${n}`);
@@ -65,9 +20,7 @@ export default defineCodexRenderer({
   hint: 'Identify or equip enchanted gear in the dungeon.',
   group: (def) => (def.kind === 'base' ? 'Enhancements (+N / −N)' : 'Special enchantments'),
   fields: (def): readonly CodexField[] => {
-    const stats = bundleStatsText([def.bundle]);
-    const trigger = triggerSummary(def);
-    const effectParts = [stats, trigger].filter((p): p is string => p !== null);
+    const effectParts = bundleEffectText(def.bundle);
     return [
       {
         label: 'Applies to',

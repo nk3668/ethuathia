@@ -19,7 +19,7 @@
  */
 import { Grid } from '../../core';
 import type { Pos } from '../../core';
-import { ENCHANTMENTS, gearSlots, isEquipSlot, isThrown, isTwoHanded, isUsable, ITEMS } from '../../content';
+import { AFFIXES, ARTIFACTS, ENCHANTMENTS, FEATURE_CACHE, gearSlots, isEquipSlot, isThrown, isTwoHanded, isUsable, ITEMS } from '../../content';
 import type { EquipSlot, StartEnchantPiece, StartKnownCategory } from '../../content';
 import type { CommandRecord } from '../commands';
 import type { RunTracker, SimDomain, SnapshotCtx, TurnCtx } from '../domain';
@@ -29,7 +29,7 @@ import { registerInvariant } from '../invariants';
 import { defineChronicleKind, momentAt } from '../run/chronicle';
 import type { ChronicleRules } from '../run/chronicle';
 import { partyVisible } from '../perception';
-import type { ActorEntity, Entity, EntityId, FloorId, RunConfig, RunState } from '../state';
+import type { ActorEntity, Entity, EntityId, RunConfig, RunState } from '../state';
 import { ITEMS_ACTIONS } from './actions';
 import type { ItemsRequest } from './actions';
 import { CURSED_GEAR_TRACKER, lockedReason } from './cursedGear';
@@ -56,6 +56,8 @@ import { trainingText } from './training';
 import type { InventoryPart, ItemInstance } from './instance';
 import { carryLimit, carryWeight, floorItems, inventoryOf, noticeItems } from './inventory';
 import type { KnownItems } from './inventory';
+import { penalizeCacheRooms } from '../ai/cacheAvoid';
+import { GEN_CACHES } from './caches';
 import { GEN_LOOT } from './loot';
 import { REAGENT_PLAN_HOOK } from './reagentDrop';
 import { ITEMS_CONDITIONS, ITEMS_RULE_ACTIONS } from './rules';
@@ -82,76 +84,18 @@ export * from './inventory';
 export * from './effects';
 export * from './actions';
 export * from './loot';
+export * from './affixes';
+export * from './artifact';
+export * from './caches';
 export * from './hiddenValue';
 export * from './cursedGear';
 export * from './restrictions';
 export * from './rules';
+export type { ItemsEvent } from './events';
+import type { ItemsEvent } from './events';
 
 /** A picked-up item worth at least this much is a highlight. */
 export const NOTABLE_ITEM_VALUE = 50;
-
-/** The events this domain emits (bodies, without `turn`). Each has wording in `ui/shell/logText/items.ts`. */
-export type ItemsEvent =
-  /** A party member saw `qty` of item `item` lying at `pos` for the first time there. */
-  | { type: 'itemSighted'; actor: EntityId; item: string; name?: string; identified?: false; qty: number; floor: FloorId; pos: Pos }
-  /**
-   * `actor` picked up `qty` of `item`, worth `value` in all (`itemValue`). `name` (on this and
-   * the events below) is the item's `itemName` as the actor sees it, present only when it differs
-   * from the def's name (an item with properties, ETH-118). `identified: false` when the item's
-   * base type was unknown at pickup (ETH-044).
-   */
-  | { type: 'pickedUp'; actor: EntityId; item: string; name?: string; identified?: false; qty: number; value: number; floor: FloorId; pos: Pos }
-  /** `actor` picked up a pile of gold (item `item`), adding `amount` to the party's purse. */
-  | { type: 'goldPickedUp'; actor: EntityId; item: string; amount: number; floor: FloorId; pos: Pos }
-  /** `actor` dropped `qty` of `item` at `pos`. `identified: false` when its base type is still unknown (ETH-044). */
-  | { type: 'dropped'; actor: EntityId; item: string; name?: string; identified?: false; qty: number; floor: FloorId; pos: Pos }
-  /**
-   * `actor` broke `qty` of `item` down into scrap worth `value` (Field Salvage Kit, ETH-188). Only ever plain,
-   * identified gear, so `name` is the item's own.
-   */
-  | { type: 'itemSalvaged'; actor: EntityId; item: string; name?: string; qty: number; value: number; floor: FloorId; pos: Pos }
-  /** `actor` used one `item` (quaffed, read, ate). Its effects' events follow. */
-  | { type: 'used'; actor: EntityId; item: string; name?: string; floor: FloorId; pos: Pos }
-  /** `actor` tasted an unknown healing potion whose race refuses it; it identifies and has no effect (ETH-179). */
-  | { type: 'potionIneffective'; actor: EntityId; item: string; name?: string; floor: FloorId; pos: Pos }
-  /** `actor` put on `item` in `slot`; `replaced` is the item it took off there (now in its pack), if any, and `replacedName` its name when it differs from the def's. */
-  | {
-      type: 'equipped';
-      actor: EntityId;
-      item: string;
-      name?: string;
-      slot: EquipSlot;
-      replaced: string | null;
-      replacedName?: string;
-      enchantments?: string[];
-      floor: FloorId;
-      pos: Pos;
-    }
-  /** `actor` took off `item` from `slot` and put it in its pack. */
-  | { type: 'unequipped'; actor: EntityId; item: string; name?: string; slot: EquipSlot; floor: FloorId; pos: Pos }
-  /** `actor` identified an item (ETH-044) via Wits on pickup, using, wearing, or an `identify` effect. */
-  | {
-      type: 'itemIdentified';
-      actor: EntityId;
-      item: string;
-      name: string;
-      was: string;
-      method: 'wits' | 'use' | 'equip' | 'effect';
-      enchantments?: string[];
-      cursed?: true;
-      /** Gear that turned out to carry no enchantment, blessing or curse (ETH-142). */
-      plain?: true;
-      floor: FloorId;
-      pos: Pos;
-    }
-  /**
-   * The baseline is holding back gear that looks like an upgrade (ETH-142): an unidentified piece
-   * not worth the risk, one waiting for a Scroll of Identify, or a slot locked by cursed gear.
-   * Emitted once when the set of reasons changes, not every turn.
-   */
-  | { type: 'gearHeld'; actor: EntityId; note: string; floor: FloorId; pos: Pos }
-  /** A curse was lifted from `item` (ETH-044); `slot` is set when it was worn. */
-  | { type: 'itemUncursed'; actor: EntityId; item: string; name: string; slot: EquipSlot | null; floor: FloorId; pos: Pos };
 
 /** The commands this domain accepts. */
 export type ItemsCommand = never;
@@ -558,7 +502,8 @@ export const ITEMS_DOMAIN: SimDomain<ItemsTypes> = {
   snapshot: itemsSnapshot,
   conditions: [...ITEMS_CONDITIONS, ...ITEMS_HABIT_CONDITIONS],
   ruleActions: [...ITEMS_RULE_ACTIONS, ...ITEMS_HABIT_RULE_ACTIONS],
-  genSteps: [GEN_LOOT],
+  genSteps: [GEN_LOOT, GEN_CACHES],
+  pathPenalties: [penalizeCacheRooms],
   floorPlanHooks: [REAGENT_PLAN_HOOK],
   bundleSources: [SOURCE_EQUIPPED],
   effectHandlers: ITEMS_EFFECT_HANDLERS,
@@ -572,11 +517,17 @@ export const ITEMS_DOMAIN: SimDomain<ItemsTypes> = {
     equipped: (e) => [
       ...(ITEMS.has(e.item) ? [{ id: e.item, mark: 'used' as const }] : []),
       ...(e.enchantments ?? []).filter((id) => ENCHANTMENTS.has(id)).map((id) => ({ id, mark: 'used' as const })),
+      ...(e.affixes ?? []).filter((id) => AFFIXES.has(id)).map((id) => ({ id, mark: 'used' as const })),
+      ...(e.artifact !== undefined && ARTIFACTS.has(e.artifact) ? [{ id: e.artifact, mark: 'used' as const }] : []),
     ],
     itemIdentified: (e) => [
       ...(ITEMS.has(e.item) ? [{ id: e.item, mark: 'seen' as const }] : []),
       ...(e.enchantments ?? []).filter((id) => ENCHANTMENTS.has(id)).map((id) => ({ id, mark: 'seen' as const })),
+      ...(e.affixes ?? []).filter((id) => AFFIXES.has(id)).map((id) => ({ id, mark: 'seen' as const })),
+      ...(e.artifact !== undefined && ARTIFACTS.has(e.artifact) ? [{ id: e.artifact, mark: 'seen' as const }] : []),
     ],
+    cacheSighted: () => [{ id: FEATURE_CACHE.id, mark: 'seen' }],
+    cacheOpened: () => [{ id: FEATURE_CACHE.id, mark: 'used' }],
   },
   chronicle: ITEMS_CHRONICLE,
   chronicleKinds: [CHRONICLE_VALUABLE_FIND],

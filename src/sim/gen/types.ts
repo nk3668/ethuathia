@@ -58,6 +58,11 @@ export interface FloorDraft extends FloorPlan {
   partyBudgetStep?: number;
   /** The dungeon variant being built, if known (carries ecology & encounter curves). */
   dungeon?: DungeonDef;
+  /** The run seed and floor id, when known (ETH-045): steps that need a stream of their own (`gen.caches`, affix rolls) name it from these. Absent in bare tests. */
+  seed?: number;
+  floorId?: string;
+  /** Every floor of the dungeon at this floor's depth, itself included (ETH-045): a route fork can give two floors one depth. */
+  siblingFloors?: readonly string[];
   /** What opt-in Omens change about this floor (ETH-186). Absent when none is on. */
   risk?: FloorRisk;
   /**

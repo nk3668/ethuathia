@@ -159,7 +159,7 @@ export function habitParamProblems(params: TacticParams | undefined): string[] {
  * without a key plays the baseline's own constant for it, so Steady (no params) is the baseline.
  * `fleeBelow` / `fleeRelease`: HP percent to start / stop fleeing. `pickupDetour`: tiles walked for
  * an item. `floorCapPercent`: share of the per-floor turn cap. `leashPercent`: share of the formation's leash and close
- * the stance allows (ETH-151).
+ * the stance allows (ETH-151). `avoidCache` (1 or 0): steers around the room of a guarded cache it has seen (ETH-045).
  */
 export const STANCE_PARAM_LIMITS = {
   fleeBelow: { min: 1, max: 99 },
@@ -167,6 +167,7 @@ export const STANCE_PARAM_LIMITS = {
   pickupDetour: { min: 0, max: 200 },
   floorCapPercent: { min: 50, max: 400 },
   leashPercent: { min: 25, max: 400 },
+  avoidCache: { min: 0, max: 1 },
 } as const;
 export type StanceParamKey = keyof typeof STANCE_PARAM_LIMITS;
 

@@ -14,6 +14,9 @@
  * not counted, so a def that only appears through them is reported rather than silently passing.
  */
 import {
+  AFFIXES,
+  affixFits,
+  ARTIFACTS,
   ABILITIES,
   CLASSES,
   CONTRACTS,
@@ -30,7 +33,7 @@ import {
   enchantmentFits,
   templateFits,
 } from '../src/content';
-import type { AbilityDef, ClassDef, ContractDef, DungeonDef, EnchantmentDef, ItemDef, MonsterDef, MonsterTemplateDef, OmenDef, TalentDef, UpgradeNodeDef } from '../src/content';
+import type { AbilityDef, AffixDef, ArtifactDef, ClassDef, ContractDef, DungeonDef, EnchantmentDef, ItemDef, MonsterDef, MonsterTemplateDef, OmenDef, TalentDef, UpgradeNodeDef } from '../src/content';
 // The sim's entry point first: its modules import each other in a cycle that only resolves from there.
 import '../src/sim';
 import { monsterWeightAt } from '../src/sim/combat/monsters';
@@ -46,6 +49,8 @@ export interface ReachabilityInput {
   templates?: readonly MonsterTemplateDef[];
   items?: readonly ItemDef[];
   enchantments?: readonly EnchantmentDef[];
+  affixes?: readonly AffixDef[];
+  artifacts?: readonly ArtifactDef[];
   dungeons?: readonly DungeonDef[];
   contracts?: readonly ContractDef[];
   omens?: readonly OmenDef[];
@@ -84,6 +89,8 @@ export function reachabilityProblems(input: ReachabilityInput = {}): string[] {
   const templates = input.templates ?? MONSTER_TEMPLATES.all();
   const items = input.items ?? ITEMS.all();
   const enchantments = input.enchantments ?? ENCHANTMENTS.all();
+  const affixes = input.affixes ?? AFFIXES.all();
+  const artifacts = input.artifacts ?? ARTIFACTS.all();
   const dungeons = input.dungeons ?? DUNGEONS.all();
   const contracts = input.contracts ?? CONTRACTS.all();
   const omens = input.omens ?? OMENS.all();
@@ -163,6 +170,25 @@ export function reachabilityProblems(input: ReachabilityInput = {}): string[] {
           `its range ${e.minDepth ?? 1}..${e.maxDepth ?? 'any'} within floors 1..${maxDepth}.`,
       );
     }
+  }
+
+  // Affixes (ETH-045): some gear it fits must loot at a floor where one of its tiers has opened.
+  for (const a of affixes) {
+    const from = Math.min(...a.tiers.map((t) => t.minDepth));
+    const fitting = gear.filter((g) => affixFits(a, g));
+    const rolls = fitting.some((g) => {
+      for (let depth = Math.max(1, from); depth <= maxDepth; depth++) if (lootTable(depth).some((d) => d.id === g.id)) return true;
+      return false;
+    });
+    if (fitting.length === 0) problems.push(`affix "${a.id}": fits no gear item (appliesTo: ${a.appliesTo.join(', ')}).`);
+    else if (!rolls) problems.push(`affix "${a.id}": none of the gear it fits loots from floor ${from} within floors 1..${maxDepth}.`);
+  }
+
+  // Artifacts (ETH-045): the cache can only lie on a floor the dungeon has, and its base must be gear.
+  for (const a of artifacts) {
+    if (a.weight <= 0) continue;
+    if (a.minDepth > maxDepth) problems.push(`artifact "${a.id}": its minDepth ${a.minDepth} is below every dungeon floor (1..${maxDepth}).`);
+    if (!gear.some((g) => g.id === a.base)) problems.push(`artifact "${a.id}": its base "${a.base}" is not a gear item.`);
   }
 
   // Omens (ETH-186): an Omen starts locked, so some upgrade node must unlock it or it can never be switched on.

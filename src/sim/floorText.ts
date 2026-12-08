@@ -100,6 +100,8 @@ function featureChar(f: FeaturePart): string {
       return f.dir === 'up' ? '<' : '>';
     case 'fountain':
       return '{';
+    case 'cache':
+      return '&';
   }
 }
 

@@ -11,7 +11,9 @@
 import type { Pos } from '../../core';
 import { buildFleeMap, buildGoalMap, UNREACHABLE } from '../goalMap';
 import { avoidThreats } from '../combat/threat';
-import { aiPathGrid, followMap, frontier } from './navigate';
+import { aiPathGrid, followMap, frontierSkirting } from './navigate';
+import { stanceOf } from './stanceParams';
+import { optionName } from './tactics';
 import { hintedGoals } from './stairsHint';
 import { defineRuleAction, noParams } from './types';
 import type { AiCtx, RuleActionDef } from './types';
@@ -51,8 +53,8 @@ export const ACT_EXPLORE = defineRuleAction({
     const paths = aiPathGrid(ctx);
     // Wounded with no healing: steer clear of where the last threat was seen (ETH-148).
     const avoiding = avoidThreats(ctx, paths);
-    const frontierGoals = frontier(ctx, paths);
-    if (frontierGoals.length === 0) return null;
+    const { tiles: frontierGoals, skirted } = frontierSkirting(ctx, paths);
+    if (frontierGoals.length === 0) return skirted === null ? null : { skipped: `${optionName(stanceOf(ctx.actor))}: ${skirted}` };
     // Lay of the Land (ETH-201): stairs known but not yet reachable pull exploration toward them.
     const goals = hintedGoals(ctx, paths, frontierGoals);
     const shared = sharedExploreGoal(ctx, goals);
@@ -68,7 +70,9 @@ export const ACT_EXPLORE = defineRuleAction({
     }
     if (cost === UNREACHABLE) return null;
     const step = followMap(ctx, paths, map, `heading for unexplored ground ${cost} ${cost === 1 ? 'turn' : 'turns'} away`);
-    return step === null || avoiding === null ? step : { ...step, skipped: avoiding };
+    // A stance steering around a cache takes the credit (ETH-045): its name leads the trace and its hit count goes up.
+    const credited = step === null || skirted === null ? step : { ...step, option: ctx.actor.ai.tactics?.stance, detail: `${skirted}; ${step.detail}` };
+    return credited === null || avoiding === null ? credited : { ...credited, skipped: avoiding };
   },
   describe: () => 'explore the nearest unexplored ground',
 });
