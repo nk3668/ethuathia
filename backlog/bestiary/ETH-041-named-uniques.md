@@ -3,13 +3,13 @@ id: ETH-041
 title: Named uniques and bosses
 type: feature
 status: idea
-priority: P2
+priority: P1
 milestone: M5
 epic: bestiary
 size: M
-depends_on: [ETH-040, ETH-065, ETH-117]
+depends_on: [ETH-040, ETH-065, ETH-117, ETH-228, ETH-229]
 created: 2026-11-17
-updated: 2026-11-24
+updated: 2026-12-08
 ---
 
 ## Summary
@@ -21,6 +21,7 @@ Memorable foes for the Slay contract and mini-bosses. See `CLAUDE.md` §6.
 ## Acceptance criteria
 - [ ] Unique defs with abilities built from effects
 - [ ] A unique appears at most once per run
+- [ ] Each Old Delve stratum has a themed mini-boss: a unique placed by the stratum's mini-boss hook (ETH-229) on its last floor, guarding the stairs down
 - [ ] Codex entry unlocks on first sighting; kills are recorded
 
 ## Notes
@@ -32,3 +33,4 @@ Memorable foes for the Slay contract and mini-bosses. See `CLAUDE.md` §6.
 - 2026-11-18: Ethan, an extremely rare and very weak boss, is filed as ETH-109.
 - 2026-11-19: Added ETH-117 (monster templates) to `depends_on`: build on the shared system instead of a parallel version.
 - 2026-11-24: Moved from M2 to M5 in the backlog reorganization by theme.
+- 2026-12-08: M5 planning: wave 3. Uniques double as the themed mini-boss of each stratum (Nate: a mini-boss on the last floor of each 3-4 floor theme). Abilities come from ETH-228. Depends on ETH-228 and ETH-229.

@@ -3,13 +3,13 @@ id: ETH-210
 title: Guild Hall Tier III and harder tier quests, once a deeper dungeon exists
 type: feature
 status: idea
-priority: P3
-milestone: later
+priority: P2
+milestone: M5.5
 epic: town-meta
 size: M
-depends_on: [ETH-170, ETH-172]
+depends_on: [ETH-170, ETH-172, ETH-230]
 created: 2026-12-04
-updated: 2026-12-04
+updated: 2026-12-08
 ---
 
 ## Summary
@@ -33,3 +33,4 @@ Found while specifying ETH-207. *The Long Muster* (Guild Hall Tier II) already a
 
 ## Log
 - 2026-12-04: Created from the ETH-207 spec and Nate's decision to drop Tier III for now.
+- 2026-12-08: Moved to M5.5 (Nate): the second dungeon (ETH-230) is the deeper dungeon this waits for. Depends on ETH-230.

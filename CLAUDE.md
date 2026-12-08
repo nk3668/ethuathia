@@ -197,7 +197,7 @@ unrelated to the offline-only constraint.
 - The baseline AI weighs contract targets heavily and bounty targets lightly; tactics can change that (§5.2).
 
 ### Elites and mini-bosses
-Elite monsters can appear on any floor, with a name prefix and 1–2 traits (e.g. *Venomous*, *Swift*). A mini-boss appears every **3 floors (default)**, often guarding the stairs down. Both drop magic items from a better loot table (more affixes, higher rolls, more enchantment, a chance of an artifact).
+Elite monsters can appear on any floor, with a name prefix and 1–2 traits (e.g. *Venomous*, *Swift*). A dungeon is built from **strata**: themed bands of 3–4 floors (monster families, floor type, flavor). A themed mini-boss guards the stairs down on the last floor of each stratum. Elites and mini-bosses drop magic items from a better loot table (more affixes, higher rolls, more enchantment, a chance of an artifact).
 
 ### Omens (opt-in difficulty)
 Each Omen has ranks, and each rank adds to the reward multiplier. Examples:
@@ -331,7 +331,9 @@ From M2 on, each milestone is one theme, so a milestone delivers one capability 
    - **M2.2 – Minimal Omens:** Omen ranks, the one reward multiplier and the Prepare toggle, plus the first four Omens that the Guild Hall and Smithy unlock. The rest of the Omens and conducts stay in M6.
 6. **M3 – Tactics and AI:** ability tags, the tactics engine and panel (party stance and formation; each adventurer's role, range, focus and habits), class default builds, the Controller role with the first stun and debuff sources, the Library and its quest, saved loadouts, smarter baseline escapes; tactics balance capstone.
 7. **M4 – Classes and roles:** proficiencies and aptitudes, class abilities (an ability engine with MP and cooldowns, 1–2 starting abilities per class, 3–4 per talent tree) and the statuses they need, class fit for tactics (class-only options and bonuses for a good fit), the talent tree engine (three trees per class, per-adventurer builds), a fifth class (an elemental caster with heal-over-time, fire and water trees), resurrection as the Lorekeeper's healing capstone, a corpse-eating woodland race; composition and tactics balance capstone (with M3's deferred tactics pass).
-8. **M5 – Foes and loot:** uniques, monster families, elites and mini-bosses, sleeping monsters, affixes and artifacts, more enchantments, food buffs, gear score, identify polish, party-scaled return surge; danger and loot capstone.
+8. **M5 – Foes and loot:** monster abilities on the ability engine (finite MP and cooldowns), dungeon strata with themed mini-bosses (the Old Delve becomes 3 strata, about 9–11 floors), monster families and new casters, uniques, elites, sleeping monsters, affixes and artifacts, more enchantments, food buffs, identify polish, party-scaled return surge; danger and loot capstone.
+   - **M5.1 – Miscellaneous:** changes held until after M5 (equip from the pack without possessing, a shared-inventory unlock).
+   - **M5.5 – The second dungeon:** 6–7 strata (about 20–25 floors, hidden) with their own themes, scaling like the Old Delve for 10 floors and then much harder, with new deep monsters and floor types; unlocked by the first Old Delve victory (the Cartographer later); its own balance capstone.
 9. **M6 – Quests and risk:** everything the player opts into on the Prepare screen: more contract types and contract slots, the bounty board and bounty encounters, dungeon encounters, Omens, conducts and the reward multiplier, traps; risk/reward capstone.
 10. **M7 – Lineage:** roster and graveyard, gravestones and heirlooms, retirement and the Tavern, allied creatures and ghosts, descendants, dungeon recruits, the Rescue contract; campaign capstone.
 11. **M8 – Gods and world:** deities and altars, grave boons, themed dungeons, merchants, vaults, floor events, time-away catch-up; capstone.
