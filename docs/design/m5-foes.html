@@ -6,9 +6,9 @@
 <title>Ethuathia M5 foes</title>
 <!--
   M5 foes design page (Wave 2 draft, 2026-12-08): strata themes, monster families, the monster-variety rule,
-  mini-boss and elite previews. Nate reviews it before ETH-042 is built. Open it in any browser.
+  mini-boss and elite previews. Approved by Nate 2026-12-08. Open it in any browser.
   Offline-only: no web fonts, scripts or external links; it falls back to system fonts.
-  Items that read it: ETH-229 (strata), ETH-042 (families, new monsters), ETH-041 (mini-bosses, Wave 3), ETH-052 (elites, Wave 3).
+  Items that read it: ETH-229 (strata), ETH-042 (families, role actions), ETH-235, ETH-236, ETH-237 (stratum themes and new monsters), ETH-041 (mini-bosses, Wave 5), ETH-052 (elites).
 -->
 <style>
 :root {
@@ -73,7 +73,7 @@ tbody th { font-weight: 600; font-size: 13px; color: var(--text); white-space: n
 <div class="wrap">
   <header>
     <h1>M5 foes: strata, monster families and the new roster</h1>
-    <p class="lede">A draft for Nate to review before ETH-042 is built. It proposes the Old Delve's three strata, a family for every monster we already have, a short list of new monsters, and previews of the mini-bosses and elite traits that Wave 3 builds. Every name and line of lore here is ours. Nothing is built yet.</p>
+    <p class="lede">Approved by Nate on 2026-12-08, with every question answered. It sets the Old Delve's three strata, a family for every monster we already have, a short list of new monsters, and approved mini-boss shapes plus a preview of elite traits for later waves. Every name and line of lore here is ours. Nothing is built yet.</p>
     <nav class="links" aria-label="Sections">
       <a href="#decided">Decided so far</a><a href="#variety">Variety rule</a><a href="#model">Strata model</a><a href="#themes">The three strata</a><a href="#roster">Full roster</a><a href="#new">New monsters</a><a href="#bosses">Mini-bosses</a><a href="#elites">Elite traits</a><a href="#ask">For Nate</a>
     </nav>
@@ -86,7 +86,11 @@ tbody th { font-weight: 600; font-size: 13px; color: var(--text); white-space: n
       <li><b>Strata:</b> the Old Delve has 3 strata of 3 to 4 floors each. Lengths are rolled from the run seed and stay hidden, like depth today. A themed mini-boss guards the stairs down on each stratum's last floor (Nate, 2026-12-08).</li>
       <li><b>Dungeon 2</b> unlocks on the first Old Delve victory (the Cartographer may offer it later). It has 6 to 7 strata and is M5.5.</li>
       <li><b>Depth (Nate, 2026-12-08):</b> 3 strata of 3 to 4 floors each, so the Old Delve is 9 to 12 floors deep.</li>
-      <li><b>Strata as content:</b> a stratum is a registered <code>stratum.*</code> content kind, so dungeon 2 can reuse it. A stratum's ecology replaces the dungeon-wide one for its floors. ETH-229 ships weights-only placeholder strata named upper, middle and lower workings; ETH-042 swaps in the themes on this page.</li>
+      <li><b>Strata as content:</b> a stratum is a registered <code>stratum.*</code> content kind, so dungeon 2 can reuse it. A stratum's ecology replaces the dungeon-wide one for its floors. ETH-229 ships weights-only placeholder strata named upper, middle and lower workings; ETH-235, ETH-236 and ETH-237 swap in the themes on this page.</li>
+      <li><b>Re-themed casters (Nate, 2026-12-08):</b> the Lantern cap becomes a dazzler (a short blind, no damage) and the Shroudweaver a slower (a chill that slows one adventurer). The Mire toad and Tarn spitter stay plain ranged attackers.</li>
+      <li><b>Floor type:</b> Hewn Halls for all three strata in M5. New floor types wait for ETH-232 (M5.5).</li>
+      <li><b>Mini-boss shapes:</b> approved (a healer boss, a hard-hitting warband leader, an armored warden with ward-casters). ETH-041 (Wave 5) writes the stats.</li>
+      <li><b>Work split:</b> ETH-042 is the family field, the new role actions (hex, blast, ward) and the two re-themes. ETH-235 (Weeping Outworks), ETH-236 (Lampless Galleries) and ETH-237 (Buried Vigil) each add their stratum's theme and new monsters.</li>
       <li><b>ETH-045 (done):</b> affixes are a separate system from enchantments. Artifacts come from a guarded cache. All 6 artifacts stay hidden until identified.</li>
       <li><b>ETH-228 (done):</b> only the 7 monsters that already had powers were ported. Each has its own themed ability. Monster healing costs MP and has a cooldown, so healers run dry.</li>
       <li><b>Variety rule (Nate, 2026-12-08):</b> see the next box. It governs every new monster below.</li>
@@ -98,7 +102,7 @@ tbody th { font-weight: 600; font-size: 13px; color: var(--text); white-space: n
     <p>Monster abilities must be thematic, not a generic bolt everywhere. Many monsters should have <b>no abilities at all</b> and instead be very tanky or hit hard with gear and weapons. Variety is the goal.</p>
     <ul>
       <li>A monster only gets an ability when it fits what the monster is (a drummer buffs, a moth snuffs light). It never gets one just because it is a caster.</li>
-      <li>No two new monsters share the same effect. Today four casters use the same plain ranged blow with different names; see question 1.</li>
+      <li>No two new monsters share the same effect. Today four casters use the same plain ranged blow with different names; two are re-themed (see Decided).</li>
       <li>Target mix for the whole roster: about one monster in three has an ability. The rest are tanky, hit hard, are fast, or come in swarms. The roster below has 12 of 33 with an ability (36%).</li>
     </ul>
     <div class="scroll"><table>
@@ -122,7 +126,7 @@ tbody th { font-weight: 600; font-size: 13px; color: var(--text); white-space: n
         <li>Each stratum rolls a length of 3 or 4 floors from the run seed. The Old Delve's depth is the sum, so <b>9 to 12 floors</b> (decided). The party never sees the total.</li>
         <li>The Danger curve stays one line across the whole dungeon (floor 1 is Danger 1, then +1 per floor). It does not restart in each stratum, so a new stratum is a change of flavor, not a reset.</li>
         <li>A new stratum logs its name and shows in the floor readout ("Floor 5 · The Lampless Galleries"). Each gets a Codex entry on discovery.</li>
-        <li>The last floor of a stratum puts its mini-boss near the stairs down. Until Wave 3 the slot stays empty (Nate).</li>
+        <li>The last floor of a stratum puts its mini-boss near the stairs down. Until ETH-041 the slot stays empty (Nate).</li>
       </ul></div>
       <div class="card"><h3>Families and spawning</h3><ul>
         <li>Family becomes a field on every monster def (ETH-042). A stratum's ecology weights families, using the same tag-weight mechanism the dungeon ecology uses today.</li>
@@ -182,7 +186,7 @@ tbody th { font-weight: 600; font-size: 13px; color: var(--text); white-space: n
         </dl></div>
       </article>
     </div>
-    <p class="note" style="margin-top:8px">The "Feel" lines are goals for ETH-042, not promises. The balance pass (ETH-166) tunes the numbers.</p>
+    <p class="note" style="margin-top:8px">The "Feel" lines are goals for ETH-235 to ETH-237, not promises. The balance pass (ETH-166) tunes the numbers.</p>
   </section>
 
   <section id="roster" aria-labelledby="roster-h">
@@ -200,26 +204,26 @@ tbody th { font-weight: 600; font-size: 13px; color: var(--text); white-space: n
         <tr><th scope="row">Spore puff</th><td class="m">1 / 2 / 4</td><td>Swarm</td><td>Fungi</td><td>S1 main</td><td><span class="tag t-none">None: swarm</span></td><td></td></tr>
         <tr><th scope="row">Ashmite swarm</th><td class="m">2 / 4 / 7</td><td>Swarm</td><td>Vermin</td><td>S1 main, S2 edge</td><td><span class="tag t-none">None: swarm</span></td><td></td></tr>
         <tr><th scope="row">Bone gnawer</th><td class="m">3 / 4 / 8</td><td>Brute</td><td>Vermin</td><td>S1 main, S2 edge</td><td><span class="tag t-none">None: tanky</span></td><td></td></tr>
-        <tr><th scope="row">Lantern cap</th><td class="m">3 / 4 / 8</td><td>Caster</td><td>Fungi</td><td>S1 main, S2 edge</td><td><span class="tag t-ab">Ability</span></td><td>Glimmering spore-flash (ranged). See question 2.</td></tr>
+        <tr><th scope="row">Lantern cap</th><td class="m">3 / 4 / 8</td><td>Caster</td><td>Fungi</td><td>S1 main, S2 edge</td><td><span class="tag t-ab">Ability</span></td><td>Glimmering spore-flash, re-themed in ETH-042 to a dazzle: a short blind, no damage.</td></tr>
         <tr><th scope="row">Slate hound</th><td class="m">4 / 5 / 9</td><td>Skirmisher</td><td>Tunnel beasts</td><td>S2 main</td><td><span class="tag t-none">None: fast</span></td><td><span class="tag t-move">MOVES</span> from any floor 4 to 9 to S2 only.</td></tr>
         <tr><th scope="row">Crypt sentinel</th><td class="m">3 / 5 / 9</td><td>Brute</td><td>Restless dead</td><td>S3 main, S2 edge</td><td><span class="tag t-none">None: tanky</span></td><td><span class="tag t-move">MOVES</span> from floor 3 down to S3. It no longer meets a fresh party on floor 3.</td></tr>
         <tr><th scope="row">Clinker automaton</th><td class="m">6 / 7 / 11</td><td>Brute</td><td>Constructs</td><td>S2 main, S3 edge</td><td><span class="tag t-none">None: tanky</span></td><td></td></tr>
         <tr><th scope="row">Fetid stalker</th><td class="m">6 / 7 / 12</td><td>Skirmisher</td><td>Tunnel beasts</td><td>S2 main</td><td><span class="tag t-none">None: fast</span></td><td></td></tr>
-        <tr><th scope="row">Tarn spitter</th><td class="m">6 / 8 / 12</td><td>Caster</td><td>Bogkin</td><td>S2 main</td><td><span class="tag t-ab">Ability</span></td><td>Clot of tarn-bile (ranged). See question 2.</td></tr>
+        <tr><th scope="row">Tarn spitter</th><td class="m">6 / 8 / 12</td><td>Caster</td><td>Bogkin</td><td>S2 main</td><td><span class="tag t-ab">Ability</span></td><td>Clot of tarn-bile (ranged). Stays a plain spitter.</td></tr>
         <tr><th scope="row">Gloomchanter</th><td class="m">6 / 8 / 12</td><td>Support</td><td>Delvers</td><td>S2 main</td><td><span class="tag t-ab">Ability</span></td><td>Mine salve (heal), Mine drum (buff). Anchors the warband.</td></tr>
         <tr><th scope="row">Cavern brute</th><td class="m">7 / 9 / 99</td><td>Brute</td><td>Giants</td><td>S3 main, S2 edge</td><td><span class="tag t-none">None: hits hard</span></td><td></td></tr>
         <tr><th scope="row">Sablewing swarm</th><td class="m">7 / 10 / 15</td><td>Swarm</td><td>Vermin</td><td>S3 main, S2 edge</td><td><span class="tag t-none">None: swarm</span></td><td>Bats in the Vigil's dark.</td></tr>
         <tr><th scope="row">Basalt giant</th><td class="m">8 / 10 / 16</td><td>Brute</td><td>Giants</td><td>S3 main</td><td><span class="tag t-none">None: hits hard</span></td><td></td></tr>
         <tr><th scope="row">Grave cantor</th><td class="m">8 / 10 / 16</td><td>Support</td><td>Restless dead</td><td>S3 main</td><td><span class="tag t-ab">Ability</span></td><td>Bone-knit (heal), Quickening toll (buff).</td></tr>
-        <tr><th scope="row">Shroudweaver</th><td class="m">10 / 11 / 18</td><td>Caster</td><td>Restless dead</td><td>S3 main</td><td><span class="tag t-ab">Ability</span></td><td>Lance of grave-chill (ranged). See question 2.</td></tr>
+        <tr><th scope="row">Shroudweaver</th><td class="m">10 / 11 / 18</td><td>Caster</td><td>Restless dead</td><td>S3 main</td><td><span class="tag t-ab">Ability</span></td><td>Lance of grave-chill, re-themed in ETH-042 to a slowing chill on one adventurer.</td></tr>
       </tbody>
     </table></div>
     <p class="note" style="margin-top:8px">Only the crypt sentinel and the slate hound move in a way a player would notice (the sentinel leaves the early floors). Nothing is removed. The unused Sour hex ability stays unused for now.</p>
   </section>
 
   <section id="new" aria-labelledby="new-h">
-    <h2 id="new-h">New monsters (13 proposed for ETH-042)</h2>
-    <p class="sub">Each one fills a gap in its stratum and follows the variety rule. Names are placeholders for Nate to rename. Stats come from the benchmark table in <code>docs/DIFFICULTY_PHILOSOPHY.md</code> section 8.1 when built. The abilities are new: a debuff, a blast and a ward are not bolts, so the monster AI needs a few new role actions (for example "hex a foe" and "blast an area"). ETH-042 adds them; the current caster role only knows a bolt, a heal and a buff.</p>
+    <h2 id="new-h">New monsters (13, built in ETH-235 to ETH-237)</h2>
+    <p class="sub">Each one fills a gap in its stratum and follows the variety rule. Names are placeholders for Nate to rename. Stats come from the benchmark table in <code>docs/DIFFICULTY_PHILOSOPHY.md</code> section 8.1 when built. The abilities are new: a debuff, a blast and a ward are not bolts, so the monster AI needs a few new role actions (for example "hex a foe" and "blast an area"). ETH-042 adds them (the hex, blast and ward actions); the current caster role only knows a bolt, a heal and a buff.</p>
     <div class="scroll"><table>
       <caption>New monsters by stratum. The last column says why the monster exists in its stratum.</caption>
       <thead><tr><th scope="col">Monster</th><th scope="col">Stratum</th><th scope="col">Family</th><th scope="col">Danger</th><th scope="col">Role</th><th scope="col">Power type</th><th scope="col">Concept</th></tr></thead>
@@ -243,8 +247,8 @@ tbody th { font-weight: 600; font-size: 13px; color: var(--text); white-space: n
   </section>
 
   <section id="bosses" aria-labelledby="bosses-h">
-    <h2 id="bosses-h">Mini-boss concepts <span class="tag t-prev">PREVIEW: ETH-041, Wave 3</span></h2>
-    <p class="sub">Each is a unique placed by the stratum's mini-boss hook on its last floor, near the stairs down. They are sketches. ETH-041 writes the stats, abilities and Codex text.</p>
+    <h2 id="bosses-h">Mini-boss concepts <span class="tag t-prev">SHAPES APPROVED: ETH-041, Wave 5</span></h2>
+    <p class="sub">Each is a unique placed by the stratum's mini-boss hook on its last floor, near the stairs down. The shapes are approved; names and details can still change. ETH-041 writes the stats, abilities and Codex text.</p>
     <div class="cols">
       <div class="card"><h3>Gran Hollowmoss (S1)</h3><p>The oldest moss tender, huge and slow, who has raised a court of mosslings. A healer boss: its guard is easy to kill, but it keeps healing them. The lesson is to focus the healer, the same rule the stratum has been teaching.</p><p class="note">Power type: ability (heals and a croak). Guard: mosslings and tenders.</p></div>
       <div class="card"><h3>Foreman Dunmarrow (S2)</h3><p>The last shift-boss, still holding the mine's last order. A hard-hitting delver with a warband (sapper, pickmen, a gloomchanter). He has no spell. He hits very hard and his drum rallies the others. The lesson is to split the warband from its leader.</p><p class="note">Power type: none: hits hard, with a drum buff from his gloomchanter.</p></div>
@@ -253,7 +257,7 @@ tbody th { font-weight: 600; font-size: 13px; color: var(--text); white-space: n
   </section>
 
   <section id="elites" aria-labelledby="elites-h">
-    <h2 id="elites-h">Elite trait sketch <span class="tag t-prev">PREVIEW: ETH-052, Wave 3</span></h2>
+    <h2 id="elites-h">Elite trait sketch <span class="tag t-prev">PREVIEW: ETH-052</span></h2>
     <p class="sub">Elites appear on any floor with a name prefix and 1 or 2 traits, and drop better loot. Today's nine monster templates (Venomous, Swift, Hulking, Hexspitting, Ironclad, Knitflesh, Dazzling, Relentless and Armed) already exist and stay. This is a list of traits to add that fit the strata. ETH-052 chooses the final set.</p>
     <div class="scroll"><table>
       <caption>Elite trait ideas. None are decided.</caption>
@@ -273,17 +277,8 @@ tbody th { font-weight: 600; font-size: 13px; color: var(--text); white-space: n
   </section>
 
   <section class="card key" id="ask" aria-labelledby="ask-h">
-    <h2 id="ask-h">For Nate: four questions</h2>
-    <ol>
-      <li class="q"><b>1. The four plain-bolt casters.</b> The Mire toad, Lantern cap, Tarn spitter and Shroudweaver have different names but the same effect (a ranged blow). That goes against the variety rule.
-        <span class="rec"><b>Recommendation:</b> re-theme two in ETH-042 and leave two as plain spitters. The Lantern cap becomes a dazzler (a short blind, no damage) and the Shroudweaver a slower (a chill that slows one adventurer). The Mire toad and Tarn spitter stay simple ranged attackers, which suits animals.</span></li>
-      <li class="q"><b>2. One floor type for all three strata.</b> Only Hewn Halls exists, so the strata differ by name, families and mini-boss, not by layout.
-        <span class="rec"><b>Recommendation:</b> accept it for M5 and put cave and flooded-hall types in ETH-232 (M5.5). A cheap middle path is a per-stratum parameter tweak (for example smaller, more crowded rooms in the Outworks), but it costs a balance pass, so skip it for now.</span></li>
-      <li class="q"><b>3. Are the three mini-boss concepts the right shape?</b> A healer boss, a hard-hitting warband leader and an armored warden with ward-casters.
-        <span class="rec"><b>Recommendation:</b> approve the shapes now so Wave 3 can write them. Each teaches a different lesson (kill the healer, split the leader from the band, break the wards first), and only one of the three is a caster, which keeps the variety rule.</span></li>
-      <li class="q"><b>4. Size of ETH-042.</b> 13 new monsters, 5 new abilities and a few new role actions is a lot for one item.
-        <span class="rec"><b>Recommendation:</b> split it into the role actions and family field first, then one small item per stratum (3 to 5 monsters each), so the work can be split across lanes. Total scope stays the same.</span></li>
-    </ol>
+    <h2 id="ask-h">For Nate</h2>
+    <p>No open questions (all answered 2026-12-08).</p>
   </section>
 </div>
 </body>
