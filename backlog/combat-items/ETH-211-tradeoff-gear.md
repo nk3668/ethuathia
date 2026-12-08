@@ -2,14 +2,14 @@
 id: ETH-211
 title: "Tradeoff gear: the AI weighs mail and plate, plate joins the loot, the Vanguard kit gets body armor"
 type: feature
-status: pending-review
+status: done
 priority: P2
 milestone: M4
 epic: combat-items
 size: M
 depends_on: [ETH-035]
 created: 2026-12-04
-updated: 2026-12-07
+updated: 2026-12-08
 ---
 
 ## Summary
@@ -35,3 +35,4 @@ Found while specifying ETH-035:
 - 2026-12-04: Filed from the ETH-035 spec findings (Nate: becomes an M4 item).
 - 2026-12-07: Built on branch eth-211-tradeoff-gear. `gearBeats` (equipment.ts) treats a mixed pair as an upgrade when its weighed net (`gearValue.ts`, weights in `src/content/gearWeights.ts`, Role overrides via `TacticDef.gearWeights`) is above zero; unweighted stats, multipliers and triggers keep the item held back; the trace line shows the weighing and names the Role when its weights mattered. Added Forged breastplate (heavy, +3 armor / -2 evasion, loot from floor 5), the Vanguard kit is now cudgel, quilted jerkin, round shield with riveted mail as its Smithy defense piece, and the banded shield joined the loot (weight 0.3, floor 3). Status pending-review. The ETH-146 box stays open: armor is a strong lever, so the weights and the kit change need the T2 check there.
 - 2026-12-08: Review fixes. The unidentified-gear gate (`knownGainPoints`) now counts a weighable pair in weighed units (the weighed net over the base stat's weight, with the wearer's Role weights), so unidentified Forged breastplate or Riveted mail is no longer held back at gain 0 while `gearBeats` would take it; single-stat upgrades give the same numbers. A multiplier or non-`add` key now makes a pair unweighable explicitly. The Role tooltip and the Codex tactic entry show a role's gear weights (HP/MP in capitals, shared `weighedStatLabel`) and no longer say Damage "changes nothing by itself". Stale wording fixed (ARCHITECTURE, `act.equip_upgrade` description, `bestUpgrade` doc, a test comment and title). T0 check, 20 seeds: turns, depth and outcomes identical to before; 9 of 20 end-state hashes differ (the gate changed some equip choices). Status stays pending-review.
+- 2026-12-08: Merged on Nate's go-ahead (PR #196). Done.
