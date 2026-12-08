@@ -194,7 +194,7 @@ describe('pack alert on sight and on damage', () => {
     expect(caster.monster?.alert).toBeDefined();
     expect(tender.monster?.alert).toBeDefined();
     const bolts = ofType(events, 'attacked').concat(ofType(events, 'missed') as never[]).filter((e) => e.actor === caster.id && e.ranged === true);
-    const aids = ofType(events, 'aided').filter((e) => e.actor === tender.id);
+    const aids = ofType(events, 'abilityUsed').filter((e) => e.actor === tender.id);
     expect(bolts.length + aids.length).toBeGreaterThan(0);
   });
 });

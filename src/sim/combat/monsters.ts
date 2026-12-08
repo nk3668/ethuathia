@@ -20,7 +20,7 @@ import { populateEncounters } from './encounters';
 import { withGroupAiRules } from './groupAi';
 import type { MonsterAlert, MonsterPatrol } from './groupAi';
 import { computeOodDanger, computeTemplateChance } from './ood';
-import { overlayProblems, rollTemplates, spawnHp } from './overlay';
+import { overlayProblems, rollTemplates, spawnHp, spawnMp } from './overlay';
 import type { MonsterOverlay } from './overlay';
 
 /** A monster's per-entity combat state. */
@@ -62,7 +62,7 @@ export function newMonster(
   overlay?: MonsterOverlay,
   options?: NewMonsterOptions,
 ): Omit<NewEntity, 'floor'> {
-  const { hp, damage, accuracy, evasion, armor, speed, sight } = def.stats;
+  const { hp, damage, accuracy, evasion, armor, speed, sight, mp } = def.stats;
   const kept = overlay === undefined || Object.keys(overlay).length === 0 ? undefined : clonePlain(overlay);
   const monster: MonsterPart = { sighted: false };
   if (options?.ood === true) monster.ood = true;
@@ -81,8 +81,8 @@ export function newMonster(
   return {
     def: def.id,
     pos: { x: pos.x, y: pos.y },
-    actor: { energy: 0, hp: spawnHp(def, kept), mp: 0, faction: 'monster' },
-    stats: newStatsPart({ hp, damage, accuracy, evasion, armor, speed, ...(sight === undefined ? {} : { sight }) }),
+    actor: { energy: 0, hp: spawnHp(def, kept), mp: spawnMp(def, kept), faction: 'monster' },
+    stats: newStatsPart({ hp, damage, accuracy, evasion, armor, speed, ...(sight === undefined ? {} : { sight }), ...(mp === undefined ? {} : { mp }) }),
     ai: newAiPart(
       rules.map((r) => ({
         condition: r.condition.params === undefined ? { id: r.condition.id } : { id: r.condition.id, params: r.condition.params },

@@ -3,7 +3,7 @@
  * `def` is one of these ids (ETH-060, `src/sim/combat/`).
  *
  * A monster def is data only: its look, its base stats, its **role** (ETH-040: how it fights,
- * which sets the rules its AI follows unless the def lists its own), the powers its role uses,
+ * which sets the rules its AI follows unless the def lists its own), the abilities its role uses,
  * where in the dungeon it appears and how often, and how dangerous it is. Rules name conditions
  * and rule actions by id (the same rule engine as adventurers). Every name and description here
  * is original.
@@ -11,6 +11,8 @@
 import { z } from 'zod';
 import { Registry } from '../core';
 import type { Def } from '../core';
+import { ABILITIES } from './abilities';
+import type { AbilityTag } from './abilityTags';
 import { bundleRefs, bundleSchema } from './bundles';
 import type { Bundle } from './bundles';
 import type { ContentKind, ContentRef } from './kind';
@@ -33,6 +35,8 @@ export interface MonsterStats {
   readonly speed: number;
   /** How far it sees, in tiles. Defaults to the stat's base. */
   readonly sight?: number;
+  /** Its MP pool, which its abilities spend (ETH-228). Left out: none. It spawns full and recovers only while no enemy is in sight. */
+  readonly mp?: number;
 }
 
 /** One rule a monster's AI checks, as data: a condition id and a rule action id, with params. */
@@ -144,26 +148,6 @@ export const ROLE_RULES: Readonly<Record<MonsterRole, readonly MonsterRule[]>> =
 // ---------------------------------------------------------------------------------------------
 // Defs
 
-/** A caster's ranged attack: same hit and damage rolls as a blow, at up to `range` tiles. */
-export interface BoltPower {
-  readonly range: number;
-  /** What it throws, for the log: "a gob of bog-slime". */
-  readonly name: string;
-}
-
-/** A support's healing: `amount` HP to one hurt ally within `range` tiles that it can see. */
-export interface MendPower {
-  readonly amount: number;
-  readonly range: number;
-}
-
-/** A support's spur: `status` for `turns` on an ally within `range` that is next to an enemy. */
-export interface BolsterPower {
-  readonly status: string;
-  readonly turns: number;
-  readonly range: number;
-}
-
 /** Open-ended Danger band over which a monster appears, peaking at `peak` (default `(min + max) / 2`). */
 export interface DangerRange {
   readonly min: number;
@@ -182,12 +166,12 @@ export interface MonsterDef extends Def {
    * out to follow the role's rules (`ROLE_RULES`); `monsterRules(def)` gives the ones in force.
    */
   readonly rules?: readonly MonsterRule[];
-  /** Casters must have one: the ranged attack `act.cast_bolt` uses. */
-  readonly bolt?: BoltPower;
-  /** Healing `act.mend_ally` uses. A support has this or `bolster` or both. */
-  readonly mend?: MendPower;
-  /** The status `act.bolster_ally` hands out. */
-  readonly bolster?: BolsterPower;
+  /**
+   * Ability ids (`ability.m_*`, `monsterAbilities.ts`) it can use beyond a blow (ETH-228), through the
+   * ability engine. A caster needs a `damage` + `ranged` one (`act.cast_bolt`), a support a `heal`
+   * one (`act.mend_ally`) or a `buff` one (`act.bolster_ally`).
+   */
+  readonly abilities?: readonly string[];
   /** The Danger band it appears in, both ends included, with optional peak weight center. */
   readonly danger: DangerRange;
   /** Optional innate passives (stat modifiers and hit/turn triggers) credited to this species. */
@@ -243,20 +227,13 @@ export function killTiersFor(def: MonsterDef): MonsterKillTiers {
   return def.codexTiers ?? MONSTER_KILL_TIERS;
 }
 
-/** A monster's role powers: what it can do beyond a blow. */
-export interface MonsterPowers {
-  readonly bolt?: BoltPower;
-  readonly mend?: MendPower;
-  readonly bolster?: BolsterPower;
-}
-
 /**
  * A change to how a monster fights, layered over its def (ETH-117): a monster template sets a new
- * `role` and adds or replaces `powers`. Later ones in a list win.
+ * `role` and adds `abilities`.
  */
 export interface RoleOverride {
   readonly role?: MonsterRole;
-  readonly powers?: MonsterPowers;
+  readonly abilities?: readonly string[];
 }
 
 /** The role a monster of `def` fights with: the last override that sets one, or the def's. */
@@ -275,15 +252,38 @@ export function monsterRules(def: MonsterDef, overrides: readonly RoleOverride[]
   return role === def.role ? (def.rules ?? ROLE_RULES[role]) : ROLE_RULES[role];
 }
 
-/** The role powers of a monster of `def`: the def's, each replaced by the last override that has it. */
-export function monsterPowers(def: MonsterDef, overrides: readonly RoleOverride[] = []): MonsterPowers {
-  let { bolt, mend, bolster } = def;
-  for (const o of overrides) {
-    bolt = o.powers?.bolt ?? bolt;
-    mend = o.powers?.mend ?? mend;
-    bolster = o.powers?.bolster ?? bolster;
+/** The ability ids of a monster of `def`: the def's, then those each override adds (no duplicates). */
+export function monsterAbilityIds(def: MonsterDef, overrides: readonly RoleOverride[] = []): readonly string[] {
+  const ids = [...(def.abilities ?? [])];
+  for (const o of overrides) for (const id of o.abilities ?? []) if (!ids.includes(id)) ids.push(id);
+  return ids;
+}
+
+/** True if any of the ability ids is a known ability with every one of `tags`. */
+function hasAbilityTagged(ids: readonly string[], tags: readonly AbilityTag[]): boolean {
+  return ids.some((id) => ABILITIES.has(id) && tags.every((t) => ABILITIES.get(id).abilityTags.includes(t)));
+}
+
+/**
+ * Monster healing is finite (ETH-228, Nate 2026-12-08): a heal ability on a monster must cost MP or
+ * have a cooldown, and one that costs MP needs a pool to pay from.
+ */
+export function monsterCostProblems(def: MonsterDef): string[] {
+  const problems: string[] = [];
+  for (const id of def.abilities ?? []) {
+    if (!ABILITIES.has(id)) continue;
+    const a = ABILITIES.get(id);
+    if (a.abilityTags.includes('heal') && (a.mp ?? 0) === 0 && a.cooldown === 0) problems.push(`${id} heals for free: monster healing must cost MP or have a cooldown`);
+    if ((a.mp ?? 0) > 0 && (def.stats.mp ?? 0) < (a.mp ?? 0)) problems.push(`${id} costs ${a.mp} MP but it has a pool of ${def.stats.mp ?? 0}`);
   }
-  return { ...(bolt === undefined ? {} : { bolt }), ...(mend === undefined ? {} : { mend }), ...(bolster === undefined ? {} : { bolster }) };
+  return problems;
+}
+
+/** What the role needs of the abilities, as problem lines (a caster: a ranged attack; a support: a heal or a buff). */
+export function roleAbilityProblems(role: MonsterRole, ids: readonly string[]): string[] {
+  if (role === 'caster' && !hasAbilityTagged(ids, ['damage', 'ranged'])) return ['a caster needs an ability tagged damage and ranged'];
+  if (role === 'support' && !hasAbilityTagged(ids, ['heal']) && !hasAbilityTagged(ids, ['buff'])) return ['a support needs an ability tagged heal or buff'];
+  return [];
 }
 
 export const MONSTERS = new Registry<MonsterDef>('monster');
@@ -292,11 +292,6 @@ const ruleSchema = z.strictObject({
   condition: z.strictObject({ id: idSchema('cond'), params: z.unknown().optional() }),
   action: z.strictObject({ id: idSchema('act'), params: z.unknown().optional() }),
 });
-
-/** The shapes of the role powers, shared with monster templates (ETH-117). */
-export const boltSchema = z.strictObject({ range: z.number().int().min(2).max(12), name: z.string().min(1) });
-export const mendSchema = z.strictObject({ amount: positiveInt, range: positiveInt });
-export const bolsterSchema = z.strictObject({ status: idSchema('status'), turns: positiveInt, range: positiveInt });
 
 const dangerNumber = z.number().refine(Number.isFinite, 'must be a finite number').positive('must be above 0');
 
@@ -314,12 +309,11 @@ export const MONSTER_KIND: ContentKind<MonsterDef> = {
         armor: nonNegativeInt,
         speed: positiveInt,
         sight: positiveInt.optional(),
+        mp: positiveInt.optional(),
       }),
       role: z.enum(MONSTER_ROLES),
       rules: z.array(ruleSchema).min(1, 'needs at least one rule').optional(),
-      bolt: boltSchema.optional(),
-      mend: mendSchema.optional(),
-      bolster: bolsterSchema.optional(),
+      abilities: z.array(idSchema('ability')).min(1, 'leave it out for none').optional(),
       danger: z.strictObject({ min: dangerNumber, peak: dangerNumber.optional(), max: dangerNumber }),
       bundle: bundleSchema.optional(),
       weight: positiveInt,
@@ -337,20 +331,19 @@ export const MONSTER_KIND: ContentKind<MonsterDef> = {
     .refine((def) => def.danger.peak === undefined || (def.danger.peak >= def.danger.min && def.danger.peak <= def.danger.max), {
       message: 'danger.peak must lie between danger.min and danger.max',
       path: ['danger', 'peak'],
-    })
-    .refine((def) => def.role !== 'caster' || def.bolt !== undefined, { message: 'a caster needs a bolt', path: ['bolt'] })
-    .refine((def) => def.role !== 'support' || def.mend !== undefined || def.bolster !== undefined, {
-      message: 'a support needs mend or bolster',
-      path: ['mend'],
     }),
   refs: (def) => [
     ...monsterRules(def).flatMap((rule, i): ContentRef[] => [
       { path: `rules[${i}].condition.id`, kind: 'rule condition', id: rule.condition.id },
       { path: `rules[${i}].action.id`, kind: 'rule action', id: rule.action.id },
     ]),
-    ...(def.bolster === undefined ? [] : [{ path: 'bolster.status', kind: 'status', id: def.bolster.status }]),
+    ...(def.abilities ?? []).map((id, i): ContentRef => ({ path: `abilities[${i}]`, kind: 'ability', id })),
     ...(def.bundle === undefined ? [] : bundleRefs('bundle', def.bundle)),
   ],
+  check: (defs) =>
+    defs.flatMap((d) =>
+      [...roleAbilityProblems(d.role, d.abilities ?? []), ...monsterCostProblems(d)].map((p) => `monster "${d.id}": ${p}`),
+    ),
 };
 
 /** Registers a def of this kind and returns it. Its shape is checked by `validateContent`. */
@@ -403,10 +396,9 @@ export const MONSTER_MOSS_TENDER = defineMonster({
   hint: 'A hoarse croak from behind the mob, binding its kin’s wounds with wet green moss.',
   tags: ['small_folk'],
   glyph: { ch: 'h', color: '#a8c76a' },
-  stats: { hp: 6, damage: 0, accuracy: 0, evasion: 1, armor: 0, speed: 100 },
+  stats: { hp: 6, damage: 0, accuracy: 0, evasion: 1, armor: 0, speed: 100, mp: 6 },
   role: 'support',
-  mend: { amount: 3, range: 4 },
-  bolster: { status: 'status.emboldened', turns: 5, range: 4 },
+  abilities: ['ability.m_moss_pack', 'ability.m_moss_croak'],
   danger: { min: 2, peak: 3, max: 7 },
   weight: 4,
   threat: 2,
@@ -424,7 +416,7 @@ export const MONSTER_MIRE_TOAD = defineMonster({
   glyph: { ch: 't', color: '#8fa34a' },
   stats: { hp: 6, damage: 0, accuracy: 0, evasion: 0, armor: 1, speed: 80 },
   role: 'caster',
-  bolt: { range: 4, name: 'gob of bog-slime' },
+  abilities: ['ability.m_bog_slime'],
   danger: { min: 1, peak: 2, max: 5 },
   weight: 6,
   threat: 2,
@@ -505,7 +497,7 @@ export const MONSTER_LANTERN_CAP = defineMonster({
   glyph: { ch: 'F', color: '#e6c85c' },
   stats: { hp: 8, damage: 1, accuracy: 1, evasion: 0, armor: 0, speed: 90 },
   role: 'caster',
-  bolt: { range: 4, name: 'glimmering spore-flash' },
+  abilities: ['ability.m_spore_flash'],
   bundle: { triggers: [{ on: 'trigger.hit', effects: [{ kind: 'applyStatus', status: 'status.dazzled', turns: 3, to: 'other' }] }] },
   danger: { min: 3, peak: 4, max: 8 },
   weight: 5,
@@ -590,7 +582,7 @@ export const MONSTER_TARN_SPITTER = defineMonster({
   glyph: { ch: 'T', color: '#9ab84b' },
   stats: { hp: 11, damage: 2, accuracy: 2, evasion: 1, armor: 0, speed: 95 },
   role: 'caster',
-  bolt: { range: 5, name: 'clot of tarn-bile' },
+  abilities: ['ability.m_tarn_bile'],
   bundle: { triggers: [{ on: 'trigger.hit', effects: [{ kind: 'applyStatus', status: 'status.queasy', turns: 4, to: 'other' }] }] },
   danger: { min: 6, peak: 8, max: 12 },
   weight: 5,
@@ -606,10 +598,9 @@ export const MONSTER_GLOOMCHANTER = defineMonster({
   hint: 'A low, resonant hum echoing behind a warband, steadying wounded brutes.',
   tags: ['small_folk'],
   glyph: { ch: 'H', color: '#c298d9' },
-  stats: { hp: 12, damage: 2, accuracy: 1, evasion: 2, armor: 1, speed: 100 },
+  stats: { hp: 12, damage: 2, accuracy: 1, evasion: 2, armor: 1, speed: 100, mp: 8 },
   role: 'support',
-  mend: { amount: 4, range: 4 },
-  bolster: { status: 'status.emboldened', turns: 6, range: 4 },
+  abilities: ['ability.m_mine_salve', 'ability.m_mine_drum'],
   danger: { min: 6, peak: 8, max: 12 },
   weight: 4,
   threat: 6,
@@ -676,10 +667,9 @@ export const MONSTER_GRAVE_CANTOR = defineMonster({
   hint: 'A cold, voiceless bell-toll behind the abyssal ranks that quickens every dead hand.',
   tags: ['undead'],
   glyph: { ch: 'V', color: '#d4a3d9' },
-  stats: { hp: 16, damage: 2, accuracy: 2, evasion: 2, armor: 1, speed: 100 },
+  stats: { hp: 16, damage: 2, accuracy: 2, evasion: 2, armor: 1, speed: 100, mp: 10 },
   role: 'support',
-  mend: { amount: 6, range: 4 },
-  bolster: { status: 'status.hasted', turns: 4, range: 4 },
+  abilities: ['ability.m_bone_knit', 'ability.m_quicken'],
   bundle: { modifiers: [{ stat: 'statusResist', op: 'add', value: 40 }] },
   danger: { min: 8, peak: 10, max: 16 },
   weight: 3,
@@ -697,7 +687,7 @@ export const MONSTER_SHROUDWEAVER = defineMonster({
   glyph: { ch: 'W', color: '#8f9de0' },
   stats: { hp: 17, damage: 3, accuracy: 3, evasion: 2, armor: 0, speed: 100 },
   role: 'caster',
-  bolt: { range: 5, name: 'lance of grave-chill' },
+  abilities: ['ability.m_grave_chill'],
   bundle: {
     modifiers: [{ stat: 'statusResist', op: 'add', value: 40 }],
     triggers: [{ on: 'trigger.hit', effects: [{ kind: 'applyStatus', status: 'status.dazzled', turns: 4, to: 'other' }] }],

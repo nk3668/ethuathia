@@ -9,38 +9,29 @@
  * - Supports: `cond.ally_hurt` → `act.mend_ally`, `act.bolster_ally`, `act.hang_back`.
  * - Swarms: `act.surround` (make for a free tile around the prey).
  *
- * The powers (`bolt`, `mend`, `bolster`) are on the monster def; `rolePowers` reads them.
+ * What they cast are the monster's abilities (ETH-228): the rule actions pick the best ready one by
+ * tag (`damage` + `ranged`, `heal`, `buff`) through the ability engine and make a `cast` request.
  */
 import { DIRS_8 } from '../../core';
 import type { Pos } from '../../core';
-import { MONSTERS, monsterPowers } from '../../content';
-import type { BoltPower, BolsterPower, MendPower } from '../../content';
+import type { AbilityDef, AbilityTag } from '../../content';
+import { candidatesOf, chooseBest } from '../abilities/candidates';
+import type { Candidate } from '../abilities/candidates';
+import { castBlocker } from '../abilities/cast';
+import { abilitiesOf, resolveAbility } from '../abilities/state';
 import { followMap, nameOf } from '../ai/navigate';
 import { defineCondition, defineRuleAction, noParams } from '../ai/types';
-import type { ConditionDef, DecisionCache, ParamParser, Resolved, RuleActionDef } from '../ai/types';
+import type { AiCtx, ConditionDef, DecisionCache, ParamParser, ResolveResult, Resolved, RuleActionDef } from '../ai/types';
 import { stepBlocker } from '../coreActions';
 import { blockerAt, getEntity, getFloor, inFloorBounds } from '../entities';
 import { buildGoalMap, UNREACHABLE } from '../goalMap';
 import { cachedFovSet, fieldOfView, sightRadius } from '../perception';
 import type { ActorEntity, Entity, RunState } from '../state';
 import { silencingStatus } from '../stats/statuses';
-import { templatesOf } from './overlay';
+import { boltName, boltRange, reachOfTag } from './monsterPowers';
 import { adjacentEnemies, distance, fleeingNow, hpPercent, isHostile, pathGridFor, visibleEnemies } from './rules';
 import { hasBetterToDo } from './idle';
 import { isThreat } from './threat';
-
-/** The role powers of an actor: those on its monster def, or none (adventurers, for now). */
-export interface RolePowers {
-  bolt?: BoltPower;
-  mend?: MendPower;
-  bolster?: BolsterPower;
-}
-
-/** What `actor` can do beyond a blow: the powers on its monster def, with its templates' over them (ETH-117). */
-export function rolePowers(actor: Entity): RolePowers {
-  if (!MONSTERS.has(actor.def)) return {};
-  return { ...monsterPowers(MONSTERS.get(actor.def), templatesOf(actor)) };
-}
 
 /** True if `a` and `b` are different living actors on the same side (and not neutral). */
 export function isAlly(a: Entity, b: Entity): boolean {
@@ -84,10 +75,6 @@ export function visibleAllies(state: RunState, actor: ActorEntity, cache?: Decis
     cache.allies = result;
   }
   return result;
-}
-
-function hasStatus(entity: Entity, statusId: string): boolean {
-  return entity.stats?.statuses.some((s) => s.status === statusId) ?? false;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -169,22 +156,51 @@ export const ACT_FALL_BACK = defineRuleAction({
   describe: () => 'fall back out of reach',
 });
 
-/** Bolt the nearest enemy in sight within the actor's bolt range. Needs a bolt power. */
+/**
+ * The best ready ability of the actor with `tag` (and, for `damage`, a ranged one) through the
+ * ability engine (ETH-228): off cooldown, paid for, not silenced, in reach with a target, and whose
+ * use-when holds. `null` when there is none, so the rule falls through to the next.
+ */
+function readyAbility(ctx: AiCtx, tag: AbilityTag): Candidate | null {
+  const candidates = candidatesOf(ctx, tag).filter((c) => tag !== 'damage' || c.def.abilityTags.includes('ranged'));
+  return chooseBest(ctx, candidates, false);
+}
+
+/** Why the actor's abilities with `tag` can't be used now (out of MP, recovering, silenced), for the trace; `null` with no such ability. */
+function blockedReason(ctx: AiCtx, tag: AbilityTag): string | null {
+  const healed = (d: AbilityDef): number => d.effects.reduce((n, e) => n + (e.effect.kind === 'heal' ? e.effect.amount : 0), 0);
+  const blocked = abilitiesOf(ctx.actor)
+    .filter((d) => d.abilityTags.includes(tag))
+    .map((def) => {
+      const res = resolveAbility(ctx.state, ctx.actor, def);
+      return { def, res, why: castBlocker(ctx.actor, def, res, ctx.state) };
+    })
+    .filter((b) => b.why !== null);
+  // The one the engine would have chosen (`chooseBest`): the biggest heal, then the cheapest, then by id.
+  blocked.sort((a, b) => healed(b.def) - healed(a.def) || a.res.mp - b.res.mp || (a.def.id < b.def.id ? -1 : 1));
+  return blocked[0]?.why ?? null;
+}
+
+/** The `cast` request for a chosen candidate. */
+function castOf(best: Candidate): { id: 'cast'; ability: string; target: number } {
+  return { id: 'cast', ability: best.def.id, target: (best.primary as ActorEntity).id };
+}
+
+/** Bolt the nearest enemy in sight within the actor's bolt range. Needs a ranged attack ability. */
 export const ACT_CAST_BOLT = defineRuleAction({
   id: 'act.cast_bolt',
   name: 'Bolt',
   description:
     'Attack the nearest enemy in sight from a distance, if they are within range. Uses the same chance to hit and ' +
-    'damage as a blow. Only creatures with a ranged attack can do this.',
+    'damage as a blow. Only creatures with a ranged attack ability can do this, and only while it is ready.',
   parse: noParams,
-  resolve({ state, actor }): Resolved | null {
-    const { bolt } = rolePowers(actor);
-    if (bolt === undefined) return null;
-    const target = visibleEnemies(state, actor).find((e) => distance(e.pos, actor.pos) <= bolt.range);
-    if (target === undefined) return null;
+  resolve(ctx): Resolved | null {
+    const best = readyAbility(ctx, 'damage');
+    const target = best?.primary;
+    if (best === null || target === undefined) return null;
     return {
-      request: { id: 'bolt', target: target.id },
-      detail: `hurling a ${bolt.name} at ${nameOf(target)}`,
+      request: castOf(best),
+      detail: `hurling a ${boltName(best.def)} at ${nameOf(target)}`,
       goal: { x: target.pos.x, y: target.pos.y },
     };
   },
@@ -227,21 +243,22 @@ export const ACT_SURROUND = defineRuleAction({
   describe: () => 'surround the nearest enemy',
 });
 
-/** Heal the most hurt ally in sight within mend range. Needs a mend power. */
+/** Heal the most hurt ally in sight within reach. Needs a heal ability. */
 export const ACT_MEND_ALLY = defineRuleAction({
   id: 'act.mend_ally',
   name: 'Mend ally',
-  description: 'Heal the most hurt ally in sight within reach. Only creatures that can mend can do this.',
+  description: 'Heal the most hurt ally in sight within reach. Only creatures with a healing ability can do this, and only while it is ready.',
   parse: noParams,
-  resolve({ state, actor }): Resolved | null {
-    const { mend } = rolePowers(actor);
-    if (mend === undefined) return null;
-    const target = visibleAllies(state, actor)
-      .filter((a) => distance(a.pos, actor.pos) <= mend.range && hpPercent(state, a) < 100)
-      .sort((a, b) => hpPercent(state, a) - hpPercent(state, b) || a.id - b.id)[0];
-    if (target === undefined) return null;
+  resolve(ctx): ResolveResult {
+    const best = readyAbility(ctx, 'heal');
+    const target = best?.primary;
+    if (best === null || target === undefined) {
+      // A hurt ally is in sight (the rule's condition held) but the healing can't be paid for: say so in the trace.
+      const why = best === null ? blockedReason(ctx, 'heal') : null;
+      return why === null ? null : { skipped: `no healing now: ${why}` };
+    }
     return {
-      request: { id: 'aid', target: target.id, power: 'mend' },
+      request: castOf(best),
       detail: `mending ${nameOf(target)}`,
       goal: { x: target.pos.x, y: target.pos.y },
     };
@@ -255,17 +272,17 @@ export const ACT_BOLSTER_ALLY = defineRuleAction({
   name: 'Bolster ally',
   description:
     'Spur on an ally in sight and within reach who is fighting an enemy and isn’t already spurred. Only creatures ' +
-    'that can bolster can do this.',
+    'with a bolstering ability can do this, and only while it is ready.',
   parse: noParams,
-  resolve({ state, actor }): Resolved | null {
-    const { bolster } = rolePowers(actor);
-    if (bolster === undefined) return null;
-    const target = visibleAllies(state, actor).find(
-      (a) => distance(a.pos, actor.pos) <= bolster.range && !hasStatus(a, bolster.status) && adjacentEnemies(state, a).length > 0,
-    );
-    if (target === undefined) return null;
+  resolve(ctx): ResolveResult {
+    const best = readyAbility(ctx, 'buff');
+    const target = best?.primary;
+    if (best === null || target === undefined) {
+      const why = best === null ? blockedReason(ctx, 'buff') : null;
+      return why === null ? null : { skipped: `no bolstering now: ${why}` };
+    }
     return {
-      request: { id: 'aid', target: target.id, power: 'bolster' },
+      request: castOf(best),
       detail: `spurring on ${nameOf(target)}`,
       goal: { x: target.pos.x, y: target.pos.y },
     };
@@ -290,8 +307,7 @@ export const ACT_HANG_BACK = defineRuleAction({
     const { state, actor } = ctx;
     const enemy = visibleEnemies(state, actor)[0];
     if (enemy === undefined) return null;
-    const powers = rolePowers(actor);
-    const reach = Math.min(powers.mend?.range ?? 3, powers.bolster?.range ?? 3);
+    const reach = Math.min(reachOfTag(actor, 'heal', 3), reachOfTag(actor, 'buff', 3));
     const front = visibleAllies(state, actor).sort((a, b) => distance(a.pos, enemy.pos) - distance(b.pos, enemy.pos) || a.id - b.id)[0];
     // An adventurer (a Healer, ETH-193) only hangs back behind an ally that is nearer the enemy, never
     // when alone, in a melee of its own or running; then it plays as normal.
@@ -319,8 +335,8 @@ export const ACT_HANG_BACK = defineRuleAction({
 function castersInRange(state: RunState, actor: ActorEntity): ActorEntity[] {
   return visibleEnemies(state, actor).filter((e) => {
     if (silencingStatus(e) !== null) return false;
-    const { bolt } = rolePowers(e);
-    return bolt !== undefined && distance(e.pos, actor.pos) <= bolt.range;
+    const range = boltRange(e);
+    return range !== undefined && distance(e.pos, actor.pos) <= range;
   });
 }
 

@@ -5,7 +5,7 @@
  * (a single wait rule) unless the test is about the party's answer to a caster.
  */
 import { describe, expect, it } from 'vitest';
-import { MONSTERS, monsterRules, MONSTER_ROLES, ROLE_INFO, ROLE_RULES } from '../../src/content';
+import { ABILITIES, MONSTERS, monsterRules, MONSTER_ROLES, ROLE_INFO, ROLE_RULES } from '../../src/content';
 import { checkGame, checkInvariants, createRun, getEntity, moveEntity, spawnMonster, step, validateAction } from '../../src/sim';
 import type { ActorEntity, Entity, RunState, SimEvent } from '../../src/sim';
 
@@ -107,18 +107,19 @@ describe('caster', () => {
     const toad = spawnMonster(state, 'monster.mire_toad', 'd1', { x: 8, y: 1 }) as ActorEntity;
     runUntil(state, 60, () => intent(toad) === 'act.cast_bolt');
     expect(intent(toad)).toBe('act.cast_bolt');
-    expect(dist(hero, toad)).toBe(MONSTERS.get('monster.mire_toad').bolt?.range);
+    expect(dist(hero, toad)).toBe(ABILITIES.get('ability.m_bog_slime').range);
   });
 
   it('only casters may bolt, and only at an enemy in range', () => {
     const { state, hero } = setup(withHero(ROOM, { x: 2, y: 3 }));
     const rat = spawnMonster(state, 'monster.gloam_rat', 'd1', { x: 4, y: 3 }) as ActorEntity;
     const toad = spawnMonster(state, 'monster.mire_toad', 'd1', { x: 8, y: 3 }) as ActorEntity;
-    expect(validateAction(state, rat, { id: 'bolt', target: hero.id })).toMatch(/ranged attack/);
-    expect(validateAction(state, toad, { id: 'bolt', target: hero.id })).toMatch(/out of sight or range/);
-    expect(validateAction(state, toad, { id: 'bolt', target: rat.id })).toMatch(/no enemy/);
+    const bolt = { id: 'cast', ability: 'ability.m_bog_slime' } as const;
+    expect(validateAction(state, rat, { ...bolt, target: hero.id })).toMatch(/doesn.t have/);
+    expect(validateAction(state, toad, { ...bolt, target: hero.id })).toMatch(/no enemy there in reach/);
+    expect(validateAction(state, toad, { ...bolt, target: rat.id })).toMatch(/no enemy there in reach/);
     moveEntity(state, toad.id, 'd1', { x: 6, y: 3 });
-    expect(validateAction(state, toad, { id: 'bolt', target: hero.id })).toBeNull();
+    expect(validateAction(state, toad, { ...bolt, target: hero.id })).toBeNull();
   });
 
   it('the party rushes a caster that has it in range', () => {
@@ -138,8 +139,8 @@ describe('support', () => {
     const tender = spawnMonster(state, 'monster.moss_tender', 'd1', { x: 9, y: 5 }) as ActorEntity;
     // Monsters don't recover on their own, so only mending raises the mossling's HP.
     const all = runUntil(state, 20, () => kin.actor.hp > 1);
-    expect(ofType(all, 'aided')).toContainEqual(expect.objectContaining({ actor: tender.id, target: kin.id, power: 'mend' }));
-    expect(ofType(all, 'healed').some((e) => e.actor === kin.id && e.source === 'monster.moss_tender')).toBe(true);
+    expect(ofType(all, 'abilityUsed')).toContainEqual(expect.objectContaining({ actor: tender.id, targets: [kin.id], ability: 'ability.m_moss_pack' }));
+    expect(ofType(all, 'healed').some((e) => e.actor === kin.id && e.source === 'ability.m_moss_pack')).toBe(true);
     expect(kin.actor.hp).toBeGreaterThan(1);
   });
 
@@ -149,7 +150,7 @@ describe('support', () => {
     const tender = spawnMonster(state, 'monster.moss_tender', 'd1', { x: 5, y: 3 }) as ActorEntity;
     const events = runUntil(state, 20, () => intent(tender) === 'act.bolster_ally');
     expect(intent(tender)).toBe('act.bolster_ally');
-    expect(ofType(events, 'aided')).toContainEqual(expect.objectContaining({ actor: tender.id, target: kin.id, power: 'bolster' }));
+    expect(ofType(events, 'abilityUsed')).toContainEqual(expect.objectContaining({ actor: tender.id, targets: [kin.id], ability: 'ability.m_moss_croak' }));
     expect(kin.stats?.statuses.map((s) => s.status)).toContain('status.emboldened');
     // With nobody left to help, it keeps its distance instead of joining the fight.
     kin.actor.hp = MONSTERS.get('monster.mossling').stats.hp;
@@ -162,10 +163,11 @@ describe('support', () => {
     const { state, hero } = setup(withHero(ROOM, { x: 1, y: 1 }));
     const kin = spawnMonster(state, 'monster.mossling', 'd1', { x: 5, y: 3 }) as ActorEntity;
     const tender = spawnMonster(state, 'monster.moss_tender', 'd1', { x: 6, y: 3 }) as ActorEntity;
-    expect(validateAction(state, kin, { id: 'aid', target: tender.id, power: 'mend' })).toMatch(/Only creatures/);
-    expect(validateAction(state, tender, { id: 'aid', target: hero.id, power: 'bolster' })).toMatch(/no ally/);
-    expect(validateAction(state, tender, { id: 'aid', target: kin.id, power: 'mend' })).toMatch(/isn’t hurt/);
-    expect(validateAction(state, tender, { id: 'aid', target: kin.id, power: 'bolster' })).toBeNull();
+    const mend = { id: 'cast', ability: 'ability.m_moss_pack' } as const;
+    const croak = { id: 'cast', ability: 'ability.m_moss_croak' } as const;
+    expect(validateAction(state, kin, { ...mend, target: tender.id })).toMatch(/doesn.t have/);
+    expect(validateAction(state, tender, { ...croak, target: hero.id })).toMatch(/no ally there in reach/);
+    expect(validateAction(state, tender, { ...croak, target: kin.id })).toBeNull();
   });
 });
 

@@ -27,7 +27,7 @@ import {
   monsterThreat,
   newItem,
   planToText,
-  rolePowers,
+  boltOf,
   serialize,
   shownName,
   snapshot,
@@ -64,9 +64,11 @@ describe('template content', () => {
     }
   });
 
-  it('rejects a caster template without a bolt and a template without a name part', () => {
+  it('rejects a caster template without a ranged ability and a template without a name part', () => {
     const base = { id: 'template.bad', name: 'Bad', description: 'Bad.', tags: [], threatMul: 1, lootTier: 0, weight: 1 };
-    expect(MONSTER_TEMPLATE_KIND.schema.safeParse({ ...base, prefix: 'Bad', role: 'caster' }).success).toBe(false);
+    const caster = { ...base, prefix: 'Bad', role: 'caster' } as const;
+    expect(MONSTER_TEMPLATE_KIND.check?.([caster])).toEqual([expect.stringContaining('a caster needs an ability tagged damage and ranged')]);
+    expect(MONSTER_TEMPLATE_KIND.check?.([{ ...caster, abilities: ['ability.m_sour_hex'] }])).toEqual([]);
     expect(MONSTER_TEMPLATE_KIND.schema.safeParse(base).success).toBe(false);
     expect(MONSTER_TEMPLATE_KIND.schema.safeParse({ ...base, prefix: 'Bad' }).success).toBe(true);
   });
@@ -114,7 +116,8 @@ describe('a templated monster', () => {
     const { state } = setup();
     const gnawer = spawnMonster(state, 'monster.bone_gnawer', 'd1', { x: 8, y: 2 }, { templates: ['template.hexspitting'] });
     expect(gnawer.ai?.rules.map((r) => r.action.id)).toEqual(CASTER_RULES.map((r) => r.action.id));
-    expect(rolePowers(gnawer).bolt).toEqual({ range: 4, name: 'sour hex' });
+    expect(boltOf(gnawer)?.id).toBe('ability.m_sour_hex');
+    expect(boltOf(gnawer)?.range).toBe(4);
   });
 
   it('refuses a malformed overlay', () => {

@@ -184,6 +184,7 @@ function FoesZonesStripContent() {
                           <ExplainCard id={actor.def} heading />
                           <div>
                             HP: {actor.hp}/{actor.maxHp}
+                            {actor.maxMp !== undefined && <> · MP: {actor.mp}/{actor.maxMp}</>}
                             {dist !== null && <> · {dist} {dist === 1 ? 'tile' : 'tiles'} away</>}
                           </div>
                           {statuses.length > 0 && (

@@ -1,5 +1,5 @@
 /** Codex view of class abilities (ETH-037): what one does, whom it aims at, what it costs and when the AI uses it. */
-import { ABILITIES, abilityTagsText, ITEMS, scaleText, usedWhenText } from '../../../content';
+import { ABILITIES, abilityTagsText, ITEMS, MONSTER_TEMPLATES, MONSTERS, scaleText, usedWhenText } from '../../../content';
 import type { AbilityDef, AbilityEffect } from '../../../content';
 import { defineCodexRenderer } from '../types';
 import { effectText } from './status';
@@ -42,14 +42,23 @@ function strikeText(strike: NonNullable<AbilityDef['strike']>): string {
     ...(strike.accuracy === undefined || strike.accuracy === 0 ? [] : [`${signed(strike.accuracy)} accuracy`]),
     ...(strike.damage === undefined || strike.damage === 0 ? [] : [`${signed(strike.damage)} damage`]),
   ];
-  return `A ${strike.weapon} attack with your weapon${changes.length === 0 ? '' : `, ${changes.join(', ')}`}`;
+  const how = strike.weapon === 'natural' ? 'A ranged attack with its own accuracy and damage' : `A ${strike.weapon} attack with your weapon`;
+  return `${how}${changes.length === 0 ? '' : `, ${changes.join(', ')}`}`;
+}
+
+/** The monsters and templates that have the ability (ETH-228). */
+function usersOf(id: string): string[] {
+  return [
+    ...MONSTERS.all().filter((m) => m.abilities?.includes(id) === true).map((m) => m.name),
+    ...MONSTER_TEMPLATES.all().filter((t) => t.abilities?.includes(id) === true).map((t) => `${t.prefix ?? t.suffix ?? t.name} monsters`),
+  ];
 }
 
 function costText(def: AbilityDef): string {
   const parts: string[] = [];
   if (def.mp !== undefined && def.mp > 0) parts.push(`${def.mp} MP`);
   if (def.reagent !== undefined) parts.push(`1 ${ITEMS.has(def.reagent) ? ITEMS.get(def.reagent).name : def.reagent}`);
-  parts.push(`${def.cooldown}-turn cooldown`);
+  parts.push(def.cooldown === 0 ? 'no cooldown' : `${def.cooldown}-turn cooldown`);
   return parts.join(', ');
 }
 
@@ -81,6 +90,7 @@ export default defineCodexRenderer({
     ...(def.effects.length === 0 ? [] : [{ label: 'Effects', value: def.effects.map(entryText).join('; '), hint: 'In the order they happen.', key: true }]),
     ...(def.intercept === undefined ? [] : [{ label: 'Saves', value: `Leaves ${def.trigger === 'selfWouldFall' ? 'the holder' : 'the ally'} at ${def.intercept.leaveAt} HP`, hint: 'The blow is cut down so they stay on their feet.' }]),
     ...(def.oncePerFloor === true ? [{ label: 'Limit', value: 'Once on each floor', hint: 'On top of the cooldown, it works once per floor.' }] : []),
+    ...(usersOf(def.id).length === 0 ? [] : [{ label: 'Used by', value: usersOf(def.id).join(', '), hint: 'The monsters and monster variants that have this ability.' }]),
     ...(def.trigger === undefined ? [{ label: 'Used when', value: usedWhenText(def.useWhen), hint: 'The conditions the AI checks before using it on its own.' }] : []),
   ],
 });

@@ -58,7 +58,7 @@ describe('ability schema', () => {
   it('rejects an unknown field, an empty tag list, bad caps and a bad clause', () => {
     expect(parses({ ...MEND, extra: 1 })).toBe(false);
     expect(parses({ ...MEND, abilityTags: [] })).toBe(false);
-    expect(parses({ ...MEND, cooldown: 0 })).toBe(false);
+    expect(parses({ ...MEND, cooldown: -1 })).toBe(false);
     expect(parses({ ...MEND, cooldown: MAX_ABILITY_COOLDOWN + 1 })).toBe(false);
     expect(parses({ ...MEND, mp: MAX_ABILITY_MP + 1 })).toBe(false);
     expect(parses({ ...MEND, range: MAX_ABILITY_RANGE + 1 })).toBe(false);

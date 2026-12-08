@@ -2,7 +2,7 @@
  * Monster templates (ETH-117): named changes layered on any monster when it spawns, so "a stronger
  * or stranger version of this monster" needs no new `MonsterDef`. *Venomous*, *Swift*: each is a
  * name prefix, stat changes, a bundle (traits: triggers, extra modifiers), optionally a new role
- * and powers, and how much more dangerous and better-rewarded it makes the monster.
+ * and abilities, and how much more dangerous and better-rewarded it makes the monster.
  *
  * In the sim a monster carries the ids of its templates in its overlay (`MonsterOverlay`,
  * `src/sim/combat/overlay.ts`). Stat changes go through the `combat.overlay` stat provider and the
@@ -12,12 +12,13 @@
 import { z } from 'zod';
 import { Registry } from '../core';
 import type { Def } from '../core';
+import { ABILITIES } from './abilities';
 import { bundleRefs, bundleSchema } from './bundles';
 import type { Bundle } from './bundles';
 import type { ContentKind, ContentRef } from './kind';
-import { bolsterSchema, boltSchema, MONSTER_ROLES, MONSTERS, mendSchema } from './monsters';
-import type { MonsterDef, MonsterPowers, MonsterRole, RoleOverride } from './monsters';
-import { defShape, nonNegativeInt, positiveInt } from './schema';
+import { MONSTER_ROLES, MONSTERS, roleAbilityProblems } from './monsters';
+import type { MonsterDef, MonsterRole, RoleOverride } from './monsters';
+import { defShape, idSchema, nonNegativeInt, positiveInt } from './schema';
 
 /** At most this many templates on one monster (default approved by Nate). */
 export const MAX_TEMPLATES = 2;
@@ -43,10 +44,10 @@ export interface MonsterTemplateDef extends Def, RoleOverride {
   readonly stats?: StatChanges;
   /** Traits: modifiers and triggers active on the monster while it lives. */
   readonly bundle?: Bundle;
-  /** A new way to fight (`ROLE_RULES`). A caster needs a bolt, a support mend or bolster, in `powers`. */
+  /** A new way to fight (`ROLE_RULES`). A caster needs a ranged damage ability, a support a heal or buff one, in `abilities`. */
   readonly role?: MonsterRole;
-  /** Powers added or replaced (`bolt`, `mend`, `bolster`). */
-  readonly powers?: MonsterPowers;
+  /** Ability ids (`ability.m_*`) added to the monster's own (ETH-228). Give MP through `stats.add.mp`. */
+  readonly abilities?: readonly string[];
   /** Multiplies the monster's threat, which weighs Trophies and kill XP. */
   readonly threatMul: number;
   /** The loot tier it raises the monster to (0 = the plain table). The highest of a monster's tiers counts. */
@@ -78,26 +79,43 @@ export const MONSTER_TEMPLATE_KIND: ContentKind<MonsterTemplateDef> = {
       stats: statChangesSchema.optional(),
       bundle: bundleSchema.optional(),
       role: z.enum(MONSTER_ROLES).optional(),
-      powers: z.strictObject({ bolt: boltSchema.optional(), mend: mendSchema.optional(), bolster: bolsterSchema.optional() }).optional(),
+      abilities: z.array(idSchema('ability')).min(1, 'leave it out for none').optional(),
       threatMul: z.number().positive('must be above 0').max(20),
       lootTier: nonNegativeInt.max(MAX_LOOT_TIER),
       weight: positiveInt,
       glyphTint: z.string().regex(/^#[0-9a-f]{6}$/, 'must be a lowercase #rrggbb color').optional(),
       families: z.array(z.string().min(1)).min(1, 'leave it out to fit every monster').optional(),
     })
-    .refine((def) => def.prefix !== undefined || def.suffix !== undefined, { message: 'needs a prefix or a suffix', path: ['prefix'] })
-    .refine((def) => def.role !== 'caster' || def.powers?.bolt !== undefined, { message: 'a caster template needs powers.bolt', path: ['powers'] })
-    .refine((def) => def.role !== 'support' || def.powers?.mend !== undefined || def.powers?.bolster !== undefined, {
-      message: 'a support template needs powers.mend or powers.bolster',
-      path: ['powers'],
-    }),
+    .refine((def) => def.prefix !== undefined || def.suffix !== undefined, { message: 'needs a prefix or a suffix', path: ['prefix'] }),
   refs: (def) => [
     ...Object.keys(def.stats?.add ?? {}).map((id): ContentRef => ({ path: `stats.add.${id}`, kind: 'stat', id })),
     ...Object.keys(def.stats?.mul ?? {}).map((id): ContentRef => ({ path: `stats.mul.${id}`, kind: 'stat', id })),
     ...(def.bundle === undefined ? [] : bundleRefs('bundle', def.bundle)),
-    ...(def.powers?.bolster === undefined ? [] : [{ path: 'powers.bolster.status', kind: 'status', id: def.powers.bolster.status }]),
+    ...(def.abilities ?? []).map((id, i): ContentRef => ({ path: `abilities[${i}]`, kind: 'ability', id })),
   ],
+  check: (defs) => defs.flatMap((d) => [...(d.role === undefined ? [] : roleAbilityProblems(d.role, d.abilities ?? [])), ...templateCostProblems(d)].map((p) => `template "${d.id}": ${p}`)),
 };
+
+/**
+ * Cost rules for the abilities a template adds (ETH-228): a heal must cost MP or have a cooldown,
+ * and an ability that costs MP needs every monster the template fits to have the MP for it (the
+ * def's pool plus the template's own `stats.add.mp`).
+ */
+export function templateCostProblems(t: MonsterTemplateDef): string[] {
+  const problems: string[] = [];
+  for (const id of t.abilities ?? []) {
+    if (!ABILITIES.has(id)) continue;
+    const a = ABILITIES.get(id);
+    const cost = a.mp ?? 0;
+    if (a.abilityTags.includes('heal') && cost === 0 && a.cooldown === 0) problems.push(`${id} heals for free: monster healing must cost MP or have a cooldown`);
+    if (cost === 0) continue;
+    for (const m of MONSTERS.all()) {
+      const pool = (m.stats.mp ?? 0) + (t.stats?.add?.mp ?? 0);
+      if (templateFits(t, m) && pool < cost) problems.push(`${id} costs ${cost} MP but it fits ${m.id}, which would have a pool of ${pool}`);
+    }
+  }
+  return problems;
+}
 
 /** Registers a def of this kind and returns it. Its shape is checked by `validateContent`. */
 export function defineMonsterTemplate(def: MonsterTemplateDef): MonsterTemplateDef {
@@ -207,7 +225,7 @@ export const TEMPLATE_HEXSPITTING = defineMonsterTemplate({
   tags: ['trait'],
   prefix: 'Hexspitting',
   role: 'caster',
-  powers: { bolt: { range: 4, name: 'sour hex' } },
+  abilities: ['ability.m_sour_hex'],
   threatMul: 1.5,
   lootTier: 1,
   weight: 2,

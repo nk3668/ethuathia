@@ -46,7 +46,7 @@ describe('clause and preference sweeps', () => {
   });
 
   it('every preference is known to the ranking: candidates build for each', () => {
-    const prefs: Record<AbilityPreference, true> = { lowestHp: true, caster: true, hitsAlly: true, strongest: true, nearest: true, engaged: true };
+    const prefs: Record<AbilityPreference, true> = { lowestHp: true, caster: true, hitsAlly: true, strongest: true, nearest: true, engaged: true, earliest: true };
     expect(Object.keys(prefs).sort()).toEqual([...ABILITY_PREFERENCES].sort());
     for (const def of ABILITIES.all()) for (const p of def.prefer ?? []) expect(ABILITY_PREFERENCES).toContain(p);
   });
