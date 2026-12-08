@@ -20,7 +20,7 @@ export type TargetingSource =
   | { kind: 'throw'; packIndex: number; itemDef: string; itemName: string }
   | { kind: 'shoot'; weaponDef: string; weaponName: string };
 
-export type TargetMode = 'enemy' | 'ally' | 'tile' | 'areaSelf';
+export type TargetMode = 'enemy' | 'ally' | 'fallenAlly' | 'tile' | 'areaSelf';
 
 export interface TargetingState {
   actor: EntityId;
@@ -54,6 +54,8 @@ export interface CursorEvaluation {
   valid: boolean;
   reason?: string;
   targetActor?: ActorView;
+  /** The fallen party member a `fallenAlly` cursor is on (a body is not an actor on the floor view). */
+  targetBody?: PartyMemberView;
   affected: ActorView[];
   warnings: string[];
   areaTiles: Pos[];

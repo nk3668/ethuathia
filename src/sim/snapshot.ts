@@ -237,7 +237,7 @@ function memberView(state: RunState, id: EntityId): PartyMemberView[] {
     tactics: e.ai?.tactics === undefined ? null : clonePlain(e.ai.tactics),
     abilities: abilitiesOf(e).map((def) => {
       const res = resolveAbility(state, e as ActorEntity, def);
-      const blocker = castBlocker(e as ActorEntity, def, res);
+      const blocker = castBlocker(e as ActorEntity, def, res, state);
       return {
         id: def.id,
         cooldown: cooldownLeft(e, def.id),

@@ -65,6 +65,8 @@ function TargetingBanner({ targeting }: { targeting: TargetingState }) {
   let summaryLine: string;
   if (!evalRes.valid) {
     summaryLine = evalRes.reason ?? 'Invalid target';
+  } else if (evalRes.targetBody !== undefined) {
+    summaryLine = `Target: ${evalRes.targetBody.name} (fallen)`;
   } else if (evalRes.targetActor !== undefined) {
     const base = `Target: ${evalRes.targetActor.name} (${evalRes.targetActor.hp}/${evalRes.targetActor.maxHp} HP)`;
     summaryLine = evalRes.affected.length > 1 ? `${base} · Affects ${evalRes.affected.length}: ${affectedNames}` : base;

@@ -110,6 +110,17 @@ function candidateAllies(
     );
 }
 
+/**
+ * Fallen party members on this floor within ange of ctor whose tile is in ctor's sight,
+ * nearest first: the bodies a `fallenAlly` ability may name (the sim's `validTargets`).
+ */
+export function fallenBodiesIn(snap: Snapshot, actor: PartyMemberView, range: number, sight: Set<number>): PartyMemberView[] {
+  const { width } = snap.floor;
+  return snap.party
+    .filter((m) => !m.alive && m.id !== actor.id && m.floor === snap.floor.id && distance(m.pos, actor.pos) <= range && sight.has(m.pos.y * width + m.pos.x))
+    .sort((a, b) => distance(a.pos, actor.pos) - distance(b.pos, actor.pos) || a.id - b.id);
+}
+
 /** The ability a cast source names, if any. */
 export function abilityDefOf(source: TargetingSource): AbilityDef | undefined {
   return source.kind === 'cast' && ABILITIES.has(source.abilityId) ? ABILITIES.get(source.abilityId) : undefined;
@@ -129,6 +140,8 @@ export function validTargetsFor(snap: Snapshot, targeting: TargetingState): Pos[
         x: a.pos.x,
         y: a.pos.y,
       }));
+    case 'fallenAlly':
+      return fallenBodiesIn(snap, member, targeting.range, sight).map((m) => ({ x: m.pos.x, y: m.pos.y }));
     case 'tile':
       return reachableTiles(snap, targeting);
     case 'areaSelf':
@@ -149,6 +162,10 @@ export function initialCursor(snap: Snapshot, targeting: Omit<TargetingState, 'c
   }
   if (targeting.mode === 'ally') {
     const first = candidateAllies(snap, member, targeting.range, sight, def?.notSelf === true)[0];
+    return first ? { x: first.pos.x, y: first.pos.y } : { x: member.pos.x, y: member.pos.y };
+  }
+  if (targeting.mode === 'fallenAlly') {
+    const first = fallenBodiesIn(snap, member, targeting.range, sight)[0];
     return first ? { x: first.pos.x, y: first.pos.y } : { x: member.pos.x, y: member.pos.y };
   }
   if (targeting.mode === 'tile' && def !== undefined) {

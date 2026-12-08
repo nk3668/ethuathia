@@ -9,12 +9,12 @@ import type { Effect, ZoneTickEffect } from '../../content';
 import { distance, POINT_BLANK_PENALTY, zoneAffectsOf } from '../../sim';
 import type { ActionRequest, ActorView, PartyMemberView, Snapshot } from '../../sim';
 import type { AreaTone, CursorEvaluation, TargetingSource, TargetingState } from './targeting';
-import { abilityDefOf, actorSightSet, areaTilesAt, inBounds, openFloorBlocker } from './targetSight';
+import { abilityDefOf, actorSightSet, areaTilesAt, fallenBodiesIn, inBounds, openFloorBlocker } from './targetSight';
 
 function areaToneFor(targeting: TargetingState): AreaTone {
   const def = abilityDefOf(targeting.source);
   if (def === undefined) return 'harmful';
-  if (targeting.mode === 'ally' || targeting.mode === 'areaSelf' && def.target === 'alliesAround') return 'helpful';
+  if (targeting.mode === 'ally' || targeting.mode === 'fallenAlly' || (targeting.mode === 'areaSelf' && def.target === 'alliesAround')) return 'helpful';
   if (targeting.mode === 'tile') {
     const affects = zoneAffectsOf(def);
     return affects === 'allies' ? 'helpful' : affects === 'both' ? 'mixed' : 'harmful';
@@ -177,6 +177,20 @@ export function evaluateCursor(snap: Snapshot, targeting: TargetingState, cursor
         ability: (targeting.source as Extract<TargetingSource, { kind: 'cast' }>).abilityId,
         pos: { x: cursor.x, y: cursor.y },
       },
+    };
+  }
+
+  if (targeting.mode === 'fallenAlly') {
+    const body = fallenBodiesIn(snap, member, targeting.range, sight).find((m) => m.pos.x === cursor.x && m.pos.y === cursor.y);
+    if (body === undefined) return { ...emptyFail('No fallen ally on this tile'), areaTiles };
+    return {
+      valid: true,
+      targetBody: body,
+      affected: [],
+      warnings: [],
+      areaTiles,
+      areaTone,
+      request: { id: 'cast', ability: (targeting.source as Extract<TargetingSource, { kind: 'cast' }>).abilityId, target: body.id },
     };
   }
 

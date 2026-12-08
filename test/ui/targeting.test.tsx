@@ -19,6 +19,7 @@ import {
 } from '../../src/sim';
 import type { ActorEntity, Command } from '../../src/sim';
 import { castProblem } from '../../src/sim/abilities/cast';
+import { dropPartyMember, scene } from '../sim/resurrectionScene';
 import type { CastRequest } from '../../src/sim/abilities/cast';
 import { evaluateCursor } from '../../src/ui/input/targetEval';
 import { areaTilesAt } from '../../src/ui/input/targetSight';
@@ -557,5 +558,63 @@ describe('UI targeting & possessed actions (ETH-206)', () => {
     expect(screen.getByText('Controls')).toBeTruthy();
     expect(screen.getByText('Shift+1 – Shift+9')).toBeTruthy();
     expect(screen.getByText('Aim and shoot wielded ranged weapon')).toBeTruthy();
+  });
+});
+
+describe('Call Back (fallenAlly) in the possessed picker (ETH-206, ETH-173)', () => {
+  /** A possessed Lorekeeper with the capstone, her Vanguard friend fallen next to her, and the store's send recorded. */
+  function setup(opts: { reagents: number; body?: boolean }) {
+    const { state, lore, van } = scene({ reagents: opts.reagents });
+    if (opts.body !== false) dropPartyMember(state, van);
+    else van.pos = { x: 8, y: 2 };
+    lore.actor.mp = 99;
+    lore.ai = { ...(lore.ai as NonNullable<ActorEntity['ai']>), possessed: true };
+    perceiveParty(state);
+    useUiStore.getState().select(lore.id);
+    useSimStore.getState().receiveSnapshot(snapshot(state));
+    const sent: Command[] = [];
+    const realSend = useSimStore.getState().send;
+    useSimStore.setState({ send: (command: Command) => void sent.push(command) });
+    render(<AppShell />);
+    const slot = (snapshot(state).party[0]?.abilities.filter((a) => !a.triggered) ?? []).findIndex((a) => a.id === 'ability.call_back');
+    return { state, lore, van, sent, slot, restore: () => useSimStore.setState({ send: realSend }) };
+  }
+
+  it('Shift+n marks the body, Enter sends the cast the sim accepts', () => {
+    const { state, lore, van, sent, slot, restore } = setup({ reagents: 1 });
+    try {
+      expect(slot).toBeGreaterThanOrEqual(0);
+      key('Digit' + String(slot + 1), true);
+      expect(useUiStore.getState().targeting).toMatchObject({ mode: 'fallenAlly', range: 1, cursor: van.pos });
+      expect(screen.getByRole('status', { name: 'Targeting' }).textContent).toContain('Bram (fallen)');
+      key('Enter');
+      const action = { id: 'cast', ability: 'ability.call_back', target: van.id };
+      expect(sent).toEqual([{ type: 'playerAction', actor: lore.id, action }]);
+      expect(castProblem(state, lore, action as CastRequest)).toBeNull();
+      expect(useUiStore.getState().targeting).toBeNull();
+    } finally {
+      restore();
+    }
+  });
+
+  it('says why when no body is in reach, and when there is no Calling salt', () => {
+    const far = setup({ reagents: 1, body: false });
+    try {
+      key('Digit' + String(far.slot + 1), true);
+      expect(useUiStore.getState().targeting).toBeNull();
+      expect(useUiStore.getState().actionNotice).toBe('No fallen ally within 1 tile to call back');
+    } finally {
+      far.restore();
+      cleanup();
+    }
+    const dry = setup({ reagents: 0 });
+    try {
+      key('Digit' + String(dry.slot + 1), true);
+      expect(useUiStore.getState().targeting).toBeNull();
+      expect(useUiStore.getState().actionNotice).toBe('Call Back needs Calling salt');
+      expect(dry.sent).toHaveLength(0);
+    } finally {
+      dry.restore();
+    }
   });
 });
