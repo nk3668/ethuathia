@@ -180,6 +180,8 @@ export function AutoPauseQuickMenu({ narrow = false }: { narrow?: boolean }) {
   const screen = useRunStore((s) => s.screen);
   const autoPause = useUiStore((s) => s.autoPause);
   const setAutoPause = useUiStore((s) => s.setAutoPause);
+  const enabled = useUiStore((s) => s.autoPauseEnabled);
+  const setEnabled = useUiStore((s) => s.setAutoPauseEnabled);
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -209,14 +211,17 @@ export function AutoPauseQuickMenu({ narrow = false }: { narrow?: boolean }) {
 
   if (screen !== 'run') return null;
 
-  const armedCount = autoPause.length;
+  const kindCount = autoPause.length;
+  const armedCount = enabled ? kindCount : 0;
 
   return (
     <div ref={rootRef} className={styles.autoPauseWrap}>
       <Tooltip
         placement="bottom"
         content={
-          armedCount === 0
+          !enabled
+            ? 'Auto-pause off: the run will not pause by itself. Your chosen triggers are kept. Click to turn it back on. (A display preference, not logged.)'
+            : armedCount === 0
             ? 'Configure auto-pause highlight triggers without leaving your current tab.'
             : `${armedCount} auto-pause ${armedCount === 1 ? 'trigger' : 'triggers'} armed. Click to edit.`
         }
@@ -229,7 +234,7 @@ export function AutoPauseQuickMenu({ narrow = false }: { narrow?: boolean }) {
           aria-expanded={open}
           aria-controls={open ? popoverId : undefined}
           aria-haspopup="dialog"
-          aria-label={`Auto-pause triggers${armedCount > 0 ? ` (${armedCount} active)` : ''}`}
+          aria-label={enabled ? `Auto-pause triggers${armedCount > 0 ? ` (${armedCount} active)` : ''}` : 'Auto-pause off'}
           onClick={() => setOpen((v) => !v)}
         >
           <svg
@@ -248,15 +253,21 @@ export function AutoPauseQuickMenu({ narrow = false }: { narrow?: boolean }) {
             <path d="M6.5 12.5a1.5 1.5 0 0 0 3 0" />
           </svg>
           {!narrow && <span>Auto</span>}
+          {!enabled && <span className={styles.countBadge}>off</span>}
           {armedCount > 0 && <span className={styles.countBadge}>({armedCount})</span>}
         </Button>
       </Tooltip>
 
       {open && (
         <div id={popoverId} role="dialog" aria-label="Auto-pause triggers" className={styles.popover}>
+          <label className={styles.checkItem}>
+            <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.currentTarget.checked)} />
+            <span>Auto-pause</span>
+          </label>
+          {!enabled && <p className={styles.empty}>Off: your triggers are kept but inactive.</p>}
           <div className={styles.popoverHead}>
             <span className={styles.popoverTitle}>Auto-pause on</span>
-            {armedCount > 0 && (
+            {kindCount > 0 && (
               <button
                 type="button"
                 className={styles.clearButton}
@@ -271,7 +282,7 @@ export function AutoPauseQuickMenu({ narrow = false }: { narrow?: boolean }) {
           {HIGHLIGHT_KINDS.length === 0 ? (
             <p className={styles.empty}>No highlight triggers available.</p>
           ) : (
-            <ul className={styles.checkList}>
+            <ul className={styles.checkList} style={enabled ? undefined : { opacity: 0.5 }}>
               {HIGHLIGHT_KINDS.map((kind) => (
                 <li key={kind.id}>
                   <label className={styles.checkItem} title={kind.description}>

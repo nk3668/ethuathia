@@ -86,6 +86,7 @@ function resetUi() {
     logFilter: 'all',
     mapFocus: null,
     autoPause: [],
+    autoPauseEnabled: true,
     autoPaused: null,
   });
 }
@@ -170,6 +171,35 @@ describe('auto-pause', () => {
     unwatch();
   });
 
+  it('is on by default and, once switched off, ignores highlights but keeps the chosen kinds', () => {
+    expect(useUiStore.getState().autoPauseEnabled).toBe(true);
+    useUiStore.getState().setAutoPause('stuck', true);
+    useUiStore.getState().setAutoPauseEnabled(false);
+    expect(useUiStore.getState().autoPause).toEqual(['stuck']);
+    const unwatch = watchAutoPause();
+    useSimStore.getState().receiveEvents([stuck(1)]);
+    expect(useSimStore.getState().speed).toBe(1);
+    expect(useUiStore.getState().autoPaused).toBeNull();
+    useUiStore.getState().setAutoPauseEnabled(true);
+    useSimStore.getState().receiveEvents([stuck(2)]);
+    expect(useSimStore.getState().speed).toBe(0);
+    unwatch();
+  });
+
+  it('remembers the master switch and ignores a non-boolean value', async () => {
+    useUiStore.getState().setAutoPauseEnabled(false);
+    expect(JSON.parse(localStorage.getItem(UI_STORAGE_KEY) ?? '{}').state.autoPauseEnabled).toBe(false);
+    resetUi();
+    expect(useUiStore.getState().autoPauseEnabled).toBe(true);
+    localStorage.setItem(UI_STORAGE_KEY, JSON.stringify({ version: 1, state: { autoPauseEnabled: false } }));
+    await useUiStore.persist.rehydrate();
+    expect(useUiStore.getState().autoPauseEnabled).toBe(false);
+    localStorage.setItem(UI_STORAGE_KEY, JSON.stringify({ version: 1, state: { autoPauseEnabled: 'no' } }));
+    resetUi();
+    await useUiStore.persist.rehydrate();
+    expect(useUiStore.getState().autoPauseEnabled).toBe(true);
+  });
+
   it('remembers the choices between sessions', async () => {
     useUiStore.getState().setAutoPause('stuck', true);
     useUiStore.getState().setAutoPause('stuck', true);
@@ -225,7 +255,9 @@ describe('highlights in the shell', () => {
     const side = within(screen.getByRole('region', { name: 'Side panel' }));
     await user.click(side.getByRole('tab', { name: 'Options' }));
     const group = side.getByRole('group', { name: 'Auto-pause' });
-    const boxes = within(group).getAllByRole('checkbox');
+    // The first checkbox is the master switch (ETH-224); the rest are the kinds.
+    const [master, ...boxes] = within(group).getAllByRole('checkbox');
+    expect((master as HTMLInputElement).checked).toBe(true);
     expect(boxes).toHaveLength(HIGHLIGHT_KINDS.length);
     expect(boxes.every((b) => !(b as HTMLInputElement).checked)).toBe(true);
     await user.click(within(group).getByRole('checkbox', { name: /An adventurer gets stuck/ }));

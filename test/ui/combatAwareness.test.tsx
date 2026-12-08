@@ -76,6 +76,7 @@ function resetStores() {
     logActor: null,
     mapFocus: null,
     autoPause: [],
+    autoPauseEnabled: true,
     autoPaused: null,
     targeting: null,
     palette: null,
@@ -385,6 +386,16 @@ describe('Party Card Combat Readouts & Options Toggle (ETH-223)', () => {
     rerender(<PartyColumn compact />);
     expect(screen.getByText('Low HP')).toBeTruthy();
     expect(screen.getByRole('meter', { name: "Mira's HP" }).closest('[data-low-hp]')?.getAttribute('data-low-hp')).toBe('true');
+  });
+
+  it('toggles the auto-pause master switch from OptionsPanel and says the kinds are inactive', () => {
+    render(<OptionsPanel />);
+    const master = screen.getByRole('checkbox', { name: /^Auto-pause/ }) as HTMLInputElement;
+    expect(master.checked).toBe(true);
+    expect(screen.queryByText(/kept but inactive/)).toBeNull();
+    fireEvent.click(master);
+    expect(useUiStore.getState().autoPauseEnabled).toBe(false);
+    expect(screen.getByText(/kept but inactive/)).toBeTruthy();
   });
 
   it('toggles mapVfx from OptionsPanel', () => {
