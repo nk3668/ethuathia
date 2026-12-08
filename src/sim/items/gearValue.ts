@@ -9,7 +9,7 @@
  * A. A stat with no weight (speed, sight, ...) or a multiplier that differs makes the pair unweighable,
  * and the item stays held back for the player to decide.
  */
-import { BASE_GEAR_WEIGHTS, TACTICS, WEIGHED_STATS } from '../../content';
+import { BASE_GEAR_WEIGHTS, TACTICS, WEIGHED_STATS, weighedStatLabel } from '../../content';
 import type { GearWeights, WeighedStat } from '../../content';
 import type { Entity } from '../state';
 
@@ -63,8 +63,9 @@ export function weighTotals(ta: ReadonlyMap<string, number>, tb: ReadonlyMap<str
     const neutral = key.startsWith('mul:') ? 1 : 0;
     const delta = (ta.get(key) ?? neutral) - (tb.get(key) ?? neutral);
     if (Math.abs(delta) <= 1e-9) continue;
+    // Only an `add:` change to a weighed stat can be weighed; a multiplier or any other op makes the pair unweighable.
     const stat = key.slice(4);
-    if (key.startsWith('mul:') || !(WEIGHED_STATS as readonly string[]).includes(stat)) return null;
+    if (!key.startsWith('add:') || !(WEIGHED_STATS as readonly string[]).includes(stat)) return null;
     parts.push({ stat: stat as WeighedStat, delta, value: delta * weights[stat as WeighedStat] });
   }
   parts.sort((x, y) => WEIGHED_STATS.indexOf(x.stat) - WEIGHED_STATS.indexOf(y.stat));
@@ -83,6 +84,6 @@ function num(n: number, plus: boolean): string {
 /** "Riveted mail (Tank weights): armor +2 (8), evasion -1 (-1), net +7": the trace line for a weighed pick. */
 export function weighingText(name: string, w: GearWeighing): string {
   const head = `${name.charAt(0).toUpperCase()}${name.slice(1)}${w.role === undefined ? '' : ` (${w.role} weights)`}`;
-  const parts = w.parts.map((p) => `${p.stat} ${num(p.delta, true)} (${num(p.value, false)})`);
+  const parts = w.parts.map((p) => `${weighedStatLabel(p.stat)} ${num(p.delta, true)} (${num(p.value, false)})`);
   return `${head}: ${parts.join(', ')}, net ${num(w.net, true)}`;
 }

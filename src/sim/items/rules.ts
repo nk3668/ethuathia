@@ -404,7 +404,7 @@ export const ACT_EQUIP_UPGRADE = defineRuleAction({
     const where = gearSlotsCount(up.item) > 1 ? ` (${EQUIP_SLOT_INFO[up.slot].label.toLowerCase()})` : '';
     return { request: { id: 'equip', index: up.index, slot: up.slot }, detail: `equipping ${what}${where}${instead}${risk}` };
   },
-  describe: ({ swaps }) => (swaps ? 'equip clear upgrades' : 'equip clear upgrades (not a change of weapon kind)'),
+  describe: ({ swaps }) => (swaps ? 'equip gear that weighs better' : 'equip gear that weighs better (not a change of weapon kind)'),
 });
 
 /** Read a known Scroll of Uncursing to break curses on worn gear (ETH-044). */

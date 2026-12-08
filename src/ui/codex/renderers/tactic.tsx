@@ -3,7 +3,7 @@
  * (ETH-196) lists them with their tooltips and the Library (ETH-163) decides how a locked one is
  * discovered. `Explain` still reads these entries, so every option has its text wherever it shows.
  */
-import { bonusText, classOnlyNames, favoredNames, TACTICS, talentsGranting } from '../../../content';
+import { bonusText, classOnlyNames, favoredNames, gearWeightsText, TACTICS, talentsGranting } from '../../../content';
 import type { TacticAxis, TacticDef } from '../../../content';
 import { defineCodexRenderer } from '../types';
 
@@ -31,6 +31,7 @@ export default defineCodexRenderer({
     return [
       { label: 'Kind', value: AXIS_LABEL[tactic.axis], hint: 'Which choice this option is on: a party stance or formation, or one adventurer’s role, range, focus or habit.', key: true },
       ...(takenBy === '' ? [] : [{ label: 'Taken by', value: takenBy, hint: 'A class-only option can only be picked by an adventurer of that class; a talent-gated one by an adventurer who holds that talent.', key: true }]),
+      ...(tactic.gearWeights === undefined ? [] : [{ label: 'Gear weights', value: gearWeightsText(tactic.gearWeights), hint: 'How this role weighs a tradeoff when it picks gear (evasion points per point of the stat); stats not listed keep the usual weight.', key: true }]),
       ...(good.length === 0 ? [] : [{ label: 'Good fit for', value: good.join('; '), hint: 'Anyone may take it, but an adventurer of this class gets the small bonus while it is picked.', key: true }]),
     ];
   },

@@ -46,7 +46,12 @@ export function gearWeightProblems(weights: GearWeights | undefined): string[] {
   return problems;
 }
 
+/** A weighed stat's name in words: lowercase, but HP and MP as the game writes them. */
+export function weighedStatLabel(stat: WeighedStat): string {
+  return stat === 'hp' || stat === 'mp' ? stat.toUpperCase() : stat;
+}
+
 /** "armor 4, HP 0.3": a role's override in words, for its tooltip. */
 export function gearWeightsText(weights: GearWeights): string {
-  return WEIGHED_STATS.filter((s) => weights[s] !== undefined).map((s) => `${s} ${weights[s]}`).join(', ');
+  return WEIGHED_STATS.filter((s) => weights[s] !== undefined).map((s) => `${weighedStatLabel(s)} ${weights[s]}`).join(', ');
 }

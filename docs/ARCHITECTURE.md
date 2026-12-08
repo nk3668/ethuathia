@@ -1024,7 +1024,8 @@ Content in `src/content/items.ts`, sim in `src/sim/items/equipment.ts` and `acti
   `track.cursedGear` counts the turns a living party member wore cursed gear for the run summary.
   The Wits roll on pickup happens once per item instance (`prop.identify_tried`, `stacks: 'ignore'`,
   cleared when the item is identified).
-  Tradeoffs are left to player rules or possession. `modifierText`, `gearStatsText(state,
+  Tradeoffs (ETH-211) are weighed by `gearBeats` with per-stat weights (`gearWeights.ts`, the Role's override
+  included), and the unidentified gate's gain uses the same weighed net. `modifierText`, `gearStatsText(state,
   wearer, item)` and `bundleStatsText(bundles)` (the Codex, on a def's bundle) word stats.
 - **Snapshot / UI:** `InventoryView.equipped: WornView[]` (`{ slot, def, name, weight, value }`); the
   party card lists worn gear above the pack. The item Codex renderer adds `Worn` (slot · type) and

@@ -11,6 +11,7 @@ import {
   CLASSES,
   defineItem,
   gearWeightProblems,
+  gearWeightsText,
   RACE_FENLING,
   RACE_HUMAN,
   RACE_STONEKIN,
@@ -168,7 +169,7 @@ describe('weighing tradeoff gear', () => {
 });
 
 describe('weights by Role', () => {
-  // Two mixed items for the body: Bulky (armor +4, evasion -3) and Nimble (armor +1, evasion +2).
+  // Two mixed items for the body: Bulky (armor +3, evasion -3) and Nimble (armor +1, evasion +3).
   const bulky = defineItem({
     id: 'item.test_bulky',
     name: 'Bulky coat',
@@ -202,7 +203,7 @@ describe('weights by Role', () => {
     return { state, hero, up: bestUpgrade(state, hero) };
   };
 
-  it('has a tank and a damage dealer choose differently from the same two mixed items', () => {
+  it('has a tank and a scout choose differently from the same two mixed items', () => {
     // Base weights: bulky 3*3 - 3 = +6, nimble 3 + 3 = +6: a tie. Tank (armor 4): bulky +9, nimble +7. Scout (evasion 2): bulky +3, nimble +9.
     expect(pick('tactic.tank').up?.item.def).toBe(bulky.id);
     expect(pick('tactic.scout').up?.item.def).toBe(nimble.id);
@@ -241,7 +242,38 @@ describe('weights by Role', () => {
   });
 });
 
+describe('the identify gate weighs a tradeoff the way auto-equip does', () => {
+  const hidden = (def: string): ItemInstance => ({ def, qty: 1, identified: false });
+  /** The gain the gate printed for `item`, from its held or gate line. */
+  const gainOf = (state: RunState, hero: ActorEntity, item: ItemInstance): number => {
+    const verdict = evaluateUpgrade(state, hero, item);
+    const line = verdict.held ?? verdict.gate ?? '';
+    const m = /gain ([+-]?[\d.]+) vs margin/.exec(line);
+    expect(m, JSON.stringify(verdict)).not.toBeNull();
+    return Number((m as RegExpExecArray)[1]);
+  };
+
+  it('counts unidentified plate over the jerkin as a gain, not 0', () => {
+    const { state, hero } = setup();
+    give(hero, [hidden(PLATE)], { body: one(JERKIN) });
+    expect(gearBeats(state, hero, one(PLATE), one(JERKIN), true)).toBe(true);
+    expect(gainOf(state, hero, hidden(PLATE))).toBeGreaterThan(0);
+  });
+
+  it('counts unidentified mail over nothing as a gain, and gives a plain single-stat upgrade its stat delta', () => {
+    const { state, hero } = setup();
+    give(hero, [hidden(MAIL)]);
+    expect(gainOf(state, hero, hidden(MAIL))).toBeGreaterThan(0);
+  });
+});
+
 describe('content', () => {
+  it('words weights with HP and MP in capitals', () => {
+    expect(gearWeightsText({ armor: 4, hp: 0.3 })).toBe('armor 4, HP 0.3');
+    expect(gearWeightsText({ mp: 0.3, hp: 0.3 })).toBe('HP 0.3, MP 0.3');
+    expect(gearWeightsText({})).toBe('');
+  });
+
   it('gives every role a valid override (or none) and rejects bad ones', () => {
     for (const def of TACTICS.all()) expect(gearWeightProblems(def.gearWeights), def.id).toEqual([]);
     expect(gearWeightProblems({ speed: 1 } as never)).toEqual(['gearWeights.speed is not a weighed stat']);

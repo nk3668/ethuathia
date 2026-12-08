@@ -30,14 +30,14 @@
  * scaling depends on the wielder, `compareGear` weighs a sword higher for a deft wielder than for
  * a strong one.
  */
-import { baseEnchantmentFor, EQUIP_SLOT_INFO, EQUIP_SLOTS, gearFamily, gearSlots, hasEffectKind, isRangedWeapon, isTwoHanded, ITEM_SCROLL_OF_IDENTIFY, TACTICS } from '../../content';
-import type { Bundle, EquipSlot, Modifier } from '../../content';
+import { baseEnchantmentFor, EQUIP_SLOT_INFO, EQUIP_SLOTS, gearFamily, gearSlots, hasEffectKind, isRangedWeapon, isTwoHanded, ITEM_SCROLL_OF_IDENTIFY, TACTICS, WEIGHED_STATS } from '../../content';
+import type { Bundle, EquipSlot, Modifier, WeighedStat } from '../../content';
 import type { Entity, RunState } from '../state';
 import { scaleModifier } from '../stats/getStat';
 import type { BundleSource } from '../stats/types';
 import { isStatId, STAT_INFO } from '../stats/statIds';
 import { isCursed, isKnownCursed } from './enchant';
-import { GEAR_VALUE_EPSILON, weighingText, weighTotals } from './gearValue';
+import { GEAR_VALUE_EPSILON, gearWeightsFor, weighingText, weighTotals } from './gearValue';
 import type { GearWeighing } from './gearValue';
 import { isInstanceTypeKnown, isItemIdentified } from './identify';
 import { itemDef } from './instance';
@@ -331,9 +331,12 @@ function canIdentifyFirst(state: RunState, entity: Entity): boolean {
 }
 
 /**
- * Total change in known `add` stats from swapping `worn` for `item`, in enhancement points of the def's
+ * Total change in known stats from swapping `worn` for `item`, in enhancement points of the def's
  * base enchantment (one point is what one level of it adds), so a gain of +2 Damage on a weapon is 2 points.
- * Only stats the party can see count; a better item only gains, so the changes just add up.
+ * Only stats the party can see count. When the pair can be weighed (ETH-211) the change is the weighed
+ * net (the same weights `gearBeats` uses for this wearer, their Role's included) over what one point of
+ * the base stat is worth, so a tradeoff is judged the way auto-equip judges it; a single-stat change gives
+ * the plain stat delta. Otherwise (an unweighed stat, or the base stat is not a weighed one) the raw `add` deltas just add up.
  */
 function knownGainPoints(state: RunState, entity: Entity, item: ItemInstance, worn: ItemInstance | null): number {
   const mod = baseEnchantmentFor(itemDef(item))?.bundle.modifiers?.[0];
@@ -341,6 +344,10 @@ function knownGainPoints(state: RunState, entity: Entity, item: ItemInstance, wo
   const now = statTotals(state, entity, worn, true);
   const next = statTotals(state, entity, item, true);
   if (now === null || next === null) return 0;
+  const weighed = weighTotals(next, now, entity);
+  if (weighed !== null && (WEIGHED_STATS as readonly string[]).includes(mod.stat)) {
+    return weighed.net / (Math.abs(mod.value) * gearWeightsFor(entity).weights[mod.stat as WeighedStat]);
+  }
   let sum = 0;
   for (const key of new Set([...now.keys(), ...next.keys()])) {
     if (key.startsWith('add:')) sum += (next.get(key) ?? 0) - (now.get(key) ?? 0);
@@ -519,8 +526,8 @@ export function bestWieldSwap(state: RunState, entity: Entity): GearUpgrade | nu
 }
 
 /**
- * The clear upgrade to put on next: a pack item that is `better` (`compareGear`) than what is
- * worn where it would go (`upgradeSlot`). Slots are checked in `EQUIP_SLOTS` order; within a
+ * The upgrade to put on next: a pack item that `gearBeats` what is worn where it would go
+ * (`upgradeSlot`): better in every stat, or a tradeoff whose weighed net is above zero (ETH-211). Slots are checked in `EQUIP_SLOTS` order; within a
  * slot the candidate no other candidate beats, the earliest in the pack on a tie. `null` if there
  * is none. Taking one never makes the item it replaced (or any other) an upgrade again, so the AI
  * never swaps back and forth. With `swaps: false` a swap of weapon kind for the Range pick's sake
