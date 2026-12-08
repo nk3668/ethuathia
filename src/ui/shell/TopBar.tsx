@@ -201,8 +201,9 @@ function Possession() {
           <strong>Possessing {member.name}</strong>
           <br />
           {member.waiting ? 'The run waits for your command.' : 'Carrying out your command.'} Move or attack with WASD (Q/E/Z/C
-          diagonals), the arrows or the numpad; G picks up, &gt; and &lt; take the stairs, F drinks from a fountain underfoot,
-          V consumes a nearby corpse, . or X waits. Gear and items are in the pack on the party card.
+          diagonals), the arrows or the numpad; Shift+1–9 or M casts abilities, R shoots, T throws, G picks up, &gt; and &lt; take
+          the stairs, F drinks from a fountain underfoot, V consumes a nearby corpse, . or X waits. Gear and items are in the pack on
+          the party card. Press ? for all keys.
           <br />
           Click to release {member.name} to the AI.
           {keys.hint && (

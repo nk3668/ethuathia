@@ -214,6 +214,7 @@ export type { Clock, HostMessage, HostRequest, HostUpdate, SimHost, Speed, Unsub
 export { adventurerActor, createRun, FIRST_FLOOR_TYPE } from './createRun';
 export { deserialize, serialize, stateHash } from './serialize';
 export { snapshot } from './snapshot';
+export { zoneAffectsOf } from './abilities/targets';
 export { checkFloorParams, checkGame, validateGame } from './validate';
 export type { AbilityView, ActorView, FeatureView, FloorView, PartyMemberView, Snapshot, ViewOptions } from './snapshot';
 export { DEFS, RNG_STREAMS, STATE_VERSION, Terrain, TERRAIN_IDS } from './state';
