@@ -14,75 +14,63 @@
 import type { Pos } from '../../core';
 import { ABILITIES, FEATURE_CORPSE, FEATURE_GROUND_ZONE, ITEMS, MONSTERS } from '../../content';
 import type { ZoneAffects } from '../../content';
-import type { ActionRecord } from '../actions';
 import type { CommandRecord } from '../commands';
-import { isStep } from '../coreActions';
 import type { SimDomain, SnapshotCtx, TurnCtx } from '../domain';
-import { actorsAt, getFloor } from '../entities';
-import { registerInvariant } from '../invariants';
+import { getFloor } from '../entities';
 import { defineChronicleKind, momentAt } from '../run/chronicle';
 import type { ChronicleRules } from '../run/chronicle';
 import { fieldOfView, partyVisible, sightRadius } from '../perception';
 import type { ActorEntity, EntityId, Faction, FloorId, RunConfig, RunState } from '../state';
-import { runEffect } from '../stats/effects';
-import { applyStatus, silencingStatus } from '../stats/statuses';
 import { statValue } from '../stats/getStat';
-import { STAT_IDS } from '../stats/statIds';
 import type { EffectHandler } from '../stats/types';
 import {
-  CONSUME_CORPSE_ACTION,
   CORPSE_RULE_ACTIONS,
-  corpseInvariantProblems,
   decayCorpses,
   noticeCorpses,
 } from './corpses';
-import type { ConsumeCorpseRequest, CorpseRecord, CorpseView } from './corpses';
-import { actorName, reapDead } from './death';
+import type { CorpseRecord, CorpseView } from './corpses';
+import { reapDead } from './death';
 import type { DroppedLoot } from './death';
-import { CAST_ACTION } from '../abilities/cast';
-import type { CastRequest } from '../abilities/cast';
-import { ABILITY_RULE_ACTIONS } from '../abilities/ai';
+import { ABILITY_CONDITIONS, ABILITY_RULE_ACTIONS } from '../abilities/ai';
 import { EFFECT_CUT_COOLDOWNS, EFFECT_RESTORE_MP } from '../abilities/mpEffects';
 import { EFFECT_PUSH_BACK } from '../abilities/pushBack';
+import { EFFECT_REVIVE } from '../abilities/reviveEffects';
 import { regenMp, tickCooldowns } from '../abilities/regen';
 import { interceptFall } from '../abilities/triggers';
 import '../abilities/state';
-import { POINT_BLANK_PENALTY, strike, TRIGGER_HIT, TRIGGER_STRUCK } from './strike';
-import { SHOOT_ACTION, SHOOT_CONDITIONS, SHOOT_RULE_ACTIONS, wieldedRanged } from './shoot';
-import type { ShootRequest } from './shoot';
-import { THROW_ACTION } from './throw';
-import type { ThrowRequest } from './throw';
-import { FLEE_ACTION } from './flee';
-import type { FleeRequest } from './flee';
+import { TRIGGER_HIT, TRIGGER_STRUCK } from './strike';
+import { SHOOT_CONDITIONS, SHOOT_RULE_ACTIONS } from './shoot';
 import {
   GROUP_CONDITIONS,
   GROUP_RULE_ACTIONS,
-  groupInvariantProblems,
-  patrolInvariantProblems,
   updateMonsterTurnState,
 } from './groupAi';
 import { GEN_MONSTERS } from './monsters';
 import type { MonsterPart } from './monsters';
 import { CHRONICLE_OOD_SIGHTED } from './ood';
 import { RISK_PLAN_HOOK } from './risk';
-import { namesOf, overlayProblems, PROVIDER_OVERLAY, SOURCE_MONSTER_INNATE, SOURCE_TEMPLATES, templateMetKey, templatesField } from './overlay';
+import { namesOf, PROVIDER_OVERLAY, SOURCE_MONSTER_INNATE, SOURCE_TEMPLATES, templateMetKey, templatesField } from './overlay';
 import type { ShownName } from './overlay';
-import { boltable, canSee, isAlly, rolePowers, ROLE_CONDITIONS, ROLE_RULE_ACTIONS } from './roles';
+import { ROLE_CONDITIONS, ROLE_RULE_ACTIONS } from './roles';
 import { TACTIC_ROLE_CONDITIONS, TACTIC_ROLE_RULE_ACTIONS } from './tacticRoles';
 import { HABIT_CONDITIONS, HABIT_RULE_ACTIONS } from './habitRules';
 import { CONTROL_CONDITIONS, CONTROL_RULE_ACTIONS } from './controlRules';
-import { adjacentEnemies, COMBAT_CONDITIONS, COMBAT_RULE_ACTIONS, distance, hpPercent, isHostile } from './rules';
+import { adjacentEnemies, COMBAT_CONDITIONS, COMBAT_RULE_ACTIONS, distance } from './rules';
 import { ESCAPE_CONDITIONS } from './escape';
 import { RECOVER_CONDITIONS, RECOVER_RULE_ACTIONS } from './recover';
 import { STATUS_AI_CONDITIONS, STATUS_AI_RULE_ACTIONS } from './statusAi';
 import {
   EFFECT_CREATE_ZONE,
   tickGroundZones,
-  zoneInvariantProblems,
   zonesSnapshot,
 } from './zones';
 import type { GroundZoneRecord, GroundZoneView, ZoneDisposition } from './zones';
 import { penalizeHarmfulZones, ZONE_CONDITIONS, ZONE_RULE_ACTIONS } from './zoneAi';
+import { COMBAT_ACTIONS } from './actions';
+import type { AidPower, CombatRequest } from './actions';
+import './invariants';
+
+export * from './actions';
 
 export * from './corpses';
 export * from './death';
@@ -285,31 +273,6 @@ export type CombatEvent =
       visible?: false;
     };
 
-/** Strike the creature one step away in `dir`. */
-export interface AttackRequest {
-  id: 'attack';
-  dir: Pos;
-}
-
-/** Attack an enemy from a distance with the actor's bolt power (casters, ETH-040). */
-export interface BoltRequest {
-  id: 'bolt';
-  target: EntityId;
-}
-
-/** A support power: `mend` heals an ally, `bolster` spurs one on. */
-export type AidPower = 'mend' | 'bolster';
-
-/** Use a support power on an ally (supports, ETH-040). */
-export interface AidRequest {
-  id: 'aid';
-  target: EntityId;
-  power: AidPower;
-}
-
-/** The action requests this domain defines. */
-export type CombatRequest = AttackRequest | BoltRequest | AidRequest | FleeRequest | ThrowRequest | ShootRequest | CastRequest | ConsumeCorpseRequest;
-
 /** The commands this domain accepts. */
 export type CombatCommand = never;
 
@@ -350,119 +313,6 @@ export interface CombatTypes {
   command: CombatCommand;
   state: CombatState;
   snapshot: CombatSnapshot;
-}
-
-// ---------------------------------------------------------------------------------------------
-// Attack resolution
-
-function targetAt(state: RunState, actor: ActorEntity, dir: Pos): ActorEntity | undefined {
-  const pos = { x: actor.pos.x + dir.x, y: actor.pos.y + dir.y };
-  const floor = getFloor(state, actor.floor);
-  if (pos.x < 0 || pos.y < 0 || pos.x >= floor.terrain.width || pos.y >= floor.terrain.height) return undefined;
-  return actorsAt(state, actor.floor, pos).find((e): e is ActorEntity => e.actor !== undefined && e.actor.hp > 0 && isHostile(actor, e));
-}
-
-export const COMBAT_ACTIONS: ActionRecord<CombatRequest> = {
-  attack: {
-    id: 'attack',
-    name: 'Attack',
-    description:
-      'Strike an enemy on a neighboring tile, diagonals included. The chance to hit is 70% plus 5% for each point ' +
-      'of accuracy over the target’s evasion (5% to 95%). A blow that lands does 1 to 3 plus the damage stat, ' +
-      'less the target’s armor, but always at least 1. At 0 HP the target dies.',
-    tags: [],
-    cost: 100,
-    parse: (raw) =>
-      isStep(raw.dir) ? { id: 'attack', dir: { x: raw.dir.x, y: raw.dir.y } } : 'The direction must be one step: x and y each -1, 0 or 1, not both 0',
-    validate: ({ state, actor }, { dir }) => (targetAt(state, actor, dir) === undefined ? 'There is no enemy there' : null),
-    execute: ({ state, actor, emit }, { dir }) => {
-      const target = targetAt(state, actor, dir);
-      if (target === undefined) return;
-      // A ranged weapon in hand is never swung (ETH-208): an adjacent foe gets a point-blank shot.
-      const weapon = wieldedRanged(actor);
-      if (weapon === null) strike(state, actor, target, emit);
-      else strike(state, actor, target, emit, { ranged: true, weapon: weapon.def, accuracyPenalty: POINT_BLANK_PENALTY });
-    },
-  },
-  bolt: {
-    id: 'bolt',
-    name: 'Bolt',
-    description:
-      'Attack an enemy in sight from a distance, up to the attacker’s bolt range. Hits and damage are worked out ' +
-      'as for a blow; creatures in between don’t block it. Only creatures with a ranged attack (casters) can do this.',
-    tags: [],
-    cost: 100,
-    parse: (raw) => (isEntityId(raw.target) ? { id: 'bolt', target: raw.target } : 'The target must be an entity id'),
-    validate: ({ state, actor }, { target }) => {
-      if (silencingStatus(actor) !== null) return 'Silenced: cannot use powers';
-      const { bolt } = rolePowers(actor);
-      if (bolt === undefined) return 'Only creatures with a ranged attack can do that';
-      const t = state.entities[target];
-      if (t === undefined || !boltable(actor, t)) return 'There is no enemy to bolt there';
-      if (distance(t.pos, actor.pos) > bolt.range || !canSee(state, actor, t)) return 'That enemy is out of sight or range';
-      return null;
-    },
-    execute: ({ state, actor, emit }, { target }) => {
-      const t = state.entities[target];
-      if (t?.actor !== undefined) strike(state, actor, t as ActorEntity, emit, { ranged: true });
-    },
-  },
-  aid: {
-    id: 'aid',
-    name: 'Aid',
-    description:
-      'Use a support power on an ally in sight and within reach: mend heals them, bolster spurs them on with a ' +
-      'status. Only creatures with that power (supports) can do this.',
-    tags: [],
-    cost: 100,
-    parse: (raw) => {
-      if (!isEntityId(raw.target)) return 'The target must be an entity id';
-      return raw.power === 'mend' || raw.power === 'bolster'
-        ? { id: 'aid', target: raw.target, power: raw.power }
-        : 'The power must be "mend" or "bolster"';
-    },
-    validate: ({ state, actor }, { target, power }) => {
-      if (silencingStatus(actor) !== null) return 'Silenced: cannot use powers';
-      const powers = rolePowers(actor);
-      const reach = power === 'mend' ? powers.mend?.range : powers.bolster?.range;
-      if (reach === undefined) return `Only creatures that can ${power} can do that`;
-      const t = state.entities[target];
-      if (t === undefined || !isAlly(actor, t)) return 'There is no ally there';
-      if (distance(t.pos, actor.pos) > reach || !canSee(state, actor, t)) return 'That ally is out of sight or reach';
-      if (power === 'mend' && hpPercent(state, t as ActorEntity) >= 100) return 'That ally isn’t hurt';
-      return null;
-    },
-    execute: ({ state, actor, emit }, { target, power }) => {
-      const t = state.entities[target];
-      if (t === undefined) return;
-      emit({
-        type: 'aided',
-        actor: actor.id,
-        actorDef: actor.def,
-        target: t.id,
-        targetDef: t.def,
-        power,
-        floor: t.floor,
-        pos: { x: t.pos.x, y: t.pos.y },
-        ...namesOf(actor, t),
-      });
-      const { mend, bolster } = rolePowers(actor);
-      if (power === 'mend' && mend !== undefined) {
-        runEffect({ state, emit, self: actor.id, other: t.id, source: actor.def, potency: 1 }, { kind: 'heal', amount: mend.amount, to: 'other' });
-      } else if (power === 'bolster' && bolster !== undefined) {
-        applyStatus(state, t, bolster.status, bolster.turns, emit, 1, true, actor);
-      }
-    },
-  },
-  flee: FLEE_ACTION,
-  throw: THROW_ACTION,
-  shoot: SHOOT_ACTION,
-  cast: CAST_ACTION,
-  consumeCorpse: CONSUME_CORPSE_ACTION,
-};
-
-function isEntityId(value: unknown): value is EntityId {
-  return typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
 }
 
 export const COMBAT_COMMANDS: CommandRecord<CombatCommand> = {};
@@ -560,56 +410,6 @@ function noticeMonsters(state: RunState, viewer: ActorEntity, emit: TurnCtx['emi
   }
 }
 
-// ---------------------------------------------------------------------------------------------
-// Invariants (docs/ARCHITECTURE.md §11.1)
-
-/**
- * Dead monsters are gone: no actor outside the party stays in the run at 0 HP between steps.
- * (Fallen party members stay, at 0 HP, for the run domain.)
- */
-registerInvariant('combat.noDead', (state) =>
-  Object.values(state.entities)
-    .filter((e) => e.actor !== undefined && e.actor.hp <= 0 && !state.party.includes(e.id))
-    .map((e) => `actor ${e.id} (${actorName(e)}) is at ${e.actor?.hp} HP but still in the run`),
-);
-
-/** Monsters are monster-faction actors of a known def with a monster part, and only they have one. */
-registerInvariant('combat.monsters', (state) => {
-  const problems: string[] = [];
-  for (const e of Object.values(state.entities)) {
-    const isMonster = MONSTERS.has(e.def);
-    if (isMonster && (e.actor?.faction !== 'monster' || e.monster === undefined || e.ai === undefined || e.stats === undefined)) {
-      problems.push(`monster ${e.id} (${e.def}) is missing its actor, monster, ai or stats part`);
-    }
-    if (!isMonster && e.monster !== undefined) problems.push(`entity ${e.id} (${e.def}) has a monster part but is not a monster`);
-  }
-  return problems;
-});
-
-/**
- * Overlays are well formed (ETH-117): at most `MAX_TEMPLATES` known templates that fit the def,
- * known stats with finite changes, known bundles, a sane threat and loot tier, valid carried
- * items, and every stat of the monster finite.
- */
-registerInvariant('combat.overlay', (state) => {
-  const problems: string[] = [];
-  for (const e of Object.values(state.entities)) {
-    const overlay = e.monster?.overlay;
-    if (overlay === undefined) continue;
-    for (const p of overlayProblems(overlay, e.def)) problems.push(`monster ${e.id} (${e.def}) ${p}`);
-    for (const stat of STAT_IDS) {
-      const value = statValue(state, e, stat);
-      if (!Number.isFinite(value)) problems.push(`monster ${e.id} (${e.def}) has ${stat} ${value}`);
-    }
-  }
-  return problems;
-});
-
-registerInvariant('combat.groups', groupInvariantProblems);
-registerInvariant('combat.patrols', patrolInvariantProblems);
-registerInvariant('combat.corpses', corpseInvariantProblems);
-registerInvariant('combat.zones', zoneInvariantProblems);
-
 /** The share of max HP under which a blow on an adventurer leaves them near death (a highlight, ETH-047). */
 export const NEAR_DEATH_FRACTION = 0.25;
 
@@ -648,6 +448,7 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
     ...CONTROL_CONDITIONS,
     ...STATUS_AI_CONDITIONS,
     ...ZONE_CONDITIONS,
+    ...ABILITY_CONDITIONS,
   ],
   ruleActions: [
     ...COMBAT_RULE_ACTIONS,
@@ -666,7 +467,13 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
   genSteps: [GEN_MONSTERS],
   floorPlanHooks: [RISK_PLAN_HOOK],
   triggers: [TRIGGER_HIT, TRIGGER_STRUCK],
-  effectHandlers: [EFFECT_PUSH_BACK as EffectHandler, EFFECT_CREATE_ZONE as EffectHandler, EFFECT_RESTORE_MP as EffectHandler, EFFECT_CUT_COOLDOWNS as EffectHandler],
+  effectHandlers: [
+    EFFECT_PUSH_BACK as EffectHandler,
+    EFFECT_CREATE_ZONE as EffectHandler,
+    EFFECT_RESTORE_MP as EffectHandler,
+    EFFECT_CUT_COOLDOWNS as EffectHandler,
+    EFFECT_REVIVE as EffectHandler,
+  ],
   damageInterceptors: [interceptFall],
   pathPenalties: [penalizeHarmfulZones],
   statProviders: [PROVIDER_OVERLAY],

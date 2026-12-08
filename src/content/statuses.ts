@@ -62,6 +62,8 @@ export interface StatusDef extends Def {
   readonly then?: { readonly status: string; readonly turns: number };
   /** Status ids that stop this one from being applied while they are active. */
   readonly blockedBy?: readonly string[];
+  /** Cleared automatically when the holder takes stairs to another floor (ETH-173). */
+  readonly clearOnFloorChange?: true;
 }
 
 /** How many instances of a `stack` status can be active when its def doesn't say. */
@@ -87,6 +89,7 @@ export const STATUS_KIND: ContentKind<StatusDef> = {
     behavior: z.enum(['taunt', 'fear']).optional(),
     then: z.strictObject({ status: idSchema('status'), turns: positiveInt }).optional(),
     blockedBy: z.array(idSchema('status')).min(1).optional(),
+    clearOnFloorChange: z.literal(true).optional(),
   }),
   refs: (def) => [
     ...bundleRefs('bundle', def.bundle),

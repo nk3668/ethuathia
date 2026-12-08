@@ -39,12 +39,13 @@ export function interceptDamage(state: RunState, victim: ActorEntity, lost: numb
   return kept;
 }
 
-/** The living actor an effect lands on, or `undefined` if there is none (no `other`, or dead). */
+/** The actor an effect lands on (`revive` requires a fallen actor, all others require a living one), or `undefined`. */
 function targetOf(ctx: EffectCtx, effect: Effect): Entity | undefined {
   const id = (effect.to ?? 'self') === 'self' ? ctx.self : ctx.other;
   if (id === undefined) return undefined;
   const entity = ctx.state.entities[id];
-  return entity?.actor !== undefined && entity.actor.hp > 0 ? entity : undefined;
+  if (entity?.actor === undefined) return undefined;
+  return effect.kind === 'revive' ? (entity.actor.hp <= 0 ? entity : undefined) : entity.actor.hp > 0 ? entity : undefined;
 }
 
 /** Carries out one effect. Effects on a missing or dead target do nothing. */

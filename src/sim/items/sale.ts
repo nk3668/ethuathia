@@ -7,7 +7,7 @@
  *   items worth nothing (quest relics) and gold are not; heirlooms (M7) will be the next exception.
  * - The price is the def's base `value` per item: enchantment and affixes don't change it yet.
  */
-import { ITEM_GOLD, itemValueToTrophies, VALUE_PER_TROPHY } from '../../content';
+import { ITEM_GOLD, ITEMS, itemValueToTrophies, TOWN_SUPPLIES, townSupplyDef, VALUE_PER_TROPHY } from '../../content';
 import type { RunOutcome } from '../run/result';
 import type { RunState } from '../state';
 import { itemDef } from './instance';
@@ -36,17 +36,69 @@ export function tradeBonusOf(state: RunState): number {
   return typeof bonus === 'number' && Number.isFinite(bonus) && bonus > 0 ? bonus : 0;
 }
 
-/** True if `item` is sold for Trophies when the party leaves. The hook for later exceptions (heirlooms, M7). */
+/** True if `item` is sold for Trophies when the party leaves. Kit, gold, worthless items, and reagents are excluded. */
 export function soldOnExit(item: ItemInstance): boolean {
   if (isKitItem(item)) return false;
   const def = itemDef(item);
-  return def.id !== ITEM_GOLD.id && def.value > 0;
+  return def.id !== ITEM_GOLD.id && def.category !== 'reagent' && def.value > 0;
+}
+
+/** Settlement of town-supplied and dungeon-found supplies at run end (ETH-173). */
+export interface SuppliesSettlementRecord {
+  readonly returned: Readonly<Record<string, number>>;
+  readonly banked: Readonly<Record<string, number>>;
+  readonly sold: Readonly<Record<string, number>>;
+  readonly lost: Readonly<Record<string, number>>;
+}
+
+/**
+ * Settles `TOWN_SUPPLIES` items carried by party members at run end (ETH-173):
+ * - On `'wipe'`, every supply in any party member's pack goes into `lost`.
+ * - On `'victory'` or `'retreat'`, fallen (`actor.hp <= 0`) members' supplies go into `lost`;
+ *   living members' kit-marked supplies go into `returned` and non-kit finds split between
+ *   `banked` (up to `supplyRoom` minus `returned`) and overflow `sold` for Trophies.
+ */
+export function settleSupplies(state: RunState, outcome: RunOutcome): SuppliesSettlementRecord | null {
+  const returned: Record<string, number> = {};
+  const foundRaw: Record<string, number> = {};
+  const lost: Record<string, number> = {};
+  for (const id of state.party) {
+    const entity = state.entities[id];
+    if (entity === undefined) continue;
+    const isFallen = outcome === 'wipe' || entity.actor === undefined || entity.actor.hp <= 0;
+    for (const item of inventoryOf(entity)) {
+      if (townSupplyDef(item.def) === undefined) continue;
+      const bucket = isFallen ? lost : isKitItem(item) ? returned : foundRaw;
+      bucket[item.def] = (bucket[item.def] ?? 0) + item.qty;
+    }
+  }
+  const banked: Record<string, number> = {};
+  const sold: Record<string, number> = {};
+  for (const def of TOWN_SUPPLIES) {
+    const room = state.config.supplyRoom?.[def.item] ?? def.maxStock;
+    const ret = returned[def.item] ?? 0;
+    const fnd = foundRaw[def.item] ?? 0;
+    const bank = Math.min(fnd, Math.max(0, room - ret));
+    const overflow = fnd - bank;
+    if (bank > 0) banked[def.item] = bank;
+    if (overflow > 0) sold[def.item] = overflow;
+  }
+  if (
+    Object.keys(returned).length === 0 &&
+    Object.keys(banked).length === 0 &&
+    Object.keys(sold).length === 0 &&
+    Object.keys(lost).length === 0
+  ) {
+    return null;
+  }
+  return { returned, banked, sold, lost };
 }
 
 /**
  * What the party's items come to. `outcome` decides whose: the living members' on a victory or a
  * retreat (the fallen's items are lost with them), everyone's on a wipe, where it is the amount
- * lost and `trophies` is `0`. The Trophies are rounded down once, over the whole sum.
+ * lost and `trophies` is `0`. On non-wipe outcomes, dungeon-found supply overflow (`settleSupplies().sold`)
+ * is sold alongside carried gear. The Trophies are rounded down once, over the whole sum.
  */
 export function itemSale(state: RunState, outcome: RunOutcome): ItemSaleRecord {
   const bonus = outcome === 'wipe' ? 0 : tradeBonusOf(state);
@@ -61,6 +113,16 @@ export function itemSale(state: RunState, outcome: RunOutcome): ItemSaleRecord {
       if (!soldOnExit(item)) continue;
       items += item.qty;
       value += itemDef(item).value * item.qty;
+    }
+  }
+  if (outcome !== 'wipe') {
+    const settled = settleSupplies(state, outcome);
+    if (settled !== null) {
+      for (const [itemId, qty] of Object.entries(settled.sold)) {
+        if (qty <= 0 || !ITEMS.has(itemId)) continue;
+        items += qty;
+        value += ITEMS.get(itemId).value * qty;
+      }
     }
   }
   return { items, value, trophies: outcome === 'wipe' ? 0 : itemValueToTrophies(value, VALUE_PER_TROPHY, bonus), rate: VALUE_PER_TROPHY, ...(bonus > 0 ? { bonus } : {}) };
