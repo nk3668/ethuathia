@@ -2,7 +2,7 @@
 epic: town-meta
 title: Town, currencies and upgrades
 status: active
-milestones: [M2, M2.1, M3, M4, M5.1, M6, M7, M8, later]
+milestones: [M2, M2.1, M3, M4, M5.1, M5.5, M6, M7, M8, later]
 ---
 
 ## Goal

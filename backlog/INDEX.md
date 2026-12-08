@@ -50,7 +50,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [behavior-rules](behavior-rules/_epic.md) | Tactics (formerly behavior rules) | active | M2, M3 |
 | [combat-items](combat-items/_epic.md) | Combat, items and statuses | active | M1, M1.6, M4, M5, M5.1, M7, later |
 | [content](content/_epic.md) | Content definitions | active | M0, M7 |
-| [town-meta](town-meta/_epic.md) | Town, currencies and upgrades | active | M2, M2.1, M3, M4, M5.1, M6, M7, M8, later |
+| [town-meta](town-meta/_epic.md) | Town, currencies and upgrades | active | M2, M2.1, M3, M4, M5.1, M5.5, M6, M7, M8, later |
 | [saves-platform](saves-platform/_epic.md) | Saves, desktop packaging and time-away | active | M2, M8 |
 | [risk-omens](risk-omens/_epic.md) | Omens and conducts | active | M2, M2.2, M6 |
 | [lineage](lineage/_epic.md) | Lineage | active | M2, M7, M8 |
@@ -245,6 +245,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-231](bestiary/ETH-231-deep-bestiary.md) | Deep bestiary - families, casters and mini-bosses for the second dungeon's deeper strata (Danger 11 and up) | bestiary | M5.5 | P1 | idea | L |
 | [ETH-232](dungeon-gen/ETH-232-new-floor-types.md) | New floor types for strata themes - caves, flooded halls and more | dungeon-gen | M5.5 | P2 | idea | M |
 | [ETH-233](tools-balance/ETH-233-second-dungeon-balance-pass.md) | Second dungeon balance pass (M5.5 capstone) | tools-balance | M5.5 | P2 | idea | M |
+| [ETH-210](town-meta/ETH-210-guild-hall-tier-three-deeper-dungeon.md) | Guild Hall Tier III and harder tier quests, once a deeper dungeon exists | town-meta | M5.5 | P2 | idea | M |
 | [ETH-137](dungeon-gen/ETH-137-themed-dungeon-drowned-cisterns.md) | "Stratum theme: The Drowned Cisterns (second dungeon)" | dungeon-gen | M5.5 | P3 | idea | M |
 | [ETH-138](dungeon-gen/ETH-138-themed-dungeon-mycelial-warren.md) | "Stratum theme: The Mycelial Warren (second dungeon)" | dungeon-gen | M5.5 | P3 | idea | M |
 | [ETH-139](dungeon-gen/ETH-139-themed-dungeon-ash-kilns.md) | "Stratum theme: The Ash Kilns (second dungeon)" | dungeon-gen | M5.5 | P3 | idea | M |
@@ -298,5 +299,4 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-102](dungeon-gen/ETH-102-rival-guild.md) | A rival guild party in the dungeon | dungeon-gen | later | P3 | idea | M |
 | [ETH-106](combat-items/ETH-106-pets-that-level.md) | Pets that persist and level up | combat-items | later | P3 | idea | M |
 | [ETH-127](town-meta/ETH-127-achievements.md) | Achievements tracked with the objective engine | town-meta | later | P3 | idea | M |
-| [ETH-210](town-meta/ETH-210-guild-hall-tier-three-deeper-dungeon.md) | Guild Hall Tier III and harder tier quests, once a deeper dungeon exists | town-meta | later | P3 | idea | M |
 | [ETH-227](ui-shell/ETH-227-next-unlock-tracker.md) | Next-unlock tracker on the HUD and run summary | ui-shell | later | P3 | idea | S |
