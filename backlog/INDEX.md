@@ -218,7 +218,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-205](characters/ETH-205-class-starting-abilities.md) | Starting abilities for the Vanguard, Outrider, Reaver and Lorekeeper | characters | M4 | P2 | done | M |
 | [ETH-206](characters/ETH-206-ability-bar-possessed-casting.md) | Ability bar on the party card, and casting and throwing while possessed | characters | M4 | P2 | done | M |
 | [ETH-209](combat-items/ETH-209-ground-zones.md) | Ground zones - lasting effects on floor tiles that act on whoever stands in them | combat-items | M4 | P2 | done | M |
-| [ETH-211](combat-items/ETH-211-tradeoff-gear.md) | Tradeoff gear: the AI weighs mail and plate, plate joins the loot, the Vanguard kit gets body armor | combat-items | M4 | P2 | idea | M |
+| [ETH-211](combat-items/ETH-211-tradeoff-gear.md) | Tradeoff gear: the AI weighs mail and plate, plate joins the loot, the Vanguard kit gets body armor | combat-items | M4 | P2 | pending-review | M |
 | [ETH-207](town-meta/ETH-207-guild-hall-tier-three.md) | Guild Hall: Field Instructors, and the Training Grounds placement for ETH-088 | town-meta | M4 | P2 | done | S |
 | [ETH-212](ETH-212-m4-merged-pr-review-fixes.md) | M4 review fixes: ETH-208 ranged weapons, ETH-207 Mastery summary and ETH-037 ability engine | none | M4 | P2 | done | M |
 | [ETH-213](adventurer-ai/ETH-213-hold-range-yields-to-casts.md) | Holding range yields to a ready ability, as hanging back does | adventurer-ai | M4 | P2 | done | S |
