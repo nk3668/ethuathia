@@ -329,6 +329,15 @@ M2 party sweep (`ETH-161`, `4f1dcfd`, 200 seeds per cell, win % / mean highest l
 | Fresh | 18.5 / 6.51 | 29.5 / 7.06 | 41.5 / 7.24 | 45.0 / 7.34 | 2.43× |
 | Progressed | 21.5 / 6.50 | 33.0 / 7.09 | 39.5 / 7.21 | 47.5 / 7.37 | 2.21× |
 
+M4 party sweep (`ETH-146`, `b1c85e5`, 200 seeds per cell, win %). Recorded only; no difficulty numbers changed:
+
+| Preset | Party 1 | Party 2 | Party 3 | Party 4 | Party 4 ÷ solo |
+|---|---|---|---|---|---|
+| Fresh | 49.5 | 69.5 | 76.5 | 70.5 | 1.42× |
+| Progressed | 43.5 | 69.5 | 73.0 | 74.5 | 1.71× |
+
+M4's class abilities and talents roughly doubled solo win rates and pushed every party size above its band. Parties of 3–4 almost never wipe: their non-wins are turn caps (party 4: 29% fresh, 25.5% progressed), stalemates against mended or regenerating brutes in corridors. Mixed parties of three win 99–100% (progressed, 100 seeds). Raising difficulty is left to M5's new foes and the harder second dungeon (`ETH-166`).
+
 Two M2 bands miss and are open questions for Nate: return-trip lethality is 2.6% (fresh solo) and 5.4% (progressed ×3) against the 15–25% target, and progressed ×4 sits at the bottom of the 45–60% band.
 
 ### 9.3 Town pacing
