@@ -12,8 +12,10 @@ import { z } from 'zod';
 import { Registry } from '../core';
 import type { Def } from '../core';
 import { ABILITIES } from './abilities';
-import type { AbilityTag } from './abilityTags';
+import type { AbilityDef } from './abilities';
 import { bundleRefs, bundleSchema } from './bundles';
+import { monsterTagProblems } from './families';
+import { isBlastAbility, isBoltAbility, isHexAbility, isSpurAbility, isWardAbility } from './monsterAbilityKinds';
 import type { Bundle } from './bundles';
 import type { ContentKind, ContentRef } from './kind';
 import { defShape, glyphSchema, idSchema, nonNegativeInt, positiveInt } from './schema';
@@ -111,11 +113,18 @@ export const SKIRMISHER_RULES: readonly MonsterRule[] = [
   ...BRUTE_RULES,
 ];
 
-/** Back away from anyone next to it, bolt whoever is in range, close in only to get in range. */
+/**
+ * Back away from anyone next to it, blast, hex or bolt whoever is in range (a rule is skipped by a
+ * caster with no such ability), hold its distance while its spell recovers (ETH-042), and close
+ * in only to get in range.
+ */
 export const CASTER_RULES: readonly MonsterRule[] = [
   { condition: { id: 'cond.enemy_adjacent' }, action: { id: 'act.fall_back' } },
   { condition: { id: 'cond.enemy_adjacent' }, action: { id: 'act.attack_adjacent' } },
+  { condition: { id: 'cond.enemy_visible' }, action: { id: 'act.blast_area' } },
+  { condition: { id: 'cond.enemy_visible' }, action: { id: 'act.hex_foe' } },
   { condition: { id: 'cond.enemy_visible' }, action: { id: 'act.cast_bolt' } },
+  { condition: { id: 'cond.enemy_visible' }, action: { id: 'act.keep_distance' } },
   ...BRUTE_RULES.slice(1),
 ];
 
@@ -123,6 +132,7 @@ export const CASTER_RULES: readonly MonsterRule[] = [
 export const SUPPORT_RULES: readonly MonsterRule[] = [
   { condition: { id: 'cond.ally_hurt', params: { percent: 75 } }, action: { id: 'act.mend_ally' } },
   { condition: { id: 'cond.enemy_visible' }, action: { id: 'act.bolster_ally' } },
+  { condition: { id: 'cond.enemy_visible' }, action: { id: 'act.ward_ally' } },
   { condition: { id: 'cond.enemy_adjacent' }, action: { id: 'act.fall_back' } },
   { condition: { id: 'cond.enemy_adjacent' }, action: { id: 'act.attack_adjacent' } },
   { condition: { id: 'cond.enemy_visible' }, action: { id: 'act.hang_back' } },
@@ -161,6 +171,8 @@ export interface MonsterDef extends Def {
   readonly stats: MonsterStats;
   /** How it fights (`ROLE_INFO`). Sets its rules unless `rules` is given. */
   readonly role: MonsterRole;
+  /** The family it belongs to (ETH-042, `families.ts`): its Codex group, and a spawn-weight key for ecologies. */
+  readonly family: string;
   /**
    * Checked top to bottom each turn; the first that applies is done. Waits if none does. Leave
    * out to follow the role's rules (`ROLE_RULES`); `monsterRules(def)` gives the ones in force.
@@ -259,9 +271,9 @@ export function monsterAbilityIds(def: MonsterDef, overrides: readonly RoleOverr
   return ids;
 }
 
-/** True if any of the ability ids is a known ability with every one of `tags`. */
-function hasAbilityTagged(ids: readonly string[], tags: readonly AbilityTag[]): boolean {
-  return ids.some((id) => ABILITIES.has(id) && tags.every((t) => ABILITIES.get(id).abilityTags.includes(t)));
+/** True if any of the ability ids is a known ability that `is` accepts. */
+function hasAbilityWhere(ids: readonly string[], is: (a: AbilityDef) => boolean): boolean {
+  return ids.some((id) => ABILITIES.has(id) && is(ABILITIES.get(id)));
 }
 
 /**
@@ -273,7 +285,10 @@ export function monsterCostProblems(def: MonsterDef): string[] {
   for (const id of def.abilities ?? []) {
     if (!ABILITIES.has(id)) continue;
     const a = ABILITIES.get(id);
-    if (a.abilityTags.includes('heal') && (a.mp ?? 0) === 0 && a.cooldown === 0) problems.push(`${id} heals for free: monster healing must cost MP or have a cooldown`);
+    const free = (a.mp ?? 0) === 0 && a.cooldown === 0;
+    if (a.abilityTags.includes('heal') && free) problems.push(`${id} heals for free: monster healing must cost MP or have a cooldown`);
+    if (isBlastAbility(a) && free) problems.push(`${id} blasts for free: a blast must cost MP or have a cooldown`);
+    if (isWardAbility(a) && free) problems.push(`${id} wards for free: a ward must cost MP or have a cooldown`);
     if ((a.mp ?? 0) > 0 && (def.stats.mp ?? 0) < (a.mp ?? 0)) problems.push(`${id} costs ${a.mp} MP but it has a pool of ${def.stats.mp ?? 0}`);
   }
   return problems;
@@ -281,8 +296,11 @@ export function monsterCostProblems(def: MonsterDef): string[] {
 
 /** What the role needs of the abilities, as problem lines (a caster: a ranged attack; a support: a heal or a buff). */
 export function roleAbilityProblems(role: MonsterRole, ids: readonly string[]): string[] {
-  if (role === 'caster' && !hasAbilityTagged(ids, ['damage', 'ranged'])) return ['a caster needs an ability tagged damage and ranged'];
-  if (role === 'support' && !hasAbilityTagged(ids, ['heal']) && !hasAbilityTagged(ids, ['buff'])) return ['a support needs an ability tagged heal or buff'];
+  const offence = (a: AbilityDef): boolean => isBoltAbility(a) || isBlastAbility(a) || isHexAbility(a);
+  if (role === 'caster' && !hasAbilityWhere(ids, offence)) return ['a caster needs an ability tagged damage and ranged, a blast (damage and area) or a hex (debuff or control that applies a status)'];
+  if (role === 'support' && !hasAbilityWhere(ids, (a) => a.abilityTags.includes('heal') || isSpurAbility(a) || isWardAbility(a))) {
+    return ['a support needs an ability tagged heal or buff'];
+  }
   return [];
 }
 
@@ -312,6 +330,7 @@ export const MONSTER_KIND: ContentKind<MonsterDef> = {
         mp: positiveInt.optional(),
       }),
       role: z.enum(MONSTER_ROLES),
+      family: idSchema('family'),
       rules: z.array(ruleSchema).min(1, 'needs at least one rule').optional(),
       abilities: z.array(idSchema('ability')).min(1, 'leave it out for none').optional(),
       danger: z.strictObject({ min: dangerNumber, peak: dangerNumber.optional(), max: dangerNumber }),
@@ -337,12 +356,13 @@ export const MONSTER_KIND: ContentKind<MonsterDef> = {
       { path: `rules[${i}].condition.id`, kind: 'rule condition', id: rule.condition.id },
       { path: `rules[${i}].action.id`, kind: 'rule action', id: rule.action.id },
     ]),
+    { path: 'family', kind: 'family', id: def.family },
     ...(def.abilities ?? []).map((id, i): ContentRef => ({ path: `abilities[${i}]`, kind: 'ability', id })),
     ...(def.bundle === undefined ? [] : bundleRefs('bundle', def.bundle)),
   ],
   check: (defs) =>
     defs.flatMap((d) =>
-      [...roleAbilityProblems(d.role, d.abilities ?? []), ...monsterCostProblems(d)].map((p) => `monster "${d.id}": ${p}`),
+      [...roleAbilityProblems(d.role, d.abilities ?? []), ...monsterCostProblems(d), ...monsterTagProblems(d.tags)].map((p) => `monster "${d.id}": ${p}`),
     ),
 };
 
@@ -356,6 +376,7 @@ export function defineMonster(def: MonsterDef): MonsterDef {
 
 export const MONSTER_GLOAM_RAT = defineMonster({
   id: 'monster.gloam_rat',
+  family: 'family.vermin',
   name: 'Gloam rat',
   description:
     'A lean grey rat that lives where the lamplight gives out. It nips and darts away again, and bolts for good as ' +
@@ -372,6 +393,7 @@ export const MONSTER_GLOAM_RAT = defineMonster({
 
 export const MONSTER_MOSSLING = defineMonster({
   id: 'monster.mossling',
+  family: 'family.mossfolk',
   name: 'Mossling',
   description:
     'A knee-high creature of the damp tunnels with a beard of living moss. Mosslings go about in crowds and ' +
@@ -389,6 +411,7 @@ export const MONSTER_MOSSLING = defineMonster({
 
 export const MONSTER_MOSS_TENDER = defineMonster({
   id: 'monster.moss_tender',
+  family: 'family.mossfolk',
   name: 'Moss tender',
   description:
     'An old mossling whose beard has grown down to its toes. It keeps to the back of a crowd of its kin, packing ' +
@@ -407,6 +430,7 @@ export const MONSTER_MOSS_TENDER = defineMonster({
 
 export const MONSTER_MIRE_TOAD = defineMonster({
   id: 'monster.mire_toad',
+  family: 'family.bogkin',
   name: 'Mire toad',
   description:
     'A slow, warty toad the size of a dog, with skin thick enough to turn a careless blow. It spits bog-slime from ' +
@@ -424,6 +448,7 @@ export const MONSTER_MIRE_TOAD = defineMonster({
 
 export const MONSTER_PIT_BADGER = defineMonster({
   id: 'monster.pit_badger',
+  family: 'family.vermin',
   name: 'Pit badger',
   description:
     'A broad-clawed burrower with dusty slate fur and a stubborn, territorial snarl. Once cornered in the upper ' +
@@ -440,6 +465,7 @@ export const MONSTER_PIT_BADGER = defineMonster({
 
 export const MONSTER_SPORE_PUFF = defineMonster({
   id: 'monster.spore_puff',
+  family: 'family.fungi',
   name: 'Spore puff',
   description:
     'A drifting cluster of pale, fist-sized toadstools that scoot along damp flagstones on fibrous threads. They ' +
@@ -457,6 +483,7 @@ export const MONSTER_SPORE_PUFF = defineMonster({
 
 export const MONSTER_ASHMITE_SWARM = defineMonster({
   id: 'monster.ashmite_swarm',
+  family: 'family.vermin',
   name: 'Ashmite swarm',
   description:
     'A drifting cloud of biting mites the colour of old ash. Swarms flow together and through one another, ' +
@@ -474,6 +501,7 @@ export const MONSTER_ASHMITE_SWARM = defineMonster({
 
 export const MONSTER_BONE_GNAWER = defineMonster({
   id: 'monster.bone_gnawer',
+  family: 'family.vermin',
   name: 'Bone gnawer',
   description: 'A hunched scavenger with a jaw built for cracking marrow, and no patience for the living.',
   hint: 'The dry crack of split marrow echoing from a darkened corner.',
@@ -488,16 +516,17 @@ export const MONSTER_BONE_GNAWER = defineMonster({
 
 export const MONSTER_LANTERN_CAP = defineMonster({
   id: 'monster.lantern_cap',
+  family: 'family.fungi',
   name: 'Lantern cap',
   description:
-    'A tall, waxy shelf-fungus whose crown stores a harsh yellow flare. It keeps across the gallery, lobbing ' +
-    'blinding spore-flashes that leave spots dancing in an explorer’s eyes.',
-  hint: 'A pale yellow glow from a damp pillar before a stinging flare bursts in your eyes.',
+    'A tall, waxy shelf-fungus whose crown stores a harsh yellow flare. It keeps across the gallery, and a ' +
+    'flash from its crown dazzles an explorer so that spots dance in their eyes. It does no harm itself, only leaves you half blind.',
+  hint: 'A pale yellow glow from a damp pillar before a flare leaves spots dancing in your eyes.',
   tags: ['fungus'],
   glyph: { ch: 'F', color: '#e6c85c' },
-  stats: { hp: 8, damage: 1, accuracy: 1, evasion: 0, armor: 0, speed: 90 },
+  stats: { hp: 8, damage: 1, accuracy: 1, evasion: 0, armor: 0, speed: 90, mp: 4 },
   role: 'caster',
-  abilities: ['ability.m_spore_flash'],
+  abilities: ['ability.m_spore_dazzle'],
   bundle: { triggers: [{ on: 'trigger.hit', effects: [{ kind: 'applyStatus', status: 'status.dazzled', turns: 3, to: 'other' }] }] },
   danger: { min: 3, peak: 4, max: 8 },
   weight: 5,
@@ -506,6 +535,7 @@ export const MONSTER_LANTERN_CAP = defineMonster({
 
 export const MONSTER_SLATE_HOUND = defineMonster({
   id: 'monster.slate_hound',
+  family: 'family.tunnel_beasts',
   name: 'Slate hound',
   description:
     'A long-legged hound with a hide like split stone. It runs its prey down, snaps, and wheels away before the ' +
@@ -522,6 +552,7 @@ export const MONSTER_SLATE_HOUND = defineMonster({
 
 export const MONSTER_CRYPT_SENTINEL = defineMonster({
   id: 'monster.crypt_sentinel',
+  family: 'family.restless_dead',
   name: 'Crypt sentinel',
   description:
     'A dry-jointed watchman from forgotten mine shrines, its ribs bound in rusted iron strapping. Unfeeling and ' +
@@ -539,6 +570,7 @@ export const MONSTER_CRYPT_SENTINEL = defineMonster({
 
 export const MONSTER_CLINKER_AUTOMATON = defineMonster({
   id: 'monster.clinker_automaton',
+  family: 'family.constructs',
   name: 'Clinker automaton',
   description:
     'A squat mining rig hammered together from boiler plate and slag-bound gears, still following some old ' +
@@ -556,6 +588,7 @@ export const MONSTER_CLINKER_AUTOMATON = defineMonster({
 
 export const MONSTER_FETID_STALKER = defineMonster({
   id: 'monster.fetid_stalker',
+  family: 'family.tunnel_beasts',
   name: 'Fetid stalker',
   description:
     'A sinewy, six-limbed cave hunter with pale weeping glands behind its fangs. It bounds through the deep ' +
@@ -573,6 +606,7 @@ export const MONSTER_FETID_STALKER = defineMonster({
 
 export const MONSTER_TARN_SPITTER = defineMonster({
   id: 'monster.tarn_spitter',
+  family: 'family.bogkin',
   name: 'Tarn spitter',
   description:
     'A bloated, blind amphibian bred in stagnant sump-pools deep below the shafts. From across a chamber it hurls ' +
@@ -591,6 +625,7 @@ export const MONSTER_TARN_SPITTER = defineMonster({
 
 export const MONSTER_GLOOMCHANTER = defineMonster({
   id: 'monster.gloomchanter',
+  family: 'family.delvers',
   name: 'Gloomchanter',
   description:
     'A cowl-headed subterranean singer wrapped in damp mineral-stained rags. Keeping behind bigger brutes, it knits ' +
@@ -609,6 +644,7 @@ export const MONSTER_GLOOMCHANTER = defineMonster({
 
 export const MONSTER_CAVERN_BRUTE = defineMonster({
   id: 'monster.cavern_brute',
+  family: 'family.giants',
   name: 'Cavern brute',
   description:
     'A heavy-shouldered hulk that lives in the deepest halls, slow to move and slow to fall, and its blows land like dropped stone.',
@@ -624,6 +660,7 @@ export const MONSTER_CAVERN_BRUTE = defineMonster({
 
 export const MONSTER_SABLEWING_SWARM = defineMonster({
   id: 'monster.sablewing_swarm',
+  family: 'family.vermin',
   name: 'Sablewing swarm',
   description:
     'A churning cloud of razor-beaked cave midges whose bites carry a slow-burning sting. They pour around ' +
@@ -642,6 +679,7 @@ export const MONSTER_SABLEWING_SWARM = defineMonster({
 
 export const MONSTER_BASALT_GIANT = defineMonster({
   id: 'monster.basalt_giant',
+  family: 'family.giants',
   name: 'Basalt giant',
   description:
     'A towering slab-muscled colossus of living grey rock veined with warm mineral sap. Slow to turn but terrible ' +
@@ -660,6 +698,7 @@ export const MONSTER_BASALT_GIANT = defineMonster({
 
 export const MONSTER_GRAVE_CANTOR = defineMonster({
   id: 'monster.grave_cantor',
+  family: 'family.restless_dead',
   name: 'Grave cantor',
   description:
     'A tall, shrouded cantor from the deepest ossuary cuts whose silent bell-notes knit shattered bone and whip ' +
@@ -678,14 +717,15 @@ export const MONSTER_GRAVE_CANTOR = defineMonster({
 
 export const MONSTER_SHROUDWEAVER = defineMonster({
   id: 'monster.shroudweaver',
+  family: 'family.restless_dead',
   name: 'Shroudweaver',
   description:
-    'A tattered, floating remnant wrapped in luminous burial-mist. It drifts back from steel while hurling jagged ' +
-    'bolts of grave-chill that sear the eyes and leave torches guttering.',
-  hint: 'Pale silver threads hanging in the deepest dark, lancing chill across the chamber.',
+    'A tattered, floating remnant wrapped in luminous burial-mist. It drifts back from steel and holds its ' +
+    'distance while it casts threads of grave-chill that numb an adventurer’s limbs and slow them to a crawl.',
+  hint: 'Pale silver threads hanging in the deepest dark, and a cold that creeps into the legs.',
   tags: ['undead'],
   glyph: { ch: 'W', color: '#8f9de0' },
-  stats: { hp: 17, damage: 3, accuracy: 3, evasion: 2, armor: 0, speed: 100 },
+  stats: { hp: 17, damage: 3, accuracy: 3, evasion: 2, armor: 0, speed: 100, mp: 6 },
   role: 'caster',
   abilities: ['ability.m_grave_chill'],
   bundle: {

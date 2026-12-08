@@ -4,7 +4,7 @@
  */
 import { clampRange, clonePlain, Grid, Rng, seedState } from '../../core';
 import type { Pos } from '../../core';
-import { MONSTERS, monsterRules, templateDefs } from '../../content';
+import { familyKey, MONSTERS, monsterRules, templateDefs } from '../../content';
 import type { DungeonDef, DungeonEcology, MonsterDef } from '../../content';
 import { newAiPart } from '../ai/types';
 import { actorsAt, addEntity, blockerAt, featureAt, getFloor } from '../entities';
@@ -124,10 +124,16 @@ export function spawnMonster(
   return monster;
 }
 
+/** The tags an ecology reads on a def: its own, plus its family key ("vermin"), so a family can be allowed, denied or weighted like a tag (ETH-042). */
+export function ecologyTagsOf(def: MonsterDef): readonly string[] {
+  return [...def.tags, familyKey(def.family)];
+}
+
 function ecologyMatches(def: MonsterDef, ecology?: DungeonEcology): boolean {
   if (ecology === undefined) return true;
-  if (ecology.allowTags !== undefined && !ecology.allowTags.some((t) => def.tags.includes(t))) return false;
-  if (ecology.denyTags !== undefined && ecology.denyTags.some((t) => def.tags.includes(t))) return false;
+  const tags = ecologyTagsOf(def);
+  if (ecology.allowTags !== undefined && !ecology.allowTags.some((t) => tags.includes(t))) return false;
+  if (ecology.denyTags !== undefined && ecology.denyTags.some((t) => tags.includes(t))) return false;
   return true;
 }
 
@@ -143,7 +149,7 @@ export function monsterWeightAt(def: MonsterDef, danger: number, ecology?: Dunge
   const span = Math.max(peak - min, max - peak);
   const taper = span <= 0 ? 1 : 1 - 0.75 * (Math.abs(danger - peak) / span);
   const tagMul =
-    ecology?.tagWeights === undefined ? 1 : def.tags.reduce((mul, tag) => mul * (ecology.tagWeights?.[tag] ?? 1), 1);
+    ecology?.tagWeights === undefined ? 1 : ecologyTagsOf(def).reduce((mul, tag) => mul * (ecology.tagWeights?.[tag] ?? 1), 1);
   return Math.max(0, def.weight * taper * tagMul);
 }
 

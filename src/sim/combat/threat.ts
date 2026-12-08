@@ -24,11 +24,11 @@ import type { ActorEntity, Entity, RunState } from '../state';
 import { AVOID_PENALTY, AVOID_RADIUS, FLEE_CALM_TURNS, FLEE_CYCLE_RADIUS, FLEE_CYCLE_WINDOW, FLEE_HOLD_TURNS, THREAT_MEMORY_TURNS } from './fleeConfig';
 import { hpPercent, visibleEnemies } from './rules';
 import { blockFleeZone, cycleRecoverPercent } from './zone';
-import { boltOfDef } from './monsterPowers';
+import { offenceOfDef } from './monsterPowers';
 import { overlayOf, templatesOf } from './overlay';
 
 /** Rule actions that make a creature come after its enemies. */
-const PROACTIVE_ACTIONS: ReadonlySet<string> = new Set(['act.approach_enemy', 'act.surround', 'act.cast_bolt']);
+const PROACTIVE_ACTIONS: ReadonlySet<string> = new Set(['act.approach_enemy', 'act.surround', 'act.cast_bolt', 'act.blast_area', 'act.hex_foe']);
 
 function bundleHurts(bundle: Bundle | undefined): boolean {
   const effects: Effect[] = [...(bundle?.effects ?? []), ...(bundle?.triggers ?? []).flatMap((t) => [...t.effects])];
@@ -53,7 +53,7 @@ export function isThreat(state: RunState, enemy: Entity): boolean {
   if (!MONSTERS.has(enemy.def)) return true;
   const def = MONSTERS.get(enemy.def);
   if (statValue(state, enemy as ActorEntity, 'damage') > 0) return true;
-  if (boltOfDef(def, templatesOf(enemy)) !== undefined) return true;
+  if (offenceOfDef(def, templatesOf(enemy)) !== undefined) return true;
   if ((enemy.ai?.rules ?? []).some((r) => PROACTIVE_ACTIONS.has(r.action.id))) return true;
   if (bundleHurts(def.bundle) || templatesOf(enemy).some((t) => bundleHurts(t.bundle))) return true;
   return (overlayOf(enemy)?.bundles ?? []).some((id) => bundleHurts(bundleOf(id)));

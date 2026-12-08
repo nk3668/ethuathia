@@ -241,6 +241,7 @@ describe('Codex', () => {
     });
     expect(found).toEqual([
       { id: 'monster.gloam_rat', mark: 'seen' },
+      { id: 'family.vermin', mark: 'seen' },
       { id: 'template.swift', mark: 'seen' },
       { id: templateMetKey('monster.gloam_rat', 'template.swift'), mark: 'seen' },
     ]);

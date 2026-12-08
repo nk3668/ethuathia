@@ -753,6 +753,7 @@ describe('Codex discoverability / reachability (ETH-131)', () => {
         return [];
       },
       draught: (id) => [{ type: 'drankFountain', turn: 1, actor: 1, fountain: 3, draught: id, left: 0, floor: 'd1', pos }],
+      family: (id) => [{ type: 'monsterSighted', turn: 1, actor: 1, monster: 5, def: MONSTERS.all().find((m) => m.family === id)?.id ?? id, floor: 'd1', pos }],
       monster: (id) => [{ type: 'monsterSighted', turn: 1, actor: 1, monster: 5, def: id, floor: 'd1', pos }],
       template: (id) => [{ type: 'monsterSighted', turn: 1, actor: 1, monster: 5, def: MONSTER_GLOAM_RAT.id, templates: [id], floor: 'd1', pos }],
       status: (id) => [{ type: 'statusApplied', turn: 1, actor: 1, status: id, turns: 2, potency: 1, mode: 'new' }],

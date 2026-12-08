@@ -52,6 +52,7 @@ import { RISK_PLAN_HOOK } from './risk';
 import { namesOf, PROVIDER_OVERLAY, SOURCE_MONSTER_INNATE, SOURCE_TEMPLATES, templateMetKey, templatesField } from './overlay';
 import type { ShownName } from './overlay';
 import { ROLE_CONDITIONS, ROLE_RULE_ACTIONS } from './roles';
+import { ROLE_SPELL_ACTIONS } from './roleSpells';
 import { TACTIC_ROLE_CONDITIONS, TACTIC_ROLE_RULE_ACTIONS } from './tacticRoles';
 import { HABIT_CONDITIONS, HABIT_RULE_ACTIONS } from './habitRules';
 import { CONTROL_CONDITIONS, CONTROL_RULE_ACTIONS } from './controlRules';
@@ -87,6 +88,7 @@ export * from './risk';
 export * from './shoot';
 export * from './strike';
 export * from './roles';
+export * from './roleSpells';
 export * from './rules';
 export * from './statusAi';
 export * from './threat';
@@ -446,6 +448,7 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
     ...COMBAT_RULE_ACTIONS,
     ...RECOVER_RULE_ACTIONS,
     ...ROLE_RULE_ACTIONS,
+    ...ROLE_SPELL_ACTIONS,
     ...GROUP_RULE_ACTIONS,
     ...TACTIC_ROLE_RULE_ACTIONS,
     ...SHOOT_RULE_ACTIONS,
@@ -478,6 +481,7 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
       MONSTERS.has(e.def)
         ? [
             { id: e.def, mark: 'seen' },
+            { id: MONSTERS.get(e.def).family, mark: 'seen' as const },
             ...(e.templates ?? []).flatMap((t) => [
               { id: t, mark: 'seen' as const },
               { id: templateMetKey(e.def, t), mark: 'seen' as const },

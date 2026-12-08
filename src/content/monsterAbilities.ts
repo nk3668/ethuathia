@@ -12,8 +12,107 @@
 import { defineAbility } from './abilities';
 import type { AbilityDef } from './abilities';
 
+/** What `hexAbility` takes: a status put on one foe, with no damage (ETH-042). */
+export interface HexSpec {
+  readonly id: string;
+  readonly name: string;
+  /** The effect as a sentence start, e.g. "Slows the nearest adventurer in sight within 4 tiles". */
+  readonly effect: string;
+  readonly status: string;
+  readonly turns: number;
+  readonly range: number;
+  readonly mp: number;
+  readonly cooldown: number;
+  /** `debuff` for a slow or an accuracy loss, `control` for a blind; plus `ranged`. */
+  readonly tags: readonly ('debuff' | 'control' | 'ranged')[];
+  readonly hint: string;
+}
+
+/** A hex: a status on the nearest foe in sight that doesn't have it yet. No damage; costs MP and recovers. */
+export function hexAbility(spec: HexSpec): AbilityDef {
+  return defineAbility({
+    id: spec.id,
+    name: spec.name,
+    description: `${spec.effect} for ${spec.turns} turns, unless they already have it. It does no damage. Costs ${spec.mp} MP and then needs ${spec.cooldown} turns before it can be used again.`,
+    hint: spec.hint,
+    tags: ['monster'],
+    abilityTags: [...spec.tags],
+    target: 'enemy',
+    range: spec.range,
+    cooldown: spec.cooldown,
+    mp: spec.mp,
+    effects: [{ effect: { kind: 'applyStatus', status: spec.status, turns: spec.turns, to: 'other' } }],
+    useWhen: [[{ kind: 'foesInSight' }, { kind: 'lacksStatus', status: spec.status }]],
+    prefer: ['nearest', 'earliest'],
+  });
+}
+
+/** What `blastAbility` takes: damage to one foe and those around it (ETH-042). */
+export interface BlastSpec {
+  readonly id: string;
+  readonly name: string;
+  readonly damage: number;
+  readonly range: number;
+  /** Tiles around the target that are hit as well. */
+  readonly radius: number;
+  readonly mp: number;
+  readonly cooldown: number;
+  readonly hint: string;
+}
+
+/** A blast: hurts the nearest foe in reach and every foe in sight around it. No free use: it costs MP and recovers. */
+export function blastAbility(spec: BlastSpec): AbilityDef {
+  return defineAbility({
+    id: spec.id,
+    name: spec.name,
+    description: `Thrown at an adventurer in sight up to ${spec.range} tiles away: ${spec.damage} damage to them and to everyone within ${spec.radius} tiles of them. Costs ${spec.mp} MP and then needs ${spec.cooldown} turns before it can be used again.`,
+    hint: spec.hint,
+    tags: ['monster'],
+    abilityTags: ['damage', 'area', 'ranged'],
+    target: 'enemy',
+    range: spec.range,
+    radius: spec.radius,
+    cooldown: spec.cooldown,
+    mp: spec.mp,
+    effects: [{ effect: { kind: 'damage', amount: spec.damage, to: 'other' } }],
+    useWhen: [[{ kind: 'foesInSight' }]],
+    prefer: ['nearest', 'earliest'],
+  });
+}
+
+/** What `wardAbility` takes: a shield on one ally (ETH-042). */
+export interface WardSpec {
+  readonly id: string;
+  readonly name: string;
+  readonly amount: number;
+  readonly turns: number;
+  readonly mp: number;
+  readonly cooldown: number;
+  readonly hint: string;
+}
+
+/** A ward: a shield on an ally in sight within 4 tiles that is fighting and has none. Costs MP and recovers. */
+export function wardAbility(spec: WardSpec): AbilityDef {
+  return defineAbility({
+    id: spec.id,
+    name: spec.name,
+    description: `Puts a shield of ${spec.amount} HP on an ally in sight within 4 tiles who is fighting an enemy, for ${spec.turns} turns, unless they already have one. Costs ${spec.mp} MP and recovers for ${spec.cooldown} turns.`,
+    hint: spec.hint,
+    tags: ['monster'],
+    abilityTags: ['buff'],
+    target: 'ally',
+    notSelf: true,
+    range: 4,
+    cooldown: spec.cooldown,
+    mp: spec.mp,
+    effects: [{ effect: { kind: 'ward', amount: spec.amount, turns: spec.turns, to: 'other' } }],
+    useWhen: [[{ kind: 'engaged' }, { kind: 'lacksStatus', status: 'status.warded' }]],
+    prefer: ['nearest', 'earliest'],
+  });
+}
+
 /** A ranged blow with the monster's own accuracy and damage at up to `range` tiles. */
-function boltAbility(id: string, name: string, range: number, hint: string): AbilityDef {
+export function boltAbility(id: string, name: string, range: number, hint: string): AbilityDef {
   return defineAbility({
     id,
     name,
@@ -72,9 +171,31 @@ function spurAbility(id: string, name: string, status: string, turns: number, mp
 }
 
 export const ABILITY_M_BOG_SLIME = boltAbility('ability.m_bog_slime', 'Gob of bog-slime', 4, 'A wet croak, then slime across the room.');
-export const ABILITY_M_SPORE_FLASH = boltAbility('ability.m_spore_flash', 'Glimmering spore-flash', 4, 'A pale glow, then a stinging flare.');
+export const ABILITY_M_SPORE_DAZZLE = hexAbility({
+  id: 'ability.m_spore_dazzle',
+  name: 'Dazzling spore-flash',
+  effect: 'Dazzles the nearest adventurer in sight within 4 tiles',
+  status: 'status.dazzled',
+  turns: 4,
+  range: 4,
+  mp: 2,
+  cooldown: 4,
+  tags: ['control', 'ranged'],
+  hint: 'A pale glow from the crown, then a flare that leaves spots dancing before your eyes.',
+});
 export const ABILITY_M_TARN_BILE = boltAbility('ability.m_tarn_bile', 'Clot of tarn-bile', 5, 'A hollow splash, then sour bile through the dark.');
-export const ABILITY_M_GRAVE_CHILL = boltAbility('ability.m_grave_chill', 'Lance of grave-chill', 5, 'A silver thread of cold across the chamber.');
+export const ABILITY_M_GRAVE_CHILL = hexAbility({
+  id: 'ability.m_grave_chill',
+  name: 'Grave-chill',
+  effect: 'Chills the nearest adventurer in sight within 5 tiles, slowing them',
+  status: 'status.chilled',
+  turns: 4,
+  range: 5,
+  mp: 2,
+  cooldown: 3,
+  tags: ['debuff', 'ranged'],
+  hint: 'A silver thread of cold across the chamber that numbs the limbs.',
+});
 export const ABILITY_M_SOUR_HEX = boltAbility('ability.m_sour_hex', 'Sour hex', 4, 'A muttered curse that lands like a thrown stone.');
 
 export const ABILITY_M_MOSS_PACK = mendAbility('ability.m_moss_pack', 'Moss pack', 3, 2, 3, 'Wet green moss pressed into a wound.');

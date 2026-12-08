@@ -104,6 +104,7 @@ above the bottom or trigger stuck detection are listed at the end.
                           id*N takes rank N of a ranked node; a trailing ! attaches a node behind a closed tier
   --rules NAME            behavior rule preset: baseline (default) or cautious
   --opt-ins on|off        whether owned opt-in upgrades (e.g. the Mystery Crate) are switched on (default on)
+  --legacy-casters        put the Lantern cap and the Shroudweaver back to their plain bolts (ETH-042), to compare with a build from before it
   --class ID              class of every adventurer, e.g. outrider or class.outrider (default vanguard)
   --race ID               race of every adventurer, e.g. fenling or race.fenling (default human)
   --contract ID           the contract every run takes, e.g. cold_anvil or contract.cold_anvil (default recover_relic)

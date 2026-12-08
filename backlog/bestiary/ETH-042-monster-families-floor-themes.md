@@ -2,7 +2,7 @@
 id: ETH-042
 title: Monster families and the new monster actions (foundation for the stratum rosters)
 type: feature
-status: in-progress
+status: done
 priority: P1
 milestone: M5
 epic: bestiary
@@ -24,17 +24,17 @@ rule (2026-12-08): monster abilities are thematic, not a generic bolt everywhere
 have no ability at all. The design is on the M5 design page, `docs/design/m5-foes.html`.
 
 ## Acceptance criteria
-- [ ] Family is data on every monster def, validated at load time, and every existing monster gets
+- [x] Family is data on every monster def, validated at load time, and every existing monster gets
       the family the design page gives it.
-- [ ] A stratum ecology (ETH-229) can weight families, using the existing tag-weight mechanism.
-- [ ] Monster AI role actions for the new ability kinds: hex a foe (slow, blind, accuracy debuff),
+- [x] A stratum ecology (ETH-229) can weight families, using the existing tag-weight mechanism.
+- [x] Monster AI role actions for the new ability kinds: hex a foe (slow, blind, accuracy debuff),
       blast an area, and ward an ally. Each uses ETH-228's MP and cooldowns, names its ability tags,
       logs a line and shows in the AI trace.
-- [ ] Re-theme two plain-bolt casters (Nate, 2026-12-08): the Lantern cap becomes a dazzler (a
+- [x] Re-theme two plain-bolt casters (Nate, 2026-12-08): the Lantern cap becomes a dazzler (a
       short blind, no damage) and the Shroudweaver a slower (a chill that slows one adventurer). The
       Mire toad and Tarn spitter stay plain ranged attackers.
-- [ ] The Codex groups monsters by family, and each family has a short Codex entry.
-- [ ] Sim tests with a fixed seed and hand-built maps for each new role action. T0 identity (20 seeds)
+- [x] The Codex groups monsters by family, and each family has a short Codex entry.
+- [x] Sim tests with a fixed seed and hand-built maps for each new role action. T0 identity (20 seeds)
       with the re-themes switched off; smoke run with them on.
 
 ## Spec
@@ -107,11 +107,18 @@ Reuse the M4 statuses; no new status is needed:
 - Smoke, switch off (re-themes on), 20 seeds: no crashes or invariant failures, and a report of how often the cap and the Shroudweaver cast and what share of deaths name them. No balance claim; ETH-166 tunes the numbers.
 - No T1-T3 suites (they wait for the balance capstone).
 
-## Questions
-1. Should the abilities for the stratum monsters (Dustcap slow, sapper blast, weeping shade accuracy hex, vigil lector ward, lamp-eater moth sight) be written here? Recommendation: no. ETH-235 to ETH-237 own those monsters and abilities; here the three actions are proven with test-only fixtures plus the two re-themes, so no ability is left unused in content. That keeps the item at "no new monsters".
-2. For "blind", reuse `status.dazzled` (sight -3, already used by the Lantern cap's on-hit and the Dazzling template) or add a harder `status.blinded`? Recommendation: reuse `dazzled` with 4 turns and the flash on a 4-turn cooldown: it needs no new status or Codex text, and the cap's whole job is the dazzle. A real blind (sight 1) can wait for the lamp-eater moth in ETH-236 if it wants it.
-3. Hexers and blasters with no free bolt walk into melee once their ability is on cooldown (the caster rules then approach, and fall back when someone is adjacent). Is that acceptable, or should they hold their range and wait? Recommendation: accept it for now: it follows the "no free bolt" idea (they are weak up close, so the party gets a window) and needs no new rule; watch it in the smoke run and fix in ETH-166 if it kites too well.
-4. Family on test fixtures and hand-placed monsters: required field (simple, nothing is ever unfamilied) or optional with a Codex "Other" group? Recommendation: required.
+## Decided (Nate, 2026-12-08)
+1. The stratum monsters' abilities (Dustcap slow, sapper blast, weeping shade accuracy hex, vigil lector ward, lamp-eater moth) stay in ETH-235, ETH-236 and ETH-237. Here the actions are proven on test-only fixtures plus the two re-themes. The ability factories `hexAbility`, `blastAbility` and `wardAbility` (`src/content/monsterAbilities.ts`) are ready for those items.
+2. Blind reuses `status.dazzled` (sight -3). No new status.
+3. Hold range: a hexer or blaster whose spell is recovering keeps its distance instead of walking into melee. Built as `act.keep_distance` (the name `act.hold_range` is the adventurers' Keep away option): it backs away from a foe within 2 tiles, otherwise waits, with a trace line "keeping its distance from X (Spell is recovering: N turns)". It stops holding and closes in when the spell cannot come back (out of MP, silenced), and never applies to a plain bolt caster.
+4. `family` is required on every monster def.
+
+## Build notes
+- Files: `src/content/families.ts` (kind, nine families), `monsterAbilityKinds.ts` (bolt, blast, hex, ward, spur told apart by tags and effects), `monsterAbilities.ts` (factories, the two re-themed abilities), `src/sim/combat/roleAbilities.ts` and `roleSpells.ts` (the actions), `ecologyTagsOf` in `src/sim/combat/monsters.ts` (family key read as a tag), `ui/codex/renderers/family.tsx`.
+- Family discovery: a family entry is found when a monster of it is first sighted (`monsterSighted` also marks the family).
+- `ability.m_spore_flash` is replaced by `ability.m_spore_dazzle` (Lantern cap, MP 4 pool, MP 2, cooldown 4, dazzled 4 turns). `ability.m_grave_chill` keeps its id and becomes a chill (Shroudweaver, MP 6 pool, MP 2, cooldown 3, chilled 4 turns).
+- Harness: `npm run sim -- --legacy-casters` swaps the two casters back to the old bolts in memory (`tools/legacyCasters.ts`, env `ETH_LEGACY_CASTERS`).
+- T0, 20 seeds, fresh preset, against `m5-wave-2`: with `--legacy-casters` every per-seed number is identical (turns, depth, kills, items, currencies). Only each run's final state hash differs, because monster rule lists are part of the state and the caster and support rule sets gained rules. Smoke with the re-themes on: 20 of 20 victories, 0 deaths, 117 casts (90 dazzles, 27 chills) in 19 of 20 seeds, 3 seeds with stuck detection against 2 (seeds 4, 8, 12 against 4, 8); no hold-range activity near the stuck turn on seed 12.
 ## Notes
 - Split from the original ETH-042 on 2026-12-08 (Nate): this item is the foundation, and one item
   per stratum adds its theme and new monsters.
@@ -125,3 +132,4 @@ Reuse the M4 statuses; no new status is needed:
 - 2026-12-08: M5 planning: wave 2. Floor themes are now strata themes (ETH-229, 3-4 floors each); this item adds the Old Delve's three themes and the new casters and special-ability monsters Nate asked for. Depends on ETH-228 and ETH-229.
 - 2026-12-08: Nate approved the M5 design page and asked to split this item. It is now the foundation (families, the new role actions, two re-themed casters); the three strata's themes and new monsters moved to ETH-235, ETH-236 and ETH-237. ETH-229 dropped from `depends_on`.
 - 2026-12-08: Started (branch eth-042-families-monster-actions, off m5-wave-2). Spec and questions written; waiting for the go-ahead.
+- 2026-12-08: Built and checked (npm run check green). Nate's answers recorded: hexers and blasters hold their range while a spell recovers (ct.keep_distance), blind reuses dazzled, abilities for the stratum monsters stay in ETH-235 to ETH-237, family required. T0 identity holds with --legacy-casters; smoke run clean.

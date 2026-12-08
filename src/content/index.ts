@@ -33,6 +33,8 @@ export { defShape, glyphSchema, idSchema, nonNegativeInt, positiveInt } from './
 export type { Glyph } from './schema';
 export { defineTerrain, TERRAIN, TERRAIN_FLOOR, TERRAIN_KIND, TERRAIN_WALL } from './terrain';
 export type { TerrainDef } from './terrain';
+export * from './families';
+export * from './monsterAbilityKinds';
 export * from './monsterAbilities';
 export * from './monsters';
 export * from './monsterTemplates';

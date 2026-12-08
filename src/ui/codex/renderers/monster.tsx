@@ -6,7 +6,7 @@
  *   Threat, Crowds, Behavior, Variants met).
  * - 50 kills (`killTiersFor(def).lore`): full lore (`def.description`) and drops (`Drops`).
  */
-import { killTiersFor, MONSTERS, monsterRules, ROLE_INFO } from '../../../content';
+import { FAMILIES, killTiersFor, MONSTERS, monsterRules, ROLE_INFO } from '../../../content';
 import type { MonsterDef } from '../../../content';
 import { trophiesForKill } from '../../../sim';
 import { defineCodexRenderer } from '../types';
@@ -22,6 +22,10 @@ function behaviorText(def: MonsterDef): string {
   if (actions.has('act.mend_ally')) parts.push('mends hurt kin');
   if (actions.has('act.bolster_ally')) parts.push('spurs on kin in a fight');
   if (actions.has('act.cast_bolt')) parts.push('attacks from range');
+  if (actions.has('act.blast_area')) parts.push('blasts a spread of adventurers');
+  if (actions.has('act.hex_foe')) parts.push('hexes an adventurer from afar');
+  if (actions.has('act.ward_ally')) parts.push('shields kin in a fight');
+  if (actions.has('act.keep_distance')) parts.push('keeps its distance while its spell recovers');
   if (actions.has('act.fall_back')) parts.push('steps back out of reach');
   if (actions.has('act.attack_adjacent')) parts.push('fights whoever is next to it');
   if (actions.has('act.surround')) parts.push('spreads out around its prey');
@@ -56,10 +60,11 @@ export default defineCodexRenderer({
     ];
   },
   loreKills: (def) => killTiersFor(def).lore,
-  group: (def) => ROLE_INFO[def.role].plural,
+  group: (def) => (FAMILIES.has(def.family) ? FAMILIES.get(def.family).plural : 'Other'),
   fields: (def) => {
     const tiers = killTiersFor(def);
     return [
+      { label: 'Family', value: FAMILIES.has(def.family) ? FAMILIES.get(def.family).name : def.family, hint: 'The kind of creature it is. Dungeons favor some families over others.', minKills: tiers.basics },
       { label: 'Role', value: ROLE_INFO[def.role].name, hint: ROLE_INFO[def.role].description, key: true, minKills: tiers.basics },
       { label: 'HP', value: def.stats.hp, hint: 'Hit points when unhurt.', key: true, minKills: tiers.basics },
       {
