@@ -6,7 +6,7 @@ import type { Pos } from '../../core';
 import type { Snapshot } from '../../sim';
 import { ExplainCard } from '../codex/Explain';
 import { confirmTargeting } from '../input/actions';
-import { evaluateCursor, reachableTiles, validTargetsFor } from '../input/targeting';
+import { aimTiles, cursorEvaluation } from '../input/targetPreview';
 import type { TargetingState } from '../input/targeting';
 import { possessedId, togglePossession } from '../input/useKeymap';
 import { useMediaQuery } from '../shell/useMediaQuery';
@@ -60,14 +60,16 @@ function buildMapTargeting(
   if (targeting === null || targeting.floor !== snap.floor.id) return null;
   const member = snap.party.find((m) => m.id === targeting.actor && m.alive && m.floor === snap.floor.id);
   if (member === undefined) return null;
-  const evalRes = evaluateCursor(snap, targeting, targeting.cursor);
+  // Cached per snapshot and targeting state, so the cursor's pulse frames only redraw.
+  const evalRes = cursorEvaluation(snap, targeting);
+  const aim = aimTiles(snap, targeting);
   return {
     origin: member.pos,
-    inRange: targeting.mode === 'areaSelf' ? [] : reachableTiles(snap, targeting),
-    validTargets: targeting.mode === 'tile' ? [] : validTargetsFor(snap, targeting),
+    inRange: aim.inRange,
+    validTargets: aim.validTargets,
     areaTiles: evalRes.areaTiles,
     areaTone: evalRes.areaTone,
-    affected: evalRes.affected.map((a) => a.pos),
+    affected: [...evalRes.affected.map((a) => a.pos), ...(evalRes.targetBody === undefined ? [] : [evalRes.targetBody.pos])],
     cursor: targeting.cursor,
     cursorValid: evalRes.valid,
     pulse,
@@ -267,6 +269,8 @@ export function MapCanvas() {
           selection: vfxPalette.accent,
           hover: vfxPalette.text,
           danger: vfxPalette.danger,
+          good: vfxPalette.good,
+          warn: vfxPalette.warn,
         },
       );
     } catch {

@@ -8,14 +8,9 @@ import { ABILITIES, THROW_RANGE } from '../../content';
 import type { Snapshot } from '../../sim';
 import { useSimStore } from '../stores/simStore';
 import { useUiStore } from '../stores/uiStore';
-import {
-  abilityBlocker,
-  activeAbilities,
-  evaluateCursor,
-  initialCursor,
-  shootInfo,
-  throwableEntries,
-} from './targeting';
+import { evaluateCursor } from './targetEval';
+import { actorSightSet, fallenBodiesIn, initialCursor } from './targetSight';
+import { abilityBlocker, activeAbilities, shootInfo, throwableEntries } from './targeting';
 import type { TargetMode, TargetingSource, TargetingState } from './targeting';
 
 export interface HotkeyRef {
@@ -61,7 +56,7 @@ export function triggerAbility(abilityId: string, slot?: number, hotkey?: Hotkey
     ui.setActionNotice('That ability is not available');
     return;
   }
-  const blocker = abilityBlocker(snap, member, view);
+  const blocker = abilityBlocker(view);
   if (blocker !== null) {
     ui.setActionNotice(blocker);
     return;
@@ -80,6 +75,11 @@ export function triggerAbility(abilityId: string, slot?: number, hotkey?: Hotkey
   const source: TargetingSource = { kind: 'cast', abilityId, ...(slot === undefined ? {} : { slot }) };
   if (target === 'alliesAround' || target === 'enemiesAround') {
     openTargeting(snap, member.id, source, 'areaSelf', 0, view.radius, hotkey);
+    return;
+  }
+
+  if (target === 'fallenAlly' && fallenBodiesIn(snap, member, view.range, actorSightSet(snap, member.id)).length === 0) {
+    ui.setActionNotice(`No fallen ally within ${view.range} ${view.range === 1 ? 'tile' : 'tiles'} to call back`);
     return;
   }
 

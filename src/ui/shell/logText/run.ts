@@ -15,6 +15,13 @@ export const HIGHLIGHT_FELL = defineHighlight({
   description: 'A party member’s HP reaches 0. Their run is over; the rest of the party carries on.',
 });
 
+/** A fallen adventurer is revived during the run (ETH-173). */
+export const HIGHLIGHT_REVIVED = defineHighlight({
+  id: 'adventurerRevived',
+  label: 'An adventurer is revived',
+  description: 'A fallen party member is called back to their feet during the run.',
+});
+
 /**
  * A wipe cost part of the run's earnings (ETH-120). A chronicle moment only: it is not a log
  * highlight (the run is over, so there is nothing to pause), so it is not in the Options list.
@@ -39,6 +46,18 @@ function pluralItemName(lower: string): string {
     return `${head.endsWith('s') ? head : `${head}s`}${lower.slice(ofIdx)}`;
   }
   return lower.endsWith('s') ? lower : `${lower}s`;
+}
+
+function supplyListParts(counts: Readonly<Record<string, number>>): LogPart[] {
+  const entries = Object.entries(counts).filter(([, qty]) => qty > 0);
+  const parts: LogPart[] = [];
+  entries.forEach(([itemId, qty], i) => {
+    if (i > 0) parts.push(i === entries.length - 1 ? ' and ' : ', ');
+    const known = ITEMS.has(itemId);
+    const label = known ? ITEMS.get(itemId).name.toLowerCase() : itemId;
+    parts.push(`${formatNumber(qty)} `, known ? mention(itemId, label) : label);
+  });
+  return parts;
 }
 
 function list(names: readonly string[]): string {
@@ -131,6 +150,11 @@ export const RUN_DOMAIN_LOG_TEXT: LogTextRecord<RunDomainEvent> = {
     // "Mira is slain by a slate hound on floor 4." The killer's kind links to its Codex entry.
     text: (e) => fellText(e),
   },
+  revived: {
+    category: 'combat',
+    highlight: HIGHLIGHT_REVIVED,
+    text: (e, nameOf) => [nameOf(e.by), ' calls ', e.name, ' back with ', mention(e.source), ` (${e.hp}/${e.maxHp} HP).`],
+  },
   earningsLost: {
     category: 'system',
     text: (e) =>
@@ -152,6 +176,28 @@ export const RUN_DOMAIN_LOG_TEXT: LogTextRecord<RunDomainEvent> = {
       return e.lost
         ? `${things} (worth ${formatNumber(e.value)}) ${e.items === 1 ? 'is' : 'are'} lost in the wipe.`
         : `${things} ${e.items === 1 ? 'sells' : 'sell'} for ${formatNumber(e.trophies)} ${e.trophies === 1 ? 'Trophy' : 'Trophies'} (value ${formatNumber(e.value)}${tradeBonusNote(e.bonus)}).`;
+    },
+  },
+  suppliesSettled: {
+    category: 'system',
+    text: (e) => {
+      const clauses: LogPart[][] = [];
+      const addClause = (counts: Readonly<Record<string, number>>, suffix: string) => {
+        const items = supplyListParts(counts);
+        if (items.length > 0) clauses.push([...items, suffix]);
+      };
+      addClause(e.returned, ' returned to the pantry');
+      addClause(e.banked, ' banked to the pantry');
+      addClause(e.sold, ' overflow sold for Trophies');
+      addClause(e.lost, e.wipe ? ' lost in the wipe' : ' lost with the fallen');
+      if (clauses.length === 0) return 'No supplies settled.';
+      const parts: LogPart[] = ['Supplies: '];
+      clauses.forEach((clause, i) => {
+        if (i > 0) parts.push(', ');
+        parts.push(...clause);
+      });
+      parts.push('.');
+      return parts;
     },
   },
   runEnded: {
@@ -177,6 +223,11 @@ export const RUN_DOMAIN_MOMENT_TEXT: MomentTextRecord = {
     category: 'combat',
     // "Mira fell on floor 4, slain by a slate hound."
     text: (m, nameOf) => [`${nameOf(m.actors[0] ?? 0)} fell${onFloor(m.depth)}`, ...fellBy(m, nameOf), '.'],
+  },
+  adventurerRevived: {
+    kind: HIGHLIGHT_REVIVED,
+    category: 'combat',
+    text: (m, nameOf) => `${nameOf(m.actors[0] ?? 0)} was called back from death${onFloor(m.depth)}.`,
   },
   earningsLost: {
     kind: MOMENT_EARNINGS_LOST,

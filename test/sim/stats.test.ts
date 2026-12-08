@@ -531,6 +531,18 @@ describe('exhaustive Effect potency contract (ETH-131)', () => {
         expect(state.domains.combat.zones?.[0]?.turnsLeft, `createZone @ ${potency}`).toBe(expectedTurns);
       }
     },
+    revive: () => {
+      for (const potency of [0.5, 1, 1.5] as const) {
+        const { state, hero, emit } = setup();
+        const maxHp = statValue(state, hero, 'hp');
+        const expectedHp = Math.min(maxHp, Math.max(1, Math.floor(maxHp * 0.4 * potency)));
+        hero.actor.hp = 0;
+        state.domains.run.fallen.push(hero.id);
+        runEffect({ state, emit, self: hero.id, other: hero.id, source: 'test.revive', potency }, { kind: 'revive', hpShare: 0.4, to: 'other' });
+        expect(hero.actor.hp, `revive @ ${potency}`).toBe(expectedHp);
+        expect(state.domains.run.fallen).not.toContain(hero.id);
+      }
+    },
   };
 
   for (const [kind, verify] of Object.entries(EFFECT_POTENCY_CASES)) {

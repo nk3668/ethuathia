@@ -142,6 +142,19 @@ export { activeOmens, availableOmens, multiplierText, OMEN_MULTIPLIER_TEXT, omen
 export type { OmenBreakdownLine, OmensChoice } from './prepare/omens';
 export { upgradeStartConfig } from './prepare/startPerks';
 export { BASE_HABIT_SLOTS, fitHabits, habitSlotsOf } from './prepare/habits';
+export {
+  effectivePackCount,
+  partyNeedsReagent,
+  plannedPartyMembers,
+  resolveTownSupplies,
+  SUPPLIES_CHOICE,
+  supplyRoomFor,
+} from './prepare/supplies';
+export type { PartyMemberLike, SuppliesChoice } from './prepare/supplies';
+export { buySupply, canBuySupply, deductSupplies, suppliesUnlocked, supplyStock } from './supplies';
+export type { SupplyBuyCheck } from './supplies';
+export { recordSupplies } from './slices/supplies';
+export type { Supplies } from './slices/supplies';
 export { buildRunConfig, checkRunConfig, PREPARE_STREAM, recruitParty, startRun, upgradeBonusModifiers, upgradePartyBundles, upgradeRunModifiers } from './prepare/build';
 export {
   canAfford,

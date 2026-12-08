@@ -148,7 +148,7 @@ export const GEN_LOOT = defineGenStep({
   },
   run(draft, p) {
     const rng = draft.loot;
-    const table = lootTable(draft.depth);
+    const table = lootTable(draft.depth).filter((d) => d.category !== 'reagent');
     const tiles = freeTiles(draft);
     const count = Math.max(0, rng.int(p.minItems, p.maxItems) - (draft.risk?.lootCut ?? 0));
     for (let n = 0; n < count && table.length > 0 && tiles.length > 0; n++) {

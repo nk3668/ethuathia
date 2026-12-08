@@ -46,6 +46,14 @@ export function effectText(effect: Effect): string {
       return removalText(effect);
     case 'revealStairs':
       return 'shows where the stairs down are';
+    case 'revive': {
+      const pct = Math.round(effect.hpShare * 100);
+      const tail =
+        effect.status !== undefined && effect.turns !== undefined
+          ? ` (leaves ${STATUSES.has(effect.status) ? STATUSES.get(effect.status).name : effect.status} for ${effect.turns} turns)`
+          : '';
+      return `revives at ${pct}% HP${tail}`;
+    }
     case 'restoreMp':
       return `recovers ${effect.amount} MP`;
     case 'cutCooldowns':
@@ -98,6 +106,7 @@ function effectSummary(def: StatusDef): string {
   else if (def.behavior === 'fear') parts.push('Forces fleeing from the source (creatures only)');
   const blocks = blockedByThis(def);
   if (blocks.length > 0) parts.push(`Blocks ${blocks.map((s) => s.name).join(', ')}`);
+  if (def.clearOnFloorChange === true) parts.push('Clears on leaving the floor');
   const bundle = bundleText(def.bundle);
   if (bundle !== 'No effect' || parts.length === 0) parts.push(bundle);
   return parts.join('; ');

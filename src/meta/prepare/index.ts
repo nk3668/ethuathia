@@ -13,6 +13,7 @@ import { DUNGEON_CHOICE } from './dungeon';
 import { OMENS_CHOICE } from './omens';
 import { OPT_INS_CHOICE } from './optIns';
 import { PARTY_CHOICE } from './party';
+import { SUPPLIES_CHOICE } from './supplies';
 
 export const RUN_CHOICES = {
   party: PARTY_CHOICE,
@@ -20,6 +21,7 @@ export const RUN_CHOICES = {
   contracts: CONTRACTS_CHOICE,
   optIns: OPT_INS_CHOICE,
   omens: OMENS_CHOICE,
+  supplies: SUPPLIES_CHOICE,
 } as const;
 
 type Sections = typeof RUN_CHOICES;

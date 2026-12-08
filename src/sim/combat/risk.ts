@@ -24,9 +24,9 @@ import type { MonsterOverlay } from './overlay';
 /** Where a monster is being placed: a floor as it is built, or the return-trip surge. */
 export type RiskPlacement = 'floor' | 'surge';
 
-/** Items a find can be: anything the floors can hold, bar gold, junk and relics. */
+/** Items a find can be: anything the floors can hold, bar gold, junk, relics and reagents. */
 function findable(def: ItemDef): boolean {
-  return def.category !== 'gold' && def.category !== 'junk' && def.category !== 'relic';
+  return def.category !== 'gold' && def.category !== 'junk' && def.category !== 'relic' && def.category !== 'reagent';
 }
 
 /** One item rolled from the loot table `extraDepth` floors deeper than `depth`; `weaponOrArmor` limits it to weapons and armor. */

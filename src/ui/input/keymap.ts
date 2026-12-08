@@ -5,7 +5,8 @@
  *
  * Keys are matched by `KeyboardEvent.code`, the physical key, so the digits sit in the same
  * place on every layout (AZERTY needs Shift for them otherwise). The number row is used, not the
- * numpad, which is kept for movement while possessing an adventurer.
+ * numpad, which is kept for movement while possessing an adventurer. A binding with a `key` is the
+ * exception: a punctuation mark like `?` is matched by the character typed.
  *
  * While an adventurer is possessed (ETH-066) the `POSSESSED_KEYS` join in: WASD and Q/E/Z/C,
  * the arrows and the numpad move it, and a few more keys act. They are free otherwise.
@@ -48,6 +49,9 @@ export type KeyContext = 'always' | 'possessed' | 'unpossessed';
 export interface KeyBinding {
   /** `KeyboardEvent.code` of the key. */
   code: string;
+  /**
+   * Set for a symbol whose place on the keyboard varies by layout (`?` is Shift+/ on a US board,\n   * elsewhere on a German or French one): the binding then matches the character typed\n   * (`KeyboardEvent.key`) and `code` and `shift` are ignored. Left out, the key is matched by `code`.\n   */
+  key?: string;
   /** How the key is written for people, and in `aria-keyshortcuts`. */
   label: string;
   action: KeyAction;
@@ -143,7 +147,7 @@ export const KEYMAP: readonly KeyBinding[] = [
   { code: 'BracketLeft', label: '[', action: { type: 'cycleSelection', step: -1 } },
   { code: 'BracketRight', label: ']', action: { type: 'cycleSelection', step: 1 } },
   { code: 'KeyP', label: 'P', action: { type: 'togglePossession' } },
-  { code: 'Slash', label: '?', action: { type: 'toggleHelp' }, shift: true, when: 'always' },
+  { code: 'Slash', key: '?', label: '?', action: { type: 'toggleHelp' }, when: 'always' },
   ...POSSESSED_KEYS,
 ];
 
@@ -241,6 +245,8 @@ export type KeyPress = Pick<
 > & {
   /** Shift, for the keys that care (the stairs). Left out counts as not held. */
   shiftKey?: boolean;
+  /** The character typed, for the bindings that name a `key`. */
+  key?: string;
 };
 
 /** Input types that take typed text. Typing a digit or a space into them is never a shortcut. */
@@ -298,8 +304,9 @@ export function bindingFor(
   if (event.ctrlKey || event.altKey || event.metaKey) return undefined;
   const binding = keymap.find(
     (b) =>
-      b.code === event.code &&
-      (b.shift === undefined || b.shift === (event.shiftKey ?? false)) &&
+      (b.key !== undefined
+        ? b.key === event.key
+        : b.code === event.code && (b.shift === undefined || b.shift === (event.shiftKey ?? false))) &&
       ((b.when ?? 'always') === 'always' || (b.when === 'possessed' ? possessed : !possessed)),
   );
   if (!binding) return undefined;

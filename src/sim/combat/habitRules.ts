@@ -11,6 +11,7 @@
  */
 import { TACTICS } from '../../content';
 import { bestByTag } from '../ai/abilities';
+import { hasReviveWork } from '../abilities/ai';
 import { followMap, nameOf } from '../ai/navigate';
 import { defineCondition, defineRuleAction, noParams } from '../ai/types';
 import type { AiCtx, ConditionDef, Resolved, RuleActionDef } from '../ai/types';
@@ -42,6 +43,7 @@ function errandFirst(ctx: AiCtx): boolean {
 export function habitYields(ctx: AiCtx): boolean {
   if (inHarmfulZone(ctx.state, ctx.actor)) return true;
   if (CONDITIONS.get('cond.overloaded').evaluate(ctx, undefined).ok) return true;
+  if (hasReviveWork(ctx)) return true;
   if (!CONDITIONS.get('cond.needs_healing').evaluate(ctx, undefined).ok) return false;
   return bestByTag(ctx, 'heal') !== null || corpseInReach(ctx.state, ctx.actor);
 }

@@ -235,10 +235,8 @@ describe('selfWouldFall content', () => {
   it('rejects a missing intercept, a radius, and oncePerFloor on other kinds', () => {
     expect(abilityProblems(partial({ trigger: 'selfWouldFall' }))).toContain('selfWouldFall needs intercept');
     expect(abilityProblems(partial({ trigger: 'selfWouldFall', intercept: { leaveAt: 1 }, radius: 2 }))).toContain('only allyWouldFall has a radius');
-    expect(abilityProblems(partial({ trigger: 'kill', oncePerFloor: true }))).toContain('oncePerFloor is only for allyWouldFall and selfWouldFall');
-    expect(abilityProblems(partial({ target: 'self', useWhen: [[{ kind: 'isSelf' }]], oncePerFloor: true }))).toContain(
-      'oncePerFloor is only for allyWouldFall and selfWouldFall',
-    );
+    expect(abilityProblems(partial({ trigger: 'kill', oncePerFloor: true }))).toContain('oncePerFloor is only for allyWouldFall, selfWouldFall and cast abilities');
+    expect(abilityProblems(partial({ target: 'self', useWhen: [[{ kind: 'isSelf' }]], oncePerFloor: true }))).toEqual([]);
   });
 
   it('accepts an intercept-only selfWouldFall ability with empty effects and persists floorUses across save/load', () => {

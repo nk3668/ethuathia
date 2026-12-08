@@ -4,6 +4,7 @@
 import { clonePlain, Grid, seedStreams } from '../core';
 import type { Pos } from '../core';
 import { ABILITIES, CLASSES, isStampId, RACES, TALENTS, talentBuildProblems } from '../content';
+import { abilitiesOf } from './abilities/state';
 import { startingPicks, tacticPickProblems, applyTactics } from './ai/tactics';
 import { newAiPart } from './ai/types';
 import { initDomains } from './domains';
@@ -152,6 +153,13 @@ export function createRun(config: RunConfig, seed: number): RunState {
     const entity = state.entities[id];
     if (entity !== undefined) giveStock(state, entity, (config.startStock ?? []).filter((s) => s.each === true || i === 0));
   });
+  // Town-bought supplies (ETH-173): issued to the first living party member with an ability that uses that reagent (else party[0]).
+  for (const stock of config.townSupplies ?? []) {
+    const recipient =
+      state.party.map((id) => state.entities[id]).find((e) => e !== undefined && abilitiesOf(e).some((a) => a.reagent === stock.item)) ??
+      state.entities[state.party[0] as number];
+    if (recipient !== undefined) giveStock(state, recipient, [stock]);
+  }
   // The Quartermaster's crate (ETH-187): one unidentified curiosity for the first member, rolled from the seed.
   const leader = state.entities[state.party[0] as number];
   if (config.startCrate === true && leader !== undefined) giveCrate(state, leader);

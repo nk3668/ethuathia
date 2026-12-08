@@ -7,7 +7,7 @@
  * (an effect aimed at the caster runs once), then credit any kill to the caster, as a blow would.
  */
 import type { Pos } from '../../core';
-import { ABILITIES, MAX_ZONE_RADIUS, STATUSES } from '../../content';
+import { ABILITIES, ITEMS, MAX_ZONE_RADIUS, STATUSES } from '../../content';
 import type { AbilityDef } from '../../content';
 import type { ActionDef } from '../actions';
 import type { Emit } from '../events';
@@ -21,7 +21,9 @@ import { runEffect } from '../stats/effects';
 import { namesOf } from '../combat/overlay';
 import { rolledEffect } from './numbers';
 import { silencedBy, strikeBlow } from './neighbours';
-import { abilitiesOf, cooldownLeft, resolveAbility, startCooldown, strikeModifiers } from './state';
+import { consumeReagent, findReagentHolder } from './reagent';
+import { findReviveSpot } from './reviveEffects';
+import { abilitiesOf, cooldownLeft, markFloorUse, resolveAbility, startCooldown, strikeModifiers, usedOnThisFloor } from './state';
 import type { ResolvedAbility } from './state';
 import { affectedAtTile, affectedSet, isValidTarget, isValidTileTarget, takesTarget, takesTile } from './targets';
 
@@ -34,14 +36,18 @@ export interface CastRequest {
 }
 
 /** Why `caster` can't use `def` now (everything but the target), or `null`. */
-export function castBlocker(caster: ActorEntity, def: AbilityDef, res: ResolvedAbility): string | null {
+export function castBlocker(caster: ActorEntity, def: AbilityDef, res: ResolvedAbility, state: RunState): string | null {
   if (!abilitiesOf(caster).some((a) => a.id === def.id)) return `${caster.adventurer?.name ?? 'This creature'} doesn't have ${def.name}`;
   if (def.trigger !== undefined) return `${def.name} works by itself and can't be cast`;
+  if (def.oncePerFloor === true && usedOnThisFloor(caster, def.id)) return `${def.name} has already been used on this floor`;
   const silenced = silencedBy(caster);
   if (silenced !== null) return `${STATUSES.has(silenced) ? STATUSES.get(silenced).name : 'Silenced'}: cannot use abilities`;
   const left = cooldownLeft(caster, def.id);
   if (left > 0) return `${def.name} is recovering: ${left} ${left === 1 ? 'turn' : 'turns'}`;
   if (caster.actor.mp < res.mp) return `${def.name} needs ${res.mp} MP, has ${caster.actor.mp}`;
+  if (def.reagent !== undefined && findReagentHolder(state, caster, def.reagent) === null) {
+    return `${def.name} needs ${ITEMS.has(def.reagent) ? ITEMS.get(def.reagent).name : def.reagent}`;
+  }
   if (def.strike?.weapon === 'ranged' && res.range < 1) return `${def.name} needs a ranged weapon in hand`;
   return null;
 }
@@ -51,7 +57,7 @@ export function castProblem(state: RunState, caster: ActorEntity, request: CastR
   if (!ABILITIES.has(request.ability)) return `There is no ability "${request.ability}"`;
   const def = ABILITIES.get(request.ability);
   const res = resolveAbility(state, caster, def);
-  const blocked = castBlocker(caster, def, res);
+  const blocked = castBlocker(caster, def, res, state);
   if (blocked !== null) return blocked;
   let primary: ActorEntity | undefined;
   if (takesTile(def)) {
@@ -64,9 +70,18 @@ export function castProblem(state: RunState, caster: ActorEntity, request: CastR
   if (takesTarget(def)) {
     if (request.target === undefined) return `${def.name} needs a target`;
     const t = state.entities[request.target];
-    if (t === undefined || !isValidTarget(state, caster, def, res, t)) return def.target === 'ally' ? 'There is no ally there in reach' : 'There is no enemy there in reach';
+    if (t === undefined || !isValidTarget(state, caster, def, res, t)) {
+      return def.target === 'fallenAlly'
+        ? 'There is no fallen ally there in reach'
+        : def.target === 'ally'
+          ? 'There is no ally there in reach'
+          : 'There is no enemy there in reach';
+    }
     primary = t as ActorEntity;
   } else if (request.target !== undefined) return `${def.name} takes no target`;
+  if (def.target === 'fallenAlly' && primary !== undefined && findReviveSpot(state, caster, primary) === null) {
+    return 'There is no free space to revive them';
+  }
   if (affectedSet(state, caster, def, res, primary).length === 0) return `${def.name} has nothing to affect`;
   return null;
 }
@@ -87,6 +102,8 @@ export function runCast(state: RunState, caster: ActorEntity, def: AbilityDef, p
     ...namesOf(caster, ...affected),
   });
   caster.actor.mp -= res.mp;
+  if (def.reagent !== undefined) consumeReagent(state, caster, def.reagent);
+  if (def.oncePerFloor === true) markFloorUse(caster, def.id);
   startCooldown(caster, def, res.cooldown);
   let outcome: 'hit' | 'miss' | undefined;
   if (def.strike !== undefined && primary !== undefined) {
@@ -128,7 +145,7 @@ export function runCast(state: RunState, caster: ActorEntity, def: AbilityDef, p
       // A self effect lands on the caster even when the stand-in target just died (a strike that killed the only foe).
       if (effect.to !== 'other') {
         if (state.entities[caster.id] === undefined || caster.actor.hp <= 0) continue;
-      } else if (state.entities[member.id] === undefined || member.actor.hp <= 0) continue;
+      } else if (state.entities[member.id] === undefined || (member.actor.hp <= 0 && effect.kind !== 'revive')) continue;
       const beforeHp = member.actor.hp;
       const applied = conditionalEffect(state, caster, effect.to === 'other' ? member : caster, def.id, effect, emit);
       runEffect({ state, emit, self: caster.id, other: member.id, source: def.id, potency: 1 }, applied);

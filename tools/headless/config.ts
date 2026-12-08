@@ -39,7 +39,7 @@ import {
 import type { OmenSelection } from '../../src/content';
 import type { Profile } from '../../src/meta';
 import { CONDITIONS, RULE_ACTIONS } from '../../src/sim';
-import type { AdventurerConfig, Rule, RunConfig } from '../../src/sim';
+import type { AdventurerConfig, Rule, RunConfig, StartStock } from '../../src/sim';
 import { setupTactics } from './tactics';
 import type { TacticsOptions } from './tactics';
 import { setupTalents } from './talents';
@@ -136,6 +136,8 @@ export interface HeadlessOptions extends TacticsOptions {
   upgrades?: readonly string[];
   /** Omens switched on, each at a rank (ETH-185). Default none. They need not be unlocked by the preset. */
   omens?: OmenSelection[];
+  /** Reagents packed into the run (`--supplies`, ETH-173). Default none. */
+  supplies?: StartStock[];
   /** Count owned opt-in nodes (ETH-187) as switched on. Default true. */
   optIns?: boolean;
   /** Behavior rule preset (`baseline` or `cautious`) or explicit rules ahead of `BASELINE_RULES`. */
@@ -278,6 +280,9 @@ export function buildHeadlessConfig(options: HeadlessOptions = {}, seed = 0): Ru
     ...(partyBundles.length === 0 ? {} : { partyBundles }),
     ...(runModifiers.length === 0 ? {} : { runModifiers }),
     ...upgradeStartConfig(active),
+    ...(options.supplies === undefined || options.supplies.length === 0
+      ? {}
+      : { townSupplies: options.supplies.map((s) => ({ ...s })) }),
     ...(watchRequirements.length === 0 ? {} : { watchRequirements }),
   };
   const problems = checkRunConfig(config);

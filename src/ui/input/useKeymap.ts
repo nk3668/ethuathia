@@ -13,7 +13,10 @@ import {
 } from './actions';
 import { bindingFor, KEYMAP, takesText } from './keymap';
 import type { KeyAction, KeyBinding } from './keymap';
-import { activeAbilities, cycleTarget, throwableEntries } from './targeting';
+import { cycleTarget } from './targetSight';
+import { activeAbilities, throwableEntries } from './targeting';
+
+const HELP_KEY = '?';
 
 /** The living adventurer the player possesses (ETH-066), or `null`. */
 export function possessedId(snapshot: Snapshot | null): EntityId | null {
@@ -119,16 +122,29 @@ const CURSOR_STEPS: Readonly<Record<string, Pos>> = {
   Numpad7: { x: -1, y: -1 },
 };
 
-const PALETTE_LETTERS = ['KeyA', 'KeyB', 'KeyC', 'KeyD', 'KeyE', 'KeyF', 'KeyG', 'KeyH', 'KeyI'] as const;
-
-function palettePickIndex(code: string): number {
-  const letter = PALETTE_LETTERS.indexOf(code as (typeof PALETTE_LETTERS)[number]);
-  if (letter !== -1) return letter;
-  if (code.startsWith('Digit')) {
-    const n = Number(code.slice(5));
+/**
+ * The palette entry a key picks: the letters a to i by the character typed (the palette labels its
+ * rows with those letters, so on AZERTY the key marked A picks A), the digits 1 to 9 by their
+ * place on the number row, like the rest of the keymap.
+ */
+function palettePickIndex(event: KeyboardEvent): number {
+  if (event.key.length === 1) {
+    const letter = 'abcdefghi'.indexOf(event.key.toLowerCase());
+    if (letter !== -1) return letter;
+  }
+  if (event.code.startsWith('Digit')) {
+    const n = Number(event.code.slice(5));
     if (n >= 1 && n <= 9) return n - 1;
   }
   return -1;
+}
+
+/** The 0-based ability slot a Shift+digit press names, or 
+ull. */
+function castSlotOf(event: KeyboardEvent): number | null {
+  if (!event.shiftKey || !event.code.startsWith('Digit')) return null;
+  const n = Number(event.code.slice(5));
+  return n >= 1 && n <= 9 ? n - 1 : null;
 }
 
 function handlePaletteKey(event: KeyboardEvent): boolean {
@@ -187,7 +203,7 @@ function handlePaletteKey(event: KeyboardEvent): boolean {
     return true;
   }
   if (!event.shiftKey) {
-    const picked = palettePickIndex(event.code);
+    const picked = palettePickIndex(event);
     if (picked >= 0 && picked < count) {
       event.preventDefault();
       activate(picked);
@@ -249,9 +265,23 @@ function handleTargetingKey(event: KeyboardEvent): { handled: boolean; repeat?: 
     if (!event.repeat) togglePossession();
     return { handled: true };
   }
-  if (event.code === 'Slash' && event.shiftKey) {
+  if (event.key === HELP_KEY) {
     event.preventDefault();
     if (!event.repeat) ui.setHelpOpen(true);
+    return { handled: true };
+  }
+  // Another ability's key switches the picker to that ability (the opening key again confirms, above).
+  const slot = castSlotOf(event);
+  if (slot !== null) {
+    event.preventDefault();
+    if (event.repeat) return { handled: true };
+    const member = snap.party.find((m) => m.id === targeting.actor && m.possessed && m.alive);
+    if (member !== undefined && activeAbilities(member)[slot] === undefined) {
+      ui.setActionNotice(`No ability in slot ${slot + 1}`);
+    } else {
+      ui.cancelTargeting();
+      triggerCastSlot(slot, { code: event.code, shift: true });
+    }
     return { handled: true };
   }
 
@@ -277,7 +307,7 @@ export function useKeymap(keymap: readonly KeyBinding[] = KEYMAP): void {
       const ui = useUiStore.getState();
 
       if (ui.helpOpen) {
-        if (event.code === 'Escape' || (event.code === 'Slash' && event.shiftKey)) {
+        if (event.code === 'Escape' || event.key === HELP_KEY) {
           event.preventDefault();
           taken.add(event.code);
           if (!event.repeat) ui.setHelpOpen(false);
@@ -286,8 +316,12 @@ export function useKeymap(keymap: readonly KeyBinding[] = KEYMAP): void {
       }
 
       if (ui.palette !== null) {
-        if (handlePaletteKey(event)) taken.add(event.code);
-        return;
+        if (handlePaletteKey(event)) {
+          taken.add(event.code);
+          return;
+        }
+        // Like targeting, the palette lets Space through, so the run can still be paused.
+        if (event.code !== 'Space') return;
       }
 
       if (ui.targeting !== null) {

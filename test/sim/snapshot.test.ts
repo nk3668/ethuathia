@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { findNonPlain } from '../../src/core';
-import { addEntity, createRun, getEntity, InlineHost, newStatsPart, snapshot, step, Terrain } from '../../src/sim';
-import type { ActorPart, EntityId, RunConfig, RunState, Snapshot } from '../../src/sim';
+import { ABILITIES } from '../../src/content';
+import { addEntity, applyStatus, createRun, getEntity, InlineHost, newStatsPart, snapshot, step, Terrain } from '../../src/sim';
+import type { ActorEntity, ActorPart, EntityId, RunConfig, RunState, Snapshot } from '../../src/sim';
+import { castProblem } from '../../src/sim/abilities/cast';
+import { startCooldown } from '../../src/sim/abilities/state';
 
 const HERO = { name: 'Brannoc', classId: 'class.vanguard', raceId: 'race.human' };
 
@@ -105,6 +108,19 @@ describe('snapshot', () => {
     step(state, []);
     const snap = snapshot(state);
     expect(snap.party[0]?.intent).toMatchObject({ rule: { set: 'baseline' }, action: 'act.explore', goal: { x: 5, y: 1 } });
+  });
+
+  it('gives each ability the reason the sim would refuse a cast, and nothing when it can be cast (ETH-206)', () => {
+    const state = createRun(CONFIG, 1);
+    const hero = getEntity(state, state.party[0] as EntityId) as ActorEntity;
+    const blockers = () => Object.fromEntries(snapshot(state).party[0]?.abilities.map((a) => [a.id, a.blocker]) ?? []);
+    expect(blockers()).toEqual({ 'ability.second_wind': undefined, 'ability.shield_bash': undefined });
+    startCooldown(hero, ABILITIES.get('ability.shield_bash'), 3);
+    expect(blockers()['ability.shield_bash']).toBe('Shield Bash is recovering: 3 turns');
+    applyStatus(state, hero, 'status.silenced', 3, () => undefined);
+    expect(blockers()['ability.second_wind']).toContain('cannot use abilities');
+    // The snapshot's reason is the one castProblem gives, word for word.
+    expect(castProblem(state, hero, { id: 'cast', ability: 'ability.second_wind' })).toBe(blockers()['ability.second_wind']);
   });
 
   it('shows the tactics picks and the habit slots of the run (ETH-196)', () => {

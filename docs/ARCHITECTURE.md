@@ -612,7 +612,9 @@ subject to the 25% wipe loss. Instead, when the run ends:
   after `earningsLost` on a wipe).
 - `runResult` always writes `extras['run.gold']` (`GoldConversionRecord`: `{ gold, trophies, rate }`).
 
-**Carried-item sale (ETH-171, `src/sim/items/sale.ts`).** The same exit path also sells gear. `itemSale(state, outcome)` sums the base `value` of every item the *living* members carry or wear that passes `soldOnExit(item)` (not kit items, not zero-value items, not gold; heirlooms join the exceptions in M7) and converts it at `VALUE_PER_TROPHY` (`10`, rounded down once over the sum, not Omen-multiplied). The Trophies add to `RunResult.converted` beside gold's, `extras['run.items']` records `{ items, value, trophies, rate }` (on a wipe the amount lost, `trophies: 0`), and `end` emits `itemsSettled { items, value, trophies, lost }` after `goldSettled` when `items > 0`.
+**Carried-item sale (ETH-171, `src/sim/items/sale.ts`).** The same exit path also sells gear. `itemSale(state, outcome)` sums the base `value` of every item the *living* members carry or wear that passes `soldOnExit(item)` (not kit items, not zero-value items, not gold, and not reagents; heirlooms join the exceptions in M7), plus any dungeon-found reagents above `RunConfig.supplyRoom` (overflow that would exceed town stock cap, ETH-173), and converts it at `VALUE_PER_TROPHY` (`10`, rounded down once over the sum, not Omen-multiplied). The Trophies add to `RunResult.converted` beside gold's, `extras['run.items']` records `{ items, value, trophies, rate }` (on a wipe the amount lost, `trophies: 0`), and `end` emits `itemsSettled { items, value, trophies, lost }` after `goldSettled` when `items > 0`.
+
+**Town supplies settlement (ETH-173, `src/sim/items/sale.ts`, `src/sim/run/end.ts`).** Packed town supplies (`RunConfig.townSupplies`) are issued at run start as kit so they are never sold; `RunConfig.supplyRoom` gives the sim how much town stock room remains. At run end, `settleSupplies(state, outcome)` collects unused town-brought (`returned`) and dungeon-found (`found`, up to `supplyRoom`—excess sells via `itemSale`) supplies carried by living party members on `victory` or `retreat` (lost on a `wipe` or if carried by a fallen member), writes `extras['run.supplies']`, and emits `suppliesSettled` right before `runEnded`.
 
 **The wipe loss (ETH-023, `src/sim/run/wipeLoss.ts`).** `WIPE_LOSS_SHARE` (0.25, final per
 Nate) is the one constant. `wipeLoss(atRisk, outcome)` is empty for a victory or a retreat; on a
@@ -635,10 +637,10 @@ states, so the event's figures equal the `RunResult`'s. No new run state.
   what a wipe took (`wipeLoss`; empty otherwise) and is never more than `atRisk`, while `converted`
   holds post-exit converted amounts (absent on wipe or when 0). `extras` is an open
   record that later trackers write under their own id (`'track.kills'`), plus `'run.end'`, `'run.party'`,
-  `'run.gold'` and `'run.items'`.
+  `'run.gold'`, `'run.items'`, and `'run.supplies'`.
 - `applyRunResult` in meta (§6.4) checks the result (it throws a `RangeError` on a malformed
   one, including non-finite/negative `converted` or positive `converted` on a `wipe`), then runs each profile slice's `onRunResult` step: the `currencies` slice banks
-  `(atRisk - lost) + (converted ?? {})`, the `history` slice (v6, `RunRecord.gold` and `RunRecord.items`) records the run, the `adventurers` slice (ETH-119) folds it
+  `(atRisk - lost) + (converted ?? {})`, the `supplies` slice (ETH-173) banks the settlement record's `returned` and `banked` reagents up to `maxStock` (`sold` overflow is already Trophies, `lost` is gone), the `history` slice (v8: `RunRecord.gold`, `RunRecord.items`, and `RunRecord.supplies`) records the run, the `adventurers` slice (ETH-119) folds it
   into each party member's record, and the `mastery` slice (ETH-087) adds each class's Mastery XP. A step gets a third argument, `before` (a `ProfileBefore`: the
   history as it was before banking), so it can read the run number without depending on slice order. The reward multiplier is already in
   `atRisk` (see the order above), so the loss follows it, and `converted` is added after both.
@@ -675,12 +677,15 @@ save: `autoRestart` (default `false`) so far. `profileStore.updateSettings(chang
 class lists `abilities` (ids); `AdventurerConfig.abilities` grants more. Each adventurer carries
 `AdventurerPart.abilities` (ids), and `ActorPart.cooldowns` / `mpClock` hold the running state.
 
-- **Def:** `abilityTags` (what tactics ask for), `target` (`self`, `ally`, `alliesAround`, `enemy`,
-  `enemiesAround`), `range`, `radius`, `cooldown` (the caster's own turns), `mp`, an optional weapon
+- **Def:** `abilityTags` (what tactics ask for), `target` (`self`, `ally`, `fallenAlly`, `alliesAround`, `enemy`,
+  `enemiesAround`, `tile`), `range`, `radius`, `cooldown` (the caster's own turns), `mp`, optional `reagent`
+  (an item id consumed from the caster's pack first or any living party member's pack on the same floor, ETH-173),
+  `oncePerFloor` (cast abilities tracked per floor via `actor.floorUses`), an optional weapon
   `strike`, `effects` (`{ effect, scale?, spread?, when? }`: the shared `Effect` union, scaled by an
   attribute, level or max HP, spread rolled from the combat RNG), `useWhen` and `prefer`. Spell
   `damage` always hits and ignores armor. A `trigger` ability (`kill`, `allyWouldFall`) has no
-  target, `useWhen` or `prefer` and is never chosen.
+  target, `useWhen` or `prefer` and is never chosen. `fallenAlly` targeting is isolated in
+  `src/sim/abilities/targets.ts` so every existing `ally`/`living` filter keeps skipping the dead.
 - **Use-when** is an OR of AND-groups of eleven typed clauses (`useWhen.ts`). Nothing in the engine
   names an ability: tags, targeting and these clauses decide.
 - **One resolver:** `resolveAbility(state, caster, def)` gives the cost, cooldown and range after
@@ -692,7 +697,10 @@ class lists `abilities` (ids); `AdventurerConfig.abilities` grants more. Each ad
 - **AI:** `sourcesByTag` / `bestByTag` now return abilities before pack items (`requestOf` builds
   the request, so no rule names either). `act.cast_ability` is the first baseline rule: heal, buff,
   control, debuff, damage, then most power; while fleeing only `heal` and `escape` count.
-  `act.tend_ally` uses it for an ally. The baseline potion rules use `bestItemByTag` (items only).
+  `act.tend_ally` uses it for an ally (prioritizing `fallenAlliesOnFloor` for `heal`). `BASELINE_RULES`
+  places `cond.can_revive_ally -> act.seek_fallen_ally` ahead of `cond.heading_out` so an adventurer
+  with a ready revival ability and reagent diverts to a reachable fallen ally on the same floor even
+  when heading out (it walks only to a touch tile with no visible foe within the ability's own quiet radius, `quietRadius` in `useWhen.ts`, the same `foesNear` rule the cast checks); stance, habit, and scout rules yield when `cond.can_revive_ally` holds. The baseline potion rules use `bestItemByTag` (items only).
 - **Time:** cooldowns tick at the start of the owner's turn. MP regenerates at turn end by an
   `mpClock`: +1 a turn (+2 on a `wait`), 1 MP per 3 (no foe in sight) or 8 (a foe in sight).
 - **Triggers:** `fireKillTriggers` runs from `killActor`. `allyWouldFall` goes through
@@ -702,11 +710,16 @@ class lists `abilities` (ids); `AdventurerConfig.abilities` grants more. Each ad
   Silenced or Stunned holder fires no triggered ability, and any lethal damage counts (a poison tick too).
 - **`pushBack`** is a new `Effect` kind (`pushBack.ts`): straight away from the other party, one
   tile at a time, stopping at anything that blocks a step; emits `pushedBack`.
-- **Events:** `abilityUsed`, `abilityTriggered`, `pushedBack`. The snapshot lists each member's
-  `abilities` (`AbilityView`: cooldown, MP, triggered).
-- **Guards:** `pushBack` in `EFFECT_POTENCY_CASES`, an `ability` probe in the Codex reachability
-  test, the `combat.abilities` invariant (known ids, cooldowns, `mpClock` below its interval and only
-  below max MP).
+- **`revive`** is an `Effect` kind (`EFFECT_REVIVE` in `src/sim/abilities/reviveEffects.ts`, ETH-173):
+  places the fallen party member on their death tile (or the nearest open non-blocking tile within `MAX_REVIVE_PLACE_DISTANCE` (3) steps of it, else within 3 of the caster; the cast fails cleanly, spending nothing, when no tile is free), clears pre-death statuses, restores HP to `hpShare` of max HP, keeps clamped MP
+  and resets energy to `0`, removes them from `state.domains.run.fallen`, applies optional `status`
+  bypassing `statusResist`, and emits `revived`.
+- **Events:** `abilityUsed`, `abilityTriggered`, `pushedBack`, `revived` (plus the `adventurerRevived`
+  chronicle moment). The snapshot lists each member's `abilities` (`AbilityView`: cooldown, MP,
+  triggered).
+- **Guards:** `pushBack` and `revive` in `EFFECT_POTENCY_CASES`, an `ability` probe in the Codex
+  reachability test, the `combat.abilities` invariant (known ids, cooldowns, `mpClock` below its
+  interval and only below max MP).
 
 ### Ground zones (ETH-209)
 
@@ -788,7 +801,7 @@ ETH-075 20 (`ActiveStatus.by` and the killer in `track.deaths`), ETH-121 21
 (`RunConfig.watchRequirements` and the `track.requirements` tracker state), ETH-120 22 (the
 `track.chronicle` tracker state), ETH-115 23 (the stats slice's `runModifiers` and
 `runModifiersAnnounced`), ETH-114 24 (the quests slice's `objectives` and `folded`, and the
-`quests.objectives` tracker state), ETH-117 25 (`monster.overlay`), ETH-019 26 (`intent.goal`), ETH-025 27 (`FloorsState.respawns`, `stirAnnounced`, `lastVacated`), ETH-044 28 (`ItemsState.identifiedTypes`), ETH-094 29 (`floors.observedFountains`), ETH-091 30 (`track.kills.byMonster`), ETH-133 31 (`FloorsConfig.dungeonId`, Danger-scaled floors, variable hidden depth), ETH-134 32 (`MonsterPart.ood`, `monsterSighted.ood`, `oodSighted` chronicle kind), ETH-135 33 (`MonsterPart.groupId`, `homeRoom`, `alert`, `patrol`), and ETH-142 34 (the `track.cursedGear` tracker state and the `identifyTried` item field), then 35 (`ItemsState.heldNotes`), and ETH-147 36 (the `mix` item field: hidden blessing counts in a stack of unidentified potions or scrolls), then ETH-148 37 (`AiMemory.fleeing`, `AiMemory.threats`), ETH-119 38 (`AdventurerPart.recordId` and `track.kills.byActor`), and ETH-184 39 (`track.identified`), then 40 on main, and ETH-162 41 (`AiPart.tactics`, and the `option` tag on `Rule` and `RuleRef`), then ETH-194 42 (`RunConfig.habitSlots`), ETH-037 43 (`AdventurerPart.abilities`, `ActorPart.cooldowns` and `mpClock`), ETH-088 44 (`AdventurerPart.talents`, `AdventurerPart.masteryOverflow`), ETH-179 45 (`CombatState.corpses`), and ETH-209 46 (`CombatState.zones`, `CombatState.nextZoneId`).
+`quests.objectives` tracker state), ETH-117 25 (`monster.overlay`), ETH-019 26 (`intent.goal`), ETH-025 27 (`FloorsState.respawns`, `stirAnnounced`, `lastVacated`), ETH-044 28 (`ItemsState.identifiedTypes`), ETH-094 29 (`floors.observedFountains`), ETH-091 30 (`track.kills.byMonster`), ETH-133 31 (`FloorsConfig.dungeonId`, Danger-scaled floors, variable hidden depth), ETH-134 32 (`MonsterPart.ood`, `monsterSighted.ood`, `oodSighted` chronicle kind), ETH-135 33 (`MonsterPart.groupId`, `homeRoom`, `alert`, `patrol`), and ETH-142 34 (the `track.cursedGear` tracker state and the `identifyTried` item field), then 35 (`ItemsState.heldNotes`), and ETH-147 36 (the `mix` item field: hidden blessing counts in a stack of unidentified potions or scrolls), then ETH-148 37 (`AiMemory.fleeing`, `AiMemory.threats`), ETH-119 38 (`AdventurerPart.recordId` and `track.kills.byActor`), and ETH-184 39 (`track.identified`), then 40 on main, and ETH-162 41 (`AiPart.tactics`, and the `option` tag on `Rule` and `RuleRef`), then ETH-194 42 (`RunConfig.habitSlots`), ETH-037 43 (`AdventurerPart.abilities`, `ActorPart.cooldowns` and `mpClock`), ETH-088 44 (`AdventurerPart.talents`, `AdventurerPart.masteryOverflow`), ETH-179 45 (`CombatState.corpses`), ETH-209 46 (`CombatState.zones`, `CombatState.nextZoneId`), and ETH-173 49 (`RunConfig.townSupplies`, `RunConfig.supplyRoom`, `adventurerRevived` chronicle kind).
 
 ### Contracts in the run (ETH-024)
 
@@ -2423,7 +2436,7 @@ last `HISTORY_LIMIT` (50, tunable; a save holding more is trimmed on load) runs 
 cause, the party `{ name, classId, raceId, fell: { depth, turn } | null }` and the content ids
 met; `runRecord(run, result)` builds one from `extras['run.end']`, `['run.party']`,
 `['track.deaths']` and `['track.codex']`. Slice version 2 (ETH-048); v1 lists were oldest
-first without the details), `upgrades` (owned upgrade node ids, §6.2), `codex` (ETH-065: `{ entries: CodexDiscoveries }`, merged from `extras["track.codex"]`, Contracts "Codex discoveries"), `settings`, `milestones` (ETH-074: `{ unlocked: { id, run }[] }`, filled by `unlockMilestones` at the end of `applyRunResult`, §6.2), `prepare`, `adventurers`, `mastery`, and `loadouts` (ETH-164, ETH-088: saved `party` loadouts referencing `ref` builds or holding `inline` slot copies, and per-adventurer `builds` carrying `{ role, range, focus, habits, talents, classId? }` applied/captured via `applyAdventurerBuild` and Prepare/Tactics UI). `checkProfile(profile)` returns one line per
+first without the details), `upgrades` (owned upgrade node ids, §6.2), `codex` (ETH-065: `{ entries: CodexDiscoveries }`, merged from `extras["track.codex"]`, Contracts "Codex discoveries"), `settings`, `milestones` (ETH-074: `{ unlocked: { id, run }[] }`, filled by `unlockMilestones` at the end of `applyRunResult`, §6.2), `prepare`, `adventurers`, `mastery`, `supplies` (ETH-173: `{ stock: Record<string, number> }`, town-stored reagents bought in the Guild Hall and packed on Prepare; unknown ids are kept and ignored, counts over `maxStock` clamped on read), and `loadouts` (ETH-164, ETH-088: saved `party` loadouts referencing `ref` builds or holding `inline` slot copies, and per-adventurer `builds` carrying `{ role, range, focus, habits, talents, classId? }` applied/captured via `applyAdventurerBuild` and Prepare/Tactics UI). `checkProfile(profile)` returns one line per
 problem. Currency names and tooltip text are `CURRENCY_INFO` in `src/meta/currencies.ts`.
 
 ### 6.2 Upgrade engine
