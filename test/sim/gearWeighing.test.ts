@@ -1,0 +1,262 @@
+/**
+ * Tradeoff gear (ETH-211): auto-equip weighs a `mixed` item with per-stat weights (armor 3, evasion 1,
+ * accuracy 1, damage 1.5, HP 0.2, MP 0.1) that the Role pick changes, and the trace shows the
+ * weighing. Fixed seeds, hand-built actors.
+ */
+import { describe, expect, it } from 'vitest';
+import {
+  BASE_GEAR_WEIGHTS,
+  CLASS_OUTRIDER,
+  CLASS_VANGUARD,
+  CLASSES,
+  defineItem,
+  gearWeightProblems,
+  RACE_FENLING,
+  RACE_HUMAN,
+  RACE_STONEKIN,
+  TACTICS,
+} from '../../src/content';
+import {
+  bestUpgrade,
+  compareGear,
+  createRun,
+  evaluateUpgrade,
+  gearBeats,
+  getEntity,
+  step,
+  weighGear,
+} from '../../src/sim';
+import type { ActorEntity, EntityId, ItemInstance, RunState } from '../../src/sim';
+
+const ROOM = ['#########', '#@......#', '#.......#', '#########'];
+const MAIL = 'item.riveted_mail';
+const PLATE = 'item.forged_breastplate';
+const JERKIN = 'item.quilted_jerkin';
+const one = (def: string): ItemInstance => ({ def, qty: 1 });
+
+function setup(classId = CLASS_VANGUARD.id, raceId: string = RACE_HUMAN.id, role = 'tactic.damage'): { state: RunState; hero: ActorEntity } {
+  // The Vanguard's own default role is Bulwark (Tank weights): the plain tests pick Damage, whose overrides leave armor and evasion alone.
+  const tactics = { role };
+  const state = createRun({ party: [{ name: 'Brannoc', classId, raceId, tactics }], depth: 1, floorText: ROOM, monsters: false }, 3);
+  const hero = getEntity(state, state.party[0] as EntityId) as ActorEntity;
+  Reflect.deleteProperty(hero, 'inventory'); // bare: the class kit is classKit.test.ts's business
+  return { state, hero };
+}
+
+const give = (hero: ActorEntity, items: ItemInstance[], equipped: Partial<Record<'body' | 'head', ItemInstance>> = {}) => {
+  hero.inventory = { items, equipped };
+};
+
+/** The trace line `act.equip_upgrade` would give now, or `undefined` if it does not fire. */
+function equipDetail(state: RunState): string | undefined {
+  const events = step(state, []);
+  const fired = events.find((e) => e.type === 'ruleFired' && e.action === 'act.equip_upgrade');
+  return fired?.type === 'ruleFired' ? fired.detail : undefined;
+}
+
+describe('weighing tradeoff gear', () => {
+  it('puts riveted mail on over nothing, and says how it weighed it', () => {
+    const { state, hero } = setup();
+    expect(compareGear(state, hero, one(MAIL), null, true)).toBe('mixed');
+    give(hero, [one(MAIL)]);
+    expect(bestUpgrade(state, hero)).toMatchObject({ slot: 'body', replaces: null, weighing: expect.stringContaining('net +') });
+    const detail = equipDetail(state) ?? '';
+    // The default role is Damage, whose weights leave armor and evasion at the base table.
+    expect(detail).toContain('Riveted mail: armor +2 (6), evasion -1 (-1), net +5');
+    expect(hero.inventory?.equipped?.body?.def).toBe(MAIL);
+  });
+
+  it('puts riveted mail on over the jerkin, weighing the difference', () => {
+    const { state, hero } = setup();
+    give(hero, [one(MAIL)], { body: one(JERKIN) });
+    const up = bestUpgrade(state, hero);
+    expect(up).toMatchObject({ slot: 'body' });
+    expect(up?.weighing).toBe('Riveted mail: armor +1 (3), evasion -1 (-1), net +2');
+  });
+
+  it('puts plate on over mail, and never mail back over plate', () => {
+    const { state, hero } = setup();
+    give(hero, [one(PLATE)], { body: one(MAIL) });
+    expect(bestUpgrade(state, hero)?.weighing).toBe('Forged breastplate: armor +1 (3), evasion -1 (-1), net +2');
+    give(hero, [one(MAIL)], { body: one(PLATE) });
+    expect(bestUpgrade(state, hero)).toBeNull();
+    expect(evaluateUpgrade(state, hero, one(MAIL))).toEqual({ slot: null });
+  });
+
+  it('weighs a Stonekin’s gifted plate with its +1 evasion', () => {
+    const { state, hero } = setup(CLASS_VANGUARD.id, RACE_STONEKIN.id);
+    give(hero, [one(PLATE)], { body: one(MAIL) });
+    // Gifted: the plate is armor +3, evasion -1 (its +1 evasion offsets half the drawback), the mail armor +2, evasion -1: a plain upgrade, no weighing needed.
+    expect(compareGear(state, hero, one(PLATE), one(MAIL), true)).toBe('better');
+    expect(bestUpgrade(state, hero)).toMatchObject({ item: { def: PLATE } });
+    // A Human wearing it has evasion -2, so the same swap is a tradeoff the weights settle.
+    const human = setup();
+    expect(compareGear(human.state, human.hero, one(PLATE), one(MAIL), true)).toBe('mixed');
+  });
+
+  it('holds back untrained plate that is only an upgrade as if trained, and says why', () => {
+    const { state, hero } = setup(CLASS_OUTRIDER.id, RACE_FENLING.id);
+    give(hero, [one(PLATE)], { body: one(MAIL) });
+    expect(bestUpgrade(state, hero)).toBeNull();
+    const verdict = evaluateUpgrade(state, hero, one(PLATE));
+    expect(verdict.slot).toBeNull();
+    expect(verdict.heldFor).toBe('training');
+    expect(verdict.held).toContain('keeps its Riveted mail');
+  });
+
+  it('keeps gear with triggers held back', () => {
+    const vampiric = defineItem({
+      id: 'item.test_leech_mail',
+      name: 'Leech mail',
+      description: 'Test mail with a trigger.',
+      hint: 'Test mail.',
+      tags: [],
+      glyph: { ch: '[', color: '#b8c4cf' },
+      category: 'armor',
+      weight: 14,
+      value: 10,
+      gear: { type: 'mediumArmor' },
+      bundle: { modifiers: [{ stat: 'armor', op: 'add', value: 9 }], triggers: [{ on: 'trigger.hit', effects: [{ kind: 'heal', amount: 1 }] }] },
+    });
+    const { state, hero } = setup();
+    give(hero, [one(vampiric.id)], { body: one(JERKIN) });
+    expect(bestUpgrade(state, hero)).toBeNull();
+    expect(gearBeats(state, hero, one(vampiric.id), one(JERKIN), true)).toBe(false);
+  });
+
+  it('keeps gear that changes a stat with no weight held back', () => {
+    const swift = defineItem({
+      id: 'item.test_swift_mail',
+      name: 'Swift mail',
+      description: 'Test mail with speed.',
+      hint: 'Test mail.',
+      tags: [],
+      glyph: { ch: '[', color: '#b8c4cf' },
+      category: 'armor',
+      weight: 14,
+      value: 10,
+      gear: { type: 'mediumArmor' },
+      bundle: {
+        modifiers: [
+          { stat: 'armor', op: 'add', value: 5 },
+          { stat: 'evasion', op: 'add', value: -1 },
+          { stat: 'speed', op: 'add', value: -5 },
+        ],
+      },
+    });
+    const { state, hero } = setup();
+    give(hero, [one(swift.id)], { body: one(JERKIN) });
+    expect(compareGear(state, hero, one(swift.id), one(JERKIN), true)).toBe('mixed');
+    expect(weighGear(state, hero, one(swift.id), one(JERKIN), true)).toBeNull();
+    expect(bestUpgrade(state, hero)).toBeNull();
+  });
+
+  it('never has two mixed items beat each other', () => {
+    const { state, hero } = setup();
+    const items = [one(JERKIN), one(MAIL), one(PLATE)];
+    for (const a of items) for (const b of items) if (gearBeats(state, hero, a, b, true)) expect(gearBeats(state, hero, b, a, true), `${a.def} / ${b.def}`).toBe(false);
+  });
+
+  it('takes the highest-value item of several in the pack, and settles with no swapping back', () => {
+    const { state, hero } = setup();
+    give(hero, [one(MAIL), one(PLATE), one(JERKIN)]);
+    expect(bestUpgrade(state, hero)).toMatchObject({ item: { def: PLATE } });
+    for (let i = 0; i < 6; i++) step(state, []);
+    expect(hero.inventory?.equipped?.body?.def).toBe(PLATE);
+    expect(bestUpgrade(state, hero)).toBeNull();
+  });
+});
+
+describe('weights by Role', () => {
+  // Two mixed items for the body: Bulky (armor +4, evasion -3) and Nimble (armor +1, evasion +2).
+  const bulky = defineItem({
+    id: 'item.test_bulky',
+    name: 'Bulky coat',
+    description: 'Test coat.',
+    hint: 'Test coat.',
+    tags: [],
+    glyph: { ch: '[', color: '#b8c4cf' },
+    category: 'armor',
+    weight: 10,
+    value: 10,
+    gear: { type: 'lightArmor' },
+    bundle: { modifiers: [{ stat: 'armor', op: 'add', value: 3 }, { stat: 'evasion', op: 'add', value: -3 }] },
+  });
+  const nimble = defineItem({
+    id: 'item.test_nimble',
+    name: 'Nimble coat',
+    description: 'Test coat.',
+    hint: 'Test coat.',
+    tags: [],
+    glyph: { ch: '[', color: '#b8c4cf' },
+    category: 'armor',
+    weight: 10,
+    value: 10,
+    gear: { type: 'lightArmor' },
+    bundle: { modifiers: [{ stat: 'armor', op: 'add', value: 1 }, { stat: 'evasion', op: 'add', value: 3 }] },
+  });
+
+  const pick = (role: string) => {
+    const { state, hero } = setup(CLASS_VANGUARD.id, RACE_HUMAN.id, role);
+    give(hero, [one(bulky.id), one(nimble.id)]);
+    return { state, hero, up: bestUpgrade(state, hero) };
+  };
+
+  it('has a tank and a damage dealer choose differently from the same two mixed items', () => {
+    // Base weights: bulky 3*3 - 3 = +6, nimble 3 + 3 = +6: a tie. Tank (armor 4): bulky +9, nimble +7. Scout (evasion 2): bulky +3, nimble +9.
+    expect(pick('tactic.tank').up?.item.def).toBe(bulky.id);
+    expect(pick('tactic.scout').up?.item.def).toBe(nimble.id);
+  });
+
+  it('names the Role in the trace when its weights changed the weighing', () => {
+    expect(pick('tactic.tank').up?.weighing).toBe('Bulky coat (Tank weights): armor +3 (12), evasion -3 (-3), net +9');
+    const { state, hero } = setup(CLASS_VANGUARD.id, RACE_HUMAN.id, 'tactic.scout');
+    give(hero, [one(nimble.id)], { body: one(bulky.id) });
+    expect(bestUpgrade(state, hero)?.weighing).toBe('Nimble coat (Scout weights): armor -2 (-6), evasion +6 (12), net +6');
+  });
+
+  it('does not name the Role when it left the weighed stats alone', () => {
+    const { state, hero } = setup(CLASS_VANGUARD.id, RACE_HUMAN.id, 'tactic.healer');
+    give(hero, [one(MAIL)]);
+    expect(bestUpgrade(state, hero)?.weighing).toBe('Riveted mail: armor +2 (6), evasion -1 (-1), net +5');
+  });
+
+  it('changes the winner when the Role is swapped mid-run, and then holds steady', () => {
+    const { state, hero } = setup(CLASS_VANGUARD.id, RACE_HUMAN.id, 'tactic.tank');
+    give(hero, [one(nimble.id)], { body: one(bulky.id) });
+    expect(bestUpgrade(state, hero)).toBeNull();
+    if (hero.ai?.tactics !== undefined) (hero.ai.tactics as { role?: string }).role = 'tactic.scout';
+    expect(bestUpgrade(state, hero)?.item.def).toBe(nimble.id);
+    step(state, []);
+    expect(hero.inventory?.equipped?.body?.def).toBe(nimble.id);
+    expect(bestUpgrade(state, hero)).toBeNull();
+  });
+
+  it('uses the base table with no Role pick', () => {
+    const { state, hero } = setup();
+    delete (hero.ai as { tactics?: unknown }).tactics;
+    const w = weighGear(state, hero, one(MAIL), null, true);
+    expect(w?.net).toBe(2 * BASE_GEAR_WEIGHTS.armor - BASE_GEAR_WEIGHTS.evasion);
+    expect(w?.role).toBeUndefined();
+  });
+});
+
+describe('content', () => {
+  it('gives every role a valid override (or none) and rejects bad ones', () => {
+    for (const def of TACTICS.all()) expect(gearWeightProblems(def.gearWeights), def.id).toEqual([]);
+    expect(gearWeightProblems({ speed: 1 } as never)).toEqual(['gearWeights.speed is not a weighed stat']);
+    expect(gearWeightProblems({ armor: 0 })).toEqual(['gearWeights.armor must be a number above 0 and at most 20']);
+  });
+
+  it('declares the starter role weights', () => {
+    expect(TACTICS.get('tactic.tank').gearWeights).toEqual({ armor: 4, hp: 0.3 });
+    expect(TACTICS.get('tactic.damage').gearWeights).toEqual({ damage: 2, accuracy: 1.5 });
+    expect(TACTICS.get('tactic.aegis').gearWeights).toEqual(TACTICS.get('tactic.tank').gearWeights);
+    expect(TACTICS.get('tactic.hexer').gearWeights).toEqual(TACTICS.get('tactic.healer').gearWeights);
+  });
+
+  it('puts the forged breastplate in the loot and the riveted mail in the Vanguard’s Smithy kit', () => {
+    expect(CLASSES.get(CLASS_VANGUARD.id).kit).toEqual(['item.oak_cudgel', JERKIN, 'item.round_shield']);
+    expect(CLASSES.get(CLASS_VANGUARD.id).kitUpgrade?.defense).toBe(MAIL);
+  });
+});

@@ -8,10 +8,11 @@
  *   then each item property's, ETH-118) feed `getStat`, each credited to the item's def (so a stat
  *   tooltip says "Iron hatchet +2", one part per bundle), and their
  *   triggers fire with `fireTrigger`. Taking an item off removes them with nothing else to undo.
- * - `compareGear` and `bestUpgrade` decide what a clear upgrade is, for the baseline's
- *   `act.equip_upgrade`: one that is at least as good in every stat and better in one. Anything
- *   with a tradeoff (or with triggers, whose worth the AI can't weigh) is left to the player's
- *   rules or to possession.
+ * - `compareGear`, `gearBeats` and `bestUpgrade` decide what an upgrade is, for the baseline's
+ *   `act.equip_upgrade`: one that is at least as good in every stat and better in one, or (ETH-211)
+ *   one with a tradeoff whose weighed net is above zero (`gearValue.ts`: per-stat weights, changed by
+ *   the wearer's Role pick). Gear with triggers, or with a changed stat that has no weight, is left
+ *   to the player's rules or to possession.
  * - Ranged weapons (ETH-208): an adventurer carries a ranged and a melee weapon and wields the kind
  *   its Range pick wants (`preferredWeaponKind`); `evaluateUpgrade` makes a swap to that kind an
  *   upgrade whatever the stats, and holds back every other kind. A two-handed weapon is never taken
@@ -36,6 +37,8 @@ import { scaleModifier } from '../stats/getStat';
 import type { BundleSource } from '../stats/types';
 import { isStatId, STAT_INFO } from '../stats/statIds';
 import { isCursed, isKnownCursed } from './enchant';
+import { GEAR_VALUE_EPSILON, weighingText, weighTotals } from './gearValue';
+import type { GearWeighing } from './gearValue';
 import { isInstanceTypeKnown, isItemIdentified } from './identify';
 import { itemDef } from './instance';
 import type { ItemInstance } from './instance';
@@ -157,6 +160,10 @@ export function compareGear(
 ): GearComparison {
   const ta = statTotals(state, wearer, a, knownOnly, skipTraining.a === true);
   const tb = statTotals(state, wearer, b, knownOnly, skipTraining.b === true);
+  return compareTotals(ta, tb);
+}
+
+function compareTotals(ta: Map<string, number> | null, tb: Map<string, number> | null): GearComparison {
   if (ta === null || tb === null) return 'mixed';
   let up = false;
   let down = false;
@@ -170,6 +177,29 @@ export function compareGear(
   }
   if (up && down) return 'mixed';
   return up ? 'better' : down ? 'worse' : 'same';
+}
+
+/**
+ * True if `a` is worth putting on in place of `b` (ETH-211): `compareGear` says `better`, or it says
+ * `mixed` and the weighing (`gearValue.ts`) nets above zero for `wearer`. Exact opposites never both
+ * hold, so two mixed items never swap back and forth.
+ */
+export function gearBeats(state: RunState, wearer: Entity | undefined, a: ItemInstance | null, b: ItemInstance | null, knownOnly = false, skipTraining: { a?: boolean; b?: boolean } = {}): boolean {
+  const ta = statTotals(state, wearer, a, knownOnly, skipTraining.a === true);
+  const tb = statTotals(state, wearer, b, knownOnly, skipTraining.b === true);
+  const cmp = compareTotals(ta, tb);
+  if (cmp !== 'mixed') return cmp === 'better';
+  const w = weighGearTotals(ta, tb, wearer);
+  return w !== null && w.net > GEAR_VALUE_EPSILON;
+}
+
+function weighGearTotals(ta: Map<string, number> | null, tb: Map<string, number> | null, wearer: Entity | undefined): GearWeighing | null {
+  return ta === null || tb === null ? null : weighTotals(ta, tb, wearer);
+}
+
+/** The weighing of `a` against `b` as `wearer` would wear them, or `null` if they can't be weighed (triggers, an unweighted stat). */
+export function weighGear(state: RunState, wearer: Entity | undefined, a: ItemInstance | null, b: ItemInstance | null, knownOnly = false): GearWeighing | null {
+  return weighGearTotals(statTotals(state, wearer, a, knownOnly), statTotals(state, wearer, b, knownOnly), wearer);
 }
 
 /**
@@ -275,6 +305,8 @@ export interface UpgradeVerdict {
   slot: EquipSlot | null;
   /** Set when the item is taken up because the Range pick wants its kind of weapon (ETH-208): the pick's name. */
   swap?: string;
+  /** Set when the item is put on because its weighed net beat what it replaces (ETH-211): "Riveted mail (Tank weights): armor +2 (8), evasion -1 (-1), net +7". */
+  weighing?: string;
   /** Set only when the item is put on (`slot` is set) although the wearer is not trained with it (ETH-035): "untrained with axes: half its bonuses". */
   training?: string;
   /** Why an item that looks better was held back (a locked slot, an unidentified item not worth the risk, a pending identify, training). Stable while nothing changes. */
@@ -343,7 +375,7 @@ function passesIdentifyGate(state: RunState, entity: Entity, item: ItemInstance)
 export function evaluateUpgrade(state: RunState, entity: Entity, item: ItemInstance): UpgradeVerdict {
   if (isKnownCursed(state, item)) return { slot: null };
   const def = itemDef(item);
-  const cmp = (a: ItemInstance | null, b: ItemInstance | null) => compareGear(state, entity, a, b, true);
+  const beats = (a: ItemInstance | null, b: ItemInstance | null) => gearBeats(state, entity, a, b, true);
   const all = gearSlots(def);
   const slots = all.filter((s) => !isCursed(equippedIn(entity, s)));
   // The weapon choice comes first, so a cursed weapon says nothing about a bow that was never an option (ETH-208).
@@ -358,7 +390,7 @@ export function evaluateUpgrade(state: RunState, entity: Entity, item: ItemInsta
   }
   if (slots.length === 0) {
     // A weapon the pick wants is held back by the curse whatever its stats; anything else only if it would be better.
-    const locked = all.find((s) => choice === 'swap' || cmp(item, equippedIn(entity, s)) === 'better');
+    const locked = all.find((s) => choice === 'swap' || beats(item, equippedIn(entity, s)));
     if (locked === undefined) return { slot: null };
     const worn = equippedIn(entity, locked) as ItemInstance;
     const why = choice === 'swap' ? `is what ${rangePickName(entity)} wants` : 'would be better';
@@ -372,10 +404,10 @@ export function evaluateUpgrade(state: RunState, entity: Entity, item: ItemInsta
   if (choice === 'swap') {
     slot = 'mainHand';
   } else if (empty !== undefined) {
-    slot = cmp(item, null) === 'better' ? empty : null;
+    slot = beats(item, null) ? empty : null;
   } else {
-    const beaten = slots.filter((s) => cmp(item, equippedIn(entity, s)) === 'better');
-    slot = beaten.find((s) => beaten.some((o) => o !== s && cmp(equippedIn(entity, o), equippedIn(entity, s)) === 'better')) ?? beaten[0] ?? null;
+    const beaten = slots.filter((s) => beats(item, equippedIn(entity, s)));
+    slot = beaten.find((s) => beaten.some((o) => o !== s && beats(equippedIn(entity, o), equippedIn(entity, s)))) ?? beaten[0] ?? null;
   }
   const swap = choice === 'swap' ? { swap: rangePickName(entity) } : {};
   const trained = itemTraining(entity, item);
@@ -384,15 +416,17 @@ export function evaluateUpgrade(state: RunState, entity: Entity, item: ItemInsta
     const held = untrainedHeld(state, entity, item, slots, empty);
     if (held !== null) return { slot: null, held, heldFor: 'training' };
   }
+  const weighed = slot !== null && choice === 'compare' && compareGear(state, entity, item, equippedIn(entity, slot), true) === 'mixed' ? weighGear(state, entity, item, equippedIn(entity, slot), true) : null;
+  const weighing = weighed === null ? {} : { weighing: weighingText(itemName(state, item, entity), weighed) };
   const note = untrained && slot !== null ? { training: `${trained.label.charAt(0).toLowerCase()}${trained.label.slice(1)}: ${trained.level === -1 ? 'half its bonuses' : 'no bonuses'}` } : {};
-  if (slot === null || isItemIdentified(state, item)) return { slot, ...swap, ...note };
+  if (slot === null || isItemIdentified(state, item)) return { slot, ...swap, ...weighing, ...note };
 
   const name = itemName(state, item, entity);
   if (canIdentifyFirst(state, entity)) return { slot: null, held: `the ${name} can wait: a ${ITEM_SCROLL_OF_IDENTIFY.name} will name it first` };
   const { gain, expected, curseRisk, margin } = identifyGate(state, entity, item, equippedIn(entity, slot));
   const numbers = `gain ${gain < 0 ? '' : '+'}${fmt(gain)} vs margin ${fmt(margin)} (expected hidden ${expected < 0 ? '' : '+'}${fmt(expected)}, curse lock risk +${fmt(curseRisk)})`;
   if (gain <= margin) return { slot: null, held: `the unidentified ${name} isn't worth the risk: ${numbers}` };
-  return { slot, ...swap, ...note, gate: `unidentified, but ${numbers}` };
+  return { slot, ...swap, ...weighing, ...note, gate: `unidentified, but ${numbers}` };
 }
 
 /**
@@ -403,7 +437,7 @@ function untrainedHeld(state: RunState, entity: Entity, item: ItemInstance, slot
   const family = gearFamily(itemDef(item));
   if (family === undefined) return null;
   // The candidate as if trained, against what the worn item really gives this wearer (its own training applied).
-  const rawBetter = (b: ItemInstance | null) => compareGear(state, entity, item, b, true, { a: true }) === 'better';
+  const rawBetter = (b: ItemInstance | null) => gearBeats(state, entity, item, b, true, { a: true });
   const against = empty !== undefined ? null : (slots.find((s) => rawBetter(equippedIn(entity, s))) ?? undefined);
   if (against === undefined || (empty !== undefined && !rawBetter(null))) return null;
   const worn = against === null ? null : equippedIn(entity, against);
@@ -437,6 +471,8 @@ export interface GearUpgrade {
   replaces: ItemInstance | null;
   /** For an unidentified item put on anyway: the numbers it beat (ETH-142). */
   gate?: string;
+  /** Set when the item won by weighing a tradeoff (ETH-211): the trace line. */
+  weighing?: string;
   /** Set when the Range pick (this name) wants this kind of weapon (ETH-208). */
   swap?: string;
   /** Set when the wearer is not trained with the item and puts it on anyway (ETH-035). */
@@ -474,7 +510,7 @@ export function bestWieldSwap(state: RunState, entity: Entity): GearUpgrade | nu
   pack.forEach((item, index) => {
     if (weaponKindOf(item) === pref && evaluateUpgrade(state, entity, item).swap !== undefined) candidates.push(index);
   });
-  const best = bestTrained(candidates.filter((i) => !candidates.some((j) => compareGear(state, entity, pack[j] as ItemInstance, pack[i] as ItemInstance, true) === 'better')), pack, entity);
+  const best = bestTrained(candidates.filter((i) => !candidates.some((j) => gearBeats(state, entity, pack[j] as ItemInstance, pack[i] as ItemInstance, true))), pack, entity);
   if (best === undefined) return null;
   const item = pack[best] as ItemInstance;
   const verdict = evaluateUpgrade(state, entity, item);
@@ -502,11 +538,11 @@ export function bestUpgrade(state: RunState, entity: Entity, opts: { swaps?: boo
     targets.forEach((target, index) => {
       if (target === slot) candidates.push(index);
     });
-    const best = bestTrained(candidates.filter((i) => !candidates.some((j) => compareGear(state, entity, pack[j] as ItemInstance, pack[i] as ItemInstance, true) === 'better')), pack, entity);
+    const best = bestTrained(candidates.filter((i) => !candidates.some((j) => gearBeats(state, entity, pack[j] as ItemInstance, pack[i] as ItemInstance, true))), pack, entity);
     if (best !== undefined) {
       const item = pack[best] as ItemInstance;
       const verdict = evaluateUpgrade(state, entity, item);
-      return { index: best, slot, item, replaces: worn, ...(verdict.gate === undefined ? {} : { gate: verdict.gate }), ...(verdict.swap === undefined ? {} : { swap: verdict.swap }), ...(verdict.training === undefined ? {} : { training: verdict.training }) };
+      return { index: best, slot, item, replaces: worn, ...(verdict.gate === undefined ? {} : { gate: verdict.gate }), ...(verdict.swap === undefined ? {} : { swap: verdict.swap }), ...(verdict.weighing === undefined ? {} : { weighing: verdict.weighing }), ...(verdict.training === undefined ? {} : { training: verdict.training }) };
     }
   }
   return null;

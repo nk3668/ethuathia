@@ -137,22 +137,20 @@ describe('choosing a weapon', () => {
     expect(bestUpgrade(deft.state, deft.hero)).toMatchObject({ index: 1, slot: 'mainHand' });
   });
 
-  it('the baseline swaps a hatchet for a sword only when its Finesse makes the sword better', () => {
-    for (const [finesse, swaps] of [
-      [0, false],
-      [4, true],
+  it('the baseline swaps a hatchet for a sword once its Finesse makes the sword better, or its accuracy outweighs the lost damage (ETH-211)', () => {
+    for (const [finesse, weighed] of [
+      [0, true],
+      [4, false],
     ] as const) {
       const { state, hero } = setup(finesse);
       hero.inventory = { items: [], equipped: { mainHand: one(HATCHET) } };
       placeItem(state, 'd1', { x: 3, y: 1 }, one(SWORD));
       const events = run(state, 15);
-      const equipped = events.filter((e) => e.type === 'equipped');
-      expect(equipped.length > 0, `Finesse +${finesse}`).toBe(swaps);
-      expect(hero.inventory.equipped?.mainHand).toEqual(one(swaps ? SWORD : HATCHET));
-      if (swaps) {
-        const trace = events.find((e) => e.type === 'ruleFired' && e.action === 'act.equip_upgrade');
-        expect(trace?.type === 'ruleFired' ? trace.detail : '').toContain('Arming sword (Damage +2.4, Accuracy +1)');
-      }
+      expect(events.filter((e) => e.type === 'equipped').length, `Finesse +${finesse}`).toBeGreaterThan(0);
+      expect(hero.inventory.equipped?.mainHand).toEqual(one(SWORD));
+      const trace = events.find((e) => e.type === 'ruleFired' && e.action === 'act.equip_upgrade');
+      const detail = trace?.type === 'ruleFired' ? trace.detail : '';
+      expect(detail).toContain(weighed ? 'Arming sword: accuracy +1 (1), damage -0.4 (-0.6), net +0.4' : 'Arming sword (Damage +2.4, Accuracy +1)');
     }
   });
 });

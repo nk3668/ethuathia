@@ -26,6 +26,8 @@ import { z } from 'zod';
 import { Registry } from '../core';
 import type { Def } from '../core';
 import type { ContentKind, ContentRef } from './kind';
+import { DAMAGE_GEAR_WEIGHTS, gearWeightProblems, HEALER_GEAR_WEIGHTS, WEIGHED_STATS } from './gearWeights';
+import type { GearWeights } from './gearWeights';
 import {
   LOOSE_CLOSE,
   LOOSE_LEASH,
@@ -112,6 +114,8 @@ export interface TacticDef extends Def {
   readonly requires?: TacticFit;
   /** Who gets a bonus for taking it (ETH-038). */
   readonly favors?: readonly TacticFavors[];
+  /** Role options only: stat weights that override `BASE_GEAR_WEIGHTS` when the adventurer weighs gear with a tradeoff (ETH-211). */
+  readonly gearWeights?: GearWeights;
 }
 
 export const TACTICS = new Registry<TacticDef>('tactic');
@@ -215,10 +219,13 @@ export const TACTIC_KIND: ContentKind<TacticDef> = {
       exclusiveWith: z.array(idSchema('tactic')).optional(),
       requires: fitSchema.optional(),
       favors: z.array(favorsSchema).min(1).optional(),
+      gearWeights: z.partialRecord(z.enum(WEIGHED_STATS), z.number()).optional(),
     })
     .superRefine((def, ctx) => {
       const problem = (path: string, message: string) => ctx.addIssue({ code: 'custom', path: [path], message });
       if (def.rows !== undefined && !ROW_AXES.includes(def.axis)) problem('rows', `a ${def.axis} option takes parameters, not rows`);
+      if (def.gearWeights !== undefined && def.axis !== 'role') problem('gearWeights', 'only role options weigh gear');
+      for (const message of gearWeightProblems(def.gearWeights)) problem('gearWeights', message);
       if (def.exclusiveWith !== undefined && def.axis !== 'habit') problem('exclusiveWith', 'only habit options can be exclusive');
       if (def.exclusiveWith?.includes(def.id) === true) problem('exclusiveWith', 'must not list itself');
       for (const message of tacticParamProblems(def.axis, def.params)) problem('params', message);
@@ -333,10 +340,11 @@ export const FORMATION_SPREAD_OUT = defineTactic({
 export const ROLE_DAMAGE = defineTactic({
   id: 'tactic.damage',
   name: 'Damage',
-  description: 'Kill things. Fights as the baseline does and carries no extra duties.',
+  description: 'Kill things. Fights as the baseline does and carries no extra duties. Prefers gear that adds damage and accuracy (they weigh more when it picks between gear with a tradeoff).',
   hint: 'The one who ends fights.',
   tags: ['default'],
   axis: 'role',
+  gearWeights: DAMAGE_GEAR_WEIGHTS,
 });
 
 export const ROLE_HEALER = defineTactic({
@@ -345,10 +353,11 @@ export const ROLE_HEALER = defineTactic({
   description:
     'Looks after the party’s health first: uses the best healing it carries once below half HP, tends an ally below 60% ' +
     'with healing that can reach them, and keeps back from a fight its allies are already in. With no healing that fits ' +
-    'it says so in the log and carries on as normal (only class abilities reach an ally).',
+    'it says so in the log and carries on as normal (only class abilities reach an ally). Prefers gear that adds MP and HP.',
   hint: 'Keeps a hand on the wounded and a flask at the ready.',
   tags: [],
   axis: 'role',
+  gearWeights: HEALER_GEAR_WEIGHTS,
   rows: [
     { condition: { id: 'cond.wounded', params: { percent: 50 } }, action: { id: 'act.use_ability', params: { tag: 'heal' } } },
     { condition: { id: 'cond.wounded', params: { percent: 50 } }, action: { id: 'act.consume_corpse' } },

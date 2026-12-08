@@ -4,7 +4,7 @@
  * run-start log line names what each adventurer carries; kit items earn no Trophies.
  */
 import { describe, expect, it } from 'vitest';
-import { ABILITIES, checkKinds, CLASS_KIND, CLASS_VANGUARD, defineClass, ITEMS, TACTICS, ITEM_ASHWOOD_STAFF, ITEM_FLANGED_MACE, ITEM_OAK_CUDGEL, ITEM_ROUND_SHIELD } from '../../src/content';
+import { ABILITIES, checkKinds, CLASS_KIND, CLASS_VANGUARD, defineClass, ITEMS, TACTICS, ITEM_ASHWOOD_STAFF, ITEM_FLANGED_MACE, ITEM_OAK_CUDGEL, ITEM_QUILTED_JERKIN, ITEM_ROUND_SHIELD } from '../../src/content';
 import type { ClassDef, ContentKind } from '../../src/content';
 import { Registry } from '../../src/core';
 import type { Def } from '../../src/core';
@@ -46,10 +46,11 @@ const act = (actor: EntityId, action: ActionRequest): Command => ({ type: 'playe
 const by = (state: RunState, ...commands: Command[]): SimEvent[] => step(state, commands, { decide: waitDecide });
 
 describe('a class kit at run start', () => {
-  it('equips the Vanguard with a cudgel and a shield, identified and marked as kit', () => {
+  it('equips the Vanguard with a cudgel, a jerkin and a shield, identified and marked as kit', () => {
     const { state, hero } = setup();
     expect(hero.inventory?.equipped).toEqual({
       mainHand: { def: ITEM_OAK_CUDGEL.id, qty: 1, kit: true },
+      body: { def: ITEM_QUILTED_JERKIN.id, qty: 1, kit: true },
       offHand: { def: ITEM_ROUND_SHIELD.id, qty: 1, kit: true },
     });
     expect(hero.inventory?.items).toEqual([]);
@@ -66,6 +67,7 @@ describe('a class kit at run start', () => {
     expect(worn.map((w) => [w.slot, w.def])).toEqual([
       ['mainHand', ITEM_OAK_CUDGEL.id],
       ['offHand', ITEM_ROUND_SHIELD.id],
+      ['body', ITEM_QUILTED_JERKIN.id],
     ]);
     for (const w of worn) expect(w.stateNote).toContain(KIT_NOTE);
   });
@@ -98,10 +100,10 @@ describe('the run-start log line', () => {
   it('emits one kitIssued per adventurer with a kit, and words it as a sentence', () => {
     const { state, hero } = setup();
     const issued = by(state).filter((e): e is Extract<SimEvent, { type: 'kitIssued' }> => e.type === 'kitIssued');
-    expect(issued).toMatchObject([{ actor: hero.id, name: 'Mira', items: [ITEM_OAK_CUDGEL.id, ITEM_ROUND_SHIELD.id] }]);
+    expect(issued).toMatchObject([{ actor: hero.id, name: 'Mira', items: [ITEM_OAK_CUDGEL.id, ITEM_QUILTED_JERKIN.id, ITEM_ROUND_SHIELD.id] }]);
     const parts = RUN_DOMAIN_LOG_TEXT.kitIssued.text(issued[0] as never, () => 'Mira');
     const text = (Array.isArray(parts) ? parts : [parts]).map((p) => (typeof p === 'string' ? p : (p.label ?? p.ref))).join('');
-    expect(text).toBe('Mira shoulders an oak cudgel and a round shield.');
+    expect(text).toBe('Mira shoulders an oak cudgel, a quilted jerkin and a round shield.');
   });
 });
 
@@ -120,7 +122,7 @@ describe('kit content validation', () => {
   }
 
   it('accepts the shipped kits and a weapon with armor', () => {
-    expect(problems([ITEM_OAK_CUDGEL.id, ITEM_ROUND_SHIELD.id])).toEqual([]);
+    expect(problems([ITEM_OAK_CUDGEL.id, ITEM_QUILTED_JERKIN.id, ITEM_ROUND_SHIELD.id])).toEqual([]);
     expect(problems([ITEM_ASHWOOD_STAFF.id], { weapon: 'item.ironshod_staff' }, 'keen')).toEqual([]);
   });
 

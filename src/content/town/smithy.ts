@@ -110,7 +110,7 @@ export const UPGRADE_TAILORED_ATTIRE = defineUpgrade({
   name: 'Tailored Attire',
   description:
     'Fitted by the guild tailors. Every adventurer’s starting defensive piece is replaced by their class’s own Tier-1 piece: ' +
-    'a banded shield, a sigil buckler, ridge boots, a scribe’s coat, a mistweave coat or a brow helm. Kit pieces are never sold.',
+    'riveted mail, a sigil buckler, ridge boots, a scribe’s coat, a mistweave coat or a brow helm. Kit pieces are never sold.',
   tags: ['kit', 'capability'],
   building,
   tier: 2,

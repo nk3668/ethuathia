@@ -2,7 +2,8 @@
  * Town-issued starting supplies and Tier-1 class kit pieces (ETH-187, ETH-188). The supplies carry no
  * `loot` entry: they enter runs solely through Guild Hall or Smithy upgrades (`src/content/items.ts`). The
  * Ironshod staff and Trail dirk are also found from floor 3 (ETH-208, since a ranged kit weapon
- * took over the kit upgrade they used to be the only source of).
+ * took over the kit upgrade they used to be the only source of), and so is the Banded shield (ETH-211,
+ * since the Vanguard's Smithy defense upgrade is now riveted mail, a body armor).
  */
 import { defineItem } from './itemTypes';
 
@@ -133,6 +134,7 @@ export const ITEM_BANDED_SHIELD = defineItem({
   value: 40,
   gear: { type: 'shield' },
   bundle: { modifiers: [{ stat: 'armor', op: 'add', value: 2 }] },
+  loot: { weight: 0.3, minDepth: 3 },
 });
 
 export const ITEM_RIDGE_BOOTS = defineItem({

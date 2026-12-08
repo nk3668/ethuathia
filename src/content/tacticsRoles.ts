@@ -6,6 +6,7 @@
  * Roles contribute rule rows. Ranges and focuses are parameters the combat actions read
  * (`engage` in `act.hold_range` and `act.approach_enemy`, `prefer` in `chooseTarget`).
  */
+import { CONTROLLER_GEAR_WEIGHTS, SCOUT_GEAR_WEIGHTS, TANK_GEAR_WEIGHTS } from './gearWeights';
 import { defineTactic } from './tactics';
 
 export const ROLE_TANK = defineTactic({
@@ -13,10 +14,11 @@ export const ROLE_TANK = defineTactic({
   name: 'Tank',
   description:
     'Holds the front: when an ally in sight is nearer an enemy than you are, steps up between the two so the ' +
-    'blows land on you. With no ally ahead of you it fights as normal.',
+    'blows land on you. With no ally ahead of you it fights as normal. Prefers gear that adds armor and HP.',
   hint: 'The shield the others stand behind.',
   tags: [],
   axis: 'role',
+  gearWeights: TANK_GEAR_WEIGHTS,
   rows: [{ condition: { id: 'cond.ally_ahead' }, action: { id: 'act.guard_front' } }],
   favors: [
     { classes: ['class.vanguard'], bonus: [{ stat: 'armor', op: 'add', value: 1 }] },
@@ -30,10 +32,11 @@ export const ROLE_SCOUT = defineTactic({
   description:
     'Ranges ahead and keeps out of fights it can walk away from: backs away from enemies that are not yet next to ' +
     'it, and keeps exploring instead of falling back to the party, up to twice the formation’s leash from the ' +
-    'lead. Cornered, or with an enemy next to it, it fights as normal.',
+    'lead. Cornered, or with an enemy next to it, it fights as normal. Prefers gear that adds evasion.',
   hint: 'First to see the way, last to be caught.',
   tags: [],
   axis: 'role',
+  gearWeights: SCOUT_GEAR_WEIGHTS,
   rows: [
     { condition: { id: 'cond.enemy_visible' }, action: { id: 'act.avoid_fight' } },
     { condition: { id: 'cond.party_scattered' }, action: { id: 'act.scout_ahead' } },
@@ -46,10 +49,11 @@ export const ROLE_CONTROLLER = defineTactic({
   description:
     'Locks the biggest threat down: throws the best thing it carries that controls (stuns) at the most dangerous enemy in sight within 5 tiles, ' +
     'skipping any that is already stunned or Steadied, so it moves on to the next. With nothing that controls it says so in the log ' +
-    'and fights as a Damage adventurer would.',
+    'and fights as a Damage adventurer would. Prefers gear that adds accuracy and MP.',
   hint: 'Takes the loudest thing in the room out of the fight first.',
   tags: [],
   axis: 'role',
+  gearWeights: CONTROLLER_GEAR_WEIGHTS,
   rows: [{ condition: { id: 'cond.control_target' }, action: { id: 'act.disable_foe', params: { tag: 'control' } } }],
 });
 

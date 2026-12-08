@@ -246,6 +246,26 @@ export const ITEM_RIVETED_MAIL = defineItem({
   loot: { weight: 0.5, minDepth: 3 },
 });
 
+export const ITEM_FORGED_BREASTPLATE = defineItem({
+  id: 'item.forged_breastplate',
+  name: 'Forged breastplate',
+  description: 'A breastplate hammered from a single sheet of steel. Little gets through it, and little about the wearer gets out of the way.',
+  hint: 'A bright steel cuirass, thick as a thumb at the chest.',
+  tags: [],
+  glyph: { ch: '[', color: '#9fb4c7', bold: true },
+  category: 'armor',
+  weight: 20,
+  value: 110,
+  gear: { type: 'heavyArmor' },
+  bundle: {
+    modifiers: [
+      { stat: 'armor', op: 'add', value: 3 },
+      { stat: 'evasion', op: 'add', value: -2 },
+    ],
+  },
+  loot: { weight: 0.3, minDepth: 5 },
+});
+
 export const ITEM_ROUND_SHIELD = defineItem({
   id: 'item.round_shield',
   name: 'Round shield',

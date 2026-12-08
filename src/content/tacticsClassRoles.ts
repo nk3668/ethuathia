@@ -8,6 +8,7 @@
  * source, *Warden* the best `heal` and `control`. *Skirmisher* uses the plain ranged weapon.
  * The Mistcaller (ETH-198) adds its own the same way: one `defineTactic` with `requires`.
  */
+import { DAMAGE_GEAR_WEIGHTS, HEALER_GEAR_WEIGHTS, SCOUT_GEAR_WEIGHTS, TANK_GEAR_WEIGHTS } from './gearWeights';
 import { defineTactic, ROLE_HEALER } from './tactics';
 import { ROLE_TANK } from './tacticsRoles';
 
@@ -18,10 +19,11 @@ export const ROLE_BULWARK = defineTactic({
   description:
     'A Tank that also locks the biggest threat down: steps up between an ally and the enemy as Tank does, then uses the best thing it has that ' +
     'controls (stuns) on the most dangerous enemy it can reach that is not already stunned or Steadied, before ordinary blows. ' +
-    'With nothing that controls it says so in the log and fights as a Tank would. Vanguard only.',
+    'With nothing that controls it says so in the log and fights as a Tank would. Vanguard only. Prefers gear that adds armor and HP.',
   hint: 'The wall that answers back.',
   tags: [],
   axis: 'role',
+  gearWeights: TANK_GEAR_WEIGHTS,
   rows: [
     ...(ROLE_TANK.rows ?? []),
     { condition: { id: 'cond.control_ready' }, action: { id: 'act.disable_foe', params: { tag: 'control' } } },
@@ -37,10 +39,11 @@ export const ROLE_SKIRMISHER = defineTactic({
   description:
     'Shoots before it moves: with a ranged weapon in hand and an enemy in its line of fire, none next to it, it uses the best ranged ability that is ready ' +
     'and otherwise shoots (choosing by its focus), rather than stepping back to keep distance, so every turn at range is a shot. ' +
-    'With no ranged weapon wielded it plays as a Damage adventurer (pair it with Back line or Keep away to wield the bow). Outrider only.',
+    'With no ranged weapon wielded it plays as a Damage adventurer (pair it with Back line or Keep away to wield the bow). Outrider only. Prefers gear that adds damage and accuracy.',
   hint: 'Never wastes a turn walking when it could be shooting.',
   tags: [],
   axis: 'role',
+  gearWeights: DAMAGE_GEAR_WEIGHTS,
   rows: [
     // The ready ranged ability first (a role's rows run before the baseline's own casting), then the plain shot, both ahead of any stepping.
     { condition: { id: 'cond.shot_clear' }, action: { id: 'act.cast_ability' } },
@@ -62,10 +65,11 @@ export const ROLE_TRAILBLAZER = defineTactic({
   description:
     'A Scout that blazes the trail: backs away from enemies that are not yet next to it, as Scout does, and keeps exploring ahead of the party up to ' +
     `${TRAILBLAZER_LEASH_FACTOR} times the formation’s leash from its lead (a Scout: 2). Cornered, or with an enemy next to it, it fights as normal. ` +
-    'Needs the Lay of the Land talent (Outrider, Pathfinder tree).',
+    'Needs the Lay of the Land talent (Outrider, Pathfinder tree). Prefers gear that adds evasion.',
   hint: 'Goes first, and goes far.',
   tags: [],
   axis: 'role',
+  gearWeights: SCOUT_GEAR_WEIGHTS,
   rows: [
     { condition: { id: 'cond.enemy_visible' }, action: { id: 'act.avoid_fight' } },
     { condition: { id: 'cond.party_scattered' }, action: { id: 'act.scout_ahead', params: { factor: TRAILBLAZER_LEASH_FACTOR } } },
@@ -79,10 +83,11 @@ export const ROLE_BERSERKER = defineTactic({
   name: 'Berserker',
   description:
     'Goes looking for the fight: walks straight at the nearest enemy that can hurt the party, as the Reckless stance does, but only for this adventurer. ' +
-    'Never while running away, in need of the healing it carries or overloaded. Each kill heals a Reaver, so the faster the next foe is reached the better. Reaver only.',
+    'Never while running away, in need of the healing it carries or overloaded. Each kill heals a Reaver, so the faster the next foe is reached the better. Reaver only. Prefers gear that adds damage and accuracy.',
   hint: 'Why wait for it to come?',
   tags: [],
   axis: 'role',
+  gearWeights: DAMAGE_GEAR_WEIGHTS,
   rows: [{ condition: { id: 'cond.reckless_charge' }, action: { id: 'act.charge' } }],
   requires: { classes: ['class.reaver'] },
 });
@@ -98,10 +103,11 @@ export const ROLE_DREADBRINGER = defineTactic({
   description:
     'Frightens before it charges: uses the best thing it has that weakens, then the best that controls (a fear), on the most dangerous enemy in sight within 5 tiles ' +
     'that it can still affect, and then goes looking for the fight as a Berserker does. With nothing that weakens or controls it says so in the log and charges. ' +
-    'Reaver only, and it needs the Menace talent.',
+    'Reaver only, and it needs the Menace talent. Prefers gear that adds damage and accuracy.',
   hint: 'Lets the dread arrive first.',
   tags: [],
   axis: 'role',
+  gearWeights: DAMAGE_GEAR_WEIGHTS,
   rows: [
     { condition: { id: 'cond.control_ready' }, action: { id: 'act.disable_foe', params: { tag: 'debuff' } } },
     { condition: { id: 'cond.control_ready' }, action: { id: 'act.disable_foe', params: { tag: 'control' } } },
@@ -116,10 +122,11 @@ export const ROLE_WARDEN = defineTactic({
   name: 'Warden',
   description:
     'A Healer that also keeps the dark off the party: heals first as Healer does, then throws the best thing it carries that controls (a Thunderpod) at the ' +
-    'most dangerous enemy in sight within 5 tiles that is not already stunned, before it keeps back from the fight. With nothing that controls it says so in the log and plays as a Healer. Lorekeeper only.',
+    'most dangerous enemy in sight within 5 tiles that is not already stunned, before it keeps back from the fight. With nothing that controls it says so in the log and plays as a Healer. Lorekeeper only. Prefers gear that adds MP and HP.',
   hint: 'Reads the room, then closes the book on the loudest thing in it.',
   tags: [],
   axis: 'role',
+  gearWeights: HEALER_GEAR_WEIGHTS,
   rows: [
     ...(ROLE_HEALER.rows ?? []).filter((row) => row.action.id !== 'act.hang_back'),
     { condition: { id: 'cond.control_ready' }, action: { id: 'act.disable_foe', params: { tag: 'control' } } },
@@ -136,10 +143,11 @@ export const ROLE_AEGIS = defineTactic({
   description:
     'A Tank that pairs the shield wall with wardcraft: steps up between an ally and the enemy as Tank does, then uses the best thing it has that ' +
     'controls on the most dangerous foe in reach that is not already stunned or Steadied, before ordinary blows. ' +
-    'With nothing that controls it says so in the log and fights as a Tank would. Runeward only.',
+    'With nothing that controls it says so in the log and fights as a Tank would. Runeward only. Prefers gear that adds armor and HP.',
   hint: 'Stands in the breach and seals the worst threat before it swings.',
   tags: [],
   axis: 'role',
+  gearWeights: TANK_GEAR_WEIGHTS,
   rows: [
     ...(ROLE_TANK.rows ?? []),
     { condition: { id: 'cond.control_ready' }, action: { id: 'act.disable_foe', params: { tag: 'control' } } },
@@ -159,10 +167,11 @@ export const ROLE_HEXER = defineTactic({
   description:
     'A Healer that hexes: heals first as Healer does, then uses the best thing it has that weakens, and the best that controls, on the most dangerous ' +
     'enemy in sight within 5 tiles that it can still affect, before it keeps back from the fight. With nothing that weakens or controls it says so in the log ' +
-    'and plays as a Healer. Lorekeeper only, and it needs the Frailty talent.',
+    'and plays as a Healer. Lorekeeper only, and it needs the Frailty talent. Prefers gear that adds MP and HP.',
   hint: 'Curses first, then closes the book.',
   tags: [],
   axis: 'role',
+  gearWeights: HEALER_GEAR_WEIGHTS,
   rows: [
     ...(ROLE_HEALER.rows ?? []).filter((row) => row.action.id !== 'act.hang_back'),
     { condition: { id: 'cond.control_ready' }, action: { id: 'act.disable_foe', params: { tag: 'debuff' } } },
@@ -183,10 +192,11 @@ export const ROLE_TIDEWEAVER = defineTactic({
   description:
     'A proactive Healer built for heals over time: uses self-healing below half HP, tends an ally below 80% HP with the best healing it has ' +
     'ahead of the heavy blows, and keeps back from a fight its allies are already in so it can cast or shoot from range. With no healing that fits ' +
-    'it says so in the log and carries on as normal. Mistcaller only.',
+    'it says so in the log and carries on as normal. Mistcaller only. Prefers gear that adds MP and HP.',
   hint: 'Sends the mist ahead of the blade, not after it.',
   tags: [],
   axis: 'role',
+  gearWeights: HEALER_GEAR_WEIGHTS,
   rows: [
     { condition: { id: 'cond.wounded', params: { percent: 50 } }, action: { id: 'act.use_ability', params: { tag: 'heal' } } },
     { condition: { id: 'cond.wounded', params: { percent: 50 } }, action: { id: 'act.consume_corpse' } },

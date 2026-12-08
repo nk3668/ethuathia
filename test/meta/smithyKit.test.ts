@@ -121,13 +121,14 @@ describe('Forge Stamps', () => {
     const cfg = config(purchase(withCase(), id('forge_stamps')));
     expect(cfg.stamps).toBe(true);
     expect(cfg.party.every((m) => m.stamp === CLASSES.get(m.classId).stamp)).toBe(true);
-    // Class defaults: Vanguard warding (shield), Outrider nimble (boots), Reaver keen (hatchet).
+    // Class defaults: Vanguard warding (body armor, ETH-211), Outrider nimble (boots), Reaver keen (hatchet).
     const recruits = recruitParty(purchase(withCase(), id('forge_stamps')), 5, 2);
     expect(recruits.every((m) => m.stamp === CLASSES.get(m.classId).stamp)).toBe(true);
     const members = party({ stamps: true }, CLASS_IDS, undefined);
     expect(members).toHaveLength(4);
     const ench = (e: ActorEntity) => Object.fromEntries(wornItems(e).map((w) => [w.item.def, w.item.enchantments?.[0]?.id]));
-    expect(ench(members[0] as ActorEntity)['item.round_shield']).toBe('enchant.warding');
+    expect(ench(members[0] as ActorEntity)['item.quilted_jerkin']).toBe('enchant.warding');
+    expect(ench(members[0] as ActorEntity)['item.round_shield']).toBeUndefined();
     expect(ench(members[1] as ActorEntity)['item.soft_boots']).toBe('enchant.nimble');
     expect(ench(members[3] as ActorEntity)['item.iron_hatchet']).toBe('enchant.keen');
     const [runeward, mistcaller] = party({ stamps: true }, ['class.runeward', 'class.mistcaller'], undefined) as [ActorEntity, ActorEntity];
