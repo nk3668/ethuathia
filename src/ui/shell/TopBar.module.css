@@ -1,6 +1,6 @@
 .bar {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-3);
   min-width: 0;
@@ -8,6 +8,20 @@
   background: var(--bg-panel);
   border: var(--border-width) solid var(--border);
   border-radius: var(--radius-card);
+}
+
+.bar[data-narrow] {
+  gap: var(--space-2);
+  padding: 0 var(--space-2);
+}
+
+.bar[data-narrow] .currencies {
+  gap: var(--space-2);
+}
+
+.bar[data-narrow] .center,
+.bar[data-narrow] .end {
+  gap: var(--space-1);
 }
 
 .currencies {
@@ -54,6 +68,14 @@
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-width: 0;
 }
 
 .end {

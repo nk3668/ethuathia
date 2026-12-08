@@ -10,7 +10,9 @@
 import { DIRS_8 } from '../../core';
 import type { Pos } from '../../core';
 import { ABILITY_TAG_INFO } from '../../content';
+import { candidatesOf, candidateText, chooseBest } from '../abilities/candidates';
 import { requestOf, sourcesByTag } from '../ai/abilities';
+import type { ActionRequest } from '../actions';
 import { engageDistance, tacticsOf } from '../ai/tactics';
 import { partyCohesionOf } from '../ai/stanceParams';
 import { parseTag } from '../ai/tacticActions';
@@ -135,14 +137,23 @@ export const ACT_TEND_ALLY = defineRuleAction({
         if (source !== undefined) return { request: requestOf(source), detail: `using ${source.reason}, on ${nameOf(fallen)}`, goal: { x: fallen.pos.x, y: fallen.pos.y } };
       }
     }
-    const hurt = visibleAllies(state, actor).filter((a) => hpPercent(state, a) < 100).sort((a, b) => hpPercent(state, a) - hpPercent(state, b) || a.id - b.id);
-    const first = hurt[0];
-    if (first === undefined) return null;
-    for (const ally of hurt) {
-      const source = sourcesByTag(ctx, tag, ally).find((s) => s.kind === 'ability');
-      if (source !== undefined) return { request: requestOf(source), detail: `using ${source.reason}, on ${nameOf(ally)}`, goal: { x: ally.pos.x, y: ally.pos.y } };
-    }
-    return { skipped: `no ${ABILITY_TAG_INFO[tag].label.toLowerCase()} that reaches allies, carrying on as normal` };
+    const hurtIds = new Set(visibleAllies(state, actor).filter((a) => hpPercent(state, a) < 100).map((a) => a.id));
+    if (hurtIds.size === 0) return null;
+    const best = chooseBest(
+      ctx,
+      candidatesOf(ctx, tag).filter((c) => c.affected.some((m) => hurtIds.has(m.id))),
+      false,
+    );
+    if (best === null) return { skipped: `no ${ABILITY_TAG_INFO[tag].label.toLowerCase()} that reaches allies, carrying on as normal` };
+    const target = best.primary ?? best.affected.find((m) => hurtIds.has(m.id)) ?? (best.affected[0] as ActorEntity);
+    const goal = best.pos ?? { x: target.pos.x, y: target.pos.y };
+    const request: ActionRequest = {
+      id: 'cast',
+      ability: best.def.id,
+      ...(best.primary === undefined ? {} : { target: best.primary.id }),
+      ...(best.pos === undefined ? {} : { pos: { x: best.pos.x, y: best.pos.y } }),
+    };
+    return { request, detail: `using ${candidateText(best, tag)}, on ${nameOf(target)}`, goal };
   },
   describe: ({ tag }) => `use the best ${ABILITY_TAG_INFO[tag].label.toLowerCase()} on a hurt ally`,
 });

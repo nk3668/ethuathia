@@ -23,8 +23,8 @@ export function isSideTab(value: unknown): value is SideTab {
   return (SIDE_TABS as readonly unknown[]).includes(value);
 }
 
-/** Log filters: everything, or only highlights. M1 adds the categories (combat, loot, discovery, AI). */
-export const LOG_FILTERS = ['all', 'highlights'] as const;
+/** Log filters: everything, highlights, or a single event category (ETH-222, CLAUDE.md §8). */
+export const LOG_FILTERS = ['all', 'highlights', 'combat', 'loot', 'discovery', 'ai'] as const;
 export type LogFilter = (typeof LOG_FILTERS)[number];
 
 /** A tile the map centers on and marks, e.g. where a clicked highlight happened. */
@@ -51,6 +51,8 @@ export interface UiStoreState {
   codexOpen: boolean;
   logHeight: number;
   logFilter: LogFilter;
+  /** Optional adventurer filter for the log strip (ETH-222), transient. */
+  logActor: EntityId | null;
   /** Whether the map follows the selected adventurer or fits the whole floor. */
   mapCamera: CameraMode;
   /**
@@ -60,6 +62,8 @@ export interface UiStoreState {
   mapFocus: MapFocus | null;
   /** The ids of the highlight kinds that pause the run when they happen. All off by default. */
   autoPause: readonly string[];
+  /** The master switch (ETH-224): off, no kind pauses the run, but the ticked kinds are kept. On by default. */
+  autoPauseEnabled: boolean;
   /** The label of the highlight kind that auto-paused the run, until it is resumed. */
   autoPaused: string | null;
   /** Active possessed targeting mode (ETH-206), transient (never persisted). */
@@ -70,6 +74,10 @@ export interface UiStoreState {
   helpOpen: boolean;
   /** Brief feedback message when an action or shortcut cannot be used (ETH-206), transient. */
   actionNotice: string | null;
+  /** Whether floating combat callouts, rays, and pulses render on the map overlay (ETH-223). */
+  mapVfx: boolean;
+  /** Tiles temporarily highlighted from UI hover (e.g. Foes & Zones strip, ETH-223), transient. */
+  mapHighlight: readonly Pos[] | null;
   select(id: EntityId | null): void;
   openTab(tab: SideTab): void;
   setDrawerOpen(open: boolean): void;
@@ -77,9 +85,12 @@ export interface UiStoreState {
   setLogHeight(height: number): void;
   setMapCamera(mode: CameraMode): void;
   setLogFilter(filter: LogFilter): void;
+  setLogActor(actor: EntityId | null): void;
   focusMap(focus: MapFocus | null): void;
   /** Turns auto-pause on or off for one highlight kind. */
   setAutoPause(kind: string, on: boolean): void;
+  /** Turns auto-pause as a whole on or off without touching the chosen kinds. */
+  setAutoPauseEnabled(on: boolean): void;
   noteAutoPause(label: string | null): void;
   startTargeting(targeting: TargetingState): void;
   moveTargetCursor(cursor: Pos): void;
@@ -88,6 +99,8 @@ export interface UiStoreState {
   closePalette(): void;
   setHelpOpen(open: boolean): void;
   setActionNotice(notice: string | null): void;
+  setMapVfx(on: boolean): void;
+  setMapHighlight(tiles: readonly Pos[] | null): void;
 }
 
 /**
@@ -113,7 +126,7 @@ export function cycleSelection(
 }
 
 /** The fields saved to `localStorage`. */
-type Remembered = Pick<UiStoreState, 'logHeight' | 'tab' | 'mapCamera' | 'autoPause'>;
+type Remembered = Pick<UiStoreState, 'logHeight' | 'tab' | 'mapCamera' | 'autoPause' | 'autoPauseEnabled' | 'mapVfx'>;
 
 export const UI_STORAGE_KEY = 'ethuathia.ui';
 
@@ -148,7 +161,7 @@ const safeLocalStorage: StateStorage = {
 /** Takes only valid remembered values, so a hand-edited or old entry can't break the screen. */
 function readRemembered(saved: unknown): Partial<Remembered> {
   if (typeof saved !== 'object' || saved === null) return {};
-  const { logHeight, tab, mapCamera, autoPause } = saved as Record<string, unknown>;
+  const { logHeight, tab, mapCamera, autoPause, autoPauseEnabled, mapVfx } = saved as Record<string, unknown>;
   const out: Partial<Remembered> = {};
   if (typeof logHeight === 'number') out.logHeight = clampLogHeight(logHeight);
   // The Tactics tab was the Rules tab before ETH-196; an old remembered value opens it.
@@ -157,6 +170,8 @@ function readRemembered(saved: unknown): Partial<Remembered> {
   if (isCameraMode(mapCamera)) out.mapCamera = mapCamera;
   // Unknown kind ids are kept: they may belong to a kind a later version adds back.
   if (Array.isArray(autoPause)) out.autoPause = [...new Set(autoPause.filter((k) => typeof k === 'string'))];
+  if (typeof autoPauseEnabled === 'boolean') out.autoPauseEnabled = autoPauseEnabled;
+  if (typeof mapVfx === 'boolean') out.mapVfx = mapVfx;
   return out;
 }
 
@@ -169,14 +184,18 @@ export const useUiStore = create<UiStoreState>()(
       codexOpen: false,
       logHeight: LOG_HEIGHT.default,
       logFilter: 'all',
+      logActor: null,
       mapCamera: 'follow',
       mapFocus: null,
       autoPause: [],
+      autoPauseEnabled: true,
       autoPaused: null,
       targeting: null,
       palette: null,
       helpOpen: false,
       actionNotice: null,
+      mapVfx: true,
+      mapHighlight: null,
       select: (selected) => set({ selected, mapFocus: null }),
       openTab: (tab) => set({ tab }),
       setDrawerOpen: (drawerOpen) => set({ drawerOpen }),
@@ -184,8 +203,10 @@ export const useUiStore = create<UiStoreState>()(
       setLogHeight: (height) => set({ logHeight: clampLogHeight(height) }),
       setMapCamera: (mapCamera) => set({ mapCamera, mapFocus: null }),
       setLogFilter: (logFilter) => set({ logFilter }),
+      setLogActor: (logActor) => set({ logActor }),
       focusMap: (mapFocus) => set({ mapFocus }),
       noteAutoPause: (autoPaused) => set({ autoPaused }),
+      setAutoPauseEnabled: (autoPauseEnabled) => set((state) => (state.autoPauseEnabled === autoPauseEnabled ? state : { autoPauseEnabled })),
       setAutoPause: (kind, on) =>
         set((state) => {
           const has = state.autoPause.includes(kind);
@@ -208,6 +229,8 @@ export const useUiStore = create<UiStoreState>()(
       closePalette: () => set({ palette: null }),
       setHelpOpen: (helpOpen) => set({ helpOpen }),
       setActionNotice: (actionNotice) => set({ actionNotice }),
+      setMapVfx: (mapVfx) => set({ mapVfx }),
+      setMapHighlight: (mapHighlight) => set({ mapHighlight }),
     }),
     {
       name: UI_STORAGE_KEY,
@@ -218,6 +241,8 @@ export const useUiStore = create<UiStoreState>()(
         tab: state.tab,
         mapCamera: state.mapCamera,
         autoPause: state.autoPause,
+        autoPauseEnabled: state.autoPauseEnabled,
+        mapVfx: state.mapVfx,
       }),
       merge: (saved, current) => ({ ...current, ...readRemembered(saved) }),
     },

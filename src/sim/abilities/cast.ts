@@ -118,7 +118,8 @@ export function runCast(state: RunState, caster: ActorEntity, def: AbilityDef, p
   // Foes hurt, controlled or shoved (ETH-037 spec) wake their group.
   const stirred = new Set<EntityId>();
   const downed = new Set<EntityId>();
-  const radiusDelta = Math.max(0, res.radius - (def.radius ?? 0));
+  const baseRadius = typeof def.radius === 'number' ? def.radius : 0;
+  const radiusDelta = Math.max(0, res.radius - baseRadius);
   for (const entry of [...def.effects, ...res.extraEffects]) {
     if (entry.when === 'hit' && outcome !== 'hit') continue;
     const entryRes = entry.fromAbility !== undefined && ABILITIES.has(entry.fromAbility) ? resolveAbility(state, caster, ABILITIES.get(entry.fromAbility)) : res;

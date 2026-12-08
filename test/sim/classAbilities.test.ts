@@ -63,6 +63,7 @@ describe('the classes list their abilities', () => {
     expect(CLASSES.get('class.outrider').abilities).toEqual(['ability.field_bandage', 'ability.aimed_shot']);
     expect(CLASSES.get('class.reaver').abilities).toEqual(['ability.blood_tithe']);
     expect(CLASSES.get('class.lorekeeper').abilities).toEqual(['ability.mend', 'ability.mending_circle']);
+    expect(CLASSES.get('class.mistcaller').abilities).toEqual(['ability.spring_rain', 'ability.ember_bolt']);
     for (const c of CLASSES.all()) expect(c.abilities?.length).toBeGreaterThanOrEqual(1);
   });
 

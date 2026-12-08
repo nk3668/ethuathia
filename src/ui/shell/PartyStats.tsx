@@ -1,7 +1,8 @@
+import { useShallow } from 'zustand/react/shallow';
 import { ATTRIBUTE_IDS, attributeDef, attributeDefId, CLASSES, STATUSES, statusResistMode } from '../../content';
 import type { AttributeId } from '../../content';
 import { groupLabel, groupStatParts, roundedText, STAT_IDS, STAT_INFO } from '../../sim';
-import type { EntityId, LevelView, MemberStatsView } from '../../sim';
+import type { EntityId, LevelView, MemberStatsView, StatId, StatPart } from '../../sim';
 import { attributeEffectText, growthLine, signed, xpSourcesText } from '../codex/attributeText';
 import { Bar, Tooltip } from '../kit';
 import { useSimStore } from '../stores/simStore';
@@ -224,5 +225,83 @@ export function XpBar({ id, name }: { id: EntityId; name: string }) {
       max={level.nextXp - level.levelXp}
       ariaLabel={`${name}'s XP toward the next level`}
     />
+  );
+}
+
+const COMBAT_STATS: readonly { stat: StatId; abbr: string }[] = [
+  { stat: 'damage', abbr: 'DMG' },
+  { stat: 'accuracy', abbr: 'ACC' },
+  { stat: 'evasion', abbr: 'EVA' },
+  { stat: 'armor', abbr: 'ARM' },
+];
+
+function formatPartBreakdown(parts: readonly StatPart[]): string[] {
+  const grouped = groupStatParts(parts);
+  return grouped.map((g) => {
+    const label = groupLabel(g);
+    if (g.op === 'mul') return `${label} ×${Math.round(g.value * 100) / 100}`;
+    return `${label} ${signed(g.value)}`;
+  });
+}
+
+function CombatStatTooltip({ id, stat }: { id: EntityId; stat: StatId }) {
+  const res = useSimStore((s) => s.snapshot?.domains.stats.members[id]?.stats[stat]);
+  if (res === undefined) return null;
+  const info = STAT_INFO[stat];
+  const exactNote = roundedText(stat, res.raw);
+  const sources = formatPartBreakdown(res.parts);
+  return (
+    <>
+      <strong>
+        {info.label} {res.value}
+      </strong>
+      {exactNote.includes('rounded') && <> ({exactNote})</>}
+      <br />
+      {info.description}
+      {sources.length > 0 && (
+        <>
+          <br />
+          From: {sources.join(', ')}.
+        </>
+      )}
+    </>
+  );
+}
+
+/**
+ * Compact mono combat-stats row (`DMG · ACC · EVA · ARM`) on the party card with full
+ * stat-source breakdown tooltips from `snapshot.domains.stats.members[id].stats` (ETH-223).
+ */
+export function CombatStats({ id }: { id: EntityId }) {
+  const values = useSimStore(
+    useShallow((s) => {
+      const stats = s.snapshot?.domains.stats.members[id]?.stats;
+      if (stats === undefined) return null;
+      return {
+        damage: stats.damage.value,
+        accuracy: stats.accuracy.value,
+        evasion: stats.evasion.value,
+        armor: stats.armor.value,
+      };
+    }),
+  );
+  if (values === null) return null;
+
+  return (
+    <ul className={styles.attributes} aria-label="Combat stats">
+      {COMBAT_STATS.map(({ stat, abbr }) => {
+        const info = STAT_INFO[stat];
+        const value = values[stat as keyof typeof values];
+        return (
+          <li key={stat}>
+            <Tooltip content={<CombatStatTooltip id={id} stat={stat} />}>
+              <span className={styles.attribute} tabIndex={0} aria-label={`${info.label} ${value}`}>
+                <span className={styles.attributeAbbr}>{abbr}</span> {value}
+              </span>
+            </Tooltip>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

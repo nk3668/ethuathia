@@ -31,6 +31,7 @@ const OUTRIDER = 'upgrade.outrider_training';
 const LOREKEEPER = 'upgrade.lorekeeper_training';
 const REAVER = 'upgrade.reaver_training';
 const RUNEWARD = 'upgrade.runeward_training';
+const MISTCALLER = 'upgrade.mistcaller_training';
 const STONEKIN = 'upgrade.stonekin_recruitment';
 const BRIARFOLK = 'upgrade.briarfolk_recruitment';
 const SMITHY = 'building.smithy';
@@ -153,6 +154,43 @@ describe('revealing a class or race', () => {
     const bought = purchase(revealed, RUNEWARD);
     expect(classIds(bought)).toContain('class.runeward');
     expect(isTeaser(bought, 'class.runeward')).toBe(false);
+  });
+
+  it('reveals and unlocks Mistcaller ("Mistcaller\'s Charter") in Guild Hall Tier II (tier 6, col 3) at depth 8 for 900 Renown (ETH-198)', () => {
+    const def = UPGRADES.get(MISTCALLER);
+    expect(def.name).toBe("Mistcaller's Charter");
+    expect(def.building).toBe('building.guild_hall');
+    expect(def.tier).toBe(6);
+    expect(def.column).toBe(3);
+    expect(def.cost).toEqual({ renown: 900 });
+    expect(def.reveal).toEqual({ kind: 'reachDepth', depth: 8 });
+
+    expect(canPurchase(rich(), MISTCALLER)).toMatchObject({ ok: false, status: 'locked', reason: expect.stringContaining('Tier 4 and up open') });
+    expect(canPurchase(hallTwoOpen(rich()), MISTCALLER)).toMatchObject({
+      ok: false,
+      status: 'locked',
+      reason: 'Revealed when you reach floor 8.',
+    });
+    expect(trainingFields('class.mistcaller')[0]?.value).toBe('Reach floor 8. Then bought at the Guild Hall for 900 Renown.');
+
+    const notYet = applyRunResult(hallTwoOpen(rich()), reached(7));
+    expect(isMilestoneOpen(notYet, MISTCALLER)).toBe(false);
+    expect(isTeaser(notYet, 'class.mistcaller')).toBe(false);
+
+    const revealed = applyRunResult(notYet, reached(8));
+    expect(isMilestoneOpen(revealed, MISTCALLER)).toBe(true);
+    expect(isTeaser(revealed, 'class.mistcaller')).toBe(true);
+    expect(unlockLines(revealed)).toContainEqual({
+      id: MISTCALLER,
+      name: "Mistcaller's Charter",
+      why: 'you reached floor 8',
+      reveals: { building: 'Guild Hall' },
+    });
+    expect(canPurchase(revealed, MISTCALLER)).toEqual({ ok: true });
+
+    const bought = purchase(revealed, MISTCALLER);
+    expect(classIds(bought)).toContain('class.mistcaller');
+    expect(isTeaser(bought, 'class.mistcaller')).toBe(false);
   });
 
   it('reveals the Lorekeeper at 5 identifications in one run, words sealed/Codex/summary text, and keeps old fallback saves (ETH-184)', () => {

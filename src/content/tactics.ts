@@ -355,7 +355,10 @@ export const ROLE_HEALER = defineTactic({
     { condition: { id: 'cond.ally_hurt', params: { percent: 60 } }, action: { id: 'act.tend_ally', params: { tag: 'heal' } } },
     { condition: { id: 'cond.enemy_visible' }, action: { id: 'act.hang_back' } },
   ],
-  favors: [{ classes: ['class.lorekeeper'], bonus: [{ stat: 'mp', op: 'add', value: 2 }] }],
+  favors: [
+    { classes: ['class.lorekeeper'], bonus: [{ stat: 'mp', op: 'add', value: 2 }] },
+    { classes: ['class.mistcaller'], bonus: [{ stat: 'mp', op: 'add', value: 2 }] },
+  ],
 });
 
 export const RANGE_FRONT_LINE = defineTactic({
@@ -380,6 +383,7 @@ export const RANGE_BACK_LINE = defineTactic({
   favors: [
     { classes: ['class.outrider'], bonus: [{ stat: 'accuracy', op: 'add', value: 1 }] },
     { classes: ['class.lorekeeper'], bonus: [{ stat: 'evasion', op: 'add', value: 1 }] },
+    { classes: ['class.mistcaller'], bonus: [{ stat: 'evasion', op: 'add', value: 1 }] },
   ],
 });
 

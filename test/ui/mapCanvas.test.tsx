@@ -45,7 +45,16 @@ beforeEach(() => {
       return true;
     },
   });
-  HTMLCanvasElement.prototype.getContext = (() => ctx) as unknown as typeof HTMLCanvasElement.prototype.getContext;
+  const noopOverlayCtx = new Proxy({} as Record<string, unknown>, {
+    get: (target, key) => (typeof key === 'string' && key in target ? target[key] : () => undefined),
+    set: (target, key, value) => {
+      if (typeof key === 'string') target[key] = value;
+      return true;
+    },
+  });
+  HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement) {
+    return this.getAttribute('aria-hidden') === 'true' ? noopOverlayCtx : ctx;
+  } as unknown as typeof HTMLCanvasElement.prototype.getContext;
   Object.defineProperty(HTMLCanvasElement.prototype, 'clientWidth', { configurable: true, get: () => WIDTH });
   Object.defineProperty(HTMLCanvasElement.prototype, 'clientHeight', { configurable: true, get: () => HEIGHT });
   localStorage.clear();
@@ -312,5 +321,64 @@ describe('MapCanvas hit flash', () => {
       vi.advanceTimersByTime(16);
     });
     expect(fills.some((f) => f.style === 'rgba(227, 112, 107, 0.45)')).toBe(false);
+  });
+
+  it('cancels pending overlay rAF when draw() renders the overlay inline (no doubling)', () => {
+    let queued = new Map<number, FrameRequestCallback>();
+    let nextId = 1;
+    let now = 0;
+    const cancelSpy = vi.fn((id: number) => queued.delete(id));
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
+      queued.set(nextId, cb);
+      return nextId++;
+    });
+    vi.stubGlobal('cancelAnimationFrame', cancelSpy);
+    window.matchMedia = (query: string) =>
+      ({
+        matches: false,
+        media: query,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      }) as unknown as MediaQueryList;
+
+    try {
+      const state = start();
+      render(<MapArea />);
+      // Drain initial mount frame(s).
+      for (let i = 0; i < 2; i++) {
+        const batch = [...queued.values()];
+        queued = new Map();
+        now += 16;
+        act(() => batch.forEach((cb) => cb(now)));
+      }
+
+      // Emit a combat event -> schedules a hit-flash map frame, which renders overlay and queues an overlay animation frame.
+      act(() => {
+        useSimStore.getState().receiveEvents([attacked({ x: 1, y: 1 })]);
+      });
+      const firstBatch = [...queued.values()];
+      queued = new Map();
+      now += 16;
+      act(() => firstBatch.forEach((cb) => cb(now)));
+      expect(queued.size).toBe(1);
+
+      // Next snapshot schedules map draw() alongside the live overlay rAF.
+      moveEntity(state, state.party[0] as number, 'd1', { x: 2, y: 2 });
+      act(() => {
+        useSimStore.getState().receiveSnapshot(snapshot(state));
+      });
+      expect(queued.size).toBe(2);
+
+      // Running both queued callbacks cancels the newly scheduled overlay frame when draw() renders inline, leaving only 1.
+      const batch = [...queued.values()];
+      queued = new Map();
+      now += 16;
+      act(() => batch.forEach((cb) => cb(now)));
+      expect(queued.size).toBe(1);
+      expect(cancelSpy).toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+      delete (window as Partial<Window>).matchMedia;
+    }
   });
 });

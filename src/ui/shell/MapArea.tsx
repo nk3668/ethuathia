@@ -1,7 +1,10 @@
 import { MapCanvas } from '../map/MapCanvas';
 import { MapControls } from '../map/MapControls';
+import { ChronicleToast } from './ChronicleToast';
+import { FoesZonesStrip } from './FoesZonesStrip';
 import styles from './MapArea.module.css';
 import { PossessedStrip } from './PossessedStrip';
+import { RunStatusPill } from './RunStatusPill';
 import { RunOverBanner } from './RunSummary';
 import { SimErrorBanner } from './SimErrorBanner';
 import { TargetingHud } from './TargetingHud';
@@ -17,7 +20,12 @@ export function MapArea() {
       <div className={styles.canvas} data-slot="map-canvas">
         <MapCanvas />
       </div>
+      <div className={styles.topStack}>
+        <RunStatusPill />
+        <ChronicleToast />
+      </div>
       <TargetingHud />
+      <FoesZonesStrip />
       <PossessedStrip />
       <div className={styles.controls} data-slot="map-controls">
         <MapControls />

@@ -202,6 +202,7 @@ describe('upgrade node content', () => {
       'upgrade "upgrade.lock_vanguard": unlocks "tactic.protect_allies", which is in class "class.vanguard"\'s default build (every class default build must use only starter tactics)',
       'upgrade "upgrade.lock_vanguard": unlocks "tactic.protect_allies", which is in class "class.runeward"\'s default build (every class default build must use only starter tactics)',
       'upgrade "upgrade.lock_lorekeeper": unlocks "tactic.casters", which is in class "class.lorekeeper"\'s default build (every class default build must use only starter tactics)',
+      'upgrade "upgrade.lock_lorekeeper": unlocks "tactic.casters", which is in class "class.mistcaller"\'s default build (every class default build must use only starter tactics)',
     ]);
   });
 });

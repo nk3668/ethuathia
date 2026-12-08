@@ -19,7 +19,7 @@ import type { ContentKind } from './kind';
 import { defShape } from './schema';
 import { fitChecker } from './tacticFit';
 import { FOCUS_WEAKEST, NEUTRAL_PICKS, picksProblems, picksRefs, picksSchema, RANGE_BACK_LINE, RANGE_FRONT_LINE } from './tactics';
-import { ROLE_AEGIS, ROLE_BERSERKER, ROLE_BULWARK, ROLE_SKIRMISHER, ROLE_WARDEN } from './tacticsClassRoles';
+import { ROLE_AEGIS, ROLE_BERSERKER, ROLE_BULWARK, ROLE_SKIRMISHER, ROLE_TIDEWEAVER, ROLE_WARDEN } from './tacticsClassRoles';
 import { FOCUS_CASTERS, FOCUS_PROTECT_ALLIES } from './tacticsRoles';
 import type { AdventurerPicks } from './tactics';
 
@@ -441,4 +441,28 @@ export const CLASS_RUNEWARD = defineClass({
   stamp: 'warding',
   tactics: { role: ROLE_AEGIS.id, range: RANGE_FRONT_LINE.id, focus: FOCUS_PROTECT_ALLIES.id, habits: [] },
   abilities: ['ability.runic_ward', 'ability.siphon_mend'],
+});
+
+export const CLASS_MISTCALLER = defineClass({
+  id: 'class.mistcaller',
+  name: 'Mistcaller',
+  description:
+    'A hearth-and-river caster who binds fire and cold water into mist. Keeps the party on its feet with steady heals over time ' +
+    'ahead of the blows, and answers from the back line with bolts of ember when the line holds.',
+  hint: 'Where hearth-fire meets cold water, the mist rises — and mends.',
+  tags: ['scholar', 'elemental'],
+  attributes: { brawn: 5, finesse: 9, wits: 12, grit: 8 },
+  growth: {
+    brawn: { min: 1, max: 1, chance: 0.25 },
+    finesse: { min: 1, max: 1, chance: 0.75 },
+    wits: { min: 1, max: 2 },
+    grit: { min: 1, max: 1, chance: 0.75 },
+  },
+  proficiencies: ['staff', 'sling', 'light'],
+  kit: ['item.sling', 'item.ashwood_staff', 'item.quilted_jerkin'],
+  kitUpgrade: { weapon: 'item.steambound_staff', ranged: 'item.stitched_sling', defense: 'item.mistweave_coat' },
+  trinket: 'item.sea_glass_pendant',
+  stamp: 'nimble',
+  tactics: { role: ROLE_TIDEWEAVER.id, range: RANGE_BACK_LINE.id, focus: FOCUS_CASTERS.id, habits: [] },
+  abilities: ['ability.spring_rain', 'ability.ember_bolt'],
 });

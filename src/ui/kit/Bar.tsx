@@ -9,6 +9,8 @@ export interface BarProps {
   label: string;
   value: number;
   max: number;
+  /** Optional Ward / shield absorb pool drawn as a distinct striped segment after HP (ETH-223). */
+  shield?: number;
   /** Fill color. Defaults to the accent. */
   tone?: BarTone;
   /** Show "value / max" after the bar. On by default. */
@@ -19,11 +21,18 @@ export interface BarProps {
 }
 
 /** A labelled horizontal meter for HP, MP, XP and progress. */
-export function Bar({ label, value, max, tone = 'accent', showValue = true, ariaLabel, className }: BarProps) {
+export function Bar({ label, value, max, shield = 0, tone = 'accent', showValue = true, ariaLabel, className }: BarProps) {
   const safeMax = max > 0 ? max : 0;
   const clamped = Math.min(Math.max(value, 0), safeMax);
+  const safeShield = shield > 0 ? shield : 0;
   const fraction = safeMax > 0 ? clamped / safeMax : 0;
-  const fill = { '--bar-fraction': fraction } as CSSProperties;
+  const shieldFraction = safeMax > 0 ? Math.min(1, safeShield / safeMax) : 0;
+  const shieldLeft = Math.min(fraction, 1 - shieldFraction);
+  const trackStyle = {
+    '--bar-fraction': fraction,
+    '--shield-left': shieldLeft,
+    '--shield-fraction': shieldFraction,
+  } as CSSProperties;
 
   return (
     <div
@@ -32,18 +41,20 @@ export function Bar({ label, value, max, tone = 'accent', showValue = true, aria
       aria-valuemin={0}
       aria-valuemax={safeMax}
       aria-valuenow={clamped}
-      aria-valuetext={`${clamped} of ${safeMax}`}
+      aria-valuetext={safeShield > 0 ? `${clamped} of ${safeMax}, plus ${safeShield} ward` : `${clamped} of ${safeMax}`}
       className={cx(styles.bar, styles[tone], className)}
     >
       <span className={styles.label} aria-hidden="true">
         {label}
       </span>
-      <span className={styles.track} aria-hidden="true">
-        <span className={styles.fill} style={fill} />
+      <span className={styles.track} aria-hidden="true" style={trackStyle}>
+        <span className={styles.fill} />
+        {safeShield > 0 && <span className={styles.shieldFill} />}
       </span>
       {showValue && (
         <span className={styles.value} aria-hidden="true">
           {clamped} / {safeMax}
+          {safeShield > 0 && <span className={styles.shield}> +{safeShield} ⛨</span>}
         </span>
       )}
     </div>

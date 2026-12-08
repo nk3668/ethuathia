@@ -53,6 +53,8 @@ export interface LogLine {
   highlight?: Highlight;
   /** Set when identical AI decisions in a row were folded into this line (ETH-073). */
   repeat?: Repeat;
+  /** Entity ids involved in this line, for adventurer filtering in `LogPanel` (ETH-222). */
+  actors?: readonly EntityId[];
 }
 
 /** How many identical AI decisions a line stands for, and the turn of the last one. */
@@ -165,7 +167,14 @@ export function logLines(events: readonly { seq: number; event: SimEvent }[], na
     }
     if (event.type === 'stuck') goals.delete(event.actor);
     const highlight = highlightOf(event);
-    lines.push({ seq, turn: event.turn, ...describe(event, nameOf), ...(highlight && { highlight }) });
+    const actors = eventActors(event);
+    lines.push({
+      seq,
+      turn: event.turn,
+      ...describe(event, nameOf),
+      ...(highlight && { highlight }),
+      ...(actors.length > 0 && { actors }),
+    });
   }
   return lines;
 }
@@ -221,7 +230,43 @@ export function momentLine(entry: ChronicleEntry, seq: number, nameOf: NameOf): 
   const said = wording.text(entry, nameOf);
   const parts = typeof said === 'string' ? [said] : said;
   const place = entry.floor === null || entry.pos === null ? null : { floor: entry.floor, pos: { x: entry.pos.x, y: entry.pos.y } };
-  return { seq, turn: entry.turn, category: wording.category, text: partsText(parts), parts, highlight: { kind: wording.kind, place } };
+  return {
+    seq,
+    turn: entry.turn,
+    category: wording.category,
+    text: partsText(parts),
+    parts,
+    highlight: { kind: wording.kind, place },
+    ...(entry.actors.length > 0 && { actors: entry.actors }),
+  };
+}
+
+function eventActors(event: SimEvent): EntityId[] {
+  const ids = new Set<EntityId>();
+  const add = (id: EntityId | null | undefined) => {
+    if (typeof id === 'number') ids.add(id);
+  };
+  if ('actor' in event) add(event.actor);
+  if ('target' in event) add(event.target);
+  if ('other' in event) add(event.other);
+  if ('protected' in event) add(event.protected);
+  if ('enemy' in event) add(event.enemy);
+  if ('monster' in event) add(event.monster);
+  if ('targets' in event && Array.isArray(event.targets)) {
+    for (const id of event.targets) add(id);
+  }
+  if (event.type === 'killed') {
+    add(event.killer);
+    add(event.victim);
+  } else if (event.type === 'fell' && event.killer !== null) {
+    add(event.killer.id);
+    add(event.killer.source?.id);
+  } else if (event.type === 'leftDungeon') {
+    for (const id of event.party) add(id);
+  } else if (event.type === 'runStarted') {
+    for (const m of event.party) add(m.actor);
+  }
+  return [...ids];
 }
 
 /** A run's chronicle entries as log lines, oldest first. */
