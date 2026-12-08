@@ -2,7 +2,7 @@
 id: ETH-045
 title: Light affixes and named artifacts
 type: feature
-status: in-progress
+status: done
 priority: P1
 milestone: M5
 epic: combat-items
@@ -19,10 +19,10 @@ Magic items roll one or two affixes from a small pool, and rare named artifacts 
 Loot variety without heavy loot-sorting for the AI. See the gear decision in `CLAUDE.md` §5.3.
 
 ## Acceptance criteria
-- [ ] Affixes are data (bundles), each with a value range
-- [ ] Magic items roll 1–2 affixes; names reflect them
-- [ ] Artifacts are unique per run and have Codex entries
-- [ ] The AI's item value score accounts for affixes
+- [x] Affixes are data (bundles), each with a value range
+- [x] Magic items roll 1–2 affixes; names reflect them
+- [x] Artifacts are unique per run and have Codex entries
+- [x] The AI's item value score accounts for affixes
 
 ## Notes
 - None yet.
@@ -34,6 +34,7 @@ Loot variety without heavy loot-sorting for the AI. See the gear decision in `CL
 - 2026-12-08: M5 planning: wave 1.
 - 2026-12-08: Started (in-progress). Spec written below; waiting on Nate's answers to the Questions before building.
 - 2026-12-08: Built (not pushed): affixes, artifacts, caches, Cautious/Delve avoidance, worth tiebreak, Codex and log text, tests. T0 (affix chance 0, no artifacts) shows 0 hash diffs over 20 seeds.
+- 2026-12-08: Done. Review fixes landed (reachability-aware cache skirting, worth tiebreak on stripped stats with a trace line, one artifact roll per run, fork-safe cache floor, guards and content checks). T0 (chances 0): 0 hash diffs over 20 seeds. Smoke (20 seeds x 10 floors): 9 caches (about 45% of runs), 39 affixed of 292 gear, only 1 with two affixes. Notes for ETH-166: tune the cache rate, 2-affix rarity (1 in 292) and guard strength.
 - 2026-12-08: Nate answered: separate affix system, artifacts in guarded caches, worth tiebreak, all 6 artifacts. Spec revised (Decisions); one new question (AI and caches) is open.
 
 ## Spec
