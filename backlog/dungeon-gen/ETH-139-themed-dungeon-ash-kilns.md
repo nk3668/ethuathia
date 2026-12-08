@@ -1,15 +1,15 @@
 ---
 id: ETH-139
-title: "Themed dungeon: The Ash Kilns"
+title: "Stratum theme: The Ash Kilns (second dungeon)"
 type: content
 status: idea
 priority: P3
-milestone: M8
+milestone: M5.5
 epic: dungeon-gen
 size: M
-depends_on: [ETH-133, ETH-042]
+depends_on: [ETH-133, ETH-042, ETH-229, ETH-231]
 created: 2026-11-23
-updated: 2026-11-24
+updated: 2026-12-08
 ---
 
 ## Summary
@@ -28,3 +28,4 @@ Rewards Smithy-upgraded parties and armor-piercing/caster party compositions whi
 ## Log
 - 2026-11-23: Created as a future themed dungeon placeholder leveraging ETH-133's extensible Danger schema.
 - 2026-11-24: Moved from M6 to M8 in the backlog reorganization by theme.
+- 2026-12-08: M5 planning: now a stratum theme (3-4 floors with a themed mini-boss) in the second dungeon (ETH-230), not a dungeon of its own. Its depth, Danger and unlock come from ETH-230; this item keeps the theme, its floor look and its families (with ETH-231).

@@ -1,32 +1,22 @@
 # Backlog Index
 
-**Next ID: ETH-228**
+**Next ID: ETH-234**
 
-**Current milestone: M4 (Classes and roles).** M3 (Tactics and AI) is complete: its capstone ETH-165 Stage 1 merged 2026-12-04, and Stage 2 was folded into the M4 capstone ETH-146. M4 gives every class abilities (an ability engine, starting abilities, statuses), talent trees per class, class fit for tactics, a fifth class (the Mistcaller) and a fourth race.
+**Current milestone: M5 (Foes and loot).** M4 (Classes and roles) is complete: its capstone ETH-146 was closed as measure-only on 2026-12-08 (no difficulty numbers changed; the deferred checks moved to ETH-166). M5 gives monsters the ability engine (with finite MP, which should end the M4 stalemates), splits dungeons into strata (themed bands of 3-4 floors, each ending in a themed mini-boss), and adds monster families, uniques, elites, affixes and artifacts, food buffs and sleeping monsters. After M5 come M5.1 (miscellaneous changes) and M5.5 (the second dungeon).
 
-**Assigned to Gemini (Antigravity), one at a time, in this order** (Nate, 2026-12-05, the rest-of-M4 plan). Gemini writes each item's spec for Nate to approve, then builds it; each item has a Seams section:
-1. ETH-209 ground zones (done, merged in #174)
-2. ETH-219 ground zone follow-ups from the ETH-209 review (done)
-3. ETH-200 Vanguard talent trees (done)
-4. ETH-220 M4 review fixes for ETH-218, ETH-038 and ETH-214 (done)
-5. ETH-221 Runeward class and talent trees (Wave 3, M4 melee ward-tank spellcaster; done)
-6. ETH-173 Call Back, the Lorekeeper's revival capstone (after ETH-203)
+**Gemini** is at its weekly limit, so the plan uses Claude's lanes only. Small items marked (G) suit Gemini if it frees up.
 
-**Claude's lanes** (two Sonnet items at a time), in waves:
-1. ETH-212 review fixes and ETH-217 recruit builds
-2. ETH-218 talent mechanics (after ETH-212), and ETH-038 class fit, then ETH-213 and ETH-214
-3. ETH-203 Lorekeeper trees first (ETH-173 waits on it), and ETH-201 Outrider then ETH-202 Reaver
-4. ETH-198 Mistcaller class then ETH-204 Mistcaller trees, and ETH-206 ability bar then ETH-211 tradeoff gear
-5. ETH-146 capstone
+**Claude's lanes** (two Sonnet items at a time), in waves (Nate, 2026-12-08):
+1. ETH-228 monster abilities on the ability engine, and ETH-045 affixes and artifacts. Fill-in: ETH-156 (G)
+2. ETH-229 dungeon strata, and ETH-042 families with the new casters (after the M5 design page). Fill-in: ETH-155 (G)
+3. ETH-041 uniques as themed mini-bosses, and ETH-052 elites and better loot. Fill-in: ETH-109 (G)
+4. ETH-054 food buffs, and ETH-097 sleeping monsters and stealth. Fill-ins: ETH-130, ETH-150 (G)
+5. ETH-153 party-scaled surge, then the ETH-166 capstone
 
 **Dependencies to watch:**
-- ETH-218 holds the four mechanics every tree item uses, so ETH-200 to ETH-204 wait for it.
-- ETH-209 → ETH-219 → ETH-200 and ETH-204 (zones). ETH-198 → ETH-204. ETH-203 → ETH-173.
-- ETH-212 lands before ETH-218, ETH-206, ETH-211 and ETH-038, which edit the same files.
-- ETH-217 lands before ETH-200 (both edit the Vanguard sample talents) and before the tree smoke runs (`--talents random:40`).
-- ETH-209 (merged) added the `createZone` `Effect` kind; ETH-218 adds its own kinds alongside it.
-
-Earlier Gemini items (ETH-083, ETH-095, ETH-157, ETH-158, ETH-175, ETH-197, ETH-163, ETH-164, ETH-199, ETH-088, ETH-179) are reviewed and merged. The M4 class design page, which these items read, is [`docs/design/m4-classes.html`](../docs/design/m4-classes.html).
+- ETH-228 comes first: ETH-041, ETH-042 and ETH-052 build monsters from its abilities.
+- ETH-229 → ETH-042 (themes per stratum) and ETH-041 / ETH-052 (the mini-boss hook). ETH-045 → ETH-052 (better loot table).
+- The M5 design page (`docs/design/m5-foes.html`: strata themes, families, elite traits, the affix pool) goes to Nate before wave 2.
 
 Sorted by milestone, then priority. See [README.md](README.md) for conventions.
 
@@ -42,7 +32,9 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | M2.2 | Minimal Omens: ranks, one reward multiplier, unlocked by town nodes | ETH-161 |
 | M3 | Tactics and AI | ETH-165 |
 | M4 | Classes and roles | ETH-146 |
-| M5 | Foes and loot | ETH-166 |
+| M5 | Foes and loot: monster abilities, strata and themed mini-bosses, families, elites, affixes | ETH-166 |
+| M5.1 | Miscellaneous changes after M5 | none |
+| M5.5 | The second dungeon: 20-25 floors of new themes and deeper monsters | ETH-233 |
 | M6 | Quests and risk (contracts, bounties, encounters, Omens) | ETH-167 |
 | M7 | Lineage | ETH-168 |
 | M8 | Gods and world | ETH-169 |
@@ -53,12 +45,12 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 |---|---|---|---|
 | [project-setup](project-setup/_epic.md) | Project setup and tooling | active | M0 |
 | [sim-core](sim-core/_epic.md) | Simulation core | active | M0, M1, M2 |
-| [dungeon-gen](dungeon-gen/_epic.md) | Dungeon generation | active | M0, M1.5, M2, M6, M8, later |
+| [dungeon-gen](dungeon-gen/_epic.md) | Dungeon generation | active | M0, M1.5, M2, M5, M5.5, M6, M8, later |
 | [adventurer-ai](adventurer-ai/_epic.md) | Decision engine and baseline AI | active | M0, M1, M1.6, M3, M6 |
 | [behavior-rules](behavior-rules/_epic.md) | Tactics (formerly behavior rules) | active | M2, M3 |
-| [combat-items](combat-items/_epic.md) | Combat, items and statuses | active | M1, M1.6, M4, M5, M7, later |
+| [combat-items](combat-items/_epic.md) | Combat, items and statuses | active | M1, M1.6, M4, M5, M5.1, M7, later |
 | [content](content/_epic.md) | Content definitions | active | M0, M7 |
-| [town-meta](town-meta/_epic.md) | Town, currencies and upgrades | active | M2, M2.1, M3, M4, M6, M7, M8, later |
+| [town-meta](town-meta/_epic.md) | Town, currencies and upgrades | active | M2, M2.1, M3, M4, M5.1, M6, M7, M8, later |
 | [saves-platform](saves-platform/_epic.md) | Saves, desktop packaging and time-away | active | M2, M8 |
 | [risk-omens](risk-omens/_epic.md) | Omens and conducts | active | M2, M2.2, M6 |
 | [lineage](lineage/_epic.md) | Lineage | active | M2, M7, M8 |
@@ -66,10 +58,10 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ui-shell](ui-shell/_epic.md) | UI shell and kit | active | M0, M1, M2, M4, later |
 | [map-renderer](map-renderer/_epic.md) | Map renderer | active | M0, M1 |
 | [codex-tooltips](codex-tooltips/_epic.md) | Codex and tooltips | active | M1.6, M2, M5 |
-| [tools-balance](tools-balance/_epic.md) | Test and balance tooling | active | M0, M1, M1.5, M1.6, M2, M3, M4, M5, M6, M7, M8 |
+| [tools-balance](tools-balance/_epic.md) | Test and balance tooling | active | M0, M1, M1.5, M1.6, M2, M3, M4, M5, M5.5, M6, M7, M8 |
 | [quests](quests/_epic.md) | Quests: contracts and bounties | active | M1, M1.5, M2, M6, M7 |
 | [characters](characters/_epic.md) | Characters: attributes, classes and races | active | M1, M2, M4, M7 |
-| [bestiary](bestiary/_epic.md) | Bestiary: monsters, uniques and elites | active | M1, M1.5, M2, M5, M7, later |
+| [bestiary](bestiary/_epic.md) | Bestiary: monsters, uniques and elites | active | M1, M1.5, M2, M5, M5.5, M7, later |
 
 ## Items
 
@@ -231,22 +223,32 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-222](ui-shell/ETH-222-in-run-engagement-hud.md) | "In-run HUD & telemetry: run status pill, quick stance/retreat, auto-pause popover, log filters, live run stats & tactics audit" | ui-shell | M4 | P2 | done | M |
 | [ETH-223](ui-shell/ETH-223-in-run-combat-feel-awareness.md) | "In-run combat feel & awareness: canvas VFX, foes & zones strip, chronicle toast, party vitals/stats, and off-screen pips" | ui-shell | M4 | P2 | done | M |
 | [ETH-224](ui-shell/ETH-224-auto-pause-master-toggle.md) | "Master on/off switch for auto-pause" | ui-shell | M4 | P2 | done | S |
-| [ETH-041](bestiary/ETH-041-named-uniques.md) | Named uniques and bosses | bestiary | M5 | P2 | idea | M |
-| [ETH-042](bestiary/ETH-042-monster-families-floor-themes.md) | Monster families and floor themes | bestiary | M5 | P2 | idea | M |
-| [ETH-045](combat-items/ETH-045-affixes-artifacts.md) | Light affixes and named artifacts | combat-items | M5 | P2 | idea | M |
-| [ETH-052](bestiary/ETH-052-elites-mini-bosses.md) | Elite monsters and mini-bosses with better loot | bestiary | M5 | P2 | idea | M |
+| [ETH-228](bestiary/ETH-228-monster-abilities-engine.md) | Monster abilities on the ability engine, with MP and cooldowns so monster healing runs out | bestiary | M5 | P1 | idea | M |
+| [ETH-229](dungeon-gen/ETH-229-dungeon-strata.md) | Dungeon strata - themed bands of 3-4 floors, each ending in a mini-boss floor | dungeon-gen | M5 | P1 | idea | M |
+| [ETH-041](bestiary/ETH-041-named-uniques.md) | Named uniques and bosses | bestiary | M5 | P1 | idea | M |
+| [ETH-042](bestiary/ETH-042-monster-families-floor-themes.md) | Monster families and floor themes | bestiary | M5 | P1 | idea | M |
+| [ETH-045](combat-items/ETH-045-affixes-artifacts.md) | Light affixes and named artifacts | combat-items | M5 | P1 | idea | M |
+| [ETH-052](bestiary/ETH-052-elites-mini-bosses.md) | Elite monsters and mini-bosses with better loot | bestiary | M5 | P1 | idea | M |
 | [ETH-054](combat-items/ETH-054-food-buffs.md) | Food as consumables that grant short-term buffs | combat-items | M5 | P2 | idea | M |
 | [ETH-153](tools-balance/ETH-153-party-scaled-return-surge.md) | Scale the return-trip surge with party size | tools-balance | M5 | P2 | idea | M |
 | [ETH-155](combat-items/ETH-155-smarter-identify-scrolls.md) | Smarter Scroll of Identify use: better targets, optionally skip consumables | combat-items | M5 | P2 | idea | S |
 | [ETH-166](tools-balance/ETH-166-foes-and-loot-balance-pass.md) | Foes and loot balance pass (M5 capstone) | tools-balance | M5 | P2 | idea | M |
 | [ETH-097](bestiary/ETH-097-sleeping-monsters-stealth.md) | Sleeping monsters and stealth | bestiary | M5 | P3 | idea | M |
 | [ETH-109](bestiary/ETH-109-ethan-rare-boss.md) | Ethan, an extremely rare and very weak boss | bestiary | M5 | P3 | idea | S |
-| [ETH-112](combat-items/ETH-112-weighted-gear-score.md) | Weighted gear score so auto-equip can take trade-offs | combat-items | M5 | P3 | idea | M |
+| [ETH-112](combat-items/ETH-112-weighted-gear-score.md) | Weighted gear score so auto-equip can take trade-offs | combat-items | M5 | P3 | dropped | M |
 | [ETH-130](combat-items/ETH-130-more-enchantments.md) | Expand the enchantment pool with additional effects and triggers | combat-items | M5 | P3 | idea | M |
 | [ETH-150](codex-tooltips/ETH-150-rare-monster-codex-polish.md) | Codex polish for rare monsters: a faster-reveal hint and a lore-tier content warning | codex-tooltips | M5 | P3 | idea | S |
 | [ETH-156](codex-tooltips/ETH-156-hidden-blessing-codex-help.md) | Codex help text: hidden blessings and mixed stacks of potions and scrolls | codex-tooltips | M5 | P3 | idea | S |
-| [ETH-215](combat-items/ETH-215-equip-from-pack-without-possessing.md) | Equip gear from an adventurer's pack without possessing them | combat-items | M5 | P2 | idea | M |
-| [ETH-216](town-meta/ETH-216-shared-inventory-unlock.md) | Town unlock for a shared party inventory | town-meta | M5 | P2 | idea | M |
+| [ETH-215](combat-items/ETH-215-equip-from-pack-without-possessing.md) | Equip gear from an adventurer's pack without possessing them | combat-items | M5.1 | P2 | idea | M |
+| [ETH-216](town-meta/ETH-216-shared-inventory-unlock.md) | Town unlock for a shared party inventory | town-meta | M5.1 | P2 | idea | M |
+| [ETH-230](dungeon-gen/ETH-230-second-dungeon.md) | The second dungeon - 20 to 25 floors of new themes, unlocked by the first Old Delve victory | dungeon-gen | M5.5 | P1 | idea | M |
+| [ETH-231](bestiary/ETH-231-deep-bestiary.md) | Deep bestiary - families, casters and mini-bosses for the second dungeon's deeper strata (Danger 11 and up) | bestiary | M5.5 | P1 | idea | L |
+| [ETH-232](dungeon-gen/ETH-232-new-floor-types.md) | New floor types for strata themes - caves, flooded halls and more | dungeon-gen | M5.5 | P2 | idea | M |
+| [ETH-233](tools-balance/ETH-233-second-dungeon-balance-pass.md) | Second dungeon balance pass (M5.5 capstone) | tools-balance | M5.5 | P2 | idea | M |
+| [ETH-137](dungeon-gen/ETH-137-themed-dungeon-drowned-cisterns.md) | "Stratum theme: The Drowned Cisterns (second dungeon)" | dungeon-gen | M5.5 | P3 | idea | M |
+| [ETH-138](dungeon-gen/ETH-138-themed-dungeon-mycelial-warren.md) | "Stratum theme: The Mycelial Warren (second dungeon)" | dungeon-gen | M5.5 | P3 | idea | M |
+| [ETH-139](dungeon-gen/ETH-139-themed-dungeon-ash-kilns.md) | "Stratum theme: The Ash Kilns (second dungeon)" | dungeon-gen | M5.5 | P3 | idea | M |
+| [ETH-140](dungeon-gen/ETH-140-themed-dungeon-salt-catacombs.md) | "Stratum theme: The Salt Catacombs (second dungeon)" | dungeon-gen | M5.5 | P3 | idea | M |
 | [ETH-116](dungeon-gen/ETH-116-dungeon-encounters.md) | Dungeon encounters: placed interactive features with an interact action, choices and outcomes | dungeon-gen | M6 | P1 | ready | M |
 | [ETH-026](quests/ETH-026-slay-named-foe-contract.md) | Slay-named-foe contract | quests | M6 | P2 | idea | M |
 | [ETH-027](quests/ETH-027-gather-delve-contracts.md) | Gather and Delve contracts | quests | M6 | P2 | idea | M |
@@ -289,10 +291,6 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-049](dungeon-gen/ETH-049-dungeon-merchants.md) | Dungeon merchants | dungeon-gen | M8 | P3 | idea | M |
 | [ETH-098](dungeon-gen/ETH-098-hand-made-vaults.md) | Hand-made room vaults | dungeon-gen | M8 | P3 | idea | M |
 | [ETH-107](dungeon-gen/ETH-107-dungeon-events.md) | Rare floor-wide dungeon events | dungeon-gen | M8 | P3 | idea | M |
-| [ETH-137](dungeon-gen/ETH-137-themed-dungeon-drowned-cisterns.md) | "Themed dungeon: The Drowned Cisterns" | dungeon-gen | M8 | P3 | idea | M |
-| [ETH-138](dungeon-gen/ETH-138-themed-dungeon-mycelial-warren.md) | "Themed dungeon: The Mycelial Warren" | dungeon-gen | M8 | P3 | idea | M |
-| [ETH-139](dungeon-gen/ETH-139-themed-dungeon-ash-kilns.md) | "Themed dungeon: The Ash Kilns" | dungeon-gen | M8 | P3 | idea | M |
-| [ETH-140](dungeon-gen/ETH-140-themed-dungeon-salt-catacombs.md) | "Themed dungeon: The Salt Catacombs" | dungeon-gen | M8 | P3 | idea | M |
 | [ETH-018](ui-shell/ETH-018-trim-font-bundle.md) | "Ship only the font files the app needs" | ui-shell | later | P3 | done | S |
 | [ETH-050](combat-items/ETH-050-summons-pets.md) | Summons and pets | combat-items | later | P3 | idea | M |
 | [ETH-096](combat-items/ETH-096-rechargeable-wands.md) | Wands that recharge on each new floor | combat-items | later | P3 | idea | M |

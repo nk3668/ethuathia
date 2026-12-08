@@ -4,12 +4,12 @@ title: Equip gear from an adventurer's pack without possessing them
 type: feature
 status: idea
 priority: P2
-milestone: M5
+milestone: M5.1
 epic: combat-items
 size: M
 depends_on: []
 created: 2026-12-04
-updated: 2026-12-04
+updated: 2026-12-08
 ---
 
 ## Summary
@@ -33,3 +33,4 @@ Today the pack on the selected party card (`src/ui/shell/PartyPack.tsx`) can be 
 
 ## Log
 - 2026-12-04: Created on Nate's request.
+- 2026-12-08: Moved to M5.1 (miscellaneous changes after M5), Nate in M5 planning.

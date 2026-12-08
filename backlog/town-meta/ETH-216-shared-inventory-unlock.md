@@ -4,12 +4,12 @@ title: Town unlock for a shared party inventory
 type: feature
 status: idea
 priority: P2
-milestone: M5
+milestone: M5.1
 epic: town-meta
 size: M
 depends_on: [ETH-215]
 created: 2026-12-04
-updated: 2026-12-04
+updated: 2026-12-08
 ---
 
 ## Summary
@@ -35,3 +35,4 @@ Each adventurer now has their own pack and carry limit, and nothing can pass bet
 
 ## Log
 - 2026-12-04: Created on Nate's request.
+- 2026-12-08: Moved to M5.1 (miscellaneous changes after M5), Nate in M5 planning.

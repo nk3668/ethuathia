@@ -2,7 +2,7 @@
 epic: tools-balance
 title: Test and balance tooling
 status: active
-milestones: [M0, M1, M1.5, M1.6, M2, M3, M4, M5, M6, M7, M8]
+milestones: [M0, M1, M1.5, M1.6, M2, M3, M4, M5, M5.5, M6, M7, M8]
 ---
 
 ## Goal
@@ -43,3 +43,4 @@ Confidence that the sim is deterministic and that balance changes are measured, 
 - [ ] [ETH-167 Quests, Omens and reward multiplier balance pass (M6 capstone)](ETH-167-quests-and-risk-balance-pass.md)
 - [ ] [ETH-168 Lineage balance pass (M7 capstone)](ETH-168-lineage-balance-pass.md)
 - [ ] [ETH-169 Deities, merchants and themed dungeons balance pass (M8 capstone)](ETH-169-gods-and-world-balance-pass.md)
+- [ ] [ETH-233 Second dungeon balance pass (M5.5 capstone)](ETH-233-second-dungeon-balance-pass.md)

@@ -2,7 +2,7 @@
 epic: combat-items
 title: Combat, items and statuses
 status: active
-milestones: [M1, M1.6, M4, M5, M7, later]
+milestones: [M1, M1.6, M4, M5, M5.1, M7, later]
 ---
 
 ## Goal

@@ -2,7 +2,7 @@
 epic: bestiary
 title: Bestiary: monsters, uniques and elites
 status: active
-milestones: [M1, M1.5, M2, M5, M7, later]
+milestones: [M1, M1.5, M2, M5, M5.5, M7, later]
 ---
 
 ## Goal
@@ -34,3 +34,5 @@ Monsters are varied and readable: they fight by role, belong to families, and in
 - [ ] [ETH-109 Ethan, an extremely rare and very weak boss](ETH-109-ethan-rare-boss.md)
 - [x] [ETH-117 Monster templates: prefixes, traits and named overrides layered on a base MonsterDef](ETH-117-monster-templates.md)
 - [x] [ETH-134 Expand The Old Delve bestiary and templates across Danger bands](ETH-134-expand-old-delve-bestiary-and-templates.md)
+- [ ] [ETH-228 Monster abilities on the ability engine, with MP and cooldowns so monster healing runs out](ETH-228-monster-abilities-engine.md)
+- [ ] [ETH-231 Deep bestiary - families, casters and mini-bosses for the second dungeon's deeper strata (Danger 11 and up)](ETH-231-deep-bestiary.md)

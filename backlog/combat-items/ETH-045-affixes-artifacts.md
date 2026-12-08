@@ -3,13 +3,13 @@ id: ETH-045
 title: Light affixes and named artifacts
 type: feature
 status: idea
-priority: P2
+priority: P1
 milestone: M5
 epic: combat-items
 size: M
 depends_on: [ETH-044, ETH-118]
 created: 2026-11-17
-updated: 2026-11-24
+updated: 2026-12-08
 ---
 
 ## Summary
@@ -31,3 +31,4 @@ Loot variety without heavy loot-sorting for the AI. See the gear decision in `CL
 - 2026-11-17: Created from a design discussion on quests, depth and extra features.
 - 2026-11-19: Added ETH-118 (item properties) to `depends_on`: build on the shared system instead of a parallel version.
 - 2026-11-24: Moved from M2 to M5 in the backlog reorganization by theme.
+- 2026-12-08: M5 planning: wave 1.
