@@ -26,7 +26,7 @@ Monsters are varied and readable: they fight by role, belong to families, and in
 ## Items
 - [x] [ETH-040 Monster roles and role behaviors](ETH-040-monster-roles.md)
 - [ ] [ETH-041 Named uniques and bosses](ETH-041-named-uniques.md)
-- [ ] [ETH-042 Monster families and floor themes](ETH-042-monster-families-floor-themes.md)
+- [ ] [ETH-042 Monster families and the new monster actions (foundation for the stratum rosters)](ETH-042-monster-families-floor-themes.md)
 - [ ] [ETH-052 Elite monsters and mini-bosses with better loot](ETH-052-elites-mini-bosses.md)
 - [ ] [ETH-097 Sleeping monsters and stealth](ETH-097-sleeping-monsters-stealth.md)
 - [ ] [ETH-100 Scavenger monster family](ETH-100-scavenger-family.md)
@@ -35,4 +35,7 @@ Monsters are varied and readable: they fight by role, belong to families, and in
 - [x] [ETH-117 Monster templates: prefixes, traits and named overrides layered on a base MonsterDef](ETH-117-monster-templates.md)
 - [x] [ETH-134 Expand The Old Delve bestiary and templates across Danger bands](ETH-134-expand-old-delve-bestiary-and-templates.md)
 - [ ] [ETH-228 Monster abilities on the ability engine, with MP and cooldowns so monster healing runs out](ETH-228-monster-abilities-engine.md)
+- [ ] [ETH-235 Stratum: The Weeping Outworks - theme, families and three new monsters](ETH-235-stratum-weeping-outworks.md)
+- [ ] [ETH-236 Stratum: The Lampless Galleries - theme, families and five new monsters](ETH-236-stratum-lampless-galleries.md)
+- [ ] [ETH-237 Stratum: The Buried Vigil - theme, families and five new monsters](ETH-237-stratum-buried-vigil.md)
 - [ ] [ETH-231 Deep bestiary - families, casters and mini-bosses for the second dungeon's deeper strata (Danger 11 and up)](ETH-231-deep-bestiary.md)
