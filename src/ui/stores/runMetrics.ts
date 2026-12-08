@@ -19,6 +19,9 @@ export interface LastActorAction {
   turn: number;
   actor: EntityId;
   source: string;
+  kind: 'ability' | 'weapon' | 'item';
+  /** Explicit target ids when known; `null` when unscoped (e.g. `used`). */
+  targets: readonly EntityId[] | null;
 }
 
 export interface RunMetrics {
@@ -96,6 +99,8 @@ export function tallyRunMetrics(
   let unattributedDamage = prev.unattributedDamage;
   let unattributedHealing = prev.unattributedHealing;
   let lastAction = prev.lastAction;
+  // Status attribution never crosses batch boundaries and clears on unrelated actions/ticks.
+  let statusAction: LastActorAction | null = null;
 
   const ensure = (id: EntityId): ActorMetrics => {
     const existing = byActor[id];
@@ -118,65 +123,132 @@ export function tallyRunMetrics(
 
   for (const e of incoming) {
     switch (e.type) {
+      case 'ruleFired':
+      case 'turnLost':
       case 'moved':
       case 'waited':
       case 'swapped':
       case 'doorOpened':
       case 'tookStairs':
       case 'drankFountain':
+      case 'statusExpired':
+      case 'zoneExpired':
         if (lastAction !== null) {
           lastAction = null;
           changed = true;
         }
+        statusAction = null;
         break;
       case 'aided':
-        if (!partySet.has(e.actor) && lastAction !== null) {
-          lastAction = null;
-          changed = true;
+        if (!partySet.has(e.actor)) {
+          if (lastAction !== null) {
+            lastAction = null;
+            changed = true;
+          }
+          statusAction = null;
         }
         break;
       case 'abilityUsed':
+        if (partySet.has(e.actor)) {
+          patch(e.actor, (cur) => ({
+            ...cur,
+            abilityCasts: { ...cur.abilityCasts, [e.ability]: (cur.abilityCasts[e.ability] ?? 0) + 1 },
+          }));
+          lastAction = { turn: e.turn, actor: e.actor, source: e.ability, kind: 'ability', targets: e.targets };
+          statusAction = lastAction;
+          changed = true;
+        } else {
+          if (lastAction !== null) {
+            lastAction = null;
+            changed = true;
+          }
+          statusAction = null;
+        }
+        break;
       case 'abilityTriggered':
         if (partySet.has(e.actor)) {
           patch(e.actor, (cur) => ({
             ...cur,
             abilityCasts: { ...cur.abilityCasts, [e.ability]: (cur.abilityCasts[e.ability] ?? 0) + 1 },
           }));
-          lastAction = { turn: e.turn, actor: e.actor, source: e.ability };
+          lastAction = {
+            turn: e.turn,
+            actor: e.actor,
+            source: e.ability,
+            kind: 'ability',
+            targets: e.other === undefined ? null : [e.other],
+          };
+          statusAction = lastAction;
           changed = true;
-        } else if (lastAction !== null) {
-          lastAction = null;
-          changed = true;
+        } else {
+          if (lastAction !== null) {
+            lastAction = null;
+            changed = true;
+          }
+          statusAction = null;
         }
         break;
       case 'thrown':
+        if (partySet.has(e.actor)) {
+          lastAction = { turn: e.turn, actor: e.actor, source: e.item, kind: 'item', targets: [e.target] };
+          statusAction = lastAction;
+          changed = true;
+        } else {
+          if (lastAction !== null) {
+            lastAction = null;
+            changed = true;
+          }
+          statusAction = null;
+        }
+        break;
       case 'used':
         if (partySet.has(e.actor)) {
-          lastAction = { turn: e.turn, actor: e.actor, source: e.item };
+          lastAction = { turn: e.turn, actor: e.actor, source: e.item, kind: 'item', targets: null };
+          statusAction = lastAction;
           changed = true;
-        } else if (lastAction !== null) {
-          lastAction = null;
-          changed = true;
+        } else {
+          if (lastAction !== null) {
+            lastAction = null;
+            changed = true;
+          }
+          statusAction = null;
         }
         break;
       case 'attacked': {
         const actorInParty = partySet.has(e.actor);
         const targetInParty = partySet.has(e.target);
         if (actorInParty) {
+          const isAbilityStrike =
+            lastAction !== null && lastAction.kind === 'ability' && lastAction.turn === e.turn && lastAction.actor === e.actor;
           patch(e.actor, (cur) => ({
             ...cur,
             damageDealt: cur.damageDealt + e.damage,
-            weaponDamage: cur.weaponDamage + e.damage,
+            weaponDamage: cur.weaponDamage + (isAbilityStrike ? 0 : e.damage),
+            abilityDamage: cur.abilityDamage + (isAbilityStrike ? e.damage : 0),
           }));
           totalDamageDealt += e.damage;
           // Preserve ability source when an ability includes a weapon strike (`cast.ts`).
-          if (lastAction === null || lastAction.turn !== e.turn || lastAction.actor !== e.actor) {
-            lastAction = { turn: e.turn, actor: e.actor, source: e.weapon ?? e.actorDef };
+          if (isAbilityStrike && lastAction !== null) {
+            if (lastAction.targets !== null && !lastAction.targets.includes(e.target)) {
+              lastAction = { ...lastAction, targets: [...lastAction.targets, e.target] };
+            }
+          } else {
+            lastAction = {
+              turn: e.turn,
+              actor: e.actor,
+              source: e.weapon ?? e.actorDef,
+              kind: 'weapon',
+              targets: [e.target],
+            };
           }
+          statusAction = lastAction;
           changed = true;
-        } else if (lastAction !== null) {
-          lastAction = null;
-          changed = true;
+        } else {
+          if (lastAction !== null) {
+            lastAction = null;
+            changed = true;
+          }
+          statusAction = null;
         }
         if (targetInParty) {
           patch(e.target, (cur) => ({ ...cur, damageTaken: cur.damageTaken + e.damage }));
@@ -196,6 +268,7 @@ export function tallyRunMetrics(
             }));
           } else {
             unattributedDamage += e.amount;
+            statusAction = null;
           }
           totalDamageDealt += e.amount;
           changed = true;
@@ -234,9 +307,13 @@ export function tallyRunMetrics(
         break;
       case 'statusApplied':
         if (!partySet.has(e.actor) && isHarmfulStatus(e.status)) {
-          if (lastAction !== null && lastAction.turn === e.turn) {
+          if (
+            statusAction !== null &&
+            statusAction.turn === e.turn &&
+            (statusAction.targets === null || statusAction.targets.includes(e.actor))
+          ) {
             const control = isControlStatus(e.status) ? 1 : 0;
-            patch(lastAction.actor, (cur) => ({
+            patch(statusAction.actor, (cur) => ({
               ...cur,
               debuffsLanded: cur.debuffsLanded + 1,
               controlLanded: cur.controlLanded + control,

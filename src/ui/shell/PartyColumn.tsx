@@ -222,7 +222,7 @@ function PartyCard({ id, slot, compact }: PartyCardProps) {
         {member.alive ? (
           <div className={styles.compactHp}>
             {lowHp && (
-              <span className={styles.lowHpCompact} title="Low HP (under 25%)">
+              <span className={styles.lowHpCompact} title={`Low HP (under ${Math.round(NEAR_DEATH_FRACTION * 100)}%)`}>
                 <span aria-hidden="true">⚠</span>
                 <span className="sr-only">Low HP</span>
               </span>

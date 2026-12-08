@@ -17,12 +17,9 @@ import { followTarget } from './camera';
 import styles from './MapCanvas.module.css';
 import { MapRenderer } from './MapRenderer';
 import type { MapTargetingView, MapView } from './MapRenderer';
+import { MapOverlayController } from './overlayController';
 import { describeTile, tileSubject } from './scene';
 import { AsciiTheme } from './theme';
-import { computeEdgePips, drawActorMicroBars, drawEdgePips, drawMapHighlights } from './edgePips';
-import type { EdgePipPalette } from './edgePips';
-import { drawVfx, emptyVfxState, extractVfxFromEvents, hasActiveVfx, pruneVfx, updateActorPosCache } from './vfx';
-import type { ActorPosCache, VfxPalette, VfxState } from './vfx';
 
 /** One focus-marker pulse, in milliseconds. */
 export const FOCUS_PULSE_MS = 1200;
@@ -110,8 +107,8 @@ export function MapCanvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const overlayRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<MapRenderer | null>(null);
+  const overlayCtrlRef = useRef<MapOverlayController | null>(null);
   const scheduleRef = useRef<() => void>(() => undefined);
-  const scheduleOverlayRef = useRef<() => void>(() => undefined);
   const mode = useUiStore((s) => s.mapCamera);
   const selected = useUiStore((s) => s.selected);
   const select = useUiStore((s) => s.select);
@@ -131,9 +128,6 @@ export function MapCanvas() {
   /** The focus/targeting marker's pulse phase, or `null` while it is still. Read by `draw`. */
   const pulseRef = useRef<number | null>(null);
   const flashesRef = useRef<HitFlash[]>([]);
-  const vfxRef = useRef<VfxState>(emptyVfxState());
-  const actorPosCacheRef = useRef<ActorPosCache>(new Map());
-  const lastSeqRef = useRef(0);
   const clearFlashTimerRef = useRef<() => void>(() => undefined);
   const depth = useSimStore((s) => s.snapshot?.floor.depth ?? null);
   const [hover, setHover] = useState<Pos | null>(null);
@@ -154,26 +148,24 @@ export function MapCanvas() {
     scheduleRef.current();
   }, [mode, selected, hover, focus, targeting]);
 
-  // Clear active hit flashes & VFX immediately if reduced motion is enabled or mapVfx is turned off.
+  // Sync reduced motion and mapVfx toggle with the overlay controller.
   useEffect(() => {
     reducedMotionRef.current = reducedMotion;
     mapVfxRef.current = mapVfx;
-    if (!reducedMotion && mapVfx) {
-      scheduleOverlayRef.current();
-      return;
-    }
     if (reducedMotion) {
       flashesRef.current = [];
       clearFlashTimerRef.current();
     }
-    vfxRef.current = emptyVfxState();
+    overlayCtrlRef.current?.setOptions(reducedMotion, mapVfx);
     scheduleRef.current();
-    scheduleOverlayRef.current();
+    overlayCtrlRef.current?.schedule();
   }, [reducedMotion, mapVfx]);
 
   useLayoutEffect(() => {
+    const prev = mapHighlightRef.current;
     mapHighlightRef.current = mapHighlight;
-    scheduleOverlayRef.current();
+    overlayCtrlRef.current?.setHighlight(mapHighlight);
+    if (prev !== mapHighlight) overlayCtrlRef.current?.schedule();
   }, [mapHighlight]);
 
   // Pulse the focus or targeting cursor marker: one redraw per animation frame.
@@ -240,7 +232,7 @@ export function MapCanvas() {
     const token = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback;
     const fontFamily = token('--font-mono', 'monospace');
     const background = token('--bg-app', '#0e1116');
-    const vfxPalette: VfxPalette & EdgePipPalette = {
+    const vfxPalette = {
       text: token('--text', '#e3e8ee'),
       textMuted: token('--text-muted', '#97a3b3'),
       danger: token('--danger', '#e3706b'),
@@ -250,15 +242,9 @@ export function MapCanvas() {
       accent: token('--accent', '#e8a33d'),
       renown: token('--renown', '#e6c35c'),
       background,
+      panel: token('--bg-panel', '#151a21'),
       borderStrong: token('--border-strong', '#3a4656'),
     };
-    const overlayCanvas = overlayRef.current;
-    let overlayCtx: CanvasRenderingContext2D | null = null;
-    try {
-      overlayCtx = overlayCanvas?.getContext('2d') ?? null;
-    } catch {
-      overlayCtx = null;
-    }
     let renderer: MapRenderer;
     try {
       renderer = new MapRenderer(
@@ -277,14 +263,23 @@ export function MapCanvas() {
       return; // No 2D canvas (e.g. a test DOM): nothing to draw on.
     }
     rendererRef.current = renderer;
-    const actorPosCache = actorPosCacheRef.current;
     const initSim = useSimStore.getState();
-    lastSeqRef.current = initSim.nextSeq;
-    updateActorPosCache(actorPosCache, initSim.snapshot);
+    const overlay = new MapOverlayController({
+      overlayCanvas: overlayRef.current,
+      tileRect: (pos) => renderer.tileRect(pos),
+      palette: vfxPalette,
+      fontFamily,
+      getSnapshot: () => useSimStore.getState().snapshot,
+      getSpeed: () => useSimStore.getState().speed,
+      getMode: () => viewRef.current.mode,
+      initialSeq: initSim.nextSeq,
+      reducedMotion: reducedMotionRef.current,
+      mapVfx: mapVfxRef.current,
+      mapHighlight: mapHighlightRef.current,
+    });
+    overlayCtrlRef.current = overlay;
 
     let frame = 0;
-    let overlayFrame = 0;
-    let overlaySize = { cssW: 0, cssH: 0, dpr: 1 };
     let flashTimer: ReturnType<typeof setTimeout> | undefined;
     const clearFlashTimer = () => {
       if (flashTimer !== undefined) {
@@ -293,44 +288,6 @@ export function MapCanvas() {
       }
     };
     clearFlashTimerRef.current = clearFlashTimer;
-
-    const drawOverlay = () => {
-      overlayFrame = 0;
-      if (overlayCtx === null || overlaySize.cssW <= 0 || overlaySize.cssH <= 0) return;
-      const snap = useSimStore.getState().snapshot;
-      const now = performance.now();
-      overlayCtx.setTransform(overlaySize.dpr, 0, 0, overlaySize.dpr, 0, 0);
-      overlayCtx.clearRect(0, 0, overlaySize.cssW, overlaySize.cssH);
-      if (!snap) return;
-
-      const tileRect = (pos: Pos) => renderer.tileRect(pos);
-      const speed = useSimStore.getState().speed;
-      const vfxEnabled = mapVfxRef.current && !reducedMotionRef.current && speed !== 'max';
-      if (!vfxEnabled) {
-        vfxRef.current = emptyVfxState();
-      } else {
-        vfxRef.current = pruneVfx(vfxRef.current, now);
-      }
-
-      drawMapHighlights(overlayCtx, mapHighlightRef.current, tileRect, vfxPalette.accent);
-      drawActorMicroBars(overlayCtx, snap, tileRect, vfxPalette);
-      if (vfxEnabled && hasActiveVfx(vfxRef.current)) {
-        drawVfx(overlayCtx, vfxRef.current, tileRect, now, vfxPalette, fontFamily);
-      }
-      if (viewRef.current.mode === 'follow') {
-        const pips = computeEdgePips(snap, tileRect, { width: overlaySize.cssW, height: overlaySize.cssH }, vfxPalette);
-        if (pips.length > 0) drawEdgePips(overlayCtx, pips, vfxPalette, fontFamily);
-      }
-
-      if (vfxEnabled && hasActiveVfx(vfxRef.current) && overlayFrame === 0) {
-        overlayFrame = requestAnimationFrame(drawOverlay);
-      }
-    };
-
-    const scheduleOverlay = () => {
-      if (overlayFrame === 0 && overlayCtx !== null) overlayFrame = requestAnimationFrame(drawOverlay);
-    };
-    scheduleOverlayRef.current = scheduleOverlay;
 
     const schedule = () => {
       if (frame === 0) frame = requestAnimationFrame(draw);
@@ -341,7 +298,7 @@ export function MapCanvas() {
       frame = 0;
       const snap = useSimStore.getState().snapshot;
       if (!snap) {
-        drawOverlay();
+        overlay.drawNow();
         return;
       }
       const start = performance.now();
@@ -367,7 +324,7 @@ export function MapCanvas() {
         flashes: floorFlashes,
         targeting: buildMapTargeting(snap, activeTarget, pulseRef.current),
       });
-      drawOverlay();
+      overlay.drawNow();
       if (import.meta.env.DEV) canvas.dataset.frameMs = (performance.now() - start).toFixed(2);
       // The floor may have moved under a resting pointer.
       const pointer = pointerRef.current;
@@ -390,16 +347,11 @@ export function MapCanvas() {
         height = deviceSize.blockSize;
       }
       renderer.resize(width, height, ratio);
-      if (overlayCanvas !== null) {
-        overlayCanvas.width = Math.max(0, Math.round(width));
-        overlayCanvas.height = Math.max(0, Math.round(height));
-      }
-      overlaySize = { cssW: width / ratio, cssH: height / ratio, dpr: ratio };
+      overlay.resize(width, height, ratio);
       // Drawn now rather than next frame, so a resize never shows a cleared canvas.
-      if (frame !== 0) cancelAnimationFrame(frame);
-      if (overlayFrame !== 0) {
-        cancelAnimationFrame(overlayFrame);
-        overlayFrame = 0;
+      if (frame !== 0) {
+        cancelAnimationFrame(frame);
+        frame = 0;
       }
       draw();
     };
@@ -441,54 +393,20 @@ export function MapCanvas() {
     }
 
     const unsubscribe = useSimStore.subscribe((s, prev) => {
-      let shouldSchedule = s.snapshot !== prev.snapshot;
-      let shouldOverlay = false;
-      if (s.snapshot !== prev.snapshot) {
-        updateActorPosCache(actorPosCache, s.snapshot);
-        shouldOverlay = true;
-      }
-      if (s.nextSeq < lastSeqRef.current) {
-        lastSeqRef.current = 0;
-        actorPosCache.clear();
-        updateActorPosCache(actorPosCache, s.snapshot);
-        vfxRef.current = emptyVfxState();
-        shouldOverlay = true;
-        if (flashesRef.current.length > 0) {
-          flashesRef.current = [];
-          clearFlashTimer();
-          shouldSchedule = true;
-        }
-      }
-      if (s.speed === 'max' && hasActiveVfx(vfxRef.current)) {
-        vfxRef.current = emptyVfxState();
-        shouldOverlay = true;
-      }
-      if (s.nextSeq > lastSeqRef.current) {
-        const fromSeq = lastSeqRef.current;
-        lastSeqRef.current = s.nextSeq;
-        if (!reducedMotionRef.current) {
-          const until = performance.now() + HIT_FLASH_MS;
-          for (const item of s.events) {
-            if (item.seq < fromSeq || item.event.type !== 'attacked') continue;
-            pushFlash(flashesRef.current, item.event.floor, item.event.pos, until);
-            shouldSchedule = true;
+      const until = performance.now() + HIT_FLASH_MS;
+      const { shouldScheduleMap, shouldScheduleOverlay } = overlay.syncSim(
+        s,
+        prev,
+        (floor, pos) => pushFlash(flashesRef.current, floor, pos, until),
+        () => {
+          if (flashesRef.current.length > 0) {
+            flashesRef.current = [];
+            clearFlashTimer();
           }
-          if (mapVfxRef.current && s.speed !== 'max') {
-            vfxRef.current = extractVfxFromEvents(
-              vfxRef.current,
-              s.events,
-              fromSeq,
-              s.snapshot,
-              actorPosCache,
-              performance.now(),
-              s.speed,
-            );
-            shouldOverlay = true;
-          }
-        }
-      }
-      if (shouldSchedule) schedule();
-      if (shouldOverlay) scheduleOverlay();
+        },
+      );
+      if (shouldScheduleMap) schedule();
+      else if (shouldScheduleOverlay) overlay.schedule();
     });
     return () => {
       disposed = true;
@@ -496,14 +414,12 @@ export function MapCanvas() {
       clearFlashTimer();
       clearFlashTimerRef.current = () => undefined;
       flashesRef.current = [];
-      vfxRef.current = emptyVfxState();
-      actorPosCache.clear();
+      overlay.dispose();
+      overlayCtrlRef.current = null;
       observer?.disconnect();
       ratioQuery?.removeEventListener('change', onRatioChange);
       if (frame !== 0) cancelAnimationFrame(frame);
-      if (overlayFrame !== 0) cancelAnimationFrame(overlayFrame);
       scheduleRef.current = () => undefined;
-      scheduleOverlayRef.current = () => undefined;
       rendererRef.current = null;
     };
   }, []);

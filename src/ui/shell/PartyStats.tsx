@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow';
 import { ATTRIBUTE_IDS, attributeDef, attributeDefId, CLASSES, STATUSES, statusResistMode } from '../../content';
 import type { AttributeId } from '../../content';
 import { groupLabel, groupStatParts, roundedText, STAT_IDS, STAT_INFO } from '../../sim';
@@ -234,14 +235,6 @@ const COMBAT_STATS: readonly { stat: StatId; abbr: string }[] = [
   { stat: 'armor', abbr: 'ARM' },
 ];
 
-interface CombatStatChip {
-  stat: StatId;
-  abbr: string;
-  value: number;
-  raw: number;
-  parts: StatPart[];
-}
-
 function formatPartBreakdown(parts: readonly StatPart[]): string[] {
   const grouped = groupStatParts(parts);
   return grouped.map((g) => {
@@ -251,51 +244,59 @@ function formatPartBreakdown(parts: readonly StatPart[]): string[] {
   });
 }
 
+function CombatStatTooltip({ id, stat }: { id: EntityId; stat: StatId }) {
+  const res = useSimStore((s) => s.snapshot?.domains.stats.members[id]?.stats[stat]);
+  if (res === undefined) return null;
+  const info = STAT_INFO[stat];
+  const exactNote = roundedText(stat, res.raw);
+  const sources = formatPartBreakdown(res.parts);
+  return (
+    <>
+      <strong>
+        {info.label} {res.value}
+      </strong>
+      {exactNote.includes('rounded') && <> ({exactNote})</>}
+      <br />
+      {info.description}
+      {sources.length > 0 && (
+        <>
+          <br />
+          From: {sources.join(', ')}.
+        </>
+      )}
+    </>
+  );
+}
+
 /**
  * Compact mono combat-stats row (`DMG · ACC · EVA · ARM`) on the party card with full
  * stat-source breakdown tooltips from `snapshot.domains.stats.members[id].stats` (ETH-223).
  */
 export function CombatStats({ id }: { id: EntityId }) {
-  const key = useSimStore((s) => {
-    const stats = s.snapshot?.domains.stats.members[id]?.stats;
-    if (stats === undefined) return '';
-    const list: CombatStatChip[] = COMBAT_STATS.map(({ stat, abbr }) => {
-      const res = stats[stat];
-      return { stat, abbr, value: res.value, raw: res.raw, parts: res.parts };
-    });
-    return JSON.stringify(list);
-  });
-  if (key === '') return null;
-  const chips = JSON.parse(key) as CombatStatChip[];
+  const values = useSimStore(
+    useShallow((s) => {
+      const stats = s.snapshot?.domains.stats.members[id]?.stats;
+      if (stats === undefined) return null;
+      return {
+        damage: stats.damage.value,
+        accuracy: stats.accuracy.value,
+        evasion: stats.evasion.value,
+        armor: stats.armor.value,
+      };
+    }),
+  );
+  if (values === null) return null;
 
   return (
     <ul className={styles.attributes} aria-label="Combat stats">
-      {chips.map((chip) => {
-        const info = STAT_INFO[chip.stat];
-        const exactNote = roundedText(chip.stat, chip.raw);
-        const sources = formatPartBreakdown(chip.parts);
+      {COMBAT_STATS.map(({ stat, abbr }) => {
+        const info = STAT_INFO[stat];
+        const value = values[stat as keyof typeof values];
         return (
-          <li key={chip.stat}>
-            <Tooltip
-              content={
-                <>
-                  <strong>
-                    {info.label} {chip.value}
-                  </strong>
-                  {exactNote.includes('rounded') && <> ({exactNote})</>}
-                  <br />
-                  {info.description}
-                  {sources.length > 0 && (
-                    <>
-                      <br />
-                      From: {sources.join(', ')}.
-                    </>
-                  )}
-                </>
-              }
-            >
-              <span className={styles.attribute} tabIndex={0} aria-label={`${info.label} ${chip.value}`}>
-                <span className={styles.attributeAbbr}>{chip.abbr}</span> {chip.value}
+          <li key={stat}>
+            <Tooltip content={<CombatStatTooltip id={id} stat={stat} />}>
+              <span className={styles.attribute} tabIndex={0} aria-label={`${info.label} ${value}`}>
+                <span className={styles.attributeAbbr}>{abbr}</span> {value}
               </span>
             </Tooltip>
           </li>

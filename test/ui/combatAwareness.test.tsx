@@ -7,7 +7,7 @@ import { newProfile } from '../../src/meta';
 import { defaultPicks } from '../../src/sim';
 import type { ActorView, Snapshot } from '../../src/sim';
 import { Bar } from '../../src/ui/kit';
-import { ChronicleToast } from '../../src/ui/shell/ChronicleToast';
+import { CHRONICLE_TOAST_MS, ChronicleToast } from '../../src/ui/shell/ChronicleToast';
 import { FoesZonesStrip } from '../../src/ui/shell/FoesZonesStrip';
 import { OptionsPanel } from '../../src/ui/shell/OptionsPanel';
 import { PartyColumn } from '../../src/ui/shell/PartyColumn';
@@ -195,6 +195,16 @@ describe('FoesZonesStrip (ETH-223)', () => {
     ]);
     fireEvent.click(zoneBtn);
     expect(useUiStore.getState().mapFocus).toEqual({ floor: 'f1', pos: { x: 5, y: 5 } });
+
+    // If a hovered foe dies/leaves sight while hovered, mapHighlight clears cleanly.
+    fireEvent.mouseEnter(ratBtn);
+    expect(useUiStore.getState().mapHighlight).toEqual([{ x: 3, y: 2 }]);
+    act(() => {
+      const nextSnap = makeSnapshot();
+      nextSnap.floor.actors = foes.slice(1);
+      useSimStore.getState().receiveSnapshot(nextSnap);
+    });
+    expect(useUiStore.getState().mapHighlight).toBeNull();
   });
 
   it('defaults collapsed on narrow/tablet screens and expands when toggled', () => {
@@ -272,15 +282,73 @@ describe('ChronicleToast (ETH-223)', () => {
     expect(useUiStore.getState().mapFocus).toEqual({ floor: 'f1', pos: { x: 9, y: 7 } });
     expect(screen.queryByRole('status')).toBeNull();
   });
+
+  it('resets hover holdTimer on dismiss so the next toast still auto-dismisses', () => {
+    vi.useFakeTimers();
+    try {
+      useSimStore.getState().receiveSnapshot(makeSnapshot());
+      render(<ChronicleToast />);
+
+      act(() => {
+        useSimStore.getState().receiveEvents([
+          {
+            type: 'leveledUp',
+            turn: 26,
+            actor: 1,
+            name: 'Mira',
+            classId: 'class.vanguard',
+            level: 2,
+            gains: { brawn: 1 },
+            floor: 'f1',
+            pos: { x: 2, y: 2 },
+          },
+        ]);
+      });
+
+      const toast = screen.getByRole('status');
+      fireEvent.mouseEnter(toast);
+      fireEvent.click(within(toast).getByRole('button', { name: 'Dismiss highlight' }));
+      expect(screen.queryByRole('status')).toBeNull();
+
+      act(() => {
+        useSimStore.getState().receiveEvents([
+          {
+            type: 'leveledUp',
+            turn: 27,
+            actor: 1,
+            name: 'Mira',
+            classId: 'class.vanguard',
+            level: 3,
+            gains: { brawn: 1 },
+            floor: 'f1',
+            pos: { x: 2, y: 2 },
+          },
+        ]);
+      });
+      expect(screen.getByRole('status').textContent).toContain('level 3');
+
+      act(() => {
+        vi.advanceTimersByTime(CHRONICLE_TOAST_MS + 50);
+      });
+      expect(screen.queryByRole('status')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
 
 describe('Party Card Combat Readouts & Options Toggle (ETH-223)', () => {
-  it('renders Bar Ward/Shield segment and accessible valuetext', () => {
-    render(<Bar label="HP" tone="hp" value={41} max={58} shield={16} ariaLabel="Mira's HP" />);
+  it('renders Bar Ward/Shield segment and accessible valuetext without shrinking full HP', () => {
+    const { rerender } = render(<Bar label="HP" tone="hp" value={41} max={58} shield={16} ariaLabel="Mira's HP" />);
     const meter = screen.getByRole('meter', { name: "Mira's HP" });
     expect(meter.getAttribute('aria-valuetext')).toBe('41 of 58, plus 16 ward');
     expect(meter.textContent).toContain('41 / 58');
     expect(meter.textContent).toContain('+16 ⛨');
+
+    rerender(<Bar label="HP" tone="hp" value={58} max={58} shield={16} ariaLabel="Mira's HP" />);
+    const track = meter.querySelector('[style]') as HTMLElement | null;
+    expect(track?.style.getPropertyValue('--bar-fraction')).toBe('1');
+    expect(Number(track?.style.getPropertyValue('--shield-left'))).toBeCloseTo(1 - 16 / 58, 5);
   });
 
   it('shows Ward readout, Low-HP danger cue (full & compact), and DMG/ACC/EVA/ARM tooltips on PartyColumn', async () => {

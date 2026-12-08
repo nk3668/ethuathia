@@ -8,6 +8,7 @@ import type { Pos } from '../../core';
 import { CONTRACTS, ITEMS } from '../../content';
 import { NEAR_DEATH_FRACTION } from '../../sim';
 import type { Snapshot } from '../../sim';
+import { parseHex } from './color';
 import { PARTY_HUES } from './glyphs';
 import type { TileRectFn } from './vfx';
 
@@ -32,7 +33,17 @@ export interface EdgePipPalette {
   readonly mp: string;
   readonly renown: string;
   readonly background: string;
+  readonly panel: string;
   readonly borderStrong: string;
+}
+
+function rgbaFromHex(hex: string, alpha: number): string {
+  try {
+    const [r, g, b] = parseHex(hex);
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  } catch {
+    return hex;
+  }
 }
 
 export const MIN_MICRO_BAR_CELL_H = 14;
@@ -130,7 +141,9 @@ export function computeEdgePips(
   // 3. Spotted / remembered contract relics on the floor.
   const relicIds = contractRelicIds(snap);
   for (const item of snap.domains.items.floor) {
-    const isRelic = relicIds.has(item.def) || (ITEMS.has(item.def) && ITEMS.get(item.def).category === 'relic');
+    const isRelic =
+      relicIds.has(item.def) ||
+      (item.typeUnknown !== true && ITEMS.has(item.def) && ITEMS.get(item.def).category === 'relic');
     if (isRelic) maybePush('relic', item.pos, '&', palette.renown);
   }
 
@@ -150,7 +163,7 @@ export function drawEdgePips(
     const rx = Math.round(pip.x - pillW / 2);
     const ry = Math.round(pip.y - pillH / 2);
     ctx.save();
-    ctx.fillStyle = 'rgba(21, 26, 33, 0.9)';
+    ctx.fillStyle = rgbaFromHex(palette.panel, 0.9);
     ctx.strokeStyle = pip.urgent === true ? pip.color : palette.borderStrong;
     ctx.lineWidth = pip.urgent === true ? 1.5 : 1;
     ctx.beginPath();
@@ -210,9 +223,8 @@ export function drawActorMicroBars(
     const barW = Math.max(4, Math.round(rect.w - 2));
     const x = Math.round(rect.x + 1);
     const y = Math.round(rect.y + rect.h - 3);
-    const denom = Math.max(a.maxHp, a.hp + shield);
-    const hpW = Math.round((Math.max(0, a.hp) / denom) * barW);
-    const shieldW = shield > 0 ? Math.max(1, Math.min(barW - hpW, Math.round((shield / denom) * barW))) : 0;
+    const hpW = Math.round((Math.min(Math.max(0, a.hp), a.maxHp) / a.maxHp) * barW);
+    const shieldW = shield > 0 ? Math.max(1, Math.min(barW, Math.round((shield / a.maxHp) * barW))) : 0;
 
     ctx.save();
     ctx.fillStyle = palette.background;
@@ -222,8 +234,9 @@ export function drawActorMicroBars(
       ctx.fillRect(x, y, hpW, 2);
     }
     if (shieldW > 0) {
+      const shieldX = x + Math.min(hpW, barW - shieldW);
       ctx.fillStyle = palette.mp;
-      ctx.fillRect(x + hpW, y, shieldW, 2);
+      ctx.fillRect(shieldX, y, shieldW, 2);
     }
     ctx.restore();
   }
@@ -239,7 +252,7 @@ export function drawMapHighlights(
   if (tiles === null || tiles.length === 0) return;
   ctx.save();
   ctx.strokeStyle = accent;
-  ctx.fillStyle = 'rgba(232, 163, 61, 0.16)';
+  ctx.fillStyle = rgbaFromHex(accent, 0.16);
   ctx.lineWidth = 1.5;
   for (const pos of tiles) {
     const rect = tileRect(pos);

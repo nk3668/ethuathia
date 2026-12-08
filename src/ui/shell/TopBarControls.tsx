@@ -6,12 +6,13 @@ import { useProfileStore } from '../stores/profileStore';
 import { useRunStore } from '../stores/runStore';
 import { useSimStore } from '../stores/simStore';
 import { useUiStore } from '../stores/uiStore';
-import { optionLabel } from '../tactics/optionInfo';
+import { optionLabel, lockText, unlockSource } from '../tactics/optionInfo';
 import { OptionTooltip } from '../tactics/OptionTooltip';
 import { HIGHLIGHT_KINDS } from './text';
 import styles from './TopBarControls.module.css';
 
 const RETREAT_ARM_MS = 3000;
+export const RETREAT_CONFIRM_MIN_MS = 450;
 
 /**
  * Compact party stance picker in the top bar (ETH-222). Respects Library unlocks (`isTacticAvailable`)
@@ -33,6 +34,12 @@ export function QuickStance({ narrow }: { narrow: boolean }) {
 
   const options = tacticsOn('stance');
   const picked = TACTICS.has(stanceState) ? TACTICS.get(stanceState) : options.find((o) => o.id === stanceState);
+  const lockedLines: string[] = [];
+  for (const def of options) {
+    if (def.id === stanceState || isTacticAvailable(profile, def.id)) continue;
+    const src = unlockSource(def.id);
+    lockedLines.push(src === undefined ? def.name : `${def.name} (${src.node}, ${src.building})`);
+  }
 
   const selectEl = (
     <select
@@ -45,7 +52,7 @@ export function QuickStance({ narrow }: { narrow: boolean }) {
       {options.map((def) => {
         const locked = def.id !== stanceState && !isTacticAvailable(profile, def.id);
         return (
-          <option key={def.id} value={def.id} disabled={locked} title={def.description}>
+          <option key={def.id} value={def.id} disabled={locked} title={locked ? lockText(def.id) : def.description}>
             {optionLabel(def, locked, null)}
           </option>
         );
@@ -63,7 +70,20 @@ export function QuickStance({ narrow }: { narrow: boolean }) {
       {picked === undefined ? (
         selectEl
       ) : (
-        <Tooltip placement="bottom" content={<OptionTooltip def={picked} hits={hits} />}>
+        <Tooltip
+          placement="bottom"
+          content={
+            <>
+              <OptionTooltip def={picked} hits={hits} />
+              {lockedLines.length > 0 && (
+                <>
+                  <br />
+                  Locked: {lockedLines.join('; ')}.
+                </>
+              )}
+            </>
+          }
+        >
           {selectEl}
         </Tooltip>
       )}
@@ -82,49 +102,52 @@ export function EmergencyRetreat() {
     if (snap === null || snap.domains.run.end !== null) return null;
     return snap.domains.run.leaving;
   });
+
+  if (screen !== 'run' || leaving === null) return null;
+
+  if (leaving) {
+    return (
+      <Button
+        variant="ghost"
+        disabledReason="The party is already climbing out of the dungeon."
+        tooltipPlacement="bottom"
+        className={styles.retreatButton}
+      >
+        <span aria-hidden="true">⇡ </span>Heading out
+      </Button>
+    );
+  }
+
+  return <RetreatButton />;
+}
+
+function RetreatButton() {
   const [armed, setArmed] = useState(false);
+  const armedAtRef = useRef(0);
 
   useEffect(() => {
-    if (leaving !== false || !armed) return;
+    if (!armed) return;
     const timer = setTimeout(() => setArmed(false), RETREAT_ARM_MS);
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setArmed(false);
+      if (e.key === 'Escape' && !e.defaultPrevented) {
+        e.preventDefault();
+        setArmed(false);
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => {
       clearTimeout(timer);
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [armed, leaving]);
-
-  useEffect(() => {
-    if (!armed) return;
-    return useSimStore.subscribe((s) => {
-      if (s.snapshot === null || s.snapshot.domains.run.leaving || s.snapshot.domains.run.end !== null) {
-        setArmed(false);
-      }
-    });
   }, [armed]);
-
-  if (screen !== 'run' || leaving === null) return null;
-
-  if (leaving) {
-    return (
-      <Tooltip placement="bottom" content="The party is already climbing out of the dungeon.">
-        <Button variant="ghost" disabled className={styles.retreatButton}>
-          <span aria-hidden="true">⇡ </span>Heading out
-        </Button>
-      </Tooltip>
-    );
-  }
 
   return (
     <Tooltip
       placement="bottom"
       content={
         armed
-          ? 'Click again within 3 seconds to order an immediate retreat, or press Escape to cancel.'
-          : 'Order the whole party to stop pushing, climb out, and keep 100% of at-risk earnings. Click twice to confirm; cannot be undone.'
+          ? 'Click again within 3 seconds to head for the exit, or press Escape to cancel.'
+          : 'Head for the exit. Earnings bank when the party leaves; a wipe on the way still loses 25%. Click twice to confirm; cannot be undone.'
       }
     >
       <Button
@@ -133,9 +156,11 @@ export function EmergencyRetreat() {
         aria-label={armed ? 'Confirm retreat from dungeon' : 'Retreat from dungeon'}
         onClick={() => {
           if (!armed) {
+            armedAtRef.current = performance.now();
             setArmed(true);
             return;
           }
+          if (performance.now() - armedAtRef.current < RETREAT_CONFIRM_MIN_MS) return;
           setArmed(false);
           useSimStore.getState().send({ type: 'retreat' });
         }}

@@ -2,7 +2,7 @@
 id: ETH-224
 title: "Master on/off switch for auto-pause"
 type: feature
-status: pending-review
+status: done
 priority: P2
 milestone: M4
 epic: ui-shell
@@ -33,3 +33,4 @@ Auto-pause could only be turned off by unticking every highlight kind one by one
 ## Log
 - 2026-12-07: Created. Requested by Nate while reviewing ETH-222/223.
 - 2026-12-07: Implemented on `eth-224-auto-pause-master-toggle` (off `eth-223-in-run-combat-feel-awareness`); moved to `pending-review`.
+- 2026-12-07: Reviewed and merged with ETH-222/223 on main; marked done.
