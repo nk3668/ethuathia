@@ -104,12 +104,13 @@ export function runCast(state: RunState, caster: ActorEntity, def: AbilityDef, p
   caster.actor.mp -= res.mp;
   if (def.reagent !== undefined) consumeReagent(state, caster, def.reagent);
   if (def.oncePerFloor === true) markFloorUse(caster, def.id);
-  startCooldown(caster, def, res.cooldown);
+  if (res.cooldown > 0) startCooldown(caster, def, res.cooldown);
   let outcome: 'hit' | 'miss' | undefined;
   if (def.strike !== undefined && primary !== undefined) {
     const strike = strikeModifiers(state, caster, def, res);
     outcome = strikeBlow(state, caster, primary, emit, {
-      ranged: def.strike.weapon === 'ranged',
+      ranged: def.strike.weapon !== 'melee',
+      ...(def.strike.weapon === 'natural' ? { natural: true as const } : {}),
       accuracy: strike.accuracy,
       damage: strike.damage,
       ability: def.id,

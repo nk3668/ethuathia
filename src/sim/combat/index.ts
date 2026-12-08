@@ -6,7 +6,7 @@
  * - `rules.ts`: the conditions and rule actions for fighting, fleeing and wandering.
  * - `death.ts`: `killActor`, `reapDead` and `isPartyWiped`.
  * - `roles.ts`: the conditions and rule actions behind monster roles (ETH-040).
- * - Here: the events, the `attack`, `bolt` and `aid` actions, the state and snapshot slices, the
+ * - Here: the events, the `attack` action, the state and snapshot slices, the
  *   turn hooks (death sweep, sightings, recovery) and the invariants.
  *
  * Never import `domains.ts` or `index.ts` from this folder.
@@ -67,10 +67,11 @@ import {
 import type { GroundZoneRecord, GroundZoneView, ZoneDisposition } from './zones';
 import { penalizeHarmfulZones, ZONE_CONDITIONS, ZONE_RULE_ACTIONS } from './zoneAi';
 import { COMBAT_ACTIONS } from './actions';
-import type { AidPower, CombatRequest } from './actions';
+import type { CombatRequest } from './actions';
 import './invariants';
 
 export * from './actions';
+export { boltName, boltOf, boltOfDef, monsterAbilityDefs } from './monsterPowers';
 
 export * from './corpses';
 export * from './death';
@@ -124,21 +125,6 @@ export type CombatEvent =
     }
   /** `actor` swung at (or, `ranged`, bolted) `target` and missed. */
   | { type: 'missed'; actor: EntityId; actorDef: string; target: EntityId; targetDef: string; ranged?: boolean; weapon?: string; names?: EventNames }
-  /**
-   * `actor` used a support power on its ally `target` (ETH-040): `mend` heals it (a `healed`
-   * event follows), `bolster` gives it a status (a `statusApplied` follows).
-   */
-  | {
-      type: 'aided';
-      actor: EntityId;
-      actorDef: string;
-      target: EntityId;
-      targetDef: string;
-      power: AidPower;
-      floor: FloorId;
-      pos: Pos;
-      names?: EventNames;
-    }
   /** `actor` threw one `item` (a flask, ETH-195) at the enemy `target`; the item's effects' events follow. */
   | {
       type: 'thrown';
@@ -494,7 +480,8 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
         : [],
     killed: (e) => (MONSTERS.has(e.victimDef) ? [{ id: e.victimDef, mark: 'killed' }] : []),
     thrown: (e) => (ITEMS.has(e.item) ? [{ id: e.item, mark: 'used' }] : []),
-    abilityUsed: (e) => (ABILITIES.has(e.ability) ? [{ id: e.ability, mark: 'used' }] : []),
+    // A monster's own abilities are not discovered by their use (ETH-228 Stage 1 keeps the run state identical).
+    abilityUsed: (e) => (ABILITIES.has(e.ability) && !MONSTERS.has(e.actorDef) ? [{ id: e.ability, mark: 'used' }] : []),
     abilityTriggered: (e) => (ABILITIES.has(e.ability) ? [{ id: e.ability, mark: 'used' }] : []),
     corpseConsumed: () => [{ id: FEATURE_CORPSE.id, mark: 'used' }],
     zoneCreated: (e) => (e.visible === false ? [] : [{ id: FEATURE_GROUND_ZONE.id, mark: 'seen' }]),

@@ -2,16 +2,16 @@
  * Codex view of monsters (ETH-060, ETH-091): their numbers, their role (ETH-040), where they live,
  * how they behave, and their lore and drops. Revealed in kill-count tiers:
  * - 1 kill (`killTiersFor(def).basics`): basic stats (Role, HP, Damage, Speed, Found on).
- * - 10 kills (`killTiersFor(def).stats`): full stats (Accuracy, Evasion, Armor, role powers,
+ * - 10 kills (`killTiersFor(def).stats`): full stats (Accuracy, Evasion, Armor, abilities,
  *   Threat, Crowds, Behavior, Variants met).
  * - 50 kills (`killTiersFor(def).lore`): full lore (`def.description`) and drops (`Drops`).
  */
-import { killTiersFor, MONSTERS, monsterRules, ROLE_INFO, STATUSES } from '../../../content';
+import { killTiersFor, MONSTERS, monsterRules, ROLE_INFO } from '../../../content';
 import type { MonsterDef } from '../../../content';
 import { trophiesForKill } from '../../../sim';
 import { defineCodexRenderer } from '../types';
 import { VariantsMet } from '../VariantsMet';
-import type { CodexField } from '../types';
+import { abilityRows } from './monsterAbilityRows';
 import { bundleText } from './status';
 
 /** How a monster's rule set reads, from the rule actions it can take. */
@@ -40,38 +40,6 @@ function dropsText(def: MonsterDef): string {
   const trophies = trophiesForKill(def.threat);
   const trophyWord = trophies === 1 ? '1 Trophy' : `${trophies} Trophies`;
   return `${trophyWord} on kill; variant and elite kin drop carried floor loot (${dangerText(def).toLowerCase()}).`;
-}
-
-/** Rows for the role powers a def has (revealed at the full-stats tier). */
-function powerFields(def: MonsterDef): CodexField[] {
-  const rows: CodexField[] = [];
-  const tiers = killTiersFor(def);
-  if (def.bolt !== undefined) {
-    rows.push({
-      label: 'Ranged',
-      value: `${def.bolt.range} tiles`,
-      hint: `Hurls a ${def.bolt.name} at an adventurer it can see this far away, with the same hit and damage as a blow.`,
-      minKills: tiers.stats,
-    });
-  }
-  if (def.mend !== undefined) {
-    rows.push({
-      label: 'Mends',
-      value: `${def.mend.amount} HP`,
-      hint: `Heals a hurt ally it can see within ${def.mend.range} tiles.`,
-      minKills: tiers.stats,
-    });
-  }
-  if (def.bolster !== undefined) {
-    const status = STATUSES.has(def.bolster.status) ? STATUSES.get(def.bolster.status).name : def.bolster.status;
-    rows.push({
-      label: 'Bolsters',
-      value: `${def.bolster.turns} turns`,
-      hint: `Gives an ally fighting within ${def.bolster.range} tiles a status (${status}) for this long.`,
-      minKills: tiers.stats,
-    });
-  }
-  return rows;
 }
 
 export default defineCodexRenderer({
@@ -105,7 +73,7 @@ export default defineCodexRenderer({
       { label: 'Evasion', value: def.stats.evasion, hint: 'Each point takes 5% off your chance to hit it.', minKills: tiers.stats },
       { label: 'Armor', value: def.stats.armor, hint: 'Taken off the damage of each blow that lands on it.', minKills: tiers.stats },
       { label: 'Speed', value: def.stats.speed, hint: 'Energy gained each tick; 100 acts once a turn.', key: true, minKills: tiers.basics },
-      ...powerFields(def),
+      ...abilityRows(def.abilities ?? [], tiers.stats),
       ...(def.bundle === undefined
         ? []
         : [{ label: 'Traits', value: bundleText(def.bundle), hint: 'Innate abilities and passives of this kind.', minKills: tiers.stats }]),

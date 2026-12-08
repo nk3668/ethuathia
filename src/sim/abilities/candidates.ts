@@ -240,6 +240,8 @@ const PREFERRED: Record<AbilityPreference, (ctx: AiCtx, e: ActorEntity) => numbe
   // The most HP left, as the Strongest focus reads it (`focus.ts`).
   strongest: (_ctx, e) => -e.actor.hp,
   nearest: (ctx, e) => distance(e.pos, ctx.actor.pos),
+  // The lowest entity id: a stable tie-break between equals (monster supports, ETH-228).
+  earliest: (_ctx, e) => e.id,
   // Being hit: a foe next to it or that just struck its tile (ETH-203).
   engaged: (ctx, e) => (visibleEnemies(ctx.state, ctx.actor, ctx.cache).some((foe) => enemyHits(foe, e)) ? 0 : 1),
 };

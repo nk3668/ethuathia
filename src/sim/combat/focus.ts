@@ -10,24 +10,23 @@
  * name: a caster has a bolt, a mend or a bolster; a ranged enemy has a bolt; the rest are melee.
  * This module must not import `./rules` or `./roles` (they import it).
  */
-import { FOCUS_INFO, MONSTERS, monsterPowers } from '../../content';
+import { FOCUS_INFO, MONSTERS } from '../../content';
 import type { FocusPreference } from '../../content';
 import type { AiCtx } from '../ai/types';
 import { focusPreference } from '../ai/tactics';
 import type { ActorEntity, Entity, RunState } from '../state';
-import { templatesOf } from './overlay';
+import { boltOf, hasMonsterTag } from './monsterPowers';
 
 /** Tiles between two entities, diagonals counting as one. */
 function gap(a: Entity, b: Entity): number {
   return Math.max(Math.abs(a.pos.x - b.pos.x), Math.abs(a.pos.y - b.pos.y));
 }
 
-/** What an enemy does from afar: `caster` has a bolt, a mend or a bolster, `ranged` has a bolt. */
+/** What an enemy does from afar: `caster` has a bolt, a heal or a buff ability, `ranged` has a bolt. */
 export function enemyKind(enemy: Entity): { caster: boolean; ranged: boolean } {
   if (!MONSTERS.has(enemy.def)) return { caster: false, ranged: false };
-  const powers = monsterPowers(MONSTERS.get(enemy.def), templatesOf(enemy));
-  const ranged = powers.bolt !== undefined;
-  return { caster: ranged || powers.mend !== undefined || powers.bolster !== undefined, ranged };
+  const ranged = boltOf(enemy) !== undefined;
+  return { caster: ranged || hasMonsterTag(enemy, 'heal') || hasMonsterTag(enemy, 'buff'), ranged };
 }
 
 /** True when `enemy` is hitting `ally`: next to it, or its last decision struck its tile (ETH-203). */

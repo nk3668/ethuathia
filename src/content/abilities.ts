@@ -31,7 +31,7 @@ export const ABILITY_TRIGGERS = ['kill', 'allyWouldFall', 'selfWouldFall'] as co
 export type AbilityTrigger = (typeof ABILITY_TRIGGERS)[number];
 
 /** How candidate targets are ordered before the actor's focus (enemies) or lowest HP (allies). */
-export const ABILITY_PREFERENCES = ['lowestHp', 'caster', 'hitsAlly', 'strongest', 'nearest', 'engaged'] as const;
+export const ABILITY_PREFERENCES = ['lowestHp', 'caster', 'hitsAlly', 'strongest', 'nearest', 'engaged', 'earliest'] as const;
 export type AbilityPreference = (typeof ABILITY_PREFERENCES)[number];
 
 /** Caps that keep content sane. */
@@ -69,7 +69,8 @@ export interface AbilityEffect {
 
 /** A weapon blow, through the combat `strike`, with these changes. */
 export interface AbilityStrike {
-  readonly weapon: 'melee' | 'ranged';
+  /** `natural`: the caster's own blow at the ability's numeric `range`, no wielded weapon (a monster's bolt, ETH-228). */
+  readonly weapon: 'melee' | 'ranged' | 'natural';
   readonly accuracy?: number;
   readonly damage?: number;
 }
@@ -116,7 +117,7 @@ export interface AbilityDef extends Def {
   readonly range?: number | 'weapon';
   /** Around the caster for the area targets (`'sight'` matches the caster's sight); a splash around the target for `enemy`; the reach of `allyWouldFall`. */
   readonly radius?: number | 'sight';
-  /** The caster's own turns. */
+  /** The caster's own turns. `0` means none: only monster abilities (`ability.m_*`, ETH-228) may have it. */
   readonly cooldown: number;
   readonly mp?: number;
   /** Optional item def id consumed from the party's packs on cast (ETH-173). */
@@ -206,6 +207,7 @@ export function abilityProblems(def: AbilityDef): string[] {
     }
   } else {
     const target = def.target;
+    if (def.cooldown === 0 && !def.id.startsWith('ability.m_')) problems.push('only monster abilities (ability.m_*) may have no cooldown');
     if (target === undefined) problems.push('a cast ability needs a target (or a trigger)');
     if (def.useWhen === undefined) problems.push('a cast ability needs useWhen');
     if (def.intercept !== undefined) problems.push('intercept is only for allyWouldFall and selfWouldFall');
@@ -225,6 +227,7 @@ export function abilityProblems(def: AbilityDef): string[] {
     if (def.strike !== undefined && target !== 'enemy') problems.push('a strike needs an enemy target');
     if (def.range === 'weapon' && (target !== 'enemy' || def.strike?.weapon !== 'ranged')) problems.push('range "weapon" needs an enemy target and a ranged strike');
     if (def.strike?.weapon === 'ranged' && def.range !== 'weapon') problems.push('a ranged strike needs range "weapon"');
+    if (def.strike?.weapon === 'natural' && typeof def.range !== 'number') problems.push('a natural strike needs a numeric range');
     if (!hasEffects && def.strike === undefined) problems.push('needs a strike or at least one effect');
     if (target !== undefined && target !== 'enemy' && (def.prefer ?? []).some((p) => p === 'caster' || p === 'hitsAlly' || p === 'strongest')) {
       problems.push('caster, hitsAlly and strongest preferences are for enemy targets');
@@ -275,10 +278,10 @@ const abilityObject = z.strictObject({
   notSelf: z.literal(true).optional(),
   range: z.union([bounded(MAX_ABILITY_RANGE), z.literal('weapon')]).optional(),
   radius: z.union([bounded(MAX_ABILITY_RADIUS), z.literal('sight')]).optional(),
-  cooldown: count.max(MAX_ABILITY_COOLDOWN, `must be at most ${MAX_ABILITY_COOLDOWN}`),
+  cooldown: bounded(MAX_ABILITY_COOLDOWN),
   mp: bounded(MAX_ABILITY_MP).optional(),
   reagent: idSchema('item').optional(),
-  strike: z.strictObject({ weapon: z.enum(['melee', 'ranged']), accuracy: finite.optional(), damage: finite.optional() }).optional(),
+  strike: z.strictObject({ weapon: z.enum(['melee', 'ranged', 'natural']), accuracy: finite.optional(), damage: finite.optional() }).optional(),
   effects: z.array(abilityEffectSchema),
   useWhen: z.array(z.array(clauseSchema).min(1, 'a group needs at least one clause')).min(1, 'needs at least one group').optional(),
   prefer: z.array(z.enum(ABILITY_PREFERENCES)).optional(),

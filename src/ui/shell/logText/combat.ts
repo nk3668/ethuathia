@@ -1,6 +1,6 @@
 /** Log wording for the combat domain's events (`src/sim/combat/`). One entry per event type. */
 import { ABILITIES, FEATURE_GROUND_ZONE, findDef, ITEMS, MONSTERS } from '../../../content';
-import { HIGHLIGHT_OOD_ID, isNearDeathBlow } from '../../../sim';
+import { boltName as monsterBoltName, boltOfDef, HIGHLIGHT_OOD_ID, isNearDeathBlow } from '../../../sim';
 import type { CombatEvent, DroppedLoot, EntityId, EventNames } from '../../../sim';
 import { defineHighlight, mention } from './types';
 import { onFloor } from './types';
@@ -65,7 +65,8 @@ function causeText(cause: string): LogPart[] {
 
 /** What a monster's bolt is called ("gob of bog-slime"), or "bolt". */
 function boltName(def: string): string {
-  return (MONSTERS.has(def) ? MONSTERS.get(def).bolt?.name : undefined) ?? 'bolt';
+  const bolt = MONSTERS.has(def) ? boltOfDef(MONSTERS.get(def)) : undefined;
+  return bolt === undefined ? 'bolt' : monsterBoltName(bolt);
 }
 
 /** A ranged weapon's name for the log ("Shortbow"; item names carry no article in the log). */
@@ -100,15 +101,6 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
       e.weapon === undefined ? ' misses ' : ' shoots at ',
       ...who(e.target, e.targetDef, nameOf, false, e.names),
       ...withWeapon(e.weapon, e.ranged, e.actorDef, ' and misses'),
-      '.',
-    ],
-  },
-  aided: {
-    category: 'combat',
-    text: (e, nameOf) => [
-      ...who(e.actor, e.actorDef, nameOf, true, e.names),
-      e.power === 'mend' ? ' tends the wounds of ' : ' spurs on ',
-      ...who(e.target, e.targetDef, nameOf, false, e.names),
       '.',
     ],
   },

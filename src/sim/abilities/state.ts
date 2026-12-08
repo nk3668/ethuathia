@@ -4,8 +4,9 @@
  * `resolveAbility` is the one place the numbers of an ability are read through, so talent upgrades
  * (ETH-088) can change them without touching the engine.
  */
-import { ABILITIES, TALENTS } from '../../content';
+import { ABILITIES, monsterAbilityIds, MONSTERS, TALENTS } from '../../content';
 import type { AbilityDef, AbilityEffect, ZoneTickEffect } from '../../content';
+import { templatesOf } from '../combat/overlay';
 import { registerInvariant } from '../invariants';
 import type { ActorEntity, Entity, RunState } from '../state';
 import { statValue } from '../stats/getStat';
@@ -18,9 +19,18 @@ export const MP_INTERVAL_FIGHT = 8;
 /** The fewest turns the in-fight interval can shrink to (stat `mpRecovery`, ETH-203). */
 export const MP_INTERVAL_FIGHT_MIN = 2;
 
+/** The ability ids `entity` has: an adventurer's, or a monster's own plus its templates' (ETH-228). */
+export function abilityIdsOf(entity: Entity): readonly string[] {
+  if (entity.adventurer !== undefined) return entity.adventurer.abilities ?? [];
+  if (entity.monster === undefined || !MONSTERS.has(entity.def)) return [];
+  const def = MONSTERS.get(entity.def);
+  if (def.abilities === undefined && entity.monster.overlay === undefined) return [];
+  return monsterAbilityIds(def, templatesOf(entity));
+}
+
 /** The abilities `entity` has, in the order it got them. Unknown ids are skipped. */
 export function abilitiesOf(entity: Entity): AbilityDef[] {
-  return (entity.adventurer?.abilities ?? []).filter((id) => ABILITIES.has(id)).map((id) => ABILITIES.get(id));
+  return abilityIdsOf(entity).filter((id) => ABILITIES.has(id)).map((id) => ABILITIES.get(id));
 }
 
 /** Own turns left before `entity` can use ability `id` again; 0 when it is ready. */
@@ -130,7 +140,7 @@ export function resolveAbility(state: RunState, caster: ActorEntity, def: Abilit
   return {
     range,
     radius,
-    cooldown: Math.max(1, Math.round((def.cooldown + cooldownAdd) * (1 + cooldownPct / 100))),
+    cooldown: def.cooldown === 0 ? 0 : Math.max(1, Math.round((def.cooldown + cooldownAdd) * (1 + cooldownPct / 100))),
     mp: Math.max(0, (def.mp ?? 0) + mpAdd),
     strikeDamageAdd,
     strikeDamagePct,
@@ -200,11 +210,11 @@ export function startCooldown(caster: ActorEntity, def: AbilityDef, cooldown: nu
 registerInvariant('combat.abilities', (state) => {
   const problems: string[] = [];
   for (const e of Object.values(state.entities)) {
-    const owned = e.adventurer?.abilities;
-    if (owned !== undefined) {
-      if (owned.length === 0) problems.push(`actor ${e.id} has an empty abilities list`);
-      for (const id of owned) if (!ABILITIES.has(id)) problems.push(`actor ${e.id} has unknown ability "${id}"`);
+    const owned = e.adventurer !== undefined ? e.adventurer.abilities : abilityIdsOf(e);
+    if (e.adventurer?.abilities !== undefined) {
+      if (owned?.length === 0) problems.push(`actor ${e.id} has an empty abilities list`);
     }
+    for (const id of owned ?? []) if (!ABILITIES.has(id)) problems.push(`actor ${e.id} has unknown ability "${id}"`);
     const actor = e.actor;
     if (actor === undefined) continue;
     for (const [id, left] of Object.entries(actor.cooldowns ?? {})) {

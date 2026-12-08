@@ -171,14 +171,16 @@ export function reachabilityProblems(input: ReachabilityInput = {}): string[] {
     if (!unlocked.has(o.id)) problems.push(`omen "${o.id}": no upgrade node unlocks it, so it stays locked forever.`);
   }
 
-  // Abilities (ETH-037, ETH-088): a class or talent must grant it.
+  // Abilities (ETH-037, ETH-088, ETH-228): a class or talent must grant it, or a monster or monster template must list it.
   const talents = input.talents ?? TALENTS.all();
   const listed = new Set([
     ...classes.flatMap((c) => c.abilities ?? []),
     ...talents.flatMap((t) => t.grants.flatMap((g) => (g.kind === 'ability' ? [g.ability] : []))),
+    ...MONSTERS.all().flatMap((m) => m.abilities ?? []),
+    ...MONSTER_TEMPLATES.all().flatMap((t) => t.abilities ?? []),
   ]);
   for (const a of abilities) {
-    if (!listed.has(a.id)) problems.push(`ability "${a.id}": no class lists it (and no talent grants it), so no adventurer ever has it.`);
+    if (!listed.has(a.id)) problems.push(`ability "${a.id}": no class lists it, no talent grants it and no monster or template has it, so nothing ever uses it.`);
   }
 
   return problems;

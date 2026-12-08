@@ -1,8 +1,8 @@
 /** Codex view of monster templates (ETH-117): the variants a monster can come in, such as Venomous or Swift. */
-import { MONSTER_TEMPLATES, ROLE_INFO, STATUSES } from '../../../content';
+import { MONSTER_TEMPLATES, ROLE_INFO } from '../../../content';
 import type { MonsterTemplateDef } from '../../../content';
 import { defineCodexRenderer } from '../types';
-import type { CodexField } from '../types';
+import { abilityRows } from './monsterAbilityRows';
 import { bundleText, changeText } from './status';
 
 /** Its stat changes and traits in words: "Speed ×1.3", "on a hit: applies Poisoned for 4 turns to the other". */
@@ -12,20 +12,6 @@ function effectText(def: MonsterTemplateDef): string {
   for (const [stat, value] of Object.entries(def.stats?.mul ?? {})) parts.push(changeText(stat, 'mul', value));
   if (def.bundle !== undefined) parts.push(bundleText(def.bundle));
   return parts.length > 0 ? parts.join('; ') : 'No change to its numbers';
-}
-
-function powerFields(def: MonsterTemplateDef): CodexField[] {
-  const rows: CodexField[] = [];
-  const { bolt, mend, bolster } = def.powers ?? {};
-  if (bolt !== undefined) {
-    rows.push({ label: 'Ranged', value: `${bolt.range} tiles`, hint: `Hurls a ${bolt.name} at an adventurer it can see this far away.` });
-  }
-  if (mend !== undefined) rows.push({ label: 'Mends', value: `${mend.amount} HP`, hint: `Heals a hurt ally within ${mend.range} tiles.` });
-  if (bolster !== undefined) {
-    const status = STATUSES.has(bolster.status) ? STATUSES.get(bolster.status).name : bolster.status;
-    rows.push({ label: 'Bolsters', value: `${bolster.turns} turns`, hint: `Gives a fighting ally within ${bolster.range} tiles ${status}.` });
-  }
-  return rows;
 }
 
 export default defineCodexRenderer({
@@ -39,7 +25,7 @@ export default defineCodexRenderer({
     ...(def.role === undefined
       ? []
       : [{ label: 'Fights as', value: ROLE_INFO[def.role].name, hint: ROLE_INFO[def.role].description, key: true }]),
-    ...powerFields(def),
+    ...abilityRows(def.abilities ?? []),
     {
       label: 'Threat',
       value: `×${def.threatMul}`,

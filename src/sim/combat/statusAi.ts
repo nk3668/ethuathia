@@ -20,9 +20,12 @@ import { blockerAt, featureAt } from '../entities';
 import { buildFleeMap, buildGoalMap, canStep, pathAlong, UNREACHABLE } from '../goalMap';
 import type { PathGrid } from '../goalMap';
 import type { ActorEntity, RunState } from '../state';
-import { immobilizingStatus, silencingStatus } from '../stats/statuses';
+import { immobilizingStatus } from '../stats/statuses';
 import { escapeStep } from './escape';
-import { canSee, rolePowers } from './roles';
+import { castBlocker } from '../abilities/cast';
+import { resolveAbility } from '../abilities/state';
+import { boltOf } from './monsterPowers';
+import { canSee } from './roles';
 import { distance, isHostile, pathGridFor, visibleEnemies } from './rules';
 
 /** The living same-floor hostile `actor` is taunted into attacking, or `null` if none. */
@@ -158,9 +161,14 @@ export const ACT_ATTACK_TAUNTER = defineRuleAction({
       return { request: { id: 'attack', dir }, detail: `attacking ${nameOf(target)} (taunted)`, goal };
     }
 
-    const { bolt } = rolePowers(actor);
-    if (bolt !== undefined && silencingStatus(actor) === null && d <= bolt.range && canSee(state, actor, target)) {
-      return { request: { id: 'bolt', target: target.id }, detail: `bolting ${nameOf(target)} (taunted)`, goal };
+    const bolt = boltOf(actor);
+    if (
+      bolt !== undefined &&
+      d <= (bolt.range as number) &&
+      canSee(state, actor, target) &&
+      castBlocker(actor, bolt, resolveAbility(state, actor, bolt), state) === null
+    ) {
+      return { request: { id: 'cast', ability: bolt.id, target: target.id }, detail: `bolting ${nameOf(target)} (taunted)`, goal };
     }
 
     if (immobilizingStatus(actor) === null) {

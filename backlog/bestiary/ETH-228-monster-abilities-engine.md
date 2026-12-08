@@ -41,7 +41,7 @@ Written 2026-12-08 before any code. Stage 1 and Stage 2 are separate commits; St
 - The ability engine (`src/sim/abilities/`) is adventurer-only in three places: `abilitiesOf` reads `entity.adventurer.abilities`; `regenMp` returns early unless `faction === 'party'`; `act.cast_ability` returns `null` unless the actor is a party member with abilities. Everything else (`castBlocker`, `runCast`, `candidatesOf`, `useWhen`, targeting, cooldown ticking) takes any `ActorEntity`.
 - Monsters spawn with `mp: 0` (`src/sim/combat/monsters.ts`). The `mp` stat has base 0 and the `combat.abilities` invariant already checks `mp <= statValue('mp')`, so a monster's MP pool can be an ordinary stat.
 - Silence already works on monsters: `status.silenced` blocks `bolt` and `aid` (`silencingStatus`), and `castBlocker` checks it too. Hush and the Hexcraft capstone are live against casters today. There is **no drain-MP effect or ability anywhere** (the only MP effect kind is `restoreMp`; "Draining" is an HP-leech enchantment).
-- The Basalt giant heals itself 1 HP a turn through a `trigger.turn_start` bundle. That is not a power, so this item does not touch it, but it is the other half of the stalemate ETH-146 saw (Question 1).
+- The Basalt giant heals itself 1 HP a turn through a `trigger.turn_start` bundle. That is not a power, so this item does not touch it, but it is the other half of the stalemate ETH-146 saw (Decision 1).
 
 ### Data model
 - **Monster abilities are `AbilityDef`s in the same `ABILITIES` registry**, ids `ability.m_*` (for example `ability.m_mend`, `ability.m_grave_chant`, `ability.m_bog_slime`), defined in a new `src/content/monsterAbilities.ts`. One engine, one Codex ability renderer, one tag system.
@@ -94,7 +94,7 @@ Written 2026-12-08 before any code. Stage 1 and Stage 2 are separate commits; St
 ### Which adventurer effects are live on monsters
 - **Silence** (Hush, the Hexcraft capstone): already blocks bolt and aid. After the port it blocks every monster ability through `castBlocker`, and the AI skips them (the rule falls through to the next, as now). Tested.
 - **Cooldown effects** (`abilitiesRecovering`, kill-cut) are adventurer-side only: unaffected.
-- **MP drain**: nothing in existing text implies one (there is no drain effect), so no new ability is added here. The engine is ready: a `drainMp` effect kind would sit next to `restoreMp`. See Question 3.
+- **MP drain**: nothing in existing text implies one (there is no drain effect), so no new ability is added here. The engine is ready: a `drainMp` effect kind would sit next to `restoreMp`. See Decision 3.
 
 ### Files expected to touch
 - Content: `src/content/monsters.ts` (fields, schema, roles), `src/content/monsterAbilities.ts` (new), `src/content/monsterTemplates.ts`, `src/content/abilities.ts` (cooldown 0, `'natural'` strike, problems), `src/content/index.ts`, `src/content/registries.ts`.
@@ -111,12 +111,14 @@ Written 2026-12-08 before any code. Stage 1 and Stage 2 are separate commits; St
 - Content validation: every `MonsterDef.abilities` id resolves; a caster must have a `damage` + `ranged` ability and a support a `heal` or `buff` one; a monster `heal` ability with `mp: 0` and `cooldown: 0` fails ("monster healing must cost MP or have a cooldown", from Stage 2, so finite healing cannot regress); `tools/validate-content.ts` and `tools/content-reachability.ts` accept the new defs.
 - Guards (`docs/ARCHITECTURE.md` §11.6): extend the `combat.abilities` invariant (monster abilities known and owned, cooldowns within the cap, MP within the pool); the Codex discoverability sweep covers every `ability.m_*` through the `abilityUsed` probe; the non-spoiling log sweep covers `monsterSpent`; the serialization round trip includes a monster mid-cooldown.
 
-## Questions
-1. **Basalt giant's self-regeneration.** The giant heals 1 HP a turn through a bundle trigger, which also stalls fights and is the other half of the ETH-146 stalemate. Options: (a) leave it and report its effect in the measurement; ETH-166 or the M5 content items decide (recommended: this item scopes monster powers, and changing a stat bundle moves a difficulty number beyond the instruction); (b) turn it into a monster ability with an MP pool, so it also runs dry; (c) halve it. Recommend (a).
-2. **Monster MP recovery.** Options: (a) slow recovery, 1 MP per 6 own turns, only while no enemy is in sight, so a mender is refreshed between fights but never during one (recommended: it ends the corridor stalemate and avoids permanently empty healers in later rooms); (b) none at all, so the pool lasts the whole run (the strictest "runs out"); (c) a full refill on each new floor.
-3. **MP drain.** No existing adventurer text implies one, and the item says to add abilities only where text implies it. Options: (a) add nothing: silence is already live and the engine is ready for a `drainMp` effect that M5 content (ETH-042 casters) can use (recommended); (b) add a `drainMp` effect kind and a rider on one Lorekeeper ability now, which is new Lorekeeper content and moves its balance.
-4. **If Stage 2 does not cut the turn caps enough.** Options: (a) report the party 3 and 4 counts as measured and leave all tuning to ETH-166 (recommended: "change no other difficulty numbers"); (b) allow one retune round inside this item, on the monster ability MP and cooldown values only, if the party 4 progressed turn-cap rate has not fallen by at least a third (25.5% to about 17%); (c) also let the retune touch the free bolts.
+## Decisions
+Nate, 2026-12-08, accepting the recommendation on each question:
+1. **Basalt giant's self-regeneration:** leave it alone. Stage 2 reports how many of the remaining turn caps involve it.
+2. **Monster MP recovery:** 1 MP per 6 own turns, only while no enemy is in sight. A monster in a standing fight never recovers.
+3. **MP drain:** no drain effect now. Silence is already live on monsters; M5 content can add a `drainMp` effect.
+4. **If Stage 2 does not cut the turn caps enough:** report the counts only and retune nothing here. ETH-166 balances.
 
 ## Log
 - 2026-12-08: Created in M5 planning with Nate. It is M5's foundation item (wave 1).
 - 2026-12-08: Started (in-progress). Spec and four questions for Nate written; no game code yet.
+- 2026-12-08: Nate answered the four questions (see Decisions). Stage 1 built: the three role powers are `ability.m_*` abilities on the ability engine; T0 against origin/main shows 0 state-hash diffs (20 and 40 seeds). Two engine additions beyond the spec: an `earliest` ability preference (lowest entity id, so equal targets are picked as before) and monster ability use is not recorded as a Codex discovery until Stage 2.

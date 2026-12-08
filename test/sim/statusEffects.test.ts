@@ -176,7 +176,7 @@ describe('Guarded blow redirection (ETH-199)', () => {
     const toad = monster(state, 'monster.mire_toad', 5, 1);
     if (toad.stats !== undefined) toad.stats.base.accuracy = 30;
     const guardHpBeforeBolt = guard.actor.hp;
-    hitTarget(state, toad, { id: 'bolt', target: ward.id }, emit, events);
+    hitTarget(state, toad, { id: 'cast', ability: 'ability.m_bog_slime', target: ward.id }, emit, events);
     expect(events.some((e) => e.type === 'guarded' && e.actor === guard.id && e.protected === ward.id && e.attacker === toad.id)).toBe(true);
     expect(ward.actor.hp).toBe(wardHp);
     expect(guard.actor.hp).toBeLessThan(guardHpBeforeBolt);
@@ -284,10 +284,13 @@ describe('Silenced and Clear-voiced (ETH-199)', () => {
     rat.actor.hp = 1;
 
     // Before silence: toad can bolt and hero sees it as in bolt range.
-    expect(validateAction(state, toad, { id: 'bolt', target: hero.id })).toBeNull();
-    expect(validateAction(state, tender, { id: 'aid', target: rat.id, power: 'mend' })).toBeNull();
+    const bolt = { id: 'cast', ability: 'ability.m_bog_slime' } as const;
+    const mend = { id: 'cast', ability: 'ability.m_moss_pack' } as const;
+    const croak = { id: 'cast', ability: 'ability.m_moss_croak' } as const;
+    expect(validateAction(state, toad, { ...bolt, target: hero.id })).toBeNull();
+    expect(validateAction(state, tender, { ...mend, target: rat.id })).toBeNull();
     expect(chooseRule({ state, actor: hero })?.action).toBe('act.rush_caster');
-    expect(chooseRule({ state, actor: toad })?.request.id).toBe('bolt');
+    expect(chooseRule({ state, actor: toad })?.request.id).toBe('cast');
 
     // Apply Silence: bolt and aid are blocked, toad approaches instead of bolting, hero no longer sees a firing caster.
     const events: SimEventBody[] = [];
@@ -295,9 +298,9 @@ describe('Silenced and Clear-voiced (ETH-199)', () => {
     applyStatus(state, toad, 'status.silenced', 2, emit, 1, false);
     applyStatus(state, tender, 'status.silenced', 2, emit, 1, false);
 
-    expect(validateAction(state, toad, { id: 'bolt', target: hero.id })).toMatch(/Silenced/);
-    expect(validateAction(state, tender, { id: 'aid', target: rat.id, power: 'mend' })).toMatch(/Silenced/);
-    expect(validateAction(state, tender, { id: 'aid', target: rat.id, power: 'bolster' })).toMatch(/Silenced/);
+    expect(validateAction(state, toad, { ...bolt, target: hero.id })).toMatch(/Silenced/);
+    expect(validateAction(state, tender, { ...mend, target: rat.id })).toMatch(/Silenced/);
+    expect(validateAction(state, tender, { ...croak, target: rat.id })).toMatch(/Silenced/);
     expect(chooseRule({ state, actor: toad })?.request.id).toBe('move');
     expect(chooseRule({ state, actor: hero })?.action).not.toBe('act.rush_caster');
 
@@ -343,7 +346,7 @@ describe('Taunted and Wary (ETH-199)', () => {
     // Caster bolts taunter at range, unless silenced (then closes in).
     const toad = monster(state, 'monster.mire_toad', 2, 2);
     applyStatus(state, toad, 'status.taunted', 3, emit, 1, false, taunter);
-    expect(chooseRule({ state, actor: toad })?.request).toEqual({ id: 'bolt', target: taunter.id });
+    expect(chooseRule({ state, actor: toad })?.request).toEqual({ id: 'cast', ability: 'ability.m_bog_slime', target: taunter.id });
     applyStatus(state, toad, 'status.silenced', 2, emit, 1, false);
     expect(chooseRule({ state, actor: toad })?.request.id).toBe('move');
 
