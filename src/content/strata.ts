@@ -58,7 +58,7 @@ export function stratumPossibleSpans(dungeon: DungeonDef): { stratum: string; fr
   });
 }
 
-// Placeholder themes for the Old Delve: ETH-042 gives them their final names and monster families.
+// Placeholder themes for the Old Delve: ETH-235, ETH-236 and ETH-237 give them their final names and monster families.
 // Today's Old Delve has no ecology, so each only leans the spawn weights toward the families whose
 // Danger bands it covers (Danger decides what can spawn, never these weights).
 export const STRATUM_UPPER_WORKINGS = defineStratum({

@@ -63,12 +63,11 @@ export function configDungeon(config: RunConfig): DungeonDef {
 
 /**
  * Validated `{ min, max }` floor bounds for a run config, resolving omitted fields against
- * `configDungeon(config).depth` via `clampRange`. Throws `RangeError` on invalid bounds or unknown `dungeonId`.
+ * `base` (default `configDungeon(config).depth`) via `clampRange`. Throws `RangeError` on invalid bounds or unknown `dungeonId`.
  */
-export function configDepthRange(config: RunConfig): { min: number; max: number } {
-  const dungeon = configDungeon(config);
+export function configDepthRange(config: RunConfig, base: { min: number; max: number } = configDungeon(config).depth): { min: number; max: number } {
   const { depth } = config;
-  if (depth === undefined) return clampRange(undefined, dungeon.depth, 1);
+  if (depth === undefined) return clampRange(undefined, base, 1);
   if (typeof depth === 'number') {
     validateDepthNumber(depth, 'depth');
     return { min: depth, max: depth };
@@ -81,7 +80,7 @@ export function configDepthRange(config: RunConfig): { min: number; max: number 
   if (depth.min !== undefined && depth.max !== undefined && depth.min > depth.max) {
     throw new RangeError(`The dungeon depth min (${depth.min}) must not be above max (${depth.max})`);
   }
-  return clampRange(depth, dungeon.depth, 1);
+  return clampRange(depth, base, 1);
 }
 
 /**
@@ -127,8 +126,17 @@ export function isLegacyGraph(state: RunState): boolean {
   return state.dungeon.strata.length === 0 && (runDungeon(state).strata?.length ?? 0) > 0;
 }
 
-/** The Old Delve's depth range before strata (a migrated run's real range). */
-export const LEGACY_DEPTH_RANGE = { min: 6, max: 10 } as const;
+/** The Old Delve's depth range before strata (ETH-229), which a migrated run was rolled in. */
+export const LEGACY_OLD_DELVE_DEPTH = { min: 6, max: 10 } as const;
+
+/**
+ * The depth range a run is checked against and shows: for a migrated Old Delve run (`isLegacyGraph`) the
+ * old 6-10 resolved against the config's own depth (so `depth: 7` is 7-7), else `configDepthRange`.
+ */
+export function runDepthRange(state: RunState): { min: number; max: number } {
+  if (isLegacyGraph(state) && runDungeon(state).id === DUNGEON_OLD_DELVE.id) return configDepthRange(state.config, LEGACY_OLD_DELVE_DEPTH);
+  return configDepthRange(state.config);
+}
 
 /** Effective Danger on floor `depth` (`1`-indexed) from the run's dungeon Danger curve. */
 export function floorDanger(state: RunState, depth: number): number {
@@ -200,7 +208,7 @@ function floorTextAt(state: RunState, depth: number): string[] | undefined {
  */
 export function floorTypeOf(state: RunState, floorId: FloorId): string | null {
   const { depth } = floorNode(state, floorId);
-  return floorTextAt(state, depth) === undefined ? (stratumDefAt(state, depth)?.floorType ?? DEFAULT_FLOOR_TYPE) : null;
+  return floorTextAt(state, depth) === undefined ? (stratumDefAt(state, depth)?.floorType ?? runDungeon(state).floorType) : null;
 }
 
 /** The rolled strata for a new run of `config` and `seed` at `depth` floors (`rollStrata`). */
@@ -225,8 +233,8 @@ function riskOption(state: RunState): { risk?: FloorRisk } {
 
 /**
  * The plan for floor `floorId`, before it is built: the config's hand-built text for that depth
- * (`floorText` for the first floor, else `floorTexts[depth - 1]`), or a generated
- * `DEFAULT_FLOOR_TYPE` floor. The bottom floor never has stairs down, and fountains beyond
+ * (`floorText` for the first floor, else `floorTexts[depth - 1]`), or a floor generated from the
+ * floor type of its stratum or dungeon (`floorTypeOf`). The bottom floor never has stairs down, and fountains beyond
  * `RunConfig.maxFountains` are left out (`capFountains`), then every `FLOOR_PLAN_HOOKS` hook runs.
  * Changes nothing in `state`.
  */
@@ -260,7 +268,7 @@ export function planFloor(state: RunState, floorId: FloorId): FloorPlan {
   if (span !== undefined && stratum !== undefined && span.to === node.depth && state.config.monsters !== false) {
     const stairsDown = planStairsDown(plan);
     for (const hook of STRATUM_BOSS_HOOKS) {
-      const ctx = { state, floorId, depth: node.depth, span, stratum, plan, stairsDown, rng: new Rng(seedState(state.seed, `stratum/boss/${floorId}`)) };
+      const ctx = { state, floorId, depth: node.depth, span, stratum, plan, stairsDown, rng: new Rng(seedState(state.seed, `stratum/boss/${floorId}/${hook.id}`)) };
       hook.apply(ctx);
     }
   }

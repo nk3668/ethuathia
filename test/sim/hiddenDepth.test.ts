@@ -237,8 +237,10 @@ describe('configDepthRange, resolveRunDepth, and Danger curves', () => {
     expect(checkInvariants(state)).toEqual([]);
     state.config.depth = { min: 8, max: 10 };
     expect(checkInvariants(state).some((p) => p.startsWith('[floors.graph]'))).toBe(true);
-    // A run saved before strata existed (no strata) rolled its depth in the old range, so the range is not checked.
+    // A run saved before strata existed (no strata) is still checked, against the config range inside the old 6-10.
     state.dungeon.strata = [];
+    expect(checkInvariants(state).some((p) => p.startsWith('[floors.graph]'))).toBe(true);
+    state.config.depth = { min: 4, max: 6 };
     expect(checkInvariants(state)).toEqual([]);
   });
 

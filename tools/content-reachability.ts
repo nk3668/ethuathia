@@ -76,14 +76,15 @@ interface Floor {
  * Every floor a dungeon can have on some roll. With strata (ETH-229) a depth can fall in more than one
  * stratum depending on the roll, so it gets one entry per stratum that can cover it.
  */
-function floorsOf(dungeons: readonly DungeonDef[]): Floor[] {
+function floorsOf(dungeons: readonly DungeonDef[], strata: readonly StratumDef[]): Floor[] {
+  const byId = new Map(strata.map((s) => [s.id, s]));
   return dungeons.flatMap((dungeon) => {
     const spans = stratumPossibleSpans(dungeon);
     return Array.from({ length: dungeon.depth.max }, (_, i) => i + 1).flatMap((depth) => {
       const danger = dungeon.danger.start + (depth - 1) * dungeon.danger.perFloor;
       const covering = spans.filter((s) => depth >= s.from && depth <= s.to);
       if (covering.length === 0) return [{ dungeon, depth, danger, ecology: dungeon.ecology }];
-      return covering.map((s) => ({ dungeon, depth, danger, ecology: (STRATA.has(s.stratum) ? STRATA.get(s.stratum).ecology : undefined) ?? dungeon.ecology }));
+      return covering.map((s) => ({ dungeon, depth, danger, ecology: byId.get(s.stratum)?.ecology ?? dungeon.ecology }));
     });
   });
 }
@@ -108,7 +109,7 @@ export function reachabilityProblems(input: ReachabilityInput = {}): string[] {
   const upgrades = input.upgrades ?? UPGRADES.all();
   const abilities = input.abilities ?? ABILITIES.all();
   const classes = input.classes ?? CLASSES.all();
-  const floors = floorsOf(dungeons);
+  const floors = floorsOf(dungeons, input.strata ?? STRATA.all());
   const maxDepth = dungeons.reduce((m, d) => Math.max(m, d.depth.max), 0);
   const problems: string[] = [];
 

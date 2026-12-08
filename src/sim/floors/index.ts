@@ -13,7 +13,7 @@
  * trigger): depth rewards, contracts that complete on reaching a floor, run end at the exit.
  * Never import `domains.ts` or `index.ts` from this folder.
  */
-import { DRAUGHTS, FEATURE_FOUNTAIN, FEATURE_STAIRS_DOWN, FEATURE_STAIRS_UP, STATUSES } from '../../content';
+import { DRAUGHTS, FEATURE_FOUNTAIN, FEATURE_STAIRS_DOWN, FEATURE_STAIRS_UP, STATUSES, STRATA } from '../../content';
 import type { Pos } from '../../core';
 import type { ActionRecord } from '../actions';
 import type { CommandRecord } from '../commands';
@@ -28,14 +28,12 @@ import type { EntityId, FloorId } from '../state';
 import {
   arrivalStairs,
   arrivalTile,
-  configDepthRange,
   depthRevealed,
   dungeonDepth,
   floorIdAt,
   floorNode,
   floorTypeOf,
-  isLegacyGraph,
-  LEGACY_DEPTH_RANGE,
+  runDepthRange,
   stairsOn,
   stairsTarget,
 } from './dungeon';
@@ -299,7 +297,7 @@ export function floorsSnapshot({ state }: SnapshotCtx): FloorsSnapshot {
   return {
     depth: depthRevealed(state) ? dungeonDepth(state) : null,
     deepest: state.domains.floors.deepest,
-    depthRange: isLegacyGraph(state) ? { ...LEGACY_DEPTH_RANGE } : configDepthRange(state.config),
+    depthRange: runDepthRange(state),
     strata: reachedStrata(state),
   };
 }
@@ -309,14 +307,22 @@ registerInvariant('floors.graph', (state) => {
   const problems: string[] = [];
   const depth = dungeonDepth(state);
   try {
-    const range = configDepthRange(state.config);
-    // A run saved before strata existed (migrated, no strata) rolled its depth in the old range.
-    if (!isLegacyGraph(state) && (depth < range.min || depth > range.max)) {
+    // A run saved before strata existed (migrated, no strata) is checked against the old range it was rolled in.
+    const range = runDepthRange(state);
+    if (depth < range.min || depth > range.max) {
       problems.push(`the dungeon has ${depth} floors, outside the config range ${range.min}–${range.max}`);
     }
   } catch (error) {
     problems.push(error instanceof Error ? error.message : String(error));
   }
+  // Strata (ETH-229) cover floors 1..depth contiguously, each with a registered theme.
+  let next = 1;
+  for (const s of state.dungeon.strata) {
+    if (!STRATA.has(s.stratum)) problems.push(`stratum "${s.stratum}" is not registered`);
+    if (s.from !== next || s.to < s.from) problems.push(`stratum "${s.stratum}" covers ${s.from}-${s.to}, expected to start at ${next}`);
+    next = s.to + 1;
+  }
+  if (state.dungeon.strata.length > 0 && next - 1 !== depth) problems.push(`the strata cover ${next - 1} floors, but the dungeon has ${depth}`);
   if (state.dungeon.entry !== floorIdAt(1)) problems.push(`the entry is "${state.dungeon.entry}", not "${floorIdAt(1)}"`);
   for (let d = 1; d <= depth; d++) {
     const id = floorIdAt(d);

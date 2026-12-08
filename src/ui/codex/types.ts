@@ -38,7 +38,7 @@ export interface CodexRenderer<T extends Def = Def> {
   readonly hint?: string;
   /** Every entry counts as discovered (terrain, which anyone sees on the first step). */
   readonly alwaysKnown?: boolean;
-  /** Only entries the party has met are listed: no locked rows, and they don't count toward the totals (ETH-229 strata, whose order would leak the depth). */
+  /** List only entries the party has met: no locked rows or totals, so the entry order can't leak (strata, ETH-229). */
   readonly discoveredOnly?: boolean;
   /** Left out of the Codex (but still shown by `Explain`). */
   readonly hidden?: boolean;

@@ -156,7 +156,17 @@ export function CodexPanel() {
 
   const sections = useMemo(() => buildSections(discovered, query, only), [discovered, query, only]);
   const allRows = useMemo(() => flattenRows(sections), [sections]);
-  const kinds = useMemo(() => ALL_RENDERERS.filter((r) => r.hidden !== true && r.registry.all().length > 0), []);
+  // A discovered-only kind has no filter pill until something in it is known.
+  const kinds = useMemo(
+    () =>
+      ALL_RENDERERS.filter(
+        (r) =>
+          r.hidden !== true &&
+          r.registry.all().length > 0 &&
+          (r.discoveredOnly !== true || r.registry.all().some((def) => entryMarks({ def, renderer: r }, discovered) !== null)),
+      ),
+    [discovered],
+  );
 
   // Keep a valid active row: the user's pick if still visible, else the first discovered row, else the first row.
   const activeRow = useMemo((): Row | null => {
