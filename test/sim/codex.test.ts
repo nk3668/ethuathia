@@ -118,6 +118,7 @@ describe('CODEX_TRACKER', () => {
       'class.vanguard': ['seen'],
       'race.human': ['seen'],
       'item.oak_cudgel': ['used'],
+      'item.quilted_jerkin': ['used'],
       'item.round_shield': ['used'],
       'feature.door': ['used'],
     });

@@ -518,7 +518,7 @@ describe('AI information-leak guards (ETH-131)', () => {
     ];
     const dropDecisions = dropPotionVariants.map((pair) => {
       const { state: s, hero: h } = setup(23);
-      h.inventory = { items: [heavyArmor, ...pair] };
+      h.inventory = { items: [heavyArmor, ...pair], equipped: { body: { def: 'item.forged_breastplate', qty: 1 } } }; // plate worn: the spare mail is ballast, no upgrade (ETH-211)
       return decisionOf(s, h);
     });
     expect(dropDecisions[0]).toEqual({ action: 'act.drop_lowest', request: { id: 'drop', index: 2, qty: 1 } });
@@ -530,7 +530,7 @@ describe('AI information-leak guards (ETH-131)', () => {
     ];
     const scrollDropDecisions = dropScrollVariants.map((pair) => {
       const { state: s, hero: h } = setup(23);
-      h.inventory = { items: [heavyArmor, ...pair] };
+      h.inventory = { items: [heavyArmor, ...pair], equipped: { body: { def: 'item.forged_breastplate', qty: 1 } } }; // plate worn: the spare mail is ballast, no upgrade (ETH-211)
       return decisionOf(s, h);
     });
     expect(scrollDropDecisions[0]).toEqual({ action: 'act.drop_lowest', request: { id: 'drop', index: 2, qty: 1 } });

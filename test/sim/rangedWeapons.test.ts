@@ -382,7 +382,7 @@ describe('choosing a weapon from the pack (ETH-208 review)', () => {
 
   it('does not swap weapon kinds in the urgent overloaded rule', () => {
     const { state, hero } = rea(BACK);
-    bare(hero, [newItem('item.sling'), { def: 'item.riveted_mail', qty: 6 }], { mainHand: newItem('item.iron_hatchet') });
+    bare(hero, [newItem('item.sling'), { def: 'item.riveted_mail', qty: 6 }], { mainHand: newItem('item.iron_hatchet'), body: newItem('item.riveted_mail') });
     const choice = chooseRule({ state, actor: hero });
     expect(choice?.action).not.toBe('act.equip_upgrade');
     expect(choice?.action).toMatch(/drop_lowest|salvage_lowest|wield_by_pick/);

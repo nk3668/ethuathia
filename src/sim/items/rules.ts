@@ -378,8 +378,9 @@ const equipUpgradeParams: ParamParser<{ swaps: boolean }> = (raw) => {
 };
 
 /**
- * Put on a clear upgrade from the pack (ETH-043, `bestUpgrade`): gear at least as good as what is
- * worn in its slot in every stat and better in one. Gear with a tradeoff is left alone. The
+ * Put on an upgrade from the pack (ETH-043, `bestUpgrade`): gear at least as good as what is
+ * worn in its slot in every stat and better in one, or one with a tradeoff that nets above zero when its
+ * stats are weighed by the adventurer's Role (ETH-211; the trace shows the weighing). The
  * overloaded baseline rule passes `swaps: false`: trading one kind of weapon for the other can add
  * weight, and the Range pick's own rule handles it (ETH-208).
  */
@@ -387,8 +388,9 @@ export const ACT_EQUIP_UPGRADE = defineRuleAction({
   id: 'act.equip_upgrade',
   name: 'Equip upgrades',
   description:
-    'Put on a weapon or piece of armor from the pack that is clearly better than what is worn in its slot: at least as good in every ' +
-    'stat and better in one. Gear with a tradeoff (more damage but less accuracy, say) is left for the player to decide.',
+    'Put on a weapon or piece of armor from the pack that is better than what is worn in its slot: at least as good in every stat and ' +
+    'better in one, or a tradeoff (more armor but less evasion, say) whose stats weigh out ahead. Armor, evasion, accuracy, damage, HP and MP are ' +
+    'weighed (the adventurer’s Role changes the weights, see its tooltip); gear that changes any other stat, or has special effects, is left for the player to decide.',
   parse: equipUpgradeParams,
   resolve({ state, actor }, { swaps }): Resolved | null {
     const up = bestUpgrade(state, actor, { swaps });
@@ -396,13 +398,13 @@ export const ACT_EQUIP_UPGRADE = defineRuleAction({
     const name = itemName(state, up.item, actor);
     const stats = gearStatsText(state, actor, up.item, true);
     const what = stats === null ? `the ${name}` : `the ${name} (${stats})`;
-    const risk = `${up.training === undefined ? '' : `; ${up.training}`}${up.gate === undefined ? '' : `; ${up.gate}`}`;
+    const risk = `${up.weighing === undefined ? '' : `; ${up.weighing}`}${up.training === undefined ? '' : `; ${up.training}`}${up.gate === undefined ? '' : `; ${up.gate}`}`;
     const instead = up.replaces === null ? `, nothing worn there yet` : ` in place of the ${itemName(state, up.replaces, actor)}`;
     if (up.swap !== undefined) return { request: { id: 'equip', index: up.index, slot: up.slot }, detail: `taking up the ${name}${instead} (${up.swap})${risk}` };
     const where = gearSlotsCount(up.item) > 1 ? ` (${EQUIP_SLOT_INFO[up.slot].label.toLowerCase()})` : '';
     return { request: { id: 'equip', index: up.index, slot: up.slot }, detail: `equipping ${what}${where}${instead}${risk}` };
   },
-  describe: ({ swaps }) => (swaps ? 'equip clear upgrades' : 'equip clear upgrades (not a change of weapon kind)'),
+  describe: ({ swaps }) => (swaps ? 'equip gear that weighs better' : 'equip gear that weighs better (not a change of weapon kind)'),
 });
 
 /** Read a known Scroll of Uncursing to break curses on worn gear (ETH-044). */

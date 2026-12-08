@@ -72,7 +72,7 @@ describe('the Field Rations node', () => {
     expect(issued?.counts).toEqual({ [ITEM_FIELD_RATION.id]: 3 });
     const parts = RUN_DOMAIN_LOG_TEXT.kitIssued.text(issued as never, () => 'Brannoc');
     const line = (Array.isArray(parts) ? parts : [parts]).map((p) => (typeof p === 'string' ? p : (p.label ?? p.ref))).join('');
-    expect(line).toBe('Brannoc shoulders an oak cudgel, a round shield and 3 field rations.');
+    expect(line).toBe('Brannoc shoulders an oak cudgel, a quilted jerkin, a round shield and 3 field rations.');
   });
 });
 

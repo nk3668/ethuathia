@@ -991,6 +991,16 @@ Content in `src/content/items.ts`, sim in `src/sim/items/equipment.ts` and `acti
   `unequip` (and replacing) in `validate`.
 - **AI:** `compareGear(state, wearer, a, b)` → `better | worse | same | mixed`, stat by stat over
   `gearBundles` (every stat higher is better; any triggers make it `mixed`).
+  **Tradeoff gear (ETH-211):** `gearBeats(state, wearer, a, b)` is what the equip logic asks: `better`,
+  or `mixed` with a weighed net above zero (`gearValue.ts`). Each changed stat is worth its weight in
+  evasion points (`BASE_GEAR_WEIGHTS` in `src/content/gearWeights.ts`: armor 3, evasion 1, accuracy 1,
+  damage 1.5, HP 0.2, MP 0.1), overridden per stat by the wearer's Role option (`TacticDef.gearWeights`,
+  validated by `gearWeightProblems`). A changed stat with no weight (speed, sight, ...), a differing
+  multiplier or any trigger leaves the pair unweighable and the item held back. The weighing is a
+  difference of linear sums, so if A beats B then B never beats A: no flapping. The trace appends
+  "Riveted mail (Tank weights): armor +2 (8), evasion -1 (-1), net +7" (`UpgradeVerdict.weighing`);
+  the Role is named only when its weights changed a weighed stat. Training, the Range pick, hand rules
+  and the identify gate keep their precedence.
   `upgradeSlot(state, entity, item)` is where a piece would be an
   upgrade: an empty slot it fits first (if it beats nothing), else a worn item it beats, the weaker
   of the two rings when one beats the other. `bestUpgrade(state, entity)` picks a pack item for the first
@@ -1014,7 +1024,8 @@ Content in `src/content/items.ts`, sim in `src/sim/items/equipment.ts` and `acti
   `track.cursedGear` counts the turns a living party member wore cursed gear for the run summary.
   The Wits roll on pickup happens once per item instance (`prop.identify_tried`, `stacks: 'ignore'`,
   cleared when the item is identified).
-  Tradeoffs are left to player rules or possession. `modifierText`, `gearStatsText(state,
+  Tradeoffs (ETH-211) are weighed by `gearBeats` with per-stat weights (`gearWeights.ts`, the Role's override
+  included), and the unidentified gate's gain uses the same weighed net. `modifierText`, `gearStatsText(state,
   wearer, item)` and `bundleStatsText(bundles)` (the Codex, on a def's bundle) word stats.
 - **Snapshot / UI:** `InventoryView.equipped: WornView[]` (`{ slot, def, name, weight, value }`); the
   party card lists worn gear above the pack. The item Codex renderer adds `Worn` (slot · type) and

@@ -46,7 +46,7 @@ describe('content reachability (ETH-143)', () => {
     const problems = reachabilityProblems({ dungeons: [shallow], monsters: [], templates: [], enchantments: [] });
     expect(problems).toEqual(
       expect.arrayContaining([
-        expect.stringContaining('item "item.riveted_mail": its loot depth 3..any is outside every dungeon floor (1..1)'),
+        expect.stringContaining('item "item.forged_breastplate": its loot depth 5..any is outside every dungeon floor (1..1)'),
       ]),
     );
   });

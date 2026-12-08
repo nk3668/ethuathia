@@ -1,4 +1,4 @@
-import { ABILITY_TAG_INFO, PARAM_AXES } from '../../content';
+import { ABILITY_TAG_INFO, gearWeightsText, PARAM_AXES } from '../../content';
 import type { TacticDef, TacticWielder } from '../../content';
 import type { OptionHits } from '../stores/optionHits';
 import { AXIS_LABEL, fallbackText, fitLine, firesRows, lockText, optionTags, unlockSource } from './optionInfo';
@@ -46,12 +46,20 @@ export function OptionTooltip({ def, hits, locked = false, blocked = null, who }
           {fit}
         </>
       )}
+      {def.gearWeights !== undefined && (
+        <>
+          <br />
+          Weighs gear: {gearWeightsText(def.gearWeights)} (evasion points per point, other stats as usual).
+        </>
+      )}
       <br />
       {firesRows(def)
         ? `This run: decided ${count} ${count === 1 ? 'time' : 'times'}.`
         : PARAM_AXES.includes(def.axis)
           ? 'Shapes every decision rather than firing as a rule, so it has no count.'
-          : 'This run: it changes nothing by itself.'}
+          : def.gearWeights !== undefined
+            ? 'Shapes which gear it puts on rather than firing as a rule, so it has no count.'
+            : 'This run: it changes nothing by itself.'}
       {locked && (
         <>
           <br />

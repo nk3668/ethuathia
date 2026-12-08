@@ -325,8 +325,8 @@ export const CLASS_VANGUARD = defineClass({
     grit: { min: 1, max: 2 },
   },
   proficiencies: ['blade', 'blunt', 'shield', 'light', 'medium', 'heavy'],
-  kit: ['item.oak_cudgel', 'item.round_shield'],
-  kitUpgrade: { weapon: 'item.flanged_mace', defense: 'item.banded_shield' },
+  kit: ['item.oak_cudgel', 'item.quilted_jerkin', 'item.round_shield'],
+  kitUpgrade: { weapon: 'item.flanged_mace', defense: 'item.riveted_mail' },
   trinket: 'item.copper_band',
   stamp: 'warding',
   // Holds the front, stuns the biggest threat first and answers whoever hits an ally (ETH-193, ETH-038, CLAUDE.md §5.2).

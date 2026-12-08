@@ -85,6 +85,7 @@ describe('Ward in combat (ETH-199)', () => {
     const brute = monster(state, 'monster.cavern_brute', 2, 1);
     if (brute.stats !== undefined) brute.stats.base.accuracy = 30;
     if (hero.stats !== undefined) hero.stats.base.armor = 0;
+    Reflect.deleteProperty(hero, 'inventory'); // no kit armor: the Vanguard wears a jerkin and a shield (ETH-211)
     const events: SimEventBody[] = [];
     const emit = (e: SimEventBody) => events.push(e);
 

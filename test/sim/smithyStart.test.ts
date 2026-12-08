@@ -118,7 +118,7 @@ describe('Runed Implements and Warded Attire (kitEnchant)', () => {
     const { state, party } = setup({ kitEnchant: ['weapon'] });
     const issued = step(state, []).filter((e): e is Extract<SimEvent, { type: 'kitIssued' }> => e.type === 'kitIssued');
     expect(issued).toMatchObject([{ actor: (party[0] as ActorEntity).id, enchanted: ['item.oak_cudgel'] }]);
-    expect(text(RUN_DOMAIN_LOG_TEXT.kitIssued.text(issued[0] as never, () => 'Hero0'))).toBe('Hero0 shoulders a +1 oak cudgel and a round shield.');
+    expect(text(RUN_DOMAIN_LOG_TEXT.kitIssued.text(issued[0] as never, () => 'Hero0'))).toBe('Hero0 shoulders a +1 oak cudgel, a quilted jerkin and a round shield.');
   });
 });
 
@@ -157,7 +157,7 @@ describe('Scroll Case (startStock)', () => {
   it('is listed in the run-start log with the kit', () => {
     const { state } = setup({ startStock: STOCK });
     const issued = step(state, []).find((e) => e.type === 'kitIssued');
-    expect(issued).toMatchObject({ items: ['item.oak_cudgel', 'item.round_shield', ITEM_SCROLL_OF_IDENTIFY.id, ITEM_SCROLL_OF_UNCURSING.id] });
+    expect(issued).toMatchObject({ items: ['item.oak_cudgel', 'item.quilted_jerkin', 'item.round_shield', ITEM_SCROLL_OF_IDENTIFY.id, ITEM_SCROLL_OF_UNCURSING.id] });
   });
 
   it('survives an unknown stack size by splitting at the stack limit', () => {
