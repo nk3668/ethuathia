@@ -117,18 +117,20 @@ export const ACT_WARD_ALLY = defineRuleAction({
 const isKitedSpell = (def: AbilityDef): boolean => (isBlastAbility(def) || isHexAbility(def)) && !isBoltAbility(def);
 
 /**
- * True when the actor has a blast or hex it could still use soon: ready, or waiting out its cooldown.
- * One short of MP or silenced can't, so its owner stops holding back and fights.
+ * True when the actor has a blast or hex that is waiting out its cooldown and that it can pay for
+ * once it is over. A spell that is ready but has no target (every foe in reach already has the
+ * status), one it has no MP for and one it is silenced from don't count, so its owner stops holding
+ * back and fights instead of standing off for good.
  */
 function spellComingBack(ctx: AiCtx): boolean {
   return offenceAbilities(ctx.actor)
     .filter(isKitedSpell)
     .some((def) => {
-      const why = castBlocker(ctx.actor, def, resolveAbility(ctx.state, ctx.actor, def), ctx.state);
-      return why === null || why.includes('is recovering');
+      const res = resolveAbility(ctx.state, ctx.actor, def);
+      const why = castBlocker(ctx.actor, def, res, ctx.state);
+      return why !== null && why.includes('is recovering') && ctx.actor.actor.mp >= res.mp;
     });
 }
-
 /**
  * While its blast or hex recovers, stay out of the fight at range: when the nearest foe is within
  * 2 tiles step to the free tile that puts the most distance between them and still within reach,

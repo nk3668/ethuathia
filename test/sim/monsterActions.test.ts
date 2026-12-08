@@ -169,6 +169,34 @@ describe('act.keep_distance', () => {
   });
 });
 
+describe('act.keep_distance does not stand off for good', () => {
+  it('closes in when the hex is ready but its foe already has the status', () => {
+    const { state, hero } = setup({ x: 1, y: 3 });
+    hero.stats?.statuses.push({ status: 'status.chilled', remaining: 60, potency: 1 });
+    const hexer = spawnMonster(state, HEXER, 'd1', { x: 5, y: 3 }) as ActorEntity;
+    run(state, 8);
+    expect(hexer.actor.mp).toBe(6);
+    expect(distance(hexer.pos, hero.pos)).toBeLessThanOrEqual(1);
+  });
+
+  it('closes in when the spell recovers but it has no MP to cast it with', () => {
+    const { state, hero } = setup({ x: 1, y: 3 });
+    const hexer = spawnMonster(state, HEXER, 'd1', { x: 5, y: 3 }) as ActorEntity;
+    hexer.actor.mp = 1;
+    hexer.actor.cooldowns = { 'ability.m_test_slow': 4 };
+    run(state, 8);
+    expect(distance(hexer.pos, hero.pos)).toBeLessThanOrEqual(1);
+  });
+
+  it('still holds while the spell recovers and it can pay for it', () => {
+    const { state, hero } = setup({ x: 1, y: 3 });
+    const hexer = spawnMonster(state, HEXER, 'd1', { x: 5, y: 3 }) as ActorEntity;
+    hexer.actor.cooldowns = { 'ability.m_test_slow': 3 };
+    hero.stats?.statuses.push({ status: 'status.chilled', remaining: 60, potency: 1 });
+    run(state, 2);
+    expect(hexer.pos).toEqual({ x: 5, y: 3 });
+  });
+});
 describe('act.blast_area', () => {
   it('hurts the target and the foes around it, once, then waits out the cooldown', () => {
     const floorText = ROOM.map((row, y) => (y === 3 ? row.slice(0, 1) + '@' + row.slice(2) : row));

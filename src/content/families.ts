@@ -10,6 +10,7 @@ import { z } from 'zod';
 import { Registry } from '../core';
 import type { Def } from '../core';
 import type { ContentKind } from './kind';
+import type { MonsterDef } from './monsters';
 import { defShape, glyphSchema } from './schema';
 import type { Glyph } from './schema';
 
@@ -39,6 +40,11 @@ export function defineFamily(def: FamilyDef): FamilyDef {
 /** The spawn-weight key of a family: its id without the `family.` prefix (`family.tunnel_beasts` gives `tunnel_beasts`). */
 export function familyKey(id: string): string {
   return id.startsWith('family.') ? id.slice('family.'.length) : id;
+}
+
+/** The tags an ecology or a template reads on a def: its own, plus its family key ("vermin"), so a family can be allowed, denied, weighted or fitted like a tag (ETH-042). */
+export function ecologyTagsOf(def: Pick<MonsterDef, 'tags' | 'family'>): readonly string[] {
+  return [...def.tags, familyKey(def.family)];
 }
 
 /** Problem lines for a monster whose `tags` hold a family key, which would make a tag weight ambiguous. */

@@ -6,35 +6,14 @@
  *   Threat, Crowds, Behavior, Variants met).
  * - 50 kills (`killTiersFor(def).lore`): full lore (`def.description`) and drops (`Drops`).
  */
-import { FAMILIES, killTiersFor, MONSTERS, monsterRules, ROLE_INFO } from '../../../content';
+import { FAMILIES, killTiersFor, MONSTERS, ROLE_INFO } from '../../../content';
 import type { MonsterDef } from '../../../content';
 import { trophiesForKill } from '../../../sim';
 import { defineCodexRenderer } from '../types';
 import { VariantsMet } from '../VariantsMet';
+import { behaviorText } from '../behaviorText';
 import { abilityRows } from './monsterAbilityRows';
 import { bundleText } from './status';
-
-/** How a monster's rule set reads, from the rule actions it can take. */
-function behaviorText(def: MonsterDef): string {
-  const actions = new Set(monsterRules(def).map((r) => r.action.id));
-  const parts: string[] = [];
-  if (actions.has('act.flee')) parts.push('runs when badly hurt');
-  if (actions.has('act.mend_ally')) parts.push('mends hurt kin');
-  if (actions.has('act.bolster_ally')) parts.push('spurs on kin in a fight');
-  if (actions.has('act.cast_bolt')) parts.push('attacks from range');
-  if (actions.has('act.blast_area')) parts.push('blasts a spread of adventurers');
-  if (actions.has('act.hex_foe')) parts.push('hexes an adventurer from afar');
-  if (actions.has('act.ward_ally')) parts.push('shields kin in a fight');
-  if (actions.has('act.keep_distance')) parts.push('keeps its distance while its spell recovers');
-  if (actions.has('act.fall_back')) parts.push('steps back out of reach');
-  if (actions.has('act.attack_adjacent')) parts.push('fights whoever is next to it');
-  if (actions.has('act.surround')) parts.push('spreads out around its prey');
-  if (actions.has('act.approach_enemy')) parts.push('closes in on adventurers it sees');
-  if (actions.has('act.hang_back')) parts.push('hangs back behind its kin');
-  if (actions.has('act.wander')) parts.push('roams otherwise');
-  const text = parts.join(', ');
-  return text === '' ? 'Keeps to itself' : text.charAt(0).toUpperCase() + text.slice(1);
-}
 
 function dangerText(def: MonsterDef): string {
   return def.danger.max >= 99 ? `Danger ${def.danger.min}+` : `Danger ${def.danger.min}–${def.danger.max}`;

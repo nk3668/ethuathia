@@ -70,8 +70,8 @@ describe('migrating a version 49 state', () => {
   it('gives a living support its pool, full, and bumps the version', () => {
     const { text, tenderId, deadId } = oldState();
     const state = deserialize(text);
-    // 49 -> 50 -> 51 (ETH-229).
-    expect(state.version).toBe(51);
+    // 49 -> 50 -> 51 (ETH-229) -> 52 (ETH-042).
+    expect(state.version).toBe(52);
     const tender = getEntity(state, tenderId) as ActorEntity;
     expect(tender.stats?.base.mp).toBe(MONSTERS.get('monster.moss_tender').stats.mp);
     expect(tender.actor.mp).toBe(6);

@@ -6,7 +6,7 @@
  * Danger 3+) to elevate an encounter's Danger by `+2` when eligible deeper monsters exist.
  */
 import type { Rng } from '../../core';
-import { MONSTERS } from '../../content';
+import { ecologyTagsOf, MONSTERS } from '../../content';
 import type { DungeonDef, DungeonEcology, MonsterDef } from '../../content';
 import type { FloorRisk } from '../gen/types';
 import { defineChronicleKind } from '../run/chronicle';
@@ -19,8 +19,8 @@ export const CHRONICLE_OOD_SIGHTED = defineChronicleKind({ id: HIGHLIGHT_OOD_ID,
 
 function matchesEcology(def: MonsterDef, ecology?: DungeonEcology): boolean {
   if (ecology === undefined) return true;
-  if (ecology.allowTags !== undefined && !ecology.allowTags.some((t) => def.tags.includes(t))) return false;
-  if (ecology.denyTags !== undefined && ecology.denyTags.some((t) => def.tags.includes(t))) return false;
+  if (ecology.allowTags !== undefined && !ecology.allowTags.some((t) => ecologyTagsOf(def).includes(t))) return false;
+  if (ecology.denyTags !== undefined && ecology.denyTags.some((t) => ecologyTagsOf(def).includes(t))) return false;
   return true;
 }
 

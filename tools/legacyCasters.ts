@@ -1,7 +1,7 @@
-﻿/**
+/**
  * `--legacy-casters` (ETH-042): puts the Lantern cap and the Shroudweaver back to the plain
  * ranged bolts they had before they were re-themed (a dazzler and a slower), with the same
- * numbers, so a run can be compared byte for byte with a build from before ETH-042. A tools-only,
+ * numbers, so a run's per-seed metrics (turns, depth, kills, items, currencies, outcomes) can be compared with a build from before ETH-042. The final state hashes will still differ: monster rule lists are part of the saved state and gained rules, so compare the numbers, not the hashes. A tools-only,
  * in-memory change: nothing is saved and no content file changes. `tools/sim.ts` sets
  * `ETH_LEGACY_CASTERS=1` for the run and its worker threads, and `runSeed` calls this first.
  */
