@@ -21,6 +21,11 @@ function stanceParamOfPicks(picks: TacticPicks | undefined, key: StanceParamKey,
   return typeof value === 'number' ? value : fallback;
 }
 
+/** The id of `actor`'s picked stance (or `''` when it has none), for a trace that names it. */
+export function stanceOf(actor: AiActor): string {
+  return actor.ai.tactics?.stance ?? '';
+}
+
 /** The leash and close distance (tiles) in force for an actor's party cohesion, and the formation it comes from. */
 export interface PartyCohesion {
   readonly leash: number;

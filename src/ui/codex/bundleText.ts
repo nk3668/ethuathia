@@ -1,0 +1,60 @@
+/**
+ * Plain-words summaries of a bundle's stat changes and triggers, shared by the Codex renderers for
+ * enchantments, affixes and artifacts (ETH-044, ETH-045).
+ */
+import { GEAR_TYPE_INFO, STATUSES } from '../../content';
+import type { Bundle, Effect, EnchantTarget } from '../../content';
+import { bundleStatsText } from '../../sim';
+import { effectText as statusEffectText } from './renderers/status';
+
+/** A gear target (a category or a gear type) as the Codex words it. */
+export function targetLabel(target: EnchantTarget): string {
+  if (target === 'weapon') return 'Weapons';
+  if (target === 'armor') return 'Armor';
+  if (target === 'jewelry') return 'Jewelry';
+  return GEAR_TYPE_INFO[target].label;
+}
+
+function effectSummary(effect: Effect): string {
+  switch (effect.kind) {
+    case 'heal':
+      return `heals ${effect.amount} HP`;
+    case 'damage':
+      return `deals ${effect.amount} damage`;
+    case 'applyStatus':
+      return `${STATUSES.has(effect.status) ? STATUSES.get(effect.status).name : effect.status} (${effect.turns} turns)`;
+    case 'identify':
+      return effect.scope === 'all' ? 'identifies all carried items' : 'identifies an item';
+    case 'uncurse':
+      return effect.scope === 'all' ? 'uncurses all items' : 'uncurses worn gear';
+    case 'pushBack':
+      return `knocks back ${effect.tiles} tiles`;
+    case 'ward':
+      return `grants Warded (${effect.amount} shield, ${effect.turns} turns)`;
+    case 'createZone':
+    case 'removeStatus':
+    case 'revealStairs':
+    case 'restoreMp':
+    case 'cutCooldowns':
+    case 'revive':
+      return statusEffectText(effect);
+  }
+}
+
+function triggerSummaryOf(bundle: Bundle): string | null {
+  const triggers = bundle.triggers ?? [];
+  if (triggers.length === 0) return null;
+  return triggers
+    .map((t) => {
+      const when = t.on === 'trigger.hit' ? 'On hit' : t.on === 'trigger.struck' ? 'When struck' : t.on;
+      return `${when}: ${t.effects.map(effectSummary).join(', ')}`;
+    })
+    .join('; ');
+}
+
+/** The bundle's stat changes and triggers as separate phrases: `["+1 Damage", "On hit: poisoned (4 turns)"]`. Empty when it changes nothing. */
+export function bundleEffectText(bundle: Bundle): string[] {
+  const stats = bundleStatsText([bundle]);
+  const trigger = triggerSummaryOf(bundle);
+  return [stats, trigger].filter((p): p is string => p !== null);
+}

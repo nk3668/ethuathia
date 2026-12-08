@@ -727,6 +727,7 @@ describe('Codex discoverability / reachability (ETH-131)', () => {
         if (id === 'feature.corpse') {
           return [{ type: 'corpseConsumed', turn: 1, actor: 1, monsterDef: MONSTER_GLOAM_RAT.id, monsterName: 'Gloam rat', healed: 4, hp: 10, maxHp: 12, floor: 'd1', pos }];
         }
+        if (id === 'feature.cache') return [{ type: 'cacheSighted', turn: 1, actor: 1, floor: 'd1', pos }];
         if (id === 'feature.ground_zone') {
           return [{ type: 'zoneCreated', turn: 1, zoneId: 1, name: 'Wellspring', source: 'ability.test', faction: 'party', affects: 'allies', disposition: 'helpful', radius: 1, turns: 6, floor: 'd1', pos }];
         }
@@ -745,6 +746,9 @@ describe('Codex discoverability / reachability (ETH-131)', () => {
             : [{ type: 'pickedUp', turn: 1, actor: 1, item: id, qty: 1, value: 10, floor: 'd1', pos }],
       ability: (id) => [{ type: 'abilityUsed', turn: 1, actor: 1, actorDef: 'adventurer', ability: id, targets: [], floor: 'd1', pos }],
       enchantment: (_id, def) => eventsForEnchantment(def as EnchantmentDef),
+      // Affixes and artifacts are met when identified (ETH-045).
+      affix: (id) => [{ type: 'itemIdentified', turn: 1, actor: 1, item: 'item.iron_hatchet', name: 'x', was: 'x', method: 'effect', affixes: [id], floor: 'd1', pos }],
+      artifact: (id) => [{ type: 'itemIdentified', turn: 1, actor: 1, item: 'item.iron_hatchet', name: 'x', was: 'x', method: 'effect', artifact: id, floor: 'd1', pos }],
       // An Omen is met when a run starts under it (ETH-185): its run modifier is announced.
       omen: (id) => [{ type: 'runModifierAdded', turn: 0, key: id, source: { id, label: id }, scope: 'monsters', atStart: true }],
     };

@@ -9,6 +9,7 @@
  */
 import { baseEnchantmentFor, BLESSING_INFO, specialEnchantmentsFor } from '../../content';
 import type { ItemDef } from '../../content';
+import { expectedAffixPoints } from './affixes';
 import {
   BLESSED_ENCHANT_CHANCE,
   CURSED_MILD_CHANCE,
@@ -68,6 +69,7 @@ export function hiddenGearMargin(def: ItemDef, depth: number): HiddenGearMargin 
     }
     expected += chance * points;
   }
+  expected += expectedAffixPoints(def, depth, base.valuePerLevel);
   const curseRisk = CURSE_LOCK_PREMIUM * LOOT_CURSE_CHANCE * cursePenalty;
   return { expected, curseRisk, margin: Math.max(expected, 0) + curseRisk };
 }

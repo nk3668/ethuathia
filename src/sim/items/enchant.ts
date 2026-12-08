@@ -14,6 +14,7 @@
  */
 import { z } from 'zod';
 import {
+  ARTIFACTS,
   baseEnchantmentFor,
   BLESSING_INFO,
   enchantmentFits,
@@ -27,6 +28,7 @@ import {
 import type { AppearanceCategory, ItemBlessing } from '../../content';
 import type { Entity, RunState } from '../state';
 import { isItemIdentified, isInstanceTypeKnown } from './identify';
+import { affixNoteParts } from './affixes';
 import type { ItemEnchantment, ItemInstance } from './instance';
 import type { ItemMix } from './mix';
 import type { ItemBundle, ItemPropertyKind } from './properties';
@@ -295,6 +297,11 @@ export function itemStateNote(state: RunState, item: ItemInstance, viewer?: Enti
     const ench = ENCHANTMENTS.get(entry.id);
     parts.push(`${ench.name}${roman(entry.level)}: ${ench.description}`);
   }
+  if (item.artifact !== undefined && ARTIFACTS.has(item.artifact)) {
+    const artifact = ARTIFACTS.get(item.artifact);
+    parts.push(`Artifact, only one exists per run. ${artifact.description}`);
+  }
+  parts.push(...affixNoteParts(item));
   if (item.kit === true) parts.push(KIT_NOTE);
   return parts.length === 0 ? null : parts.join(' ');
 }

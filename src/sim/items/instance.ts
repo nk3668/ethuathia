@@ -25,6 +25,14 @@ export interface ItemEnchantment {
   level: number;
 }
 
+/** One affix carried by an item (`prop.affixes`, ETH-045): its content id and how many points it rolled. */
+export interface ItemAffix {
+  /** Content id from `AFFIXES` (`affix.*`). */
+  id: string;
+  /** Whole points rolled inside the affix's tier range for the depth the item was found at. */
+  roll: number;
+}
+
 /** One item or a stack of identical ones. Plain data; leave optional fields out rather than `undefined`. */
 export interface ItemInstance {
   /** The item def's id, e.g. `item.mending_draught`. */
@@ -37,6 +45,10 @@ export interface ItemInstance {
   blessing?: ItemBlessing;
   /** Special named/effect enchantments from `ENCHANTMENTS` (ETH-044). */
   enchantments?: ItemEnchantment[];
+  /** Affixes from `AFFIXES`: up to a prefix and a suffix (ETH-045). Hidden until identified. */
+  affixes?: ItemAffix[];
+  /** The named artifact this item is (`ARTIFACTS` id, ETH-045). Never stacks; hidden until identified. */
+  artifact?: string;
   /**
    * Whether this instance's hidden properties (and base type, for potions/scrolls/jewelry) are
    * known (ETH-044). Absent means known; loot generation sets `false` on items that start unidentified.

@@ -80,6 +80,9 @@ describe('gear secrecy (ETH-142)', () => {
       { def: SWORD, qty: 1, identified: false },
       { def: SWORD, qty: 1, enchant: -2, blessing: 'cursed', identified: false },
       { def: SWORD, qty: 1, enchant: 3, blessing: 'blessed', enchantments: [{ id: ENCHANT_KEEN.id, level: 2 }], identified: false },
+      // Affixes and a named artifact (ETH-045) are hidden the same way.
+      { def: SWORD, qty: 1, affixes: [{ id: 'affix.brutal', roll: 2 }, { id: 'affix.of_embers', roll: 1 }], identified: false },
+      { def: SWORD, qty: 1, artifact: 'artifact.emberbrand', identified: false },
     ];
     const views = variants.map((variant) => {
       const { state, hero } = setup();

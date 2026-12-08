@@ -47,12 +47,12 @@ export const STANCE_CAUTIOUS = defineTactic({
     `Flees at ${CAUTIOUS_FLEE_BELOW}% HP and runs until ${CAUTIOUS_FLEE_RELEASE}%, tightens whatever formation is picked to ${CAUTIOUS_LEASH_PERCENT}% of its leash, ` +
     `and detours only ${HURRIED_PICKUP_DETOUR} steps for loot. When the party’s combined HP falls below ${CAUTIOUS_WORN_PERCENT}% with ` +
     'nothing in sight, everyone turns for home: the run ends as a retreat and the party keeps what it earned. ' +
-    'Once the party turns for home it doesn’t turn back.',
+    'Once the party turns for home it doesn’t turn back. It also steers around the room of a guarded cache it has seen, unless that room is the only way on.',
   hint: 'Better to walk out alive than to be a hero.',
   tags: [],
   axis: 'stance',
   rows: [{ condition: { id: 'cond.party_worn', params: { percent: CAUTIOUS_WORN_PERCENT } }, action: { id: 'act.retreat_run' } }],
-  params: { fleeBelow: CAUTIOUS_FLEE_BELOW, fleeRelease: CAUTIOUS_FLEE_RELEASE, pickupDetour: HURRIED_PICKUP_DETOUR, leashPercent: CAUTIOUS_LEASH_PERCENT },
+  params: { fleeBelow: CAUTIOUS_FLEE_BELOW, fleeRelease: CAUTIOUS_FLEE_RELEASE, pickupDetour: HURRIED_PICKUP_DETOUR, leashPercent: CAUTIOUS_LEASH_PERCENT, avoidCache: 1 },
 });
 
 export const STANCE_RECKLESS = defineTactic({
@@ -78,7 +78,8 @@ export const STANCE_DELVE = defineTactic({
   name: 'Delve',
   description:
     `Heads for the stairs down as soon as they are known and ${DELVE_DESCEND_PERCENT}% of the floor has been seen, leaving the rest ` +
-    `unexplored. Still fights, flees and picks up loot within ${HURRIED_PICKUP_DETOUR} steps, and still fetches a contract’s item once seen.`,
+    `unexplored. Still fights, flees and picks up loot within ${HURRIED_PICKUP_DETOUR} steps, and still fetches a contract’s item once seen. ` +
+    'It steers around the room of a guarded cache it has seen, unless that room is the only way on.',
   hint: 'The stairs are the point; the rest is detail.',
   tags: [],
   axis: 'stance',
@@ -86,7 +87,7 @@ export const STANCE_DELVE = defineTactic({
     { condition: { id: 'cond.delve_ready', params: { percent: DELVE_DESCEND_PERCENT } }, action: { id: 'act.descend' } },
     { condition: { id: 'cond.delve_ready', params: { percent: DELVE_DESCEND_PERCENT } }, action: { id: 'act.gather' } },
   ],
-  params: { pickupDetour: HURRIED_PICKUP_DETOUR },
+  params: { pickupDetour: HURRIED_PICKUP_DETOUR, avoidCache: 1 },
 });
 
 export const STANCE_PLUNDER = defineTactic({

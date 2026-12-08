@@ -25,11 +25,22 @@ export function itemName(state: RunState, item: ItemInstance, viewer?: Entity): 
   const after: string[] = [];
   for (const { kind, value } of props) {
     if (kind.name === undefined || kind.hidden?.(value, known) === true) continue;
-    const { prefix, suffix } = kind.name(value);
+    const { prefix, suffix, replace } = kind.name(value);
+    // An artifact's own name stands for the whole item (ETH-045).
+    if (replace !== undefined && replace !== '') return replace;
     if (prefix !== undefined && prefix !== '') before.push(prefix);
     if (suffix !== undefined && suffix !== '') after.push(suffix);
   }
-  return [...before, baseName, ...after].join(' ');
+  return [...before, baseName, ...joinSuffixes(after)].join(' ');
+}
+
+/**
+ * Several suffixes read as one phrase: "of Embers" and "of Draining" become "of Embers and Draining" (ETH-045).
+ * One suffix, or suffixes that don't all start with "of ", stay as they are.
+ */
+function joinSuffixes(suffixes: readonly string[]): string[] {
+  if (suffixes.length < 2 || !suffixes.every((s) => s.startsWith('of '))) return [...suffixes];
+  return [`${suffixes[0] as string} and ${suffixes.slice(1).map((s) => s.slice(3)).join(' and ')}`];
 }
 
 /**
