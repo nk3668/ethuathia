@@ -1,6 +1,6 @@
 # Backlog Index
 
-**Next ID: ETH-234**
+**Next ID: ETH-235**
 
 **Current milestone: M5 (Foes and loot).** M4 (Classes and roles) is complete: its capstone ETH-146 was closed as measure-only on 2026-12-08 (no difficulty numbers changed; the deferred checks moved to ETH-166). M5 gives monsters the ability engine (with finite MP, which should end the M4 stalemates), splits dungeons into strata (themed bands of 3-4 floors, each ending in a themed mini-boss), and adds monster families, uniques, elites, affixes and artifacts, food buffs and sleeping monsters. After M5 come M5.1 (miscellaneous changes) and M5.5 (the second dungeon).
 
@@ -239,6 +239,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-130](combat-items/ETH-130-more-enchantments.md) | Expand the enchantment pool with additional effects and triggers | combat-items | M5 | P3 | idea | M |
 | [ETH-150](codex-tooltips/ETH-150-rare-monster-codex-polish.md) | Codex polish for rare monsters: a faster-reveal hint and a lore-tier content warning | codex-tooltips | M5 | P3 | idea | S |
 | [ETH-156](codex-tooltips/ETH-156-hidden-blessing-codex-help.md) | Codex help text: hidden blessings and mixed stacks of potions and scrolls | codex-tooltips | M5 | P3 | done | S |
+| [ETH-234](project-setup/ETH-234-keep-worktrees-out-of-vitest.md) | Keep agent worktrees out of Vitest and the dev-server watcher | project-setup | M5 | P3 | done | S |
 | [ETH-215](combat-items/ETH-215-equip-from-pack-without-possessing.md) | Equip gear from an adventurer's pack without possessing them | combat-items | M5.1 | P2 | idea | M |
 | [ETH-216](town-meta/ETH-216-shared-inventory-unlock.md) | Town unlock for a shared party inventory | town-meta | M5.1 | P2 | idea | M |
 | [ETH-230](dungeon-gen/ETH-230-second-dungeon.md) | The second dungeon - 20 to 25 floors of new themes, unlocked by the first Old Delve victory | dungeon-gen | M5.5 | P1 | idea | M |
