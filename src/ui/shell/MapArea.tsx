@@ -2,6 +2,7 @@ import { MapCanvas } from '../map/MapCanvas';
 import { MapControls } from '../map/MapControls';
 import styles from './MapArea.module.css';
 import { PossessedStrip } from './PossessedStrip';
+import { RunStatusPill } from './RunStatusPill';
 import { RunOverBanner } from './RunSummary';
 import { SimErrorBanner } from './SimErrorBanner';
 import { TargetingHud } from './TargetingHud';
@@ -17,6 +18,7 @@ export function MapArea() {
       <div className={styles.canvas} data-slot="map-canvas">
         <MapCanvas />
       </div>
+      <RunStatusPill />
       <TargetingHud />
       <PossessedStrip />
       <div className={styles.controls} data-slot="map-controls">

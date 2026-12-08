@@ -1,6 +1,6 @@
 # Backlog Index
 
-**Next ID: ETH-222**
+**Next ID: ETH-224**
 
 **Current milestone: M4 (Classes and roles).** M3 (Tactics and AI) is complete: its capstone ETH-165 Stage 1 merged 2026-12-04, and Stage 2 was folded into the M4 capstone ETH-146. M4 gives every class abilities (an ability engine, starting abilities, statuses), talent trees per class, class fit for tactics, a fifth class (the Mistcaller) and a fourth race.
 
@@ -63,7 +63,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [risk-omens](risk-omens/_epic.md) | Omens and conducts | active | M2, M2.2, M6 |
 | [lineage](lineage/_epic.md) | Lineage | active | M2, M7, M8 |
 | [deities](deities/_epic.md) | Deities and altars | active | M8 |
-| [ui-shell](ui-shell/_epic.md) | UI shell and kit | active | M0, M1, M2, later |
+| [ui-shell](ui-shell/_epic.md) | UI shell and kit | active | M0, M1, M2, M4, later |
 | [map-renderer](map-renderer/_epic.md) | Map renderer | active | M0, M1 |
 | [codex-tooltips](codex-tooltips/_epic.md) | Codex and tooltips | active | M1.6, M2, M5 |
 | [tools-balance](tools-balance/_epic.md) | Test and balance tooling | active | M0, M1, M1.5, M1.6, M2, M3, M4, M5, M6, M7, M8 |
@@ -228,6 +228,8 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-219](combat-items/ETH-219-ground-zone-followups.md) | Ground zone follow-ups: faster tile targeting, no friendly fire, smarter zone seeking | combat-items | M4 | P2 | done | M |
 | [ETH-220](ETH-220-m4-merged-pr-review-fixes.md) | M4 review fixes: ETH-218 talent mechanics, ETH-038 class fit and ETH-214 stuck behind fighters | none | M4 | P2 | done | M |
 | [ETH-221](characters/ETH-221-runeward-class-and-trees.md) | "The Runeward: melee ward-tank spellcaster class and its three talent trees (Aegis, Sigilcraft, Spellblade)" | characters | M4 | P2 | done | M |
+| [ETH-222](ui-shell/ETH-222-in-run-engagement-hud.md) | "In-run HUD & telemetry: run status pill, quick stance/retreat, auto-pause popover, log filters, live run stats & tactics audit" | ui-shell | M4 | P2 | done | M |
+| [ETH-223](ui-shell/ETH-223-in-run-combat-feel-awareness.md) | "In-run combat feel & awareness: canvas VFX, foes & zones strip, chronicle toast, party vitals/stats, and off-screen pips" | ui-shell | M4 | P2 | ready | M |
 | [ETH-041](bestiary/ETH-041-named-uniques.md) | Named uniques and bosses | bestiary | M5 | P2 | idea | M |
 | [ETH-042](bestiary/ETH-042-monster-families-floor-themes.md) | Monster families and floor themes | bestiary | M5 | P2 | idea | M |
 | [ETH-045](combat-items/ETH-045-affixes-artifacts.md) | Light affixes and named artifacts | combat-items | M5 | P2 | idea | M |

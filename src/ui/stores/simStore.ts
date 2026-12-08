@@ -9,6 +9,8 @@ import { CHRONICLE_TRACKER, CODEX_TRACKER, KILLS_TRACKER } from '../../sim';
 import type { Chronicle, CodexDiscoveries, Command, SimEvent, SimHost, Snapshot, Speed, Unsubscribe } from '../../sim';
 import { NO_HITS, tallyOptionHits } from './optionHits';
 import type { OptionHits } from './optionHits';
+import { EMPTY_RUN_METRICS, tallyRunMetrics } from './runMetrics';
+import type { RunMetrics } from './runMetrics';
 
 /**
  * How many recent events the store keeps, for the full log. Older ones drop off the front; the
@@ -61,6 +63,8 @@ export interface SimStoreState {
   monsterKills: Readonly<Record<string, number>>;
   /** How often each tactic option decided something this run (ETH-196), for the option tooltips. Not kept by the sim. */
   optionHits: OptionHits;
+  /** Incremental live run telemetry accumulated over the full event stream (ETH-222). */
+  runMetrics: RunMetrics;
   /** The speed last sent to the host. 0 is paused. */
   speed: Speed;
   /** The speed resuming goes back to: the last running speed chosen. */
@@ -101,6 +105,7 @@ export const useSimStore = create<SimStoreState>()((set, get) => ({
   banked: false,
   monsterKills: KILLS_TRACKER.init().byMonster,
   optionHits: NO_HITS,
+  runMetrics: EMPTY_RUN_METRICS,
   speed: DEFAULT_SPEED,
   resumeSpeed: DEFAULT_SPEED,
   error: null,
@@ -115,7 +120,16 @@ export const useSimStore = create<SimStoreState>()((set, get) => ({
       const discoveries = incoming.reduce(CODEX_TRACKER.reduce, state.discoveries);
       const chronicle = incoming.reduce(CHRONICLE_TRACKER.reduce, state.chronicle);
       const killsState = incoming.reduce(KILLS_TRACKER.reduce, { kills: 0, trophies: 0, byMonster: state.monsterKills, byActor: {} });
-      return { events, nextSeq: state.nextSeq + incoming.length, discoveries, chronicle, monsterKills: killsState.byMonster, optionHits: tallyOptionHits(state.optionHits, incoming) };
+      const partyIds = state.snapshot?.party.map((m) => m.id);
+      return {
+        events,
+        nextSeq: state.nextSeq + incoming.length,
+        discoveries,
+        chronicle,
+        monsterKills: killsState.byMonster,
+        optionHits: tallyOptionHits(state.optionHits, incoming),
+        runMetrics: tallyRunMetrics(state.runMetrics, incoming, partyIds),
+      };
     }),
   setSpeed: (speed) => {
     if (speed !== 0 && get().error !== null) return;
@@ -141,6 +155,7 @@ export const useSimStore = create<SimStoreState>()((set, get) => ({
       banked: false,
       monsterKills: KILLS_TRACKER.init().byMonster,
       optionHits: NO_HITS,
+      runMetrics: EMPTY_RUN_METRICS,
       error: null,
     }),
 }));

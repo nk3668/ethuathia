@@ -23,8 +23,8 @@ export function isSideTab(value: unknown): value is SideTab {
   return (SIDE_TABS as readonly unknown[]).includes(value);
 }
 
-/** Log filters: everything, or only highlights. M1 adds the categories (combat, loot, discovery, AI). */
-export const LOG_FILTERS = ['all', 'highlights'] as const;
+/** Log filters: everything, highlights, or a single event category (ETH-222, CLAUDE.md §8). */
+export const LOG_FILTERS = ['all', 'highlights', 'combat', 'loot', 'discovery', 'ai'] as const;
 export type LogFilter = (typeof LOG_FILTERS)[number];
 
 /** A tile the map centers on and marks, e.g. where a clicked highlight happened. */
@@ -51,6 +51,8 @@ export interface UiStoreState {
   codexOpen: boolean;
   logHeight: number;
   logFilter: LogFilter;
+  /** Optional adventurer filter for the log strip (ETH-222), transient. */
+  logActor: EntityId | null;
   /** Whether the map follows the selected adventurer or fits the whole floor. */
   mapCamera: CameraMode;
   /**
@@ -77,6 +79,7 @@ export interface UiStoreState {
   setLogHeight(height: number): void;
   setMapCamera(mode: CameraMode): void;
   setLogFilter(filter: LogFilter): void;
+  setLogActor(actor: EntityId | null): void;
   focusMap(focus: MapFocus | null): void;
   /** Turns auto-pause on or off for one highlight kind. */
   setAutoPause(kind: string, on: boolean): void;
@@ -169,6 +172,7 @@ export const useUiStore = create<UiStoreState>()(
       codexOpen: false,
       logHeight: LOG_HEIGHT.default,
       logFilter: 'all',
+      logActor: null,
       mapCamera: 'follow',
       mapFocus: null,
       autoPause: [],
@@ -184,6 +188,7 @@ export const useUiStore = create<UiStoreState>()(
       setLogHeight: (height) => set({ logHeight: clampLogHeight(height) }),
       setMapCamera: (mapCamera) => set({ mapCamera, mapFocus: null }),
       setLogFilter: (logFilter) => set({ logFilter }),
+      setLogActor: (logActor) => set({ logActor }),
       focusMap: (mapFocus) => set({ mapFocus }),
       noteAutoPause: (autoPaused) => set({ autoPaused }),
       setAutoPause: (kind, on) =>
