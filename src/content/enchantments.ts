@@ -355,7 +355,9 @@ export const ITEM_STATE_INFO = {
   cursed: BLESSING_INFO.cursed.description,
   enchanted: 'Enchanted (+N / −N): raises or lowers gear stats via its enhancement profile, and special enchantments add extra stats or on-hit triggers.',
   blessingUnknown:
-    'Blessing unknown: every potion or scroll of a known type looks the same until it is identified, whether it is plain, blessed or cursed, so this note says nothing about this one. Using it, reading a Scroll of Identify or high Wits when picking it up reveals which it is.',
+    'Blessing unknown: every potion or scroll of a known type looks the same until it is identified, whether it is plain, blessed or cursed, so this note says nothing about this one. Using it, reading a Scroll of Identify or high Wits when picking it up reveals which it is. Copies of one kind share a stack whatever they hide, so using or dropping one takes a random copy.',
+  mixedStacks:
+    'Mixed stacks: an unidentified potion or scroll hides whether it is blessed, plain or cursed. Copies of one kind stack together whatever they hide, so a stack can hold all three. Using or dropping one takes a random copy from the stack. Identifying the kind splits the stack into one stack per blessing.',
   unidentified:
     'Unidentified: its true nature or hidden properties are unknown. Every weapon, armor and jewelry piece starts this way, whether or not it is special, and may turn out plain, enchanted, blessed or cursed. High Wits can identify an item once when it is picked up; wearing, using or reading a Scroll of Identify reveals it. Cursed gear cannot be taken off until a Scroll of Uncursing frees it.',
 } as const;

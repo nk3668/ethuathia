@@ -17,6 +17,7 @@ import {
   ITEM_OWL_EYE_RING,
   ITEM_SEALED_INDEX,
   ITEMS,
+  ITEM_STATE_INFO,
   LOADOUT_CAREFUL,
   LOADOUT_BOLD,
   LOADOUT_GREEDY,
@@ -89,6 +90,23 @@ function bank(entries: Record<string, string[]>, kills: Record<string, number> =
 
 const section = (name: string) => screen.getByRole('region', { name: new RegExp(`^${name}`) });
 const detailPane = () => screen.getByRole('region', { name: 'Codex entry' });
+
+describe('Mixed-stack help (ETH-156)', () => {
+  it('explains hidden blessings on potion and scroll entries without naming any copy', async () => {
+    const user = userEvent.setup();
+    bank({ 'item.mending_draught': ['seen'], 'item.scroll_of_renewal': ['seen'] });
+    render(<CodexPanel />);
+    for (const name of ['Mending draught', 'Scroll of renewal']) {
+      await user.click(within(section('Items')).getByRole('button', { name: new RegExp(name) }));
+      const pane = detailPane();
+      expect(within(pane).getByText('Hidden blessing')).toBeTruthy();
+      expect(within(pane).getByText('Hidden blessing').closest('[title]')?.getAttribute('title')).toBe(ITEM_STATE_INFO.mixedStacks);
+    }
+    expect(ITEM_STATE_INFO.mixedStacks).toMatch(/random copy/);
+    expect(ITEM_STATE_INFO.mixedStacks).toMatch(/one stack per blessing/);
+    expect(ITEM_STATE_INFO.blessingUnknown).toMatch(/random copy/);
+  });
+});
 
 describe('Codex renderers', () => {
   it('cover content kinds only, one file per kind, and every kind has a section', () => {
