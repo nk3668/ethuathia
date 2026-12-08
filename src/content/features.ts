@@ -84,6 +84,26 @@ export const FEATURE_FOUNTAIN = defineFeature({
   states: { flowing: FOUNTAIN_FLOWING, dry: { ch: '{', color: '#5b6573' } },
 });
 
+const CACHE_GUARDED: Glyph = { ch: '&', color: '#e0b84a', bold: true };
+
+/**
+ * A guarded cache (ETH-045): a marker over a stash of one named artifact, with a pack of monsters
+ * set to guard the room. It has no behavior of its own: the artifact is an ordinary floor item on
+ * the tile, and the marker turns `open` once it is taken.
+ */
+export const FEATURE_CACHE = defineFeature({
+  id: 'feature.cache',
+  name: 'Guarded cache',
+  description:
+    'A hidden stash, and something is guarding it. Every cache holds one named artifact, lying on the marked tile, ' +
+    'and a pack of monsters set to guard the room it is in. A party that wants the artifact has to fight for it, ' +
+    'and a cautious or hurried one steers clear of the room unless it is the only way on.',
+  hint: 'A glint of gold in a chamber that someone, or something, is watching over.',
+  tags: ['cache'],
+  glyph: CACHE_GUARDED,
+  states: { guarded: CACHE_GUARDED, open: { ch: '&', color: '#6b5f3a' } },
+});
+
 /** Active-floor turns before a slain monster's corpse decays away (ETH-179). */
 export const CORPSE_DECAY_TURNS = 25;
 

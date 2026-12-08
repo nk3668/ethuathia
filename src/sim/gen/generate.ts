@@ -55,6 +55,9 @@ export interface GenerateOptions {
   loot?: Rng;
   /** Adventurers the run sets out with, for the party-size encounter surcharge (ETH-145). Default 1. */
   partySize?: number;
+  /** The run seed and the floor's id (ETH-045), for steps that draw from a stream of their own. */
+  seed?: number;
+  floorId?: string;
   /** Overrides `PARTY_SIZE_BUDGET_STEP` for this floor (tests and tuning runs). */
   partyBudgetStep?: number;
 }
@@ -77,6 +80,8 @@ export function generateFloor(type: FloorTypeDef, rng: Rng, options: GenerateOpt
     ...(options.partyBudgetStep === undefined ? {} : { partyBudgetStep: options.partyBudgetStep }),
     ...(options.dungeon === undefined ? {} : { dungeon: options.dungeon }),
     ...(options.risk === undefined ? {} : { risk: options.risk }),
+    ...(options.seed === undefined ? {} : { seed: options.seed }),
+    ...(options.floorId === undefined ? {} : { floorId: options.floorId }),
     loot: options.loot ?? rng,
     items: [],
     spawns: [],

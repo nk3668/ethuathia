@@ -1,0 +1,191 @@
+/**
+ * Named artifacts (ETH-045): rare, hand-written pieces of gear with fixed properties. An artifact
+ * is not an item def of its own: it is an ordinary base item (`base`) that carries the artifact's
+ * id (`prop.artifact`), so nothing about it shows until it is identified. Only one of each exists
+ * per run, and the floor it lies on is a pure function of the run seed (`artifactFloor`).
+ */
+import { z } from 'zod';
+import { Registry } from '../core';
+import type { Def } from '../core';
+import { bundleRefs, bundleSchema } from './bundles';
+import type { Bundle } from './bundles';
+import { AFFIXES } from './affixes';
+import { ENCHANTMENTS } from './enchantments';
+import type { ContentKind } from './kind';
+import { defShape, nonNegativeInt, positiveInt } from './schema';
+
+export interface ArtifactDef extends Def {
+  /** The item def it is made on (a piece of gear). */
+  readonly base: string;
+  /** Fixed effects, on top of the base item's own. */
+  readonly bundle: Bundle;
+  /** A fixed `+N` enchantment, if any. */
+  readonly enchant?: number;
+  /** Fixed affixes (`{ id, roll }`), if any. */
+  readonly affixes?: readonly { readonly id: string; readonly roll: number }[];
+  /** Fixed special enchantments, if any. */
+  readonly enchantments?: readonly { readonly id: string; readonly level: number }[];
+  /** Worth added to the base item's, once identified. */
+  readonly value: number;
+  /** The first floor it can lie on, and the last (default: no limit). */
+  readonly minDepth: number;
+  readonly maxDepth?: number;
+  /** Relative chance it exists in a run (0 = never placed in a cache: dropped by one boss only). */
+  readonly weight: number;
+}
+
+export const ARTIFACTS = new Registry<ArtifactDef>('artifact');
+
+export const ARTIFACT_KIND: ContentKind<ArtifactDef> = {
+  registry: ARTIFACTS,
+  schema: z
+    .strictObject({
+      ...defShape('artifact'),
+      base: z.string().min(1),
+      bundle: bundleSchema,
+      enchant: z.number().int().min(1).max(5).optional(),
+      affixes: z.array(z.strictObject({ id: z.string().min(1), roll: positiveInt })).optional(),
+      enchantments: z.array(z.strictObject({ id: z.string().min(1), level: positiveInt })).optional(),
+      value: nonNegativeInt,
+      minDepth: positiveInt,
+      maxDepth: positiveInt.optional(),
+      weight: z.number().refine(Number.isFinite, 'must be a finite number').nonnegative('must not be negative'),
+    })
+    .refine((d) => d.maxDepth === undefined || d.minDepth <= d.maxDepth, { message: 'minDepth must not be above maxDepth', path: ['minDepth'] }),
+  refs: (def) => [
+    { path: 'base', kind: 'item', id: def.base },
+    ...bundleRefs('bundle', def.bundle),
+    ...(def.affixes ?? []).map((a, i) => ({ path: `affixes[${i}].id`, kind: 'affix', id: a.id })),
+    ...(def.enchantments ?? []).map((e, i) => ({ path: `enchantments[${i}].id`, kind: 'enchantment', id: e.id })),
+  ],
+  check(defs) {
+    const problems: string[] = [];
+    for (const def of defs) {
+      for (const a of def.affixes ?? []) {
+        if (AFFIXES.has(a.id) && a.roll > (AFFIXES.get(a.id).tiers.at(-1)?.max ?? 0)) problems.push(`${def.id}: affix "${a.id}" roll ${a.roll} is above its highest tier`);
+      }
+      for (const e of def.enchantments ?? []) {
+        if (ENCHANTMENTS.has(e.id) && e.level > ENCHANTMENTS.get(e.id).maxLevel) problems.push(`${def.id}: enchantment "${e.id}" level ${e.level} is above its maximum`);
+      }
+    }
+    return problems;
+  },
+};
+
+/** Registers an artifact def and returns it. */
+export function defineArtifact(def: ArtifactDef): ArtifactDef {
+  return ARTIFACTS.register(def);
+}
+
+// Numbers are first guesses, tuned in the M5 balance capstone (ETH-166).
+
+export const ARTIFACT_EMBERBRAND = defineArtifact({
+  id: 'artifact.emberbrand',
+  name: 'Emberbrand',
+  description: 'Forged by someone in a hurry, and it shows. The edge is uneven and the grip scorched, but anything it bites goes on smouldering.',
+  hint: 'Something famous is said to lie in the Delve: a hatchet that never quite cools.',
+  tags: ['weapon'],
+  base: 'item.iron_hatchet',
+  bundle: {
+    modifiers: [{ stat: 'damage', op: 'add', value: 1 }],
+    triggers: [{ on: 'trigger.hit', effects: [{ kind: 'applyStatus', status: 'status.burning', turns: 3, to: 'other' }] }],
+  },
+  enchant: 1,
+  value: 160,
+  minDepth: 3,
+  maxDepth: 6,
+  weight: 1,
+});
+
+export const ARTIFACT_WARDWALL = defineArtifact({
+  id: 'artifact.wardwall',
+  name: 'Wardwall',
+  description: 'A shield of black oak studded with salt-white nails. Every blow that lands on it seems to land a little late.',
+  hint: 'Something famous is said to lie in the Delve: a shield no door was ever closed against.',
+  tags: ['armor'],
+  base: 'item.round_shield',
+  bundle: {
+    modifiers: [
+      { stat: 'armor', op: 'add', value: 3 },
+      { stat: 'statusResist', op: 'add', value: 10 },
+    ],
+  },
+  value: 150,
+  minDepth: 3,
+  maxDepth: 6,
+  weight: 1,
+});
+
+export const ARTIFACT_QUIETSTEP = defineArtifact({
+  id: 'artifact.quietstep',
+  name: 'Quietstep',
+  description: 'Soft boots resoled with something that is not leather. Whoever wears them is never quite where the blow lands.',
+  hint: 'Something famous is said to lie in the Delve: boots that make no sound.',
+  tags: ['armor'],
+  base: 'item.soft_boots',
+  bundle: {
+    modifiers: [
+      { stat: 'evasion', op: 'add', value: 3 },
+      { stat: 'accuracy', op: 'add', value: 1 },
+    ],
+  },
+  value: 130,
+  minDepth: 2,
+  maxDepth: 6,
+  weight: 1,
+});
+
+export const ARTIFACT_LONG_PATIENCE = defineArtifact({
+  id: 'artifact.long_patience',
+  name: 'The Long Patience',
+  description: 'Every apprentice who carried it left it a little warmer. The wood has gone dark and smooth, and it holds more than it should.',
+  hint: 'Something famous is said to lie in the Delve: a staff worn smooth by many hands.',
+  tags: ['weapon'],
+  base: 'item.ashwood_staff',
+  bundle: {
+    modifiers: [
+      { stat: 'mp', op: 'add', value: 6 },
+      { stat: 'damage', op: 'add', value: 1 },
+    ],
+  },
+  value: 170,
+  minDepth: 4,
+  maxDepth: 7,
+  weight: 1,
+});
+
+export const ARTIFACT_HOLLOWGRACE = defineArtifact({
+  id: 'artifact.hollowgrace',
+  name: 'Hollowgrace',
+  description: 'A hearth-stone amulet with a hollow in the middle where something used to rest. It mends a little every time its wearer is hurt.',
+  hint: 'Something famous is said to lie in the Delve: an amulet that is always warm.',
+  tags: ['jewelry'],
+  base: 'item.hearthstone_amulet',
+  bundle: {
+    modifiers: [{ stat: 'hp', op: 'add', value: 8 }],
+    triggers: [{ on: 'trigger.struck', effects: [{ kind: 'heal', amount: 1 }] }],
+  },
+  value: 160,
+  minDepth: 3,
+  maxDepth: 6,
+  weight: 1,
+});
+
+export const ARTIFACT_CARRION_CROWN = defineArtifact({
+  id: 'artifact.carrion_crown',
+  name: 'Carrion Crown',
+  description: 'A grim name on a plain iron cap, and the grimness is all in the name. It sits snugly and sharpens the eye.',
+  hint: 'Something famous is said to lie in the Delve: a cap with an ugly name.',
+  tags: ['armor'],
+  base: 'item.iron_cap',
+  bundle: {
+    modifiers: [
+      { stat: 'armor', op: 'add', value: 2 },
+      { stat: 'accuracy', op: 'add', value: 2 },
+    ],
+  },
+  value: 140,
+  minDepth: 5,
+  maxDepth: 8,
+  weight: 1,
+});

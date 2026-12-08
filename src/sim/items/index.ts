@@ -19,7 +19,7 @@
  */
 import { Grid } from '../../core';
 import type { Pos } from '../../core';
-import { ENCHANTMENTS, gearSlots, isEquipSlot, isThrown, isTwoHanded, isUsable, ITEMS } from '../../content';
+import { AFFIXES, ARTIFACTS, ENCHANTMENTS, FEATURE_CACHE, gearSlots, isEquipSlot, isThrown, isTwoHanded, isUsable, ITEMS } from '../../content';
 import type { EquipSlot, StartEnchantPiece, StartKnownCategory } from '../../content';
 import type { CommandRecord } from '../commands';
 import type { RunTracker, SimDomain, SnapshotCtx, TurnCtx } from '../domain';
@@ -56,6 +56,8 @@ import { trainingText } from './training';
 import type { InventoryPart, ItemInstance } from './instance';
 import { carryLimit, carryWeight, floorItems, inventoryOf, noticeItems } from './inventory';
 import type { KnownItems } from './inventory';
+import { penalizeCacheRooms } from '../ai/cacheAvoid';
+import { GEN_CACHES } from './caches';
 import { GEN_LOOT } from './loot';
 import { REAGENT_PLAN_HOOK } from './reagentDrop';
 import { ITEMS_CONDITIONS, ITEMS_RULE_ACTIONS } from './rules';
@@ -82,6 +84,9 @@ export * from './inventory';
 export * from './effects';
 export * from './actions';
 export * from './loot';
+export * from './affixes';
+export * from './artifact';
+export * from './caches';
 export * from './hiddenValue';
 export * from './cursedGear';
 export * from './restrictions';
@@ -124,6 +129,9 @@ export type ItemsEvent =
       replaced: string | null;
       replacedName?: string;
       enchantments?: string[];
+      /** Affix ids and the artifact's id, once known (ETH-045). */
+      affixes?: string[];
+      artifact?: string;
       floor: FloorId;
       pos: Pos;
     }
@@ -138,6 +146,9 @@ export type ItemsEvent =
       was: string;
       method: 'wits' | 'use' | 'equip' | 'effect';
       enchantments?: string[];
+      /** Affix ids and the artifact's id the item turned out to carry (ETH-045). */
+      affixes?: string[];
+      artifact?: string;
       cursed?: true;
       /** Gear that turned out to carry no enchantment, blessing or curse (ETH-142). */
       plain?: true;
@@ -150,6 +161,10 @@ export type ItemsEvent =
    * Emitted once when the set of reasons changes, not every turn.
    */
   | { type: 'gearHeld'; actor: EntityId; note: string; floor: FloorId; pos: Pos }
+  /** A party member first saw a guarded cache (ETH-045). Says nothing about what lies in it. */
+  | { type: 'cacheSighted'; actor: EntityId; floor: FloorId; pos: Pos }
+  /** `actor` took the artifact from a guarded cache, which is now open (ETH-045). */
+  | { type: 'cacheOpened'; actor: EntityId; floor: FloorId; pos: Pos }
   /** A curse was lifted from `item` (ETH-044); `slot` is set when it was worn. */
   | { type: 'itemUncursed'; actor: EntityId; item: string; name: string; slot: EquipSlot | null; floor: FloorId; pos: Pos };
 
@@ -558,7 +573,8 @@ export const ITEMS_DOMAIN: SimDomain<ItemsTypes> = {
   snapshot: itemsSnapshot,
   conditions: [...ITEMS_CONDITIONS, ...ITEMS_HABIT_CONDITIONS],
   ruleActions: [...ITEMS_RULE_ACTIONS, ...ITEMS_HABIT_RULE_ACTIONS],
-  genSteps: [GEN_LOOT],
+  genSteps: [GEN_LOOT, GEN_CACHES],
+  pathPenalties: [penalizeCacheRooms],
   floorPlanHooks: [REAGENT_PLAN_HOOK],
   bundleSources: [SOURCE_EQUIPPED],
   effectHandlers: ITEMS_EFFECT_HANDLERS,
@@ -572,11 +588,17 @@ export const ITEMS_DOMAIN: SimDomain<ItemsTypes> = {
     equipped: (e) => [
       ...(ITEMS.has(e.item) ? [{ id: e.item, mark: 'used' as const }] : []),
       ...(e.enchantments ?? []).filter((id) => ENCHANTMENTS.has(id)).map((id) => ({ id, mark: 'used' as const })),
+      ...(e.affixes ?? []).filter((id) => AFFIXES.has(id)).map((id) => ({ id, mark: 'used' as const })),
+      ...(e.artifact !== undefined && ARTIFACTS.has(e.artifact) ? [{ id: e.artifact, mark: 'used' as const }] : []),
     ],
     itemIdentified: (e) => [
       ...(ITEMS.has(e.item) ? [{ id: e.item, mark: 'seen' as const }] : []),
       ...(e.enchantments ?? []).filter((id) => ENCHANTMENTS.has(id)).map((id) => ({ id, mark: 'seen' as const })),
+      ...(e.affixes ?? []).filter((id) => AFFIXES.has(id)).map((id) => ({ id, mark: 'seen' as const })),
+      ...(e.artifact !== undefined && ARTIFACTS.has(e.artifact) ? [{ id: e.artifact, mark: 'seen' as const }] : []),
     ],
+    cacheSighted: () => [{ id: FEATURE_CACHE.id, mark: 'seen' }],
+    cacheOpened: () => [{ id: FEATURE_CACHE.id, mark: 'used' }],
   },
   chronicle: ITEMS_CHRONICLE,
   chronicleKinds: [CHRONICLE_VALUABLE_FIND],

@@ -209,6 +209,8 @@ export function planFloor(state: RunState, floorId: FloorId): FloorPlan {
           dungeon: runDungeon(state),
           ...riskOption(state),
           partySize: state.config.party.length,
+          seed: state.seed,
+          floorId,
           loot: new Rng(lootRngState(state.seed, floorId)),
         });
   if (node.down.length === 0) {

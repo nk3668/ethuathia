@@ -53,7 +53,14 @@ export function needsTypeId(def: ItemDef): boolean {
 
 /** True if `item` carries instance properties (`enchant`, `blessing`, `enchantments`) hidden until identified. */
 export function hasHiddenProperties(item: ItemInstance): boolean {
-  return item.enchant !== undefined || item.blessing !== undefined || item.mix !== undefined || (item.enchantments?.length ?? 0) > 0;
+  return (
+    item.enchant !== undefined ||
+    item.blessing !== undefined ||
+    item.mix !== undefined ||
+    item.artifact !== undefined ||
+    (item.enchantments?.length ?? 0) > 0 ||
+    (item.affixes?.length ?? 0) > 0
+  );
 }
 
 /** True if the party has identified item type `defId` this run (always true for weapons, armor, food, gold, relics, junk). */

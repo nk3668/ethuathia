@@ -9,6 +9,8 @@ import { removeEntity } from '../entities';
 import type { EntityId } from '../state';
 import { runEffects } from '../stats/effects';
 import { clampVitals } from '../stats/getStat';
+import { affixIdsOf } from './affixes';
+import { openCacheAt } from './caches';
 import { identifyItemFor, tryIdentifyOnPickup } from './effects';
 import { consumablePotency, isCursed, itemEnchantmentIds } from './enchant';
 import { equippedIn, slotFor } from './equipment';
@@ -96,6 +98,7 @@ export const ITEMS_ACTIONS: ActionRecord<ItemsRequest> = {
       const floor = actor.floor;
       const pos = { x: actor.pos.x, y: actor.pos.y };
       removeEntity(state, target.id);
+      openCacheAt(state, floor, pos, actor.id, emit);
       if (def.category === 'gold') {
         state.domains.items.gold += instance.qty;
         emit({ type: 'goldPickedUp', actor: actor.id, item: def.id, amount: instance.qty, floor, pos });
@@ -284,6 +287,8 @@ export const ITEMS_ACTIONS: ActionRecord<ItemsRequest> = {
         replaced: old?.def ?? null,
         ...(replacedName.name === undefined ? {} : { replacedName: replacedName.name }),
         ...(enchantments.length > 0 ? { enchantments } : {}),
+        ...(item.affixes !== undefined ? { affixes: affixIdsOf(item) } : {}),
+        ...(item.artifact !== undefined ? { artifact: item.artifact } : {}),
         floor: actor.floor,
         pos,
       });

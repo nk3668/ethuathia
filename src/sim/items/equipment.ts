@@ -46,6 +46,7 @@ import { inventoryOf } from './inventory';
 import { hiddenGearMargin } from './hiddenValue';
 import { itemName } from './name';
 import { propertyBundleParts } from './properties';
+import { unitValue } from './value';
 import { itemTraining, trainingShortfall } from './training';
 import type { ItemBundle } from './properties';
 
@@ -183,14 +184,27 @@ function compareTotals(ta: Map<string, number> | null, tb: Map<string, number> |
  * True if `a` is worth putting on in place of `b` (ETH-211): `compareGear` says `better`, or it says
  * `mixed` and the weighing (`gearValue.ts`) nets above zero for `wearer`. Exact opposites never both
  * hold, so two mixed items never swap back and forth.
+ *
+ * Worth breaks a tie (ETH-045): when the stats can't separate two pieces (the same, or a mix the
+ * weighing can't score) and one of them carries a known affix or artifact, the one worth more wins.
+ * Only identified gear counts, so worth reads nothing hidden, and a strict order can't swap back.
  */
 export function gearBeats(state: RunState, wearer: Entity | undefined, a: ItemInstance | null, b: ItemInstance | null, knownOnly = false, skipTraining: { a?: boolean; b?: boolean } = {}): boolean {
   const ta = statTotals(state, wearer, a, knownOnly, skipTraining.a === true);
   const tb = statTotals(state, wearer, b, knownOnly, skipTraining.b === true);
   const cmp = compareTotals(ta, tb);
-  if (cmp !== 'mixed') return cmp === 'better';
-  const w = weighGearTotals(ta, tb, wearer);
-  return w !== null && w.net > GEAR_VALUE_EPSILON;
+  if (cmp === 'better') return true;
+  if (cmp === 'worse') return false;
+  const w = cmp === 'mixed' ? weighGearTotals(ta, tb, wearer) : null;
+  if (w !== null) return w.net > GEAR_VALUE_EPSILON;
+  return worthBeats(state, a, b);
+}
+
+/** The tiebreak: `a` carries a known affix or artifact, both are identified, and `a` is worth more than `b`. */
+function worthBeats(state: RunState, a: ItemInstance | null, b: ItemInstance | null): boolean {
+  if (a === null || b === null || !isItemIdentified(state, a) || !isItemIdentified(state, b)) return false;
+  if (a.affixes === undefined && a.artifact === undefined && b.affixes === undefined && b.artifact === undefined) return false;
+  return unitValue(state, a) > unitValue(state, b);
 }
 
 function weighGearTotals(ta: Map<string, number> | null, tb: Map<string, number> | null, wearer: Entity | undefined): GearWeighing | null {
