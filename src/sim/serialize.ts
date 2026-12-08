@@ -7,6 +7,7 @@
  */
 import { assertPlainData, Grid, hashText, isGridBuffer, isRngState } from '../core';
 import type { GridData } from '../core';
+import { migrate49to50 } from './migrate';
 import { RNG_STREAMS, STATE_VERSION } from './state';
 import type { RunState } from './state';
 
@@ -42,12 +43,18 @@ function reviver(_key: string, value: unknown): unknown {
 
 /**
  * Reads a state written by `serialize`. Throws on malformed text, a different `STATE_VERSION`
- * (migrations belong to the save layer), bad RNG state or a corrupt grid.
+ * (only the step from 49 to 50 is migrated, see `migrate.ts`), bad RNG state or a corrupt grid.
  */
 export function deserialize(text: string): RunState {
   const state = JSON.parse(text, reviver) as unknown;
   if (typeof state !== 'object' || state === null || Array.isArray(state)) {
     throw new TypeError('Run state text does not hold an object');
+  }
+  const loose = state as { version?: unknown };
+  // A state one version behind is migrated in place (ETH-228); older ones are refused.
+  if (loose.version === 49) {
+    migrate49to50(state as Parameters<typeof migrate49to50>[0]);
+    loose.version = 50;
   }
   const { version, rng } = state as Partial<RunState>;
   if (version !== STATE_VERSION) {

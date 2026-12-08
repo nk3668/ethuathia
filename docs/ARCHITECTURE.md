@@ -324,16 +324,23 @@ All in `src/sim/run/`:
 - **Roles (ETH-040):** every `MonsterDef` has a `role` (`MONSTER_ROLES`: `brute`, `skirmisher`,
   `caster`, `support`, `swarm`; Codex text in `ROLE_INFO`). The role picks the rule set
   (`ROLE_RULES`) unless the def lists its own `rules`; read the rules in force with
-  `monsterRules(def)`, never `def.rules`. Role powers are optional def fields: `bolt { range,
-  name }` (casters must have one), `mend { amount, range }` and `bolster { status, turns, range }`
-  (supports need one of them). `src/sim/combat/roles.ts` holds the role conditions
+  `monsterRules(def)`, never `def.rules`. Role abilities (ETH-228) are ordinary
+  abilities of the ability engine (ETH-037) with ids `ability.m_*` (`src/content/monsterAbilities.ts`),
+  listed in `MonsterDef.abilities` (a template may add more; `monsterAbilityIds`). A caster needs
+  one tagged `damage` + `ranged` (a bolt: `strike.weapon: 'natural'`, the monster's own accuracy and
+  damage), a support one tagged `heal` or `buff`. Monster costs: `stats.mp` is the pool (spawns
+  full, a template can add to it; `spawnMp`), a heal ability must cost MP or have a cooldown
+  (`monsterCostProblems`; cooldown 0 is allowed only for `ability.m_*`), MP comes back 1 per 6 own
+  turns only while no enemy is in sight (`regenMonsterMp`, `MP_INTERVAL_MONSTER`), and a cast that
+  leaves the monster below its cheapest ability emits `monsterSpent` (`abilities/spent.ts`). `src/sim/combat/roles.ts` holds the role conditions
   (`cond.just_attacked`, from the AI memory's last intent; `cond.ally_hurt`; `cond.in_bolt_range`)
   and rule actions (`act.fall_back`, `act.cast_bolt`, `act.surround`, `act.mend_ally`,
-  `act.bolster_ally`, `act.hang_back`, `act.rush_caster`), plus `rolePowers`, `visibleAllies`,
-  `canSee` and `isAlly`. Templates (ETH-117) may change the role and powers: read them with
-  `monsterRules(def, templates)` and `rolePowers(actor)`. Actions: `bolt { target }` (same hit and damage rolls as `attack`; its
-  `attacked` / `missed` carry `ranged: true`) and `aid { target, power: 'mend' | 'bolster' }`
-  (emits `aided`, then the `healed` or `statusApplied` it causes). The adventurer baseline rushes
+  `act.bolster_ally`, `act.hang_back`, `act.rush_caster`), plus `readyAbility`, `visibleAllies`,
+  `canSee` and `isAlly`. The three cast actions resolve through the engine's `chooseBest` and emit a `cast`
+  request (`abilityUsed`, then the `attacked` / `healed` / `statusApplied` it causes; a blow carries `ranged: true`). The old
+  `bolt` and `aid` actions and the `aided` event are gone. Templates (ETH-117) may change the role and abilities: read them with
+  `monsterRules(def, templates)` and `abilitiesOf(actor)`. When a hurt ally is in sight but the healing is spent or recovering,
+  `act.mend_ally` is skipped with a trace note. The adventurer baseline rushes
   a caster that has it in bolt range (`cond.in_bolt_range` → `act.rush_caster`, after
   `act.attack_adjacent`). No new state: roles add no parts or slices.
 - **Encounters, Squads & Group AI (ETH-135, `src/content/squads.ts`, `combat/encounters.ts`, `combat/groupAi.ts`):**
@@ -562,7 +569,7 @@ The API every later item uses (ETH-057, §2.2):
   scheduled, so the status would never tick.
 - **Class ability statuses (ETH-199).** Five more optional `StatusDef` flags/fields:
   - `resist?: 'shorten' | 'avoid'` (`statusResistMode`: `'avoid'` rolls `statusResist`% to shrug off whole, used by Stunned, Taunted, Feared, Rooted and Silenced).
-  - `disables: 'abilities'` (`status.silenced`, checked via `silencingStatus`): blocks monster `bolt` and `aid` actions (`validateAction`), stops `cond.in_bolt_range` from rushing silenced casters, and ships the flag ETH-037's ability engine honors; leaves *Clear-voiced* via `then`/`blockedBy`.
+  - `disables: 'abilities'` (`status.silenced`, checked via `silencingStatus`): blocks every monster ability (`castBlocker`), stops `cond.in_bolt_range` from rushing silenced casters, and ships the flag ETH-037's ability engine honors; leaves *Clear-voiced* via `then`/`blockedBy`.
   - `immobilizes: true` (`status.rooted`, checked via `immobilizingStatus`): blocks `move`, `swap` (for both parties), `flee` and `stairs`, while allowing `attack`, `openDoor`, `use` and `throw`; leaves *Sure-footed* via `then`/`blockedBy`.
   - `shield: true` (`status.warded`): tracks an integer pool in `ActiveStatus.shield` (`potency` stays 1); `absorbShield(entity, incoming, emit, source)` absorbs up to `incoming` before HP drops in both `strike` and `runEffect('damage')`, emitting `shieldAbsorbed` and removing depleted shields.
   - `guards: true` (`status.guarded`, checked via `guardingSource`): redirects blows once in `strike` to the adjacent, living, non-disabled `ActiveStatus.by` guard (`guarded`).
@@ -801,7 +808,7 @@ ETH-075 20 (`ActiveStatus.by` and the killer in `track.deaths`), ETH-121 21
 (`RunConfig.watchRequirements` and the `track.requirements` tracker state), ETH-120 22 (the
 `track.chronicle` tracker state), ETH-115 23 (the stats slice's `runModifiers` and
 `runModifiersAnnounced`), ETH-114 24 (the quests slice's `objectives` and `folded`, and the
-`quests.objectives` tracker state), ETH-117 25 (`monster.overlay`), ETH-019 26 (`intent.goal`), ETH-025 27 (`FloorsState.respawns`, `stirAnnounced`, `lastVacated`), ETH-044 28 (`ItemsState.identifiedTypes`), ETH-094 29 (`floors.observedFountains`), ETH-091 30 (`track.kills.byMonster`), ETH-133 31 (`FloorsConfig.dungeonId`, Danger-scaled floors, variable hidden depth), ETH-134 32 (`MonsterPart.ood`, `monsterSighted.ood`, `oodSighted` chronicle kind), ETH-135 33 (`MonsterPart.groupId`, `homeRoom`, `alert`, `patrol`), and ETH-142 34 (the `track.cursedGear` tracker state and the `identifyTried` item field), then 35 (`ItemsState.heldNotes`), and ETH-147 36 (the `mix` item field: hidden blessing counts in a stack of unidentified potions or scrolls), then ETH-148 37 (`AiMemory.fleeing`, `AiMemory.threats`), ETH-119 38 (`AdventurerPart.recordId` and `track.kills.byActor`), and ETH-184 39 (`track.identified`), then 40 on main, and ETH-162 41 (`AiPart.tactics`, and the `option` tag on `Rule` and `RuleRef`), then ETH-194 42 (`RunConfig.habitSlots`), ETH-037 43 (`AdventurerPart.abilities`, `ActorPart.cooldowns` and `mpClock`), ETH-088 44 (`AdventurerPart.talents`, `AdventurerPart.masteryOverflow`), ETH-179 45 (`CombatState.corpses`), ETH-209 46 (`CombatState.zones`, `CombatState.nextZoneId`), and ETH-173 49 (`RunConfig.townSupplies`, `RunConfig.supplyRoom`, `adventurerRevived` chronicle kind).
+`quests.objectives` tracker state), ETH-117 25 (`monster.overlay`), ETH-019 26 (`intent.goal`), ETH-025 27 (`FloorsState.respawns`, `stirAnnounced`, `lastVacated`), ETH-044 28 (`ItemsState.identifiedTypes`), ETH-094 29 (`floors.observedFountains`), ETH-091 30 (`track.kills.byMonster`), ETH-133 31 (`FloorsConfig.dungeonId`, Danger-scaled floors, variable hidden depth), ETH-134 32 (`MonsterPart.ood`, `monsterSighted.ood`, `oodSighted` chronicle kind), ETH-135 33 (`MonsterPart.groupId`, `homeRoom`, `alert`, `patrol`), and ETH-142 34 (the `track.cursedGear` tracker state and the `identifyTried` item field), then 35 (`ItemsState.heldNotes`), and ETH-147 36 (the `mix` item field: hidden blessing counts in a stack of unidentified potions or scrolls), then ETH-148 37 (`AiMemory.fleeing`, `AiMemory.threats`), ETH-119 38 (`AdventurerPart.recordId` and `track.kills.byActor`), and ETH-184 39 (`track.identified`), then 40 on main, and ETH-162 41 (`AiPart.tactics`, and the `option` tag on `Rule` and `RuleRef`), then ETH-194 42 (`RunConfig.habitSlots`), ETH-037 43 (`AdventurerPart.abilities`, `ActorPart.cooldowns` and `mpClock`), ETH-088 44 (`AdventurerPart.talents`, `AdventurerPart.masteryOverflow`), ETH-179 45 (`CombatState.corpses`), ETH-209 46 (`CombatState.zones`, `CombatState.nextZoneId`), and ETH-173 49 (`RunConfig.townSupplies`, `RunConfig.supplyRoom`, `adventurerRevived` chronicle kind), then ETH-228 50 (`stats.base.mp` and `actor.mp` on supports; `deserialize` migrates a version 49 state in `src/sim/migrate.ts`, the first run-state migration step; whichever of ETH-228 and ETH-045 merges second renumbers).
 
 ### Contracts in the run (ETH-024)
 
@@ -1347,18 +1354,18 @@ in `src/sim/quests/objectives.ts`.
 `src/content/monsterTemplates.ts`; sim in `src/sim/combat/overlay.ts`.
 
 - **Content:** the `template` kind (`MONSTER_TEMPLATES`, ids `template.*`):
-  `{ prefix?, suffix?, stats?: { add?, mul? } (stat id → number), bundle?, role?, powers?
-  (bolt / mend / bolster), threatMul, lootTier (0–MAX_LOOT_TIER 3), weight, glyphTint?,
+  `{ prefix?, suffix?, stats?: { add?, mul? } (stat id → number), bundle?, role?, abilities?
+  (`ability.m_*` ids, ETH-228), threatMul, lootTier (0–MAX_LOOT_TIER 3), weight, glyphTint?,
   families? (monster tags it fits) }`. Validated: a prefix or suffix, stat refs, bundle refs, a
-  caster template has `powers.bolt`, a support `powers.mend` or `bolster`. First defs: Venomous
+  caster template has a damage + ranged ability, a support one a heal or buff. First defs: Venomous
   (hit trigger poisons, beasts and swarms), Swift (speed ×1.3), Hulking (HP ×1.5, damage +1),
   Hexspitting (role caster with a bolt). `templateFits(t, def)`, `templateDefs(ids)`,
   `MAX_TEMPLATES` 2. Names: `monsterDisplayName(def, { templates?, name?, title? })` → "Swift
   venomous gloam rat", "Vell the Unbowed" (an own name drops the prefixes), `isProperName`.
   Content uses prefixes only (the approved default); `suffix` exists for later.
-- **Role:** `RoleOverride = { role?, powers? }` (templates are one). `monsterRules(def,
-  overrides?)` (a new role uses its `ROLE_RULES`), `monsterRole`, `monsterPowers`. The sim's
-  `rolePowers(actor)` reads the monster's templates.
+- **Role:** `RoleOverride = { role?, abilities? }` (templates are one). `monsterRules(def,
+  overrides?)` (a new role uses its `ROLE_RULES`), `monsterRole`, `monsterAbilityIds`. The sim's
+  `abilitiesOf(actor)` reads the monster's templates.
 - **Overlay** (`MonsterOverlay`, plain data on `monster.overlay`): `{ templates?, name?, title?,
   stats?: { add?, mul? }, bundles? (bundle ids), threatMul?, lootTier?, carries?: ItemInstance[] }`.
   `spawnMonster(state, defId, floor, pos, overlay?)` checks it (`overlayProblems`, throws a

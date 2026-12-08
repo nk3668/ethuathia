@@ -18,7 +18,7 @@ import { fireKillTriggers } from '../abilities/triggers';
 import { grantKillXp } from '../stats/leveling';
 import { leaveCorpse } from './corpses';
 import { monsterName, monsterThreat, namesOf, overlayOf, shownName, templatesField } from './overlay';
-import { rolePowers } from './roles';
+import { boltName, boltOf, boltOfDef } from './monsterPowers';
 
 /** The cause of a death nobody struck: what was left at 0 HP by a status, a trap, a trigger. */
 export const UNKNOWN_CAUSE = 'combat.unknown';
@@ -191,8 +191,8 @@ export function killerOf(state: RunState, victim: Entity, events: readonly SimEv
     if (e.type === 'killed' && e.victim === victim.id) {
       const who = striker(state, e.killer, e.killerDef);
       const entity = state.entities[e.killer];
-      const powers = entity !== undefined && entity.def === e.killerDef ? rolePowers(entity) : MONSTERS.has(e.killerDef) ? MONSTERS.get(e.killerDef) : {};
-      const bolt = e.ranged === true ? powers.bolt?.name : undefined;
+      const boltDef = entity !== undefined && entity.def === e.killerDef ? boltOf(entity) : MONSTERS.has(e.killerDef) ? boltOfDef(MONSTERS.get(e.killerDef)) : undefined;
+      const bolt = e.ranged === true && boltDef !== undefined ? boltName(boltDef) : undefined;
       return {
         kind: who.kind,
         id: e.killer,

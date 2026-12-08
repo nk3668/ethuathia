@@ -9,6 +9,7 @@
 import { z } from 'zod';
 import { Registry } from '../core';
 import type { Def } from '../core';
+import { isMonsterAbilityId } from './abilities';
 import { ATTRIBUTE_IDS, attributesSchema } from './attributes';
 import type { AttributeId, Attributes } from './attributes';
 import { gearFamily, GEAR_FAMILIES, gearSlots, isRangedWeapon, isTwoHanded, isUsable, ITEMS } from './items';
@@ -297,7 +298,7 @@ export const CLASS_KIND: ContentKind<ClassDef> = {
   ],
   check: (defs) =>
     defs.flatMap((d) =>
-      [...kitProblems(d.kit ?? []), ...suppliesProblems(d.supplies ?? []), ...smithyKitProblems(d), ...proficiencyProblems(d), ...(d.tactics === undefined ? [] : picksProblems(d.tactics, undefined, undefined, fitChecker({ classId: d.id, talents: {} })).map((p) => `tactics: ${p}`))].map(
+      [...(d.abilities ?? []).filter(isMonsterAbilityId).map((id) => `${id} is a monster ability`), ...kitProblems(d.kit ?? []), ...suppliesProblems(d.supplies ?? []), ...smithyKitProblems(d), ...proficiencyProblems(d), ...(d.tactics === undefined ? [] : picksProblems(d.tactics, undefined, undefined, fitChecker({ classId: d.id, talents: {} })).map((p) => `tactics: ${p}`))].map(
         (p) => `class "${d.id}": ${p}`,
       ),
     ),

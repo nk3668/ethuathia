@@ -27,6 +27,8 @@ export interface BlowOptions {
   damage: number;
   /** The ability whose blow this is (conditional modifiers may name it, ETH-218). */
   ability?: string;
+  /** The caster's own blow from a distance (a monster's bolt, ETH-228): no weapon, no point-blank penalty. */
+  natural?: true;
 }
 
 /**
@@ -40,9 +42,9 @@ export function strikeBlow(state: RunState, actor: ActorEntity, target: ActorEnt
     if (e.type === 'attacked' && e.actor === actor.id) outcome = 'hit';
     emit(e);
   };
-  const weapon = options.ranged ? wieldedRanged(actor)?.def : undefined;
+  const weapon = options.ranged && options.natural !== true ? wieldedRanged(actor)?.def : undefined;
   // A shot at a foe next to the shooter is at point-blank, as the plain shot is (ETH-208).
-  const pointBlank = options.ranged && distance(actor.pos, target.pos) <= 1 ? POINT_BLANK_PENALTY : 0;
+  const pointBlank = options.ranged && options.natural !== true && distance(actor.pos, target.pos) <= 1 ? POINT_BLANK_PENALTY : 0;
   strike(state, actor, target, watching, {
     ...(options.ranged ? { ranged: true } : {}),
     ...(weapon === undefined ? {} : { weapon }),

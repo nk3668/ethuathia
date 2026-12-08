@@ -139,15 +139,6 @@ export function tallyRunMetrics(
         }
         statusAction = null;
         break;
-      case 'aided':
-        if (!partySet.has(e.actor)) {
-          if (lastAction !== null) {
-            lastAction = null;
-            changed = true;
-          }
-          statusAction = null;
-        }
-        break;
       case 'abilityUsed':
         if (partySet.has(e.actor)) {
           patch(e.actor, (cur) => ({

@@ -22,6 +22,7 @@ import { namesOf } from '../combat/overlay';
 import { rolledEffect } from './numbers';
 import { silencedBy, strikeBlow } from './neighbours';
 import { consumeReagent, findReagentHolder } from './reagent';
+import { noteSpent } from './spent';
 import { findReviveSpot } from './reviveEffects';
 import { abilitiesOf, cooldownLeft, markFloorUse, resolveAbility, startCooldown, strikeModifiers, usedOnThisFloor } from './state';
 import type { ResolvedAbility } from './state';
@@ -102,14 +103,16 @@ export function runCast(state: RunState, caster: ActorEntity, def: AbilityDef, p
     ...namesOf(caster, ...affected),
   });
   caster.actor.mp -= res.mp;
+  noteSpent(state, caster, res.mp, emit);
   if (def.reagent !== undefined) consumeReagent(state, caster, def.reagent);
   if (def.oncePerFloor === true) markFloorUse(caster, def.id);
-  startCooldown(caster, def, res.cooldown);
+  if (res.cooldown > 0) startCooldown(caster, def, res.cooldown);
   let outcome: 'hit' | 'miss' | undefined;
   if (def.strike !== undefined && primary !== undefined) {
     const strike = strikeModifiers(state, caster, def, res);
     outcome = strikeBlow(state, caster, primary, emit, {
-      ranged: def.strike.weapon === 'ranged',
+      ranged: def.strike.weapon !== 'melee',
+      ...(def.strike.weapon === 'natural' ? { natural: true as const } : {}),
       accuracy: strike.accuracy,
       damage: strike.damage,
       ability: def.id,

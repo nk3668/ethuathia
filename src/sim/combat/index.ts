@@ -6,7 +6,7 @@
  * - `rules.ts`: the conditions and rule actions for fighting, fleeing and wandering.
  * - `death.ts`: `killActor`, `reapDead` and `isPartyWiped`.
  * - `roles.ts`: the conditions and rule actions behind monster roles (ETH-040).
- * - Here: the events, the `attack`, `bolt` and `aid` actions, the state and snapshot slices, the
+ * - Here: the events, the `attack` action, the state and snapshot slices, the
  *   turn hooks (death sweep, sightings, recovery) and the invariants.
  *
  * Never import `domains.ts` or `index.ts` from this folder.
@@ -35,7 +35,7 @@ import { ABILITY_CONDITIONS, ABILITY_RULE_ACTIONS } from '../abilities/ai';
 import { EFFECT_CUT_COOLDOWNS, EFFECT_RESTORE_MP } from '../abilities/mpEffects';
 import { EFFECT_PUSH_BACK } from '../abilities/pushBack';
 import { EFFECT_REVIVE } from '../abilities/reviveEffects';
-import { regenMp, tickCooldowns } from '../abilities/regen';
+import { regenMonsterMp, regenMp, tickCooldowns } from '../abilities/regen';
 import { interceptFall } from '../abilities/triggers';
 import '../abilities/state';
 import { TRIGGER_HIT, TRIGGER_STRUCK } from './strike';
@@ -67,10 +67,11 @@ import {
 import type { GroundZoneRecord, GroundZoneView, ZoneDisposition } from './zones';
 import { penalizeHarmfulZones, ZONE_CONDITIONS, ZONE_RULE_ACTIONS } from './zoneAi';
 import { COMBAT_ACTIONS } from './actions';
-import type { AidPower, CombatRequest } from './actions';
+import type { CombatRequest } from './actions';
 import './invariants';
 
 export * from './actions';
+export { boltName, boltOf, boltOfDef, monsterAbilityDefs } from './monsterPowers';
 
 export * from './corpses';
 export * from './death';
@@ -124,21 +125,6 @@ export type CombatEvent =
     }
   /** `actor` swung at (or, `ranged`, bolted) `target` and missed. */
   | { type: 'missed'; actor: EntityId; actorDef: string; target: EntityId; targetDef: string; ranged?: boolean; weapon?: string; names?: EventNames }
-  /**
-   * `actor` used a support power on its ally `target` (ETH-040): `mend` heals it (a `healed`
-   * event follows), `bolster` gives it a status (a `statusApplied` follows).
-   */
-  | {
-      type: 'aided';
-      actor: EntityId;
-      actorDef: string;
-      target: EntityId;
-      targetDef: string;
-      power: AidPower;
-      floor: FloorId;
-      pos: Pos;
-      names?: EventNames;
-    }
   /** `actor` threw one `item` (a flask, ETH-195) at the enemy `target`; the item's effects' events follow. */
   | {
       type: 'thrown';
@@ -207,6 +193,11 @@ export type CombatEvent =
    * a weapon blow the events of the blow follow, then the effects').
    */
   | { type: 'abilityUsed'; actor: EntityId; actorDef: string; ability: string; targets: EntityId[]; targetDef?: string; floor: FloorId; pos: Pos; names?: EventNames }
+  /**
+   * A monster's MP fell below the cost of its cheapest ability with `ability`, its last cast (ETH-228):
+   * "The Grave cantor's bone-knit falters: it is spent." It fires once per drop, and can fire again after MP has come back.
+   */
+  | { type: 'monsterSpent'; actor: EntityId; actorDef: string; ability: string; floor: FloorId; pos: Pos; names?: EventNames }
   /** `actor`'s triggered ability `ability` fired by itself (a kill, an ally about to fall: `other`, ETH-037). */
   | { type: 'abilityTriggered'; actor: EntityId; actorDef: string; ability: string; other?: EntityId; floor: FloorId; pos: Pos }
   /** A conditional bonus changed the amount of `ability`'s effect (ETH-218): `amount` points of `stat`, from the talent `source`. */
@@ -372,6 +363,7 @@ function combatTurnStart(ctx: TurnCtx): void {
 function combatTurnEnd(ctx: TurnCtx): void {
   const { state, actor, emit } = ctx;
   reapDead(state, actor.floor, emit);
+  if (state.entities[actor.id] !== undefined && actor.actor.faction === 'monster') regenMonsterMp(ctx);
   if (state.entities[actor.id] === undefined || actor.actor.faction !== 'party' || actor.actor.hp <= 0) return;
   noticeMonsters(state, actor, emit);
   noticeCorpses(state, actor);

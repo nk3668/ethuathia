@@ -21,6 +21,31 @@ export function tickCooldowns({ actor }: TurnCtx): void {
   if (Object.keys(cooldowns).length === 0) delete actor.actor.cooldowns;
 }
 
+/**
+ * A monster below its MP pool regains 1 MP every this many of its own turns, and only while no
+ * enemy is in sight (ETH-228, Nate 2026-12-08): in a standing fight it never recovers.
+ */
+export const MP_INTERVAL_MONSTER = 6;
+
+/** Turn end: a monster below full MP, with no enemy in sight, advances its clock and may regain 1 MP. Waiting does not speed it up. */
+export function regenMonsterMp({ state, actor }: TurnCtx): void {
+  const a = actor.actor;
+  if (a.faction !== 'monster' || a.hp <= 0) return;
+  const max = statValue(state, actor, 'mp');
+  if (a.mp >= max) {
+    delete a.mpClock;
+    return;
+  }
+  if (visibleEnemies(state, actor).length > 0) return;
+  let clock = (a.mpClock ?? 0) + 1;
+  if (clock >= MP_INTERVAL_MONSTER) {
+    a.mp += 1;
+    clock -= MP_INTERVAL_MONSTER;
+  }
+  if (a.mp >= max) delete a.mpClock;
+  else a.mpClock = clock;
+}
+
 /** Turn end: an adventurer below full MP advances its clock and may regain 1 MP. */
 export function regenMp({ state, actor, request }: TurnCtx): void {
   const a = actor.actor;

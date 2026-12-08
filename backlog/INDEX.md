@@ -223,7 +223,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-222](ui-shell/ETH-222-in-run-engagement-hud.md) | "In-run HUD & telemetry: run status pill, quick stance/retreat, auto-pause popover, log filters, live run stats & tactics audit" | ui-shell | M4 | P2 | done | M |
 | [ETH-223](ui-shell/ETH-223-in-run-combat-feel-awareness.md) | "In-run combat feel & awareness: canvas VFX, foes & zones strip, chronicle toast, party vitals/stats, and off-screen pips" | ui-shell | M4 | P2 | done | M |
 | [ETH-224](ui-shell/ETH-224-auto-pause-master-toggle.md) | "Master on/off switch for auto-pause" | ui-shell | M4 | P2 | done | S |
-| [ETH-228](bestiary/ETH-228-monster-abilities-engine.md) | Monster abilities on the ability engine, with MP and cooldowns so monster healing runs out | bestiary | M5 | P1 | idea | M |
+| [ETH-228](bestiary/ETH-228-monster-abilities-engine.md) | Monster abilities on the ability engine, with MP and cooldowns so monster healing runs out | bestiary | M5 | P1 | done | M |
 | [ETH-229](dungeon-gen/ETH-229-dungeon-strata.md) | Dungeon strata - themed bands of 3-4 floors, each ending in a mini-boss floor | dungeon-gen | M5 | P1 | idea | M |
 | [ETH-041](bestiary/ETH-041-named-uniques.md) | Named uniques and bosses | bestiary | M5 | P1 | idea | M |
 | [ETH-042](bestiary/ETH-042-monster-families-floor-themes.md) | Monster families and floor themes | bestiary | M5 | P1 | idea | M |
