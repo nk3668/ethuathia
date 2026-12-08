@@ -38,3 +38,4 @@ turns out cursed (`CLAUDE.md` §1 "Readable").
 - 2026-11-24: Created (Nate approved filing).
 - 2026-11-24: Moved from M2 to M5 in the backlog reorganization by theme.
 - 2026-12-08: Done. Added ITEM_STATE_INFO.mixedStacks, a "Hidden blessing" field (hover text) on potion and scroll Codex entries, and a stack sentence on the "Blessing unknown" note. Static text only; the secrecy test still passes. UI test in test/ui/codex.test.tsx.
+- 2026-12-08: Review fix. The mixedStacks text wrongly said identifying the kind splits a stack; only identifying the stack itself (Scroll of Identify, use, Wits on pickup) does. Reworded.
