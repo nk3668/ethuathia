@@ -36,6 +36,8 @@
 import { z } from 'zod';
 import type { Bundle } from '../../content';
 import type { Entity, RunState } from '../state';
+import { affixProblems, PROP_AFFIXES } from './affixes';
+import { artifactProblems, PROP_ARTIFACT } from './artifact';
 import { enchantmentProblems, PROP_BLESSING, PROP_ENCHANT, PROP_ENCHANTMENTS, PROP_IDENTIFIED, PROP_IDENTIFY_TRIED, PROP_KIT, PROP_MIX } from './enchant';
 import { itemDef } from './instance';
 import type { ItemInstance, ItemOrigin } from './instance';
@@ -61,10 +63,14 @@ export interface ItemPropertyCtx {
   readonly skipTraining?: boolean;
 }
 
-/** A name part from one property: before the base name or after it. */
+/**
+ * A name part from one property: before the base name or after it. `replace` (an artifact's own
+ * name, ETH-045) stands in for the whole name: when a visible part has one, nothing else is shown.
+ */
 export interface ItemNamePart {
   prefix?: string;
   suffix?: string;
+  replace?: string;
 }
 
 /** One property kind. `T` is the type of the field it owns. */
@@ -147,8 +153,10 @@ export const PROP_ORIGIN: ItemPropertyKind<ItemOrigin> = {
 
 /** The items domain's property kinds, in registry order (bundles, value, name parts follow it). */
 const ITEM_PROPERTY_LIST: readonly ItemPropertyKind[] = [
+  PROP_ARTIFACT as ItemPropertyKind,
   PROP_ENCHANT as ItemPropertyKind,
   PROP_BLESSING as ItemPropertyKind,
+  PROP_AFFIXES as ItemPropertyKind,
   PROP_ENCHANTMENTS as ItemPropertyKind,
   PROP_IDENTIFIED as ItemPropertyKind,
   PROP_IDENTIFY_TRIED as ItemPropertyKind,
@@ -249,7 +257,7 @@ export function propertyProblems(item: ItemInstance): string[] {
     const result = kind.schema.safeParse(value);
     if (!result.success) problems.push(`"${item.def}" has a bad ${field}: ${result.error.issues[0]?.message ?? 'invalid'}`);
   }
-  problems.push(...enchantmentProblems(item));
+  problems.push(...enchantmentProblems(item), ...affixProblems(item), ...artifactProblems(item));
   if (
     item.kit !== undefined &&
     itemDef(item).gear === undefined &&

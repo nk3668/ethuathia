@@ -124,6 +124,17 @@ describe('log text', () => {
     );
     expect(identified).toEqual(['Mira identifies Iron hatchet as ', { ref: 'item.iron_hatchet', label: '-1 cursed Iron hatchet' }, ' — it is cursed!']);
 
+    // An artifact is named only by its identification event; a cache says nothing about what lies in it (ETH-045).
+    const artifactEvent = { type: 'itemIdentified' as const, turn: 3, actor: 1, item: 'item.iron_hatchet', name: 'Emberbrand', was: 'Iron hatchet', method: 'equip' as const, artifact: 'artifact.emberbrand', floor: 'd1', pos: { x: 0, y: 0 } };
+    expect(ITEMS_LOG_TEXT.itemIdentified.text(artifactEvent, () => 'Mira')).toContainEqual({ ref: 'artifact.emberbrand', label: 'Emberbrand' });
+    const cacheText = JSON.stringify([
+      ITEMS_LOG_TEXT.cacheSighted.text({ type: 'cacheSighted', turn: 1, actor: 1, floor: 'd1', pos: { x: 0, y: 0 } }, () => 'Mira'),
+      ITEMS_LOG_TEXT.cacheOpened.text({ type: 'cacheOpened', turn: 1, actor: 1, floor: 'd1', pos: { x: 0, y: 0 } }, () => 'Mira'),
+    ]);
+    expect(cacheText).not.toMatch(/artifact\.|Emberbrand|affix\./);
+    const plainEquip = ITEMS_LOG_TEXT.equipped.text({ type: 'equipped', turn: 3, actor: 1, item: 'item.iron_hatchet', name: 'Iron hatchet', slot: 'mainHand', replaced: null, floor: 'd1', pos: { x: 0, y: 0 } } as never, () => 'Mira');
+    expect(JSON.stringify(plainEquip)).not.toMatch(/artifact\.|Emberbrand/);
+
     const salvaged = ITEMS_LOG_TEXT.itemSalvaged.text(
       { type: 'itemSalvaged', turn: 3, actor: 1, item: 'item.iron_cap', qty: 1, value: 20, floor: 'd1', pos: { x: 0, y: 0 } },
       () => 'Mira',

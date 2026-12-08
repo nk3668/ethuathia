@@ -541,6 +541,9 @@ describe('AI information-leak guards (ETH-131)', () => {
       { def: HATCHET, qty: 1, identified: false },
       { def: HATCHET, qty: 1, enchant: 3, blessing: 'blessed', enchantments: [{ id: ENCHANT_KEEN.id, level: 2 }], identified: false },
       { def: HATCHET, qty: 1, enchant: -2, blessing: 'cursed', identified: false },
+      // Affixes and an artifact (ETH-045) are hidden the same way.
+      { def: HATCHET, qty: 1, affixes: [{ id: 'affix.brutal', roll: 2 }, { id: 'affix.of_embers', roll: 1 }], identified: false },
+      { def: HATCHET, qty: 1, artifact: 'artifact.emberbrand', identified: false },
     ];
     const packWeaponDecisions = weaponVariants.map((variant) => {
       const { state: s, hero: h } = setup(29);

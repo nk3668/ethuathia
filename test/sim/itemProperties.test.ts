@@ -88,8 +88,10 @@ const ofType = <T extends SimEvent['type']>(events: SimEvent[], type: T) =>
 describe('the property registry', () => {
   it('lists built-in properties in order, then registered kinds, and refuses a taken field', () => {
     expect(ITEM_PROPERTIES.map((k) => k.id)).toEqual([
+      'prop.artifact',
       'prop.enchant',
       'prop.blessing',
+      'prop.affixes',
       'prop.enchantments',
       'prop.identified',
       'prop.identify_tried',
@@ -213,6 +215,8 @@ describe('the items.properties invariant', () => {
 
 describe('canonical property value invariant (ETH-131)', () => {
   const CANONICAL_REJECTED: Readonly<Record<string, readonly unknown[]>> = {
+    'prop.artifact': ['', 'emberbrand', 'item.iron_hatchet', false],
+    'prop.affixes': [[], {}, [{ id: '', roll: 0 }], [{ id: 'affix.brutal', roll: 0 }]],
     'prop.enchant': [0],
     'prop.blessing': ['uncursed', ''],
     'prop.enchantments': [[]],

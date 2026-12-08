@@ -341,7 +341,8 @@ export const ACT_REGROUP = defineRuleAction({
     if (lead === null || lead.id === actor.id) return null;
     // Only while there is ground to explore: once the floor is done everyone converges on the
     // stairs anyway, and chasing a lead who is walking there would only get in its way.
-    if (RULE_ACTIONS.get('act.explore').resolve(ctx, undefined) === null) return null;
+    const exploring = RULE_ACTIONS.get('act.explore').resolve(ctx, undefined);
+    if (exploring === null || !('request' in exploring)) return null;
     const paths = aiPathGrid(ctx);
     const map = buildGoalMap(paths, [lead.pos]);
     const cost = map.get(actor.pos.x, actor.pos.y);

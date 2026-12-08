@@ -1116,6 +1116,14 @@ per-instance item data adds an `ItemPropertyKind`, not its own edits to `gearBun
     (drives numeric `+N`/`-N` per gear category or `GearType`: `enchant.honed`, `enchant.reinforced`,
     `enchant.attuned`) and `kind: 'special'` (named/effect enchantments with full `Bundle`s:
     `enchant.keen`, `enchant.venomous`, `enchant.vampiric`, `enchant.nimble`, `enchant.warding`).
+  - Affixes and artifacts (ETH-045): `AFFIXES` (`affix.*`, prefix or suffix words, a one-point bundle scaled by a
+    tiered roll) and `ARTIFACTS` (`artifact.*`, a named fixed item on a base def) are content kinds; instances carry
+    `prop.affixes` (`affixes?: { id, roll }[]`) and `prop.artifact` (`artifact?: id`), both hidden until identified.
+    `ItemNamePart.replace` lets an artifact name stand alone. Affixes roll from their own stream
+    (`items/affix/<floor>/<n>`, `gen.loot` param `affixChance`) and never overlap another source's stat. An artifact
+    lies in a guarded cache (`gen.caches`, `feature.cache`, stream `items/cache/<floor>`; which floor is a pure
+    function of the seed, `artifactFloor`); picking it up opens the cache. *Cautious* and *Delve* skirt a seen cache
+    room (`avoidCache`, `ai/cacheAvoid.ts`); equip ties go to the higher identified worth (`gearBeats`).
   - Built-in `ITEM_PROPERTY_LIST` order: `prop.enchant` (`enchant?: number`), `prop.blessing`
     (`blessing?: 'blessed' | 'cursed'`), `prop.enchantments` (`enchantments?: { id, level }[]`),
     `prop.identified` (`identified?: boolean`, absent = known), `prop.identify_tried` (`identifyTried?: true`,

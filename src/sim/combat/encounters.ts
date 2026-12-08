@@ -171,7 +171,7 @@ function targetOccupiedRoomCount(danger: number, eligibleCount: number, budgetMu
   return Math.min(eligibleCount, base);
 }
 
-function populateRoomSquad(
+export function populateRoomSquad(
   draft: FloorDraft,
   occ: OccupancyTracker,
   room: Rect,

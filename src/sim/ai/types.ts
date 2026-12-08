@@ -256,6 +256,11 @@ export interface Resolved {
   goal?: Pos;
   /** Optional note explaining a closer/alternative option skipped while taking this action (ETH-094). */
   skipped?: string;
+  /**
+   * A tactic option (a stance) this decision is credited to, though a baseline rule took it (ETH-045):
+   * the trace names the option and its hit count goes up, as for a row built from it.
+   */
+  option?: string;
 }
 
 /**

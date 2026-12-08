@@ -11,6 +11,7 @@ export type { AttributeGrowth, ClassDef, GrowthRoll } from './classes';
 export {
   CORPSE_DECAY_TURNS,
   defineFeature,
+  FEATURE_CACHE,
   FEATURE_CORPSE,
   FEATURE_DOOR,
   FEATURE_FOUNTAIN,
@@ -41,6 +42,8 @@ export * from './issued';
 export * from './items';
 export * from './proficiency';
 export * from './enchantments';
+export * from './affixes';
+export * from './artifacts';
 export * from './objectives';
 export * from './contracts';
 export * from './buildingQuests';

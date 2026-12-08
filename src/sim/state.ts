@@ -6,7 +6,7 @@
  * Content (classes, monsters, features) is referenced by id only, never copied in.
  */
 import type { GridBuffer, Pos, RngState } from '../core';
-import { FEATURE_DOOR, FEATURE_FOUNTAIN, FEATURE_STAIRS_DOWN, FEATURE_STAIRS_UP, TERRAIN_FLOOR, TERRAIN_WALL } from '../content';
+import { FEATURE_CACHE, FEATURE_DOOR, FEATURE_FOUNTAIN, FEATURE_STAIRS_DOWN, FEATURE_STAIRS_UP, TERRAIN_FLOOR, TERRAIN_WALL } from '../content';
 import type { AdventurerPicks } from '../content';
 import type { ActionRequest } from './actions';
 import type { AiPart } from './ai/types';
@@ -62,6 +62,7 @@ export const DEFS = {
   stairsUp: FEATURE_STAIRS_UP.id,
   stairsDown: FEATURE_STAIRS_DOWN.id,
   fountain: FEATURE_FOUNTAIN.id,
+  cache: FEATURE_CACHE.id,
 } as const;
 
 // ---------------------------------------------------------------------------------------------
@@ -238,14 +239,16 @@ export interface AdventurerPart {
 }
 
 /**
- * Something built into a tile: a door, stairs or a fountain, later altars and graves. A
+ * Something built into a tile: a door, stairs, a fountain or a guarded cache (ETH-045; `room` is the
+ * chamber its guards hold, `open` once its artifact is taken), later altars and graves. A
  * fountain's `draughts` are the draught ids (`draught.*`) it still holds, drunk from the front;
  * empty means it has run dry. They are rolled when the floor is built (ETH-072).
  */
 export type FeaturePart =
   | { kind: 'door'; open: boolean }
   | { kind: 'stairs'; dir: 'up' | 'down' }
-  | { kind: 'fountain'; draughts: string[] };
+  | { kind: 'fountain'; draughts: string[] }
+  | { kind: 'cache'; open: boolean; room: { x: number; y: number; w: number; h: number } };
 
 /**
  * One entity type with optional parts, not a full entity-component system. Systems are
