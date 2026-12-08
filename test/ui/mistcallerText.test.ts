@@ -1,6 +1,6 @@
 /**
  * ETH-204: Codex and Prepare text for the Mistcaller's talent trees, abilities, class role, and
- * engine additions (`turnsStatuses`, `addZoneEffects`, `radius: 'sight'`, `statusMod.bySelf`,
+ * engine additions (`turnsStatuses`, `addZoneEffects`, `radius: 'sight'`,
  * `statusWouldLand.status`). Every Mistcaller talent states its numbers and every grant has words.
  */
 import { describe, expect, it } from 'vitest';

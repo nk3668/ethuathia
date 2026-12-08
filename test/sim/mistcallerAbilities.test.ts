@@ -31,7 +31,6 @@ import { scaledEffect } from '../../src/sim/abilities/numbers';
 import { resolveAbility } from '../../src/sim/abilities/state';
 import { zonesOnFloor } from '../../src/sim/combat/zones';
 import { statValue } from '../../src/sim/stats/getStat';
-import { absorbShield } from '../../src/sim/stats/statuses';
 
 const WIDTH = 40;
 const wall = '#'.repeat(WIDTH);
@@ -208,6 +207,12 @@ describe('Pyre tree abilities & upgrades (ETH-204)', () => {
     mis.actor.cooldowns = {};
     runCast(state, mis, ABILITIES.get(ABILITY_MISTCALLER_KINDLE.id), target, emit);
     expect(statusOf(target, 'status.burning')).toMatchObject({ remaining: 4, potency: 2.5 });
+    // Burning is 2 a turn at potency 1, so Stoked rank 3 ticks for 5.
+    let tick: SimEvent | undefined;
+    for (let i = 0; i < 40 && tick === undefined; i++) {
+      tick = step(state, [], { decide: () => ({ id: 'wait' }) }).find((e) => e.type === 'damaged' && e.actor === target.id && e.source === 'status.burning');
+    }
+    expect(tick).toMatchObject({ amount: 5 });
     expect(options(state, mis, ABILITY_MISTCALLER_KINDLE.id)).toHaveLength(0);
 
     // Against Burning foe, Fuel the Blaze adds +3 damage to Ember Bolt (10..12 total) and emits bonusApplied.
@@ -293,7 +298,7 @@ describe('Undertow tree abilities & upgrades (ETH-204)', () => {
     expect(options(state, mis, ABILITY_MISTCALLER_GRASPING_TIDE.id)).toHaveLength(0);
   });
 
-  it('Water Shield + Bracing Cold + Stillwater + Shield of Ice grants +1 armor only while Mistcaller Ward holds', () => {
+  it('Water Shield + Bracing Cold + Stillwater + Shield of Ice also leaves the ally Fortified', () => {
     const { state, mis, allies, emit } = scene(6, 3);
     const [ally, other] = allies as [AiActor, AiActor];
     hold(mis, { water_shield: 1, bracing_cold: 2, stillwater: 3, shield_of_ice: 1 });
@@ -306,19 +311,17 @@ describe('Undertow tree abilities & upgrades (ETH-204)', () => {
 
     const baseArmor = statValue(state, ally, 'armor');
     runCast(state, mis, ABILITIES.get(ABILITY_MISTCALLER_WATER_SHIELD.id), ally, emit);
-    // Ward: 4 + floor(13/3) + 4 = 12 shield; Shield of Ice adds +1 armor while this Ward holds.
+    // Ward: 4 + floor(13/3) + 4 = 12 shield; Shield of Ice leaves the ally Fortified (+1 armor) for the Ward's 8 turns.
     expect(statusOf(ally, 'status.warded')).toMatchObject({ remaining: 8, shield: 12 });
+    expect(statusOf(ally, 'status.fortified')).toMatchObject({ remaining: 8 });
     expect(statValue(state, ally, 'armor')).toBe(baseArmor + 1);
 
-    // Breaking the Ward removes the +1 armor immediately.
-    expect(absorbShield(ally, 12, emit, 'monster.bone_gnawer')).toBe(12);
-    expect(statusOf(ally, 'status.warded')).toBeUndefined();
-    expect(statValue(state, ally, 'armor')).toBe(baseArmor);
-
-    // A Ward applied by another party member does NOT gain Mistcaller's Shield of Ice armor.
-    const otherBaseArmor = statValue(state, other, 'armor');
-    other.stats?.statuses.push({ status: 'status.warded', remaining: 5, potency: 1, shield: 5, by: { id: other.id, def: other.def } });
-    expect(statValue(state, other, 'armor')).toBe(otherBaseArmor);
+    // Without the node, the same cast leaves no Fortified.
+    const s2 = scene(6, 3);
+    hold(s2.mis, { water_shield: 1 });
+    runCast(s2.state, s2.mis, ABILITIES.get(ABILITY_MISTCALLER_WATER_SHIELD.id), s2.allies[0] as AiActor, s2.emit);
+    expect(statusOf(s2.allies[0] as AiActor, 'status.fortified')).toBeUndefined();
+    expect(statusOf(other, 'status.fortified')).toBeUndefined();
   });
 
   it('Chill Mist + Spreading Mist (with mpLeft reserve) and Riptide push back and chill crowds', () => {

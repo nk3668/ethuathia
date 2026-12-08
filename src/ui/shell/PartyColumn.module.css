@@ -33,6 +33,37 @@
   border-style: dashed;
 }
 
+.card[data-low-hp]:not([data-dead]),
+.compact[data-low-hp]:not([data-dead]) {
+  border-style: dashed;
+  border-color: var(--danger);
+}
+
+.headerMeta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex-shrink: 0;
+}
+
+.lowHp {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--space-1);
+  border: var(--border-width) dashed var(--danger);
+  border-radius: var(--radius-control);
+  color: var(--danger);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+}
+
+.lowHpCompact {
+  color: var(--danger);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-heading);
+}
+
 .header {
   display: flex;
   align-items: center;
@@ -185,7 +216,15 @@
   padding: var(--space-1) var(--space-2);
 }
 
+.compactHp {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
 .compactBar {
+  flex: 1 1 auto;
   min-width: 0;
 }
 
@@ -262,4 +301,11 @@
 .packAction {
   padding: 0 var(--space-1);
   font-size: var(--font-size-label);
+}
+
+.packActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
 }

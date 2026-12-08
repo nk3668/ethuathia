@@ -3,7 +3,7 @@ import { GOLD_PER_TROPHY, rankNumeral } from '../../content';
 import { formatNumber } from '../../core';
 import { goldConversionText, itemSaleText, multiplierText, OMEN_MULTIPLIER_TEXT, TROPHIES_KILLS_TEXT, TROPHIES_OMEN_TEXT } from '../../meta';
 import { RENOWN, TROPHIES } from '../../sim';
-import type { GoldConversionRecord, ItemSaleRecord, RunOutcome, RunReport } from '../../sim';
+import type { GoldConversionRecord, ItemSaleRecord, RunOutcome, RunReport, SuppliesSettlementRecord } from '../../sim';
 import { Button, Tooltip } from '../kit';
 import { useProfileStore } from '../stores/profileStore';
 import { AUTO_RESTART_MS, useRunStore } from '../stores/runStore';
@@ -30,6 +30,7 @@ import {
   renownBreakdown,
   reportFromRecord,
   salvageOf,
+  suppliesOf,
   talentBuildText,
   tierOpenText,
   unlockLines,
@@ -87,6 +88,7 @@ function SummaryDialog({ report, run }: { report: RunReport; run?: number }) {
   const goldInfo = goldConversionOf(report);
   const itemInfo = itemSaleOf(report);
   const salvageInfo = salvageOf(report);
+  const suppliesInfo = suppliesOf(report);
   const omenInfo = omensOf(report);
   const renownSources =
     renown === null
@@ -278,6 +280,15 @@ function SummaryDialog({ report, run }: { report: RunReport; run?: number }) {
               </span>
             </p>
           )}
+          {suppliesInfo !== null && (
+            <p className={styles.goldLine} data-testid="summary-supplies">
+              <Tooltip content="Unused packed supplies return to the pantry on victory or retreat. Dungeon finds bank up to pantry capacity; overflow sells for Trophies. Supplies carried by fallen adventurers or lost in a wipe do not return.">
+                Supplies
+              </Tooltip>
+              {': '}
+              <span>{formatSuppliesSummary(suppliesInfo)}</span>
+            </p>
+          )}
           {showRenownBreakdown && renown !== null && (
             <div className={styles.renownBreakdown}>
               <div className={styles.breakdownHead}>
@@ -342,6 +353,25 @@ function SummaryDialog({ report, run }: { report: RunReport; run?: number }) {
       </div>
     </div>
   );
+}
+
+/** Formats a `SuppliesSettlementRecord` into a concise summary line (ETH-173). */
+function formatSuppliesSummary(supplies: SuppliesSettlementRecord): string {
+  const formatBucket = (counts: Readonly<Record<string, number>>) =>
+    Object.entries(counts)
+      .filter(([, qty]) => qty > 0)
+      .map(([id, qty]) => `${formatNumber(qty)} ${contentName(id)}`)
+      .join(', ');
+  const parts: string[] = [];
+  const ret = formatBucket(supplies.returned);
+  if (ret !== '') parts.push(`${ret} returned`);
+  const bank = formatBucket(supplies.banked);
+  if (bank !== '') parts.push(`${bank} banked`);
+  const sold = formatBucket(supplies.sold);
+  if (sold !== '') parts.push(`${sold} overflow sold`);
+  const lost = formatBucket(supplies.lost);
+  if (lost !== '') parts.push(`${lost} lost`);
+  return parts.join(' · ');
 }
 
 /** Tooltip body explaining the depth-weighted Renown formula (ETH-085). */

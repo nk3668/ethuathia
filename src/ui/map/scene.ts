@@ -20,6 +20,29 @@ export const Overlay = { None: 0, Hover: 1, Selected: 2, Focus: 4, Possessed: 8,
 /** Ground-zone disposition flags per tile on `Scene.zones` (`ETH-209`). */
 export const ZoneMark = { None: 0, Helpful: 1, Harmful: 2, Foes: 4 } as const;
 
+/** Targeting overlay bitflags per tile on `Scene.targetMask` (`ETH-206`). */
+export const TargetMark = {
+  None: 0,
+  InRange: 1,
+  ValidTarget: 2,
+  AreaHelpful: 4,
+  AreaHarmful: 8,
+  AreaMixed: 16,
+  Affected: 32,
+  CursorValid: 64,
+  CursorInvalid: 128,
+} as const;
+
+export interface SceneTargeting {
+  readonly inRange: readonly Pos[];
+  readonly validTargets: readonly Pos[];
+  readonly areaTiles: readonly Pos[];
+  readonly areaTone: 'helpful' | 'harmful' | 'mixed';
+  readonly affected: readonly Pos[];
+  readonly cursor: Pos;
+  readonly cursorValid: boolean;
+}
+
 const FOG_BITS = 2;
 const OVERLAY_BITS = 5;
 const GLYPH_SHIFT = FOG_BITS + OVERLAY_BITS;
@@ -73,6 +96,8 @@ export interface Scene {
   codes: Int32Array;
   /** Ground-zone bit flags per tile (`ZoneMark`), omitted when no zones are visible. */
   zones?: Uint8Array;
+  /** Targeting overlay bit flags per tile (`TargetMark`), omitted when not targeting. */
+  targetMask?: Uint8Array;
 }
 
 export interface SceneOptions {
@@ -84,6 +109,8 @@ export interface SceneOptions {
   focus?: Pos | null;
   /** Tiles on the shown floor currently flashing from a hit (ETH-019). */
   flashes?: readonly Pos[];
+  /** Active possessed targeting overlay (ETH-206). */
+  targeting?: SceneTargeting | null;
 }
 
 /** 1-based party slot of each party member, by entity id. */
@@ -155,12 +182,42 @@ export function buildScene(snap: Snapshot, options: SceneOptions, glyphs: GlyphT
     }
   }
 
+  let targetMask: Uint8Array | undefined;
+  const targeting = options.targeting;
+  if (targeting !== undefined && targeting !== null) {
+    const mask = new Uint8Array(size);
+    const setFlag = (p: Pos, flag: number) => {
+      if (!inside(p)) return;
+      const i = p.y * width + p.x;
+      mask[i] = (mask[i] as number) | flag;
+    };
+    for (const p of targeting.inRange) setFlag(p, TargetMark.InRange);
+    for (const p of targeting.validTargets) setFlag(p, TargetMark.ValidTarget);
+    const areaFlag =
+      targeting.areaTone === 'helpful'
+        ? TargetMark.AreaHelpful
+        : targeting.areaTone === 'mixed'
+          ? TargetMark.AreaMixed
+          : TargetMark.AreaHarmful;
+    for (const p of targeting.areaTiles) setFlag(p, areaFlag);
+    for (const p of targeting.affected) setFlag(p, TargetMark.Affected);
+    setFlag(targeting.cursor, targeting.cursorValid ? TargetMark.CursorValid : TargetMark.CursorInvalid);
+    targetMask = mask;
+  }
+
   const codes = new Int32Array(size);
   for (let i = 0; i < size; i++) {
     const fog: Fog = terrain[i] === 0 ? Fog.Unknown : visible[i] === 1 ? Fog.Visible : Fog.Remembered;
     codes[i] = encodeCell(fog === Fog.Unknown ? 0 : (glyph[i] as number), fog, overlay[i] as number);
   }
-  return zones === undefined ? { floor: snap.floor.id, width, height, codes } : { floor: snap.floor.id, width, height, codes, zones };
+  return {
+    floor: snap.floor.id,
+    width,
+    height,
+    codes,
+    ...(zones === undefined ? {} : { zones }),
+    ...(targetMask === undefined ? {} : { targetMask }),
+  };
 }
 
 /**
@@ -174,8 +231,10 @@ export function changedTiles(prev: Scene | null, next: Scene): number[] | null {
   const b = next.codes;
   const za = prev.zones;
   const zb = next.zones;
+  const ta = prev.targetMask;
+  const tb = next.targetMask;
   for (let i = 0; i < b.length; i++) {
-    if (a[i] !== b[i] || (za?.[i] ?? 0) !== (zb?.[i] ?? 0)) changed.push(i);
+    if (a[i] !== b[i] || (za?.[i] ?? 0) !== (zb?.[i] ?? 0) || (ta?.[i] ?? 0) !== (tb?.[i] ?? 0)) changed.push(i);
   }
   return changed;
 }

@@ -74,7 +74,7 @@ export function scaledEffect(state: RunState, caster: ActorEntity, entry: Abilit
     const baseAmt = into === 'amount' ? scaledInto : effect.amount;
     out.amount = Math.max(1, Math.round((baseAmt + amtAdd) * (1 + amtPct / 100)));
   }
-  if ('turns' in effect) {
+  if ('turns' in effect && effect.turns !== undefined) {
     const baseTurns = into === 'turns' ? scaledInto : effect.turns;
     const extraTurns = effect.kind === 'applyStatus' ? turnsForStatus(effect.status) : turnsAdd;
     out.turns = Math.max(1, baseTurns + extraTurns);

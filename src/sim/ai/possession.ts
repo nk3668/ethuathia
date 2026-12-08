@@ -10,13 +10,18 @@
  * AI could not.
  */
 import type { Pos } from '../../core';
+import { ABILITIES, ITEMS, weaponRange } from '../../content';
 import { ACTIONS } from '../actions';
 import type { ActionId, ActionRequest } from '../actions';
 import type { CommandRecord } from '../commands';
 import { bumpTarget } from '../coreActions';
 import type { Emit } from '../events';
 import { registerInvariant } from '../invariants';
+import { equippedIn } from '../items/equipment';
+import { inventoryOf } from '../items/inventory';
+import { itemName } from '../items/name';
 import type { ActorEntity, Entity, EntityId, RunState } from '../state';
+import { nameOf } from './navigate';
 import type { AiPart, RuleRef } from './types';
 
 /** Take direct control of a party member. Anyone else possessed is released first. */
@@ -154,6 +159,37 @@ export function describePlayerAction(state: RunState, actor: ActorEntity, reques
       return `take the stairs ${request.dir}`;
     case 'consumeCorpse':
       return 'consume a corpse';
+    case 'cast': {
+      const def = ABILITIES.has(request.ability) ? ABILITIES.get(request.ability) : undefined;
+      const verb = (def?.mp ?? 0) > 0 ? 'cast' : 'use';
+      const label = def?.name ?? request.ability;
+      if (request.target !== undefined) {
+        const target = state.entities[request.target];
+        const targetText = target === undefined ? `entity ${request.target}` : nameOf(target);
+        return `${verb} ${label} on ${targetText}`;
+      }
+      if (request.pos !== undefined) {
+        return `${verb} ${label} at (${request.pos.x}, ${request.pos.y})`;
+      }
+      return `${verb} ${label}`;
+    }
+    case 'throw': {
+      const entry = inventoryOf(actor)[request.index];
+      const itemText = entry === undefined ? 'an item' : itemName(state, entry, actor);
+      const target = state.entities[request.target];
+      const targetText = target === undefined ? `entity ${request.target}` : nameOf(target);
+      return `throw ${itemText} at ${targetText}`;
+    }
+    case 'shoot': {
+      const main = equippedIn(actor, 'mainHand');
+      const weaponText =
+        main !== null && ITEMS.has(main.def) && weaponRange(ITEMS.get(main.def)) !== undefined
+          ? itemName(state, main, actor)
+          : 'a ranged weapon';
+      const target = state.entities[request.target];
+      const targetText = target === undefined ? `entity ${request.target}` : nameOf(target);
+      return `shoot ${targetText} with ${weaponText}`;
+    }
     default:
       return Object.hasOwn(ACTIONS, request.id) ? ACTIONS[request.id as ActionId].name.toLowerCase() : request.id;
   }

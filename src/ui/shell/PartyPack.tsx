@@ -1,6 +1,8 @@
-import { EQUIP_SLOT_INFO, gearSlots, isTwoHanded, ITEM_CATEGORY_INFO, ITEMS, weaponRange } from '../../content';
+import { EQUIP_SLOT_INFO, gearSlots, isTwoHanded, ITEM_CATEGORY_INFO, ITEMS, THROW_RANGE, weaponRange } from '../../content';
 import type { ActionRequest, EntityId, InventoryView, WornView } from '../../sim';
 import { Explain } from '../codex/Explain';
+import { triggerShoot, triggerThrow } from '../input/actions';
+import { keyHint } from '../input/keymap';
 import { runKeyAction } from '../input/useKeymap';
 import { Button, Tooltip } from '../kit';
 import { useSimStore } from '../stores/simStore';
@@ -99,10 +101,13 @@ export function Pack({ id, possessed }: { id: EntityId; possessed: boolean }) {
     const pack = items?.members[id];
     return pack === undefined ? '' : JSON.stringify({ gold: items?.gold ?? 0, ...pack });
   });
+  const rangeBonus = useSimStore((s) => s.snapshot?.domains.stats.members[id]?.stats.range?.value ?? 0);
   if (key === '') return null;
   const pack = JSON.parse(key) as InventoryView & { gold: number };
   const over = pack.weight > pack.carry;
   const twoHander = pack.equipped.find((w) => w.slot === 'mainHand' && ITEMS.has(w.def) && isTwoHanded(ITEMS.get(w.def)) && !pack.equipped.some((o) => o.slot === 'offHand'));
+  const shootKey = keyHint({ type: 'startShoot' });
+  const throwKey = keyHint({ type: 'startThrow' });
   return (
     <section className={styles.pack} aria-label="Pack">
       <p className={styles.packHeader}>
@@ -121,28 +126,41 @@ export function Pack({ id, possessed }: { id: EntityId; possessed: boolean }) {
       </p>
       {pack.equipped.length > 0 && (
         <ul className={styles.packList} aria-label="Worn">
-          {pack.equipped.map((worn) => (
-            <li key={worn.slot} className={styles.packRow}>
-              <span>
-                <span className={styles.packSlot}>{EQUIP_SLOT_INFO[worn.slot].label}: </span>
-                <Explain id={worn.def} name={worn.name} note={itemNote(worn.stateNote, worn.scaling, worn.locked, worn.training)} />
-                {handsTag(worn.def) !== '' && <span className={styles.packSlot}>{handsTag(worn.def)}</span>}
-                {worn.locked !== undefined && <span className={styles.packSlot}> (slot locked: cursed)</span>}
-              </span>
-              {possessed && (
-                <PackAction
-                  label={worn.cursed === true ? 'Cursed' : 'Take off'}
-                  disabledReason={
-                    worn.cursed === true
-                      ? (worn.locked ?? `${worn.name} is cursed and cannot be removed until uncursed.`)
-                      : undefined
-                  }
-                  hint={`Take off ${worn.name} and put it in the pack. Spends the turn.`}
-                  onClick={() => act({ id: 'unequip', slot: worn.slot })}
-                />
-              )}
-            </li>
-          ))}
+          {pack.equipped.map((worn) => {
+            const baseRanged = worn.slot === 'mainHand' && ITEMS.has(worn.def) ? weaponRange(ITEMS.get(worn.def)) : undefined;
+            const effectiveRange = baseRanged === undefined ? undefined : Math.max(1, baseRanged + rangeBonus);
+            return (
+              <li key={worn.slot} className={styles.packRow}>
+                <span>
+                  <span className={styles.packSlot}>{EQUIP_SLOT_INFO[worn.slot].label}: </span>
+                  <Explain id={worn.def} name={worn.name} note={itemNote(worn.stateNote, worn.scaling, worn.locked, worn.training)} />
+                  {handsTag(worn.def) !== '' && <span className={styles.packSlot}>{handsTag(worn.def)}</span>}
+                  {worn.locked !== undefined && <span className={styles.packSlot}> (slot locked: cursed)</span>}
+                </span>
+                {possessed && (
+                  <span className={styles.packActions}>
+                    {effectiveRange !== undefined && (
+                      <PackAction
+                        label="Shoot"
+                        hint={`Aim and shoot ${worn.name} at an enemy in sight (${effectiveRange} tiles${shootKey.hint === '' ? '' : `, ${shootKey.hint}`}). Spends the turn.`}
+                        onClick={() => triggerShoot()}
+                      />
+                    )}
+                    <PackAction
+                      label={worn.cursed === true ? 'Cursed' : 'Take off'}
+                      disabledReason={
+                        worn.cursed === true
+                          ? (worn.locked ?? `${worn.name} is cursed and cannot be removed until uncursed.`)
+                          : undefined
+                      }
+                      hint={`Take off ${worn.name} and put it in the pack. Spends the turn.`}
+                      onClick={() => act({ id: 'unequip', slot: worn.slot })}
+                    />
+                  </span>
+                )}
+              </li>
+            );
+          })}
           {twoHander !== undefined && (
             <li className={styles.packRow}>
               <span>
@@ -180,6 +198,13 @@ export function Pack({ id, possessed }: { id: EntityId; possessed: boolean }) {
                     disabledReason={item.unusableReason}
                     hint={`Use one ${item.name}. Spends the turn.`}
                     onClick={() => act({ id: 'use', index: i })}
+                  />
+                )}
+                {possessed && item.throwable === true && (
+                  <PackAction
+                    label="Throw"
+                    hint={`Aim and throw one ${item.name} at an enemy up to ${THROW_RANGE} tiles away (${throwKey.hint || 'Key: T'}). Spends the turn.`}
+                    onClick={() => triggerThrow(i)}
                   />
                 )}
               </li>

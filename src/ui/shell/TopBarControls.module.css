@@ -1,0 +1,146 @@
+.stanceWrap {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.stanceLabel {
+  color: var(--text-muted);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+}
+
+.stanceSelect {
+  height: var(--control-height);
+  max-width: 132px;
+  padding: 0 var(--space-2);
+  background: var(--bg-raised);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-control);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--font-size-label);
+  cursor: pointer;
+}
+
+.stanceSelect:hover {
+  border-color: var(--border-strong);
+}
+
+@media (max-width: 999px) {
+  .stanceSelect {
+    max-width: 86px;
+    padding: 0 var(--space-1);
+  }
+}
+
+.retreatButton {
+  padding: 0 var(--space-2);
+  white-space: nowrap;
+  font-size: var(--font-size-label);
+}
+
+.retreatButton.retreatArmed {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: var(--bg-app);
+}
+
+.retreatButton.retreatArmed:hover:not(:disabled) {
+  background: var(--danger);
+  border-color: var(--text);
+}
+
+.autoPauseWrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.autoButton {
+  padding: 0 var(--space-2);
+  white-space: nowrap;
+  font-size: var(--font-size-label);
+}
+
+.bellIcon {
+  flex: none;
+}
+
+.countBadge {
+  font-variant-numeric: tabular-nums;
+}
+
+.popover {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  right: 0;
+  z-index: 40;
+  width: 260px;
+  padding: var(--space-2) var(--space-3);
+  background: var(--bg-raised);
+  border: var(--border-width) solid var(--border-strong);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-overlay);
+}
+
+.popoverHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.popoverTitle {
+  color: var(--text-muted);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  letter-spacing: var(--letter-spacing-label);
+  text-transform: uppercase;
+  font-weight: var(--font-weight-medium);
+}
+
+.clearButton {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: var(--font-size-label);
+  cursor: pointer;
+}
+
+.clearButton:hover {
+  text-decoration: underline;
+}
+
+.checkList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.checkItem {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  color: var(--text);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  cursor: pointer;
+}
+
+.checkItem input {
+  margin-top: 1px;
+  accent-color: var(--accent);
+}
+
+.empty {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--font-size-label);
+}

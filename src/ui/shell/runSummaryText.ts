@@ -24,7 +24,7 @@ import {
   turnsRenown,
   WIPE_LOSS_SHARE,
 } from '../../sim';
-import type { ChronicleEntry, ContractRecord, FallenRecord, FloorRenown, GoldConversionRecord, ItemSaleRecord, OmensRecord, PartyMemberRecord, RewardAmounts, RunEnd, RunOutcome, RunReport, SalvageTrackerState } from '../../sim';
+import type { ChronicleEntry, ContractRecord, FallenRecord, FloorRenown, GoldConversionRecord, ItemSaleRecord, OmensRecord, PartyMemberRecord, RewardAmounts, RunEnd, RunOutcome, RunReport, SalvageTrackerState, SuppliesSettlementRecord } from '../../sim';
 
 /** Each outcome's heading and icon, so it never rests on color alone. */
 export const OUTCOME_LOOK: Readonly<Record<RunOutcome, { title: string; icon: string }>> = {
@@ -140,6 +140,32 @@ export function salvageOf(report: RunReport): SalvageSummary | null {
     return null;
   }
   return { items, value, trophies: itemValueToTrophies(value, VALUE_PER_TROPHY), rate: VALUE_PER_TROPHY };
+}
+
+function validSupplyMap(raw: unknown): Record<string, number> | null {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
+  const out: Record<string, number> = {};
+  for (const [key, val] of Object.entries(raw)) {
+    if (typeof val !== 'number' || !Number.isInteger(val) || val < 0) return null;
+    if (val > 0) out[key] = val;
+  }
+  return out;
+}
+
+/** Town supplies settlement (`extras['run.supplies']`, ETH-173), or `null` when absent, malformed or empty. */
+export function suppliesOf(report: RunReport): SuppliesSettlementRecord | null {
+  const raw = report.result.extras['run.supplies'];
+  if (typeof raw !== 'object' || raw === null) return null;
+  const { returned, banked, sold, lost } = raw as Partial<SuppliesSettlementRecord>;
+  const r = validSupplyMap(returned);
+  const b = validSupplyMap(banked);
+  const s = validSupplyMap(sold);
+  const l = validSupplyMap(lost);
+  if (r === null || b === null || s === null || l === null) return null;
+  if (Object.keys(r).length === 0 && Object.keys(b).length === 0 && Object.keys(s).length === 0 && Object.keys(l).length === 0) {
+    return null;
+  }
+  return { returned: r, banked: b, sold: s, lost: l };
 }
 
 /** The wipe loss as a whole percentage: "25%". */
@@ -342,6 +368,16 @@ export function reportFromRecord(record: RunRecord): RunReport {
         ...(record.items !== undefined ? { 'run.items': { ...record.items } } : {}),
         ...(record.salvage !== undefined ? { [SALVAGE_TRACKER_ID]: { items: record.salvage.items, value: record.salvage.value } } : {}),
         ...(record.omens !== undefined ? { 'run.omens': { omens: record.omens.omens.map((o) => ({ ...o })), multiplier: record.omens.multiplier } } : {}),
+        ...(record.supplies !== undefined
+          ? {
+              'run.supplies': {
+                returned: { ...record.supplies.returned },
+                banked: { ...record.supplies.banked },
+                sold: { ...record.supplies.sold },
+                lost: { ...record.supplies.lost },
+              },
+            }
+          : {}),
         'track.deaths': { fallen },
         'track.codex': Object.fromEntries(record.met.map((id) => [id, []])),
         // Party members in the kept moments are numbered by party place, like `party` above.

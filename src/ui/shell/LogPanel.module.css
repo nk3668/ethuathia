@@ -2,9 +2,32 @@
   min-height: 0;
 }
 
+.log > header,
+.log > header > :last-child {
+  flex-wrap: wrap;
+}
+
 .filters {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-1);
+}
+
+.actorSelect {
+  height: var(--control-height);
+  max-width: 120px;
+  padding: 0 var(--space-2);
+  background: var(--bg-raised);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-control);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--font-size-label);
+  cursor: pointer;
+}
+
+.actorSelect:hover {
+  border-color: var(--border-strong);
 }
 
 .notice {
@@ -38,9 +61,19 @@
 
 /* The panel body: fill the strip and let the list scroll. */
 .log > :last-child {
+  position: relative;
   flex: 1;
   padding-top: var(--space-2);
   padding-bottom: var(--space-2);
+}
+
+.jumpButton {
+  position: absolute;
+  right: var(--space-3);
+  bottom: var(--space-2);
+  z-index: 5;
+  font-size: var(--font-size-label);
+  box-shadow: var(--shadow-overlay);
 }
 
 .empty {

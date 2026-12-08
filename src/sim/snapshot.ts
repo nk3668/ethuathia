@@ -6,7 +6,8 @@
  * fresh copy, so it shares no object with the `RunState` it came from and later steps never
  * change it. It is plain data, so a worker host can post it as it is.
  */
-import { abilitiesOf, cooldownLeft, resolveAbility } from './abilities/state';
+import { castBlocker } from './abilities/cast';
+import { abilitiesOf, cooldownLeft, resolveAbility, usedOnThisFloor } from './abilities/state';
 import { clonePlain } from '../core';
 import type { Pos } from '../core';
 import { getFloor } from './entities';
@@ -110,13 +111,20 @@ export interface PartyMemberView {
   awaitingInput: boolean;
 }
 
-/** One of an adventurer's abilities: `cooldown` turns left (0 when ready) and what a use costs now (`mp`, ETH-037). */
+/** One of an adventurer's abilities: `cooldown` turns left (0 when ready), resolved reach/cost, and whether a once-per-floor trigger is spent (ETH-037, ETH-206). */
 export interface AbilityView {
   id: string;
   cooldown: number;
   mp: number;
+  range: number;
+  radius: number;
+  maxCooldown: number;
   /** True for one that fires by itself (a kill, an ally about to fall) rather than being chosen. */
   triggered: boolean;
+  /** Present when a `oncePerFloor` triggered ability has already fired on the actor's current floor (ETH-206). */
+  usedThisFloor?: true;
+  /** Why the adventurer can't cast it right now (the sim's own castBlocker: silence, cooldown, MP, a missing ranged weapon, anything added later), or absent when it can; never set for a triggered one. */
+  blocker?: string;
 }
 
 export interface Snapshot {
@@ -227,7 +235,21 @@ function memberView(state: RunState, id: EntityId): PartyMemberView[] {
     maxMp: statValue(state, e, 'mp'),
     intent: intent ? clonePlain(intent) : null,
     tactics: e.ai?.tactics === undefined ? null : clonePlain(e.ai.tactics),
-    abilities: abilitiesOf(e).map((def) => ({ id: def.id, cooldown: cooldownLeft(e, def.id), mp: resolveAbility(state, e as ActorEntity, def).mp, triggered: def.trigger !== undefined })),
+    abilities: abilitiesOf(e).map((def) => {
+      const res = resolveAbility(state, e as ActorEntity, def);
+      const blocker = castBlocker(e as ActorEntity, def, res, state);
+      return {
+        id: def.id,
+        cooldown: cooldownLeft(e, def.id),
+        mp: res.mp,
+        range: res.range,
+        radius: res.radius,
+        maxCooldown: res.cooldown,
+        triggered: def.trigger !== undefined,
+        ...(def.trigger === undefined && blocker !== null ? { blocker } : {}),
+        ...(def.oncePerFloor === true && usedOnThisFloor(e as ActorEntity, def.id) ? { usedThisFloor: true as const } : {}),
+      };
+    }),
     talents: adventurer.talents === undefined ? {} : { ...adventurer.talents },
     possessed: e.ai?.possessed === true,
     awaitingInput: e.ai?.possessed === true && actor.hp > 0 && actor.queued === undefined,

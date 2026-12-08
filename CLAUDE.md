@@ -84,7 +84,7 @@ The Omen multiplier applies to all three as they are earned in the run. Trophies
 
 **Gold** is a fourth, in-run-only currency, spent at dungeon merchants. It is not at-risk currency. When the party leaves the dungeon, leftover gold converts into Trophies; on a wipe all gold is lost.
 
-**Gear does not carry over.** Equipment found in a run is lost when the run ends; items the party carries out are sold for Trophies. The Smithy's starting kits are the gear progression, and heirlooms (§7) are the one exception.
+**Gear does not carry over.** Equipment found in a run is lost when the run ends; items the party carries out are sold for Trophies. The Smithy's starting kits are the gear progression, and there are two exceptions. Heirlooms (§7) carry over, and so do town supplies such as the Lorekeeper's Calling salt, which is bought in the Guild Hall and kept in the town pantry (up to 10), with at most one packed per run for now. On a victory or a retreat, unused packets return to the pantry up to its cap, and found ones beyond the cap sell for Trophies. Packed salt is lost on a wipe or with a fallen carrier.
 
 Numbers should stay readable: use suffixes (1.2k, 3.4M), not scientific notation.
 

@@ -9,6 +9,7 @@ import {
   ABILITY_MISTCALLER_WELLSPRING,
   ABILITY_SPRING_RAIN,
   TALENTS,
+  talentSchema,
   TALENT_MISTCALLER_CLEANSING_SPRING,
   TALENT_MISTCALLER_LINGERING_EMBERS,
   TALENT_MISTCALLER_SHIELD_OF_ICE,
@@ -112,6 +113,11 @@ describe('Mistcaller talent trees & content (ETH-204)', () => {
       'talent "talent.test_bad_turns_status": grants[0].turnsStatuses names "status.feared", which "ability.kindle" does not apply',
     ]);
 
+    // The schema refuses scoped turns with no turns to add.
+    const noTurns = talentSchema.safeParse({ ...badTurns, id: 'talent.test_no_turns', grants: [{ kind: 'abilityMod', abilities: [ABILITY_MISTCALLER_KINDLE.id], turnsStatuses: ['status.burning'], cooldownAdd: -1 }] });
+    expect(noTurns.success).toBe(false);
+    expect(JSON.stringify(noTurns.error?.issues)).toContain('turnsStatuses needs effectTurnsAdd or effectTurnsByRank');
+
     const badZone: TalentDef = {
       id: 'talent.test_bad_zone_effect',
       name: 'Bad Zone Effect',
@@ -129,13 +135,13 @@ describe('Mistcaller talent trees & content (ETH-204)', () => {
     ]);
   });
 
-  it('renders Codex grantText cleanly for turnsStatuses, addZoneEffects, and Shield of Ice bySelf', () => {
+  it('renders Codex grantText cleanly for turnsStatuses, addZoneEffects, and Shield of Ice', () => {
     expect(grantText(TALENT_MISTCALLER_LINGERING_EMBERS.grants[0] as never)).toContain('Burning duration +1 turn');
     expect(grantText(TALENT_MISTCALLER_TERROR_OF_FLAME.grants[0] as never)).toContain('Feared duration +1 turn');
     expect(grantText(TALENT_MISTCALLER_CLEANSING_SPRING.grants[0] as never)).toContain(
       `${ABILITY_MISTCALLER_WELLSPRING.name}: Zone also washes away one harmful status`,
     );
-    expect(grantText(TALENT_MISTCALLER_SHIELD_OF_ICE.grants[0] as never)).toBe('Warded (applied by you): Armor +1');
+    expect(grantText(TALENT_MISTCALLER_SHIELD_OF_ICE.grants[0] as never)).toContain('Fortified');
   });
 
   it('grants all 12 tree abilities and applies all 7 passives directly through createRun', () => {

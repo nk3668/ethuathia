@@ -59,7 +59,7 @@ function abilityModText(grant: AbilityModGrant): string {
 function statusModText(grant: StatusModGrant): string {
   const statusName = STATUSES.has(grant.status) ? STATUSES.get(grant.status).name : grant.status;
   const changes = grant.modifiers.map((m) => changeText(m.stat, m.op, m.value)).join(', ');
-  const scope = grant.bySelf === true ? 'applied by you' : grant.scope === 'party' ? 'party' : grant.scope === 'foes' ? 'foes' : 'self';
+  const scope = grant.scope === 'party' ? 'party' : grant.scope === 'foes' ? 'foes' : 'self';
   return `${statusName} (${scope}): ${changes}`;
 }
 

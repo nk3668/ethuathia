@@ -21,9 +21,9 @@ export function inLineOfFire(state: RunState, caster: ActorEntity, target: Entit
   return target.floor === caster.floor && distance(target.pos, caster.pos) <= range && canSee(state, caster, target.pos);
 }
 
-/** True when `def` takes an entity target in its request (an ally or one enemy). */
+/** True when `def` takes an entity target in its request (an ally, fallen ally or one enemy). */
 export function takesTarget(def: AbilityDef): boolean {
-  return def.target === 'ally' || def.target === 'enemy';
+  return def.target === 'ally' || def.target === 'fallenAlly' || def.target === 'enemy';
 }
 
 /** True when `def` aims at a floor tile (`pos`) in line of sight (`ETH-209`). */
@@ -159,14 +159,29 @@ export function tileCandidatesWithAffected(
   return out;
 }
 
+/** Fallen party members on `caster`'s floor (excluding `caster`), in party order (ETH-173). */
+export function fallenAlliesOnFloor(state: RunState, caster: ActorEntity): ActorEntity[] {
+  const out: ActorEntity[] = [];
+  for (const id of state.party) {
+    if (id === caster.id) continue;
+    const e = state.entities[id];
+    if (e?.actor !== undefined && e.actor.hp <= 0 && e.floor === caster.floor) out.push(e as ActorEntity);
+  }
+  return out;
+}
+
 /**
  * The entities a request may name for `def`: allies (and the caster, unless `notSelf`) in line of
- * fire for `ally`, foes in line of fire for `enemy`. Empty for the kinds that take no target.
+ * fire for `ally`, fallen allies on the floor for `fallenAlly`, foes in line of fire for `enemy`.
+ * Empty for the kinds that take no target.
  */
 export function validTargets(state: RunState, caster: ActorEntity, def: AbilityDef, res: ResolvedAbility): ActorEntity[] {
   if (def.target === 'ally') {
     const out = visibleAllies(state, caster).filter((a) => distance(a.pos, caster.pos) <= res.range);
     return def.notSelf === true ? out : [caster, ...out];
+  }
+  if (def.target === 'fallenAlly') {
+    return fallenAlliesOnFloor(state, caster).filter((a) => distance(a.pos, caster.pos) <= res.range && canSee(state, caster, a.pos));
   }
   if (def.target === 'enemy') return visibleEnemies(state, caster).filter((e) => distance(e.pos, caster.pos) <= res.range);
   return [];
@@ -174,7 +189,16 @@ export function validTargets(state: RunState, caster: ActorEntity, def: AbilityD
 
 /** True when `target` is a valid target for `def` from `caster`. */
 export function isValidTarget(state: RunState, caster: ActorEntity, def: AbilityDef, res: ResolvedAbility, target: Entity): boolean {
-  if (!living(target) || target.floor !== caster.floor) return false;
+  if (target.floor !== caster.floor || target.actor === undefined) return false;
+  if (def.target === 'fallenAlly') {
+    return (
+      target.actor.hp <= 0 &&
+      target.id !== caster.id &&
+      state.party.includes(target.id) &&
+      inLineOfFire(state, caster, target, res.range)
+    );
+  }
+  if (!living(target)) return false;
   if (def.target === 'ally') {
     if (target.id === caster.id) return def.notSelf !== true;
     return isAlly(caster, target) && inLineOfFire(state, caster, target, res.range);
@@ -195,6 +219,7 @@ export function affectedSet(state: RunState, caster: ActorEntity, def: AbilityDe
       members = [caster];
       break;
     case 'ally':
+    case 'fallenAlly':
       members = primary === undefined ? [] : [primary];
       break;
     case 'alliesAround':
