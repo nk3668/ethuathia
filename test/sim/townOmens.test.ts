@@ -44,7 +44,7 @@ import { isCursed } from '../../src/sim/items/enchant';
 
 const HERO = { name: 'Mira', classId: 'class.vanguard', raceId: 'race.human' };
 const DEPTH = 8;
-const SEEDS = Array.from({ length: 30 }, (_, i) => i + 1);
+const SEEDS = Array.from({ length: 60 }, (_, i) => i + 1);
 
 const on = (id: string, rank = 3): OmenSelection[] => [{ id, rank }];
 const run = (seed: number, omens?: OmenSelection[]): RunState =>

@@ -9,9 +9,9 @@
 **Claude's lanes** (two Sonnet items at a time), in waves (Nate, 2026-12-08; replanned the same day when ETH-042 was split). Each wave's items branch from and merge into its wave branch (`m5-wave-N`), which then goes to `main` in one PR:
 1. ETH-228 monster abilities on the ability engine, and ETH-045 affixes and artifacts. Fill-in: ETH-156 (G). Done.
 2. ETH-229 dungeon strata, and ETH-042 families and the new monster actions. Fill-in: ETH-155 (G)
-3. ETH-235 The Weeping Outworks, and ETH-236 The Lampless Galleries. Fill-in: ETH-109 (G)
+3. ETH-235 The Weeping Outworks, and ETH-236 The Lampless Galleries. Done. (ETH-109 moved to Wave 5: it needs ETH-041.)
 4. ETH-237 The Buried Vigil, and ETH-054 food buffs. Fill-in: ETH-150 (G)
-5. ETH-041 uniques as the three mini-bosses, and ETH-097 sleeping monsters and stealth. Fill-in: ETH-130
+5. ETH-041 uniques as the three mini-bosses, and ETH-097 sleeping monsters and stealth. ETH-109 follows ETH-041. Fill-in: ETH-130
 6. ETH-052 elites and better loot, and ETH-153 party-scaled surge
 7. ETH-166 capstone
 
@@ -229,8 +229,8 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-229](dungeon-gen/ETH-229-dungeon-strata.md) | Dungeon strata - themed bands of 3-4 floors, each ending in a mini-boss floor | dungeon-gen | M5 | P1 | done | M |
 | [ETH-041](bestiary/ETH-041-named-uniques.md) | Named uniques and bosses | bestiary | M5 | P1 | idea | M |
 | [ETH-042](bestiary/ETH-042-monster-families-floor-themes.md) | Monster families and the new monster actions (foundation for the stratum rosters) | bestiary | M5 | P1 | done | M |
-| [ETH-235](bestiary/ETH-235-stratum-weeping-outworks.md) | Stratum: The Weeping Outworks - theme, families and three new monsters | bestiary | M5 | P1 | idea | M |
-| [ETH-236](bestiary/ETH-236-stratum-lampless-galleries.md) | Stratum: The Lampless Galleries - theme, families and five new monsters | bestiary | M5 | P1 | idea | M |
+| [ETH-235](bestiary/ETH-235-stratum-weeping-outworks.md) | Stratum: The Weeping Outworks - theme, families and three new monsters | bestiary | M5 | P1 | done | M |
+| [ETH-236](bestiary/ETH-236-stratum-lampless-galleries.md) | Stratum: The Lampless Galleries - theme, families and five new monsters | bestiary | M5 | P1 | done | M |
 | [ETH-237](bestiary/ETH-237-stratum-buried-vigil.md) | Stratum: The Buried Vigil - theme, families and five new monsters | bestiary | M5 | P1 | idea | M |
 | [ETH-045](combat-items/ETH-045-affixes-artifacts.md) | Light affixes and named artifacts | combat-items | M5 | P1 | done | M |
 | [ETH-052](bestiary/ETH-052-elites-mini-bosses.md) | Elite monsters and mini-bosses with better loot | bestiary | M5 | P1 | idea | M |

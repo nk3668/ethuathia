@@ -58,25 +58,55 @@ export function stratumPossibleSpans(dungeon: DungeonDef): { stratum: string; fr
   });
 }
 
-// Placeholder themes for the Old Delve: ETH-235, ETH-236 and ETH-237 give them their final names and monster families.
+// Placeholder themes for the second and third strata: ETH-236 and ETH-237 give them their final names and monster families.
 // Today's Old Delve has no ecology, so each only leans the spawn weights toward the families whose
 // Danger bands it covers (Danger decides what can spawn, never these weights).
+// The first stratum (ETH-235) keeps its placeholder id; only its name, text and ecology are final.
+
+/**
+ * Ecology rule for a stratum (ETH-235, shared with ETH-236): `allowTags` lists the families that live
+ * here (family keys) and `tagWeights` boosts those to 1.5. Anything not listed is cut, and a family
+ * added later is cut too, because `allowTags` is closed by default (a zero weight would leak it in
+ * at the default 1). A monster from a neighboring stratum that may drift in is named by its own
+ * monster key in `allowTags`, with about 0.3 in `tagWeights`, which replaces its family's weight.
+ * The Weeping Outworks has no inbound edges: its neighbors live below it.
+ */
 export const STRATUM_UPPER_WORKINGS = defineStratum({
   id: 'stratum.upper_workings',
-  name: 'The Mossy Galleries',
-  description: 'Cut galleries where small folk and beasts have settled among the old tool racks and fungus beds.',
-  hint: 'Galleries where something has made a home among the tool racks.',
+  name: 'The Weeping Outworks',
+  description:
+    'Water drips from every beam, and the lamplight shows green on the walls. Crowds of small things have settled ' +
+    'among the old tool racks and fungus beds, and a fresh company learns here to fight a room, not just a corridor.',
+  hint: 'Dripping timbers and green lamplight in the shallow workings.',
   tags: ['stratum'],
-  ecology: { tagWeights: { beast: 1.5, small_folk: 1.5, fungus: 1.5, swarm: 1.5 } },
+  ecology: {
+    allowTags: ['vermin', 'mossfolk', 'fungi', 'bogkin'],
+    tagWeights: { vermin: 1.5, mossfolk: 1.5, fungi: 1.5, bogkin: 1.5 },
+  },
 });
 
+/**
+ * The second band (ETH-236). Core families (Delvers, Constructs, Tunnel beasts, Bogkin) are boosted
+ * by family key; the page's edge spawns from the neighboring strata come in at 0.3 by monster key;
+ * every other monster is cut (allowTags). Danger still decides what can spawn.
+ */
 export const STRATUM_MIDDLE_WORKINGS = defineStratum({
   id: 'stratum.middle_workings',
-  name: 'The Rustwork Halls',
-  description: 'Halls the miners never finished: the dead walk their old rounds and abandoned machines still turn.',
-  hint: 'Halls where the old crews never came back.',
+  name: 'The Lampless Galleries',
+  description:
+    'The miners’ own tunnels. Their lanterns went out, and something fed on the light. Warbands still work their old shifts here, beside the mine’s own machines.',
+  hint: 'Tunnels where the lamps have all gone out.',
   tags: ['stratum'],
-  ecology: { tagWeights: { undead: 1.5, construct: 1.5 } },
+  ecology: {
+    allowTags: [
+      'delvers', 'constructs', 'tunnel_beasts', 'bogkin',
+      'moss_tender', 'ashmite_swarm', 'bone_gnawer', 'lantern_cap', 'tuskback_boar', 'crypt_sentinel', 'cavern_brute', 'sablewing_swarm',
+    ],
+    tagWeights: {
+      delvers: 1.5, constructs: 1.5, tunnel_beasts: 1.5, bogkin: 1.5,
+      moss_tender: 0.3, ashmite_swarm: 0.3, bone_gnawer: 0.3, lantern_cap: 0.3, tuskback_boar: 0.3, crypt_sentinel: 0.3, cavern_brute: 0.3, sablewing_swarm: 0.3,
+    },
+  },
 });
 
 export const STRATUM_LOWER_WORKINGS = defineStratum({

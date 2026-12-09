@@ -42,9 +42,19 @@ export function familyKey(id: string): string {
   return id.startsWith('family.') ? id.slice('family.'.length) : id;
 }
 
-/** The tags an ecology or a template reads on a def: its own, plus its family key ("vermin"), so a family can be allowed, denied, weighted or fitted like a tag (ETH-042). */
-export function ecologyTagsOf(def: Pick<MonsterDef, 'tags' | 'family'>): readonly string[] {
-  return [...def.tags, familyKey(def.family)];
+/** The spawn-weight key of a single monster: its id without the `monster.` prefix (`monster.moss_tender` gives `moss_tender`), so an ecology can name one monster (ETH-235). */
+export function monsterKey(id: string): string {
+  return id.startsWith('monster.') ? id.slice('monster.'.length) : id;
+}
+
+/**
+ * The tags an ecology or a template reads on a def: its own, plus its family key ("vermin") and its
+ * own monster key ("moss_tender"), so a family or one monster can be allowed, denied, weighted or
+ * fitted like a tag (ETH-042, ETH-235). A monster's own key in `tagWeights` replaces the product
+ * of its other weights (`monsterWeightAt`), so one monster can be set apart from its family.
+ */
+export function ecologyTagsOf(def: Pick<MonsterDef, 'id' | 'tags' | 'family'>): readonly string[] {
+  return [...def.tags, familyKey(def.family), monsterKey(def.id)];
 }
 
 /** Problem lines for a monster whose `tags` hold a family key, which would make a tag weight ambiguous. */
@@ -127,7 +137,7 @@ export const FAMILY_RESTLESS_DEAD = defineFamily({
   id: 'family.restless_dead',
   name: 'Restless dead',
   plural: 'Restless dead',
-  description: 'The dead of the mine who would not lie still:watchmen, singers and wisps of burial-mist, patient and hard to frighten.',
+  description: 'The dead of the mine who would not lie still: watchmen, singers and wisps of burial-mist, patient and hard to frighten.',
   hint: 'Cold air and the creak of dry joints from the deepest halls.',
   tags: ['family'],
   glyph: { ch: 'U', color: '#a8b6c2' },

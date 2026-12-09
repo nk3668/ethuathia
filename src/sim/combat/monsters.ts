@@ -4,7 +4,7 @@
  */
 import { clampRange, clonePlain, Grid, Rng, seedState } from '../../core';
 import type { Pos } from '../../core';
-import { ecologyTagsOf, MONSTERS, monsterRules, templateDefs } from '../../content';
+import { ecologyTagsOf, MONSTERS, monsterKey, monsterRules, templateDefs } from '../../content';
 import type { DungeonDef, DungeonEcology, MonsterDef } from '../../content';
 import { newAiPart } from '../ai/types';
 import type { Rule } from '../ai/types';
@@ -151,8 +151,14 @@ export function monsterWeightAt(def: MonsterDef, danger: number, ecology?: Dunge
   const peak = def.danger.peak ?? (min + max) / 2;
   const span = Math.max(peak - min, max - peak);
   const taper = span <= 0 ? 1 : 1 - 0.75 * (Math.abs(danger - peak) / span);
+  const own = ecology?.tagWeights?.[monsterKey(def.id)];
+  // ETH-235: a monster named by its own key is weighted by that alone, whatever its family or tags say.
   const tagMul =
-    ecology?.tagWeights === undefined ? 1 : ecologyTagsOf(def).reduce((mul, tag) => mul * (ecology.tagWeights?.[tag] ?? 1), 1);
+    own !== undefined
+      ? own
+      : ecology?.tagWeights === undefined
+        ? 1
+        : ecologyTagsOf(def).reduce((mul, tag) => mul * (ecology.tagWeights?.[tag] ?? 1), 1);
   return Math.max(0, def.weight * taper * tagMul);
 }
 

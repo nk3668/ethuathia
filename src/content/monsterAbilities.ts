@@ -183,6 +183,18 @@ export const ABILITY_M_SPORE_DAZZLE = hexAbility({
   tags: ['control', 'ranged'],
   hint: 'A pale glow from the crown, then a flare that leaves spots dancing before your eyes.',
 });
+export const ABILITY_M_DROWSING_SPORES = hexAbility({
+  id: 'ability.m_drowsing_spores',
+  name: 'Drowsing spores',
+  effect: 'Puffs a drowsing cloud at the nearest adventurer in sight within 4 tiles, slowing them',
+  status: 'status.drowsy',
+  turns: 4,
+  range: 4,
+  mp: 2,
+  cooldown: 5,
+  tags: ['debuff', 'ranged'],
+  hint: 'A pale puff from the cap, then a heavy drowsy fog around your boots.',
+});
 export const ABILITY_M_TARN_BILE = boltAbility('ability.m_tarn_bile', 'Clot of tarn-bile', 5, 'A hollow splash, then sour bile through the dark.');
 export const ABILITY_M_GRAVE_CHILL = hexAbility({
   id: 'ability.m_grave_chill',
@@ -205,3 +217,26 @@ export const ABILITY_M_BONE_KNIT = mendAbility('ability.m_bone_knit', 'Bone-knit
 export const ABILITY_M_MOSS_CROAK = spurAbility('ability.m_moss_croak', 'Hoarse croak', 'status.emboldened', 5, 1, 6, 'A croak from the back of the crowd.');
 export const ABILITY_M_MINE_DRUM = spurAbility('ability.m_mine_drum', 'Mine drum', 'status.emboldened', 6, 1, 7, 'A low drumming that stirs a warband.');
 export const ABILITY_M_QUICKEN = spurAbility('ability.m_quicken', 'Quickening toll', 'status.hasted', 4, 1, 5, 'A voiceless toll that quickens dead hands.');
+
+export const ABILITY_M_SATCHEL_CHARGE = blastAbility({
+  id: 'ability.m_satchel_charge',
+  name: 'Satchel charge',
+  damage: 3,
+  range: 5,
+  radius: 1,
+  mp: 3,
+  cooldown: 5,
+  hint: 'A fizzing satchel arcs over the crew and bursts on the stone.',
+});
+export const ABILITY_M_SNUFF_LIGHT = hexAbility({
+  id: 'ability.m_snuff_light',
+  name: 'Snuff the light',
+  effect: 'Snuffs the light around the nearest adventurer in sight within 5 tiles, shrinking their view',
+  status: 'status.snuffed',
+  turns: 5,
+  range: 5,
+  mp: 2,
+  cooldown: 6,
+  tags: ['control', 'ranged'],
+  hint: 'Dusty wings beat once and the lantern dims to an ember.',
+});
