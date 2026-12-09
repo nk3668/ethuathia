@@ -88,6 +88,7 @@ export * from './affixes';
 export * from './artifact';
 export * from './caches';
 export * from './hiddenValue';
+export * from './identifyTargets';
 export * from './cursedGear';
 export * from './restrictions';
 export * from './rules';

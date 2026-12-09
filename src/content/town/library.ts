@@ -23,6 +23,7 @@ import {
   HABIT_BODYGUARD,
   HABIT_CURIOUS,
   HABIT_FINISHER,
+  HABIT_GEAR_FIRST,
   HABIT_SOFTENS_TARGETS,
 } from '../tacticsHabits';
 import {
@@ -275,7 +276,7 @@ export const UPGRADE_WARDENS_COMPENDIUM = defineUpgrade({
   id: 'upgrade.wardens_compendium',
   name: "Warden's Compendium",
   description:
-    'Field rules for keeping the healer upright and sampling unknown draughts with care. Unlocks the Bodyguard and Curious habits.',
+    'Field rules for keeping the healer upright and sampling unknown draughts with care. Unlocks the Bodyguard, Curious and Gear first habits.',
   tags: ['tactics', 'habits', 'capability'],
   building,
   tier: 5,
@@ -285,6 +286,7 @@ export const UPGRADE_WARDENS_COMPENDIUM = defineUpgrade({
   grants: [
     { kind: 'unlock', id: HABIT_BODYGUARD.id },
     { kind: 'unlock', id: HABIT_CURIOUS.id },
+    { kind: 'unlock', id: HABIT_GEAR_FIRST.id },
   ],
 });
 

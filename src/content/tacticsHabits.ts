@@ -113,3 +113,17 @@ export const HABIT_CURIOUS = defineTactic({
   axis: 'habit',
   rows: [{ condition: { id: 'cond.curious_ready' }, action: { id: 'act.test_unknown' } }],
 });
+
+/** Read Scrolls of Identify on gear only (ETH-155). A parameter the baseline reads (`identifyGearOnly`). */
+export const HABIT_GEAR_FIRST = defineTactic({
+  id: 'tactic.gear_first',
+  name: 'Gear first',
+  description:
+    'Spends its Scrolls of Identify on unidentified gear only: what it wears, then what it could wear. It keeps the scrolls ' +
+    'rather than reading them on potions or scrolls, even when nothing else is left to name. Without this habit the baseline ' +
+    'reads gear first, then unknown potions and scrolls, then the rest, and never reads a scroll on another Identify scroll.',
+  hint: 'A good blade is worth more than knowing what is in the bottle.',
+  tags: [],
+  axis: 'habit',
+  params: { identifyGearOnly: 1 },
+});

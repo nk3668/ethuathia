@@ -18,6 +18,8 @@ import type { EffectHandler } from '../stats/types';
 import { affixIdsOf } from './affixes';
 import { isCursed, itemEnchantmentIds } from './enchant';
 import { wornItems } from './equipment';
+import { identifyGearOnlyHabit } from '../ai/habitParams';
+import { identifyCandidates } from './identifyTargets';
 import { hasHiddenProperties, identifyInstance, isGearDef, isItemIdentified } from './identify';
 import { hiddenCounts, isSecretConsumable, setHiddenCounts } from './mix';
 import { addToStacks } from './instance';
@@ -137,18 +139,9 @@ export const EFFECT_IDENTIFY: EffectHandler<'identify'> = {
   kind: 'identify',
   run(ctx, target, effect) {
     const all = effect.scope === 'all' || ctx.potency >= 1.5;
-    const candidates: ItemInstance[] = [];
-    // Prioritize unidentified worn gear, then pack items (gear/jewelry first, then consumables).
-    for (const { item } of wornItems(target)) {
-      if (!isItemIdentified(ctx.state, item)) candidates.push(item);
-    }
-    const pack = inventoryOf(target);
-    for (const item of pack) {
-      if (!isItemIdentified(ctx.state, item) && ITEMS.has(item.def) && ITEMS.get(item.def).gear !== undefined) candidates.push(item);
-    }
-    for (const item of pack) {
-      if (!isItemIdentified(ctx.state, item) && (!ITEMS.has(item.def) || ITEMS.get(item.def).gear === undefined)) candidates.push(item);
-    }
+    // The same order the baseline reads by (`identifyCandidates`, ETH-155); Gear first leaves consumables alone, except on a read of everything.
+    const gearOnly = !all && identifyGearOnlyHabit(target) !== undefined;
+    const candidates = identifyCandidates(ctx.state, target, { gearOnly, includeIdentifyStacks: true }).map((t) => t.item);
     let any = false;
     for (const item of candidates) {
       if (isItemIdentified(ctx.state, item)) continue;

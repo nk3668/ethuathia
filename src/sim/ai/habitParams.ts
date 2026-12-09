@@ -5,7 +5,7 @@
  */
 import { TACTICS } from '../../content';
 import type { TacticDef } from '../../content';
-import type { AiActor } from './types';
+import type { AiActor, AiPart } from './types';
 
 /** The habit of `actor` that sets the HP percent below which it quaffs healing, if any. */
 export function healBelowHabit(actor: AiActor): TacticDef | undefined {
@@ -19,4 +19,12 @@ export function healBelowHabit(actor: AiActor): TacticDef | undefined {
 export function healBelowOf(actor: AiActor, fallback: number): number {
   const value = healBelowHabit(actor)?.params?.healBelow;
   return typeof value === 'number' ? value : fallback;
+}
+
+/** The habit of `actor` that makes it read Scrolls of Identify on gear only (Gear first, ETH-155), if any. */
+export function identifyGearOnlyHabit(actor: { readonly ai?: AiPart }): TacticDef | undefined {
+  for (const id of actor.ai?.tactics?.habits ?? []) {
+    if (TACTICS.has(id) && TACTICS.get(id).params?.identifyGearOnly === 1) return TACTICS.get(id);
+  }
+  return undefined;
 }

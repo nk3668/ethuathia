@@ -470,7 +470,7 @@ function untrainedHeld(state: RunState, entity: Entity, item: ItemInstance, slot
 }
 
 /** The depth number of the floor `entity` is on (1 is the first floor): what the party can count, not the hidden dungeon depth. */
-function floorDepth(state: RunState, entity: Entity): number {
+export function floorDepth(state: RunState, entity: Entity): number {
   return state.dungeon.nodes[entity.floor]?.depth ?? 1;
 }
 
