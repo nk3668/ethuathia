@@ -20,6 +20,7 @@ import { validateAction } from '../actions';
 import type { ActionRequest } from '../actions';
 import type { Emit } from '../events';
 import { ITEMS_BASELINE_LOOT, ITEMS_BASELINE_RECOVER, ITEMS_BASELINE_URGENT } from '../items/rules';
+import { ITEMS_BASELINE_PREFIGHT } from '../items/foodRules';
 import { registerInvariant } from '../invariants';
 import { cycleHopeless } from '../combat/recover';
 import { FLEE_CYCLE_LIMIT, FLEE_HOPELESS_RECOVER_PERCENT, FLEE_RELEASE_PERCENT, FLEE_REST_TURNS } from '../combat/fleeConfig';
@@ -111,6 +112,8 @@ export const BASELINE_RULES: readonly Rule[] = [
   // Recovery (ETH-187, ETH-179): hurt with nothing in sight, seek a nearby fresh corpse first, else eat a ration.
   { condition: { id: 'cond.hurt_calm', params: { percent: 85 } }, action: { id: 'act.seek_corpse' }, enabled: true },
   ...ITEMS_BASELINE_RECOVER,
+  // Food (ETH-054): a tough foe in sight and not yet adjacent: eat the best buff meal first.
+  ...ITEMS_BASELINE_PREFIGHT,
   // Fleeing with nowhere left to run: hold still rather than walk back toward the threat (ETH-148).
   { condition: { id: 'cond.fleeing' }, action: { id: 'act.hold_position' }, enabled: true },
   // On the way out with a foe it can't get past: rest rather than loop flee / walk back (ETH-154).

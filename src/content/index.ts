@@ -103,6 +103,7 @@ export * from './town';
 export * from './bundles';
 export * from './conditions';
 export * from './statuses';
+export * from './foodStatuses';
 export * from './draughts';
 export * from './dungeons';
 export * from './strata';
