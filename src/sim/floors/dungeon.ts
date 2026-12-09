@@ -198,7 +198,7 @@ export function floorRngState(seed: number, floorId: FloorId): RngState {
 }
 
 /** The config's hand-built text for the floor at `depth`, if it has one. */
-function floorTextAt(state: RunState, depth: number): string[] | undefined {
+export function floorTextAt(state: RunState, depth: number): string[] | undefined {
   const { config } = state;
   return depth === 1 && config.floorText !== undefined ? config.floorText : config.floorTexts?.[depth - 1];
 }

@@ -56,7 +56,7 @@ const chronicleOf = (state: RunState) => state.domains.run.trackers[CHRONICLE_TR
 describe('chronicle rules', () => {
   it('register every kind once, with a priority, and a rule for each highlighted event type', () => {
     expect([...CHRONICLE_KINDS.keys()].sort()).toEqual(
-      ['adventurerFell', 'adventurerRevived', 'contractComplete', 'earningsLost', 'leveledUp', 'nearDeath', 'oodSighted', 'stuck', 'valuableFind'].sort(),
+      ['adventurerFell', 'adventurerRevived', 'contractComplete', 'earningsLost', 'leveledUp', 'nearDeath', 'oodSighted', 'rareMet', 'stuck', 'valuableFind'].sort(),
     );
     for (const kind of CHRONICLE_KINDS.values()) expect(Number.isFinite(kind.priority)).toBe(true);
     for (const type of ['stuck', 'leveledUp', 'attacked', 'monsterSighted', 'pickedUp', 'contractCompleted', 'fell', 'revived', 'earningsLost']) {
