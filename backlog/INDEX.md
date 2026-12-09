@@ -10,7 +10,7 @@
 1. ETH-228 monster abilities on the ability engine, and ETH-045 affixes and artifacts. Fill-in: ETH-156 (G). Done.
 2. ETH-229 dungeon strata, and ETH-042 families and the new monster actions. Fill-in: ETH-155 (G)
 3. ETH-235 The Weeping Outworks, and ETH-236 The Lampless Galleries. Done. (ETH-109 moved to Wave 5: it needs ETH-041.)
-4. ETH-237 The Buried Vigil, and ETH-054 food buffs. Fill-ins: ETH-150 (G), ETH-239 sim spawn counts
+4. ETH-237 The Buried Vigil, and ETH-054 food buffs. Fill-ins: ETH-150 (G), ETH-239 sim spawn counts. Done.
 5. ETH-041 uniques as the three mini-bosses, and ETH-097 sleeping monsters and stealth. ETH-109 follows ETH-041. Fill-ins: ETH-243 separate loot RNG stream, ETH-130
 6. ETH-052 elites and better loot, and ETH-238 boss flag and rally tactic (after ETH-041). Fill-in: ETH-153 party-scaled surge
 7. ETH-166 capstone
