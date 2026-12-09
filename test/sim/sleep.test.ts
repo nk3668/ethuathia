@@ -4,7 +4,7 @@
  * sleeper, the Ambusher and Light-footed habits, quest targets, generation, saves and the guards.
  */
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SLEEP_CHANCE, MONSTERS, TACTICS } from '../../src/content';
+import { DEFAULT_SLEEP_CHANCE, defineMonster, MONSTERS, TACTICS } from '../../src/content';
 import type { MonsterDef } from '../../src/content';
 import type { TacticPicks } from '../../src/sim';
 import {
@@ -270,6 +270,14 @@ describe('generation', () => {
     const d = draft([spawn(1), golem], 1);
     assignSleepers(d, Rng.seeded(1));
     expect(d.spawns.some((s) => s.monster?.asleep === true)).toBe(false);
+  });
+
+  it('never puts a hand-placed def (a unique or mini-boss) to sleep, nor the group that holds one', () => {
+    const fixture = defineMonster({ ...MONSTERS.get(RAT), id: 'monster.test_sleep_unique', name: 'Test unique', handPlaced: true } as MonsterDef);
+    const boss = newMonster(fixture, { x: 2, y: 1 }, undefined, { groupId: 1, homeRoom: { x: 1, y: 1, w: 3, h: 3 } });
+    const d = draft([spawn(1), boss, spawn(2)], 1);
+    assignSleepers(d, Rng.seeded(1));
+    expect(d.spawns.map((s) => s.monster?.asleep === true)).toEqual([false, false, true]);
   });
 
   it('draws nothing at chance 0, so switching it off leaves the stream alone', () => {
