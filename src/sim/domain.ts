@@ -15,6 +15,7 @@ import type { ConditionDef, RuleActionDef } from './ai/types';
 import type { BaseCommand, CommandRecord } from './commands';
 import type { CombatTypes } from './combat';
 import type { FloorsTypes } from './floors';
+import type { StratumBossHook } from './floors/stratum';
 import type { GenStepDef } from './gen/types';
 import type { ItemsTypes } from './items';
 import type { QuestsTypes } from './quests';
@@ -160,6 +161,7 @@ export interface FloorPlanHook {
  * - `stepEnd` runs once at the end of every step, before the run trackers (ETH-114).
  * - `victoryChecks` are the domain's victory conditions (`VictoryCheck`).
  * - `floorPlanHooks` change floor plans before floors are built (`FloorPlanHook`).
+ * - `stratumBossHooks` place a stratum's mini-boss on its last floor, after the plan hooks (`StratumBossHook`).
  */
 export interface SimDomain<T extends DomainShape> {
   readonly actions: ActionRecord<T['request']>;
@@ -185,6 +187,8 @@ export interface SimDomain<T extends DomainShape> {
   readonly victoryChecks?: readonly VictoryCheck[];
   /** Changes to floor plans before floors are built (`FLOOR_PLAN_HOOKS`), in domain order. */
   readonly floorPlanHooks?: readonly FloorPlanHook[];
+  /** Mini-boss placement on the last floor of each stratum (`STRATUM_BOSS_HOOKS`, ETH-041), in domain order. */
+  readonly stratumBossHooks?: readonly StratumBossHook[];
   /** Stat derivation steps (`STAT_PROVIDERS`), run core first, then in domain order (§2.2). */
   readonly statProviders?: readonly StatProvider[];
   /** Where active bundles come from (`BUNDLE_SOURCES`), for `getStat` and `fireTrigger`. */

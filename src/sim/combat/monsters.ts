@@ -147,7 +147,8 @@ function ecologyMatches(def: MonsterDef, ecology?: DungeonEcology): boolean {
  */
 export function monsterWeightAt(def: MonsterDef, danger: number, ecology?: DungeonEcology): number {
   const { min, max } = def.danger;
-  if (danger < min || danger > max || !ecologyMatches(def, ecology)) return 0;
+  // A hand-placed def (a unique, ETH-041) is never drawn from a pool, whatever its Danger band says.
+  if (def.handPlaced === true || danger < min || danger > max || !ecologyMatches(def, ecology)) return 0;
   const peak = def.danger.peak ?? (min + max) / 2;
   const span = Math.max(peak - min, max - peak);
   const taper = span <= 0 ? 1 : 1 - 0.75 * (Math.abs(danger - peak) / span);
@@ -257,7 +258,7 @@ export function respawnFloor(
   const depthShift = options.depthShift ?? DEFAULT_RESPAWN_DEPTH_SHIFT;
   const ecology = floorEcology(state, depth);
   const baseDanger = floorDanger(state, depth);
-  const allDefs = MONSTERS.all();
+  const allDefs = MONSTERS.all().filter((d) => d.handPlaced !== true);
   if (allDefs.length === 0) return 0;
   const maxDefDanger = allDefs.reduce((m, d) => Math.max(m, d.danger.max), baseDanger);
   const effectiveDanger = Math.max(1, Math.min(maxDefDanger, baseDanger + depthShift));

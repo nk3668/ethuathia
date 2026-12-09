@@ -146,8 +146,13 @@ export function reachabilityProblems(input: ReachabilityInput = {}): string[] {
   const spawnable = monsters.filter(
     (m) => m.handPlaced !== true && floors.some((f) => monsterWeightAt(m, f.danger, f.ecology) > 0),
   );
-  // A stratum's mini-boss (ETH-229) is not counted: nothing places it until ETH-041 / ETH-052 register a hook.
-  // ETH-041: count `stratum.miniBoss.monster` as reachable here once that hook exists.
+  // A unique (ETH-041) is placed by hand: it must be some stratum's mini-boss, or it is dead content.
+  if (input.strata !== undefined || input.dungeons === undefined) {
+    const bosses = new Set((input.strata ?? STRATA.all()).flatMap((s) => (s.miniBoss === undefined ? [] : [s.miniBoss.monster])));
+    for (const m of monsters) {
+      if (m.unique === true && !bosses.has(m.id)) problems.push(`monster "${m.id}": a unique that no stratum places as its mini-boss, so it can never appear.`);
+    }
+  }
   // A stratum no dungeon lists can never be entered, so its Codex entry would stay locked.
   const usedStrata = new Set(dungeons.flatMap((d) => (d.strata ?? []).map((r) => r.stratum)));
   for (const stratum of input.strata ?? (input.dungeons === undefined ? STRATA.all() : [])) {

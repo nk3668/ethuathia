@@ -48,6 +48,7 @@ import {
 import { GEN_MONSTERS } from './monsters';
 import type { MonsterPart } from './monsters';
 import { CHRONICLE_OOD_SIGHTED } from './ood';
+import { MINI_BOSS_HOOK } from './miniBoss';
 import { RISK_PLAN_HOOK } from './risk';
 import { namesOf, PROVIDER_OVERLAY, SOURCE_MONSTER_INNATE, SOURCE_TEMPLATES, templateMetKey, templatesField } from './overlay';
 import type { ShownName } from './overlay';
@@ -461,6 +462,7 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
   ],
   genSteps: [GEN_MONSTERS],
   floorPlanHooks: [RISK_PLAN_HOOK],
+  stratumBossHooks: [MINI_BOSS_HOOK],
   triggers: [TRIGGER_HIT, TRIGGER_STRUCK],
   effectHandlers: [
     EFFECT_PUSH_BACK as EffectHandler,

@@ -17,6 +17,7 @@ import type { FloorPlan } from '../floorText';
 import { generateFloor } from '../gen/generate';
 import type { FloorRisk } from '../gen/types';
 import { capFountains, configMaxFountains } from './fountains';
+import { configContracts, contractDef } from '../quests/contracts';
 import { planStairsDown, rollStrata, stratumAt, stratumDefAt } from './stratum';
 import { FLOOR_PLAN_HOOKS, STRATUM_BOSS_HOOKS } from '../registries';
 import { Terrain } from '../state';
@@ -262,19 +263,31 @@ export function planFloor(state: RunState, floorId: FloorId): FloorPlan {
   capFountains(plan, configMaxFountains(config.maxFountains));
   // `RunConfig.monsters: false` (the combat domain's config) builds floors without creatures.
   if (config.monsters === false) delete plan.spawns;
-  // The last floor of each stratum calls the mini-boss hooks (ETH-229); hand-built floors have none.
+  // Other domains' changes (ETH-024: a contract's relic on the bottom floor), in domain order.
+  for (const hook of FLOOR_PLAN_HOOKS) hook.apply(state, floorId, plan);
+  // The last floor of each stratum calls the mini-boss hooks (ETH-229, ETH-041), after the plan hooks so a
+  // guardian can stand by the relic they placed; hand-built floors have none.
   const span = text === undefined ? stratumAt(state, node.depth) : undefined;
   const stratum = span === undefined ? undefined : stratumDefAt(state, node.depth);
   if (span !== undefined && stratum !== undefined && span.to === node.depth && state.config.monsters !== false) {
     const stairsDown = planStairsDown(plan);
+    const goal = relicPos(state, plan);
     for (const hook of STRATUM_BOSS_HOOKS) {
-      const ctx = { state, floorId, depth: node.depth, span, stratum, plan, stairsDown, rng: new Rng(seedState(state.seed, `stratum/boss/${floorId}/${hook.id}`)) };
+      const ctx = { state, floorId, depth: node.depth, span, stratum, plan, stairsDown, goal, rng: new Rng(seedState(state.seed, `stratum/boss/${floorId}/${hook.id}`)) };
       hook.apply(ctx);
     }
   }
-  // Other domains' changes (ETH-024: a contract's relic on the bottom floor), in domain order.
-  for (const hook of FLOOR_PLAN_HOOKS) hook.apply(state, floorId, plan);
   return plan;
+}
+
+/** Where the plan holds a selected `recover` contract's relic item (ETH-024), if it does: what a mini-boss guards on a floor with no stairs down. */
+function relicPos(state: RunState, plan: FloorPlan): Pos | undefined {
+  const relics = new Set<string>();
+  for (const id of configContracts(state.config)) {
+    const { objective } = contractDef(id);
+    if (objective.kind === 'recover') relics.add(objective.item);
+  }
+  return plan.items?.find((i) => relics.has(i.item.def))?.pos;
 }
 
 /**

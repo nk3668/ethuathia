@@ -66,7 +66,7 @@ describe('ETH-134 expanded bestiary', () => {
   });
 
   it('has 18–33 original monsters populating all 4 Danger bands, all 5 roles, and all ecology tags', () => {
-    const all = MONSTERS.all();
+    const all = MONSTERS.all().filter((m) => m.handPlaced !== true);
     expect(all.length).toBeGreaterThanOrEqual(18);
     expect(all.length).toBeLessThanOrEqual(33);
 
@@ -93,7 +93,7 @@ describe('ETH-134 expanded bestiary', () => {
   });
 
   it('calibrates stats across all axes per DIFFICULTY_PHILOSOPHY §8.1–8.2 and uses explicit peaks for wide ranges', () => {
-    const all = MONSTERS.all();
+    const all = MONSTERS.all().filter((m) => m.handPlaced !== true);
     // Wide high-Danger ranges (max >= 14) must provide explicit peak so tapering centers properly.
     for (const m of all) {
       if (m.danger.max >= 14) {
@@ -138,7 +138,7 @@ describe('ETH-134 expanded bestiary', () => {
   });
 
   it('includes innate Bundle traits (on-hit statuses, turn-start regeneration, statusResist) that work in sim', () => {
-    const all = MONSTERS.all();
+    const all = MONSTERS.all().filter((m) => m.handPlaced !== true);
     const triggerEffects = all.flatMap((m) => m.bundle?.triggers ?? []);
     const appliedStatuses = new Set(
       triggerEffects.flatMap((t) =>
@@ -196,7 +196,7 @@ describe('ETH-134 expanded bestiary', () => {
   });
 
   it('uses clean-room original names, valid single-char hex glyphs, descriptions, and ETH-091 hints for every monster and template', () => {
-    const monsters = MONSTERS.all();
+    const monsters = MONSTERS.all().filter((m) => m.handPlaced !== true);
     // The Armed template only an Omen applies (ETH-186) is never rolled, so it is not part of the bestiary's set.
     const templates = MONSTER_TEMPLATES.all().filter((t) => !t.tags.includes('omen'));
     expect(new Set(monsters.map((m) => m.name.toLowerCase())).size).toBe(monsters.length);

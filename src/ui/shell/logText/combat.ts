@@ -142,7 +142,7 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
     text: (e, nameOf) => [
       `${nameOf(e.actor)} spots `,
       ...who(e.monster, e.def, nameOf, false, e.names),
-      e.ood === true ? ' — far above its usual depth!' : '.',
+      e.ood === true ? ' — far above its usual depth!' : MONSTERS.has(e.def) && MONSTERS.get(e.def).unique === true ? ', a named foe that keeps its post.' : '.',
     ],
   },
   // An ability used (ETH-037): "Mira casts Mend on Bram.", "Bram uses Shield Bash on the gloam rat.", "Mira casts Mending Circle on 3 allies."
