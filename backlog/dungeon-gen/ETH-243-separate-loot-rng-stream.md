@@ -2,7 +2,7 @@
 id: ETH-243
 title: Give floor loot its own RNG stream so loot-table changes stop moving monster spawns
 type: chore
-status: pending-review
+status: done
 priority: P2
 milestone: M5
 epic: dungeon-gen
@@ -63,3 +63,4 @@ harness) and `docs/DIFFICULTY_PHILOSOPHY.md` §9.
     unchanged. Only direct `generateFloor` callers (tests) shift once.
   - D7 bound in `encounters.test.ts`: the mean is now 18.75 on the 20 seeds, so the floor is back to 18 (was loosened to
     17.5 in #213). Not tuned: the number came out of the stream change alone.
+- 2026-12-09: Merged into m5-wave-5 (PR #217). Done.

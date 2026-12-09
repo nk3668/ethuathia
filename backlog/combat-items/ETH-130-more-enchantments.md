@@ -2,7 +2,7 @@
 id: ETH-130
 title: Expand the enchantment pool with additional effects and triggers
 type: content
-status: in-progress
+status: done
 priority: P3
 milestone: M5
 epic: combat-items
@@ -96,3 +96,4 @@ Codex entries.
   The earlier note that Thorned fires on ranged hits no longer applies. Tests: a ranged hit (distance 4) triggers neither,
   an adjacent hit triggers both. `npm run check` green (soak, workerHost and runSummary timed out under load and pass alone);
   T0 20 seeds with the ten weights at 0 still identical, all state hashes match. Status stays in-progress until merge.
+- 2026-12-09: Merged into m5-wave-5 (PR #219). Done.

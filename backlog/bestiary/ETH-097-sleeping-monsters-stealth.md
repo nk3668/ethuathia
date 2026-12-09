@@ -2,7 +2,7 @@
 id: ETH-097
 title: Sleeping monsters and stealth
 type: feature
-status: in-progress
+status: done
 priority: P3
 milestone: M5
 epic: bestiary
@@ -76,3 +76,4 @@ All four recommendations approved: (1) the baseline leaves sleepers alone unless
 - 2026-12-09: Started (branch eth-097-sleeping-monsters from m5-wave-5). Spec and questions added; waiting for review before building.
 - 2026-12-09: Nate approved the four recommendations. Built: sleep state, wake checks, stealth stat, Ambusher and Light-footed habits, Nightwatch Notes node, log, Codex and map text, tests, docs. `npm run check`, T0 and smoke done; waiting for review before the PR.
 - 2026-12-09: Rebased onto m5-wave-5 after ETH-041; groupMaySleep also skips unique defs (test on real boss floors). Log and Codex text checked against the unique wording.
+- 2026-12-09: Merged into m5-wave-5 (PR #216). Done.

@@ -2,7 +2,7 @@
 id: ETH-109
 title: Ethan, an extremely rare and very weak boss
 type: content
-status: in-progress
+status: done
 priority: P3
 milestone: M5
 epic: bestiary
@@ -33,6 +33,7 @@ Possible follow-up (not filed): a bonus against undead on Ethan's Apology, to ma
 - 2026-11-24: Moved from M2 to M5 in the backlog reorganization by theme.
 - 2026-12-09: Started (Wave 5, branch eth-109-ethan, after ETH-041 merged). Spec and questions written; waiting for the go-ahead.
 - 2026-12-09: Built. Answers recorded; check, T0 (chance forced to ~0, identical hashes) and smoke (chance 1: one Ethan per run) done.
+- 2026-12-09: Merged into m5-wave-5 (PR #218). Done.
 
 ## Spec
 
