@@ -136,8 +136,9 @@ const paramValue = z.union([z.number(), z.string()]);
 /**
  * The optional keys a habit may carry (ETH-194), each a whole number within `[min, max]`. A habit
  * with `healBelow` replaces the baseline's 35% for quaffing healing (Quick to quaff 60, Sparing 20).
+ * `identifyGearOnly` (1) makes the baseline read Scrolls of Identify on gear only (Gear first, ETH-155).
  */
-export const HABIT_PARAM_LIMITS = { healBelow: { min: 1, max: 99 } } as const;
+export const HABIT_PARAM_LIMITS = { healBelow: { min: 1, max: 99 }, identifyGearOnly: { min: 1, max: 1 } } as const;
 
 /** Why `params` are wrong for a habit option, as problem lines. */
 export function habitParamProblems(params: TacticParams | undefined): string[] {

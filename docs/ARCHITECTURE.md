@@ -1016,6 +1016,14 @@ Content in `src/content/items.ts`, sim in `src/sim/items/equipment.ts` and `acti
   its trace names it for rings ("… (left ring), nothing worn there yet"). A clear upgrade is
   always wanted (`wantsItem`), and while overloaded the baseline puts one on before dropping
   anything (`ITEMS_BASELINE_URGENT`), since worn gear frees the pack.
+  **Which item a Scroll of Identify is read on (ETH-155, `src/sim/items/identifyTargets.ts`):** one
+  ordering, `identifyCandidates`, shared by `act.use_identify` (decides and names the target) and
+  `EFFECT_IDENTIFY` (acts): worn or wearable unidentified gear by `hiddenGearMargin` (highest first),
+  then consumables of unknown type, then of known type, then gear nobody in the party's class can
+  wear. Another Identify stack is a target only for the effect (a manual read), never for the baseline.
+  It reads only the def, depth, slot, training and what the party knows, never hidden properties. The
+  Gear first habit (`params.identifyGearOnly`, read by `identifyGearOnlyHabit` in `ai/habitParams.ts`)
+  limits it to gear and keeps the scrolls otherwise.
   `act.equip_upgrade` (baseline, after `act.use_identify` and `act.read_unknown_scroll` in `ITEMS_BASELINE_LOOT`, so not next to an enemy) puts it
   on with a trace line ("equipping the Arming sword (Damage +2, Accuracy +1) in place of …").
   **Unidentified gear (ETH-142):** all gear starts `identified: false`, so the baseline weighs it

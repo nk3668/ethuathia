@@ -8,6 +8,7 @@
 import type { Pos } from '../../core';
 import { EQUIP_SLOT_INFO, gearSlots, hasEffectKind, ITEMS, STATUS_REGENERATING } from '../../content';
 import { bestItemByTag } from '../ai/abilities';
+import { identifyGearOnlyHabit } from '../ai/habitParams';
 import { stanceParamOf } from '../ai/stanceParams';
 import { aiPathGrid, followMap } from '../ai/navigate';
 import { defineCondition, defineRuleAction, noParams, parseMinCount } from '../ai/types';
@@ -20,7 +21,8 @@ import { isCursed } from './enchant';
 import { avoidThreats, visibleThreats } from '../combat/threat';
 import { knownStairs } from '../floors/rules';
 import { bestUpgrade, gearStatsText, wornItems } from './equipment';
-import { appearanceName, isInstanceTypeKnown, isItemIdentified, isTypeIdentified, runIdentified } from './identify';
+import { appearanceName, isInstanceTypeKnown, isTypeIdentified, runIdentified } from './identify';
+import { identifyCandidates, identifyReasonText, isKnownIdentifyScroll } from './identifyTargets';
 import { itemDef } from './instance';
 import type { ItemInstance } from './instance';
 import { itemName } from './name';
@@ -423,24 +425,32 @@ export const ACT_USE_UNCURSE = defineRuleAction({
   describe: () => 'read a scroll of uncursing',
 });
 
-/** Read a known Scroll of Identify when carrying any unidentified item (ETH-044). */
+/**
+ * Read a known Scroll of Identify on the best unidentified target (ETH-044, ETH-155): gear worn or
+ * wearable first (by `hiddenGearMargin`), then consumables of unknown type, then of known type, and
+ * never on another Identify stack. Gear first (a habit) limits it to gear and keeps the scrolls otherwise.
+ */
 export const ACT_USE_IDENTIFY = defineRuleAction({
   id: 'act.use_identify',
   name: 'Identify items',
-  description: 'Read a known Scroll of Identify when carrying an unidentified item.',
+  description:
+    'Read a known Scroll of Identify on the best unidentified item: gear worn or wearable first, then potions and scrolls of unknown type, then of known type. Never on another Scroll of Identify. With the Gear first habit it reads on gear only.',
   parse: noParams,
   resolve({ state, actor }): Resolved | null {
     const pack = inventoryOf(actor);
-    const scrollIdx = pack.findIndex((item) => isInstanceTypeKnown(state, item) && hasEffectKind(itemDef(item), 'identify'));
+    const scrollIdx = pack.findIndex((item) => isKnownIdentifyScroll(state, item));
     if (scrollIdx < 0) return null;
-    const hasTarget =
-      wornItems(actor).some(({ item }) => !isItemIdentified(state, item)) ||
-      pack.some((item, i) => i !== scrollIdx && !isItemIdentified(state, item));
-    if (!hasTarget) return null;
+    const habit = identifyGearOnlyHabit(actor);
+    const target = identifyCandidates(state, actor, { gearOnly: habit !== undefined })[0];
+    if (target === undefined) return null;
     const entry = pack[scrollIdx] as ItemInstance;
-    return { request: { id: 'use', index: scrollIdx }, detail: `reading a ${itemName(state, entry, actor)}` };
+    const on = `reading a ${itemName(state, entry, actor)} on the ${itemName(state, target.item, actor)}: ${identifyReasonText(target.reason)}`;
+    if (habit === undefined) return { request: { id: 'use', index: scrollIdx }, detail: on };
+    // Credit the habit only when it changed the pick.
+    const plain = identifyCandidates(state, actor)[0];
+    return { request: { id: 'use', index: scrollIdx }, detail: `${on} (${habit.name})`, ...(plain?.item !== target.item ? { option: habit.id } : {}) };
   },
-  describe: () => 'read a scroll of identify',
+  describe: () => 'read a scroll of identify on the best unidentified item',
 });
 
 /**

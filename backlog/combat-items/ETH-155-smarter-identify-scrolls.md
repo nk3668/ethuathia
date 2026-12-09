@@ -24,19 +24,19 @@ of Identify scrolls, or on a plain potion while unknown gear waits (`CLAUDE.md` 
 matter", §5.3).
 
 ## Acceptance criteria
-- [ ] **Target order for the baseline:**
+- [x] **Target order for the baseline:**
   1. unidentified gear the adventurer wears or could wear, weighted by `hiddenGearMargin` (ETH-142);
   2. consumables whose type is unknown;
   3. consumables whose type is known.
 
   It never targets another Identify stack, or its own, while any other target exists.
-- [ ] A rule parameter or doctrine option ("identify: gear only") skips consumables. It has Library
+- [x] A rule parameter or doctrine option ("identify: gear only") skips consumables. It has Library
       text, a Codex entry and a tooltip.
-- [ ] The trace says which item was chosen and why, e.g. "identifying the unknown boots: they may be
+- [x] The trace says which item was chosen and why, e.g. "identifying the unknown boots: they may be
       worth wearing".
-- [ ] Sim tests on a fixed seed with a hand-built inventory cover the target order and the skip
+- [x] Sim tests on a fixed seed with a hand-built inventory cover the target order and the skip
       option.
-- [ ] A T1 compare (50 seeds) for party 1 and party 4. `npm run check` passes.
+- [x] A T1 compare (50 seeds) for party 1 and party 4. `npm run check` passes.
 
 ## Notes
 - Filed from ETH-147's out-of-scope ideas 3 and 4 (Nate approved, 2026-11-24).
@@ -44,7 +44,8 @@ matter", §5.3).
 ## Log
 - 2026-11-24: Created (Nate approved filing).
 - 2026-11-24: Moved from M2 to M5 in the backlog reorganization by theme.
-- 2026-12-08: Started (in-progress). Spec and questions written; waiting for Nate's answers before building.
+- 2026-12-08: Started (in-progress). Spec and questions written.
+- 2026-12-08: Nate approved all four recommendations (see Answers). Building.
 
 ## Spec
 
@@ -101,3 +102,11 @@ Then `npm run check`, the T0 identity run (20 seeds, habit unowned: matches main
 2. **Which Library node unlocks it?** Recommendation: add it to "Warden's Compendium" (tier 5, already Bodyguard and Curious, the habits about knowing and sampling unknowns), so there is no new node and no cost rebalance. Alternative: an earlier, cheaper node, since this is a mild habit. Is tier 5 too late?
 3. **If the only target is another Identify stack, may the AI read?** Recommendation: no. Spending a scroll to learn another scroll's hidden blessing is rarely worth it, and it keeps scrolls for gear found later. Alternative: allow it as a last resort (the literal item text).
 4. **Does "could wear" exclude gear the adventurer can't equip (class or slot restriction)?** Recommendation: yes, rank it after consumables. An unknown potion type helps the whole party; identifying boots nobody can wear mainly helps salvage value. Alternative: treat all unidentified gear alike in step 1.
+
+### Answers (Nate, 2026-12-08)
+1. A new habit "Gear first" (`tactic.gear_first`). Approved.
+2. Unlocked by Warden's Compendium (tier 5): no new node, no cost change. Approved.
+3. Never read Identify on another Identify stack: with only that left the AI keeps the scroll. Approved.
+4. Gear the actor can't wear ranks after consumables. Approved.
+- 2026-12-08: Built. `identifyCandidates` (`src/sim/items/identifyTargets.ts`) shared by `act.use_identify` and `EFFECT_IDENTIFY`; Gear first habit (`tactic.gear_first`, param `identifyGearOnly`) unlocked by Warden's Compendium. Tests: `test/sim/identifyTargets.test.ts`; Library and habit-list tests updated. `npm run check` green (2815 tests). T0 (20 seeds vs origin/main): 12 of 20 hashes differ, expected because the baseline's target order changed (a baseline AI change, so T0 is meant to fail here); per-seed metrics move by under 1% except gear equipped +14%. T1 (50 seeds): party 1 and party 4, wins, wipes, deaths and depth unchanged; gear equipped +12.6% and +13.4%; turns within 0.4%. Numbers in the PR.
+- Known limit: when Gear first keeps the scrolls the rule returns null, so the trace shows no "keeping the scrolls" line (a rule action that doesn't resolve leaves no text).
