@@ -113,6 +113,10 @@ export function followMap(ctx: AiCtx, paths: PathGrid, map: Grid, detail: string
   const to = { x: actor.pos.x + dir.x, y: actor.pos.y + dir.y };
   const other = blockerAt(state, actor, actor.floor, to);
   if (other !== undefined) {
+    // A sleeper in the way is struck rather than waited out (ETH-097): the blow always hits, for double damage.
+    if (other.monster?.asleep === true && actor.actor.faction === 'party') {
+      return { request: { id: 'attack', dir }, detail: `${detail}; ${nameOf(other)} sleeps in the way, striking it first`, ...withGoal };
+    }
     if (willingToSwap(ctx, other)) {
       return { request: { id: 'swap', dir }, detail: `${detail}; squeezing past ${nameOf(other)}`, ...withGoal };
     }

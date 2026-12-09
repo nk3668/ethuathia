@@ -7,7 +7,7 @@
  * Every habit is neutral when it has nothing to act on: its action says so in the trace and the
  * baseline carries on. Their conditions and actions are in `src/sim/combat/habitRules.ts` and
  * `src/sim/items/habitRules.ts`. *Softens targets* (ETH-195) is in `src/sim/combat/controlRules.ts`,
- * *Ambusher* with sleeping monsters (ETH-097) and *Secret seeker* with secrets (M8).
+ * *Ambusher* and *Light-footed* with sleeping monsters (ETH-097) and *Secret seeker* with secrets (M8).
  */
 import { defineTactic } from './tactics';
 
@@ -126,4 +126,39 @@ export const HABIT_GEAR_FIRST = defineTactic({
   tags: [],
   axis: 'habit',
   params: { identifyGearOnly: 1 },
+});
+
+/** Light-footed: the stealth points it adds (waking sleepers), a habit parameter. */
+export const LIGHT_FOOTED_STEALTH = 25;
+
+/** Ambusher: how far it will walk to reach a sleeper it has seen. */
+export const AMBUSHER_RANGE = 12;
+
+/** Strike first at a sleeper (ETH-097). Exclusive with Light-footed. */
+export const HABIT_AMBUSHER = defineTactic({
+  id: 'tactic.ambusher',
+  name: 'Ambusher',
+  description:
+    `Strikes first: with nothing awake in sight, walks up to a sleeping monster it has seen (within ${AMBUSHER_RANGE} tiles) and attacks it in its sleep. ` +
+    'A blow on a sleeper always hits and does double damage, but the fight starts: the sleeper and its whole group wake. Without this habit ' +
+    'a party leaves sleepers alone unless one blocks the way or is a contract or bounty target. Can’t be taken with Light-footed.',
+  hint: 'The best fight is the one that is over before it starts.',
+  tags: [],
+  axis: 'habit',
+  rows: [{ condition: { id: 'cond.sleeper_target' }, action: { id: 'act.ambush' } }],
+  exclusiveWith: ['tactic.light_footed'],
+});
+
+/** Sneak past sleepers (ETH-097). Exclusive with Ambusher. */
+export const HABIT_LIGHT_FOOTED = defineTactic({
+  id: 'tactic.light_footed',
+  name: 'Light-footed',
+  description:
+    `Treads softly: adds ${LIGHT_FOOTED_STEALTH} points of stealth, which cut the chance that a sleeping monster wakes as this adventurer passes, ` +
+    'and plans routes that keep clear of the sleepers it has seen when there is another way. The noise of a fight still wakes them. Can’t be taken with Ambusher.',
+  hint: 'Some doors are best left unwoken.',
+  tags: [],
+  axis: 'habit',
+  params: { stealthBonus: LIGHT_FOOTED_STEALTH },
+  exclusiveWith: ['tactic.ambusher'],
 });

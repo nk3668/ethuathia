@@ -12,6 +12,7 @@ import { STAT_IDS } from '../stats/statIds';
 import { corpseInvariantProblems } from './corpses';
 import { actorName } from './death';
 import { groupInvariantProblems, patrolInvariantProblems } from './groupAi';
+import { sleepInvariantProblems } from './sleep';
 import { overlayProblems } from './overlay';
 import { zoneInvariantProblems } from './zones';
 
@@ -58,6 +59,7 @@ registerInvariant('combat.overlay', (state) => {
 });
 
 registerInvariant('combat.groups', groupInvariantProblems);
+registerInvariant('combat.sleep', sleepInvariantProblems);
 registerInvariant('combat.patrols', patrolInvariantProblems);
 registerInvariant('combat.corpses', corpseInvariantProblems);
 registerInvariant('combat.zones', zoneInvariantProblems);

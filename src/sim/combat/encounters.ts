@@ -35,6 +35,7 @@ import {
   templateChanceFor,
 } from './monsters';
 import { rollTemplates } from './overlay';
+import { assignSleepers, sleepRng } from './sleep';
 
 /** Parameters passed from `GEN_MONSTERS` into `populateEncounters`. */
 export interface EncounterGenParams {
@@ -379,6 +380,10 @@ export function populateEncounters(draft: FloorDraft, params: EncounterGenParams
     nextGroupId,
     rng,
   );
+
+  // Some room groups sleep (ETH-097), on a stream of their own so the layout and every other draw stay as they were.
+  const sleepStream = sleepRng(draft);
+  if (sleepStream !== undefined) assignSleepers(draft, sleepStream);
 }
 
 // Re-export the public API split into sibling modules so callers and tests keep importing from `./encounters`.

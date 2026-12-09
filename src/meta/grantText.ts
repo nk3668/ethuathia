@@ -70,6 +70,7 @@ const STAT_NAMES: Readonly<Record<string, string>> = {
   trapSpot: 'trap spotting (%)',
   disarm: 'disarm (%)',
   flee: 'flee chance (%)',
+  stealth: 'stealth (%)',
   forceDoor: 'force doors (%)',
 };
 

@@ -51,6 +51,7 @@ export const MONSTER_SHORING_POST_BRACE = defineMonster({
     'ago. It is slow and its blows are weak, but blades skid off the timber. Outlast it.',
   hint: 'Creaking timber and a dragging chain in a gallery with no roof left to hold.',
   tags: ['construct'],
+  restless: true,
   glyph: { ch: 'M', color: '#a67c4e' },
   stats: { hp: 24, damage: 2, accuracy: 1, evasion: 0, armor: 4, speed: 75 },
   role: 'brute',

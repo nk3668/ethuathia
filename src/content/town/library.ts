@@ -19,11 +19,13 @@ import { CONTRACT_CHAINED_FOLIO, CONTRACT_SEALED_INDEX } from '../buildingQuests
 import { STANCE_CAUTIOUS, STANCE_DELVE, STANCE_FALL_BACK, STANCE_PLUNDER, STANCE_RECKLESS } from '../stances';
 import { FOCUS_STRONGEST, FORMATION_LOOSE, FORMATION_SPREAD_OUT } from '../tactics';
 import {
+  HABIT_AMBUSHER,
   HABIT_AVOIDS_COMBAT,
   HABIT_BODYGUARD,
   HABIT_CURIOUS,
   HABIT_FINISHER,
   HABIT_GEAR_FIRST,
+  HABIT_LIGHT_FOOTED,
   HABIT_SOFTENS_TARGETS,
 } from '../tacticsHabits';
 import {
@@ -353,5 +355,21 @@ export const UPGRADE_DISRUPTION_DRILLS = defineUpgrade({
   grants: [
     { kind: 'unlock', id: ROLE_CONTROLLER.id },
     { kind: 'unlock', id: HABIT_SOFTENS_TARGETS.id },
+  ],
+});
+export const UPGRADE_NIGHTWATCH_NOTES = defineUpgrade({
+  id: 'upgrade.nightwatch_notes',
+  name: 'Nightwatch Notes',
+  description:
+    'Sentries’ logs on letting sleeping things lie, or on ending them in their beds. Unlocks the Ambusher and Light-footed habits, two ways to meet a sleeping monster.',
+  tags: ['tactics', 'habits', 'capability'],
+  building,
+  tier: 7,
+  column: 1,
+  cost: { renown: 2400 },
+  requires: [],
+  grants: [
+    { kind: 'unlock', id: HABIT_AMBUSHER.id },
+    { kind: 'unlock', id: HABIT_LIGHT_FOOTED.id },
   ],
 });

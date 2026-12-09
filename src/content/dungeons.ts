@@ -58,12 +58,20 @@ export interface SurgeProfile {
 }
 
 /** Data curves governing encounter budgets, templates, OOD spawns, patrols, and surge. */
+/** The share of room groups that start asleep in a dungeon with no `sleepChance` of its own (ETH-097). 0 switches sleeping off. */
+export const DEFAULT_SLEEP_CHANCE = 0.25;
+
 export interface DungeonEncounterProfile {
   readonly budgetMul?: number;
   readonly templateRamp?: TemplateRamp;
   readonly ood?: OodCurve;
   readonly patrolMul?: number;
   readonly surge?: SurgeProfile;
+  /**
+   * The chance that a room group of this dungeon starts asleep (ETH-097). Leave out for
+   * `DEFAULT_SLEEP_CHANCE`; 0 means nothing sleeps.
+   */
+  readonly sleepChance?: number;
 }
 
 /** One band of a dungeon: a `stratum.*` theme and how many floors it can span (hidden, rolled per run). */
@@ -122,6 +130,7 @@ const encountersSchema: z.ZodType<DungeonEncounterProfile> = z.strictObject({
     })
     .optional(),
   patrolMul: nonNegativeFinite.optional(),
+  sleepChance: unitChance.optional(),
   surge: z
     .strictObject({
       dangerWindow: nonNegativeFinite,

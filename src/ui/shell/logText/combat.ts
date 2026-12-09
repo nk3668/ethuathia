@@ -158,7 +158,34 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
     text: (e, nameOf) => [
       `${nameOf(e.actor)} spots `,
       ...who(e.monster, e.def, nameOf, false, e.names),
-      e.ood === true ? ' — far above its usual depth!' : sightingEnd(e.def),
+      e.ood === true ? ' — far above its usual depth!' : e.asleep === true && sightingEnd(e.def) === '.' ? ', asleep.' : sightingEnd(e.def),
+    ],
+  },
+  // A sleeper woke (ETH-097): "The gloam rat wakes as Mira passes too close, and 2 of its kin with it."
+  monsterWoke: {
+    category: 'combat',
+    text: (e, nameOf) => {
+      const cause =
+        e.cause === 'proximity' && e.by !== undefined
+          ? ` as ${nameOf(e.by)} passes too close`
+          : e.cause === 'noise'
+            ? ' at the noise of the fight'
+            : e.cause === 'damage'
+              ? ' under the blow'
+              : e.cause === 'ally'
+                ? ' as its kin stir'
+                : '';
+      const kin = e.kin > 0 ? `, and ${e.kin} of its kin with it` : '';
+      return [...who(e.monster, e.def, nameOf, true, e.names), ` wakes${cause}${kin}.`];
+    },
+  },
+  // A blow on a sleeper (ETH-097): "Mira strikes the gloam rat in its sleep: the blow always hits and does double damage."
+  ambushStrike: {
+    category: 'combat',
+    text: (e, nameOf) => [
+      `${nameOf(e.actor)} strikes `,
+      ...who(e.target, e.targetDef, nameOf, false, e.names),
+      ' in its sleep: the blow always hits and does double damage.',
     ],
   },
   // An ability used (ETH-037): "Mira casts Mend on Bram.", "Bram uses Shield Bash on the gloam rat.", "Mira casts Mending Circle on 3 allies."

@@ -19,9 +19,9 @@ Some monsters start asleep. Finesse and the party's tactics decide whether the p
 Idea accepted in Nate's interview answers (2026-11-18).
 
 ## Acceptance criteria
-- [ ] Sleep state and wake checks
-- [ ] A stealth roll based on Finesse
-- [ ] Tactic choice: sneak (Light-footed habit) or ambush (Ambusher habit), as named habits any adventurer can take
+- [x] Sleep state and wake checks
+- [x] A stealth roll based on Finesse
+- [x] Tactic choice: sneak (Light-footed habit) or ambush (Ambusher habit), as named habits any adventurer can take
 
 ## Spec
 
@@ -58,7 +58,20 @@ Additive optional field plus a changed monster rule list: bump `STATE_VERSION` 5
 3. **Ambush payoff.** Recommend the opening strike always hits for x2 damage, once per sleeper. Alternative: x3 with no auto-hit. Which feels right for the first pass?
 4. **Tactic shape.** Recommend two exclusive habits (Ambusher and Light-footed) behind one Library node, rather than a new party-level stance, so it fits the habit-slot economy and stays per adventurer. Should they instead be two separate Library nodes (a pick-one-of-two tier)?
 
+### Answers (Nate, 2026-12-09)
+All four recommendations approved: (1) the baseline leaves sleepers alone unless they block the path or are a contract or bounty target; (2) whole room groups sleep, about 25% via a per-dungeon `sleepChance`, with the stated exclusions plus a `restless` flag (never uniques or mini-bosses: `handPlaced` defs and the stratum mini-boss hook run after `populateEncounters`, so they are never candidates); (3) the opening strike auto-hits for x2 damage, once per sleeper; (4) Ambusher and Light-footed are an exclusive habit pair behind one Library node.
+
+### As built
+- Library node *Nightwatch Notes* sits in a new row 7 (tier 7, column 1) because rows 4 to 6 are full; the tree has 18 nodes. Light-footed is a habit parameter (`stealthBonus` 25) read by the wake roll and the route penalty.
+- Any party blow on a sleeper gets the always-hit x2 (it is the sleeper that cannot dodge), whether Ambusher walked up to it or it blocked the way; Ambusher is what makes the party seek sleepers out.
+- `monsterWoke` is only emitted for a monster the party has sighted, so a wake out of sight reveals nothing.
+- `restless: true` on the three construct defs. `DEFAULT_SLEEP_CHANCE` 0.25 is a first guess for ETH-166.
+- `stealth` is a new skill stat (Finesse x3, shown in the Stats tooltip). `STATE_VERSION` 53, a no-op migration.
+- New baseline row (`cond.sleeper_target -> act.ambush`) shifts later baseline rule indices by one, which is why saved states differ from main in the T0 hash comparison.
+- T0: `--seeds 20 --compare m5-wave-5` with `DEFAULT_SLEEP_CHANCE` 0 gives identical metrics and spawn counts; state hashes differ only through the version number and the baseline row index (with both undone, all 20 hashes match). Smoke (sleeping on, 20 seeds): 20 of 20 reached the bottom, win rate 100%, spawn counts unchanged, stuck events 5 (was 6), kills -0.7%, turns per floor -0.3%.
+
 ## Log
 - 2026-11-18: Created from Nate's interview answers (2026-11-18).
 - 2026-11-24: Moved from M4 to M5 in the backlog reorganization by theme.
 - 2026-12-09: Started (branch eth-097-sleeping-monsters from m5-wave-5). Spec and questions added; waiting for review before building.
+- 2026-12-09: Nate approved the four recommendations. Built: sleep state, wake checks, stealth stat, Ambusher and Light-footed habits, Nightwatch Notes node, log, Codex and map text, tests, docs. `npm run check`, T0 and smoke done; waiting for review before the PR.

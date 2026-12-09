@@ -77,6 +77,7 @@ export const ATTRIBUTE_FORMULAS: readonly AttributeFormula[] = [
   { stat: 'statusResist', attribute: 'grit', perPoint: 2, from: 0 },
   { stat: 'disarm', attribute: 'finesse', perPoint: 3, from: 0 },
   { stat: 'flee', attribute: 'finesse', perPoint: 3, from: 0 },
+  { stat: 'stealth', attribute: 'finesse', perPoint: 3, from: 0 },
   { stat: 'forceDoor', attribute: 'brawn', perPoint: 4, from: 0 },
 ];
 

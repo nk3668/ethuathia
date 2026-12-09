@@ -96,6 +96,7 @@ describe('stat ids', () => {
       'statusResist',
       'disarm',
       'flee',
+      'stealth',
       'forceDoor',
       // Healing bonus (ETH-200).
       'healingReceived',

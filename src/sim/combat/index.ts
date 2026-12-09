@@ -45,6 +45,8 @@ import {
   GROUP_RULE_ACTIONS,
   updateMonsterTurnState,
 } from './groupAi';
+import { sleepTurn } from './sleep';
+import { penalizeSleepers, SLEEP_CONDITIONS, SLEEP_RULE_ACTIONS } from './sleepRules';
 import { GEN_MONSTERS } from './monsters';
 import type { MonsterPart } from './monsters';
 import { CHRONICLE_OOD_SIGHTED } from './ood';
@@ -96,6 +98,9 @@ export * from './statusAi';
 export * from './threat';
 export * from './zones';
 export * from './zoneAi';
+export * from './sleep';
+export * from './sleepRules';
+export * from './wake';
 
 /**
  * How an event names the monsters in it whose overlay changes their name (ETH-117), keyed by
@@ -185,7 +190,14 @@ export type CombatEvent =
    * (ETH-117) are the monster's template ids, which the Codex marks seen too. `ood` is set when
    * the monster spawned out-of-depth (ETH-134).
    */
-  | { type: 'monsterSighted'; actor: EntityId; monster: EntityId; def: string; floor: FloorId; pos: Pos; templates?: string[]; names?: EventNames; ood?: true }
+  | { type: 'monsterSighted'; actor: EntityId; monster: EntityId; def: string; floor: FloorId; pos: Pos; templates?: string[]; names?: EventNames; ood?: true; asleep?: true }
+  /**
+   * A sleeping monster woke (ETH-097): `monster` (def `def`), because of `cause` (`by` is the party member whose step or blow did it, when known).
+   * `kin` packmates of its group woke with it. When the one struck died in its sleep, `monster` is the first packmate woken and the cause is 'ally'.
+   */
+  | { type: 'monsterWoke'; monster: EntityId; def: string; cause: 'noise' | 'proximity' | 'damage' | 'ally'; kin: number; by?: EntityId; floor: FloorId; pos: Pos; names?: EventNames }
+  /** `actor` struck `target` in its sleep (ETH-097): the blow that follows always hits, for double damage. */
+  | { type: 'ambushStrike'; actor: EntityId; actorDef: string; target: EntityId; targetDef: string; floor: FloorId; pos: Pos; names?: EventNames }
   /** An adventurer caught their breath and got back `amount` HP (natural recovery). */
   | { type: 'recovered'; actor: EntityId; amount: number }
   /**
@@ -356,7 +368,7 @@ function combatTurnStart(ctx: TurnCtx): void {
   tickCooldowns(ctx);
   reapDead(state, actor.floor, emit);
   if (state.entities[actor.id] !== undefined && actor.actor.hp > 0 && actor.monster !== undefined) {
-    updateMonsterTurnState(state, actor);
+    updateMonsterTurnState(state, actor, (sleeper) => sleepTurn(state, sleeper, emit));
   }
 }
 
@@ -402,6 +414,7 @@ function noticeMonsters(state: RunState, viewer: ActorEntity, emit: TurnCtx['emi
       ...templatesField(m),
       ...namesOf(m),
       ...(m.monster.ood === true ? { ood: true as const } : {}),
+      ...(m.monster.asleep === true ? { asleep: true as const } : {}),
     });
   }
 }
@@ -447,6 +460,7 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
     ...TACTIC_ROLE_CONDITIONS,
     ...SHOOT_CONDITIONS,
     ...HABIT_CONDITIONS,
+    ...SLEEP_CONDITIONS,
     ...CONTROL_CONDITIONS,
     ...STATUS_AI_CONDITIONS,
     ...ZONE_CONDITIONS,
@@ -461,6 +475,7 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
     ...TACTIC_ROLE_RULE_ACTIONS,
     ...SHOOT_RULE_ACTIONS,
     ...HABIT_RULE_ACTIONS,
+    ...SLEEP_RULE_ACTIONS,
     ...CONTROL_RULE_ACTIONS,
     ...ABILITY_RULE_ACTIONS,
     ...STATUS_AI_RULE_ACTIONS,
@@ -479,7 +494,7 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
     EFFECT_REVIVE as EffectHandler,
   ],
   damageInterceptors: [interceptFall],
-  pathPenalties: [penalizeHarmfulZones],
+  pathPenalties: [penalizeHarmfulZones, penalizeSleepers],
   statProviders: [PROVIDER_OVERLAY],
   bundleSources: [SOURCE_MONSTER_INNATE, SOURCE_TEMPLATES],
   turnStart: combatTurnStart,

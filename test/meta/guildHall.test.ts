@@ -180,7 +180,7 @@ describe('grantText stat coverage', () => {
       const text = describeGrant({ kind: 'bundle', scope: 'party', bundle: { modifiers: [{ stat, op: 'add', value: 1 }] } });
       expect(text).not.toMatch(/statusResist|trapSpot|forceDoor/);
     }
-    for (const stat of ['identify', 'statusResist', 'trapSpot', 'disarm', 'flee', 'forceDoor'] as const) {
+    for (const stat of ['identify', 'statusResist', 'trapSpot', 'disarm', 'flee', 'stealth', 'forceDoor'] as const) {
       const text = describeGrant({ kind: 'bundle', scope: 'party', bundle: { modifiers: [{ stat, op: 'add', value: 1 }] } });
       expect(text, stat).toContain('(%)');
     }

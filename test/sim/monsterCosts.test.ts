@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { CLASS_KIND, defineAbility, defineMonsterTemplate, MONSTER_TEMPLATE_KIND, MONSTERS, TALENT_KIND } from '../../src/content';
 import type { MonsterTemplateDef } from '../../src/content';
-import { createRun, deserialize, getEntity, serialize, spawnMonster, stateHash, step } from '../../src/sim';
+import { createRun, deserialize, getEntity, serialize, spawnMonster, STATE_VERSION, stateHash, step } from '../../src/sim';
 import type { ActorEntity, RunState, SimEvent } from '../../src/sim';
 import { healLostTo, noteSpent } from '../../src/sim/abilities/spent';
 
@@ -70,8 +70,8 @@ describe('migrating a version 49 state', () => {
   it('gives a living support its pool, full, and bumps the version', () => {
     const { text, tenderId, deadId } = oldState();
     const state = deserialize(text);
-    // 49 -> 50 -> 51 (ETH-229) -> 52 (ETH-042).
-    expect(state.version).toBe(52);
+    // 49 -> 50 -> 51 (ETH-229) -> 52 (ETH-042) -> 53 (ETH-097).
+    expect(state.version).toBe(STATE_VERSION);
     const tender = getEntity(state, tenderId) as ActorEntity;
     expect(tender.stats?.base.mp).toBe(MONSTERS.get('monster.moss_tender').stats.mp);
     expect(tender.actor.mp).toBe(6);

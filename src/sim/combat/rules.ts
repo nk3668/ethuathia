@@ -43,7 +43,8 @@ function hostilesOnFloor(state: RunState, actor: ActorEntity): ActorEntity[] {
   const out: ActorEntity[] = [];
   for (const id of getFloor(state, actor.floor).entities) {
     const e = getEntity(state, id);
-    if (e.actor !== undefined && e.actor.hp > 0 && isHostile(actor, e)) out.push(e as ActorEntity);
+    // A sleeper is no enemy until it wakes (ETH-097): the party neither sees it as a threat nor fights it.
+    if (e.actor !== undefined && e.actor.hp > 0 && isHostile(actor, e) && e.monster?.asleep !== true) out.push(e as ActorEntity);
   }
   return out.sort((a, b) => a.id - b.id);
 }
