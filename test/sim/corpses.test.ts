@@ -96,13 +96,18 @@ describe('ETH-179 content: monster corpse rules and race traits', () => {
     expect(noCorpse).toEqual([
       'monster.ashmite_swarm',
       'monster.basalt_giant',
+      'monster.cairn_axeman',
       'monster.clinker_automaton',
       'monster.crypt_sentinel',
       'monster.grave_cantor',
+      'monster.rattling_choir',
       'monster.sablewing_swarm',
       'monster.shoring_post_brace',
       'monster.shroudweaver',
       'monster.spore_puff',
+      'monster.vigil_lector',
+      'monster.vigil_warden',
+      'monster.weeping_shade',
     ]);
     expect(MONSTERS.all().filter((m) => monsterLeavesCorpse(m))).toHaveLength(19);
     expect(RACE_TRAITS).toEqual(['no_healing_potions', 'consumes_corpses']);

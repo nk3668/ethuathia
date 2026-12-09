@@ -228,6 +228,27 @@ export const ABILITY_M_SATCHEL_CHARGE = blastAbility({
   cooldown: 5,
   hint: 'A fizzing satchel arcs over the crew and bursts on the stone.',
 });
+export const ABILITY_M_REGRET_CHILL = hexAbility({
+  id: 'ability.m_regret_chill',
+  name: 'Chill of regret',
+  effect: 'Casts a chill of regret on the nearest adventurer in sight within 5 tiles, throwing off their aim',
+  status: 'status.faltering',
+  turns: 5,
+  range: 5,
+  mp: 2,
+  cooldown: 4,
+  tags: ['debuff', 'ranged'],
+  hint: 'A low keening, then a cold that makes your hands doubt the blow.',
+});
+export const ABILITY_M_WARDING_RITE = wardAbility({
+  id: 'ability.m_warding_rite',
+  name: 'Warding rite',
+  amount: 6,
+  turns: 8,
+  mp: 3,
+  cooldown: 5,
+  hint: 'A chanted rite and a pale light that closes around a guardian.',
+});
 export const ABILITY_M_SNUFF_LIGHT = hexAbility({
   id: 'ability.m_snuff_light',
   name: 'Snuff the light',
