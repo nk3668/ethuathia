@@ -63,7 +63,7 @@ All four recommendations approved: (1) the baseline leaves sleepers alone unless
 
 ### As built
 - Library node *Nightwatch Notes* sits in a new row 7 (tier 7, column 1) because rows 4 to 6 are full; the tree has 18 nodes. Light-footed is a habit parameter (`stealthBonus` 25) read by the wake roll and the route penalty.
-- Any party blow on a sleeper gets the always-hit x2 (it is the sleeper that cannot dodge), whether Ambusher walked up to it or it blocked the way; Ambusher is what makes the party seek sleepers out.
+- Nate decided (2026-12-09): the always-hit x2 applies to ANY blow on a sleeper (it cannot dodge), whether Ambusher walked up to it, a contract target or it blocked the way; Ambusher is what makes the party seek sleepers out.
 - `monsterWoke` is only emitted for a monster the party has sighted, so a wake out of sight reveals nothing.
 - `restless: true` on the three construct defs. `DEFAULT_SLEEP_CHANCE` 0.25 is a first guess for ETH-166.
 - `stealth` is a new skill stat (Finesse x3, shown in the Stats tooltip). `STATE_VERSION` 53, a no-op migration.
@@ -75,3 +75,4 @@ All four recommendations approved: (1) the baseline leaves sleepers alone unless
 - 2026-11-24: Moved from M4 to M5 in the backlog reorganization by theme.
 - 2026-12-09: Started (branch eth-097-sleeping-monsters from m5-wave-5). Spec and questions added; waiting for review before building.
 - 2026-12-09: Nate approved the four recommendations. Built: sleep state, wake checks, stealth stat, Ambusher and Light-footed habits, Nightwatch Notes node, log, Codex and map text, tests, docs. `npm run check`, T0 and smoke done; waiting for review before the PR.
+- 2026-12-09: Rebased onto m5-wave-5 after ETH-041; groupMaySleep also skips unique defs (test on real boss floors). Log and Codex text checked against the unique wording.

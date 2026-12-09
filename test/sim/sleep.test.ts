@@ -14,6 +14,7 @@ import {
   checkInvariants,
   createRun,
   deserialize,
+  ensureFloor,
   getEntity,
   getFloor,
   getMemory,
@@ -278,6 +279,23 @@ describe('generation', () => {
     const d = draft([spawn(1), boss, spawn(2)], 1);
     assignSleepers(d, Rng.seeded(1));
     expect(d.spawns.map((s) => s.monster?.asleep === true)).toEqual([false, false, true]);
+  });
+
+  it('leaves a real mini-boss and its guard awake on every boss floor', () => {
+    let bosses = 0;
+    for (let seed = 1; seed <= 6; seed++) {
+      const state = createRun({ party: [hero()] }, seed);
+      for (const id of Object.keys(state.dungeon.nodes)) ensureFloor(state, id);
+      const all = Object.values(state.entities).filter((e) => e.monster !== undefined);
+      for (const boss of all.filter((e) => MONSTERS.get(e.def).unique === true)) {
+        bosses++;
+        const group = boss.monster?.groupId;
+        expect(isAsleep(boss), `seed ${seed}`).toBe(false);
+        for (const mate of all.filter((e) => group !== undefined && e.floor === boss.floor && e.monster?.groupId === group)) expect(isAsleep(mate), `seed ${seed} ${mate.def}`).toBe(false);
+      }
+      expect(checkInvariants(state)).toEqual([]);
+    }
+    expect(bosses).toBeGreaterThan(0);
   });
 
   it('draws nothing at chance 0, so switching it off leaves the stream alone', () => {

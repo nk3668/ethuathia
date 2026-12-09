@@ -103,7 +103,7 @@ function groupMaySleep(members: readonly Spawn[]): boolean {
     if (m === undefined || m.homeRoom === undefined || m.patrol !== undefined || m.ood === true) return false;
     if (!MONSTERS.has(s.def)) return false;
     const def = MONSTERS.get(s.def);
-    return def.handPlaced !== true && def.restless !== true;
+    return def.handPlaced !== true && def.unique !== true && def.restless !== true;
   });
 }
 
