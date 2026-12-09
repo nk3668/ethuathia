@@ -2,7 +2,7 @@
 id: ETH-235
 title: "Stratum: The Weeping Outworks - theme, families and three new monsters"
 type: content
-status: in-progress
+status: done
 priority: P1
 milestone: M5
 epic: bestiary
@@ -171,3 +171,5 @@ still decide what spawns inside the four families.
   longer says it does no damage itself (reworded, damage stays 1: its blow is the cornered fallback); Stalker's Ledger bar restored to
   x1.1 with the townOmens sample doubled to 60 seeds; beetle and boar blow tests added (the Vanguard's blows through armor 3 reach
   3, so the spec's "at most 1" was wrong; the test bounds max 3 and mean 2).
+
+- 2026-12-09: Done. Orchestrator verified: npm run check green (2831 tests), 10-seed smoke clean. Review fixes in d2f6e63.
