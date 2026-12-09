@@ -96,3 +96,12 @@ None: no new `RunState` field, stratum id unchanged, new defs and the status are
 2. **Axeman damage 5.** The page says "hardest single blow in the Old Delve" and section 8.1 puts the Danger 8-10 band at 3-4. Recommendation: damage 5 with HP 14 and no armor, and leave tuning to ETH-166. A safer first number is 4 (ties the pickman).
 3. **Constructs (deep) in S3.** The page lists the family but its table gives S3 only Clinker automaton and the brace as edges. Recommendation: edges only at 0.3 by monster key, as above, not the whole family at 1.5, so S3 stays "few, heavy foes". Say if you want the family boosted.
 4. **Glyphs.** `A`, `X`, `s`, `L`, `c` are free among monsters. The status glyph `o` is only a map badge. OK, or do you want different letters?
+
+### Answers (Nate, relayed 2026-12-09) and what was built
+1. New status.faltering, accuracy -2. Checked the hit formula (hitChance: 70% plus 5% per point of accuracy over evasion, 5% to 95%): -2 is 10 points of hit chance, and Danger 8-10 monsters sit at evasion 0-3, so it is a real but not crippling debuff and I kept -2 (not -1).
+2. Cairn-axeman damage 5.
+3. Deep Constructs as two edges only: clinker_automaton and shoring_post_brace at 0.3 by monster key.
+4. Glyphs A, X, s, L, c and status badge o as specced.
+- Built as specced. Placeholder comment in strata.ts updated. m5-foes.html needed no change (all names, bands and families match).
+- Tests: bestiary bound 18-28 became 18-33; the no-corpse list gained the five ids and the corpse count stays 19.
+- Harness: T0 identity (20 seeds, new monsters at weight 0 and the old S3 ecology restored, paired against c544f8c): all 20 state hashes identical. Smoke (10 seeds, party 1, new content on): 10/10 victories, 0 deaths, 0 turn caps, stuck runs 2 vs 3 on base. npm run check green (241 files, 2849 tests).
