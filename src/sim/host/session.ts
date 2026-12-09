@@ -8,7 +8,9 @@ import type { Command } from '../commands';
 import type { SimEvent } from '../events';
 import { possessedMember } from '../ai/possession';
 import { createRun } from '../createRun';
+import { MONSTERS } from '../../content';
 import { dungeonDepth } from '../floors/dungeon';
+import { stratumAt } from '../floors/stratum';
 import { runOver, runReport } from '../run/end';
 import type { RunReport } from '../run/end';
 import { stateHash } from '../serialize';
@@ -96,4 +98,32 @@ export class SimSession {
   debugDungeonDepth(): number {
     return dungeonDepth(this.state);
   }
+
+  /** The monsters standing in the run now, for headless tools (`debugMonsters`). Read-only. */
+  debugMonsters(): DebugMonster[] {
+    return debugMonsters(this.state);
+  }
+}
+
+/** One monster in the run, with the floor depth and stratum it stands in. For headless tools and tests only (ETH-239). */
+export interface DebugMonster {
+  id: EntityId;
+  def: string;
+  depth: number;
+  /** The `stratum.*` id of its floor, or `null` for a dungeon without strata. */
+  stratum: string | null;
+}
+
+/**
+ * Every monster entity in `state`, read-only and never exposed on `Snapshot` (the strata are hidden,
+ * ETH-229). The balance harness samples it each step to count how often each monster spawned.
+ */
+export function debugMonsters(state: RunState): DebugMonster[] {
+  const out: DebugMonster[] = [];
+  for (const e of Object.values(state.entities)) {
+    if (!MONSTERS.has(e.def)) continue;
+    const depth = state.floors[e.floor]?.depth ?? 0;
+    out.push({ id: e.id, def: e.def, depth, stratum: stratumAt(state, depth)?.stratum ?? null });
+  }
+  return out;
 }

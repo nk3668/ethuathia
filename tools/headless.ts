@@ -65,6 +65,9 @@ export type { PartySweepRow, ReportSummary } from './headless/summary';
 
 export { formatPartySweep, formatReport } from './headless/format';
 
+export { formatSpawnComparison, formatSpawns, hasSpawnCounts, spawnDeltas, SpawnTracker, summarizeSpawns, zeroSpawnDefs } from './headless/spawns';
+export type { MonsterCount, SpawnDelta, SpawnRow } from './headless/spawns';
+
 export { formatPacing } from './headless/pacing';
 export type { PacingIncome } from './headless/pacing';
 
