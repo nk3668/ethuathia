@@ -109,7 +109,8 @@ describe("Stalker's Ledger", () => {
         for (const s of planFloor(state, id).spawns ?? []) {
           if ((s.monster?.overlay?.templates?.length ?? 0) > 0) variants++;
           if (s.monster?.ood === true) wanderers++;
-          if ((s.monster?.overlay?.carries?.length ?? 0) > 0) carriers++;
+          // Ethan (ETH-109) always carries his sword, Omen or not.
+          if (s.def !== 'monster.ethan' && (s.monster?.overlay?.carries?.length ?? 0) > 0) carriers++;
         }
       }
     }
@@ -270,7 +271,7 @@ describe('Deep Surge', () => {
       placed,
       patrols: fresh.filter((e) => e.monster?.patrol !== undefined).length,
       patrolGroups,
-      carriers: fresh.filter((e) => (e.monster?.overlay?.carries?.length ?? 0) > 0).length,
+      carriers: fresh.filter((e) => e.def !== 'monster.ethan' && (e.monster?.overlay?.carries?.length ?? 0) > 0).length,
       variants: fresh.filter((e) => (e.monster?.overlay?.templates?.length ?? 0) > 0).length,
     };
   };

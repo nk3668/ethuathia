@@ -24,6 +24,13 @@ export const HIGHLIGHT_NEAR_DEATH = defineHighlight({
   description: 'A blow left a party member with less than a quarter of their HP.',
 });
 
+/** A rare unique (Ethan) was met (ETH-109). */
+export const HIGHLIGHT_RARE_MET = defineHighlight({
+  id: 'rareMet',
+  label: 'A rare foe is met',
+  description: 'The party came across a one-of-a-kind creature that very few runs ever see.',
+});
+
 /** An out-of-depth monster was spotted far above its usual depth. */
 export const HIGHLIGHT_OOD_SIGHTED = defineHighlight({
   id: HIGHLIGHT_OOD_ID,
@@ -42,6 +49,14 @@ function who(id: EntityId, def: string, nameOf: NameOf, capital = false, names?:
   if (shown?.proper === true) return [mention(def, shown.name)];
   const name = (shown?.name ?? MONSTERS.get(def).name).toLowerCase();
   return [capital ? 'The ' : 'the ', mention(def, name)];
+}
+
+/** How a sighting sentence ends: a unique's own wording, "a named foe that keeps its post" for a mini-boss, else a full stop. */
+function sightingEnd(def: string): string {
+  if (!MONSTERS.has(def)) return '.';
+  const d = MONSTERS.get(def);
+  if (d.unique !== true) return '.';
+  return d.sighting !== undefined ? `${d.sighting}` : ', a named foe that keeps its post.';
 }
 
 /** What a dying monster dropped (ETH-117), as the items log names items: ", dropping Ember blade and Mending draught ×2". */
@@ -123,6 +138,7 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
     text: (e) => [
       ...(e.proper === true ? [mention(e.def, e.name)] : ['The ', mention(e.def, e.name.toLowerCase())]),
       ' dies',
+      ...(MONSTERS.has(e.def) && MONSTERS.get(e.def).deathNote !== undefined ? [MONSTERS.get(e.def).deathNote as string] : []),
       ...(e.killer === null ? [', ', ...causeText(e.cause)] : []),
       ...dropsText(e.drops),
       '.',
@@ -142,7 +158,7 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
     text: (e, nameOf) => [
       `${nameOf(e.actor)} spots `,
       ...who(e.monster, e.def, nameOf, false, e.names),
-      e.ood === true ? ' — far above its usual depth!' : MONSTERS.has(e.def) && MONSTERS.get(e.def).unique === true ? ', a named foe that keeps its post.' : '.',
+      e.ood === true ? ' — far above its usual depth!' : sightingEnd(e.def),
     ],
   },
   // An ability used (ETH-037): "Mira casts Mend on Bram.", "Bram uses Shield Bash on the gloam rat.", "Mira casts Mending Circle on 3 allies."
@@ -276,6 +292,12 @@ export const COMBAT_MOMENT_TEXT: MomentTextRecord = {
       ...who(m.actors[1] ?? 0, m.ids[0] ?? '', nameOf),
       `${onFloor(m.depth)}.`,
     ],
+  },
+  rareMet: {
+    kind: HIGHLIGHT_RARE_MET,
+    category: 'discovery',
+    // "Mira met Ethan on floor 3."
+    text: (m, nameOf) => [`${m.actors[0] === undefined ? 'The party' : nameOf(m.actors[0])} met `, ...who(m.actors[1] ?? 0, m.ids[0] ?? '', nameOf), `${onFloor(m.depth)}.`],
   },
   oodSighted: {
     kind: HIGHLIGHT_OOD_SIGHTED,

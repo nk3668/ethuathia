@@ -21,6 +21,7 @@ function dangerText(def: MonsterDef): string {
 
 /** Where a unique stands: the stratum whose last floor it guards (ETH-041), else a generic line. */
 function postText(def: MonsterDef): string {
+  if (def.rare !== undefined) return `Very rarely (about ${Math.round(def.rare.chance * 100)}% of runs), on any floor from ${def.rare.depth.min} down.`;
   const stratum = STRATA.all().find((s) => s.miniBoss?.monster === def.id);
   return stratum === undefined ? 'Placed by hand.' : `Guards the last floor of ${stratum.name}.`;
 }

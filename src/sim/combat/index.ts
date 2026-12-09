@@ -49,6 +49,7 @@ import { GEN_MONSTERS } from './monsters';
 import type { MonsterPart } from './monsters';
 import { CHRONICLE_OOD_SIGHTED } from './ood';
 import { MINI_BOSS_HOOK } from './miniBoss';
+import { RARE_UNIQUE_HOOK } from './rareUnique';
 import { RISK_PLAN_HOOK } from './risk';
 import { namesOf, PROVIDER_OVERLAY, SOURCE_MONSTER_INNATE, SOURCE_TEMPLATES, templateMetKey, templatesField } from './overlay';
 import type { ShownName } from './overlay';
@@ -419,10 +420,16 @@ export function isNearDeathBlow(e: { targetDef: string; hp: number; maxHp: numbe
  */
 export const CHRONICLE_NEAR_DEATH = defineChronicleKind({ id: 'nearDeath', priority: 30 });
 
+/** A run chronicle moment (ETH-109): the party met a rare unique (Ethan). `ids` is its def. */
+export const CHRONICLE_RARE_MET = defineChronicleKind({ id: 'rareMet', priority: 40 });
+
 /** Which of this domain's events are run chronicle moments. */
 export const COMBAT_CHRONICLE: ChronicleRules = {
   attacked: (e) => (isNearDeathBlow(e) ? momentAt(CHRONICLE_NEAR_DEATH, e, [e.target, e.actor], [e.actorDef], { amount: e.hp }) : null),
-  monsterSighted: (e) => (e.ood === true ? momentAt(CHRONICLE_OOD_SIGHTED, e, [e.actor, e.monster], [e.def]) : null),
+  monsterSighted: (e) => {
+    if (MONSTERS.has(e.def) && MONSTERS.get(e.def).rare !== undefined) return momentAt(CHRONICLE_RARE_MET, e, [e.actor, e.monster], [e.def]);
+    return e.ood === true ? momentAt(CHRONICLE_OOD_SIGHTED, e, [e.actor, e.monster], [e.def]) : null;
+  },
 };
 
 /** What this domain registers with the shared code, in this order. */
@@ -461,7 +468,7 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
     ...ZONE_RULE_ACTIONS,
   ],
   genSteps: [GEN_MONSTERS],
-  floorPlanHooks: [RISK_PLAN_HOOK],
+  floorPlanHooks: [RISK_PLAN_HOOK, RARE_UNIQUE_HOOK],
   stratumBossHooks: [MINI_BOSS_HOOK],
   triggers: [TRIGGER_HIT, TRIGGER_STRUCK],
   effectHandlers: [
@@ -498,6 +505,6 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
     zoneCreated: (e) => (e.visible === false ? [] : [{ id: FEATURE_GROUND_ZONE.id, mark: 'seen' }]),
   },
   chronicle: COMBAT_CHRONICLE,
-  chronicleKinds: [CHRONICLE_NEAR_DEATH, CHRONICLE_OOD_SIGHTED],
+  chronicleKinds: [CHRONICLE_NEAR_DEATH, CHRONICLE_OOD_SIGHTED, CHRONICLE_RARE_MET],
 };
 

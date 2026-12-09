@@ -9,6 +9,34 @@
  */
 import { defineMonster, UNIQUE_KILL_TIERS } from './monsters';
 
+/**
+ * Ethan (ETH-109): an extremely rare lost adventurer with a big name and 2 HP, who always drops
+ * Ethan's Apology. He is just weak: no flee or surrender rules, the plain brute walk-and-swing.
+ */
+export const MONSTER_ETHAN = defineMonster({
+  id: 'monster.ethan',
+  family: 'family.delvers',
+  name: 'Ethan',
+  description:
+    'A lost adventurer in borrowed armor who followed a rumor a long way down and has regretted it since. He ' +
+    'will fight you, because that is what is expected, but he would clearly rather not, and he will hand over the ' +
+    'holy sword he came for the moment it is asked.',
+  hint: 'A very polite voice somewhere in the Delve, apologizing.',
+  tags: ['small_folk'],
+  glyph: { ch: 'E', color: '#f1e9c8', bold: true },
+  stats: { hp: 2, damage: 0, accuracy: 0, evasion: 0, armor: 0, speed: 90 },
+  role: 'brute',
+  danger: { min: 1, max: 99 },
+  weight: 1,
+  threat: 2,
+  handPlaced: true,
+  unique: true,
+  rare: { chance: 0.02, depth: { min: 2 }, drop: 'artifact.ethans_apology' },
+  sighting: ', who looks as though he would rather not fight.',
+  deathNote: ', still apologizing',
+  codexTiers: UNIQUE_KILL_TIERS,
+});
+
 export const MONSTER_GRAN_HOLLOWMOSS = defineMonster({
   id: 'monster.gran_hollowmoss',
   family: 'family.mossfolk',
