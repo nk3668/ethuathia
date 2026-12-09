@@ -8,6 +8,7 @@ import {
   ACT_WAIT,
   CHRONICLE_TRACKER,
   createRun,
+  debugMonsters,
   DROP_TURNS,
   dungeonDepth,
   floorIdAt,
@@ -19,6 +20,7 @@ import {
   step,
 } from '../../src/sim';
 import type {
+  DebugMonster,
   Explored,
   RewardAmounts,
   Rule,
@@ -31,6 +33,8 @@ import type {
 } from '../../src/sim';
 import { buildHeadlessConfig, DEFAULT_TURN_CAP, resolveHeadlessRules } from './config';
 import type { HeadlessOptions } from './config';
+import { SpawnTracker } from './spawns';
+import type { MonsterCount } from './spawns';
 import { TacticsTracker } from './tacticsMetrics';
 import type { TacticsMetrics } from './tacticsMetrics';
 
@@ -130,6 +134,8 @@ export interface SeedResult {
   members?: MemberResult[];
   /** Class Mastery XP the run banked per class (ETH-178), with `members`; empty until the run ended. */
   classXp?: Record<string, number>;
+  /** Per monster def: spawns, kills and the strata it spawned on (ETH-239). Missing from reports before it. */
+  monsters?: Record<string, MonsterCount>;
   /** `stateHash` of where the run stopped, to tell whether a change altered behavior. */
   hash: string;
 }
@@ -160,6 +166,7 @@ interface HeadlessRunner {
   depth(): number;
   report(): RunReport | null;
   stateHash(): string;
+  monsters(): DebugMonster[];
 }
 
 /**
@@ -175,6 +182,7 @@ function createRunner(config: RunConfig, seed: number, ownRules: readonly Rule[]
       depth: () => session.debugDungeonDepth(),
       report: () => session.report(),
       stateHash: () => session.stateHash(),
+      monsters: () => session.debugMonsters(),
     };
   }
   const state = createRun(config, seed);
@@ -194,6 +202,7 @@ function createRunner(config: RunConfig, seed: number, ownRules: readonly Rule[]
     depth: () => dungeonDepth(state),
     report: () => (runOver(state) ? runReport(state) : null),
     stateHash: () => stateHash(state),
+    monsters: () => debugMonsters(state),
   };
 }
 
@@ -221,6 +230,8 @@ export function runSeed(seed: number, options: HeadlessOptions = {}): SeedResult
   let items = 0;
   let snap = runner.snapshot();
   const tactics = new TacticsTracker(snap, ownRules.length > 0);
+  const spawns = new SpawnTracker();
+  spawns.record([], runner.monsters());
 
   let kills = 0;
   let deaths = 0;
@@ -239,6 +250,7 @@ export function runSeed(seed: number, options: HeadlessOptions = {}): SeedResult
   while (steps < cap) {
     const { events, progressed } = runner.step();
     tactics.record(events, snap);
+    spawns.record(events, runner.monsters());
     for (const e of events) {
       if (e.type === 'floorEntered' && !reached.has(e.depth)) reached.set(e.depth, e.turn);
       if (e.type === 'turnedBack') turnedBack ??= e.turn;
@@ -332,6 +344,7 @@ export function runSeed(seed: number, options: HeadlessOptions = {}): SeedResult
     itemTrophies: itemTrophiesOf(runner.report()),
     ...masteryOf(runner.report()),
     tactics: tactics.result(),
+    monsters: spawns.result(),
     ...(outcome === 'cap' && roster.length > 1 && snap.party.filter((m) => m.alive).length === 1 ? { loneSurvivor: true as const } : {}),
     ...(options.recruits === true || options.mixed === true ? mixedOf(runner.report(), roster, fallen) : {}),
   };

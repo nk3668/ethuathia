@@ -16,8 +16,8 @@ import { existsSync, mkdirSync, readFileSync, rmdirSync, rmSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tacticsFlags, tacticsReportArgs, unsupportedFlags, unsupportedMessage } from './compareFlags';
-import { bankedRenown, floorTurns, median, renownPerHour, summarizeReport, TACTICS_METRIC_ROWS } from './headless';
-import type { HeadlessPreset, HeadlessRulesPreset, Outcome, ReportSummary, SeedResult, TacticsMode } from './headless';
+import { bankedRenown, floorTurns, formatSpawnComparison, hasSpawnCounts, median, renownPerHour, summarizeReport, summarizeSpawns, TACTICS_METRIC_ROWS } from './headless';
+import type { HeadlessPreset, HeadlessRulesPreset, Outcome, ReportSummary, SeedResult, SpawnRow, TacticsMode } from './headless';
 import type { RunOutcome } from '../src/sim';
 
 /** Bumped when the shape of `SimReport` changes. */
@@ -64,6 +64,8 @@ export interface SimReport {
   version: number;
   args: ReportArgs;
   summary?: ReportSummary;
+  /** The full per-monster spawn and kill table (ETH-239); absent when the seeds carry no counts. */
+  spawns?: SpawnRow[];
   results: SeedResult[];
 }
 
@@ -83,7 +85,13 @@ export function makeReport(args: ReportArgs, results: SeedResult[]): SimReport {
     ...(args.omens !== undefined && args.omens.length > 0 ? { omens: args.omens.map((o) => ({ ...o })) } : {}),
     ...tacticsReportArgs(args),
   };
-  return { version: REPORT_VERSION, args: reportArgs, summary: summarizeReport(results), results };
+  return {
+    version: REPORT_VERSION,
+    args: reportArgs,
+    summary: summarizeReport(results),
+    ...(hasSpawnCounts(results) ? { spawns: summarizeSpawns(results) } : {}),
+    results,
+  };
 }
 
 /** Reads a report written by `--json`. Throws a readable `Error` if it isn't one. */
@@ -263,6 +271,8 @@ export function formatComparison(
   const shared = after.results.filter((r) => beforeBySeed.has(r.seed));
   const changed = shared.filter((r) => beforeBySeed.get(r.seed)?.hash !== r.hash).map((r) => r.seed);
   const out = [line(header), line(widths.map((w) => '-'.repeat(w))), ...rows.map(line), ''];
+  const spawnText = formatSpawnComparison(before.results, after.results, labels);
+  if (spawnText !== '') out.push(spawnText, '');
   out.push(
     changed.length === 0
       ? `State hashes: all ${shared.length} shared seeds end the same (no behavior change).`

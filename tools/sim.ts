@@ -12,6 +12,7 @@ import {
   buildHeadlessProfile,
   formatPacing,
   formatReport,
+  formatSpawns,
   loadoutNote,
   headlessParty,
   parseSimArgs,
@@ -146,6 +147,9 @@ ${USAGE}`);
   );
   const seconds = (performance.now() - started) / 1000;
   console.log(formatReport(results, args.cap));
+  const spawnText = formatSpawns(results);
+  if (spawnText !== '') console.log(`
+${spawnText}`);
   if (args.pacing) {
     const s = summarizeReport(results);
     console.log('');
