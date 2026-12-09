@@ -22,7 +22,7 @@ Adds a small, readable consumable layer without the chore of managing hunger. Se
 - [ ] Food defs in `src/content/` with a buff (a bundle of modifiers) and a duration in turns, validated at load time
 - [ ] Eating applies a timed status, shown on the party card with a tooltip and remaining turns; eating logs a message
 - [ ] Adventurers never take a penalty for not eating
-- [ ] Food buffs of different effect types stack. Eating food with an effect type the adventurer already has refreshes that buff (duration reset, and the stronger value kept) instead of stacking it. The tooltip says this
+- [ ] Food buffs of different effect types stack. Eating food with an effect type the adventurer already has refreshes that buff (the time renewed to the longer of the two, and the stronger value kept) instead of stacking it. The tooltip says this
 - [ ] A rule action `eat best food` and a baseline behavior (eat before a known fight, e.g. a mini-boss or a unique in sight)
 - [ ] Codex entries for each food
 
@@ -37,6 +37,7 @@ Adds a small, readable consumable layer without the chore of managing hunger. Se
 - 2026-11-17: Wired `depends_on` to the foundation items added in the fan-out plan.
 - 2026-11-24: Moved from M2 to M5 in the backlog reorganization by theme.
 - 2026-12-09: Started (M5 Wave 4, branch `eth-054-food-buffs`). Spec written; waiting on the orchestrator's answers to the questions below.
+- 2026-12-09: Nate answered the questions (see Answers); Phase 2 built.
 
 ## Spec
 
@@ -87,3 +88,14 @@ Numbers are tunables for the M5 balance capstone (ETH-166).
 2. **One status per effect type with potency for small vs large (proposed), or one status per food?** The first needs no new state and keeps the Codex short; the second reads more flavourfully but cannot use "stronger value kept" through potency. Recommendation: one per type, no `STATE_VERSION` bump.
 3. **"Duration reset" vs the engine's `max(remaining, new)`?** The engine never shortens a buff, which I think is the intent. Recommendation: keep it and amend the AC to "renewed to the longer of the two".
 4. **Loot-table change and the identity check.** New food loot moves every seed's floor loot, so a bit-identical T0 only works with food weights at 0. Recommendation: identity run with weights 0, then a smoke run with them on, real tuning in ETH-166. Or would you rather food use a separate small loot roll so existing loot never moves, at the cost of a second table?
+
+## Answers (Nate, 2026-12-09)
+1. Content-driven "tough foe" test as proposed; `TOUGH_FOE_DANGER` is a tunable for ETH-166.
+2. One status per effect type, with potency for small vs large. Cheap extra types welcome if they fit existing modifiers; anything needing new mechanics becomes an off-story follow-up idea.
+3. Keep the engine's "renewed to the longer of the two"; acceptance criterion reworded.
+4. Shared loot table. T0 identity with the food weights out of play, smoke run with food on, tuning in ETH-166.
+
+## Phase 2 notes
+- Built five effect types (the four above plus Light-footed, +2 evasion, via `saffron flatbread`). Six new foods: peppered jerky, marrow pie, bitterroot chew, saffron flatbread, honey cake, hunter's feast.
+- `act.eat_best_food` and `cond.tough_foe_sighted` are registered through the items domain (`src/sim/items/foodRules.ts`); pure helpers are in `foodState.ts`. `TOUGH_FOE_DANGER` is 6 (the foe's peak danger).
+- The "already running" filter applies only to the `buff` tag, so the existing heal-tag logic (rations, `isWounded`) is unchanged.

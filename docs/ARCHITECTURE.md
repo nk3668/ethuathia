@@ -190,6 +190,8 @@ and then each domain's in domain order, into `CONDITIONS`, `RULE_ACTIONS` and `G
 conditions and rule actions with `defineCondition` / `defineRuleAction` from `ai/types.ts`, and
 generation steps with `defineGenStep` from `gen/types.ts`.
 
+**Food (ETH-054).** A meal is an item (`category: 'food'`, tag `buff`) whose `use` effects are `applyStatus` on the eater; each effect type is one status (`src/content/foodStatuses.ts`), so `applyStatus` renews a same-type buff (longer time, stronger potency) and stacks different types. `src/sim/items/foodState.ts` answers "would this meal add anything" and `foodRules.ts` holds `act.eat_best_food` and the baseline's `cond.tough_foe_sighted` pre-fight rule. A later Omen (Ravenous, ETH-053) can scale `turns` and `potency` for `category === 'food'` on that one path.
+
 A run tracker is the interface from §2.4 and §6.4:
 
 ```ts
