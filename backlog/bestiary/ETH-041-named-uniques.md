@@ -2,7 +2,7 @@
 id: ETH-041
 title: Named uniques and bosses
 type: feature
-status: in-progress
+status: done
 priority: P1
 milestone: M5
 epic: bestiary
@@ -37,6 +37,7 @@ Memorable foes for the Slay contract and mini-bosses. See `CLAUDE.md` §6.
 - 2026-12-08: Nate approved the three mini-boss shapes on the M5 design page (Gran Hollowmoss, Foreman Dunmarrow, the Vigil-Keeper). Now depends on the three stratum items (ETH-235/236/237), since each boss leads monsters they add. Moved to wave 5.
 - 2026-12-09: Started (Wave 5, branch eth-041-stratum-uniques). Spec and questions written; waiting for the go-ahead.
 - 2026-12-09: Built (Wave 5). Answers to the four questions recorded; check, T0 and smoke done.
+- 2026-12-09: Merged into m5-wave-5 (PR #215). Done.
 
 ## Spec
 
