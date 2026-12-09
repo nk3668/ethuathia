@@ -115,6 +115,11 @@ export type EffectKind = Effect['kind'];
 /** "When `on` happens to the holder, run `effects`." `on` is a trigger kind id (`trigger.*`). */
 export interface Trigger {
   readonly on: string;
+  /**
+   * Runs only when the other party to the event is adjacent (within 1 tile, same floor): a melee-only answer such as
+   * barbs or a shield shove (ETH-130). A ranged blow, or an event with no other party, skips it. Default: no filter.
+   */
+  readonly adjacentOnly?: boolean;
   readonly effects: readonly Effect[];
 }
 
@@ -273,6 +278,7 @@ export const effectSchema: z.ZodType<Effect> = z.discriminatedUnion('kind', [
 
 export const triggerSchema: z.ZodType<Trigger> = z.strictObject({
   on: z.string().min(1),
+  adjacentOnly: z.boolean().optional(),
   effects: z.array(bundleEffectSchema).min(1, 'must have at least one effect'),
 });
 

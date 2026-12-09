@@ -112,6 +112,12 @@ export function runEffects(ctx: EffectCtx, effects: readonly Effect[]): void {
   for (const effect of effects) runEffect(ctx, effect);
 }
 
+/** True if `other` is an entity on the same floor within one tile of `entity` (`Trigger.adjacentOnly`). */
+function isAdjacent(state: RunState, entity: Entity, other: EntityId | undefined): boolean {
+  const o = other === undefined ? undefined : state.entities[other];
+  return o !== undefined && o.floor === entity.floor && Math.max(Math.abs(o.pos.x - entity.pos.x), Math.abs(o.pos.y - entity.pos.y)) <= 1;
+}
+
 /**
  * Runs the effects of every trigger of kind `kind` (`trigger.*`) in the bundles active on
  * `entity`, in bundle-source order. The matching triggers are collected first, so effects that
@@ -122,7 +128,11 @@ export function fireTrigger(state: RunState, entity: Entity, kind: string, emit:
   if (depth >= MAX_TRIGGER_DEPTH) return 0;
   const matches: { trigger: Trigger; source: string; potency: number }[] = [];
   forEachBundle(state, entity, (bundle, source, potency) => {
-    for (const trigger of bundle.triggers ?? []) if (trigger.on === kind) matches.push({ trigger, source, potency });
+    for (const trigger of bundle.triggers ?? []) {
+      if (trigger.on !== kind) continue;
+      if (trigger.adjacentOnly === true && !isAdjacent(state, entity, other)) continue;
+      matches.push({ trigger, source, potency });
+    }
   });
   depth++;
   try {

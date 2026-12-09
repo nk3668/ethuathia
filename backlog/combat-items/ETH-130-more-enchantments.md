@@ -2,7 +2,7 @@
 id: ETH-130
 title: Expand the enchantment pool with additional effects and triggers
 type: content
-status: pending-review
+status: in-progress
 priority: P3
 milestone: M5
 epic: combat-items
@@ -89,3 +89,10 @@ Codex entries.
   kills 224.2 to 224.8, run turns +0.5%, items picked up equal; 17 of 20 seeds end differently, as expected once new
   entries roll. Not tuned: weights and depths wait for ETH-166's balance pass. Thorned also fires on ranged hits (the
   struck trigger does not know range); noted rather than special-cased.
+- 2026-12-09: Review fix: Thorned and Retort answer only a melee attacker. New optional `adjacentOnly` field on a bundle
+  trigger (`Trigger` in `src/content/bundles.ts`, schema included): `fireTrigger` skips such a trigger unless the other
+  party is on the same floor within one tile. Reusable by any trigger; the Codex bundle text reads "When struck in melee".
+  It adds no `Effect` kind, `ItemPropertyKind` or range config, so the ARCHITECTURE section 11.6 guards need no extension.
+  The earlier note that Thorned fires on ranged hits no longer applies. Tests: a ranged hit (distance 4) triggers neither,
+  an adjacent hit triggers both. `npm run check` green (soak, workerHost and runSummary timed out under load and pass alone);
+  T0 20 seeds with the ten weights at 0 still identical, all state hashes match. Status stays in-progress until merge.

@@ -117,19 +117,19 @@ describe('ETH-130 triggers', () => {
 });
 
 describe('ETH-130 struck effects', () => {
-  function struckBy(item: ItemInstance, slot: 'body' | 'offHand', foeHp: number) {
+  function struckBy(item: ItemInstance, slot: 'body' | 'offHand', foeHp: number, distance = 1, ranged = false) {
     const { state, hero } = setup();
     hero.inventory = { items: [], equipped: { [slot]: item } };
     if (hero.stats !== undefined) hero.stats.base.hp = 200;
     if (hero.actor !== undefined) hero.actor.hp = 200;
-    const foe = spawnMonster(state, 'monster.gloam_rat', 'd1', { x: hero.pos.x + 1, y: hero.pos.y });
+    const foe = spawnMonster(state, 'monster.gloam_rat', 'd1', { x: hero.pos.x + distance, y: hero.pos.y });
     if (foe.actor !== undefined) foe.actor.hp = foeHp;
     if (foe.stats !== undefined) {
       foe.stats.base.hp = Math.max(foeHp, 1);
       foe.stats.base.accuracy = 500;
     }
     const events: SimEvent[] = [];
-    strike(state, foe as ActorEntity, hero, (e) => events.push({ ...e, turn: 0 }));
+    strike(state, foe as ActorEntity, hero, (e) => events.push({ ...e, turn: 0 }), ranged ? { ranged: true } : {});
     return { state, hero, foe, events };
   }
 
@@ -151,5 +151,22 @@ describe('ETH-130 struck effects', () => {
     const { hero, foe, events } = struckBy({ def: SHIELD, qty: 1, enchantments: ench('enchant.retort') }, 'offHand', 50);
     expect(ofType(events, 'attacked').length).toBeGreaterThan(0);
     expect(foe.pos.x).toBeGreaterThan(hero.pos.x + 1);
+  });
+
+  it('a ranged hit sets off neither Thorned nor Retort', () => {
+    const thorned = struckBy({ def: JERKIN, qty: 1, enchantments: ench('enchant.thorned') }, 'body', 50, 4, true);
+    expect(ofType(thorned.events, 'attacked').length).toBeGreaterThan(0);
+    expect(ofType(thorned.events, 'damaged')).toHaveLength(0);
+    expect(thorned.foe.actor?.hp).toBe(50);
+    const retort = struckBy({ def: SHIELD, qty: 1, enchantments: ench('enchant.retort') }, 'offHand', 50, 4, true);
+    expect(ofType(retort.events, 'attacked').length).toBeGreaterThan(0);
+    expect(retort.foe.pos.x).toBe(retort.hero.pos.x + 4);
+  });
+
+  it('an adjacent hit sets off both', () => {
+    const thorned = struckBy({ def: JERKIN, qty: 1, enchantments: ench('enchant.thorned') }, 'body', 50);
+    expect(ofType(thorned.events, 'damaged')).toContainEqual(expect.objectContaining({ actor: thorned.foe.id, source: 'enchant.thorned' }));
+    const retort = struckBy({ def: SHIELD, qty: 1, enchantments: ench('enchant.retort') }, 'offHand', 50);
+    expect(retort.foe.pos.x).toBeGreaterThan(retort.hero.pos.x + 1);
   });
 });
