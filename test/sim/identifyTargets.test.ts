@@ -135,10 +135,27 @@ describe('Gear first (ETH-155)', () => {
   it('keeps the scrolls when only consumables are unidentified, where the baseline would read', () => {
     const habitual = setup('class.id_trained', [HABIT_GEAR_FIRST.id]);
     habitual.hero.inventory = { items: [{ def: SCROLL, qty: 1 }, hidden(DRAUGHT, 2)] };
-    expect(choose(habitual.state, habitual.hero)?.action).not.toBe('act.use_identify');
+    const kept = choose(habitual.state, habitual.hero);
+    expect(kept?.action).not.toBe('act.use_identify');
+    expect(kept?.skipped?.join(' ')).toContain('Gear first: nothing unidentified to wear, keeping the scrolls');
     const plain = setup();
     plain.hero.inventory = { items: [{ def: SCROLL, qty: 1 }, hidden(DRAUGHT, 2)] };
     expect(choose(plain.state, plain.hero)?.action).toBe('act.use_identify');
+  });
+
+  it('says nothing about the scrolls when there is nothing to identify at all', () => {
+    const { state, hero } = setup('class.id_trained', [HABIT_GEAR_FIRST.id]);
+    hero.inventory = { items: [{ def: SCROLL, qty: 1 }] };
+    expect(choose(state, hero)?.skipped?.join(' ') ?? '').not.toContain('Gear first');
+  });
+
+  it('still names the consumables on a blessed (read-everything) scroll', () => {
+    const { state, hero } = setup('class.id_trained', [HABIT_GEAR_FIRST.id]);
+    hero.inventory = { items: [{ def: SCROLL, qty: 1, blessing: 'blessed' }, hidden(DRAUGHT), hidden(SWORD)] };
+    step(state, [{ type: 'playerAction', actor: hero.id, action: { id: 'use', index: 0 } }], { decide: waitDecide });
+    expect(hero.inventory?.items.find((i) => i.def === DRAUGHT)?.identified).not.toBe(false);
+    expect(hero.inventory?.items.find((i) => i.def === SWORD)?.identified).not.toBe(false);
+    expect(checkInvariants(state)).toEqual([]);
   });
 
   it('without the habit the order is the baseline order', () => {

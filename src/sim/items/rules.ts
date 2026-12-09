@@ -12,7 +12,7 @@ import { identifyGearOnlyHabit } from '../ai/habitParams';
 import { stanceParamOf } from '../ai/stanceParams';
 import { aiPathGrid, followMap } from '../ai/navigate';
 import { defineCondition, defineRuleAction, noParams, parseMinCount } from '../ai/types';
-import type { AiCtx, ConditionDef, ParamParser, Resolved, Rule, RuleActionDef } from '../ai/types';
+import type { AiCtx, ConditionDef, ParamParser, ResolveResult, Resolved, Rule, RuleActionDef } from '../ai/types';
 import { getFloor } from '../entities';
 import { buildGoalMap, UNREACHABLE } from '../goalMap';
 import { statValue } from '../stats/getStat';
@@ -436,13 +436,16 @@ export const ACT_USE_IDENTIFY = defineRuleAction({
   description:
     'Read a known Scroll of Identify on the best unidentified item: gear worn or wearable first, then potions and scrolls of unknown type, then of known type. Never on another Scroll of Identify. With the Gear first habit it reads on gear only.',
   parse: noParams,
-  resolve({ state, actor }): Resolved | null {
+  resolve({ state, actor }): ResolveResult {
     const pack = inventoryOf(actor);
     const scrollIdx = pack.findIndex((item) => isKnownIdentifyScroll(state, item));
     if (scrollIdx < 0) return null;
     const habit = identifyGearOnlyHabit(actor);
     const target = identifyCandidates(state, actor, { gearOnly: habit !== undefined })[0];
-    if (target === undefined) return null;
+    if (target === undefined) {
+      // Say so only when the habit is what held the scroll back.
+      return habit !== undefined && identifyCandidates(state, actor).length > 0 ? { skipped: `${habit.name}: nothing unidentified to wear, keeping the scrolls` } : null;
+    }
     const entry = pack[scrollIdx] as ItemInstance;
     const on = `reading a ${itemName(state, entry, actor)} on the ${itemName(state, target.item, actor)}: ${identifyReasonText(target.reason)}`;
     if (habit === undefined) return { request: { id: 'use', index: scrollIdx }, detail: on };

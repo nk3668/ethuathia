@@ -139,8 +139,8 @@ export const EFFECT_IDENTIFY: EffectHandler<'identify'> = {
   kind: 'identify',
   run(ctx, target, effect) {
     const all = effect.scope === 'all' || ctx.potency >= 1.5;
-    // The same order the baseline reads by (`identifyCandidates`, ETH-155); Gear first leaves consumables alone.
-    const gearOnly = identifyGearOnlyHabit(target) !== undefined;
+    // The same order the baseline reads by (`identifyCandidates`, ETH-155); Gear first leaves consumables alone, except on a read of everything.
+    const gearOnly = !all && identifyGearOnlyHabit(target) !== undefined;
     const candidates = identifyCandidates(ctx.state, target, { gearOnly, includeIdentifyStacks: true }).map((t) => t.item);
     let any = false;
     for (const item of candidates) {
