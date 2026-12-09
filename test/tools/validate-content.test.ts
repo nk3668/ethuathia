@@ -17,6 +17,14 @@ describe('tools/validate-content', () => {
     );
   });
 
+  it('lists warnings, and exits 0 when there are only warnings (ETH-150)', () => {
+    const report = { problems: [], warnings: ['monster "monster.x": rare'], counts: ['class: 1'] };
+    expect(formatReport(report)).toBe('Content: class: 1\nNo problems found.\n1 warning(s):\n  - monster "monster.x": rare');
+    const out = { log: vi.fn(), error: vi.fn() };
+    expect(main(report, out)).toBe(0);
+    expect(out.log).toHaveBeenCalledWith(formatReport(report));
+  });
+
   it('exits 0 and logs the report when there are no problems', () => {
     const out = { log: vi.fn(), error: vi.fn() };
     expect(main({ problems: [], counts: ['class: 1'] }, out)).toBe(0);

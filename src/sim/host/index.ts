@@ -7,6 +7,7 @@ export { MAX_SLICE_MS, MAX_STEPS_PER_PUMP, PacedRunner, SNAPSHOT_INTERVAL_MS, TU
 export type { Clock } from './paced';
 export { readHostRequest } from './protocol';
 export type { HostMessage, HostRequest } from './protocol';
-export { SimSession } from './session';
+export { debugMonsters, SimSession } from './session';
+export type { DebugMonster } from './session';
 export { deliver, isSpeed, Listeners, SPEEDS } from './types';
 export type { HostUpdate, SimHost, Speed, Unsubscribe } from './types';

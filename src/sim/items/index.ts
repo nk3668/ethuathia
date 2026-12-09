@@ -61,6 +61,7 @@ import { GEN_CACHES } from './caches';
 import { GEN_LOOT } from './loot';
 import { REAGENT_PLAN_HOOK } from './reagentDrop';
 import { ITEMS_CONDITIONS, ITEMS_RULE_ACTIONS } from './rules';
+import { FOOD_CONDITIONS, FOOD_RULE_ACTIONS } from './foodRules';
 import { ITEMS_HABIT_CONDITIONS, ITEMS_HABIT_RULE_ACTIONS } from './habitRules';
 import { knownUseBlockedReason } from './restrictions';
 import { itemValue } from './value';
@@ -501,8 +502,8 @@ export const ITEMS_DOMAIN: SimDomain<ItemsTypes> = {
   commands: ITEMS_COMMANDS,
   init: initItems,
   snapshot: itemsSnapshot,
-  conditions: [...ITEMS_CONDITIONS, ...ITEMS_HABIT_CONDITIONS],
-  ruleActions: [...ITEMS_RULE_ACTIONS, ...ITEMS_HABIT_RULE_ACTIONS],
+  conditions: [...ITEMS_CONDITIONS, ...FOOD_CONDITIONS, ...ITEMS_HABIT_CONDITIONS],
+  ruleActions: [...ITEMS_RULE_ACTIONS, ...FOOD_RULE_ACTIONS, ...ITEMS_HABIT_RULE_ACTIONS],
   genSteps: [GEN_LOOT, GEN_CACHES],
   pathPenalties: [penalizeCacheRooms],
   floorPlanHooks: [REAGENT_PLAN_HOOK],

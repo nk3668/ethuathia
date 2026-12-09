@@ -7,11 +7,13 @@
 import { pathToFileURL } from 'node:url';
 import { CONTENT_KINDS } from '../src/content';
 import { checkGame } from '../src/sim';
-import { reachabilityProblems } from './content-reachability';
+import { rareLoreWarnings, reachabilityProblems } from './content-reachability';
 
 export interface ContentReport {
   /** Every problem found, each naming the def or table at fault. Empty when all is well. */
   problems: string[];
+  /** Advice that does not fail the check (ETH-150), each naming the def at fault. */
+  warnings?: string[];
   /** One line per content kind: `class: 1`. */
   counts: string[];
 }
@@ -19,6 +21,7 @@ export interface ContentReport {
 export function validateContent(): ContentReport {
   return {
     problems: [...checkGame(), ...reachabilityProblems()],
+    warnings: rareLoreWarnings(),
     counts: CONTENT_KINDS.map((k) => `${k.registry.kind}: ${k.registry.size}`),
   };
 }
@@ -26,8 +29,10 @@ export function validateContent(): ContentReport {
 /** The report as text, for the console. */
 export function formatReport(report: ContentReport): string {
   const head = `Content: ${report.counts.join(', ')}`;
-  if (report.problems.length === 0) return `${head}\nNo problems found.`;
-  return `${head}\n${report.problems.length} problem(s):\n${report.problems.map((p) => `  - ${p}`).join('\n')}`;
+  const warnings = report.warnings ?? [];
+  const warnText = warnings.length === 0 ? '' : `\n${warnings.length} warning(s):\n${warnings.map((w) => `  - ${w}`).join('\n')}`;
+  if (report.problems.length === 0) return `${head}\nNo problems found.${warnText}`;
+  return `${head}\n${report.problems.length} problem(s):\n${report.problems.map((p) => `  - ${p}`).join('\n')}${warnText}`;
 }
 
 /** Prints the report (to stderr when there are problems) and returns the exit code: 0 clean, 1 problems. */

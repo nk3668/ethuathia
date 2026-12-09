@@ -239,6 +239,24 @@ export function killTiersFor(def: MonsterDef): MonsterKillTiers {
   return def.codexTiers ?? MONSTER_KILL_TIERS;
 }
 
+/** A short Codex note and its tooltip, for a monster whose entry reveals faster than the default (ETH-150). */
+export interface RareTierNote {
+  readonly text: string;
+  readonly hint: string;
+}
+
+/** The note for a monster with its own `codexTiers`; `undefined` for one on the default tiers (ETH-150). */
+export function rareTierNote(def: MonsterDef): RareTierNote | undefined {
+  if (def.codexTiers === undefined) return undefined;
+  const { basics, stats, lore } = def.codexTiers;
+  const kills = (n: number) => `${n} ${n === 1 ? 'kill' : 'kills'}`;
+  const d = MONSTER_KILL_TIERS;
+  return {
+    text: 'Rare: reveals faster',
+    hint: `Basics at ${kills(basics)}, full stats at ${kills(stats)}, lore and drops at ${kills(lore)} (most monsters need ${d.basics} / ${d.stats} / ${d.lore}).`,
+  };
+}
+
 /**
  * A change to how a monster fights, layered over its def (ETH-117): a monster template sets a new
  * `role` and adds `abilities`.

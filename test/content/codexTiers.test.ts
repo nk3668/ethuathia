@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Registry } from '../../src/core';
-import { checkKinds, killTiersFor, MONSTER_KILL_TIERS, MONSTER_KIND, MONSTERS } from '../../src/content';
+import { checkKinds, killTiersFor, MONSTER_KILL_TIERS, MONSTER_KIND, MONSTERS, rareTierNote } from '../../src/content';
 import type { MonsterDef } from '../../src/content';
 
 const rat = MONSTERS.all()[0] as MonsterDef;
@@ -20,6 +20,13 @@ describe('monster Codex kill tiers (ETH-144)', () => {
 
   it("reads a def's own codexTiers", () => {
     expect(killTiersFor({ ...rat, codexTiers: { basics: 1, stats: 2, lore: 3 } })).toEqual({ basics: 1, stats: 2, lore: 3 });
+  });
+
+  it('gives a rare note only to a def with its own codexTiers (ETH-150)', () => {
+    expect(rareTierNote(rat)).toBeUndefined();
+    const note = rareTierNote({ ...rat, codexTiers: { basics: 1, stats: 2, lore: 3 } });
+    expect(note?.text).toBe('Rare: reveals faster');
+    expect(note?.hint).toBe('Basics at 1 kill, full stats at 2 kills, lore and drops at 3 kills (most monsters need 1 / 10 / 50).');
   });
 
   it('accepts strictly increasing tiers', () => {

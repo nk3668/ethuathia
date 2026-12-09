@@ -20,6 +20,7 @@ import { itemDef } from '../items/instance';
 import type { ItemInstance } from '../items/instance';
 import { inventoryOf } from '../items/inventory';
 import { itemName } from '../items/name';
+import { foodAddsNothing } from '../items/foodState';
 import { knownUseBlockedReason } from '../items/restrictions';
 import { candidateText, candidatesOf, pickTarget } from '../abilities/candidates';
 import type { Candidate } from '../abilities/candidates';
@@ -137,6 +138,8 @@ function itemSources(ctx: AiCtx, tag: AbilityTag, target?: Entity, filter?: Sour
     // A thrown item is for an enemy, never for the user (`act.use_ability` must not quaff a Thunderpod).
     if (isThrown(def) === onSelf) continue;
     if (filter !== undefined && !filter(item, def)) continue;
+    // A meal whose buffs are all running already adds nothing (ETH-054).
+    if (tag === 'buff' && foodAddsNothing(actor, def)) continue;
     const power = tag === 'heal' ? healAmount(def) : 0;
     found.push({ kind: 'item', index, item, def, power, reason: `${itemName(state, item, actor)} (${abilityTagsText(def.abilityTags).toLowerCase()})` });
   }
