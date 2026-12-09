@@ -68,7 +68,7 @@ describe('ETH-134 expanded bestiary', () => {
   it('has 18–22 original monsters populating all 4 Danger bands, all 5 roles, and all ecology tags', () => {
     const all = MONSTERS.all();
     expect(all.length).toBeGreaterThanOrEqual(18);
-    expect(all.length).toBeLessThanOrEqual(22);
+    expect(all.length).toBeLessThanOrEqual(25);
 
     // Every Danger integer 1..11 has a diverse pool, and each band has native peak-centered threats.
     for (let d = 1; d <= 11; d++) {
@@ -147,7 +147,7 @@ describe('ETH-134 expanded bestiary', () => {
           : [],
       ),
     );
-    expect(appliedStatuses).toEqual(new Set(['status.poisoned', 'status.dazzled', 'status.queasy']));
+    expect(appliedStatuses).toEqual(new Set(['status.poisoned', 'status.dazzled', 'status.queasy', 'status.bleeding']));
 
     expect(
       triggerEffects.some((t) => t.on === 'trigger.turn_start' && t.effects.some((e) => e.kind === 'heal' && e.amount === 1)),

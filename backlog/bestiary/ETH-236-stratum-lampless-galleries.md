@@ -16,7 +16,7 @@ updated: 2026-12-09
 The Old Delve's second stratum gets its theme from the M5 design page (`docs/design/m5-foes.html`):
 name, flavor, Codex entry and an ecology that favors Delvers, Constructs, Tunnel beasts and Bogkin.
 It replaces ETH-229's second placeholder stratum and adds the Delver sapper (area blast), Delver
-pickman (hits hard), Shoring-post golem (tanky), Seam-crawler (fast, bleeding bite as a passive)
+pickman (hits hard), Shoring-post brace (tanky), Seam-crawler (fast, bleeding bite as a passive)
 and Lamp-eater moth (shrinks an adventurer's view).
 
 ## Why
@@ -36,6 +36,8 @@ Nate approved the page's strata on 2026-12-08 and asked for one item per stratum
 ## Log
 - 2026-12-08: Created when ETH-042 was split (Nate).
 - 2026-12-09: Started (in-progress). Spec and questions written; waiting for the go-ahead before building.
+- 2026-12-09: Built. T0 identity (20 seeds, new monsters and new ecology switched off, paired against main debc21b): all 20 state hashes identical. Smoke run with everything on (30 seeds, party 2, vs main): 30/30 victories, 0 deaths, 0 caps, stuck runs 7 vs 8 on main (no new stalls). Full 
+pm run check green (the soak, workerHost, runSummary and headless tests timed out once under parallel load and pass alone).
 
 ## Spec
 
@@ -54,7 +56,7 @@ Reference: a Danger 6-8 brute is HP 16-24, damage 3-4, accuracy 2, evasion 1, ar
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Delver sapper | caster / Delvers | 5 / 6 / 10 | 12 | 1 | 2 | 1 | 0 | 95 | 6 | 4 | 5 | small_folk |
 | Delver pickman | brute / Delvers | 5 / 6 / 10 | 10 | 4 | 2 | 0 | 0 | 100 | none | 5 | 6 | small_folk |
-| Shoring-post golem | brute / Constructs | 6 / 7 / 11 | 24 | 2 | 1 | 0 | 4 | 75 | none | 3 | 7 | construct |
+| Shoring-post brace | brute / Constructs | 6 / 7 / 11 | 24 | 2 | 1 | 0 | 4 | 75 | none | 3 | 7 | construct |
 | Seam-crawler | skirmisher / Tunnel beasts | 5 / 7 / 11 | 12 | 2 | 2 | 2 | 0 | 115 | none | 5 | 6 | beast |
 | Lamp-eater moth | caster / Tunnel beasts | 6 / 7 / 11 | 10 | 1 | 2 | 2 | 0 | 100 | 4 | 4 | 6 | beast |
 
@@ -93,3 +95,11 @@ None. No new `RunState` field, the stratum id is unchanged, and new monsters, ab
 2. **T0 identity with an ecology change.** Changing the stratum ecology necessarily changes spawns, so the final tree can never be hash-identical to main. Recommendation: run T0 as planned (new monsters and new ecology off, 20 seeds, 0 diffs) as the guard that the plumbing is neutral, then rely on the smoke run for the on state.
 3. **A new `status.snuffed` for the moth, or reuse dazzled?** Dazzled is the Lantern cap's effect and is the only existing sight status. Recommendation: the new status (sight -5, 5 turns, refresh), so the two monsters stay distinct and every ability keeps a different effect, as the page promises.
 4. **Golem armor 4.** The page asks for it, but §8.1 puts the band at 1-2 and early parties deal little damage. Recommendation: ship armor 4 as the page says and let ETH-166 tune it; if you want a safer first number, armor 3.
+
+### Answers (Nate, relayed 2026-12-09) and what was built
+1. Edge spawns are per monster. ETH-235's commit "monster ids as ecology keys" (cfbd2af) was cherry-picked, not rewritten. The middle stratum's ecology is now llowTags = the core family keys (delvers, constructs, tunnel_beasts, bogkin) plus the edge monster keys, 	agWeights core families 1.5 and edge monsters 0.3 (moss_tender, ashmite_swarm, bone_gnawer, lantern_cap, tuskback_boar, crypt_sentinel, cavern_brute, sablewing_swarm); everything else is cut. ETH-235's own S1 entry had not landed when this was written, so the S2 entry uses the pattern the coordinator described; compare on merge. 	uskback_boar is ETH-235's monster; its key is harmless until it exists.
+2. stratum.middle_workings kept; STATE_VERSION unchanged (52).
+3. New status.snuffed (sight -5, refresh).
+4. Brace armor 4 as specced.
+- Rename: "Shoring-post golem" became "Shoring-post brace" (monster.shoring_post_brace) because golem is on the clean-room banned-name list in 	est/content/bestiary.test.ts. The design page is updated to match.
+- Test bounds changed: bestiary count bound 22 to 25 (expect a one-line conflict with ETH-235), the on-hit status set now includes status.bleeding, the no-corpse list gains the brace and the corpse count is 16.
