@@ -1,6 +1,6 @@
 # Backlog Index
 
-**Next ID: ETH-238**
+**Next ID: ETH-243**
 
 **Current milestone: M5 (Foes and loot).** M4 (Classes and roles) is complete: its capstone ETH-146 was closed as measure-only on 2026-12-08 (no difficulty numbers changed; the deferred checks moved to ETH-166). M5 gives monsters the ability engine (with finite MP, which should end the M4 stalemates), splits dungeons into strata (themed bands of 3-4 floors, each ending in a themed mini-boss), and adds monster families, uniques, elites, affixes and artifacts, food buffs and sleeping monsters. After M5 come M5.1 (miscellaneous changes) and M5.5 (the second dungeon).
 
@@ -10,9 +10,9 @@
 1. ETH-228 monster abilities on the ability engine, and ETH-045 affixes and artifacts. Fill-in: ETH-156 (G). Done.
 2. ETH-229 dungeon strata, and ETH-042 families and the new monster actions. Fill-in: ETH-155 (G)
 3. ETH-235 The Weeping Outworks, and ETH-236 The Lampless Galleries. Done. (ETH-109 moved to Wave 5: it needs ETH-041.)
-4. ETH-237 The Buried Vigil, and ETH-054 food buffs. Fill-in: ETH-150 (G)
+4. ETH-237 The Buried Vigil, and ETH-054 food buffs. Fill-ins: ETH-150 (G), ETH-239 sim spawn counts
 5. ETH-041 uniques as the three mini-bosses, and ETH-097 sleeping monsters and stealth. ETH-109 follows ETH-041. Fill-in: ETH-130
-6. ETH-052 elites and better loot, and ETH-153 party-scaled surge
+6. ETH-052 elites and better loot, and ETH-238 boss flag and rally tactic (after ETH-041). Fill-in: ETH-153 party-scaled surge
 7. ETH-166 capstone
 
 **Dependencies to watch:**
@@ -49,7 +49,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [sim-core](sim-core/_epic.md) | Simulation core | active | M0, M1, M2 |
 | [dungeon-gen](dungeon-gen/_epic.md) | Dungeon generation | active | M0, M1.5, M2, M5, M5.5, M6, M8, later |
 | [adventurer-ai](adventurer-ai/_epic.md) | Decision engine and baseline AI | active | M0, M1, M1.6, M3, M6 |
-| [behavior-rules](behavior-rules/_epic.md) | Tactics (formerly behavior rules) | active | M2, M3 |
+| [behavior-rules](behavior-rules/_epic.md) | Tactics (formerly behavior rules) | active | M2, M3, later |
 | [combat-items](combat-items/_epic.md) | Combat, items and statuses | active | M1, M1.6, M4, M5, M5.1, M7, later |
 | [content](content/_epic.md) | Content definitions | active | M0, M7 |
 | [town-meta](town-meta/_epic.md) | Town, currencies and upgrades | active | M2, M2.1, M3, M4, M5.1, M5.5, M6, M7, M8, later |
@@ -228,6 +228,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-228](bestiary/ETH-228-monster-abilities-engine.md) | Monster abilities on the ability engine, with MP and cooldowns so monster healing runs out | bestiary | M5 | P1 | done | M |
 | [ETH-229](dungeon-gen/ETH-229-dungeon-strata.md) | Dungeon strata - themed bands of 3-4 floors, each ending in a mini-boss floor | dungeon-gen | M5 | P1 | done | M |
 | [ETH-041](bestiary/ETH-041-named-uniques.md) | Named uniques and bosses | bestiary | M5 | P1 | idea | M |
+| [ETH-238](bestiary/ETH-238-boss-flag-rally-tactic.md) | A boss flag on mini-bosses and uniques, and a party tactic that groups up to take them on | bestiary | M5 | P1 | idea | M |
 | [ETH-042](bestiary/ETH-042-monster-families-floor-themes.md) | Monster families and the new monster actions (foundation for the stratum rosters) | bestiary | M5 | P1 | done | M |
 | [ETH-235](bestiary/ETH-235-stratum-weeping-outworks.md) | Stratum: The Weeping Outworks - theme, families and three new monsters | bestiary | M5 | P1 | done | M |
 | [ETH-236](bestiary/ETH-236-stratum-lampless-galleries.md) | Stratum: The Lampless Galleries - theme, families and five new monsters | bestiary | M5 | P1 | done | M |
@@ -237,6 +238,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-054](combat-items/ETH-054-food-buffs.md) | Food as consumables that grant short-term buffs | combat-items | M5 | P2 | idea | M |
 | [ETH-153](tools-balance/ETH-153-party-scaled-return-surge.md) | Scale the return-trip surge with party size | tools-balance | M5 | P2 | idea | M |
 | [ETH-155](combat-items/ETH-155-smarter-identify-scrolls.md) | Smarter Scroll of Identify use: better targets, optionally skip consumables | combat-items | M5 | P2 | done | S |
+| [ETH-239](tools-balance/ETH-239-sim-spawn-counts.md) | Per-monster spawn and kill counts in the sim report | tools-balance | M5 | P2 | ready | S |
 | [ETH-166](tools-balance/ETH-166-foes-and-loot-balance-pass.md) | Foes and loot balance pass (M5 capstone) | tools-balance | M5 | P2 | idea | M |
 | [ETH-097](bestiary/ETH-097-sleeping-monsters-stealth.md) | Sleeping monsters and stealth | bestiary | M5 | P3 | idea | M |
 | [ETH-109](bestiary/ETH-109-ethan-rare-boss.md) | Ethan, an extremely rare and very weak boss | bestiary | M5 | P3 | idea | S |
@@ -303,6 +305,9 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-096](combat-items/ETH-096-rechargeable-wands.md) | Wands that recharge on each new floor | combat-items | later | P3 | idea | M |
 | [ETH-100](bestiary/ETH-100-scavenger-family.md) | Scavenger monster family | bestiary | later | P3 | idea | M |
 | [ETH-102](dungeon-gen/ETH-102-rival-guild.md) | A rival guild party in the dungeon | dungeon-gen | later | P3 | idea | M |
+| [ETH-240](combat-items/ETH-240-xp-bonus-food.md) | A meal that grants bonus XP | combat-items | later | P3 | idea | S |
+| [ETH-241](behavior-rules/ETH-241-food-habits.md) | Food habits and a Library unlock for the pre-fight meal | behavior-rules | later | P3 | idea | S |
+| [ETH-242](town-meta/ETH-242-buy-food.md) | Buy food in town and from dungeon merchants | town-meta | later | P3 | idea | S |
 | [ETH-106](combat-items/ETH-106-pets-that-level.md) | Pets that persist and level up | combat-items | later | P3 | idea | M |
 | [ETH-127](town-meta/ETH-127-achievements.md) | Achievements tracked with the objective engine | town-meta | later | P3 | idea | M |
 | [ETH-227](ui-shell/ETH-227-next-unlock-tracker.md) | Next-unlock tracker on the HUD and run summary | ui-shell | later | P3 | idea | S |

@@ -9,7 +9,7 @@ epic: risk-omens
 size: S
 depends_on: [ETH-054, ETH-067]
 created: 2026-11-17
-updated: 2026-11-24
+updated: 2026-12-09
 ---
 
 ## Summary
@@ -25,6 +25,7 @@ Keeps the Omen list consistent with the systems we build. See `CLAUDE.md` §6 (O
 ## Notes
 - Proposed: food buffs last a shorter time and are weaker per rank (e.g. −25% duration per rank). Other ideas: food spawns less often, or each adventurer can hold only one food buff at a time.
 - Food must never become required, so Ravenous should make runs harder without adding a starvation risk.
+- Hook point (ETH-054): every meal goes through the one `use` path with `applyStatus` effects, so the Omen can scale food turns and potency there. `docs/ARCHITECTURE.md` notes the seam; no hook was built yet.
 
 ## Log
 - 2026-11-17: Created from a design discussion on quests, depth and extra features.
