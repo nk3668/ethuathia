@@ -44,3 +44,29 @@ describe('Dustcap', () => {
     expect(distance(cap.pos, hero.pos)).toBe(4);
   });
 });
+
+describe('the blows of the beetle and the boar', () => {
+  const blows = (state: RunState, actor: ActorEntity, steps: number): number[] =>
+    run(state, steps).flatMap((e) => (e.type === 'attacked' && e.actor === actor.id ? [e.damage] : []));
+
+  it('the armored beetle turns a fresh Vanguard blows: 3 gets through at most, and 2 on average or less', () => {
+    const { state, hero } = setup();
+    spawnMonster(state, 'monster.shelf_beetle', 'd1', { x: 2, y: 3 });
+    if (hero.ai !== undefined) hero.ai.rules = [{ condition: { id: 'cond.always' }, action: { id: 'act.attack_adjacent' }, enabled: true }];
+    const dealt = blows(state, hero, 60);
+    expect(dealt.length).toBeGreaterThan(3);
+    expect(Math.max(...dealt)).toBeLessThanOrEqual(3);
+    expect(dealt.reduce((n, d) => n + d, 0) / dealt.length).toBeLessThanOrEqual(2);
+  });
+
+  it('the boar hits hard: its blows reach 4 to 6 against a bare hero', () => {
+    const { state, hero } = setup();
+    if (hero.stats !== undefined) hero.stats.base.armor = 0;
+    const boar = spawnMonster(state, 'monster.tuskback_boar', 'd1', { x: 2, y: 3 }) as ActorEntity;
+    const dealt = blows(state, boar, 12);
+    expect(dealt.length).toBeGreaterThan(2);
+    for (const d of dealt) expect(d).toBeGreaterThanOrEqual(1);
+    expect(Math.max(...dealt)).toBeGreaterThanOrEqual(4);
+    expect(Math.max(...dealt)).toBeLessThanOrEqual(6);
+  });
+});

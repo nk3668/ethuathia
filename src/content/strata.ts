@@ -64,10 +64,12 @@ export function stratumPossibleSpans(dungeon: DungeonDef): { stratum: string; fr
 // The first stratum (ETH-235) keeps its placeholder id; only its name, text and ecology are final.
 
 /**
- * Ecology rule for a stratum (ETH-235): core families get 1.5 by family key, a family that does not
- * live here gets 0 (cut: a zero weight never spawns), and a monster from a neighboring stratum that
- * may drift in gets about 0.3 under its own monster key, which replaces its family's weight. The
- * Weeping Outworks has no inbound edges: its neighbors live below it.
+ * Ecology rule for a stratum (ETH-235, shared with ETH-236): `allowTags` lists the families that live
+ * here (family keys) and `tagWeights` boosts those to 1.5. Anything not listed is cut, and a family
+ * added later is cut too, because `allowTags` is closed by default (a zero weight would leak it in
+ * at the default 1). A monster from a neighboring stratum that may drift in is named by its own
+ * monster key in `allowTags`, with about 0.3 in `tagWeights`, which replaces its family's weight.
+ * The Weeping Outworks has no inbound edges: its neighbors live below it.
  */
 export const STRATUM_UPPER_WORKINGS = defineStratum({
   id: 'stratum.upper_workings',
@@ -78,17 +80,8 @@ export const STRATUM_UPPER_WORKINGS = defineStratum({
   hint: 'Dripping timbers and green lamplight in the shallow workings.',
   tags: ['stratum'],
   ecology: {
-    tagWeights: {
-      vermin: 1.5,
-      mossfolk: 1.5,
-      fungi: 1.5,
-      bogkin: 1.5,
-      delvers: 0,
-      constructs: 0,
-      tunnel_beasts: 0,
-      restless_dead: 0,
-      giants: 0,
-    },
+    allowTags: ['vermin', 'mossfolk', 'fungi', 'bogkin'],
+    tagWeights: { vermin: 1.5, mossfolk: 1.5, fungi: 1.5, bogkin: 1.5 },
   },
 });
 

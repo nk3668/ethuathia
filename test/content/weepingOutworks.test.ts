@@ -17,12 +17,11 @@ describe('the stratum', () => {
     expect(STRATUM.miniBoss).toBeUndefined();
   });
 
-  it('boosts its four core families and cuts every other family', () => {
-    const weights = STRATUM.ecology?.tagWeights ?? {};
-    for (const f of CORE) expect(weights[familyKey(f)], f).toBe(1.5);
-    const others = ['family.delvers', 'family.constructs', 'family.tunnel_beasts', 'family.restless_dead', 'family.giants'];
-    for (const f of others) expect(weights[familyKey(f)], f).toBe(0);
-    expect(STRATUM.ecology?.allowTags).toBeUndefined();
+  it('allows only its four core families and boosts them, so a family added later stays out', () => {
+    const keys = CORE.map(familyKey);
+    expect(STRATUM.ecology?.allowTags).toEqual(keys);
+    for (const k of keys) expect(STRATUM.ecology?.tagWeights?.[k], k).toBe(1.5);
+    expect(Object.values(STRATUM.ecology?.tagWeights ?? {}).every((w) => w > 0)).toBe(true);
   });
 
   it('spawns only core families on floors 1 to 4, and cuts the Crypt sentinel and Slate hound', () => {

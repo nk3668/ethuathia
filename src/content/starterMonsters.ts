@@ -204,7 +204,7 @@ export const MONSTER_DUSTCAP = defineMonster({
   name: 'Dustcap',
   description:
     'A squat toadstool whose pale cap is dusted with spores. It keeps its distance and puffs a drowsing cloud at one ' +
-    'adventurer, so every step comes slow. It does no damage itself.',
+    'adventurer, so every step comes slow. The spores do no harm beyond that, and cornered it can only flail.',
   hint: 'A faint powdery haze that makes your legs feel heavy.',
   tags: ['fungus'],
   glyph: { ch: 'n', color: '#d6b98a' },

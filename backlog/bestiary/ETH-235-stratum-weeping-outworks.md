@@ -128,10 +128,11 @@ still decide what spawns inside the four families.
 1. Edge spawns are PER MONSTER. A monster's own key (its id without `monster.`, e.g. `moss_tender`) is now an ecology key
    (`ecologyTagsOf`, first commit cfbd2af, with unit tests in `test/sim/families.test.ts`). A `tagWeights` entry under a
    monster's own key REPLACES the product of its family and tag weights, so family 0 plus own key 0.3 is an edge spawn. One rule
-   for a stratum: core families 1.5 by family key; a family that does not live there 0 (cut, by a zero weight: it composes with the
-   own-key override, which `denyTags` and `allowTags` would not); a monster from a neighbor that drifts in about 0.3 under its own
-   key. `allowTags` is not used. The Weeping Outworks has no inbound edges, so its ecology cuts delvers, constructs, tunnel
-   beasts, restless dead and giants. That removes the Crypt sentinel and Slate hound from floors 1-4, as the page says.
+   for a stratum (revised after review, shared with ETH-236): `allowTags` lists the families that live there and `tagWeights`
+   boosts them to 1.5; anything unlisted, including a family added later, is cut because `allowTags` is closed by default (zero
+   weights would let a new family leak in at the default 1). A monster from a neighbor that drifts in is named by its own key in
+   `allowTags` with about 0.3 in `tagWeights`. The Weeping Outworks has no inbound edges: it allows vermin, mossfolk, fungi and
+   bogkin. That removes the Crypt sentinel and Slate hound from floors 1-4, as the page says.
 2. Keep `stratum.upper_workings`; no `STATE_VERSION` bump.
 3. New `status.drowsy`.
 4. Dustcap glyph is `n`, not `m`: ETH-236's Lamp-eater moth uses `m`, and the two can share a floor via edge spawns.
@@ -166,3 +167,7 @@ still decide what spawns inside the four families.
   all 20 state hashes the same, 0 diffs. Smoke with the real weights and ecology (hashes differ, as expected): party of 1, 20
   seeds, 17 victories, 2 wipes (a fetid stalker and poison), 1 turn-cap on floor 12 (seed 7, stuck detection, as on the baseline
   class of flags), mean depth 10.6; party of 4, 20 seeds: 20 victories, 0 deaths. No crashes or invariant failures.
+- 2026-12-08: Review fixes: ecology switched to allowTags (four core families) plus 1.5 weights, no zero weights; Dustcap text no
+  longer says it does no damage itself (reworded, damage stays 1: its blow is the cornered fallback); Stalker's Ledger bar restored to
+  x1.1 with the townOmens sample doubled to 60 seeds; beetle and boar blow tests added (the Vanguard's blows through armor 3 reach
+  3, so the spec's "at most 1" was wrong; the test bounds max 3 and mean 2).
