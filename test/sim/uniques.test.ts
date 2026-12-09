@@ -101,6 +101,19 @@ describe('placement', () => {
     }
   });
 
+  it('stands the Vigil-Keeper by the relic on the bottom floor (no stairs down)', () => {
+    for (const seed of SEEDS) {
+      const state = createRun({ party: [HERO], contracts: ['contract.recover_relic'] }, seed);
+      for (let d = 1; d <= depthOf(state); d++) ensureFloor(state, `d${d}`);
+      const bottom = `d${depthOf(state)}`;
+      const relic = Object.values(state.entities).find((e) => e.floor === bottom && e.item?.def === 'item.ember_reliquary');
+      const keeper = uniques(state).find((e) => e.def === 'monster.vigil_keeper');
+      expect(relic).toBeDefined();
+      expect(keeper?.floor).toBe(bottom);
+      if (relic === undefined || keeper === undefined) continue;
+      expect(Math.max(Math.abs(relic.pos.x - keeper.pos.x), Math.abs(relic.pos.y - keeper.pos.y))).toBeLessThanOrEqual(6);
+    }
+  });
   it('gives the boss a guard of the stratum in its own group, home-roomed', () => {
     const state = buildAll(3);
     for (const [i, id] of BOSSES.entries()) {
