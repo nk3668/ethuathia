@@ -1,0 +1,9 @@
+# Ethuathia Agent Guidelines
+
+Read `CLAUDE.md` at the repository root before starting non-trivial work for project architecture, conventions, commands (`npm run check`, `npm run sim`), offline-only constraints, backlog rules, and worktree cleanup rules.
+
+- **Offline only:** no network calls, CDN links, or remote assets in app code.
+- **Formatting:** do not run `npx prettier --write`; ESLint (`npm run lint`) is the gate, and line endings stay LF.
+- **Sim purity:** keep `src/sim/` pure TypeScript with no DOM access and deterministic seeded RNG (`Rng`, never `Math.random()`).
+- **Clean-room:** Roguathia is LGPL-3.0; never copy its code, names, lore or text. Use our own names.
+- **Verification:** run `npm run check` (typecheck, lint, test) before finishing a change.
