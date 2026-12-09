@@ -137,7 +137,7 @@ export const FAMILY_RESTLESS_DEAD = defineFamily({
   id: 'family.restless_dead',
   name: 'Restless dead',
   plural: 'Restless dead',
-  description: 'The dead of the mine who would not lie still:watchmen, singers and wisps of burial-mist, patient and hard to frighten.',
+  description: 'The dead of the mine who would not lie still: watchmen, singers and wisps of burial-mist, patient and hard to frighten.',
   hint: 'Cold air and the creak of dry joints from the deepest halls.',
   tags: ['family'],
   glyph: { ch: 'U', color: '#a8b6c2' },

@@ -145,6 +145,40 @@ export const MONSTER_BONE_GNAWER = defineMonster({
   threat: 3,
 });
 
+export const MONSTER_SHELF_BEETLE = defineMonster({
+  id: 'monster.shelf_beetle',
+  family: 'family.vermin',
+  name: 'Shelf beetle',
+  description:
+    'A broad, lacquered beetle that hugs the wall and creeps along it a step at a time. Its blows are feeble, but its ' +
+    'shell turns most of what the party throws at it. Some fights are won by patience.',
+  hint: 'A slow scrape of shell along the wall, and blades that skid off something hard.',
+  tags: ['beast'],
+  glyph: { ch: 'k', color: '#8f8a52' },
+  stats: { hp: 11, damage: 0, accuracy: 0, evasion: 0, armor: 3, speed: 80 },
+  role: 'brute',
+  danger: { min: 2, peak: 3, max: 6 },
+  weight: 4,
+  threat: 3,
+});
+
+export const MONSTER_TUSKBACK_BOAR = defineMonster({
+  id: 'monster.tuskback_boar',
+  family: 'family.vermin',
+  name: 'Tuskback boar',
+  description:
+    'A lean, bristle-backed boar with tusks as long as a hand. It does not circle or feint; it lowers its head and ' +
+    'runs, and two of its gores will fell an unwary adventurer.',
+  hint: 'A wet snort and the drum of hooves on damp stone.',
+  tags: ['beast'],
+  glyph: { ch: 'p', color: '#b5654a' },
+  stats: { hp: 8, damage: 3, accuracy: 1, evasion: 0, armor: 0, speed: 100 },
+  role: 'brute',
+  danger: { min: 3, peak: 4, max: 8 },
+  weight: 4,
+  threat: 4,
+});
+
 export const MONSTER_LANTERN_CAP = defineMonster({
   id: 'monster.lantern_cap',
   family: 'family.fungi',
@@ -161,6 +195,24 @@ export const MONSTER_LANTERN_CAP = defineMonster({
   bundle: { triggers: [{ on: 'trigger.hit', effects: [{ kind: 'applyStatus', status: 'status.dazzled', turns: 3, to: 'other' }] }] },
   danger: { min: 3, peak: 4, max: 8 },
   weight: 5,
+  threat: 4,
+});
+
+export const MONSTER_DUSTCAP = defineMonster({
+  id: 'monster.dustcap',
+  family: 'family.fungi',
+  name: 'Dustcap',
+  description:
+    'A squat toadstool whose pale cap is dusted with spores. It keeps its distance and puffs a drowsing cloud at one ' +
+    'adventurer, so every step comes slow. The spores do no harm beyond that, and cornered it can only flail.',
+  hint: 'A faint powdery haze that makes your legs feel heavy.',
+  tags: ['fungus'],
+  glyph: { ch: 'n', color: '#d6b98a' },
+  stats: { hp: 7, damage: 1, accuracy: 0, evasion: 0, armor: 0, speed: 85, mp: 4 },
+  role: 'caster',
+  abilities: ['ability.m_drowsing_spores'],
+  danger: { min: 3, peak: 4, max: 7 },
+  weight: 4,
   threat: 4,
 });
 
