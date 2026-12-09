@@ -71,6 +71,7 @@ import {
 } from './zones';
 import type { GroundZoneRecord, GroundZoneView, ZoneDisposition } from './zones';
 import { penalizeHarmfulZones, ZONE_CONDITIONS, ZONE_RULE_ACTIONS } from './zoneAi';
+import { RALLY_CONDITIONS, RALLY_RULE_ACTIONS } from './rally';
 import { COMBAT_ACTIONS } from './actions';
 import type { CombatRequest } from './actions';
 import './invariants';
@@ -196,6 +197,12 @@ export type CombatEvent =
    * `kin` packmates of its group woke with it. When the one struck died in its sleep, `monster` is the first packmate woken and the cause is 'ally'.
    */
   | { type: 'monsterWoke'; monster: EntityId; def: string; cause: 'noise' | 'proximity' | 'damage' | 'ally'; kin: number; by?: EntityId; floor: FloorId; pos: Pos; names?: EventNames }
+  /**
+   * The party's rally on a boss or an elite (ETH-238, `rally.ts`), one event per phase: it began (`gather`, with `other`
+   * the first member still out of place), the party is gathered and `engaged` the foe, gave up after `turns` turns
+   * (`gaveUp`), or `calledOff` because `other` is under attack. `actor` is whoever decided first, `foe` the foe (def `def`).
+   */
+  | { type: 'bossRally'; phase: 'gather' | 'engaged' | 'gaveUp' | 'calledOff'; actor: EntityId; foe: EntityId; def: string; other?: EntityId; turns?: number; floor: FloorId; pos: Pos; names?: EventNames }
   /** `actor` struck `target` in its sleep (ETH-097): the blow that follows always hits, for double damage. */
   | { type: 'ambushStrike'; actor: EntityId; actorDef: string; target: EntityId; targetDef: string; floor: FloorId; pos: Pos; names?: EventNames }
   /** An adventurer caught their breath and got back `amount` HP (natural recovery). */
@@ -465,6 +472,7 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
     ...STATUS_AI_CONDITIONS,
     ...ZONE_CONDITIONS,
     ...ABILITY_CONDITIONS,
+    ...RALLY_CONDITIONS,
   ],
   ruleActions: [
     ...COMBAT_RULE_ACTIONS,
@@ -478,6 +486,7 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
     ...SLEEP_RULE_ACTIONS,
     ...CONTROL_RULE_ACTIONS,
     ...ABILITY_RULE_ACTIONS,
+    ...RALLY_RULE_ACTIONS,
     ...STATUS_AI_RULE_ACTIONS,
     ...CORPSE_RULE_ACTIONS,
     ...ZONE_RULE_ACTIONS,

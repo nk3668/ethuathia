@@ -58,19 +58,30 @@ export const STRATUM_KIND: ContentKind<StratumDef> = {
           ...def.miniBoss.guards.map((g, i) => ({ path: `miniBoss.guards[${i}].monster`, kind: 'monster', id: g.monster })),
         ]),
   ],
-  // The mini-boss is a unique and its guard never is (a unique may stand only once).
-  check: (defs) =>
-    defs.flatMap((d) => {
-      const boss = d.miniBoss;
-      if (boss === undefined) return [];
-      const out: string[] = [];
-      if (MONSTERS.has(boss.monster) && MONSTERS.get(boss.monster).unique !== true) out.push(`stratum "${d.id}": mini-boss "${boss.monster}" is not a unique`);
-      for (const g of boss.guards) {
-        if (MONSTERS.has(g.monster) && MONSTERS.get(g.monster).unique === true) out.push(`stratum "${d.id}": guard "${g.monster}" is a unique`);
-      }
-      return out;
-    }),
+  // The mini-boss is a unique and its guard never is (a unique may stand only once). The boss flag (ETH-238)
+  // marks exactly the mini-bosses: every one has it, and no other monster does.
+  check: (defs) => {
+    const placed = new Set(STRATA.all().flatMap((d) => (d.miniBoss === undefined ? [] : [d.miniBoss.monster])));
+    const stray = MONSTERS.all()
+      .filter((m) => m.boss === true && !placed.has(m.id))
+      .map((m) => `monster "${m.id}": has the boss flag but no stratum places it as its mini-boss`);
+    return [...stray, ...miniBossProblems(defs)];
+  },
 };
+
+function miniBossProblems(defs: readonly StratumDef[]): string[] {
+  return defs.flatMap((d) => {
+    const boss = d.miniBoss;
+    if (boss === undefined) return [];
+    const out: string[] = [];
+    if (MONSTERS.has(boss.monster) && MONSTERS.get(boss.monster).unique === true && MONSTERS.get(boss.monster).boss !== true) out.push(`stratum "${d.id}": mini-boss "${boss.monster}" lacks the boss flag`);
+    if (MONSTERS.has(boss.monster) && MONSTERS.get(boss.monster).unique !== true) out.push(`stratum "${d.id}": mini-boss "${boss.monster}" is not a unique`);
+    for (const g of boss.guards) {
+      if (MONSTERS.has(g.monster) && MONSTERS.get(g.monster).unique === true) out.push(`stratum "${d.id}": guard "${g.monster}" is a unique`);
+    }
+    return out;
+    });
+}
 
 /** Registers a stratum and returns it. Its shape is checked by `validateContent`. */
 export function defineStratum(def: StratumDef): StratumDef {

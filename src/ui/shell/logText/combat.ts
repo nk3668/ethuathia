@@ -179,6 +179,24 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
       return [...who(e.monster, e.def, nameOf, true, e.names), ` wakes${cause}${kin}.`];
     },
   },
+  // The party's rally on a boss or an elite (ETH-238): "Rallying on Foreman Dunmarrow: waiting for Mira."
+  bossRally: {
+    category: 'ai',
+    text: (e, nameOf) => {
+      const foe = who(e.foe, e.def, nameOf, false, e.names);
+      const other = e.other === undefined ? '' : nameOf(e.other);
+      switch (e.phase) {
+        case 'gather':
+          return ['Rallying on ', ...foe, e.other === undefined ? ': the party is in place.' : `: waiting for ${other}.`];
+        case 'engaged':
+          return ['The party is gathered: taking on ', ...foe, ' together.'];
+        case 'gaveUp':
+          return ['Rally on ', ...foe, ` gave up after ${e.turns ?? 0} turns: engaging with whoever is here.`];
+        case 'calledOff':
+          return ['Rally on ', ...foe, ` called off: ${other} is under attack.`];
+      }
+    },
+  },
   // A blow on a sleeper (ETH-097): "Mira strikes the gloam rat in its sleep: the blow always hits and does double damage."
   ambushStrike: {
     category: 'combat',

@@ -18,7 +18,7 @@
  */
 import { CONTRACT_CHAINED_FOLIO, CONTRACT_SEALED_INDEX } from '../buildingQuests';
 import { STANCE_CAUTIOUS, STANCE_DELVE, STANCE_FALL_BACK, STANCE_PLUNDER, STANCE_RECKLESS } from '../stances';
-import { FOCUS_STRONGEST, FORMATION_LOOSE, FORMATION_SPREAD_OUT } from '../tactics';
+import { FOCUS_STRONGEST, FORMATION_LOOSE, FORMATION_RALLY, FORMATION_SPREAD_OUT } from '../tactics';
 import {
   HABIT_AMBUSHER,
   HABIT_AVOIDS_COMBAT,
@@ -129,8 +129,8 @@ export const UPGRADE_CAMPAIGN_LEDGERS = defineUpgrade({
   id: 'upgrade.campaign_ledgers',
   name: 'Campaign Ledgers',
   description:
-    'Notes comparing fast stair-runs with full sweeps of every vault. Unlocks the Delve and Plunder party stances.',
-  tags: ['tactics', 'stance', 'capability'],
+    'Notes comparing fast stair-runs with full sweeps of every vault, and how the great fights were won. Unlocks the Delve and Plunder party stances and the Rally on bosses formation.',
+  tags: ['tactics', 'stance', 'formation', 'capability'],
   building,
   tier: 2,
   column: 0,
@@ -139,6 +139,7 @@ export const UPGRADE_CAMPAIGN_LEDGERS = defineUpgrade({
   grants: [
     { kind: 'unlock', id: STANCE_DELVE.id },
     { kind: 'unlock', id: STANCE_PLUNDER.id },
+    { kind: 'unlock', id: FORMATION_RALLY.id },
   ],
 });
 

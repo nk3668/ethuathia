@@ -24,17 +24,17 @@ Danger, templates, `handPlaced` and HP. A real flag makes that test exact and gi
 something readable to key on. See `CLAUDE.md` §5.2 (tactics) and §6 (elites and mini-bosses).
 
 ## Acceptance criteria
-- [ ] Monster defs (or the unique / mini-boss placement from ETH-041) carry a boss flag, validated at
+- [x] Monster defs (or the unique / mini-boss placement from ETH-041) carry a boss flag, validated at
       load time, shown in the Codex and on hover.
-- [ ] `cond.tough_foe_sighted` (ETH-054) counts a boss as tough first, by the flag, before its other tests.
-- [ ] A new party tactic option (axis to settle in the spec: a formation, a stance or a habit) that,
+- [x] `cond.tough_foe_sighted` (ETH-054) counts a boss as tough first, by the flag, before its other tests.
+- [x] A new party tactic option (axis to settle in the spec: a formation, a stance or a habit) that,
       on sighting a boss, has the party hold back out of its reach, gather within a tight radius and then
       engage together. It names itself in the trace and log ("Rallying on Foreman Dunmarrow:
       waiting for Mira").
-- [ ] The gathering can't stall a run: it gives up after a turn limit, and never while an adventurer
+- [x] The gathering can't stall a run: it gives up after a turn limit, and never while an adventurer
       is already in melee or being shot.
-- [ ] Tooltip, Codex text and a log line for the tactic; sim tests on a hand-built map with a fixed seed.
-- [ ] T0 identity (20 seeds) with the option unused; smoke run with it on.
+- [x] Tooltip, Codex text and a log line for the tactic; sim tests on a hand-built map with a fixed seed.
+- [x] T0 identity (20 seeds) with the option unused; smoke run with it on.
 
 ## Notes
 - Open: which axis holds it. A formation option ("Rally on bosses") fits "how far the party may
@@ -104,3 +104,6 @@ ETH-052 (parallel) adds elites. This item touches `monsters.ts` (one field and r
 ## Log
 - 2026-12-09: Created from the ETH-054 follow-ups (Nate: do it in M5, with a group-up tactic).
 - 2026-12-09: In progress. Spec written (Phase 1); waiting for review before any code.
+- 2026-12-09: Nate's answers: Library unlock via Campaign Ledgers; a `bossRally` event with four log lines; numbers 7 / 3 / 40 kept; elites DO count ("bosses and elites"). `isRallyFoe` = `isBoss || isElite`, where `isElite` is "carries at least one template" (one helper in `src/sim/combat/boss.ts`, for ETH-052's elite tier to refine; it may become tier 2 and up only).
+- 2026-12-09: Built. Changes from the spec: (1) the rally rule is an extra baseline rule that `rulesOf` yields (after the pre-fight meal, index `BASELINE_RULES.length`) only for an adventurer whose formation rallies, because inserting it into `BASELINE_RULES` shifted every later rule index and so changed every run's state hash though behavior was identical; (2) `toughReason` checks the boss flag first but keeps the text "a named foe", because the reason text is stored in AI memory and hashed; (3) a rally never starts for a party of one, under the Fall back stance, or on a foe it already rallied on; (4) the whole state lives in `AiMemory.rally` (optional), updated by `updateRally` from the engine, so the rule pair only reads it. No `STATE_VERSION` bump (53).
+- 2026-12-09: Elites stay from stalling a run by the 40-turn give-up (below the 50-turn stuck rule), the call-off on any adjacent hostile or HP loss, and one rally per foe. Smoke (8 seeds, party of 3, option on, `m5-wave-6` plus this change): 8 of 8 victories, no invariant problems; across the seeds 117 rallies started: 11 engaged, 9 gave up, 95 called off (elites mostly come at the party, so most rallies end at once). Stuck detections 2 versus 4 without the option. T0 (20 seeds, option unused) against `m5-wave-6`: all 20 state hashes identical.

@@ -52,8 +52,8 @@ function party(tactics: { stance?: string; formation?: string } | undefined, gap
 const regroups = (state: RunState, follower: AiActor): boolean => chooseRule({ state, actor: follower })?.action === 'act.regroup';
 
 describe('formation options', () => {
-  it('has three options, Stick together the default, with the numbers the baseline always had', () => {
-    expect(tacticsOn('formation').map((t) => t.id)).toEqual([FORMATION_STICK_TOGETHER.id, FORMATION_LOOSE.id, FORMATION_SPREAD_OUT.id]);
+  it('has four options, Stick together the default, with the numbers the baseline always had', () => {
+    expect(tacticsOn('formation').map((t) => t.id)).toEqual([FORMATION_STICK_TOGETHER.id, FORMATION_LOOSE.id, FORMATION_SPREAD_OUT.id, 'tactic.rally']);
     expect(FORMATION_STICK_TOGETHER.tags).toContain('default');
     expect(FORMATION_STICK_TOGETHER.params).toEqual({ leash: PARTY_LEASH, close: PARTY_CLOSE });
     expect(PARTY_LEASH).toBe(8);

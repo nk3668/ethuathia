@@ -11,6 +11,7 @@ import type { ConditionDef, Resolved, Rule, RuleActionDef } from '../ai/types';
 import { distance } from '../combat/rules';
 import { getFloor } from '../entities';
 import { floorDanger } from '../floors/dungeon';
+import { isBoss } from '../combat/boss';
 import { templatesOf } from '../combat/overlay';
 import { visibleThreats } from '../combat/threat';
 import { statValue } from '../stats/getStat';
@@ -21,12 +22,13 @@ import { itemName } from './name';
 /** A foe whose peak danger is at least this far above the current floor's Danger counts as tough (tunable, ETH-166). */
 export const TOUGH_FOE_DANGER_MARGIN = 2;
 
-/** Why `foe` is a known tough fight, or `null`: well above the floor's Danger (by TOUGH_FOE_DANGER_MARGIN), templated (an elite or a nemesis), hand-placed (a unique), or far beefier than the eater. */
+/** Why `foe` is a known tough fight, or `null`: a boss (the flag, ETH-238), well above the floor's Danger (by TOUGH_FOE_DANGER_MARGIN), templated (an elite or a nemesis), hand-placed (a unique), or far beefier than the eater. */
 export function toughReason(state: RunState, actor: ActorEntity, foe: Entity): string | null {
   if (foe.actor === undefined) return null;
   const def = MONSTERS.has(foe.def) ? MONSTERS.get(foe.def) : undefined;
   const here = floorDanger(state, getFloor(state, actor.floor).depth);
   const peak = def === undefined ? 0 : (def.danger.peak ?? def.danger.max);
+  if (isBoss(foe)) return 'a named foe';
   if (def !== undefined && peak >= here + TOUGH_FOE_DANGER_MARGIN) return `danger ${peak} on a floor of Danger ${here}`;
   if (templatesOf(foe).length > 0) return 'a marked foe';
   if (def?.handPlaced === true) return 'a named foe';
