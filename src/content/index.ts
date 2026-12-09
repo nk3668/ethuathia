@@ -38,6 +38,7 @@ export * from './monsterAbilityKinds';
 export * from './monsterAbilities';
 export * from './monsters';
 export * from './starterMonsters';
+export * from './galleryMonsters';
 export * from './monsterTemplates';
 export * from './squads';
 export * from './crate';

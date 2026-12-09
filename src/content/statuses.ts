@@ -190,6 +190,19 @@ export const STATUS_DAZZLED = defineStatus({
   glyph: { ch: '*', color: '#f4d35e' },
 });
 
+/** From the Lamp-eater moth's hex (ETH-236): a deeper shrink of the view than Dazzled. */
+export const STATUS_SNUFFED = defineStatus({
+  id: 'status.snuffed',
+  name: 'Snuffed',
+  description: 'The light around you gutters out: sees 5 tiles less far. Reapplying refreshes the duration.',
+  hint: 'A moth’s dusty wings that drink the lamplight and leave only a small circle of dark.',
+  tags: ['debuff'],
+  bundle: { modifiers: [{ stat: 'sight', op: 'add', value: -5 }] },
+  stacking: 'refresh',
+  harmful: true,
+  glyph: { ch: '-', color: '#6b6b73' },
+});
+
 export const STATUS_EMBOLDENED = defineStatus({
   id: 'status.emboldened',
   name: 'Emboldened',
