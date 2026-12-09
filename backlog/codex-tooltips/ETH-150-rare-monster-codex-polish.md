@@ -2,7 +2,7 @@
 id: ETH-150
 title: Codex polish for rare monsters: a faster-reveal hint and a lore-tier content warning
 type: feature
-status: pending-review
+status: done
 priority: P3
 milestone: M5
 epic: codex-tooltips
@@ -36,7 +36,7 @@ tier keeps its lore hidden in practice. `CLAUDE.md` §1 ("Readable") and §8 (Co
 - 2026-11-24: Created from the ETH-144 review (Nate approved filing).
 - 2026-11-24: Moved from M2 to M5 in the backlog reorganization by theme.
 - 2026-12-09: Started (Wave 4 fill-in). Spec and questions added; waiting for the orchestrator's go-ahead.
-- 2026-12-09: Implemented per the spec and Nate's decisions: rareTierNote + Codex note, rareLoreWarnings + non-failing warnings in validate-content, docs line, tests. npm run check green (load-sensitive headless/runSummary/workerHost tests rerun alone and pass). Real content gives no warnings.
+- 2026-12-09: Implemented per the spec and Nate's decisions: rareTierNote + Codex note, rareLoreWarnings + non-failing warnings in validate-content, docs line, tests. npm run check green (load-sensitive headless/runSummary/workerHost tests rerun alone and pass). Real content gives no warnings. Marked done by the orchestrator.
 
 ## Spec
 
