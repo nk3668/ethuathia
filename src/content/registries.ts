@@ -18,6 +18,7 @@ import { STRATUM_KIND } from './strata';
 import { AFFIX_KIND } from './affixes';
 import { ARTIFACT_KIND } from './artifacts';
 import { ENCHANTMENT_KIND } from './enchantments';
+import { FAMILY_KIND } from './families';
 import { FEATURE_KIND, FEATURES } from './features';
 import { FLOOR_TYPE_KIND } from './floors';
 import { GRAMMAR_KIND } from './grammars';
@@ -28,6 +29,7 @@ import type { ContentKind, RefTarget } from './kind';
 import { LOADOUT_KIND } from './loadouts';
 import { MONSTER_KIND, MONSTERS } from './monsters';
 import { MONSTER_TEMPLATE_KIND } from './monsterTemplates';
+import './starterMonsters';
 import { OMEN_KIND } from './omens';
 import { RACE_KIND } from './races';
 import { STATUS_KIND } from './statuses';
@@ -75,6 +77,7 @@ export const CONTENT_KINDS: readonly ContentKind[] = [
   STATUS_KIND,
   ABILITY_KIND,
   DRAUGHT_KIND,
+  FAMILY_KIND,
   MONSTER_KIND,
   MONSTER_TEMPLATE_KIND,
   ITEM_KIND,
@@ -109,6 +112,7 @@ export const HINT_REQUIRED_KINDS: ReadonlySet<string> = new Set([
   'bundle',
   'status',
   'draught',
+  'family',
   'monster',
   'template',
   'item',

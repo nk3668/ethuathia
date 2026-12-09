@@ -1,0 +1,40 @@
+/**
+ * The kinds of thing a monster's ability can be (ETH-042), told apart by its tags and effects so no
+ * new ability tag is needed. The role rule actions (`act.cast_bolt`, `act.blast_area`,
+ * `act.hex_foe`, `act.bolster_ally`, `act.ward_ally`) and content validation both ask here, so each
+ * ability belongs to exactly one of them.
+ *
+ * - bolt: `damage` + `ranged`, not `area`: a ranged blow.
+ * - blast: `damage` + `area`: hurts everything around its target.
+ * - hex: `debuff` or `control`, no damage: a status on a foe (slow, blind, a lost accuracy).
+ * - ward: a `ward` effect: a shield on an ally.
+ * - spur: `buff` without a ward: a status on an ally.
+ */
+import type { AbilityDef } from './abilities';
+
+const reaches = (a: AbilityDef): boolean => typeof a.range === 'number';
+const hasTag = (a: AbilityDef, tag: AbilityDef['abilityTags'][number]): boolean => a.abilityTags.includes(tag);
+
+/** True when the ability puts a shield on someone. */
+export const isWardAbility = (a: AbilityDef): boolean => a.effects.some((e) => e.effect.kind === 'ward');
+
+/** A ranged blow at one foe. */
+export const isBoltAbility = (a: AbilityDef): boolean => hasTag(a, 'damage') && hasTag(a, 'ranged') && !hasTag(a, 'area') && reaches(a);
+
+/** Damage to a foe and the foes around it. */
+export const isBlastAbility = (a: AbilityDef): boolean => hasTag(a, 'damage') && hasTag(a, 'area') && a.target === 'enemy' && reaches(a);
+
+/** A status on a foe with no damage: slow, blind, an accuracy loss. */
+export const isHexAbility = (a: AbilityDef): boolean =>
+  (hasTag(a, 'debuff') || hasTag(a, 'control')) &&
+  !hasTag(a, 'damage') &&
+  !hasTag(a, 'area') &&
+  a.target === 'enemy' &&
+  reaches(a) &&
+  a.effects.some((e) => e.effect.kind === 'applyStatus');
+
+/** A status on an ally (not a ward). */
+export const isSpurAbility = (a: AbilityDef): boolean => hasTag(a, 'buff') && !isWardAbility(a);
+
+/** True for an ability a caster uses against the party: a bolt, a blast or a hex. */
+export const isOffenceAbility = (a: AbilityDef): boolean => isBoltAbility(a) || isBlastAbility(a) || isHexAbility(a);

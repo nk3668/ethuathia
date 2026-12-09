@@ -15,6 +15,7 @@ import type { Def } from '../core';
 import { ABILITIES } from './abilities';
 import { bundleRefs, bundleSchema } from './bundles';
 import type { Bundle } from './bundles';
+import { ecologyTagsOf } from './families';
 import type { ContentKind, ContentRef } from './kind';
 import { MONSTER_ROLES, MONSTERS, roleAbilityProblems } from './monsters';
 import type { MonsterDef, MonsterRole, RoleOverride } from './monsters';
@@ -56,7 +57,7 @@ export interface MonsterTemplateDef extends Def, RoleOverride {
   readonly weight: number;
   /** Map color for a monster carrying it, lowercase `#rrggbb`. The last template with one wins. */
   readonly glyphTint?: string;
-  /** Monster tags it fits (`beast`, `swarm`, …); left out, it fits any monster. */
+  /** Monster tags or family keys it fits (beast, swarm, vermin and so on); left out, it fits any monster. */
   readonly families?: readonly string[];
 }
 
@@ -124,7 +125,7 @@ export function defineMonsterTemplate(def: MonsterTemplateDef): MonsterTemplateD
 
 /** True if `template` may be put on a monster of `def`: it lists none of the def's families, or one of them. */
 export function templateFits(template: MonsterTemplateDef, def: MonsterDef): boolean {
-  return template.families === undefined || template.families.some((f) => def.tags.includes(f));
+  return template.families === undefined || template.families.some((f) => ecologyTagsOf(def).includes(f));
 }
 
 /** The templates with these ids, in order. Throws on an unknown id. */

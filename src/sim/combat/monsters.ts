@@ -4,9 +4,10 @@
  */
 import { clampRange, clonePlain, Grid, Rng, seedState } from '../../core';
 import type { Pos } from '../../core';
-import { MONSTERS, monsterRules, templateDefs } from '../../content';
+import { ecologyTagsOf, MONSTERS, monsterRules, templateDefs } from '../../content';
 import type { DungeonDef, DungeonEcology, MonsterDef } from '../../content';
 import { newAiPart } from '../ai/types';
+import type { Rule } from '../ai/types';
 import { actorsAt, addEntity, blockerAt, featureAt, getFloor } from '../entities';
 import { floorDanger, floorEcology } from '../floors/dungeon';
 import type { NewEntity } from '../entities';
@@ -51,6 +52,23 @@ export interface NewMonsterOptions {
 }
 
 /**
+ * The AI rules a monster of `def` has, from its role (its templates' role, if one changes it)
+ * adapted with `withGroupAiRules` for its room, patrol and group. Used when it is created and by
+ * the save migration that gives living monsters the rules of a newer build (ETH-042).
+ */
+export function monsterAiRules(def: MonsterDef, monster: MonsterPart): Rule[] {
+  const rules = withGroupAiRules(monsterRules(def, templateDefs(monster.overlay?.templates)), {
+    hasHomeRoom: monster.homeRoom !== undefined,
+    hasPatrol: monster.patrol !== undefined,
+    hasGroup: monster.groupId !== undefined,
+  });
+  return rules.map((r) => ({
+    condition: r.condition.params === undefined ? { id: r.condition.id } : { id: r.condition.id, params: r.condition.params },
+    action: r.action.params === undefined ? { id: r.action.id } : { id: r.action.id, params: r.action.params },
+    enabled: true,
+  }));
+}
+/**
  * A new monster of `def` at `pos`, ready for `addEntity` or a floor plan's `spawns`: full HP, the
  * rules of its role (its templates' role, if one changes it, adapted with `withGroupAiRules`), and
  * `overlay` / `options` when given. The overlay is copied and not checked here (`spawnMonster`
@@ -72,24 +90,14 @@ export function newMonster(
   if (options?.alert !== undefined) monster.alert = clonePlain(options.alert);
   if (options?.patrol !== undefined) monster.patrol = clonePlain(options.patrol);
 
-  const rules = withGroupAiRules(monsterRules(def, templateDefs(kept?.templates)), {
-    hasHomeRoom: monster.homeRoom !== undefined,
-    hasPatrol: monster.patrol !== undefined,
-    hasGroup: monster.groupId !== undefined,
-  });
 
   return {
     def: def.id,
     pos: { x: pos.x, y: pos.y },
     actor: { energy: 0, hp: spawnHp(def, kept), mp: spawnMp(def, kept), faction: 'monster' },
     stats: newStatsPart({ hp, damage, accuracy, evasion, armor, speed, ...(sight === undefined ? {} : { sight }), ...(mp === undefined ? {} : { mp }) }),
-    ai: newAiPart(
-      rules.map((r) => ({
-        condition: r.condition.params === undefined ? { id: r.condition.id } : { id: r.condition.id, params: r.condition.params },
-        action: r.action.params === undefined ? { id: r.action.id } : { id: r.action.id, params: r.action.params },
-        enabled: true,
-      })),
-    ),
+    ai: newAiPart(monsterAiRules(def, monster)),
+
     monster,
   };
 }
@@ -126,8 +134,9 @@ export function spawnMonster(
 
 function ecologyMatches(def: MonsterDef, ecology?: DungeonEcology): boolean {
   if (ecology === undefined) return true;
-  if (ecology.allowTags !== undefined && !ecology.allowTags.some((t) => def.tags.includes(t))) return false;
-  if (ecology.denyTags !== undefined && ecology.denyTags.some((t) => def.tags.includes(t))) return false;
+  const tags = ecologyTagsOf(def);
+  if (ecology.allowTags !== undefined && !ecology.allowTags.some((t) => tags.includes(t))) return false;
+  if (ecology.denyTags !== undefined && ecology.denyTags.some((t) => tags.includes(t))) return false;
   return true;
 }
 
@@ -143,7 +152,7 @@ export function monsterWeightAt(def: MonsterDef, danger: number, ecology?: Dunge
   const span = Math.max(peak - min, max - peak);
   const taper = span <= 0 ? 1 : 1 - 0.75 * (Math.abs(danger - peak) / span);
   const tagMul =
-    ecology?.tagWeights === undefined ? 1 : def.tags.reduce((mul, tag) => mul * (ecology.tagWeights?.[tag] ?? 1), 1);
+    ecology?.tagWeights === undefined ? 1 : ecologyTagsOf(def).reduce((mul, tag) => mul * (ecology.tagWeights?.[tag] ?? 1), 1);
   return Math.max(0, def.weight * taper * tagMul);
 }
 

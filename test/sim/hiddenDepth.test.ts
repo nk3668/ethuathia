@@ -73,6 +73,7 @@ const TEST_SPORE_TOAD = defineMonster({
   glyph: { ch: 'T', color: '#88cc44' },
   stats: { hp: 5, damage: 1, accuracy: 1, evasion: 0, armor: 0, speed: 100 },
   role: 'brute',
+  family: 'family.fungi',
   danger: { min: 2, peak: 4, max: 6 },
   bundle: {
     modifiers: [
@@ -118,6 +119,7 @@ describe('content schemas for Danger, MonsterDef.bundle, and DungeonDef', () => 
       glyph: { ch: 'x', color: '#ffffff' },
       stats: { hp: 5, damage: 0, accuracy: 0, evasion: 0, armor: 0, speed: 100 },
       role: 'brute',
+      family: 'family.vermin',
       danger: { min: 2, max: 5 },
       weight: 5,
       threat: 2,

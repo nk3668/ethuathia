@@ -40,7 +40,11 @@ function setupDetails(args: SimArgs): string[] {
   ];
 }
 
-async function main(argv: readonly string[]): Promise<number> {
+async function main(rawArgv: readonly string[]): Promise<number> {
+  // --legacy-casters (ETH-042) is read here, not by the argument parser: it only sets an environment switch
+  // that the run and its worker threads read (tools/legacyCasters.ts), so it never enters a report's arguments.
+  const argv = rawArgv.filter((a) => a !== '--legacy-casters');
+  if (argv.length !== rawArgv.length) process.env.ETH_LEGACY_CASTERS = '1';
   let args: SimArgs;
   try {
     args = parseSimArgs(argv);

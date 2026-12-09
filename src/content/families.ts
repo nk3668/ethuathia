@@ -1,0 +1,144 @@
+/**
+ * Monster families (ETH-042): the kinds of creature that live together, such as vermin or
+ * mossfolk. Every monster def names one in `family`. A family is a Codex group and a spawn-weight
+ * key: a dungeon or stratum ecology can list a family's key (its id without the `family.` prefix,
+ * e.g. `vermin`) in `allowTags`, `denyTags` and `tagWeights`, exactly like a monster tag, because
+ * the spawn code reads a monster's family as one more tag (`ecologyTagsOf` in `src/sim/combat`).
+ * For that reason a family key may never equal a monster tag (`monsterTagProblems`).
+ */
+import { z } from 'zod';
+import { Registry } from '../core';
+import type { Def } from '../core';
+import type { ContentKind } from './kind';
+import type { MonsterDef } from './monsters';
+import { defShape, glyphSchema } from './schema';
+import type { Glyph } from './schema';
+
+export interface FamilyDef extends Def {
+  /** The Codex group heading for the family's monsters, e.g. `Vermin`. */
+  readonly plural: string;
+  /** A sample glyph for the Codex list. */
+  readonly glyph: Glyph;
+}
+
+export const FAMILIES = new Registry<FamilyDef>('family');
+
+export const FAMILY_KIND: ContentKind<FamilyDef> = {
+  registry: FAMILIES,
+  schema: z.strictObject({
+    ...defShape('family'),
+    plural: z.string().min(1, 'must not be empty'),
+    glyph: glyphSchema,
+  }),
+};
+
+/** Registers a family and returns it. Its shape is checked by `validateContent`. */
+export function defineFamily(def: FamilyDef): FamilyDef {
+  return FAMILIES.register(def);
+}
+
+/** The spawn-weight key of a family: its id without the `family.` prefix (`family.tunnel_beasts` gives `tunnel_beasts`). */
+export function familyKey(id: string): string {
+  return id.startsWith('family.') ? id.slice('family.'.length) : id;
+}
+
+/** The tags an ecology or a template reads on a def: its own, plus its family key ("vermin"), so a family can be allowed, denied, weighted or fitted like a tag (ETH-042). */
+export function ecologyTagsOf(def: Pick<MonsterDef, 'tags' | 'family'>): readonly string[] {
+  return [...def.tags, familyKey(def.family)];
+}
+
+/** Problem lines for a monster whose `tags` hold a family key, which would make a tag weight ambiguous. */
+export function monsterTagProblems(tags: readonly string[]): string[] {
+  const keys = FAMILIES.all().map((f) => familyKey(f.id));
+  return tags.filter((t) => keys.includes(t)).map((t) => `tag "${t}" is also a family key; rename the tag`);
+}
+
+export const FAMILY_VERMIN = defineFamily({
+  id: 'family.vermin',
+  name: 'Vermin',
+  plural: 'Vermin',
+  description: 'Rats, badgers, mites and bats that moved into the workings once the miners left. They are many, hungry and not subtle.',
+  hint: 'Small, hungry things that nest wherever the lamplight gives out.',
+  tags: ['family'],
+  glyph: { ch: 'r', color: '#b8a48c' },
+});
+
+export const FAMILY_MOSSFOLK = defineFamily({
+  id: 'family.mossfolk',
+  name: 'Mossfolk',
+  plural: 'Mossfolk',
+  description: 'Knee-high folk of the damp upper tunnels, bearded with living moss. They crowd together and the old ones tend the young.',
+  hint: 'Crowds of damp little folk with green beards.',
+  tags: ['family'],
+  glyph: { ch: 'g', color: '#7fae5a' },
+});
+
+export const FAMILY_FUNGI = defineFamily({
+  id: 'family.fungi',
+  name: 'Fungi',
+  plural: 'Fungi',
+  description: 'Toadstools and shelf-fungi that drift or stand in the wet dark. Some of them have learned to defend themselves.',
+  hint: 'Pale caps glowing in damp corners.',
+  tags: ['family'],
+  glyph: { ch: 'F', color: '#e6c85c' },
+});
+
+export const FAMILY_BOGKIN = defineFamily({
+  id: 'family.bogkin',
+  name: 'Bogkin',
+  plural: 'Bogkin',
+  description: 'Amphibians of the sumps and tarns that spit and croak from across a chamber and keep away from anyone who closes in.',
+  hint: 'Wet croaks and splashes from standing water.',
+  tags: ['family'],
+  glyph: { ch: 't', color: '#8fa34a' },
+});
+
+export const FAMILY_DELVERS = defineFamily({
+  id: 'family.delvers',
+  name: 'Delvers',
+  plural: 'Delvers',
+  description: 'What is left of the mine crews: organized small folk who fight in warbands, each with a job to do.',
+  hint: 'A low hum and the tramp of a crew still working a shift.',
+  tags: ['family'],
+  glyph: { ch: 'H', color: '#c298d9' },
+});
+
+export const FAMILY_CONSTRUCTS = defineFamily({
+  id: 'family.constructs',
+  name: 'Constructs',
+  plural: 'Constructs',
+  description: 'Machines and timber frames of the old mine, still following orders nobody remembers giving. Nothing living about them to poison or frighten.',
+  hint: 'Riveted plate and creaking gears in the deep galleries.',
+  tags: ['family'],
+  glyph: { ch: 'C', color: '#b59461' },
+});
+
+export const FAMILY_TUNNEL_BEASTS = defineFamily({
+  id: 'family.tunnel_beasts',
+  name: 'Tunnel beasts',
+  plural: 'Tunnel beasts',
+  description: 'Hunters bred by the dark of the galleries: long-limbed, quick and quiet, built for running prey down in the narrow ways.',
+  hint: 'Soft pads and a hiss in the narrow ways.',
+  tags: ['family'],
+  glyph: { ch: 'd', color: '#8a9bb0' },
+});
+
+export const FAMILY_RESTLESS_DEAD = defineFamily({
+  id: 'family.restless_dead',
+  name: 'Restless dead',
+  plural: 'Restless dead',
+  description: 'The dead of the mine who would not lie still:watchmen, singers and wisps of burial-mist, patient and hard to frighten.',
+  hint: 'Cold air and the creak of dry joints from the deepest halls.',
+  tags: ['family'],
+  glyph: { ch: 'U', color: '#a8b6c2' },
+});
+
+export const FAMILY_GIANTS = defineFamily({
+  id: 'family.giants',
+  name: 'Giants',
+  plural: 'Giants',
+  description: 'Hulking things of stone and muscle that live in the deepest halls. Slow to move, slow to fall and heavy of hand.',
+  hint: 'Slow footsteps that shake dust from the vaulting.',
+  tags: ['family'],
+  glyph: { ch: 'B', color: '#c7714f' },
+});

@@ -14,21 +14,18 @@
  */
 import { DIRS_8 } from '../../core';
 import type { Pos } from '../../core';
-import type { AbilityDef, AbilityTag } from '../../content';
-import { candidatesOf, chooseBest } from '../abilities/candidates';
-import type { Candidate } from '../abilities/candidates';
-import { castBlocker } from '../abilities/cast';
-import { abilitiesOf, resolveAbility } from '../abilities/state';
+import { isBoltAbility, isSpurAbility } from '../../content';
 import { followMap, nameOf } from '../ai/navigate';
 import { defineCondition, defineRuleAction, noParams } from '../ai/types';
-import type { AiCtx, ConditionDef, DecisionCache, ParamParser, ResolveResult, Resolved, RuleActionDef } from '../ai/types';
+import type { ConditionDef, DecisionCache, ParamParser, ResolveResult, Resolved, RuleActionDef } from '../ai/types';
 import { stepBlocker } from '../coreActions';
 import { blockerAt, getEntity, getFloor, inFloorBounds } from '../entities';
 import { buildGoalMap, UNREACHABLE } from '../goalMap';
 import { cachedFovSet, fieldOfView, sightRadius } from '../perception';
 import type { ActorEntity, Entity, RunState } from '../state';
 import { silencingStatus } from '../stats/statuses';
-import { boltName, boltRange, reachOfTag } from './monsterPowers';
+import { boltName, offenceReach, reachOfTag } from './monsterPowers';
+import { blockedReason, castOf, readyAbility } from './roleAbilities';
 import { adjacentEnemies, distance, fleeingNow, hpPercent, isHostile, pathGridFor, visibleEnemies } from './rules';
 import { hasBetterToDo } from './idle';
 import { isThreat } from './threat';
@@ -156,36 +153,6 @@ export const ACT_FALL_BACK = defineRuleAction({
   describe: () => 'fall back out of reach',
 });
 
-/**
- * The best ready ability of the actor with `tag` (and, for `damage`, a ranged one) through the
- * ability engine (ETH-228): off cooldown, paid for, not silenced, in reach with a target, and whose
- * use-when holds. `null` when there is none, so the rule falls through to the next.
- */
-function readyAbility(ctx: AiCtx, tag: AbilityTag): Candidate | null {
-  const candidates = candidatesOf(ctx, tag).filter((c) => tag !== 'damage' || c.def.abilityTags.includes('ranged'));
-  return chooseBest(ctx, candidates, false);
-}
-
-/** Why the actor's abilities with `tag` can't be used now (out of MP, recovering, silenced), for the trace; `null` with no such ability. */
-function blockedReason(ctx: AiCtx, tag: AbilityTag): string | null {
-  const healed = (d: AbilityDef): number => d.effects.reduce((n, e) => n + (e.effect.kind === 'heal' ? e.effect.amount : 0), 0);
-  const blocked = abilitiesOf(ctx.actor)
-    .filter((d) => d.abilityTags.includes(tag))
-    .map((def) => {
-      const res = resolveAbility(ctx.state, ctx.actor, def);
-      return { def, res, why: castBlocker(ctx.actor, def, res, ctx.state) };
-    })
-    .filter((b) => b.why !== null);
-  // The one the engine would have chosen (`chooseBest`): the biggest heal, then the cheapest, then by id.
-  blocked.sort((a, b) => healed(b.def) - healed(a.def) || a.res.mp - b.res.mp || (a.def.id < b.def.id ? -1 : 1));
-  return blocked[0]?.why ?? null;
-}
-
-/** The `cast` request for a chosen candidate. */
-function castOf(best: Candidate): { id: 'cast'; ability: string; target: number } {
-  return { id: 'cast', ability: best.def.id, target: (best.primary as ActorEntity).id };
-}
-
 /** Bolt the nearest enemy in sight within the actor's bolt range. Needs a ranged attack ability. */
 export const ACT_CAST_BOLT = defineRuleAction({
   id: 'act.cast_bolt',
@@ -195,7 +162,7 @@ export const ACT_CAST_BOLT = defineRuleAction({
     'damage as a blow. Only creatures with a ranged attack ability can do this, and only while it is ready.',
   parse: noParams,
   resolve(ctx): Resolved | null {
-    const best = readyAbility(ctx, 'damage');
+    const best = readyAbility(ctx, 'damage', isBoltAbility);
     const target = best?.primary;
     if (best === null || target === undefined) return null;
     return {
@@ -275,10 +242,10 @@ export const ACT_BOLSTER_ALLY = defineRuleAction({
     'with a bolstering ability can do this, and only while it is ready.',
   parse: noParams,
   resolve(ctx): ResolveResult {
-    const best = readyAbility(ctx, 'buff');
+    const best = readyAbility(ctx, 'buff', isSpurAbility);
     const target = best?.primary;
     if (best === null || target === undefined) {
-      const why = best === null ? blockedReason(ctx, 'buff') : null;
+      const why = best === null ? blockedReason(ctx, 'buff', isSpurAbility) : null;
       return why === null ? null : { skipped: `no bolstering now: ${why}` };
     }
     return {
@@ -335,7 +302,7 @@ export const ACT_HANG_BACK = defineRuleAction({
 function castersInRange(state: RunState, actor: ActorEntity): ActorEntity[] {
   return visibleEnemies(state, actor).filter((e) => {
     if (silencingStatus(e) !== null) return false;
-    const range = boltRange(e);
+    const range = offenceReach(e);
     return range !== undefined && distance(e.pos, actor.pos) <= range;
   });
 }

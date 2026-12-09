@@ -7,7 +7,7 @@
  */
 import { assertPlainData, Grid, hashText, isGridBuffer, isRngState } from '../core';
 import type { GridData } from '../core';
-import { migrate49to50, migrate50to51 } from './migrate';
+import { migrate49to50, migrate50to51, migrate51to52 } from './migrate';
 import { RNG_STREAMS, STATE_VERSION } from './state';
 import type { RunState } from './state';
 
@@ -43,7 +43,7 @@ function reviver(_key: string, value: unknown): unknown {
 
 /**
  * Reads a state written by `serialize`. Throws on malformed text, a different `STATE_VERSION`
- * (only the steps from 49 and 50 are migrated, see `migrate.ts`), bad RNG state or a corrupt grid.
+ * (only the steps from 49, 50 and 51 are migrated, see `migrate.ts`), bad RNG state or a corrupt grid.
  */
 export function deserialize(text: string): RunState {
   const state = JSON.parse(text, reviver) as unknown;
@@ -60,6 +60,11 @@ export function deserialize(text: string): RunState {
   if (loose.version === 50) {
     migrate50to51(state as Parameters<typeof migrate50to51>[0]);
     loose.version = 51;
+  }
+  // 51 -> 52 (ETH-042): living monsters get the new rules, MP pools and ability set.
+  if (loose.version === 51) {
+    migrate51to52(state as Parameters<typeof migrate51to52>[0]);
+    loose.version = 52;
   }
   const { version, rng } = state as Partial<RunState>;
   if (version !== STATE_VERSION) {
