@@ -23,7 +23,7 @@ import type { StatsConfig, StatsParts } from './stats';
  * A branch that changes the shape sets it to (the version on main) + 1 when it rebases, so two
  * branches never ship different shapes under one number (docs/ARCHITECTURE.md, Contracts).
  */
-export const STATE_VERSION = 50;
+export const STATE_VERSION = 51;
 
 /**
  * Entity ids are positive integers handed out in order from `RunState.nextEntityId` and never
@@ -147,10 +147,19 @@ export interface FloorNode {
   down: FloorId[];
 }
 
+/** One rolled band of the dungeon (ETH-229): stratum `stratum` covers depths `from` to `to`, inclusive. Hidden from the UI. */
+export interface StratumSpan {
+  stratum: string;
+  from: number;
+  to: number;
+}
+
 export interface DungeonGraph {
   /** The floor a run starts on. */
   entry: FloorId;
   nodes: Record<FloorId, FloorNode>;
+  /** The dungeon's strata, top to bottom, as rolled for this run. Empty for a dungeon without strata. */
+  strata: StratumSpan[];
 }
 
 /** A floor that has been built. Floors are built on arrival, so `RunState.floors` grows. */
