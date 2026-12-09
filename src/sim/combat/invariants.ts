@@ -61,3 +61,16 @@ registerInvariant('combat.groups', groupInvariantProblems);
 registerInvariant('combat.patrols', patrolInvariantProblems);
 registerInvariant('combat.corpses', corpseInvariantProblems);
 registerInvariant('combat.zones', zoneInvariantProblems);
+
+/** A unique stands at most once per run (ETH-041): no two live entities share a unique def. */
+registerInvariant('combat.uniques', (state) => {
+  const seen = new Map<string, number>();
+  const problems: string[] = [];
+  for (const e of Object.values(state.entities)) {
+    if (!MONSTERS.has(e.def) || MONSTERS.get(e.def).unique !== true) continue;
+    const first = seen.get(e.def);
+    if (first === undefined) seen.set(e.def, e.id);
+    else problems.push(`unique ${e.def} stands twice (entities ${first} and ${e.id})`);
+  }
+  return problems;
+});

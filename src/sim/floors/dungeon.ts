@@ -262,18 +262,21 @@ export function planFloor(state: RunState, floorId: FloorId): FloorPlan {
   capFountains(plan, configMaxFountains(config.maxFountains));
   // `RunConfig.monsters: false` (the combat domain's config) builds floors without creatures.
   if (config.monsters === false) delete plan.spawns;
-  // The last floor of each stratum calls the mini-boss hooks (ETH-229); hand-built floors have none.
+  // Other domains' changes (ETH-024: a contract's relic on the bottom floor), in domain order.
+  const itemsBefore = plan.items?.length ?? 0;
+  for (const hook of FLOOR_PLAN_HOOKS) hook.apply(state, floorId, plan);
+  // The last floor of each stratum calls the mini-boss hooks (ETH-229, ETH-041), after the plan hooks so a
+  // guardian can stand by the relic they placed; hand-built floors have none.
   const span = text === undefined ? stratumAt(state, node.depth) : undefined;
   const stratum = span === undefined ? undefined : stratumDefAt(state, node.depth);
   if (span !== undefined && stratum !== undefined && span.to === node.depth && state.config.monsters !== false) {
     const stairsDown = planStairsDown(plan);
+    const goal = plan.items?.[itemsBefore]?.pos;
     for (const hook of STRATUM_BOSS_HOOKS) {
-      const ctx = { state, floorId, depth: node.depth, span, stratum, plan, stairsDown, rng: new Rng(seedState(state.seed, `stratum/boss/${floorId}/${hook.id}`)) };
+      const ctx = { state, floorId, depth: node.depth, span, stratum, plan, stairsDown, goal, rng: new Rng(seedState(state.seed, `stratum/boss/${floorId}/${hook.id}`)) };
       hook.apply(ctx);
     }
   }
-  // Other domains' changes (ETH-024: a contract's relic on the bottom floor), in domain order.
-  for (const hook of FLOOR_PLAN_HOOKS) hook.apply(state, floorId, plan);
   return plan;
 }
 

@@ -48,6 +48,7 @@ import {
   GEN_STEPS,
   RULE_ACTIONS,
   STAT_PROVIDERS,
+  STRATUM_BOSS_HOOKS,
   TRACKER_LIST,
   TRIGGERS,
   VICTORY_CHECKS,
@@ -166,6 +167,9 @@ for (const check of ALL.flatMap((d) => d.victoryChecks ?? [])) {
 
 /** Every domain's floor plan hooks, in domain order (`FLOOR_PLAN_HOOKS` in `registries.ts`). */
 FLOOR_PLAN_HOOKS.push(...unique('floor plan hook', ALL.flatMap((d) => d.floorPlanHooks ?? [])));
+
+/** Every domain's stratum mini-boss hooks, in domain order (`STRATUM_BOSS_HOOKS` in `registries.ts`, ETH-041). */
+STRATUM_BOSS_HOOKS.push(...unique('stratum boss hook', ALL.flatMap((d) => d.stratumBossHooks ?? [])));
 
 for (const rules of [CORE_DISCOVERIES, ...ALL.map((d) => d.discoveries ?? {})]) {
   for (const [type, rule] of Object.entries(rules) as [string, DiscoveryRule][]) {

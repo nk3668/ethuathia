@@ -74,12 +74,17 @@ export interface StratumBossCtx {
   readonly plan: FloorPlan;
   /** The plan's down stairs, absent on the bottom floor. */
   readonly stairsDown: Pos | undefined;
+  /**
+   * Where another domain's plan hook put an item (the contract relic on the bottom floor), if one
+   * did: this hook runs after the plan hooks, so it can stand a guardian by the goal (ETH-041).
+   */
+  readonly goal: Pos | undefined;
   /** Seeded from the run seed and the floor id alone, so placement never moves another draw. */
   readonly rng: Rng;
 }
 
 /**
- * Places a stratum's mini-boss (ETH-041, ETH-052 register the real one). It runs while a generated
+ * Places a stratum's mini-boss (the combat domain registers `bestiary.mini_boss`, ETH-041). It runs while a generated
  * floor is planned, on the last floor of each stratum, and changes only `ctx.plan`. It must be
  * deterministic from `ctx` alone, like a `FloorPlanHook`.
  */

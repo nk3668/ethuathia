@@ -94,8 +94,11 @@ export function monsterName(entity: Entity): string {
  * `undefined` for a plain monster (or anyone else), whose def names it as before.
  */
 export function shownName(entity: Entity): ShownName | undefined {
+  if (!MONSTERS.has(entity.def)) return undefined;
+  // A unique is called by its own name, with no article (ETH-041), whatever its overlay says.
+  if (MONSTERS.get(entity.def).unique === true) return { name: monsterName(entity), proper: true };
   const overlay = overlayOf(entity);
-  if (overlay === undefined || !MONSTERS.has(entity.def)) return undefined;
+  if (overlay === undefined) return undefined;
   const name = monsterName(entity);
   if (name === MONSTERS.get(entity.def).name) return undefined;
   return isProperName(overlay) ? { name, proper: true } : { name };

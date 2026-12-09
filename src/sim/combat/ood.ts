@@ -61,6 +61,7 @@ export function computeOodDanger(
   if (elevated <= danger) return { danger, ood: false };
   const hasMonster = MONSTERS.all().some(
     (def) =>
+      def.handPlaced !== true &&
       elevated >= def.danger.min &&
       elevated <= def.danger.max &&
       def.danger.min > danger &&

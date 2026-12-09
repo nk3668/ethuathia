@@ -19,10 +19,10 @@ Hand-written unique monsters with names, abilities and Codex entries.
 Memorable foes for the Slay contract and mini-bosses. See `CLAUDE.md` §6.
 
 ## Acceptance criteria
-- [ ] Unique defs with abilities built from effects
-- [ ] A unique appears at most once per run
-- [ ] Each Old Delve stratum has a themed mini-boss: a unique placed by the stratum's mini-boss hook (ETH-229) on its last floor, guarding the stairs down
-- [ ] Codex entry unlocks on first sighting; kills are recorded
+- [x] Unique defs with abilities built from effects
+- [x] A unique appears at most once per run
+- [x] Each Old Delve stratum has a themed mini-boss: a unique placed by the stratum's mini-boss hook (ETH-229) on its last floor, guarding the stairs down
+- [x] Codex entry unlocks on first sighting; kills are recorded
 
 ## Notes
 - The boss flag (ETH-238) and Ethan (ETH-109) build on this; see the Spec.
@@ -36,6 +36,7 @@ Memorable foes for the Slay contract and mini-bosses. See `CLAUDE.md` §6.
 - 2026-12-08: M5 planning: wave 3. Uniques double as the themed mini-boss of each stratum (Nate: a mini-boss on the last floor of each 3-4 floor theme). Abilities come from ETH-228. Depends on ETH-228 and ETH-229.
 - 2026-12-08: Nate approved the three mini-boss shapes on the M5 design page (Gran Hollowmoss, Foreman Dunmarrow, the Vigil-Keeper). Now depends on the three stratum items (ETH-235/236/237), since each boss leads monsters they add. Moved to wave 5.
 - 2026-12-09: Started (Wave 5, branch eth-041-stratum-uniques). Spec and questions written; waiting for the go-ahead.
+- 2026-12-09: Built (Wave 5). Answers to the four questions recorded; check, T0 and smoke done.
 
 ## Spec
 
@@ -74,7 +75,21 @@ Memorable foes for the Slay contract and mini-bosses. See `CLAUDE.md` §6.
 - Smoke run with it on (a few seeds, then 20), using the per-monster spawn report to confirm each boss appears once per run that reaches its floor and nowhere else. No balance conclusions (T1+ waits for ETH-166).
 
 ## Questions
+Nate approved all four recommendations on 2026-12-09 (answers recorded under each).
+
 1. **The bottom floor has no stairs down, so where does the Vigil-Keeper stand?** Recommendation: in the room with the contract relic if there is one, else the room farthest from the arrival stairs, so it still guards the goal. S1 and S2 keep "guarding the stairs down".
+   **Answer: approved.** Built: the mini-boss hook now runs after the other floor plan hooks, so it can stand the boss by the relic they placed (`StratumBossCtx.goal`).
 2. **Is the boss a hard gate, or can the party slip past?** Recommendation: not a gate. It stands in the stairs room with its guard holding its post, so a Delve stance can try to slip past, and that is the player's risk (consistent with "risk is a choice"). A scripted gate would need a mechanic we do not have.
+   **Answer: approved.** No gate.
 3. **Codex kill tiers for uniques.** Recommendation: 1 / 2 / 3 kills (basics, stats, lore), shown with the existing "Rare: reveals faster" note (ETH-150), since a boss can only be killed once a run. Alternative: 1 / 3 / 5.
+   **Answer: approved** (1 / 2 / 3, `UNIQUE_KILL_TIERS`).
 4. **Special loot in this item?** Recommendation: no. Better loot tables belong to ETH-052 and ETH-045; ETH-041 only leaves the `unique` flag as the hook so ETH-052 can give uniques and mini-bosses the better table without touching this code.
+   **Answer: approved.** No special loot yet.
+
+## Result (Phase 2)
+- Built as specced. `MonsterDef.unique` (needs `handPlaced`), `UNIQUE_KILL_TIERS`, `StratumDef.miniBoss` with `guards`, three defs in `src/content/uniqueMonsters.ts`, the `stratumBossHooks` domain field, `src/sim/combat/miniBoss.ts` (hook `bestiary.mini_boss`), invariant `combat.uniques`, reachability check for unplaced uniques, unique naming in `shownName`, sighting log line, Codex "Named foe" and "Found on" rows.
+- `monsterWeightAt` now returns 0 for any `handPlaced` def, and the respawn, surge and out-of-depth pools skip them, so no pool can draw a unique. Tested in `test/sim/uniques.test.ts`.
+- For ETH-097 (sleeping): the boss and its guard share one `groupId` and `homeRoom`, are appended to `plan.spawns` after generation, and `isBossGroup(spawns, groupId)` (in `src/sim/combat/miniBoss.ts`) says whether a group holds a unique. A monster whose def is `unique`, or whose group holds one, must never sleep.
+- For ETH-238: set `boss: true` on the three defs and read it in `cond.tough_foe_sighted`. For ETH-109: add a second hook for a rare seeded unique on any floor.
+- T0 (20 seeds, miniBoss entries removed): identical state hashes against `m5-wave-5`. Smoke (20 seeds, on): each boss spawns once in 20 of 20 runs, all 20 runs still win, mean turns +3.7%.
+- No STATE_VERSION change (52).

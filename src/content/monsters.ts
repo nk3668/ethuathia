@@ -203,6 +203,12 @@ export interface MonsterDef extends Def {
    */
   readonly handPlaced?: boolean;
   /**
+   * A named individual (ETH-041): at most one exists per run, it is called by its own name with no
+   * article, and it is never drawn by the random spawn pool, a respawn wave or the deep surge. It
+   * needs `handPlaced`, and a stratum's mini-boss slot (or a later hook) places it.
+   */
+  readonly unique?: true;
+  /**
    * Kill counts at which the Codex reveals this monster's basics, full stats and lore (ETH-144).
    * Strictly increasing. Absent means `MONSTER_KILL_TIERS`. Set it on monsters that can't
    * realistically reach 50 kills: uniques and bosses, very rare spawns, out-of-depth monsters.
@@ -230,6 +236,9 @@ export interface MonsterKillTiers {
   readonly stats: number;
   readonly lore: number;
 }
+
+/** The Codex kill tiers of a unique (ETH-041): one can only be killed once a run, so it reveals sooner. */
+export const UNIQUE_KILL_TIERS: MonsterKillTiers = { basics: 1, stats: 2, lore: 3 };
 
 /** The default Codex kill tiers (ETH-091): basics at 1 kill, full stats at 10, lore and drops at 50. */
 export const MONSTER_KILL_TIERS: MonsterKillTiers = { basics: 1, stats: 10, lore: 50 };
@@ -357,6 +366,7 @@ export const MONSTER_KIND: ContentKind<MonsterDef> = {
       threat: positiveInt,
       sharesTile: z.boolean().optional(),
       handPlaced: z.boolean().optional(),
+      unique: z.literal(true).optional(),
       codexTiers: z.strictObject({ basics: positiveInt, stats: positiveInt, lore: positiveInt }).optional(),
       leavesCorpse: z.boolean().optional(),
     })
@@ -364,6 +374,7 @@ export const MONSTER_KIND: ContentKind<MonsterDef> = {
       message: 'codexTiers must be strictly increasing (basics < stats < lore)',
       path: ['codexTiers'],
     })
+    .refine((def) => def.unique !== true || def.handPlaced === true, { message: 'a unique must be handPlaced', path: ['unique'] })
     .refine((def) => def.danger.min <= def.danger.max, { message: 'danger.min must not be above danger.max', path: ['danger'] })
     .refine((def) => def.danger.peak === undefined || (def.danger.peak >= def.danger.min && def.danger.peak <= def.danger.max), {
       message: 'danger.peak must lie between danger.min and danger.max',

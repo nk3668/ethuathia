@@ -57,8 +57,8 @@ describe('strata content', () => {
 
   it('checks a stratum def: unknown refs are reported, strict shape', () => {
     expect(STRATUM_KIND.schema.safeParse({ ...STRATUM_UPPER_WORKINGS, extra: 1 }).success).toBe(false);
-    const refs = STRATUM_KIND.refs?.({ ...STRATUM_UPPER_WORKINGS, floorType: 'floor.x', miniBoss: { monster: 'monster.y' } }) ?? [];
-    expect(refs.map((r) => r.kind)).toEqual(['floor type', 'monster']);
+    const refs = STRATUM_KIND.refs?.({ ...STRATUM_UPPER_WORKINGS, floorType: 'floor.x', miniBoss: { monster: 'monster.y', guards: [{ monster: 'monster.z', count: { min: 1, max: 2 } }] } }) ?? [];
+    expect(refs.map((r) => r.kind)).toEqual(['floor type', 'monster', 'monster']);
   });
 });
 
@@ -155,8 +155,8 @@ describe('the mini-boss hook', () => {
     STRATUM_BOSS_HOOKS.splice(0, STRATUM_BOSS_HOOKS.length, ...saved);
   });
 
-  it('is empty by default, so a stratum has no guardian until ETH-041 / ETH-052', () => {
-    expect(STRATUM_BOSS_HOOKS).toHaveLength(0);
+  it('holds only the combat domain mini-boss hook by default (ETH-041)', () => {
+    expect(STRATUM_BOSS_HOOKS.map((h) => h.id)).toEqual(['bestiary.mini_boss']);
   });
 
   it('fires once on the last floor of each stratum, with the stairs down and a seeded rng, in any build order', () => {

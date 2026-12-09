@@ -187,7 +187,7 @@ function resolveSurgeWavePlan(
   options: RespawnOptions,
   rng: Rng,
 ): SurgeWavePlan | null {
-  const allDefs = MONSTERS.all();
+  const allDefs = MONSTERS.all().filter((d) => d.handPlaced !== true);
   if (allDefs.length === 0) return null;
 
   const surge = dungeon.encounters?.surge ?? DEFAULT_SURGE_PROFILE;

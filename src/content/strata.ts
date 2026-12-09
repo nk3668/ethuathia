@@ -10,15 +10,24 @@ import type { Def } from '../core';
 import type { DungeonDef, DungeonEcology } from './dungeons';
 import { ecologySchema } from './dungeons';
 import type { ContentKind } from './kind';
-import { defShape, idSchema } from './schema';
+import { MONSTERS } from './monsters';
+import { defShape, idSchema, positiveInt } from './schema';
+
+/** A stratum's mini-boss (ETH-041): the unique that guards its last floor, and the monsters that stand with it. */
+export interface MiniBossDef {
+  /** A `unique` monster def. */
+  readonly monster: string;
+  /** The guard around it: each entry is `count.min` to `count.max` of a (non-unique) monster. */
+  readonly guards: readonly { readonly monster: string; readonly count: { readonly min: number; readonly max: number } }[];
+}
 
 export interface StratumDef extends Def {
   /** Replaces the dungeon's ecology on this stratum's floors (never merged). */
   readonly ecology?: DungeonEcology;
   /** The floor type its floors are built from, else the dungeon's. */
   readonly floorType?: string;
-  /** The monster that guards the stairs down on the stratum's last floor. Filled in by ETH-041 / ETH-052. */
-  readonly miniBoss?: { readonly monster: string };
+  /** The unique that guards the stairs down on the stratum's last floor, with its guard (ETH-041). */
+  readonly miniBoss?: MiniBossDef;
 }
 
 export const STRATA = new Registry<StratumDef>('stratum');
@@ -29,12 +38,38 @@ export const STRATUM_KIND: ContentKind<StratumDef> = {
     ...defShape('stratum'),
     ecology: ecologySchema.optional(),
     floorType: idSchema('floor').optional(),
-    miniBoss: z.strictObject({ monster: idSchema('monster') }).optional(),
+    miniBoss: z
+      .strictObject({
+        monster: idSchema('monster'),
+        guards: z.array(
+          z
+            .strictObject({ monster: idSchema('monster'), count: z.strictObject({ min: positiveInt, max: positiveInt }) })
+            .refine((g) => g.count.min <= g.count.max, { message: 'count.min must not be above count.max', path: ['count'] }),
+        ),
+      })
+      .optional(),
   }),
   refs: (def) => [
     ...(def.floorType === undefined ? [] : [{ path: 'floorType', kind: 'floor type', id: def.floorType }]),
-    ...(def.miniBoss === undefined ? [] : [{ path: 'miniBoss.monster', kind: 'monster', id: def.miniBoss.monster }]),
+    ...(def.miniBoss === undefined
+      ? []
+      : [
+          { path: 'miniBoss.monster', kind: 'monster', id: def.miniBoss.monster },
+          ...def.miniBoss.guards.map((g, i) => ({ path: `miniBoss.guards[${i}].monster`, kind: 'monster', id: g.monster })),
+        ]),
   ],
+  // The mini-boss is a unique and its guard never is (a unique may stand only once).
+  check: (defs) =>
+    defs.flatMap((d) => {
+      const boss = d.miniBoss;
+      if (boss === undefined) return [];
+      const out: string[] = [];
+      if (MONSTERS.has(boss.monster) && MONSTERS.get(boss.monster).unique !== true) out.push(`stratum "${d.id}": mini-boss "${boss.monster}" is not a unique`);
+      for (const g of boss.guards) {
+        if (MONSTERS.has(g.monster) && MONSTERS.get(g.monster).unique === true) out.push(`stratum "${d.id}": guard "${g.monster}" is a unique`);
+      }
+      return out;
+    }),
 };
 
 /** Registers a stratum and returns it. Its shape is checked by `validateContent`. */
@@ -81,6 +116,13 @@ export const STRATUM_UPPER_WORKINGS = defineStratum({
     allowTags: ['vermin', 'mossfolk', 'fungi', 'bogkin'],
     tagWeights: { vermin: 1.5, mossfolk: 1.5, fungi: 1.5, bogkin: 1.5 },
   },
+  miniBoss: {
+    monster: 'monster.gran_hollowmoss',
+    guards: [
+      { monster: 'monster.mossling', count: { min: 3, max: 4 } },
+      { monster: 'monster.moss_tender', count: { min: 1, max: 2 } },
+    ],
+  },
 });
 
 /**
@@ -105,6 +147,14 @@ export const STRATUM_MIDDLE_WORKINGS = defineStratum({
       moss_tender: 0.3, ashmite_swarm: 0.3, bone_gnawer: 0.3, lantern_cap: 0.3, tuskback_boar: 0.3, crypt_sentinel: 0.3, cavern_brute: 0.3, sablewing_swarm: 0.3,
     },
   },
+  miniBoss: {
+    monster: 'monster.foreman_dunmarrow',
+    guards: [
+      { monster: 'monster.delver_sapper', count: { min: 1, max: 1 } },
+      { monster: 'monster.delver_pickman', count: { min: 2, max: 2 } },
+      { monster: 'monster.gloomchanter', count: { min: 1, max: 1 } },
+    ],
+  },
 });
 
 /**
@@ -123,5 +173,12 @@ export const STRATUM_LOWER_WORKINGS = defineStratum({
   ecology: {
     allowTags: ['restless_dead', 'giants', 'sablewing_swarm', 'clinker_automaton', 'shoring_post_brace'],
     tagWeights: { restless_dead: 1.5, giants: 1.5, sablewing_swarm: 1.5, clinker_automaton: 0.3, shoring_post_brace: 0.3 },
+  },
+  miniBoss: {
+    monster: 'monster.vigil_keeper',
+    guards: [
+      { monster: 'monster.vigil_lector', count: { min: 2, max: 2 } },
+      { monster: 'monster.vigil_warden', count: { min: 1, max: 1 } },
+    ],
   },
 });
