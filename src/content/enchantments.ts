@@ -311,6 +311,182 @@ export const ENCHANT_WARDING = defineEnchantment({
 });
 
 // ---------------------------------------------------------------------------------------------
+// More special enchantments (ETH-130). All data: they use existing effects, stats and triggers, and avoid
+// what the ETH-045 affixes already cover (damage, accuracy, armor, evasion, Max HP and MP, burning, bleeding,
+// heal-when-struck), so the two systems stay distinct.
+
+export const ENCHANT_FROSTBITTEN = defineEnchantment({
+  id: 'enchant.frostbitten',
+  name: 'Frostbitten',
+  description: 'Rimed with a cold that never melts. Landing a blow chills the target for 3 turns, slowing it.',
+  hint: 'Special weapon enchantment from deeper floors; slows whatever it strikes.',
+  tags: ['weapon', 'trigger'],
+  kind: 'special',
+  appliesTo: ['weapon'],
+  prefix: 'Frostbitten',
+  bundle: { triggers: [{ on: 'trigger.hit', effects: [{ kind: 'applyStatus', status: 'status.chilled', turns: 3, to: 'other' }] }] },
+  minLevel: 1,
+  maxLevel: 2,
+  weight: 2,
+  minDepth: 4,
+  valuePerLevel: 35,
+});
+
+export const ENCHANT_SAPPING = defineEnchantment({
+  id: 'enchant.sapping',
+  name: 'Sapping',
+  description: 'Every wound it opens leaves the victim shaky. Landing a blow weakens the target for 3 turns, so it hits for less.',
+  hint: 'Special weapon enchantment from deeper floors; blunts the damage of whatever it strikes.',
+  tags: ['weapon', 'trigger'],
+  kind: 'special',
+  appliesTo: ['weapon'],
+  suffix: 'of Sapping',
+  bundle: { triggers: [{ on: 'trigger.hit', effects: [{ kind: 'applyStatus', status: 'status.weakened', turns: 3, to: 'other' }] }] },
+  minLevel: 1,
+  maxLevel: 2,
+  weight: 2,
+  minDepth: 5,
+  valuePerLevel: 35,
+});
+
+export const ENCHANT_RENDING = defineEnchantment({
+  id: 'enchant.rending',
+  name: 'Rending',
+  description: 'Made to pry apart plate and hide. Landing a blow exposes the target for 3 turns, lowering its armor.',
+  hint: 'Rare special weapon enchantment from the lower delve; strips armor from what it strikes.',
+  tags: ['weapon', 'trigger'],
+  kind: 'special',
+  appliesTo: ['weapon'],
+  suffix: 'of Rending',
+  bundle: { triggers: [{ on: 'trigger.hit', effects: [{ kind: 'applyStatus', status: 'status.exposed', turns: 3, to: 'other' }] }] },
+  minLevel: 1,
+  maxLevel: 2,
+  weight: 1,
+  minDepth: 6,
+  valuePerLevel: 40,
+});
+
+export const ENCHANT_SIPHONING = defineEnchantment({
+  id: 'enchant.siphoning',
+  name: 'Siphoning',
+  description: 'Draws a little of the spark out of whatever it wounds. Landing a blow restores 1 MP per rank to its wielder.',
+  hint: 'Special weapon enchantment from deeper floors; feeds the wielder’s magic on each hit.',
+  tags: ['weapon', 'trigger'],
+  kind: 'special',
+  appliesTo: ['weapon'],
+  prefix: 'Siphoning',
+  bundle: { triggers: [{ on: 'trigger.hit', effects: [{ kind: 'restoreMp', amount: 1 }] }] },
+  minLevel: 1,
+  maxLevel: 2,
+  weight: 2,
+  minDepth: 4,
+  valuePerLevel: 35,
+});
+
+export const ENCHANT_THORNED = defineEnchantment({
+  id: 'enchant.thorned',
+  name: 'Thorned',
+  description:
+    'Studded with barbs under the surface. Each time its wearer is struck and survives, the attacker takes 1 damage per rank. A foe that falls to it counts as the wearer’s kill.',
+  hint: 'Special armor and shield enchantment from the shallow delve; hurts whatever hits the wearer.',
+  tags: ['armor', 'trigger'],
+  kind: 'special',
+  appliesTo: ['armor'],
+  prefix: 'Thorned',
+  bundle: { triggers: [{ on: 'trigger.struck', effects: [{ kind: 'damage', amount: 1, to: 'other' }] }] },
+  minLevel: 1,
+  maxLevel: 2,
+  weight: 3,
+  minDepth: 3,
+  valuePerLevel: 30,
+});
+
+export const ENCHANT_RETORT = defineEnchantment({
+  id: 'enchant.retort',
+  name: 'Retort',
+  description: 'Answers a blow with a shove. Each time its bearer is struck and survives, the attacker is pushed back 1 tile per rank.',
+  hint: 'Special shield enchantment from deeper floors; knocks attackers off the bearer.',
+  tags: ['armor', 'trigger'],
+  kind: 'special',
+  appliesTo: ['shield'],
+  suffix: 'of Retort',
+  bundle: { triggers: [{ on: 'trigger.struck', effects: [{ kind: 'pushBack', tiles: 1, to: 'other' }] }] },
+  minLevel: 1,
+  maxLevel: 2,
+  weight: 2,
+  minDepth: 4,
+  valuePerLevel: 30,
+});
+
+export const ENCHANT_WINDSTRIDE = defineEnchantment({
+  id: 'enchant.windstride',
+  name: 'Windstride',
+  description: 'Light enough that the wearer seems to skip over the stones. Raises Speed by 4% per rank while worn.',
+  hint: 'Rare special boots enchantment from the lower delve; the wearer acts a little more often.',
+  tags: ['armor'],
+  kind: 'special',
+  appliesTo: ['boots'],
+  prefix: 'Windstride',
+  bundle: { modifiers: [{ stat: 'speed', op: 'mul', value: 1.04 }] },
+  minLevel: 1,
+  maxLevel: 2,
+  weight: 1,
+  minDepth: 5,
+  valuePerLevel: 45,
+});
+
+export const ENCHANT_FARSIGHT = defineEnchantment({
+  id: 'enchant.farsight',
+  name: 'Farsight',
+  description: 'Sharpens the eye and clears the dark. Raises sight by 1 tile per rank while worn.',
+  hint: 'Special helm and jewelry enchantment from deeper floors; the wearer sees farther.',
+  tags: ['armor', 'jewelry'],
+  kind: 'special',
+  appliesTo: ['jewelry', 'helm'],
+  suffix: 'of Farsight',
+  bundle: { modifiers: [{ stat: 'sight', op: 'add', value: 1 }] },
+  minLevel: 1,
+  maxLevel: 2,
+  weight: 3,
+  minDepth: 2,
+  valuePerLevel: 25,
+});
+
+export const ENCHANT_BEARING = defineEnchantment({
+  id: 'enchant.bearing',
+  name: 'Bearing',
+  description: 'Takes some of the strain of a heavy load. Raises carrying capacity by 4 per rank while worn.',
+  hint: 'Special enchantment for jewelry, gloves and boots; lets the wearer carry more before slowing down.',
+  tags: ['armor', 'jewelry'],
+  kind: 'special',
+  appliesTo: ['jewelry', 'gloves', 'boots'],
+  suffix: 'of Bearing',
+  bundle: { modifiers: [{ stat: 'carry', op: 'add', value: 4 }] },
+  minLevel: 1,
+  maxLevel: 2,
+  weight: 2,
+  minDepth: 2,
+  valuePerLevel: 25,
+});
+
+export const ENCHANT_MENDING_HANDS = defineEnchantment({
+  id: 'enchant.mending_hands',
+  name: 'Mending Hands',
+  description: 'Makes every healing draught and spell work a little better. Raises healing received by 1 per rank while worn.',
+  hint: 'Special jewelry enchantment from deeper floors; each heal the wearer receives restores more.',
+  tags: ['jewelry'],
+  kind: 'special',
+  appliesTo: ['jewelry'],
+  suffix: 'of Mending Hands',
+  bundle: { modifiers: [{ stat: 'healingReceived', op: 'add', value: 1 }] },
+  minLevel: 1,
+  maxLevel: 2,
+  weight: 2,
+  minDepth: 3,
+  valuePerLevel: 30,
+});
+
+// ---------------------------------------------------------------------------------------------
 // Beatitude (blessed / uncursed / cursed) and item-state metadata
 
 export const ITEM_BLESSINGS = ['blessed', 'cursed'] as const;

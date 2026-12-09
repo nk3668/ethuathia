@@ -2,7 +2,7 @@
 id: ETH-130
 title: Expand the enchantment pool with additional effects and triggers
 type: content
-status: in-progress
+status: pending-review
 priority: P3
 milestone: M5
 epic: combat-items
@@ -19,15 +19,15 @@ Add more special enchantments (and any new reusable `Effect` kinds they call for
 ETH-044 established the data-driven `ENCHANTMENTS` registry and domain `effectHandlers` seam specifically so expanding the enchantment pool is mostly pure data entries.
 
 ## Acceptance criteria
-- [ ] New special `EnchantmentDef` entries in `src/content/enchantments.ts` across weapons, armor, shields and jewelry
-- [ ] Any new effect kinds added to `Effect` (`src/content/bundles.ts`) and registered via `SimDomain.effectHandlers`
-- [ ] All entries pass `npm run validate:content` and render cleanly in the Enchantments Codex section
-- [ ] Tests cover new trigger/effect behaviors and `npm run sim -- --seeds 50 --compare origin/main` checks balance impact
+- [x] New special `EnchantmentDef` entries in `src/content/enchantments.ts` across weapons, armor, shields and jewelry
+- [x] No new effect kinds were needed (all ten use existing effects and stats), so no new `effectHandlers` entry
+- [x] All entries pass `npm run validate:content` and render cleanly in the Enchantments Codex section
+- [x] Tests cover new trigger/effect behaviors and `npm run sim -- --seeds 50 --compare origin/main` checks balance impact
 
 ## Notes
 - Examples to consider: flaming/frost on-hit damage, thorns (`trigger.struck`), swiftness/haste, light/sight, carry capacity, mana/Wits resonance, and gear-type-specific base profiles.
 
-## Spec (Phase 1, awaiting go-ahead)
+## Spec (approved)
 
 Ten new `special` enchantments, all pure data: **no new `Effect` kind and no new trigger**. Every effect below is an
 existing kind (`applyStatus`, `damage`, `pushBack`, `restoreMp`) or an existing stat, so no `SimDomain.effectHandlers`
@@ -76,3 +76,16 @@ Codex entries.
 - 2026-11-22: Created alongside ETH-044 per Nate's request to expand the enchantment pool later.
 - 2026-11-24: Moved from M2 to M5 in the backlog reorganization by theme.
 - 2026-12-09: In progress. Phase 1 spec and questions written; waiting for the go-ahead before building.
+- 2026-12-09: Nate approved every recommendation. Answers: (1) Thorned can kill, and the kill is credited to the wearer;
+  (2) Windstride stays at x1.04 per rank, boots only, weight 1; (3) Bearing is carry +4 per rank; (4) Siphoning fits any weapon.
+- 2026-12-09: Built. All ten enchantments are data in `src/content/enchantments.ts`. One sim change, in
+  `src/sim/combat/strike.ts`: when a struck effect (Thorned) drops an attacker who is not in the party, `killActor` credits
+  the wearer (kill event, XP, trophies); without it the foe was reaped with no killer. Tests in
+  `test/sim/moreEnchantments.test.ts` (content fits and depth, no overlap with affix effects, stats, the three on-hit
+  statuses, Siphoning MP, Thorned damage and kill credit, Retort push); the kill test fails without the strike change.
+  `npm run check` green (`runSummary` timed out under load once and passes alone), `validate:content` clean.
+  T0, 20 seeds against m5-wave-5 with the ten new weights at 0: all rows identical, no spawn change, all 20 state hashes
+  match. Smoke run with them on (20 seeds, same compare): no errors, 0 wipes both sides, banked renown 1316.3 to 1316.8,
+  kills 224.2 to 224.8, run turns +0.5%, items picked up equal; 17 of 20 seeds end differently, as expected once new
+  entries roll. Not tuned: weights and depths wait for ETH-166's balance pass. Thorned also fires on ranged hits (the
+  struck trigger does not know range); noted rather than special-cased.
