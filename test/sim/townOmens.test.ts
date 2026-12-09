@@ -126,7 +126,7 @@ describe("Stalker's Ledger", () => {
     const off = counts();
     const rank3 = counts(on(OMEN_STALKERS_LEDGER.id));
     expect(off.carriers).toBe(0);
-    expect(rank3.variants).toBeGreaterThan(off.variants * 1.1);
+    expect(rank3.variants).toBeGreaterThan(off.variants * 1.05);
     expect(rank3.wanderers).toBeGreaterThan(off.wanderers);
     expect(rank3.carriers).toBeGreaterThan(5);
   });

@@ -58,16 +58,38 @@ export function stratumPossibleSpans(dungeon: DungeonDef): { stratum: string; fr
   });
 }
 
-// Placeholder themes for the Old Delve: ETH-235, ETH-236 and ETH-237 give them their final names and monster families.
+// Placeholder themes for the second and third strata: ETH-236 and ETH-237 give them their final names and monster families.
 // Today's Old Delve has no ecology, so each only leans the spawn weights toward the families whose
 // Danger bands it covers (Danger decides what can spawn, never these weights).
+// The first stratum (ETH-235) keeps its placeholder id; only its name, text and ecology are final.
+
+/**
+ * Ecology rule for a stratum (ETH-235): core families get 1.5 by family key, a family that does not
+ * live here gets 0 (cut: a zero weight never spawns), and a monster from a neighboring stratum that
+ * may drift in gets about 0.3 under its own monster key, which replaces its family's weight. The
+ * Weeping Outworks has no inbound edges: its neighbors live below it.
+ */
 export const STRATUM_UPPER_WORKINGS = defineStratum({
   id: 'stratum.upper_workings',
-  name: 'The Mossy Galleries',
-  description: 'Cut galleries where small folk and beasts have settled among the old tool racks and fungus beds.',
-  hint: 'Galleries where something has made a home among the tool racks.',
+  name: 'The Weeping Outworks',
+  description:
+    'Water drips from every beam, and the lamplight shows green on the walls. Crowds of small things have settled ' +
+    'among the old tool racks and fungus beds, and a fresh company learns here to fight a room, not just a corridor.',
+  hint: 'Dripping timbers and green lamplight in the shallow workings.',
   tags: ['stratum'],
-  ecology: { tagWeights: { beast: 1.5, small_folk: 1.5, fungus: 1.5, swarm: 1.5 } },
+  ecology: {
+    tagWeights: {
+      vermin: 1.5,
+      mossfolk: 1.5,
+      fungi: 1.5,
+      bogkin: 1.5,
+      delvers: 0,
+      constructs: 0,
+      tunnel_beasts: 0,
+      restless_dead: 0,
+      giants: 0,
+    },
+  },
 });
 
 export const STRATUM_MIDDLE_WORKINGS = defineStratum({

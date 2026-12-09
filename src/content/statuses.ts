@@ -421,6 +421,19 @@ export const STATUS_CHILLED = defineStatus({
   glyph: { ch: '*', color: '#85d6ff' },
 });
 
+/** From a Dustcap's drowsing spores (ETH-235). */
+export const STATUS_DROWSY = defineStatus({
+  id: 'status.drowsy',
+  name: 'Drowsy',
+  description: 'Slowed by drifting spores: acts more slowly (speed ×0.75). Reapplying refreshes the duration.',
+  hint: 'A heavy, drowsy fog that makes every step come slow.',
+  tags: ['debuff'],
+  bundle: { modifiers: [{ stat: 'speed', op: 'mul', value: 0.75 }] },
+  stacking: 'refresh',
+  harmful: true,
+  glyph: { ch: 'z', color: '#c9b98a' },
+});
+
 export const STATUS_WEAKENED = defineStatus({
   id: 'status.weakened',
   name: 'Weakened',

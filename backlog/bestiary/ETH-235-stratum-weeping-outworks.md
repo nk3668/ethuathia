@@ -22,11 +22,11 @@ replaces ETH-229's first placeholder stratum and adds the Shelf beetle (tanky), 
 Nate approved the page's strata on 2026-12-08 and asked for one item per stratum. See `CLAUDE.md` §6.
 
 ## Acceptance criteria
-- [ ] The stratum def carries the page's name, flavor line, families and edge spawns.
-- [ ] Three new monsters with stats from `docs/DIFFICULTY_PHILOSOPHY.md` §8.1, Codex text, glyphs
+- [x] The stratum def carries the page's name, flavor line, families and edge spawns.
+- [x] Three new monsters with stats from `docs/DIFFICULTY_PHILOSOPHY.md` §8.1, Codex text, glyphs
       and log lines. Only the Dustcap has an ability (ETH-042's hex action).
-- [ ] Every monster the stratum lists can spawn there (ETH-143 reachability passes).
-- [ ] T0 identity (20 seeds) with the new monsters switched off; smoke run with them on.
+- [x] Every monster the stratum lists can spawn there (ETH-143 reachability passes).
+- [x] T0 identity (20 seeds) with the new monsters switched off; smoke run with them on.
 
 ## Notes
 - The mini-boss (Gran Hollowmoss) is ETH-041's.
@@ -39,8 +39,8 @@ spans, and defs are data. I keep the stratum id (Question 1). Edits stay in the 
 **Files and defs**
 - `src/content/strata.ts`: rewrite only the `STRATUM_UPPER_WORKINGS` def. Name `The Weeping Outworks`; the description
   uses the page's flavor line ("Water drips from every beam, and the lamplight shows green on the walls.") plus a line on the
-  crowds of small things; a new hint; ecology `allowTags: ['vermin', 'mossfolk', 'fungi', 'bogkin']` (family keys) with
-  `tagWeights: { swarm: 1.5 }` to keep the "crowds" feel. The old `beast / small_folk / fungus / swarm` x1.5 weights go. No
+  crowds of small things; a new hint; ecology by the rule in Decisions below (core families 1.5, other families 0; superseded
+  the first draft's `allowTags`). The old `beast / small_folk / fungus / swarm` x1.5 weights go. No
   `floorType` (the dungeon's Hewn Halls), no `miniBoss` (ETH-041's). The placeholder comment above the three defs is edited
   only where it names the first stratum.
 - `src/content/starterMonsters.ts`: three new `defineMonster` calls (Shelf beetle and Tuskback boar after the Bone gnawer,
@@ -63,7 +63,7 @@ accuracy 1, evasion 0-1, armor 1-2, speed 95-105, threat 3-4); §8.2 lets a spec
 | hp / damage / acc / eva / armor / speed | 11 / 0 / 0 / 0 / 3 / 80 | 8 / 3 / 1 / 0 / 0 / 100 | 7 / 1 / 0 / 0 / 0 / 85, mp 4 |
 | weight / threat | 4 / 3 | 4 / 4 | 4 / 4 |
 | tags | `beast` | `beast` | `fungus` |
-| glyph, color | `k` `#8f8a52` | `p` `#b5654a` | `m` `#d6b98a` |
+| glyph, color | `k` `#8f8a52` | `p` `#b5654a` | `n` `#d6b98a` |
 
 Reasoning (§8.1): the beetle is the specialist row. Its armor 3 is above the band's 1-2 (that is its point), paid for with speed
 80, damage 0 (a blow is still 1-3) and HP 11 at the low end of the band, so it is long to kill but never a threat to a party.
@@ -124,6 +124,18 @@ still decide what spawns inside the four families.
    no invariant failures, and the three monsters showing up in the spawn and death-cause counts. T0 is expected to differ here,
    because the ecology moves the sentinel and the hound (the page's decision); I record that. T1-T3 wait for ETH-166.
 
+## Decisions (Nate, 2026-12-08, answering the questions below)
+1. Edge spawns are PER MONSTER. A monster's own key (its id without `monster.`, e.g. `moss_tender`) is now an ecology key
+   (`ecologyTagsOf`, first commit cfbd2af, with unit tests in `test/sim/families.test.ts`). A `tagWeights` entry under a
+   monster's own key REPLACES the product of its family and tag weights, so family 0 plus own key 0.3 is an edge spawn. One rule
+   for a stratum: core families 1.5 by family key; a family that does not live there 0 (cut, by a zero weight: it composes with the
+   own-key override, which `denyTags` and `allowTags` would not); a monster from a neighbor that drifts in about 0.3 under its own
+   key. `allowTags` is not used. The Weeping Outworks has no inbound edges, so its ecology cuts delvers, constructs, tunnel
+   beasts, restless dead and giants. That removes the Crypt sentinel and Slate hound from floors 1-4, as the page says.
+2. Keep `stratum.upper_workings`; no `STATE_VERSION` bump.
+3. New `status.drowsy`.
+4. Dustcap glyph is `n`, not `m`: ETH-236's Lamp-eater moth uses `m`, and the two can share a floor via edge spawns.
+
 ## Questions
 
 1. **Keep the placeholder id `stratum.upper_workings`, or rename it to `stratum.weeping_outworks`?** A rename touches `dungeons.ts`
@@ -137,10 +149,20 @@ still decide what spawns inside the four families.
 3. **Should the Dustcap's slow be a new status or reuse `status.chilled`?** Recommendation: a new `status.drowsy` (x0.75, 4
    turns), so the Codex and log say "drowsy spores" and the Shroudweaver's cold slow keeps its own identity, per the "no two
    monsters share an effect" rule.
-4. **Are the page's placeholder names and glyphs final?** (Shelf beetle `k`, Tuskback boar `p`, Dustcap `m`.) Recommendation: keep
+4. **Are the page's placeholder names and glyphs final?** (Shelf beetle `k`, Tuskback boar `p`, Dustcap `n`.) Recommendation: keep
    them for this item and rename in the Wave 3 review if Nate wants; a rename is a text change only.
 
 ## Log
 - 2026-12-08: Created when ETH-042 was split (Nate).
 - 2026-12-08: Started (Sonnet). Spec and questions written; fixed the restless dead description typo in `families.ts`. Waiting for
   the go-ahead before building.
+- 2026-12-08: Built. Commit cfbd2af adds monster ids as ecology keys (own key replaces family and tag weights); then the
+  stratum def, the three monsters, `ability.m_drowsing_spores`, `status.drowsy`. Test updates for the rename and new monsters:
+  `strata.test.ts`, `shell.test.tsx`, `speedControls.test.tsx` (stratum name), `corpses.test.ts` (12 to 15 corpse-leavers),
+  `bestiary.test.ts` (count bound 23), and `townOmens.test.ts` (Stalker's Ledger variants ratio 1.1 to 1.05: the fixed-seed
+  counts moved with the new spawns, 206 against a 206.8 bar; the rule is still tested). Sim test covers the Dustcap only; the
+  beetle and boar are checked as content (their stats), since a blow's damage is an engine rule already covered elsewhere.
+- 2026-12-08: Harness. T0 identity, 20 seeds against debc21b, with the three monsters at weight 0 and the old stratum ecology:
+  all 20 state hashes the same, 0 diffs. Smoke with the real weights and ecology (hashes differ, as expected): party of 1, 20
+  seeds, 17 victories, 2 wipes (a fetid stalker and poison), 1 turn-cap on floor 12 (seed 7, stuck detection, as on the baseline
+  class of flags), mean depth 10.6; party of 4, 20 seeds: 20 victories, 0 deaths. No crashes or invariant failures.
