@@ -2,7 +2,7 @@
 id: ETH-155
 title: Smarter Scroll of Identify use: better targets, optionally skip consumables
 type: feature
-status: in-progress
+status: done
 priority: P2
 milestone: M5
 epic: combat-items
@@ -110,3 +110,4 @@ Then `npm run check`, the T0 identity run (20 seeds, habit unowned: matches main
 4. Gear the actor can't wear ranks after consumables. Approved.
 - 2026-12-08: Built. `identifyCandidates` (`src/sim/items/identifyTargets.ts`) shared by `act.use_identify` and `EFFECT_IDENTIFY`; Gear first habit (`tactic.gear_first`, param `identifyGearOnly`) unlocked by Warden's Compendium. Tests: `test/sim/identifyTargets.test.ts`; Library and habit-list tests updated. `npm run check` green (2815 tests). T0 (20 seeds vs origin/main): 12 of 20 hashes differ, expected because the baseline's target order changed (a baseline AI change, so T0 is meant to fail here); per-seed metrics move by under 1% except gear equipped +14%. T1 (50 seeds): party 1 and party 4, wins, wipes, deaths and depth unchanged; gear equipped +12.6% and +13.4%; turns within 0.4%. Numbers in the PR.
 - 2026-12-08: Review fixes: Gear first no longer applies to a read of everything (scope all or blessed), and when the habit holds a scroll back the rule returns a skipped note ("Gear first: nothing unidentified to wear, keeping the scrolls"), only when the plain order still had a target. Skipped results can't carry an option, so the hit count is not credited for the keep.
+- 2026-12-08: Verified by the orchestrator (`npm run check` green, 2817 tests); marked done. Built by a Sonnet agent instead of Gemini (Nate: Gemini is out for a few days).
