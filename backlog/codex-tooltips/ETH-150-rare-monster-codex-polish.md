@@ -2,7 +2,7 @@
 id: ETH-150
 title: Codex polish for rare monsters: a faster-reveal hint and a lore-tier content warning
 type: feature
-status: in-progress
+status: pending-review
 priority: P3
 milestone: M5
 epic: codex-tooltips
@@ -22,11 +22,11 @@ unlocks at 1/2/3 kills while others need 1/10/50. And a rare spawn left on the d
 tier keeps its lore hidden in practice. `CLAUDE.md` §1 ("Readable") and §8 (Codex).
 
 ## Acceptance criteria
-- [ ] A monster with `codexTiers` shows a short note on its Codex page and tier summary (e.g. "Rare:
+- [x] A monster with `codexTiers` shows a short note on its Codex page and tier summary (e.g. "Rare:
       reveals faster"), with a tooltip giving its thresholds.
-- [ ] Content validation warns (named def, reason) when a monster's spawn weight is ≤ 3 and its
+- [x] Content validation warns (named def, reason) when a monster's spawn weight is ≤ 3 and its
       effective lore tier is above 10. Uniques flagged `handPlaced` (ETH-143) are judged by their own tiers.
-- [ ] Tests for both. `npm run check` passes.
+- [x] Tests for both. `npm run check` passes.
 
 ## Notes
 - Thresholds (weight ≤ 3, lore > 10) are a starting point; tune with ETH-041 and ETH-109 content.
@@ -36,6 +36,7 @@ tier keeps its lore hidden in practice. `CLAUDE.md` §1 ("Readable") and §8 (Co
 - 2026-11-24: Created from the ETH-144 review (Nate approved filing).
 - 2026-11-24: Moved from M2 to M5 in the backlog reorganization by theme.
 - 2026-12-09: Started (Wave 4 fill-in). Spec and questions added; waiting for the orchestrator's go-ahead.
+- 2026-12-09: Implemented per the spec and Nate's decisions: rareTierNote + Codex note, rareLoreWarnings + non-failing warnings in validate-content, docs line, tests. npm run check green (load-sensitive headless/runSummary/workerHost tests rerun alone and pass). Real content gives no warnings.
 
 ## Spec
 
@@ -61,7 +62,10 @@ tier keeps its lore hidden in practice. `CLAUDE.md` §1 ("Readable") and §8 (Co
 - `test/tools/validate-content.test.ts`: `formatReport` lists warnings, and `main` returns 0 with only warnings.
 - No new content kind, so no new section 11.6 probe. `npm run check` must stay green.
 
-## Questions
+## Decisions (Nate, 2026-12-09)
+All four recommendations approved: (1) effective weight (best floor, ecology and Danger taper); (2) the note shows for any def with `codexTiers`; (3) warnings live in a separate non-failing list; (4) no live `codexTiers` on `grave_cantor` or `shoring_post_brace`.
+
+## Questions (answered above)
 1. Weight: effective (best floor, ecology included) or plain `def.weight`? Recommend effective. It matches how monsters actually spawn, and the real content (two weight-3 defs at 4.5) trips nothing. With plain weight both trip and need `codexTiers` 1 / 3 / 10.
 2. Show "Rare: reveals faster" for any def with `codexTiers`, or only when a tier is below the default? Recommend any def with `codexTiers`: simple, and a slower override would be a content bug anyway.
 3. Add a non-failing `warnings` list to `ContentReport` instead of failing as a problem? Recommend yes: the thresholds are a starting point (the item says so), and a hard failure would block unrelated work.

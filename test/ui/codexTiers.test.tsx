@@ -103,5 +103,16 @@ describe('per-monster Codex kill tiers (ETH-144)', () => {
     const detail = detailPane();
     expect(within(detail).queryByText('Evasion')).toBeNull();
     expect(within(detail).getByLabelText('Encounter record').textContent).toContain('Next tier at 10 kills (full stats)');
+    expect(within(detail).queryByText('Rare: reveals faster')).toBeNull();
+  });
+
+  it('notes that a def with codexTiers reveals faster, with its thresholds in a tooltip (ETH-150)', async () => {
+    const user = userEvent.setup();
+    bank({ [RARE.id]: 1 });
+    render(<CodexPanel />);
+    await user.click(within(screen.getByRole('region', { name: /^Monsters/ })).getByRole('button', { name: /Test Unique/ }));
+    const note = within(detailPane()).getByText('Rare: reveals faster');
+    expect(note.getAttribute('title')).toContain('full stats at 2 kills');
+    expect(note.getAttribute('title')).toContain('lore and drops at 3 kills');
   });
 });

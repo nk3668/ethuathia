@@ -45,6 +45,8 @@ export interface CodexRenderer<T extends Def = Def> {
   readonly hidden?: boolean;
   /** Kill-count tiers for kinds that reveal more as the player slays more of them (ETH-091). */
   killTiers?(def: T): readonly CodexKillTier[];
+  /** A short note and tooltip shown beside the tier summary, such as "Rare: reveals faster" (ETH-150). */
+  tierNote?(def: T): { readonly text: string; readonly hint: string } | undefined;
   /** Kills required before the entry's full `description` lore replaces its `hint` (ETH-091). */
   loreKills?(def: T): number;
   /** Marks the entry gets from other entries' marks, for one with no events of its own or found before they existed (a family from its monsters, ETH-042). */
