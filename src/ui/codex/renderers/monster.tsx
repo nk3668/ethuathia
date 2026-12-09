@@ -6,7 +6,7 @@
  *   Threat, Crowds, Behavior, Variants met).
  * - 50 kills (`killTiersFor(def).lore`): full lore (`def.description`) and drops (`Drops`).
  */
-import { FAMILIES, killTiersFor, MONSTERS, ROLE_INFO } from '../../../content';
+import { FAMILIES, killTiersFor, MONSTERS, rareTierNote, ROLE_INFO } from '../../../content';
 import type { MonsterDef } from '../../../content';
 import { trophiesForKill } from '../../../sim';
 import { defineCodexRenderer } from '../types';
@@ -39,6 +39,7 @@ export default defineCodexRenderer({
     ];
   },
   loreKills: (def) => killTiersFor(def).lore,
+  tierNote: rareTierNote,
   group: (def) => (FAMILIES.has(def.family) ? FAMILIES.get(def.family).plural : 'Other'),
   fields: (def) => {
     const tiers = killTiersFor(def);

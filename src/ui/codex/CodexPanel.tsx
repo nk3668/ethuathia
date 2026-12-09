@@ -107,7 +107,7 @@ function useEncounterRecord(
   entry: CodexEntry,
   discovered: CodexDiscoveries,
   killsMap: Readonly<Record<string, number>>,
-): { kills: number; deaths: number; showKills: boolean; tierNote?: string } | null {
+): { kills: number; deaths: number; showKills: boolean; tierNote?: string; rare?: { text: string; hint: string } } | null {
   const id = entry.def.id;
   const nameLower = entry.def.name.toLowerCase();
   const profile = useProfileStore((s) => s.profile);
@@ -138,7 +138,8 @@ function useEncounterRecord(
     const showKills = tiers !== undefined || kills > 0;
     if (!showKills && deaths === 0) return null;
     const tierNote = tiers === undefined ? undefined : tierSummary(tiers, kills);
-    return { kills, deaths, showKills, ...(tierNote === undefined ? {} : { tierNote }) };
+    const rare = entry.renderer.tierNote?.(entry.def);
+    return { kills, deaths, showKills, ...(tierNote === undefined ? {} : { tierNote }), ...(rare === undefined ? {} : { rare }) };
   }, [id, nameLower, profile, chronicle, runBanked, discovered, killsMap, entry.renderer, entry.def]);
 }
 
@@ -453,7 +454,15 @@ function CodexEntryPage({ row }: { row: Row }) {
           {record.tierNote !== undefined && (
             <div className={styles.recordItem}>
               <dt>Knowledge</dt>
-              <dd>{record.tierNote}</dd>
+              <dd>
+                {record.tierNote}
+                {record.rare !== undefined && (
+                  <>
+                    {' · '}
+                    <span title={record.rare.hint}>{record.rare.text}</span>
+                  </>
+                )}
+              </dd>
             </div>
           )}
         </dl>

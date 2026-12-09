@@ -2425,7 +2425,10 @@ As built (ETH-015):
   anything that can't realistically reach 50 kills. A unique or boss (killed at most once a
   run) uses about `1 / 2 / 3`; a very rare spawn or an out-of-depth monster keeps its basics and
   stats tiers and lowers its lore tier (say `1 / 5 / 15`). Anything that spawns freely keeps the
-  default.
+  default. A monster with `codexTiers` shows "Rare: reveals faster" (`rareTierNote`) on its Codex
+  page (ETH-150). `npm run validate:content` warns (without failing) about a non-`handPlaced`
+  monster whose best effective spawn weight is at most 3 (`RARE_WEIGHT_MAX`) but whose lore tier is
+  above 10 (`RARE_LORE_MAX`); see `rareLoreWarnings` in `tools/content-reachability.ts`.
 - **Lookups:** `findDef(id)` finds a def of any kind (the UI's `contentName` uses it, falling back
   to the id for things without defs yet); `findGlyph(glyphId)` gives the map look for a terrain or
   feature id, or a feature id plus a state (`feature.door.open`) from the feature's `states`,

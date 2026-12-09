@@ -26,6 +26,7 @@ import {
   stratumPossibleSpans,
   ITEMS,
   MONSTER_TEMPLATES,
+  killTiersFor,
   MONSTERS,
   OMENS,
   TALENTS,
@@ -93,6 +94,34 @@ function describeDangers(dungeons: readonly DungeonDef[]): string {
   return dungeons
     .map((d) => `${d.id} ${d.danger.start}..${d.danger.start + (d.depth.max - 1) * d.danger.perFloor}`)
     .join(', ');
+}
+
+/** A monster whose best effective spawn weight is at or below this counts as rare (ETH-150). */
+export const RARE_WEIGHT_MAX = 3;
+/** The highest lore kill tier a rare monster may keep without a warning (ETH-150). */
+export const RARE_LORE_MAX = 10;
+
+/**
+ * ETH-150: warnings (not problems) for a rare spawn whose lore tier is too high to reach. "Rare" uses
+ * the effective weight: the best `monsterWeightAt` over every floor of every dungeon and stratum,
+ * ecology and Danger taper included. Hand-placed defs set their own tiers; a def that never spawns is
+ * already a problem in `reachabilityProblems`, so it is skipped here.
+ */
+export function rareLoreWarnings(input: ReachabilityInput = {}): string[] {
+  const monsters = input.monsters ?? MONSTERS.all();
+  const floors = floorsOf(input.dungeons ?? DUNGEONS.all(), input.strata ?? STRATA.all());
+  const warnings: string[] = [];
+  for (const m of monsters) {
+    if (m.handPlaced === true) continue;
+    const best = floors.reduce((w, f) => Math.max(w, monsterWeightAt(m, f.danger, f.ecology)), 0);
+    const lore = killTiersFor(m).lore;
+    if (best <= 0 || best > RARE_WEIGHT_MAX || lore <= RARE_LORE_MAX) continue;
+    warnings.push(
+      `monster "${m.id}": a rare spawn (best weight ${best}, at most ${RARE_WEIGHT_MAX}) keeps its lore at ${lore} kills, ` +
+        `above ${RARE_LORE_MAX}. Set codexTiers (e.g. 1 / 3 / ${RARE_LORE_MAX}) so the player can read it.`,
+    );
+  }
+  return warnings;
 }
 
 /** Every problem found, each naming the def and why it can't come up. Empty when all is reachable. */
