@@ -12,6 +12,7 @@ import { z } from 'zod';
 import { Registry } from '../core';
 import type { Def } from '../core';
 import { ABILITIES } from './abilities';
+import { ARTIFACTS } from './artifacts';
 import type { AbilityDef } from './abilities';
 import { bundleRefs, bundleSchema } from './bundles';
 import { monsterTagProblems } from './families';
@@ -203,6 +204,31 @@ export interface MonsterDef extends Def {
    */
   readonly handPlaced?: boolean;
   /**
+   * A named individual (ETH-041): at most one exists per run, it is called by its own name with no
+   * article, and it is never drawn by the random spawn pool, a respawn wave or the deep surge. It
+   * needs `handPlaced`, and a stratum's mini-boss slot (or a later hook) places it.
+   */
+  readonly unique?: true;
+  /**
+   * A unique that turns up on its own (ETH-109), not placed by a stratum: each run it stands on one
+   * floor with probability `chance`, the floor drawn from `depth`, and it always drops the artifact
+   * `drop` (one whose `weight` is 0, so nothing else can drop or cache it). Needs `unique`.
+   */
+  readonly rare?: {
+    readonly chance: number;
+    readonly depth: { readonly min: number; readonly max?: number };
+    readonly drop?: string;
+  };
+  /** The log line when it is first spotted, after the spotter's name ("spots Ethan" + this); a unique with none reads as a mini-boss. */
+  readonly sighting?: string;
+  /** What its death line says after "dies" (", still apologizing"), for a unique with its own last words. */
+  readonly deathNote?: string;
+  /**
+   * True for a creature that is never found asleep (ETH-097): constructs, things that never rest.
+   * Uniques and other `handPlaced` defs never sleep either, so they need not set it.
+   */
+  readonly restless?: boolean;
+  /**
    * Kill counts at which the Codex reveals this monster's basics, full stats and lore (ETH-144).
    * Strictly increasing. Absent means `MONSTER_KILL_TIERS`. Set it on monsters that can't
    * realistically reach 50 kills: uniques and bosses, very rare spawns, out-of-depth monsters.
@@ -230,6 +256,9 @@ export interface MonsterKillTiers {
   readonly stats: number;
   readonly lore: number;
 }
+
+/** The Codex kill tiers of a unique (ETH-041): one can only be killed once a run, so it reveals sooner. */
+export const UNIQUE_KILL_TIERS: MonsterKillTiers = { basics: 1, stats: 2, lore: 3 };
 
 /** The default Codex kill tiers (ETH-091): basics at 1 kill, full stats at 10, lore and drops at 50. */
 export const MONSTER_KILL_TIERS: MonsterKillTiers = { basics: 1, stats: 10, lore: 50 };
@@ -312,6 +341,13 @@ export function monsterCostProblems(def: MonsterDef): string[] {
   return problems;
 }
 
+/** A rare unique's drop must be an artifact nothing else can drop or cache (weight 0), or it would not be Ethan-only (ETH-109). */
+export function rareDropProblems(def: MonsterDef): string[] {
+  const drop = def.rare?.drop;
+  if (drop === undefined || !ARTIFACTS.has(drop)) return [];
+  return ARTIFACTS.get(drop).weight === 0 ? [] : [`rare.drop "${drop}" must have weight 0 so no cache or other monster can give it`];
+}
+
 /** What the role needs of the abilities, as problem lines (a caster: a ranged attack; a support: a heal or a buff). */
 export function roleAbilityProblems(role: MonsterRole, ids: readonly string[]): string[] {
   const offence = (a: AbilityDef): boolean => isBoltAbility(a) || isBlastAbility(a) || isHexAbility(a);
@@ -357,6 +393,17 @@ export const MONSTER_KIND: ContentKind<MonsterDef> = {
       threat: positiveInt,
       sharesTile: z.boolean().optional(),
       handPlaced: z.boolean().optional(),
+      unique: z.literal(true).optional(),
+      rare: z
+        .strictObject({
+          chance: z.number().gt(0).max(1),
+          depth: z.strictObject({ min: positiveInt, max: positiveInt.optional() }),
+          drop: idSchema('artifact').optional(),
+        })
+        .optional(),
+      sighting: z.string().min(1).optional(),
+      deathNote: z.string().min(1).optional(),
+      restless: z.boolean().optional(),
       codexTiers: z.strictObject({ basics: positiveInt, stats: positiveInt, lore: positiveInt }).optional(),
       leavesCorpse: z.boolean().optional(),
     })
@@ -364,6 +411,9 @@ export const MONSTER_KIND: ContentKind<MonsterDef> = {
       message: 'codexTiers must be strictly increasing (basics < stats < lore)',
       path: ['codexTiers'],
     })
+    .refine((def) => def.rare === undefined || def.unique === true, { message: 'a rare spawn must be a unique', path: ['rare'] })
+    .refine((def) => def.rare?.depth.max === undefined || def.rare.depth.min <= def.rare.depth.max, { message: 'rare.depth.min must not be above max', path: ['rare', 'depth'] })
+    .refine((def) => def.unique !== true || def.handPlaced === true, { message: 'a unique must be handPlaced', path: ['unique'] })
     .refine((def) => def.danger.min <= def.danger.max, { message: 'danger.min must not be above danger.max', path: ['danger'] })
     .refine((def) => def.danger.peak === undefined || (def.danger.peak >= def.danger.min && def.danger.peak <= def.danger.max), {
       message: 'danger.peak must lie between danger.min and danger.max',
@@ -376,11 +426,12 @@ export const MONSTER_KIND: ContentKind<MonsterDef> = {
     ]),
     { path: 'family', kind: 'family', id: def.family },
     ...(def.abilities ?? []).map((id, i): ContentRef => ({ path: `abilities[${i}]`, kind: 'ability', id })),
+    ...(def.rare?.drop === undefined ? [] : [{ path: 'rare.drop', kind: 'artifact', id: def.rare.drop }]),
     ...(def.bundle === undefined ? [] : bundleRefs('bundle', def.bundle)),
   ],
   check: (defs) =>
     defs.flatMap((d) =>
-      [...roleAbilityProblems(d.role, d.abilities ?? []), ...monsterCostProblems(d), ...monsterTagProblems(d.tags)].map((p) => `monster "${d.id}": ${p}`),
+      [...roleAbilityProblems(d.role, d.abilities ?? []), ...monsterCostProblems(d), ...monsterTagProblems(d.tags), ...rareDropProblems(d)].map((p) => `monster "${d.id}": ${p}`),
     ),
 };
 

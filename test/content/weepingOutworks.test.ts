@@ -10,11 +10,11 @@ const STRATUM = STRATA.get('stratum.upper_workings');
 const CORE = ['family.vermin', 'family.mossfolk', 'family.fungi', 'family.bogkin'];
 
 describe('the stratum', () => {
-  it('is the first band of the Old Delve with the page name and no mini-boss yet', () => {
+  it('is the first band of the Old Delve with the page name and Gran Hollowmoss as its mini-boss', () => {
     expect(DUNGEON_OLD_DELVE.strata?.[0]?.stratum).toBe(STRATUM.id);
     expect(STRATUM.name).toBe('The Weeping Outworks');
     expect(STRATUM.description).toMatch(/Water drips from every beam/);
-    expect(STRATUM.miniBoss).toBeUndefined();
+    expect(STRATUM.miniBoss?.monster).toBe('monster.gran_hollowmoss');
   });
 
   it('allows only its four core families and boosts them, so a family added later stays out', () => {

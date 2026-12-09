@@ -30,7 +30,7 @@ export const FINISHER_RANGE = 6;
 export const BODYGUARD_LEASH = 3;
 
 /** True while the party is heading out or the floor was overstayed: errands the baseline puts first. */
-function errandFirst(ctx: AiCtx): boolean {
+export function errandFirst(ctx: AiCtx): boolean {
   return ['cond.heading_out', 'cond.floor_overstayed'].some((id) => CONDITIONS.get(id).evaluate(ctx, undefined).ok);
 }
 

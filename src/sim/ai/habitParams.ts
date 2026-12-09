@@ -28,3 +28,18 @@ export function identifyGearOnlyHabit(actor: { readonly ai?: AiPart }): TacticDe
   }
   return undefined;
 }
+
+/** The stealth points `actor`'s habits add to a roll against waking sleepers (Light-footed, ETH-097); 0 with none. */
+export function stealthBonusOf(actor: { readonly ai?: AiPart }): number {
+  let total = 0;
+  for (const id of actor.ai?.tactics?.habits ?? []) {
+    const value = TACTICS.has(id) ? TACTICS.get(id).params?.stealthBonus : undefined;
+    if (typeof value === 'number') total += value;
+  }
+  return total;
+}
+
+/** True if `actor` has the habit `habit` picked. */
+export function hasHabit(actor: { readonly ai?: AiPart }, habit: string): boolean {
+  return (actor.ai?.tactics?.habits ?? []).includes(habit);
+}

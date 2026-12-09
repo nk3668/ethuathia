@@ -45,9 +45,13 @@ import {
   GROUP_RULE_ACTIONS,
   updateMonsterTurnState,
 } from './groupAi';
+import { sleepTurn } from './sleep';
+import { penalizeSleepers, SLEEP_CONDITIONS, SLEEP_RULE_ACTIONS } from './sleepRules';
 import { GEN_MONSTERS } from './monsters';
 import type { MonsterPart } from './monsters';
 import { CHRONICLE_OOD_SIGHTED } from './ood';
+import { MINI_BOSS_HOOK } from './miniBoss';
+import { RARE_UNIQUE_HOOK } from './rareUnique';
 import { RISK_PLAN_HOOK } from './risk';
 import { namesOf, PROVIDER_OVERLAY, SOURCE_MONSTER_INNATE, SOURCE_TEMPLATES, templateMetKey, templatesField } from './overlay';
 import type { ShownName } from './overlay';
@@ -94,6 +98,9 @@ export * from './statusAi';
 export * from './threat';
 export * from './zones';
 export * from './zoneAi';
+export * from './sleep';
+export * from './sleepRules';
+export * from './wake';
 
 /**
  * How an event names the monsters in it whose overlay changes their name (ETH-117), keyed by
@@ -183,7 +190,14 @@ export type CombatEvent =
    * (ETH-117) are the monster's template ids, which the Codex marks seen too. `ood` is set when
    * the monster spawned out-of-depth (ETH-134).
    */
-  | { type: 'monsterSighted'; actor: EntityId; monster: EntityId; def: string; floor: FloorId; pos: Pos; templates?: string[]; names?: EventNames; ood?: true }
+  | { type: 'monsterSighted'; actor: EntityId; monster: EntityId; def: string; floor: FloorId; pos: Pos; templates?: string[]; names?: EventNames; ood?: true; asleep?: true }
+  /**
+   * A sleeping monster woke (ETH-097): `monster` (def `def`), because of `cause` (`by` is the party member whose step or blow did it, when known).
+   * `kin` packmates of its group woke with it. When the one struck died in its sleep, `monster` is the first packmate woken and the cause is 'ally'.
+   */
+  | { type: 'monsterWoke'; monster: EntityId; def: string; cause: 'noise' | 'proximity' | 'damage' | 'ally'; kin: number; by?: EntityId; floor: FloorId; pos: Pos; names?: EventNames }
+  /** `actor` struck `target` in its sleep (ETH-097): the blow that follows always hits, for double damage. */
+  | { type: 'ambushStrike'; actor: EntityId; actorDef: string; target: EntityId; targetDef: string; floor: FloorId; pos: Pos; names?: EventNames }
   /** An adventurer caught their breath and got back `amount` HP (natural recovery). */
   | { type: 'recovered'; actor: EntityId; amount: number }
   /**
@@ -354,7 +368,7 @@ function combatTurnStart(ctx: TurnCtx): void {
   tickCooldowns(ctx);
   reapDead(state, actor.floor, emit);
   if (state.entities[actor.id] !== undefined && actor.actor.hp > 0 && actor.monster !== undefined) {
-    updateMonsterTurnState(state, actor);
+    updateMonsterTurnState(state, actor, (sleeper) => sleepTurn(state, sleeper, emit));
   }
 }
 
@@ -400,6 +414,7 @@ function noticeMonsters(state: RunState, viewer: ActorEntity, emit: TurnCtx['emi
       ...templatesField(m),
       ...namesOf(m),
       ...(m.monster.ood === true ? { ood: true as const } : {}),
+      ...(m.monster.asleep === true ? { asleep: true as const } : {}),
     });
   }
 }
@@ -418,10 +433,16 @@ export function isNearDeathBlow(e: { targetDef: string; hp: number; maxHp: numbe
  */
 export const CHRONICLE_NEAR_DEATH = defineChronicleKind({ id: 'nearDeath', priority: 30 });
 
+/** A run chronicle moment (ETH-109): the party met a rare unique (Ethan). `ids` is its def. */
+export const CHRONICLE_RARE_MET = defineChronicleKind({ id: 'rareMet', priority: 40 });
+
 /** Which of this domain's events are run chronicle moments. */
 export const COMBAT_CHRONICLE: ChronicleRules = {
   attacked: (e) => (isNearDeathBlow(e) ? momentAt(CHRONICLE_NEAR_DEATH, e, [e.target, e.actor], [e.actorDef], { amount: e.hp }) : null),
-  monsterSighted: (e) => (e.ood === true ? momentAt(CHRONICLE_OOD_SIGHTED, e, [e.actor, e.monster], [e.def]) : null),
+  monsterSighted: (e) => {
+    if (MONSTERS.has(e.def) && MONSTERS.get(e.def).rare !== undefined) return momentAt(CHRONICLE_RARE_MET, e, [e.actor, e.monster], [e.def]);
+    return e.ood === true ? momentAt(CHRONICLE_OOD_SIGHTED, e, [e.actor, e.monster], [e.def]) : null;
+  },
 };
 
 /** What this domain registers with the shared code, in this order. */
@@ -439,6 +460,7 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
     ...TACTIC_ROLE_CONDITIONS,
     ...SHOOT_CONDITIONS,
     ...HABIT_CONDITIONS,
+    ...SLEEP_CONDITIONS,
     ...CONTROL_CONDITIONS,
     ...STATUS_AI_CONDITIONS,
     ...ZONE_CONDITIONS,
@@ -453,6 +475,7 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
     ...TACTIC_ROLE_RULE_ACTIONS,
     ...SHOOT_RULE_ACTIONS,
     ...HABIT_RULE_ACTIONS,
+    ...SLEEP_RULE_ACTIONS,
     ...CONTROL_RULE_ACTIONS,
     ...ABILITY_RULE_ACTIONS,
     ...STATUS_AI_RULE_ACTIONS,
@@ -460,7 +483,8 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
     ...ZONE_RULE_ACTIONS,
   ],
   genSteps: [GEN_MONSTERS],
-  floorPlanHooks: [RISK_PLAN_HOOK],
+  floorPlanHooks: [RISK_PLAN_HOOK, RARE_UNIQUE_HOOK],
+  stratumBossHooks: [MINI_BOSS_HOOK],
   triggers: [TRIGGER_HIT, TRIGGER_STRUCK],
   effectHandlers: [
     EFFECT_PUSH_BACK as EffectHandler,
@@ -470,7 +494,7 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
     EFFECT_REVIVE as EffectHandler,
   ],
   damageInterceptors: [interceptFall],
-  pathPenalties: [penalizeHarmfulZones],
+  pathPenalties: [penalizeHarmfulZones, penalizeSleepers],
   statProviders: [PROVIDER_OVERLAY],
   bundleSources: [SOURCE_MONSTER_INNATE, SOURCE_TEMPLATES],
   turnStart: combatTurnStart,
@@ -496,6 +520,6 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
     zoneCreated: (e) => (e.visible === false ? [] : [{ id: FEATURE_GROUND_ZONE.id, mark: 'seen' }]),
   },
   chronicle: COMBAT_CHRONICLE,
-  chronicleKinds: [CHRONICLE_NEAR_DEATH, CHRONICLE_OOD_SIGHTED],
+  chronicleKinds: [CHRONICLE_NEAR_DEATH, CHRONICLE_OOD_SIGHTED, CHRONICLE_RARE_MET],
 };
 

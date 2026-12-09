@@ -10,11 +10,11 @@ const STRATUM = STRATA.get('stratum.lower_workings');
 const NEW_IDS = ['monster.vigil_warden', 'monster.cairn_axeman', 'monster.weeping_shade', 'monster.vigil_lector', 'monster.rattling_choir'];
 
 describe('the stratum', () => {
-  it('is the last band of the Old Delve with the page name and no mini-boss yet', () => {
+  it('is the last band of the Old Delve with the page name and the Vigil-Keeper as its mini-boss', () => {
     expect(DUNGEON_OLD_DELVE.strata?.[2]?.stratum).toBe(STRATUM.id);
     expect(STRATUM.name).toBe('The Buried Vigil');
     expect(STRATUM.description).toMatch(/sealed hall under the mine/);
-    expect(STRATUM.miniBoss).toBeUndefined();
+    expect(STRATUM.miniBoss?.monster).toBe('monster.vigil_keeper');
   });
 
   it('allows the dead, giants, bats and two deep construct edges, with no zero weights', () => {
@@ -73,7 +73,7 @@ describe('the new monsters', () => {
   it('the warden is the tank, the axeman hits hardest and the choir is a swarm', () => {
     expect(get('monster.vigil_warden').stats).toMatchObject({ hp: 26, armor: 4, speed: 75 });
     expect(get('monster.cairn_axeman').stats).toMatchObject({ damage: 5, armor: 0 });
-    expect(get('monster.cairn_axeman').stats.damage).toBeGreaterThan(Math.max(...MONSTERS.all().filter((m) => !NEW_IDS.includes(m.id)).map((m) => m.stats.damage)));
+    expect(get('monster.cairn_axeman').stats.damage).toBeGreaterThan(Math.max(...MONSTERS.all().filter((m) => !NEW_IDS.includes(m.id) && m.handPlaced !== true).map((m) => m.stats.damage)));
     expect(get('monster.rattling_choir').role).toBe('swarm');
     expect(get('monster.rattling_choir').stats.hp).toBeLessThanOrEqual(8);
   });

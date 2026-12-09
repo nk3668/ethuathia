@@ -179,7 +179,7 @@ export function runCast(state: RunState, caster: ActorEntity, def: AbilityDef, p
     const e = state.entities[member.id] as ActorEntity | undefined;
     if (e?.actor === undefined || !isHostile(caster, e)) continue;
     if (e.actor.hp > 0) {
-      if (stirred.has(e.id)) alertMonsterOnDamage(state, e, caster);
+      if (stirred.has(e.id)) alertMonsterOnDamage(state, e, caster, emit);
     } else if (downed.has(e.id)) {
       killActor(state, e, emit, { cause: caster.def, killer: caster, ranged: distance(e.pos, caster.pos) > 1 });
     }

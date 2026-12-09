@@ -149,10 +149,10 @@ describe('Danger-scaled threat-budget encounters', () => {
     expect(d4).toBeGreaterThanOrEqual(11);
     expect(d4).toBeLessThanOrEqual(19);
 
-    // Floor 17.5, was 18: the D7 mean over these 20 seeds was 18.85, then 18.65 once ETH-237 added heavier
-    // Danger 7-10 restless-dead (fewer spawns per budget), then 17.85 once ETH-054's food entered the shared
-    // loot table and shifted the layout RNG stream. Balance tuning waits for ETH-166.
-    expect(d7).toBeGreaterThanOrEqual(17.5);
+    // Floor 18. The mean over these 20 seeds is 18.75 now that loot draws from its own stream (ETH-243); it had
+    // slid to 17.85 while ETH-054's food entered the shared loot table and moved the layout stream (loosened to
+    // 17.5 in #213). Balance tuning waits for ETH-166.
+    expect(d7).toBeGreaterThanOrEqual(18);
     expect(d7).toBeLessThanOrEqual(27);
 
     expect(d9).toBeGreaterThanOrEqual(22);

@@ -69,7 +69,7 @@ export const VICTORY_CHECKS: VictoryCheck[] = [];
 export const FLOOR_PLAN_HOOKS: FloorPlanHook[] = [];
 
 /**
- * Every stratum mini-boss hook (ETH-229). Empty until ETH-041 / ETH-052 register the real one;
+ * Every stratum mini-boss hook (ETH-229). Filled from the domains' `stratumBossHooks` (combat's mini-boss, ETH-041);
  * `planFloor` runs them on the last floor of each stratum. Read at run time only.
  */
 export const STRATUM_BOSS_HOOKS: StratumBossHook[] = [];

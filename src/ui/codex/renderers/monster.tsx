@@ -6,7 +6,7 @@
  *   Threat, Crowds, Behavior, Variants met).
  * - 50 kills (`killTiersFor(def).lore`): full lore (`def.description`) and drops (`Drops`).
  */
-import { FAMILIES, killTiersFor, MONSTERS, rareTierNote, ROLE_INFO } from '../../../content';
+import { FAMILIES, killTiersFor, MONSTERS, rareTierNote, ROLE_INFO, STRATA } from '../../../content';
 import type { MonsterDef } from '../../../content';
 import { trophiesForKill } from '../../../sim';
 import { defineCodexRenderer } from '../types';
@@ -17,6 +17,13 @@ import { bundleText } from './status';
 
 function dangerText(def: MonsterDef): string {
   return def.danger.max >= 99 ? `Danger ${def.danger.min}+` : `Danger ${def.danger.min}–${def.danger.max}`;
+}
+
+/** Where a unique stands: the stratum whose last floor it guards (ETH-041), else a generic line. */
+function postText(def: MonsterDef): string {
+  if (def.rare !== undefined) return `Very rarely (about ${Math.round(def.rare.chance * 100)}% of runs), on any floor from ${def.rare.depth.min} down.`;
+  const stratum = STRATA.all().find((s) => s.miniBoss?.monster === def.id);
+  return stratum === undefined ? 'Placed by hand.' : `Guards the last floor of ${stratum.name}.`;
 }
 
 function dropsText(def: MonsterDef): string {
@@ -72,13 +79,24 @@ export default defineCodexRenderer({
       ...(def.bundle === undefined
         ? []
         : [{ label: 'Traits', value: bundleText(def.bundle), hint: 'Innate abilities and passives of this kind.', minKills: tiers.stats }]),
-      { label: 'Found on', value: dangerText(def), hint: 'The Danger range it appears in.', minKills: tiers.basics },
+      ...(def.unique === true
+        ? [
+            { label: 'Named foe', value: 'Yes', hint: 'One of a kind: it stands only once in a run, called by its own name, and is never met as a wandering monster.', key: true, minKills: tiers.basics },
+            { label: 'Found on', value: postText(def), hint: 'Where it waits. It guards the way down and keeps a guard of its own.', minKills: tiers.basics },
+          ]
+        : [{ label: 'Found on', value: dangerText(def), hint: 'The Danger range it appears in.', minKills: tiers.basics }]),
       { label: 'Threat', value: def.threat, hint: 'How dangerous it is. Kills of it are weighed by this.', minKills: tiers.stats },
       {
         label: 'Crowds',
         value: def.sharesTile === true ? 'Yes' : 'No',
         hint: 'Small folk and swarms can share a tile with others of their sort; everyone else needs a tile of their own.',
         minKills: tiers.stats,
+      },
+      {
+        label: 'Sleeps',
+        value: def.handPlaced === true || def.restless === true ? 'Never' : 'Sometimes',
+        hint: 'Some groups of its kind are found asleep. A sleeper wakes when someone passes too close (less likely with Finesse and Light-footed), when a fight breaks out nearby, or when it is hurt. A blow on a sleeper always hits for double damage.',
+        minKills: tiers.basics,
       },
       { label: 'Behavior', value: behaviorText(def), hint: 'The rules it follows each turn.', minKills: tiers.stats },
       {

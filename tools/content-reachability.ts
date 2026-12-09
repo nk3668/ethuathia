@@ -146,8 +146,13 @@ export function reachabilityProblems(input: ReachabilityInput = {}): string[] {
   const spawnable = monsters.filter(
     (m) => m.handPlaced !== true && floors.some((f) => monsterWeightAt(m, f.danger, f.ecology) > 0),
   );
-  // A stratum's mini-boss (ETH-229) is not counted: nothing places it until ETH-041 / ETH-052 register a hook.
-  // ETH-041: count `stratum.miniBoss.monster` as reachable here once that hook exists.
+  // A unique (ETH-041) is placed by hand: it must be some stratum's mini-boss, or it is dead content.
+  if (input.strata !== undefined || input.dungeons === undefined) {
+    const bosses = new Set((input.strata ?? STRATA.all()).flatMap((s) => (s.miniBoss === undefined ? [] : [s.miniBoss.monster])));
+    for (const m of monsters) {
+      if (m.unique === true && m.rare === undefined && !bosses.has(m.id)) problems.push(`monster "${m.id}": a unique that no stratum places as its mini-boss, so it can never appear.`);
+    }
+  }
   // A stratum no dungeon lists can never be entered, so its Codex entry would stay locked.
   const usedStrata = new Set(dungeons.flatMap((d) => (d.strata ?? []).map((r) => r.stratum)));
   for (const stratum of input.strata ?? (input.dungeons === undefined ? STRATA.all() : [])) {
@@ -179,10 +184,12 @@ export function reachabilityProblems(input: ReachabilityInput = {}): string[] {
   const relics = new Set(contracts.flatMap((c) => (c.objective.kind === 'recover' ? [c.objective.item] : [])));
   // Items a class kit or an upgrade issues at the start of a run (ETH-187) need no loot entry.
   const issued = issuedItemIds();
+  // An artifact's base item lies nowhere itself: only the artifact is made on it (ETH-109).
+  const artifactBases = new Set(ARTIFACTS.all().map((a) => a.base));
   const lootable = new Set<string>();
   for (let depth = 1; depth <= maxDepth; depth++) for (const d of lootTable(depth)) lootable.add(d.id);
   for (const item of items) {
-    if (lootable.has(item.id) || relics.has(item.id) || issued.has(item.id)) continue;
+    if (lootable.has(item.id) || relics.has(item.id) || issued.has(item.id) || artifactBases.has(item.id)) continue;
     problems.push(
       item.loot === undefined
         ? `item "${item.id}": has no loot entry and no source names it (it is not a contract's recover item, nor issued at run start by a class kit or an upgrade).`

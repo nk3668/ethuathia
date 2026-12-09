@@ -206,6 +206,26 @@ export const ITEM_ARMING_SWORD = defineItem({
   loot: { weight: 0.5, minDepth: 2 },
 });
 
+/** The base of Ethan's Apology (ETH-109). It lies nowhere: no loot entry, only that artifact is made on it. */
+export const ITEM_LONGSWORD = defineItem({
+  id: 'item.longsword',
+  name: 'Longsword',
+  description: 'A long, straight blade with a grip made for two hands, longer than a soldier needs and heavier than most can swing for long.',
+  hint: 'A long straight blade with a two-handed grip and a plain crossguard.',
+  tags: [],
+  glyph: { ch: ')', color: '#f1e9c8', bold: true },
+  category: 'weapon',
+  weight: 7,
+  value: 70,
+  gear: { type: 'sword' },
+  bundle: {
+    modifiers: [
+      { stat: 'damage', op: 'add', value: 3 },
+      { stat: 'accuracy', op: 'add', value: 1 },
+    ],
+  },
+});
+
 export const ITEM_FLANGED_MACE = defineItem({
   id: 'item.flanged_mace',
   name: 'Flanged mace',

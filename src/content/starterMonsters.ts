@@ -260,6 +260,7 @@ export const MONSTER_CLINKER_AUTOMATON = defineMonster({
     'watch-order. Heavy armor turns hasty edges while its iron-shod piston arm strikes like a hammer.',
   hint: 'The rhythmic hiss and clank of riveted boiler plate rounding a deep gallery bend.',
   tags: ['construct'],
+  restless: true,
   glyph: { ch: 'C', color: '#b59461' },
   stats: { hp: 15, damage: 3, accuracy: 2, evasion: 0, armor: 2, speed: 80 },
   role: 'brute',

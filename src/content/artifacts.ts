@@ -177,6 +177,32 @@ export const ARTIFACT_HOLLOWGRACE = defineArtifact({
   weight: 1,
 });
 
+/**
+ * Dropped only by Ethan (ETH-109): `weight: 0` keeps it out of every cache and every other drop roll.
+ * The strongest numbers of any artifact; "radiant and holy" is its flavor plus a small mend on every hit.
+ */
+export const ARTIFACT_ETHANS_APOLOGY = defineArtifact({
+  id: 'artifact.ethans_apology',
+  name: 'Ethan’s Apology',
+  description:
+    'A long blade that shines faintly, as holy things do in stories. It was handed over with a bow and a ' +
+    'mumbled sorry: its owner never really wanted to fight, and has asked that you not take it personally.',
+  hint: 'A holy blade said to be given up rather than won.',
+  tags: ['weapon'],
+  base: 'item.longsword',
+  bundle: {
+    modifiers: [
+      { stat: 'damage', op: 'add', value: 3 },
+      { stat: 'accuracy', op: 'add', value: 2 },
+    ],
+    triggers: [{ on: 'trigger.hit', effects: [{ kind: 'heal', amount: 1 }] }],
+  },
+  enchant: 3,
+  value: 260,
+  minDepth: 2,
+  weight: 0,
+});
+
 export const ARTIFACT_CARRION_CROWN = defineArtifact({
   id: 'artifact.carrion_crown',
   name: 'Carrion Crown',

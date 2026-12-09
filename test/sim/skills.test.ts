@@ -54,6 +54,7 @@ describe('skill stats', () => {
       statusResist: ['grit'],
       disarm: ['finesse'],
       flee: ['finesse'],
+      stealth: ['finesse'],
       forceDoor: ['brawn'],
     });
     for (const s of SKILL_STAT_IDS) {
