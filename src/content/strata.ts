@@ -58,10 +58,8 @@ export function stratumPossibleSpans(dungeon: DungeonDef): { stratum: string; fr
   });
 }
 
-// Placeholder themes for the second and third strata: ETH-236 and ETH-237 give them their final names and monster families.
-// Today's Old Delve has no ecology, so each only leans the spawn weights toward the families whose
-// Danger bands it covers (Danger decides what can spawn, never these weights).
-// The first stratum (ETH-235) keeps its placeholder id; only its name, text and ecology are final.
+// Each stratum keeps its ETH-229 placeholder id; the name, text and ecology are final (ETH-235, ETH-236, ETH-237).
+// Danger decides what can spawn, never these weights.
 
 /**
  * Ecology rule for a stratum (ETH-235, shared with ETH-236): `allowTags` lists the families that live
@@ -109,11 +107,21 @@ export const STRATUM_MIDDLE_WORKINGS = defineStratum({
   },
 });
 
+/**
+ * The third band (ETH-237). The Restless dead and Giants are the core families (by family key), the
+ * Sablewing swarm is the page's one bat family member (by monster key, so no other Vermin leaks in),
+ * and the deep Constructs come in only as edge monsters at 0.3. Every other monster is cut.
+ */
 export const STRATUM_LOWER_WORKINGS = defineStratum({
   id: 'stratum.lower_workings',
-  name: 'The Hollow Cuts',
-  description: 'Cuts hollowed wider than any crew could have dug. Whatever is down here is big, and has been waiting.',
-  hint: 'Cuts far wider than a pick could make.',
+  name: 'The Buried Vigil',
+  description:
+    'A sealed hall under the mine, where something was kept and the keepers never left. Few foes live here, ' +
+    'and each of them is heavy; the dead hold their posts and a chant still rises from somewhere below.',
+  hint: 'A sealed hall of pillars, with a chant somewhere in the dark.',
   tags: ['stratum'],
-  ecology: { tagWeights: { giant: 1.5, undead: 1.5 } },
+  ecology: {
+    allowTags: ['restless_dead', 'giants', 'sablewing_swarm', 'clinker_automaton', 'shoring_post_brace'],
+    tagWeights: { restless_dead: 1.5, giants: 1.5, sablewing_swarm: 1.5, clinker_automaton: 0.3, shoring_post_brace: 0.3 },
+  },
 });
