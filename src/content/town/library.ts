@@ -4,9 +4,10 @@
  * and the Teeming Dark Omen, all paid in Renown. It opens with *The Chained Folio* (ETH-197,
  * `buildingQuests.ts`): bring the chained folio back from floor 4 and walk out.
  *
- * Rows 1 to 3 are Tier I and open once the Library opens. Rows 4 to 6 are Tier II and stay locked
+ * Rows 1 to 3 are Tier I and open once the Library opens. Rows 4 to 7 are Tier II and stay locked
  * until *The Sealed Index* (`buildingQuests.ts`) is done: bring the sealed index back from floor 6
- * and walk out.
+ * and walk out (the gate is `fromTier` 4, so it covers row 7 too). Row 7 holds *Nightwatch Notes*
+ * (ETH-097), placed there because rows 4 to 6 are full and row 6, column 1 is reserved for the Hexer.
  *
  * Starter tactics (14 total) are free from run 1 and never unlocked here: Steady, Stick together,
  * Damage, Tank, Healer, Front line, Back line, Weakest, Nearest, Protect allies, Casters,

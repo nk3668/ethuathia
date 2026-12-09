@@ -57,10 +57,10 @@ export interface SurgeProfile {
   readonly countMul: number;
 }
 
-/** Data curves governing encounter budgets, templates, OOD spawns, patrols, and surge. */
 /** The share of room groups that start asleep in a dungeon with no `sleepChance` of its own (ETH-097). 0 switches sleeping off. */
 export const DEFAULT_SLEEP_CHANCE = 0.25;
 
+/** Data curves governing encounter budgets, templates, OOD spawns, patrols, and surge. */
 export interface DungeonEncounterProfile {
   readonly budgetMul?: number;
   readonly templateRamp?: TemplateRamp;
