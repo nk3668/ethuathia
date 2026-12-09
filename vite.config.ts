@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import react from '@vitejs/plugin-react';
 import type { Plugin } from 'vite';
-import { defineConfig } from 'vitest/config';
+import { configDefaults, defineConfig } from 'vitest/config';
 
 /**
  * Offline-only is a hard constraint (CLAUDE.md §9), so the built app carries a
@@ -71,13 +71,15 @@ function fontLicenses(): Plugin {
 
 export default defineConfig({
   clearScreen: false,
-  server: { port: 1420, strictPort: true },
+  server: { port: 1420, strictPort: true, watch: { ignored: ['**/.claude/**'] } },
   plugins: [react(), offlineCsp(), fontLicenses()],
   // The sim worker (src/ui/host/sim.worker.ts) is a module worker, bundled like the app.
   worker: { format: 'es' },
   test: {
     environment: 'node',
     include: ['test/**/*.test.{ts,tsx}'],
+    // Agent worktrees under .claude/ hold full copies of the test suite.
+    exclude: [...configDefaults.exclude, '.claude/**'],
     // Seed sweeps (the soak, 100-floor exploration) take a few seconds alone and can pass 5 s
     // when the whole suite runs in parallel on a busy machine.
     testTimeout: 20_000,

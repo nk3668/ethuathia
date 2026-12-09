@@ -7,6 +7,7 @@
  */
 import type { Glyph } from '../../content';
 import type { Def, Registry } from '../../core';
+import type { CodexDiscoveries, CodexMark } from '../../sim';
 import type { ReactNode } from 'react';
 
 /** One labeled value in an entry's stat table, e.g. `{ label: 'HP', value: 18 }`. */
@@ -38,12 +39,16 @@ export interface CodexRenderer<T extends Def = Def> {
   readonly hint?: string;
   /** Every entry counts as discovered (terrain, which anyone sees on the first step). */
   readonly alwaysKnown?: boolean;
+  /** List only entries the party has met: no locked rows or totals, so the entry order can't leak (strata, ETH-229). */
+  readonly discoveredOnly?: boolean;
   /** Left out of the Codex (but still shown by `Explain`). */
   readonly hidden?: boolean;
   /** Kill-count tiers for kinds that reveal more as the player slays more of them (ETH-091). */
   killTiers?(def: T): readonly CodexKillTier[];
   /** Kills required before the entry's full `description` lore replaces its `hint` (ETH-091). */
   loreKills?(def: T): number;
+  /** Marks the entry gets from other entries' marks, for one with no events of its own or found before they existed (a family from its monsters, ETH-042). */
+  derivedMarks?(def: T, discovered: CodexDiscoveries): readonly CodexMark[];
   /** The entry's look. Defaults to the def's own `glyph` field, if it has one. */
   glyph?(def: T): Glyph | undefined;
   /** The subheading the entry is listed under, e.g. a monster's family. */

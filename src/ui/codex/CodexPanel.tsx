@@ -68,6 +68,7 @@ function buildSections(discovered: CodexDiscoveries, query: string, only: string
       const entry: CodexEntry = { def, renderer };
       const marks = entryMarks(entry, discovered);
       if (marks !== null) known++;
+      else if (renderer.discoveredOnly === true) continue;
       // Unknown entries never match a search: their names are the secret.
       if (words.length > 0 && (marks === null || !matches(entry, words))) continue;
       const group = renderer.group?.(def) ?? '';
@@ -75,7 +76,7 @@ function buildSections(discovered: CodexDiscoveries, query: string, only: string
       rows.push({ entry, marks });
       groups.set(group, rows);
     }
-    if (groups.size > 0) out.push({ renderer, kind, groups: [...groups], known, total: defs.length });
+    if (groups.size > 0) out.push({ renderer, kind, groups: [...groups], known, total: renderer.discoveredOnly === true ? known : defs.length });
   }
   return out;
 }
@@ -155,7 +156,17 @@ export function CodexPanel() {
 
   const sections = useMemo(() => buildSections(discovered, query, only), [discovered, query, only]);
   const allRows = useMemo(() => flattenRows(sections), [sections]);
-  const kinds = useMemo(() => ALL_RENDERERS.filter((r) => r.hidden !== true && r.registry.all().length > 0), []);
+  // A discovered-only kind has no filter pill until something in it is known.
+  const kinds = useMemo(
+    () =>
+      ALL_RENDERERS.filter(
+        (r) =>
+          r.hidden !== true &&
+          r.registry.all().length > 0 &&
+          (r.discoveredOnly !== true || r.registry.all().some((def) => entryMarks({ def, renderer: r }, discovered) !== null)),
+      ),
+    [discovered],
+  );
 
   // Keep a valid active row: the user's pick if still visible, else the first discovered row, else the first row.
   const activeRow = useMemo((): Row | null => {
@@ -470,9 +481,12 @@ function useDiscoveryTotals(discovered: CodexDiscoveries): { known: number; tota
     for (const renderer of ALL_RENDERERS) {
       const defs = renderer.registry.all();
       if (renderer.hidden === true || defs.length === 0) continue;
-      total += defs.length;
+      if (renderer.discoveredOnly !== true) total += defs.length;
       for (const def of defs) {
-        if (entryMarks({ def, renderer }, discovered) !== null) known++;
+        if (entryMarks({ def, renderer }, discovered) !== null) {
+          known++;
+          if (renderer.discoveredOnly === true) total++;
+        }
       }
     }
     return { known, total };

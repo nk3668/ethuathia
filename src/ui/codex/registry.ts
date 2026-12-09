@@ -66,5 +66,7 @@ export function entryGlyph({ def, renderer }: CodexEntry): Glyph | undefined {
 export function entryMarks(entry: CodexEntry, discovered: CodexDiscoveries): readonly CodexMark[] | null {
   const marks = discovered[entry.def.id];
   if (marks !== undefined && marks.length > 0) return marks;
+  const derived = entry.renderer.derivedMarks?.(entry.def, discovered) ?? [];
+  if (derived.length > 0) return derived;
   return entry.renderer.alwaysKnown === true || entry.renderer.hidden === true ? [] : null;
 }

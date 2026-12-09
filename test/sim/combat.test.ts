@@ -101,7 +101,7 @@ describe('attacks', () => {
     expect(state.floors.d1?.entities).not.toContain(loser);
 
     // The Codex learns of the toad from the sighting, and of killing it if the hero won.
-    expect(sighted.flatMap(discoveriesOf)).toEqual([{ id: 'monster.mire_toad', mark: 'seen' }]);
+    expect(sighted.flatMap(discoveriesOf)).toEqual([{ id: 'monster.mire_toad', mark: 'seen' }, { id: 'family.bogkin', mark: 'seen' }]);
     if (loser === rat.id) expect(discoveriesOf(killed as SimEvent)).toEqual([{ id: 'monster.mire_toad', mark: 'killed' }]);
   });
 

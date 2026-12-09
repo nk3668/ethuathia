@@ -15,7 +15,7 @@ import type { FocusPreference } from '../../content';
 import type { AiCtx } from '../ai/types';
 import { focusPreference } from '../ai/tactics';
 import type { ActorEntity, Entity, RunState } from '../state';
-import { boltOf, hasMonsterTag } from './monsterPowers';
+import { hasMonsterTag, offenceReach } from './monsterPowers';
 
 /** Tiles between two entities, diagonals counting as one. */
 function gap(a: Entity, b: Entity): number {
@@ -25,7 +25,7 @@ function gap(a: Entity, b: Entity): number {
 /** What an enemy does from afar: `caster` has a bolt, a heal or a buff ability, `ranged` has a bolt. */
 export function enemyKind(enemy: Entity): { caster: boolean; ranged: boolean } {
   if (!MONSTERS.has(enemy.def)) return { caster: false, ranged: false };
-  const ranged = boltOf(enemy) !== undefined;
+  const ranged = offenceReach(enemy) !== undefined;
   return { caster: ranged || hasMonsterTag(enemy, 'heal') || hasMonsterTag(enemy, 'buff'), ranged };
 }
 

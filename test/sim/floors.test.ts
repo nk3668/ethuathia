@@ -221,7 +221,7 @@ describe('the baseline descent', () => {
     // The snapshot shows whichever member the UI follows (and hides depth until bottom reached).
     expect(snapshot(state, { follow: a }).floor.id).toBe('d2');
     expect(snapshot(state, { follow: b }).floor.id).toBe('d1');
-    expect(snapshot(state).domains.floors).toEqual({ depth: null, deepest: 2, depthRange: { min: 3, max: 3 } });
+    expect(snapshot(state).domains.floors).toEqual({ depth: null, deepest: 2, depthRange: { min: 3, max: 3 }, strata: {} });
 
     // And a save taken now carries on the same.
     const copy = deserialize(serialize(state));

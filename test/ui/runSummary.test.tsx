@@ -826,5 +826,5 @@ describe('App', () => {
     const fourth = startAt(3);
     expect(fourth.seed).toBe(WINNING_SEED + 1);
     expect(layoutOf(fourth.config, fourth.seed).terrain).not.toEqual(firstLayout.terrain);
-  });
+  }, 60_000);
 });

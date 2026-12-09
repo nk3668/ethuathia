@@ -4,7 +4,7 @@
  * helpers are the one place the AI, the threat estimate, the Codex-facing focus kinds and the death
  * cause ask "can it bolt, how far, what is the bolt called".
  */
-import { ABILITIES, MONSTERS, monsterAbilityIds } from '../../content';
+import { ABILITIES, isBlastAbility, isBoltAbility, isHexAbility, MONSTERS, monsterAbilityIds } from '../../content';
 import type { AbilityDef, MonsterDef } from '../../content';
 import type { AbilityTag } from '../../content';
 import type { Entity } from '../state';
@@ -18,12 +18,9 @@ export function monsterAbilityDefs(def: MonsterDef, templates: readonly MonsterT
     .map((id) => ABILITIES.get(id));
 }
 
-/** True when `a` is a ranged attack with a numeric reach (a bolt). */
-const isBolt = (a: AbilityDef): boolean => a.abilityTags.includes('damage') && a.abilityTags.includes('ranged') && typeof a.range === 'number';
-
 /** A monster's bolt: its first `damage` + `ranged` ability. */
 export function boltOfDef(def: MonsterDef, templates: readonly MonsterTemplateDef[] = []): AbilityDef | undefined {
-  return monsterAbilityDefs(def, templates).find(isBolt);
+  return monsterAbilityDefs(def, templates).find(isBoltAbility);
 }
 
 /** `entity`'s bolt, if it is a monster that has one. */
@@ -54,4 +51,23 @@ export function reachOfTag(entity: Entity, tag: AbilityTag, fallback: number): n
     .filter((a) => a.abilityTags.includes(tag) && typeof a.range === 'number')
     .map((a) => a.range as number);
   return ranges.length === 0 ? fallback : Math.max(...ranges);
+}
+
+/** True for an ability a caster turns on the party: a bolt, a blast or a hex (ETH-042). */
+const isOffence = (a: AbilityDef): boolean => isBoltAbility(a) || isBlastAbility(a) || isHexAbility(a);
+
+/** A monster of def's first bolt, blast or hex, or undefined for one that has none. */
+export function offenceOfDef(def: MonsterDef, templates: readonly MonsterTemplateDef[] = []): AbilityDef | undefined {
+  return monsterAbilityDefs(def, templates).find(isOffence);
+}
+
+/** entity's bolts, blasts and hexes (none for a creature without any). */
+export function offenceAbilities(entity: Entity): AbilityDef[] {
+  return MONSTERS.has(entity.def) ? monsterAbilityDefs(MONSTERS.get(entity.def), templatesOf(entity)).filter(isOffence) : [];
+}
+
+/** How far the longest-reaching bolt, blast or hex of entity goes, or undefined with none. */
+export function offenceReach(entity: Entity): number | undefined {
+  const ranges = offenceAbilities(entity).map((a) => a.range as number);
+  return ranges.length === 0 ? undefined : Math.max(...ranges);
 }

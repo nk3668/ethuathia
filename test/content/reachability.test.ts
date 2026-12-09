@@ -20,7 +20,9 @@ describe('content reachability (ETH-143)', () => {
   });
 
   it('names a monster the dungeon ecology filters out, and lets handPlaced opt out', () => {
+    // No strata: a stratum's own ecology would replace the dungeon's (ETH-229).
     const dungeon: DungeonDef = { ...DUNGEON_OLD_DELVE, ecology: { allowTags: ['beast'] } };
+    delete (dungeon as { strata?: unknown }).strata;
     const other = MONSTERS.all().find((m) => !m.tags.includes('beast')) as MonsterDef;
     const problems = reachabilityProblems({ dungeons: [dungeon], monsters: [other], templates: [] });
     expect(problems.some((p) => p.includes(`monster "${other.id}"`) && p.includes('ecology'))).toBe(true);

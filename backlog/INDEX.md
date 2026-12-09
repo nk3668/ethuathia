@@ -1,22 +1,24 @@
 # Backlog Index
 
-**Next ID: ETH-234**
+**Next ID: ETH-238**
 
 **Current milestone: M5 (Foes and loot).** M4 (Classes and roles) is complete: its capstone ETH-146 was closed as measure-only on 2026-12-08 (no difficulty numbers changed; the deferred checks moved to ETH-166). M5 gives monsters the ability engine (with finite MP, which should end the M4 stalemates), splits dungeons into strata (themed bands of 3-4 floors, each ending in a themed mini-boss), and adds monster families, uniques, elites, affixes and artifacts, food buffs and sleeping monsters. After M5 come M5.1 (miscellaneous changes) and M5.5 (the second dungeon).
 
 **Gemini** is at its weekly limit, so the plan uses Claude's lanes only. Small items marked (G) suit Gemini if it frees up.
 
-**Claude's lanes** (two Sonnet items at a time), in waves (Nate, 2026-12-08):
-1. ETH-228 monster abilities on the ability engine, and ETH-045 affixes and artifacts. Fill-in: ETH-156 (G)
-2. ETH-229 dungeon strata, and ETH-042 families with the new casters (after the M5 design page). Fill-in: ETH-155 (G)
-3. ETH-041 uniques as themed mini-bosses, and ETH-052 elites and better loot. Fill-in: ETH-109 (G)
-4. ETH-054 food buffs, and ETH-097 sleeping monsters and stealth. Fill-ins: ETH-130, ETH-150 (G)
-5. ETH-153 party-scaled surge, then the ETH-166 capstone
+**Claude's lanes** (two Sonnet items at a time), in waves (Nate, 2026-12-08; replanned the same day when ETH-042 was split). Each wave's items branch from and merge into its wave branch (`m5-wave-N`), which then goes to `main` in one PR:
+1. ETH-228 monster abilities on the ability engine, and ETH-045 affixes and artifacts. Fill-in: ETH-156 (G). Done.
+2. ETH-229 dungeon strata, and ETH-042 families and the new monster actions. Fill-in: ETH-155 (G)
+3. ETH-235 The Weeping Outworks, and ETH-236 The Lampless Galleries. Fill-in: ETH-109 (G)
+4. ETH-237 The Buried Vigil, and ETH-054 food buffs. Fill-in: ETH-150 (G)
+5. ETH-041 uniques as the three mini-bosses, and ETH-097 sleeping monsters and stealth. Fill-in: ETH-130
+6. ETH-052 elites and better loot, and ETH-153 party-scaled surge
+7. ETH-166 capstone
 
 **Dependencies to watch:**
 - ETH-228 comes first: ETH-041, ETH-042 and ETH-052 build monsters from its abilities.
-- ETH-229 → ETH-042 (themes per stratum) and ETH-041 / ETH-052 (the mini-boss hook). ETH-045 → ETH-052 (better loot table).
-- The M5 design page (`docs/design/m5-foes.html`: strata themes, families, elite traits, the affix pool) goes to Nate before wave 2.
+- ETH-042 and ETH-229 → the three stratum items (ETH-235, ETH-236, ETH-237) → ETH-041 (each mini-boss leads its stratum's monsters) → ETH-052. ETH-045 → ETH-052 (better loot table).
+- The M5 design page (`docs/design/m5-foes.html`) was approved by Nate on 2026-12-08: re-theme two bolt casters, Hewn Halls for all three strata in M5, the three mini-boss shapes, and ETH-042 split into a foundation and one item per stratum.
 
 Sorted by milestone, then priority. See [README.md](README.md) for conventions.
 
@@ -224,9 +226,12 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-223](ui-shell/ETH-223-in-run-combat-feel-awareness.md) | "In-run combat feel & awareness: canvas VFX, foes & zones strip, chronicle toast, party vitals/stats, and off-screen pips" | ui-shell | M4 | P2 | done | M |
 | [ETH-224](ui-shell/ETH-224-auto-pause-master-toggle.md) | "Master on/off switch for auto-pause" | ui-shell | M4 | P2 | done | S |
 | [ETH-228](bestiary/ETH-228-monster-abilities-engine.md) | Monster abilities on the ability engine, with MP and cooldowns so monster healing runs out | bestiary | M5 | P1 | done | M |
-| [ETH-229](dungeon-gen/ETH-229-dungeon-strata.md) | Dungeon strata - themed bands of 3-4 floors, each ending in a mini-boss floor | dungeon-gen | M5 | P1 | idea | M |
+| [ETH-229](dungeon-gen/ETH-229-dungeon-strata.md) | Dungeon strata - themed bands of 3-4 floors, each ending in a mini-boss floor | dungeon-gen | M5 | P1 | done | M |
 | [ETH-041](bestiary/ETH-041-named-uniques.md) | Named uniques and bosses | bestiary | M5 | P1 | idea | M |
-| [ETH-042](bestiary/ETH-042-monster-families-floor-themes.md) | Monster families and floor themes | bestiary | M5 | P1 | idea | M |
+| [ETH-042](bestiary/ETH-042-monster-families-floor-themes.md) | Monster families and the new monster actions (foundation for the stratum rosters) | bestiary | M5 | P1 | done | M |
+| [ETH-235](bestiary/ETH-235-stratum-weeping-outworks.md) | Stratum: The Weeping Outworks - theme, families and three new monsters | bestiary | M5 | P1 | idea | M |
+| [ETH-236](bestiary/ETH-236-stratum-lampless-galleries.md) | Stratum: The Lampless Galleries - theme, families and five new monsters | bestiary | M5 | P1 | idea | M |
+| [ETH-237](bestiary/ETH-237-stratum-buried-vigil.md) | Stratum: The Buried Vigil - theme, families and five new monsters | bestiary | M5 | P1 | idea | M |
 | [ETH-045](combat-items/ETH-045-affixes-artifacts.md) | Light affixes and named artifacts | combat-items | M5 | P1 | done | M |
 | [ETH-052](bestiary/ETH-052-elites-mini-bosses.md) | Elite monsters and mini-bosses with better loot | bestiary | M5 | P1 | idea | M |
 | [ETH-054](combat-items/ETH-054-food-buffs.md) | Food as consumables that grant short-term buffs | combat-items | M5 | P2 | idea | M |
@@ -239,6 +244,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-130](combat-items/ETH-130-more-enchantments.md) | Expand the enchantment pool with additional effects and triggers | combat-items | M5 | P3 | idea | M |
 | [ETH-150](codex-tooltips/ETH-150-rare-monster-codex-polish.md) | Codex polish for rare monsters: a faster-reveal hint and a lore-tier content warning | codex-tooltips | M5 | P3 | idea | S |
 | [ETH-156](codex-tooltips/ETH-156-hidden-blessing-codex-help.md) | Codex help text: hidden blessings and mixed stacks of potions and scrolls | codex-tooltips | M5 | P3 | done | S |
+| [ETH-234](project-setup/ETH-234-keep-worktrees-out-of-vitest.md) | Keep agent worktrees out of Vitest and the dev-server watcher | project-setup | M5 | P3 | done | S |
 | [ETH-215](combat-items/ETH-215-equip-from-pack-without-possessing.md) | Equip gear from an adventurer's pack without possessing them | combat-items | M5.1 | P2 | idea | M |
 | [ETH-216](town-meta/ETH-216-shared-inventory-unlock.md) | Town unlock for a shared party inventory | town-meta | M5.1 | P2 | idea | M |
 | [ETH-230](dungeon-gen/ETH-230-second-dungeon.md) | The second dungeon - 20 to 25 floors of new themes, unlocked by the first Old Delve victory | dungeon-gen | M5.5 | P1 | idea | M |

@@ -33,6 +33,7 @@ import {
   TALENT_VANGUARD_SHATTER,
   TALENT_VANGUARD_SHIELDBREAKER,
   TERRAIN_WALL,
+  STRATA,
   UPGRADE_WARDING_LORE,
   UPGRADES,
 } from '../../src/content';
@@ -90,6 +91,23 @@ function bank(entries: Record<string, string[]>, kills: Record<string, number> =
 
 const section = (name: string) => screen.getByRole('region', { name: new RegExp(`^${name}`) });
 const detailPane = () => screen.getByRole('region', { name: 'Codex entry' });
+
+describe('Strata in the Codex (ETH-229)', () => {
+  it('lists only strata the party has entered, with no locked rows', () => {
+    const { unmount } = render(<CodexPanel />);
+    expect(screen.queryByRole('region', { name: /^Strata/ })).toBeNull();
+    expect(screen.queryByText('???', { selector: '[data-entry^="stratum."] *' })).toBeNull();
+    unmount();
+    bank({ 'stratum.upper_workings': ['seen'] });
+    render(<CodexPanel />);
+    const strata = section('Strata');
+    expect(within(strata).getByText(STRATA.get('stratum.upper_workings').name)).toBeTruthy();
+    expect(within(strata).queryByText(STRATA.get('stratum.middle_workings').name)).toBeNull();
+    expect(within(strata).queryByText(STRATA.get('stratum.lower_workings').name)).toBeNull();
+    expect(within(strata).queryByText('???')).toBeNull();
+    expect(within(strata).getByText('1 / 1')).toBeTruthy();
+  });
+});
 
 describe('Mixed-stack help (ETH-156)', () => {
   it('explains hidden blessings on potion and scroll entries without naming any copy', async () => {
@@ -230,7 +248,7 @@ describe('CodexPanel', () => {
 
     // Dungeon Codex entry displays variable depth range and Danger curve without leaking a rolled depth.
     await user.click(within(section('Dungeons')).getByRole('button', { name: /The Old Delve/ }));
-    expect(within(detailPane()).getByText('Depth').nextSibling?.textContent).toBe('6–10 floors');
+    expect(within(detailPane()).getByText('Depth').nextSibling?.textContent).toBe('9–12 floors');
     expect(within(detailPane()).getByText('Danger').nextSibling?.textContent).toBe('1 (+1/floor)');
   });
 
@@ -718,6 +736,7 @@ describe('Codex discoverability / reachability (ETH-131)', () => {
     const probesByKind: Readonly<Record<string, (id: string, def: unknown) => readonly SimEvent[]>> = {
       class: (id) => [{ type: 'runStarted', turn: 0, party: [{ actor: 1, name: 'Mira', classId: id, raceId: 'race.human' }], depth: 1, floorType: null }],
       race: (id) => [{ type: 'runStarted', turn: 0, party: [{ actor: 1, name: 'Mira', classId: CLASS_VANGUARD.id, raceId: id }], depth: 1, floorType: null }],
+      stratum: (id) => [{ type: 'stratumEntered', turn: 1, floor: 'd1', depth: 1, stratum: id, name: 'x' }],
       'floor type': (id) => [{ type: 'floorEntered', turn: 1, actor: 1, floor: 'd2', depth: 2, firstVisit: true, floorType: id }],
       feature: (id) => {
         if (id === 'feature.door') return [{ type: 'doorOpened', turn: 1, actor: 1, door: 2, pos }];
@@ -734,6 +753,7 @@ describe('Codex discoverability / reachability (ETH-131)', () => {
         return [];
       },
       draught: (id) => [{ type: 'drankFountain', turn: 1, actor: 1, fountain: 3, draught: id, left: 0, floor: 'd1', pos }],
+      family: (id) => [{ type: 'monsterSighted', turn: 1, actor: 1, monster: 5, def: MONSTERS.all().find((m) => m.family === id)?.id ?? id, floor: 'd1', pos }],
       monster: (id) => [{ type: 'monsterSighted', turn: 1, actor: 1, monster: 5, def: id, floor: 'd1', pos }],
       template: (id) => [{ type: 'monsterSighted', turn: 1, actor: 1, monster: 5, def: MONSTER_GLOAM_RAT.id, templates: [id], floor: 'd1', pos }],
       status: (id) => [{ type: 'statusApplied', turn: 1, actor: 1, status: id, turns: 2, potency: 1, mode: 'new' }],

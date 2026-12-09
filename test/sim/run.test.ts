@@ -43,11 +43,11 @@ describe('createRun', () => {
     expect(state.seed).toBe(7);
     expect(state.turn).toBe(0);
     expect(Object.keys(state.floors)).toEqual(['d1']);
-    // A straight line of the rolled dungeon depth (6-10 for The Old Delve), of which only the first is built.
+    // A straight line of the rolled dungeon depth (9-12 for The Old Delve), of which only the first is built.
     expect(state.dungeon.entry).toBe('d1');
     const nodeIds = Object.keys(state.dungeon.nodes);
-    expect(nodeIds.length).toBeGreaterThanOrEqual(6);
-    expect(nodeIds.length).toBeLessThanOrEqual(10);
+    expect(nodeIds.length).toBeGreaterThanOrEqual(9);
+    expect(nodeIds.length).toBeLessThanOrEqual(12);
     expect(nodeIds).toEqual(Array.from({ length: nodeIds.length }, (_, i) => `d${i + 1}`));
     expect(state.dungeon.nodes.d1).toEqual({ id: 'd1', depth: 1, up: null, down: ['d2'] });
     const bottomId = nodeIds.at(-1) as string;

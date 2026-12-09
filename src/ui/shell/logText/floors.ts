@@ -16,6 +16,10 @@ export const FLOORS_LOG_TEXT: LogTextRecord<FloorsEvent> = {
     quiet: true,
     text: (e, nameOf) => `${nameOf(e.actor)} ${e.firstVisit ? 'discovers' : 'returns to'} floor ${e.depth}.`,
   },
+  stratumEntered: {
+    category: 'discovery',
+    text: (e) => ['The party enters ', mention(e.stratum, e.name), '.'],
+  },
   leftDungeon: {
     category: 'discovery',
     text: (e, nameOf) =>

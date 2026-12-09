@@ -22,6 +22,8 @@ import {
   CONTRACTS,
   DUNGEONS,
   ENCHANTMENTS,
+  STRATA,
+  stratumPossibleSpans,
   ITEMS,
   MONSTER_TEMPLATES,
   MONSTERS,
@@ -33,7 +35,7 @@ import {
   enchantmentFits,
   templateFits,
 } from '../src/content';
-import type { AbilityDef, AffixDef, ArtifactDef, ClassDef, ContractDef, DungeonDef, EnchantmentDef, ItemDef, MonsterDef, MonsterTemplateDef, OmenDef, TalentDef, UpgradeNodeDef } from '../src/content';
+import type { AbilityDef, AffixDef, ArtifactDef, ClassDef, ContractDef, DungeonDef, DungeonEcology, StratumDef, EnchantmentDef, ItemDef, MonsterDef, MonsterTemplateDef, OmenDef, TalentDef, UpgradeNodeDef } from '../src/content';
 // The sim's entry point first: its modules import each other in a cycle that only resolves from there.
 import '../src/sim';
 import { monsterWeightAt } from '../src/sim/combat/monsters';
@@ -52,6 +54,7 @@ export interface ReachabilityInput {
   affixes?: readonly AffixDef[];
   artifacts?: readonly ArtifactDef[];
   dungeons?: readonly DungeonDef[];
+  strata?: readonly StratumDef[];
   contracts?: readonly ContractDef[];
   omens?: readonly OmenDef[];
   upgrades?: readonly UpgradeNodeDef[];
@@ -65,16 +68,25 @@ interface Floor {
   readonly dungeon: DungeonDef;
   readonly depth: number;
   readonly danger: number;
+  /** The ecology the floor spawns under: its stratum's, else the dungeon's. */
+  readonly ecology: DungeonEcology | undefined;
 }
 
-function floorsOf(dungeons: readonly DungeonDef[]): Floor[] {
-  return dungeons.flatMap((dungeon) =>
-    Array.from({ length: dungeon.depth.max }, (_, i) => ({
-      dungeon,
-      depth: i + 1,
-      danger: dungeon.danger.start + i * dungeon.danger.perFloor,
-    })),
-  );
+/**
+ * Every floor a dungeon can have on some roll. With strata (ETH-229) a depth can fall in more than one
+ * stratum depending on the roll, so it gets one entry per stratum that can cover it.
+ */
+function floorsOf(dungeons: readonly DungeonDef[], strata: readonly StratumDef[]): Floor[] {
+  const byId = new Map(strata.map((s) => [s.id, s]));
+  return dungeons.flatMap((dungeon) => {
+    const spans = stratumPossibleSpans(dungeon);
+    return Array.from({ length: dungeon.depth.max }, (_, i) => i + 1).flatMap((depth) => {
+      const danger = dungeon.danger.start + (depth - 1) * dungeon.danger.perFloor;
+      const covering = spans.filter((s) => depth >= s.from && depth <= s.to);
+      if (covering.length === 0) return [{ dungeon, depth, danger, ecology: dungeon.ecology }];
+      return covering.map((s) => ({ dungeon, depth, danger, ecology: byId.get(s.stratum)?.ecology ?? dungeon.ecology }));
+    });
+  });
 }
 
 function describeDangers(dungeons: readonly DungeonDef[]): string {
@@ -97,14 +109,21 @@ export function reachabilityProblems(input: ReachabilityInput = {}): string[] {
   const upgrades = input.upgrades ?? UPGRADES.all();
   const abilities = input.abilities ?? ABILITIES.all();
   const classes = input.classes ?? CLASSES.all();
-  const floors = floorsOf(dungeons);
+  const floors = floorsOf(dungeons, input.strata ?? STRATA.all());
   const maxDepth = dungeons.reduce((m, d) => Math.max(m, d.depth.max), 0);
   const problems: string[] = [];
 
   // Monsters: a nonzero spawn weight on some floor of some dungeon, ecology included.
   const spawnable = monsters.filter(
-    (m) => m.handPlaced !== true && floors.some((f) => monsterWeightAt(m, f.danger, f.dungeon.ecology) > 0),
+    (m) => m.handPlaced !== true && floors.some((f) => monsterWeightAt(m, f.danger, f.ecology) > 0),
   );
+  // A stratum's mini-boss (ETH-229) is not counted: nothing places it until ETH-041 / ETH-052 register a hook.
+  // ETH-041: count `stratum.miniBoss.monster` as reachable here once that hook exists.
+  // A stratum no dungeon lists can never be entered, so its Codex entry would stay locked.
+  const usedStrata = new Set(dungeons.flatMap((d) => (d.strata ?? []).map((r) => r.stratum)));
+  for (const stratum of input.strata ?? (input.dungeons === undefined ? STRATA.all() : [])) {
+    if (!usedStrata.has(stratum.id)) problems.push(`stratum "${stratum.id}": no dungeon lists it, so the party can never enter it.`);
+  }
   for (const m of monsters) {
     if (m.handPlaced === true || spawnable.includes(m)) continue;
     problems.push(

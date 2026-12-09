@@ -73,6 +73,7 @@ const TEST_SPORE_TOAD = defineMonster({
   glyph: { ch: 'T', color: '#88cc44' },
   stats: { hp: 5, damage: 1, accuracy: 1, evasion: 0, armor: 0, speed: 100 },
   role: 'brute',
+  family: 'family.fungi',
   danger: { min: 2, peak: 4, max: 6 },
   bundle: {
     modifiers: [
@@ -118,6 +119,7 @@ describe('content schemas for Danger, MonsterDef.bundle, and DungeonDef', () => 
       glyph: { ch: 'x', color: '#ffffff' },
       stats: { hp: 5, damage: 0, accuracy: 0, evasion: 0, armor: 0, speed: 100 },
       role: 'brute',
+      family: 'family.vermin',
       danger: { min: 2, max: 5 },
       weight: 5,
       threat: 2,
@@ -168,10 +170,10 @@ describe('content schemas for Danger, MonsterDef.bundle, and DungeonDef', () => 
 
 describe('configDepthRange, resolveRunDepth, and Danger curves', () => {
   it('resolves defaults from dungeonId and clamps partial ranges via clampRange', () => {
-    expect(configDepthRange({ party: [HERO] })).toEqual({ min: 6, max: 10 });
-    expect(configDepth({ party: [HERO] })).toBe(10);
+    expect(configDepthRange({ party: [HERO] })).toEqual({ min: 9, max: 12 });
+    expect(configDepth({ party: [HERO] })).toBe(12);
     expect(configDepthRange({ party: [HERO], dungeonId: TEST_FUNGAL_PIT.id })).toEqual({ min: 6, max: 8 });
-    expect(configDepthRange({ party: [HERO], depth: { min: 8 } })).toEqual({ min: 8, max: 10 });
+    expect(configDepthRange({ party: [HERO], depth: { min: 8 } })).toEqual({ min: 8, max: 12 });
     expect(configDepthRange({ party: [HERO], depth: { max: 4 } })).toEqual({ min: 4, max: 4 });
     expect(configDepthRange({ party: [HERO], depth: { min: 12 } })).toEqual({ min: 12, max: 12 });
     expect(configDepthRange({ party: [HERO], depth: 3 })).toEqual({ min: 3, max: 3 });
@@ -203,8 +205,8 @@ describe('configDepthRange, resolveRunDepth, and Danger curves', () => {
       const d1 = resolveRunDepth(cfg, seed);
       const d2 = resolveRunDepth(cfg, seed);
       expect(d1).toBe(d2);
-      expect(d1).toBeGreaterThanOrEqual(6);
-      expect(d1).toBeLessThanOrEqual(10);
+      expect(d1).toBeGreaterThanOrEqual(9);
+      expect(d1).toBeLessThanOrEqual(12);
       depths.add(d1);
     }
     expect(depths.size).toBeGreaterThan(1);
@@ -237,6 +239,11 @@ describe('configDepthRange, resolveRunDepth, and Danger curves', () => {
     expect(checkInvariants(state)).toEqual([]);
     state.config.depth = { min: 8, max: 10 };
     expect(checkInvariants(state).some((p) => p.startsWith('[floors.graph]'))).toBe(true);
+    // A run saved before strata existed (no strata) is still checked, against the config range inside the old 6-10.
+    state.dungeon.strata = [];
+    expect(checkInvariants(state).some((p) => p.startsWith('[floors.graph]'))).toBe(true);
+    state.config.depth = { min: 4, max: 6 };
+    expect(checkInvariants(state)).toEqual([]);
   });
 
   it('provides pure Wave-2 extension hooks templateChanceFor and rollOodDanger', () => {
@@ -381,7 +388,7 @@ describe('hidden dungeon depth secrecy & ETH-131 AI indistinguishability', () =>
   it('hides depth in Snapshot and runStarted until bottom floor or FLAG_REVEAL_DEPTH, and omits "of N" in early leftCause', () => {
     const state = createRun({ party: [HERO], depth: 6, floorTexts: makeFloors(6), monsters: false }, 2);
     expect(depthRevealed(state)).toBe(false);
-    expect(snapshot(state).domains.floors).toEqual({ depth: null, deepest: 1, depthRange: { min: 6, max: 6 } });
+    expect(snapshot(state).domains.floors).toEqual({ depth: null, deepest: 1, depthRange: { min: 6, max: 6 }, strata: {} });
 
     const startEvents = step(state, []);
     const started = ofType(startEvents, 'runStarted')[0];

@@ -13,7 +13,7 @@
  * trigger): depth rewards, contracts that complete on reaching a floor, run end at the exit.
  * Never import `domains.ts` or `index.ts` from this folder.
  */
-import { DRAUGHTS, FEATURE_FOUNTAIN, FEATURE_STAIRS_DOWN, FEATURE_STAIRS_UP, STATUSES } from '../../content';
+import { DRAUGHTS, FEATURE_FOUNTAIN, FEATURE_STAIRS_DOWN, FEATURE_STAIRS_UP, STATUSES, STRATA } from '../../content';
 import type { Pos } from '../../core';
 import type { ActionRecord } from '../actions';
 import type { CommandRecord } from '../commands';
@@ -28,16 +28,17 @@ import type { EntityId, FloorId } from '../state';
 import {
   arrivalStairs,
   arrivalTile,
-  configDepthRange,
   depthRevealed,
   dungeonDepth,
   floorIdAt,
   floorNode,
   floorTypeOf,
+  runDepthRange,
   stairsOn,
   stairsTarget,
 } from './dungeon';
 import type { StairsDir } from './dungeon';
+import { announceStratum, reachedStrata } from './stratumView';
 import { fountainAt, FOUNTAIN_CONDITIONS, FOUNTAIN_GEN_STEPS, FOUNTAIN_RULE_ACTIONS } from './fountains';
 import { maybeRespawnFloor } from './respawn';
 import { EFFECT_REVEAL_STAIRS, TRIGGER_FLOOR_ENTERED } from './revealStairs';
@@ -49,6 +50,8 @@ export * from './rules';
 export * from './fountains';
 export * from './respawn';
 export * from './revealStairs';
+export * from './stratum';
+export * from './stratumView';
 
 /** The events this domain emits (bodies, without `turn`). Each has wording in `ui/shell/logText/floors.ts`. */
 export type FloorsEvent =
@@ -64,6 +67,12 @@ export type FloorsEvent =
    * is the floor type it is built from (`floor.halls`, for the Codex), `null` if hand-built.
    */
   | { type: 'floorEntered'; actor: EntityId; floor: FloorId; depth: number; firstVisit: boolean; floorType: string | null }
+  /**
+   * The party met stratum `stratum` (a `stratum.*` id, named `name`) for the first time this run, on
+   * `floor` (at `depth`): at the start of the run for the first stratum, else on arriving at its first
+   * floor (ETH-229). Never says how many floors the stratum has.
+   */
+  | { type: 'stratumEntered'; floor: FloorId; depth: number; stratum: string; name: string }
   /**
    * `actor` led the party (`party`: every living member, gathered at the stairs) up the first
    * floor's stairs and out of the dungeon, at `pos` on `floor`. The run domain ends the run on it:
@@ -141,6 +150,12 @@ export interface FloorsSnapshot {
   deepest: number;
   /** The config's possible depth range (`{ min, max }`), without leaking the rolled depth. */
   depthRange: { min: number; max: number };
+  /**
+   * The stratum of every floor depth the party has reached (1 to `deepest`), by depth (ETH-229).
+   * Never a floor not yet reached, so it can't show where a band ends or how deep the dungeon is.
+   * Empty for a dungeon without strata.
+   */
+  strata: Record<number, { id: string; name: string; description: string }>;
 }
 
 /** Optional parts this domain adds to `Entity`. None: stairs are core `feature` parts. */
@@ -228,6 +243,7 @@ export const FLOORS_ACTIONS: ActionRecord<FloorsRequest> = {
       slice.deepest = Math.max(slice.deepest, depth);
       emit({ type: 'tookStairs', actor: actor.id, dir, from, to, depth, pos: { x: pos.x, y: pos.y } });
       emit({ type: 'floorEntered', actor: actor.id, floor: to, depth, firstVisit, floorType: floorTypeOf(state, to) });
+      announceStratum(state, to, depth, firstVisit, emit);
       // Talents that act on arrival, such as Lay of the Land (ETH-201).
       fireTrigger(state, actor, TRIGGER_FLOOR_ENTERED.id, emit);
       // Repopulate visited floors on the return trip (or continuously with the Guild Hall flag, ETH-025 / ETH-136).
@@ -281,7 +297,8 @@ export function floorsSnapshot({ state }: SnapshotCtx): FloorsSnapshot {
   return {
     depth: depthRevealed(state) ? dungeonDepth(state) : null,
     deepest: state.domains.floors.deepest,
-    depthRange: configDepthRange(state.config),
+    depthRange: runDepthRange(state),
+    strata: reachedStrata(state),
   };
 }
 
@@ -290,13 +307,22 @@ registerInvariant('floors.graph', (state) => {
   const problems: string[] = [];
   const depth = dungeonDepth(state);
   try {
-    const range = configDepthRange(state.config);
+    // A run saved before strata existed (migrated, no strata) is checked against the old range it was rolled in.
+    const range = runDepthRange(state);
     if (depth < range.min || depth > range.max) {
       problems.push(`the dungeon has ${depth} floors, outside the config range ${range.min}–${range.max}`);
     }
   } catch (error) {
     problems.push(error instanceof Error ? error.message : String(error));
   }
+  // Strata (ETH-229) cover floors 1..depth contiguously, each with a registered theme.
+  let next = 1;
+  for (const s of state.dungeon.strata) {
+    if (!STRATA.has(s.stratum)) problems.push(`stratum "${s.stratum}" is not registered`);
+    if (s.from !== next || s.to < s.from) problems.push(`stratum "${s.stratum}" covers ${s.from}-${s.to}, expected to start at ${next}`);
+    next = s.to + 1;
+  }
+  if (state.dungeon.strata.length > 0 && next - 1 !== depth) problems.push(`the strata cover ${next - 1} floors, but the dungeon has ${depth}`);
   if (state.dungeon.entry !== floorIdAt(1)) problems.push(`the entry is "${state.dungeon.entry}", not "${floorIdAt(1)}"`);
   for (let d = 1; d <= depth; d++) {
     const id = floorIdAt(d);
@@ -370,5 +396,7 @@ export const FLOORS_DOMAIN: SimDomain<FloorsTypes> = {
     ],
     // The floor type (ETH-064) is seen on arrival; hand-built floors have none.
     floorEntered: (e) => (e.floorType === null ? [] : [{ id: e.floorType, mark: 'seen' }]),
+    // A stratum (ETH-229) is seen when the party first enters it.
+    stratumEntered: (e) => [{ id: e.stratum, mark: 'seen' }],
   },
 };

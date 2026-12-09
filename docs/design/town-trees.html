@@ -1,0 +1,370 @@
+<!doctype html>
+<!-- Repo copy of the claude.ai artifact "Ethuathia Town Trees" (https://claude.ai/artifact/GG26YiRZpYzgWLsxfQ5XHP).
+     The artifact linked Google Fonts (Inter, JetBrains Mono); that link was removed because repo docs are offline-only.
+     The CSS font stacks fall back to system fonts instead. Nothing else was changed. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ethuathia Town Trees</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: decisions and the milestone split up top, a where-things-unlock table, then one panel per building with its tiers as banded rows of node chips. Dark-first, the game's own palette. */
+:root {
+  --bg: #0e1116; --panel: #151a21; --raised: #1c232c; --border: #2a333f; --border-strong: #3a4656;
+  --text: #e3e8ee; --muted: #97a3b3; --faint: #7e8a99;
+  --accent: #e8a33d; --party: #6fb7e8; --class: #b58cf0; --race: #6fcf97; --future: #7e8a99; --cap: #e3706b;
+  --omen: #e07fd0; --toggle: #d6c85a; --doc: #4fc4c0; --new: #7bd88f; --edit: #e8a33d;
+  --ui: 'Inter', system-ui, 'Segoe UI', sans-serif; --mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) {
+  --bg: #f4f2ee; --panel: #ffffff; --raised: #f1eee8; --border: #ddd7cc; --border-strong: #c7bfb1;
+  --text: #1d222a; --muted: #5a6472; --faint: #6c7583;
+  --accent: #a8640f; --party: #1f6fa6; --class: #6e45b8; --race: #23804d; --future: #6c7583; --cap: #b23b36;
+  --omen: #9b2f8a; --toggle: #7d6f00; --doc: #137a77; --new: #23804d; --edit: #a8640f;
+  color-scheme: light; } }
+:root[data-theme="light"] {
+  --bg: #f4f2ee; --panel: #ffffff; --raised: #f1eee8; --border: #ddd7cc; --border-strong: #c7bfb1;
+  --text: #1d222a; --muted: #5a6472; --faint: #6c7583;
+  --accent: #a8640f; --party: #1f6fa6; --class: #6e45b8; --race: #23804d; --future: #6c7583; --cap: #b23b36;
+  --omen: #9b2f8a; --toggle: #7d6f00; --doc: #137a77; --new: #23804d; --edit: #a8640f;
+  color-scheme: light; }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--text); font: 14px/1.5 var(--ui); margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 28px 48px; }
+.wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 28px; }
+h1 { font-size: 22px; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+h2 { font-size: 17px; margin: 0; text-wrap: balance; }
+.lede { color: var(--muted); max-width: 72ch; margin: 6px 0 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 14px; font-size: 12px; color: var(--muted); align-items: center; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend label { display: inline-flex; gap: 6px; align-items: center; color: var(--text); cursor: pointer; }
+.tag { font: 600 10.5px/1 var(--mono); letter-spacing: 0.04em; text-transform: uppercase; padding: 3px 6px; border-radius: 4px; border: 1px solid currentColor; white-space: nowrap; }
+.t-party { color: var(--party); } .t-class { color: var(--class); } .t-race { color: var(--race); }
+.t-future { color: var(--future); border-style: dashed; } .t-cap { color: var(--cap); } .t-rank { color: var(--accent); } .t-pick { color: var(--muted); }
+.t-omen { color: var(--omen); } .t-toggle { color: var(--toggle); } .t-doc { color: var(--doc); }
+.t-new { color: var(--new); background: color-mix(in srgb, var(--new) 14%, transparent); }
+.t-edit { color: var(--edit); background: color-mix(in srgb, var(--edit) 14%, transparent); }
+
+.card { border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; background: var(--panel); display: grid; gap: 10px; }
+.card.key { border-color: var(--accent); }
+.card.key h2 { color: var(--accent); }
+.card ul, .card ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 95ch; }
+.cols { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.cols > * { min-width: 0; }
+.ms { display: grid; gap: 4px; padding: 10px 12px; border-radius: 6px; background: var(--raised); border: 1px solid var(--border); }
+.ms b { font: 600 12px var(--mono); color: var(--accent); }
+.ms span { color: var(--muted); font-size: 13px; }
+
+.summary { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); }
+table { border-collapse: collapse; width: 100%; min-width: 820px; font-size: 13px; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { font: 600 11px var(--ui); color: var(--faint); text-transform: uppercase; letter-spacing: 0.06em; }
+tr:last-child td { border-bottom: 0; }
+td.b { font-weight: 600; white-space: nowrap; }
+td .when { display: block; font: 11px var(--mono); color: var(--faint); }
+
+.building { border: 1px solid var(--border); border-radius: 8px; background: var(--panel); overflow: hidden; }
+.bhead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; padding: 14px 16px; border-bottom: 1px solid var(--border); }
+.bhead .meta { font: 12px var(--mono); color: var(--muted); }
+.bhead .later { color: var(--future); }
+.tier { border-bottom: 1px solid var(--border); }
+.tier:last-of-type { border-bottom: 0; }
+.tierhead { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; padding: 8px 16px; background: var(--raised); font-size: 12px; }
+.tierhead b { font: 600 12px var(--mono); color: var(--accent); }
+.tierhead .gate { color: var(--muted); }
+.row { display: grid; grid-template-columns: 34px 1fr; gap: 10px; padding: 10px 16px; border-top: 1px dashed var(--border); }
+.tierhead + .row { border-top: 0; }
+.rownum { font: 600 12px var(--mono); color: var(--faint); padding-top: 9px; }
+.nodes { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; min-width: 0; }
+.pick { display: flex; flex-wrap: wrap; gap: 6px; align-items: stretch; padding: 6px; border: 1px solid var(--border-strong); border-radius: 8px; min-width: 0; }
+.pick .or { align-self: center; font: 600 11px var(--mono); color: var(--faint); }
+.node { display: grid; gap: 4px; align-content: start; padding: 8px 10px; border-radius: 6px; background: var(--raised); border: 1px solid var(--border); min-width: 0; max-width: 320px; }
+.node.future { border-style: dashed; background: transparent; }
+.node.omen { border-color: color-mix(in srgb, var(--omen) 55%, var(--border)); }
+.node .top { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.node .name { font-weight: 600; }
+.node .eff { color: var(--muted); font-size: 12.5px; }
+.node .cost { font: 12px var(--mono); color: var(--accent); }
+.node .was { font-size: 11.5px; color: var(--faint); border-top: 1px dashed var(--border); padding-top: 4px; }
+body:not(.hide-edits) .node.is-new { box-shadow: inset 0 0 0 1px var(--new); }
+body:not(.hide-edits) .node.is-edited { box-shadow: inset 0 0 0 1px var(--edit); }
+body.hide-edits .chg, body.hide-edits .was { display: none; }
+.note { color: var(--muted); font-size: 13px; padding: 10px 16px; border-top: 1px solid var(--border); }
+.removed { color: var(--muted); }
+.removed b { color: var(--text); }
+input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 520px) { .row { grid-template-columns: 1fr; } .rownum { padding-top: 0; } }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <h1>Ethuathia town trees</h1>
+    <p class="lede">Version 4. Gemini's three-tier, building-themed layout, merged with the earlier draft's doctrines and extra classes and races. Risk nodes now unlock Omens. M2 builds the Guild Hall and the Smithy, Tiers I–II; everything else is the shape to fill in with its milestone. Names and costs are placeholders.</p>
+  </header>
+
+  <div class="legend" aria-label="Legend">
+    <span><span class="tag t-party">Party</span> party size +1</span>
+    <span><span class="tag t-class">Class</span> trains a class</span>
+    <span><span class="tag t-race">Race</span> admits a race</span>
+    <span><span class="tag t-rank">Ranks</span> buy several times</span>
+    <span><span class="tag t-pick">Pick one</span> choose one boxed node</span>
+    <span><span class="tag t-cap">Capability</span> new option, not just a number</span>
+    <span><span class="tag t-omen">Omen</span> unlocks an Omen; turn it on and set its rank on Prepare</span>
+    <span><span class="tag t-toggle">Opt-in</span> a quirk you switch on or off on Prepare (no reward multiplier)</span>
+    <span><span class="tag t-doc">Doctrine</span> a party-wide behavior choice</span>
+    <span><span class="tag t-future">Later</span> placeholder for a future milestone</span>
+    <label><input type="checkbox" id="toggle-edits" checked> Highlight changes from Gemini's draft (<span class="tag t-new">New</span> <span class="tag t-edit">Edited</span>)</label>
+  </div>
+
+  <div class="cols">
+    <section class="card key" aria-labelledby="decided">
+      <h2 id="decided">Decided for v4</h2>
+      <ul>
+        <li><b>Risk becomes Omens.</b> Each risk node unlocks an Omen. All Omens pay through the one Omen reward multiplier (CLAUDE.md §6), so nodes carry no bonus percentages of their own.</li>
+        <li><b>Always-on content stays out of the trees.</b> Elites, mini-bosses, vaults and respawns are part of every dungeon, so no node turns them on.</li>
+        <li><b>Hardy Recruits is back</b> (+3 max HP per rank). HP is the one stat that small integer rounding doesn't swallow.</li>
+        <li><b>Field Rations and Extraction Drills now use real mechanics.</b> Rations are a starting food that applies Regenerating; Drills speed up a fleeing adventurer. Drills may need a nerf; ETH-161 checks it.</li>
+        <li><b>Guild Chronicles boosts in-run XP only.</b> Mastery still rises with it, because Mastery XP is the in-run XP each member earned plus a run-end bonus. The bonus is unaffected.</li>
+        <li><b>Doctrines are spread across buildings.</b> Future classes and races are placeholders; recruitment contracts come later with those classes.</li>
+      </ul>
+    </section>
+    <section class="card" aria-labelledby="plan">
+      <h2 id="plan">Milestone split</h2>
+      <div class="ms"><b>M2.1 · Town trees</b><span>ETH-132 Guild Hall tree and ETH-159 Smithy tree, Tiers I–II. Omen nodes show as "arrives in M2.2".</span></div>
+      <div class="ms"><b>M2.2 · Minimal Omens</b><span>The Omen system (ranks, the reward multiplier, the Prepare toggle) and the first four Omens: Stalker's Ledger, Deep Surge, Cursed Hoards, Armed Warbands.</span></div>
+      <div class="ms"><b>M2 capstone</b><span>ETH-161 economy balance pass, with Omens on and off.</span></div>
+      <p class="removed"><b>Cut from Gemini's draft:</b> Elite Hunts, Constant Respawn, Rival Guilds, Forge-Sworn Wardens, Arcane Mini-Bosses, Sealed Vaults (core content or whole systems). Barroom Wagers is now a bounty-board capability, not an Omen.</p>
+    </section>
+  </div>
+
+  <section aria-labelledby="where">
+    <h2 id="where" style="margin-bottom:10px">Where things unlock</h2>
+    <div class="summary">
+      <table>
+        <thead><tr><th>Building</th><th>Opens</th><th>Party</th><th>Classes</th><th>Races</th><th>Omens</th><th>Doctrines</th></tr></thead>
+        <tbody id="summary"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <div id="buildings" class="wrap" style="gap:22px"></div>
+</div>
+
+<script>
+// t: p party, c class, r race, k capability, rank, omen, tog opt-in, doc doctrine, f later. chg: new | edited (vs Gemini's draft), was: what it replaced.
+const OMEN = (name, eff, c, more) => Object.assign({n: 'Omen: ' + name, e: eff + ' Turn it on and pick its rank on Prepare; each rank raises the Omen reward multiplier.', c, t: ['omen'], chg: 'edited', was: 'Risk toggle with its own reward bonus'}, more || {});
+const B = [
+ { name: 'Guild Hall', cur: 'Renown', kind: 'Foundation', opens: 'From the start', ms: 'M2.1 · ETH-132',
+   also: 'Contract slots and rewards, recovery and escape, XP, return-trip aids, the Rule Clerk (M3), talent trees (M4). The roster is a flat 50 adventurers with no upgrades.',
+   tiers: [
+    { label: 'Tier I', gate: 'open from the start', rows: [
+      [ {n:'Second Berth', e:'Party size +1', c:'60', t:['p']},
+        {n:'Hardy Recruits I–V', e:'+3 max HP per rank', c:'40, ×1.5 per rank', t:['rank'], chg:'new', was:'Restored (Gemini replaced it with Field Rations)'} ],
+      [ {n:'Contract Bounty I–III', e:'+10% contract reward per rank', c:'80, ×1.5', t:['rank']},
+        {n:"Scout's Charter", e:'Trains the Outrider', c:'150', t:['c']},
+        {n:'Field Rations I–III', e:'Each adventurer starts the run with +1 field ration per rank. Eating one applies Regenerating (1 HP a turn) for 10 turns; eating another refreshes it.', c:'50, ×1.5', t:['rank'], chg:'edited', was:'Out-of-combat recovery 12 → 9 turns (the sim has no out-of-combat regen)'} ],
+      [ {pick:[
+          {n:'Contract Board', e:'Contract slot +1', c:'250', t:['k']},
+          {n:'Extraction Drills I–III', e:'+10% movement speed per rank while fleeing, so a wounded adventurer actually gets away. May need a nerf.', c:'90, ×1.5', t:['rank'], chg:'edited', was:'+8% flee chance (fleeing is an HP threshold, not a roll)'} ]},
+        {n:'Marsh Envoy', e:'Admits the Fenling', c:'200', t:['r']},
+        OMEN("Stalker's Ledger", 'Templated and out-of-depth monsters appear earlier and more often, and drop better loot.', '100 (M2.2)') ],
+    ]},
+    { label: 'Tier II', gate: 'quest: The Long Muster (reach floor 6 and walk out)', rows: [
+      [ {n:'Library Ties', e:'Trains the Lorekeeper', c:'250', t:['c']},
+        {n:"Medic's Satchel", e:'Every adventurer starts each run with a mending draught', c:'450', t:['k']},
+        OMEN('Deep Surge', 'The return-trip surge sends denser hunter patrols; pursuers carry better loot.', '500 (M2.2)') ],
+      [ {pick:[
+          {n:'Guild Chronicles I–III', e:'+10% in-run XP per rank. Class Mastery rises with it, since Mastery counts in-run XP; the run-end Mastery bonus is unchanged.', c:'250, ×1.6', t:['rank'], chg:'edited', was:'+10% in-run XP and Class Mastery XP per rank'},
+          {n:'Waymark Lanterns', e:'+2 sight and +10% speed during the return trip', c:'600', t:['k']} ]},
+        {n:'Seasoned Constitution I–III', e:'+8% status resistance per rank', c:'200, ×1.5', t:['rank']} ],
+      [ {pick:[
+          {n:'Second Contract Board', e:'Contract slot +1', c:'1,200', t:['k']},
+          {n:'Rule Clerk', e:'Rule slot +1 (works once the M3 rules editor lands)', c:'1,200', t:['k']} ]},
+        {n:"Quartermaster's Mystery Crate", e:'Start each run with one random unidentified curiosity: a blessed potion, a rare scroll, a ring… or a cursed dud', c:'500', t:['k','tog']} ],
+      [ {n:'Doctrine: Retreat threshold', e:'Leave the run when the party falls below 25% or 50% HP, or fight on', c:'later (M3)', t:['f','doc'], chg:'new'} ],
+    ]},
+    { label: 'Tier III', gate: 'later (M4+), quest to be written', rows: [
+      [ {n:'Training Grounds', e:'Opens the class talent trees (ETH-088)', c:'later', t:['f','k']},
+        {n:'Guild Trophy Room', e:'Display milestone feats for passive guild honors (ETH-108)', c:'later', t:['f','k']},
+        {n:'Guild Horn', e:'Once per run, when a member falls or nearly falls, rallies the party: clears Dazzle and Queasy, short burst of speed', c:'later', t:['f','k']} ],
+      [ {n:'Warden', e:'Trains a tank who guards allies and draws attacks', c:'later (M4)', t:['f','c'], chg:'new'} ],
+    ]},
+   ]},
+ { name: 'Smithy', cur: 'Trophies', kind: 'Foundation', opens: 'Quest: The Cold Anvil (floor 3)', ms: 'M2.1 · ETH-159',
+   also: 'Class-tailored starting kits, forge stamps, appraisal and identification, carry capacity, salvage.',
+   tiers: [
+    { label: 'Tier I', gate: 'open once the Smithy opens', rows: [
+      [ {n:'Fitted Straps I–III', e:'+2 carry per rank (haul more loot out for Trophies)', c:'25, ×1.5', t:['rank']},
+        {n:"Maker's Marks I–III", e:'+8% chance per rank to identify gear on pickup', c:'35, ×1.5', t:['rank']} ],
+      [ {pick:[
+          {n:'Artisan Implements', e:"Each class's starting main-hand item upgrades to its own Tier-1 piece (mace, dirk, focus staff, axe…)", c:'120', t:['k']},
+          {n:'Tailored Attire', e:"Each class's starting defensive piece upgrades to its own Tier-1 item (shield, boots, vestments, helm…)", c:'120', t:['k']} ]},
+        {n:"Appraiser's Eye", e:'Potion kinds known at the start of a run', c:'150', t:['k']} ],
+      [ {n:'Reinforced Wagon', e:'Party size +1', c:'300', t:['p']},
+        {n:'Ironmonger Contract', e:'Trains the Reaver', c:'200', t:['c']},
+        OMEN('Cursed Hoards', 'Dungeon gear rolls cursed more often, but finds carry stronger enchantments.', '75 (M2.2)') ],
+    ]},
+    { label: 'Tier II', gate: 'quest: Star-Iron (bring star-iron back from floor 5)', rows: [
+      [ {n:'Quarry Pact', e:'Admits the Stonekin', c:'200', t:['r']},
+        {n:'Smelting Pit I–III', e:'+15% Trophies per rank from carried items and leftover gold on exit', c:'120, ×1.6', t:['rank']},
+        OMEN('Armed Warbands', 'Tougher monsters spawn armored and carrying enchanted gear, which they drop when slain.', '450 (M2.2)') ],
+      [ {pick:[
+          {n:'Runed Implements', e:"Starting main-hand item begins at +1, using its gear type's own enchantment (damage for weapons, MP for staves and focuses)", c:'400', t:['k']},
+          {n:'Warded Attire', e:'Starting defensive piece begins with +1 enchantment', c:'400', t:['k']} ]},
+        {n:'Scroll Case', e:'The party starts each run with 1 Scroll of Identify and 1 Scroll of Uncursing', c:'350', t:['k']} ],
+      [ {pick:[
+          {n:'Forge Stamps', e:'Keen, Warding and Nimble stamps, assigned per adventurer on Prepare (classes have defaults)', c:'550', t:['k']},
+          {n:'Apprentice Trinket', e:'Every adventurer starts with a class-matched ring or amulet', c:'550', t:['k']} ]},
+        {n:"Assayer's Ledger", e:'Ring and amulet kinds known at the start', c:'500', t:['k']},
+        {n:'Field Salvage Kit', e:'When overloaded, adventurers break unwanted plain gear into weightless scrap (at-risk Trophies). Never scraps upgrades or enchanted items.', c:'350', t:['k','tog']} ],
+      [ {n:'Doctrine: Gear trust', e:'Wear anything better, or only identified gear (curse-safe)', c:'later (M3)', t:['f','doc'], chg:'new'} ],
+    ]},
+    { label: 'Tier III', gate: 'later (M5+), quest to be written', rows: [
+      [ {n:"Tinker's Workshop", e:'Trains the Tinker (traps and gadgets)', c:'later (M4)', t:['f','c']},
+        {n:'Scroll Lore', e:'Scroll kinds known at the start of a run', c:'later', t:['f','k']},
+        {n:'Reforged Echo', e:"After a safe exit, the best enchanted item carried out lends its enchantment to next run's starting kit, for one run", c:'later', t:['f','k','tog']},
+        {n:'Loadout Bench', e:'Save starting-kit presets and choose between them on Prepare', c:'later', t:['f','k']} ],
+    ]},
+   ]},
+ { name: 'Library', cur: 'Renown', kind: 'Tactics', opens: 'Quest: recover a tome from a named foe', ms: 'M3 · ETH-163',
+   also: 'Rule conditions, actions and slots; doctrines; Codex mastery; party signals.',
+   tiers: [
+    { label: 'Tier I', gate: 'open once the Library opens', rows: [
+      [ {n:'Rule Slots I–III', e:'+1 rule slot per adventurer per rank', c:'later', t:['rank']},
+        {n:'New conditions', e:'e.g. outnumbered, ally hurt, poisoned', c:'later', t:['k']},
+        {n:'New actions', e:'e.g. regroup, retreat run, use ranged', c:'later', t:['k']} ],
+      [ {n:'Warding Lore I–III', e:'−10% monsters per floor per rank (room encounters, patrols and return-trip respawns). Safer runs, but fewer kills: less XP and fewer kill Trophies.', c:'later', t:['rank'], chg:'new'},
+        {n:'Doctrine: Clear or Stairs', e:'Clear each floor, or head down once the stairs are found (ETH-071)', c:'later', t:['doc']},
+        OMEN('Cunning Packs', 'Monster groups field more casters and supports and chase for longer; more scrolls and potions drop.', 'later') ],
+      [ OMEN('Teeming Dark', 'More monsters on every floor (room encounters, patrols and return-trip respawns): more kills, more danger.', 'later', {chg:'new', was:null}) ],
+    ]},
+    { label: 'Tier II', gate: 'quest later', rows: [
+      [ {n:'Fourth Berth', e:'Party size +1 (the last one: the cap is 4)', c:'later', t:['p']},
+        {n:'Doctrine: Formation', e:'Stick together or spread out (ETH-151)', c:'later', t:['doc']},
+        OMEN('Forbidden Grimoires', 'Hexing casters join deeper floors; rare scrolls drop more often.', 'later', {was:'Risk toggle that also added shrine pacts (ETH-105 is its own system)'}) ],
+      [ {n:'Codex Mastery', e:'Codex kill tiers (10 and 50 kills) grant ~1% / ~2% accuracy, evasion and status defense against that species, and species-aware rule targets', c:'later', t:['k']},
+        {n:'Squad Signals', e:'Party-coordinated rule triggers: ally HP low, focus a marked target, retreat if a member falls', c:'later', t:['k']} ],
+    ]},
+    { label: 'Tier III', gate: 'later, quest to be written', rows: [
+      [ {n:'Hexer', e:'Trains a caster who curses and weakens foes', c:'later (M4)', t:['f','c']},
+        {n:'Hollowkin', e:'Admits a spirit-touched race: deep MP, weak body', c:'later (M4)', t:['f','r'], chg:'new'},
+        {n:'Master Compendium', e:'Advanced rule conditions and actions, more preset slots', c:'later', t:['f','k']} ],
+    ]},
+   ]},
+ { name: 'Temple', cur: 'Favor', kind: 'Foundation', opens: 'Quest: pray at an altar', ms: 'M8',
+   also: 'Deities, blessings, consecrated fountains, tithes, vows.',
+   tiers: [
+    { label: 'Tier I', gate: 'M8 placeholder', rows: [
+      [ {n:'Mender', e:'Trains a healer who can raise a fallen member (ETH-173)', c:'later', t:['f','c']},
+        {n:'Oathsworn', e:'Trains a holy tank who blesses allies and shrugs off curses', c:'later', t:['f','c'], chg:'new'},
+        {n:'Ashborn', e:'Admits a fire-touched race', c:'later', t:['f','r']} ],
+      [ {n:'Sanctified Fountains', e:'Some fountains are consecrated to your patron and grant a deity-flavored boon', c:'later', t:['f','k']},
+        {n:'Doctrine: Devotion', e:'Pray when hurt, or save prayers for emergencies', c:'later', t:['f','doc'], chg:'new'} ] ]},
+    { label: 'Tier II', gate: 'M8 placeholder, quest later', rows: [
+      [ {n:'Reliquary Tithe', e:'Diverts a share of gold and carried loot into Favor for your patron instead of Trophies', c:'later', t:['f','k','tog']},
+        OMEN('Trial of the Zealot', 'Anointed elites guard shrines and drop blessed gear and consumables.', 'later', {t:['f','omen']}) ] ]},
+    { label: 'Tier III', gate: 'M8 placeholder, quest later', rows: [
+      [ OMEN('Harsh Vows', 'Stricter taboos for every deity, with stronger in-run blessings.', 'later', {t:['f','omen']}) ] ]},
+   ]},
+ { name: 'Cartographer', cur: 'Renown', kind: 'Foundation', opens: 'Quest: reach floor 6 and return', ms: 'M8',
+   also: 'Floor types, route forks, depth intel, hidden side chambers, deeper dungeons.',
+   tiers: [
+    { label: 'Tier I', gate: 'M8 placeholder', rows: [
+      [ {n:'Wayfinder', e:'Trains a ranged tracker', c:'later', t:['f','c']},
+        {n:'Stormcaller', e:'Trains a caster whose lightning strikes several foes', c:'later', t:['f','c'], chg:'new'},
+        {n:'Tidefolk', e:'Admits a race at home on flooded floors', c:'later', t:['f','r']},
+        {n:'Doctrine: Route choice', e:'At a fork, take the safe way or the deep way', c:'later', t:['f','doc'], chg:'new'} ] ]},
+    { label: 'Tier II', gate: 'M8 placeholder, quest later', rows: [
+      [ {n:'Plumb Line', e:"On floor 2, reports whether the dungeon's hidden depth is shallow, middling or deep for its range", c:'later', t:['f','k']},
+        OMEN('Uncharted Depths', 'Each rank adds a floor to the dungeon, with denser traps and deep-band loot.', 'later', {t:['f','omen']}) ] ]},
+    { label: 'Tier III', gate: 'M8 placeholder, quest later', rows: [
+      [ {n:'The Unmapped Door', e:'A rare hidden side chamber per floor (treasury, market, old forge); rules decide whether to detour', c:'later', t:['f','k','tog']} ] ]},
+   ]},
+ { name: 'Ossuary', cur: 'Favor', kind: 'Foundation', opens: 'Background quest: bury the first fallen', ms: 'M7',
+   also: 'Heirloom slots, ghosts, epitaphs, avenging the fallen.',
+   tiers: [
+    { label: 'Tier I', gate: 'M7 placeholder', rows: [
+      [ {n:'Gravecaller', e:'Trains a caster who raises the dead to fight', c:'later', t:['f','c']},
+        {n:'Woodland race', e:'Heals by consuming the fallen, no healing potions (ETH-179)', c:'later', t:['f','r']},
+        {n:'Last Will & Testament', e:"A fallen adventurer's healing potions pass to the nearest ally, and survivors gain a 15-turn Emboldened surge", c:'later', t:['f','k']},
+        {n:'Doctrine: The fallen', e:"Recover a fallen member's gear, or press on", c:'later', t:['f','doc'], chg:'new'} ] ]},
+    { label: 'Tier II', gate: 'M7 placeholder, quest later', rows: [
+      [ {n:'Guiding Spirit', e:"Paying respects at a guildmate's grave sends their spirit ahead to reveal nearby rooms and traps (ETH-125)", c:'later', t:['f','k']},
+        {n:'Vengeance Ledger', e:"Killers of guild members are marked; slaying them pays bonus Trophies and Favor and adds 'Avenged by…' to the epitaph", c:'later', t:['f','k']},
+        OMEN('Restless Graves', 'More graves raise hostile spirits; defeating them yields rare drops.', 'later', {t:['f','omen']}) ] ]},
+    { label: 'Tier III', gate: 'M7 placeholder, quest later', rows: [
+      [ {n:'Soulbound Mark', e:'Choose which worn item becomes an adventurer\'s heirloom if they fall', c:'later', t:['f','k']},
+        OMEN('Heirloom Nemesis', "A named foe that slew a past adventurer returns wielding their heirloom; reclaim it empowered.", 'later', {t:['f','omen']}) ] ]},
+   ]},
+ { name: 'Tavern', cur: 'Renown', kind: 'Foundation', opens: 'Background quest: one adventurer survives five runs', ms: 'M7',
+   also: 'Retired veterans, mentors, bonds, pre-run brews, time-away cap.',
+   tiers: [
+    { label: 'Tier I', gate: 'M7 placeholder', rows: [
+      [ {n:'Chanter', e:'Trains a support who sings buffs for the party', c:'later', t:['f','c']},
+        {n:'Gloamfolk', e:'Admits a race that sees far in the dark; the Gloom Omen hurts them less', c:'later', t:['f','r'], chg:'new'},
+        {n:'Round on the House', e:"Pick one pre-run brew for the first few floors, with an upside and a quirk (Miner's Stout: Queasy immunity, −1 sight)", c:'later', t:['f','k','tog']} ],
+      [ {n:'Long Watch I–III', e:'Raises the time-away catch-up cap: 8h → 12h / 16h / 24h (CLAUDE.md §5.5)', c:'later', t:['f','rank']},
+        {n:'Doctrine: Loot priority', e:'Gold first, gear first or consumables first', c:'later', t:['f','doc'], chg:'new'} ] ]},
+    { label: 'Tier II', gate: 'M7 placeholder, quest later', rows: [
+      [ {n:"Mentor's Table", e:'A veteran (3+ runs) descending with a rookie (0–1 runs) gives the rookie bonus XP and a temporary lesson', c:'later', t:['f','k']},
+        {n:'Tall Tales', e:'Guild fame raises the odds of meeting lost recruits (ETH-089) and earns survivors titles with small perks (ETH-103)', c:'later', t:['f','k']},
+        OMEN("Brawler's Legend", 'Fame draws tougher wandering patrols on every floor.', 'later', {t:['f','omen']}) ] ]},
+    { label: 'Tier III', gate: 'M7 placeholder, quest later', rows: [
+      [ {n:'Comrades in Arms', e:'Adventurers who survive several runs together form a bond and gain a small perk fighting side by side', c:'later', t:['f','k']},
+        {n:'Barroom Wagers', e:'High-stakes wager bounties on the bounty board', c:'later', t:['f','k'], chg:'edited', was:'Risk toggle'} ] ]},
+   ]},
+];
+
+const TAG = { p:['Party','t-party'], c:['Class','t-class'], r:['Race','t-race'], k:['Capability','t-cap'], rank:['Ranks','t-rank'], omen:['Omen','t-omen'], tog:['Opt-in','t-toggle'], doc:['Doctrine','t-doc'], f:['Later','t-future'] };
+const CHG = { new:['New','t-new','is-new'], edited:['Edited','t-edit','is-edited'] };
+const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+
+function nodeHtml(n) {
+  const t = n.t || [];
+  const tags = t.map((k) => `<span class="tag ${TAG[k][1]}">${TAG[k][0]}</span>`).join('');
+  const chg = n.chg ? CHG[n.chg] : null;
+  const chgTag = chg ? `<span class="tag ${chg[1]} chg">${chg[0]}</span>` : '';
+  const cls = ['node', t.includes('f') ? 'future' : '', t.includes('omen') ? 'omen' : '', chg ? chg[2] : ''].filter(Boolean).join(' ');
+  const was = n.was ? `<div class="was">Was: ${esc(n.was)}</div>` : '';
+  return `<div class="${cls}"><div class="top"><span class="name">${esc(n.n)}</span>${tags}${chgTag}</div>` +
+    `<div class="eff">${esc(n.e)}</div><div class="cost">${esc(n.c)}</div>${was}</div>`;
+}
+function itemHtml(it) {
+  if (!it.pick) return nodeHtml(it);
+  return `<div class="pick" role="group" aria-label="Pick one"><span class="tag t-pick">Pick one</span>` +
+    it.pick.map(nodeHtml).join('<span class="or">or</span>') + `</div>`;
+}
+
+const out = [], sum = [];
+for (const b of B) {
+  let row = 0;
+  const tiers = b.tiers.map((t) => `<div class="tier"><div class="tierhead"><b>${esc(t.label)}</b><span class="gate">${esc(t.gate)}</span></div>` +
+    t.rows.map((r) => `<div class="row"><div class="rownum">${++row}</div><div class="nodes">${r.map(itemHtml).join('')}</div></div>`).join('') + `</div>`).join('');
+  const later = b.ms.startsWith('M2') ? '' : ' later';
+  out.push(`<section class="building" aria-label="${esc(b.name)}"><div class="bhead"><h2>${esc(b.name)}</h2>` +
+    `<span class="meta">${esc(b.cur)} · ${esc(b.kind)} tree · ${esc(b.opens)}</span><span class="meta${later}">${esc(b.ms)}</span></div>${tiers}` +
+    `<div class="note">${esc(b.also)}</div></section>`);
+  const all = b.tiers.flatMap((t) => t.rows.flat()).flatMap((it) => it.pick ? it.pick : [it]);
+  const has = (k) => all.filter((n) => (n.t || []).includes(k));
+  const nm = (n) => n.n.replace(/^(Omen|Doctrine): /, '');
+  const cls = (k) => has(k).map((n) => n.t.includes('f') ? n.n + ' (later)' : n.e.replace(/^(Trains|Admits) (the |a |an )?/, '')).join(', ') || '—';
+  const list = (k) => has(k).map(nm).join(', ') || '—';
+  sum.push(`<tr><td class="b">${esc(b.name)}<span class="when">${esc(b.ms)}</span></td><td>${esc(b.opens)}</td>` +
+    `<td>${has('p').length ? '+' + has('p').length : '—'}</td><td>${esc(cls('c'))}</td><td>${esc(cls('r'))}</td>` +
+    `<td>${esc(list('omen'))}</td><td>${esc(list('doc'))}</td></tr>`);
+}
+document.getElementById('buildings').innerHTML = out.join('');
+document.getElementById('summary').innerHTML = sum.join('');
+
+const toggle = document.getElementById('toggle-edits');
+const sync = () => document.body.classList.toggle('hide-edits', !toggle.checked);
+toggle.addEventListener('change', sync);
+sync();
+</script>
+
+</body>
+</html>

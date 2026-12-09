@@ -1,7 +1,8 @@
-﻿/**
+/**
  * Headless seed runner: steps seeded runs through `SimSession` (or `createRun` + `step` with custom rules)
  * and records per-seed metrics into `SeedResult`.
  */
+import { applyLegacyCastersIfRequested } from '../legacyCasters';
 import { masteryShares } from '../../src/meta';
 import {
   ACT_WAIT,
@@ -203,6 +204,7 @@ function meanMemberLevel(levels: readonly number[]): number {
 
 /** Runs one seed until the party settles, the cap is hit or the run stalls. */
 export function runSeed(seed: number, options: HeadlessOptions = {}): SeedResult {
+  applyLegacyCastersIfRequested();
   const cap = options.cap ?? DEFAULT_TURN_CAP;
   const config = buildHeadlessConfig(options, seed);
   const ownRules = resolveHeadlessRules(options.rules);
