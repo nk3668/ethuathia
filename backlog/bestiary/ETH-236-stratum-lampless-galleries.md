@@ -2,7 +2,7 @@
 id: ETH-236
 title: "Stratum: The Lampless Galleries - theme, families and five new monsters"
 type: content
-status: in-progress
+status: done
 priority: P1
 milestone: M5
 epic: bestiary
@@ -97,9 +97,10 @@ None. No new `RunState` field, the stratum id is unchanged, and new monsters, ab
 4. **Golem armor 4.** The page asks for it, but §8.1 puts the band at 1-2 and early parties deal little damage. Recommendation: ship armor 4 as the page says and let ETH-166 tune it; if you want a safer first number, armor 3.
 
 ### Answers (Nate, relayed 2026-12-09) and what was built
-1. Edge spawns are per monster. ETH-235's commit "monster ids as ecology keys" (cfbd2af) was cherry-picked, not rewritten. The middle stratum's ecology is now llowTags = the core family keys (delvers, constructs, tunnel_beasts, bogkin) plus the edge monster keys, 	agWeights core families 1.5 and edge monsters 0.3 (moss_tender, ashmite_swarm, bone_gnawer, lantern_cap, tuskback_boar, crypt_sentinel, cavern_brute, sablewing_swarm); everything else is cut. ETH-235's own S1 entry had not landed when this was written, so the S2 entry uses the pattern the coordinator described; compare on merge. 	uskback_boar is ETH-235's monster; its key is harmless until it exists.
+1. Edge spawns are per monster. ETH-235's commit "monster ids as ecology keys" (cfbd2af) was cherry-picked, not rewritten. The middle stratum's ecology is now llowTags = the core family keys (delvers, constructs, tunnel_beasts, bogkin) plus the edge monster keys, tagWeights core families 1.5 and edge monsters 0.3 (moss_tender, ashmite_swarm, bone_gnawer, lantern_cap, tuskback_boar, crypt_sentinel, cavern_brute, sablewing_swarm); everything else is cut. ETH-235's own S1 entry had not landed when this was written, so the S2 entry uses the pattern the coordinator described; compare on merge. tuskback_boar is ETH-235's monster; its key is harmless until it exists.
 2. stratum.middle_workings kept; STATE_VERSION unchanged (52).
 3. New status.snuffed (sight -5, refresh).
 4. Brace armor 4 as specced.
-- Rename: "Shoring-post golem" became "Shoring-post brace" (monster.shoring_post_brace) because golem is on the clean-room banned-name list in 	est/content/bestiary.test.ts. The design page is updated to match.
+- Rename: "Shoring-post golem" became "Shoring-post brace" (monster.shoring_post_brace) because golem is on the clean-room banned-name list in test/content/bestiary.test.ts. The design page is updated to match.
 - Test bounds changed: bestiary count bound 22 to 25 (expect a one-line conflict with ETH-235), the on-hit status set now includes status.bleeding, the no-corpse list gains the brace and the corpse count is 16.
+- 2026-12-09: Done. Orchestrator verified: npm run check green (2827 tests), 10-seed smoke 10/10 victories, no turn caps. Review fixes: moth text agrees with its stats; allowTags is the shared cut rule for both strata.
