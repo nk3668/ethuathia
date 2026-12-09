@@ -203,11 +203,11 @@ export const STATUS_SNUFFED = defineStatus({
   glyph: { ch: '-', color: '#6b6b73' },
 });
 
-/** From the Weeping shade's hex (ETH-237): -2 accuracy is 10 points less to hit (5% a point), a real but not crippling loss. */
+/** From the Weeping shade's hex (ETH-237): -2 accuracy is 10 points less hit chance (5 a point), a real but not crippling loss. */
 export const STATUS_FALTERING = defineStatus({
   id: 'status.faltering',
   name: 'Faltering',
-  description: 'Aim thrown off by a grieving chill: 2 less accuracy, so each blow is 10% less likely to land. Reapplying refreshes the duration.',
+  description: 'Aim thrown off by a grieving chill: 2 less accuracy, so each blow has 10 points less chance to land. Reapplying refreshes the duration.',
   hint: 'A cold that settles behind the eyes and sets every swing slightly wide.',
   tags: ['debuff'],
   bundle: { modifiers: [{ stat: 'accuracy', op: 'add', value: -2 }] },

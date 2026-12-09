@@ -2,7 +2,7 @@
 id: ETH-237
 title: "Stratum: The Buried Vigil - theme, families and five new monsters"
 type: content
-status: in-progress
+status: done
 priority: P1
 milestone: M5
 epic: bestiary
@@ -105,3 +105,4 @@ None: no new `RunState` field, stratum id unchanged, new defs and the status are
 - Built as specced. Placeholder comment in strata.ts updated. m5-foes.html needed no change (all names, bands and families match).
 - Tests: bestiary bound 18-28 became 18-33; the no-corpse list gained the five ids and the corpse count stays 19.
 - Harness: T0 identity (20 seeds, new monsters at weight 0 and the old S3 ecology restored, paired against c544f8c): all 20 state hashes identical. Smoke (10 seeds, party 1, new content on): 10/10 victories, 0 deaths, 0 turn caps, stuck runs 2 vs 3 on base. npm run check green (241 files, 2849 tests).
+- 2026-12-09: Done. Review nits fixed (faltering text says 10 points, trailing newlines). Off-story notes: the sim report has no per-monster spawn counts, so the smoke run cannot confirm all five monsters appear (a spawn-count section would help); S3 has a small pool at Danger 7 (choir, sentinel, sablewing, Cavern brute), a pacing note for ETH-166.
