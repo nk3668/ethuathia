@@ -4,7 +4,7 @@
  * and with no family in an ecology the spawn weights are what they were.
  */
 import { describe, expect, it } from 'vitest';
-import { FAMILIES, familyKey, MONSTER_KIND, MONSTERS, monsterTagProblems } from '../../src/content';
+import { FAMILIES, familyKey, MONSTER_KIND, monsterKey, MONSTERS, monsterTagProblems } from '../../src/content';
 import type { DungeonEcology } from '../../src/content';
 import { monsterWeightAt, monstersForDanger } from '../../src/sim';
 
@@ -59,5 +59,30 @@ describe('families in an ecology', () => {
         expect(monsterWeightAt(m, d, tagsOnly)).toBeCloseTo(monsterWeightAt(m, d) * mul, 10);
       }
     }
+  });
+});
+
+describe('monster ids as ecology keys (ETH-235)', () => {
+  const danger = 4;
+  const gnawer = MONSTERS.get('monster.bone_gnawer');
+
+  it('a monster key is its id without the prefix, and never equals a family key or a tag', () => {
+    expect(monsterKey('monster.bone_gnawer')).toBe('bone_gnawer');
+    const taken = new Set([...FAMILIES.all().map((f) => familyKey(f.id)), ...MONSTERS.all().flatMap((m) => m.tags)]);
+    for (const m of MONSTERS.all()) expect(taken.has(monsterKey(m.id)), m.id).toBe(false);
+  });
+
+  it('a monster key can be allowed, denied and weighted', () => {
+    expect(monstersForDanger(danger, { allowTags: ['bone_gnawer'] }).map((m) => m.id)).toEqual(['monster.bone_gnawer']);
+    expect(monstersForDanger(danger, { denyTags: ['bone_gnawer'] }).some((m) => m.id === gnawer.id)).toBe(false);
+    expect(monsterWeightAt(gnawer, danger, { tagWeights: { bone_gnawer: 0 } })).toBe(0);
+  });
+
+  it("a monster's own key replaces its family and tag weights, and other monsters keep theirs", () => {
+    const plain = monsterWeightAt(gnawer, danger);
+    const ecology: DungeonEcology = { tagWeights: { vermin: 0, beast: 5, bone_gnawer: 0.3 } };
+    expect(monsterWeightAt(gnawer, danger, ecology)).toBeCloseTo(plain * 0.3);
+    const rat = MONSTERS.get('monster.gloam_rat');
+    expect(monsterWeightAt(rat, danger, ecology)).toBe(0);
   });
 });

@@ -183,6 +183,18 @@ export const ABILITY_M_SPORE_DAZZLE = hexAbility({
   tags: ['control', 'ranged'],
   hint: 'A pale glow from the crown, then a flare that leaves spots dancing before your eyes.',
 });
+export const ABILITY_M_DROWSING_SPORES = hexAbility({
+  id: 'ability.m_drowsing_spores',
+  name: 'Drowsing spores',
+  effect: 'Puffs a drowsing cloud at the nearest adventurer in sight within 4 tiles, slowing them',
+  status: 'status.drowsy',
+  turns: 4,
+  range: 4,
+  mp: 2,
+  cooldown: 5,
+  tags: ['debuff', 'ranged'],
+  hint: 'A pale puff from the cap, then a heavy drowsy fog around your boots.',
+});
 export const ABILITY_M_TARN_BILE = boltAbility('ability.m_tarn_bile', 'Clot of tarn-bile', 5, 'A hollow splash, then sour bile through the dark.');
 export const ABILITY_M_GRAVE_CHILL = hexAbility({
   id: 'ability.m_grave_chill',

@@ -131,7 +131,7 @@ describe('what the player and AI learn', () => {
     const state = createRun({ ...CONFIG, monsters: false }, 11);
     const snap = snapshot(state).domains.floors;
     expect(Object.keys(snap.strata)).toEqual(['1']);
-    expect(snap.strata[1]?.name).toBe('The Mossy Galleries');
+    expect(snap.strata[1]?.name).toBe('The Weeping Outworks');
     expect(snap.depth).toBeNull();
     expect(JSON.stringify(snap)).not.toContain('lower_workings');
     expect(JSON.stringify(snap)).not.toContain('"from"');
@@ -142,7 +142,7 @@ describe('what the player and AI learn', () => {
     const first = step(state, []);
     const entered = first.filter((e): e is Extract<SimEvent, { type: 'stratumEntered' }> => e.type === 'stratumEntered');
     expect(entered).toHaveLength(1);
-    expect(describeEvent(entered[0] as SimEvent, () => 'x').text).toBe('The party enters The Mossy Galleries.');
+    expect(describeEvent(entered[0] as SimEvent, () => 'x').text).toBe('The party enters The Weeping Outworks.');
     expect(discoveriesOf(entered[0] as SimEvent)).toEqual([{ id: 'stratum.upper_workings', mark: 'seen' }]);
     // A later step does not repeat it.
     expect(step(state, []).some((e) => e.type === 'stratumEntered')).toBe(false);
