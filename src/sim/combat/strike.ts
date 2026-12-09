@@ -153,6 +153,10 @@ export function strike(state: RunState, actor: ActorEntity, target: ActorEntity,
   // A blow wholly absorbed by a Ward does nothing beyond the absorb (ETH-199).
   if (dealt > 0) {
     if (target.actor.hp > 0) fireTrigger(state, target, TRIGGER_STRUCK.id, emit, actor.id);
+    // A Thorned-style struck effect can drop the attacker: the wearer gets the kill (ETH-130).
+    if (actor.actor.hp <= 0 && state.entities[actor.id] !== undefined && !state.party.includes(actor.id)) {
+      killActor(state, actor, emit, { cause: target.def, killer: target });
+    }
     if (actor.actor.hp > 0) fireTrigger(state, actor, TRIGGER_HIT.id, emit, target.id);
   }
   const floor = actor.floor;
