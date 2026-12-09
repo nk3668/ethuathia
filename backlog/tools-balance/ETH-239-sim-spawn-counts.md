@@ -2,7 +2,7 @@
 id: ETH-239
 title: Per-monster spawn and kill counts in the sim report
 type: chore
-status: ready
+status: in-progress
 priority: P2
 milestone: M5
 epic: tools-balance
@@ -37,3 +37,4 @@ unique and elite item from here on needs this check. See `CLAUDE.md` §9 (balanc
 
 ## Log
 - 2026-12-09: Created from the ETH-237 review (Nate approved, to do now in Wave 4).
+- 2026-12-09: Started.

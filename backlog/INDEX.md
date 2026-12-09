@@ -238,7 +238,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-054](combat-items/ETH-054-food-buffs.md) | Food as consumables that grant short-term buffs | combat-items | M5 | P2 | idea | M |
 | [ETH-153](tools-balance/ETH-153-party-scaled-return-surge.md) | Scale the return-trip surge with party size | tools-balance | M5 | P2 | idea | M |
 | [ETH-155](combat-items/ETH-155-smarter-identify-scrolls.md) | Smarter Scroll of Identify use: better targets, optionally skip consumables | combat-items | M5 | P2 | done | S |
-| [ETH-239](tools-balance/ETH-239-sim-spawn-counts.md) | Per-monster spawn and kill counts in the sim report | tools-balance | M5 | P2 | ready | S |
+| [ETH-239](tools-balance/ETH-239-sim-spawn-counts.md) | Per-monster spawn and kill counts in the sim report | tools-balance | M5 | P2 | in-progress | S |
 | [ETH-166](tools-balance/ETH-166-foes-and-loot-balance-pass.md) | Foes and loot balance pass (M5 capstone) | tools-balance | M5 | P2 | idea | M |
 | [ETH-097](bestiary/ETH-097-sleeping-monsters-stealth.md) | Sleeping monsters and stealth | bestiary | M5 | P3 | idea | M |
 | [ETH-109](bestiary/ETH-109-ethan-rare-boss.md) | Ethan, an extremely rare and very weak boss | bestiary | M5 | P3 | idea | S |
