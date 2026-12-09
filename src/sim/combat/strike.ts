@@ -13,6 +13,7 @@ import type { TriggerKindDef } from '../stats/types';
 import { applyConditional, conditionalFor } from './conditional';
 import type { AppliedBonus } from './conditional';
 import { alertMonsterOnDamage } from './groupAi';
+import { AMBUSH_DAMAGE_MUL, makeNoise } from './sleep';
 import { killActor, reapDead } from './death';
 import { namesOf } from './overlay';
 import { distance } from './rules';
@@ -120,13 +121,17 @@ export function strike(state: RunState, actor: ActorEntity, target: ActorEntity,
   const baseAccuracy = statValue(state, actor, 'accuracy') - (options.accuracyPenalty ?? 0);
   const accuracy = accuracyBonus.parts.length === 0 ? baseAccuracy : applyConditional(baseAccuracy, accuracyBonus);
   const chance = hitChance(accuracy, statValue(state, target, 'evasion'));
-  if (!rng.chance(chance)) {
+  // A blow on a sleeper from the party always hits, for double damage (ETH-097).
+  const ambush = target.monster?.asleep === true && actor.actor.faction === 'party';
+  if (ambush) emit({ type: 'ambushStrike', actor: actor.id, actorDef: actor.def, target: target.id, targetDef: target.def, floor: target.floor, pos: { x: target.pos.x, y: target.pos.y }, ...namesOf(actor, target) });
+  if (!ambush && !rng.chance(chance)) {
     emit({ type: 'missed', actor: actor.id, actorDef: actor.def, target: target.id, targetDef: target.def, ...how, ...namesOf(actor, target) });
     return;
   }
   const damageBonus = conditionalFor(state, actor, target, 'damage', options.ability);
   const rolled = rollDamage(rng, statValue(state, actor, 'damage') + (options.damageBonus ?? 0) + damageBonus.add);
-  const raw = afterArmor(damageBonus.mul === 1 ? rolled : Math.max(1, Math.round(rolled * damageBonus.mul)), statValue(state, target, 'armor'));
+  const mul = damageBonus.mul * (ambush ? AMBUSH_DAMAGE_MUL : 1);
+  const raw = afterArmor(mul === 1 ? rolled : Math.max(1, Math.round(rolled * mul)), statValue(state, target, 'armor'));
   const bonuses = [
     ...bonusEntries(damageBonus.parts, 'damage', rolled),
     ...bonusEntries(accuracyBonus.parts, 'accuracy', baseAccuracy + accuracyBonus.add),
@@ -149,7 +154,8 @@ export function strike(state: RunState, actor: ActorEntity, target: ActorEntity,
     ...(bonuses.length === 0 ? {} : { bonuses }),
     ...namesOf(actor, target),
   });
-  alertMonsterOnDamage(state, target, actor);
+  alertMonsterOnDamage(state, target, actor, emit);
+  makeNoise(state, target.floor, target.pos, emit, actor);
   // A blow wholly absorbed by a Ward does nothing beyond the absorb (ETH-199).
   if (dealt > 0) {
     if (target.actor.hp > 0) fireTrigger(state, target, TRIGGER_STRUCK.id, emit, actor.id);

@@ -69,7 +69,7 @@ export const DROP_TURNS = 20;
  * back off after getting stuck; below `BASELINE_FLEE_PERCENT`% HP with a threat in sight, flee (and keep
  * fleeing until HP is back to `FLEE_RELEASE_PERCENT`% or no threat has been seen for `FLEE_CALM_TURNS`,
  * ETH-148) if there is an escape route (`act.flee` can't be done otherwise, so a cornered adventurer
- * fights on); attack an adjacent enemy (combat, ETH-060); rush a caster in sight that has you in
+ * fights on); attack an adjacent enemy (combat, ETH-060); strike first at a sleeper a contract or bounty wants dead (ETH-097); rush a caster in sight that has you in
  * bolt range (ETH-040); hurt with no threat in sight, eat a ration (ETH-187); once the party has turned back, climb
  * out with it (waiting at the stairs up for the others); walk back to the party's lead when more
  * than `PARTY_LEASH` tiles from it (ETH-145); once every contract is complete, turn
@@ -105,6 +105,8 @@ export const BASELINE_RULES: readonly Rule[] = [
   { condition: { id: 'cond.enemy_adjacent' }, action: { id: 'act.attack_adjacent' }, enabled: true },
   // Ranged weapons (ETH-208): shoot a foe in the line of fire; null with no ranged weapon in hand.
   { condition: { id: 'cond.enemy_visible' }, action: { id: 'act.shoot' }, enabled: true },
+  // Sleeping monsters (ETH-097): walk up to a sleeper that a contract or bounty wants dead and strike it first. Null for any other sleeper.
+  { condition: { id: 'cond.sleeper_target' }, action: { id: 'act.ambush' }, enabled: true },
   // Combat roles (ETH-040): rush a caster that can bolt you rather than stand under fire.
   { condition: { id: 'cond.in_bolt_range' }, action: { id: 'act.rush_caster' }, enabled: true },
   // Ground zones (ETH-209): when hurt, step into a nearby helpful zone before seeking corpses or rations.

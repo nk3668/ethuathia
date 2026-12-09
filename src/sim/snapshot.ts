@@ -62,6 +62,8 @@ export interface ActorView {
   maxMp?: number;
   /** A templated monster's map color (`glyphTint`, ETH-117), drawn instead of its def's. */
   tint?: string;
+  /** True while a monster sleeps (ETH-097): the map draws it as a `z`. Left out when awake. */
+  asleep?: true;
   /** Active timed statuses on this actor, omitted when none (ETH-199). */
   statuses?: StatusView[];
 }
@@ -203,6 +205,7 @@ function floorView(state: RunState, floorId: FloorId): FloorView {
       maxHp: statValue(state, e, 'hp'),
       ...(maxMp > 0 ? { mp: e.actor.mp, maxMp } : {}),
       ...(tint === undefined ? {} : { tint }),
+      ...(e.monster?.asleep === true ? { asleep: true as const } : {}),
       ...(statuses.length === 0 ? {} : { statuses }),
     });
   }

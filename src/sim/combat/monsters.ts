@@ -20,6 +20,7 @@ import { fillVitals, newStatsPart } from '../stats/getStat';
 import { populateEncounters } from './encounters';
 import { withGroupAiRules } from './groupAi';
 import type { MonsterAlert, MonsterPatrol } from './groupAi';
+import { sleepRule } from './wake';
 import { computeOodDanger, computeTemplateChance } from './ood';
 import { overlayProblems, rollTemplates, spawnHp, spawnMp } from './overlay';
 import type { MonsterOverlay } from './overlay';
@@ -40,6 +41,8 @@ export interface MonsterPart {
   alert?: MonsterAlert;
   /** Corridor patrol waypoint loop and next target index (ETH-135). */
   patrol?: MonsterPatrol;
+  /** True while it sleeps (ETH-097): it takes no action until something wakes it (`sleep.ts`). Never set once it has woken. */
+  asleep?: true;
 }
 
 /** Optional OOD, group, room-tether, alert, and patrol state attached when creating or spawning a monster. */
@@ -49,6 +52,7 @@ export interface NewMonsterOptions {
   homeRoom?: Rect;
   alert?: MonsterAlert;
   patrol?: MonsterPatrol;
+  asleep?: true;
 }
 
 /**
@@ -62,11 +66,12 @@ export function monsterAiRules(def: MonsterDef, monster: MonsterPart): Rule[] {
     hasPatrol: monster.patrol !== undefined,
     hasGroup: monster.groupId !== undefined,
   });
-  return rules.map((r) => ({
+  const own = rules.map((r) => ({
     condition: r.condition.params === undefined ? { id: r.condition.id } : { id: r.condition.id, params: r.condition.params },
     action: r.action.params === undefined ? { id: r.action.id } : { id: r.action.id, params: r.action.params },
     enabled: true,
   }));
+  return monster.asleep === true ? [sleepRule(), ...own] : own;
 }
 /**
  * A new monster of `def` at `pos`, ready for `addEntity` or a floor plan's `spawns`: full HP, the
@@ -89,6 +94,7 @@ export function newMonster(
   if (options?.homeRoom !== undefined) monster.homeRoom = clonePlain(options.homeRoom);
   if (options?.alert !== undefined) monster.alert = clonePlain(options.alert);
   if (options?.patrol !== undefined) monster.patrol = clonePlain(options.patrol);
+  if (options?.asleep === true) monster.asleep = true;
 
 
   return {

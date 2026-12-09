@@ -109,6 +109,7 @@ describe('derived stats', () => {
       statusResist: 28,
       disarm: 50,
       flee: 70,
+      stealth: 30,
       forceDoor: 48,
       healingReceived: 0,
     });

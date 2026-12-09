@@ -92,6 +92,12 @@ export default defineCodexRenderer({
         hint: 'Small folk and swarms can share a tile with others of their sort; everyone else needs a tile of their own.',
         minKills: tiers.stats,
       },
+      {
+        label: 'Sleeps',
+        value: def.handPlaced === true || def.restless === true ? 'Never' : 'Sometimes',
+        hint: 'Some groups of its kind are found asleep. A sleeper wakes when someone passes too close (less likely with Finesse and Light-footed), when a fight breaks out nearby, or when it is hurt. A blow on a sleeper always hits for double damage.',
+        minKills: tiers.basics,
+      },
       { label: 'Behavior', value: behaviorText(def), hint: 'The rules it follows each turn.', minKills: tiers.stats },
       {
         label: 'Variants met',

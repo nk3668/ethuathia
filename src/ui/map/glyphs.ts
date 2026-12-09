@@ -50,14 +50,20 @@ export function featureGlyphId(feature: FeatureView): string {
 export function actorGlyphId(actor: ActorView, partySlot: number | null): string {
   if (partySlot !== null) return partyGlyphId(partySlot);
   // A templated monster (ETH-117) is drawn in its template's tint: `monster.gloam_rat@#a6e22e`.
-  return actor.tint === undefined ? actor.def : `${actor.def}${TINT_MARK}${actor.tint}`;
+  const base = actor.tint === undefined ? actor.def : `${actor.def}${TINT_MARK}${actor.tint}`;
+  // A sleeping monster (ETH-097) is drawn as a `z` in its own color.
+  return actor.asleep === true ? `${base}${ASLEEP_MARK}` : base;
 }
+
+/** Ends the glyph id of a sleeping monster (`monster.gloam_rat:asleep`). */
+const ASLEEP_MARK = ':asleep';
 
 /** Separates a glyph id from a tint color (`monster.gloam_rat@#a6e22e`). */
 const TINT_MARK = '@';
 
 /** How a glyph id is drawn. Never fails: ids with no look of their own get a fallback. */
 export function glyphStyle(id: string): GlyphStyle {
+  if (id.endsWith(ASLEEP_MARK)) return { ...glyphStyle(id.slice(0, -ASLEEP_MARK.length)), ch: 'z' };
   const at = id.indexOf(TINT_MARK);
   if (at > 0) {
     const tint = id.slice(at + 1);

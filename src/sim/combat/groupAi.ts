@@ -21,7 +21,9 @@ import { buildGoalMap, floorPathGrid, OPEN_DOOR_COST, UNREACHABLE } from '../goa
 import type { PathGrid } from '../goalMap';
 import { Terrain } from '../state';
 import type { ActorEntity, FloorId, RunState } from '../state';
+import type { Emit } from '../events';
 import { distance, isHostile, pathGridFor, visibleEnemies, WANDER_LEG } from './rules';
+import { wakeUp } from './wake';
 
 /** Turns an alerted monster remembers and pursues a threat after losing sight. */
 export const PURSUIT_MEMORY_TURNS = 8;
@@ -282,9 +284,14 @@ export function broadcastAlert(state: RunState, source: ActorEntity, targetPos: 
  * - No visible hostile: clears `alert` when expired or already standing at `alert.pos`.
  * - Patrol: advances `patrol.next` when within Chebyshev 1 of the current waypoint.
  */
-export function updateMonsterTurnState(state: RunState, actor: ActorEntity): void {
+export function updateMonsterTurnState(state: RunState, actor: ActorEntity, whileAsleep?: (sleeper: ActorEntity) => void): void {
   const m = actor.monster;
   if (m === undefined || actor.actor.hp <= 0) return;
+  // A sleeper only listens for someone near enough to wake it (`sleepTurn`, ETH-097): it sees and alerts nobody.
+  if (m.asleep === true) {
+    whileAsleep?.(actor);
+    if (actor.monster?.asleep === true) return;
+  }
 
   const seen = visibleEnemies(state, actor);
   if (seen.length > 0) {
@@ -312,8 +319,9 @@ export function updateMonsterTurnState(state: RunState, actor: ActorEntity): voi
  * Immediately alerts a hit monster (if it survived) and all living same-floor packmates sharing
  * `groupId` with the hostile attacker's position.
  */
-export function alertMonsterOnDamage(state: RunState, victim: ActorEntity, attacker: ActorEntity): void {
+export function alertMonsterOnDamage(state: RunState, victim: ActorEntity, attacker: ActorEntity, emit?: Emit): void {
   if (victim.monster === undefined || !isHostile(attacker, victim)) return;
+  wakeUp(state, victim, 'damage', emit, attacker);
   broadcastAlert(state, victim, attacker.pos);
 }
 

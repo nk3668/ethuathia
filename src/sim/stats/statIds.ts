@@ -45,6 +45,8 @@ export const STAT_IDS = [
   'disarm',
   /** Chance to break away from an adjacent enemy when fleeing (Finesse). */
   'flee',
+  /** Chance to slip past a sleeping monster unheard (Finesse). Read by sleep wake checks (ETH-097). */
+  'stealth',
   /** Chance to force a stuck or locked door (Brawn). Read once such doors exist. */
   'forceDoor',
   /** Extra HP restored from each heal received. */
@@ -52,7 +54,7 @@ export const STAT_IDS = [
 ] as const;
 
 /** The skill stats (ETH-081): percent chances derived from attributes, shown apart from the core stats. */
-export const SKILL_STAT_IDS = ['identify', 'trapSpot', 'statusResist', 'disarm', 'flee', 'forceDoor'] as const satisfies readonly StatId[];
+export const SKILL_STAT_IDS = ['identify', 'trapSpot', 'statusResist', 'disarm', 'flee', 'stealth', 'forceDoor'] as const satisfies readonly StatId[];
 
 /** The highest a skill chance can be: some risk always remains. Status resistance caps lower. */
 export const SKILL_CAP = 95;
@@ -152,6 +154,15 @@ export const STAT_INFO: Readonly<Record<StatId, StatInfo>> = {
     description:
       'Chance to break away when fleeing from an enemy next to you. A failed attempt loses the turn. Fleeing from enemies further off always works. Rises with Finesse.',
     base: 40,
+    min: 0,
+    max: SKILL_CAP,
+    percent: true,
+  },
+  stealth: {
+    label: 'Stealth',
+    description:
+      'Cuts the chance that a sleeping monster wakes as you pass: each point of stealth takes that percent off every wake roll (the noise of a fight is too loud to hide). Rises with Finesse.',
+    base: 0,
     min: 0,
     max: SKILL_CAP,
     percent: true,

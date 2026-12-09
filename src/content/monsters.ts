@@ -224,6 +224,11 @@ export interface MonsterDef extends Def {
   /** What its death line says after "dies" (", still apologizing"), for a unique with its own last words. */
   readonly deathNote?: string;
   /**
+   * True for a creature that is never found asleep (ETH-097): constructs, things that never rest.
+   * Uniques and other `handPlaced` defs never sleep either, so they need not set it.
+   */
+  readonly restless?: boolean;
+  /**
    * Kill counts at which the Codex reveals this monster's basics, full stats and lore (ETH-144).
    * Strictly increasing. Absent means `MONSTER_KILL_TIERS`. Set it on monsters that can't
    * realistically reach 50 kills: uniques and bosses, very rare spawns, out-of-depth monsters.
@@ -398,6 +403,7 @@ export const MONSTER_KIND: ContentKind<MonsterDef> = {
         .optional(),
       sighting: z.string().min(1).optional(),
       deathNote: z.string().min(1).optional(),
+      restless: z.boolean().optional(),
       codexTiers: z.strictObject({ basics: positiveInt, stats: positiveInt, lore: positiveInt }).optional(),
       leavesCorpse: z.boolean().optional(),
     })
