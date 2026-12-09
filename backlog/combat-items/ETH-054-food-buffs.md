@@ -2,7 +2,7 @@
 id: ETH-054
 title: Food as consumables that grant short-term buffs
 type: feature
-status: in-progress
+status: done
 priority: P2
 milestone: M5
 epic: combat-items
@@ -19,12 +19,12 @@ Food items found in the dungeon (or bought in town) that grant a short-term buff
 Adds a small, readable consumable layer without the chore of managing hunger. See `CLAUDE.md` §5.3 (Inventory) and §6 (Omens: Ravenous).
 
 ## Acceptance criteria
-- [ ] Food defs in `src/content/` with a buff (a bundle of modifiers) and a duration in turns, validated at load time
-- [ ] Eating applies a timed status, shown on the party card with a tooltip and remaining turns; eating logs a message
-- [ ] Adventurers never take a penalty for not eating
-- [ ] Food buffs of different effect types stack. Eating food with an effect type the adventurer already has refreshes that buff (the time renewed to the longer of the two, and the stronger value kept) instead of stacking it. The tooltip says this
-- [ ] A rule action `eat best food` and a baseline behavior (eat before a known fight, e.g. a mini-boss or a unique in sight)
-- [ ] Codex entries for each food
+- [x] Food defs in `src/content/` with a buff (a bundle of modifiers) and a duration in turns, validated at load time
+- [x] Eating applies a timed status, shown on the party card with a tooltip and remaining turns; eating logs a message
+- [x] Adventurers never take a penalty for not eating
+- [x] Food buffs of different effect types stack. Eating food with an effect type the adventurer already has refreshes that buff (the time renewed to the longer of the two, and the stronger value kept) instead of stacking it. The tooltip says this
+- [x] A rule action `eat best food` and a baseline behavior (eat before a known fight, e.g. a mini-boss or a unique in sight)
+- [x] Codex entries for each food
 
 ## Notes
 - Buffs use the existing modifier and trigger bundles (`docs/ARCHITECTURE.md` §2.2), the same as other statuses.
@@ -101,3 +101,5 @@ Numbers are tunables for the M5 balance capstone (ETH-166).
 - The "already running" filter applies only to the `buff` tag, so the existing heal-tag logic (rations, `isWounded`) is unchanged.
 
 - 2026-12-09: Built. npm run check green (2850 tests; soak, workerHost and runSummary rerun alone after load timeouts). T0 (20 seeds, food loot out of play, vs m5-wave-4): every metric identical, but all 20 state hashes differ because the baseline gained a rule and the saved intent holds the rule index. Smoke (10 seeds, food on): win rate 100% to 80%, 2 poison deaths (0 before); the new food dilutes the loot table (fewer potions), for ETH-166 to tune. Status stays in-progress until review.
+- 2026-12-09: Review fixes: the tough-foe test is relative to the floor (peak danger at least TOUGH_FOE_DANGER_MARGIN = 2 above the floor's Danger); Healer double-eat test added. T0 proof: with food loot at minDepth 99 and the pre-fight rule not spliced in, 20 of 20 seeds end with identical state hashes vs m5-wave-4, so the earlier hash diffs came only from the added baseline rule (the saved intent holds the rule index). Smoke split (10 seeds, vs base 100% win, 0 deaths, 226.2 kills): food loot on and rule off 90% win, 1 death, 199.0 kills; both on 90% win, 1 death, 218.4 kills. The drop comes from the loot shift, not the eating rule; tuning is ETH-166. Done.
+- 2026-12-09: Off-story ideas for follow-ups: an XP-bonus food type (needs a new modifier source), Library habits or tactics for food and player access to the tough-foe condition, buying food in town or from merchants, a Ravenous hook at the food use path, an explicit boss flag for mini-bosses and uniques (ETH-041/052).
