@@ -97,7 +97,7 @@ Numbers are tunables for the M5 balance capstone (ETH-166).
 
 ## Phase 2 notes
 - Built five effect types (the four above plus Light-footed, +2 evasion, via `saffron flatbread`). Six new foods: peppered jerky, marrow pie, bitterroot chew, saffron flatbread, honey cake, hunter's feast.
-- `act.eat_best_food` and `cond.tough_foe_sighted` are registered through the items domain (`src/sim/items/foodRules.ts`); pure helpers are in `foodState.ts`. `TOUGH_FOE_DANGER` is 6 (the foe's peak danger).
+- `act.eat_best_food` and `cond.tough_foe_sighted` are registered through the items domain (`src/sim/items/foodRules.ts`); pure helpers are in `foodState.ts`. The toughness test is relative to the floor (review fix): the foe's peak danger at least `TOUGH_FOE_DANGER_MARGIN` (2) above the floor's Danger.
 - The "already running" filter applies only to the `buff` tag, so the existing heal-tag logic (rations, `isWounded`) is unchanged.
 
 - 2026-12-09: Built. npm run check green (2850 tests; soak, workerHost and runSummary rerun alone after load timeouts). T0 (20 seeds, food loot out of play, vs m5-wave-4): every metric identical, but all 20 state hashes differ because the baseline gained a rule and the saved intent holds the rule index. Smoke (10 seeds, food on): win rate 100% to 80%, 2 poison deaths (0 before); the new food dilutes the loot table (fewer potions), for ETH-166 to tune. Status stays in-progress until review.

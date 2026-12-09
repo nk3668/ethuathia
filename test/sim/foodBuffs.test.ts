@@ -22,6 +22,8 @@ import { addToInventory, applyStatus, checkGame, checkInvariants, createRun, get
 import type { ActorEntity, AiActor, RunState, SimEvent, SimEventBody } from '../../src/sim';
 import { lootTable } from '../../src/sim/items/loot';
 import { foodAddsNothing } from '../../src/sim/items/foodState';
+import { toughReason } from '../../src/sim/items/foodRules';
+import { sourcesByTag } from '../../src/sim/ai/abilities';
 import { STATS_LOG_TEXT } from '../../src/ui/shell/logText/stats';
 
 const FOODS: ItemDef[] = [ITEM_PEPPERED_JERKY, ITEM_MARROW_PIE, ITEM_BITTERROOT_CHEW, ITEM_SAFFRON_FLATBREAD, ITEM_HONEY_CAKE, ITEM_HUNTERS_FEAST];
@@ -185,6 +187,35 @@ describe('eating before a tough fight', () => {
     addToInventory(hero, { def: ITEM_FIELD_RATION.id, qty: 1 });
     expect(fired(step(state, []), hero)[0]?.action).not.toBe('act.eat_best_food');
     expect(count(hero, ITEM_FIELD_RATION.id)).toBe(1);
+  });
+
+  it('judges toughness against the floor: the same foe is routine on a deeper floor', () => {
+    const { state, hero } = hall();
+    const foe = placeFoe(state, 16);
+    expect(toughReason(state, hero, foe)).toMatch(/Danger 1/);
+    // The pickman peaks at Danger 6; on a floor of Danger 5 it is under the margin.
+    getFloor(state, 'd1').depth = 5;
+    expect(toughReason(state, hero, foe)).toBeNull();
+    addToInventory(hero, { def: ITEM_PEPPERED_JERKY.id, qty: 1 });
+    expect(fired(step(state, []), hero)[0]?.action).not.toBe('act.eat_best_food');
+    expect(count(hero, ITEM_PEPPERED_JERKY.id)).toBe(1);
+  });
+
+  it('any tag-based buff use (a Healer buffing first) skips a meal whose buff is already running', () => {
+    const { state, hero } = hall();
+    const ctx = { state, actor: hero };
+    addToInventory(hero, { def: ITEM_PEPPERED_JERKY.id, qty: 1 });
+    const meals = () => sourcesByTag(ctx, 'buff', undefined, (_i, d) => d.category === 'food').length;
+    expect(meals()).toBe(1);
+    applyStatus(state, hero, 'status.hearty', 40, (): void => undefined);
+    expect(meals()).toBe(0);
+    const running = status(hero, 'status.hearty');
+    if (running === undefined) throw new Error('not Hearty');
+    running.remaining = 3;
+    expect(meals()).toBe(1);
+    // Without a filter too: the resolver never offers the redundant meal.
+    running.remaining = 40;
+    expect(sourcesByTag(ctx, 'buff').filter((s) => s.kind === 'item')).toHaveLength(0);
   });
 });
 

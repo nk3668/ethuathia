@@ -9,6 +9,8 @@ import { nameOf } from '../ai/navigate';
 import { defineCondition, defineRuleAction, noParams } from '../ai/types';
 import type { ConditionDef, Resolved, Rule, RuleActionDef } from '../ai/types';
 import { distance } from '../combat/rules';
+import { getFloor } from '../entities';
+import { floorDanger } from '../floors/dungeon';
 import { templatesOf } from '../combat/overlay';
 import { visibleThreats } from '../combat/threat';
 import { statValue } from '../stats/getStat';
@@ -16,14 +18,16 @@ import type { ActorEntity, Entity, RunState } from '../state';
 import { foodWorth } from './foodState';
 import { itemName } from './name';
 
-/** A foe whose danger peaks at or above this counts as tough (tunable, ETH-166). */
-export const TOUGH_FOE_DANGER = 6;
+/** A foe whose peak danger is at least this far above the current floor's Danger counts as tough (tunable, ETH-166). */
+export const TOUGH_FOE_DANGER_MARGIN = 2;
 
-/** Why `foe` is a known tough fight, or `null`: strong for its depth, templated (an elite or a nemesis), hand-placed (a unique), or far beefier than the eater. */
+/** Why `foe` is a known tough fight, or `null`: well above the floor's Danger (by TOUGH_FOE_DANGER_MARGIN), templated (an elite or a nemesis), hand-placed (a unique), or far beefier than the eater. */
 export function toughReason(state: RunState, actor: ActorEntity, foe: Entity): string | null {
   if (foe.actor === undefined) return null;
   const def = MONSTERS.has(foe.def) ? MONSTERS.get(foe.def) : undefined;
-  if (def !== undefined && (def.danger.peak ?? def.danger.max) >= TOUGH_FOE_DANGER) return `danger ${def.danger.peak ?? def.danger.max}`;
+  const here = floorDanger(state, getFloor(state, actor.floor).depth);
+  const peak = def === undefined ? 0 : (def.danger.peak ?? def.danger.max);
+  if (def !== undefined && peak >= here + TOUGH_FOE_DANGER_MARGIN) return `danger ${peak} on a floor of Danger ${here}`;
   if (templatesOf(foe).length > 0) return 'a marked foe';
   if (def?.handPlaced === true) return 'a named foe';
   const theirs = statValue(state, foe as ActorEntity, 'hp');
@@ -36,7 +40,7 @@ export const COND_TOUGH_FOE_SIGHTED = defineCondition({
   id: 'cond.tough_foe_sighted',
   name: 'Tough foe in sight',
   description:
-    'True while a threatening foe that is strong for its depth, marked as an elite or a named foe, or far tougher than the adventurer is in sight, and none is next to them yet: time to eat before the fight.',
+    'True while a threatening foe that is well above this floor’s Danger, marked as an elite or a named foe, or far tougher than the adventurer is in sight, and none is next to them yet: time to eat before the fight.',
   parse: noParams,
   evaluate({ state, actor }) {
     const threats = visibleThreats(state, actor);
