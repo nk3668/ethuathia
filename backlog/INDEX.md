@@ -229,7 +229,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-229](dungeon-gen/ETH-229-dungeon-strata.md) | Dungeon strata - themed bands of 3-4 floors, each ending in a mini-boss floor | dungeon-gen | M5 | P1 | done | M |
 | [ETH-041](bestiary/ETH-041-named-uniques.md) | Named uniques and bosses | bestiary | M5 | P1 | idea | M |
 | [ETH-042](bestiary/ETH-042-monster-families-floor-themes.md) | Monster families and the new monster actions (foundation for the stratum rosters) | bestiary | M5 | P1 | done | M |
-| [ETH-235](bestiary/ETH-235-stratum-weeping-outworks.md) | Stratum: The Weeping Outworks - theme, families and three new monsters | bestiary | M5 | P1 | idea | M |
+| [ETH-235](bestiary/ETH-235-stratum-weeping-outworks.md) | Stratum: The Weeping Outworks - theme, families and three new monsters | bestiary | M5 | P1 | in-progress | M |
 | [ETH-236](bestiary/ETH-236-stratum-lampless-galleries.md) | Stratum: The Lampless Galleries - theme, families and five new monsters | bestiary | M5 | P1 | idea | M |
 | [ETH-237](bestiary/ETH-237-stratum-buried-vigil.md) | Stratum: The Buried Vigil - theme, families and five new monsters | bestiary | M5 | P1 | idea | M |
 | [ETH-045](combat-items/ETH-045-affixes-artifacts.md) | Light affixes and named artifacts | combat-items | M5 | P1 | done | M |
