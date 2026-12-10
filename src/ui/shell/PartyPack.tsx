@@ -1,12 +1,16 @@
 import { EQUIP_SLOT_INFO, gearSlots, isTwoHanded, ITEM_CATEGORY_INFO, ITEMS, THROW_RANGE, weaponRange } from '../../content';
-import type { ActionRequest, EntityId, InventoryView, WornView } from '../../sim';
+import type { ActionRequest, Command, EntityId, InventoryView, ItemView, WornView } from '../../sim';
 import { Explain } from '../codex/Explain';
-import { triggerShoot, triggerThrow } from '../input/actions';
+import { sendThrowOrder, triggerShoot, triggerThrow, triggerThrowOrder } from '../input/actions';
+import { enemyInThrowSight } from '../input/targetSight';
 import { keyHint } from '../input/keymap';
 import { runKeyAction } from '../input/useKeymap';
 import { Button, Tooltip } from '../kit';
 import { useSimStore } from '../stores/simStore';
+import { GiveControls, QueuedGives } from './GiveControls';
+import { StashPackButtons, StashSection } from './StashControls';
 import styles from './PartyColumn.module.css';
+import { wasted } from './packHints';
 
 /** True if the item def `def` can be worn (ETH-043). */
 function wearable(def: string): boolean {
@@ -16,6 +20,38 @@ function wearable(def: string): boolean {
 /** Sends `action` as the possessed adventurer's next move (ETH-066). */
 function act(action: ActionRequest): void {
   runKeyAction({ type: 'act', action });
+}
+
+/** Sends a gear order for `actor` (ETH-215): carried out as their next action, without possessing them. */
+function orderGear(actor: EntityId, fields: Record<string, unknown>): void {
+  useSimStore.getState().send({ type: 'orderGear', actor, ...fields } as unknown as Command);
+}
+
+/** "Keep for the run" and "Let the AI decide" for an item the player placed (ETH-215); `where` names the worn slot or the pack index. */
+function ChosenControls({ id, chosen, name, where }: { id: EntityId; chosen: 'keep' | 'free'; name: string; where: { slot: string } | { index: number } }) {
+  const keep = chosen === 'keep';
+  return (
+    <span className={styles.packActions}>
+      <span className={styles.packSlot}>(your pick)</span>
+      <Tooltip
+        content={
+          keep
+            ? `On: the AI never changes your choice about ${name} for the rest of the run. Off: the AI may change it once something strictly better turns up.`
+            : `Off: the AI may change your choice about ${name} once something strictly better turns up. On: it never does, for the rest of the run.`
+        }
+      >
+        <label className={styles.packKeep}>
+          <input type="checkbox" checked={keep} onChange={() => orderGear(id, { order: 'keep', keep: !keep, ...where })} />
+          Keep for the run
+        </label>
+      </Tooltip>
+      <PackAction
+        label="Let the AI decide"
+        hint={`Forget your choice about ${name}: the AI treats it like any other gear again.`}
+        onClick={() => orderGear(id, { order: 'release', ...where })}
+      />
+    </span>
+  );
 }
 
 /** Joins an item's state note (ETH-044) and weapon scaling note (ETH-082) for `Explain`. */
@@ -63,6 +99,12 @@ function handsTag(def: string): string {
   return parts.length === 0 ? '' : ` (${parts.join(', ')})`;
 }
 
+/** The ETH-208 Range-pick and ETH-035 training notes, and the fight warning, for an order's tooltip (ETH-215). */
+function orderNotes(item: ItemView, enemyNear: boolean): string {
+  const parts = [item.pickNote, item.training, enemyNear ? 'An enemy is in sight: this spends a turn in a fight.' : undefined].filter((p): p is string => p !== undefined && p !== '');
+  return parts.length === 0 ? '' : ` ${parts.join(' ')}`;
+}
+
 /**
  * What an Equip button says and does for the pack item `def` at `index` (ETH-208): a two-hander
  * replaces a worn shield (or is refused over a cursed one), and a shield is refused while a
@@ -74,9 +116,13 @@ function equipAction(
   index: number,
   pack: InventoryView,
   twoHander: WornView | undefined,
+  order?: { id: EntityId; who: string; item: ItemView; enemyNear: boolean },
 ): { hint: string; disabledReason?: string; onClick(): void } {
-  const base = `Put on ${name}; whatever was worn there goes into the pack. Spends the turn.`;
-  const onClick = () => act({ id: 'equip', index });
+  const base =
+    order === undefined
+      ? `Put on ${name}; whatever was worn there goes into the pack. Spends the turn.`
+      : `Order ${order.who} to put on ${name} on their next turn; whatever was worn there goes into the pack, and the AI keeps your choice. Spends their turn.${orderNotes(order.item, order.enemyNear)}`;
+  const onClick = () => (order === undefined ? act({ id: 'equip', index }) : orderGear(order.id, { order: 'equip', index }));
   const item = ITEMS.get(def);
   const shield = pack.equipped.find((w) => w.slot === 'offHand');
   if (isTwoHanded(item) && shield !== undefined) {
@@ -92,15 +138,22 @@ function equipAction(
 /**
  * The selected member's pack (ETH-061): weight carried against the Carry stat, the party's gold,
  * then one line per stack with an `Explain` tooltip. The selector returns one string, so the list
- * only re-renders when the pack or the gold changes. While the member is possessed (ETH-066),
+ * only re-renders when the pack or the gold changes. Gear gets Equip and Take off for every member: possessed (ETH-066), they spend the turn; otherwise they send a gear order the adventurer carries out next (ETH-215). While possessed,
  * gear gets Equip and Take off buttons and usable items a Use button, each spending its turn.
  */
 export function Pack({ id, possessed }: { id: EntityId; possessed: boolean }) {
+  const enemyNear = useSimStore((s) => s.snapshot?.floor.actors.some((a) => a.faction !== 'party' && a.hp > 0 && a.asleep !== true) ?? false);
+  const who = useSimStore((s) => s.snapshot?.party.find((m) => m.id === id)?.name ?? 'them');
   const key = useSimStore((s) => {
     const items = s.snapshot?.domains.items;
     const pack = items?.members[id];
     return pack === undefined ? '' : JSON.stringify({ gold: items?.gold ?? 0, ...pack });
   });
+  const full = useSimStore((s) => {
+    const m = s.snapshot?.party.find((p) => p.id === id);
+    return m !== undefined && m.hp >= m.maxHp;
+  });
+  const sees = useSimStore((s) => s.snapshot !== null && enemyInThrowSight(s.snapshot, id));
   const rangeBonus = useSimStore((s) => s.snapshot?.domains.stats.members[id]?.stats.range?.value ?? 0);
   if (key === '') return null;
   const pack = JSON.parse(key) as InventoryView & { gold: number };
@@ -124,6 +177,13 @@ export function Pack({ id, possessed }: { id: EntityId; possessed: boolean }) {
           </span>
         </Tooltip>
       </p>
+      {pack.order !== undefined && (
+        <p className={styles.packRow}>
+          <span>Ordered: {pack.order}</span>
+          <PackAction label="Cancel" hint={`Cancel the order to ${pack.order}.`} onClick={() => orderGear(id, { order: 'cancel' })} />
+        </p>
+      )}
+      {pack.share !== undefined && <QueuedGives id={id} share={pack.share} />}
       {pack.equipped.length > 0 && (
         <ul className={styles.packList} aria-label="Worn">
           {pack.equipped.map((worn) => {
@@ -137,27 +197,30 @@ export function Pack({ id, possessed }: { id: EntityId; possessed: boolean }) {
                   {handsTag(worn.def) !== '' && <span className={styles.packSlot}>{handsTag(worn.def)}</span>}
                   {worn.locked !== undefined && <span className={styles.packSlot}> (slot locked: cursed)</span>}
                 </span>
-                {possessed && (
-                  <span className={styles.packActions}>
-                    {effectiveRange !== undefined && (
-                      <PackAction
-                        label="Shoot"
-                        hint={`Aim and shoot ${worn.name} at an enemy in sight (${effectiveRange} tiles${shootKey.hint === '' ? '' : `, ${shootKey.hint}`}). Spends the turn.`}
-                        onClick={() => triggerShoot()}
-                      />
-                    )}
+                <span className={styles.packActions}>
+                  {worn.chosen !== undefined && <ChosenControls id={id} chosen={worn.chosen} name={worn.name} where={{ slot: worn.slot }} />}
+                  {possessed && effectiveRange !== undefined && (
                     <PackAction
-                      label={worn.cursed === true ? 'Cursed' : 'Take off'}
-                      disabledReason={
-                        worn.cursed === true
-                          ? (worn.locked ?? `${worn.name} is cursed and cannot be removed until uncursed.`)
-                          : undefined
-                      }
-                      hint={`Take off ${worn.name} and put it in the pack. Spends the turn.`}
-                      onClick={() => act({ id: 'unequip', slot: worn.slot })}
+                      label="Shoot"
+                      hint={`Aim and shoot ${worn.name} at an enemy in sight (${effectiveRange} tiles${shootKey.hint === '' ? '' : `, ${shootKey.hint}`}). Spends the turn.`}
+                      onClick={() => triggerShoot()}
                     />
-                  </span>
-                )}
+                  )}
+                  <PackAction
+                    label={worn.cursed === true ? 'Cursed' : 'Take off'}
+                    disabledReason={
+                      worn.cursed === true
+                        ? (worn.locked ?? `${worn.name} is cursed and cannot be removed until uncursed.`)
+                        : undefined
+                    }
+                    hint={
+                      possessed
+                        ? `Take off ${worn.name} and put it in the pack. Spends the turn.`
+                        : `Order ${who} to take off ${worn.name} on their next turn; the AI will not put it back on unless you let it. Spends their turn.${enemyNear ? ' An enemy is in sight: this spends a turn in a fight.' : ''}`
+                    }
+                    onClick={() => (possessed ? act({ id: 'unequip', slot: worn.slot }) : orderGear(id, { order: 'unequip', slot: worn.slot }))}
+                  />
+                </span>
               </li>
             );
           })}
@@ -189,15 +252,22 @@ export function Pack({ id, possessed }: { id: EntityId; possessed: boolean }) {
                   {item.qty > 1 && <span className={styles.packQty}> ×{item.qty}</span>}
                   {handsTag(item.def) !== '' && <span className={styles.packSlot}>{handsTag(item.def)}</span>}
                 </span>
-                {possessed && wearable(item.def) && (
-                  <PackAction label="Equip" {...equipAction(item.def, item.name, i, pack, twoHander)} />
+                {item.chosen !== undefined && <ChosenControls id={id} chosen={item.chosen} name={item.name} where={{ index: i }} />}
+                {wearable(item.def) && (
+                  <PackAction label="Equip" {...equipAction(item.def, item.name, i, pack, twoHander, possessed ? undefined : { id, who, item, enemyNear })} />
                 )}
-                {possessed && item.usable && (
+                {pack.share !== undefined && item.handable === true && <GiveControls id={id} index={i} item={item} share={pack.share} possessed={possessed} />}
+                {pack.stash !== undefined && <StashPackButtons id={id} index={i} item={item} who={who} possessed={possessed} />}
+                {item.usable && (
                   <PackAction
                     label="Use"
                     disabledReason={item.unusableReason}
-                    hint={`Use one ${item.name}. Spends the turn.`}
-                    onClick={() => act({ id: 'use', index: i })}
+                    hint={
+                      possessed
+                        ? `Use one ${item.name}. Spends the turn.`
+                        : `Order ${who} to use one ${item.name} on their next turn. Spends their turn.${orderNotes({ ...item, pickNote: undefined, training: undefined }, enemyNear)}${wasted(item, who, full)}`
+                    }
+                    onClick={() => (possessed ? act({ id: 'use', index: i }) : orderGear(id, { order: 'use', index: i }))}
                   />
                 )}
                 {possessed && item.throwable === true && (
@@ -207,11 +277,26 @@ export function Pack({ id, possessed }: { id: EntityId; possessed: boolean }) {
                     onClick={() => triggerThrow(i)}
                   />
                 )}
+                {!possessed && item.throwable === true && (
+                  <>
+                    <PackAction
+                      label="Throw"
+                      hint={`Order ${who} to throw one ${item.name} at an enemy up to ${THROW_RANGE} tiles away on their next turn. Spends the turn. Click an enemy on the map to pick it.`}
+                      onClick={() => triggerThrowOrder(id, i)}
+                    />
+                    <PackAction
+                      label="Throw at nearest"
+                      hint={`Order ${who} to throw one ${item.name} at the nearest enemy they can see (up to ${THROW_RANGE} tiles) on their next turn. Spends the turn.${sees ? '' : ' Holds until an enemy is in sight.'}`}
+                      onClick={() => sendThrowOrder(id, i)}
+                    />
+                  </>
+                )}
               </li>
             );
           })}
         </ul>
       )}
+      {pack.stash !== undefined && <StashSection id={id} stash={pack.stash} who={who} possessed={possessed} full={full} />}
     </section>
   );
 }

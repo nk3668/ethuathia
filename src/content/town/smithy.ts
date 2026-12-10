@@ -228,6 +228,23 @@ export const UPGRADE_SCROLL_CASE = defineUpgrade({
   ],
 });
 
+export const UPGRADE_BUCKET_BRIGADE = defineUpgrade({
+  id: 'upgrade.bucket_brigade',
+  name: 'Bucket Brigade',
+  description:
+    'A line of hands down the shaft. When the party reaches a new floor, adventurers pass gear and potions between their packs at the ' +
+    'stairs: up to 2 items to each of them, free of turns. Mid-floor, one can hand an item to an ally next to them, which takes a turn. ' +
+    'Adventurers do it on their own for spare gear an ally can use better (a trained wearer, a better fit for their Range pick) and for ' +
+    'surplus they would otherwise drop; you can order potions across too, from the pack on the party card. Packs and carry limits stay separate.',
+  tags: ['party', 'capability'],
+  building,
+  tier: 5,
+  column: 3,
+  cost: { trophies: 1200 },
+  requires: [UPGRADE_SMELTING_PIT.id],
+  grants: [{ kind: 'start', start: { perk: 'handover' } }],
+});
+
 export const UPGRADE_ASSAYERS_LEDGER = defineUpgrade({
   id: 'upgrade.assayers_ledger',
   name: 'Assayer’s Ledger',
@@ -292,6 +309,42 @@ export const UPGRADE_APPRENTICE_TRINKET = defineUpgrade({
   requires: [UPGRADE_SCROLL_CASE.id],
   exclusiveGroup: 'smithy.tier6',
   grants: [{ kind: 'start', start: { perk: 'trinket' } }],
+});
+
+// Row 7 (ETH-245): a deeper step after the Bucket Brigade, still open once Star-Iron is done.
+
+export const UPGRADE_PARTY_STASH = defineUpgrade({
+  id: 'upgrade.party_stash',
+  name: 'Quartermaster’s Cache',
+  description:
+    'A locked chest bolted to the wagon bed. The party keeps a shared stash with as much room as all their packs together (it shrinks when someone falls; nothing is lost, ' +
+    'but nothing more goes in until there is room). Anyone can put spare gear and potions in, take them out, wear a piece or drink a potion from it, each as a turn, ' +
+    'with no ally needing to be near. Putting in and wearing wait for a calm moment; drinking works in a fight. Adventurers use it on their own: surplus goes in the stash before ' +
+    'it is handed over or dropped, clear upgrades come out of it, and healing is drunk from it when the pack has none. On the stairs the party also passes things between packs and ' +
+    'stash for free. What is left is sold when the party leaves, and a wipe sells it at half price, the one thing a wipe does not lose.',
+  tags: ['party', 'capability'],
+  building,
+  tier: 7,
+  column: 0,
+  cost: { trophies: 1800 },
+  requires: [UPGRADE_BUCKET_BRIGADE.id],
+  grants: [{ kind: 'start', start: { perk: 'stash' } }],
+});
+
+export const UPGRADE_BRIGADE_DRILL = defineUpgrade({
+  id: 'upgrade.brigade_drill',
+  name: 'Brigade Drill',
+  description:
+    'The line learns to pass faster. Each rank lets every adventurer take 1 more item in the free swap when the party reaches a new floor (2 items, then 3, then 4). ' +
+    'The stash’s withdrawals on the stairs count against the same limit.',
+  tags: ['party', 'numeric'],
+  building,
+  tier: 7,
+  column: 1,
+  cost: { trophies: 1500 },
+  requires: [UPGRADE_BUCKET_BRIGADE.id],
+  ranks: { max: 2, costGrowth: 1.2 },
+  grants: [{ kind: 'capacity', key: 'swapCap', amount: 1 }],
 });
 
 // --- Omen unlocks (ETH-186) -------------------------------------------------------------------

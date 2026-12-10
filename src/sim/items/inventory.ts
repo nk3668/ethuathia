@@ -131,9 +131,16 @@ export function addToInventory(entity: Entity, item: ItemInstance): void {
  * instance. Throws if there is no such entry or not that many.
  */
 export function takeFromInventory(entity: Entity, index: number, qty: number, state?: RunState): ItemInstance {
-  const items = entity.inventory?.items;
+  return takeFromList(entity.inventory?.items, index, qty, state, `Entity ${entity.id} has no pack entry ${index}`);
+}
+
+/**
+ * `takeFromInventory` for any list of item stacks (a pack, the party stash, ETH-245): takes `qty` of the entry at `index`
+ * and returns them as a new instance. `missing` is the error for a bad index.
+ */
+export function takeFromList(items: ItemInstance[] | undefined, index: number, qty: number, state: RunState | undefined, missing: string): ItemInstance {
   const entry = items?.[index];
-  if (items === undefined || entry === undefined) throw new Error(`Entity ${entity.id} has no pack entry ${index}`);
+  if (items === undefined || entry === undefined) throw new Error(missing);
   if (!Number.isSafeInteger(qty) || qty < 1 || qty > entry.qty) throw new RangeError(`Can't take ${qty} of ${entry.qty} "${entry.def}"`);
   const taken = clonePlain(entry);
   taken.qty = qty;
@@ -180,22 +187,27 @@ interface DropCandidate {
   value: number;
   weight: number;
   qty: number;
+  /** The player's gear order marks it `keep` (ETH-215): it goes only when nothing else can. */
+  kept?: true;
 }
 
-/** The candidate dropped first: the lowest unit value, the latest on a tie. `null` if none is left. */
+/** The candidate dropped first: the lowest unit value, the latest on a tie; a kept item only when nothing else is left. `null` if none is left. */
 function firstToDrop(entries: readonly DropCandidate[]): number | null {
-  let best: number | null = null;
-  entries.forEach((e, i) => {
-    if (e.qty > 0 && e.weight > 0 && (best === null || e.value <= (entries[best] as DropCandidate).value)) best = i;
-  });
-  return best;
+  const pick = (kept: boolean): number | null => {
+    let best: number | null = null;
+    entries.forEach((e, i) => {
+      if ((e.kept === true) === kept && e.qty > 0 && e.weight > 0 && (best === null || e.value <= (entries[best] as DropCandidate).value)) best = i;
+    });
+    return best;
+  };
+  return pick(false) ?? pick(true);
 }
 
 function candidates(state: RunState, entity: Entity): DropCandidate[] {
   return inventoryOf(entity).map((item) => {
     const def = itemDef(item);
     const droppable = def.weight > 0 && def.category !== 'relic' && def.category !== 'reagent' && !isSpareKitGear(entity, item);
-    return { value: unitValue(state, item), weight: droppable ? def.weight : 0, qty: item.qty };
+    return { value: unitValue(state, item), weight: droppable ? def.weight : 0, qty: item.qty, ...(item.chosen === 'keep' ? { kept: true as const } : {}) };
   });
 }
 
@@ -328,4 +340,19 @@ export function noticeItems(state: RunState, actor: ActorEntity, emit: Emit): vo
     }
     memory[i] = list;
   }
+}
+
+/**
+ * A structural fingerprint of `item` (ETH-215): every property but the player's own `chosen` mark, with keys in a fixed
+ * order, so a gear order can find the exact instance the player picked even after the pack shifted. It lives only in the
+ * run state (`AiPart.order`) and is never put in an event or a snapshot, since it spells out hidden properties.
+ * `withQty: false` leaves the stack size out, so a Use order (ETH-244) still finds its stack when one is used or another merges in.
+ */
+export function instanceFingerprint(item: ItemInstance, withQty = true): string {
+  const sorted = (v: unknown): unknown =>
+    Array.isArray(v) ? v.map(sorted) : typeof v === 'object' && v !== null ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, x]) => [k, sorted(x)])) : v;
+  const rest: Partial<ItemInstance> = { ...item };
+  delete rest.chosen;
+  if (!withQty) delete rest.qty;
+  return JSON.stringify(sorted(rest));
 }

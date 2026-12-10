@@ -52,7 +52,7 @@ export const HIGHLIGHT_OOD_SIGHTED = defineHighlight({
  * with its templates when the event names it ("the venomous gloam rat", ETH-117) or by its own
  * name ("Vell the Unbowed"); anyone else by name. `capital` starts the sentence with a capital letter.
  */
-function who(id: EntityId, def: string, nameOf: NameOf, capital = false, names?: EventNames): LogPart[] {
+export function who(id: EntityId, def: string, nameOf: NameOf, capital = false, names?: EventNames): LogPart[] {
   if (!MONSTERS.has(def)) return [nameOf(id)];
   const shown = names?.[id];
   if (shown?.proper === true) return [mention(def, shown.name)];

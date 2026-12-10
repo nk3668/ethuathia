@@ -4,7 +4,7 @@ These are the design pages Nate reviews as claude.ai artifacts. The copy in this
 
 | Page | What it covers | Artifact link | Backlog items | Status |
 |---|---|---|---|---|
-| [town-trees.html](town-trees.html) | Guild Hall and Smithy upgrade trees (M2.1), plus the placeholder shape of every other building's tree | https://claude.ai/artifact/GG26YiRZpYzgWLsxfQ5XHP | ETH-132 (Guild Hall tree), ETH-159 (Smithy tree), ETH-186 (first Omens and their nodes), ETH-161 (economy balance) | Approved, built |
+| [town-trees.html](town-trees.html) | Guild Hall and Smithy upgrade trees (M2.1), plus the placeholder shape of every other building's tree | https://claude.ai/artifact/GG26YiRZpYzgWLsxfQ5XHP | ETH-132 (Guild Hall tree), ETH-159 (Smithy tree), ETH-186 (first Omens and their nodes), ETH-161 (economy balance), ETH-216 (Bucket Brigade node), ETH-245 (Quartermaster’s Cache and Brigade Drill nodes) | Approved, built |
 | [m4-classes.html](m4-classes.html) | M4 class abilities, statuses, ranged weapons and talent trees | https://claude.ai/artifact/JnkWEsPJYkFfmwFVpEBBPJ | ETH-037, ETH-088, ETH-198, ETH-199, ETH-200, ETH-201, ETH-202, ETH-203, ETH-204, ETH-205, ETH-208, ETH-209, ETH-217, ETH-218, ETH-221, ETH-173 | Approved, built |
 | [m5-foes.html](m5-foes.html) | M5 strata, monster families, new monsters, mini-boss and elite previews | https://claude.ai/artifact/Hh9bG3GioXRbikq1PcEyHs | ETH-229, ETH-042, ETH-235, ETH-236, ETH-237, ETH-041, ETH-052 | Approved 2026-12-08; elites section updated 2026-12-09 (ETH-052), artifact republished 2026-12-09 |
 

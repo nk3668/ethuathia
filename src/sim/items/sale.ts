@@ -1,7 +1,8 @@
 /**
  * Selling carried items when the party leaves the dungeon (ETH-171, CLAUDE.md §3: "Gear does not
- * carry over"). On a victory or a retreat everything the living party members carry or wear is
- * sold for Trophies at its value; on a wipe nothing is sold and it is all lost.
+ * carry over"). On a victory or a retreat everything the living party members carry or wear, and the party stash
+ * (ETH-245), is sold for Trophies at its value; on a wipe the packs are all lost, but the stash is sold at half price
+ * (`stashSale`).
  *
  * - `soldOnExit` is the one predicate that says whether an item is sold. Kit items (ETH-176) and
  *   items worth nothing (quest relics) and gold are not; heirlooms (M7) will be the next exception.
@@ -14,6 +15,7 @@ import { itemDef } from './instance';
 import type { ItemInstance } from './instance';
 import { isKitItem } from './kit';
 import { inventoryOf } from './inventory';
+import { stashItems } from './stash';
 import { wornItems } from './equipment';
 
 /** The item sale recorded in `RunResult.extras['run.items']` (ETH-171). */
@@ -28,6 +30,35 @@ export interface ItemSaleRecord {
   readonly rate: number;
   /** The Smithy's trade bonus in percent (ETH-159), already in `trophies`; absent when there is none. */
   readonly bonus?: number;
+}
+
+/**
+ * The party stash sold on a wipe (ETH-245), in `RunResult.extras['run.stash']`: the one exception to "a wipe loses what the party
+ * carries" (CLAUDE.md §3). Half the value pays Trophies, with no Smithy bonus and no Omen multiplier. On a victory or a retreat the
+ * stash is sold with the packs, at full price, and this record is absent.
+ */
+export interface StashSaleRecord {
+  readonly items: number;
+  /** Their summed base value, before halving. */
+  readonly value: number;
+  /** The Trophies it paid: half the value, rounded down once. */
+  readonly trophies: number;
+  readonly rate: number;
+}
+
+/** Items in the stash that are sold on the way out: kit, gold, worthless items and reagents never are. */
+function stashSold(state: RunState): ItemInstance[] {
+  return stashItems(state).filter(soldOnExit);
+}
+
+/** The stash's half-price sale on a wipe, or `null` when it is not a wipe or nothing in the stash sells. */
+export function stashSale(state: RunState, outcome: RunOutcome): StashSaleRecord | null {
+  if (outcome !== 'wipe') return null;
+  const sold = stashSold(state);
+  const items = sold.reduce((n, item) => n + item.qty, 0);
+  if (items === 0) return null;
+  const value = sold.reduce((sum, item) => sum + itemDef(item).value * item.qty, 0);
+  return { items, value, trophies: itemValueToTrophies(Math.floor(value / 2), VALUE_PER_TROPHY), rate: VALUE_PER_TROPHY };
 }
 
 /** The trade bonus (percent) the run's config carries (Smithy Smelting Pit, ETH-159): 0 when none. Not Omen-multiplied. */
@@ -116,6 +147,11 @@ export function itemSale(state: RunState, outcome: RunOutcome): ItemSaleRecord {
     }
   }
   if (outcome !== 'wipe') {
+    // The party stash goes out with the packs, at full price (ETH-245); on a wipe it is sold separately (`stashSale`).
+    for (const item of stashSold(state)) {
+      items += item.qty;
+      value += itemDef(item).value * item.qty;
+    }
     const settled = settleSupplies(state, outcome);
     if (settled !== null) {
       for (const [itemId, qty] of Object.entries(settled.sold)) {

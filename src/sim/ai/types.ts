@@ -7,8 +7,9 @@
  * registries.
  */
 import type { Def, Grid, Pos } from '../../core';
-import type { AdventurerPicks, TacticDef } from '../../content';
+import type { AdventurerPicks, EquipSlot, TacticDef } from '../../content';
 import type { ActionRequest } from '../actions';
+import type { QueuedGive } from '../items/handover';
 import type { ActorEntity, EntityId, FloorId, RunState } from '../state';
 
 // ---------------------------------------------------------------------------------------------
@@ -170,7 +171,39 @@ export interface AiPart {
    * `playerAction` instead of running the rules. Absent when the AI is in control.
    */
   possessed?: true;
+  /** The player's pending gear order (ETH-215): carried out as this adventurer's next action, ahead of the rules. */
+  order?: GearOrder;
+  /** The player's pending adjacent hand-over (ETH-216): carried out as this adventurer's next action, after any gear order. */
+  give?: QueuedGive;
+  /** Gives the player queued for the next stairs (ETH-216): run by the floor-change swap. */
+  gives?: QueuedGive[];
+  /** Stash deposits and withdrawals the player queued for the next stairs (ETH-245): run by the stash pass after the swap. */
+  stashOrders?: QueuedStashOrder[];
 }
+
+/** A stash move queued for the next stairs (ETH-245): the exact item (`instanceFingerprint`, never in an event or snapshot), where it last sat and how many. */
+export interface QueuedStashOrder {
+  kind: 'deposit' | 'withdraw';
+  fingerprint: string;
+  index: number;
+  qty: number;
+}
+
+/**
+ * A gear order the player gave (ETH-215, `orderGear`): put on the pack item with this exact `fingerprint` (`instanceFingerprint`; at `index`, or wherever it
+ * sits if the pack moved; never in an event or snapshot), in `slot` if given, or take off what is worn in `slot`.
+ */
+export type GearOrder =
+  | { kind: 'equip'; fingerprint: string; index: number; slot?: EquipSlot }
+  | { kind: 'unequip'; slot: EquipSlot }
+  // Use one from the pack stack with this fingerprint (ETH-244), or from the party stash with `stash` (ETH-245).
+  | { kind: 'use'; fingerprint: string; index: number; stash?: true }
+  // The party stash (ETH-245): put a pack entry in, take a stash entry into the pack, or wear a stash piece. `index` is where it last sat.
+  | { kind: 'stash'; fingerprint: string; index: number; qty: number }
+  | { kind: 'unstash'; fingerprint: string; index: number; qty: number }
+  | { kind: 'equipStash'; fingerprint: string; index: number; slot?: EquipSlot }
+  // Throw one from the pack stack with this fingerprint (ETH-246) at the enemy `target` the player picked, or at the nearest one in sight. `held`: given with no enemy in sight, so it waits (never with `target`). `targetDef` and `targetName` are what the player saw when picking, for the log if the target is gone by then.
+  | { kind: 'throw'; fingerprint: string; index: number; target?: EntityId; targetDef?: string; targetName?: string; held?: true };
 
 /** A fresh AI part with no rules and an empty memory. */
 export function newAiPart(rules: Rule[] = []): AiPart {

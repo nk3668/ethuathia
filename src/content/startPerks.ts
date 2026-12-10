@@ -41,6 +41,10 @@ export type StartPerk =
   | { readonly perk: 'stamps' }
   /** Field Salvage Kit (ETH-188, an opt-in node): overloaded adventurers salvage plain identified gear into at-risk Trophies instead of dropping it. */
   | { readonly perk: 'salvage' }
+  /** Bucket Brigade (ETH-216): gear and potions can be handed between packs, in a swap on each new floor and as an adjacent hand-over. */
+  | { readonly perk: 'handover' }
+  /** Quartermaster's Cache (ETH-245): the party keeps a shared stash as roomy as all their packs together; anyone can put gear and potions in, take them out, wear a piece or drink a potion from it. */
+  | { readonly perk: 'stash' }
   /** The party starts with `qty` of `item`, carried by its first member (or by each adventurer with `each`). Known on sight, never sold. */
   | { readonly perk: 'stock'; readonly item: string; readonly qty: number; readonly each?: true }
   /** The first party member carries one unidentified item rolled from `CRATE_TABLE` (the Mystery Crate, ETH-187), kit that is never sold. */
@@ -54,6 +58,8 @@ export const startPerkSchema = z.discriminatedUnion('perk', [
   z.strictObject({ perk: z.literal('trinket') }),
   z.strictObject({ perk: z.literal('stamps') }),
   z.strictObject({ perk: z.literal('salvage') }),
+  z.strictObject({ perk: z.literal('handover') }),
+  z.strictObject({ perk: z.literal('stash') }),
   z.strictObject({ perk: z.literal('crate') }),
 ]);
 

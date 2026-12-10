@@ -111,6 +111,11 @@ export type RunDomainEvent =
    */
   | { type: 'itemsSettled'; items: number; value: number; trophies: number; lost: boolean; bonus?: number }
   /**
+   * The party stash was sold at half price when the party was wiped (ETH-245), the one thing a wipe doesn't lose: `items` of them, worth
+   * `value`, for `trophies` (half the value; no Omen multiplier). Only on a wipe with something sellable in the stash, right after `itemsSettled`.
+   */
+  | { type: 'stashSettled'; items: number; value: number; trophies: number }
+  /**
    * Town supplies and dungeon-found reagents were settled when the run ended (ETH-173): unused
    * packed supplies `returned`, dungeon finds `banked` up to pantry room, overflow `sold` for
    * Trophies, and `lost` supplies from fallen carriers or a `wipe`. Emitted only when non-empty,

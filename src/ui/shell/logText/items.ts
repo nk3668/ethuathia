@@ -26,6 +26,14 @@ function verb(item: string): string {
   return ITEMS.has(item) ? ITEM_CATEGORY_INFO[ITEMS.get(item).category].verb : 'uses';
 }
 
+/** "(carrying 15 of 14; party stash 5 of 56)": the stash's room joined to the AI's reason or the player's order. */
+function stashTail(why: string | undefined, by: 'ai' | 'order', used: number, limit: number): string {
+  const room = `party stash ${used} of ${limit}`;
+  if (by === 'order') return ` (your order; ${room}).`;
+  if (why === undefined) return ` (${room}).`;
+  return why.endsWith(')') ? ` ${why.slice(0, -1)}; ${room}).` : ` ${why} (${room}).`;
+}
+
 export const ITEMS_LOG_TEXT: LogTextRecord<ItemsEvent> = {
   itemSighted: {
     category: 'discovery',
@@ -44,6 +52,36 @@ export const ITEMS_LOG_TEXT: LogTextRecord<ItemsEvent> = {
   dropped: {
     category: 'loot',
     text: (e, nameOf) => [`${nameOf(e.actor)} drops `, ...itemParts(e.item, e.qty, e.name, e.identified), '.'],
+  },
+  // "On the stairs, Mira passes the Shortbow to Bram (a clear upgrade for Bram)." (ETH-216)
+  itemGiven: {
+    category: 'loot',
+    text: (e, nameOf) => {
+      const who = e.how === 'swap' ? `On the stairs, ${nameOf(e.actor)} passes ` : `${nameOf(e.actor)} hands `;
+      const tail = e.by === 'order' ? ' (your order).' : e.why === undefined ? '.' : ` (${e.why}).`;
+      return [who, ...itemParts(e.item, e.qty, e.name, e.identified), ` to ${nameOf(e.to)}${tail}`];
+    },
+  },
+  // "Mira stashes the Shortbow (party stash 5 of 56)." and, on the stairs, "On the stairs, Mira stashes 2 Healing Draughts instead of dropping them (carrying 15 of 14; party stash 7 of 56)." (ETH-245)
+  itemStashed: {
+    category: 'loot',
+    text: (e, nameOf) => [
+      e.how === 'swap' ? `On the stairs, ${nameOf(e.actor)} stashes ` : `${nameOf(e.actor)} stashes `,
+      ...itemParts(e.item, e.qty, e.name, e.identified),
+      stashTail(e.why, e.by, e.used, e.limit),
+    ],
+  },
+  // "Bram takes the Shortbow from the stash and equips it (clear upgrade: trained with bows)." (ETH-245)
+  itemTaken: {
+    category: 'loot',
+    text: (e, nameOf) => {
+      const who = e.how === 'swap' ? `On the stairs, ${nameOf(e.actor)}` : nameOf(e.actor);
+      const tail = e.by === 'order' ? ' (your order).' : e.why === undefined ? '.' : ` (${e.why}).`;
+      const item = itemParts(e.item, e.qty, e.name, e.identified);
+      if (e.use === 'quaff') return [`${who} quaffs `, ...item, ` from the stash${tail}`];
+      if (e.use === 'equip') return [`${who} takes `, ...item, ` from the stash and equips it${tail}`];
+      return [`${who} takes `, ...item, ` from the stash${tail}`];
+    },
   },
   // "Mira breaks the iron cap down into scrap." (ETH-188)
   itemSalvaged: {

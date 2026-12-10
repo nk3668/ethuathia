@@ -31,11 +31,16 @@ import type { ChronicleRules } from '../run/chronicle';
 import { partyVisible } from '../perception';
 import type { ActorEntity, Entity, EntityId, RunConfig, RunState } from '../state';
 import { ITEMS_ACTIONS } from './actions';
-import type { ItemsRequest } from './actions';
+import type { CoreItemsRequest } from './actions';
+import { STASH_ACTIONS } from './stashActions';
+import type { StashActionRequest } from './stashActions';
+import { STASH_RULE_ACTIONS } from './stashRules';
+import { stashView } from './stashView';
+import type { StashView } from './stashView';
 import { CURSED_GEAR_TRACKER, lockedReason } from './cursedGear';
 import { ITEMS_EFFECT_HANDLERS } from './effects';
 import { isCursed, itemStateNote } from './enchant';
-import { heldUpgradeNotes, SOURCE_EQUIPPED, wornItems } from './equipment';
+import { equippedIn, heldUpgradeNotes, SOURCE_EQUIPPED, weaponPickNote, wornItems } from './equipment';
 import {
   appearanceName,
   IDENTIFIED_TRACKER,
@@ -54,7 +59,7 @@ import { propertyProblems } from './properties';
 import { weaponScalingText } from './scaling';
 import { trainingText } from './training';
 import type { InventoryPart, ItemInstance } from './instance';
-import { carryLimit, carryWeight, floorItems, inventoryOf, noticeItems } from './inventory';
+import { carryLimit, carryWeight, floorItems, instanceFingerprint, inventoryOf, noticeItems } from './inventory';
 import type { KnownItems } from './inventory';
 import { penalizeCacheRooms } from '../ai/cacheAvoid';
 import { GEN_CACHES } from './caches';
@@ -62,6 +67,12 @@ import { GEN_LOOT } from './loot';
 import { REAGENT_PLAN_HOOK } from './reagentDrop';
 import { ITEMS_CONDITIONS, ITEMS_RULE_ACTIONS } from './rules';
 import { FOOD_CONDITIONS, FOOD_RULE_ACTIONS } from './foodRules';
+import { queuedGiveText } from '../ai/giveOrder';
+import { isStashOrder, stashOrderText } from '../ai/stashOrder';
+import { throwOrderText } from '../ai/throwOrder';
+import { handoverCap, HANDOVER_RULE_ACTIONS, isHandable, shareView } from './handover';
+import { depositReason, stashShare } from './stash';
+import type { ShareView } from './handover';
 import { ITEMS_HABIT_CONDITIONS, ITEMS_HABIT_RULE_ACTIONS } from './habitRules';
 import { knownUseBlockedReason } from './restrictions';
 import { itemValue } from './value';
@@ -76,6 +87,12 @@ export * from './crate';
 export * from './kit';
 export * from './sale';
 export * from './salvage';
+export * from './handover';
+export * from './stash';
+export * from './stashActions';
+export * from './stashPass';
+export * from './stashRules';
+export * from './stashView';
 export * from './scaling';
 export * from './training';
 export * from './name';
@@ -112,7 +129,12 @@ export interface ItemsState {
   identifiedTypes: string[];
   /** The reasons last announced (`gearHeld`) for each party member's held-back gear, joined, so they are said once (ETH-142). */
   heldNotes: Record<EntityId, string>;
+  /** The party stash (ETH-245): present only when the run has the node. Gear and potions the party shares, outside every pack. */
+  stash?: ItemInstance[];
 }
+
+/** Every item request this domain defines. */
+export type ItemsRequest = CoreItemsRequest | StashActionRequest;
 
 /** One carried item, for the UI. */
 export interface ItemView {
@@ -139,6 +161,14 @@ export interface ItemView {
   typeUnknown?: true;
   /** Tooltip note explaining this item's enchantment, blessing/curse or unidentified state (ETH-044). */
   stateNote?: string;
+  /** The player's gear order for this pack item (ETH-215): kept out of the AI's hands (`keep`) or only until something strictly better turns up (`free`). */
+  chosen?: 'keep' | 'free';
+  /** How this weapon sits with the member's Range pick, for the Equip tooltip (ETH-208, ETH-215); absent when it agrees. */
+  pickNote?: string;
+  /** The item can be handed to an ally (ETH-216): gear or a potion, with the Bucket Brigade. */
+  handable?: true;
+  /** Why the Stash button is off for this item right now (ETH-245); absent when it can go in the stash. Present on every item when the run has the stash. */
+  stashReason?: string;
 }
 
 /** One worn item, for the UI (ETH-043). */
@@ -159,6 +189,8 @@ export interface WornView {
   locked?: string;
   /** Tooltip note explaining this item's enchantment or blessing/curse state (ETH-044). */
   stateNote?: string;
+  /** The player's gear order for this worn item (ETH-215): the AI doesn't replace it (`keep`) or only with something strictly better (`free`). */
+  chosen?: 'keep' | 'free';
 }
 
 /** A party member's pack and worn gear, for the UI. */
@@ -169,6 +201,12 @@ export interface InventoryView {
   /** Weight in the pack (worn gear doesn't count) and the `carry` stat. */
   weight: number;
   carry: number;
+  /** The pending gear order in words, e.g. "put on the Riveted mail" (ETH-215); absent when there is none. */
+  order?: string;
+  /** Handing items over (ETH-216): who can take an item and what is queued. Absent without the Bucket Brigade. */
+  share?: ShareView;
+  /** The party stash (ETH-245), with what this member can do with each entry. Absent without the Quartermaster's Cache. */
+  stash?: StashView;
 }
 
 /** An item on the shown floor as the party knows it. */
@@ -215,6 +253,10 @@ export interface ItemsConfig {
   stamps?: true;
   /** Field Salvage Kit is on: an overloaded adventurer breaks plain identified gear into scrap instead of dropping it (Smithy opt-in `salvage` perk, ETH-188). Leave out for off. */
   salvage?: true;
+  /** Bucket Brigade (the Smithy `handover` perk, ETH-216): items move between packs. The number is how many items each adventurer may take per floor-change swap. Leave out for off. */
+  handover?: number;
+  /** The Quartermaster's Cache (the Smithy `stash` perk, ETH-245): a party stash holding this share of the living party's pooled carry limit (1 is a full shared pack). Leave out for off. */
+  stash?: number;
   /** Extra starting items, never sold: carried by the first party member, or by every member when `each` (Smithy `stock` perks, ETH-159, and the Guild Hall's Medic's Satchel, ETH-132). Leave out for none. */
   startStock?: StartStock[];
   /** Town-bought supplies packed for this run (ETH-173): issued to a caster who needs them (else the first member), unused ones return to town on exit. */
@@ -239,8 +281,8 @@ export interface ItemsTypes {
 export const ITEMS_COMMANDS: CommandRecord<ItemsCommand> = {};
 
 /** The state slice for a new run: an empty purse, no items seen, and no types identified yet. */
-export function initItems(_config: RunConfig): ItemsState {
-  return { gold: 0, known: {}, identifiedTypes: [], heldNotes: {} };
+export function initItems(config: RunConfig): ItemsState {
+  return { gold: 0, known: {}, identifiedTypes: [], heldNotes: {}, ...(typeof config.stash === 'number' && config.stash > 0 ? { stash: [] } : {}) };
 }
 
 /** `{ scaling }` for a view, when the weapon's attribute changes `member`'s damage (ETH-082). */
@@ -255,6 +297,46 @@ function trainingField(member: Entity, item: ItemInstance): { training?: string 
   return text === null ? {} : { training: text };
 }
 
+/** `{ pickNote }` for a pack weapon that goes against the member's Range pick (ETH-215). */
+function pickNoteField(member: Entity, item: ItemInstance): { pickNote?: string } {
+  const note = weaponPickNote(member, item);
+  return note === undefined ? {} : { pickNote: note };
+}
+
+/** `{ order }`: the member's pending gear order in words (ETH-215). */
+function orderField(state: RunState, member: Entity): { order?: string } {
+  const order = member.ai?.order;
+  if (order === undefined) return {};
+  if (isStashOrder(order)) return { order: stashOrderText(state, member, order) };
+  if (order.kind === 'throw') return { order: throwOrderText(state, member, order) };
+  if (order.kind === 'unequip') {
+    const worn = equippedIn(member, order.slot);
+    return { order: worn === null ? 'take off' : `take off the ${itemName(state, worn, member)}` };
+  }
+  const entry = inventoryOf(member).find((i) => instanceFingerprint(i, order.kind !== 'use') === order.fingerprint);
+  if (order.kind === 'use') return { order: entry === undefined ? 'use an item' : `use the ${itemName(state, entry, member)}` };
+  return { order: entry === undefined ? 'put on gear' : `put on the ${itemName(state, entry, member)}` };
+}
+
+/** `{ stash }`: the party stash as `member` can use it (ETH-245). */
+function stashField(state: RunState, member: Entity): { stash?: StashView } {
+  const view = stashView(state, member);
+  return view === null ? {} : { stash: view };
+}
+
+/** `{ stashReason }`: why `item` can't go in the stash now (ETH-245); only with the node, and absent when it can. */
+function stashReasonField(state: RunState, member: Entity, item: ItemInstance, index: number): { stashReason?: string } {
+  if (stashShare(state) === null) return {};
+  const reason = depositReason(state, member, index, item.qty);
+  return reason === null ? {} : { stashReason: reason };
+}
+
+/** `{ share }`: what the pack view shows about handing items over (ETH-216). */
+function shareField(state: RunState, member: Entity): { share?: ShareView } {
+  const share = shareView(state, member, (give) => queuedGiveText(state, member, give));
+  return share === null ? {} : { share };
+}
+
 /** The snapshot slice. Shares nothing with the state. */
 export function itemsSnapshot({ state, floor }: SnapshotCtx): ItemsSnapshot {
   const members: Record<EntityId, InventoryView> = {};
@@ -262,7 +344,7 @@ export function itemsSnapshot({ state, floor }: SnapshotCtx): ItemsSnapshot {
     const e = state.entities[id];
     if (e?.actor === undefined) continue;
     members[id] = {
-      items: inventoryOf(e).map((item) => {
+      items: inventoryOf(e).map((item, i) => {
         const typeKnown = isInstanceTypeKnown(state, item);
         const identified = isItemIdentified(state, item);
         const note = itemStateNote(state, item, e);
@@ -282,6 +364,10 @@ export function itemsSnapshot({ state, floor }: SnapshotCtx): ItemsSnapshot {
           ...(identified ? {} : { unidentified: true as const }),
           ...(typeKnown ? {} : { typeUnknown: true as const }),
           ...(note === null ? {} : { stateNote: note }),
+          ...(item.chosen === undefined ? {} : { chosen: item.chosen }),
+          ...pickNoteField(e, item),
+          ...(handoverCap(state) !== null && isHandable(item) ? { handable: true as const } : {}),
+          ...stashReasonField(state, e, item, i),
         };
       }),
       equipped: wornItems(e).map(({ slot, item }) => {
@@ -297,10 +383,14 @@ export function itemsSnapshot({ state, floor }: SnapshotCtx): ItemsSnapshot {
           ...(isCursed(item) ? { cursed: true as const } : {}),
           ...(isCursed(item) ? { locked: lockedReason(e, slot) as string } : {}),
           ...(note === null ? {} : { stateNote: note }),
+          ...(item.chosen === undefined ? {} : { chosen: item.chosen }),
         };
       }),
       weight: carryWeight(state, e),
       carry: carryLimit(state, e),
+      ...orderField(state, e),
+      ...shareField(state, e),
+      ...stashField(state, e),
     };
   }
 
@@ -408,6 +498,11 @@ registerInvariant('items.parts', (state) => {
       }
     }
   }
+  (state.domains.items.stash ?? []).forEach((item, i) => {
+    const problem = instanceProblem(item);
+    if (problem !== null) problems.push(`stash entry ${i}: ${problem}`);
+    else if (!isHandable(item)) problems.push(`stash entry ${i} holds ${item.def}, which can’t be stashed`);
+  });
   return problems;
 });
 
@@ -423,6 +518,7 @@ registerInvariant('items.properties', (state) => {
     e.inventory.items.forEach((item, i) => check(`entity ${e.id} pack entry ${i}`, item));
     for (const [slot, item] of Object.entries(e.inventory.equipped ?? {})) check(`entity ${e.id} worn in ${slot}`, item);
   }
+  (state.domains.items.stash ?? []).forEach((item, i) => check(`stash entry ${i}`, item));
   return problems;
 });
 
@@ -498,12 +594,12 @@ export const ITEMS_CHRONICLE: ChronicleRules = {
 
 /** What this domain registers with the shared code, in this order. */
 export const ITEMS_DOMAIN: SimDomain<ItemsTypes> = {
-  actions: ITEMS_ACTIONS,
+  actions: { ...ITEMS_ACTIONS, ...STASH_ACTIONS },
   commands: ITEMS_COMMANDS,
   init: initItems,
   snapshot: itemsSnapshot,
   conditions: [...ITEMS_CONDITIONS, ...FOOD_CONDITIONS, ...ITEMS_HABIT_CONDITIONS],
-  ruleActions: [...ITEMS_RULE_ACTIONS, ...FOOD_RULE_ACTIONS, ...ITEMS_HABIT_RULE_ACTIONS],
+  ruleActions: [...ITEMS_RULE_ACTIONS, ...FOOD_RULE_ACTIONS, ...ITEMS_HABIT_RULE_ACTIONS, ...HANDOVER_RULE_ACTIONS, ...STASH_RULE_ACTIONS],
   genSteps: [GEN_LOOT, GEN_CACHES],
   pathPenalties: [penalizeCacheRooms],
   floorPlanHooks: [REAGENT_PLAN_HOOK],

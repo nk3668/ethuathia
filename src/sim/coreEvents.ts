@@ -10,7 +10,11 @@ import type { RuleRef } from './ai/types';
 import { defineChronicleKind, momentAt } from './run/chronicle';
 import type { ChronicleKind, ChronicleRules } from './run/chronicle';
 import type { DiscoveryRules } from './run/codex';
+import type { EventNames } from './combat';
 import type { EntityId, FloorId } from './state';
+
+/** Who a throw order aims at (ETH-246): a picked enemy, the nearest one in sight, or the first one that comes into sight (held). */
+export type ThrowOrderAim = { mode: 'nearest' } | { mode: 'held' } | { mode: 'target'; target: EntityId; targetDef: string; names?: EventNames };
 
 /** What each core event carries. `emit` adds the `turn`. */
 export type CoreEvent =
@@ -61,6 +65,26 @@ export type CoreEvent =
    * or `null` for the party's stance or formation. `options` are the new option ids (several for habits).
    */
   | { type: 'tacticsSet'; actor: EntityId | null; axis: TacticAxis; options: string[] }
+  /**
+   * The player gave a gear order (ETH-215): `order` is what was ordered ('equip', 'unequip', 'cancel') or what changed
+   * on an item's mark ('keep', 'free', 'release'). `item` is left out while its type is unknown; `name` is as `actor` sees it.
+   */
+  | { type: 'gearOrdered'; actor: EntityId; order: 'equip' | 'unequip' | 'use' | 'throw' | 'cancel' | 'keep' | 'free' | 'release'; item?: string; name?: string; replaced?: true; throwAt?: ThrowOrderAim }
+  /** A picked throw target was gone on the turn, so `actor` throws at `to` instead (ETH-246). `why` is 'dead' or 'unseen'; the names are as the player knows them. */
+  | { type: 'throwOrderRedirected'; actor: EntityId; from: EntityId; fromDef: string; to: EntityId; toDef: string; why: 'dead' | 'unseen'; names?: EventNames }
+  /** A gear order no longer held on the adventurer's turn and was dropped without spending it (ETH-215). */
+  | { type: 'gearOrderDropped'; actor: EntityId; note: string }
+  /** The player ordered `actor` to hand something to `to` now (`now`), at the next stairs (`queue`), or took a queued give back (`unqueue`) (ETH-216). `item` is absent while its type is unknown. */
+  | { type: 'giveOrdered'; actor: EntityId; to: EntityId; order: 'now' | 'queue' | 'unqueue' | 'cancel'; item?: string; name?: string; qty?: number }
+  /** A give order can't be carried out (or waits for the next stairs): `note` says why (ETH-216). */
+  | { type: 'giveDropped'; actor: EntityId; note: string }
+  /**
+   * The player gave a stash order (ETH-245): `order` is what was ordered now (`deposit`, `withdraw`, `equip`), queued for the next stairs
+   * (`queueDeposit`, `queueWithdraw`) or taken back (`unqueue`). `item` is left out while its type is unknown; `name` is as `actor` sees it.
+   */
+  | { type: 'stashOrdered'; actor: EntityId; order: 'deposit' | 'withdraw' | 'equip' | 'queueDeposit' | 'queueWithdraw' | 'unqueue'; item?: string; name?: string; qty?: number; replaced?: true }
+  /** A stash order can't be carried out (or waits for the next stairs): `note` says why (ETH-245). */
+  | { type: 'stashOrderDropped'; actor: EntityId; note: string }
   /** A command was ignored. `command` is its `type`, or `"?"` if it had none. Nothing changed. */
   | { type: 'commandRejected'; command: string; reason: string };
 

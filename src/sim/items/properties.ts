@@ -38,7 +38,7 @@ import type { Bundle } from '../../content';
 import type { Entity, RunState } from '../state';
 import { affixProblems, PROP_AFFIXES } from './affixes';
 import { artifactProblems, PROP_ARTIFACT } from './artifact';
-import { enchantmentProblems, PROP_BLESSING, PROP_ENCHANT, PROP_ENCHANTMENTS, PROP_IDENTIFIED, PROP_IDENTIFY_TRIED, PROP_KIT, PROP_MIX } from './enchant';
+import { enchantmentProblems, PROP_BLESSING, PROP_CHOSEN, PROP_ENCHANT, PROP_ENCHANTMENTS, PROP_IDENTIFIED, PROP_IDENTIFY_TRIED, PROP_KIT, PROP_MIX } from './enchant';
 import { itemDef } from './instance';
 import type { ItemInstance, ItemOrigin } from './instance';
 import { isSecretConsumable } from './mix';
@@ -163,6 +163,7 @@ const ITEM_PROPERTY_LIST: readonly ItemPropertyKind[] = [
   PROP_MIX as ItemPropertyKind,
   PROP_ORIGIN as ItemPropertyKind,
   PROP_KIT as ItemPropertyKind,
+  PROP_CHOSEN as ItemPropertyKind,
 ];
 
 const kinds: ItemPropertyKind[] = [];

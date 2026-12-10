@@ -25,6 +25,21 @@ export type ItemsEvent =
    * identified gear, so `name` is the item's own.
    */
   | { type: 'itemSalvaged'; actor: EntityId; item: string; name?: string; qty: number; value: number; floor: FloorId; pos: Pos }
+  /**
+   * `actor` handed `qty` of `item` to `to` (ETH-216): `how` is a turn's hand-over or the floor-change swap, `by` who chose it,
+   * `why` the AI's reason from what the party knows. `identified: false` when the base type is unknown (ETH-044).
+   */
+  | { type: 'itemGiven'; actor: EntityId; to: EntityId; item: string; name?: string; identified?: false; qty: number; how: 'hand' | 'swap'; by: 'ai' | 'order'; why?: string; floor: FloorId; pos: Pos }
+  /**
+   * `actor` put `qty` of `item` in the party stash (ETH-245): the stash then holds `used` of `limit`. `how` is a turn's move or the stairs pass,
+   * `by` who chose it, `why` the AI's reason from what the party knows. `identified: false` when the base type is unknown (ETH-044).
+   */
+  | { type: 'itemStashed'; actor: EntityId; item: string; name?: string; identified?: false; qty: number; used: number; limit: number; how: 'turn' | 'swap'; by: 'ai' | 'order'; why?: string; floor: FloorId; pos: Pos }
+  /**
+   * `actor` took `qty` of `item` out of the party stash (ETH-245), into the pack or, with `use`, to wear it (`equip`) or drink it (`quaff`) at once.
+   * The equipped or used event follows. Fields as for `itemStashed`.
+   */
+  | { type: 'itemTaken'; actor: EntityId; item: string; name?: string; identified?: false; qty: number; how: 'turn' | 'swap'; by: 'ai' | 'order'; why?: string; use?: 'equip' | 'quaff'; floor: FloorId; pos: Pos }
   /** `actor` used one `item` (quaffed, read, ate). Its effects' events follow. */
   | { type: 'used'; actor: EntityId; item: string; name?: string; floor: FloorId; pos: Pos }
   /** `actor` tasted an unknown healing potion whose race refuses it; it identifies and has no effect (ETH-179). */
