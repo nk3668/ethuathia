@@ -23,6 +23,7 @@ import { stashItems, stashShare } from '../items/stash';
 import type { ActorEntity, Entity, EntityId, RunState } from '../state';
 import { partyMember, PLAYER_RULE } from './possession';
 import { isStashOrder, takeStashOrder } from './stashOrder';
+import { orderThrow, takeThrowOrder } from './throwOrder';
 import type { AiPart, GearOrder } from './types';
 
 /**
@@ -34,16 +35,18 @@ import type { AiPart, GearOrder } from './types';
 export interface OrderGearCommand {
   type: 'orderGear';
   actor: EntityId;
-  order: 'equip' | 'unequip' | 'use' | 'cancel' | 'keep' | 'release';
+  order: 'equip' | 'unequip' | 'use' | 'throw' | 'cancel' | 'keep' | 'release';
   index?: number;
   slot?: EquipSlot;
   keep?: boolean;
   /** With `use`: `index` is a stash entry, not a pack entry (ETH-245). */
   stash?: boolean;
+  /** With `throw` (ETH-246): the enemy to throw at, picked on the map; left out, the nearest one in sight on the turn (held until there is one). */
+  target?: EntityId;
 }
 
-const ORDERS = ['equip', 'unequip', 'use', 'cancel', 'keep', 'release'] as const;
-const KNOWN_FIELDS = new Set(['type', 'actor', 'order', 'index', 'slot', 'keep', 'stash']);
+const ORDERS = ['equip', 'unequip', 'use', 'throw', 'cancel', 'keep', 'release'] as const;
+const KNOWN_FIELDS = new Set(['type', 'actor', 'order', 'index', 'slot', 'keep', 'stash', 'target']);
 
 /** What the log needs of an order: the item as the adventurer sees it, with no def id while its type is unknown. */
 function itemFields(state: RunState, actor: Entity, item: ItemInstance): { item?: string; name?: string } {
@@ -90,6 +93,7 @@ export const GEAR_ORDER_COMMANDS: CommandRecord<OrderGearCommand> = {
       }
 
       if (actor.ai.possessed === true) return `${name} is possessed: give the command yourself`;
+      if (order === 'throw') return orderThrow(state, actor, raw, emit);
       let request: ActionRequest;
       let stored: GearOrder;
       let shown: ItemInstance | undefined;
@@ -132,6 +136,8 @@ export const GEAR_ORDER_COMMANDS: CommandRecord<OrderGearCommand> = {
 export function takeGearOrder(state: RunState, actor: ActorEntity & { ai: AiPart }, emit: Emit): ActionRequest | null {
   const order = actor.ai.order;
   if (order === undefined) return null;
+  // A throw order may be held, so it clears itself (ETH-246).
+  if (order.kind === 'throw') return takeThrowOrder(state, actor, order, emit);
   delete actor.ai.order;
   if (isStashOrder(order)) return takeStashOrder(state, actor, order, emit);
   let request: ActionRequest;

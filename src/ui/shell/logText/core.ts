@@ -1,6 +1,7 @@
 /** Log wording for the core domain's events (`src/sim/coreEvents.ts`). */
 import { FEATURE_DOOR, TACTICS } from '../../../content';
 import type { CoreEvent, RuleRef } from '../../../sim';
+import { who as monsterWho } from './combat';
 import { defineHighlight, mention } from './types';
 import { onFloor } from './types';
 import type { LogTextRecord, MomentTextRecord } from './types';
@@ -65,6 +66,17 @@ export const CORE_LOG_TEXT: LogTextRecord<CoreEvent> = {
           return [`You order ${who} to take off `, thing, e.replaced === true ? ' (instead of the earlier order).' : ' on their next turn.'];
         case 'use':
           return [`You order ${who} to use `, thing, e.replaced === true ? ' (instead of the earlier order).' : ' on their next turn.'];
+        case 'throw': {
+          const end = e.replaced === true ? ' (instead of the earlier order).' : ' on their next turn.';
+          const aim = e.throwAt;
+          const at =
+            aim === undefined || aim.mode === 'nearest'
+              ? ['the nearest enemy']
+              : aim.mode === 'held'
+                ? ['the first enemy in sight']
+                : monsterWho(aim.target, aim.targetDef, nameOf, false, aim.names);
+          return [`You order ${who} to throw `, thing, ' at ', ...at, aim?.mode === 'held' ? ', when one comes into view' : '', end];
+        }
         case 'cancel':
           return `You cancel the order for ${who}.`;
         case 'keep':
@@ -75,6 +87,17 @@ export const CORE_LOG_TEXT: LogTextRecord<CoreEvent> = {
           return [`You let the AI decide about ${who}’s `, thing, '.'];
       }
     },
+  },
+  // "Bram throws at the gloam rat instead: the Gnoll is dead." (ETH-246)
+  throwOrderRedirected: {
+    category: 'ai',
+    text: (e, nameOf) => [
+      `${nameOf(e.actor)} throws at `,
+      ...monsterWho(e.to, e.toDef, nameOf, false, e.names),
+      ' instead: ',
+      ...monsterWho(e.from, e.fromDef, nameOf, false, e.names),
+      e.why === 'dead' ? ' is dead.' : ' is out of sight or range.',
+    ],
   },
   gearOrderDropped: { category: 'ai', text: (e, nameOf) => `${nameOf(e.actor)} drops your gear order: ${e.note}.` },
   giveOrdered: {

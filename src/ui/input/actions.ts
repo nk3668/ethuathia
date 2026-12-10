@@ -5,7 +5,7 @@
  */
 import type { Pos } from '../../core';
 import { ABILITIES, THROW_RANGE } from '../../content';
-import type { Snapshot } from '../../sim';
+import type { Command, Snapshot } from '../../sim';
 import { useSimStore } from '../stores/simStore';
 import { useUiStore } from '../stores/uiStore';
 import { evaluateCursor } from './targetEval';
@@ -20,6 +20,25 @@ export interface HotkeyRef {
 
 function possessedMemberView(snap: Snapshot | null) {
   return snap?.party.find((m) => m.possessed && m.alive) ?? null;
+}
+
+/** Orders a living, non-possessed adventurer to throw the pack item at `packIndex` (ETH-246): `target` is an enemy picked on the map; left out, the nearest one in sight (held until there is one). */
+export function sendThrowOrder(actor: number, packIndex: number, target?: number): void {
+  useSimStore.getState().send({ type: 'orderGear', actor, order: 'throw', index: packIndex, ...(target === undefined ? {} : { target }) } as unknown as Command);
+}
+
+/** Opens the map picker for a throw order to `memberId` (not possessed): a click on an enemy sends the order (ETH-246). */
+export function triggerThrowOrder(memberId: number, packIndex: number): void {
+  const snap = useSimStore.getState().snapshot;
+  const ui = useUiStore.getState();
+  const member = snap?.party.find((m) => m.id === memberId && m.alive && !m.possessed);
+  if (snap === null || member === undefined) return;
+  const chosen = throwableEntries(snap, member.id).find((e) => e.index === packIndex);
+  if (chosen === undefined) {
+    ui.setActionNotice('That item cannot be thrown');
+    return;
+  }
+  openTargeting(snap, member.id, { kind: 'throw', packIndex: chosen.index, itemDef: chosen.item.def, itemName: chosen.item.name, order: { who: member.name } }, 'enemy', THROW_RANGE, 0);
 }
 
 function openTargeting(
@@ -197,7 +216,11 @@ export function confirmTargeting(overrideCursor?: Pos): void {
     ui.setActionNotice(result.reason ?? 'Invalid target');
     return;
   }
-  sim.send({ type: 'playerAction', actor: targeting.actor, action: result.request });
+  if (targeting.source.kind === 'throw' && targeting.source.order !== undefined && result.request.id === 'throw') {
+    sendThrowOrder(targeting.actor, targeting.source.packIndex, (result.request as { target: number }).target);
+  } else {
+    sim.send({ type: 'playerAction', actor: targeting.actor, action: result.request });
+  }
   ui.cancelTargeting();
   ui.setActionNotice(null);
 }

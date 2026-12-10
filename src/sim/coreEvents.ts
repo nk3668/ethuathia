@@ -10,7 +10,11 @@ import type { RuleRef } from './ai/types';
 import { defineChronicleKind, momentAt } from './run/chronicle';
 import type { ChronicleKind, ChronicleRules } from './run/chronicle';
 import type { DiscoveryRules } from './run/codex';
+import type { EventNames } from './combat';
 import type { EntityId, FloorId } from './state';
+
+/** Who a throw order aims at (ETH-246): a picked enemy, the nearest one in sight, or the first one that comes into sight (held). */
+export type ThrowOrderAim = { mode: 'nearest' } | { mode: 'held' } | { mode: 'target'; target: EntityId; targetDef: string; names?: EventNames };
 
 /** What each core event carries. `emit` adds the `turn`. */
 export type CoreEvent =
@@ -65,7 +69,9 @@ export type CoreEvent =
    * The player gave a gear order (ETH-215): `order` is what was ordered ('equip', 'unequip', 'cancel') or what changed
    * on an item's mark ('keep', 'free', 'release'). `item` is left out while its type is unknown; `name` is as `actor` sees it.
    */
-  | { type: 'gearOrdered'; actor: EntityId; order: 'equip' | 'unequip' | 'use' | 'cancel' | 'keep' | 'free' | 'release'; item?: string; name?: string; replaced?: true }
+  | { type: 'gearOrdered'; actor: EntityId; order: 'equip' | 'unequip' | 'use' | 'throw' | 'cancel' | 'keep' | 'free' | 'release'; item?: string; name?: string; replaced?: true; throwAt?: ThrowOrderAim }
+  /** A picked throw target was gone on the turn, so `actor` throws at `to` instead (ETH-246). `why` is 'dead' or 'unseen'; the names are as the player knows them. */
+  | { type: 'throwOrderRedirected'; actor: EntityId; from: EntityId; fromDef: string; to: EntityId; toDef: string; why: 'dead' | 'unseen'; names?: EventNames }
   /** A gear order no longer held on the adventurer's turn and was dropped without spending it (ETH-215). */
   | { type: 'gearOrderDropped'; actor: EntityId; note: string }
   /** The player ordered `actor` to hand something to `to` now (`now`), at the next stairs (`queue`), or took a queued give back (`unqueue`) (ETH-216). `item` is absent while its type is unknown. */

@@ -168,6 +168,11 @@ export default defineCodexRenderer({
                 hint: `Thrown at an enemy in sight up to ${THROW_RANGE} tiles away. It never misses and is used up.`,
                 key: true,
               },
+              {
+                label: 'Gear orders',
+                value: 'Throw from the pack',
+                hint: `You can order an adventurer to throw this at the nearest enemy or one you pick, without possessing them: press Throw or Throw at nearest in their pack on the party card. It spends their next turn and runs whatever their habits say. With no enemy in sight (within ${THROW_RANGE} tiles) a nearest-enemy order waits until one comes into view; a picked enemy that is gone by then is replaced by the nearest one.`,
+              },
             ]
           : [{ label: 'When used', value: use, hint: 'What using one does. It is used up. Press Use in an adventurer’s pack on their party card to order it on their next turn, no possessing needed; it spends that turn, runs whatever their habits say, and an unidentified one shows what it is only once used.', key: true }]),
       ...((def.abilityTags ?? []).length === 0

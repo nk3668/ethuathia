@@ -69,6 +69,7 @@ import { ITEMS_CONDITIONS, ITEMS_RULE_ACTIONS } from './rules';
 import { FOOD_CONDITIONS, FOOD_RULE_ACTIONS } from './foodRules';
 import { queuedGiveText } from '../ai/giveOrder';
 import { isStashOrder, stashOrderText } from '../ai/stashOrder';
+import { throwOrderText } from '../ai/throwOrder';
 import { handoverCap, HANDOVER_RULE_ACTIONS, isHandable, shareView } from './handover';
 import { depositReason, stashShare } from './stash';
 import type { ShareView } from './handover';
@@ -307,6 +308,7 @@ function orderField(state: RunState, member: Entity): { order?: string } {
   const order = member.ai?.order;
   if (order === undefined) return {};
   if (isStashOrder(order)) return { order: stashOrderText(state, member, order) };
+  if (order.kind === 'throw') return { order: throwOrderText(state, member, order) };
   if (order.kind === 'unequip') {
     const worn = equippedIn(member, order.slot);
     return { order: worn === null ? 'take off' : `take off the ${itemName(state, worn, member)}` };
