@@ -39,6 +39,7 @@ import {
 } from '../../src/sim';
 import type { ActorEntity, RunState, SimEvent } from '../../src/sim';
 import { artifactDropDepth, artifactFloor } from '../../src/sim/items/artifact';
+import { surgeTemplateChance } from '../../src/sim/combat/encounterSurge';
 import { computeTemplateChance } from '../../src/sim/combat/ood';
 import { fireTrigger } from '../../src/sim/stats/effects';
 import { describe as describeEvent } from '../../src/ui/shell/text';
@@ -150,6 +151,17 @@ describe('eliteBonus', () => {
       }
     }
     expect(on).toBeGreaterThan(off);
+  });
+});
+
+describe('the surge chance', () => {
+  it('adds the elite bonus only to a chance that is already open', () => {
+    // Danger 1 is below the Old Delve's ramp, so with no surge bonus the base chance is 0 and stays 0.
+    expect(surgeTemplateChance(DUNGEON_OLD_DELVE, 1, 0, undefined, false, 0.3)).toBe(0);
+    expect(surgeTemplateChance(DUNGEON_OLD_DELVE, 1, 0.1, undefined, false, 0.3)).toBeCloseTo(0.4);
+    const open = surgeTemplateChance(DUNGEON_OLD_DELVE, 6, 0, undefined, false, 0);
+    expect(open).toBeGreaterThan(0);
+    expect(surgeTemplateChance(DUNGEON_OLD_DELVE, 6, 0, undefined, false, 0.2)).toBeCloseTo(open + 0.2);
   });
 });
 

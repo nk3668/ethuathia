@@ -2,7 +2,7 @@
  * Command-line argument parsing and usage help for `tools/sim.ts` (and `int` helper shared with `tools/run-soak.ts`).
  */
 import { parseArgs } from 'node:util';
-import { CLASSES, CONTRACTS, ITEMS, MAX_HABITS, maxOmenRank, OMENS, RACES } from '../../src/content';
+import { CLASSES, CONTRACTS, configEliteBonus, ITEMS, MAX_HABITS, maxOmenRank, OMENS, RACES } from '../../src/content';
 import type { OmenSelection } from '../../src/content';
 import type { StartStock } from '../../src/sim';
 import { habitSlotsOf, partySize } from '../../src/meta';
@@ -42,6 +42,8 @@ export interface SimArgs {
   raceId: string | null;
   /** Omens switched on, each at a rank (`--omens id:rank,...`, ETH-186). They need not be unlocked. */
   omens: OmenSelection[];
+  /** Added to the chance a monster rolls elite traits (`--elite-bonus`, ETH-052). 0 changes nothing. */
+  eliteBonus: number;
   /** Reagents packed into the run (`--supplies item:qty,...`, ETH-173). */
   supplies: StartStock[];
   /** The one contract every run takes (`--contract`, ETH-093); null is the default, Recover the relic. */
@@ -85,7 +87,7 @@ export interface SimArgs {
 
 export const USAGE = `Usage: npm run sim -- [--seeds N] [--from S] [--cap T] [--party P]
                       [--preset fresh|progressed] [--upgrades id1,id2,...] [--rules baseline|cautious] [--opt-ins on|off]
-                      [--class ID | --race ID | --recruits] [--contract ID] [--omens id:rank,...] [--supplies ITEM:QTY,...]
+                      [--class ID | --race ID | --recruits] [--contract ID] [--omens id:rank,...] [--elite-bonus X] [--supplies ITEM:QTY,...]
                       [--classes ID,ID,...] [--tactics none|defaults] [--loadout ID] [--stance ID] [--formation ID]
                       [--role ID] [--range ID] [--focus ID] [--habit ID,ID,...] [--habit-slots N] [--talents SPEC]
                       [--party-sweep] [--tactics-sweep] [--pacing] [--jobs N] [--json FILE] [--compare REF | --baseline FILE]
@@ -110,6 +112,8 @@ above the bottom or trigger stuck detection are listed at the end.
   --contract ID           the contract every run takes, e.g. cold_anvil or contract.cold_anvil (default recover_relic)
   --omens ID:RANK,...     Omens switched on, each at a rank, e.g. deep_surge:3,omen.cursed_hoards:2 (default none). They need
                           not be unlocked in the town, so a sweep can measure one in isolation
+  --elite-bonus X         add X (0 to 0.5, default 0) to the chance a monster rolls elite traits, where the dungeon already rolls
+                          them (never on Danger 1-2), so a sweep can measure elite frequency; 0 changes nothing
   --supplies ITEM:QTY,... Reagents packed into the run, e.g. calling_salt:3 or item.calling_salt:2 (default none)
   --classes ID,ID,...     field a fixed mixed party: member i is class i, e.g. vanguard,lorekeeper,reaver,outrider. The
                           list's length is the party size (--party must agree), and the report adds the per-class
@@ -177,6 +181,18 @@ function parseContentId(flag: string, kind: 'class' | 'race', raw: string | unde
   const id = raw.includes('.') ? raw : `${kind}.${raw}`;
   if (registry.has(id)) return id;
   throw new Error(`${flag} "${raw}" is not a ${kind}. Available: ${registry.all().map((d) => d.id).join(', ')}`);
+}
+
+/** Reads `--elite-bonus`: a number from 0 to the most `RunConfig.eliteBonus` allows (default 0). */
+export function parseEliteBonus(raw: string | undefined): number {
+  if (raw === undefined) return 0;
+  const value = Number(raw);
+  if (raw.trim() === '' || Number.isNaN(value)) throw new Error(`--elite-bonus must be a number from 0 to 0.5, got "${raw}"`);
+  try {
+    return configEliteBonus(value);
+  } catch (e) {
+    throw new Error(`--elite-bonus: ${(e as Error).message}`, { cause: e });
+  }
 }
 
 /** Reads `--omens`: `id:rank` pairs, an id with or without the `omen.` prefix and a rank from 1 to the Omen's top rank. */
@@ -261,6 +277,7 @@ export function parseSimArgs(argv: readonly string[]): SimArgs {
       stance: { type: 'string' },
       formation: { type: 'string' },
       omens: { type: 'string' },
+      'elite-bonus': { type: 'string' },
       supplies: { type: 'string' },
       recruits: { type: 'boolean' },
       habit: { type: 'string' },
@@ -334,6 +351,7 @@ export function parseSimArgs(argv: readonly string[]): SimArgs {
     stance: parseTacticOption('--stance', 'stance', values.stance),
     formation: parseTacticOption('--formation', 'formation', values.formation),
     omens: parseOmens(values.omens),
+    eliteBonus: parseEliteBonus(values['elite-bonus']),
     supplies: parseSupplies(values.supplies),
     recruits: values.recruits ?? false,
     habits: parseHabits(values.habit, habitSlots ?? habitSlotsOf(profile)),

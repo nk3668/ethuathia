@@ -136,6 +136,8 @@ export interface HeadlessOptions extends TacticsOptions {
   upgrades?: readonly string[];
   /** Omens switched on, each at a rank (ETH-185). Default none. They need not be unlocked by the preset. */
   omens?: OmenSelection[];
+  /** Added to the chance a monster rolls elite traits (`--elite-bonus`, ETH-052). Default 0. */
+  eliteBonus?: number;
   /** Reagents packed into the run (`--supplies`, ETH-173). Default none. */
   supplies?: StartStock[];
   /** Count owned opt-in nodes (ETH-187) as switched on. Default true. */
@@ -284,6 +286,7 @@ export function buildHeadlessConfig(options: HeadlessOptions = {}, seed = 0): Ru
       ? {}
       : { townSupplies: options.supplies.map((s) => ({ ...s })) }),
     ...(watchRequirements.length === 0 ? {} : { watchRequirements }),
+    ...(options.eliteBonus === undefined || options.eliteBonus === 0 ? {} : { eliteBonus: options.eliteBonus }),
   };
   const problems = checkRunConfig(config);
   if (problems.length > 0) throw new RangeError(`Invalid run config: ${problems.join('; ')}`);

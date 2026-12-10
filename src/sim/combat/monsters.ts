@@ -310,7 +310,7 @@ export function respawnFloor(
     const [pos] = tiles.splice(at, 1) as [Pos];
     const templates = rollTemplates(def, rng, templateChance);
     // An elite of a return-trip wave still carries its gear (ETH-052), from a stream of its own, and never an artifact.
-    const overlay = withEliteLoot(templates.length === 0 ? undefined : { templates }, eliteLootStream(state.seed, `${floorId}/wave${wave}/${i}`), { seed: state.seed, depth, artifacts: false });
+    const overlay = withEliteLoot(templates.length === 0 ? undefined : { templates }, eliteLootStream(state.seed, `${floorId}/respawn${wave}/${i}`), { seed: state.seed, depth, artifacts: false });
     spawnMonster(state, def.id, floorId, pos, overlay);
     placed++;
   }

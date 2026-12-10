@@ -159,7 +159,8 @@ function pickSurgeDangerAndPool(
   return null;
 }
 
-function surgeTemplateChance(
+/** @internal Exported for tests. */
+export function surgeTemplateChance(
   dungeon: DungeonDef,
   spawnDanger: number,
   templateBonus: number,
@@ -172,7 +173,9 @@ function surgeTemplateChance(
   }
   const base = templateChanceFor(dungeon, spawnDanger, overrideChance ?? 0);
   const effectiveBase = overrideChance !== undefined ? Math.max(overrideChance, base) : base;
-  return Math.max(0, Math.min(1, effectiveBase + templateBonus + eliteBonus));
+  const chance = Math.max(0, Math.min(1, effectiveBase + templateBonus));
+  // The elite bonus (ETH-052) rides on a chance that is already open, never opening one (as in `computeTemplateChance`).
+  return chance > 0 && eliteBonus > 0 ? Math.min(1, chance + eliteBonus) : chance;
 }
 
 function minRouteDistance(tiles: readonly Pos[], routeDist: Grid | undefined): number {
@@ -473,7 +476,7 @@ export function surgeFloor(
     const templates = rollTemplates(def, rng, tChance);
     const risk = monsterRiskOverlay(state, def, templates.length === 0 ? undefined : { templates }, rng, floor.depth, 'surge');
     // An elite pursuer carries its gear too (ETH-052), from a stream of its own, and never an artifact.
-    const overlay = withEliteLoot(risk, eliteLootStream(state.seed, `${floorId}/wave${wave}/${placed}`), { seed: state.seed, depth: floor.depth, artifacts: false });
+    const overlay = withEliteLoot(risk, eliteLootStream(state.seed, `${floorId}/surge${wave}/${placed}`), { seed: state.seed, depth: floor.depth, artifacts: false });
     spawnMonster(state, def.id, floorId, pos, overlay, monsterOptions);
     recordPlacement(ctx.occ, def, pos);
     placed++;
