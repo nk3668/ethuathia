@@ -2,7 +2,7 @@
 id: ETH-153
 title: Scale the return-trip surge with party size
 type: chore
-status: in-progress
+status: done
 priority: P2
 milestone: M5
 epic: tools-balance
@@ -38,7 +38,7 @@ adventurer.
 - [x] **Sim test:** on a fixed seed, a party of 4 gets a larger surge than solo.
 - [ ] **Lethality, T3 check and 9.2:** moved to ETH-166 (Nate, 2026-12-09): the party sweeps on two
       seed sets, the 2x rule, the lethality target and the `docs/DIFFICULTY_PHILOSOPHY.md` 9.2 update run in the capstone.
-- [ ] **T0 / smoke:** solo is identical to main (T0, 20 seeds) and a party-of-4 smoke run works.
+- [x] **T0 / smoke:** solo is identical to main (T0, 20 seeds) and a party-of-4 smoke run works.
 
 ## Notes
 - ETH-080 tuned the surge flat: `templateBonus` went from 0.15 to 0.10, and `countMul` stayed 1.1.
@@ -103,3 +103,4 @@ milestone capstone (ETH-166), so this item builds the mechanism and a first-gues
 - 2026-11-24: Moved from M2 to M5 in the backlog reorganization by theme.
 - 2026-12-09: Started. Spec and questions written; waiting on review before building.
 - 2026-12-09: Nate approved the four recommendations: T3 ACs move to ETH-166; scale count and templates; steps 0.2 / 0.03; living count read when each floor's surge spawns. Built the two step constants, `returnSurgeParty` and `livingPartyCount` in `encounterSurge.ts`, the floor tooltip and Dungeons Codex text, and tests in `test/sim/returnTrip.test.ts`. No STATE_VERSION change.
+- 2026-12-09: Done. Reworded the tooltip and Codex text (variants can be stronger). T0 (20 seeds, solo) identical to before; party-4 smoke clean. T3 criteria carried by ETH-166.

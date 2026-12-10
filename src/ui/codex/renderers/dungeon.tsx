@@ -34,7 +34,7 @@ export default defineCodexRenderer({
       hint:
         'When the contracts are done and the party turns for the surface, the surge on each floor grows with the number of living adventurers ' +
         `after the first: +${Math.round(RETURN_SURGE_PARTY_COUNT_STEP * 100)}% monsters and +${Math.round(RETURN_SURGE_PARTY_TEMPLATE_STEP * 100)} points of variant chance each. ` +
-        `A party of 4 meets ${Math.round((returnSurgeParty(4).countMul - 1) * 100)}% more monsters. Members lost on the way up shrink the surges still to come. Never stronger monsters.`,
+        `A party of 4 meets ${Math.round((returnSurgeParty(4).countMul - 1) * 100)}% more monsters. Members lost on the way up shrink the surges still to come. No monster's base stats grow, but a few more of them are marked variants.`,
     },
     { label: 'Floors', value: findDef(def.floorType)?.name ?? def.floorType, hint: 'The kind of floor it is built from.', key: true },
   ],

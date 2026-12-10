@@ -286,7 +286,7 @@ function RunPosition() {
               The climb out grows with the party: the surge after the contracts are done has{' '}
               {Math.round((returnSurgeParty(livingSize).countMul - 1) * 100)}% more monsters and{' '}
               {Math.round(returnSurgeParty(livingSize).templateBonus * 100)} points more variants for your {livingSize} living
-              adventurers. Only the numbers grow; no monster gets stronger.
+              adventurers. No monster's base stats grow, but a few more of them are marked variants.
               <br />
             </>
           )}
