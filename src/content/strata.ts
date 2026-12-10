@@ -61,6 +61,7 @@ export const STRATUM_KIND: ContentKind<StratumDef> = {
   // The mini-boss is a unique and its guard never is (a unique may stand only once). The boss flag (ETH-238)
   // marks exactly the mini-bosses: every one has it, and no other monster does.
   check: (defs) => {
+    // The whole registry, not `defs`: the check is also run on one stratum at a time (test/sim/uniques.test.ts), which would flag every other boss.
     const placed = new Set(STRATA.all().flatMap((d) => (d.miniBoss === undefined ? [] : [d.miniBoss.monster])));
     const stray = MONSTERS.all()
       .filter((m) => m.boss === true && !placed.has(m.id))
@@ -80,7 +81,7 @@ function miniBossProblems(defs: readonly StratumDef[]): string[] {
       if (MONSTERS.has(g.monster) && MONSTERS.get(g.monster).unique === true) out.push(`stratum "${d.id}": guard "${g.monster}" is a unique`);
     }
     return out;
-    });
+  });
 }
 
 /** Registers a stratum and returns it. Its shape is checked by `validateContent`. */
