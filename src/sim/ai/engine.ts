@@ -36,6 +36,7 @@ import { CONDITIONS, RULE_ACTIONS } from '../registries';
 import type { Decide } from '../step';
 import type { EntityId, RunState } from '../state';
 import { takeGearOrder } from './gearOrder';
+import { takeGiveOrder } from './giveOrder';
 import { optionName, resolveTactics, stalePicks } from './tactics';
 import type { AiActor, AiCtx, AiMemory, Rule, RuleRef, ThreatMark } from './types';
 
@@ -192,6 +193,11 @@ export const ruleDecide: Decide = ({ state, actor, emit }) => {
   if (aiActor.ai.order !== undefined && actor.actor.faction === 'party') {
     const ordered = takeGearOrder(state, aiActor, emit);
     if (ordered !== null) return ordered;
+  }
+  // ...then a hand-over the player ordered (ETH-216).
+  if (aiActor.ai.give !== undefined && actor.actor.faction === 'party') {
+    const given = takeGiveOrder(state, aiActor, emit);
+    if (given !== null) return given;
   }
   const ctx: AiCtx =
     aiActor.ai.tactics === undefined ? { state, actor: aiActor } : { state, actor: aiActor, tactics: resolveTactics(aiActor.ai.tactics, aiActor.adventurer?.classId) };

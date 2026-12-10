@@ -13,6 +13,7 @@
  * trigger): depth rewards, contracts that complete on reaching a floor, run end at the exit.
  * Never import `domains.ts` or `index.ts` from this folder.
  */
+import { runFloorSwap } from '../items/handover';
 import { DRAUGHTS, FEATURE_FOUNTAIN, FEATURE_STAIRS_DOWN, FEATURE_STAIRS_UP, STATUSES, STRATA } from '../../content';
 import type { Pos } from '../../core';
 import type { ActionRecord } from '../actions';
@@ -256,6 +257,8 @@ export const FLOORS_ACTIONS: ActionRecord<FloorsRequest> = {
       maybeRespawnFloor(state, to, pos, wasEmpty, firstVisit, emit, dir);
       // A new deepest floor is worth XP to every living member (ETH-034).
       if (deeper) grantDepthXp(state, to, depth, emit);
+      // Once the whole party is here, packs are sorted at the stairs (ETH-216); nothing without the Bucket Brigade.
+      runFloorSwap(state, to, emit);
     },
   },
   drink: {

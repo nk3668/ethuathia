@@ -75,6 +75,26 @@ export const CORE_LOG_TEXT: LogTextRecord<CoreEvent> = {
     },
   },
   gearOrderDropped: { category: 'ai', text: (e, nameOf) => `${nameOf(e.actor)} drops your gear order: ${e.note}.` },
+  giveOrdered: {
+    category: 'ai',
+    text: (e, nameOf) => {
+      // An item of unknown type is named by its appearance and never linked, so the Codex isn't spoiled (ETH-216).
+      const thing = e.item === undefined ? (e.name ?? 'the item') : mention(e.item, e.name);
+      const who = nameOf(e.actor);
+      const to = nameOf(e.to);
+      switch (e.order) {
+        case 'now':
+          return [`You order ${who} to hand `, thing, ` to ${to} on their next turn.`];
+        case 'queue':
+          return [`You order ${who} to pass `, thing, ` to ${to} at the next stairs.`];
+        case 'unqueue':
+          return e.item === undefined && e.name === undefined ? `You cancel ${who}’s queued give to ${to}.` : [`You cancel ${who}’s queued give of `, thing, ` to ${to}.`];
+        case 'cancel':
+          return `You cancel ${who}’s hand-over to ${to}.`;
+      }
+    },
+  },
+  giveDropped: { category: 'ai', text: (e, nameOf) => `${nameOf(e.actor)} doesn’t hand it over: ${e.note}.` },
   commandRejected: { category: 'system', text: (e) => `Command "${e.command}" ignored (${e.reason})` },
 };
 

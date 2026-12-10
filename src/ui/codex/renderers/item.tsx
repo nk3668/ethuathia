@@ -186,6 +186,15 @@ export default defineCodexRenderer({
       ...(def.category === 'potion' || def.category === 'scroll'
         ? [{ label: 'Hidden blessing', value: 'Copies stack whatever they hide', hint: ITEM_STATE_INFO.mixedStacks }]
         : []),
+      ...(def.gear !== undefined || def.category === 'potion'
+        ? [
+            {
+              label: 'Handing over',
+              value: 'Gear and potions can pass between packs',
+              hint: 'With the Smithy’s Bucket Brigade: when the party reaches a new floor, adventurers pass gear and potions between their packs at the stairs, up to 2 items to each, free of turns. Mid-floor, one can hand an item to an ally standing next to them, which takes a turn. They do it on their own for gear an ally can use better and for surplus they would drop; you can order it from the pack on the party card. Scrolls, food and the rest stay with their carrier.',
+            },
+          ]
+        : []),
       ...(def.gear !== undefined || isAppearanceCategory(def.category)
         ? [
             {

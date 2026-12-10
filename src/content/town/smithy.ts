@@ -228,6 +228,23 @@ export const UPGRADE_SCROLL_CASE = defineUpgrade({
   ],
 });
 
+export const UPGRADE_BUCKET_BRIGADE = defineUpgrade({
+  id: 'upgrade.bucket_brigade',
+  name: 'Bucket Brigade',
+  description:
+    'A line of hands down the shaft. When the party reaches a new floor, adventurers pass gear and potions between their packs at the ' +
+    'stairs: up to 2 items to each of them, free of turns. Mid-floor, one can hand an item to an ally next to them, which takes a turn. ' +
+    'Adventurers do it on their own for spare gear an ally can use better (a trained wearer, a better fit for their Range pick) and for ' +
+    'surplus they would otherwise drop; you can order potions across too, from the pack on the party card. Packs and carry limits stay separate.',
+  tags: ['party', 'capability'],
+  building,
+  tier: 5,
+  column: 3,
+  cost: { trophies: 1200 },
+  requires: [UPGRADE_SMELTING_PIT.id],
+  grants: [{ kind: 'start', start: { perk: 'handover' } }],
+});
+
 export const UPGRADE_ASSAYERS_LEDGER = defineUpgrade({
   id: 'upgrade.assayers_ledger',
   name: 'Assayer’s Ledger',

@@ -508,6 +508,8 @@ export const ITEMS_BASELINE_URGENT: readonly Rule[] = [
   { condition: { id: 'cond.needs_healing' }, action: { id: 'act.quaff_healing' }, enabled: true },
   { condition: { id: 'cond.wearing_cursed' }, action: { id: 'act.use_uncurse' }, enabled: true },
   { condition: { id: 'cond.overloaded' }, action: { id: 'act.equip_upgrade', params: { swaps: false } }, enabled: true },
+  // Bucket Brigade (ETH-216): hand the surplus to an adjacent ally with room; null without the node.
+  { condition: { id: 'cond.overloaded' }, action: { id: 'act.hand_over_surplus' }, enabled: true },
   { condition: { id: 'cond.overloaded' }, action: { id: 'act.salvage_lowest' }, enabled: true },
   { condition: { id: 'cond.overloaded' }, action: { id: 'act.drop_lowest' }, enabled: true },
 ];
@@ -530,5 +532,7 @@ export const ITEMS_BASELINE_LOOT: readonly Rule[] = [
   { condition: { id: 'cond.always' }, action: { id: 'act.use_identify' }, enabled: true },
   { condition: { id: 'cond.safe_to_test' }, action: { id: 'act.read_unknown_scroll' }, enabled: true },
   { condition: { id: 'cond.always' }, action: { id: 'act.equip_upgrade' }, enabled: true },
+  // Bucket Brigade (ETH-216): spare gear to an adjacent ally who gets a clear upgrade from it; null without the node.
+  { condition: { id: 'cond.always' }, action: { id: 'act.hand_over_gear' }, enabled: true },
   { condition: { id: 'cond.always' }, action: { id: 'act.pick_up' }, enabled: true },
 ];
