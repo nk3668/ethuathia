@@ -3,8 +3,8 @@ id: ETH-244
 title: Use items from an adventurer's pack without possessing them
 type: feature
 status: idea
-priority: P3
-milestone: later
+priority: P2
+milestone: M5.1
 epic: combat-items
 size: S
 depends_on: [ETH-215]
@@ -30,3 +30,4 @@ Nate (2026-12-09, ETH-215 spec) kept Use out of ETH-215 as a follow-up. Use is m
 
 ## Log
 - 2026-12-09: Created as ETH-215's follow-up for Use, on Nate's answer in the ETH-215 spec.
+- 2026-12-09: Moved to M5.1 (P2), Nate.

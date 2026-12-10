@@ -3,8 +3,8 @@ id: ETH-245
 title: Party stash, a deeper shared-inventory node
 type: feature
 status: idea
-priority: P3
-milestone: later
+priority: P2
+milestone: M5.1
 epic: town-meta
 size: M
 depends_on: [ETH-216]
@@ -26,3 +26,4 @@ Nate (2026-12-09, ETH-216 spec) chose hand-over first and a stash later ("A now,
 
 ## Log
 - 2026-12-09: Created as shape B from ETH-216's spec, on Nate's answer.
+- 2026-12-09: Moved to M5.1 (P2), Nate.

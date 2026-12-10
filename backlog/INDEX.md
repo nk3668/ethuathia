@@ -16,7 +16,7 @@
 
 M5's items are all done. Its balance capstone, ETH-166, moved to the very end of M5.* (Nate, 2026-12-09): one pass after M5.1 and M5.5 that balances the Old Delve and the second dungeon together (ETH-233 was merged into it). Next come M5.1 and then M5.5, planned in their own waves.
 
-**M5.1 (started 2026-12-09)** is one wave on the branch `m51-wave-1`: ETH-215 equip from the pack without possessing, and ETH-216 shared inventory. Both are specced at once; ETH-216 is built on ETH-215's command path, so it builds after ETH-215 merges into the wave branch.
+**M5.1 (started 2026-12-09)** is one wave on the branch `m51-wave-1`: ETH-215 equip from the pack without possessing, and ETH-216 shared inventory. Both are specced at once; ETH-216 is built on ETH-215's command path, so it builds after ETH-215 merges into the wave branch. Nate added the two follow-ups to M5.1 the same day: ETH-244 Use orders (after ETH-215, in its lane) and ETH-245 the party stash (after ETH-216).
 
 **Dependencies to watch:**
 - ETH-228 comes first: ETH-041, ETH-042 and ETH-052 build monsters from its abilities.
@@ -252,6 +252,8 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-234](project-setup/ETH-234-keep-worktrees-out-of-vitest.md) | Keep agent worktrees out of Vitest and the dev-server watcher | project-setup | M5 | P3 | done | S |
 | [ETH-215](combat-items/ETH-215-equip-from-pack-without-possessing.md) | Equip gear from an adventurer's pack without possessing them | combat-items | M5.1 | P2 | idea | M |
 | [ETH-216](town-meta/ETH-216-shared-inventory-unlock.md) | Town unlock for a shared party inventory | town-meta | M5.1 | P2 | idea | M |
+| [ETH-244](combat-items/ETH-244-use-orders-without-possessing.md) | Use items from an adventurer's pack without possessing them | combat-items | M5.1 | P2 | idea | S |
+| [ETH-245](town-meta/ETH-245-party-stash.md) | Party stash, a deeper shared-inventory node | town-meta | M5.1 | P2 | idea | M |
 | [ETH-230](dungeon-gen/ETH-230-second-dungeon.md) | The second dungeon - 20 to 25 floors of new themes, unlocked by the first Old Delve victory | dungeon-gen | M5.5 | P1 | idea | M |
 | [ETH-231](bestiary/ETH-231-deep-bestiary.md) | Deep bestiary - families, casters and mini-bosses for the second dungeon's deeper strata (Danger 11 and up) | bestiary | M5.5 | P1 | idea | L |
 | [ETH-232](dungeon-gen/ETH-232-new-floor-types.md) | New floor types for strata themes - caves, flooded halls and more | dungeon-gen | M5.5 | P2 | idea | M |
@@ -315,5 +317,3 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-106](combat-items/ETH-106-pets-that-level.md) | Pets that persist and level up | combat-items | later | P3 | idea | M |
 | [ETH-127](town-meta/ETH-127-achievements.md) | Achievements tracked with the objective engine | town-meta | later | P3 | idea | M |
 | [ETH-227](ui-shell/ETH-227-next-unlock-tracker.md) | Next-unlock tracker on the HUD and run summary | ui-shell | later | P3 | idea | S |
-| [ETH-244](combat-items/ETH-244-use-orders-without-possessing.md) | Use items from an adventurer's pack without possessing them | combat-items | later | P3 | idea | S |
-| [ETH-245](town-meta/ETH-245-party-stash.md) | Party stash, a deeper shared-inventory node | town-meta | later | P3 | idea | M |
