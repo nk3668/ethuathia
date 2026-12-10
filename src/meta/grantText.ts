@@ -48,6 +48,8 @@ export function describeStartPerk(perk: StartPerk): string {
       return 'Overloaded adventurers break plain, identified gear into scrap worth Trophies instead of dropping it';
     case 'handover':
       return 'Adventurers pass gear and potions between packs: a swap on each new floor and, mid-floor, a turn to hand one to an adjacent ally';
+    case 'stash':
+      return 'The party keeps a shared stash for gear and potions, as roomy as all their packs together: put things in, take them out, wear a piece or drink a potion from it, each as a turn';
     case 'crate':
       return 'The first adventurer carries a sealed, unidentified crate from the Quartermaster: a blessed find or a cursed dud';
     case 'stock':

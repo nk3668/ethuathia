@@ -30,6 +30,7 @@ import {
   renownBreakdown,
   reportFromRecord,
   salvageOf,
+  stashSaleOf,
   suppliesOf,
   talentBuildText,
   tierOpenText,
@@ -87,6 +88,7 @@ function SummaryDialog({ report, run }: { report: RunReport; run?: number }) {
   const renown = renownBreakdown(report);
   const goldInfo = goldConversionOf(report);
   const itemInfo = itemSaleOf(report);
+  const stashInfo = stashSaleOf(report);
   const salvageInfo = salvageOf(report);
   const suppliesInfo = suppliesOf(report);
   const omenInfo = omensOf(report);
@@ -263,6 +265,18 @@ function SummaryDialog({ report, run }: { report: RunReport; run?: number }) {
                   {itemInfo.bonus !== undefined && ` (+${itemInfo.bonus}% Smithy)`}
                 </span>
               )}
+            </p>
+          )}
+          {stashInfo !== null && (
+            <p className={styles.goldLine}>
+              <Tooltip content="The party stash is the one thing a wipe doesn’t lose: it is sold at half its value, and Omens do not multiply it.">Stash sold at half price</Tooltip>
+              {': '}
+              <span>
+                {formatNumber(stashInfo.items)} {stashInfo.items === 1 ? 'item' : 'items'} →{' '}
+                <span className={styles.goldTrophies}>
+                  +{formatNumber(stashInfo.trophies)} {stashInfo.trophies === 1 ? 'Trophy' : 'Trophies'}
+                </span>
+              </span>
             </p>
           )}
           {salvageInfo !== null && (

@@ -193,6 +193,11 @@ export default defineCodexRenderer({
               value: 'Gear and potions can pass between packs',
               hint: 'With the Smithy’s Bucket Brigade: when the party reaches a new floor, adventurers pass gear and potions between their packs at the stairs, up to 2 items to each, free of turns. Mid-floor, one can hand an item to an ally standing next to them, which takes a turn. They do it on their own for gear an ally can use better and for surplus they would drop; you can order it from the pack on the party card. Scrolls, food and the rest stay with their carrier.',
             },
+            {
+              label: 'Party stash',
+              value: 'Gear and potions can go in the shared stash',
+              hint: 'With the Smithy’s Quartermaster’s Cache: the party keeps a shared stash as roomy as all their packs together. Anyone can put gear and potions in, take them out, wear a piece or drink a potion from it, each as a turn and with no ally needing to be near. Putting in and wearing wait for a calm moment; drinking works in a fight. What is left is sold when the party leaves, and a wipe sells it at half price. Scrolls, food and the rest stay in packs.',
+            },
           ]
         : []),
       ...(def.gear !== undefined || isAppearanceCategory(def.category)

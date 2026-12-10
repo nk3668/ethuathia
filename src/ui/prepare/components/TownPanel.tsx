@@ -10,7 +10,7 @@ import { Explain } from '../../codex/Explain';
 import styles from '../panels.module.css';
 import type { PreparePanelProps } from '../types';
 
-const RUN_CAPACITIES = new Set(['tradeBonus', 'contractRewardBonus', 'fieldRations', 'xpBonus']);
+const RUN_CAPACITIES = new Set(['tradeBonus', 'contractRewardBonus', 'fieldRations', 'xpBonus', 'swapCap']);
 
 function runGrants(node: UpgradeNodeDef) {
   return node.grants.filter((g) => g.kind === 'bundle' || g.kind === 'start' || (g.kind === 'capacity' && RUN_CAPACITIES.has(g.key)));

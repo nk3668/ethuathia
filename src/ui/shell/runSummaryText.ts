@@ -24,7 +24,7 @@ import {
   turnsRenown,
   WIPE_LOSS_SHARE,
 } from '../../sim';
-import type { ChronicleEntry, ContractRecord, FallenRecord, FloorRenown, GoldConversionRecord, ItemSaleRecord, OmensRecord, PartyMemberRecord, RewardAmounts, RunEnd, RunOutcome, RunReport, SalvageTrackerState, SuppliesSettlementRecord } from '../../sim';
+import type { ChronicleEntry, ContractRecord, FallenRecord, FloorRenown, GoldConversionRecord, ItemSaleRecord, OmensRecord, PartyMemberRecord, RewardAmounts, RunEnd, RunOutcome, RunReport, SalvageTrackerState, StashSaleRecord, SuppliesSettlementRecord } from '../../sim';
 
 /** Each outcome's heading and icon, so it never rests on color alone. */
 export const OUTCOME_LOOK: Readonly<Record<RunOutcome, { title: string; icon: string }>> = {
@@ -85,6 +85,16 @@ export function itemSaleOf(report: RunReport): ItemSaleRecord | null {
     return null;
   }
   return { items, value, trophies, rate, ...(typeof bonus === 'number' && Number.isFinite(bonus) && bonus > 0 ? { bonus } : {}) };
+}
+
+/** The party stash's half-price sale on a wipe (`extras['run.stash']`, ETH-245), or `null` when there was none or it is malformed. */
+export function stashSaleOf(report: RunReport): StashSaleRecord | null {
+  const raw = report.result.extras['run.stash'];
+  if (typeof raw !== 'object' || raw === null) return null;
+  const { items, value, trophies, rate } = raw as Partial<StashSaleRecord>;
+  if (typeof items !== 'number' || !Number.isInteger(items) || items <= 0 || typeof value !== 'number' || !Number.isFinite(value) || value < 0) return null;
+  if (typeof trophies !== 'number' || !Number.isInteger(trophies) || trophies < 0 || typeof rate !== 'number' || !Number.isFinite(rate) || rate <= 0) return null;
+  return { items, value, trophies, rate };
 }
 
 /** The Omens the run had on and the reward multiplier they paid (`extras['run.omens']`, ETH-185), or `null` when none was on. */

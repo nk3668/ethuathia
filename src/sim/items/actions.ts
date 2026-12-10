@@ -84,7 +84,7 @@ export interface GiveRequest {
   order?: true;
 }
 
-export type ItemsRequest = PickupRequest | DropRequest | SalvageRequest | GiveRequest | UseRequest | EquipRequest | UnequipRequest;
+export type CoreItemsRequest = PickupRequest | DropRequest | SalvageRequest | GiveRequest | UseRequest | EquipRequest | UnequipRequest;
 
 /** A player's gear order marks the item (`keep`); anything else the AI does with it clears the mark (ETH-215). */
 function setChoice(item: ItemInstance, ordered: boolean): void {
@@ -95,7 +95,7 @@ function setChoice(item: ItemInstance, ordered: boolean): void {
 const isIndex = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
 const isCount = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= 1;
 
-export const ITEMS_ACTIONS: ActionRecord<ItemsRequest> = {
+export const ITEMS_ACTIONS: ActionRecord<CoreItemsRequest> = {
   pickup: {
     id: 'pickup',
     name: 'Pick up',

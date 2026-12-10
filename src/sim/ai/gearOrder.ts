@@ -19,8 +19,10 @@ import { isInstanceTypeKnown } from '../items/identify';
 import type { ItemInstance } from '../items/instance';
 import { instanceFingerprint, inventoryOf } from '../items/inventory';
 import { itemName } from '../items/name';
+import { stashItems, stashShare } from '../items/stash';
 import type { ActorEntity, Entity, EntityId, RunState } from '../state';
 import { partyMember, PLAYER_RULE } from './possession';
+import { isStashOrder, takeStashOrder } from './stashOrder';
 import type { AiPart, GearOrder } from './types';
 
 /**
@@ -36,10 +38,12 @@ export interface OrderGearCommand {
   index?: number;
   slot?: EquipSlot;
   keep?: boolean;
+  /** With `use`: `index` is a stash entry, not a pack entry (ETH-245). */
+  stash?: boolean;
 }
 
 const ORDERS = ['equip', 'unequip', 'use', 'cancel', 'keep', 'release'] as const;
-const KNOWN_FIELDS = new Set(['type', 'actor', 'order', 'index', 'slot', 'keep']);
+const KNOWN_FIELDS = new Set(['type', 'actor', 'order', 'index', 'slot', 'keep', 'stash']);
 
 /** What the log needs of an order: the item as the adventurer sees it, with no def id while its type is unknown. */
 function itemFields(state: RunState, actor: Entity, item: ItemInstance): { item?: string; name?: string } {
@@ -91,10 +95,13 @@ export const GEAR_ORDER_COMMANDS: CommandRecord<OrderGearCommand> = {
       let shown: ItemInstance | undefined;
       if (order === 'use') {
         if (typeof raw.index !== 'number' || !Number.isSafeInteger(raw.index) || raw.index < 0) return 'The pack index must be a whole number from 0';
-        shown = inventoryOf(actor)[raw.index];
-        request = { id: 'use', index: raw.index, order: true };
-        // A use order matches its stack whatever its size, so one used or merged in meanwhile doesn't drop it.
-        stored = { kind: 'use', fingerprint: shown === undefined ? '' : instanceFingerprint(shown, false), index: raw.index };
+        // From the party stash (ETH-245) or from the pack: either way the order matches its stack whatever its size,
+        // so one used or merged in meanwhile doesn't drop it.
+        const fromStash = raw.stash === true;
+        if (fromStash && stashShare(state) === null) return 'The party has no stash';
+        shown = (fromStash ? stashItems(state) : inventoryOf(actor))[raw.index];
+        request = fromStash ? { id: 'quaffStash', stashIndex: raw.index, order: true } : { id: 'use', index: raw.index, order: true };
+        stored = { kind: 'use', fingerprint: shown === undefined ? '' : instanceFingerprint(shown, false), index: raw.index, ...(fromStash ? { stash: true as const } : {}) };
       } else if (order === 'equip') {
         if (typeof raw.index !== 'number' || !Number.isSafeInteger(raw.index) || raw.index < 0) return 'The pack index must be a whole number from 0';
         if (raw.slot !== undefined && !isEquipSlot(raw.slot)) return `The slot must be one of ${EQUIP_SLOTS.join(', ')}`;
@@ -126,6 +133,7 @@ export function takeGearOrder(state: RunState, actor: ActorEntity & { ai: AiPart
   const order = actor.ai.order;
   if (order === undefined) return null;
   delete actor.ai.order;
+  if (isStashOrder(order)) return takeStashOrder(state, actor, order, emit);
   let request: ActionRequest;
   let detail: string;
   if (order.kind === 'use') {

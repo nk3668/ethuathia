@@ -131,9 +131,16 @@ export function addToInventory(entity: Entity, item: ItemInstance): void {
  * instance. Throws if there is no such entry or not that many.
  */
 export function takeFromInventory(entity: Entity, index: number, qty: number, state?: RunState): ItemInstance {
-  const items = entity.inventory?.items;
+  return takeFromList(entity.inventory?.items, index, qty, state, `Entity ${entity.id} has no pack entry ${index}`);
+}
+
+/**
+ * `takeFromInventory` for any list of item stacks (a pack, the party stash, ETH-245): takes `qty` of the entry at `index`
+ * and returns them as a new instance. `missing` is the error for a bad index.
+ */
+export function takeFromList(items: ItemInstance[] | undefined, index: number, qty: number, state: RunState | undefined, missing: string): ItemInstance {
   const entry = items?.[index];
-  if (items === undefined || entry === undefined) throw new Error(`Entity ${entity.id} has no pack entry ${index}`);
+  if (items === undefined || entry === undefined) throw new Error(missing);
   if (!Number.isSafeInteger(qty) || qty < 1 || qty > entry.qty) throw new RangeError(`Can't take ${qty} of ${entry.qty} "${entry.def}"`);
   const taken = clonePlain(entry);
   taken.qty = qty;
