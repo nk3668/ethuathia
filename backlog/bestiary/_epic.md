@@ -38,4 +38,4 @@ Monsters are varied and readable: they fight by role, belong to families, and in
 - [ ] [ETH-235 Stratum: The Weeping Outworks - theme, families and three new monsters](ETH-235-stratum-weeping-outworks.md)
 - [ ] [ETH-236 Stratum: The Lampless Galleries - theme, families and five new monsters](ETH-236-stratum-lampless-galleries.md)
 - [ ] [ETH-237 Stratum: The Buried Vigil - theme, families and five new monsters](ETH-237-stratum-buried-vigil.md)
-- [ ] [ETH-231 Deep bestiary - families, casters and mini-bosses for the second dungeon's deeper strata (Danger 11 and up)](ETH-231-deep-bestiary.md)
+- [ ] ~~[ETH-231 Deep bestiary - families, casters and mini-bosses for the second dungeon's deeper strata (Danger 11 and up)](ETH-231-deep-bestiary.md)~~ dropped, split into the per-stratum items (ETH-137 to ETH-140, ETH-251 to ETH-253)

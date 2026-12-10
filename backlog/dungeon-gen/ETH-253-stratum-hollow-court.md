@@ -1,0 +1,31 @@
+---
+id: ETH-253
+title: "Stratum 7: The Hollow Court (vast fortress, Danger 19 to 25, the relic floor)"
+type: content
+status: idea
+priority: P2
+milestone: M5.5
+epic: dungeon-gen
+size: L
+depends_on: [ETH-230, ETH-250, ETH-252, ETH-254]
+created: 2026-12-10
+updated: 2026-12-10
+---
+
+## Summary
+Stratum 7 of The Underfold, **The Hollow Court**: `floor.fortress_vast` (112x56), floors 19 to 25, the dungeon's bottom with the relic; new families Sworn and Umbral. Monsters: Oathshield (`Π`), Oathblade (`Δ`), Vow-keeper (`Λ`, Rite of absolution cleanse), Dusk-stalker (`i`). Mini-boss: The Unsworn Castellan (`Π`, tanky, hits very hard; guard 2 oathshields, 2 vow-keepers, 1 oathblade). Deep encounter profile: budget 2.2.
+
+## Why
+Part of the second dungeon (ETH-230); see [`docs/design/m55-deep.html`](../../docs/design/m55-deep.html).
+
+## Acceptance criteria
+- [ ] The stratum def replaces the placeholder in `dungeon.underfold` with the floor type, ecology, edge spawn (harpooner above) and encounter profile from the page.
+- [ ] Four new monsters with hint, description and Codex text; the mini-boss with tier 3 loot and the boss mark; its placement on the last floor (no stairs down) checked, as for the Vigil-Keeper.
+- [ ] Content validation passes, every def is reachable (ETH-143) and the section 11.6 guards hold; sim test on a fixed seed with a hand-built map for any new behavior.
+- [ ] The Old Delve is unchanged (T0 identity, 20 seeds, 0 hash diffs); a short smoke run on the Underfold.
+
+## Notes
+- Page label "231g". Size L: split or confirm size M before starting, then set `ready`.
+
+## Log
+- 2026-12-10: Created in the M5.5 split of the second dungeon page with Nate.

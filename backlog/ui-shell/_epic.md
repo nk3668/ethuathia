@@ -47,3 +47,4 @@ A consistent, readable dark interface: shared tokens and components, the in-run 
 - [x] [ETH-223 In-run combat feel & awareness: canvas VFX, foes & zones strip, chronicle toast, party vitals/stats, and off-screen pips](ETH-223-in-run-combat-feel-awareness.md)
 - [ ] [ETH-226 Non-blocking decision prompts at notable moments](ETH-226-non-blocking-decision-prompts.md)
 - [ ] [ETH-227 Next-unlock tracker on the HUD and run summary](ETH-227-next-unlock-tracker.md)
+- [ ] [ETH-254 Boss and elite map marks and a bigger glyph pool (Greek subset)](ETH-254-boss-elite-marks-and-glyph-pool.md)
