@@ -2,7 +2,7 @@
 id: ETH-244
 title: Use items from an adventurer's pack without possessing them
 type: feature
-status: in-progress
+status: done
 priority: P2
 milestone: M5.1
 epic: combat-items
@@ -32,6 +32,7 @@ Nate (2026-12-09, ETH-215 spec) kept Use out of ETH-215 as a follow-up. Use is m
 - 2026-12-09: Created as ETH-215's follow-up for Use, on Nate's answer in the ETH-215 spec.
 - 2026-12-09: Moved to M5.1 (P2), Nate.
 - 2026-12-09: Started (in-progress). Spec and questions written; waiting for the orchestrator's go-ahead.
+- 2026-12-09: Done. Built, reviewed and rebased onto m51-wave-1 after ETH-216 (state version 56; ETH-216 owns 54 -> 55). PR opened.
 
 ## Spec
 
