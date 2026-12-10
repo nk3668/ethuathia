@@ -12,6 +12,7 @@ import {
   deserialize,
   getEntity,
   inventoryOf,
+  lowestValueIndex,
   serialize,
   snapshot,
   step,
@@ -171,6 +172,63 @@ describe('orderGear', () => {
     expect(hero.ai?.order).toBeDefined();
     for (let i = 0; i < 6 && hero.ai?.order !== undefined; i++) step(state, []);
     expect(worn(hero, 'mainHand')?.def).toBe(SWORD);
+  });
+});
+
+describe('which instance is ordered', () => {
+  const plain = () => ({ def: SWORD, qty: 1 });
+  const plus2 = () => ({ def: SWORD, qty: 1, enchant: 2 });
+  const cursed = () => ({ def: SWORD, qty: 1, blessing: 'cursed' as const });
+
+  it('puts on the exact instance picked after the pack shifts, never another of the same def', () => {
+    const { state, hero } = setup();
+    hero.inventory = { items: [cursed(), plain(), plus2()] };
+    go(state, order(hero.id, { order: 'equip', index: 2 }));
+    // Something is picked up at the front: index 2 is now another sword.
+    hero.inventory.items.unshift(one(MAIL));
+    step(state, []);
+    expect(worn(hero, 'mainHand')).toMatchObject({ def: SWORD, enchant: 2 });
+    expect(worn(hero, 'mainHand')?.blessing).toBeUndefined();
+  });
+
+  it('drops the order when the picked instance is gone, even if a same-def one remains', () => {
+    const { state, hero } = setup();
+    hero.inventory = { items: [cursed(), plus2()] };
+    go(state, order(hero.id, { order: 'equip', index: 1 }));
+    hero.inventory.items = [cursed()];
+    const events = step(state, []);
+    expect(ofType(events, 'gearOrderDropped')).toHaveLength(1);
+    expect(worn(hero, 'mainHand')).toBeUndefined();
+  });
+
+  it('never shows the fingerprint in events or the snapshot', () => {
+    const { state, hero } = setup();
+    hero.inventory = { items: [{ def: SWORD, qty: 1, enchant: 2, blessing: 'cursed' as const, identified: false as const }] };
+    const events = go(state, order(hero.id, { order: 'equip', index: 0 }));
+    const text = JSON.stringify([events, snapshot(state).domains.items.members[hero.id]]);
+    expect(text).not.toMatch(/fingerprint|"enchant"|"blessing"|"cursed"/);
+  });
+});
+
+describe('overloaded drops and raw requests', () => {
+  it('drops anything else before a kept item, and a kept one only when nothing else can go', () => {
+    const { state, hero } = setup();
+    hero.inventory = { items: [{ def: 'item.oak_cudgel', qty: 1, chosen: 'keep' as const }, one(SWORD)] };
+    expect(lowestValueIndex(state, hero)).toBe(1);
+    // Unmarked, the cheaper cudgel is the first to go.
+    hero.inventory.items = [{ def: 'item.oak_cudgel', qty: 1 }, one(SWORD)];
+    expect(lowestValueIndex(state, hero)).toBe(0);
+    hero.inventory.items = [{ def: 'item.oak_cudgel', qty: 1, chosen: 'keep' as const }];
+    expect(lowestValueIndex(state, hero)).toBe(0);
+  });
+
+  it('refuses a playerAction that carries the order flag', () => {
+    const { state, hero } = setup();
+    hero.inventory = { items: [one(SWORD)] };
+    go(state, { type: 'possess', actor: hero.id });
+    const events = go(state, { type: 'playerAction', actor: hero.id, action: { id: 'equip', index: 0, order: true } } as unknown as Command);
+    expect(ofType(events, 'commandRejected')[0]?.reason).toMatch(/orderGear/);
+    expect(hero.actor.queued).toBeUndefined();
   });
 });
 

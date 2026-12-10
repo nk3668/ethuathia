@@ -34,6 +34,8 @@ export const CORE_COMMANDS: CommandRecord<CoreCommand> = {
       if (entity === undefined) return `No entity ${String(raw.actor)}`;
       if (entity.actor === undefined) return `Entity ${entity.id} cannot act`;
       // Parsed into a fresh object, so nothing the caller holds ends up in the state.
+      // `order` marks a request that came from a gear order (ETH-215); only `takeGearOrder` sets it, never a player's action.
+      if (typeof raw.action === 'object' && raw.action !== null && 'order' in raw.action) return 'An action cannot carry "order": use the orderGear command';
       const request = parseRequest(raw.action);
       if (typeof request === 'string') return request;
       entity.actor.queued = request;

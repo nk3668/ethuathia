@@ -134,6 +134,11 @@ function gearFields(def: ItemDef): CodexField[] {
     ...scalingFields(def),
     ...handsFields(def),
     ...trainingFields(def),
+    {
+      label: 'Gear orders',
+      value: 'Put on or take off from the pack',
+      hint: 'Open an adventurer’s pack on their party card and press Equip or Take off, no possessing needed: they do it on their next turn, and it spends that turn. The AI keeps what you chose (tick "Keep for the run"; untick it and the AI changes it only for something strictly better), or press "Let the AI decide" to hand it back. A cursed item still locks its slot, and an unidentified one is put on at your own risk.',
+    },
   ];
 }
 

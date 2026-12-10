@@ -130,3 +130,9 @@ Nate's answers: Q1 the player decides with a checkbox, Q2 Use is a follow-up ite
 ### Checks
 - `npm run check`: typecheck, lint and 253 test files (3007 tests) pass, including the new `test/sim/gearOrder.test.ts` (19 tests) and `test/ui/gearOrderPack.test.tsx`.
 - T0 (`npm run sim -- --seeds 20`) against base c3bb559: every column (turns, floors, explored, deaths, outcomes) is identical for all 20 seeds. Only the state hash column differs, because it includes `STATE_VERSION`; with the version put back to 53 for the run, the whole output is identical.
+
+### Review fixes (2026-12-09)
+- An equip order stores a structural fingerprint of the exact instance (`instanceFingerprint`, every property but `chosen`) in `AiPart.order`, not its def: it puts on that instance wherever it sits in the pack, or drops the order (`gearOrderDropped`) if none matches. The fingerprint never reaches an event or the snapshot.
+- The overloaded-drop order (`firstToDrop`) takes any entry not marked `keep` before a kept one; a kept item goes only when nothing else can.
+- A `playerAction` carrying `order` is refused; only `takeGearOrder` and the `orderGear` command set it.
+- Codex: gear item entries have a "Gear orders" field (`src/ui/codex/renderers/item.tsx`). The Codex has no mechanic-help kind, so this is where it lives.

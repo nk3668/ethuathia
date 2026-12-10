@@ -17,7 +17,7 @@ import type { Emit } from '../events';
 import { equippedIn } from '../items/equipment';
 import { isInstanceTypeKnown } from '../items/identify';
 import type { ItemInstance } from '../items/instance';
-import { inventoryOf } from '../items/inventory';
+import { instanceFingerprint, inventoryOf } from '../items/inventory';
 import { itemName } from '../items/name';
 import type { ActorEntity, Entity, EntityId, RunState } from '../state';
 import { partyMember, PLAYER_RULE } from './possession';
@@ -94,7 +94,7 @@ export const GEAR_ORDER_COMMANDS: CommandRecord<OrderGearCommand> = {
         if (raw.slot !== undefined && !isEquipSlot(raw.slot)) return `The slot must be one of ${EQUIP_SLOTS.join(', ')}`;
         shown = inventoryOf(actor)[raw.index];
         request = { id: 'equip', index: raw.index, ...(raw.slot === undefined ? {} : { slot: raw.slot }), order: true };
-        stored = { kind: 'equip', def: shown?.def ?? '', index: raw.index, ...(raw.slot === undefined ? {} : { slot: raw.slot }) };
+        stored = { kind: 'equip', fingerprint: shown === undefined ? '' : instanceFingerprint(shown), index: raw.index, ...(raw.slot === undefined ? {} : { slot: raw.slot }) };
       } else {
         if (!isEquipSlot(raw.slot)) return `The slot must be one of ${EQUIP_SLOTS.join(', ')}`;
         shown = equippedIn(actor, raw.slot) ?? undefined;
@@ -124,7 +124,9 @@ export function takeGearOrder(state: RunState, actor: ActorEntity & { ai: AiPart
   let detail: string;
   if (order.kind === 'equip') {
     const pack = inventoryOf(actor);
-    const index = pack[order.index]?.def === order.def ? order.index : pack.findIndex((e) => e.def === order.def);
+    // The exact instance the player picked, never another of the same def (it may differ in enchantment, curse or blessing).
+    const at = (i: number) => pack[i] !== undefined && instanceFingerprint(pack[i] as ItemInstance) === order.fingerprint;
+    const index = at(order.index) ? order.index : pack.findIndex((_, i) => at(i));
     const entry = pack[index];
     if (entry === undefined) return dropped(actor, emit, 'the item is no longer in the pack');
     request = { id: 'equip', index, ...(order.slot === undefined ? {} : { slot: order.slot }), order: true };

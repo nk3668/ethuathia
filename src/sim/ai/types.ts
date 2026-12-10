@@ -175,10 +175,10 @@ export interface AiPart {
 }
 
 /**
- * A gear order the player gave (ETH-215, `orderGear`): put on the pack item `def` (found at `index`, or by def if the
- * pack moved), in `slot` if given, or take off what is worn in `slot`.
+ * A gear order the player gave (ETH-215, `orderGear`): put on the pack item with this exact `fingerprint` (`instanceFingerprint`; at `index`, or wherever it
+ * sits if the pack moved; never in an event or snapshot), in `slot` if given, or take off what is worn in `slot`.
  */
-export type GearOrder = { kind: 'equip'; def: string; index: number; slot?: EquipSlot } | { kind: 'unequip'; slot: EquipSlot };
+export type GearOrder = { kind: 'equip'; fingerprint: string; index: number; slot?: EquipSlot } | { kind: 'unequip'; slot: EquipSlot };
 
 /** A fresh AI part with no rules and an empty memory. */
 export function newAiPart(rules: Rule[] = []): AiPart {

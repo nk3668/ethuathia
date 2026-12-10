@@ -54,7 +54,7 @@ import { propertyProblems } from './properties';
 import { weaponScalingText } from './scaling';
 import { trainingText } from './training';
 import type { InventoryPart, ItemInstance } from './instance';
-import { carryLimit, carryWeight, floorItems, inventoryOf, noticeItems } from './inventory';
+import { carryLimit, carryWeight, floorItems, instanceFingerprint, inventoryOf, noticeItems } from './inventory';
 import type { KnownItems } from './inventory';
 import { penalizeCacheRooms } from '../ai/cacheAvoid';
 import { GEN_CACHES } from './caches';
@@ -277,7 +277,7 @@ function orderField(state: RunState, member: Entity): { order?: string } {
     const worn = equippedIn(member, order.slot);
     return { order: worn === null ? 'take off' : `take off the ${itemName(state, worn, member)}` };
   }
-  const entry = inventoryOf(member).find((i) => i.def === order.def);
+  const entry = inventoryOf(member).find((i) => instanceFingerprint(i) === order.fingerprint);
   return { order: entry === undefined ? 'put on gear' : `put on the ${itemName(state, entry, member)}` };
 }
 
