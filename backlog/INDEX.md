@@ -1,4 +1,4 @@
-# Backlog Index
+﻿# Backlog Index
 
 **Next ID: ETH-248**
 
@@ -20,18 +20,18 @@ M5's items are all done. Its balance capstone, ETH-166, moved to the very end of
 
 **Dependencies to watch:**
 - ETH-228 comes first: ETH-041, ETH-042 and ETH-052 build monsters from its abilities.
-- ETH-042 and ETH-229 → the three stratum items (ETH-235, ETH-236, ETH-237) → ETH-041 (each mini-boss leads its stratum's monsters) → ETH-052. ETH-045 → ETH-052 (better loot table).
+- ETH-042 and ETH-229 â†’ the three stratum items (ETH-235, ETH-236, ETH-237) â†’ ETH-041 (each mini-boss leads its stratum's monsters) â†’ ETH-052. ETH-045 â†’ ETH-052 (better loot table).
 - The M5 design page (`docs/design/m5-foes.html`) was approved by Nate on 2026-12-08: re-theme two bolt casters, Hewn Halls for all three strata in M5, the three mini-boss shapes, and ETH-042 split into a foundation and one item per stratum.
 
 Sorted by milestone, then priority. See [README.md](README.md) for conventions.
 
 ## Milestones
 
-From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.md) §10). Each ends with a balance capstone.
+From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.md) Â§10). Each ends with a balance capstone.
 
 | Milestone | Theme | Capstone |
 |---|---|---|
-| M0–M1.6 | Skeleton, a full run, living dungeon, review follow-ups | done |
+| M0â€“M1.6 | Skeleton, a full run, living dungeon, review follow-ups | done |
 | M2 | Meta loop: town economy, unlocks, records, desktop saves | ETH-161 |
 | M2.1 | Town trees: the Guild Hall and Smithy trees from the town-tree page (v4) | ETH-161 |
 | M2.2 | Minimal Omens: ranks, one reward multiplier, unlocked by town nodes | ETH-161 |
@@ -254,7 +254,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-216](town-meta/ETH-216-shared-inventory-unlock.md) | Town unlock for a shared party inventory | town-meta | M5.1 | P2 | done | M |
 | [ETH-244](combat-items/ETH-244-use-orders-without-possessing.md) | Use items from an adventurer's pack without possessing them | combat-items | M5.1 | P2 | done | S |
 | [ETH-245](town-meta/ETH-245-party-stash.md) | Party stash, a deeper shared-inventory node | town-meta | M5.1 | P2 | done | M |
-| [ETH-246](combat-items/ETH-246-throw-orders-without-possessing.md) | Throw items from an adventurer's pack without possessing them | combat-items | M5.1 | P3 | in-progress | S |
+| [ETH-246](combat-items/ETH-246-throw-orders-without-possessing.md) | Throw items from an adventurer's pack without possessing them | combat-items | M5.1 | P3 | done | S |
 | [ETH-247](town-meta/ETH-247-flasks-in-party-stash.md) | Flasks in the party stash and throws from it | town-meta | M5.1 | P3 | idea | S |
 | [ETH-230](dungeon-gen/ETH-230-second-dungeon.md) | The second dungeon - 20 to 25 floors of new themes, unlocked by the first Old Delve victory | dungeon-gen | M5.5 | P1 | idea | M |
 | [ETH-231](bestiary/ETH-231-deep-bestiary.md) | Deep bestiary - families, casters and mini-bosses for the second dungeon's deeper strata (Danger 11 and up) | bestiary | M5.5 | P1 | idea | L |

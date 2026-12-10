@@ -1,8 +1,8 @@
----
+﻿---
 id: ETH-246
 title: Throw items from an adventurer's pack without possessing them
 type: feature
-status: in-progress
+status: done
 priority: P3
 milestone: M5.1
 epic: combat-items
@@ -19,17 +19,18 @@ Extend the gear and Use orders (ETH-215, ETH-244) to Throw: the player orders an
 Nate (2026-12-09, ETH-244 spec) kept Throw out of ETH-244 as a follow-up. Use orders cover only self-effect items; thrown items need a target.
 
 ## Acceptance criteria
-- [ ] A throw order on the `orderGear` path. Spec decision: aimed at the nearest visible enemy, or a target the player picks on the map.
-- [ ] Validated like a possessed Throw, carried out as the next action, refused or dropped with a reason when no target is in range.
-- [ ] Secrecy: throwing an unidentified item reveals only what a possessed throw would (`docs/ARCHITECTURE.md` §11.6).
-- [ ] Log line and trace text name the order; Codex and tooltip text.
-- [ ] Fixed-seed sim tests on a hand-built map. T0: with no orders given, outcomes match main.
+- [x] A throw order on the `orderGear` path. Spec decision: aimed at the nearest visible enemy, or a target the player picks on the map.
+- [x] Validated like a possessed Throw, carried out as the next action, refused or dropped with a reason when no target is in range.
+- [x] Secrecy: throwing an unidentified item reveals only what a possessed throw would (`docs/ARCHITECTURE.md` Â§11.6).
+- [x] Log line and trace text name the order; Codex and tooltip text.
+- [x] Fixed-seed sim tests on a hand-built map. T0: with no orders given, outcomes match main.
 
 ## Log
 - 2026-12-09: Created as ETH-244's follow-up for Throw, on Nate's answer in the ETH-244 spec.
 - 2026-12-10: Spec and questions written (phase 1, no code); waiting for Nate's answers. Status stays idea.
 - 2026-12-10: Nate answered Q1 (both), Q2 (fall back to nearest), Q3 (hold), Q4 (stash too); folded into the Spec, status ready. Build after ETH-245 merges.
 - 2026-12-10: Started (in-progress). The stash cannot hold flasks (`isHandable`), so Nate chose (b): pack-only now, the stash source deferred to ETH-247.
+- 2026-12-10: Built pack-only (new `src/sim/ai/throwOrder.ts`; `orderGear` order 'throw' with optional `target`; held orders; `throwOrderRedirected` event; STATE_VERSION 58 with a no-op 57 -> 58 step; party-card Throw and Throw at nearest; Codex line). `npm run check` green (259 files, 3105 tests, 25 new). T0: `npm run sim -- --seeds 20` with no orders against base 924f2be is identical, hash column included (STATE_VERSION put back to 57 for the run). Stash source deferred to ETH-247.
 
 ## Spec
 
@@ -71,7 +72,7 @@ A bad request is `commandRejected` and changes nothing. `throw` gets an optional
 - One slot: a throw order replaces an equip, unequip or use order and the reverse (`replaced: true` on the event). A pending ETH-216 give is its own slot and runs after the order, as today.
 - It does not move the adventurer: out of range or out of sight on the turn means fallback or drop, never a step toward the enemy.
 
-### Secrecy (ETH-142, `docs/ARCHITECTURE.md` §11.6)
+### Secrecy (ETH-142, `docs/ARCHITECTURE.md` Â§11.6)
 - Throwing reveals only what a possessed throw reveals: the `thrown` event and `runEffects` path are unchanged, so an unidentified flask is identified (or not) exactly as in a possessed throw. Order-time reasons reuse `throw`'s own `validate` texts and nothing beyond `ItemView.throwable`; a test mutates the hidden fields of the ordered item and checks refusals, events and pre-throw decisions are the same.
 - `gearOrdered` carries `item` only when the type is known (`itemFields`), the appearance name otherwise. The target is named only as the player sees it (`namesOf`), and only an enemy the thrower can see is ever chosen, so no hidden monster identity is exposed. The stored `target` id is sim state only, never in a snapshot.
 - Add the throw order to the non-spoiling sweep in `test/ui/logText.test.ts` and to the hidden-field indistinguishability check.
@@ -100,7 +101,7 @@ Throws may take a flask from the party stash. This item is built after ETH-245 m
 - ETH-215 / ETH-244 / ETH-216 share `GearOrder`, `orderGear`, `takeGearOrder`, `gearOrdered` and the pending line. This item keeps to one union member, one `ORDERS` entry, one `takeGearOrder` branch and a small UI conditional.
 - ETH-245: see above; no dependency.
 - ETH-206 (possessed targeting): reused, with the picker parameterised on the actor.
-- Guards (`docs/ARCHITECTURE.md` §11.6): extend the contract and property guards for the new order kind and the stored `target` (never serialised into events or snapshots).
+- Guards (`docs/ARCHITECTURE.md` Â§11.6): extend the contract and property guards for the new order kind and the stored `target` (never serialised into events or snapshots).
 
 ### Test plan (`test/sim/throwOrder.test.ts`, plus additions to `test/ui/gearOrderPack.test.tsx` and `test/ui/logText.test.ts`)
 Fixed seed, hand-built map, a party of two and a few hostiles at set distances:
