@@ -2,7 +2,7 @@
 
 **Next ID: ETH-244**
 
-**Current milestone: M5 (Foes and loot).** M4 (Classes and roles) is complete: its capstone ETH-146 was closed as measure-only on 2026-12-08 (no difficulty numbers changed; the deferred checks moved to ETH-166). M5 gives monsters the ability engine (with finite MP, which should end the M4 stalemates), splits dungeons into strata (themed bands of 3-4 floors, each ending in a themed mini-boss), and adds monster families, uniques, elites, affixes and artifacts, food buffs and sleeping monsters. After M5 come M5.1 (miscellaneous changes) and M5.5 (the second dungeon).
+**Current milestone: M5.1 (Miscellaneous changes after M5).** M5 (Foes and loot) is done except its capstone, which moved to the end of M5.5. M4's capstone ETH-146 was closed as measure-only on 2026-12-08 (no difficulty numbers changed; the deferred checks moved to ETH-166). M5 gave monsters the ability engine (with finite MP, which should end the M4 stalemates), split dungeons into strata (themed bands of 3-4 floors, each ending in a themed mini-boss), and added monster families, uniques, elites, affixes and artifacts, food buffs and sleeping monsters. After M5 come M5.1 (miscellaneous changes) and M5.5 (the second dungeon).
 
 **Gemini** is at its weekly limit, so the plan uses Claude's lanes only. Small items marked (G) suit Gemini if it frees up.
 
@@ -15,6 +15,8 @@
 6. ETH-052 elites and better loot, and ETH-238 boss flag and rally tactic (after ETH-041). Fill-in: ETH-153 party-scaled surge. Done.
 
 M5's items are all done. Its balance capstone, ETH-166, moved to the very end of M5.* (Nate, 2026-12-09): one pass after M5.1 and M5.5 that balances the Old Delve and the second dungeon together (ETH-233 was merged into it). Next come M5.1 and then M5.5, planned in their own waves.
+
+**M5.1 (started 2026-12-09)** is one wave on the branch `m51-wave-1`: ETH-215 equip from the pack without possessing, and ETH-216 shared inventory. Both are specced at once; ETH-216 is built on ETH-215's command path, so it builds after ETH-215 merges into the wave branch.
 
 **Dependencies to watch:**
 - ETH-228 comes first: ETH-041, ETH-042 and ETH-052 build monsters from its abilities.
