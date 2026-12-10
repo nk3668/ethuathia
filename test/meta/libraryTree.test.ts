@@ -112,7 +112,7 @@ const STARTER_TACTICS = [
 const LIBRARY_UNLOCKS: readonly { nodeId: string; tactics: readonly string[] }[] = [
   { nodeId: UPGRADE_RETREAT_SIGNALS.id, tactics: ['tactic.fall_back', 'tactic.cautious'] },
   { nodeId: UPGRADE_OPEN_RANKS.id, tactics: ['tactic.loose', 'tactic.close_support'] },
-  { nodeId: UPGRADE_CAMPAIGN_LEDGERS.id, tactics: ['tactic.delve', 'tactic.plunder'] },
+  { nodeId: UPGRADE_CAMPAIGN_LEDGERS.id, tactics: ['tactic.delve', 'tactic.plunder', 'tactic.rally'] },
   { nodeId: UPGRADE_TARGET_TREATISES.id, tactics: ['tactic.strongest', 'tactic.melee', 'tactic.ranged'] },
   { nodeId: UPGRADE_SCOUT_MANUALS.id, tactics: ['tactic.scout', 'tactic.avoids_combat'] },
   { nodeId: UPGRADE_SHOCK_DOCTRINE.id, tactics: ['tactic.reckless', 'tactic.finisher'] },
@@ -153,11 +153,11 @@ describe('the Library tree (ETH-163)', () => {
 });
 
 describe('starter tactics vs Library unlocks', () => {
-  it('keeps the 23 starter tactics free on a fresh profile and locks the other 22 behind Library nodes', () => {
+  it('keeps the 23 starter tactics free on a fresh profile and locks the other 23 behind Library nodes', () => {
     const fresh = newProfile();
     const lockedTactics = LIBRARY_UNLOCKS.flatMap((entry) => entry.tactics);
     expect(STARTER_TACTICS.length).toBe(23);
-    expect(lockedTactics.length).toBe(22);
+    expect(lockedTactics.length).toBe(23);
     expect(STARTER_TACTICS.length + lockedTactics.length).toBe(TACTICS.size);
 
     for (const id of STARTER_TACTICS) {

@@ -31,6 +31,9 @@ import type { GearWeights } from './gearWeights';
 import {
   LOOSE_CLOSE,
   LOOSE_LEASH,
+  RALLY_GIVE_UP_TURNS,
+  RALLY_RADIUS,
+  RALLY_STANDOFF,
   SPREAD_OUT_CLOSE,
   SPREAD_OUT_LEASH,
   STICK_TOGETHER_CLOSE,
@@ -96,8 +99,8 @@ export const FOCUS_INFO: Readonly<Record<FocusPreference, { readonly label: stri
 };
 
 /**
- * An option's parameters. The keys depend on the axis: formation `{ leash, close }` (tiles the party
- * may drift apart, and the distance a straggler walks back to), range `{ engage }` (preferred
+ * An option's parameters. The keys depend on the axis: formation `{ leash, close, rally? }` (tiles the party
+ * may drift apart, the distance a straggler walks back to, and `rally: 1` to gather before a boss or an elite), range `{ engage }` (preferred
  * distance to an enemy in tiles, 1 is adjacent) and focus `{ prefer }` (`FOCUS_PREFERENCES`).
  */
 export type TacticParams = Readonly<Record<string, number | string>>;
@@ -193,11 +196,13 @@ export function stanceParamProblems(params: TacticParams | undefined): string[] 
 export function tacticParamProblems(axis: TacticAxis, params: TacticParams | undefined): string[] {
   if (axis === 'habit') return habitParamProblems(params);
   if (axis === 'stance') return stanceParamProblems(params);
+  // A formation may also carry `rally: 1` (ETH-238), which makes the party gather before a boss or an elite.
+  if (axis === 'formation' && params?.rally !== undefined && params.rally !== 1) return ['params.rally must be 1'];
   const keys = { formation: ['leash', 'close'], range: ['engage'], focus: ['prefer'] }[axis as 'formation' | 'range' | 'focus'];
   if (keys === undefined) return params === undefined ? [] : [`a ${axis} option takes no params`];
   if (params === undefined) return [`a ${axis} option needs params (${keys.join(', ')})`];
   const problems: string[] = [];
-  for (const key of Object.keys(params)) if (!keys.includes(key)) problems.push(`params.${key} is not a ${axis} parameter`);
+  for (const key of Object.keys(params)) if (!keys.includes(key) && !(axis === 'formation' && key === 'rally')) problems.push(`params.${key} is not a ${axis} parameter`);
   for (const key of keys) {
     const value = params[key];
     if (value === undefined) problems.push(`params.${key} is required`);
@@ -264,6 +269,7 @@ export const TACTIC_KIND: ContentKind<TacticDef> = {
     for (const def of defs.filter((d) => d.tags.includes('default'))) {
       if ((def.rows ?? []).length > 0) problems.push(`tactic "${def.id}": a default option must have no rows`);
       const p = def.params ?? {};
+      if (def.axis === 'formation' && p.rally !== undefined) problems.push(`tactic "${def.id}": the default formation can't rally`);
       if (def.axis === 'formation' && (p.leash !== NEUTRAL_LEASH || p.close !== NEUTRAL_CLOSE)) problems.push(`tactic "${def.id}": the default formation must have leash ${NEUTRAL_LEASH} and close ${NEUTRAL_CLOSE}`);
       if (def.axis === 'range' && p.engage !== 1) problems.push(`tactic "${def.id}": the default range must have engage 1`);
       if (def.axis === 'focus' && p.prefer !== 'weakest') problems.push(`tactic "${def.id}": the default focus must prefer the weakest`);
@@ -337,6 +343,19 @@ export const FORMATION_SPREAD_OUT = defineTactic({
   tags: [],
   axis: 'formation',
   params: { leash: SPREAD_OUT_LEASH, close: SPREAD_OUT_CLOSE },
+});
+
+export const FORMATION_RALLY = defineTactic({
+  id: 'tactic.rally',
+  name: 'Rally on bosses',
+  description:
+    `Stays as close as Stick together (a straggler more than ${STICK_TOGETHER_LEASH} tiles away walks back until within ${STICK_TOGETHER_CLOSE}), and when ` +
+    `anyone sights a boss or an elite foe, the party holds back ${RALLY_STANDOFF} tiles from it, gathers within ${RALLY_RADIUS} tiles of a rally point and takes it on together. ` +
+    `It never waits while someone is being attacked, and gives up and engages after ${RALLY_GIVE_UP_TURNS} turns. Slower to start a big fight, safer in it.`,
+  hint: 'Nobody goes in first.',
+  tags: [],
+  axis: 'formation',
+  params: { leash: STICK_TOGETHER_LEASH, close: STICK_TOGETHER_CLOSE, rally: 1 },
 });
 
 /** Fights whatever is in reach: the baseline's own fighting. No rows. */
