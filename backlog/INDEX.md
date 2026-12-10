@@ -234,7 +234,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-236](bestiary/ETH-236-stratum-lampless-galleries.md) | Stratum: The Lampless Galleries - theme, families and five new monsters | bestiary | M5 | P1 | done | M |
 | [ETH-237](bestiary/ETH-237-stratum-buried-vigil.md) | Stratum: The Buried Vigil - theme, families and five new monsters | bestiary | M5 | P1 | done | M |
 | [ETH-045](combat-items/ETH-045-affixes-artifacts.md) | Light affixes and named artifacts | combat-items | M5 | P1 | done | M |
-| [ETH-052](bestiary/ETH-052-elites-mini-bosses.md) | Elite monsters and mini-bosses with better loot | bestiary | M5 | P1 | in-progress | M |
+| [ETH-052](bestiary/ETH-052-elites-mini-bosses.md) | Elite monsters and mini-bosses with better loot | bestiary | M5 | P1 | done | M |
 | [ETH-054](combat-items/ETH-054-food-buffs.md) | Food as consumables that grant short-term buffs | combat-items | M5 | P2 | done | M |
 | [ETH-153](tools-balance/ETH-153-party-scaled-return-surge.md) | Scale the return-trip surge with party size | tools-balance | M5 | P2 | done | M |
 | [ETH-155](combat-items/ETH-155-smarter-identify-scrolls.md) | Smarter Scroll of Identify use: better targets, optionally skip consumables | combat-items | M5 | P2 | done | S |

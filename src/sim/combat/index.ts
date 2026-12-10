@@ -50,7 +50,8 @@ import { penalizeSleepers, SLEEP_CONDITIONS, SLEEP_RULE_ACTIONS } from './sleepR
 import { GEN_MONSTERS } from './monsters';
 import type { MonsterPart } from './monsters';
 import { CHRONICLE_OOD_SIGHTED } from './ood';
-import { CHRONICLE_BOSS_SLAIN, CHRONICLE_ELITE_SIGHTED, CHRONICLE_ELITE_SLAIN, isMiniBossDef } from './elite';
+import { CHRONICLE_BOSS_SLAIN, CHRONICLE_ELITE_SIGHTED, CHRONICLE_ELITE_SLAIN } from './elite';
+import { isBossDef } from './boss';
 import { ELITE_LOOT_HOOK } from './eliteLoot';
 import { MINI_BOSS_HOOK } from './miniBoss';
 import { RARE_UNIQUE_HOOK } from './rareUnique';
@@ -458,7 +459,7 @@ export const COMBAT_CHRONICLE: ChronicleRules = {
   // A kill of an elite or a stratum's mini-boss (ETH-052): `ids` are its def and its templates.
   died: (e) => {
     const actors = e.killer === null ? [] : [e.killer];
-    if (isMiniBossDef(e.def)) return momentAt(CHRONICLE_BOSS_SLAIN, e, actors, [e.def]);
+    if (isBossDef(e.def)) return momentAt(CHRONICLE_BOSS_SLAIN, e, actors, [e.def]);
     return eliteTierOfTemplates(e.templates) >= 2 ? momentAt(CHRONICLE_ELITE_SLAIN, e, actors, [e.def, ...(e.templates ?? [])]) : null;
   },
 };

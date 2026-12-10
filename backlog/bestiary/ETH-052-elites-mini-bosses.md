@@ -2,7 +2,7 @@
 id: ETH-052
 title: Elite monsters and mini-bosses with better loot
 type: feature
-status: in-progress
+status: done
 priority: P1
 milestone: M5
 epic: bestiary
@@ -28,7 +28,7 @@ Regular peaks of danger and reward between floors. See `CLAUDE.md` §6.
 ## Notes
 - Mini-bosses can reuse named uniques or be elite versions of the floor's family leader.
 - **For ETH-166 (farmability):** Nate chose that return-trip respawn and surge elites also carry gear (against the recommendation). They never roll an artifact, but the tier 1 to 3 gear is farmable on the way out; if the surge becomes a loot farm, tune it there.
-- **For ETH-238:** only tier 2 and above elites and bosses should trigger the rally. `eliteTier(entity)` is exported from `src/sim/combat/elite.ts`; when ETH-238 merges, refine its `isRallyFoe` to `isBoss || eliteTier >= 2` and adjust its tests. I did not create a `boss.ts`.
+- **For ETH-238:** only tier 2 and above elites and bosses trigger the rally. Done after ETH-238 merged: `isRallyFoe` in `src/sim/combat/boss.ts` is `isBoss || eliteTier >= 2`, reading `eliteTier(entity)` from `src/sim/combat/elite.ts`.
 - Left for later (each needs a mechanic we lack): Splitting, Gravebound, Warded, Rallying traits.
 
 ## Log
@@ -41,6 +41,8 @@ Regular peaks of danger and reward between floors. See `CLAUDE.md` §6.
 - 2026-12-09: Started (Wave 6, branch eth-052-elites-better-loot). Spec and questions written; waiting for the go-ahead.
 - 2026-12-09: Answers from Nate: (1) elites carry gear at `eliteBonus` 0, yes; (2) mini-boss table kept, tuned in ETH-166; (3) respawn and surge elites DO drop gear (against my recommendation; farmability noted for ETH-166); (4) only tier 2+ elites and bosses trigger ETH-238's rally. Renamed Thorned to Barbed (clash with the ETH-130 enchantment) and Lampless to Dimming (clash with the Lampless Galleries stratum).
 - 2026-12-09: Built (Wave 6). `npm run check` green, T0 and smoke done. See Result.
+- 2026-12-09: Rebased onto m5-wave-6 (294765c, after ETH-238 and ETH-153): no conflicts. `isBossDef` (new, `boss.ts`) replaces `isMiniBossDef`, so the boss flag is the one source of truth for chronicle and log text. `isElite` now means a non-boss monster with `eliteTier` 1 or more; `isRallyFoe` is `isBoss || eliteTier >= 2` (`RALLY_MIN_ELITE_TIER`). Rally option, formation and Codex text now say "a boss or a tier 2+ elite". `bossRally` tests: a tier 1 (Venomous) elite starts no rally, a tier 2 (Frenzied) elite and a boss do.
+- 2026-12-09: After the rebase: `npm run check` green (251 files, 2986 tests). T0 (20 seeds, new traits unregistered, loot tables carrying nothing, new chronicle rules off): state hashes identical to m5-wave-6 (20 of 20). Smoke, everything on, 20 seeds: eliteBonus 0 win 90% (base 100%), eliteBonus 0.2 win 85%; no balance conclusion (ETH-166).
 
 ## Spec
 

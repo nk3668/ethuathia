@@ -1,26 +1,34 @@
 /**
  * Bosses and rally foes (ETH-238). A boss is a unique with the `boss` flag on its def (the three stratum mini-bosses);
- * an elite is a monster that carries at least one template (ETH-117, the way ETH-052 builds them). The Rally on bosses
- * formation (`rally.ts`) gathers the party before taking either on, and `cond.tough_foe_sighted` reads the boss flag first.
+ * an elite is a non-boss monster with an elite tier of 1 or more (ETH-052: the loot tier its non-Omen templates earn).
+ * The Rally on bosses formation (`rally.ts`) gathers the party before taking on a boss or a tier 2+ elite, and
+ * `cond.tough_foe_sighted` reads the boss flag first.
  *
- * `isRallyFoe` is the one place that says which foes the party rallies on, so a later tier rule for elites
- * (ETH-052's elite tier) is a change to `isElite` alone.
+ * `isRallyFoe` is the one place that says which foes the party rallies on.
  */
 import { MONSTERS } from '../../content';
 import type { Entity } from '../state';
-import { templatesOf } from './overlay';
+import { eliteTier } from './elite';
 
-/** True for a monster whose def carries the boss flag: a stratum's mini-boss. */
+/** The lowest elite tier the party rallies on: a tier 1 elite is a fight like any other. */
+export const RALLY_MIN_ELITE_TIER = 2;
+
+/** True for a monster def that carries the boss flag: a stratum's mini-boss. */
+export function isBossDef(defId: string): boolean {
+  return MONSTERS.has(defId) && MONSTERS.get(defId).boss === true;
+}
+
+/** True for a monster whose def carries the boss flag. */
 export function isBoss(foe: Entity): boolean {
-  return foe.actor !== undefined && MONSTERS.has(foe.def) && MONSTERS.get(foe.def).boss === true;
+  return foe.actor !== undefined && isBossDef(foe.def);
 }
 
-/** True for an elite: a monster marked with at least one template. Refine here when elites get tiers (ETH-052). */
+/** True for an elite: a non-boss monster with an elite tier of 1 or more (ETH-052). */
 export function isElite(foe: Entity): boolean {
-  return foe.actor !== undefined && MONSTERS.has(foe.def) && templatesOf(foe).length > 0;
+  return foe.actor !== undefined && MONSTERS.has(foe.def) && !isBoss(foe) && eliteTier(foe) > 0;
 }
 
-/** True for a foe the party rallies on before engaging: a boss or an elite. */
+/** True for a foe the party rallies on before engaging: a boss or a tier 2+ elite. */
 export function isRallyFoe(foe: Entity): boolean {
-  return isBoss(foe) || isElite(foe);
+  return isBoss(foe) || (isElite(foe) && eliteTier(foe) >= RALLY_MIN_ELITE_TIER);
 }

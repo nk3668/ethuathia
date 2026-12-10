@@ -10,6 +10,7 @@ import {
   isNearDeathBlow,
 } from '../../../sim';
 import type { CombatEvent, DroppedLoot, EntityId, EventNames } from '../../../sim';
+import { isBossDef } from '../../../sim/combat/boss';
 import { defineHighlight, mention } from './types';
 import { onFloor } from './types';
 import type { LogPart, LogTextRecord, MomentTextRecord, NameOf } from './types';
@@ -174,7 +175,7 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
     // "The venomous gloam rat dies, dropping an Ember blade." / "Vell the Unbowed dies." (ETH-117)
     text: (e) => [
       ...(e.proper === true ? [mention(e.def, e.name)] : ['The ', mention(e.def, e.name.toLowerCase())]),
-      ...(eliteTierOfTemplates(e.templates) > 0 ? [', an elite,'] : MONSTERS.has(e.def) && MONSTERS.get(e.def).unique === true && MONSTERS.get(e.def).rare === undefined ? [', a mini-boss,'] : []),
+      ...(eliteTierOfTemplates(e.templates) > 0 ? [', an elite,'] : isBossDef(e.def) ? [', a mini-boss,'] : []),
       ' dies',
       ...(MONSTERS.has(e.def) && MONSTERS.get(e.def).deathNote !== undefined ? [MONSTERS.get(e.def).deathNote as string] : []),
       ...(e.killer === null ? [', ', ...causeText(e.cause)] : []),
@@ -223,7 +224,7 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
       return [...who(e.monster, e.def, nameOf, true, e.names), ` wakes${cause}${kin}.`];
     },
   },
-  // The party's rally on a boss or an elite (ETH-238): "Rallying on Foreman Dunmarrow: waiting for Mira."
+  // The party's rally on a boss or a tier 2 elite (ETH-238): "Rallying on Foreman Dunmarrow: waiting for Mira."
   bossRally: {
     category: 'ai',
     text: (e, nameOf) => {
