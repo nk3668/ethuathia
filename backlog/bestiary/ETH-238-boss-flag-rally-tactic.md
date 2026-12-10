@@ -2,7 +2,7 @@
 id: ETH-238
 title: A boss flag on mini-bosses and uniques, and a party tactic that groups up to take them on
 type: feature
-status: in-progress
+status: done
 priority: P1
 milestone: M5
 epic: bestiary
@@ -108,3 +108,4 @@ ETH-052 (parallel) adds elites. This item touches `monsters.ts` (one field and r
 - 2026-12-09: Built. Changes from the spec: (1) the rally rule is an extra baseline rule that `rulesOf` yields (after the pre-fight meal, index `BASELINE_RULES.length`) only for an adventurer whose formation rallies, because inserting it into `BASELINE_RULES` shifted every later rule index and so changed every run's state hash though behavior was identical; (2) `toughReason` checks the boss flag first but keeps the text "a named foe", because the reason text is stored in AI memory and hashed; (3) a rally never starts for a party of one, under the Fall back stance, or on a foe it already rallied on; (4) the whole state lives in `AiMemory.rally` (optional), updated by `updateRally` from the engine, so the rule pair only reads it. No `STATE_VERSION` bump (53).
 - 2026-12-09: Elites stay from stalling a run by the 40-turn give-up (below the 50-turn stuck rule), the call-off on any adjacent hostile or HP loss, and one rally per foe. Smoke (8 seeds, party of 3, option on, `m5-wave-6` plus this change): 8 of 8 victories, no invariant problems; across the seeds 117 rallies started: 11 engaged, 9 gave up, 95 called off (elites mostly come at the party, so most rallies end at once). Stuck detections 2 versus 4 without the option. T0 (20 seeds, option unused) against `m5-wave-6`: all 20 state hashes identical.
 - 2026-12-09: Nate decided only tier 2 and up elites (and bosses) trigger the rally. ETH-052 refines `isElite` / `isRallyFoe` in `src/sim/combat/boss.ts` with its elite tier when it rebases onto this branch; ETH-238 leaves them as "carries a template".
+- 2026-12-09: Done. PR #221 merged into `m5-wave-6` (5b8a4e9).
