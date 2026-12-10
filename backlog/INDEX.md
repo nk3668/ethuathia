@@ -1,4 +1,4 @@
-﻿# Backlog Index
+# Backlog Index
 
 **Next ID: ETH-248**
 
@@ -20,18 +20,18 @@ M5's items are all done. Its balance capstone, ETH-166, moved to the very end of
 
 **Dependencies to watch:**
 - ETH-228 comes first: ETH-041, ETH-042 and ETH-052 build monsters from its abilities.
-- ETH-042 and ETH-229 â†’ the three stratum items (ETH-235, ETH-236, ETH-237) â†’ ETH-041 (each mini-boss leads its stratum's monsters) â†’ ETH-052. ETH-045 â†’ ETH-052 (better loot table).
+- ETH-042 and ETH-229 → the three stratum items (ETH-235, ETH-236, ETH-237) → ETH-041 (each mini-boss leads its stratum's monsters) → ETH-052. ETH-045 → ETH-052 (better loot table).
 - The M5 design page (`docs/design/m5-foes.html`) was approved by Nate on 2026-12-08: re-theme two bolt casters, Hewn Halls for all three strata in M5, the three mini-boss shapes, and ETH-042 split into a foundation and one item per stratum.
 
 Sorted by milestone, then priority. See [README.md](README.md) for conventions.
 
 ## Milestones
 
-From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.md) Â§10). Each ends with a balance capstone.
+From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.md) §10). Each ends with a balance capstone.
 
 | Milestone | Theme | Capstone |
 |---|---|---|
-| M0â€“M1.6 | Skeleton, a full run, living dungeon, review follow-ups | done |
+| M0–M1.6 | Skeleton, a full run, living dungeon, review follow-ups | done |
 | M2 | Meta loop: town economy, unlocks, records, desktop saves | ETH-161 |
 | M2.1 | Town trees: the Guild Hall and Smithy trees from the town-tree page (v4) | ETH-161 |
 | M2.2 | Minimal Omens: ranks, one reward multiplier, unlocked by town nodes | ETH-161 |
