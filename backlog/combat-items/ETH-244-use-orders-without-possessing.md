@@ -2,7 +2,7 @@
 id: ETH-244
 title: Use items from an adventurer's pack without possessing them
 type: feature
-status: idea
+status: in-progress
 priority: P2
 milestone: M5.1
 epic: combat-items
@@ -31,3 +31,66 @@ Nate (2026-12-09, ETH-215 spec) kept Use out of ETH-215 as a follow-up. Use is m
 ## Log
 - 2026-12-09: Created as ETH-215's follow-up for Use, on Nate's answer in the ETH-215 spec.
 - 2026-12-09: Moved to M5.1 (P2), Nate.
+- 2026-12-09: Started (in-progress). Spec and questions written; waiting for the orchestrator's go-ahead.
+
+## Spec
+
+### Summary of the design
+A Use order rides on ETH-215's order path: `orderGear` gets a sixth order, `'use'`, and `GearOrder` gets a third kind. One command, one pending-order slot per adventurer (a new order replaces the old one, as today), one decision-engine hook (`takeGearOrder`), one set of events. Nothing changes unless a use order is given, so with no orders outcomes are identical (T0).
+
+### Command shape
+```
+{ type: 'orderGear', actor, order: 'use', index: number }
+```
+`GearOrder` gains `{ kind: 'use'; fingerprint: string; index: number }` (the `instanceFingerprint` of the pack stack, as `equip` does, so a pack that shifted still finds the same item; never in an event or snapshot). `KNOWN_FIELDS` is unchanged (`index` exists). `cancel` already clears any pending order. `keep` / `release` do not apply (a use leaves no mark: the item is consumed).
+
+### Validation (order time, re-checked on the turn)
+One source of truth: the `use` action's own `validate`, called through `validateAction` with `{ id: 'use', index, order: true }`. It gives: no such item, "X is thrown at an enemy, not used" (flasks), "X can't be used", and `knownUseBlockedReason` (e.g. a race that cannot drink healing potions, known only once the type is known). Plus the existing `orderGear` checks (dead, not in the party, possessed: "give the command yourself"). A bad request is refused with `commandRejected` and changes nothing; on the turn, a stale order (item gone, now blocked) is dropped with `gearOrderDropped` and no turn spent, and the engine decides as usual. `use` gains an optional `order?: true` flag in its parse, only so the request can be told apart in the trace; execution is unchanged.
+
+### Running it
+`takeGearOrder` gets a `use` branch: find the stack by fingerprint (at `index`, else wherever it sits), build `{ id: 'use', index, order: true }`, validate, trace as the player's rule with detail "Your order: use the Bubbling potion", return it. The `use` action then costs its normal 100 energy and runs the item's effects (identify on use, `used` event, `potionIneffective` for the no-healing-potions race). It takes the next turn, even mid-fight (same as Nate's ETH-215 Q3); the UI warns in the tooltip when an enemy is in sight. It survives a stun and a pause like the gear orders do.
+
+### Targeted items
+Today's `use` action has no target: it is for items whose effects land on the user. `isThrown` items (every effect is `to: 'other'`) are refused by `use` already and have their own `throw` action with an aimed target. So **a Use order has no targeting problem and needs no picker**: flasks are refused ("is thrown at an enemy, not used"), and the pack shows no Use button for them (`ItemView.usable` is already false). Throw orders (a target picker, or "at the nearest enemy") are a different feature and out of scope; Question 2.
+
+### Habits interplay
+An order is the player's choice and runs regardless of habits and the baseline's thresholds: Sparing with potions or HP at 100% do not stop it, and no habit code changes (Quick to quaff, Sparing and Curious only decide what the AI does when there is no order; the order is read before any rule). The order does not alter or reset a habit's state. No refusal for "would be wasted"; a tooltip hint instead (see UI).
+
+### Secrecy (ETH-142, `docs/ARCHITECTURE.md` section 11.6)
+Only what a possessed use reveals. An unidentified potion or scroll can be ordered by its appearance name; `use` runs `identifyItemFor(..., 'use')` as before, so the type is revealed on the turn it is used and not before. Order-time refusals use `knownUseBlockedReason`, which already blocks only on known types, so a refusal never leaks a hidden type. `gearOrdered` for a use carries `item` only when the instance's type is known (`itemFields`) and the display name otherwise; the tooltip's "wasted" hint uses known types only. Add the use order to the non-spoiling sweep in `test/ui/logText.test.ts` and to the hidden-field indistinguishability check (mutating hidden fields of the ordered unidentified item changes nothing visible before the use).
+
+### Save / STATE_VERSION
+`AiPart.order` is optional and exists; its union grows a kind. Old saves load unchanged (additive). By repo convention this still bumps: **STATE_VERSION 55 -> 56 with a no-op inline step in `serialize.ts`**, taken after ETH-216 (which takes 55). If ETH-216 does not bump, this takes the next free number.
+
+### UI (`src/ui/shell/PartyPack.tsx`, `src/ui/input/actions.ts`)
+- `Use` shows for every living member's usable items, not only possessed ones. Possessed: unchanged, `act({ id: 'use', index })`. Not possessed: sends `orderGear { order: 'use', index }`; tooltip "Order Bram to use one X on their next turn. Spends the turn." plus "An enemy is in sight: this spends a turn in a fight." when the shared `enemyNear` selector is true.
+- Disabled reasons come from `ItemView.unusableReason` (already in the snapshot).
+- Hint for a known-type healing item at full HP: "Bram is at full HP; this would be wasted" (known types only; not a refusal).
+- The pending order shows on the existing "Ordered: ..." line with Cancel (`InventoryView.order` text gains "use the X").
+- Throw stays possessed-only.
+
+### Log, trace, Codex, tooltips
+- Log: `gearOrdered` with `order: 'use'`: "You order Bram to use the Bubbling potion on their next turn." (or "...instead of the earlier order."). Then the normal `used` line and its consequences. The party card intent and AI trace read "Your order: use the Bubbling potion" (the `player` rule source). Refusal: the standard `commandRejected` line. Stale: "Bram drops your gear order: the item is no longer in the pack." (`gearOrderDropped`, text unchanged).
+- Tooltips: the pack Use button and the pending line, as above.
+- Codex: still no mechanic-page kind (ETH-215's decision). The "Gear orders" field on item entries (`src/ui/codex/renderers/item.tsx`) gains a line for potions, scrolls and food: "You can order an adventurer to use this on their next turn without possessing them."
+
+### Interaction with other items
+- ETH-215: shares `GearOrder`, `orderGear`, `takeGearOrder`, `gearOrdered` and the pending line. A use order and a gear order cannot be pending together (one slot, last wins).
+- ETH-216 (give orders, in parallel): also adds an order kind in the same files. This item keeps to one new union member, one `ORDERS` entry, one `takeGearOrder` branch and a small UI conditional, so conflicts stay trivial.
+- Habits (ETH-194): unchanged.
+
+### Test plan (`test/sim/useOrder.test.ts`, plus additions to `test/ui/gearOrderPack.test.tsx` and `test/ui/logText.test.ts`)
+Fixed seed, hand-built map, party of two:
+1. A use order on a healing potion for a non-possessed adventurer runs on their next turn, spends 100 energy, emits `used`, heals, and consumes one from a stack; `ruleFired` has the `player` source.
+2. Runs regardless of habits: with Sparing with potions at 100% HP (and at low HP with the baseline) the order still uses it; without the order the AI would not.
+3. Refusals at order time (nothing changes, `commandRejected`): bad index, thrown flask, non-usable item, no-healing-potions race with a known healing potion, dead, absent, possessed. Stale on the turn: item dropped or used up meanwhile, `gearOrderDropped`, no turn spent.
+4. A new order replaces the earlier one (equip then use, use then equip); `cancel` clears a use order.
+5. Paused: stored, not carried out until a step runs; survives a stun and a save/load round trip (the 56 step).
+6. Secrecy: an unidentified potion ordered by appearance reveals its type only when used; refusal text, events and pre-use decisions are the same across hidden-field mutations; the non-spoiling log sweep.
+7. T0: no orders, `npm run sim -- --seeds 20` matches the base commit (STATE_VERSION put back for the hash column, as in ETH-215).
+8. UI: Use appears for a non-possessed member and sends `orderGear`; the enemy-in-sight warning; disabled reason; the wasted-heal hint only for known types; pending line and Cancel; possessed path unchanged.
+
+## Questions
+1. **Same command or a sibling?** (a) Add `order: 'use'` to `orderGear` and a third `GearOrder` kind (one pending slot; an equip order and a use order replace each other). (b) A separate `orderUse` command with its own slot (an equip and a use can both be pending). **Recommend (a)**: ETH-215 was built for this, it is the smallest change beside ETH-216, and one slot reads simply ("Ordered: ..."). Cost: the player cannot queue an equip and a quaff together.
+2. **Throw and thrown flasks.** (a) Out of scope: a Use order refuses flasks (they already fail `use`), Throw stays possessed-only; file a follow-up for "order a throw at the nearest or chosen enemy". (b) Include a throw order now, aimed at the nearest visible enemy. **Recommend (a)**: the acceptance criteria ask for Use, a throw needs a target and visibility rules, and `use` has no targeting problem so no picker is needed.
+3. **Refuse a use order that would obviously be wasted (a known healing potion at full HP)?** (a) Never refuse; tooltip hint only. (b) Refuse with a reason. **Recommend (a)**: it is the player's choice, the sim never second-guesses, and a refusal risks leaking an unknown potion's type; the hint uses known types only.
