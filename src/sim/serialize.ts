@@ -68,6 +68,8 @@ export function deserialize(text: string): RunState {
   }
   // 52 -> 53 (ETH-097): monsters gained an optional `asleep`. A monster saved before it is awake, which is how it loads: nothing to rewrite.
   if (loose.version === 52) loose.version = 53;
+  // 53 -> 54 (ETH-215): `AiPart.order` and `ItemInstance.chosen` are optional and absent unless the player gave a gear order: nothing to rewrite.
+  if (loose.version === 53) loose.version = 54;
   const { version, rng } = state as Partial<RunState>;
   if (version !== STATE_VERSION) {
     throw new Error(`Run state version ${String(version)} is not the current version ${STATE_VERSION}`);

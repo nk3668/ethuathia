@@ -190,6 +190,19 @@ export const PROP_KIT: ItemPropertyKind<true> = {
 };
 
 /**
+ * "The player chose this item's place" (`prop.chosen`, ETH-215): set by a gear order. On a worn item it
+ * is pinned, on a pack item it is kept out. `keep` means the AI never undoes the choice; `free` means
+ * it may once something strictly better shows up (the pin then clears). Never stacks; changes nothing
+ * about the item's stats, name or value, and carries nothing hidden.
+ */
+export const PROP_CHOSEN: ItemPropertyKind<'keep' | 'free'> = {
+  id: 'prop.chosen',
+  field: 'chosen',
+  schema: z.enum(['keep', 'free']),
+  stacks: 'never',
+};
+
+/**
  * Hidden blessing counts of an unidentified potion or scroll stack whose copies differ
  * (`prop.mix`, ETH-147). Changes nothing visible: not its name, value or note. `canStack` skips
  * it (and `blessing`) for unidentified consumables, so they share stacks whatever they hold.
@@ -269,11 +282,24 @@ export function enchantmentProblems(item: ItemInstance): string[] {
 /** The tooltip line on a class starting kit item (ETH-176). */
 export const KIT_NOTE = 'Starting kit: issued each run (class gear or supplies from the town), so it is not sold for Trophies when carried out.';
 
+/** The tooltip lines on an item the player placed with a gear order (ETH-215), for the Keep for the run checkbox's two states. */
+export const CHOSEN_NOTES: Readonly<Record<'keep' | 'free', string>> = {
+  keep: 'Your pick: you ordered this item worn or taken off, and the AI keeps your choice for the rest of the run. "Let the AI decide" gives it back.',
+  free: 'Your pick: the AI keeps your choice until something strictly better turns up, then changes it. Tick "Keep for the run" to stop that, or "Let the AI decide" to give it back now.',
+};
+
 /**
  * Concise tooltip note describing `item`'s visible states (enchantment, blessing, special
- * enchantments, or unidentified status) for `viewer`, or `null` for plain identified items.
+ * enchantments, or unidentified status) for `viewer`, or `null` for plain identified items. An item
+ * the player placed with a gear order says so (ETH-215).
  */
 export function itemStateNote(state: RunState, item: ItemInstance, viewer?: Entity): string | null {
+  const base = visibleStateNote(state, item, viewer);
+  if (item.chosen === undefined) return base;
+  return base === null ? CHOSEN_NOTES[item.chosen] : `${base} ${CHOSEN_NOTES[item.chosen]}`;
+}
+
+function visibleStateNote(state: RunState, item: ItemInstance, viewer?: Entity): string | null {
   const typeKnown = viewer === undefined || isInstanceTypeKnown(state, item);
   if (!typeKnown) return ITEM_STATE_INFO.unidentified;
   const known = viewer === undefined || isItemIdentified(state, item);

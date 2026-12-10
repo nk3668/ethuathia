@@ -7,7 +7,7 @@
  * registries.
  */
 import type { Def, Grid, Pos } from '../../core';
-import type { AdventurerPicks, TacticDef } from '../../content';
+import type { AdventurerPicks, EquipSlot, TacticDef } from '../../content';
 import type { ActionRequest } from '../actions';
 import type { ActorEntity, EntityId, FloorId, RunState } from '../state';
 
@@ -170,7 +170,15 @@ export interface AiPart {
    * `playerAction` instead of running the rules. Absent when the AI is in control.
    */
   possessed?: true;
+  /** The player's pending gear order (ETH-215): carried out as this adventurer's next action, ahead of the rules. */
+  order?: GearOrder;
 }
+
+/**
+ * A gear order the player gave (ETH-215, `orderGear`): put on the pack item with this exact `fingerprint` (`instanceFingerprint`; at `index`, or wherever it
+ * sits if the pack moved; never in an event or snapshot), in `slot` if given, or take off what is worn in `slot`.
+ */
+export type GearOrder = { kind: 'equip'; fingerprint: string; index: number; slot?: EquipSlot } | { kind: 'unequip'; slot: EquipSlot };
 
 /** A fresh AI part with no rules and an empty memory. */
 export function newAiPart(rules: Rule[] = []): AiPart {

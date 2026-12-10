@@ -61,6 +61,13 @@ export type CoreEvent =
    * or `null` for the party's stance or formation. `options` are the new option ids (several for habits).
    */
   | { type: 'tacticsSet'; actor: EntityId | null; axis: TacticAxis; options: string[] }
+  /**
+   * The player gave a gear order (ETH-215): `order` is what was ordered ('equip', 'unequip', 'cancel') or what changed
+   * on an item's mark ('keep', 'free', 'release'). `item` is left out while its type is unknown; `name` is as `actor` sees it.
+   */
+  | { type: 'gearOrdered'; actor: EntityId; order: 'equip' | 'unequip' | 'cancel' | 'keep' | 'free' | 'release'; item?: string; name?: string; replaced?: true }
+  /** A gear order no longer held on the adventurer's turn and was dropped without spending it (ETH-215). */
+  | { type: 'gearOrderDropped'; actor: EntityId; note: string }
   /** A command was ignored. `command` is its `type`, or `"?"` if it had none. Nothing changed. */
   | { type: 'commandRejected'; command: string; reason: string };
 
