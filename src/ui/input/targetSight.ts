@@ -6,7 +6,7 @@
  * `THROW_ACTION` and `SHOOT_ACTION` in the sim.
  */
 import type { Pos } from '../../core';
-import { ABILITIES, MAX_ZONE_RADIUS } from '../../content';
+import { ABILITIES, MAX_ZONE_RADIUS, THROW_RANGE } from '../../content';
 import type { AbilityDef } from '../../content';
 import { BASE_SIGHT_RADIUS, computeFov, distance, Terrain, zoneAffectsOf } from '../../sim';
 import type { ActorView, EntityId, PartyMemberView, Snapshot } from '../../sim';
@@ -25,6 +25,15 @@ export function openFloorBlocker(snap: Snapshot): (x: number, y: number) => bool
     const code = terrain[i] ?? 0;
     return code === 0 || code - 1 !== Terrain.Floor || closedDoors.has(i);
   };
+}
+
+/** True if `actorId` sees a living enemy within `THROW_RANGE` now (its own sight, never the overview): whether a throw order would fire at once (ETH-246). */
+export function enemyInThrowSight(snap: Snapshot, actorId: EntityId): boolean {
+  const me = snap.party.find((m) => m.id === actorId);
+  if (me === undefined || !me.alive || me.floor !== snap.floor.id) return false;
+  const sight = actorSightSet(snap, actorId);
+  const partyIds = new Set(snap.party.map((m) => m.id));
+  return snap.floor.actors.some((a) => a.hp > 0 && !partyIds.has(a.id) && a.faction !== 'neutral' && distance(a.pos, me.pos) <= THROW_RANGE && sight.has(a.pos.y * snap.floor.width + a.pos.x));
 }
 
 /** Tile keys (`y * width + x`) in `actorId`'s own field of view and currently visible on `snap.floor`. */
@@ -111,7 +120,8 @@ function candidateAllies(
 }
 
 /**
- * Fallen party members on this floor within ange of ctor whose tile is in ctor's sight,
+ * Fallen party members on this floor within 
+ange of ctor whose tile is in ctor's sight,
  * nearest first: the bodies a `fallenAlly` ability may name (the sim's `validTargets`).
  */
 export function fallenBodiesIn(snap: Snapshot, actor: PartyMemberView, range: number, sight: Set<number>): PartyMemberView[] {

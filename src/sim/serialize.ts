@@ -76,6 +76,8 @@ export function deserialize(text: string): RunState {
   if (loose.version === 55) loose.version = 56;
   // 56 -> 57 (ETH-245): `ItemsState.stash`, `RunConfig.stash`, `AiPart.stashOrders` and the `stash`/`unstash`/`equipStash` and stash `use` order kinds are optional and absent unless the node is owned and the player gave an order: nothing to rewrite.
   if (loose.version === 56) loose.version = 57;
+  // 57 -> 58 (ETH-246): the `throw` order kind on `AiPart.order` is optional and absent unless the player gave one: nothing to rewrite.
+  if (loose.version === 57) loose.version = 58;
   const { version, rng } = state as Partial<RunState>;
   if (version !== STATE_VERSION) {
     throw new Error(`Run state version ${String(version)} is not the current version ${STATE_VERSION}`);

@@ -1,7 +1,8 @@
 import { EQUIP_SLOT_INFO, gearSlots, isTwoHanded, ITEM_CATEGORY_INFO, ITEMS, THROW_RANGE, weaponRange } from '../../content';
 import type { ActionRequest, Command, EntityId, InventoryView, ItemView, WornView } from '../../sim';
 import { Explain } from '../codex/Explain';
-import { triggerShoot, triggerThrow } from '../input/actions';
+import { sendThrowOrder, triggerShoot, triggerThrow, triggerThrowOrder } from '../input/actions';
+import { enemyInThrowSight } from '../input/targetSight';
 import { keyHint } from '../input/keymap';
 import { runKeyAction } from '../input/useKeymap';
 import { Button, Tooltip } from '../kit';
@@ -152,6 +153,7 @@ export function Pack({ id, possessed }: { id: EntityId; possessed: boolean }) {
     const m = s.snapshot?.party.find((p) => p.id === id);
     return m !== undefined && m.hp >= m.maxHp;
   });
+  const sees = useSimStore((s) => s.snapshot !== null && enemyInThrowSight(s.snapshot, id));
   const rangeBonus = useSimStore((s) => s.snapshot?.domains.stats.members[id]?.stats.range?.value ?? 0);
   if (key === '') return null;
   const pack = JSON.parse(key) as InventoryView & { gold: number };
@@ -274,6 +276,20 @@ export function Pack({ id, possessed }: { id: EntityId; possessed: boolean }) {
                     hint={`Aim and throw one ${item.name} at an enemy up to ${THROW_RANGE} tiles away (${throwKey.hint || 'Key: T'}). Spends the turn.`}
                     onClick={() => triggerThrow(i)}
                   />
+                )}
+                {!possessed && item.throwable === true && (
+                  <>
+                    <PackAction
+                      label="Throw"
+                      hint={`Order ${who} to throw one ${item.name} at an enemy up to ${THROW_RANGE} tiles away on their next turn. Spends the turn. Click an enemy on the map to pick it.`}
+                      onClick={() => triggerThrowOrder(id, i)}
+                    />
+                    <PackAction
+                      label="Throw at nearest"
+                      hint={`Order ${who} to throw one ${item.name} at the nearest enemy they can see (up to ${THROW_RANGE} tiles) on their next turn. Spends the turn.${sees ? '' : ' Holds until an enemy is in sight.'}`}
+                      onClick={() => sendThrowOrder(id, i)}
+                    />
+                  </>
                 )}
               </li>
             );

@@ -17,7 +17,8 @@ import type {
 
 export type TargetingSource =
   | { kind: 'cast'; abilityId: string; slot?: number }
-  | { kind: 'throw'; packIndex: number; itemDef: string; itemName: string }
+  // `order` (ETH-246): the pick is a throw order for this non-possessed adventurer, not a possessed throw.
+  | { kind: 'throw'; packIndex: number; itemDef: string; itemName: string; order?: { who: string } }
   | { kind: 'shoot'; weaponDef: string; weaponName: string };
 
 export type TargetMode = 'enemy' | 'ally' | 'fallenAlly' | 'tile' | 'areaSelf';
@@ -125,7 +126,7 @@ export function targetingLabel(source: TargetingSource): string {
     case 'cast':
       return ABILITIES.has(source.abilityId) ? ABILITIES.get(source.abilityId).name : source.abilityId;
     case 'throw':
-      return `Throw ${source.itemName}`;
+      return source.order === undefined ? `Throw ${source.itemName}` : `Ordering ${source.order.who}: throw ${source.itemName}`;
     case 'shoot':
       return `Shoot (${source.weaponName})`;
   }

@@ -201,7 +201,9 @@ export type GearOrder =
   // The party stash (ETH-245): put a pack entry in, take a stash entry into the pack, or wear a stash piece. `index` is where it last sat.
   | { kind: 'stash'; fingerprint: string; index: number; qty: number }
   | { kind: 'unstash'; fingerprint: string; index: number; qty: number }
-  | { kind: 'equipStash'; fingerprint: string; index: number; slot?: EquipSlot };
+  | { kind: 'equipStash'; fingerprint: string; index: number; slot?: EquipSlot }
+  // Throw one from the pack stack with this fingerprint (ETH-246) at the enemy `target` the player picked, or at the nearest one in sight. `held`: given with no enemy in sight, so it waits (never with `target`). `targetDef` and `targetName` are what the player saw when picking, for the log if the target is gone by then.
+  | { kind: 'throw'; fingerprint: string; index: number; target?: EntityId; targetDef?: string; targetName?: string; held?: true };
 
 /** A fresh AI part with no rules and an empty memory. */
 export function newAiPart(rules: Rule[] = []): AiPart {
