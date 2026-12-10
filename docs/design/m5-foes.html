@@ -258,23 +258,31 @@ tbody th { font-weight: 600; font-size: 13px; color: var(--text); white-space: n
   </section>
 
   <section id="elites" aria-labelledby="elites-h">
-    <h2 id="elites-h">Elite trait sketch <span class="tag t-prev">PREVIEW: ETH-052</span></h2>
-    <p class="sub">Elites appear on any floor with a name prefix and 1 or 2 traits, and drop better loot. Today's nine monster templates (Venomous, Swift, Hulking, Hexspitting, Ironclad, Knitflesh, Dazzling, Relentless and Armed) already exist and stay. This is a list of traits to add that fit the strata. ETH-052 chooses the final set.</p>
+    <h2 id="elites-h">Elite traits <span class="tag t-new">BUILT: ETH-052</span></h2>
+    <p class="sub">An elite is a monster with one or two traits (templates). The nine earlier ones (Venomous, Swift, Hulking, Hexspitting, Ironclad, Knitflesh, Dazzling, Relentless, and the Omen-only Armed) stay, and these seven are added: mostly plain stat or gear-style traits, with no new ability. Every elite carries better loot by tier, and a stratum's mini-boss carries tier 3.</p>
     <div class="scroll"><table>
-      <caption>Elite trait ideas. None are decided.</caption>
-      <thead><tr><th scope="col">Trait (prefix)</th><th scope="col">Idea</th><th scope="col">Fits</th></tr></thead>
+      <caption>The seven new elite traits and the loot tier each earns.</caption>
+      <thead><tr><th scope="col">Trait (prefix)</th><th scope="col">What it does</th><th scope="col">Fits</th><th scope="col">Loot tier</th></tr></thead>
       <tbody>
-        <tr><th scope="row">Mossbound</th><td>Regains a little HP each turn while no foe is adjacent.</td><td>S1</td></tr>
-        <tr><th scope="row">Splitting</th><td>On death, leaves two weak copies. Fair to swarm-hunters, harsh to glass cannons.</td><td>S1, S2</td></tr>
-        <tr><th scope="row">Thorned</th><td>Returns 1 damage to a melee attacker.</td><td>All</td></tr>
-        <tr><th scope="row">Rallying</th><td>On first sight of a foe, buffs nearby allies once.</td><td>S2</td></tr>
-        <tr><th scope="row">Lampless</th><td>Snuffs the party's light in a small radius while it lives.</td><td>S2</td></tr>
-        <tr><th scope="row">Warded</th><td>The first hit it takes is absorbed.</td><td>S2, S3</td></tr>
-        <tr><th scope="row">Gravebound</th><td>Rises once at low HP with half its health.</td><td>S3</td></tr>
-        <tr><th scope="row">Hoarding</th><td>Carries an extra item. A chance, never a certainty.</td><td>All</td></tr>
+        <tr><th scope="row">Barbed</th><td>Whoever strikes it in melee takes 1 damage back. (Was "Thorned": renamed, that is an enchantment.)</td><td>All</td><td class="m">1</td></tr>
+        <tr><th scope="row">Mossbound</th><td>HP x1.5, +1 armor, a little slower. Tanky, no ability.</td><td>Fungi, mossfolk, vermin, beasts</td><td class="m">1</td></tr>
+        <tr><th scope="row">Brutal</th><td>+2 damage, -1 accuracy. Hits hard, no ability.</td><td>Beasts, giants, delvers, restless dead</td><td class="m">1</td></tr>
+        <tr><th scope="row">Slippery</th><td>+2 evasion and a tenth faster.</td><td>Small folk, vermin, tunnel beasts</td><td class="m">1</td></tr>
+        <tr><th scope="row">Frenzied</th><td>Below half HP its blows land 2 harder.</td><td>All</td><td class="m">2</td></tr>
+        <tr><th scope="row">Dimming</th><td>Every hit it lands snuffs the target’s light for 3 turns. (Was "Lampless": renamed, that is a stratum.)</td><td>Delvers, tunnel beasts, restless dead</td><td class="m">2</td></tr>
+        <tr><th scope="row">Hoarding</th><td>Carries one extra find, always.</td><td>All</td><td class="m">2</td></tr>
       </tbody>
     </table></div>
-    <p class="note" style="margin-top:8px">The elite-spawn rate stays a run parameter so that the Elite Spawns Omen (M6) can raise it.</p>
+    <div class="scroll"><table>
+      <caption>Better loot table (provisional, tuned in ETH-166). The gear is dropped where the monster dies, unidentified and never cursed.</caption>
+      <thead><tr><th scope="col">Tier</th><th scope="col">Who</th><th scope="col">Carries gear</th><th scope="col">Affixes</th><th scope="col">Enchant</th><th scope="col">Artifact</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">1</th><td>One-trait elites of tier 1</td><td>50%</td><td>1</td><td>normal roll</td><td>none</td></tr>
+        <tr><th scope="row">2</th><td>Knitflesh, Relentless, Frenzied, Dimming, Hoarding, or two traits</td><td>80%, 1 floor deeper</td><td>1 (2 from floor 5), +1 roll</td><td>at least +1</td><td>5%</td></tr>
+        <tr><th scope="row">3</th><td>Stratum mini-boss</td><td>always, plus 1 more find</td><td>2, +2 roll</td><td>at least +2, a special one from floor 5</td><td>30%</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note" style="margin-top:8px">Return-trip elites carry gear too (Nate), but never an artifact. Left for later because each needs a new mechanic: Splitting, Gravebound, Warded and Rallying. The elite-spawn rate is the run parameter <code>eliteBonus</code> (default 0), so that the Elite Spawns Omen (M6) can raise it.</p>
   </section>
 
   <section class="card key" id="ask" aria-labelledby="ask-h">

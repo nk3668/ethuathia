@@ -180,6 +180,12 @@ export interface FloorsConfig {
    * it out for as many as the floor type places (0–2 on Hewn Halls).
    */
   maxFountains?: number;
+  /**
+   * Added to the chance a monster rolls elite traits (ETH-052), after the dungeon's ramp and only
+   * where the ramp is above 0, so Danger 1-2 stays free of elites. 0 or left out changes nothing; the
+   * Elite Spawns Omen (ETH-067) sets it. Between 0 and `MAX_ELITE_BONUS`.
+   */
+  eliteBonus?: number;
   /** Tunable return-trip floor repopulation settings (ETH-025). */
   respawn?: RespawnConfig;
 }

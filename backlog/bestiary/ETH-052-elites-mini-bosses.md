@@ -19,14 +19,17 @@ Elite monsters can appear on any floor with a name prefix and 1–2 traits (e.g.
 Regular peaks of danger and reward between floors. See `CLAUDE.md` §6.
 
 ## Acceptance criteria
-- [ ] Elite traits are data (bundles of modifiers, triggers and ETH-228 abilities) with Codex and tooltip text; an elite's name shows its prefix
-- [ ] A mini-boss is placed on the last floor of each stratum (ETH-229), guarding the stairs down: a unique (ETH-041) or an elite version of the stratum's family leader
-- [ ] Elites and mini-bosses drop from a better loot table: more affixes, higher rolls, more enchantment, and a chance of an artifact
-- [ ] Log lines on engaging and killing an elite or mini-boss
-- [ ] Elite frequency is a run parameter, so an Omen can raise it later
+- [x] Elite traits are data (bundles of modifiers, triggers and ETH-228 abilities) with Codex and tooltip text; an elite's name shows its prefix
+- [x] A mini-boss is placed on the last floor of each stratum (ETH-229), guarding the stairs down: a unique (ETH-041) or an elite version of the stratum's family leader
+- [x] Elites and mini-bosses drop from a better loot table: more affixes, higher rolls, more enchantment, and a chance of an artifact
+- [x] Log lines on engaging and killing an elite or mini-boss
+- [x] Elite frequency is a run parameter, so an Omen can raise it later
 
 ## Notes
 - Mini-bosses can reuse named uniques or be elite versions of the floor's family leader.
+- **For ETH-166 (farmability):** Nate chose that return-trip respawn and surge elites also carry gear (against the recommendation). They never roll an artifact, but the tier 1 to 3 gear is farmable on the way out; if the surge becomes a loot farm, tune it there.
+- **For ETH-238:** only tier 2 and above elites and bosses should trigger the rally. `eliteTier(entity)` is exported from `src/sim/combat/elite.ts`; when ETH-238 merges, refine its `isRallyFoe` to `isBoss || eliteTier >= 2` and adjust its tests. I did not create a `boss.ts`.
+- Left for later (each needs a mechanic we lack): Splitting, Gravebound, Warded, Rallying traits.
 
 ## Log
 - 2026-11-17: Created from a design discussion on quests, depth and extra features.
@@ -36,6 +39,8 @@ Regular peaks of danger and reward between floors. See `CLAUDE.md` §6.
 - 2026-11-24: Removed ETH-067 from depends_on (elites are M5, Omens M6). The Elite Spawns Omen criterion moved to ETH-067.
 - 2026-12-08: M5 planning: wave 3. Mini-bosses move from every 3 floors to the last floor of each stratum (Nate). Depends on ETH-228 and ETH-229.
 - 2026-12-09: Started (Wave 6, branch eth-052-elites-better-loot). Spec and questions written; waiting for the go-ahead.
+- 2026-12-09: Answers from Nate: (1) elites carry gear at `eliteBonus` 0, yes; (2) mini-boss table kept, tuned in ETH-166; (3) respawn and surge elites DO drop gear (against my recommendation; farmability noted for ETH-166); (4) only tier 2+ elites and bosses trigger ETH-238's rally. Renamed Thorned to Barbed (clash with the ETH-130 enchantment) and Lampless to Dimming (clash with the Lampless Galleries stratum).
+- 2026-12-09: Built (Wave 6). `npm run check` green, T0 and smoke done. See Result.
 
 ## Spec
 
@@ -117,3 +122,13 @@ A rule in a new `src/sim/combat/eliteLoot.ts`, its table as typed content in `sr
 2. **How good is the tier-3 mini-boss table?** My proposal (2 items, 2 affixes, rank +2, a special enchantment at depth 5+, 30% artifact) is a first guess, weighed against "Smithy kits are modest, the best gear is found". Recommendation: keep it as the starting point and tune in ETH-166; say if you want it tamer or louder.
 3. **Do return-trip surge and respawn-wave elites drop gear?** Recommendation: no (farmable, and the trip home is danger, not reward). The Omen carried finds still apply.
 4. **Should elites count as tough foes for ETH-238's rally?** Recommendation: yes for tier 2 and 3 elites (and any mini-boss, by ETH-238's flag), no for tier-1 elites, since gathering for every Swift rat would slow runs. I expose `eliteTier(entity)` for ETH-238 to read and do not touch the tactic.
+
+## Result (Phase 2)
+- Built as specced, with these differences: elite loot rolls from one stream per monster (`loot/<floor>/elite/<n>`, `/boss`, `/wave<w>/<n>`) rather than one per floor; the mini-boss gets an overlay only when it carries something; Frenzied is damage-only (conditional modifiers cannot touch speed); the chronicle moments for elites fire at tier 2 and up (tier 1 elites would flood the highlights), the log lines say "an elite" at every tier.
+- Frequency: `RunConfig.eliteBonus` (0 to 0.5; `FloorRisk.eliteBonus` carries it into floor builds, `surgeTemplateChance` into the surge). The headless harness has no flag for it; a temporary env hook was used for the smoke run and removed.
+- Mini-boss loot hooks into `placeMiniBoss`; elites into floor plan hook `bestiary.elite_loot`; waves into `respawnFloor` and `surgeFloor`.
+- Artifacts: `artifactDropDepth` (one depth per artifact per seed) and `artifactsClaimedOffDepth`; a floor's elites and boss share a claimed list, so a floor never drops one twice, and no run drops one twice.
+- No STATE_VERSION change (stays 53): `eliteBonus` is optional and the loot uses existing overlay fields.
+- **T0 (20 seeds)**: with the seven traits removed, loot tables set to carry nothing and the new chronicle rules off, state hashes are identical to `m5-wave-6` (20 of 20). With the loot on (traits still off) hashes differ as expected (carried gear changes the run) and spawn totals shift only through run length.
+- **Smoke**: all content on, 50 seeds, eliteBonus 0: win 92% (base 96%), deaths per run 0.08 (base 0.04), mean party level 12.06 (12.48), no stuck or invariant failures; 20 seeds at eliteBonus 0.2: 17 wins, 3 wipes. Within the noise of a single-party baseline; no balance conclusion (ETH-166).
+- Existing tests adjusted: `townOmens` (elites carry loot with no Omen on), `bestiary` (15 rollable templates), `chronicle` (3 new kinds, `died` rule), `uniques` (the died line says "a mini-boss").

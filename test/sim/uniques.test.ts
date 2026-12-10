@@ -216,7 +216,7 @@ describe('sighting, kills and text', () => {
         if (event.type === 'died' && event.def === boss.def) line = describeEvent(event, (id) => String(id)).text;
       }
     }
-    expect(line).toMatch(/^Foreman Dunmarrow dies/);
+    expect(line).toMatch(/^Foreman Dunmarrow, a mini-boss, dies/);
     expect(codex['monster.foreman_dunmarrow']).toContain('killed');
   });
 });

@@ -6,7 +6,7 @@
  *   Threat, Crowds, Behavior, Variants met).
  * - 50 kills (`killTiersFor(def).lore`): full lore (`def.description`) and drops (`Drops`).
  */
-import { FAMILIES, killTiersFor, MONSTERS, rareTierNote, ROLE_INFO, STRATA } from '../../../content';
+import { eliteLootText, FAMILIES, killTiersFor, MINI_BOSS_LOOT_TIER, MONSTERS, rareTierNote, ROLE_INFO, STRATA } from '../../../content';
 import type { MonsterDef } from '../../../content';
 import { trophiesForKill } from '../../../sim';
 import { defineCodexRenderer } from '../types';
@@ -94,6 +94,9 @@ export default defineCodexRenderer({
                 ]
               : []),
             { label: 'Found on', value: postText(def), hint: 'Where it waits. It guards the way down and keeps a guard of its own.', minKills: tiers.basics },
+            ...(def.rare === undefined
+              ? [{ label: 'Better loot', value: `Tier ${MINI_BOSS_LOOT_TIER}: ${eliteLootText(MINI_BOSS_LOOT_TIER)}`, hint: 'A stratum’s mini-boss carries the best table in the dungeon, unidentified, and drops it where it dies.', minKills: tiers.stats }]
+              : []),
           ]
         : [{ label: 'Found on', value: dangerText(def), hint: 'The Danger range it appears in.', minKills: tiers.basics }]),
       { label: 'Threat', value: def.threat, hint: 'How dangerous it is. Kills of it are weighed by this.', minKills: tiers.stats },

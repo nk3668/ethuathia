@@ -12,7 +12,7 @@
  * Never import `domains.ts` or `index.ts` from this folder.
  */
 import type { Pos } from '../../core';
-import { ABILITIES, FEATURE_CORPSE, FEATURE_GROUND_ZONE, ITEMS, MONSTERS } from '../../content';
+import { ABILITIES, eliteTierOfTemplates, FEATURE_CORPSE, FEATURE_GROUND_ZONE, ITEMS, MONSTERS } from '../../content';
 import type { ZoneAffects } from '../../content';
 import type { CommandRecord } from '../commands';
 import type { SimDomain, SnapshotCtx, TurnCtx } from '../domain';
@@ -50,6 +50,8 @@ import { penalizeSleepers, SLEEP_CONDITIONS, SLEEP_RULE_ACTIONS } from './sleepR
 import { GEN_MONSTERS } from './monsters';
 import type { MonsterPart } from './monsters';
 import { CHRONICLE_OOD_SIGHTED } from './ood';
+import { CHRONICLE_BOSS_SLAIN, CHRONICLE_ELITE_SIGHTED, CHRONICLE_ELITE_SLAIN, isMiniBossDef } from './elite';
+import { ELITE_LOOT_HOOK } from './eliteLoot';
 import { MINI_BOSS_HOOK } from './miniBoss';
 import { RARE_UNIQUE_HOOK } from './rareUnique';
 import { RISK_PLAN_HOOK } from './risk';
@@ -88,6 +90,8 @@ export * from './fleeConfig';
 export * from './groupAi';
 export * from './monsters';
 export * from './ood';
+export * from './elite';
+export { rollEliteCarries, withEliteLoot } from './eliteLoot';
 export * from './overlay';
 export * from './risk';
 export * from './shoot';
@@ -448,7 +452,14 @@ export const COMBAT_CHRONICLE: ChronicleRules = {
   attacked: (e) => (isNearDeathBlow(e) ? momentAt(CHRONICLE_NEAR_DEATH, e, [e.target, e.actor], [e.actorDef], { amount: e.hp }) : null),
   monsterSighted: (e) => {
     if (MONSTERS.has(e.def) && MONSTERS.get(e.def).rare !== undefined) return momentAt(CHRONICLE_RARE_MET, e, [e.actor, e.monster], [e.def]);
-    return e.ood === true ? momentAt(CHRONICLE_OOD_SIGHTED, e, [e.actor, e.monster], [e.def]) : null;
+    if (e.ood === true) return momentAt(CHRONICLE_OOD_SIGHTED, e, [e.actor, e.monster], [e.def]);
+    return eliteTierOfTemplates(e.templates) >= 2 ? momentAt(CHRONICLE_ELITE_SIGHTED, e, [e.actor, e.monster], [e.def, ...(e.templates ?? [])]) : null;
+  },
+  // A kill of an elite or a stratum's mini-boss (ETH-052): `ids` are its def and its templates.
+  died: (e) => {
+    const actors = e.killer === null ? [] : [e.killer];
+    if (isMiniBossDef(e.def)) return momentAt(CHRONICLE_BOSS_SLAIN, e, actors, [e.def]);
+    return eliteTierOfTemplates(e.templates) >= 2 ? momentAt(CHRONICLE_ELITE_SLAIN, e, actors, [e.def, ...(e.templates ?? [])]) : null;
   },
 };
 
@@ -492,7 +503,7 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
     ...ZONE_RULE_ACTIONS,
   ],
   genSteps: [GEN_MONSTERS],
-  floorPlanHooks: [RISK_PLAN_HOOK, RARE_UNIQUE_HOOK],
+  floorPlanHooks: [RISK_PLAN_HOOK, RARE_UNIQUE_HOOK, ELITE_LOOT_HOOK],
   stratumBossHooks: [MINI_BOSS_HOOK],
   triggers: [TRIGGER_HIT, TRIGGER_STRUCK],
   effectHandlers: [
@@ -529,6 +540,6 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
     zoneCreated: (e) => (e.visible === false ? [] : [{ id: FEATURE_GROUND_ZONE.id, mark: 'seen' }]),
   },
   chronicle: COMBAT_CHRONICLE,
-  chronicleKinds: [CHRONICLE_NEAR_DEATH, CHRONICLE_OOD_SIGHTED, CHRONICLE_RARE_MET],
+  chronicleKinds: [CHRONICLE_NEAR_DEATH, CHRONICLE_OOD_SIGHTED, CHRONICLE_RARE_MET, CHRONICLE_ELITE_SIGHTED, CHRONICLE_ELITE_SLAIN, CHRONICLE_BOSS_SLAIN],
 };
 

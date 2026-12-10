@@ -21,6 +21,7 @@ import { populateEncounters } from './encounters';
 import { withGroupAiRules } from './groupAi';
 import type { MonsterAlert, MonsterPatrol } from './groupAi';
 import { sleepRule } from './wake';
+import { eliteLootStream, withEliteLoot } from './eliteLoot';
 import { computeOodDanger, computeTemplateChance } from './ood';
 import { overlayProblems, rollTemplates, spawnHp, spawnMp } from './overlay';
 import type { MonsterOverlay } from './overlay';
@@ -308,7 +309,9 @@ export function respawnFloor(
     const at = rng.int(0, tiles.length - 1);
     const [pos] = tiles.splice(at, 1) as [Pos];
     const templates = rollTemplates(def, rng, templateChance);
-    spawnMonster(state, def.id, floorId, pos, templates.length === 0 ? undefined : { templates });
+    // An elite of a return-trip wave still carries its gear (ETH-052), from a stream of its own, and never an artifact.
+    const overlay = withEliteLoot(templates.length === 0 ? undefined : { templates }, eliteLootStream(state.seed, `${floorId}/wave${wave}/${i}`), { seed: state.seed, depth, artifacts: false });
+    spawnMonster(state, def.id, floorId, pos, overlay);
     placed++;
   }
   return placed;
