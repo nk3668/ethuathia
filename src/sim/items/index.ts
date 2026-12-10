@@ -62,6 +62,9 @@ import { GEN_LOOT } from './loot';
 import { REAGENT_PLAN_HOOK } from './reagentDrop';
 import { ITEMS_CONDITIONS, ITEMS_RULE_ACTIONS } from './rules';
 import { FOOD_CONDITIONS, FOOD_RULE_ACTIONS } from './foodRules';
+import { queuedGiveText } from '../ai/giveOrder';
+import { handoverCap, HANDOVER_RULE_ACTIONS, isHandable, shareView } from './handover';
+import type { ShareView } from './handover';
 import { ITEMS_HABIT_CONDITIONS, ITEMS_HABIT_RULE_ACTIONS } from './habitRules';
 import { knownUseBlockedReason } from './restrictions';
 import { itemValue } from './value';
@@ -76,6 +79,7 @@ export * from './crate';
 export * from './kit';
 export * from './sale';
 export * from './salvage';
+export * from './handover';
 export * from './scaling';
 export * from './training';
 export * from './name';
@@ -143,6 +147,8 @@ export interface ItemView {
   chosen?: 'keep' | 'free';
   /** How this weapon sits with the member's Range pick, for the Equip tooltip (ETH-208, ETH-215); absent when it agrees. */
   pickNote?: string;
+  /** The item can be handed to an ally (ETH-216): gear or a potion, with the Bucket Brigade. */
+  handable?: true;
 }
 
 /** One worn item, for the UI (ETH-043). */
@@ -177,6 +183,8 @@ export interface InventoryView {
   carry: number;
   /** The pending gear order in words, e.g. "put on the Riveted mail" (ETH-215); absent when there is none. */
   order?: string;
+  /** Handing items over (ETH-216): who can take an item and what is queued. Absent without the Bucket Brigade. */
+  share?: ShareView;
 }
 
 /** An item on the shown floor as the party knows it. */
@@ -223,6 +231,8 @@ export interface ItemsConfig {
   stamps?: true;
   /** Field Salvage Kit is on: an overloaded adventurer breaks plain identified gear into scrap instead of dropping it (Smithy opt-in `salvage` perk, ETH-188). Leave out for off. */
   salvage?: true;
+  /** Bucket Brigade (the Smithy `handover` perk, ETH-216): items move between packs. The number is how many items each adventurer may take per floor-change swap. Leave out for off. */
+  handover?: number;
   /** Extra starting items, never sold: carried by the first party member, or by every member when `each` (Smithy `stock` perks, ETH-159, and the Guild Hall's Medic's Satchel, ETH-132). Leave out for none. */
   startStock?: StartStock[];
   /** Town-bought supplies packed for this run (ETH-173): issued to a caster who needs them (else the first member), unused ones return to town on exit. */
@@ -281,6 +291,12 @@ function orderField(state: RunState, member: Entity): { order?: string } {
   return { order: entry === undefined ? 'put on gear' : `put on the ${itemName(state, entry, member)}` };
 }
 
+/** `{ share }`: what the pack view shows about handing items over (ETH-216). */
+function shareField(state: RunState, member: Entity): { share?: ShareView } {
+  const share = shareView(state, member, (give) => queuedGiveText(state, member, give));
+  return share === null ? {} : { share };
+}
+
 /** The snapshot slice. Shares nothing with the state. */
 export function itemsSnapshot({ state, floor }: SnapshotCtx): ItemsSnapshot {
   const members: Record<EntityId, InventoryView> = {};
@@ -310,6 +326,7 @@ export function itemsSnapshot({ state, floor }: SnapshotCtx): ItemsSnapshot {
           ...(note === null ? {} : { stateNote: note }),
           ...(item.chosen === undefined ? {} : { chosen: item.chosen }),
           ...pickNoteField(e, item),
+          ...(handoverCap(state) !== null && isHandable(item) ? { handable: true as const } : {}),
         };
       }),
       equipped: wornItems(e).map(({ slot, item }) => {
@@ -331,6 +348,7 @@ export function itemsSnapshot({ state, floor }: SnapshotCtx): ItemsSnapshot {
       weight: carryWeight(state, e),
       carry: carryLimit(state, e),
       ...orderField(state, e),
+      ...shareField(state, e),
     };
   }
 
@@ -533,7 +551,7 @@ export const ITEMS_DOMAIN: SimDomain<ItemsTypes> = {
   init: initItems,
   snapshot: itemsSnapshot,
   conditions: [...ITEMS_CONDITIONS, ...FOOD_CONDITIONS, ...ITEMS_HABIT_CONDITIONS],
-  ruleActions: [...ITEMS_RULE_ACTIONS, ...FOOD_RULE_ACTIONS, ...ITEMS_HABIT_RULE_ACTIONS],
+  ruleActions: [...ITEMS_RULE_ACTIONS, ...FOOD_RULE_ACTIONS, ...ITEMS_HABIT_RULE_ACTIONS, ...HANDOVER_RULE_ACTIONS],
   genSteps: [GEN_LOOT, GEN_CACHES],
   pathPenalties: [penalizeCacheRooms],
   floorPlanHooks: [REAGENT_PLAN_HOOK],

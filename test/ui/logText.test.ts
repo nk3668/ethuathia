@@ -379,6 +379,8 @@ describe('non-spoiling unidentified item sweep (ETH-131)', () => {
       { type: 'itemSighted', turn: 1, actor: 1, item: defId, name: alias, identified: false, qty: 1, floor: 'd1', pos: { x: 1, y: 1 } },
       { type: 'pickedUp', turn: 2, actor: 1, item: defId, name: alias, identified: false, qty: 1, value: 60, floor: 'd1', pos: { x: 1, y: 1 } },
       { type: 'dropped', turn: 3, actor: 1, item: defId, name: alias, identified: false, qty: 1, floor: 'd1', pos: { x: 1, y: 1 } },
+      { type: 'itemGiven', turn: 3, actor: 1, to: 2, item: defId, name: alias, identified: false, qty: 1, how: 'swap', by: 'ai', why: 'instead of dropping it (carrying 15 of 14)', floor: 'd1', pos: { x: 1, y: 1 } },
+      { type: 'itemGiven', turn: 3, actor: 1, to: 2, item: defId, name: alias, identified: false, qty: 1, how: 'hand', by: 'order', floor: 'd1', pos: { x: 1, y: 1 } },
       {
         type: 'died',
         turn: 4,

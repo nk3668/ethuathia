@@ -2,7 +2,7 @@
 id: ETH-216
 title: Town unlock for a shared party inventory
 type: feature
-status: in-progress
+status: pending-review
 priority: P2
 milestone: M5.1
 epic: town-meta
@@ -132,8 +132,22 @@ A party stash (B), taking from an ally's pack, trading gold, handing to a non-ad
 3. **A manual Give when the ally is not adjacent.** Recommended: refused unless the ally is adjacent when the order is issued (simple, no new pathing). Alternative: the adventurer first walks up to the ally (up to about 10 turns), which suits Spread out but adds navigation and can pull someone out of position.
 4. **First build scope of the AI.** Recommended: gear to a clear upgrade plus overload hand-over (the two the item names). Optional: also a healing potion to a hurt ally (more tactical, costs a turn near a fight, more tuning). Include it now or follow up?
 
+## Decisions and as built (2026-12-09)
+
+Built on ETH-215 as merged (`AiPart.order`, `ItemInstance.chosen`, `instanceFingerprint`). Where the build differs from the Spec above:
+
+- **Node:** `upgrade.bucket_brigade` (Smithy Tier II, row 5, column 3), **1,200 Trophies**, requires *Smelting Pit* (not Scroll Case: the other row 5 nodes require Smelting Pit, and 900 was off the tripled ETH-161 scale; Scroll Case costs 1,050). It grants the start perk `handover`, which sets `RunConfig.handover` to `HANDOVER_SWAP_CAP` (2). Not opt-in.
+- **Code:** `src/sim/items/handover.ts` (cap, `giveReason`, `transferItem`, the AI's `gearNeedMove` / `surplusMove`, `act.hand_over_gear` and `act.hand_over_surplus`, `runFloorSwap`, the `ShareView` snapshot part) and `src/sim/ai/giveOrder.ts` (commands `giveItem`, `cancelGive`, `queueGive`, `unqueueGive`, and `takeGiveOrder`, which the engine runs after any gear order). `gearOrder.ts` is untouched. The swap is called at the end of the `stairs` action. The UI is `src/ui/shell/GiveControls.tsx` (a "Give to" pick with "Now" and "At next stairs", plus the queue with cancels), used from `PartyPack.tsx` in two lines.
+- **Order path:** the immediate hand-over is its own `AiPart.give` slot (next action, after a gear order), not a new kind of gear order, so ETH-244 can change `orderGear` freely. `AiPart.gives` holds the queue (at most 8). A queued give whose receiver is full or whose cap is spent waits for the next stairs; one whose item is gone or whose receiver is dead or elsewhere is dropped, with a log line.
+- **Swap detail:** it runs when the last living member arrives (every living member is then on the new floor) and there are at least two. A possessed giver is skipped by the AI moves (queued orders still run). Two pieces for one slot of one ally are not both handed over in one pass. The AI never moves kit gear, a kept item, a known-cursed piece, or a part of a mixed stack.
+- **STATE_VERSION 54 -> 55**, inline no-op step. New events `itemGiven`, `giveOrdered`, `giveDropped`; the Codex gear and potion entries gain a "Handing over" field.
+- **T0 (20 seeds, node unowned, against `origin/m51-wave-1`):** turns, floors, explored share, deaths and outcomes are identical for all 20 seeds. Only the state-hash column differs, and it still differs with `STATE_VERSION` set back to 54, because each adventurer's stored baseline rule list gained the two new rules (a version bump alone doesn't explain it). Log text shows "baseline #N" with shifted numbers for the rules after them.
+- **Watch in the capstone (ETH-166):** a stairs up-and-down loop runs a capped swap each arrival. The rules only move an item where it is a strict upgrade or fits, so repeats find nothing to do (asserted in the tests), but it is an exploit surface for a future ranked cap.
+- **Not changed:** `docs/design/town-trees.html` (an approved artifact page) doesn't list the new node yet; whoever republishes it adds a Smithy Tier II chip.
+
 ## Log
 - 2026-12-04: Created on Nate's request.
 - 2026-12-08: Moved to M5.1 (miscellaneous changes after M5), Nate in M5 planning.
 - 2026-12-09: Started (M5.1 wave 1). Spec written: shape A recommended, Smithy Tier II row 5 column 3; four questions for Nate. Build waits for ETH-215 to merge into the wave branch.
 - 2026-12-09: Spec revised with Nate's answers: both parts (floor-change swap and adjacent hand-over), gear and potions, N=2 per swap, Smithy Tier II row 5 column 3, gear and overload AI only. Takes STATE_VERSION 55 (after ETH-215's 54).
+- 2026-12-09: Built on `eth-216-shared-inventory` after ETH-215 merged (STATE_VERSION 55). `npm run check` passes (254 files, 3,031 tests); T0 identical in every outcome column. Waiting for review.

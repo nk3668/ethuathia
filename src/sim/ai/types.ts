@@ -9,6 +9,7 @@
 import type { Def, Grid, Pos } from '../../core';
 import type { AdventurerPicks, EquipSlot, TacticDef } from '../../content';
 import type { ActionRequest } from '../actions';
+import type { QueuedGive } from '../items/handover';
 import type { ActorEntity, EntityId, FloorId, RunState } from '../state';
 
 // ---------------------------------------------------------------------------------------------
@@ -172,6 +173,10 @@ export interface AiPart {
   possessed?: true;
   /** The player's pending gear order (ETH-215): carried out as this adventurer's next action, ahead of the rules. */
   order?: GearOrder;
+  /** The player's pending adjacent hand-over (ETH-216): carried out as this adventurer's next action, after any gear order. */
+  give?: QueuedGive;
+  /** Gives the player queued for the next stairs (ETH-216): run by the floor-change swap. */
+  gives?: QueuedGive[];
 }
 
 /**

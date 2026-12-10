@@ -68,6 +68,10 @@ export type CoreEvent =
   | { type: 'gearOrdered'; actor: EntityId; order: 'equip' | 'unequip' | 'cancel' | 'keep' | 'free' | 'release'; item?: string; name?: string; replaced?: true }
   /** A gear order no longer held on the adventurer's turn and was dropped without spending it (ETH-215). */
   | { type: 'gearOrderDropped'; actor: EntityId; note: string }
+  /** The player ordered `actor` to hand something to `to` now (`now`), at the next stairs (`queue`), or took a queued give back (`unqueue`) (ETH-216). `item` is absent while its type is unknown. */
+  | { type: 'giveOrdered'; actor: EntityId; to: EntityId; order: 'now' | 'queue' | 'unqueue' | 'cancel'; item?: string; name?: string; qty?: number }
+  /** A give order can't be carried out (or waits for the next stairs): `note` says why (ETH-216). */
+  | { type: 'giveDropped'; actor: EntityId; note: string }
   /** A command was ignored. `command` is its `type`, or `"?"` if it had none. Nothing changed. */
   | { type: 'commandRejected'; command: string; reason: string };
 

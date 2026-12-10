@@ -25,6 +25,11 @@ export type ItemsEvent =
    * identified gear, so `name` is the item's own.
    */
   | { type: 'itemSalvaged'; actor: EntityId; item: string; name?: string; qty: number; value: number; floor: FloorId; pos: Pos }
+  /**
+   * `actor` handed `qty` of `item` to `to` (ETH-216): `how` is a turn's hand-over or the floor-change swap, `by` who chose it,
+   * `why` the AI's reason from what the party knows. `identified: false` when the base type is unknown (ETH-044).
+   */
+  | { type: 'itemGiven'; actor: EntityId; to: EntityId; item: string; name?: string; identified?: false; qty: number; how: 'hand' | 'swap'; by: 'ai' | 'order'; why?: string; floor: FloorId; pos: Pos }
   /** `actor` used one `item` (quaffed, read, ate). Its effects' events follow. */
   | { type: 'used'; actor: EntityId; item: string; name?: string; floor: FloorId; pos: Pos }
   /** `actor` tasted an unknown healing potion whose race refuses it; it identifies and has no effect (ETH-179). */

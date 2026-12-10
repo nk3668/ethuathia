@@ -19,6 +19,7 @@ import { itemDef } from './instance';
 import type { ItemInstance } from './instance';
 import { itemName, nameField } from './name';
 import { actorHasRaceTrait, isHealingPotion, knownUseBlockedReason } from './restrictions';
+import { giveReason, transferItem } from './handover';
 import { canSalvage } from './salvage';
 import { addToInventory, ensureInventory, inventoryOf, itemsAt, placeItem, rememberTile, takeFromInventory } from './inventory';
 import { itemValue } from './value';
@@ -69,7 +70,19 @@ export interface SalvageRequest {
   index: number;
 }
 
-export type ItemsRequest = PickupRequest | DropRequest | SalvageRequest | UseRequest | EquipRequest | UnequipRequest;
+/**
+ * Hand `qty` (all if left out) of the pack entry at `index` to the adjacent ally `to` (ETH-216, Bucket Brigade). `order` is set
+ * by the player's `giveItem` order, so the log says so.
+ */
+export interface GiveRequest {
+  id: 'give';
+  index: number;
+  to: number;
+  qty?: number;
+  order?: true;
+}
+
+export type ItemsRequest = PickupRequest | DropRequest | SalvageRequest | GiveRequest | UseRequest | EquipRequest | UnequipRequest;
 
 /** A player's gear order marks the item (`keep`); anything else the AI does with it clears the mark (ETH-215). */
 function setChoice(item: ItemInstance, ordered: boolean): void {
@@ -201,6 +214,28 @@ export const ITEMS_ACTIONS: ActionRecord<ItemsRequest> = {
         floor: actor.floor,
         pos: { x: actor.pos.x, y: actor.pos.y },
       });
+    },
+  },
+  give: {
+    id: 'give',
+    name: 'Hand over',
+    description:
+      'With the Smithy’s Bucket Brigade: hand an item from your pack to an ally standing next to you. It takes a turn. Only gear and potions, and only to an ally with room to carry it.',
+    tags: [],
+    cost: 100,
+    parse: (raw) => {
+      if (!isIndex(raw.index)) return 'The pack index must be a whole number from 0';
+      if (!isIndex(raw.to)) return 'Name the ally to hand it to';
+      if (raw.qty !== undefined && !isCount(raw.qty)) return 'The count must be a whole number from 1';
+      return { id: 'give', index: raw.index, to: raw.to, ...(raw.qty === undefined ? {} : { qty: raw.qty }), ...(raw.order === true ? { order: true as const } : {}) };
+    },
+    validate: ({ state, actor }, { index, to, qty }) => giveReason(state, actor, state.entities[to], index, qty ?? inventoryOf(actor)[index]?.qty ?? 1, true),
+    execute: ({ state, actor, emit }, { index, to, qty, order }) => {
+      const target = state.entities[to];
+      const entry = inventoryOf(actor)[index];
+      if (target === undefined || entry === undefined) return;
+      const byPlayer = order === true || actor.ai?.possessed === true;
+      transferItem(state, actor, target, index, qty ?? entry.qty, emit, { how: 'hand', by: byPlayer ? 'order' : 'ai' });
     },
   },
   use: {

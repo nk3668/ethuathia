@@ -45,6 +45,15 @@ export const ITEMS_LOG_TEXT: LogTextRecord<ItemsEvent> = {
     category: 'loot',
     text: (e, nameOf) => [`${nameOf(e.actor)} drops `, ...itemParts(e.item, e.qty, e.name, e.identified), '.'],
   },
+  // "On the stairs, Mira passes the Shortbow to Bram (a clear upgrade for Bram)." (ETH-216)
+  itemGiven: {
+    category: 'loot',
+    text: (e, nameOf) => {
+      const who = e.how === 'swap' ? `On the stairs, ${nameOf(e.actor)} passes ` : `${nameOf(e.actor)} hands `;
+      const tail = e.by === 'order' ? ' (your order).' : e.why === undefined ? '.' : ` (${e.why}).`;
+      return [who, ...itemParts(e.item, e.qty, e.name, e.identified), ` to ${nameOf(e.to)}${tail}`];
+    },
+  },
   // "Mira breaks the iron cap down into scrap." (ETH-188)
   itemSalvaged: {
     category: 'loot',

@@ -4,6 +4,8 @@
  */
 import type { ActionRequest } from './actions';
 import { GEAR_ORDER_COMMANDS } from './ai/gearOrder';
+import { GIVE_ORDER_COMMANDS } from './ai/giveOrder';
+import type { GiveOrderCommand } from './ai/giveOrder';
 import type { OrderGearCommand } from './ai/gearOrder';
 import { POSSESSION_COMMANDS } from './ai/possession';
 import type { PossessionCommand } from './ai/possession';
@@ -24,7 +26,7 @@ export interface PlayerActionCommand {
 }
 
 /** The core domain's commands: player actions, possession (`ai/possession.ts`, ETH-066) and `setTactics` (`ai/tacticsCommand.ts`, ETH-162). */
-export type CoreCommand = PlayerActionCommand | PossessionCommand | SetTacticsCommand | OrderGearCommand;
+export type CoreCommand = PlayerActionCommand | PossessionCommand | SetTacticsCommand | OrderGearCommand | GiveOrderCommand;
 
 export const CORE_COMMANDS: CommandRecord<CoreCommand> = {
   playerAction: {
@@ -45,4 +47,5 @@ export const CORE_COMMANDS: CommandRecord<CoreCommand> = {
   ...POSSESSION_COMMANDS,
   ...TACTICS_COMMANDS,
   ...GEAR_ORDER_COMMANDS,
+  ...GIVE_ORDER_COMMANDS,
 };

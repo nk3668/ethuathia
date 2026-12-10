@@ -6,6 +6,7 @@ import { keyHint } from '../input/keymap';
 import { runKeyAction } from '../input/useKeymap';
 import { Button, Tooltip } from '../kit';
 import { useSimStore } from '../stores/simStore';
+import { GiveControls, QueuedGives } from './GiveControls';
 import styles from './PartyColumn.module.css';
 
 /** True if the item def `def` can be worn (ETH-043). */
@@ -174,6 +175,7 @@ export function Pack({ id, possessed }: { id: EntityId; possessed: boolean }) {
           <PackAction label="Cancel" hint={`Cancel the order to ${pack.order}.`} onClick={() => orderGear(id, { order: 'cancel' })} />
         </p>
       )}
+      {pack.share !== undefined && <QueuedGives id={id} share={pack.share} />}
       {pack.equipped.length > 0 && (
         <ul className={styles.packList} aria-label="Worn">
           {pack.equipped.map((worn) => {
@@ -246,6 +248,7 @@ export function Pack({ id, possessed }: { id: EntityId; possessed: boolean }) {
                 {wearable(item.def) && (
                   <PackAction label="Equip" {...equipAction(item.def, item.name, i, pack, twoHander, possessed ? undefined : { id, who, item, enemyNear })} />
                 )}
+                {pack.share !== undefined && item.handable === true && <GiveControls id={id} index={i} item={item} share={pack.share} possessed={possessed} />}
                 {possessed && item.usable && (
                   <PackAction
                     label="Use"
