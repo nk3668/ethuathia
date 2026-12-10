@@ -7,7 +7,9 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { CLASS_VANGUARD, defineClass } from '../../src/content';
 import { InlineHost } from '../../src/sim';
+import type { ItemView } from '../../src/sim';
 import { AppShell } from '../../src/ui/shell/AppShell';
+import { wasted } from '../../src/ui/shell/packHints';
 import { bindHost, useSimStore } from '../../src/ui/stores/simStore';
 import { useUiStore } from '../../src/ui/stores/uiStore';
 
@@ -95,5 +97,27 @@ describe('use orders in the pack (ETH-244)', () => {
     expect(useSimStore.getState().events.some((e) => e.event.type === 'gearOrdered' && e.event.actor === miraId && e.event.order === 'use')).toBe(true);
     expect(useSimStore.getState().events.some((e) => e.event.type === 'used' && e.event.actor === miraId)).toBe(true);
     expect(screen.queryByText(/Ordered: use the/)).toBeNull();
+  });
+});
+
+describe('the wasted-heal hint on a Use order (ETH-244)', () => {
+  const draught = { def: 'item.mending_draught', name: 'Mending draught', qty: 1 } as unknown as ItemView;
+
+  it('is said for a known healing item at full HP, and not otherwise', () => {
+    expect(wasted(draught, 'Mira', true)).toMatch(/full HP.*wasted/);
+    expect(wasted(draught, 'Mira', false)).toBe('');
+    expect(wasted({ ...draught, def: 'item.quickstep_tonic' }, 'Mira', true)).toBe('');
+  });
+
+  it('is never said for an item of unknown type, whatever it is', () => {
+    expect(wasted({ ...draught, typeUnknown: true }, 'Mira', true)).toBe('');
+  });
+
+  it('shows in the pack tooltip of a known healing item for someone at full HP', () => {
+    start('class.test_quaffer');
+    const miraId = useSimStore.getState().snapshot?.party[0]?.id ?? 0;
+    act(() => useUiStore.getState().select(miraId));
+    fireEvent.focus(screen.getAllByRole('button', { name: 'Use' })[0] as HTMLElement);
+    expect(screen.getAllByText(/is at full HP, so this would be wasted/).length).toBeGreaterThan(0);
   });
 });

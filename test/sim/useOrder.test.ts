@@ -86,6 +86,19 @@ describe('a use order', () => {
     expect(ofType(step(state, []), 'used')).toEqual([]);
   });
 
+  it('still runs when the stack changed size before the turn (one used by an ally, another merged in)', () => {
+    const { state, hero } = setup();
+    hero.inventory = { items: [stack(DRAUGHT, 3)] };
+    go(state, order(hero.id, { order: 'use', index: 0 }));
+    expect(snapshot(state).domains.items.members[hero.id]?.order).toMatch(/^use the /);
+    (hero.inventory?.items?.[0] as { qty: number }).qty = 4;
+    expect(ofType(step(state, []), 'gearOrderDropped')).toEqual([]);
+    expect(hero.inventory?.items?.[0]?.qty).toBe(3);
+    go(state, order(hero.id, { order: 'use', index: 0 }));
+    (hero.inventory?.items?.[0] as { qty: number }).qty = 1;
+    expect(ofType(step(state, []), 'used')).toHaveLength(1);
+  });
+
   it('finds the same stack when the pack shifts, and drops the order when it is gone, without spending the turn', () => {
     const { state, hero } = setup();
     hero.inventory = { items: [stack(TONIC), stack(DRAUGHT)] };

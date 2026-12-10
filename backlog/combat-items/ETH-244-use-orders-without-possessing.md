@@ -108,3 +108,9 @@ Nate's answers: Q1 (a) one command and one pending slot, `order: 'use'` on `orde
 ### Checks
 - `npm run check`: typecheck, lint and 254 test files (3025 tests) pass.
 - T0 (`npm run sim -- --seeds 20`) against base 680bffa: with `STATE_VERSION` put back to 54 the output is identical (only the wall-time line differs); at 56 only the state hash column differs, as in ETH-215.
+
+### Review fixes (2026-12-09)
+- A use order matches its stack ignoring the stack size (`instanceFingerprint(item, false)`; equip orders keep the exact match), so one used by an ally or another merged in before the turn does not drop it.
+- The full-HP "would be wasted" hint moved to `src/ui/shell/packHints.ts` (a components file may not export helpers); tests cover a known healing item (shown), another item and an unknown type (never), and the pack tooltip.
+- The non-spoiling sweep in `test/ui/logText.test.ts` now includes `gearOrdered` for every order kind with an unidentified item.
+- `npm run check`: all pass; `test/tools/headless.test.ts` and `test/sim/soak.test.ts` failed once under full-suite load and pass alone.

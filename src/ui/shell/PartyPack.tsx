@@ -1,4 +1,4 @@
-import { EQUIP_SLOT_INFO, gearSlots, healAmount, isTwoHanded, ITEM_CATEGORY_INFO, ITEMS, THROW_RANGE, weaponRange } from '../../content';
+import { EQUIP_SLOT_INFO, gearSlots, isTwoHanded, ITEM_CATEGORY_INFO, ITEMS, THROW_RANGE, weaponRange } from '../../content';
 import type { ActionRequest, Command, EntityId, InventoryView, ItemView, WornView } from '../../sim';
 import { Explain } from '../codex/Explain';
 import { triggerShoot, triggerThrow } from '../input/actions';
@@ -8,6 +8,7 @@ import { Button, Tooltip } from '../kit';
 import { useSimStore } from '../stores/simStore';
 import { GiveControls, QueuedGives } from './GiveControls';
 import styles from './PartyColumn.module.css';
+import { wasted } from './packHints';
 
 /** True if the item def `def` can be worn (ETH-043). */
 function wearable(def: string): boolean {
@@ -100,12 +101,6 @@ function handsTag(def: string): string {
 function orderNotes(item: ItemView, enemyNear: boolean): string {
   const parts = [item.pickNote, item.training, enemyNear ? 'An enemy is in sight: this spends a turn in a fight.' : undefined].filter((p): p is string => p !== undefined && p !== '');
   return parts.length === 0 ? '' : ` ${parts.join(' ')}`;
-}
-
-/** A note for a Use order that would do nothing: a healing item whose type is known, for someone at full HP (ETH-244). Never for an unknown type. */
-function wasted(item: ItemView, who: string, fullHp: boolean): string {
-  if (!fullHp || item.typeUnknown === true || !ITEMS.has(item.def) || healAmount(ITEMS.get(item.def)) <= 0) return '';
-  return ` ${who} is at full HP, so this would be wasted.`;
 }
 
 /**

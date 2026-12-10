@@ -93,7 +93,8 @@ export const GEAR_ORDER_COMMANDS: CommandRecord<OrderGearCommand> = {
         if (typeof raw.index !== 'number' || !Number.isSafeInteger(raw.index) || raw.index < 0) return 'The pack index must be a whole number from 0';
         shown = inventoryOf(actor)[raw.index];
         request = { id: 'use', index: raw.index, order: true };
-        stored = { kind: 'use', fingerprint: shown === undefined ? '' : instanceFingerprint(shown), index: raw.index };
+        // A use order matches its stack whatever its size, so one used or merged in meanwhile doesn't drop it.
+        stored = { kind: 'use', fingerprint: shown === undefined ? '' : instanceFingerprint(shown, false), index: raw.index };
       } else if (order === 'equip') {
         if (typeof raw.index !== 'number' || !Number.isSafeInteger(raw.index) || raw.index < 0) return 'The pack index must be a whole number from 0';
         if (raw.slot !== undefined && !isEquipSlot(raw.slot)) return `The slot must be one of ${EQUIP_SLOTS.join(', ')}`;
@@ -129,7 +130,7 @@ export function takeGearOrder(state: RunState, actor: ActorEntity & { ai: AiPart
   let detail: string;
   if (order.kind === 'use') {
     const pack = inventoryOf(actor);
-    const at = (i: number) => pack[i] !== undefined && instanceFingerprint(pack[i] as ItemInstance) === order.fingerprint;
+    const at = (i: number) => pack[i] !== undefined && instanceFingerprint(pack[i] as ItemInstance, false) === order.fingerprint;
     const index = at(order.index) ? order.index : pack.findIndex((_, i) => at(i));
     const entry = pack[index];
     if (entry === undefined) return dropped(actor, emit, 'the item is no longer in the pack');

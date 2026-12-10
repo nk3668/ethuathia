@@ -339,11 +339,13 @@ export function noticeItems(state: RunState, actor: ActorEntity, emit: Emit): vo
  * A structural fingerprint of `item` (ETH-215): every property but the player's own `chosen` mark, with keys in a fixed
  * order, so a gear order can find the exact instance the player picked even after the pack shifted. It lives only in the
  * run state (`AiPart.order`) and is never put in an event or a snapshot, since it spells out hidden properties.
+ * `withQty: false` leaves the stack size out, so a Use order (ETH-244) still finds its stack when one is used or another merges in.
  */
-export function instanceFingerprint(item: ItemInstance): string {
+export function instanceFingerprint(item: ItemInstance, withQty = true): string {
   const sorted = (v: unknown): unknown =>
     Array.isArray(v) ? v.map(sorted) : typeof v === 'object' && v !== null ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, x]) => [k, sorted(x)])) : v;
   const rest: Partial<ItemInstance> = { ...item };
   delete rest.chosen;
+  if (!withQty) delete rest.qty;
   return JSON.stringify(sorted(rest));
 }
