@@ -86,12 +86,13 @@ describe('the town Omens as content', () => {
 });
 
 describe('with no Omen on', () => {
-  it('floors are built exactly as before: nothing carries a find and no Armed template is rolled', () => {
+  it('floors are built exactly as before: no plain monster carries a find and no Armed template is rolled', () => {
     const state = run(3);
     expect(floorRisk(state)).toBeUndefined();
     for (const id of floorIds(state)) {
       for (const spawn of planFloor(state, id).spawns ?? []) {
-        expect(spawn.monster?.overlay?.carries).toBeUndefined();
+        // Elites and the stratum mini-boss carry their own better loot (ETH-052); nothing else does.
+        if ((spawn.monster?.overlay?.templates?.length ?? 0) === 0 && !(MONSTERS.has(spawn.def) && MONSTERS.get(spawn.def).unique === true)) expect(spawn.monster?.overlay?.carries).toBeUndefined();
         expect(spawn.monster?.overlay?.templates ?? []).not.toContain('template.armed');
       }
     }
@@ -126,10 +127,10 @@ describe("Stalker's Ledger", () => {
   it('brings more variants and more wanderers, and some of them carry a find', () => {
     const off = counts();
     const rank3 = counts(on(OMEN_STALKERS_LEDGER.id));
-    expect(off.carriers).toBe(0);
     expect(rank3.variants).toBeGreaterThan(off.variants * 1.1);
     expect(rank3.wanderers).toBeGreaterThan(off.wanderers);
-    expect(rank3.carriers).toBeGreaterThan(5);
+    // Elites carry loot with no Omen on (ETH-052), so the Omen's finds show as a rise over that.
+    expect(rank3.carriers).toBeGreaterThan(off.carriers + 5);
   });
 
   it('hands out finds that are unidentified like all loot (ETH-142 secrecy guard)', () => {
@@ -221,7 +222,8 @@ describe('Armed Warbands', () => {
     for (const { state, e } of armed) {
       expect(MONSTERS.get(e.def).threat).toBeGreaterThanOrEqual(3);
       const carried = e.monster?.overlay?.carries ?? [];
-      expect(carried).toHaveLength(1);
+      // The armed gear first; an elite that is also armed carries its own loot after it (ETH-052).
+      expect(carried.length).toBeGreaterThanOrEqual(1);
       expect(['weapon', 'armor']).toContain(ITEMS.get(carried[0]?.def ?? '').category);
       expect(carried[0]?.enchant ?? 0).toBeGreaterThanOrEqual(0);
       expect(isCursed(carried[0])).toBe(false);
@@ -291,13 +293,12 @@ describe('Deep Surge', () => {
     const off = total();
     const rank1 = total(on(OMEN_DEEP_SURGE.id, 1));
     const rank3 = total(on(OMEN_DEEP_SURGE.id));
-    expect(off.carriers).toBe(0);
     expect(rank3.placed).toBeGreaterThan(off.placed * 1.5);
     expect(rank1.patrolGroups).toBeGreaterThan(off.patrolGroups);
     expect(rank3.patrolGroups).toBeGreaterThan(rank1.patrolGroups);
     expect(rank3.patrols).toBeGreaterThan(off.patrols);
     expect(rank3.variants).toBeGreaterThan(off.variants);
-    expect(rank3.carriers).toBeGreaterThan(10);
+    expect(rank3.carriers).toBeGreaterThan(off.carriers + 10);
   });
 
   it('does nothing to the floors on the way down', () => {

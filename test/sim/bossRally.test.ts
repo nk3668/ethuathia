@@ -84,10 +84,12 @@ describe('the boss flag', () => {
   it('isBoss, isElite and isRallyFoe read the flag and the templates', () => {
     const { state } = setup(SPOTS, RALLY);
     const boss = foeAt(state, BOSS, 30, 3);
-    const elite = foeAt(state, RAT, 30, 1, ['template.venomous']);
+    const elite = foeAt(state, RAT, 30, 1, ['template.frenzied']);
+    const minor = foeAt(state, RAT, 30, 2, ['template.venomous']);
     const plain = foeAt(state, RAT, 30, 5);
     expect([isBoss(boss), isElite(boss), isRallyFoe(boss)]).toEqual([true, false, true]);
     expect([isBoss(elite), isElite(elite), isRallyFoe(elite)]).toEqual([false, true, true]);
+    expect([isBoss(minor), isElite(minor), isRallyFoe(minor)]).toEqual([false, true, false]);
     expect(isRallyFoe(plain)).toBe(false);
   });
 
@@ -193,9 +195,13 @@ describe('a rally on a boss', () => {
     expect(phases(run(fresh.state, 3))).toEqual([]);
   });
 
-  it('rallies on an elite but not on a plain monster', () => {
+  it('rallies on a tier 2 elite but not on a tier 1 elite or a plain monster', () => {
+    const minor = setup(SPOTS, RALLY);
+    foeAt(minor.state, RAT, 28, 3, ['template.venomous']);
+    expect(phases(run(minor.state, 20))).toEqual([]);
+
     const elite = setup(SPOTS, RALLY);
-    const e = foeAt(elite.state, RAT, 28, 3, ['template.venomous']);
+    const e = foeAt(elite.state, RAT, 28, 3, ['template.frenzied']);
     const events = run(elite.state, 80);
     expect(phases(events)[0]).toBe('gather');
     expect(rallyEvents(events)[0]).toMatchObject({ foe: e.id });
@@ -207,9 +213,9 @@ describe('a rally on a boss', () => {
     expect(phases(run(plain.state, 20))).toEqual([]);
   });
 
-  it('ignores a sleeping elite', () => {
+  it('ignores a sleeping tier 2 elite', () => {
     const { state } = setup(SPOTS, RALLY);
-    const e = foeAt(state, RAT, 28, 3, ['template.venomous']);
+    const e = foeAt(state, RAT, 28, 3, ['template.frenzied']);
     (e.monster as { asleep?: true }).asleep = true;
     expect(phases(run(state, 10))).toEqual([]);
   });

@@ -42,6 +42,8 @@ export * from './galleryMonsters';
 export * from './vigilMonsters';
 export * from './uniqueMonsters';
 export * from './monsterTemplates';
+export * from './eliteTemplates';
+export * from './eliteLoot';
 export * from './squads';
 export * from './crate';
 export * from './issued';

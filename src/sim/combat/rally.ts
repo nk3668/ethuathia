@@ -1,5 +1,5 @@
 /**
- * The Rally on bosses formation (ETH-238, CLAUDE.md §5.2): when anyone in the party sights a boss or an elite
+ * The Rally on bosses formation (ETH-238, CLAUDE.md §5.2): when anyone in the party sights a boss or a tier 2+ elite
  * (`isRallyFoe`, `boss.ts`), the party holds back from it, gathers at a rally point and engages together,
  * instead of trickling into the fight one at a time.
  *
@@ -78,7 +78,7 @@ function peerRallies(state: RunState, actor: ActorEntity) {
 }
 
 /**
- * Keeps `actor`'s rally in line with the party's: starts one on a boss or an elite someone has just sighted, and
+ * Keeps `actor`'s rally in line with the party's: starts one on a boss or a tier 2+ elite someone has just sighted, and
  * resolves it as engaged, given up or called off. Emits one `bossRally` per phase for the whole party. Called
  * once per decision for party members; does nothing at all unless the actor's formation rallies.
  */
@@ -181,7 +181,7 @@ export const COND_BOSS_RALLY = defineCondition({
   id: 'cond.boss_rally',
   name: 'Rallying on a foe',
   description:
-    'True while the party is gathering before a boss or an elite foe: someone sighted it and the Rally on bosses formation is picked. ' +
+    'True while the party is gathering before a boss or a tier 2+ elite foe: someone sighted it and the Rally on bosses formation is picked. ' +
     'It ends when the party is gathered, after a few turns, or at once if anyone is attacked. It never holds while the party is heading out.',
   parse: noParams,
   evaluate({ actor }) {
@@ -195,7 +195,7 @@ export const ACT_RALLY = defineRuleAction({
   id: 'act.rally',
   name: 'Rally',
   description:
-    'Hold back from a boss or an elite foe, gather with the party at the rally point and wait there until everyone is in place, then take the foe on together. ' +
+    'Hold back from a boss or a tier 2+ elite foe, gather with the party at the rally point and wait there until everyone is in place, then take the foe on together. ' +
     'Gives up and engages after a few turns, and is called off the moment anyone is attacked.',
   idle: true,
   parse: noParams,

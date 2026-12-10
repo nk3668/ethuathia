@@ -120,3 +120,20 @@ export function artifactProblems(item: ItemInstance): string[] {
   if (item.blessing === 'cursed') problems.push(`artifact "${artifact.id}" is cursed`);
   return problems;
 }
+
+/**
+ * The floor depth artifact `def` may drop from an elite or mini-boss in the run with `seed`: one
+ * depth in its range, a pure function of the seed (like `artifactFloor`), so at most one copy
+ * drops per run whatever order floors are built in (ETH-052).
+ */
+export function artifactDropDepth(seed: number, def: ArtifactDef): number {
+  const last = def.maxDepth ?? def.minDepth + OPEN_DEPTH_SPAN;
+  return Rng.seeded(seed, `items/artifact/drop/${def.id}`).int(def.minDepth, last);
+}
+
+/** The artifacts a drop on floor depth `depth` must skip: every one whose drop depth is another floor. */
+export function artifactsClaimedOffDepth(seed: number, depth: number): string[] {
+  return ARTIFACTS.all()
+    .filter((a) => artifactDropDepth(seed, a) !== depth)
+    .map((a) => a.id);
+}

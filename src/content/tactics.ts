@@ -100,7 +100,7 @@ export const FOCUS_INFO: Readonly<Record<FocusPreference, { readonly label: stri
 
 /**
  * An option's parameters. The keys depend on the axis: formation `{ leash, close, rally? }` (tiles the party
- * may drift apart, the distance a straggler walks back to, and `rally: 1` to gather before a boss or an elite), range `{ engage }` (preferred
+ * may drift apart, the distance a straggler walks back to, and `rally: 1` to gather before a boss or a tier 2+ elite), range `{ engage }` (preferred
  * distance to an enemy in tiles, 1 is adjacent) and focus `{ prefer }` (`FOCUS_PREFERENCES`).
  */
 export type TacticParams = Readonly<Record<string, number | string>>;
@@ -196,7 +196,7 @@ export function stanceParamProblems(params: TacticParams | undefined): string[] 
 export function tacticParamProblems(axis: TacticAxis, params: TacticParams | undefined): string[] {
   if (axis === 'habit') return habitParamProblems(params);
   if (axis === 'stance') return stanceParamProblems(params);
-  // A formation may also carry `rally: 1` (ETH-238), which makes the party gather before a boss or an elite.
+  // A formation may also carry `rally: 1` (ETH-238), which makes the party gather before a boss or a tier 2+ elite.
   if (axis === 'formation' && params?.rally !== undefined && params.rally !== 1) return ['params.rally must be 1'];
   const keys = { formation: ['leash', 'close'], range: ['engage'], focus: ['prefer'] }[axis as 'formation' | 'range' | 'focus'];
   if (keys === undefined) return params === undefined ? [] : [`a ${axis} option takes no params`];
@@ -350,7 +350,7 @@ export const FORMATION_RALLY = defineTactic({
   name: 'Rally on bosses',
   description:
     `Stays as close as Stick together (a straggler more than ${STICK_TOGETHER_LEASH} tiles away walks back until within ${STICK_TOGETHER_CLOSE}), and when ` +
-    `anyone sights a boss or an elite foe, the party holds back ${RALLY_STANDOFF} tiles from it, gathers within ${RALLY_RADIUS} tiles of a rally point and takes it on together. ` +
+    `anyone sights a boss or a tier 2+ elite foe, the party holds back ${RALLY_STANDOFF} tiles from it, gathers within ${RALLY_RADIUS} tiles of a rally point and takes it on together. ` +
     `It never waits while someone is being attacked, and gives up and engages after ${RALLY_GIVE_UP_TURNS} turns. Slower to start a big fight, safer in it.`,
   hint: 'Nobody goes in first.',
   tags: [],

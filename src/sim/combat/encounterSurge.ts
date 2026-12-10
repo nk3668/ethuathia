@@ -3,7 +3,7 @@
  */
 import { clampRange, Grid, Rng, seedState } from '../../core';
 import type { Pos } from '../../core';
-import { MONSTERS } from '../../content';
+import { configEliteBonus, MONSTERS } from '../../content';
 import type { DungeonDef, DungeonEcology, MonsterDef, MonsterRole, SquadSlot, SurgeProfile } from '../../content';
 import { isStanding, sharesTile } from '../entities';
 import { dungeonDepth, floorDanger, floorEcology, runDungeon, stairsOn } from '../floors/dungeon';
@@ -37,6 +37,7 @@ import {
 } from './monsters';
 import type { RespawnOptions } from './monsters';
 import { rollTemplates } from './overlay';
+import { eliteLootStream, withEliteLoot } from './eliteLoot';
 import { monsterRiskOverlay } from './risk';
 
 /** Fallback return-trip surge profile when `dungeon.encounters.surge` is omitted (ETH-136). */
@@ -158,19 +159,23 @@ function pickSurgeDangerAndPool(
   return null;
 }
 
-function surgeTemplateChance(
+/** @internal Exported for tests. */
+export function surgeTemplateChance(
   dungeon: DungeonDef,
   spawnDanger: number,
   templateBonus: number,
   overrideChance: number | undefined,
   hasDepthShiftOverride: boolean,
+  eliteBonus = 0,
 ): number {
   if (hasDepthShiftOverride && overrideChance !== undefined) {
     return Math.max(0, Math.min(1, overrideChance));
   }
   const base = templateChanceFor(dungeon, spawnDanger, overrideChance ?? 0);
   const effectiveBase = overrideChance !== undefined ? Math.max(overrideChance, base) : base;
-  return Math.max(0, Math.min(1, effectiveBase + templateBonus));
+  const chance = Math.max(0, Math.min(1, effectiveBase + templateBonus));
+  // The elite bonus (ETH-052) rides on a chance that is already open, never opening one (as in `computeTemplateChance`).
+  return chance > 0 && eliteBonus > 0 ? Math.min(1, chance + eliteBonus) : chance;
 }
 
 function minRouteDistance(tiles: readonly Pos[], routeDist: Grid | undefined): number {
@@ -467,9 +472,11 @@ export function surgeFloor(
     spawnDanger: number,
     monsterOptions: { groupId: number; homeRoom?: Rect; patrol?: MonsterPatrol },
   ): void => {
-    const tChance = surgeTemplateChance(dungeon, spawnDanger, templateBonus, options.templateChance, hasDepthShift);
+    const tChance = surgeTemplateChance(dungeon, spawnDanger, templateBonus, options.templateChance, hasDepthShift, configEliteBonus(state.config.eliteBonus));
     const templates = rollTemplates(def, rng, tChance);
-    const overlay = monsterRiskOverlay(state, def, templates.length === 0 ? undefined : { templates }, rng, floor.depth, 'surge');
+    const risk = monsterRiskOverlay(state, def, templates.length === 0 ? undefined : { templates }, rng, floor.depth, 'surge');
+    // An elite pursuer carries its gear too (ETH-052), from a stream of its own, and never an artifact.
+    const overlay = withEliteLoot(risk, eliteLootStream(state.seed, `${floorId}/surge${wave}/${placed}`), { seed: state.seed, depth: floor.depth, artifacts: false });
     spawnMonster(state, def.id, floorId, pos, overlay, monsterOptions);
     recordPlacement(ctx.occ, def, pos);
     placed++;

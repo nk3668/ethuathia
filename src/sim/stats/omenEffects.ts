@@ -6,7 +6,7 @@
  * Nothing here draws from an RNG or changes state. With no Omen on, every function returns
  * `undefined` or a no-op, so a run without Omens replays exactly as before.
  */
-import { OMEN_ARMED_WARBANDS, OMEN_CURSED_HOARDS, OMEN_DEEP_SURGE, OMEN_STALKERS_LEDGER, OMEN_TEEMING_DARK } from '../../content';
+import { configEliteBonus, OMEN_ARMED_WARBANDS, OMEN_CURSED_HOARDS, OMEN_DEEP_SURGE, OMEN_STALKERS_LEDGER, OMEN_TEEMING_DARK } from '../../content';
 import type { FloorRisk } from '../gen/types';
 import type { RunState } from '../state';
 import { runModifiers } from './runModifiers';
@@ -104,8 +104,10 @@ export function floorRisk(state: RunState): FloorRisk | undefined {
   const stalker = stalkerEffect(state);
   const hoard = hoardEffect(state);
   const teeming = teemingEffect(state);
-  if (stalker === undefined && hoard === undefined && teeming === undefined) return undefined;
+  const elite = configEliteBonus(state.config.eliteBonus);
+  if (stalker === undefined && hoard === undefined && teeming === undefined && elite <= 0) return undefined;
   return {
+    ...(elite > 0 ? { eliteBonus: elite } : {}),
     ...(stalker === undefined ? {} : { templateShift: stalker.shift, oodBonus: stalker.oodBonus }),
     ...(hoard === undefined
       ? {}

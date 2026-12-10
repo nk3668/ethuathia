@@ -1,7 +1,16 @@
 /** Log wording for the combat domain's events (`src/sim/combat/`). One entry per event type. */
-import { ABILITIES, FEATURE_GROUND_ZONE, findDef, ITEMS, MONSTERS } from '../../../content';
-import { boltName as monsterBoltName, boltOfDef, HIGHLIGHT_OOD_ID, isNearDeathBlow } from '../../../sim';
+import { ABILITIES, eliteTierOfTemplates, FEATURE_GROUND_ZONE, findDef, ITEMS, monsterDisplayNameOf, MONSTER_TEMPLATES, MONSTERS } from '../../../content';
+import {
+  boltName as monsterBoltName,
+  boltOfDef,
+  HIGHLIGHT_BOSS_SLAIN_ID,
+  HIGHLIGHT_ELITE_SIGHTED_ID,
+  HIGHLIGHT_ELITE_SLAIN_ID,
+  HIGHLIGHT_OOD_ID,
+  isNearDeathBlow,
+} from '../../../sim';
 import type { CombatEvent, DroppedLoot, EntityId, EventNames } from '../../../sim';
+import { isBossDef } from '../../../sim/combat/boss';
 import { defineHighlight, mention } from './types';
 import { onFloor } from './types';
 import type { LogPart, LogTextRecord, MomentTextRecord, NameOf } from './types';
@@ -57,6 +66,35 @@ function sightingEnd(def: string): string {
   const d = MONSTERS.get(def);
   if (d.unique !== true) return '.';
   return d.sighting !== undefined ? `${d.sighting}` : ', a named foe that keeps its post.';
+}
+
+/** An elite was spotted (ETH-052). */
+export const HIGHLIGHT_ELITE_SIGHTED = defineHighlight({
+  id: HIGHLIGHT_ELITE_SIGHTED_ID,
+  label: 'An elite is spotted',
+  description: 'A party member caught sight of a monster with special traits, which carries better loot.',
+});
+
+/** An elite fell (ETH-052). */
+export const HIGHLIGHT_ELITE_SLAIN = defineHighlight({
+  id: HIGHLIGHT_ELITE_SLAIN_ID,
+  label: 'An elite is slain',
+  description: 'The party killed a monster with special traits and took what it carried.',
+});
+
+/** A stratum mini-boss fell (ETH-052). */
+export const HIGHLIGHT_BOSS_SLAIN = defineHighlight({
+  id: HIGHLIGHT_BOSS_SLAIN_ID,
+  label: 'A mini-boss is slain',
+  description: 'The party killed the named foe that guarded the way down.',
+});
+
+/** The first sentence of each trait an elite carries, for its sighting line ("Its bite or sting carries a venom…"). */
+function traitSentences(templates: readonly string[] | undefined): string {
+  return (templates ?? [])
+    .filter((id) => MONSTER_TEMPLATES.has(id) && !MONSTER_TEMPLATES.get(id).tags.includes('omen'))
+    .map((id) => MONSTER_TEMPLATES.get(id).description.split(/(?<=\.)\s/)[0] as string)
+    .join(' ');
 }
 
 /** What a dying monster dropped (ETH-117), as the items log names items: ", dropping Ember blade and Mending draught ×2". */
@@ -137,6 +175,7 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
     // "The venomous gloam rat dies, dropping an Ember blade." / "Vell the Unbowed dies." (ETH-117)
     text: (e) => [
       ...(e.proper === true ? [mention(e.def, e.name)] : ['The ', mention(e.def, e.name.toLowerCase())]),
+      ...(eliteTierOfTemplates(e.templates) > 0 ? [', an elite,'] : isBossDef(e.def) ? [', a mini-boss,'] : []),
       ' dies',
       ...(MONSTERS.has(e.def) && MONSTERS.get(e.def).deathNote !== undefined ? [MONSTERS.get(e.def).deathNote as string] : []),
       ...(e.killer === null ? [', ', ...causeText(e.cause)] : []),
@@ -158,7 +197,13 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
     text: (e, nameOf) => [
       `${nameOf(e.actor)} spots `,
       ...who(e.monster, e.def, nameOf, false, e.names),
-      e.ood === true ? ' — far above its usual depth!' : e.asleep === true && sightingEnd(e.def) === '.' ? ', asleep.' : sightingEnd(e.def),
+      e.ood === true
+        ? ' — far above its usual depth!'
+        : eliteTierOfTemplates(e.templates) > 0
+          ? `, an elite${e.asleep === true ? ', asleep' : ''}. ${traitSentences(e.templates)}`
+          : e.asleep === true && sightingEnd(e.def) === '.'
+            ? ', asleep.'
+            : sightingEnd(e.def),
     ],
   },
   // A sleeper woke (ETH-097): "The gloam rat wakes as Mira passes too close, and 2 of its kin with it."
@@ -179,7 +224,7 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
       return [...who(e.monster, e.def, nameOf, true, e.names), ` wakes${cause}${kin}.`];
     },
   },
-  // The party's rally on a boss or an elite (ETH-238): "Rallying on Foreman Dunmarrow: waiting for Mira."
+  // The party's rally on a boss or a tier 2 elite (ETH-238): "Rallying on Foreman Dunmarrow: waiting for Mira."
   bossRally: {
     category: 'ai',
     text: (e, nameOf) => {
@@ -343,6 +388,36 @@ export const COMBAT_MOMENT_TEXT: MomentTextRecord = {
     category: 'discovery',
     // "Mira met Ethan on floor 3."
     text: (m, nameOf) => [`${m.actors[0] === undefined ? 'The party' : nameOf(m.actors[0])} met `, ...who(m.actors[1] ?? 0, m.ids[0] ?? '', nameOf), `${onFloor(m.depth)}.`],
+  },
+  // "Mira spotted the venomous gloam rat, an elite, on floor 3."
+  eliteSighted: {
+    kind: HIGHLIGHT_ELITE_SIGHTED,
+    category: 'discovery',
+    text: (m, nameOf) => [
+      `${m.actors[0] === undefined ? 'The party' : nameOf(m.actors[0])} spotted `,
+      mention(m.ids[0] ?? '', `the ${monsterDisplayNameOf(m.ids[0] ?? '', { templates: m.ids.slice(1) }).toLowerCase()}`),
+      `, an elite${onFloor(m.depth)}.`,
+    ],
+  },
+  // "Mira felled the venomous gloam rat, an elite, on floor 3."
+  eliteSlain: {
+    kind: HIGHLIGHT_ELITE_SLAIN,
+    category: 'combat',
+    text: (m, nameOf) => [
+      `${m.actors[0] === undefined ? 'The party' : nameOf(m.actors[0])} felled `,
+      mention(m.ids[0] ?? '', `the ${monsterDisplayNameOf(m.ids[0] ?? '', { templates: m.ids.slice(1) }).toLowerCase()}`),
+      `, an elite${onFloor(m.depth)}.`,
+    ],
+  },
+  // "Mira slew Foreman Dunmarrow, a mini-boss, on floor 4."
+  bossSlain: {
+    kind: HIGHLIGHT_BOSS_SLAIN,
+    category: 'combat',
+    text: (m, nameOf) => [
+      `${m.actors[0] === undefined ? 'The party' : nameOf(m.actors[0])} slew `,
+      mention(m.ids[0] ?? '', monsterDisplayNameOf(m.ids[0] ?? '')),
+      `, a mini-boss${onFloor(m.depth)}.`,
+    ],
   },
   oodSighted: {
     kind: HIGHLIGHT_OOD_SIGHTED,

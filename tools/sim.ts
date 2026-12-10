@@ -34,6 +34,7 @@ function setupDetails(args: SimArgs): string[] {
     ...(args.raceId === null ? [] : [`race ${args.raceId}`]),
     ...(args.contract === null ? [] : [`contract ${args.contract}`]),
     ...(args.omens.length === 0 ? [] : [`omens ${args.omens.map((o) => `${o.id}:${o.rank}`).join(',')}`]),
+    ...(args.eliteBonus > 0 ? [`elite bonus ${args.eliteBonus}`] : []),
     ...(args.upgrades.length === 0 ? [] : [`upgrades ${args.upgrades.join(',')}`]),
     ...(args.optIns ? [] : ['opt-ins off']),
     ...(args.habitSlots === null ? [] : [`habit slots ${args.habitSlots}`]),

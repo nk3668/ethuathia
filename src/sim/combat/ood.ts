@@ -30,12 +30,18 @@ function matchesEcology(def: MonsterDef, ecology?: DungeonEcology): boolean {
  */
 export function computeTemplateChance(dungeon: DungeonDef | undefined, danger: number, fallback = 0, risk?: FloorRisk): number {
   const ramp = dungeon?.encounters?.templateRamp;
-  if (ramp === undefined) return Math.max(0, Math.min(1, fallback));
+  const bonus = risk?.eliteBonus ?? 0;
+  if (ramp === undefined) {
+    const base = Math.max(0, Math.min(1, fallback));
+    return base > 0 && bonus > 0 ? Math.min(1, base + bonus) : base;
+  }
   // Stalker's Ledger (ETH-186) reads the ramp as if the floor were deeper.
   const shifted = danger + (risk?.templateShift ?? 0);
   if (shifted < ramp.minDanger) return 0;
   const raw = ramp.base + (shifted - ramp.minDanger) * ramp.perDanger;
-  return Math.max(0, Math.min(1, Math.min(ramp.max, raw)));
+  const chance = Math.max(0, Math.min(1, Math.min(ramp.max, raw)));
+  // The elite bonus (ETH-052) rides on a ramp that is already open, never opening one.
+  return chance > 0 && bonus > 0 ? Math.min(1, chance + bonus) : chance;
 }
 
 /**
