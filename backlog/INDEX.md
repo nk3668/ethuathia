@@ -1,8 +1,8 @@
 # Backlog Index
 
-**Next ID: ETH-248**
+**Next ID: ETH-256**
 
-**Current milestone: M5.5 (The second dungeon), to be planned; M5.1 finished 2026-12-10.** M5 (Foes and loot) is done except its capstone, which moved to the end of M5.5. M4's capstone ETH-146 was closed as measure-only on 2026-12-08 (no difficulty numbers changed; the deferred checks moved to ETH-166). M5 gave monsters the ability engine (with finite MP, which should end the M4 stalemates), split dungeons into strata (themed bands of 3-4 floors, each ending in a themed mini-boss), and added monster families, uniques, elites, affixes and artifacts, food buffs and sleeping monsters. After M5 come M5.1 (miscellaneous changes) and M5.5 (the second dungeon).
+**Current milestone: M5.5 (The second dungeon), planned 2026-12-10 in eight waves (below) from the approved design page `docs/design/m55-deep.html`; M5.1 finished 2026-12-10.** M5 (Foes and loot) is done except its capstone, which moved to the end of M5.5. M4's capstone ETH-146 was closed as measure-only on 2026-12-08 (no difficulty numbers changed; the deferred checks moved to ETH-166). M5 gave monsters the ability engine (with finite MP, which should end the M4 stalemates), split dungeons into strata (themed bands of 3-4 floors, each ending in a themed mini-boss), and added monster families, uniques, elites, affixes and artifacts, food buffs and sleeping monsters. After M5 come M5.1 (miscellaneous changes) and M5.5 (the second dungeon).
 
 **Gemini** is at its weekly limit, so the plan uses Claude's lanes only. Small items marked (G) suit Gemini if it frees up.
 
@@ -17,6 +17,17 @@
 M5's items are all done. Its balance capstone, ETH-166, moved to the very end of M5.* (Nate, 2026-12-09): one pass after M5.1 and M5.5 that balances the Old Delve and the second dungeon together (ETH-233 was merged into it). Next come M5.1 and then M5.5, planned in their own waves.
 
 **M5.1 (started 2026-12-09)** is one wave on the branch `m51-wave-1`: ETH-215 equip from the pack without possessing, and ETH-216 shared inventory. Both are specced at once; ETH-216 is built on ETH-215's command path, so it builds after ETH-215 merges into the wave branch. Nate added the two follow-ups to M5.1 the same day: ETH-244 Use orders (after ETH-215, in its lane) and ETH-245 the party stash (after ETH-216), then ETH-246 Throw orders. **M5.1 finished 2026-12-10:** ETH-215, 216, 244, 245 and 246 are done; ETH-247 (flasks in the stash) moved to later (Nate, 2026-12-10). Next is M5.5, planned in its own waves.
+
+**M5.5 waves (Nate, 2026-12-10)**, two Claude lanes each, each wave on the branch `m55-wave-N` and merged to `main` in one PR. The dungeon is **The Underfold** (7 strata, 21 to 25 floors); the page splits ETH-231 into one item per stratum (ETH-231 dropped) and ETH-230 into a skeleton plus ETH-248.
+1. ETH-230 the Underfold skeleton, and ETH-232 caves. Fill-in: ETH-254 boss and elite marks and the Greek glyph pool.
+2. ETH-249 flooded halls and deep water, and ETH-250 fortress and wide halls.
+3. ETH-138 The Mycelial Warren, and ETH-137 The Drowned Cisterns.
+4. ETH-139 The Ash Kilns, and ETH-140 The Salt Catacombs.
+5. ETH-251 The Petrified Grove (needs ETH-140), and ETH-252 The Black Fathoms (needs ETH-251: it starts once the Grove merges into the wave branch, or swap the lanes).
+6. ETH-253 The Hollow Court (needs ETH-252), and ETH-210 Guild Hall Tier III (needs only ETH-230, so it may move into any free lane earlier).
+7. ETH-248 long-run close-out (needs ETH-253).
+8. ETH-166 the M5.* capstone, balancing the Old Delve and the Underfold together.
+Items of size L (ETH-249, 140, 251, 252, 253) are `idea` until split or confirmed size M, then `ready`; ETH-255 (more layout families) is later.
 
 **Dependencies to watch:**
 - ETH-228 comes first: ETH-041, ETH-042 and ETH-052 build monsters from its abilities.
@@ -255,16 +266,23 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-244](combat-items/ETH-244-use-orders-without-possessing.md) | Use items from an adventurer's pack without possessing them | combat-items | M5.1 | P2 | done | S |
 | [ETH-245](town-meta/ETH-245-party-stash.md) | Party stash, a deeper shared-inventory node | town-meta | M5.1 | P2 | done | M |
 | [ETH-246](combat-items/ETH-246-throw-orders-without-possessing.md) | Throw items from an adventurer's pack without possessing them | combat-items | M5.1 | P3 | done | S |
-| [ETH-230](dungeon-gen/ETH-230-second-dungeon.md) | The second dungeon - 20 to 25 floors of new themes, unlocked by the first Old Delve victory | dungeon-gen | M5.5 | P1 | idea | M |
-| [ETH-231](bestiary/ETH-231-deep-bestiary.md) | Deep bestiary - families, casters and mini-bosses for the second dungeon's deeper strata (Danger 11 and up) | bestiary | M5.5 | P1 | idea | L |
-| [ETH-232](dungeon-gen/ETH-232-new-floor-types.md) | New floor types for strata themes - caves, flooded halls and more | dungeon-gen | M5.5 | P2 | idea | M |
-| [ETH-210](town-meta/ETH-210-guild-hall-tier-three-deeper-dungeon.md) | Guild Hall Tier III and harder tier quests, once a deeper dungeon exists | town-meta | M5.5 | P2 | idea | M |
+| [ETH-230](dungeon-gen/ETH-230-second-dungeon.md) | The second dungeon skeleton - The Underfold on placeholder strata, unlock, picker, per-stratum encounters and area-scaled turn cap | dungeon-gen | M5.5 | P1 | ready | M |
+| [ETH-231](bestiary/ETH-231-deep-bestiary.md) | Deep bestiary - families, casters and mini-bosses for the second dungeon's deeper strata (Danger 11 and up) (split into per-stratum items) | bestiary | M5.5 | P1 | dropped | L |
+| [ETH-232](dungeon-gen/ETH-232-new-floor-types.md) | Caves floor type - cellular-automata caves in two sizes | dungeon-gen | M5.5 | P2 | ready | M |
+| [ETH-210](town-meta/ETH-210-guild-hall-tier-three-deeper-dungeon.md) | Guild Hall Tier III and harder tier quests, once a deeper dungeon exists | town-meta | M5.5 | P2 | ready | M |
 | [ETH-166](tools-balance/ETH-166-foes-and-loot-balance-pass.md) | Foes, loot and second dungeon balance pass (M5.* capstone) | tools-balance | M5.5 | P2 | idea | L |
 | [ETH-233](tools-balance/ETH-233-second-dungeon-balance-pass.md) | Second dungeon balance pass (merged into ETH-166) | tools-balance | M5.5 | P2 | dropped | M |
-| [ETH-137](dungeon-gen/ETH-137-themed-dungeon-drowned-cisterns.md) | "Stratum theme: The Drowned Cisterns (second dungeon)" | dungeon-gen | M5.5 | P3 | idea | M |
-| [ETH-138](dungeon-gen/ETH-138-themed-dungeon-mycelial-warren.md) | "Stratum theme: The Mycelial Warren (second dungeon)" | dungeon-gen | M5.5 | P3 | idea | M |
-| [ETH-139](dungeon-gen/ETH-139-themed-dungeon-ash-kilns.md) | "Stratum theme: The Ash Kilns (second dungeon)" | dungeon-gen | M5.5 | P3 | idea | M |
-| [ETH-140](dungeon-gen/ETH-140-themed-dungeon-salt-catacombs.md) | "Stratum theme: The Salt Catacombs (second dungeon)" | dungeon-gen | M5.5 | P3 | idea | M |
+| [ETH-137](dungeon-gen/ETH-137-themed-dungeon-drowned-cisterns.md) | Stratum 2: The Drowned Cisterns (flooded halls, Danger 4 to 7) | dungeon-gen | M5.5 | P2 | ready | M |
+| [ETH-138](dungeon-gen/ETH-138-themed-dungeon-mycelial-warren.md) | Stratum 1: The Mycelial Warren (caves, Danger 1 to 3) | dungeon-gen | M5.5 | P2 | ready | M |
+| [ETH-139](dungeon-gen/ETH-139-themed-dungeon-ash-kilns.md) | Stratum 3: The Ash Kilns (fortress, Danger 7 to 11) | dungeon-gen | M5.5 | P2 | ready | M |
+| [ETH-140](dungeon-gen/ETH-140-themed-dungeon-salt-catacombs.md) | Stratum 4: The Salt Catacombs (wide halls, Danger 10 to 14) | dungeon-gen | M5.5 | P2 | idea | L |
+| [ETH-248](dungeon-gen/ETH-248-second-dungeon-long-run-close-out.md) | The Underfold long-run close-out - full measurements and cap fixes | dungeon-gen | M5.5 | P2 | ready | M |
+| [ETH-249](dungeon-gen/ETH-249-flooded-halls-floor-type.md) | Flooded halls floor type and deep water terrain | dungeon-gen | M5.5 | P2 | idea | L |
+| [ETH-250](dungeon-gen/ETH-250-fortress-and-wide-halls-floor-types.md) | Fortress and wide halls floor types | dungeon-gen | M5.5 | P2 | ready | S |
+| [ETH-251](dungeon-gen/ETH-251-stratum-petrified-grove.md) | Stratum 5: The Petrified Grove (vast caves, Danger 13 to 17) | dungeon-gen | M5.5 | P2 | idea | L |
+| [ETH-252](dungeon-gen/ETH-252-stratum-black-fathoms.md) | Stratum 6: The Black Fathoms (vast flooded halls, Danger 16 to 21) | dungeon-gen | M5.5 | P2 | idea | L |
+| [ETH-253](dungeon-gen/ETH-253-stratum-hollow-court.md) | Stratum 7: The Hollow Court (vast fortress, Danger 19 to 25, the relic floor) | dungeon-gen | M5.5 | P2 | idea | L |
+| [ETH-254](ui-shell/ETH-254-boss-elite-marks-and-glyph-pool.md) | Boss and elite map marks and a bigger glyph pool (Greek subset) | ui-shell | M5.5 | P2 | ready | M |
 | [ETH-116](dungeon-gen/ETH-116-dungeon-encounters.md) | Dungeon encounters: placed interactive features with an interact action, choices and outcomes | dungeon-gen | M6 | P1 | ready | M |
 | [ETH-026](quests/ETH-026-slay-named-foe-contract.md) | Slay-named-foe contract | quests | M6 | P2 | idea | M |
 | [ETH-027](quests/ETH-027-gather-delve-contracts.md) | Gather and Delve contracts | quests | M6 | P2 | idea | M |
@@ -319,3 +337,4 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-127](town-meta/ETH-127-achievements.md) | Achievements tracked with the objective engine | town-meta | later | P3 | idea | M |
 | [ETH-227](ui-shell/ETH-227-next-unlock-tracker.md) | Next-unlock tracker on the HUD and run summary | ui-shell | later | P3 | idea | S |
 | [ETH-247](town-meta/ETH-247-flasks-in-party-stash.md) | Flasks in the party stash and throws from it | town-meta | later | P3 | idea | S |
+| [ETH-255](dungeon-gen/ETH-255-more-layout-families.md) | More dungeon layout families - mines, crypts, great halls, towns | dungeon-gen | later | P3 | idea | M |

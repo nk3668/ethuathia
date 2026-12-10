@@ -2,14 +2,14 @@
 id: ETH-210
 title: Guild Hall Tier III and harder tier quests, once a deeper dungeon exists
 type: feature
-status: idea
+status: ready
 priority: P2
 milestone: M5.5
 epic: town-meta
 size: M
 depends_on: [ETH-170, ETH-172, ETH-230]
 created: 2026-12-04
-updated: 2026-12-08
+updated: 2026-12-10
 ---
 
 ## Summary
@@ -22,10 +22,11 @@ Found while specifying ETH-207. *The Long Muster* (Guild Hall Tier II) already a
 - So no fixed-floor quest can follow *The Long Muster*. A `recover` with no `depth` (bottom floor, 6 to 10) skips both checks and would work, but the order is then unchecked.
 
 ## Acceptance criteria
-- [ ] A way to ask for something harder than floor 6: a deeper `depth.min` (a second, deeper dungeon the player can always pick) or another objective kind that is harder by design
-- [ ] A Guild Hall Tier III gate and tier quest, with nodes that follow `CLAUDE.md` §4 (a numeric node sharing the tier with a capability, some pick-one rows)
-- [ ] Optional: `checkQuestDepths` treats a `recover` with no `depth` as the dungeon's `depth.max`, so a bottom-floor quest is still checked for order
-- [ ] Pacing: `--pacing` reports the new band, and the Guild Hall tiers still finish near the targets in `docs/DIFFICULTY_PHILOSOPHY.md` §9.3
+- [ ] Contracts get an optional `dungeon` field (the dungeon the contract is offered in, only once that dungeon is unlocked). `checkBuildingQuests` compares a floor quest against **that** dungeon's `depth.min` instead of the shallowest dungeon of all (today the Old Delve's 9); the order check (`checkQuestDepths`) and the milestone and `opens` checks are unchanged.
+- [ ] *The Far Muster*: the Guild Hall Tier III gate quest, reach floor 14 in the Underfold (the Catacombs' last floor, inside every roll of depth 21 to 25) and walk back out. Approved by Nate 2026-12-10; the Underfold and its unlock come from ETH-230.
+- [ ] Guild Hall Tier III nodes that follow `CLAUDE.md` section 4 (a numeric node sharing its tier with a capability, some pick-one rows).
+- [ ] Optional: `checkQuestDepths` treats a `recover` with no `depth` as the dungeon's `depth.max`, so a bottom-floor quest is still checked for order.
+- [ ] Pacing: `--pacing` reports the new band, and the Guild Hall tiers still finish near the targets in `docs/DIFFICULTY_PHILOSOPHY.md` section 9.3.
 
 ## Notes
 - ETH-207 first put Tier III at run 50 to 60 with *The Founding Charter*, a bottom-floor recover paying 500 Renown. Nate moved the talent trees to Tier I instead, so nothing urgent needs Tier III now.
@@ -34,3 +35,4 @@ Found while specifying ETH-207. *The Long Muster* (Guild Hall Tier II) already a
 ## Log
 - 2026-12-04: Created from the ETH-207 spec and Nate's decision to drop Tier III for now.
 - 2026-12-08: Moved to M5.5 (Nate): the second dungeon (ETH-230) is the deeper dungeon this waits for. Depends on ETH-230.
+- 2026-12-10: M5.5 page approved by Nate: the `dungeon` contract field and *The Far Muster* (floor 14 in the Underfold) are the chosen route. Acceptance criteria rewritten, status ready. Depends on ETH-230 (the skeleton: dungeon and unlock); can run in any free lane after wave 1.

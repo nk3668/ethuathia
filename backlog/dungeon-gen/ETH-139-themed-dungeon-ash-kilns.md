@@ -1,31 +1,36 @@
 ---
 id: ETH-139
-title: "Stratum theme: The Ash Kilns (second dungeon)"
+title: "Stratum 3: The Ash Kilns (fortress, Danger 7 to 11)"
 type: content
-status: idea
-priority: P3
+status: ready
+priority: P2
 milestone: M5.5
 epic: dungeon-gen
 size: M
-depends_on: [ETH-133, ETH-042, ETH-229, ETH-231]
+depends_on: [ETH-230, ETH-250, ETH-254]
 created: 2026-11-23
-updated: 2026-12-08
+updated: 2026-12-10
 ---
 
 ## Summary
-Add *The Ash Kilns* as a high-tier unlockable dungeon (around `depth: 10–14`, starting Danger ~6) set in abandoned underground smelteries filled with high-armor constructs and cinder-kin casters behind brute frontlines.
+Stratum 3 of The Underfold, **The Ash Kilns** (fortress (`floor.fortress`, 88x44), floors 7 to 11, Danger 7 to 11): smelting cells joined by iron doors, the first place where armor matters in cramped rooms, built from Delvers, Constructs and Giants. Replaces the old "dungeon variant" placeholder; its depth, Danger and unlock come from ETH-230. Monsters: Kiln-stoker (`N`, tanky brute) and Cinder-flue (`O`, Gout of cinders area burn). Mini-boss: Kilnmaster Orsolt (`D`, hits very hard, emboldened while any flue lives; guard 2 flues, 1 to 2 stokers, 1 clinker automaton).
 
 ## Why
-Rewards Smithy-upgraded parties and armor-piercing/caster party compositions while demonstrating multi-dungeon Danger curves (`docs/DIFFICULTY_PHILOSOPHY.md` §2 & §3.2).
+Part of the second dungeon (ETH-230); the page [`docs/design/m55-deep.html`](../../docs/design/m55-deep.html) (approved 2026-12-10) holds its families, stat sketches, Codex hints and guard. `docs/DIFFICULTY_PHILOSOPHY.md` section 8 sets the stat benchmarks.
 
 ## Acceptance criteria
-- [ ] Clean-room `DungeonDef`, smeltery hall theme, and construct/cinder bestiary entries with full `hint`, description, and Codex support (`ETH-091`)
-- [ ] High-Danger curve and high-armor encounter patterns verified in `npm run sim` and `npm run check`
+- [ ] The stratum def replaces the placeholder in `dungeon.underfold`: floor type fortress (`floor.fortress`, 88x44), floors 7 to 11, Danger 7 to 11, ecology (family keys in `allowTags`, edge spawns at 0.3) and the lengths on the page.
+- [ ] The new monsters, with hint, description and Codex text, are built on the ability engine where the page gives an ability, and use the glyphs on the page. Names and lore are clean-room.
+- [ ] The mini-boss with its guard and lesson from the page, carrying tier 3 loot, with the boss mark (ETH-254) and a Codex entry.
+- [ ] Content validation passes, every def is reachable (ETH-143) and the section 11.6 guards hold; sim test on a fixed seed with a hand-built map for any new behavior.
+- [ ] The Old Delve is unchanged (T0 identity, 20 seeds, 0 hash diffs); a short smoke run on the Underfold.
 
 ## Notes
 - All names, descriptions, and monsters must be 100% original (clean-room, `CLAUDE.md` §9).
+- Stratum 3 of 7. Page label "231c". Needs the fortress (ETH-250).
 
 ## Log
 - 2026-11-23: Created as a future themed dungeon placeholder leveraging ETH-133's extensible Danger schema.
 - 2026-11-24: Moved from M6 to M8 in the backlog reorganization by theme.
 - 2026-12-08: M5 planning: now a stratum theme (3-4 floors with a themed mini-boss) in the second dungeon (ETH-230), not a dungeon of its own. Its depth, Danger and unlock come from ETH-230; this item keeps the theme, its floor look and its families (with ETH-231).
+- 2026-12-10: Re-scoped to stratum 3 of The Underfold by the M5.5 split with Nate; was an old dungeon-variant placeholder.

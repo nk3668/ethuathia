@@ -7,9 +7,9 @@ priority: P2
 milestone: M5.5
 epic: tools-balance
 size: L
-depends_on: [ETH-041, ETH-042, ETH-052, ETH-045, ETH-054, ETH-153, ETH-228, ETH-229, ETH-097, ETH-215, ETH-216, ETH-230, ETH-231, ETH-232, ETH-137, ETH-138, ETH-139, ETH-140]
+depends_on: [ETH-041, ETH-042, ETH-052, ETH-045, ETH-054, ETH-153, ETH-228, ETH-229, ETH-097, ETH-215, ETH-216, ETH-230, ETH-232, ETH-137, ETH-138, ETH-139, ETH-140, ETH-210, ETH-248, ETH-249, ETH-250, ETH-251, ETH-252, ETH-253, ETH-254]
 created: 2026-11-24
-updated: 2026-12-09
+updated: 2026-12-10
 ---
 
 ## Summary
@@ -36,3 +36,4 @@ The milestone balance check (`docs/DIFFICULTY_PHILOSOPHY.md` §9.1). New foes an
 - 2026-12-08: M5 planning: also carries the checks ETH-146 deferred (closed measure-only by Nate). Depends on ETH-228, ETH-229 and ETH-097.
 - 2026-12-09: ETH-153's T3 acceptance criteria (party sweeps on two seed sets, 2x rule, lethality target, 9.2 update) moved here by Nate; ETH-153 ships the mechanism and first-guess steps.
 - 2026-12-09: Nate moved this capstone to the end of M5.* and merged ETH-233 (the second dungeon balance pass) into it: one pass for both dungeons, after M5.1 and M5.5. Milestone M5 -> M5.5, size M -> L. ETH-230 no longer waits for this item.
+- 2026-12-10: M5.5 split: depends_on now names the per-stratum items, the floor-type items, ETH-210, ETH-248 and ETH-254 instead of ETH-231 (dropped). Runs in wave 8, after everything else.
