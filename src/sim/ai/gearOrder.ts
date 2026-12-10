@@ -32,13 +32,13 @@ import type { AiPart, GearOrder } from './types';
 export interface OrderGearCommand {
   type: 'orderGear';
   actor: EntityId;
-  order: 'equip' | 'unequip' | 'cancel' | 'keep' | 'release';
+  order: 'equip' | 'unequip' | 'use' | 'cancel' | 'keep' | 'release';
   index?: number;
   slot?: EquipSlot;
   keep?: boolean;
 }
 
-const ORDERS = ['equip', 'unequip', 'cancel', 'keep', 'release'] as const;
+const ORDERS = ['equip', 'unequip', 'use', 'cancel', 'keep', 'release'] as const;
 const KNOWN_FIELDS = new Set(['type', 'actor', 'order', 'index', 'slot', 'keep']);
 
 /** What the log needs of an order: the item as the adventurer sees it, with no def id while its type is unknown. */
@@ -89,7 +89,12 @@ export const GEAR_ORDER_COMMANDS: CommandRecord<OrderGearCommand> = {
       let request: ActionRequest;
       let stored: GearOrder;
       let shown: ItemInstance | undefined;
-      if (order === 'equip') {
+      if (order === 'use') {
+        if (typeof raw.index !== 'number' || !Number.isSafeInteger(raw.index) || raw.index < 0) return 'The pack index must be a whole number from 0';
+        shown = inventoryOf(actor)[raw.index];
+        request = { id: 'use', index: raw.index, order: true };
+        stored = { kind: 'use', fingerprint: shown === undefined ? '' : instanceFingerprint(shown), index: raw.index };
+      } else if (order === 'equip') {
         if (typeof raw.index !== 'number' || !Number.isSafeInteger(raw.index) || raw.index < 0) return 'The pack index must be a whole number from 0';
         if (raw.slot !== undefined && !isEquipSlot(raw.slot)) return `The slot must be one of ${EQUIP_SLOTS.join(', ')}`;
         shown = inventoryOf(actor)[raw.index];
@@ -122,7 +127,15 @@ export function takeGearOrder(state: RunState, actor: ActorEntity & { ai: AiPart
   delete actor.ai.order;
   let request: ActionRequest;
   let detail: string;
-  if (order.kind === 'equip') {
+  if (order.kind === 'use') {
+    const pack = inventoryOf(actor);
+    const at = (i: number) => pack[i] !== undefined && instanceFingerprint(pack[i] as ItemInstance) === order.fingerprint;
+    const index = at(order.index) ? order.index : pack.findIndex((_, i) => at(i));
+    const entry = pack[index];
+    if (entry === undefined) return dropped(actor, emit, 'the item is no longer in the pack');
+    request = { id: 'use', index, order: true };
+    detail = `Your order: use the ${itemName(state, entry, actor)}`;
+  } else if (order.kind === 'equip') {
     const pack = inventoryOf(actor);
     // The exact instance the player picked, never another of the same def (it may differ in enchantment, curse or blessing).
     const at = (i: number) => pack[i] !== undefined && instanceFingerprint(pack[i] as ItemInstance) === order.fingerprint;

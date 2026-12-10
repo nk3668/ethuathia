@@ -1,4 +1,4 @@
-import { EQUIP_SLOT_INFO, gearSlots, isTwoHanded, ITEM_CATEGORY_INFO, ITEMS, THROW_RANGE, weaponRange } from '../../content';
+import { EQUIP_SLOT_INFO, gearSlots, healAmount, isTwoHanded, ITEM_CATEGORY_INFO, ITEMS, THROW_RANGE, weaponRange } from '../../content';
 import type { ActionRequest, Command, EntityId, InventoryView, ItemView, WornView } from '../../sim';
 import { Explain } from '../codex/Explain';
 import { triggerShoot, triggerThrow } from '../input/actions';
@@ -102,6 +102,12 @@ function orderNotes(item: ItemView, enemyNear: boolean): string {
   return parts.length === 0 ? '' : ` ${parts.join(' ')}`;
 }
 
+/** A note for a Use order that would do nothing: a healing item whose type is known, for someone at full HP (ETH-244). Never for an unknown type. */
+function wasted(item: ItemView, who: string, fullHp: boolean): string {
+  if (!fullHp || item.typeUnknown === true || !ITEMS.has(item.def) || healAmount(ITEMS.get(item.def)) <= 0) return '';
+  return ` ${who} is at full HP, so this would be wasted.`;
+}
+
 /**
  * What an Equip button says and does for the pack item `def` at `index` (ETH-208): a two-hander
  * replaces a worn shield (or is refused over a cursed one), and a shield is refused while a
@@ -145,6 +151,10 @@ export function Pack({ id, possessed }: { id: EntityId; possessed: boolean }) {
     const items = s.snapshot?.domains.items;
     const pack = items?.members[id];
     return pack === undefined ? '' : JSON.stringify({ gold: items?.gold ?? 0, ...pack });
+  });
+  const full = useSimStore((s) => {
+    const m = s.snapshot?.party.find((p) => p.id === id);
+    return m !== undefined && m.hp >= m.maxHp;
   });
   const rangeBonus = useSimStore((s) => s.snapshot?.domains.stats.members[id]?.stats.range?.value ?? 0);
   if (key === '') return null;
@@ -249,12 +259,16 @@ export function Pack({ id, possessed }: { id: EntityId; possessed: boolean }) {
                   <PackAction label="Equip" {...equipAction(item.def, item.name, i, pack, twoHander, possessed ? undefined : { id, who, item, enemyNear })} />
                 )}
                 {pack.share !== undefined && item.handable === true && <GiveControls id={id} index={i} item={item} share={pack.share} possessed={possessed} />}
-                {possessed && item.usable && (
+                {item.usable && (
                   <PackAction
                     label="Use"
                     disabledReason={item.unusableReason}
-                    hint={`Use one ${item.name}. Spends the turn.`}
-                    onClick={() => act({ id: 'use', index: i })}
+                    hint={
+                      possessed
+                        ? `Use one ${item.name}. Spends the turn.`
+                        : `Order ${who} to use one ${item.name} on their next turn. Spends their turn.${orderNotes({ ...item, pickNote: undefined, training: undefined }, enemyNear)}${wasted(item, who, full)}`
+                    }
+                    onClick={() => (possessed ? act({ id: 'use', index: i }) : orderGear(id, { order: 'use', index: i }))}
                   />
                 )}
                 {possessed && item.throwable === true && (

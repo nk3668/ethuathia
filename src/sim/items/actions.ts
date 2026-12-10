@@ -41,6 +41,8 @@ export interface DropRequest {
 export interface UseRequest {
   id: 'use';
   index: number;
+  /** Set by a player's use order (ETH-244), only so the trace can tell it apart; the use itself is the same. */
+  order?: true;
 }
 
 /**
@@ -244,7 +246,7 @@ export const ITEMS_ACTIONS: ActionRecord<ItemsRequest> = {
     description: 'Use one item from your pack: quaff a potion, read a scroll or eat some food. It is used up.',
     tags: [],
     cost: 100,
-    parse: (raw) => (isIndex(raw.index) ? { id: 'use', index: raw.index } : 'The pack index must be a whole number from 0'),
+    parse: (raw) => (isIndex(raw.index) ? { id: 'use', index: raw.index, ...(raw.order === true ? { order: true as const } : {}) } : 'The pack index must be a whole number from 0'),
     validate: ({ state, actor }, { index }) => {
       const entry = inventoryOf(actor)[index];
       if (entry === undefined) return 'There is no such item in the pack';

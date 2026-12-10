@@ -169,7 +169,7 @@ export default defineCodexRenderer({
                 key: true,
               },
             ]
-          : [{ label: 'When used', value: use, hint: 'What using one does. It is used up.', key: true }]),
+          : [{ label: 'When used', value: use, hint: 'What using one does. It is used up. Press Use in an adventurer’s pack on their party card to order it on their next turn, no possessing needed; it spends that turn, runs whatever their habits say, and an unidentified one shows what it is only once used.', key: true }]),
       ...((def.abilityTags ?? []).length === 0
         ? []
         : [

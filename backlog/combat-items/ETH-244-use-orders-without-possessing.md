@@ -94,3 +94,17 @@ Fixed seed, hand-built map, party of two:
 1. **Same command or a sibling?** (a) Add `order: 'use'` to `orderGear` and a third `GearOrder` kind (one pending slot; an equip order and a use order replace each other). (b) A separate `orderUse` command with its own slot (an equip and a use can both be pending). **Recommend (a)**: ETH-215 was built for this, it is the smallest change beside ETH-216, and one slot reads simply ("Ordered: ..."). Cost: the player cannot queue an equip and a quaff together.
 2. **Throw and thrown flasks.** (a) Out of scope: a Use order refuses flasks (they already fail `use`), Throw stays possessed-only; file a follow-up for "order a throw at the nearest or chosen enemy". (b) Include a throw order now, aimed at the nearest visible enemy. **Recommend (a)**: the acceptance criteria ask for Use, a throw needs a target and visibility rules, and `use` has no targeting problem so no picker is needed.
 3. **Refuse a use order that would obviously be wasted (a known healing potion at full HP)?** (a) Never refuse; tooltip hint only. (b) Refuse with a reason. **Recommend (a)**: it is the player's choice, the sim never second-guesses, and a refusal risks leaking an unknown potion's type; the hint uses known types only.
+
+## Decisions and as built (Nate, 2026-12-09)
+
+Nate's answers: Q1 (a) one command and one pending slot, `order: 'use'` on `orderGear`; Q2 (a) Throw is out of scope (Nate files the throw-order follow-up as ETH-246); Q3 (a) never refuse a wasted use, a tooltip hint only. Built as specced, with these notes:
+
+- **Sim:** `GearOrder` gained `{ kind: 'use', fingerprint, index }`; `orderGear` gained `'use'`; `takeGearOrder` has a `use` branch; `UseRequest` takes an optional `order?: true` (trace only; a raw `playerAction` carrying it is still refused). `InventoryView.order` reads "use the X" (appearance name while the type is unknown).
+- **UI:** Use shows for every member with a usable item. A non-possessed member gets an `orderGear` order, with the enemy-in-sight warning and, for a known healing item at full HP, "X is at full HP, so this would be wasted" (never for an unknown type). Possessed members are unchanged. Throw stays possessed-only.
+- **Log and Codex:** `gearOrdered` with `use` ("You order Bram to use the X on their next turn."); the trace is "Your order: use the X"; the item entry's "When used" hint explains the order (there is still no mechanic-page kind).
+- **STATE_VERSION 54 -> 56** with two no-op steps in `serialize.ts`: 54 -> 55 is a placeholder for ETH-216, which owns that number; on rebase after ETH-216 merges, drop my placeholder line and keep 55 -> 56.
+- **Tests:** `test/sim/useOrder.test.ts` (12 tests: next turn, regardless of habits' thresholds, pause/save/stun, replace and cancel, shifted pack and stale drop, refusals, race restriction, secrecy and hidden-field sameness) and a UI test in `test/ui/gearOrderPack.test.tsx`.
+
+### Checks
+- `npm run check`: typecheck, lint and 254 test files (3025 tests) pass.
+- T0 (`npm run sim -- --seeds 20`) against base 680bffa: with `STATE_VERSION` put back to 54 the output is identical (only the wall-time line differs); at 56 only the state hash column differs, as in ETH-215.
