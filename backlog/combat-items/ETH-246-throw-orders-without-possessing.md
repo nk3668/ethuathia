@@ -2,7 +2,7 @@
 id: ETH-246
 title: Throw items from an adventurer's pack without possessing them
 type: feature
-status: idea
+status: ready
 priority: P3
 milestone: M5.1
 epic: combat-items
@@ -28,6 +28,7 @@ Nate (2026-12-09, ETH-244 spec) kept Throw out of ETH-244 as a follow-up. Use or
 ## Log
 - 2026-12-09: Created as ETH-244's follow-up for Throw, on Nate's answer in the ETH-244 spec.
 - 2026-12-10: Spec and questions written (phase 1, no code); waiting for Nate's answers. Status stays idea.
+- 2026-12-10: Nate answered Q1 (both), Q2 (fall back to nearest), Q3 (hold), Q4 (stash too); folded into the Spec, status ready. Build after ETH-245 merges.
 
 ## Spec
 
@@ -43,17 +44,26 @@ A throw order is a fourth order kind on ETH-215's path (`orderGear` gets `'throw
 ### Targeting
 - **Nearest** (no target): on the turn, the hostile actor that the thrower `canSee` within `THROW_RANGE`, nearest by `distance`, ties broken by lowest entity id (deterministic, no RNG). Sight is the adventurer's own, never the player's overview, so an unseen monster is never chosen or hinted at.
 - **Picked**: the player picks an enemy on the map. The map pick is cheap: `TargetingState` is already keyed by an actor id and a `throw` source, `evaluateCursor` already judges range and sight and builds `{ id: 'throw', index, target }`, and `confirmTargeting` only differs in what it sends. For a non-possessed actor it sends `orderGear { order: 'throw', index, target }` instead of `playerAction`, and the preview, area and warning code is reused as is. The one gap is that the picker is opened from the possessed adventurer today (`triggerThrow` reads `possessedMemberView`); it takes the member id as a parameter.
-- **On the turn** (target dead, out of sight or out of range): a picked target that is no longer valid falls back to the nearest visible enemy, and says so in the trace ("Your order: throw the Thunderpod at X; X is out of sight, throwing at Y instead"). With no enemy valid at all the order is dropped (`gearOrderDropped`, "no enemy in sight to throw at"), no turn is spent, and the engine decides as usual. See Question 2.
+- **On the turn** (target dead, out of sight or out of range): a picked target that is no longer valid falls back to the nearest visible enemy, and says so in the trace ("Your order: throw the Thunderpod at X; X is out of sight, throwing at Y instead"). A picked order whose target is gone falls back to the nearest visible enemy (Nate, Q2); if no enemy is visible within `THROW_RANGE` at all, it is dropped (`gearOrderDropped`, "no enemy in sight to throw at"), no turn is spent, and the engine decides as usual. (A picked order is only accepted while its target is visible, so it never needs to hold.)
 - The throw takes the next turn, even mid-fight (Nate's ETH-215 Q3). It survives a stun and a pause like the other orders.
 
 ### Validation and refusals
 One source of truth: the `throw` action's own `validate`, through `validateAction` with `{ id: 'throw', index, target, order: true }`. At order time:
 - `index` is a whole number; the item exists; it is a thrown item ("X can't be thrown"). Throwability is already public (`ItemView.throwable`), so this leaks nothing.
 - A picked `target` must be a hostile the thrower can see within `THROW_RANGE` right now (the existing texts "There is no enemy to throw at there" / "That enemy is out of sight or range").
-- Nearest mode needs at least one such enemy at order time ("No enemy in sight to throw at"), so a refusal is immediate and the pack tooltip can say so. (Alternative: accept and hold; Question 3.)
+- Nearest mode is **held** when no enemy is in sight at order time (Nate, Q3): the order is accepted, not refused. See "The hold" below.
 - The existing `orderGear` checks: dead, not in the party, possessed ("give the command yourself").
 
 A bad request is `commandRejected` and changes nothing. `throw` gets an optional `order?: true` in its parse, for the trace only, and a raw `playerAction` carrying it stays refused (the check in `coreCommands.ts`).
+
+### The hold (Nate, Q3)
+- A nearest-mode order given with no enemy in sight is accepted and **held** on the `AiPart` (`order` stays set). While held, the adventurer keeps acting normally: habits, role, tactics and the baseline all decide as usual, because `takeGearOrder` returns `null` without clearing the order or spending a turn.
+- The order fires on the first of the adventurer's turns where a hostile is visible to them within `THROW_RANGE` (the nearest rule above, deterministic). It then throws as that turn's action, with the trace "Your order: throw the Thunderpod at the Gnoll (first enemy in sight)".
+- A held order is always nearest-mode: a map pick needs a visible enemy, so it can never be held.
+- The party card shows a pending line "Ordered: will throw the Thunderpod at the first enemy in sight" with Cancel. Giving it logs "You order Bram to throw the Thunderpod at the first enemy in sight." (The text reads "the nearest enemy" when one is already visible.)
+- What clears it: Cancel; another gear, use or throw order (replaces it, as today); the item no longer being in its source (pack or stash) when checked, which drops it with a reason ("the item is no longer in the pack" or "in the stash"), checked every turn of that adventurer, so a lost, given-away or used-up flask drops it at once with no turn spent; the adventurer dying; the run ending. It **persists** across floor changes (stairs, the return trip). It also persists while the adventurer is possessed: existing orders do the same (`orderGear` is refused while possessed, but `possess` does not clear a pending order, and the order is simply not read while the player controls them), so it can fire after release. A stun or a pause does not clear it.
+- The check is cheap: it runs only when an order is pending, once per turn of that adventurer.
+- No expiry in this item (see the note under Questions).
 
 ### Habits and the order logic
 - An order runs regardless of habits and roles (*Avoids combat*, a Scout, and so on): it is read before any rule (`takeGearOrder` runs first). No habit code changes and no habit state is reset.
@@ -65,15 +75,15 @@ A bad request is `commandRejected` and changes nothing. `throw` gets an optional
 - `gearOrdered` carries `item` only when the type is known (`itemFields`), the appearance name otherwise. The target is named only as the player sees it (`namesOf`), and only an enemy the thrower can see is ever chosen, so no hidden monster identity is exposed. The stored `target` id is sim state only, never in a snapshot.
 - Add the throw order to the non-spoiling sweep in `test/ui/logText.test.ts` and to the hidden-field indistinguishability check.
 
-### Party stash (ETH-245, built in parallel)
-Throws from the stash are not allowed. The stash is a shared store, not something an adventurer holds mid-floor; `takeGearOrder` finds items only in the adventurer's own pack. The player moves a flask to a pack (an ETH-216 / ETH-245 transfer) and then orders the throw. A throw order must not depend on ETH-245 code. If Nate wants stash throws later, the order shape only needs a source field. See Question 4.
+### Party stash (ETH-245; Nate, Q4)
+Throws may take a flask from the party stash. This item is built after ETH-245 merges and may use its stash code. The order gets a source, shaped like ETH-245's use-order source `{ stash, index }`: the throw `GearOrder` becomes `{ kind: 'throw'; source: 'pack' | 'stash'; fingerprint: string; index: number; target?: EntityId }` and the command gets `from?: 'stash'` (default pack; `index` is then the stash index). `takeGearOrder` looks the flask up by fingerprint in the adventurer's pack, or in `RunState.stash` for `stash`. The stash needs the town node that owns it (ETH-245); without it, `from: 'stash'` is refused ("the party has no stash"). On the turn the throw takes the flask straight from the stash in the same 100-energy action (no extra transfer turn, as `useFromStash` does for a quaff): the `throw` action gains a stash source, validated through `validateAction`, and the `thrown` event is unchanged. Stash reads use known information only, like pack reads. A stash that has lost the item (another adventurer took it, a wipe) drops the order with "the item is no longer in the stash".
 
 ### Save / STATE_VERSION
 `AiPart.order` is optional; its union grows a kind (additive), so old saves load unchanged. By repo convention it still bumps `STATE_VERSION` with a no-op inline step in `serialize.ts`: ETH-245 takes 57, so at rebase time take whatever is next on `m51-wave-1` (58 if nothing else lands), and renumber if the order changes.
 
 ### UI (`src/ui/shell/PartyPack.tsx`, `src/ui/input/actions.ts`, `src/ui/input/targetEval.ts`)
-- The Throw button shows for every living member's thrown items, not only the possessed. Possessed: unchanged (`triggerThrow(i)`, the `T` key). Not possessed: opens the same map picker for that member in order mode. A click on an enemy sends the picked order; the existing targeting keys confirm and cancel it (`Enter` / the hotkey, `Esc`). Tooltip: "Order Bram to throw one Thunderpod at an enemy up to 8 tiles away on their next turn. Spends the turn. Click an enemy on the map to pick it."
-- **Nearest** is a second button ("Throw at nearest") that sends the order without `target`; disabled with "No enemy in sight" when none is visible to that adventurer (from the view's sight, as `shootInfo` does).
+- The Throw button shows for every living member's thrown items (pack and stash), not only the possessed. Possessed: unchanged (`triggerThrow(i)`, the `T` key). Not possessed: opens the same map picker for that member in order mode. A click on an enemy sends the picked order; the existing targeting keys confirm and cancel it (`Enter` / the hotkey, `Esc`). Tooltip: "Order Bram to throw one Thunderpod at an enemy up to 8 tiles away on their next turn. Spends the turn. Click an enemy on the map to pick it."
+- **Nearest** is a second button ("Throw at nearest") that sends the order without `target`; never disabled for lack of an enemy (the order holds); its tooltip says "Holds until an enemy is in sight" when none is visible to that adventurer.
 - The picker header names the orderer ("Ordering Bram: throw Thunderpod") so it is not confused with a possessed throw.
 - The pending order shows on the existing "Ordered: ..." line with Cancel (`InventoryView.order` text: "throw the Thunderpod at the nearest enemy" / "at the Gnoll"). Disabled reasons come from the view or the order-time reason.
 - No new global key: `T` stays possessed-only, so the keymap and its help text do not change.
@@ -93,9 +103,11 @@ Throws from the stash are not allowed. The stash is a shared store, not somethin
 Fixed seed, hand-built map, a party of two and a few hostiles at set distances:
 1. A nearest-mode order on a non-possessed adventurer throws on their next turn at the nearest visible enemy (equal distances: lowest id), costs 100 energy, emits `thrown`, consumes one from a stack; `ruleFired` has the `player` source.
 2. A picked order throws at that enemy even when another is nearer.
+2b. Held (Q3): no enemy in sight at order time is accepted; the adventurer acts normally (habits, baseline) for several turns, then throws on the first turn an enemy is visible within range; a held order persists across stairs, a stun and possession and release; the item leaving the pack drops it with no turn spent; Cancel and replacement work; it survives a save/load round trip.
+2c. Stash source (after ETH-245): a throw order from the stash takes the flask from the stash on the turn; refused without the stash node; dropped if the stash lost the item.
 3. Target gone on the turn (dead, out of sight, out of range): falls back to the nearest and says so (per the answer to Question 2); with none, `gearOrderDropped` and no turn spent.
 4. Runs regardless of habits (*Avoids combat*, Scout role) while without the order the AI would not throw.
-5. Refusals at order time (nothing changes, `commandRejected`): bad index, non-thrown item, picked target friendly / dead / unseen / out of range, no enemy in sight (nearest), dead, absent, possessed.
+5. Refusals at order time (nothing changes, `commandRejected`): bad index, non-thrown item, picked target friendly / dead / unseen / out of range, dead, absent, possessed, a stash source without the stash. (No enemy in sight is not a refusal: it holds.)
 6. Replace and cancel: throw vs equip / use replace each other; `cancel` clears it.
 7. Paused: stored, carried out only when a step runs; survives a stun and a save/load round trip (the new version step).
 8. Secrecy: refusal text, events and pre-throw decisions are the same across hidden-field mutations of the ordered item; a monster the thrower cannot see is never chosen or revealed; non-spoiling log sweep.
@@ -103,7 +115,10 @@ Fixed seed, hand-built map, a party of two and a few hostiles at set distances:
 10. UI: Throw shows for a non-possessed member and opens the picker in order mode; confirming sends `orderGear` with `target`; "nearest" sends it without; disabled reason when no enemy is in sight; pending line and Cancel; the possessed path is unchanged.
 
 ## Questions
-1. **Nearest enemy, a map pick, or both?** (a) Both: a "Throw at nearest" button and a map pick (the picker exists; the extra cost is passing the actor through and one `target` field). (b) Nearest only for now; the map pick as a follow-up. (c) Map pick only. **Recommend (a)**: the acceptance criteria name both, the pick reuses ETH-206's targeting, and nearest is the quick one-click case.
-2. **When a picked target is gone or out of sight by the turn:** (a) Fall back to the nearest visible enemy and say so in the log and trace; drop only if none is left. (b) Drop the order with a reason and spend no turn. **Recommend (a)**: a flask spent on a live enemy is nearly always what the player wanted, and the fallback is named in the log; (b) is safer if you want it to do exactly what you picked or nothing.
-3. **Ordering with no enemy in sight:** (a) Refuse at order time ("No enemy in sight to throw at"); the button is disabled with the same reason. (b) Accept and hold the order until an enemy comes into sight, then throw. **Recommend (a)**: it matches use and gear orders (act on the next turn or drop), and a held order that fires many turns later is surprising and hard to cancel.
-4. **Throws from the party stash (ETH-245)?** (a) No: only the adventurer's own pack; move the flask to a pack first. (b) Yes, the order takes a flask from the stash on the turn. **Recommend (a)**: the stash is not on the adventurer in a fight, and (b) adds a source field and a dependency on ETH-245 for little gain.
+Answered by Nate, 2026-12-10 (the original recommendation was (a) for each of Q1 to Q4):
+1. **Nearest enemy, a map pick, or both?** Nate, 2026-12-10: (a) both: a "Throw at nearest" button and a map pick.
+2. **When a picked target is gone or out of sight by the turn:** Nate, 2026-12-10: (a) fall back to the nearest visible enemy and say so in the log and trace; drop only if none is left.
+3. **Ordering with no enemy in sight:** Nate, 2026-12-10: (b) hold the order and throw when an enemy comes into sight (specced under "The hold").
+4. **Throws from the party stash (ETH-245)?** Nate, 2026-12-10: (b) yes; the order takes a flask from the stash, built after ETH-245 merges, with a `{ stash, index }`-style source.
+
+Minor, the spec picks a default so building can start: a held order has no expiry, so it can wait many floors; and it persists through possession (as the existing orders do) rather than clearing.
