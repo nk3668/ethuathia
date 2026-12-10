@@ -2,7 +2,7 @@
 id: ETH-216
 title: Town unlock for a shared party inventory
 type: feature
-status: pending-review
+status: done
 priority: P2
 milestone: M5.1
 epic: town-meta
@@ -151,3 +151,4 @@ Built on ETH-215 as merged (`AiPart.order`, `ItemInstance.chosen`, `instanceFing
 - 2026-12-09: Started (M5.1 wave 1). Spec written: shape A recommended, Smithy Tier II row 5 column 3; four questions for Nate. Build waits for ETH-215 to merge into the wave branch.
 - 2026-12-09: Spec revised with Nate's answers: both parts (floor-change swap and adjacent hand-over), gear and potions, N=2 per swap, Smithy Tier II row 5 column 3, gear and overload AI only. Takes STATE_VERSION 55 (after ETH-215's 54).
 - 2026-12-09: Built on `eth-216-shared-inventory` after ETH-215 merged (STATE_VERSION 55). `npm run check` passes (254 files, 3,031 tests); T0 identical in every outcome column. Waiting for review.
+- 2026-12-09: Reviewed and approved; done. PR into m51-wave-1.
