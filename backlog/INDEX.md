@@ -12,8 +12,9 @@
 3. ETH-235 The Weeping Outworks, and ETH-236 The Lampless Galleries. Done. (ETH-109 moved to Wave 5: it needs ETH-041.)
 4. ETH-237 The Buried Vigil, and ETH-054 food buffs. Fill-ins: ETH-150 (G), ETH-239 sim spawn counts. Done.
 5. ETH-041 uniques as the three mini-bosses, and ETH-097 sleeping monsters and stealth. ETH-109 follows ETH-041. Fill-ins: ETH-243 separate loot RNG stream, ETH-130. Done.
-6. ETH-052 elites and better loot, and ETH-238 boss flag and rally tactic (after ETH-041). Fill-in: ETH-153 party-scaled surge
-7. ETH-166 capstone
+6. ETH-052 elites and better loot, and ETH-238 boss flag and rally tactic (after ETH-041). Fill-in: ETH-153 party-scaled surge. Done.
+
+M5's items are all done. Its balance capstone, ETH-166, moved to the very end of M5.* (Nate, 2026-12-09): one pass after M5.1 and M5.5 that balances the Old Delve and the second dungeon together (ETH-233 was merged into it). Next come M5.1 and then M5.5, planned in their own waves.
 
 **Dependencies to watch:**
 - ETH-228 comes first: ETH-041, ETH-042 and ETH-052 build monsters from its abilities.
@@ -34,9 +35,9 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | M2.2 | Minimal Omens: ranks, one reward multiplier, unlocked by town nodes | ETH-161 |
 | M3 | Tactics and AI | ETH-165 |
 | M4 | Classes and roles | ETH-146 |
-| M5 | Foes and loot: monster abilities, strata and themed mini-bosses, families, elites, affixes | ETH-166 |
-| M5.1 | Miscellaneous changes after M5 | none |
-| M5.5 | The second dungeon: 20-25 floors of new themes and deeper monsters | ETH-233 |
+| M5 | Foes and loot: monster abilities, strata and themed mini-bosses, families, elites, affixes | ETH-166 (at the end of M5.5) |
+| M5.1 | Miscellaneous changes after M5 | ETH-166 (at the end of M5.5) |
+| M5.5 | The second dungeon: 20-25 floors of new themes and deeper monsters | ETH-166, one capstone for all of M5.* |
 | M6 | Quests and risk (contracts, bounties, encounters, Omens) | ETH-167 |
 | M7 | Lineage | ETH-168 |
 | M8 | Gods and world | ETH-169 |
@@ -240,7 +241,6 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-155](combat-items/ETH-155-smarter-identify-scrolls.md) | Smarter Scroll of Identify use: better targets, optionally skip consumables | combat-items | M5 | P2 | done | S |
 | [ETH-239](tools-balance/ETH-239-sim-spawn-counts.md) | Per-monster spawn and kill counts in the sim report | tools-balance | M5 | P2 | done | S |
 | [ETH-243](dungeon-gen/ETH-243-separate-loot-rng-stream.md) | Give floor loot its own RNG stream so loot-table changes stop moving monster spawns | dungeon-gen | M5 | P2 | done | S |
-| [ETH-166](tools-balance/ETH-166-foes-and-loot-balance-pass.md) | Foes and loot balance pass (M5 capstone) | tools-balance | M5 | P2 | idea | M |
 | [ETH-109](bestiary/ETH-109-ethan-rare-boss.md) | Ethan, an extremely rare and very weak boss | bestiary | M5 | P3 | done | S |
 | [ETH-097](bestiary/ETH-097-sleeping-monsters-stealth.md) | Sleeping monsters and stealth | bestiary | M5 | P3 | done | M |
 | [ETH-112](combat-items/ETH-112-weighted-gear-score.md) | Weighted gear score so auto-equip can take trade-offs | combat-items | M5 | P3 | dropped | M |
@@ -253,8 +253,9 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-230](dungeon-gen/ETH-230-second-dungeon.md) | The second dungeon - 20 to 25 floors of new themes, unlocked by the first Old Delve victory | dungeon-gen | M5.5 | P1 | idea | M |
 | [ETH-231](bestiary/ETH-231-deep-bestiary.md) | Deep bestiary - families, casters and mini-bosses for the second dungeon's deeper strata (Danger 11 and up) | bestiary | M5.5 | P1 | idea | L |
 | [ETH-232](dungeon-gen/ETH-232-new-floor-types.md) | New floor types for strata themes - caves, flooded halls and more | dungeon-gen | M5.5 | P2 | idea | M |
-| [ETH-233](tools-balance/ETH-233-second-dungeon-balance-pass.md) | Second dungeon balance pass (M5.5 capstone) | tools-balance | M5.5 | P2 | idea | M |
 | [ETH-210](town-meta/ETH-210-guild-hall-tier-three-deeper-dungeon.md) | Guild Hall Tier III and harder tier quests, once a deeper dungeon exists | town-meta | M5.5 | P2 | idea | M |
+| [ETH-166](tools-balance/ETH-166-foes-and-loot-balance-pass.md) | Foes, loot and second dungeon balance pass (M5.* capstone) | tools-balance | M5.5 | P2 | idea | L |
+| [ETH-233](tools-balance/ETH-233-second-dungeon-balance-pass.md) | Second dungeon balance pass (merged into ETH-166) | tools-balance | M5.5 | P2 | dropped | M |
 | [ETH-137](dungeon-gen/ETH-137-themed-dungeon-drowned-cisterns.md) | "Stratum theme: The Drowned Cisterns (second dungeon)" | dungeon-gen | M5.5 | P3 | idea | M |
 | [ETH-138](dungeon-gen/ETH-138-themed-dungeon-mycelial-warren.md) | "Stratum theme: The Mycelial Warren (second dungeon)" | dungeon-gen | M5.5 | P3 | idea | M |
 | [ETH-139](dungeon-gen/ETH-139-themed-dungeon-ash-kilns.md) | "Stratum theme: The Ash Kilns (second dungeon)" | dungeon-gen | M5.5 | P3 | idea | M |
