@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ethuathia M5.5 the second dungeon</title>
+<meta name="claude:search" content="A game design review page for a dungeon crawler's second dungeon (milestone M5.5). It proposes a 21 to 25 floor dungeon in seven themed strata with floor sizes, three new floor types, new monsters and mini-bosses per stratum, long-run measurement plans, a town quest sketch, a work-item split with waves, and open questions. Dark, table-heavy design document.">
+<!--
+  M5.5 design page (Draft 2026-12-10): the second dungeon "The Underfold": seven strata, three new floor types,
+  floor sizes, shallow and deep monsters and mini-bosses, long-run checks, ETH-210 quest sketch, item split and waves.
+  Not yet reviewed by Nate. Open it in any browser.
+  Offline-only: no web fonts, scripts or external links; it falls back to system fonts.
+  Items that read it: ETH-230 (dungeon), ETH-231 (deep bestiary), ETH-232 (floor types), ETH-137 to ETH-140 (stratum themes),
+  ETH-210 (Guild Hall Tier III), ETH-166 (capstone).
+-->
+<style>
+:root {
+  --bg: #0e1116; --panel: #151a21; --raised: #1c232c; --border: #2a333f;
+  --text: #e3e8ee; --muted: #97a3b3; --faint: #7e8a99;
+  --accent: #e8a33d; --ability: #b58cf0; --dmg: #e3706b; --ctrl: #6fb7e8; --good: #6fcf97;
+  --ui: system-ui, 'Segoe UI', sans-serif; --mono: ui-monospace, Consolas, monospace;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) { :root {
+  --bg: #f4f2ee; --panel: #ffffff; --raised: #f1eee8; --border: #ddd7cc;
+  --text: #1d222a; --muted: #5a6472; --faint: #6c7583;
+  --accent: #a8640f; --ability: #6e45b8; --dmg: #b23b36; --ctrl: #1f6fa6; --good: #23804d;
+  color-scheme: light; } }
+* { box-sizing: border-box; min-width: 0; }
+body { background: var(--bg); color: var(--text); font: 14px/1.55 var(--ui); margin: 0; padding: 28px max(16px, 4vw) 56px; overflow-x: clip; }
+.wrap { max-width: 1200px; margin: 0 auto; display: grid; gap: 30px; }
+h1 { font-size: 26px; line-height: 1.15; margin: 0; text-wrap: balance; }
+h2 { font-size: 18px; margin: 0 0 4px; text-wrap: balance; }
+h3 { font-size: 15px; margin: 0; }
+p { margin: 0; }
+.lede { color: var(--muted); max-width: 78ch; margin-top: 8px; font-size: 15px; }
+.sub { color: var(--muted); max-width: 80ch; margin-bottom: 12px; }
+.note { color: var(--muted); font-size: 13px; }
+.links { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 12px; font-size: 13px; }
+.links a { color: var(--accent); }
+.cols { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); }
+.card { border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; background: var(--panel); display: grid; gap: 10px; align-content: start; }
+.card.key { border-color: var(--accent); }
+.card.key h2, .card.key h3 { color: var(--accent); }
+.card ul, .card ol { margin: 0; padding-left: 20px; display: grid; gap: 7px; }
+.tag { font: 600 10.5px/1 var(--mono); padding: 3px 6px; border-radius: 4px; border: 1px solid currentColor; white-space: nowrap; display: inline-block; }
+.t-new { color: var(--good); } .t-move { color: var(--accent); border-style: dashed; } .t-prev { color: var(--ctrl); border-style: dashed; }
+.t-ab { color: var(--ability); } .t-none { color: var(--muted); } .t-boss { color: var(--dmg); }
+.scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); }
+.scroll + .scroll, .scroll + .note { margin-top: 12px; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+caption { text-align: left; padding: 8px 12px; color: var(--muted); font-size: 12.5px; }
+th, td { text-align: left; padding: 7px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { font-weight: 600; font-size: 12px; color: var(--faint); }
+tr:last-child td, tr:last-child th { border-bottom: 0; }
+td.n { font-weight: 600; white-space: nowrap; }
+td.m { font: 12px var(--mono); color: var(--muted); white-space: nowrap; }
+tbody th { font-weight: 600; font-size: 13px; color: var(--text); }
+.stratum { border: 1px solid var(--border); border-radius: 8px; background: var(--panel); overflow: hidden; }
+.stratum > header { padding: 12px 14px; background: var(--raised); border-bottom: 1px solid var(--border); display: grid; gap: 4px; }
+.stratum > header em { color: var(--muted); font-style: italic; }
+.stratum .body { padding: 12px 14px; display: grid; gap: 10px; }
+.stack { display: grid; gap: 14px; }
+.q { display: grid; gap: 4px; }
+.q .rec { color: var(--good); font-size: 13px; }
+.q .rec b { font-weight: 700; }
+code { font: 12.5px var(--mono); }
+@media (max-width: 600px) { h1 { font-size: 22px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>M5.5: the second dungeon, The Underfold</h1>
+    <p class="lede">Draft for Nate, 2026-12-10. It proposes the dungeon's seven strata, bigger floors that grow with depth, three new floor types, the new monsters and mini-bosses stratum by stratum, how we check that 21 to 25 floors can be finished, and how the work splits into items and waves. Every name and line of lore is ours (placeholders for Nate to rename). Nothing is built yet.</p>
+    <nav class="links" aria-label="Sections">
+      <a href="#decided">Decided</a><a href="#overview">Overview</a><a href="#strata">Strata</a><a href="#sizes">Floor sizes</a><a href="#floors">Floor types</a><a href="#shallow">Shallow strata</a><a href="#deep">Deep strata</a><a href="#long">Long runs</a><a href="#eth210">ETH-210</a><a href="#plan">Items and waves</a><a href="#ask">For Nate</a>
+    </nav>
+  </header>
+
+  <section class="card key" id="decided" aria-labelledby="decided-h">
+    <h2 id="decided-h">Decided (Nate, 2026-12-10, and earlier)</h2>
+    <ul>
+      <li><b>Danger</b> stays +1 per floor (start 1, per floor 1), so the bottom is Danger 21 to 25. No engine change to the curve. Deep floors feel much harder through bigger encounter budgets, more templates and tougher monster design.</li>
+      <li><b>Shallow strata</b> (about floors 1 to 11, Danger 1 to 11) reuse the Old Delve's families and each adds 1 to 2 new signature monsters and its own mini-boss. All-new families start in the deep strata.</li>
+      <li><b>Floor types:</b> caves (cellular automata), flooded halls (deep water that slows) and a tight-room fortress. The Old Delve stays on halls.</li>
+      <li><b>Victory</b> stays: the relic on the bottom floor, then the whole walk back out. ETH-230 measures run length and raises caps where runs cannot finish; difficulty tuning is ETH-166's.</li>
+      <li><b>Earlier:</b> 6 to 7 strata, 20 to 25 floors with hidden lengths, every theme its own, unlocked by the first Old Delve victory (the Cartographer later). ETH-210 comes once this dungeon exists.</li>
+      <li><b>New from Nate:</b> floors may also be bigger than the Old Delve's, growing with depth (see Floor sizes).</li>
+      <li><b>Variety rule (M5):</b> abilities must be thematic. Many monsters have none and are tanky or hit hard. Here 7 of the 23 new regular monsters have an ability (30%).</li>
+    </ul>
+  </section>
+
+  <section id="overview" aria-labelledby="overview-h">
+    <h2 id="overview-h">Overview</h2>
+    <p class="sub">The Underfold is older than the mine: a second descent that opens under the Old Delve's last stair. Its seven strata go from living root-caves, through flooded stone and a kiln-works (the shallow three), down to salted tombs, a petrified grove, a drowned deep and a sealed court (the deep four).</p>
+    <div class="scroll"><table>
+      <caption>Dungeon definition (<code>dungeon.underfold</code>).</caption>
+      <tbody>
+        <tr><th scope="row">Name</th><td>The Underfold</td></tr>
+        <tr><th scope="row">Description</th><td>A second descent, folded in under the Old Delve's last stair. The mine only ever touched its edges. Below them lie older halls, flooded and root-bound, and something that has waited longer than the miners did.</td></tr>
+        <tr><th scope="row">Hint</th><td>A cold draught from a crack beneath the Old Delve's last stair.</td></tr>
+        <tr><th scope="row">Depth</th><td>21 to 25 floors (the sum of the strata lengths, hidden from the party like today)</td></tr>
+        <tr><th scope="row">Danger</th><td>Start 1, +1 per floor, so floor 21 is Danger 21 and floor 25 is Danger 25</td></tr>
+        <tr><th scope="row">Versus the Old Delve</th><td>The Old Delve is 9 to 12 floors of 64x32 halls. The Underfold is about twice as deep, its floors are 1.3x to 3x the area, and its bottom monsters are about twice the Old Delve's bottom Danger. A fresh party should not be able to take it; it is for parties that have outgrown the Old Delve.</td></tr>
+        <tr><th scope="row">Unlock</th><td>The first Old Delve victory (a milestone). The Prepare screen's dungeon picker then shows it with its depth range and a Danger note. The Cartographer takes over the unlock later (ETH-174).</td></tr>
+        <tr><th scope="row">Contract</th><td>The same <i>Recover the relic</i> (bottom floor, then walk out). Delve-style contracts (ETH-027) are an option later.</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section id="strata" aria-labelledby="strata-h">
+    <h2 id="strata-h">The seven strata</h2>
+    <p class="sub">Lengths are rolled per run and stay hidden. The "possible floors" column is what <code>stratumPossibleSpans</code> would return: it is the widest range a stratum can cover on any roll. Because the Danger curve is one line, a floor's Danger always equals its number.</p>
+    <div class="scroll"><table>
+      <caption>Lengths sum to 21 to 25. Sizes are width x height in tiles (the Old Delve is 64x32 = 2,048). Strata 1 to 3 are the shallow ones, 4 to 7 the deep ones.</caption>
+      <thead><tr><th scope="col">#</th><th scope="col">Stratum (theme id)</th><th scope="col">Length</th><th scope="col">Possible floors</th><th scope="col">Danger</th><th scope="col">Floor type and size</th><th scope="col">Ecology in one line</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">1</th><td class="n">The Mycelial Warren <span class="tag t-prev">ETH-138</span></td><td class="m">3</td><td class="m">1 to 3</td><td class="m">1 to 3</td><td>Caves, 72x36</td><td>Fungi, Mossfolk, Vermin. Old Delve families, new signature: soft light, soft footing.</td></tr>
+        <tr><th scope="row">2</th><td class="n">The Drowned Cisterns <span class="tag t-prev">ETH-137</span></td><td class="m">3 to 4</td><td class="m">4 to 7</td><td class="m">4 to 7</td><td>Flooded halls, 80x40</td><td>Bogkin, Vermin, Tunnel beasts. Wading, ranged spitters, things that swim.</td></tr>
+        <tr><th scope="row">3</th><td class="n">The Ash Kilns <span class="tag t-prev">ETH-139</span></td><td class="m">3 to 4</td><td class="m">7 to 11</td><td class="m">7 to 11</td><td>Fortress, 88x44</td><td>Delvers, Constructs, Giants. Armored front lines in small rooms, a hot-handed new caster.</td></tr>
+        <tr><th scope="row">4</th><td class="n">The Salt Catacombs <span class="tag t-prev">ETH-140</span></td><td class="m">3</td><td class="m">10 to 14</td><td class="m">10 to 14</td><td>Wide halls, 96x48</td><td>NEW Saltbound, NEW Sextons. Preserved dead that endure, living keepers that tend them.</td></tr>
+        <tr><th scope="row">5</th><td class="n">The Petrified Grove <span class="tag t-new">NEW</span></td><td class="m">3</td><td class="m">13 to 17</td><td class="m">13 to 17</td><td>Vast caves, 100x50</td><td>NEW Rootkin, NEW Sapfeeders. Slow armored wood-folk and the things that drink from them.</td></tr>
+        <tr><th scope="row">6</th><td class="n">The Black Fathoms <span class="tag t-new">NEW</span></td><td class="m">3 to 4</td><td class="m">16 to 21</td><td class="m">16 to 21</td><td>Vast flooded halls, 108x54</td><td>NEW Fathomkin, NEW Tidewrights. A drowned deep, with living amphibious ritualists.</td></tr>
+        <tr><th scope="row">7</th><td class="n">The Hollow Court <span class="tag t-new">NEW</span></td><td class="m">3 to 4</td><td class="m">19 to 25</td><td class="m">19 to 25</td><td>Vast fortress, 112x56</td><td>NEW Sworn, NEW Umbral. A sealed order of zealots and the dark they keep. The relic lies on its last floor.</td></tr>
+        <tr><th scope="row"></th><th scope="row">Total</th><td class="m">21 to 25</td><td class="m">1 to 25</td><td class="m">1 to 25</td><td colspan="2" class="note">Depth min 21 is 3+3+3+3+3+3+3; max 25 is 3+4+4+3+3+4+4.</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">Why seven, not six: three shallow strata keep decision 2 (Danger 1 to 11 reuses the Old Delve's families) and four deep ones let each new floor type appear twice (a normal and a vast size) with its own families. Six would force a deep stratum to hold 5 to 6 floors, which makes a stratum feel like a dungeon.</p>
+    <p class="note">Distinct from the Old Delve: its undead (Buried Vigil) are the <i>Restless dead</i>, which chant and rise. The Saltbound are preserved, not raised: they never cast, they endure. Its constructs are the clinker and the shoring-post brace; the Underfold has no new constructs at all, only the Ash Kilns' flue and stoker.</p>
+  </section>
+
+  <section id="sizes" aria-labelledby="sizes-h">
+    <h2 id="sizes-h">Floor sizes: bigger and growing with depth <span class="tag t-new">NEW FROM NATE</span></h2>
+    <p class="sub">Proposal: every stratum has its own size, one step larger than the stratum above, topping out at about three times the Old Delve's area. Each size is its own floor-type def, so this needs no new engine code (see the support check below).</p>
+    <div class="scroll"><table>
+      <caption>Proposed sizes. Area is width x height; "x Old Delve" is against 2,048 tiles. The aspect stays 2:1 so the map panel fits as it does today.</caption>
+      <thead><tr><th scope="col">Stratum</th><th scope="col">Floor def (proposed id)</th><th scope="col">Size</th><th scope="col">Area</th><th scope="col">x Old Delve</th><th scope="col">Main knob that scales with it</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Old Delve (all)</th><td class="m">floor.halls</td><td class="m">64x32</td><td class="m">2,048</td><td class="m">1.00</td><td>12 rooms, 5 to 8 items</td></tr>
+        <tr><th scope="row">1 Warren</th><td class="m">floor.caves</td><td class="m">72x36</td><td class="m">2,592</td><td class="m">1.27</td><td>about 14 pockets</td></tr>
+        <tr><th scope="row">2 Cisterns</th><td class="m">floor.flooded</td><td class="m">80x40</td><td class="m">3,200</td><td class="m">1.56</td><td>14 rooms, 15% water</td></tr>
+        <tr><th scope="row">3 Kilns</th><td class="m">floor.fortress</td><td class="m">88x44</td><td class="m">3,872</td><td class="m">1.89</td><td>26 small rooms</td></tr>
+        <tr><th scope="row">4 Catacombs</th><td class="m">floor.halls_wide</td><td class="m">96x48</td><td class="m">4,608</td><td class="m">2.25</td><td>20 rooms, burial niches (caches)</td></tr>
+        <tr><th scope="row">5 Grove</th><td class="m">floor.caves_vast</td><td class="m">100x50</td><td class="m">5,000</td><td class="m">2.44</td><td>about 22 pockets</td></tr>
+        <tr><th scope="row">6 Fathoms</th><td class="m">floor.flooded_vast</td><td class="m">108x54</td><td class="m">5,832</td><td class="m">2.85</td><td>22 rooms, 35% water</td></tr>
+        <tr><th scope="row">7 Court</th><td class="m">floor.fortress_vast</td><td class="m">112x56</td><td class="m">6,272</td><td class="m">3.06</td><td>40 small rooms</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">Rough load: a mid roll (23 floors) explores about 104,000 tiles against the Old Delve's 21,500 at 10.5 floors, so about 4.8 times the walking before combat and the return trip. The per-floor walk time grows from about 250 turns (Old Delve) to about 760 on the last floor if exploration time is proportional to area.</p>
+    <div class="cols">
+      <div class="card"><h3>What the data model supports today</h3><ul>
+        <li><code>FloorTypeDef.size {w,h}</code> is a free field (each side 3 or more, no upper bound in the schema). The terrain <code>Grid</code>, goal maps (<code>paths.width/height</code>) and generation read it; I found no hard-coded 64x32 in <code>src/sim/gen</code>, <code>fov.ts</code> or <code>goalMap.ts</code>.</li>
+        <li>Neither <code>DungeonDef</code> nor <code>StratumDef</code> has a size field, and a floor type has one fixed size. So sizes ride on the floor type: one def per size (the table above). A stratum already names its floor type (<code>floorType</code>), and the Codex floor page already prints the size.</li>
+        <li>Generation step parameters are absolute (<code>maxRooms</code>, loot counts). A bigger floor needs its own tuned params anyway, which is another reason for one def per size.</li>
+      </ul></div>
+      <div class="card"><h3>What it cannot do, and what to verify</h3><ul>
+        <li><b>No growth inside a stratum</b> (floor 4 and floor 7 of the Cisterns are the same size). Growth is stepwise by stratum. Adding a per-floor size ramp would need a new field and a sim change; I do not recommend it.</li>
+        <li><b>One turn cap for every floor.</b> <code>FLOOR_TURN_CAP</code> is 1,000, and <code>RunConfig.floorTurnCap</code> is one number per run. A 6,272-tile floor needs more. The engine change is an area-scaled cap, taken by the skeleton item (see Items).</li>
+        <li><b>Not verified, to check in ETH-232a and ETH-230a:</b> the map canvas at 112 columns (VISUAL-DESIGN says the map is "fitted", so glyphs shrink to about 10 px on a wide panel; follow-selected mode should carry it), per-tick cost of FOV and Dijkstra maps at about 3x the tiles (the balance harness will show it), and save size (a u8 terrain grid of 6 KB per floor is small).</li>
+      </ul></div>
+    </div>
+  </section>
+
+  <section id="floors" aria-labelledby="floors-h">
+    <h2 id="floors-h">The new floor types (ETH-232)</h2>
+    <p class="sub">All three keep the existing guarantees: always connected, stairs placed far apart, exploration and stuck detection working. Each gets a normal and a vast size (the fortress and flooded types are used by two strata each, the caves by two; the Catacombs use a wide variant of the halls).</p>
+    <div class="scroll"><table>
+      <caption>Floor types, in the order of their items.</caption>
+      <thead><tr><th scope="col">Type</th><th scope="col">Generation idea</th><th scope="col">New terrain and rules</th><th scope="col">Pathing and AI</th><th scope="col">Used by</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Caves<br><span class="note">floor.caves, floor.caves_vast</span></th><td>A new step <code>gen.cave</code>: fill the grid with about 45% wall at random, smooth it with 4 to 5 cellular-automata passes, keep the largest region, then carve extra links so loops exist. Stairs go to the two farthest ends by walking distance. No doors. Fountains, loot and monsters as in halls.</td><td>None. Uses the existing wall and floor. Irregular outlines, wide open pockets and few straight corridors (line of sight and ranged fighters matter more).</td><td>Frontier exploration works on any shape. <b>Watch:</b> threat-budget encounters, patrols and group engagement assume rooms. The step must publish its pockets (flood-filled regions of 30 to 120 tiles) as rooms so those systems keep working. To confirm in ETH-232a.</td><td>1 Warren, 5 Grove</td></tr>
+        <tr><th scope="row">Flooded halls<br><span class="note">floor.flooded, floor.flooded_vast</span></th><td>Hewn halls plus a new step <code>gen.flood</code>: lay blobs of deep water across rooms and passages (15% of tiles in the Cisterns, 35% in the Fathoms), then check that a <b>dry or shallow path always joins the stairs</b>, so water slows but never blocks. No items are placed on water.</td><td><b>New terrain <code>terrain.deep_water</code></b>, glyph <code>≈</code> in <code>#2f6fb0</code> (not <code>~</code>, which is the ground-zone icon, and not <code>{</code>, the fountain). Walkable, but a move into it costs double energy (acts at half speed). Does not block sight or shots. Monsters tagged swimmer (eels, Fathomkin, Tidewrights) ignore the cost. Tooltip, Codex text and a log line on first wade.</td><td>Goal maps get a tile cost of 3 for deep water, so routes prefer dry ground but wade when it saves a lot. Fleeing counts the cost too. Terrain code 2 is new (<code>Terrain</code> and <code>TERRAIN_IDS</code> in <code>state.ts</code>); old saves hold no 2, so no migration is needed.</td><td>2 Cisterns, 6 Fathoms</td></tr>
+        <tr><th scope="row">Fortress<br><span class="note">floor.fortress, floor.fortress_vast</span></th><td>Many small rooms (3x3 to 6x5) packed tight with thick walls, short corridors and a door on nearly every mouth (90%, mostly closed). An optional central keep (one big hall) holds the stairs. Mostly data: <code>gen.rooms</code> with a high <code>maxRooms</code> and small sizes, <code>gen.doors</code> at 0.9. The room cap may need raising.</td><td>None. Chokepoints and closed doors do the work.</td><td>No change: doors already work. Fights are in small rooms, so group engagement and the budget-per-room curve are what get tested.</td><td>3 Kilns, 7 Court</td></tr>
+        <tr><th scope="row">Wide halls<br><span class="note">floor.halls_wide</span></th><td>The current halls with larger numbers (22 rooms) and extra caches along the corridors as burial niches. Data only.</td><td>None.</td><td>None.</td><td>4 Catacombs</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section id="shallow" aria-labelledby="shallow-h">
+    <h2 id="shallow-h">The three shallow strata</h2>
+    <p class="sub">Each reuses the Old Delve's families through its ecology (family keys in <code>allowTags</code>, plus edge spawns by monster key at weight 0.3, like the Old Delve's strata), and adds two new signature monsters and one mini-boss. Stats follow the benchmark table in <code>docs/DIFFICULTY_PHILOSOPHY.md</code> section 8.1 and the role offsets in 8.2; "HP/dmg/armor/speed" below are sketches for the item to tune.</p>
+    <div class="stack">
+      <article class="stratum" aria-labelledby="sh1-h">
+        <header><h3 id="sh1-h">1. The Mycelial Warren (ETH-138): caves, floors 1 to 3, Danger 1 to 3</h3><em>Root tunnels glow with fungus light. The floor gives under your boots.</em></header>
+        <div class="body">
+          <p><b>Draws on:</b> Vermin (<code>gloam_rat</code>, <code>pit_badger</code>, <code>shelf_beetle</code>, <code>ashmite_swarm</code> from Danger 2), Mossfolk (<code>mossling</code>, <code>moss_tender</code> from 2), Fungi (<code>spore_puff</code>, <code>dustcap</code> and <code>lantern_cap</code> from 3). No Bogkin: they belong to water. It teaches the party that a cave is one big room.</p>
+          <div class="scroll"><table>
+            <thead><tr><th scope="col">Monster</th><th scope="col">Glyph</th><th scope="col">Family and role</th><th scope="col">Danger</th><th scope="col">Sketch</th><th scope="col">Power</th><th scope="col">Codex hint</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Mulch-wallow</th><td class="m">o</td><td>Fungi, brute</td><td class="m">2 / 3 / 6</td><td class="m">HP 11, dmg 1, arm 2, spd 80</td><td><span class="tag t-none">None: tanky</span></td><td>A heap of rotting fruiting-bodies that rolls toward the light and does not stop for blades.</td></tr>
+              <tr><th scope="row">Threadlurker</th><td class="m">y</td><td>Fungi, caster</td><td class="m">3 / 4 / 7</td><td class="m">HP 8, dmg 1, arm 0, spd 90</td><td><span class="tag t-ab">Ability</span></td><td>Pale threads across the passage, and the sense of a foot already caught. <b>Binding thread:</b> hobbles one adventurer (<code>status.hobbled</code>), cooldown 6, no damage.</td></tr>
+            </tbody>
+          </table></div>
+          <p><b>Mini-boss: Elder Brightcap</b> <span class="tag t-boss">BOSS</span> (glyph <code>F</code>, brighter hue, like Gran Hollowmoss sharing <code>G</code>). The warren's oldest fruiting body, vast and slow. No spell: it is tanky and carries a passive spore cloud (a bundle that applies <code>status.drowsy</code> to whoever fights it in melee). Guard: 4 to 6 <code>spore_puff</code>, 1 to 2 <code>dustcap</code>. Lesson: do not trade blows in the cloud; burn down the puffs and use ranged damage.</p>
+        </div>
+      </article>
+
+      <article class="stratum" aria-labelledby="sh2-h">
+        <header><h3 id="sh2-h">2. The Drowned Cisterns (ETH-137): flooded halls, floors 4 to 7, Danger 4 to 7</h3><em>Cut stone under a slow black tide. Something is always moving just under the surface.</em></header>
+        <div class="body">
+          <p><b>Draws on:</b> Bogkin (<code>mire_toad</code>, <code>tarn_spitter</code> from 6), Vermin (<code>gloam_rat</code>, <code>bone_gnawer</code>, <code>ashmite_swarm</code>), Tunnel beasts (<code>slate_hound</code> from 4, <code>seam_crawler</code> from 5, <code>fetid_stalker</code> from 6), with <code>moss_tender</code> as an edge spawn. Spitters on the far bank and wading under their fire are the stratum's problem.</p>
+          <div class="scroll"><table>
+            <thead><tr><th scope="col">Monster</th><th scope="col">Glyph</th><th scope="col">Family and role</th><th scope="col">Danger</th><th scope="col">Sketch</th><th scope="col">Power</th><th scope="col">Codex hint</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Sluice-eel</th><td class="m">e</td><td>Bogkin, skirmisher (swimmer)</td><td class="m">4 / 5 / 9</td><td class="m">HP 8, dmg 2, arm 0, ev 2, spd 120</td><td><span class="tag t-none">None: fast</span></td><td>A ripple against the current, a bite, and a ripple away. Fast in water, ordinary on land.</td></tr>
+              <tr><th scope="row">Basin snapper</th><td class="m">u</td><td>Bogkin, brute</td><td class="m">5 / 6 / 10</td><td class="m">HP 15, dmg 4, arm 1, spd 90</td><td><span class="tag t-none">None: hits hard</span></td><td>It waits in the shallows with its jaw open. Two bites fell a fresh adventurer.</td></tr>
+            </tbody>
+          </table></div>
+          <p><b>Mini-boss: The Sump Matron</b> <span class="tag t-boss">BOSS</span> (glyph <code>T</code>, brighter; the Tarn spitter's letter). An immense bogkin that commands the flood. Caster boss with one ability, <b>Flood-burst</b> (area blast, long cooldown, MP). Guard: 3 to 4 <code>mire_toad</code>, 1 to 2 <code>tarn_spitter</code>. Lesson: break line of sight, then rush the Matron while the burst recharges.</p>
+        </div>
+      </article>
+
+      <article class="stratum" aria-labelledby="sh3-h">
+        <header><h3 id="sh3-h">3. The Ash Kilns (ETH-139): fortress, floors 7 to 11, Danger 7 to 11</h3><em>Smelting cells joined by iron doors. The fires were never put out.</em></header>
+        <div class="body">
+          <p><b>Draws on:</b> Delvers (<code>delver_sapper</code>, <code>delver_pickman</code>, <code>gloomchanter</code>), Constructs (<code>clinker_automaton</code>, <code>shoring_post_brace</code>), Giants (<code>cavern_brute</code> from 7, <code>basalt_giant</code> from 8). It is the first place where armor and a Smithy kit matter in cramped rooms.</p>
+          <div class="scroll"><table>
+            <thead><tr><th scope="col">Monster</th><th scope="col">Glyph</th><th scope="col">Family and role</th><th scope="col">Danger</th><th scope="col">Sketch</th><th scope="col">Power</th><th scope="col">Codex hint</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Kiln-stoker</th><td class="m">N</td><td>Delvers, brute</td><td class="m">7 / 9 / 13</td><td class="m">HP 22, dmg 3, arm 3, spd 85</td><td><span class="tag t-none">None: tanky</span></td><td>A hand in a scorched apron with a long iron rake. Blades skid off the leather.</td></tr>
+              <tr><th scope="row">Cinder-flue</th><td class="m">O</td><td>Constructs, caster</td><td class="m">8 / 9 / 13</td><td class="m">HP 16, dmg 1, arm 2, spd 80</td><td><span class="tag t-ab">Ability</span></td><td>A brass flue on iron legs that still draws. <b>Gout of cinders:</b> sets a small area alight (<code>status.burning</code>), cooldown 5, MP. A burn is not a bolt.</td></tr>
+            </tbody>
+          </table></div>
+          <p><b>Mini-boss: Kilnmaster Orsolt</b> <span class="tag t-boss">BOSS</span> (glyph <code>D</code>, brighter; Dunmarrow's letter). A huge armored delver who runs the great kiln. No spell: hits very hard, and is <code>emboldened</code> while any flue lives. Guard: 2 <code>cinder_flue</code>, 1 to 2 <code>kiln_stoker</code>, 1 <code>clinker_automaton</code>. Lesson: kill the flues first or face a faster, harder Orsolt.</p>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section id="deep" aria-labelledby="deep-h">
+    <h2 id="deep-h">The four deep strata</h2>
+    <p class="sub">Each introduces two new families, four or five regular monsters and one mini-boss. Stat sketches follow section 8.1: from Danger 12 up, +8 to 10 HP and +1 to 2 damage per +3 Danger. Names are placeholders. Ecology is closed by default (<code>allowTags</code> lists only its families, with edge spawns at 0.3).</p>
+
+    <div class="card key" style="margin-bottom:14px"><h3>How the deep strata get harder</h3><ul>
+      <li><b>Encounter profile per stratum.</b> Today <code>encounters</code> (budget multiplier, template ramp, out-of-depth, patrols, sleep chance, surge) lives only on <code>DungeonDef</code>, and a stratum has only <code>ecology</code>, <code>floorType</code> and <code>miniBoss</code>. <b>The model cannot express per-stratum overrides.</b> ETH-230a adds an optional <code>encounters</code> field to <code>StratumDef</code> (partial, merged over the dungeon's) and reads it where the encounter code reads the dungeon's profile today.</li>
+      <li>Starting numbers (for ETH-166 to tune): strata 1 to 3 use the Old Delve's profile (budget 1.4, template ramp max 0.3). Then budget 1.6 (Catacombs), 1.8 (Grove), 2.0 (Fathoms), 2.2 (Court), template ramp max 0.4, 0.5, 0.55, 0.6, and fewer sleeping groups (sleep chance 0.25 falling to 0.15). Out-of-depth chance 0.05 rising to 0.08.</li>
+      <li>Bigger floors already mean more room groups, so budgets must be tuned per area rather than doubled blindly: the first balance run measures encounters per floor.</li>
+      <li>Elites can carry two traits more often from the Catacombs down (the template ramp does this, no new templates needed). Every deep mini-boss carries tier 3 loot, like the shallow ones.</li>
+    </ul></div>
+
+    <div class="stack">
+      <article class="stratum" aria-labelledby="d4-h">
+        <header><h3 id="d4-h">4. The Salt Catacombs (ETH-140): wide halls, floors 10 to 14, Danger 10 to 14</h3><em>The dead were cured in brine and stacked in niches, and keepers still walk the aisles with censers.</em></header>
+        <div class="body">
+          <p><b>Families:</b> <b>Saltbound</b> (preserved dead, crusted white, no chant and no rising: they endure) and <b>Sextons</b> (living tomb-keepers of a forgotten rite). Edge spawns: <code>kiln_stoker</code>, <code>basalt_giant</code> from above; <code>barkreaver</code> from below.</p>
+          <div class="scroll"><table>
+            <thead><tr><th scope="col">Monster</th><th scope="col">Glyph</th><th scope="col">Family and role</th><th scope="col">Danger</th><th scope="col">Sketch</th><th scope="col">Power</th><th scope="col">Codex hint</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Cured husk</th><td class="m">Z</td><td>Saltbound, brute</td><td class="m">10 / 11 / 16</td><td class="m">HP 38, dmg 5, arm 3, spd 80</td><td><span class="tag t-none">None: tanky</span></td><td>A salt-hard body that has not rotted in a hundred years and does not mean to start.</td></tr>
+              <tr><th scope="row">Brineveil</th><td class="m">v</td><td>Saltbound, caster</td><td class="m">11 / 12 / 17</td><td class="m">HP 26, dmg 3, arm 1, spd 90</td><td><span class="tag t-ab">Ability</span></td><td>A veiled shape that weeps salt. <b>Salting:</b> a wound that will not close (new <code>status.salted</code>: healing received is halved), cooldown 5. It counters the party's healer, not its HP.</td></tr>
+              <tr><th scope="row">Grave-sexton</th><td class="m">I</td><td>Sextons, brute</td><td class="m">11 / 12 / 17</td><td class="m">HP 30, dmg 7, arm 1, spd 95</td><td><span class="tag t-none">None: hits hard</span></td><td>A keeper with a gravedigger's spade and no patience for trespassers.</td></tr>
+              <tr><th scope="row">Thurifer</th><td class="m">a</td><td>Sextons, support</td><td class="m">12 / 13 / 18</td><td class="m">HP 26, dmg 3, arm 1, spd 90</td><td><span class="tag t-ab">Ability</span></td><td>Swings a censer on a chain. <b>Smothering censer:</b> lays a ground cloud of incense (<code>status.queasy</code> to anyone inside), cooldown 6. A zone control support, not a healer.</td></tr>
+            </tbody>
+          </table></div>
+          <p><b>Mini-boss: The Reliquarian</b> <span class="tag t-boss">BOSS</span> (glyph <code>Z</code>, brighter). The catacombs' head keeper, a controller with <b>Salting</b> and a rack of relics he will not leave. Guard: 2 <code>cured_husk</code>, 2 <code>thurifer</code>, 1 <code>grave_sexton</code>. Lesson: the censer clouds and Salting punish a healer-dependent party; pull him out of the smoke.</p>
+        </div>
+      </article>
+
+      <article class="stratum" aria-labelledby="d5-h">
+        <header><h3 id="d5-h">5. The Petrified Grove: vast caves, floors 13 to 17, Danger 13 to 17</h3><em>A forest the dark turned to stone and then did not stop growing.</em></header>
+        <div class="body">
+          <p><b>Families:</b> <b>Rootkin</b> (stone-hearted wood-folk: slow, armored, heavy) and <b>Sapfeeders</b> (small things that drink from living and dead wood alike). Edge spawns: <code>grave_sexton</code> from above, <code>anvil_crab</code> from below.</p>
+          <div class="scroll"><table>
+            <thead><tr><th scope="col">Monster</th><th scope="col">Glyph</th><th scope="col">Family and role</th><th scope="col">Danger</th><th scope="col">Sketch</th><th scope="col">Power</th><th scope="col">Codex hint</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Heartwood sentry</th><td class="m">Y</td><td>Rootkin, brute</td><td class="m">13 / 14 / 20</td><td class="m">HP 46, dmg 6, arm 5, spd 70</td><td><span class="tag t-none">None: tanky</span></td><td>A standing trunk that took a man's shape long ago and has kept it. Slow, and axes ring off it.</td></tr>
+              <tr><th scope="row">Barkreaver</th><td class="m">R</td><td>Rootkin, brute</td><td class="m">14 / 16 / 22</td><td class="m">HP 36, dmg 9, arm 1, spd 95</td><td><span class="tag t-none">None: hits hard</span></td><td>A bent hulk with one arm grown into a hooked limb, quick to swing.</td></tr>
+              <tr><th scope="row">Thornsower</th><td class="m">j</td><td>Rootkin, caster</td><td class="m">15 / 16 / 22</td><td class="m">HP 30, dmg 3, arm 1, spd 90</td><td><span class="tag t-ab">Ability</span></td><td>Scatters seeds from a hollow in its chest. <b>Sow thornseed:</b> a ground patch of thorns that wounds anyone standing in it, cooldown 6. It zones the party out of its pocket.</td></tr>
+              <tr><th scope="row">Pollen-mites</th><td class="m">z</td><td>Sapfeeders, swarm</td><td class="m">13 / 15 / 20</td><td class="m">HP 18, dmg 4, ev 3, spd 110</td><td><span class="tag t-none">None: swarm</span></td><td>A drifting haze that turns out to be a crowd. Their bites bleed (passive).</td></tr>
+            </tbody>
+          </table></div>
+          <p><b>Mini-boss: Old Ironbole</b> <span class="tag t-boss">BOSS</span> (glyph <code>Y</code>, brighter). A huge, tanky tree-father that regenerates (<code>status.renewing</code>) until it is burned (<code>status.burning</code> stops it). No spell. Guard: 2 <code>barkreaver</code>, 2 <code>thornsower</code>. Lesson: bring fire, or be outlasted.</p>
+        </div>
+      </article>
+
+      <article class="stratum" aria-labelledby="d6-h">
+        <header><h3 id="d6-h">6. The Black Fathoms: vast flooded halls, floors 16 to 21, Danger 16 to 21</h3><em>A whole level under a lake whose surface never lifts. Half the floor is water.</em></header>
+        <div class="body">
+          <p><b>Families:</b> <b>Fathomkin</b> (deep-water beasts) and <b>Tidewrights</b> (living, amphibious ritualists who keep the lake). All swimmer-tagged: they ignore the water slowdown while the party wades. Edge spawns: <code>thornsower</code> above, <code>oathshield</code> below.</p>
+          <div class="scroll"><table>
+            <thead><tr><th scope="col">Monster</th><th scope="col">Glyph</th><th scope="col">Family and role</th><th scope="col">Danger</th><th scope="col">Sketch</th><th scope="col">Power</th><th scope="col">Codex hint</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Anvil crab</th><td class="m">Q</td><td>Fathomkin, brute</td><td class="m">16 / 17 / 23</td><td class="m">HP 56, dmg 7, arm 6, spd 70</td><td><span class="tag t-none">None: tanky</span></td><td>A shell like a blacksmith's block that clacks as it comes. Patience beats it.</td></tr>
+              <tr><th scope="row">Needlefin school</th><td class="m">/</td><td>Fathomkin, swarm</td><td class="m">16 / 18 / 24</td><td class="m">HP 22, dmg 5, ev 3, spd 120</td><td><span class="tag t-none">None: swarm</span></td><td>A thousand silver slivers that move as one.</td></tr>
+              <tr><th scope="row">Harpooner</th><td class="m">\</td><td>Tidewrights, brute</td><td class="m">17 / 18 / 24</td><td class="m">HP 40, dmg 10, arm 2, spd 100</td><td><span class="tag t-none">None: hits hard</span></td><td>Bone-tipped pole, thrown arm, and a very steady hand.</td></tr>
+              <tr><th scope="row">Trench-gulper</th><td class="m">^</td><td>Fathomkin, skirmisher</td><td class="m">17 / 19 / 25</td><td class="m">HP 40, dmg 8, ev 2, spd 125</td><td><span class="tag t-none">None: fast</span></td><td>Mostly mouth. It surfaces beside the one who is wading and goes under again.</td></tr>
+              <tr><th scope="row">Dread-psalmist</th><td class="m">;</td><td>Tidewrights, caster</td><td class="m">18 / 19 / 25</td><td class="m">HP 34, dmg 3, arm 1, spd 90</td><td><span class="tag t-ab">Ability</span></td><td>A low chant from beneath the water. <b>Drowning dread:</b> frightens one adventurer (<code>status.feared</code>), cooldown 6, no damage. A fear control, not slow or snuff.</td></tr>
+            </tbody>
+          </table></div>
+          <p><b>Mini-boss: The Tidemarshal</b> <span class="tag t-boss">BOSS</span> (glyph <code>\</code>, brighter). A huge harpooner, no spell, hits very hard. Guard: 2 <code>harpooner</code>, 2 <code>dread_psalmist</code>, 1 <code>anvil_crab</code>. Lesson: silence the psalmists and the Tidemarshal loses the party's fleeing members as targets.</p>
+        </div>
+      </article>
+
+      <article class="stratum" aria-labelledby="d7-h">
+        <header><h3 id="d7-h">7. The Hollow Court: vast fortress, floors 19 to 25, Danger 19 to 25</h3><em>The order that sealed the Underfold and the dark it is sealed against.</em></header>
+        <div class="body">
+          <p><b>Families:</b> <b>Sworn</b> (living zealots in layered armor, held to a vow) and <b>Umbral</b> (shadow creatures that live where light has been taken). Edge spawns: <code>harpooner</code> from above. The relic lies on this stratum's last floor, which is the dungeon's bottom.</p>
+          <div class="scroll"><table>
+            <thead><tr><th scope="col">Monster</th><th scope="col">Glyph</th><th scope="col">Family and role</th><th scope="col">Danger</th><th scope="col">Sketch</th><th scope="col">Power</th><th scope="col">Codex hint</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Oathshield</th><td class="m">|</td><td>Sworn, brute</td><td class="m">19 / 20 / 27</td><td class="m">HP 66, dmg 8, arm 6, spd 75</td><td><span class="tag t-none">None: tanky</span></td><td>A tower shield on legs. It will hold the door until it is the only thing left standing.</td></tr>
+              <tr><th scope="row">Oathblade</th><td class="m">:</td><td>Sworn, brute</td><td class="m">20 / 22 / 28</td><td class="m">HP 50, dmg 12, arm 3, spd 95</td><td><span class="tag t-none">None: hits hard</span></td><td>A single two-handed stroke and a vow whispered with it.</td></tr>
+              <tr><th scope="row">Vow-keeper</th><td class="m">l</td><td>Sworn, support</td><td class="m">21 / 22 / 28</td><td class="m">HP 48, dmg 5, arm 2, spd 90</td><td><span class="tag t-ab">Ability</span></td><td>Keeps the order's liturgy. <b>Rite of absolution:</b> cleanses all debuffs from one ally, cooldown 5, MP. It answers a party built on controllers.</td></tr>
+              <tr><th scope="row">Dusk-stalker</th><td class="m">i</td><td>Umbral, skirmisher</td><td class="m">21 / 22 / 29</td><td class="m">HP 48, dmg 10, ev 5, spd 125</td><td><span class="tag t-none">None: fast</span></td><td>A shape cut from the lampless dark, fastest in the unlit corners.</td></tr>
+            </tbody>
+          </table></div>
+          <p><b>Mini-boss: The Unsworn Castellan</b> <span class="tag t-boss">BOSS</span> (glyph <code>|</code>, brighter). The order's last commander, tanky and hitting very hard, sworn to stand at the relic. No spell. Guard: 2 <code>oathshield</code>, 2 <code>vow_keeper</code>, 1 <code>oathblade</code>. Lesson: break the vow-keepers before any control effect is spent. As the last floor has no stairs down, ETH-231g checks where the mini-boss hook places it there (the Vigil-Keeper has the same question in the Old Delve).</p>
+        </div>
+      </article>
+    </div>
+    <p class="note" style="margin-top:8px">Glyphs: 23 new regular monsters need 23 distinct glyphs. Of the 52 letters, only 17 are unused in the code today (a e i j l o u v y z I N O Q R Y Z); the six remaining come from symbols that are not map glyphs (<code>^ ; : | / \</code>). The bosses reuse their family anchor's letter in a brighter hue, as Gran Hollowmoss already does. This pool is almost spent, so it is Question 5.</p>
+  </section>
+
+  <section id="long" aria-labelledby="long-h">
+    <h2 id="long-h">Long runs: what ETH-230 must measure and the knobs</h2>
+    <p class="sub">The relic is on the bottom floor, so a victory needs 21 to 25 floors down and the same back up. ETH-230 checks that runs can finish and adjusts caps; it does not tune difficulty (ETH-166 does, one capstone for both dungeons).</p>
+    <div class="scroll"><table>
+      <caption>Measured with <code>npm run sim</code> (a new <code>--dungeon</code> option) at party 1 and 4, on the untuned dungeon.</caption>
+      <thead><tr><th scope="col">What</th><th scope="col">Why it may break</th><th scope="col">Likely knob</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Turns per floor and per run</th><td>Exploration time grows with area. A 6,272-tile floor may exceed <code>FLOOR_TURN_CAP</code> (1,000), and the cap would then send the party on before the floor is cleared.</td><td><b>Area-scaled cap:</b> cap = 1,000 x floor area / 2,048, rounded to 100 (about 1,300 on floor 1 to about 3,100 on floor 25). Engine change, in ETH-230a, since <code>RunConfig.floorTurnCap</code> is one number per run today. The stance parameter <code>floorCapPercent</code> keeps working on top.</td></tr>
+        <tr><th scope="row">Whole-run turn limit, if any</th><td>About 4.8x the Old Delve's walking, plus the climb.</td><td>Check for any run-level turn cap and the auto-restart timer; raise it per dungeon.</td></tr>
+        <tr><th scope="row">Return trip and deep surge</th><td>The climb is 21 to 25 floors of known paths, but the surge (Danger window +2, countMul 1.1) can pile up, and the party is far from home when it starts.</td><td>Per-dungeon <code>surge</code> in the profile; ETH-230b reports wipe share on the climb against the 15 to 25% target.</td></tr>
+        <tr><th scope="row">Level growth past floor 10</th><td>Levels reset each run and XP per kill is tuned for 9 to 12 floors. At 20+ floors parties may out-level or under-level.</td><td>Report level by floor; knob is the XP curve or the XP-per-kill by Danger. Anything that changes difficulty is for ETH-166, so ETH-230 only reports it.</td></tr>
+        <tr><th scope="row">Currency per hour</th><td>Renown scales by depth; a 4.8x longer run with rewards that grow faster than time could make the Underfold too good, or too slow.</td><td>Report Renown, Trophies and gold per wall-clock hour next to the Old Delve's; reward scaling by depth is ETH-141's area.</td></tr>
+        <tr><th scope="row">Floor size effects</th><td>About 3x tiles per tick for FOV and goal maps, a map panel at 112 columns, stuck detection thresholds (N turns) tuned for 2,048 tiles.</td><td>Harness speed numbers, a map fit check, and a scaled stuck threshold if false stuck reports appear.</td></tr>
+        <tr><th scope="row">Time away (ETH-128)</th><td>An 8-hour cap may cover only one or two Underfold runs.</td><td>Decide a per-run time budget there; ETH-230 only records how long a headless run takes.</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section id="eth210" aria-labelledby="eth210-h">
+    <h2 id="eth210-h">ETH-210: Guild Hall Tier III and the checks</h2>
+    <p class="sub">What the two checks do today (<code>src/content/contracts.ts</code>), read from the code:</p>
+    <ul style="margin:0 0 12px; padding-left:20px; display:grid; gap:6px">
+      <li><code>checkBuildingQuests</code> rejects a building quest or tier quest that asks for a floor deeper than <b>the shallowest dungeon</b> (<code>Math.min</code> of every dungeon's <code>depth.min</code>). That minimum is the Old Delve's <b>9</b> today (ETH-210's text still says 6), and adding the Underfold (min 21) does not move it. A fixed floor quest above 9 would still fail.</li>
+      <li><code>checkQuestDepths</code> needs each building's quests (the building quest, then each tier quest in gate order) to ask for strictly deeper floors than the one before. Tier II, <i>The Long Muster</i>, asks for floor 6. A quest with no set floor is skipped.</li>
+      <li>Each tier quest must also be the <code>objectiveDone</code> milestone (<code>exited: true</code>) on its gate, and say <code>opens: { building, fromTier }</code>.</li>
+    </ul>
+    <div class="card key"><h3>Sketch: The Far Muster (Guild Hall, Tier III gate quest)</h3>
+      <p>A contract: reach floor 14 in the Underfold (the Catacombs' last floor) and walk back out. Floor 14 is safely inside every roll (depth min 21), and 14 is deeper than the Long Muster's 6, so the order check passes. The Tier III nodes follow section 4 (one numeric node sharing its row with a capability, a pick-one row).</p>
+      <p><b>How it passes:</b> add an optional <code>dungeon</code> field to a contract (the dungeon it is offered in, offered only once that dungeon is unlocked). The floor check then compares against <i>that</i> dungeon's <code>depth.min</code> (21) instead of the shallowest of all (9). The order check is unchanged and already passes (6, then 14). The milestone and <code>opens</code> checks are the same as for Tier II. Without the new field the quest fails with "asks for floor 14, but a dungeon can be as shallow as 9 floors", so the field is a required part of ETH-210, and it needs the Underfold unlock (first Old Delve victory) to exist first.</p>
+      <p class="note">Cheaper alternative: a Tier III quest asking for floor 8 or 9 in the Old Delve passes both checks today, but it leaves no room for a Tier IV, and it does not use the second dungeon. The optional ETH-210 criterion (treat a no-floor <code>recover</code> as the dungeon's <code>depth.max</code>) is a nice-to-have and still stands.</p>
+    </div>
+  </section>
+
+  <section id="plan" aria-labelledby="plan-h">
+    <h2 id="plan-h">Proposed item split and waves</h2>
+    <p class="sub">Proposed ids are labels (e.g. 230a); real ETH numbers are given when the items are created (the next free id is ETH-248). Each stratum is one item: its families and monsters, its mini-boss, its stratum def, and its floor-type size variant if one is needed. Floor types split one item per type. The four placeholder stratum items (ETH-137 to ETH-140) become the Cisterns, Warren, Kilns and Catacombs items.</p>
+    <div class="scroll"><table>
+      <caption>Items. Size guesses: S small, M medium, L large.</caption>
+      <thead><tr><th scope="col">Item</th><th scope="col">What</th><th scope="col">Depends on</th><th scope="col">Size</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">230a Skeleton</th><td>ETH-230 first half. <code>dungeon.underfold</code> with 7 placeholder strata on <code>floor.halls</code> using existing monsters (ecologies by existing families), unlock on the first Old Delve victory, dungeon picker entry, <code>StratumDef.encounters</code> override, area-scaled floor turn cap, <code>npm run sim -- --dungeon</code>, a first long-run report. Old Delve unchanged (T0).</td><td>ETH-229 (done)</td><td>M</td></tr>
+        <tr><th scope="row">232a Caves</th><td><code>gen.cave</code>, <code>floor.caves</code> and <code>floor.caves_vast</code>, pocket regions as rooms, smoke runs for no stuck runs.</td><td>ETH-006, 229 (done)</td><td>M</td></tr>
+        <tr><th scope="row">232b Flooded halls</th><td><code>terrain.deep_water</code> (state code 2, glyph, Codex, log), movement cost, goal-map cost, <code>gen.flood</code>, the swimmer tag, <code>floor.flooded</code> and <code>floor.flooded_vast</code>.</td><td>-</td><td>L</td></tr>
+        <tr><th scope="row">232c Fortress and wide halls</th><td><code>floor.fortress</code>, <code>floor.fortress_vast</code>, <code>floor.halls_wide</code> (data, maybe a room-cap raise).</td><td>-</td><td>S</td></tr>
+        <tr><th scope="row">231a Mycelial Warren</th><td>ETH-138. Stratum 1: ecology, Mulch-wallow, Threadlurker, Elder Brightcap.</td><td>230a, 232a</td><td>M</td></tr>
+        <tr><th scope="row">231b Drowned Cisterns</th><td>ETH-137. Stratum 2: Sluice-eel, Basin snapper, Sump Matron.</td><td>230a, 232b</td><td>M</td></tr>
+        <tr><th scope="row">231c Ash Kilns</th><td>ETH-139. Stratum 3: Kiln-stoker, Cinder-flue, Kilnmaster Orsolt.</td><td>230a, 232c</td><td>M</td></tr>
+        <tr><th scope="row">231d Salt Catacombs</th><td>ETH-140. Stratum 4: Saltbound and Sextons (4 monsters), <code>status.salted</code>, the Reliquarian, deep encounter profile.</td><td>230a, 232c</td><td>L</td></tr>
+        <tr><th scope="row">231e Petrified Grove</th><td>Stratum 5: Rootkin and Sapfeeders (4), Old Ironbole.</td><td>230a, 232a, 231d</td><td>L</td></tr>
+        <tr><th scope="row">231f Black Fathoms</th><td>Stratum 6: Fathomkin and Tidewrights (5), the Tidemarshal.</td><td>230a, 232b, 231e</td><td>L</td></tr>
+        <tr><th scope="row">231g Hollow Court</th><td>Stratum 7: Sworn and Umbral (4), the Unsworn Castellan, final-floor placement.</td><td>230a, 232c, 231f</td><td>L</td></tr>
+        <tr><th scope="row">230b Long-run close-out</th><td>ETH-230 second half: full measurements (see Long runs), cap fixes, T0 check of the Old Delve, smoke runs at party 1 and 4.</td><td>231g</td><td>M</td></tr>
+        <tr><th scope="row">ETH-210</th><td>Guild Hall Tier III with the <code>dungeon</code> contract field and <i>The Far Muster</i>.</td><td>230b</td><td>M</td></tr>
+        <tr><th scope="row">ETH-166</th><td>The M5.* capstone: balance the Old Delve and the Underfold together.</td><td>everything above</td><td>L</td></tr>
+      </tbody>
+    </table></div>
+    <div class="scroll"><table>
+      <caption>Waves: at most two Claude lanes each. Content items in waves 3 to 6 are data-heavy and could also go to Gemini lanes (Nate's call).</caption>
+      <thead><tr><th scope="col">Wave</th><th scope="col">Lane A</th><th scope="col">Lane B</th><th scope="col">Needs</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">1</th><td>230a Skeleton</td><td>232a Caves</td><td>-</td></tr>
+        <tr><th scope="row">2</th><td>232b Flooded halls</td><td>232c Fortress and wide halls</td><td>wave 1 merged</td></tr>
+        <tr><th scope="row">3</th><td>231a Mycelial Warren</td><td>231b Drowned Cisterns</td><td>230a, 232a to 232c</td></tr>
+        <tr><th scope="row">4</th><td>231c Ash Kilns</td><td>231d Salt Catacombs</td><td>wave 3 (reviews)</td></tr>
+        <tr><th scope="row">5</th><td>231e Petrified Grove</td><td>231f Black Fathoms</td><td>231d</td></tr>
+        <tr><th scope="row">6</th><td>231g Hollow Court</td><td>(free lane)</td><td>231f</td></tr>
+        <tr><th scope="row">7</th><td>230b Long-run close-out</td><td>ETH-210</td><td>231g; ETH-210 after 230b's field decision</td></tr>
+        <tr><th scope="row">8</th><td colspan="3">ETH-166 capstone (both dungeons).</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">230a runs a first long-run report on halls-only placeholders in wave 1, so cap and surge problems show up eight waves before the capstone. 230b repeats it on the finished dungeon.</p>
+  </section>
+
+  <section class="card key" id="ask" aria-labelledby="ask-h">
+    <h2 id="ask-h">For Nate (5 questions)</h2>
+    <div class="q"><b>1. How big should the floors get?</b><p>I propose 1.3x of the Old Delve's area in the first stratum up to 3.1x at the bottom (112x56), with a floor-turn cap that scales with area. Bigger floors mean about 4.8x the walking of an Old Delve run.</p><p class="rec"><b>Recommend:</b> go ahead with that range, and let ETH-230a's first report tell us whether to drop the bottom to about 2.5x (100x50).</p></div>
+    <div class="q"><b>2. What does deep water do?</b><p>I propose it slows movement (half speed) for everyone except swimmers, never blocks, never drowns or destroys items, and a dry path always exists.</p><p class="rec"><b>Recommend:</b> yes, slows only. Drowning or lost items would break "risk is a choice" and the readable-deaths rule. Items never spawn on water.</p></div>
+    <div class="q"><b>3. Which theme first?</b><p>Strata 1 to 3 are Warren (caves), Cisterns (flooded) and Kilns (fortress). The four placeholder themes sat at different depths in their old items (Danger 3, 4, 6 and 8).</p><p class="rec"><b>Recommend:</b> the order above. Caves first because they add no hazard; flooded next, since water gradually asks the AI something new; Kilns last because cramped rooms test group fights.</p></div>
+    <div class="q"><b>4. How should ETH-210's quest reach the Underfold?</b><p>Either a plain Tier III quest at floor 8 or 9 in any dungeon (passes the checks today), or a contract field <code>dungeon</code> so the quest can ask for floor 14 in the Underfold.</p><p class="rec"><b>Recommend:</b> the <code>dungeon</code> field and floor 14. It uses the second dungeon and keeps room for further tiers.</p></div>
+    <div class="q"><b>5. Glyphs are nearly spent.</b><p>23 new monsters use 17 free letters and six symbols. Another dungeon or stratum would have nothing left.</p><p class="rec"><b>Recommend:</b> accept symbols for the deep strata now (and bosses reusing their family letter in a brighter hue), and revisit when a third dungeon is planned. A pair of the same letter in clearly different hues is the later fallback.</p></div>
+  </section>
+</div>
+</body>
+</html>
