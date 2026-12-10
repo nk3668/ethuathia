@@ -2,7 +2,7 @@
 id: ETH-246
 title: Throw items from an adventurer's pack without possessing them
 type: feature
-status: ready
+status: in-progress
 priority: P3
 milestone: M5.1
 epic: combat-items
@@ -29,6 +29,7 @@ Nate (2026-12-09, ETH-244 spec) kept Throw out of ETH-244 as a follow-up. Use or
 - 2026-12-09: Created as ETH-244's follow-up for Throw, on Nate's answer in the ETH-244 spec.
 - 2026-12-10: Spec and questions written (phase 1, no code); waiting for Nate's answers. Status stays idea.
 - 2026-12-10: Nate answered Q1 (both), Q2 (fall back to nearest), Q3 (hold), Q4 (stash too); folded into the Spec, status ready. Build after ETH-245 merges.
+- 2026-12-10: Started (in-progress). The stash cannot hold flasks (`isHandable`), so Nate chose (b): pack-only now, the stash source deferred to ETH-247.
 
 ## Spec
 
@@ -75,7 +76,9 @@ A bad request is `commandRejected` and changes nothing. `throw` gets an optional
 - `gearOrdered` carries `item` only when the type is known (`itemFields`), the appearance name otherwise. The target is named only as the player sees it (`namesOf`), and only an enemy the thrower can see is ever chosen, so no hidden monster identity is exposed. The stored `target` id is sim state only, never in a snapshot.
 - Add the throw order to the non-spoiling sweep in `test/ui/logText.test.ts` and to the hidden-field indistinguishability check.
 
-### Party stash (ETH-245; Nate, Q4)
+### Party stash (ETH-245; Nate, Q4): DEFERRED to ETH-247
+Nate chose (b) on 2026-12-10: the stash cannot hold flasks (`isHandable` is gear and potions only), so this item ships pack-only, with no `source` or `from` field, and the item leaving the pack is the only "item gone" clear. The design below is kept for ETH-247 and is not built here.
+
 Throws may take a flask from the party stash. This item is built after ETH-245 merges and may use its stash code. The order gets a source, shaped like ETH-245's use-order source `{ stash, index }`: the throw `GearOrder` becomes `{ kind: 'throw'; source: 'pack' | 'stash'; fingerprint: string; index: number; target?: EntityId }` and the command gets `from?: 'stash'` (default pack; `index` is then the stash index). `takeGearOrder` looks the flask up by fingerprint in the adventurer's pack, or in `RunState.stash` for `stash`. The stash needs the town node that owns it (ETH-245); without it, `from: 'stash'` is refused ("the party has no stash"). On the turn the throw takes the flask straight from the stash in the same 100-energy action (no extra transfer turn, as `useFromStash` does for a quaff): the `throw` action gains a stash source, validated through `validateAction`, and the `thrown` event is unchanged. Stash reads use known information only, like pack reads. A stash that has lost the item (another adventurer took it, a wipe) drops the order with "the item is no longer in the stash".
 
 ### Save / STATE_VERSION
@@ -119,6 +122,6 @@ Answered by Nate, 2026-12-10 (the original recommendation was (a) for each of Q1
 1. **Nearest enemy, a map pick, or both?** Nate, 2026-12-10: (a) both: a "Throw at nearest" button and a map pick.
 2. **When a picked target is gone or out of sight by the turn:** Nate, 2026-12-10: (a) fall back to the nearest visible enemy and say so in the log and trace; drop only if none is left.
 3. **Ordering with no enemy in sight:** Nate, 2026-12-10: (b) hold the order and throw when an enemy comes into sight (specced under "The hold").
-4. **Throws from the party stash (ETH-245)?** Nate, 2026-12-10: (b) yes; the order takes a flask from the stash, built after ETH-245 merges, with a `{ stash, index }`-style source.
+4. **Throws from the party stash (ETH-245)?** Nate, 2026-12-10: (b) yes, but deferred to ETH-247 (the stash can't hold flasks yet); the order takes a flask from the stash, built after ETH-245 merges, with a `{ stash, index }`-style source.
 
 Minor, the spec picks a default so building can start: a held order has no expiry, so it can wait many floors; and it persists through possession (as the existing orders do) rather than clearing.
