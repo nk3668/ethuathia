@@ -5,7 +5,7 @@
  */
 import { ITEM_FIELD_RATION, START_ENCHANT_PIECES, START_KNOWN_CATEGORIES } from '../../content';
 import type { StartEnchantPiece, StartKnownCategory } from '../../content';
-import { HANDOVER_SWAP_CAP } from '../../sim';
+import { HANDOVER_SWAP_CAP, STASH_SHARE } from '../../sim';
 import type { RunConfig, StartStock } from '../../sim';
 import type { Profile } from '../profile';
 import { capacity, profileGrants } from '../upgrades';
@@ -13,7 +13,7 @@ import { capacity, profileGrants } from '../upgrades';
 /** The run config fields the owned upgrades' start perks and trade bonus set, with unset ones left out. */
 export function upgradeStartConfig(
   profile: Profile,
-): Pick<RunConfig, 'startKnown' | 'kitEnchant' | 'kitTier' | 'trinket' | 'stamps' | 'salvage' | 'handover' | 'startStock' | 'startCrate' | 'tradeBonus'> {
+): Pick<RunConfig, 'startKnown' | 'kitEnchant' | 'kitTier' | 'trinket' | 'stamps' | 'salvage' | 'handover' | 'stash' | 'startStock' | 'startCrate' | 'tradeBonus'> {
   const known = new Set<StartKnownCategory>();
   const enchant = new Set<StartEnchantPiece>();
   const tier = new Set<StartEnchantPiece>();
@@ -21,6 +21,7 @@ export function upgradeStartConfig(
   let stamps = false;
   let salvage = false;
   let handover = false;
+  let stash = false;
   const stock: StartStock[] = [];
   let crate = false;
   for (const { grant } of profileGrants(profile)) {
@@ -34,6 +35,7 @@ export function upgradeStartConfig(
     else if (perk.perk === 'stamps') stamps = true;
     else if (perk.perk === 'salvage') salvage = true;
     else if (perk.perk === 'handover') handover = true;
+    else if (perk.perk === 'stash') stash = true;
     else stock.push({ item: perk.item, qty: perk.qty, ...(perk.each === true ? { each: true as const } : {}) });
   }
   // Field Rations (ETH-187): a ranked node, so a capacity counts them and each adventurer is issued that many.
@@ -48,7 +50,9 @@ export function upgradeStartConfig(
     ...(trinket ? { trinket: true as const } : {}),
     ...(stamps ? { stamps: true as const } : {}),
     ...(salvage ? { salvage: true as const } : {}),
-    ...(handover ? { handover: HANDOVER_SWAP_CAP } : {}),
+    // Brigade Drill (ETH-245) adds to the swap cap, a rank at a time.
+    ...(handover ? { handover: capacity(profile, 'swapCap', HANDOVER_SWAP_CAP) } : {}),
+    ...(stash ? { stash: STASH_SHARE } : {}),
     ...(stock.length > 0 ? { startStock: mergeStock(stock) } : {}),
     ...(crate ? { startCrate: true as const } : {}),
     ...(bonus > 0 ? { tradeBonus: bonus } : {}),

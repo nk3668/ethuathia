@@ -178,6 +178,11 @@ export const RUN_DOMAIN_LOG_TEXT: LogTextRecord<RunDomainEvent> = {
         : `${things} ${e.items === 1 ? 'sells' : 'sell'} for ${formatNumber(e.trophies)} ${e.trophies === 1 ? 'Trophy' : 'Trophies'} (value ${formatNumber(e.value)}${tradeBonusNote(e.bonus)}).`;
     },
   },
+  // "The party stash (6 items) was sold at half price for 14 Trophies." (ETH-245)
+  stashSettled: {
+    category: 'system',
+    text: (e) => `The party stash (${formatNumber(e.items)} ${e.items === 1 ? 'item' : 'items'}) was sold at half price for ${formatNumber(e.trophies)} ${e.trophies === 1 ? 'Trophy' : 'Trophies'}.`,
+  },
   suppliesSettled: {
     category: 'system',
     text: (e) => {

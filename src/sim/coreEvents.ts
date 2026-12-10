@@ -72,6 +72,13 @@ export type CoreEvent =
   | { type: 'giveOrdered'; actor: EntityId; to: EntityId; order: 'now' | 'queue' | 'unqueue' | 'cancel'; item?: string; name?: string; qty?: number }
   /** A give order can't be carried out (or waits for the next stairs): `note` says why (ETH-216). */
   | { type: 'giveDropped'; actor: EntityId; note: string }
+  /**
+   * The player gave a stash order (ETH-245): `order` is what was ordered now (`deposit`, `withdraw`, `equip`), queued for the next stairs
+   * (`queueDeposit`, `queueWithdraw`) or taken back (`unqueue`). `item` is left out while its type is unknown; `name` is as `actor` sees it.
+   */
+  | { type: 'stashOrdered'; actor: EntityId; order: 'deposit' | 'withdraw' | 'equip' | 'queueDeposit' | 'queueWithdraw' | 'unqueue'; item?: string; name?: string; qty?: number; replaced?: true }
+  /** A stash order can't be carried out (or waits for the next stairs): `note` says why (ETH-245). */
+  | { type: 'stashOrderDropped'; actor: EntityId; note: string }
   /** A command was ignored. `command` is its `type`, or `"?"` if it had none. Nothing changed. */
   | { type: 'commandRejected'; command: string; reason: string };
 

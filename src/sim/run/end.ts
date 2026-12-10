@@ -16,7 +16,7 @@ import { rewardMultiplier } from '../stats/runModifiers';
 import { depthRevealed, dungeonDepth, floorNode, floorTypeOf } from '../floors/dungeon';
 import { announceStratum } from '../floors/stratumView';
 import { carriesCrate, enchantedKitIds, issuedKitSummary, stampedKitIds } from '../items/kit';
-import { itemSale, settleSupplies, tradeBonusOf } from '../items/sale';
+import { itemSale, settleSupplies, stashSale, tradeBonusOf } from '../items/sale';
 import { VICTORY_CHECKS } from '../registries';
 import type { EntityId, RunState } from '../state';
 import { TROPHIES } from './result';
@@ -229,6 +229,9 @@ function end(state: RunState, stepEvents: readonly SimEvent[], emit: Emit, outco
   if (sale.items > 0) {
     emit({ type: 'itemsSettled', items: sale.items, value: sale.value, trophies: sale.trophies, lost: outcome === 'wipe', ...(sale.bonus === undefined ? {} : { bonus: sale.bonus }) });
   }
+  // The party stash is sold at half price on a wipe (ETH-245); on a victory or a retreat it went out with the packs above.
+  const stash = stashSale(state, outcome);
+  if (stash !== null) emit({ type: 'stashSettled', items: stash.items, value: stash.value, trophies: stash.trophies });
   const supplies = settleSupplies(state, outcome);
   if (supplies !== null) {
     emit({
@@ -284,7 +287,7 @@ export function deathLine(name: string, killer: Killer | null, depth: number, te
  * `converted` currencies (ETH-083), the turns, the deepest floor and every tracker's extras (plus
  * `extras['run.end']`, the `RunEnd`, `extras['run.party']`, the party's `PartyMemberRecord`s, and
  * `extras['run.gold']`, the `GoldConversionRecord`, and `extras['run.items']`, the `ItemSaleRecord`,
- * ETH-171).`lost` is what a wipe takes (`wipeLoss`,
+ * ETH-171, and `extras['run.stash']`, the `StashSaleRecord`, only on a wipe that sold the party stash, ETH-245). `lost` is what a wipe takes (`wipeLoss`,
  * ETH-023), empty for a victory or a retreat. Throws if the run hasn't ended.
  */
 export function runResult(state: RunState): RunResult {
@@ -297,7 +300,8 @@ export function runResult(state: RunState): RunResult {
   const goldRecord: GoldConversionRecord = { gold, trophies, rate: GOLD_PER_TROPHY, ...(bonus > 0 ? { bonus } : {}) };
   const sale = itemSale(state, runEnd.outcome);
   const supplies = settleSupplies(state, runEnd.outcome);
-  const converted = trophies + sale.trophies;
+  const stash = stashSale(state, runEnd.outcome);
+  const converted = trophies + sale.trophies + (stash?.trophies ?? 0);
   return clonePlain({
     outcome: runEnd.outcome,
     atRisk,
@@ -311,6 +315,7 @@ export function runResult(state: RunState): RunResult {
       'run.party': partyRecords(state),
       'run.gold': goldRecord,
       'run.items': sale,
+      ...(stash === null ? {} : { 'run.stash': stash }),
       ...(supplies === null ? {} : { 'run.supplies': supplies }),
       ...omensExtra(state),
     },

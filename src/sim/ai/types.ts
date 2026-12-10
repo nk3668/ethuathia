@@ -177,6 +177,16 @@ export interface AiPart {
   give?: QueuedGive;
   /** Gives the player queued for the next stairs (ETH-216): run by the floor-change swap. */
   gives?: QueuedGive[];
+  /** Stash deposits and withdrawals the player queued for the next stairs (ETH-245): run by the stash pass after the swap. */
+  stashOrders?: QueuedStashOrder[];
+}
+
+/** A stash move queued for the next stairs (ETH-245): the exact item (`instanceFingerprint`, never in an event or snapshot), where it last sat and how many. */
+export interface QueuedStashOrder {
+  kind: 'deposit' | 'withdraw';
+  fingerprint: string;
+  index: number;
+  qty: number;
 }
 
 /**
@@ -186,8 +196,12 @@ export interface AiPart {
 export type GearOrder =
   | { kind: 'equip'; fingerprint: string; index: number; slot?: EquipSlot }
   | { kind: 'unequip'; slot: EquipSlot }
-  // Use one from the pack stack with this fingerprint (ETH-244).
-  | { kind: 'use'; fingerprint: string; index: number };
+  // Use one from the pack stack with this fingerprint (ETH-244), or from the party stash with `stash` (ETH-245).
+  | { kind: 'use'; fingerprint: string; index: number; stash?: true }
+  // The party stash (ETH-245): put a pack entry in, take a stash entry into the pack, or wear a stash piece. `index` is where it last sat.
+  | { kind: 'stash'; fingerprint: string; index: number; qty: number }
+  | { kind: 'unstash'; fingerprint: string; index: number; qty: number }
+  | { kind: 'equipStash'; fingerprint: string; index: number; slot?: EquipSlot };
 
 /** A fresh AI part with no rules and an empty memory. */
 export function newAiPart(rules: Rule[] = []): AiPart {

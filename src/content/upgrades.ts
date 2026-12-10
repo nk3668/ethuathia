@@ -142,6 +142,10 @@ export const CAPACITY_INFO = {
     name: 'Trade bonus (%)',
     about: 'Extra Trophies, in percent, from the gold and carried items the party brings out of the dungeon. Omens do not multiply it.',
   },
+  swapCap: {
+    name: 'Stairs swap cap',
+    about: 'How many more items each adventurer may take in the free swap when the party reaches a new floor, on top of the Bucket Brigade’s 2.',
+  },
   contractRewardBonus: {
     name: 'Contract reward bonus (%)',
     about: 'Extra pay on every contract completed, in percent, before any Omen multiplier.',

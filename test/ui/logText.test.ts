@@ -381,6 +381,9 @@ describe('non-spoiling unidentified item sweep (ETH-131)', () => {
       { type: 'dropped', turn: 3, actor: 1, item: defId, name: alias, identified: false, qty: 1, floor: 'd1', pos: { x: 1, y: 1 } },
       { type: 'itemGiven', turn: 3, actor: 1, to: 2, item: defId, name: alias, identified: false, qty: 1, how: 'swap', by: 'ai', why: 'instead of dropping it (carrying 15 of 14)', floor: 'd1', pos: { x: 1, y: 1 } },
       { type: 'itemGiven', turn: 3, actor: 1, to: 2, item: defId, name: alias, identified: false, qty: 1, how: 'hand', by: 'order', floor: 'd1', pos: { x: 1, y: 1 } },
+      { type: 'itemStashed', turn: 3, actor: 1, item: defId, name: alias, identified: false, qty: 1, used: 5, limit: 40, how: 'swap', by: 'ai', why: 'instead of dropping it (carrying 15 of 14)', floor: 'd1', pos: { x: 1, y: 1 } },
+      { type: 'itemTaken', turn: 3, actor: 1, item: defId, name: alias, identified: false, qty: 1, how: 'turn', by: 'order', use: 'quaff', floor: 'd1', pos: { x: 1, y: 1 } },
+      ...(['deposit', 'withdraw', 'equip', 'queueDeposit', 'queueWithdraw'] as const).map((order): SimEvent => ({ type: 'stashOrdered', turn: 5, actor: 1, order, name: alias })),
       {
         type: 'died',
         turn: 4,

@@ -97,6 +97,29 @@ export const CORE_LOG_TEXT: LogTextRecord<CoreEvent> = {
     },
   },
   giveDropped: { category: 'ai', text: (e, nameOf) => `${nameOf(e.actor)} doesn’t hand it over: ${e.note}.` },
+  stashOrdered: {
+    category: 'ai',
+    text: (e, nameOf) => {
+      // An item of unknown type is named by its appearance and never linked, so the Codex isn't spoiled (ETH-245).
+      const thing = e.item === undefined ? (e.name ?? 'the item') : mention(e.item, e.name);
+      const who = nameOf(e.actor);
+      switch (e.order) {
+        case 'deposit':
+          return [`You order ${who} to put `, thing, ' in the party stash on their next turn.'];
+        case 'withdraw':
+          return [`You order ${who} to take `, thing, ' from the party stash on their next turn.'];
+        case 'equip':
+          return [`You order ${who} to put on `, thing, ' from the party stash on their next turn.'];
+        case 'queueDeposit':
+          return [`You order ${who} to stash `, thing, ' at the next stairs.'];
+        case 'queueWithdraw':
+          return [`You order ${who} to take `, thing, ' from the stash at the next stairs.'];
+        case 'unqueue':
+          return e.item === undefined && e.name === undefined ? `You cancel ${who}’s queued stash move.` : [`You cancel ${who}’s queued stash move of `, thing, '.'];
+      }
+    },
+  },
+  stashOrderDropped: { category: 'ai', text: (e, nameOf) => `${nameOf(e.actor)} can’t do that with the stash: ${e.note}.` },
   commandRejected: { category: 'system', text: (e) => `Command "${e.command}" ignored (${e.reason})` },
 };
 

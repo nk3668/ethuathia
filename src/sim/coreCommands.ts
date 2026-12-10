@@ -5,6 +5,7 @@
 import type { ActionRequest } from './actions';
 import { GEAR_ORDER_COMMANDS } from './ai/gearOrder';
 import { GIVE_ORDER_COMMANDS } from './ai/giveOrder';
+import { STASH_ORDER_COMMANDS } from './ai/stashOrder';
 import type { GiveOrderCommand } from './ai/giveOrder';
 import type { OrderGearCommand } from './ai/gearOrder';
 import { POSSESSION_COMMANDS } from './ai/possession';
@@ -48,4 +49,5 @@ export const CORE_COMMANDS: CommandRecord<CoreCommand> = {
   ...TACTICS_COMMANDS,
   ...GEAR_ORDER_COMMANDS,
   ...GIVE_ORDER_COMMANDS,
+  ...STASH_ORDER_COMMANDS,
 };

@@ -241,17 +241,17 @@ export function queuedIndex(giver: Entity, give: Pick<QueuedGive, 'fingerprint' 
 /**
  * The floor-change swap. Call it after a party member arrives by the stairs: it does nothing unless the node is
  * owned and every living member is now on `floor`. Costs no turn and draws no random number (a queued give of
- * part of a mixed stack aside).
+ * part of a mixed stack aside). Returns how many items each adventurer took, which the stash pass (ETH-245) counts its withdrawals into.
  */
-export function runFloorSwap(state: RunState, floor: string, emit: Emit): void {
+export function runFloorSwap(state: RunState, floor: string, emit: Emit): Map<EntityId, number> {
+  const taken = new Map<EntityId, number>();
   const cap = handoverCap(state);
-  if (cap === null) return;
+  if (cap === null) return taken;
   const members = state.party.flatMap((id) => {
     const e = state.entities[id];
     return e?.actor !== undefined && e.actor.hp > 0 && e.adventurer !== undefined ? [e as ActorEntity] : [];
   });
-  if (members.length < 2 || members.some((m) => m.floor !== floor)) return;
-  const taken = new Map<EntityId, number>();
+  if (members.length < 2 || members.some((m) => m.floor !== floor)) return taken;
   const left = (m: Entity): number => cap - (taken.get(m.id) ?? 0);
   const take = (m: Entity, n: number): void => void taken.set(m.id, (taken.get(m.id) ?? 0) + n);
   const claimed = new Set<string>();
@@ -311,6 +311,7 @@ export function runFloorSwap(state: RunState, floor: string, emit: Emit): void {
       }
     }
   }
+  return taken;
 }
 
 /** The pending hand-over wording for the snapshot and the log: "the Shortbow to Bram". */

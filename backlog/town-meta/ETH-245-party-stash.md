@@ -2,7 +2,7 @@
 id: ETH-245
 title: Party stash, a deeper shared-inventory node
 type: feature
-status: in-progress
+status: done
 priority: P2
 milestone: M5.1
 epic: town-meta
@@ -19,10 +19,10 @@ A deeper town node after ETH-216's hand-over: one shared party stash with a pool
 Nate (2026-12-09, ETH-216 spec) chose hand-over first and a stash later ("A now, B later"). ETH-216 builds the floor-change swap and the adjacent hand-over; this item is shape B.
 
 ## Acceptance criteria
-- [ ] Spec: the stash model (pooled carry limit, who may take what, cap per floor if any), its building, tier and numeric pair (`CLAUDE.md` §4).
-- [ ] Locked, nothing changes; T0 with the node unowned matches main.
-- [ ] Secrecy for unidentified items, kit marks kept, log, Codex and tooltip text.
-- [ ] Fixed-seed sim tests on a hand-built map.
+- [x] Spec: the stash model (pooled carry limit, who may take what, cap per floor if any), its building, tier and numeric pair (`CLAUDE.md` §4).
+- [x] Locked, nothing changes; T0 with the node unowned matches main.
+- [x] Secrecy for unidentified items, kit marks kept, log, Codex and tooltip text.
+- [x] Fixed-seed sim tests on a hand-built map.
 
 ## Spec
 
@@ -93,3 +93,5 @@ All four answered by Nate, 2026-12-10.
 - 2026-12-09: Spec written (stash model, Smithy Tier II node paired with Brigade Drill, STATE_VERSION 56, test plan); four questions for Nate. Status stays `idea` (the backlog README has no `spec` status). Build waits for the answers.
 - 2026-12-10: Nate answered all four questions (both nodes buyable; stash 100% of pooled carry; any-time use; half-price sale on a wipe, an exception to CLAUDE.md section 3 to record there at build). Spec updated; status ready.
 - 2026-12-10: Build started (in-progress) on branch eth-245-party-stash, rebased onto m51-wave-1 at ddcbc65.
+- 2026-12-10: Built (PR to m51-wave-1). The stash lives in the items domain slice (ItemsState.stash), not a new RunState field, per the architecture's no-new-top-level-state rule. STATE_VERSION 57 (no-op migration). Nodes: Quartermaster's Cache (1800 Trophies) and Brigade Drill I-II (1500, x1.2, +1 swap item per rank), both Smithy tier row 7, requiring Bucket Brigade. CLAUDE.md section 3 updated with the wipe exception (stash sold at half price, no Omen multiplier, packs still lost). Added to docs/design/town-trees.html.
+- 2026-12-10: Checks: npm run check green (257 files, 3078 tests). T0 identity (npm run sim -- --seeds 20, node unowned) against base ddcbc65: identical turns, depth, explored, stuck and result for all 20 seeds; only the state hashes differ, as expected from the new baseline rule slots and STATE_VERSION. The headless tool cannot unlock a tier 7 node (gated by a quest), so the owned smoke is the generated-dungeon test in test/sim/stash.test.ts (3 seeds, node owned, invariants every 200 turns, save round trip).

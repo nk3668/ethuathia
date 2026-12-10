@@ -7,6 +7,7 @@ import { runKeyAction } from '../input/useKeymap';
 import { Button, Tooltip } from '../kit';
 import { useSimStore } from '../stores/simStore';
 import { GiveControls, QueuedGives } from './GiveControls';
+import { StashPackButtons, StashSection } from './StashControls';
 import styles from './PartyColumn.module.css';
 import { wasted } from './packHints';
 
@@ -254,6 +255,7 @@ export function Pack({ id, possessed }: { id: EntityId; possessed: boolean }) {
                   <PackAction label="Equip" {...equipAction(item.def, item.name, i, pack, twoHander, possessed ? undefined : { id, who, item, enemyNear })} />
                 )}
                 {pack.share !== undefined && item.handable === true && <GiveControls id={id} index={i} item={item} share={pack.share} possessed={possessed} />}
+                {pack.stash !== undefined && <StashPackButtons id={id} index={i} item={item} who={who} possessed={possessed} />}
                 {item.usable && (
                   <PackAction
                     label="Use"
@@ -278,6 +280,7 @@ export function Pack({ id, possessed }: { id: EntityId; possessed: boolean }) {
           })}
         </ul>
       )}
+      {pack.stash !== undefined && <StashSection id={id} stash={pack.stash} who={who} possessed={possessed} full={full} />}
     </section>
   );
 }
