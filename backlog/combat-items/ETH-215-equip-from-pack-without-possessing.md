@@ -2,7 +2,7 @@
 id: ETH-215
 title: Equip gear from an adventurer's pack without possessing them
 type: feature
-status: in-progress
+status: done
 priority: P2
 milestone: M5.1
 epic: combat-items
@@ -36,6 +36,7 @@ Today the pack on the selected party card (`src/ui/shell/PartyPack.tsx`) can be 
 - 2026-12-08: Moved to M5.1 (miscellaneous changes after M5), Nate in M5 planning.
 - 2026-12-09: In progress on branch `eth-215-equip-from-pack` (M5.1 wave `m51-wave-1`). Spec and questions written; waiting for Nate before building.
 - 2026-12-09: Nate answered the questions; built `orderGear`, the `chosen` mark with its Keep for the run checkbox, pack UI, log text and tests. `npm run check` and the T0 check pass. Waiting for review (no PR yet).
+- 2026-12-09: Done; PR into `m51-wave-1`.
 
 ## Spec
 
