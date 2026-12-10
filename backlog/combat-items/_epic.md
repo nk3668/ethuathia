@@ -52,3 +52,4 @@ More items are added when M1 becomes the current milestone.
 - [x] [ETH-211 Tradeoff gear: the AI weighs mail and plate, plate joins the loot, the Vanguard kit gets body armor](ETH-211-tradeoff-gear.md)
 - [x] [ETH-215 Equip gear from an adventurer's pack without possessing them](ETH-215-equip-from-pack-without-possessing.md)
 - [ ] [ETH-244 Use items from an adventurer's pack without possessing them](ETH-244-use-orders-without-possessing.md)
+- [ ] [ETH-246 Throw items from an adventurer's pack without possessing them](ETH-246-throw-orders-without-possessing.md)
