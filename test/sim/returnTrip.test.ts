@@ -32,6 +32,7 @@ import {
   UNREACHABLE,
   waitDecide,
 } from '../../src/sim';
+import { livingPartyCount, returnSurgeParty } from '../../src/sim';
 import type { ActionRequest, Command, Entity, EntityId, FloorId, Rect, RunConfig, RunState, SimEvent } from '../../src/sim';
 import { FLOORS_LOG_TEXT } from '../../src/ui/shell/logText/floors';
 import { describe as describeEvent } from '../../src/ui/shell/text';
@@ -557,5 +558,37 @@ describe('return-trip deep surge (ETH-136)', () => {
     expect(tailB).toEqual(tailA);
     expect(stateHash(copy)).toBe(stateHash(state));
     expect(ofType(tailA, 'stuck')).toEqual([]);
+  });
+});
+
+describe('party-scaled return-trip surge (ETH-153)', () => {
+  const FOUR = [HERO, MIRA, { ...MIRA, name: 'Bram' }, { ...MIRA, name: 'Ysolde' }];
+
+  it('returns 1 and 0 for a lone adventurer and grows by the steps for each extra one', () => {
+    expect(returnSurgeParty(1)).toEqual({ countMul: 1, templateBonus: 0 });
+    expect(returnSurgeParty(0)).toEqual({ countMul: 1, templateBonus: 0 });
+    const four = returnSurgeParty(4);
+    expect(four.countMul).toBeCloseTo(1.6);
+    expect(four.templateBonus).toBeCloseTo(0.09);
+    expect(returnSurgeParty(4, 0, 0)).toEqual({ countMul: 1, templateBonus: 0 });
+  });
+
+  it('counts only party members with hp above 0', () => {
+    const state = createRun({ party: FOUR, contracts: [RELIC] }, 3);
+    expect(livingPartyCount(state)).toBe(4);
+    const last = state.entities[state.party[3] as EntityId];
+    if (last?.actor === undefined) throw new Error('expected an actor');
+    last.actor.hp = 0;
+    expect(livingPartyCount(state)).toBe(3);
+  });
+
+  it('a party of 4 meets a larger surge than a lone adventurer on the same seeds', () => {
+    let solo = 0;
+    let four = 0;
+    for (let seed = 1; seed <= 8; seed++) {
+      solo += ascendAfterRelic({ party: [HERO], depth: 6 }, seed).surgedMonsters.length;
+      four += ascendAfterRelic({ party: FOUR, depth: 6 }, seed).surgedMonsters.length;
+    }
+    expect(four).toBeGreaterThan(solo);
   });
 });
