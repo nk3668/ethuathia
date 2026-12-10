@@ -8,6 +8,7 @@ import { Button, Tooltip } from '../kit';
 import { useSimStore } from '../stores/simStore';
 import { GiveControls, QueuedGives } from './GiveControls';
 import styles from './PartyColumn.module.css';
+import { wasted } from './packHints';
 
 /** True if the item def `def` can be worn (ETH-043). */
 function wearable(def: string): boolean {
@@ -146,6 +147,10 @@ export function Pack({ id, possessed }: { id: EntityId; possessed: boolean }) {
     const pack = items?.members[id];
     return pack === undefined ? '' : JSON.stringify({ gold: items?.gold ?? 0, ...pack });
   });
+  const full = useSimStore((s) => {
+    const m = s.snapshot?.party.find((p) => p.id === id);
+    return m !== undefined && m.hp >= m.maxHp;
+  });
   const rangeBonus = useSimStore((s) => s.snapshot?.domains.stats.members[id]?.stats.range?.value ?? 0);
   if (key === '') return null;
   const pack = JSON.parse(key) as InventoryView & { gold: number };
@@ -249,12 +254,16 @@ export function Pack({ id, possessed }: { id: EntityId; possessed: boolean }) {
                   <PackAction label="Equip" {...equipAction(item.def, item.name, i, pack, twoHander, possessed ? undefined : { id, who, item, enemyNear })} />
                 )}
                 {pack.share !== undefined && item.handable === true && <GiveControls id={id} index={i} item={item} share={pack.share} possessed={possessed} />}
-                {possessed && item.usable && (
+                {item.usable && (
                   <PackAction
                     label="Use"
                     disabledReason={item.unusableReason}
-                    hint={`Use one ${item.name}. Spends the turn.`}
-                    onClick={() => act({ id: 'use', index: i })}
+                    hint={
+                      possessed
+                        ? `Use one ${item.name}. Spends the turn.`
+                        : `Order ${who} to use one ${item.name} on their next turn. Spends their turn.${orderNotes({ ...item, pickNote: undefined, training: undefined }, enemyNear)}${wasted(item, who, full)}`
+                    }
+                    onClick={() => (possessed ? act({ id: 'use', index: i }) : orderGear(id, { order: 'use', index: i }))}
                   />
                 )}
                 {possessed && item.throwable === true && (

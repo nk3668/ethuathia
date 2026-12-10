@@ -287,7 +287,8 @@ function orderField(state: RunState, member: Entity): { order?: string } {
     const worn = equippedIn(member, order.slot);
     return { order: worn === null ? 'take off' : `take off the ${itemName(state, worn, member)}` };
   }
-  const entry = inventoryOf(member).find((i) => instanceFingerprint(i) === order.fingerprint);
+  const entry = inventoryOf(member).find((i) => instanceFingerprint(i, order.kind !== 'use') === order.fingerprint);
+  if (order.kind === 'use') return { order: entry === undefined ? 'use an item' : `use the ${itemName(state, entry, member)}` };
   return { order: entry === undefined ? 'put on gear' : `put on the ${itemName(state, entry, member)}` };
 }
 

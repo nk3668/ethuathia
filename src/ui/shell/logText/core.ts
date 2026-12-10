@@ -63,6 +63,8 @@ export const CORE_LOG_TEXT: LogTextRecord<CoreEvent> = {
           return [`You order ${who} to put on `, thing, e.replaced === true ? ' (instead of the earlier order).' : ' on their next turn.'];
         case 'unequip':
           return [`You order ${who} to take off `, thing, e.replaced === true ? ' (instead of the earlier order).' : ' on their next turn.'];
+        case 'use':
+          return [`You order ${who} to use `, thing, e.replaced === true ? ' (instead of the earlier order).' : ' on their next turn.'];
         case 'cancel':
           return `You cancel the order for ${who}.`;
         case 'keep':

@@ -65,7 +65,7 @@ export type CoreEvent =
    * The player gave a gear order (ETH-215): `order` is what was ordered ('equip', 'unequip', 'cancel') or what changed
    * on an item's mark ('keep', 'free', 'release'). `item` is left out while its type is unknown; `name` is as `actor` sees it.
    */
-  | { type: 'gearOrdered'; actor: EntityId; order: 'equip' | 'unequip' | 'cancel' | 'keep' | 'free' | 'release'; item?: string; name?: string; replaced?: true }
+  | { type: 'gearOrdered'; actor: EntityId; order: 'equip' | 'unequip' | 'use' | 'cancel' | 'keep' | 'free' | 'release'; item?: string; name?: string; replaced?: true }
   /** A gear order no longer held on the adventurer's turn and was dropped without spending it (ETH-215). */
   | { type: 'gearOrderDropped'; actor: EntityId; note: string }
   /** The player ordered `actor` to hand something to `to` now (`now`), at the next stairs (`queue`), or took a queued give back (`unqueue`) (ETH-216). `item` is absent while its type is unknown. */

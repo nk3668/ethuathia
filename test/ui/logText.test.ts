@@ -393,6 +393,8 @@ describe('non-spoiling unidentified item sweep (ETH-131)', () => {
         pos: { x: 2, y: 1 },
         drops: [{ item: defId, qty: 1, name: alias, identified: false }],
       },
+      // The player's orders name an item of unknown type by its appearance and carry no def id (ETH-215, ETH-244).
+      ...(['equip', 'unequip', 'use', 'keep', 'free', 'release'] as const).map((order): SimEvent => ({ type: 'gearOrdered', turn: 5, actor: 1, order, name: alias })),
     ];
 
     for (const event of events) {

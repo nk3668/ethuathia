@@ -72,6 +72,8 @@ export function deserialize(text: string): RunState {
   if (loose.version === 53) loose.version = 54;
   // 54 -> 55 (ETH-216): `RunConfig.handover`, `AiPart.give` and `AiPart.gives` are optional and absent unless the node is owned and the player gave an order: nothing to rewrite.
   if (loose.version === 54) loose.version = 55;
+  // 55 -> 56 (ETH-244): `AiPart.order` gained a `use` kind, only present after a use order: nothing to rewrite.
+  if (loose.version === 55) loose.version = 56;
   const { version, rng } = state as Partial<RunState>;
   if (version !== STATE_VERSION) {
     throw new Error(`Run state version ${String(version)} is not the current version ${STATE_VERSION}`);
