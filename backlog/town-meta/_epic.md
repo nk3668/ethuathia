@@ -57,3 +57,4 @@ More items are added when M2 becomes the current milestone.
 - [x] [ETH-207 Guild Hall: Field Instructors, and the Training Grounds placement for ETH-088](ETH-207-guild-hall-tier-three.md)
 - [ ] [ETH-210 Guild Hall Tier III and harder tier quests, once a deeper dungeon exists](ETH-210-guild-hall-tier-three-deeper-dungeon.md)
 - [ ] [ETH-216 Town unlock for a shared party inventory](ETH-216-shared-inventory-unlock.md)
+- [ ] [ETH-245 Party stash, a deeper shared-inventory node](ETH-245-party-stash.md)
