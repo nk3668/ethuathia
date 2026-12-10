@@ -52,6 +52,29 @@ export const CORE_LOG_TEXT: LogTextRecord<CoreEvent> = {
       return e.actor === null ? `You set the party’s ${what} to ${names}.` : `You set ${nameOf(e.actor)}’s ${what} to ${names}.`;
     },
   },
+  gearOrdered: {
+    category: 'ai',
+    text: (e, nameOf) => {
+      // An item of unknown type is named by its appearance and never linked, so the Codex isn't spoiled (ETH-215).
+      const thing = e.item === undefined ? (e.name ?? 'the item') : mention(e.item, e.name);
+      const who = nameOf(e.actor);
+      switch (e.order) {
+        case 'equip':
+          return [`You order ${who} to put on `, thing, e.replaced === true ? ' (instead of the earlier order).' : ' on their next turn.'];
+        case 'unequip':
+          return [`You order ${who} to take off `, thing, e.replaced === true ? ' (instead of the earlier order).' : ' on their next turn.'];
+        case 'cancel':
+          return `You cancel the order for ${who}.`;
+        case 'keep':
+          return [`The AI will keep ${who}’s choice of `, thing, ' for the run.'];
+        case 'free':
+          return [`The AI may change ${who}’s choice of `, thing, ' once something strictly better turns up.'];
+        case 'release':
+          return [`You let the AI decide about ${who}’s `, thing, '.'];
+      }
+    },
+  },
+  gearOrderDropped: { category: 'ai', text: (e, nameOf) => `${nameOf(e.actor)} drops your gear order: ${e.note}.` },
   commandRejected: { category: 'system', text: (e) => `Command "${e.command}" ignored (${e.reason})` },
 };
 

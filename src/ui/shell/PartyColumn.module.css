@@ -309,3 +309,12 @@
   gap: 2px;
   flex-shrink: 0;
 }
+
+/* "Keep for the run" on a gear order the player gave (ETH-215). */
+.packKeep {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: var(--font-size-label);
+  white-space: nowrap;
+}

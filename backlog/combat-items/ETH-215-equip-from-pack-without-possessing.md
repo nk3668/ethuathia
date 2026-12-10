@@ -35,6 +35,7 @@ Today the pack on the selected party card (`src/ui/shell/PartyPack.tsx`) can be 
 - 2026-12-04: Created on Nate's request.
 - 2026-12-08: Moved to M5.1 (miscellaneous changes after M5), Nate in M5 planning.
 - 2026-12-09: In progress on branch `eth-215-equip-from-pack` (M5.1 wave `m51-wave-1`). Spec and questions written; waiting for Nate before building.
+- 2026-12-09: Nate answered the questions; built `orderGear`, the `chosen` mark with its Keep for the run checkbox, pack UI, log text and tests. `npm run check` and the T0 check pass. Waiting for review (no PR yet).
 
 ## Spec
 
@@ -110,3 +111,22 @@ Fixed seed, hand-built map, party of two:
 2. **Use (potions and scrolls): in this item or a follow-up?** (a) Follow-up: equip and take off only. (b) Add a Use order now. **Recommend (a)**: Use is tactical, overlaps Habits (*Quick to quaff*), and has no "AI keeps the choice" question; the command is built so Use can be added later without change.
 3. **Does an order wait until the adventurer is out of a fight?** (a) No, it runs on the next turn. (b) Yes, wait until no enemy is in sight. (c) Run at once, but the tooltip warns "an enemy is in sight: this spends a turn in a fight". **Recommend (a) with the warning from (c)**: a held-back order is invisible mid-fight, and the Range-pick no-swap rule exists to stop the AI wasting turns, which does not apply to a deliberate player order.
 4. **Is "Let the AI decide" (releasing a pin) part of this item?** (a) Yes, a button on pinned items. (b) No: a pin ends only when the player orders something else. **Recommend (a)**: otherwise a player who pinned a take-off has no way back except re-equipping, and the AI could keep an item out of use forever.
+
+## Decisions and as built (Nate, 2026-12-09)
+
+Nate's answers: Q1 the player decides with a checkbox, Q2 Use is a follow-up item, Q3 the order runs on the next turn with a tooltip warning when an enemy is in sight, Q4 yes to "Let the AI decide". Where the build differs from the Spec above:
+
+- **The mark is `ItemInstance.chosen?: 'keep' | 'free'`** (`prop.chosen`, never stacks; the canonical guard rejects `false`, `true`, `''` and `'worn'`). Whether it is a worn pin or a stowed item follows from where the item is, so there is no separate worn and stowed value.
+  - **`keep` (checkbox on, the default for every order):** the AI never replaces a worn pick, and never puts a stowed item back on, for the rest of the run.
+  - **`free` (checkbox off):** the AI may change the choice once something strictly better turns up (`gearBeats`; a tradeoff, a weighed swap or the Range pick's weapon swap does not count). It then clears the mark on both items. A stowed `free` item is judged like any other pack item, and the mark clears when the AI puts it on.
+  - The mark clears on "Let the AI decide" (`orderGear` with `order: 'release'`), on a drop, and whenever the AI or a possessed player changes the slot.
+- **Commands:** `orderGear` takes `equip`, `unequip`, `cancel`, `keep` (with `keep: false` for the checkbox off) and `release`. `keep` and `release` change a mark for free (no turn) and are allowed while possessed. The order itself lives on `AiPart.order`, read by `ruleDecide` before any rule (`takeGearOrder`), and the `equip` / `unequip` requests carry an `order: true` flag so the action pins what it puts on and marks what it replaced.
+- **Enemy in sight (Q3):** the UI warns in the tooltip when a living, awake non-party actor is visible on the shown floor. The sim never waits.
+- **Snapshot:** `ItemView.chosen`, `WornView.chosen`, `ItemView.pickNote` (the ETH-208 Range-pick note) and `InventoryView.order` (the pending order in words). The ETH-035 training line is the existing `training` field.
+- **Tooltip and Codex text:** there is no Codex entry kind for a mechanic, so the text lives where items are explained: `itemStateNote` adds a "Your pick" line for each state of the checkbox (`CHOSEN_NOTES`), the pack buttons and checkbox carry their own tooltips, and the log words each event (`gearOrdered`, `gearOrderDropped` in `src/ui/shell/logText/core.ts`). A mechanic page for gear orders can be added if a Codex help kind arrives.
+- **STATE_VERSION 53 -> 54**, with an inline no-op step in `serialize.ts` (the new fields are optional). ETH-216 takes 55.
+- **Not built:** Use and Throw stay possessed-only (a follow-up item for Nate to file). Refusals at order time arrive as the standard `commandRejected` log line ("Command orderGear ignored (reason)"); the pack's disabled Equip tooltip gives the same reason in the UI.
+
+### Checks
+- `npm run check`: typecheck, lint and 253 test files (3007 tests) pass, including the new `test/sim/gearOrder.test.ts` (19 tests) and `test/ui/gearOrderPack.test.tsx`.
+- T0 (`npm run sim -- --seeds 20`) against base c3bb559: every column (turns, floors, explored, deaths, outcomes) is identical for all 20 seeds. Only the state hash column differs, because it includes `STATE_VERSION`; with the version put back to 53 for the run, the whole output is identical.

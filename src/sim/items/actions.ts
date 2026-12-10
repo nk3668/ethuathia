@@ -16,6 +16,7 @@ import { consumablePotency, isCursed, itemEnchantmentIds } from './enchant';
 import { equippedIn, slotFor } from './equipment';
 import { isInstanceTypeKnown } from './identify';
 import { itemDef } from './instance';
+import type { ItemInstance } from './instance';
 import { itemName, nameField } from './name';
 import { actorHasRaceTrait, isHealingPotion, knownUseBlockedReason } from './restrictions';
 import { canSalvage } from './salvage';
@@ -50,12 +51,16 @@ export interface EquipRequest {
   id: 'equip';
   index: number;
   slot?: EquipSlot;
+  /** Set by a player's gear order (ETH-215): the gear put on is pinned (`chosen`), what it replaced stays in the pack. */
+  order?: true;
 }
 
 /** Take off what is worn in `slot` and put it in the pack (ETH-043). */
 export interface UnequipRequest {
   id: 'unequip';
   slot: EquipSlot;
+  /** Set by a player's gear order (ETH-215): the item taken off is marked `chosen`, so the AI doesn't put it back. */
+  order?: true;
 }
 
 /** Break the pack entry at `index` down into scrap (Field Salvage Kit, ETH-188): plain identified gear only. */
@@ -65,6 +70,12 @@ export interface SalvageRequest {
 }
 
 export type ItemsRequest = PickupRequest | DropRequest | SalvageRequest | UseRequest | EquipRequest | UnequipRequest;
+
+/** A player's gear order marks the item (`keep`); anything else the AI does with it clears the mark (ETH-215). */
+function setChoice(item: ItemInstance, ordered: boolean): void {
+  if (ordered) item.chosen = 'keep';
+  else Reflect.deleteProperty(item, 'chosen');
+}
 
 const isIndex = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
 const isCount = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= 1;
@@ -146,6 +157,7 @@ export const ITEMS_ACTIONS: ActionRecord<ItemsRequest> = {
       const entry = inventoryOf(actor)[index];
       if (entry === undefined) return;
       const taken = takeFromInventory(actor, index, qty ?? entry.qty, state);
+      Reflect.deleteProperty(taken, 'chosen');
       const pos = { x: actor.pos.x, y: actor.pos.y };
       const typeKnown = isInstanceTypeKnown(state, taken);
       placeItem(state, actor.floor, pos, taken);
@@ -231,8 +243,9 @@ export const ITEMS_ACTIONS: ActionRecord<ItemsRequest> = {
     cost: 100,
     parse: (raw) => {
       if (!isIndex(raw.index)) return 'The pack index must be a whole number from 0';
-      if (raw.slot === undefined) return { id: 'equip', index: raw.index };
-      return isEquipSlot(raw.slot) ? { id: 'equip', index: raw.index, slot: raw.slot } : `The slot must be one of ${EQUIP_SLOTS.join(', ')}`;
+      const order = raw.order === true ? { order: true as const } : {};
+      if (raw.slot === undefined) return { id: 'equip', index: raw.index, ...order };
+      return isEquipSlot(raw.slot) ? { id: 'equip', index: raw.index, slot: raw.slot, ...order } : `The slot must be one of ${EQUIP_SLOTS.join(', ')}`;
     },
     validate: ({ state, actor }, { index, slot }) => {
       const entry = inventoryOf(actor)[index];
@@ -257,7 +270,7 @@ export const ITEMS_ACTIONS: ActionRecord<ItemsRequest> = {
       }
       return null;
     },
-    execute: ({ state, actor, emit }, { index, slot: asked }) => {
+    execute: ({ state, actor, emit }, { index, slot: asked, order }) => {
       const entry = inventoryOf(actor)[index];
       const slot = entry === undefined ? null : (asked ?? slotFor(actor, entry));
       if (entry === undefined || slot === null) return;
@@ -268,11 +281,17 @@ export const ITEMS_ACTIONS: ActionRecord<ItemsRequest> = {
       const off = slot === 'mainHand' && isTwoHanded(itemDef(item)) ? equipped.offHand : undefined;
       if (off !== undefined) {
         Reflect.deleteProperty(equipped, 'offHand');
+        setChoice(off, order === true);
         addToInventory(actor, off);
         emit({ type: 'unequipped', actor: actor.id, item: off.def, ...nameField(state, off, actor), slot: 'offHand', floor: actor.floor, pos: { x: actor.pos.x, y: actor.pos.y } });
       }
       equipped[slot] = item;
-      if (old !== undefined) addToInventory(actor, old);
+      // A gear order pins what is put on and keeps what it replaced out of the AI's hands; the AI's own change clears both (ETH-215).
+      setChoice(item, order === true);
+      if (old !== undefined) {
+        setChoice(old, order === true);
+        addToInventory(actor, old);
+      }
       // Putting on gear identifies its properties and reveals any curse immediately (ETH-044).
       identifyItemFor(state, actor, item, 'equip', emit);
       clampVitals(state, actor);
@@ -301,18 +320,19 @@ export const ITEMS_ACTIONS: ActionRecord<ItemsRequest> = {
     description: 'Take off a worn weapon or piece of armor and put it in your pack. Its stats stop counting.',
     tags: [],
     cost: 100,
-    parse: (raw) => (isEquipSlot(raw.slot) ? { id: 'unequip', slot: raw.slot } : `The slot must be one of ${EQUIP_SLOTS.join(', ')}`),
+    parse: (raw) => (isEquipSlot(raw.slot) ? { id: 'unequip', slot: raw.slot, ...(raw.order === true ? { order: true as const } : {}) } : `The slot must be one of ${EQUIP_SLOTS.join(', ')}`),
     validate: ({ state, actor }, { slot }) => {
       const worn = equippedIn(actor, slot);
       if (worn === null) return 'Nothing is worn there';
       if (isCursed(worn)) return `${itemName(state, worn, actor)} is cursed and cannot be removed`;
       return null;
     },
-    execute: ({ state, actor, emit }, { slot }) => {
+    execute: ({ state, actor, emit }, { slot, order }) => {
       const equipped = actor.inventory?.equipped;
       const item = equipped?.[slot];
       if (equipped === undefined || item === undefined) return;
       Reflect.deleteProperty(equipped, slot);
+      setChoice(item, order === true);
       if (Object.keys(equipped).length === 0) Reflect.deleteProperty(ensureInventory(actor), 'equipped');
       addToInventory(actor, item);
       clampVitals(state, actor);

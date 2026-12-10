@@ -70,6 +70,11 @@ export interface ItemInstance {
    * sold for Trophies. Only ever `true`. Never stacks.
    */
   kit?: true;
+  /**
+   * The player's gear order for this item (ETH-215, `prop.chosen`): worn, the AI doesn't replace it; in the pack, the AI
+   * doesn't put it on. `keep`: never; `free`: only when something strictly better turns up. Never stacks.
+   */
+  chosen?: 'keep' | 'free';
   /** Heirloom history and flavor (ETH-118 `prop.origin`; ETH-069, ETH-109). Never stacks. */
   origin?: ItemOrigin;
 }

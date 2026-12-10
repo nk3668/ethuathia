@@ -268,6 +268,17 @@ function rangePickName(entity: Entity): string {
   return id !== undefined && TACTICS.has(id) ? TACTICS.get(id).name : 'no range pick';
 }
 
+/**
+ * For the pack's Equip tooltip (ETH-215, ETH-208): how `item` sits with `entity`'s Range pick, or `undefined` when it
+ * agrees or there is no pick. Says the AI keeps what the player chose.
+ */
+export function weaponPickNote(entity: Entity, item: ItemInstance): string | undefined {
+  const kind = weaponKindOf(item);
+  const pref = preferredWeaponKind(entity);
+  if (kind === null || pref === null || kind === pref) return undefined;
+  return `Its Range pick is ${rangePickName(entity)}, which favors ${pref} weapons; the ${kind} weapon you order on is kept regardless.`;
+}
+
 /** True if `item` could be put in the main hand now: not known-cursed, and a two-hander only with the off hand empty. */
 function wieldable(state: RunState, entity: Entity, item: ItemInstance): boolean {
   return !isKnownCursed(state, item) && !(isTwoHanded(itemDef(item)) && equippedIn(entity, 'offHand') !== null);
@@ -392,10 +403,14 @@ function passesIdentifyGate(state: RunState, entity: Entity, item: ItemInstance)
  */
 export function evaluateUpgrade(state: RunState, entity: Entity, item: ItemInstance): UpgradeVerdict {
   if (isKnownCursed(state, item)) return { slot: null };
+  // The player took this off (or put it back in the pack) on purpose and said to keep it so (ETH-215).
+  if (item.chosen === 'keep') return { slot: null };
   const def = itemDef(item);
   const beats = (a: ItemInstance | null, b: ItemInstance | null) => gearBeats(state, entity, a, b, true);
   const all = gearSlots(def);
-  const slots = all.filter((s) => !isCursed(equippedIn(entity, s)));
+  // A worn item the player ordered on and said to keep is never replaced (ETH-215); a `free` one only by something strictly better (below).
+  if (all.every((s) => equippedIn(entity, s)?.chosen === 'keep')) return { slot: null };
+  const slots = all.filter((s) => !isCursed(equippedIn(entity, s)) && equippedIn(entity, s)?.chosen !== 'keep');
   // The weapon choice comes first, so a cursed weapon says nothing about a bow that was never an option (ETH-208).
   const choice = weaponChoice(state, entity, item);
   if (choice === 'no') {
@@ -427,6 +442,9 @@ export function evaluateUpgrade(state: RunState, entity: Entity, item: ItemInsta
     const beaten = slots.filter((s) => beats(item, equippedIn(entity, s)));
     slot = beaten.find((s) => beaten.some((o) => o !== s && beats(equippedIn(entity, o), equippedIn(entity, s)))) ?? beaten[0] ?? null;
   }
+  // A free pin gives way only to gear that is strictly better, never to a tradeoff or the Range pick's swap (ETH-215).
+  const freed = slot === null ? null : equippedIn(entity, slot);
+  if (slot !== null && freed?.chosen === 'free' && (choice === 'swap' || !beats(item, freed))) return { slot: null };
   const swap = choice === 'swap' ? { swap: rangePickName(entity) } : {};
   const trained = itemTraining(entity, item);
   const untrained = trained !== null && trained.level < 0;

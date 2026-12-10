@@ -35,7 +35,7 @@ import type { ItemsRequest } from './actions';
 import { CURSED_GEAR_TRACKER, lockedReason } from './cursedGear';
 import { ITEMS_EFFECT_HANDLERS } from './effects';
 import { isCursed, itemStateNote } from './enchant';
-import { heldUpgradeNotes, SOURCE_EQUIPPED, wornItems } from './equipment';
+import { equippedIn, heldUpgradeNotes, SOURCE_EQUIPPED, weaponPickNote, wornItems } from './equipment';
 import {
   appearanceName,
   IDENTIFIED_TRACKER,
@@ -139,6 +139,10 @@ export interface ItemView {
   typeUnknown?: true;
   /** Tooltip note explaining this item's enchantment, blessing/curse or unidentified state (ETH-044). */
   stateNote?: string;
+  /** The player's gear order for this pack item (ETH-215): kept out of the AI's hands (`keep`) or only until something strictly better turns up (`free`). */
+  chosen?: 'keep' | 'free';
+  /** How this weapon sits with the member's Range pick, for the Equip tooltip (ETH-208, ETH-215); absent when it agrees. */
+  pickNote?: string;
 }
 
 /** One worn item, for the UI (ETH-043). */
@@ -159,6 +163,8 @@ export interface WornView {
   locked?: string;
   /** Tooltip note explaining this item's enchantment or blessing/curse state (ETH-044). */
   stateNote?: string;
+  /** The player's gear order for this worn item (ETH-215): the AI doesn't replace it (`keep`) or only with something strictly better (`free`). */
+  chosen?: 'keep' | 'free';
 }
 
 /** A party member's pack and worn gear, for the UI. */
@@ -169,6 +175,8 @@ export interface InventoryView {
   /** Weight in the pack (worn gear doesn't count) and the `carry` stat. */
   weight: number;
   carry: number;
+  /** The pending gear order in words, e.g. "put on the Riveted mail" (ETH-215); absent when there is none. */
+  order?: string;
 }
 
 /** An item on the shown floor as the party knows it. */
@@ -255,6 +263,24 @@ function trainingField(member: Entity, item: ItemInstance): { training?: string 
   return text === null ? {} : { training: text };
 }
 
+/** `{ pickNote }` for a pack weapon that goes against the member's Range pick (ETH-215). */
+function pickNoteField(member: Entity, item: ItemInstance): { pickNote?: string } {
+  const note = weaponPickNote(member, item);
+  return note === undefined ? {} : { pickNote: note };
+}
+
+/** `{ order }`: the member's pending gear order in words (ETH-215). */
+function orderField(state: RunState, member: Entity): { order?: string } {
+  const order = member.ai?.order;
+  if (order === undefined) return {};
+  if (order.kind === 'unequip') {
+    const worn = equippedIn(member, order.slot);
+    return { order: worn === null ? 'take off' : `take off the ${itemName(state, worn, member)}` };
+  }
+  const entry = inventoryOf(member).find((i) => i.def === order.def);
+  return { order: entry === undefined ? 'put on gear' : `put on the ${itemName(state, entry, member)}` };
+}
+
 /** The snapshot slice. Shares nothing with the state. */
 export function itemsSnapshot({ state, floor }: SnapshotCtx): ItemsSnapshot {
   const members: Record<EntityId, InventoryView> = {};
@@ -282,6 +308,8 @@ export function itemsSnapshot({ state, floor }: SnapshotCtx): ItemsSnapshot {
           ...(identified ? {} : { unidentified: true as const }),
           ...(typeKnown ? {} : { typeUnknown: true as const }),
           ...(note === null ? {} : { stateNote: note }),
+          ...(item.chosen === undefined ? {} : { chosen: item.chosen }),
+          ...pickNoteField(e, item),
         };
       }),
       equipped: wornItems(e).map(({ slot, item }) => {
@@ -297,10 +325,12 @@ export function itemsSnapshot({ state, floor }: SnapshotCtx): ItemsSnapshot {
           ...(isCursed(item) ? { cursed: true as const } : {}),
           ...(isCursed(item) ? { locked: lockedReason(e, slot) as string } : {}),
           ...(note === null ? {} : { stateNote: note }),
+          ...(item.chosen === undefined ? {} : { chosen: item.chosen }),
         };
       }),
       weight: carryWeight(state, e),
       carry: carryLimit(state, e),
+      ...orderField(state, e),
     };
   }
 

@@ -70,7 +70,7 @@ function resetMemory(ai: AiPart): void {
 }
 
 /** Reads a party member with an AI part from an untyped command, or says why it can't. */
-function partyMember(state: RunState, raw: Readonly<Record<string, unknown>>): (Entity & { ai: AiPart }) | string {
+export function partyMember(state: RunState, raw: Readonly<Record<string, unknown>>): (Entity & { ai: AiPart }) | string {
   const id = raw.actor;
   const entity = typeof id === 'number' ? state.entities[id] : undefined;
   if (entity === undefined) return `No entity ${String(id)}`;
