@@ -1,6 +1,6 @@
 /** Codex view of dungeon variants (ETH-064): depth and floor type. Always known: the Prepare screen lists them. */
 import { DUNGEONS, findDef } from '../../../content';
-import { PARTY_SIZE_BUDGET_STEP } from '../../../sim';
+import { PARTY_SIZE_BUDGET_STEP, RETURN_SURGE_PARTY_COUNT_STEP, RETURN_SURGE_PARTY_TEMPLATE_STEP, returnSurgeParty } from '../../../sim';
 import { defineCodexRenderer } from '../types';
 
 export default defineCodexRenderer({
@@ -27,6 +27,14 @@ export default defineCodexRenderer({
       hint:
         'A bigger party can face a slightly bigger monster threat budget on each floor: more monsters and packs, never stronger ones. ' +
         (PARTY_SIZE_BUDGET_STEP > 0 ? 'Every adventurer after the first adds this much.' : 'It is switched off for now while the game is balanced.'),
+    },
+    {
+      label: 'Climb out',
+      value: `+${Math.round(RETURN_SURGE_PARTY_COUNT_STEP * 100)}% monsters per living adventurer`,
+      hint:
+        'When the contracts are done and the party turns for the surface, the surge on each floor grows with the number of living adventurers ' +
+        `after the first: +${Math.round(RETURN_SURGE_PARTY_COUNT_STEP * 100)}% monsters and +${Math.round(RETURN_SURGE_PARTY_TEMPLATE_STEP * 100)} points of variant chance each. ` +
+        `A party of 4 meets ${Math.round((returnSurgeParty(4).countMul - 1) * 100)}% more monsters. Members lost on the way up shrink the surges still to come. Never stronger monsters.`,
     },
     { label: 'Floors', value: findDef(def.floorType)?.name ?? def.floorType, hint: 'The kind of floor it is built from.', key: true },
   ],

@@ -388,7 +388,15 @@ export function populateEncounters(draft: FloorDraft, params: EncounterGenParams
 
 // Re-export the public API split into sibling modules so callers and tests keep importing from `./encounters`.
 export { pickMonsterForSlot } from './encounterShared';
-export { DEFAULT_SURGE_PROFILE, detectFloorRooms, surgeFloor } from './encounterSurge';
+export {
+  DEFAULT_SURGE_PROFILE,
+  detectFloorRooms,
+  livingPartyCount,
+  RETURN_SURGE_PARTY_COUNT_STEP,
+  RETURN_SURGE_PARTY_TEMPLATE_STEP,
+  returnSurgeParty,
+  surgeFloor,
+} from './encounterSurge';
 // Re-export monsterWeightAt so content/sim tests importing from encounters can inspect weights if needed.
 export { monsterWeightAt } from './monsters';
 export { MONSTERS } from '../../content';

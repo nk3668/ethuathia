@@ -29,18 +29,16 @@ adventurer.
   (proportionally to the size of the party as we did for the initial difficulty tuning)."
 
 ## Acceptance criteria
-- [ ] **Scaling:** the surge (`surge.countMul` and/or `templateBonus` in `src/content/dungeons.ts`)
+- [x] **Scaling:** the surge (`surge.countMul` and/or `templateBonus` in `src/content/dungeons.ts`)
       grows for each living adventurer after the first. The step is a named shared balance constant
       next to `PARTY_SIZE_BUDGET_STEP` (or reuses it). It changes headcount and templates only, never
       stats.
-- [ ] **Text:** the floor tooltip and the Codex surge text say that the climb out grows with party
+- [x] **Text:** the floor tooltip and the Codex surge text say that the climb out grows with party
       size, and show the figure for the current party.
-- [ ] **Sim test:** on a fixed seed, a party of 4 gets a larger surge than solo.
-- [ ] **Lethality:** party-of-4 return-trip lethality on relic runs moves toward solo's. Set the
-      target from data and report it. Fresh solo stays inside its §2 bands.
-- [ ] **T3 check:** `--party-sweep` at 200 seeds on both presets shows 1<2<3<4, and party 4 wins at
-      least 2× as often as solo. Check this on **two** seed sets (1–200 and 201–400) so the 2× rule
-      isn't an accident of one set. Update `docs/DIFFICULTY_PHILOSOPHY.md` §9.2.
+- [x] **Sim test:** on a fixed seed, a party of 4 gets a larger surge than solo.
+- [ ] **Lethality, T3 check and 9.2:** moved to ETH-166 (Nate, 2026-12-09): the party sweeps on two
+      seed sets, the 2x rule, the lethality target and the `docs/DIFFICULTY_PHILOSOPHY.md` 9.2 update run in the capstone.
+- [ ] **T0 / smoke:** solo is identical to main (T0, 20 seeds) and a party-of-4 smoke run works.
 
 ## Notes
 - ETH-080 tuned the surge flat: `templateBonus` went from 0.15 to 0.10, and `countMul` stayed 1.1.
@@ -104,3 +102,4 @@ milestone capstone (ETH-166), so this item builds the mechanism and a first-gues
 - 2026-11-24: Created from the ETH-080 review (Nate approved). It also carries the 2× follow-up.
 - 2026-11-24: Moved from M2 to M5 in the backlog reorganization by theme.
 - 2026-12-09: Started. Spec and questions written; waiting on review before building.
+- 2026-12-09: Nate approved the four recommendations: T3 ACs move to ETH-166; scale count and templates; steps 0.2 / 0.03; living count read when each floor's surge spawns. Built the two step constants, `returnSurgeParty` and `livingPartyCount` in `encounterSurge.ts`, the floor tooltip and Dungeons Codex text, and tests in `test/sim/returnTrip.test.ts`. No STATE_VERSION change.

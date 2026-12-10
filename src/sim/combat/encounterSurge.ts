@@ -46,6 +46,34 @@ export const DEFAULT_SURGE_PROFILE: SurgeProfile = {
   countMul: 1,
 };
 
+/**
+ * How much the return-trip surge's headcount grows for each living adventurer after the first
+ * (ETH-153): at 0.2 a party of 4 meets 1.6 times the solo surge. Headcount only, never stats.
+ * A first guess: ETH-166 tunes it with the party sweeps.
+ */
+export const RETURN_SURGE_PARTY_COUNT_STEP = 0.2;
+
+/**
+ * How much the return-trip surge's template chance grows for each living adventurer after the
+ * first (ETH-153): at 0.03 a party of 4 adds 9 points. Kept small because templated foes and
+ * elites carry better loot (ETH-052). A first guess: ETH-166 tunes it.
+ */
+export const RETURN_SURGE_PARTY_TEMPLATE_STEP = 0.03;
+
+/**
+ * The party scaling of the return-trip surge for `living` adventurers: `countMul` multiplies the
+ * surge's headcount (1 for a lone adventurer) and `templateBonus` is added to its template chance
+ * (0 for a lone adventurer). The steps default to the shared constants.
+ */
+export function returnSurgeParty(
+  living: number,
+  countStep = RETURN_SURGE_PARTY_COUNT_STEP,
+  templateStep = RETURN_SURGE_PARTY_TEMPLATE_STEP,
+): { countMul: number; templateBonus: number } {
+  const extra = Math.max(0, Math.floor(living) - 1);
+  return { countMul: 1 + countStep * extra, templateBonus: templateStep * extra };
+}
+
 /** Detects rectangular rooms (`w >= 3, h >= 3`) on a built floor's terrain grid. */
 export function detectFloorRooms(terrain: Grid): Rect[] {
   const { width, height } = terrain;
@@ -178,6 +206,11 @@ interface SurgeFloorContext {
   nextGroupId: number;
 }
 
+/** Party members still alive: the count the return-trip surge scales with (ETH-153). */
+export function livingPartyCount(state: RunState): number {
+  return state.party.filter((id) => (state.entities[id]?.actor?.hp ?? 0) > 0).length;
+}
+
 function resolveSurgeWavePlan(
   state: RunState,
   dungeon: DungeonDef,
@@ -192,6 +225,7 @@ function resolveSurgeWavePlan(
 
   const surge = dungeon.encounters?.surge ?? DEFAULT_SURGE_PROFILE;
   const boost = surgeEffect(state);
+  const partyScale = returnSurgeParty(livingPartyCount(state));
   const hasDepthShift = options.depthShift !== undefined;
 
   let dangerMin: number;
@@ -211,7 +245,7 @@ function resolveSurgeWavePlan(
     dangerMax = Math.max(dangerMin, bottomDanger);
     const baseMin = bottomDanger <= 2 ? 1 : 2;
     const baseMax = bottomDanger <= 2 ? 2 : bottomDanger <= 6 ? 3 : 4;
-    const mul = Math.max(0, surge.countMul) * (boost?.countMul ?? 1);
+    const mul = Math.max(0, surge.countMul) * (boost?.countMul ?? 1) * partyScale.countMul;
     defaults =
       mul === 0
         ? { min: 0, max: 0 }
@@ -226,7 +260,7 @@ function resolveSurgeWavePlan(
   const targetCount = rng.int(min, max);
   if (targetCount <= 0) return null;
 
-  return { dangerMin, dangerMax, targetCount, templateBonus: surge.templateBonus + (boost?.templateBonus ?? 0), hasDepthShift };
+  return { dangerMin, dangerMax, targetCount, templateBonus: surge.templateBonus + (boost?.templateBonus ?? 0) + (hasDepthShift ? 0 : partyScale.templateBonus), hasDepthShift };
 }
 
 function buildSurgeFloorContext(
