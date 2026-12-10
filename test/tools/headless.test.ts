@@ -210,6 +210,7 @@ describe('tools/headless', () => {
       stance: null,
       formation: null,
       omens: [],
+      eliteBonus: 0,
       supplies: [],
       recruits: false,
       habits: [],
@@ -245,6 +246,7 @@ describe('tools/headless', () => {
       stance: null,
       formation: null,
       omens: [],
+      eliteBonus: 0,
       supplies: [],
       recruits: false,
       habits: [],
@@ -276,6 +278,10 @@ describe('tools/headless', () => {
       { id: 'omen.deep_surge', rank: 3 },
       { id: 'omen.cursed_hoards', rank: 1 },
     ]);
+    expect(parseSimArgs([]).eliteBonus).toBe(0);
+    expect(parseSimArgs(['--elite-bonus', '0.2']).eliteBonus).toBe(0.2);
+    expect(() => parseSimArgs(['--elite-bonus', '0.9'])).toThrow(/--elite-bonus/);
+    expect(() => parseSimArgs(['--elite-bonus', 'lots'])).toThrow(/must be a number/);
     expect(parseSimArgs(['--supplies', 'calling_salt:3']).supplies).toEqual([{ item: 'item.calling_salt', qty: 3 }]);
     expect(parseSimArgs(['--supplies', 'item.calling_salt:2']).supplies).toEqual([{ item: 'item.calling_salt', qty: 2 }]);
     expect(() => parseSimArgs(['--supplies', ''])).toThrow(/--supplies/);

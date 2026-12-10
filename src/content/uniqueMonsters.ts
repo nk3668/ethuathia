@@ -56,6 +56,7 @@ export const MONSTER_GRAN_HOLLOWMOSS = defineMonster({
   threat: 9,
   handPlaced: true,
   unique: true,
+  boss: true,
   codexTiers: UNIQUE_KILL_TIERS,
 });
 
@@ -77,6 +78,7 @@ export const MONSTER_FOREMAN_DUNMARROW = defineMonster({
   threat: 14,
   handPlaced: true,
   unique: true,
+  boss: true,
   codexTiers: UNIQUE_KILL_TIERS,
 });
 
@@ -98,5 +100,6 @@ export const MONSTER_VIGIL_KEEPER = defineMonster({
   threat: 20,
   handPlaced: true,
   unique: true,
+  boss: true,
   codexTiers: UNIQUE_KILL_TIERS,
 });

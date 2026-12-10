@@ -21,6 +21,8 @@ export interface Rect {
 export interface FloorRisk {
   /** Danger levels added when reading the template ramp (Stalker's Ledger). */
   templateShift?: number;
+  /** Added to the chance a monster rolls elite traits, where the ramp is above 0 (`RunConfig.eliteBonus`, ETH-052). */
+  eliteBonus?: number;
   /** Added to the out-of-depth chance (Stalker's Ledger). */
   oodBonus?: number;
   /** Added to the chance a piece of gear is cursed (Cursed Hoards). */

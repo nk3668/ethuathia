@@ -143,6 +143,12 @@ export interface AiMemory {
    * `stuck` event was sent. The event is sent only when a rest of `STUCK_TURNS` turns has not raised HP; while HP rises, resting is not stuck.
    */
   boxedCheck?: { turn: number; hp: number; reported?: true };
+  /**
+   * The Rally on bosses formation's state (ETH-238), present only while that formation is picked: the foes it has
+   * already resolved (`done`, never rallied on twice), every party member's HP at this actor's last decision (`hp`,
+   * to tell a hit from a quiet turn), and, while a rally is on, the foe (`boss`), the turn it began (`since`) and the rally point.
+   */
+  rally?: { done: EntityId[]; hp: Record<number, number>; boss?: EntityId; since?: number; point?: Pos };
 }
 
 /**

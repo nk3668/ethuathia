@@ -1417,6 +1417,27 @@ in `src/sim/quests/objectives.ts`.
   spawn it with `spawnMonster`; ETH-042 families fill `families`. Chronicle entries still name
   monsters by def only (a follow-up).
 
+#### Elites and the better loot table (ETH-052)
+
+- **An elite is a templated monster.** Any monster with a non-Omen template (`rollTemplates`, ramped by
+  the dungeon's `templateRamp`) is one; `eliteTier(entity)` (`src/sim/combat/elite.ts`) is the highest
+  `lootTier` of its templates (an Omen's *Armed* does not count), or the overlay's own. Fifteen
+  traits are rollable: the first eight plus Barbed, Mossbound, Brutal, Slippery, Frenzied, Dimming and
+  Hoarding (`src/content/eliteTemplates.ts`).
+- **Frequency:** `RunConfig.eliteBonus` (0 to `MAX_ELITE_BONUS`, default 0) is added to the template
+  chance after the ramp, only where the ramp is above 0 (floor builds through `FloorRisk.eliteBonus`,
+  and the return-trip surge). The *Elite Spawns* Omen (ETH-067) sets it.
+- **Loot:** the tier table is `ELITE_LOOT_TIERS` (`src/content/eliteLoot.ts`, checked at load). The
+  floor plan hook `bestiary.elite_loot` and `bestiary.mini_boss` (tier 3) call `rollEliteCarries`, which
+  sets `MonsterOverlay.carries`; return-trip respawn and surge elites do the same (never an artifact,
+  so none can drop twice). Every roll draws from a loot stream of its own (`loot/<floor>/elite/<n>`,
+  `/boss`, `/wave<w>/<n>`), never the layout, spawn or combat streams (ETH-243), and tier 0 draws
+  nothing. Artifacts drop only on their seed-derived drop depth (`artifactDropDepth`), so one copy a run
+  whatever order floors are built in.
+- **Text:** the sighting and died log lines say "an elite" / "a mini-boss", chronicle moments
+  `eliteSighted` / `eliteSlain` (tier 2 and up) and `bossSlain`, and the Codex template and unique entries
+  have a "Better loot" row (`eliteLootText`).
+
 ### Shared systems
 
 Foundations that many later features share. **New features must use or extend these, not build
@@ -3246,4 +3267,5 @@ modifying a critical service in the categories below:
 | Anything that sets an item's **`identified` flag** (loot, drops, monster carries) | **Secrecy property guard:** roll gear, potions and scrolls across every def and depth and assert `identified === false` for all of it, plain or not; the snapshot flag, name and `stateNote` of plain and hidden-property variants must be equal, with the type known or not; pickup, drop and sighting events and the AI's quaff and read choices must match too; a stack mixing blessings must look like a pure one. | `test/sim/identifySecrecy.test.ts`, `test/sim/consumableSecrecy.test.ts` | **High / High**: the flag never leaks what an item rolled |
 | A new **`ItemPropertyKind`** (or similar sparse optional field on `ItemInstance` / `RunState` used in equality or `canStack` checks) | **Canonical-value invariant test:** ensure `schema` rejects every default/no-op value (`0`, `true`, `[]`, `{}`, `'uncursed'`) and register it in `CANONICAL_REJECTED`. | `test/sim/itemProperties.test.ts` | **Medium / High** — prevents duplicate unstackable instances and save bloat |
 | A configurable **numeric range `{ min?, max? }`** with positive defaults (spawn counts, loot quantities, depth bounds, cooldowns) | **Use `clampRange` + `{ max: 0 }` boundary test:** compute and clamp `max` before clamping `min <= max` via `clampRange` (`src/core/range.ts`) and assert `{ max: 0 }` produces `{ min: 0, max: 0 }`. | `src/core/range.ts`, `test/core/range.test.ts`, caller suite | **Low-Medium / Medium** — stops positive `defaultMin` from overriding explicit disable (`max: 0`) |
+| A new **elite trait, loot tier, or way a monster carries gear** (ETH-052) | **Elite loot guard:** tier 0 draws no RNG, loot streams are separate from the layout, carried gear is never cursed and stays unidentified, an artifact drops at most once per run in any floor build order and never the cache artifact, and every new template fits at least five monsters | `test/sim/elites.test.ts`, `test/content/bestiary.test.ts` | Loot rules can't move a wall or a spawn, and no item or secret leaks |
 | A new **named unique** (`MonsterDef.unique`) or anything that adds monsters to a floor outside the spawn pool (a mini-boss hook, a rare-unique hook, summons) | **Unique-once guard** (a rare unique too, ETH-109: `rareUniqueRun` is one seeded roll per run, its drop artifact has weight 0): a unique is `handPlaced`, no spawn pool, respawn wave or surge draws it, and invariant `combat.uniques` fails when two live entities share a unique def; the reachability check flags a unique no stratum places. | `test/sim/uniques.test.ts`, `src/sim/combat/invariants.ts`, `tools/content-reachability.ts` | **Medium / High**: a unique can never stand twice or go missing |

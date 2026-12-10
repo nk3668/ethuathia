@@ -1,0 +1,232 @@
+/**
+ * The Rally on bosses formation (ETH-238, CLAUDE.md §5.2): when anyone in the party sights a boss or a tier 2+ elite
+ * (`isRallyFoe`, `boss.ts`), the party holds back from it, gathers at a rally point and engages together,
+ * instead of trickling into the fight one at a time.
+ *
+ * The state is `AiMemory.rally`, kept per adventurer and brought into line each decision by `updateRally`
+ * (called by the decision engine for party members, before the rules are walked). `updateRally` is where the
+ * rally starts, is resolved and is logged (`bossRally` events, once per rally however many members decide);
+ * the rule pair `cond.boss_rally` -> `act.rally` only reads it and walks or waits. A rally ends in one of
+ * three ways: the party is gathered (`engaged`), it has gone on for `RALLY_GIVE_UP_TURNS` (`gaveUp`), or
+ * someone is under attack (`calledOff`). A foe is rallied on at most once. It never retreats the run: it can only wait or end.
+ * The give-up is below `WAIT_STUCK_TURNS`, so stuck detection never has to drop it.
+ */
+import type { Pos } from '../../core';
+import { RALLY_GIVE_UP_TURNS, RALLY_RADIUS, RALLY_STANDOFF, STANCE_FALL_BACK, TACTICS } from '../../content';
+import { isPossessed } from '../ai/possession';
+import { aiPathGrid, followMap, nameOf } from '../ai/navigate';
+import { defineCondition, defineRuleAction, noParams } from '../ai/types';
+import type { AiActor, ConditionDef, Resolved, Rule, RuleActionDef } from '../ai/types';
+import type { Emit } from '../events';
+import { headingOut, partyOnFloor } from '../floors/rules';
+import { buildGoalMap, UNREACHABLE } from '../goalMap';
+import type { ActorEntity, Entity, EntityId, FloorId, RunState } from '../state';
+import { isRallyFoe } from './boss';
+import { namesOf } from './overlay';
+import { adjacentEnemies, distance, visibleEnemies } from './rules';
+
+/** The formation option that makes the party rally, and so credits the trace. */
+export const RALLY_OPTION = 'tactic.rally';
+
+/** How many resolved foes a member remembers (the oldest are forgotten), so a long run's memory stays small. */
+const REMEMBERED_FOES = 24;
+
+/** True when `actor`'s picked formation carries `rally`. Monsters and hand-built actors have no picks. */
+export function rallies(actor: AiActor): boolean {
+  const formation = actor.ai.tactics?.formation;
+  return formation !== undefined && TACTICS.has(formation) && TACTICS.get(formation).params?.rally === 1;
+}
+
+/** Whether `member` is where the rally wants it: near the point and out of the foe's reach. */
+function inPlace(member: Entity, point: Pos, foe: Entity): boolean {
+  return distance(member.pos, point) <= RALLY_RADIUS && distance(member.pos, foe.pos) >= RALLY_STANDOFF;
+}
+
+/** The members the party waits for: living on the floor and not under the player's hand. */
+function waitedOn(state: RunState, actor: ActorEntity): ActorEntity[] {
+  return partyOnFloor(state, actor.floor).filter((m) => !isPossessed(m));
+}
+
+/** Resolves a hostile still on the floor and awake, or `undefined`. */
+function liveFoe(state: RunState, id: EntityId, floor: FloorId): Entity | undefined {
+  const e = state.entities[id];
+  return e?.actor !== undefined && e.actor.hp > 0 && e.floor === floor && e.monster?.asleep !== true ? e : undefined;
+}
+
+/** The reachable known tile nearest the party's lead that is at least `RALLY_STANDOFF` from the foe, or `null`. */
+function rallyPoint(state: RunState, actor: ActorEntity, lead: ActorEntity, foe: Entity): Pos | null {
+  const paths = aiPathGrid({ state, actor: actor as AiActor });
+  const map = buildGoalMap(paths, [lead.pos]);
+  let best: Pos | null = null;
+  let bestCost = UNREACHABLE;
+  for (let y = 0; y < paths.height; y++) {
+    for (let x = 0; x < paths.width; x++) {
+      if (paths.cost[y * paths.width + x] === 0 || distance({ x, y }, foe.pos) < RALLY_STANDOFF) continue;
+      const cost = map.get(x, y);
+      if (cost < bestCost) {
+        bestCost = cost;
+        best = { x, y };
+      }
+    }
+  }
+  return best;
+}
+
+/** The peers' rally records (every party member on the floor but `actor`). */
+function peerRallies(state: RunState, actor: ActorEntity) {
+  return partyOnFloor(state, actor.floor).flatMap((m) => (m.id !== actor.id && m.ai?.memory.rally !== undefined ? [m.ai.memory.rally] : []));
+}
+
+/**
+ * Keeps `actor`'s rally in line with the party's: starts one on a boss or a tier 2+ elite someone has just sighted, and
+ * resolves it as engaged, given up or called off. Emits one `bossRally` per phase for the whole party. Called
+ * once per decision for party members; does nothing at all unless the actor's formation rallies.
+ */
+export function updateRally(state: RunState, actor: AiActor, emit: Emit): void {
+  const memory = actor.ai.memory;
+  if (!rallies(actor)) {
+    if (memory.rally !== undefined) delete memory.rally;
+    return;
+  }
+  const rally = (memory.rally ??= { done: [], hp: {} });
+  const party = partyOnFloor(state, actor.floor);
+  const peers = peerRallies(state, actor);
+  const hurt = party.find((m) => rally.hp[m.id] !== undefined && m.actor.hp < (rally.hp[m.id] as number));
+  for (const m of party) rally.hp[m.id] = m.actor.hp;
+  const attacked = party.find((m) => adjacentEnemies(state, m).length > 0) ?? hurt;
+  const resolve = (phase: 'engaged' | 'gaveUp' | 'calledOff', foe: Entity, other?: ActorEntity) => {
+    const told = peers.some((p) => p.done.includes(foe.id));
+    rally.done = [...rally.done, foe.id].slice(-REMEMBERED_FOES);
+    delete rally.boss;
+    delete rally.since;
+    delete rally.point;
+    if (told) return;
+    emit({
+      type: 'bossRally',
+      phase,
+      actor: actor.id,
+      foe: foe.id,
+      def: foe.def,
+      ...(other === undefined ? {} : { other: other.id }),
+      ...(phase === 'gaveUp' ? { turns: RALLY_GIVE_UP_TURNS } : {}),
+      floor: foe.floor,
+      pos: { x: foe.pos.x, y: foe.pos.y },
+      ...namesOf(foe),
+    });
+  };
+
+  if (rally.boss !== undefined) {
+    const foe = liveFoe(state, rally.boss, actor.floor);
+    // Nothing to rally on any more (it died, the party left the floor, the party turned back, or this member is running): drop it quietly.
+    if (foe === undefined || headingOut(state) || memory.fleeing !== null) {
+      delete rally.boss;
+      delete rally.since;
+      delete rally.point;
+      return;
+    }
+    if (peers.some((p) => p.done.includes(foe.id))) {
+      rally.done = [...rally.done, foe.id].slice(-REMEMBERED_FOES);
+      delete rally.boss;
+      delete rally.since;
+      delete rally.point;
+      return;
+    }
+    const point = rally.point as Pos;
+    if (attacked !== undefined) resolve('calledOff', foe, attacked);
+    else if (state.turn - (rally.since as number) >= RALLY_GIVE_UP_TURNS) resolve('gaveUp', foe);
+    else if (waitedOn(state, actor).every((m) => inPlace(m, point, foe))) resolve('engaged', foe);
+    return;
+  }
+
+  // Nothing active: start on a rally foe someone sees, unless the party is already in a fight or has nobody to wait for.
+  // The Fall back stance is heading for the stairs: no rally begins, and a party on its way out never rallies.
+  if (headingOut(state) || memory.fleeing !== null || attacked !== undefined || party.length < 2 || actor.ai.tactics?.stance === STANCE_FALL_BACK.id) return;
+  const done = new Set<EntityId>([...rally.done, ...peers.flatMap((p) => p.done)]);
+  let foe: Entity | undefined;
+  for (const m of party) {
+    for (const e of visibleEnemies(state, m)) {
+      if (!isRallyFoe(e) || done.has(e.id) || (foe !== undefined && distance(e.pos, actor.pos) >= distance(foe.pos, actor.pos))) continue;
+      foe = e;
+    }
+  }
+  if (foe === undefined) return;
+  const mate = peers.find((p) => p.boss === foe.id);
+  const lead = party[0] as ActorEntity;
+  const point = mate?.point ?? rallyPoint(state, actor, lead, foe);
+  if (point === null) {
+    // Nowhere to hold back to: don't try again for this foe.
+    rally.done = [...rally.done, foe.id].slice(-REMEMBERED_FOES);
+    return;
+  }
+  rally.boss = foe.id;
+  rally.since = mate?.since ?? state.turn;
+  rally.point = { x: point.x, y: point.y };
+  if (mate !== undefined) return;
+  const missing = waitedOn(state, actor).find((m) => !inPlace(m, point, foe));
+  emit({
+    type: 'bossRally',
+    phase: 'gather',
+    actor: actor.id,
+    foe: foe.id,
+    def: foe.def,
+    ...(missing === undefined ? {} : { other: missing.id }),
+    floor: foe.floor,
+    pos: { x: foe.pos.x, y: foe.pos.y },
+    ...namesOf(foe),
+  });
+}
+
+/** True while this adventurer's party is rallying on a foe. */
+export const COND_BOSS_RALLY = defineCondition({
+  id: 'cond.boss_rally',
+  name: 'Rallying on a foe',
+  description:
+    'True while the party is gathering before a boss or a tier 2+ elite foe: someone sighted it and the Rally on bosses formation is picked. ' +
+    'It ends when the party is gathered, after a few turns, or at once if anyone is attacked. It never holds while the party is heading out.',
+  parse: noParams,
+  evaluate({ actor }) {
+    return actor.ai.memory.rally?.boss !== undefined && rallies(actor) ? { ok: true, detail: '' } : { ok: false, detail: '' };
+  },
+  describe: () => 'the party is rallying on a boss',
+});
+
+/** Walk to the rally point, or wait there for the others. */
+export const ACT_RALLY = defineRuleAction({
+  id: 'act.rally',
+  name: 'Rally',
+  description:
+    'Hold back from a boss or a tier 2+ elite foe, gather with the party at the rally point and wait there until everyone is in place, then take the foe on together. ' +
+    'Gives up and engages after a few turns, and is called off the moment anyone is attacked.',
+  idle: true,
+  parse: noParams,
+  resolve(ctx): Resolved | null {
+    const { state, actor } = ctx;
+    const rally = actor.ai.memory.rally;
+    if (rally?.boss === undefined || rally.point === undefined) return null;
+    const foe = state.entities[rally.boss];
+    if (foe === undefined) return null;
+    const point = rally.point;
+    const gap = distance(foe.pos, actor.pos);
+    const party = waitedOn(state, actor);
+    const gathered = party.filter((m) => inPlace(m, point, foe)).length;
+    const away = `${gap} ${gap === 1 ? 'tile' : 'tiles'} from ${nameOf(foe)}`;
+    if (!inPlace(actor, point, foe)) {
+      const paths = aiPathGrid(ctx);
+      const map = buildGoalMap(paths, [point]);
+      if (map.get(actor.pos.x, actor.pos.y) !== UNREACHABLE) {
+        const step = followMap(ctx, paths, map, `walking to the rally point, ${away}`);
+        if (step !== null) return { ...step, option: RALLY_OPTION };
+      }
+    }
+    const waiting = party.find((m) => !inPlace(m, point, foe) && m.id !== actor.id);
+    const who = waiting === undefined ? 'the others' : nameOf(waiting);
+    return { request: { id: 'wait' }, detail: `waiting for ${who} (${gathered} of ${party.length} gathered), ${away}`, option: RALLY_OPTION };
+  },
+  describe: () => 'rally with the party before a boss',
+});
+
+/** The baseline's rally rule (ETH-238): after the pre-fight meal, before everything that walks the party about. */
+export const RALLY_BASELINE: readonly Rule[] = [{ condition: { id: 'cond.boss_rally' }, action: { id: 'act.rally' }, enabled: true }];
+
+export const RALLY_CONDITIONS: readonly ConditionDef[] = [COND_BOSS_RALLY];
+export const RALLY_RULE_ACTIONS: readonly RuleActionDef[] = [ACT_RALLY];

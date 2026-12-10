@@ -21,6 +21,7 @@ import type { ActionRequest } from '../actions';
 import type { Emit } from '../events';
 import { ITEMS_BASELINE_LOOT, ITEMS_BASELINE_RECOVER, ITEMS_BASELINE_URGENT } from '../items/rules';
 import { ITEMS_BASELINE_PREFIGHT } from '../items/foodRules';
+import { RALLY_BASELINE, rallies, updateRally } from '../combat/rally';
 import { registerInvariant } from '../invariants';
 import { cycleHopeless } from '../combat/recover';
 import { FLEE_CYCLE_LIMIT, FLEE_HOPELESS_RECOVER_PERCENT, FLEE_RELEASE_PERCENT, FLEE_REST_TURNS } from '../combat/fleeConfig';
@@ -151,6 +152,13 @@ export const BASELINE_RULES: readonly Rule[] = [
   { condition: { id: 'cond.always' }, action: { id: 'act.wait' }, enabled: true },
 ];
 
+/**
+ * Where the Rally on bosses rule (ETH-238, `RALLY_BASELINE`) sits: right after the pre-fight meal. It is an extra
+ * baseline rule, in force only for an adventurer whose picked formation rallies, so it takes the index just past
+ * `BASELINE_RULES` and every other rule keeps its own: a run that never picks the formation is unchanged.
+ */
+const RALLY_AFTER = BASELINE_RULES.findIndex((r) => r.action.id === 'act.eat_best_food');
+
 /** The rule a decision took, and what it asked for. */
 export interface Choice {
   rule: RuleRef;
@@ -188,6 +196,7 @@ export const ruleDecide: Decide = ({ state, actor, emit }) => {
     updateThreatMemory(state, ctx.actor);
     checkFleeCycle(ctx, emit);
     checkBoxedIn(ctx, emit);
+    updateRally(state, ctx.actor, emit);
   }
 
   let choice = chooseRule(ctx);
@@ -279,7 +288,11 @@ function* rulesOf(actor: AiActor): Generator<[Rule, RuleRef]> {
     yield [rule, rule.option === undefined ? { set: 'own', index } : { set: 'own', index, option: rule.option }];
   }
   if (actor.adventurer === undefined) return;
-  for (const [index, rule] of BASELINE_RULES.entries()) yield [rule, { set: 'baseline', index }];
+  const rally = rallies(actor);
+  for (const [index, rule] of BASELINE_RULES.entries()) {
+    yield [rule, { set: 'baseline', index }];
+    if (rally && index === RALLY_AFTER) for (const extra of RALLY_BASELINE) yield [extra, { set: 'baseline', index: BASELINE_RULES.length }];
+  }
 }
 
 function isDropped(state: RunState, memory: AiMemory, ref: RuleRef): boolean {
@@ -516,6 +529,12 @@ registerInvariant('core.aiMemory', (state) => {
       }
     }
     if (memory.boxedIn !== undefined && (!Number.isSafeInteger(memory.boxedIn) || memory.boxedIn > state.turn)) problems.push(`actor ${entity.id} has invalid boxedIn`);
+    const rally = memory.rally;
+    if (rally !== undefined) {
+      const ids = (v: unknown) => Number.isSafeInteger(v) && (v as number) >= 1 && (v as number) < state.nextEntityId;
+      const whole = rally.boss === undefined ? rally.since === undefined && rally.point === undefined : ids(rally.boss) && Number.isSafeInteger(rally.since) && (rally.since as number) <= state.turn && rally.point !== undefined && Number.isSafeInteger(rally.point.x) && Number.isSafeInteger(rally.point.y);
+      if (!Array.isArray(rally.done) || !rally.done.every(ids) || typeof rally.hp !== 'object' || rally.hp === null || !whole) problems.push(`actor ${entity.id} has invalid rally`);
+    }
     const waitingFor = memory.waitingFor;
     if (waitingFor === null) continue;
     if (!Number.isSafeInteger(waitingFor) || waitingFor < 1 || waitingFor >= state.nextEntityId || waitingFor === entity.id) {

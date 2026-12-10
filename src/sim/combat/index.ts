@@ -12,7 +12,7 @@
  * Never import `domains.ts` or `index.ts` from this folder.
  */
 import type { Pos } from '../../core';
-import { ABILITIES, FEATURE_CORPSE, FEATURE_GROUND_ZONE, ITEMS, MONSTERS } from '../../content';
+import { ABILITIES, eliteTierOfTemplates, FEATURE_CORPSE, FEATURE_GROUND_ZONE, ITEMS, MONSTERS } from '../../content';
 import type { ZoneAffects } from '../../content';
 import type { CommandRecord } from '../commands';
 import type { SimDomain, SnapshotCtx, TurnCtx } from '../domain';
@@ -50,6 +50,9 @@ import { penalizeSleepers, SLEEP_CONDITIONS, SLEEP_RULE_ACTIONS } from './sleepR
 import { GEN_MONSTERS } from './monsters';
 import type { MonsterPart } from './monsters';
 import { CHRONICLE_OOD_SIGHTED } from './ood';
+import { CHRONICLE_BOSS_SLAIN, CHRONICLE_ELITE_SIGHTED, CHRONICLE_ELITE_SLAIN } from './elite';
+import { isBossDef } from './boss';
+import { ELITE_LOOT_HOOK } from './eliteLoot';
 import { MINI_BOSS_HOOK } from './miniBoss';
 import { RARE_UNIQUE_HOOK } from './rareUnique';
 import { RISK_PLAN_HOOK } from './risk';
@@ -71,6 +74,7 @@ import {
 } from './zones';
 import type { GroundZoneRecord, GroundZoneView, ZoneDisposition } from './zones';
 import { penalizeHarmfulZones, ZONE_CONDITIONS, ZONE_RULE_ACTIONS } from './zoneAi';
+import { RALLY_CONDITIONS, RALLY_RULE_ACTIONS } from './rally';
 import { COMBAT_ACTIONS } from './actions';
 import type { CombatRequest } from './actions';
 import './invariants';
@@ -87,6 +91,8 @@ export * from './fleeConfig';
 export * from './groupAi';
 export * from './monsters';
 export * from './ood';
+export * from './elite';
+export { rollEliteCarries, withEliteLoot } from './eliteLoot';
 export * from './overlay';
 export * from './risk';
 export * from './shoot';
@@ -196,6 +202,12 @@ export type CombatEvent =
    * `kin` packmates of its group woke with it. When the one struck died in its sleep, `monster` is the first packmate woken and the cause is 'ally'.
    */
   | { type: 'monsterWoke'; monster: EntityId; def: string; cause: 'noise' | 'proximity' | 'damage' | 'ally'; kin: number; by?: EntityId; floor: FloorId; pos: Pos; names?: EventNames }
+  /**
+   * The party's rally on a boss or an elite (ETH-238, `rally.ts`), one event per phase: it began (`gather`, with `other`
+   * the first member still out of place), the party is gathered and `engaged` the foe, gave up after `turns` turns
+   * (`gaveUp`), or `calledOff` because `other` is under attack. `actor` is whoever decided first, `foe` the foe (def `def`).
+   */
+  | { type: 'bossRally'; phase: 'gather' | 'engaged' | 'gaveUp' | 'calledOff'; actor: EntityId; foe: EntityId; def: string; other?: EntityId; turns?: number; floor: FloorId; pos: Pos; names?: EventNames }
   /** `actor` struck `target` in its sleep (ETH-097): the blow that follows always hits, for double damage. */
   | { type: 'ambushStrike'; actor: EntityId; actorDef: string; target: EntityId; targetDef: string; floor: FloorId; pos: Pos; names?: EventNames }
   /** An adventurer caught their breath and got back `amount` HP (natural recovery). */
@@ -441,7 +453,14 @@ export const COMBAT_CHRONICLE: ChronicleRules = {
   attacked: (e) => (isNearDeathBlow(e) ? momentAt(CHRONICLE_NEAR_DEATH, e, [e.target, e.actor], [e.actorDef], { amount: e.hp }) : null),
   monsterSighted: (e) => {
     if (MONSTERS.has(e.def) && MONSTERS.get(e.def).rare !== undefined) return momentAt(CHRONICLE_RARE_MET, e, [e.actor, e.monster], [e.def]);
-    return e.ood === true ? momentAt(CHRONICLE_OOD_SIGHTED, e, [e.actor, e.monster], [e.def]) : null;
+    if (e.ood === true) return momentAt(CHRONICLE_OOD_SIGHTED, e, [e.actor, e.monster], [e.def]);
+    return eliteTierOfTemplates(e.templates) >= 2 ? momentAt(CHRONICLE_ELITE_SIGHTED, e, [e.actor, e.monster], [e.def, ...(e.templates ?? [])]) : null;
+  },
+  // A kill of an elite or a stratum's mini-boss (ETH-052): `ids` are its def and its templates.
+  died: (e) => {
+    const actors = e.killer === null ? [] : [e.killer];
+    if (isBossDef(e.def)) return momentAt(CHRONICLE_BOSS_SLAIN, e, actors, [e.def]);
+    return eliteTierOfTemplates(e.templates) >= 2 ? momentAt(CHRONICLE_ELITE_SLAIN, e, actors, [e.def, ...(e.templates ?? [])]) : null;
   },
 };
 
@@ -465,6 +484,7 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
     ...STATUS_AI_CONDITIONS,
     ...ZONE_CONDITIONS,
     ...ABILITY_CONDITIONS,
+    ...RALLY_CONDITIONS,
   ],
   ruleActions: [
     ...COMBAT_RULE_ACTIONS,
@@ -478,12 +498,13 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
     ...SLEEP_RULE_ACTIONS,
     ...CONTROL_RULE_ACTIONS,
     ...ABILITY_RULE_ACTIONS,
+    ...RALLY_RULE_ACTIONS,
     ...STATUS_AI_RULE_ACTIONS,
     ...CORPSE_RULE_ACTIONS,
     ...ZONE_RULE_ACTIONS,
   ],
   genSteps: [GEN_MONSTERS],
-  floorPlanHooks: [RISK_PLAN_HOOK, RARE_UNIQUE_HOOK],
+  floorPlanHooks: [RISK_PLAN_HOOK, RARE_UNIQUE_HOOK, ELITE_LOOT_HOOK],
   stratumBossHooks: [MINI_BOSS_HOOK],
   triggers: [TRIGGER_HIT, TRIGGER_STRUCK],
   effectHandlers: [
@@ -520,6 +541,6 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
     zoneCreated: (e) => (e.visible === false ? [] : [{ id: FEATURE_GROUND_ZONE.id, mark: 'seen' }]),
   },
   chronicle: COMBAT_CHRONICLE,
-  chronicleKinds: [CHRONICLE_NEAR_DEATH, CHRONICLE_OOD_SIGHTED, CHRONICLE_RARE_MET],
+  chronicleKinds: [CHRONICLE_NEAR_DEATH, CHRONICLE_OOD_SIGHTED, CHRONICLE_RARE_MET, CHRONICLE_ELITE_SIGHTED, CHRONICLE_ELITE_SLAIN, CHRONICLE_BOSS_SLAIN],
 };
 

@@ -210,6 +210,12 @@ export interface MonsterDef extends Def {
    */
   readonly unique?: true;
   /**
+   * A boss (ETH-238): a unique that is the major fight of a stratum, a mini-boss. The Rally on bosses
+   * formation gathers the party before taking one on, and the Codex and hover text mark it. Needs
+   * `unique` and can't be `rare`; every stratum's mini-boss has it and nothing else does.
+   */
+  readonly boss?: true;
+  /**
    * A unique that turns up on its own (ETH-109), not placed by a stratum: each run it stands on one
    * floor with probability `chance`, the floor drawn from `depth`, and it always drops the artifact
    * `drop` (one whose `weight` is 0, so nothing else can drop or cache it). Needs `unique`.
@@ -394,6 +400,7 @@ export const MONSTER_KIND: ContentKind<MonsterDef> = {
       sharesTile: z.boolean().optional(),
       handPlaced: z.boolean().optional(),
       unique: z.literal(true).optional(),
+      boss: z.literal(true).optional(),
       rare: z
         .strictObject({
           chance: z.number().gt(0).max(1),
@@ -413,6 +420,7 @@ export const MONSTER_KIND: ContentKind<MonsterDef> = {
     })
     .refine((def) => def.rare === undefined || def.unique === true, { message: 'a rare spawn must be a unique', path: ['rare'] })
     .refine((def) => def.rare?.depth.max === undefined || def.rare.depth.min <= def.rare.depth.max, { message: 'rare.depth.min must not be above max', path: ['rare', 'depth'] })
+    .refine((def) => def.boss === undefined || (def.unique === true && def.rare === undefined), { message: 'a boss must be a unique and can’t be a rare spawn', path: ['boss'] })
     .refine((def) => def.unique !== true || def.handPlaced === true, { message: 'a unique must be handPlaced', path: ['unique'] })
     .refine((def) => def.danger.min <= def.danger.max, { message: 'danger.min must not be above danger.max', path: ['danger'] })
     .refine((def) => def.danger.peak === undefined || (def.danger.peak >= def.danger.min && def.danger.peak <= def.danger.max), {

@@ -12,10 +12,11 @@
  */
 import { DIRS_8, Grid } from '../../core';
 import type { Pos, Rng } from '../../core';
-import { MONSTERS } from '../../content';
+import { MINI_BOSS_LOOT_TIER, MONSTERS } from '../../content';
 import type { StratumBossCtx, StratumBossHook } from '../floors/stratum';
 import type { Rect } from '../gen/types';
 import { Terrain } from '../state';
+import { artifactsCarried, eliteLootStream, withEliteLoot } from './eliteLoot';
 import { newMonster } from './monsters';
 
 /** How far from its anchor (the stairs down, the goal) the boss and its guard stand, in steps. */
@@ -105,7 +106,16 @@ function placeMiniBoss(ctx: StratumBossCtx): void {
 
   const groupId = (plan.spawns ?? []).reduce((m, s) => Math.max(m, s.monster?.groupId ?? 0), 0) + 1;
   const homeRoom = postRect(terrain, anchor);
-  plan.spawns = [...(plan.spawns ?? []), newMonster(MONSTERS.get(boss.monster), spot, undefined, { groupId, homeRoom })];
+  // The better loot table (ETH-052), from a loot stream of its own: tier 3, never moving a placement draw.
+  const loot = withEliteLoot(
+    undefined,
+    eliteLootStream(ctx.state.seed, `${ctx.floorId}/boss`),
+    { seed: ctx.state.seed, depth: ctx.depth, claimed: artifactsCarried((plan.spawns ?? []).map((s) => s.monster?.overlay)) },
+    MINI_BOSS_LOOT_TIER,
+  );
+  // Its loot tier rides on the overlay only when it carries something, so a boss that carries nothing stays plain.
+  const overlay = (loot?.carries?.length ?? 0) > 0 ? { ...loot, lootTier: MINI_BOSS_LOOT_TIER } : undefined;
+  plan.spawns = [...(plan.spawns ?? []), newMonster(MONSTERS.get(boss.monster), spot, overlay, { groupId, homeRoom })];
   taken.add(key(spot));
 
   for (const g of boss.guards) {

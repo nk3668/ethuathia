@@ -1,5 +1,5 @@
 /** Codex view of monster templates (ETH-117): the variants a monster can come in, such as Venomous or Swift. */
-import { MONSTER_TEMPLATES, ROLE_INFO } from '../../../content';
+import { eliteLootText, HOARDING_TEMPLATE_ID, MONSTER_TEMPLATES, ROLE_INFO } from '../../../content';
 import type { MonsterTemplateDef } from '../../../content';
 import { defineCodexRenderer } from '../types';
 import { abilityRows } from './monsterAbilityRows';
@@ -32,7 +32,12 @@ export default defineCodexRenderer({
       hint: 'Multiplies the monster’s threat, so killing it is worth more Trophies and XP.',
       key: true,
     },
-    { label: 'Loot tier', value: def.lootTier, hint: 'Monsters of a higher tier will drop better loot (0 is the plain table).' },
+    {
+      label: 'Better loot',
+      value: `Tier ${def.lootTier}: ${eliteLootText(def.lootTier)}${def.id === HOARDING_TEMPLATE_ID ? ' It always carries one extra find as well.' : ''}`,
+      hint: 'A monster with this trait is an elite. The highest tier among its traits sets what it carries and drops where it dies, unidentified. Tier 0 is the plain table.',
+      key: true,
+    },
     {
       label: 'Found on',
       value: def.families === undefined ? 'Any monster' : def.families.map((f) => f.replace(/_/g, ' ')).join(', '),

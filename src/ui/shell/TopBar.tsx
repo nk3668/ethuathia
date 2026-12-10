@@ -6,7 +6,7 @@ import { CURRENCY_INFO } from '../../meta';
 import type { CurrencyId } from '../../meta';
 import { keyHint } from '../input/keymap';
 import { Button, Tooltip } from '../kit';
-import { favorDeity, PARTY_SIZE_BUDGET_STEP, RENOWN, TROPHIES } from '../../sim';
+import { favorDeity, PARTY_SIZE_BUDGET_STEP, RENOWN, returnSurgeParty, TROPHIES } from '../../sim';
 import type { RewardAmounts } from '../../sim';
 import { totalFavor, useProfileStore } from '../stores/profileStore';
 import { useSimStore } from '../stores/simStore';
@@ -246,6 +246,7 @@ function RunPosition() {
   const deepest = useSimStore((s) => s.snapshot?.domains.floors.deepest);
   const turn = useSimStore((s) => s.snapshot?.turn);
   const partySize = useSimStore((s) => s.snapshot?.party.length ?? 1);
+  const livingSize = useSimStore((s) => s.snapshot?.party.filter((m) => m.alive).length ?? 1);
   const stratum = useSimStore((s) => (s.snapshot === undefined || s.snapshot === null ? undefined : s.snapshot.domains.floors.strata[s.snapshot.floor.depth]));
   if (depth === undefined || total === undefined || deepest === undefined || turn === undefined) {
     return <p className={styles.position}>No run</p>;
@@ -277,6 +278,15 @@ function RunPosition() {
               Bigger parties meet more monsters: +{Math.round(PARTY_SIZE_BUDGET_STEP * 100)}% for each adventurer after the first (+
               {Math.round(PARTY_SIZE_BUDGET_STEP * 100 * (partySize - 1))}% for your party of {partySize}). Only the numbers and packs
               grow; no monster gets stronger.
+              <br />
+            </>
+          )}
+          {livingSize > 1 && (
+            <>
+              The climb out grows with the party: the surge after the contracts are done has{' '}
+              {Math.round((returnSurgeParty(livingSize).countMul - 1) * 100)}% more monsters and{' '}
+              {Math.round(returnSurgeParty(livingSize).templateBonus * 100)} points more variants for your {livingSize} living
+              adventurers. No monster's base stats grow, but a few more of them are marked variants.
               <br />
             </>
           )}
