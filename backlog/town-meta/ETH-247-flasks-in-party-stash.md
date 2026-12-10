@@ -4,7 +4,7 @@ title: Flasks in the party stash and throws from it
 type: feature
 status: idea
 priority: P3
-milestone: M5.1
+milestone: later
 epic: town-meta
 size: S
 depends_on: [ETH-245, ETH-246]
@@ -29,3 +29,4 @@ ETH-246's Spec section "Party stash" holds the original design for the throw sid
 
 ## Log
 - 2026-12-10: Created while building ETH-246, when the stash was found unable to hold flasks.
+- 2026-12-10: Moved from M5.1 to later, so M5.1 could ship without it (Nate).
