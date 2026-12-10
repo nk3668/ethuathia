@@ -2,7 +2,7 @@
 id: ETH-245
 title: Party stash, a deeper shared-inventory node
 type: feature
-status: ready
+status: in-progress
 priority: P2
 milestone: M5.1
 epic: town-meta
@@ -92,3 +92,4 @@ All four answered by Nate, 2026-12-10.
 - 2026-12-09: Moved to M5.1 (P2), Nate.
 - 2026-12-09: Spec written (stash model, Smithy Tier II node paired with Brigade Drill, STATE_VERSION 56, test plan); four questions for Nate. Status stays `idea` (the backlog README has no `spec` status). Build waits for the answers.
 - 2026-12-10: Nate answered all four questions (both nodes buyable; stash 100% of pooled carry; any-time use; half-price sale on a wipe, an exception to CLAUDE.md section 3 to record there at build). Spec updated; status ready.
+- 2026-12-10: Build started (in-progress) on branch eth-245-party-stash, rebased onto m51-wave-1 at ddcbc65.
