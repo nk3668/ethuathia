@@ -2,7 +2,8 @@
 id: ETH-258
 title: Roll sleeper noise checks for missed strikes and abilities
 type: bug
-status: ready
+status: in-progress
+assignee: codex
 priority: P2
 milestone: M5.4
 epic: bestiary
@@ -31,3 +32,5 @@ Trace src/sim/combat/strike.ts, sleep.ts and src/sim/abilities/cast.ts. Document
 - 2026-12-11: Captured from the M3 through M5.5 review of main at 22a576d. Static finding awaiting reproduction.
 - 2026-12-11: Reassigned to M5.4 ahead of the second dungeon.
 - 2026-12-11: Ready for M5.4 Wave 1 on m54 (ETH-257 and ETH-258). Reproduce before spec approval.
+- 2026-12-11: Nate assigned implementation to Codex for M5.4.
+- 2026-12-11: Codex claimed M5.4 Wave 1 (ETH-257 and ETH-258) for reproduction and spec review on m54-eth-258 in ../m54-eth-258, targeting m54. Implementation awaits Nate’s spec approval.

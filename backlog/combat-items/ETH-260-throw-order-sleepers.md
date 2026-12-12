@@ -3,6 +3,7 @@ id: ETH-260
 title: Match throw-order hints to awake targets
 type: bug
 status: ready
+assignee: codex
 priority: P3
 milestone: M5.4
 epic: combat-items
@@ -30,3 +31,4 @@ Compare enemyInThrowSight in src/ui/input/targetSight.ts with nearestThrowTarget
 - 2026-12-11: Captured from the M3 through M5.5 review of main at 22a576d. Static finding awaiting reproduction.
 - 2026-12-11: Reassigned to M5.4 ahead of the second dungeon.
 - 2026-12-11: Ready for M5.4 Wave 3 on m54 (ETH-260). Reproduce before spec approval.
+- 2026-12-11: Nate assigned implementation to Codex for M5.4.
