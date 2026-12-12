@@ -16,7 +16,7 @@ function refusal(share: ShareView, allyId: EntityId, item: ItemView, adjacentOnl
   if (ally === undefined) return 'Nobody to hand it to.';
   if (ally.distance === null) return `${ally.name} is on another floor.`;
   if (adjacentOnly && !ally.adjacent) return `${ally.name} is ${ally.distance} ${ally.distance === 1 ? 'tile' : 'tiles'} away: only an adjacent ally can take it mid-floor.`;
-  if (item.weight * item.qty > ally.free) return `${ally.name} can only carry ${ally.free} more.`;
+  if (item.weight > ally.free) return `${ally.name} can only carry ${ally.free} more.`;
   return undefined;
 }
 
