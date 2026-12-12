@@ -2,7 +2,7 @@
 id: ETH-258
 title: Roll sleeper noise checks for missed strikes and abilities
 type: bug
-status: pending-review
+status: done
 assignee: codex
 priority: P2
 milestone: M5.4
@@ -52,3 +52,4 @@ Fixed-seed maps outside proximity range cover normal and ability hits and misses
 - 2026-12-12: Implemented missed strike and cast noise. Focused combatNoise and sleep suites passed (29 tests), and changed files passed ESLint. Headless runSeeds(1, 20) with DEFAULT_SLEEP_CHANCE set to zero in memory gave identical full results and state hashes before and after the patch on eaff58e. Enabled smoke gave 18 done and 2 early (seeds 1 and 4). Extended 200-seed runs remain on hold.
 - 2026-12-12: [PR #233](https://github.com/nk3668/ethuathia/pull/233) targets m54. npm run check passed on e8b4ec5 (3,110 tests). Awaiting independent review. Wave 2 (ETH-256 and ETH-259) stays unclaimed until Wave 1 closes and context resets.
 - 2026-12-12: PR #233 review follow-up added seed 3 for two independent sleepers. The first roll fails and the second wakes only the second ID. Checked exactly two combat draws and identical replay, retaining the separate group test. All 30 focused tests and changed-file ESLint passed. No simulation changes.
+- 2026-12-12: Codex signed off 67f5c39 after feedback. Nate directed Codex approval and merge for Wave 1 in place of separate independent review. PR #233 into m54. Full check passed (3111 tests). Extended 200-seed checks remain deferred. Next after context reset is Wave 2, ETH-256 and ETH-259.
