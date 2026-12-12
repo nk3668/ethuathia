@@ -2,7 +2,7 @@
 id: ETH-256
 title: Prevent oversized transfers from waiting forever at stairs
 type: bug
-status: pending-review
+status: done
 assignee: codex
 priority: P1
 milestone: M5.4
@@ -60,3 +60,4 @@ Two temporary Vitest cases used seed 3, two hand-built floors without monsters, 
 - 2026-12-12: Nate approved the bounded quantity picker with oversized request rejection and a one-time stairs message for oversized orders in existing saves.
 - 2026-12-12: Implemented the approved behavior without changing the save shape. Focused handover, stash, stairs transfer, Give controls, and stash pack suites passed (68 tests).
 - 2026-12-12: [PR #235](https://github.com/nk3668/ethuathia/pull/235) targets m54. npm run check passed on 8be457f (3,130 tests). All 20 simulation hashes matched bb4d7f5. A local Edge check confirmed both selectors sent two by default and one when selected, with no overflow at 260px or 200px and no console errors. Extended 200-seed runs remain on hold. Awaiting independent review.
+- 2026-12-12: Nate directed Codex review and merge in place of separate independent review. Codex signed off e47a64c for PR #235 into m54. Verified selected quantities, shared intake, saved-order recovery and mixed-stack conservation. Full check passed (3,130 tests), browser checks passed and all 20 hashes matched. Next after the Wave 2 context reset is Wave 3 (ETH-260).
