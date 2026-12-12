@@ -14,6 +14,7 @@ import type { Emit } from '../events';
 import { killActor, reapDead } from '../combat/death';
 import { conditionalEffect } from '../combat/conditional';
 import { alertMonsterOnDamage } from '../combat/groupAi';
+import { makeNoise } from '../combat/sleep';
 import { visibleAllies } from '../combat/roles';
 import { distance, isHostile } from '../combat/rules';
 import type { ActorEntity, EntityId, RunState } from '../state';
@@ -90,6 +91,8 @@ export function castProblem(state: RunState, caster: ActorEntity, request: CastR
 /** Runs a cast already validated. Exported for the AI and tests. */
 export function runCast(state: RunState, caster: ActorEntity, def: AbilityDef, primary: ActorEntity | undefined, emit: Emit, targetPos?: Pos): void {
   const res = resolveAbility(state, caster, def);
+  // Capture the impact before effects move anyone. Untargeted areas and self casts center on the caster.
+  const origin = { ...(targetPos ?? primary?.pos ?? caster.pos) };
   const affected = takesTile(def) && targetPos !== undefined ? affectedAtTile(state, caster, def, res, targetPos) : affectedSet(state, caster, def, res, primary);
   emit({
     type: 'abilityUsed',
@@ -185,6 +188,8 @@ export function runCast(state: RunState, caster: ActorEntity, def: AbilityDef, p
     }
   }
   reapDead(state, caster.floor, emit);
+  // A weapon blow already made noise at the struck tile, hit or miss.
+  if (outcome === undefined) makeNoise(state, caster.floor, origin, emit, caster);
 }
 
 export const CAST_ACTION: ActionDef<CastRequest> = {

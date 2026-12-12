@@ -76,7 +76,7 @@ export function sleepTurn(state: RunState, sleeper: ActorEntity, emit: Emit): vo
 
 /**
  * A fight at `pos` on `floor`: each sleeper within `NOISE_RADIUS` rolls `NOISE_WAKE_CHANCE`, in id
- * order, skipping one already woken by an earlier roll's group. Called by every blow (`strike`).
+ * order, skipping one already woken by an earlier roll's group. Called once per blow or non-strike cast.
  */
 export function makeNoise(state: RunState, floor: string, pos: { x: number; y: number }, emit: Emit, by: Entity): void {
   let rng: Rng | undefined;
