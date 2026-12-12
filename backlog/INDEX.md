@@ -273,7 +273,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-244](combat-items/ETH-244-use-orders-without-possessing.md) | Use items from an adventurer's pack without possessing them | combat-items | M5.1 | P2 | done | S |
 | [ETH-245](town-meta/ETH-245-party-stash.md) | Party stash, a deeper shared-inventory node | town-meta | M5.1 | P2 | done | M |
 | [ETH-246](combat-items/ETH-246-throw-orders-without-possessing.md) | Throw items from an adventurer's pack without possessing them | combat-items | M5.1 | P3 | done | S |
-| [ETH-256](town-meta/ETH-256-stairs-transfer-cap.md) | Prevent oversized transfers from waiting forever at stairs | town-meta | M5.4 | P1 | in-progress | M |
+| [ETH-256](town-meta/ETH-256-stairs-transfer-cap.md) | Prevent oversized transfers from waiting forever at stairs | town-meta | M5.4 | P1 | pending-review | M |
 | [ETH-257](town-meta/ETH-257-give-stack-weight.md) | Count stack weight once in Give controls | town-meta | M5.4 | P1 | done | S |
 | [ETH-258](bestiary/ETH-258-combat-noise-wake.md) | Roll sleeper noise checks for missed strikes and abilities | bestiary | M5.4 | P2 | done | M |
 | [ETH-259](bestiary/ETH-259-lethal-spell-wake.md) | Wake sleeping packmates on lethal spell damage | bestiary | M5.4 | P2 | in-progress | S |
