@@ -2,7 +2,7 @@
 id: ETH-256
 title: Prevent oversized transfers from waiting forever at stairs
 type: bug
-status: ready
+status: in-progress
 assignee: codex
 priority: P1
 milestone: M5.4
@@ -10,7 +10,7 @@ epic: town-meta
 size: M
 depends_on: [ETH-216, ETH-245]
 created: 2026-12-11
-updated: 2026-12-11
+updated: 2026-12-12
 ---
 
 ## Summary
@@ -33,3 +33,4 @@ Check GiveControls.tsx and StashControls.tsx alongside src/sim/items/handover.ts
 - 2026-12-11: Reassigned to M5.4 ahead of the second dungeon.
 - 2026-12-11: Ready for M5.4 Wave 2 on m54 (ETH-256 and ETH-259). Reproduce before spec approval.
 - 2026-12-11: Nate assigned implementation to Codex for M5.4.
+- 2026-12-12: Codex claimed M5.4 Wave 2 (ETH-256 and ETH-259) for reproduction and spec review on m54-eth-256 in .claude/worktrees/m54-eth-256, targeting m54. Implementation awaits Nate’s spec approval.

@@ -2,7 +2,7 @@
 id: ETH-259
 title: Wake sleeping packmates on lethal spell damage
 type: bug
-status: ready
+status: in-progress
 assignee: codex
 priority: P2
 milestone: M5.4
@@ -10,7 +10,7 @@ epic: bestiary
 size: S
 depends_on: [ETH-097, ETH-037]
 created: 2026-12-11
-updated: 2026-12-11
+updated: 2026-12-12
 ---
 
 ## Summary
@@ -32,3 +32,4 @@ Compare the final affected-target loop in src/sim/abilities/cast.ts with alertMo
 - 2026-12-11: Reassigned to M5.4 ahead of the second dungeon.
 - 2026-12-11: Ready for M5.4 Wave 2 on m54 (ETH-256 and ETH-259). Reproduce before spec approval.
 - 2026-12-11: Nate assigned implementation to Codex for M5.4.
+- 2026-12-12: Codex claimed M5.4 Wave 2 (ETH-256 and ETH-259) for reproduction and spec review on m54-eth-259 in .claude/worktrees/m54-eth-259, targeting m54. Implementation awaits Nate’s spec approval.
