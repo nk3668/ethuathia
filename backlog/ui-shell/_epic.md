@@ -2,7 +2,7 @@
 epic: ui-shell
 title: UI shell and kit
 status: active
-milestones: [M0, M1, M2, M4, M6, later]
+milestones: [M0, M1, M2, M4, M5.4.1, M6, later]
 ---
 
 ## Goal
@@ -48,3 +48,4 @@ A consistent, readable dark interface: shared tokens and components, the in-run 
 - [ ] [ETH-226 Non-blocking decision prompts at notable moments](ETH-226-non-blocking-decision-prompts.md)
 - [ ] [ETH-227 Next-unlock tracker on the HUD and run summary](ETH-227-next-unlock-tracker.md)
 - [ ] [ETH-254 Boss and elite map marks and a bigger glyph pool (Greek subset)](ETH-254-boss-elite-marks-and-glyph-pool.md)
+- [ ] [ETH-264 Match possessed area previews to eligible spell targets](ETH-264-possessed-area-preview.md)
