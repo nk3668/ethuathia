@@ -12,8 +12,8 @@ const PARTY = ['Brannoc', 'Mira'].map((name) => ({ name, classId: 'class.vanguar
 const FLOORS = [['#########', '#@.....>#', '#########'], ['#########', '#<.....>#', '#########']];
 const go = (state: RunState, command: Command | OrderStashCommand) => step(state, [command as Command], { decide: waitDecide });
 
-function setup(cap = 2) {
-  const state = createRun({ party: PARTY, depth: 2, floorTexts: FLOORS, monsters: false, handover: cap, stash: 1 }, 3);
+function setup(cap = 2, party = PARTY) {
+  const state = createRun({ party, depth: 2, floorTexts: FLOORS, monsters: false, handover: cap, stash: 1 }, 3);
   for (const id of state.party) (state.entities[id] as AiActor).inventory = { items: [] };
   return state;
 }
@@ -54,6 +54,61 @@ function transfers(state: RunState, path: 'give' | 'withdraw') {
 }
 
 describe.each(['give', 'withdraw'] as const)('stairs %s order', (path) => {
+  function sharedStack(item: ItemInstance, qty = 1) {
+    const state = setup(2, [...PARTY, { name: 'Finn', classId: 'class.vanguard', raceId: 'race.human' }]);
+    const first = transfers(state, path);
+    const [giver, , second] = state.party.map((id) => state.entities[id]) as [AiActor, AiActor, AiActor];
+    first.setSource(item);
+    first.queue(qty);
+    const events = go(state, path === 'give'
+      ? { type: 'queueGive', actor: giver.id, index: 0, to: second.id, qty }
+      : { type: 'orderStash', actor: second.id, order: 'queueWithdraw', index: 0, qty });
+    expect(events.some((e) => e.type === 'commandRejected')).toBe(false);
+    return { state, first, second };
+  }
+
+  it.each([{ def: DRAUGHT, qty: 3 }, POTIONS])('serves two recipients from one stack %#', (item) => {
+    const { state, first, second } = sharedStack(item);
+    const events = cross(state, 'down');
+    expect(events.filter((e) => e.type === first.dropped)).toEqual([]);
+    expect(events.filter((e) => e.type === first.moved)).toHaveLength(2);
+    const copies = [...first.source(), ...inventoryOf(first.receiver), ...inventoryOf(second)];
+    expect(copies.map((copy) => copy.qty)).toEqual([1, 1, 1]);
+    for (const variant of ['plain', 'blessed', 'cursed'] as const) {
+      expect(copies.reduce((sum, copy) => sum + hiddenCounts(copy)[variant], 0)).toBe(hiddenCounts(item)[variant]);
+    }
+    expect(checkInvariants(state)).toEqual([]);
+  });
+
+  it('keeps a deferred order attached to the remainder across save and load', () => {
+    const { state, first, second } = sharedStack(POTIONS);
+    addToInventory(first.receiver, { def: DRAUGHT, qty: carryLimit(state, first.receiver) + 5 });
+    cross(state, 'down');
+    expect(inventoryOf(second)[0]?.qty).toBe(1);
+    expect(first.queued()).toMatchObject([{ qty: 1 }]);
+    first.receiver.inventory = { items: [] };
+    const restored = deserialize(serialize(state));
+    expect(cross(restored, 'up')).toContainEqual(expect.objectContaining({ type: first.moved, qty: 1 }));
+    expect(transfers(restored, path).source()[0]?.qty).toBe(1);
+  });
+
+  it('never fills an order from too few remaining copies', () => {
+    const { state, first, second } = sharedStack(POTIONS, 2);
+    const events = cross(state, 'down');
+    expect(events.filter((e) => e.type === first.dropped)).toHaveLength(1);
+    expect(inventoryOf(first.receiver)[0]?.qty).toBe(2);
+    expect(inventoryOf(second)).toEqual([]);
+    expect(first.source()[0]?.qty).toBe(1);
+  });
+
+  it('rejects unrelated stack changes before arrival', () => {
+    const { state, first } = sharedStack(POTIONS);
+    first.setSource({ def: DRAUGHT, qty: 2 });
+    const events = cross(state, 'down');
+    expect(events.filter((e) => e.type === first.dropped)).toHaveLength(2);
+    expect(first.source()[0]?.qty).toBe(2);
+  });
+
   it('rejects an implicit or explicit oversized quantity and accepts a raised allowance', () => {
     const order = transfers(setup(), path);
     order.setSource(POTIONS);

@@ -242,9 +242,33 @@ export interface QueuedGive {
 
 /** The pack index of the entry matching `give` (at its old index, else wherever it sits now), or -1. */
 export function queuedIndex(giver: Entity, give: Pick<QueuedGive, 'fingerprint' | 'index'>): number {
-  const pack = inventoryOf(giver);
-  const at = (i: number) => pack[i] !== undefined && instanceFingerprint(pack[i] as ItemInstance) === give.fingerprint;
-  return at(give.index) ? give.index : pack.findIndex((_, i) => at(i));
+  return orderIndex(inventoryOf(giver), give);
+}
+
+type StackOrder = Pick<QueuedGive, 'qty' | 'fingerprint' | 'index'>;
+
+/** Match the original stack even if other items have shifted its index. */
+export function orderIndex(list: readonly ItemInstance[], order: Pick<StackOrder, 'fingerprint' | 'index'>): number {
+  const at = (i: number) => list[i] !== undefined && instanceFingerprint(list[i] as ItemInstance) === order.fingerprint;
+  return at(order.index) ? order.index : list.findIndex((_, i) => at(i));
+}
+
+/** takeFromList mutates a partial stack in place. Only orders already pointing at
+ * that exact stack can follow the remaining copies, including after a mixed draw. */
+export function moveQueuedCopies(
+  list: readonly ItemInstance[],
+  index: number,
+  current: StackOrder,
+  orders: readonly StackOrder[],
+  move: () => void,
+): void {
+  const stack = list[index] as ItemInstance;
+  const left = stack.qty - current.qty;
+  const waiting = orders.filter((order) => order !== current && order.qty <= left && orderIndex(list, order) === index);
+  move();
+  if (waiting.length === 0) return;
+  const fingerprint = instanceFingerprint(stack);
+  for (const order of waiting) order.fingerprint = fingerprint;
 }
 
 /**
@@ -296,7 +320,9 @@ export function runFloorSwap(state: RunState, floor: string, emit: Emit): Map<En
         keep.push(give);
         continue;
       }
-      transferItem(state, giver, target as Entity, index, give.qty, emit, { how: 'swap', by: 'order' });
+      moveQueuedCopies(inventoryOf(giver), index, give, queue, () => {
+        transferItem(state, giver, target as Entity, index, give.qty, emit, { how: 'swap', by: 'order' });
+      });
       take(target as Entity, give.qty);
     }
     if (keep.length > 0) ai.gives = keep;
