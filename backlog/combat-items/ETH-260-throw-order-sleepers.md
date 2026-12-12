@@ -2,7 +2,7 @@
 id: ETH-260
 title: Match throw-order hints to awake targets
 type: bug
-status: pending-review
+status: done
 assignee: codex
 priority: P3
 milestone: M5.4
@@ -20,9 +20,9 @@ Make the pack hint reflect whether an autonomous throw order has an eligible tar
 With only a sleeping monster in sight, the hint omits the wait message even though nearestThrowTarget excludes sleepers.
 
 ## Acceptance criteria
-- [ ] Show the hold message when the only visible in-range enemy sleeps.
-- [ ] When an awake enemy enters range, the hint reflects immediate eligibility even if a sleeper is closer.
-- [ ] Test actor-specific sight and range against the simulation decision. Preserve manual targeting while possessed.
+- [x] Show the hold message when the only visible in-range enemy sleeps.
+- [x] When an awake enemy enters range, the hint reflects immediate eligibility even if a sleeper is closer.
+- [x] Test actor-specific sight and range against the simulation decision. Preserve manual targeting while possessed.
 
 ## Notes
 Compare enemyInThrowSight in src/ui/input/targetSight.ts with nearestThrowTarget in src/sim/ai/throwOrder.ts and visibleEnemies in src/sim/combat/rules.ts.
@@ -48,3 +48,4 @@ Optional thematic additions: none proposed; this is a focused correctness fix.
 - 2026-12-12: Reproduced on unchanged code with a temporary focused Vitest test (removed afterward): a visible, in-range sleeping rat appeared as asleep in the snapshot and nearestThrowTarget returned undefined, but enemyInThrowSight returned true; the expected-false assertion failed. Proposed spec awaits Nate's approval; no implementation started.
 - 2026-12-12: Nate approved the recommended UI-only fix and regression tests.
 - 2026-12-12: [PR #237](https://github.com/nk3668/ethuathia/pull/237) targets m54. The pack now ignores sleepers for automatic throw hints and retains manual targeting. All 32 focused tests passed. On 3e18c53, npm run check passed outside the sandbox (3,139 tests across 264 files) after a sandbox account lookup failure. git diff --check passed. UI only, no balance runs required. Extended 200-seed runs remain on hold. Final M5.4 wave, awaiting independent review before merge and integrated regression review.
+- 2026-12-12: Nate authorized Codex review and merge. Codex signed off 59305dd in PR #237 for m54. All 64 tests across eight targeted suites passed, including hint and simulation parity, manual throws and prior wave regressions. Full check passed on the same code (3,139 tests). Wave 3 is the final M5.4 wave. Next after the context reset is milestone review against main before M5.5.
