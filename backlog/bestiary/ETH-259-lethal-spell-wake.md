@@ -2,7 +2,7 @@
 id: ETH-259
 title: Wake sleeping packmates on lethal spell damage
 type: bug
-status: in-progress
+status: pending-review
 assignee: codex
 priority: P2
 milestone: M5.4
@@ -88,3 +88,4 @@ with extended 200-seed runs on hold.
 - 2026-12-12: Nate approved the recommended spec for implementation.
 - 2026-12-12: Implemented the approved group alert before lethal kill settlement. Focused Vitest: 36 passed across lethalSpellWake, sleep and abilityReview; includes seed 1 failing noise, lethal/nonlethal, unrelated group, hidden events and multi-effect area kills. `git diff --check` passed. T0/smoke attempted via `npm.cmd run sim -- --seeds 20 --compare f8847b8`, but Node failed before startup with `uv_os_get_passwd` ENOMEM under the sandbox; handed off for rerun. This behavioral bug fix has no content-off switch. Full `npm run check` delegated to the orchestrator; 200-seed runs remain on hold.
 - 2026-12-12: Retried the 20-seed baseline comparison outside the sandbox on implementation 9331004 against f8847b8: all 20 state hashes identical; 18 victories, 2 wipes, no turn caps or stalls. Four runs triggered stuck detection (five events), unchanged from base. This default fresh solo run is also the available smoke; the seeded spell regression exercises the changed behavior directly.
+- 2026-12-12: [PR #236](https://github.com/nk3668/ethuathia/pull/236) targets m54. npm run check passed on 81b4a1b (3,118 tests) in a separate rerun after a run-summary timeout during concurrent checks. No timeout changes. Extended 200-seed runs remain on hold. Awaiting independent review.
