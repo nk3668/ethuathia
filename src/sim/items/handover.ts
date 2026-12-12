@@ -38,6 +38,15 @@ export function handoverCap(state: RunState): number | null {
   return typeof cap === 'number' ? cap : null;
 }
 
+/** The withdrawal allowance also applies when a run has the stash by itself. */
+export function stashWithdrawalCap(state: RunState): number {
+  return handoverCap(state) ?? HANDOVER_SWAP_CAP;
+}
+
+export function oversizedStairsOrder(qty: number, cap: number): string {
+  return `The order asks for ${qty} items, but each adventurer can receive at most ${cap} per stairs. Queue a smaller quantity.`;
+}
+
 /** Only gear and potions move for now. */
 export function isHandable(item: ItemInstance): boolean {
   return isGearDef(item.def) || itemDef(item).category === 'potion';
@@ -263,6 +272,10 @@ export function runFloorSwap(state: RunState, floor: string, emit: Emit): Map<En
     if (ai === undefined || queue === undefined || queue.length === 0) continue;
     const keep: QueuedGive[] = [];
     for (const give of queue) {
+      if (give.qty > cap) {
+        emit({ type: 'giveDropped', actor: giver.id, note: oversizedStairsOrder(give.qty, cap) });
+        continue;
+      }
       const target = state.entities[give.to];
       const index = queuedIndex(giver, give);
       if (index < 0) {

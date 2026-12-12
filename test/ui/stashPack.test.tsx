@@ -5,10 +5,11 @@
  * who is not possessed.
  */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { CLASS_VANGUARD, defineClass } from '../../src/content';
-import { InlineHost } from '../../src/sim';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CLASS_VANGUARD, defineClass, ITEM_MENDING_DRAUGHT } from '../../src/content';
+import { createRun, InlineHost, snapshot } from '../../src/sim';
 import { AppShell } from '../../src/ui/shell/AppShell';
+import { StashSection } from '../../src/ui/shell/StashControls';
 import { bindHost, useSimStore } from '../../src/ui/stores/simStore';
 import { useUiStore } from '../../src/ui/stores/uiStore';
 
@@ -29,6 +30,7 @@ afterEach(() => {
   unbind?.();
   host = undefined;
   unbind = undefined;
+  vi.restoreAllMocks();
 });
 
 function start(stash: boolean) {
@@ -82,5 +84,30 @@ describe('the stash section in the pack (ETH-245)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     act(() => host?.run(1));
     expect(screen.queryByText(/At the next stairs/)).toBeNull();
+  });
+
+  it.each([2, 3])('offers withdrawal quantities up to the stairs allowance of %i', (cap) => {
+    const state = createRun({
+      party: [{ name: 'Mira', classId: 'class.vanguard', raceId: 'race.human' }],
+      depth: 2,
+      floorText: ROOM,
+      monsters: false,
+      stash: 1,
+      handover: cap,
+    }, 1);
+    state.domains.items.stash = [{ def: ITEM_MENDING_DRAUGHT.id, qty: 3 }];
+    const id = state.party[0];
+    const stash = id === undefined ? undefined : snapshot(state).domains.items.members[id]?.stash;
+    if (id === undefined || stash === undefined) throw new Error('Expected a party stash');
+    render(<StashSection id={id} stash={stash} who="Mira" possessed={false} full={false} />);
+
+    const selector = screen.getByRole('combobox', { name: /quantity at stairs/ });
+    expect(selector).toHaveProperty('value', String(cap));
+    expect(screen.getAllByRole('option')).toHaveLength(cap);
+    fireEvent.change(selector, { target: { value: '1' } });
+
+    const send = vi.spyOn(useSimStore.getState(), 'send');
+    fireEvent.click(screen.getByRole('button', { name: 'At stairs' }));
+    expect(send).toHaveBeenCalledWith({ type: 'orderStash', actor: id, order: 'queueWithdraw', index: 0, qty: 1 });
   });
 });

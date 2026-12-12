@@ -15,7 +15,7 @@ import { validateAction } from '../actions';
 import type { ActionRequest } from '../actions';
 import type { CommandRecord } from '../commands';
 import type { Emit } from '../events';
-import { giveReason, handoverCap, isHandable, queuedIndex } from '../items/handover';
+import { giveReason, handoverCap, isHandable, oversizedStairsOrder, queuedIndex } from '../items/handover';
 import type { QueuedGive } from '../items/handover';
 import { isInstanceTypeKnown } from '../items/identify';
 import type { ItemInstance } from '../items/instance';
@@ -51,7 +51,7 @@ function itemFields(state: RunState, giver: Entity, item: ItemInstance): { item?
   return { ...(isInstanceTypeKnown(state, item) ? { item: item.def } : {}), name: itemName(state, item, giver) };
 }
 
-type Parsed = { giver: ActorEntity & { ai: AiPart }; index: number; to: Entity; qty: number; item: ItemInstance } | string;
+type Parsed = { giver: ActorEntity & { ai: AiPart }; index: number; to: Entity; qty: number; item: ItemInstance; cap: number } | string;
 
 /** Checks the fields every giving order shares, with the checks that don't depend on where the ally stands. */
 function parse(state: RunState, raw: Readonly<Record<string, unknown>>): Parsed {
@@ -61,7 +61,8 @@ function parse(state: RunState, raw: Readonly<Record<string, unknown>>): Parsed 
   const giver = member as ActorEntity & { ai: AiPart };
   const name = giver.adventurer?.name ?? String(giver.id);
   if (giver.actor.hp <= 0) return `${name} is dead`;
-  if (handoverCap(state) === null) return 'The party has no way to hand items over';
+  const cap = handoverCap(state);
+  if (cap === null) return 'The party has no way to hand items over';
   if (typeof raw.index !== 'number' || !Number.isSafeInteger(raw.index) || raw.index < 0) return 'The pack index must be a whole number from 0';
   const item = inventoryOf(giver)[raw.index];
   if (item === undefined) return 'There is no such item in the pack';
@@ -71,7 +72,7 @@ function parse(state: RunState, raw: Readonly<Record<string, unknown>>): Parsed 
   if (to.id === giver.id) return 'An adventurer can’t hand an item to themselves';
   const qty = raw.qty === undefined ? item.qty : raw.qty;
   if (typeof qty !== 'number' || !Number.isSafeInteger(qty) || qty < 1 || qty > item.qty) return `The count must be a whole number from 1 to ${item.qty}`;
-  return { giver, index: raw.index, to, qty, item };
+  return { giver, index: raw.index, to, qty, item, cap };
 }
 
 export const GIVE_ORDER_COMMANDS: CommandRecord<GiveOrderCommand> = {
@@ -106,6 +107,7 @@ export const GIVE_ORDER_COMMANDS: CommandRecord<GiveOrderCommand> = {
     apply(state, raw, emit: Emit) {
       const p = parse(state, raw);
       if (typeof p === 'string') return p;
+      if (p.qty > p.cap) return oversizedStairsOrder(p.qty, p.cap);
       const queue = p.giver.ai.gives ?? [];
       const fingerprint = instanceFingerprint(p.item);
       if (queue.some((g) => g.fingerprint === fingerprint && g.to === p.to.id)) return 'That is already queued for the next stairs';

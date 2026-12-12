@@ -1,19 +1,24 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ITEM_MENDING_DRAUGHT } from '../../src/content';
 import { createRun, getEntity, HANDOVER_SWAP_CAP, moveEntity, snapshot } from '../../src/sim';
 import { giveReason } from '../../src/sim/items/handover';
 import { addToInventory, carryLimit } from '../../src/sim/items/inventory';
 import { GiveControls } from '../../src/ui/shell/GiveControls';
+import { useSimStore } from '../../src/ui/stores/simStore';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 describe('Give controls capacity', () => {
   it.each([
     { qty: 2, free: 2, allowed: true },
     { qty: 2, free: 1, allowed: false },
     { qty: 1, free: 1, allowed: true },
+    { qty: 3, free: 1, allowed: false },
   ])('handles $qty potions with $free free capacity', ({ qty, free, allowed }) => {
     const state = createRun({
       party: [
@@ -50,6 +55,19 @@ describe('Give controls capacity', () => {
       if (!allowed) {
         expect(screen.getByRole('button', { name: label, description: /Mira can only carry 1 more\./ })).toBe(button);
       }
+    }
+    if (qty === 3) {
+      const selector = screen.getByRole('combobox', { name: /quantity at stairs/ });
+      expect(selector).toHaveProperty('value', '2');
+      expect(screen.getAllByRole('option').slice(1).map((option) => option.textContent)).toEqual(['1', '2']);
+      fireEvent.change(selector, { target: { value: '1' } });
+
+      const send = vi.spyOn(useSimStore.getState(), 'send');
+      const stairs = screen.getByRole('button', { name: 'At next stairs' });
+      expect(stairs).toHaveProperty('disabled', false);
+      expect(screen.getByRole('button', { name: 'Now' })).toHaveProperty('disabled', true);
+      fireEvent.click(stairs);
+      expect(send).toHaveBeenCalledWith({ type: 'queueGive', actor: giver.id, index: 0, to: ally.id, qty: 1 });
     }
   });
 });

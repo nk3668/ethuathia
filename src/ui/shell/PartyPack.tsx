@@ -241,7 +241,7 @@ export function Pack({ id, possessed }: { id: EntityId; possessed: boolean }) {
           {pack.items.map((item, i) => {
             const categoryLabel = ITEMS.has(item.def) ? ITEM_CATEGORY_INFO[ITEMS.get(item.def).category].label : 'Item';
             return (
-              <li key={`${item.def}-${i}`} className={styles.packRow}>
+              <li key={`${item.def}-${i}`} className={`${styles.packRow} ${styles.packItemRow}`}>
                 <span>
                   <Explain
                     id={item.def}
