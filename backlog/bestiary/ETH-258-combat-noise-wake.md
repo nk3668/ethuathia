@@ -2,7 +2,7 @@
 id: ETH-258
 title: Roll sleeper noise checks for missed strikes and abilities
 type: bug
-status: in-progress
+status: pending-review
 assignee: codex
 priority: P2
 milestone: M5.4
@@ -10,7 +10,7 @@ epic: bestiary
 size: M
 depends_on: [ETH-097, ETH-037]
 created: 2026-12-11
-updated: 2026-12-11
+updated: 2026-12-12
 ---
 
 ## Summary
@@ -50,3 +50,4 @@ Fixed-seed maps outside proximity range cover normal and ability hits and misses
 - 2026-12-11: Nate approved GPT-6.3 Astra for medium items. Lorekeeper at x=1, awake rat at x=2 and sleeper at x=9 versus x=20. Seed 2 showed identical combat RNG for a miss and separately for Mend across placements. Seed 1 hit drew once more in range. Spec awaits Nate's approval.
 - 2026-12-12: Nate approved the spec, including impact-centered noise and the existing flat 25% chance.
 - 2026-12-12: Implemented missed strike and cast noise. Focused combatNoise and sleep suites passed (29 tests), and changed files passed ESLint. Headless runSeeds(1, 20) with DEFAULT_SLEEP_CHANCE set to zero in memory gave identical full results and state hashes before and after the patch on eaff58e. Enabled smoke gave 18 done and 2 early (seeds 1 and 4). Extended 200-seed runs remain on hold.
+- 2026-12-12: [PR #233](https://github.com/nk3668/ethuathia/pull/233) targets m54. npm run check passed on e8b4ec5 (3,110 tests). Awaiting independent review. Wave 2 (ETH-256 and ETH-259) stays unclaimed until Wave 1 closes and context resets.
