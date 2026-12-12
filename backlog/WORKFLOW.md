@@ -16,7 +16,8 @@ to merge before starting it.
 
 Work only within the current wave. A free slot, blocked item or PR awaiting review
 does not bring a later wave forward. A wave is complete when every item has passed
-review, merged into the agreed integration branch and reached `done` in the backlog.
+review, merged into the agreed integration branch and reached `done` in the backlog,
+and the merger has removed each merged item's worktree.
 
 Before closing the wave, save decisions, verification results, deferred checks,
 linked follow-ups and PR references in the item Logs. Include the next planned
@@ -53,10 +54,21 @@ If the previous wave is incomplete, report what remains before advancing.
    the PR. Nate arranges an independent review.
    Claude or Gemini reviews Codex PRs. Codex can review Claude and Gemini PRs. Address feedback on the same
    branch, rerun affected gates and summarize resolutions for the reviewer.
-6. **Integrate.** After independent approval, the merger completes the shared closing updates
-   with the item merge. Clean up the merged worktree per `CLAUDE.md` §9.
+6. **Close each item at merge.** After independent approval, the merger includes the
+   closing updates in the feature PR into the agreed integration branch (`m54` for M5.4).
+   Tick the acceptance criteria, set the ticket and its `INDEX.md` row to `done`,
+   update the date and Log with the PR link and verification results, and check off
+   the item in its epic. Preserve other items' updates when resolving conflicts.
    For competing save or state bumps, rebase on the PR target and preserve both migrations.
-   Coordinate the milestone merge into `main` once the milestone is complete.
+7. **Remove the item's worktree in the same session.** Immediately after each merge,
+   verify the closing records on the integration branch, confirm the worktree is clean
+   and its commits are on the remote, and follow `CLAUDE.md` §9 for linked dependencies.
+   Run `git worktree remove <path>`, then `git worktree prune` and confirm with
+   `git worktree list`. Leave active worktrees intact. If cleanup is blocked, report
+   the reason before closing the wave.
+
+Complete steps 6 and 7 for each feature as it lands, even while another item in
+the wave is open. Coordinate the separate merge into `main` once the milestone is complete.
 
 ## Independent review
 
