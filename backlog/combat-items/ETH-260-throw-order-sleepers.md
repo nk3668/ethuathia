@@ -27,7 +27,7 @@ With only a sleeping monster in sight, the hint omits the wait message even thou
 ## Notes
 Compare enemyInThrowSight in src/ui/input/targetSight.ts with nearestThrowTarget in src/sim/ai/throwOrder.ts and visibleEnemies in src/sim/combat/rules.ts.
 
-## Proposed spec (awaiting Nate's approval)
+## Approved spec
 
 - For a non-possessed adventurer's **Throw at nearest** hint, count only living, awake, hostile enemies in that adventurer's own sight and within `THROW_RANGE`. With no eligible enemy, retain the existing hold message; when an eligible awake enemy is present, omit it, even if a closer enemy sleeps. This is a snapshot-time hint; targets can change before the order executes.
 - Adjust the UI's `enemyInThrowSight` predicate to exclude `asleep: true`, using the snapshot's existing visible sleep flag. Keep actor-specific FOV, current range, neutral and party exclusions. Leave the order, its execution and both manually picked throws (including possessed throws at sleepers) unchanged. No new data, save migration, RNG or simulation behavior.
@@ -46,3 +46,4 @@ Optional thematic additions: none proposed; this is a focused correctness fix.
 - 2026-12-11: Nate assigned implementation to Codex for M5.4.
 - 2026-12-12: Codex claimed M5.4 Wave 3 (ETH-260) on m54-eth-260 in .claude/worktrees/m54-eth-260, targeting m54. Nate agreed to GPT-6.1 Terra for reproduction and spec drafting. Implementation awaits spec approval.
 - 2026-12-12: Reproduced on unchanged code with a temporary focused Vitest test (removed afterward): a visible, in-range sleeping rat appeared as asleep in the snapshot and nearestThrowTarget returned undefined, but enemyInThrowSight returned true; the expected-false assertion failed. Proposed spec awaits Nate's approval; no implementation started.
+- 2026-12-12: Nate approved the recommended UI-only fix and regression tests.

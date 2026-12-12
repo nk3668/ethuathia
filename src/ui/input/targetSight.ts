@@ -27,13 +27,13 @@ export function openFloorBlocker(snap: Snapshot): (x: number, y: number) => bool
   };
 }
 
-/** True if `actorId` sees a living enemy within `THROW_RANGE` now (its own sight, never the overview): whether a throw order would fire at once (ETH-246). */
+/** True if `actorId` sees a living, awake enemy within `THROW_RANGE` now: whether a throw order would fire at once (ETH-246). */
 export function enemyInThrowSight(snap: Snapshot, actorId: EntityId): boolean {
   const me = snap.party.find((m) => m.id === actorId);
   if (me === undefined || !me.alive || me.floor !== snap.floor.id) return false;
   const sight = actorSightSet(snap, actorId);
   const partyIds = new Set(snap.party.map((m) => m.id));
-  return snap.floor.actors.some((a) => a.hp > 0 && !partyIds.has(a.id) && a.faction !== 'neutral' && distance(a.pos, me.pos) <= THROW_RANGE && sight.has(a.pos.y * snap.floor.width + a.pos.x));
+  return snap.floor.actors.some((a) => a.hp > 0 && a.asleep !== true && !partyIds.has(a.id) && a.faction !== 'neutral' && distance(a.pos, me.pos) <= THROW_RANGE && sight.has(a.pos.y * snap.floor.width + a.pos.x));
 }
 
 /** Tile keys (`y * width + x`) in `actorId`'s own field of view and currently visible on `snap.floor`. */
