@@ -22,7 +22,7 @@ M5's items are all done. Its balance capstone, ETH-166, moved to the very end of
 
 1. ETH-257 Give stack weight and ETH-258 combat noise wake checks. Done 2026-12-12 (#234 and #233).
 2. ETH-256 oversized queued transfers and ETH-259 lethal spell group wake. Done 2026-12-12 (#235 and #236).
-3. ETH-260 throw-order hints. Review integrated regressions and merge the approved milestone PR into main before M5.5.
+3. ETH-260 throw-order hints. Done 2026-12-12 (#237). Review integrated regressions and merge the approved milestone PR into main before M5.5.
 
 **M5.5 waves (Nate, 2026-12-10)**, two Claude lanes each, each wave on the branch `m55-wave-N` and merged to `main` in one PR. The dungeon is **The Underfold** (7 strata, 21 to 25 floors); the page splits ETH-231 into one item per stratum (ETH-231 dropped) and ETH-230 into a skeleton plus ETH-248.
 1. ETH-230 the Underfold skeleton, and ETH-232 caves. Fill-in: ETH-254 boss and elite marks and the Greek glyph pool.
@@ -277,7 +277,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-257](town-meta/ETH-257-give-stack-weight.md) | Count stack weight once in Give controls | town-meta | M5.4 | P1 | done | S |
 | [ETH-258](bestiary/ETH-258-combat-noise-wake.md) | Roll sleeper noise checks for missed strikes and abilities | bestiary | M5.4 | P2 | done | M |
 | [ETH-259](bestiary/ETH-259-lethal-spell-wake.md) | Wake sleeping packmates on lethal spell damage | bestiary | M5.4 | P2 | done | S |
-| [ETH-260](combat-items/ETH-260-throw-order-sleepers.md) | Match throw-order hints to awake targets | combat-items | M5.4 | P3 | ready | S |
+| [ETH-260](combat-items/ETH-260-throw-order-sleepers.md) | Match throw-order hints to awake targets | combat-items | M5.4 | P3 | done | S |
 | [ETH-230](dungeon-gen/ETH-230-second-dungeon.md) | The second dungeon skeleton - The Underfold on placeholder strata, unlock, picker, per-stratum encounters and area-scaled turn cap | dungeon-gen | M5.5 | P1 | ready | M |
 | [ETH-231](bestiary/ETH-231-deep-bestiary.md) | Deep bestiary - families, casters and mini-bosses for the second dungeon's deeper strata (Danger 11 and up) (split into per-stratum items) | bestiary | M5.5 | P1 | dropped | L |
 | [ETH-232](dungeon-gen/ETH-232-new-floor-types.md) | Caves floor type - cellular-automata caves in two sizes | dungeon-gen | M5.5 | P2 | ready | M |
