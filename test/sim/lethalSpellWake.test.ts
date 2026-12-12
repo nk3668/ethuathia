@@ -19,10 +19,13 @@ const AREA = spell(999, true);
 
 function encounter(sighted = true) {
   const state = createRun({ party: [{ name: 'Mira', classId: 'class.vanguard', raceId: 'race.human' }], floorText: HALL, depth: 1, monsters: false }, 1);
-  const caster = getEntity(state, state.party[0]!) as ActorEntity;
+  const [casterId] = state.party;
+  if (casterId === undefined) throw new Error('Expected a caster');
+  const caster = getEntity(state, casterId) as ActorEntity;
   const sleeper = (x: number, y: number, groupId: number) => {
     const rat = spawnMonster(state, 'monster.gloam_rat', 'd1', { x, y }, undefined, { asleep: true, groupId }) as ActorEntity;
-    rat.monster!.sighted = sighted;
+    if (rat.monster === undefined) throw new Error('Expected a monster');
+    rat.monster.sighted = sighted;
     return rat;
   };
   const victim = sleeper(4, 1, 1);
@@ -41,9 +44,9 @@ describe('spell damage on sleeping groups', () => {
   it.each([true, false])('wakes and alerts packmates on a lethal=%s hit even when noise fails', (lethal) => {
     const { state, caster, victim, mate, unrelated } = encounter();
     const noiseOnly = structuredClone(state);
-    makeNoise(noiseOnly, 'd1', victim.pos, () => undefined, noiseOnly.entities[caster.id]!);
-    expect(isAsleep(noiseOnly.entities[mate.id]!)).toBe(true);
-    expect(isAsleep(noiseOnly.entities[unrelated.id]!)).toBe(true);
+    makeNoise(noiseOnly, 'd1', victim.pos, () => undefined, getEntity(noiseOnly, caster.id));
+    expect(isAsleep(getEntity(noiseOnly, mate.id))).toBe(true);
+    expect(isAsleep(getEntity(noiseOnly, unrelated.id))).toBe(true);
     if (!lethal) victim.actor.hp = 100;
     const events = cast(state, caster, victim, lethal ? 999 : 1);
     expect(isAsleep(mate)).toBe(false);
