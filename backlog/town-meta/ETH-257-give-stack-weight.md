@@ -27,9 +27,18 @@ Two one-weight potions fit in two free units. GiveControls multiplies the stack 
 ## Notes
 Compare src/ui/shell/GiveControls.tsx with itemWeight in src/sim/items/instance.ts and the ItemView mapping in src/sim/items/index.ts.
 
+## Spec
+
+GiveControls compares free capacity directly with ItemView.weight, which already includes the whole stack. With Bucket Brigade and an adjacent ally, Now and At next stairs both allow two one-weight potions at two free units. With one free unit both refuse and report the available room. Keep adjacency for Now and the capacity recheck at stairs. ETH-256 handles quantity selection separately.
+
+Mount the controls with fixed-seed snapshots for exact fit, insufficient capacity and one item. Check both buttons and hints against simulation validation. Run npm run check and inspect the UI and browser console. No simulation, snapshot or save changes. No balance run or open design choices.
+
 ## Log
 - 2026-12-11: Captured from the M3 through M5.5 review of main at 22a576d. Static finding awaiting reproduction.
 - 2026-12-11: Reassigned to M5.4 ahead of the second dungeon.
 - 2026-12-11: Ready for M5.4 Wave 1 on m54 (ETH-257 and ETH-258). Reproduce before spec approval.
 - 2026-12-11: Nate assigned implementation to Codex for M5.4.
 - 2026-12-11: Codex claimed M5.4 Wave 1 (ETH-257 and ETH-258) for reproduction and spec review on m54-eth-257 in ../m54-eth-257, targeting m54. Implementation awaits Nate’s spec approval.
+- 2026-12-11: Nate approved GPT-6.2 Sol for small items. Seed 3 reproduced both UI refusals at two free units while the sim accepted. One free unit and single-item controls agreed. Spec awaits Nate's approval.
+- 2026-12-11: Nate approved the spec and authorized implementation.
+- 2026-12-12: Fixed Give capacity to use the snapshot stack weight. Focused UI and handover verification passed, 22 tests across 2 files.
