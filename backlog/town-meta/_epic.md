@@ -59,4 +59,4 @@ More items are added when M2 becomes the current milestone.
 - [x] [ETH-216 Town unlock for a shared party inventory](ETH-216-shared-inventory-unlock.md)
 - [ ] [ETH-245 Party stash, a deeper shared-inventory node](ETH-245-party-stash.md)
 - [ ] [ETH-256 Prevent oversized transfers from waiting forever at stairs](ETH-256-stairs-transfer-cap.md)
-- [ ] [ETH-257 Count stack weight once in Give controls](ETH-257-give-stack-weight.md)
+- [x] [ETH-257 Count stack weight once in Give controls](ETH-257-give-stack-weight.md)

@@ -20,7 +20,7 @@ M5's items are all done. Its balance capstone, ETH-166, moved to the very end of
 
 **M5.4 waves (Nate, 2026-12-11)** on m54. Codex implements all five items. Nate arranges independent review by Claude or Gemini. Use separate item branches, worktrees and PRs targeting m54. Follow [the wave workflow](WORKFLOW.md) for spec approval, independent review and a context reset after each wave.
 
-1. ETH-257 Give stack weight and ETH-258 combat noise wake checks.
+1. ETH-257 Give stack weight and ETH-258 combat noise wake checks. Done 2026-12-12 (#234 and #233).
 2. ETH-256 oversized queued transfers and ETH-259 lethal spell group wake. Build on the prior wave’s Give and spell fixes.
 3. ETH-260 throw-order hints. Review integrated regressions and merge the approved milestone PR into main before M5.5.
 
@@ -274,8 +274,8 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-245](town-meta/ETH-245-party-stash.md) | Party stash, a deeper shared-inventory node | town-meta | M5.1 | P2 | done | M |
 | [ETH-246](combat-items/ETH-246-throw-orders-without-possessing.md) | Throw items from an adventurer's pack without possessing them | combat-items | M5.1 | P3 | done | S |
 | [ETH-256](town-meta/ETH-256-stairs-transfer-cap.md) | Prevent oversized transfers from waiting forever at stairs | town-meta | M5.4 | P1 | ready | M |
-| [ETH-257](town-meta/ETH-257-give-stack-weight.md) | Count stack weight once in Give controls | town-meta | M5.4 | P1 | pending-review | S |
-| [ETH-258](bestiary/ETH-258-combat-noise-wake.md) | Roll sleeper noise checks for missed strikes and abilities | bestiary | M5.4 | P2 | in-progress | M |
+| [ETH-257](town-meta/ETH-257-give-stack-weight.md) | Count stack weight once in Give controls | town-meta | M5.4 | P1 | done | S |
+| [ETH-258](bestiary/ETH-258-combat-noise-wake.md) | Roll sleeper noise checks for missed strikes and abilities | bestiary | M5.4 | P2 | done | M |
 | [ETH-259](bestiary/ETH-259-lethal-spell-wake.md) | Wake sleeping packmates on lethal spell damage | bestiary | M5.4 | P2 | ready | S |
 | [ETH-260](combat-items/ETH-260-throw-order-sleepers.md) | Match throw-order hints to awake targets | combat-items | M5.4 | P3 | ready | S |
 | [ETH-230](dungeon-gen/ETH-230-second-dungeon.md) | The second dungeon skeleton - The Underfold on placeholder strata, unlock, picker, per-stratum encounters and area-scaled turn cap | dungeon-gen | M5.5 | P1 | ready | M |
