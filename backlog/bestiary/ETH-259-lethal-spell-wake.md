@@ -20,9 +20,9 @@ Wake a sleeping group when a spell kills the targeted sleeper in one hit.
 The cast resolution loop alerts surviving targets but sends lethal damage straight to killActor. Surviving packmates can sleep through the kill.
 
 ## Acceptance criteria
-- [ ] Use a seeded encounter with a sleeping group and a lethal non-strike spell. Verify surviving packmates wake even when incidental noise would fail.
-- [ ] Verify the same group response for a nonlethal hit. Unrelated groups receive no guaranteed wake.
-- [ ] Assert one kill, correct caster credit and no duplicate wake events for a multi-effect spell.
+- [x] Use a seeded encounter with a sleeping group and a lethal non-strike spell. Verify surviving packmates wake even when incidental noise would fail.
+- [x] Verify the same group response for a nonlethal hit. Unrelated groups receive no guaranteed wake.
+- [x] Assert one kill, correct caster credit and no duplicate wake events for a multi-effect spell.
 
 ## Notes
 Compare the final affected-target loop in src/sim/abilities/cast.ts with alertMonsterOnDamage in src/sim/combat/groupAi.ts and the group handling in wake.ts.
@@ -83,5 +83,7 @@ with extended 200-seed runs on hold.
 - 2026-12-11: Reassigned to M5.4 ahead of the second dungeon.
 - 2026-12-11: Ready for M5.4 Wave 2 on m54 (ETH-256 and ETH-259). Reproduce before spec approval.
 - 2026-12-11: Nate assigned implementation to Codex for M5.4.
-- 2026-12-12: Codex claimed M5.4 Wave 2 (ETH-256 and ETH-259) for reproduction and spec review on m54-eth-259 in .claude/worktrees/m54-eth-259, targeting m54. Implementation awaits Nate’s spec approval.
+- 2026-12-12: Codex claimed M5.4 Wave 2 (ETH-256 and ETH-259) for reproduction and spec review on m54-eth-259 in .claude/worktrees/m54-eth-259, targeting m54. Implementation awaits Nateâ€™s spec approval.
 - 2026-12-12: Seed 1 reproduction confirmed; proposed spec and options recorded for Nate. No implementation before approval.
+- 2026-12-12: Nate approved the recommended spec for implementation.
+- 2026-12-12: Implemented the approved group alert before lethal kill settlement. Focused Vitest: 36 passed across lethalSpellWake, sleep and abilityReview; includes seed 1 failing noise, lethal/nonlethal, unrelated group, hidden events and multi-effect area kills. `git diff --check` passed. T0/smoke attempted via `npm.cmd run sim -- --seeds 20 --compare f8847b8`, but Node failed before startup with `uv_os_get_passwd` ENOMEM under the sandbox; handed off for rerun. This behavioral bug fix has no content-off switch. Full `npm run check` delegated to the orchestrator; 200-seed runs remain on hold.
