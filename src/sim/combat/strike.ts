@@ -126,6 +126,7 @@ export function strike(state: RunState, actor: ActorEntity, target: ActorEntity,
   if (ambush) emit({ type: 'ambushStrike', actor: actor.id, actorDef: actor.def, target: target.id, targetDef: target.def, floor: target.floor, pos: { x: target.pos.x, y: target.pos.y }, ...namesOf(actor, target) });
   if (!ambush && !rng.chance(chance)) {
     emit({ type: 'missed', actor: actor.id, actorDef: actor.def, target: target.id, targetDef: target.def, ...how, ...namesOf(actor, target) });
+    makeNoise(state, target.floor, target.pos, emit, actor);
     return;
   }
   const damageBonus = conditionalFor(state, actor, target, 'damage', options.ability);

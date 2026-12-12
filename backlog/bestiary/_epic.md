@@ -39,5 +39,5 @@ Monsters are varied and readable: they fight by role, belong to families, and in
 - [ ] [ETH-236 Stratum: The Lampless Galleries - theme, families and five new monsters](ETH-236-stratum-lampless-galleries.md)
 - [ ] [ETH-237 Stratum: The Buried Vigil - theme, families and five new monsters](ETH-237-stratum-buried-vigil.md)
 - [ ] ~~[ETH-231 Deep bestiary - families, casters and mini-bosses for the second dungeon's deeper strata (Danger 11 and up)](ETH-231-deep-bestiary.md)~~ dropped, split into the per-stratum items (ETH-137 to ETH-140, ETH-251 to ETH-253)
-- [ ] [ETH-258 Roll sleeper noise checks for missed strikes and abilities](ETH-258-combat-noise-wake.md)
+- [x] [ETH-258 Roll sleeper noise checks for missed strikes and abilities](ETH-258-combat-noise-wake.md)
 - [ ] [ETH-259 Wake sleeping packmates on lethal spell damage](ETH-259-lethal-spell-wake.md)
