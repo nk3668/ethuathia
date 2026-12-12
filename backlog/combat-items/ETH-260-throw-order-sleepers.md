@@ -2,7 +2,7 @@
 id: ETH-260
 title: Match throw-order hints to awake targets
 type: bug
-status: in-progress
+status: pending-review
 assignee: codex
 priority: P3
 milestone: M5.4
@@ -47,3 +47,4 @@ Optional thematic additions: none proposed; this is a focused correctness fix.
 - 2026-12-12: Codex claimed M5.4 Wave 3 (ETH-260) on m54-eth-260 in .claude/worktrees/m54-eth-260, targeting m54. Nate agreed to GPT-6.1 Terra for reproduction and spec drafting. Implementation awaits spec approval.
 - 2026-12-12: Reproduced on unchanged code with a temporary focused Vitest test (removed afterward): a visible, in-range sleeping rat appeared as asleep in the snapshot and nearestThrowTarget returned undefined, but enemyInThrowSight returned true; the expected-false assertion failed. Proposed spec awaits Nate's approval; no implementation started.
 - 2026-12-12: Nate approved the recommended UI-only fix and regression tests.
+- 2026-12-12: [PR #237](https://github.com/nk3668/ethuathia/pull/237) targets m54. The pack now ignores sleepers for automatic throw hints and retains manual targeting. All 32 focused tests passed. On 3e18c53, npm run check passed outside the sandbox (3,139 tests across 264 files) after a sandbox account lookup failure. git diff --check passed. UI only, no balance runs required. Extended 200-seed runs remain on hold. Final M5.4 wave, awaiting independent review before merge and integrated regression review.
