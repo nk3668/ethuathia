@@ -18,7 +18,7 @@ import { validateAction } from '../actions';
 import type { ActionRequest } from '../actions';
 import type { CommandRecord } from '../commands';
 import type { Emit } from '../events';
-import { isHandable } from '../items/handover';
+import { isHandable, oversizedStairsOrder, stashWithdrawalCap } from '../items/handover';
 import { isInstanceTypeKnown } from '../items/identify';
 import type { ItemInstance } from '../items/instance';
 import { instanceFingerprint, inventoryOf } from '../items/inventory';
@@ -99,6 +99,8 @@ export const STASH_ORDER_COMMANDS: CommandRecord<OrderStashCommand> = {
 
       if (order === 'queueDeposit' || order === 'queueWithdraw') {
         if (order === 'queueDeposit' && !isHandable(entry)) return 'That kind of item can’t go in the stash (only gear and potions)';
+        const cap = stashWithdrawalCap(state);
+        if (order === 'queueWithdraw' && qty > cap) return oversizedStairsOrder(qty, cap);
         const queue = actor.ai.stashOrders ?? [];
         const kind = order === 'queueDeposit' ? 'deposit' : 'withdraw';
         if (queue.some((q) => q.kind === kind && q.fingerprint === fingerprint)) return 'That is already queued for the next stairs';

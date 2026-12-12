@@ -310,6 +310,17 @@
   flex-shrink: 0;
 }
 
+.packItemRow,
+.packItemRow .packActions {
+  flex-wrap: wrap;
+}
+
+.packItemRow .packActions,
+.packItemRow .packActions label,
+.packItemRow .packActions select {
+  max-width: 100%;
+}
+
 /* "Keep for the run" on a gear order the player gave (ETH-215). */
 .packKeep {
   display: inline-flex;

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { ITEM_CATEGORY_INFO, ITEMS } from '../../content';
 import type { ActionRequest, Command, EntityId, ItemView, StashEntryView, StashView } from '../../sim';
 import { Explain } from '../codex/Explain';
@@ -6,6 +7,7 @@ import { Button, Tooltip } from '../kit';
 import { useSimStore } from '../stores/simStore';
 import styles from './PartyColumn.module.css';
 import { wasted } from './packHints';
+import { StairsQuantity } from './StairsQuantity';
 
 /** Sends a stash order for `actor` (ETH-245): carried out as their next action, or queued for the next stairs, without possessing them. */
 function sendStash(actor: EntityId, fields: Record<string, unknown>): void {
@@ -63,12 +65,15 @@ export function StashPackButtons({ id, index, item, who, possessed }: { id: Enti
   );
 }
 
-function StashEntry({ id, entry, index, who, possessed, full }: { id: EntityId; entry: StashEntryView; index: number; who: string; possessed: boolean; full: boolean }) {
+function StashEntry({ id, entry, index, who, possessed, full, cap }: { id: EntityId; entry: StashEntryView; index: number; who: string; possessed: boolean; full: boolean; cap: number }) {
+  const [pickedQty, setPickedQty] = useState<number>();
+  const maxQty = Math.min(entry.qty, cap);
+  const stairsQty = Math.min(pickedQty ?? maxQty, maxQty);
   const categoryLabel = ITEMS.has(entry.def) ? ITEM_CATEGORY_INFO[ITEMS.get(entry.def).category].label : 'Item';
   const notes = [entry.pickNote, entry.training].filter((n): n is string => n !== undefined && n !== '').join(' ');
   const as = (item: StashEntryView): ItemView => ({ ...item, usable: true });
   return (
-    <li className={styles.packRow}>
+    <li className={`${styles.packRow} ${styles.packItemRow}`}>
       <span>
         <Explain
           id={entry.def}
@@ -85,10 +90,11 @@ function StashEntry({ id, entry, index, who, possessed, full }: { id: EntityId; 
           hint={`${possessed ? 'Take' : `Order ${who} to take`} ${entry.name} from the party stash into ${possessed ? 'your' : 'their'} pack. Takes a turn.`}
           onClick={() => (possessed ? act({ id: 'unstash', stashIndex: index, ...(entry.qty > 1 ? { qty: entry.qty } : {}) }) : sendStash(id, { order: 'withdraw', index, qty: entry.qty }))}
         />
+        <StairsQuantity label={`Take ${entry.name} quantity at stairs`} max={maxQty} qty={stairsQty} onChange={setPickedQty} />
         <StashButton
           label="At stairs"
-          hint={`Take ${entry.name} out of the party stash when the party reaches a new floor. Free of turns; it counts against the stairs swap limit.`}
-          onClick={() => sendStash(id, { order: 'queueWithdraw', index, qty: entry.qty })}
+          hint={`Take ${stairsQty} × ${entry.name} from the party stash when the party reaches a new floor. No turn. Each adventurer takes at most ${cap} items per stairs, including gives.`}
+          onClick={() => sendStash(id, { order: 'queueWithdraw', index, qty: stairsQty })}
         />
         {entry.wearable === true && (
           <StashButton
@@ -139,7 +145,7 @@ export function StashSection({ id, stash, who, possessed, full }: { id: EntityId
       ) : (
         <ul className={styles.packList} aria-label="Stash items">
           {stash.items.map((entry, i) => (
-            <StashEntry key={`${entry.def}-${i}`} id={id} entry={entry} index={i} who={who} possessed={possessed} full={full} />
+            <StashEntry key={`${entry.def}-${i}`} id={id} entry={entry} index={i} who={who} possessed={possessed} full={full} cap={stash.cap} />
           ))}
         </ul>
       )}

@@ -10,7 +10,7 @@
  * Nothing here draws a random number, except that a queued deposit of part of a mixed stack comes off by the seeded loot draw.
  */
 import type { QueuedStashOrder } from '../ai/types';
-import { HANDOVER_SWAP_CAP, handoverCap, isHandable } from './handover';
+import { isHandable, oversizedStairsOrder, stashWithdrawalCap } from './handover';
 import { bestUpgrade } from './equipment';
 import { itemDef } from './instance';
 import type { ItemInstance } from './instance';
@@ -33,7 +33,7 @@ export function runStashPass(state: RunState, floor: string, emit: Emit, taken: 
   if (stashShare(state) === null) return;
   const members = livingMembers(state);
   if (members.length === 0 || members.some((m) => m.floor !== floor)) return;
-  const cap = handoverCap(state) ?? HANDOVER_SWAP_CAP;
+  const cap = stashWithdrawalCap(state);
   const left = (m: ActorEntity): number => cap - (taken.get(m.id) ?? 0);
   const count = (m: ActorEntity, n: number): void => void taken.set(m.id, (taken.get(m.id) ?? 0) + n);
 
@@ -58,6 +58,10 @@ export function runStashPass(state: RunState, floor: string, emit: Emit, taken: 
         }
         depositItem(state, m, index, order.qty, emit, { how: 'swap', by: 'order' });
       } else {
+        if (order.qty > cap) {
+          drop(oversizedStairsOrder(order.qty, cap));
+          continue;
+        }
         const index = orderIndex(stashItems(state), order);
         if (index < 0) {
           drop('the item is no longer in the stash');

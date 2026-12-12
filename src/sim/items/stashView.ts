@@ -9,6 +9,7 @@ import { queuedStashText } from '../ai/stashOrder';
 import type { Entity, RunState } from '../state';
 import { itemStateNote } from './enchant';
 import { weaponPickNote } from './equipment';
+import { stashWithdrawalCap } from './handover';
 import { isInstanceTypeKnown, isItemIdentified } from './identify';
 import { itemDef, itemWeight } from './instance';
 import { itemName } from './name';
@@ -49,6 +50,8 @@ export interface StashEntryView {
 
 /** The party stash as one member can use it. */
 export interface StashView {
+  /** Number of items each adventurer may receive per stairs, shared with gives. */
+  cap: number;
   /** Weight held and the room (the share of the living party's pooled carry limit). */
   used: number;
   limit: number;
@@ -62,6 +65,7 @@ export function stashView(state: RunState, member: Entity): StashView | null {
   if (stashShare(state) === null || member.actor === undefined) return null;
   const actor = member as ActorEntity;
   return {
+    cap: stashWithdrawalCap(state),
     used: stashWeight(state),
     limit: stashLimit(state),
     items: stashItems(state).map((item, i) => {
