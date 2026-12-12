@@ -27,9 +27,61 @@ The cast resolution loop alerts surviving targets but sends lethal damage straig
 ## Notes
 Compare the final affected-target loop in src/sim/abilities/cast.ts with alertMonsterOnDamage in src/sim/combat/groupAi.ts and the group handling in wake.ts.
 
+## Reproduction (2026-12-12)
+A temporary Vitest encounter on a hand-built hall with seed 1 used a party caster,
+a sleeping Gloam Rat at (4, 1), and its sighted sleeping packmate at (5, 1),
+both in group 1. A non-strike test bolt dealt 999 damage to the rat. The cast
+emitted exactly one `killed` event with the caster and victim, but the packmate
+remained asleep and no `monsterWoke` event appeared. On a clone of the same
+initial state, an independent noise check at the impact tile also left the
+packmate asleep. The temporary test passed and was removed. This reproduces the
+reported bug without relying on noise success or absence of noise range.
+
+## Proposed spec for Nate's review
+**Player-visible behavior:** A hostile ability that kills a sleeping monster
+wakes and alerts its living packmates on that floor, as a damaging nonlethal hit
+already does. If the victim dies asleep and a packmate has been sighted, the
+existing group wake event identifies that living packmate with cause `ally`;
+unseen wake events remain hidden. Normal incidental noise still applies and can
+independently wake other nearby groups.
+
+**Scope and edge cases:** Use the existing hostile, affected, stirred and downed
+tracking to invoke the group damage response while the lethally affected entity
+still exists, before its existing `killActor` call. Preserve current behavior for
+survivors, non-hostiles, weapon strikes, other effects and one kill per victim.
+Use existing group wake and alert semantics: only living same-floor packmates
+sharing the group ID are guaranteed to respond. Multi-effect and area abilities
+must not duplicate wake or kill events, including multiple affected members of
+one group. Dead packmates cannot become wake-event subjects. Existing sighting
+rules, caster credit and normal post-cast noise remain in force. No new content,
+UI, save fields or migration are expected.
+
+**Decision: how to handle lethal victims**
+- Recommend calling the existing `alertMonsterOnDamage` for stirred, downed
+  hostiles before `killActor`. Its `wakeUp` already handles a dead sleeper's
+  surviving packmates and `broadcastAlert` skips the dead source while alerting
+  living group members. This matches nonlethal group behavior and reuses the
+  existing visibility and event rules.
+- Call `wakeUp` alone before the kill. This wakes the group but omits the
+  attacker-position alert given by a surviving victim, so it is less consistent.
+- Rely on incidental noise. It preserves current behavior but is probabilistic,
+  range-limited and fails the stated guarantee.
+
+**Verification after approval:** Add fixed-seed hand-built encounter tests for
+lethal and nonlethal non-strike casts, with a separately checked failing noise
+roll and an unrelated sleeping group; assert same-group waking and alert,
+correct visible wake cause and no guaranteed unrelated wake. Cover a multi-effect
+spell and an area cast hitting multiple members, exactly one kill per dead
+victim, caster credit, no duplicate group wake events, and hidden wake-event
+behavior. Run `npm run check`; simulation identity/smoke gates as applicable,
+with extended 200-seed runs on hold.
+
+**Optional thematic ideas:** None proposed for this focused bug fix.
+
 ## Log
 - 2026-12-11: Captured from the M3 through M5.5 review of main at 22a576d. Static finding awaiting reproduction.
 - 2026-12-11: Reassigned to M5.4 ahead of the second dungeon.
 - 2026-12-11: Ready for M5.4 Wave 2 on m54 (ETH-256 and ETH-259). Reproduce before spec approval.
 - 2026-12-11: Nate assigned implementation to Codex for M5.4.
 - 2026-12-12: Codex claimed M5.4 Wave 2 (ETH-256 and ETH-259) for reproduction and spec review on m54-eth-259 in .claude/worktrees/m54-eth-259, targeting m54. Implementation awaits Nate’s spec approval.
+- 2026-12-12: Seed 1 reproduction confirmed; proposed spec and options recorded for Nate. No implementation before approval.
