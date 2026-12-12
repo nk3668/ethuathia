@@ -1,0 +1,73 @@
+# Milestones, waves and work items
+
+This guide covers Codex, Claude Code and Antigravity (AGY/Gemini). Follow the
+[backlog conventions](README.md) for ownership, status updates and quality gates.
+Check the [milestone plan](INDEX.md) first. Preserve existing branch, assignment and
+review arrangements. Coordinate handoffs with Nate before taking another agent's
+work. Each orchestrator selects its own models.
+
+## Waves and context resets
+
+Group each milestone's items into numbered waves of one or two items in
+dependency order. Use the agreed wave plan. Record the milestone, branch, wave
+number and both item IDs (or the single ID) in each participating item's Log.
+Prefer independent items. If one depends on the other, wait for its prerequisite
+to merge before starting it.
+
+Work only within the current wave. A free slot, blocked item or PR awaiting review
+does not bring a later wave forward. A wave is complete when every item has passed
+review, merged into the agreed integration branch and reached `done` in the backlog.
+
+Before closing the wave, save decisions, verification results, deferred checks,
+linked follow-ups and PR references in the item Logs. Include the next planned
+wave and its IDs, or note that this was the final wave. Verify the merged records
+and worktree cleanup. Give Nate a short handoff and **stop for the context reset**.
+Leave the next wave unclaimed. Wait until the next session to draft its specs.
+
+In a fresh session, read the wave plan, previous wave's Logs and current index.
+Verify the milestone branch and dependencies before starting the requested wave.
+If the previous wave is incomplete, report what remains before advancing.
+
+## Work item lifecycle
+
+1. **Select and claim.** Take items Nate requests directly or eligible items assigned
+   to your queue within the current wave. Check the shared index, open PRs and active
+   branches for existing claims. Record ownership and start the item per the shared workflow.
+   Make the claim visible to the other orchestrators before parallel work starts.
+2. **Isolate each item.** Keep at most two items active in the wave, including
+   specs and revisions. Give each item its own subagent, branch and Git
+   worktree based on the milestone branch. If the plan names a wave branch, use it
+   as the item base and PR target instead. Record the branch and worktree with the claim.
+3. **Review the spec with Nate.** The worker reads the item, epic, relevant design pages
+   and code, then writes the spec in the item using the outline below. Present it to Nate
+   before implementation. Give several options and a reasoned recommendation for each
+   open question. Pitch worthwhile thematic additions separately. Create linked `idea`
+   items for those Nate wants to pursue. Record approval and decisions in the Log.
+4. **Build and verify.** After Nate approves, implement the agreed scope, add tests,
+   review the diff against every criterion and run the applicable [gates](README.md#gates). Bring
+   material changes to the approved design back to Nate. Run `npm run check` and
+   applicable short simulation checks. The extended 200-seed runs remain on hold.
+5. **Open the item PR** against the agreed integration branch. Include the spec, acceptance
+   evidence, test results, applicable simulation results and deferred checks. Record
+   the PR link, date and `pending-review` status in the item and sync the index in
+   the PR. Nate arranges an independent review.
+   Claude or Gemini reviews Codex PRs. Codex can review Claude and Gemini PRs. Address feedback on the same
+   branch, rerun affected gates and summarize resolutions for the reviewer.
+6. **Integrate.** After independent approval, the merger completes the shared closing updates
+   with the item merge. Clean up the merged worktree per `CLAUDE.md` §9.
+   For competing save or state bumps, rebase on the PR target and preserve both migrations.
+   Coordinate the milestone merge into `main` once the milestone is complete.
+
+## Independent review
+
+Compare the diff against
+the ticket, approved design and target branch. Check regressions, save compatibility,
+determinism and test coverage as applicable. Report findings by severity with file and
+line references, reproduction steps and verification gaps. Distinguish blockers from
+suggestions and recheck fixes. Review alone does not transfer ownership or authorize merge.
+
+## Spec outline
+
+Summarize player-visible behavior, scope, edge cases, affected systems, save impact and tests.
+For each open decision, give several options and recommend one with reasons.
+List optional thematic ideas separately. Record Nate's decisions and approval in the Log.

@@ -3182,8 +3182,8 @@ the soak as `stalled`, and a run that ends (`runEnded`, ETH-062) as `ended`; nei
 - `test/sim/soak.test.ts` runs 30 seeds at `TEST_SOAK_CAP` (150) party turns in `npm test`,
   about 2 seconds.
 - `npm run soak -- --seeds N [--from S] [--cap T]` (`tools/run-soak.ts`, default 100 seeds at
-  2000 turns) runs it bigger and exits with code 1 on any failure. Run it after a change to the
-  step loop, AI or state shape.
+  2000 turns) runs it bigger and exits with code 1 on any failure. The extended 200-seed
+  gate for step loop, AI or state changes is [on hold](../backlog/README.md#gates).
 
 ### 11.3 App-boot smoke test (`test/ui/appBoot.test.tsx`)
 

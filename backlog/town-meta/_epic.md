@@ -2,7 +2,7 @@
 epic: town-meta
 title: Town, currencies and upgrades
 status: active
-milestones: [M2, M2.1, M3, M4, M5.1, M5.5, M6, M7, M8, later]
+milestones: [M2, M2.1, M3, M4, M5.1, M5.4, M5.5, M6, M7, M8, later]
 ---
 
 ## Goal
@@ -58,3 +58,5 @@ More items are added when M2 becomes the current milestone.
 - [ ] [ETH-210 Guild Hall Tier III and harder tier quests, once a deeper dungeon exists](ETH-210-guild-hall-tier-three-deeper-dungeon.md)
 - [x] [ETH-216 Town unlock for a shared party inventory](ETH-216-shared-inventory-unlock.md)
 - [ ] [ETH-245 Party stash, a deeper shared-inventory node](ETH-245-party-stash.md)
+- [ ] [ETH-256 Prevent oversized transfers from waiting forever at stairs](ETH-256-stairs-transfer-cap.md)
+- [ ] [ETH-257 Count stack weight once in Give controls](ETH-257-give-stack-weight.md)

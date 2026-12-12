@@ -2,7 +2,7 @@
 epic: combat-items
 title: Combat, items and statuses
 status: active
-milestones: [M1, M1.6, M4, M5, M5.1, M7, later]
+milestones: [M1, M1.6, M4, M5, M5.1, M5.4, M7, later]
 ---
 
 ## Goal
@@ -53,3 +53,4 @@ More items are added when M1 becomes the current milestone.
 - [x] [ETH-215 Equip gear from an adventurer's pack without possessing them](ETH-215-equip-from-pack-without-possessing.md)
 - [ ] [ETH-244 Use items from an adventurer's pack without possessing them](ETH-244-use-orders-without-possessing.md)
 - [ ] [ETH-246 Throw items from an adventurer's pack without possessing them](ETH-246-throw-orders-without-possessing.md)
+- [ ] [ETH-260 Match throw-order hints to awake targets](ETH-260-throw-order-sleepers.md)
