@@ -43,3 +43,4 @@ Mount the controls with fixed-seed snapshots for exact fit, insufficient capacit
 - 2026-12-11: Nate approved the spec and authorized implementation.
 - 2026-12-12: Fixed Give capacity to use the snapshot stack weight. Focused UI and handover verification passed, 22 tests across 2 files.
 - 2026-12-12: [PR #234](https://github.com/nk3668/ethuathia/pull/234) targets m54. npm run check passed on a175407 (3,108 tests). Local Vite in headless Edge confirmed both buttons and the capacity hint across all three scenarios without console errors. UI-only, no balance run required. Awaiting independent review. Wave 2 (ETH-256 and ETH-259) stays unclaimed until Wave 1 closes and context resets.
+- 2026-12-12: Addressed PR #234 feedback by building recipient inventory with normal stack limits and checking the accessible hint without depending on its wrapper punctuation. Focused Give controls and handover verification passed, 22 tests across 2 files.

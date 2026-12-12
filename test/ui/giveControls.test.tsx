@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { ITEM_MENDING_DRAUGHT } from '../../src/content';
 import { createRun, getEntity, HANDOVER_SWAP_CAP, moveEntity, snapshot } from '../../src/sim';
 import { giveReason } from '../../src/sim/items/handover';
-import { carryLimit } from '../../src/sim/items/inventory';
+import { addToInventory, carryLimit } from '../../src/sim/items/inventory';
 import { GiveControls } from '../../src/ui/shell/GiveControls';
 
 afterEach(cleanup);
@@ -34,7 +34,7 @@ describe('Give controls capacity', () => {
     const def = ITEM_MENDING_DRAUGHT.id;
     giver.inventory = { items: [{ def, qty }] };
     ally.inventory = { items: [] };
-    ally.inventory.items = Array.from({ length: carryLimit(state, ally) - free }, () => ({ def, qty: 1 }));
+    addToInventory(ally, { def, qty: carryLimit(state, ally) - free });
 
     const view = snapshot(state).domains.items.members[giver.id];
     if (view?.items[0] === undefined || view.share === undefined) throw new Error('Expected a shareable item');
@@ -48,7 +48,7 @@ describe('Give controls capacity', () => {
       const button = screen.getByRole('button', { name: label });
       expect(button).toHaveProperty('disabled', !allowed);
       if (!allowed) {
-        expect(screen.getByRole('button', { name: label, description: /\(Mira can only carry 1 more\.\)/ })).toBe(button);
+        expect(screen.getByRole('button', { name: label, description: /Mira can only carry 1 more\./ })).toBe(button);
       }
     }
   });
