@@ -242,4 +242,51 @@ describe('checkRunResult validation of converted', () => {
     ]);
     expect(() => applyRunResult(newProfile(), { ...emptyRunResult('wipe'), converted: { [TROPHIES]: 2 } })).toThrow(RangeError);
   });
+
+  it('allows stash-backed Trophies up to extras["run.stash"].trophies on a wipe and rejects unbacked, malformed, or non-trophy amounts', () => {
+    const validStash = { items: 4, value: 120, trophies: 6, rate: 10 };
+    expect(checkRunResult({ ...emptyRunResult('wipe'), converted: { [TROPHIES]: 6 }, extras: { 'run.stash': validStash } })).toEqual([]);
+    expect(checkRunResult({ ...emptyRunResult('wipe'), converted: { [TROPHIES]: 3 }, extras: { 'run.stash': validStash } })).toEqual([]);
+    expect(checkRunResult({ ...emptyRunResult('wipe'), extras: { 'run.stash': { items: 1, value: 10, trophies: 0, rate: 10 } } })).toEqual([]);
+
+    expect(checkRunResult({ ...emptyRunResult('wipe'), converted: { [TROPHIES]: 7 }, extras: { 'run.stash': validStash } })).toEqual([
+      expect.stringMatching(/converted\.trophies \(7\) exceeds extras\['run\.stash'\]\.trophies \(6\) on a wipe/),
+    ]);
+
+    expect(checkRunResult({ ...emptyRunResult('wipe'), converted: { renown: 1 }, extras: { 'run.stash': validStash } })).toEqual([
+      expect.stringMatching(/converted\.renown \(1\) cannot be positive on a wipe/),
+    ]);
+    expect(checkRunResult({ ...emptyRunResult('wipe'), converted: { [favorKey('deity.dawn')]: 1 }, extras: { 'run.stash': validStash } })).toEqual([
+      expect.stringMatching(/converted\.favor:deity\.dawn \(1\) cannot be positive on a wipe/),
+    ]);
+
+    const badStashes: unknown[] = [
+      null,
+      [],
+      { ...validStash, trophies: 0 },
+      { ...validStash, trophies: -1 },
+      { ...validStash, trophies: Number.NaN },
+      { ...validStash, trophies: 1.5 },
+      { ...validStash, items: 0 },
+      { ...validStash, value: -1 },
+      { ...validStash, rate: 0 },
+    ];
+    for (const stash of badStashes) {
+      const result = { ...emptyRunResult('wipe'), converted: { [TROPHIES]: 1 }, extras: { 'run.stash': stash } };
+      expect(checkRunResult(result).length).toBeGreaterThan(0);
+      expect(() => applyRunResult(newProfile(), result)).toThrow(RangeError);
+    }
+
+    for (const extras of [null, []] as unknown[]) {
+      const result = { ...emptyRunResult('wipe'), converted: { [TROPHIES]: 1 }, extras: extras as Record<string, unknown> };
+      expect(checkRunResult(result)).toEqual([
+        expect.stringMatching(/converted\.trophies .* cannot be positive on a wipe/),
+        'extras is not a record',
+      ]);
+    }
+
+    expect(checkRunResult({ ...emptyRunResult('wipe'), extras: { 'run.stash': { items: 0, value: 0, trophies: 0, rate: 10 } } })).toEqual([
+      "extras['run.stash'] is not a valid stash sale record",
+    ]);
+  });
 });

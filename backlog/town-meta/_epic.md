@@ -61,5 +61,5 @@ More items are added when M2 becomes the current milestone.
 - [x] [ETH-256 Prevent oversized transfers from waiting forever at stairs](ETH-256-stairs-transfer-cap.md)
 - [x] [ETH-257 Count stack weight once in Give controls](ETH-257-give-stack-weight.md)
 - [ ] [ETH-265 Clear queued gives when the last recipient dies](ETH-265-give-dead-recipient.md)
-- [ ] [ETH-272 Allow stash-backed Trophies on wipes in checkRunResult](ETH-272-stash-wipe-trophies-validation.md)
+- [x] [ETH-272 Allow stash-backed Trophies on wipes in checkRunResult](ETH-272-stash-wipe-trophies-validation.md)
 - [ ] [ETH-275 Fix stash upgrade identify checks and equipStash chosen swap matching](ETH-275-stash-identify-secrecy-and-chosen-swap.md)
