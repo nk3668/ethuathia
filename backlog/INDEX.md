@@ -2,7 +2,7 @@
 
 **Next ID: ETH-292**
 
-**Current milestone: M5.4.1 (Merge review follow-ups), Wave 2 complete.** M5.4 merged into main via [PR #238](https://github.com/nk3668/ethuathia/pull/238). M5.1 finished 2026-12-10. M5.4.1 follows M5.4 and precedes M5.5. (IDs ETH-261 through ETH-271 were reserved for M5.4.1 and its follow-ups on `m541`.) M5 (Foes and loot) is done except its capstone, which moved to the end of M5.5. M4's capstone ETH-146 was closed as measure-only on 2026-12-08 (no difficulty numbers changed; the deferred checks moved to ETH-166). M5 gave monsters the ability engine (with finite MP, which should end the M4 stalemates), split dungeons into strata (themed bands of 3-4 floors, each ending in a themed mini-boss), and added monster families, uniques, elites, affixes and artifacts, food buffs and sleeping monsters.
+**Current milestone: M5.4.1 (Merge review follow-ups), Wave 3 complete.** M5.4 merged into main via [PR #238](https://github.com/nk3668/ethuathia/pull/238). M5.1 finished 2026-12-10. M5.4.1 follows M5.4 and precedes M5.5. (IDs ETH-261 through ETH-271 were reserved for M5.4.1 and its follow-ups on `m541`.) M5 (Foes and loot) is done except its capstone, which moved to the end of M5.5. M4's capstone ETH-146 was closed as measure-only on 2026-12-08 (no difficulty numbers changed; the deferred checks moved to ETH-166). M5 gave monsters the ability engine (with finite MP, which should end the M4 stalemates), split dungeons into strata (themed bands of 3-4 floors, each ending in a themed mini-boss), and added monster families, uniques, elites, affixes and artifacts, food buffs and sleeping monsters.
 
 **Gemini** is at its weekly limit, so the plan uses Claude's lanes only. Small items marked (G) suit Gemini if it frees up.
 
@@ -28,7 +28,7 @@ M5's items are all done. Its balance capstone, ETH-166, moved to the very end of
 
 1. ETH-261 ground-zone alerts and wake events (done in #240) and ETH-262 damage-over-time kill credit (done in #241).
 2. ETH-263 saved talent edits (done in #242) and ETH-264 possessed area previews (done in #243).
-3. ETH-272 stash-backed Trophies wipe validation (`P1`, S) and ETH-273 clamp party vitals on aura loss (`P1`, S).
+3. ETH-272 stash-backed Trophies wipe validation (done in #245) and ETH-273 clamp party vitals on aura loss (done in #244).
 4. ETH-278 Barbed monster kill attribution (`P2`, S) and ETH-276 Throw Order targeting persistence & cross-floor `At next stairs` Give (`P2`, S).
 5. ETH-282 clear `ai.possessed` on death before `Call Back` revival (`P2`, S) and ETH-275 stash identify secrecy & `equipStash` `chosen` swap matching (`P2`, M).
 6. ETH-265 queued gives after a participant dies (`P2`, S) and ETH-277 sleeper flask wakes & excluding sleepers from awake monster supports (`P2`, M).
@@ -295,8 +295,8 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-264](ui-shell/ETH-264-possessed-area-preview.md) | Include sleeping monsters in area effects and targeting previews | ui-shell | M5.4.1 | P2 | done | M |
 | [ETH-265](town-meta/ETH-265-give-dead-recipient.md) | Clear queued gives when the last recipient dies | town-meta | M5.4.1 | P2 | ready | S |
 | [ETH-270](ui-shell/ETH-270-damage-breakdown.md) | Show damage and healing sources during runs and at run end | ui-shell | M5.4.1 | P2 | ready | M |
-| [ETH-272](town-meta/ETH-272-stash-wipe-trophies-validation.md) | Allow stash-backed Trophies on wipes in checkRunResult | town-meta | M5.4.1 | P1 | idea | S |
-| [ETH-273](characters/ETH-273-clamp-party-vitals-on-aura-loss.md) | Clamp surviving party vitals when a max-HP or max-MP aura bearer falls | characters | M5.4.1 | P1 | idea | S |
+| [ETH-272](town-meta/ETH-272-stash-wipe-trophies-validation.md) | Allow stash-backed Trophies on wipes in checkRunResult | town-meta | M5.4.1 | P1 | done | S |
+| [ETH-273](characters/ETH-273-clamp-party-vitals-on-aura-loss.md) | Clamp surviving party vitals when a max-HP or max-MP aura bearer falls | characters | M5.4.1 | P1 | done | S |
 | [ETH-274](bestiary/ETH-274-boss-rally-moving-multi-priority.md) | Fix Rally on bosses standoff tracking, multi-boss splits, and rule priority | bestiary | M5.4.1 | P2 | idea | M |
 | [ETH-275](town-meta/ETH-275-stash-identify-secrecy-and-chosen-swap.md) | Fix stash upgrade identify checks and equipStash chosen swap matching | town-meta | M5.4.1 | P2 | idea | M |
 | [ETH-276](ui-shell/ETH-276-throw-order-targeting-and-cross-floor-give.md) | Keep non-possessed Throw Order targeting open and fix cross-floor At next stairs Give | ui-shell | M5.4.1 | P2 | idea | S |

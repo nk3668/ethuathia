@@ -8,7 +8,7 @@ import type { RunState, ActorEntity } from '../state';
 import type { Emit } from '../events';
 import { fireTrigger, interceptDamage } from '../stats/effects';
 import { absorbShield, disablingStatus, guardingSource } from '../stats/statuses';
-import { statValue } from '../stats/getStat';
+import { clampPartyVitals, statValue } from '../stats/getStat';
 import type { TriggerKindDef } from '../stats/types';
 import { applyConditional, conditionalFor } from './conditional';
 import type { AppliedBonus } from './conditional';
@@ -140,6 +140,7 @@ export function strike(state: RunState, actor: ActorEntity, target: ActorEntity,
   const absorbed = absorbShield(target, raw, emit, actor.def);
   const dealt = interceptDamage(state, target, Math.min(target.actor.hp, raw - absorbed), emit);
   target.actor.hp -= dealt;
+  if (target.actor.hp <= 0 && state.party.includes(target.id)) clampPartyVitals(state);
   emit({
     type: 'attacked',
     actor: actor.id,

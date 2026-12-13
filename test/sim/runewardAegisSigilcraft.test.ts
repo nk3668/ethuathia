@@ -157,12 +157,17 @@ describe('Runeward starter & Aegis mechanics (ETH-221)', () => {
     const miraAura = aura.actors[0] as AiActor;
     const lorAura = aura.actors[1] as AiActor;
 
-    expect(statValue(aura.state, lorAura, 'hp')).toBe(statValue(base.state, lorBase, 'hp') + 2);
+    const expectedMaxHp = statValue(base.state, lorBase, 'hp');
+    expect(statValue(aura.state, lorAura, 'hp')).toBe(expectedMaxHp + 2);
     expect(statValue(aura.state, lorAura, 'statusResist')).toBe(statValue(base.state, lorBase, 'statusResist') + 5);
+    expect(lorAura.actor.hp).toBe(expectedMaxHp + 2);
 
-    miraAura.actor.hp = 0;
-    expect(statValue(aura.state, lorAura, 'hp')).toBe(statValue(base.state, lorBase, 'hp'));
+    runEffect({ state: aura.state, emit: () => undefined, self: miraAura.id, source: 'test', potency: 1 }, { kind: 'damage', amount: 999 });
+    expect(miraAura.actor.hp).toBe(0);
+    expect(statValue(aura.state, lorAura, 'hp')).toBe(expectedMaxHp);
+    expect(lorAura.actor.hp).toBe(expectedMaxHp);
     expect(statValue(aura.state, lorAura, 'statusResist')).toBe(statValue(base.state, lorBase, 'statusResist'));
+    expect(checkInvariants(aura.state)).toEqual([]);
   });
 
   it('Ward of Last Breath intercepts lethal damage once per floor at 1 HP with a Ward, and not a second time on that floor', () => {

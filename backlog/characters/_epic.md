@@ -82,6 +82,6 @@ Nate (2026-11-24): leave room in the town trees for future classes and races; no
 - [x] [ETH-217 Talent builds without class defaults - a new slot starts blank and keeps its build, random recruits roll one](ETH-217-recruit-talent-builds.md)
 - [ ] [ETH-218 Talent mechanics: conditional modifiers, self would-fall, kill hooks that cut cooldowns, and status removal](ETH-218-talent-mechanics.md)
 - [ ] [ETH-221 The Runeward: melee ward-tank spellcaster class and its three talent trees (Aegis, Sigilcraft, Spellblade)](ETH-221-runeward-class-and-trees.md)
-- [ ] [ETH-273 Clamp surviving party vitals when a max-HP or max-MP aura bearer falls](ETH-273-clamp-party-vitals-on-aura-loss.md)
+- [x] [ETH-273 Clamp surviving party vitals when a max-HP or max-MP aura bearer falls](ETH-273-clamp-party-vitals-on-aura-loss.md)
 - [ ] [ETH-282 Clear ai.possessed on adventurer death so Call Back revival does not stall the run](ETH-282-clear-possessed-on-death-before-revive.md)
 - [ ] [ETH-283 Gate Runeward Interpose Ward on active combat and align Guarded range](ETH-283-interpose-ward-combat-gate-and-range.md)

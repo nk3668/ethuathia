@@ -30,6 +30,7 @@ import type { ActorEntity, EntityId, RunState, StatPartGroup } from '../../src/s
 import { abilitiesOf, resolveAbility } from '../../src/sim/abilities/state';
 import { scaledEffect } from '../../src/sim/abilities/numbers';
 import { interceptFall } from '../../src/sim/abilities/triggers';
+import { runEffect } from '../../src/sim/stats/effects';
 import { getStat, statValue } from '../../src/sim/stats/getStat';
 
 /** A legal 25-point Warlord build that reaches Hold Fast + Quartermaster + Commanding Voice. */
@@ -158,10 +159,15 @@ describe('sim talent integration (ETH-088)', () => {
     const ratBase = spawnMonster(baseState, 'monster.gloam_rat', 'd1', { x: 10, y: 1 }) as ActorEntity;
     expect(statValue(auraState, rat, 'hp')).toBe(statValue(baseState, ratBase, 'hp'));
 
-    // Bearer dying removes their party aura from allies cleanly.
+    // Bearer dying removes their party aura from allies cleanly and clamps surviving vitals.
     const bearer = getEntity(auraState, auraState.party[0] as EntityId) as ActorEntity;
-    bearer.actor.hp = 0;
-    expect(statValue(auraState, miraAura, 'hp')).toBe(statValue(baseState, miraPlain, 'hp'));
+    const expectedMaxHp = statValue(baseState, miraPlain, 'hp');
+    expect(miraAura.actor.hp).toBe(expectedMaxHp + 3);
+    runEffect({ state: auraState, emit: () => undefined, self: bearer.id, source: 'test', potency: 1 }, { kind: 'damage', amount: 999 });
+    expect(bearer.actor.hp).toBe(0);
+    expect(statValue(auraState, miraAura, 'hp')).toBe(expectedMaxHp);
+    expect(miraAura.actor.hp).toBe(expectedMaxHp);
+    expect(checkInvariants(auraState)).toEqual([]);
   });
 
   it('adds +1 max HP per Mastery overflow level past 40', () => {
