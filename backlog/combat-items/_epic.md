@@ -54,3 +54,6 @@ More items are added when M1 becomes the current milestone.
 - [ ] [ETH-244 Use items from an adventurer's pack without possessing them](ETH-244-use-orders-without-possessing.md)
 - [ ] [ETH-246 Throw items from an adventurer's pack without possessing them](ETH-246-throw-orders-without-possessing.md)
 - [x] [ETH-260 Match throw-order hints to awake targets](ETH-260-throw-order-sleepers.md)
+- [ ] [ETH-278 Attribute Barbed monster trigger.struck kills to the monster](ETH-278-barbed-monster-kill-attribution.md)
+- [ ] [ETH-279 Preserve identified affixes, artifacts, enchantments, and blessed state in knownList](ETH-279-known-list-identified-item-properties.md)
+- [ ] [ETH-280 Resolve Gear first vs canIdentifyFirst deadlock on unidentified untrained upgrade gear](ETH-280-gear-first-untrained-identify-deadlock.md)
