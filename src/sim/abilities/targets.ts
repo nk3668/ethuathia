@@ -207,12 +207,41 @@ export function isValidTarget(state: RunState, caster: ActorEntity, def: Ability
   return false;
 }
 
+/** A cast can reach sleeping hostiles without treating them as threats during AI planning. */
+function hostilesInArea(state: RunState, caster: ActorEntity, center: Pos, radius: number): ActorEntity[] {
+  const floor = getFloor(state, caster.floor);
+  const { width } = floor.terrain;
+  const cache: DecisionCache = { floor: caster.floor };
+  const blocksSight = cachedBlocksSight(state, caster.floor, cache);
+  const sight = cachedFovSet(state, caster, cache);
+  const out: ActorEntity[] = [];
+  for (const id of floor.entities) {
+    const target = state.entities[id];
+    if (!living(target) || !isHostile(caster, target) || distance(center, target.pos) > radius) continue;
+    const { x, y } = target.pos;
+    if (sight.has(y * width + x) && !blocksSight(x, y)) out.push(target);
+  }
+  return out;
+}
+
 /**
  * Everyone `def` would affect: the caster for `self`, the one ally, every ally (and the caster)
  * around the caster, the one foe and any splash around it, or every foe around the caster.
  * Members are in entity id order. `primary` is the target of `ally` and `enemy`.
+ * AI decisions use awake foes for scoring. Cast resolution includes sleepers.
  */
-export function affectedSet(state: RunState, caster: ActorEntity, def: AbilityDef, res: ResolvedAbility, primary?: ActorEntity): ActorEntity[] {
+export function affectedSet(
+  state: RunState,
+  caster: ActorEntity,
+  def: AbilityDef,
+  res: ResolvedAbility,
+  primary?: ActorEntity,
+  purpose: 'cast' | 'ai' = 'cast',
+): ActorEntity[] {
+  const nearbyHostiles = (center: Pos) =>
+    purpose === 'ai'
+      ? visibleEnemies(state, caster).filter((e) => distance(e.pos, center) <= res.radius)
+      : hostilesInArea(state, caster, center, res.radius);
   let members: ActorEntity[];
   switch (def.target) {
     case 'self':
@@ -228,11 +257,11 @@ export function affectedSet(state: RunState, caster: ActorEntity, def: AbilityDe
     case 'enemy':
       members = primary === undefined ? [] : [primary];
       if (primary !== undefined && res.radius > 0) {
-        members = [primary, ...visibleEnemies(state, caster).filter((e) => e.id !== primary.id && distance(e.pos, primary.pos) <= res.radius)];
+        members = [primary, ...nearbyHostiles(primary.pos).filter((e) => e.id !== primary.id)];
       }
       break;
     case 'enemiesAround':
-      members = visibleEnemies(state, caster).filter((e) => distance(e.pos, caster.pos) <= res.radius);
+      members = nearbyHostiles(caster.pos);
       break;
     default:
       members = [];

@@ -35,7 +35,7 @@ The review covered PRs #188, #220 and reproduced this on `m54` at `ddc6f08`. Sta
 3. **B.** Show a generic noise warning for currently visible sleepers at risk. Distinguish possible noise wakes from direct effects. Preserve [ETH-261](../combat-items/ETH-261-ground-zone-alerts.md) for zone pulses.
 4. **A.** Explain a genuinely empty target set and disable confirmation. An all-sleeping group is a valid target.
 
-## Proposed implementation spec
+## Approved implementation spec
 
 ### Cast resolution and AI
 
@@ -67,3 +67,5 @@ The review covered PRs #188, #220 and reproduced this on `m54` at `ddc6f08`. Sta
 - 2026-12-12: Ready for Codex in M5.4.1 Wave 2 on `m541`. Nate will review the item spec before implementation.
 - 2026-12-13: Nate requested parallel specs for M5.4.1 Wave 2 (ETH-263 and ETH-264). Codex claimed ETH-264 on `m541-eth-264` in `.claude/worktrees/m541-eth-264`, targeting `m541` at `abbdc2f`. Awaiting spec approval before implementation.
 - 2026-12-13: Drafted the implementation spec for Nate’s review, including awake-only AI selection, affected-target cues and the cast-noise warning.
+- 2026-12-13: Nate approved the implementation spec at `5d60643`, including the summary wording, contrasting ring with the map’s `z`, and generic warning for visible sleepers within noise range.
+- 2026-12-13: Implemented and tested immediate area targeting, awake-only AI selection, sleeper labels and rings, and impact-based noise warnings. Typecheck, lint, and 125 focused simulation and UI tests passed.

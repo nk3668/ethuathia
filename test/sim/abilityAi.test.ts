@@ -14,11 +14,13 @@ import {
   getEntity,
   getFloor,
   getMemory,
+  performAction,
   requestOf,
   sourcesByTag,
   spawnMonster,
 } from '../../src/sim';
-import type { ActorEntity, AdventurerConfig, AiActor, AiCtx, EntityId, RunState } from '../../src/sim';
+import type { ActorEntity, AdventurerConfig, AiActor, AiCtx, EntityId, RunState, SimEventBody } from '../../src/sim';
+import { candidatesOf } from '../../src/sim/abilities/candidates';
 import { withoutClassAbilities } from '../setup/noClassAbilities';
 
 withoutClassAbilities();
@@ -56,6 +58,10 @@ const STUN = defineAbility({
   ...base, id: 'ability.ai_stun', name: 'Stun Bolt', abilityTags: ['control'], target: 'enemy', range: 6, cooldown: 6, mp: 1,
   effects: [{ effect: { kind: 'applyStatus', status: 'status.stunned', turns: 2, to: 'other' } }], useWhen: [[{ kind: 'statusWouldLand' }]],
 });
+const HOSTILE_CIRCLE = defineAbility({
+  ...base, id: 'ability.ai_hostile_circle', name: 'Hostile Circle', abilityTags: ['damage'], target: 'enemiesAround', radius: 2, cooldown: 5,
+  effects: [{ effect: { kind: 'damage', amount: 3, to: 'other' } }], useWhen: [[{ kind: 'affectedAtLeast', n: 1 }]],
+});
 
 const hero = (name: string, abilities: string[], tactics: Partial<TacticPicks> = {}): AdventurerConfig => ({
   name, classId: 'class.vanguard', raceId: 'race.human', abilities, tactics,
@@ -76,6 +82,30 @@ function setup(party: AdventurerConfig[]): { state: RunState; heroes: AiActor[] 
 }
 const ctxOf = (state: RunState, actor: AiActor): AiCtx => ({ state, actor });
 const foe = (state: RunState, def: string, x: number, y = 1): AiActor => spawnMonster(state, def, 'd1', { x, y }) as AiActor;
+
+it('keeps sleepers out of AI area thresholds and hits them when an awake target qualifies (ETH-264)', () => {
+  const cleave = 'ability.reaver_cleave';
+  const { state, heroes: [mira] } = setup([hero('Mira', [cleave, HOSTILE_CIRCLE.id])]);
+  const caster = mira as AiActor;
+  const sleeper = spawnMonster(state, 'monster.gloam_rat', 'd1', { x: 3, y: 1 }, undefined, { asleep: true }) as ActorEntity;
+  const candidates = () => candidatesOf(ctxOf(state, caster), 'damage');
+  expect(candidates().map((c) => c.def.id)).toEqual([]);
+
+  const primary = foe(state, 'monster.gloam_rat', 2);
+  expect(candidates().find((c) => c.def.id === cleave)).toBeUndefined();
+  const second = foe(state, 'monster.gloam_rat', 2, 2);
+  const candidate = candidates().find((c) => c.def.id === cleave && c.primary?.id === primary.id);
+  expect(candidate?.affected.map((a) => a.id)).toEqual([primary.id, second.id]);
+  const chosen = sourcesByTag(ctxOf(state, caster), 'damage', primary).find((source) => source.def.id === cleave);
+  expect(chosen).toMatchObject({ kind: 'ability', target: { id: primary.id } });
+  if (chosen === undefined) throw new Error('Expected Cleave to qualify');
+
+  const events: SimEventBody[] = [];
+  const hpBefore = sleeper.actor.hp;
+  performAction(state, caster, requestOf(chosen), (e) => events.push(e));
+  expect(events).toContainEqual(expect.objectContaining({ type: 'abilityUsed', targets: [sleeper.id, primary.id, second.id] }));
+  expect(sleeper.actor.hp).toBeLessThan(hpBefore);
+});
 
 describe('bestByTag with abilities', () => {
   it('prefers an ability to a potion, then more power, then less MP', () => {

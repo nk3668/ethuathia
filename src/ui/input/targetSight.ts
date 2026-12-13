@@ -8,7 +8,7 @@
 import type { Pos } from '../../core';
 import { ABILITIES, MAX_ZONE_RADIUS, THROW_RANGE } from '../../content';
 import type { AbilityDef } from '../../content';
-import { BASE_SIGHT_RADIUS, computeFov, distance, Terrain, zoneAffectsOf } from '../../sim';
+import { BASE_SIGHT_RADIUS, computeFov, distance, hostileFactions, Terrain, zoneAffectsOf } from '../../sim';
 import type { ActorView, EntityId, PartyMemberView, Snapshot } from '../../sim';
 import type { TargetingSource, TargetingState } from './targeting';
 
@@ -80,12 +80,10 @@ export function reachableTiles(snap: Snapshot, targeting: TargetingState): Pos[]
 /** Candidate enemy `ActorView`s in range and per-actor sight, nearest first. */
 function candidateEnemies(snap: Snapshot, actor: PartyMemberView, range: number, sight: Set<number>): ActorView[] {
   const { width } = snap.floor;
-  const partyIds = new Set(snap.party.map((m) => m.id));
   return snap.floor.actors
     .filter(
       (a) =>
-        a.faction !== 'party' &&
-        !partyIds.has(a.id) &&
+        hostileFactions('party', a.faction) &&
         a.hp > 0 &&
         sight.has(a.pos.y * width + a.pos.x) &&
         distance(a.pos, actor.pos) <= range,

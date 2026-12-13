@@ -66,7 +66,10 @@ function buildMapTargeting(
     validTargets: aim.validTargets,
     areaTiles: evalRes.areaTiles,
     areaTone: evalRes.areaTone,
-    affected: [...evalRes.affected.map((a) => a.pos), ...(evalRes.targetBody === undefined ? [] : [evalRes.targetBody.pos])],
+    affected: [
+      ...evalRes.affected.map((a) => (a.asleep === true ? { ...a.pos, asleep: a.asleep } : a.pos)),
+      ...(evalRes.targetBody === undefined ? [] : [evalRes.targetBody.pos]),
+    ],
     cursor: targeting.cursor,
     cursorValid: evalRes.valid,
     pulse,
