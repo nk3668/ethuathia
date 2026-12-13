@@ -2,7 +2,7 @@
 id: ETH-262
 title: Credit kills from damage over time
 type: bug
-status: ready
+status: in-progress
 assignee: codex
 priority: P1
 milestone: M5.4.1
@@ -46,3 +46,4 @@ Keep the actual lethal status visible in the death log, even when the killer is 
 - 2026-12-12: Nate chose A, A, A, B for Q1–Q4. Q5 remains open between B and C. No implementation started.
 - 2026-12-12: Nate chose C with B's compact presentation for Q5. Filed ETH-270 for the statistics work and ETH-269 for the separate stairs experiment. All five design questions are resolved.
 - 2026-12-12: Ready for Codex in M5.4.1 Wave 1 on `m541`. Nate will review the item spec before implementation.
+- 2026-12-12: Nate requested parallel work on M5.4.1 Wave 1 (ETH-261 and ETH-262). Codex claimed ETH-262 on `m541-eth-262` in `.claude/worktrees/m541-eth-262`, targeting `m541`. GPT-6.2 Sol will draft the spec for Nate before implementation.
