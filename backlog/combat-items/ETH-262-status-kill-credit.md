@@ -2,7 +2,7 @@
 id: ETH-262
 title: Credit kills from damage over time
 type: bug
-status: in-progress
+status: pending-review
 assignee: codex
 priority: P1
 milestone: M5.4.1
@@ -10,7 +10,7 @@ epic: combat-items
 size: M
 depends_on: [ETH-037, ETH-199, ETH-204]
 created: 2026-12-12
-updated: 2026-12-12
+updated: 2026-12-13
 ---
 
 ## Summary
@@ -63,3 +63,5 @@ Keep the actual lethal status visible in the death log, even when the killer is 
 - 2026-12-12: Nate requested parallel work on M5.4.1 Wave 1 (ETH-261 and ETH-262). Codex claimed ETH-262 on `m541-eth-262` in `.claude/worktrees/m541-eth-262`, targeting `m541`. GPT-6.2 Sol will draft the spec for Nate before implementation.
 - 2026-12-12: At `9235b53`, seed 11 with a Mistcaller who learned Kindle and a 1 HP Gloam Rat reproduced the bug. Ember Bolt awarded one kill, one XP, one Trophy and one Codex kill. Burning retained the caster in `by` but emitted `died` with a null killer and no `killed` event, both immediately and after loading the pre-tick save. All three invariant checks passed. Spec awaiting approval from Nate.
 - 2026-12-12: Nate approved the implementation spec at `c14e240`.
+- 2026-12-13: [PR #241](https://github.com/nk3668/ethuathia/pull/241) targets `m541` after #240. On `da4008a` the full check passed (3,178 tests, 17 new). Edge showed one credited kill and a death line naming Burning and Mira without console errors or overflow. No save migration. Pending independent review.
+- 2026-12-13: Compared `da4008a` to `ce9c58f` over 20 seeds. Eight hashes changed (6, 7, 9, 12, 13, 14, 17, 20). Each first diverged in kill, death or XP events on a newly credited Burning or Bleeding kill. Victories held at 18, mean depth at 10.4 and stuck detections at five across four runs. Mean at-risk Trophies rose from 1,146.8 to 1,242.4. With Mistcaller and Kindle, all 20 hashes changed, victories rose from 2 to 4 and mean at-risk Trophies from 441.1 to 601.1, with no stalls, stuck detections or caps. Revisit rewards at ETH-166. Extended 200-seed runs remain on hold.
