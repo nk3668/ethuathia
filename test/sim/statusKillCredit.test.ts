@@ -59,6 +59,17 @@ function cast(state: RunState, caster: ActorEntity, foe: ActorEntity, ability: s
 }
 
 describe('status kill credit', () => {
+  it('keeps returned tick events separate from the source of the next tick', () => {
+    const { state, first, second, foe } = setup();
+    foe.actor.hp = 3;
+    applyStatus(state, foe, BURNING, 4, ignore, 1, false, first);
+    const tick = nextTurn(state, foe).find((event) => event.type === 'damaged' && event.actor === foe.id);
+    if (tick?.type !== 'damaged' || !tick.status?.by) throw new Error('Expected attributed damage');
+    tick.status.by.id = second.id;
+    expect(foe.stats?.statuses[0]?.by?.id).toBe(first.id);
+    expect(nextTurn(state, foe).filter((event) => event.type === 'killed')).toMatchObject([{ killer: first.id }]);
+  });
+
   it('credits Kindle as a direct kill would, including after loading before the lethal tick', () => {
     const { state, first, foe } = setup();
     expect(cast(state, first, foe, ABILITY_MISTCALLER_KINDLE.id)).toContainEqual(expect.objectContaining({

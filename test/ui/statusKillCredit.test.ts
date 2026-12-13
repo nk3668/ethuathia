@@ -14,6 +14,18 @@ it('keeps the status and caster in the death line when the kill is credited', ()
   };
   const lines = logLines([{ event, seq: 0 }], () => 'Mira');
   expect(lines.map((line) => line.text)).toEqual(['The gloam rat dies from Burning inflicted by Mira.']);
+  expect(lines[0]?.actors).toContain(1);
+});
+
+it('includes status ticks in the log filter for both applier and target', () => {
+  const by = { id: 1, def: 'actor.adventurer' };
+  const events: SimEvent[] = [
+    { type: 'damaged', turn: 2, actor: 3, amount: 2, source: 'status.burning', status: { id: 'status.burning', by } },
+    { type: 'healed', turn: 3, actor: 2, amount: 1, source: 'status.renewing', status: { id: 'status.renewing', by } },
+    { type: 'damaged', turn: 4, actor: 3, amount: 2, source: 'status.burning', status: { id: 'status.burning' } },
+  ];
+  const lines = logLines(events.map((event, seq) => ({ event, seq })), String);
+  expect(lines.map((line) => line.actors)).toEqual([[3, 1], [2, 1], [3]]);
 });
 
 it('counts a delayed Kindle kill once in live metrics and the final report', () => {

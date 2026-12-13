@@ -141,7 +141,7 @@ export function fireTrigger(state: RunState, entity: Entity, kind: string, emit:
       if (trigger.adjacentOnly === true && !isAdjacent(state, entity, other)) continue;
       const status = activeStatus === undefined ? undefined : {
         id: activeStatus.status,
-        ...(activeStatus.by === undefined ? {} : { by: activeStatus.by }),
+        ...(activeStatus.by === undefined ? {} : { by: { ...activeStatus.by } }),
       };
       matches.push({ trigger, source, potency, status });
     }

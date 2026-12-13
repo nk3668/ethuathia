@@ -255,7 +255,11 @@ function eventActors(event: SimEvent): EntityId[] {
   if ('targets' in event && Array.isArray(event.targets)) {
     for (const id of event.targets) add(id);
   }
-  if (event.type === 'killed') {
+  if (event.type === 'damaged' || event.type === 'healed') {
+    add(event.status?.by?.id);
+  } else if (event.type === 'died') {
+    add(event.killer);
+  } else if (event.type === 'killed') {
     add(event.killer);
     add(event.victim);
   } else if (event.type === 'fell' && event.killer !== null) {
