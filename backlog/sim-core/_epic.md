@@ -2,7 +2,7 @@
 epic: sim-core
 title: Simulation core
 status: active
-milestones: [M0, M1, M2]
+milestones: [M0, M1, M2, later]
 ---
 
 ## Goal
@@ -38,3 +38,6 @@ A deterministic, serializable turn-based simulation that runs the same in a work
 - [x] [ETH-079 runStarted carries the first floor's type](ETH-079-run-started-floor-type.md)
 - [x] [ETH-120 Run chronicle: a durable list of a run's notable events, kept apart from the event buffer](ETH-120-run-chronicle.md)
 - [x] [ETH-113 A creature that never moves on the stairs soft-locks the run](ETH-113-stairs-blocker-softlock.md)
+- [ ] [ETH-267 Review monster turns on floors with only fallen adventurers](ETH-267-fallen-floor-scheduling.md)
+- [ ] [ETH-268 Review monster access to the stairs action](ETH-268-monster-stairs.md)
+- [ ] [ETH-269 Compare group and separate stair travel as a possible Omen](ETH-269-party-stairs-experiment.md)
