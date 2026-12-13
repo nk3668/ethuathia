@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   ABILITY_KIND,
+  ABILITY_RUNEWARD_MIRE_RUNE,
   abilityProblems,
   checkTalentNodes,
   defineAbility,
@@ -21,6 +22,7 @@ import {
   applyStatus,
   BASELINE_RULES,
   buildGoalMap,
+  canSee,
   checkInvariants,
   chooseRule,
   createGroundZone,
@@ -55,6 +57,7 @@ import { runCast } from '../../src/sim/abilities/cast';
 import { resolveAbility } from '../../src/sim/abilities/state';
 import { affectedAtTile, tileActorPool, tileCandidatesWithAffected, validTileTargets } from '../../src/sim/abilities/targets';
 import type { ActorEntity, AiActor, AiCtx, EntityId, RunConfig, RunState, SimEvent } from '../../src/sim';
+import { evaluateCursor } from '../../src/ui/input/targetEval';
 import { logLines } from '../../src/ui/shell/text';
 import { withoutClassAbilities } from '../setup/noClassAbilities';
 
@@ -535,6 +538,41 @@ describe('ETH-209 zone shape, duration, freeze, faction targeting, stacking & in
 });
 
 describe('ETH-209 tile-targeted abilities & AI zone awareness', () => {
+  it.each([false, true])('reports a sleeping zone occupant only when in party sight (ally sees it: %s)', (allySeesSleeper) => {
+    const corner = ['##########', '#@.#.....#', '#........#', '#........#', '##########'];
+    const { state, hero } = setup([HERO_CFG, ALLY_CFG], [corner]);
+    const ally = getEntity(state, state.party[1] as EntityId);
+    moveEntity(state, ally.id, hero.floor, allySeesSleeper ? { x: 5, y: 2 } : { x: 2, y: 1 });
+    const sleeper = spawnMonster(state, 'monster.gloam_rat', hero.floor, { x: 5, y: 1 }, { name: 'Curltail' }, { asleep: true });
+    const mire = ABILITY_RUNEWARD_MIRE_RUNE;
+    const impact = { x: 3, y: 2 };
+    if (hero.adventurer === undefined) throw new Error('Expected an adventurer caster');
+    hero.adventurer.abilities = [mire.id];
+    hero.actor.mp = 10;
+    perceiveParty(state);
+
+    expect(zoneCovers(state, { floor: hero.floor, pos: impact, radius: 2 }, sleeper.pos)).toBe(true);
+    expect(canSee(state, hero, sleeper.pos)).toBe(false);
+    expect(tileActorPool(state, hero, mire)).toEqual([]);
+
+    const { range, radius } = resolveAbility(state, hero, mire);
+    const preview = evaluateCursor(snapshot(state), {
+      actor: hero.id, floor: hero.floor, source: { kind: 'cast', abilityId: mire.id }, mode: 'tile', range, radius, cursor: impact,
+    }, impact);
+    expect(preview.valid).toBe(true);
+    expect(preview.affected.map((actor) => actor.id)).toEqual(allySeesSleeper ? [sleeper.id] : []);
+
+    const request = { id: 'cast', ability: mire.id, pos: impact } as const;
+    expect(validateAction(state, hero, request)).toBeNull();
+    const events: SimEvent[] = [];
+    performAction(state, hero, request, (e) => events.push({ ...e, turn: state.turn } as SimEvent));
+    const cast = events.find((event) => event.type === 'abilityUsed');
+    expect(cast?.targets).toEqual(preview.affected.map((actor) => actor.id));
+    expect(cast?.targetDef).toBe(allySeesSleeper ? sleeper.def : undefined);
+    expect(cast?.names?.[sleeper.id]).toEqual(allySeesSleeper ? { name: 'Curltail', proper: true } : undefined);
+    expect(events).toContainEqual(expect.objectContaining({ type: 'statusApplied', actor: sleeper.id, status: 'status.chilled' }));
+  });
+
   it('casts a tile ability via action request, picks optimal tiles in candidatesOf/chooseBest, and avoids redundant recasts', () => {
     const { state, hero } = setup([HERO_CFG, ALLY_CFG], [ROOM]);
     const ally = getEntity(state, state.party[1] as EntityId) as ActorEntity;
