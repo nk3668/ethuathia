@@ -2,7 +2,7 @@
 id: ETH-264
 title: Include sleeping monsters in area effects and targeting previews
 type: bug
-status: in-progress
+status: pending-review
 assignee: codex
 priority: P2
 milestone: M5.4.1
@@ -69,3 +69,7 @@ The review covered PRs #188, #220 and reproduced this on `m54` at `ddc6f08`. Sta
 - 2026-12-13: Drafted the implementation spec for Nate’s review, including awake-only AI selection, affected-target cues and the cast-noise warning.
 - 2026-12-13: Nate approved the implementation spec at `5d60643`, including the summary wording, contrasting ring with the map’s `z`, and generic warning for visible sleepers within noise range.
 - 2026-12-13: Implemented and tested immediate area targeting, awake-only AI selection, sleeper labels and rings, and impact-based noise warnings. Typecheck, lint, and 125 focused simulation and UI tests passed.
+- 2026-12-13: [PR #243](https://github.com/nk3668/ethuathia/pull/243) targets `m541`. At `7174058`, `npm run check` passed (3,189 tests across 267 files). Edge at 1440 and 980 pixels showed a sleeping Gloam rat and noise warning without console errors. Enter sent one valid Taunt. An empty area disabled Confirm and stayed open without a command. Removed the misleading invalid-cast hint and covered both lethal splash cases, one surviving packmate or none. No save changes.
+- 2026-12-13: T0 against `abbdc2f` with Taunt and Cleave matched 20/20 hashes with sleep disabled in temporary copies. The normal-sleep smoke and comparison also matched 20/20 hashes, 20 victories, no turn caps and the same 18 stuck detections across nine runs. Extended 200-seed runs remain on hold.
+- 2026-12-13: Post-opening self-review of `7174058` verified the published patch matched the tested diff, including hostile targets, AI selection, visibility and input checks. No comments or CI results were present at that check. I missed the similar amber colors and had not pushed the review records when Gemini reviewed the PR. Gemini requested these fixes and suggested anchoring area clicks and aligning zone events with the preview.
+- 2026-12-13: `6bc2af7` uses blue for sleeping targets alongside the existing z and HUD label. Caster-centered clicks keep the cursor on the caster. The 69 focused UI tests passed. Merged `m541` at `25a81df`, keeping ETH-263 done and ETH-264 pending review.

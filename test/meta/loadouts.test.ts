@@ -13,6 +13,7 @@ import {
   HABIT_TREASURE_HUNTER,
   LOADOUT_CAREFUL,
   MAX_LOADOUT_SLOTS,
+  NEUTRAL_PICKS,
   RANGE_BACK_LINE,
   RANGE_FRONT_LINE,
   ROLE_DAMAGE,
@@ -21,9 +22,11 @@ import {
   ROLE_TANK,
   SHIPPED_LOADOUT_MAX_HABITS,
   STANCE_CAUTIOUS,
+  TALENT_VANGUARD_THICK_HIDE,
   UPGRADE_FIELD_HABITS,
   UPGRADE_RETREAT_SIGNALS,
   UPGRADE_SHOCK_DOCTRINE,
+  UPGRADE_TRAINING_GROUNDS,
   UPGRADE_WARDENS_COMPENDIUM,
 } from '../../src/content';
 import { assertPlainData } from '../../src/core';
@@ -38,6 +41,7 @@ import {
   encodeSave,
   formatSkippedOptions,
   MAX_PARTY_SIZE,
+  masteryXpForLevel,
   mergeAppliedSlotPicks,
   newProfile,
   partyLoadoutById,
@@ -72,7 +76,7 @@ describe('loadouts constants and profile schema', () => {
     profile = firstBuild.profile;
     expect(firstBuild.record.id).toBe('build.1');
     expect(firstBuild.record.name).toBe('Front Shield');
-    expect(firstBuild.record.talents).toEqual({});
+    expect(firstBuild.record.talents).toBeUndefined();
 
     const withTalents = saveAdventurerBuild(profile, {
       name: 'Back Mend',
@@ -128,7 +132,6 @@ describe('loadouts constants and profile schema', () => {
         range: RANGE_FRONT_LINE.id,
         focus: FOCUS_PROTECT_ALLIES.id,
         habits: [HABIT_QUICK_TO_QUAFF.id],
-        talents: {},
         classId: 'class.vanguard',
       },
     });
@@ -235,10 +238,53 @@ describe('save migration and persistence', () => {
     const encoded = encodeSave(profile, 500);
     const parsed = JSON.parse(encoded) as { format: string; slices: Record<string, unknown> };
     expect(parsed.format).toBe(SAVE_FORMAT);
-    expect(parsed.slices.loadouts).toMatchObject({ version: 1 });
+    expect(parsed.slices.loadouts).toMatchObject({ version: 2 });
 
     const decoded = decodeSave(encoded);
     expect(decoded).toEqual({ ok: true, profile, savedAt: 500, notes: [] });
+  });
+
+  it('loads legacy blanks as tactics-only and preserves explicit blanks in new saves', () => {
+    const base = newProfile();
+    const classId = 'class.vanguard';
+    const trained: Profile = {
+      ...base,
+      upgrades: { ...base.upgrades, owned: [UPGRADE_TRAINING_GROUNDS.id] },
+      mastery: { classes: { [classId]: { xp: masteryXpForLevel(9), runs: 1 } } },
+    };
+    const talents = { [TALENT_VANGUARD_THICK_HIDE.id]: 3 };
+    const blank = { ...NEUTRAL_PICKS, classId, talents: {} };
+    const saved = saveAdventurerBuild(trained, { ...blank, name: 'Blank build' });
+    const ranked = saveAdventurerBuild(saved.profile, { ...blank, name: 'Ranked build', talents });
+    const party = savePartyLoadout(ranked.profile, {
+      name: 'Blank slots',
+      stance: DEFAULT_STANCE,
+      formation: DEFAULT_FORMATION,
+      slots: [{ kind: 'ref', buildId: saved.record.id }, { kind: 'inline', build: blank }],
+    });
+    const encoded = encodeSave(party.profile, 500);
+    const raw = JSON.parse(encoded) as { slices: { loadouts: { version: number } } };
+    raw.slices.loadouts.version = 1;
+
+    const current = decodeSave(encoded);
+    const legacy = decodeSave(JSON.stringify(raw));
+    if (!current.ok || !legacy.ok) throw new Error('The v1 and v2 profiles must decode');
+
+    const applyOptions = { slotClasses: [classId, classId], slotTalents: [talents, talents] };
+    const currentParty = current.profile.loadouts.party[party.record.id];
+    const legacyParty = legacy.profile.loadouts.party[party.record.id];
+    if (currentParty === undefined || legacyParty === undefined) throw new Error('The loadout must survive the migration');
+    expect(applyPartyLoadout(current.profile, currentParty, applyOptions).slots.map((slot) => slot.talents)).toEqual([{}, {}]);
+    expect(applyPartyLoadout(legacy.profile, legacyParty, applyOptions).slots.map((slot) => slot.talents)).toEqual([undefined, undefined]);
+    expect(legacy.profile.loadouts.builds[ranked.record.id]?.talents).toEqual(talents);
+    expect(legacyParty.slots[0]).toEqual({ kind: 'ref', buildId: saved.record.id });
+    expect(applyAdventurerBuild(current.profile, blank, { classId: 'class.lorekeeper', talents }).talents).toBeUndefined();
+    expect(applyAdventurerBuild(current.profile, blank, { classId, talents, allowTalents: false }).talents).toBeUndefined();
+    expect(applyAdventurerBuild(base, blank, { classId, talents }).talents).toBeUndefined();
+
+    const deleted = deleteAdventurerBuild(legacy.profile, saved.record.id);
+    const copied = deleted.loadouts.party[party.record.id]?.slots[0];
+    expect(copied).toEqual({ kind: 'inline', build: { ...NEUTRAL_PICKS, classId } });
   });
 });
 

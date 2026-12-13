@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { RunChoiceKey, RunChoices } from '../../meta';
 import { Button, Panel } from '../kit';
 import { useProfileStore } from '../stores/profileStore';
@@ -6,7 +6,7 @@ import { useRunStore } from '../stores/runStore';
 import styles from './PrepareScreen.module.css';
 import { PREPARE_PANELS } from './registry';
 import { PREPARE_COLUMNS } from './types';
-import type { PreparePanelDef } from './types';
+import type { PrepareBuildLinks, PreparePanelDef } from './types';
 
 /**
  * The Prepare screen (CLAUDE.md §2, docs/VISUAL-DESIGN.md §6.1): where the player sets up the
@@ -25,11 +25,21 @@ export function PrepareScreen() {
   const startError = useRunStore((s) => s.startError);
   const descend = useRef<HTMLButtonElement>(null);
   const choices = profile.prepare.choices;
+  const [linkedBuilds, setLinkedBuilds] = useState<PrepareBuildLinks>(() => new Map());
 
   const update = useCallback(
     <K extends RunChoiceKey>(key: K, value: RunChoices[K]) => updateRunChoices({ [key]: value } as Partial<RunChoices>),
     [updateRunChoices],
   );
+
+  const unlinkBuildSlot = (slot: number) => {
+    setLinkedBuilds((prev) => {
+      if (!prev.has(slot)) return prev;
+      const next = new Map(prev);
+      next.delete(slot);
+      return next;
+    });
+  };
 
   useEffect(() => descend.current?.focus(), []);
 
@@ -38,7 +48,7 @@ export function PrepareScreen() {
 
   const panel = (p: PreparePanelDef) => (
     <Panel key={p.id} title={p.title} data-testid={`prepare-${p.id}`}>
-      <p.Component profile={profile} choices={choices} update={update} />
+      <p.Component profile={profile} choices={choices} update={update} linkedBuilds={linkedBuilds} setLinkedBuilds={setLinkedBuilds} unlinkBuildSlot={unlinkBuildSlot} />
     </Panel>
   );
 

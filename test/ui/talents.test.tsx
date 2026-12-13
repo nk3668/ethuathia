@@ -17,7 +17,7 @@ import {
   TREE_VANGUARD_BULWARK,
   UPGRADE_TRAINING_GROUNDS,
 } from '../../src/content';
-import { masteryXpForLevel, newProfile, saveAdventurerBuild, savedAdventurerBuilds } from '../../src/meta';
+import { applyAdventurerBuild, masteryXpForLevel, newProfile, saveAdventurerBuild, savedAdventurerBuilds } from '../../src/meta';
 import type { Profile } from '../../src/meta';
 import type { Command, Snapshot } from '../../src/sim';
 import { PrepareScreen } from '../../src/ui/prepare/PrepareScreen';
@@ -133,9 +133,9 @@ describe('Prepare TalentsPanel & loadouts UI (ETH-088)', () => {
     await user.type(within(tacticsPanel).getByRole('textbox', { name: 'Slot 1 build name' }), 'Custom Bulwark');
     await user.click(within(tacticsPanel).getByRole('button', { name: 'Save' }));
     const saved = savedAdventurerBuilds(useProfileStore.getState().profile)[0];
-    expect(saved?.talents[TALENT_VANGUARD_THICK_HIDE.id]).toBe(5);
-    expect(saved?.talents[TALENT_VANGUARD_UNYIELDING.id]).toBe(1);
-    expect(saved?.talents[TALENT_VANGUARD_SECOND_BREATH.id]).toBeUndefined();
+    expect(saved?.talents?.[TALENT_VANGUARD_THICK_HIDE.id]).toBe(5);
+    expect(saved?.talents?.[TALENT_VANGUARD_UNYIELDING.id]).toBe(1);
+    expect(saved?.talents?.[TALENT_VANGUARD_SECOND_BREATH.id]).toBeUndefined();
 
     // Switching class clears both tactics and talents (`withoutBuild`).
     await user.selectOptions(slot0Class, '');
@@ -247,6 +247,12 @@ describe('Prepare TalentsPanel & loadouts UI (ETH-088)', () => {
     });
 
     const prof0 = profileWith({ masteryLevel: 10, trainingGrounds: true });
+    const cleared = applyAdventurerBuild(prof0, { ...NEUTRAL_PICKS, role: GATED_ROLE.id, talents: {}, classId: 'class.vanguard' }, {
+      classId: 'class.vanguard', talents: { [GATE_NODE.id]: 1 },
+    });
+    expect(cleared.talents).toEqual({});
+    expect(cleared.picks.role).toBeUndefined();
+    expect(cleared.skipped).toContainEqual(expect.objectContaining({ id: GATED_ROLE.id, reason: 'needsTalent' }));
     const prof = {
       ...prof0,
       prepare: {

@@ -29,8 +29,10 @@ import {
   saveAdventurerBuild,
   savePartyLoadout,
   startRun,
+  updateAdventurerBuild,
 } from '../../meta';
 import type {
+  AdventurerBuildData,
   AdventurerBuildId,
   AdventurerBuildRecord,
   PartyLoadoutId,
@@ -95,6 +97,8 @@ export interface ProfileStoreState {
   deletePartyLoadout(id: PartyLoadoutId): void;
   /** Saves a new named adventurer build (ETH-164). */
   saveAdventurerBuild(input: SaveAdventurerBuildInput): AdventurerBuildRecord;
+  /** Replaces the named build's current settings and reports whether they changed. */
+  updateAdventurerBuild(id: AdventurerBuildId, input: AdventurerBuildData): boolean;
   /** Renames a saved adventurer build. */
   renameAdventurerBuild(id: AdventurerBuildId, name: string): void;
   /** Deletes a saved adventurer build, keeping an inline copy in any party loadout that linked to it. */
@@ -190,6 +194,14 @@ export const useProfileStore = create<ProfileStoreState>()((set, get) => ({
     const saved = saveAdventurerBuild(get().profile, input);
     set({ profile: saved.profile, dirty: true });
     return saved.record;
+  },
+
+  updateAdventurerBuild: (id, input) => {
+    const current = get().profile;
+    const updated = updateAdventurerBuild(current, id, input);
+    if (updated === current) return false;
+    set({ profile: updated, dirty: true });
+    return true;
   },
 
   renameAdventurerBuild: (id, name) => {

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { CLASSES, DEFAULT_FORMATION, DEFAULT_STANCE, MAX_HABITS } from '../../content';
 import type { AdventurerPicks } from '../../content';
-import { applyAdventurerBuild, applyPartyLoadout, isTacticAvailable } from '../../meta';
+import { applyAdventurerBuild, applyPartyLoadout, isTacticAvailable, ownsTalentTrees } from '../../meta';
 import type { AdventurerBuildId, PartyLoadoutSlot } from '../../meta';
 import { defaultPicks } from '../../sim';
 import type { EntityId, TacticPicks } from '../../sim';
@@ -77,6 +77,7 @@ export function TacticsPanel() {
   const members = useMembers();
   const [linkedBuilds, setLinkedBuilds] = useState<ReadonlyMap<EntityId, AdventurerBuildId>>(() => new Map());
   const isLocked = (id: string) => !isTacticAvailable(profile, id);
+  const saveTalents = ownsTalentTrees(profile);
 
   if (screen === 'prepare' || !hasRun || members.length === 0) {
     return (
@@ -159,7 +160,7 @@ export function TacticsPanel() {
                 range: current.range,
                 focus: current.focus,
                 habits: [...current.habits],
-                talents: { ...m.talents },
+                ...(!saveTalents && Object.keys(m.talents).length === 0 ? {} : { talents: m.talents }),
                 classId: m.classId,
               },
             };
@@ -214,7 +215,7 @@ export function TacticsPanel() {
                     range: picks.range,
                     focus: picks.focus,
                     habits: [...picks.habits],
-                    talents: { ...m.talents },
+                    ...(!saveTalents && Object.keys(m.talents).length === 0 ? {} : { talents: m.talents }),
                     classId: m.classId,
                   })}
                   onSaved={(rec) => setLinkedBuilds((prev) => new Map(prev).set(m.id, rec.id))}

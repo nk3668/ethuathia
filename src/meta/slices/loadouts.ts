@@ -5,9 +5,8 @@
  * - **Party loadouts** (`party_loadout.<n>`) hold `stance`, `formation` and up to
  *   `MAX_LOADOUT_SLOTS` slot entries, each either referencing a saved adventurer build (`ref`) or
  *   carrying an embedded copy (`inline`).
- * - **Adventurer builds** (`build.<n>`) hold `role`, `range`, `focus`, `habits` and a `talents`
- *   rank map (`{}` until M4 ETH-088 populates class talent trees, which save directly into these
- *   records rather than a separate list).
+ * - **Adventurer builds** (`build.<n>`) hold `role`, `range`, `focus`, `habits` and an optional
+ *   `talents` rank map. An empty map explicitly clears talents on a matching class in Prepare.
  *
  * Adding a new slice requires no bump to `SAVE_VERSION`: older saves without `loadouts` start
  * cleanly at `init()` with a load note.
@@ -29,17 +28,17 @@ export const MAX_LOADOUT_NAME = 40;
 export const MAX_SAVED_PARTY_LOADOUTS = 50;
 export const MAX_SAVED_BUILDS = 100;
 
-/** Spent talent ranks keyed by talent node id (empty `{}` until M4 ETH-088). */
+/** Spent talent ranks keyed by talent node id. */
 export type TalentRanks = Readonly<Record<string, number>>;
 
-/** One adventurer's saved build: tactics picks plus talent build placeholder. */
+/** One adventurer's saved tactics and optional talent choices. */
 export interface AdventurerBuildData {
   readonly role: string;
   readonly range: string;
   readonly focus: string;
   readonly habits: readonly string[];
-  readonly talents: TalentRanks;
-  /** Optional class id hint for future M4 class-scoped talent trees (`ETH-088`). */
+  readonly talents?: TalentRanks;
+  /** Class these talent choices belong to. Legacy tactics-only builds may be unscoped. */
   readonly classId?: string;
 }
 
@@ -96,7 +95,7 @@ const buildDataSchema: z.ZodType<AdventurerBuildData> = z.strictObject({
   range: tacticIdSchema,
   focus: tacticIdSchema,
   habits: z.array(tacticIdSchema).max(MAX_HABITS),
-  talents: talentsSchema,
+  talents: talentsSchema.optional(),
   classId: z.string().trim().min(1).optional(),
 });
 
@@ -107,7 +106,7 @@ const buildRecordSchema: z.ZodType<AdventurerBuildRecord> = z.strictObject({
   range: tacticIdSchema,
   focus: tacticIdSchema,
   habits: z.array(tacticIdSchema).max(MAX_HABITS),
-  talents: talentsSchema,
+  talents: talentsSchema.optional(),
   classId: z.string().trim().min(1).optional(),
 });
 
@@ -160,8 +159,33 @@ const loadoutsSchema: z.ZodType<Loadouts> = z
     }
   });
 
+function withoutLegacyBlank(build: AdventurerBuildData): AdventurerBuildData {
+  const { talents, ...tactics } = build;
+  return talents !== undefined && Object.values(talents).some((rank) => rank > 0) ? build : tactics;
+}
+
+function migrateLegacyTalentChoices(old: unknown): unknown {
+  const parsed = loadoutsSchema.safeParse(old);
+  if (!parsed.success) return old;
+  const slice = parsed.data;
+  return {
+    ...slice,
+    builds: Object.fromEntries(Object.entries(slice.builds).map(([id, build]) => [
+      id, { ...withoutLegacyBlank(build), id: build.id, name: build.name },
+    ])),
+    party: Object.fromEntries(Object.entries(slice.party).map(([id, loadout]) => [
+      id,
+      {
+        ...loadout,
+        slots: loadout.slots.map((slot) => slot.kind === 'ref' ? slot : { kind: 'inline', build: withoutLegacyBlank(slot.build) }),
+      },
+    ])),
+  };
+}
+
 export const loadoutsSlice = defineSlice<Loadouts>({
-  version: 1,
+  version: 2,
   schema: loadoutsSchema,
   init: () => ({ nextPartyId: 1, nextBuildId: 1, party: {}, builds: {} }),
+  migrations: { 2: migrateLegacyTalentChoices },
 });

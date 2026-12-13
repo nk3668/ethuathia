@@ -51,9 +51,20 @@ If the previous wave is incomplete, report what remains before advancing.
 5. **Open the item PR** against the agreed integration branch. Include the spec, acceptance
    evidence, test results, applicable simulation results and deferred checks. Record
    the PR link, date and `pending-review` status in the item and sync the index in
-   the PR. Nate arranges an independent review.
-   Claude or Gemini reviews Codex PRs. Codex can review Claude and Gemini PRs. Address feedback on the same
-   branch, rerun affected gates and summarize resolutions for the reviewer.
+   the PR.
+
+   **Review your own PR immediately after opening it.** Without waiting for Nate
+   to ask, read the published diff against the PR's target branch and check it
+   against the approved spec and acceptance criteria. Check PR comments and CI
+   results too. Fix findings within scope, add regression tests where applicable,
+   rerun affected gates and push the fixes to the same branch. Recheck the updated
+   PR and repeat until no actionable findings remain. Record the reviewed commit,
+   findings and verification in the item Log, including when no issues were found.
+
+   **Hand off for independent review.** Summarize the self-review and any remaining
+   questions for Nate, who arranges independent review. Claude or Gemini reviews
+   Codex PRs. Codex can review Claude and Gemini PRs. Address reviewer feedback
+   on the same branch, rerun affected gates and summarize resolutions for the reviewer.
 6. **Close each item at merge.** After independent approval, the merger includes the
    closing updates in the feature PR into the agreed integration branch (`m54` for M5.4).
    Tick the acceptance criteria, set the ticket and its `INDEX.md` row to `done`,

@@ -287,8 +287,8 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-260](combat-items/ETH-260-throw-order-sleepers.md) | Match throw-order hints to awake targets | combat-items | M5.4 | P3 | done | S |
 | [ETH-261](combat-items/ETH-261-ground-zone-alerts.md) | Keep ground-zone alerts on the correct floor and report wakes | combat-items | M5.4.1 | P1 | done | M |
 | [ETH-262](combat-items/ETH-262-status-kill-credit.md) | Credit kills from damage over time | combat-items | M5.4.1 | P1 | done | M |
-| [ETH-263](behavior-rules/ETH-263-loadout-talent-edits.md) | Preserve talent edits when saving party loadouts | behavior-rules | M5.4.1 | P2 | ready | M |
-| [ETH-264](ui-shell/ETH-264-possessed-area-preview.md) | Include sleeping monsters in area effects and targeting previews | ui-shell | M5.4.1 | P2 | in-progress | M |
+| [ETH-263](behavior-rules/ETH-263-loadout-talent-edits.md) | Preserve talent edits when saving party loadouts | behavior-rules | M5.4.1 | P2 | done | M |
+| [ETH-264](ui-shell/ETH-264-possessed-area-preview.md) | Include sleeping monsters in area effects and targeting previews | ui-shell | M5.4.1 | P2 | pending-review | M |
 | [ETH-265](town-meta/ETH-265-give-dead-recipient.md) | Clear queued gives when the last recipient dies | town-meta | M5.4.1 | P2 | ready | S |
 | [ETH-270](ui-shell/ETH-270-damage-breakdown.md) | Show damage and healing sources during runs and at run end | ui-shell | M5.4.1 | P2 | ready | M |
 | [ETH-230](dungeon-gen/ETH-230-second-dungeon.md) | The second dungeon skeleton - The Underfold on placeholder strata, unlock, picker, per-stratum encounters and area-scaled turn cap | dungeon-gen | M5.5 | P1 | ready | M |
