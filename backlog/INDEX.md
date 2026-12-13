@@ -1,8 +1,8 @@
 # Backlog Index
 
-**Next ID: ETH-272**
+**Next ID: ETH-292**
 
-**Current milestone: M5.4.1 (Merge review follow-ups), Wave 1 complete.** M5.4 merged into main via [PR #238](https://github.com/nk3668/ethuathia/pull/238). M5.1 finished 2026-12-10. M5.4.1 follows M5.4 and precedes M5.5. M5 (Foes and loot) is done except its capstone, which moved to the end of M5.5. M4's capstone ETH-146 was closed as measure-only on 2026-12-08 (no difficulty numbers changed; the deferred checks moved to ETH-166). M5 gave monsters the ability engine (with finite MP, which should end the M4 stalemates), split dungeons into strata (themed bands of 3-4 floors, each ending in a themed mini-boss), and added monster families, uniques, elites, affixes and artifacts, food buffs and sleeping monsters.
+**Current milestone: M5.4.1 (Merge review follow-ups), Wave 2 complete.** M5.4 merged into main via [PR #238](https://github.com/nk3668/ethuathia/pull/238). M5.1 finished 2026-12-10. M5.4.1 follows M5.4 and precedes M5.5. (IDs ETH-261 through ETH-271 were reserved for M5.4.1 and its follow-ups on `m541`.) M5 (Foes and loot) is done except its capstone, which moved to the end of M5.5. M4's capstone ETH-146 was closed as measure-only on 2026-12-08 (no difficulty numbers changed; the deferred checks moved to ETH-166). M5 gave monsters the ability engine (with finite MP, which should end the M4 stalemates), split dungeons into strata (themed bands of 3-4 floors, each ending in a themed mini-boss), and added monster families, uniques, elites, affixes and artifacts, food buffs and sleeping monsters.
 
 **Gemini** is at its weekly limit, so the plan uses Claude's lanes only. Small items marked (G) suit Gemini if it frees up.
 
@@ -24,11 +24,15 @@ M5's items are all done. Its balance capstone, ETH-166, moved to the very end of
 2. ETH-256 oversized queued transfers and ETH-259 lethal spell group wake. Done 2026-12-12 (#235 and #236).
 3. ETH-260 throw-order hints. Done 2026-12-12 (#237). The shared-stack follow-up merged into m54 in #239. M5.4 merged into main in #238.
 
-**M5.4.1 (Merge review follow-ups)** was planned on 2026-12-12 on `m541` from `m54` at `ddc6f08`. Nate reviewed all six items individually. The first five cover six findings. ETH-270 adds live and end-of-run statistics. Codex completed Waves 1 and 2. Wave 3 follows the listed order, with separate branches, worktrees and PRs targeting `m541`. Follow the [wave workflow](WORKFLOW.md) for Nate's spec approval, independent review by Claude or Gemini, and a context reset after each wave.
+**M5.4.1 (Merge review follow-ups)** runs on `m541` (updated 2026-12-13 with the urgent post-M3 review fixes `ETH-272`–`ETH-278` and `ETH-282`). `main` (`8499337`, including `#238`'s final `e91a855` commit and `ETH-272`–`ETH-291`, `Next ID: ETH-292`) merged into `m541` at the Wave 2 → Wave 3 context reset. Follow the [wave workflow](WORKFLOW.md) for Nate's spec approval, independent review, and a context reset after each wave.
 
 1. ETH-261 ground-zone alerts and wake events (done in #240) and ETH-262 damage-over-time kill credit (done in #241).
 2. ETH-263 saved talent edits (done in #242) and ETH-264 possessed area previews (done in #243).
-3. ETH-265 queued gives after a participant dies, then ETH-270 live and end-of-run damage and healing breakdowns after ETH-262.
+3. ETH-272 stash-backed Trophies wipe validation (`P1`, S) and ETH-273 clamp party vitals on aura loss (`P1`, S).
+4. ETH-278 Barbed monster kill attribution (`P2`, S) and ETH-276 Throw Order targeting persistence & cross-floor `At next stairs` Give (`P2`, S).
+5. ETH-282 clear `ai.possessed` on death before `Call Back` revival (`P2`, S) and ETH-275 stash identify secrecy & `equipStash` `chosen` swap matching (`P2`, M).
+6. ETH-265 queued gives after a participant dies (`P2`, S) and ETH-277 sleeper flask wakes & excluding sleepers from awake monster supports (`P2`, M).
+7. ETH-274 Rally on bosses standoff tracking, multi-boss splits & rule priority (`P2`, M) and ETH-270 live & end-of-run damage and healing breakdowns (`P2`, M).
 
 **M5.5 waves (Nate, 2026-12-10)**, two Claude lanes each, each wave on the branch `m55-wave-N` and merged to `main` in one PR. The dungeon is **The Underfold** (7 strata, 21 to 25 floors); the page splits ETH-231 into one item per stratum (ETH-231 dropped) and ETH-230 into a skeleton plus ETH-248.
 1. ETH-230 the Underfold skeleton, and ETH-232 caves. Fill-in: ETH-254 boss and elite marks and the Greek glyph pool.
@@ -76,7 +80,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [project-setup](project-setup/_epic.md) | Project setup and tooling | active | M0 |
 | [sim-core](sim-core/_epic.md) | Simulation core | active | M0, M1, M2, later |
 | [dungeon-gen](dungeon-gen/_epic.md) | Dungeon generation | active | M0, M1.5, M2, M5, M5.5, M6, M8, later |
-| [adventurer-ai](adventurer-ai/_epic.md) | Decision engine and baseline AI | active | M0, M1, M1.6, M3, M6 |
+| [adventurer-ai](adventurer-ai/_epic.md) | Decision engine and baseline AI | active | M0, M1, M1.6, M3, M6, later |
 | [behavior-rules](behavior-rules/_epic.md) | Tactics (formerly behavior rules) | active | M2, M3, M5.4.1, later |
 | [combat-items](combat-items/_epic.md) | Combat, items and statuses | active | M1, M1.6, M4, M5, M5.1, M5.4, M5.4.1, M7, later |
 | [content](content/_epic.md) | Content definitions | active | M0, M7 |
@@ -87,11 +91,11 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [deities](deities/_epic.md) | Deities and altars | active | M8 |
 | [ui-shell](ui-shell/_epic.md) | UI shell and kit | active | M0, M1, M2, M4, M5.4.1, later |
 | [map-renderer](map-renderer/_epic.md) | Map renderer | active | M0, M1 |
-| [codex-tooltips](codex-tooltips/_epic.md) | Codex and tooltips | active | M1.6, M2, M5 |
+| [codex-tooltips](codex-tooltips/_epic.md) | Codex and tooltips | active | M1.6, M2, M5, later |
 | [tools-balance](tools-balance/_epic.md) | Test and balance tooling | active | M0, M1, M1.5, M1.6, M2, M3, M4, M5, M5.5, M6, M7, M8 |
 | [quests](quests/_epic.md) | Quests: contracts and bounties | active | M1, M1.5, M2, M6, M7 |
-| [characters](characters/_epic.md) | Characters: attributes, classes and races | active | M1, M2, M4, M7 |
-| [bestiary](bestiary/_epic.md) | Bestiary: monsters, uniques and elites | active | M1, M1.5, M2, M5, M5.4, M5.5, M7, later |
+| [characters](characters/_epic.md) | Characters: attributes, classes and races | active | M1, M2, M4, M5.4.1, M7, later |
+| [bestiary](bestiary/_epic.md) | Bestiary: monsters, uniques and elites | active | M1, M1.5, M2, M5, M5.4, M5.4.1, M5.5, M7, later |
 
 ## Items
 
@@ -291,6 +295,14 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-264](ui-shell/ETH-264-possessed-area-preview.md) | Include sleeping monsters in area effects and targeting previews | ui-shell | M5.4.1 | P2 | done | M |
 | [ETH-265](town-meta/ETH-265-give-dead-recipient.md) | Clear queued gives when the last recipient dies | town-meta | M5.4.1 | P2 | ready | S |
 | [ETH-270](ui-shell/ETH-270-damage-breakdown.md) | Show damage and healing sources during runs and at run end | ui-shell | M5.4.1 | P2 | ready | M |
+| [ETH-272](town-meta/ETH-272-stash-wipe-trophies-validation.md) | Allow stash-backed Trophies on wipes in checkRunResult | town-meta | M5.4.1 | P1 | idea | S |
+| [ETH-273](characters/ETH-273-clamp-party-vitals-on-aura-loss.md) | Clamp surviving party vitals when a max-HP or max-MP aura bearer falls | characters | M5.4.1 | P1 | idea | S |
+| [ETH-274](bestiary/ETH-274-boss-rally-moving-multi-priority.md) | Fix Rally on bosses standoff tracking, multi-boss splits, and rule priority | bestiary | M5.4.1 | P2 | idea | M |
+| [ETH-275](town-meta/ETH-275-stash-identify-secrecy-and-chosen-swap.md) | Fix stash upgrade identify checks and equipStash chosen swap matching | town-meta | M5.4.1 | P2 | idea | M |
+| [ETH-276](ui-shell/ETH-276-throw-order-targeting-and-cross-floor-give.md) | Keep non-possessed Throw Order targeting open and fix cross-floor At next stairs Give | ui-shell | M5.4.1 | P2 | idea | S |
+| [ETH-277](bestiary/ETH-277-sleeper-flask-wakes-and-support-targets.md) | Fix sleeper wake/noise on thrown flasks and exclude sleepers from awake monster supports | bestiary | M5.4.1 | P2 | idea | M |
+| [ETH-278](combat-items/ETH-278-barbed-monster-kill-attribution.md) | Attribute Barbed monster trigger.struck kills to the monster | combat-items | M5.4.1 | P2 | idea | S |
+| [ETH-282](characters/ETH-282-clear-possessed-on-death-before-revive.md) | Clear ai.possessed on adventurer death so Call Back revival does not stall the run | characters | M5.4.1 | P2 | idea | S |
 | [ETH-230](dungeon-gen/ETH-230-second-dungeon.md) | The second dungeon skeleton - The Underfold on placeholder strata, unlock, picker, per-stratum encounters and area-scaled turn cap | dungeon-gen | M5.5 | P1 | ready | M |
 | [ETH-231](bestiary/ETH-231-deep-bestiary.md) | Deep bestiary - families, casters and mini-bosses for the second dungeon's deeper strata (Danger 11 and up) (split into per-stratum items) | bestiary | M5.5 | P1 | dropped | L |
 | [ETH-232](dungeon-gen/ETH-232-new-floor-types.md) | Caves floor type - cellular-automata caves in two sizes | dungeon-gen | M5.5 | P2 | ready | M |
@@ -351,6 +363,14 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-049](dungeon-gen/ETH-049-dungeon-merchants.md) | Dungeon merchants | dungeon-gen | M8 | P3 | idea | M |
 | [ETH-098](dungeon-gen/ETH-098-hand-made-vaults.md) | Hand-made room vaults | dungeon-gen | M8 | P3 | idea | M |
 | [ETH-107](dungeon-gen/ETH-107-dungeon-events.md) | Rare floor-wide dungeon events | dungeon-gen | M8 | P3 | idea | M |
+| [ETH-279](combat-items/ETH-279-known-list-identified-item-properties.md) | Preserve identified affixes, artifacts, enchantments, and blessed state in knownList | combat-items | later | P2 | idea | S |
+| [ETH-280](combat-items/ETH-280-gear-first-untrained-identify-deadlock.md) | Resolve Gear first vs canIdentifyFirst deadlock on unidentified untrained upgrade gear | combat-items | later | P2 | idea | S |
+| [ETH-281](adventurer-ai/ETH-281-stance-block-yield-corpse-and-heals.md) | Make stanceBlock yield to Briarfolk corpses and ready class healing abilities | adventurer-ai | later | P2 | idea | S |
+| [ETH-283](characters/ETH-283-interpose-ward-combat-gate-and-range.md) | Gate Runeward Interpose Ward on active combat and align Guarded range | characters | later | P2 | idea | S |
+| [ETH-284](ui-shell/ETH-284-run-summary-history-talents-and-stash.md) | Persist and render member talents and run.stash sales in RunSummary, Run History, and Trophies tooltip | ui-shell | later | P2 | idea | M |
+| [ETH-285](ui-shell/ETH-285-talents-panel-stale-selection-on-class-change.md) | Clear stale selectedNode in TalentsPanel when switching slot class in PartyPanel | ui-shell | later | P2 | idea | S |
+| [ETH-286](ui-shell/ETH-286-vfx-ability-tags-stairs-bleed-and-toast-cap.md) | Fix ability VFX tags, cross-floor tookStairs VFX bleed, and ChronicleToast cap stall | ui-shell | later | P2 | idea | M |
+| [ETH-287](ui-shell/ETH-287-monster-ability-and-hexspitting-log-attribution.md) | Attribute non-bolt monster ability kills and templated Hexspitting attacks in logs | ui-shell | later | P2 | idea | M |
 | [ETH-018](ui-shell/ETH-018-trim-font-bundle.md) | "Ship only the font files the app needs" | ui-shell | later | P3 | done | S |
 | [ETH-050](combat-items/ETH-050-summons-pets.md) | Summons and pets | combat-items | later | P3 | idea | M |
 | [ETH-096](combat-items/ETH-096-rechargeable-wands.md) | Wands that recharge on each new floor | combat-items | later | P3 | idea | M |
@@ -368,3 +388,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-267](sim-core/ETH-267-fallen-floor-scheduling.md) | Review monster turns on floors with only fallen adventurers | sim-core | later | P2 | idea | S |
 | [ETH-268](sim-core/ETH-268-monster-stairs.md) | Review monster access to the stairs action | sim-core | later | P3 | idea | S |
 | [ETH-269](sim-core/ETH-269-party-stairs-experiment.md) | Compare group and separate stair travel as a possible Omen | sim-core | later | P3 | idea | M |
+| [ETH-288](ui-shell/ETH-288-unique-and-template-monster-names-in-logs.md) | Preserve unique proper names and template prefixes in chronicle moments, Retort, nameOf, and throwOrderRedirected | ui-shell | later | P3 | idea | S |
+| [ETH-289](codex-tooltips/ETH-289-codex-self-would-fall-food-potency-and-ethan.md) | Fix Codex text for selfWouldFall tooltips, food buff potency, and Ethan / Ethan's Apology drop sources | codex-tooltips | later | P3 | idea | S |
+| [ETH-290](ui-shell/ETH-290-hud-metrics-exit-bonus-log-filter-and-strip-overlap.md) | Fix live HUD metrics, Exit Bonus parity, log actor filters/pill, and narrow strip overlap | ui-shell | later | P3 | idea | M |
+| [ETH-291](ui-shell/ETH-291-possessed-ui-stash-command-export-and-cleanup.md) | Fix possessed UI status/floor-use parity, export OrderStashCommand, and clean up dead code/tooltips | ui-shell | later | P3 | idea | S |

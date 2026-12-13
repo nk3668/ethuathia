@@ -33,6 +33,7 @@ export function GiveControls({ id, index, item, share, possessed }: { id: Entity
   const qty = item.qty;
   const maxQty = Math.min(qty, share.cap);
   const stairsQty = Math.min(pickedQty ?? maxQty, maxQty);
+  const stairsItem = stairsQty === 1 ? item.name : `${stairsQty} × ${item.name}`;
   const now = refusal(share, to, item.weight, true);
   const later = refusal(share, to, (item.weight / qty) * stairsQty, false);
   return (
@@ -58,7 +59,7 @@ export function GiveControls({ id, index, item, share, possessed }: { id: Entity
       <HandButton
         label="At next stairs"
         reason={later}
-        hint={`Pass ${stairsQty} × ${item.name} to the ally you picked when the party reaches a new floor. No turn and no need to stand together. Each adventurer takes at most ${share.cap} items per stairs.`}
+        hint={`Pass ${stairsItem} to the ally you picked when the party reaches a new floor. No turn and no need to stand together. Each adventurer takes at most ${share.cap} items per stairs.`}
         onClick={() => sendGive('queueGive', id, { index, to, qty: stairsQty })}
       />
     </span>

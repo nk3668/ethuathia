@@ -57,3 +57,6 @@ More items are added when M1 becomes the current milestone.
 - [x] [ETH-261 Keep ground-zone alerts on the correct floor and report wakes](ETH-261-ground-zone-alerts.md)
 - [x] [ETH-262 Credit kills from damage over time](ETH-262-status-kill-credit.md)
 - [ ] [ETH-266 Compare stacking and ramping damage over time](ETH-266-dot-stacking.md)
+- [ ] [ETH-278 Attribute Barbed monster trigger.struck kills to the monster](ETH-278-barbed-monster-kill-attribution.md)
+- [ ] [ETH-279 Preserve identified affixes, artifacts, enchantments, and blessed state in knownList](ETH-279-known-list-identified-item-properties.md)
+- [ ] [ETH-280 Resolve Gear first vs canIdentifyFirst deadlock on unidentified untrained upgrade gear](ETH-280-gear-first-untrained-identify-deadlock.md)

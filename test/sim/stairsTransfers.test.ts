@@ -207,3 +207,123 @@ it('gives and withdrawals share one receiver allowance on each floor', () => {
   expect(inventoryOf(withdraw.receiver).reduce((sum, item) => sum + item.qty, 0)).toBe(3);
   expect(checkInvariants(state)).toEqual([]);
 });
+
+describe('cross-queue and destination-merge stairs tracking', () => {
+  it.each([{ def: DRAUGHT, qty: 3 }, POTIONS])('serves a queued give and queued deposit from the same pack stack %#', (item) => {
+    const run = () => {
+      const state = setup();
+      const [giver, receiver] = state.party.map((id) => state.entities[id]) as [AiActor, AiActor];
+      giver.inventory = { items: [structuredClone(item)] };
+      expect(go(state, { type: 'queueGive', actor: giver.id, index: 0, to: receiver.id, qty: 1 }).some((e) => e.type === 'commandRejected')).toBe(false);
+      expect(go(state, { type: 'orderStash', actor: giver.id, order: 'queueDeposit', index: 0, qty: 1 }).some((e) => e.type === 'commandRejected')).toBe(false);
+
+      const events = cross(state, 'down');
+      expect(events.filter((e) => e.type === 'giveDropped' || e.type === 'stashOrderDropped')).toEqual([]);
+      expect(events).toContainEqual(expect.objectContaining({ type: 'itemGiven', qty: 1 }));
+      expect(events).toContainEqual(expect.objectContaining({ type: 'itemStashed', qty: 1 }));
+
+      const copies = [...inventoryOf(giver), ...inventoryOf(receiver), ...stashItems(state)];
+      expect(copies.map((copy) => copy.qty)).toEqual([1, 1, 1]);
+      for (const variant of ['plain', 'blessed', 'cursed'] as const) {
+        expect(copies.reduce((sum, copy) => sum + hiddenCounts(copy)[variant], 0)).toBe(hiddenCounts(item)[variant]);
+      }
+      expect(checkInvariants(state)).toEqual([]);
+      return copies.map(hiddenCounts);
+    };
+    expect(run()).toEqual(run());
+  });
+
+  it('keeps a deferred give attached after a partial deposit from the same stack across save and load', () => {
+    const state = setup();
+    const [giver, receiver] = state.party.map((id) => state.entities[id]) as [AiActor, AiActor];
+    // Visit both floors before filling the pack so depth XP cannot raise the carry limit during the test.
+    cross(state, 'down');
+    cross(state, 'up');
+    giver.inventory = { items: [structuredClone(POTIONS)] };
+    addToInventory(receiver, { def: DRAUGHT, qty: carryLimit(state, receiver) });
+    expect(go(state, { type: 'queueGive', actor: giver.id, index: 0, to: receiver.id, qty: 1 }).some((e) => e.type === 'commandRejected')).toBe(false);
+    expect(go(state, { type: 'orderStash', actor: giver.id, order: 'queueDeposit', index: 0, qty: 1 }).some((e) => e.type === 'commandRejected')).toBe(false);
+
+    const first = cross(state, 'down');
+    expect(first).toContainEqual(expect.objectContaining({ type: 'itemStashed', qty: 1 }));
+    expect(giver.ai.gives).toMatchObject([{ qty: 1 }]);
+    expect(stashItems(state)[0]?.qty).toBe(1);
+    expect(inventoryOf(giver)[0]?.qty).toBe(2);
+
+    receiver.inventory = { items: [] };
+    const restored = deserialize(serialize(state));
+    const second = cross(restored, 'up');
+    expect(second.filter((e) => e.type === 'giveDropped')).toEqual([]);
+    expect(second).toContainEqual(expect.objectContaining({ type: 'itemGiven', qty: 1 }));
+    const restoredGiver = restored.entities[giver.id] as AiActor;
+    const restoredReceiver = restored.entities[receiver.id] as AiActor;
+    const copies = [...inventoryOf(restoredGiver), ...inventoryOf(restoredReceiver), ...stashItems(restored)];
+    expect(copies.map((copy) => copy.qty)).toEqual([1, 1, 1]);
+    for (const variant of ['plain', 'blessed', 'cursed'] as const) {
+      expect(copies.reduce((sum, copy) => sum + hiddenCounts(copy)[variant], 0)).toBe(1);
+    }
+    expect(checkInvariants(restored)).toEqual([]);
+  });
+
+  it.each([
+    { stashItem: { def: DRAUGHT, qty: 2 } as ItemInstance, depositItem: { def: DRAUGHT, qty: 1 } as ItemInstance },
+    { stashItem: { def: DRAUGHT, qty: 2, identified: false, mix: { plain: 1, cursed: 1 } } as ItemInstance, depositItem: { def: DRAUGHT, qty: 1, identified: false, blessing: 'blessed' } as ItemInstance },
+  ])('keeps a queued withdrawal attached when an earlier deposit merges into its stash stack %#', ({ stashItem, depositItem }) => {
+    const state = setup();
+    const [depositor, withdrawer] = state.party.map((id) => state.entities[id]) as [AiActor, AiActor];
+    state.domains.items.stash = [structuredClone(stashItem)];
+    depositor.inventory = { items: [structuredClone(depositItem)] };
+
+    expect(go(state, { type: 'orderStash', actor: withdrawer.id, order: 'queueWithdraw', index: 0, qty: 1 }).some((e) => e.type === 'commandRejected')).toBe(false);
+    expect(go(state, { type: 'orderStash', actor: depositor.id, order: 'queueDeposit', index: 0, qty: 1 }).some((e) => e.type === 'commandRejected')).toBe(false);
+
+    const events = cross(state, 'down');
+    expect(events.filter((e) => e.type === 'stashOrderDropped')).toEqual([]);
+    expect(events).toContainEqual(expect.objectContaining({ type: 'itemStashed', qty: 1 }));
+    expect(events).toContainEqual(expect.objectContaining({ type: 'itemTaken', qty: 1 }));
+
+    const copies = [...stashItems(state), ...inventoryOf(withdrawer)];
+    expect(copies.map((copy) => copy.qty)).toEqual([2, 1]);
+    for (const variant of ['plain', 'blessed', 'cursed'] as const) {
+      expect(copies.reduce((sum, copy) => sum + hiddenCounts(copy)[variant], 0)).toBe(hiddenCounts(stashItem)[variant] + hiddenCounts(depositItem)[variant]);
+    }
+    expect(checkInvariants(state)).toEqual([]);
+  });
+
+  it('does not revive a stale withdrawal when a deposit merges into an unrelated stash stack', () => {
+    const state = setup();
+    const [depositor, withdrawer] = state.party.map((id) => state.entities[id]) as [AiActor, AiActor];
+    state.domains.items.stash = [structuredClone(POTIONS)];
+    depositor.inventory = { items: [{ def: DRAUGHT, qty: 1 }] };
+
+    expect(go(state, { type: 'orderStash', actor: withdrawer.id, order: 'queueWithdraw', index: 0, qty: 1 }).some((e) => e.type === 'commandRejected')).toBe(false);
+    expect(go(state, { type: 'orderStash', actor: depositor.id, order: 'queueDeposit', index: 0, qty: 1 }).some((e) => e.type === 'commandRejected')).toBe(false);
+
+    state.domains.items.stash = [{ def: DRAUGHT, qty: 1 }];
+    const events = cross(state, 'down');
+    expect(events).toContainEqual(expect.objectContaining({ type: 'itemStashed', qty: 1 }));
+    expect(events).toContainEqual(expect.objectContaining({ type: 'stashOrderDropped', actor: withdrawer.id, note: 'the item is no longer in the stash' }));
+    expect(events.some((e) => e.type === 'itemTaken')).toBe(false);
+    expect(inventoryOf(withdrawer)).toEqual([]);
+    expect(stashItems(state)).toEqual([{ def: DRAUGHT, qty: 2 }]);
+    expect(checkInvariants(state)).toEqual([]);
+  });
+
+  it('keeps a later member give attached when an earlier give merges into their pack stack', () => {
+    const state = setup(2, [...PARTY, { name: 'Finn', classId: 'class.vanguard', raceId: 'race.human' }]);
+    const [first, second, third] = state.party.map((id) => state.entities[id]) as [AiActor, AiActor, AiActor];
+    first.inventory = { items: [{ def: DRAUGHT, qty: 1 }] };
+    second.inventory = { items: [{ def: DRAUGHT, qty: 1 }] };
+
+    expect(go(state, { type: 'queueGive', actor: first.id, index: 0, to: second.id, qty: 1 }).some((e) => e.type === 'commandRejected')).toBe(false);
+    expect(go(state, { type: 'queueGive', actor: second.id, index: 0, to: third.id, qty: 1 }).some((e) => e.type === 'commandRejected')).toBe(false);
+
+    const events = cross(state, 'down');
+    expect(events.filter((e) => e.type === 'giveDropped')).toEqual([]);
+    expect(events.filter((e) => e.type === 'itemGiven')).toHaveLength(2);
+    expect(inventoryOf(first)).toEqual([]);
+    expect(inventoryOf(second)).toEqual([{ def: DRAUGHT, qty: 1 }]);
+    expect(inventoryOf(third)).toEqual([{ def: DRAUGHT, qty: 1 }]);
+    expect(checkInvariants(state)).toEqual([]);
+  });
+});

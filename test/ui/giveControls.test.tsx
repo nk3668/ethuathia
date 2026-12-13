@@ -19,7 +19,7 @@ describe('Give controls capacity', () => {
     { qty: 2, free: 1, allowed: false },
     { qty: 1, free: 1, allowed: true },
     { qty: 3, free: 1, allowed: false },
-  ])('handles $qty potions with $free free capacity', ({ qty, free, allowed }) => {
+  ])('handles $qty potions with $free free capacity', async ({ qty, free, allowed }) => {
     const state = createRun({
       party: [
         { name: 'Brannoc', classId: 'class.vanguard', raceId: 'race.human' },
@@ -56,6 +56,12 @@ describe('Give controls capacity', () => {
         expect(screen.getByRole('button', { name: label, description: /Mira can only carry 1 more\./ })).toBe(button);
       }
     }
+    if (qty === 1 && allowed) {
+      fireEvent.focus(screen.getByRole('button', { name: 'At next stairs' }));
+      const tip = (await screen.findByRole('tooltip')).textContent;
+      expect(tip).toContain('Pass Mending draught to the ally');
+      expect(tip).not.toContain('1 ×');
+    }
     if (qty === 3) {
       const selector = screen.getByRole('combobox', { name: /quantity at stairs/ });
       expect(selector).toHaveProperty('value', '2');
@@ -69,5 +75,40 @@ describe('Give controls capacity', () => {
       fireEvent.click(stairs);
       expect(send).toHaveBeenCalledWith({ type: 'queueGive', actor: giver.id, index: 0, to: ally.id, qty: 1 });
     }
+  });
+
+  it('omits 1 × for a single stairs quantity and includes N × for multiple copies', async () => {
+    const state = createRun({
+      party: [
+        { name: 'Brannoc', classId: 'class.vanguard', raceId: 'race.human' },
+        { name: 'Mira', classId: 'class.vanguard', raceId: 'race.human' },
+      ],
+      depth: 1,
+      floorText: ['###########', '#@........#', '#.........#', '###########'],
+      monsters: false,
+      handover: HANDOVER_SWAP_CAP,
+    }, 3);
+    const [giverId, allyId] = state.party;
+    if (giverId === undefined || allyId === undefined) throw new Error('Expected two party members');
+    const giver = getEntity(state, giverId);
+    const ally = getEntity(state, allyId);
+    moveEntity(state, ally.id, giver.floor, { x: giver.pos.x + 1, y: giver.pos.y });
+    giver.inventory = { items: [{ def: ITEM_MENDING_DRAUGHT.id, qty: 3 }] };
+    ally.inventory = { items: [] };
+
+    const view = snapshot(state).domains.items.members[giver.id];
+    if (view?.items[0] === undefined || view.share === undefined) throw new Error('Expected a shareable item');
+    render(<GiveControls id={giver.id} index={0} item={view.items[0]} share={view.share} possessed={false} />);
+
+    const stairs = screen.getByRole('button', { name: 'At next stairs' });
+    fireEvent.focus(stairs);
+    expect((await screen.findByRole('tooltip')).textContent).toContain('Pass 2 × Mending draught to the ally');
+    fireEvent.blur(stairs);
+
+    fireEvent.change(screen.getByRole('combobox', { name: /quantity at stairs/ }), { target: { value: '1' } });
+    fireEvent.focus(stairs);
+    const singleTip = (await screen.findByRole('tooltip')).textContent;
+    expect(singleTip).toContain('Pass Mending draught to the ally');
+    expect(singleTip).not.toContain('1 ×');
   });
 });

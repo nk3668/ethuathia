@@ -2,7 +2,7 @@
 epic: adventurer-ai
 title: Decision engine and baseline AI
 status: active
-milestones: [M0, M1, M1.6, M3, M6]
+milestones: [M0, M1, M1.6, M3, M6, later]
 ---
 
 ## Goal
@@ -31,3 +31,4 @@ Adventurers that explore, fight and survive competently with zero player rules, 
 - [x] [ETH-189 Break the flee-and-return loop against a ranged foe](ETH-189-flee-return-oscillation.md)
 - [ ] [ETH-213 Holding range yields to a ready ability, as hanging back does](ETH-213-hold-range-yields-to-casts.md)
 - [ ] [ETH-214 Find why a three-Lorekeeper party still trips stuck detection on seed 12](ETH-214-lorekeeper-party-stuck-seed-12.md)
+- [ ] [ETH-281 Make stanceBlock yield to Briarfolk corpses and ready class healing abilities](ETH-281-stance-block-yield-corpse-and-heals.md)
