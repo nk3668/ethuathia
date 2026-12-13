@@ -88,3 +88,4 @@ Source: PR #231 (`ETH-245`, finding `S9-01`).
 - 2026-12-13: Created from post-M3 main merge review (PRs #157–#231 verified against origin/main 1d79bd1 and m541 ce9c58f).
 - 2026-12-13: Aligned to M5.4.1 ahead of M5.5.
 - 2026-12-13: Claimed by Antigravity for M5.4.1 Wave 3 (`ETH-272` and `ETH-273`) targeting integration branch `m541` at `3d3bd92`, on item branch `m541-eth-272` in `.claude/worktrees/m541-eth-272`. Drafted implementation spec awaiting Nate's approval before implementation.
+- 2026-12-13: Nate approved the spec (`926a31c`): Q1=Option A (`converted.trophies <= stash.trophies` upper bound), Q2=Option B (structural `StashSaleRecord` shape check matching `stashSaleOf`). Nate agreed `run.stash` sales should appear in `RunSummary`; noted that this remains tracked separately in `ETH-284` and out of scope for `ETH-272`.

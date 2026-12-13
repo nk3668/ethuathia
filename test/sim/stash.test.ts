@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { CLASS_VANGUARD, defineClass, GEAR_FAMILIES, ITEM_IRON_CAP, ITEM_MENDING_DRAUGHT, ITEM_RIVETED_MAIL, ITEM_SCROLL_OF_IDENTIFY } from '../../src/content';
+import { applyRunResult, checkProfile, newProfile } from '../../src/meta';
 import {
   carryLimit,
   carryWeight,
@@ -26,6 +27,7 @@ import {
   stashLimit,
   stashWeight,
   step,
+  TROPHIES,
   validateAction,
   VICTORY_CHECKS,
   waitDecide,
@@ -461,6 +463,20 @@ describe('selling the stash at the end of a run', () => {
     expect(result.outcome).toBe('wipe');
     expect(result.converted).toEqual({ trophies: 6 });
     expect(result.extras['run.stash']).toMatchObject({ items: 4, value: 120, trophies: 6 });
+  });
+
+  it('banks stash-backed wipe Trophies through applyRunResult without throwing', () => {
+    const { state, members } = loaded();
+    state.domains.run.rewards.atRisk[TROPHIES] = 4;
+    for (const m of members) m.actor.hp = 0;
+    step(state, []);
+    const result = runResult(state);
+    expect(result.outcome).toBe('wipe');
+    expect(result.converted).toEqual({ trophies: 6 });
+
+    const after = applyRunResult(newProfile(), result);
+    expect(checkProfile(after)).toEqual([]);
+    expect(after.currencies.trophies).toBe((result.atRisk[TROPHIES] ?? 0) - (result.lost[TROPHIES] ?? 0) + 6);
   });
 
   it('is exactly the old result without the node', () => {
