@@ -2,7 +2,7 @@
 id: ETH-282
 title: "Clear ai.possessed on adventurer death so Call Back revival does not stall the run"
 type: bug
-status: in-progress
+status: pending-review
 assignee: antigravity
 priority: P2
 milestone: M5.4.1
@@ -98,3 +98,4 @@ Source: PR #187 (`ETH-173`, finding `S4-02`).
 - 2026-12-13: Aligned to M5.4.1 ahead of M5.5.
 - 2026-12-13: Claimed by antigravity for M5.4.1 Wave 5 (`ETH-282` and `ETH-275`) targeting integration branch `m541` at `a2ad405`, on item branch `m541-eth-282` in `.claude/worktrees/m541-eth-282`. Drafted implementation spec for Nate's approval.
 - 2026-12-13: Nate approved spec decisions `Q1 = Option A` (silent clear on death without emitting `released`) and `Q2 = Option A` (guard `isPossessed`/`possessedMember`/`snapshot.ts` and enforce living possessed actors in `core.possession`). Proceeding to implementation.
+- 2026-12-13: Implemented `clearPossession` across `src/sim/` (`ai/types.ts`, `combat/death.ts`, `stats/effects.ts`, `run/end.ts`, `abilities/reviveEffects.ts`, `ai/possession.ts`, `snapshot.ts`) and added regression tests (`test/sim/possession.test.ts`, `test/sim/resurrectionEdges.test.ts`) in commit `11dce64`. Verification: `npm run check` passed (`tsc -b`, `eslint .`, `268/268` test files, `3220/3220` tests); `npm run sim -- --seeds 20 --compare a2ad405` showed `0` metric deltas and identical state hashes across all 20 seeds; extended 200-seed runs deferred (on hold). Opened [PR #248](https://github.com/nk3668/ethuathia/pull/248) targeting `m541` (`status: pending-review`).
