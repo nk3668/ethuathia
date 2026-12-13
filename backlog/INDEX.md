@@ -24,7 +24,7 @@ M5's items are all done. Its balance capstone, ETH-166, moved to the very end of
 2. ETH-256 oversized queued transfers and ETH-259 lethal spell group wake. Done 2026-12-12 (#235 and #236).
 3. ETH-260 throw-order hints. Done 2026-12-12 (#237). The shared-stack follow-up merged into m54 in #239. M5.4 merged into main in #238.
 
-**M5.4.1 (Merge review follow-ups)** was planned on 2026-12-12 on `m541` from `m54` at `ddc6f08`. Nate reviewed all six items individually. The first five cover six findings. ETH-270 adds live and end-of-run statistics. Codex works on both Wave 1 items in parallel and follows the listed order in later waves, with separate branches, worktrees and PRs targeting `m541`. Follow the [wave workflow](WORKFLOW.md) for Nate's spec approval, independent review by Claude or Gemini, and a context reset after each wave.
+**M5.4.1 (Merge review follow-ups)** was planned on 2026-12-12 on `m541` from `m54` at `ddc6f08`. Nate reviewed all six items individually. The first five cover six findings. ETH-270 adds live and end-of-run statistics. Codex worked on Wave 1 in parallel and drafts both Wave 2 specs in parallel. Wave 3 follows the listed order, with separate branches, worktrees and PRs targeting `m541`. Follow the [wave workflow](WORKFLOW.md) for Nate's spec approval, independent review by Claude or Gemini, and a context reset after each wave.
 
 1. ETH-261 ground-zone alerts and wake events (done in #240) and ETH-262 damage-over-time kill credit (done in #241).
 2. ETH-263 saved talent edits and ETH-264 possessed area previews. Nate requested parallel specs on 2026-12-13.

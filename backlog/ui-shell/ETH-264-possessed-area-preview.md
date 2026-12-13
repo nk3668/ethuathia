@@ -35,8 +35,35 @@ The review covered PRs #188, #220 and reproduced this on `m54` at `ddc6f08`. Sta
 3. **B.** Show a generic noise warning for currently visible sleepers at risk. Distinguish possible noise wakes from direct effects. Preserve [ETH-261](../combat-items/ETH-261-ground-zone-alerts.md) for zone pulses.
 4. **A.** Explain a genuinely empty target set and disable confirmation. An all-sleeping group is a valid target.
 
+## Proposed implementation spec
+
+### Cast resolution and AI
+
+- Include every living hostile on the caster’s floor and in the caster’s sight within the resolved radius, including sleepers. Measure Taunt from the caster and Cleave splash from the named enemy. The radius includes its edge and diagonals. Only the primary target needs to be within cast range. Respect walls, closed doors, faction, and existing effect and resistance rules. Keep a stable entity ID order and count the primary once. For a possessed adventurer, friendly actors, neutrals and dead actors are ineligible.
+- Use the same immediate area rules in `targets.ts` for cast validation and execution and in `targetEval.ts` for the snapshot-based preview. Reuse the sim’s faction and distance rules and the caster’s field of view. Preserve direct targeting of a living sleeper and apply changes through the normal `cast` action, including when the AI picks an awake enemy.
+- Keep `visibleEnemies`, direct AI candidate selection and the awake-only affected set used for AI scoring and `useWhen`. In particular, a sleeper alone must not prompt AI Taunt, and an awake primary plus a sleeper must not satisfy Cleave’s two-foe AI threshold. A Cleave that qualifies on awake foes also resolves its splash against sleeping foes in range. Leave the AI’s ground-zone planning and ETH-261 pulse, resistance and wake rules intact.
+
+### Possessed picker
+
+- Label sleepers in the existing target and affected summaries. A Taunt against one sleeper reads “Affects Gloam rat (asleep) · 1 target”. A mixed group could read “Affects Moss tender and Gloam rat (asleep) · 2 targets”. Keep the map’s existing `z` and affected ring. Confirm once through the usual picker controls.
+- When a valid cast preview has a currently visible living sleeper within the sim’s noise radius of the impact, show “Cast noise may wake nearby sleepers.” The impact is the caster for a caster-centered cast, the named target for an enemy or ally cast, or the selected tile for a ground cast. Use `NOISE_RADIUS` and the same inclusive distance as `makeNoise`, which can carry around corners. Use only current actors from the shown floor snapshot and make no wake rolls while aiming. Actors eligible for the cast still need the caster’s own sight for immediate areas. The warning can include sleepers currently visible to another party member and adds no names, map marks or counts.
+- Keep the picker open and send no command when an immediate cast has no eligible target. A radius-2 Taunt shows “No foes within 2 tiles” and disables Confirm. Apply the same check to keyboard confirmation, a repeat of the cast hotkey and a map click. An open, visible tile in range remains valid for a ground zone, including an empty Mire Rune tile. The zone preview shows current visible occupants covered by the pulse footprint and the zone’s existing faction rules. Status resistance and later pulses resolve in the sim.
+
+### Presentation choices
+
+- **Map cue.** Recommend a contrasting affected ring around sleeping targets alongside the existing `z` and HUD label. The same information remains readable in grayscale. A dashed affected ring would add another shape cue, but it could be confused with the existing dashed area outline at small tile sizes.
+- **Noise warning.** Recommend one line whenever a visible sleeper is within hearing range, even if that sleeper is in the affected list. This covers the sound and direct effect independently. Warning only for sleepers beyond the footprint would be quieter, but a sleeper inside a zone can resist the direct effect and still wake from noise.
+
+### Save impact and verification
+
+- Existing saves use the same sleep flag, commands and state schema. No migrations or version bumps. The preview uses the existing read-only snapshot fields.
+- Test sleeper-only Taunt, mixed groups, both radius boundaries, primary range versus splash reach, caster sight through walls and doors, different floors, neutral actors and allies. Check the actual `abilityUsed` target IDs and outcomes against the preview on the same fixture. Verify unchanged AI candidate selection and a resolved AI splash hitting a sleeper, plus direct attacks against sleepers.
+- Test the HUD text and map cue, valid confirmation without a prompt, empty immediate cast with no turn, MP, cooldown or reagent spent, and empty ground-zone placement. Exercise the noise edge at 8 versus 9 tiles from impact, ally-visible versus hidden sleepers, and unchanged RNG and sim state while aiming. Check desktop and tablet layouts and the browser console.
+- Run `npm run check`, a 20-seed identity comparison against `m541` with `DEFAULT_SLEEP_CHANCE` temporarily set to zero in both comparison builds as in ETH-097, and a 20-seed smoke run with normal sleeping and an area-capable loadout. Extended runs remain on hold.
+
 ## Log
 - 2026-12-12: Filed for individual review with Nate in M5.4.1 on `m541`, proposed Wave 2 (ETH-263 and ETH-264).
 - 2026-12-12: Nate chose all monsters in the area except fellow adventurers, a visual sleep cue, generic noise warnings and disabled confirmation for invalid casts. Scope includes simulation behavior and preview parity. Implementation has not started.
 - 2026-12-12: Ready for Codex in M5.4.1 Wave 2 on `m541`. Nate will review the item spec before implementation.
 - 2026-12-13: Nate requested parallel specs for M5.4.1 Wave 2 (ETH-263 and ETH-264). Codex claimed ETH-264 on `m541-eth-264` in `.claude/worktrees/m541-eth-264`, targeting `m541` at `abbdc2f`. Awaiting spec approval before implementation.
+- 2026-12-13: Drafted the implementation spec for Nate’s review, including awake-only AI selection, affected-target cues and the cast-noise warning.
