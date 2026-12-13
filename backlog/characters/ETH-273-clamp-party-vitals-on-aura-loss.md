@@ -97,3 +97,4 @@ Source: PR #181 (`ETH-200`) and PR #184 (`ETH-221`), finding `S3-01`.
 - 2026-12-13: Created from post-M3 main merge review (PRs #157–#231 verified against origin/main 1d79bd1 and m541 ce9c58f).
 - 2026-12-13: Aligned to M5.4.1 ahead of M5.5.
 - 2026-12-13: Claimed by antigravity for M5.4.1 Wave 3 (`ETH-272` and `ETH-273`) on integration branch `m541` (`3d3bd92`), item branch `m541-eth-273`, worktree `.claude/worktrees/m541-eth-273`. Spec drafted and awaiting Nate's approval before implementation.
+- 2026-12-13: Nate approved spec decisions Q1=A (clamp immediately at every lethal party drop site + defensive backstops in `reapDead` and `settleRun`), Q2=A (silent clamp, matching existing `clampVitals` callers), Q3=A (convert/augment existing `Long Campaign` and `Aegis Vow` aura-loss tests to real sim death paths before `checkInvariants(state)`).
