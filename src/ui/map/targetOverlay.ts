@@ -25,6 +25,8 @@ export interface TargetTokens {
   good: string;
   /** Warning (`--warn`): areas that help and harm. */
   warn: string;
+  /** Blue (`--mp`): the ring around an affected sleeper. */
+  sleeper: string;
 }
 
 /** The tokens with the transparencies the overlays use, worked out once. */
@@ -32,6 +34,7 @@ export interface TargetColors {
   selection: string;
   danger: string;
   good: string;
+  sleeper: string;
   rangeWash: string;
   helpfulFill: string;
   helpfulLine: string;
@@ -51,6 +54,7 @@ export function targetColors(tokens: TargetTokens): TargetColors {
     selection: tokens.selection,
     danger: tokens.danger,
     good: tokens.good,
+    sleeper: tokens.sleeper,
     rangeWash: withAlpha(tokens.hover, 0.06),
     helpfulFill: withAlpha(tokens.good, 0.18),
     helpfulLine: withAlpha(tokens.good, 0.78),
@@ -174,14 +178,6 @@ export function drawTargetMarks({ ctx, dpr, colors }: OverlayCtx, px: number, py
     ctx.stroke();
   }
 
-  if (mask & TargetMark.Affected) {
-    ctx.strokeStyle = mask & TargetMark.AreaHelpful ? colors.good : colors.selection;
-    ctx.setLineDash([]);
-    ctx.lineWidth = line * 2;
-    ctx.strokeRect(px + line * 1.5, py + line * 1.5, w - line * 3, h - line * 3);
-    ctx.lineWidth = line;
-  }
-
   if (mask & TargetMark.CursorValid) {
     ctx.strokeStyle = colors.selection;
     ctx.setLineDash([]);
@@ -201,5 +197,13 @@ export function drawTargetMarks({ ctx, dpr, colors }: OverlayCtx, px: number, py
     ctx.moveTo(px + w - line * 2, py + line * 2);
     ctx.lineTo(px + w - line * 2 - tick, py + line * 2 + tick);
     ctx.stroke();
+  }
+
+  if (mask & TargetMark.Affected) {
+    ctx.strokeStyle = mask & TargetMark.AffectedSleeper ? colors.sleeper : mask & TargetMark.AreaHelpful ? colors.good : colors.selection;
+    ctx.setLineDash([]);
+    ctx.lineWidth = line * 2;
+    ctx.strokeRect(px + line * 1.5, py + line * 1.5, w - line * 3, h - line * 3);
+    ctx.lineWidth = line;
   }
 }

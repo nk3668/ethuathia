@@ -1,7 +1,7 @@
 /** ETH-259: a lethally hit sleeper alerts its group before the kill is settled. */
 import { describe, expect, it } from 'vitest';
 import { defineAbility } from '../../src/content';
-import { createRun, getEntity, isAsleep, makeNoise, spawnMonster } from '../../src/sim';
+import { createRun, getEntity, isAsleep, makeNoise, moveEntity, spawnMonster } from '../../src/sim';
 import type { ActorEntity, RunState, SimEvent } from '../../src/sim';
 import { runCast } from '../../src/sim/abilities/cast';
 
@@ -68,13 +68,27 @@ describe('spell damage on sleeping groups', () => {
   });
 
   it('settles each area victim once and emits one group wake for multiple effects', () => {
-    const { state, caster, victim, mate } = encounter();
+    const { state, caster, victim, mate, unrelated } = encounter();
+    // Leave a living packmate outside the radius to report the wake (ETH-264).
+    moveEntity(state, mate.id, 'd1', { x: 7, y: 1 });
+    moveEntity(state, unrelated.id, 'd1', { x: 8, y: 1 });
     const other = spawnMonster(state, 'monster.gloam_rat', 'd1', { x: 4, y: 2 }, undefined, { groupId: 1 }) as ActorEntity;
     const events = cast(state, caster, victim, 999, true);
     expect(isAsleep(mate)).toBe(false);
-    expect(events.filter((e) => e.type === 'monsterWoke')).toHaveLength(1);
+    expect(events.filter((e) => e.type === 'monsterWoke')).toMatchObject([
+      { monster: mate.id, cause: 'ally', kin: 0, by: caster.id },
+    ]);
     expect(events.filter((e) => e.type === 'killed')).toMatchObject([
       { killer: caster.id, victim: victim.id }, { killer: caster.id, victim: other.id },
     ]);
+  });
+
+  it('settles all sleepers in a lethal splash without reporting a dead packmate waking', () => {
+    const { state, caster, victim, mate, unrelated } = encounter();
+    const events = cast(state, caster, victim, 999, true);
+    expect(events.filter((e) => e.type === 'monsterWoke')).toEqual([]);
+    expect(events.filter((e) => e.type === 'killed')).toMatchObject(
+      [victim, mate, unrelated].map((rat) => ({ killer: caster.id, victim: rat.id })),
+    );
   });
 });

@@ -6,7 +6,7 @@
 import type { Pos } from '../../core';
 import { ABILITIES, ITEMS, STATUSES } from '../../content';
 import type { Effect, ZoneTickEffect } from '../../content';
-import { distance, POINT_BLANK_PENALTY, zoneAffectsOf } from '../../sim';
+import { distance, hostileFactions, NOISE_RADIUS, POINT_BLANK_PENALTY, zoneAffectsFaction, zoneAffectsOf } from '../../sim';
 import type { ActionRequest, ActorView, PartyMemberView, Snapshot } from '../../sim';
 import type { AreaTone, CursorEvaluation, TargetingSource, TargetingState } from './targeting';
 import { abilityDefOf, actorSightSet, areaTilesAt, fallenBodiesIn, inBounds, openFloorBlocker } from './targetSight';
@@ -82,6 +82,10 @@ function tacticalWarnings(
     if (alliesHit.length > 0) pushUnique(`Also hits ally: ${alliesHit.join(', ')}`);
   }
 
+  if (targeting.source.kind === 'cast' && snap.floor.actors.some((a) => a.hp > 0 && a.asleep === true && distance(a.pos, cursor) <= NOISE_RADIUS)) {
+    pushUnique('Cast noise may wake nearby sleepers.');
+  }
+
   return warnings;
 }
 
@@ -114,7 +118,7 @@ export function evaluateCursor(snap: Snapshot, targeting: TargetingState, cursor
     const affected = snap.floor.actors
       .filter((a) => {
         if (!tileKeys.has(a.pos.y * width + a.pos.x) || a.hp <= 0) return false;
-        return def?.target === 'alliesAround' ? partyIds.has(a.id) : !partyIds.has(a.id);
+        return def?.target === 'alliesAround' ? partyIds.has(a.id) : hostileFactions('party', a.faction);
       })
       .sort((a, b) => a.id - b.id);
     if (affected.length === 0) {
@@ -161,9 +165,7 @@ export function evaluateCursor(snap: Snapshot, targeting: TargetingState, cursor
     const affected = snap.floor.actors
       .filter((a) => {
         if (!tileKeys.has(a.pos.y * width + a.pos.x) || a.hp <= 0) return false;
-        if (affects === 'allies') return partyIds.has(a.id);
-        if (affects === 'foes') return !partyIds.has(a.id);
-        return true;
+        return zoneAffectsFaction({ faction: 'party', affects }, a.faction);
       })
       .sort((a, b) => a.id - b.id);
     return {
@@ -187,7 +189,7 @@ export function evaluateCursor(snap: Snapshot, targeting: TargetingState, cursor
       valid: true,
       targetBody: body,
       affected: [],
-      warnings: [],
+      warnings: tacticalWarnings(snap, member, targeting, cursor, [], areaTone),
       areaTiles,
       areaTone,
       request: { id: 'cast', ability: (targeting.source as Extract<TargetingSource, { kind: 'cast' }>).abilityId, target: body.id },
@@ -219,14 +221,14 @@ export function evaluateCursor(snap: Snapshot, targeting: TargetingState, cursor
   }
 
   // targeting.mode === 'enemy'
-  const foe = actorsHere.find((a) => !partyIds.has(a.id));
+  const foe = actorsHere.find((a) => hostileFactions('party', a.faction));
   if (foe === undefined) return { ...emptyFail('No enemy on this tile'), areaTiles };
 
   let affected: ActorView[] = [foe];
   if (targeting.radius > 0) {
     const tileKeys = new Set(areaTiles.map((p) => p.y * width + p.x));
     affected = snap.floor.actors
-      .filter((a) => a.hp > 0 && !partyIds.has(a.id) && (a.id === foe.id || tileKeys.has(a.pos.y * width + a.pos.x)))
+      .filter((a) => a.hp > 0 && hostileFactions('party', a.faction) && (a.id === foe.id || tileKeys.has(a.pos.y * width + a.pos.x)))
       .sort((a, b) => a.id - b.id);
   }
 

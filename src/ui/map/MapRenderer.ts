@@ -41,6 +41,8 @@ export interface MapPalette {
   good: string;
   /** Areas that both help and harm in the targeting picker (`--warn`). */
   warn: string;
+  /** The ring around an affected sleeper (`--mp`). */
+  sleeper: string;
 }
 
 /** Active possessed targeting overlay passed from `MapCanvas` (ETH-206). */

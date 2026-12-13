@@ -110,7 +110,7 @@ class RecordingTheme implements GlyphTheme {
   }
 }
 
-const PALETTE = { background: BG, selection: '#e8a33d', hover: '#e3e8ee', danger: '#e3706b', good: '#6fbf73', warn: '#e0a84a' };
+const PALETTE = { background: BG, selection: '#e8a33d', hover: '#e3e8ee', danger: '#e3706b', good: '#6fbf73', warn: '#e0a84a', sleeper: '#5a96db' };
 
 // ---------------------------------------------------------------------------------------------
 
@@ -566,6 +566,29 @@ describe('MapRenderer', () => {
     const view = renderer.currentView as View;
     const mira = tileRect(view, { x: 1, y: 1 });
     expect(rings[0]?.args).toEqual([mira.x + 0.5, mira.y + 0.5, mira.w - 1, mira.h - 1]);
+  });
+
+  it('draws the affected sleeper ring in blue and the awake target ring in the selection color', () => {
+    const { renderer, calls } = setup();
+    const origin = { x: 1, y: 1 };
+    renderer.draw(snapshot(run()), {
+      mode: 'follow',
+      selected: null,
+      hover: null,
+      targeting: {
+        origin,
+        cursor: origin,
+        cursorValid: true,
+        inRange: [],
+        validTargets: [],
+        areaTiles: [],
+        areaTone: 'harmful',
+        affected: [{ x: 2, y: 2 }, { x: 3, y: 2, asleep: true }],
+      },
+    });
+    const view = renderer.currentView as View;
+    const rings = calls.filter((c) => c.name === 'strokeRect' && c.args[2] === view.cellW - 3);
+    expect(rings.map((c) => c.strokeStyle)).toEqual([PALETTE.selection, PALETTE.sleeper]);
   });
 
   it('draws a solid 2*line possession frame instead of the ring, keeping hover inset cleanly', () => {

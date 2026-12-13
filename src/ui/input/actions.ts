@@ -201,7 +201,7 @@ export function triggerThrow(packIndex?: number, hotkey?: HotkeyRef): void {
   ui.openPalette({ kind: 'throw', actor: member.id, selectedIndex: 0 });
 }
 
-/** Confirms the active targeting state at `overrideCursor` (or current cursor), or sets an invalid-target notice. */
+/** Confirms the current preview. A map click can move the cursor for an aimed action. */
 export function confirmTargeting(overrideCursor?: Pos): void {
   const sim = useSimStore.getState();
   const ui = useUiStore.getState();
@@ -209,9 +209,9 @@ export function confirmTargeting(overrideCursor?: Pos): void {
   const targeting = ui.targeting;
   if (snap === null || targeting === null) return;
 
-  const cursor = overrideCursor ?? targeting.cursor;
-  if (overrideCursor !== undefined) ui.moveTargetCursor(overrideCursor);
-  const result = evaluateCursor(snap, targeting, cursor);
+  const aimedCursor = targeting.mode === 'areaSelf' ? undefined : overrideCursor;
+  if (aimedCursor !== undefined) ui.moveTargetCursor(aimedCursor);
+  const result = evaluateCursor(snap, targeting, aimedCursor ?? targeting.cursor);
   if (!result.valid || result.request === undefined) {
     ui.setActionNotice(result.reason ?? 'Invalid target');
     return;
