@@ -2,7 +2,7 @@
 id: ETH-264
 title: Include sleeping monsters in area effects and targeting previews
 type: bug
-status: pending-review
+status: done
 assignee: codex
 priority: P2
 milestone: M5.4.1
@@ -20,11 +20,11 @@ Include sleeping monsters in hostile area effects and show the same targets in t
 With only a sleeping enemy inside Taunt’s radius, the preview allows confirmation and lists one target. The simulation finds zero eligible targets and rejects the cast.
 
 ## Acceptance criteria
-- [ ] Allow Taunt against sleepers alone. Include every monster in the valid area, awake or asleep, for caster-centered effects and enemy-centered splash. Check mixed groups, radius boundaries and caster sight. Hostile effects spare fellow adventurers.
-- [ ] Match the preview to resolution and identify visible sleeping targets with a visual cue that works without color. Confirm normally without a second prompt.
-- [ ] Warn about cast noise when visible sleepers are within noise range of the impact. Reveal no hidden monsters and consume no randomness in the preview.
-- [ ] Disable confirmation and explain why when an immediate cast has no valid targets. Keep targeting open and spend no resources. Preserve direct attacks on sleepers and valid empty-tile zone placement.
-- [ ] Keep ordinary AI threat selection and stealth behavior intact. Verify a resolved area cast includes sleepers even when the AI chose an awake primary target.
+- [x] Allow Taunt against sleepers alone. Include every monster in the valid area, awake or asleep, for caster-centered effects and enemy-centered splash. Check mixed groups, radius boundaries and caster sight. Hostile effects spare fellow adventurers.
+- [x] Match the preview to resolution and identify visible sleeping targets with a visual cue that works without color. Confirm normally without a second prompt.
+- [x] Warn about cast noise when visible sleepers are within noise range of the impact. Reveal no hidden monsters and consume no randomness in the preview.
+- [x] Disable confirmation and explain why when an immediate cast has no valid targets. Keep targeting open and spend no resources. Preserve direct attacks on sleepers and valid empty-tile zone placement.
+- [x] Keep ordinary AI threat selection and stealth behavior intact. Verify a resolved area cast includes sleepers even when the AI chose an awake primary target.
 
 ## Notes
 The review covered PRs #188, #220 and reproduced this on `m54` at `ddc6f08`. Start with [src/ui/input/targetEval.ts](../../src/ui/input/targetEval.ts).
@@ -75,3 +75,4 @@ The review covered PRs #188, #220 and reproduced this on `m54` at `ddc6f08`. Sta
 - 2026-12-13: `6bc2af7` uses blue for sleeping targets alongside the existing z and HUD label. Caster-centered clicks keep the cursor on the caster. The 69 focused UI tests passed. Merged `m541` at `25a81df`, keeping ETH-263 done and ETH-264 pending review.
 - 2026-12-13: Addressed both blockers and both suggestions from Gemini’s review of `7174058`. At `62640e3`, party zone casts report the same visible occupants as the preview, including sleepers seen by an ally. Hidden occupants contribute no ID, definition or name to the cast event. AI scoring and pulse effects stay unchanged. The 72 focused simulation tests passed.
 - 2026-12-13: Rechecked [PR #243](https://github.com/nk3668/ethuathia/pull/243) at `62640e3` against `25a81df`. The published patch matched the tested changes. No remaining findings, new comments or CI checks. Full `npm run check` passed (3,196 tests in 267 files). Edge showed blue and gold rings together with an asleep label and no console errors. Invalid clicks kept the cursor on the caster and sent no command. T0 matched all 20 sleep-disabled hashes against the original baseline. With normal sleep, the 20-seed Mire Rune comparison matched all hashes against `25a81df`, including nine wins, eleven wipes and no turn caps. Extended runs remain on hold. Awaiting independent re-review.
+- 2026-12-13: Gemini approved [PR #243](https://github.com/nk3668/ethuathia/pull/243) at `d9c0a59` against `25a81df` after verifying both blockers and both suggestions were resolved. All 3,196 tests passed and both 20-seed comparisons matched. Extended runs remain on hold. This closes M5.4.1 Wave 2 on `m541` with ETH-263 ([PR #242](https://github.com/nk3668/ethuathia/pull/242)) and ETH-264. After the context reset, Wave 3 starts with ETH-265 followed by ETH-270.
