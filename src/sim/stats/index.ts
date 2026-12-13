@@ -51,6 +51,7 @@ export type { StatId, StatInfo } from './statIds';
 export * from './types';
 export {
   bundleOf,
+  clampPartyVitals,
   clampVitals,
   fillVitals,
   forEachBundle,
