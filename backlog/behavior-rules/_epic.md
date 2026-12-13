@@ -39,4 +39,4 @@ The player shapes how adventurers act by picking and swapping named tactics for 
 - [x] [ETH-194 Habits and habit slots](ETH-194-habits-and-slots.md)
 - [ ] [ETH-195 Controller role and Softens targets habit](ETH-195-controller-role.md)
 - [ ] [ETH-196 Tactics panel, party-card intent and the Prepare tactics column](ETH-196-tactics-panel.md)
-- [ ] [ETH-263 Preserve talent edits when saving party loadouts](ETH-263-loadout-talent-edits.md)
+- [x] [ETH-263 Preserve talent edits when saving party loadouts](ETH-263-loadout-talent-edits.md)

@@ -2,7 +2,7 @@
 id: ETH-263
 title: Preserve talent edits when saving party loadouts
 type: bug
-status: pending-review
+status: done
 assignee: codex
 priority: P2
 milestone: M5.4.1
@@ -20,11 +20,11 @@ Save the talents currently shown in Prepare even after editing a linked adventur
 Save a nine-point Vanguard build, reset it and spend one point. Save a party loadout and apply it. The slot returns to nine points because the loadout still references the old build.
 
 ## Acceptance criteria
-- [ ] Reapply a party loadout saved after the nine-to-one-point edit and restore exactly one point.
-- [ ] Cover resetting to zero and distinguish an intentional blank build from a legacy loadout without talent data.
-- [ ] Keep unchanged links working and preserve the original named build when saving edited party settings.
-- [ ] Unlink the slot immediately on a talent or tactics edit. Undoing every edit leaves the slot custom until the player explicitly reapplies the named build.
-- [ ] Require confirmation before Update Build overwrites a named build. Identify the target and how many saved party loadouts reference it. Cancel leaves the build and its references unchanged.
+- [x] Reapply a party loadout saved after the nine-to-one-point edit and restore exactly one point.
+- [x] Cover resetting to zero and distinguish an intentional blank build from a legacy loadout without talent data.
+- [x] Keep unchanged links working and preserve the original named build when saving edited party settings.
+- [x] Unlink the slot immediately on a talent or tactics edit. Undoing every edit leaves the slot custom until the player explicitly reapplies the named build.
+- [x] Require confirmation before Update Build overwrites a named build. Identify the target and how many saved party loadouts reference it. Cancel leaves the build and its references unchanged.
 
 ## Notes
 The review covered PRs #151, #165, #173 and reproduced this on `m54` at `ddc6f08`. Start with [src/ui/prepare/components/TacticsPanel.tsx](../../src/ui/prepare/components/TacticsPanel.tsx).
@@ -141,3 +141,4 @@ simulation state versions stay at their current values.
 - 2026-12-13: Nate requested parallel Wave 2 specs. ETH-264 has a separate branch and awaits approval. [PR #242](https://github.com/nk3668/ethuathia/pull/242) targets `m541` for ETH-263. The loadouts slice moves to v2 and preserves old empty maps as tactics-only records. Save envelope and simulation versions stay unchanged.
 - 2026-12-13: At `62204ae`, all 66 focused tests and `npm run check` passed (3,184 tests in 267 files). All 20 Careful loadout hashes matched `abbdc2f`. Extended 200-seed runs remain on hold. Edge reproduced the original nine-point result, then restored one point for the edited party and nine for the linked build after the fix. Cancel preserved nine, Confirm updated to one, and a blank restored zero. No console errors or horizontal page overflow at 1440 or 980 pixels.
 - 2026-12-13: Self-reviewed the published diff at `62204ae` against `m541` (`abbdc2f`) and the approved spec. Verified the published patch matched the tested changes, including link handling, legacy migration, target confirmation and regression coverage. No actionable findings, review comments or CI checks were present. Awaiting independent review.
+- 2026-12-13: Gemini independently approved [PR #242](https://github.com/nk3668/ethuathia/pull/242) at `6ad154a` with no blockers and verified all 3,184 tests. Nate authorized merge into `m541`. The three optional suggestions remain outside this approved change. ETH-264 remains open in Wave 2.
