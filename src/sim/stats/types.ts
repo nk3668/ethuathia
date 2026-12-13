@@ -51,6 +51,12 @@ export interface StatusSource {
   def: string;
 }
 
+/** The exact status instance's attribution when it produced an effect. */
+export interface StatusAttribution {
+  id: string;
+  by?: StatusSource;
+}
+
 /**
  * The stats part of an entity: base values, attached bundles and timed statuses. The final
  * value of a stat comes only from `getStat` / `statValue`.
@@ -115,7 +121,7 @@ export interface StatProvider {
  * Receives one bundle active on an entity, credited to `sourceId`. `label` names the part in a tooltip when the source's def name alone would mislead (ETH-082's
  * weapon scaling: "Finesse 14 (Arming sword)"; a run modifier's "Gloom (Omen, rank 2)", ETH-115); left out, the label is the source's name.
  */
-export type BundleVisitor = (bundle: Bundle, sourceId: string, potency: number, label?: string) => void;
+export type BundleVisitor = (bundle: Bundle, sourceId: string, potency: number, label?: string, status?: ActiveStatus) => void;
 
 /**
  * Lists the bundles active on an entity: attached bundles and statuses (the stats domain), and
@@ -154,6 +160,8 @@ export interface EffectCtx {
   readonly other?: EntityId;
   /** The content id the effect comes from, carried into events for the log. */
   readonly source: string;
+  /** The status instance that supplied this trigger, when the effect came from one. */
+  readonly status?: StatusAttribution;
   /** Scales `heal` and `damage` amounts. 1 is the def as written. */
   readonly potency: number;
   /** Optional target tile for tile-targeted effects such as `createZone` (`ETH-209`). */

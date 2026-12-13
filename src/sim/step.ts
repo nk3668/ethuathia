@@ -115,7 +115,7 @@ function takeTurn(state: RunState, actor: ActorEntity, decide: Decide, emit: Emi
   const inParty = state.party.includes(actor.id);
   if (inParty) perceive(state, actor.id);
   // Domain turn hooks (statuses' triggers). Something there may kill or remove the actor.
-  runTurnStart({ state, actor, emit, events });
+  runTurnStart({ state, actor, emit, events, eventStart: events.length });
   if (state.entities[actor.id] === undefined || actor.actor.hp <= 0) {
     delete actor.actor.queued;
     return;
@@ -126,7 +126,7 @@ function takeTurn(state: RunState, actor: ActorEntity, decide: Decide, emit: Emi
     delete actor.actor.queued;
     emit({ type: 'turnLost', actor: actor.id, status: stun });
     actor.actor.energy -= ENERGY_THRESHOLD;
-    runTurnEnd({ state, actor, emit, events });
+    runTurnEnd({ state, actor, emit, events, eventStart: events.length });
     if (inParty && state.entities[actor.id] !== undefined) perceive(state, actor.id);
     return;
   }
@@ -140,7 +140,7 @@ function takeTurn(state: RunState, actor: ActorEntity, decide: Decide, emit: Emi
   }
   actor.actor.energy -= performAction(state, actor, request, emit);
   if (state.entities[actor.id] === undefined) return;
-  runTurnEnd({ state, actor, emit, events, request });
+  runTurnEnd({ state, actor, emit, events, eventStart: events.length, request });
   if (inParty && state.entities[actor.id] !== undefined) perceive(state, actor.id);
 }
 
