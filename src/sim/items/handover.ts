@@ -245,7 +245,15 @@ export function queuedIndex(giver: Entity, give: Pick<QueuedGive, 'fingerprint' 
   return orderIndex(inventoryOf(giver), give);
 }
 
-type StackOrder = Pick<QueuedGive, 'qty' | 'fingerprint' | 'index'>;
+export type StackOrder = Pick<QueuedGive, 'qty' | 'fingerprint' | 'index'>;
+
+/** Every stairs order pointing into `actor`'s pack (gives and stash deposits). */
+export function packStairsOrders(actor: Entity): StackOrder[] {
+  return [
+    ...(actor.ai?.gives ?? []),
+    ...(actor.ai?.stashOrders?.filter((order) => order.kind === 'deposit') ?? []),
+  ];
+}
 
 /** Match the original stack even if other items have shifted its index. */
 export function orderIndex(list: readonly ItemInstance[], order: Pick<StackOrder, 'fingerprint' | 'index'>): number {
@@ -253,22 +261,47 @@ export function orderIndex(list: readonly ItemInstance[], order: Pick<StackOrder
   return at(order.index) ? order.index : list.findIndex((_, i) => at(i));
 }
 
-/** takeFromList mutates a partial stack in place. Only orders already pointing at
- * that exact stack can follow the remaining copies, including after a mixed draw. */
-export function moveQueuedCopies(
-  list: readonly ItemInstance[],
-  index: number,
-  current: StackOrder,
-  orders: readonly StackOrder[],
-  move: () => void,
-): void {
-  const stack = list[index] as ItemInstance;
-  const left = stack.qty - current.qty;
-  const waiting = orders.filter((order) => order !== current && order.qty <= left && orderIndex(list, order) === index);
+export interface QueuedStackTransfer {
+  source: readonly ItemInstance[];
+  index: number;
+  qty: number;
+  sourceOrders: readonly StackOrder[];
+  dest: readonly ItemInstance[];
+  destOrders: readonly StackOrder[];
+  current?: StackOrder;
+  move: () => void;
+}
+
+/**
+ * `takeFromList` and `addToStacks` mutate partial and merged stacks in place. Keep every stairs order already
+ * pointing at either stack attached to the updated instance, including after a mixed draw or merge.
+ */
+export function moveQueuedCopies({
+  source,
+  index,
+  qty,
+  sourceOrders,
+  dest,
+  destOrders,
+  current,
+  move,
+}: QueuedStackTransfer): void {
+  const stack = source[index] as ItemInstance;
+  const left = stack.qty - qty;
+  const sourceWaiting =
+    left > 0 ? sourceOrders.filter((order) => order !== current && order.qty <= left && orderIndex(source, order) === index) : [];
+  const destWaiting: { order: StackOrder; stack: ItemInstance }[] = [];
+  for (const order of destOrders) {
+    if (order === current) continue;
+    const at = orderIndex(dest, order);
+    if (at >= 0) destWaiting.push({ order, stack: dest[at] as ItemInstance });
+  }
   move();
-  if (waiting.length === 0) return;
-  const fingerprint = instanceFingerprint(stack);
-  for (const order of waiting) order.fingerprint = fingerprint;
+  if (sourceWaiting.length > 0) {
+    const fingerprint = instanceFingerprint(stack);
+    for (const order of sourceWaiting) order.fingerprint = fingerprint;
+  }
+  for (const entry of destWaiting) entry.order.fingerprint = instanceFingerprint(entry.stack);
 }
 
 /**
@@ -320,8 +353,17 @@ export function runFloorSwap(state: RunState, floor: string, emit: Emit): Map<En
         keep.push(give);
         continue;
       }
-      moveQueuedCopies(inventoryOf(giver), index, give, queue, () => {
-        transferItem(state, giver, target as Entity, index, give.qty, emit, { how: 'swap', by: 'order' });
+      moveQueuedCopies({
+        source: inventoryOf(giver),
+        index,
+        qty: give.qty,
+        sourceOrders: packStairsOrders(giver),
+        dest: inventoryOf(target as Entity),
+        destOrders: packStairsOrders(target as Entity),
+        current: give,
+        move: () => {
+          transferItem(state, giver, target as Entity, index, give.qty, emit, { how: 'swap', by: 'order' });
+        },
       });
       take(target as Entity, give.qty);
     }
@@ -344,7 +386,17 @@ export function runFloorSwap(state: RunState, floor: string, emit: Emit): Map<En
         // Worked out before the item leaves the pack, so a second piece for the same slot is left for the next stairs.
         const slot = pass === 'gear' ? upgradeSlot(state, move.target, inventoryOf(giver)[move.index] as ItemInstance) : null;
         if (slot !== null) claimed.add(`${move.target.id}:${slot}`);
-        transferItem(state, giver, move.target, move.index, move.qty, emit, { how: 'swap', by: 'ai', why: move.why });
+        moveQueuedCopies({
+          source: inventoryOf(giver),
+          index: move.index,
+          qty: move.qty,
+          sourceOrders: packStairsOrders(giver),
+          dest: inventoryOf(move.target),
+          destOrders: packStairsOrders(move.target),
+          move: () => {
+            transferItem(state, giver, move.target, move.index, move.qty, emit, { how: 'swap', by: 'ai', why: move.why });
+          },
+        });
         take(move.target, move.qty);
         from = pass === 'gear' ? move.index : 0;
       }

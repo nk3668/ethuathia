@@ -69,6 +69,7 @@ function StashEntry({ id, entry, index, who, possessed, full, cap }: { id: Entit
   const [pickedQty, setPickedQty] = useState<number>();
   const maxQty = Math.min(entry.qty, cap);
   const stairsQty = Math.min(pickedQty ?? maxQty, maxQty);
+  const stairsItem = stairsQty === 1 ? entry.name : `${stairsQty} × ${entry.name}`;
   const categoryLabel = ITEMS.has(entry.def) ? ITEM_CATEGORY_INFO[ITEMS.get(entry.def).category].label : 'Item';
   const notes = [entry.pickNote, entry.training].filter((n): n is string => n !== undefined && n !== '').join(' ');
   const as = (item: StashEntryView): ItemView => ({ ...item, usable: true });
@@ -93,7 +94,7 @@ function StashEntry({ id, entry, index, who, possessed, full, cap }: { id: Entit
         <StairsQuantity label={`Take ${entry.name} quantity at stairs`} max={maxQty} qty={stairsQty} onChange={setPickedQty} />
         <StashButton
           label="At stairs"
-          hint={`Take ${stairsQty} × ${entry.name} from the party stash when the party reaches a new floor. No turn. Each adventurer takes at most ${cap} items per stairs, including gives.`}
+          hint={`Take ${stairsItem} from the party stash when the party reaches a new floor. No turn. Each adventurer takes at most ${cap} items per stairs, including gives.`}
           onClick={() => sendStash(id, { order: 'queueWithdraw', index, qty: stairsQty })}
         />
         {entry.wearable === true && (
