@@ -2,7 +2,7 @@
 id: ETH-261
 title: Keep ground-zone alerts on the correct floor and report wakes
 type: bug
-status: pending-review
+status: done
 assignee: codex
 priority: P1
 milestone: M5.4.1
@@ -20,10 +20,10 @@ Keep monster pursuit on the affected floor and report visible group wakes caused
 Cast Mire Rune on a sighted sleeper. It wakes without a `monsterWoke` event. Leave an ally behind and descend while the rune is active. On the next pulse a monster on the 11-tile-wide first floor pursued the caster’s second-floor coordinates (14, 1), violating the group invariant.
 
 ## Acceptance criteria
-- [ ] Reproduce the split party on two different-sized floors. No alert uses coordinates from another floor, and group invariants hold after each pulse.
-- [ ] Pursue a living same-floor caster as before. When the caster leaves, dies or disappears, investigate the zone origin. Keep the zone active for its normal duration after the caster dies.
-- [ ] Damage always wakes sleepers. A fully resisted debuff alone leaves them asleep. A debuff that lands, even with reduced duration, wakes them. Test a mixed pulse where only one debuff lands.
-- [ ] Emit one cause-specific wake message naming the zone for a sighted sleeping group. Repeated pulses on awake monsters produce no duplicate, and unseen sleepers stay hidden.
+- [x] Reproduce the split party on two different-sized floors. No alert uses coordinates from another floor, and group invariants hold after each pulse.
+- [x] Pursue a living same-floor caster as before. When the caster leaves, dies or disappears, investigate the zone origin. Keep the zone active for its normal duration after the caster dies.
+- [x] Damage always wakes sleepers. A fully resisted debuff alone leaves them asleep. A debuff that lands, even with reduced duration, wakes them. Test a mixed pulse where only one debuff lands.
+- [x] Emit one cause-specific wake message naming the zone for a sighted sleeping group. Repeated pulses on awake monsters produce no duplicate, and unseen sleepers stay hidden.
 
 ## Notes
 The review covered PRs #174, #184, #220 and reproduced this on `m54` at `ddc6f08`. Start with [src/sim/combat/zones.ts](../../src/sim/combat/zones.ts).
@@ -104,3 +104,4 @@ Existing wake events retain their rendering, including events from before this f
 - 2026-12-12: [PR #240](https://github.com/nk3668/ethuathia/pull/240) targets `m541`. At `5559dcf`, five failures reproduced before the fix and all seven new cases passed afterward. Edge displayed one Mire Rune wake with no console errors or overflow. The seed 11 alert stayed at (4, 1) with no invariant failures. No save changes.
 - 2026-12-12: Full `npm run check` passed with one host Vitest worker (3,156 tests). The sandbox blocked the tsx user lookup and a two-worker host run crashed in the parallel harness. All six harness tests also passed in isolation. All 20 simulation hashes matched `4ccfa8f`. Extended 200-seed runs remain on hold. Awaiting independent review and M5.4 integration via #238 before merge. ETH-262 follows in Wave 1.
 - 2026-12-12: Addressed the [PR #240](https://github.com/nk3668/ethuathia/pull/240) review findings on `m541-eth-261`. Split `pulseZonesOnFloor` in `src/sim/combat/zones.ts` into an effect pass followed by wakes/alerts, kills, and `reapDead` so multi-tile lethal pulses never select an about-to-die packmate as the wake subject or over-count `kin`; updated `monsterWoke` zone wording in `src/ui/shell/logText/combat.ts` for singular (`packmate!`) vs plural (`packmates!`); and added regression cases in `test/sim/zoneWake.test.ts`. Verified with 37 focused tests (`zoneWake.test.ts` 12/12, `logText.test.ts` 25/25), `npm run typecheck`, `npm run lint`, all 3,161 tests across 265 files (`--maxWorkers=4`), 20/20 matching T0 simulation hashes against `4ccfa8f`, and `git diff --check`.
+- 2026-12-12: Closed ETH-261 and merged [PR #240](https://github.com/nk3668/ethuathia/pull/240) (`81f338c`) into `m541` after [PR #238](https://github.com/nk3668/ethuathia/pull/238) (`1d79bd1`) landed on `main`. `ETH-262` remains in M5.4.1 Wave 1.
