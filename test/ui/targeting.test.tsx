@@ -724,7 +724,7 @@ describe('Sleepers in the possessed picker (ETH-264)', () => {
       key('Enter');
       key('Digit4', true);
       act(() => confirmTargeting(rat.pos));
-      expect(useUiStore.getState().targeting).not.toBeNull();
+      expect(useUiStore.getState().targeting).toMatchObject({ mode: 'areaSelf', cursor: mira.pos });
       expect(sent).toEqual([]);
       expect(stateHash(state)).toBe(originalState);
       expect(castProblem(state, mira, { id: 'cast', ability: taunt })).toBe('Taunt has nothing to affect');

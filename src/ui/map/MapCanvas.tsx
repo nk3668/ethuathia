@@ -260,6 +260,7 @@ export function MapCanvas() {
           danger: vfxPalette.danger,
           good: vfxPalette.good,
           warn: vfxPalette.warn,
+          sleeper: vfxPalette.mp,
         },
       );
     } catch {

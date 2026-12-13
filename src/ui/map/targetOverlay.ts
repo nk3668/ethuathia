@@ -23,8 +23,10 @@ export interface TargetTokens {
   danger: string;
   /** Good (`--good`): helpful areas. */
   good: string;
-  /** Warning (`--warn`): areas that help and harm, and the ring around an affected sleeper. */
+  /** Warning (`--warn`): areas that help and harm. */
   warn: string;
+  /** Blue (`--mp`): the ring around an affected sleeper. */
+  sleeper: string;
 }
 
 /** The tokens with the transparencies the overlays use, worked out once. */
@@ -52,7 +54,7 @@ export function targetColors(tokens: TargetTokens): TargetColors {
     selection: tokens.selection,
     danger: tokens.danger,
     good: tokens.good,
-    sleeper: tokens.warn,
+    sleeper: tokens.sleeper,
     rangeWash: withAlpha(tokens.hover, 0.06),
     helpfulFill: withAlpha(tokens.good, 0.18),
     helpfulLine: withAlpha(tokens.good, 0.78),
