@@ -34,8 +34,72 @@ The review covered PRs #174, #184, #220 and reproduced this on `m54` at `ddc6f08
 3. **C.** Damage always wakes. For debuffs, check whether any harmful status landed. A fully resisted debuff must not alert a sleeping group on its own. Independent cast noise still follows ETH-258.
 4. **B.** Name the cause in the wake message, for example “Mire Rune wakes the Gloam Rat and its packmates!” Preserve existing visibility rules.
 
+## Implementation spec (awaiting approval)
+
+### Pulse behavior
+
+- On the immediate pulse and each later pulse, a hostile zone can wake and alert
+  a monster and its same-floor group. Use the zone's saved faction to check
+  hostility, so the alert works when the caster is missing. Neutral and
+  friendly effects cannot wake or alert through this path.
+- Pursue a living hostile caster on the zone's floor. Otherwise investigate the
+  zone center. Keep the existing alert duration and pack broadcast. The zone
+  keeps its normal duration and active-floor ticking rules. The original owner
+  remains the source for effects and existing kill attribution, independently
+  of the pursuit target.
+- A damage effect wakes even when a Ward absorbs all HP loss. A harmful status
+  wakes only when the application succeeds, including a refresh or a shortened
+  duration. Use the actual application outcome from the effect interpreter.
+  A blocked or fully resisted status contributes no alert. Any successful
+  harmful effect in the pulse is sufficient. Preserve current pushback and
+  hostile dispel alert behavior and independent cast noise.
+- Use the existing group wake and sighting rules. Emit one combat-log entry on
+  the transition from asleep, using the zone's display name, for example
+  "Mire Rune wakes the gloam rat and its packmates!" Keep the existing subject
+  and name handling. Awake targets can refresh their alerts on later pulses.
+- For a lethal pulse, recommend matching a direct hit and waking surviving
+  packmates before removing the victim. A sighted surviving subject gets a
+  zone-named entry, and a lone victim produces no wake entry. The alternative
+  is to keep lethal zone pulses silent and leave surviving packmates asleep.
+  Matching direct hits gives "damage always wakes" the same group behavior
+  across both sources.
+
+### Affected systems and saves
+
+Update zone pulse resolution, the shared group wake and alert path, the wake
+event, and combat-log rendering. A zone wake carries the display name from
+the zone record so the log can render it after the zone expires or the caster
+disappears. Use the existing stored floor, position, faction, owner and name.
+No new persisted fields, save or state version bump, or migration is required.
+Existing wake events retain their rendering, including events from before this fix.
+
+### Verification
+
+- In a seeded split-party fixture, keep an ally on the 11-tile-wide first
+  floor and place the living caster at (14, 1) on the second. Check the
+  victim and its packmate after the next pulse and through zone expiry.
+  Both investigate the first-floor origin and group invariants pass after
+  every pulse. Use the same group ID on floor two to check floor isolation.
+- Verify alert targets with a living same-floor caster, a caster on the other
+  floor, a fallen caster, and a removed caster. Advance through normal expiry
+  after the caster falls and confirm the pulses still apply. Check that an
+  attributed direct zone kill retains the existing killer and cause.
+- Use deterministic effects to cover full avoidance or immunity, shortened
+  application, a mixed two-debuff pulse where exactly one lands, and fully
+  shielded damage. Check status state, sleeping state and alert state. Cover
+  cast noise independently so a noise wake cannot satisfy a zone assertion.
+- Verify exactly one zone wake event and rendered line for a sighted group,
+  with the correct zone name, floor, subject and living packmate count. Check
+  repeated pulses, unseen sleepers, a sighted surviving packmate after a
+  lethal pulse, and a lethal pulse with no survivor. Exercise the existing
+  hidden-event contract with an unseen group.
+- Run focused sim and log tests, the full check, and the applicable 20-seed
+  identity comparison. Exercise Mire Rune directly in the focused fixture.
+  Extended 200-seed runs remain on hold.
+
 ## Log
 - 2026-12-12: Filed for individual review with Nate in M5.4.1 on `m541`, proposed Wave 1 (ETH-261 and ETH-262).
 - 2026-12-12: Nate selected A, A, C, B in the individual design review. Implementation has not started.
 - 2026-12-12: Ready for Codex in M5.4.1 Wave 1 on `m541`. Nate will review the item spec before implementation.
 - 2026-12-12: Codex claimed M5.4.1 Wave 1 (ETH-261 and ETH-262) on `m541-eth-261` in `.claude/worktrees/m541-eth-261`, targeting `m541`. Nate selected GPT-6.2 Sol for complex items and GPT-6.1 Terra for straightforward items. Sol handles ETH-261. Awaiting spec approval before implementation.
+- 2026-12-12: Reproduced both failures at `e1cbfd0` with seed 11. The immediate Mire Rune pulse applied Chilled and Weakened and woke a sighted rat without emitting `monsterWoke`. After the caster descended, the next pulse set the first-floor alert to (14, 1) and failed `combat.groups`. Drafted the Wave 1 spec for Nate. Approval is pending.
