@@ -133,6 +133,14 @@ export function clampVitals(state: RunState, entity: Entity): void {
   if (actor.mp >= maxMp) delete actor.mpClock;
 }
 
+/** Re-clamps every party member's HP and MP to their current maxima without healing (ETH-273). */
+export function clampPartyVitals(state: RunState): void {
+  for (const id of state.party) {
+    const member = state.entities[id];
+    if (member !== undefined) clampVitals(state, member);
+  }
+}
+
 /** Sets current HP and MP to their maxima, e.g. for a fresh adventurer. */
 export function fillVitals(state: RunState, entity: Entity): void {
   if (entity.actor === undefined) return;
