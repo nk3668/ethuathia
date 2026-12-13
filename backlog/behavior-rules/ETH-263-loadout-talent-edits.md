@@ -2,7 +2,7 @@
 id: ETH-263
 title: Preserve talent edits when saving party loadouts
 type: bug
-status: in-progress
+status: pending-review
 assignee: codex
 priority: P2
 milestone: M5.4.1
@@ -138,3 +138,6 @@ simulation state versions stay at their current values.
 - 2026-12-13: Drafted the implementation spec for Nate's approval. The talent editor bypasses the Tactics panel's local link state, and the v1 loadouts slice uses empty maps for records that leave talents alone.
 - 2026-12-13: Nate approved the spec at `10206be`, including explicit zero-point snapshots, the Update Build target and confirmation, and unlinking current slots that reference a changed build.
 - 2026-12-13: Implemented Prepare link tracking, the v2 loadouts slice and Update Build. Passed typecheck, lint and 66 focused tests across five meta, UI and harness files. Browser, full-suite and T0 verification are pending.
+- 2026-12-13: Nate requested parallel Wave 2 specs. ETH-264 has a separate branch and awaits approval. [PR #242](https://github.com/nk3668/ethuathia/pull/242) targets `m541` for ETH-263. The loadouts slice moves to v2 and preserves old empty maps as tactics-only records. Save envelope and simulation versions stay unchanged.
+- 2026-12-13: At `62204ae`, all 66 focused tests and `npm run check` passed (3,184 tests in 267 files). All 20 Careful loadout hashes matched `abbdc2f`. Extended 200-seed runs remain on hold. Edge reproduced the original nine-point result, then restored one point for the edited party and nine for the linked build after the fix. Cancel preserved nine, Confirm updated to one, and a blank restored zero. No console errors or horizontal page overflow at 1440 or 980 pixels.
+- 2026-12-13: Self-reviewed the published diff at `62204ae` against `m541` (`abbdc2f`) and the approved spec. Verified the published patch matched the tested changes, including link handling, legacy migration, target confirmation and regression coverage. No actionable findings, review comments or CI checks were present. Awaiting independent review.
