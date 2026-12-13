@@ -128,7 +128,8 @@ export function applyStatus(
       first.potency = effectivePotency;
       first.status = statusId;
     }
-    if (source !== undefined) first.by = source;
+    if (source === undefined) delete first.by;
+    else first.by = source;
     mode = def.stacking === 'extend' ? 'extended' : 'refreshed';
     result = first;
   }

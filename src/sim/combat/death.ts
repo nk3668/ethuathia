@@ -16,9 +16,11 @@ import type { ActorEntity, Entity, EntityId, FloorId, RunState } from '../state'
 import { cutCooldownsOnKill } from '../abilities/killCut';
 import { fireKillTriggers } from '../abilities/triggers';
 import { grantKillXp } from '../stats/leveling';
+import type { StatusAttribution, StatusSource } from '../stats/types';
 import { leaveCorpse } from './corpses';
 import { monsterName, monsterThreat, namesOf, overlayOf, shownName, templatesField } from './overlay';
 import { boltName, boltOf, boltOfDef } from './monsterPowers';
+import { isHostile } from './rules';
 
 /** The cause of a death nobody struck: what was left at 0 HP by a status, a trap, a trigger. */
 export const UNKNOWN_CAUSE = 'combat.unknown';
@@ -29,6 +31,8 @@ export interface DeathCause {
   killer: Entity | null;
   /** The blow was a bolt from a distance (ETH-040). */
   ranged?: boolean;
+  /** A status tick dealt the lethal damage. */
+  status?: true;
 }
 
 /**
@@ -87,7 +91,7 @@ export interface DroppedLoot {
  * a monster also gets `died` and leaves the run, dropping what its overlay `carries` (ETH-117)
  * where it fell. A party member stays, fallen, for the run domain to report.
  */
-export function killActor(state: RunState, victim: ActorEntity, emit: Emit, { cause, killer, ranged }: DeathCause): void {
+export function killActor(state: RunState, victim: ActorEntity, emit: Emit, { cause, killer, ranged, status }: DeathCause): void {
   const floor = victim.floor;
   const pos = { x: victim.pos.x, y: victim.pos.y };
   const inParty = state.party.includes(victim.id);
@@ -105,6 +109,7 @@ export function killActor(state: RunState, victim: ActorEntity, emit: Emit, { ca
       floor,
       pos: { ...pos },
       ...(ranged === true ? { ranged: true } : {}),
+      ...(status === true ? { status: cause } : {}),
       ...namesOf(killer, victim),
     });
     // Kill XP (ETH-034, ETH-110): shared by the party members in the fight, if a member struck it.
@@ -141,27 +146,36 @@ export function killActor(state: RunState, victim: ActorEntity, emit: Emit, { ca
   for (const item of carried) placeItem(state, floor, pos, clonePlain(item));
 }
 
-/** What to blame for a death nobody struck: the actor's latest harmful status, if any. */
-export function blame(entity: Entity): string {
-  const statuses = entity.stats?.statuses ?? [];
-  for (let i = statuses.length - 1; i >= 0; i--) {
-    const id = (statuses[i] as { status: string }).status;
-    if (STATUSES.has(id) && STATUSES.get(id).harmful) return id;
+/** The most recent damage to this victim in the reaping phase, if it was a lethal status tick. */
+function lethalStatus(events: readonly SimEvent[], from: number, victim: EntityId): StatusAttribution | undefined {
+  for (let i = events.length - 1; i >= from; i--) {
+    const event = events[i];
+    if (event?.type === 'revived' && event.actor === victim) return undefined;
+    if (event?.type === 'damaged' && event.actor === victim) return event.lethal === true ? event.status : undefined;
   }
-  return UNKNOWN_CAUSE;
+  return undefined;
 }
 
 /**
- * Settles every monster on `floorId` left at 0 HP by something other than a blow (a status's
- * damage, a trigger), blaming its latest harmful status. Fallen party members are the run
- * domain's to report. The combat turn hooks and the attack action call it.
+ * Settles monsters on `floorId` left at 0 HP by effects. The turn hooks also have the damage
+ * events for status ticks, which can credit the applier before the run domain reports a fall.
  */
-export function reapDead(state: RunState, floorId: FloorId, emit: Emit): void {
+export function reapDead(state: RunState, floorId: FloorId, emit: Emit, events: readonly SimEvent[] = [], from = 0): void {
   if (state.floors[floorId] === undefined) return;
   const dead = getFloor(state, floorId)
     .entities.map((id) => state.entities[id])
-    .filter((e): e is ActorEntity => e?.actor !== undefined && e.actor.hp <= 0 && !state.party.includes(e.id));
-  for (const e of dead) killActor(state, e, emit, { cause: blame(e), killer: null });
+    .filter((e): e is ActorEntity => e?.actor !== undefined && e.actor.hp <= 0);
+  for (const victim of dead) {
+    const status = lethalStatus(events, from, victim.id);
+    if (status === undefined) {
+      if (!state.party.includes(victim.id)) killActor(state, victim, emit, { cause: UNKNOWN_CAUSE, killer: null });
+      continue;
+    }
+    const by = status.by;
+    const applier = by === undefined ? undefined : state.entities[by.id];
+    const killer = applier !== undefined && applier.def === by?.def && isHostile(applier, victim) ? applier : null;
+    killActor(state, victim, emit, { cause: status.id, killer, status: true });
+  }
 }
 
 /**
@@ -170,8 +184,8 @@ export function reapDead(state: RunState, floorId: FloorId, emit: Emit): void {
  */
 function striker(state: RunState, id: EntityId, def: string): { kind: 'monster' | 'adventurer'; name: string; proper?: true } {
   const entity = state.entities[id];
-  if (entity?.adventurer !== undefined) return { kind: 'adventurer', name: entity.adventurer.name };
   if (entity !== undefined && entity.def === def) {
+    if (entity.adventurer !== undefined) return { kind: 'adventurer', name: entity.adventurer.name };
     const shown = shownName(entity);
     if (shown !== undefined) return { kind: 'monster', ...shown };
   }
@@ -181,7 +195,7 @@ function striker(state: RunState, id: EntityId, def: string): { kind: 'monster' 
 /**
  * What killed `victim` (at 0 HP), from the events since `events[from]` (the commands or the
  * action in which it fell): the blow that killed it (`killed`), else the last effect that hurt it
- * (`damaged`; for a status, naming who inflicted it when the victim still carries it). `null`
+ * (`damaged`, with the exact status and applier for lethal ticks). `null`
  * when neither is there (HP set to 0 by something that says nothing). The run domain calls it
  * for `fell` (ETH-075).
  */
@@ -189,6 +203,7 @@ export function killerOf(state: RunState, victim: Entity, events: readonly SimEv
   for (let i = events.length - 1; i >= from; i--) {
     const e = events[i] as SimEvent;
     if (e.type === 'killed' && e.victim === victim.id) {
+      if (e.status !== undefined) return sourceKiller(state, e.status, { id: e.killer, def: e.killerDef });
       const who = striker(state, e.killer, e.killerDef);
       const entity = state.entities[e.killer];
       const boltDef = entity !== undefined && entity.def === e.killerDef ? boltOf(entity) : MONSTERS.has(e.killerDef) ? boltOfDef(MONSTERS.get(e.killerDef)) : undefined;
@@ -203,15 +218,18 @@ export function killerOf(state: RunState, victim: Entity, events: readonly SimEv
         ...(bolt === undefined ? {} : { bolt }),
       };
     }
-    if (e.type === 'damaged' && e.actor === victim.id) return sourceKiller(state, victim, e.source);
+    if (e.type === 'damaged' && e.actor === victim.id) {
+      if (e.status === undefined) return sourceKiller(state, e.source);
+      if (e.lethal === true) return sourceKiller(state, e.status.id, e.status.by);
+    }
+    if (e.type === 'revived' && e.actor === victim.id) break;
   }
   return null;
 }
 
 /** A killer from an effect's source id: a status (with its inflicter, if known) or another def. */
-function sourceKiller(state: RunState, victim: Entity, source: string): Killer {
+function sourceKiller(state: RunState, source: string, by?: StatusSource): Killer {
   if (STATUSES.has(source)) {
-    const by = (victim.stats?.statuses ?? []).filter((s) => s.status === source && s.by !== undefined).at(-1)?.by;
     const killer: Killer = { kind: 'status', id: null, def: source, name: STATUSES.get(source).name };
     if (by !== undefined) killer.source = { id: by.id, def: by.def, ...striker(state, by.id, by.def) };
     return killer;

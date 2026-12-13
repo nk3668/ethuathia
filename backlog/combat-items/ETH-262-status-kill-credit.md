@@ -37,7 +37,7 @@ The review covered PRs #157, #161, #184, #195 and reproduced this on `m54` at `d
 
 Keep the actual lethal status visible in the death log, even when the killer is known. Check that the run summary and live kill counts agree.
 
-## Implementation spec (pending Nate's approval)
+## Approved implementation spec
 
 - Carry the exact `ActiveStatus.by` and status ID from each status bundle through trigger collection to effect execution. Keep trigger order, stack replacement, potency, duration and resistance rules. A successful refresh or extension replaces the saved applier even when potency stays the same, and clears it if the application has no applier. A resisted application leaves ownership as it was. Independent stacks each carry their own applier.
 - Add optional typed status attribution to the existing `damaged` and `healed` events, with the status ID and applier ID/def when known. Emit each resulting HP change once, using actual loss after shields and fall interception or actual healing after the maximum-HP cap. Mark the damage event that reduces HP to zero so combat has the exact lethal tick even if competing statuses are active or the instance has expired. Pass the events of the current step from the combat turn hooks to `reapDead`. Match the lethal event for that victim within the relevant action or trigger, including when reporting `fell`. Keep unrelated direct damage on its existing path. A death without a matching status tick cannot inherit credit from a status the victim happens to carry.
@@ -62,3 +62,4 @@ Keep the actual lethal status visible in the death log, even when the killer is 
 - 2026-12-12: Ready for Codex in M5.4.1 Wave 1 on `m541`. Nate will review the item spec before implementation.
 - 2026-12-12: Nate requested parallel work on M5.4.1 Wave 1 (ETH-261 and ETH-262). Codex claimed ETH-262 on `m541-eth-262` in `.claude/worktrees/m541-eth-262`, targeting `m541`. GPT-6.2 Sol will draft the spec for Nate before implementation.
 - 2026-12-12: At `9235b53`, seed 11 with a Mistcaller who learned Kindle and a 1 HP Gloam Rat reproduced the bug. Ember Bolt awarded one kill, one XP, one Trophy and one Codex kill. Burning retained the caster in `by` but emitted `died` with a null killer and no `killed` event, both immediately and after loading the pre-tick save. All three invariant checks passed. Spec awaiting approval from Nate.
+- 2026-12-12: Nate approved the implementation spec at `c14e240`.

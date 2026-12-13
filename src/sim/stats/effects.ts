@@ -17,7 +17,7 @@ import { DAMAGE_INTERCEPTORS, EFFECT_HANDLERS } from '../registries';
 import type { ActorEntity, Entity, EntityId, RunState } from '../state';
 import { forEachBundle, statValue } from './getStat';
 import { absorbShield, applyStatus, removeStatusesWhere } from './statuses';
-import type { EffectCtx } from './types';
+import type { EffectCtx, StatusAttribution } from './types';
 
 /** Triggers nested deeper than this (a trigger whose effect fires another trigger…) are dropped. */
 export const MAX_TRIGGER_DEPTH = 4;
@@ -59,7 +59,10 @@ export function runEffect(ctx: EffectCtx, effect: Effect): void {
       const gained = Math.min(amount, statValue(ctx.state, target, 'hp') - actor.hp);
       if (gained <= 0) return;
       actor.hp += gained;
-      ctx.emit({ type: 'healed', actor: target.id, amount: gained, source: ctx.source });
+      ctx.emit({
+        type: 'healed', actor: target.id, amount: gained, source: ctx.source,
+        ...(ctx.status === undefined ? {} : { status: ctx.status }),
+      });
       return;
     }
     case 'damage': {
@@ -70,7 +73,13 @@ export function runEffect(ctx: EffectCtx, effect: Effect): void {
       actor.hp -= lost;
       // The dead don't act, so a queued action would be stale (invariant core.actors).
       if (actor.hp <= 0) delete actor.queued;
-      ctx.emit({ type: 'damaged', actor: target.id, amount: lost, source: ctx.source });
+      ctx.emit({
+        type: 'damaged', actor: target.id, amount: lost, source: ctx.source,
+        ...(ctx.status === undefined ? {} : {
+          status: ctx.status,
+          ...(actor.hp <= 0 ? { lethal: true as const } : {}),
+        }),
+      });
       return;
     }
     case 'ward': {
@@ -126,20 +135,22 @@ function isAdjacent(state: RunState, entity: Entity, other: EntityId | undefined
  */
 export function fireTrigger(state: RunState, entity: Entity, kind: string, emit: Emit, other?: EntityId): number {
   if (depth >= MAX_TRIGGER_DEPTH) return 0;
-  const matches: { trigger: Trigger; source: string; potency: number }[] = [];
-  forEachBundle(state, entity, (bundle, source, potency) => {
+  const matches: { trigger: Trigger; source: string; potency: number; status?: StatusAttribution }[] = [];
+  forEachBundle(state, entity, (bundle, source, potency, _label, activeStatus) => {
     for (const trigger of bundle.triggers ?? []) {
       if (trigger.on !== kind) continue;
       if (trigger.adjacentOnly === true && !isAdjacent(state, entity, other)) continue;
-      matches.push({ trigger, source, potency });
+      const status = activeStatus === undefined ? undefined : {
+        id: activeStatus.status,
+        ...(activeStatus.by === undefined ? {} : { by: activeStatus.by }),
+      };
+      matches.push({ trigger, source, potency, status });
     }
   });
   depth++;
   try {
-    for (const { trigger, source, potency } of matches) {
-      const ctx: EffectCtx = other === undefined
-        ? { state, emit, self: entity.id, source, potency }
-        : { state, emit, self: entity.id, other, source, potency };
+    for (const { trigger, source, potency, status } of matches) {
+      const ctx: EffectCtx = { state, emit, self: entity.id, other, source, potency, status };
       runEffects(ctx, trigger.effects);
     }
   } finally {

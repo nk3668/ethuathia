@@ -189,6 +189,8 @@ export type CombatEvent =
       floor: FloorId;
       pos: Pos;
       ranged?: boolean;
+      /** The status whose tick killed the victim, if applicable (ETH-262). */
+      status?: string;
       names?: EventNames;
     }
   /**
@@ -376,9 +378,9 @@ export const RECOVERY_INTERVAL = 12;
 
 /** Turn start: reap any 0 HP actors, then refresh group alerts and patrol progress for living monsters. */
 function combatTurnStart(ctx: TurnCtx): void {
-  const { state, actor, emit } = ctx;
+  const { state, actor, emit, events, eventStart } = ctx;
   tickCooldowns(ctx);
-  reapDead(state, actor.floor, emit);
+  reapDead(state, actor.floor, emit, events, eventStart);
   if (state.entities[actor.id] !== undefined && actor.actor.hp > 0 && actor.monster !== undefined) {
     updateMonsterTurnState(state, actor, (sleeper) => sleepTurn(state, sleeper, emit));
   }
@@ -389,8 +391,8 @@ function combatTurnStart(ctx: TurnCtx): void {
  * the first time and natural recovery.
  */
 function combatTurnEnd(ctx: TurnCtx): void {
-  const { state, actor, emit } = ctx;
-  reapDead(state, actor.floor, emit);
+  const { state, actor, emit, events, eventStart } = ctx;
+  reapDead(state, actor.floor, emit, events, eventStart);
   if (state.entities[actor.id] !== undefined && actor.actor.faction === 'monster') regenMonsterMp(ctx);
   if (state.entities[actor.id] === undefined || actor.actor.faction !== 'party' || actor.actor.hp <= 0) return;
   noticeMonsters(state, actor, emit);

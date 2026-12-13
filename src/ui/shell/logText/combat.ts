@@ -1,5 +1,5 @@
 /** Log wording for the combat domain's events (`src/sim/combat/`). One entry per event type. */
-import { ABILITIES, eliteTierOfTemplates, FEATURE_GROUND_ZONE, findDef, ITEMS, monsterDisplayNameOf, MONSTER_TEMPLATES, MONSTERS } from '../../../content';
+import { ABILITIES, eliteTierOfTemplates, FEATURE_GROUND_ZONE, findDef, ITEMS, monsterDisplayNameOf, MONSTER_TEMPLATES, MONSTERS, STATUSES } from '../../../content';
 import {
   boltName as monsterBoltName,
   boltOfDef,
@@ -173,12 +173,16 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
   died: {
     category: 'combat',
     // "The venomous gloam rat dies, dropping an Ember blade." / "Vell the Unbowed dies." (ETH-117)
-    text: (e) => [
+    text: (e, nameOf) => [
       ...(e.proper === true ? [mention(e.def, e.name)] : ['The ', mention(e.def, e.name.toLowerCase())]),
       ...(eliteTierOfTemplates(e.templates) > 0 ? [', an elite,'] : isBossDef(e.def) ? [', a mini-boss,'] : []),
       ' dies',
       ...(MONSTERS.has(e.def) && MONSTERS.get(e.def).deathNote !== undefined ? [MONSTERS.get(e.def).deathNote as string] : []),
-      ...(e.killer === null ? [', ', ...causeText(e.cause)] : []),
+      ...(e.killer === null
+        ? [', ', ...causeText(e.cause)]
+        : STATUSES.has(e.cause)
+          ? [' from ', mention(e.cause, STATUSES.get(e.cause).name), ' inflicted by ', nameOf(e.killer)]
+          : []),
       ...dropsText(e.drops),
       '.',
     ],
