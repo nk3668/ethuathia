@@ -2,7 +2,7 @@
 id: ETH-262
 title: Credit kills from damage over time
 type: bug
-status: pending-review
+status: done
 assignee: codex
 priority: P1
 milestone: M5.4.1
@@ -20,11 +20,11 @@ Attribute lethal status damage to the responsible actor and account for the kill
 Cast Kindle on a Gloam Rat with 1 HP. Burning kills it on the next turn. The sim emits `died` with `killer: null` and no `killed` event, bypassing party kill rewards and Codex kill progress.
 
 ## Acceptance criteria
-- [ ] Verify a lethal Kindle tick records Burning as the cause and credits the responsible party member once.
-- [ ] Check XP, Trophies, kill totals and Codex progress against a direct kill of the same foe.
-- [ ] Apply normal on-kill triggers and cooldown cuts exactly once for an eligible living killer, including one who changed floors. A fallen killer retains historical credit without triggering abilities.
-- [ ] Cover competing statuses, a refreshed status, an absent source and unattributed damage. Never award a spurious party kill.
-- [ ] Save before the lethal tick and verify identical attribution and rewards after loading.
+- [x] Verify a lethal Kindle tick records Burning as the cause and credits the responsible party member once.
+- [x] Check XP, Trophies, kill totals and Codex progress against a direct kill of the same foe.
+- [x] Apply normal on-kill triggers and cooldown cuts exactly once for an eligible living killer, including one who changed floors. A fallen killer retains historical credit without triggering abilities.
+- [x] Cover competing statuses, a refreshed status, an absent source and unattributed damage. Never award a spurious party kill.
+- [x] Save before the lethal tick and verify identical attribution and rewards after loading.
 
 ## Notes
 The review covered PRs #157, #161, #184, #195 and reproduced this on `m54` at `ddc6f08`. Start with [src/sim/combat/death.ts](../../src/sim/combat/death.ts).
@@ -65,3 +65,5 @@ Keep the actual lethal status visible in the death log, even when the killer is 
 - 2026-12-12: Nate approved the implementation spec at `c14e240`.
 - 2026-12-13: [PR #241](https://github.com/nk3668/ethuathia/pull/241) targets `m541` after #240. On `da4008a` the full check passed (3,178 tests, 17 new). Edge showed one credited kill and a death line naming Burning and Mira without console errors or overflow. No save migration. Pending independent review.
 - 2026-12-13: Compared `da4008a` to `ce9c58f` over 20 seeds. Eight hashes changed (6, 7, 9, 12, 13, 14, 17, 20). Each first diverged in kill, death or XP events on a newly credited Burning or Bleeding kill. Victories held at 18, mean depth at 10.4 and stuck detections at five across four runs. Mean at-risk Trophies rose from 1,146.8 to 1,242.4. With Mistcaller and Kindle, all 20 hashes changed, victories rose from 2 to 4 and mean at-risk Trophies from 441.1 to 601.1, with no stalls, stuck detections or caps. Revisit rewards at ETH-166. Extended 200-seed runs remain on hold.
+- 2026-12-13: Nate requested Codex review, approval and merge of [PR #241](https://github.com/nk3668/ethuathia/pull/241) in place of separate independent review. No external review comments were present. At `611c19c`, editing a returned tick could alter future ownership, and filtering by the caster omitted credited deaths and ticks. Fixed both at `1b19ae4` by copying the applier and indexing the log lines by the actors involved.
+- 2026-12-13: Codex signed off after 55 focused tests, the full check (3,180 tests), 20 matching simulation hashes against `611c19c` and a two-member Edge check with no console errors. Mira's filter included the Burning tick and credited death, Bram's excluded both. This closes M5.4.1 Wave 1 (ETH-261 and ETH-262) on `m541` at merge. After the context reset, Wave 2 is ETH-263 and ETH-264.

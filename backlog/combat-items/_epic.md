@@ -55,5 +55,5 @@ More items are added when M1 becomes the current milestone.
 - [ ] [ETH-246 Throw items from an adventurer's pack without possessing them](ETH-246-throw-orders-without-possessing.md)
 - [x] [ETH-260 Match throw-order hints to awake targets](ETH-260-throw-order-sleepers.md)
 - [x] [ETH-261 Keep ground-zone alerts on the correct floor and report wakes](ETH-261-ground-zone-alerts.md)
-- [ ] [ETH-262 Credit kills from damage over time](ETH-262-status-kill-credit.md)
+- [x] [ETH-262 Credit kills from damage over time](ETH-262-status-kill-credit.md)
 - [ ] [ETH-266 Compare stacking and ramping damage over time](ETH-266-dot-stacking.md)
