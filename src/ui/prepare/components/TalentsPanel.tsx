@@ -79,7 +79,7 @@ function unspentFor(profile: PreparePanelProps['profile'], classId: string, pick
  * Prepare screen talent tree editor (ETH-088, shown once Training Grounds is owned):
  * lets each chosen party slot spend Class Mastery points across its three talent trees.
  */
-export function TalentsPanel({ profile, choices, update }: PreparePanelProps) {
+export function TalentsPanel({ profile, choices, update, unlinkBuildSlot }: PreparePanelProps) {
   const party = choices.party;
   const slotCount = Math.min(partySize(profile), MAX_PARTY_SIZE);
   const classes = availableClasses(profile);
@@ -139,7 +139,10 @@ export function TalentsPanel({ profile, choices, update }: PreparePanelProps) {
             setSelectedId(null);
           }}
           onSelectNode={(id) => setSelectedId((prev) => (prev === id ? null : id))}
-          onUpdateBuild={(next) => setSlot(activeSlot, { ...pick, talents: next })}
+          onUpdateBuild={(next) => {
+            setSlot(activeSlot, { ...pick, talents: next });
+            unlinkBuildSlot(activeSlot);
+          }}
         />
       )}
     </div>

@@ -100,14 +100,8 @@ export interface AppliedPartyLoadout {
   readonly skipped: readonly SkippedOption[];
 }
 
-export interface SaveAdventurerBuildInput {
+export interface SaveAdventurerBuildInput extends AdventurerBuildData {
   readonly name: string;
-  readonly role: string;
-  readonly range: string;
-  readonly focus: string;
-  readonly habits: readonly string[];
-  readonly talents?: TalentRanks;
-  readonly classId?: string;
 }
 
 export interface SavePartyLoadoutInput {
@@ -164,7 +158,7 @@ function cloneBuildData(
     range: build.range,
     focus: build.focus,
     habits: [...build.habits],
-    talents: { ...(build.talents ?? {}) },
+    ...(build.talents === undefined ? {} : { talents: { ...build.talents } }),
     ...(classId !== undefined && classId.length > 0 ? { classId } : {}),
   };
 }
@@ -241,6 +235,30 @@ export function renameAdventurerBuild(profile: Profile, id: AdventurerBuildId, n
   const existing = Object.hasOwn(slice.builds, id) ? slice.builds[id] : undefined;
   if (existing === undefined) throw new RangeError(`No saved adventurer build "${id}".`);
   const updated: AdventurerBuildRecord = { ...existing, name: normalizeLoadoutName(name) };
+  return withLoadouts(profile, { ...slice, builds: { ...slice.builds, [id]: updated } });
+}
+
+function sameTalentRanks(left: TalentRanks | undefined, right: TalentRanks | undefined): boolean {
+  if (left === undefined || right === undefined) return left === right;
+  const entries = Object.entries(left);
+  return entries.length === Object.keys(right).length && entries.every(([id, rank]) => rank === right[id]);
+}
+
+/** Replaces a named build's snapshot in place so saved party references keep their target. */
+export function updateAdventurerBuild(profile: Profile, id: AdventurerBuildId, input: AdventurerBuildData): Profile {
+  const slice = profile.loadouts;
+  const existing = Object.hasOwn(slice.builds, id) ? slice.builds[id] : undefined;
+  if (existing === undefined) throw new RangeError(`No saved adventurer build "${id}".`);
+  const data = cloneBuildData(input);
+  if (existing.classId !== undefined && existing.classId !== data.classId) {
+    throw new RangeError(`"${existing.name}" belongs to another class.`);
+  }
+  if (existing.classId === data.classId && existing.role === data.role && existing.range === data.range &&
+      existing.focus === data.focus && existing.habits.length === data.habits.length &&
+      existing.habits.every((habit, i) => habit === data.habits[i]) && sameTalentRanks(existing.talents, data.talents)) {
+    return profile;
+  }
+  const updated: AdventurerBuildRecord = { id, name: existing.name, ...data };
   return withLoadouts(profile, { ...slice, builds: { ...slice.builds, [id]: updated } });
 }
 
@@ -374,7 +392,13 @@ function resolveBuildTalents(
   skipped: SkippedOption[],
 ): TalentRanks | undefined {
   if (raw === undefined) return undefined;
-  const entries = Object.entries(raw).filter(([, rank]) => rank > 0);
+  const rawEntries = Object.entries(raw);
+  if (rawEntries.length === 0) {
+    return options?.allowTalents !== false && buildClassId !== undefined && buildClassId === options?.classId && ownsTalentTrees(profile)
+      ? {}
+      : undefined;
+  }
+  const entries = rawEntries.filter(([, rank]) => rank > 0);
   if (entries.length === 0) return undefined;
   if (options?.allowTalents === false) {
     skipped.push({ axis: 'talent', id: 'talents', name: 'Talents', reason: 'inRun' });

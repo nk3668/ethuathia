@@ -5,8 +5,8 @@
  * A later feature (contracts, bounties, Omens, the patron) adds its panel and component with no
  * edit to the screen, next to its choice section in `src/meta/prepare/`.
  */
-import type { ComponentType } from 'react';
-import type { Profile, RunChoiceKey, RunChoices } from '../../meta';
+import type { ComponentType, Dispatch, SetStateAction } from 'react';
+import type { AdventurerBuildId, Profile, RunChoiceKey, RunChoices } from '../../meta';
 
 /** The screen's columns, in the order the decisions are made (CLAUDE.md §2). */
 export const PREPARE_COLUMNS = [
@@ -17,10 +17,15 @@ export const PREPARE_COLUMNS = [
 
 export type PrepareColumn = (typeof PREPARE_COLUMNS)[number]['id'];
 
+export type PrepareBuildLinks = ReadonlyMap<number, { readonly buildId: AdventurerBuildId; readonly classId: string }>;
+
 export interface PreparePanelProps {
   readonly profile: Profile;
   /** The remembered choices, every section filled in. */
   readonly choices: RunChoices;
+  readonly linkedBuilds: PrepareBuildLinks;
+  readonly setLinkedBuilds: Dispatch<SetStateAction<PrepareBuildLinks>>;
+  unlinkBuildSlot(slot: number): void;
   /** Replaces one section's choice; the profile remembers it for the next run and auto-restart. */
   update<K extends RunChoiceKey>(key: K, value: RunChoices[K]): void;
 }

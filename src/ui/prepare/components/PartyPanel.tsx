@@ -38,7 +38,7 @@ function handsText(id: string): string {
   return parts.length === 0 ? '' : ` (${parts.join(', ')})`;
 }
 
-export function PartyPanel({ profile, choices, update }: PreparePanelProps) {
+export function PartyPanel({ profile, choices, update, unlinkBuildSlot }: PreparePanelProps) {
   const size = partySize(profile);
   const classes = availableClasses(profile);
   const races = availableRaces(profile);
@@ -117,7 +117,12 @@ export function PartyPanel({ profile, choices, update }: PreparePanelProps) {
                 <select
                   name={`slot-${i}-class`}
                   value={selectedClass?.id ?? RANDOM}
-                  onChange={(e) => setSlot(i, { ...withoutBuild(pick), classId: e.currentTarget.value === RANDOM ? null : e.currentTarget.value })}
+                  onChange={(e) => {
+                    const classId = e.currentTarget.value === RANDOM ? null : e.currentTarget.value;
+                    if (classId === pick.classId) return;
+                    setSlot(i, { ...withoutBuild(pick), classId });
+                    unlinkBuildSlot(i);
+                  }}
                 >
                   <option value={RANDOM}>Random</option>
                   {classes.map((c) => (
