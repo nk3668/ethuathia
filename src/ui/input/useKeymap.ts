@@ -274,7 +274,9 @@ function handleTargetingKey(event: KeyboardEvent): { handled: boolean; repeat?: 
   const slot = castSlotOf(event);
   if (slot !== null) {
     event.preventDefault();
-    if (event.repeat) return { handled: true };
+    if (event.repeat || (targeting.source.kind === 'throw' && targeting.source.order !== undefined)) {
+      return { handled: true };
+    }
     const member = snap.party.find((m) => m.id === targeting.actor && m.possessed && m.alive);
     if (member !== undefined && activeAbilities(member)[slot] === undefined) {
       ui.setActionNotice(`No ability in slot ${slot + 1}`);
@@ -354,7 +356,7 @@ export function useKeymap(keymap: readonly KeyBinding[] = KEYMAP): void {
     };
   }, [keymap]);
 
-  // Auto-cancel targeting/palette/notice if possession drops, actor dies, floor changes, or run ends.
+  // Targeting depends on the actor's floor, life and possession. Orders require an AI-controlled actor.
   useEffect(() => {
     return useSimStore.subscribe((s) => {
       const snap = s.snapshot;
@@ -367,9 +369,12 @@ export function useKeymap(keymap: readonly KeyBinding[] = KEYMAP): void {
       }
       const pId = possessedId(snap);
       const runEnded = snap.domains.run.end !== null;
-      if (ui.targeting !== null) {
-        const member = snap.party.find((m) => m.id === ui.targeting?.actor);
-        if (runEnded || pId !== ui.targeting.actor || member === undefined || !member.alive || member.floor !== ui.targeting.floor) {
+      const targeting = ui.targeting;
+      if (targeting !== null) {
+        const member = snap.party.find((m) => m.id === targeting.actor);
+        const isOrder = targeting.source.kind === 'throw' && targeting.source.order !== undefined;
+        const possessionChanged = isOrder ? pId === targeting.actor : pId !== targeting.actor;
+        if (runEnded || possessionChanged || member === undefined || !member.alive || member.floor !== targeting.floor) {
           ui.cancelTargeting();
         }
       }

@@ -4,7 +4,7 @@
  * Options Controls, and KeyboardHelpModal (ETH-206).
  */
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineAbility } from '../../src/content';
 import {
   applyStatus,
@@ -25,7 +25,7 @@ import type { ActorEntity, Command, RunState, SimEventBody } from '../../src/sim
 import { castProblem } from '../../src/sim/abilities/cast';
 import { dropPartyMember, scene } from '../sim/resurrectionScene';
 import type { CastRequest } from '../../src/sim/abilities/cast';
-import { confirmTargeting, triggerAbility } from '../../src/ui/input/actions';
+import { confirmTargeting, triggerAbility, triggerThrowOrder } from '../../src/ui/input/actions';
 import { evaluateCursor } from '../../src/ui/input/targetEval';
 import { areaTilesAt } from '../../src/ui/input/targetSight';
 import type { CursorEvaluation, TargetingState } from '../../src/ui/input/targeting';
@@ -117,6 +117,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   unbind?.();
   unbind = null;
   host?.dispose();
@@ -570,6 +571,112 @@ describe('UI targeting & possessed actions (ETH-206)', () => {
     expect(screen.getByText('Shift+1 – Shift+9')).toBeTruthy();
     expect(screen.getByText('Aim and shoot wielded ranged weapon')).toBeTruthy();
   });
+});
+
+describe('Live Throw Order targeting (ETH-276)', () => {
+  function setup() {
+    const state = createRun({
+      party: [
+        { name: 'Mira', classId: 'class.vanguard', raceId: 'race.human' },
+        { name: 'Bram', classId: 'class.vanguard', raceId: 'race.human', abilities: ['ability.second_wind'] },
+      ],
+      depth: 2,
+      floorText: OPEN_ROOM,
+      monsters: false,
+    }, 1);
+    const [miraId, bramId] = state.party;
+    if (miraId === undefined || bramId === undefined) throw new Error('Expected two adventurers');
+    const mira = getEntity(state, miraId) as ActorEntity;
+    const bram = getEntity(state, bramId) as ActorEntity;
+    const rat = spawnMonster(state, 'monster.gloam_rat', 'd1', { x: 4, y: 1 });
+    mira.inventory = { items: [newItem('item.thunderpod', 1)] };
+    perceiveParty(state);
+    useSimStore.getState().setSpeed(1);
+    useUiStore.getState().select(mira.id);
+    const publish = (floor = mira.floor) => act(() => useSimStore.getState().receiveSnapshot(snapshot(state, { floor })));
+    publish();
+    render(<AppShell />);
+    const send = vi.spyOn(useSimStore.getState(), 'send');
+    act(() => triggerThrowOrder(mira.id, 0));
+    expect(screen.getByRole('status', { name: 'Targeting' }).textContent).toContain('Ordering Mira');
+    return { state, mira, bram, rat, publish, send };
+  }
+
+  it('keeps aim through events and snapshots and consumes cast hotkeys', () => {
+    const { state, mira, bram, rat, publish, send } = setup();
+    const aim = useUiStore.getState().targeting;
+    key('Digit1', true);
+    expect(useUiStore.getState().targeting).toBe(aim);
+
+    act(() => useSimStore.getState().receiveEvents([{ type: 'waited', actor: mira.id, turn: 1 }]));
+    expect(useUiStore.getState().targeting).toBe(aim);
+    state.turn += 1;
+    publish();
+    expect(useUiStore.getState().targeting).toBe(aim);
+
+    bram.ai = { ...(bram.ai as NonNullable<ActorEntity['ai']>), possessed: true };
+    publish();
+    key('Digit1', true);
+    key('Digit9', true);
+    expect(useUiStore.getState().targeting).toBe(aim);
+    expect(send).not.toHaveBeenCalled();
+
+    key('Enter');
+    expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'orderGear', actor: mira.id, order: 'throw', index: 0, target: rat.id });
+    expect(useUiStore.getState().targeting).toBeNull();
+  });
+
+  it('blocks confirmation with a visible notice if another flask replaces the selected slot', () => {
+    const { mira, publish, send } = setup();
+    mira.inventory = { items: [newItem('item.hobbling_tar', 1)] };
+    publish();
+    expect(screen.getByRole('status', { name: 'Targeting' }).textContent).toContain('Reopen Throw from the current pack');
+    expect(screen.getByRole('button', { name: 'Confirm' })).toHaveProperty('disabled', true);
+    key('Enter');
+    expect(send).not.toHaveBeenCalled();
+    expect(useUiStore.getState().targeting).not.toBeNull();
+    key('Escape');
+    expect(useUiStore.getState().targeting).toBeNull();
+  });
+
+  it('keeps the picker when the viewed floor changes and requires the opening floor to confirm', () => {
+    const { state, publish, send } = setup();
+    ensureFloor(state, 'd2');
+    publish('d2');
+    expect(screen.getByRole('status', { name: 'Targeting' }).textContent).toContain('Return to the floor where you opened Throw');
+    key('Enter');
+    expect(send).not.toHaveBeenCalled();
+    publish();
+    key('Enter');
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['dies', 'changes floor', 'becomes possessed', 'ends the run', 'resets the run'] as const)(
+    'closes the picker when the thrower %s',
+    (change) => {
+      const { state, mira, publish } = setup();
+      switch (change) {
+        case 'dies':
+          mira.actor.hp = 0;
+          break;
+        case 'changes floor':
+          ensureFloor(state, 'd2');
+          moveEntity(state, mira.id, 'd2', { x: 1, y: 1 });
+          break;
+        case 'becomes possessed':
+          mira.ai = { ...(mira.ai as NonNullable<ActorEntity['ai']>), possessed: true };
+          break;
+        case 'ends the run':
+          state.domains.run.end = { outcome: 'wipe', turn: state.turn, cause: 'Test run ended', depth: 1 };
+          break;
+        case 'resets the run':
+          act(() => useSimStore.getState().reset());
+          break;
+      }
+      if (change !== 'resets the run') publish();
+      expect(screen.queryByRole('status', { name: 'Targeting' })).toBeNull();
+    },
+  );
 });
 
 describe('Sleepers in the possessed picker (ETH-264)', () => {

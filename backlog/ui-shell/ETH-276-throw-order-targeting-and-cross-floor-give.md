@@ -44,3 +44,4 @@ During live aiming, AI actions can shift the selected flask's pack index. Option
 - 2026-12-13: Aligned to M5.4.1 ahead of M5.5.
 - 2026-12-13: Codex claimed ETH-276 for M5.4.1 Wave 4 (ETH-278 and ETH-276) on m541 at 3d3bd92, branch m541-eth-276 in .claude/worktrees/m541-eth-276. Nate requested parallel work with Gemini's Wave 3 and approved GPT-6.2 Sol for both specs. Awaiting spec approval before implementation.
 - 2026-12-13: Drafted the UI spec for review. Confirmed that cross-floor Gives already queue and run on the stairs arrival that reunites the living party. Proposed checking the selected flask's pack slot again at confirmation.
+- 2026-12-13: Nate approved the Wave 4 spec with option B (recheck the selected slot at confirmation and warn on mismatch).

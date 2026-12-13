@@ -50,16 +50,19 @@ function openTargeting(
   radius: number,
   hotkey?: HotkeyRef,
 ): void {
+  const member = snap.party.find((m) => m.id === memberId);
+  if (member === undefined) return;
   const base: Omit<TargetingState, 'cursor'> = {
     actor: memberId,
-    floor: snap.floor.id,
+    floor: member.floor,
     source,
     mode,
     range,
     radius,
     ...(hotkey === undefined ? {} : { hotkey }),
   };
-  useUiStore.getState().startTargeting({ ...base, cursor: initialCursor(snap, base) });
+  const cursor = snap.floor.id === member.floor ? initialCursor(snap, base) : member.pos;
+  useUiStore.getState().startTargeting({ ...base, cursor });
 }
 
 /** Triggers casting or targeting for `abilityId` on the currently possessed adventurer. */
