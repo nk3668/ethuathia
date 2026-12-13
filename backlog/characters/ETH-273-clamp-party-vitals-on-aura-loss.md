@@ -2,7 +2,7 @@
 id: ETH-273
 title: "Clamp surviving party vitals when a max-HP or max-MP aura bearer falls"
 type: bug
-status: in-progress
+status: pending-review
 assignee: antigravity
 priority: P1
 milestone: M5.4.1
@@ -98,3 +98,4 @@ Source: PR #181 (`ETH-200`) and PR #184 (`ETH-221`), finding `S3-01`.
 - 2026-12-13: Aligned to M5.4.1 ahead of M5.5.
 - 2026-12-13: Claimed by antigravity for M5.4.1 Wave 3 (`ETH-272` and `ETH-273`) on integration branch `m541` (`3d3bd92`), item branch `m541-eth-273`, worktree `.claude/worktrees/m541-eth-273`. Spec drafted and awaiting Nate's approval before implementation.
 - 2026-12-13: Nate approved spec decisions Q1=A (clamp immediately at every lethal party drop site + defensive backstops in `reapDead` and `settleRun`), Q2=A (silent clamp, matching existing `clampVitals` callers), Q3=A (convert/augment existing `Long Campaign` and `Aegis Vow` aura-loss tests to real sim death paths before `checkInvariants(state)`).
+- 2026-12-13: Implemented `clampPartyVitals(state)` across `src/sim/` (`getStat.ts`, `death.ts`, `strike.ts`, `effects.ts`, `run/end.ts`) and added/updated tests (`talents.test.ts`, `runewardAegisSigilcraft.test.ts`, `auraLossClamp.test.ts`) in commit `730e1bf`. Opened [PR #244](https://github.com/nk3668/ethuathia/pull/244) against `m541` (`status: pending-review`). Verification: `npm run typecheck` and `npm run lint` passed; `npx vitest run --maxWorkers=4` passed all 268 test files (3212/3212 tests); standalone `soak.test.ts` passed 4/4 (19.7s); default-concurrency `npm run check` hit the 20s `testTimeout` on `soak.test.ts` (21.4s) and `runSummary.test.tsx` (20.0s) under parallel worker CPU contention; `npm run sim -- --seeds 20 --compare 3d3bd92` showed 0 deltas and identical state hashes across all 20 seeds; 10-seed Vanguard+Outrider (`Long Campaign` rank 5) smoke sim passed 10/10 victories. Extended 200-seed runs deferred (on hold).
