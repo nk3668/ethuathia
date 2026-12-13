@@ -48,8 +48,8 @@ function targetOf(ctx: EffectCtx, effect: Effect): Entity | undefined {
   return effect.kind === 'revive' ? (entity.actor.hp <= 0 ? entity : undefined) : entity.actor.hp > 0 ? entity : undefined;
 }
 
-/** Carries out one effect. Effects on a missing or dead target do nothing. */
-export function runEffect(ctx: EffectCtx, effect: Effect): void {
+/** Carries out one effect, returning the application result for applyStatus. */
+export function runEffect(ctx: EffectCtx, effect: Effect): boolean | undefined {
   const target = targetOf(ctx, effect);
   if (target?.actor === undefined) return;
   const actor = target.actor;
@@ -88,7 +88,7 @@ export function runEffect(ctx: EffectCtx, effect: Effect): void {
       // The bundle's holder inflicts it on someone else (a venomous bite's `to: 'other'`).
       // `ctx.potency` scales the status duration (e.g. blessed/cursed status consumables at 1.5×/0.5×,
       // or ranked on-hit enchantments like Venomous II).
-      applyStatus(
+      return applyStatus(
         ctx.state,
         target,
         effect.status,
@@ -98,7 +98,6 @@ export function runEffect(ctx: EffectCtx, effect: Effect): void {
         true,
         ctx.state.entities[ctx.self],
       );
-      return;
     default: {
       const handler = EFFECT_HANDLERS.get(effect.kind);
       handler?.run(ctx, target, effect as never);

@@ -34,7 +34,7 @@ The review covered PRs #174, #184, #220 and reproduced this on `m54` at `ddc6f08
 3. **C.** Damage always wakes. For debuffs, check whether any harmful status landed. A fully resisted debuff must not alert a sleeping group on its own. Independent cast noise still follows ETH-258.
 4. **B.** Name the cause in the wake message, for example “Mire Rune wakes the Gloam Rat and its packmates!” Preserve existing visibility rules.
 
-## Implementation spec (awaiting approval)
+## Approved implementation spec
 
 ### Pulse behavior
 
@@ -57,12 +57,9 @@ The review covered PRs #174, #184, #220 and reproduced this on `m54` at `ddc6f08
   the transition from asleep, using the zone's display name, for example
   "Mire Rune wakes the gloam rat and its packmates!" Keep the existing subject
   and name handling. Awake targets can refresh their alerts on later pulses.
-- For a lethal pulse, recommend matching a direct hit and waking surviving
+- For a lethal pulse, match a direct hit and wake surviving
   packmates before removing the victim. A sighted surviving subject gets a
-  zone-named entry, and a lone victim produces no wake entry. The alternative
-  is to keep lethal zone pulses silent and leave surviving packmates asleep.
-  Matching direct hits gives "damage always wakes" the same group behavior
-  across both sources.
+  zone-named entry, and a lone victim produces no wake entry.
 
 ### Affected systems and saves
 
@@ -103,3 +100,4 @@ Existing wake events retain their rendering, including events from before this f
 - 2026-12-12: Ready for Codex in M5.4.1 Wave 1 on `m541`. Nate will review the item spec before implementation.
 - 2026-12-12: Codex claimed M5.4.1 Wave 1 (ETH-261 and ETH-262) on `m541-eth-261` in `.claude/worktrees/m541-eth-261`, targeting `m541`. Nate selected GPT-6.2 Sol for complex items and GPT-6.1 Terra for straightforward items. Sol handles ETH-261. Awaiting spec approval before implementation.
 - 2026-12-12: Reproduced both failures at `e1cbfd0` with seed 11. The immediate Mire Rune pulse applied Chilled and Weakened and woke a sighted rat without emitting `monsterWoke`. After the caster descended, the next pulse set the first-floor alert to (14, 1) and failed `combat.groups`. Drafted the Wave 1 spec for Nate. Approval is pending.
+- 2026-12-12: Nate directed implementation of the presented spec at `6229335`, including the recommendation to wake surviving packmates on lethal pulses.

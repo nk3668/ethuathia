@@ -210,6 +210,14 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
   monsterWoke: {
     category: 'combat',
     text: (e, nameOf) => {
+      if (e.cause === 'zone') {
+        return [
+          mention(FEATURE_GROUND_ZONE.id, e.zoneName),
+          ' wakes ',
+          ...who(e.monster, e.def, nameOf, false, e.names),
+          e.kin > 0 ? ' and its packmates!' : '!',
+        ];
+      }
       const cause =
         e.cause === 'proximity' && e.by !== undefined
           ? ` as ${nameOf(e.by)} passes too close`
