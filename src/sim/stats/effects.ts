@@ -12,6 +12,7 @@
  */
 import { STATUSES } from '../../content';
 import type { Effect, Trigger } from '../../content';
+import { clearPossession } from '../ai/types';
 import type { Emit } from '../events';
 import { DAMAGE_INTERCEPTORS, EFFECT_HANDLERS } from '../registries';
 import type { ActorEntity, Entity, EntityId, RunState } from '../state';
@@ -74,6 +75,7 @@ export function runEffect(ctx: EffectCtx, effect: Effect): boolean | undefined {
       // The dead don't act, so a queued action would be stale (invariant core.actors).
       if (actor.hp <= 0) {
         delete actor.queued;
+        clearPossession(target);
         if (ctx.state.party.includes(target.id)) clampPartyVitals(ctx.state);
       }
       ctx.emit({
