@@ -285,7 +285,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-258](bestiary/ETH-258-combat-noise-wake.md) | Roll sleeper noise checks for missed strikes and abilities | bestiary | M5.4 | P2 | done | M |
 | [ETH-259](bestiary/ETH-259-lethal-spell-wake.md) | Wake sleeping packmates on lethal spell damage | bestiary | M5.4 | P2 | done | S |
 | [ETH-260](combat-items/ETH-260-throw-order-sleepers.md) | Match throw-order hints to awake targets | combat-items | M5.4 | P3 | done | S |
-| [ETH-261](combat-items/ETH-261-ground-zone-alerts.md) | Keep ground-zone alerts on the correct floor and report wakes | combat-items | M5.4.1 | P1 | ready | M |
+| [ETH-261](combat-items/ETH-261-ground-zone-alerts.md) | Keep ground-zone alerts on the correct floor and report wakes | combat-items | M5.4.1 | P1 | in-progress | M |
 | [ETH-262](combat-items/ETH-262-status-kill-credit.md) | Credit kills from damage over time | combat-items | M5.4.1 | P1 | ready | M |
 | [ETH-263](behavior-rules/ETH-263-loadout-talent-edits.md) | Preserve talent edits when saving party loadouts | behavior-rules | M5.4.1 | P2 | ready | M |
 | [ETH-264](ui-shell/ETH-264-possessed-area-preview.md) | Include sleeping monsters in area effects and targeting previews | ui-shell | M5.4.1 | P2 | ready | M |

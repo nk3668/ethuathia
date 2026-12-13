@@ -2,7 +2,7 @@
 id: ETH-261
 title: Keep ground-zone alerts on the correct floor and report wakes
 type: bug
-status: ready
+status: in-progress
 assignee: codex
 priority: P1
 milestone: M5.4.1
@@ -38,3 +38,4 @@ The review covered PRs #174, #184, #220 and reproduced this on `m54` at `ddc6f08
 - 2026-12-12: Filed for individual review with Nate in M5.4.1 on `m541`, proposed Wave 1 (ETH-261 and ETH-262).
 - 2026-12-12: Nate selected A, A, C, B in the individual design review. Implementation has not started.
 - 2026-12-12: Ready for Codex in M5.4.1 Wave 1 on `m541`. Nate will review the item spec before implementation.
+- 2026-12-12: Codex claimed M5.4.1 Wave 1 (ETH-261 and ETH-262) on `m541-eth-261` in `.claude/worktrees/m541-eth-261`, targeting `m541`. Nate selected GPT-6.2 Sol for complex items and GPT-6.1 Terra for straightforward items. Sol handles ETH-261. Awaiting spec approval before implementation.
