@@ -2,7 +2,8 @@
 id: ETH-278
 title: "Attribute Barbed monster trigger.struck kills to the monster"
 type: bug
-status: idea
+status: in-progress
+assignee: codex
 priority: P2
 milestone: M5.4.1
 epic: combat-items
@@ -29,3 +30,4 @@ Source: PR #224 (`ETH-052`, finding `S8-01`).
 ## Log
 - 2026-12-13: Created from post-M3 main merge review (PRs #157–#231 verified against origin/main 1d79bd1 and m541 ce9c58f).
 - 2026-12-13: Aligned to M5.4.1 ahead of M5.5.
+- 2026-12-13: Codex claimed ETH-278 for M5.4.1 Wave 4 (ETH-278 and ETH-276) on m541 at 3d3bd92, branch m541-eth-278 in .claude/worktrees/m541-eth-278. Nate requested parallel work with Gemini's Wave 3 and approved GPT-6.2 Sol for both specs. Awaiting spec approval before implementation.
