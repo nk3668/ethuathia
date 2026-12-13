@@ -2,7 +2,7 @@
 id: ETH-272
 title: "Allow stash-backed Trophies on wipes in checkRunResult"
 type: bug
-status: pending-review
+status: done
 assignee: antigravity
 priority: P1
 milestone: M5.4.1
@@ -20,8 +20,8 @@ Permit positive converted.trophies on a wipe when backed by the Quartermaster's 
 ETH-245 intentionally sells sellable items in the party stash at half price for Trophies on a wipe (`stashSale` in `src/sim/items/sale.ts:55-62`), and `runResult` (`src/sim/run/end.ts:303-310`) puts `stash.trophies` into `RunResult.converted.trophies`. However, `checkRunResult` (`src/meta/runResult.ts:52-56`) still rejects any positive `converted` entry on `outcome === 'wipe'`, causing `applyRunResult` (`src/meta/profile.ts:35-37`) to throw `RangeError` inside `App.tsx:52-58` before banking currency, saving the profile, or showing the Run Summary. See `CLAUDE.md` §3.
 
 ## Acceptance criteria
-- [ ] Update `checkRunResult` (`src/meta/runResult.ts`) so positive `converted.trophies` on a `'wipe'` is valid when backed by `extras['run.stash']` (and bounded to `extras['run.stash'].trophies`), while still rejecting unbacked or non-trophy positive conversions on wipes.
-- [ ] Add an integration test passing `runResult(state)` from a Quartermaster's Cache wipe with sellable stash items into `applyRunResult` without throwing.
+- [x] Update `checkRunResult` (`src/meta/runResult.ts`) so positive `converted.trophies` on a `'wipe'` is valid when backed by `extras['run.stash']` (and bounded to `extras['run.stash'].trophies`), while still rejecting unbacked or non-trophy positive conversions on wipes.
+- [x] Add an integration test passing `runResult(state)` from a Quartermaster's Cache wipe with sellable stash items into `applyRunResult` without throwing.
 
 ## Notes
 Source: PR #231 (`ETH-245`, finding `S9-01`).
@@ -91,3 +91,4 @@ Source: PR #231 (`ETH-245`, finding `S9-01`).
 - 2026-12-13: Nate approved the spec (`926a31c`): Q1=Option A (`converted.trophies <= stash.trophies` upper bound), Q2=Option B (structural `StashSaleRecord` shape check matching `stashSaleOf`). Nate agreed `run.stash` sales should appear in `RunSummary`; noted that this remains tracked separately in `ETH-284` and out of scope for `ETH-272`.
 - 2026-12-13: Implemented `checkRunResult` stash-backed wipe Trophies validation in `src/meta/runResult.ts` and added unit + integration tests in `test/sim/goldConversion.test.ts` and `test/sim/stash.test.ts` (`c66b311`). Verified `tsc -b` and `eslint .` passed, and full Vitest suite (`npx vitest run --maxWorkers=2`) passed 267/267 files / 3,207/3,207 tests (default parallel `npm run check` hit transient 20s timeouts in `soak.test.ts`, `workerHost.test.ts`, and `runSummary.test.tsx` under Windows worker contention; focused runs of all 5 files passed). T0 sim compare skipped (`src/meta/` and `test/` only); 200-seed extended runs on hold. Opened [PR #245](https://github.com/nk3668/ethuathia/pull/245) targeting `m541`, status set to `pending-review`.
 - 2026-12-13: Post-opening self-review of [PR #245](https://github.com/nk3668/ethuathia/pull/245) (`abd00aa` against `m541`): verified the published diff matches the approved spec (Q1=A, Q2=B), both acceptance criteria, and tested changes; checked PR comments and CI status (none posted). No actionable findings.
+- 2026-12-13: Reviewed and authorized for merge into `m541` in [PR #245](https://github.com/nk3668/ethuathia/pull/245). Sequential `npm run check` passed cleanly (267/267 test files, 3,207/3,207 tests); T0 sim compare skipped (`src/meta/` and `test/` only); extended 200-seed runs deferred (on hold). `RunSummary` stash display remains tracked in `ETH-284`. Wave 3 partner: `ETH-273` ([PR #244](https://github.com/nk3668/ethuathia/pull/244)); next planned wave is Wave 4 (`ETH-278` and `ETH-276`).
