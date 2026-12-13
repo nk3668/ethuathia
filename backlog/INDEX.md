@@ -2,7 +2,7 @@
 
 **Next ID: ETH-292**
 
-**Current milestone: M5.4 (Review fixes), planned 2026-12-11.** M5.1 finished 2026-12-10. M5.5 follows M5.4. (IDs ETH-261 through ETH-271 are reserved for M5.4.1 and its follow-ups on `m541`.) M5 (Foes and loot) is done except its capstone, which moved to the end of M5.5. M4's capstone ETH-146 was closed as measure-only on 2026-12-08 (no difficulty numbers changed; the deferred checks moved to ETH-166). M5 gave monsters the ability engine (with finite MP, which should end the M4 stalemates), split dungeons into strata (themed bands of 3-4 floors, each ending in a themed mini-boss), and added monster families, uniques, elites, affixes and artifacts, food buffs and sleeping monsters.
+**Current milestone: M5.4.1 (Merge review follow-ups), Wave 2 in progress.** M5.4 merged into main via [PR #238](https://github.com/nk3668/ethuathia/pull/238). M5.1 finished 2026-12-10. M5.4.1 follows M5.4 and precedes M5.5. (IDs ETH-261 through ETH-271 are reserved for M5.4.1 and its follow-ups on `m541`.) M5 (Foes and loot) is done except its capstone, which moved to the end of M5.5. M4's capstone ETH-146 was closed as measure-only on 2026-12-08 (no difficulty numbers changed; the deferred checks moved to ETH-166). M5 gave monsters the ability engine (with finite MP, which should end the M4 stalemates), split dungeons into strata (themed bands of 3-4 floors, each ending in a themed mini-boss), and added monster families, uniques, elites, affixes and artifacts, food buffs and sleeping monsters.
 
 **Gemini** is at its weekly limit, so the plan uses Claude's lanes only. Small items marked (G) suit Gemini if it frees up.
 
@@ -22,7 +22,17 @@ M5's items are all done. Its balance capstone, ETH-166, moved to the very end of
 
 1. ETH-257 Give stack weight and ETH-258 combat noise wake checks. Done 2026-12-12 (#234 and #233).
 2. ETH-256 oversized queued transfers and ETH-259 lethal spell group wake. Done 2026-12-12 (#235 and #236).
-3. ETH-260 throw-order hints. Done 2026-12-12 (#237). Review integrated regressions and merge the approved milestone PR into main before M5.5.
+3. ETH-260 throw-order hints. Done 2026-12-12 (#237). The shared-stack follow-up merged into m54 in #239. M5.4 merged into main in #238.
+
+**M5.4.1 (Merge review follow-ups)** runs on `m541` (updated 2026-12-13 with the urgent post-M3 review fixes `ETH-272`–`ETH-278` and `ETH-282`). Merge `main` into `m541` at the Wave 2 → Wave 3 context reset so `m541` picks up `#238`'s final `e91a855` commit and `ETH-272`–`ETH-291` (`Next ID: ETH-292`). Follow [the wave workflow](WORKFLOW.md) for Nate's spec approval, independent review, and a context reset after each wave.
+
+1. ETH-261 ground-zone alerts and wake events (done in #240) and ETH-262 damage-over-time kill credit (done in #241).
+2. ETH-263 saved talent edits and ETH-264 possessed area previews (in progress on `m541`).
+3. ETH-272 stash-backed Trophies wipe validation (`P1`, S) and ETH-273 clamp party vitals on aura loss (`P1`, S).
+4. ETH-278 Barbed monster kill attribution (`P2`, S) and ETH-276 Throw Order targeting persistence & cross-floor `At next stairs` Give (`P2`, S).
+5. ETH-282 clear `ai.possessed` on death before `Call Back` revival (`P2`, S) and ETH-275 stash identify secrecy & `equipStash` `chosen` swap matching (`P2`, M).
+6. ETH-265 queued gives after a participant dies (`P2`, S) and ETH-277 sleeper flask wakes & excluding sleepers from awake monster supports (`P2`, M).
+7. ETH-274 Rally on bosses standoff tracking, multi-boss splits & rule priority (`P2`, M) and ETH-270 live & end-of-run damage and healing breakdowns (`P2`, M).
 
 **M5.5 waves (Nate, 2026-12-10)**, two Claude lanes each, each wave on the branch `m55-wave-N` and merged to `main` in one PR. The dungeon is **The Underfold** (7 strata, 21 to 25 floors); the page splits ETH-231 into one item per stratum (ETH-231 dropped) and ETH-230 into a skeleton plus ETH-248.
 1. ETH-230 the Underfold skeleton, and ETH-232 caves. Fill-in: ETH-254 boss and elite marks and the Greek glyph pool.
