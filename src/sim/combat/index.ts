@@ -77,6 +77,7 @@ import { penalizeHarmfulZones, ZONE_CONDITIONS, ZONE_RULE_ACTIONS } from './zone
 import { RALLY_CONDITIONS, RALLY_RULE_ACTIONS } from './rally';
 import { COMBAT_ACTIONS } from './actions';
 import type { CombatRequest } from './actions';
+import type { WakeReason } from './wake';
 import './invariants';
 
 export * from './actions';
@@ -201,9 +202,9 @@ export type CombatEvent =
   | { type: 'monsterSighted'; actor: EntityId; monster: EntityId; def: string; floor: FloorId; pos: Pos; templates?: string[]; names?: EventNames; ood?: true; asleep?: true }
   /**
    * A sleeping monster woke (ETH-097): `monster` (def `def`), because of `cause` (`by` is the party member whose step or blow did it, when known).
-   * `kin` packmates of its group woke with it. When the one struck died in its sleep, `monster` is the first packmate woken and the cause is 'ally'.
+   * `kin` packmates of its group woke with it. When the one struck died in its sleep, `monster` is the first packmate woken. Zone wakes name the zone. Other indirect wakes have cause 'ally'.
    */
-  | { type: 'monsterWoke'; monster: EntityId; def: string; cause: 'noise' | 'proximity' | 'damage' | 'ally'; kin: number; by?: EntityId; floor: FloorId; pos: Pos; names?: EventNames }
+  | ({ type: 'monsterWoke'; monster: EntityId; def: string; kin: number; by?: EntityId; floor: FloorId; pos: Pos; names?: EventNames } & WakeReason)
   /**
    * The party's rally on a boss or an elite (ETH-238, `rally.ts`), one event per phase: it began (`gather`, with `other`
    * the first member still out of place), the party is gathered and `engaged` the foe, gave up after `turns` turns

@@ -2,7 +2,7 @@
 
 **Next ID: ETH-272**
 
-**Current milestone: M5.4.1 (Merge review follow-ups), in preparation.** M5.4 awaits independent approval and merge of [PR #238](https://github.com/nk3668/ethuathia/pull/238). M5.1 finished 2026-12-10. M5.4.1 follows M5.4 and precedes M5.5. M5 (Foes and loot) is done except its capstone, which moved to the end of M5.5. M4's capstone ETH-146 was closed as measure-only on 2026-12-08 (no difficulty numbers changed; the deferred checks moved to ETH-166). M5 gave monsters the ability engine (with finite MP, which should end the M4 stalemates), split dungeons into strata (themed bands of 3-4 floors, each ending in a themed mini-boss), and added monster families, uniques, elites, affixes and artifacts, food buffs and sleeping monsters.
+**Current milestone: M5.4.1 (Merge review follow-ups), Wave 1 in progress.** M5.4 merged into main via [PR #238](https://github.com/nk3668/ethuathia/pull/238). M5.1 finished 2026-12-10. M5.4.1 follows M5.4 and precedes M5.5. M5 (Foes and loot) is done except its capstone, which moved to the end of M5.5. M4's capstone ETH-146 was closed as measure-only on 2026-12-08 (no difficulty numbers changed; the deferred checks moved to ETH-166). M5 gave monsters the ability engine (with finite MP, which should end the M4 stalemates), split dungeons into strata (themed bands of 3-4 floors, each ending in a themed mini-boss), and added monster families, uniques, elites, affixes and artifacts, food buffs and sleeping monsters.
 
 **Gemini** is at its weekly limit, so the plan uses Claude's lanes only. Small items marked (G) suit Gemini if it frees up.
 
@@ -22,11 +22,11 @@ M5's items are all done. Its balance capstone, ETH-166, moved to the very end of
 
 1. ETH-257 Give stack weight and ETH-258 combat noise wake checks. Done 2026-12-12 (#234 and #233).
 2. ETH-256 oversized queued transfers and ETH-259 lethal spell group wake. Done 2026-12-12 (#235 and #236).
-3. ETH-260 throw-order hints. Done 2026-12-12 (#237). The shared-stack follow-up merged into m54 in #239. Merge the approved M5.4 milestone PR into main before M5.4.1 integration.
+3. ETH-260 throw-order hints. Done 2026-12-12 (#237). The shared-stack follow-up merged into m54 in #239. M5.4 merged into main in #238.
 
-**M5.4.1 (Merge review follow-ups)** was planned on 2026-12-12 on `m541` from `m54` at `ddc6f08`. Nate reviewed all six items individually. The first five cover six findings. ETH-270 adds live and end-of-run statistics. Codex works on both Wave 1 items in parallel and follows the listed order in later waves, with separate branches, worktrees and PRs targeting `m541`. Follow the [wave workflow](WORKFLOW.md) for Nate's spec approval, independent review by Claude or Gemini, and a context reset after each wave. Wait for #238 to merge before integrating item PRs.
+**M5.4.1 (Merge review follow-ups)** was planned on 2026-12-12 on `m541` from `m54` at `ddc6f08`. Nate reviewed all six items individually. The first five cover six findings. ETH-270 adds live and end-of-run statistics. Codex works on both Wave 1 items in parallel and follows the listed order in later waves, with separate branches, worktrees and PRs targeting `m541`. Follow the [wave workflow](WORKFLOW.md) for Nate's spec approval, independent review by Claude or Gemini, and a context reset after each wave.
 
-1. ETH-261 ground-zone alerts and wake events and ETH-262 damage-over-time kill credit.
+1. ETH-261 ground-zone alerts and wake events (done in #240) and ETH-262 damage-over-time kill credit.
 2. ETH-263 saved talent edits, then ETH-264 possessed area previews.
 3. ETH-265 queued gives after a participant dies, then ETH-270 live and end-of-run damage and healing breakdowns after ETH-262.
 
@@ -285,7 +285,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-258](bestiary/ETH-258-combat-noise-wake.md) | Roll sleeper noise checks for missed strikes and abilities | bestiary | M5.4 | P2 | done | M |
 | [ETH-259](bestiary/ETH-259-lethal-spell-wake.md) | Wake sleeping packmates on lethal spell damage | bestiary | M5.4 | P2 | done | S |
 | [ETH-260](combat-items/ETH-260-throw-order-sleepers.md) | Match throw-order hints to awake targets | combat-items | M5.4 | P3 | done | S |
-| [ETH-261](combat-items/ETH-261-ground-zone-alerts.md) | Keep ground-zone alerts on the correct floor and report wakes | combat-items | M5.4.1 | P1 | ready | M |
+| [ETH-261](combat-items/ETH-261-ground-zone-alerts.md) | Keep ground-zone alerts on the correct floor and report wakes | combat-items | M5.4.1 | P1 | done | M |
 | [ETH-262](combat-items/ETH-262-status-kill-credit.md) | Credit kills from damage over time | combat-items | M5.4.1 | P1 | in-progress | M |
 | [ETH-263](behavior-rules/ETH-263-loadout-talent-edits.md) | Preserve talent edits when saving party loadouts | behavior-rules | M5.4.1 | P2 | ready | M |
 | [ETH-264](ui-shell/ETH-264-possessed-area-preview.md) | Include sleeping monsters in area effects and targeting previews | ui-shell | M5.4.1 | P2 | ready | M |

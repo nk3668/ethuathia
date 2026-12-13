@@ -19,6 +19,7 @@ export function sleepRule(): Rule {
 
 /** What woke a monster. */
 export type WakeCause = 'noise' | 'proximity' | 'damage' | 'ally';
+export type WakeReason = { cause: WakeCause; zoneName?: never } | { cause: 'zone'; zoneName: string };
 
 /** True for a monster that is asleep. */
 export function isAsleep(entity: Entity): boolean {
@@ -32,10 +33,10 @@ function dropSleepRule(entity: Entity): void {
 /**
  * Wakes `monster` and every sleeper of its group on the floor (the alert that follows is the
  * caller's). Emits one `monsterWoke` for the whole group when `emit` is given and someone is alive
- * to tell of it and the party has seen it: the monster itself, or when it died in its sleep the first packmate woken, "by
- * ally". Returns how many woke.
+ * to tell of it and the party has seen it. If the monster died in its sleep, the first living
+ * packmate is the subject. Zone wakes retain their zone as the cause. Returns how many woke.
  */
-export function wakeUp(state: RunState, monster: Entity, cause: WakeCause, emit?: Emit, by?: Entity): number {
+export function wakeUp(state: RunState, monster: Entity, cause: WakeCause | { zoneName: string }, emit?: Emit, by?: Entity): number {
   if (!isAsleep(monster)) return 0;
   const woken: Entity[] = [monster];
   const groupId = monster.monster?.groupId;
@@ -53,11 +54,14 @@ export function wakeUp(state: RunState, monster: Entity, cause: WakeCause, emit?
   const subject = woken.find((e) => e.actor !== undefined && e.actor.hp > 0);
   // Only a monster the party has seen is told of: a wake out of sight must not reveal what is there.
   if (emit !== undefined && subject !== undefined && subject.monster?.sighted === true) {
+    const reason: WakeReason = typeof cause === 'string'
+      ? { cause: subject === monster ? cause : 'ally' }
+      : { cause: 'zone', zoneName: cause.zoneName };
     emit({
       type: 'monsterWoke',
       monster: subject.id,
       def: subject.def,
-      cause: subject === monster ? cause : 'ally',
+      ...reason,
       kin: woken.filter((e) => e !== subject && e.actor !== undefined && e.actor.hp > 0).length,
       floor: subject.floor,
       pos: { x: subject.pos.x, y: subject.pos.y },

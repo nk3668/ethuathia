@@ -15,7 +15,7 @@ import { blockerAt, featureAt, getEntity, getFloor, mayShareTile } from '../enti
 import { buildFleeMap, buildGoalMap, floorPathGrid, OPEN_DOOR_COST, pathAlong, UNREACHABLE } from '../goalMap';
 import type { PathGrid } from '../goalMap';
 import { cachedFovSet, sightRadius } from '../perception';
-import type { ActorEntity, Entity, RunState } from '../state';
+import type { ActorEntity, Entity, Faction, RunState } from '../state';
 import { statValue } from '../stats/getStat';
 import { escapeStep } from './escape';
 import { BASELINE_FLEE_PERCENT, FLEE_CALM_TURNS, FLEE_RELEASE_PERCENT } from './fleeConfig';
@@ -29,8 +29,12 @@ import { DIRS_8 } from '../../core';
 export function isHostile(a: Entity, b: Entity): boolean {
   const fa = a.actor?.faction;
   const fb = b.actor?.faction;
-  if (fa === undefined || fb === undefined || fa === 'neutral' || fb === 'neutral') return false;
-  return fa !== fb;
+  return fa !== undefined && fb !== undefined && hostileFactions(fa, fb);
+}
+
+/** Whether two factions oppose each other independently of any actor's presence. */
+export function hostileFactions(a: Faction, b: Faction): boolean {
+  return a !== 'neutral' && b !== 'neutral' && a !== b;
 }
 
 /** Tiles between two positions, diagonals counting as one. */
