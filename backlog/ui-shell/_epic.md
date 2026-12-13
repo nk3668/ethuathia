@@ -2,7 +2,7 @@
 epic: ui-shell
 title: UI shell and kit
 status: active
-milestones: [M0, M1, M2, M4, M6, later]
+milestones: [M0, M1, M2, M4, M5.4.1, M6, later]
 ---
 
 ## Goal

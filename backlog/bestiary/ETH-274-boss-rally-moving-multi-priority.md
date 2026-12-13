@@ -4,7 +4,7 @@ title: "Fix Rally on bosses standoff tracking, multi-boss splits, and rule prior
 type: bug
 status: idea
 priority: P2
-milestone: later
+milestone: M5.4.1
 epic: bestiary
 size: M
 depends_on: [ETH-238]
@@ -29,3 +29,4 @@ Source: PR #224 (`ETH-238`, findings `S8-03`, `S8-04`, `S8-05`).
 
 ## Log
 - 2026-12-13: Created from post-M3 main merge review (PRs #157–#231 verified against origin/main 1d79bd1 and m541 ce9c58f).
+- 2026-12-13: Aligned to M5.4.1 ahead of M5.5.

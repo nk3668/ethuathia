@@ -4,7 +4,7 @@ title: "Fix stash upgrade identify checks and equipStash chosen swap matching"
 type: bug
 status: idea
 priority: P2
-milestone: later
+milestone: M5.4.1
 epic: town-meta
 size: M
 depends_on: [ETH-245]
@@ -29,3 +29,4 @@ Source: PR #231 (`ETH-245`, findings `S9-03`, `S9-05`).
 
 ## Log
 - 2026-12-13: Created from post-M3 main merge review (PRs #157–#231 verified against origin/main 1d79bd1 and m541 ce9c58f).
+- 2026-12-13: Aligned to M5.4.1 ahead of M5.5.

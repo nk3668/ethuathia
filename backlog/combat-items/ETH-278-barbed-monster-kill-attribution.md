@@ -4,7 +4,7 @@ title: "Attribute Barbed monster trigger.struck kills to the monster"
 type: bug
 status: idea
 priority: P2
-milestone: later
+milestone: M5.4.1
 epic: combat-items
 size: S
 depends_on: [ETH-052]
@@ -28,3 +28,4 @@ Source: PR #224 (`ETH-052`, finding `S8-01`).
 
 ## Log
 - 2026-12-13: Created from post-M3 main merge review (PRs #157–#231 verified against origin/main 1d79bd1 and m541 ce9c58f).
+- 2026-12-13: Aligned to M5.4.1 ahead of M5.5.

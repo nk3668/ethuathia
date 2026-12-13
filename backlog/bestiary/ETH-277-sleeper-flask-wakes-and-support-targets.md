@@ -4,7 +4,7 @@ title: "Fix sleeper wake/noise on thrown flasks and exclude sleepers from awake 
 type: bug
 status: idea
 priority: P2
-milestone: later
+milestone: M5.4.1
 epic: bestiary
 size: M
 depends_on: [ETH-042, ETH-097, ETH-237]
@@ -29,3 +29,4 @@ Source: PR #204 (`ETH-042`), PR #214 (`ETH-237`), and PR #220 (`ETH-097`), findi
 
 ## Log
 - 2026-12-13: Created from post-M3 main merge review (PRs #157–#231 verified against origin/main 1d79bd1 and m541 ce9c58f).
+- 2026-12-13: Aligned to M5.4.1 ahead of M5.5.

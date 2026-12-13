@@ -4,7 +4,7 @@ title: "Allow stash-backed Trophies on wipes in checkRunResult"
 type: bug
 status: idea
 priority: P1
-milestone: later
+milestone: M5.4.1
 epic: town-meta
 size: S
 depends_on: [ETH-245]
@@ -29,3 +29,4 @@ Source: PR #231 (`ETH-245`, finding `S9-01`).
 
 ## Log
 - 2026-12-13: Created from post-M3 main merge review (PRs #157–#231 verified against origin/main 1d79bd1 and m541 ce9c58f).
+- 2026-12-13: Aligned to M5.4.1 ahead of M5.5.

@@ -4,7 +4,7 @@ title: "Keep non-possessed Throw Order targeting open and fix cross-floor At nex
 type: bug
 status: idea
 priority: P2
-milestone: later
+milestone: M5.4.1
 epic: ui-shell
 size: S
 depends_on: [ETH-206, ETH-216, ETH-246]
@@ -29,3 +29,4 @@ Source: PR #188 (`ETH-206`) and PR #231 (`ETH-216`, `ETH-246`), findings `S4-01`
 
 ## Log
 - 2026-12-13: Created from post-M3 main merge review (PRs #157–#231 verified against origin/main 1d79bd1 and m541 ce9c58f).
+- 2026-12-13: Aligned to M5.4.1 ahead of M5.5.

@@ -2,7 +2,7 @@
 epic: characters
 title: Characters: attributes, classes and races
 status: active
-milestones: [M1, M2, M4, M7, later]
+milestones: [M1, M2, M4, M5.4.1, M7, later]
 ---
 
 ## Goal

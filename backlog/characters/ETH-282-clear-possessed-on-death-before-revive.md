@@ -4,7 +4,7 @@ title: "Clear ai.possessed on adventurer death so Call Back revival does not sta
 type: bug
 status: idea
 priority: P2
-milestone: later
+milestone: M5.4.1
 epic: characters
 size: S
 depends_on: [ETH-066, ETH-173]
@@ -28,3 +28,4 @@ Source: PR #187 (`ETH-173`, finding `S4-02`).
 
 ## Log
 - 2026-12-13: Created from post-M3 main merge review (PRs #157–#231 verified against origin/main 1d79bd1 and m541 ce9c58f).
+- 2026-12-13: Aligned to M5.4.1 ahead of M5.5.
