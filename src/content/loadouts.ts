@@ -56,20 +56,20 @@ export const LOADOUT_HELP = {
   build: {
     name: 'Adventurer builds',
     about:
-      'Stores one adventurer’s role, range, focus and habits — with room reserved for class talent trees in M4. ' +
-      'Party loadouts can link to a saved build or keep their own embedded copy.',
+      'Stores one adventurer’s role, range, focus, habits and talent choices once Training Grounds is owned. ' +
+      'Update Build in Prepare replaces a named build after confirmation. Party loadouts can link to it or keep their own copy.',
   },
   linked: {
     name: 'Linked build',
     about:
-      'This slot currently matches a saved adventurer build. Saving a party loadout links to it by reference; ' +
-      'changing a pick manually unlinks the slot. Deleting a linked build leaves an embedded copy inside any ' +
+      'This slot is linked to a saved adventurer build. Saving a party loadout keeps the link. ' +
+      'Editing tactics or talents makes the slot custom. Deleting a linked build leaves an embedded copy inside any ' +
       'party loadout that used it.',
   },
   codex:
     'Starter loadouts use only tactics unlocked from run 1 so any fresh company can apply them. You can also save, ' +
     'rename and delete your own party loadouts and per-adventurer builds (which link cleanly to party loadouts or ' +
-    'stay embedded, with room for talent builds in a later update). Locked or over-limit options are skipped on apply ' +
+    'stay embedded, with talent choices once Training Grounds is owned). Locked or over-limit options are skipped on apply ' +
     'and named clearly.',
 } as const satisfies Record<string, string | { readonly name: string; readonly about: string }>;
 

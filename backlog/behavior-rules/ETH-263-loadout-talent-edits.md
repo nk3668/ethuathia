@@ -37,7 +37,7 @@ The review covered PRs #151, #165, #173 and reproduced this on `m54` at `ddc6f08
 
 Proposed interaction for Q1 and Q4 together. From a custom slot, let the player explicitly choose the named build to update without applying it first. Never infer an overwrite target from the first entry in the dropdown.
 
-## Draft implementation spec
+## Approved implementation spec
 
 ### Prepare and saved loadouts
 
@@ -56,7 +56,8 @@ Proposed interaction for Q1 and Q4 together. From a custom slot, let the player 
 - On Prepare, applying a newly saved zero-point snapshot clears talents for an
   exact class match with Training Grounds owned. Evaluate talent-gated tactics
   against the empty build after clearing. A missing talent payload leaves the
-  slot's existing talents in place. Preserve the current behavior for nonempty
+  slot's existing talents in place. A zero-rank capture before Training Grounds
+  opens leaves talent data absent. Preserve the current behavior for nonempty
   ranks, including class, budget, prerequisite and unlock checks and skipped
   option notices. The active-run Tactics panel stays tactics-only on apply.
 
@@ -135,3 +136,5 @@ simulation state versions stay at their current values.
 - 2026-12-12: Ready for Codex in M5.4.1 Wave 2 on `m541`. Nate will review the item spec before implementation.
 - 2026-12-13: Codex claimed ETH-263 first in M5.4.1 Wave 2 (ETH-263 then ETH-264) on `m541-eth-263` in `.claude/worktrees/m541-eth-263`, targeting `m541` at `abbdc2f`. GPT-6.2 Sol is drafting the spec for Nate’s approval. ETH-264 remains ready.
 - 2026-12-13: Drafted the implementation spec for Nate's approval. The talent editor bypasses the Tactics panel's local link state, and the v1 loadouts slice uses empty maps for records that leave talents alone.
+- 2026-12-13: Nate approved the spec at `10206be`, including explicit zero-point snapshots, the Update Build target and confirmation, and unlinking current slots that reference a changed build.
+- 2026-12-13: Implemented Prepare link tracking, the v2 loadouts slice and Update Build. Passed typecheck, lint and 66 focused tests across five meta, UI and harness files. Browser, full-suite and T0 verification are pending.

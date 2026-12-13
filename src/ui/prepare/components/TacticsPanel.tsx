@@ -4,7 +4,6 @@
  * "Reset to class defaults". The pickers are the ones the Tactics tab uses in a run; here a
  * change is stored with the choices instead of being sent to the sim.
  */
-import { useState } from 'react';
 import { DEFAULT_FORMATION, DEFAULT_STANCE, NEUTRAL_PICKS } from '../../../content';
 import type { AdventurerPicks, TacticWielder } from '../../../content';
 import {
@@ -16,6 +15,7 @@ import {
   isTacticAvailable,
   MAX_PARTY_SIZE,
   mergeAppliedSlotPicks,
+  ownsTalentTrees,
   partySize,
   playablePicks,
   RANDOM_PICK,
@@ -44,15 +44,13 @@ function withPartyPicks(party: PartyChoice, patch: { stance?: string; formation?
   };
 }
 
-export function TacticsPanel({ profile, choices, update }: PreparePanelProps) {
+export function TacticsPanel({ profile, choices, update, linkedBuilds, setLinkedBuilds, unlinkBuildSlot }: PreparePanelProps) {
   const party = choices.party;
   const size = partySize(profile);
   const slotCount = Math.min(size, MAX_PARTY_SIZE);
   const slots = habitSlotsOf(profile);
   const classes = availableClasses(profile);
-  const [linkedBuilds, setLinkedBuilds] = useState<
-    ReadonlyMap<number, { readonly buildId: AdventurerBuildId; readonly classId: string }>
-  >(() => new Map());
+  const saveTalents = ownsTalentTrees(profile);
   const isLocked = (id: string) => !isTacticAvailable(profile, id);
 
   const slotClasses = Array.from({ length: slotCount }, (_, i) => {
@@ -66,12 +64,9 @@ export function TacticsPanel({ profile, choices, update }: PreparePanelProps) {
     return Object.hasOwn(profile.loadouts.builds, entry.buildId) ? entry.buildId : undefined;
   };
 
-  const unlinkSlot = (i: number) => {
+  const unlinkBuild = (id: AdventurerBuildId) => {
     setLinkedBuilds((prev) => {
-      if (!prev.has(i)) return prev;
-      const next = new Map(prev);
-      next.delete(i);
-      return next;
+      return new Map([...prev].filter(([, link]) => link.buildId !== id));
     });
   };
 
@@ -88,7 +83,7 @@ export function TacticsPanel({ profile, choices, update }: PreparePanelProps) {
   };
   const resetAll = () => {
     update('party', { ...party, slots: party.slots.map(withoutTactics) });
-    setLinkedBuilds(new Map());
+    setLinkedBuilds((prev) => new Map([...prev].filter(([slot]) => party.slots[slot]?.tactics === undefined)));
   };
   const anyOwn = party.slots.some((p) => p.tactics !== undefined);
 
@@ -164,8 +159,8 @@ export function TacticsPanel({ profile, choices, update }: PreparePanelProps) {
                 range: current.range,
                 focus: current.focus,
                 habits: [...current.habits],
-                talents: cls === undefined ? {} : effectiveSlotTalents(profile, cls.id, pick.talents),
                 ...(cls === undefined ? {} : { classId: cls.id }),
+                ...(cls === undefined || !saveTalents ? {} : { talents: effectiveSlotTalents(profile, cls.id, pick.talents) }),
               },
             };
           }),
@@ -194,9 +189,11 @@ export function TacticsPanel({ profile, choices, update }: PreparePanelProps) {
             ) : (
               <>
                 <BuildBar
+                  key={cls.id}
                   profile={profile}
                   slotLabel={`Slot ${i + 1}`}
                   linkedBuildId={linkedBuildFor(i, cls.id)}
+                  updateBuild={{ classId: cls.id, onChanged: unlinkBuild }}
                   onApply={(build) => {
                     const applied = applyAdventurerBuild(profile, build, { habitSlots: slots, classId: cls.id, talents: effectiveSlotTalents(profile, cls.id, pick.talents) });
                     setSlot(i, {
@@ -209,19 +206,11 @@ export function TacticsPanel({ profile, choices, update }: PreparePanelProps) {
                   }}
                   captureCurrent={() => ({
                     ...slotPicks(profile, cls.id, pick),
-                    talents: effectiveSlotTalents(profile, cls.id, pick.talents),
+                    ...(saveTalents ? { talents: effectiveSlotTalents(profile, cls.id, pick.talents) } : {}),
                     classId: cls.id,
                   })}
                   onSaved={(rec) => setLinkedBuilds((prev) => new Map(prev).set(i, { buildId: rec.id, classId: cls.id }))}
-                  onDeleted={(id) =>
-                    setLinkedBuilds((prev) => {
-                      const next = new Map(prev);
-                      for (const [key, val] of next) {
-                        if (val.buildId === id) next.delete(key);
-                      }
-                      return next;
-                    })
-                  }
+                  onDeleted={unlinkBuild}
                 />
                 <PicksEditor
                   name={`prepare-slot-${i}`}
@@ -232,7 +221,7 @@ export function TacticsPanel({ profile, choices, update }: PreparePanelProps) {
                   hits={NO_HITS}
                   onChange={(patch) => {
                     setSlot(i, { ...pick, tactics: { ...pick.tactics, ...patch } });
-                    unlinkSlot(i);
+                    unlinkBuildSlot(i);
                   }}
                 />
               </>

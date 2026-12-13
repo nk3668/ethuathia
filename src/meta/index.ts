@@ -231,6 +231,7 @@ export {
   savePartyLoadout,
   savedAdventurerBuilds,
   savedPartyLoadouts,
+  updateAdventurerBuild,
 } from './loadouts';
 export type {
   AppliedBuild,
