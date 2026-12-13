@@ -7,23 +7,17 @@
  * 2. The AI's deposits: an adventurer still overloaded (no ally had room for the surplus) puts what the drop rule would drop in the stash.
  * 3. The AI's withdrawals: a piece that is a clear upgrade for an adventurer (`bestUpgrade`, known information only), at most one each.
  *
- * Nothing here draws a random number, except that a queued deposit of part of a mixed stack comes off by the seeded loot draw.
+ * Nothing here draws a random number, except that a queued transfer of part of a mixed stack comes off by the seeded loot draw.
  */
 import type { QueuedStashOrder } from '../ai/types';
-import { HANDOVER_SWAP_CAP, handoverCap, isHandable } from './handover';
+import { isHandable, moveQueuedCopies, orderIndex, oversizedStairsOrder, packStairsOrders, stashWithdrawalCap } from './handover';
 import { bestUpgrade } from './equipment';
 import { itemDef } from './instance';
 import type { ItemInstance } from './instance';
-import { instanceFingerprint, inventoryOf, isOverloaded, carryLimit, carryWeight, lowestValueIndex } from './inventory';
+import { inventoryOf, isOverloaded, carryLimit, carryWeight, lowestValueIndex } from './inventory';
 import { depositItem, depositReason, livingMembers, packHasRoom, stashItems, stashShare, withdrawItem, withdrawReason, withPack } from './stash';
 import type { Emit } from '../events';
 import type { ActorEntity, EntityId, RunState } from '../state';
-
-/** The index of the entry of `list` that is exactly `order`'s item (at its old index, else wherever it sits now), or -1. */
-export function orderIndex(list: readonly ItemInstance[], order: Pick<QueuedStashOrder, 'fingerprint' | 'index'>): number {
-  const at = (i: number) => list[i] !== undefined && instanceFingerprint(list[i] as ItemInstance) === order.fingerprint;
-  return at(order.index) ? order.index : list.findIndex((_, i) => at(i));
-}
 
 /**
  * Runs the stash's stairs pass. `taken` is how many items each adventurer already took in this stairs' swap (the return value
@@ -33,11 +27,12 @@ export function runStashPass(state: RunState, floor: string, emit: Emit, taken: 
   if (stashShare(state) === null) return;
   const members = livingMembers(state);
   if (members.length === 0 || members.some((m) => m.floor !== floor)) return;
-  const cap = handoverCap(state) ?? HANDOVER_SWAP_CAP;
+  const cap = stashWithdrawalCap(state);
   const left = (m: ActorEntity): number => cap - (taken.get(m.id) ?? 0);
   const count = (m: ActorEntity, n: number): void => void taken.set(m.id, (taken.get(m.id) ?? 0) + n);
 
-  // 1. The player's queued orders.
+  // 1. The player's queued orders. Withdrawals from one stack can span several members.
+  const withdrawals = () => members.flatMap((member) => (member.ai?.stashOrders ?? []).filter((order) => order.kind === 'withdraw'));
   for (const m of members) {
     const queue = m.ai?.stashOrders;
     if (m.ai === undefined || queue === undefined || queue.length === 0) continue;
@@ -56,9 +51,25 @@ export function runStashPass(state: RunState, floor: string, emit: Emit, taken: 
           keep.push(order);
           continue;
         }
-        depositItem(state, m, index, order.qty, emit, { how: 'swap', by: 'order' });
+        moveQueuedCopies({
+          source: inventoryOf(m),
+          index,
+          qty: order.qty,
+          sourceOrders: packStairsOrders(m),
+          dest: stashItems(state),
+          destOrders: withdrawals(),
+          current: order,
+          move: () => {
+            depositItem(state, m, index, order.qty, emit, { how: 'swap', by: 'order' });
+          },
+        });
       } else {
-        const index = orderIndex(stashItems(state), order);
+        if (order.qty > cap) {
+          drop(oversizedStairsOrder(order.qty, cap));
+          continue;
+        }
+        const stash = stashItems(state);
+        const index = orderIndex(stash, order);
         if (index < 0) {
           drop('the item is no longer in the stash');
           continue;
@@ -74,7 +85,18 @@ export function runStashPass(state: RunState, floor: string, emit: Emit, taken: 
           keep.push(order);
           continue;
         }
-        withdrawItem(state, m, index, order.qty, emit, { how: 'swap', by: 'order' });
+        moveQueuedCopies({
+          source: stash,
+          index,
+          qty: order.qty,
+          sourceOrders: withdrawals(),
+          dest: inventoryOf(m),
+          destOrders: packStairsOrders(m),
+          current: order,
+          move: () => {
+            withdrawItem(state, m, index, order.qty, emit, { how: 'swap', by: 'order' });
+          },
+        });
         count(m, order.qty);
       }
     }
@@ -93,7 +115,17 @@ export function runStashPass(state: RunState, floor: string, emit: Emit, taken: 
       const excess = carryWeight(state, m) - carryLimit(state, m);
       const qty = Math.max(1, Math.min(entry.qty, Math.ceil(excess / Math.max(1, itemDef(entry).weight))));
       if ((entry.mix !== undefined && qty < entry.qty) || depositReason(state, m, index, qty, false) !== null) break;
-      depositItem(state, m, index, qty, emit, { how: 'swap', by: 'ai', why: `instead of dropping ${qty === 1 ? 'it' : 'them'} (carrying ${carryWeight(state, m)} of ${carryLimit(state, m)})` });
+      moveQueuedCopies({
+        source: inventoryOf(m),
+        index,
+        qty,
+        sourceOrders: packStairsOrders(m),
+        dest: stashItems(state),
+        destOrders: withdrawals(),
+        move: () => {
+          depositItem(state, m, index, qty, emit, { how: 'swap', by: 'ai', why: `instead of dropping ${qty === 1 ? 'it' : 'them'} (carrying ${carryWeight(state, m)} of ${carryLimit(state, m)})` });
+        },
+      });
     }
   }
 
@@ -102,7 +134,17 @@ export function runStashPass(state: RunState, floor: string, emit: Emit, taken: 
     if (m.ai?.possessed === true || left(m) < 1 || stashItems(state).length === 0) continue;
     const up = bestUpgrade(state, withPack(m, [...stashItems(state)]), { swaps: true });
     if (up === null || !packHasRoom(state, m, up.item, 1) || withdrawReason(state, m, up.index, 1) !== null) continue;
-    withdrawItem(state, m, up.index, 1, emit, { how: 'swap', by: 'ai', why: up.training === undefined ? 'a clear upgrade' : `clear upgrade: ${up.training}` });
+    moveQueuedCopies({
+      source: stashItems(state),
+      index: up.index,
+      qty: 1,
+      sourceOrders: withdrawals(),
+      dest: inventoryOf(m),
+      destOrders: packStairsOrders(m),
+      move: () => {
+        withdrawItem(state, m, up.index, 1, emit, { how: 'swap', by: 'ai', why: up.training === undefined ? 'a clear upgrade' : `clear upgrade: ${up.training}` });
+      },
+    });
     count(m, 1);
   }
 }

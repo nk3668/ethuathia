@@ -52,6 +52,39 @@ afterEach(() => {
 });
 
 describe('throw orders in the pack (ETH-246)', () => {
+  it('updates the hold hint when the visible sleeper wakes', () => {
+    const { state, rat, restore } = scene(true);
+    try {
+      (rat?.monster as NonNullable<ActorEntity['monster']>).asleep = true;
+      act(() => useSimStore.getState().receiveSnapshot(snapshot(state)));
+      fireEvent.focus(screen.getByRole('button', { name: 'Throw at nearest' }));
+      expect(screen.getAllByText(/Holds until an enemy is in sight/).length).toBeGreaterThan(0);
+      delete (rat?.monster as NonNullable<ActorEntity['monster']>).asleep;
+      act(() => useSimStore.getState().receiveSnapshot(snapshot(state)));
+      expect(screen.queryByText(/Holds until an enemy is in sight/)).toBeNull();
+    } finally {
+      restore();
+    }
+  });
+
+  it.each([false, true])('allows picking a sleeper for a throw (possessed: %s)', (possessed) => {
+    const { state, kael, rat, sent, restore } = scene(true);
+    try {
+      (rat?.monster as NonNullable<ActorEntity['monster']>).asleep = true;
+      if (possessed) (kael.ai as NonNullable<ActorEntity['ai']>).possessed = true;
+      act(() => useSimStore.getState().receiveSnapshot(snapshot(state)));
+      fireEvent.click(screen.getByRole('button', { name: 'Throw' }));
+      act(() => confirmTargeting({ x: 4, y: 1 }));
+      if (possessed) {
+        expect(sent).toEqual([{ type: 'playerAction', actor: kael.id, action: { id: 'throw', index: 0, target: rat?.id } }]);
+      } else {
+        expect(sent).toEqual([{ type: 'orderGear', actor: kael.id, order: 'throw', index: 0, target: rat?.id }]);
+      }
+    } finally {
+      restore();
+    }
+  });
+
   it('"Throw at nearest" sends the order with no target, even with no enemy in sight, and says it holds', () => {
     const { kael, sent, restore } = scene(false);
     try {

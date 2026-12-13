@@ -3,6 +3,9 @@
 Every planned piece of work is a markdown file in this folder. The game design itself
 lives in [`../CLAUDE.md`](../CLAUDE.md). This backlog breaks that design into work items.
 
+See the [shared wave workflow](WORKFLOW.md) for planning, spec approval, PR review
+and context resets across Codex, Claude Code and Antigravity.
+
 ## Layout
 
 ```
@@ -38,11 +41,11 @@ backlog/
 | `type` | `feature` · `bug` · `chore` (tooling or refactoring) · `spike` (research or prototype) · `content` (data such as monsters and items) |
 | `status` | `idea` · `ready` · `in-progress` · `blocked` · `pending-review` · `done` · `dropped` |
 | `priority` | `P0` now · `P1` this milestone · `P2` soon · `P3` someday |
-| `milestone` | `M0`, `M1`, `M1.5`, `M1.6`, `M2`, `M2.1`, `M2.2`, `M3`–`M8`, `M5.1`, `M5.5` (one theme each; M2.1 and M2.2 are the town-tree and minimal-Omen stages of M2, M5.1 is miscellaneous changes and M5.5 the second dungeon; see the roadmap in `CLAUDE.md` §10) · `later` |
+| `milestone` | `M0`, `M1`, `M1.5`, `M1.6`, `M2`, `M2.1`, `M2.2`, `M3`–`M8`, `M5.1`, `M5.4`, `M5.5` (one theme each; M2.1 and M2.2 are the town-tree and minimal-Omen stages of M2, M5.1 is miscellaneous changes, M5.4 review fixes and M5.5 the second dungeon; see the roadmap in `CLAUDE.md` §10) · `later` |
 | `epic` | name of the epic's folder, or `none` |
 | `size` | `S` under half a day · `M` 1–2 days · `L` too big: split it |
 | `depends_on` | list of IDs, e.g. `[ETH-003, ETH-004]` |
-| `assignee` | optional. `antigravity` marks an item Antigravity may pick up on its own; leave it out for the Claude orchestrator's queue |
+| `assignee` | Optional. Leave out for Claude's queue. Keep `antigravity` for Antigravity pickup. Reserve `codex` for Codex pickup. |
 
 **Status meanings:**
 - `idea`: captured but not thought through yet.
@@ -50,6 +53,8 @@ backlog/
 - `blocked`: the Log must say what it is waiting on.
 - `pending-review`: an Antigravity item whose PR is open and waiting for Claude's review. The
   reviewer sets it to `done` and ticks the epic when merging (Claude agents set `done` themselves).
+
+Codex also uses `pending-review` until its reviewed PR merges. Its [model preferences](CODEX.md) apply only to Codex.
 
 ## Workflow
 
@@ -95,8 +100,10 @@ Every PR must pass these before it is opened. They catch a broken game, not just
    balance-affecting ones add a 20-seed smoke run with it on; put both in the PR body with the
    commit hash. UI-only, docs, backlog and test-only changes skip it. The larger suites (T1–T3)
    run only in the milestone's balance capstone, once the milestone's other items are done.
-3. **Bigger soak** after changes to the step loop, AI or state shape:
-   `npm run soak -- --seeds 200 --cap 2000` (about 5 minutes).
+3. **Extended runs on hold for all agents** (Nate, 2026-12-11). Defer the separate
+   200-seed soak for step loop, AI or state changes and the 200-seed T3 balance suite
+   until Nate resumes them during later balance work. Record applicable deferrals in
+   the PR. Keep the built-in soak and applicable 20-seed checks above.
 4. **UI changes:** run `npm run dev`, look at the change in the browser and check the console has
    no errors.
 5. **Contract and property guards for critical services:** when adding or updating an AI rule over
