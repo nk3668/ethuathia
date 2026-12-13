@@ -340,6 +340,9 @@ export function pulseZonesOnFloor(
     );
   }
 
+  const wakes: { actor: ActorEntity; zone: GroundZoneRecord }[] = [];
+  const kills: { actor: ActorEntity; zone: GroundZoneRecord }[] = [];
+
   for (const actor of actors) {
     if (state.entities[actor.id] === undefined || actor.actor.hp <= 0) continue;
     const key = actor.pos.y * width + actor.pos.x;
@@ -360,7 +363,6 @@ export function pulseZonesOnFloor(
     for (const z of winners) {
       if (state.entities[actor.id] === undefined || actor.actor.hp <= 0) break;
       const prevHp = actor.actor.hp;
-      const ownerEntity = state.entities[z.owner];
       let stirred = false;
       for (const eff of z.effects) {
         if (state.entities[actor.id] === undefined || actor.actor.hp <= 0) break;
@@ -388,20 +390,30 @@ export function pulseZonesOnFloor(
       }
       if ((actor.actor.hp < prevHp || stirred) && actor.monster !== undefined &&
           hostileFactions(z.faction, actor.actor.faction)) {
-        const casterHere = ownerEntity?.actor !== undefined && ownerEntity.actor.hp > 0 &&
-          ownerEntity.floor === z.floor && isHostile(ownerEntity, actor);
-        wakeUp(state, actor, { zoneName: z.name }, emit);
-        broadcastAlert(state, actor, casterHere ? ownerEntity.pos : z.pos);
+        wakes.push({ actor, zone: z });
       }
       if (actor.actor.hp <= 0 && actor.actor.hp < prevHp) {
-        const hostileKiller =
-          ownerEntity?.actor !== undefined && isHostile(ownerEntity as ActorEntity, actor) ? ownerEntity : null;
-        killActor(state, actor, emit, {
-          cause: z.source,
-          killer: hostileKiller,
-        });
+        kills.push({ actor, zone: z });
       }
     }
+  }
+  for (const { actor, zone: z } of wakes) {
+    if (state.entities[actor.id] === undefined) continue;
+    const ownerEntity = state.entities[z.owner];
+    const casterHere = ownerEntity?.actor !== undefined && ownerEntity.actor.hp > 0 &&
+      ownerEntity.floor === z.floor && isHostile(ownerEntity, actor);
+    wakeUp(state, actor, { zoneName: z.name }, emit);
+    broadcastAlert(state, actor, casterHere ? ownerEntity.pos : z.pos);
+  }
+  for (const { actor, zone: z } of kills) {
+    if (state.entities[actor.id] === undefined) continue;
+    const ownerEntity = state.entities[z.owner];
+    const hostileKiller =
+      ownerEntity?.actor !== undefined && isHostile(ownerEntity as ActorEntity, actor) ? ownerEntity : null;
+    killActor(state, actor, emit, {
+      cause: z.source,
+      killer: hostileKiller,
+    });
   }
   reapDead(state, floorId, emit);
 }

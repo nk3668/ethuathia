@@ -215,7 +215,7 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
           mention(FEATURE_GROUND_ZONE.id, e.zoneName),
           ' wakes ',
           ...who(e.monster, e.def, nameOf, false, e.names),
-          e.kin > 0 ? ' and its packmates!' : '!',
+          e.kin === 1 ? ' and its packmate!' : e.kin > 1 ? ' and its packmates!' : '!',
         ];
       }
       const cause =

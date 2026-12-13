@@ -121,7 +121,7 @@ describe('ETH-261 zone pursuit and wakes', () => {
     const wakes = trace.wakeEvents();
     expect(wakes).toEqual([expect.objectContaining({ cause: 'zone', zoneName: 'Mire Rune', monster: rat.id, kin: 1, floor: 'd1' })]);
     expect(logLines(wakes.map((event, seq) => ({ event, seq })), () => 'Mira')[0]?.text)
-      .toBe('Mire Rune wakes the gloam rat and its packmates!');
+      .toBe('Mire Rune wakes the gloam rat and its packmate!');
   });
 
   it('uses the zone origin when its owner entity is absent', () => {
@@ -184,5 +184,130 @@ describe('ETH-261 zone pursuit and wakes', () => {
       ]);
     }
     expect(checkInvariants(f.state)).toEqual([]);
+  });
+
+  it('emits no wake when a multi-tile lethal pulse kills an entire sleeping pair', () => {
+    const { state, hero } = setup();
+    const first = sleeper(state, 4, true, 1);
+    const second = sleeper(state, 5, true, 1);
+    first.actor.hp = 1;
+    second.actor.hp = 1;
+    const trace = pulseEvents(state);
+
+    createGroundZone(state, {
+      floor: hero.floor, pos: first.pos, radius: 1, turns: 3, name: 'Test Mire',
+      source: 'ability.mire_rune', faction: 'party', owner: hero.id, affects: 'foes', effects: [damage],
+    }, trace.emit);
+
+    expect(trace.events).toContainEqual(expect.objectContaining({ type: 'died', actor: first.id, cause: 'ability.mire_rune', killer: hero.id }));
+    expect(trace.events).toContainEqual(expect.objectContaining({ type: 'died', actor: second.id, cause: 'ability.mire_rune', killer: hero.id }));
+    expect(trace.wakeEvents()).toEqual([]);
+    expect(checkInvariants(state)).toEqual([]);
+  });
+
+  it('omits dying packmates from wake subject and kin count when a third packmate survives', () => {
+    const { state, hero } = setup();
+    const first = sleeper(state, 4, true, 1);
+    const second = sleeper(state, 5, true, 1);
+    const survivor = sleeper(state, 8, true, 1);
+    first.actor.hp = 1;
+    second.actor.hp = 1;
+    const trace = pulseEvents(state);
+
+    createGroundZone(state, {
+      floor: hero.floor, pos: first.pos, radius: 1, turns: 3, name: 'Test Mire',
+      source: 'ability.mire_rune', faction: 'party', owner: hero.id, affects: 'foes', effects: [damage],
+    }, trace.emit);
+
+    const wakes = trace.wakeEvents();
+    expect(wakes).toEqual([
+      expect.objectContaining({ cause: 'zone', zoneName: 'Test Mire', monster: survivor.id, kin: 0 }),
+    ]);
+    expect(logLines(wakes.map((event, seq) => ({ event, seq })), () => 'Mira')[0]?.text)
+      .toBe('Test Mire wakes the gloam rat!');
+    expect(isAsleep(survivor)).toBe(false);
+    expect(survivor.monster?.alert?.pos).toEqual(hero.pos);
+    expect(trace.events).toContainEqual(expect.objectContaining({ type: 'died', actor: first.id }));
+    expect(trace.events).toContainEqual(expect.objectContaining({ type: 'died', actor: second.id }));
+    expect(checkInvariants(state)).toEqual([]);
+  });
+
+  it('uses plural packmates wording when multiple kin wake with the subject', () => {
+    const { state, hero } = setup();
+    const first = sleeper(state, 4, true, 1);
+    sleeper(state, 7, true, 1);
+    sleeper(state, 8, true, 1);
+    const trace = pulseEvents(state);
+
+    createGroundZone(state, {
+      floor: hero.floor, pos: first.pos, radius: 0, turns: 3, name: 'Test Mire',
+      source: 'ability.mire_rune', faction: 'party', owner: hero.id, affects: 'foes', effects: [chill],
+    }, trace.emit);
+
+    const wakes = trace.wakeEvents();
+    expect(wakes).toEqual([
+      expect.objectContaining({ cause: 'zone', zoneName: 'Test Mire', monster: first.id, kin: 2 }),
+    ]);
+    expect(logLines(wakes.map((event, seq) => ({ event, seq })), () => 'Mira')[0]?.text)
+      .toBe('Test Mire wakes the gloam rat and its packmates!');
+  });
+
+  it('keeps sleepers unalerted on avoid-mode RNG status resistance without Steadied', () => {
+    let avoided = 0;
+    let landed = 0;
+    for (let seed = 1; seed <= 10; seed++) {
+      const state = createRun({ party: PARTY, depth: 1, floorTexts: [ROOM], monsters: false }, seed);
+      const hero = getEntity(state, state.party[0] as EntityId) as ActorEntity;
+      const rat = sleeper(state, 4, true);
+      if (rat.stats === undefined) throw new Error('Expected monster stats');
+      rat.stats.base.statusResist = 75;
+      const trace = pulseEvents(state);
+
+      createGroundZone(state, {
+        floor: hero.floor, pos: rat.pos, radius: 0, turns: 3, name: 'Test Mire',
+        source: 'ability.mire_rune', faction: 'party', owner: hero.id, affects: 'foes', effects: [stun],
+      }, trace.emit);
+
+      if (trace.events.some((e) => e.type === 'statusResisted')) {
+        avoided++;
+        expect(trace.events).toContainEqual(expect.objectContaining({ type: 'statusResisted', actor: rat.id, status: 'status.stunned', chance: 75 }));
+        expect(trace.events.some((e) => e.type === 'statusResisted' && 'by' in e && e.by !== undefined)).toBe(false);
+        expect(isAsleep(rat)).toBe(true);
+        expect(rat.monster?.alert).toBeUndefined();
+        expect(trace.wakeEvents()).toEqual([]);
+      } else {
+        landed++;
+        expect(isAsleep(rat)).toBe(false);
+        expect(trace.wakeEvents()).toHaveLength(1);
+      }
+    }
+    expect(avoided).toBeGreaterThan(0);
+    expect(landed).toBeGreaterThan(0);
+  });
+
+  it('never wakes or alerts sleepers from neutral/friendly zones or non-harmful statuses', () => {
+    const { state, hero } = setup();
+    const rat = sleeper(state, 4, true, 1);
+    const trace = pulseEvents(state);
+
+    createGroundZone(state, {
+      floor: hero.floor, pos: rat.pos, radius: 0, turns: 2, name: 'Neutral Hazard',
+      source: 'ability.mire_rune', faction: 'neutral', owner: hero.id, affects: 'both', effects: [damage],
+    }, trace.emit);
+    createGroundZone(state, {
+      floor: hero.floor, pos: rat.pos, radius: 0, turns: 2, name: 'Monster Aura',
+      source: 'monster.aura', faction: 'monster', owner: rat.id, affects: 'both', effects: [chill],
+    }, trace.emit);
+    createGroundZone(state, {
+      floor: hero.floor, pos: rat.pos, radius: 0, turns: 2, name: 'Benign Rune',
+      source: 'ability.benign_rune', faction: 'party', owner: hero.id, affects: 'foes',
+      effects: [{ kind: 'applyStatus', status: 'status.steadied', turns: 4 }],
+    }, trace.emit);
+
+    expect(trace.events).toContainEqual(expect.objectContaining({ type: 'statusApplied', actor: rat.id, status: 'status.steadied' }));
+    expect(isAsleep(rat)).toBe(true);
+    expect(rat.monster?.alert).toBeUndefined();
+    expect(trace.wakeEvents()).toEqual([]);
+    expect(checkInvariants(state)).toEqual([]);
   });
 });
