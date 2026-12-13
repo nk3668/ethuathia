@@ -2,7 +2,7 @@
 id: ETH-264
 title: Include sleeping monsters in area effects and targeting previews
 type: bug
-status: ready
+status: in-progress
 assignee: codex
 priority: P2
 milestone: M5.4.1
@@ -10,7 +10,7 @@ epic: ui-shell
 size: M
 depends_on: [ETH-206, ETH-097]
 created: 2026-12-12
-updated: 2026-12-12
+updated: 2026-12-13
 ---
 
 ## Summary
@@ -39,3 +39,4 @@ The review covered PRs #188, #220 and reproduced this on `m54` at `ddc6f08`. Sta
 - 2026-12-12: Filed for individual review with Nate in M5.4.1 on `m541`, proposed Wave 2 (ETH-263 and ETH-264).
 - 2026-12-12: Nate chose all monsters in the area except fellow adventurers, a visual sleep cue, generic noise warnings and disabled confirmation for invalid casts. Scope includes simulation behavior and preview parity. Implementation has not started.
 - 2026-12-12: Ready for Codex in M5.4.1 Wave 2 on `m541`. Nate will review the item spec before implementation.
+- 2026-12-13: Nate requested parallel specs for M5.4.1 Wave 2 (ETH-263 and ETH-264). Codex claimed ETH-264 on `m541-eth-264` in `.claude/worktrees/m541-eth-264`, targeting `m541` at `abbdc2f`. Awaiting spec approval before implementation.
