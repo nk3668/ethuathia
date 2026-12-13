@@ -2,7 +2,7 @@
 id: ETH-278
 title: "Attribute Barbed monster trigger.struck kills to the monster"
 type: bug
-status: in-progress
+status: pending-review
 assignee: codex
 priority: P2
 milestone: M5.4.1
@@ -60,3 +60,5 @@ Source: PR #224 (`ETH-052`, finding `S8-01`).
 - 2026-12-13: Codex claimed ETH-278 for M5.4.1 Wave 4 (ETH-278 and ETH-276) on m541 at 3d3bd92, branch m541-eth-278 in .claude/worktrees/m541-eth-278. Nate requested parallel work with Gemini's Wave 3 and approved GPT-6.2 Sol for both specs. Awaiting spec approval before implementation.
 - 2026-12-13: Drafted the spec for Nate's review. Checked ETH-273 in PR #244 and included combined aura-loss verification in the test plan.
 - 2026-12-13: Nate approved the Wave 4 spec.
+- 2026-12-13: Implemented in c59906f. The regression reproduced missing credit before the fix and now verifies the events, death log and summary. All 56 focused tests passed. After integrating Wave 3 at 80ea43f, npm run check passed 3,215 tests across 268 files including ETH-273 and the headless test that timed out under concurrent load. Both 20-seed comparisons matched every state hash (3d3bd92 and 80ea43f). Extended 200-seed runs remain on hold. Opened [PR #246](https://github.com/nk3668/ethuathia/pull/246) against m541.
+- 2026-12-13: Self-reviewed the published diff at 46ab08a against m541 (a2ad405) and the approved spec and acceptance criteria. No actionable findings, comments or CI results. Awaiting independent review.
