@@ -2,7 +2,7 @@
 id: ETH-261
 title: Keep ground-zone alerts on the correct floor and report wakes
 type: bug
-status: in-progress
+status: pending-review
 assignee: codex
 priority: P1
 milestone: M5.4.1
@@ -101,3 +101,5 @@ Existing wake events retain their rendering, including events from before this f
 - 2026-12-12: Codex claimed M5.4.1 Wave 1 (ETH-261 and ETH-262) on `m541-eth-261` in `.claude/worktrees/m541-eth-261`, targeting `m541`. Nate selected GPT-6.2 Sol for complex items and GPT-6.1 Terra for straightforward items. Sol handles ETH-261. Awaiting spec approval before implementation.
 - 2026-12-12: Reproduced both failures at `e1cbfd0` with seed 11. The immediate Mire Rune pulse applied Chilled and Weakened and woke a sighted rat without emitting `monsterWoke`. After the caster descended, the next pulse set the first-floor alert to (14, 1) and failed `combat.groups`. Drafted the Wave 1 spec for Nate. Approval is pending.
 - 2026-12-12: Nate directed implementation of the presented spec at `6229335`, including the recommendation to wake surviving packmates on lethal pulses.
+- 2026-12-12: [PR #240](https://github.com/nk3668/ethuathia/pull/240) targets `m541`. At `5559dcf`, five failures reproduced before the fix and all seven new cases passed afterward. Edge displayed one Mire Rune wake with no console errors or overflow. The seed 11 alert stayed at (4, 1) with no invariant failures. No save changes.
+- 2026-12-12: Full `npm run check` passed with one host Vitest worker (3,156 tests). The sandbox blocked the tsx user lookup and a two-worker host run crashed in the parallel harness. All six harness tests also passed in isolation. All 20 simulation hashes matched `4ccfa8f`. Extended 200-seed runs remain on hold. Awaiting independent review and M5.4 integration via #238 before merge. ETH-262 follows in Wave 1.
