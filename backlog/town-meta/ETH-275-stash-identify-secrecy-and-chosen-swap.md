@@ -2,7 +2,7 @@
 id: ETH-275
 title: "Fix stash upgrade identify checks and equipStash chosen swap matching"
 type: bug
-status: in-progress
+status: pending-review
 assignee: antigravity
 priority: P2
 milestone: M5.4.1
@@ -83,3 +83,4 @@ Source: PR #231 (`ETH-245`, findings `S9-03`, `S9-05`).
 - 2026-12-13: Aligned to M5.4.1 ahead of M5.5.
 - 2026-12-13: Claimed by antigravity for M5.4.1 Wave 5 (`ETH-282` and `ETH-275`) targeting integration branch `m541` at `a2ad405`, on item branch `m541-eth-275` in `.claude/worktrees/m541-eth-275`.
 - 2026-12-13: Nate approved spec decisions `Q1 = Option A`, `Q2 = Option A`, `Q3 = Option A`, and agreed to include stash `Scroll of Identify` targeting inside `ETH-275`. Proceeding to foreground implementation inside `.claude/worktrees/m541-eth-275`.
+- 2026-12-13: Implemented `dcfe384` and opened PR #249 targeting `m541`. Verified `npm run check` (`tsc -b`, `eslint .`, 268/268 test files / 3,223/3,223 tests, 77.16s), `npm run sim -- --seeds 20 --compare a2ad405` (0 metric deltas, 20/20 identical state hashes), and `npm run sim -- --seeds 10 --party 2 --upgrades upgrade.bucket_brigade!,upgrade.party_stash!` (10/10 victories, 0 deaths, 0 invariant errors). Extended 200-seed runs deferred per `WORKFLOW.md`. Marked `pending-review`.
