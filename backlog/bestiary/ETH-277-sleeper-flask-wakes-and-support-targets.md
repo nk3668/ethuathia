@@ -2,7 +2,7 @@
 id: ETH-277
 title: "Fix sleeper wake/noise on thrown flasks and exclude sleepers from awake monster supports"
 type: bug
-status: in-progress
+status: pending-review
 assignee: codex
 priority: P2
 milestone: M5.4.1
@@ -69,3 +69,4 @@ Optional thematic additions are outside this spec.
 - 2026-12-13: Nate approved the spec and both Wave 6 tickets' recommendations. Use option A for all four decisions. A landed harmful status wakes and alerts the group. Each executed throw makes one noise check at impact, including on resistance. Only awake allies qualify for monster support selection and resolution. Hang Back uses its existing fallback without a visible awake ally. PR #248 leaves these rules unchanged. Rechecked m541 at 8ca3d22. Recheck again after Wave 5 PR #249 merges before implementing.
 - 2026-12-13: Nate clarified that only an actual dependency on the preceding wave warrants a callout. This item has none. Started implementation and rechecked the approved behavior after integrating m541 at 1224649. No spec or save format changes were needed.
 - 2026-12-13: Fixed-seed tests cover both flasks, shortened refreshes, blocked effects, exact RNG use, impact radius, floor isolation, unseen wakes, support casting, area support, healing, movement, and eligibility after waking. Full npm run check passed on m541 at 1224649 with the item changes (3254 tests). The 20-seed comparison against 1224649 matched all 20 state hashes with DEFAULT_SLEEP_CHANCE set to zero in isolated copies of both versions. The enabled smoke run on the earlier 8ca3d22 base had 20 victories and no deaths (Sleep enabled with three adventurers). Extended 200-seed runs remain on hold.
+- 2026-12-13: Opened [PR #252](https://github.com/nk3668/ethuathia/pull/252) against m541 for independent review.
