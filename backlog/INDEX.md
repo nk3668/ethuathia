@@ -2,7 +2,7 @@
 
 **Next ID: ETH-315** (ETH-311 and ETH-312 are reserved for Gemini's two bonus-section types, being added on 2026-12-14.)
 
-**Current milestone: M5.5 (The Underfold), planned 2026-12-14; Wave 1 not started.** M5.4.1 is finished and merged into `main` (its branches were deleted on 2026-12-14). **Codex builds M5.5 and Gemini reviews** (Nate, 2026-12-14), following [the wave workflow](WORKFLOW.md); Claude orchestrates, writes the specs with Codex and handles Nate's approvals. M5 (Foes and loot) is done except its capstone, ETH-166, at the end of M5.5. M5 gave monsters the ability engine, split dungeons into strata (themed bands of 3-4 floors, each ending in a themed mini-boss), and added monster families, uniques, elites, affixes and artifacts, food buffs and sleeping monsters.
+**Current milestone: M5.5 (The Underfold), planned 2026-12-14; Wave 1 not started.** M5.4.1 is finished and merged into `main` (its branches were deleted on 2026-12-14). **Each M5.5 wave has one Claude lane and one Codex lane** (coordinated by GPT-6.3 Astra). The lanes review each other's PRs (Gemini joins when free), following [the wave workflow](WORKFLOW.md). The split may change because Codex usage is limited (Nate, 2026-12-14). M5 (Foes and loot) is done except its capstone, ETH-166, at the end of M5.5. M5 gave monsters the ability engine, split dungeons into strata (themed bands of 3-4 floors, each ending in a themed mini-boss), and added monster families, uniques, elites, affixes and artifacts, food buffs and sleeping monsters.
 
 **Gemini** is at its weekly limit, so the plan uses Claude's lanes only. Small items marked (G) suit Gemini if it frees up.
 
@@ -34,18 +34,28 @@ M5's items are all done. Its balance capstone, ETH-166, moved to the very end of
 6. ETH-265 queued gives after a participant dies (done in #251) and ETH-277 sleeper flask wakes & excluding sleepers from awake monster supports (done in #252).
 7. ETH-274 Rally on bosses standoff tracking, multi-boss splits & rule priority (done in #254) and ETH-270 live & end-of-run damage and healing breakdowns (done in #253).
 
-**M5.5 waves (Nate, 2026-12-10; revised 2026-12-14)**, two lanes each, each wave on the branch `m55-wave-N` (Wave 1's branch was recreated fresh from `main` on 2026-12-14) and merged to `main` in one PR. The dungeon is **The Underfold** (7 strata, 21 to 25 floors). Codex builds and Gemini reviews.
-1. ETH-230 the Underfold skeleton, and ETH-232 caves. Fill-in: ETH-254 boss and elite marks and the Greek glyph pool.
-2. ETH-249 deep water and the swimmer tag, then ETH-313 flooded halls generation (same lane), and ETH-250 fortress and wide halls. Fill-in: ETH-295 difficulty preview.
-3. ETH-138 The Mycelial Warren, and ETH-314 the Floodborn then ETH-137 The Drowned Cisterns (same lane: the Cisterns use the Floodborn).
-4. ETH-139 The Ash Kilns, and ETH-140 The Salt Catacombs (size L: split during its spec if needed).
-5. ETH-251 The Petrified Grove (needs ETH-140), and ETH-252 The Black Fathoms (needs ETH-251: it starts once the Grove merges into the wave branch, or swap the lanes).
-6. ETH-253 The Hollow Court (needs ETH-252), and ETH-210 Guild Hall Tier III (needs only ETH-230, so it may move into any free lane earlier).
-7. ETH-248 long-run close-out (needs ETH-253), and ETH-294 dungeon-exclusive unique gear.
-8. ETH-166 the M5.* capstone, balancing the Old Delve and the Underfold together.
-Sizing (Nate, 2026-12-14): ETH-249 split into ETH-249 (terrain) and ETH-313 (generation), and gained ETH-314 (three native water monsters); ETH-252 confirmed M (`status.feared` already exists); ETH-251 and ETH-253 stay as they are (`idea` until their specs confirm M); ETH-140 splits during its spec if needed. ETH-255 (more layout families) is later.
+**M5.5 waves (Nate, 2026-12-10; lanes 2026-12-14)**, each wave on the branch `m55-wave-N` (Wave 1's branch was recreated fresh from `main` on 2026-12-14) and merged to `main` in one PR. The dungeon is **The Underfold** (7 strata, 21 to 25 floors). Codex items carry `assignee: codex`.
 
-**M5.5 additions and the M5.5/M5.6 split (Nate and Claude, 2026-12-14).** The waves above stand. M5.5 keeps two of the new items:
+| Wave | Claude lane | Codex lane (Astra) | Needs from earlier waves |
+|---|---|---|---|
+| 1 | ETH-230 the Underfold skeleton | ETH-232 caves, then fill-in ETH-254 boss and elite marks and the Greek glyph pool | nothing |
+| 2 | ETH-249 deep water and the swimmer tag, then ETH-313 flooded halls generation | ETH-250 fortress and wide halls, then fill-in ETH-295 difficulty preview | ETH-295: ETH-230 (W1). ETH-249, 313 and 250 need nothing from Wave 1 |
+| 3 | ETH-314 the Floodborn, then ETH-137 The Drowned Cisterns | ETH-138 The Mycelial Warren | ETH-138: ETH-230, 232, 254 (W1). ETH-314: ETH-230 (W1), ETH-249 (W2). ETH-137: ETH-254 (W1), ETH-313 (W2), ETH-314 |
+| 4 | ETH-140 The Salt Catacombs (size L: split during its spec if needed) | ETH-139 The Ash Kilns | both: ETH-230, 254 (W1), ETH-250 (W2) |
+| 5 | ETH-251 The Petrified Grove | ETH-210 Guild Hall Tier III, then ETH-252 The Black Fathoms once ETH-251 merges into the wave branch | ETH-251: ETH-232 (W1), ETH-140 (W4). ETH-210: only ETH-230 (W1), so it may move into any free Codex slot from Wave 2. ETH-252: ETH-313 (W2), ETH-314 (W3), ETH-251 |
+| 6 | ETH-253 The Hollow Court | free (nothing else is unblocked); takes ETH-210 or ETH-295 if they slipped | ETH-253: ETH-250 (W2), ETH-252 (W5) |
+| 7 | ETH-248 long-run close-out | ETH-294 dungeon-exclusive unique gear | both: ETH-253 (W6) |
+| 8 | ETH-166 the M5.* capstone, balancing the Old Delve and the Underfold together | reviews | every M5.5 item |
+
+**Starting a wave before the previous one finishes:**
+- The critical chain is ETH-230 → ETH-140 → ETH-251 → ETH-252 → ETH-253 → ETH-248 and ETH-294 → ETH-166, so Waves 4 to 7 can't overlap on it.
+- Wave 2's ETH-249, ETH-313 and ETH-250 can start before Wave 1 finishes; ETH-295 waits for ETH-230.
+- If a wave starts before the previous wave merges to main, cut its `m55-wave-N` from the previous wave branch, not from main, and merge the wave PRs to main in order.
+- Watch the shared hot spots when lanes or waves overlap: `STATE_VERSION` bumps (rebase and keep both migrations), the bestiary count bounds in `bestiary.test.ts`, the Underfold `DungeonDef` strata list (every stratum item edits it) and INDEX.md rows.
+
+Sizing (Nate, 2026-12-14): ETH-249 split into ETH-249 (terrain) and ETH-313 (generation), and gained ETH-314 (three native water monsters); ETH-252 confirmed M (`status.feared` already exists); ETH-251 and ETH-253 stay as they are (`idea` until their specs confirm M); ETH-140 splits during its spec if needed. ETH-255 (more layout families) is later. ETH-210 moved from Wave 6 to Wave 5 so the Codex lane isn't idle while ETH-251 builds (2026-12-14).
+
+**M5.5 additions and the M5.5/M5.6 split (Nate and Claude, 2026-12-14).** The waves above include them. M5.5 keeps two of the new items:
 - ETH-295 the difficulty preview (needs only ETH-230): a fill-in for any wave from Wave 2.
 - ETH-294 dungeon-exclusive unique gear (needs ETH-253): Wave 7, beside ETH-248.
 ETH-166 now depends on both. All M5.5 `depends_on` fields were reviewed on 2026-12-14; only ETH-166 changed.
