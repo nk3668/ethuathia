@@ -58,7 +58,9 @@ describe('the killer of a fallen adventurer', () => {
 
   it('credits lethal Barbed retaliation to the monster the adventurer attacked', () => {
     const { state, hero } = setup();
-    const hound = spawnMonster(state, 'monster.slate_hound', 'd1', { x: 2, y: 1 }, { templates: ['template.barbed'] });
+    const hound = spawnMonster(state, 'monster.slate_hound', 'd1', { x: 2, y: 1 }, { templates: ['template.barbed'] }) as ActorEntity;
+    if (hound.stats !== undefined) hound.stats.base.hp = 100;
+    hound.actor.hp = 100;
     hero.actor.hp = 1;
 
     const events = step(state, [{ type: 'playerAction', actor: hero.id, action: { id: 'attack', dir: { x: 1, y: 0 } } }]);
