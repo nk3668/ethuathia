@@ -10,7 +10,7 @@ import { useSimStore } from '../stores/simStore';
 import { useUiStore } from '../stores/uiStore';
 import { evaluateCursor } from './targetEval';
 import { actorSightSet, fallenBodiesIn, initialCursor } from './targetSight';
-import { abilityBlocker, activeAbilities, shootInfo, throwableEntries } from './targeting';
+import { abilityBlocker, activeAbilities, isThrowOrder, shootInfo, throwableEntries } from './targeting';
 import type { TargetMode, TargetingSource, TargetingState } from './targeting';
 
 export interface HotkeyRef {
@@ -50,16 +50,19 @@ function openTargeting(
   radius: number,
   hotkey?: HotkeyRef,
 ): void {
+  const member = snap.party.find((m) => m.id === memberId);
+  if (member === undefined) return;
   const base: Omit<TargetingState, 'cursor'> = {
     actor: memberId,
-    floor: snap.floor.id,
+    floor: member.floor,
     source,
     mode,
     range,
     radius,
     ...(hotkey === undefined ? {} : { hotkey }),
   };
-  useUiStore.getState().startTargeting({ ...base, cursor: initialCursor(snap, base) });
+  const cursor = snap.floor.id === member.floor ? initialCursor(snap, base) : member.pos;
+  useUiStore.getState().startTargeting({ ...base, cursor });
 }
 
 /** Triggers casting or targeting for `abilityId` on the currently possessed adventurer. */
@@ -207,7 +210,7 @@ export function confirmTargeting(overrideCursor?: Pos): void {
   const ui = useUiStore.getState();
   const snap = sim.snapshot;
   const targeting = ui.targeting;
-  if (snap === null || targeting === null) return;
+  if (snap === null || targeting === null || snap.floor.id !== targeting.floor) return;
 
   const aimedCursor = targeting.mode === 'areaSelf' ? undefined : overrideCursor;
   if (aimedCursor !== undefined) ui.moveTargetCursor(aimedCursor);
@@ -216,7 +219,7 @@ export function confirmTargeting(overrideCursor?: Pos): void {
     ui.setActionNotice(result.reason ?? 'Invalid target');
     return;
   }
-  if (targeting.source.kind === 'throw' && targeting.source.order !== undefined && result.request.id === 'throw') {
+  if (isThrowOrder(targeting.source) && result.request.id === 'throw') {
     sendThrowOrder(targeting.actor, targeting.source.packIndex, (result.request as { target: number }).target);
   } else {
     sim.send({ type: 'playerAction', actor: targeting.actor, action: result.request });

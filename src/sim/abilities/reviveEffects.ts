@@ -5,6 +5,7 @@
  */
 import { Grid } from '../../core';
 import type { Pos } from '../../core';
+import { clearPossession } from '../ai/types';
 import { blockerAt, featureAt, getFloor, moveEntity } from '../entities';
 import { floorNode } from '../floors/dungeon';
 import { perceive } from '../perception';
@@ -88,6 +89,7 @@ export const EFFECT_REVIVE: EffectHandler<'revive'> = {
     target.actor.energy = 0;
     delete target.actor.queued;
 
+    clearPossession(target);
     if (target.ai !== undefined) {
       target.ai.memory.fleeing = null;
       target.ai.memory.intent = null;
