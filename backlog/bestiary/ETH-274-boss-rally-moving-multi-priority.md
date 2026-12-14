@@ -2,7 +2,7 @@
 id: ETH-274
 title: "Fix Rally on bosses standoff tracking, multi-boss splits, and rule priority"
 type: bug
-status: pending-review
+status: done
 assignee: antigravity
 priority: P2
 milestone: M5.4.1
@@ -20,9 +20,9 @@ Keep Rally on bosses working against moving foes, multiple simultaneous rally fo
 Three interacting issues break `tactic.rally` (`src/sim/combat/rally.ts`, `src/sim/ai/engine.ts`) in real runs: (1) `rally.point` is frozen when a rally begins while `inPlace` requires `distance(member, foe) >= RALLY_STANDOFF` (7), so an advancing foe (`BASE_SIGHT_RADIUS = 8`) makes `'engaged'` impossible and stalls the party at `point`; (2) `updateRally` picks the closest `isRallyFoe` before checking if a peer already has an active `rally.boss`, splitting the party between two rally points when two bosses/tier-2+ elites are visible; and (3) `RALLY_AFTER` places `act.rally` below `act.cast_ability`, `act.shoot`, and `act.rush_caster`, so members solo-engage instead of holding back together.
 
 ## Acceptance criteria
-- [ ] Recompute `rally.point` (or engage/resolve) when the tracked foe advances within `RALLY_STANDOFF` of `rally.point`.
-- [ ] Adopt any peer's live active `rally.boss`, `since`, and `point` before scanning `visibleEnemies` for a new rally target.
-- [ ] Order `act.rally` ahead of `act.rush_caster`, `act.shoot`, and offensive `act.cast_ability` (keeping urgent survival rules above it), and add tests with real moving foes without `act.wait` stubs.
+- [x] Recompute `rally.point` (or engage/resolve) when the tracked foe advances within `RALLY_STANDOFF` of `rally.point`.
+- [x] Adopt any peer's live active `rally.boss`, `since`, and `point` before scanning `visibleEnemies` for a new rally target.
+- [x] Order `act.rally` ahead of `act.rush_caster`, `act.shoot`, and offensive `act.cast_ability` (keeping urgent survival rules above it), and add tests with real moving foes without `act.wait` stubs.
 
 ## Notes
 Source: PR #224 (`ETH-238`, findings `S8-03`, `S8-04`, `S8-05`).
@@ -112,3 +112,4 @@ Source: PR #224 (`ETH-238`, findings `S8-03`, `S8-04`, `S8-05`).
   - **P2:** Extracted `winningRally` and reconciled conflicting active rallies (`[rally, ...peers]`) by earliest `since` then lowest foe ID before `maintain()` runs.
   - Added regressions for opposite-side routing (`Foreman Dunmarrow` Turn 1 repro, `Gran Hollowmoss` full route-around and engage, and blocked 3-row corridor backoff) plus conflicting-rally convergence across both decision orders and equal-turn ties.
   - Re-verified: `bossRally.test.ts` (27/27 passed), `typecheck`, `lint`, and full suite (`vitest run --maxWorkers=4`: 269/269 files, 3279/3279 tests passed); T0 20-seed compare against `cd423bb` (20/20 state hashes identical); 20-seed rally-on smoke run (20/20 victories, 0 wipes, 1 death to `monster.foreman_dunmarrow`). Extended 200-seed runs remain deferred.
+- 2026-12-14: Closed in [PR #254](https://github.com/nk3668/ethuathia/pull/254) (commit `4b8bbd3`, `m541-eth-274` -> `m541`) after post-merge verification (`typecheck`, `lint`, `bossRally.test.ts` 27/27). Wave 7 (`ETH-274` and `ETH-270`) is the final wave of M5.4.1; next planned wave after `m541` merges into `main` is M5.5 Wave 1 (`ETH-230`, `ETH-232`, fill-in `ETH-254`), left unclaimed.
