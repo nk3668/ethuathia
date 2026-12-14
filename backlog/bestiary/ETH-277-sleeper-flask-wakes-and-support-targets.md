@@ -2,7 +2,8 @@
 id: ETH-277
 title: "Fix sleeper wake/noise on thrown flasks and exclude sleepers from awake monster supports"
 type: bug
-status: idea
+status: in-progress
+assignee: codex
 priority: P2
 milestone: M5.4.1
 epic: bestiary
@@ -30,3 +31,4 @@ Source: PR #204 (`ETH-042`), PR #214 (`ETH-237`), and PR #220 (`ETH-097`), findi
 ## Log
 - 2026-12-13: Created from post-M3 main merge review (PRs #157–#231 verified against origin/main 1d79bd1 and m541 ce9c58f).
 - 2026-12-13: Aligned to M5.4.1 ahead of M5.5.
+- 2026-12-13: Codex claimed M5.4.1 Wave 6 (ETH-265 and ETH-277) on m541-eth-277 in .claude/worktrees/m541-eth-277 from m541 at fb4443b. Nate authorized specs while Wave 5 remains open. Recheck after Wave 5 merges and wait for spec approval before implementation.

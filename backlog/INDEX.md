@@ -300,7 +300,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-274](bestiary/ETH-274-boss-rally-moving-multi-priority.md) | Fix Rally on bosses standoff tracking, multi-boss splits, and rule priority | bestiary | M5.4.1 | P2 | idea | M |
 | [ETH-275](town-meta/ETH-275-stash-identify-secrecy-and-chosen-swap.md) | Fix stash upgrade identify checks and equipStash chosen swap matching | town-meta | M5.4.1 | P2 | idea | M |
 | [ETH-276](ui-shell/ETH-276-throw-order-targeting-and-cross-floor-give.md) | Keep non-possessed Throw Order targeting open and fix cross-floor At next stairs Give | ui-shell | M5.4.1 | P2 | done | S |
-| [ETH-277](bestiary/ETH-277-sleeper-flask-wakes-and-support-targets.md) | Fix sleeper wake/noise on thrown flasks and exclude sleepers from awake monster supports | bestiary | M5.4.1 | P2 | idea | M |
+| [ETH-277](bestiary/ETH-277-sleeper-flask-wakes-and-support-targets.md) | Fix sleeper wake/noise on thrown flasks and exclude sleepers from awake monster supports | bestiary | M5.4.1 | P2 | in-progress | M |
 | [ETH-278](combat-items/ETH-278-barbed-monster-kill-attribution.md) | Attribute Barbed monster trigger.struck kills to the monster | combat-items | M5.4.1 | P2 | done | S |
 | [ETH-282](characters/ETH-282-clear-possessed-on-death-before-revive.md) | Clear ai.possessed on adventurer death so Call Back revival does not stall the run | characters | M5.4.1 | P2 | idea | S |
 | [ETH-230](dungeon-gen/ETH-230-second-dungeon.md) | The second dungeon skeleton - The Underfold on placeholder strata, unlock, picker, per-stratum encounters and area-scaled turn cap | dungeon-gen | M5.5 | P1 | ready | M |
