@@ -9,6 +9,7 @@
  */
 import { clonePlain } from '../../core';
 import { GOLD_PER_TROPHY, goldToTrophies } from '../../content';
+import { clearPossession } from '../ai/types';
 import { deathPredicate, killerOf } from '../combat/death';
 import type { Killer } from '../combat/death';
 import type { Emit, SimEvent } from '../events';
@@ -168,6 +169,7 @@ export function settleRun(state: RunState, events: readonly SimEvent[], from: nu
     const entity = state.entities[id];
     if (entity?.actor === undefined || entity.actor.hp > 0 || slice.fallen.includes(id)) continue;
     slice.fallen.push(id);
+    clearPossession(entity);
     clampPartyVitals(state);
     const depth = floorNode(state, entity.floor).depth;
     lastKiller = killerOf(state, entity, events, from);
