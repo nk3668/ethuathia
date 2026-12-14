@@ -28,7 +28,7 @@ Two cross-system sleeper bugs bypass `ETH-097` stealth/wake rules: (1) `THROW_AC
 Source: PR #204 (`ETH-042`), PR #214 (`ETH-237`), and PR #220 (`ETH-097`), findings `S7-01` (merged with `S6-04`) and `S8-02`.
 - Files: `src/sim/combat/throw.ts:54-81`, `src/content/kitItems.ts:33-65`, `src/sim/combat/roles.ts:34-75, 237-299`, `src/sim/combat/roleSpells.ts:93-114`, `src/sim/abilities/targets.ts:178-228`, `src/sim/abilities/useWhen.ts:141-144`, `src/sim/combat/sleep.ts:81-91, 114-130`.
 
-## Proposed spec
+## Approved spec
 
 ### Thrown flasks
 
@@ -52,7 +52,7 @@ Update `THROW_ACTION.execute` and the shared support ally eligibility used by ro
 - On a fixed-seed map with an awake support and a visible adventurer adjacent to a sleeper, check Vigil lector ward and Moss tender spur selection, direct cast validation and the hurt-ally query. Include an equally eligible awake ally and confirm the sleeper becomes eligible after waking. Check the hang-back decision with a sleeping front candidate alone and with an awake alternative, including movement toward the awake ally when it is outside support range. Retain party Healer coverage.
 - Run focused sim tests, `npm run check`, a paired 20-seed identity comparison with sleep disabled, and a short sleep-enabled smoke run. Wake and support behavior can change enabled seed outcomes. Extended 200-seed runs remain on hold.
 
-### Decisions for Nate
+### Decisions and alternatives
 
 1. **Direct wake and blocked throws.** (a) Wake on a landed harmful effect and give every resolved throw an independent noise check. (b) Treat every impact as a guaranteed direct wake, including blocked effects. (c) Give only landed throws a noise check. **Recommend (a).** ETH-261 distinguishes a landed effect from resistance, and ETH-258 treats combat noise independently of effect success.
 2. **Noise origin.** (a) The impact tile. (b) The thrower's tile. (c) Both tiles. **Recommend (a).** It follows targeted casts and strikes and gives each eligible sleeper a single roll around the impact.
@@ -66,3 +66,4 @@ Optional thematic additions are outside this spec.
 - 2026-12-13: Aligned to M5.4.1 ahead of M5.5.
 - 2026-12-13: Codex claimed M5.4.1 Wave 6 (ETH-265 and ETH-277) on m541-eth-277 in .claude/worktrees/m541-eth-277 from m541 at fb4443b. Nate authorized specs while Wave 5 remains open. Recheck after Wave 5 merges and wait for spec approval before implementation.
 - 2026-12-13: Drafted the Wave 6 spec and recommendations for Nate. Approval is pending.
+- 2026-12-13: Nate approved the spec and both Wave 6 tickets' recommendations. Use option A for all four decisions. A landed harmful status wakes and alerts the group. Each executed throw makes one noise check at impact, including on resistance. Only awake allies qualify for monster support selection and resolution. Hang Back uses its existing fallback without a visible awake ally. PR #248 leaves these rules unchanged. Rechecked m541 at 8ca3d22. Recheck again after Wave 5 PR #249 merges before implementing.
