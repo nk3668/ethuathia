@@ -116,6 +116,7 @@ export function runCast(state: RunState, caster: ActorEntity, def: AbilityDef, p
   if (def.reagent !== undefined) consumeReagent(state, caster, def.reagent);
   if (def.oncePerFloor === true) markFloorUse(caster, def.id);
   if (res.cooldown > 0) startCooldown(caster, def, res.cooldown);
+  const effectOrigin = { kind: 'ability' as const, actor: caster.id };
   let outcome: 'hit' | 'miss' | undefined;
   if (def.strike !== undefined && primary !== undefined) {
     const strike = strikeModifiers(state, caster, def, res);
@@ -161,12 +162,12 @@ export function runCast(state: RunState, caster: ActorEntity, def: AbilityDef, p
       } else if (state.entities[member.id] === undefined || (member.actor.hp <= 0 && effect.kind !== 'revive')) continue;
       const beforeHp = member.actor.hp;
       const applied = conditionalEffect(state, caster, effect.to === 'other' ? member : caster, def.id, effect, emit);
-      runEffect({ state, emit, self: caster.id, other: member.id, source: def.id, potency: 1 }, applied);
+      runEffect({ state, emit, self: caster.id, other: member.id, source: def.id, potency: 1, origin: effectOrigin }, applied);
       if (applied.kind === 'heal' && (effect.to ?? 'self') === 'self' && res.allySplashRadius > 0 && res.allySplashPct > 0) {
         const splashAmount = Math.max(1, Math.round(applied.amount * (res.allySplashPct / 100)));
         for (const ally of visibleAllies(state, caster)) {
           if (distance(ally.pos, caster.pos) <= res.allySplashRadius) {
-            runEffect({ state, emit, self: caster.id, other: ally.id, source: def.id, potency: 1 }, { kind: 'heal', amount: splashAmount, to: 'other' });
+            runEffect({ state, emit, self: caster.id, other: ally.id, source: def.id, potency: 1, origin: effectOrigin }, { kind: 'heal', amount: splashAmount, to: 'other' });
           }
         }
       }

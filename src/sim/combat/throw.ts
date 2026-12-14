@@ -80,7 +80,7 @@ export const THROW_ACTION: ActionDef<ThrowRequest> = {
       pos: impact,
       ...namesOf(actor, t),
     });
-    const ctx = { state, emit, self: actor.id, other: t.id, source: def.id, potency: consumablePotency(thrown) };
+    const ctx = { state, emit, self: actor.id, other: t.id, source: def.id, potency: consumablePotency(thrown), origin: { kind: 'consumable' as const, actor: actor.id } };
     let landedHarmfulStatus = false;
     for (const effect of def.bundle?.effects ?? []) {
       const applied = runEffect(ctx, effect);

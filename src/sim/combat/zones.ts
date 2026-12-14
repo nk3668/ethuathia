@@ -374,6 +374,7 @@ export function pulseZonesOnFloor(
             self: z.owner,
             other: actor.id,
             source: z.source,
+            origin: { kind: 'zone', actor: z.owner },
             potency: 1,
             pos: z.pos,
           },

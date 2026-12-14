@@ -43,6 +43,8 @@ export interface ActiveStatus {
    * or self-inflicted.
    */
   by?: StatusSource;
+  /** Explicitly applied by the holder. Absence means the applier was not recorded. */
+  selfApplied?: true;
 }
 
 /** The actor that inflicted a status: `ActiveStatus.by`. The def outlives the entity. */
@@ -55,6 +57,12 @@ export interface StatusSource {
 export interface StatusAttribution {
   id: string;
   by?: StatusSource;
+}
+
+/** Origin of a resolved HP effect, independent of its log text or content id. */
+export interface EffectOrigin {
+  kind: 'ability' | 'consumable' | 'equipment' | 'zone' | 'status' | 'direct' | 'unknown';
+  actor: EntityId | null;
 }
 
 /**
@@ -121,7 +129,7 @@ export interface StatProvider {
  * Receives one bundle active on an entity, credited to `sourceId`. `label` names the part in a tooltip when the source's def name alone would mislead (ETH-082's
  * weapon scaling: "Finesse 14 (Arming sword)"; a run modifier's "Gloom (Omen, rank 2)", ETH-115); left out, the label is the source's name.
  */
-export type BundleVisitor = (bundle: Bundle, sourceId: string, potency: number, label?: string, status?: ActiveStatus) => void;
+export type BundleVisitor = (bundle: Bundle, sourceId: string, potency: number, label?: string, status?: ActiveStatus, equipped?: true) => void;
 
 /**
  * Lists the bundles active on an entity: attached bundles and statuses (the stats domain), and
@@ -162,6 +170,8 @@ export interface EffectCtx {
   readonly source: string;
   /** The status instance that supplied this trigger, when the effect came from one. */
   readonly status?: StatusAttribution;
+  /** The actor and category credited for a resolved HP change. */
+  readonly origin?: EffectOrigin;
   /** Scales `heal` and `damage` amounts. 1 is the def as written. */
   readonly potency: number;
   /** Optional target tile for tile-targeted effects such as `createZone` (`ETH-209`). */

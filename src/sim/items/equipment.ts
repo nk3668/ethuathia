@@ -103,7 +103,7 @@ export const SOURCE_EQUIPPED: BundleSource = {
   visit(state, entity, visit) {
     for (const { item } of wornItems(entity)) {
       for (const part of gearBundleParts(state, entity, item)) {
-        visit(part.bundle, part.source ?? item.def, part.potency ?? 1, part.label);
+        visit(part.bundle, part.source ?? item.def, part.potency ?? 1, part.label, undefined, true);
       }
     }
   },

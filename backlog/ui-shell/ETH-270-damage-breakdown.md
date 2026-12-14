@@ -36,7 +36,7 @@ Coordinate attribution with [ETH-262](../combat-items/ETH-262-status-kill-credit
 4. **B.** Hide empty categories.
 5. **B.** Live statistics and the immediate run summary share the same breakdown. [ETH-271](../lineage/ETH-271-historical-career-stats.md) covers option D's historical runs and career totals.
 
-## Proposed spec
+## Approved spec
 
 ### Player experience
 
@@ -52,7 +52,7 @@ Coordinate attribution with [ETH-262](../combat-items/ETH-262-status-kill-credit
 - Count kills once per settled death using the actual lethal source. Carry the source through kill settlement for attacks, abilities, equipment, consumables, statuses and zones. Where an effect death produces a died event without killed, connect the settled death to its lethal HP event for telemetry while preserving reward and trigger rules. Keep party IDs for posthumous credit. Exclude known nonparty damage from party contributions. Read source attribution from the exact HP event.
 - Fold every incoming batch in tallyRunMetrics before the log is capped at 500 events. Capture the final metrics alongside the immediate report in runStore when App receives onRunEnded. PacedRunner already flushes the final event batch before that callback. Clear final and live metrics at the next run, including Rematch and auto-restart.
 
-### Decisions for Nate
+### Options reviewed with Nate
 
 1. **Self-applied status ownership.** A. Treat a missing applier as the holder. B. Record an optional explicit self-application marker alongside the existing external applier. C. Leave all statuses without an applier unattributed. Recommend **B** so self-applied regeneration earns credit and legacy or source-less statuses stay unattributed. Give the marker the same refresh and stack lifetime as the existing applier and keep death-message attribution intact.
 2. **Revival and environmental healing.** A. Count actual revival HP as direct healing credited to its reviver and environmental fountain healing as direct healing with unattributed ownership. B. Add dedicated categories. C. Exclude both. Recommend **A** to account for restored HP using the existing categories. Starting vitals and HP gained or lost from maximum-HP bookkeeping are outside the combat breakdown.
@@ -73,3 +73,4 @@ The UI breakdown is transient and requires no profile or history migration. If d
 - 2026-12-12: Ready for Codex in M5.4.1 Wave 3 on `m541`. Nate will review the item spec before implementation.
 - 2026-12-14: Codex claimed ETH-270 for M5.4.1 Wave 7 (ETH-270 and ETH-274) on m541 at cd423bb. Branch m541-eth-270 in .claude/worktrees/m541-eth-270. ETH-222 and ETH-262 are done. Spec approval pending.
 - 2026-12-14: Nate selected GPT-6.2 Sol for the Codex item worker. Proposed spec recorded for Wave 7. Awaiting Nate's review.
+- 2026-12-14: Nate approved the spec with 1B and 2A. Record explicit self-application and keep missing ownership unattributed. Count revival HP as direct healing by the reviver and fountain HP as unattributed direct healing.
