@@ -12,7 +12,7 @@ import type { ClassMasteryGain } from '../../src/meta';
 import { GOLD_PER_TROPHY, VALUE_PER_TROPHY } from '../../src/content';
 import { masteryBreakdown, masteryLine } from '../../src/ui/shell/masteryText';
 import { createRun, depthRenown, emptyRunResult, favorKey, InlineHost, renownForFloor, turnsRenown } from '../../src/sim';
-import type { RunConfig, RunReport } from '../../src/sim';
+import type { RunConfig, RunReport, SimEvent, Unsubscribe } from '../../src/sim';
 import { App } from '../../src/ui/App';
 import { REMATCH_TOOLTIP, RunOverBanner, RunSummary } from '../../src/ui/shell/RunSummary';
 import { OptionsPanel } from '../../src/ui/shell/OptionsPanel';
@@ -697,6 +697,55 @@ describe('watchAutoRestart', () => {
 const WINNING_SEED = 2;
 
 describe('App', () => {
+  it.each(['victory', 'retreat', 'wipe'] as const)('captures the final event batch for a %s', async (outcome) => {
+    class FinalBatchHost extends InlineHost {
+      private notifyEnded: ((report: RunReport) => void) | undefined;
+      private receive: ((events: readonly SimEvent[]) => void) | undefined;
+
+      override onEvents(listener: (events: readonly SimEvent[]) => void): Unsubscribe {
+        this.receive = listener;
+        return () => { this.receive = undefined; };
+      }
+
+      override onRunEnded(listener: (report: RunReport) => void): Unsubscribe {
+        this.notifyEnded = listener;
+        return () => { this.notifyEnded = undefined; };
+      }
+
+      finish(actor: number): void {
+        this.receive?.([{ type: 'recovered', turn: 1, actor, amount: 1 }]);
+        this.receive?.([
+          { type: 'healed', turn: 2, actor, amount: 3, source: 'ability.mend', origin: { kind: 'ability', actor } },
+          { type: 'runEnded', turn: 2, outcome, cause: 'The run ended.', depth: 1 },
+        ]);
+        this.notifyEnded?.({
+          result: { ...emptyRunResult(outcome), turns: 2, extras: outcome === 'wipe' ? WIPE.result.extras : {} },
+          end: { outcome, turn: 2, cause: 'The run ended.', depth: 1 },
+        });
+      }
+    }
+
+    const user = userEvent.setup();
+    const host = new FinalBatchHost();
+    render(<App createHost={() => host} seed={WINNING_SEED} />);
+    await user.click(screen.getByRole('button', { name: 'Descend' }));
+    const actor = useSimStore.getState().snapshot?.party[0]?.id;
+    if (actor === undefined) throw new Error('Expected a party member');
+    act(() => host.finish(actor));
+
+    const dialog = screen.getByRole('dialog');
+    const party = within(dialog).getByRole('region', { name: 'The party' });
+    await user.click(within(party).getByText('Damage, healing and kills'));
+    expect(within(party).getByText('Healing 4')).toBeTruthy();
+    expect(within(party).getByText('Direct healing')).toBeTruthy();
+    expect(within(party).getByText('Passive recovery')).toBeTruthy();
+    expect(useRunStore.getState().finalMetrics).toEqual(useSimStore.getState().runMetrics);
+
+    act(() => useRunStore.getState().rematch());
+    expect(useRunStore.getState().finalMetrics).toBeNull();
+    expect(useSimStore.getState().runMetrics.totalHealingDone).toBe(0);
+  });
+
   it('banks a finished run in the profile, shows the summary, and starts the next run on request', async () => {
     const user = userEvent.setup();
     let host: InlineHost | undefined;

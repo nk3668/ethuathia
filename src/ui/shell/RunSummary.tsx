@@ -5,6 +5,8 @@ import { goldConversionText, itemSaleText, multiplierText, OMEN_MULTIPLIER_TEXT,
 import { RENOWN, TROPHIES } from '../../sim';
 import type { GoldConversionRecord, ItemSaleRecord, RunOutcome, RunReport, SuppliesSettlementRecord } from '../../sim';
 import { Button, Tooltip } from '../kit';
+import { ContributionBreakdown, UnattributedContribution } from '../stats/ContributionBreakdown';
+import { EMPTY_CONTRIBUTION } from '../stores/runMetrics';
 import { useProfileStore } from '../stores/profileStore';
 import { AUTO_RESTART_MS, useRunStore } from '../stores/runStore';
 import { useSimStore } from '../stores/simStore';
@@ -73,6 +75,7 @@ function SummaryDialog({ report, run }: { report: RunReport; run?: number }) {
   const startNext = useRunStore((s) => s.startNext);
   const rematch = useRunStore((s) => s.rematch);
   const past = run !== undefined;
+  const metrics = useRunStore((s) => past ? null : s.finalMetrics);
   const close = () => (past ? showPastRun(null) : setSummaryOpen(false));
   const liveParty = useSimStore((s) => s.snapshot?.party);
   const recorded = partyOf(report);
@@ -149,10 +152,17 @@ function SummaryDialog({ report, run }: { report: RunReport; run?: number }) {
                     <span className={styles.name}>{m.name}</span>{' '}
                     {fell === undefined ? <span>survived</span> : <span className={styles.fell}>✝ {fell.how} on floor {fell.depth}</span>}
                     {talents !== '' && <span> · Talents: {talents}</span>}
+                    {metrics !== null && (
+                      <details className={styles.contribution}>
+                        <summary>Damage, healing and kills</summary>
+                        <ContributionBreakdown value={metrics.byActor[m.id] ?? EMPTY_CONTRIBUTION} />
+                      </details>
+                    )}
                   </li>
                 );
               })}
             </ul>
+            {metrics !== null && <UnattributedContribution value={metrics.unattributed} />}
           </section>
         )}
 
