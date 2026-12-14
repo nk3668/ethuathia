@@ -16,10 +16,10 @@ import { RALLY_GIVE_UP_TURNS, RALLY_RADIUS, RALLY_STANDOFF, STANCE_FALL_BACK, TA
 import { isPossessed } from '../ai/possession';
 import { aiPathGrid, followMap, nameOf } from '../ai/navigate';
 import { defineCondition, defineRuleAction, noParams } from '../ai/types';
-import type { AiActor, ConditionDef, Resolved, Rule, RuleActionDef } from '../ai/types';
+import type { AiActor, AiCtx, ConditionDef, Resolved, Rule, RuleActionDef } from '../ai/types';
 import type { Emit } from '../events';
 import { headingOut, partyOnFloor } from '../floors/rules';
-import { buildGoalMap, UNREACHABLE } from '../goalMap';
+import { buildFleeMap, buildGoalMap, type PathGrid, UNREACHABLE } from '../goalMap';
 import type { ActorEntity, Entity, EntityId, FloorId, RunState } from '../state';
 import { isRallyFoe } from './boss';
 import { namesOf } from './overlay';
@@ -30,6 +30,9 @@ export const RALLY_OPTION = 'tactic.rally';
 
 /** How many resolved foes a member remembers (the oldest are forgotten), so a long run's memory stays small. */
 const REMEMBERED_FOES = 24;
+
+type RallyMemory = NonNullable<AiActor['ai']['memory']['rally']>;
+type LiveRally = RallyMemory & { boss: EntityId; since: number; point: Pos };
 
 /** True when `actor`'s picked formation carries `rally`. Monsters and hand-built actors have no picks. */
 export function rallies(actor: AiActor): boolean {
@@ -74,16 +77,25 @@ function liveFoe(state: RunState, id: EntityId, floor: FloorId): Entity | undefi
   return e?.actor !== undefined && e.actor.hp > 0 && e.floor === floor && e.monster?.asleep !== true ? e : undefined;
 }
 
-/** The reachable known tile nearest the party's lead that is at least `RALLY_STANDOFF` from the foe, routing clear of melee reach, or `null`. */
-function rallyPoint(state: RunState, actor: ActorEntity, lead: ActorEntity, foe: Entity): Pos | null {
-  const paths = aiPathGrid({ state, actor: actor as AiActor });
-  for (let y = 0; y < paths.height; y++) {
-    for (let x = 0; x < paths.width; x++) {
-      if ((x !== lead.pos.x || y !== lead.pos.y) && distance({ x, y }, foe.pos) <= 1) {
-        paths.cost[y * paths.width + x] = 0;
-      }
+/** The actor's path grid with the foe's melee ring (`distance <= 1`) blocked, keeping `origin` passable for pathing from/to it. */
+function rallyPathGrid(ctx: AiCtx, foe: Entity, origin: Pos): PathGrid {
+  const paths = aiPathGrid(ctx);
+  const { width, height, cost } = paths;
+  const y0 = Math.max(0, foe.pos.y - 1);
+  const y1 = Math.min(height - 1, foe.pos.y + 1);
+  const x0 = Math.max(0, foe.pos.x - 1);
+  const x1 = Math.min(width - 1, foe.pos.x + 1);
+  for (let y = y0; y <= y1; y++) {
+    for (let x = x0; x <= x1; x++) {
+      if (x !== origin.x || y !== origin.y) cost[y * width + x] = 0;
     }
   }
+  return paths;
+}
+
+/** The reachable known tile nearest the party's lead that is at least `RALLY_STANDOFF` from the foe, routing clear of melee reach, or `null`. */
+function rallyPoint(state: RunState, actor: ActorEntity, lead: ActorEntity, foe: Entity): Pos | null {
+  const paths = rallyPathGrid({ state, actor: actor as AiActor }, foe, lead.pos);
   const map = buildGoalMap(paths, [lead.pos]);
   let best: Pos | null = null;
   let bestCost = UNREACHABLE;
@@ -182,7 +194,29 @@ export function updateRally(state: RunState, actor: AiActor, emit: Emit): void {
     if (isGathered(waiting, point, foe)) resolve('engaged', foe);
   };
 
+  const done = new Set<EntityId>([...rally.done, ...peers.flatMap((p) => p.done)]);
+  const winningRally = (candidates: readonly RallyMemory[]): LiveRally | undefined =>
+    candidates
+      .filter(
+        (r): r is LiveRally =>
+          r.boss !== undefined &&
+          r.since !== undefined &&
+          r.point !== undefined &&
+          !done.has(r.boss) &&
+          liveFoe(state, r.boss, actor.floor) !== undefined,
+      )
+      .sort((a, b) => a.since - b.since || a.boss - b.boss)[0];
+
   if (rally.boss !== undefined) {
+    // Reconcile conflicting active rallies (e.g. from a pre-fix save) before maintaining: earliest `since`, then lowest foe ID.
+    if (!headingOut(state) && memory.fleeing === null && !peers.some((p) => p.done.includes(rally.boss as EntityId))) {
+      const winner = winningRally([rally, ...peers]);
+      if (winner !== undefined && (winner.boss !== rally.boss || winner.since !== rally.since)) {
+        rally.boss = winner.boss;
+        rally.since = winner.since;
+        rally.point = { x: winner.point.x, y: winner.point.y };
+      }
+    }
     maintain();
     return;
   }
@@ -190,17 +224,7 @@ export function updateRally(state: RunState, actor: AiActor, emit: Emit): void {
   // Nothing active: adopt a peer's live rally first so multiple bosses/elites don't split the party, else start on the nearest sighted one.
   // The Fall back stance is heading for the stairs: no rally begins, and a party on its way out never rallies.
   if (headingOut(state) || memory.fleeing !== null || attacked !== undefined || party.length < 2 || actor.ai.tactics?.stance === STANCE_FALL_BACK.id) return;
-  const done = new Set<EntityId>([...rally.done, ...peers.flatMap((p) => p.done)]);
-  const mate = peers
-    .filter(
-      (p) =>
-        p.boss !== undefined &&
-        p.since !== undefined &&
-        p.point !== undefined &&
-        !done.has(p.boss) &&
-        liveFoe(state, p.boss, actor.floor) !== undefined,
-    )
-    .sort((a, b) => (a.since as number) - (b.since as number) || (a.boss as number) - (b.boss as number))[0];
+  const mate = winningRally(peers);
   if (mate !== undefined) {
     rally.boss = mate.boss as EntityId;
     rally.since = mate.since as number;
@@ -281,10 +305,15 @@ export const ACT_RALLY = defineRuleAction({
     const gathered = party.filter((m) => inPlace(m, point, foe)).length;
     const away = `${gap} ${gap === 1 ? 'tile' : 'tiles'} from ${nameOf(foe)}`;
     if (!inPlace(actor, point, foe)) {
-      const paths = aiPathGrid(ctx);
+      const paths = rallyPathGrid(ctx, foe, actor.pos);
       const map = buildGoalMap(paths, [point]);
       if (map.get(actor.pos.x, actor.pos.y) !== UNREACHABLE) {
         const step = followMap(ctx, paths, map, `walking to the rally point, ${away}`);
+        if (step !== null) return { ...step, option: RALLY_OPTION };
+      } else if (gap < RALLY_STANDOFF) {
+        const towardFoe = buildGoalMap(aiPathGrid(ctx), [foe.pos]);
+        const flee = buildFleeMap(paths, towardFoe);
+        const step = followMap(ctx, paths, flee, `holding back from ${nameOf(foe)}, ${away}`);
         if (step !== null) return { ...step, option: RALLY_OPTION };
       }
     }

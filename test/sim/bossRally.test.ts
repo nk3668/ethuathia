@@ -47,6 +47,12 @@ const CORNER_HALL = [cWall, cOpen, cOpen, cStart, cOpen, cOpen, cWall];
 const CORNER_SPLIT_HALL = [cWall, cOpen, cOpen, cStart, ...Array.from({ length: 6 }, () => cOpen), cWall];
 // Hall with stairs down at x=3 for Delve stance priority check.
 const STAIRS_HALL = [wall, open, open, `#@${'.'}>${'.'.repeat(WIDTH - 5)}#`, open, open, wall];
+// Narrow 3-tile corridor (rows y=1..3 open) wide enough to hold back for RALLY_GIVE_UP_TURNS without hitting the east wall.
+const NW = RALLY_GIVE_UP_TURNS + 16;
+const nWall = '#'.repeat(NW);
+const nOpen = `#${'.'.repeat(NW - 2)}#`;
+const nStart = `#@${'.'.repeat(NW - 3)}#`;
+const NARROW_HALL = [nWall, nOpen, nStart, nOpen, nWall];
 
 interface MemberSpec {
   name: string;
@@ -506,5 +512,121 @@ describe('rally standoff tracking, multi-boss adoption, and rule priority (ETH-2
     const idaLoot = (loot.members[2] as AiActor).id;
     expect(lootEvents.some((e) => e.type === 'ruleFired' && e.actor === idaLoot && e.action === 'act.rally')).toBe(true);
     expect(lootEvents.some((e) => e.type === 'ruleFired' && e.actor === idaLoot && e.action === 'act.pick_up')).toBe(false);
+  });
+
+  it('routes members on opposite sides around the foe melee ring and keeps blocked members out of melee', () => {
+    // Reviewer repro: two Vanguards at (10,3) and (19,3), real Foreman Dunmarrow at (17,3) in 40x7 HALL, seed 1.
+    const firstTurn = setup([[10, 3], [19, 3]], RALLY, HALL, [mate('Mira'), mate('Bram')]);
+    const bossFirst = movingFoeAt(firstTurn.state, BOSS, 17, 3);
+    const bramFirst = firstTurn.members[1] as AiActor;
+    const t1Events = step(firstTurn.state, []);
+    expect(t1Events.some((e) => e.type === 'ruleFired' && e.actor === bramFirst.id && e.action === 'act.rally')).toBe(true);
+    expect(Math.max(Math.abs(bramFirst.pos.x - bossFirst.pos.x), Math.abs(bramFirst.pos.y - bossFirst.pos.y))).toBeGreaterThan(1);
+    expect(bramFirst.pos).not.toEqual({ x: 18, y: 3 });
+    expect(bramFirst.pos.y).not.toBe(3);
+    expect(checkInvariants(firstTurn.state)).toEqual([]);
+
+    // Full route-around & gather in HALL when the east member skirts past a moving Gran Hollowmoss via row 1 or 5.
+    const around = setup([[10, 3], [19, 3]], RALLY, HALL, [mate('Mira'), mate('Bram')]);
+    const bossAround = movingFoeAt(around.state, 'monster.gran_hollowmoss', 17, 3);
+    const bramAround = around.members[1] as AiActor;
+    const aroundEvents: SimEvent[] = [];
+    const bramRows: number[] = [];
+    let engaged = false;
+    for (let i = 0; i < 40 && !engaged; i++) {
+      const turnEvents = step(around.state, []);
+      aroundEvents.push(...turnEvents);
+      bramRows.push(bramAround.pos.y);
+      engaged = phases(turnEvents).includes('engaged');
+      if (!engaged) {
+        expect(around.members.every((m) => Math.max(Math.abs(m.pos.x - bossAround.pos.x), Math.abs(m.pos.y - bossAround.pos.y)) > 1)).toBe(true);
+      }
+    }
+    expect(phases(aroundEvents)).toEqual(['gather', 'engaged']);
+    expect(bramRows.some((y) => y === 1 || y === 5)).toBe(true);
+    expect(checkInvariants(around.state)).toEqual([]);
+
+    // Narrow 3-row corridor where Dunmarrow's melee ring leaves no safe route past it: hold back instead of stepping into melee.
+    const blocked = setup([[3, 2], [12, 2]], RALLY, NARROW_HALL, [mate('Mira'), mate('Bram')]);
+    const bossBlocked = movingFoeAt(blocked.state, BOSS, 10, 2);
+    const bramBlocked = blocked.members[1] as AiActor;
+    const blockedEvents: SimEvent[] = [];
+    const bramXs: number[] = [];
+    let finished = false;
+    for (let i = 0; i < RALLY_GIVE_UP_TURNS + 2 && !finished; i++) {
+      const turnEvents = step(blocked.state, []);
+      blockedEvents.push(...turnEvents);
+      bramXs.push(bramBlocked.pos.x);
+      finished = phases(turnEvents).some((p) => p === 'gaveUp' || p === 'calledOff' || p === 'engaged');
+      if (!finished) {
+        expect(Math.max(Math.abs(bramBlocked.pos.x - bossBlocked.pos.x), Math.abs(bramBlocked.pos.y - bossBlocked.pos.y))).toBeGreaterThan(1);
+      }
+    }
+    expect(phases(blockedEvents)).toEqual(['gather', 'gaveUp']);
+    expect(Math.max(...bramXs)).toBeGreaterThan(12);
+    expect(checkInvariants(blocked.state)).toEqual([]);
+  });
+
+  it('reconciles conflicting active rallies by earliest since then lowest foe id in either decision order', () => {
+    const seedConflict = (miraSince: number, bramSince: number, swapPoints = false) => {
+      const { state, members } = setup([[10, 3], [5, 3]], RALLY, HALL, [mate('Mira'), mate('Bram')]);
+      const boss = movingFoeAt(state, BOSS, 17, 3);
+      const rat = movingFoeAt(state, RAT, 2, 3, ['template.frenzied']);
+      state.turn = 10;
+      const mira = members[0] as AiActor;
+      const bram = members[1] as AiActor;
+      const bossPt = { x: 10, y: 3 };
+      const ratPt = { x: 9, y: 3 };
+      mira.ai.memory.rally = {
+        done: [],
+        hp: { [mira.id]: mira.actor.hp, [bram.id]: bram.actor.hp },
+        boss: swapPoints ? rat.id : boss.id,
+        since: miraSince,
+        point: swapPoints ? ratPt : bossPt,
+      };
+      bram.ai.memory.rally = {
+        done: [],
+        hp: { [mira.id]: mira.actor.hp, [bram.id]: bram.actor.hp },
+        boss: swapPoints ? boss.id : rat.id,
+        since: bramSince,
+        point: swapPoints ? bossPt : ratPt,
+      };
+      expect(checkInvariants(state)).toEqual([]);
+      return { state, mira, bram, boss, rat, bossPt, ratPt };
+    };
+
+    const runOrder = (order: 'miraFirst' | 'bramFirst', miraSince: number, bramSince: number, swapPoints = false) => {
+      const { state, mira, bram, boss, rat, bossPt, ratPt } = seedConflict(miraSince, bramSince, swapPoints);
+      const emitted: SimEvent[] = [];
+      const emit = (e: object) => emitted.push({ ...(e as SimEvent), turn: state.turn } as SimEvent);
+      if (order === 'miraFirst') {
+        updateRally(state, mira, emit);
+        updateRally(state, bram, emit);
+      } else {
+        updateRally(state, bram, emit);
+        updateRally(state, mira, emit);
+      }
+      return { mira, bram, boss, rat, bossPt, ratPt, emitted };
+    };
+
+    // Earlier `since` (2 vs 3) wins regardless of which member updates first.
+    for (const order of ['miraFirst', 'bramFirst'] as const) {
+      const res = runOrder(order, 2, 3);
+      expect(res.emitted).toEqual([]);
+      expect(res.mira.ai.memory.rally).toMatchObject({ boss: res.boss.id, since: 2, point: res.bossPt });
+      expect(res.bram.ai.memory.rally).toMatchObject({ boss: res.boss.id, since: 2, point: res.bossPt });
+      expect(res.mira.ai.memory.rally?.done).not.toContain(res.rat.id);
+      expect(res.bram.ai.memory.rally?.done).not.toContain(res.rat.id);
+    }
+
+    // Equal-turn tie (`since: 2` vs `since: 2`): lowest foe ID wins in both decision orders, even when Mira holds the higher foe ID.
+    for (const order of ['miraFirst', 'bramFirst'] as const) {
+      const res = runOrder(order, 2, 2, true);
+      const lowestId = Math.min(res.boss.id, res.rat.id);
+      const winningPoint = lowestId === res.boss.id ? res.bossPt : res.ratPt;
+      expect(res.emitted).toEqual([]);
+      expect(res.mira.ai.memory.rally).toMatchObject({ boss: lowestId, since: 2, point: winningPoint });
+      expect(res.bram.ai.memory.rally).toMatchObject({ boss: lowestId, since: 2, point: winningPoint });
+    }
   });
 });
