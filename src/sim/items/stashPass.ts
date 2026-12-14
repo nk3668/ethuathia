@@ -15,7 +15,7 @@ import { bestUpgrade } from './equipment';
 import { itemDef } from './instance';
 import type { ItemInstance } from './instance';
 import { inventoryOf, isOverloaded, carryLimit, carryWeight, lowestValueIndex } from './inventory';
-import { depositItem, depositReason, livingMembers, packHasRoom, stashItems, stashShare, withdrawItem, withdrawReason, withPack } from './stash';
+import { depositItem, depositReason, livingMembers, packHasRoom, stashItems, stashShare, withdrawItem, withdrawReason } from './stash';
 import type { Emit } from '../events';
 import type { ActorEntity, EntityId, RunState } from '../state';
 
@@ -132,7 +132,7 @@ export function runStashPass(state: RunState, floor: string, emit: Emit, taken: 
   // 3. The AI's withdrawals: a clear upgrade, one each, into a pack with room and a cap left.
   for (const m of members) {
     if (m.ai?.possessed === true || left(m) < 1 || stashItems(state).length === 0) continue;
-    const up = bestUpgrade(state, withPack(m, [...stashItems(state)]), { swaps: true });
+    const up = bestUpgrade(state, m, { swaps: true, candidates: stashItems(state) });
     if (up === null || !packHasRoom(state, m, up.item, 1) || withdrawReason(state, m, up.index, 1) !== null) continue;
     moveQueuedCopies({
       source: stashItems(state),
