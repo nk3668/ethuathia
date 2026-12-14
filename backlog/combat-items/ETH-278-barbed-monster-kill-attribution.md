@@ -2,7 +2,7 @@
 id: ETH-278
 title: "Attribute Barbed monster trigger.struck kills to the monster"
 type: bug
-status: pending-review
+status: done
 assignee: codex
 priority: P2
 milestone: M5.4.1
@@ -20,8 +20,8 @@ Remove the !state.party.includes(actor.id) guard on TRIGGER_STRUCK killActor cal
 When `ETH-130` added `Thorned`, `src/sim/combat/strike.ts:164` guarded `killActor` after `TRIGGER_STRUCK` with `!state.party.includes(actor.id)`. Later, `ETH-052` added `template.barbed` (`src/content/eliteTemplates.ts:12-24`) with `trigger.struck` dealing 1 damage to adjacent melee attackers. When a Barbed monster's retaliation kills an adventurer, `killActor` is skipped, no `killed` event is emitted, and `death.ts` falls back to `"is killed by barbed"` instead of naming the monster.
 
 ## Acceptance criteria
-- [ ] Remove `!state.party.includes(actor.id)` from `src/sim/combat/strike.ts:164` so `killActor` runs symmetrically when `trigger.struck` kills a party attacker.
-- [ ] Add a regression test verifying `killed`, `fell`, and killer attribution when an adventurer dies attacking a `template.barbed` monster.
+- [x] Remove `!state.party.includes(actor.id)` from `src/sim/combat/strike.ts:164` so `killActor` runs symmetrically when `trigger.struck` kills a party attacker.
+- [x] Add a regression test verifying `killed`, `fell`, and killer attribution when an adventurer dies attacking a `template.barbed` monster.
 
 ## Notes
 Source: PR #224 (`ETH-052`, finding `S8-01`).
@@ -63,3 +63,4 @@ Source: PR #224 (`ETH-052`, finding `S8-01`).
 - 2026-12-13: Implemented in c59906f. The regression reproduced missing credit before the fix and now verifies the events, death log and summary. All 56 focused tests passed. After integrating Wave 3 at 80ea43f, npm run check passed 3,215 tests across 268 files including ETH-273 and the headless test that timed out under concurrent load. Both 20-seed comparisons matched every state hash (3d3bd92 and 80ea43f). Extended 200-seed runs remain on hold. Opened [PR #246](https://github.com/nk3668/ethuathia/pull/246) against m541.
 - 2026-12-13: Self-reviewed the published diff at 46ab08a against m541 (a2ad405) and the approved spec and acceptance criteria. No actionable findings, comments or CI results. Awaiting independent review.
 - 2026-12-13: Independent review of PR #246 at 46c7853 found no blockers. Addressed the fixture suggestion by giving the Barbed hound 100 base and current HP so it survives the opening hit independently of its default HP. The three focused suites passed 26/26 and npm run check passed 3,215/3,215 across 268 files. This revision only changes the test and log, so the prior 20-seed comparison stands.
+- 2026-12-13: Nate approved merging [PR #246](https://github.com/nk3668/ethuathia/pull/246) into m541. Gemini found no blockers. The test fixture follow-up at f75cb71 passed npm run check (3,215 tests). Both 20-seed comparisons matched. Extended 200-seed runs remain on hold. Wave 5 (ETH-282 and ETH-275) is with Gemini.
