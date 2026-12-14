@@ -4,7 +4,19 @@
  * Fixed seeds, hand-built floors.
  */
 import { describe, expect, it } from 'vitest';
-import { CLASS_VANGUARD, defineClass, GEAR_FAMILIES, ITEM_IRON_CAP, ITEM_MENDING_DRAUGHT, ITEM_RIVETED_MAIL, ITEM_SCROLL_OF_IDENTIFY } from '../../src/content';
+import {
+  CLASS_VANGUARD,
+  defineClass,
+  ENCHANT_KEEN,
+  GEAR_FAMILIES,
+  ITEM_ARMING_SWORD,
+  ITEM_IRON_CAP,
+  ITEM_MENDING_DRAUGHT,
+  ITEM_RIVETED_MAIL,
+  ITEM_ROUND_SHIELD,
+  ITEM_SCROLL_OF_IDENTIFY,
+  ITEM_SHORTBOW,
+} from '../../src/content';
 import { applyRunResult, checkProfile, newProfile } from '../../src/meta';
 import {
   carryLimit,
@@ -32,6 +44,7 @@ import {
   VICTORY_CHECKS,
   waitDecide,
 } from '../../src/sim';
+import { ACT_STASH_EQUIP_UPGRADE } from '../../src/sim/items/stashRules';
 import type { ActionRequest, ActorEntity, AiActor, Command, EntityId, ItemInstance, RunConfig, RunState, SimEvent, VictoryCheck } from '../../src/sim';
 
 defineClass({ ...CLASS_VANGUARD, id: 'class.test_stash', name: 'Stasher', proficiencies: [...GEAR_FAMILIES], abilities: [], tactics: { role: 'tactic.tank', range: 'tactic.front_line', focus: 'tactic.protect_allies', habits: [] } });
@@ -39,6 +52,9 @@ const A = { name: 'Brannoc', classId: 'class.test_stash', raceId: 'race.human' }
 const B = { name: 'Mira', classId: 'class.test_stash', raceId: 'race.human' };
 const MAIL = ITEM_RIVETED_MAIL.id;
 const CAP = ITEM_IRON_CAP.id;
+const SWORD = ITEM_ARMING_SWORD.id;
+const SHIELD = ITEM_ROUND_SHIELD.id;
+const SHORTBOW = ITEM_SHORTBOW.id;
 const DRAUGHT = ITEM_MENDING_DRAUGHT.id;
 const SCROLL = ITEM_SCROLL_OF_IDENTIFY.id;
 const NODE: Partial<RunConfig> = { handover: HANDOVER_SWAP_CAP, stash: STASH_SHARE };
@@ -197,6 +213,37 @@ describe('the actions', () => {
     expect(stashItems(state)[0]?.enchant).toBeUndefined();
   });
 
+  it('deposits replaced gear directly in equipStash without displacing identical chosen: keep pack copies (ETH-275)', () => {
+    const { state, members } = room();
+    const [a] = members as [ActorEntity, ActorEntity];
+    a.inventory = { items: [], equipped: { body: one(MAIL) } };
+    overload(state, a, one(MAIL, { chosen: 'keep' }));
+    state.domains.items.stash = [one(MAIL, { enchant: 2 })];
+    const events = go(state, act(a.id, { id: 'equipStash', stashIndex: 0 }));
+    expect(ofType(events, 'itemStashed')).toHaveLength(1);
+    expect(a.inventory?.equipped?.body?.enchant).toBe(2);
+    expect(inventoryOf(a)[0]).toEqual(one(MAIL, { chosen: 'keep' }));
+    expect(stashItems(state)).toEqual([one(MAIL)]);
+    expect(checkInvariants(state)).toEqual([]);
+
+    // Two-handed swap with order: true replaces both mainHand and offHand while keeping identical chosen: 'keep' copies in pack.
+    const twoHand = room([A]);
+    const [b] = twoHand.members as [ActorEntity];
+    b.inventory = { items: [], equipped: { mainHand: one(SWORD), offHand: one(SHIELD) } };
+    overload(twoHand.state, b, one(SWORD, { chosen: 'keep' }), one(SHIELD, { chosen: 'keep' }));
+    twoHand.state.domains.items.stash = [one(SHORTBOW, { enchant: 1 })];
+    const ordered = go(twoHand.state, cmd('orderStash', b.id, { order: 'equip', index: 0 }));
+    expect(ofType(ordered, 'commandRejected')).toEqual([]);
+    const bowEvents = step(twoHand.state, []);
+    expect(ofType(bowEvents, 'itemStashed')).toHaveLength(2);
+    expect(b.inventory?.equipped?.mainHand).toEqual(one(SHORTBOW, { enchant: 1, chosen: 'keep' }));
+    expect(b.inventory?.equipped?.offHand).toBeUndefined();
+    expect(inventoryOf(b)[0]).toEqual(one(SWORD, { chosen: 'keep' }));
+    expect(inventoryOf(b)[1]).toEqual(one(SHIELD, { chosen: 'keep' }));
+    expect(stashItems(twoHand.state)).toEqual([one(SHIELD), one(SWORD)]);
+    expect(checkInvariants(twoHand.state)).toEqual([]);
+  });
+
   it('quaffs a potion from the stash in a fight, and wearing waits for calm', () => {
     const { state, members } = room();
     const [a] = members as [ActorEntity, ActorEntity];
@@ -284,10 +331,77 @@ describe('the AI', () => {
         const events = go(state, act(m.id, { id: 'stairs', dir: up ? 'up' : 'down' }));
         moved += ofType(events, 'itemStashed').length + ofType(events, 'itemTaken').length;
       }
-      for (let t = 0; t < 40; t++) step(state, []);
+    for (let t = 0; t < 40; t++) step(state, []);
     }
     expect(moved).toBeLessThanOrEqual(2);
     expect(checkInvariants(state)).toEqual([]);
+  });
+
+  it('respects a known Scroll of Identify in the real pack (and never an unknown-type one) when testing stash upgrades (ETH-275)', () => {
+    const { state, members } = room();
+    const [a] = members as [ActorEntity, ActorEntity];
+    state.domains.items.identifiedTypes.push(SCROLL);
+    a.inventory = { items: [one(SCROLL)] };
+    state.domains.items.stash = [one(SWORD, { identified: false })];
+    // Known Scroll of Identify holds back ACT_STASH_EQUIP_UPGRADE and instead identifies the stash sword first.
+    expect(ACT_STASH_EQUIP_UPGRADE.resolve({ state, actor: a as AiActor }, null)).toBeNull();
+    expect(chosen(state, a)).toMatchObject({ action: 'act.use_identify' });
+
+    // Unknown-type scroll does not leak or block stash upgrades.
+    const unknown = room();
+    const [u] = unknown.members as [ActorEntity, ActorEntity];
+    u.inventory = { items: [one(SCROLL, { identified: false })] };
+    unknown.state.domains.items.stash = [one(SWORD, { identified: false })];
+    expect(ACT_STASH_EQUIP_UPGRADE.resolve({ state: unknown.state, actor: u as AiActor }, null)).toMatchObject({ request: { id: 'equipStash', stashIndex: 0 } });
+  });
+
+  it('respects Range-preferred weapons in both the real pack and the stash, and identifies then equips stash gear across turns (ETH-275)', () => {
+    // 1. Back line wearing melee sword with identified Shortbow in real pack rejects stronger melee sword in stash.
+    const withPackBow = room();
+    const [a1] = withPackBow.members as [ActorEntity, ActorEntity];
+    if (a1.ai?.tactics !== undefined) a1.ai.tactics = { ...a1.ai.tactics, range: 'tactic.back_line' };
+    a1.inventory = { items: [one(SHORTBOW)], equipped: { mainHand: one(SWORD) } };
+    withPackBow.state.domains.items.stash = [one(SWORD, { enchant: 4 })];
+    expect(ACT_STASH_EQUIP_UPGRADE.resolve({ state: withPackBow.state, actor: a1 as AiActor }, null)).toBeNull();
+
+    // 2. Back line with empty pack and both Shortbow + stronger melee sword in stash picks the Shortbow.
+    const bothInStash = room();
+    const [a2] = bothInStash.members as [ActorEntity, ActorEntity];
+    if (a2.ai?.tactics !== undefined) a2.ai.tactics = { ...a2.ai.tactics, range: 'tactic.back_line' };
+    a2.inventory = { items: [], equipped: { mainHand: one(SWORD) } };
+    bothInStash.state.domains.items.stash = [one(SWORD, { enchant: 4 }), one(SHORTBOW)];
+    expect(ACT_STASH_EQUIP_UPGRADE.resolve({ state: bothInStash.state, actor: a2 as AiActor }, null)).toMatchObject({ request: { id: 'equipStash', stashIndex: 1 } });
+
+    // 3. Unidentified bow + known Scroll of Identify in real pack does not deadlock an identified melee upgrade in the stash.
+    const unidBow = room();
+    const [a3] = unidBow.members as [ActorEntity, ActorEntity];
+    if (a3.ai?.tactics !== undefined) a3.ai.tactics = { ...a3.ai.tactics, range: 'tactic.back_line' };
+    unidBow.state.domains.items.identifiedTypes.push(SCROLL);
+    a3.inventory = { items: [one(SCROLL), one(SHORTBOW, { identified: false })], equipped: { mainHand: one(SWORD) } };
+    unidBow.state.domains.items.stash = [one(SWORD, { enchant: 4 })];
+    expect(ACT_STASH_EQUIP_UPGRADE.resolve({ state: unidBow.state, actor: a3 as AiActor }, null)).toMatchObject({ request: { id: 'equipStash', stashIndex: 0 } });
+
+    // 4. End-to-end: Scroll of Identify names unidentified stash mail on turn 1, unblocking equipStash on turn 2 if uncursed (and keeping it if cursed).
+    const cleanRun = room([A]);
+    const [c0] = cleanRun.members as [ActorEntity];
+    cleanRun.state.domains.items.identifiedTypes.push(SCROLL);
+    c0.inventory = { items: [one(SCROLL)], equipped: { body: one(MAIL) } };
+    cleanRun.state.domains.items.stash = [one(MAIL, { enchant: 3, identified: false })];
+    const t1 = step(cleanRun.state, []);
+    expect(ofType(t1, 'itemIdentified')).toMatchObject([{ item: MAIL, method: 'effect' }]);
+    expect(stashItems(cleanRun.state)[0]?.identified).toBeUndefined();
+    const t2 = step(cleanRun.state, []);
+    expect(ofType(t2, 'itemTaken')).toMatchObject([{ actor: c0.id, item: MAIL, use: 'equip' }]);
+    expect(c0.inventory?.equipped?.body?.enchant).toBe(3);
+
+    const cursedRun = room([A]);
+    const [c1] = cursedRun.members as [ActorEntity];
+    cursedRun.state.domains.items.identifiedTypes.push(SCROLL);
+    c1.inventory = { items: [one(SCROLL)], equipped: { body: one(MAIL) } };
+    cursedRun.state.domains.items.stash = [one(MAIL, { enchant: -1, blessing: 'cursed', identified: false })];
+    step(cursedRun.state, []);
+    expect(stashItems(cursedRun.state)[0]?.blessing).toBe('cursed');
+    expect(chosen(cursedRun.state, c1).action).not.toBe('act.stash_equip_upgrade');
   });
 });
 
@@ -339,6 +453,32 @@ describe('the stairs pass', () => {
     overload(state, a, one(DRAUGHT));
     const events = descend(state, members);
     expect(ofType(events, 'itemStashed')).toEqual([]);
+  });
+
+  it('respects real-pack Scrolls of Identify and Range-preferred weapons in runStashPass (ETH-275)', () => {
+    const withScroll = stairs([A]);
+    const [a1] = withScroll.members as [ActorEntity];
+    withScroll.state.domains.items.identifiedTypes.push(SCROLL);
+    a1.inventory = { items: [one(SCROLL)] };
+    withScroll.state.domains.items.stash = [one(SWORD, { identified: false })];
+    const ev1 = descend(withScroll.state, withScroll.members);
+    expect(ofType(ev1, 'itemTaken')).toEqual([]);
+    expect(stashDefs(withScroll.state)).toEqual([SWORD]);
+
+    const withUnknownScroll = stairs([A]);
+    const [a2] = withUnknownScroll.members as [ActorEntity];
+    a2.inventory = { items: [one(SCROLL, { identified: false })] };
+    withUnknownScroll.state.domains.items.stash = [one(SWORD, { identified: false })];
+    const ev2 = descend(withUnknownScroll.state, withUnknownScroll.members);
+    expect(ofType(ev2, 'itemTaken')).toMatchObject([{ actor: a2.id, item: SWORD, how: 'swap', by: 'ai' }]);
+
+    const backLine = stairs([A]);
+    const [a3] = backLine.members as [ActorEntity];
+    if (a3.ai?.tactics !== undefined) a3.ai.tactics = { ...a3.ai.tactics, range: 'tactic.back_line' };
+    a3.inventory = { items: [one(SHORTBOW)], equipped: { mainHand: one(SWORD) } };
+    backLine.state.domains.items.stash = [one(SWORD, { enchant: 4 })];
+    const ev3 = descend(backLine.state, backLine.members);
+    expect(ofType(ev3, 'itemTaken')).toEqual([]);
   });
 });
 
@@ -518,6 +658,37 @@ describe('secrecy and saves', () => {
       return ofType(descend(state, members), 'itemStashed').map((e) => [e.item, e.name, e.identified, e.how, e.why]);
     });
     expect(swaps[0]).toEqual(swaps[1]);
+
+    // ETH-275 §11.6 guard: mutating hidden properties on unidentified stash gear (with or without a known Identify scroll or pack bow) never alters chooseRule or runStashPass.
+    const hiddenVariants: ItemInstance[] = [
+      one(SWORD, { identified: false }),
+      one(SWORD, { identified: false, enchant: 3, blessing: 'blessed' }),
+      one(SWORD, { identified: false, enchant: -2, blessing: 'cursed' }),
+      one(SWORD, { identified: false, enchantments: [{ id: ENCHANT_KEEN.id, level: 2 }] }),
+      one(SWORD, { identified: false, affixes: [{ id: 'affix.brutal', roll: 2 }] }),
+      one(SWORD, { identified: false, artifact: 'artifact.emberbrand' }),
+    ];
+    for (const hasKnownScroll of [true, false]) {
+      const ruleDecisions = hiddenVariants.map((variant) => {
+        const { state, members } = room();
+        const [a] = members as [ActorEntity, ActorEntity];
+        if (hasKnownScroll) state.domains.items.identifiedTypes.push(SCROLL);
+        a.inventory = { items: hasKnownScroll ? [one(SCROLL)] : [] };
+        state.domains.items.stash = [structuredClone(variant)];
+        return chosen(state, a);
+      });
+      for (const decision of ruleDecisions) expect(decision).toEqual(ruleDecisions[0]);
+
+      const passEvents = hiddenVariants.map((variant) => {
+        const { state, members } = stairs([A]);
+        const [a] = members as [ActorEntity];
+        if (hasKnownScroll) state.domains.items.identifiedTypes.push(SCROLL);
+        a.inventory = { items: hasKnownScroll ? [one(SCROLL)] : [] };
+        state.domains.items.stash = [structuredClone(variant)];
+        return ofType(descend(state, members), 'itemTaken').map((e) => [e.actor, e.item, e.identified, e.why]);
+      });
+      for (const ev of passEvents) expect(ev).toEqual(passEvents[0]);
+    }
   });
 
   it('survives a save with stash contents and queued orders, and shows them in the snapshot', () => {

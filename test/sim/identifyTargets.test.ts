@@ -5,7 +5,16 @@
  * choice is made from what the party knows only (docs/ARCHITECTURE.md section 11.6).
  */
 import { describe, expect, it } from 'vitest';
-import { CLASS_VANGUARD, defineClass, GEAR_FAMILIES, HABIT_GEAR_FIRST, ITEM_SCROLL_OF_IDENTIFY, ITEMS, TACTICS } from '../../src/content';
+import {
+  CLASS_VANGUARD,
+  defineClass,
+  ENCHANT_KEEN,
+  GEAR_FAMILIES,
+  HABIT_GEAR_FIRST,
+  ITEM_SCROLL_OF_IDENTIFY,
+  ITEMS,
+  TACTICS,
+} from '../../src/content';
 import {
   checkInvariants,
   chooseRule,
@@ -13,6 +22,8 @@ import {
   getEntity,
   hiddenGearMargin,
   identifyCandidates,
+  STASH_SHARE,
+  stashItems,
   step,
   waitDecide,
 } from '../../src/sim';
@@ -20,9 +31,12 @@ import type { ActorEntity, AiActor, EntityId, ItemInstance, RunState, SimEvent }
 
 defineClass({ ...CLASS_VANGUARD, id: 'class.id_trained', name: 'Trained', proficiencies: [...GEAR_FAMILIES], tactics: { role: 'tactic.tank', range: 'tactic.front_line', focus: 'tactic.protect_allies', habits: [] } });
 defineClass({ ...CLASS_VANGUARD, id: 'class.id_untrained', name: 'Untrained', proficiencies: [], tactics: { role: 'tactic.tank', range: 'tactic.front_line', focus: 'tactic.protect_allies', habits: [] } });
+defineClass({ ...CLASS_VANGUARD, id: 'class.id_sword_only', name: 'SwordOnly', proficiencies: ['blade'], tactics: { role: 'tactic.tank', range: 'tactic.front_line', focus: 'tactic.protect_allies', habits: [] } });
+defineClass({ ...CLASS_VANGUARD, id: 'class.id_axe_only', name: 'AxeOnly', proficiencies: ['axe'], tactics: { role: 'tactic.tank', range: 'tactic.front_line', focus: 'tactic.protect_allies', habits: [] } });
 
 const SCROLL = ITEM_SCROLL_OF_IDENTIFY.id;
 const SWORD = 'item.arming_sword';
+const HATCHET = 'item.iron_hatchet';
 const JERKIN = 'item.quilted_jerkin';
 const CAP = 'item.iron_cap';
 const DRAUGHT = 'item.mending_draught';
@@ -162,6 +176,115 @@ describe('Gear first (ETH-155)', () => {
     const { state, hero } = setup();
     hero.inventory = { items: [{ def: SCROLL, qty: 1 }, hidden(RENEWAL), hidden(SWORD)] };
     expect(targets(state, hero)[0]).toBe(`${SWORD}:wearable`);
+  });
+});
+
+describe('party stash gear targeting (ETH-275)', () => {
+  function stashSetup(
+    party: { name: string; classId: string; raceId: string; tactics?: { habits?: string[] } }[] = [
+      { name: 'Brannoc', classId: 'class.id_trained', raceId: 'race.human' },
+    ],
+    stash: number | null = STASH_SHARE,
+    depth = 2,
+  ) {
+    const state = createRun({ party, depth, floorTexts: [ROOM, ROOM], monsters: false, ...(stash === null ? {} : { stash }) }, 5);
+    const members = state.party.map((id) => getEntity(state, id) as ActorEntity);
+    state.domains.items.identifiedTypes.push(SCROLL);
+    return { state, hero: members[0] as ActorEntity, members };
+  }
+
+  it('ignores the stash when Quartermaster’s Cache is unowned', () => {
+    const { state, hero } = stashSetup([{ name: 'Brannoc', classId: 'class.id_trained', raceId: 'race.human' }], null);
+    state.domains.items.stash = [hidden(SWORD)];
+    hero.inventory = { items: [{ def: SCROLL, qty: 1 }] };
+    expect(targets(state, hero)).toEqual([]);
+    expect(choose(state, hero)?.action).not.toBe('act.use_identify');
+  });
+
+  it('ranks own worn/pack items before stash gear, skips stash potions, and orders stash gear by wearable/margin/actor-fit', () => {
+    const { state, hero } = stashSetup([
+      { name: 'Brannoc', classId: 'class.id_sword_only', raceId: 'race.human' },
+      { name: 'Mira', classId: 'class.id_axe_only', raceId: 'race.human' },
+    ]);
+    state.domains.items.identifiedTypes.push(TONIC);
+    hero.inventory = { items: [{ def: SCROLL, qty: 1 }, hidden(SCROLL, 2), hidden(DRAUGHT), hidden(TONIC), hidden(JERKIN)] };
+    // Stash holds: potion (never targeted), unwearable armor (JERKIN), ally-only HATCHET (first), actor-wearable SWORD (second, equal margin).
+    expect(hiddenGearMargin(ITEMS.get(HATCHET), 2).margin).toBe(hiddenGearMargin(ITEMS.get(SWORD), 2).margin);
+    state.domains.items.stash = [hidden(DRAUGHT), hidden(JERKIN), hidden(HATCHET), hidden(SWORD)];
+    expect(targets(state, hero)).toEqual([
+      `${DRAUGHT}:unknownType`,
+      `${TONIC}:knownType`,
+      `${JERKIN}:unwearable`,
+      `${SWORD}:stashWearable`,
+      `${HATCHET}:stashWearable`,
+      `${JERKIN}:stashUnwearable`,
+    ]);
+    // Another Identify stack remains strictly last (after stash items) when explicitly requested.
+    const withStacks = identifyCandidates(state, hero, { includeIdentifyStacks: true }).map((t) => `${t.item.def}:${t.reason}`);
+    expect(withStacks.at(-1)).toBe(`${SCROLL}:identifyStack`);
+  });
+
+  it('with Gear first habit, targets stashWearable ahead of pack consumables and skips stashUnwearable', () => {
+    const { state, hero } = stashSetup([
+      { name: 'Brannoc', classId: 'class.id_sword_only', raceId: 'race.human', tactics: { habits: [HABIT_GEAR_FIRST.id] } },
+    ]);
+    hero.inventory = { items: [{ def: SCROLL, qty: 1 }, hidden(DRAUGHT)] };
+    state.domains.items.stash = [hidden(SWORD), hidden(JERKIN)];
+
+    const choice = choose(state, hero);
+    expect(choice?.action).toBe('act.use_identify');
+    expect(choice?.rule.option).toBe(HABIT_GEAR_FIRST.id);
+    expect(choice?.detail).toContain('in the party stash and may be worth wearing');
+    expect(choice?.detail).toContain('(Gear first)');
+
+    // When only pack consumables and stashUnwearable remain, Gear first keeps the scroll.
+    state.domains.items.stash = [hidden(JERKIN)];
+    const kept = choose(state, hero);
+    expect(kept?.action).not.toBe('act.use_identify');
+    expect(kept?.skipped?.join(' ')).toContain('Gear first: nothing unidentified to wear, keeping the scrolls');
+  });
+
+  it('identifies stash gear in place for both normal and blessed Scrolls of Identify without moving items to pack', () => {
+    const { state, hero } = stashSetup();
+    hero.inventory = { items: [{ def: SCROLL, qty: 1 }] };
+    state.domains.items.stash = [hidden(SWORD)];
+    const choice = choose(state, hero);
+    expect(choice?.detail).toMatch(/reading a Scroll of identify on the Arming sword: it sits in the party stash and may be worth wearing$/);
+
+    const events = step(state, [{ type: 'playerAction', actor: hero.id, action: { id: 'use', index: 0 } }], { decide: waitDecide });
+    const identified = events.filter((e): e is Extract<SimEvent, { type: 'itemIdentified' }> => e.type === 'itemIdentified');
+    expect(identified.map((e) => e.item)).toEqual([SWORD]);
+    expect(stashItems(state)[0]?.identified).toBeUndefined();
+    expect(hero.inventory.items).toEqual([]);
+    expect(checkInvariants(state)).toEqual([]);
+
+    // Blessed Scroll of Identify names both pack and stash gear cleanly.
+    const blessed = stashSetup();
+    blessed.hero.inventory = { items: [{ def: SCROLL, qty: 1, blessing: 'blessed' }, hidden(DRAUGHT)] };
+    blessed.state.domains.items.stash = [hidden(SWORD), hidden(CAP)];
+    const bEvents = step(blessed.state, [{ type: 'playerAction', actor: blessed.hero.id, action: { id: 'use', index: 0 } }], { decide: waitDecide });
+    const bIds = bEvents.filter((e): e is Extract<SimEvent, { type: 'itemIdentified' }> => e.type === 'itemIdentified').map((e) => e.item);
+    expect(bIds).toEqual([DRAUGHT, SWORD, CAP]);
+    expect(stashItems(blessed.state).every((i) => i.identified === undefined)).toBe(true);
+    expect(checkInvariants(blessed.state)).toEqual([]);
+  });
+
+  it('chooses identical stash identify targets whatever hidden properties the stash items carry (§11.6)', () => {
+    const variants: ItemInstance[] = [
+      { def: SWORD, qty: 1, identified: false },
+      { def: SWORD, qty: 1, identified: false, enchant: 3, blessing: 'blessed' },
+      { def: SWORD, qty: 1, identified: false, enchant: -2, blessing: 'cursed' },
+      { def: SWORD, qty: 1, identified: false, enchantments: [{ id: ENCHANT_KEEN.id, level: 2 }] },
+      { def: SWORD, qty: 1, identified: false, affixes: [{ id: 'affix.brutal', roll: 2 }] },
+      { def: SWORD, qty: 1, identified: false, artifact: 'artifact.emberbrand' },
+    ];
+    const verdicts = variants.map((variant) => {
+      const { state, hero } = stashSetup();
+      hero.inventory = { items: [{ def: SCROLL, qty: 1 }] };
+      state.domains.items.stash = [structuredClone(variant), hidden(JERKIN)];
+      return `${targets(state, hero).join(',')}|${choose(state, hero)?.detail}`;
+    });
+    for (const v of verdicts) expect(v).toEqual(verdicts[0]);
   });
 });
 
