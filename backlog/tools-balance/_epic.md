@@ -2,7 +2,7 @@
 epic: tools-balance
 title: Test and balance tooling
 status: active
-milestones: [M0, M1, M1.5, M1.6, M2, M3, M4, M5, M5.5, M6, M7, M8]
+milestones: [M0, M1, M1.5, M1.6, M2, M3, M4, M5, M5.5, M5.6, M6, M7, M8]
 ---
 
 ## Goal
@@ -24,6 +24,8 @@ Confidence that the sim is deterministic and that balance changes are measured, 
 - `docs/DIFFICULTY_PHILOSOPHY.md`
 
 ## Items
+- [ ] [ETH-296 Check auto-restart, map readability and performance on expanded floors](ETH-296-expanded-floor-regression.md)
+- [ ] [ETH-299 M5.6 capstone - bonus sections, Chart Fragments, route forks and return-trip balance](ETH-299-exploration-balance.md)
 - [x] [ETH-016 Determinism test and headless run script](ETH-016-determinism-headless-run.md)
 - [x] [ETH-022 Run content validation as a tsx command](ETH-022-validate-content-cli.md)
 - [x] [ETH-056 Safety net: state invariants, soak test, app-boot smoke test and sim compare](ETH-056-invariants-soak-compare.md)

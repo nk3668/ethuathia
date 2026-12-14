@@ -1,6 +1,6 @@
 # Backlog Index
 
-**Next ID: ETH-292**
+**Next ID: ETH-311**
 
 **Current milestone: M5.4.1 (Merge review follow-ups), Wave 7 complete (ready to merge m541 into main).** M5.4 merged into main via [PR #238](https://github.com/nk3668/ethuathia/pull/238). M5.1 finished 2026-12-10. M5.4.1 follows M5.4 and precedes M5.5. (IDs ETH-261 through ETH-271 were reserved for M5.4.1 and its follow-ups on `m541`.) M5 (Foes and loot) is done except its capstone, which moved to the end of M5.5. M4's capstone ETH-146 was closed as measure-only on 2026-12-08 (no difficulty numbers changed; the deferred checks moved to ETH-166). M5 gave monsters the ability engine (with finite MP, which should end the M4 stalemates), split dungeons into strata (themed bands of 3-4 floors, each ending in a themed mini-boss), and added monster families, uniques, elites, affixes and artifacts, food buffs and sleeping monsters.
 
@@ -45,6 +45,20 @@ M5's items are all done. Its balance capstone, ETH-166, moved to the very end of
 8. ETH-166 the M5.* capstone, balancing the Old Delve and the Underfold together.
 Items of size L (ETH-249, 140, 251, 252, 253) are `idea` until split or confirmed size M, then `ready`; ETH-255 (more layout families) is later.
 
+**M5.5 additions and the M5.5/M5.6 split (Nate and Claude, 2026-12-14).** The waves above stand. M5.5 keeps two of the new items:
+- ETH-295 the difficulty preview (needs only ETH-230): a fill-in for any wave from Wave 2.
+- ETH-294 dungeon-exclusive unique gear (needs ETH-253): Wave 7, beside ETH-248.
+ETH-166 now depends on both. All M5.5 `depends_on` fields were reviewed on 2026-12-14; only ETH-166 changed.
+
+**M5.6 – Cartographer, bonus sections and route forks** follows ETH-166. Its capstone is ETH-299. Wave numbers are pending, but the order is:
+1. ETH-116 dungeon encounters (pulled from M6; ready, deps done): the interact action and one-time uses every section needs. The design spikes ETH-292 (Chart Fragments) and ETH-293 (bonus sections; its deliverable is a design page for Nate) can run alongside or earlier.
+2. ETH-300 Chart Fragments, and ETH-302 seeded bonus sections.
+3. ETH-301 the Cartographer and its charts (takes over ETH-174, dropped), and ETH-303 discovering, entering and skipping sections.
+4. The section types: ETH-304 Treasure Vault, ETH-305 Elder Grove, ETH-306 Silent Bellfoundry, ETH-307 Collapsed Survey, ETH-308 Trial Hall, plus Gemini's two (pending).
+5. ETH-296 the expanded-floor regression check and the switch to live section rates; ETH-297 route forks, then ETH-298 scouting and route preferences.
+6. ETH-299, the capstone.
+Decisions: Chart Fragments come only from the deep Underfold and from bonus sections; during development every section type is guaranteed once per dungeon, and live rates come in ETH-296; the party stance decides whether the AI enters a section; the Grove keepers aren't creatures until ETH-310 (M6). After M5.6, revisit ETH-309 (town progress must survive a failed run save). No third dungeon is scheduled here.
+
 **Dependencies to watch:**
 - ETH-228 comes first: ETH-041, ETH-042 and ETH-052 build monsters from its abilities.
 - ETH-042 and ETH-229 → the three stratum items (ETH-235, ETH-236, ETH-237) → ETH-041 (each mini-boss leads its stratum's monsters) → ETH-052. ETH-045 → ETH-052 (better loot table).
@@ -68,7 +82,8 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | M5.1 | Miscellaneous changes after M5 | ETH-166 (at the end of M5.5) |
 | M5.4 | Review fixes for transfers, sleeping monsters and throw orders | None |
 | M5.4.1 | Merge review follow-ups for combat, loadouts, targeting, transfers and run statistics | None |
-| M5.5 | The second dungeon: 20-25 floors of new themes and deeper monsters | ETH-166, one capstone for all of M5.* |
+| M5.5 | The Underfold, dungeon-exclusive uniques and the difficulty preview | ETH-166, both dungeons through M5.5 |
+| M5.6 | Cartographer, Chart Fragments, bonus sections and route forks | ETH-299 |
 | M6 | Quests and risk (contracts, bounties, encounters, Omens) | ETH-167 |
 | M7 | Lineage | ETH-168 |
 | M8 | Gods and world | ETH-169 |
@@ -79,20 +94,20 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 |---|---|---|---|
 | [project-setup](project-setup/_epic.md) | Project setup and tooling | active | M0 |
 | [sim-core](sim-core/_epic.md) | Simulation core | active | M0, M1, M2, later |
-| [dungeon-gen](dungeon-gen/_epic.md) | Dungeon generation | active | M0, M1.5, M2, M5, M5.5, M6, M8, later |
+| [dungeon-gen](dungeon-gen/_epic.md) | Dungeon generation | active | M0, M1.5, M2, M5, M5.5, M5.6, M6, M8, later |
 | [adventurer-ai](adventurer-ai/_epic.md) | Decision engine and baseline AI | active | M0, M1, M1.6, M3, M6, later |
 | [behavior-rules](behavior-rules/_epic.md) | Tactics (formerly behavior rules) | active | M2, M3, M5.4.1, later |
-| [combat-items](combat-items/_epic.md) | Combat, items and statuses | active | M1, M1.6, M4, M5, M5.1, M5.4, M5.4.1, M7, later |
+| [combat-items](combat-items/_epic.md) | Combat, items and statuses | active | M1, M1.6, M4, M5, M5.1, M5.4, M5.4.1, M5.5, M7, later |
 | [content](content/_epic.md) | Content definitions | active | M0, M7 |
-| [town-meta](town-meta/_epic.md) | Town, currencies and upgrades | active | M2, M2.1, M3, M4, M5.1, M5.4, M5.4.1, M5.5, M6, M7, M8, later |
-| [saves-platform](saves-platform/_epic.md) | Saves, desktop packaging and time-away | active | M2, M8 |
+| [town-meta](town-meta/_epic.md) | Town, currencies and upgrades | active | M2, M2.1, M3, M4, M5.1, M5.4, M5.4.1, M5.5, M5.6, M6, M7, M8, later |
+| [saves-platform](saves-platform/_epic.md) | Saves, desktop packaging and time-away | active | M2, M8, later |
 | [risk-omens](risk-omens/_epic.md) | Omens and conducts | active | M2, M2.2, M6 |
 | [lineage](lineage/_epic.md) | Lineage | active | M2, M7, M8 |
 | [deities](deities/_epic.md) | Deities and altars | active | M8 |
-| [ui-shell](ui-shell/_epic.md) | UI shell and kit | active | M0, M1, M2, M4, M5.4.1, later |
+| [ui-shell](ui-shell/_epic.md) | UI shell and kit | active | M0, M1, M2, M4, M5.4.1, M5.5, M6, later |
 | [map-renderer](map-renderer/_epic.md) | Map renderer | active | M0, M1 |
 | [codex-tooltips](codex-tooltips/_epic.md) | Codex and tooltips | active | M1.6, M2, M5, later |
-| [tools-balance](tools-balance/_epic.md) | Test and balance tooling | active | M0, M1, M1.5, M1.6, M2, M3, M4, M5, M5.5, M6, M7, M8 |
+| [tools-balance](tools-balance/_epic.md) | Test and balance tooling | active | M0, M1, M1.5, M1.6, M2, M3, M4, M5, M5.5, M5.6, M6, M7, M8 |
 | [quests](quests/_epic.md) | Quests: contracts and bounties | active | M1, M1.5, M2, M6, M7 |
 | [characters](characters/_epic.md) | Characters: attributes, classes and races | active | M1, M2, M4, M5.4.1, M7, later |
 | [bestiary](bestiary/_epic.md) | Bestiary: monsters, uniques and elites | active | M1, M1.5, M2, M5, M5.4, M5.4.1, M5.5, M7, later |
@@ -320,7 +335,25 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-252](dungeon-gen/ETH-252-stratum-black-fathoms.md) | Stratum 6: The Black Fathoms (vast flooded halls, Danger 16 to 21) | dungeon-gen | M5.5 | P2 | idea | L |
 | [ETH-253](dungeon-gen/ETH-253-stratum-hollow-court.md) | Stratum 7: The Hollow Court (vast fortress, Danger 19 to 25, the relic floor) | dungeon-gen | M5.5 | P2 | idea | L |
 | [ETH-254](ui-shell/ETH-254-boss-elite-marks-and-glyph-pool.md) | Boss and elite map marks and a bigger glyph pool (Greek subset) | ui-shell | M5.5 | P2 | ready | M |
-| [ETH-116](dungeon-gen/ETH-116-dungeon-encounters.md) | Dungeon encounters: placed interactive features with an interact action, choices and outcomes | dungeon-gen | M6 | P1 | ready | M |
+| [ETH-294](combat-items/ETH-294-depth-exclusive-loot.md) | Add dungeon-exclusive unique gear, gated by drop depth | combat-items | M5.5 | P2 | idea | M |
+| [ETH-295](ui-shell/ETH-295-dungeon-difficulty-preview.md) | Show expected dungeon difficulty in Prepare | ui-shell | M5.5 | P2 | idea | S |
+| [ETH-116](dungeon-gen/ETH-116-dungeon-encounters.md) | Dungeon encounters: placed interactive features with an interact action, choices and outcomes | dungeon-gen | M5.6 | P1 | ready | M |
+| [ETH-292](town-meta/ETH-292-underfold-currency.md) | Plan Chart Fragments, the Cartographer's currency, and its later third-dungeon unlock | town-meta | M5.6 | P2 | idea | S |
+| [ETH-293](dungeon-gen/ETH-293-cartographer-bonus-sections.md) | Design bonus sections that expand dungeon floors and open through Cartographer charts | dungeon-gen | M5.6 | P2 | idea | S |
+| [ETH-300](town-meta/ETH-300-underfold-currency-rewards.md) | Earn and bank Chart Fragments | town-meta | M5.6 | P2 | idea | M |
+| [ETH-301](town-meta/ETH-301-cartographer-first-tier.md) | Open the Cartographer and sell the bonus-section access charts | town-meta | M5.6 | P2 | idea | M |
+| [ETH-302](dungeon-gen/ETH-302-seeded-bonus-sections.md) | Expand selected floors with seeded bonus sections | dungeon-gen | M5.6 | P2 | idea | M |
+| [ETH-303](dungeon-gen/ETH-303-chart-access.md) | Let parties discover, enter and skip charted sections | dungeon-gen | M5.6 | P2 | idea | M |
+| [ETH-304](dungeon-gen/ETH-304-treasure-vault.md) | Add the guarded Treasure Vault | dungeon-gen | M5.6 | P2 | idea | M |
+| [ETH-305](dungeon-gen/ETH-305-elder-grove.md) | Add the Elder Grove and its keepers | dungeon-gen | M5.6 | P2 | idea | M |
+| [ETH-306](dungeon-gen/ETH-306-silent-bellfoundry.md) | Add the Silent Bellfoundry and its protective ward | dungeon-gen | M5.6 | P2 | idea | M |
+| [ETH-307](dungeon-gen/ETH-307-collapsed-survey.md) | Add the Collapsed Survey, a bonus section that reveals the next floor | dungeon-gen | M5.6 | P2 | idea | M |
+| [ETH-308](dungeon-gen/ETH-308-trial-hall.md) | Add the Trial Hall, a bonus section with a champion fight for XP and Mastery | dungeon-gen | M5.6 | P2 | idea | M |
+| [ETH-296](tools-balance/ETH-296-expanded-floor-regression.md) | Check auto-restart, map readability and performance on expanded floors | tools-balance | M5.6 | P2 | idea | M |
+| [ETH-297](dungeon-gen/ETH-297-route-forks.md) | Generate route forks with reliable return paths | dungeon-gen | M5.6 | P2 | idea | M |
+| [ETH-298](town-meta/ETH-298-advanced-exploration.md) | Add Cartographer scouting and route preferences | town-meta | M5.6 | P2 | idea | M |
+| [ETH-299](tools-balance/ETH-299-exploration-balance.md) | M5.6 capstone - bonus sections, Chart Fragments, route forks and return-trip balance | tools-balance | M5.6 | P2 | idea | M |
+| [ETH-310](dungeon-gen/ETH-310-grove-keepers-as-creatures.md) | Turn the Elder Grove keepers into neutral or friendly creatures | dungeon-gen | M6 | P2 | idea | M |
 | [ETH-026](quests/ETH-026-slay-named-foe-contract.md) | Slay-named-foe contract | quests | M6 | P2 | idea | M |
 | [ETH-027](quests/ETH-027-gather-delve-contracts.md) | Gather and Delve contracts | quests | M6 | P2 | idea | M |
 | [ETH-028](quests/ETH-028-contract-slots-upgrade.md) | Contract slots as a Guild Hall upgrade | quests | M6 | P2 | idea | S |
@@ -358,7 +391,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-070](deities/ETH-070-deity-core.md) | Patron deities with a blessing, a taboo and Favor | deities | M8 | P2 | idea | M |
 | [ETH-128](saves-platform/ETH-128-time-away-catch-up.md) | Time-away catch-up simulation and summary | saves-platform | M8 | P2 | idea | M |
 | [ETH-169](tools-balance/ETH-169-gods-and-world-balance-pass.md) | Deities, merchants and themed dungeons balance pass (M8 capstone) | tools-balance | M8 | P2 | idea | M |
-| [ETH-174](town-meta/ETH-174-cartographer.md) | The Cartographer building | town-meta | M8 | P2 | idea | M |
+| [ETH-174](town-meta/ETH-174-cartographer.md) | The Cartographer building | town-meta | M8 | P2 | dropped | M |
 | [ETH-190](town-meta/ETH-190-better-loot-nodes.md) | Cartographer Tier I node that raises the quality of dungeon loot | town-meta | M8 | P2 | idea | S |
 | [ETH-049](dungeon-gen/ETH-049-dungeon-merchants.md) | Dungeon merchants | dungeon-gen | M8 | P3 | idea | M |
 | [ETH-098](dungeon-gen/ETH-098-hand-made-vaults.md) | Hand-made room vaults | dungeon-gen | M8 | P3 | idea | M |
@@ -392,3 +425,4 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-289](codex-tooltips/ETH-289-codex-self-would-fall-food-potency-and-ethan.md) | Fix Codex text for selfWouldFall tooltips, food buff potency, and Ethan / Ethan's Apology drop sources | codex-tooltips | later | P3 | idea | S |
 | [ETH-290](ui-shell/ETH-290-hud-metrics-exit-bonus-log-filter-and-strip-overlap.md) | Fix live HUD metrics, Exit Bonus parity, log actor filters/pill, and narrow strip overlap | ui-shell | later | P3 | idea | M |
 | [ETH-291](ui-shell/ETH-291-possessed-ui-stash-command-export-and-cleanup.md) | Fix possessed UI status/floor-use parity, export OrderStashCommand, and clean up dead code/tooltips | ui-shell | later | P3 | idea | S |
+| [ETH-309](saves-platform/ETH-309-town-progress-survives-run-save-failure.md) | Keep town progress when a run's save can't be loaded | saves-platform | later | P2 | idea | S |

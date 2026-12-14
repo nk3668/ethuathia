@@ -7,9 +7,9 @@ priority: P2
 milestone: M8
 epic: town-meta
 size: S
-depends_on: [ETH-174]
+depends_on: [ETH-301]
 created: 2026-11-25
-updated: 2026-11-25
+updated: 2026-12-14
 ---
 
 ## Summary
@@ -46,3 +46,4 @@ Keep it flat and small: no cap raise (that stays Cursed Hoards' reward) and no c
 ## Log
 - 2026-11-25: Created from Nate's suggestion during the M2.2 review.
 - 2026-11-25: Nate: a Cartographer Tier I node, a flat increase, not an Omen. Moved to M8 with the Cartographer (ETH-174); dropped the ETH-052 dependency.
+- 2026-12-14: ETH-174 was dropped; now depends on ETH-301, which builds the Cartographer in M5.6. Whether this node joins that first tier is open in ETH-301.

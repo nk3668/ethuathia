@@ -1,0 +1,31 @@
+---
+id: ETH-304
+title: Add the guarded Treasure Vault
+type: content
+status: idea
+priority: P2
+milestone: M5.6
+epic: dungeon-gen
+size: M
+depends_on: [ETH-303, ETH-294]
+created: 2026-12-14
+updated: 2026-12-14
+---
+
+## Summary
+Add the guarded Treasure Vault.
+
+## Why
+Reward a dangerous detour with the strongest equipment offer of the three sections.
+
+## Acceptance criteria
+- [ ] Build a guarded approach and a strongroom with a route back. Reserve traps for ETH-046.
+- [ ] Guarantee a magical equipment reward appropriate to drop depth and a currency award once per vault. It can roll the dungeon's exclusive uniques (ETH-294), and never the other dungeon's.
+- [ ] Test guards, gear eligibility, reward collection and repeat visits. Explain discovery and rewards in the log and Codex.
+
+## Notes
+See [ETH-292](../town-meta/ETH-292-underfold-currency.md) and [ETH-293](../dungeon-gen/ETH-293-cartographer-bonus-sections.md) for the shared design. Details remain open for spec review.
+
+## Log
+- 2026-12-14: Added during Nate's M5.5 scope review.
+- 2026-12-14: Moved to M5.6 (M5.5 split).

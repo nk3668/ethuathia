@@ -77,12 +77,15 @@ Each currency rewards a different playstyle. No currency only buys "make it hard
 | **Renown** | Depth reached (each floor deeper is worth more) and turns survived | Guild Hall (classes, races, party size, habit slots), Library |
 | **Trophies** | Kills, weighted by monster difficulty; items and gold carried out of the dungeon | Smithy (starting gear, enchantments), Bestiary unlocks |
 | **Favor** (per deity) | Victories, kept conducts, honoring your patron | Temple / devotion trees; the prestige layer |
+| **Chart Fragments** | Only two sources: reaching the deep strata of the Underfold, and claiming a bonus section (§6) in either dungeon | Cartographer (access charts for bonus sections, later a third dungeon) |
 
-The Omen multiplier applies to all three as they are earned in the run. Trophies converted on the way out (leftover gold and sold items, below) are not multiplied, so hoarding loot can't inflate an Omen run.
+The Omen multiplier applies to all of them as they are earned in the run. Trophies converted on the way out (leftover gold and sold items, below) are not multiplied, so hoarding loot can't inflate an Omen run.
 
 **Banked vs. at-risk currency.** Currency earned during a run is tracked separately, as the run's *at-risk* total, and moves into the player's *banked* total only when the run ends. Banked currency is never at risk. On a victory or a retreat the whole at-risk total is banked. On a wipe, **25%** of each currency's at-risk total is lost and the rest is banked. The HUD shows banked and at-risk amounts separately, and the run summary shows the amount lost as its own line.
 
-**Gold** is a fourth, in-run-only currency, spent at dungeon merchants. It is not at-risk currency. When the party leaves the dungeon, leftover gold converts into Trophies; on a wipe all gold is lost.
+**Lost Charts** are named, one-time pieces that go with Chart Fragments: each Cartographer access chart needs its Lost Chart as well as a Fragment price. They are a chance drop (never one the guild already owns), at most 2 per run for now, and are kept on a victory or a retreat but lost on a wipe (design in ETH-292).
+
+**Gold** is an in-run-only currency, spent at dungeon merchants. It is not at-risk currency. When the party leaves the dungeon, leftover gold converts into Trophies; on a wipe all gold is lost.
 
 **Gear does not carry over.** Equipment found in a run is lost when the run ends; items the party carries out are sold for Trophies. The Smithy's starting kits are the gear progression, and there are two exceptions. Heirlooms (§7) carry over, and so do town supplies such as the Lorekeeper's Calling salt, which is bought in the Guild Hall and kept in the town pantry (up to 10), with at most one packed per run for now. On a victory or a retreat, unused packets return to the pantry up to its cap, and found ones beyond the cap sell for Trophies. Packed salt is lost on a wipe or with a fallen carrier. One deliberate exception to "a wipe loses what the party carries": with the Smithy's Quartermaster's Cache, the party stash (a shared container of gear and potions, outside every pack) is sold on a wipe at **half price** for Trophies, with no Omen multiplier and kit items never sold, while the packs are still lost (ETH-245, Nate, 2026-12-10). On a victory or a retreat the stash is sold like a pack, at full price.
 
@@ -106,7 +109,7 @@ The town is a set of buildings. Each building has its own upgrade tree, and each
 | **Library** | New **tactics** (stances, formations, roles, ranges, focuses and habits) and more habit slots per adventurer |
 | **Smithy** | Starting gear kits, starting enchantment, item identification knowledge |
 | **Temple** | Deities, blessings, altar frequency in the dungeon |
-| **Cartographer** | Floor types, route forks, starting map knowledge, dungeon depth and size |
+| **Cartographer** | Access charts for bonus sections (paid in Chart Fragments), floor types, route forks, starting map knowledge, dungeon depth and size |
 | **Ossuary** | Heirloom slots, ghost allies, epitaph perks (lineage system) |
 | **Tavern** | Retired veterans assigned to jobs; recruit quality |
 
@@ -225,6 +228,8 @@ The dungeon also contains altars: pray at them, sacrifice there, or convert them
 ### Floor variety and routing
 Floor types include caves, mines, flooded floors, fortresses, swamps, lava fields, towns and a single big room. At some depths the route **forks**, and the party's stance or a pre-set route preference decide which way to go.
 
+**Bonus sections** are optional, dangerous areas that extend selected floors beyond their usual bounds (for example a Treasure Vault, an Elder Grove or a Trial Hall). They are generated from the run seed whether or not they can be entered; a sealed gate keeps the party out until the player buys that type's chart at the Cartographer. Each type appears at most once per dungeon per run, and each reward, plus its Chart Fragments, is claimed once. The party stance decides whether the AI goes in. Design: ETH-293.
+
 ---
 
 ## 7. Lineage
@@ -335,7 +340,8 @@ From M2 on, each milestone is one theme, so a milestone delivers one capability 
    - **M5.1 – Miscellaneous:** changes held until after M5 (equip from the pack without possessing, a shared-inventory unlock).
    - **M5.4 – Review fixes:** queued transfers, stack weight, sleeping monster wake checks and throw-order hints (ETH-256 through ETH-260).
    - **M5.4.1 – Merge review follow-ups** covers ground zones, status and Barbed kill credit, saved talent edits, area effects and thrown flasks on sleepers, stale and cross-floor Give orders, stash validation and identify secrecy, aura-loss vital clamping, possession on death, boss rally fixes, and damage and healing breakdowns (ETH-261 through ETH-265, ETH-270, ETH-272 through ETH-278, and ETH-282).
-   - **M5.5 – The second dungeon:** 6–7 strata (about 20–25 floors, hidden) with their own themes, scaling like the Old Delve for 10 floors and then much harder, with new deep monsters and floor types; unlocked by the first Old Delve victory (the Cartographer later). It ends with the one balance capstone for all of M5.*, which tunes the Old Delve and then the second dungeon.
+   - **M5.5 – The second dungeon.** The Underfold has seven strata and 21–25 hidden floors. It opens after the first Old Delve victory, starts at similar difficulty and grows much harder. Add a difficulty preview and unique gear exclusive to each dungeon, gated by depth in the Underfold. ETH-166 tunes the Old Delve and then the Underfold.
+   - **M5.6 – Cartographer, bonus sections and route forks.** Dungeon encounters (ETH-116, pulled from M6), Chart Fragments, the Cartographer and its access charts, seeded bonus sections in both dungeons (Treasure Vault, Elder Grove, Silent Bellfoundry, Collapsed Survey, Trial Hall and two more), then route forks with Cartographer scouting and route preferences. ETH-299 balances the sections, the currency, the routes and the trip home.
 9. **M6 – Quests and risk:** everything the player opts into on the Prepare screen: more contract types and contract slots, the bounty board and bounty encounters, dungeon encounters, Omens, conducts and the reward multiplier, traps; risk/reward capstone.
 10. **M7 – Lineage:** roster and graveyard, gravestones and heirlooms, retirement and the Tavern, allied creatures and ghosts, descendants, dungeon recruits, the Rescue contract; campaign capstone.
 11. **M8 – Gods and world:** deities and altars, grave boons, themed dungeons, merchants, vaults, floor events, time-away catch-up; capstone.

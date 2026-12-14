@@ -1,0 +1,32 @@
+---
+id: ETH-305
+title: Add the Elder Grove and its keepers
+type: content
+status: idea
+priority: P2
+milestone: M5.6
+epic: dungeon-gen
+size: M
+depends_on: [ETH-303]
+created: 2026-12-14
+updated: 2026-12-14
+---
+
+## Summary
+Add the Elder Grove and its keepers.
+
+## Why
+Give injured parties a reason to risk a dangerous approach to friendly healers.
+
+## Acceptance criteria
+- [ ] Place hostile creatures on the approach and the keepers in a sheltered clearing. Ensure idle parties can reach and leave it.
+- [ ] The keepers are **not creatures** for now (Nate, 2026-12-14): scenery around an ETH-116 encounter that can't be targeted, hit or attacked. ETH-310 (M6) makes them creatures.
+- [ ] Once per grove, offer healing to surviving party members, supplies such as potions and food, and guaranteed currency. Keep loot below vault quality.
+- [ ] Test injured and healthy parties, full packs, return visits and no duplicate grants. Explain the keepers' offer and outcome in the log, and add Codex entries for the grove and its chart.
+
+## Notes
+See [ETH-292](../town-meta/ETH-292-underfold-currency.md) and [ETH-293](../dungeon-gen/ETH-293-cartographer-bonus-sections.md) for the shared design. Details remain open for spec review.
+
+## Log
+- 2026-12-14: Added during Nate's M5.5 scope review.
+- 2026-12-14: Claude review with Nate: moved to M5.6; keepers are not creatures until ETH-310 (M6).

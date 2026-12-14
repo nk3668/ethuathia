@@ -2,7 +2,7 @@
 epic: dungeon-gen
 title: Dungeon generation
 status: active
-milestones: [M0, M1.5, M2, M5, M5.5, M6, M8, later]
+milestones: [M0, M1.5, M2, M5, M5.5, M5.6, M6, M8, later]
 ---
 
 ## Goal
@@ -24,6 +24,12 @@ Varied, always-connected floors built from reusable generation steps, linked int
 - `docs/DIFFICULTY_PHILOSOPHY.md`
 
 ## Items
+- [ ] [ETH-297 Generate route forks with reliable return paths](ETH-297-route-forks.md)
+- [ ] [ETH-302 Expand selected floors with seeded bonus sections](ETH-302-seeded-bonus-sections.md)
+- [ ] [ETH-303 Let parties discover, enter and skip charted sections](ETH-303-chart-access.md)
+- [ ] [ETH-304 Add the guarded Treasure Vault](ETH-304-treasure-vault.md)
+- [ ] [ETH-305 Add the Elder Grove and its keepers](ETH-305-elder-grove.md)
+- [ ] [ETH-306 Add the Silent Bellfoundry and its protective ward](ETH-306-silent-bellfoundry.md)
 - [x] [ETH-006 Dungeon gen pipeline: rooms-and-corridors floor](ETH-006-dungeon-gen-pipeline.md)
 - [ ] [ETH-046 Traps and searching](ETH-046-traps-searching.md)
 - [ ] [ETH-049 Dungeon merchants](ETH-049-dungeon-merchants.md)
@@ -48,3 +54,7 @@ Varied, always-connected floors built from reusable generation steps, linked int
 - [ ] [ETH-252 Stratum 6: The Black Fathoms (vast flooded halls, Danger 16 to 21)](ETH-252-stratum-black-fathoms.md)
 - [ ] [ETH-253 Stratum 7: The Hollow Court (vast fortress, Danger 19 to 25, the relic floor)](ETH-253-stratum-hollow-court.md)
 - [ ] [ETH-255 More dungeon layout families - mines, crypts, great halls, towns](ETH-255-more-layout-families.md)
+- [ ] [ETH-293 Design bonus sections that expand dungeon floors and open through Cartographer charts](ETH-293-cartographer-bonus-sections.md)
+- [ ] [ETH-307 Add the Collapsed Survey, a bonus section that reveals the next floor](ETH-307-collapsed-survey.md)
+- [ ] [ETH-308 Add the Trial Hall, a bonus section with a champion fight for XP and Mastery](ETH-308-trial-hall.md)
+- [ ] [ETH-310 Turn the Elder Grove keepers into neutral or friendly creatures](ETH-310-grove-keepers-as-creatures.md)

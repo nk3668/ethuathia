@@ -2,14 +2,14 @@
 id: ETH-174
 title: The Cartographer building
 type: feature
-status: idea
+status: dropped
 priority: P2
 milestone: M8
 epic: town-meta
 size: M
 depends_on: [ETH-093, ETH-172]
 created: 2026-11-24
-updated: 2026-11-24
+updated: 2026-12-14
 ---
 
 ## Summary
@@ -24,3 +24,4 @@ It had no items. Nate (2026-11-24) handed its design to Claude ("run with it ent
 
 ## Log
 - 2026-11-24: Created from the progression discussion with Nate.
+- 2026-12-14: Dropped: superseded by ETH-292 and ETH-293 (design), ETH-301 (the building and its first tier) and ETH-298 (scouting and route preferences), all in M5.6.

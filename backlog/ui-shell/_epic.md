@@ -2,7 +2,7 @@
 epic: ui-shell
 title: UI shell and kit
 status: active
-milestones: [M0, M1, M2, M4, M5.4.1, M6, later]
+milestones: [M0, M1, M2, M4, M5.4.1, M5.5, M6, later]
 ---
 
 ## Goal
@@ -26,6 +26,7 @@ A consistent, readable dark interface: shared tokens and components, the in-run 
 - `docs/ARCHITECTURE.md` §8
 
 ## Items
+- [ ] [ETH-295 Show expected dungeon difficulty in Prepare](ETH-295-dungeon-difficulty-preview.md)
 - [x] [ETH-011 Design tokens, bundled fonts and first kit primitives](ETH-011-tokens-fonts-kit.md)
 - [x] [ETH-012 App shell layout: top bar, party column, map area, tabs and log](ETH-012-app-shell-layout.md)
 - [x] [ETH-014 Pause, speed controls and keyboard shortcuts](ETH-014-pause-speed-controls.md)

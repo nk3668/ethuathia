@@ -2,7 +2,7 @@
 epic: town-meta
 title: Town, currencies and upgrades
 status: active
-milestones: [M2, M2.1, M3, M4, M5.1, M5.4, M5.4.1, M5.5, M6, M7, M8, later]
+milestones: [M2, M2.1, M3, M4, M5.1, M5.4, M5.4.1, M5.5, M5.6, M6, M7, M8, later]
 ---
 
 ## Goal
@@ -28,6 +28,9 @@ Between runs the player spends three currencies on branching upgrade trees that 
 - `docs/VISUAL-DESIGN.md` §5.2, §6.1
 
 ## Items
+- [ ] [ETH-298 Add Cartographer scouting and route preferences](ETH-298-advanced-exploration.md)
+- [ ] [ETH-300 Earn and bank Chart Fragments](ETH-300-underfold-currency-rewards.md)
+- [ ] [ETH-301 Open the Cartographer and sell the bonus-section access charts](ETH-301-cartographer-first-tier.md)
 - [x] [ETH-023](ETH-023-at-risk-run-currency.md) Track run earnings as at-risk currency and lose 25% on a wipe
 - [x] [ETH-048 Run history list](ETH-048-run-history.md)
 
@@ -52,7 +55,8 @@ More items are added when M2 becomes the current milestone.
 - [x] [ETH-171 Items carried out of the dungeon sell for Trophies](ETH-171-sell-carried-items.md)
 - [x] [ETH-172 Upgrade engine supports ranked nodes and quest-locked tiers](ETH-172-upgrade-ranks-and-tiers.md)
 - [x] [ETH-180 Stat tooltips name a ranked upgrade once, with its rank count](ETH-180-ranked-tooltip-stacking.md)
-- [ ] [ETH-174 The Cartographer building](ETH-174-cartographer.md)
+- [ ] ~~[ETH-174 The Cartographer building](ETH-174-cartographer.md)~~ dropped, superseded by ETH-292, ETH-293, ETH-298 and ETH-301 (M5.6)
+- [ ] [ETH-292 Plan Chart Fragments, the Cartographer's currency, and its later third-dungeon unlock](ETH-292-underfold-currency.md)
 - [ ] [ETH-190 Cartographer Tier I node that raises the quality of dungeon loot](ETH-190-better-loot-nodes.md)
 - [x] [ETH-207 Guild Hall: Field Instructors, and the Training Grounds placement for ETH-088](ETH-207-guild-hall-tier-three.md)
 - [ ] [ETH-210 Guild Hall Tier III and harder tier quests, once a deeper dungeon exists](ETH-210-guild-hall-tier-three-deeper-dungeon.md)

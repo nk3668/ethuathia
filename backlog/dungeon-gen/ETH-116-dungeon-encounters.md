@@ -4,12 +4,12 @@ title: Dungeon encounters: placed interactive features with an interact action, 
 type: feature
 status: ready
 priority: P1
-milestone: M6
+milestone: M5.6
 epic: dungeon-gen
 size: M
 depends_on: [ETH-058, ETH-061, ETH-072]
 created: 2026-11-19
-updated: 2026-11-24
+updated: 2026-12-14
 ---
 
 ## Summary
@@ -66,6 +66,20 @@ Who uses it and how:
 - **ETH-089 recruits:** a "lost adventurer" encounter whose outcome adds a companion (ETH-123).
 - **ETH-105 cursed wells:** a choice whose outcome is a run modifier with a reward bonus.
 - **ETH-098 vaults:** a vault plan can place encounters as part of its layout.
+
+**Interactions M5.6 needs (draft, Claude 2026-12-14; Nate wants the full list worked through when M5.6 starts, before this spec is re-approved):**
+
+| Interaction | Section | Outcome it needs | Covered by the union above? |
+|---|---|---|---|
+| Open a chest | Treasure Vault (ETH-304) | An item rolled from the floor's loot table, including the dungeon's exclusives (ETH-294) | Mostly (`item`, or `table` rolled at use); needs "roll from a loot table at this depth" |
+| Accept the keepers' offer | Elder Grove (ETH-305) | Heal **every** survivor, give potions and food | No: outcomes apply to the user only; needs a party-wide target |
+| Ring the bell | Silent Bellfoundry (ETH-306) | A ward on every survivor, and wake the sentinels in the section | No: party-wide target, and a "wake monsters in an area" outcome |
+| Read the survey notes | Collapsed Survey (ETH-307) | Reveal the next floor on arrival; spawn the burrowers | No: a map-reveal outcome (`spawn` is covered) |
+| Strike the challenge stone | Trial Hall (ETH-308) | Spawn the champion; pay XP and Mastery only when it dies | Partly: `spawn` is covered; the reward is deferred to a kill, so it needs a "reward on this monster's death" hook |
+| Every section's reward | All | Chart Fragments (and a Lost Chart, ETH-292) | No: a currency outcome |
+| Pass a sealed gate | All (ETH-303) | Opens if the chart is owned | Probably not an encounter: a door state checked on movement |
+
+Open questions this raises: large features such as a bell or a stone suggest **adjacent** use instead of standing on the tile (the open decision below), and Gemini's two section types add their own rows.
 
 Open decisions:
 - (default) Fold fountains in within this item, as the proof that the API is enough —
@@ -134,3 +148,5 @@ To ensure encounters support altars (ETH-070), gravestones (ETH-069/051), mercha
 - 2026-11-19: Spec approved by Nate with all defaults as written. Status ready.
 - 2026-11-19: Implementation instructions drafted by Antigravity; reviewed and amended by Claude (bugs fixed, open either/or choices decided, missing cases added). Ready to build.
 - 2026-11-24: Moved from M4 to M6 in the backlog reorganization by theme.
+- 2026-12-14: Pulled from M6 into M5.6 (Nate, 2026-12-14): the bonus sections (ETH-303 to ETH-308) need its interact action and one-time uses. Spec unchanged and still ready; it is the first M5.6 wave.
+- 2026-12-14: Nate: work through every interaction M5.6 needs before building, but not until M5.6 starts. Claude drafted the list in Notes; several outcomes (party-wide targets, waking an area, map reveal, currency, reward on a kill) aren't in the union yet, so the spec gets re-reviewed then.
