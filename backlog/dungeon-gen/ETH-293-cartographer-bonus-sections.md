@@ -28,6 +28,11 @@ A sealed entrance found early in the Old Delve gives the player a concrete reaso
 - [ ] Review the split across ETH-302 to ETH-308 and Gemini's two section items. Confirm the dependencies on ETH-116 and ETH-166.
 
 ## Notes
+### Terms (Nate, 2026-12-14)
+- **Bonus section** and **Reach** are the same thing, and the docs may use either. Players see **Reach** (gates, tooltips, Codex, log); code uses `bonusSection` (proposed, change it in the spec if you prefer).
+- **Sealed** describes one the party has found but has no chart for. Its entrance is the **gate**, and every type has its own themed gate.
+- **Chart:** what the Cartographer sells to open one type. **Lost Chart:** the named piece a chart also needs. **Chart Fragments:** the currency.
+
 ### Section types
 
 | Chart (Cartographer purchase) | Section and danger | Reward | Item |

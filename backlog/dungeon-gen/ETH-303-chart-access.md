@@ -1,6 +1,6 @@
 ---
 id: ETH-303
-title: Let parties discover, enter and skip charted sections
+title: Let parties discover, enter and skip bonus sections
 type: feature
 status: idea
 priority: P2
@@ -13,7 +13,7 @@ updated: 2026-12-14
 ---
 
 ## Summary
-Let parties discover, enter and skip charted sections.
+Let parties discover, enter and skip bonus sections.
 
 ## Why
 Give players control over optional detours without making idle parties wait.
