@@ -293,7 +293,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-262](combat-items/ETH-262-status-kill-credit.md) | Credit kills from damage over time | combat-items | M5.4.1 | P1 | done | M |
 | [ETH-263](behavior-rules/ETH-263-loadout-talent-edits.md) | Preserve talent edits when saving party loadouts | behavior-rules | M5.4.1 | P2 | done | M |
 | [ETH-264](ui-shell/ETH-264-possessed-area-preview.md) | Include sleeping monsters in area effects and targeting previews | ui-shell | M5.4.1 | P2 | done | M |
-| [ETH-265](town-meta/ETH-265-give-dead-recipient.md) | Clear queued gives when the last recipient dies | town-meta | M5.4.1 | P2 | ready | S |
+| [ETH-265](town-meta/ETH-265-give-dead-recipient.md) | Clear queued gives when the last recipient dies | town-meta | M5.4.1 | P2 | in-progress | S |
 | [ETH-270](ui-shell/ETH-270-damage-breakdown.md) | Show damage and healing sources during runs and at run end | ui-shell | M5.4.1 | P2 | ready | M |
 | [ETH-272](town-meta/ETH-272-stash-wipe-trophies-validation.md) | Allow stash-backed Trophies on wipes in checkRunResult | town-meta | M5.4.1 | P1 | done | S |
 | [ETH-273](characters/ETH-273-clamp-party-vitals-on-aura-loss.md) | Clamp surviving party vitals when a max-HP or max-MP aura bearer falls | characters | M5.4.1 | P1 | done | S |

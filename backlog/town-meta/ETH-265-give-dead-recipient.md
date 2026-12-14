@@ -2,7 +2,7 @@
 id: ETH-265
 title: Clear queued gives when the last recipient dies
 type: bug
-status: ready
+status: in-progress
 assignee: codex
 priority: P2
 milestone: M5.4.1
@@ -10,7 +10,7 @@ epic: town-meta
 size: S
 depends_on: [ETH-216, ETH-256]
 created: 2026-12-12
-updated: 2026-12-12
+updated: 2026-12-13
 ---
 
 ## Summary
@@ -37,3 +37,4 @@ The review covered PR #231 and reproduced this on `m54` at `ddc6f08`. Start with
 - 2026-12-12: Filed for individual review with Nate in M5.4.1 on `m541`, proposed Wave 3 (ETH-265 and ETH-270).
 - 2026-12-12: Nate accepted B for all three design questions. Implementation has not started.
 - 2026-12-12: Ready for Codex in M5.4.1 Wave 3 on `m541`. Nate will review the item spec before implementation.
+- 2026-12-13: Codex claimed M5.4.1 Wave 6 (ETH-265 and ETH-277) on m541-eth-265 in .claude/worktrees/m541-eth-265 from m541 at fb4443b. Nate authorized specs while Wave 5 remains open. Recheck after Wave 5 merges and wait for spec approval before implementation.
