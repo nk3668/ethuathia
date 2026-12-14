@@ -177,8 +177,13 @@ function PossessButton({ id, name, possessed }: { id: EntityId; name: string; po
 }
 
 function FallenGives({ id }: { id: EntityId }) {
-  const share = useSimStore((s) => s.snapshot?.domains.items.members[id]?.share);
-  return share === undefined ? null : <QueuedGives id={id} share={{ ...share, give: undefined }} />;
+  const gives = useSimStore(useShallow((s) => s.snapshot?.domains.items.members[id]?.share?.gives ?? []));
+  if (gives.length === 0) return null;
+  return (
+    <section className={styles.pack} aria-label="Queued gives">
+      <QueuedGives id={id} share={{ gives }} />
+    </section>
+  );
 }
 
 function PartyCard({ id, slot, compact }: PartyCardProps) {

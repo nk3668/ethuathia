@@ -84,7 +84,7 @@ function HandButton({ label, reason, hint, onClick }: { label: string; reason?: 
 }
 
 /** The pending hand-over and the gives waiting for the next stairs, each with a cancel. */
-export function QueuedGives({ id, share }: { id: EntityId; share: ShareView }) {
+export function QueuedGives({ id, share }: { id: EntityId; share: Pick<ShareView, 'give' | 'gives'> }) {
   if (share.give === undefined && share.gives.length === 0) return null;
   return (
     <>

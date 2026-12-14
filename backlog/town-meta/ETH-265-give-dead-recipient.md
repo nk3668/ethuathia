@@ -2,7 +2,7 @@
 id: ETH-265
 title: Clear queued gives when the last recipient dies
 type: bug
-status: pending-review
+status: done
 assignee: codex
 priority: P2
 milestone: M5.4.1
@@ -10,7 +10,7 @@ epic: town-meta
 size: S
 depends_on: [ETH-216, ETH-256]
 created: 2026-12-12
-updated: 2026-12-13
+updated: 2026-12-14
 ---
 
 ## Summary
@@ -20,10 +20,10 @@ Keep queued Give orders through a possible revival. Warn while either participan
 In a two-member party, queue a Mending Draught for the other adventurer. Let the recipient die and descend. The single-survivor check skips cleanup, leaving the order queued without a drop event.
 
 ## Acceptance criteria
-- [ ] Reproduce the two-member case. At the next stairs transfer, cancel each queued Give whose recipient or giver remains fallen, even if only one adventurer survives. Emit one explanation per canceled order and move no items for it.
-- [ ] Identify the fallen participant in the queued order and warn that the order will cancel at the next stairs unless they revive. Preserve manual cancellation.
-- [ ] If both participants are alive again before the transfer, clear the warning and process the original order under the normal item, capacity and allowance rules. Preserve unrelated valid orders.
-- [ ] Verify save and reload cannot restore a canceled order or duplicate its message.
+- [x] Reproduce the two-member case. At the next stairs transfer, cancel each queued Give whose recipient or giver remains fallen, even if only one adventurer survives. Emit one explanation per canceled order and move no items for it.
+- [x] Identify the fallen participant in the queued order and warn that the order will cancel at the next stairs unless they revive. Preserve manual cancellation.
+- [x] If both participants are alive again before the transfer, clear the warning and process the original order under the normal item, capacity and allowance rules. Preserve unrelated valid orders.
+- [x] Verify save and reload cannot restore a canceled order or duplicate its message.
 
 ## Notes
 The review covered PR #231 and reproduced this on `m54` at `ddc6f08`. Start with [src/sim/items/handover.ts](../../src/sim/items/handover.ts). At the existing stairs transfer point, check orders on fallen givers as well as living ones before skipping a single-survivor swap.
@@ -69,3 +69,4 @@ None proposed; this is a targeted queue cleanup fix.
 - 2026-12-13: Tests cover both roles, both fallen, split floors, mixed orders, ascent and descent, queue order, manual cancellation, and reload before and after cleanup. In Edge at 1440 × 960 the warning cleared on revival, Cancel removed the queued order, and there was no overflow or console error. Full npm run check passed on m541 at 1224649 with the item changes (3250 tests). The 20-seed comparison against 1224649 matched all 20 state hashes. The enabled smoke run on the earlier 8ca3d22 base had 20 victories and no deaths (Bucket Brigade and party stash enabled with two adventurers). Extended 200-seed runs remain on hold.
 - 2026-12-13: Opened [PR #251](https://github.com/nk3668/ethuathia/pull/251) against m541 for independent review.
 - 2026-12-13: Self-reviewed the published diff at 26344f3 against m541 (1224649). Checked arrival timing, revival, manual cancellation, single-survivor cleanup, log count, and save round trips against the approved criteria. No actionable findings, review comments or CI results. The full checks and seed results above cover the published code. Independent review pending.
+- 2026-12-14: Independent review of 4fac5c9 on [PR #251](https://github.com/nk3668/ethuathia/pull/251) found no blockers. Matched the pack styling with a shallow queue selector, reset both UI stores after tests, and added coverage for unknown items, Call Back, capacity and allowance deferrals, mixed-stack conservation and shared stash allowance. Edge verified warning layout, revival and cancellation without console errors. Integrated #252 at e1cdb45 before the final check. Full npm run check passed (3267 tests). Review changes leave simulation behavior unchanged, so the 20-seed results above still apply. Extended 200-seed runs remain deferred. Closing ETH-265 into m541. Wave 7 is ETH-274 and ETH-270.

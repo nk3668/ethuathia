@@ -327,3 +327,28 @@ describe('cross-queue and destination-merge stairs tracking', () => {
     expect(checkInvariants(state)).toEqual([]);
   });
 });
+
+it('cancels a fallen recipient order sharing a stack while a valid give and stash withdrawal share allowance', () => {
+  const state = setup(2, [...PARTY, { name: 'Finn', classId: 'class.vanguard', raceId: 'race.human' }]);
+  const [giver, fallen, receiver] = state.party.map((id) => state.entities[id]) as [AiActor, AiActor, AiActor];
+  giver.inventory = { items: [structuredClone(POTIONS)] };
+  state.domains.items.stash = [{ def: DRAUGHT, qty: 2 }];
+  go(state, { type: 'queueGive', actor: giver.id, index: 0, to: fallen.id, qty: 1 });
+  go(state, { type: 'queueGive', actor: giver.id, index: 0, to: receiver.id, qty: 1 });
+  go(state, { type: 'orderStash', actor: receiver.id, order: 'queueWithdraw', index: 0, qty: 2 });
+  fallen.actor.hp = 0;
+  const events = [giver, receiver].flatMap((member) => {
+    moveEntity(state, member.id, 'd1', { x: 7, y: 1 });
+    return go(state, { type: 'playerAction', actor: member.id, action: { id: 'stairs', dir: 'down' } });
+  });
+  expect(events.filter((event) => event.type === 'giveDropped')).toHaveLength(1);
+  expect(events.filter((event) => event.type === 'itemGiven')).toMatchObject([{ to: receiver.id, qty: 1 }]);
+  expect(events.filter((event) => event.type === 'itemTaken')).toHaveLength(0);
+  expect(receiver.ai.stashOrders).toHaveLength(1);
+  expect(inventoryOf(giver)[0]?.qty).toBe(2);
+  expect(inventoryOf(receiver)[0]?.qty).toBe(1);
+  expect(stashItems(state)[0]?.qty).toBe(2);
+  for (const variant of ['plain', 'blessed', 'cursed'] as const) {
+    expect([...inventoryOf(giver), ...inventoryOf(receiver)].reduce((sum, item) => sum + hiddenCounts(item)[variant], 0)).toBe(1);
+  }
+});

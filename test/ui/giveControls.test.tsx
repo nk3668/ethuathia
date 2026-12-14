@@ -13,6 +13,8 @@ import { useSimStore } from '../../src/ui/stores/simStore';
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  useSimStore.setState(useSimStore.getInitialState(), true);
+  useUiStore.setState(useUiStore.getInitialState(), true);
 });
 
 describe('Give controls capacity', () => {
