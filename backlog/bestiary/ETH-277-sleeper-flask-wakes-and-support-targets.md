@@ -2,7 +2,7 @@
 id: ETH-277
 title: "Fix sleeper wake/noise on thrown flasks and exclude sleepers from awake monster supports"
 type: bug
-status: pending-review
+status: done
 assignee: codex
 priority: P2
 milestone: M5.4.1
@@ -10,7 +10,7 @@ epic: bestiary
 size: M
 depends_on: [ETH-042, ETH-097, ETH-237]
 created: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-14
 ---
 
 ## Summary
@@ -20,9 +20,9 @@ Wake and alert sleepers hit by thrown flasks, and stop awake monster supports fr
 Two cross-system sleeper bugs bypass `ETH-097` stealth/wake rules: (1) `THROW_ACTION.execute` (`src/sim/combat/throw.ts:62-81`) runs flask effects (`Thunderpod`, `Hobbling tar`) on a visible sleeping monster without calling `alertMonsterOnDamage` or `makeNoise`, leaving the target and its room group asleep with zero alert; and (2) `isAlly` and `visibleAllies` (`src/sim/combat/roles.ts:34-75`) include sleeping monsters, so awake supports (`Vigil lector`, `Moss tender`, etc.) cast wards/spurs onto sleepers adjacent to adventurers and `ACT_HANG_BACK` treats sleepers as front-liners.
 
 ## Acceptance criteria
-- [ ] Call `alertMonsterOnDamage` when hostile thrown flask effects land (matching `ETH-261` effect-landing rules) and emit `makeNoise` in `THROW_ACTION.execute`.
-- [ ] Exclude sleeping monsters (`monster?.asleep === true`) from `visibleAllies` / monster support targeting and `ACT_HANG_BACK` ally selection.
-- [ ] Cover both interactions with deterministic fixed-seed sleeper tests.
+- [x] Call `alertMonsterOnDamage` when hostile thrown flask effects land (matching `ETH-261` effect-landing rules) and emit `makeNoise` in `THROW_ACTION.execute`.
+- [x] Exclude sleeping monsters (`monster?.asleep === true`) from `visibleAllies` / monster support targeting and `ACT_HANG_BACK` ally selection.
+- [x] Cover both interactions with deterministic fixed-seed sleeper tests.
 
 ## Notes
 Source: PR #204 (`ETH-042`), PR #214 (`ETH-237`), and PR #220 (`ETH-097`), findings `S7-01` (merged with `S6-04`) and `S8-02`.
@@ -71,3 +71,4 @@ Optional thematic additions are outside this spec.
 - 2026-12-13: Fixed-seed tests cover both flasks, shortened refreshes, blocked effects, exact RNG use, impact radius, floor isolation, unseen wakes, support casting, area support, healing, movement, and eligibility after waking. Full npm run check passed on m541 at 1224649 with the item changes (3254 tests). The 20-seed comparison against 1224649 matched all 20 state hashes with DEFAULT_SLEEP_CHANCE set to zero in isolated copies of both versions. The enabled smoke run on the earlier 8ca3d22 base had 20 victories and no deaths (Sleep enabled with three adventurers). Extended 200-seed runs remain on hold.
 - 2026-12-13: Opened [PR #252](https://github.com/nk3668/ethuathia/pull/252) against m541 for independent review.
 - 2026-12-13: Self-reviewed the published diff at 644c5ed against m541 (1224649). Checked effect landing, noise order and radius, sighting secrecy, RNG advancement, and awake-only support targeting and movement against the approved criteria. No actionable findings, review comments or CI results. The full checks and seed results above cover the published code. Independent review pending.
+- 2026-12-14: Independent review of c099253 on [PR #252](https://github.com/nk3668/ethuathia/pull/252) found no blockers. Updated the architecture guide and noise comment. Added fixed-seed coverage for distant group alerts from awake targets and exact stun avoidance followed by successful and failed noise rolls. All 40 focused tests passed. Full npm run check passed (3257 tests). Review changes leave simulation behavior unchanged, so the 20-seed results above still apply. Extended 200-seed runs remain deferred. Closing ETH-277 into m541. Wave 7 is ETH-274 and ETH-270.

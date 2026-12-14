@@ -64,8 +64,8 @@ describe('thrown flasks against sleepers (ETH-277)', () => {
     expect(checkInvariants(state)).toEqual([]);
   });
 
-  it('wakes on a shortened application that refreshes a status, and alerts an already awake target', () => {
-    const { state, hero, events, emit, rat, throwAt } = setup(TAR, 3);
+  it('wakes on a shortened application that refreshes a status', () => {
+    const { state, events, emit, rat, throwAt } = setup(TAR, 3);
     const target = rat(IMPACT_X);
     if (target.stats === undefined) throw new Error('rat has no stats');
     target.stats.base.statusResist = 50;
@@ -77,12 +77,18 @@ describe('thrown flasks against sleepers (ETH-277)', () => {
       type: 'statusApplied', status: 'status.hobbled', mode: 'refreshed', turns: 4, resisted: 4,
     }));
     expect(isAsleep(target)).toBe(false);
+  });
 
-    const awake = rat(IMPACT_X + 1, { asleep: false });
-    events.length = 0;
+  it('alerts an already awake target and its distant packmate when a status lands', () => {
+    const { state, hero, events, rat, throwAt } = setup(TAR, 3);
+    const awake = rat(IMPACT_X, { asleep: false, groupId: 1 });
+    const mate = rat(17, { asleep: false, groupId: 1 });
+
     throwAt(awake);
     expect(awake.monster?.alert?.pos).toEqual(hero.pos);
+    expect(mate.monster?.alert).toEqual(awake.monster?.alert);
     expect(events.some((event) => event.type === 'monsterWoke')).toBe(false);
+    expect(checkInvariants(state)).toEqual([]);
   });
 
   it.each([[3, false], [6, true]] as const)('a blocked stun can wake only through noise (seed %s)', (seed, wakes) => {
@@ -98,6 +104,24 @@ describe('thrown flasks against sleepers (ETH-277)', () => {
     expect(Boolean(target.monster?.alert)).toBe(wakes);
     expect(events.filter((e) => e.type === 'monsterWoke')).toMatchObject(wakes ? [{ monster: target.id, cause: 'noise' }] : []);
     expect(state.rng.combat).toEqual(combat);
+  });
+
+  it.each([[4, true], [7, false]] as const)('rolls for stun avoidance before rolling for noise (seed %s)', (seed, wakes) => {
+    const { state, events, rat, throwAt } = setup(POD, seed);
+    const target = rat(IMPACT_X);
+    if (target.stats === undefined) throw new Error('rat has no stats');
+    const resist = 75;
+    target.stats.base.statusResist = resist;
+    const expectedRng = new Rng(state.rng.combat.slice() as typeof state.rng.combat);
+    expect(expectedRng.chance(resist / 100)).toBe(true);
+    expect(expectedRng.chance(NOISE_WAKE_CHANCE)).toBe(wakes);
+
+    throwAt(target);
+    expect(events).toContainEqual({ type: 'statusResisted', actor: target.id, status: 'status.stunned', chance: resist });
+    expect(isAsleep(target)).toBe(!wakes);
+    expect(target.monster?.alert?.pos).toEqual(wakes ? target.pos : undefined);
+    expect(events.filter((event) => event.type === 'monsterWoke')).toMatchObject(wakes ? [{ monster: target.id, cause: 'noise' }] : []);
+    expect(state.rng.combat).toEqual(expectedRng.state);
   });
 
   it('rolls once at the impact boundary, skipping other floors and keeping unsighted wakes hidden', () => {
