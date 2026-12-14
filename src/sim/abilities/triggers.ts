@@ -54,7 +54,7 @@ function fire(state: RunState, holder: ActorEntity, def: AbilityDef, other: Enti
   });
   for (const entry of def.effects) {
     const entryRes = entry.fromAbility !== undefined && ABILITIES.has(entry.fromAbility) ? resolveAbility(state, holder, ABILITIES.get(entry.fromAbility)) : res;
-    runEffect({ state, emit, self: holder.id, other: other.id, source: def.id, potency: 1 }, rolledEffect(state, holder, entry, entryRes));
+    runEffect({ state, emit, self: holder.id, other: other.id, source: def.id, potency: 1, origin: { kind: 'ability', actor: holder.id } }, rolledEffect(state, holder, entry, entryRes));
   }
 }
 

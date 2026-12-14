@@ -4,27 +4,33 @@
  * Options Controls, and KeyboardHelpModal (ETH-206).
  */
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineAbility } from '../../src/content';
 import {
   applyStatus,
   createRun,
+  ensureFloor,
   getEntity,
   InlineHost,
+  isAsleep,
   moveEntity,
   newItem,
   perceiveParty,
+  performAction,
   snapshot,
   spawnMonster,
+  stateHash,
 } from '../../src/sim';
-import type { ActorEntity, Command } from '../../src/sim';
+import type { ActorEntity, Command, RunState, SimEventBody } from '../../src/sim';
 import { castProblem } from '../../src/sim/abilities/cast';
 import { dropPartyMember, scene } from '../sim/resurrectionScene';
 import type { CastRequest } from '../../src/sim/abilities/cast';
+import { confirmTargeting, triggerAbility, triggerThrowOrder } from '../../src/ui/input/actions';
 import { evaluateCursor } from '../../src/ui/input/targetEval';
 import { areaTilesAt } from '../../src/ui/input/targetSight';
-import type { TargetingState } from '../../src/ui/input/targeting';
-import { buildScene, changedTiles, GlyphTable, TargetMark } from '../../src/ui/map/scene';
+import type { CursorEvaluation, TargetingState } from '../../src/ui/input/targeting';
+import { glyphStyle } from '../../src/ui/map/glyphs';
+import { buildScene, cellGlyph, changedTiles, GlyphTable, TargetMark } from '../../src/ui/map/scene';
 import { AppShell } from '../../src/ui/shell/AppShell';
 import { OptionsPanel } from '../../src/ui/shell/OptionsPanel';
 import { useSimStore } from '../../src/ui/stores/simStore';
@@ -111,6 +117,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   unbind?.();
   unbind = null;
   host?.dispose();
@@ -244,6 +251,8 @@ describe('targeting logic (ETH-206)', () => {
 
   it('marks TargetMark flags in Scene and detects changes in changedTiles', () => {
     const state = createRun({ party: [{ name: 'Mira', classId: 'class.vanguard', raceId: 'race.human' }], floorText: OPEN_ROOM, monsters: false }, 1);
+    spawnMonster(state, 'monster.gloam_rat', 'd1', { x: 3, y: 1 }, undefined, { asleep: true });
+    perceiveParty(state);
     const snap = snapshot(state);
     const glyphs = new GlyphTable();
     const s1 = buildScene(snap, { selected: null, hover: null }, glyphs);
@@ -257,7 +266,7 @@ describe('targeting logic (ETH-206)', () => {
           validTargets: [{ x: 3, y: 1 }],
           areaTiles: [{ x: 3, y: 1 }],
           areaTone: 'harmful',
-          affected: [{ x: 3, y: 1 }],
+          affected: [{ x: 3, y: 1, asleep: true }],
           cursor: { x: 3, y: 1 },
           cursorValid: true,
         },
@@ -265,7 +274,10 @@ describe('targeting logic (ETH-206)', () => {
       glyphs,
     );
     expect(s2.targetMask?.[1 * snap.floor.width + 2]).toBe(TargetMark.InRange);
-    expect((s2.targetMask?.[1 * snap.floor.width + 3] ?? 0) & TargetMark.CursorValid).toBe(TargetMark.CursorValid);
+    const sleeperCell = snap.floor.width + 3;
+    const sleeperMarks = TargetMark.CursorValid | TargetMark.Affected | TargetMark.AffectedSleeper;
+    expect((s2.targetMask?.[sleeperCell] ?? 0) & sleeperMarks).toBe(sleeperMarks);
+    expect(glyphStyle(glyphs.id(cellGlyph(s2.codes[sleeperCell] as number))).ch).toBe('z');
     expect(changedTiles(s1, s2)?.length).toBeGreaterThan(0);
   });
 });
@@ -543,7 +555,7 @@ describe('UI targeting & possessed actions (ETH-206)', () => {
     key('Digit2', true);
     expect(useUiStore.getState().targeting).toMatchObject({ mode: 'areaSelf', radius: 3 });
     const banner = screen.getByRole('status', { name: 'Targeting' });
-    expect(banner.textContent).toContain('Affects 1: Mira');
+    expect(banner.textContent).toContain('Affects Mira · 1 target');
     key('Escape');
 
     // ? opens KeyboardHelpModal, Escape closes it.
@@ -558,6 +570,382 @@ describe('UI targeting & possessed actions (ETH-206)', () => {
     expect(screen.getByText('Controls')).toBeTruthy();
     expect(screen.getByText('Shift+1 – Shift+9')).toBeTruthy();
     expect(screen.getByText('Aim and shoot wielded ranged weapon')).toBeTruthy();
+  });
+});
+
+describe('Live Throw Order targeting (ETH-276)', () => {
+  function setup() {
+    const state = createRun({
+      party: [
+        { name: 'Mira', classId: 'class.vanguard', raceId: 'race.human' },
+        { name: 'Bram', classId: 'class.vanguard', raceId: 'race.human', abilities: ['ability.second_wind'] },
+      ],
+      depth: 2,
+      floorText: OPEN_ROOM,
+      monsters: false,
+    }, 1);
+    const [miraId, bramId] = state.party;
+    if (miraId === undefined || bramId === undefined) throw new Error('Expected two adventurers');
+    const mira = getEntity(state, miraId) as ActorEntity;
+    const bram = getEntity(state, bramId) as ActorEntity;
+    const rat = spawnMonster(state, 'monster.gloam_rat', 'd1', { x: 4, y: 1 });
+    mira.inventory = { items: [newItem('item.thunderpod', 1)] };
+    perceiveParty(state);
+    useSimStore.getState().setSpeed(1);
+    useUiStore.getState().select(mira.id);
+    const publish = (floor = mira.floor) => act(() => useSimStore.getState().receiveSnapshot(snapshot(state, { floor })));
+    publish();
+    render(<AppShell />);
+    const send = vi.spyOn(useSimStore.getState(), 'send');
+    act(() => triggerThrowOrder(mira.id, 0));
+    expect(screen.getByRole('status', { name: 'Targeting' }).textContent).toContain('Ordering Mira');
+    return { state, mira, bram, rat, publish, send };
+  }
+
+  it('keeps aim through events and snapshots and consumes cast hotkeys', () => {
+    const { state, mira, bram, rat, publish, send } = setup();
+    const aim = useUiStore.getState().targeting;
+    key('Digit1', true);
+    expect(useUiStore.getState().targeting).toBe(aim);
+
+    act(() => useSimStore.getState().receiveEvents([{ type: 'waited', actor: mira.id, turn: 1 }]));
+    expect(useUiStore.getState().targeting).toBe(aim);
+    state.turn += 1;
+    publish();
+    expect(useUiStore.getState().targeting).toBe(aim);
+
+    bram.ai = { ...(bram.ai as NonNullable<ActorEntity['ai']>), possessed: true };
+    publish();
+    key('Digit1', true);
+    key('Digit9', true);
+    expect(useUiStore.getState().targeting).toBe(aim);
+    expect(send).not.toHaveBeenCalled();
+
+    key('Enter');
+    expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'orderGear', actor: mira.id, order: 'throw', index: 0, target: rat.id });
+    expect(useUiStore.getState().targeting).toBeNull();
+  });
+
+  it('keeps the order when toggling another adventurer and closes it when possessing the thrower', () => {
+    const { mira, bram, publish, send } = setup();
+    const aim = useUiStore.getState().targeting;
+    act(() => useUiStore.getState().select(bram.id));
+    key('KeyP');
+    expect(send).toHaveBeenLastCalledWith({ type: 'possess', actor: bram.id });
+    expect(useUiStore.getState().targeting).toBe(aim);
+
+    const previousAi = bram.ai as NonNullable<ActorEntity['ai']>;
+    bram.ai = { ...previousAi, possessed: true };
+    publish();
+    key('KeyP');
+    expect(send).toHaveBeenLastCalledWith({ type: 'release', actor: bram.id });
+    expect(useUiStore.getState().targeting).toBe(aim);
+    bram.ai = previousAi;
+    publish();
+    expect(useUiStore.getState().targeting).toBe(aim);
+
+    act(() => useUiStore.getState().select(mira.id));
+    key('KeyP');
+    expect(send).toHaveBeenLastCalledWith({ type: 'possess', actor: mira.id });
+    expect(screen.queryByRole('status', { name: 'Targeting' })).toBeNull();
+  });
+
+  it('blocks confirmation with a visible notice if another flask replaces the selected slot', () => {
+    const { mira, publish, send } = setup();
+    mira.inventory = { items: [newItem('item.hobbling_tar', 1)] };
+    publish();
+    expect(screen.getByRole('status', { name: 'Targeting' }).textContent).toContain('Reopen Throw from the current pack');
+    expect(screen.getByRole('button', { name: 'Confirm' })).toHaveProperty('disabled', true);
+    key('Enter');
+    expect(send).not.toHaveBeenCalled();
+    expect(useUiStore.getState().targeting).not.toBeNull();
+    key('Escape');
+    expect(useUiStore.getState().targeting).toBeNull();
+  });
+
+  it('keeps the picker when the viewed floor changes and requires the opening floor to confirm', () => {
+    const { state, publish, send } = setup();
+    const aim = useUiStore.getState().targeting;
+    ensureFloor(state, 'd2');
+    publish('d2');
+    expect(screen.getByRole('status', { name: 'Targeting' }).textContent).toContain('Return to the floor where you opened Throw');
+    key('KeyD');
+    key('BracketRight');
+    expect(useUiStore.getState().targeting).toBe(aim);
+    act(() => confirmTargeting({ x: 1, y: 2 }));
+    expect(useUiStore.getState().targeting).toBe(aim);
+    key('Enter');
+    expect(send).not.toHaveBeenCalled();
+    publish();
+    key('Enter');
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['dies', 'changes floor', 'becomes possessed', 'ends the run', 'resets the run'] as const)(
+    'closes the picker when the thrower %s',
+    (change) => {
+      const { state, mira, publish } = setup();
+      switch (change) {
+        case 'dies':
+          mira.actor.hp = 0;
+          break;
+        case 'changes floor':
+          ensureFloor(state, 'd2');
+          moveEntity(state, mira.id, 'd2', { x: 1, y: 1 });
+          break;
+        case 'becomes possessed':
+          mira.ai = { ...(mira.ai as NonNullable<ActorEntity['ai']>), possessed: true };
+          break;
+        case 'ends the run':
+          state.domains.run.end = { outcome: 'wipe', turn: state.turn, cause: 'Test run ended', depth: 1 };
+          break;
+        case 'resets the run':
+          act(() => useSimStore.getState().reset());
+          break;
+      }
+      if (change !== 'resets the run') publish();
+      expect(screen.queryByRole('status', { name: 'Targeting' })).toBeNull();
+    },
+  );
+});
+
+describe('Sleepers in the possessed picker (ETH-264)', () => {
+  const taunt = 'ability.vanguard_taunt';
+  const cleave = 'ability.reaver_cleave';
+  const mire = 'ability.mire_rune';
+  const noiseWarning = 'Cast noise may wake nearby sleepers.';
+
+  function setup(floorTexts = [OPEN_ROOM, OPEN_ROOM]) {
+    const state = createRun({
+      party: [
+        { name: 'Mira', classId: 'class.vanguard', raceId: 'race.human', abilities: [taunt, mire, cleave] },
+        { name: 'Scout', classId: 'class.outrider', raceId: 'race.human' },
+      ],
+      depth: 2,
+      floorTexts,
+      monsters: false,
+    }, 1);
+    const mira = getEntity(state, state.party[0] as number) as ActorEntity;
+    const scout = getEntity(state, state.party[1] as number) as ActorEntity;
+    mira.actor.mp = 20;
+    mira.ai = { ...(mira.ai as NonNullable<ActorEntity['ai']>), possessed: true };
+    const sleeper = (x: number, y: number, floor = 'd1') =>
+      spawnMonster(state, 'monster.gloam_rat', floor, { x, y }, undefined, { asleep: true }) as ActorEntity;
+    const aim = (abilityId = taunt, mode: TargetingState['mode'] = 'areaSelf', cursor = mira.pos): TargetingState => ({
+      actor: mira.id, floor: mira.floor, source: { kind: 'cast', abilityId }, mode, range: mode === 'tile' ? 4 : 0, radius: 2, cursor,
+    });
+    return { state, mira, scout, sleeper, aim };
+  }
+
+  function performPreview(state: RunState, caster: ActorEntity, result: CursorEvaluation): SimEventBody[] {
+    if (result.request === undefined) throw new Error(result.reason ?? 'Preview has no cast request');
+    const events: SimEventBody[] = [];
+    performAction(state, caster, result.request, (e) => events.push(e));
+    return events;
+  }
+
+  it('confirms Taunt against one sleeper on the diagonal radius edge', () => {
+    const { state, mira, sleeper } = setup();
+    const rat = sleeper(3, 3);
+    perceiveParty(state);
+    useSimStore.getState().receiveSnapshot(snapshot(state));
+    const events: SimEventBody[] = [];
+    const realSend = useSimStore.getState().send;
+    useSimStore.setState({ send: (command) => {
+      if (command.type === 'playerAction') performAction(state, mira, command.action, (e) => events.push(e));
+    } });
+    try {
+      render(<AppShell />);
+      act(() => triggerAbility(taunt));
+      const banner = screen.getByRole('status', { name: 'Targeting' });
+      expect(banner.textContent).toContain('Affects Gloam rat (asleep) · 1 target');
+      expect(banner.textContent).toContain(noiseWarning);
+      expect(events).toHaveLength(0);
+
+      fireEvent.click(within(banner).getByRole('button', { name: 'Confirm' }));
+      expect(events).toContainEqual(expect.objectContaining({ type: 'abilityUsed', ability: taunt, targets: [rat.id] }));
+      expect(events).toContainEqual(expect.objectContaining({ type: 'statusApplied', actor: rat.id, status: 'status.taunted' }));
+      expect(isAsleep(rat)).toBe(false);
+      expect(useUiStore.getState().targeting).toBeNull();
+    } finally {
+      useSimStore.setState({ send: realSend });
+    }
+  });
+
+  it('matches the mixed Taunt preview to the sim and excludes out-of-area or non-hostile actors', () => {
+    const { state, mira, scout, sleeper, aim } = setup();
+    moveEntity(state, scout.id, 'd1', { x: 2, y: 1 });
+    const awake = spawnMonster(state, 'monster.moss_tender', 'd1', { x: 1, y: 2 });
+    const rat = sleeper(3, 3);
+    sleeper(4, 1);
+    const neutral = spawnMonster(state, 'monster.gloam_rat', 'd1', { x: 2, y: 2 }) as ActorEntity;
+    neutral.actor.faction = 'neutral';
+    const dead = spawnMonster(state, 'monster.gloam_rat', 'd1', { x: 3, y: 2 }) as ActorEntity;
+    dead.actor.hp = 0;
+    ensureFloor(state, 'd2');
+    sleeper(3, 3, 'd2');
+    perceiveParty(state);
+    const snap = snapshot(state);
+    const result = evaluateCursor(snap, aim(), mira.pos);
+    expect(result.affected.map((a) => a.id)).toEqual([awake.id, rat.id]);
+    expect(result.warnings).toContain(noiseWarning);
+    useSimStore.getState().receiveSnapshot(snap);
+    render(<AppShell />);
+    act(() => triggerAbility(taunt));
+    expect(screen.getByRole('status', { name: 'Targeting' }).textContent).toContain('Affects Moss tender and Gloam rat (asleep) · 2 targets');
+
+    const events = performPreview(state, mira, result);
+    expect(events).toContainEqual(expect.objectContaining({ type: 'abilityUsed', targets: [awake.id, rat.id] }));
+  });
+
+  it.each(['a wall', 'a closed door'])('keeps %s between the caster and a party-visible sleeper out of the affected set', (obstacle) => {
+    const row = obstacle === 'a wall' ? '#...@#....#' : '#...@+....#';
+    const room = ['###########', '#....#....#', row, '#....#....#', '#........>#', '###########'];
+    const { state, mira, scout, sleeper, aim } = setup([room, room]);
+    moveEntity(state, scout.id, 'd1', { x: 7, y: 2 });
+    const rat = sleeper(6, 2);
+    const awake = spawnMonster(state, 'monster.gloam_rat', 'd1', { x: 3, y: 2 });
+    perceiveParty(state);
+    const snap = snapshot(state);
+    expect(snap.floor.actors.some((a) => a.id === rat.id)).toBe(true);
+    const result = evaluateCursor(snap, aim(), mira.pos);
+    expect(result.affected.map((a) => a.id)).toEqual([awake.id]);
+    expect(result.warnings).toContain(noiseWarning);
+    const events = performPreview(state, mira, result);
+    expect(events).toContainEqual(expect.objectContaining({ type: 'abilityUsed', targets: [awake.id] }));
+  });
+
+  it('aims Cleave directly at a sleeper and splashes another sleeper beyond its cast range', () => {
+    const { state, mira, scout, sleeper, aim } = setup();
+    moveEntity(state, scout.id, 'd1', { x: 2, y: 2 });
+    const primary = sleeper(2, 1);
+    const secondary = sleeper(3, 2);
+    sleeper(4, 2);
+    perceiveParty(state);
+    const snap = snapshot(state);
+    useSimStore.getState().receiveSnapshot(snap);
+    render(<AppShell />);
+    act(() => triggerAbility(cleave));
+    expect(useUiStore.getState().targeting?.cursor).toEqual(primary.pos);
+    expect(screen.getByRole('status', { name: 'Targeting' }).textContent).toContain('Target: Gloam rat (asleep)');
+
+    const targeting = { ...aim(cleave, 'enemy', primary.pos), range: 1, radius: 1 };
+    const result = evaluateCursor(snap, targeting, primary.pos);
+    expect(result.affected.map((a) => a.id)).toEqual([primary.id, secondary.id]);
+    const scoutHp = scout.actor.hp;
+    const secondaryHp = secondary.actor.hp;
+    const events = performPreview(state, mira, result);
+    expect(events).toContainEqual(expect.objectContaining({ type: 'abilityUsed', targets: [primary.id, secondary.id] }));
+    expect(secondary.actor.hp).toBeLessThan(secondaryHp);
+    expect(scout.actor.hp).toBe(scoutHp);
+  });
+
+  it('keeps the picker open and sends no command when an immediate area has no foes', () => {
+    const { state, mira, sleeper } = setup();
+    const rat = sleeper(4, 1);
+    perceiveParty(state);
+    useSimStore.getState().receiveSnapshot(snapshot(state));
+    const originalState = stateHash(state);
+    const sent: Command[] = [];
+    const realSend = useSimStore.getState().send;
+    useSimStore.setState({ send: (command) => void sent.push(command) });
+    try {
+      render(<AppShell />);
+      act(() => triggerAbility(taunt, undefined, { code: 'Digit4', shift: true }));
+      const banner = screen.getByRole('status', { name: 'Targeting' });
+      expect(banner.textContent).toContain('No foes within 2 tiles');
+      expect(banner.textContent).not.toContain('Enter or Confirm to cast');
+      const confirm = within(banner).getByRole('button', { name: 'Confirm' });
+      expect((confirm as HTMLButtonElement).disabled).toBe(true);
+      fireEvent.click(confirm);
+      key('Enter');
+      key('Digit4', true);
+      act(() => confirmTargeting(rat.pos));
+      expect(useUiStore.getState().targeting).toMatchObject({ mode: 'areaSelf', cursor: mira.pos });
+      expect(sent).toEqual([]);
+      expect(stateHash(state)).toBe(originalState);
+      expect(castProblem(state, mira, { id: 'cast', ability: taunt })).toBe('Taunt has nothing to affect');
+    } finally {
+      useSimStore.setState({ send: realSend });
+    }
+  });
+
+  it('warns at the impact’s noise boundary only for visible sleepers and still allows an empty zone', () => {
+    const { state, mira, scout, sleeper, aim } = setup([CORNER_MAP, CORNER_MAP]);
+    moveEntity(state, scout.id, 'd1', { x: 7, y: 3 });
+    const rat = sleeper(10, 2);
+    perceiveParty(state);
+    const snap = snapshot(state);
+    expect(snap.floor.actors.some((a) => a.id === rat.id)).toBe(true);
+    const stateBeforeAim = stateHash(state);
+    const edge = aim(mire, 'tile', { x: 2, y: 1 });
+    const edgeResult = evaluateCursor(snap, edge, edge.cursor);
+    expect(edgeResult).toMatchObject({ valid: true, affected: [], warnings: [noiseWarning] });
+    expect(evaluateCursor(snap, edge, mira.pos).warnings).toEqual([]);
+    expect(stateHash(state)).toBe(stateBeforeAim);
+
+    moveEntity(state, scout.id, 'd1', { x: 2, y: 2 });
+    perceiveParty(state);
+    const hiddenSnap = snapshot(state);
+    expect(hiddenSnap.floor.actors.some((a) => a.id === rat.id)).toBe(false);
+    expect(evaluateCursor(hiddenSnap, edge, edge.cursor).warnings).toEqual([]);
+    const events = performPreview(state, mira, edgeResult);
+    expect(events).toContainEqual(expect.objectContaining({ type: 'zoneCreated', pos: edge.cursor }));
+  });
+
+  it('warns on possessed and ordered throw previews when visible sleepers are within noise range', () => {
+    const { state, mira, scout, sleeper } = setup([CORNER_MAP, CORNER_MAP]);
+    mira.inventory = { items: [newItem('item.thunderpod', 1)] };
+    moveEntity(state, scout.id, 'd1', { x: 7, y: 3 });
+    const rat = sleeper(10, 2);
+    const foeNear = spawnMonster(state, 'monster.gloam_rat', 'd1', { x: 2, y: 1 });
+    const foeFar = spawnMonster(state, 'monster.gloam_rat', 'd1', { x: 1, y: 2 });
+    perceiveParty(state);
+    const snap = snapshot(state);
+    const stateBeforeAim = stateHash(state);
+    const throwSource: TargetingState['source'] = {
+      kind: 'throw',
+      packIndex: 0,
+      itemDef: 'item.thunderpod',
+      itemName: 'Thunderpod',
+    };
+    const possessedThrow: TargetingState = {
+      actor: mira.id,
+      floor: mira.floor,
+      source: throwSource,
+      mode: 'enemy',
+      range: 5,
+      radius: 0,
+      cursor: foeNear.pos,
+    };
+
+    expect(evaluateCursor(snap, possessedThrow, foeNear.pos)).toMatchObject({
+      valid: true,
+      warnings: ['Throw noise may wake nearby sleepers.'],
+    });
+    expect(evaluateCursor(snap, possessedThrow, foeFar.pos)).toMatchObject({
+      valid: true,
+      warnings: [],
+    });
+    expect(stateHash(state)).toBe(stateBeforeAim);
+
+    delete mira.ai?.possessed;
+    perceiveParty(state);
+    const orderSnap = snapshot(state);
+    const orderedThrow: TargetingState = {
+      ...possessedThrow,
+      source: { ...throwSource, order: { who: 'Mira' } },
+    };
+    expect(evaluateCursor(orderSnap, orderedThrow, foeNear.pos)).toMatchObject({
+      valid: true,
+      warnings: ['Throw noise may wake nearby sleepers.'],
+    });
+
+    moveEntity(state, scout.id, 'd1', { x: 2, y: 2 });
+    perceiveParty(state);
+    const hiddenSnap = snapshot(state);
+    expect(hiddenSnap.floor.actors.some((a) => a.id === rat.id)).toBe(false);
+    expect(evaluateCursor(hiddenSnap, possessedThrow, foeNear.pos).warnings).toEqual([]);
   });
 });
 

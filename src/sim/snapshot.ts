@@ -259,7 +259,7 @@ function memberView(state: RunState, id: EntityId): PartyMemberView[] {
       };
     }),
     talents: adventurer.talents === undefined ? {} : { ...adventurer.talents },
-    possessed: e.ai?.possessed === true,
+    possessed: e.ai?.possessed === true && actor.hp > 0,
     awaitingInput: e.ai?.possessed === true && actor.hp > 0 && actor.queued === undefined,
   };
   return [view];

@@ -31,6 +31,7 @@ export const TargetMark = {
   Affected: 32,
   CursorValid: 64,
   CursorInvalid: 128,
+  AffectedSleeper: 256,
 } as const;
 
 export interface SceneTargeting {
@@ -38,7 +39,7 @@ export interface SceneTargeting {
   readonly validTargets: readonly Pos[];
   readonly areaTiles: readonly Pos[];
   readonly areaTone: 'helpful' | 'harmful' | 'mixed';
-  readonly affected: readonly Pos[];
+  readonly affected: readonly (Pos & { asleep?: true })[];
   readonly cursor: Pos;
   readonly cursorValid: boolean;
 }
@@ -97,7 +98,7 @@ export interface Scene {
   /** Ground-zone bit flags per tile (`ZoneMark`), omitted when no zones are visible. */
   zones?: Uint8Array;
   /** Targeting overlay bit flags per tile (`TargetMark`), omitted when not targeting. */
-  targetMask?: Uint8Array;
+  targetMask?: Uint16Array;
 }
 
 export interface SceneOptions {
@@ -186,10 +187,10 @@ export function buildScene(snap: Snapshot, options: SceneOptions, glyphs: GlyphT
     }
   }
 
-  let targetMask: Uint8Array | undefined;
+  let targetMask: Uint16Array | undefined;
   const targeting = options.targeting;
   if (targeting !== undefined && targeting !== null) {
-    const mask = new Uint8Array(size);
+    const mask = new Uint16Array(size);
     const setFlag = (p: Pos, flag: number) => {
       if (!inside(p)) return;
       const i = p.y * width + p.x;
@@ -204,7 +205,9 @@ export function buildScene(snap: Snapshot, options: SceneOptions, glyphs: GlyphT
           ? TargetMark.AreaMixed
           : TargetMark.AreaHarmful;
     for (const p of targeting.areaTiles) setFlag(p, areaFlag);
-    for (const p of targeting.affected) setFlag(p, TargetMark.Affected);
+    for (const p of targeting.affected) {
+      setFlag(p, p.asleep === true ? TargetMark.Affected | TargetMark.AffectedSleeper : TargetMark.Affected);
+    }
     setFlag(targeting.cursor, targeting.cursorValid ? TargetMark.CursorValid : TargetMark.CursorInvalid);
     targetMask = mask;
   }

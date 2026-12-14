@@ -268,7 +268,7 @@ export const ITEMS_ACTIONS: ActionRecord<CoreItemsRequest> = {
         emit({ type: 'potionIneffective', actor: actor.id, item: def.id, ...named, floor: actor.floor, pos: { x: actor.pos.x, y: actor.pos.y } });
         return;
       }
-      runEffects({ state, emit, self: actor.id, source: def.id, potency }, def.bundle?.effects ?? []);
+      runEffects({ state, emit, self: actor.id, source: def.id, potency, origin: { kind: 'consumable', actor: actor.id } }, def.bundle?.effects ?? []);
     },
   },
   equip: {

@@ -44,13 +44,14 @@ import {
 import type { RunModifier, RunModifierConfig, RunModifierEvent } from './runModifiers';
 import { applyStatus, statusViews, tickStatuses } from './statuses';
 import type { StatusApplyMode } from './statuses';
-import type { BundleSource, StatProvider, StatResult, StatsPart, StatusView, TriggerKindDef } from './types';
+import type { BundleSource, StatProvider, StatResult, StatsPart, EffectOrigin, StatusAttribution, StatusView, TriggerKindDef } from './types';
 
 export { BASE_SIGHT_RADIUS, isStatId, SKILL_CAP, SKILL_STAT_IDS, STAT_IDS, STAT_INFO, STAT_REFS, STATUS_RESIST_CAP } from './statIds';
 export type { StatId, StatInfo } from './statIds';
 export * from './types';
 export {
   bundleOf,
+  clampPartyVitals,
   clampVitals,
   fillVitals,
   forEachBundle,
@@ -185,9 +186,9 @@ export type StatsEvent =
   /** The holder of a `disables` status (stun) lost its turn (ETH-195). */
   | { type: 'turnLost'; actor: EntityId; status: string }
   /** An effect restored `amount` HP. `source` is the content id it came from (a status, an item). */
-  | { type: 'healed'; actor: EntityId; amount: number; source: string }
+  | { type: 'healed'; actor: EntityId; amount: number; source: string; origin?: EffectOrigin; status?: StatusAttribution }
   /** An effect took `amount` HP. `source` is the content id it came from. */
-  | { type: 'damaged'; actor: EntityId; amount: number; source: string }
+  | { type: 'damaged'; actor: EntityId; amount: number; source: string; origin?: EffectOrigin; status?: StatusAttribution; lethal?: true }
   /** XP and level-ups (ETH-034, `leveling.ts`): `xpGained`, `leveledUp`. */
   | LevelingEvent
   /** Run-wide modifiers (ETH-115, `runModifiers.ts`): `runModifierAdded`, `runModifierRemoved`. */
@@ -372,7 +373,9 @@ export const SOURCE_ATTACHED: BundleSource = {
 export const SOURCE_STATUSES: BundleSource = {
   id: 'stats.statuses',
   visit(_state, entity, visit) {
-    for (const s of entity.stats?.statuses ?? []) visit(STATUSES.get(s.status).bundle, s.status, s.potency);
+    for (const s of entity.stats?.statuses ?? []) {
+      visit(STATUSES.get(s.status).bundle, s.status, s.potency, undefined, s);
+    }
   },
 };
 

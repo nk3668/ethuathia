@@ -22,6 +22,7 @@ import { inventoryOf } from '../items/inventory';
 import { itemName } from '../items/name';
 import type { ActorEntity, Entity, EntityId, RunState } from '../state';
 import { nameOf } from './navigate';
+import { clearPossession } from './types';
 import type { AiPart, RuleRef } from './types';
 
 /** Take direct control of a party member. Anyone else possessed is released first. */
@@ -41,9 +42,9 @@ export type PossessionCommand = PossessCommand | ReleaseCommand;
 /** The `ruleFired` reference of an action the player chose rather than a rule. */
 export const PLAYER_RULE: Readonly<RuleRef> = Object.freeze({ set: 'player', index: 0 });
 
-/** True while the player possesses `entity`. */
+/** True while the player possesses `entity` (and it is still standing). */
 export function isPossessed(entity: Entity | undefined): boolean {
-  return entity?.ai?.possessed === true;
+  return entity?.ai?.possessed === true && (entity.actor?.hp ?? 0) > 0;
 }
 
 /** The possessed party member, if any. */
@@ -90,6 +91,11 @@ export const POSSESSION_COMMANDS: CommandRecord<PossessionCommand> = {
       if (member.ai.possessed === true) return null;
       const before = possessedMember(state);
       if (before !== null) release(state, before, emit);
+      // Clean up any stale possession on fallen members (e.g. from pre-fix saves) silently.
+      for (const id of state.party) {
+        const e = state.entities[id];
+        if (e !== undefined && (e.actor?.hp ?? 0) <= 0 && e.ai?.possessed !== undefined) clearPossession(e);
+      }
       member.ai.possessed = true;
       resetMemory(member.ai);
       emit({ type: 'possessed', actor: member.id });
@@ -101,7 +107,7 @@ export const POSSESSION_COMMANDS: CommandRecord<PossessionCommand> = {
     apply(state, raw, emit) {
       const member = partyMember(state, raw);
       if (typeof member === 'string') return member;
-      if (member.ai.possessed !== true) return `${member.adventurer?.name ?? member.id} is not possessed`;
+      if (!isPossessed(member)) return `${member.adventurer?.name ?? member.id} is not possessed`;
       release(state, member.id, emit);
       return null;
     },
@@ -109,12 +115,10 @@ export const POSSESSION_COMMANDS: CommandRecord<PossessionCommand> = {
 };
 
 function release(state: RunState, id: EntityId, emit: Emit): void {
-  const ai = state.entities[id]?.ai;
-  if (ai === undefined) return;
-  delete ai.possessed;
-  resetMemory(ai);
-  // The player's last command is not a goal the AI should keep showing.
-  if (ai.memory.intent?.rule.set === 'player') ai.memory.intent = null;
+  const entity = state.entities[id];
+  if (entity?.ai === undefined) return;
+  clearPossession(entity);
+  resetMemory(entity.ai);
   emit({ type: 'released', actor: id });
 }
 
@@ -206,13 +210,14 @@ export function tracePlayerAction(state: RunState, actor: ActorEntity, request: 
   emit({ type: 'ruleFired', actor: actor.id, rule: { ...PLAYER_RULE }, condition: 'player', action: request.id, detail });
 }
 
-/** Only adventurers in the party are possessed, and at most one at a time. */
+/** Only living adventurers in the party are possessed, and at most one at a time. */
 registerInvariant('core.possession', (state) => {
   const problems: string[] = [];
   const possessed = Object.values(state.entities).filter((e) => e.ai?.possessed !== undefined);
   for (const e of possessed) {
     if (e.ai?.possessed !== true) problems.push(`entity ${e.id} has possessed = ${String(e.ai?.possessed)}`);
     if (!state.party.includes(e.id) || e.adventurer === undefined) problems.push(`entity ${e.id} is possessed but not in the party`);
+    if (e.actor === undefined || e.actor.hp <= 0) problems.push(`dead actor ${e.id} is still possessed`);
   }
   if (possessed.length > 1) problems.push(`${possessed.length} adventurers are possessed at once`);
   return problems;

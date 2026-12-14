@@ -52,9 +52,10 @@ export function App({ createHost = createWorkerHost, seed, createSaveStore: make
     const offEnded = host.onRunEnded((report) => {
       const profile = useProfileStore.getState();
       profile.applyRunResult(report.result);
-      useSimStore.getState().markBanked();
+      const { runMetrics, markBanked } = useSimStore.getState();
+      markBanked();
       void profile.save();
-      useRunStore.getState().runEnded(report);
+      useRunStore.getState().runEnded(report, runMetrics);
     });
     // Every run (Descend, Start next run, Rematch, auto-restart, after a sim error) is built from
     // the profile's remembered Prepare choices. A fixed `seed` (tests) is the first run's and

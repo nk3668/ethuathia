@@ -9,10 +9,11 @@
  * they always did.
  */
 import type { Pos } from '../../core';
-import type { AbilityDef } from '../../content';
+import type { AbilityDef, AbilityTag } from '../../content';
 import { aiPathGrid, followMap, nameOf } from '../ai/navigate';
 import { defineCondition, defineRuleAction, noParams } from '../ai/types';
 import type { AiCtx, ConditionDef, Resolved, RuleActionDef } from '../ai/types';
+import { isRallying } from '../combat/rally';
 import { adjacentEnemies, distance, fleeingNow, visibleEnemies } from '../combat/rules';
 import { getFloor, inFloorBounds } from '../entities';
 import { buildGoalMap, UNREACHABLE } from '../goalMap';
@@ -21,12 +22,25 @@ import type { PathGrid } from '../goalMap';
 import { canSee } from '../perception';
 import type { ActorEntity, RunState } from '../state';
 import { candidateText, candidatesOf, chooseBest } from './candidates';
+import type { Candidate } from './candidates';
 import { castBlocker } from './cast';
 import { findReviveSpot } from './reviveEffects';
 import { abilitiesOf, resolveAbility } from './state';
 import type { ResolvedAbility } from './state';
 import { fallenAlliesOnFloor } from './targets';
 import { judgeUseWhen, quietRadius } from './useWhen';
+
+const OFFENSIVE_TAGS: ReadonlySet<AbilityTag> = new Set(['damage', 'debuff', 'control']);
+
+/** While rallying, `act.cast_ability` only uses non-offensive survival abilities (heals, revives, escapes). */
+function isRallySurvivalCast(c: Candidate): boolean {
+  return (
+    c.def.abilityTags.some((t) => t === 'heal' || t === 'escape') &&
+    !c.def.abilityTags.some((t) => OFFENSIVE_TAGS.has(t)) &&
+    c.def.target !== 'enemy' &&
+    c.def.target !== 'enemiesAround'
+  );
+}
 
 export const ACT_CAST_ABILITY = defineRuleAction({
   id: 'act.cast_ability',
@@ -43,6 +57,7 @@ export const ACT_CAST_ABILITY = defineRuleAction({
     if (actor.actor.faction !== 'party' || actor.adventurer?.abilities === undefined) return null;
     let candidates = candidatesOf(ctx);
     if (fleeingNow(state, actor)) candidates = candidates.filter((c) => c.def.abilityTags.some((t) => t === 'heal' || t === 'escape'));
+    else if (isRallying(actor)) candidates = candidates.filter(isRallySurvivalCast);
     const best = chooseBest(ctx, candidates, true);
     if (best === null) return null;
     const { def, primary, pos } = best;

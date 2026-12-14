@@ -274,3 +274,12 @@
   flex: 1;
   min-width: 0;
 }
+
+.contribution {
+  margin: var(--space-1) 0 var(--space-2);
+  max-width: 26rem;
+}
+
+.contribution summary {
+  cursor: pointer;
+}

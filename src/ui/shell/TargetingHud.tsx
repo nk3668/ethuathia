@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { ABILITIES, THROW_RANGE } from '../../content';
+import type { ActorView } from '../../sim';
 import { confirmTargeting, triggerAbility, triggerThrow } from '../input/actions';
 import { cursorEvaluation } from '../input/targetPreview';
 import { abilityBlocker, activeAbilities, targetingLabel, throwableEntries } from '../input/targeting';
@@ -10,6 +11,11 @@ import { useUiStore } from '../stores/uiStore';
 import styles from './TargetingHud.module.css';
 
 const LETTERS = 'abcdefghi';
+const TARGET_NAMES = new Intl.ListFormat('en');
+
+function targetName(actor: ActorView): string {
+  return actor.asleep === true ? `${actor.name} (asleep)` : actor.name;
+}
 
 /**
  * In-map targeting banner, ability/flask palette chooser, and action-blocker notice (ETH-206).
@@ -41,7 +47,6 @@ export function TargetingHud() {
 }
 
 function TargetingBanner({ targeting }: { targeting: TargetingState }) {
-  // The picker is open, so the possessed adventurer is waiting for the player and the snapshot is still.
   const snap = useSimStore((s) => s.snapshot);
   const cancelTargeting = useUiStore((s) => s.cancelTargeting);
   if (snap === null) return null;
@@ -61,17 +66,19 @@ function TargetingBanner({ targeting }: { targeting: TargetingState }) {
         ? `Range ${targeting.range} · Radius ${targeting.radius}`
         : `Range ${targeting.range}`;
 
-  const affectedNames = evalRes.affected.map((a) => a.name).join(', ');
+  const count = evalRes.affected.length;
+  const affectedText = `Affects ${TARGET_NAMES.format(evalRes.affected.map(targetName))} · ${count} ${count === 1 ? 'target' : 'targets'}`;
   let summaryLine: string;
   if (!evalRes.valid) {
     summaryLine = evalRes.reason ?? 'Invalid target';
   } else if (evalRes.targetBody !== undefined) {
     summaryLine = `Target: ${evalRes.targetBody.name} (fallen)`;
   } else if (evalRes.targetActor !== undefined) {
-    const base = `Target: ${evalRes.targetActor.name} (${evalRes.targetActor.hp}/${evalRes.targetActor.maxHp} HP)`;
-    summaryLine = evalRes.affected.length > 1 ? `${base} · Affects ${evalRes.affected.length}: ${affectedNames}` : base;
-  } else if (evalRes.affected.length > 0) {
-    summaryLine = `Affects ${evalRes.affected.length}: ${affectedNames}`;
+    const target = evalRes.targetActor;
+    const base = `Target: ${targetName(target)} (${target.hp}/${target.maxHp} HP)`;
+    summaryLine = count > 1 ? `${base} · ${affectedText}` : base;
+  } else if (count > 0) {
+    summaryLine = affectedText;
   } else {
     summaryLine = `Ground tile (${targeting.cursor.x}, ${targeting.cursor.y}) — no targets inside yet`;
   }
@@ -121,7 +128,7 @@ function TargetingBanner({ targeting }: { targeting: TargetingState }) {
       )}
       <p className={styles.hint}>
         {targeting.mode === 'areaSelf'
-          ? 'Enter or Confirm to cast · Esc or Right-click to cancel'
+          ? evalRes.valid ? 'Enter or Confirm to cast · Esc or Right-click to cancel' : 'Esc or Right-click to cancel'
           : 'WASD / Hover move cursor · [ / ] cycle targets · Enter / Click confirm · Esc / Right-click cancel'}
       </p>
     </div>

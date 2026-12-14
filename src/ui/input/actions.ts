@@ -10,7 +10,7 @@ import { useSimStore } from '../stores/simStore';
 import { useUiStore } from '../stores/uiStore';
 import { evaluateCursor } from './targetEval';
 import { actorSightSet, fallenBodiesIn, initialCursor } from './targetSight';
-import { abilityBlocker, activeAbilities, shootInfo, throwableEntries } from './targeting';
+import { abilityBlocker, activeAbilities, isThrowOrder, shootInfo, throwableEntries } from './targeting';
 import type { TargetMode, TargetingSource, TargetingState } from './targeting';
 
 export interface HotkeyRef {
@@ -50,16 +50,19 @@ function openTargeting(
   radius: number,
   hotkey?: HotkeyRef,
 ): void {
+  const member = snap.party.find((m) => m.id === memberId);
+  if (member === undefined) return;
   const base: Omit<TargetingState, 'cursor'> = {
     actor: memberId,
-    floor: snap.floor.id,
+    floor: member.floor,
     source,
     mode,
     range,
     radius,
     ...(hotkey === undefined ? {} : { hotkey }),
   };
-  useUiStore.getState().startTargeting({ ...base, cursor: initialCursor(snap, base) });
+  const cursor = snap.floor.id === member.floor ? initialCursor(snap, base) : member.pos;
+  useUiStore.getState().startTargeting({ ...base, cursor });
 }
 
 /** Triggers casting or targeting for `abilityId` on the currently possessed adventurer. */
@@ -201,22 +204,22 @@ export function triggerThrow(packIndex?: number, hotkey?: HotkeyRef): void {
   ui.openPalette({ kind: 'throw', actor: member.id, selectedIndex: 0 });
 }
 
-/** Confirms the active targeting state at `overrideCursor` (or current cursor), or sets an invalid-target notice. */
+/** Confirms the current preview. A map click can move the cursor for an aimed action. */
 export function confirmTargeting(overrideCursor?: Pos): void {
   const sim = useSimStore.getState();
   const ui = useUiStore.getState();
   const snap = sim.snapshot;
   const targeting = ui.targeting;
-  if (snap === null || targeting === null) return;
+  if (snap === null || targeting === null || snap.floor.id !== targeting.floor) return;
 
-  const cursor = overrideCursor ?? targeting.cursor;
-  if (overrideCursor !== undefined) ui.moveTargetCursor(overrideCursor);
-  const result = evaluateCursor(snap, targeting, cursor);
+  const aimedCursor = targeting.mode === 'areaSelf' ? undefined : overrideCursor;
+  if (aimedCursor !== undefined) ui.moveTargetCursor(aimedCursor);
+  const result = evaluateCursor(snap, targeting, aimedCursor ?? targeting.cursor);
   if (!result.valid || result.request === undefined) {
     ui.setActionNotice(result.reason ?? 'Invalid target');
     return;
   }
-  if (targeting.source.kind === 'throw' && targeting.source.order !== undefined && result.request.id === 'throw') {
+  if (isThrowOrder(targeting.source) && result.request.id === 'throw') {
     sendThrowOrder(targeting.actor, targeting.source.packIndex, (result.request as { target: number }).target);
   } else {
     sim.send({ type: 'playerAction', actor: targeting.actor, action: result.request });

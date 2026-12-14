@@ -5,8 +5,10 @@
  *
  * Order: (1) unidentified gear the actor wears or could wear, by `hiddenGearMargin` (highest
  * first, worn before pack on a tie); (2) consumables whose type is unknown; (3) consumables whose
- * type is known (larger stack first), then gear the actor could not wear; (4) another Identify
- * stack, which the baseline never reads on (it is returned only when asked for).
+ * type is known (larger stack first), then gear the actor could not wear; (4) with Quartermaster's
+ * Cache, unidentified gear in the party stash (wearable by a living party member first by margin,
+ * favoring `actor`-wearable on ties, then unwearable stash gear by margin, ETH-275); (5) another
+ * Identify stack, which the baseline never reads on (it is returned only when asked for).
  *
  * Secrecy (docs/ARCHITECTURE.md section 11.6): only the def, the floor depth, the slot, training and
  * whether the type is known are read. Never `enchant`, `blessing`, `mix`, `affixes` or `artifact`,
@@ -20,10 +22,11 @@ import { isGearDef, isInstanceTypeKnown, isItemIdentified } from './identify';
 import { itemDef } from './instance';
 import type { ItemInstance } from './instance';
 import { inventoryOf } from './inventory';
+import { livingMembers, stashItems, stashShare } from './stash';
 import { trainingShortfall } from './training';
 
 /** Why a target was chosen, in the order they rank. */
-export type IdentifyReason = 'worn' | 'wearable' | 'unknownType' | 'knownType' | 'unwearable' | 'identifyStack';
+export type IdentifyReason = 'worn' | 'wearable' | 'unknownType' | 'knownType' | 'unwearable' | 'stashWearable' | 'stashUnwearable' | 'identifyStack';
 
 /** One thing a scroll could be read on. */
 export interface IdentifyTarget {
@@ -55,24 +58,39 @@ export function identifyCandidates(state: RunState, actor: Entity, opts: Identif
   const unknownType: ItemInstance[] = [];
   const knownType: ItemInstance[] = [];
   const stacks: ItemInstance[] = [];
+  const canWear = (member: Entity, item: ItemInstance): boolean => slotFor(member, item) !== null && trainingShortfall(member, item) === null;
   for (const { item } of wornItems(actor)) if (!isItemIdentified(state, item)) worn.push(item);
   for (const item of inventoryOf(actor)) {
     if (isItemIdentified(state, item)) continue;
-    if (isGearDef(item.def)) (slotFor(actor, item) !== null && trainingShortfall(actor, item) === null ? wearable : unwearable).push(item);
+    if (isGearDef(item.def)) (canWear(actor, item) ? wearable : unwearable).push(item);
     else if (isKnownIdentifyScroll(state, item)) stacks.push(item);
     else (isInstanceTypeKnown(state, item) ? knownType : unknownType).push(item);
   }
-  // Array.prototype.sort is stable, so equal margins keep pack order.
+  const stashWearable: ItemInstance[] = [];
+  const stashUnwearable: ItemInstance[] = [];
+  if (stashShare(state) !== null && state.party.includes(actor.id)) {
+    const members = livingMembers(state);
+    for (const item of stashItems(state)) {
+      if (isItemIdentified(state, item) || !isGearDef(item.def)) continue;
+      (members.some((m) => canWear(m, item)) ? stashWearable : stashUnwearable).push(item);
+    }
+  }
+  // Array.prototype.sort is stable, so equal margins keep pack/stash order.
   const gear = [
     ...worn.map((item): IdentifyTarget => ({ item, reason: 'worn' })),
     ...wearable.map((item): IdentifyTarget => ({ item, reason: 'wearable' })),
   ].sort((a, b) => byMargin(a.item, b.item));
-  if (opts.gearOnly === true) return gear;
+  const byStashWearable = (a: ItemInstance, b: ItemInstance): number =>
+    byMargin(a, b) || (canWear(actor, b) ? 1 : 0) - (canWear(actor, a) ? 1 : 0);
+  const stashGear = [...stashWearable].sort(byStashWearable).map((item): IdentifyTarget => ({ item, reason: 'stashWearable' }));
+  if (opts.gearOnly === true) return [...gear, ...stashGear];
   const out: IdentifyTarget[] = [
     ...gear,
     ...unknownType.map((item): IdentifyTarget => ({ item, reason: 'unknownType' })),
     ...[...knownType].sort((a, b) => b.qty - a.qty).map((item): IdentifyTarget => ({ item, reason: 'knownType' })),
     ...[...unwearable].sort(byMargin).map((item): IdentifyTarget => ({ item, reason: 'unwearable' })),
+    ...stashGear,
+    ...[...stashUnwearable].sort(byMargin).map((item): IdentifyTarget => ({ item, reason: 'stashUnwearable' })),
   ];
   if (opts.includeIdentifyStacks === true) out.push(...stacks.map((item): IdentifyTarget => ({ item, reason: 'identifyStack' })));
   return out;
@@ -91,6 +109,10 @@ export function identifyReasonText(reason: IdentifyReason): string {
       return 'one reading names the blessing of the whole stack';
     case 'unwearable':
       return 'nobody here can wear it, but it may sell better named';
+    case 'stashWearable':
+      return 'it sits in the party stash and may be worth wearing';
+    case 'stashUnwearable':
+      return 'it sits in the party stash and may sell better named';
     case 'identifyStack':
       return 'nothing else is left to name';
   }

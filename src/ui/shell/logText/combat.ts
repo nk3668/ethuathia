@@ -1,5 +1,5 @@
 /** Log wording for the combat domain's events (`src/sim/combat/`). One entry per event type. */
-import { ABILITIES, eliteTierOfTemplates, FEATURE_GROUND_ZONE, findDef, ITEMS, monsterDisplayNameOf, MONSTER_TEMPLATES, MONSTERS } from '../../../content';
+import { ABILITIES, eliteTierOfTemplates, FEATURE_GROUND_ZONE, findDef, ITEMS, monsterDisplayNameOf, MONSTER_TEMPLATES, MONSTERS, STATUSES } from '../../../content';
 import {
   boltName as monsterBoltName,
   boltOfDef,
@@ -173,12 +173,16 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
   died: {
     category: 'combat',
     // "The venomous gloam rat dies, dropping an Ember blade." / "Vell the Unbowed dies." (ETH-117)
-    text: (e) => [
+    text: (e, nameOf) => [
       ...(e.proper === true ? [mention(e.def, e.name)] : ['The ', mention(e.def, e.name.toLowerCase())]),
       ...(eliteTierOfTemplates(e.templates) > 0 ? [', an elite,'] : isBossDef(e.def) ? [', a mini-boss,'] : []),
       ' dies',
       ...(MONSTERS.has(e.def) && MONSTERS.get(e.def).deathNote !== undefined ? [MONSTERS.get(e.def).deathNote as string] : []),
-      ...(e.killer === null ? [', ', ...causeText(e.cause)] : []),
+      ...(e.killer === null
+        ? [', ', ...causeText(e.cause)]
+        : STATUSES.has(e.cause)
+          ? [' from ', mention(e.cause, STATUSES.get(e.cause).name), ' inflicted by ', nameOf(e.killer)]
+          : []),
       ...dropsText(e.drops),
       '.',
     ],
@@ -210,6 +214,14 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
   monsterWoke: {
     category: 'combat',
     text: (e, nameOf) => {
+      if (e.cause === 'zone') {
+        return [
+          mention(FEATURE_GROUND_ZONE.id, e.zoneName),
+          ' wakes ',
+          ...who(e.monster, e.def, nameOf, false, e.names),
+          e.kin === 1 ? ' and its packmate!' : e.kin > 1 ? ' and its packmates!' : '!',
+        ];
+      }
       const cause =
         e.cause === 'proximity' && e.by !== undefined
           ? ` as ${nameOf(e.by)} passes too close`
@@ -238,7 +250,7 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
         case 'gaveUp':
           return ['Rally on ', ...foe, ` gave up after ${e.turns ?? 0} turns: engaging with whoever is here.`];
         case 'calledOff':
-          return ['Rally on ', ...foe, ` called off: ${other} is under attack.`];
+          return ['Rally on ', ...foe, e.other === undefined ? ' called off: nowhere left to hold back.' : ` called off: ${other} is under attack.`];
       }
     },
   },

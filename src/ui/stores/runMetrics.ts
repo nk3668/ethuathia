@@ -1,27 +1,43 @@
 import { STATUSES } from '../../content';
-import type { EntityId, SimEvent } from '../../sim';
+import type { EntityId, EventOf, SimEvent } from '../../sim';
 
-export interface ActorMetrics {
+export type DamageSource = 'attack' | 'ability' | 'consumable' | 'equipment' | 'status' | 'zone' | 'unknown';
+export type HealingSource = 'direct' | 'status' | 'zone' | 'consumable' | 'passive' | 'unknown';
+
+export interface DamageTally {
+  damage: number;
+  kills: number;
+}
+
+export interface Contribution {
   damageDealt: number;
-  weaponDamage: number;
-  abilityDamage: number;
   healingDone: number;
+  kills: number;
+  damageSources: Readonly<Partial<Record<DamageSource, DamageTally>>>;
+  healingSources: Readonly<Partial<Record<HealingSource, number>>>;
+  damageStatuses: Readonly<Record<string, DamageTally>>;
+  healingStatuses: Readonly<Record<string, number>>;
+}
+
+export interface ActorMetrics extends Contribution {
   wardMitigated: number;
   hitsGuarded: number;
   controlLanded: number;
   debuffsLanded: number;
-  kills: number;
   damageTaken: number;
   abilityCasts: Readonly<Record<string, number>>;
 }
 
-export interface LastActorAction {
+interface StatusAction {
   turn: number;
   actor: EntityId;
-  source: string;
-  kind: 'ability' | 'weapon' | 'item';
-  /** Explicit target ids when known; `null` when unscoped (e.g. `used`). */
   targets: readonly EntityId[] | null;
+}
+
+interface DamageAttribution {
+  actor: EntityId | null;
+  source: DamageSource;
+  status?: string;
 }
 
 export interface RunMetrics {
@@ -30,21 +46,27 @@ export interface RunMetrics {
   totalKills: number;
   totalDamageDealt: number;
   totalHealingDone: number;
-  unattributedDamage: number;
-  unattributedHealing: number;
-  lastAction: LastActorAction | null;
+  unattributed: Contribution;
+  /** Lethal HP events awaiting a kill or death event, including across host batches. */
+  lethalByVictim: ReadonlyMap<EntityId, DamageAttribution>;
 }
 
-export const EMPTY_ACTOR_METRICS: ActorMetrics = {
+export const EMPTY_CONTRIBUTION: Contribution = {
   damageDealt: 0,
-  weaponDamage: 0,
-  abilityDamage: 0,
   healingDone: 0,
+  kills: 0,
+  damageSources: {},
+  healingSources: {},
+  damageStatuses: {},
+  healingStatuses: {},
+};
+
+export const EMPTY_ACTOR_METRICS: ActorMetrics = {
+  ...EMPTY_CONTRIBUTION,
   wardMitigated: 0,
   hitsGuarded: 0,
   controlLanded: 0,
   debuffsLanded: 0,
-  kills: 0,
   damageTaken: 0,
   abilityCasts: {},
 };
@@ -55,25 +77,61 @@ export const EMPTY_RUN_METRICS: RunMetrics = {
   totalKills: 0,
   totalDamageDealt: 0,
   totalHealingDone: 0,
-  unattributedDamage: 0,
-  unattributedHealing: 0,
-  lastAction: null,
+  unattributed: EMPTY_CONTRIBUTION,
+  lethalByVictim: new Map(),
 };
 
-function isControlStatus(statusId: string): boolean {
-  if (!STATUSES.has(statusId)) return false;
-  const def = STATUSES.get(statusId);
-  return def.disables !== undefined || def.immobilizes === true || def.behavior !== undefined;
+function addDamage(cur: Contribution, { source, status }: DamageAttribution, damage: number, kills: number): Contribution {
+  const tally = (previous: DamageTally | undefined): DamageTally => ({
+    damage: (previous?.damage ?? 0) + damage,
+    kills: (previous?.kills ?? 0) + kills,
+  });
+  return {
+    ...cur,
+    damageDealt: cur.damageDealt + damage,
+    kills: cur.kills + kills,
+    damageSources: { ...cur.damageSources, [source]: tally(cur.damageSources[source]) },
+    damageStatuses: status === undefined ? cur.damageStatuses : { ...cur.damageStatuses, [status]: tally(cur.damageStatuses[status]) },
+  };
 }
 
-function isHarmfulStatus(statusId: string): boolean {
-  return STATUSES.has(statusId) && STATUSES.get(statusId).harmful;
+function addHealing(cur: Contribution, source: HealingSource, amount: number, status?: string): Contribution {
+  return {
+    ...cur,
+    healingDone: cur.healingDone + amount,
+    healingSources: { ...cur.healingSources, [source]: (cur.healingSources[source] ?? 0) + amount },
+    healingStatuses: status === undefined ? cur.healingStatuses : { ...cur.healingStatuses, [status]: (cur.healingStatuses[status] ?? 0) + amount },
+  };
 }
 
-/**
- * Incrementally folds `incoming` sim events into `prev` so live "This Run" metrics never drop
- * when `simStore.events` rolls past `EVENT_BUFFER_SIZE`.
- */
+function effectActor(event: EventOf<'damaged'> | EventOf<'healed'>): EntityId | null {
+  return event.origin === undefined ? event.status?.by?.id ?? null : event.origin.actor;
+}
+
+function statusActionAfterStrike(event: EventOf<'attacked'>, previous: StatusAction | null): StatusAction {
+  if (event.abilityStrike === true && previous !== null && previous.actor === event.actor && previous.turn === event.turn) {
+    if (previous.targets === null || previous.targets.includes(event.target)) return previous;
+    return { ...previous, targets: [...previous.targets, event.target] };
+  }
+  return { turn: event.turn, actor: event.actor, targets: [event.target] };
+}
+
+function healingSource(kind: NonNullable<EventOf<'healed'>['origin']>['kind'] | undefined): HealingSource {
+  switch (kind) {
+    case 'status':
+    case 'zone':
+    case 'consumable':
+      return kind;
+    case 'direct':
+    case 'ability':
+    case 'equipment':
+      return 'direct';
+    default:
+      return 'unknown';
+  }
+}
+
+/** Fold the full event stream independently of the rolling log. */
 export function tallyRunMetrics(
   prev: RunMetrics,
   incoming: readonly SimEvent[],
@@ -81,48 +139,72 @@ export function tallyRunMetrics(
 ): RunMetrics {
   if (incoming.length === 0) return prev;
 
-  const partySet = new Set<EntityId>(prev.partyIds);
-  if (snapshotPartyIds !== undefined) {
-    for (const id of snapshotPartyIds) partySet.add(id);
-  }
-  for (const e of incoming) {
-    if (e.type === 'runStarted') {
-      for (const member of e.party) partySet.add(member.actor);
+  const party = new Set(prev.partyIds);
+  for (const id of snapshotPartyIds ?? []) party.add(id);
+  for (const event of incoming) {
+    if (event.type === 'runStarted') {
+      for (const member of event.party) party.add(member.actor);
     }
   }
 
-  let changed = partySet.size !== prev.partyIds.length;
-  const byActor: Record<EntityId, ActorMetrics> = { ...prev.byActor };
-  let totalKills = prev.totalKills;
-  let totalDamageDealt = prev.totalDamageDealt;
-  let totalHealingDone = prev.totalHealingDone;
-  let unattributedDamage = prev.unattributedDamage;
-  let unattributedHealing = prev.unattributedHealing;
-  let lastAction = prev.lastAction;
-  // Status attribution never crosses batch boundaries and clears on unrelated actions/ticks.
-  let statusAction: LastActorAction | null = null;
-
-  const ensure = (id: EntityId): ActorMetrics => {
-    const existing = byActor[id];
-    if (existing !== undefined) return existing;
-    const fresh: ActorMetrics = { ...EMPTY_ACTOR_METRICS, abilityCasts: {} };
-    byActor[id] = fresh;
-    changed = true;
-    return fresh;
-  };
-
-  const patch = (id: EntityId, updater: (cur: ActorMetrics) => ActorMetrics): void => {
-    const cur = ensure(id);
-    byActor[id] = updater(cur);
+  let changed = party.size !== prev.partyIds.length;
+  const byActor = { ...prev.byActor };
+  const lethalByVictim = new Map(prev.lethalByVictim);
+  let { totalKills, totalDamageDealt, totalHealingDone, unattributed } = prev;
+  // Approximate status counters keep the action context local to one batch.
+  let statusAction: StatusAction | null = null;
+  const actorMetrics = (id: EntityId): ActorMetrics => byActor[id] ?? EMPTY_ACTOR_METRICS;
+  const patch = (id: EntityId, data: Partial<ActorMetrics>): void => {
+    byActor[id] = { ...actorMetrics(id), ...data };
     changed = true;
   };
 
-  for (const id of partySet) {
-    if (byActor[id] === undefined) ensure(id);
+  const damage = (source: DamageAttribution, amount: number, kills: number): void => {
+    if (source.actor !== null && !party.has(source.actor)) return;
+    if (source.actor === null) {
+      unattributed = addDamage(unattributed, source, amount, kills);
+    } else {
+      patch(source.actor, addDamage(actorMetrics(source.actor), source, amount, kills));
+      totalKills += kills;
+    }
+    totalDamageDealt += amount;
+    changed = true;
+  };
+  const loseHp = (victim: EntityId, source: DamageAttribution, amount: number, lethal: boolean): void => {
+    if (amount <= 0) return;
+    if (party.has(victim)) {
+      patch(victim, { damageTaken: actorMetrics(victim).damageTaken + amount });
+      return;
+    }
+    damage(source, amount, 0);
+    if (lethal) {
+      lethalByVictim.set(victim, source);
+      changed = true;
+    }
+  };
+  const heal = (target: EntityId, actor: EntityId | null, source: HealingSource, amount: number, status?: string): void => {
+    if (amount <= 0 || !party.has(target) || (actor !== null && !party.has(actor))) return;
+    if (actor === null) unattributed = addHealing(unattributed, source, amount, status);
+    else patch(actor, addHealing(actorMetrics(actor), source, amount, status));
+    totalHealingDone += amount;
+    changed = true;
+  };
+  const settleKill = (victim: EntityId, fallback?: DamageAttribution): void => {
+    const lethal = lethalByVictim.get(victim);
+    if (lethal !== undefined) {
+      lethalByVictim.delete(victim);
+      changed = true;
+    }
+    const source = lethal ?? fallback;
+    if (source !== undefined && !party.has(victim)) damage(source, 0, 1);
+  };
+
+  for (const id of party) {
+    if (byActor[id] === undefined) patch(id, {});
   }
 
-  for (const e of incoming) {
-    switch (e.type) {
+  for (const event of incoming) {
+    switch (event.type) {
       case 'ruleFired':
       case 'turnLost':
       case 'moved':
@@ -133,206 +215,84 @@ export function tallyRunMetrics(
       case 'drankFountain':
       case 'statusExpired':
       case 'zoneExpired':
-        if (lastAction !== null) {
-          lastAction = null;
-          changed = true;
-        }
         statusAction = null;
         break;
       case 'abilityUsed':
-        if (partySet.has(e.actor)) {
-          patch(e.actor, (cur) => ({
-            ...cur,
-            abilityCasts: { ...cur.abilityCasts, [e.ability]: (cur.abilityCasts[e.ability] ?? 0) + 1 },
-          }));
-          lastAction = { turn: e.turn, actor: e.actor, source: e.ability, kind: 'ability', targets: e.targets };
-          statusAction = lastAction;
-          changed = true;
-        } else {
-          if (lastAction !== null) {
-            lastAction = null;
-            changed = true;
-          }
-          statusAction = null;
-        }
-        break;
-      case 'abilityTriggered':
-        if (partySet.has(e.actor)) {
-          patch(e.actor, (cur) => ({
-            ...cur,
-            abilityCasts: { ...cur.abilityCasts, [e.ability]: (cur.abilityCasts[e.ability] ?? 0) + 1 },
-          }));
-          lastAction = {
-            turn: e.turn,
-            actor: e.actor,
-            source: e.ability,
-            kind: 'ability',
-            targets: e.other === undefined ? null : [e.other],
-          };
-          statusAction = lastAction;
-          changed = true;
-        } else {
-          if (lastAction !== null) {
-            lastAction = null;
-            changed = true;
-          }
-          statusAction = null;
-        }
-        break;
-      case 'thrown':
-        if (partySet.has(e.actor)) {
-          lastAction = { turn: e.turn, actor: e.actor, source: e.item, kind: 'item', targets: [e.target] };
-          statusAction = lastAction;
-          changed = true;
-        } else {
-          if (lastAction !== null) {
-            lastAction = null;
-            changed = true;
-          }
-          statusAction = null;
-        }
-        break;
-      case 'used':
-        if (partySet.has(e.actor)) {
-          lastAction = { turn: e.turn, actor: e.actor, source: e.item, kind: 'item', targets: null };
-          statusAction = lastAction;
-          changed = true;
-        } else {
-          if (lastAction !== null) {
-            lastAction = null;
-            changed = true;
-          }
-          statusAction = null;
-        }
-        break;
-      case 'attacked': {
-        const actorInParty = partySet.has(e.actor);
-        const targetInParty = partySet.has(e.target);
-        if (actorInParty) {
-          const isAbilityStrike =
-            lastAction !== null && lastAction.kind === 'ability' && lastAction.turn === e.turn && lastAction.actor === e.actor;
-          patch(e.actor, (cur) => ({
-            ...cur,
-            damageDealt: cur.damageDealt + e.damage,
-            weaponDamage: cur.weaponDamage + (isAbilityStrike ? 0 : e.damage),
-            abilityDamage: cur.abilityDamage + (isAbilityStrike ? e.damage : 0),
-          }));
-          totalDamageDealt += e.damage;
-          // Preserve ability source when an ability includes a weapon strike (`cast.ts`).
-          if (isAbilityStrike && lastAction !== null) {
-            if (lastAction.targets !== null && !lastAction.targets.includes(e.target)) {
-              lastAction = { ...lastAction, targets: [...lastAction.targets, e.target] };
-            }
-          } else {
-            lastAction = {
-              turn: e.turn,
-              actor: e.actor,
-              source: e.weapon ?? e.actorDef,
-              kind: 'weapon',
-              targets: [e.target],
-            };
-          }
-          statusAction = lastAction;
-          changed = true;
-        } else {
-          if (lastAction !== null) {
-            lastAction = null;
-            changed = true;
-          }
-          statusAction = null;
-        }
-        if (targetInParty) {
-          patch(e.target, (cur) => ({ ...cur, damageTaken: cur.damageTaken + e.damage }));
-        }
+      case 'abilityTriggered': {
+        statusAction = null;
+        if (!party.has(event.actor)) break;
+        const casts = actorMetrics(event.actor).abilityCasts;
+        patch(event.actor, { abilityCasts: { ...casts, [event.ability]: (casts[event.ability] ?? 0) + 1 } });
+        const targets = event.type === 'abilityUsed' ? event.targets : event.other === undefined ? null : [event.other];
+        statusAction = { turn: event.turn, actor: event.actor, targets };
         break;
       }
-      case 'damaged':
-        if (partySet.has(e.actor)) {
-          patch(e.actor, (cur) => ({ ...cur, damageTaken: cur.damageTaken + e.amount }));
-        } else {
-          if (lastAction !== null && lastAction.turn === e.turn && lastAction.source === e.source) {
-            const actorId = lastAction.actor;
-            patch(actorId, (cur) => ({
-              ...cur,
-              damageDealt: cur.damageDealt + e.amount,
-              abilityDamage: cur.abilityDamage + e.amount,
-            }));
-          } else {
-            unattributedDamage += e.amount;
-            statusAction = null;
-          }
-          totalDamageDealt += e.amount;
-          changed = true;
-        }
+      case 'thrown':
+      case 'used':
+        statusAction = party.has(event.actor)
+          ? { turn: event.turn, actor: event.actor, targets: event.type === 'thrown' ? [event.target] : null }
+          : null;
         break;
-      case 'healed':
-        if (partySet.has(e.actor)) {
-          if (lastAction !== null && lastAction.turn === e.turn && lastAction.source === e.source) {
-            const healerId = lastAction.actor;
-            patch(healerId, (cur) => ({ ...cur, healingDone: cur.healingDone + e.amount }));
-          } else if (e.source.startsWith('item.') || e.source.startsWith('draught.')) {
-            patch(e.actor, (cur) => ({ ...cur, healingDone: cur.healingDone + e.amount }));
-          } else {
-            unattributedHealing += e.amount;
-          }
-          totalHealingDone += e.amount;
-          changed = true;
-        }
+      case 'attacked': {
+        const source = event.abilityStrike === true ? 'ability' : 'attack';
+        loseHp(event.target, { actor: event.actor, source }, event.damage, event.hp === 0);
+        statusAction = party.has(event.actor) ? statusActionAfterStrike(event, statusAction) : null;
         break;
+      }
+      case 'damaged': {
+        const origin = event.origin?.kind;
+        const source = event.status !== undefined ? 'status' : origin === 'direct' ? 'unknown' : origin ?? 'unknown';
+        const actor = effectActor(event);
+        loseHp(event.actor, { actor, source, status: event.status?.id }, event.amount, event.lethal === true);
+        if (actor === null || source === 'status' || source === 'zone' || source === 'equipment') statusAction = null;
+        break;
+      }
+      case 'healed': {
+        const kind = event.origin?.kind;
+        const source = event.status !== undefined ? 'status' : healingSource(kind);
+        heal(event.actor, effectActor(event), source, event.amount, event.status?.id);
+        break;
+      }
       case 'corpseConsumed':
-        if (partySet.has(e.actor) && e.healed > 0) {
-          patch(e.actor, (cur) => ({ ...cur, healingDone: cur.healingDone + e.healed }));
-          totalHealingDone += e.healed;
-          changed = true;
-        }
+        heal(event.actor, event.actor, 'direct', event.healed);
+        break;
+      case 'recovered':
+        heal(event.actor, event.actor, 'passive', event.amount);
+        break;
+      case 'revived':
+        heal(event.actor, event.by, 'direct', event.hp);
         break;
       case 'shieldAbsorbed':
-        if (partySet.has(e.actor)) {
-          patch(e.actor, (cur) => ({ ...cur, wardMitigated: cur.wardMitigated + e.amount }));
-        }
+        if (party.has(event.actor)) patch(event.actor, { wardMitigated: actorMetrics(event.actor).wardMitigated + event.amount });
         break;
       case 'guarded':
-        if (partySet.has(e.actor)) {
-          patch(e.actor, (cur) => ({ ...cur, hitsGuarded: cur.hitsGuarded + 1 }));
-        }
+        if (party.has(event.actor)) patch(event.actor, { hitsGuarded: actorMetrics(event.actor).hitsGuarded + 1 });
         break;
       case 'statusApplied':
-        if (!partySet.has(e.actor) && isHarmfulStatus(e.status)) {
-          if (
-            statusAction !== null &&
-            statusAction.turn === e.turn &&
-            (statusAction.targets === null || statusAction.targets.includes(e.actor))
-          ) {
-            const control = isControlStatus(e.status) ? 1 : 0;
-            patch(statusAction.actor, (cur) => ({
-              ...cur,
-              debuffsLanded: cur.debuffsLanded + 1,
-              controlLanded: cur.controlLanded + control,
-            }));
-          }
+        if (!party.has(event.actor) && STATUSES.has(event.status) && statusAction !== null && statusAction.turn === event.turn &&
+            (statusAction.targets === null || statusAction.targets.includes(event.actor))) {
+          const def = STATUSES.get(event.status);
+          if (!def.harmful) break;
+          const isControl = def.disables !== undefined || def.immobilizes === true || def.behavior !== undefined;
+          const cur = actorMetrics(statusAction.actor);
+          patch(statusAction.actor, {
+            debuffsLanded: cur.debuffsLanded + 1,
+            controlLanded: cur.controlLanded + (isControl ? 1 : 0),
+          });
         }
         break;
       case 'killed':
-        if (e.byParty && partySet.has(e.killer)) {
-          patch(e.killer, (cur) => ({ ...cur, kills: cur.kills + 1 }));
-          totalKills += 1;
-          changed = true;
-        }
+        settleKill(event.victim, event.byParty
+          ? { actor: event.killer, source: event.status === undefined ? 'unknown' : 'status', status: event.status }
+          : undefined);
+        break;
+      case 'died':
+        settleKill(event.actor);
         break;
       default:
         break;
     }
   }
 
-  if (!changed) return prev;
-  return {
-    partyIds: [...partySet],
-    byActor,
-    totalKills,
-    totalDamageDealt,
-    totalHealingDone,
-    unattributedDamage,
-    unattributedHealing,
-    lastAction,
-  };
+  return changed ? { partyIds: [...party], byActor, totalKills, totalDamageDealt, totalHealingDone, unattributed, lethalByVictim } : prev;
 }

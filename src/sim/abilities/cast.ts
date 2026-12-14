@@ -27,7 +27,7 @@ import { noteSpent } from './spent';
 import { findReviveSpot } from './reviveEffects';
 import { abilitiesOf, cooldownLeft, markFloorUse, resolveAbility, startCooldown, strikeModifiers, usedOnThisFloor } from './state';
 import type { ResolvedAbility } from './state';
-import { affectedAtTile, affectedSet, isValidTarget, isValidTileTarget, takesTarget, takesTile } from './targets';
+import { affectedAtTile, affectedSet, isValidTarget, isValidTileTarget, takesTarget, takesTile, visibleZoneTargets } from './targets';
 
 /** Use the ability `ability`, on `target` (ally/enemy) or `pos` (tile). */
 export interface CastRequest {
@@ -93,23 +93,30 @@ export function runCast(state: RunState, caster: ActorEntity, def: AbilityDef, p
   const res = resolveAbility(state, caster, def);
   // Capture the impact before effects move anyone. Untargeted areas and self casts center on the caster.
   const origin = { ...(targetPos ?? primary?.pos ?? caster.pos) };
-  const affected = takesTile(def) && targetPos !== undefined ? affectedAtTile(state, caster, def, res, targetPos) : affectedSet(state, caster, def, res, primary);
+  const tile = takesTile(def) ? targetPos : undefined;
+  const affected = tile === undefined ? affectedSet(state, caster, def, res, primary) : affectedAtTile(state, caster, def, res, tile);
+  // The party's zone preview lists all occupants it can see in the pulse footprint, including sleepers.
+  const reported = tile !== undefined && caster.actor.faction === 'party' && def.effects.some(({ effect }) => effect.kind === 'createZone')
+    ? visibleZoneTargets(state, caster, def, res, tile)
+    : affected;
+  const singleTarget = reported.length === 1 && reported[0]?.id !== caster.id ? reported[0] : undefined;
   emit({
     type: 'abilityUsed',
     actor: caster.id,
     actorDef: caster.def,
     ability: def.id,
-    targets: affected.map((e) => e.id),
-    ...(affected.length === 1 && affected[0]?.id !== caster.id ? { targetDef: (affected[0] as ActorEntity).def } : {}),
+    targets: reported.map((e) => e.id),
+    ...(singleTarget === undefined ? {} : { targetDef: singleTarget.def }),
     floor: caster.floor,
     pos: { x: caster.pos.x, y: caster.pos.y },
-    ...namesOf(caster, ...affected),
+    ...namesOf(caster, ...reported),
   });
   caster.actor.mp -= res.mp;
   noteSpent(state, caster, res.mp, emit);
   if (def.reagent !== undefined) consumeReagent(state, caster, def.reagent);
   if (def.oncePerFloor === true) markFloorUse(caster, def.id);
   if (res.cooldown > 0) startCooldown(caster, def, res.cooldown);
+  const effectOrigin = { kind: 'ability' as const, actor: caster.id };
   let outcome: 'hit' | 'miss' | undefined;
   if (def.strike !== undefined && primary !== undefined) {
     const strike = strikeModifiers(state, caster, def, res);
@@ -155,12 +162,12 @@ export function runCast(state: RunState, caster: ActorEntity, def: AbilityDef, p
       } else if (state.entities[member.id] === undefined || (member.actor.hp <= 0 && effect.kind !== 'revive')) continue;
       const beforeHp = member.actor.hp;
       const applied = conditionalEffect(state, caster, effect.to === 'other' ? member : caster, def.id, effect, emit);
-      runEffect({ state, emit, self: caster.id, other: member.id, source: def.id, potency: 1 }, applied);
+      runEffect({ state, emit, self: caster.id, other: member.id, source: def.id, potency: 1, origin: effectOrigin }, applied);
       if (applied.kind === 'heal' && (effect.to ?? 'self') === 'self' && res.allySplashRadius > 0 && res.allySplashPct > 0) {
         const splashAmount = Math.max(1, Math.round(applied.amount * (res.allySplashPct / 100)));
         for (const ally of visibleAllies(state, caster)) {
           if (distance(ally.pos, caster.pos) <= res.allySplashRadius) {
-            runEffect({ state, emit, self: caster.id, other: ally.id, source: def.id, potency: 1 }, { kind: 'heal', amount: splashAmount, to: 'other' });
+            runEffect({ state, emit, self: caster.id, other: ally.id, source: def.id, potency: 1, origin: effectOrigin }, { kind: 'heal', amount: splashAmount, to: 'other' });
           }
         }
       }

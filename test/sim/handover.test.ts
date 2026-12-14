@@ -4,7 +4,7 @@
  * Fixed seeds, hand-built floors.
  */
 import { describe, expect, it } from 'vitest';
-import { CLASS_VANGUARD, defineClass, GEAR_FAMILIES, ITEM_IRON_CAP, ITEM_MENDING_DRAUGHT, ITEM_RIVETED_MAIL, ITEM_SCROLL_OF_IDENTIFY } from '../../src/content';
+import { ABILITY_CALL_BACK, CLASS_VANGUARD, ITEM_CALLING_SALT, defineClass, GEAR_FAMILIES, ITEM_IRON_CAP, ITEM_MENDING_DRAUGHT, ITEM_RIVETED_MAIL, ITEM_SCROLL_OF_IDENTIFY } from '../../src/content';
 import {
   checkInvariants,
   chooseRule,
@@ -20,6 +20,7 @@ import {
   waitDecide,
 } from '../../src/sim';
 import type { ActionRequest, ActorEntity, AiActor, Command, EntityId, ItemInstance, RunConfig, RunState, SimEvent } from '../../src/sim';
+import { dropPartyMember, loreConfig } from './resurrectionScene';
 import { ITEMS_LOG_TEXT } from '../../src/ui/shell/logText/items';
 
 defineClass({ ...CLASS_VANGUARD, id: 'class.test_brigade', name: 'Brigade', proficiencies: [...GEAR_FAMILIES], tactics: { role: 'tactic.tank', range: 'tactic.front_line', focus: 'tactic.protect_allies', habits: [] } });
@@ -146,6 +147,127 @@ describe('the give request', () => {
     a.inventory = { items: [one(DRAUGHT)] };
     go(state, { type: 'possess', actor: a.id } as unknown as Command);
     expect(ofType(go(state, act(a.id, { id: 'give', index: 0, to: b.id })), 'itemGiven')).toMatchObject([{ by: 'order', how: 'hand' }]);
+  });
+});
+
+describe('fallen participants in queued gives', () => {
+  it.each(['giver', 'recipient'] as const)('cancels a fallen %s once at the single survivor stairs, including after reload', (fallen) => {
+    const { state, members } = stairs();
+    const [a, b] = members as [ActorEntity, ActorEntity];
+    a.inventory = { items: [one(DRAUGHT)] };
+    go(state, cmd('queueGive', a.id, { index: 0, to: b.id }));
+    const dead = fallen === 'giver' ? a : b;
+    const survivor = fallen === 'giver' ? b : a;
+    dead.actor.hp = 0;
+    expect(snapshot(state).domains.items.members[a.id]?.share?.gives[0]).toContain(`${dead.adventurer?.name} has fallen`);
+    const copy = deserialize(serialize(state));
+    const livingCopy = getEntity(copy, survivor.id) as ActorEntity;
+    const events = descend(copy, [livingCopy]);
+    expect(ofType(events, 'giveDropped')).toMatchObject([{ actor: a.id, note: expect.stringContaining(`${dead.adventurer?.name} has fallen`) }]);
+    expect(ofType(events, 'itemGiven')).toEqual([]);
+    expect(inventoryOf(getEntity(copy, a.id))).toHaveLength(1);
+    expect(getEntity(copy, a.id).ai?.gives).toBeUndefined();
+    const again = deserialize(serialize(copy));
+    moveEntity(again, survivor.id, 'd2', { x: 1, y: 1 });
+    expect(ofType(go(again, act(survivor.id, { id: 'stairs', dir: 'up' })), 'giveDropped')).toEqual([]);
+  });
+
+  it('keeps an unidentified item secret in the fallen warning and unqueue event', () => {
+    const { state, members } = stairs();
+    const [a, b] = members as [ActorEntity, ActorEntity];
+    a.inventory = { items: [one(DRAUGHT, { identified: false })] };
+    go(state, cmd('queueGive', a.id, { index: 0, to: b.id }));
+    b.actor.hp = 0;
+    const warning = snapshot(state).domains.items.members[a.id]?.share?.gives[0] ?? '';
+    expect(warning).toContain('Mira has fallen');
+    expect(warning).not.toContain(ITEM_MENDING_DRAUGHT.name);
+    const event = ofType(go(state, cmd('unqueueGive', a.id, { index: 0 })), 'giveOrdered')[0];
+    expect(event).toMatchObject({ order: 'unqueue' });
+    expect(event).not.toHaveProperty('item');
+    expect(event?.name).not.toBe(ITEM_MENDING_DRAUGHT.name);
+  });
+
+  it('honors capacity and transfer allowance after Call Back revives a recipient', () => {
+    const { state, members } = stairs([loreConfig(), B], { handover: 1, townSupplies: [{ item: ITEM_CALLING_SALT.id, qty: 1 }] });
+    const [lore, recipient] = members as [ActorEntity, ActorEntity];
+    lore.inventory = { items: [one(DRAUGHT), one(ITEM_CALLING_SALT.id), one(CAP)] };
+    recipient.inventory = { items: [] };
+    moveEntity(state, lore.id, 'd1', { x: 3, y: 1 });
+    moveEntity(state, recipient.id, 'd1', { x: 4, y: 1 });
+    go(state, cmd('queueGive', lore.id, { index: 0, to: recipient.id }));
+    dropPartyMember(state, recipient as AiActor);
+    expect(snapshot(state).domains.items.members[lore.id]?.share?.gives[0]).toContain('fallen');
+    const revived = step(state, [], { decide: ({ actor }) => actor.id === lore.id ? { id: 'cast', ability: ABILITY_CALL_BACK.id, target: recipient.id } : { id: 'wait' } });
+    expect(ofType(revived, 'revived')).toHaveLength(1);
+    expect(snapshot(state).domains.items.members[lore.id]?.share?.gives[0]).not.toContain('fallen');
+    go(state, cmd('queueGive', lore.id, { index: 1, to: recipient.id }));
+    recipient.inventory = { items: [{ def: DRAUGHT, qty: 100 }] };
+    const events = descend(state, members);
+    expect(ofType(events, 'giveDropped')).toHaveLength(2);
+    expect(ofType(events, 'giveDropped').every((event) => event.note.includes('waits for the next stairs'))).toBe(true);
+    expect(lore.ai?.gives).toHaveLength(2);
+    recipient.inventory = { items: [] };
+    for (const m of members) moveEntity(state, m.id, 'd2', { x: 1, y: 1 });
+    const up = members.flatMap((m) => go(state, act(m.id, { id: 'stairs', dir: 'up' })));
+    expect(ofType(up, 'itemGiven')).toMatchObject([{ actor: lore.id, to: recipient.id, item: DRAUGHT, by: 'order' }]);
+    expect(ofType(up, 'giveDropped')).toMatchObject([{ note: expect.stringContaining('no more this time') }]);
+    expect(lore.ai?.gives).toHaveLength(1);
+  });
+
+  it('waits for all survivors, names both fallen participants, and keeps other orders', () => {
+    const { state, members } = stairs([A, B, C, { ...A, name: 'Dara' }]);
+    const [a, b, c, d] = members as [ActorEntity, ActorEntity, ActorEntity, ActorEntity];
+    a.inventory = { items: [one(DRAUGHT)] };
+    c.inventory = { items: [one(CAP)] };
+    go(state, cmd('queueGive', a.id, { index: 0, to: b.id }));
+    go(state, cmd('queueGive', c.id, { index: 0, to: d.id }));
+    a.actor.hp = 0;
+    b.actor.hp = 0;
+    expect(snapshot(state).domains.items.members[a.id]?.share?.gives[0]).toContain('Brannoc and Mira have fallen');
+    expect(ofType(descend(state, [c]), 'giveDropped')).toEqual([]);
+    expect(a.ai?.gives).toHaveLength(1);
+    const events = descend(state, [d]);
+    expect(ofType(events, 'giveDropped')).toMatchObject([{ note: expect.stringContaining('Brannoc and Mira have fallen') }]);
+    expect(ofType(events, 'itemGiven')).toMatchObject([{ actor: c.id, to: d.id, by: 'order' }]);
+  });
+
+  it('drops each affected order once on ascent and leaves the pack intact', () => {
+    const { state, members } = stairs();
+    const [a, b] = members as [ActorEntity, ActorEntity];
+    descend(state, members);
+    a.inventory = { items: [one(DRAUGHT), one(CAP)] };
+    for (const index of [0, 1]) go(state, cmd('queueGive', a.id, { index, to: b.id }));
+    b.actor.hp = 0;
+    moveEntity(state, a.id, 'd2', { x: 1, y: 1 });
+    const events = go(state, act(a.id, { id: 'stairs', dir: 'up' }));
+    expect(ofType(events, 'giveDropped')).toHaveLength(2);
+    expect(a.ai?.gives).toBeUndefined();
+    expect(defs(a)).toEqual([DRAUGHT, CAP]);
+  });
+
+  it('keeps the original queue order when a recipient revives', () => {
+    const { state, members } = stairs();
+    const [a, b] = members as [ActorEntity, ActorEntity];
+    a.inventory = { items: [one(DRAUGHT), one(CAP)] };
+    for (const index of [1, 0]) go(state, cmd('queueGive', a.id, { index, to: b.id }));
+    b.actor.hp = 0;
+    expect(snapshot(state).domains.items.members[a.id]?.share?.gives[0]).toContain('Mira has fallen');
+    b.actor.hp = 1;
+    expect(snapshot(state).domains.items.members[a.id]?.share?.gives[0]).not.toContain('fallen');
+    expect(ofType(descend(state, members), 'itemGiven').map((e) => e.item)).toEqual([CAP, DRAUGHT]);
+  });
+
+  it('allows manual cancellation while the giver is fallen and clears the warning on revival', () => {
+    const { state, members } = stairs();
+    const [a, b] = members as [ActorEntity, ActorEntity];
+    a.inventory = { items: [one(DRAUGHT), one(CAP)] };
+    go(state, cmd('queueGive', a.id, { index: 0, to: b.id }));
+    go(state, cmd('queueGive', a.id, { index: 1, to: b.id }));
+    a.actor.hp = 0;
+    expect(ofType(go(state, cmd('unqueueGive', a.id, { index: 1 })), 'giveOrdered')).toMatchObject([{ order: 'unqueue' }]);
+    a.actor.hp = 1;
+    expect(snapshot(state).domains.items.members[a.id]?.share?.gives[0]).not.toContain('fallen');
+    expect(ofType(descend(state, members), 'itemGiven')).toMatchObject([{ item: DRAUGHT, by: 'order' }]);
   });
 });
 

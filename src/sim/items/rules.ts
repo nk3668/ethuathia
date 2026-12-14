@@ -19,6 +19,7 @@ import { statValue } from '../stats/getStat';
 import type { Entity, RunState } from '../state';
 import { isCursed } from './enchant';
 import { avoidThreats, visibleThreats } from '../combat/threat';
+import { isRallying } from '../combat/rally';
 import { knownStairs } from '../floors/rules';
 import { bestUpgrade, gearStatsText, wornItems } from './equipment';
 import { appearanceName, isInstanceTypeKnown, isTypeIdentified, runIdentified } from './identify';
@@ -118,7 +119,7 @@ function unknownScrollIndex(state: RunState, actor: Entity): number | null {
  */
 export function calmWithExit(ctx: AiCtx, minPercent: number): { ok: boolean; detail: string } {
   const { state, actor } = ctx;
-  if (visibleThreats(state, actor).length > 0) return { ok: false, detail: '' };
+  if (visibleThreats(state, actor).length > 0 || isRallying(actor)) return { ok: false, detail: '' };
   const max = statValue(state, actor, 'hp');
   if (actor.actor.hp * 100 < max * minPercent) return { ok: false, detail: '' };
   const paths = aiPathGrid(ctx);
@@ -426,15 +427,16 @@ export const ACT_USE_UNCURSE = defineRuleAction({
 });
 
 /**
- * Read a known Scroll of Identify on the best unidentified target (ETH-044, ETH-155): gear worn or
- * wearable first (by `hiddenGearMargin`), then consumables of unknown type, then of known type, and
- * never on another Identify stack. Gear first (a habit) limits it to gear and keeps the scrolls otherwise.
+ * Read a known Scroll of Identify on the best unidentified target (ETH-044, ETH-155, ETH-275): gear worn or
+ * wearable first (by `hiddenGearMargin`), then consumables of unknown type, then of known type, then unwearable
+ * pack gear, then (with Quartermaster's Cache) unidentified gear in the party stash, and never on another Identify
+ * stack. Gear first (a habit) limits it to wearable gear (own, then stash) and keeps the scrolls otherwise.
  */
 export const ACT_USE_IDENTIFY = defineRuleAction({
   id: 'act.use_identify',
   name: 'Identify items',
   description:
-    'Read a known Scroll of Identify on the best unidentified item: gear worn or wearable first, then potions and scrolls of unknown type, then of known type. Never on another Scroll of Identify. With the Gear first habit it reads on gear only.',
+    'Read a known Scroll of Identify on the best unidentified item: gear worn or wearable first, then potions and scrolls of unknown type, then of known type, then (with Quartermaster’s Cache) unidentified gear in the party stash. Never on another Scroll of Identify. With the Gear first habit it reads on wearable gear only.',
   parse: noParams,
   resolve({ state, actor }): ResolveResult {
     const pack = inventoryOf(actor);

@@ -4,9 +4,9 @@
  * Applying or saving links the slot to that build record so saving a party loadout references it.
  */
 import { useId, useState } from 'react';
-import { LOADOUT_HELP } from '../../content';
-import { formatSkippedOptions, MAX_SAVED_BUILDS, savedAdventurerBuilds } from '../../meta';
-import type { AdventurerBuildId, AdventurerBuildRecord, Profile, SkippedOption, TalentRanks } from '../../meta';
+import { CLASSES, LOADOUT_HELP } from '../../content';
+import { adventurerBuildIdNumber, formatSkippedOptions, MAX_SAVED_BUILDS, savedAdventurerBuilds } from '../../meta';
+import type { AdventurerBuildData, AdventurerBuildId, AdventurerBuildRecord, Profile, SkippedOption } from '../../meta';
 import { Tooltip } from '../kit';
 import { useProfileStore } from '../stores/profileStore';
 import { LoadoutInlineEditor, LoadoutStatusNotice, TipButton } from './LoadoutBarShared';
@@ -20,17 +20,13 @@ export interface BuildBarProps {
   readonly disabled?: boolean;
   readonly disabledReason?: string | null;
   readonly onApply: (build: AdventurerBuildRecord) => { readonly skipped: readonly SkippedOption[] };
-  readonly captureCurrent: () => {
-    readonly role: string;
-    readonly range: string;
-    readonly focus: string;
-    readonly habits: readonly string[];
-    readonly talents?: TalentRanks;
-    readonly classId?: string;
-  };
+  readonly captureCurrent: () => AdventurerBuildData;
   readonly onSaved?: (record: AdventurerBuildRecord) => void;
   readonly onDeleted?: (id: AdventurerBuildId) => void;
+  readonly updateBuild?: { readonly classId: string; readonly onChanged: (id: AdventurerBuildId) => void };
 }
+
+type BuildEditorMode = InlineEditorMode | { readonly kind: 'update' };
 
 export function BuildBar({
   profile,
@@ -42,21 +38,24 @@ export function BuildBar({
   captureCurrent,
   onSaved,
   onDeleted,
+  updateBuild,
 }: BuildBarProps) {
   const selectId = useId();
   const saveAdventurerBuild = useProfileStore((s) => s.saveAdventurerBuild);
+  const updateAdventurerBuild = useProfileStore((s) => s.updateAdventurerBuild);
   const renameAdventurerBuild = useProfileStore((s) => s.renameAdventurerBuild);
   const deleteAdventurerBuild = useProfileStore((s) => s.deleteAdventurerBuild);
 
   const builds = savedAdventurerBuilds(profile);
   const linkedBuild = linkedBuildId === undefined ? undefined : builds.find((b) => b.id === linkedBuildId);
   const [selectedId, setSelectedId] = useState<string>('');
-  const [mode, setMode] = useState<InlineEditorMode>({ kind: 'idle' });
+  const [mode, setMode] = useState<BuildEditorMode>({ kind: 'idle' });
   const [status, setStatus] = useState<LoadoutStatus | null>(null);
 
   const effectiveId = builds.some((b) => b.id === selectedId) ? selectedId : (linkedBuild?.id ?? builds[0]?.id ?? '');
   const selected = builds.find((b) => b.id === effectiveId);
   const full = builds.length >= MAX_SAVED_BUILDS;
+  const updateTargets = updateBuild === undefined ? [] : builds.filter((build) => build.classId === undefined || build.classId === updateBuild.classId);
 
   const handleApply = () => {
     if (selected === undefined) return;
@@ -73,15 +72,9 @@ export function BuildBar({
     if (mode.kind !== 'save' && mode.kind !== 'rename') return;
     try {
       if (mode.kind === 'save') {
-        const current = captureCurrent();
         const record = saveAdventurerBuild({
           name: mode.draft,
-          role: current.role,
-          range: current.range,
-          focus: current.focus,
-          habits: current.habits,
-          talents: current.talents ?? {},
-          ...(current.classId === undefined ? {} : { classId: current.classId }),
+          ...captureCurrent(),
         });
         setSelectedId(record.id);
         onSaved?.(record);
@@ -106,6 +99,18 @@ export function BuildBar({
     setSelectedId('');
     setMode({ kind: 'idle' });
     setStatus({ tone: 'ok', text: `Deleted build "${deletedName}".` });
+  };
+
+  const handleConfirmUpdate = (target: AdventurerBuildRecord) => {
+    if (updateBuild === undefined) return;
+    try {
+      if (updateAdventurerBuild(target.id, captureCurrent())) updateBuild.onChanged(target.id);
+      setSelectedId(target.id);
+      setMode({ kind: 'idle' });
+      setStatus({ tone: 'ok', text: `Updated build "${target.name}".` });
+    } catch (error) {
+      setStatus({ tone: 'error', text: error instanceof Error ? error.message : String(error) });
+    }
   };
 
   return (
@@ -143,6 +148,7 @@ export function BuildBar({
             </span>
           </Tooltip>
         )}
+        {linkedBuild === undefined && updateBuild !== undefined && <span className={styles.linkedBadge}>Custom</span>}
         <div className={styles.barControls}>
           <TipButton
             variant="secondary"
@@ -168,6 +174,18 @@ export function BuildBar({
           >
             Save build…
           </TipButton>
+          {updateBuild !== undefined && (
+            <TipButton
+              disabledReason={updateTargets.length === 0 ? 'Save a build for this class first.' : null}
+              tooltip="Replace a saved build with this slot's current tactics and talents."
+              onClick={() => {
+                setMode({ kind: 'update' });
+                setStatus(null);
+              }}
+            >
+              Update Build
+            </TipButton>
+          )}
           {selected !== undefined && (
             <>
               <TipButton
@@ -193,7 +211,15 @@ export function BuildBar({
         </div>
       </div>
 
-      <LoadoutInlineEditor
+      {mode.kind === 'update' ? (
+        <BuildUpdateEditor
+          slotLabel={slotLabel}
+          targets={updateTargets}
+          profile={profile}
+          onConfirm={handleConfirmUpdate}
+          onCancel={() => setMode({ kind: 'idle' })}
+        />
+      ) : <LoadoutInlineEditor
         mode={mode}
         nameLabel={`${slotLabel} build name`}
         placeholder="New build name…"
@@ -203,9 +229,68 @@ export function BuildBar({
         onSubmitName={handleSubmitName}
         onConfirmDelete={handleConfirmDelete}
         onCancel={() => setMode({ kind: 'idle' })}
-      />
+      />}
 
       <LoadoutStatusNotice status={status} />
+    </div>
+  );
+}
+
+interface BuildUpdateEditorProps {
+  readonly slotLabel: string;
+  readonly targets: readonly AdventurerBuildRecord[];
+  readonly profile: Profile;
+  readonly onConfirm: (target: AdventurerBuildRecord) => void;
+  readonly onCancel: () => void;
+}
+
+function BuildUpdateEditor({ slotLabel, targets, profile, onConfirm, onCancel }: BuildUpdateEditorProps) {
+  const targetLabelId = useId();
+  const [targetId, setTargetId] = useState('');
+  const target = targets.find((build) => build.id === targetId);
+  const label = (build: AdventurerBuildRecord) => targets.some((other) => other.id !== build.id && other.name === build.name)
+    ? `${build.name} (#${adventurerBuildIdNumber(build.id)})`
+    : build.name;
+  const refCount = target === undefined ? 0 : Object.values(profile.loadouts.party).filter((loadout) =>
+    loadout.slots.some((slot) => slot.kind === 'ref' && slot.buildId === target.id)
+  ).length;
+
+  return (
+    <div role="group" aria-label={`Update ${slotLabel} build`}>
+      <div className={styles.nameForm}>
+        <label htmlFor={targetLabelId}>Build to update</label>
+        <select
+          id={targetLabelId}
+          className={styles.barSelect}
+          value={target?.id ?? ''}
+          onChange={(event) => setTargetId(event.currentTarget.value)}
+        >
+          <option value="">Choose a saved build</option>
+          {targets.map((build) => (
+            <option key={build.id} value={build.id}>
+              {label(build)} · {build.classId === undefined ? 'Any class' : CLASSES.get(build.classId).name}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className={styles.confirmRow}>
+        {target !== undefined && (
+          <span role="status">
+            Replace &ldquo;{label(target)}&rdquo;? {refCount} saved party {refCount === 1 ? 'loadout uses' : 'loadouts use'} this build.
+          </span>
+        )}
+        <TipButton
+          variant="primary"
+          disabledReason={target === undefined ? 'Choose a saved build first.' : null}
+          tooltip="Save the slot's current settings over this build."
+          onClick={() => { if (target !== undefined) onConfirm(target); }}
+        >
+          Confirm update
+        </TipButton>
+        <TipButton variant="ghost" tooltip="Keep the saved build and cancel." onClick={onCancel}>
+          Cancel
+        </TipButton>
+      </div>
     </div>
   );
 }

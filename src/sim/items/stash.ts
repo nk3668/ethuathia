@@ -15,6 +15,7 @@
  *
  * The actions are in `stashActions.ts`, the baseline rules in `stashRules.ts`, the stairs pass and the view in `stashPass.ts`.
  */
+import { clonePlain } from '../../core';
 import { addToStacks, itemDef, itemWeight } from './instance';
 import type { ItemInstance } from './instance';
 import { isInstanceTypeKnown } from './identify';
@@ -129,21 +130,21 @@ export interface StashHow {
   why?: string;
 }
 
-/** Moves `qty` of the pack entry at `index` into the stash and says so. The caller has checked `depositReason`. */
-export function depositItem(state: RunState, actor: Entity, index: number, qty: number, emit: Emit, how: StashHow): void {
-  const taken = takeFromInventory(actor, index, qty, state);
+/** Puts `item` into the stash and emits `itemStashed`. The caller has checked room and handability. */
+export function depositInstance(state: RunState, actor: Entity, item: ItemInstance, emit: Emit, how: StashHow): void {
+  const copy = clonePlain(item);
   // The player's mark is about this adventurer's pack (ETH-215).
-  delete taken.chosen;
-  const typeKnown = isInstanceTypeKnown(state, taken);
-  const named = nameField(state, taken, actor);
-  addToStacks(stashList(state), taken);
+  delete copy.chosen;
+  const typeKnown = isInstanceTypeKnown(state, copy);
+  const named = nameField(state, copy, actor);
+  addToStacks(stashList(state), copy);
   emit({
     type: 'itemStashed',
     actor: actor.id,
-    item: taken.def,
+    item: copy.def,
     ...named,
     ...(typeKnown ? {} : { identified: false as const }),
-    qty: taken.qty,
+    qty: copy.qty,
     used: stashWeight(state),
     limit: stashLimit(state),
     how: how.how,
@@ -152,6 +153,11 @@ export function depositItem(state: RunState, actor: Entity, index: number, qty: 
     floor: actor.floor,
     pos: { x: actor.pos.x, y: actor.pos.y },
   });
+}
+
+/** Moves `qty` of the pack entry at `index` into the stash and says so. The caller has checked `depositReason`. */
+export function depositItem(state: RunState, actor: Entity, index: number, qty: number, emit: Emit, how: StashHow): void {
+  depositInstance(state, actor, takeFromInventory(actor, index, qty, state), emit, how);
 }
 
 /** What a stash piece is taken for: into the pack, to be worn, or to be drunk. */

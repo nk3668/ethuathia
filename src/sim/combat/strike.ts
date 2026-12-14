@@ -8,7 +8,7 @@ import type { RunState, ActorEntity } from '../state';
 import type { Emit } from '../events';
 import { fireTrigger, interceptDamage } from '../stats/effects';
 import { absorbShield, disablingStatus, guardingSource } from '../stats/statuses';
-import { statValue } from '../stats/getStat';
+import { clampPartyVitals, statValue } from '../stats/getStat';
 import type { TriggerKindDef } from '../stats/types';
 import { applyConditional, conditionalFor } from './conditional';
 import type { AppliedBonus } from './conditional';
@@ -140,6 +140,7 @@ export function strike(state: RunState, actor: ActorEntity, target: ActorEntity,
   const absorbed = absorbShield(target, raw, emit, actor.def);
   const dealt = interceptDamage(state, target, Math.min(target.actor.hp, raw - absorbed), emit);
   target.actor.hp -= dealt;
+  if (target.actor.hp <= 0 && state.party.includes(target.id)) clampPartyVitals(state);
   emit({
     type: 'attacked',
     actor: actor.id,
@@ -147,6 +148,7 @@ export function strike(state: RunState, actor: ActorEntity, target: ActorEntity,
     target: target.id,
     targetDef: target.def,
     damage: dealt,
+    ...(options.ability === undefined ? {} : { abilityStrike: true }),
     hp: target.actor.hp,
     maxHp: statValue(state, target, 'hp'),
     floor: target.floor,
@@ -160,8 +162,8 @@ export function strike(state: RunState, actor: ActorEntity, target: ActorEntity,
   // A blow wholly absorbed by a Ward does nothing beyond the absorb (ETH-199).
   if (dealt > 0) {
     if (target.actor.hp > 0) fireTrigger(state, target, TRIGGER_STRUCK.id, emit, actor.id);
-    // A Thorned-style struck effect can drop the attacker: the wearer gets the kill (ETH-130).
-    if (actor.actor.hp <= 0 && state.entities[actor.id] !== undefined && !state.party.includes(actor.id)) {
+    // A struck effect such as Thorned or Barbed credits a lethal retaliation to the defender.
+    if (actor.actor.hp <= 0 && state.entities[actor.id] !== undefined) {
       killActor(state, actor, emit, { cause: target.def, killer: target });
     }
     if (actor.actor.hp > 0) fireTrigger(state, actor, TRIGGER_HIT.id, emit, target.id);

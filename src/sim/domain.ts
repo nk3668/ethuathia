@@ -224,6 +224,8 @@ export interface TurnCtx {
   readonly emit: Emit;
   /** The step's events so far, oldest first (ETH-114). Read only: emit through `emit`. */
   readonly events: readonly SimEvent[];
+  /** Index of the first event in this turn-hook phase. */
+  readonly eventStart?: number;
   /** The request the actor just performed (ETH-037: resting means it waited). Only in `turnEnd`, and absent for a turn lost to a stun. */
   readonly request?: ActionRequest;
 }

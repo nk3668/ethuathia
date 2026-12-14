@@ -36,8 +36,9 @@ import { Terrain } from '../state';
 import { runEffect } from '../stats/effects';
 import type { EffectHandler } from '../stats/types';
 import { killActor, reapDead } from './death';
-import { alertMonsterOnDamage } from './groupAi';
-import { distance, isHostile } from './rules';
+import { broadcastAlert } from './groupAi';
+import { distance, hostileFactions, isHostile } from './rules';
+import { wakeUp } from './wake';
 
 /** Maximum concurrent zones allowed on one floor; oldest/shortest is evicted if exceeded. */
 export const MAX_ZONES_PER_FLOOR = 16;
@@ -339,6 +340,9 @@ export function pulseZonesOnFloor(
     );
   }
 
+  const wakes: { actor: ActorEntity; zone: GroundZoneRecord }[] = [];
+  const kills: { actor: ActorEntity; zone: GroundZoneRecord }[] = [];
+
   for (const actor of actors) {
     if (state.entities[actor.id] === undefined || actor.actor.hp <= 0) continue;
     const key = actor.pos.y * width + actor.pos.x;
@@ -359,18 +363,18 @@ export function pulseZonesOnFloor(
     for (const z of winners) {
       if (state.entities[actor.id] === undefined || actor.actor.hp <= 0) break;
       const prevHp = actor.actor.hp;
-      const ownerEntity = state.entities[z.owner];
       let stirred = false;
       for (const eff of z.effects) {
         if (state.entities[actor.id] === undefined || actor.actor.hp <= 0) break;
         const asOther: Effect = { ...eff, to: 'other' };
-        runEffect(
+        const applied = runEffect(
           {
             state,
             emit,
             self: z.owner,
             other: actor.id,
             source: z.source,
+            origin: { kind: 'zone', actor: z.owner },
             potency: 1,
             pos: z.pos,
           },
@@ -379,25 +383,38 @@ export function pulseZonesOnFloor(
         if (
           eff.kind === 'damage' ||
           eff.kind === 'pushBack' ||
-          (eff.kind === 'applyStatus' && STATUSES.has(eff.status) && STATUSES.get(eff.status).harmful) ||
+          (eff.kind === 'applyStatus' && applied === true && STATUSES.get(eff.status).harmful) ||
           (eff.kind === 'removeStatus' && isHarmfulRemoval(eff))
         ) {
           stirred = true;
         }
       }
-      if (actor.actor.hp > 0) {
-        if ((actor.actor.hp < prevHp || stirred) && ownerEntity?.actor !== undefined && actor.monster !== undefined) {
-          alertMonsterOnDamage(state, actor, ownerEntity as ActorEntity);
-        }
-      } else if (actor.actor.hp < prevHp) {
-        const hostileKiller =
-          ownerEntity?.actor !== undefined && isHostile(ownerEntity as ActorEntity, actor) ? ownerEntity : null;
-        killActor(state, actor, emit, {
-          cause: z.source,
-          killer: hostileKiller,
-        });
+      if ((actor.actor.hp < prevHp || stirred) && actor.monster !== undefined &&
+          hostileFactions(z.faction, actor.actor.faction)) {
+        wakes.push({ actor, zone: z });
+      }
+      if (actor.actor.hp <= 0 && actor.actor.hp < prevHp) {
+        kills.push({ actor, zone: z });
       }
     }
+  }
+  for (const { actor, zone: z } of wakes) {
+    if (state.entities[actor.id] === undefined) continue;
+    const ownerEntity = state.entities[z.owner];
+    const casterHere = ownerEntity?.actor !== undefined && ownerEntity.actor.hp > 0 &&
+      ownerEntity.floor === z.floor && isHostile(ownerEntity, actor);
+    wakeUp(state, actor, { zoneName: z.name }, emit);
+    broadcastAlert(state, actor, casterHere ? ownerEntity.pos : z.pos);
+  }
+  for (const { actor, zone: z } of kills) {
+    if (state.entities[actor.id] === undefined) continue;
+    const ownerEntity = state.entities[z.owner];
+    const hostileKiller =
+      ownerEntity?.actor !== undefined && isHostile(ownerEntity as ActorEntity, actor) ? ownerEntity : null;
+    killActor(state, actor, emit, {
+      cause: z.source,
+      killer: hostileKiller,
+    });
   }
   reapDead(state, floorId, emit);
 }

@@ -66,7 +66,10 @@ function buildMapTargeting(
     validTargets: aim.validTargets,
     areaTiles: evalRes.areaTiles,
     areaTone: evalRes.areaTone,
-    affected: [...evalRes.affected.map((a) => a.pos), ...(evalRes.targetBody === undefined ? [] : [evalRes.targetBody.pos])],
+    affected: [
+      ...evalRes.affected.map((a) => (a.asleep === true ? { ...a.pos, asleep: a.asleep } : a.pos)),
+      ...(evalRes.targetBody === undefined ? [] : [evalRes.targetBody.pos]),
+    ],
     cursor: targeting.cursor,
     cursorValid: evalRes.valid,
     pulse,
@@ -257,6 +260,7 @@ export function MapCanvas() {
           danger: vfxPalette.danger,
           good: vfxPalette.good,
           warn: vfxPalette.warn,
+          sleeper: vfxPalette.mp,
         },
       );
     } catch {
@@ -489,7 +493,7 @@ export function MapCanvas() {
           const tile = tileFromPointer(e);
           if (!samePos(tile, hover)) setHover(tile);
           const cur = useUiStore.getState().targeting;
-          if (cur !== null && tile !== null && cur.mode !== 'areaSelf') {
+          if (cur !== null && tile !== null && cur.mode !== 'areaSelf' && cur.floor === useSimStore.getState().snapshot?.floor.id) {
             moveTargetCursor(tile);
           }
         }}

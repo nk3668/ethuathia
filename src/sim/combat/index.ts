@@ -77,6 +77,7 @@ import { penalizeHarmfulZones, ZONE_CONDITIONS, ZONE_RULE_ACTIONS } from './zone
 import { RALLY_CONDITIONS, RALLY_RULE_ACTIONS } from './rally';
 import { COMBAT_ACTIONS } from './actions';
 import type { CombatRequest } from './actions';
+import type { WakeReason } from './wake';
 import './invariants';
 
 export * from './actions';
@@ -128,6 +129,8 @@ export type CombatEvent =
       target: EntityId;
       targetDef: string;
       damage: number;
+      /** True for a weapon strike performed as part of an ability. */
+      abilityStrike?: true;
       hp: number;
       maxHp: number;
       floor: FloorId;
@@ -189,6 +192,8 @@ export type CombatEvent =
       floor: FloorId;
       pos: Pos;
       ranged?: boolean;
+      /** The status whose tick killed the victim, if applicable (ETH-262). */
+      status?: string;
       names?: EventNames;
     }
   /**
@@ -199,9 +204,9 @@ export type CombatEvent =
   | { type: 'monsterSighted'; actor: EntityId; monster: EntityId; def: string; floor: FloorId; pos: Pos; templates?: string[]; names?: EventNames; ood?: true; asleep?: true }
   /**
    * A sleeping monster woke (ETH-097): `monster` (def `def`), because of `cause` (`by` is the party member whose step or blow did it, when known).
-   * `kin` packmates of its group woke with it. When the one struck died in its sleep, `monster` is the first packmate woken and the cause is 'ally'.
+   * `kin` packmates of its group woke with it. When the one struck died in its sleep, `monster` is the first packmate woken. Zone wakes name the zone. Other indirect wakes have cause 'ally'.
    */
-  | { type: 'monsterWoke'; monster: EntityId; def: string; cause: 'noise' | 'proximity' | 'damage' | 'ally'; kin: number; by?: EntityId; floor: FloorId; pos: Pos; names?: EventNames }
+  | ({ type: 'monsterWoke'; monster: EntityId; def: string; kin: number; by?: EntityId; floor: FloorId; pos: Pos; names?: EventNames } & WakeReason)
   /**
    * The party's rally on a boss or an elite (ETH-238, `rally.ts`), one event per phase: it began (`gather`, with `other`
    * the first member still out of place), the party is gathered and `engaged` the foe, gave up after `turns` turns
@@ -376,9 +381,9 @@ export const RECOVERY_INTERVAL = 12;
 
 /** Turn start: reap any 0 HP actors, then refresh group alerts and patrol progress for living monsters. */
 function combatTurnStart(ctx: TurnCtx): void {
-  const { state, actor, emit } = ctx;
+  const { state, actor, emit, events, eventStart } = ctx;
   tickCooldowns(ctx);
-  reapDead(state, actor.floor, emit);
+  reapDead(state, actor.floor, emit, events, eventStart);
   if (state.entities[actor.id] !== undefined && actor.actor.hp > 0 && actor.monster !== undefined) {
     updateMonsterTurnState(state, actor, (sleeper) => sleepTurn(state, sleeper, emit));
   }
@@ -389,8 +394,8 @@ function combatTurnStart(ctx: TurnCtx): void {
  * the first time and natural recovery.
  */
 function combatTurnEnd(ctx: TurnCtx): void {
-  const { state, actor, emit } = ctx;
-  reapDead(state, actor.floor, emit);
+  const { state, actor, emit, events, eventStart } = ctx;
+  reapDead(state, actor.floor, emit, events, eventStart);
   if (state.entities[actor.id] !== undefined && actor.actor.faction === 'monster') regenMonsterMp(ctx);
   if (state.entities[actor.id] === undefined || actor.actor.faction !== 'party' || actor.actor.hp <= 0) return;
   noticeMonsters(state, actor, emit);

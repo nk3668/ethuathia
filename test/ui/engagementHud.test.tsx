@@ -10,7 +10,9 @@ import { LogPanel } from '../../src/ui/shell/LogPanel';
 import { MapArea } from '../../src/ui/shell/MapArea';
 import { TopBar } from '../../src/ui/shell/TopBar';
 import { RETREAT_CONFIRM_MIN_MS } from '../../src/ui/shell/TopBarControls';
+import { ContributionBreakdown } from '../../src/ui/stats/ContributionBreakdown';
 import { StatsPanel } from '../../src/ui/stats/StatsPanel';
+import { EMPTY_CONTRIBUTION } from '../../src/ui/stores/runMetrics';
 import { useProfileStore } from '../../src/ui/stores/profileStore';
 import { useRunStore } from '../../src/ui/stores/runStore';
 import { bindHost, useSimStore } from '../../src/ui/stores/simStore';
@@ -412,7 +414,29 @@ describe('LogPanel filters, adventurer filter, and Jump to latest (ETH-222)', ()
 });
 
 describe('ThisRunStats & Tactics Audit (ETH-222)', () => {
-  it('renders live run tempo, per-member stats, Zones & DoTs, and Tactics Audit, and stays hidden when snapshot is null', () => {
+  it('separates empty contributions from Ward and ranks statuses by amount, then ID', () => {
+    const { rerender } = render(<ContributionBreakdown value={EMPTY_CONTRIBUTION} />);
+    expect(getComputedStyle(screen.getByText('No damage, healing or kills yet.')).display).toBe('block');
+    rerender(<ContributionBreakdown value={{
+      ...EMPTY_CONTRIBUTION,
+      damageDealt: 13,
+      damageSources: { status: { damage: 13, kills: 0 } },
+      damageStatuses: {
+        'status.burning': { damage: 3, kills: 0 },
+        'status.bleeding': { damage: 3, kills: 0 },
+        'status.poisoned': { damage: 7, kills: 0 },
+      },
+      healingDone: 10,
+      healingSources: { status: 10 },
+      healingStatuses: { 'status.regenerating': 2, 'status.renewing': 8 },
+    }} />);
+    expect(screen.getAllByRole('term').map((term) => term.textContent)).toEqual([
+      'Damage over time', 'Poisoned', 'Bleeding', 'Burning', 'Healing over time', 'Renewing', 'Regenerating',
+    ]);
+  });
+
+  it('shows compact metrics and opens the breakdown on keyboard focus and hover', async () => {
+    const user = userEvent.setup();
     const { unmount } = render(<StatsPanel />);
     expect(screen.queryByRole('heading', { name: 'This Run' })).toBeNull();
     unmount();
@@ -438,9 +462,9 @@ describe('ThisRunStats & Tactics Audit (ETH-222)', () => {
         actorDef: 'actor.adventurer',
         target: 10,
         targetDef: 'monster.gloam_rat',
-        damage: 14,
+        damage: 410,
         hp: 0,
-        maxHp: 14,
+        maxHp: 410,
         floor: 'f1',
         pos: { x: 2, y: 1 },
       },
@@ -457,14 +481,26 @@ describe('ThisRunStats & Tactics Audit (ETH-222)', () => {
         pos: { x: 2, y: 1 },
       },
       { type: 'moved', turn: 3, actor: 1, from: { x: 1, y: 1 }, to: { x: 2, y: 1 } },
-      { type: 'damaged', turn: 3, actor: 11, amount: 4, source: 'status.poisoned' },
+      { type: 'damaged', turn: 3, actor: 11, amount: 4, source: 'status.poisoned', status: { id: 'status.poisoned' } },
+      { type: 'damaged', turn: 3, actor: 11, amount: 2170, source: 'ability.kindle', origin: { kind: 'ability', actor: 1 } },
+      { type: 'damaged', turn: 3, actor: 11, amount: 2240, source: 'status.burning', status: { id: 'status.burning', by: { id: 1, def: 'actor.adventurer' } } },
     ]);
 
     render(<StatsPanel />);
     expect(screen.getByRole('heading', { name: 'This Run' })).toBeTruthy();
     const miraCard = screen.getByRole('article', { name: 'Mira run stats' });
-    expect(miraCard.textContent).toContain('14');
-    expect(screen.getByText(/Zones & DoTs:/)).toBeTruthy();
+    const unattributed = screen.getByText(/Unattributed · 4 dmg/);
+    expect(unattributed).toBeTruthy();
+    expect(within(miraCard).queryByText('Burning')).toBeNull();
+    act(() => miraCard.focus());
+    const memberTooltip = await screen.findByRole('tooltip');
+    expect(memberTooltip.textContent).toContain('Damage 4,820');
+    expect(within(memberTooltip).getByText('Burning')).toBeTruthy();
+    expect(within(memberTooltip).getAllByText('2,240 (46.5%)')).toHaveLength(2);
+    expect(within(memberTooltip).queryByText('Equipment effects')).toBeNull();
+    act(() => miraCard.blur());
+    await user.hover(unattributed);
+    expect(within(await screen.findByRole('tooltip')).getByText('Poisoned')).toBeTruthy();
 
     const audit = screen.getByLabelText('Tactics audit');
     expect(audit.textContent).toContain('Tank ×1');

@@ -24,8 +24,9 @@ import { hasHiddenProperties, identifyInstance, isGearDef, isItemIdentified } fr
 import { hiddenCounts, isSecretConsumable, setHiddenCounts } from './mix';
 import { addToStacks } from './instance';
 import type { ItemInstance } from './instance';
-import { addToInventory, inventoryOf } from './inventory';
+import { addToInventory, instanceFingerprint, inventoryOf } from './inventory';
 import { itemName } from './name';
+import { stashItems } from './stash';
 
 /** Re-merges stacks in `entity`'s pack after identification makes previously distinct stacks equal. */
 export function consolidatePack(entity: Entity): void {
@@ -69,6 +70,36 @@ export function emitIdentified(
   });
 }
 
+interface StashBoundOrder {
+  order: { fingerprint: string; index: number };
+  withQty: boolean;
+}
+
+/** Same lookup order as `stashOrder.ts`/`orderIndex`: prefer `order.index` on a match, else first matching slot. */
+function resolveStashOrderIndex(stash: readonly ItemInstance[], order: { fingerprint: string; index: number }, withQty: boolean): number {
+  const at = (i: number) => stash[i] !== undefined && instanceFingerprint(stash[i] as ItemInstance, withQty) === order.fingerprint;
+  return at(order.index) ? order.index : stash.findIndex((_, i) => at(i));
+}
+
+/** Collects every party member's queued withdrawal or pending immediate stash order currently bound to `stash[targetIdx]`. */
+function stashOrdersBoundTo(state: RunState, stash: readonly ItemInstance[], targetIdx: number): StashBoundOrder[] {
+  const bound: StashBoundOrder[] = [];
+  for (const id of state.party) {
+    const ai = state.entities[id]?.ai;
+    if (ai === undefined) continue;
+    for (const queued of ai.stashOrders ?? []) {
+      if (queued.kind !== 'withdraw') continue;
+      if (resolveStashOrderIndex(stash, queued, true) === targetIdx) bound.push({ order: queued, withQty: true });
+    }
+    const pending = ai.order;
+    if (pending !== undefined && (pending.kind === 'unstash' || pending.kind === 'equipStash' || (pending.kind === 'use' && pending.stash === true))) {
+      const withQty = pending.kind !== 'use';
+      if (resolveStashOrderIndex(stash, pending, withQty) === targetIdx) bound.push({ order: pending, withQty });
+    }
+  }
+  return bound;
+}
+
 /**
  * Identifies `item` for `actor` via `method` and emits `itemIdentified` if anything was unknown.
  * A mixed stack of potions or scrolls splits by blessing: each group is identified and reported
@@ -83,9 +114,16 @@ export function identifyItemFor(
   consolidate = true,
 ): boolean {
   if (isItemIdentified(state, item)) return false;
+  const stash = stashItems(state);
+  const stashIdx = stash.indexOf(item);
+  const boundStashOrders = stashIdx >= 0 ? stashOrdersBoundTo(state, stash, stashIdx) : [];
   const was = itemName(state, item, actor);
   const { changed, extras } = identifyInstance(state, item);
   if (!changed) return false;
+  for (const { order, withQty } of boundStashOrders) {
+    order.index = stashIdx;
+    order.fingerprint = instanceFingerprint(item, withQty);
+  }
   emitIdentified(state, actor, item, was, method, emit);
   for (const extra of extras) {
     emitIdentified(state, actor, extra, was, method, emit);

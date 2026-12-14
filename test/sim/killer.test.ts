@@ -56,6 +56,28 @@ describe('the killer of a fallen adventurer', () => {
     ]);
   });
 
+  it('credits lethal Barbed retaliation to the monster the adventurer attacked', () => {
+    const { state, hero } = setup();
+    const hound = spawnMonster(state, 'monster.slate_hound', 'd1', { x: 2, y: 1 }, { templates: ['template.barbed'] }) as ActorEntity;
+    if (hound.stats !== undefined) hound.stats.base.hp = 100;
+    hound.actor.hp = 100;
+    hero.actor.hp = 1;
+
+    const events = step(state, [{ type: 'playerAction', actor: hero.id, action: { id: 'attack', dir: { x: 1, y: 0 } } }]);
+
+    expect(events.find((event) => event.type === 'attacked')).toMatchObject({ actor: hero.id, target: hound.id });
+    expect(events.find((event) => event.type === 'damaged')).toMatchObject({ actor: hero.id, source: 'template.barbed', amount: 1 });
+    expect(events.filter((event) => event.type === 'killed' || event.type === 'fell')).toMatchObject([
+      { type: 'killed', killer: hound.id, killerDef: hound.def, victim: hero.id, byParty: false },
+      { type: 'fell', actor: hero.id, killer: { kind: 'monster', id: hound.id, def: hound.def, name: 'Barbed slate hound' } },
+    ]);
+    const [fell] = fellOf(events);
+    expect(logText(fell as SimEvent)).toBe('Brannoc is slain by a barbed slate hound on floor 1.');
+    expect(state.domains.run.end).toMatchObject({ outcome: 'wipe', cause: 'Brannoc was slain by a barbed slate hound on floor 1.' });
+    expect(fallen(state)).toMatchObject([{ actor: hero.id, how: 'was slain by a barbed slate hound' }]);
+    expect(checkInvariants(state)).toEqual([]);
+  });
+
   it('names a caster’s bolt', () => {
     const { state, hero } = setup();
     const toad = spawnMonster(state, 'monster.mire_toad', 'd1', { x: 5, y: 1 }) as ActorEntity;

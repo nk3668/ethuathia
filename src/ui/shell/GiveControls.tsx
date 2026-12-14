@@ -15,7 +15,7 @@ function sendGive(type: 'giveItem' | 'queueGive' | 'unqueueGive' | 'cancelGive',
 function refusal(share: ShareView, allyId: EntityId, weight: number, adjacentOnly: boolean): string | undefined {
   const ally = share.allies.find((a) => a.id === allyId);
   if (ally === undefined) return 'Nobody to hand it to.';
-  if (ally.distance === null) return `${ally.name} is on another floor.`;
+  if (adjacentOnly && ally.distance === null) return `${ally.name} is on another floor.`;
   if (adjacentOnly && !ally.adjacent) return `${ally.name} is ${ally.distance} ${ally.distance === 1 ? 'tile' : 'tiles'} away: only an adjacent ally can take it mid-floor.`;
   if (weight > ally.free) return `${ally.name} can only carry ${ally.free} more.`;
   return undefined;
@@ -84,7 +84,7 @@ function HandButton({ label, reason, hint, onClick }: { label: string; reason?: 
 }
 
 /** The pending hand-over and the gives waiting for the next stairs, each with a cancel. */
-export function QueuedGives({ id, share }: { id: EntityId; share: ShareView }) {
+export function QueuedGives({ id, share }: { id: EntityId; share: Pick<ShareView, 'give' | 'gives'> }) {
   if (share.give === undefined && share.gives.length === 0) return null;
   return (
     <>

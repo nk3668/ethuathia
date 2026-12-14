@@ -14,10 +14,10 @@ number and both item IDs (or the single ID) in each participating item's Log.
 Prefer independent items. If one depends on the other, wait for its prerequisite
 to merge before starting it.
 
-Work only within the current wave. A free slot, blocked item or PR awaiting review
-does not bring a later wave forward. A wave is complete when every item has passed
-review, merged into the agreed integration branch and reached `done` in the backlog,
-and the merger has removed each merged item's worktree.
+Work only within your assigned wave. A free slot, blocked item or PR awaiting review
+does not bring a later wave forward into the same session. A wave is complete when
+every item has passed review, merged into the agreed integration branch and reached
+`done` in the backlog, and the merger has removed each merged item's worktree.
 
 Before closing the wave, save decisions, verification results, deferred checks,
 linked follow-ups and PR references in the item Logs. Include the next planned
@@ -27,12 +27,13 @@ Leave the next wave unclaimed. Wait until the next session to draft its specs.
 
 In a fresh session, read the wave plan, previous wave's Logs and current index.
 Verify the milestone branch and dependencies before starting the requested wave.
-If the previous wave is incomplete, report what remains before advancing.
+If a work item in the next wave depends on one from the previous wave, alert Nate
+before starting the subsequent wave.
 
 ## Work item lifecycle
 
 1. **Select and claim.** Take items Nate requests directly or eligible items assigned
-   to your queue within the current wave. Check the shared index, open PRs and active
+   to your queue within your assigned wave. Check the shared index, open PRs and active
    branches for existing claims. Record ownership and start the item per the shared workflow.
    Make the claim visible to the other orchestrators before parallel work starts.
 2. **Isolate each item.** Keep at most two items active in the wave, including

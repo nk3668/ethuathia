@@ -192,7 +192,6 @@
   padding-left: var(--space-4);
 }
 
-.unattributed,
 .idlePicks {
   color: var(--text-muted);
   font-size: var(--font-size-label);

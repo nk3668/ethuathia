@@ -12,12 +12,13 @@
  */
 import { STATUSES } from '../../content';
 import type { Effect, Trigger } from '../../content';
+import { clearPossession } from '../ai/types';
 import type { Emit } from '../events';
 import { DAMAGE_INTERCEPTORS, EFFECT_HANDLERS } from '../registries';
 import type { ActorEntity, Entity, EntityId, RunState } from '../state';
-import { forEachBundle, statValue } from './getStat';
+import { clampPartyVitals, forEachBundle, statValue } from './getStat';
 import { absorbShield, applyStatus, removeStatusesWhere } from './statuses';
-import type { EffectCtx } from './types';
+import type { EffectCtx, EffectOrigin, StatusAttribution } from './types';
 
 /** Triggers nested deeper than this (a trigger whose effect fires another trigger…) are dropped. */
 export const MAX_TRIGGER_DEPTH = 4;
@@ -48,8 +49,8 @@ function targetOf(ctx: EffectCtx, effect: Effect): Entity | undefined {
   return effect.kind === 'revive' ? (entity.actor.hp <= 0 ? entity : undefined) : entity.actor.hp > 0 ? entity : undefined;
 }
 
-/** Carries out one effect. Effects on a missing or dead target do nothing. */
-export function runEffect(ctx: EffectCtx, effect: Effect): void {
+/** Carries out one effect, returning the application result for applyStatus. */
+export function runEffect(ctx: EffectCtx, effect: Effect): boolean | undefined {
   const target = targetOf(ctx, effect);
   if (target?.actor === undefined) return;
   const actor = target.actor;
@@ -59,7 +60,11 @@ export function runEffect(ctx: EffectCtx, effect: Effect): void {
       const gained = Math.min(amount, statValue(ctx.state, target, 'hp') - actor.hp);
       if (gained <= 0) return;
       actor.hp += gained;
-      ctx.emit({ type: 'healed', actor: target.id, amount: gained, source: ctx.source });
+      ctx.emit({
+        type: 'healed', actor: target.id, amount: gained, source: ctx.source,
+        ...(ctx.origin === undefined ? {} : { origin: ctx.origin }),
+        ...(ctx.status === undefined ? {} : { status: ctx.status }),
+      });
       return;
     }
     case 'damage': {
@@ -69,8 +74,17 @@ export function runEffect(ctx: EffectCtx, effect: Effect): void {
       if (lost <= 0) return;
       actor.hp -= lost;
       // The dead don't act, so a queued action would be stale (invariant core.actors).
-      if (actor.hp <= 0) delete actor.queued;
-      ctx.emit({ type: 'damaged', actor: target.id, amount: lost, source: ctx.source });
+      if (actor.hp <= 0) {
+        delete actor.queued;
+        clearPossession(target);
+        if (ctx.state.party.includes(target.id)) clampPartyVitals(ctx.state);
+      }
+      ctx.emit({
+        type: 'damaged', actor: target.id, amount: lost, source: ctx.source,
+        ...(ctx.origin === undefined ? {} : { origin: ctx.origin }),
+        ...(ctx.status === undefined ? {} : { status: ctx.status }),
+        ...(actor.hp <= 0 ? { lethal: true as const } : {}),
+      });
       return;
     }
     case 'ward': {
@@ -88,7 +102,7 @@ export function runEffect(ctx: EffectCtx, effect: Effect): void {
       // The bundle's holder inflicts it on someone else (a venomous bite's `to: 'other'`).
       // `ctx.potency` scales the status duration (e.g. blessed/cursed status consumables at 1.5×/0.5×,
       // or ranked on-hit enchantments like Venomous II).
-      applyStatus(
+      return applyStatus(
         ctx.state,
         target,
         effect.status,
@@ -96,9 +110,8 @@ export function runEffect(ctx: EffectCtx, effect: Effect): void {
         ctx.emit,
         effect.potency ?? 1,
         true,
-        ctx.state.entities[ctx.self],
+        ctx.origin?.actor === null && ctx.status === undefined ? undefined : ctx.state.entities[ctx.self],
       );
-      return;
     default: {
       const handler = EFFECT_HANDLERS.get(effect.kind);
       handler?.run(ctx, target, effect as never);
@@ -126,20 +139,25 @@ function isAdjacent(state: RunState, entity: Entity, other: EntityId | undefined
  */
 export function fireTrigger(state: RunState, entity: Entity, kind: string, emit: Emit, other?: EntityId): number {
   if (depth >= MAX_TRIGGER_DEPTH) return 0;
-  const matches: { trigger: Trigger; source: string; potency: number }[] = [];
-  forEachBundle(state, entity, (bundle, source, potency) => {
+  const matches: { trigger: Trigger; source: string; potency: number; origin: EffectOrigin; status?: StatusAttribution }[] = [];
+  forEachBundle(state, entity, (bundle, source, potency, _label, activeStatus, equipped) => {
     for (const trigger of bundle.triggers ?? []) {
       if (trigger.on !== kind) continue;
       if (trigger.adjacentOnly === true && !isAdjacent(state, entity, other)) continue;
-      matches.push({ trigger, source, potency });
+      const status = activeStatus === undefined ? undefined : {
+        id: activeStatus.status,
+        ...(activeStatus.by === undefined ? {} : { by: { ...activeStatus.by } }),
+      };
+      const origin: EffectOrigin = activeStatus === undefined
+        ? { kind: equipped === true ? 'equipment' : 'direct', actor: entity.id }
+        : { kind: 'status', actor: activeStatus.by?.id ?? (activeStatus.selfApplied === true ? entity.id : null) };
+      matches.push({ trigger, source, potency, origin, status });
     }
   });
   depth++;
   try {
-    for (const { trigger, source, potency } of matches) {
-      const ctx: EffectCtx = other === undefined
-        ? { state, emit, self: entity.id, source, potency }
-        : { state, emit, self: entity.id, other, source, potency };
+    for (const { trigger, source, potency, origin, status } of matches) {
+      const ctx: EffectCtx = { state, emit, self: entity.id, other, source, potency, origin, status };
       runEffects(ctx, trigger.effects);
     }
   } finally {

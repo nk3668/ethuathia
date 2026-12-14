@@ -222,7 +222,7 @@ export function candidatesOf(ctx: AiCtx, tag?: AbilityTag, scope?: Entity): Cand
     }
     for (const primary of primaries) {
       if (def.target === 'fallenAlly' && primary !== undefined && findReviveSpot(state, actor, primary) === null) continue;
-      const affected = affectedSet(state, actor, def, res, primary);
+      const affected = affectedSet(state, actor, def, res, primary, 'ai');
       if (affected.length === 0 || (scope !== undefined && !affected.some((m) => m.id === scope.id))) continue;
       const judged = judgeUseWhen({ state, caster: actor, def, res, affected, cache, ...(primary === undefined ? {} : { primary }) });
       if (!judged.ok) continue;

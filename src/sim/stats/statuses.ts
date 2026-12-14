@@ -128,9 +128,20 @@ export function applyStatus(
       first.potency = effectivePotency;
       first.status = statusId;
     }
-    if (source !== undefined) first.by = source;
+    if (source === undefined) delete first.by;
+    else first.by = source;
     mode = def.stacking === 'extend' ? 'extended' : 'refreshed';
     result = first;
+  }
+
+  // Explicit self-ownership is needed for statuses that contribute HP changes.
+  const resultingDef = result.status === statusId ? def : STATUSES.get(result.status);
+  if (by?.id === entity.id && resultingDef.bundle.triggers?.some(
+    (trigger) => trigger.effects.some((effect) => effect.kind === 'heal' || effect.kind === 'damage'),
+  ) === true) {
+    result.selfApplied = true;
+  } else {
+    delete result.selfApplied;
   }
 
   emit({
@@ -294,6 +305,9 @@ export function statusViews(entity: Entity): StatusView[] {
 registerInvariant('stats.statusSources', (state) =>
   Object.values(state.entities).flatMap((entity) =>
     (entity.stats?.statuses ?? []).flatMap((s) => {
+      if (s.selfApplied !== undefined && (s.selfApplied !== true || s.by !== undefined)) {
+        return [`entity ${entity.id} has invalid self-application for status "${s.status}"`];
+      }
       if (s.by === undefined) return [];
       if (!Number.isSafeInteger(s.by.id) || s.by.id <= 0 || typeof s.by.def !== 'string' || s.by.def === '') {
         return [`entity ${entity.id} has status "${s.status}" inflicted by ${JSON.stringify(s.by)}`];

@@ -19,6 +19,7 @@ import { buildGoalMap, UNREACHABLE } from '../goalMap';
 import { CONDITIONS } from '../registries';
 import type { ActorEntity, RunState } from '../state';
 import { adjacentEnemies, distance, fleeingNow, hpPercent, pathGridFor, visibleEnemies } from './rules';
+import { isRallying } from './rally';
 import { corpseInReach } from './corpses';
 import { visibleThreats } from './threat';
 import { inHarmfulZone } from './zoneAi';
@@ -44,6 +45,7 @@ export function habitYields(ctx: AiCtx): boolean {
   if (inHarmfulZone(ctx.state, ctx.actor)) return true;
   if (CONDITIONS.get('cond.overloaded').evaluate(ctx, undefined).ok) return true;
   if (hasReviveWork(ctx)) return true;
+  if (isRallying(ctx.actor)) return true;
   if (!CONDITIONS.get('cond.needs_healing').evaluate(ctx, undefined).ok) return false;
   return bestByTag(ctx, 'heal') !== null || corpseInReach(ctx.state, ctx.actor);
 }

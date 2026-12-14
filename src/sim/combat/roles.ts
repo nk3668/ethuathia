@@ -29,10 +29,11 @@ import { blockedReason, castOf, readyAbility } from './roleAbilities';
 import { adjacentEnemies, distance, fleeingNow, hpPercent, isHostile, pathGridFor, visibleEnemies } from './rules';
 import { hasBetterToDo } from './idle';
 import { isThreat } from './threat';
+import { isAsleep } from './wake';
 
-/** True if `a` and `b` are different living actors on the same side (and not neutral). */
+/** True when another living, awake actor on the same non-neutral side can receive support. */
 export function isAlly(a: Entity, b: Entity): boolean {
-  if (a.id === b.id || a.actor === undefined || b.actor === undefined || b.actor.hp <= 0) return false;
+  if (a.id === b.id || a.actor === undefined || b.actor === undefined || b.actor.hp <= 0 || isAsleep(b)) return false;
   return a.actor.faction !== 'neutral' && a.actor.faction === b.actor.faction;
 }
 
@@ -43,7 +44,7 @@ export function canSee(state: RunState, viewer: ActorEntity, target: Entity): bo
 }
 
 /**
- * Living allies `actor` can see right now, nearest first (ties by id). Its field of view is only
+ * Living, awake allies `actor` can see right now, nearest first (ties by id). Its field of view is only
  * worked out when an ally is within sight range.
  */
 export function visibleAllies(state: RunState, actor: ActorEntity, cache?: DecisionCache): ActorEntity[] {
