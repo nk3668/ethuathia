@@ -2,7 +2,7 @@
 id: ETH-270
 title: Show damage and healing sources during runs and at run end
 type: feature
-status: in-progress
+status: pending-review
 assignee: codex
 priority: P2
 milestone: M5.4.1
@@ -74,3 +74,6 @@ The UI breakdown is transient and requires no profile or history migration. If d
 - 2026-12-14: Codex claimed ETH-270 for M5.4.1 Wave 7 (ETH-270 and ETH-274) on m541 at cd423bb. Branch m541-eth-270 in .claude/worktrees/m541-eth-270. ETH-222 and ETH-262 are done. Spec approval pending.
 - 2026-12-14: Nate selected GPT-6.2 Sol for the Codex item worker. Proposed spec recorded for Wave 7. Awaiting Nate's review.
 - 2026-12-14: Nate approved the spec with 1B and 2A. Record explicit self-application and keep missing ownership unattributed. Count revival HP as direct healing by the reviver and fountain HP as unattributed direct healing.
+- 2026-12-14: Opened [PR #253](https://github.com/nk3668/ethuathia/pull/253) into m541. The self-application marker is limited to statuses with HP-changing triggers. The final report uses transient metrics and excludes historical runs. ETH-271 covers history. Full npm run check passed on the b317205 code (3,274 tests in 269 files). At cb65ada all 20 seed hashes matched cd423bb. No balance changes. Extended 200-seed runs remain on hold.
+- 2026-12-14: Edge at 1440 × 960 with bundled fonts matched hover, keyboard focus and the immediate retreat summary after 43,505 events (2,176 damage, 644 healing, 188 kills), without overflow or console errors. Automated checks cover all outcomes, final worker flush and run reset.
+- 2026-12-14: Self-reviewed the published b317205 changes against m541 at cd423bb for source attribution, actual HP, kill settlement, status ownership, save compatibility, live and final parity and run isolation. No actionable findings, comments or CI results. Awaiting independent review. ETH-274 is the other item in this final M5.4.1 wave.
