@@ -48,7 +48,7 @@ Varied, always-connected floors built from reusable generation steps, linked int
 - [ ] [ETH-230 The second dungeon skeleton - The Underfold on placeholder strata, unlock, picker, per-stratum encounters and area-scaled turn cap](ETH-230-second-dungeon.md)
 - [ ] [ETH-232 Caves floor type - cellular-automata caves in two sizes](ETH-232-new-floor-types.md)
 - [ ] [ETH-248 The Underfold long-run close-out - full measurements and cap fixes](ETH-248-second-dungeon-long-run-close-out.md)
-- [ ] [ETH-249 Flooded halls floor type and deep water terrain](ETH-249-flooded-halls-floor-type.md)
+- [ ] [ETH-249 Deep water terrain and the swimmer tag](ETH-249-flooded-halls-floor-type.md)
 - [ ] [ETH-250 Fortress and wide halls floor types](ETH-250-fortress-and-wide-halls-floor-types.md)
 - [ ] [ETH-251 Stratum 5: The Petrified Grove (vast caves, Danger 13 to 17)](ETH-251-stratum-petrified-grove.md)
 - [ ] [ETH-252 Stratum 6: The Black Fathoms (vast flooded halls, Danger 16 to 21)](ETH-252-stratum-black-fathoms.md)
@@ -58,3 +58,4 @@ Varied, always-connected floors built from reusable generation steps, linked int
 - [ ] [ETH-307 Add the Collapsed Survey, a bonus section that reveals the next floor](ETH-307-collapsed-survey.md)
 - [ ] [ETH-308 Add the Trial Hall, a bonus section with a champion fight for XP and Mastery](ETH-308-trial-hall.md)
 - [ ] [ETH-310 Turn the Elder Grove keepers into neutral or friendly creatures](ETH-310-grove-keepers-as-creatures.md)
+- [ ] [ETH-313 Flooded halls generation - gen.flood and the two flooded floor types](ETH-313-flooded-halls-generation.md)

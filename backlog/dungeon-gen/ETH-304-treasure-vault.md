@@ -22,6 +22,7 @@ Reward a dangerous detour with the strongest equipment offer of the three sectio
 - [ ] Build a guarded approach and a strongroom with a route back. Reserve traps for ETH-046.
 - [ ] Guarantee a magical equipment reward appropriate to drop depth and a currency award once per vault. It can roll the dungeon's exclusive uniques (ETH-294), and never the other dungeon's.
 - [ ] Test guards, gear eligibility, reward collection and repeat visits. Explain discovery and rewards in the log and Codex.
+- [ ] Its own themed gate (ETH-303): a riveted strongroom door with a heavy lock plate.
 
 ## Notes
 See [ETH-292](../town-meta/ETH-292-underfold-currency.md) and [ETH-293](../dungeon-gen/ETH-293-cartographer-bonus-sections.md) for the shared design. Details remain open for spec review.
@@ -29,3 +30,4 @@ See [ETH-292](../town-meta/ETH-292-underfold-currency.md) and [ETH-293](../dunge
 ## Log
 - 2026-12-14: Added during Nate's M5.5 scope review.
 - 2026-12-14: Moved to M5.6 (M5.5 split).
+- 2026-12-14: Nate: every section has a gate in its own theme, not a shared gate.

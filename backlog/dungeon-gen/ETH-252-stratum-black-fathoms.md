@@ -2,14 +2,14 @@
 id: ETH-252
 title: "Stratum 6: The Black Fathoms (vast flooded halls, Danger 16 to 21)"
 type: content
-status: idea
+status: ready
 priority: P2
 milestone: M5.5
 epic: dungeon-gen
-size: L
-depends_on: [ETH-230, ETH-249, ETH-251, ETH-254]
+size: M
+depends_on: [ETH-230, ETH-313, ETH-314, ETH-251, ETH-254]
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-14
 ---
 
 ## Summary
@@ -20,12 +20,13 @@ Part of the second dungeon (ETH-230); see [`docs/design/m55-deep.html`](../../do
 
 ## Acceptance criteria
 - [ ] The stratum def replaces the placeholder in `dungeon.underfold` with the floor type, ecology, edge spawns (thornsower above, oathshield below) and encounter profile from the page.
-- [ ] Five new monsters with hint, description and Codex text (the page's glyphs, Greek ones from ETH-254) and `status.feared` for Drowning dread; the mini-boss with tier 3 loot and the boss mark.
+- [ ] Five new monsters with hint, description and Codex text (the page's glyphs, Greek ones from ETH-254) and Drowning dread as an ability that applies the existing `status.feared` (added in M4 by ETH-199; check that adventurers react to it the way the page expects); the mini-boss with tier 3 loot and the boss mark.
 - [ ] Content validation passes, every def is reachable (ETH-143) and the section 11.6 guards hold; sim test on a fixed seed with a hand-built map for any new behavior.
 - [ ] The Old Delve is unchanged (T0 identity, 20 seeds, 0 hash diffs); a short smoke run on the Underfold.
 
 ## Notes
-- Page label "231f". Size L: split or confirm size M before starting, then set `ready`. Needs the Grove (ETH-251) for its edge spawns.
+- Page label "231f". Needs the Grove (ETH-251) for its edge spawns. The Floodborn (ETH-314) join its ecology; the Deepmaw is the deep one.
 
 ## Log
 - 2026-12-10: Created in the M5.5 split of the second dungeon page with Nate.
+- 2026-12-14: Sizing with Nate: the planned split was to move the feared status out, but `status.feared` already exists (ETH-199), so nothing is left to split. Confirmed size M and ready. If the spec finds adventurers don't respond to feared properly, split that fix out then.

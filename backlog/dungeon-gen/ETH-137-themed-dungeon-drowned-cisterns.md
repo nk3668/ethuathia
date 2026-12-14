@@ -7,9 +7,9 @@ priority: P2
 milestone: M5.5
 epic: dungeon-gen
 size: M
-depends_on: [ETH-230, ETH-249, ETH-254]
+depends_on: [ETH-230, ETH-313, ETH-314, ETH-254]
 created: 2026-11-23
-updated: 2026-12-10
+updated: 2026-12-14
 ---
 
 ## Summary
@@ -36,3 +36,4 @@ Part of the second dungeon (ETH-230); the page [`docs/design/m55-deep.html`](../
 - 2026-11-24: Moved from M6 to M8 in the backlog reorganization by theme.
 - 2026-12-08: M5 planning: now a stratum theme (3-4 floors with a themed mini-boss) in the second dungeon (ETH-230), not a dungeon of its own. Its depth, Danger and unlock come from ETH-230; this item keeps the theme, its floor look and its families (with ETH-231).
 - 2026-12-10: Re-scoped to stratum 2 of The Underfold by the M5.5 split with Nate; was an old dungeon-variant placeholder.
+- 2026-12-14: Now depends on ETH-313 (flooded floors, split from ETH-249) and ETH-314 (the Floodborn, which join this stratum's ecology).

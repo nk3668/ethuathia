@@ -25,6 +25,7 @@ This is the Cartographer's own section: its reward is knowledge, not gear or hea
 - [ ] Pays the biggest guaranteed Chart Fragment award of the section types (amount set in ETH-292), once per section per run.
 - [ ] Log text, a Codex entry for the section and its chart, and tooltips. Decide how the revealed tiles look on the map until they are seen (for example dimmed as remembered tiles).
 - [ ] Tests: fixed seed, the reveal matches the next floor exactly, it doesn't leak beyond one floor, a reload doesn't refresh it, and it works with Rematch.
+- [ ] Its own themed gate (ETH-303): a timber-shored collapse with the expedition's survey stake driven in front.
 
 ## Notes
 - Check the overlap with the Cartographer's planned "starting map knowledge" and the Outrider's Lay of the Land. They should stack or one should take precedence; pick one in the spec.
@@ -32,3 +33,4 @@ This is the Cartographer's own section: its reward is knowledge, not gear or hea
 
 ## Log
 - 2026-12-14: Created by Claude at Nate's request (two section types from Claude, two from Gemini).
+- 2026-12-14: Nate: every section has a gate in its own theme, not a shared gate.

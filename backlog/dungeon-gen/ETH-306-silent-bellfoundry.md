@@ -23,6 +23,7 @@ Let the party risk waking the sentinels for protection that can last beyond the 
 - [ ] A ward of 25% of each survivor's maximum HP at activation (proposed amount). It absorbs damage over multiple hits until depleted or run end. Excess damage reaches HP. It never heals HP or regenerates with healing.
 - [ ] It **blocks damage only** (Nate, 2026-12-14): statuses and on-hit effects still land. It **stacks with Warded**: both absorb. Reuse existing shield handling where possible. Show remaining absorption separately from HP, and add Codex entries for the section, its chart and the ward.
 - [ ] Test partial hits, overflow, healing, floor transitions, reloads and a second visit. Ringing cannot refresh the reward.
+- [ ] Its own themed gate (ETH-303): tall bronze doors cast with silent bells.
 
 ## Notes
 See [ETH-292](../town-meta/ETH-292-underfold-currency.md) and [ETH-293](../dungeon-gen/ETH-293-cartographer-bonus-sections.md) for the shared design. Details remain open for spec review.
@@ -30,3 +31,4 @@ See [ETH-292](../town-meta/ETH-292-underfold-currency.md) and [ETH-293](../dunge
 ## Log
 - 2026-12-14: Added during Nate's M5.5 scope review.
 - 2026-12-14: Claude review with Nate: moved to M5.6; the ward blocks damage only and stacks with Warded.
+- 2026-12-14: Nate: every section has a gate in its own theme, not a shared gate.

@@ -23,6 +23,7 @@ Give injured parties a reason to risk a dangerous approach to friendly healers.
 - [ ] The keepers are **not creatures** for now (Nate, 2026-12-14): scenery around an ETH-116 encounter that can't be targeted, hit or attacked. ETH-310 (M6) makes them creatures.
 - [ ] Once per grove, offer healing to surviving party members, supplies such as potions and food, and guaranteed currency. Keep loot below vault quality.
 - [ ] Test injured and healthy parties, full packs, return visits and no duplicate grants. Explain the keepers' offer and outcome in the log, and add Codex entries for the grove and its chart.
+- [ ] Its own themed gate (ETH-303): a curtain of living roots and thorn that parts for the chart holder.
 
 ## Notes
 See [ETH-292](../town-meta/ETH-292-underfold-currency.md) and [ETH-293](../dungeon-gen/ETH-293-cartographer-bonus-sections.md) for the shared design. Details remain open for spec review.
@@ -30,3 +31,4 @@ See [ETH-292](../town-meta/ETH-292-underfold-currency.md) and [ETH-293](../dunge
 ## Log
 - 2026-12-14: Added during Nate's M5.5 scope review.
 - 2026-12-14: Claude review with Nate: moved to M5.6; keepers are not creatures until ETH-310 (M6).
+- 2026-12-14: Nate: every section has a gate in its own theme, not a shared gate.

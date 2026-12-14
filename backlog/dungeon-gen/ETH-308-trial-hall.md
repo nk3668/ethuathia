@@ -25,6 +25,7 @@ It is the one section whose reward is progression: in-run levels now, and Master
 - [ ] Once per section per run. The stone can't be struck again, and a reload doesn't refresh it.
 - [ ] Log text, a Codex entry for the section, its chart and the champion, and tooltips.
 - [ ] Tests: fixed seed; striking spawns the champion; the reward pays only on the champion's death; fleeing leaves no reward; no reward twice.
+- [ ] Its own themed gate (ETH-303): a sealed stone arch carved with the champion's challenge.
 
 ## Notes
 - Does the champion follow the party out of the hall? The default is yes, like any monster. Pick a different rule in the spec if it makes the section a trap with no escape.
@@ -32,3 +33,4 @@ It is the one section whose reward is progression: in-run levels now, and Master
 
 ## Log
 - 2026-12-14: Created by Claude at Nate's request (two section types from Claude, two from Gemini).
+- 2026-12-14: Nate: every section has a gate in its own theme, not a shared gate.
