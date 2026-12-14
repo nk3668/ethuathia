@@ -2,7 +2,7 @@
 id: ETH-275
 title: "Fix stash upgrade identify checks and equipStash chosen swap matching"
 type: bug
-status: pending-review
+status: done
 assignee: antigravity
 priority: P2
 milestone: M5.4.1
@@ -20,10 +20,10 @@ Check the adventurer's real pack for Identify scrolls and preferred weapons duri
 Two stash equipment issues affect Quartermaster's Cache runs (`ETH-245`): (1) `ACT_STASH_EQUIP_UPGRADE` and `runStashPass` call `bestUpgrade` on `withPack(actor, [...stashItems(state)])`, hiding Scrolls of Identify (which cannot enter the stash) and Range-preferred weapons in the adventurer's real pack from `canIdentifyFirst` and `preferredAvailable`; and (2) `equipStash` (`src/sim/items/stashActions.ts:154-164`) appends replaced gear `old` to the pack and finds it by `instanceFingerprint`, which strips `chosen`, depositing a `chosen: 'keep'` duplicate instead of `old`.
 
 ## Acceptance criteria
-- [ ] Evaluate `canIdentifyFirst` and `preferredAvailable` against `actor`'s real pack when `ACT_STASH_EQUIP_UPGRADE` and `runStashPass` test stash gear.
-- [ ] Deposit the exact unequipped `old` item/index in `equipStash` without matching an identical pack copy that differs only by `chosen`.
-- [ ] Verify AI secrecy and `chosen: 'keep'` preservation with regression tests.
-- [ ] Allow `Scroll of Identify` (`identifyCandidates` / `ACT_USE_IDENTIFY` / `EFFECT_IDENTIFY`) to target unidentified gear in the party stash once the adventurer's own pack and worn gear have nothing unidentified left.
+- [x] Evaluate `canIdentifyFirst` and `preferredAvailable` against `actor`'s real pack when `ACT_STASH_EQUIP_UPGRADE` and `runStashPass` test stash gear.
+- [x] Deposit the exact unequipped `old` item/index in `equipStash` without matching an identical pack copy that differs only by `chosen`.
+- [x] Verify AI secrecy and `chosen: 'keep'` preservation with regression tests.
+- [x] Allow `Scroll of Identify` (`identifyCandidates` / `ACT_USE_IDENTIFY` / `EFFECT_IDENTIFY`) to target unidentified gear in the party stash once the adventurer's own pack and worn gear have nothing unidentified left.
 
 ## Notes
 Source: PR #231 (`ETH-245`, findings `S9-03`, `S9-05`).
@@ -86,3 +86,4 @@ Source: PR #231 (`ETH-245`, findings `S9-03`, `S9-05`).
 - 2026-12-13: Implemented `dcfe384` and opened PR #249 targeting `m541`. Verified `npm run check` (`tsc -b`, `eslint .`, 268/268 test files / 3,223/3,223 tests, 77.16s), `npm run sim -- --seeds 20 --compare a2ad405` (0 metric deltas, 20/20 identical state hashes), and `npm run sim -- --seeds 10 --party 2 --upgrades upgrade.bucket_brigade!,upgrade.party_stash!` (10/10 victories, 0 deaths, 0 invariant errors). Extended 200-seed runs deferred per `WORKFLOW.md`. Marked `pending-review`.
 - 2026-12-13: Post-opening self-review of PR #249 (`gh pr view`, `gh pr checks`, `gh pr diff`) at `c762d85` found zero functional or §11.6 secrecy issues against the approved spec or acceptance criteria; fixed 2 minor test formatting glitches in `test/sim/stash.test.ts` and `test/sim/identifyTargets.test.ts` (`58e4964`) and re-ran `npm run lint` and `npx vitest run test/sim/stash.test.ts test/sim/identifyTargets.test.ts` (`2/2` files, `49/49` tests passed, `4.77s`). Zero remaining actionable findings.
 - 2026-12-13: Addressed Codex review feedback on PR #249: preserved queued stash withdrawals and pending immediate stash orders across in-place identification in `src/sim/items/effects.ts` (`stashOrdersBoundTo` / `resolveStashOrderIndex`), excluded `chosen: 'keep'` pack weapons from `preferredAvailable` in `src/sim/items/equipment.ts`, clarified `HABIT_GEAR_FIRST` stash targeting in `src/content/tacticsHabits.ts`, and added regression tests in `test/sim/stash.test.ts` (solo/cross-member queued withdrawals, two initially identical copies, pending immediate `unstash`/`equipStash` with ordinary validation, and pinned vs unpinned `Back line` pack weapons in `bestUpgrade`, `ACT_STASH_EQUIP_UPGRADE`, and `runStashPass`). Verified `tsc -b`, `eslint .`, all `268/268` test files (`3,225/3,225` tests via `vitest run --maxWorkers=4`), `git diff --check`, 20-seed `--compare a2ad405` (`0` deltas, `20/20` identical state hashes), and 10-seed Quartermaster's Cache smoke run (`10/10` victories, `0` invariant errors).
+- 2026-12-13: Nate authorized merging [PR #249](https://github.com/nk3668/ethuathia/pull/249) (`1b77493`) into m541 after all three Codex review points were addressed. Merged origin/m541 (8ca3d22) into m541-eth-275 and re-verified `tsc -b`, `eslint .`, full Vitest via `npx vitest run --maxWorkers=4` (268/268 test files, 3,243/3,243 tests passed, 135.87s), `npm run sim -- --seeds 20 --compare 8ca3d22` (0 metric deltas, 20/20 identical state hashes), and `npm run sim -- --seeds 10 --party 2 --upgrades upgrade.bucket_brigade!,upgrade.party_stash!` (10/10 victories, 0 deaths). Extended 200-seed runs remain deferred per WORKFLOW.md. Closed ETH-275 and completed M5.4.1 Wave 5 (ETH-282 in #248 and ETH-275 in #249); next planned wave is Wave 6 (ETH-265 and ETH-277).
