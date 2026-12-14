@@ -67,6 +67,7 @@ describe('tallyRunMetrics', () => {
         target: 11,
         targetDef: 'monster.gloam_rat',
         damage: 6,
+        abilityStrike: true,
         hp: 4,
         maxHp: 10,
         floor: 'f1',
@@ -98,6 +99,7 @@ describe('tallyRunMetrics', () => {
         actor: 1,
         amount: 8,
         source: 'ability.mend',
+        origin: { kind: 'ability', actor: 2 },
       },
       {
         type: 'abilityUsed',
@@ -115,6 +117,7 @@ describe('tallyRunMetrics', () => {
         actor: 11,
         amount: 7,
         source: 'ability.frailty',
+        origin: { kind: 'ability', actor: 2 },
       },
       {
         type: 'statusApplied',
@@ -172,7 +175,7 @@ describe('tallyRunMetrics', () => {
         floor: 'f1',
         pos: { x: 2, y: 2 },
       },
-      // Delayed poison / zone tick (after move clears lastAction) goes to unattributedDamage / unattributedHealing
+      // These statuses have no known applier.
       { type: 'moved', turn: 7, actor: 1, from: { x: 1, y: 2 }, to: { x: 2, y: 2 } },
       { type: 'damaged', turn: 7, actor: 11, amount: 3, source: 'status.poisoned' },
       { type: 'healed', turn: 7, actor: 2, amount: 2, source: 'status.regenerating' },
@@ -182,13 +185,12 @@ describe('tallyRunMetrics', () => {
     expect(metrics.totalKills).toBe(1);
     expect(metrics.totalDamageDealt).toBe(9 + 6 + 7 + 3);
     expect(metrics.totalHealingDone).toBe(8 + 3 + 2);
-    expect(metrics.unattributedDamage).toBe(3);
-    expect(metrics.unattributedHealing).toBe(2);
+    expect(metrics.unattributed.damageDealt).toBe(3);
+    expect(metrics.unattributed.healingDone).toBe(2);
 
-    expect(metrics.byActor[1]).toEqual({
+    expect(metrics.byActor[1]).toMatchObject({
       damageDealt: 15,
-      weaponDamage: 9,
-      abilityDamage: 6,
+      damageSources: { attack: { damage: 9, kills: 1 }, ability: { damage: 6, kills: 0 } },
       healingDone: 3,
       wardMitigated: 4,
       hitsGuarded: 1,
@@ -199,10 +201,9 @@ describe('tallyRunMetrics', () => {
       abilityCasts: { 'ability.shield_bash': 1 },
     });
 
-    expect(metrics.byActor[2]).toEqual({
+    expect(metrics.byActor[2]).toMatchObject({
       damageDealt: 7,
-      weaponDamage: 0,
-      abilityDamage: 7,
+      damageSources: { ability: { damage: 7, kills: 0 } },
       healingDone: 8,
       wardMitigated: 0,
       hitsGuarded: 0,
@@ -264,6 +265,54 @@ describe('tallyRunMetrics', () => {
 
     store.reset();
     expect(useSimStore.getState().runMetrics).toEqual(EMPTY_RUN_METRICS);
+  });
+
+  it('keeps pulses, status instances, proc kills and actual healing separate across batches', () => {
+    const by = { id: 1, def: 'actor.adventurer' };
+    const monster = { floor: 'f1', pos: { x: 3, y: 1 } };
+    const first = tallyRunMetrics(EMPTY_RUN_METRICS, [
+      { type: 'damaged', turn: 1, actor: 10, amount: 3, source: 'test.zone', origin: { kind: 'zone', actor: 1 } },
+      { type: 'damaged', turn: 2, actor: 10, amount: 2, source: 'status.burning', status: { id: 'status.burning', by } },
+      { type: 'damaged', turn: 2, actor: 10, amount: 1, source: 'status.burning', status: { id: 'status.burning', by: { ...by, id: 2 } }, lethal: true },
+      { type: 'damaged', turn: 2, actor: 11, amount: 1, source: 'enchant.thorned', origin: { kind: 'equipment', actor: 1 }, lethal: true },
+      { type: 'damaged', turn: 2, actor: 12, amount: 2, source: 'item.flask', origin: { kind: 'consumable', actor: 2 }, lethal: true },
+      { type: 'damaged', turn: 2, actor: 13, amount: 2, source: 'enemy.action', origin: { kind: 'ability', actor: 14 } },
+      { type: 'damaged', turn: 2, actor: 15, amount: 1, source: 'test', origin: { kind: 'unknown', actor: 1 } },
+      { type: 'healed', turn: 2, actor: 2, amount: 3, source: 'test.zone', origin: { kind: 'zone', actor: 1 } },
+      { type: 'healed', turn: 2, actor: 2, amount: 1, source: 'status.regenerating', status: { id: 'status.regenerating' }, origin: { kind: 'status', actor: 2 } },
+      { type: 'healed', turn: 2, actor: 2, amount: 2, source: 'item.heal', origin: { kind: 'consumable', actor: 2 } },
+      { type: 'healed', turn: 2, actor: 1, amount: 4, source: 'draught.clear', origin: { kind: 'direct', actor: null } },
+      { type: 'recovered', turn: 2, actor: 1, amount: 1 },
+      { type: 'revived', turn: 2, actor: 2, by: 1, name: 'Bram', hp: 5, maxHp: 10, depth: 1, source: 'ability.revive', ...monster },
+      { type: 'shieldAbsorbed', turn: 2, actor: 2, amount: 4, remaining: 0, status: 'status.warded', source: 'test' },
+    ], [1, 2]);
+    const settled = tallyRunMetrics(first, [
+      { type: 'killed', turn: 2, killer: 2, killerDef: by.def, byParty: true, victim: 10, victimDef: 'monster.test', threat: 1, status: 'status.burning', ...monster },
+      { type: 'died', turn: 2, actor: 10, def: 'monster.test', name: 'Foe', cause: 'status.burning', killer: 2, ...monster },
+      { type: 'killed', turn: 2, killer: 1, killerDef: by.def, byParty: true, victim: 11, victimDef: 'monster.test', threat: 1, ...monster },
+      { type: 'died', turn: 2, actor: 11, def: 'monster.test', name: 'Foe', cause: 'test', killer: 1, ...monster },
+      { type: 'died', turn: 2, actor: 12, def: 'monster.test', name: 'Foe', cause: 'combat.unknown', killer: null, ...monster },
+    ]);
+
+    expect(settled.totalKills).toBe(3);
+    expect(settled.totalDamageDealt).toBe(10);
+    expect(settled.totalHealingDone).toBe(16);
+    expect(settled.lethalByVictim.size).toBe(0);
+    expect(settled.unattributed.healingSources).toEqual({ direct: 4 });
+    expect(settled.byActor[1]).toMatchObject({
+      damageSources: {
+        zone: { damage: 3, kills: 0 }, status: { damage: 2, kills: 0 },
+        equipment: { damage: 1, kills: 1 }, unknown: { damage: 1, kills: 0 },
+      },
+      healingSources: { zone: 3, direct: 5, passive: 1 },
+    });
+    expect(settled.byActor[2]).toMatchObject({
+      damageSources: { status: { damage: 1, kills: 1 }, consumable: { damage: 2, kills: 1 } },
+      damageStatuses: { 'status.burning': { damage: 1, kills: 1 } },
+      healingSources: { status: 1, consumable: 2 },
+      healingStatuses: { 'status.regenerating': 1 },
+      wardMitigated: 4,
+    });
   });
 
   it('does not attribute unrelated, cross-batch, or DoT-interrupted statusApplied events', () => {

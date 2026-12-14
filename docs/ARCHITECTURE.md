@@ -2875,6 +2875,13 @@ As built (ETH-012), the stores are in `ui/stores/`:
   `pastRun` (a `RunRecord`, set by `showPastRun`) reopens the same modal for a past run from the
   Stats tab (`ui/stats/StatsPanel.tsx`); `reportFromRecord` (`shell/runSummaryText.ts`) turns
   the record back into a `RunReport`.
+- **Run contributions (ETH-270):** `runMetrics` folds the full event stream before log rollover.
+  HP events carry their source at the point the sim changes HP. The fold matches lethal HP
+  changes to the victim's settled death for kill counts. Status ticks use the active instance's
+  applier, including explicit self-application, and zone pulses use the zone owner.
+  `App` captures the finished metrics with the immediate report after the host's final event
+  batch. Live cards and the immediate summary render the same breakdown. Starting a run clears
+  both the fold and its finished snapshot.
 - `uiStore`: `selected`, `tab`, `drawerOpen`, `logHeight`, `logFilter` and `mapCamera`
   (ETH-013). Zustand's `persist` keeps `logHeight`, `tab` and `mapCamera` in `localStorage`
   (key `ethuathia.ui`), through a wrapper that
