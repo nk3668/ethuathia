@@ -23,3 +23,6 @@ Thumbs.db
 
 # Temporary worktrees made by `npm run sim -- --compare`
 .sim-compare/
+
+# Vitest JSON output
+.vitest/
