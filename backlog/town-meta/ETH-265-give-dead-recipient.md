@@ -2,7 +2,7 @@
 id: ETH-265
 title: Clear queued gives when the last recipient dies
 type: bug
-status: in-progress
+status: pending-review
 assignee: codex
 priority: P2
 milestone: M5.4.1
@@ -67,3 +67,4 @@ None proposed; this is a targeted queue cleanup fix.
 - 2026-12-13: Nate approved the spec and both Wave 6 tickets' recommendations. Keep queued Give warnings and Cancel on the fallen giver's card. Name both fallen participants in a single warning and emit one explanation per canceled order. The three earlier timing and revival decisions stand. PR #248 clears possession without clearing queued Gives. Rechecked m541 at 8ca3d22. Recheck again after Wave 5 PR #249 merges before implementing.
 - 2026-12-13: Nate clarified that only an actual dependency on the preceding wave warrants a callout. This item has none. Started implementation and rechecked the approved behavior after integrating m541 at 1224649. No spec or save format changes were needed.
 - 2026-12-13: Tests cover both roles, both fallen, split floors, mixed orders, ascent and descent, queue order, manual cancellation, and reload before and after cleanup. In Edge at 1440 × 960 the warning cleared on revival, Cancel removed the queued order, and there was no overflow or console error. Full npm run check passed on m541 at 1224649 with the item changes (3250 tests). The 20-seed comparison against 1224649 matched all 20 state hashes. The enabled smoke run on the earlier 8ca3d22 base had 20 victories and no deaths (Bucket Brigade and party stash enabled with two adventurers). Extended 200-seed runs remain on hold.
+- 2026-12-13: Opened [PR #251](https://github.com/nk3668/ethuathia/pull/251) against m541 for independent review.
