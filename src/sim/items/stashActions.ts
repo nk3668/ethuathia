@@ -14,8 +14,8 @@ import type { ActorEntity, RunState } from '../state';
 import { ITEMS_ACTIONS } from './actions';
 import { isHandable } from './handover';
 import { itemDef } from './instance';
-import { instanceFingerprint, addToInventory, carryLimit, carryWeight, ensureInventory, inventoryOf } from './inventory';
-import { depositItem, depositReason, emitTaken, isCalm, stashItems, stashRoom, takeOutOfStash, withdrawItem, withdrawReason, withPack } from './stash';
+import { addToInventory, carryLimit, carryWeight, ensureInventory, inventoryOf } from './inventory';
+import { depositInstance, depositItem, depositReason, emitTaken, isCalm, stashItems, stashRoom, takeOutOfStash, withdrawItem, withdrawReason, withPack } from './stash';
 import type { StashHow } from './stash';
 
 /** Put `qty` (all if left out) of the pack entry at `index` in the party stash. */
@@ -151,13 +151,11 @@ export const STASH_ACTIONS: ActionRecord<StashActionRequest> = {
       const stand = withPack(actor, [piece]);
       const equip = { id: 'equip' as const, index: 0, ...(slot === undefined ? {} : { slot }), ...(order === true ? { order: true as const } : {}) };
       ITEMS_ACTIONS.equip.execute({ state, actor: stand, emit }, equip);
-      // What it replaced goes to the pack, or to the stash if the pack would be over its limit and the stash has room.
+      // What it replaced goes to the pack, or straight to the stash if the pack would be over its limit and the stash has room.
       for (const old of stand.inventory?.items ?? []) {
         const fits = carryWeight(state, actor) + itemDef(old).weight * old.qty <= carryLimit(state, actor);
         if (!fits && itemDef(old).weight * old.qty <= stashRoom(state) && isHandable(old)) {
-          addToInventory(actor, old);
-          const at = inventoryOf(actor).findIndex((i) => instanceFingerprint(i) === instanceFingerprint(old));
-          if (at >= 0) depositItem(state, actor, at, old.qty, emit, { ...howOf(actor, order, why), why: 'because the pack was full' });
+          depositInstance(state, actor, old, emit, { ...howOf(actor, order, why), why: 'because the pack was full' });
         } else {
           addToInventory(actor, old);
         }
