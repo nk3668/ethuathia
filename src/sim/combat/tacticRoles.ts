@@ -30,6 +30,7 @@ import { enemyKind } from './focus';
 import { hasReviveWork } from '../abilities/ai';
 import { fallenAlliesOnFloor } from '../abilities/targets';
 import { visibleAllies } from './roles';
+import { isRallying } from './rally';
 import { adjacentEnemies, distance, fleeingNow, hpPercent, pathGridFor, visibleEnemies } from './rules';
 import { canCastNow } from './idle';
 import { canShootNow } from './shoot';
@@ -225,7 +226,7 @@ export const ACT_SCOUT_AHEAD = defineRuleAction({
     if (gap > factor * leash) return null;
     // Errands the baseline puts first (heading out, a floor overstayed) still come first.
     for (const id of ['cond.heading_out', 'cond.floor_overstayed']) if (CONDITIONS.get(id).evaluate(ctx, undefined).ok) return null;
-    if (hasReviveWork(ctx)) return null;
+    if (hasReviveWork(ctx) || isRallying(actor)) return null;
     const explore = RULE_ACTIONS.get('act.explore').resolve(ctx, undefined);
     if (explore === null || !('request' in explore)) return null;
     return { ...explore, detail: `ranging ahead, ${gap} tiles from ${nameOf(lead)}; ${explore.detail}` };

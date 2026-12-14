@@ -26,6 +26,7 @@ import { CONDITIONS, RULE_ACTIONS } from '../registries';
 import { HEAL_BELOW_PERCENT } from '../items/rules';
 import { isOverloaded } from '../items/inventory';
 import { hasReviveWork } from '../abilities/ai';
+import { isRallying } from '../combat/rally';
 
 /** What a stance row must leave alone. `hurt`: HP and gear errands don't hold it back (turning for home). */
 interface MayActOptions {
@@ -51,6 +52,7 @@ export function stanceBlock(ctx: AiCtx, { hurt = false, threats = true }: MayAct
     if (hpPercent(state, actor) < healBelowOf(actor, HEAL_BELOW_PERCENT) && carriesHealingPotion(state, actor)) return 'needs healing';
     if (isOverloaded(state, actor)) return 'overloaded';
     if (hasReviveWork(ctx)) return 'a fallen ally can be revived';
+    if (isRallying(actor)) return 'rallying';
   }
   return null;
 }

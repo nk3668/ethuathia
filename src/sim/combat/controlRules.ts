@@ -29,6 +29,7 @@ import { habitYields } from './habitRules';
 import { chooseTarget } from './focus';
 import { monsterThreat } from './overlay';
 import { adjacentEnemies, distance, fleeingNow } from './rules';
+import { isRallying } from './rally';
 import { visibleThreats } from './threat';
 
 /** The status ids a thrown item puts on its target. */
@@ -67,7 +68,7 @@ export const COND_CONTROL_TARGET = defineCondition({
   parse: noParams,
   evaluate(ctx) {
     const { state, actor } = ctx;
-    if (actor.actor.faction !== 'party' || fleeingNow(state, actor)) return { ok: false, detail: '' };
+    if (actor.actor.faction !== 'party' || fleeingNow(state, actor) || isRallying(actor)) return { ok: false, detail: '' };
     const near = inRange(ctx)[0];
     return near === undefined ? { ok: false, detail: '' } : { ok: true, detail: `${nameOf(near)} in range` };
   },

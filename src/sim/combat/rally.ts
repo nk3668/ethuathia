@@ -37,9 +37,30 @@ export function rallies(actor: AiActor): boolean {
   return formation !== undefined && TACTICS.has(formation) && TACTICS.get(formation).params?.rally === 1;
 }
 
+/** True when `actor` is currently in an active rally (`tactic.rally` picked and a target latched). */
+export function isRallying(actor: AiActor): boolean {
+  return actor.ai.memory.rally?.boss !== undefined && rallies(actor);
+}
+
 /** Whether `member` is where the rally wants it: near the point and out of the foe's reach. */
 function inPlace(member: Entity, point: Pos, foe: Entity): boolean {
   return distance(member.pos, point) <= RALLY_RADIUS && distance(member.pos, foe.pos) >= RALLY_STANDOFF;
+}
+
+/** True when every waited-on member stands within `RALLY_RADIUS` of every other (tight group ready to fight if cornered or pressed). */
+function tightlyGrouped(party: readonly ActorEntity[]): boolean {
+  for (let i = 0; i < party.length; i++) {
+    const a = party[i] as ActorEntity;
+    for (let j = i + 1; j < party.length; j++) {
+      if (distance(a.pos, (party[j] as ActorEntity).pos) > RALLY_RADIUS) return false;
+    }
+  }
+  return true;
+}
+
+/** True when the waited-on members have gathered: all at standoff around `point`, or all within `RALLY_RADIUS` of `point` and each other. */
+function isGathered(party: readonly ActorEntity[], point: Pos, foe: Entity): boolean {
+  return party.every((m) => inPlace(m, point, foe)) || (party.every((m) => distance(m.pos, point) <= RALLY_RADIUS) && tightlyGrouped(party));
 }
 
 /** The members the party waits for: living on the floor and not under the player's hand. */
@@ -53,9 +74,16 @@ function liveFoe(state: RunState, id: EntityId, floor: FloorId): Entity | undefi
   return e?.actor !== undefined && e.actor.hp > 0 && e.floor === floor && e.monster?.asleep !== true ? e : undefined;
 }
 
-/** The reachable known tile nearest the party's lead that is at least `RALLY_STANDOFF` from the foe, or `null`. */
+/** The reachable known tile nearest the party's lead that is at least `RALLY_STANDOFF` from the foe, routing clear of melee reach, or `null`. */
 function rallyPoint(state: RunState, actor: ActorEntity, lead: ActorEntity, foe: Entity): Pos | null {
   const paths = aiPathGrid({ state, actor: actor as AiActor });
+  for (let y = 0; y < paths.height; y++) {
+    for (let x = 0; x < paths.width; x++) {
+      if ((x !== lead.pos.x || y !== lead.pos.y) && distance({ x, y }, foe.pos) <= 1) {
+        paths.cost[y * paths.width + x] = 0;
+      }
+    }
+  }
   const map = buildGoalMap(paths, [lead.pos]);
   let best: Pos | null = null;
   let bestCost = UNREACHABLE;
@@ -94,12 +122,15 @@ export function updateRally(state: RunState, actor: AiActor, emit: Emit): void {
   const hurt = party.find((m) => rally.hp[m.id] !== undefined && m.actor.hp < (rally.hp[m.id] as number));
   for (const m of party) rally.hp[m.id] = m.actor.hp;
   const attacked = party.find((m) => adjacentEnemies(state, m).length > 0) ?? hurt;
-  const resolve = (phase: 'engaged' | 'gaveUp' | 'calledOff', foe: Entity, other?: ActorEntity) => {
-    const told = peers.some((p) => p.done.includes(foe.id));
-    rally.done = [...rally.done, foe.id].slice(-REMEMBERED_FOES);
+  const clear = () => {
     delete rally.boss;
     delete rally.since;
     delete rally.point;
+  };
+  const resolve = (phase: 'engaged' | 'gaveUp' | 'calledOff', foe: Entity, other?: ActorEntity) => {
+    const told = peers.some((p) => p.done.includes(foe.id));
+    rally.done = [...rally.done, foe.id].slice(-REMEMBERED_FOES);
+    clear();
     if (told) return;
     emit({
       type: 'bossRally',
@@ -114,54 +145,93 @@ export function updateRally(state: RunState, actor: AiActor, emit: Emit): void {
       ...namesOf(foe),
     });
   };
-
-  if (rally.boss !== undefined) {
-    const foe = liveFoe(state, rally.boss, actor.floor);
+  const maintain = () => {
+    const foe = liveFoe(state, rally.boss as EntityId, actor.floor);
     // Nothing to rally on any more (it died, the party left the floor, the party turned back, or this member is running): drop it quietly.
     if (foe === undefined || headingOut(state) || memory.fleeing !== null) {
-      delete rally.boss;
-      delete rally.since;
-      delete rally.point;
+      clear();
       return;
     }
     if (peers.some((p) => p.done.includes(foe.id))) {
       rally.done = [...rally.done, foe.id].slice(-REMEMBERED_FOES);
-      delete rally.boss;
-      delete rally.since;
-      delete rally.point;
+      clear();
       return;
     }
-    const point = rally.point as Pos;
-    if (attacked !== undefined) resolve('calledOff', foe, attacked);
-    else if (state.turn - (rally.since as number) >= RALLY_GIVE_UP_TURNS) resolve('gaveUp', foe);
-    else if (waitedOn(state, actor).every((m) => inPlace(m, point, foe))) resolve('engaged', foe);
+    if (attacked !== undefined) {
+      resolve('calledOff', foe, attacked);
+      return;
+    }
+    if (state.turn - (rally.since as number) >= RALLY_GIVE_UP_TURNS) {
+      resolve('gaveUp', foe);
+      return;
+    }
+    const waiting = waitedOn(state, actor);
+    let point = rally.point as Pos;
+    if (distance(point, foe.pos) < RALLY_STANDOFF) {
+      const peerPoint = peers.find((p) => p.boss === foe.id && p.point !== undefined && distance(p.point, foe.pos) >= RALLY_STANDOFF)?.point;
+      const lead = party[0] as ActorEntity;
+      const refreshed = peerPoint ?? rallyPoint(state, actor, lead, foe);
+      if (refreshed === null) {
+        // Nowhere left at standoff: engage if tightly grouped, otherwise call off without an attacker.
+        resolve(tightlyGrouped(waiting) ? 'engaged' : 'calledOff', foe);
+        return;
+      }
+      rally.point = { x: refreshed.x, y: refreshed.y };
+      point = rally.point;
+    }
+    if (isGathered(waiting, point, foe)) resolve('engaged', foe);
+  };
+
+  if (rally.boss !== undefined) {
+    maintain();
     return;
   }
 
-  // Nothing active: start on a rally foe someone sees, unless the party is already in a fight or has nobody to wait for.
+  // Nothing active: adopt a peer's live rally first so multiple bosses/elites don't split the party, else start on the nearest sighted one.
   // The Fall back stance is heading for the stairs: no rally begins, and a party on its way out never rallies.
   if (headingOut(state) || memory.fleeing !== null || attacked !== undefined || party.length < 2 || actor.ai.tactics?.stance === STANCE_FALL_BACK.id) return;
   const done = new Set<EntityId>([...rally.done, ...peers.flatMap((p) => p.done)]);
+  const mate = peers
+    .filter(
+      (p) =>
+        p.boss !== undefined &&
+        p.since !== undefined &&
+        p.point !== undefined &&
+        !done.has(p.boss) &&
+        liveFoe(state, p.boss, actor.floor) !== undefined,
+    )
+    .sort((a, b) => (a.since as number) - (b.since as number) || (a.boss as number) - (b.boss as number))[0];
+  if (mate !== undefined) {
+    rally.boss = mate.boss as EntityId;
+    rally.since = mate.since as number;
+    const matePoint = mate.point as Pos;
+    rally.point = { x: matePoint.x, y: matePoint.y };
+    maintain();
+    return;
+  }
   let foe: Entity | undefined;
   for (const m of party) {
     for (const e of visibleEnemies(state, m)) {
-      if (!isRallyFoe(e) || done.has(e.id) || (foe !== undefined && distance(e.pos, actor.pos) >= distance(foe.pos, actor.pos))) continue;
+      if (!isRallyFoe(e) || done.has(e.id)) continue;
+      if (foe !== undefined) {
+        const dNew = distance(e.pos, actor.pos);
+        const dOld = distance(foe.pos, actor.pos);
+        if (dNew > dOld || (dNew === dOld && e.id >= foe.id)) continue;
+      }
       foe = e;
     }
   }
   if (foe === undefined) return;
-  const mate = peers.find((p) => p.boss === foe.id);
   const lead = party[0] as ActorEntity;
-  const point = mate?.point ?? rallyPoint(state, actor, lead, foe);
+  const point = rallyPoint(state, actor, lead, foe);
   if (point === null) {
     // Nowhere to hold back to: don't try again for this foe.
     rally.done = [...rally.done, foe.id].slice(-REMEMBERED_FOES);
     return;
   }
   rally.boss = foe.id;
-  rally.since = mate?.since ?? state.turn;
+  rally.since = state.turn;
   rally.point = { x: point.x, y: point.y };
-  if (mate !== undefined) return;
   const missing = waitedOn(state, actor).find((m) => !inPlace(m, point, foe));
   emit({
     type: 'bossRally',
@@ -185,7 +255,7 @@ export const COND_BOSS_RALLY = defineCondition({
     'It ends when the party is gathered, after a few turns, or at once if anyone is attacked. It never holds while the party is heading out.',
   parse: noParams,
   evaluate({ actor }) {
-    return actor.ai.memory.rally?.boss !== undefined && rallies(actor) ? { ok: true, detail: '' } : { ok: false, detail: '' };
+    return isRallying(actor) ? { ok: true, detail: '' } : { ok: false, detail: '' };
   },
   describe: () => 'the party is rallying on a boss',
 });
@@ -225,7 +295,7 @@ export const ACT_RALLY = defineRuleAction({
   describe: () => 'rally with the party before a boss',
 });
 
-/** The baseline's rally rule (ETH-238): after the pre-fight meal, before everything that walks the party about. */
+/** The baseline's rally rule (ETH-238, ETH-274): after `act.attack_adjacent`, ahead of shooting, rushing casters, recovery and pre-fight food. */
 export const RALLY_BASELINE: readonly Rule[] = [{ condition: { id: 'cond.boss_rally' }, action: { id: 'act.rally' }, enabled: true }];
 
 export const RALLY_CONDITIONS: readonly ConditionDef[] = [COND_BOSS_RALLY];

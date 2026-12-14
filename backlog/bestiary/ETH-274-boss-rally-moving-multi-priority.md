@@ -28,7 +28,7 @@ Three interacting issues break `tactic.rally` (`src/sim/combat/rally.ts`, `src/s
 Source: PR #224 (`ETH-238`, findings `S8-03`, `S8-04`, `S8-05`).
 - Files: `src/sim/combat/rally.ts:41-73, 118-164, 208-230`, `src/sim/ai/engine.ts:94-121, 162, 303-307`, `src/sim/stats/statIds.ts:94`.
 
-## Spec
+## Approved spec
 
 ### Player-visible behavior & scope
 
@@ -103,3 +103,5 @@ Source: PR #224 (`ETH-238`, findings `S8-03`, `S8-04`, `S8-05`).
 - 2026-12-13: Aligned to M5.4.1 ahead of M5.5.
 - 2026-12-14: Antigravity claimed M5.4.1 Wave 7 (ETH-274; Codex owns ETH-270) on m541-eth-274 in .claude/worktrees/m541-eth-274 from m541 at cd423bb.
 - 2026-12-14: Drafted the ETH-274 spec and open decisions for Nate's review before implementation.
+- 2026-12-14: Nate approved the spec and recommendations (1a, 2a, 3a, 4a). Starting implementation.
+- 2026-12-14: Implemented standoff tracking, cornered fallback, multi-boss peer adoption, baseline rule reordering, survival-only rally casts, and non-survival own-tactic gates. Fixed-seed tests with real moving foes pass in `test/sim/bossRally.test.ts` (25/25). `typecheck`, `lint`, and all 269 test files (3277/3277 tests) passed (`vitest run --maxWorkers=4`; default-concurrency `npm run check` hit 20s timeouts on `soak.test.ts` once and `runSummary.test.tsx` once before passing standalone 27/27). T0 20-seed comparison against `cd423bb` (`tactic.rally` off) matched all 20 state hashes (0 diffs). Smoke run with `tactic.rally` on (20 seeds, party of 3: vanguard, outrider, mistcaller) finished 20/20 victories (0 wipes, 1 death to `monster.foreman_dunmarrow`). Extended 200-seed runs remain deferred.
