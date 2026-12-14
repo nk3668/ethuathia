@@ -892,6 +892,61 @@ describe('Sleepers in the possessed picker (ETH-264)', () => {
     const events = performPreview(state, mira, edgeResult);
     expect(events).toContainEqual(expect.objectContaining({ type: 'zoneCreated', pos: edge.cursor }));
   });
+
+  it('warns on possessed and ordered throw previews when visible sleepers are within noise range', () => {
+    const { state, mira, scout, sleeper } = setup([CORNER_MAP, CORNER_MAP]);
+    mira.inventory = { items: [newItem('item.thunderpod', 1)] };
+    moveEntity(state, scout.id, 'd1', { x: 7, y: 3 });
+    const rat = sleeper(10, 2);
+    const foeNear = spawnMonster(state, 'monster.gloam_rat', 'd1', { x: 2, y: 1 });
+    const foeFar = spawnMonster(state, 'monster.gloam_rat', 'd1', { x: 1, y: 2 });
+    perceiveParty(state);
+    const snap = snapshot(state);
+    const stateBeforeAim = stateHash(state);
+    const throwSource: TargetingState['source'] = {
+      kind: 'throw',
+      packIndex: 0,
+      itemDef: 'item.thunderpod',
+      itemName: 'Thunderpod',
+    };
+    const possessedThrow: TargetingState = {
+      actor: mira.id,
+      floor: mira.floor,
+      source: throwSource,
+      mode: 'enemy',
+      range: 5,
+      radius: 0,
+      cursor: foeNear.pos,
+    };
+
+    expect(evaluateCursor(snap, possessedThrow, foeNear.pos)).toMatchObject({
+      valid: true,
+      warnings: ['Throw noise may wake nearby sleepers.'],
+    });
+    expect(evaluateCursor(snap, possessedThrow, foeFar.pos)).toMatchObject({
+      valid: true,
+      warnings: [],
+    });
+    expect(stateHash(state)).toBe(stateBeforeAim);
+
+    delete mira.ai?.possessed;
+    perceiveParty(state);
+    const orderSnap = snapshot(state);
+    const orderedThrow: TargetingState = {
+      ...possessedThrow,
+      source: { ...throwSource, order: { who: 'Mira' } },
+    };
+    expect(evaluateCursor(orderSnap, orderedThrow, foeNear.pos)).toMatchObject({
+      valid: true,
+      warnings: ['Throw noise may wake nearby sleepers.'],
+    });
+
+    moveEntity(state, scout.id, 'd1', { x: 2, y: 2 });
+    perceiveParty(state);
+    const hiddenSnap = snapshot(state);
+    expect(hiddenSnap.floor.actors.some((a) => a.id === rat.id)).toBe(false);
+    expect(evaluateCursor(hiddenSnap, possessedThrow, foeNear.pos).warnings).toEqual([]);
+  });
 });
 
 describe('Call Back (fallenAlly) in the possessed picker (ETH-206, ETH-173)', () => {

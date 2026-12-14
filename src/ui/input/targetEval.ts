@@ -83,8 +83,15 @@ function tacticalWarnings(
     if (alliesHit.length > 0) pushUnique(`Also hits ally: ${alliesHit.join(', ')}`);
   }
 
-  if (targeting.source.kind === 'cast' && snap.floor.actors.some((a) => a.hp > 0 && a.asleep === true && distance(a.pos, cursor) <= NOISE_RADIUS)) {
-    pushUnique('Cast noise may wake nearby sleepers.');
+  if (
+    (targeting.source.kind === 'cast' || targeting.source.kind === 'throw') &&
+    snap.floor.actors.some((a) => a.hp > 0 && a.asleep === true && distance(a.pos, cursor) <= NOISE_RADIUS)
+  ) {
+    pushUnique(
+      targeting.source.kind === 'throw'
+        ? 'Throw noise may wake nearby sleepers.'
+        : 'Cast noise may wake nearby sleepers.',
+    );
   }
 
   return warnings;
