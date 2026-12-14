@@ -8,18 +8,18 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build --logLevel warn",
     "preview": "vite preview",
     "tauri": "tauri",
     "typecheck": "tsc -b",
     "lint": "eslint .",
-    "test": "vitest run",
+    "test": "vitest run --reporter=dot --silent=passed-only",
     "test:watch": "vitest",
     "bench": "vitest bench --run --reporter=verbose",
     "validate:content": "tsx tools/validate-content.ts",
     "sim": "tsx tools/sim.ts",
     "soak": "tsx tools/run-soak.ts",
-    "check": "npm run typecheck && npm run lint && npm test"
+    "check": "npm run -s typecheck && npm run -s lint && npm run -s test"
   },
   "dependencies": {
     "@floating-ui/react": "^0.27.20",

@@ -47,7 +47,6 @@ export function TargetingHud() {
 }
 
 function TargetingBanner({ targeting }: { targeting: TargetingState }) {
-  // The picker is open, so the possessed adventurer is waiting for the player and the snapshot is still.
   const snap = useSimStore((s) => s.snapshot);
   const cancelTargeting = useUiStore((s) => s.cancelTargeting);
   if (snap === null) return null;
