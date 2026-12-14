@@ -2,7 +2,7 @@
 id: ETH-274
 title: "Fix Rally on bosses standoff tracking, multi-boss splits, and rule priority"
 type: bug
-status: in-progress
+status: pending-review
 assignee: antigravity
 priority: P2
 milestone: M5.4.1
@@ -105,3 +105,4 @@ Source: PR #224 (`ETH-238`, findings `S8-03`, `S8-04`, `S8-05`).
 - 2026-12-14: Drafted the ETH-274 spec and open decisions for Nate's review before implementation.
 - 2026-12-14: Nate approved the spec and recommendations (1a, 2a, 3a, 4a). Starting implementation.
 - 2026-12-14: Implemented standoff tracking, cornered fallback, multi-boss peer adoption, baseline rule reordering, survival-only rally casts, and non-survival own-tactic gates. Fixed-seed tests with real moving foes pass in `test/sim/bossRally.test.ts` (25/25). `typecheck`, `lint`, and all 269 test files (3277/3277 tests) passed (`vitest run --maxWorkers=4`; default-concurrency `npm run check` hit 20s timeouts on `soak.test.ts` once and `runSummary.test.tsx` once before passing standalone 27/27). T0 20-seed comparison against `cd423bb` (`tactic.rally` off) matched all 20 state hashes (0 diffs). Smoke run with `tactic.rally` on (20 seeds, party of 3: vanguard, outrider, mistcaller) finished 20/20 victories (0 wipes, 1 death to `monster.foreman_dunmarrow`). Extended 200-seed runs remain deferred.
+- 2026-12-14: Opened [PR #254](https://github.com/nk3668/ethuathia/pull/254) against `m541` for independent review.
