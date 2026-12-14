@@ -66,7 +66,7 @@ export const ACT_STASH_EQUIP_UPGRADE = defineRuleAction({
     if (!owned(ctx)) return null;
     const { state, actor } = ctx;
     if (stashItems(state).length === 0 || !isCalm(state, actor)) return null;
-    const up = bestUpgrade(state, withPack(actor, [...stashItems(state)]), { swaps: true });
+    const up = bestUpgrade(state, actor, { swaps: true, candidates: stashItems(state) });
     if (up === null || equipStashReason(state, actor, up.index, up.slot) !== null) return null;
     const name = itemName(state, up.item, actor);
     const stats = gearStatsText(state, actor, up.item, true);
