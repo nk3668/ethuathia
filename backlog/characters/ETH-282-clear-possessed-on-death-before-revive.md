@@ -2,7 +2,7 @@
 id: ETH-282
 title: "Clear ai.possessed on adventurer death so Call Back revival does not stall the run"
 type: bug
-status: pending-review
+status: done
 assignee: antigravity
 priority: P2
 milestone: M5.4.1
@@ -20,8 +20,8 @@ Delete ai.possessed when an adventurer falls and when EFFECT_REVIVE restores the
 Neither `killActor` nor `settleRun` clears `ai.possessed` when a possessed adventurer dies, and `EFFECT_REVIVE` (`Call Back`) does not delete it on revival (`src/sim/abilities/reviveEffects.ts:88-103`). Because UI possession controls filter by `m.possessed && m.alive`, possession banners vanish on death, yet possessing another ally emits a spurious `released` event for the dead member and reviving the dead member later silently makes `awaitsPlayer(target)` true and stalls `step()`.
 
 ## Acceptance criteria
-- [ ] Clear `ai.possessed` when a party member drops to `0` HP (and defensively inside `EFFECT_REVIVE.run`).
-- [ ] Guard `possessedMember(state)` (`src/sim/ai/possession.ts`) so fallen actors never count as possessed, and add a death + `Call Back` regression test.
+- [x] Clear `ai.possessed` when a party member drops to `0` HP (and defensively inside `EFFECT_REVIVE.run`).
+- [x] Guard `possessedMember(state)` (`src/sim/ai/possession.ts`) so fallen actors never count as possessed, and add a death + `Call Back` regression test.
 
 ## Notes
 Source: PR #187 (`ETH-173`, finding `S4-02`).
@@ -98,5 +98,6 @@ Source: PR #187 (`ETH-173`, finding `S4-02`).
 - 2026-12-13: Aligned to M5.4.1 ahead of M5.5.
 - 2026-12-13: Claimed by antigravity for M5.4.1 Wave 5 (`ETH-282` and `ETH-275`) targeting integration branch `m541` at `a2ad405`, on item branch `m541-eth-282` in `.claude/worktrees/m541-eth-282`. Drafted implementation spec for Nate's approval.
 - 2026-12-13: Nate approved spec decisions `Q1 = Option A` (silent clear on death without emitting `released`) and `Q2 = Option A` (guard `isPossessed`/`possessedMember`/`snapshot.ts` and enforce living possessed actors in `core.possession`). Proceeding to implementation.
-- 2026-12-13: Implemented `clearPossession` across `src/sim/` (`ai/types.ts`, `combat/death.ts`, `stats/effects.ts`, `run/end.ts`, `abilities/reviveEffects.ts`, `ai/possession.ts`, `snapshot.ts`) and added regression tests (`test/sim/possession.test.ts`, `test/sim/resurrectionEdges.test.ts`) in commit `11dce64`. Verification: `npm run check` passed (`tsc -b`, `eslint .`, `268/268` test files, `3220/3220` tests); `npm run sim -- --seeds 20 --compare a2ad405` showed `0` metric deltas and identical state hashes across all 20 seeds; extended 200-seed runs deferred (on hold). Opened [PR #248](https://github.com/nk3668/ethuathia/pull/248) targeting `m541` (`status: pending-review`).
+- 2026-12-13: Implemented `clearPossession` across `src/sim/` (`ai/types.ts`, `combat/death.ts`, `stats/effects.ts`, `run/end.ts`, `abilities/reviveEffects.ts`, `ai/possession.ts`, `snapshot.ts`) and added regression tests (`test/sim/possession.test.ts`, `test/sim/resurrectionEdges.test.ts`) in commit `11dce64`. Verification: `npm run check` passed (`tsc -b`, `eslint .`, `268/268` test files, `3220/3220` tests); `npm run sim -- --seeds 20 --compare a2ad405` showed `0` metric deltas and identical state hashes across all 20 seeds; extended 200-seed runs deferred (on hold). Opened [PR #248](https://github.com/nk3668/ethuathia/pull/248) targeting `m541` (`status: done`).
 - 2026-12-13: Post-opening self-review of [PR #248](https://github.com/nk3668/ethuathia/pull/248) (`a7c778d` against `m541`): verified the published diff matches the approved spec (`Q1=A`, `Q2=A`), both acceptance criteria, and tested changes; checked PR comments and CI status (none posted). No actionable findings.
+- 2026-12-13: Independent Codex review approved 9f59dee with no blockers, and Nate authorized merge into m541. Merged origin/m541 (fb4443b) into m541-eth-282 and re-verified typecheck/lint (0 errors), full Vitest via npx vitest run --maxWorkers=4 (268/268 test files, 3,232/3,232 tests, 136.04s; default unbounded npm run check hit transient timeouts in soak, headless, runSummary, and workerHost), and npm run sim -- --seeds 20 --compare fb4443b (0 metric deltas, 20/20 identical state hashes); extended 200-seed runs remain deferred per WORKFLOW.md. Closed ETH-282 for [PR #248](https://github.com/nk3668/ethuathia/pull/248) merge into m541; Wave 5 peer ETH-275 (PR #249 @ 1b77493) remains open awaiting independent re-review before Wave 5 closes (next planned wave: Wave 6 — ETH-265 and ETH-277).
