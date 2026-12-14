@@ -331,7 +331,7 @@ describe('the AI', () => {
         const events = go(state, act(m.id, { id: 'stairs', dir: up ? 'up' : 'down' }));
         moved += ofType(events, 'itemStashed').length + ofType(events, 'itemTaken').length;
       }
-    for (let t = 0; t < 40; t++) step(state, []);
+      for (let t = 0; t < 40; t++) step(state, []);
     }
     expect(moved).toBeLessThanOrEqual(2);
     expect(checkInvariants(state)).toEqual([]);

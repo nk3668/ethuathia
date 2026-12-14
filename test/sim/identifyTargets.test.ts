@@ -287,4 +287,3 @@ describe('party stash gear targeting (ETH-275)', () => {
     for (const v of verdicts) expect(v).toEqual(verdicts[0]);
   });
 });
-
