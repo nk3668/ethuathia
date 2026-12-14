@@ -2,7 +2,7 @@
 id: ETH-270
 title: Show damage and healing sources during runs and at run end
 type: feature
-status: ready
+status: in-progress
 assignee: codex
 priority: P2
 milestone: M5.4.1
@@ -10,7 +10,7 @@ epic: ui-shell
 size: M
 depends_on: [ETH-222, ETH-262]
 created: 2026-12-12
-updated: 2026-12-12
+updated: 2026-12-14
 ---
 
 ## Summary
@@ -40,3 +40,4 @@ Coordinate attribution with [ETH-262](../combat-items/ETH-262-status-kill-credit
 - 2026-12-12: Nate selected the detailed breakdown with compact cards during ETH-262 Q5. Filed for M5.4.1 on `m541`, proposed Wave 3 (ETH-265 and ETH-270).
 - 2026-12-12: Nate selected B, B, A, B, B and requested a separate item for option D. All five design questions are resolved. Implementation has not started.
 - 2026-12-12: Ready for Codex in M5.4.1 Wave 3 on `m541`. Nate will review the item spec before implementation.
+- 2026-12-14: Codex claimed ETH-270 for M5.4.1 Wave 7 (ETH-270 and ETH-274) on m541 at cd423bb. Branch m541-eth-270 in .claude/worktrees/m541-eth-270. ETH-222 and ETH-262 are done. Spec approval pending.
