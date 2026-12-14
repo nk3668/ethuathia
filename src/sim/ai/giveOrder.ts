@@ -15,7 +15,7 @@ import { validateAction } from '../actions';
 import type { ActionRequest } from '../actions';
 import type { CommandRecord } from '../commands';
 import type { Emit } from '../events';
-import { giveReason, handoverCap, isHandable, oversizedStairsOrder, queuedIndex } from '../items/handover';
+import { fallenGiveParticipants, giveReason, handoverCap, isHandable, oversizedStairsOrder, queuedIndex } from '../items/handover';
 import type { QueuedGive } from '../items/handover';
 import { isInstanceTypeKnown } from '../items/identify';
 import type { ItemInstance } from '../items/instance';
@@ -169,6 +169,7 @@ export function takeGiveOrder(state: RunState, actor: ActorEntity & { ai: AiPart
 export function queuedGiveText(state: RunState, giver: Entity, give: QueuedGive): string {
   const item = inventoryOf(giver)[queuedIndex(giver, give)];
   const to = state.entities[give.to]?.adventurer?.name ?? 'an ally';
-  if (item === undefined) return `(gone) to ${to}`;
-  return `${give.qty === 1 ? '' : `${give.qty} × `}${itemName(state, item, giver)} to ${to}`;
+  const text = item === undefined ? `(gone) to ${to}` : `${give.qty === 1 ? '' : `${give.qty} × `}${itemName(state, item, giver)} to ${to}`;
+  const fallen = fallenGiveParticipants(state, giver, give);
+  return fallen.length === 0 ? text : `${text} — ${fallen.join(' and ')} ${fallen.length === 1 ? 'has' : 'have'} fallen. This transfer will cancel at the next stairs unless ${fallen.length === 1 ? 'they revive' : 'both revive'}.`;
 }

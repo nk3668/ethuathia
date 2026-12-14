@@ -317,7 +317,22 @@ export function runFloorSwap(state: RunState, floor: string, emit: Emit): Map<En
     const e = state.entities[id];
     return e?.actor !== undefined && e.actor.hp > 0 && e.adventurer !== undefined ? [e as ActorEntity] : [];
   });
-  if (members.length < 2 || members.some((m) => m.floor !== floor)) return taken;
+  if (members.length === 0 || members.some((m) => m.floor !== floor)) return taken;
+  // Fallen participants may revive until the party completes its next stairs transfer.
+  for (const id of state.party) {
+    const giver = state.entities[id];
+    const queue = giver?.ai?.gives;
+    if (giver?.ai === undefined || queue === undefined) continue;
+    const keep = queue.filter((give) => {
+      const fallen = fallenGiveParticipants(state, giver, give);
+      if (fallen.length === 0) return true;
+      emit({ type: 'giveDropped', actor: giver.id, note: `${fallen.join(' and ')} ${fallen.length === 1 ? 'has' : 'have'} fallen; the stairs transfer is canceled` });
+      return false;
+    });
+    if (keep.length > 0) giver.ai.gives = keep;
+    else delete giver.ai.gives;
+  }
+  if (members.length < 2) return taken;
   const left = (m: Entity): number => cap - (taken.get(m.id) ?? 0);
   const take = (m: Entity, n: number): void => void taken.set(m.id, (taken.get(m.id) ?? 0) + n);
   const claimed = new Set<string>();
@@ -403,6 +418,12 @@ export function runFloorSwap(state: RunState, floor: string, emit: Emit): Map<En
     }
   }
   return taken;
+}
+
+/** Names of fallen participants in a queued give, in giver-then-recipient order. */
+export function fallenGiveParticipants(state: RunState, giver: Entity, give: QueuedGive): string[] {
+  const target = state.entities[give.to];
+  return [giver, target].flatMap((member) => member?.actor !== undefined && member.actor.hp <= 0 ? [nameOf(member)] : []);
 }
 
 /** The pending hand-over wording for the snapshot and the log: "the Shortbow to Bram". */

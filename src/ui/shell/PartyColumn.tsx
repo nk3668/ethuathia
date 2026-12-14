@@ -12,6 +12,7 @@ import { useUiStore } from '../stores/uiStore';
 import styles from './PartyColumn.module.css';
 import { PartyAbilities } from './PartyAbilities';
 import { Pack } from './PartyPack';
+import { QueuedGives } from './GiveControls';
 import { AttributeChips, CombatStats, LevelBadge, StatusBadges, XpBar } from './PartyStats';
 import { intentView } from '../tactics/intentText';
 import { contentName } from './text';
@@ -175,6 +176,11 @@ function PossessButton({ id, name, possessed }: { id: EntityId; name: string; po
   );
 }
 
+function FallenGives({ id }: { id: EntityId }) {
+  const share = useSimStore((s) => s.snapshot?.domains.items.members[id]?.share);
+  return share === undefined ? null : <QueuedGives id={id} share={{ ...share, give: undefined }} />;
+}
+
 function PartyCard({ id, slot, compact }: PartyCardProps) {
   const member = useMember(id);
   // A class or race the guild hasn't bought yet came as a teaser recruit (ETH-036).
@@ -279,6 +285,7 @@ function PartyCard({ id, slot, compact }: PartyCardProps) {
       {member.alive && <StatusBadges id={id} />}
       {member.alive && <PartyAbilities id={id} name={member.name} possessed={member.possessed} />}
       {member.alive && selected && <Pack id={id} possessed={member.possessed} />}
+      {!member.alive && selected && <FallenGives id={id} />}
       {member.alive && <PossessButton id={id} name={member.name} possessed={member.possessed} />}
       {member.alive ? (
         <p className={styles.intent}>
