@@ -2,15 +2,19 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ITEM_MENDING_DRAUGHT } from '../../src/content';
-import { createRun, ensureFloor, getEntity, HANDOVER_SWAP_CAP, moveEntity, snapshot } from '../../src/sim';
+import { createRun, ensureFloor, getEntity, HANDOVER_SWAP_CAP, moveEntity, snapshot, step, waitDecide } from '../../src/sim';
 import { giveReason } from '../../src/sim/items/handover';
 import { addToInventory, carryLimit } from '../../src/sim/items/inventory';
 import { GiveControls } from '../../src/ui/shell/GiveControls';
+import { PartyColumn } from '../../src/ui/shell/PartyColumn';
+import { useUiStore } from '../../src/ui/stores/uiStore';
 import { useSimStore } from '../../src/ui/stores/simStore';
 
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  useSimStore.setState(useSimStore.getInitialState(), true);
+  useUiStore.setState(useUiStore.getInitialState(), true);
 });
 
 describe('Give controls capacity', () => {
@@ -147,4 +151,27 @@ describe('Give controls capacity', () => {
     expect(singleTip).toContain('Pass Mending draught to the ally');
     expect(singleTip).not.toContain('1 ×');
   });
+});
+
+it('keeps queue warnings and cancellation available on a fallen giver’s card', () => {
+  const state = createRun({
+    party: ['Brannoc', 'Mira'].map((name) => ({ name, classId: 'class.vanguard', raceId: 'race.human' })),
+    depth: 2, floorText: ['###########', '#@.......>#', '#.........#', '###########'],
+    monsters: false, handover: HANDOVER_SWAP_CAP,
+  }, 3);
+  const [actor, to] = state.party;
+  if (actor === undefined || to === undefined) throw new Error('Expected two party members');
+  const giver = getEntity(state, actor);
+  if (giver.actor === undefined) throw new Error('Expected a giver');
+  giver.inventory = { items: [{ def: ITEM_MENDING_DRAUGHT.id, qty: 1 }] };
+  step(state, [{ type: 'queueGive', actor, to, index: 0 }], { decide: waitDecide });
+  giver.actor.hp = 0;
+  useSimStore.getState().receiveSnapshot(snapshot(state));
+  useUiStore.getState().select(null);
+  const send = vi.spyOn(useSimStore.getState(), 'send');
+  render(<PartyColumn compact={false} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Brannoc' }));
+  expect(screen.getByText(/Brannoc has fallen.*cancel at the next stairs/)).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  expect(send).toHaveBeenCalledWith({ type: 'unqueueGive', actor, index: 0 });
 });
