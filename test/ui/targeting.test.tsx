@@ -626,6 +626,30 @@ describe('Live Throw Order targeting (ETH-276)', () => {
     expect(useUiStore.getState().targeting).toBeNull();
   });
 
+  it('keeps the order when toggling another adventurer and closes it when possessing the thrower', () => {
+    const { mira, bram, publish, send } = setup();
+    const aim = useUiStore.getState().targeting;
+    act(() => useUiStore.getState().select(bram.id));
+    key('KeyP');
+    expect(send).toHaveBeenLastCalledWith({ type: 'possess', actor: bram.id });
+    expect(useUiStore.getState().targeting).toBe(aim);
+
+    const previousAi = bram.ai as NonNullable<ActorEntity['ai']>;
+    bram.ai = { ...previousAi, possessed: true };
+    publish();
+    key('KeyP');
+    expect(send).toHaveBeenLastCalledWith({ type: 'release', actor: bram.id });
+    expect(useUiStore.getState().targeting).toBe(aim);
+    bram.ai = previousAi;
+    publish();
+    expect(useUiStore.getState().targeting).toBe(aim);
+
+    act(() => useUiStore.getState().select(mira.id));
+    key('KeyP');
+    expect(send).toHaveBeenLastCalledWith({ type: 'possess', actor: mira.id });
+    expect(screen.queryByRole('status', { name: 'Targeting' })).toBeNull();
+  });
+
   it('blocks confirmation with a visible notice if another flask replaces the selected slot', () => {
     const { mira, publish, send } = setup();
     mira.inventory = { items: [newItem('item.hobbling_tar', 1)] };
@@ -641,9 +665,15 @@ describe('Live Throw Order targeting (ETH-276)', () => {
 
   it('keeps the picker when the viewed floor changes and requires the opening floor to confirm', () => {
     const { state, publish, send } = setup();
+    const aim = useUiStore.getState().targeting;
     ensureFloor(state, 'd2');
     publish('d2');
     expect(screen.getByRole('status', { name: 'Targeting' }).textContent).toContain('Return to the floor where you opened Throw');
+    key('KeyD');
+    key('BracketRight');
+    expect(useUiStore.getState().targeting).toBe(aim);
+    act(() => confirmTargeting({ x: 1, y: 2 }));
+    expect(useUiStore.getState().targeting).toBe(aim);
     key('Enter');
     expect(send).not.toHaveBeenCalled();
     publish();

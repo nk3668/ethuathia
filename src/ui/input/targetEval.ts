@@ -9,7 +9,7 @@ import type { Effect, ZoneTickEffect } from '../../content';
 import { distance, hostileFactions, NOISE_RADIUS, POINT_BLANK_PENALTY, zoneAffectsFaction, zoneAffectsOf } from '../../sim';
 import type { ActionRequest, ActorView, PartyMemberView, Snapshot } from '../../sim';
 import type { AreaTone, CursorEvaluation, TargetingSource, TargetingState } from './targeting';
-import { throwableEntries } from './targeting';
+import { isThrowOrder, throwableEntries } from './targeting';
 import { abilityDefOf, actorSightSet, areaTilesAt, fallenBodiesIn, inBounds, openFloorBlocker } from './targetSight';
 
 function areaToneFor(targeting: TargetingState): AreaTone {
@@ -104,15 +104,15 @@ export function evaluateCursor(snap: Snapshot, targeting: TargetingState, cursor
   });
 
   const { source } = targeting;
-  const isThrowOrder = source.kind === 'throw' && source.order !== undefined;
-  if (isThrowOrder && snap.floor.id !== targeting.floor) {
+  const aimedOrder = isThrowOrder(source);
+  if (aimedOrder && snap.floor.id !== targeting.floor) {
     return emptyFail('Return to the floor where you opened Throw');
   }
   if (member === undefined || !member.alive || member.floor !== snap.floor.id) {
     return emptyFail('Adventurer is no longer on this floor');
   }
 
-  if (isThrowOrder) {
+  if (aimedOrder) {
     const flask = throwableEntries(snap, member.id).find((entry) => entry.index === source.packIndex)?.item;
     if (flask?.def !== source.itemDef || flask.name !== source.itemName) {
       return emptyFail('The flask changed in the pack. Reopen Throw from the current pack.');

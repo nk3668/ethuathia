@@ -493,7 +493,7 @@ export function MapCanvas() {
           const tile = tileFromPointer(e);
           if (!samePos(tile, hover)) setHover(tile);
           const cur = useUiStore.getState().targeting;
-          if (cur !== null && tile !== null && cur.mode !== 'areaSelf') {
+          if (cur !== null && tile !== null && cur.mode !== 'areaSelf' && cur.floor === useSimStore.getState().snapshot?.floor.id) {
             moveTargetCursor(tile);
           }
         }}

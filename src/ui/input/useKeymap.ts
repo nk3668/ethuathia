@@ -14,7 +14,7 @@ import {
 import { bindingFor, KEYMAP, takesText } from './keymap';
 import type { KeyAction, KeyBinding } from './keymap';
 import { cycleTarget } from './targetSight';
-import { activeAbilities, throwableEntries } from './targeting';
+import { activeAbilities, isThrowOrder, throwableEntries } from './targeting';
 
 const HELP_KEY = '?';
 
@@ -34,20 +34,17 @@ export function togglePossession(): void {
   if (snapshot === null) return;
   const possessed = possessedId(snapshot);
   const selected = snapshot.party.find((m) => m.id === ui.selected && m.alive);
-  if (possessed !== null && (selected === undefined || selected.id === possessed)) {
+  const releasing = possessed !== null && (selected === undefined || selected.id === possessed);
+  const actor = releasing ? possessed : (selected ?? snapshot.party.find((m) => m.alive))?.id;
+  if (actor === undefined) return;
+  const { targeting } = ui;
+  if (targeting !== null && (!isThrowOrder(targeting.source) || targeting.actor === actor)) {
     ui.cancelTargeting();
-    ui.closePalette();
-    ui.setActionNotice(null);
-    sim.send({ type: 'release', actor: possessed });
-    return;
   }
-  const target = selected ?? snapshot.party.find((m) => m.alive);
-  if (target === undefined) return;
-  ui.cancelTargeting();
   ui.closePalette();
   ui.setActionNotice(null);
-  ui.select(target.id);
-  sim.send({ type: 'possess', actor: target.id });
+  if (!releasing) ui.select(actor);
+  sim.send({ type: releasing ? 'release' : 'possess', actor });
 }
 
 /**
@@ -250,7 +247,7 @@ function handleTargetingKey(event: KeyboardEvent): { handled: boolean; repeat?: 
   const step = CURSOR_STEPS[event.code];
   if (step !== undefined) {
     event.preventDefault();
-    if (targeting.mode !== 'areaSelf') {
+    if (targeting.mode !== 'areaSelf' && targeting.floor === snap.floor.id) {
       const next: Pos = {
         x: Math.min(Math.max(targeting.cursor.x + step.x, 0), snap.floor.width - 1),
         y: Math.min(Math.max(targeting.cursor.y + step.y, 0), snap.floor.height - 1),
@@ -274,7 +271,7 @@ function handleTargetingKey(event: KeyboardEvent): { handled: boolean; repeat?: 
   const slot = castSlotOf(event);
   if (slot !== null) {
     event.preventDefault();
-    if (event.repeat || (targeting.source.kind === 'throw' && targeting.source.order !== undefined)) {
+    if (event.repeat || isThrowOrder(targeting.source)) {
       return { handled: true };
     }
     const member = snap.party.find((m) => m.id === targeting.actor && m.possessed && m.alive);
@@ -372,8 +369,7 @@ export function useKeymap(keymap: readonly KeyBinding[] = KEYMAP): void {
       const targeting = ui.targeting;
       if (targeting !== null) {
         const member = snap.party.find((m) => m.id === targeting.actor);
-        const isOrder = targeting.source.kind === 'throw' && targeting.source.order !== undefined;
-        const possessionChanged = isOrder ? pId === targeting.actor : pId !== targeting.actor;
+        const possessionChanged = isThrowOrder(targeting.source) ? pId === targeting.actor : pId !== targeting.actor;
         if (runEnded || possessionChanged || member === undefined || !member.alive || member.floor !== targeting.floor) {
           ui.cancelTargeting();
         }
