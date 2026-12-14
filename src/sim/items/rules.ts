@@ -19,6 +19,7 @@ import { statValue } from '../stats/getStat';
 import type { Entity, RunState } from '../state';
 import { isCursed } from './enchant';
 import { avoidThreats, visibleThreats } from '../combat/threat';
+import { isRallying } from '../combat/rally';
 import { knownStairs } from '../floors/rules';
 import { bestUpgrade, gearStatsText, wornItems } from './equipment';
 import { appearanceName, isInstanceTypeKnown, isTypeIdentified, runIdentified } from './identify';
@@ -118,7 +119,7 @@ function unknownScrollIndex(state: RunState, actor: Entity): number | null {
  */
 export function calmWithExit(ctx: AiCtx, minPercent: number): { ok: boolean; detail: string } {
   const { state, actor } = ctx;
-  if (visibleThreats(state, actor).length > 0) return { ok: false, detail: '' };
+  if (visibleThreats(state, actor).length > 0 || isRallying(actor)) return { ok: false, detail: '' };
   const max = statValue(state, actor, 'hp');
   if (actor.actor.hp * 100 < max * minPercent) return { ok: false, detail: '' };
   const paths = aiPathGrid(ctx);

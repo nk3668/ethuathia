@@ -155,11 +155,13 @@ export const BASELINE_RULES: readonly Rule[] = [
 ];
 
 /**
- * Where the Rally on bosses rule (ETH-238, `RALLY_BASELINE`) sits: right after the pre-fight meal. It is an extra
- * baseline rule, in force only for an adventurer whose picked formation rallies, so it takes the index just past
- * `BASELINE_RULES` and every other rule keeps its own: a run that never picks the formation is unchanged.
+ * Where the Rally on bosses rule (ETH-238, ETH-274, `RALLY_BASELINE`) sits: right after `act.attack_adjacent`,
+ * ahead of shooting, ambushing, rushing casters, recovery and pre-fight food, while keeping urgent survival rules
+ * and adjacent melee above it. It is an extra baseline rule, in force only for an adventurer whose picked formation
+ * rallies, so it takes the index just past `BASELINE_RULES` and every other rule keeps its own: a run that never
+ * picks the formation is unchanged.
  */
-const RALLY_AFTER = BASELINE_RULES.findIndex((r) => r.action.id === 'act.eat_best_food');
+const RALLY_AFTER = BASELINE_RULES.findIndex((r) => r.action.id === 'act.attack_adjacent');
 
 /** The rule a decision took, and what it asked for. */
 export interface Choice {

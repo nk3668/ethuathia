@@ -250,7 +250,7 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
         case 'gaveUp':
           return ['Rally on ', ...foe, ` gave up after ${e.turns ?? 0} turns: engaging with whoever is here.`];
         case 'calledOff':
-          return ['Rally on ', ...foe, ` called off: ${other} is under attack.`];
+          return ['Rally on ', ...foe, e.other === undefined ? ' called off: nowhere left to hold back.' : ` called off: ${other} is under attack.`];
       }
     },
   },
