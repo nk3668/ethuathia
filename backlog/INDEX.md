@@ -32,7 +32,7 @@ M5's items are all done. Its balance capstone, ETH-166, moved to the very end of
 4. ETH-278 Barbed monster kill attribution (done in #246) and ETH-276 Throw Order targeting and cross-floor Give at the next stairs (done in #247).
 5. ETH-282 clear `ai.possessed` on death before `Call Back` revival (done in #248) and ETH-275 stash identify secrecy & `equipStash` `chosen` swap matching (done in #249).
 6. ETH-265 queued gives after a participant dies (done in #251) and ETH-277 sleeper flask wakes & excluding sleepers from awake monster supports (done in #252).
-7. ETH-274 Rally on bosses standoff tracking, multi-boss splits & rule priority (`P2`, M) and ETH-270 live & end-of-run damage and healing breakdowns (`P2`, M).
+7. ETH-274 Rally on bosses standoff tracking, multi-boss splits & rule priority (`P2`, M) and ETH-270 live & end-of-run damage and healing breakdowns (done in #253).
 
 **M5.5 waves (Nate, 2026-12-10)**, two Claude lanes each, each wave on the branch `m55-wave-N` and merged to `main` in one PR. The dungeon is **The Underfold** (7 strata, 21 to 25 floors); the page splits ETH-231 into one item per stratum (ETH-231 dropped) and ETH-230 into a skeleton plus ETH-248.
 1. ETH-230 the Underfold skeleton, and ETH-232 caves. Fill-in: ETH-254 boss and elite marks and the Greek glyph pool.
@@ -294,7 +294,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-263](behavior-rules/ETH-263-loadout-talent-edits.md) | Preserve talent edits when saving party loadouts | behavior-rules | M5.4.1 | P2 | done | M |
 | [ETH-264](ui-shell/ETH-264-possessed-area-preview.md) | Include sleeping monsters in area effects and targeting previews | ui-shell | M5.4.1 | P2 | done | M |
 | [ETH-265](town-meta/ETH-265-give-dead-recipient.md) | Clear queued gives when the last recipient dies | town-meta | M5.4.1 | P2 | done | S |
-| [ETH-270](ui-shell/ETH-270-damage-breakdown.md) | Show damage and healing sources during runs and at run end | ui-shell | M5.4.1 | P2 | pending-review | M |
+| [ETH-270](ui-shell/ETH-270-damage-breakdown.md) | Show damage and healing sources during runs and at run end | ui-shell | M5.4.1 | P2 | done | M |
 | [ETH-272](town-meta/ETH-272-stash-wipe-trophies-validation.md) | Allow stash-backed Trophies on wipes in checkRunResult | town-meta | M5.4.1 | P1 | done | S |
 | [ETH-273](characters/ETH-273-clamp-party-vitals-on-aura-loss.md) | Clamp surviving party vitals when a max-HP or max-MP aura bearer falls | characters | M5.4.1 | P1 | done | S |
 | [ETH-274](bestiary/ETH-274-boss-rally-moving-multi-priority.md) | Fix Rally on bosses standoff tracking, multi-boss splits, and rule priority | bestiary | M5.4.1 | P2 | idea | M |

@@ -48,7 +48,9 @@ export function ContributionBreakdown({ value }: { value: Contribution }) {
     return amount > 0 ? [{ key, label, text: AMOUNT.format(amount) }] : [];
   });
 
-  if (damage.length === 0 && healing.length === 0) return <span>No damage, healing or kills yet.</span>;
+  if (damage.length === 0 && healing.length === 0) return <div>No damage, healing or kills yet.</div>;
+  const damageStatuses = Object.entries(value.damageStatuses).sort(([a, x], [b, y]) => y.damage - x.damage || a.localeCompare(b));
+  const healingStatuses = Object.entries(value.healingStatuses).sort(([a, x], [b, y]) => y - x || a.localeCompare(b));
   return (
     <div className={styles.breakdown}>
       {damage.length > 0 && (
@@ -61,7 +63,7 @@ export function ContributionBreakdown({ value }: { value: Contribution }) {
                   <dt>{label}</dt>
                   <dd>{text}</dd>
                 </div>
-                {key === 'status' && Object.entries(value.damageStatuses).map(([id, tally]) => (
+                {key === 'status' && damageStatuses.map(([id, tally]) => (
                   <div className={styles.statusRow} key={id}>
                     <dt>{statusName(id)}</dt>
                     <dd>{damageText(tally, value.damageDealt)}</dd>
@@ -82,7 +84,7 @@ export function ContributionBreakdown({ value }: { value: Contribution }) {
                   <dt>{label}</dt>
                   <dd>{text}</dd>
                 </div>
-                {key === 'status' && Object.entries(value.healingStatuses).map(([id, amount]) => (
+                {key === 'status' && healingStatuses.map(([id, amount]) => (
                   <div className={styles.statusRow} key={id}>
                     <dt>{statusName(id)}</dt>
                     <dd>{AMOUNT.format(amount)}</dd>

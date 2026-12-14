@@ -2,7 +2,7 @@
 id: ETH-270
 title: Show damage and healing sources during runs and at run end
 type: feature
-status: pending-review
+status: done
 assignee: codex
 priority: P2
 milestone: M5.4.1
@@ -20,11 +20,11 @@ Keep each This Run card compact. Reuse the same damage, healing and kill breakdo
 Players comparing builds need to see how much each adventurer contributed, including delayed damage and healing. The shared Zones & DoTs line can hide those contributions.
 
 ## Acceptance criteria
-- [ ] Show damage amounts and percentages for basic attacks, abilities, consumables, equipment effects, damage over time and ground zones. Include individual status contributions and kills by source. Credit Thorned retaliation to the wearer under equipment.
-- [ ] Break down actual healing by direct healing, healing over time, healing zones, consumables and passive recovery. Exclude overhealing and keep shielding separate.
-- [ ] Count each point of HP lost or restored once. A zone pulse counts toward zones and a later status tick toward the relevant over-time category. Keep unknown sources separate. Verify mixed sources, refreshed and stacked effects, posthumous kills and log rollover.
-- [ ] Keep live cards compact and expose details on hover and keyboard focus. Hide zero-value categories and handle zero totals. For example, 410 attack damage, 2,170 ability damage and 2,240 Burning damage give 4,820 total and a 46.5% damage-over-time share.
-- [ ] Reuse the breakdown in the immediate run summary. Verify final totals include the last turn and agree with live statistics across victory, retreat and wipe. Starting another run must not mix results.
+- [x] Show damage amounts and percentages for basic attacks, abilities, consumables, equipment effects, damage over time and ground zones. Include individual status contributions and kills by source. Credit Thorned retaliation to the wearer under equipment.
+- [x] Break down actual healing by direct healing, healing over time, healing zones, consumables and passive recovery. Exclude overhealing and keep shielding separate.
+- [x] Count each point of HP lost or restored once. A zone pulse counts toward zones and a later status tick toward the relevant over-time category. Keep unknown sources separate. Verify mixed sources, refreshed and stacked effects, posthumous kills and log rollover.
+- [x] Keep live cards compact and expose details on hover and keyboard focus. Hide zero-value categories and handle zero totals. For example, 410 attack damage, 2,170 ability damage and 2,240 Burning damage give 4,820 total and a 46.5% damage-over-time share.
+- [x] Reuse the breakdown in the immediate run summary. Verify final totals include the last turn and agree with live statistics across victory, retreat and wipe. Starting another run must not mix results.
 
 ## Notes
 Coordinate attribution with [ETH-262](../combat-items/ETH-262-status-kill-credit.md), including nonlethal ticks. Extend [run metrics](../../src/ui/stores/runMetrics.ts), [This Run](../../src/ui/stats/ThisRunStats.tsx) and the existing [run summary](../../src/ui/shell/RunSummary.tsx). Share calculations and presentation across both views.
@@ -77,3 +77,4 @@ The UI breakdown is transient and requires no profile or history migration. If d
 - 2026-12-14: Opened [PR #253](https://github.com/nk3668/ethuathia/pull/253) into m541. The self-application marker is limited to statuses with HP-changing triggers. The final report uses transient metrics and excludes historical runs. ETH-271 covers history. Full npm run check passed on the b317205 code (3,274 tests in 269 files). At cb65ada all 20 seed hashes matched cd423bb. No balance changes. Extended 200-seed runs remain on hold.
 - 2026-12-14: Edge at 1440 × 960 with bundled fonts matched hover, keyboard focus and the immediate retreat summary after 43,505 events (2,176 damage, 644 healing, 188 kills), without overflow or console errors. Automated checks cover all outcomes, final worker flush and run reset.
 - 2026-12-14: Self-reviewed the published b317205 changes against m541 at cd423bb for source attribution, actual HP, kill settlement, status ownership, save compatibility, live and final parity and run isolation. No actionable findings, comments or CI results. Awaiting independent review. ETH-274 is the other item in this final M5.4.1 wave.
+- 2026-12-14: Independent review of 8d32287 on [PR #253](https://github.com/nk3668/ethuathia/pull/253) found no blockers. Addressed both suggestions. The empty tooltip message occupies its own line and status rows sort by descending contribution with ties broken by ID. Added regression coverage. Edge confirmed the line break on hover and keyboard focus, matching populated live and summary totals and no overflow or console errors. Full npm run check passed (3,275 tests across 269 files). These UI-only revisions leave the verified 20-seed results unchanged. Closing ETH-270 into m541. ETH-274 remains in Wave 7.

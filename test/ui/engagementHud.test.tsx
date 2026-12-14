@@ -10,7 +10,9 @@ import { LogPanel } from '../../src/ui/shell/LogPanel';
 import { MapArea } from '../../src/ui/shell/MapArea';
 import { TopBar } from '../../src/ui/shell/TopBar';
 import { RETREAT_CONFIRM_MIN_MS } from '../../src/ui/shell/TopBarControls';
+import { ContributionBreakdown } from '../../src/ui/stats/ContributionBreakdown';
 import { StatsPanel } from '../../src/ui/stats/StatsPanel';
+import { EMPTY_CONTRIBUTION } from '../../src/ui/stores/runMetrics';
 import { useProfileStore } from '../../src/ui/stores/profileStore';
 import { useRunStore } from '../../src/ui/stores/runStore';
 import { bindHost, useSimStore } from '../../src/ui/stores/simStore';
@@ -412,6 +414,27 @@ describe('LogPanel filters, adventurer filter, and Jump to latest (ETH-222)', ()
 });
 
 describe('ThisRunStats & Tactics Audit (ETH-222)', () => {
+  it('separates empty contributions from Ward and ranks statuses by amount, then ID', () => {
+    const { rerender } = render(<ContributionBreakdown value={EMPTY_CONTRIBUTION} />);
+    expect(getComputedStyle(screen.getByText('No damage, healing or kills yet.')).display).toBe('block');
+    rerender(<ContributionBreakdown value={{
+      ...EMPTY_CONTRIBUTION,
+      damageDealt: 13,
+      damageSources: { status: { damage: 13, kills: 0 } },
+      damageStatuses: {
+        'status.burning': { damage: 3, kills: 0 },
+        'status.bleeding': { damage: 3, kills: 0 },
+        'status.poisoned': { damage: 7, kills: 0 },
+      },
+      healingDone: 10,
+      healingSources: { status: 10 },
+      healingStatuses: { 'status.regenerating': 2, 'status.renewing': 8 },
+    }} />);
+    expect(screen.getAllByRole('term').map((term) => term.textContent)).toEqual([
+      'Damage over time', 'Poisoned', 'Bleeding', 'Burning', 'Healing over time', 'Renewing', 'Regenerating',
+    ]);
+  });
+
   it('shows compact metrics and opens the breakdown on keyboard focus and hover', async () => {
     const user = userEvent.setup();
     const { unmount } = render(<StatsPanel />);
