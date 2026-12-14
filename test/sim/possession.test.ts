@@ -5,18 +5,26 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
+  applyStatus,
+  awaitsPlayer,
   bumpTarget,
+  checkInvariants,
   createRun,
   deserialize,
   getEntity,
+  isPossessed,
   PacedRunner,
   placeItem,
+  possessedMember,
+  reapDead,
   serialize,
   snapshot,
   spawnMonster,
   step,
+  strike,
 } from '../../src/sim';
 import type { ActionRequest, ActorEntity, Command, EntityId, HostUpdate, RunState, SimEvent } from '../../src/sim';
+import { runEffect } from '../../src/sim/stats/effects';
 
 //   x 0123456789
 // y 0 ##########
@@ -208,5 +216,131 @@ describe('the paced runner while possessed', () => {
     runner.send(act(hero, { id: 'bump', dir: E }));
     expect(updates.length).toBe(before + 1);
     expect(updates.at(-1)?.snapshot.party[0]).toMatchObject({ awaitingInput: true, pos: { x: 2, y: 1 } });
+  });
+});
+
+describe('ETH-282: possession clears on death', () => {
+  it('clears ai.possessed and player intent silently on melee kill and does not emit released when possessing an ally', () => {
+    const { state, hero } = setup([HERO, ALLY]);
+    const ally = state.party[1] as EntityId;
+    step(state, [possess(hero.id)]);
+    step(state, [act(hero.id, { id: 'wait' })]);
+    expect(hero.ai?.memory.intent?.rule.set).toBe('player');
+
+    const brute = spawnMonster(state, 'monster.cavern_brute', 'd1', { x: hero.pos.x + 1, y: hero.pos.y }) as ActorEntity;
+    if (brute.stats !== undefined) {
+      brute.stats.base.accuracy = 40;
+      brute.stats.base.damage = 40;
+    }
+    hero.actor.hp = 1;
+
+    const killEvents: SimEvent[] = [];
+    for (let i = 0; i < 15 && hero.actor.hp > 0; i++) {
+      strike(state, brute, hero, (e) => killEvents.push({ ...e, turn: state.turn } as SimEvent));
+    }
+    expect(hero.actor.hp).toBe(0);
+    expect(hero.ai?.possessed).toBeUndefined();
+    expect(hero.ai?.memory.intent).toBeNull();
+    expect(ofType(killEvents, 'released')).toEqual([]);
+    expect(possessedMember(state)).toBeNull();
+    expect(isPossessed(hero)).toBe(false);
+    expect(awaitsPlayer(hero)).toBe(false);
+    expect(snapshot(state).party[0]).toMatchObject({ alive: false, possessed: false, awaitingInput: false });
+    expect(checkInvariants(state)).toEqual([]);
+
+    const switchEvents = step(state, [possess(ally)]);
+    expect(ofType(switchEvents, 'released')).toEqual([]);
+    expect(ofType(switchEvents, 'possessed')).toMatchObject([{ actor: ally }]);
+    expect(possessedMember(state)).toBe(ally);
+    expect(checkInvariants(state)).toEqual([]);
+  });
+
+  it('clears ai.possessed silently on lethal status DoT and non-status runEffect damage', () => {
+    const { state: sDot, hero: hDot } = setup([HERO, ALLY]);
+    step(sDot, [possess(hDot.id)]);
+    hDot.actor.hp = 1;
+    applyStatus(sDot, hDot, 'status.burning', 3, () => undefined, 2, false);
+    const dotEvents = step(sDot, [act(hDot.id, { id: 'wait' })]);
+
+    expect(hDot.actor.hp).toBe(0);
+    expect(hDot.ai?.possessed).toBeUndefined();
+    expect(hDot.ai?.memory.intent).toBeNull();
+    expect(ofType(dotEvents, 'fell')).toMatchObject([{ actor: hDot.id }]);
+    expect(ofType(dotEvents, 'released')).toEqual([]);
+    expect(possessedMember(sDot)).toBeNull();
+    expect(snapshot(sDot).party[0]).toMatchObject({ alive: false, possessed: false, awaitingInput: false });
+    expect(checkInvariants(sDot)).toEqual([]);
+
+    const { state: sEff, hero: hEff } = setup([HERO, ALLY]);
+    step(sEff, [possess(hEff.id)]);
+    step(sEff, [act(hEff.id, { id: 'wait' })]);
+    hEff.actor.hp = 1;
+    const effEvents: SimEvent[] = [];
+    const emit = (e: Omit<SimEvent, 'turn'>) => effEvents.push({ ...e, turn: sEff.turn } as SimEvent);
+    runEffect({ state: sEff, emit, self: hEff.id, source: 'trap.spike', potency: 1 }, { kind: 'damage', amount: 10 });
+    reapDead(sEff, hEff.floor, emit, effEvents, 0);
+
+    expect(hEff.actor.hp).toBe(0);
+    expect(hEff.ai?.possessed).toBeUndefined();
+    expect(hEff.ai?.memory.intent).toBeNull();
+    expect(ofType(effEvents, 'released')).toEqual([]);
+    expect(possessedMember(sEff)).toBeNull();
+    expect(snapshot(sEff).party[0]).toMatchObject({ alive: false, possessed: false, awaitingInput: false });
+    expect(checkInvariants(sEff)).toEqual([]);
+  });
+
+  it('guards legacy fallen actors with stale ai.possessed and cleans them silently when possessing an ally', () => {
+    const { state, hero } = setup([HERO, ALLY]);
+    const ally = state.party[1] as EntityId;
+    hero.actor.hp = 0;
+    if (hero.ai !== undefined) hero.ai.possessed = true;
+
+    expect(isPossessed(hero)).toBe(false);
+    expect(possessedMember(state)).toBeNull();
+    expect(awaitsPlayer(hero)).toBe(false);
+    expect(snapshot(state).party[0]).toMatchObject({ alive: false, possessed: false, awaitingInput: false });
+    expect(checkInvariants(state).some((p) => p.includes('[core.possession]'))).toBe(true);
+
+    const releaseEvents = step(state, [release(hero.id)]);
+    expect(ofType(releaseEvents, 'released')).toEqual([]);
+    expect(ofType(releaseEvents, 'commandRejected')).toHaveLength(1);
+
+    const switchEvents = step(state, [possess(ally)]);
+    expect(ofType(switchEvents, 'released')).toEqual([]);
+    expect(ofType(switchEvents, 'possessed')).toMatchObject([{ actor: ally }]);
+    expect(hero.ai?.possessed).toBeUndefined();
+    expect(checkInvariants(state)).toEqual([]);
+  });
+
+  it('clears ai.possessed on ranged strike and via settleRun backstop on full-party wipe', () => {
+    const { state: sRanged, hero: hRanged } = setup([HERO, ALLY]);
+    step(sRanged, [possess(hRanged.id)]);
+    const shooter = spawnMonster(sRanged, 'monster.cavern_brute', 'd1', { x: hRanged.pos.x + 3, y: hRanged.pos.y }) as ActorEntity;
+    if (shooter.stats !== undefined) {
+      shooter.stats.base.accuracy = 40;
+      shooter.stats.base.damage = 40;
+    }
+    hRanged.actor.hp = 1;
+    const rangedEvents: SimEvent[] = [];
+    for (let i = 0; i < 15 && hRanged.actor.hp > 0; i++) {
+      strike(sRanged, shooter, hRanged, (e) => rangedEvents.push({ ...e, turn: sRanged.turn } as SimEvent), { ranged: true });
+    }
+    expect(hRanged.actor.hp).toBe(0);
+    expect(hRanged.ai?.possessed).toBeUndefined();
+    expect(ofType(rangedEvents, 'released')).toEqual([]);
+    expect(possessedMember(sRanged)).toBeNull();
+    expect(checkInvariants(sRanged)).toEqual([]);
+
+    const { state: sWipe, hero: hWipe } = setup([HERO]);
+    step(sWipe, [possess(hWipe.id)]);
+    step(sWipe, [act(hWipe.id, { id: 'wait' })]);
+    hWipe.actor.hp = 0;
+    const wipeEvents = step(sWipe, []);
+    expect(ofType(wipeEvents, 'released')).toEqual([]);
+    expect(ofType(wipeEvents, 'runEnded')).toMatchObject([{ outcome: 'wipe' }]);
+    expect(hWipe.ai?.possessed).toBeUndefined();
+    expect(hWipe.ai?.memory.intent).toBeNull();
+    expect(possessedMember(sWipe)).toBeNull();
+    expect(checkInvariants(sWipe)).toEqual([]);
   });
 });

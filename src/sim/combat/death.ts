@@ -15,6 +15,7 @@ import type { Emit, SimEvent } from '../events';
 import type { ActorEntity, Entity, EntityId, FloorId, RunState } from '../state';
 import { cutCooldownsOnKill } from '../abilities/killCut';
 import { fireKillTriggers } from '../abilities/triggers';
+import { clearPossession } from '../ai/types';
 import { clampPartyVitals } from '../stats/getStat';
 import { grantKillXp } from '../stats/leveling';
 import type { StatusAttribution, StatusSource } from '../stats/types';
@@ -119,6 +120,7 @@ export function killActor(state: RunState, victim: ActorEntity, emit: Emit, { ca
     cutCooldownsOnKill(state, killer, emit);
   }
   if (inParty) {
+    clearPossession(victim);
     clampPartyVitals(state);
     return;
   }
@@ -173,7 +175,10 @@ export function reapDead(state: RunState, floorId: FloorId, emit: Emit, events: 
     const status = lethalStatus(events, from, victim.id);
     if (status === undefined) {
       if (!state.party.includes(victim.id)) killActor(state, victim, emit, { cause: UNKNOWN_CAUSE, killer: null });
-      else clampPartyVitals(state);
+      else {
+        clearPossession(victim);
+        clampPartyVitals(state);
+      }
       continue;
     }
     const by = status.by;

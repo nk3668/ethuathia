@@ -5,15 +5,19 @@
 import { describe, expect, it } from 'vitest';
 import { ABILITY_CALL_BACK, ITEM_CALLING_SALT, STATUS_FRAIL } from '../../src/content';
 import {
+  awaitsPlayer,
   checkInvariants,
   createRun,
   ensureFloor,
   getEntity,
   getFloor,
+  isPossessed,
   moveEntity,
   perceive,
+  possessedMember,
   removeEntity,
   ruleDecide,
+  snapshot,
   spawnMonster,
   step,
 } from '../../src/sim';
@@ -368,6 +372,93 @@ describe('Real combat fell -> revived path, targeting edge cases, Frail expiry &
     expect(van.ai.memory.fleeCycle).toBeUndefined();
     expect(van.ai.memory.boxedIn).toBeUndefined();
     expect(van.ai.memory.boxedCheck).toBeUndefined();
+    expect(checkInvariants(state)).toEqual([]);
+  });
+
+  it('clears ai.possessed on combat death so Call Back revival returns control to AI without stalling step() (ETH-282)', () => {
+    const { state, lore, van } = scene({ reagents: 1 });
+    lore.actor.mp = statValue(state, lore, 'mp');
+    lore.pos = { x: 2, y: 2 };
+    van.pos = { x: 12, y: 2 };
+
+    step(state, [{ type: 'possess', actor: van.id }]);
+    step(state, [{ type: 'playerAction', actor: van.id, action: { id: 'wait' } }]);
+    expect(van.ai.possessed).toBe(true);
+
+    van.actor.hp = 1;
+    const foe = spawnMonster(state, 'monster.mire_toad', 'd1', { x: 13, y: 2 }) as AiActor;
+    if (foe.stats !== undefined) {
+      foe.stats.base.accuracy = 40;
+      foe.stats.base.damage = 40;
+    }
+    foe.actor.energy = 100;
+
+    let fellEvents = 0;
+    let releasedEvents = 0;
+    for (let t = 0; t < 15 && van.actor.hp > 0; t++) {
+      const events = step(state, [{ type: 'playerAction', actor: van.id, action: { id: 'wait' } }], {
+        decide: (ctx) => (ctx.actor.id === lore.id ? { id: 'wait' } : ruleDecide(ctx)),
+      });
+      fellEvents += events.filter((e) => e.type === 'fell' && e.actor === van.id).length;
+      releasedEvents += events.filter((e) => e.type === 'released').length;
+    }
+
+    expect(fellEvents).toBe(1);
+    expect(releasedEvents).toBe(0);
+    expect(van.actor.hp).toBe(0);
+    expect(van.ai.possessed).toBeUndefined();
+    expect(van.ai.memory.intent).toBeNull();
+    expect(possessedMember(state)).toBeNull();
+    expect(snapshot(state).party[1]).toMatchObject({ alive: false, possessed: false, awaitingInput: false });
+    expect(checkInvariants(state)).toEqual([]);
+
+    removeEntity(state, foe.id);
+    let revivedEvents = 0;
+    for (let t = 0; t < 30 && van.actor.hp <= 0; t++) {
+      const events = step(state, []);
+      revivedEvents += events.filter((e) => e.type === 'revived' && e.actor === van.id).length;
+    }
+
+    expect(revivedEvents).toBe(1);
+    expect(van.actor.hp).toBeGreaterThan(0);
+    expect(van.ai.possessed).toBeUndefined();
+    expect(isPossessed(van)).toBe(false);
+    expect(awaitsPlayer(van)).toBe(false);
+    expect(snapshot(state).party[1]).toMatchObject({ alive: true, possessed: false, awaitingInput: false });
+
+    const turnBefore = state.turn;
+    const postRevive = step(state, []);
+    expect(state.turn).toBeGreaterThan(turnBefore);
+    expect(postRevive.some((e) => e.type === 'ruleFired' && e.actor === van.id)).toBe(true);
+    expect(checkInvariants(state)).toEqual([]);
+  });
+
+  it('defensively clears stale ai.possessed inside EFFECT_REVIVE on pre-fix fallen saves without stalling (ETH-282)', () => {
+    const { state, lore, van } = scene({ reagents: 1 });
+    lore.actor.mp = statValue(state, lore, 'mp');
+    dropPartyMember(state, van);
+    van.ai.possessed = true;
+    van.ai.memory.intent = { rule: { set: 'player', index: 0 }, action: 'wait', detail: 'Your command: wait' };
+
+    expect(isPossessed(van)).toBe(false);
+    expect(possessedMember(state)).toBeNull();
+    expect(snapshot(state).party[1]).toMatchObject({ alive: false, possessed: false, awaitingInput: false });
+    expect(checkInvariants(state).some((p) => p.includes('[core.possession]'))).toBe(true);
+
+    const reviveEvents = step(state, [], {
+      decide: ({ actor }) => (actor.id === lore.id ? { id: 'cast', ability: ABILITY_CALL_BACK.id, target: van.id } : { id: 'wait' }),
+    });
+    expect(reviveEvents.some((e) => e.type === 'revived' && e.actor === van.id)).toBe(true);
+    expect(van.actor.hp).toBeGreaterThan(0);
+    expect(van.ai.possessed).toBeUndefined();
+    expect(van.ai.memory.intent).toBeNull();
+    expect(awaitsPlayer(van)).toBe(false);
+    expect(checkInvariants(state)).toEqual([]);
+
+    const turnBefore = state.turn;
+    const after = step(state, []);
+    expect(state.turn).toBeGreaterThan(turnBefore);
+    expect(after.some((e) => e.type === 'ruleFired' && e.actor === van.id)).toBe(true);
     expect(checkInvariants(state)).toEqual([]);
   });
 });
