@@ -129,6 +129,8 @@ export type CombatEvent =
       target: EntityId;
       targetDef: string;
       damage: number;
+      /** True for a weapon strike performed as part of an ability. */
+      abilityStrike?: true;
       hp: number;
       maxHp: number;
       floor: FloorId;

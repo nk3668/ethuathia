@@ -135,7 +135,7 @@ describe('ETH-130 struck effects', () => {
 
   it('Thorned hurts the attacker, and a fall to it is the wearer’s kill', () => {
     const { state, hero, foe, events } = struckBy({ def: JERKIN, qty: 1, enchantments: ench('enchant.thorned') }, 'body', 1);
-    expect(ofType(events, 'damaged')).toContainEqual(expect.objectContaining({ actor: foe.id, source: 'enchant.thorned' }));
+    expect(ofType(events, 'damaged')).toContainEqual(expect.objectContaining({ actor: foe.id, source: 'enchant.thorned', origin: { kind: 'equipment', actor: hero.id }, lethal: true }));
     expect(ofType(events, 'killed')).toContainEqual(expect.objectContaining({ killer: hero.id, victim: foe.id, byParty: true }));
     expect(state.entities[foe.id]).toBeUndefined();
     expect(checkInvariants(state)).toEqual([]);

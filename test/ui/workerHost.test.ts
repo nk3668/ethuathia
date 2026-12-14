@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { InlineHost } from '../../src/sim';
+import { EMPTY_RUN_METRICS, tallyRunMetrics } from '../../src/ui/stores/runMetrics';
 import type { Command, RunConfig, SimEvent, Snapshot } from '../../src/sim';
 import { serveSim } from '../../src/ui/host/serve';
 import type { ServePort } from '../../src/ui/host/serve';
@@ -88,6 +89,32 @@ describe('WorkerHost', () => {
     inline.run(last.turn);
     expect(events).toEqual(expected);
     expect(last).toEqual(inlineLast);
+  });
+
+  it('flushes the final event batch before the run-ended callback', async () => {
+    const { host, events } = connect();
+    let finished: typeof EMPTY_RUN_METRICS | undefined;
+    host.onRunEnded(() => {
+      expect(events.at(-1)?.type).toBe('runEnded');
+      finished = tallyRunMetrics(EMPTY_RUN_METRICS, events);
+    });
+    const party: RunConfig = {
+      party: [hero('Mira')], depth: 1, floorText: ['#######', '#<@...#', '#######'], monsters: false,
+    };
+    host.start(party, 2);
+    host.send({ type: 'retreat' });
+    host.setSpeed('max');
+    await vi.waitFor(() => expect(finished).toBeDefined(), { timeout: 4000 });
+
+    const inline = new InlineHost();
+    const expected: SimEvent[] = [];
+    inline.onEvents((batch) => expected.push(...batch));
+    inline.start(party, 2);
+    inline.send({ type: 'retreat' });
+    inline.run(20);
+    expect(expected.at(-1)?.type).toBe('runEnded');
+    expect(finished).toEqual(tallyRunMetrics(EMPTY_RUN_METRICS, expected));
+    inline.dispose();
   });
 
   it('reports bad requests and sim errors without stopping', async () => {

@@ -288,7 +288,7 @@ export const FLOORS_ACTIONS: ActionRecord<FloorsRequest> = {
       }
       emit({ type: 'drankFountain', actor: actor.id, fountain: fountain.id, draught, left, floor, pos });
       if (DRAUGHTS.has(draught)) {
-        runEffects({ state, emit, self: actor.id, source: draught, potency: 1 }, DRAUGHTS.get(draught).bundle.effects ?? []);
+        runEffects({ state, emit, self: actor.id, source: draught, potency: 1, origin: { kind: 'direct', actor: null } }, DRAUGHTS.get(draught).bundle.effects ?? []);
       }
       if (left === 0) emit({ type: 'fountainRanDry', fountain: fountain.id, floor, pos: { x: pos.x, y: pos.y } });
     },

@@ -44,7 +44,7 @@ import {
 import type { RunModifier, RunModifierConfig, RunModifierEvent } from './runModifiers';
 import { applyStatus, statusViews, tickStatuses } from './statuses';
 import type { StatusApplyMode } from './statuses';
-import type { BundleSource, StatProvider, StatResult, StatsPart, StatusAttribution, StatusView, TriggerKindDef } from './types';
+import type { BundleSource, StatProvider, StatResult, StatsPart, EffectOrigin, StatusAttribution, StatusView, TriggerKindDef } from './types';
 
 export { BASE_SIGHT_RADIUS, isStatId, SKILL_CAP, SKILL_STAT_IDS, STAT_IDS, STAT_INFO, STAT_REFS, STATUS_RESIST_CAP } from './statIds';
 export type { StatId, StatInfo } from './statIds';
@@ -186,9 +186,9 @@ export type StatsEvent =
   /** The holder of a `disables` status (stun) lost its turn (ETH-195). */
   | { type: 'turnLost'; actor: EntityId; status: string }
   /** An effect restored `amount` HP. `source` is the content id it came from (a status, an item). */
-  | { type: 'healed'; actor: EntityId; amount: number; source: string; status?: StatusAttribution }
+  | { type: 'healed'; actor: EntityId; amount: number; source: string; origin?: EffectOrigin; status?: StatusAttribution }
   /** An effect took `amount` HP. `source` is the content id it came from. */
-  | { type: 'damaged'; actor: EntityId; amount: number; source: string; status?: StatusAttribution; lethal?: true }
+  | { type: 'damaged'; actor: EntityId; amount: number; source: string; origin?: EffectOrigin; status?: StatusAttribution; lethal?: true }
   /** XP and level-ups (ETH-034, `leveling.ts`): `xpGained`, `leveledUp`. */
   | LevelingEvent
   /** Run-wide modifiers (ETH-115, `runModifiers.ts`): `runModifierAdded`, `runModifierRemoved`. */

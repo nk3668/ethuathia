@@ -9,6 +9,7 @@ import { useSimStore } from '../stores/simStore';
 import { OptionTooltip } from '../tactics/OptionTooltip';
 import { firesRows } from '../tactics/optionInfo';
 import { contentName } from '../shell/text';
+import { ContributionBreakdown, UnattributedContribution } from './ContributionBreakdown';
 import styles from './ThisRunStats.module.css';
 
 const TURN_FORMAT = new Intl.NumberFormat('en-US');
@@ -142,16 +143,7 @@ export function ThisRunStats() {
         ))}
       </div>
 
-      {(metrics.unattributedDamage > 0 || metrics.unattributedHealing > 0) && (
-        <Tooltip content="Damage-over-time statuses, ground zone ticks, and passive regeneration not tied to a single direct cast turn.">
-          <p className={styles.unattributed} tabIndex={0}>
-            Zones &amp; DoTs:{' '}
-            {metrics.unattributedDamage > 0 && <span>{formatNumber(metrics.unattributedDamage)} dmg</span>}
-            {metrics.unattributedDamage > 0 && metrics.unattributedHealing > 0 && ' · '}
-            {metrics.unattributedHealing > 0 && <span>{formatNumber(metrics.unattributedHealing)} heal</span>}
-          </p>
-        </Tooltip>
-      )}
+      <UnattributedContribution value={metrics.unattributed} />
 
       {(topDrivers.length > 0 || idlePicks.length > 0) && (
         <div className={styles.audit} aria-label="Tactics audit">
@@ -211,11 +203,8 @@ function MemberBreakdown({ id, name, classId, alive, level, maxPartyDamage }: Me
     <>
       <strong>{name}</strong> · {className} Lv {level}
       <br />
-      Damage: {TURN_FORMAT.format(m.damageDealt)} (Weapon/Attack: {TURN_FORMAT.format(m.weaponDamage)} · Abilities/Items:{' '}
-      {TURN_FORMAT.format(m.abilityDamage)})
-      <br />
-      Healed: {TURN_FORMAT.format(m.healingDone)} · Ward: {TURN_FORMAT.format(m.wardMitigated)} · Guarded:{' '}
-      {TURN_FORMAT.format(m.hitsGuarded)}
+      <ContributionBreakdown value={m} />
+      Ward: {TURN_FORMAT.format(m.wardMitigated)} · Guarded: {TURN_FORMAT.format(m.hitsGuarded)}
       <br />
       Control/Debuffs (approx.): {m.controlLanded}/{m.debuffsLanded} from direct casts and strikes
       <br />

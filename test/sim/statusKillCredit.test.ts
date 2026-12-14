@@ -197,6 +197,30 @@ describe('status kill credit', () => {
     expect(events.some((e) => e.type === 'killed' || e.type === 'died' || e.type === 'damaged')).toBe(false);
   });
 
+  it('records self-applied healing through a save and clears it on a source-less refresh', () => {
+    const { state, first, second } = setup();
+    const renewing = 'status.renewing';
+    const effect = (actor: ActorEntity) => ({ type: 'healed', actor: actor.id, status: expect.objectContaining({ id: renewing }), amount: 1 });
+    first.actor.hp = statValue(state, first, 'hp') - 5;
+    applyStatus(state, first, renewing, 6, ignore, 1, false, first);
+    expect(first.stats?.statuses[0]).toMatchObject({ selfApplied: true });
+    const loaded = deserialize(serialize(state));
+    const restored = loaded.entities[first.id] as ActorEntity;
+    expect(nextTurn(loaded, restored)).toContainEqual(expect.objectContaining({
+      ...effect(restored), origin: { kind: 'status', actor: restored.id },
+    }));
+    applyStatus(state, first, renewing, 6, ignore, 1, false, second);
+    expect(first.stats?.statuses[0]?.selfApplied).toBeUndefined();
+    expect(nextTurn(state, first)).toContainEqual(expect.objectContaining({
+      ...effect(first), origin: { kind: 'status', actor: second.id },
+    }));
+    applyStatus(state, first, renewing, 6, ignore, 1, false);
+    expect(first.stats?.statuses[0]?.by).toBeUndefined();
+    expect(nextTurn(state, first)).toContainEqual(expect.objectContaining({
+      ...effect(first), origin: { kind: 'status', actor: null },
+    }));
+  });
+
   it('does not award any kill when a survival ability intercepts lethal status damage', () => {
     const { state, first, second, foe } = setup();
     first.adventurer?.abilities?.push(ABILITY_VANGUARD_UNYIELDING.id);
@@ -231,7 +255,7 @@ describe('status kill credit', () => {
       effects: [{ kind: 'damage', amount: 1 }, { kind: 'applyStatus', status: BURNING, turns: 3 }],
     }, (e) => pulse.push(e));
     expect(pulse.filter((e) => e.type === 'damaged')).toEqual([
-      { type: 'damaged', actor: foe.id, source: 'test.zone', amount: 1 },
+      { type: 'damaged', actor: foe.id, source: 'test.zone', amount: 1, origin: { kind: 'zone', actor: first.id } },
     ]);
     addFloor(state, 'd2', parseFloorText(ROOM));
     moveEntity(state, first.id, 'd2', { x: 1, y: 1 });
