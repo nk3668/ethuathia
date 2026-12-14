@@ -210,6 +210,17 @@ export function newAiPart(rules: Rule[] = []): AiPart {
   return { rules, memory: { intent: null, last: null, still: 0, waited: 0, dropped: null, waitingFor: null, fleeing: null, threats: [] } };
 }
 
+/**
+ * Silently ends possession on `entity` and clears any `player` intent label without emitting
+ * `released` (called on adventurer death, inside `release`, and as a defensive backstop).
+ */
+export function clearPossession(entity: { ai?: AiPart } | undefined): void {
+  const ai = entity?.ai;
+  if (ai === undefined) return;
+  delete ai.possessed;
+  if (ai.memory.intent?.rule.set === 'player') ai.memory.intent = null;
+}
+
 // ---------------------------------------------------------------------------------------------
 // Definitions (code)
 
