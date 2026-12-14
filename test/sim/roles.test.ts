@@ -6,14 +6,17 @@
  */
 import { describe, expect, it } from 'vitest';
 import { ABILITIES, MONSTERS, monsterRules, MONSTER_ROLES, ROLE_INFO, ROLE_RULES } from '../../src/content';
-import { checkGame, checkInvariants, createRun, getEntity, moveEntity, spawnMonster, step, validateAction } from '../../src/sim';
-import type { ActorEntity, Entity, RunState, SimEvent } from '../../src/sim';
+import { checkGame, checkInvariants, chooseRule, createRun, getEntity, moveEntity, spawnMonster, step, validateAction } from '../../src/sim';
+import type { ActorEntity, AiActor, Entity, RunState, SimEvent } from '../../src/sim';
+import { runCast } from '../../src/sim/abilities/cast';
+import type { SimEventBody } from '../../src/sim/events';
+import { wakeUp } from '../../src/sim/combat/wake';
 
 const HERO = { name: 'Brannoc', classId: 'class.vanguard', raceId: 'race.human' };
 
 const ROOM = ['###########', '#.........#', '#.........#', '#.........#', '#.........#', '#.........#', '###########'];
 
-/** ows with the hero's start (@) at t. */
+/** Rows with the hero's start (@) at `at`. */
 function withHero(rows: readonly string[], at: { x: number; y: number }): string[] {
   return rows.map((row, y) => (y === at.y ? row.slice(0, at.x) + '@' + row.slice(at.x + 1) : row));
 }
@@ -157,6 +160,55 @@ describe('support', () => {
     runUntil(state, 10, () => intent(tender) === 'act.hang_back');
     expect(intent(tender)).toBe('act.hang_back');
     expect(dist(hero, tender)).toBeGreaterThanOrEqual(2);
+  });
+
+  it.each([
+    ['monster.vigil_lector', 'ability.m_warding_rite'],
+    ['monster.moss_tender', 'ability.m_moss_croak'],
+  ])('%s supports an awake ally and can support a sleeper after it wakes', (def, ability) => {
+    const { state } = setup(withHero(ROOM, { x: 2, y: 3 }), 6);
+    const support = spawnMonster(state, def, 'd1', { x: 5, y: 3 }) as AiActor;
+    const sleeper = spawnMonster(state, 'monster.mossling', 'd1', { x: 3, y: 3 }, undefined, { asleep: true });
+    const awake = spawnMonster(state, 'monster.mossling', 'd1', { x: 3, y: 4 });
+    const cast = { id: 'cast', ability } as const;
+
+    expect(validateAction(state, support, { ...cast, target: sleeper.id })).toMatch(/no ally there in reach/);
+    expect(chooseRule({ state, actor: support })?.request).toEqual({ ...cast, target: awake.id });
+    wakeUp(state, sleeper, 'noise');
+    expect(validateAction(state, support, { ...cast, target: sleeper.id })).toBeNull();
+    expect(chooseRule({ state, actor: support })?.request).toEqual({ ...cast, target: sleeper.id });
+  });
+
+  it('skips a hurt sleeper and hangs back using only awake front-liners', () => {
+    const { state } = setup(withHero(ROOM, { x: 2, y: 3 }), 6);
+    const tender = spawnMonster(state, 'monster.moss_tender', 'd1', { x: 8, y: 3 }) as AiActor;
+    const sleeper = spawnMonster(state, 'monster.mossling', 'd1', { x: 3, y: 3 }, undefined, { asleep: true }) as ActorEntity;
+    sleeper.actor.hp = 1;
+    const mend = { id: 'cast', ability: 'ability.m_moss_pack', target: sleeper.id } as const;
+
+    expect(chooseRule({ state, actor: tender })).toMatchObject({ action: 'act.hang_back', request: { id: 'wait' } });
+    const awake = spawnMonster(state, 'monster.mossling', 'd1', { x: 3, y: 1 });
+    expect(chooseRule({ state, actor: tender })).toMatchObject({
+      action: 'act.hang_back', request: { id: 'move' }, detail: expect.stringContaining('staying close'),
+      goal: awake.pos,
+    });
+
+    moveEntity(state, tender.id, 'd1', { x: 5, y: 3 });
+    expect(validateAction(state, tender, mend)).toMatch(/no ally there in reach/);
+    wakeUp(state, sleeper, 'noise');
+    expect(chooseRule({ state, actor: tender })).toMatchObject({ action: 'act.mend_ally', request: mend });
+  });
+
+  it('excludes sleepers from an allied area cast', () => {
+    const { state } = setup(withHero(ROOM, { x: 1, y: 1 }), 6);
+    const support = spawnMonster(state, 'monster.vigil_lector', 'd1', { x: 8, y: 3 }) as ActorEntity;
+    const sleeper = spawnMonster(state, 'monster.mossling', 'd1', { x: 8, y: 4 }, undefined, { asleep: true });
+    const awake = spawnMonster(state, 'monster.mossling', 'd1', { x: 7, y: 3 });
+    const events: SimEventBody[] = [];
+
+    runCast(state, support, ABILITIES.get('ability.vanguard_hold_fast'), undefined, (event) => events.push(event));
+    expect(events.find((event) => event.type === 'abilityUsed')?.targets).toEqual([support.id, awake.id]);
+    expect(sleeper.stats?.statuses).toEqual([]);
   });
 
   it('only supports may aid, and only allies', () => {

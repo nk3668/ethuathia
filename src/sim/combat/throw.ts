@@ -3,21 +3,22 @@
  * the user. A thrown item (`isThrown`: every effect has `to: 'other'`) is a flask of the `flask`
  * category with the `ranged` ability tag, plus `control` or `debuff` for what it does to the foe.
  *
- * A throw needs a hostile in sight within `THROW_RANGE`, never misses and draws no randomness, so a
- * Controller's pod always lands (a stun can still be shortened by the target's status resistance,
- * and does nothing to one that is Steadied).
+ * A throw needs a hostile in sight within `THROW_RANGE` and never misses. The status can still be
+ * resisted or blocked, and the impact can wake nearby sleepers.
  */
-import { isThrown, ITEMS, THROW_RANGE } from '../../content';
+import { isThrown, ITEMS, STATUSES, THROW_RANGE } from '../../content';
 import type { ActionDef } from '../actions';
 import type { ActorEntity, EntityId } from '../state';
 import { itemDef } from '../items/instance';
 import { consumablePotency } from '../items/enchant';
 import { inventoryOf, takeFromInventory } from '../items/inventory';
 import { nameField } from '../items/name';
-import { runEffects } from '../stats/effects';
+import { runEffect } from '../stats/effects';
+import { alertMonsterOnDamage } from './groupAi';
 import { namesOf } from './overlay';
 import { canSee } from './roles';
 import { distance, isHostile } from './rules';
+import { makeNoise } from './sleep';
 
 /** Throw the pack entry at `index` at the enemy `target`. */
 export interface ThrowRequest {
@@ -62,7 +63,9 @@ export const THROW_ACTION: ActionDef<ThrowRequest> = {
   execute: ({ state, actor, emit }, { index, target }) => {
     const t = state.entities[target];
     const entry = inventoryOf(actor)[index];
-    if (t === undefined || entry === undefined) return;
+    if (t?.actor === undefined || entry === undefined) return;
+    const { floor, pos: { x, y } } = t;
+    const impact = { x, y };
     const def = ITEMS.get(entry.def);
     const thrown = takeFromInventory(actor, index, 1, state);
     emit({
@@ -73,10 +76,19 @@ export const THROW_ACTION: ActionDef<ThrowRequest> = {
       targetDef: t.def,
       item: def.id,
       ...nameField(state, thrown, actor),
-      floor: t.floor,
-      pos: { x: t.pos.x, y: t.pos.y },
+      floor,
+      pos: impact,
       ...namesOf(actor, t),
     });
-    runEffects({ state, emit, self: actor.id, other: t.id, source: def.id, potency: consumablePotency(thrown) }, def.bundle?.effects ?? []);
+    const ctx = { state, emit, self: actor.id, other: t.id, source: def.id, potency: consumablePotency(thrown) };
+    let landedHarmfulStatus = false;
+    for (const effect of def.bundle?.effects ?? []) {
+      const applied = runEffect(ctx, effect);
+      if (effect.kind === 'applyStatus' && applied === true && STATUSES.get(effect.status).harmful) {
+        landedHarmfulStatus = true;
+      }
+    }
+    if (landedHarmfulStatus) alertMonsterOnDamage(state, t as ActorEntity, actor, emit);
+    makeNoise(state, floor, impact, emit, actor);
   },
 };
