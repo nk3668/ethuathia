@@ -286,13 +286,15 @@ function wieldable(state: RunState, entity: Entity, item: ItemInstance): boolean
 
 /**
  * True if the Range pick's kind of weapon is on hand for the main hand now (ETH-208): `item` itself
- * (the one being weighed, maybe still on the floor) or a pack weapon of that kind that can be wielded
- * and would pass the identify gate, so an unidentified bow held back for risk does not block the
- * identified melee upgrades that the pick would otherwise let through. `item` skips the gate here:
- * `evaluateUpgrade` applies it and says why when it holds the item back.
+ * (the one being weighed, maybe still on the floor) or a weapon of that kind that can be wielded,
+ * is not pinned unequipped (`chosen: 'keep'`), and would pass the identify gate, so an unidentified
+ * or keep-pinned bow does not block the melee upgrades that the pick would otherwise let through.
+ * `item` skips the gate here: `evaluateUpgrade` applies it and says why when it holds the item back.
  */
 function preferredAvailable(state: RunState, entity: Entity, pref: WeaponKind, item: ItemInstance, extra: readonly ItemInstance[] = []): boolean {
-  return [...inventoryOf(entity), ...extra, item].some((it) => weaponKindOf(it) === pref && wieldable(state, entity, it) && (it === item || passesIdentifyGate(state, entity, it)));
+  return [...inventoryOf(entity), ...extra, item].some(
+    (it) => it.chosen !== 'keep' && weaponKindOf(it) === pref && wieldable(state, entity, it) && (it === item || passesIdentifyGate(state, entity, it)),
+  );
 }
 
 /**
