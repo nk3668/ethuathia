@@ -33,14 +33,14 @@ The review covered PR #231 and reproduced this on `m54` at `ddc6f08`. Start with
 2. **B.** Show a pending warning, for example “Bram has fallen. This transfer will cancel at the next stairs unless Bram revives.”
 3. **B.** Apply the same timing to outgoing orders from a fallen giver. A revival preserves the original queue position.
 
-## Draft spec for Nate's review
+## Approved spec
 
 - Keep each queued stairs Give on its original giver, in its original position, while either participant is fallen. The queued row identifies every fallen participant and says the order will cancel at the next stairs unless they revive. Compute the warning from current state, so it disappears on revival. Keep the item name subject to the giver's existing identification knowledge. Keep each row and its manual Cancel action accessible even when the giver is fallen; cancellation removes only that order.
 - At the existing floor-change swap point, wait until every living party member has arrived on the destination floor, as today. Before the single-survivor shortcut and before item, allowance or capacity validation, inspect queues on all party givers, including fallen ones. Cancel each order whose giver or recipient is still fallen, with one `giveDropped` explanation identifying the fallen participant(s), and do not move its items or spend allowance. Remove it from state in the same pass. Do this on both ascent and descent; do not cancel merely because someone died, a single member used stairs before the others arrived, or the game was saved.
 - Process surviving orders in their existing party and queue order using the current item matching, capacity, allowance, and deferral rules. A revived participant retains the original order and position. Unrelated valid orders and the AI and stash passes keep their existing behavior. Missing or invalid recipients continue through existing terminal handling; this fix does not create a new revival mechanic or change immediate Give orders.
 - Expose warnings through the existing share snapshot and queued Give UI, including a way to reach fallen givers' queues. Keep the existing unqueueGive command, which accepts fallen party members. Do not expose fingerprints or unknown item identities. No persisted fields or save version change are needed: derive warnings from current entities and retain the existing serialized queue. A save before arrival retains the order; a save after cancellation retains its absence and does not replay the cancellation event.
 
-## Options for Nate
+## Display decisions and alternatives
 
 The timing, warning and symmetric fallen-giver treatment are already decided in Review decisions above. One presentation detail remains:
 
@@ -64,3 +64,4 @@ None proposed; this is a targeted queue cleanup fix.
 - 2026-12-12: Ready for Codex in M5.4.1 Wave 3 on `m541`. Nate will review the item spec before implementation.
 - 2026-12-13: Codex claimed M5.4.1 Wave 6 (ETH-265 and ETH-277) on m541-eth-265 in .claude/worktrees/m541-eth-265 from m541 at fb4443b. Nate authorized specs while Wave 5 remains open. Recheck after Wave 5 merges and wait for spec approval before implementation.
 - 2026-12-13: Drafted spec for Nate's review; prior timing and warning decisions remain in force. Implementation awaits approval and a Wave 5 integration recheck.
+- 2026-12-13: Nate approved the spec and both Wave 6 tickets' recommendations. Keep queued Give warnings and Cancel on the fallen giver's card. Name both fallen participants in a single warning and emit one explanation per canceled order. The three earlier timing and revival decisions stand. PR #248 clears possession without clearing queued Gives. Rechecked m541 at 8ca3d22. Recheck again after Wave 5 PR #249 merges before implementing.
