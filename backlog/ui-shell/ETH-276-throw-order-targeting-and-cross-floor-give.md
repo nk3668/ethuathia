@@ -2,7 +2,7 @@
 id: ETH-276
 title: "Keep non-possessed Throw Order targeting open and fix cross-floor At next stairs Give"
 type: bug
-status: pending-review
+status: done
 assignee: codex
 priority: P2
 milestone: M5.4.1
@@ -20,9 +20,9 @@ Prevent useKeymap from closing non-possessed Throw Order pickers on simStore upd
 Two UI order controls block legal M5.1 non-possessed actions: (1) `useKeymap`'s `useSimStore.subscribe` watcher (`src/ui/input/useKeymap.ts:372`) cancels `ui.targeting` whenever `pId !== ui.targeting.actor`, immediately closing non-possessed `Throw` order targeting on the next sim tick/snapshot/event while `Shift+1`–`Shift+9` misfire `triggerCastSlot`; and (2) `GiveControls.tsx:18` rejects `ally.distance === null` (`"is on another floor"`) before checking `adjacentOnly`, disabling `"At next stairs"` (`queueGive`) even though `queueGive` and `runFloorSwap` support cross-floor transfers.
 
 ## Acceptance criteria
-- [ ] Keep non-possessed `throw` order targeting open across `useSimStore` updates unless the run ends or the ordering adventurer dies, changes floor, or becomes possessed; ignore `Shift+digit` cast-slot switching while an order picker is active.
-- [ ] Gate the `ally.distance === null` check in `GiveControls` `refusal()` on `adjacentOnly` so `"At next stairs"` works for allies on other floors.
-- [ ] Add UI tests covering unpaused `triggerThrowOrder` targeting persistence and cross-floor `GiveControls`.
+- [x] Keep non-possessed `throw` order targeting open across `useSimStore` updates unless the run ends or the ordering adventurer dies, changes floor, or becomes possessed; ignore `Shift+digit` cast-slot switching while an order picker is active.
+- [x] Gate the `ally.distance === null` check in `GiveControls` `refusal()` on `adjacentOnly` so `"At next stairs"` works for allies on other floors.
+- [x] Add UI tests covering unpaused `triggerThrowOrder` targeting persistence and cross-floor `GiveControls`.
 
 ## Notes
 Source: PR #188 (`ETH-206`) and PR #231 (`ETH-216`, `ETH-246`), findings `S4-01` and `S9-04`.
@@ -48,3 +48,5 @@ During live aiming, AI actions can shift the selected flask's pack index. Option
 - 2026-12-13: Implemented option B and cross-floor stairs Gives in f23d61e. All 52 focused tests passed. After integrating Wave 3 at 80ea43f, npm run check passed 3,224 tests across 268 files. Checked live targeting with controlled snapshots in Edge on Vite. Aim survived Shift+3, the changed flask warning blocked confirmation, reopening sent one targeted order and only At next stairs allowed the cross-floor Give. No console errors. UI only, so no sim comparison. Extended 200-seed runs remain on hold. Opened [PR #247](https://github.com/nk3668/ethuathia/pull/247) against m541.
 - 2026-12-13: Self-reviewed the published diff at 3fb9fc1 against m541 (a2ad405) and the approved spec and acceptance criteria. No actionable findings, comments or CI results. Awaiting independent review.
 - 2026-12-13: Addressed the independent review of PR #247 at fdbc7f7. The P shortcut and card controls share togglePossession, which now preserves Throw orders when possessing or releasing a different adventurer and closes the picker when possessing the thrower. Centralized isThrowOrder and protected the cursor from other floors across keyboard, map and foe-strip input. Added P and off-floor cursor regressions. All 27 targeting tests passed and npm run check passed 3,225/3,225 across 268 files. Confirmed ally possess/release, thrower cancellation, off-floor keyboard and pointer input, flask replacement and cross-floor Give in Edge with controlled snapshots and no console errors. UI only. Ready for independent recheck.
+- 2026-12-13: Nate approved merging [PR #247](https://github.com/nk3668/ethuathia/pull/247) into m541. Gemini flagged the possession toggle at fdbc7f7. The fix at 4905276 passed npm run check (3,225 tests) and browser verification. Nate authorized merge without waiting for another Gemini review. UI only, no sim comparison. This closes Wave 4 with ETH-278 (#246). Extended 200-seed runs remain on hold. Wave 5 (ETH-282 and ETH-275) is with Gemini.
+- 2026-12-13: Integrated m541 at 444b8f4 with PR #246 and reran npm run check. Typecheck and lint passed, and all 3,226 tests passed across 268 files.
