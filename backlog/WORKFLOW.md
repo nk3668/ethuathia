@@ -84,6 +84,10 @@ the wave is open. Coordinate the separate merge into `main` once the milestone i
 
 ## Independent review
 
+Use the [shared PR review and merge workflow](PR-FINISH.md) (or the `pr-finish` skill in `.agents/skills/pr-finish/`) in any harness.
+Preserve the reviewer assignments in step 5 and any arrangements agreed with
+Nate. If independence is unclear, report findings and hold the merge.
+
 Compare the diff against
 the ticket, approved design and target branch. Check regressions, save compatibility,
 determinism and test coverage as applicable. Report findings by severity with file and

@@ -3,6 +3,7 @@
 Every planned piece of work is a markdown file in this folder. The game design itself
 lives in [`../CLAUDE.md`](../CLAUDE.md). This backlog breaks that design into work items.
 
+Use the [shared PR workflow](PR-FINISH.md) (or the `pr-finish` skill in `.agents/skills/pr-finish/`) to review, post feedback and finish eligible merges.
 See the [shared wave workflow](WORKFLOW.md) for planning, spec approval, PR review
 and context resets across Codex, Claude Code and Antigravity.
 

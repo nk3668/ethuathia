@@ -1,0 +1,7 @@
+interface:
+  display_name: "Finish Pull Requests"
+  short_description: "Review, post feedback, merge and clean up Ethuathia PRs"
+  default_prompt: "Use $pr-finish to review the specified PR, post feedback, and merge and clean up if ready."
+
+policy:
+  allow_implicit_invocation: false

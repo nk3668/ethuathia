@@ -345,6 +345,9 @@ From M2 on, each milestone is one theme, so a milestone delivers one capability 
 
 ## 11. Backlog
 
+For PR reviews, feedback, merging and cleanup, follow the
+[shared PR workflow](backlog/PR-FINISH.md) (packaged as the `pr-finish` skill in `.agents/skills/pr-finish/`) in any harness.
+
 Work is tracked as markdown files in `backlog/`. Read [`backlog/README.md`](backlog/README.md)
 for the full conventions. In short:
 
