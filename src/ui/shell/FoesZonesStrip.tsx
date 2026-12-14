@@ -138,7 +138,7 @@ function FoesZonesStripContent() {
   const onFoeClick = (actor: ActorView) => {
     const activeTargeting = useUiStore.getState().targeting;
     if (activeTargeting !== null && (activeTargeting.mode === 'enemy' || activeTargeting.mode === 'tile')) {
-      moveTargetCursor(actor.pos);
+      if (activeTargeting.floor === floorId) moveTargetCursor(actor.pos);
     } else {
       focusMap({ floor: floorId, pos: actor.pos });
     }

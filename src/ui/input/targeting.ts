@@ -21,6 +21,12 @@ export type TargetingSource =
   | { kind: 'throw'; packIndex: number; itemDef: string; itemName: string; order?: { who: string } }
   | { kind: 'shoot'; weaponDef: string; weaponName: string };
 
+export function isThrowOrder(
+  source: TargetingSource,
+): source is Extract<TargetingSource, { kind: 'throw' }> & { order: { who: string } } {
+  return source.kind === 'throw' && source.order !== undefined;
+}
+
 export type TargetMode = 'enemy' | 'ally' | 'fallenAlly' | 'tile' | 'areaSelf';
 
 export interface TargetingState {
@@ -126,7 +132,7 @@ export function targetingLabel(source: TargetingSource): string {
     case 'cast':
       return ABILITIES.has(source.abilityId) ? ABILITIES.get(source.abilityId).name : source.abilityId;
     case 'throw':
-      return source.order === undefined ? `Throw ${source.itemName}` : `Ordering ${source.order.who}: throw ${source.itemName}`;
+      return isThrowOrder(source) ? `Ordering ${source.order.who}: throw ${source.itemName}` : `Throw ${source.itemName}`;
     case 'shoot':
       return `Shoot (${source.weaponName})`;
   }

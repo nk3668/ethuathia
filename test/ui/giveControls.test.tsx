@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ITEM_MENDING_DRAUGHT } from '../../src/content';
-import { createRun, getEntity, HANDOVER_SWAP_CAP, moveEntity, snapshot } from '../../src/sim';
+import { createRun, ensureFloor, getEntity, HANDOVER_SWAP_CAP, moveEntity, snapshot } from '../../src/sim';
 import { giveReason } from '../../src/sim/items/handover';
 import { addToInventory, carryLimit } from '../../src/sim/items/inventory';
 import { GiveControls } from '../../src/ui/shell/GiveControls';
@@ -14,6 +14,42 @@ afterEach(() => {
 });
 
 describe('Give controls capacity', () => {
+  it.each([false, true])('queues cross-floor gives subject to capacity with possession=%s', (possessed) => {
+    const state = createRun({
+      party: [
+        { name: 'Brannoc', classId: 'class.vanguard', raceId: 'race.human' },
+        { name: 'Mira', classId: 'class.vanguard', raceId: 'race.human' },
+      ],
+      depth: 2,
+      floorText: ['###########', '#@.......>#', '#.........#', '###########'],
+      monsters: false,
+      handover: HANDOVER_SWAP_CAP,
+    }, 3);
+    const [giverId, allyId] = state.party;
+    if (giverId === undefined || allyId === undefined) throw new Error('Expected two party members');
+    const giver = getEntity(state, giverId);
+    const ally = getEntity(state, allyId);
+    ensureFloor(state, 'd2');
+    moveEntity(state, allyId, 'd2', { x: 1, y: 1 });
+    const def = ITEM_MENDING_DRAUGHT.id;
+    giver.inventory = { items: [{ def, qty: 2 }] };
+    ally.inventory = { items: [] };
+    addToInventory(ally, { def, qty: carryLimit(state, ally) - 1 });
+    const view = snapshot(state).domains.items.members[giverId];
+    if (view?.items[0] === undefined || view.share === undefined) throw new Error('Expected a shareable item');
+    render(<GiveControls id={giverId} index={0} item={view.items[0]} share={view.share} possessed={possessed} />);
+    const send = vi.spyOn(useSimStore.getState(), 'send');
+    const now = screen.getByRole('button', { name: 'Now', description: /Mira is on another floor\./ });
+    expect(now).toHaveProperty('disabled', true);
+    const stairs = screen.getByRole('button', { name: 'At next stairs', description: /Mira can only carry 1 more\./ });
+    expect(stairs).toHaveProperty('disabled', true);
+    fireEvent.change(screen.getByRole('combobox', { name: /quantity at stairs/ }), { target: { value: '1' } });
+    const enabled = screen.getByRole('button', { name: 'At next stairs' });
+    expect(enabled).toHaveProperty('disabled', false);
+    fireEvent.click(enabled);
+    expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'queueGive', actor: giverId, index: 0, to: allyId, qty: 1 });
+  });
+
   it.each([
     { qty: 2, free: 2, allowed: true },
     { qty: 2, free: 1, allowed: false },
