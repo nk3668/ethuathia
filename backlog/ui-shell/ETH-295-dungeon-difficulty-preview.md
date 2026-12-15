@@ -7,7 +7,6 @@ priority: P2
 milestone: M5.5
 epic: ui-shell
 size: S
-assignee: codex
 depends_on: [ETH-230]
 created: 2026-12-14
 updated: 2026-12-14

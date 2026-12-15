@@ -7,7 +7,6 @@ priority: P2
 milestone: M5.5
 epic: combat-items
 size: M
-assignee: codex
 depends_on: [ETH-230, ETH-253]
 created: 2026-12-14
 updated: 2026-12-14

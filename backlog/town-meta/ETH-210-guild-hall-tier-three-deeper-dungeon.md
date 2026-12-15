@@ -7,7 +7,6 @@ priority: P2
 milestone: M5.5
 epic: town-meta
 size: M
-assignee: codex
 depends_on: [ETH-170, ETH-172, ETH-230]
 created: 2026-12-04
 updated: 2026-12-14
