@@ -208,6 +208,7 @@ describe('tools/headless', () => {
       raceId: null,
       contract: null,
       dungeon: null,
+      floorType: null,
       stance: null,
       formation: null,
       omens: [],
@@ -245,6 +246,7 @@ describe('tools/headless', () => {
       raceId: null,
       contract: null,
       dungeon: null,
+      floorType: null,
       stance: null,
       formation: null,
       omens: [],
@@ -281,6 +283,10 @@ describe('tools/headless', () => {
       { id: 'omen.cursed_hoards', rank: 1 },
     ]);
     expect(parseSimArgs([]).eliteBonus).toBe(0);
+    expect(parseSimArgs(['--floor-type', 'fortress']).floorType).toBe('floor.fortress');
+    expect(parseSimArgs(['--floor-type', 'floor.halls_wide']).floorType).toBe('floor.halls_wide');
+    expect(() => parseSimArgs(['--floor-type', 'nowhere'])).toThrow(/not a floor type/);
+    expect(() => parseSimArgs(['--floor-type', 'halls', '--dungeon', 'underfold'])).toThrow(/can not be combined/);
     expect(parseSimArgs(['--elite-bonus', '0.2']).eliteBonus).toBe(0.2);
     expect(() => parseSimArgs(['--elite-bonus', '0.9'])).toThrow(/--elite-bonus/);
     expect(() => parseSimArgs(['--elite-bonus', 'lots'])).toThrow(/must be a number/);

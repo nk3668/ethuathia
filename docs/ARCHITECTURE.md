@@ -1951,6 +1951,14 @@ As built in `src/sim/gen/` (ETH-006):
   pillars guarantees a route. Breadth-first searches use eight-way movement to place stairs
   at maximum walking distance. The triangle inequality rules out origins that cannot improve
   the best distance seen.
+- **Fortress and wide halls (ETH-250)** are data on the halls steps. `floor.fortress` (88×44) and
+  `floor.fortress_vast` (112×56) run `gen.keep` first (one central hall as `draft.rooms[0]`), then
+  `gen.rooms` with 26 or 40 cells of 3×3 to 6×5 two walls apart (`maxRooms` counts the keep), `gen.doors`
+  at 0.9 with 0.1 open, and `gen.stairs` with `keep: 1` (stairs down in the keep, stairs up in a room from
+  the far half). `floor.halls_wide` (96×48) is 22 halls rooms plus `gen.niches`, run after `gen.monsters`
+  and `gen.caches`: one-tile dead-end alcoves beside straight corridors, each holding one item rolled from
+  the loot stream (`placeLootItem`, shared with `gen.loot`). The harness forces a floor type with
+  `--floor-type`, a stratum-less copy of the Old Delve registered on first use (`tools/headless/config.ts`).
 - **Room membership** lives on the generation draft. A rectangular hall uses its bounds.
   A cave pocket also lists its 30–120 tiles, assigned by a flood fill from spaced seeds.
   Placement uses `roomTiles` and `inRoom`. Monster homes and cache records keep a rectangle
