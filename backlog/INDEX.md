@@ -53,6 +53,16 @@ M5's items are all done. Its balance capstone, ETH-166, moved to the very end of
 - If a wave starts before the previous wave merges to main, cut its `m55-wave-N` from the previous wave branch, not from main, and merge the wave PRs to main in order.
 - Watch the shared hot spots when lanes or waves overlap: `STATE_VERSION` bumps (rebase and keep both migrations), the bestiary count bounds in `bestiary.test.ts`, the Underfold `DungeonDef` strata list (every stratum item edits it) and INDEX.md rows.
 
+**Peer-review priority** (see [WORKFLOW.md](WORKFLOW.md#peer-review-priority); set 2026-12-14, recheck each against its diff when the PR opens):
+- Wave 1: ETH-230 High (new engine hooks, turn caps; Nate waived peer review, merged #256), ETH-232 High (shared generation and encounter room types; Claude reviewed Codex's #257), ETH-254 Medium (the map reads a new snapshot field, elite and boss rank; check it leaks nothing hidden).
+- Wave 2: ETH-249 High (movement cost, pathing, fleeing), ETH-313 High (generation with a new terrain, connectivity), ETH-250 Low (floor-type data on existing steps), ETH-295 High (a difficulty preview risks leaking the hidden depth).
+- Wave 3: ETH-314 High (swimmer movement for monsters), ETH-137 Medium, ETH-138 Medium (strata on the established pattern).
+- Wave 4: ETH-140 High (the first deep encounter profile, a new status, size L), ETH-139 Medium.
+- Wave 5: ETH-210 High (contract `dungeon` field, Guild Hall tier quest, profile data), ETH-251 Medium (regenerates until burned), ETH-252 Medium (fear on a new family).
+- Wave 6: ETH-253 High (the relic floor and the walk out).
+- Wave 7: ETH-248 High (cap fixes change run behavior), ETH-294 High (loot tables and the loot RNG stream).
+- Wave 8: ETH-166 High (balance and economy). ETH-315 is set when it is planned.
+
 Sizing (Nate, 2026-12-14): ETH-249 split into ETH-249 (terrain) and ETH-313 (generation), and gained ETH-314 (three native water monsters); ETH-252 confirmed M (`status.feared` already exists); ETH-251 and ETH-253 stay as they are (`idea` until their specs confirm M); ETH-140 splits during its spec if needed. ETH-255 (more layout families) is later. ETH-210 moved from Wave 6 to Wave 5 so the Codex lane isn't idle while ETH-251 builds (2026-12-14).
 
 **M5.5 additions and the M5.5/M5.6 split (Nate and Claude, 2026-12-14).** The waves above include them. M5.5 keeps two of the new items:

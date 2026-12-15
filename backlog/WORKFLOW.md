@@ -25,6 +25,11 @@ wave and its IDs, or note that this was the final wave. Verify the merged record
 and worktree cleanup. Give Nate a short handoff and **stop for the context reset**.
 Leave the next wave unclaimed. Wait until the next session to draft its specs.
 
+When planning a wave, give each item a [peer-review priority](#peer-review-priority)
+in the wave plan, with the reason in a few words. Put High items where a peer
+reviewer (the other lane or Gemini) will be free to review them, and tell Nate
+which items in the wave need a peer most.
+
 In a fresh session, read the wave plan, previous wave's Logs and current index.
 Verify the milestone branch and dependencies before starting the requested wave.
 If a work item in the next wave depends on one from the previous wave, alert Nate
@@ -62,6 +67,11 @@ before starting the subsequent wave.
    PR and repeat until no actionable findings remain. Record the reviewed commit,
    findings and verification in the item Log, including when no issues were found.
 
+   **State the peer-review priority.** Recheck the item's planned
+   [priority](#peer-review-priority) against the published diff, and raise it if the
+   diff touched anything on the High list. Put the level and the criteria it
+   meets in the PR body and in the handoff to Nate.
+
    **Hand off for independent review.** Summarize the self-review and any remaining
    questions for Nate, who arranges independent review. Claude or Gemini reviews
    Codex PRs. Codex can review Claude and Gemini PRs. Address reviewer feedback
@@ -93,6 +103,29 @@ the ticket, approved design and target branch. Check regressions, save compatibi
 determinism and test coverage as applicable. Report findings by severity with file and
 line references, reproduction steps and verification gaps. Distinguish blockers from
 suggestions and recheck fixes. Review alone does not transfer ownership or authorize merge.
+
+## Peer-review priority
+
+Peer reviewers are scarce (Codex and Gemini have usage limits), so spend their
+reviews where a second harness is most likely to catch what the author missed.
+An item takes the highest level any of its changes meets.
+
+- **High: a peer reviews before merge.** It changes simulation determinism or
+  RNG streams; save or profile formats (`STATE_VERSION`, migrations); AI rules,
+  pathing or movement costs; a shared engine or type that later items build on
+  (generation pipeline, encounters, ability engine); hidden state that could
+  leak (Codex, snapshots, events, log lines); currency, rewards or other economy
+  values; or the expected values of existing tests.
+- **Medium: a peer review is preferred.** It adds content with new mechanics on
+  an existing engine (a status, ability, mini-boss or contract), UI that reads
+  new simulation data, or tooling whose reports later items rely on. If no peer
+  is free, Nate may accept a fresh-context reviewer in the same harness.
+- **Low: the orchestrator's verification is enough.** Data-only content on
+  existing steps with an identical T0 check, docs and backlog changes,
+  test-only changes, and UI changes that read no new data. Nate may merge it on
+  the orchestrator's verification and self-review alone.
+
+Only Nate can waive a peer review. Record the waiver in the item's Log.
 
 ## Spec outline
 
