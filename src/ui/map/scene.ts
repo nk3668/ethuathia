@@ -4,7 +4,7 @@
  * overlays), so two frames can be compared tile by tile to redraw only what changed.
  */
 import type { Pos } from '../../core';
-import { FEATURE_CORPSE, FEATURE_GROUND_ZONE, MONSTERS, STATUSES } from '../../content';
+import { FEATURE_CORPSE, FEATURE_GROUND_ZONE, STATUSES } from '../../content';
 import { TERRAIN_IDS } from '../../sim';
 import type { EntityId, Snapshot, StatusView } from '../../sim';
 import { contentName } from '../shell/text';
@@ -331,7 +331,9 @@ export function describeTile(snap: Snapshot, pos: Pos): TileInfo | null {
       }
     } else {
       things.push(contentName(a.def));
-      if (MONSTERS.has(a.def) && MONSTERS.get(a.def).boss === true) things.push('Boss: the major fight of its stratum');
+      if (a.rank === 'boss') things.push('Boss: the major fight of its stratum (bold crimson letter, four corner brackets)');
+      else if (a.rank === 'elite') things.push('Elite: carries a better loot table (underlined letter)');
+      if (a.asleep === true) things.push('Asleep (drawn as z)');
       if (a.statuses !== undefined && a.statuses.length > 0) things.push(`Statuses: ${formatActorStatuses(a.statuses)}`);
     }
   }

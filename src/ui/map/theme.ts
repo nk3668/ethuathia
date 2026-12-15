@@ -7,6 +7,10 @@ import { createDomCanvas, GlyphAtlas } from './atlas';
 import type { AtlasContext, CreateCanvas, Rect } from './atlas';
 import { rememberedColor } from './color';
 import { glyphStyle } from './glyphs';
+import { WAVES, WAVES_CHAR } from './waves';
+
+/** Characters that live in the Greek font subsets (and so need them loaded before the atlas is drawn): the glyphs reserved in docs/VISUAL-DESIGN.md §4.6. */
+export const GREEK_PROBE = 'ΣξΨΩΦΠΔΛμ';
 
 /** A cell's fog state, for cells that are drawn at all (unknown tiles are left blank). */
 export type CellState = 'visible' | 'remembered';
@@ -43,6 +47,52 @@ export interface AsciiThemeOptions {
   /** Text color of slot badges. */
   badgeColor: string;
   createCanvas?: CreateCanvas;
+}
+
+/** Mark stroke thickness for a cell this high, in device pixels (at least 1). */
+export function markThickness(cellH: number): number {
+  return Math.max(1, Math.round(cellH / 12));
+}
+
+/**
+ * A rank mark (ETH-254), drawn inside the cell so it scales with zoom: a boss gets four corner
+ * brackets, an elite a short underline. Both are filled bars, so they stay crisp at any size.
+ */
+export function paintRank(ctx: AtlasContext, rect: Rect, rank: 'boss' | 'elite', color: string): void {
+  const t = markThickness(rect.h);
+  ctx.fillStyle = color;
+  if (rank === 'elite') {
+    const len = Math.max(2, Math.round(rect.w * 0.6));
+    ctx.fillRect(rect.x + Math.round((rect.w - len) / 2), rect.y + rect.h - t, len, t);
+    return;
+  }
+  const arm = Math.max(t + 1, Math.round(rect.w * 0.4));
+  const armV = Math.max(t + 1, Math.round(rect.h * 0.28));
+  const right = rect.x + rect.w;
+  const bottom = rect.y + rect.h;
+  ctx.fillRect(rect.x, rect.y, arm, t);
+  ctx.fillRect(rect.x, rect.y, t, armV);
+  ctx.fillRect(right - arm, rect.y, arm, t);
+  ctx.fillRect(right - t, rect.y, t, armV);
+  ctx.fillRect(rect.x, bottom - t, arm, t);
+  ctx.fillRect(rect.x, bottom - armV, t, armV);
+  ctx.fillRect(right - arm, bottom - t, arm, t);
+  ctx.fillRect(right - t, bottom - armV, t, armV);
+}
+
+/** Deep water's `≈` (ETH-254): two waves drawn as strokes, since the bundled font has no `≈`. */
+export function paintWaves(ctx: AtlasContext, rect: Rect, color: string): void {
+  const at = (u: number, v: number): [number, number] => [rect.x + u * rect.w, rect.y + v * rect.h];
+  ctx.strokeStyle = color;
+  ctx.lineWidth = Math.max(1, Math.round(rect.h / 9));
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  for (const w of WAVES) {
+    ctx.beginPath();
+    ctx.moveTo(...at(w.start[0], w.start[1]));
+    for (const c of w.curves) ctx.quadraticCurveTo(...at(c[0], c[1]), ...at(c[2], c[3]));
+    ctx.stroke();
+  }
 }
 
 /** Colored monospace characters, pre-rendered into an atlas at the current cell size. */
@@ -87,11 +137,17 @@ export class AsciiTheme implements GlyphTheme {
     ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
 
     const size = Math.max(1, Math.round(rect.h * GLYPH_SCALE));
-    ctx.font = `${style.bold ? 700 : 400} ${size}px ${fontFamily}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = state === 'visible' ? style.color : rememberedColor(style.color, background);
-    ctx.fillText(style.ch, rect.x + rect.w / 2, rect.y + rect.h / 2);
+    const color = state === 'visible' ? style.color : rememberedColor(style.color, background);
+    if (style.ch === WAVES_CHAR) {
+      paintWaves(ctx, rect, color);
+    } else {
+      ctx.font = `${style.bold ? 700 : 400} ${size}px ${fontFamily}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = color;
+      ctx.fillText(style.ch, rect.x + rect.w / 2, rect.y + rect.h / 2);
+    }
+    if (style.rank !== undefined) paintRank(ctx, rect, style.rank, color);
 
     if (style.badge !== undefined && rect.h >= BADGE_MIN_CELL) {
       const badge = Math.max(6, Math.round(rect.h * 0.42));

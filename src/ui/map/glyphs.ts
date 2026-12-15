@@ -16,12 +16,17 @@ export interface GlyphStyle {
   color: string;
   /** Drawn in the bold weight, e.g. stairs. */
   bold?: boolean;
+  /** Rank mark (ETH-254): `boss` gets four corner brackets, `elite` a short underline. */
+  rank?: 'boss' | 'elite';
   /** A small label at the cell's corner, e.g. a party member's slot number. */
   badge?: string;
 }
 
 /** Party hues by slot (§4.1). A fifth member and beyond reuse them in order. */
 export const PARTY_HUES: readonly string[] = ['#f2c14e', '#5cc2c7', '#e07fb0', '#8fd16a'];
+
+/** A boss's glyph color (docs/VISUAL-DESIGN.md §4.6): bold, with four corner brackets. */
+export const BOSS_COLOR = '#ff626e';
 
 /** Monsters until their definitions carry a glyph and color (M1). */
 export const MONSTER_COLOR = '#e3706b';
@@ -51,8 +56,9 @@ export function actorGlyphId(actor: ActorView, partySlot: number | null): string
   if (partySlot !== null) return partyGlyphId(partySlot);
   // A templated monster (ETH-117) is drawn in its template's tint: `monster.gloam_rat@#a6e22e`.
   const base = actor.tint === undefined ? actor.def : `${actor.def}${TINT_MARK}${actor.tint}`;
-  // A sleeping monster (ETH-097) is drawn as a `z` in its own color.
-  return actor.asleep === true ? `${base}${ASLEEP_MARK}` : base;
+  // A boss or an elite carries its rank mark (ETH-254); a sleeper keeps it and is drawn as a `z` (ETH-097).
+  const ranked = actor.rank === undefined ? base : `${base}:${actor.rank}`;
+  return actor.asleep === true ? `${ranked}${ASLEEP_MARK}` : ranked;
 }
 
 /** Ends the glyph id of a sleeping monster (`monster.gloam_rat:asleep`). */
@@ -64,6 +70,12 @@ const TINT_MARK = '@';
 /** How a glyph id is drawn. Never fails: ids with no look of their own get a fallback. */
 export function glyphStyle(id: string): GlyphStyle {
   if (id.endsWith(ASLEEP_MARK)) return { ...glyphStyle(id.slice(0, -ASLEEP_MARK.length)), ch: 'z' };
+  for (const rank of ['boss', 'elite'] as const) {
+    if (!id.endsWith(`:${rank}`)) continue;
+    const base = glyphStyle(id.slice(0, -(rank.length + 1)));
+    // The boss keeps its letter in the reserved crimson, bold; an elite keeps its own color.
+    return rank === 'boss' ? { ...base, color: BOSS_COLOR, bold: true, rank } : { ...base, rank };
+  }
   const at = id.indexOf(TINT_MARK);
   if (at > 0) {
     const tint = id.slice(at + 1);
