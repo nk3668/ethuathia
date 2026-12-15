@@ -1,8 +1,8 @@
 # Backlog Index
 
-**Next ID: ETH-315** (ETH-311 and ETH-312 are reserved for Gemini's two bonus-section types, being added on 2026-12-14.)
+**Next ID: ETH-317** (ETH-311 and ETH-312 are reserved for Gemini's two bonus-section types, being added on 2026-12-14.)
 
-**Current milestone: M5.5 (The Underfold), planned 2026-12-14; Wave 1 not started.** M5.4.1 is finished and merged into `main` (its branches were deleted on 2026-12-14). **Each M5.5 wave has one Claude lane and one Codex lane** (coordinated by GPT-6.3 Astra). The lanes review each other's PRs (Gemini joins when free), following [the wave workflow](WORKFLOW.md). The split may change because Codex usage is limited (Nate, 2026-12-14). M5 (Foes and loot) is done except its capstone, ETH-166, at the end of M5.5. M5 gave monsters the ability engine, split dungeons into strata (themed bands of 3-4 floors, each ending in a themed mini-boss), and added monster families, uniques, elites, affixes and artifacts, food buffs and sleeping monsters.
+**Current milestone: M5.5 (The Underfold), planned 2026-12-14; Wave 1 in progress.** M5.4.1 is finished and merged into `main` (its branches were deleted on 2026-12-14). **Each M5.5 wave has one Claude lane and one Codex lane** (coordinated by GPT-6.3 Astra). The lanes review each other's PRs (Gemini joins when free), following [the wave workflow](WORKFLOW.md). The split may change because Codex usage is limited (Nate, 2026-12-14). M5 (Foes and loot) is done except its capstone, ETH-166, at the end of M5.5. M5 gave monsters the ability engine, split dungeons into strata (themed bands of 3-4 floors, each ending in a themed mini-boss), and added monster families, uniques, elites, affixes and artifacts, food buffs and sleeping monsters.
 
 **Gemini** is at its weekly limit, so the plan uses Claude's lanes only. Small items marked (G) suit Gemini if it frees up.
 
@@ -330,7 +330,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-282](characters/ETH-282-clear-possessed-on-death-before-revive.md) | Clear ai.possessed on adventurer death so Call Back revival does not stall the run | characters | M5.4.1 | P2 | done | S |
 | [ETH-230](dungeon-gen/ETH-230-second-dungeon.md) | The second dungeon skeleton - The Underfold on placeholder strata, unlock, picker, per-stratum encounters and area-scaled turn cap | dungeon-gen | M5.5 | P1 | ready | M |
 | [ETH-231](bestiary/ETH-231-deep-bestiary.md) | Deep bestiary - families, casters and mini-bosses for the second dungeon's deeper strata (Danger 11 and up) (split into per-stratum items) | bestiary | M5.5 | P1 | dropped | L |
-| [ETH-232](dungeon-gen/ETH-232-new-floor-types.md) | Caves floor type - cellular-automata caves in two sizes | dungeon-gen | M5.5 | P2 | ready | M |
+| [ETH-232](dungeon-gen/ETH-232-new-floor-types.md) | Caves floor type - cellular-automata caves in two sizes | dungeon-gen | M5.5 | P2 | in-progress | M |
 | [ETH-210](town-meta/ETH-210-guild-hall-tier-three-deeper-dungeon.md) | Guild Hall Tier III and harder tier quests, once a deeper dungeon exists | town-meta | M5.5 | P2 | ready | M |
 | [ETH-166](tools-balance/ETH-166-foes-and-loot-balance-pass.md) | Foes, loot and second dungeon balance pass (M5.* capstone) | tools-balance | M5.5 | P2 | idea | L |
 | [ETH-233](tools-balance/ETH-233-second-dungeon-balance-pass.md) | Second dungeon balance pass (merged into ETH-166) | tools-balance | M5.5 | P2 | dropped | M |
@@ -438,3 +438,4 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-290](ui-shell/ETH-290-hud-metrics-exit-bonus-log-filter-and-strip-overlap.md) | Fix live HUD metrics, Exit Bonus parity, log actor filters/pill, and narrow strip overlap | ui-shell | later | P3 | idea | M |
 | [ETH-291](ui-shell/ETH-291-possessed-ui-stash-command-export-and-cleanup.md) | Fix possessed UI status/floor-use parity, export OrderStashCommand, and clean up dead code/tooltips | ui-shell | later | P3 | idea | S |
 | [ETH-309](saves-platform/ETH-309-town-progress-survives-run-save-failure.md) | Keep town progress when a run's save can't be loaded | saves-platform | later | P2 | idea | S |
+| [ETH-316](dungeon-gen/ETH-316-the-stone-remembers.md) | The Stone Remembers | dungeon-gen | later | P3 | idea | S |

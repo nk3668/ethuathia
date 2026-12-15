@@ -2,7 +2,7 @@
 id: ETH-232
 title: Caves floor type - cellular-automata caves in two sizes
 type: feature
-status: ready
+status: in-progress
 priority: P2
 milestone: M5.5
 epic: dungeon-gen
@@ -26,9 +26,18 @@ Add `floor.caves` (72x36) and `floor.caves_vast` (100x50) built from a new `gen.
 - [ ] Exploration and stuck detection work: a smoke run on each size shows no new stuck or turn-cap runs. Check the map canvas fit at 100 columns.
 - [ ] Sim tests on fixed seeds; the Old Delve is unchanged (T0).
 
+## Approved spec (Nate, 2026-12-14)
+Winding Hollows (72x36) has winding passages between hollows. Stonewild Caverns (100x50) has broad clearings around pillars. Use the approved Codex descriptions. ETH-138 and ETH-251 assign them to strata.
+
+- Seed `gen.cave` with 46% / 43% walls, 4 / 5 smoothing passes, 12 / 20 target pockets and 3 / 6 links. Validate those controls and the minimum pocket size. Keep solid borders, the largest connected region, extra routes, bounded retries and deterministic fallback. Use exact walking distance for the stairs.
+- Flood-fill disjoint pockets of 30 to 120 tiles. Use real pocket membership for placement and safe interior rectangles for saved references. Keep hall behavior and the save format. Use existing terrain, encounters, patrols, fountains, caches and loot. No doors or difficulty changes.
+- Check fixed seeds, fallback, placement, group engagement, exploration and return travel. Smoke 20 seeds per size with the ETH-230 caps (1,300 and 2,400), compare 20 Old Delve seeds to the item base and inspect both cameras at 100 columns.
+- First-arrival writing is tracked separately in [ETH-316](ETH-316-the-stone-remembers.md).
+
 ## Notes
 - 2026-12-10 split: this item is "232a" on the page; the flooded halls ("232b") are ETH-249 and the fortress and wide halls ("232c") are ETH-250.
 
 ## Log
 - 2026-12-08: Created in M5 planning with Nate (M5.5).
 - 2026-12-10: Re-scoped to caves only by the M5.5 split with Nate (flooded halls and fortress/wide halls became ETH-249 and ETH-250). Title, summary and acceptance criteria rewritten.
+- 2026-12-14: Nate approved the spec and separate discovery idea. Codex started M5.5 Wave 1 on `m55-wave-1` at `38ceab7`, branch `m55-eth-232`, worktree `.claude/worktrees/m55-eth-232`. ETH-254 follows in the Codex lane. Claude owns ETH-230.

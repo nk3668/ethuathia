@@ -59,3 +59,4 @@ Varied, always-connected floors built from reusable generation steps, linked int
 - [ ] [ETH-308 Add the Trial Hall, a bonus section with a champion fight for XP and Mastery](ETH-308-trial-hall.md)
 - [ ] [ETH-310 Turn the Elder Grove keepers into neutral or friendly creatures](ETH-310-grove-keepers-as-creatures.md)
 - [ ] [ETH-313 Flooded halls generation - gen.flood and the two flooded floor types](ETH-313-flooded-halls-generation.md)
+- [ ] [ETH-316 The Stone Remembers](ETH-316-the-stone-remembers.md)
