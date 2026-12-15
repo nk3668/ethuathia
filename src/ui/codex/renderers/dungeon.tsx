@@ -1,7 +1,14 @@
 /** Codex view of dungeon variants (ETH-064): depth and floor type. Always known: the Prepare screen lists them. */
 import { DUNGEONS, findDef } from '../../../content';
+import type { DungeonDef } from '../../../content';
+import { dungeonDifficulty } from '../../../meta';
 import { PARTY_SIZE_BUDGET_STEP, RETURN_SURGE_PARTY_COUNT_STEP, RETURN_SURGE_PARTY_TEMPLATE_STEP, returnSurgeParty } from '../../../sim';
 import { defineCodexRenderer } from '../types';
+
+function difficultyValue(def: DungeonDef): string {
+  const { label, tier, tierCount } = dungeonDifficulty(def);
+  return `${label} (${tier} of ${tierCount})`;
+}
 
 export default defineCodexRenderer({
   registry: DUNGEONS,
@@ -20,6 +27,11 @@ export default defineCodexRenderer({
       value: def.danger.perFloor === 0 ? String(def.danger.start) : `${def.danger.start} (+${def.danger.perFloor}/floor)`,
       hint: 'Starting Danger rating and how fast threats escalate per floor.',
       key: true,
+    },
+    {
+      label: 'Difficulty',
+      value: difficultyValue(def),
+      hint: dungeonDifficulty(def).detail,
     },
     {
       label: 'Crowding',

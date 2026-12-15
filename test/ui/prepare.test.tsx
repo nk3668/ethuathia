@@ -1,16 +1,39 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { CLASS_VANGUARD, RACE_BRIARFOLK, RACE_HUMAN } from '../../src/content';
+import { CLASS_VANGUARD, defineDungeon, defineUpgrade, RACE_BRIARFOLK, RACE_HUMAN, STRATA } from '../../src/content';
 import type { RaceDef } from '../../src/content';
-import { buildRunConfig } from '../../src/meta';
+import { buildRunConfig, dungeonDifficulty } from '../../src/meta';
 import { raceOptionLabel, slotAttributePreview } from '../../src/ui/prepare/components/attributePreview';
 import { PrepareScreen } from '../../src/ui/prepare/PrepareScreen';
 import { collectPanels, PREPARE_PANELS } from '../../src/ui/prepare/registry';
 import { definePreparePanel } from '../../src/ui/prepare/types';
 import { resetProfileStore, useProfileStore } from '../../src/ui/stores/profileStore';
 import { setRunStarter, useRunStore } from '../../src/ui/stores/runStore';
+
+// A test-only dungeon that an upgrade unlocks (ETH-295): it shows with a padlock until the node is owned.
+const TEST_PIT = defineDungeon({
+  id: 'dungeon.test_pit',
+  name: 'Test Pit',
+  description: 'A shallow test pit.',
+  tags: [],
+  depth: { min: 3, max: 3 },
+  danger: { start: 2, perFloor: 0 },
+  floorType: 'floor.halls',
+});
+defineUpgrade({
+  id: 'upgrade.test_survey',
+  name: 'Test Survey',
+  description: 'Maps the test pit.',
+  tags: [],
+  building: 'building.guild_hall',
+  tier: 9,
+  column: 0,
+  cost: { renown: 1 },
+  requires: [],
+  grants: [{ kind: 'unlock', id: 'dungeon.test_pit' }],
+});
 
 beforeEach(() => {
   resetProfileStore();
@@ -215,5 +238,61 @@ describe('collectPanels', () => {
     expect(collectPanels({ './b.tsx': { default: panel('b', 20) }, './a.tsx': { default: panel('a', 30) } }).map((p) => p.id)).toEqual(['b', 'a']);
     expect(() => collectPanels({ './a.tsx': { default: panel('x', 1) }, './b.tsx': { default: panel('x', 2) } })).toThrow(/Two Prepare panels/);
     expect(() => collectPanels({ './a.tsx': {} })).toThrow(/no default export/);
+  });
+});
+
+describe('the Dungeon panel difficulty preview (ETH-295)', () => {
+  const opened = { milestones: { unlocked: [{ id: 'dungeon.underfold', run: 1 }] } };
+  const panelText = () => screen.getByTestId('prepare-dungeon').textContent;
+
+  it('shows a label, pips, summary and a keyboard-reachable tooltip for each dungeon', async () => {
+    useProfileStore.setState((s) => ({ profile: { ...s.profile, ...opened } }));
+    render(<PrepareScreen />);
+    const delve = screen.getByRole('radio', { name: /The Old Delve/ }).closest('label') as HTMLElement;
+    const fold = screen.getByRole('radio', { name: /The Underfold/ }).closest('label') as HTMLElement;
+    expect(within(delve).getByRole('img', { name: 'Difficulty: Moderate, 1 of 4' })).toBeTruthy();
+    expect(within(fold).getByRole('img', { name: 'Difficulty: Brutal, 4 of 4' })).toBeTruthy();
+    expect(delve.textContent).toContain('Danger 1 at the top, 9 to 12 at the bottom.');
+    expect(fold.textContent).toContain('the first floors are gentle, the last are far harder');
+    expect(fold.textContent).toContain('The climb home is the same 21 to 25 floors');
+    // The label is a tab stop: keyboard focus opens the tooltip with the same facts.
+    const trigger = within(fold).getByText('Brutal');
+    expect(trigger.getAttribute('tabindex')).toBe('0');
+    act(() => trigger.focus());
+    expect((await screen.findByRole('tooltip')).textContent).toContain('does not predict how a run will go');
+    // The radio's accessible name carries the label and the summary.
+    expect(screen.getByRole('radio', { name: /The Underfold.*Brutal, 4 of 4.*Danger 1 at the top, 21 to 25 at the bottom/ })).toBeTruthy();
+  });
+
+  it('shows an upgrade-locked dungeon with its label, a padlock and the locked note', () => {
+    render(<PrepareScreen />);
+    const radio = screen.getByRole('radio', { name: /Test Pit/ }) as HTMLInputElement;
+    expect(radio.disabled).toBe(true);
+    const row = radio.closest('label') as HTMLElement;
+    expect(row.textContent).toContain('\u{1F512}');
+    expect(row.textContent).toContain('locked: unlocked by an upgrade');
+    expect(within(row).getByRole('img', { name: 'Difficulty: Moderate, 1 of 4' })).toBeTruthy();
+    expect(row.textContent).toContain(dungeonDifficulty(TEST_PIT).summary);
+  });
+
+  it('teases a deeper descent only while one is locked behind a victory, with no name or numbers', () => {
+    const view = render(<PrepareScreen />);
+    const teaser = 'A deeper descent opens after your first victory.';
+    expect(panelText()).toContain(teaser);
+    expect(panelText()).not.toMatch(/Underfold|21|25/);
+    useProfileStore.setState((s) => ({ profile: { ...s.profile, ...opened } }));
+    view.rerender(<PrepareScreen />);
+    expect(panelText()).not.toContain(teaser);
+  });
+
+  it('prints the same text whatever the Codex has discovered', () => {
+    useProfileStore.setState((s) => ({ profile: { ...s.profile, ...opened } }));
+    const view = render(<PrepareScreen />);
+    const none = panelText();
+    const entries = Object.fromEntries(STRATA.all().map((d) => [d.id, ['seen' as const]]));
+    useProfileStore.setState((s) => ({ profile: { ...s.profile, codex: { ...s.profile.codex, entries } } }));
+    view.rerender(<PrepareScreen />);
+    expect(panelText()).toBe(none);
+    for (const stratum of STRATA.all()) expect(none).not.toContain(stratum.name);
   });
 });

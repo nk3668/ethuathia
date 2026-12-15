@@ -2,14 +2,14 @@
 id: ETH-295
 title: Show expected dungeon difficulty in Prepare
 type: feature
-status: in-progress
+status: done
 priority: P2
 milestone: M5.5
 epic: ui-shell
 size: S
 depends_on: [ETH-230]
 created: 2026-12-14
-updated: 2026-12-14
+updated: 2026-12-15
 ---
 
 ## Summary
@@ -19,14 +19,16 @@ Show expected dungeon difficulty in Prepare.
 Help a player compare the two descents before choosing a dungeon.
 
 ## Acceptance criteria
-- [ ] Extend the ETH-230 picker with a relative difficulty label and a short explanation using public depth ranges, Danger and the length of the return trip.
-- [ ] Distinguish the Underfold's similar opening from its much harder deep floors. Keep rolled depths, unseen encounters and undiscovered strata hidden.
-- [ ] Verify readable, accessible text for both dungeons and locked states. Avoid suggesting a personal win probability. Recheck the labels against ETH-166.
+- [x] Extend the ETH-230 picker with a relative difficulty label and a short explanation using public depth ranges, Danger and the length of the return trip.
+- [x] Distinguish the Underfold's similar opening from its much harder deep floors. Keep rolled depths, unseen encounters and undiscovered strata hidden.
+- [x] Verify readable, accessible text for both dungeons and locked states. Avoid suggesting a personal win probability. Recheck the labels against ETH-166.
 
 ## Notes
 Coordinate with the M5.5 capstone (ETH-166). Details remain open for spec review.
 
 ## Spec
+
+**Status:** approved by Nate 2026-12-14 (Q1 A, Q2 B, Q3 A, Q4 A).
 
 Size stays S: one pure helper in `src/meta/prepare/`, one component change, tests and a few doc lines. No sim, content-schema or save change.
 
@@ -64,7 +66,7 @@ Size stays S: one pure helper in `src/meta/prepare/`, one component change, test
 ### Affected files
 - New `src/meta/prepare/difficulty.ts`, exported from `src/meta/index.ts`.
 - `src/ui/prepare/components/DungeonPanel.tsx` (label, pips, summary, tooltip) and `src/ui/prepare/panels.module.css` (a small pip style, only if `.note` is not enough).
-- Optional, only if it is a few-line change: reuse the summary as a "Difficulty" field in `src/ui/codex/renderers/dungeon.tsx`.
+- In scope (Nate, 2026-12-15): a "Difficulty" field on the Codex dungeon page in `src/ui/codex/renderers/dungeon.tsx`, with a test in `test/ui/codex.test.tsx`.
 - `docs/VISUAL-DESIGN.md` section 6.1 (one sentence on the Dungeon panel) and `docs/DIFFICULTY_PHILOSOPHY.md` section 3.2 (one line: `DIFFICULTY_BANDS` is what ETH-166 rechecks).
 - Tests: new `test/meta/difficulty.test.ts`; extend `test/ui/prepare.test.tsx` (its Underfold test keeps its `21–25 floors` and `Danger 1, +1 per floor` checks).
 
@@ -90,34 +92,10 @@ High, as Nate set it: it prints difficulty text on a screen with strict hidden-s
 
 ## Questions
 
-**Question 1: label wording and scale.**
-- Option A (recommended): four absolute tiers by bottom Danger (Moderate, Hard, Severe, Brutal), pips and a summary line. Draft wording:
-  - The Old Delve: "Moderate (1 of 4). Danger 1 at the top, 9 to 12 at the bottom. The climb home is the same 9 to 12 floors, and the way up is harder than the way down."
-  - The Underfold: "Brutal (4 of 4). Danger 1 at the top, 21 to 25 at the bottom: the first floors are gentle, the last are far harder. The climb home is the same 21 to 25 floors, and the way up is harder than the way down."
-- Option B: a relative scale against the easiest open dungeon ("Baseline", "About twice as deep", "Far deeper"). Reads well with two entries, but breaks as dungeons are added and implies a ranking against the player's own progress.
-- Option C: no label word, only the summary numbers. Smallest, with nothing to tune, but the item asks for a relative label and the "similar opening, much harder end" point needs words.
-- Recommendation A: it stays valid as dungeons are added, comes from one table ETH-166 can tune, and the opening-versus-bottom sentence gives the point of the item without naming another dungeon.
-
-**Question 2: a teaser for the Underfold before it opens.**
-- Option A: nothing, as today (no spoiler).
-- Option B (recommended): one faint line under the Dungeon list, no name and no numbers: "A deeper descent opens after your first victory."
-- Option C: a greyed full row (name, label, ranges) with a padlock.
-- Recommendation B: gives a goal and explains why the list has one entry, without printing the second dungeon's facts. The unlock condition is already shown on the run summary.
-
-**Question 3: label from the nominal curve or the effective one.**
-The Underfold's deep strata carry a placeholder `dangerCap` of 12 until the theme items replace it, so monsters below floor 12 are weaker than the nominal Danger.
-- Option A (recommended): nominal curve (`danger` and `depth`) only. Matches the design page, keeps the preview data-only, and ETH-166 gets one line: recheck `DIFFICULTY_BANDS` against measured win rates and depth.
-- Option B: account for the cap. Honest today, but puts a strata tuning knob in the UI and goes stale when the cap is removed.
-- Option C: hide the Underfold's label until the caps are gone. Weakest for the player.
-
-**Question 4: where the tier cut points live.**
-- Option A (recommended): one exported `DIFFICULTY_BANDS` table in `src/meta/prepare/difficulty.ts` (bottom Danger up to 12, 20, 30, above), tuned in ETH-166.
-- Option B: an optional authored `difficulty` field on `DungeonDef` (schema change, and it drifts silently when ETH-166 retunes).
-- Option C: the table in `src/content/` with a validated schema (more ceremony, same effect, useful only if the table should be content-editable).
-- Recommendation A: smallest change, fully derived, one place for ETH-166 to look.
+**Answered by Nate, 2026-12-14, all recommendations:** Q1 A (four tiers Moderate / Hard / Severe / Brutal, pips, summary lines as drafted); Q2 B (one faint teaser line under the Dungeon list while some dungeon is milestone-locked, hidden once all are open); Q3 A (nominal curve, `dangerCap` ignored); Q4 A (exported `DIFFICULTY_BANDS` in `src/meta/prepare/difficulty.ts`: bottom Danger up to 12, 20, 30, above; changed 2026-12-15 to 12, 16, 20, above, so the Underfold reads Brutal 4 of 4 as drafted).
 
 ### Thematic ideas (pitches, not scope)
-- Show the same label and summary on the Codex dungeon page, and "You reached Danger N of 9 to 12" in the run summary (public after the fact).
+- (Codex dungeon page: now in scope, see Affected files.) "You reached Danger N of 9 to 12" in the run summary (public after the fact).
 - A small "Danger ruler" under the row: a line from 1 to the bottom range with the opening marked, so the shape of the climb is visible (needs a text alternative).
 - A short in-world line per tier, like a guild warning-board note ("Pack more than you think you need"), as Codex copy only.
 - A "Return trip" chip near the Contracts panel so the cost of a deep run is visible when picking contracts.
@@ -130,3 +108,7 @@ The Underfold's deep strata carry a placeholder `dangerCap` of 12 until the them
 - 2026-12-14: Added during Nate's M5.5 scope review.
 - 2026-12-14: Dependencies reviewed in the M5.5 split; unchanged. ETH-166 now depends on this item.
 - 2026-12-14: Started in M5.5 Wave 2 on `m55-wave-2`, lane B fill-in after ETH-250. Branch `eth-295-difficulty-preview`, worktree `.claude/worktrees/eth-295`. Size S confirmed. Spec drafted with 4 open questions; waiting for Nate. Peer-review priority High.
+- 2026-12-14: Spec approved by Nate (Q1 A, Q2 B, Q3 A, Q4 A). Building. Thematic pitches stay out of scope.
+- 2026-12-14: Built. Note: with the approved cut points (12, 20, 30) the Underfold (bottom Danger 21 to 25) lands in Severe, 3 of 4, not Brutal as the Question 1 draft said; the table is one edit if Nate wants Brutal. Also added a Difficulty field to the Codex dungeon page.
+- 2026-12-15: Nate's decisions: `DIFFICULTY_BANDS` changed to [12, 16, 20] so the Underfold (bottom Danger 21 to 25) reads Brutal, 4 of 4, as drafted; the Old Delve stays Moderate, 1 of 4. ETH-166 retunes the table later (line added there). The Codex dungeon page's Difficulty row stays and is now in scope, with a test.
+- 2026-12-15: Done. Finished from the earlier uncommitted build: bands retuned, Codex row test added. No file under `src/sim` or `src/content` changed (no T0 needed). `npm run check` green.

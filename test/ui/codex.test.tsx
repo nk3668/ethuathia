@@ -250,6 +250,8 @@ describe('CodexPanel', () => {
     await user.click(within(section('Dungeons')).getByRole('button', { name: /The Old Delve/ }));
     expect(within(detailPane()).getByText('Depth').nextSibling?.textContent).toBe('9–12 floors');
     expect(within(detailPane()).getByText('Danger').nextSibling?.textContent).toBe('1 (+1/floor)');
+    // The Difficulty row (ETH-295) is drawn from the definition alone.
+    expect(within(detailPane()).getByText('Difficulty').nextSibling?.textContent).toBe('Moderate (1 of 4)');
   });
 
   it('fills in live from the running sim before the run ends, including kill and death counts', async () => {
