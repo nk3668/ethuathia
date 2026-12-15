@@ -56,8 +56,8 @@ Waves 3 onward were replanned on 2026-12-15 so that each wave's two items build 
 **Starting a wave before the previous one finishes:**
 - The critical chain is ETH-140 → ETH-251 → ETH-252 → ETH-253 → ETH-248 and ETH-294 → ETH-166, so Waves 3 to 7 can't overlap on it.
 - If a wave starts before the previous wave merges to main, cut its `m55-wave-N` from the previous wave branch, not from main, and merge the wave PRs to main in order.
-- No item in a wave depends on another item in the same wave, and a lane never takes a second item mid-wave.
-- If ETH-140 splits at spec time, both parts must be buildable in parallel inside Wave 3, or ETH-251 slips a wave.
+- No item in a wave depends on another item in the same wave, and a lane never takes a second item mid-wave: no mini-waves inside a wave (Nate, 2026-12-15).
+- Two items per wave is the plan, not a cap. If an item splits at spec time, its parts stay in the same wave side by side, so a wave may hold three or more items (Nate, 2026-12-15). A part that needs another part goes to the next wave instead; for ETH-140 that also moves ETH-251 back a wave.
 - ETH-315 (Wave 4) runs beside ETH-251, so its spec must not pull the Grove's monsters forward: shared deep wanderers, or ETH-252/253 monsters only.
 - ETH-138, 139, 210 and 319 have no chain role. Any of them may move into an earlier wave only by replacing that wave's off-chain item, never as a third item.
 - Watch the shared hot spots when lanes or waves overlap: `STATE_VERSION` bumps (rebase and keep both migrations), the bestiary count bounds in `bestiary.test.ts`, the Underfold `DungeonDef` strata list (every stratum item edits it) and INDEX.md rows. In Wave 5, ETH-252 and ETH-137 both add flooded strata and swimmers to the Underfold `DungeonDef` and the bestiary bounds: merge one, rebase the other.
