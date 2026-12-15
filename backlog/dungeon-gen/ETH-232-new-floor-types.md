@@ -2,7 +2,7 @@
 id: ETH-232
 title: Caves floor type - cellular-automata caves in two sizes
 type: feature
-status: in-progress
+status: pending-review
 priority: P2
 milestone: M5.5
 epic: dungeon-gen
@@ -44,3 +44,4 @@ Winding Hollows (72x36) has winding passages between hollows. Stonewild Caverns 
 - 2026-12-14: Implemented the approved parameters with exact eight-way stair distance and four layout attempts before fallback. Saved references contain safe rectangles. Return waves recover pocket tiles from the terrain. No migration.
 - 2026-12-14: Old Delve T0 against `38ceab7` matched 20/20 hashes. In temporary two-floor dungeons with the fresh headless party, Recover the relic, normal monsters and Old Delve encounters, seeds 1–20 per size all returned victorious. No stuck events, floor overstays or run caps. Latest first descent was turn 423 for Winding Hollows and 773 for Stonewild Caverns, using ETH-230’s 1,300 and 2,400 caps. Mean walkable area on the first floor was 1,292 and 3,336 tiles.
 - 2026-12-14: Edge dev check with a revealed 100×50 snapshot at 1440×960 and 900×800. Whole floor fit at 7×12 and 6×10 pixels per tile. Follow kept the adventurer visible. No horizontal overflow or console errors. Extended 200-seed checks remain on hold.
+- 2026-12-14: [PR #257](https://github.com/nk3668/ethuathia/pull/257) targets `m55-wave-1`. `npm run check` passed all 3,308 tests in 271 files after preserving hall registration order and updating the generation-step test. Self-reviewed the published diff at `652cdff` against `38ceab7`, including placement, return waves and save boundaries. No actionable findings, remote comments, threads or CI checks. Awaiting independent review. ETH-254 follows. Wave 2 (ETH-249, ETH-313, ETH-250 and ETH-295) stays unclaimed.
