@@ -14,14 +14,15 @@ import { MONSTERS } from '../../content';
 import { Rng } from '../../core';
 import type { Pos } from '../../core';
 import { floorThreatBudget, partySizeBudgetMul, populateRoomSquad } from '../combat/encounters';
-import { inRoom, pickBlueprint, recordPlacement, tileKey } from '../combat/encounterShared';
+import { pickBlueprint, recordPlacement, tileKey } from '../combat/encounterShared';
 import type { OccupancyTracker } from '../combat/encounterShared';
 import { monstersForDanger } from '../combat/monsters';
 import { featureAt } from '../entities';
 import type { Emit } from '../events';
 import { readParams } from '../gen/params';
-import { defineGenStep, rectTiles } from '../gen/types';
-import type { FloorDraft, Rect } from '../gen/types';
+import { inRoom, roomInterior, roomTiles } from '../gen/roomGeometry';
+import { defineGenStep } from '../gen/types';
+import type { DraftRoom, FloorDraft } from '../gen/types';
 import { DEFS, Terrain } from '../state';
 import type { EntityId, FloorId, RunState } from '../state';
 import { cacheArtifactFor, makeArtifact } from './artifact';
@@ -39,7 +40,7 @@ function lastGroupId(draft: FloorDraft): number {
 }
 
 /** Whether `room` may hold a cache: it has a free floor tile and no stairs, and isn't where the party arrives. */
-function cacheRooms(draft: FloorDraft): Rect[] {
+function cacheRooms(draft: FloorDraft): DraftRoom[] {
   const arrival = draft.features.find((f) => f.feature.kind === 'stairs' && f.feature.dir === 'up')?.pos ?? draft.starts[0];
   const stairs = draft.features.filter((f) => f.feature.kind === 'stairs').map((f) => f.pos);
   return draft.rooms.filter((room) => {
@@ -50,17 +51,17 @@ function cacheRooms(draft: FloorDraft): Rect[] {
 }
 
 /** Floor tiles of `room` with no feature, start or item on them. */
-function freeTiles(draft: FloorDraft, room: Rect): Pos[] {
+function freeTiles(draft: FloorDraft, room: DraftRoom): Pos[] {
   const taken = new Set<number>();
   const { terrain } = draft;
   for (const f of draft.features) taken.add(tileKey(f.pos, terrain.width));
   for (const s of draft.starts) taken.add(tileKey(s, terrain.width));
   for (const it of draft.items) taken.add(tileKey(it.pos, terrain.width));
-  return rectTiles(room).filter((t) => terrain.get(t.x, t.y) === Terrain.Floor && !taken.has(tileKey(t, terrain.width)));
+  return roomTiles(room).filter((t) => terrain.get(t.x, t.y) === Terrain.Floor && !taken.has(tileKey(t, terrain.width)));
 }
 
 /** The guard squad for `room`: the encounter builder at the cache's budget, avoiding the tiles already taken. Returns how many it placed. */
-function placeGuards(draft: FloorDraft, room: Rect, markerAt: Pos, budgetMul: number, rng: Rng): number {
+function placeGuards(draft: FloorDraft, room: DraftRoom, markerAt: Pos, budgetMul: number, rng: Rng): number {
   const danger = Math.max(1, draft.danger);
   const ecology = draft.dungeon?.ecology;
   const pool = monstersForDanger(danger, ecology);
@@ -110,7 +111,7 @@ export const GEN_CACHES = defineGenStep({
     const pos = rng.pick(freeTiles(draft, room));
     // Guards first: a cache nobody can guard is not placed.
     if (placeGuards(draft, room, pos, p.guardBudgetMul, rng) === 0) return;
-    draft.features.push({ def: DEFS.cache, pos, feature: { kind: 'cache', open: false, room: { x: room.x, y: room.y, w: room.w, h: room.h } } });
+    draft.features.push({ def: DEFS.cache, pos, feature: { kind: 'cache', open: false, room: roomInterior(room, pos) } });
     draft.items.push({ pos, item: makeArtifact(artifact) });
   },
 });

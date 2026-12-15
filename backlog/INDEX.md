@@ -1,8 +1,8 @@
 # Backlog Index
 
-**Next ID: ETH-315** (ETH-311 and ETH-312 are reserved for Gemini's two bonus-section types, being added on 2026-12-14.)
+**Next ID: ETH-317** (ETH-311 and ETH-312 are reserved for Gemini's two bonus-section types, being added on 2026-12-14.)
 
-**Current milestone: M5.5 (The Underfold), planned 2026-12-14; Wave 1 not started.** M5.4.1 is finished and merged into `main` (its branches were deleted on 2026-12-14). **Codex builds M5.5 and Gemini reviews** (Nate, 2026-12-14), following [the wave workflow](WORKFLOW.md); Claude orchestrates, writes the specs with Codex and handles Nate's approvals. M5 (Foes and loot) is done except its capstone, ETH-166, at the end of M5.5. M5 gave monsters the ability engine, split dungeons into strata (themed bands of 3-4 floors, each ending in a themed mini-boss), and added monster families, uniques, elites, affixes and artifacts, food buffs and sleeping monsters.
+**Current milestone: M5.5 (The Underfold), planned 2026-12-14; Wave 1 done (#256, #257, #258), Wave 2 next.** M5.4.1 is finished and merged into `main` (its branches were deleted on 2026-12-14). **Each M5.5 wave has one Claude lane and one Codex lane** (coordinated by GPT-6.3 Astra). The lanes review each other's PRs (Gemini joins when free), following [the wave workflow](WORKFLOW.md). The split may change because Codex usage is limited (Nate, 2026-12-14). M5 (Foes and loot) is done except its capstone, ETH-166, at the end of M5.5. M5 gave monsters the ability engine, split dungeons into strata (themed bands of 3-4 floors, each ending in a themed mini-boss), and added monster families, uniques, elites, affixes and artifacts, food buffs and sleeping monsters.
 
 **Gemini** is at its weekly limit, so the plan uses Claude's lanes only. Small items marked (G) suit Gemini if it frees up.
 
@@ -34,18 +34,46 @@ M5's items are all done. Its balance capstone, ETH-166, moved to the very end of
 6. ETH-265 queued gives after a participant dies (done in #251) and ETH-277 sleeper flask wakes & excluding sleepers from awake monster supports (done in #252).
 7. ETH-274 Rally on bosses standoff tracking, multi-boss splits & rule priority (done in #254) and ETH-270 live & end-of-run damage and healing breakdowns (done in #253).
 
-**M5.5 waves (Nate, 2026-12-10; revised 2026-12-14)**, two lanes each, each wave on the branch `m55-wave-N` (Wave 1's branch was recreated fresh from `main` on 2026-12-14) and merged to `main` in one PR. The dungeon is **The Underfold** (7 strata, 21 to 25 floors). Codex builds and Gemini reviews.
-1. ETH-230 the Underfold skeleton, and ETH-232 caves. Fill-in: ETH-254 boss and elite marks and the Greek glyph pool.
-2. ETH-249 deep water and the swimmer tag, then ETH-313 flooded halls generation (same lane), and ETH-250 fortress and wide halls. Fill-in: ETH-295 difficulty preview.
-3. ETH-138 The Mycelial Warren, and ETH-314 the Floodborn then ETH-137 The Drowned Cisterns (same lane: the Cisterns use the Floodborn).
-4. ETH-139 The Ash Kilns, and ETH-140 The Salt Catacombs (size L: split during its spec if needed).
-5. ETH-251 The Petrified Grove (needs ETH-140), and ETH-252 The Black Fathoms (needs ETH-251: it starts once the Grove merges into the wave branch, or swap the lanes).
-6. ETH-253 The Hollow Court (needs ETH-252), and ETH-210 Guild Hall Tier III (needs only ETH-230, so it may move into any free lane earlier).
-7. ETH-248 long-run close-out (needs ETH-253), and ETH-294 dungeon-exclusive unique gear.
-8. ETH-166 the M5.* capstone, balancing the Old Delve and the Underfold together.
-Sizing (Nate, 2026-12-14): ETH-249 split into ETH-249 (terrain) and ETH-313 (generation), and gained ETH-314 (three native water monsters); ETH-252 confirmed M (`status.feared` already exists); ETH-251 and ETH-253 stay as they are (`idea` until their specs confirm M); ETH-140 splits during its spec if needed. ETH-255 (more layout families) is later.
+**M5.5 waves (Nate, 2026-12-10; lanes 2026-12-14)**, each wave on the branch `m55-wave-N` (Wave 1's branch was recreated fresh from `main` on 2026-12-14) and merged to `main` in one PR. The dungeon is **The Underfold** (7 strata, 21 to 25 floors). Codex items carry `assignee: codex`.
 
-**M5.5 additions and the M5.5/M5.6 split (Nate and Claude, 2026-12-14).** The waves above stand. M5.5 keeps two of the new items:
+Wave 1 Codex-lane items handed to Claude 2026-12-14 (Codex at its limit). Wave 1 is done: ETH-230 (#256), ETH-232 (#257) and ETH-254 (#258).
+
+| Wave | Claude lane | Codex lane (Astra) | Needs from earlier waves |
+|---|---|---|---|
+| 1 | ETH-230 the Underfold skeleton | ETH-232 caves, then fill-in ETH-254 boss and elite marks and the Greek glyph pool | nothing |
+| 2 | ETH-249 deep water and the swimmer tag, then ETH-313 flooded halls generation | ETH-250 fortress and wide halls, then fill-in ETH-295 difficulty preview | ETH-295: ETH-230 (W1). ETH-249, 313 and 250 need nothing from Wave 1 |
+| 3 | ETH-314 the Floodborn, then ETH-137 The Drowned Cisterns | ETH-138 The Mycelial Warren | ETH-138: ETH-230, 232, 254 (W1). ETH-314: ETH-230 (W1), ETH-249 (W2). ETH-137: ETH-254 (W1), ETH-313 (W2), ETH-314 |
+| 4 | ETH-140 The Salt Catacombs (size L: split during its spec if needed) | ETH-139 The Ash Kilns | both: ETH-230, 254 (W1), ETH-250 (W2) |
+| 5 | ETH-251 The Petrified Grove | ETH-210 Guild Hall Tier III, then ETH-252 The Black Fathoms once ETH-251 merges into the wave branch | ETH-251: ETH-232 (W1), ETH-140 (W4). ETH-210: only ETH-230 (W1), so it may move into any free Codex slot from Wave 2. ETH-252: ETH-313 (W2), ETH-314 (W3), ETH-251 |
+| 6 | ETH-253 The Hollow Court | free (nothing else is unblocked); takes ETH-210 or ETH-295 if they slipped | ETH-253: ETH-250 (W2), ETH-252 (W5) |
+| 7 | ETH-248 long-run close-out | ETH-294 dungeon-exclusive unique gear | both: ETH-253 (W6) |
+| 8 | ETH-166 the M5.* capstone, balancing the Old Delve and the Underfold together | reviews | every M5.5 item |
+
+**Starting a wave before the previous one finishes:**
+- The critical chain is ETH-230 → ETH-140 → ETH-251 → ETH-252 → ETH-253 → ETH-248 and ETH-294 → ETH-166, so Waves 4 to 7 can't overlap on it.
+- Wave 2's ETH-249, ETH-313 and ETH-250 can start before Wave 1 finishes; ETH-295 waits for ETH-230.
+- If a wave starts before the previous wave merges to main, cut its `m55-wave-N` from the previous wave branch, not from main, and merge the wave PRs to main in order.
+- Watch the shared hot spots when lanes or waves overlap: `STATE_VERSION` bumps (rebase and keep both migrations), the bestiary count bounds in `bestiary.test.ts`, the Underfold `DungeonDef` strata list (every stratum item edits it) and INDEX.md rows.
+
+**Peer-review priority** (see [WORKFLOW.md](WORKFLOW.md#peer-review-priority); set 2026-12-14, recheck each against its diff when the PR opens):
+- Wave 1: ETH-230 High (new engine hooks, turn caps; Nate waived peer review, merged #256), ETH-232 High (shared generation and encounter room types; Claude reviewed Codex's #257), ETH-254 Medium (the map reads a new snapshot field, elite and boss rank; check it leaks nothing hidden).
+- Wave 2: ETH-249 High (movement cost, pathing, fleeing), ETH-313 High (generation with a new terrain, connectivity), ETH-250 Low (floor-type data on existing steps), ETH-295 High (a difficulty preview risks leaking the hidden depth).
+- Wave 3: ETH-314 High (swimmer movement for monsters), ETH-137 Medium, ETH-138 Medium (strata on the established pattern).
+- Wave 4: ETH-140 High (the first deep encounter profile, a new status, size L), ETH-139 Medium.
+- Wave 5: ETH-210 High (contract `dungeon` field, Guild Hall tier quest, profile data), ETH-251 Medium (regenerates until burned), ETH-252 Medium (fear on a new family).
+- Wave 6: ETH-253 High (the relic floor and the walk out).
+- Wave 7: ETH-248 High (cap fixes change run behavior), ETH-294 High (loot tables and the loot RNG stream).
+- Wave 8: ETH-166 High (balance and economy). ETH-315 is set when it is planned.
+
+**Deferred peer reviews** (Nate waived these to keep moving, 2026-12-14; review each later and file follow-ups for what they find):
+- ETH-230 the Underfold skeleton, [#256](https://github.com/nk3668/ethuathia/pull/256) (High).
+- ETH-254 boss and elite marks and the Greek glyphs, [#258](https://github.com/nk3668/ethuathia/pull/258) (Medium), together with its browser and color-blindness checks.
+
+**Gemini's reviews this week** (Nate expects 1 or 2 in M5.5, 2026-12-14): spend the first on ETH-249 deep water (Wave 2), because every flooded floor, the Floodborn and the Fathoms build on its movement and pathing rules. Spend a second on ETH-313 flooded generation, or on the deferred #256 if ETH-313 isn't ready.
+
+Sizing (Nate, 2026-12-14): ETH-249 split into ETH-249 (terrain) and ETH-313 (generation), and gained ETH-314 (three native water monsters); ETH-252 confirmed M (`status.feared` already exists); ETH-251 and ETH-253 stay as they are (`idea` until their specs confirm M); ETH-140 splits during its spec if needed. ETH-255 (more layout families) is later. ETH-210 moved from Wave 6 to Wave 5 so the Codex lane isn't idle while ETH-251 builds (2026-12-14).
+
+**M5.5 additions and the M5.5/M5.6 split (Nate and Claude, 2026-12-14).** The waves above include them. M5.5 keeps two of the new items:
 - ETH-295 the difficulty preview (needs only ETH-230): a fill-in for any wave from Wave 2.
 - ETH-294 dungeon-exclusive unique gear (needs ETH-253): Wave 7, beside ETH-248.
 ETH-166 now depends on both. All M5.5 `depends_on` fields were reviewed on 2026-12-14; only ETH-166 changed.
@@ -318,9 +346,9 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-277](bestiary/ETH-277-sleeper-flask-wakes-and-support-targets.md) | Fix sleeper wake/noise on thrown flasks and exclude sleepers from awake monster supports | bestiary | M5.4.1 | P2 | done | M |
 | [ETH-278](combat-items/ETH-278-barbed-monster-kill-attribution.md) | Attribute Barbed monster trigger.struck kills to the monster | combat-items | M5.4.1 | P2 | done | S |
 | [ETH-282](characters/ETH-282-clear-possessed-on-death-before-revive.md) | Clear ai.possessed on adventurer death so Call Back revival does not stall the run | characters | M5.4.1 | P2 | done | S |
-| [ETH-230](dungeon-gen/ETH-230-second-dungeon.md) | The second dungeon skeleton - The Underfold on placeholder strata, unlock, picker, per-stratum encounters and area-scaled turn cap | dungeon-gen | M5.5 | P1 | ready | M |
+| [ETH-230](dungeon-gen/ETH-230-second-dungeon.md) | The second dungeon skeleton - The Underfold on placeholder strata, unlock, picker, per-stratum encounters and area-scaled turn cap | dungeon-gen | M5.5 | P1 | done | M |
 | [ETH-231](bestiary/ETH-231-deep-bestiary.md) | Deep bestiary - families, casters and mini-bosses for the second dungeon's deeper strata (Danger 11 and up) (split into per-stratum items) | bestiary | M5.5 | P1 | dropped | L |
-| [ETH-232](dungeon-gen/ETH-232-new-floor-types.md) | Caves floor type - cellular-automata caves in two sizes | dungeon-gen | M5.5 | P2 | ready | M |
+| [ETH-232](dungeon-gen/ETH-232-new-floor-types.md) | Caves floor type - cellular-automata caves in two sizes | dungeon-gen | M5.5 | P2 | done | M |
 | [ETH-210](town-meta/ETH-210-guild-hall-tier-three-deeper-dungeon.md) | Guild Hall Tier III and harder tier quests, once a deeper dungeon exists | town-meta | M5.5 | P2 | ready | M |
 | [ETH-166](tools-balance/ETH-166-foes-and-loot-balance-pass.md) | Foes, loot and second dungeon balance pass (M5.* capstone) | tools-balance | M5.5 | P2 | idea | L |
 | [ETH-233](tools-balance/ETH-233-second-dungeon-balance-pass.md) | Second dungeon balance pass (merged into ETH-166) | tools-balance | M5.5 | P2 | dropped | M |
@@ -332,11 +360,12 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-249](dungeon-gen/ETH-249-flooded-halls-floor-type.md) | Deep water terrain and the swimmer tag | dungeon-gen | M5.5 | P2 | ready | M |
 | [ETH-313](dungeon-gen/ETH-313-flooded-halls-generation.md) | Flooded halls generation - gen.flood and the two flooded floor types | dungeon-gen | M5.5 | P2 | ready | M |
 | [ETH-314](bestiary/ETH-314-floodborn-monsters.md) | The Floodborn - three native water monsters for flooded floors | bestiary | M5.5 | P2 | ready | M |
+| [ETH-315](bestiary/ETH-315-deep-underfold-monsters.md) | Monsters for the deep Underfold (Danger 15 to 25) | bestiary | M5.5 | P2 | idea | M |
 | [ETH-250](dungeon-gen/ETH-250-fortress-and-wide-halls-floor-types.md) | Fortress and wide halls floor types | dungeon-gen | M5.5 | P2 | ready | S |
 | [ETH-251](dungeon-gen/ETH-251-stratum-petrified-grove.md) | Stratum 5: The Petrified Grove (vast caves, Danger 13 to 17) | dungeon-gen | M5.5 | P2 | idea | L |
 | [ETH-252](dungeon-gen/ETH-252-stratum-black-fathoms.md) | Stratum 6: The Black Fathoms (vast flooded halls, Danger 16 to 21) | dungeon-gen | M5.5 | P2 | ready | M |
 | [ETH-253](dungeon-gen/ETH-253-stratum-hollow-court.md) | Stratum 7: The Hollow Court (vast fortress, Danger 19 to 25, the relic floor) | dungeon-gen | M5.5 | P2 | idea | L |
-| [ETH-254](ui-shell/ETH-254-boss-elite-marks-and-glyph-pool.md) | Boss and elite map marks and a bigger glyph pool (Greek subset) | ui-shell | M5.5 | P2 | ready | M |
+| [ETH-254](ui-shell/ETH-254-boss-elite-marks-and-glyph-pool.md) | Boss and elite map marks and a bigger glyph pool (Greek subset) | ui-shell | M5.5 | P2 | done | M |
 | [ETH-294](combat-items/ETH-294-depth-exclusive-loot.md) | Add dungeon-exclusive unique gear, gated by drop depth | combat-items | M5.5 | P2 | idea | M |
 | [ETH-295](ui-shell/ETH-295-dungeon-difficulty-preview.md) | Show expected dungeon difficulty in Prepare | ui-shell | M5.5 | P2 | idea | S |
 | [ETH-116](dungeon-gen/ETH-116-dungeon-encounters.md) | Dungeon encounters: placed interactive features with an interact action, choices and outcomes | dungeon-gen | M5.6 | P1 | ready | M |
@@ -428,3 +457,4 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-290](ui-shell/ETH-290-hud-metrics-exit-bonus-log-filter-and-strip-overlap.md) | Fix live HUD metrics, Exit Bonus parity, log actor filters/pill, and narrow strip overlap | ui-shell | later | P3 | idea | M |
 | [ETH-291](ui-shell/ETH-291-possessed-ui-stash-command-export-and-cleanup.md) | Fix possessed UI status/floor-use parity, export OrderStashCommand, and clean up dead code/tooltips | ui-shell | later | P3 | idea | S |
 | [ETH-309](saves-platform/ETH-309-town-progress-survives-run-save-failure.md) | Keep town progress when a run's save can't be loaded | saves-platform | later | P2 | idea | S |
+| [ETH-316](dungeon-gen/ETH-316-the-stone-remembers.md) | The Stone Remembers | dungeon-gen | later | P3 | idea | S |

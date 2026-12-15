@@ -7,6 +7,7 @@ priority: P2
 milestone: M5.5
 epic: dungeon-gen
 size: M
+assignee: codex
 depends_on: [ETH-230, ETH-313, ETH-314, ETH-251, ETH-254]
 created: 2026-12-10
 updated: 2026-12-14

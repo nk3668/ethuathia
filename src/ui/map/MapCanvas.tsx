@@ -19,7 +19,7 @@ import { MapRenderer } from './MapRenderer';
 import type { MapTargetingView, MapView } from './MapRenderer';
 import { MapOverlayController } from './overlayController';
 import { describeTile, tileSubject } from './scene';
-import { AsciiTheme } from './theme';
+import { AsciiTheme, GREEK_PROBE } from './theme';
 
 /** One focus-marker pulse, in milliseconds. */
 export const FOCUS_PULSE_MS = 1200;
@@ -387,7 +387,11 @@ export function MapCanvas() {
     let disposed = false;
     const fonts = document.fonts as FontFaceSet | undefined;
     if (fonts) {
-      void Promise.all([fonts.load(`400 16px ${fontFamily}`), fonts.load(`700 16px ${fontFamily}`)])
+      // The text argument matters: the browser loads only the faces whose unicode-range covers it, so
+      // the Greek faces need Greek text (ETH-254). Both weights, before the atlas is drawn again.
+      void Promise.all(
+        [400, 700].flatMap((w) => [fonts.load(`${w} 16px ${fontFamily}`), fonts.load(`${w} 16px ${fontFamily}`, GREEK_PROBE)]),
+      )
         .catch(() => undefined)
         .then(() => {
           if (disposed) return;

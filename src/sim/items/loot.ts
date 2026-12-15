@@ -11,7 +11,8 @@ import type { Pos, Rng } from '../../core';
 import { baseEnchantmentFor, ITEMS, specialEnchantmentsFor } from '../../content';
 import type { EnchantmentDef, ItemBlessing, ItemDef } from '../../content';
 import { readParams } from '../gen/params';
-import { defineGenStep, rectTiles } from '../gen/types';
+import { roomTiles } from '../gen/roomGeometry';
+import { defineGenStep } from '../gen/types';
 import type { FloorDraft, FloorRisk } from '../gen/types';
 import { Terrain } from '../state';
 import { AFFIX_FLOOR_CHANCE, rollFloorAffixes } from './affixes';
@@ -127,7 +128,7 @@ function freeTiles(draft: FloorDraft): Pos[] {
   for (const it of draft.items) taken.add(it.pos.y * terrain.width + it.pos.x);
   const tiles: Pos[] = [];
   if (draft.rooms.length > 0) {
-    for (const room of draft.rooms) tiles.push(...rectTiles(room));
+    for (const room of draft.rooms) tiles.push(...roomTiles(room));
   } else {
     for (let y = 0; y < terrain.height; y++) for (let x = 0; x < terrain.width; x++) tiles.push({ x, y });
   }

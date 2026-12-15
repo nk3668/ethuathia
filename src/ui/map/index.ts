@@ -18,7 +18,7 @@ export {
 } from './camera';
 export type { CameraMode, View, Viewport } from './camera';
 export { parseHex, rememberedColor, toHex } from './color';
-export { actorGlyphId, featureGlyphId, glyphStyle, PARTY_HUES, partyGlyphId } from './glyphs';
+export { actorGlyphId, BOSS_COLOR, featureGlyphId, glyphStyle, PARTY_HUES, partyGlyphId } from './glyphs';
 export type { GlyphStyle } from './glyphs';
 export { HIT_FLASH_MS, MapCanvas } from './MapCanvas';
 export { MapControls } from './MapControls';
@@ -26,5 +26,7 @@ export { lineTiles, MapRenderer } from './MapRenderer';
 export type { DrawStats, MapCanvasLike, MapPalette, MapView } from './MapRenderer';
 export { buildScene, changedTiles, describeTile, Fog, GlyphTable, Overlay, tileSubject } from './scene';
 export type { Scene, SceneOptions, TileInfo } from './scene';
-export { ASCII_ASPECT, AsciiTheme } from './theme';
+export { ASCII_ASPECT, AsciiTheme, GREEK_PROBE, markThickness, paintRank, paintWaves } from './theme';
+export { DEEP_WATER_COLOR, WAVES, WAVES_CHAR, wavesPath } from './waves';
+export { WavesIcon } from './WavesIcon';
 export type { CellState, GlyphTheme, MapContext } from './theme';

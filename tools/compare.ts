@@ -46,6 +46,8 @@ export interface ReportArgs {
   classes?: string[] | null;
   /** The contract every run takes (`--contract`). Absent for the default. */
   contract?: string | null;
+  /** The dungeon every run descends into (`--dungeon`, ETH-230). Absent for the Old Delve. */
+  dungeon?: string | null;
   /** The tactics flags (ETH-165, and `--stance`, `--formation`, `--role`, `--habit` from before). Absent when not given. */
   tactics?: TacticsMode;
   loadout?: string | null;
@@ -84,6 +86,7 @@ export function makeReport(args: ReportArgs, results: SeedResult[]): SimReport {
     ...(args.classId != null ? { classId: args.classId } : {}),
     ...(args.raceId != null ? { raceId: args.raceId } : {}),
     ...(args.recruits === true ? { recruits: true } : {}),
+    ...(args.dungeon != null ? { dungeon: args.dungeon } : {}),
     ...(args.omens !== undefined && args.omens.length > 0 ? { omens: args.omens.map((o) => ({ ...o })) } : {}),
     ...(args.eliteBonus !== undefined && args.eliteBonus > 0 ? { eliteBonus: args.eliteBonus } : {}),
     ...tacticsReportArgs(args),
@@ -380,6 +383,7 @@ export function simArgv(args: ReportArgs): string[] {
     ...(args.classId != null ? ['--class', args.classId] : []),
     ...(args.raceId != null ? ['--race', args.raceId] : []),
     ...(args.recruits === true ? ['--recruits'] : []),
+    ...(args.dungeon != null ? ['--dungeon', args.dungeon] : []),
     ...(args.omens !== undefined && args.omens.length > 0 ? ['--omens', args.omens.map((o) => `${o.id}:${o.rank}`).join(',')] : []),
     ...(args.eliteBonus !== undefined && args.eliteBonus > 0 ? ['--elite-bonus', String(args.eliteBonus)] : []),
     ...tacticsFlags(args).flatMap(([flag, value]) => [flag, value]),

@@ -3,12 +3,14 @@
  */
 import { clampRange, Grid, Rng, seedState } from '../../core';
 import type { Pos } from '../../core';
-import { configEliteBonus, MONSTERS } from '../../content';
+import { configEliteBonus, FLOOR_TYPES, MONSTERS } from '../../content';
 import type { DungeonDef, DungeonEcology, MonsterDef, MonsterRole, SquadSlot, SurgeProfile } from '../../content';
 import { isStanding, sharesTile } from '../entities';
-import { dungeonDepth, floorDanger, floorEcology, runDungeon, stairsOn } from '../floors/dungeon';
+import { dungeonDepth, floorDanger, floorDungeon, floorEcology, floorTypeOf, stairsOn } from '../floors/dungeon';
+import { builtCavePockets } from '../gen/cave';
+import { inRoom, roomInterior, roomTiles } from '../gen/roomGeometry';
 import { rectTiles } from '../gen/types';
-import type { Rect } from '../gen/types';
+import type { DraftRoom, Rect } from '../gen/types';
 import { buildGoalMap, pathAlong, UNREACHABLE } from '../goalMap';
 import type { PathGrid } from '../goalMap';
 import { Terrain } from '../state';
@@ -17,7 +19,6 @@ import type { FloorId, RunState } from '../state';
 import { buildPatrolWaypoints } from './encounterPatrols';
 import {
   chebyshev,
-  inRoom,
   pickBlueprint,
   pickClusteredTile,
   pickMonsterForSlot,
@@ -199,7 +200,7 @@ interface SurgeWavePlan {
 interface SurgeFloorContext {
   terrain: Grid;
   width: number;
-  rooms: Rect[];
+  rooms: DraftRoom[];
   occ: OccupancyTracker;
   stairsRoomIndices: Set<number>;
   paths: PathGrid;
@@ -207,7 +208,7 @@ interface SurgeFloorContext {
   corridorTiles: Pos[];
   nonStairsRoomTiles: Pos[];
   allSafeTiles: Pos[];
-  orderedRooms: Rect[];
+  orderedRooms: DraftRoom[];
   nextGroupId: number;
 }
 
@@ -279,7 +280,9 @@ function buildSurgeFloorContext(
   if (floor === undefined) throw new Error(`Unknown floor "${floorId}"`);
   const terrain = Grid.wrap(floor.terrain);
   const width = terrain.width;
-  const rooms = detectFloorRooms(terrain);
+  const floorType = floorTypeOf(state, floorId);
+  const pockets = floorType === null ? undefined : builtCavePockets(FLOOR_TYPES.get(floorType), terrain);
+  const rooms = pockets ?? detectFloorRooms(terrain);
 
   const stairs: Pos[] = [];
   const takenFeatures = new Set<number>();
@@ -369,7 +372,7 @@ function buildSurgeFloorContext(
   const eligibleRoomIndices = rooms
     .map((room, idx) => ({
       idx,
-      tiles: rectTiles(room).filter(
+      tiles: roomTiles(room).filter(
         (t) =>
           terrain.get(t.x, t.y) === Terrain.Floor &&
           !takenFeatures.has(tileKey(t, width)) &&
@@ -384,7 +387,7 @@ function buildSurgeFloorContext(
   const orderedRooms = [
     ...rng.shuffle(eligibleRoomIndices.slice(0, split)),
     ...rng.shuffle(eligibleRoomIndices.slice(split)),
-  ].map(({ idx }) => rooms[idx] as Rect);
+  ].map(({ idx }) => rooms[idx] as DraftRoom);
 
   return {
     terrain,
@@ -421,7 +424,7 @@ export function surgeFloor(
 ): number {
   const floor = state.floors[floorId];
   if (floor === undefined) throw new Error(`Unknown floor "${floorId}"`);
-  const dungeon = runDungeon(state);
+  const dungeon = floorDungeon(state, floor.depth);
   const ecology = floorEcology(state, floor.depth);
   const localDanger = floorDanger(state, floor.depth);
   const bottomDanger = floorDanger(state, dungeonDepth(state));
@@ -486,14 +489,13 @@ export function surgeFloor(
   let squadLeft = squadTarget;
   let roomCursor = 0;
   while (squadLeft > 0 && ctx.orderedRooms.length > 0 && roomCursor < ctx.orderedRooms.length * 2) {
-    const room = ctx.orderedRooms[roomCursor % ctx.orderedRooms.length] as Rect;
+    const room = ctx.orderedRooms[roomCursor % ctx.orderedRooms.length] as DraftRoom;
     roomCursor++;
-    const roomTiles = rectTiles(room);
+    const tiles = roomTiles(room);
     const groupPick = pickSurgeDangerAndPool(dangerMin, dangerMax, localDanger, bottomDanger, ecology, rng);
     if (groupPick === null) break;
 
     const groupId = nextGroupId++;
-    const homeRoom: Rect = { x: room.x, y: room.y, w: room.w, h: room.h };
     const wantCount = squadLeft <= 3 ? squadLeft : rng.int(2, Math.min(4, squadLeft));
     const bp = pickBlueprint(groupPick.danger, groupPick.pool, wantCount >= 2 ? 10 : 1, rng);
 
@@ -513,13 +515,13 @@ export function surgeFloor(
             : (pickSurgeDangerAndPool(dangerMin, dangerMax, localDanger, bottomDanger, ecology, rng) ?? groupPick);
         const def = pickMonsterForSlot(slot.roles, picked.pool, picked.danger, rng, ecology, preferTags);
         if (def === undefined) continue;
-        const pos = pickClusteredTile(ctx.terrain, ctx.occ, def, roomTiles, anchorPos, rng);
+        const pos = pickClusteredTile(ctx.terrain, ctx.occ, def, tiles, anchorPos, rng);
         if (pos === undefined) break;
         if (anchorPos === undefined) anchorPos = pos;
         if (bp.preferSameTag === true && (preferTags === undefined || preferTags.length === 0)) {
           preferTags = [...def.tags];
         }
-        placeMonster(def, pos, picked.danger, { groupId, homeRoom: { ...homeRoom } });
+        placeMonster(def, pos, picked.danger, { groupId, homeRoom: roomInterior(room, pos) });
         squadPlaced++;
         squadLeft--;
       }

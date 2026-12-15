@@ -64,3 +64,79 @@ export const FLOOR_HALLS = defineFloorType({
     { step: 'gen.caches' },
   ],
 });
+
+const CAVE_POPULATION = [
+  { step: 'gen.fountains', params: { min: 0, max: 2, minDraughts: 2, maxDraughts: 4 } },
+  { step: 'gen.loot', params: { minItems: 5, maxItems: 8 } },
+  { step: 'gen.monsters' },
+  { step: 'gen.caches' },
+] satisfies readonly FloorStepRef[];
+
+defineFloorType({
+  id: 'floor.caves',
+  name: 'Winding Hollows',
+  description: 'The rock here has grown around something long since gone. Narrow throats open into damp chambers, and every passage seems to know another way round.',
+  hint: 'Winding passages link hollows in the rock.',
+  tags: ['floor'],
+  size: { w: 72, h: 36 },
+  steps: [
+    { step: 'gen.cave', params: { wallShare: 0.46, smoothingPasses: 4, minPocketSize: 30, loopLinks: 3, targetPockets: 12 } },
+    ...CAVE_POPULATION,
+  ],
+});
+
+defineFloorType({
+  id: 'floor.caves_vast',
+  name: 'Stonewild Caverns',
+  description: 'Great pillars stand where the earth forgot to bury them. Beyond their shadows, the cavern opens wide enough to lose sight of the opposite wall.',
+  hint: 'Broad clearings lie around natural stone pillars.',
+  tags: ['floor'],
+  size: { w: 100, h: 50 },
+  steps: [
+    { step: 'gen.cave', params: { wallShare: 0.43, smoothingPasses: 5, minPocketSize: 30, loopLinks: 6, targetPockets: 20 } },
+    ...CAVE_POPULATION,
+  ],
+});
+
+/**
+ * Placeholder floor sizes for the Underfold (ETH-230): hewn halls at each size on the design page, with room
+ * and item counts scaled to the area, so the first long-run report meets realistic floor areas. Each real
+ * floor-type item swaps its stratum's `floorType` in place, and ETH-248 deletes what is left.
+ */
+export const UNDERFOLD_PLACEHOLDER_SIZES: readonly { readonly w: number; readonly h: number }[] = [
+  { w: 72, h: 36 },
+  { w: 80, h: 40 },
+  { w: 88, h: 44 },
+  { w: 96, h: 48 },
+  { w: 100, h: 50 },
+  { w: 108, h: 54 },
+  { w: 112, h: 56 },
+];
+
+/** The id of the placeholder halls of `size` (`floor.underfold_72x36`). */
+export function underfoldPlaceholderFloorId(size: { readonly w: number; readonly h: number }): string {
+  return `floor.underfold_${size.w}x${size.h}`;
+}
+
+for (const size of UNDERFOLD_PLACEHOLDER_SIZES) {
+  const ratio = (size.w * size.h) / (FLOOR_HALLS.size.w * FLOOR_HALLS.size.h);
+  const scaled = (n: number): number => Math.round(n * ratio * 0.8);
+  defineFloorType({
+    id: underfoldPlaceholderFloorId(size),
+    name: `Hewn Halls (${size.w}x${size.h})`,
+    description: 'Placeholder halls of a larger size, standing in for a deep stratum’s own floor type until it is built.',
+    hint: 'Square-cut chambers on a wider floor.',
+    tags: ['floor'],
+    size,
+    steps: [
+      { step: 'gen.rooms', params: { maxRooms: scaled(12), attempts: Math.round(200 * ratio), minWidth: 4, maxWidth: 12, minHeight: 3, maxHeight: 7 } },
+      { step: 'gen.corridors', params: { extraChance: 0.15 } },
+      { step: 'gen.doors', params: { chance: 0.7, openChance: 0.25 } },
+      { step: 'gen.stairs' },
+      { step: 'gen.fountains', params: { min: 0, max: 2, minDraughts: 2, maxDraughts: 4 } },
+      { step: 'gen.loot', params: { minItems: scaled(5), maxItems: scaled(8) } },
+      { step: 'gen.monsters' },
+      { step: 'gen.caches' },
+    ],
+  });
+}

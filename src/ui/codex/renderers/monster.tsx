@@ -87,7 +87,7 @@ export default defineCodexRenderer({
                   {
                     label: 'Boss',
                     value: 'Yes',
-                    hint: 'The major fight of its stratum. A party using the Rally on bosses formation holds back, gathers and takes it on together; the pre-fight meal is eaten for it too.',
+                    hint: 'The major fight of its stratum. On the map it is a bold crimson letter inside four corner brackets, and a sleeping one still shows them. A party using the Rally on bosses formation holds back, gathers and takes it on together; the pre-fight meal is eaten for it too.',
                     key: true,
                     minKills: tiers.basics,
                   },
@@ -109,7 +109,7 @@ export default defineCodexRenderer({
       {
         label: 'Sleeps',
         value: def.handPlaced === true || def.restless === true ? 'Never' : 'Sometimes',
-        hint: 'Some groups of its kind are found asleep. A sleeper wakes when someone passes too close (less likely with Finesse and Light-footed), when a fight breaks out nearby, or when it is hurt. A blow on a sleeper always hits for double damage.',
+        hint: 'Some groups of its kind are found asleep, and a sleeper is drawn as a z on the map. A sleeper wakes when someone passes too close (less likely with Finesse and Light-footed), when a fight breaks out nearby, or when it is hurt. A blow on a sleeper always hits for double damage.',
         minKills: tiers.basics,
       },
       { label: 'Behavior', value: behaviorText(def), hint: 'The rules it follows each turn.', minKills: tiers.stats },

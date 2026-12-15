@@ -85,10 +85,12 @@ Defined once as CSS custom properties in `src/ui/tokens.css`. Components never u
 No fonts load from the network; both families ship in the app bundle. They come from the
 `@fontsource/inter` and `@fontsource/jetbrains-mono` npm packages. `src/ui/fonts.css` has its
 own `@font-face` rules that point at the packages' `.woff2` files for the **Latin** and **Latin
-Extended** subsets only (Latin Extended covers accented names), and Vite copies just those 10
-files into the build (about 240 kB). No `.woff` fallbacks ship, since the webview reads
-`.woff2`. Characters outside those subsets (Greek, Cyrillic, symbols such as `⚔`) fall back
-to the next font in the stack. Add a subset there if content starts using another script.
+Extended** subsets (Latin Extended covers accented names) and, for JetBrains Mono at 400 and
+700, the **Greek** subset (ETH-254, §4.6). Vite copies just those 12 files into the build. No
+`.woff` fallbacks ship, since the webview reads `.woff2`. Characters outside those subsets
+(Cyrillic, symbols such as `⚔` or `≈`) fall back to the next font in the stack, so map glyphs
+must come from the bundled subsets (§4.6). Add a subset there if content starts using another
+script.
 Both families are under the SIL Open Font License 1.1, and the build writes the two license
 texts to `dist/licenses/`.
 
@@ -386,6 +388,42 @@ ratio so glyphs stay sharp.
   selects the adventurer under it and Escape clears it.
 - **Controls:** "Follow" and "Whole floor" toggle buttons (`aria-pressed`) at the bottom-right;
   the choice is remembered on the machine.
+
+### 4.6 Rank marks, the glyph pool and deep water (ETH-254)
+
+Approved by Nate, 2026-12-14 (M5.5 design page, Decision 5).
+
+- **Boss:** the letter is bold and `#ff626e` (a reserved crimson no monster family uses), and
+  four corner brackets are drawn inside the cell in the same color. The brackets are the
+  non-color cue, so a boss is told apart without hue. A boss may share its family's letter.
+- **Elite:** the letter keeps its own color (a templated elite keeps its tint) and gets a short
+  underline, about 60% of the cell width, along the bottom edge in that color.
+- **Precedence:** a boss never also shows the underline. An elite is a non-boss with an elite
+  tier of 1 or more; the Omen-only templates do not count (the sim's `isElite`).
+- **Sleepers** keep their marks and are drawn as `z`: a sleeping boss is a crimson bold `z` in
+  brackets, a sleeping elite an underlined `z`.
+- **Scope:** marks are drawn only for actors in view (the snapshot lists no others, so there is
+  no mark on fog or memory), inside the cell, as filled bars about 1/12 of the cell height thick
+  (at least one device pixel), so they scale with zoom and stay crisp. They sit in the glyph
+  atlas under the selection, possession, hover, focus, hit-flash and targeting overlays, which
+  draw on top as before. The snapshot's `rank` (`boss` or `elite`) is a read-only projection: it
+  changes no sim decision, targeting or save.
+- **Tooltip and Codex:** the tile tooltip lists "Boss: ..." or "Elite: ..." and "Asleep (drawn
+  as z)"; the monster, elite-trait and sleeping entries in the Codex describe the marks.
+- **Glyph pool:** the map font is JetBrains Mono Latin, Latin Extended and **Greek**, at 400 and
+  700, all bundled; no emoji, no Cyrillic yet. Both Greek weights are loaded (with Greek text, so
+  the browser fetches them) before the atlas is drawn again. Reserved Greek letters: `Σ`
+  Grave-sexton, `ξ` Needlefin school, `Ψ` Harpooner, `Ω` Trench-gulper, `Φ` Dread-psalmist, `Π`
+  Oathshield, `Δ` Oathblade, `Λ` Vow-keeper, `μ` Pollen-mites. They are for those monsters only.
+  Lowercase `z` is for sleep only: no monster, terrain, feature or item may use it. `≈` is for
+  deep water only. A test checks all of this and that each reserved letter is in both Greek
+  font files.
+- **Deep water:** `terrain.deep_water` is `≈` in `#2f6fb0`. Drawn as two strokes (round caps, about
+  1/9 of the cell height) instead of text, because `≈` is not in the bundled subsets and a system
+  fallback differs by machine. `WavesIcon` is the matching inline SVG for panels and the Codex,
+  with the same geometry (`src/ui/map/waves.ts`). ETH-249 owns the terrain's rules.
+- **Visual checks** (72, 100 and 112 columns, grayscale, common color-vision deficiencies) are
+  listed on the item's PR.
 
 ---
 

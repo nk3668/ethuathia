@@ -10,7 +10,7 @@
 import { clampRange, DIRS_8, Grid, Rng, seedState } from '../../core';
 import type { Pos, RngState } from '../../core';
 import { DUNGEON_OLD_DELVE, DUNGEONS, FLOOR_HALLS, FLOOR_TYPES } from '../../content';
-import type { DungeonDef, DungeonEcology } from '../../content';
+import type { DungeonDef, DungeonEcology, DungeonEncounterProfile } from '../../content';
 import { actorAt, addFloor, featureAt, getFloor } from '../entities';
 import { parseFloorText } from '../floorText';
 import type { FloorPlan } from '../floorText';
@@ -109,14 +109,28 @@ export function runDungeon(state: RunState): DungeonDef {
  * the dungeon's own. `undefined` when neither sets one.
  */
 export function floorEcology(state: RunState, depth: number): DungeonEcology | undefined {
-  return stratumDefAt(state, depth)?.ecology ?? runDungeon(state).ecology;
+  const stratum = stratumDefAt(state, depth);
+  const ecology = stratum?.ecology ?? runDungeon(state).ecology;
+  // A placeholder stratum's Danger cap (ETH-230) rides on the ecology, so the pool, out-of-depth and surge code all see it.
+  return stratum?.dangerCap === undefined ? ecology : { ...ecology, dangerCap: stratum.dangerCap };
 }
 
-/** The dungeon def as floor `depth` sees it: its ecology swapped for the stratum's when the stratum sets one (ETH-229). */
-function floorDungeon(state: RunState, depth: number): DungeonDef {
+/**
+ * The encounter profile on floor `depth` (ETH-230): its stratum's `encounters` merged field by field over the
+ * dungeon's. The dungeon's own object when the stratum sets none, so nothing changes for a dungeon without overrides.
+ */
+export function floorEncounters(state: RunState, depth: number): DungeonEncounterProfile | undefined {
+  const base = runDungeon(state).encounters;
+  const own = stratumDefAt(state, depth)?.encounters;
+  return own === undefined ? base : { ...base, ...own };
+}
+
+/** The dungeon def as floor `depth` sees it: its ecology and encounters swapped for the stratum's when the stratum sets them (ETH-229, ETH-230). */
+export function floorDungeon(state: RunState, depth: number): DungeonDef {
   const dungeon = runDungeon(state);
   const ecology = floorEcology(state, depth);
-  return ecology === dungeon.ecology ? dungeon : { ...dungeon, ecology: ecology as DungeonEcology };
+  const encounters = floorEncounters(state, depth);
+  return ecology === dungeon.ecology && encounters === dungeon.encounters ? dungeon : { ...dungeon, ecology: ecology as DungeonEcology, encounters: encounters as DungeonEncounterProfile };
 }
 
 /**
