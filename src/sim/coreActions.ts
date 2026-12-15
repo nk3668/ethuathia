@@ -9,7 +9,7 @@
 import { Grid } from '../core';
 import { MONSTERS, STATUSES } from '../content';
 import type { Pos } from '../core';
-import { performAction, validateAction } from './actions';
+import { actionCost, performAction, validateAction } from './actions';
 import type { ActionRecord, ActionRequest, ActorCtx } from './actions';
 import { actorAt, blockerAt, featureAt, getFloor, inFloorBounds, isSwimmer, moveEntity } from './entities';
 import { isWalkable, Terrain, WADE_COST } from './state';
@@ -160,9 +160,11 @@ export const CORE_ACTIONS: ActionRecord<CoreRequest> = {
       const to = add(from, dir);
       const other = actorAt(state, actor.floor, to);
       if (other === undefined) return;
+      const wades = entersWater(state, actor, from, to);
       moveEntity(state, other.id, actor.floor, from);
       moveEntity(state, actor.id, actor.floor, to);
       emit({ type: 'swapped', actor: actor.id, other: other.id, from: { ...from }, to: { ...to } });
+      if (wades) emit({ type: 'waded', actor: actor.id, floor: actor.floor, pos: { ...to } });
     },
   },
 
@@ -177,9 +179,7 @@ export const CORE_ACTIONS: ActionRecord<CoreRequest> = {
     // A bump is whatever it comes to (attack, door, swap or move): it costs what that costs.
     costOf: (ctx, { dir }) => {
       const target = bumpTarget(ctx, dir);
-      if (typeof target === 'string') return 100;
-      const def = CORE_ACTIONS[target.id as keyof typeof CORE_ACTIONS] as { cost: number; costOf?: (c: ActorCtx, r: never) => number } | undefined;
-      return def?.costOf === undefined ? (def?.cost ?? 100) : def.costOf(ctx, target as never);
+      return typeof target === 'string' ? 100 : actionCost(ctx.state, ctx.actor, target);
     },
     parse: (raw) => (isStep(raw.dir) ? { id: 'bump', dir: { x: raw.dir.x, y: raw.dir.y } } : BAD_DIR),
     validate: (ctx, { dir }) => {

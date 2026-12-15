@@ -7,7 +7,9 @@ import { defineMonster, MONSTERS, TERRAIN } from '../../src/content';
 import {
   buildFleeMap,
   buildGoalMap,
+  buildThreatFleeMap,
   checkInvariants,
+  chooseRule,
   CORE_ACTIONS,
   createRun,
   explored,
@@ -20,6 +22,7 @@ import {
   isWalkable,
   memoryPathGrid,
   parseFloorText,
+  pathAlong,
   placeItem,
   performAction,
   spawnMonster,
@@ -35,8 +38,12 @@ import {
   validateAction,
   waitDecide,
 } from '../../src/sim';
-import type { ActorEntity, EntityId, RunState, SimEvent } from '../../src/sim';
+import type { ActorEntity, AiActor, EntityId, RunState, SimEvent } from '../../src/sim';
+import { pathGridFor } from '../../src/sim/combat/rules';
+import { withoutClassAbilities } from '../setup/noClassAbilities';
 import { logLines } from '../../src/ui/shell/text';
+
+withoutClassAbilities();
 
 const HERO = { name: 'Mira', classId: 'class.vanguard', raceId: 'race.human' };
 const E = { x: 1, y: 0 };
@@ -101,6 +108,17 @@ function planRows(rows: string[]): string[] {
   return planToText(plan);
 }
 
+/** Turns the hero needs to walk east to x = 7, optionally under a status that never runs out. */
+function turnsFor(rows: string[], status?: string): number {
+  const { state, hero } = setup(rows);
+  if (status !== undefined) hero.stats?.statuses.push({ status, remaining: 9999, potency: 1 } as never);
+  for (let guard = 0; hero.pos.x < 7 && guard < 400; guard++) {
+    hero.actor.queued = { id: 'move', dir: E };
+    step(state, []);
+  }
+  return state.turn;
+}
+
 describe('the step cost', () => {
   const MAP = ['########', '#@.~~..#', '########'];
 
@@ -138,20 +156,28 @@ describe('the step cost', () => {
   });
 
   it('makes wading take twice as many turns in the real scheduler', () => {
-    const turnsFor = (rows: string[]): number => {
-      const { state, hero } = setup(rows);
-      for (let guard = 0; hero.pos.x < 7 && guard < 200; guard++) {
-        hero.actor.queued = { id: 'move', dir: E };
-        step(state, []);
-      }
-      return state.turn;
-    };
     const dry = turnsFor(['#########', '#@......#', '#########']);
     const wet = turnsFor(['#########', '#@~~~~~~#', '#########']);
-    // Six steps: the first dry, then five wades at double cost, so the wet walk is 11/6 of the dry one, about twice.
+    // All six steps (x = 2 to 7) enter water. The walk starts with 100 energy banked, so the first step
+    // waits for nothing and the wet walk is a little under twice the dry one (about 11 against 6).
     expect(dry).toBeGreaterThan(0);
     expect(wet).toBeGreaterThanOrEqual(dry * 1.7);
     expect(wet).toBeLessThanOrEqual(dry * 2);
+  });
+
+  it('keeps a wade at twice a dry step for a hasted and a slowed actor too', () => {
+    const dryRows = ['#########', '#@......#', '#########'];
+    const wetRows = ['#########', '#@~~~~~~#', '#########'];
+    for (const status of ['status.hasted', 'status.chilled']) {
+      const dry = turnsFor(dryRows, status);
+      const wet = turnsFor(wetRows, status);
+      expect(dry, status).toBeGreaterThan(0);
+      expect(wet, status).toBeGreaterThanOrEqual(dry * 1.7);
+      expect(wet, status).toBeLessThanOrEqual(dry * 2);
+    }
+    const plain = turnsFor(dryRows);
+    expect(turnsFor(dryRows, 'status.hasted')).toBeLessThan(plain);
+    expect(turnsFor(dryRows, 'status.chilled')).toBeGreaterThan(plain);
   });
 
   it('turns the first wade into one waded event, and none for a swimmer or a dry step', () => {
@@ -221,12 +247,59 @@ describe('goal maps', () => {
   it('never treat water as a wall for fleeing: the flee map is finite on both sides', () => {
     const { state } = setup(HALL);
     const paths = floorPathGrid(state, 'd1');
-    const toward = buildGoalMap(paths, [{ x: 1, y: 1 }]);
-    const flee = buildFleeMap(paths, toward);
+    const flee = buildThreatFleeMap(paths, [{ x: 1, y: 1 }]);
     for (const [x, y] of [[1, 1], [4, 2], [7, 3]] as const) expect(flee.get(x, y)).not.toBe(UNREACHABLE);
-    // From the dry corner the far dry tiles are the best places to flee to, so a flee path never has to wade.
     expect(flee.get(7, 1)).not.toBe(UNREACHABLE);
     expect(flee.get(7, 3)).toBeLessThan(flee.get(1, 3) as number);
+  });
+
+  it('keeps a flee path on dry ground when a dry escape is as good (no pull into the water)', () => {
+    const { state } = setup(HALL);
+    const paths = floorPathGrid(state, 'd1');
+    const flee = buildThreatFleeMap(paths, [{ x: 1, y: 1 }]);
+    const path = pathAlong(paths, flee, { x: 2, y: 1 });
+    expect(path.length).toBeGreaterThan(0);
+    for (const p of path) expect(getFloor(state, 'd1').terrain.cells[p.y * 9 + p.x], `(${p.x}, ${p.y})`).toBe(Terrain.Floor);
+    expect(path.at(-1)).toEqual({ x: 7, y: 1 });
+  });
+
+  it('measures the threat distance as plain steps: a dry grid is unchanged, a wet one ignores the wade price', () => {
+    const dry = setup(['#####', '#@..#', '#####']);
+    const dp = floorPathGrid(dry.state, 'd1');
+    expect(buildThreatFleeMap(dp, [{ x: 1, y: 1 }]).cells).toEqual(buildFleeMap(dp, buildGoalMap(dp, [{ x: 1, y: 1 }])).cells);
+    const wet = setup(['#####', '#@~.#', '#####']);
+    const wp = floorPathGrid(wet.state, 'd1');
+    expect(buildGoalMap(wp, [{ x: 1, y: 1 }]).get(3, 1)).toBe(4);
+    // Plain steps: (3, 1) is 2 away, so the seed is round(2 * -1.2), relaxed over the real cost.
+    expect(buildThreatFleeMap(wp, [{ x: 1, y: 1 }]).get(3, 1)).toBe(-2);
+  });
+});
+
+describe('fleeing', () => {
+  const still = (state: RunState, def: string, x: number, y: number): ActorEntity => {
+    const m = spawnMonster(state, def, 'd1', { x, y }) as AiActor;
+    m.ai.rules = [];
+    delete m.ai.tactics;
+    return m;
+  };
+  const wounded = (rows: string[], threat: { x: number; y: number }) => {
+    const { state, hero } = setup(rows);
+    knowAll(state);
+    still(state, 'monster.pit_badger', threat.x, threat.y);
+    hero.actor.hp = Math.max(1, Math.round(hero.actor.hp * 0.2));
+    return chooseRule({ state, actor: hero as AiActor });
+  };
+
+  it('picks the dry corridor over an equally long run through deep water', () => {
+    const choice = wounded(['##########', '#.....#..#', '######@..#', '#.~~~.#..#', '##########'], { x: 7, y: 2 });
+    expect(choice?.action).toBe('act.flee');
+    expect(choice?.request).toMatchObject({ id: 'flee', dir: { x: -1, y: -1 } });
+  });
+
+  it('still wades when there is no dry way out', () => {
+    const choice = wounded(['##########', '#.~~~~@..#', '##########'], { x: 8, y: 1 });
+    expect(choice?.action).toBe('act.flee');
+    expect(choice?.request).toMatchObject({ id: 'flee', dir: { x: -1, y: 0 } });
   });
 });
 
@@ -247,11 +320,24 @@ describe('monsters', () => {
     expect(checkInvariants(state)).toEqual([]);
   });
 
-  it('use the swimmer grid in their own pathing', () => {
-    const { state } = setup(POOL);
+  it('use the swimmer grid in their own pathing: a swimmer wades the shortcut, a walker takes the dry detour', () => {
+    const rows = ['###########', '#@~~~~~~~.#', '#.#######.#', '#.........#', '###########'];
+    const firstStep = (def: string): { x: number; y: number } => {
+      const { state, hero } = setup(rows);
+      delete (hero as { ai?: unknown }).ai;
+      const m = spawnMonster(state, def, 'd1', { x: 9, y: 1 }) as ActorEntity;
+      m.monster = { ...(m.monster as NonNullable<ActorEntity['monster']>), sighted: true };
+      for (let i = 0; i < 60 && m.pos.x === 9 && m.pos.y === 1; i++) step(state, []);
+      return { ...m.pos };
+    };
+    const { state } = setup(rows);
     const eel = spawnMonster(state, EEL.id, 'd1', { x: 9, y: 1 }) as ActorEntity;
-    expect(isSwimmer(eel)).toBe(true);
-    expect(isSwimmer(getEntity(state, state.party[0] as EntityId))).toBe(false);
+    const rat = spawnMonster(state, 'monster.gloam_rat', 'd1', { x: 9, y: 3 }) as ActorEntity;
+    const water = 1 * 11 + 5;
+    expect(pathGridFor({ state, actor: eel as AiActor }).cost[water]).toBe(STEP_COST);
+    expect(pathGridFor({ state, actor: rat as AiActor }).cost[water]).toBe(WATER_PATH_COST);
+    expect(firstStep(EEL.id)).toEqual({ x: 8, y: 1 });
+    expect(firstStep('monster.gloam_rat').y).toBeGreaterThan(1);
   });
 });
 

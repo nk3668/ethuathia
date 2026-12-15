@@ -31,7 +31,7 @@ export function GlyphMark({ glyph, className }: { glyph: Glyph | undefined | nul
   return (
     <span aria-hidden="true" className={cx(styles.glyph, glyph.bold === true && styles.bold, className)} style={{ color: glyph.color }}>
       {/* Deep water's mark is drawn, not typed: the bundled font has no wave sign (ETH-254). */}
-      {glyph.ch === WAVES_CHAR ? <WavesIcon size={14} color={glyph.color} /> : glyph.ch}
+      {glyph.ch === WAVES_CHAR ? <WavesIcon size="1em" color={glyph.color} /> : glyph.ch}
     </span>
   );
 }

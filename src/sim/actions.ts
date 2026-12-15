@@ -136,7 +136,13 @@ export function performAction(state: RunState, actor: ActorEntity, request: Acti
     return wait.cost;
   }
   const def = defOf(parsed);
-  const cost = def.costOf === undefined ? def.cost : def.costOf({ state, actor }, parsed);
+  const cost = actionCost(state, actor, parsed);
   def.execute({ state, actor, emit }, parsed);
   return cost;
+}
+
+/** The energy a parsed `request` costs `actor` right now: the def's `costOf` if it has one, else its flat `cost`. */
+export function actionCost(state: RunState, actor: ActorEntity, request: ActionRequest): number {
+  const def = defOf(request);
+  return def.costOf === undefined ? def.cost : def.costOf({ state, actor }, request);
 }

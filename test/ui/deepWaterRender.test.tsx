@@ -5,9 +5,10 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { TERRAIN } from '../../src/content';
-import { TERRAIN_IDS, Terrain } from '../../src/sim';
+import { createRun, snapshot, TERRAIN_IDS, Terrain } from '../../src/sim';
 import { DEEP_WATER_COLOR, WavesIcon, WAVES_CHAR } from '../../src/ui/map';
 import { glyphStyle } from '../../src/ui/map/glyphs';
+import { tileSubject } from '../../src/ui/map/scene';
 import { GlyphMark } from '../../src/ui/codex/Explain';
 
 describe('deep water rendering', () => {
@@ -32,5 +33,19 @@ describe('deep water rendering', () => {
     expect(html).toContain(DEEP_WATER_COLOR);
     expect(html).not.toContain('<text');
     expect(html).not.toContain('≈');
+  });
+
+  it('scales the Codex glyph with the text around it (1em, fixed drawing box)', () => {
+    const html = renderToStaticMarkup(<GlyphMark glyph={TERRAIN.get('terrain.deep_water').glyph} />);
+    expect(html).toContain('width="1em"');
+    expect(html).toContain('viewBox="0 0 16 16"');
+  });
+
+  it('explains a deep-water tile on hover, and leaves plain floor and wall to the tile line', () => {
+    const state = createRun({ party: [{ name: 'Mira', classId: 'class.vanguard', raceId: 'race.human' }], floorText: ['#####', '#@.~#', '#####'], monsters: false }, 1);
+    const snap = snapshot(state);
+    expect(tileSubject(snap, { x: 3, y: 1 })).toBe('terrain.deep_water');
+    expect(tileSubject(snap, { x: 2, y: 1 })).toBeNull();
+    expect(tileSubject(snap, { x: 0, y: 0 })).toBeNull();
   });
 });

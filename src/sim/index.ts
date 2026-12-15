@@ -170,6 +170,7 @@ export { checkFloorType, defineGenStep, generateFloor, readParams, rectTiles, RO
 export type { BoundGenStep, FloorDraft, GenStepDef, NumberParam, Rect } from './gen';
 export {
   buildFleeMap,
+  buildThreatFleeMap,
   buildGoalMap,
   canStep,
   FLEE_FACTOR,

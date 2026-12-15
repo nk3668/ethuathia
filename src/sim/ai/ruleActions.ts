@@ -9,7 +9,7 @@
  * player's own rules.
  */
 import type { Pos } from '../../core';
-import { buildFleeMap, buildGoalMap, UNREACHABLE } from '../goalMap';
+import { buildGoalMap, buildThreatFleeMap, UNREACHABLE } from '../goalMap';
 import { avoidThreats } from '../combat/threat';
 import { aiPathGrid, followMap, frontierSkirting } from './navigate';
 import { stanceOf } from './stanceParams';
@@ -94,7 +94,7 @@ export const ACT_BACK_OFF = defineRuleAction({
     if (dropped === null || dropped.backedOff === true || dropped.floor !== ctx.actor.floor) return null;
     // Whoever was in the way may still be: route around them, never through.
     const paths = aiPathGrid(ctx, 'blocked');
-    const flee = buildFleeMap(paths, buildGoalMap(paths, [dropped.pos]));
+    const flee = buildThreatFleeMap(paths, [dropped.pos]);
     return followMap(ctx, paths, flee, `backing away from where I got stuck at (${dropped.pos.x}, ${dropped.pos.y})`);
   },
   describe: () => 'back away from where I got stuck',

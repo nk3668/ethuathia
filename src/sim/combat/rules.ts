@@ -12,7 +12,7 @@ import { defineCondition, defineRuleAction, noParams } from '../ai/types';
 import type { AiActor, AiCtx, ConditionDef, DecisionCache, ParamParser, ResolveResult, Resolved, RuleActionDef } from '../ai/types';
 import { stepBlocker } from '../coreActions';
 import { blockerAt, featureAt, getEntity, getFloor, isSwimmer, mayShareTile } from '../entities';
-import { buildFleeMap, buildGoalMap, floorPathGrid, OPEN_DOOR_COST, pathAlong, UNREACHABLE } from '../goalMap';
+import { buildGoalMap, buildThreatFleeMap, floorPathGrid, OPEN_DOOR_COST, pathAlong, UNREACHABLE } from '../goalMap';
 import type { PathGrid } from '../goalMap';
 import { cachedFovSet, sightRadius } from '../perception';
 import type { ActorEntity, Entity, Faction, RunState } from '../state';
@@ -298,7 +298,7 @@ export const ACT_FLEE = defineRuleAction({
     // never leads onto one, since it is the highest ground on the flee map.
     const paths = pathGridFor(ctx);
     const dangers = enemies.length > 0 ? enemies.map((e) => e.pos) : marks.map((m) => m.pos);
-    const flee = buildFleeMap(paths, buildGoalMap(paths, dangers));
+    const flee = buildThreatFleeMap(paths, dangers);
     const escape = escapeStep(ctx, paths, flee, dangers);
     if (escape === null) return null;
     const dir = escape.dir;
