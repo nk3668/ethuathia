@@ -65,6 +65,10 @@ Wave 1 Codex-lane items handed to Claude 2026-12-14 (Codex at its limit).
 - Wave 7: ETH-248 High (cap fixes change run behavior), ETH-294 High (loot tables and the loot RNG stream).
 - Wave 8: ETH-166 High (balance and economy). ETH-315 is set when it is planned.
 
+**Deferred peer reviews** (Nate waived these to keep moving, 2026-12-14; review each later and file follow-ups for what they find):
+- ETH-230 the Underfold skeleton, [#256](https://github.com/nk3668/ethuathia/pull/256) (High).
+- ETH-254 boss and elite marks and the Greek glyphs, [#258](https://github.com/nk3668/ethuathia/pull/258) (Medium), together with its browser and color-blindness checks.
+
 Sizing (Nate, 2026-12-14): ETH-249 split into ETH-249 (terrain) and ETH-313 (generation), and gained ETH-314 (three native water monsters); ETH-252 confirmed M (`status.feared` already exists); ETH-251 and ETH-253 stay as they are (`idea` until their specs confirm M); ETH-140 splits during its spec if needed. ETH-255 (more layout families) is later. ETH-210 moved from Wave 6 to Wave 5 so the Codex lane isn't idle while ETH-251 builds (2026-12-14).
 
 **M5.5 additions and the M5.5/M5.6 split (Nate and Claude, 2026-12-14).** The waves above include them. M5.5 keeps two of the new items:
@@ -359,7 +363,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-251](dungeon-gen/ETH-251-stratum-petrified-grove.md) | Stratum 5: The Petrified Grove (vast caves, Danger 13 to 17) | dungeon-gen | M5.5 | P2 | idea | L |
 | [ETH-252](dungeon-gen/ETH-252-stratum-black-fathoms.md) | Stratum 6: The Black Fathoms (vast flooded halls, Danger 16 to 21) | dungeon-gen | M5.5 | P2 | ready | M |
 | [ETH-253](dungeon-gen/ETH-253-stratum-hollow-court.md) | Stratum 7: The Hollow Court (vast fortress, Danger 19 to 25, the relic floor) | dungeon-gen | M5.5 | P2 | idea | L |
-| [ETH-254](ui-shell/ETH-254-boss-elite-marks-and-glyph-pool.md) | Boss and elite map marks and a bigger glyph pool (Greek subset) | ui-shell | M5.5 | P2 | pending-review | M |
+| [ETH-254](ui-shell/ETH-254-boss-elite-marks-and-glyph-pool.md) | Boss and elite map marks and a bigger glyph pool (Greek subset) | ui-shell | M5.5 | P2 | done | M |
 | [ETH-294](combat-items/ETH-294-depth-exclusive-loot.md) | Add dungeon-exclusive unique gear, gated by drop depth | combat-items | M5.5 | P2 | idea | M |
 | [ETH-295](ui-shell/ETH-295-dungeon-difficulty-preview.md) | Show expected dungeon difficulty in Prepare | ui-shell | M5.5 | P2 | idea | S |
 | [ETH-116](dungeon-gen/ETH-116-dungeon-encounters.md) | Dungeon encounters: placed interactive features with an interact action, choices and outcomes | dungeon-gen | M5.6 | P1 | ready | M |

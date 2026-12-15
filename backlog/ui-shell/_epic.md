@@ -48,7 +48,7 @@ A consistent, readable dark interface: shared tokens and components, the in-run 
 - [x] [ETH-223 In-run combat feel & awareness: canvas VFX, foes & zones strip, chronicle toast, party vitals/stats, and off-screen pips](ETH-223-in-run-combat-feel-awareness.md)
 - [ ] [ETH-226 Non-blocking decision prompts at notable moments](ETH-226-non-blocking-decision-prompts.md)
 - [ ] [ETH-227 Next-unlock tracker on the HUD and run summary](ETH-227-next-unlock-tracker.md)
-- [ ] [ETH-254 Boss and elite map marks and a bigger glyph pool (Greek subset)](ETH-254-boss-elite-marks-and-glyph-pool.md)
+- [x] [ETH-254 Boss and elite map marks and a bigger glyph pool (Greek subset)](ETH-254-boss-elite-marks-and-glyph-pool.md)
 - [x] [ETH-264 Include sleeping monsters in area effects and targeting previews](ETH-264-possessed-area-preview.md)
 - [x] [ETH-270 Show damage and healing sources during runs and at run end](ETH-270-damage-breakdown.md)
 - [x] [ETH-276 Keep non-possessed Throw Order targeting open and fix cross-floor At next stairs Give](ETH-276-throw-order-targeting-and-cross-floor-give.md)

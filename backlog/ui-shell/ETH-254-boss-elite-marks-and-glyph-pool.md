@@ -2,7 +2,7 @@
 id: ETH-254
 title: Boss and elite map marks and a bigger glyph pool (Greek subset)
 type: feature
-status: pending-review
+status: done
 priority: P2
 milestone: M5.5
 epic: ui-shell
@@ -38,3 +38,4 @@ Nate (2026-12-10) suggested color-coding bosses and allowed more characters. `CL
 - 2026-12-14: Nate approved the spec. Codex started M5.5 Wave 1 ETH-254 after ETH-232 ([PR #257](https://github.com/nk3668/ethuathia/pull/257)), with Claude on ETH-230. Target `m55-wave-1` at `38ceab7`, branch `m55-eth-254`, worktree `.claude/worktrees/m55-eth-254`.
 - 2026-12-14: Codex hit its usage limit; the Claude lane took over ETH-254 on the same branch and worktree, building to Nate's approved spec. Claude self-reviews; independent review by Gemini or a fresh Claude reviewer, as Nate arranges.
 - 2026-12-14: Built (Claude lane). Snapshot `rank` (boss/elite, read-only) -> glyph id suffix `:boss`/`:elite` (before `:asleep`) -> atlas paints brackets or underline over the glyph; boss crimson #ff626e bold. Greek 400/700 added to fonts.css and loaded with Greek probe text before the atlas refresh (the default load text would not fetch them). `≈` is two canvas strokes (`waves.ts`) with `WavesIcon`; ETH-249 wires it to the terrain. Added §4.6 to VISUAL-DESIGN.md, tooltip and Codex text, test/ui/rankMarks.test.ts with a woff2 cmap reader (test/ui/fontCmap.ts) proving all reserved letters are in both weights. `npm run check` green (soak, headless, runSummary rerun alone after load timeouts); T0 `--seeds 20 --compare 38ceab7`: all 20 state hashes identical. Self-review: found nothing further; the rank mark is not drawn on remembered tiles because monsters are never remembered. Deferred: browser inspection at 72, 100 and 112 columns, grayscale and color-vision deficiency checks. Status pending-review.
+- 2026-12-14: Nate waived the peer review (Medium priority) and asked to come back to it later; it is listed under Deferred peer reviews in INDEX.md. The browser and color-blindness checks at 72, 100 and 112 columns (the [~] criterion) are deferred with it. Merged `m55-wave-1` (9de676b) into the branch with no conflicts. Merged into `m55-wave-1` via [PR #258](https://github.com/nk3668/ethuathia/pull/258). Item done.
