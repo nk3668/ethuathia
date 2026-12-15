@@ -2,7 +2,7 @@
  * Command-line argument parsing and usage help for `tools/sim.ts` (and `int` helper shared with `tools/run-soak.ts`).
  */
 import { parseArgs } from 'node:util';
-import { CLASSES, CONTRACTS, configEliteBonus, DUNGEONS, ITEMS, MAX_HABITS, maxOmenRank, OMENS, RACES } from '../../src/content';
+import { CLASSES, CONTRACTS, configEliteBonus, DUNGEONS, FLOOR_TYPES, ITEMS, MAX_HABITS, maxOmenRank, OMENS, RACES } from '../../src/content';
 import type { OmenSelection } from '../../src/content';
 import type { StartStock } from '../../src/sim';
 import { habitSlotsOf, partySize } from '../../src/meta';
@@ -50,6 +50,8 @@ export interface SimArgs {
   contract: string | null;
   /** The dungeon every run descends into (`--dungeon`, ETH-230); null is the Old Delve. */
   dungeon: string | null;
+  /** Every floor is built from this floor type (`--floor-type`, ETH-250); null leaves the dungeon's own. */
+  floorType: string | null;
   /** The party stance every adventurer starts with (`--stance`, ETH-071); null is Steady. */
   stance: string | null;
   /** The party formation every adventurer starts with (`--formation`, ETH-151); null is Stick together. */
@@ -89,7 +91,7 @@ export interface SimArgs {
 
 export const USAGE = `Usage: npm run sim -- [--seeds N] [--from S] [--cap T] [--party P]
                       [--preset fresh|progressed] [--upgrades id1,id2,...] [--rules baseline|cautious] [--opt-ins on|off]
-                      [--class ID | --race ID | --recruits] [--contract ID] [--dungeon ID] [--omens id:rank,...] [--elite-bonus X] [--supplies ITEM:QTY,...]
+                      [--class ID | --race ID | --recruits] [--contract ID] [--dungeon ID | --floor-type ID] [--omens id:rank,...] [--elite-bonus X] [--supplies ITEM:QTY,...]
                       [--classes ID,ID,...] [--tactics none|defaults] [--loadout ID] [--stance ID] [--formation ID]
                       [--role ID] [--range ID] [--focus ID] [--habit ID,ID,...] [--habit-slots N] [--talents SPEC]
                       [--party-sweep] [--tactics-sweep] [--pacing] [--jobs N] [--json FILE] [--compare REF | --baseline FILE]
@@ -114,6 +116,8 @@ above the bottom or trigger stuck detection are listed at the end.
   --contract ID           the contract every run takes, e.g. cold_anvil or contract.cold_anvil (default recover_relic)
   --dungeon ID            the dungeon every run descends into, e.g. underfold or dungeon.underfold (default the Old Delve).
                           Without --cap, a dungeon deeper than 12 floors gets ${DEFAULT_TURN_CAP} x its deepest depth / 6 turns (25000 for the Underfold)
+  --floor-type ID         build every floor of the run from one floor type, e.g. fortress or floor.fortress_vast, in an Old Delve with no strata.
+                          Compare against --floor-type halls on the same seeds. Can not be combined with --dungeon
   --omens ID:RANK,...     Omens switched on, each at a rank, e.g. deep_surge:3,omen.cursed_hoards:2 (default none). They need
                           not be unlocked in the town, so a sweep can measure one in isolation
   --elite-bonus X         add X (0 to 0.5, default 0) to the chance a monster rolls elite traits, where the dungeon already rolls
@@ -246,6 +250,14 @@ export function parseSupplies(raw: string | undefined): StartStock[] {
   });
 }
 
+/** Resolves `--floor-type`: a full id or the part after the dot (ETH-250). */
+function parseFloorType(raw: string | undefined): string | null {
+  if (raw === undefined) return null;
+  const id = raw.includes('.') ? raw : `floor.${raw}`;
+  if (FLOOR_TYPES.has(id)) return id;
+  throw new Error(`--floor-type "${raw}" is not a floor type. Available: ${FLOOR_TYPES.all().map((f) => f.id).join(', ')}`);
+}
+
 /** Resolves `--dungeon`: a full id or the part after the dot (ETH-230). */
 function parseDungeon(raw: string | undefined): string | null {
   if (raw === undefined) return null;
@@ -298,6 +310,7 @@ export function parseSimArgs(argv: readonly string[]): SimArgs {
       race: { type: 'string' },
       contract: { type: 'string' },
       dungeon: { type: 'string' },
+      'floor-type': { type: 'string' },
       stance: { type: 'string' },
       formation: { type: 'string' },
       omens: { type: 'string' },
@@ -353,6 +366,8 @@ export function parseSimArgs(argv: readonly string[]): SimArgs {
   const habitSlots = values['habit-slots'] === undefined ? null : int('--habit-slots', values['habit-slots'], 1, 1, MAX_HABITS);
   const parsedTalents = parseTalents(values.talents);
   const dungeon = parseDungeon(values.dungeon);
+  const floorType = parseFloorType(values['floor-type']);
+  if (dungeon !== null && floorType !== null) throw new Error('--floor-type builds its own stratum-less dungeon, so it can not be combined with --dungeon');
   const partySweep = values['party-sweep'] ?? false;
   const party = classes?.length ?? int('--party', values.party, partySize(profile), 1, MAX_PARTY);
   if (partySweep && parsedTalents !== null && parsedTalents.length > 1) {
@@ -374,6 +389,7 @@ export function parseSimArgs(argv: readonly string[]): SimArgs {
     raceId: parseContentId('--race', 'race', values.race),
     contract: parseContract(values.contract),
     dungeon,
+    floorType,
     stance: parseTacticOption('--stance', 'stance', values.stance),
     formation: parseTacticOption('--formation', 'formation', values.formation),
     omens: parseOmens(values.omens),
