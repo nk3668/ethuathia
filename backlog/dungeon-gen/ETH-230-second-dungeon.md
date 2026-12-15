@@ -2,7 +2,7 @@
 id: ETH-230
 title: The second dungeon skeleton - The Underfold on placeholder strata, unlock, picker, per-stratum encounters and area-scaled turn cap
 type: feature
-status: pending-review
+status: done
 priority: P1
 milestone: M5.5
 epic: dungeon-gen
@@ -179,3 +179,4 @@ Highlights (nothing here was tuned; for ETH-248 and ETH-166):
 - Party 4 triggers stuck detection 6 to 24 times a run (party 1: 1 to 6); every run still finishes and explores 100%. Detection thresholds were tuned for 2,048 tiles, so this is the "scaled stuck threshold if false stuck reports appear" case for ETH-248 to look at.
 - Rewards per hour (at the harness's 5 steps per second): the Underfold pays about 1.2x the Old Delve's Renown per hour and 1.8x its Trophies per hour (party 1), so it is not yet worth more per hour than the Old Delve for its extra length and risk.
 - Level by floor was not broken out by this report's current output (only the end level), so ETH-248 should add that column.
+- 2026-12-14: Merged into `m55-wave-1` via [PR #256](https://github.com/nk3668/ethuathia/pull/256) on Nate's go-ahead. Codex (the planned reviewer) hit its usage limit before reviewing, so Nate approved the merge on Claude's verification: `npm run check` green (soak passes alone), T0 20/20 identical. Item done.
