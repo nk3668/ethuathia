@@ -75,21 +75,21 @@ const rooms = defineGenStep({
 // ---------------------------------------------------------------------------------------------
 // gen.corridors
 
-function center(r: Rect): Pos {
+export function center(r: Rect): Pos {
   return { x: r.x + Math.floor(r.w / 2), y: r.y + Math.floor(r.h / 2) };
 }
 
-function distance(a: Rect, b: Rect): number {
+export function distance(a: Rect, b: Rect): number {
   const ca = center(a);
   const cb = center(b);
   return Math.abs(ca.x - cb.x) + Math.abs(ca.y - cb.y);
 }
 
-function carveRow(terrain: Grid, y: number, x1: number, x2: number): void {
+export function carveRow(terrain: Grid, y: number, x1: number, x2: number): void {
   for (let x = Math.min(x1, x2); x <= Math.max(x1, x2); x++) terrain.set(x, y, Terrain.Floor);
 }
 
-function carveColumn(terrain: Grid, x: number, y1: number, y2: number): void {
+export function carveColumn(terrain: Grid, x: number, y1: number, y2: number): void {
   for (let y = Math.min(y1, y2); y <= Math.max(y1, y2); y++) terrain.set(x, y, Terrain.Floor);
 }
 

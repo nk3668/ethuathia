@@ -9,7 +9,7 @@ import { clearPossession } from '../ai/types';
 import { blockerAt, featureAt, getFloor, moveEntity } from '../entities';
 import { floorNode } from '../floors/dungeon';
 import { perceive } from '../perception';
-import { Terrain } from '../state';
+import { isWalkable, Terrain } from '../state';
 import type { ActorEntity, FloorId, RunState } from '../state';
 import { statValue } from '../stats/getStat';
 import { applyStatus } from '../stats/statuses';
@@ -37,9 +37,14 @@ function findReviveTile(state: RunState, floorId: FloorId, target: ActorEntity, 
     if (dist >= MAX_REVIVE_PLACE_DISTANCE) continue;
     let found: Pos | null = null;
     terrain.forEachNeighbor(p.x, p.y, (x, y) => {
-      if (found !== null || seen.get(x, y) === 1 || terrain.get(x, y) !== Terrain.Floor) return;
+      if (found !== null || seen.get(x, y) === 1 || !isWalkable(terrain.get(x, y))) return;
       seen.set(x, y, 1);
       const candidate = { x, y };
+      // Deep water is walked through, never landed on: a body in a pond comes back on its shore (ETH-313).
+      if (terrain.get(x, y) !== Terrain.Floor) {
+        if (dist + 1 < MAX_REVIVE_PLACE_DISTANCE) queue.push({ pos: candidate, dist: dist + 1 });
+        return;
+      }
       if (isClosedDoor(state, floorId, candidate)) return;
       if (blockerAt(state, target, floorId, candidate) === undefined) {
         found = candidate;
