@@ -110,6 +110,7 @@ export * from './foodStatuses';
 export * from './draughts';
 export * from './dungeons';
 export * from './strata';
+export * from './underfoldStrata';
 export * from './recruits';
 export * from './grammars';
 export * from './economy';

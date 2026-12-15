@@ -11,6 +11,8 @@ import { z } from 'zod';
 import { Registry } from '../core';
 import type { Def } from '../core';
 import type { ContentKind } from './kind';
+import { milestoneRefs, milestoneSchema } from './milestones';
+import type { Milestone } from './milestones';
 import { defShape, idSchema, positiveInt, tagSchema } from './schema';
 
 /** Inclusive floor count bounds for a dungeon variant. */
@@ -33,6 +35,12 @@ export interface DungeonEcology {
   readonly denyTags?: readonly string[];
   /** Weight multipliers per matching tag (default 1). */
   readonly tagWeights?: Readonly<Record<string, number>>;
+  /**
+   * Monsters are drawn as if the Danger were at most this (ETH-230 stopgap: the bestiary is
+   * thin above Danger 16). Never set in content: a stratum's `dangerCap` is merged in by
+   * `floorEcology`, so the pool, out-of-depth and surge code all see it.
+   */
+  readonly dangerCap?: number;
 }
 
 /** Depth-ramped template probability curve over Danger. */
@@ -96,6 +104,11 @@ export interface DungeonDef extends Def {
    * bounds. A dungeon without strata uses its own `ecology` and floor type throughout.
    */
   readonly strata?: readonly DungeonStratumRef[];
+  /**
+   * A milestone that keeps the dungeon off the Prepare screen until it is met (ETH-230); without
+   * one the dungeon is open (or locked by an upgrade that unlocks its id).
+   */
+  readonly unlock?: Milestone;
 }
 
 export const DUNGEONS = new Registry<DungeonDef>('dungeon');
@@ -111,7 +124,7 @@ export const ecologySchema: z.ZodType<DungeonEcology> = z.strictObject({
   tagWeights: z.record(tagSchema, nonNegativeFinite).optional(),
 });
 
-const encountersSchema: z.ZodType<DungeonEncounterProfile> = z.strictObject({
+export const encountersSchema: z.ZodType<DungeonEncounterProfile> = z.strictObject({
   budgetMul: positiveFinite.optional(),
   templateRamp: z
     .strictObject({
@@ -150,6 +163,7 @@ export const DUNGEON_KIND: ContentKind<DungeonDef> = {
       floorType: idSchema('floor'),
       ecology: ecologySchema.optional(),
       encounters: encountersSchema.optional(),
+      unlock: milestoneSchema.optional(),
       strata: z
         .array(
           z.strictObject({
@@ -177,6 +191,7 @@ export const DUNGEON_KIND: ContentKind<DungeonDef> = {
     }),
   refs: (def) => [
     { path: 'floorType', kind: 'floor type', id: def.floorType },
+    ...(def.unlock === undefined ? [] : milestoneRefs('unlock', def.unlock)),
     ...(def.strata ?? []).map((s, i) => ({ path: `strata[${i}].stratum`, kind: 'stratum', id: s.stratum })),
   ],
 };
@@ -185,6 +200,15 @@ export const DUNGEON_KIND: ContentKind<DungeonDef> = {
 export function defineDungeon(def: DungeonDef): DungeonDef {
   return DUNGEONS.register(def);
 }
+
+/** The Old Delve's encounter curves, which the Underfold starts from (ETH-230). */
+const OLD_DELVE_ENCOUNTERS: DungeonEncounterProfile = {
+  budgetMul: 1.4,
+  templateRamp: { minDanger: 3, base: 0.03, perDanger: 0.03, max: 0.3 },
+  ood: { minDanger: 3, chance: 0.05, boost: 2 },
+  patrolMul: 1,
+  surge: { dangerWindow: 2, templateBonus: 0.1, countMul: 1.1 },
+};
 
 /** The first dungeon, open from the start. */
 export const DUNGEON_OLD_DELVE = defineDungeon({
@@ -204,11 +228,34 @@ export const DUNGEON_OLD_DELVE = defineDungeon({
     { stratum: 'stratum.middle_workings', length: { min: 3, max: 4 } },
     { stratum: 'stratum.lower_workings', length: { min: 3, max: 4 } },
   ],
-  encounters: {
-    budgetMul: 1.4,
-    templateRamp: { minDanger: 3, base: 0.03, perDanger: 0.03, max: 0.3 },
-    ood: { minDanger: 3, chance: 0.05, boost: 2 },
-    patrolMul: 1,
-    surge: { dangerWindow: 2, templateBonus: 0.1, countMul: 1.1 },
-  },
+  encounters: OLD_DELVE_ENCOUNTERS,
+});
+
+/**
+ * The second dungeon (ETH-230, design: docs/design/m55-deep.html): seven strata, 21 to 25 floors, Danger +1 per
+ * floor. Its strata are placeholders (`src/content/underfoldStrata.ts`) that the theme items replace in place.
+ * Opens with the first victory; until another dungeon exists that is always an Old Delve victory.
+ */
+export const DUNGEON_UNDERFOLD = defineDungeon({
+  id: 'dungeon.underfold',
+  name: 'The Underfold',
+  description:
+    'A second descent, folded in under the Old Delve’s last stair. The mine only ever touched its edges. ' +
+    'Below them lie older halls, flooded and root-bound, and something that has waited longer than the miners did.',
+  hint: 'A far deeper descent below the Old Delve, for companies that have outgrown it.',
+  tags: ['dungeon'],
+  depth: { min: 21, max: 25 },
+  danger: { start: 1, perFloor: 1 },
+  floorType: 'floor.halls',
+  strata: [
+    { stratum: 'stratum.mycelial_warren', length: { min: 3, max: 3 } },
+    { stratum: 'stratum.drowned_cisterns', length: { min: 3, max: 4 } },
+    { stratum: 'stratum.ash_kilns', length: { min: 3, max: 4 } },
+    { stratum: 'stratum.salt_catacombs', length: { min: 3, max: 3 } },
+    { stratum: 'stratum.petrified_grove', length: { min: 3, max: 3 } },
+    { stratum: 'stratum.black_fathoms', length: { min: 3, max: 4 } },
+    { stratum: 'stratum.hollow_court', length: { min: 3, max: 4 } },
+  ],
+  encounters: OLD_DELVE_ENCOUNTERS,
+  unlock: { kind: 'winRuns', count: 1 },
 });

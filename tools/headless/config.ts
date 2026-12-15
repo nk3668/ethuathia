@@ -128,6 +128,8 @@ export interface HeadlessOptions extends TacticsOptions {
   party?: AdventurerConfig[];
   /** Floors in the dungeon. Default: the run config's default (`DEFAULT_DEPTH`). */
   depth?: number;
+  /** The dungeon the run descends into (`--dungeon`, ETH-230). Default the config's own (the Old Delve). */
+  dungeon?: string;
   /** The contracts the run takes on. Default `HEADLESS_CONTRACTS` (or profile's `chosenContracts` when upgraded). */
   contracts?: string[];
   /** Meta-progression preset (`fresh` or `progressed`). Default `'fresh'`. */
@@ -277,6 +279,7 @@ export function buildHeadlessConfig(options: HeadlessOptions = {}, seed = 0): Ru
     ...(setup.tactics === undefined ? {} : { tactics: setup.tactics }),
     ...(setup.habitSlots === undefined ? {} : { habitSlots: setup.habitSlots }),
     ...(options.tactics === 'none' ? { noFitBonus: true } : {}),
+    ...(options.dungeon === undefined ? {} : { dungeonId: options.dungeon }),
     ...(options.depth === undefined ? {} : { depth: options.depth }),
     ...(options.omens === undefined || options.omens.length === 0 ? {} : { omens: options.omens.map((o) => ({ ...o })) }),
     ...(partyBundles.length === 0 ? {} : { partyBundles }),
