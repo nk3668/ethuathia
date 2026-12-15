@@ -9,7 +9,7 @@ epic: dungeon-gen
 size: M
 depends_on: [ETH-230, ETH-313, ETH-314, ETH-251, ETH-254]
 created: 2026-12-10
-updated: 2026-12-14
+updated: 2026-12-15
 ---
 
 ## Summary
@@ -26,7 +26,11 @@ Part of the second dungeon (ETH-230); see [`docs/design/m55-deep.html`](../../do
 
 ## Notes
 - Page label "231f". Needs the Grove (ETH-251) for its edge spawns. The Floodborn (ETH-314) join its ecology; the Deepmaw is the deep one.
+- ETH-313 (Nate, Q4 B, 2026-12-14) already points this stratum at `floor.flooded_vast` (108x54, 35% water). It is unbalanced until this item and ETH-314 land: monsters cannot spawn on water yet (`newMonster` rejects any non-Floor tile, `monsters.ts`).
+
+- Mini-boss placement on flooded floors (ETH-313 review): `combat/miniBoss.ts` searches only dry tiles within `POST_RADIUS` (6) of the down stairs and silently stops when it runs out of tiles, so on a flooded floor a big guard may be cut short. Check the boss guard placement here (or raise `dryPerRoom` for the boss room, or widen the search).
 
 ## Log
 - 2026-12-10: Created in the M5.5 split of the second dungeon page with Nate.
 - 2026-12-14: Sizing with Nate: the planned split was to move the feared status out, but `status.feared` already exists (ETH-199), so nothing is left to split. Confirmed size M and ready. If the spec finds adventurers don't respond to feared properly, split that fix out then.
+- 2026-12-15: ETH-313 wired `floor.flooded_vast` into this stratum now (Nate, Q4 B); unbalanced until this item and ETH-314 land.

@@ -9,7 +9,7 @@ epic: bestiary
 size: M
 depends_on: [ETH-230, ETH-249]
 created: 2026-12-14
-updated: 2026-12-14
+updated: 2026-12-15
 ---
 
 ## Summary
@@ -34,7 +34,9 @@ Nate (2026-12-14), during the ETH-249 split: the flooded floor type should come 
 
 ## Notes
 - If a name collides with something already in the game, rename it in the spec. Check the Mistcaller's Undertow tree and the Tidewrights family (ETH-252) for overlap in theme.
+- ETH-313 (Nate, Q4 B) puts the flooded floors into Underfold strata 2 and 6 now, with no water monsters. **Monsters cannot spawn on water yet:** `newMonster` in `src/sim/combat/monsters.ts` (line 130) rejects any non-Floor tile and the spawn pickers use Floor only, and `gen.flood` keeps every spawn on dry floor. Swimmers that should start in ponds need `newMonster` widened for them, or an edge-of-pond placement rule.
 
 ## Log
 - 2026-12-14: Created at Nate's request during the ETH-249 split.
 - 2026-12-14: Leave Σ ξ Ψ Ω Φ Π Δ Λ μ to their assigned monsters, z to sleep and ≈ to deep water (ETH-254).
+- 2026-12-15: Note from ETH-313: the flooded floors are live in the Underfold; swimmers cannot spawn in water until this item widens `newMonster`.

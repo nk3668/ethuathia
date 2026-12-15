@@ -1959,6 +1959,14 @@ As built in `src/sim/gen/` (ETH-006):
   and `gen.caches`: one-tile dead-end alcoves beside straight corridors, each holding one item rolled from
   the loot stream (`placeLootItem`, shared with `gen.loot`). The harness forces a floor type with
   `--floor-type`, a stratum-less copy of the Old Delve registered on first use (`tools/headless/config.ts`).
+- **Flooded halls (ETH-313)** run `gen.rooms`, `gen.winding` (the corridor tree with a `bends` knob), `gen.doors`,
+  `gen.stairs`, then `gen.flood`, then the usual fountains, loot, monsters and caches. `gen.flood` builds a dry
+  network (shortest 4-way Floor paths joining the stairs, every room anchor and every feature, in `DIRS_4` order,
+  `sim/gen/dryNetwork.ts`), protects a dry patch per room, grows 8-way blobs of `Terrain.DeepWater` on the unprotected
+  open tiles up to `waterShare` of all open tiles, and drowns any dry floor a blob strands, so every remaining Floor
+  tile is 4-way reachable from the stairs up. Later steps pick only `=== Terrain.Floor`, so nothing lands on water,
+  and they need no change. `dryProblems` is the shared check (the step's tripwire and the tests). `floor.flooded`
+  (80x40, 15%) and `floor.flooded_vast` (108x54, 35%) are Underfold strata 2 and 6.
 - **Room membership** lives on the generation draft. A rectangular hall uses its bounds.
   A cave pocket also lists its 30–120 tiles, assigned by a flood fill from spaced seeds.
   Placement uses `roomTiles` and `inRoom`. Monster homes and cache records keep a rectangle
