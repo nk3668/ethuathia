@@ -132,6 +132,8 @@ export {
 export type { SpendCheck, TalentBuild, TalentStatus } from './talents';
 export { chosenDungeon } from './prepare/dungeon';
 export type { DungeonChoice } from './prepare/dungeon';
+export { DIFFICULTY_BANDS, dungeonDifficulty } from './prepare/difficulty';
+export type { DungeonDifficulty } from './prepare/difficulty';
 export { availableContracts, BASE_CONTRACT_SLOTS, chosenContracts, contractSlots, lockedBuildingQuests } from './prepare/contracts';
 export { buildingQuestRefusal, questNeedText, questOffer, upgradeShare } from './prepare/buildingQuests';
 export type { QuestOffer, UpgradeShare } from './prepare/buildingQuests';

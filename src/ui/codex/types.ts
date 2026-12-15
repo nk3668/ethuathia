@@ -7,6 +7,7 @@
  */
 import type { Glyph } from '../../content';
 import type { Def, Registry } from '../../core';
+import type { Profile } from '../../meta';
 import type { CodexDiscoveries, CodexMark } from '../../sim';
 import type { ReactNode } from 'react';
 
@@ -43,6 +44,8 @@ export interface CodexRenderer<T extends Def = Def> {
   readonly discoveredOnly?: boolean;
   /** Left out of the Codex (but still shown by `Explain`). */
   readonly hidden?: boolean;
+  /** False keeps an entry out of the Codex list for this profile, such as a dungeon still behind a milestone (ETH-295). */
+  visible?(def: T, profile: Profile): boolean;
   /** Kill-count tiers for kinds that reveal more as the player slays more of them (ETH-091). */
   killTiers?(def: T): readonly CodexKillTier[];
   /** A short note and tooltip shown beside the tier summary, such as "Rare: reveals faster" (ETH-150). */

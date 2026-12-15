@@ -30,6 +30,7 @@ The milestone balance check (`docs/DIFFICULTY_PHILOSOPHY.md` §9.1). New foes an
 - [ ] Target bands for the second dungeon written in `docs/DIFFICULTY_PHILOSOPHY.md` §2 and agreed with Nate (win rate by party size, depth reached, return-trip lethality, currency per hour against the Old Delve).
 - [ ] T3 sweep on the second dungeon recorded in §9.2, after the Old Delve is settled. Second-dungeon tuning leaves the Old Delve's numbers unchanged.
 - [ ] Death causes spread across the deep families, with no single outlier; no stalemate turn caps above the Old Delve's rate.
+- [ ] Recheck `DIFFICULTY_BANDS` (`src/meta/prepare/difficulty.ts`, now 12, 16, 20; ETH-295) against the measured results, so the Prepare difficulty labels still match how hard each dungeon plays.
 
 ## Log
 - 2026-11-24: Created in the backlog reorganization by theme.
@@ -39,3 +40,4 @@ The milestone balance check (`docs/DIFFICULTY_PHILOSOPHY.md` §9.1). New foes an
 - 2026-12-10: M5.5 split: depends_on now names the per-stratum items, the floor-type items, ETH-210, ETH-248 and ETH-254 instead of ETH-231 (dropped). Runs in wave 8, after everything else.
 - 2026-12-14: Added ETH-294 (dungeon-exclusive uniques) and ETH-295 (difficulty preview) to the dependencies. The Cartographer, Chart Fragments and bonus sections moved to M5.6 and are balanced in ETH-299, not here.
 - 2026-12-14: Added ETH-313 and ETH-314 (the ETH-249 split) to the dependencies.
+- 2026-12-15: ETH-295 shipped the Prepare difficulty labels; added a criterion to recheck `DIFFICULTY_BANDS` (now 12, 16, 20).
