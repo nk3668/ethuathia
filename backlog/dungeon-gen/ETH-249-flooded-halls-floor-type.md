@@ -2,7 +2,7 @@
 id: ETH-249
 title: Deep water terrain and the swimmer tag
 type: feature
-status: pending-review
+status: done
 priority: P2
 milestone: M5.5
 epic: dungeon-gen
@@ -19,9 +19,9 @@ Add `terrain.deep_water` and the swimmer tag: how deep water looks, how it slows
 `CLAUDE.md` section 6. Design: the M5.5 design page (`docs/design/m55-deep.html`, approved by Nate 2026-12-10); Decision 2: deep water slows movement only.
 
 ## Acceptance criteria
-- [ ] `terrain.deep_water` (state terrain code 2, so old saves need no migration): walkable, a move into it costs double energy, no drowning and no item loss, does not block sight or shots. Glyph `≈` in `#2f6fb0` (use the two-wave canvas drawing and matching offline icon from ETH-254), tooltip, Codex text, a log line on first wade, and an entry in `docs/VISUAL-DESIGN.md`.
-- [ ] Swimmer-tagged monsters ignore the cost; goal maps cost deep water at 3 (routes prefer dry ground), and fleeing counts it.
-- [ ] Sim tests on fixed seeds with hand-built maps (a test-only swimmer def is fine until ETH-314); the Old Delve is unchanged (T0).
+- [x] `terrain.deep_water` (state terrain code 2, so old saves need no migration): walkable, a move into it costs double energy, no drowning and no item loss, does not block sight or shots. Glyph `≈` in `#2f6fb0` (use the two-wave canvas drawing and matching offline icon from ETH-254), tooltip, Codex text, a log line on first wade, and an entry in `docs/VISUAL-DESIGN.md`.
+- [x] Swimmer-tagged monsters ignore the cost; goal maps cost deep water at 3 (routes prefer dry ground), and fleeing counts it.
+- [x] Sim tests on fixed seeds with hand-built maps (a test-only swimmer def is fine until ETH-314); the Old Delve is unchanged (T0).
 
 ## Notes
 - Page label "232b".
@@ -36,6 +36,7 @@ Add `terrain.deep_water` and the swimmer tag: how deep water looks, how it slows
 - 2026-12-14: Nate approved the spec (all recommendations): Q1 A, an optional `costOf` hook on `ActionDef` (a move into deep water costs 200 for non-swimmers); Q2 A, movement only; Q3 B, a `waded` event that the log layer shows once per run, nothing stored (STATE_VERSION stays 58); Q4 A, connectivity BFS sites stay dry-only and are listed in Notes for ETH-313. Thematic pitches are not in scope.
 - 2026-12-14: Built (71edede). Review fixes: the invariant flags features only (items may lie in water and be picked up; the baseline AI wades to one), and the first-wade log line is deduped where the UI store ingests events (`simStore`, reset per run), not in `logLines`. T0: `npm run sim -- --seeds 20 --compare m55-wave-2`, all 20 hashes identical. `npm run check` green (soak, workerHost, runSummary time out under load and pass alone). PR opened into `m55-wave-2`, status `pending-review`. Peer-review priority High (movement cost, pathing, fleeing; first in Gemini's queue this week). Acceptance criteria are ticked at merge.
 - 2026-12-14: Gemini review on 8f94c66 addressed: fleeing no longer prefers water (`buildThreatFleeMap` measures threat distance as plain steps while the flee relaxation keeps the runner's wade cost; all five flee callers use it; `PathGrid.water` marks wade tiles), the map hover explains deep water (`tileSubject`), real tests for swimmer pursuit, hasted and slowed wades and goal maps with water, plus `actionCost` shared by bump and `performAction`, `waded` on a swap into water, a scalable `1em` Codex waves glyph and a corrected test comment. T0 `--seeds 20 --compare m55-wave-2`: all 20 hashes identical. Status stays `pending-review`.
+- 2026-12-14: Done. Opus verified ec8f882 merged with `m55-wave-2` (which by then held ETH-250): `npm run check` green (headless, runSummary and soak time out under load and pass alone, 48/48), T0 20 seeds vs `origin/m55-wave-2` all identical. Merged into `m55-wave-2` via #260 on Nate's go-ahead, after Gemini's review (request changes on 8f94c66, all points fixed in ec8f882; Gemini has not re-reviewed the fixes). ETH-313 picks up the dry-only handoff in Notes.
 
 ## Spec
 
