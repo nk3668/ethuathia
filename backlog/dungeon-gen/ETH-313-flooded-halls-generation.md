@@ -9,7 +9,7 @@ epic: dungeon-gen
 size: M
 depends_on: [ETH-249]
 created: 2026-12-14
-updated: 2026-12-14
+updated: 2026-12-15
 ---
 
 ## Summary
@@ -28,21 +28,21 @@ The Drowned Cisterns (ETH-137) and the Black Fathoms (ETH-252) are flooded floor
 
 ## Spec
 
-Status: drafted 2026-12-14, waiting for Nate (four questions below). Peer-review priority: **High** (a new generation step and connectivity rules that ETH-137 and ETH-252 build on; new RNG draws; placement rules at several sites).
+Status: approved by Nate 2026-12-14 (Q1 A, Q2 A, Q3 A, Q4 B); built 2026-12-15 (see the Log). Peer-review priority: **High** (a new generation step and connectivity rules that ETH-137 and ETH-252 build on; new RNG draws; placement rules at several sites).
 
 ### Player-visible behavior
 - Two new floor types exist: **floor.flooded** (80x40, 14 rooms, about 15% of its open tiles water) and **floor.flooded_vast** (108x54, 22 rooms, about 35%). They look like the Hewn Halls (rooms, passages, doors) with ponds and channels of deep water (`≈`) lying over rooms and passages.
 - Water slows and never blocks (design page Decision 2, built in ETH-249). Every room keeps some dry floor, and a dry route always joins the stairs up and down, every door, fountain and cache, and every room. The party can walk the whole floor without wading and chooses to wade only when it saves a lot (goal-map cost 3).
 - Nothing is placed in water: no loot, fountains, caches, doors, stairs, spawns or party starts.
 - Exploration and stuck detection behave as on halls. Water is explored and seen across like floor.
-- **No dungeon uses these floors after this item** (Q4): they are reachable through `npm run sim -- --floor-type flooded` and `flooded_vast`, and become the Cisterns' and Fathoms' floors when ETH-137 and ETH-252 swap them in. The Old Delve and the Underfold are unchanged.
+- **The Underfold uses these floors now** (Q4 B, Nate): stratum 2 (the Cisterns) is `floor.flooded` and stratum 6 (the Fathoms) is `floor.flooded_vast`, so Underfold runs meet them in real play. The Old Delve is unchanged. Monsters cannot spawn on water yet (ETH-314 adds swimmers and the water monsters), and the themed ecology, mini-boss and encounters come with ETH-137 and ETH-252, so those two strata are unbalanced until Wave 3. That is accepted. The harness flag still works (`npm run sim -- --floor-type flooded` and `flooded_vast`).
 
 ### Scope
 In:
 - `gen.flood` (new step), a winding-passage step if Q3 says so, the defs `floor.flooded` and `floor.flooded_vast` (in `src/content/floors.ts`), the dry-network helper and its validator, tests, harness smoke runs, and the handoff decisions below.
 - One small widening in `reviveEffects.ts` (see the sites table).
 
-Out: any dungeon or stratum using these floors (ETH-137, ETH-252); swimmer monsters and spawning in water (ETH-314); shallow water (pitch only); any change to `gen.corridors`, `gen.rooms`, `gen.doors`, `gen.stairs` or the loot, monster and cache steps; a save change.
+Out: the strata's own content (ecology, mini-boss, encounters: ETH-137, ETH-252); making any stratum use these floors is in scope (Q4 B); swimmer monsters and spawning in water (ETH-314); shallow water (pitch only); any change to `gen.corridors`, `gen.rooms`, `gen.doors`, `gen.stairs` or the loot, monster and cache steps; a save change.
 
 ### How it fits the code
 1. **Pipeline order (floor def).** `gen.rooms`, the passage step, `gen.doors`, `gen.stairs`, **`gen.flood`**, `gen.fountains`, `gen.loot`, `gen.monsters`, `gen.caches`. Flooding runs after the stairs and doors exist (so it can protect them) and before everything that places things. All of those later steps already pick only `=== Terrain.Floor` tiles (ETH-249 spec section 4), so "nothing on water" holds with no change to them, and a test pins it. `gen.flood` throws if it runs with no stairs or no rooms.
@@ -104,25 +104,7 @@ New `test/sim/flood.test.ts`; the `dryNetwork.ts` helpers are reused.
 
 ## Questions
 
-**Q1. What do "15% water" and "35% water" count?**
-- A. A share of the floor's **open tiles** (rooms and passages), recommended. At the page's sizes the halls cover only about a quarter of the map, so "15% of the whole map" would be more than half the floor and "35% of the map" is more than the floor has.
-- B. A share of the **whole map**. It needs far larger rooms (halls covering half the map or more), which is not hewn halls any more.
-- C. Share of open tiles, but the Fathoms stops at 30% so the dry network always fits at 22 rooms.
-
-**Q2. How strong is the dry-path guarantee?**
-- A. A **dry network that joins every room, door, stairs and cache** (recommended). It is slightly stronger than the acceptance text (stairs only) and means every dry-only search in the handoff list (spawn fix-up, mini-boss, contract placement, patrols, waypoints) keeps giving correct answers with no widening, so only the revive search changes. It costs a few dry tiles, so slightly less water in side passages.
-- B. Only the **up stairs to the down stairs** are guaranteed dry, plus dry floor per room as stated. More water is possible, but then five sites must be widened and re-tested in a High-priority review.
-- C. Stairs only, and widen the sites later when a stratum item finds a bug. Fastest now, but ETH-137 and ETH-252 inherit the traps.
-
-**Q3. How do we get the "corridor windiness" knob?** `gen.corridors` only carves L-shapes and has no such parameter.
-- A. A **new step, for example `gen.winding`**, that does the same minimum-spanning-tree linking with a `bends` knob (extra turns per passage), used by the flooded floors only. `gen.corridors` is not touched, so the Old Delve is identical by construction (recommended). It duplicates about 40 lines of tree-building, or I export `distance` and `center` from `steps.ts` with no behavior change.
-- B. Add an optional `bends` param to `gen.corridors` that defaults to 0 and draws nothing when 0. Less code, but it touches a shared step used by every halls floor, and T0 then has to prove it.
-- C. No windiness: flooded floors use the plain `gen.corridors` and the knob leaves the acceptance list. Smallest, but passages are as straight as in halls.
-
-**Q4. Should any dungeon use the new floors now?**
-- A. **No, harness only** (`--floor-type flooded`), recommended. ETH-137 and ETH-252 swap them in for their strata's placeholder halls in `underfoldStrata.ts`, along with the water monsters (ETH-314), mini-boss and themed content. Using them earlier would change the Underfold's balance with a wading penalty and no swimmers or water content to make it fair.
-- B. Swap Underfold strata 2 and 6 to the flooded floors now, so Underfold runs see them in real play. Earlier feedback, but unbalanced strata until Wave 3, and those strata's long runs change.
-- C. Add a test-only dungeon def. Extra scaffolding for no player benefit over the harness flag.
+Answered by Nate, 2026-12-14: Q1 A (the water share counts open tiles), Q2 A (a dry network joins every room, door, stairs and cache; only `reviveEffects.ts` is widened), Q3 A (a new `gen.winding` step), Q4 B (wire the floors into the Underfold now, against the recommendation: stratum 2 uses `floor.flooded`, stratum 6 uses `floor.flooded_vast`).
 
 ### Thematic ideas (pitches, not scope)
 - Shallow water (a ford, cost 1, own glyph) as the soft edge of each blob, so ponds read as natural and the party wades knee-deep before deep water; also a place for the Soaked status pitch from ETH-249.
@@ -139,3 +121,5 @@ New `test/sim/flood.test.ts`; the `dryNetwork.ts` helpers are reused.
 ## Log
 - 2026-12-14: Split from ETH-249 with Nate.
 - 2026-12-14: Started in M5.5 Wave 2, lane A, after ETH-249; branch eth-313-flooded-generation, worktree .claude/worktrees/eth-313. Spec drafted; waiting for Nate.
+- 2026-12-14: Nate answered the four spec questions: Q1 A, Q2 A, Q3 A, Q4 B (against the recommendation: the Underfold uses the flooded floors now; unbalanced until the Wave 3 swimmer and theme items, accepted).
+- 2026-12-15: Built on `eth-313-flooded-generation`. `gen.flood` also drowns any dry floor a blob would strand, so every dry tile stays on the network and fountains, loot and caches never land on an island (a stronger form of Q2 A). Underfold strata 2 and 6 now use the flooded floors. Notes added to ETH-137, ETH-252 and ETH-314; `docs/design/m55-deep.html` updated.

@@ -9,7 +9,7 @@ epic: dungeon-gen
 size: M
 depends_on: [ETH-230, ETH-313, ETH-314, ETH-254]
 created: 2026-11-23
-updated: 2026-12-14
+updated: 2026-12-15
 ---
 
 ## Summary
@@ -29,6 +29,7 @@ Part of the second dungeon (ETH-230); the page [`docs/design/m55-deep.html`](../
 - Reachability (ETH-143): the check counts only a dungeon's own floors, not return-trip `depthShift` or out-of-depth boosts. With a second dungeon, decide whether those paths should count, so a monster reachable only through them is not flagged (or is, deliberately).
 - All names, descriptions, and monsters must be 100% original (clean-room, `CLAUDE.md` §9).
 - Stratum 2 of 7. Page label "231b". Needs flooded halls (ETH-249). The swimmer tag comes with ETH-249.
+- ETH-313 (Nate, Q4 B, 2026-12-14) already points this stratum at `floor.flooded`, so the first acceptance item is half done: only the ecology, lengths and floor numbers are left. Until this item and ETH-314 land the stratum is unbalanced: monsters cannot spawn on water yet (`newMonster` rejects any non-Floor tile, `monsters.ts`), so swimmers need that widened or an edge placement rule.
 
 ## Log
 - 2026-11-23: Created as a future themed dungeon placeholder leveraging ETH-133's extensible Danger schema.
@@ -37,3 +38,4 @@ Part of the second dungeon (ETH-230); the page [`docs/design/m55-deep.html`](../
 - 2026-12-08: M5 planning: now a stratum theme (3-4 floors with a themed mini-boss) in the second dungeon (ETH-230), not a dungeon of its own. Its depth, Danger and unlock come from ETH-230; this item keeps the theme, its floor look and its families (with ETH-231).
 - 2026-12-10: Re-scoped to stratum 2 of The Underfold by the M5.5 split with Nate; was an old dungeon-variant placeholder.
 - 2026-12-14: Now depends on ETH-313 (flooded floors, split from ETH-249) and ETH-314 (the Floodborn, which join this stratum's ecology).
+- 2026-12-15: ETH-313 wired `floor.flooded` into this stratum now (Nate, Q4 B); the stratum is unbalanced until this item and ETH-314 land (monsters cannot spawn on water yet).
