@@ -2,7 +2,7 @@
 id: ETH-313
 title: Flooded halls generation - gen.flood and the two flooded floor types
 type: feature
-status: in-progress
+status: done
 priority: P2
 milestone: M5.5
 epic: dungeon-gen
@@ -19,16 +19,16 @@ Add `gen.flood` and the floors `floor.flooded` (80x40, 15% water) and `floor.flo
 The Drowned Cisterns (ETH-137) and the Black Fathoms (ETH-252) are flooded floors. Design: `docs/design/m55-deep.html` (approved 2026-12-10).
 
 ## Acceptance criteria
-- [ ] `gen.flood` lays water blobs on hewn halls, keeps **some dry floor in every room**, and guarantees a **dry path always joins the stairs**; no items are placed on water. Knobs as data: room count and size, corridor windiness, water share, blob size, dry floor per room.
-- [ ] `floor.flooded` and `floor.flooded_vast` defs, always connected; exploration and stuck detection work (smoke run per size shows no new stuck or turn-cap runs).
-- [ ] Sim tests on fixed seeds; the Old Delve is unchanged (T0).
+- [x] `gen.flood` lays water blobs on hewn halls, keeps **some dry floor in every room**, and guarantees a **dry path always joins the stairs**; no items are placed on water. Knobs as data: room count and size, corridor windiness, water share, blob size, dry floor per room.
+- [x] `floor.flooded` and `floor.flooded_vast` defs, always connected; exploration and stuck detection work (smoke run per size shows no new stuck or turn-cap runs).
+- [x] Sim tests on fixed seeds; the Old Delve is unchanged (T0).
 
 ## Notes
 - Page label "232b" (second half).
 
 ## Spec
 
-Status: approved by Nate 2026-12-14 (Q1 A, Q2 A, Q3 A, Q4 B); built 2026-12-15 (see the Log). Peer-review priority: **High** (a new generation step and connectivity rules that ETH-137 and ETH-252 build on; new RNG draws; placement rules at several sites).
+Status: approved by Nate 2026-12-14 (Q1 A, Q2 A, Q3 A, Q4 B); built 2026-12-15 and reviewed (see the Log). Peer-review priority: **High** (a new generation step and connectivity rules that ETH-137 and ETH-252 build on; new RNG draws; placement rules at several sites).
 
 ### Player-visible behavior
 - Two new floor types exist: **floor.flooded** (80x40, 14 rooms, about 15% of its open tiles water) and **floor.flooded_vast** (108x54, 22 rooms, about 35%). They look like the Hewn Halls (rooms, passages, doors) with ponds and channels of deep water (`≈`) lying over rooms and passages.
@@ -123,3 +123,5 @@ Answered by Nate, 2026-12-14: Q1 A (the water share counts open tiles), Q2 A (a 
 - 2026-12-14: Started in M5.5 Wave 2, lane A, after ETH-249; branch eth-313-flooded-generation, worktree .claude/worktrees/eth-313. Spec drafted; waiting for Nate.
 - 2026-12-14: Nate answered the four spec questions: Q1 A, Q2 A, Q3 A, Q4 B (against the recommendation: the Underfold uses the flooded floors now; unbalanced until the Wave 3 swimmer and theme items, accepted).
 - 2026-12-15: Built on `eth-313-flooded-generation`. `gen.flood` also drowns any dry floor a blob would strand, so every dry tile stays on the network and fountains, loot and caches never land on an island (a stronger form of Q2 A). Underfold strata 2 and 6 now use the flooded floors. Notes added to ETH-137, ETH-252 and ETH-314; `docs/design/m55-deep.html` updated.
+- 2026-12-15: Independent review, no generation correctness bug. Fixes: the pond revive test now fails without the revive change (it used to pass through the caster fallback); `findReviveTile` counts only dry steps toward `MAX_REVIVE_PLACE_DISTANCE` and bounds the whole search at `MAX_REVIVE_SEARCH_STEPS` (16), so a body deep in a pond is revived on its shore; `gen.flood` undoes a blob whose stranded-floor drowning would overshoot the target; new tests for patrols, room groups, the mini-boss and its guards on a stratum with the Black Fathoms' encounter profile, the return-trip surge, relic placement, the blob range boundary, and an `arrivalTile` test that fills every tile within 3 of the stairs. There is no named-foe contract in the game yet, so only the relic is placed. Notes added to ETH-137 and ETH-252 about `miniBoss.ts` placement. Done.
+- 2026-12-15: After the review fixes, Underfold seed 8 hits the turn cap on floor 11 (an Ash Kilns placeholder halls floor, no water): a pickup loop at (30,17) ("Pick up items: going for a Riveted mail, 1 turn away", 396 stuck events). The changed Cisterns layouts only changed the run's path to it; with the previous `gen.flood` the seed wins. Not caused by water, left as a separate idea.

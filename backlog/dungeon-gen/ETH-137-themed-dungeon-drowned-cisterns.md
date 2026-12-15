@@ -31,6 +31,8 @@ Part of the second dungeon (ETH-230); the page [`docs/design/m55-deep.html`](../
 - Stratum 2 of 7. Page label "231b". Needs flooded halls (ETH-249). The swimmer tag comes with ETH-249.
 - ETH-313 (Nate, Q4 B, 2026-12-14) already points this stratum at `floor.flooded`, so the first acceptance item is half done: only the ecology, lengths and floor numbers are left. Until this item and ETH-314 land the stratum is unbalanced: monsters cannot spawn on water yet (`newMonster` rejects any non-Floor tile, `monsters.ts`), so swimmers need that widened or an edge placement rule.
 
+- Mini-boss placement on flooded floors (ETH-313 review): `combat/miniBoss.ts` searches only dry tiles within `POST_RADIUS` (6) of the down stairs and silently stops when it runs out of tiles, so on a flooded floor a big guard may be cut short. Check the boss guard placement here (or raise `dryPerRoom` for the boss room, or widen the search).
+
 ## Log
 - 2026-11-23: Created as a future themed dungeon placeholder leveraging ETH-133's extensible Danger schema.
 - 2026-11-24: Added a note from the M1.5/M1.6 fan-out (Nate approved).
