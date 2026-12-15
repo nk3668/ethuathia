@@ -22,6 +22,7 @@ export interface RunArgs {
   classes: string[] | null;
   contract: string | null;
   dungeon: string | null;
+  floorType: string | null;
   omens: OmenSelection[];
   eliteBonus: number;
   supplies: StartStock[];
@@ -63,6 +64,7 @@ export function runOptionsOf(args: RunArgs, size: number): HeadlessOptions {
     rules: args.rules,
     ...(args.contract === null ? {} : { contracts: [args.contract] }),
     ...(args.dungeon === null ? {} : { dungeon: args.dungeon }),
+    ...(args.floorType === null ? {} : { floorType: args.floorType }),
     ...tacticsOptionsOf(args),
     ...(args.talents === null ? {} : { talents: args.talents }),
     ...(args.omens.length === 0 ? {} : { omens: args.omens }),
@@ -84,6 +86,7 @@ export function completeRunArgs(args: PartialRunArgs): RunArgs {
     classes: null,
     contract: null,
     dungeon: null,
+    floorType: null,
     omens: [],
     eliteBonus: 0,
     supplies: [],

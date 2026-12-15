@@ -167,7 +167,7 @@ describe('generateFloor', () => {
 
 describe('generation steps and floor types', () => {
   it('registers the halls and cave layout steps before the domain steps', () => {
-    expect(GEN_STEPS.all().map((s) => s.id)).toEqual(['gen.rooms', 'gen.corridors', 'gen.doors', 'gen.stairs', 'gen.cave', 'gen.fountains', 'gen.monsters', 'gen.loot', 'gen.caches']);
+    expect(GEN_STEPS.all().map((s) => s.id)).toEqual(['gen.rooms', 'gen.corridors', 'gen.doors', 'gen.stairs', 'gen.keep', 'gen.cave', 'gen.fountains', 'gen.monsters', 'gen.loot', 'gen.caches', 'gen.niches']);
     for (const step of GEN_STEPS.all()) expect(step.description.length).toBeGreaterThan(0);
   });
 

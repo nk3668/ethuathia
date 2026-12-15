@@ -140,3 +140,82 @@ for (const size of UNDERFOLD_PLACEHOLDER_SIZES) {
     ],
   });
 }
+
+/** Loot counts for a floor of `size`, scaled from the Old Delve's the way the placeholder halls are (ETH-230). */
+function lootFor(size: { readonly w: number; readonly h: number }): { minItems: number; maxItems: number } {
+  const ratio = (size.w * size.h) / (FLOOR_HALLS.size.w * FLOOR_HALLS.size.h);
+  return { minItems: Math.round(5 * ratio * 0.8), maxItems: Math.round(8 * ratio * 0.8) };
+}
+
+/**
+ * A fortress floor (ETH-250): `cells` small rooms (3x3 to 6x5) two walls apart, joined by short passages with a door on
+ * nearly every mouth (90%, mostly closed), round a central keep that holds the stairs down. `maxRooms` counts the keep.
+ */
+function defineFortress(
+  id: string,
+  name: string,
+  description: string,
+  size: { w: number; h: number },
+  cells: number,
+  keep: { width: number; height: number },
+): FloorTypeDef {
+  return defineFloorType({
+    id,
+    name,
+    description,
+    hint: 'Many small cells behind thick walls and shut doors, round a great hall.',
+    tags: ['floor'],
+    size,
+    steps: [
+      { step: 'gen.keep', params: keep },
+      { step: 'gen.rooms', params: { maxRooms: cells + 1, attempts: cells * 70, minWidth: 3, maxWidth: 6, minHeight: 3, maxHeight: 5, gap: 2 } },
+      { step: 'gen.corridors', params: { extraChance: 0.15 } },
+      { step: 'gen.doors', params: { chance: 0.9, openChance: 0.1 } },
+      { step: 'gen.stairs', params: { keep: 1 } },
+      { step: 'gen.fountains', params: { min: 0, max: 2, minDraughts: 2, maxDraughts: 4 } },
+      { step: 'gen.loot', params: lootFor(size) },
+      { step: 'gen.monsters' },
+      { step: 'gen.caches' },
+    ],
+  });
+}
+
+defineFortress(
+  'floor.fortress',
+  'Cellblock Fortress',
+  'A warren of cramped cells behind walls too thick to hear through, nearly every doorway shut. They all lead toward the same great hall.',
+  { w: 88, h: 44 },
+  26,
+  { width: 14, height: 8 },
+);
+
+defineFortress(
+  'floor.fortress_vast',
+  'Sealed Citadel',
+  'Ward upon ward of narrow cells, every threshold shut behind you, and at the middle a hall large enough to hold an order.',
+  { w: 112, h: 56 },
+  40,
+  { width: 18, height: 10 },
+);
+
+defineFloorType({
+  id: 'floor.halls_wide',
+  name: 'Burial Halls',
+  description:
+    'The same square-cut halls, laid out on a grander plan. Small niches are cut into the walls of the passages, each holding what someone was buried with.',
+  hint: 'Wide halls with burial niches in the passage walls.',
+  tags: ['floor'],
+  size: { w: 96, h: 48 },
+  steps: [
+    { step: 'gen.rooms', params: { maxRooms: 22, attempts: 800, minWidth: 4, maxWidth: 12, minHeight: 3, maxHeight: 7 } },
+    { step: 'gen.corridors', params: { extraChance: 0.15 } },
+    { step: 'gen.doors', params: { chance: 0.7, openChance: 0.25 } },
+    { step: 'gen.stairs' },
+    { step: 'gen.fountains', params: { min: 0, max: 2, minDraughts: 2, maxDraughts: 4 } },
+    { step: 'gen.loot', params: lootFor({ w: 96, h: 48 }) },
+    { step: 'gen.monsters' },
+    { step: 'gen.caches' },
+    // After the monsters and the cache, so nothing is ever placed in a niche but its item.
+    { step: 'gen.niches', params: { count: 6 } },
+  ],
+});

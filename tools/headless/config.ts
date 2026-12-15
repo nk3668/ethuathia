@@ -4,6 +4,9 @@
 import { availableParallelism } from 'node:os';
 import {
   BUILDING_SMITHY,
+  DUNGEON_OLD_DELVE,
+  DUNGEONS,
+  defineDungeon,
   CLASSES,
   CLASS_VANGUARD,
   CONTRACT_RECOVER_RELIC,
@@ -121,6 +124,28 @@ export const CAUTIOUS_RULES: readonly Rule[] = [
   { condition: { id: 'cond.hurt_no_healing', params: { below: 75 } }, action: { id: 'act.drink_fountain' }, enabled: true },
 ];
 
+/**
+ * A harness-only dungeon (ETH-250) for forcing a floor type: the Old Delve's depth, Danger and encounter curves with no
+ * strata, every floor built from `floorType`. The same stratum-less dungeon with `floor.halls` is the fair baseline for it.
+ * Registered on first use, which also happens inside a worker thread, so a worker needs no setup.
+ */
+export function floorTypeDungeon(floorType: string) {
+  const id = `dungeon.harness_${floorType.replace(/^floor\./, '')}`;
+  if (DUNGEONS.has(id)) return DUNGEONS.get(id);
+  const { depth, danger, encounters } = DUNGEON_OLD_DELVE;
+  return defineDungeon({
+    id,
+    name: `Harness (${floorType})`,
+    description: 'A measuring dungeon that builds every floor from one floor type.',
+    hint: 'Harness only.',
+    tags: ['dungeon'],
+    depth,
+    danger,
+    floorType,
+    ...(encounters === undefined ? {} : { encounters }),
+  });
+}
+
 export interface HeadlessOptions extends TacticsOptions {
   /** Party turns before giving up on the run. Default `DEFAULT_TURN_CAP`. */
   cap?: number;
@@ -130,6 +155,8 @@ export interface HeadlessOptions extends TacticsOptions {
   depth?: number;
   /** The dungeon the run descends into (`--dungeon`, ETH-230). Default the config's own (the Old Delve). */
   dungeon?: string;
+  /** Every floor is built from this floor type (`--floor-type`, ETH-250), in a stratum-less copy of the Old Delve. Excludes `dungeon`. */
+  floorType?: string;
   /** The contracts the run takes on. Default `HEADLESS_CONTRACTS` (or profile's `chosenContracts` when upgraded). */
   contracts?: string[];
   /** Meta-progression preset (`fresh` or `progressed`). Default `'fresh'`. */
@@ -279,7 +306,11 @@ export function buildHeadlessConfig(options: HeadlessOptions = {}, seed = 0): Ru
     ...(setup.tactics === undefined ? {} : { tactics: setup.tactics }),
     ...(setup.habitSlots === undefined ? {} : { habitSlots: setup.habitSlots }),
     ...(options.tactics === 'none' ? { noFitBonus: true } : {}),
-    ...(options.dungeon === undefined ? {} : { dungeonId: options.dungeon }),
+    ...(options.floorType !== undefined
+      ? { dungeonId: floorTypeDungeon(options.floorType).id }
+      : options.dungeon === undefined
+        ? {}
+        : { dungeonId: options.dungeon }),
     ...(options.depth === undefined ? {} : { depth: options.depth }),
     ...(options.omens === undefined || options.omens.length === 0 ? {} : { omens: options.omens.map((o) => ({ ...o })) }),
     ...(partyBundles.length === 0 ? {} : { partyBundles }),
