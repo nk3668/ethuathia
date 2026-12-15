@@ -2,7 +2,7 @@
 id: ETH-230
 title: The second dungeon skeleton - The Underfold on placeholder strata, unlock, picker, per-stratum encounters and area-scaled turn cap
 type: feature
-status: in-progress
+status: pending-review
 priority: P1
 milestone: M5.5
 epic: dungeon-gen
@@ -38,6 +38,9 @@ Nate (2026-12-08): two dungeons, the first easier (about 10 floors) and the seco
 - 2026-12-10: Re-scoped to the skeleton ("230a" on the design page) by the M5.5 split with Nate. The long-run close-out moved to ETH-248, the deep bestiary to the per-stratum items; dependencies reduced to ETH-229.
 - 2026-12-14: Claude lane claimed ETH-230 for M5.5 Wave 1 (paired with Codex's ETH-232, then ETH-254) on eth-230-underfold-skeleton in .claude/worktrees/eth-230, targeting m55-wave-1. Codex reviews the PR. Spec drafted for Nate's approval.
 - 2026-12-14: Nate answered the four spec questions: Q1 B (placeholder `StratumDef.dangerCap`, 12 on strata 5 to 7, removed when real deep monsters land; also a new item for deep monsters, ETH-315), Q2 B (data-only placeholder halls at every page size), Q3 A (`winRuns 1`; the Cartographer item is ETH-301, ETH-174 was dropped), Q4 A (default `--cap` scales with `depth.max`, printed in the header, `--cap` overrides). Thematic ideas held, not built.
+- 2026-12-14: Review fix: the default `--cap` for a dungeon deeper than 12 floors is now `6000 x depth.max / 6` (25,000 for the Underfold); the Old Delve keeps 6,000.
+- 2026-12-14: For ETH-248: stuck detection fires 6-24 times per run at party 4 (party 1: 1-6; Old Delve 0-4), so check a scaled threshold; add a level-by-floor column to the report; and the placeholder Underfold is far too easy (100% wins, no deaths, level 32 at the end against 12 in the Old Delve), which is input for ETH-166 and ETH-315.
+- 2026-12-14: Self-review of the PR diff against the spec and acceptance criteria (WORKFLOW step 5): all seven criteria met (content and ids match the page; unlock via `winRuns 1`; `StratumDef.encounters` merged and read by the encounter, out-of-depth, sleep and surge code through `floorDungeon`; area-scaled cap with the old cap as a floor; `--dungeon` with a depth-scaled default cap; report recorded; T0 identical). One gap found and fixed: the spec listed a picker UI test and there was none, so `test/ui/prepare.test.tsx` now checks that the Underfold is hidden until its milestone opens and shows its range and Danger note. Deferred, not done in this item: a visual check of the Prepare screen and of the map canvas at 112 columns in a running app, time-away budget (ETH-128), level by floor and a scaled stuck threshold (ETH-248), and Codex entry text beyond the placeholders (theme items).
 - 2026-12-14: Implemented on eth-230-underfold-skeleton (see "Implementation notes" and the long-run report below). Not pushed; no PR yet.
 
 ## Spec
@@ -129,7 +132,7 @@ Q1: B. Q2: B. Q3: A. Q4: A, exactly as recommended below. The "Questions for Nat
    Recommendation: A. If a later unlock needs a per-dungeon win, add the kind then.
 
 4. **Default harness cap with `--dungeon`.** The harness stops a run at 6,000 party turns (tuned for about 10 floors); the page expects the Underfold to need about 4.8x the Old Delve's walking. Options:
-   - A. Scale the default `--cap` by the dungeon's `depth.max` (about 12,500 for the Underfold), print it in the header, and let `--cap` override.
+   - A. Scale the default `--cap` by the dungeon's `depth.max` (about 12,500 for the Underfold; raised to 25,000 after the first report, see Implementation notes), print it in the header, and let `--cap` override.
    - B. Leave the default and fail loudly with `--dungeon` unless `--cap` is given.
    - C. Raise `DEFAULT_TURN_CAP` for everyone (changes every existing baseline comparison).
    Recommendation: A. Existing reports stay the same and a plain `--dungeon` works. The sim has no run-level turn cap (I checked), so none is added.
@@ -146,7 +149,7 @@ Changes from the approved spec, and one correction:
 - The area-scaled cap never goes below `FLOOR_TURN_CAP` (the page's formula would have cut a small floor type below 1,000); this keeps every existing floor type and test unchanged.
 - Placeholder floor types are `floor.underfold_<w>x<h>` for the seven page sizes, each stratum uses its own; rooms, room attempts and item counts scale at 0.8 x area ratio. They live in `src/content/floors.ts`, the strata in `src/content/underfoldStrata.ts`.
 - The picker hides the Underfold until it is open (spec's no-spoiler rule), and shows "Danger 1, +1 per floor" for each dungeon.
-- Default `--cap` for `--dungeon` is `6000 x depth.max / 12` rounded to 100 (12,500 for the Underfold; the Old Delve keeps 6,000). See the report: that is too low for a finished Underfold run (see below).
+- Default `--cap` for `--dungeon`: the first version (`6000 x depth.max / 12`, 12,500 for the Underfold) was too low for a finished run, so the final rule is: a dungeon up to 12 floors deep keeps 6,000 (the Old Delve), a deeper one gets `6000 x depth.max / 6` (25,000 for the Underfold, covering the measured 18k whole run with headroom). Nate's choice A, raised after review.
 - No `STATE_VERSION` or `SAVE_VERSION` change, as planned. T0 passed.
 - ETH-315 filed (deep monsters, idea) and added to ETH-166's `depends_on`.
 
@@ -170,7 +173,7 @@ Run on the placeholder Underfold (`--dungeon underfold --cap 40000`, fresh prese
 | Harness speed | 173 s for 20 runs | 133 s for 10 runs | 18 s | 20 s |
 
 Highlights (nothing here was tuned; for ETH-248 and ETH-166):
-- A whole Underfold run takes about 4.4x the Old Delve's party turns (18k against 4.1k), in line with the page's 4.8x. The default harness cap of 12,500 would have stopped nearly every run; a plain `--dungeon underfold` needs a larger default (about 20,000 to 25,000) or `--cap`.
+- A whole Underfold run takes about 4.4x the Old Delve's party turns (18k against 4.1k), in line with the page's 4.8x. The first default harness cap of 12,500 would have stopped nearly every run, so it was raised to 25,000.
 - The area-scaled floor cap (1,300 to 3,100) was never hit and the worst floor took 1,675 turns, so the cap is not the limit.
 - The placeholder dungeon is far too easy: 100% victory, no deaths, no return-trip losses at either party size, and level 32 at the end (the Old Delve ends at 12 to 13). With monsters capped at Danger 12 and a level-30-plus party, the deep floors have no pressure. This is the measurement ETH-166 and ETH-315 need, not a defect of the skeleton.
 - Party 4 triggers stuck detection 6 to 24 times a run (party 1: 1 to 6); every run still finishes and explores 100%. Detection thresholds were tuned for 2,048 tiles, so this is the "scaled stuck threshold if false stuck reports appear" case for ETH-248 to look at.

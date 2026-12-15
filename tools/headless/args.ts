@@ -113,7 +113,7 @@ above the bottom or trigger stuck detection are listed at the end.
   --race ID               race of every adventurer, e.g. fenling or race.fenling (default human)
   --contract ID           the contract every run takes, e.g. cold_anvil or contract.cold_anvil (default recover_relic)
   --dungeon ID            the dungeon every run descends into, e.g. underfold or dungeon.underfold (default the Old Delve).
-                          Without --cap, the cap grows with the dungeon's depth (${DEFAULT_TURN_CAP} turns per 12 floors)
+                          Without --cap, a dungeon deeper than 12 floors gets ${DEFAULT_TURN_CAP} x its deepest depth / 6 turns (25000 for the Underfold)
   --omens ID:RANK,...     Omens switched on, each at a rank, e.g. deep_surge:3,omen.cursed_hoards:2 (default none). They need
                           not be unlocked in the town, so a sweep can measure one in isolation
   --elite-bonus X         add X (0 to 0.5, default 0) to the chance a monster rolls elite traits, where the dungeon already rolls
@@ -254,10 +254,15 @@ function parseDungeon(raw: string | undefined): string | null {
   throw new Error(`--dungeon "${raw}" is not a dungeon. Available: ${DUNGEONS.all().map((d) => d.id).join(', ')}`);
 }
 
-/** The default `--cap` for a run in `dungeon`: `DEFAULT_TURN_CAP` per 12 floors of its deepest roll (so the Old Delve keeps 6,000). */
+/**
+ * The default `--cap` for a run in `dungeon` (ETH-230). `DEFAULT_TURN_CAP` was tuned for the Old Delve's 9 to 12 floors and
+ * stays for any dungeon up to 12 floors deep; a deeper one gets `DEFAULT_TURN_CAP x depth.max / 6` (25,000 for the Underfold),
+ * which covers a measured whole run (about 18,000 party turns at party 1) with headroom.
+ */
 export function defaultCapFor(dungeon: string | null): number {
   if (dungeon === null) return DEFAULT_TURN_CAP;
-  return Math.max(DEFAULT_TURN_CAP, Math.round((DEFAULT_TURN_CAP * DUNGEONS.get(dungeon).depth.max) / 12 / 100) * 100);
+  const { max } = DUNGEONS.get(dungeon).depth;
+  return max <= 12 ? DEFAULT_TURN_CAP : Math.round((DEFAULT_TURN_CAP * max) / 6 / 100) * 100;
 }
 
 /** Resolves `--contract`: a full id or the part after the dot. */

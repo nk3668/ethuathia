@@ -186,7 +186,8 @@ describe('the --dungeon harness option', () => {
     expect(parseSimArgs([]).cap).toBe(DEFAULT_TURN_CAP);
     expect(parseSimArgs(['--dungeon', 'old_delve']).cap).toBe(DEFAULT_TURN_CAP);
     expect(parseSimArgs(['--dungeon', 'underfold']).cap).toBe(defaultCapFor(UNDERFOLD));
-    expect(defaultCapFor(UNDERFOLD)).toBe(12500);
+    expect(defaultCapFor(UNDERFOLD)).toBe(25000);
+    expect(defaultCapFor('dungeon.old_delve')).toBe(DEFAULT_TURN_CAP);
     expect(parseSimArgs(['--dungeon', 'underfold', '--cap', '900']).cap).toBe(900);
   });
 
