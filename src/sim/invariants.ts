@@ -138,7 +138,7 @@ registerInvariant('core.floorIndex', (state) => {
 /**
  * Positions are whole tiles inside their floor; actors stand on floor terrain, one per tile,
  * except creatures that share tiles (`sharesTile`), which may stand together with each other.
- * Features and items never lie in deep water.
+ * Features (doors, stairs, fountains, caches) never lie in deep water; items may.
  */
 registerInvariant('core.positions', (state) => {
   const problems: string[] = [];
@@ -151,9 +151,10 @@ registerInvariant('core.positions', (state) => {
       problems.push(`entity ${entity.id} at (${x}, ${y}) is outside floor "${floor.id}"`);
       continue;
     }
-    // Doors, stairs, fountains, caches and items stay on dry floor (ETH-249).
-    if ((entity.feature !== undefined || entity.item !== undefined) && Grid.wrap(floor.terrain).get(x, y) === Terrain.DeepWater) {
-      problems.push(`${entity.feature !== undefined ? 'feature' : 'item'} ${entity.id} at (${x}, ${y}) on "${floor.id}" lies in deep water`);
+    // Doors, stairs, fountains and caches stand on dry floor (ETH-249). Items may lie in water: a creature
+    // wading when it dies or drops something leaves it there, and it can be picked up.
+    if (entity.feature !== undefined && Grid.wrap(floor.terrain).get(x, y) === Terrain.DeepWater) {
+      problems.push(`feature ${entity.id} at (${x}, ${y}) on "${floor.id}" lies in deep water`);
     }
     if (entity.actor === undefined) continue;
     if (Grid.wrap(floor.terrain).get(x, y) === Terrain.Wall) {

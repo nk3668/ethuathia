@@ -20,6 +20,7 @@ import {
   isWalkable,
   memoryPathGrid,
   parseFloorText,
+  placeItem,
   performAction,
   spawnMonster,
   step,
@@ -32,6 +33,7 @@ import {
   WADE_COST,
   WATER_PATH_COST,
   validateAction,
+  waitDecide,
 } from '../../src/sim';
 import type { ActorEntity, EntityId, RunState, SimEvent } from '../../src/sim';
 import { logLines } from '../../src/ui/shell/text';
@@ -168,16 +170,11 @@ describe('the step cost', () => {
     expect(events.slice(before).filter((e) => e.type === 'waded')).toHaveLength(0);
   });
 
-  it('is said once per run in the log', () => {
-    const { state, hero } = setup(MAP);
-    const events: { seq: number; event: SimEvent }[] = [];
-    let seq = 0;
-    const emit = (e: Omit<SimEvent, 'turn'>) => events.push({ seq: seq++, event: { ...e, turn: 0 } as SimEvent });
-    for (const dir of [E, E, E, E, { x: -1, y: 0 }, { x: -1, y: 0 }, { x: -1, y: 0 }]) performAction(state, hero, { id: 'move', dir }, emit);
-    const lines = logLines(events, () => 'Mira').filter((l) => l.text.includes('wades'));
-    expect(lines).toHaveLength(1);
-    expect(lines[0]?.text).toBe('Mira wades into deep water. Each step takes twice as long.');
-    expect(lines[0]?.category).toBe('discovery');
+  it('reads as one discovery line in the log', () => {
+    const event = { type: 'waded', actor: 1, floor: 'd1', pos: { x: 3, y: 1 }, turn: 0 } as SimEvent;
+    const [line] = logLines([{ seq: 0, event }], () => 'Mira');
+    expect(line?.text).toBe('Mira wades into deep water. Each step takes twice as long.');
+    expect(line?.category).toBe('discovery');
   });
 });
 
@@ -259,7 +256,7 @@ describe('monsters', () => {
 });
 
 describe('placement', () => {
-  it('never puts a spawn on water, and the invariant flags a feature or item in it', () => {
+  it('never puts a spawn on water, and the invariant flags a feature in it', () => {
     const rows = ['#########', '#@~~~~~.#', '#~~~~~~.#', '#########'];
     for (let seed = 1; seed <= 20; seed++) {
       const state = createRun({ party: [HERO], floorText: rows, depth: 1 }, seed);
@@ -273,5 +270,25 @@ describe('placement', () => {
     const { state } = setup(['#####', '#@.>#', '#####']);
     getFloor(state, 'd1').terrain.cells[1 * 5 + 3] = Terrain.DeepWater;
     expect(checkInvariants(state).join('\n')).toContain('lies in deep water');
+  });
+
+  it('lets items lie in water (a wader dies or drops there) and be picked up, and the AI fetches one', () => {
+    const { state, hero } = setup(['########', '#@..~~.#', '########']);
+    placeItem(state, 'd1', { x: 4, y: 1 }, { def: 'item.mending_draught', qty: 1 });
+    expect(checkInvariants(state)).toEqual([]);
+    // A player picks it up standing in the water.
+    hero.pos = { x: 4, y: 1 };
+    const events = step(state, [{ type: 'playerAction', actor: hero.id, action: { id: 'pickup' } }], { decide: waitDecide });
+    expect(events.some((e) => e.type === 'pickedUp')).toBe(true);
+    expect(checkInvariants(state)).toEqual([]);
+  });
+
+  it('has the baseline AI wade to an item lying in water', () => {
+    const { state } = setup(['#########', '#@..~~~.#', '#########']);
+    knowAll(state);
+    placeItem(state, 'd1', { x: 5, y: 1 }, { def: 'item.mending_draught', qty: 1 });
+    const seen: string[] = [];
+    for (let i = 0; i < 80 && !seen.includes('pickedUp'); i++) for (const e of step(state, [])) seen.push(e.type);
+    expect(seen).toContain('pickedUp');
   });
 });

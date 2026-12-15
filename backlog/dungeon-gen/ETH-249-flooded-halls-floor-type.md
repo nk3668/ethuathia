@@ -2,7 +2,7 @@
 id: ETH-249
 title: Deep water terrain and the swimmer tag
 type: feature
-status: in-progress
+status: pending-review
 priority: P2
 milestone: M5.5
 epic: dungeon-gen
@@ -34,6 +34,7 @@ Add `terrain.deep_water` and the swimmer tag: how deep water looks, how it slows
 - 2026-12-14: Use the ETH-254 rendering contract in `docs/VISUAL-DESIGN.md` for `terrain.deep_water`. No system-font fallback.
 - 2026-12-14: Started in M5.5 Wave 2 on `m55-wave-2`, lane A, with ETH-250 in lane B; branch `eth-249-deep-water`, worktree `.claude/worktrees/eth-249`. Spec drafted; waiting for Nate's review.
 - 2026-12-14: Nate approved the spec (all recommendations): Q1 A, an optional `costOf` hook on `ActionDef` (a move into deep water costs 200 for non-swimmers); Q2 A, movement only; Q3 B, a `waded` event that the log layer shows once per run, nothing stored (STATE_VERSION stays 58); Q4 A, connectivity BFS sites stay dry-only and are listed in Notes for ETH-313. Thematic pitches are not in scope.
+- 2026-12-14: Built (71edede). Review fixes: the invariant flags features only (items may lie in water and be picked up; the baseline AI wades to one), and the first-wade log line is deduped where the UI store ingests events (`simStore`, reset per run), not in `logLines`. T0: `npm run sim -- --seeds 20 --compare m55-wave-2`, all 20 hashes identical. `npm run check` green (soak, workerHost, runSummary time out under load and pass alone). PR opened into `m55-wave-2`, status `pending-review`. Peer-review priority High (movement cost, pathing, fleeing; first in Gemini's queue this week). Acceptance criteria are ticked at merge.
 
 ## Spec
 
@@ -66,8 +67,8 @@ Left to other items: `gen.flood`, the flooded floor defs, any water generation, 
 5. **Connectivity BFS sites** (`floors/dungeon.ts` spawn fix-up, `combat/miniBoss.ts`, `quests/contracts.ts`, `combat/encounterPatrols.ts` own cost array, `groupAi.ts` waypoints): left dry-only for now, see Q4.
 6. **Energy cost.** `ActionDef.cost` is a fixed number and `performAction` returns `def.cost` after `execute`. Add an optional `costOf(ctx, request)` to `ActionDef`, evaluated before `execute` (the mover's position still being the origin), defaulting to `cost`. `move` uses it: 200 when the target tile is deep water and the mover is not a swimmer. Speed, haste and slow already work by changing how fast energy accrues, so a hasted or slowed wader still takes exactly twice as long as it would on dry floor; no special cases.
 7. **Swimmer.** `isSwimmer(entity)` is true for a monster whose def has the tag `swimmer`. Adventurers are never swimmers in this item. `Passability` gains `swimmer?: boolean`; `pathGridFor` (`combat/rules.ts`) and the `groupAi` grid pass it for swimmer monsters so water costs 1 for them. Adventurer grids and non-swimmer monster grids use 3.
-8. **Features on water.** Doors, stairs, fountains and caches must stand on dry floor. ETH-313's generator guarantees it; here an invariant in `src/sim/invariants.ts` flags a feature or item on water so a bad hand-built map or save fails loudly.
-9. **Log.** A new `waded` sim event (actor, position) is emitted by the move when a non-swimmer enters water from a dry tile. See Q3 for who remembers "first".
+8. **Features on water.** Doors, stairs, fountains and caches must stand on dry floor. ETH-313's generator guarantees it; here an invariant in `src/sim/invariants.ts` flags a feature on water so a bad hand-built map or save fails loudly. Items are not flagged (review, 2026-12-14): a creature that dies or drops something while wading leaves it there, it can be picked up (no item loss), and generation still places items on dry floor only.
+9. **Log.** A new `waded` sim event (actor, position) is emitted by the move when a non-swimmer enters water from a dry tile. The UI sim store (`src/ui/stores/simStore.ts`) keeps only the first one per run in its event buffer (reset on a new run, so a Rematch shows it again); nothing is saved.
 
 ### Edge cases
 - **Possession and manual moves** use the same `move` action, so a possessed wade costs 200 as well. If the UI previews or labels move cost anywhere, it says "2 turns" for water (check during build).
@@ -92,7 +93,7 @@ Left to other items: `gen.flood`, the flooded floor defs, any water generation, 
 5. Goal maps: cost 3 for water in both grid builders; a dry detour wins up to 2 steps longer and the wade wins beyond that; a swimmer grid costs 1; the existing "goal maps agree with `stepBlocker` on every step" test is extended to a floor with water.
 6. Flee: in a room split by water, a fleeing adventurer takes the dry side when it is comparable, and the flee map is finite; a non-swimmer monster chases through water at cost 3 and a swimmer ignores the cost.
 7. First-wade event fires on dry-to-water entry for non-swimmers only, and the log text appears once per run.
-8. Placement: items, fountains, caches and spawns never choose water on a map with water; the new invariant flags a feature on water.
+8. Placement: items, fountains, caches and spawns never choose water on a map with water; the new invariant flags a feature (not an item) on water; an item lying in water passes it, can be picked up, and the baseline AI wades to it.
 9. `npm run check`, and the section 11.6 contract guards extended for the new event and `costOf`.
 
 ### T0 and verification

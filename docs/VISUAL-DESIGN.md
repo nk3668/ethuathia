@@ -426,8 +426,8 @@ Approved by Nate, 2026-12-14 (M5.5 design page, Decision 5).
   text. Rules (ETH-249): walkable, sight and shots cross it, a step into it costs double energy
   (200 against 100) for anything without the `swimmer` tag, and goal maps charge it 3 (1 for a
   swimmer) so routes prefer dry ground. No drowning, no item loss. Tooltip and Codex text live on
-  `terrain.deep_water`; the log says "wades into deep water" once per run. Items, doors, stairs,
-  fountains and caches never lie in it (an invariant checks).
+  `terrain.deep_water`; the log says "wades into deep water" once per run. Doors, stairs,
+  fountains and caches never lie in it (an invariant checks); items may be left there and picked up.
 - **Visual checks** (72, 100 and 112 columns, grayscale, common color-vision deficiencies) are
   listed on the item's PR.
 
