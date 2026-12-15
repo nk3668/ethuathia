@@ -12,3 +12,5 @@ These are the design pages Nate reviews as claude.ai artifacts. The copy in this
 ## Rule
 
 When an artifact is published or republished, commit the same version here and update this table in the same change. When a decision on a page changes, update the page and republish the artifact.
+
+The [Underfold page](m55-deep.html#decisions) includes Nate’s 2026-12-14 ETH-254 decisions on rank marks, Greek letters, sleeping creatures and the deep-water icon.

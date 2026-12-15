@@ -9,11 +9,11 @@ epic: dungeon-gen
 size: L
 depends_on: [ETH-230, ETH-232, ETH-140, ETH-254]
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-14
 ---
 
 ## Summary
-Stratum 5 of The Underfold, **The Petrified Grove**: `floor.caves_vast` (100x50), floors 13 to 17, Danger 13 to 17; new families Rootkin and Sapfeeders. Monsters: Heartwood sentry (`Y`), Barkreaver (`R`), Thornsower (`j`, Sow thornseed ground patch), Pollen-mites (`z`). Mini-boss: Old Ironbole (`Y`, regenerates until burned; guard 2 barkreavers, 2 thornsowers). Deep encounter profile: budget 1.8.
+Stratum 5 of The Underfold, **The Petrified Grove**: `floor.caves_vast` (100x50), floors 13 to 17, Danger 13 to 17; new families Rootkin and Sapfeeders. Monsters: Heartwood sentry (`Y`), Barkreaver (`R`), Thornsower (`j`, Sow thornseed ground patch), Pollen-mites (`μ`). Mini-boss: Old Ironbole (`Y`, regenerates until burned; guard 2 barkreavers, 2 thornsowers). Deep encounter profile: budget 1.8.
 
 ## Why
 Part of the second dungeon (ETH-230); families, stat sketches, Codex hints and the guard are on [`docs/design/m55-deep.html`](../../docs/design/m55-deep.html).
@@ -29,3 +29,4 @@ Part of the second dungeon (ETH-230); families, stat sketches, Codex hints and t
 
 ## Log
 - 2026-12-10: Created in the M5.5 split of the second dungeon page with Nate.
+- 2026-12-14: Nate reserved Greek μ for Pollen-mites in ETH-254. Lowercase z means asleep.

@@ -29,7 +29,7 @@ Nate (2026-12-14), during the ETH-249 split: the flooded floor type should come 
 
 - [ ] Existing statuses and the ability engine only: no new mechanics beyond the swimmer tag. Hint, description, Codex text and log lines for each.
 - [ ] They spawn only on flooded floors: ETH-137 and ETH-252 add the family to their ecology. The Old Delve is unchanged (T0 identity, 20 seeds, 0 hash diffs).
-- [ ] Glyphs: three more distinct glyphs. The page already needs 23 for the Underfold, so check them against the ETH-254 pool (Greek subset) and the font.
+- [ ] Glyphs: three more distinct glyphs. The page already needs 23 for the Underfold, so check them against ETH-254’s glyph reservations and both font weights.
 - [ ] Content validation passes, every def is reachable (ETH-143) and the section 11.6 guards hold; a fixed-seed sim test on a hand-built map with deep water (a swimmer crosses water at full speed and the party doesn't).
 
 ## Notes
@@ -37,3 +37,4 @@ Nate (2026-12-14), during the ETH-249 split: the flooded floor type should come 
 
 ## Log
 - 2026-12-14: Created at Nate's request during the ETH-249 split.
+- 2026-12-14: Leave Σ ξ Ψ Ω Φ Π Δ Λ μ to their assigned monsters, z to sleep and ≈ to deep water (ETH-254).

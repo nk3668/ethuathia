@@ -26,14 +26,14 @@ describe('bundled fonts (ETH-018)', () => {
     expect(CSS).not.toMatch(/@import/);
   });
 
-  it('keeps the latin and latin-ext subsets for every weight the UI uses', () => {
+  it('keeps the latin and latin-ext subsets for every weight the UI uses, and Greek for the map font (ETH-254)', () => {
     const want: Record<string, string[]> = {
       Inter: ['400', '500', '600'],
       'JetBrains Mono': ['400', '700'],
     };
-    const got = FACES.map((f) => `${f.family} ${f.weight} ${/-(latin(?:-ext)?)-\d+-normal/.exec(f.urls[0] ?? '')?.[1]}`);
+    const got = FACES.map((f) => `${f.family} ${f.weight} ${/-(latin(?:-ext)?|greek)-\d+-normal/.exec(f.urls[0] ?? '')?.[1]}`);
     const expected = Object.entries(want).flatMap(([family, weights]) =>
-      weights.flatMap((w) => [`${family} ${w} latin`, `${family} ${w} latin-ext`]),
+      weights.flatMap((w) => [`${family} ${w} latin`, `${family} ${w} latin-ext`, ...(family === 'JetBrains Mono' ? [`${family} ${w} greek`] : [])]),
     );
     expect(got.sort()).toEqual(expected.sort());
   });
