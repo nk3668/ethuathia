@@ -15,8 +15,12 @@ export function lockedByUpgrade(id: string): boolean {
   return UPGRADES.all().some((node) => node.grants.some((g) => g.kind === 'unlock' && g.id === id));
 }
 
-/** True if the player may pick `id`: no upgrade unlocks it, or an owned one does. */
+/**
+ * True if the player may pick `id`: no upgrade unlocks it, or an owned one does, and a dungeon with an
+ * `unlock` milestone (ETH-230) has had it met.
+ */
 export function isAvailable(profile: Profile, id: string): boolean {
+  if (DUNGEONS.has(id) && DUNGEONS.get(id).unlock !== undefined && !isMilestoneOpen(profile, id)) return false;
   return !lockedByUpgrade(id) || isUnlocked(profile, id);
 }
 

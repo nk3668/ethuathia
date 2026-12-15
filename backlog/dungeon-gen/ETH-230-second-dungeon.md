@@ -19,13 +19,13 @@ The first half of the second dungeon, **The Underfold** (21 to 25 floors, hidden
 Nate (2026-12-08): two dungeons, the first easier (about 10 floors) and the second about 20 to 25 floors and much harder. Building the skeleton first (design: the M5.5 design page (`docs/design/m55-deep.html`, approved by Nate 2026-12-10)) shows cap and surge problems seven waves before the capstone and gives every theme item a place to plug in (`CLAUDE.md` section 1, "Risk is a choice").
 
 ## Acceptance criteria
-- [ ] A clean-room `DungeonDef` `dungeon.underfold` (name, description, hint, Codex) with seven placeholder strata on `floor.halls`, ecologies built from existing monster families, lengths 3 to 4 summing to 21 to 25, Danger start 1 and +1 per floor. Stratum ids and theme names match the page so the theme items replace them in place.
-- [ ] Unlocked by the first Old Delve victory (a milestone); the Cartographer takes the unlock over later (ETH-174). The Prepare screen's dungeon picker lists it once unlocked, with its depth range and a Danger note.
-- [ ] `StratumDef.encounters`: an optional partial encounter profile merged over the dungeon's and read where the encounter code reads the dungeon's profile today.
-- [ ] Area-scaled floor turn cap (1,000 x floor area / 2,048, rounded to 100); `floorCapPercent` still applies on top. The Old Delve's cap is unchanged.
-- [ ] `npm run sim -- --dungeon <id>` runs a chosen dungeon.
-- [ ] A first long-run report (party 1 and 4) recorded in the Log: turns per floor and per run, caps hit, return-trip wipe share, level by floor, currency per hour, harness speed.
-- [ ] The Old Delve is unchanged (T0 identity, 20 seeds, 0 hash diffs); a short smoke run on the Underfold.
+- [x] A clean-room `DungeonDef` `dungeon.underfold` (name, description, hint, Codex) with seven placeholder strata on `floor.halls`, ecologies built from existing monster families, lengths 3 to 4 summing to 21 to 25, Danger start 1 and +1 per floor. Stratum ids and theme names match the page so the theme items replace them in place.
+- [x] Unlocked by the first Old Delve victory (a milestone); the Cartographer takes the unlock over later (ETH-301; ETH-174 was dropped). The Prepare screen's dungeon picker lists it once unlocked, with its depth range and a Danger note.
+- [x] `StratumDef.encounters`: an optional partial encounter profile merged over the dungeon's and read where the encounter code reads the dungeon's profile today.
+- [x] Area-scaled floor turn cap (1,000 x floor area / 2,048, rounded to 100); `floorCapPercent` still applies on top. The Old Delve's cap is unchanged.
+- [x] `npm run sim -- --dungeon <id>` runs a chosen dungeon.
+- [x] A first long-run report (party 1 and 4) recorded in the Log: turns per floor and per run, caps hit, return-trip wipe share, level by floor, currency per hour, harness speed.
+- [x] The Old Delve is unchanged (T0 identity, 20 seeds, 0 hash diffs); a short smoke run on the Underfold.
 
 ## Notes
 - The ETH-231 and ETH-232 dependencies were removed (2026-12-10): the skeleton uses halls and existing monsters, so it can go first.
@@ -37,6 +37,8 @@ Nate (2026-12-08): two dungeons, the first easier (about 10 floors) and the seco
 - 2026-12-09: No longer depends on ETH-166: Nate moved that capstone to the end of M5.* (merged with ETH-233), so this dungeon is built on the untuned Old Delve and both are balanced together in ETH-166.
 - 2026-12-10: Re-scoped to the skeleton ("230a" on the design page) by the M5.5 split with Nate. The long-run close-out moved to ETH-248, the deep bestiary to the per-stratum items; dependencies reduced to ETH-229.
 - 2026-12-14: Claude lane claimed ETH-230 for M5.5 Wave 1 (paired with Codex's ETH-232, then ETH-254) on eth-230-underfold-skeleton in .claude/worktrees/eth-230, targeting m55-wave-1. Codex reviews the PR. Spec drafted for Nate's approval.
+- 2026-12-14: Nate answered the four spec questions: Q1 B (placeholder `StratumDef.dangerCap`, 12 on strata 5 to 7, removed when real deep monsters land; also a new item for deep monsters, ETH-315), Q2 B (data-only placeholder halls at every page size), Q3 A (`winRuns 1`; the Cartographer item is ETH-301, ETH-174 was dropped), Q4 A (default `--cap` scales with `depth.max`, printed in the header, `--cap` overrides). Thematic ideas held, not built.
+- 2026-12-14: Implemented on eth-230-underfold-skeleton (see "Implementation notes" and the long-run report below). Not pushed; no PR yet.
 
 ## Spec
 
@@ -53,14 +55,14 @@ Nate (2026-12-08): two dungeons, the first easier (about 10 floors) and the seco
 3. `StratumDef.encounters?: Partial<DungeonEncounterProfile>`, merged field by field over the dungeon's. One resolver `floorEncounters(state, depth)` beside `floorEcology` in `src/sim/floors/dungeon.ts`. `floorDungeon` already hands the encounter code a per-floor `DungeonDef`, so it swaps in the merged `encounters` and the readers (`encounters.ts`, `ood.ts`, `sleep.ts`, `monsters.ts`) need no change. `surgeFloor` in `encounterSurge.ts` reads `runDungeon(state)` and must use the same resolver for the floor it repopulates. The schema reuses the dungeon's `encountersSchema` (exported), so the same validators apply.
 4. Starting encounter numbers per stratum from the page (budget 1.4 for strata 1-3, then 1.6/1.8/2.0/2.2; template ramp max 0.3, 0.4, 0.5, 0.55, 0.6; sleep chance 0.25 falling to 0.15; OOD chance 0.05 rising to 0.08). Marked as ETH-166's to tune.
 5. Area-scaled floor turn cap: `floorTurnCap(state, floorId)` in `src/sim/floors/rules.ts`. Default cap = `1000 * area / 2048` rounded to 100, where area is `size.w * size.h` of the floor's type (`FLOOR_TYPES.get(floorTypeOf(...)).size`); hand-built text floors keep 1,000. An explicit `RunConfig.floorTurnCap` stays a fixed override (tests and the harness use it). `cond.floor_overstayed` passes `actor.floor`; `floorCapPercent` applies on top as today. 64x32 gives exactly 1,000, so the Old Delve cannot change.
-6. Unlock: `DungeonDef.unlock?: Milestone` (the existing `milestoneSchema`), listed by `milestoneTargets()` so the run summary, locked-by text and `isMilestoneOpen` work unchanged; `availableDungeons` treats an unopened milestone as locked. The milestone is `{ kind: 'winRuns', count: 1 }` (Question 3). No new milestone kind and no `RunResult` change. ETH-174 replaces it with an `{ kind: 'unlock' }` grant from the Cartographer.
+6. Unlock: `DungeonDef.unlock?: Milestone` (the existing `milestoneSchema`), listed by `milestoneTargets()` so the run summary, locked-by text and `isMilestoneOpen` work unchanged; `availableDungeons` treats an unopened milestone as locked. The milestone is `{ kind: 'winRuns', count: 1 }` (Question 3). No new milestone kind and no `RunResult` change. ETH-301 (the Cartographer; ETH-174 was dropped) replaces it with an `{ kind: 'unlock' }` grant.
 7. Prepare picker: show the Underfold when open; a stale saved `dungeonId` that is not open already falls back to the first available (`chosenDungeon`).
 8. `--dungeon <id>` in `tools/headless/args.ts` and `runOptions.ts` (sets `RunConfig.dungeonId`; unknown id is a usage error). It goes into the report header and JSON args so `--compare` refuses to compare different dungeons.
 9. Placeholder floor sizes and the Danger gap (Questions 1 and 2), if approved.
 10. The first long-run report in the Log (party 1 and 4, the metrics in the acceptance list; 20 seeds at party 1 and 10 at party 4 unless the harness is slow, with its speed noted).
 
 ### Out of scope
-Real themes, monsters, floor types (ETH-232/249/250/313), mini-bosses and glyphs (ETH-254), the Cartographer unlock (ETH-174), the difficulty label (ETH-295), Guild Hall Tier III and the contract `dungeon` field (ETH-210), any difficulty tuning, per-dungeon `surge` changes (reported only; ETH-248 fixes), a run-level turn cap and the time-away budget (ETH-128; only the headless run time is recorded), and bonus sections (ETH-302/303).
+Real themes, monsters, floor types (ETH-232/249/250/313), mini-bosses and glyphs (ETH-254), the Cartographer unlock (ETH-301), the difficulty label (ETH-295), Guild Hall Tier III and the contract `dungeon` field (ETH-210), any difficulty tuning, per-dungeon `surge` changes (reported only; ETH-248 fixes), a run-level turn cap and the time-away budget (ETH-128; only the headless run time is recorded), and bonus sections (ETH-302/303).
 
 ### Edge cases
 - Hand-built `floorTexts` runs and every test with `floorTurnCap` set are untouched (an explicit cap wins).
@@ -103,6 +105,10 @@ Real themes, monsters, floor types (ETH-232/249/250/313), mini-bosses and glyphs
 - T0: 20 seeds, Old Delve, 0 hash diffs.
 - Smoke: `npm run sim -- --dungeon dungeon.underfold --seeds 5 --party 1` and `--party 4`, then the long-run report (Scope 10). No new stuck runs. Nothing is tuned from the numbers; findings go to ETH-248 and ETH-166.
 
+## Decisions (Nate, 2026-12-14)
+
+Q1: B. Q2: B. Q3: A. Q4: A, exactly as recommended below. The "Questions for Nate" section is kept as the record.
+
 ## Questions for Nate
 
 1. **No regular monster exists above Danger 14, but the Underfold reaches Danger 21 to 25.** I checked every def: the highest `danger.max` is 14 (the only 99 is a unique that is hand-placed), so on a placeholder Underfold floors 15 and deeper would spawn no regular monsters (the pool is empty) and the long-run report would understate deep walking, wipes and level growth. Options:
@@ -118,7 +124,7 @@ Real themes, monsters, floor types (ETH-232/249/250/313), mini-bosses and glyphs
    Recommendation: B. It is data only, it makes the first report measure harness speed, map fit (112 columns) and the cap on realistic areas, and it lets ETH-248 trim the deepest size if needed (page decision 1). C is fine if you want less throwaway content.
 
 3. **What does the unlock count?** The item says "the first Old Delve victory", and the milestone vocabulary has no "victory in dungeon X".
-   - A. Use the existing `winRuns 1` (any victory). While the Underfold is locked every victory is an Old Delve victory, so this is exactly equivalent, with no new milestone kind and no `RunResult` change. The Cartographer replaces it later (ETH-174).
+   - A. Use the existing `winRuns 1` (any victory). While the Underfold is locked every victory is an Old Delve victory, so this is exactly equivalent, with no new milestone kind and no `RunResult` change. The Cartographer replaces it later (ETH-301).
    - B. Add a `winDungeon` milestone kind and record the dungeon id on the run (new `RunResult` extra and history field). More general but a profile-save change nobody needs yet.
    Recommendation: A. If a later unlock needs a per-dungeon win, add the kind then.
 
@@ -131,3 +137,42 @@ Real themes, monsters, floor types (ETH-232/249/250/313), mini-bosses and glyphs
 ### Thematic ideas (optional, not for this item)
 - Warren to Hollow Court as a descent in age: early floors show the miners' marks (lamp hooks, chalk tallies) and deep floors show none, telling the player the party is past anyone who came before.
 - A short first-arrival log line per stratum ("The tunnel narrows to a pale throat of roots") so placeholder strata feel distinct before their real monsters arrive.
+
+## Implementation notes (2026-12-14)
+
+Changes from the approved spec, and one correction:
+- **Correction to Question 1's premise.** The question said no regular monster exists above Danger 14. That was wrong: my search missed multi-line defs. The bestiary reaches Danger 18 (`shroudweaver` 10-18, giants to 16) and `cavern_brute` has a band of 7-99, so a pool is never empty. Floors 19 and deeper draw only `cavern_brute` (and only from ecologies that allow giants). Nate's answer (B, `dangerCap` 12) still stands and gives those floors a real pool; ETH-315's text says "no regular monster above Danger 14" and should say "thin above Danger 16, one monster above 18".
+- `dangerCap` is a `StratumDef` field (positive integer) merged into the floor's ecology by `floorEcology` (`DungeonEcology.dangerCap`, never set in content), so the pool, out-of-depth and surge code all see it through `monsterWeightAt`. No other code reads it.
+- The area-scaled cap never goes below `FLOOR_TURN_CAP` (the page's formula would have cut a small floor type below 1,000); this keeps every existing floor type and test unchanged.
+- Placeholder floor types are `floor.underfold_<w>x<h>` for the seven page sizes, each stratum uses its own; rooms, room attempts and item counts scale at 0.8 x area ratio. They live in `src/content/floors.ts`, the strata in `src/content/underfoldStrata.ts`.
+- The picker hides the Underfold until it is open (spec's no-spoiler rule), and shows "Danger 1, +1 per floor" for each dungeon.
+- Default `--cap` for `--dungeon` is `6000 x depth.max / 12` rounded to 100 (12,500 for the Underfold; the Old Delve keeps 6,000). See the report: that is too low for a finished Underfold run (see below).
+- No `STATE_VERSION` or `SAVE_VERSION` change, as planned. T0 passed.
+- ETH-315 filed (deep monsters, idea) and added to ETH-166's `depends_on`.
+
+## First long-run report (placeholder strata, 2026-12-14)
+
+Run on the placeholder Underfold (`--dungeon underfold --cap 40000`, fresh preset, baseline rules; the Old Delve for comparison with default settings). 15 jobs.
+
+| | Underfold, party 1 (20 seeds) | Underfold, party 4 (10 seeds) | Old Delve, party 1 (20) | Old Delve, party 4 (10) |
+|---|---|---|---|---|
+| Outcomes | 20 victory | 10 victory | 18 victory, 2 wipe | 10 victory |
+| Depth | mean 22.6 (21 to 25) | mean 22.6 | mean 10.4 | mean 10.8 |
+| Turns to the bottom (mean, party turns) | 16,161 (min 12,961, max 19,384) | 13,230 | 3,692 | 2,977 |
+| Turns, whole run (mean) | 18,136 | 15,253 | 4,107 | 3,692 |
+| Turns per floor (mean, max) | 715, 1,675 | 585, 1,021 | 338, 1,033 | 276, 413 |
+| Floor or run caps hit | 0 | 0 | 0 | 0 |
+| Return-trip wipes | 0 of 20 (0%) | 0 of 10 | 0 of 18 | 0 of 10 |
+| Party level at the end (highest) | 32.5 (30 to 37) | 28.6 | 12.5 | 11.9 |
+| Renown per run, per hour at 1x | 6,437, 6,420/h | 6,376, 7,557/h | 1,244, 5,472/h | 1,328, 6,498/h |
+| Trophies per run, per hour at 1x | 10,385, 10,358/h | 11,118, 13,178/h | 1,326, 5,834/h | 1,756, 8,595/h |
+| Stuck detection fired (runs of 20/10) | 18 of 20 (1 to 6 times) | 10 of 10 (6 to 24 times) | 4 of 20 | 4 of 10 |
+| Harness speed | 173 s for 20 runs | 133 s for 10 runs | 18 s | 20 s |
+
+Highlights (nothing here was tuned; for ETH-248 and ETH-166):
+- A whole Underfold run takes about 4.4x the Old Delve's party turns (18k against 4.1k), in line with the page's 4.8x. The default harness cap of 12,500 would have stopped nearly every run; a plain `--dungeon underfold` needs a larger default (about 20,000 to 25,000) or `--cap`.
+- The area-scaled floor cap (1,300 to 3,100) was never hit and the worst floor took 1,675 turns, so the cap is not the limit.
+- The placeholder dungeon is far too easy: 100% victory, no deaths, no return-trip losses at either party size, and level 32 at the end (the Old Delve ends at 12 to 13). With monsters capped at Danger 12 and a level-30-plus party, the deep floors have no pressure. This is the measurement ETH-166 and ETH-315 need, not a defect of the skeleton.
+- Party 4 triggers stuck detection 6 to 24 times a run (party 1: 1 to 6); every run still finishes and explores 100%. Detection thresholds were tuned for 2,048 tiles, so this is the "scaled stuck threshold if false stuck reports appear" case for ETH-248 to look at.
+- Rewards per hour (at the harness's 5 steps per second): the Underfold pays about 1.2x the Old Delve's Renown per hour and 1.8x its Trophies per hour (party 1), so it is not yet worth more per hour than the Old Delve for its extra length and risk.
+- Level by floor was not broken out by this report's current output (only the end level), so ETH-248 should add that column.

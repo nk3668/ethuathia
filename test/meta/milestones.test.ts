@@ -96,8 +96,8 @@ describe('milestone unlocks', () => {
 
     profile = applyRunResult(profile, anvilRun('victory'));
     expect(isMilestoneOpen(profile, SMITHY)).toBe(true);
-    // The win also reveals the Stonekin (ETH-036), recorded under its node's id.
-    const opened = [{ id: SMITHY, run: 2 }, { id: 'upgrade.stonekin_recruitment', run: 2 }];
+    // The win also reveals the Stonekin (ETH-036), recorded under its node's id, and opens the Underfold (ETH-230).
+    const opened = [{ id: SMITHY, run: 2 }, { id: 'upgrade.stonekin_recruitment', run: 2 }, { id: 'dungeon.underfold', run: 2 }];
     expect(profile.milestones.unlocked).toEqual(opened);
     expect(latestUnlocks(profile)).toEqual(opened);
     expect(checkProfile(profile)).toEqual([]);

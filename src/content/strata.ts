@@ -7,8 +7,8 @@
 import { z } from 'zod';
 import { Registry } from '../core';
 import type { Def } from '../core';
-import type { DungeonDef, DungeonEcology } from './dungeons';
-import { ecologySchema } from './dungeons';
+import type { DungeonDef, DungeonEcology, DungeonEncounterProfile } from './dungeons';
+import { ecologySchema, encountersSchema } from './dungeons';
 import type { ContentKind } from './kind';
 import { MONSTERS } from './monsters';
 import { defShape, idSchema, positiveInt } from './schema';
@@ -28,6 +28,17 @@ export interface StratumDef extends Def {
   readonly floorType?: string;
   /** The unique that guards the stairs down on the stratum's last floor, with its guard (ETH-041). */
   readonly miniBoss?: MiniBossDef;
+  /**
+   * Encounter fields for this stratum's floors, merged field by field over the dungeon's own
+   * (ETH-230): a field left out keeps the dungeon's value, and a whole object such as
+   * `templateRamp` replaces it.
+   */
+  readonly encounters?: DungeonEncounterProfile;
+  /**
+   * Placeholder stopgap (ETH-230, removed by ETH-315 or the strata items): monsters on these floors are
+   * drawn as if the Danger were at most this, because the bestiary is thin above Danger 16.
+   */
+  readonly dangerCap?: number;
 }
 
 export const STRATA = new Registry<StratumDef>('stratum');
@@ -38,6 +49,8 @@ export const STRATUM_KIND: ContentKind<StratumDef> = {
     ...defShape('stratum'),
     ecology: ecologySchema.optional(),
     floorType: idSchema('floor').optional(),
+    encounters: encountersSchema.optional(),
+    dangerCap: positiveInt.optional(),
     miniBoss: z
       .strictObject({
         monster: idSchema('monster'),

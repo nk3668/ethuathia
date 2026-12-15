@@ -152,7 +152,9 @@ function ecologyMatches(def: MonsterDef, ecology?: DungeonEcology): boolean {
  * at `peak ?? (min + max) / 2` down to `0.25` at the furthest edge inside `[min, max]` (`0`
  * outside or when excluded by `ecology`), multiplied by `def.weight` and ecology tag weights.
  */
-export function monsterWeightAt(def: MonsterDef, danger: number, ecology?: DungeonEcology): number {
+export function monsterWeightAt(def: MonsterDef, floorDanger: number, ecology?: DungeonEcology): number {
+  // A placeholder stratum's Danger cap (ETH-230): monsters are drawn as if the floor were no deeper.
+  const danger = ecology?.dangerCap === undefined ? floorDanger : Math.min(floorDanger, ecology.dangerCap);
   const { min, max } = def.danger;
   // A hand-placed def (a unique, ETH-041) is never drawn from a pool, whatever its Danger band says.
   if (def.handPlaced === true || danger < min || danger > max || !ecologyMatches(def, ecology)) return 0;

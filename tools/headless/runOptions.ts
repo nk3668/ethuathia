@@ -21,6 +21,7 @@ export interface RunArgs {
   recruits: boolean;
   classes: string[] | null;
   contract: string | null;
+  dungeon: string | null;
   omens: OmenSelection[];
   eliteBonus: number;
   supplies: StartStock[];
@@ -61,6 +62,7 @@ export function runOptionsOf(args: RunArgs, size: number): HeadlessOptions {
     optIns: args.optIns,
     rules: args.rules,
     ...(args.contract === null ? {} : { contracts: [args.contract] }),
+    ...(args.dungeon === null ? {} : { dungeon: args.dungeon }),
     ...tacticsOptionsOf(args),
     ...(args.talents === null ? {} : { talents: args.talents }),
     ...(args.omens.length === 0 ? {} : { omens: args.omens }),
@@ -81,6 +83,7 @@ export function completeRunArgs(args: PartialRunArgs): RunArgs {
     recruits: false,
     classes: null,
     contract: null,
+    dungeon: null,
     omens: [],
     eliteBonus: 0,
     supplies: [],

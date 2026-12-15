@@ -1,0 +1,99 @@
+/**
+ * The Underfold's seven strata (ETH-230), as placeholders: ecologies from existing monster families, the
+ * page's stratum ids and names, a placeholder floor size each, and the page's starting encounter
+ * profile (for ETH-166 to tune). The theme items (ETH-137 to ETH-140, ETH-251 to ETH-253) replace each
+ * stratum's ecology, floor type, mini-boss and encounters in place; ETH-315 or those items remove `dangerCap`.
+ * Design: docs/design/m55-deep.html.
+ */
+import type { DungeonEncounterProfile } from './dungeons';
+import { underfoldPlaceholderFloorId } from './floors';
+import { defineStratum } from './strata';
+
+/** Danger the placeholder deep strata draw monsters at, at most: the top of the existing bestiary's reach. */
+const PLACEHOLDER_DANGER_CAP = 12;
+
+function deepEncounters(budgetMul: number, rampMax: number, sleepChance: number, oodChance: number): DungeonEncounterProfile {
+  return {
+    budgetMul,
+    templateRamp: { minDanger: 3, base: 0.03, perDanger: 0.03, max: rampMax },
+    ood: { minDanger: 3, chance: oodChance, boost: 2 },
+    sleepChance,
+  };
+}
+
+export const STRATUM_MYCELIAL_WARREN = defineStratum({
+  id: 'stratum.mycelial_warren',
+  name: 'The Mycelial Warren',
+  description: 'Soft light and softer footing: a warren of fungus beds, moss and burrows under the old workings.',
+  hint: 'Pale light and soft footing at the top of the Underfold.',
+  tags: ['stratum'],
+  ecology: { allowTags: ['fungi', 'mossfolk', 'vermin'], tagWeights: { fungi: 1.5, mossfolk: 1.5, vermin: 1.5 } },
+  floorType: underfoldPlaceholderFloorId({ w: 72, h: 36 }),
+});
+
+export const STRATUM_DROWNED_CISTERNS = defineStratum({
+  id: 'stratum.drowned_cisterns',
+  name: 'The Drowned Cisterns',
+  description: 'Cut stone under a slow black tide. Something is always moving just under the surface.',
+  hint: 'Cut stone halls half under black water.',
+  tags: ['stratum'],
+  ecology: { allowTags: ['bogkin', 'vermin', 'tunnel_beasts'], tagWeights: { bogkin: 1.5, vermin: 1.5, tunnel_beasts: 1.5 } },
+  floorType: underfoldPlaceholderFloorId({ w: 80, h: 40 }),
+});
+
+export const STRATUM_ASH_KILNS = defineStratum({
+  id: 'stratum.ash_kilns',
+  name: 'The Ash Kilns',
+  description: 'Small hot rooms packed behind thick walls, where armored fighters hold every door.',
+  hint: 'Close, hot rooms and heavy doors.',
+  tags: ['stratum'],
+  ecology: { allowTags: ['delvers', 'constructs', 'giants'], tagWeights: { delvers: 1.5, constructs: 1.5, giants: 1.5 } },
+  floorType: underfoldPlaceholderFloorId({ w: 88, h: 44 }),
+});
+
+export const STRATUM_SALT_CATACOMBS = defineStratum({
+  id: 'stratum.salt_catacombs',
+  name: 'The Salt Catacombs',
+  description: 'The dead were cured in brine and stacked in niches, and keepers still walk the aisles with censers.',
+  hint: 'Long aisles of brine-cured dead.',
+  tags: ['stratum'],
+  ecology: { allowTags: ['restless_dead', 'giants', 'constructs'], tagWeights: { restless_dead: 1.5, giants: 1.5, constructs: 1.5 } },
+  floorType: underfoldPlaceholderFloorId({ w: 96, h: 48 }),
+  encounters: deepEncounters(1.6, 0.4, 0.22, 0.06),
+});
+
+export const STRATUM_PETRIFIED_GROVE = defineStratum({
+  id: 'stratum.petrified_grove',
+  name: 'The Petrified Grove',
+  description: 'A forest turned to stone and still growing, slow wood-folk among the roots and things that drink from them.',
+  hint: 'Stone trunks and a roof of roots.',
+  tags: ['stratum'],
+  ecology: { allowTags: ['fungi', 'giants', 'tunnel_beasts', 'mossfolk'], tagWeights: { fungi: 1.5, giants: 1.5, tunnel_beasts: 1.5, mossfolk: 1.5 } },
+  floorType: underfoldPlaceholderFloorId({ w: 100, h: 50 }),
+  encounters: deepEncounters(1.8, 0.5, 0.2, 0.065),
+  dangerCap: PLACEHOLDER_DANGER_CAP,
+});
+
+export const STRATUM_BLACK_FATHOMS = defineStratum({
+  id: 'stratum.black_fathoms',
+  name: 'The Black Fathoms',
+  description: 'A whole level under a lake whose surface never lifts. Half the floor is water.',
+  hint: 'Drowned halls under a still black lake.',
+  tags: ['stratum'],
+  ecology: { allowTags: ['bogkin', 'restless_dead', 'tunnel_beasts'], tagWeights: { bogkin: 1.5, restless_dead: 1.5, tunnel_beasts: 1.5 } },
+  floorType: underfoldPlaceholderFloorId({ w: 108, h: 54 }),
+  encounters: deepEncounters(2.0, 0.55, 0.17, 0.07),
+  dangerCap: PLACEHOLDER_DANGER_CAP,
+});
+
+export const STRATUM_HOLLOW_COURT = defineStratum({
+  id: 'stratum.hollow_court',
+  name: 'The Hollow Court',
+  description: 'A sealed order of zealots and the dark they keep. The relic lies on its last floor.',
+  hint: 'A sealed court of cold halls at the very bottom.',
+  tags: ['stratum'],
+  ecology: { allowTags: ['delvers', 'restless_dead', 'constructs', 'giants'], tagWeights: { delvers: 1.5, restless_dead: 1.5, constructs: 1.5, giants: 1.5 } },
+  floorType: underfoldPlaceholderFloorId({ w: 112, h: 56 }),
+  encounters: deepEncounters(2.2, 0.6, 0.15, 0.08),
+  dangerCap: PLACEHOLDER_DANGER_CAP,
+});
