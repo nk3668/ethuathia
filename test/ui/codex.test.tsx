@@ -254,6 +254,15 @@ describe('CodexPanel', () => {
     expect(within(detailPane()).getByText('Difficulty').nextSibling?.textContent).toBe('Moderate (1 of 4)');
   });
 
+  it('lists a dungeon behind a milestone only once it opens (ETH-295)', () => {
+    render(<CodexPanel />);
+    const dungeons = () => within(section('Dungeons'));
+    expect(dungeons().queryByRole('button', { name: /The Underfold/ })).toBeNull();
+    expect(dungeons().getByRole('button', { name: /The Old Delve/ })).toBeTruthy();
+    act(() => useProfileStore.setState((s) => ({ profile: { ...s.profile, milestones: { unlocked: [{ id: 'dungeon.underfold', run: 1 }] } } })));
+    expect(dungeons().getByRole('button', { name: /The Underfold/ })).toBeTruthy();
+  });
+
   it('fills in live from the running sim before the run ends, including kill and death counts', async () => {
     const user = userEvent.setup();
     render(<CodexPanel />);

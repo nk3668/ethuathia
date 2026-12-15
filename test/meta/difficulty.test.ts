@@ -88,7 +88,7 @@ describe('the preview never leaks what a run rolls or what lies below (ETH-295)'
     return [d.label, d.summary, d.detail].join('\n');
   }
 
-  it('is the same for two seeds that roll different depths', () => {
+  it('is unchanged by creating runs that roll different depths (it reads only the definition)', () => {
     const profile = newProfile();
     const choices = defaultRunChoices();
     const depthOf = (seed: number) => Object.keys(createRun(buildRunConfig(profile, choices, seed), seed).dungeon.nodes).length;
@@ -120,7 +120,7 @@ describe('the preview never leaks what a run rolls or what lies below (ETH-295)'
     }
   });
 
-  it('reads the same however the Codex stands: it takes nothing but the definition', () => {
+  it('takes the definition as its only argument', () => {
     expect(dungeonDifficulty.length).toBe(1);
   });
 

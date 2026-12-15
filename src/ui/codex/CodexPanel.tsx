@@ -15,6 +15,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { HISTORY_LIMIT } from '../../meta';
+import type { Profile } from '../../meta';
 import type { CodexDiscoveries, CodexMark } from '../../sim';
 import { Button } from '../kit';
 import { NARROW_QUERY, useMediaQuery } from '../shell/useMediaQuery';
@@ -55,7 +56,7 @@ function matches(entry: CodexEntry, words: readonly string[]): boolean {
 }
 
 /** The visible sections for the current discoveries, search and filter. */
-function buildSections(discovered: CodexDiscoveries, query: string, only: string | null): Section[] {
+function buildSections(discovered: CodexDiscoveries, query: string, only: string | null, profile: Profile): Section[] {
   const words = query.toLowerCase().split(/\s+/).filter((w) => w !== '');
   const out: Section[] = [];
   for (const renderer of ALL_RENDERERS) {
@@ -65,6 +66,7 @@ function buildSections(discovered: CodexDiscoveries, query: string, only: string
     const groups = new Map<string, Row[]>();
     let known = 0;
     for (const def of defs) {
+      if (renderer.visible?.(def, profile) === false) continue;
       const entry: CodexEntry = { def, renderer };
       const marks = entryMarks(entry, discovered);
       if (marks !== null) known++;
@@ -146,6 +148,7 @@ function useEncounterRecord(
 export function CodexPanel() {
   const discovered = useDiscovered();
   const narrow = useMediaQuery(NARROW_QUERY);
+  const profile = useProfileStore((s) => s.profile);
   const [query, setQuery] = useState('');
   const [only, setOnly] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -155,7 +158,7 @@ export function CodexPanel() {
   const backRef = useRef<HTMLButtonElement>(null);
   const pendingFocusId = useRef<string | null>(null);
 
-  const sections = useMemo(() => buildSections(discovered, query, only), [discovered, query, only]);
+  const sections = useMemo(() => buildSections(discovered, query, only, profile), [discovered, query, only, profile]);
   const allRows = useMemo(() => flattenRows(sections), [sections]);
   // A discovered-only kind has no filter pill until something in it is known.
   const kinds = useMemo(

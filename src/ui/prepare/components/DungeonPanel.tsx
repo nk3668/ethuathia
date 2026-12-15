@@ -45,7 +45,7 @@ export function DungeonPanel({ profile, choices, update }: PreparePanelProps) {
               </span>
               <span className={styles.note}>
                 <Tooltip content={difficulty.detail}>{difficulty.label}</Tooltip>{' '}
-                <span role="img" aria-label={`Difficulty: ${difficulty.label}, ${difficulty.tier} of ${difficulty.tierCount}`} className={styles.pips}>
+                <span aria-hidden="true" className={styles.pips}>
                   {'●'.repeat(difficulty.tier)}
                   {'○'.repeat(difficulty.tierCount - difficulty.tier)}
                 </span>
@@ -55,7 +55,7 @@ export function DungeonPanel({ profile, choices, update }: PreparePanelProps) {
           </label>
         );
       })}
-      {hasHidden && <p className={styles.faint}>A deeper descent opens after your first victory.</p>}
+      {hasHidden && <p className={styles.faint}>A deeper descent is still locked.</p>}
     </fieldset>
   );
 }

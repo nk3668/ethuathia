@@ -250,8 +250,8 @@ describe('the Dungeon panel difficulty preview (ETH-295)', () => {
     render(<PrepareScreen />);
     const delve = screen.getByRole('radio', { name: /The Old Delve/ }).closest('label') as HTMLElement;
     const fold = screen.getByRole('radio', { name: /The Underfold/ }).closest('label') as HTMLElement;
-    expect(within(delve).getByRole('img', { name: 'Difficulty: Moderate, 1 of 4' })).toBeTruthy();
-    expect(within(fold).getByRole('img', { name: 'Difficulty: Brutal, 4 of 4' })).toBeTruthy();
+    expect(delve.textContent).toContain('Moderate ●○○○');
+    expect(fold.textContent).toContain('Brutal ●●●●');
     expect(delve.textContent).toContain('Danger 1 at the top, 9 to 12 at the bottom.');
     expect(fold.textContent).toContain('the first floors are gentle, the last are far harder');
     expect(fold.textContent).toContain('The climb home is the same 21 to 25 floors');
@@ -260,8 +260,8 @@ describe('the Dungeon panel difficulty preview (ETH-295)', () => {
     expect(trigger.getAttribute('tabindex')).toBe('0');
     act(() => trigger.focus());
     expect((await screen.findByRole('tooltip')).textContent).toContain('does not predict how a run will go');
-    // The radio's accessible name carries the label and the summary.
-    expect(screen.getByRole('radio', { name: /The Underfold.*Brutal, 4 of 4.*Danger 1 at the top, 21 to 25 at the bottom/ })).toBeTruthy();
+    // The radio's accessible name carries the label once (the pips are hidden from it) and the summary.
+    expect(screen.getByRole('radio', { name: /The Underfold.*Brutal.*Danger 1 at the top, 21 to 25 at the bottom/ })).toBeTruthy();
   });
 
   it('shows an upgrade-locked dungeon with its label, a padlock and the locked note', () => {
@@ -271,13 +271,13 @@ describe('the Dungeon panel difficulty preview (ETH-295)', () => {
     const row = radio.closest('label') as HTMLElement;
     expect(row.textContent).toContain('\u{1F512}');
     expect(row.textContent).toContain('locked: unlocked by an upgrade');
-    expect(within(row).getByRole('img', { name: 'Difficulty: Moderate, 1 of 4' })).toBeTruthy();
+    expect(row.textContent).toContain('Moderate ●○○○');
     expect(row.textContent).toContain(dungeonDifficulty(TEST_PIT).summary);
   });
 
   it('teases a deeper descent only while one is locked behind a victory, with no name or numbers', () => {
     const view = render(<PrepareScreen />);
-    const teaser = 'A deeper descent opens after your first victory.';
+    const teaser = 'A deeper descent is still locked.';
     expect(panelText()).toContain(teaser);
     expect(panelText()).not.toMatch(/Underfold|21|25/);
     useProfileStore.setState((s) => ({ profile: { ...s.profile, ...opened } }));

@@ -585,10 +585,10 @@ size are dashed, faint rows with a padlock and "Locked: raise the party size in 
 From the town: each owned upgrade that strengthens the party, with its effect. Dungeon: a radio
 list; the chosen variant has a 2px accent border as well as the checked radio, and a locked one
 is dashed and faint with a padlock. Each row also shows a difficulty label (Moderate, Hard, Severe or
-Brutal) with a four-dot scale whose text alternative reads "Difficulty: Hard, 2 of 4", one summary
+Brutal) with a four-dot scale hidden from screen readers (the word carries the tier; the tooltip says "2 of 4"), one summary
 line (Danger at the top and bottom, the climb home) and a tooltip on the label; all of it comes from
 the dungeon's definition alone (ETH-295). While a dungeon waits on a first victory, one faint line
-under the list says "A deeper descent opens after your first victory." with no name or numbers. If a run can't start, an alert with a cross icon and a
+under the list says "A deeper descent is still locked." with no name or numbers. If a run can't start, an alert with a cross icon and a
 `--danger` border says why above the columns.
 
 ### 6.2 Run summary
