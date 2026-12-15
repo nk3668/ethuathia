@@ -1,6 +1,6 @@
 # Backlog Index
 
-**Next ID: ETH-317** (ETH-311 and ETH-312 are reserved for Gemini's two bonus-section types, being added on 2026-12-14.)
+**Next ID: ETH-319** (ETH-311 and ETH-312 are reserved for Gemini's two bonus-section types, being added on 2026-12-14.)
 
 **Current milestone: M5.5 (The Underfold), planned 2026-12-14; Wave 1 done (#256, #257, #258); Wave 2 started 2026-12-14 on `m55-wave-2` (ETH-249 then ETH-313; ETH-250 then ETH-295).** M5.4.1 is finished and merged into `main` (its branches were deleted on 2026-12-14). **Codex can't help complete M5.5** (Nate, 2026-12-14): Claude runs both lanes of every remaining wave (Sonnet agents in worktrees), following [the wave workflow](WORKFLOW.md). Gemini reviews 1 or 2 PRs a week where it can; see the review plan below. M5 (Foes and loot) is done except its capstone, ETH-166, at the end of M5.5. M5 gave monsters the ability engine, split dungeons into strata (themed bands of 3-4 floors, each ending in a themed mini-boss), and added monster families, uniques, elites, affixes and artifacts, food buffs and sleeping monsters.
 
@@ -460,3 +460,5 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-291](ui-shell/ETH-291-possessed-ui-stash-command-export-and-cleanup.md) | Fix possessed UI status/floor-use parity, export OrderStashCommand, and clean up dead code/tooltips | ui-shell | later | P3 | idea | S |
 | [ETH-309](saves-platform/ETH-309-town-progress-survives-run-save-failure.md) | Keep town progress when a run's save can't be loaded | saves-platform | later | P2 | idea | S |
 | [ETH-316](dungeon-gen/ETH-316-the-stone-remembers.md) | The Stone Remembers | dungeon-gen | later | P3 | idea | S |
+| [ETH-317](combat-items/ETH-317-gear-against-deep-water.md) | Gear that eases wading through deep water | combat-items | later | P3 | idea | M |
+| [ETH-318](dungeon-gen/ETH-318-ringed-keep-and-wards.md) | Ringed keep with gates, and cell wards, for fortress floors | dungeon-gen | later | P3 | idea | M |
