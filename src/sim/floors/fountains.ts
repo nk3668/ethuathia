@@ -22,8 +22,9 @@ import { defineCondition, defineRuleAction, noParams } from '../ai/types';
 import type { AiCtx, ConditionDef, ParamParser, ResolveResult, RuleActionDef } from '../ai/types';
 import { featureAt } from '../entities';
 import { readParams } from '../gen/params';
-import { defineGenStep, rectTiles } from '../gen/types';
-import type { FloorDraft, GenStepDef, Rect } from '../gen/types';
+import { roomTiles } from '../gen/roomGeometry';
+import { defineGenStep } from '../gen/types';
+import type { DraftRoom, FloorDraft, GenStepDef } from '../gen/types';
 import type { FloorPlan } from '../floorText';
 import { buildGoalMap, UNREACHABLE } from '../goalMap';
 import { registerInvariant } from '../invariants';
@@ -82,14 +83,14 @@ const fountains = defineGenStep({
     const count = rng.int(p.min, p.max);
     if (count === 0 || draft.rooms.length === 0) return;
     const taken = new Set(draft.features.map((f) => f.pos.y * draft.terrain.width + f.pos.x));
-    const free = (room: Rect): Pos[] =>
-      rectTiles(room).filter(
+    const free = (room: DraftRoom): Pos[] =>
+      roomTiles(room).filter(
         (t) => draft.terrain.get(t.x, t.y) === Terrain.Floor && !taken.has(t.y * draft.terrain.width + t.x),
       );
     // Each fountain in a room that has none yet, while there are such rooms.
     const rooms = rng.shuffle([...draft.rooms]);
     for (let i = 0; i < count; i++) {
-      const room = rooms[i % rooms.length] as Rect;
+      const room = rooms[i % rooms.length] as DraftRoom;
       const tiles = free(room);
       if (tiles.length === 0) continue;
       const pos = rng.pick(tiles);

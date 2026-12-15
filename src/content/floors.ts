@@ -65,6 +65,39 @@ export const FLOOR_HALLS = defineFloorType({
   ],
 });
 
+const CAVE_POPULATION = [
+  { step: 'gen.fountains', params: { min: 0, max: 2, minDraughts: 2, maxDraughts: 4 } },
+  { step: 'gen.loot', params: { minItems: 5, maxItems: 8 } },
+  { step: 'gen.monsters' },
+  { step: 'gen.caches' },
+] satisfies readonly FloorStepRef[];
+
+defineFloorType({
+  id: 'floor.caves',
+  name: 'Winding Hollows',
+  description: 'The rock here has grown around something long since gone. Narrow throats open into damp chambers, and every passage seems to know another way round.',
+  hint: 'Winding passages link hollows in the rock.',
+  tags: ['floor'],
+  size: { w: 72, h: 36 },
+  steps: [
+    { step: 'gen.cave', params: { wallShare: 0.46, smoothingPasses: 4, minPocketSize: 30, loopLinks: 3, targetPockets: 12 } },
+    ...CAVE_POPULATION,
+  ],
+});
+
+defineFloorType({
+  id: 'floor.caves_vast',
+  name: 'Stonewild Caverns',
+  description: 'Great pillars stand where the earth forgot to bury them. Beyond their shadows, the cavern opens wide enough to lose sight of the opposite wall.',
+  hint: 'Broad clearings lie around natural stone pillars.',
+  tags: ['floor'],
+  size: { w: 100, h: 50 },
+  steps: [
+    { step: 'gen.cave', params: { wallShare: 0.43, smoothingPasses: 5, minPocketSize: 30, loopLinks: 6, targetPockets: 20 } },
+    ...CAVE_POPULATION,
+  ],
+});
+
 /**
  * Placeholder floor sizes for the Underfold (ETH-230): hewn halls at each size on the design page, with room
  * and item counts scaled to the area, so the first long-run report meets realistic floor areas. Each real
