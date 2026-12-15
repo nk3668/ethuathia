@@ -2,7 +2,7 @@
 id: ETH-250
 title: Fortress and wide halls floor types
 type: content
-status: pending-review
+status: done
 priority: P2
 milestone: M5.5
 epic: dungeon-gen
@@ -33,6 +33,7 @@ Add `floor.fortress` (88x44), `floor.fortress_vast` (112x56) and `floor.halls_wi
 - 2026-12-14: Nate approved all four recommendations in the spec's Questions: (1) a new unguarded `gen.niches` step, one item each, 6 on wide halls; (2) 22 rooms on wide halls, `attempts` raised so it places reliably (and the design page's "20 rooms" corrected to 22 in `docs/design/m55-deep.html`, so the page matches the repo; Nate republishes the artifact after the wave merges); (3) a plain central keep hall (14x8, vast 18x10) holding the down stairs; (4) gap 2, try gap 1 in the first smoke run and switch only if placement or door share is poor.
 - 2026-12-14: Built Phase 2 (code commit bf9e496, test and docs follow-up after it). Deviations from the spec: `gen.niches` runs after `gen.monsters` and `gen.caches` (a patrol spawned in a niche when it ran before them); the harness flag registers a stratum-less copy of the Old Delve per floor type inside `tools/headless/config.ts` (so worker threads need no setup), and `--floor-type halls` is the baseline; `gen.corridors` is unchanged. Door share on the fortress measured 0.86 of mouths (0.87 vast; gap 1 gave the same, so gap 2 stays), with 0.89 to 0.91 of doors closed; wide halls keep the halls' 0.69 at chance 0.7. 22, 27 and 41 rooms placed on all 30 measured seeds. T0: 20 seeds vs `m55-wave-2`, 0 state-hash diffs. Smoke (20 seeds, party 1, fresh, `--floor-type`; the run cap is scaled by area as for the Underfold, since the default 6000 turns ends a long-floor run early and 17 of 20 fortress runs hit it): halls baseline 20/20 victories, 9 seeds with stuck detection (11 firings), 327 turns per floor, 0 cap runs; fortress (cap 12000) 19 victories and 1 wipe (poison), 4 seeds stuck, 593 per floor (max 851 against a floor cap of 1900), 0 cap runs; fortress_vast (cap 18500) 20 victories, 5 seeds stuck, 894 per floor (max 1263 against 3100), 0 cap runs; halls_wide (cap 13500) 20 victories, 7 seeds stuck, 600 per floor (max 823 against 2300), 0 cap runs. No new stuck or cap behavior: stuck seeds are no more than the halls baseline's.
 - 2026-12-14: Pending review. Opus reviewed bf9e496 and d44a1a6 and approved: the diff meets the spec, and his `npm run check` passed apart from the load-sensitive files (headless, runSummary, workerHost, soak), which pass alone on a quiet machine (55/55). Accepted: a door share of 0.86 to 0.87 of mouths with `gen.corridors` untouched is acceptable for "a door on nearly every mouth". PR opened against `m55-wave-2`. Peer-review priority: Low.
+- 2026-12-14: Done. PR #261 merged into `m55-wave-2` (a0b2258) on Nate's go-ahead, with no peer review (Low priority). Worktree removed. `docs/design/m55-deep.html` changed (wide halls 22 rooms): republish the artifact after the wave merges to `main`.
 
 ## Spec
 
