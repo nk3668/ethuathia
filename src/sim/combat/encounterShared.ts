@@ -5,14 +5,14 @@
 import type { Grid, Pos, Rng } from '../../core';
 import { SQUAD_BLUEPRINTS, templateDefs } from '../../content';
 import type { DungeonEcology, MonsterDef, MonsterRole, SquadBlueprint } from '../../content';
-import type { Rect } from '../gen/types';
+import type { DraftRoom, Rect } from '../gen/types';
 import { Terrain } from '../state';
 import { monstersForDanger, pickWeightedForDanger } from './monsters';
 
-/** Floor terrain grid and room rectangles shared by encounter and patrol placement helpers. */
+/** Floor terrain and the rooms used by encounter and patrol placement. */
 export interface FloorLayout {
   terrain: Grid;
-  rooms: readonly Rect[];
+  rooms: readonly DraftRoom[];
 }
 
 /** Tracks placed monster occupancy, static features, and stairs-avoidance constraints on a floor. */
@@ -33,11 +33,6 @@ export function chebyshev(a: Pos, b: Pos): number {
 /** Linear tile key for `pos` in a grid of `width`. */
 export function tileKey(pos: Pos, width: number): number {
   return pos.y * width + pos.x;
-}
-
-/** True when `pos` lies inside `room`. */
-export function inRoom(pos: Pos, room: Rect): boolean {
-  return pos.x >= room.x && pos.x < room.x + room.w && pos.y >= room.y && pos.y < room.y + room.h;
 }
 
 /** Integer center tile of `r`. */

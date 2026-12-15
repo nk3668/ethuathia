@@ -1919,13 +1919,14 @@ line; route forks in M8 add branches with no change to the floor code.
 As built in `src/sim/gen/` (ETH-006):
 
 - **Floor types are content** (`src/content/floors.ts`, registry `FLOOR_TYPES`): a size and a
-  list of `{ step, params? }`. The first is `floor.halls` (Hewn Halls, 64×32). The steps are
-  code, in the sim's `GEN_STEPS` registry (`registries.ts`, filled by the hub from `ROOM_STEPS`
-  and each domain's `genSteps`), so content names them by id only.
+  list of `{ step, params? }`. The Old Delve uses `floor.halls` (Hewn Halls, 64×32). The steps are
+  code, in the sim's `GEN_STEPS` registry (`registries.ts`, filled by the hub from `ROOM_STEPS`,
+  `GEN_CAVE` and each domain's `genSteps`), so content names them by id only.
 - **A step is a `GenStepDef`** made with `defineGenStep({ id, …, parse, run })`. `parse` checks
   the untyped params (usually with `readParams`, which fills in defaults and rejects unknown
   keys and out-of-range numbers), and `bind(params)` returns the step ready to run, so `run`
-  only ever sees checked, typed params.
+  only ever sees checked, typed params. An optional `checkSize` checks the floor dimensions
+  before generation. Caves require two interior tiles for the stairs.
 - **`generateFloor(type, rng)`** binds every step first, so a bad floor type fails before any
   draw, then runs them in order on an all-wall `FloorDraft` (a `FloorPlan` plus the `rooms`
   that later steps read) and returns the `FloorPlan` for `addFloor`. Errors name the floor
@@ -1935,8 +1936,8 @@ As built in `src/sim/gen/` (ETH-006):
   others when someone first takes the stairs to them. Each floor is generated from
   `new Rng(floorRngState(seed, floorId))`, a state derived from the seed and the floor id alone,
   so the order in which floors are first reached never changes one; generation draws from none
-  of the run's streams. Every generated floor is `DEFAULT_FLOOR_TYPE` (Hewn Halls) until floor
-  variety (M8), and the bottom floor's stairs down are left out.
+  of the run's streams. A stratum can override the dungeon’s floor type. The bottom
+  floor’s stairs down are left out.
 - **Stairs (ETH-058):** the `stairs` action (`{ id: 'stairs', dir }`) on matching stairs moves
   the actor to the linked stairs of the floor above or below (the up stairs when going down),
   or the nearest free tile if someone stands there. The first floor's up stairs lead out of the
@@ -1944,6 +1945,17 @@ As built in `src/sim/gen/` (ETH-006):
   the run (ETH-062, "Run end" in Contracts); otherwise they are refused. A floor keeps its layout,
   features and party memory when left; only floors with a party member on them are scheduled
   (§3.3), so the rest stay as they were left.
+- **Caves (ETH-232)** use `gen.cave` for terrain and stairs on `floor.caves` (72×36) and
+  `floor.caves_vast` (100×50). Smooth seeded rock, keep the largest four-connected region
+  and cut links through narrow walls. After four failed attempts a connected clearing with
+  pillars guarantees a route. Breadth-first searches use eight-way movement to place stairs
+  at maximum walking distance. The triangle inequality rules out origins that cannot improve
+  the best distance seen.
+- **Room membership** lives on the generation draft. A rectangular hall uses its bounds.
+  A cave pocket also lists its 30–120 tiles, assigned by a flood fill from spaced seeds.
+  Placement uses `roomTiles` and `inRoom`. Monster homes and cache records keep a rectangle
+  inside the pocket containing the placement tile. Return waves reconstruct the pockets
+  from terrain and floor parameters without drawing from a random stream.
 - **The rooms-and-corridors steps:**
   - `gen.rooms`: tries random rectangles and carves each one that keeps `gap` wall tiles from
     the others, inside a one-tile wall border.
@@ -1957,7 +1969,7 @@ As built in `src/sim/gen/` (ETH-006):
     farthest from it by walking distance.
   - `gen.fountains` (ETH-072, in the floors domain): `min`–`max` fountains (Hewn Halls: 0–2) on
     free room tiles, one per room while rooms last, each holding `minDraughts`–`maxDraughts`
-    draughts rolled from the weighted `DRAUGHTS` table. It runs after `gen.stairs`, so it never
+    draughts rolled from the weighted `DRAUGHTS` table. It runs after stair placement, so it never
     shifts the earlier steps' draws.
   - `gen.loot` (items domain, ETH-061): items on free room tiles, drawn from the floor's loot RNG
     (`FloorDraft.loot`) by depth (Contracts, "Items").

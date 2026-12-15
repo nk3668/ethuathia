@@ -9,14 +9,13 @@
  */
 import type { Pos, Rng } from '../../core';
 import type { DungeonEcology, MonsterDef, SquadBlueprint, SquadSlot } from '../../content';
-import { rectTiles } from '../gen/types';
-import type { FloorDraft, Rect } from '../gen/types';
+import { inRoom, roomInterior, roomTiles } from '../gen/roomGeometry';
+import type { DraftRoom, FloorDraft } from '../gen/types';
 import { Terrain } from '../state';
 import { populatePatrols } from './encounterPatrols';
 import {
   chebyshev,
   computeThreatCost,
-  inRoom,
   minSlotThreat,
   pickBlueprint,
   pickClusteredTile,
@@ -175,7 +174,7 @@ function targetOccupiedRoomCount(danger: number, eligibleCount: number, budgetMu
 export function populateRoomSquad(
   draft: FloorDraft,
   occ: OccupancyTracker,
-  room: Rect,
+  room: DraftRoom,
   groupId: number,
   bp: SquadBlueprint,
   baseDanger: number,
@@ -186,8 +185,7 @@ export function populateRoomSquad(
   templateFallback: number,
   rng: Rng,
 ): number {
-  const tiles = rectTiles(room);
-  const homeRoom: Rect = { x: room.x, y: room.y, w: room.w, h: room.h };
+  const tiles = roomTiles(room);
   const counts = bp.slots.map((s) => rng.int(s.min, s.max));
   const minSlotCosts = bp.slots.map((s) => (s.min > 0 ? minSlotThreat(s.roles, basePool) * s.min : 0));
 
@@ -233,7 +231,7 @@ export function populateRoomSquad(
         newMonster(picked.def, pos, overlay, {
           ...(picked.ood === true ? { ood: true as const } : {}),
           groupId,
-          homeRoom: { x: homeRoom.x, y: homeRoom.y, w: homeRoom.w, h: homeRoom.h },
+          homeRoom: roomInterior(room, pos),
         }),
       );
       recordPlacement(occ, picked.def, pos);
@@ -275,7 +273,7 @@ export function populateEncounters(draft: FloorDraft, params: EncounterGenParams
 
   const eligibleRooms = draft.rooms.filter((room, idx) => {
     if (idx === arrivalRoomIndex) return false;
-    return rectTiles(room).some(
+    return roomTiles(room).some(
       (t) =>
         draft.terrain.get(t.x, t.y) === Terrain.Floor &&
         !occ.takenFeatures.has(tileKey(t, occ.width)) &&
@@ -295,7 +293,7 @@ export function populateEncounters(draft: FloorDraft, params: EncounterGenParams
     const spareRooms = shuffledRooms.slice(targetRooms);
 
     for (let i = 0; i < chosenRooms.length && remainingBudget > 0; i++) {
-      const room = chosenRooms[i] as Rect;
+      const room = chosenRooms[i] as DraftRoom;
       const roomsLeft = chosenRooms.length - i;
       const share = remainingBudget / roomsLeft;
       const low = Math.max(1, Math.floor(share * 0.75));
