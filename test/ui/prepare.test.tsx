@@ -125,6 +125,18 @@ describe('PrepareScreen', () => {
     expect(party().getByText(/Shortbow \(ranged, 6 tiles, two-handed\), Skinning knife \(keen\), Soft boots/)).toBeTruthy();
   });
 
+  it('keeps the Underfold out of the dungeon picker until a victory opens it (ETH-230)', () => {
+    const view = render(<PrepareScreen />);
+    expect(screen.queryByRole('radio', { name: /The Underfold/ })).toBeNull();
+    expect(screen.getByRole('radio', { name: /The Old Delve/ })).toBeTruthy();
+    useProfileStore.setState((s) => ({ profile: { ...s.profile, milestones: { unlocked: [{ id: 'dungeon.underfold', run: 1 }] } } }));
+    view.rerender(<PrepareScreen />);
+    const radio = screen.getByRole('radio', { name: /The Underfold/ }) as HTMLInputElement;
+    expect(radio.disabled).toBe(false);
+    expect(radio.closest('label')?.textContent).toContain('21–25 floors');
+    expect(radio.closest('label')?.textContent).toContain('Danger 1, +1 per floor');
+  });
+
   it('says why a run could not start', () => {
     useRunStore.setState({ startError: 'No dungeon is available' });
     render(<PrepareScreen />);

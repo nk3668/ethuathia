@@ -6,7 +6,7 @@ import type { Pos } from '../../core';
 import { configEliteBonus, FLOOR_TYPES, MONSTERS } from '../../content';
 import type { DungeonDef, DungeonEcology, MonsterDef, MonsterRole, SquadSlot, SurgeProfile } from '../../content';
 import { isStanding, sharesTile } from '../entities';
-import { dungeonDepth, floorDanger, floorEcology, floorTypeOf, runDungeon, stairsOn } from '../floors/dungeon';
+import { dungeonDepth, floorDanger, floorDungeon, floorEcology, floorTypeOf, stairsOn } from '../floors/dungeon';
 import { builtCavePockets } from '../gen/cave';
 import { inRoom, roomInterior, roomTiles } from '../gen/roomGeometry';
 import { rectTiles } from '../gen/types';
@@ -424,7 +424,7 @@ export function surgeFloor(
 ): number {
   const floor = state.floors[floorId];
   if (floor === undefined) throw new Error(`Unknown floor "${floorId}"`);
-  const dungeon = runDungeon(state);
+  const dungeon = floorDungeon(state, floor.depth);
   const ecology = floorEcology(state, floor.depth);
   const localDanger = floorDanger(state, floor.depth);
   const bottomDanger = floorDanger(state, dungeonDepth(state));

@@ -2269,8 +2269,13 @@ As built in `src/sim/ai/` (ETH-009):
     done before the stairs down are seen or on the bottom floor.
   - `act.gather` (`idle`) waits at the stairs meanwhile: "waiting at the stairs down for Mira".
   - `cond.floor_overstayed` holds once the party has been on the floor `floorTurnCap` game
-    turns (default `FLOOR_TURN_CAP`, 1000), the safety net: the baseline then heads down
-    without exploring further or waiting.
+    turns (default `FLOOR_TURN_CAP`, 1000, scaled up by the floor type's area against the Old Delve's
+    64x32 and rounded to 100 since ETH-230: a 112x56 floor gets 3,100; an explicit
+    `RunConfig.floorTurnCap` is used as it is), the safety net: the baseline then heads down
+    without exploring further or waiting. A stratum's `encounters` (ETH-230) merge field by field
+    over the dungeon's (`floorEncounters`, handed to the encounter code through `floorDungeon`), and
+    a placeholder stratum's `dangerCap` rides on `floorEcology` so monsters are drawn at no more than
+    that Danger (ETH-315 or the strata items remove it).
   - `cond.bottom_floor` holds while a living party member is on the bottom floor (run-scope since
     ETH-121; see "Shared conditions"), where the baseline, with nothing left to
     explore, fires `act.retreat_run`: the party turns back, climbs out and the run ends as a

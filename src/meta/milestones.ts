@@ -10,7 +10,7 @@
  * asks the sim to watch its requirement (`milestoneRequirements`), and `unlockMilestones` reads
  * which ones the run met from its `RunResult.extras['track.requirements']`.
  */
-import { BUILDINGS, milestoneMet, requirementKey, tierBand, tierGateId, UPGRADES } from '../content';
+import { BUILDINGS, DUNGEONS, milestoneMet, requirementKey, tierBand, tierGateId, UPGRADES } from '../content';
 import type { Milestone, MilestoneProgress, Requirement } from '../content';
 import { completedObjectives, metRequirements } from '../sim';
 import type { RunResult } from '../sim';
@@ -27,7 +27,8 @@ export interface MilestoneTarget {
 /**
  * Every def with an unlock milestone: Town buildings, and each building's tier gates (ETH-172),
  * which come right after their building under the id `tierGateId(building, fromTier)`; then every
- * upgrade node with a `reveal` (ETH-036), under the node's own id.
+ * upgrade node with a `reveal` (ETH-036), under the node's own id; then every dungeon with an `unlock`
+ * (ETH-230), under the dungeon's id.
  */
 export function milestoneTargets(): MilestoneTarget[] {
   const targets: MilestoneTarget[] = [];
@@ -40,6 +41,9 @@ export function milestoneTargets(): MilestoneTarget[] {
   }
   for (const node of UPGRADES.all()) {
     if (node.reveal !== undefined) targets.push({ id: node.id, name: node.name, unlock: node.reveal });
+  }
+  for (const dungeon of DUNGEONS.all()) {
+    if (dungeon.unlock !== undefined) targets.push({ id: dungeon.id, name: dungeon.name, unlock: dungeon.unlock });
   }
   return targets;
 }
