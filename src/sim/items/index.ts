@@ -63,6 +63,7 @@ import { carryLimit, carryWeight, floorItems, instanceFingerprint, inventoryOf, 
 import type { KnownItems } from './inventory';
 import { penalizeCacheRooms } from '../ai/cacheAvoid';
 import { GEN_CACHES } from './caches';
+import { GEN_NICHES } from './niches';
 import { GEN_LOOT } from './loot';
 import { REAGENT_PLAN_HOOK } from './reagentDrop';
 import { ITEMS_CONDITIONS, ITEMS_RULE_ACTIONS } from './rules';
@@ -600,7 +601,7 @@ export const ITEMS_DOMAIN: SimDomain<ItemsTypes> = {
   snapshot: itemsSnapshot,
   conditions: [...ITEMS_CONDITIONS, ...FOOD_CONDITIONS, ...ITEMS_HABIT_CONDITIONS],
   ruleActions: [...ITEMS_RULE_ACTIONS, ...FOOD_RULE_ACTIONS, ...ITEMS_HABIT_RULE_ACTIONS, ...HANDOVER_RULE_ACTIONS, ...STASH_RULE_ACTIONS],
-  genSteps: [GEN_LOOT, GEN_CACHES],
+  genSteps: [GEN_LOOT, GEN_CACHES, GEN_NICHES],
   pathPenalties: [penalizeCacheRooms],
   floorPlanHooks: [REAGENT_PLAN_HOOK],
   bundleSources: [SOURCE_EQUIPPED],

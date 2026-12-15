@@ -135,6 +135,21 @@ function freeTiles(draft: FloorDraft): Pos[] {
   return tiles.filter((t) => terrain.get(t.x, t.y) === Terrain.Floor && !taken.has(t.y * terrain.width + t.x));
 }
 
+/** Rolls one `def` item from the floor's loot stream and puts it on `pos` (quantity, properties and affixes; ETH-250 shares it with `gen.niches`). */
+export function placeLootItem(draft: FloorDraft, def: ItemDef, pos: Pos, affixChance: number): void {
+  const rng = draft.loot;
+  const range = def.loot?.qty;
+  let qty = range === undefined ? 1 : rng.int(range.min, range.max);
+  if (def.category === 'gold') qty = Math.min(qty * draft.depth, def.stack ?? 1);
+  const props = rollItemProperties(def, draft.depth, rng, draft.risk);
+  // Affixes draw from a stream of their own, so with them off nothing else on the floor moves (ETH-045).
+  if (draft.seed !== undefined) {
+    const affixes = rollFloorAffixes(def, props, draft.depth, draft.seed, draft.floorId ?? '', draft.items.length, affixChance);
+    if (affixes !== undefined) props.affixes = affixes;
+  }
+  draft.items.push({ pos, item: { def: def.id, qty, ...props } });
+}
+
 export const GEN_LOOT = defineGenStep({
   id: 'gen.loot',
   name: 'Scatter loot',
@@ -157,16 +172,7 @@ export const GEN_LOOT = defineGenStep({
     for (let n = 0; n < count && table.length > 0 && tiles.length > 0; n++) {
       const def = pickLootDef(table, rng);
       const [pos] = tiles.splice(rng.int(0, tiles.length - 1), 1) as [Pos];
-      const range = def.loot?.qty;
-      let qty = range === undefined ? 1 : rng.int(range.min, range.max);
-      if (def.category === 'gold') qty = Math.min(qty * draft.depth, def.stack ?? 1);
-      const props = rollItemProperties(def, draft.depth, rng, draft.risk);
-      // Affixes draw from a stream of their own, so with them off nothing else on the floor moves (ETH-045).
-      if (draft.seed !== undefined) {
-        const affixes = rollFloorAffixes(def, props, draft.depth, draft.seed, draft.floorId ?? '', draft.items.length, p.affixChance);
-        if (affixes !== undefined) props.affixes = affixes;
-      }
-      draft.items.push({ pos, item: { def: def.id, qty, ...props } });
+      placeLootItem(draft, def, pos, p.affixChance);
     }
   },
 });

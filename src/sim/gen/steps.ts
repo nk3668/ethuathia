@@ -249,13 +249,17 @@ const stairs = defineGenStep({
   id: 'gen.stairs',
   name: 'Place stairs',
   description:
-    'Puts the up stairs in a random room and the down stairs in a random room from the half farthest from it by walking distance.',
+    'Puts the up stairs in a random room and the down stairs in a random room from the half farthest from it by walking distance. With the keep option, the down stairs go in the keep and the up stairs in a room far from it.',
   parse(raw) {
-    return readParams(raw, {});
+    return readParams(raw, {
+      /** 1: the first room (the keep, `gen.keep`) holds the stairs down, and the stairs up go in one of the farther half of the other rooms. */
+      keep: { default: 0, min: 0, max: 1, integer: true },
+    });
   },
-  run(draft, _p, rng) {
+  run(draft, p, rng) {
     const { rooms: list, terrain } = draft;
     if (list.length === 0) throw new Error('there are no rooms to put stairs in');
+    if (p.keep === 1 && list.length < 2) throw new Error('keep stairs need the keep (gen.keep) and at least one other room');
     const occupied = featureMask(draft);
     const freeTiles = (room: Rect) =>
       rectTiles(room).filter((t) => terrain.get(t.x, t.y) === Terrain.Floor && occupied.get(t.x, t.y) === 0);
@@ -268,6 +272,17 @@ const stairs = defineGenStep({
       return pos;
     };
 
+    if (p.keep === 1) {
+      const keepRoom = list[0] as Rect;
+      const others = list
+        .map((room, i) => ({ room, i, d: distance(room, keepRoom) }))
+        .filter((r) => r.i !== 0)
+        .sort((a, b) => b.d - a.d || a.i - b.i);
+      const far = others.slice(0, Math.ceil(others.length / 2));
+      place((rng.pick(far) as { room: Rect }).room, 'up');
+      place(keepRoom, 'down');
+      return;
+    }
     const upIndex = rng.int(0, list.length - 1);
     const up = place(list[upIndex] as Rect, 'up');
 
