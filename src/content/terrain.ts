@@ -41,3 +41,13 @@ export const TERRAIN_FLOOR = defineTerrain({
   tags: [],
   glyph: { ch: '.', color: '#6f7a89' },
 });
+
+export const TERRAIN_DEEP_WATER = defineTerrain({
+  id: 'terrain.deep_water',
+  name: 'Deep water',
+  description:
+    'Water too deep to stand in, but not deep enough to drown in. Wading through it takes twice as long as walking, ' +
+    'and nothing is lost or harmed by it. Sight and shots cross it. Swimmers ignore the slowdown.',
+  tags: ['wet'],
+  glyph: { ch: '≈', color: '#2f6fb0' },
+});

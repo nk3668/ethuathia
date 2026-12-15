@@ -22,6 +22,8 @@ export type CoreEvent =
   | { type: 'waited'; actor: EntityId }
   /** An actor stepped from one tile to a neighboring one on the same floor. */
   | { type: 'moved'; actor: EntityId; from: Pos; to: Pos }
+  /** A party member stepped from dry ground into deep water at `pos` (ETH-249). The log says it once per run. */
+  | { type: 'waded'; actor: EntityId; floor: FloorId; pos: Pos }
   /**
    * Two party members traded places: `actor` stepped from `from` to `to`, and `other`, who stood
    * on `to`, stepped back onto `from`.

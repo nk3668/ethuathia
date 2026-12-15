@@ -11,7 +11,8 @@ import type { Pos } from '../core';
 import type { DecisionCache } from './ai/types';
 import { getEntity, getFloor } from './entities';
 import { computeFov } from './fov';
-import { Terrain } from './state';
+import { isWalkable } from './state';
+import type { Terrain } from './state';
 import type { ActorEntity, Entity, EntityId, FloorId, FloorMemory, RunState } from './state';
 import { statValue } from './stats/getStat';
 
@@ -40,7 +41,7 @@ export function sightBlockers(state: RunState, floorId: FloorId): (x: number, y:
   }
   return (x, y) => {
     const i = y * width + x;
-    return cells[i] !== Terrain.Floor || closedDoors.has(i);
+    return !isWalkable(cells[i] as number) || closedDoors.has(i);
   };
 }
 
@@ -190,7 +191,7 @@ export function explored(state: RunState, floorId: FloorId): Explored {
   let seen = 0;
   let total = 0;
   for (let i = 0; i < terrain.length; i++) {
-    if (terrain[i] !== Terrain.Floor) continue;
+    if (!isWalkable(terrain[i] as number)) continue;
     total++;
     if (remembered[i] !== 0) seen++;
   }

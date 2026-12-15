@@ -44,7 +44,7 @@ describe('shipped content', () => {
   });
 
   it('defines the terrain and features M0 draws, each with a glyph', () => {
-    expect(TERRAIN.all().map((d) => d.id)).toEqual(['terrain.wall', 'terrain.floor']);
+    expect(TERRAIN.all().map((d) => d.id)).toEqual(['terrain.wall', 'terrain.floor', 'terrain.deep_water']);
     expect(FEATURES.all().map((d) => d.id)).toEqual([
       'feature.door',
       'feature.stairs_up',

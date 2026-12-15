@@ -9,6 +9,8 @@ import { ITEM_STATE_INFO } from '../../content';
 import type { Glyph } from '../../content';
 import { cx } from '../kit/cx';
 import { Tooltip } from '../kit';
+import { WavesIcon } from '../map/WavesIcon';
+import { WAVES_CHAR } from '../map/waves';
 import styles from './Explain.module.css';
 import { codexEntry, entryGlyph, entryMarks } from './registry';
 import type { CodexEntry } from './registry';
@@ -28,7 +30,8 @@ export function GlyphMark({ glyph, className }: { glyph: Glyph | undefined | nul
   if (glyph === undefined) return <span aria-hidden="true" className={cx(styles.glyph, className)} />;
   return (
     <span aria-hidden="true" className={cx(styles.glyph, glyph.bold === true && styles.bold, className)} style={{ color: glyph.color }}>
-      {glyph.ch}
+      {/* Deep water's mark is drawn, not typed: the bundled font has no wave sign (ETH-254). */}
+      {glyph.ch === WAVES_CHAR ? <WavesIcon size={14} color={glyph.color} /> : glyph.ch}
     </span>
   );
 }

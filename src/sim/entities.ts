@@ -142,6 +142,11 @@ export function sharesTile(entity: Entity): boolean {
   return entity.adventurer === undefined && MONSTERS.has(entity.def) && MONSTERS.get(entity.def).sharesTile === true;
 }
 
+/** True for a monster whose def carries the `swimmer` tag: deep water costs it nothing extra (ETH-249). */
+export function isSwimmer(entity: Entity): boolean {
+  return entity.adventurer === undefined && MONSTERS.has(entity.def) && MONSTERS.get(entity.def).tags.includes('swimmer');
+}
+
 /** Whether two actors may stand on one tile: only when both share tiles (`sharesTile`). */
 export function mayShareTile(a: Entity, b: Entity): boolean {
   return sharesTile(a) && sharesTile(b);

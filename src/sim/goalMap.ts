@@ -23,6 +23,13 @@ export const UNREACHABLE = 0x7fff_ffff;
 /** The cost of one step onto an open tile, orthogonal or diagonal (the move action's cost / 100). */
 export const STEP_COST = 1;
 
+/**
+ * What goal maps charge for a step into deep water (ETH-249), against 1 for dry floor. More than the
+ * real cost (twice a dry step) so routes prefer dry ground: a wade wins only when the dry way is
+ * more than 2 steps longer per water tile. Swimmers pay 1.
+ */
+export const WATER_PATH_COST = 3;
+
 /** A suggested `closedDoorCost`: one turn to open the door and one to step through it. */
 export const OPEN_DOOR_COST = 2;
 
@@ -37,6 +44,7 @@ export const FLEE_FACTOR = -1.2;
 // module runners (vitest's, for one), which skews benchmarks.
 const DIRS = DIRS_8;
 const FLOOR = Terrain.Floor;
+const WATER = Terrain.DeepWater;
 
 /**
  * What pathing needs to know about a floor. Indexes are tile indexes (`y * width + x`).
@@ -60,6 +68,8 @@ export interface Passability {
    * usual choice for an actor that can open doors.
    */
   readonly closedDoorCost?: number | null;
+  /** True for a swimmer: deep water costs it a plain step (`STEP_COST`) instead of `WATER_PATH_COST`. */
+  readonly swimmer?: boolean;
 }
 
 /** The cost to put on closed doors in `PathGrid.cost`: 0 (blocked) for `null`. */
@@ -82,7 +92,11 @@ export function floorPathGrid(state: RunState, floorId: FloorId, passability: Pa
   const doorCost = closedDoorCost(passability);
   const cost = new Uint16Array(width * height);
   const doorway = new Uint8Array(width * height);
-  for (let i = 0; i < cells.length; i++) if (cells[i] === FLOOR) cost[i] = STEP_COST;
+  const wade = passability.swimmer === true ? STEP_COST : WATER_PATH_COST;
+  for (let i = 0; i < cells.length; i++) {
+    if (cells[i] === FLOOR) cost[i] = STEP_COST;
+    else if (cells[i] === WATER) cost[i] = wade;
+  }
   for (const id of floor.entities) {
     const { pos, feature } = getEntity(state, id);
     if (feature?.kind !== 'door') continue;
@@ -104,7 +118,11 @@ export function memoryPathGrid(state: RunState, floorId: FloorId, passability: P
   const doorCost = closedDoorCost(passability);
   const cost = new Uint16Array(width * height);
   const doorway = new Uint8Array(width * height);
-  for (let i = 0; i < cells.length; i++) if (cells[i] === FLOOR + 1) cost[i] = STEP_COST;
+  const wade = passability.swimmer === true ? STEP_COST : WATER_PATH_COST;
+  for (let i = 0; i < cells.length; i++) {
+    if (cells[i] === FLOOR + 1) cost[i] = STEP_COST;
+    else if (cells[i] === WATER + 1) cost[i] = wade;
+  }
   for (const [key, { feature }] of Object.entries(memory.features)) {
     if (feature.kind !== 'door') continue;
     const i = Number(key);

@@ -8,7 +8,7 @@
 import type { Pos } from '../../core';
 import { ABILITIES, MAX_ZONE_RADIUS, THROW_RANGE } from '../../content';
 import type { AbilityDef } from '../../content';
-import { BASE_SIGHT_RADIUS, computeFov, distance, hostileFactions, Terrain, zoneAffectsOf } from '../../sim';
+import { BASE_SIGHT_RADIUS, computeFov, distance, hostileFactions, isWalkable, zoneAffectsOf } from '../../sim';
 import type { ActorView, EntityId, PartyMemberView, Snapshot } from '../../sim';
 import type { TargetingSource, TargetingState } from './targeting';
 
@@ -23,7 +23,7 @@ export function openFloorBlocker(snap: Snapshot): (x: number, y: number) => bool
     if (x < 0 || y < 0 || x >= width || y >= height) return true;
     const i = y * width + x;
     const code = terrain[i] ?? 0;
-    return code === 0 || code - 1 !== Terrain.Floor || closedDoors.has(i);
+    return code === 0 || !isWalkable(code - 1) || closedDoors.has(i);
   };
 }
 

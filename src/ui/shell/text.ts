@@ -142,9 +142,15 @@ export function logLines(events: readonly { seq: number; event: SimEvent }[], na
   const lines: LogLine[] = [];
   /** The last line, while it is an AI decision that identical ones can still fold into. */
   let run: { actor: EntityId; key: string } | null = null;
+  /** The first wade into deep water is news; later ones are not (ETH-249). */
+  let waded = false;
   for (const { seq, event } of events) {
     const entry = textOf(event);
     if (entry.quiet === true || entry.quietWhen?.(event) === true) continue;
+    if (event.type === 'waded') {
+      if (waded) continue;
+      waded = true;
+    }
     if (event.type === 'ruleFired') {
       const skipped = event.skipped === undefined || event.skipped.length === 0 ? '' : `|${event.skipped.join('|')}`;
       const goal = `${event.rule.set}:${event.rule.index}:${event.rule.option ?? ''}:${event.action}${skipped}`;

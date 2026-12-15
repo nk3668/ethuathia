@@ -79,10 +79,10 @@ export function parseFloorText(rows: readonly string[]): FloorPlan {
       const ch = row[x] as string;
       if (ch === '#' || ch === ' ') continue;
       const feature = FEATURE_CHARS[ch];
-      if (ch !== '.' && ch !== '@' && feature === undefined) {
+      if (ch !== '.' && ch !== '@' && ch !== '~' && feature === undefined) {
         throw new Error(`Floor text has an unknown character "${ch}" at (${x}, ${y})`);
       }
-      terrain.set(x, y, Terrain.Floor);
+      terrain.set(x, y, ch === '~' ? Terrain.DeepWater : Terrain.Floor);
       if (ch === '@') plan.starts.push({ x, y });
       if (feature !== undefined) {
         plan.features.push({ def: feature.def, pos: { x, y }, feature: clonePlain(feature.feature) });
@@ -110,7 +110,7 @@ function render(terrain: Grid, marks: { pos: Pos; ch: string }[]): string[] {
   const rows: string[][] = [];
   for (let y = 0; y < terrain.height; y++) {
     const row: string[] = [];
-    for (let x = 0; x < terrain.width; x++) row.push(terrain.get(x, y) === Terrain.Wall ? '#' : '.');
+    for (let x = 0; x < terrain.width; x++) row.push(terrain.get(x, y) === Terrain.Wall ? '#' : terrain.get(x, y) === Terrain.DeepWater ? '~' : '.');
     rows.push(row);
   }
   for (const { pos, ch } of marks) (rows[pos.y] as string[])[pos.x] = ch;

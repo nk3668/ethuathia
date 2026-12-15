@@ -25,16 +25,19 @@ Add `terrain.deep_water` and the swimmer tag: how deep water looks, how it slows
 
 ## Notes
 - Page label "232b".
+- Handoff for ETH-313 (Nate's Q4 decision): these connectivity and placement sites still treat only `Terrain.Floor` as open, so they ignore water. That is correct while generation keeps a dry path to the stairs and dry floor in every room; widen any that its flooded maps expose: `src/sim/floors/dungeon.ts` (spawn fix-up BFS), `src/sim/combat/miniBoss.ts`, `src/sim/quests/contracts.ts` (placement BFS), `src/sim/combat/encounterPatrols.ts` (its own cost array), `src/sim/combat/groupAi.ts` (waypoint checks and `floorOpenPathGrid`), `src/sim/combat/encounterSurge.ts`, `src/sim/abilities/reviveEffects.ts` (revive spot), `src/sim/gen/steps.ts` and `src/sim/gen/cave*.ts`. Use `isWalkable` for "can walk or see" and keep `=== Terrain.Floor` for "put something here".
+- Other step-like effects (knockback in `abilities/pushBack.ts`) use `stepBlocker`, so they can push into water at no extra cost; only `move`, `swap`, `bump` and `flee` charge the wade cost.
 
 ## Log
 - 2026-12-10: Created in the M5.5 split of the second dungeon page with Nate.
 - 2026-12-14: Split with Nate: this item keeps the terrain, movement and swimmer tag; `gen.flood` and the floor defs moved to ETH-313; Nate added ~3 native water monsters as ETH-314. Size M, ready.
 - 2026-12-14: Use the ETH-254 rendering contract in `docs/VISUAL-DESIGN.md` for `terrain.deep_water`. No system-font fallback.
 - 2026-12-14: Started in M5.5 Wave 2 on `m55-wave-2`, lane A, with ETH-250 in lane B; branch `eth-249-deep-water`, worktree `.claude/worktrees/eth-249`. Spec drafted; waiting for Nate's review.
+- 2026-12-14: Nate approved the spec (all recommendations): Q1 A, an optional `costOf` hook on `ActionDef` (a move into deep water costs 200 for non-swimmers); Q2 A, movement only; Q3 B, a `waded` event that the log layer shows once per run, nothing stored (STATE_VERSION stays 58); Q4 A, connectivity BFS sites stay dry-only and are listed in Notes for ETH-313. Thematic pitches are not in scope.
 
 ## Spec
 
-Status: draft, not approved. Peer-review priority: **High** (movement cost, pathing, fleeing).
+Status: approved by Nate 2026-12-14 (Q1 A, Q2 A, Q3 B, Q4 A). Peer-review priority: **High** (movement cost, pathing, fleeing).
 
 ### Player-visible behavior
 - A deep-water tile (`≈`, two blue waves) is walkable. Its tooltip says wading doubles the time a step takes and that nothing drowns or is lost. Sight and shots cross it.
