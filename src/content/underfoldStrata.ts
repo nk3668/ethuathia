@@ -1,12 +1,12 @@
 /**
  * The Underfold's seven strata (ETH-230), as placeholders: ecologies from existing monster families, the
- * page's stratum ids and names, a placeholder floor size each, and the page's starting encounter
+ * page's stratum ids and names, a placeholder floor size each (the Cisterns and the Fathoms already use the flooded floor types, ETH-313), and the page's starting encounter
  * profile (for ETH-166 to tune). The theme items (ETH-137 to ETH-140, ETH-251 to ETH-253) replace each
  * stratum's ecology, floor type, mini-boss and encounters in place; ETH-315 or those items remove `dangerCap`.
  * Design: docs/design/m55-deep.html.
  */
 import type { DungeonEncounterProfile } from './dungeons';
-import { underfoldPlaceholderFloorId } from './floors';
+import { FLOOR_FLOODED, FLOOR_FLOODED_VAST, underfoldPlaceholderFloorId } from './floors';
 import { defineStratum } from './strata';
 
 /** Danger the placeholder deep strata draw monsters at, at most: the top of the existing bestiary's reach. */
@@ -38,7 +38,7 @@ export const STRATUM_DROWNED_CISTERNS = defineStratum({
   hint: 'Cut stone halls half under black water.',
   tags: ['stratum'],
   ecology: { allowTags: ['bogkin', 'vermin', 'tunnel_beasts'], tagWeights: { bogkin: 1.5, vermin: 1.5, tunnel_beasts: 1.5 } },
-  floorType: underfoldPlaceholderFloorId({ w: 80, h: 40 }),
+  floorType: FLOOR_FLOODED.id,
 });
 
 export const STRATUM_ASH_KILNS = defineStratum({
@@ -81,7 +81,7 @@ export const STRATUM_BLACK_FATHOMS = defineStratum({
   hint: 'Drowned halls under a still black lake.',
   tags: ['stratum'],
   ecology: { allowTags: ['bogkin', 'restless_dead', 'tunnel_beasts'], tagWeights: { bogkin: 1.5, restless_dead: 1.5, tunnel_beasts: 1.5 } },
-  floorType: underfoldPlaceholderFloorId({ w: 108, h: 54 }),
+  floorType: FLOOR_FLOODED_VAST.id,
   encounters: deepEncounters(2.0, 0.55, 0.17, 0.07),
   dangerCap: PLACEHOLDER_DANGER_CAP,
 });

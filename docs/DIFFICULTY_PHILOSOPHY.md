@@ -65,6 +65,8 @@ Each `DungeonDef` (`src/content/dungeons.ts`) should describe its difficulty cur
 - **Ecology filter / weights:** Optional tag weights or allow/deny tags so a dungeon draws only fitting families alongside dungeon-agnostic threats.
 - **Density, template, and patrol profiles:** Multipliers or curves for room threat budgets, `templateChance`, patrol count, and return-trip surge strength.
 
+The Prepare screen's difficulty label (ETH-295) is derived from this data alone: `dungeonDifficulty` in `src/meta/prepare/difficulty.ts` picks a tier from the bottom Danger of the shortest descent (`danger.start + (depth.min - 1) * perFloor`) using the exported `DIFFICULTY_BANDS` cut points. ETH-166 rechecks `DIFFICULTY_BANDS` against measured depth and win rates whenever it retunes a dungeon.
+
 With this separation, Floor 1 of *The Old Delve* pulls Danger 1 mine vermin while Floor 1 of a late-game dungeon pulls Danger 5–6+ threats using the exact same spawning code.
 
 ### 3.3 Peak-danger weighting

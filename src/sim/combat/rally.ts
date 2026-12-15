@@ -19,7 +19,7 @@ import { defineCondition, defineRuleAction, noParams } from '../ai/types';
 import type { AiActor, AiCtx, ConditionDef, Resolved, Rule, RuleActionDef } from '../ai/types';
 import type { Emit } from '../events';
 import { headingOut, partyOnFloor } from '../floors/rules';
-import { buildFleeMap, buildGoalMap, type PathGrid, UNREACHABLE } from '../goalMap';
+import { buildGoalMap, buildThreatFleeMap, type PathGrid, UNREACHABLE } from '../goalMap';
 import type { ActorEntity, Entity, EntityId, FloorId, RunState } from '../state';
 import { isRallyFoe } from './boss';
 import { namesOf } from './overlay';
@@ -311,8 +311,7 @@ export const ACT_RALLY = defineRuleAction({
         const step = followMap(ctx, paths, map, `walking to the rally point, ${away}`);
         if (step !== null) return { ...step, option: RALLY_OPTION };
       } else if (gap < RALLY_STANDOFF) {
-        const towardFoe = buildGoalMap(aiPathGrid(ctx), [foe.pos]);
-        const flee = buildFleeMap(paths, towardFoe);
+        const flee = buildThreatFleeMap(paths, [foe.pos], aiPathGrid(ctx));
         const step = followMap(ctx, paths, flee, `holding back from ${nameOf(foe)}, ${away}`);
         if (step !== null) return { ...step, option: RALLY_OPTION };
       }

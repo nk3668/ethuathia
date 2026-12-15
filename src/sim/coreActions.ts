@@ -9,10 +9,10 @@
 import { Grid } from '../core';
 import { MONSTERS, STATUSES } from '../content';
 import type { Pos } from '../core';
-import { performAction, validateAction } from './actions';
+import { actionCost, performAction, validateAction } from './actions';
 import type { ActionRecord, ActionRequest, ActorCtx } from './actions';
-import { actorAt, blockerAt, featureAt, getFloor, inFloorBounds, moveEntity } from './entities';
-import { Terrain } from './state';
+import { actorAt, blockerAt, featureAt, getFloor, inFloorBounds, isSwimmer, moveEntity } from './entities';
+import { isWalkable, Terrain, WADE_COST } from './state';
 import type { Entity, FloorId, RunState } from './state';
 import { immobilizingStatus } from './stats/statuses';
 
@@ -85,6 +85,7 @@ export const CORE_ACTIONS: ActionRecord<CoreRequest> = {
       '(only small folk and swarms can crowd onto a tile together), and doorways can only be entered or left straight on.',
     tags: [],
     cost: 100,
+    costOf: ({ state, actor }, { dir }) => stepCost(state, actor, dir),
     parse: (raw) => (isStep(raw.dir) ? { id: 'move', dir: { x: raw.dir.x, y: raw.dir.y } } : BAD_DIR),
     validate: ({ state, actor }, { dir }) => {
       const rooted = immobilizingStatus(actor);
@@ -97,8 +98,10 @@ export const CORE_ACTIONS: ActionRecord<CoreRequest> = {
     execute: ({ state, actor, emit }, { dir }) => {
       const from = actor.pos;
       const to = add(from, dir);
+      const wades = entersWater(state, actor, from, to);
       moveEntity(state, actor.id, actor.floor, to);
       emit({ type: 'moved', actor: actor.id, from: { ...from }, to: { ...to } });
+      if (wades) emit({ type: 'waded', actor: actor.id, floor: actor.floor, pos: { ...to } });
     },
   },
 
@@ -135,6 +138,7 @@ export const CORE_ACTIONS: ActionRecord<CoreRequest> = {
       'doors and doorway rules as a move apply to both of them. Only the one who asks spends the turn.',
     tags: [],
     cost: 100,
+    costOf: ({ state, actor }, { dir }) => stepCost(state, actor, dir),
     parse: (raw) => (isStep(raw.dir) ? { id: 'swap', dir: { x: raw.dir.x, y: raw.dir.y } } : BAD_DIR),
     validate: ({ state, actor }, { dir }) => {
       const rooted = immobilizingStatus(actor);
@@ -156,9 +160,11 @@ export const CORE_ACTIONS: ActionRecord<CoreRequest> = {
       const to = add(from, dir);
       const other = actorAt(state, actor.floor, to);
       if (other === undefined) return;
+      const wades = entersWater(state, actor, from, to);
       moveEntity(state, other.id, actor.floor, from);
       moveEntity(state, actor.id, actor.floor, to);
       emit({ type: 'swapped', actor: actor.id, other: other.id, from: { ...from }, to: { ...to } });
+      if (wades) emit({ type: 'waded', actor: actor.id, floor: actor.floor, pos: { ...to } });
     },
   },
 
@@ -170,6 +176,11 @@ export const CORE_ACTIONS: ActionRecord<CoreRequest> = {
       'swap places with a party member, or step onto the tile. The movement keys of a possessed adventurer do this.',
     tags: [],
     cost: 100,
+    // A bump is whatever it comes to (attack, door, swap or move): it costs what that costs.
+    costOf: (ctx, { dir }) => {
+      const target = bumpTarget(ctx, dir);
+      return typeof target === 'string' ? 100 : actionCost(ctx.state, ctx.actor, target);
+    },
     parse: (raw) => (isStep(raw.dir) ? { id: 'bump', dir: { x: raw.dir.x, y: raw.dir.y } } : BAD_DIR),
     validate: (ctx, { dir }) => {
       const target = bumpTarget(ctx, dir);
@@ -215,13 +226,32 @@ export function stepBlocker(state: RunState, floorId: FloorId, from: Pos, dir: P
   const floor = getFloor(state, floorId);
   const to = add(from, dir);
   if (!inFloorBounds(floor, to)) return 'That is the edge of the map';
-  if (Grid.wrap(floor.terrain).get(to.x, to.y) !== Terrain.Floor) return 'A wall is in the way';
+  if (!isWalkable(Grid.wrap(floor.terrain).get(to.x, to.y))) return 'A wall is in the way';
   const door = featureAt(state, floorId, to)?.feature;
   if (door?.kind === 'door' && !door.open) return 'The door is closed';
   if (dir.x !== 0 && dir.y !== 0 && (door?.kind === 'door' || featureAt(state, floorId, from)?.feature?.kind === 'door')) {
     return 'Doorways can’t be entered or left diagonally';
   }
   return null;
+}
+
+/** True if `actor` stepping from `from` to `to` goes from dry ground into deep water (ETH-249). */
+function entersWater(state: RunState, actor: Entity, from: Pos, to: Pos): boolean {
+  if (actor.actor?.faction !== 'party' || isSwimmer(actor)) return false;
+  const terrain = Grid.wrap(getFloor(state, actor.floor).terrain);
+  return terrain.get(to.x, to.y) === Terrain.DeepWater && terrain.get(from.x, from.y) !== Terrain.DeepWater;
+}
+
+/**
+ * The energy a step costs: 100, or `WADE_COST` into deep water unless the stepper swims (ETH-249).
+ * Speed, haste and slow change how fast energy builds, so a wade always takes twice as long.
+ */
+export function stepCost(state: RunState, actor: Entity, dir: Pos): number {
+  if (isSwimmer(actor)) return 100;
+  const to = add(actor.pos, dir);
+  const floor = getFloor(state, actor.floor);
+  if (!inFloorBounds(floor, to)) return 100;
+  return Grid.wrap(floor.terrain).get(to.x, to.y) === Terrain.DeepWater ? WADE_COST : 100;
 }
 
 /** True if `value` is a one-tile step: whole-number `x` and `y` in -1..1, not both 0. */

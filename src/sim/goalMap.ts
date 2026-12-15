@@ -23,6 +23,13 @@ export const UNREACHABLE = 0x7fff_ffff;
 /** The cost of one step onto an open tile, orthogonal or diagonal (the move action's cost / 100). */
 export const STEP_COST = 1;
 
+/**
+ * What goal maps charge for a step into deep water (ETH-249), against 1 for dry floor. More than the
+ * real cost (twice a dry step) so routes prefer dry ground: a wade wins only when the dry way is
+ * more than 2 steps longer per water tile. Swimmers pay 1.
+ */
+export const WATER_PATH_COST = 3;
+
 /** A suggested `closedDoorCost`: one turn to open the door and one to step through it. */
 export const OPEN_DOOR_COST = 2;
 
@@ -37,6 +44,7 @@ export const FLEE_FACTOR = -1.2;
 // module runners (vitest's, for one), which skews benchmarks.
 const DIRS = DIRS_8;
 const FLOOR = Terrain.Floor;
+const WATER = Terrain.DeepWater;
 
 /**
  * What pathing needs to know about a floor. Indexes are tile indexes (`y * width + x`).
@@ -50,6 +58,12 @@ export interface PathGrid {
   readonly cost: Uint16Array;
   /** 1 on doorways (a door, open or closed), which can only be entered or left orthogonally. */
   readonly doorway: Uint8Array;
+  /**
+   * 1 on deep-water tiles charged `WATER_PATH_COST`; absent when the grid has none (or for a
+   * swimmer, who pays a plain step). Lets `buildThreatFleeMap` measure threat distance as a
+   * plain step count.
+   */
+  readonly water?: Uint8Array;
 }
 
 /** The passability rule for building a `PathGrid`. */
@@ -60,6 +74,8 @@ export interface Passability {
    * usual choice for an actor that can open doors.
    */
   readonly closedDoorCost?: number | null;
+  /** True for a swimmer: deep water costs it a plain step (`STEP_COST`) instead of `WATER_PATH_COST`. */
+  readonly swimmer?: boolean;
 }
 
 /** The cost to put on closed doors in `PathGrid.cost`: 0 (blocked) for `null`. */
@@ -82,7 +98,15 @@ export function floorPathGrid(state: RunState, floorId: FloorId, passability: Pa
   const doorCost = closedDoorCost(passability);
   const cost = new Uint16Array(width * height);
   const doorway = new Uint8Array(width * height);
-  for (let i = 0; i < cells.length; i++) if (cells[i] === FLOOR) cost[i] = STEP_COST;
+  const wade = passability.swimmer === true ? STEP_COST : WATER_PATH_COST;
+  let water: Uint8Array | undefined;
+  for (let i = 0; i < cells.length; i++) {
+    if (cells[i] === FLOOR) cost[i] = STEP_COST;
+    else if (cells[i] === WATER) {
+      cost[i] = wade;
+      if (wade !== STEP_COST) (water ??= new Uint8Array(width * height))[i] = 1;
+    }
+  }
   for (const id of floor.entities) {
     const { pos, feature } = getEntity(state, id);
     if (feature?.kind !== 'door') continue;
@@ -90,7 +114,7 @@ export function floorPathGrid(state: RunState, floorId: FloorId, passability: Pa
     doorway[i] = 1;
     if (!feature.open && cost[i] !== 0) cost[i] = doorCost;
   }
-  return { width, height, cost, doorway };
+  return water === undefined ? { width, height, cost, doorway } : { width, height, cost, doorway, water };
 }
 
 /**
@@ -104,14 +128,22 @@ export function memoryPathGrid(state: RunState, floorId: FloorId, passability: P
   const doorCost = closedDoorCost(passability);
   const cost = new Uint16Array(width * height);
   const doorway = new Uint8Array(width * height);
-  for (let i = 0; i < cells.length; i++) if (cells[i] === FLOOR + 1) cost[i] = STEP_COST;
+  const wade = passability.swimmer === true ? STEP_COST : WATER_PATH_COST;
+  let water: Uint8Array | undefined;
+  for (let i = 0; i < cells.length; i++) {
+    if (cells[i] === FLOOR + 1) cost[i] = STEP_COST;
+    else if (cells[i] === WATER + 1) {
+      cost[i] = wade;
+      if (wade !== STEP_COST) (water ??= new Uint8Array(width * height))[i] = 1;
+    }
+  }
   for (const [key, { feature }] of Object.entries(memory.features)) {
     if (feature.kind !== 'door') continue;
     const i = Number(key);
     doorway[i] = 1;
     if (!feature.open && cost[i] !== 0) cost[i] = doorCost;
   }
-  return { width, height, cost, doorway };
+  return water === undefined ? { width, height, cost, doorway } : { width, height, cost, doorway, water };
 }
 
 /**
@@ -162,6 +194,28 @@ export function buildFleeMap(paths: PathGrid, toward: Grid, factor = FLEE_FACTOR
   }
   relax(paths, cells);
   return map;
+}
+
+/**
+ * A flee map away from `dangers`, for a runner pathing over `paths`. Threat distance is a plain
+ * step count (deep water costs the same as floor), so the map doesn't reward wading; the flee
+ * relaxation still charges the runner's own wade cost, so a dry escape beats a wet one.
+ * `threatPaths` is the grid the distance is measured over (default: `paths`). Without water on
+ * the grid this is exactly `buildFleeMap(paths, buildGoalMap(threatPaths, dangers))`.
+ */
+export function buildThreatFleeMap(paths: PathGrid, dangers: readonly Pos[], threatPaths: PathGrid = paths): Grid {
+  return buildFleeMap(paths, buildGoalMap(uniformWaterGrid(threatPaths), dangers));
+}
+
+/** `paths` with deep water charged as a plain step (other raised costs are kept). */
+function uniformWaterGrid(paths: PathGrid): PathGrid {
+  const water = paths.water;
+  if (water === undefined) return paths;
+  const cost = Uint16Array.from(paths.cost);
+  for (let i = 0; i < cost.length; i++) {
+    if (water[i] === 1 && cost[i] !== 0) cost[i] = Math.max(STEP_COST, (cost[i] as number) - (WATER_PATH_COST - STEP_COST));
+  }
+  return { width: paths.width, height: paths.height, cost, doorway: paths.doorway };
 }
 
 /**

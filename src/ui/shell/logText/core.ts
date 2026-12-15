@@ -1,5 +1,5 @@
 /** Log wording for the core domain's events (`src/sim/coreEvents.ts`). */
-import { FEATURE_DOOR, TACTICS } from '../../../content';
+import { FEATURE_DOOR, TACTICS, TERRAIN_DEEP_WATER } from '../../../content';
 import type { CoreEvent, RuleRef } from '../../../sim';
 import { who as monsterWho } from './combat';
 import { defineHighlight, mention } from './types';
@@ -28,6 +28,10 @@ export function ruleLabel(rule: RuleRef): string {
 export const CORE_LOG_TEXT: LogTextRecord<CoreEvent> = {
   moved: { category: 'system', quiet: true, text: (e, nameOf) => `${nameOf(e.actor)} moves.` },
   waited: { category: 'system', quiet: true, text: (e, nameOf) => `${nameOf(e.actor)} waits.` },
+  waded: {
+    category: 'discovery',
+    text: (e, nameOf) => [`${nameOf(e.actor)} wades into `, mention(TERRAIN_DEEP_WATER.id, 'deep water'), '. Each step takes twice as long.'],
+  },
   swapped: { category: 'system', text: (e, nameOf) => `${nameOf(e.actor)} squeezes past ${nameOf(e.other)}.` },
   doorOpened: {
     category: 'discovery',

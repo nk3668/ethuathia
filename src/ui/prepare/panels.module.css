@@ -141,6 +141,17 @@
   font-weight: var(--font-weight-medium);
 }
 
+/* The difficulty pips (ETH-295): filled and hollow dots; the text alternative carries the meaning. */
+.pips {
+  letter-spacing: 0.1em;
+}
+
+/* A faint line under a list, such as the Dungeon teaser (ETH-295). */
+.faint {
+  margin: 0;
+  color: var(--text-faint);
+}
+
 /* The Omens panel (ETH-185): one card per Omen with a row of rank radios. */
 .omen {
   display: flex;

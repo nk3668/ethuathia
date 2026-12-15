@@ -140,3 +140,134 @@ for (const size of UNDERFOLD_PLACEHOLDER_SIZES) {
     ],
   });
 }
+
+/** Loot counts for a floor of `size`, scaled from the Old Delve's the way the placeholder halls are (ETH-230). */
+function lootFor(size: { readonly w: number; readonly h: number }): { minItems: number; maxItems: number } {
+  const ratio = (size.w * size.h) / (FLOOR_HALLS.size.w * FLOOR_HALLS.size.h);
+  return { minItems: Math.round(5 * ratio * 0.8), maxItems: Math.round(8 * ratio * 0.8) };
+}
+
+/**
+ * A fortress floor (ETH-250): `cells` small rooms (3x3 to 6x5) two walls apart, joined by short passages with a door on
+ * nearly every mouth (90%, mostly closed), round a central keep that holds the stairs down. `maxRooms` counts the keep.
+ */
+function defineFortress(
+  id: string,
+  name: string,
+  description: string,
+  size: { w: number; h: number },
+  cells: number,
+  keep: { width: number; height: number },
+): FloorTypeDef {
+  return defineFloorType({
+    id,
+    name,
+    description,
+    hint: 'Many small cells behind thick walls and shut doors, round a great hall.',
+    tags: ['floor'],
+    size,
+    steps: [
+      { step: 'gen.keep', params: keep },
+      { step: 'gen.rooms', params: { maxRooms: cells + 1, attempts: cells * 70, minWidth: 3, maxWidth: 6, minHeight: 3, maxHeight: 5, gap: 2 } },
+      { step: 'gen.corridors', params: { extraChance: 0.15 } },
+      { step: 'gen.doors', params: { chance: 0.9, openChance: 0.1 } },
+      { step: 'gen.stairs', params: { keep: 1 } },
+      { step: 'gen.fountains', params: { min: 0, max: 2, minDraughts: 2, maxDraughts: 4 } },
+      { step: 'gen.loot', params: lootFor(size) },
+      { step: 'gen.monsters' },
+      { step: 'gen.caches' },
+    ],
+  });
+}
+
+defineFortress(
+  'floor.fortress',
+  'Cellblock Fortress',
+  'A warren of cramped cells behind walls too thick to hear through, nearly every doorway shut. They all lead toward the same great hall.',
+  { w: 88, h: 44 },
+  26,
+  { width: 14, height: 8 },
+);
+
+defineFortress(
+  'floor.fortress_vast',
+  'Sealed Citadel',
+  'Ward upon ward of narrow cells, every threshold shut behind you, and at the middle a hall large enough to hold an order.',
+  { w: 112, h: 56 },
+  40,
+  { width: 18, height: 10 },
+);
+
+defineFloorType({
+  id: 'floor.halls_wide',
+  name: 'Burial Halls',
+  description:
+    'The same square-cut halls, laid out on a grander plan. Small niches are cut into the walls of the passages, each holding what someone was buried with.',
+  hint: 'Wide halls with burial niches in the passage walls.',
+  tags: ['floor'],
+  size: { w: 96, h: 48 },
+  steps: [
+    { step: 'gen.rooms', params: { maxRooms: 22, attempts: 800, minWidth: 4, maxWidth: 12, minHeight: 3, maxHeight: 7 } },
+    { step: 'gen.corridors', params: { extraChance: 0.15 } },
+    { step: 'gen.doors', params: { chance: 0.7, openChance: 0.25 } },
+    { step: 'gen.stairs' },
+    { step: 'gen.fountains', params: { min: 0, max: 2, minDraughts: 2, maxDraughts: 4 } },
+    { step: 'gen.loot', params: lootFor({ w: 96, h: 48 }) },
+    { step: 'gen.monsters' },
+    { step: 'gen.caches' },
+    // After the monsters and the cache, so nothing is ever placed in a niche but its item.
+    { step: 'gen.niches', params: { count: 6 } },
+  ],
+});
+
+/**
+ * A flooded floor (ETH-313): hewn halls joined by winding passages, with ponds and channels of deep water laid over
+ * rooms and passages after the stairs, so a dry route always joins every room, door and stairs. `water` is the share
+ * of open tiles under water. Water slows the party and never blocks it.
+ */
+function defineFlooded(
+  id: string,
+  name: string,
+  description: string,
+  size: { w: number; h: number },
+  rooms: { maxRooms: number; attempts: number; minWidth: number; maxWidth: number; minHeight: number; maxHeight: number },
+  flood: { waterShare: number; blobMin: number; blobMax: number; dryPerRoom: number },
+): FloorTypeDef {
+  return defineFloorType({
+    id,
+    name,
+    description,
+    hint: 'Halls and passages half under black water, with dry ground threading through.',
+    tags: ['floor'],
+    size,
+    steps: [
+      { step: 'gen.rooms', params: rooms },
+      { step: 'gen.winding', params: { extraChance: 0.2, bends: 3 } },
+      { step: 'gen.doors', params: { chance: 0.7, openChance: 0.25 } },
+      { step: 'gen.stairs' },
+      { step: 'gen.flood', params: flood },
+      { step: 'gen.fountains', params: { min: 0, max: 2, minDraughts: 2, maxDraughts: 4 } },
+      { step: 'gen.loot', params: lootFor(size) },
+      { step: 'gen.monsters' },
+      { step: 'gen.caches' },
+    ],
+  });
+}
+
+export const FLOOR_FLOODED = defineFlooded(
+  'floor.flooded',
+  'Flooded Halls',
+  'The cut stone is the same, but a slow black tide has risen into it. Dry ground winds between the pools, and the water is deep enough to wade only with effort.',
+  { w: 80, h: 40 },
+  { maxRooms: 14, attempts: 400, minWidth: 4, maxWidth: 12, minHeight: 3, maxHeight: 7 },
+  { waterShare: 0.15, blobMin: 6, blobMax: 24, dryPerRoom: 8 },
+);
+
+export const FLOOR_FLOODED_VAST = defineFlooded(
+  'floor.flooded_vast',
+  'Drowned Expanse',
+  'Hall after hall lies under black water, with only narrow causeways of dry stone between them. Wading is possible, and it is slow.',
+  { w: 108, h: 54 },
+  { maxRooms: 22, attempts: 900, minWidth: 5, maxWidth: 14, minHeight: 4, maxHeight: 9 },
+  { waterShare: 0.35, blobMin: 12, blobMax: 60, dryPerRoom: 8 },
+);

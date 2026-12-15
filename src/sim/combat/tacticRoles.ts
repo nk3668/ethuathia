@@ -22,7 +22,7 @@ import type { ParamParser } from '../ai/types';
 import type { ConditionDef, Resolved, ResolveResult, RuleActionDef } from '../ai/types';
 import { stepBlocker } from '../coreActions';
 import { blockerAt } from '../entities';
-import { buildFleeMap, buildGoalMap, stepToward, UNREACHABLE } from '../goalMap';
+import { buildGoalMap, buildThreatFleeMap, stepToward, UNREACHABLE } from '../goalMap';
 import { CONDITIONS, RULE_ACTIONS } from '../registries';
 import { partyLead } from '../floors/rules';
 import type { ActorEntity, RunState } from '../state';
@@ -181,7 +181,7 @@ export const ACT_AVOID_FIGHT = defineRuleAction({
     const nearest = threats[0];
     if (nearest === undefined) return null;
     const paths = pathGridFor(ctx);
-    const flee = buildFleeMap(paths, buildGoalMap(paths, threats.map((e) => e.pos)));
+    const flee = buildThreatFleeMap(paths, threats.map((e) => e.pos));
     const dir = stepToward(paths, flee, actor.pos);
     if (dir === null) return null;
     const to = { x: actor.pos.x + dir.x, y: actor.pos.y + dir.y };

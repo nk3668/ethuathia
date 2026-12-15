@@ -1951,6 +1951,22 @@ As built in `src/sim/gen/` (ETH-006):
   pillars guarantees a route. Breadth-first searches use eight-way movement to place stairs
   at maximum walking distance. The triangle inequality rules out origins that cannot improve
   the best distance seen.
+- **Fortress and wide halls (ETH-250)** are data on the halls steps. `floor.fortress` (88×44) and
+  `floor.fortress_vast` (112×56) run `gen.keep` first (one central hall as `draft.rooms[0]`), then
+  `gen.rooms` with 26 or 40 cells of 3×3 to 6×5 two walls apart (`maxRooms` counts the keep), `gen.doors`
+  at 0.9 with 0.1 open, and `gen.stairs` with `keep: 1` (stairs down in the keep, stairs up in a room from
+  the far half). `floor.halls_wide` (96×48) is 22 halls rooms plus `gen.niches`, run after `gen.monsters`
+  and `gen.caches`: one-tile dead-end alcoves beside straight corridors, each holding one item rolled from
+  the loot stream (`placeLootItem`, shared with `gen.loot`). The harness forces a floor type with
+  `--floor-type`, a stratum-less copy of the Old Delve registered on first use (`tools/headless/config.ts`).
+- **Flooded halls (ETH-313)** run `gen.rooms`, `gen.winding` (the corridor tree with a `bends` knob), `gen.doors`,
+  `gen.stairs`, then `gen.flood`, then the usual fountains, loot, monsters and caches. `gen.flood` builds a dry
+  network (shortest 4-way Floor paths joining the stairs, every room anchor and every feature, in `DIRS_4` order,
+  `sim/gen/dryNetwork.ts`), protects a dry patch per room, grows 8-way blobs of `Terrain.DeepWater` on the unprotected
+  open tiles up to `waterShare` of all open tiles, and drowns any dry floor a blob strands, so every remaining Floor
+  tile is 4-way reachable from the stairs up. Later steps pick only `=== Terrain.Floor`, so nothing lands on water,
+  and they need no change. `dryProblems` is the shared check (the step's tripwire and the tests). `floor.flooded`
+  (80x40, 15%) and `floor.flooded_vast` (108x54, 35%) are Underfold strata 2 and 6.
 - **Room membership** lives on the generation draft. A rectangular hall uses its bounds.
   A cave pocket also lists its 30–120 tiles, assigned by a flood fill from spaced seeds.
   Placement uses `roomTiles` and `inRoom`. Monster homes and cache records keep a rectangle
@@ -3296,3 +3312,4 @@ modifying a critical service in the categories below:
 | A configurable **numeric range `{ min?, max? }`** with positive defaults (spawn counts, loot quantities, depth bounds, cooldowns) | **Use `clampRange` + `{ max: 0 }` boundary test:** compute and clamp `max` before clamping `min <= max` via `clampRange` (`src/core/range.ts`) and assert `{ max: 0 }` produces `{ min: 0, max: 0 }`. | `src/core/range.ts`, `test/core/range.test.ts`, caller suite | **Low-Medium / Medium** — stops positive `defaultMin` from overriding explicit disable (`max: 0`) |
 | A new **elite trait, loot tier, or way a monster carries gear** (ETH-052) | **Elite loot guard:** tier 0 draws no RNG, loot streams are separate from the layout, carried gear is never cursed and stays unidentified, an artifact drops at most once per run in any floor build order and never the cache artifact, and every new template fits at least five monsters | `test/sim/elites.test.ts`, `test/content/bestiary.test.ts` | Loot rules can't move a wall or a spawn, and no item or secret leaks |
 | A new **named unique** (`MonsterDef.unique`) or anything that adds monsters to a floor outside the spawn pool (a mini-boss hook, a rare-unique hook, summons) | **Unique-once guard** (a rare unique too, ETH-109: `rareUniqueRun` is one seeded roll per run, its drop artifact has weight 0): a unique is `handPlaced`, no spawn pool, respawn wave or surge draws it, and invariant `combat.uniques` fails when two live entities share a unique def; the reachability check flags a unique no stratum places. | `test/sim/uniques.test.ts`, `src/sim/combat/invariants.ts`, `tools/content-reachability.ts` | **Medium / High**: a unique can never stand twice or go missing |
+| Any text on the Prepare screen that **describes a dungeon's difficulty** (the Dungeon panel's label and summary, ETH-295) | **Definition-only preview guard:** the preview is a pure function of the `DungeonDef` (`dungeonDifficulty`, `src/meta/prepare/difficulty.ts`) and imports nothing from `src/sim`. Its text is identical across Codex-discovery states and across run seeds that roll different depths, names no stratum, prints only the allowed integers (depth range, Danger at the top and bottom, the tier numbers), and holds no odds wording ("chance", "probability", "%", "recommended", "you will"). | `test/meta/difficulty.test.ts`, `test/ui/prepare.test.tsx` | **High / High**: a difficulty label can never leak a rolled depth or an unvisited band |

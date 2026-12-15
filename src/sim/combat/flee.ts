@@ -37,6 +37,8 @@ export const FLEE_ACTION: ActionDef<FleeRequest> = {
     'back, losing the turn. Fleeing from enemies further off always works.',
   tags: [],
   cost: MOVE.cost,
+  // A failed flee still pays for the step it would have been (the check runs after the cost is set).
+  costOf: (ctx, { dir }) => MOVE.costOf?.(ctx, asMove(dir)) ?? MOVE.cost,
   parse: (raw) =>
     isStep(raw.dir) ? { id: 'flee', dir: { x: raw.dir.x, y: raw.dir.y } } : 'The direction must be one step: x and y each -1, 0 or 1, not both 0',
   validate: (ctx, { dir }) => MOVE.validate(ctx, asMove(dir)),

@@ -60,6 +60,12 @@ export interface ActionDef<R extends BaseRequest> extends Def {
   readonly id: R['id'];
   readonly cost: number;
   /**
+   * The energy this request costs, when it isn't the fixed `cost` (a step into deep water costs
+   * double, ETH-249). Called before `execute`, from the state the actor acts in; the request has
+   * already been validated.
+   */
+  costOf?(ctx: ActorCtx, request: R): number;
+  /**
    * Builds a clean request from untyped data (a command from the UI, a save), or returns why it
    * is malformed. `raw.id` is already known to be this action's id.
    */
@@ -130,6 +136,13 @@ export function performAction(state: RunState, actor: ActorEntity, request: Acti
     return wait.cost;
   }
   const def = defOf(parsed);
+  const cost = actionCost(state, actor, parsed);
   def.execute({ state, actor, emit }, parsed);
-  return def.cost;
+  return cost;
+}
+
+/** The energy a parsed `request` costs `actor` right now: the def's `costOf` if it has one, else its flat `cost`. */
+export function actionCost(state: RunState, actor: ActorEntity, request: ActionRequest): number {
+  const def = defOf(request);
+  return def.costOf === undefined ? def.cost : def.costOf({ state, actor }, request);
 }
