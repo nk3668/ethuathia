@@ -313,6 +313,7 @@ wipe's loss) keeps the `★` and the accent color but is plain text, not a butto
 | Monster | letter by family (`g` goblin-kind, `r` rodent, `Z` undead…) | Hue by family; brighter means more dangerous |
 | Wall | `#` | `#b9c2ce` |
 | Floor | `.` | `#6f7a89` |
+| Deep water | `≈`, drawn as two waves (§4.6) | `#2f6fb0` |
 | Door | `+` closed, `'` open | `#c08a4a` |
 | Stairs | `<` up, `>` down | `#ffffff`, bold |
 | Altar | `_` | Patron's color, or grey when unaligned |
@@ -421,7 +422,12 @@ Approved by Nate, 2026-12-14 (M5.5 design page, Decision 5).
 - **Deep water:** `terrain.deep_water` is `≈` in `#2f6fb0`. Drawn as two strokes (round caps, about
   1/9 of the cell height) instead of text, because `≈` is not in the bundled subsets and a system
   fallback differs by machine. `WavesIcon` is the matching inline SVG for panels and the Codex,
-  with the same geometry (`src/ui/map/waves.ts`). ETH-249 owns the terrain's rules.
+  with the same geometry (`src/ui/map/waves.ts`); the Codex glyph uses the icon too, never typed
+  text. Rules (ETH-249): walkable, sight and shots cross it, a step into it costs double energy
+  (200 against 100) for anything without the `swimmer` tag, and goal maps charge it 3 (1 for a
+  swimmer) so routes prefer dry ground. No drowning, no item loss. Tooltip and Codex text live on
+  `terrain.deep_water`; the log says "wades into deep water" once per run. Doors, stairs,
+  fountains and caches never lie in it (an invariant checks); items may be left there and picked up.
 - **Visual checks** (72, 100 and 112 columns, grayscale, common color-vision deficiencies) are
   listed on the item's PR.
 

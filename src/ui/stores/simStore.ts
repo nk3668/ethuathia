@@ -38,6 +38,8 @@ export interface SimStoreState {
   snapshot: Snapshot | null;
   /** The most recent events, oldest first, at most `EVENT_BUFFER_SIZE`. */
   events: readonly LoggedEvent[];
+  /** True once the run's first wade into deep water has been kept for the log (ETH-249): later ones never enter the buffer. */
+  wadeLogged: boolean;
   /** The sequence number the next event gets. */
   nextSeq: number;
   /**
@@ -99,6 +101,7 @@ export interface SimStoreState {
 export const useSimStore = create<SimStoreState>()((set, get) => ({
   snapshot: null,
   events: [],
+  wadeLogged: false,
   nextSeq: 0,
   discoveries: CODEX_TRACKER.init(),
   chronicle: CHRONICLE_TRACKER.init(),
@@ -113,8 +116,16 @@ export const useSimStore = create<SimStoreState>()((set, get) => ({
   receiveEvents: (incoming) =>
     set((state) => {
       if (incoming.length === 0) return state;
-      const kept = incoming.slice(-EVENT_BUFFER_SIZE);
-      const skipped = incoming.length - kept.length;
+      // The log says the first wade once per run; later `waded` events never enter the buffer.
+      let wadeLogged = state.wadeLogged;
+      const shown = incoming.filter((event) => {
+        if (event.type !== 'waded') return true;
+        if (wadeLogged) return false;
+        wadeLogged = true;
+        return true;
+      });
+      const kept = shown.slice(-EVENT_BUFFER_SIZE);
+      const skipped = shown.length - kept.length;
       const added = kept.map((event, i) => ({ seq: state.nextSeq + skipped + i, event }));
       const events = [...state.events, ...added].slice(-EVENT_BUFFER_SIZE);
       const discoveries = incoming.reduce(CODEX_TRACKER.reduce, state.discoveries);
@@ -123,7 +134,8 @@ export const useSimStore = create<SimStoreState>()((set, get) => ({
       const partyIds = state.snapshot?.party.map((m) => m.id);
       return {
         events,
-        nextSeq: state.nextSeq + incoming.length,
+        wadeLogged,
+        nextSeq: state.nextSeq + shown.length,
         discoveries,
         chronicle,
         monsterKills: killsState.byMonster,
@@ -149,6 +161,7 @@ export const useSimStore = create<SimStoreState>()((set, get) => ({
     set({
       snapshot: null,
       events: [],
+      wadeLogged: false,
       nextSeq: 0,
       discoveries: CODEX_TRACKER.init(),
       chronicle: CHRONICLE_TRACKER.init(),

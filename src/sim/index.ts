@@ -42,7 +42,7 @@ export type {
 } from './domain';
 export { isActionId, parseRequest, performAction, validateAction } from './actions';
 export type { ActionCtx, ActionDef, ActionId, ActionRecord, ActionRequest, ActorCtx, BaseRequest, RequestOf } from './actions';
-export { bumpTarget, CORE_ACTIONS, isStep, stepBlocker } from './coreActions';
+export { bumpTarget, CORE_ACTIONS, isStep, stepBlocker, stepCost } from './coreActions';
 export type { BumpRequest, CoreRequest, MoveRequest, OpenDoorRequest, WaitRequest } from './coreActions';
 export { CORE_COMMANDS } from './coreCommands';
 export type { CoreCommand, PlayerActionCommand } from './coreCommands';
@@ -159,6 +159,7 @@ export {
   getEntity,
   getFloor,
   inFloorBounds,
+  isSwimmer,
   moveEntity,
   removeEntity,
 } from './entities';
@@ -169,6 +170,7 @@ export { checkFloorType, defineGenStep, generateFloor, readParams, rectTiles, RO
 export type { BoundGenStep, FloorDraft, GenStepDef, NumberParam, Rect } from './gen';
 export {
   buildFleeMap,
+  buildThreatFleeMap,
   buildGoalMap,
   canStep,
   FLEE_FACTOR,
@@ -177,6 +179,7 @@ export {
   OPEN_DOOR_COST,
   pathAlong,
   STEP_COST,
+  WATER_PATH_COST,
   stepToward,
   UNREACHABLE,
 } from './goalMap';
@@ -218,7 +221,7 @@ export { snapshot } from './snapshot';
 export { zoneAffectsOf } from './abilities/targets';
 export { checkFloorParams, checkGame, validateGame } from './validate';
 export type { AbilityView, ActorView, FeatureView, FloorView, PartyMemberView, Snapshot, ViewOptions } from './snapshot';
-export { DEFS, RNG_STREAMS, STATE_VERSION, Terrain, TERRAIN_IDS } from './state';
+export { DEFS, isWalkable, RNG_STREAMS, STATE_VERSION, Terrain, TERRAIN_IDS, WADE_COST } from './state';
 export type {
   ActorEntity,
   ActorPart,

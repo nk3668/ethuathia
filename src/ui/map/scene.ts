@@ -4,7 +4,7 @@
  * overlays), so two frames can be compared tile by tile to redraw only what changed.
  */
 import type { Pos } from '../../core';
-import { FEATURE_CORPSE, FEATURE_GROUND_ZONE, STATUSES } from '../../content';
+import { FEATURE_CORPSE, FEATURE_GROUND_ZONE, STATUSES, TERRAIN_DEEP_WATER } from '../../content';
 import { TERRAIN_IDS } from '../../sim';
 import type { EntityId, Snapshot, StatusView } from '../../sim';
 import { contentName } from '../shell/text';
@@ -257,7 +257,8 @@ export interface TileInfo {
 /**
  * The content id the hover tooltip explains for a tile (ETH-065): the topmost thing on it that is
  * not a party member, an actor before an item before a feature. `null` on an empty, unknown or off-floor tile;
- * terrain is left out, since every tile has some.
+ * terrain is left out, since every tile has some,
+ * except deep water, whose tooltip explains the wade cost.
  */
 export function tileSubject(snap: Snapshot, pos: Pos): string | null {
   const { width, height, terrain } = snap.floor;
@@ -278,6 +279,8 @@ export function tileSubject(snap: Snapshot, pos: Pos): string | null {
   if ((snap.domains.combat.zones ?? []).some((z) => z.tiles.some((t) => t.x === pos.x && t.y === pos.y))) {
     return FEATURE_GROUND_ZONE.id;
   }
+  // Plain floor and wall are left out, since every tile has some; deep water has rules worth explaining.
+  if (TERRAIN_IDS[(terrain[pos.y * width + pos.x] as number) - 1] === TERRAIN_DEEP_WATER.id) return TERRAIN_DEEP_WATER.id;
   return null;
 }
 

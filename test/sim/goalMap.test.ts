@@ -294,6 +294,33 @@ describe('stepToward', () => {
     }
   });
 
+  it('agrees with stepBlocker on every step of a floor with deep water too', () => {
+    const rows = ['#########', '#@..~~..#', '#.#.~~#.#', '#.~~~~..#', '#...#...#', '#########'];
+    const { state, hero } = run(rows);
+    const p = floorPathGrid(state, 'd1', { closedDoorCost: OPEN_DOOR_COST });
+    expect(p.cost[1 * 9 + 4]).toBeGreaterThan(1);
+    const map = buildGoalMap(p, [hero.pos]);
+    for (let y = 0; y < p.height; y++) {
+      for (let x = 0; x < p.width; x++) {
+        const here = map.get(x, y);
+        const d = stepToward(p, map, { x, y });
+        if (here === 0 || here === UNREACHABLE) {
+          expect(d).toBeNull();
+          continue;
+        }
+        expect(d, `(${x}, ${y})`).not.toBeNull();
+        const step = d as Pos;
+        expect(stepBlocker(state, 'd1', { x, y }, step)).toBeNull();
+        expect(map.get(x + step.x, y + step.y)).toBeLessThan(here);
+      }
+    }
+    // A swimmer's map is never longer than a walker's, and every tile is reachable on both.
+    const swim = buildGoalMap(floorPathGrid(state, 'd1', { swimmer: true }), [hero.pos]);
+    for (let i = 0; i < map.cells.length; i++) {
+      if (p.cost[i] !== 0) expect(swim.cells[i] as number).toBeLessThanOrEqual(map.cells[i] as number);
+    }
+  });
+
   it('is deterministic', () => {
     const { state } = run(undefined, 3);
     const p = floorPathGrid(state, 'd1', { closedDoorCost: OPEN_DOOR_COST });

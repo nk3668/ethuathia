@@ -32,6 +32,18 @@ describe('simStore', () => {
     expect(events.map((e) => e.seq)).toEqual(Array.from({ length: EVENT_BUFFER_SIZE }, (_, i) => i + 2));
   });
 
+  it('keeps only the first wade of a run, across more events than the buffer holds, and shows it again after a reset', () => {
+    const waded = (turn: number): SimEvent => ({ type: 'waded', actor: 1, floor: 'd1', pos: { x: 2, y: 1 }, turn });
+    const { receiveEvents } = useSimStore.getState();
+    receiveEvents([waited(1), waded(2)]);
+    for (let i = 0; i < 3; i++) receiveEvents([...Array.from({ length: EVENT_BUFFER_SIZE }, (_, j) => waited(10 + j)), waded(100 + i)]);
+    expect(useSimStore.getState().events.filter((e) => e.event.type === 'waded')).toHaveLength(0);
+    // The first one scrolled off the buffer; the later ones never entered it.
+    useSimStore.getState().reset();
+    receiveEvents([waded(1), waded(2)]);
+    expect(useSimStore.getState().events.filter((e) => e.event.type === 'waded')).toHaveLength(1);
+  });
+
   it('numbers events past the buffer size correctly when one batch overflows it', () => {
     useSimStore.getState().receiveEvents(Array.from({ length: EVENT_BUFFER_SIZE + 5 }, (_, i) => waited(i)));
     const { events } = useSimStore.getState();
