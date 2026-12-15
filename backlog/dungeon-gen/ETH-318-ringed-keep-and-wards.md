@@ -28,7 +28,7 @@ Two layout additions for the fortress floor types from ETH-250: the central keep
 
 ## Notes
 - Pitched by the ETH-250 spec agent ("gated keep" and "wards"); Nate liked the ringed keep with wards (2026-12-14).
-- Natural homes: the Ash Kilns (ETH-139, Wave 4) and the Hollow Court (ETH-253, Wave 6), both fortress floors. Milestone open: could join M5.5 before those waves, or wait for later.
+- Natural homes: the Ash Kilns (ETH-139, Wave 8) and the Hollow Court (ETH-253, Wave 6), both fortress floors. Milestone open: could join M5.5 before those waves, or wait for later.
 
 ## Log
 - 2026-12-14: Created as an idea at Nate's request, from the ETH-250 spec pitches.

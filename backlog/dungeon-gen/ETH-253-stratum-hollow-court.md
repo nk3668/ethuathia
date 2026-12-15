@@ -9,7 +9,7 @@ epic: dungeon-gen
 size: L
 depends_on: [ETH-230, ETH-250, ETH-252, ETH-254]
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-15
 ---
 
 ## Summary
@@ -29,3 +29,4 @@ Part of the second dungeon (ETH-230); see [`docs/design/m55-deep.html`](../../do
 
 ## Log
 - 2026-12-10: Created in the M5.5 split of the second dungeon page with Nate.
+- 2026-12-15: Replanned to M5.5 Wave 6 (waves now hold two items that build in parallel; Nate).
