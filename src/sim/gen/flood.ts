@@ -124,15 +124,17 @@ export const GEN_FLOOD = defineGenStep({
         blob.push(next);
         frontier.push(next);
       }
-      water += blob.length;
       // Dry floor the blob cut off from the network goes under too, so no dry tile is ever stranded.
       const reach = dryReach(terrain, up.pos);
-      for (const i of open) {
-        if (terrain.cells[i] === Terrain.Floor && reach.cells[i] !== 1) {
-          terrain.cells[i] = Terrain.DeepWater;
-          water++;
-        }
+      const stranded: number[] = [];
+      for (const i of open) if (terrain.cells[i] === Terrain.Floor && reach.cells[i] !== 1) stranded.push(i);
+      if (blob.length + stranded.length > remaining) {
+        // Those tiles would overshoot the target: undo this blob and try another place.
+        for (const i of blob) terrain.cells[i] = Terrain.Floor;
+        continue;
       }
+      for (const i of stranded) terrain.cells[i] = Terrain.DeepWater;
+      water += blob.length + stranded.length;
     }
 
     const problems = dryProblems(terrain, draft.features, draft.rooms, p.dryPerRoom);

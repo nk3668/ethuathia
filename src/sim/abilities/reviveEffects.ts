@@ -18,6 +18,9 @@ import type { EffectHandler } from '../stats/types';
 /** Maximum BFS steps from the body or caster when searching for a free tile to place a revived ally. */
 export const MAX_REVIVE_PLACE_DISTANCE = 3;
 
+/** Most search steps in all, water included: water steps do not count toward `MAX_REVIVE_PLACE_DISTANCE`, so a body deep in a pond is still found (ETH-313). */
+export const MAX_REVIVE_SEARCH_STEPS = 16;
+
 function isClosedDoor(state: RunState, floorId: FloorId, pos: Pos): boolean {
   const feat = featureAt(state, floorId, pos);
   return feat?.feature?.kind === 'door' && feat.feature.open === false;
@@ -30,10 +33,11 @@ function findReviveTile(state: RunState, floorId: FloorId, target: ActorEntity, 
   }
   const seen = new Grid(terrain.width, terrain.height, 'u8');
   seen.set(origin.x, origin.y, 1);
-  const queue: { pos: Pos; dist: number }[] = [{ pos: origin, dist: 0 }];
+  // `dist` counts dry steps only; `steps` counts every step, so a wade costs reach in `steps` but not in `dist`.
+  const queue: { pos: Pos; dist: number; steps: number }[] = [{ pos: origin, dist: 0, steps: 0 }];
   let i = 0;
   while (i < queue.length) {
-    const { pos: p, dist } = queue[i++] as { pos: Pos; dist: number };
+    const { pos: p, dist, steps } = queue[i++] as { pos: Pos; dist: number; steps: number };
     if (dist >= MAX_REVIVE_PLACE_DISTANCE) continue;
     let found: Pos | null = null;
     terrain.forEachNeighbor(p.x, p.y, (x, y) => {
@@ -42,7 +46,7 @@ function findReviveTile(state: RunState, floorId: FloorId, target: ActorEntity, 
       const candidate = { x, y };
       // Deep water is walked through, never landed on: a body in a pond comes back on its shore (ETH-313).
       if (terrain.get(x, y) !== Terrain.Floor) {
-        if (dist + 1 < MAX_REVIVE_PLACE_DISTANCE) queue.push({ pos: candidate, dist: dist + 1 });
+        if (steps + 1 < MAX_REVIVE_SEARCH_STEPS) queue.push({ pos: candidate, dist, steps: steps + 1 });
         return;
       }
       if (isClosedDoor(state, floorId, candidate)) return;
@@ -50,7 +54,7 @@ function findReviveTile(state: RunState, floorId: FloorId, target: ActorEntity, 
         found = candidate;
         return;
       }
-      if (dist + 1 < MAX_REVIVE_PLACE_DISTANCE) queue.push({ pos: candidate, dist: dist + 1 });
+      if (dist + 1 < MAX_REVIVE_PLACE_DISTANCE) queue.push({ pos: candidate, dist: dist + 1, steps: steps + 1 });
     });
     if (found !== null) return found;
   }
@@ -58,7 +62,7 @@ function findReviveTile(state: RunState, floorId: FloorId, target: ActorEntity, 
 }
 
 /**
- * Finds a free, non-blocking floor tile within `MAX_REVIVE_PLACE_DISTANCE` of `target.pos`, or
+ * Finds a free, non-blocking floor tile within `MAX_REVIVE_PLACE_DISTANCE` dry steps of `target.pos` (deep water is walked through for free, up to `MAX_REVIVE_SEARCH_STEPS`), or
  * `caster.pos` when on the same floor, respecting closed doors. Returns `null` if none exists.
  */
 export function findReviveSpot(state: RunState, caster: ActorEntity | undefined, target: ActorEntity): Pos | null {
