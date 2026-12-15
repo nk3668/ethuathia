@@ -41,3 +41,4 @@ Part of the second dungeon (ETH-230); the page [`docs/design/m55-deep.html`](../
 - 2026-12-10: Re-scoped to stratum 2 of The Underfold by the M5.5 split with Nate; was an old dungeon-variant placeholder.
 - 2026-12-14: Now depends on ETH-313 (flooded floors, split from ETH-249) and ETH-314 (the Floodborn, which join this stratum's ecology).
 - 2026-12-15: ETH-313 wired `floor.flooded` into this stratum now (Nate, Q4 B); the stratum is unbalanced until this item and ETH-314 land (monsters cannot spawn on water yet).
+- 2026-12-15: Replanned to M5.5 Wave 5 (waves now hold two items that build in parallel; Nate).

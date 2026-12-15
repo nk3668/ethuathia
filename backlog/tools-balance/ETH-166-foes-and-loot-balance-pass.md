@@ -9,7 +9,7 @@ epic: tools-balance
 size: L
 depends_on: [ETH-041, ETH-042, ETH-052, ETH-045, ETH-054, ETH-153, ETH-228, ETH-229, ETH-097, ETH-215, ETH-216, ETH-230, ETH-232, ETH-137, ETH-138, ETH-139, ETH-140, ETH-210, ETH-248, ETH-249, ETH-250, ETH-251, ETH-252, ETH-253, ETH-254, ETH-294, ETH-295, ETH-313, ETH-314, ETH-315]
 created: 2026-11-24
-updated: 2026-12-14
+updated: 2026-12-15
 ---
 
 ## Summary
@@ -41,3 +41,4 @@ The milestone balance check (`docs/DIFFICULTY_PHILOSOPHY.md` §9.1). New foes an
 - 2026-12-14: Added ETH-294 (dungeon-exclusive uniques) and ETH-295 (difficulty preview) to the dependencies. The Cartographer, Chart Fragments and bonus sections moved to M5.6 and are balanced in ETH-299, not here.
 - 2026-12-14: Added ETH-313 and ETH-314 (the ETH-249 split) to the dependencies.
 - 2026-12-15: ETH-295 shipped the Prepare difficulty labels; added a criterion to recheck `DIFFICULTY_BANDS` (now 12, 16, 20).
+- 2026-12-15: Replanned to M5.5 Wave 10, was Wave 8 (waves now hold two items that build in parallel; Nate).

@@ -43,3 +43,4 @@ Probe on the seed 8 state: real mail `wantsItem` false and `upgradeSlot` null; r
 
 ## Log
 - 2026-12-15: Created from the ETH-313 review (root cause by the ETH-313 implementer). Left out of ETH-313 on purpose.
+- 2026-12-15: Replanned to M5.5 Wave 9 (waves now hold two items that build in parallel; Nate).

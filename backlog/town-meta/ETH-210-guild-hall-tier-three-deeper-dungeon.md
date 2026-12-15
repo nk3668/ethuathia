@@ -9,7 +9,7 @@ epic: town-meta
 size: M
 depends_on: [ETH-170, ETH-172, ETH-230]
 created: 2026-12-04
-updated: 2026-12-14
+updated: 2026-12-15
 ---
 
 ## Summary
@@ -36,3 +36,4 @@ Found while specifying ETH-207. *The Long Muster* (Guild Hall Tier II) already a
 - 2026-12-04: Created from the ETH-207 spec and Nate's decision to drop Tier III for now.
 - 2026-12-08: Moved to M5.5 (Nate): the second dungeon (ETH-230) is the deeper dungeon this waits for. Depends on ETH-230.
 - 2026-12-10: M5.5 page approved by Nate: the `dungeon` contract field and *The Far Muster* (floor 14 in the Underfold) are the chosen route. Acceptance criteria rewritten, status ready. Depends on ETH-230 (the skeleton: dungeon and unlock); can run in any free lane after wave 1.
+- 2026-12-15: Replanned to M5.5 Wave 8 (waves now hold two items that build in parallel; Nate).

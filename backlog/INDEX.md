@@ -38,32 +38,41 @@ M5's items are all done. Its balance capstone, ETH-166, moved to the very end of
 
 Wave 1's Codex-lane items were handed to Claude on 2026-12-14 when Codex hit its limit. Wave 1 is done: ETH-230 (#256), ETH-232 (#257) and ETH-254 (#258).
 
+Waves 3 onward were replanned on 2026-12-15 so that each wave's two items build in parallel (Nate); the replan adds Waves 9 and 10.
+
 | Wave | Lane A (Claude) | Lane B (Claude) | Needs from earlier waves |
 |---|---|---|---|
 | 1 (done) | ETH-230 the Underfold skeleton | ETH-232 caves (built by Codex), then fill-in ETH-254 boss and elite marks and the Greek glyph pool | nothing |
 | 2 (done) | ETH-249 deep water and the swimmer tag, then ETH-313 flooded halls generation | ETH-250 fortress and wide halls, then fill-in ETH-295 difficulty preview | ETH-295: ETH-230 (W1). ETH-249, 313 and 250 need nothing from Wave 1 |
-| 3 | ETH-314 the Floodborn, then ETH-137 The Drowned Cisterns | ETH-138 The Mycelial Warren | ETH-138: ETH-230, 232, 254 (W1). ETH-314: ETH-230 (W1), ETH-249 (W2). ETH-137: ETH-254 (W1), ETH-313 (W2), ETH-314 |
-| 4 | ETH-140 The Salt Catacombs (size L: split during its spec if needed) | ETH-139 The Ash Kilns | both: ETH-230, 254 (W1), ETH-250 (W2) |
-| 5 | ETH-251 The Petrified Grove | ETH-210 Guild Hall Tier III, then ETH-252 The Black Fathoms once ETH-251 merges into the wave branch | ETH-251: ETH-232 (W1), ETH-140 (W4). ETH-210: only ETH-230 (W1), so it may move into any free lane from Wave 2. ETH-252: ETH-313 (W2), ETH-314 (W3), ETH-251 |
-| 6 | ETH-253 The Hollow Court | free (nothing else is unblocked); takes ETH-210 or ETH-295 if they slipped | ETH-253: ETH-250 (W2), ETH-252 (W5) |
+| 3 | ETH-140 The Salt Catacombs (size L: split during its spec if needed) | ETH-314 the Floodborn | ETH-140: ETH-230, 254 (W1), ETH-250 (W2). ETH-314: ETH-230 (W1), ETH-249 (W2) |
+| 4 | ETH-251 The Petrified Grove | ETH-315 deep Underfold monsters | ETH-251: ETH-232 (W1), ETH-140 (W3). ETH-315: only ETH-230 (W1) |
+| 5 | ETH-252 The Black Fathoms | ETH-137 The Drowned Cisterns | ETH-252: ETH-313 (W2), ETH-314 (W3), ETH-251 (W4). ETH-137: ETH-254 (W1), ETH-313 (W2), ETH-314 (W3) |
+| 6 | ETH-253 The Hollow Court | ETH-138 The Mycelial Warren | ETH-253: ETH-250 (W2), ETH-252 (W5). ETH-138: ETH-230, 232, 254 (W1) |
 | 7 | ETH-248 long-run close-out | ETH-294 dungeon-exclusive unique gear | both: ETH-253 (W6) |
-| 8 | ETH-166 the M5.* capstone, balancing the Old Delve and the Underfold together | free | every M5.5 item |
+| 8 | ETH-139 The Ash Kilns | ETH-210 Guild Hall Tier III | ETH-139: ETH-230, 254 (W1), ETH-250 (W2). ETH-210: only ETH-230 (W1) |
+| 9 | ETH-319 remembered items drop enchantments (pickup loop bug, size S) | free | nothing |
+| 10 | ETH-166 the M5.* capstone, balancing the Old Delve and the Underfold together | free | every M5.5 item |
 
 **Starting a wave before the previous one finishes:**
-- The critical chain is ETH-230 → ETH-140 → ETH-251 → ETH-252 → ETH-253 → ETH-248 and ETH-294 → ETH-166, so Waves 4 to 7 can't overlap on it.
-- Wave 2's ETH-249, ETH-313 and ETH-250 can start before Wave 1 finishes; ETH-295 waits for ETH-230.
+- The critical chain is ETH-140 → ETH-251 → ETH-252 → ETH-253 → ETH-248 and ETH-294 → ETH-166, so Waves 3 to 7 can't overlap on it.
 - If a wave starts before the previous wave merges to main, cut its `m55-wave-N` from the previous wave branch, not from main, and merge the wave PRs to main in order.
-- Watch the shared hot spots when lanes or waves overlap: `STATE_VERSION` bumps (rebase and keep both migrations), the bestiary count bounds in `bestiary.test.ts`, the Underfold `DungeonDef` strata list (every stratum item edits it) and INDEX.md rows.
+- No item in a wave depends on another item in the same wave, and a lane never takes a second item mid-wave: no mini-waves inside a wave (Nate, 2026-12-15).
+- Two items per wave is the plan, not a cap. If an item splits at spec time, its parts stay in the same wave side by side, so a wave may hold three or more items (Nate, 2026-12-15). A part that needs another part goes to the next wave instead; for ETH-140 that also moves ETH-251 back a wave.
+- ETH-315 (Wave 4) runs beside ETH-251, so its spec must not pull the Grove's monsters forward: shared deep wanderers, or ETH-252/253 monsters only.
+- ETH-138, 139, 210 and 319 have no chain role. Any of them may move into an earlier wave only by replacing that wave's off-chain item, never as a third item.
+- Watch the shared hot spots when lanes or waves overlap: `STATE_VERSION` bumps (rebase and keep both migrations), the bestiary count bounds in `bestiary.test.ts`, the Underfold `DungeonDef` strata list (every stratum item edits it) and INDEX.md rows. In Wave 5, ETH-252 and ETH-137 both add flooded strata and swimmers to the Underfold `DungeonDef` and the bestiary bounds: merge one, rebase the other.
 
 **Peer-review priority** (see [WORKFLOW.md](WORKFLOW.md#peer-review-priority); set 2026-12-14, recheck each against its diff when the PR opens):
 - Wave 1: ETH-230 High (new engine hooks, turn caps; Nate waived peer review, merged #256), ETH-232 High (shared generation and encounter room types; Claude reviewed Codex's #257), ETH-254 Medium (the map reads a new snapshot field, elite and boss rank; check it leaks nothing hidden).
 - Wave 2: ETH-249 High (movement cost, pathing, fleeing), ETH-313 High (generation with a new terrain, connectivity), ETH-250 Low (floor-type data on existing steps), ETH-295 High (a difficulty preview risks leaking the hidden depth).
-- Wave 3: ETH-314 High (swimmer movement for monsters), ETH-137 Medium, ETH-138 Medium (strata on the established pattern).
-- Wave 4: ETH-140 High (the first deep encounter profile, a new status, size L), ETH-139 Medium.
-- Wave 5: ETH-210 High (contract `dungeon` field, Guild Hall tier quest, profile data), ETH-251 Medium (regenerates until burned), ETH-252 Medium (fear on a new family).
-- Wave 6: ETH-253 High (the relic floor and the walk out).
+- Wave 3: ETH-140 High (the first deep encounter profile, a new status, size L), ETH-314 High (swimmer movement for monsters).
+- Wave 4: ETH-251 Medium (regenerates until burned), ETH-315 set when specced.
+- Wave 5: ETH-252 Medium (fear on a new family), ETH-137 Medium.
+- Wave 6: ETH-253 High (the relic floor and the walk out), ETH-138 Medium (strata on the established pattern).
 - Wave 7: ETH-248 High (cap fixes change run behavior), ETH-294 High (loot tables and the loot RNG stream).
-- Wave 8: ETH-166 High (balance and economy). ETH-315 is set when it is planned.
+- Wave 8: ETH-139 Medium, ETH-210 High (contract `dungeon` field, Guild Hall tier quest, profile data).
+- Wave 9: ETH-319 set when specced.
+- Wave 10: ETH-166 High (balance and economy).
 
 **Deferred peer reviews** (Nate waived these to keep moving, 2026-12-14; review each later and file follow-ups for what they find):
 - ETH-230 the Underfold skeleton, [#256](https://github.com/nk3668/ethuathia/pull/256) (High).
@@ -71,14 +80,14 @@ Wave 1's Codex-lane items were handed to Claude on 2026-12-14 when Codex hit its
 - ETH-295 the difficulty preview, [#262](https://github.com/nk3668/ethuathia/pull/262) (High). A fresh-context Claude reviewer reviewed it before merge (findings fixed in 861f62e); Nate waived the outside review, 2026-12-15.
 - ETH-313 flooded halls generation, [#263](https://github.com/nk3668/ethuathia/pull/263) (High). A fresh-context Claude reviewer reviewed it before merge (findings fixed in ef03cb6); Gemini started a review but hit its limit before commenting, and Nate waived the outside review, 2026-12-15.
 
-**Review plan without Codex** (2026-12-14). Lanes can't cross-review, because both are Claude's. Gemini (1 or 2 reviews a week) takes the High items in the order below. A High or Medium item that Gemini can't reach gets a fresh-context Claude reviewer agent, with no part in building it, before Nate's go-ahead. Nate records that as a waiver of peer review, and the item joins the deferred list above. Low items merge on Claude's verification.
+**Review plan without Codex** (2026-12-14). Lanes can't cross-review, because both are Claude's. Gemini (1 or 2 reviews a week) takes the High items in the order below. A High or Medium item that Gemini can't reach gets a fresh-context Claude reviewer agent, with no part in building it, before Nate's go-ahead. Nate records that as a waiver of peer review, and the item joins the deferred list above. Low items merge on Claude's verification. From 2026-12-15 Gemini is out too, so every High or Medium item gets a fresh-context Claude reviewer and Nate's waiver.
 
-**Gemini's reviews this week** (Nate expects 1 or 2 in M5.5, 2026-12-14): spend the first on ETH-249 deep water (Wave 2), because every flooded floor, the Floodborn and the Fathoms build on its movement and pathing rules. Spend a second on ETH-313 flooded generation, or on the deferred #256 if ETH-313 isn't ready.
+**Gemini's reviews this week** (superseded 2026-12-15: Gemini is out; Nate expects 1 or 2 in M5.5, 2026-12-14): spend the first on ETH-249 deep water (Wave 2), because every flooded floor, the Floodborn and the Fathoms build on its movement and pathing rules. Spend a second on ETH-313 flooded generation, or on the deferred #256 if ETH-313 isn't ready.
 
-Sizing (Nate, 2026-12-14): ETH-249 split into ETH-249 (terrain) and ETH-313 (generation), and gained ETH-314 (three native water monsters); ETH-252 confirmed M (`status.feared` already exists); ETH-251 and ETH-253 stay as they are (`idea` until their specs confirm M); ETH-140 splits during its spec if needed. ETH-255 (more layout families) is later. ETH-210 moved from Wave 6 to Wave 5 so the second lane isn't idle while ETH-251 builds (2026-12-14).
+Sizing (Nate, 2026-12-14): ETH-249 split into ETH-249 (terrain) and ETH-313 (generation), and gained ETH-314 (three native water monsters); ETH-252 confirmed M (`status.feared` already exists); ETH-251 and ETH-253 stay as they are (`idea` until their specs confirm M); ETH-140 splits during its spec if needed. ETH-255 (more layout families) is later. ETH-210 moved from Wave 6 to Wave 5 so the second lane isn't idle while ETH-251 builds (2026-12-14); after the 2026-12-15 replan it is in Wave 8.
 
 **M5.5 additions and the M5.5/M5.6 split (Nate and Claude, 2026-12-14).** The waves above include them. M5.5 keeps two of the new items:
-- ETH-295 the difficulty preview (needs only ETH-230): a fill-in for any wave from Wave 2.
+- ETH-295 the difficulty preview (needs only ETH-230): done in Wave 2.
 - ETH-294 dungeon-exclusive unique gear (needs ETH-253): Wave 7, beside ETH-248.
 ETH-166 now depends on both. All M5.5 `depends_on` fields were reviewed on 2026-12-14; only ETH-166 changed.
 

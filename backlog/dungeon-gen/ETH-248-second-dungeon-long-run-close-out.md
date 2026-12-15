@@ -9,7 +9,7 @@ epic: dungeon-gen
 size: M
 depends_on: [ETH-253]
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-15
 ---
 
 ## Summary
@@ -29,3 +29,4 @@ The relic is on the bottom floor, so a victory needs 21 to 25 floors down and ba
 
 ## Log
 - 2026-12-10: Created in the M5.5 split of the second dungeon page with Nate.
+- 2026-12-15: Replanned to M5.5 Wave 7 (waves now hold two items that build in parallel; Nate).

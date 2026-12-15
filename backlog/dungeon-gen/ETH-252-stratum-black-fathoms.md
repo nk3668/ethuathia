@@ -34,3 +34,4 @@ Part of the second dungeon (ETH-230); see [`docs/design/m55-deep.html`](../../do
 - 2026-12-10: Created in the M5.5 split of the second dungeon page with Nate.
 - 2026-12-14: Sizing with Nate: the planned split was to move the feared status out, but `status.feared` already exists (ETH-199), so nothing is left to split. Confirmed size M and ready. If the spec finds adventurers don't respond to feared properly, split that fix out then.
 - 2026-12-15: ETH-313 wired `floor.flooded_vast` into this stratum now (Nate, Q4 B); unbalanced until this item and ETH-314 land.
+- 2026-12-15: Replanned to M5.5 Wave 5 (waves now hold two items that build in parallel; Nate).

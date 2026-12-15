@@ -40,3 +40,4 @@ Nate (2026-12-14), during the ETH-249 split: the flooded floor type should come 
 - 2026-12-14: Created at Nate's request during the ETH-249 split.
 - 2026-12-14: Leave Σ ξ Ψ Ω Φ Π Δ Λ μ to their assigned monsters, z to sleep and ≈ to deep water (ETH-254).
 - 2026-12-15: Note from ETH-313: the flooded floors are live in the Underfold; swimmers cannot spawn in water until this item widens `newMonster`.
+- 2026-12-15: Replanned to M5.5 Wave 3 (waves now hold two items that build in parallel; Nate).

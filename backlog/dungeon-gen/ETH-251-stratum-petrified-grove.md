@@ -9,7 +9,7 @@ epic: dungeon-gen
 size: L
 depends_on: [ETH-230, ETH-232, ETH-140, ETH-254]
 created: 2026-12-10
-updated: 2026-12-14
+updated: 2026-12-15
 ---
 
 ## Summary
@@ -30,3 +30,4 @@ Part of the second dungeon (ETH-230); families, stat sketches, Codex hints and t
 ## Log
 - 2026-12-10: Created in the M5.5 split of the second dungeon page with Nate.
 - 2026-12-14: Nate reserved Greek μ for Pollen-mites in ETH-254. Lowercase z means asleep.
+- 2026-12-15: Replanned to M5.5 Wave 4 (waves now hold two items that build in parallel; Nate).
