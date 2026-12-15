@@ -2,7 +2,7 @@
  * Command-line argument parsing and usage help for `tools/sim.ts` (and `int` helper shared with `tools/run-soak.ts`).
  */
 import { parseArgs } from 'node:util';
-import { CLASSES, CONTRACTS, configEliteBonus, ITEMS, MAX_HABITS, maxOmenRank, OMENS, RACES } from '../../src/content';
+import { CLASSES, CONTRACTS, configEliteBonus, DUNGEONS, ITEMS, MAX_HABITS, maxOmenRank, OMENS, RACES } from '../../src/content';
 import type { OmenSelection } from '../../src/content';
 import type { StartStock } from '../../src/sim';
 import { habitSlotsOf, partySize } from '../../src/meta';
@@ -48,6 +48,8 @@ export interface SimArgs {
   supplies: StartStock[];
   /** The one contract every run takes (`--contract`, ETH-093); null is the default, Recover the relic. */
   contract: string | null;
+  /** The dungeon every run descends into (`--dungeon`, ETH-230); null is the Old Delve. */
+  dungeon: string | null;
   /** The party stance every adventurer starts with (`--stance`, ETH-071); null is Steady. */
   stance: string | null;
   /** The party formation every adventurer starts with (`--formation`, ETH-151); null is Stick together. */
@@ -87,7 +89,7 @@ export interface SimArgs {
 
 export const USAGE = `Usage: npm run sim -- [--seeds N] [--from S] [--cap T] [--party P]
                       [--preset fresh|progressed] [--upgrades id1,id2,...] [--rules baseline|cautious] [--opt-ins on|off]
-                      [--class ID | --race ID | --recruits] [--contract ID] [--omens id:rank,...] [--elite-bonus X] [--supplies ITEM:QTY,...]
+                      [--class ID | --race ID | --recruits] [--contract ID] [--dungeon ID] [--omens id:rank,...] [--elite-bonus X] [--supplies ITEM:QTY,...]
                       [--classes ID,ID,...] [--tactics none|defaults] [--loadout ID] [--stance ID] [--formation ID]
                       [--role ID] [--range ID] [--focus ID] [--habit ID,ID,...] [--habit-slots N] [--talents SPEC]
                       [--party-sweep] [--tactics-sweep] [--pacing] [--jobs N] [--json FILE] [--compare REF | --baseline FILE]
@@ -110,6 +112,8 @@ above the bottom or trigger stuck detection are listed at the end.
   --class ID              class of every adventurer, e.g. outrider or class.outrider (default vanguard)
   --race ID               race of every adventurer, e.g. fenling or race.fenling (default human)
   --contract ID           the contract every run takes, e.g. cold_anvil or contract.cold_anvil (default recover_relic)
+  --dungeon ID            the dungeon every run descends into, e.g. underfold or dungeon.underfold (default the Old Delve).
+                          Without --cap, a dungeon deeper than 12 floors gets ${DEFAULT_TURN_CAP} x its deepest depth / 6 turns (25000 for the Underfold)
   --omens ID:RANK,...     Omens switched on, each at a rank, e.g. deep_surge:3,omen.cursed_hoards:2 (default none). They need
                           not be unlocked in the town, so a sweep can measure one in isolation
   --elite-bonus X         add X (0 to 0.5, default 0) to the chance a monster rolls elite traits, where the dungeon already rolls
@@ -242,6 +246,25 @@ export function parseSupplies(raw: string | undefined): StartStock[] {
   });
 }
 
+/** Resolves `--dungeon`: a full id or the part after the dot (ETH-230). */
+function parseDungeon(raw: string | undefined): string | null {
+  if (raw === undefined) return null;
+  const id = raw.includes('.') ? raw : `dungeon.${raw}`;
+  if (DUNGEONS.has(id)) return id;
+  throw new Error(`--dungeon "${raw}" is not a dungeon. Available: ${DUNGEONS.all().map((d) => d.id).join(', ')}`);
+}
+
+/**
+ * The default `--cap` for a run in `dungeon` (ETH-230). `DEFAULT_TURN_CAP` was tuned for the Old Delve's 9 to 12 floors and
+ * stays for any dungeon up to 12 floors deep; a deeper one gets `DEFAULT_TURN_CAP x depth.max / 6` (25,000 for the Underfold),
+ * which covers a measured whole run (about 18,000 party turns at party 1) with headroom.
+ */
+export function defaultCapFor(dungeon: string | null): number {
+  if (dungeon === null) return DEFAULT_TURN_CAP;
+  const { max } = DUNGEONS.get(dungeon).depth;
+  return max <= 12 ? DEFAULT_TURN_CAP : Math.round((DEFAULT_TURN_CAP * max) / 6 / 100) * 100;
+}
+
 /** Resolves `--contract`: a full id or the part after the dot. */
 function parseContract(raw: string | undefined): string | null {
   if (raw === undefined) return null;
@@ -274,6 +297,7 @@ export function parseSimArgs(argv: readonly string[]): SimArgs {
       class: { type: 'string' },
       race: { type: 'string' },
       contract: { type: 'string' },
+      dungeon: { type: 'string' },
       stance: { type: 'string' },
       formation: { type: 'string' },
       omens: { type: 'string' },
@@ -328,6 +352,7 @@ export function parseSimArgs(argv: readonly string[]): SimArgs {
   }
   const habitSlots = values['habit-slots'] === undefined ? null : int('--habit-slots', values['habit-slots'], 1, 1, MAX_HABITS);
   const parsedTalents = parseTalents(values.talents);
+  const dungeon = parseDungeon(values.dungeon);
   const partySweep = values['party-sweep'] ?? false;
   const party = classes?.length ?? int('--party', values.party, partySize(profile), 1, MAX_PARTY);
   if (partySweep && parsedTalents !== null && parsedTalents.length > 1) {
@@ -339,7 +364,7 @@ export function parseSimArgs(argv: readonly string[]): SimArgs {
   return {
     seeds: int('--seeds', values.seeds, 10, 1),
     from: int('--from', values.from, 1, 0),
-    cap: int('--cap', values.cap, DEFAULT_TURN_CAP, 1),
+    cap: int('--cap', values.cap, defaultCapFor(dungeon), 1),
     party,
     preset,
     upgrades,
@@ -348,6 +373,7 @@ export function parseSimArgs(argv: readonly string[]): SimArgs {
     classId: parseContentId('--class', 'class', values.class),
     raceId: parseContentId('--race', 'race', values.race),
     contract: parseContract(values.contract),
+    dungeon,
     stance: parseTacticOption('--stance', 'stance', values.stance),
     formation: parseTacticOption('--formation', 'formation', values.formation),
     omens: parseOmens(values.omens),

@@ -6,7 +6,7 @@
  */
 import type { Pos } from '../../core';
 import { aiPathGrid, followMap, nameOf } from '../ai/navigate';
-import { STICK_TOGETHER_CLOSE, STICK_TOGETHER_LEASH } from '../../content';
+import { FLOOR_HALLS, FLOOR_TYPES, STICK_TOGETHER_CLOSE, STICK_TOGETHER_LEASH } from '../../content';
 import { partyCohesionOf, stanceParamOf } from '../ai/stanceParams';
 import { defineCondition, defineRuleAction, noParams } from '../ai/types';
 import { RULE_ACTIONS } from '../registries';
@@ -16,7 +16,7 @@ import { actorsAt } from '../entities';
 import { buildGoalMap, UNREACHABLE } from '../goalMap';
 import { getMemory } from '../perception';
 import type { ActorEntity, FloorId, RunState } from '../state';
-import { dungeonDepth, floorNode, isBottomFloor, stairsTarget } from './dungeon';
+import { dungeonDepth, floorNode, floorTypeOf, isBottomFloor, stairsTarget } from './dungeon';
 import type { StairsDir } from './dungeon';
 
 /**
@@ -43,9 +43,19 @@ export const PARTY_CLOSE = STICK_TOGETHER_CLOSE;
  */
 export const FLOOR_TURN_CAP = 1000;
 
-/** The per-floor turn cap for this run: `RunConfig.floorTurnCap`, else `FLOOR_TURN_CAP`. */
-export function floorTurnCap(state: RunState): number {
-  return state.config.floorTurnCap ?? FLOOR_TURN_CAP;
+const OLD_DELVE_FLOOR_AREA = FLOOR_HALLS.size.w * FLOOR_HALLS.size.h;
+
+/**
+ * The per-floor turn cap for floor `floorId` (ETH-230): an explicit `RunConfig.floorTurnCap` as it is, else
+ * `FLOOR_TURN_CAP` scaled by the floor type's area against the Old Delve's 64x32 and rounded to 100, never below
+ * `FLOOR_TURN_CAP`. A hand-built floor, or no `floorId`, gets `FLOOR_TURN_CAP`.
+ */
+export function floorTurnCap(state: RunState, floorId?: FloorId): number {
+  if (state.config.floorTurnCap !== undefined) return state.config.floorTurnCap;
+  const type = floorId === undefined ? null : floorTypeOf(state, floorId);
+  if (type === null || !FLOOR_TYPES.has(type)) return FLOOR_TURN_CAP;
+  const { w, h } = FLOOR_TYPES.get(type).size;
+  return Math.max(FLOOR_TURN_CAP, Math.round((FLOOR_TURN_CAP * w * h) / (OLD_DELVE_FLOOR_AREA * 100)) * 100);
 }
 
 /** Game turns since the party first arrived on `floorId` (0 if it hasn't). */
@@ -169,7 +179,7 @@ export const COND_FLOOR_OVERSTAYED = defineCondition({
   parse: noParams,
   evaluate({ state, actor }) {
     const turns = turnsOnFloor(state, actor.floor);
-    const cap = Math.round((floorTurnCap(state) * stanceParamOf(actor, 'floorCapPercent', 100)) / 100);
+    const cap = Math.round((floorTurnCap(state, actor.floor) * stanceParamOf(actor, 'floorCapPercent', 100)) / 100);
     return turns >= cap ? { ok: true, detail: `${turns} turns on this floor, the limit is ${cap}` } : { ok: false, detail: '' };
   },
   describe: () => 'overstayed the floor',

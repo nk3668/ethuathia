@@ -25,7 +25,9 @@ function bindSteps(type: FloorTypeDef): { stepId: string; run: BoundGenStep }[] 
   return type.steps.map(({ step: stepId, params }, i) => {
     if (!GEN_STEPS.has(stepId)) throw new Error(`${where(type, i, stepId)}: unknown generation step`);
     try {
-      return { stepId, run: GEN_STEPS.get(stepId).bind(params) };
+      const step = GEN_STEPS.get(stepId);
+      step.checkSize?.(type.size);
+      return { stepId, run: step.bind(params) };
     } catch (err) {
       throw new Error(`${where(type, i, stepId)}: ${(err as Error).message}`, { cause: err });
     }

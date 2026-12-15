@@ -3,14 +3,13 @@
  */
 import type { Grid, Pos, Rng } from '../../core';
 import type { DungeonEcology, MonsterDef, MonsterRole } from '../../content';
-import { rectTiles } from '../gen/types';
-import type { FloorDraft, Rect } from '../gen/types';
+import { inRoom, roomTiles } from '../gen/roomGeometry';
+import type { DraftRoom, FloorDraft } from '../gen/types';
 import { buildGoalMap, OPEN_DOOR_COST, STEP_COST, UNREACHABLE } from '../goalMap';
 import type { PathGrid } from '../goalMap';
 import { Terrain } from '../state';
 import {
   chebyshev,
-  inRoom,
   pickClusteredTile,
   pickMonsterForSlot,
   poolForOodRoll,
@@ -48,9 +47,9 @@ export function buildPatrolWaypoints(
   routeDist?: Grid,
 ): Pos[] {
   const stairsKeys = new Set(occ.stairs.map((s) => tileKey(s, occ.width)));
-  const safeRoomTile = (room: Rect): Pos | undefined => {
+  const safeRoomTile = (room: DraftRoom): Pos | undefined => {
     const c = roomCenter(room);
-    const valid = rectTiles(room).filter(
+    const valid = roomTiles(room).filter(
       (t) =>
         layout.terrain.get(t.x, t.y) === Terrain.Floor &&
         !stairsKeys.has(tileKey(t, occ.width)) &&

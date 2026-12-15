@@ -13,6 +13,11 @@ export interface Rect {
   h: number;
 }
 
+/** Bounds plus exact membership for an irregular room. Rectangular rooms omit `tiles`. */
+export interface DraftRoom extends Rect {
+  tiles?: readonly Pos[];
+}
+
 /**
  * What opt-in Omens change about how a floor is built (ETH-186). Every field is optional and 0
  * when left out. The whole object is absent on a run with no such Omen, so generation takes the
@@ -49,7 +54,7 @@ export interface FloorDraft extends FloorPlan {
   /** `u8` grid of `Terrain` codes. Starts as all wall. */
   terrain: Grid;
   /** Room interiors, in the order they were laid out. */
-  rooms: Rect[];
+  rooms: DraftRoom[];
   /** The depth of the floor being built (1 when not known, e.g. in tests). */
   depth: number;
   /** The effective Danger rating of the floor being built (defaults to `depth`). */
@@ -83,6 +88,8 @@ export type BoundGenStep = (draft: FloorDraft, rng: Rng) => void;
 
 /** One generation step, as stored in `GEN_STEPS`. */
 export interface GenStepDef extends Def {
+  /** Optional additional size requirements beyond the wall border. */
+  checkSize?(size: { readonly w: number; readonly h: number }): void;
   /** Checks `params` (`undefined` means all defaults) and returns the step bound to them. Throws on bad params. */
   bind(params: unknown): BoundGenStep;
 }
@@ -96,15 +103,17 @@ export function defineGenStep<P>(def: {
   name: string;
   description: string;
   tags?: string[];
+  checkSize?: GenStepDef['checkSize'];
   parse(params: unknown): P;
   run(draft: FloorDraft, params: P, rng: Rng): void;
 }): GenStepDef {
-  const { id, name, description, tags = ['gen'], parse, run } = def;
+  const { id, name, description, tags = ['gen'], checkSize, parse, run } = def;
   return {
     id,
     name,
     description,
     tags,
+    ...(checkSize === undefined ? {} : { checkSize }),
     bind(params) {
       const parsed = parse(params);
       return (draft, rng) => run(draft, parsed, rng);
