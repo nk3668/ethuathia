@@ -2,7 +2,7 @@
 
 **Next ID: ETH-317** (ETH-311 and ETH-312 are reserved for Gemini's two bonus-section types, being added on 2026-12-14.)
 
-**Current milestone: M5.5 (The Underfold), planned 2026-12-14; Wave 1 in progress.** M5.4.1 is finished and merged into `main` (its branches were deleted on 2026-12-14). **Each M5.5 wave has one Claude lane and one Codex lane** (coordinated by GPT-6.3 Astra). The lanes review each other's PRs (Gemini joins when free), following [the wave workflow](WORKFLOW.md). The split may change because Codex usage is limited (Nate, 2026-12-14). M5 (Foes and loot) is done except its capstone, ETH-166, at the end of M5.5. M5 gave monsters the ability engine, split dungeons into strata (themed bands of 3-4 floors, each ending in a themed mini-boss), and added monster families, uniques, elites, affixes and artifacts, food buffs and sleeping monsters.
+**Current milestone: M5.5 (The Underfold), planned 2026-12-14; Wave 1 done (#256, #257, #258), Wave 2 next.** M5.4.1 is finished and merged into `main` (its branches were deleted on 2026-12-14). **Each M5.5 wave has one Claude lane and one Codex lane** (coordinated by GPT-6.3 Astra). The lanes review each other's PRs (Gemini joins when free), following [the wave workflow](WORKFLOW.md). The split may change because Codex usage is limited (Nate, 2026-12-14). M5 (Foes and loot) is done except its capstone, ETH-166, at the end of M5.5. M5 gave monsters the ability engine, split dungeons into strata (themed bands of 3-4 floors, each ending in a themed mini-boss), and added monster families, uniques, elites, affixes and artifacts, food buffs and sleeping monsters.
 
 **Gemini** is at its weekly limit, so the plan uses Claude's lanes only. Small items marked (G) suit Gemini if it frees up.
 
@@ -36,7 +36,7 @@ M5's items are all done. Its balance capstone, ETH-166, moved to the very end of
 
 **M5.5 waves (Nate, 2026-12-10; lanes 2026-12-14)**, each wave on the branch `m55-wave-N` (Wave 1's branch was recreated fresh from `main` on 2026-12-14) and merged to `main` in one PR. The dungeon is **The Underfold** (7 strata, 21 to 25 floors). Codex items carry `assignee: codex`.
 
-Wave 1 Codex-lane items handed to Claude 2026-12-14 (Codex at its limit).
+Wave 1 Codex-lane items handed to Claude 2026-12-14 (Codex at its limit). Wave 1 is done: ETH-230 (#256), ETH-232 (#257) and ETH-254 (#258).
 
 | Wave | Claude lane | Codex lane (Astra) | Needs from earlier waves |
 |---|---|---|---|
@@ -68,6 +68,8 @@ Wave 1 Codex-lane items handed to Claude 2026-12-14 (Codex at its limit).
 **Deferred peer reviews** (Nate waived these to keep moving, 2026-12-14; review each later and file follow-ups for what they find):
 - ETH-230 the Underfold skeleton, [#256](https://github.com/nk3668/ethuathia/pull/256) (High).
 - ETH-254 boss and elite marks and the Greek glyphs, [#258](https://github.com/nk3668/ethuathia/pull/258) (Medium), together with its browser and color-blindness checks.
+
+**Gemini's reviews this week** (Nate expects 1 or 2 in M5.5, 2026-12-14): spend the first on ETH-249 deep water (Wave 2), because every flooded floor, the Floodborn and the Fathoms build on its movement and pathing rules. Spend a second on ETH-313 flooded generation, or on the deferred #256 if ETH-313 isn't ready.
 
 Sizing (Nate, 2026-12-14): ETH-249 split into ETH-249 (terrain) and ETH-313 (generation), and gained ETH-314 (three native water monsters); ETH-252 confirmed M (`status.feared` already exists); ETH-251 and ETH-253 stay as they are (`idea` until their specs confirm M); ETH-140 splits during its spec if needed. ETH-255 (more layout families) is later. ETH-210 moved from Wave 6 to Wave 5 so the Codex lane isn't idle while ETH-251 builds (2026-12-14).
 
