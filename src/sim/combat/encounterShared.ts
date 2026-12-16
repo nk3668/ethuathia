@@ -3,7 +3,7 @@
  * encounter generation, corridor patrols, and return-trip surge modules (ETH-135, ETH-136, ETH-157).
  */
 import type { Grid, Pos, Rng } from '../../core';
-import { SQUAD_BLUEPRINTS, templateDefs } from '../../content';
+import { MONSTERS, SQUAD_BLUEPRINTS, templateDefs } from '../../content';
 import type { DungeonEcology, MonsterDef, MonsterRole, SquadBlueprint } from '../../content';
 import type { DraftRoom, Rect } from '../gen/types';
 import { canStandOn, Terrain } from '../state';
@@ -135,6 +135,19 @@ export function canPlaceOnTile(terrain: Grid, occ: OccupancyTracker, def: Monste
   const existing = occ.tiles.get(k);
   if (existing === undefined) return true;
   return def.sharesTile === true && existing.allShare;
+}
+
+/**
+ * Problem lines for spawns that start in deep water without being swimmers (ETH-314). Empty when every
+ * spawn stands where its def may (`canStandOn`). Used by tests over every floor type, and by any tool
+ * that wants to check a built plan; nothing throws at run time.
+ */
+export function spawnWaterProblems(spawns: readonly { def: string; pos: Pos }[], terrain: Grid): string[] {
+  return spawns.flatMap((s) =>
+    MONSTERS.has(s.def) && !canStandOn(MONSTERS.get(s.def), terrain.get(s.pos.x, s.pos.y))
+      ? [`${s.def} starts at (${s.pos.x}, ${s.pos.y}) where it can't stand`]
+      : [],
+  );
 }
 
 /** Marks `pos` as occupied by `def` in `occ`. */

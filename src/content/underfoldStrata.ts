@@ -38,8 +38,10 @@ export const STRATUM_DROWNED_CISTERNS = defineStratum({
   hint: 'Cut stone halls half under black water.',
   tags: ['stratum'],
   ecology: {
-    allowTags: ['bogkin', 'vermin', 'tunnel_beasts', 'floodborn'],
-    tagWeights: { bogkin: 1.5, vermin: 1.5, tunnel_beasts: 1.5, floodborn: 1.5 },
+    // The two shallow Floodborn by monster key, not the family: the Deepmaw (to Danger 21) would match the
+    // return surge's deep Danger window here (ETH-314 review).
+    allowTags: ['bogkin', 'vermin', 'tunnel_beasts', 'silt_lamprey', 'reedwhip'],
+    tagWeights: { bogkin: 1.5, vermin: 1.5, tunnel_beasts: 1.5, silt_lamprey: 1.5, reedwhip: 1.5 },
   },
   floorType: FLOOR_FLOODED.id,
 });

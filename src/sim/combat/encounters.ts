@@ -8,7 +8,6 @@
  *   and shared geometry/occupancy/slot helpers in `encounterShared.ts`.
  */
 import type { Pos, Rng } from '../../core';
-import { MONSTERS } from '../../content';
 import type { DungeonEcology, MonsterDef, SquadBlueprint, SquadSlot } from '../../content';
 import { inRoom, roomInterior, roomTiles } from '../gen/roomGeometry';
 import type { DraftRoom, FloorDraft } from '../gen/types';
@@ -383,14 +382,6 @@ export function populateEncounters(draft: FloorDraft, params: EncounterGenParams
   // Some room groups sleep (ETH-097), on a stream of their own so the layout and every other draw stay as they were.
   const sleepStream = sleepRng(draft);
   if (sleepStream !== undefined) assignSleepers(draft, sleepStream);
-
-  // Only a swimmer may start in deep water (ETH-314): a picker that lets anything else in is a generation bug.
-  for (const spawn of draft.spawns) {
-    if (draft.terrain.get(spawn.pos.x, spawn.pos.y) !== Terrain.DeepWater || !MONSTERS.has(spawn.def)) continue;
-    if (!MONSTERS.get(spawn.def).tags.includes('swimmer')) {
-      throw new Error(`gen.monsters put a ${spawn.def} in deep water at (${spawn.pos.x}, ${spawn.pos.y}), and it can't swim`);
-    }
-  }
 }
 
 // Re-export the public API split into sibling modules so callers and tests keep importing from `./encounters`.

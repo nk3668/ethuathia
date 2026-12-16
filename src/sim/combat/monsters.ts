@@ -309,9 +309,10 @@ export function respawnFloor(
   }
 
   let placed = 0;
-  for (let i = 0; i < count && tiles.length > 0; i++) {
+  for (let i = 0; i < count && (tiles.length > 0 || wetTiles.length > 0); i++) {
     const def = pickWeightedForDanger(pool, poolDanger, rng, ecology);
     const source = def.tags.includes('swimmer') && wetTiles.length > 0 ? wetTiles : tiles;
+    if (source.length === 0) break;
     const at = rng.int(0, source.length - 1);
     const [pos] = source.splice(at, 1) as [Pos];
     const templates = rollTemplates(def, rng, templateChance);
