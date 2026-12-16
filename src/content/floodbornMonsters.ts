@@ -52,7 +52,7 @@ export const MONSTER_REEDWHIP = defineMonster({
   abilities: [ABILITY_M_SNARING_LASH.id],
   danger: { min: 5, peak: 6, max: 9 },
   weight: 4,
-  threat: 6,
+  threat: 4,
 });
 
 export const MONSTER_DEEPMAW = defineMonster({
