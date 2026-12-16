@@ -29,3 +29,4 @@ Found in ETH-323's Phase 1 diagnosis (2026-12-16): 5 of the 30 `act.leave_zone` 
 
 ## Log
 - 2026-12-16: Created from ETH-323's spec question 2 (Nate: only status-only zones are tolerated in ETH-323; the Thornseed stalls get their own item). Not placed in a wave.
+- 2026-12-16: Placed in M5.5 Wave 8 as a third item (lane C) beside ETH-322 and ETH-324 (Nate). Peer-review priority: High.

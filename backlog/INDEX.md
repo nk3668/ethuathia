@@ -49,7 +49,7 @@ Waves 3 onward were replanned on 2026-12-15 so that each wave's two items build 
 | 5 (done) | ETH-252 The Black Fathoms | ETH-137 The Drowned Cisterns; lane C: ETH-320 the flee and rush loop against kiters (added 2026-12-16, Nate) | ETH-252: ETH-313 (W2), ETH-314 (W3), ETH-251 (W4). ETH-137: ETH-254 (W1), ETH-313 (W2), ETH-314 (W3). ETH-320: nothing |
 | 6 (done) | ETH-253 The Hollow Court | ETH-138 The Mycelial Warren | ETH-253: ETH-250 (W2), ETH-252 (W5). ETH-138: ETH-230, 232, 254 (W1) |
 | 7 (started) | ETH-319 remembered items drop enchantments (pickup loop bug, size S) | ETH-323 the censer `act.leave_zone` stall (size S) | nothing |
-| 8 | ETH-322 the per-floor net while rules keep firing | ETH-324 the seed 6 Hollow Court stall (size S) | ETH-322: ETH-320 (W5). ETH-324: ETH-253 (W6) |
+| 8 | ETH-322 the per-floor net while rules keep firing | ETH-324 the seed 6 Hollow Court stall (size S); lane C: ETH-328 the damaging-zone leave stall (size S, added 2026-12-16, Nate) | ETH-322: ETH-320 (W5). ETH-324: ETH-253 (W6). ETH-328: ETH-323 (W7) |
 | 9 | ETH-248 long-run close-out | ETH-294 dungeon-exclusive unique gear | both: ETH-253 (W6) |
 | 10 | ETH-139 The Ash Kilns | ETH-210 Guild Hall Tier III | ETH-139: ETH-230, 254 (W1), ETH-250 (W2). ETH-210: only ETH-230 (W1) |
 | 11 | ETH-321 the bestiary per-band minimum (test-only, size S) | ETH-326 casters on Danger 1 to 3 floors (size S, added 2026-12-16) | nothing |
@@ -74,7 +74,7 @@ Waves 3 onward were replanned on 2026-12-15 so that each wave's two items build 
 - Wave 5: ETH-252 Medium (fear on a new family), ETH-137 Medium, ETH-320 High (adventurer AI flee logic; may move Old Delve hashes).
 - Wave 6: ETH-253 High (the relic floor and the walk out), ETH-138 Medium (strata on the established pattern).
 - Wave 7: ETH-319 Medium (small, but it changes what the AI picks up everywhere), ETH-323 High (adventurer AI zone escape; may move Old Delve hashes).
-- Wave 8: ETH-322 High (a baseline AI safety net above combat rules), ETH-324 set when diagnosed.
+- Wave 8: ETH-322 High (a baseline AI safety net above combat rules), ETH-324 set when diagnosed, ETH-328 High (AI zone escape, like ETH-323).
 - Wave 9: ETH-248 High (cap fixes change run behavior), ETH-294 High (loot tables and the loot RNG stream).
 - Wave 10: ETH-139 Medium, ETH-210 High (contract `dungeon` field, Guild Hall tier quest, profile data).
 - Wave 11: ETH-321 Low (test-only), ETH-326 High (changes spawning and the Old Delve on purpose).
