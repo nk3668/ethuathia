@@ -31,3 +31,4 @@ The ETH-320 diagnosis (Wave 5) found that on Underfold seeds 3 and 10 the party 
 
 ## Log
 - 2026-12-16: Created from a Wave 5 off-story idea (Nate approved).
+- 2026-12-16: Placed in M5.5 Wave 8 beside ETH-324 (Nate: done before ETH-166).
