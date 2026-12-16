@@ -19,10 +19,10 @@ Stratum 7 of The Underfold, **The Hollow Court**: `floor.fortress_vast` (112x56)
 Part of the second dungeon (ETH-230); see [`docs/design/m55-deep.html`](../../docs/design/m55-deep.html).
 
 ## Acceptance criteria
-- [ ] The stratum def replaces the placeholder in `dungeon.underfold` with the floor type, ecology, edge spawn (harpooner above) and encounter profile from the page.
-- [ ] Four new monsters with hint, description and Codex text; the mini-boss with tier 3 loot and the boss mark; its placement on the last floor (no stairs down) checked, as for the Vigil-Keeper.
-- [ ] Content validation passes, every def is reachable (ETH-143) and the section 11.6 guards hold; sim test on a fixed seed with a hand-built map for any new behavior.
-- [ ] The Old Delve is unchanged (T0 identity, 20 seeds, 0 hash diffs); a short smoke run on the Underfold.
+- [x] The stratum def replaces the placeholder in `dungeon.underfold` with the floor type, ecology, edge spawn (harpooner above) and encounter profile from the page.
+- [x] Four new monsters with hint, description and Codex text; the mini-boss with tier 3 loot and the boss mark; its placement on the last floor (no stairs down) checked, as for the Vigil-Keeper.
+- [x] Content validation passes, every def is reachable (ETH-143) and the section 11.6 guards hold; sim test on a fixed seed with a hand-built map for any new behavior.
+- [x] The Old Delve is unchanged (T0 identity, 20 seeds, 0 hash diffs); a short smoke run on the Underfold.
 
 ## Notes
 - Page label "231g". Size L: split or confirm size M before starting, then set `ready`.
@@ -154,3 +154,4 @@ It meets the High list on three counts: (1) a new monster AI rule action and abi
 - 2026-12-16: Started in M5.5 Wave 6 with ETH-138 (lane A, branch eth-253-hollow-court off m55-wave-6, worktree .claude/worktrees/eth-253). The spec confirms size M or splits it; split parts stay in Wave 6.
 - 2026-12-16: Spec written (phase 1, no code): size confirmed M, no split; four questions for Nate (Dusk-stalker, Oathshield, cleanse scope, Castellan numbers); peer-review priority High.
 - 2026-12-16: Nate answered Q1 A, Q2 B (1-turn stun on hit, Steadied window), Q3 A, Q4 A; phase 2 build started (local commits only).
+- 2026-12-16: Built (9e45110). npm run check green (headless.test.ts timed out under load, passes alone). T0 on the Old Delve vs m55-wave-6 (20 seeds): all hashes identical, no spawn change. Underfold smoke (20 seeds) vs merge-base 1722412: victories 14 -> 14, wipes 5 -> 5, turn caps 1 -> 1 (seed 8, known), stuck events 493 -> 498 (+1.0%), no new death causes; new spawns: dusk_stalker 340, oathshield 339, vow_keeper 314, oathblade 269, unsworn_castellan 14 (one per run that reached the bottom). The relic and the Castellan with all 5 guards were placed on the last floor on 40 seeds (test/sim/hollowCourt.test.ts), so miniBoss.ts is unchanged. No STATE_VERSION bump.
