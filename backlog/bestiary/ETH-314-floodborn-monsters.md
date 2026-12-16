@@ -19,7 +19,7 @@ A small family of swimmers that live in deep water, so flooded floors have their
 Nate (2026-12-14), during the ETH-249 split: the flooded floor type should come with around three monsters that fit its theme.
 
 ## Acceptance criteria
-- [ ] A new family, **the Floodborn** (working name), with three monsters. Proposed (names, stats and glyphs settle in the spec; clean-room):
+- [x] A new family, **the Floodborn** (working name), with three monsters. Proposed (names, stats and glyphs settle in the spec; clean-room):
 
   | Monster | Danger | Role | Hook |
   |---|---|---|---|
@@ -27,10 +27,10 @@ Nate (2026-12-14), during the ETH-249 split: the flooded floor type should come 
   | **Reedwhip** | about 5 to 8 | controller, swimmer | Lashes from the water: its hit applies `status.hobbled`, so a party wading after it gets slower still. |
   | **Deepmaw** | about 16 to 20 | brute, swimmer | A huge jaw under the surface of the vast flooded halls; slow on land, hits very hard. |
 
-- [ ] Existing statuses and the ability engine only: no new mechanics beyond the swimmer tag. Hint, description, Codex text and log lines for each.
-- [ ] They spawn only on flooded floors: ETH-137 and ETH-252 add the family to their ecology. The Old Delve is unchanged (T0 identity, 20 seeds, 0 hash diffs).
-- [ ] Glyphs: three more distinct glyphs. The page already needs 23 for the Underfold, so check them against ETH-254’s glyph reservations and both font weights.
-- [ ] Content validation passes, every def is reachable (ETH-143) and the section 11.6 guards hold; a fixed-seed sim test on a hand-built map with deep water (a swimmer crosses water at full speed and the party doesn't).
+- [x] Existing statuses and the ability engine only: no new mechanics beyond the swimmer tag. Hint, description, Codex text and log lines for each.
+- [x] They spawn only on flooded floors: ETH-137 and ETH-252 add the family to their ecology. The Old Delve is unchanged (T0 identity, 20 seeds, 0 hash diffs).
+- [x] Glyphs: three more distinct glyphs. The page already needs 23 for the Underfold, so check them against ETH-254’s glyph reservations and both font weights.
+- [x] Content validation passes, every def is reachable (ETH-143) and the section 11.6 guards hold; a fixed-seed sim test on a hand-built map with deep water (a swimmer crosses water at full speed and the party doesn't).
 
 ## Spec
 Status: drafted 2026-12-15 (ETH-314 Phase 1), waiting for Nate. Peer-review priority: **High** (swimmer movement and placement rules in the spawn code, new RNG-visible pool entries, new monster stats; the Old Delve's T0 must stay identical).
@@ -136,3 +136,4 @@ No `STATE_VERSION` change: monsters are plain entities, `Terrain` code 2 already
 - 2026-12-15: Nate answered the four spec questions: Q1 B (against the recommendation: keep the Sluice-eel and Trench-gulper, differentiate; notes added to ETH-137, ETH-252 and the M5.5 page), Q2 A (Deepmaw 12 / 17 / 21, the peak test relaxed to "peak <= 12 or min >= 12", the reachability tool applies dangerCap), Q3 A (Snaring lash, a ranged hex, caster), Q4 A (swimmers start in water: the room's deep-water tiles when present, else dry; the same in respawnFloor; surge and patrols stay dry; a generation check that no non-swimmer starts on water). Glyphs ζ Γ Θ approved to try.
 - 2026-12-15: Review fixes. Reedwhip threat 6 to 4 (601e6f4): casters appear only as the second slot of Shield & bolt and 6 rarely fit the room budget (7 spawns in 20 Underfold runs, then 42). Cisterns now allow the lamprey and reedwhip by monster key, not the family: the return surge's Danger window is the dungeon bottom's (21 to 25 in the Underfold) but its pool comes from the local floor's ecology, so a family-wide Cisterns entry let the Deepmaw (max 21) fill every non-patrol surge slot there. Surge room squads now draw from dry tiles only (surge swimmers start dry, Q4 A). The production throw for a non-swimmer in water became `spawnWaterProblems` (checked by tests). The `respawnFloor` loop guard now continues while wet tiles remain (dry-only floors draw identically). For ETH-166: the surge's window-versus-local-ecology mismatch affects any stratum whose ecology is narrower than the deep Danger window; the Deepmaw would also fill Fathoms surge slots. Design note for ETH-137 and ETH-252: `act.tether_wander` returns a swimmer pulled outside its room to Floor-only goals, so swimmers leave the water after a chase.
 - 2026-12-15: Built (b8fef44, 15de210). The Deepmaw also got codexTiers 1 / 3 / 10: under the Fathoms' placeholder cap its best spawn weight is 1.125, which the rare-lore check (ETH-150) flags; the tiers can go when ETH-252 lifts the cap. Test updates: bestiary count bound 33 to 40 and the peak line, the Vigil axeman's "hits hardest" compares only Danger under 12, the flood tests allow swimmers in water, corpse count 22 to 25. Status stays in-progress until review.
+- 2026-12-15: Merged origin/m55-wave-3 (ETH-140, 9dcbdad; conflicts kept both sides: count bound 40, peak rule, corpse count 28, Greek and family lists). Verification at d321ad8: npm run check green (runSummary, workerHost and soak timed out under load and pass alone); T0 20 seeds Old Delve vs origin/m55-wave-3: 0 hash diffs, no spawn changes; Underfold smoke below in the PR. Status done; PR follows (Nate).
