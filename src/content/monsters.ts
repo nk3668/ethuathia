@@ -16,7 +16,7 @@ import { ARTIFACTS } from './artifacts';
 import type { AbilityDef } from './abilities';
 import { bundleRefs, bundleSchema } from './bundles';
 import { monsterTagProblems } from './families';
-import { isBlastAbility, isBoltAbility, isHexAbility, isSpurAbility, isWardAbility } from './monsterAbilityKinds';
+import { isBlastAbility, isBoltAbility, isHexAbility, isSpurAbility, isWardAbility, isZoneAbility } from './monsterAbilityKinds';
 import type { Bundle } from './bundles';
 import type { ContentKind, ContentRef } from './kind';
 import { defShape, glyphSchema, idSchema, nonNegativeInt, positiveInt } from './schema';
@@ -129,11 +129,12 @@ export const CASTER_RULES: readonly MonsterRule[] = [
   ...BRUTE_RULES.slice(1),
 ];
 
-/** Mend hurt kin, spur on kin in a fight, keep out of reach, stay near its kin. */
+/** Mend hurt kin, spur on kin in a fight, ward them or lay a cloud on the foes, keep out of reach, stay near its kin. */
 export const SUPPORT_RULES: readonly MonsterRule[] = [
   { condition: { id: 'cond.ally_hurt', params: { percent: 75 } }, action: { id: 'act.mend_ally' } },
   { condition: { id: 'cond.enemy_visible' }, action: { id: 'act.bolster_ally' } },
   { condition: { id: 'cond.enemy_visible' }, action: { id: 'act.ward_ally' } },
+  { condition: { id: 'cond.enemy_visible' }, action: { id: 'act.lay_zone' } },
   { condition: { id: 'cond.enemy_adjacent' }, action: { id: 'act.fall_back' } },
   { condition: { id: 'cond.enemy_adjacent' }, action: { id: 'act.attack_adjacent' } },
   { condition: { id: 'cond.enemy_visible' }, action: { id: 'act.hang_back' } },
@@ -354,12 +355,12 @@ export function rareDropProblems(def: MonsterDef): string[] {
   return ARTIFACTS.get(drop).weight === 0 ? [] : [`rare.drop "${drop}" must have weight 0 so no cache or other monster can give it`];
 }
 
-/** What the role needs of the abilities, as problem lines (a caster: a ranged attack; a support: a heal or a buff). */
+/** What the role needs of the abilities, as problem lines (a caster: a ranged attack; a support: a heal, a buff or a cloud). */
 export function roleAbilityProblems(role: MonsterRole, ids: readonly string[]): string[] {
   const offence = (a: AbilityDef): boolean => isBoltAbility(a) || isBlastAbility(a) || isHexAbility(a);
   if (role === 'caster' && !hasAbilityWhere(ids, offence)) return ['a caster needs an ability tagged damage and ranged, a blast (damage and area) or a hex (debuff or control that applies a status)'];
-  if (role === 'support' && !hasAbilityWhere(ids, (a) => a.abilityTags.includes('heal') || isSpurAbility(a) || isWardAbility(a))) {
-    return ['a support needs an ability tagged heal or buff'];
+  if (role === 'support' && !hasAbilityWhere(ids, (a) => a.abilityTags.includes('heal') || isSpurAbility(a) || isWardAbility(a) || isZoneAbility(a))) {
+    return ['a support needs an ability tagged heal or buff, or one that lays a cloud'];
   }
   return [];
 }

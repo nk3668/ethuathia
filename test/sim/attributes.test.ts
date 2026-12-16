@@ -112,6 +112,7 @@ describe('derived stats', () => {
       stealth: 30,
       forceDoor: 48,
       healingReceived: 0,
+      healingPercent: 100,
     });
     expect(h.actor).toMatchObject({ hp: 33, mp: 5 });
   });

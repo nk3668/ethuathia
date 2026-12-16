@@ -6,7 +6,7 @@ status: in-progress
 priority: P2
 milestone: M5.5
 epic: dungeon-gen
-size: L
+size: M
 depends_on: [ETH-230, ETH-250, ETH-254]
 created: 2026-11-23
 updated: 2026-12-15
@@ -19,11 +19,11 @@ Stratum 4 of The Underfold, **The Salt Catacombs** (wide halls (`floor.halls_wid
 Part of the second dungeon (ETH-230); the page [`docs/design/m55-deep.html`](../../docs/design/m55-deep.html) (approved 2026-12-10) holds its families, stat sketches, Codex hints and guard. `docs/DIFFICULTY_PHILOSOPHY.md` section 8 sets the stat benchmarks.
 
 ## Acceptance criteria
-- [ ] The stratum def replaces the placeholder in `dungeon.underfold`: floor type wide halls (`floor.halls_wide`, 96x48), floors 10 to 14, Danger 10 to 14, ecology (family keys in `allowTags`, edge spawns at 0.3) and the lengths on the page.
-- [ ] The new monsters, with hint, description and Codex text, are built on the ability engine where the page gives an ability, and use the glyphs on the page. Names and lore are clean-room.
-- [ ] The mini-boss with its guard and lesson from the page, carrying tier 3 loot, with the boss mark (ETH-254) and a Codex entry.
-- [ ] Content validation passes, every def is reachable (ETH-143) and the section 11.6 guards hold; sim test on a fixed seed with a hand-built map for any new behavior.
-- [ ] The Old Delve is unchanged (T0 identity, 20 seeds, 0 hash diffs); a short smoke run on the Underfold.
+- [x] The stratum def replaces the placeholder in `dungeon.underfold`: floor type wide halls (`floor.halls_wide`, 96x48), floors 10 to 14, Danger 10 to 14, ecology (family keys in `allowTags`, edge spawns at 0.3) and the lengths on the page.
+- [x] The new monsters, with hint, description and Codex text, are built on the ability engine where the page gives an ability, and use the glyphs on the page. Names and lore are clean-room.
+- [x] The mini-boss with its guard and lesson from the page, carrying tier 3 loot, with the boss mark (ETH-254) and a Codex entry.
+- [x] Content validation passes, every def is reachable (ETH-143) and the section 11.6 guards hold; sim test on a fixed seed with a hand-built map for any new behavior.
+- [x] The Old Delve is unchanged (T0 identity, 20 seeds, 0 hash diffs); a short smoke run on the Underfold.
 
 ## Notes
 - All names, descriptions, and monsters must be 100% original (clean-room, `CLAUDE.md` §9).
@@ -36,6 +36,8 @@ Part of the second dungeon (ETH-230); the page [`docs/design/m55-deep.html`](../
 - 2026-12-10: Re-scoped to stratum 4 of The Underfold by the M5.5 split with Nate; was an old dungeon-variant placeholder. Status idea because of size L.
 - 2026-12-15: Replanned to M5.5 Wave 3 (waves now hold two items that build in parallel; Nate).
 - 2026-12-15: Started (in-progress), M5.5 Wave 3 with ETH-314, on branch `eth-140-salt-catacombs` (worktree `.claude/worktrees/eth-140`, cut from `m55-wave-3`). Spec and questions written; waiting for Nate's go-ahead before building. Finding: the deep encounter profile (budget 1.6, ramp 0.4, sleep 0.22, ood 0.06) already sits on the stratum from ETH-230, so this item keeps it and does not build it.
+
+- 2026-12-15: Nate's answers: size M, Q1 (a), Q2 (b) against my recommendation, Q3 (a), Q4 (a). Built. `npm run check` green (280 files, 3468 tests). T0 (20 seeds, Old Delve, vs m55-wave-3): with `act.lay_zone` spliced into `SUPPORT_RULES` all 20 state hashes differ, only through the rule index (as in ETH-054: the saved intent holds the rule index, so every support monster's `act.wander` and later rules move one place); with that one line removed, all 20 hashes are identical and no monster spawn count changes. A lector test covers that a support with no zone ability behaves as before. Underfold smoke (10 seeds, party 2, vs m55-wave-3): 10 victories, 0 deaths, 0 turn caps; every new monster spawns (husk 312, sexton 281, Brineveil 251, Thurifer 212, Reliquarian 10 of 10 seeds); stuck events 52 to 69 (runs with stuck 9 to 10), a rise worth a look in ETH-248 or ETH-166 (the wide halls floors with niches and closed doors are the likely source, not checked here). Status stays in-progress until the PR.
 
 ## Spec
 
@@ -131,3 +133,17 @@ Page sketches are kept; fields the page leaves open are marked (mine).
    - (b) The stock caster rules, so he backs off like the Brineveil and the party must chase him through his guard.
    - (c) Role `brute` with Salting through a custom rule, so no Codex "caster" label.
    - Recommendation: (a).
+
+### Answers (Nate, relayed 2026-12-15)
+- Size M confirmed, no split.
+- Q1 (a): a new multiplicative healing stat; Salted halves heals, rounded up, minimum 1; natural regeneration unchanged. Built as `healingPercent` (base 100, Salted `mul 0.5`) rather than `healingScale` (base 1): stat values are rounded to whole numbers, so 0.5 would round back to 1.
+- Q2 (b), against my recommendation: `act.lay_zone` is spliced into the stock `SUPPORT_RULES` (after `act.ward_ally`). It is inert for a support with no zone ability; a test and the T0 proof below cover it.
+- Q3 (a): `basalt_giant` is the only edge spawn now; Notes lines added on ETH-139 (`kiln_stoker`) and ETH-251 (`barkreaver`).
+- Q4 (a): the Reliquarian keeps the caster label with its own rules (Salting, then stand and fight, then approach).
+
+### What was built (2026-12-15)
+- Content: `family.saltbound` and `family.sextons`; `src/content/saltMonsters.ts` (cured husk, Brineveil, Grave-sexton, Thurifer); the Reliquarian in `uniqueMonsters.ts`; `ability.m_salting` (a hex) and `ability.m_smothering_censer` (`zoneAbility`, a tile cloud on foes that applies queasy); `isZoneAbility`; `status.salted`; the Catacombs stratum on `floor.halls_wide` with the page's ecology and guard (the deep encounter profile was already there).
+- Engine: stat `healingPercent`, applied in the `heal` effect (skipped at 100, so unsalted heals are unchanged); rule action `act.lay_zone` and its Codex behavior line; a support may now have a cloud ability instead of a heal or buff (`roleAbilityProblems`).
+- Deviations from the spec: the stat is `healingPercent` (above); the thurifer's `act.lay_zone` is not in `PROACTIVE_ACTIONS` (it sits in every support's rules, so listing it would have made every support a threat, which `test/sim/fleeing.test.ts` caught); the bestiary peak rule now allows `max(12, min + 2)` so the page's thurifer peak of 13 stands; the state-hash note below.
+- Tests: new `test/content/saltCatacombs.test.ts` and `test/sim/saltCatacombs.test.ts` (cloud, cooldown, no second cloud, out of MP, inert on a lector, Salting, halved heals, the Reliquarian, and a healer with a salted ally that stops healing); changed the bestiary bound (37), corpse list, boss list, Greek-letter reservation (Sigma taken by the Grave-sexton), reachability template count, stat id list and Human Vanguard stat table.
+- Harness: see the Log.

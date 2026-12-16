@@ -542,3 +542,16 @@ export const STATUS_CLEAR_VOICED = defineStatus({
   harmful: false,
   glyph: { ch: '=', color: '#9fb4c7' },
 });
+
+/** From the Brineveil's and the Reliquarian's Salting (ETH-140): halves the healing the afflicted receives. */
+export const STATUS_SALTED = defineStatus({
+  id: 'status.salted',
+  name: 'Salted',
+  description: 'A wound that will not close: healing received is halved (rounded up, so a heal always restores at least 1). Reapplying refreshes the duration.',
+  hint: 'Brine rubbed into every wound, so that mending takes half.',
+  tags: ['debuff'],
+  bundle: { modifiers: [{ stat: 'healingPercent', op: 'mul', value: 0.5 }] },
+  stacking: 'refresh',
+  harmful: true,
+  glyph: { ch: '%', color: '#e6e6df' },
+});

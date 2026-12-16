@@ -28,6 +28,7 @@ Part of the second dungeon (ETH-230); the page [`docs/design/m55-deep.html`](../
 ## Notes
 - All names, descriptions, and monsters must be 100% original (clean-room, `CLAUDE.md` §9).
 - Stratum 3 of 7. Page label "231c". Needs the fortress (ETH-250).
+- Edge spawn (ETH-140, Nate 2026-12-15): when `kiln_stoker` lands here, add it to the Salt Catacombs ecology (`STRATUM_SALT_CATACOMBS` in `src/content/underfoldStrata.ts`: `allowTags` and `tagWeights` 0.3), as the design page lists it as an edge spawn from above.
 
 ## Log
 - 2026-11-23: Created as a future themed dungeon placeholder leveraging ETH-133's extensible Danger schema.

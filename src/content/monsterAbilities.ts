@@ -261,3 +261,77 @@ export const ABILITY_M_SNUFF_LIGHT = hexAbility({
   tags: ['control', 'ranged'],
   hint: 'Dusty wings beat once and the lantern dims to an ember.',
 });
+
+/** What `zoneAbility` takes: a lasting cloud laid on a group of foes (ETH-140). */
+export interface ZoneSpec {
+  readonly id: string;
+  readonly name: string;
+  /** The name of the ground zone as the map and log show it. */
+  readonly zoneName: string;
+  /** The status each foe standing in it gets every turn. */
+  readonly status: string;
+  readonly statusTurns: number;
+  readonly range: number;
+  readonly radius: number;
+  /** How many turns the cloud lasts. */
+  readonly turns: number;
+  readonly mp: number;
+  readonly cooldown: number;
+  readonly hint: string;
+}
+
+/** A zone: a cloud laid on a tile in sight that puts a status on every adventurer inside it each turn. Costs MP and recovers. */
+export function zoneAbility(spec: ZoneSpec): AbilityDef {
+  return defineAbility({
+    id: spec.id,
+    name: spec.name,
+    description: `Lays a ${spec.zoneName.toLowerCase()} of radius ${spec.radius} on a tile in sight up to ${spec.range} tiles away, where it lasts ${spec.turns} turns. Every adventurer inside it gets the status for ${spec.statusTurns} turns each turn. Costs ${spec.mp} MP and then needs ${spec.cooldown} turns before it can be used again.`,
+    hint: spec.hint,
+    tags: ['monster'],
+    abilityTags: ['control', 'area', 'ranged'],
+    target: 'tile',
+    range: spec.range,
+    radius: spec.radius,
+    cooldown: spec.cooldown,
+    mp: spec.mp,
+    effects: [
+      {
+        effect: {
+          kind: 'createZone',
+          name: spec.zoneName,
+          radius: spec.radius,
+          turns: spec.turns,
+          affects: 'foes',
+          effects: [{ kind: 'applyStatus', status: spec.status, turns: spec.statusTurns }],
+        },
+      },
+    ],
+    useWhen: [[{ kind: 'foesInSight' }]],
+  });
+}
+
+export const ABILITY_M_SALTING = hexAbility({
+  id: 'ability.m_salting',
+  name: 'Salting',
+  effect: 'Rubs brine into the nearest adventurer in sight within 5 tiles, so their wounds will not close',
+  status: 'status.salted',
+  turns: 6,
+  range: 5,
+  mp: 2,
+  cooldown: 5,
+  tags: ['debuff', 'ranged'],
+  hint: 'A grey veil lifts, and a sting like salt in an open cut.',
+});
+export const ABILITY_M_SMOTHERING_CENSER = zoneAbility({
+  id: 'ability.m_smothering_censer',
+  name: 'Smothering censer',
+  zoneName: 'Censer smoke',
+  status: 'status.queasy',
+  statusTurns: 3,
+  range: 5,
+  radius: 1,
+  turns: 5,
+  mp: 3,
+  cooldown: 6,
+  hint: 'A censer swung on its chain, and a sweet, choking smoke that rolls across the floor.',
+});
