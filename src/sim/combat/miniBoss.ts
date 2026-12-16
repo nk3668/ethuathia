@@ -26,18 +26,6 @@ const POST_RADIUS = 6;
 const BOSS_MIN_STEPS = 2;
 const BOSS_MAX_STEPS = 3;
 
-/**
- * Dev-visible signal for a guard that came up short (ETH-137): one line per boss placed with fewer guards than its def
- * asked for, or with no free tile at all. A module-level list, not run state, so it changes no save, hash or decision;
- * tests and a debugger read it, and it holds at most `MAX_SHORTFALLS` lines.
- */
-export const GUARD_SHORTFALLS: string[] = [];
-const MAX_SHORTFALLS = 50;
-
-function noteShortfall(line: string): void {
-  if (GUARD_SHORTFALLS.length < MAX_SHORTFALLS) GUARD_SHORTFALLS.push(line);
-}
-
 /** True when the group `groupId` on a floor's spawns includes a unique, i.e. it is a mini-boss's group and never sleeps. */
 export function isBossGroup(spawns: readonly { def: string; monster?: { groupId?: number } }[], groupId: number | undefined): boolean {
   if (groupId === undefined) return false;
@@ -99,8 +87,14 @@ function placeMiniBoss(ctx: StratumBossCtx): void {
   const boss = ctx.stratum.miniBoss;
   if (boss === undefined || !MONSTERS.has(boss.monster)) return;
   const { plan, rng } = ctx;
+  // A guard that comes up short is reported to the dev sink (`ctx.report`), never silently dropped (ETH-137).
+  const where = `${ctx.state.config.dungeonId ?? 'default dungeon'} ${ctx.floorId} seed ${ctx.state.seed}`;
+  const report = (what: string): void => ctx.report?.(`${where}: ${what}`);
   const anchor = postAnchor(ctx);
-  if (anchor === undefined) return;
+  if (anchor === undefined) {
+    report(`no post for ${boss.monster} (no stairs, goal, up stairs or start)`);
+    return;
+  }
   const terrain = plan.terrain;
   const key = (p: Pos) => p.y * terrain.width + p.x;
   const taken = new Set<number>();
@@ -118,18 +112,19 @@ function placeMiniBoss(ctx: StratumBossCtx): void {
       if (steps > 0 && terrain.get(x, y) === Terrain.Floor && !taken.has(key({ x, y }))) free.push({ pos: { x, y }, steps });
     }
   }
-  // On a flooded floor the dry tiles within the radius can run out before a big guard is placed, so the nearest dry
-  // tiles past it follow (ETH-137). A floor with no water never gets them: it is placed exactly as before.
+  // On a flooded floor the dry tiles within the radius can run out before a big guard is placed (water breaks the walk
+  // to them), so the dry tiles in the same tether box that lie farther by steps follow (ETH-137). A floor with no
+  // water never gets them: it is placed exactly as before.
+  const homeRoom = postRect(terrain, anchor);
   const wet = terrain.cells.some((t) => t === Terrain.DeepWater);
-  const extra = wet ? wideTiles(terrain, anchor, free, taken) : [];
-  const spot = pickBossSpot(free, rng);
+  const extra = wet ? wideTiles(terrain, anchor, free, taken, homeRoom) : [];
+  const spot = pickBossSpot(free, rng) ?? pickBossSpot(extra, rng);
   if (spot === undefined) {
-    noteShortfall(`${ctx.floorId}: no free tile for ${boss.monster}`);
+    report(`no free tile for ${boss.monster}`);
     return;
   }
 
   const groupId = (plan.spawns ?? []).reduce((m, s) => Math.max(m, s.monster?.groupId ?? 0), 0) + 1;
-  const homeRoom = postRect(terrain, anchor);
   // The better loot table (ETH-052), from a loot stream of its own: tier 3, never moving a placement draw.
   const loot = withEliteLoot(
     undefined,
@@ -148,10 +143,16 @@ function placeMiniBoss(ctx: StratumBossCtx): void {
     const n = rng.int(g.count.min, g.count.max);
     for (let i = 0; i < n; i++) {
       let open = free.filter((f) => !taken.has(key(f.pos)));
-      if (open.length === 0) open = extra.filter((f) => !taken.has(key(f.pos)));
       if (open.length === 0) {
-        noteShortfall(`${ctx.floorId}: guard ${def.id} ${i + 1} of ${n} for ${boss.monster} has no free tile`);
-        return;
+        // Past the radius: the fewest steps from the post first, then the nearest the boss, as for the rest.
+        open = extra.filter((f) => !taken.has(key(f.pos)));
+        const least = Math.min(...open.map((f) => f.steps));
+        open = open.filter((f) => f.steps === least);
+      }
+      if (open.length === 0) {
+        // This kind is short; the groups after it still get their tiles.
+        report(`guard ${def.id}: ${i} of ${n} placed for ${boss.monster}, no free tile`);
+        break;
       }
       const near = open
         .map((f) => ({ pos: f.pos, d: Math.max(Math.abs(f.pos.x - spot.x), Math.abs(f.pos.y - spot.y)) }))
@@ -164,13 +165,16 @@ function placeMiniBoss(ctx: StratumBossCtx): void {
   }
 }
 
-/** The dry tiles from `POST_RADIUS` out to three times that, nearest first, that `free` does not already hold. */
-function wideTiles(terrain: Grid, anchor: Pos, free: readonly { pos: Pos }[], taken: ReadonlySet<number>): { pos: Pos; steps: number }[] {
+/**
+ * The dry tiles inside the tether box `room` that lie more than `POST_RADIUS` steps from the post (the walk crosses
+ * water) and that `free` does not already hold, fewest steps first, so a guard never starts outside its box.
+ */
+function wideTiles(terrain: Grid, anchor: Pos, free: readonly { pos: Pos }[], taken: ReadonlySet<number>, room: Rect): { pos: Pos; steps: number }[] {
   const dist = stepsFrom(terrain, anchor, POST_RADIUS * 3);
   const near = new Set(free.map((f) => f.pos.y * terrain.width + f.pos.x));
   const out: { pos: Pos; steps: number }[] = [];
-  for (let y = 0; y < terrain.height; y++) {
-    for (let x = 0; x < terrain.width; x++) {
+  for (let y = room.y; y < room.y + room.h; y++) {
+    for (let x = room.x; x < room.x + room.w; x++) {
       const steps = dist.get(x, y);
       const k = y * terrain.width + x;
       if (steps > 0 && terrain.get(x, y) === Terrain.Floor && !near.has(k) && !taken.has(k)) out.push({ pos: { x, y }, steps });

@@ -237,7 +237,7 @@ export const ABILITY_M_FLOOD_BURST = blastAbility({
   radius: 2,
   mp: 4,
   cooldown: 8,
-  hint: 'The cistern water heaves up in a wall and breaks over the whole party.',
+  hint: 'The cistern water heaves up in a wall and breaks over everyone near her target.',
 });
 export const ABILITY_M_REGRET_CHILL = hexAbility({
   id: 'ability.m_regret_chill',

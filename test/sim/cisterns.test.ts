@@ -3,7 +3,7 @@
  * stratum's pool, and the mini-boss guard on flooded floors. Hand-built floors with fixed seeds, plus generated ones.
  */
 import { describe, expect, it } from 'vitest';
-import { MONSTERS, STRATA, STRATUM_DROWNED_CISTERNS } from '../../src/content';
+import { defineMonster, MONSTERS, STRATA, STRATUM_DROWNED_CISTERNS } from '../../src/content';
 import { Rng } from '../../src/core';
 import type { Pos } from '../../src/core';
 import {
@@ -20,7 +20,8 @@ import {
   Terrain,
 } from '../../src/sim';
 import type { ActorEntity, EntityId, RunState, SimEvent } from '../../src/sim';
-import { GUARD_SHORTFALLS, MINI_BOSS_HOOK } from '../../src/sim/combat/miniBoss';
+import { MINI_BOSS_HOOK } from '../../src/sim/combat/miniBoss';
+import { planFloor } from '../../src/sim/floors/dungeon';
 import { GREEK_PROBE } from '../../src/ui/map/theme';
 import { coveredCodePoints } from '../ui/fontCmap';
 import { withoutClassAbilities } from '../setup/noClassAbilities';
@@ -94,6 +95,9 @@ describe('the new defs', () => {
 
 describe('Flood-burst', () => {
   const ROOM = ['##############', '#@...........#', '#............#', '#............#', '#............#', '##############'];
+  // Three heroes in a row at x = 1, 5 and 6; the Matron stands at x = 9, so the nearest hero is the one at x = 6 and
+  // radius 2 around him reaches the hero at x = 5 but not the one at x = 1.
+  const LINE = ['##############', '#@...@@......#', '#............#', '##############'];
 
   function setup(): { state: RunState; hero: ActorEntity } {
     const state = createRun({ party: [HERO], floorText: ROOM, monsters: false }, 1);
@@ -101,6 +105,26 @@ describe('Flood-burst', () => {
     delete (hero as { ai?: unknown }).ai;
     return { state, hero };
   }
+
+  it('hurts everyone within 2 tiles of its target and nobody farther', () => {
+    const state = createRun({ party: [HERO, { ...HERO, name: 'Oren' }, { ...HERO, name: 'Bram' }], floorText: LINE, monsters: false }, 1);
+    const heroes = state.party.map((id) => getEntity(state, id as EntityId) as ActorEntity);
+    for (const h of heroes) delete (h as { ai?: unknown }).ai;
+    const byX = [...heroes].sort((a, b) => a.pos.x - b.pos.x);
+    expect(byX.map((h) => h.pos.x)).toEqual([1, 5, 6]);
+    const matron = spawnMonster(state, 'monster.sump_matron', 'd1', { x: 9, y: 1 }) as ActorEntity;
+    for (let i = 0; i < 6; i++) {
+      const before = byX.map((h) => h.actor.hp);
+      const fired = burstsOf(step(state, []), matron).length > 0;
+      if (!fired) continue;
+      const lost = byX.map((h, k) => (before[k] as number) - h.actor.hp);
+      expect(lost[2], 'the target').toBeGreaterThan(0);
+      expect(lost[1], 'one tile from the target').toBeGreaterThan(0);
+      expect(lost[0], 'five tiles from the target').toBe(0);
+      return;
+    }
+    throw new Error('the Matron never fired');
+  });
   const burstsOf = (events: SimEvent[], who: ActorEntity) => events.filter((e) => e.type === 'abilityUsed' && e.actor === who.id && e.ability === BURST);
 
   it('hurts the hero, pays 4 MP, and does not fire again while it recharges', () => {
@@ -152,35 +176,57 @@ describe('the eel and the snapper in water', () => {
     return turns;
   }
 
-  it('crosses the pond faster than the snapper wades it', () => {
-    expect(race('monster.sluice_eel')).toBeLessThan(race('monster.basin_snapper'));
+  it('crosses the pond faster than the snapper wades it, and the swimmer tag is why', () => {
+    // The same eel with the swimmer tag taken off: only the tag differs.
+    const eel = MONSTERS.get('monster.sluice_eel');
+    defineMonster({ ...eel, id: 'monster.test_walking_eel', tags: eel.tags.filter((t) => t !== 'swimmer') });
+    const swimming = race('monster.sluice_eel');
+    const walking = race('monster.test_walking_eel');
+    expect(swimming).toBeLessThan(walking);
+    expect(swimming).toBeLessThan(race('monster.basin_snapper'));
   });
 });
 
 describe('the mini-boss guard on a flooded floor', () => {
-  /** The stairs sit on a three-tile dry patch ringed by water; the dry floor with room for the guard lies beyond. */
+  /** The stairs sit on a three-tile dry patch ringed by water; the dry floor with room for the guard lies beyond, inside the box. */
   const FLOODED = [
-    '#######################',
-    '#@.>.~~~~~~~~~~~......#',
-    '#..~~~~~~~~~~~~~......#',
-    '#.~~~~~~~~~~~~~~......#',
-    '#######################',
+    '###########',
+    '#@.>.~~..~.#',
+    '#..~~~~~...#',
+    '#.~~~~~~...#',
+    '#.~~~~~~...#',
+    '###########',
+  ].map((row) => row.padEnd(12, '#'));
+
+  /**
+   * A 2-wide pocket holding the stairs, walled off from a big hall by a wall with one water gap at its far bottom end:
+   * the hall tiles inside the stairs' box (x 0 to 7, y 0 to 7) are more than 6 steps away, so only the fallback reaches them.
+   */
+  const POCKET = [
+    '################',
+    '#>.#...........#',
+    '#..#...........#',
+    '#..#...........#',
+    '#..#...........#',
+    '#..#...........#',
+    '#..#...........#',
+    '#..#...........#',
+    '#..#...........#',
+    '#..#...........#',
+    '#..#...........#',
+    '#..~...........#',
+    '#@.#...........#',
+    '################',
   ];
 
-  it('places the boss and a full guard, all on dry floor and in one group, instead of cutting it short', () => {
-    const state = createRun({ party: [HERO], floorText: FLOODED, monsters: false }, 1);
-    const plan = parseFloorText(FLOODED);
+  const inRect = (p: Pos, r: { x: number; y: number; w: number; h: number }): boolean => p.x >= r.x && p.x < r.x + r.w && p.y >= r.y && p.y < r.y + r.h;
+
+  function place(rows: string[], guards: { monster: string; count: { min: number; max: number } }[], seed = 7): { plan: ReturnType<typeof parseFloorText>; notes: string[] } {
+    const state = createRun({ party: [HERO], floorText: rows, monsters: false }, 1);
+    const plan = parseFloorText(rows);
     const stairsDown = plan.features.find((f) => f.feature.kind === 'stairs' && f.feature.dir === 'down')?.pos as Pos;
-    const stratum = {
-      ...STRATUM_DROWNED_CISTERNS,
-      miniBoss: {
-        monster: 'monster.sump_matron',
-        guards: [
-          { monster: 'monster.mire_toad', count: { min: 4, max: 4 } },
-          { monster: 'monster.tarn_spitter', count: { min: 2, max: 2 } },
-        ],
-      },
-    };
+    const stratum = { ...STRATUM_DROWNED_CISTERNS, miniBoss: { monster: 'monster.sump_matron', guards } };
+    const notes: string[] = [];
     MINI_BOSS_HOOK.apply({
       state,
       floorId: 'd1',
@@ -190,38 +236,85 @@ describe('the mini-boss guard on a flooded floor', () => {
       plan,
       stairsDown,
       goal: undefined,
-      rng: Rng.seeded(7),
+      rng: Rng.seeded(seed),
+      report: (line) => notes.push(line),
     });
+    return { plan, notes };
+  }
+
+  it('places the boss and a full guard, all on dry floor, in one group and inside the tether box, instead of cutting it short', () => {
+    const { plan, notes } = place(FLOODED, [
+      { monster: 'monster.mire_toad', count: { min: 4, max: 4 } },
+      { monster: 'monster.tarn_spitter', count: { min: 2, max: 2 } },
+    ]);
     const spawns = plan.spawns ?? [];
+    expect(notes).toEqual([]);
     expect(spawns).toHaveLength(7);
     expect(spawns.filter((s) => s.def === 'monster.sump_matron')).toHaveLength(1);
     expect(spawns.filter((s) => s.def === 'monster.mire_toad')).toHaveLength(4);
     expect(spawns.filter((s) => s.def === 'monster.tarn_spitter')).toHaveLength(2);
     expect(new Set(spawns.map((s) => s.monster?.groupId)).size).toBe(1);
     expect(new Set(spawns.map((s) => `${s.pos.x},${s.pos.y}`)).size).toBe(7);
-    for (const s of spawns) expect(plan.terrain.get(s.pos.x, s.pos.y), `${s.def} at ${s.pos.x},${s.pos.y}`).toBe(Terrain.Floor);
+    for (const s of spawns) {
+      expect(plan.terrain.get(s.pos.x, s.pos.y), `${s.def} at ${s.pos.x},${s.pos.y}`).toBe(Terrain.Floor);
+      expect(inRect(s.pos, s.monster?.homeRoom as NonNullable<typeof s.monster>['homeRoom'] & object), `${s.def} at ${s.pos.x},${s.pos.y} in its box`).toBe(true);
+    }
+  });
+
+  it('reaches past the walk when a wall detour leaves too few tiles near the post, and still stays inside the tether box', () => {
+    const { plan, notes } = place(POCKET, [{ monster: 'monster.mire_toad', count: { min: 16, max: 16 } }]);
+    const spawns = plan.spawns ?? [];
+    expect(notes).toEqual([]);
+    expect(spawns).toHaveLength(17);
+    // The pocket (x 1 to 2) holds only 13 free tiles; the rest are hall tiles (x >= 4) chosen by fewest steps.
+    expect(spawns.filter((s) => s.pos.x >= 4).length).toBeGreaterThanOrEqual(4);
+    for (const s of spawns) {
+      expect(plan.terrain.get(s.pos.x, s.pos.y)).toBe(Terrain.Floor);
+      expect(inRect(s.pos, s.monster?.homeRoom as NonNullable<typeof s.monster>['homeRoom'] & object), `${s.def} at ${s.pos.x},${s.pos.y} in its box`).toBe(true);
+    }
   });
 });
 
-describe('the shortfall signal', () => {
-  it('notes a guard that cannot fit, and the boss still stands', () => {
-    GUARD_SHORTFALLS.length = 0;
-    const rows = ['#######', '#@.>..#', '#######'];
-    const state = createRun({ party: [HERO], floorText: rows, monsters: false }, 1);
+describe('the shortfall report', () => {
+  it('notes a guard kind that cannot fit with the dungeon, floor and seed, the boss still stands, and the next group is still placed', () => {
+    const rows = ['#########', '#@.>....#', '#########'];
+    const state = createRun({ party: [HERO], floorText: rows, monsters: false }, 5);
     const plan = parseFloorText(rows);
     const stairsDown = plan.features.find((f) => f.feature.kind === 'stairs' && f.feature.dir === 'down')?.pos as Pos;
-    const stratum = { ...STRATUM_DROWNED_CISTERNS, miniBoss: { monster: 'monster.sump_matron', guards: [{ monster: 'monster.mire_toad', count: { min: 9, max: 9 } }] } };
-    MINI_BOSS_HOOK.apply({ state, floorId: 'd1', depth: 7, span: { stratum: stratum.id, from: 4, to: 7 } as never, stratum, plan, stairsDown, goal: undefined, rng: Rng.seeded(1) });
-    expect((plan.spawns ?? []).filter((s) => s.def === 'monster.sump_matron')).toHaveLength(1);
-    expect(GUARD_SHORTFALLS).toHaveLength(1);
-    expect(GUARD_SHORTFALLS[0]).toContain('monster.mire_toad');
-    GUARD_SHORTFALLS.length = 0;
+    const guards = [
+      { monster: 'monster.mire_toad', count: { min: 9, max: 9 } },
+      { monster: 'monster.tarn_spitter', count: { min: 1, max: 1 } },
+    ];
+    const stratum = { ...STRATUM_DROWNED_CISTERNS, miniBoss: { monster: 'monster.sump_matron', guards } };
+    const notes: string[] = [];
+    MINI_BOSS_HOOK.apply({ state, floorId: 'd1', depth: 7, span: { stratum: stratum.id, from: 4, to: 7 } as never, stratum, plan, stairsDown, goal: undefined, rng: Rng.seeded(1), report: (l) => notes.push(l) });
+    const spawns = plan.spawns ?? [];
+    expect(spawns.filter((s) => s.def === 'monster.sump_matron')).toHaveLength(1);
+    // Five free tiles: the boss and four toads fit, then the toads run out and the spitter group after them is reported too.
+    expect(spawns).toHaveLength(5);
+    expect(notes).toHaveLength(2);
+    expect(notes[0]).toContain('monster.mire_toad');
+    expect(notes[0]).toContain('4 of 9 placed for monster.sump_matron');
+    expect(notes[0]).toContain('d1 seed 5');
+    expect(notes[1]).toContain('monster.tarn_spitter');
+  });
+
+  it('notes a floor with no post at all', () => {
+    const rows = ['###', '#.#', '###'];
+    const state = createRun({ party: [HERO], floorText: ['###', '#@#', '###'], monsters: false }, 1);
+    const plan = parseFloorText(rows);
+    plan.starts = [];
+    const stratum = { ...STRATUM_DROWNED_CISTERNS };
+    const notes: string[] = [];
+    MINI_BOSS_HOOK.apply({ state, floorId: 'd1', depth: 7, span: { stratum: stratum.id, from: 4, to: 7 } as never, stratum, plan, stairsDown: undefined, goal: undefined, rng: Rng.seeded(1), report: (l) => notes.push(l) });
+    expect(notes).toHaveLength(1);
+    expect(notes[0]).toContain('no post');
   });
 });
 
 describe('no boss guard comes up short, in either dungeon', () => {
-  it('places every boss with at least its guards\' minimum and logs no shortfall, over a seed sweep', () => {
-    GUARD_SHORTFALLS.length = 0;
+  it('places every boss with at least its guards\' minimum and reports no shortfall, over a seed sweep', () => {
+    const notes: string[] = [];
     let bosses = 0;
     for (const dungeonId of ['dungeon.old_delve', UNDERFOLD]) {
       for (const seed of [1, 2, 3, 4, 5, 6]) {
@@ -230,6 +323,7 @@ describe('no boss guard comes up short, in either dungeon', () => {
           const stratum = STRATA.get(span.stratum);
           if (stratum.miniBoss === undefined) continue;
           const floorId = `d${span.to}`;
+          notes.push(...(planFloor(state, floorId).notes ?? []));
           ensureFloor(state, floorId);
           const all = getFloor(state, floorId).entities.map((id) => getEntity(state, id));
           const boss = all.find((e) => e.def === stratum.miniBoss?.monster);
@@ -242,7 +336,7 @@ describe('no boss guard comes up short, in either dungeon', () => {
       }
     }
     expect(bosses).toBeGreaterThanOrEqual(36);
-    expect(GUARD_SHORTFALLS).toEqual([]);
+    expect(notes).toEqual([]);
   });
 });
 
@@ -260,7 +354,13 @@ describe('generated Cisterns floors', () => {
       const count = (def: string): number => group.filter((e) => e.def === def).length;
       expect(count('monster.mire_toad'), `seed ${seed} toads`).toBeGreaterThanOrEqual(3);
       expect(count('monster.tarn_spitter'), `seed ${seed} spitters`).toBeGreaterThanOrEqual(1);
-      for (const e of group) expect(floor.terrain.cells[e.pos.y * floor.terrain.width + e.pos.x], `seed ${seed} ${e.def}`).toBe(Terrain.Floor);
+      for (const e of group) {
+        expect(floor.terrain.cells[e.pos.y * floor.terrain.width + e.pos.x], `seed ${seed} ${e.def}`).toBe(Terrain.Floor);
+        const room = e.monster?.homeRoom;
+        expect(room, `seed ${seed} ${e.def} has a box`).toBeDefined();
+        const r = room as { x: number; y: number; w: number; h: number };
+        expect(e.pos.x >= r.x && e.pos.x < r.x + r.w && e.pos.y >= r.y && e.pos.y < r.y + r.h, `seed ${seed} ${e.def} at ${e.pos.x},${e.pos.y} in its box`).toBe(true);
+      }
       expect(floorEcology(state, span.to)).toBeDefined();
     }
   });

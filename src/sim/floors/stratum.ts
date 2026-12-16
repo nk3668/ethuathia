@@ -81,6 +81,8 @@ export interface StratumBossCtx {
   readonly goal: Pos | undefined;
   /** Seeded from the run seed and the floor id alone, so placement never moves another draw. */
   readonly rng: Rng;
+  /** Dev-only: the hook reports a placement it could not finish (a guard that came up short, ETH-137). Never read by the sim. */
+  readonly report?: (line: string) => void;
 }
 
 /**

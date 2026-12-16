@@ -149,10 +149,9 @@ describe('Danger-scaled threat-budget encounters', () => {
     expect(d4).toBeGreaterThanOrEqual(11);
     expect(d4).toBeLessThanOrEqual(19);
 
-    // Floor 17.5. The mean over these 20 seeds is 18.75 now that loot draws from its own stream (ETH-243); it had
-    // slid to 17.85 while ETH-054's food entered the shared loot table and moved the layout stream (loosened to
-    // 17.5 in #213). The Cisterns' eel and snapper widened this synthetic pool and moved it to 17.85 again (ETH-137).
-    // Balance tuning waits for ETH-166.
+    // Floor 17.5. The mean over these 20 seeds is 17.85 now (ETH-137): the Cisterns' eel and snapper widened this
+    // synthetic pool. It was 18.75 once loot drew from its own stream (ETH-243), and had slid to 17.85 while ETH-054's
+    // food moved the layout stream (loosened to 17.5 in #213). Balance tuning waits for ETH-166.
     expect(d7).toBeGreaterThanOrEqual(17.5);
     expect(d7).toBeLessThanOrEqual(27);
 
