@@ -180,6 +180,32 @@ export const MONSTER_RELIQUARIAN = defineMonster({
   codexTiers: UNIQUE_KILL_TIERS,
 });
 
+export const MONSTER_ELDER_BRIGHTCAP = defineMonster({
+  id: 'monster.elder_brightcap',
+  family: 'family.fungi',
+  name: 'The Elder Brightcap',
+  description:
+    'The warren’s oldest fruiting body, vast and slow, wreathed in a cloud of drowsing spores that settles on anyone who ' +
+    'strikes it in melee. It has no spell, only weight and a thick hide, and a crowd of puffs and dustcaps keeps its ' +
+    'cloud thick. Do not trade blows in the cloud: burn down the puffs, and use ranged damage on the cap.',
+  hint: 'A warm yellow glow at the end of the warren, and a drowsy haze that gets heavier the closer you stand.',
+  tags: ['fungus'],
+  // A capital omega, not the Lantern cap's F that stands beside it on the same floor: the shape tells them apart (ETH-138).
+  glyph: { ch: 'Ω', color: '#f4e6a0' },
+  stats: { hp: 34, damage: 3, accuracy: 2, evasion: 0, armor: 2, speed: 70 },
+  role: 'brute',
+  bundle: {
+    triggers: [{ on: 'trigger.struck', adjacentOnly: true, effects: [{ kind: 'applyStatus', status: 'status.drowsy', turns: 3, to: 'other' }] }],
+  },
+  danger: { min: 3, peak: 4, max: 8 },
+  weight: 1,
+  threat: 10,
+  handPlaced: true,
+  unique: true,
+  boss: true,
+  codexTiers: UNIQUE_KILL_TIERS,
+});
+
 export const MONSTER_SUMP_MATRON = defineMonster({
   id: 'monster.sump_matron',
   family: 'family.bogkin',

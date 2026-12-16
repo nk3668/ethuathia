@@ -140,7 +140,8 @@ export const STRATUM_UPPER_WORKINGS = defineStratum({
   ecology: {
     allowTags: ['vermin', 'mossfolk', 'fungi', 'bogkin'],
     // The Cisterns' swimmer and wader are Bogkin too, but live only in the Underfold (ETH-137).
-    denyTags: ['sluice_eel', 'basin_snapper'],
+    // The Warren's new Fungi live only in the Underfold (ETH-138).
+    denyTags: ['sluice_eel', 'basin_snapper', 'mulch_wallow', 'threadlurker'],
     tagWeights: { vermin: 1.5, mossfolk: 1.5, fungi: 1.5, bogkin: 1.5 },
   },
   miniBoss: {
