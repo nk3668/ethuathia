@@ -19,20 +19,23 @@ Stratum 5 of The Underfold, **The Petrified Grove**: `floor.caves_vast` (100x50)
 Part of the second dungeon (ETH-230); families, stat sketches, Codex hints and the guard are on [`docs/design/m55-deep.html`](../../docs/design/m55-deep.html).
 
 ## Acceptance criteria
-- [ ] The stratum def replaces the placeholder in `dungeon.underfold` with the floor type, ecology, edge spawns (grave-sexton above, anvil crab below) and encounter profile from the page.
-- [ ] Four new monsters with hint, description and Codex text, on the ability engine where the page gives an ability; the mini-boss with tier 3 loot and the boss mark.
-- [ ] Content validation passes, every def is reachable (ETH-143) and the section 11.6 guards hold; sim test on a fixed seed with a hand-built map for any new behavior.
-- [ ] The Old Delve is unchanged (T0 identity, 20 seeds, 0 hash diffs); a short smoke run on the Underfold.
+- [x] The stratum def replaces the placeholder in `dungeon.underfold` with the floor type, ecology, edge spawns (grave-sexton above, anvil crab below) and encounter profile from the page.
+- [x] Four new monsters with hint, description and Codex text, on the ability engine where the page gives an ability; the mini-boss with tier 3 loot and the boss mark.
+- [x] Content validation passes, every def is reachable (ETH-143) and the section 11.6 guards hold; sim test on a fixed seed with a hand-built map for any new behavior.
+- [x] The Old Delve is unchanged (T0 identity, 20 seeds, 0 hash diffs); a short smoke run on the Underfold.
 
 ## Notes
 - Page label "231e". Size L: split (monsters and boss) or confirm size M before starting, then set `ready`. Depends on ETH-140 for the edge-spawn monsters.
-- Edge spawn (ETH-140, Nate 2026-12-15): when `barkreaver` lands here, add it to the Salt Catacombs ecology (`STRATUM_SALT_CATACOMBS` in `src/content/underfoldStrata.ts`: `allowTags` and `tagWeights` 0.3), as the design page lists it as an edge spawn from below.
+- Edge spawn (ETH-140, Nate 2026-12-15): when `barkreaver` lands here, add it to the Salt Catacombs ecology (`STRATUM_SALT_CATACOMBS` in `src/content/underfoldStrata.ts`: `allowTags` and `tagWeights` 0.3), as the design page lists it as an edge spawn from below. Done in this item.
+- **For whichever of ETH-251 and ETH-315 merges second (Nate, 2026-12-15):** ETH-315's new `deepkin` family (six shared deep wanderers) appears in the Grove at 0.3. This branch does not have the family, so it is NOT in `STRATUM_PETRIFIED_GROVE.ecology` here; the second merger adds `deepkin: 0.3` to `allowTags` and `tagWeights`, and combines the bestiary bound (this item 40 to 44, ETH-315 40 to 46, combined 50).
+- For ETH-252: when the anvil crab lands, add its monster key to the Grove ecology (the page's edge spawn from below).
 
 ## Log
 - 2026-12-10: Created in the M5.5 split of the second dungeon page with Nate.
 - 2026-12-14: Nate reserved Greek μ for Pollen-mites in ETH-254. Lowercase z means asleep.
 - 2026-12-15: Replanned to M5.5 Wave 4 (waves now hold two items that build in parallel; Nate).
 - 2026-12-15: Started (in-progress), M5.5 Wave 4 with ETH-315, on branch `eth-251-petrified-grove` (worktree `.claude/worktrees/eth-251`, cut from `m55-wave-4`). Spec and questions written; waiting for Nate's go-ahead before building. Finding: the deep profile and `floor.caves_vast` already exist; recommend size M, no split.
+- 2026-12-15: Nate approved all four recommendations (Q1 a, Q2 a, Q3 a, Q4 b; see Answers). Built. `npm run check` green on the final tree (283 files, 3505 tests; the headless, soak, runSummary and workerHost tests timed out under full-suite load and passed alone). T0 (20 seeds, Old Delve, vs a0fc593): all 20 state hashes identical, no spawn change, every metric delta 0. Underfold smoke (10 seeds, party 2, vs a0fc593): 10 victories, 0 turn-cap hits, stuck events 57 to 50 (10 of 10 runs still trigger it, as before); spawns: pollen_mites 793, barkreaver 326 (204 Grove, 122 Catacombs), thornsower 317, heartwood_sentry 135, old_ironbole 10 (one per run). Pollen-mites spawn far more than the other three (swarm, weight 4): flagged for ETH-166.
 
 ## Spec
 
@@ -134,3 +137,16 @@ Page sketches kept; fields the page leaves open are marked (mine).
    - (b) Lower its minimum to 13 (13 / 16 / 22): a fuller Danger 13, and it reaches the last two Catacombs floors. A small departure from the page, which I would update.
    - (c) Add a fifth Danger 13 monster: scope creep, not recommended.
    - Recommendation: (b).
+
+### Answers (Nate, relayed 2026-12-15)
+- Size M confirmed, no split.
+- Q1 (a): optional `unlessStatus` on `Trigger`; Old Ironbole's heal skips while `status.burning`.
+- Q2 (a): the Thornsower keeps the caster role; `roleAbilityProblems` accepts a zone ability for casters; its own rule list (lay the patch, then the stock caster rules); `CASTER_RULES` untouched.
+- Q3 (a): a 2 damage per turn tick while standing in the patch, which stops on stepping out.
+- Q4 (b): Barkreaver Danger 13 / 16 / 22; `docs/design/m55-deep.html` updated with the departure (the claude.ai artifact copy still needs republishing).
+
+### What was built (2026-12-15)
+- Content: `family.rootkin`, `family.sapfeeders`; `src/content/groveMonsters.ts` (Heartwood sentry, Barkreaver, Thornsower, Pollen-mites); Old Ironbole in `uniqueMonsters.ts` (HP 110, regrowth 4 a turn unless burning); `ability.m_sow_thornseed` (a zone ability, 2 damage a turn, 6 turns, radius 1, 3 MP, cooldown 6); the Grove stratum on `floor.caves_vast` with its ecology, guard and no `dangerCap`; barkreaver edge in the Catacombs ecology.
+- Engine: `Trigger.unlessStatus` (type, schema, status refs, `fireTrigger`); `zoneAbility` takes an optional damage tick; `roleAbilityProblems` lets a caster carry a zone ability.
+- Deviations: the Heartwood sentry's speed of 70 (the page) is below the bestiary test's old floor of 75, so the floor is now 70. Rootkin and Ironbole leave no corpse (corpse-leaver count stays 28; the no-corpse list grows). The Greek reservation test's taken list gains the mites' letter.
+- Tests: new `test/content/petrifiedGrove.test.ts` and `test/sim/petrifiedGrove.test.ts`; changed `bestiary` (bound 44, speed floor 70), `buriedVigil`, `corpses`, `underfold`, `saltCatacombs`, `bossRally` (boss list) and `rankMarks` (taken list).
