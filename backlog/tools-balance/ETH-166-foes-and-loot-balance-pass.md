@@ -45,3 +45,4 @@ The milestone balance check (`docs/DIFFICULTY_PHILOSOPHY.md` §9.1). New foes an
 - 2026-12-15: Replanned to M5.5 Wave 10, was Wave 8 (waves now hold two items that build in parallel; Nate).
 - 2026-12-15: ETH-315 added a Deepmaw-share criterion (second dungeon section).
 - 2026-12-16: Replanned to M5.5 Wave 12 (Nate): the loop and stall fixes ETH-319, 321, 322, 323 and 324 now come first and are added to depends_on.
+- 2026-12-16: Nate likes the spore puffs being very weak (3 HP, the Elder Brightcap guard in ETH-138): keep them weak, do not buff them for the "burn down the puffs" lesson.
