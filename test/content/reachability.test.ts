@@ -40,8 +40,10 @@ describe('content reachability (ETH-143)', () => {
     const bare: DungeonDef = { ...DUNGEON_OLD_DELVE };
     delete (bare as { encounters?: unknown }).encounters;
     const problems = reachabilityProblems({ dungeons: [bare] });
-    expect(problems.length).toBe(MONSTER_TEMPLATES.size);
-    expect(problems[0]).toContain('no dungeon rolls templates');
+    // The Underfold's monsters are out of reach of an Old Delve alone, so only the template lines are counted.
+    const templateProblems = problems.filter((p) => p.startsWith('template '));
+    expect(templateProblems.length).toBe(MONSTER_TEMPLATES.size);
+    expect(templateProblems[0]).toContain('no dungeon rolls templates');
   });
 
   it('names items whose loot depth is beyond every floor', () => {

@@ -136,8 +136,15 @@ describe('reserved map characters', () => {
     ...ITEMS.all().map((d) => ({ id: d.id, ch: d.glyph.ch, boss: false })),
   ];
 
-  it('keep every Greek letter for its monster: nothing in content takes one yet', () => {
-    for (const look of looks) expect(Object.keys(RESERVED_GREEK), `${look.id} ${look.ch}`).not.toContain(look.ch);
+  // The Underfold's monsters that already use their reserved letter (ETH-140: the Grave-sexton's Σ).
+  const TAKEN: Record<string, string> = { Σ: 'monster.grave_sexton' };
+
+  it('keep every Greek letter for its monster: nothing else in content takes one', () => {
+    for (const look of looks) {
+      if (TAKEN[look.ch] === look.id) continue;
+      expect(Object.keys(RESERVED_GREEK), `${look.id} ${look.ch}`).not.toContain(look.ch);
+    }
+    for (const [ch, id] of Object.entries(TAKEN)) expect(looks.filter((l) => l.ch === ch).map((l) => l.id), ch).toEqual([id]);
   });
 
   it('keep z for sleep only', () => {

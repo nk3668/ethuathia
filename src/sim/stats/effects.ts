@@ -56,7 +56,10 @@ export function runEffect(ctx: EffectCtx, effect: Effect): boolean | undefined {
   const actor = target.actor;
   switch (effect.kind) {
     case 'heal': {
-      const amount = scaled(effect.amount, ctx.potency) + statValue(ctx.state, target, 'healingReceived');
+      const full = scaled(effect.amount, ctx.potency) + statValue(ctx.state, target, 'healingReceived');
+      // Salted (ETH-140) shrinks the share that lands, rounding up so a heal always restores at least 1; at 100% nothing changes.
+      const pct = statValue(ctx.state, target, 'healingPercent');
+      const amount = pct === 100 || full <= 0 ? full : Math.max(1, Math.ceil((full * pct) / 100));
       const gained = Math.min(amount, statValue(ctx.state, target, 'hp') - actor.hp);
       if (gained <= 0) return;
       actor.hp += gained;

@@ -103,3 +103,33 @@ export const MONSTER_VIGIL_KEEPER = defineMonster({
   boss: true,
   codexTiers: UNIQUE_KILL_TIERS,
 });
+
+export const MONSTER_RELIQUARIAN = defineMonster({
+  id: 'monster.reliquarian',
+  family: 'family.sextons',
+  name: 'The Reliquarian',
+  description:
+    'The head keeper of the catacombs, who tends a rack of relics he will not leave. He rubs brine into the wounds of ' +
+    'whoever comes near, and his thurifers fill the aisle with smoke. A party that lives on its healer will not last ' +
+    'here: pull him out of the smoke, and do not count on being mended.',
+  hint: 'A heavy censer chain, a grey veil of smoke and a voice reciting the names of relics.',
+  tags: ['small_folk'],
+  glyph: { ch: 'Z', color: '#f0e6c8' },
+  stats: { hp: 60, damage: 6, accuracy: 3, evasion: 0, armor: 3, speed: 85, mp: 8 },
+  role: 'caster',
+  // Salting first, then he stands and fights in the smoke instead of backing away like a lesser caster.
+  rules: [
+    { condition: { id: 'cond.enemy_visible' }, action: { id: 'act.hex_foe' } },
+    { condition: { id: 'cond.enemy_adjacent' }, action: { id: 'act.attack_adjacent' } },
+    { condition: { id: 'cond.enemy_visible' }, action: { id: 'act.approach_enemy' } },
+    { condition: { id: 'cond.always' }, action: { id: 'act.wander' } },
+  ],
+  abilities: ['ability.m_salting'],
+  danger: { min: 12, peak: 13, max: 16 },
+  weight: 1,
+  threat: 22,
+  handPlaced: true,
+  unique: true,
+  boss: true,
+  codexTiers: UNIQUE_KILL_TIERS,
+});

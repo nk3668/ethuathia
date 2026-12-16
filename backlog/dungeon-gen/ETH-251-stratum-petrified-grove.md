@@ -26,6 +26,7 @@ Part of the second dungeon (ETH-230); families, stat sketches, Codex hints and t
 
 ## Notes
 - Page label "231e". Size L: split (monsters and boss) or confirm size M before starting, then set `ready`. Depends on ETH-140 for the edge-spawn monsters.
+- Edge spawn (ETH-140, Nate 2026-12-15): when `barkreaver` lands here, add it to the Salt Catacombs ecology (`STRATUM_SALT_CATACOMBS` in `src/content/underfoldStrata.ts`: `allowTags` and `tagWeights` 0.3), as the design page lists it as an edge spawn from below.
 
 ## Log
 - 2026-12-10: Created in the M5.5 split of the second dungeon page with Nate.
