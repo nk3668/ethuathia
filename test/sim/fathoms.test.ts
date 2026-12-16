@@ -154,7 +154,12 @@ describe('generated Fathoms floors', () => {
       const group = mobs.filter((m) => m.monster?.groupId !== undefined && m.monster.groupId === boss?.monster?.groupId);
       placed.push(group.length);
       for (const m of group) {
-        if (!MONSTERS.get(m.def).tags.includes('swimmer')) expect(terrain.get(m.pos.x, m.pos.y), `seed ${seed} ${m.def}`).not.toBe(Terrain.DeepWater);
+        // ETH-137's hook keeps the whole group on dry floor and inside the tether box around the stairs.
+        expect(terrain.get(m.pos.x, m.pos.y), `seed ${seed} ${m.def}`).toBe(Terrain.Floor);
+        const box = m.monster?.homeRoom as { x: number; y: number; w: number; h: number };
+        expect(box, `seed ${seed} ${m.def} has a post`).toBeDefined();
+        const inBox = m.pos.x >= box.x && m.pos.x < box.x + box.w && m.pos.y >= box.y && m.pos.y < box.y + box.h;
+        expect(inBox, `seed ${seed} ${m.def} in its box`).toBe(true);
       }
       wetSwimmers += mobs.filter((m) => MONSTERS.get(m.def).tags.includes('swimmer') && terrain.get(m.pos.x, m.pos.y) === Terrain.DeepWater).length;
     }

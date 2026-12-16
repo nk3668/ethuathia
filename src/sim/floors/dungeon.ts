@@ -287,7 +287,8 @@ export function planFloor(state: RunState, floorId: FloorId): FloorPlan {
     const stairsDown = planStairsDown(plan);
     const goal = relicPos(state, plan);
     for (const hook of STRATUM_BOSS_HOOKS) {
-      const ctx = { state, floorId, depth: node.depth, span, stratum, plan, stairsDown, goal, rng: new Rng(seedState(state.seed, `stratum/boss/${floorId}/${hook.id}`)) };
+      const report = (line: string): void => void (plan.notes ??= []).push(line);
+      const ctx = { state, floorId, depth: node.depth, span, stratum, plan, stairsDown, goal, rng: new Rng(seedState(state.seed, `stratum/boss/${floorId}/${hook.id}`)), report };
       hook.apply(ctx);
     }
   }

@@ -127,7 +127,13 @@ export interface AiMemory {
    * Fleeing goes on until HP recovers or no threat has been seen for a while. Only adventurers
    * (party) update it.
    */
-  fleeing: { since: number; lastSeen: number; held: number } | null;
+  fleeing: { since: number; lastSeen: number; held: number; chased?: number } | null;
+  /**
+   * Pursuers a flight could not shake (ETH-320): faster than the adventurer and still within their ranged reach after
+   * `FLEE_FUTILE_TURNS` decisions of running. Flight ignores `foes` until turn `until`, so the adventurer fights them;
+   * `say` holds the name list until the one `stuck` event announcing it has gone out.
+   */
+  futile?: { foes: EntityId[]; until: number; say?: string };
   /** The threats seen recently and where, newest sighting per monster (ETH-148). */
   threats: ThreatMark[];
   /**

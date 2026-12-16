@@ -18,11 +18,11 @@ import { cachedFovSet, sightRadius } from '../perception';
 import type { ActorEntity, Entity, Faction, RunState } from '../state';
 import { statValue } from '../stats/getStat';
 import { escapeStep } from './escape';
-import { BASELINE_FLEE_PERCENT, FLEE_CALM_TURNS, FLEE_RELEASE_PERCENT } from './fleeConfig';
+import { BASELINE_FLEE_PERCENT, FLEE_CALM_TURNS, FLEE_FUTILE_MEMORY, FLEE_FUTILE_TURNS, FLEE_RELEASE_PERCENT } from './fleeConfig';
 import { chooseTarget } from './focus';
 import { wieldedRanged } from './shoot';
 import { POINT_BLANK_PENALTY } from './strike';
-import { freshThreats, visibleThreats } from './threat';
+import { fleeMarks, fleeThreats } from './threat';
 import { DIRS_8 } from '../../core';
 
 /** True if `a` and `b` are actors on opposing sides: the party against monsters. Neutrals fight nobody. */
@@ -276,16 +276,21 @@ export const ACT_FLEE = defineRuleAction({
     'kin, are ignored), toward open ground rather than into a corner. When two ways out are about as good, it picks the one toward a living ally, then the one toward the stairs up. An adventurer that is already fleeing keeps ' +
     'running from where it last saw them until it has recovered or the coast has been clear for a while. Only possible ' +
     'when there is an escape route: a free step that leaves no enemy next to you. Cornered, the creature does something ' +
-    'else. Breaking away from an enemy next to you takes a Flee check (Finesse); failing it loses the turn.',
+    'else. Breaking away from an enemy next to you takes a Flee check (Finesse); failing it loses the turn. A pursuer that is faster ' +
+    `and still has you in its range after ${FLEE_FUTILE_TURNS} turns of running can't be shaken: the flight gives up and the adventurer fights it ` +
+    `(for ${FLEE_FUTILE_MEMORY} turns, before running from it again).`,
   parse: noParams,
   resolve(ctx): ResolveResult {
     const { state, actor } = ctx;
-    const enemies = visibleThreats(state, actor);
+    const enemies = fleeThreats(state, actor);
     // Out of sight but not out of mind: a fleeing adventurer keeps running from where it last saw them.
-    const marks = enemies.length === 0 && actor.actor.faction === 'party' && actor.ai.memory.fleeing !== null ? freshThreats(state, actor) : [];
+    const marks = enemies.length === 0 && actor.actor.faction === 'party' && actor.ai.memory.fleeing !== null ? fleeMarks(state, actor) : [];
     if (enemies.length === 0 && marks.length === 0) {
       const harmless = visibleEnemies(state, actor);
       if (harmless.length === 0) return null;
+      const futile = actor.ai.memory.futile;
+      const kiters = futile === undefined || state.turn >= futile.until ? [] : harmless.filter((e) => futile.foes.includes(e.id));
+      if (kiters.length > 0) return { skipped: `can't outrun ${listNames(kiters)} (faster, and still in range after running): standing to fight` };
       return { skipped: `ignoring ${listNames(harmless)}: ${harmless.length === 1 ? "it can't" : "they can't"} hurt anyone` };
     }
     // Still running after recovering above the start threshold, but cornered by a threat next to

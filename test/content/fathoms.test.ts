@@ -110,6 +110,13 @@ describe('the stratum pool', () => {
     expect(DUNGEON_UNDERFOLD.strata?.map((s) => s.stratum)).toContain('stratum.black_fathoms');
   });
 
+  it('lets no Cisterns bogkin in: the Fathoms allow bogkin only through floodborn and fathomkin, and the eel and snapper top out below Danger 16', () => {
+    for (const id of ['monster.sluice_eel', 'monster.basin_snapper']) {
+      expect(MONSTERS.get(id).danger.max, id).toBeLessThan(16);
+      for (let d = 16; d <= 25; d++) expect(pool(d).map((m) => m.id), `${id} at ${d}`).not.toContain(id);
+    }
+  });
+
   it('lets the crab edge into the Grove below it and nobody else new', () => {
     const grove = STRATA.get('stratum.petrified_grove');
     expect(grove.ecology?.tagWeights?.anvil_crab).toBe(0.3);

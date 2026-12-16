@@ -39,3 +39,8 @@ export const FLEE_REST_TURNS = 500;
 export const ESCAPE_TIE_MARGIN = 2;
 /** How close (tiles, either axis) a remembered threat must be to a way forward for it to count as guarded; the same reach as the wounded route penalty (ETH-154). */
 export const GUARDED_RADIUS = AVOID_RADIUS;
+
+/** Decisions of one flight in which a faster ranged threat kept the adventurer in its reach, after which the flight gives up: running can't shake it (ETH-320). */
+export const FLEE_FUTILE_TURNS = 24;
+/** Turns a futile pursuer is ignored by flight (it is fought instead), before a new flight may start (ETH-320). */
+export const FLEE_FUTILE_MEMORY = 400;

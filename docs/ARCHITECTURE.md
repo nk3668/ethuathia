@@ -2369,6 +2369,10 @@ As built in `src/sim/ai/` (ETH-009):
   (50) that rule is dropped the same way, with a `stuck` event ("Waited 50 turns with nobody in
   the party moving (...)"), and the walk chooses again at once. A straggler still on the move
   resets the count, so gathering for the party is never cut short.
+  Futile flights (ETH-320, `src/sim/combat/futileFlee.ts`): a flight in which a threat that is faster than the adventurer
+  keeps it within its ranged reach for `FLEE_FUTILE_TURNS` (24) decisions (`fleeing.chased`) gives up. `memory.futile`
+  then names the pursuers for `FLEE_FUTILE_MEMORY` (400) turns, `fleeThreats` leaves them out of flight (so the
+  adventurer fights or chases them) and `checkFutileFlee` emits one `stuck` event. Optional fields, no save bump.
   Flee/return cycles (ETH-189, `src/sim/combat/recover.ts`) are counted by flights, not position:
   a hurt adventurer that flees a foe on the way to its goal, calms down, walks back and flees
   again moves and explores, so none of the above sees it. `updateThreatMemory` keeps

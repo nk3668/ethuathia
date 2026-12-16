@@ -231,6 +231,16 @@ export const ABILITY_M_SATCHEL_CHARGE = blastAbility({
   cooldown: 5,
   hint: 'A fizzing satchel arcs over the crew and bursts on the stone.',
 });
+export const ABILITY_M_FLOOD_BURST = blastAbility({
+  id: 'ability.m_flood_burst',
+  name: 'Flood-burst',
+  damage: 5,
+  range: 5,
+  radius: 2,
+  mp: 4,
+  cooldown: 8,
+  hint: 'The cistern water heaves up in a wall and breaks over everyone near her target.',
+});
 export const ABILITY_M_REGRET_CHILL = hexAbility({
   id: 'ability.m_regret_chill',
   name: 'Chill of regret',

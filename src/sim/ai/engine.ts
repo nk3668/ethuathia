@@ -26,6 +26,7 @@ import { registerInvariant } from '../invariants';
 import { cycleHopeless } from '../combat/recover';
 import { FLEE_CYCLE_LIMIT, FLEE_HOPELESS_RECOVER_PERCENT, FLEE_RELEASE_PERCENT, FLEE_REST_TURNS } from '../combat/fleeConfig';
 import { isBoxedIn } from '../combat/escape';
+import { checkFutileFlee, futileProblem } from '../combat/futileFlee';
 import { hpPercent } from '../combat/rules';
 import { FEARED_STATUS_RULE, MONSTER_STATUS_RULES } from '../combat/statusAi';
 import { isWounded, updateThreatMemory } from '../combat/threat';
@@ -209,6 +210,7 @@ export const ruleDecide: Decide = ({ state, actor, emit }) => {
   if (traced) {
     updateThreatMemory(state, ctx.actor);
     checkFleeCycle(ctx, emit);
+    checkFutileFlee(ctx, emit, () => BASELINE_RULES.findIndex((r) => r.action.id === 'act.flee'));
     checkBoxedIn(ctx, emit);
     updateRally(state, ctx.actor, emit);
   }
@@ -545,6 +547,8 @@ registerInvariant('core.aiMemory', (state) => {
         problems.push(`actor ${entity.id} has invalid fleeCycle.pos`);
       }
     }
+    const futileBad = futileProblem(memory, state.turn, state.nextEntityId);
+    if (futileBad !== null) problems.push(`actor ${entity.id} ${futileBad}`);
     if (memory.boxedIn !== undefined && (!Number.isSafeInteger(memory.boxedIn) || memory.boxedIn > state.turn)) problems.push(`actor ${entity.id} has invalid boxedIn`);
     const rally = memory.rally;
     if (rally !== undefined) {
