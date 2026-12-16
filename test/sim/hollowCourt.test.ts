@@ -1,0 +1,146 @@
+/**
+ * The Hollow Court (ETH-253): the Vow-keeper's Rite of absolution, the Oathshield's stun and the Dusk-stalker's
+ * snuff on hand-built maps with fixed seeds, a fast pursuer against the futile-flight rule, and the relic floor.
+ */
+import { describe, expect, it } from 'vitest';
+import { STATUSES } from '../../src/content';
+import { Grid } from '../../src/core';
+import { applyStatus, checkInvariants, createRun, ensureFloor, getEntity, spawnMonster, step } from '../../src/sim';
+import type { ActorEntity, RunState, SimEvent } from '../../src/sim';
+import { withoutClassAbilities } from '../setup/noClassAbilities';
+
+withoutClassAbilities();
+
+const HERO = { name: 'Mira', classId: 'class.vanguard', raceId: 'race.human' };
+const ROOM = ['################', '#..............#', '#..............#', '#..............#', '#..............#', '################'];
+
+function setup(hero: { x: number; y: number }, seed = 3, passive = true): { state: RunState; hero: ActorEntity } {
+  const floorText = ROOM.map((row, y) => (y === hero.y ? row.slice(0, hero.x) + '@' + row.slice(hero.x + 1) : row));
+  const state = createRun({ party: [HERO], floorText, depth: 19, monsters: false }, seed);
+  const h = getEntity(state, state.party[0] as number) as ActorEntity;
+  if (passive && h.ai !== undefined) {
+    h.ai.rules = [{ condition: { id: 'cond.always' }, action: { id: 'act.wait' }, enabled: true }];
+    delete h.ai.tactics;
+  }
+  return { state, hero: h };
+}
+
+function run(state: RunState, steps: number): SimEvent[] {
+  const all: SimEvent[] = [];
+  for (let i = 0; i < steps; i++) {
+    all.push(...step(state, []));
+    expect(checkInvariants(state)).toEqual([]);
+  }
+  return all;
+}
+
+const has = (e: ActorEntity, status: string): boolean => e.stats?.statuses.some((s) => s.status === status) === true;
+const noop = (): void => undefined;
+const sight = (m: ActorEntity): void => {
+  m.monster = { ...(m.monster as NonNullable<ActorEntity['monster']>), sighted: true };
+};
+const casts = (events: SimEvent[], who: ActorEntity): number => events.filter((e) => e.type === 'abilityUsed' && e.actor === who.id && e.ability === 'ability.m_rite_of_absolution').length;
+
+describe('Rite of absolution', () => {
+  it('strips every harmful status from an afflicted ally, once, then recovers; and does nothing for a clean one', () => {
+    const { state } = setup({ x: 1, y: 3 });
+    const blade = spawnMonster(state, 'monster.oathblade', 'd1', { x: 6, y: 3 }) as ActorEntity;
+    const keeper = spawnMonster(state, 'monster.vow_keeper', 'd1', { x: 8, y: 3 }) as ActorEntity;
+    sight(blade);
+    sight(keeper);
+    expect(applyStatus(state, blade, 'status.hobbled', 6, noop, 1, false)).toBe(true);
+    expect(applyStatus(state, blade, 'status.snuffed', 6, noop, 1, false)).toBe(true);
+    expect(keeper.actor?.mp).toBe(10);
+    const events = run(state, 3);
+    expect(casts(events, keeper)).toBe(1);
+    expect(has(blade, 'status.hobbled')).toBe(false);
+    expect(has(blade, 'status.snuffed')).toBe(false);
+    expect(keeper.actor?.mp).toBe(8);
+    // No harmful status left on anyone: the keeper holds its MP.
+    expect(casts(run(state, 6), keeper)).toBe(0);
+    expect(keeper.actor?.mp).toBe(8);
+  });
+
+  it('leaves helpful statuses alone', () => {
+    const { state } = setup({ x: 1, y: 3 });
+    const blade = spawnMonster(state, 'monster.oathblade', 'd1', { x: 6, y: 3 }) as ActorEntity;
+    const keeper = spawnMonster(state, 'monster.vow_keeper', 'd1', { x: 8, y: 3 }) as ActorEntity;
+    sight(blade);
+    sight(keeper);
+    applyStatus(state, blade, 'status.stunned', 5, noop, 1, false);
+    applyStatus(state, blade, 'status.hasted', 5, noop, 1, false);
+    run(state, 3);
+    expect(has(blade, 'status.stunned')).toBe(false);
+    expect(has(blade, 'status.hasted')).toBe(true);
+    expect(STATUSES.get('status.stunned').harmful).toBe(true);
+  });
+});
+
+describe('the Oathshield and the Dusk-stalker, on a hit', () => {
+  it('the Oathshield stuns for one turn and then the target is Steadied, so it is not locked down', () => {
+    const { state, hero } = setup({ x: 5, y: 3 });
+    spawnMonster(state, 'monster.oathshield', 'd1', { x: 6, y: 3 }) as ActorEntity;
+    const stuns: number[] = [];
+    let tried = 0;
+    for (let i = 0; i < 80 && hero.actor !== undefined && hero.actor.hp > 0; i++) {
+      for (const e of step(state, [])) {
+        if (e.type === 'statusApplied' && e.actor === hero.id && e.status === 'status.stunned') stuns.push(state.turn);
+        if ((e.type === 'statusApplied' || e.type === 'statusResisted') && e.actor === hero.id && e.status === 'status.stunned') tried++;
+      }
+    }
+    // The hit sets the stun off; Status resistance may shrug it off whole, so count both.
+    expect(tried).toBeGreaterThan(0);
+    // The stun's own Steadied window (6 turns) keeps a second stun from landing at once.
+    for (let i = 1; i < stuns.length; i++) expect((stuns[i] as number) - (stuns[i - 1] as number)).toBeGreaterThan(1);
+  });
+
+  it('the Dusk-stalker snuffs the light on a hit', () => {
+    const { state, hero } = setup({ x: 5, y: 3 });
+    spawnMonster(state, 'monster.dusk_stalker', 'd1', { x: 6, y: 3 }) as ActorEntity;
+    let snuffed = false;
+    for (let i = 0; i < 40 && !snuffed && hero.actor !== undefined && hero.actor.hp > 0; i++) {
+      snuffed = step(state, []).some((e) => e.type === 'statusApplied' && e.actor === hero.id && e.status === 'status.snuffed');
+    }
+    expect(snuffed).toBe(true);
+  });
+
+  it('an adventurer in a fight with a fast Dusk-stalker keeps acting: the fight ends one way or the other, no stall', () => {
+    const { state, hero } = setup({ x: 3, y: 3 }, 9, false);
+    const stalker = spawnMonster(state, 'monster.dusk_stalker', 'd1', { x: 9, y: 3 }) as ActorEntity;
+    sight(stalker);
+    if (hero.actor !== undefined) hero.actor.hp = Math.max(1, Math.floor(hero.actor.hp * 0.3));
+    for (let i = 0; i < 120 && hero.actor !== undefined && hero.actor.hp > 0 && stalker.actor !== undefined && stalker.actor.hp > 0; i++) step(state, []);
+    const heroDown = (hero.actor?.hp ?? 0) <= 0;
+    const stalkerDown = (stalker.actor?.hp ?? 0) <= 0 || state.entities[stalker.id] === undefined;
+    expect(heroDown || stalkerDown).toBe(true);
+  });
+});
+
+describe('the Hollow Court on generated floors', () => {
+  const SEEDS = 40;
+
+  it('puts the relic on the last floor with the Castellan and all five guards, whichever room it lands in', () => {
+    const sizes: number[] = [];
+    for (let seed = 1; seed <= SEEDS; seed++) {
+      const state = createRun({ party: [HERO], dungeonId: 'dungeon.underfold', contracts: ['contract.recover_relic'] }, seed);
+      const span = state.dungeon.strata.find((s) => s.stratum === 'stratum.hollow_court') as { from: number; to: number };
+      const floor = ensureFloor(state, `d${span.to}`);
+      const terrain = Grid.wrap(floor.terrain);
+      const ents = Object.values(state.entities).filter((e) => e.floor === floor.id);
+      const relic = ents.find((e) => e.item?.def === 'item.ember_reliquary');
+      expect(relic, `seed ${seed} relic`).toBeDefined();
+      expect(ents.some((e) => e.feature?.kind === 'stairs' && e.feature.dir === 'down'), `seed ${seed} no stairs down`).toBe(false);
+      const boss = ents.find((e) => e.def === 'monster.unsworn_castellan') as ActorEntity;
+      expect(boss, `seed ${seed} Castellan`).toBeDefined();
+      const group = ents.filter((e) => e.monster?.groupId !== undefined && e.monster.groupId === boss.monster?.groupId);
+      sizes.push(group.length);
+      const defs = group.map((g) => g.def).sort();
+      expect(defs, `seed ${seed} group`).toEqual(['monster.oathblade', 'monster.oathshield', 'monster.oathshield', 'monster.unsworn_castellan', 'monster.vow_keeper', 'monster.vow_keeper']);
+      for (const m of group) {
+        expect(terrain.get(m.pos.x, m.pos.y)).toBe(1);
+      }
+      if (relic !== undefined) expect(Math.max(Math.abs(relic.pos.x - boss.pos.x), Math.abs(relic.pos.y - boss.pos.y)), `seed ${seed} near relic`).toBeLessThanOrEqual(6);
+    }
+    expect(sizes.filter((n) => n < 6).length, `groups cut short: ${sizes.join(',')}`).toBe(0);
+  });
+});

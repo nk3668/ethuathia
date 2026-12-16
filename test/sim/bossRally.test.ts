@@ -120,7 +120,7 @@ const SPOTS: [number, number][] = [[24, 3], [12, 3], [3, 3]];
 describe('the boss flag', () => {
   it('marks the seven stratum mini-bosses and nothing else, and validates', () => {
     const bosses = MONSTERS.all().filter((m) => m.boss === true).map((m) => m.id);
-    expect(bosses.sort()).toEqual(['monster.foreman_dunmarrow', 'monster.gran_hollowmoss', 'monster.old_ironbole', 'monster.reliquarian', 'monster.sump_matron', 'monster.tidemarshal', 'monster.vigil_keeper']);
+    expect(bosses.sort()).toEqual(['monster.foreman_dunmarrow', 'monster.gran_hollowmoss', 'monster.old_ironbole', 'monster.reliquarian', 'monster.sump_matron', 'monster.tidemarshal', 'monster.unsworn_castellan', 'monster.vigil_keeper']);
     expect(MONSTERS.get('monster.ethan').boss).toBeUndefined();
     expect(checkGame().filter((p) => /boss/i.test(p))).toEqual([]);
   });

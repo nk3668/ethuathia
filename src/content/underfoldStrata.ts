@@ -112,10 +112,10 @@ export const STRATUM_BLACK_FATHOMS = defineStratum({
   description: 'A whole level under a lake whose surface never lifts. Half the floor is water.',
   hint: 'Drowned halls under a still black lake.',
   tags: ['stratum'],
-  // Edge spawns: thornsower (above) and deepkin; oathshield (below) joins when ETH-253 builds it. The Deepmaw rides in on floodborn.
+  // Edge spawns: thornsower (above), oathshield (below, ETH-253) and deepkin. The Deepmaw rides in on floodborn.
   ecology: {
-    allowTags: ['fathomkin', 'tidewrights', 'floodborn', 'thornsower', 'deepkin'],
-    tagWeights: { fathomkin: 1.5, tidewrights: 1.5, floodborn: 1, thornsower: 0.3, deepkin: 0.3 },
+    allowTags: ['fathomkin', 'tidewrights', 'floodborn', 'thornsower', 'oathshield', 'deepkin'],
+    tagWeights: { fathomkin: 1.5, tidewrights: 1.5, floodborn: 1, thornsower: 0.3, oathshield: 0.3, deepkin: 0.3 },
   },
   floorType: FLOOR_FLOODED_VAST.id,
   miniBoss: {
@@ -135,10 +135,19 @@ export const STRATUM_HOLLOW_COURT = defineStratum({
   description: 'A sealed order of zealots and the dark they keep. The relic lies on its last floor.',
   hint: 'A sealed court of cold halls at the very bottom.',
   tags: ['stratum'],
+  // Edge spawns: harpooner (from above) and the Deepkin wanderers (ETH-315); the Oathshield also reaches the Fathoms (ETH-253).
   ecology: {
-    allowTags: ['delvers', 'restless_dead', 'constructs', 'giants', 'deepkin'],
-    tagWeights: { delvers: 1.5, restless_dead: 1.5, constructs: 1.5, giants: 1.5, deepkin: 1 },
+    allowTags: ['sworn', 'umbral', 'harpooner', 'deepkin'],
+    tagWeights: { sworn: 1.5, umbral: 1.5, harpooner: 0.3, deepkin: 0.3 },
   },
-  floorType: underfoldPlaceholderFloorId({ w: 112, h: 56 }),
+  floorType: 'floor.fortress_vast',
+  miniBoss: {
+    monster: 'monster.unsworn_castellan',
+    guards: [
+      { monster: 'monster.oathshield', count: { min: 2, max: 2 } },
+      { monster: 'monster.vow_keeper', count: { min: 2, max: 2 } },
+      { monster: 'monster.oathblade', count: { min: 1, max: 1 } },
+    ],
+  },
   encounters: deepEncounters(2.2, 0.6, 0.15, 0.08),
 });

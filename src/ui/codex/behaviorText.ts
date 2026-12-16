@@ -3,7 +3,7 @@
  * sets list every spell rule (a rule is skipped by a monster with no such ability), so a phrase
  * about a spell is only given when the monster has an ability of that kind.
  */
-import { ABILITIES, isBlastAbility, isBoltAbility, isHexAbility, isSpurAbility, isWardAbility, isZoneAbility, monsterAbilityIds, monsterRules } from '../../content';
+import { ABILITIES, isBlastAbility, isBoltAbility, isCleanseAbility, isHexAbility, isSpurAbility, isWardAbility, isZoneAbility, monsterAbilityIds, monsterRules } from '../../content';
 import type { AbilityDef, MonsterDef } from '../../content';
 
 /** The phrase for each rule action, and the ability kind it needs (none: the rule alone is enough). */
@@ -15,6 +15,7 @@ const PHRASES: readonly { action: string; text: string; needs?: (a: AbilityDef) 
   { action: 'act.blast_area', text: 'blasts a spread of adventurers', needs: isBlastAbility },
   { action: 'act.hex_foe', text: 'hexes an adventurer from afar', needs: isHexAbility },
   { action: 'act.ward_ally', text: 'shields kin in a fight', needs: isWardAbility },
+  { action: 'act.absolve_ally', text: 'frees kin of curses and holds', needs: isCleanseAbility },
   { action: 'act.lay_zone', text: 'lays a lasting cloud or patch over adventurers', needs: isZoneAbility },
   { action: 'act.keep_distance', text: 'keeps its distance while its spell recovers', needs: (a) => isBlastAbility(a) || isHexAbility(a) || isZoneAbility(a) },
   { action: 'act.fall_back', text: 'steps back out of reach' },

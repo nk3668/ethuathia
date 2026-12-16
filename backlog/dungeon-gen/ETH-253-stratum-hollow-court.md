@@ -58,7 +58,7 @@ Stats are the page's numbers checked against DIFFICULTY_PHILOSOPHY section 8.1/8
 
 | Monster | Glyph | Role | Danger min / peak / max | HP / dmg / acc / ev / arm / spd | Notes |
 |---|---|---|---|---|---|
-| Oathshield | Pi | brute | 19 / 20 / 27 | 66 / 8 / 3 / 0 / 7 / 75 | see Q3. weight 3, threat 22 |
+| Oathshield | Pi | brute | 19 / 20 / 27 | 66 / 8 / 3 / 0 / 7 / 75 | stuns 1 turn on hit (Q2 B). weight 3, threat 24 |
 | Oathblade | Delta | brute | 20 / 22 / 28 | 50 / 12 / 4 / 1 / 3 / 95 | no tricks, hits hard. weight 3, threat 24 |
 | Vow-keeper | Lambda | support | 21 / 22 / 28 | 48 / 5 / 3 / 1 / 2 / 90, mp 10 | `ability.m_rite_of_absolution`, cooldown 5, mp 2. weight 2, threat 20 |
 | Dusk-stalker | i | skirmisher | 21 / 22 / 29 | 46 / 10 / 4 / 5 / 0 / 125 | see Q2. weight 3, threat 20 |
@@ -131,6 +131,13 @@ It meets the High list on three counts: (1) a new monster AI rule action and abi
    - C. Heavier (190 / 17 / arm 8 / spd 80).
    - Recommendation: A, in line with how the Tidemarshal (100 / 13) and Old Ironbole (110 / 8) scale. It is a first guess; ETH-166 owns the tuning.
 
+## Answers (Nate, 2026-12-16)
+- Q1 A: Dusk-stalker snuffs on hit (`status.snuffed`, 3 turns, view -5), HP 46.
+- Q2 B (against my recommendation): the Oathshield stuns on a hit, `status.stunned` for **1 turn** (armor stays 7, HP 66, damage 8, speed 75). It cannot become lockdown: a stun ends into `status.steadied` for 6 turns, which blocks another stun, so at most 1 turn in 7 per target; Status resistance can also shrug it off whole. The Vow-keeper cleanses its own allies (monsters), never adventurers, so there is no conflict with it. An adventurer cleanse can remove it: the Runeward self-cleanse (`removeStatus` which harmful) works, but the stun is 1 turn long, so it is mostly moot. Codex text states "stuns for 1 turn, then Steadied for 6".
+- Q3 A: new cleanse ability kind (`isCleanseAbility`) and `act.absolve_ally`, on the Vow-keeper's own rules.
+- Q4 A: Castellan 150 / 15 / armor 7 / speed 85, Danger 23 to 25.
+- Pitches not taken now.
+
 ### Pitches (optional, not in scope)
 - **Umbral second member** (a Court-only shade that is drawn to light sources, "Candle-thief": takes a lantern or torch and the party fights in the dark). The Umbral family has one monster here.
 - **Castellan's last oath**: when the Castellan falls, its guard's remaining Vow-keepers lose their MP (the order "unsworn" as well). A theme beat, tiny code on the boss rally hook.
@@ -146,3 +153,4 @@ It meets the High list on three counts: (1) a new monster AI rule action and abi
 - 2026-12-15: Replanned to M5.5 Wave 6 (waves now hold two items that build in parallel; Nate).
 - 2026-12-16: Started in M5.5 Wave 6 with ETH-138 (lane A, branch eth-253-hollow-court off m55-wave-6, worktree .claude/worktrees/eth-253). The spec confirms size M or splits it; split parts stay in Wave 6.
 - 2026-12-16: Spec written (phase 1, no code): size confirmed M, no split; four questions for Nate (Dusk-stalker, Oathshield, cleanse scope, Castellan numbers); peer-review priority High.
+- 2026-12-16: Nate answered Q1 A, Q2 B (1-turn stun on hit, Steadied window), Q3 A, Q4 A; phase 2 build started (local commits only).

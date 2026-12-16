@@ -228,3 +228,25 @@ export const FAMILY_TIDEWRIGHTS = defineFamily({
   tags: ['family'],
   glyph: { ch: 'Ψ', color: '#c9b27a' },
 });
+
+/** The Hollow Court's zealots (ETH-253): living, in layered armor, held to a vow. */
+export const FAMILY_SWORN = defineFamily({
+  id: 'family.sworn',
+  name: 'Sworn',
+  plural: 'Sworn',
+  description: 'Living zealots of the order that sealed the Underfold, in layered armor and held to a vow that outlasted the order itself.',
+  hint: 'A clash of plate and a murmured vow.',
+  tags: ['family'],
+  glyph: { ch: 'Π', color: '#b8b3a0' },
+});
+
+/** The Hollow Court's shadows (ETH-253): creatures of the dark the order was sealed against. */
+export const FAMILY_UMBRAL = defineFamily({
+  id: 'family.umbral',
+  name: 'Umbral',
+  plural: 'Umbral',
+  description: 'Shapes of the dark that live where light has been taken, and that hunt whoever carries a little of it.',
+  hint: 'A lantern guttering for no reason.',
+  tags: ['family'],
+  glyph: { ch: 'i', color: '#6a5f8a' },
+});

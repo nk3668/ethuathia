@@ -96,6 +96,7 @@ describe('the stratum pool', () => {
 
   it('holds the new families, the Deepmaw, and the Deepkin and thornsower only as 0.3 edges', () => {
     const w = fathoms.ecology?.tagWeights ?? {};
+    expect(w.oathshield).toBe(0.3);
     expect([w.fathomkin, w.tidewrights, w.deepkin, w.thornsower]).toEqual([1.5, 1.5, 0.3, 0.3]);
     for (const tag of ['bogkin', 'restless_dead', 'tunnel_beasts']) expect(fathoms.ecology?.allowTags, tag).not.toContain(tag);
     expect(pool(18).map((m) => m.id)).toEqual(expect.arrayContaining(['monster.deepmaw', 'monster.harpooner', 'monster.dread_psalmist']));

@@ -15,7 +15,7 @@
  *   kiter instead of walking into melee.
  */
 import { DIRS_8 } from '../../core';
-import { isBlastAbility, isBoltAbility, isHexAbility, isWardAbility, isZoneAbility } from '../../content';
+import { isBlastAbility, isBoltAbility, isCleanseAbility, isHexAbility, isWardAbility, isZoneAbility } from '../../content';
 import type { AbilityDef } from '../../content';
 import { castBlocker } from '../abilities/cast';
 import type { Candidate } from '../abilities/candidates';
@@ -115,6 +115,30 @@ export const ACT_WARD_ALLY = defineRuleAction({
   describe: () => 'put a ward on an ally in a fight',
 });
 
+/** Cleanse an ally of its harmful statuses (ETH-253). */
+export const ACT_ABSOLVE_ALLY = defineRuleAction({
+  id: 'act.absolve_ally',
+  name: 'Absolve an ally',
+  description:
+    'Strip every harmful status (a stun, a slow, a fear) from an ally in sight within reach that has one. Only creatures ' +
+    'with a cleansing ability can do this, and only while it is ready; it costs MP and then needs time before it can be used again.',
+  parse: noParams,
+  resolve(ctx): ResolveResult {
+    const best = readyAbility(ctx, 'buff', isCleanseAbility);
+    const target = best?.primary;
+    if (best === null || target === undefined) {
+      const why = best === null ? blockedReason(ctx, 'buff', isCleanseAbility) : null;
+      return why === null ? null : { skipped: `no cleanse now: ${why}` };
+    }
+    return {
+      request: castOf(best),
+      detail: `absolving ${nameOf(target)} with ${spellName(best.def)}`,
+      goal: { x: target.pos.x, y: target.pos.y },
+    };
+  },
+  describe: () => 'strip the harmful statuses off an ally',
+});
+
 /** Lay a zone (a cloud or a patch) on the tile that catches the most adventurers (the engine's pick). */
 export const ACT_LAY_ZONE = defineRuleAction({
   id: 'act.lay_zone',
@@ -205,4 +229,4 @@ export const ACT_KEEP_DISTANCE = defineRuleAction({
 });
 
 /** The spell rule actions, in registration order. */
-export const ROLE_SPELL_ACTIONS: readonly RuleActionDef[] = [ACT_HEX_FOE, ACT_BLAST_AREA, ACT_WARD_ALLY, ACT_LAY_ZONE, ACT_KEEP_DISTANCE];
+export const ROLE_SPELL_ACTIONS: readonly RuleActionDef[] = [ACT_HEX_FOE, ACT_BLAST_AREA, ACT_WARD_ALLY, ACT_ABSOLVE_ALLY, ACT_LAY_ZONE, ACT_KEEP_DISTANCE];
