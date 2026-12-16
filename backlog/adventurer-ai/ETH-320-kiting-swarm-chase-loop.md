@@ -2,7 +2,7 @@
 id: ETH-320
 title: Break the flee and rush loop against a faster ranged kiter
 type: bug
-status: in-progress
+status: done
 priority: P1
 milestone: M5.5
 epic: adventurer-ai
@@ -29,10 +29,10 @@ In both, the party keeps flipping between flee and `rush_caster`:
 This is the "readable, competent baseline" of CLAUDE.md §5.3, and the stalemate class from M4. The Deepkin and Grove content only made fast swarms more common. Seed 3 still loops with every Deepkin removed.
 
 ## Acceptance criteria
-- [ ] On a fixed-seed hand-built map, a party faced with a faster, range-keeping hexer stops the flee/rush alternation within a bounded number of turns, and fights or leaves.
-- [ ] Underfold seeds 3 and 10 (as of the ETH-315 merge) no longer hit the turn cap on these floors.
-- [ ] A long flee/rush alternation with no kills shows up in stuck detection or the trace.
-- [ ] T0: if the Old Delve changes, the change is explained (an AI change may move hashes; get Nate's OK).
+- [x] On a fixed-seed hand-built map, a party faced with a faster, range-keeping hexer stops the flee/rush alternation within a bounded number of turns, and fights or leaves.
+- [x] Underfold seeds 3 and 10 (as of the ETH-315 merge) no longer hit the turn cap on these floors.
+- [x] A long flee/rush alternation with no kills shows up in stuck detection or the trace.
+- [x] T0: if the Old Delve changes, the change is explained (an AI change may move hashes; get Nate's OK). (T0 was identical: all 20 Old Delve hashes unchanged, no spawn change, so nothing to explain)
 
 ## Notes
 Options (the spec picks one):
@@ -117,3 +117,4 @@ Answered by Nate 2026-12-16: Q1 (a) fight the kiter (report any hexer-caused ext
 - 2026-12-16: Phase 1 done: reproduced seeds 3 and 10 on ef3cb60, wrote the Spec and Questions (futile-flight give-up). Waiting for Nate before building.
 - 2026-12-16: Nate answered Q1 to Q4 with the recommendations (see Questions). Phase 2 built: `FLEE_FUTILE_TURNS` (24) and `FLEE_FUTILE_MEMORY` (400) in `fleeConfig.ts`; `fleeing.chased` and `AiMemory.futile` (optional) in `ai/types.ts`; `fleeThreats` and the give-up in `combat/threat.ts`; `act.flee` uses `fleeThreats` and says why it skips; one `stuck` event from `combat/futileFlee.ts` (called from `ai/engine.ts`, with the invariant); the revive effect clears `futile`; `test/sim/fleeKiter.test.ts`. Not touched: `flee_fear` (ETH-252), `floor_overstayed`, content.
 - 2026-12-16: Review fixes: flight now ignores futile foes everywhere (`fleeThreats` for `lastSeen` and the chase count, new `fleeMarks` for `act.flee`'s marks and `isBoxedIn`), so a swarm with one futile kiter no longer restarts the flight or re-announces the give-up; the chase count fades by 2 per decision out of reach instead of resetting (shared across chasers, `foes` is whoever is in reach at the give-up: bounded and rare); the skip note lists the futile foes; the stuck event points at the flee rule and says "standing to fight it"; `reachesWithOffence` (monsterPowers) is shared by Rush the caster and flight. Tests extended (swarm case, after-give-up intents, flee-only Wickhound at 41% pinned HP). Check clean; T0 identical; Underfold smoke: caps 3 -> 1 (seed 6), 14 wins, 5 wipes, at most 1 give-up per run.
+- 2026-12-16: Done. Verification: npm run check green (slow files pass alone under load); T0 Old Delve 20 seeds vs m55-wave-5 all hashes identical; Underfold 20 seeds vs m55-wave-5: turn-cap runs 3 -> 1 (seed 6, older), seeds 3 and 10 win, 14 wins and 5 wipes (none by hexers), at most 1 give-up stuck event per run. Orchestrator re-ran check (runSummary and soak passed alone) and T0 (20/20 identical, no spawn change).
