@@ -1,0 +1,33 @@
+/**
+ * A flight that cannot shake its pursuer (ETH-320). A foe that is faster than the adventurer and keeps it within its
+ * ranged reach (a Swift Hexspitting swarm) can be neither outrun nor caught, so flee and rush used to alternate for
+ * thousands of turns. `updateThreatMemory` (`threat.ts`) counts the decisions of a flight spent in such a foe's reach and,
+ * at `FLEE_FUTILE_TURNS`, ends the flight and sets `AiMemory.futile`; flight then ignores that foe (`fleeThreats`) and the
+ * adventurer fights it. This file says so once, with a `stuck` event, and guards the memory's shape.
+ */
+import type { Emit } from '../events';
+import type { AiCtx, AiMemory, RuleRef } from '../ai/types';
+import { FLEE_FUTILE_MEMORY, FLEE_FUTILE_TURNS } from './fleeConfig';
+
+/** Emits the one `stuck` event for a give-up `updateThreatMemory` just made, then clears its `say` note. */
+export function checkFutileFlee({ actor }: AiCtx, emit: Emit, ruleIndex: () => number): void {
+  const futile = actor.ai.memory.futile;
+  if (futile?.say === undefined) return;
+  const rule: RuleRef = { set: 'baseline', index: ruleIndex() };
+  const detail =
+    `Ran from ${futile.say} for ${FLEE_FUTILE_TURNS} turns and it stayed in range: it is faster, so running can't shake it. ` +
+    `Standing to fight it (Rush the caster) for up to ${FLEE_FUTILE_MEMORY} turns before running from it again.`;
+  delete futile.say;
+  emit({ type: 'stuck', actor: actor.id, rule, action: 'act.rush_caster', turns: FLEE_FUTILE_TURNS, detail, floor: actor.floor, pos: { x: actor.pos.x, y: actor.pos.y } });
+}
+
+/** What is wrong with `memory`'s futile-flight fields at `turn`, or null (the engine invariant). */
+export function futileProblem(memory: AiMemory, turn: number, nextEntityId: number): string | null {
+  const chased = memory.fleeing?.chased;
+  if (chased !== undefined && (!Number.isSafeInteger(chased) || chased < 1 || chased >= FLEE_FUTILE_TURNS)) return `has invalid fleeing.chased ${chased}`;
+  const futile = memory.futile;
+  if (futile === undefined) return null;
+  const ids = Array.isArray(futile.foes) && futile.foes.length > 0 && futile.foes.every((id) => Number.isSafeInteger(id) && id >= 1 && id < nextEntityId);
+  if (!ids || !Number.isSafeInteger(futile.until) || futile.until > turn + FLEE_FUTILE_MEMORY) return 'has invalid futile';
+  return null;
+}
