@@ -547,7 +547,7 @@ export const STATUS_CLEAR_VOICED = defineStatus({
 export const STATUS_SALTED = defineStatus({
   id: 'status.salted',
   name: 'Salted',
-  description: 'A wound that will not close: healing received is halved (rounded up, so a heal always restores at least 1). Reapplying refreshes the duration.',
+  description: 'A wound that will not close: each heal restores half as much (rounded up, so a 1 HP heal still restores 1). Spells, potions, wells, clouds and eaten corpses are all halved; slow natural recovery is not. Reapplying refreshes the duration.',
   hint: 'Brine rubbed into every wound, so that mending takes half.',
   tags: ['debuff'],
   bundle: { modifiers: [{ stat: 'healingPercent', op: 'mul', value: 0.5 }] },

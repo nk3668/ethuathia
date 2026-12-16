@@ -15,7 +15,7 @@ const PHRASES: readonly { action: string; text: string; needs?: (a: AbilityDef) 
   { action: 'act.blast_area', text: 'blasts a spread of adventurers', needs: isBlastAbility },
   { action: 'act.hex_foe', text: 'hexes an adventurer from afar', needs: isHexAbility },
   { action: 'act.ward_ally', text: 'shields kin in a fight', needs: isWardAbility },
-  { action: 'act.lay_zone', text: 'lays a smothering cloud over adventurers', needs: isZoneAbility },
+  { action: 'act.lay_zone', text: 'lays a lasting cloud over adventurers', needs: isZoneAbility },
   { action: 'act.keep_distance', text: 'keeps its distance while its spell recovers', needs: (a) => isBlastAbility(a) || isHexAbility(a) },
   { action: 'act.fall_back', text: 'steps back out of reach' },
   { action: 'act.attack_adjacent', text: 'fights whoever is next to it' },

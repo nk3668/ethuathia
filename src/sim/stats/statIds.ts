@@ -185,7 +185,7 @@ export const STAT_INFO: Readonly<Record<StatId, StatInfo>> = {
   },
   healingPercent: {
     label: 'Healing taken',
-    description: 'The share of each heal that lands: 100% normally, 50% while Salted. A heal always restores at least 1 HP.',
+    description: 'The share of each heal that lands: 100% normally, 50% while Salted, rounded up so a heal of 1 HP still restores 1. Slow natural recovery is not a heal and is unaffected.',
     base: 100,
     min: 0,
     percent: true,

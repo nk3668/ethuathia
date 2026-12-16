@@ -4,8 +4,9 @@
  */
 import { describe, expect, it } from 'vitest';
 import { MONSTERS, ROLE_RULES } from '../../src/content';
-import { applyStatus, checkInvariants, createRun, getEntity, runEffect, spawnMonster, step } from '../../src/sim';
+import { applyStatus, checkInvariants, corpsesOnFloor, createRun, ensureFloor, getEntity, getFloor, killActor, runEffect, spawnMonster, step, waitDecide } from '../../src/sim';
 import type { ActorEntity, RunState, SimEvent } from '../../src/sim';
+import { zoneSummaryText } from '../../src/sim/combat/zones';
 
 const HERO = { name: 'Brannoc', classId: 'class.vanguard', raceId: 'race.human' };
 const ROOM = ['###########', '#.........#', '#.........#', '#.........#', '#.........#', '#.........#', '###########'];
@@ -150,5 +151,56 @@ describe('a healer and a salted ally', () => {
     // The ally ends healed or the healer ends dry, and the last heal is well before the end (no endless casting).
     expect(healedAt[healedAt.length - 1]).toBeLessThan(100);
     expect(ally.actor.hp > 1 || healer.actor.mp < 5).toBe(true);
+  });
+});
+
+describe('the last Catacombs floor (fixed seeds)', () => {
+  it('holds the Reliquarian and its 2 / 2 / 1 guard on wide halls, carrying tier 3 gear', () => {
+    for (const seed of [1, 2, 3]) {
+      const state = createRun({ party: [HERO], dungeonId: 'dungeon.underfold' }, seed);
+      const span = state.dungeon.strata.find((s) => s.stratum === 'stratum.salt_catacombs');
+      expect(span).toBeDefined();
+      const last = `d${span?.to}`;
+      for (let d = 1; d <= (span?.to as number); d++) ensureFloor(state, `d${d}`);
+      expect(getFloor(state, last).terrain.width).toBe(96);
+      expect(getFloor(state, last).terrain.height).toBe(48);
+      const onFloor = Object.values(state.entities).filter((e) => e.floor === last && e.monster !== undefined);
+      const boss = onFloor.filter((e) => e.def === 'monster.reliquarian');
+      expect(boss, `seed ${seed}`).toHaveLength(1);
+      const group = onFloor.filter((e) => e.monster?.groupId === boss[0]?.monster?.groupId && e.id !== boss[0]?.id);
+      const count = (def: string) => group.filter((e) => e.def === def).length;
+      expect(count('monster.cured_husk')).toBeGreaterThanOrEqual(2);
+      expect(count('monster.thurifer')).toBeGreaterThanOrEqual(2);
+      expect(count('monster.grave_sexton')).toBeGreaterThanOrEqual(1);
+      expect(boss[0]?.monster?.overlay?.lootTier).toBe(3);
+      expect(boss[0]?.monster?.overlay?.carries?.length).toBeGreaterThanOrEqual(2);
+      expect(checkInvariants(state)).toEqual([]);
+    }
+  });
+});
+
+describe('zone hover text names who the cloud lands on', () => {
+  it('reads "adventurers" for a monster zone on its foes and "foes" for a party zone', () => {
+    const effects = [{ kind: 'applyStatus' as const, status: 'status.queasy', turns: 3 }];
+    expect(zoneSummaryText('foes', effects, 'monster')).toBe('adventurers: gain Queasy');
+    expect(zoneSummaryText('foes', effects, 'party')).toBe('foes: gain Queasy');
+    expect(zoneSummaryText('allies', effects, 'monster')).toBe('allies: gain Queasy');
+  });
+
+  it('halves a corpse meal for a salted eater and leaves an unsalted meal alone', () => {
+    const meal = (salted: boolean): number => {
+      const state = createRun({ party: [{ name: 'Syl', classId: 'class.vanguard', raceId: 'race.briarfolk' }], floorText: ROOM.map((r, y) => (y === 3 ? r.slice(0, 1) + '@' + r.slice(2) : r)), depth: 1, monsters: false }, 7);
+      const eater = getEntity(state, state.party[0] as number) as ActorEntity;
+      const foe = spawnMonster(state, 'monster.cavern_brute', 'd1', { x: 2, y: 3 }) as ActorEntity;
+      killActor(state, foe, () => undefined, { cause: 'actor.adventurer', killer: eater });
+      const corpse = corpsesOnFloor(state, 'd1')[0];
+      eater.actor.hp = 1;
+      if (salted) applyStatus(state, eater, 'status.salted', 20, () => undefined);
+      step(state, [{ type: 'playerAction', actor: eater.id, action: { id: 'consumeCorpse' } as never }], { decide: waitDecide });
+      expect(corpse?.heal).toBeGreaterThan(2);
+      return eater.actor.hp - 1;
+    };
+    const plain = meal(false);
+    expect(meal(true)).toBe(Math.ceil(plain / 2));
   });
 });

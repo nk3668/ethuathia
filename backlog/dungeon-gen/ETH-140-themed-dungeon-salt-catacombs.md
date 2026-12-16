@@ -2,7 +2,7 @@
 id: ETH-140
 title: "Stratum 4: The Salt Catacombs (wide halls, Danger 10 to 14)"
 type: content
-status: in-progress
+status: done
 priority: P2
 milestone: M5.5
 epic: dungeon-gen
@@ -38,6 +38,7 @@ Part of the second dungeon (ETH-230); the page [`docs/design/m55-deep.html`](../
 - 2026-12-15: Started (in-progress), M5.5 Wave 3 with ETH-314, on branch `eth-140-salt-catacombs` (worktree `.claude/worktrees/eth-140`, cut from `m55-wave-3`). Spec and questions written; waiting for Nate's go-ahead before building. Finding: the deep encounter profile (budget 1.6, ramp 0.4, sleep 0.22, ood 0.06) already sits on the stratum from ETH-230, so this item keeps it and does not build it.
 
 - 2026-12-15: Nate's answers: size M, Q1 (a), Q2 (b) against my recommendation, Q3 (a), Q4 (a). Built. `npm run check` green (280 files, 3468 tests). T0 (20 seeds, Old Delve, vs m55-wave-3), final tree: all 20 state hashes differ, but every metric delta is 0 (runs, victories, stuck events, kills, deaths, flights) and no monster changed its spawn count, so the only difference is the saved rule index (as in ETH-054: `act.lay_zone` is spliced into `SUPPORT_RULES`, which moves the later support rules one place). With that one line temporarily removed: all 20 hashes identical, no spawn change. An earlier run that showed spawn and kill drift was contaminated by a since-reverted edit adding `act.lay_zone` to `PROACTIVE_ACTIONS` in `threat.ts`, which made every support monster a threat and changed fleeing (caught by `test/sim/fleeing.test.ts`). A lector test covers that a support with no zone ability behaves as before. Underfold smoke (10 seeds, party 2, vs m55-wave-3): 10 victories, 0 deaths, 0 turn caps; every new monster spawns (husk 312, sexton 281, Brineveil 251, Thurifer 212, Reliquarian 10 of 10 seeds); stuck events 52 to 69 (runs with stuck 9 to 10), a rise worth a look in ETH-248 or ETH-166 (the wide halls floors with niches and closed doors are the likely source, not checked here). Status stays in-progress until the PR.
+- 2026-12-15: Review fixes applied (see What was built). `npm run check` green (280 files, 3472 tests); T0 (20 seeds, Old Delve, vs m55-wave-3) again: every metric delta 0, no spawn change, hashes differ only through the saved rule index. Done; the PR follows.
 
 ## Spec
 
@@ -144,6 +145,8 @@ Page sketches are kept; fields the page leaves open are marked (mine).
 ### What was built (2026-12-15)
 - Content: `family.saltbound` and `family.sextons`; `src/content/saltMonsters.ts` (cured husk, Brineveil, Grave-sexton, Thurifer); the Reliquarian in `uniqueMonsters.ts`; `ability.m_salting` (a hex) and `ability.m_smothering_censer` (`zoneAbility`, a tile cloud on foes that applies queasy); `isZoneAbility`; `status.salted`; the Catacombs stratum on `floor.halls_wide` with the page's ecology and guard (the deep encounter profile was already there).
 - Engine: stat `healingPercent`, applied in the `heal` effect (skipped at 100, so unsalted heals are unchanged); rule action `act.lay_zone` and its Codex behavior line; a support may now have a cloud ability instead of a heal or buff (`roleAbilityProblems`).
+- Deviations that ETH-166 should know: the bestiary test's peak rule is now `peak <= max(12, min + 2)` for every monster (it was `peak <= 12`), so the page's deep monsters can keep their peaks; the reachability test's template count now ignores non-template problems, because an Old Delve alone cannot reach the Underfold's monsters.
+- Review fixes (2026-12-15): the Codex Role hint reads "Fights its own way: see Behavior" for a def with custom rules (only the Reliquarian; the Thurifer and lector keep the support hint "mending their wounds", which is not quite true of the Thurifer); a monster zone's hover text says "adventurers" for foes (party zones still say "foes"); an eaten corpse is halved by Salted like any other heal; the behavior line reads "lays a lasting cloud over adventurers"; a fixed-seed test checks the last Catacombs floor (96x48, the Reliquarian, its guard and tier 3 gear).
 - Deviations from the spec: the stat is `healingPercent` (above); the thurifer's `act.lay_zone` is not in `PROACTIVE_ACTIONS` (it sits in every support's rules, so listing it would have made every support a threat, which `test/sim/fleeing.test.ts` caught); the bestiary peak rule now allows `max(12, min + 2)` so the page's thurifer peak of 13 stands; the state-hash note below.
 - Tests: new `test/content/saltCatacombs.test.ts` and `test/sim/saltCatacombs.test.ts` (cloud, cooldown, no second cloud, out of MP, inert on a lector, Salting, halved heals, the Reliquarian, and a healer with a salted ally that stops healing); changed the bestiary bound (37), corpse list, boss list, Greek-letter reservation (Sigma taken by the Grave-sexton), reachability template count, stat id list and Human Vanguard stat table.
 - Harness: see the Log.
