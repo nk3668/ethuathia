@@ -48,10 +48,11 @@ describe('content reachability (ETH-143)', () => {
   it('names every template when no dungeon rolls templates', () => {
     const bare: DungeonDef = { ...DUNGEON_OLD_DELVE };
     delete (bare as { encounters?: unknown }).encounters;
-    // The Floodborn spawn only in the Underfold's flooded strata, so they are left out of an Old Delve-only check.
-    const problems = reachabilityProblems({ dungeons: [bare], monsters: MONSTERS.all().filter((m) => m.family !== 'family.floodborn') });
-    expect(problems.length).toBe(MONSTER_TEMPLATES.size);
-    expect(problems[0]).toContain('no dungeon rolls templates');
+    const problems = reachabilityProblems({ dungeons: [bare] });
+    // The Underfold's monsters are out of reach of an Old Delve alone, so only the template lines are counted.
+    const templateProblems = problems.filter((p) => p.startsWith('template '));
+    expect(templateProblems.length).toBe(MONSTER_TEMPLATES.size);
+    expect(templateProblems[0]).toContain('no dungeon rolls templates');
   });
 
   it('names items whose loot depth is beyond every floor', () => {

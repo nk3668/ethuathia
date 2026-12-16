@@ -9,11 +9,13 @@
  * - `act.hex_foe`: a `debuff` or `control` ability that puts a status on a foe (slow, blind, an
  *   accuracy loss); never on one that already has it.
  * - `act.ward_ally`: a `buff` ability with a `ward` effect, on an ally in a fight that has no ward.
+ * - `act.lay_zone`: a `control` ability that lays a cloud on a tile in sight, on the foes standing in or near it
+ *   (ETH-140); it does nothing for a monster without one, so it can sit in a shared rule list.
  * - `act.keep_distance`: a hexer or blaster whose spell is recovering holds its distance like a
  *   kiter instead of walking into melee.
  */
 import { DIRS_8 } from '../../core';
-import { isBlastAbility, isBoltAbility, isHexAbility, isWardAbility } from '../../content';
+import { isBlastAbility, isBoltAbility, isHexAbility, isWardAbility, isZoneAbility } from '../../content';
 import type { AbilityDef } from '../../content';
 import { castBlocker } from '../abilities/cast';
 import type { Candidate } from '../abilities/candidates';
@@ -113,6 +115,30 @@ export const ACT_WARD_ALLY = defineRuleAction({
   describe: () => 'put a ward on an ally in a fight',
 });
 
+/** Lay a cloud on the tile that catches the most adventurers (the engine's pick). */
+export const ACT_LAY_ZONE = defineRuleAction({
+  id: 'act.lay_zone',
+  name: 'Lay a cloud',
+  description:
+    'Lay a lasting cloud on a spot in sight within reach that catches the enemies standing there. Only creatures with such an ' +
+    'ability can do this, and only while it is ready; it costs MP and then needs time before it can be used again.',
+  parse: noParams,
+  resolve(ctx): ResolveResult {
+    const best = readyAbility(ctx, 'control', isZoneAbility);
+    const pos = best?.pos;
+    if (best === null || pos === undefined) {
+      const why = best === null ? blockedReason(ctx, 'control', isZoneAbility) : null;
+      return why === null ? null : { skipped: `no cloud now: ${why}` };
+    }
+    return {
+      request: { id: 'cast', ability: best.def.id, pos: { x: pos.x, y: pos.y } },
+      detail: `laying ${spellName(best.def)} at (${pos.x}, ${pos.y}) (catches ${best.affected.length})`,
+      goal: { x: pos.x, y: pos.y },
+    };
+  },
+  describe: () => 'lay a cloud over enemies',
+});
+
 /** True when `def` is a spell that a kiter holds its distance for: a blast or a hex. */
 const isKitedSpell = (def: AbilityDef): boolean => (isBlastAbility(def) || isHexAbility(def)) && !isBoltAbility(def);
 
@@ -176,4 +202,4 @@ export const ACT_KEEP_DISTANCE = defineRuleAction({
 });
 
 /** The spell rule actions, in registration order. */
-export const ROLE_SPELL_ACTIONS: readonly RuleActionDef[] = [ACT_HEX_FOE, ACT_BLAST_AREA, ACT_WARD_ALLY, ACT_KEEP_DISTANCE];
+export const ROLE_SPELL_ACTIONS: readonly RuleActionDef[] = [ACT_HEX_FOE, ACT_BLAST_AREA, ACT_WARD_ALLY, ACT_LAY_ZONE, ACT_KEEP_DISTANCE];

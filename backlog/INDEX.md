@@ -79,6 +79,7 @@ Waves 3 onward were replanned on 2026-12-15 so that each wave's two items build 
 - ETH-254 boss and elite marks and the Greek glyphs, [#258](https://github.com/nk3668/ethuathia/pull/258) (Medium), together with its browser and color-blindness checks.
 - ETH-295 the difficulty preview, [#262](https://github.com/nk3668/ethuathia/pull/262) (High). A fresh-context Claude reviewer reviewed it before merge (findings fixed in 861f62e); Nate waived the outside review, 2026-12-15.
 - ETH-313 flooded halls generation, [#263](https://github.com/nk3668/ethuathia/pull/263) (High). A fresh-context Claude reviewer reviewed it before merge (findings fixed in ef03cb6); Gemini started a review but hit its limit before commenting, and Nate waived the outside review, 2026-12-15.
+- ETH-140 the Salt Catacombs, [#266](https://github.com/nk3668/ethuathia/pull/266) (High). A fresh-context Claude reviewer reviewed it before merge (nothing important; six minors fixed in 1dd264b); Nate waived the outside review, 2026-12-15.
 
 **Review plan without Codex** (2026-12-14). Lanes can't cross-review, because both are Claude's. Gemini (1 or 2 reviews a week) takes the High items in the order below. A High or Medium item that Gemini can't reach gets a fresh-context Claude reviewer agent, with no part in building it, before Nate's go-ahead. Nate records that as a waiver of peer review, and the item joins the deferred list above. Low items merge on Claude's verification. From 2026-12-15 Gemini is out too, so every High or Medium item gets a fresh-context Claude reviewer and Nate's waiver.
 
@@ -368,7 +369,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-137](dungeon-gen/ETH-137-themed-dungeon-drowned-cisterns.md) | Stratum 2: The Drowned Cisterns (flooded halls, Danger 4 to 7) | dungeon-gen | M5.5 | P2 | ready | M |
 | [ETH-138](dungeon-gen/ETH-138-themed-dungeon-mycelial-warren.md) | Stratum 1: The Mycelial Warren (caves, Danger 1 to 3) | dungeon-gen | M5.5 | P2 | ready | M |
 | [ETH-139](dungeon-gen/ETH-139-themed-dungeon-ash-kilns.md) | Stratum 3: The Ash Kilns (fortress, Danger 7 to 11) | dungeon-gen | M5.5 | P2 | ready | M |
-| [ETH-140](dungeon-gen/ETH-140-themed-dungeon-salt-catacombs.md) | Stratum 4: The Salt Catacombs (wide halls, Danger 10 to 14) | dungeon-gen | M5.5 | P2 | idea | L |
+| [ETH-140](dungeon-gen/ETH-140-themed-dungeon-salt-catacombs.md) | Stratum 4: The Salt Catacombs (wide halls, Danger 10 to 14) | dungeon-gen | M5.5 | P2 | done | M |
 | [ETH-248](dungeon-gen/ETH-248-second-dungeon-long-run-close-out.md) | The Underfold long-run close-out - full measurements and cap fixes | dungeon-gen | M5.5 | P2 | ready | M |
 | [ETH-249](dungeon-gen/ETH-249-flooded-halls-floor-type.md) | Deep water terrain and the swimmer tag | dungeon-gen | M5.5 | P2 | done | M |
 | [ETH-313](dungeon-gen/ETH-313-flooded-halls-generation.md) | Flooded halls generation - gen.flood and the two flooded floor types | dungeon-gen | M5.5 | P2 | done | M |

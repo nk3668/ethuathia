@@ -270,8 +270,10 @@ function tickEffectPhrase(e: ZoneTickEffect): string {
 }
 
 /** Concise plain-text summary of a zone's per-turn effect for tooltips and hover inspect. */
-export function zoneSummaryText(affects: ZoneAffects, effects: readonly ZoneTickEffect[]): string {
-  const who = affects === 'both' ? 'all' : affects;
+export function zoneSummaryText(affects: ZoneAffects, effects: readonly ZoneTickEffect[], faction?: Faction): string {
+  // "foes" reads from the party's side: a party zone's foes are the monsters ("foes", as before); a monster's cloud lands on adventurers.
+  const foes = faction === undefined || faction === 'party' ? 'foes' : 'adventurers';
+  const who = affects === 'both' ? 'all' : affects === 'foes' ? foes : affects;
   return `${who}: ${effects.map(tickEffectPhrase).join(', ')}`;
 }
 
@@ -603,7 +605,7 @@ export function zonesSnapshot(state: RunState, floor: FloorId): GroundZoneView[]
       disposition: zoneDispositionForParty(z),
       turnsLeft: z.turnsLeft,
       tiles,
-      summary: zoneSummaryText(z.affects, z.effects),
+      summary: zoneSummaryText(z.affects, z.effects, z.faction),
     });
   }
   return views.length === 0 ? undefined : views;

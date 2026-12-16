@@ -52,7 +52,7 @@ export default defineCodexRenderer({
     const tiers = killTiersFor(def);
     return [
       { label: 'Family', value: FAMILIES.has(def.family) ? FAMILIES.get(def.family).name : def.family, hint: 'The kind of creature it is. Dungeons favor some families over others.', minKills: tiers.basics },
-      { label: 'Role', value: ROLE_INFO[def.role].name, hint: ROLE_INFO[def.role].description, key: true, minKills: tiers.basics },
+      { label: 'Role', value: ROLE_INFO[def.role].name, hint: def.rules === undefined ? ROLE_INFO[def.role].description : 'Fights its own way: see Behavior.', key: true, minKills: tiers.basics },
       { label: 'HP', value: def.stats.hp, hint: 'Hit points when unhurt.', key: true, minKills: tiers.basics },
       {
         label: 'Damage',

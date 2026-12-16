@@ -62,8 +62,17 @@ export const STRATUM_SALT_CATACOMBS = defineStratum({
   description: 'The dead were cured in brine and stacked in niches, and keepers still walk the aisles with censers.',
   hint: 'Long aisles of brine-cured dead.',
   tags: ['stratum'],
-  ecology: { allowTags: ['restless_dead', 'giants', 'constructs'], tagWeights: { restless_dead: 1.5, giants: 1.5, constructs: 1.5 } },
-  floorType: underfoldPlaceholderFloorId({ w: 96, h: 48 }),
+  // The page's edge spawns kiln_stoker (above) and barkreaver (below) join when ETH-139 and ETH-251 build them.
+  ecology: { allowTags: ['saltbound', 'sextons', 'basalt_giant'], tagWeights: { saltbound: 1.5, sextons: 1.5, basalt_giant: 0.3 } },
+  floorType: 'floor.halls_wide',
+  miniBoss: {
+    monster: 'monster.reliquarian',
+    guards: [
+      { monster: 'monster.cured_husk', count: { min: 2, max: 2 } },
+      { monster: 'monster.thurifer', count: { min: 2, max: 2 } },
+      { monster: 'monster.grave_sexton', count: { min: 1, max: 1 } },
+    ],
+  },
   encounters: deepEncounters(1.6, 0.4, 0.22, 0.06),
 });
 

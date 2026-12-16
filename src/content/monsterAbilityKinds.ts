@@ -9,6 +9,7 @@
  * - hex: `debuff` or `control`, no damage: a status on a foe (slow, blind, a lost accuracy).
  * - ward: a `ward` effect: a shield on an ally.
  * - spur: `buff` without a ward: a status on an ally.
+ * - zone: a tile ability whose cloud acts on foes (`act.lay_zone`).
  */
 import type { AbilityDef } from './abilities';
 
@@ -38,3 +39,7 @@ export const isSpurAbility = (a: AbilityDef): boolean => hasTag(a, 'buff') && !i
 
 /** True for an ability a caster uses against the party: a bolt, a blast or a hex. */
 export const isOffenceAbility = (a: AbilityDef): boolean => isBoltAbility(a) || isBlastAbility(a) || isHexAbility(a);
+
+/** A cloud laid on a tile: a ground zone that acts on foes (ETH-140). */
+export const isZoneAbility = (a: AbilityDef): boolean =>
+  a.target === 'tile' && a.effects.some((e) => e.effect.kind === 'createZone' && e.effect.affects === 'foes');
