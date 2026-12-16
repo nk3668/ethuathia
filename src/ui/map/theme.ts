@@ -10,7 +10,7 @@ import { glyphStyle } from './glyphs';
 import { WAVES, WAVES_CHAR } from './waves';
 
 /** Characters that live in the Greek font subsets (and so need them loaded before the atlas is drawn): the glyphs reserved in docs/VISUAL-DESIGN.md §4.6. */
-export const GREEK_PROBE = 'ΣξΨΩΦΠΔΛμζΓΘ';
+export const GREEK_PROBE = 'ΣξΨΩΦΠΔΛμζΓΘχβκωΞσ';
 
 /** A cell's fog state, for cells that are drawn at all (unknown tiles are left blank). */
 export type CellState = 'visible' | 'remembered';

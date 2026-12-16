@@ -42,6 +42,7 @@ export * from './galleryMonsters';
 export * from './vigilMonsters';
 export * from './floodbornMonsters';
 export * from './saltMonsters';
+export * from './deepkinMonsters';
 export * from './uniqueMonsters';
 export * from './monsterTemplates';
 export * from './eliteTemplates';

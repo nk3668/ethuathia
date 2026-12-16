@@ -83,6 +83,9 @@ Resulting counts of drawable regular monsters (Deepkin alone, before the stratum
 - **Save and state:** content only, so no `STATE_VERSION` bump (stays 58).
 - **Hot spots:** `underfoldStrata.ts` (my edits touch only the stratum 6 and 7 defs; ETH-251 edits stratum 5), `bestiary.test.ts` (one bound line), the content index (one line) and INDEX.md (only this item's row). The second to merge rebases.
 
+## Decisions (Nate, 2026-12-15)
+All four recommendations approved: (1) shared Deepkin wanderers; (2) Deepkin at 0.3 in the Grove, added by whichever of ETH-251 and ETH-315 merges second, and this item does not edit the stratum-5 def (ETH-251 removes the Grove's cap and flips its line in test/sim/underfold.test.ts); (3) six monsters as specced; (4) Deepkin stay as a 0.3 edge family in strata 6 and 7 after ETH-252 and ETH-253 (Notes added to both items). Build change: the Vault-shell's speed is 75, not 70, because the bestiary test floors speed at 75.
+
 ## Questions
 1. **Approach.** Recommend A: shared Deepkin wanderers (above). Alternative B: build ETH-252/253's regular monsters early (Anvil crab, Needlefin school, Harpooner, Trench-gulper, Dread-psalmist, Oathshield, Oathblade, Vow-keeper, Dusk-stalker). B gives a final cast sooner but moves two L items' work into a Wave 4 item and leaves their families and glyph reservations half-built.
 2. **Deepkin in the Grove.** Recommend a low-weight (0.3) edge appearance in stratum 5, added by whichever of ETH-251 and ETH-315 merges second, so the cap-free Grove has depth in Danger 15 to 17. Alternative: no Deepkin in the Grove (ETH-251's own monsters cover 13 to 17 by design), which makes the handoff note unnecessary.
@@ -93,3 +96,4 @@ Resulting counts of drawable regular monsters (Deepkin alone, before the stratum
 - 2026-12-14: Created from Nate's answer to ETH-230 question 1.
 - 2026-12-15: Replanned to M5.5 Wave 4 (waves now hold two items that build in parallel; Nate).
 - 2026-12-15: Spec and questions written (Phase 1, Claude Opus; no code yet). Status in-progress.
+- 2026-12-15: Nate approved all four spec recommendations; building (Phase 2). Handoff for the second to merge: ETH-251 removes the Grove's dangerCap and PLACEHOLDER_DANGER_CAP; bestiary bound is 46 here (ETH-251: 44), so 50 combined; buriedVigil.test.ts excludes family.deepkin and ETH-251 must add its own families; the Grove may add deepkin at 0.3.

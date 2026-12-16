@@ -98,10 +98,12 @@ describe('ETH-179 content: monster corpse rules and race traits', () => {
       'monster.basalt_giant',
       'monster.brineveil',
       'monster.cairn_axeman',
+      'monster.cinder_gnats',
       'monster.clinker_automaton',
       'monster.crypt_sentinel',
       'monster.cured_husk',
       'monster.grave_cantor',
+      'monster.plinth_colossus',
       'monster.rattling_choir',
       'monster.sablewing_swarm',
       'monster.shoring_post_brace',
@@ -112,7 +114,7 @@ describe('ETH-179 content: monster corpse rules and race traits', () => {
       'monster.vigil_warden',
       'monster.weeping_shade',
     ]);
-    expect(MONSTERS.all().filter((m) => monsterLeavesCorpse(m))).toHaveLength(28);
+    expect(MONSTERS.all().filter((m) => monsterLeavesCorpse(m))).toHaveLength(32);
     expect(RACE_TRAITS).toEqual(['no_healing_potions', 'consumes_corpses']);
     expect(raceHasTrait(RACE_BRIARFOLK.id, 'no_healing_potions')).toBe(true);
     expect(raceHasTrait(RACE_BRIARFOLK.id, 'consumes_corpses')).toBe(true);
