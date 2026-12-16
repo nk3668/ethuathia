@@ -87,15 +87,16 @@ describe('per-stratum encounters and the Danger cap', () => {
     expect(floorEncounters(run, 1)?.budgetMul).toBe(DUNGEON_OLD_DELVE.encounters?.budgetMul);
   });
 
-  it('caps the Danger monsters are drawn at on the placeholder deep strata only', () => {
-    expect(floorEcology(state, depthOf('stratum.petrified_grove'))?.dangerCap).toBe(12);
-    expect(floorEcology(state, depthOf('stratum.black_fathoms'))?.dangerCap).toBe(12);
+  it('caps the Danger monsters are drawn at only where a stratum sets one (no live stratum does)', () => {
+    expect(floorEcology(state, depthOf('stratum.petrified_grove'))?.dangerCap).toBeUndefined();
+    // ETH-251 and ETH-315 took the placeholder cap off strata 5 to 7: the Deepkin fill their deep Danger.
+    expect(floorEcology(state, depthOf('stratum.black_fathoms'))?.dangerCap).toBeUndefined();
+    expect(floorEcology(state, depthOf('stratum.hollow_court'))?.dangerCap).toBeUndefined();
     expect(floorEcology(state, depthOf('stratum.salt_catacombs'))?.dangerCap).toBeUndefined();
-    const deep = monstersForDanger(25, floorEcology(state, depthOf('stratum.hollow_court')));
-    const uncapped = monstersForDanger(25, STRATA.get('stratum.hollow_court').ecology);
-    // Without the cap only the one monster whose band runs on to Danger 99 is left at the bottom.
-    expect(uncapped.length).toBeLessThan(deep.length);
-    for (const def of deep) expect(def.danger.min).toBeLessThanOrEqual(12);
+    // The mechanism itself: a capped ecology draws as if the floor were no deeper.
+    const capped = monstersForDanger(25, { dangerCap: 12 });
+    expect(capped.length).toBeGreaterThan(monstersForDanger(25).length);
+    for (const def of capped) expect(def.danger.min).toBeLessThanOrEqual(12);
   });
 
   it('leaves the Old Delve with its own ecology and encounters objects', () => {

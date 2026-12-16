@@ -120,6 +120,8 @@ export interface Trigger {
    * barbs or a shield shove (ETH-130). A ranged blow, or an event with no other party, skips it. Default: no filter.
    */
   readonly adjacentOnly?: boolean;
+  /** Skipped while the holder has any of these statuses (ETH-251: a regrowth that burning stops). Default: no filter. */
+  readonly unlessStatus?: readonly string[];
   readonly effects: readonly Effect[];
 }
 
@@ -279,6 +281,7 @@ export const effectSchema: z.ZodType<Effect> = z.discriminatedUnion('kind', [
 export const triggerSchema: z.ZodType<Trigger> = z.strictObject({
   on: z.string().min(1),
   adjacentOnly: z.boolean().optional(),
+  unlessStatus: z.array(z.string().min(1)).min(1, 'must name at least one status').optional(),
   effects: z.array(bundleEffectSchema).min(1, 'must have at least one effect'),
 });
 
@@ -317,6 +320,7 @@ export function bundleRefs(path: string, bundle: Bundle): ContentRef[] {
   refs.push(...effectRefs(`${path}.effects`, bundle.effects));
   bundle.triggers?.forEach((t, i) => {
     refs.push({ path: `${path}.triggers[${i}].on`, kind: 'trigger', id: t.on });
+    t.unlessStatus?.forEach((id, j) => refs.push({ path: `${path}.triggers[${i}].unlessStatus[${j}]`, kind: 'status', id }));
     refs.push(...effectRefs(`${path}.triggers[${i}].effects`, t.effects));
   });
   return refs;

@@ -83,7 +83,8 @@ const TRIGGER_WORDS: Readonly<Record<string, string>> = {
 export function bundleText(bundle: Bundle): string {
   const parts = (bundle.modifiers ?? []).map((m) => changeText(m.stat, m.op, m.value));
   for (const t of bundle.triggers ?? []) {
-    parts.push(`${TRIGGER_WORDS[t.on] ?? t.on}: ${t.effects.map((e) => `${effectText(e)}${e.to === 'other' ? ' to the other' : ''}`).join(', ')}`);
+    const unless = t.unlessStatus === undefined ? '' : ` unless ${t.unlessStatus.map((id) => (STATUSES.has(id) ? STATUSES.get(id).name : id)).join(' or ')}`;
+    parts.push(`${TRIGGER_WORDS[t.on] ?? t.on}: ${t.effects.map((e) => `${effectText(e)}${e.to === 'other' ? ' to the other' : ''}`).join(', ')}${unless}`);
   }
   parts.push(...(bundle.conditional ?? []).map(describeConditional));
   return parts.length > 0 ? parts.join('; ') : 'No effect';

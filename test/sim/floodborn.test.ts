@@ -202,7 +202,7 @@ describe('generated floors', () => {
     const ids = (danger: number, eco: typeof cisterns): string[] => monstersForDanger(danger, eco).map((m) => m.id);
     expect(ids(5, cisterns)).toEqual(expect.arrayContaining(['monster.silt_lamprey', 'monster.reedwhip']));
     for (let d = 1; d <= 25; d++) expect(ids(d, cisterns), `Cisterns at ${d}`).not.toContain('monster.deepmaw');
-    // Under the placeholder cap (12) the Deepmaw is already drawable in the Fathoms.
+    // The Deepmaw (band 12 to 21) is drawable in the Fathoms.
     expect(ids(18, fathoms)).toContain('monster.deepmaw');
     for (const stratum of STRATA.all()) {
       if (stratum.id === 'stratum.drowned_cisterns' || stratum.id === 'stratum.black_fathoms') continue;

@@ -137,7 +137,7 @@ describe('reserved map characters', () => {
   ];
 
   // The Underfold's monsters that already use their reserved letter (ETH-140: the Grave-sexton's Σ).
-  const TAKEN: Record<string, string> = { Σ: 'monster.grave_sexton' };
+  const TAKEN: Record<string, string> = { Σ: 'monster.grave_sexton', μ: 'monster.pollen_mites' };
 
   it('keep every Greek letter for its monster: nothing else in content takes one', () => {
     for (const look of looks) {

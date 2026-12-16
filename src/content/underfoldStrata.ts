@@ -2,15 +2,12 @@
  * The Underfold's seven strata (ETH-230), as placeholders: ecologies from existing monster families, the
  * page's stratum ids and names, a placeholder floor size each (the Cisterns and the Fathoms already use the flooded floor types, ETH-313), and the page's starting encounter
  * profile (for ETH-166 to tune). The theme items (ETH-137 to ETH-140, ETH-251 to ETH-253) replace each
- * stratum's ecology, floor type, mini-boss and encounters in place; ETH-315 or those items remove `dangerCap`.
+ * stratum's ecology, floor type, mini-boss and encounters in place; ETH-251 and ETH-315 took the placeholder `dangerCap` off strata 5 to 7.
  * Design: docs/design/m55-deep.html.
  */
 import type { DungeonEncounterProfile } from './dungeons';
 import { FLOOR_FLOODED, FLOOR_FLOODED_VAST, underfoldPlaceholderFloorId } from './floors';
 import { defineStratum } from './strata';
-
-/** Danger the placeholder deep strata draw monsters at, at most: the top of the existing bestiary's reach. */
-const PLACEHOLDER_DANGER_CAP = 12;
 
 function deepEncounters(budgetMul: number, rampMax: number, sleepChance: number, oodChance: number): DungeonEncounterProfile {
   return {
@@ -62,8 +59,11 @@ export const STRATUM_SALT_CATACOMBS = defineStratum({
   description: 'The dead were cured in brine and stacked in niches, and keepers still walk the aisles with censers.',
   hint: 'Long aisles of brine-cured dead.',
   tags: ['stratum'],
-  // The page's edge spawns kiln_stoker (above) and barkreaver (below) join when ETH-139 and ETH-251 build them.
-  ecology: { allowTags: ['saltbound', 'sextons', 'basalt_giant'], tagWeights: { saltbound: 1.5, sextons: 1.5, basalt_giant: 0.3 } },
+  // Edge spawns: basalt_giant (above) and barkreaver (below, ETH-251); kiln_stoker (above) joins when ETH-139 builds it.
+  ecology: {
+    allowTags: ['saltbound', 'sextons', 'basalt_giant', 'barkreaver'],
+    tagWeights: { saltbound: 1.5, sextons: 1.5, basalt_giant: 0.3, barkreaver: 0.3 },
+  },
   floorType: 'floor.halls_wide',
   miniBoss: {
     monster: 'monster.reliquarian',
@@ -82,10 +82,17 @@ export const STRATUM_PETRIFIED_GROVE = defineStratum({
   description: 'A forest turned to stone and still growing, slow wood-folk among the roots and things that drink from them.',
   hint: 'Stone trunks and a roof of roots.',
   tags: ['stratum'],
-  ecology: { allowTags: ['fungi', 'giants', 'tunnel_beasts', 'mossfolk'], tagWeights: { fungi: 1.5, giants: 1.5, tunnel_beasts: 1.5, mossfolk: 1.5 } },
-  floorType: underfoldPlaceholderFloorId({ w: 100, h: 50 }),
+  // The page's edge spawn grave_sexton (from above); the anvil crab (below) joins when ETH-252 builds it.
+  ecology: { allowTags: ['rootkin', 'sapfeeders', 'grave_sexton', 'deepkin'], tagWeights: { rootkin: 1.5, sapfeeders: 1.5, grave_sexton: 0.3, deepkin: 0.3 } },
+  floorType: 'floor.caves_vast',
+  miniBoss: {
+    monster: 'monster.old_ironbole',
+    guards: [
+      { monster: 'monster.barkreaver', count: { min: 2, max: 2 } },
+      { monster: 'monster.thornsower', count: { min: 2, max: 2 } },
+    ],
+  },
   encounters: deepEncounters(1.8, 0.5, 0.2, 0.065),
-  dangerCap: PLACEHOLDER_DANGER_CAP,
 });
 
 export const STRATUM_BLACK_FATHOMS = defineStratum({
@@ -95,12 +102,11 @@ export const STRATUM_BLACK_FATHOMS = defineStratum({
   hint: 'Drowned halls under a still black lake.',
   tags: ['stratum'],
   ecology: {
-    allowTags: ['bogkin', 'restless_dead', 'tunnel_beasts', 'floodborn'],
-    tagWeights: { bogkin: 1.5, restless_dead: 1.5, tunnel_beasts: 1.5, floodborn: 1.5 },
+    allowTags: ['bogkin', 'restless_dead', 'tunnel_beasts', 'floodborn', 'deepkin'],
+    tagWeights: { bogkin: 1.5, restless_dead: 1.5, tunnel_beasts: 1.5, floodborn: 1.5, deepkin: 1 },
   },
   floorType: FLOOR_FLOODED_VAST.id,
   encounters: deepEncounters(2.0, 0.55, 0.17, 0.07),
-  dangerCap: PLACEHOLDER_DANGER_CAP,
 });
 
 export const STRATUM_HOLLOW_COURT = defineStratum({
@@ -109,8 +115,10 @@ export const STRATUM_HOLLOW_COURT = defineStratum({
   description: 'A sealed order of zealots and the dark they keep. The relic lies on its last floor.',
   hint: 'A sealed court of cold halls at the very bottom.',
   tags: ['stratum'],
-  ecology: { allowTags: ['delvers', 'restless_dead', 'constructs', 'giants'], tagWeights: { delvers: 1.5, restless_dead: 1.5, constructs: 1.5, giants: 1.5 } },
+  ecology: {
+    allowTags: ['delvers', 'restless_dead', 'constructs', 'giants', 'deepkin'],
+    tagWeights: { delvers: 1.5, restless_dead: 1.5, constructs: 1.5, giants: 1.5, deepkin: 1 },
+  },
   floorType: underfoldPlaceholderFloorId({ w: 112, h: 56 }),
   encounters: deepEncounters(2.2, 0.6, 0.15, 0.08),
-  dangerCap: PLACEHOLDER_DANGER_CAP,
 });

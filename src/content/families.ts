@@ -184,3 +184,25 @@ export const FAMILY_SEXTONS = defineFamily({
   tags: ['family'],
   glyph: { ch: 'a', color: '#c9b46a' },
 });
+
+/** The Petrified Grove's wood-folk (ETH-251): slow, armored, heavy. */
+export const FAMILY_ROOTKIN = defineFamily({
+  id: 'family.rootkin',
+  name: 'Rootkin',
+  plural: 'Rootkin',
+  description: 'Stone-hearted wood-folk of the Grove: slow, armored and heavy, grown from trunks the dark turned to stone and never stopped feeding.',
+  hint: 'A creak of wood that is too heavy to be wood.',
+  tags: ['family'],
+  glyph: { ch: 'Y', color: '#8a7a5c' },
+});
+
+/** The Petrified Grove's drinkers (ETH-251): small things that feed on living and dead wood alike. */
+export const FAMILY_SAPFEEDERS = defineFamily({
+  id: 'family.sapfeeders',
+  name: 'Sapfeeders',
+  plural: 'Sapfeeders',
+  description: 'Small things that drink from living and dead wood alike. Alone they are nothing; the Grove is thick with them.',
+  hint: 'A fine golden haze that drifts against the air.',
+  tags: ['family'],
+  glyph: { ch: 'μ', color: '#d4c060' },
+});

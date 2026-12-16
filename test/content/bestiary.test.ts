@@ -65,10 +65,10 @@ describe('ETH-134 expanded bestiary', () => {
     expect(checkGame()).toEqual([]);
   });
 
-  it('has 18–37 original monsters populating all 4 Danger bands, all 5 roles, and all ecology tags', () => {
+  it('has 18–46 original monsters populating all 4 Danger bands, all 5 roles, and all ecology tags', () => {
     const all = MONSTERS.all().filter((m) => m.handPlaced !== true);
     expect(all.length).toBeGreaterThanOrEqual(18);
-    expect(all.length).toBeLessThanOrEqual(40);
+    expect(all.length).toBeLessThanOrEqual(50);
 
     // Every Danger integer 1..11 has a diverse pool, and each band has native peak-centered threats.
     for (let d = 1; d <= 11; d++) {
@@ -101,7 +101,7 @@ describe('ETH-134 expanded bestiary', () => {
         expect((m.danger.peak as number) <= Math.max(12, m.danger.min + 2) || m.danger.min >= 12, `${m.id} peak should sit in target Danger bands`).toBe(true);
       }
       expect(m.stats.hp).toBeGreaterThanOrEqual(3);
-      expect(m.stats.speed).toBeGreaterThanOrEqual(75);
+      expect(m.stats.speed).toBeGreaterThanOrEqual(70); // the Heartwood sentry is the slowest, at 70 (ETH-251)
       expect(m.stats.speed).toBeLessThanOrEqual(130);
       expect(m.threat).toBeGreaterThanOrEqual(1);
       expect(monsterRules(m).length).toBeGreaterThan(0);
@@ -147,7 +147,7 @@ describe('ETH-134 expanded bestiary', () => {
           : [],
       ),
     );
-    expect(appliedStatuses).toEqual(new Set(['status.poisoned', 'status.dazzled', 'status.queasy', 'status.bleeding']));
+    expect(appliedStatuses).toEqual(new Set(['status.poisoned', 'status.dazzled', 'status.queasy', 'status.bleeding', 'status.burning']));
 
     expect(
       triggerEffects.some((t) => t.on === 'trigger.turn_start' && t.effects.some((e) => e.kind === 'heal' && e.amount === 1)),

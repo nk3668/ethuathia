@@ -185,6 +185,8 @@ export type StatsEvent =
   | { type: 'statusResisted'; actor: EntityId; status: string; by?: string; chance?: number }
   /** The holder of a `disables` status (stun) lost its turn (ETH-195). */
   | { type: 'turnLost'; actor: EntityId; status: string }
+  /** A holder's regrowth did not run this turn because a status it is `unlessStatus` of is on (ETH-251: Old Ironbole while burning). */
+  | { type: 'regrowthHeld'; actor: EntityId; status: string }
   /** An effect restored `amount` HP. `source` is the content id it came from (a status, an item). */
   | { type: 'healed'; actor: EntityId; amount: number; source: string; origin?: EffectOrigin; status?: StatusAttribution }
   /** An effect took `amount` HP. `source` is the content id it came from. */

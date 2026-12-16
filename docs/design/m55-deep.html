@@ -264,24 +264,24 @@ code { font: 12.5px var(--mono); }
       <article class="stratum" aria-labelledby="d5-h">
         <header><h3 id="d5-h">5. The Petrified Grove: vast caves, floors 13 to 17, Danger 13 to 17</h3><em>A forest the dark turned to stone and then did not stop growing.</em></header>
         <div class="body">
-          <p><b>Families:</b> <b>Rootkin</b> (stone-hearted wood-folk: slow, armored, heavy) and <b>Sapfeeders</b> (small things that drink from living and dead wood alike). Edge spawns: <code>grave_sexton</code> from above, <code>anvil_crab</code> from below.</p>
+          <p><b>Families:</b> <b>Rootkin</b> (stone-hearted wood-folk: slow, armored, heavy) and <b>Sapfeeders</b> (small things that drink from living and dead wood alike). Edge spawns: <code>grave_sexton</code> from above, <code>anvil_crab</code> from below. The Deepkin wanderers (ETH-315, Nate 2026-12-15) edge in at weight 0.3.</p>
           <div class="scroll"><table>
             <thead><tr><th scope="col">Monster</th><th scope="col">Glyph</th><th scope="col">Family and role</th><th scope="col">Danger</th><th scope="col">Sketch</th><th scope="col">Power</th><th scope="col">Codex hint</th></tr></thead>
             <tbody>
               <tr><th scope="row">Heartwood sentry</th><td class="m">Y</td><td>Rootkin, brute</td><td class="m">13 / 14 / 20</td><td class="m">HP 46, dmg 6, arm 5, spd 70</td><td><span class="tag t-none">None: tanky</span></td><td>A standing trunk that took a man's shape long ago and has kept it. Slow, and axes ring off it.</td></tr>
-              <tr><th scope="row">Barkreaver</th><td class="m">R</td><td>Rootkin, brute</td><td class="m">14 / 16 / 22</td><td class="m">HP 36, dmg 9, arm 1, spd 95</td><td><span class="tag t-none">None: hits hard</span></td><td>A bent hulk with one arm grown into a hooked limb, quick to swing.</td></tr>
+              <tr><th scope="row">Barkreaver</th><td class="m">R</td><td>Rootkin, brute</td><td class="m">13 / 16 / 22 <span title="Nate, 2026-12-15 (ETH-251): minimum lowered from 14 to 13 so Grove floor 13 has a fuller pool and the barkreaver reaches the last two Salt Catacombs floors.">(was 14)</span></td><td class="m">HP 36, dmg 9, arm 1, spd 95</td><td><span class="tag t-none">None: hits hard</span></td><td>A bent hulk with one arm grown into a hooked limb, quick to swing.</td></tr>
               <tr><th scope="row">Thornsower</th><td class="m">j</td><td>Rootkin, caster</td><td class="m">15 / 16 / 22</td><td class="m">HP 30, dmg 3, arm 1, spd 90</td><td><span class="tag t-ab">Ability</span></td><td>Scatters seeds from a hollow in its chest. <b>Sow thornseed:</b> a ground patch of thorns that wounds anyone standing in it, cooldown 6. It zones the party out of its pocket.</td></tr>
               <tr><th scope="row">Pollen-mites</th><td class="m">&mu;</td><td>Sapfeeders, swarm</td><td class="m">13 / 15 / 20</td><td class="m">HP 18, dmg 4, ev 3, spd 110</td><td><span class="tag t-none">None: swarm</span></td><td>A drifting haze that turns out to be a crowd. Their bites bleed (passive).</td></tr>
             </tbody>
           </table></div>
-          <p><b>Mini-boss: Old Ironbole</b> <span class="tag t-boss">BOSS</span> (glyph <code>Y</code>, with the boss mark). A huge, tanky tree-father that regenerates (<code>status.renewing</code>) until it is burned (<code>status.burning</code> stops it). No spell. Guard: 2 <code>barkreaver</code>, 2 <code>thornsower</code>. Lesson: bring fire, or be outlasted.</p>
+          <p><b>Mini-boss: Old Ironbole</b> <span class="tag t-boss">BOSS</span> (glyph <code>Y</code>, with the boss mark). A huge, tanky tree-father that regenerates (a turn-start heal of 4 HP, <code>Trigger.unlessStatus</code>) until it is burned (<code>status.burning</code> stops it; Nate, 2026-12-15, ETH-251 Q1 a). No spell. Guard: 2 <code>barkreaver</code>, 2 <code>thornsower</code>. Lesson: bring fire, or be outlasted.</p>
         </div>
       </article>
 
       <article class="stratum" aria-labelledby="d6-h">
         <header><h3 id="d6-h">6. The Black Fathoms: vast flooded halls, floors 16 to 21, Danger 16 to 21</h3><em>A whole level under a lake whose surface never lifts. Half the floor is water.</em></header>
         <div class="body">
-          <p><b>Families:</b> <b>Fathomkin</b> (deep-water beasts) and <b>Tidewrights</b> (living, amphibious ritualists who keep the lake). All swimmer-tagged: they ignore the water slowdown while the party wades. Edge spawns: <code>thornsower</code> above, <code>oathshield</code> below.</p>
+          <p><b>Families:</b> <b>Fathomkin</b> (deep-water beasts) and <b>Tidewrights</b> (living, amphibious ritualists who keep the lake). All swimmer-tagged: they ignore the water slowdown while the party wades. Edge spawns: <code>thornsower</code> above, <code>oathshield</code> below. Deepkin (ETH-315, Nate 2026-12-15): six shared wanderers (<code>rust_tusk</code>, <code>vault_shell</code>, <code>cinder_gnats</code>, <code>wickhound</code>, <code>unraveller</code>, <code>plinth_colossus</code>) are an edge family here at weight 0.3 once the strata replace the placeholder ecology.</p>
           <p><b>Floodborn (ETH-314, built):</b> the <b>Deepmaw</b> (<code>&Theta;</code>, brute, swimmer, 12 / 17 / 21, HP 52, dmg 11, spd 80) joins this stratum's ecology; its band starts at 12 so it can spawn under the placeholder Danger cap. <b>The Trench-gulper stays distinct (Nate, 2026-12-15):</b> it is the fast skirmisher at 17 and deeper, and the Deepmaw is the slow brute.</p>
           <div class="scroll"><table>
             <thead><tr><th scope="col">Monster</th><th scope="col">Glyph</th><th scope="col">Family and role</th><th scope="col">Danger</th><th scope="col">Sketch</th><th scope="col">Power</th><th scope="col">Codex hint</th></tr></thead>
@@ -300,7 +300,7 @@ code { font: 12.5px var(--mono); }
       <article class="stratum" aria-labelledby="d7-h">
         <header><h3 id="d7-h">7. The Hollow Court: vast fortress, floors 19 to 25, Danger 19 to 25</h3><em>The order that sealed the Underfold and the dark it is sealed against.</em></header>
         <div class="body">
-          <p><b>Families:</b> <b>Sworn</b> (living zealots in layered armor, held to a vow) and <b>Umbral</b> (shadow creatures that live where light has been taken). Edge spawns: <code>harpooner</code> from above. The relic lies on this stratum's last floor, which is the dungeon's bottom.</p>
+          <p><b>Families:</b> <b>Sworn</b> (living zealots in layered armor, held to a vow) and <b>Umbral</b> (shadow creatures that live where light has been taken). Edge spawns: <code>harpooner</code> from above, plus the Deepkin wanderers (ETH-315, Nate 2026-12-15) at weight 0.3. The relic lies on this stratum's last floor, which is the dungeon's bottom.</p>
           <div class="scroll"><table>
             <thead><tr><th scope="col">Monster</th><th scope="col">Glyph</th><th scope="col">Family and role</th><th scope="col">Danger</th><th scope="col">Sketch</th><th scope="col">Power</th><th scope="col">Codex hint</th></tr></thead>
             <tbody>
@@ -314,7 +314,7 @@ code { font: 12.5px var(--mono); }
         </div>
       </article>
     </div>
-    <p class="note" style="margin-top:8px">The 23 regular monsters on this page use 14 Latin letters (<code>a e i j o u v y N O Q R Y Z</code>) and nine Greek letters. Reserve &Sigma; for Grave-sexton, &mu; for Pollen-mites, &xi; for Needlefin school, &Psi; for Harpooner, &Omega; for Trench-gulper, &Phi; for Dread-psalmist, &Pi; for Oathshield, &Delta; for Oathblade and &Lambda; for Vow-keeper. ETH-314 adds &zeta; (Silt lamprey), &Gamma; (Reedwhip) and &Theta; (Deepmaw), Greek letters the Latin set could not spare. Lowercase <code>z</code> always means asleep. Bosses can share their family’s letter because their corner brackets distinguish them.</p>
+    <p class="note" style="margin-top:8px">The 23 regular monsters on this page use 14 Latin letters (<code>a e i j o u v y N O Q R Y Z</code>) and nine Greek letters. Reserve &Sigma; for Grave-sexton, &mu; for Pollen-mites, &xi; for Needlefin school, &Psi; for Harpooner, &Omega; for Trench-gulper, &Phi; for Dread-psalmist, &Pi; for Oathshield, &Delta; for Oathblade and &Lambda; for Vow-keeper. ETH-314 adds &zeta; (Silt lamprey), &Gamma; (Reedwhip) and &Theta; (Deepmaw), Greek letters the Latin set could not spare. ETH-315 adds six more Greek letters for the Deepkin wanderers: &chi; (Rust-tusk), &beta; (Vault-shell), &kappa; (Cinder-gnats), &omega; (Wickhound), &Xi; (Unraveller) and &sigma; (Plinth-colossus). Lowercase <code>z</code> always means asleep. Bosses can share their family’s letter because their corner brackets distinguish them.</p>
   </section>
 
   <section id="long" aria-labelledby="long-h">

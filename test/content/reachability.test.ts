@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AFFIX_BRUTAL, ARTIFACT_EMBERBRAND, DUNGEON_OLD_DELVE, DUNGEON_UNDERFOLD, ENCHANT_HONED, ENCHANT_KEEN, MONSTER_TEMPLATES, MONSTERS, OMEN_DEEP_SURGE } from '../../src/content';
+import { AFFIX_BRUTAL, ARTIFACT_EMBERBRAND, DUNGEON_OLD_DELVE, DUNGEON_UNDERFOLD, ENCHANT_HONED, ENCHANT_KEEN, MONSTER_TEMPLATES, MONSTERS, OMEN_DEEP_SURGE, STRATA } from '../../src/content';
 import type { AbilityDef, ClassDef, DungeonDef, EnchantmentDef, MonsterDef, MonsterTemplateDef } from '../../src/content';
 import { reachabilityProblems } from '../../tools/content-reachability';
 
@@ -20,12 +20,17 @@ describe('content reachability (ETH-143)', () => {
   });
 
   it('applies a stratum dangerCap, so a def its cap hides is named (ETH-314)', () => {
-    const fathoms = DUNGEON_UNDERFOLD;
+    // A synthetic stratum with a cap: the live Underfold strata no longer set one (ETH-315).
+    const capped = { ...STRATA.get('stratum.black_fathoms'), id: 'stratum.test_capped', dangerCap: 12 };
+    const fathoms: DungeonDef = {
+      ...DUNGEON_UNDERFOLD,
+      strata: [{ stratum: capped.id, length: { min: 21, max: 25 } }],
+    };
     const hidden: MonsterDef = { ...rat, id: 'monster.hidden_deep', tags: ['floodborn'], family: 'family.floodborn', danger: { min: 16, peak: 18, max: 21 } };
-    const problems = reachabilityProblems({ dungeons: [fathoms], monsters: [hidden], templates: [] });
+    const problems = reachabilityProblems({ dungeons: [fathoms], strata: [capped], monsters: [hidden], templates: [] });
     expect(problems.some((p) => p.includes('monster.hidden_deep'))).toBe(true);
     const shown: MonsterDef = { ...hidden, id: 'monster.shown_deep', danger: { min: 12, peak: 17, max: 21 } };
-    expect(reachabilityProblems({ dungeons: [fathoms], monsters: [shown], templates: [] })).toEqual([]);
+    expect(reachabilityProblems({ dungeons: [fathoms], strata: [capped], monsters: [shown], templates: [] })).toEqual([]);
   });
 
   it('names a monster the dungeon ecology filters out, and lets handPlaced opt out', () => {
