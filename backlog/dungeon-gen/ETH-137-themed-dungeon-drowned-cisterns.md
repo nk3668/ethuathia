@@ -2,7 +2,7 @@
 id: ETH-137
 title: "Stratum 2: The Drowned Cisterns (flooded halls, Danger 4 to 7)"
 type: content
-status: in-progress
+status: done
 priority: P2
 milestone: M5.5
 epic: dungeon-gen
@@ -19,11 +19,11 @@ Stratum 2 of The Underfold, **The Drowned Cisterns** (flooded halls (`floor.floo
 Part of the second dungeon (ETH-230); the page [`docs/design/m55-deep.html`](../../docs/design/m55-deep.html) (approved 2026-12-10) holds its families, stat sketches, Codex hints and guard. `docs/DIFFICULTY_PHILOSOPHY.md` section 8 sets the stat benchmarks.
 
 ## Acceptance criteria
-- [ ] The stratum def replaces the placeholder in `dungeon.underfold`: floor type flooded halls (`floor.flooded`, 80x40, 15% water), floors 4 to 7, Danger 4 to 7, ecology (family keys in `allowTags`, edge spawns at 0.3) and the lengths on the page.
-- [ ] The new monsters, with hint, description and Codex text, are built on the ability engine where the page gives an ability, and use the glyphs on the page. Names and lore are clean-room.
-- [ ] The mini-boss with its guard and lesson from the page, carrying tier 3 loot, with the boss mark (ETH-254) and a Codex entry.
-- [ ] Content validation passes, every def is reachable (ETH-143) and the section 11.6 guards hold; sim test on a fixed seed with a hand-built map for any new behavior.
-- [ ] The Old Delve is unchanged (T0 identity, 20 seeds, 0 hash diffs); a short smoke run on the Underfold.
+- [x] The stratum def replaces the placeholder in `dungeon.underfold`: floor type flooded halls (`floor.flooded`, 80x40, 15% water), floors 4 to 7, Danger 4 to 7, ecology (family keys in `allowTags`, edge spawns at 0.3) and the lengths on the page.
+- [x] The new monsters, with hint, description and Codex text, are built on the ability engine where the page gives an ability, and use the glyphs on the page. Names and lore are clean-room.
+- [x] The mini-boss with its guard and lesson from the page, carrying tier 3 loot, with the boss mark (ETH-254) and a Codex entry.
+- [x] Content validation passes, every def is reachable (ETH-143) and the section 11.6 guards hold; sim test on a fixed seed with a hand-built map for any new behavior.
+- [x] The Old Delve is unchanged (T0 identity, 20 seeds, 0 hash diffs); a short smoke run on the Underfold.
 
 ## Notes
 - Design note (ETH-314 review): act.tether_wander sends a swimmer pulled outside its room back to Floor-only goals, so swimmers leave the water after a chase. Keep in mind when tuning this stratum's water encounters.
@@ -104,3 +104,4 @@ The Cisterns use the Old Delve's encounter profile at the same Danger numbers (f
 - 2026-12-16: Verification (build commit 5ea01c4, repeated after the follow-ups): T0, Old Delve, 20 seeds vs m55-wave-5, 0 hash diffs and no spawn changes. Underfold smoke, 20 seeds vs m55-wave-5: victories 11 / 11, wipes 6 to 3, turn-cap runs 3 to 6, stuck events 251 to 467 (mostly one seed, 8, with 392; the baseline's seed 6 had 159), mean depth 20.05 to 19.80. Spawns per 20 seeds, all only in the Cisterns: Sluice-eel 96, Basin snapper 93, mire toad 92, tarn spitter 29, Sump Matron 20 (killed 20 of 20). The extra turn-cap runs were diagnosed: none is on a Cisterns floor; five are the ETH-320 kiter loop (hexspitting pollen-mites, wickhound, cinder-gnats: seeds 1, 5, 14, 16, 18) and seed 8 is a pickup memory loop on Ash Kilns floor 11 (the known-item memory drops enchantments, so the remembered item is wanted and the real one is not), neither involving this item's monsters. `npm run check` passes (the headless, runSummary, workerHost and soak files time out under load and pass when rerun alone).
 - 2026-12-16: Review follow-ups: the shortfall list is no longer a module global (see Spec); fallback guards are taken only from inside the tether box and ordered by steps; the boss spot and later guard kinds no longer drop silently; Flood-burst and pond-race tests strengthened (three heroes with one outside radius 2; an eel without the swimmer tag); Flood-burst hint reworded; test comments and titles corrected.
 - 2026-12-16: Scope additions approved by Nate: `GUARD_SHORTFALLS` signal plus a both-dungeons boss guard sweep test, and the Sump Matron's glyph changed from `T` to `τ` (see Spec).
+- 2026-12-16: Done. Builder: npm run check green (headless, runSummary, workerHost, soak pass alone under load), T0 Old Delve 20 seeds 0 hash diffs vs m55-wave-5, Underfold smoke 20 seeds (see the verification line above), review follow-ups in bb424f2. Coordinator: re-verified npm run check green and T0 20/20 identical with no spawn change. All five acceptance boxes met.
