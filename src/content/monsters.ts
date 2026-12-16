@@ -16,7 +16,7 @@ import { ARTIFACTS } from './artifacts';
 import type { AbilityDef } from './abilities';
 import { bundleRefs, bundleSchema } from './bundles';
 import { monsterTagProblems } from './families';
-import { isBlastAbility, isBoltAbility, isHexAbility, isSpurAbility, isWardAbility, isZoneAbility } from './monsterAbilityKinds';
+import { isBlastAbility, isBoltAbility, isCleanseAbility, isHexAbility, isSpurAbility, isWardAbility, isZoneAbility } from './monsterAbilityKinds';
 import type { Bundle } from './bundles';
 import type { ContentKind, ContentRef } from './kind';
 import { defShape, glyphSchema, idSchema, nonNegativeInt, positiveInt } from './schema';
@@ -343,6 +343,7 @@ export function monsterCostProblems(def: MonsterDef): string[] {
     if (a.abilityTags.includes('heal') && free) problems.push(`${id} heals for free: monster healing must cost MP or have a cooldown`);
     if (isBlastAbility(a) && free) problems.push(`${id} blasts for free: a blast must cost MP or have a cooldown`);
     if (isWardAbility(a) && free) problems.push(`${id} wards for free: a ward must cost MP or have a cooldown`);
+    if (isCleanseAbility(a) && free) problems.push(`${id} cleanses for free: a cleanse must cost MP or have a cooldown`);
     if ((a.mp ?? 0) > 0 && (def.stats.mp ?? 0) < (a.mp ?? 0)) problems.push(`${id} costs ${a.mp} MP but it has a pool of ${def.stats.mp ?? 0}`);
   }
   return problems;
@@ -359,7 +360,7 @@ export function rareDropProblems(def: MonsterDef): string[] {
 export function roleAbilityProblems(role: MonsterRole, ids: readonly string[]): string[] {
   const offence = (a: AbilityDef): boolean => isBoltAbility(a) || isBlastAbility(a) || isHexAbility(a);
   if (role === 'caster' && !hasAbilityWhere(ids, (a) => offence(a) || isZoneAbility(a))) return ['a caster needs an ability tagged damage and ranged, a blast (damage and area), a hex (debuff or control that applies a status) or a cloud'];
-  if (role === 'support' && !hasAbilityWhere(ids, (a) => a.abilityTags.includes('heal') || isSpurAbility(a) || isWardAbility(a) || isZoneAbility(a))) {
+  if (role === 'support' && !hasAbilityWhere(ids, (a) => a.abilityTags.includes('heal') || isSpurAbility(a) || isWardAbility(a) || isCleanseAbility(a) || isZoneAbility(a))) {
     return ['a support needs an ability tagged heal or buff, or one that lays a cloud'];
   }
   return [];

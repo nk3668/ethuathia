@@ -9,7 +9,7 @@ epic: combat-items
 size: M
 depends_on: [ETH-230, ETH-253]
 created: 2026-12-14
-updated: 2026-12-15
+updated: 2026-12-16
 ---
 
 ## Summary
@@ -33,3 +33,4 @@ Gear doesn't carry over between runs (`CLAUDE.md` §3), so for now an exclusive'
 - 2026-12-14: Added during Nate's M5.5 scope review.
 - 2026-12-14: Claude review with Nate: broadened to per-dungeon exclusive uniques (Nate wants gear that doesn't appear in every dungeon). Stays in M5.5; dependencies reviewed, unchanged.
 - 2026-12-15: Replanned to M5.5 Wave 7 (waves now hold two items that build in parallel; Nate).
+- 2026-12-16: Replanned to M5.5 Wave 9, was Wave 7 (Nate: loop and stall fixes first).

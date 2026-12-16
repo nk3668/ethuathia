@@ -30,3 +30,4 @@ Every content item raises the cap by hand, and the two content items in a wave b
 
 ## Log
 - 2026-12-16: Created from a Wave 5 off-story idea (Nate approved).
+- 2026-12-16: Placed in M5.5 Wave 11 (Nate: done before ETH-166); takes ETH-324 lane in Wave 8 if ETH-324 is dropped.

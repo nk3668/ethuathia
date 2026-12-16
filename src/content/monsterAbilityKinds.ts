@@ -1,14 +1,15 @@
 /**
  * The kinds of thing a monster's ability can be (ETH-042), told apart by its tags and effects so no
  * new ability tag is needed. The role rule actions (`act.cast_bolt`, `act.blast_area`,
- * `act.hex_foe`, `act.bolster_ally`, `act.ward_ally`) and content validation both ask here, so each
+ * `act.hex_foe`, `act.bolster_ally`, `act.ward_ally`, `act.absolve_ally`) and content validation both ask here, so each
  * ability belongs to exactly one of them.
  *
  * - bolt: `damage` + `ranged`, not `area`: a ranged blow.
  * - blast: `damage` + `area`: hurts everything around its target.
  * - hex: `debuff` or `control`, no damage: a status on a foe (slow, blind, a lost accuracy).
  * - ward: a `ward` effect: a shield on an ally.
- * - spur: `buff` without a ward: a status on an ally.
+ * - cleanse: a `removeStatus` on an ally (ETH-253): `act.absolve_ally`.
+ * - spur: `buff` without a ward or a cleanse: a status on an ally.
  * - zone: a tile ability whose cloud acts on foes (`act.lay_zone`).
  */
 import type { AbilityDef } from './abilities';
@@ -34,8 +35,11 @@ export const isHexAbility = (a: AbilityDef): boolean =>
   reaches(a) &&
   a.effects.some((e) => e.effect.kind === 'applyStatus');
 
-/** A status on an ally (not a ward). */
-export const isSpurAbility = (a: AbilityDef): boolean => hasTag(a, 'buff') && !isWardAbility(a);
+/** True when the ability strips harmful statuses from an ally (a cleanse, ETH-253). */
+export const isCleanseAbility = (a: AbilityDef): boolean => a.target === 'ally' && a.effects.some((e) => e.effect.kind === 'removeStatus' && e.effect.which === 'harmful');
+
+/** A status on an ally (not a ward or a cleanse). */
+export const isSpurAbility = (a: AbilityDef): boolean => hasTag(a, 'buff') && !isWardAbility(a) && !isCleanseAbility(a);
 
 /** True for an ability a caster uses against the party: a bolt, a blast or a hex. */
 export const isOffenceAbility = (a: AbilityDef): boolean => isBoltAbility(a) || isBlastAbility(a) || isHexAbility(a);

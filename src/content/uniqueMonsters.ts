@@ -236,3 +236,25 @@ export const MONSTER_SUMP_MATRON = defineMonster({
   boss: true,
   codexTiers: UNIQUE_KILL_TIERS,
 });
+
+export const MONSTER_UNSWORN_CASTELLAN = defineMonster({
+  id: 'monster.unsworn_castellan',
+  family: 'family.sworn',
+  name: 'The Unsworn Castellan',
+  description:
+    'The order’s last commander, sworn to stand at the relic and released from every other oath. He has no spell, only a great ' +
+    'plated frame and a blow that lands like a dropped portcullis. His vow-keepers undo whatever the party puts on his guard, ' +
+    'so break the keepers before any control effect is spent.',
+  hint: 'A great plated shape standing at the relic, and a liturgy behind him.',
+  tags: ['small_folk'],
+  glyph: { ch: 'Π', color: '#e0d6b0' },
+  stats: { hp: 150, damage: 15, accuracy: 4, evasion: 0, armor: 7, speed: 85 },
+  role: 'brute',
+  danger: { min: 23, peak: 24, max: 25 },
+  weight: 1,
+  threat: 45,
+  handPlaced: true,
+  unique: true,
+  boss: true,
+  codexTiers: UNIQUE_KILL_TIERS,
+});
