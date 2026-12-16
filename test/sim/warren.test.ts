@@ -48,7 +48,7 @@ describe('the new defs', () => {
     expect(lurker.role).toBe('caster');
     expect(lurker.abilities).toEqual([THREAD]);
     expect(lurker.stats.mp).toBe(4);
-    expect(lurker.danger).toEqual({ min: 3, peak: 4, max: 7 });
+    expect(lurker.danger).toEqual({ min: 2, peak: 3, max: 7 });
     expect(lurker.glyph.ch).toBe('y');
   });
 
@@ -89,8 +89,8 @@ describe('the stratum and the Old Delve', () => {
     const at = (d: number) => monstersForDanger(d, WARREN.ecology).map((m) => m.id);
     expect(at(1)).not.toContain('monster.mulch_wallow');
     expect(at(2)).toContain('monster.mulch_wallow');
-    expect(at(2)).not.toContain('monster.threadlurker');
-    expect(at(3)).toContain('monster.threadlurker');
+    expect(at(1)).not.toContain('monster.threadlurker');
+    expect(at(2)).toContain('monster.threadlurker');
     for (const d of [1, 2, 3]) {
       expect(at(d)).toContain('monster.mire_toad');
       for (const m of monstersForDanger(d, WARREN.ecology)) {

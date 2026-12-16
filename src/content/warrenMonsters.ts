@@ -49,7 +49,7 @@ export const MONSTER_THREADLURKER = defineMonster({
   stats: { hp: 8, damage: 1, accuracy: 1, evasion: 0, armor: 0, speed: 90, mp: 4 },
   role: 'caster',
   abilities: [ABILITY_M_BINDING_THREAD.id],
-  danger: { min: 3, peak: 4, max: 7 },
+  danger: { min: 2, peak: 3, max: 7 },
   weight: 4,
   threat: 4,
 });
