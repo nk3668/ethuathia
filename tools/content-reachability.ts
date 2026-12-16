@@ -73,6 +73,13 @@ interface Floor {
   readonly ecology: DungeonEcology | undefined;
 }
 
+/** The ecology a stratum's floors spawn under, with its `dangerCap` merged in as the sim does (`floorEcology`, ETH-314). */
+function stratumEcology(stratum: StratumDef | undefined, dungeon: DungeonDef): DungeonEcology | undefined {
+  const ecology = stratum?.ecology ?? dungeon.ecology;
+  if (ecology === undefined || stratum?.dangerCap === undefined) return ecology;
+  return { ...ecology, dangerCap: stratum.dangerCap };
+}
+
 /**
  * Every floor a dungeon can have on some roll. With strata (ETH-229) a depth can fall in more than one
  * stratum depending on the roll, so it gets one entry per stratum that can cover it.
@@ -85,7 +92,7 @@ function floorsOf(dungeons: readonly DungeonDef[], strata: readonly StratumDef[]
       const danger = dungeon.danger.start + (depth - 1) * dungeon.danger.perFloor;
       const covering = spans.filter((s) => depth >= s.from && depth <= s.to);
       if (covering.length === 0) return [{ dungeon, depth, danger, ecology: dungeon.ecology }];
-      return covering.map((s) => ({ dungeon, depth, danger, ecology: byId.get(s.stratum)?.ecology ?? dungeon.ecology }));
+      return covering.map((s) => ({ dungeon, depth, danger, ecology: stratumEcology(byId.get(s.stratum), dungeon) }));
     });
   });
 }

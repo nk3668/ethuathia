@@ -6,7 +6,7 @@ import type { Grid, Pos, Rng } from '../../core';
 import { SQUAD_BLUEPRINTS, templateDefs } from '../../content';
 import type { DungeonEcology, MonsterDef, MonsterRole, SquadBlueprint } from '../../content';
 import type { DraftRoom, Rect } from '../gen/types';
-import { Terrain } from '../state';
+import { canStandOn, Terrain } from '../state';
 import { monstersForDanger, pickWeightedForDanger } from './monsters';
 
 /** Floor terrain and the rooms used by encounter and patrol placement. */
@@ -128,7 +128,7 @@ export function pickBlueprint(
 
 /** True when `def` can be placed at `pos` respecting floor bounds, features, avoidance, and tile sharing. */
 export function canPlaceOnTile(terrain: Grid, occ: OccupancyTracker, def: MonsterDef, pos: Pos): boolean {
-  if (!terrain.inBounds(pos.x, pos.y) || terrain.get(pos.x, pos.y) !== Terrain.Floor) return false;
+  if (!terrain.inBounds(pos.x, pos.y) || !canStandOn(def, terrain.get(pos.x, pos.y))) return false;
   const k = tileKey(pos, occ.width);
   if (occ.takenFeatures.has(k)) return false;
   if (occ.avoid.some((a) => chebyshev(a, pos) < occ.stairsDistance)) return false;
@@ -162,7 +162,10 @@ export function pickClusteredTile(
   const valid = candidates.filter((p) => canPlaceOnTile(terrain, occ, def, p));
   if (valid.length === 0) return undefined;
   const empty = valid.filter((p) => !occ.tiles.has(tileKey(p, occ.width)));
-  const pool = empty.length > 0 ? empty : valid;
+  const open = empty.length > 0 ? empty : valid;
+  // A swimmer starts in the water when the room has any (ETH-314); the draw count is the same either way.
+  const wet = def.tags.includes('swimmer') ? open.filter((p) => terrain.get(p.x, p.y) === Terrain.DeepWater) : [];
+  const pool = wet.length > 0 ? wet : open;
   if (anchor === undefined) return rng.pick(pool);
 
   const ranked = pool

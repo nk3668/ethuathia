@@ -37,7 +37,10 @@ export const STRATUM_DROWNED_CISTERNS = defineStratum({
   description: 'Cut stone under a slow black tide. Something is always moving just under the surface.',
   hint: 'Cut stone halls half under black water.',
   tags: ['stratum'],
-  ecology: { allowTags: ['bogkin', 'vermin', 'tunnel_beasts'], tagWeights: { bogkin: 1.5, vermin: 1.5, tunnel_beasts: 1.5 } },
+  ecology: {
+    allowTags: ['bogkin', 'vermin', 'tunnel_beasts', 'floodborn'],
+    tagWeights: { bogkin: 1.5, vermin: 1.5, tunnel_beasts: 1.5, floodborn: 1.5 },
+  },
   floorType: FLOOR_FLOODED.id,
 });
 
@@ -80,7 +83,10 @@ export const STRATUM_BLACK_FATHOMS = defineStratum({
   description: 'A whole level under a lake whose surface never lifts. Half the floor is water.',
   hint: 'Drowned halls under a still black lake.',
   tags: ['stratum'],
-  ecology: { allowTags: ['bogkin', 'restless_dead', 'tunnel_beasts'], tagWeights: { bogkin: 1.5, restless_dead: 1.5, tunnel_beasts: 1.5 } },
+  ecology: {
+    allowTags: ['bogkin', 'restless_dead', 'tunnel_beasts', 'floodborn'],
+    tagWeights: { bogkin: 1.5, restless_dead: 1.5, tunnel_beasts: 1.5, floodborn: 1.5 },
+  },
   floorType: FLOOR_FLOODED_VAST.id,
   encounters: deepEncounters(2.0, 0.55, 0.17, 0.07),
   dangerCap: PLACEHOLDER_DANGER_CAP,

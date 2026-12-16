@@ -14,7 +14,7 @@ import type { NewEntity } from '../entities';
 import { readParams } from '../gen/params';
 import { defineGenStep } from '../gen/types';
 import type { FloorRisk, Rect } from '../gen/types';
-import { Terrain } from '../state';
+import { canStandOn, Terrain } from '../state';
 import type { Entity, FloorId, RunState } from '../state';
 import { fillVitals, newStatsPart } from '../stats/getStat';
 import { populateEncounters } from './encounters';
@@ -127,8 +127,8 @@ export function spawnMonster(
   const problems = overlay === undefined ? [] : overlayProblems(overlay, defId);
   if (problems.length > 0) throw new RangeError(`Bad overlay for a ${def.name}: ${problems.join('; ')}`);
   const template = { ...newMonster(def, pos, overlay, options), floor: floorId };
-  if (Grid.wrap(getFloor(state, floorId).terrain).get(pos.x, pos.y) !== Terrain.Floor) {
-    throw new RangeError(`Can't put a ${def.name} inside a wall at (${pos.x}, ${pos.y})`);
+  if (!canStandOn(def, Grid.wrap(getFloor(state, floorId).terrain).get(pos.x, pos.y))) {
+    throw new RangeError(`Can't put a ${def.name} inside a wall or deep water at (${pos.x}, ${pos.y})`);
   }
   const probe = { ...template, id: 0 } as Entity;
   const blocker = blockerAt(state, probe, floorId, pos);
@@ -294,22 +294,26 @@ export function respawnFloor(
 
   const terrain = Grid.wrap(floor.terrain);
   const tiles: Pos[] = [];
+  // Free deep-water tiles, for a swimmer to start in (ETH-314); empty on a floor with no water.
+  const wetTiles: Pos[] = [];
   for (let y = 0; y < terrain.height; y++) {
     for (let x = 0; x < terrain.width; x++) {
-      if (terrain.get(x, y) !== Terrain.Floor) continue;
+      const code = terrain.get(x, y);
+      if (code !== Terrain.Floor && code !== Terrain.DeepWater) continue;
       const pos = { x, y };
       if (featureAt(state, floorId, pos) !== undefined) continue;
       if (actorsAt(state, floorId, pos).length > 0) continue;
       if (avoid.some((a) => Math.max(Math.abs(a.x - x), Math.abs(a.y - y)) < stairsDistance)) continue;
-      tiles.push(pos);
+      (code === Terrain.DeepWater ? wetTiles : tiles).push(pos);
     }
   }
 
   let placed = 0;
   for (let i = 0; i < count && tiles.length > 0; i++) {
     const def = pickWeightedForDanger(pool, poolDanger, rng, ecology);
-    const at = rng.int(0, tiles.length - 1);
-    const [pos] = tiles.splice(at, 1) as [Pos];
+    const source = def.tags.includes('swimmer') && wetTiles.length > 0 ? wetTiles : tiles;
+    const at = rng.int(0, source.length - 1);
+    const [pos] = source.splice(at, 1) as [Pos];
     const templates = rollTemplates(def, rng, templateChance);
     // An elite of a return-trip wave still carries its gear (ETH-052), from a stream of its own, and never an artifact.
     const overlay = withEliteLoot(templates.length === 0 ? undefined : { templates }, eliteLootStream(state.seed, `${floorId}/respawn${wave}/${i}`), { seed: state.seed, depth, artifacts: false });

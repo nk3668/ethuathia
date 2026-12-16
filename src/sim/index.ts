@@ -221,7 +221,7 @@ export { snapshot } from './snapshot';
 export { zoneAffectsOf } from './abilities/targets';
 export { checkFloorParams, checkGame, validateGame } from './validate';
 export type { AbilityView, ActorView, FeatureView, FloorView, PartyMemberView, Snapshot, ViewOptions } from './snapshot';
-export { DEFS, isWalkable, RNG_STREAMS, STATE_VERSION, Terrain, TERRAIN_IDS, WADE_COST } from './state';
+export { canStandOn, DEFS, isWalkable, RNG_STREAMS, STATE_VERSION, Terrain, TERRAIN_IDS, WADE_COST } from './state';
 export type {
   ActorEntity,
   ActorPart,
