@@ -59,7 +59,7 @@ All five carry the `swimmer` tag, so they ignore the water cost and start in wat
 | Needlefin school | Q2 (page: xi) | fathomkin, swarm, sharesTile | 16 / 18 / 24 | 22 / 5 / 2 / 3 / 0 / 120 | passive bleed on hit like the Pollen-mites. weight 4, threat 12 |
 | Harpooner | Psi | tidewrights, brute | 17 / 18 / 24 | 40 / 10 / 4 / 1 / 2 / 100 | no tricks, hits hard. weight 3, threat 18 |
 | Trench-gulper | Q2 (page: Omega) | fathomkin, skirmisher | 17 / 19 / 25 | 40 / 8 / 3 / 2 / 0 / 125 | stock skirmisher rules, no ability; 125 is inside the 130 test cap. weight 3, threat 14 |
-| Dread-psalmist | Phi | tidewrights, caster | 18 / 19 / 25 | 34 / 3 / 2 / 1 / 1 / 90, mp 6 | `ability.m_drowning_dread` via `hexAbility`: `status.feared`, 3 turns, range 5, mp 2, cooldown 6, tags debuff + ranged. weight 3, threat 14 |
+| Dread-psalmist | Phi | tidewrights, caster | 18 / 19 / 25 | 34 / 3 / 2 / 1 / 1 / 90, mp 6 | `ability.m_drowning_dread` via `hexAbility`: `status.feared`, 3 turns, range 5, mp 2, cooldown 6, tags control + ranged, aimed with statusWouldLand (opt-in `skipBlocked` on HexSpec) so a Resolved hero is never a wasted cast. weight 3, threat 14 |
 
 Each has `hint` and `description` (what it does, what it lacks, how it is beaten), original wording (water, bone, brine; nothing from Roguathia), and the default Codex tiers (1 / 3 / 10). Only the psalmist has an ability, matching the variety rule. `status.feared` ends into 6 turns of `status.resolved`, so no chain-fear; 3 turns is enough to lose a rank on a 108-wide floor without being a lock.
 
@@ -120,3 +120,4 @@ See Q2, Q3, Q4. A glyph test like the Deepkin one (unique, not in any reserved l
 - 2026-12-15: Replanned to M5.5 Wave 5 (waves now hold two items that build in parallel; Nate).
 - 2026-12-16: Started in M5.5 Wave 5 (lane A, branch eth-252-black-fathoms off m55-wave-5).
 - 2026-12-16: Phase 1 spec committed (1ae89aa); Nate accepted all answers; phase 2 build started.
+- 2026-12-16: Built (c6aa5bc). Review fixes: Drowning dread skips Resolved targets, FEARED_STATUS_RULE exported, Needlefin school sharesTile, hobbled text source-neutral, BOMs stripped, integrated fear test. Diagnosis: seed 17 cap is the ETH-320 kiter loop (elite hexspitting Cinder-gnats, a Deepkin); seed 3 cap is the old Grove floor 13 loop (6733 to 21412). Neither is Fathoms content or the fear rule.

@@ -271,8 +271,8 @@ export const STATUS_STEADIED = defineStatus({
 export const STATUS_HOBBLED = defineStatus({
   id: 'status.hobbled',
   name: 'Hobbled',
-  description: 'Feet caught in sticky tar: acts much more slowly (speed ×0.6). Reapplying refreshes the duration.',
-  hint: 'Every step drags against something black and clinging.',
+  description: 'Feet caught fast, in tar, weed or a claw: acts much more slowly (speed ×0.6). Reapplying refreshes the duration.',
+  hint: 'Every step drags against something clinging.',
   tags: ['debuff'],
   bundle: { modifiers: [{ stat: 'speed', op: 'mul', value: 0.6 }] },
   stacking: 'refresh',

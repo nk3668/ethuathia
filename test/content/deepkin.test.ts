@@ -1,4 +1,4 @@
-﻿/**
+/**
  * The Deepkin (ETH-315): six shared wanderers for the deep Underfold. Checks their shape against
  * DIFFICULTY_PHILOSOPHY section 8, that strata 6 and 7 always have a pool without a Danger cap, that the Old Delve
  * never draws them, and that their glyphs are in the bundled Greek font.

@@ -38,6 +38,9 @@ describe('the Fathoms monsters', () => {
     expect(dread.cooldown).toBe(6);
     expect(JSON.stringify(MONSTERS.get('monster.anvil_crab').bundle)).toContain('status.hobbled');
     expect(JSON.stringify(MONSTERS.get('monster.needlefin_school').bundle)).toContain('status.bleeding');
+    expect(MONSTERS.get('monster.needlefin_school').sharesTile).toBe(true);
+    // Drowning dread aims only where fear would land, so a Resolved hero is never a wasted cast.
+    expect(JSON.stringify(dread.useWhen)).toContain('statusWouldLand');
   });
 
   it('keep the crab apart from the Vault-shell, and the gulper fast, the Deepmaw slow', () => {

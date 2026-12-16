@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Glyph themes (docs/ARCHITECTURE.md §8.2): how one cell is drawn. The map renderer decides
  * what goes in each cell and where; the theme draws it. `AsciiTheme` draws colored monospace
  * characters from a glyph atlas. A tileset later is a second theme.

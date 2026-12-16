@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { MONSTERS } from '../../src/content';
 import { Grid } from '../../src/core';
-import { applyStatus, chooseRule, createRun, distance, ensureFloor, getEntity, getFloor, getMemory, spawnMonster, step, Terrain, waitDecide } from '../../src/sim';
+import { applyStatus, chooseRule, createRun, distance, ensureFloor, getEntity, getFloor, getMemory, runOver, spawnMonster, step, Terrain, waitDecide } from '../../src/sim';
 import type { ActorEntity, AiActor, EntityId, RunState, SimEventBody } from '../../src/sim';
 import { withoutClassAbilities } from '../setup/noClassAbilities';
 
@@ -25,7 +25,7 @@ const noop = (): void => undefined;
 const has = (e: ActorEntity, status: string): boolean => e.stats?.statuses.some((s) => s.status === status) === true;
 
 describe('Drowning dread on an adventurer (the adventurer fear rule)', () => {
-  it('makes the adventurer run from the singer, then fight again once it ends, and never retreats the run', () => {
+  it('makes a cornered adventurer cower under the fear rule, then Resolved lifts it and blocks a second fear', () => {
     const { state, hero } = setup();
     const psalmist = spawnMonster(state, 'monster.dread_psalmist', 'd1', { x: 4, y: 1 }) as AiActor;
     const events: SimEventBody[] = [];
@@ -51,7 +51,7 @@ describe('Drowning dread on an adventurer (the adventurer fear rule)', () => {
     expect(chooseRule({ state, actor: hero })?.rule.set).not.toBe('status');
   });
 
-  it('runs away from a singer across open floor', () => {
+  it('picks a flee step away from the singer on open floor', () => {
     const { state, hero } = setup(['################', '#..............#', '#......@.......#', '#..............#', '################'], 5);
     const psalmist = spawnMonster(state, 'monster.dread_psalmist', 'd1', { x: 5, y: 2 }) as AiActor;
     applyStatus(state, hero, 'status.feared', 3, noop, 1, false, psalmist);
@@ -61,6 +61,61 @@ describe('Drowning dread on an adventurer (the adventurer fear rule)', () => {
       const next = { x: hero.pos.x + c.request.dir.x, y: hero.pos.y + c.request.dir.y };
       expect(distance(next, psalmist.pos)).toBeGreaterThan(distance(hero.pos, psalmist.pos));
     }
+  });
+});
+
+describe('Drowning dread, both sides AI-driven', () => {
+  it('sends the hero away while afraid, never ends the run, and the hero fights again with no second cast while Resolved', () => {
+    const { state, hero } = setup(['########################################', '#......................................#', '#...@..................................#', '#......................................#', '########################################'], 7);
+    const psalmist = spawnMonster(state, 'monster.dread_psalmist', 'd1', { x: 9, y: 2 }) as ActorEntity;
+    psalmist.monster = { ...(psalmist.monster as NonNullable<ActorEntity['monster']>), sighted: true };
+    const mp = (): number => psalmist.actor?.mp as number;
+    expect(mp()).toBe(6);
+
+    let fearedAt = -1;
+    let endedAt = -1;
+    let startDist = 0;
+    let maxDist = 0;
+    let casts = 0;
+    let castsWhileResolved = 0;
+    let fightsAfter = 0;
+    let lastMp = mp();
+    for (let i = 0; i < 80 && psalmist.actor !== undefined && psalmist.actor.hp > 0; i++) {
+      const events = step(state, []);
+      const feared = has(hero, 'status.feared');
+      const resolved = has(hero, 'status.resolved');
+      if (feared && fearedAt < 0) {
+        fearedAt = i;
+        startDist = distance(hero.pos, psalmist.pos);
+      }
+      if (feared) maxDist = Math.max(maxDist, distance(hero.pos, psalmist.pos));
+      if (!feared && fearedAt >= 0 && endedAt < 0) endedAt = i;
+      if (mp() < lastMp) {
+        casts++;
+        if (resolved) castsWhileResolved++;
+      }
+      lastMp = mp();
+      if (endedAt >= 0) fightsAfter += events.filter((e) => e.type === 'ruleFired' && e.actor === hero.id && /attack|rush|approach|cast/.test(e.action)).length;
+      expect(runOver(state)).toBe(false);
+    }
+    expect(fearedAt, 'the psalmist cast Drowning dread').toBeGreaterThanOrEqual(0);
+    expect(maxDist, 'the hero moved away while afraid').toBeGreaterThan(startDist);
+    expect(endedAt, 'the fear ended').toBeGreaterThan(fearedAt);
+    expect(fightsAfter, 'the hero acted against it again').toBeGreaterThan(0);
+    expect(casts).toBeGreaterThanOrEqual(1);
+    expect(castsWhileResolved).toBe(0);
+  });
+
+  it('does not waste a cast on a Resolved hero: no cast, MP unchanged', () => {
+    const { state, hero } = setup(['###############', '#@..........###', '###############'], 3);
+    delete (hero as { ai?: unknown }).ai;
+    const mob = spawnMonster(state, 'monster.dread_psalmist', 'd1', { x: 4, y: 1 }) as ActorEntity;
+    mob.monster = { ...(mob.monster as NonNullable<ActorEntity['monster']>), sighted: true };
+    applyStatus(state, hero, 'status.resolved', 30, noop, 1, false, mob);
+    for (let i = 0; i < 15; i++) step(state, []);
+    expect(has(hero, 'status.resolved')).toBe(true);
+    expect(has(hero, 'status.feared')).toBe(false);
+    expect(mob.actor?.mp).toBe(6);
   });
 });
 

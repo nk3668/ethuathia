@@ -16,6 +16,7 @@ export const ABILITY_M_DROWNING_DREAD = hexAbility({
   mp: 2,
   cooldown: 6,
   tags: ['control', 'ranged'],
+  skipBlocked: true,
   hint: 'A low chant from under the water, and the cold certainty of going under.',
 });
 
@@ -50,6 +51,7 @@ export const MONSTER_NEEDLEFIN_SCHOOL = defineMonster({
   glyph: { ch: 'ι', color: '#cfe3ee' },
   stats: { hp: 22, damage: 5, accuracy: 2, evasion: 3, armor: 0, speed: 120 },
   role: 'swarm',
+  sharesTile: true,
   bundle: { triggers: [{ on: 'trigger.hit', effects: [{ kind: 'applyStatus', status: 'status.bleeding', turns: 3, to: 'other' }] }] },
   danger: { min: 16, peak: 18, max: 24 },
   weight: 4,

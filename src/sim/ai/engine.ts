@@ -27,7 +27,7 @@ import { cycleHopeless } from '../combat/recover';
 import { FLEE_CYCLE_LIMIT, FLEE_HOPELESS_RECOVER_PERCENT, FLEE_RELEASE_PERCENT, FLEE_REST_TURNS } from '../combat/fleeConfig';
 import { isBoxedIn } from '../combat/escape';
 import { hpPercent } from '../combat/rules';
-import { MONSTER_STATUS_RULES } from '../combat/statusAi';
+import { FEARED_STATUS_RULE, MONSTER_STATUS_RULES } from '../combat/statusAi';
 import { isWounded, updateThreatMemory } from '../combat/threat';
 import { fightAhead, nameOf } from './navigate';
 import { explored } from '../perception';
@@ -299,7 +299,7 @@ function* rulesOf(actor: AiActor): Generator<[Rule, RuleRef]> {
     for (const [index, rule] of MONSTER_STATUS_RULES.entries()) yield [rule, { set: 'status', index }];
   } else {
     // Feared adventurers run from the inflicter until the status ends (ETH-252); Taunted ones are not handled yet.
-    yield [MONSTER_STATUS_RULES[0] as Rule, { set: 'status', index: 0 }];
+    yield [FEARED_STATUS_RULE, { set: 'status', index: MONSTER_STATUS_RULES.indexOf(FEARED_STATUS_RULE) }];
   }
   for (const [index, rule] of actor.ai.rules.entries()) {
     yield [rule, rule.option === undefined ? { set: 'own', index } : { set: 'own', index, option: rule.option }];
