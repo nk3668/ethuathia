@@ -2,11 +2,11 @@
 id: ETH-253
 title: "Stratum 7: The Hollow Court (vast fortress, Danger 19 to 25, the relic floor)"
 type: content
-status: in-progress
+status: done
 priority: P2
 milestone: M5.5
 epic: dungeon-gen
-size: L
+size: M
 depends_on: [ETH-230, ETH-250, ETH-252, ETH-254]
 created: 2026-12-10
 updated: 2026-12-16
@@ -156,3 +156,4 @@ It meets the High list on three counts: (1) a new monster AI rule action and abi
 - 2026-12-16: Nate answered Q1 A, Q2 B (1-turn stun on hit, Steadied window), Q3 A, Q4 A; phase 2 build started (local commits only).
 - 2026-12-16: Built (9e45110). npm run check green (headless.test.ts timed out under load, passes alone). T0 on the Old Delve vs m55-wave-6 (20 seeds): all hashes identical, no spawn change. Underfold smoke (20 seeds) vs merge-base 1722412: victories 14 -> 14, wipes 5 -> 5, turn caps 1 -> 1 (seed 8, known), stuck events 493 -> 498 (+1.0%), no new death causes; new spawns: dusk_stalker 340, oathshield 339, vow_keeper 314, oathblade 269, unsworn_castellan 14 (one per run that reached the bottom). The relic and the Castellan with all 5 guards were placed on the last floor on 40 seeds (test/sim/hollowCourt.test.ts), so miniBoss.ts is unchanged. No STATE_VERSION bump.
 - 2026-12-16: Review minors fixed: the Rite's status list now holds every harmful status (weakened, exposed, silenced, salted, frail, shaken added; a content test fails on any harmful status left out), isCleanseAbility requires which harmful, stalker and stun tests tightened, Rite tests for the lower-HP clean ally, notSelf and the recovering trace line. npm run check green (3586 tests); T0 vs m55-wave-6 (20 seeds): all hashes identical.
+- 2026-12-16: Done, pending merge. Verified at 0f13fb8 (merged with m55-wave-6 aad7a74 and 86a642d): npm run check green (3586 tests; headless and soak pass alone after load timeouts in the orchestrator's run); T0 on the Old Delve vs m55-wave-6, 20 seeds: all hashes identical, no spawn change (builder and orchestrator); Underfold smoke 20 seeds vs merge-base: victories 14 -> 14, wipes 5 -> 5, turn caps 1 -> 1, stuck events +1.0%. Fresh review: no important findings, 5 minors fixed in 0f13fb8. PR into m55-wave-6; peer-review High, awaiting Nate.

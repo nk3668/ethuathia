@@ -52,7 +52,7 @@ Varied, always-connected floors built from reusable generation steps, linked int
 - [ ] [ETH-250 Fortress and wide halls floor types](ETH-250-fortress-and-wide-halls-floor-types.md)
 - [ ] [ETH-251 Stratum 5: The Petrified Grove (vast caves, Danger 13 to 17)](ETH-251-stratum-petrified-grove.md)
 - [ ] [ETH-252 Stratum 6: The Black Fathoms (vast flooded halls, Danger 16 to 21)](ETH-252-stratum-black-fathoms.md)
-- [ ] [ETH-253 Stratum 7: The Hollow Court (vast fortress, Danger 19 to 25, the relic floor)](ETH-253-stratum-hollow-court.md)
+- [x] [ETH-253 Stratum 7: The Hollow Court (vast fortress, Danger 19 to 25, the relic floor)](ETH-253-stratum-hollow-court.md)
 - [ ] [ETH-255 More dungeon layout families - mines, crypts, great halls, towns](ETH-255-more-layout-families.md)
 - [ ] [ETH-293 Design bonus sections that expand dungeon floors and open through Cartographer charts](ETH-293-cartographer-bonus-sections.md)
 - [ ] [ETH-307 Add the Collapsed Survey, a bonus section that reveals the next floor](ETH-307-collapsed-survey.md)
