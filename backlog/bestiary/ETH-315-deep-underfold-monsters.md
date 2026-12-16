@@ -2,7 +2,7 @@
 id: ETH-315
 title: Monsters for the deep Underfold (Danger 15 to 25)
 type: content
-status: in-progress
+status: pending-review
 priority: P2
 milestone: M5.5
 epic: bestiary
@@ -19,9 +19,9 @@ The bestiary thins out above Danger 16 and has only one monster (`cavern_brute`,
 Found while specifying ETH-230: deep placeholder floors would draw from a pool of one or two monsters (corrected on 2026-12-14: the first spec note said "nothing above Danger 14"). ETH-230 caps the Danger monsters are drawn at (`StratumDef.dangerCap`) as a stopgap. Design: `docs/design/m55-deep.html`.
 
 ## Acceptance criteria
-- [ ] Regular monsters cover every Danger from 15 to 25, so no floor has an empty pool.
-- [ ] The `dangerCap` stopgap (strata 5 to 7) is removed by this item or by the strata items (ETH-251, ETH-252, ETH-253).
-- [ ] T0: the Old Delve is unchanged.
+- [x] Regular monsters cover every Danger from 15 to 25, so no floor has an empty pool.
+- [x] The `dangerCap` stopgap (strata 5 to 7) is removed by this item or by the strata items (ETH-251, ETH-252, ETH-253).
+- [x] T0: the Old Delve is unchanged.
 
 ## Notes
 - The scope is open and gets decided at spec time: either pull the deep strata's regular monsters (ETH-140, ETH-251, ETH-252, ETH-253) forward so they are built early, or add shared deep "wanderer" monsters that edge-spawn across strata 5 to 7.
@@ -97,3 +97,4 @@ All four recommendations approved: (1) shared Deepkin wanderers; (2) Deepkin at 
 - 2026-12-15: Replanned to M5.5 Wave 4 (waves now hold two items that build in parallel; Nate).
 - 2026-12-15: Spec and questions written (Phase 1, Claude Opus; no code yet). Status in-progress.
 - 2026-12-15: Nate approved all four spec recommendations; building (Phase 2). Handoff for the second to merge: ETH-251 removes the Grove's dangerCap and PLACEHOLDER_DANGER_CAP; bestiary bound is 46 here (ETH-251: 44), so 50 combined; buriedVigil.test.ts excludes family.deepkin and ETH-251 must add its own families; the Grove may add deepkin at 0.3.
+- 2026-12-15: Built (Phase 2, commit de7bd19). Six Deepkin (rust_tusk, vault_shell, cinder_gnats, lamp_eater, unraveller, plinth_colossus) in strata 6 and 7; dangerCap off both; Greek letters chi beta kappa omega Xi sigma added to GREEK_PROBE and checked against both bundled font weights; bestiary bound 46; corpse list updated; ETH-166 Deepmaw-share criterion and ETH-252/253 Notes added. npm run check: typecheck and lint clean, all tests pass (soak, headless, runSummary, workerHost pass alone; they time out under load). T0 on the Old Delve, 20 seeds vs a0fc593: all 20 state hashes identical. Underfold smoke, 20 seeds vs a0fc593: 16 victories, 3 wipes (baseline 17 and 2; deaths: grave_sexton 2, deepmaw 1, none by a Deepkin), 1 turn-cap run (baseline also 1, seed 6), stuck events 372 -> 257, depth mean 21.25 vs 21.30; all six Deepkin spawn (spawn report) and only in black_fathoms and hollow_court. Status pending-review. Peer-review priority Medium.
