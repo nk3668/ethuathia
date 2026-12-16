@@ -37,10 +37,18 @@ export const STRATUM_DROWNED_CISTERNS = defineStratum({
   ecology: {
     // The two shallow Floodborn by monster key, not the family: the Deepmaw (to Danger 21) would match the
     // return surge's deep Danger window here (ETH-314 review).
-    allowTags: ['bogkin', 'vermin', 'tunnel_beasts', 'silt_lamprey', 'reedwhip'],
-    tagWeights: { bogkin: 1.5, vermin: 1.5, tunnel_beasts: 1.5, silt_lamprey: 1.5, reedwhip: 1.5 },
+    // moss_tender is the page's edge spawn from above; the Sluice-eel and Basin snapper join through bogkin (ETH-137).
+    allowTags: ['bogkin', 'vermin', 'tunnel_beasts', 'silt_lamprey', 'reedwhip', 'moss_tender'],
+    tagWeights: { bogkin: 1.5, vermin: 1.5, tunnel_beasts: 1.5, silt_lamprey: 1.5, reedwhip: 1.5, moss_tender: 0.3 },
   },
   floorType: FLOOR_FLOODED.id,
+  miniBoss: {
+    monster: 'monster.sump_matron',
+    guards: [
+      { monster: 'monster.mire_toad', count: { min: 3, max: 4 } },
+      { monster: 'monster.tarn_spitter', count: { min: 1, max: 2 } },
+    ],
+  },
 });
 
 export const STRATUM_ASH_KILNS = defineStratum({

@@ -44,3 +44,4 @@ Probe on the seed 8 state: real mail `wantsItem` false and `upgradeSlot` null; r
 ## Log
 - 2026-12-15: Created from the ETH-313 review (root cause by the ETH-313 implementer). Left out of ETH-313 on purpose.
 - 2026-12-15: Replanned to M5.5 Wave 9 (waves now hold two items that build in parallel; Nate).
+- 2026-12-16: Seen again in the ETH-137 Underfold smoke (Wave 5): seed 8 on that branch, Ash Kilns floor 11, 392 stuck events. The party keeps stepping onto a Riveted mail with enchant.thorned. act.pick_up declines the real item, act.explore steps off, then pick_up targets the remembered tile again. In the last 1500 steps: back_off 600, explore 521, pick_up 379, 0 kills. The likely cause is the knownList gap in src/sim/items/inventory.ts. A suggested extra guard: mark a remembered entry as declined once the real item underfoot is unwanted.
