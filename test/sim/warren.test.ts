@@ -165,12 +165,28 @@ describe('the Elder Brightcap cloud', () => {
   const drowsy = (e: ActorEntity) => e.stats?.statuses.some((s) => s.status === 'status.drowsy') === true;
   const strike = (state: RunState, boss: ActorEntity, by: ActorEntity) => fireTrigger(state, boss, 'trigger.struck', () => undefined, by.id);
 
-  it('drowses a hero who strikes it in melee, and not one who strikes from range', () => {
+  it('drowses a hero who strikes it from an adjacent tile, and not one farther away', () => {
     const { state, boss, near, far } = setup();
+    // The far case pins the `adjacentOnly` gate (distance from the boss), not a real ranged attack.
     expect(strike(state, boss, far)).toBe(0);
     expect(drowsy(far)).toBe(false);
     expect(strike(state, boss, near)).toBe(1);
     expect(drowsy(near)).toBe(true);
+  });
+
+  it('drowses a point-blank shooter too: the gate is adjacency, not the weapon (the text says "from an adjacent tile")', () => {
+    const { state, boss, near } = setup();
+    expect(strike(state, boss, near)).toBe(1);
+    expect(drowsy(near)).toBe(true);
+  });
+
+  it('refreshes on a second strike instead of stacking: at most 3 turns left', () => {
+    const { state, boss, near } = setup();
+    strike(state, boss, near);
+    strike(state, boss, near);
+    const held = (near.stats?.statuses ?? []).filter((s) => s.status === 'status.drowsy');
+    expect(held).toHaveLength(1);
+    expect(held[0]?.remaining).toBeLessThanOrEqual(3);
   });
 
   it('does not drowse a hero it merely hits', () => {

@@ -16,7 +16,7 @@ export const ABILITY_M_BINDING_THREAD = hexAbility({
   mp: 2,
   cooldown: 6,
   tags: ['debuff', 'ranged'],
-  hint: 'Pale threads across the passage, and the sense of a foot already caught.',
+  hint: 'A pale thread snaps taut around the ankle, and every step after drags.',
 });
 
 export const MONSTER_MULCH_WALLOW = defineMonster({

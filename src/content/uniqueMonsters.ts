@@ -186,7 +186,7 @@ export const MONSTER_ELDER_BRIGHTCAP = defineMonster({
   name: 'The Elder Brightcap',
   description:
     'The warren’s oldest fruiting body, vast and slow, wreathed in a cloud of drowsing spores that settles on anyone who ' +
-    'strikes it in melee. It has no spell, only weight and a thick hide, and a crowd of puffs and dustcaps keeps its ' +
+    'strikes it from an adjacent tile. It has no spell, only weight and a thick hide, and a crowd of puffs and dustcaps keeps its ' +
     'cloud thick. Do not trade blows in the cloud: burn down the puffs, and use ranged damage on the cap.',
   hint: 'A warm yellow glow at the end of the warren, and a drowsy haze that gets heavier the closer you stand.',
   tags: ['fungus'],
