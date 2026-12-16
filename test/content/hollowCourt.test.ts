@@ -109,3 +109,15 @@ describe('The Unsworn Castellan', () => {
     expect(c.stats.hp).toBeGreaterThan(get('monster.oathshield').stats.hp * 2);
   });
 });
+
+describe('Rite of absolution coverage', () => {
+  it('is used on an ally with any harmful status, so its list holds every harmful status in content', () => {
+    const rite = ABILITIES.get('ability.m_rite_of_absolution');
+    const clause = rite.useWhen?.[0]?.find((c) => c.kind === 'hasStatus');
+    const listed = clause?.kind === 'hasStatus' ? clause.statuses : [];
+    const harmful = STATUSES.all().filter((s) => s.harmful).map((s) => s.id);
+    expect(harmful.length).toBeGreaterThan(10);
+    expect(harmful.filter((id) => !listed.includes(id)), 'harmful statuses the Rite would never cleanse').toEqual([]);
+    for (const id of listed) expect(STATUSES.get(id).harmful, id).toBe(true);
+  });
+});

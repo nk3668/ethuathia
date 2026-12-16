@@ -36,7 +36,7 @@ export const isHexAbility = (a: AbilityDef): boolean =>
   a.effects.some((e) => e.effect.kind === 'applyStatus');
 
 /** True when the ability strips harmful statuses from an ally (a cleanse, ETH-253). */
-export const isCleanseAbility = (a: AbilityDef): boolean => a.target === 'ally' && a.effects.some((e) => e.effect.kind === 'removeStatus');
+export const isCleanseAbility = (a: AbilityDef): boolean => a.target === 'ally' && a.effects.some((e) => e.effect.kind === 'removeStatus' && e.effect.which === 'harmful');
 
 /** A status on an ally (not a ward or a cleanse). */
 export const isSpurAbility = (a: AbilityDef): boolean => hasTag(a, 'buff') && !isWardAbility(a) && !isCleanseAbility(a);

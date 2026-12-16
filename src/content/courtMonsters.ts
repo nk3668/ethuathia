@@ -7,7 +7,10 @@
 import { cleanseAbility } from './monsterAbilities';
 import { defineMonster } from './monsters';
 
-/** The harmful statuses the party can put on a monster, so the Rite is used only on an afflicted ally. */
+/**
+ * Every harmful status in content, so the Rite is used only on an afflicted ally and on any of them. It is a static list
+ * (the statuses load after this file); test/content/hollowCourt.test.ts fails when a new harmful status is left out.
+ */
 const PARTY_AFFLICTIONS: readonly string[] = [
   'status.stunned',
   'status.hobbled',
@@ -23,6 +26,12 @@ const PARTY_AFFLICTIONS: readonly string[] = [
   'status.poisoned',
   'status.burning',
   'status.bleeding',
+  'status.weakened',
+  'status.exposed',
+  'status.silenced',
+  'status.salted',
+  'status.frail',
+  'status.shaken',
 ];
 
 export const ABILITY_M_RITE_OF_ABSOLUTION = cleanseAbility({

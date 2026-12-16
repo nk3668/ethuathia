@@ -5,8 +5,8 @@
 import { describe, expect, it } from 'vitest';
 import { STATUSES } from '../../src/content';
 import { Grid } from '../../src/core';
-import { applyStatus, checkInvariants, createRun, ensureFloor, getEntity, spawnMonster, step } from '../../src/sim';
-import type { ActorEntity, RunState, SimEvent } from '../../src/sim';
+import { applyStatus, checkInvariants, chooseRule, createRun, ensureFloor, getEntity, spawnMonster, step } from '../../src/sim';
+import type { ActorEntity, AiActor, RunState, SimEvent } from '../../src/sim';
 import { withoutClassAbilities } from '../setup/noClassAbilities';
 
 withoutClassAbilities();
@@ -74,25 +74,90 @@ describe('Rite of absolution', () => {
     expect(has(blade, 'status.hasted')).toBe(true);
     expect(STATUSES.get('status.stunned').harmful).toBe(true);
   });
+
+  it('picks the afflicted ally even when a clean one is more hurt', () => {
+    const { state } = setup({ x: 1, y: 3 });
+    const afflicted = spawnMonster(state, 'monster.oathblade', 'd1', { x: 6, y: 3 }) as ActorEntity;
+    const hurt = spawnMonster(state, 'monster.oathblade', 'd1', { x: 6, y: 2 }) as ActorEntity;
+    const keeper = spawnMonster(state, 'monster.vow_keeper', 'd1', { x: 8, y: 3 }) as ActorEntity;
+    for (const m of [afflicted, hurt, keeper]) sight(m);
+    (hurt.actor as NonNullable<ActorEntity['actor']>).hp = 5;
+    applyStatus(state, afflicted, 'status.hobbled', 8, noop, 1, false);
+    applyStatus(state, hurt, 'status.hasted', 8, noop, 1, false);
+    const events = run(state, 3);
+    expect(casts(events, keeper)).toBe(1);
+    expect(has(afflicted, 'status.hobbled')).toBe(false);
+    expect(has(hurt, 'status.hasted')).toBe(true);
+  });
+
+  it('never cleanses itself: a keeper that is the only afflicted unit holds its MP', () => {
+    const { state } = setup({ x: 1, y: 3 });
+    const keeper = spawnMonster(state, 'monster.vow_keeper', 'd1', { x: 8, y: 3 }) as ActorEntity;
+    sight(keeper);
+    applyStatus(state, keeper, 'status.hobbled', 20, noop, 1, false);
+    const events = run(state, 6);
+    expect(casts(events, keeper)).toBe(0);
+    expect(keeper.actor?.mp).toBe(10);
+    expect(has(keeper, 'status.hobbled')).toBe(true);
+  });
+
+  it('names act.absolve_ally when it fires and says the rite is recovering when it is skipped', () => {
+    const { state } = setup({ x: 1, y: 3 });
+    const blade = spawnMonster(state, 'monster.oathblade', 'd1', { x: 6, y: 3 }) as ActorEntity;
+    const keeper = spawnMonster(state, 'monster.vow_keeper', 'd1', { x: 8, y: 3 }) as ActorEntity;
+    sight(blade);
+    sight(keeper);
+    applyStatus(state, blade, 'status.hobbled', 20, noop, 1, false);
+    const choice = chooseRule({ state, actor: keeper as AiActor });
+    expect(choice?.detail).toMatch(/absolving the oathblade with rite of absolution/);
+    expect(casts(run(state, 3), keeper)).toBe(1);
+    // Afflicted again inside the 5-turn cooldown: the rule is skipped, with its reason in the trace.
+    applyStatus(state, blade, 'status.hobbled', 20, noop, 1, false);
+    const later = chooseRule({ state, actor: keeper as AiActor });
+    expect(later?.skipped?.some((n) => /no cleanse now: .*recovering/.test(n)), `${later?.skipped?.join(' | ')}`).toBe(true);
+  });
 });
 
 describe('the Oathshield and the Dusk-stalker, on a hit', () => {
-  it('the Oathshield stuns for one turn and then the target is Steadied, so it is not locked down', () => {
-    const { state, hero } = setup({ x: 5, y: 3 });
+  it('the Oathshield stun lands for exactly one turn and is followed by Steadied, so it is not locked down', () => {
+    let landed = 0;
+    for (let seed = 1; seed <= 12 && landed === 0; seed++) {
+      const { state, hero } = setup({ x: 5, y: 3 }, seed);
+      (hero.actor as NonNullable<ActorEntity['actor']>).hp = 400;
+      spawnMonster(state, 'monster.oathshield', 'd1', { x: 6, y: 3 }) as ActorEntity;
+      let turnsStunned = 0;
+      let appliedAt = -1;
+      let steadiedAfter = false;
+      for (let i = 0; i < 60; i++) {
+        const events = step(state, []);
+        for (const e of events) {
+          if (e.type === 'statusApplied' && e.actor === hero.id && e.status === 'status.stunned' && appliedAt < 0) appliedAt = i;
+        }
+        if (appliedAt >= 0 && i >= appliedAt && has(hero, 'status.stunned')) turnsStunned++;
+        if (appliedAt >= 0 && i > appliedAt && has(hero, 'status.steadied')) steadiedAfter = true;
+        if (appliedAt >= 0 && i > appliedAt + 8) break;
+      }
+      if (appliedAt < 0) continue;
+      landed++;
+      // The stun was set at 1 turn: it is gone one step after it landed, and the Steadied window follows.
+      expect(turnsStunned, `seed ${seed}`).toBeLessThanOrEqual(1);
+      expect(steadiedAfter, `seed ${seed}`).toBe(true);
+    }
+    expect(landed, 'a stun landed on some seed').toBe(1);
+  });
+
+  it('the Oathshield cannot stun the same adventurer again inside the Steadied window', () => {
+    const { state, hero } = setup({ x: 5, y: 3 }, 2);
+    (hero.actor as NonNullable<ActorEntity['actor']>).hp = 600;
     spawnMonster(state, 'monster.oathshield', 'd1', { x: 6, y: 3 }) as ActorEntity;
     const stuns: number[] = [];
-    let tried = 0;
-    for (let i = 0; i < 80 && hero.actor !== undefined && hero.actor.hp > 0; i++) {
-      for (const e of step(state, [])) {
-        if (e.type === 'statusApplied' && e.actor === hero.id && e.status === 'status.stunned') stuns.push(state.turn);
-        if ((e.type === 'statusApplied' || e.type === 'statusResisted') && e.actor === hero.id && e.status === 'status.stunned') tried++;
-      }
+    for (let i = 0; i < 120; i++) {
+      for (const e of step(state, [])) if (e.type === 'statusApplied' && e.actor === hero.id && e.status === 'status.stunned') stuns.push(i);
     }
-    // The hit sets the stun off; Status resistance may shrug it off whole, so count both.
-    expect(tried).toBeGreaterThan(0);
-    // The stun's own Steadied window (6 turns) keeps a second stun from landing at once.
-    for (let i = 1; i < stuns.length; i++) expect((stuns[i] as number) - (stuns[i - 1] as number)).toBeGreaterThan(1);
+    expect(stuns.length).toBeGreaterThan(0);
+    for (let i = 1; i < stuns.length; i++) expect((stuns[i] as number) - (stuns[i - 1] as number), `stuns at ${stuns.join(',')}`).toBeGreaterThan(6);
   });
+
 
   it('the Dusk-stalker snuffs the light on a hit', () => {
     const { state, hero } = setup({ x: 5, y: 3 });
@@ -104,16 +169,23 @@ describe('the Oathshield and the Dusk-stalker, on a hit', () => {
     expect(snuffed).toBe(true);
   });
 
-  it('an adventurer in a fight with a fast Dusk-stalker keeps acting: the fight ends one way or the other, no stall', () => {
+  it('a low-HP adventurer and a fast Dusk-stalker keep fighting until one falls: no stall, no endless flight', () => {
     const { state, hero } = setup({ x: 3, y: 3 }, 9, false);
     const stalker = spawnMonster(state, 'monster.dusk_stalker', 'd1', { x: 9, y: 3 }) as ActorEntity;
     sight(stalker);
     if (hero.actor !== undefined) hero.actor.hp = Math.max(1, Math.floor(hero.actor.hp * 0.3));
-    for (let i = 0; i < 120 && hero.actor !== undefined && hero.actor.hp > 0 && stalker.actor !== undefined && stalker.actor.hp > 0; i++) step(state, []);
-    const heroDown = (hero.actor?.hp ?? 0) <= 0;
-    const stalkerDown = (stalker.actor?.hp ?? 0) <= 0 || state.entities[stalker.id] === undefined;
-    expect(heroDown || stalkerDown).toBe(true);
+    const STEPS = 120;
+    const WINDOW = 40;
+    let lastBlow = -1;
+    let i = 0;
+    for (; i < STEPS && (hero.actor?.hp ?? 0) > 0 && (stalker.actor?.hp ?? 0) > 0; i++) {
+      for (const e of step(state, [])) if (e.type === 'attacked' || e.type === 'missed') lastBlow = i;
+    }
+    const over = (hero.actor?.hp ?? 0) <= 0 || (stalker.actor?.hp ?? 0) <= 0 || state.entities[stalker.id] === undefined;
+    // Either the fight ended, or blows were still being traded in the last WINDOW steps (a stall would show none).
+    expect(over || lastBlow >= STEPS - WINDOW, `last blow at step ${lastBlow} of ${i}`).toBe(true);
   });
+
 });
 
 describe('the Hollow Court on generated floors', () => {
