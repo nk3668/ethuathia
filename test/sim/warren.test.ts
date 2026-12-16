@@ -33,7 +33,7 @@ const THREAD = 'ability.m_binding_thread';
 const WARREN = STRATA.get('stratum.mycelial_warren');
 
 describe('the new defs', () => {
-  it('make the Mulch-wallow a slow armored heap and the Threadlurker a caster with one ability', () => {
+  it('make the Mulch-wallow a slow armored heap and the Threadlurker a skirmisher with one ability', () => {
     const wallow = MONSTERS.get('monster.mulch_wallow');
     expect(wallow.family).toBe('family.fungi');
     expect(wallow.role).toBe('brute');
@@ -45,7 +45,8 @@ describe('the new defs', () => {
 
     const lurker = MONSTERS.get('monster.threadlurker');
     expect(lurker.family).toBe('family.fungi');
-    expect(lurker.role).toBe('caster');
+    expect(lurker.role).toBe('skirmisher');
+    expect(lurker.rules?.some((r) => r.action.id === 'act.hex_foe')).toBe(true);
     expect(lurker.abilities).toEqual([THREAD]);
     expect(lurker.stats.mp).toBe(4);
     expect(lurker.danger).toEqual({ min: 2, peak: 3, max: 7 });
@@ -137,6 +138,17 @@ describe('Binding thread', () => {
     expect(hobbled).toBe(true);
     expect(lurker.actor.mp).toBe(4 - 2 * turns.length);
     if (turns.length === 2) expect((turns[1] as number) - (turns[0] as number)).toBeGreaterThanOrEqual(5);
+  });
+
+  it('fights with its own blows when the thread is spent, and does not cast', () => {
+    const { state, hero } = setup();
+    const lurker = spawnMonster(state, 'monster.threadlurker', 'd1', { x: 2, y: 1 }) as ActorEntity;
+    lurker.actor.mp = 0;
+    const start = hero.actor.hp;
+    let casts = 0;
+    for (let i = 0; i < 12; i++) casts += threads(step(state, []), lurker).length;
+    expect(casts).toBe(0);
+    expect(hero.actor.hp).toBeLessThan(start);
   });
 
   it('is never cast with the pool empty', () => {

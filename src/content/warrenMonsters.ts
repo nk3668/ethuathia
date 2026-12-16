@@ -41,13 +41,21 @@ export const MONSTER_THREADLURKER = defineMonster({
   family: 'family.fungi',
   name: 'Threadlurker',
   description:
-    'A pale, many-stalked fungus that spins fine threads across the passage. It keeps its distance and casts one at an ' +
-    'adventurer, so the foot is caught and every step drags. It does no harm beyond that, and cornered it can only flail.',
+    'A pale, many-stalked fungus that spins fine threads across the passage. It lurks at the edge of the light and casts one at an ' +
+    'adventurer, so the foot is caught and every step drags. It does no harm beyond that, and with no thread left it only flails.',
   hint: 'Pale threads across the passage, and the sense of a foot already caught.',
   tags: ['fungus'],
   glyph: { ch: 'y', color: '#c4cfd9' },
   stats: { hp: 8, damage: 1, accuracy: 1, evasion: 0, armor: 0, speed: 90, mp: 4 },
-  role: 'caster',
+  // A skirmisher, not a caster: no squad with a caster slot is open below Danger 4, and the skirmisher squads spawn from Danger 1
+  // (Nate, 2026-12-16). Its own rules, because the stock skirmisher list never casts: the thread first, then a plain fight.
+  role: 'skirmisher',
+  rules: [
+    { condition: { id: 'cond.enemy_visible' }, action: { id: 'act.hex_foe' } },
+    { condition: { id: 'cond.enemy_adjacent' }, action: { id: 'act.attack_adjacent' } },
+    { condition: { id: 'cond.enemy_visible' }, action: { id: 'act.approach_enemy' } },
+    { condition: { id: 'cond.always' }, action: { id: 'act.wander' } },
+  ],
   abilities: [ABILITY_M_BINDING_THREAD.id],
   danger: { min: 2, peak: 3, max: 7 },
   weight: 4,
