@@ -82,6 +82,7 @@ export const STATS_LOG_TEXT: LogTextRecord<StatsEvent> = {
     category: 'combat',
     text: (e, nameOf) => `${nameOf(e.actor)} is cured of ${nameOfDef(e.status)}${e.source === undefined ? '' : ` (${nameOfDef(e.source)})`}.`,
   },
+  regrowthHeld: { category: 'combat', text: (e, nameOf) => `${nameOf(e.actor)} does not mend: ${nameOfDef(e.status)} stops its regrowth.` },
   healed: { category: 'combat', text: (e, nameOf) => `${nameOf(e.actor)} heals ${e.amount} HP (${nameOfDef(e.source)}).` },
   damaged: { category: 'combat', text: (e, nameOf) => `${nameOf(e.actor)} loses ${e.amount} HP (${nameOfDef(e.source)}).` },
   // Every kill and new floor earns XP: too frequent for the log, so only level-ups show.

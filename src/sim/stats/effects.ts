@@ -147,6 +147,11 @@ export function fireTrigger(state: RunState, entity: Entity, kind: string, emit:
     for (const trigger of bundle.triggers ?? []) {
       if (trigger.on !== kind) continue;
       if (trigger.adjacentOnly === true && !isAdjacent(state, entity, other)) continue;
+      const held = trigger.unlessStatus?.find((id) => (entity.stats?.statuses ?? []).some((s) => s.status === id));
+      if (held !== undefined) {
+        if (trigger.effects.some((e) => e.kind === 'heal')) emit({ type: 'regrowthHeld', actor: entity.id, status: held });
+        continue;
+      }
       const status = activeStatus === undefined ? undefined : {
         id: activeStatus.status,
         ...(activeStatus.by === undefined ? {} : { by: { ...activeStatus.by } }),

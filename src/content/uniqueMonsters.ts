@@ -104,6 +104,30 @@ export const MONSTER_VIGIL_KEEPER = defineMonster({
   codexTiers: UNIQUE_KILL_TIERS,
 });
 
+export const MONSTER_OLD_IRONBOLE = defineMonster({
+  id: 'monster.old_ironbole',
+  family: 'family.rootkin',
+  name: 'Old Ironbole',
+  description:
+    'A huge tree-father of petrified heartwood, who has stood in the Grove since before the stone came. He has no spell. ' +
+    'Sap mends his wounds every turn, 4 HP at a time, until something sets him burning; fire stops the regrowth. Bring fire, ' +
+    'or be outlasted.',
+  hint: 'A groan of old wood, and a faint sweet smell of sap seeping into the cracks.',
+  tags: ['giant'],
+  glyph: { ch: 'Y', color: '#c9b07a' },
+  stats: { hp: 110, damage: 8, accuracy: 3, evasion: 0, armor: 4, speed: 75 },
+  role: 'brute',
+  bundle: { triggers: [{ on: 'trigger.turn_start', unlessStatus: ['status.burning'], effects: [{ kind: 'heal', amount: 4 }] }] },
+  danger: { min: 15, peak: 16, max: 19 },
+  weight: 1,
+  threat: 28,
+  handPlaced: true,
+  unique: true,
+  boss: true,
+  leavesCorpse: false,
+  codexTiers: UNIQUE_KILL_TIERS,
+});
+
 export const MONSTER_RELIQUARIAN = defineMonster({
   id: 'monster.reliquarian',
   family: 'family.sextons',

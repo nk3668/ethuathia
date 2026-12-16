@@ -88,7 +88,7 @@ describe('per-stratum encounters and the Danger cap', () => {
   });
 
   it('caps the Danger monsters are drawn at on the placeholder deep strata only', () => {
-    expect(floorEcology(state, depthOf('stratum.petrified_grove'))?.dangerCap).toBe(12);
+    expect(floorEcology(state, depthOf('stratum.petrified_grove'))?.dangerCap).toBeUndefined();
     expect(floorEcology(state, depthOf('stratum.black_fathoms'))?.dangerCap).toBe(12);
     expect(floorEcology(state, depthOf('stratum.salt_catacombs'))?.dangerCap).toBeUndefined();
     const deep = monstersForDanger(25, floorEcology(state, depthOf('stratum.hollow_court')));
