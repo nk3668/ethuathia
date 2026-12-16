@@ -82,11 +82,11 @@ describe('the pools', () => {
   const fathoms = STRATA.get('stratum.black_fathoms');
   const court = STRATA.get('stratum.hollow_court');
 
-  it('leave the Fathoms and the Court without a Danger cap, with the Deepkin at weight 1 (0.3 in the Fathoms, ETH-252)', () => {
+  it('leave the Fathoms and the Court without a Danger cap, with the Deepkin at weight 0.3 (ETH-252, ETH-253)', () => {
     for (const s of [fathoms, court]) {
       expect(s.dangerCap, s.id).toBeUndefined();
       expect(s.ecology?.allowTags, s.id).toContain('deepkin');
-      expect(s.ecology?.tagWeights?.deepkin, s.id).toBe(s === fathoms ? 0.3 : 1);
+      expect(s.ecology?.tagWeights?.deepkin, s.id).toBe(0.3);
     }
   });
 
