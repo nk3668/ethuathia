@@ -2,7 +2,7 @@
 id: ETH-138
 title: "Stratum 1: The Mycelial Warren (caves, Danger 1 to 3)"
 type: content
-status: in-progress
+status: done
 priority: P2
 milestone: M5.5
 epic: dungeon-gen
@@ -19,11 +19,11 @@ Stratum 1 of The Underfold, **The Mycelial Warren** (caves (`floor.caves`, 72x36
 Part of the second dungeon (ETH-230); the page [`docs/design/m55-deep.html`](../../docs/design/m55-deep.html) (approved 2026-12-10) holds its families, stat sketches, Codex hints and guard. `docs/DIFFICULTY_PHILOSOPHY.md` section 8 sets the stat benchmarks.
 
 ## Acceptance criteria
-- [ ] The stratum def replaces the placeholder in `dungeon.underfold`: floor type caves (`floor.caves`, 72x36), floors 1 to 3, Danger 1 to 3, ecology (family keys in `allowTags`, edge spawns at 0.3) and the lengths on the page.
-- [ ] The new monsters, with hint, description and Codex text, are built on the ability engine where the page gives an ability, and use the glyphs on the page. Names and lore are clean-room.
-- [ ] The mini-boss with its guard and lesson from the page, carrying tier 3 loot, with the boss mark (ETH-254) and a Codex entry.
-- [ ] Content validation passes, every def is reachable (ETH-143) and the section 11.6 guards hold; sim test on a fixed seed with a hand-built map for any new behavior.
-- [ ] The Old Delve is unchanged (T0 identity, 20 seeds, 0 hash diffs); a short smoke run on the Underfold.
+- [x] The stratum def replaces the placeholder in `dungeon.underfold`: floor type caves (`floor.caves`, 72x36), floors 1 to 3, Danger 1 to 3, ecology (family keys in `allowTags`, edge spawns at 0.3) and the lengths on the page.
+- [x] The new monsters, with hint, description and Codex text, are built on the ability engine where the page gives an ability, and use the glyphs on the page. Names and lore are clean-room.
+- [x] The mini-boss with its guard and lesson from the page, carrying tier 3 loot, with the boss mark (ETH-254) and a Codex entry.
+- [x] Content validation passes, every def is reachable (ETH-143) and the section 11.6 guards hold; sim test on a fixed seed with a hand-built map for any new behavior.
+- [x] The Old Delve is unchanged (T0 identity, 20 seeds, 0 hash diffs); a short smoke run on the Underfold.
 
 ## Notes
 - All names, descriptions, and monsters must be 100% original (clean-room, `CLAUDE.md` §9).
@@ -98,6 +98,9 @@ Also from Nate: the spore puffs stay super weak, so **ETH-166: do not buff the s
 
 5. **Threadlurker Danger (Nate, after the Phase 2 smoke showed 0 spawns): B.** Danger 2 / 3 / 7 instead of the page's 3 / 4 / 7, so it appears on floors 2 and 3 like the Mulch-wallow. Def, tests and the page's Danger column updated.
 
+6. **Threadlurker role (Nate, 2026-12-16): A.** A caster could not spawn on a Danger 1 to 3 floor (no squad with a caster slot opens below Danger 4, so even Danger 2/3/7 gave 0 spawns). It is now a `skirmisher` (squad.solo_scout spawns from Danger 1) with its own rules (hex_foe when a foe is visible and the thread is ready, attack adjacent, approach, wander), Danger 2/3/7 kept. The shared rule lists are unchanged. Result: 29 spawns in 20 seeds on floors 2 and 3, and 23 Binding thread casts in a 6000-step run per seed.
+7. **mire_toad edge spawn (Nate): keep as built at 0.3.** Like the Dustcap and Lantern cap, it cannot show up on Warren floors until casters can spawn below Danger 4; note that the toad is a brute and the Danger window is 1 to 5, so it should already appear: the smoke counted 0 on floors 1 to 3 in the initial population (weight 0.3 against about 9 other kinds), so it is rare, not blocked. Casters below Danger 4 are filed as ETH-326.
+
 ### Pitches (optional thematic ideas; not in scope)
 - **Soft footing:** a "spore bed" terrain that slows like shallow water on some cave pockets, giving the Warren a signature beyond its monsters (the page says caves add no terrain on purpose, so this would be its own `idea` item).
 - **Glow-light reach:** fungus-lit pockets give a small extra sight range, a counterpart to the Gloom Omen later (only sensible with M6).
@@ -117,6 +120,8 @@ Also from Nate: the spore puffs stay super weak, so **ETH-166: do not buff the s
 - 2026-12-16: Started in M5.5 Wave 6 with ETH-253 (lane B, branch eth-138-mycelial-warren off m55-wave-6, worktree .claude/worktrees/eth-138).
 - 2026-12-16: Spec written (Phase 1, builder): scope, stats, T0 and smoke plans, 4 open questions for Nate, peer-review priority Medium. Awaiting Nate's answers before building.
 - 2026-12-16: Nate answered the questions (see Answers: Q1 B, Q2 A, Q3 B, Q4 A) and approved the spec; spore puffs stay weak (note for ETH-166); the 72x36 placeholder dropped. Phase 2 started.
-- 2026-12-16: Phase 2 built (410ee57, 190d576): warrenMonsters.ts (Mulch-wallow, Threadlurker, Binding thread), the Elder Brightcap (glyph Omega), the Warren def (floor.caves, guard, mire_toad edge at 0.3), denyTags on the Outworks, bestiary bound 57 to 59, corpse count 40 to 43, boss-list test, test/sim/warren.test.ts. T0 (Old Delve, 20 seeds vs m55-wave-6): 0 hash diffs, no spawn changes. Underfold smoke (20 seeds vs m55-wave-6): victories 14 to 15, wipes 5 to 5, turn-cap runs 1 to 0, runs with stuck 19 to 18, stuck events 493 to 119, mean depth 20.00 to 20.05, floor 3+ reach 100 percent, no run ended above floor 7. Spawns: Brightcap 20 (every seed), Mulch-wallow 38, spore puff 104 to 214 (guards), dustcap 0 to 32 (mostly guards). Threadlurker: 0 spawns in 20 seeds (Danger 3 is the weak edge of its 3/4/7 window and floor 3 is its only Warren floor): open question for Nate.
+- 2026-12-16: Phase 2 built (410ee57, 190d576): warrenMonsters.ts (Mulch-wallow, Threadlurker, Binding thread), the Elder Brightcap (glyph Omega), the Warren def (floor.caves, guard, mire_toad edge at 0.3), denyTags on the Outworks, bestiary bound 57 to 59, corpse count 40 to 43, boss-list test, test/sim/warren.test.ts. T0 (Old Delve, 20 seeds vs m55-wave-6): 0 hash diffs, no spawn changes. Underfold smoke (20 seeds vs m55-wave-6): victories 14 to 15, wipes 5 to 5, turn-cap runs 1 to 0, runs with stuck 19 to 18, stuck events 493 to 119, mean depth 20.00 to 20.05, floor 3+ reach 100 percent, no run ended above floor 7. Spawns: Brightcap 20 (every seed), Mulch-wallow 38, spore puff 104 to 214 (guards), dustcap 0 to 32 (mostly guards). Threadlurker: 0 spawns in 20 seeds (a caster has no squad open below Danger 4): open question for Nate.
 - 2026-12-16: Review follow-ups (fresh-context review, no important findings; the diff has no src/sim change): the Brightcap cloud text now says "from an adjacent tile" (bundleText and the boss description) because the gate is adjacency, not the weapon, with a test pinning a point-blank shooter; a refresh test (two strikes leave one drowsy at 3 turns or less); the Binding thread hint reworded apart from the Threadlurker hint; the far case commented as the adjacency gate; the page lists the mire_toad foreshadow. Threadlurker Danger window held at 3/4/7 pending Nate (A/B/C). npm run check green (290 files), T0 20 seeds 0 hash diffs.
-- 2026-12-16: Nate chose B for the Threadlurker: Danger 2 / 3 / 7 (was 3 / 4 / 7), so it spawns on floors 2 and 3. Def, tests and the page updated; see the Phase 2 smoke numbers in the next line.
+- 2026-12-16: Nate chose B for the Threadlurker: Danger 2 / 3 / 7 (was 3 / 4 / 7), so it spawns on floors 2 and 3. Def, tests and the page updated; the Phase 2 smoke showed 0 Threadlurker spawns (see the next entries).
+- 2026-12-16: Threadlurker made a skirmisher with its own rules (Nate, A); smoke vs m55-wave-6, Underfold 20 seeds: Threadlurker 29 spawns (floor 2: 11, floor 3: 12 in the initial population count, floor 1: 0), victories 14 to 16, wipes 5 to 4, turn-cap runs 1 to 0, stuck events 498 to 125, mean depth 20.00 to 20.85, shallowest run ended on floor 10 so no deaths on floors 1 to 3.
+- 2026-12-16: Merged origin/m55-wave-6 (ETH-253, #276): kept both sides in index.ts, the bestiary bound (63), corpse count (47) and the boss list. Verification on the merged tree: npm run check green (3601 tests), T0 Old Delve 20 seeds vs m55-wave-6: 0 hash diffs, no spawn changes. Fresh review: no important findings, minors fixed in 1a10090. Done: PR into m55-wave-6; peer-review priority Medium; Nate waived the peer review and approved the merge.
