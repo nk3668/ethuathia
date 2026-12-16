@@ -271,8 +271,8 @@ export const STATUS_STEADIED = defineStatus({
 export const STATUS_HOBBLED = defineStatus({
   id: 'status.hobbled',
   name: 'Hobbled',
-  description: 'Feet caught in sticky tar: acts much more slowly (speed ×0.6). Reapplying refreshes the duration.',
-  hint: 'Every step drags against something black and clinging.',
+  description: 'Feet caught fast, in tar, weed or a claw: acts much more slowly (speed ×0.6). Reapplying refreshes the duration.',
+  hint: 'Every step drags against something clinging.',
   tags: ['debuff'],
   bundle: { modifiers: [{ stat: 'speed', op: 'mul', value: 0.6 }] },
   stacking: 'refresh',
@@ -381,7 +381,7 @@ export const STATUS_FEARED = defineStatus({
   id: 'status.feared',
   name: 'Feared',
   description:
-    'Driven by panic: flees from what terrified it and cowers if cornered (creatures only). Status resistance can shrug it off whole. When it wears off the target becomes Resolved for 6 turns and cannot be feared again at once.',
+    'Driven by panic: flees from what terrified it and cowers if cornered (creatures and adventurers; a possessed adventurer keeps your commands). Status resistance can shrug it off whole. When it wears off the target becomes Resolved for 6 turns and cannot be feared again at once.',
   hint: 'Cold terror that scatters discipline.',
   tags: ['debuff'],
   bundle: {},

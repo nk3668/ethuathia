@@ -206,3 +206,25 @@ export const FAMILY_SAPFEEDERS = defineFamily({
   tags: ['family'],
   glyph: { ch: 'μ', color: '#d4c060' },
 });
+
+/** The Black Fathoms' deep-water beasts (ETH-252): all swimmers. */
+export const FAMILY_FATHOMKIN = defineFamily({
+  id: 'family.fathomkin',
+  name: 'Fathomkin',
+  plural: 'Fathomkin',
+  description: 'Beasts of the black water that never saw a shore: armored, quick or all mouth, at home where the party can only wade.',
+  hint: 'A clack of shell and a wake with nothing in front of it.',
+  tags: ['family'],
+  glyph: { ch: 'Q', color: '#8fa3ad' },
+});
+
+/** The Black Fathoms' ritualists (ETH-252): living, amphibious keepers of the lake. All swimmers. */
+export const FAMILY_TIDEWRIGHTS = defineFamily({
+  id: 'family.tidewrights',
+  name: 'Tidewrights',
+  plural: 'Tidewrights',
+  description: 'Living, amphibious keepers of the lake, who fish it with bone-tipped poles and sing it still. They swim as easily as they walk.',
+  hint: 'A low chant that comes from under the water.',
+  tags: ['family'],
+  glyph: { ch: 'Ψ', color: '#c9b27a' },
+});

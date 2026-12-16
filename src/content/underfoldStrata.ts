@@ -90,8 +90,11 @@ export const STRATUM_PETRIFIED_GROVE = defineStratum({
   description: 'A forest turned to stone and still growing, slow wood-folk among the roots and things that drink from them.',
   hint: 'Stone trunks and a roof of roots.',
   tags: ['stratum'],
-  // The page's edge spawn grave_sexton (from above); the anvil crab (below) joins when ETH-252 builds it.
-  ecology: { allowTags: ['rootkin', 'sapfeeders', 'grave_sexton', 'deepkin'], tagWeights: { rootkin: 1.5, sapfeeders: 1.5, grave_sexton: 0.3, deepkin: 0.3 } },
+  // The page's edge spawns: grave_sexton (from above) and anvil_crab (below, ETH-252).
+  ecology: {
+    allowTags: ['rootkin', 'sapfeeders', 'grave_sexton', 'anvil_crab', 'deepkin'],
+    tagWeights: { rootkin: 1.5, sapfeeders: 1.5, grave_sexton: 0.3, anvil_crab: 0.3, deepkin: 0.3 },
+  },
   floorType: 'floor.caves_vast',
   miniBoss: {
     monster: 'monster.old_ironbole',
@@ -109,11 +112,20 @@ export const STRATUM_BLACK_FATHOMS = defineStratum({
   description: 'A whole level under a lake whose surface never lifts. Half the floor is water.',
   hint: 'Drowned halls under a still black lake.',
   tags: ['stratum'],
+  // Edge spawns: thornsower (above) and deepkin; oathshield (below) joins when ETH-253 builds it. The Deepmaw rides in on floodborn.
   ecology: {
-    allowTags: ['bogkin', 'restless_dead', 'tunnel_beasts', 'floodborn', 'deepkin'],
-    tagWeights: { bogkin: 1.5, restless_dead: 1.5, tunnel_beasts: 1.5, floodborn: 1.5, deepkin: 1 },
+    allowTags: ['fathomkin', 'tidewrights', 'floodborn', 'thornsower', 'deepkin'],
+    tagWeights: { fathomkin: 1.5, tidewrights: 1.5, floodborn: 1, thornsower: 0.3, deepkin: 0.3 },
   },
   floorType: FLOOR_FLOODED_VAST.id,
+  miniBoss: {
+    monster: 'monster.tidemarshal',
+    guards: [
+      { monster: 'monster.harpooner', count: { min: 2, max: 2 } },
+      { monster: 'monster.dread_psalmist', count: { min: 2, max: 2 } },
+      { monster: 'monster.anvil_crab', count: { min: 1, max: 1 } },
+    ],
+  },
   encounters: deepEncounters(2.0, 0.55, 0.17, 0.07),
 });
 

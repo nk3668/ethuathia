@@ -104,7 +104,7 @@ function effectSummary(def: StatusDef): string {
   if (def.shield === true) parts.push('Absorbs incoming damage until broken');
   if (def.guards === true) parts.push('Redirects blows to an adjacent guard');
   if (def.behavior === 'taunt') parts.push('Forces focus on the taunter (creatures only)');
-  else if (def.behavior === 'fear') parts.push('Forces fleeing from the source (creatures only)');
+  else if (def.behavior === 'fear') parts.push('Forces fleeing from the source (creatures and adventurers)');
   const blocks = blockedByThis(def);
   if (blocks.length > 0) parts.push(`Blocks ${blocks.map((s) => s.name).join(', ')}`);
   if (def.clearOnFloorChange === true) parts.push('Clears on leaving the floor');

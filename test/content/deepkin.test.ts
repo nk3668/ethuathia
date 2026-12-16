@@ -11,7 +11,7 @@ import { coveredCodePoints } from '../ui/fontCmap';
 
 const IDS = ['monster.rust_tusk', 'monster.vault_shell', 'monster.cinder_gnats', 'monster.wickhound', 'monster.unraveller', 'monster.plinth_colossus'];
 const GLYPHS = ['χ', 'β', 'κ', 'ω', 'Ξ', 'σ'];
-const RESERVED = ['Σ', 'ξ', 'Ψ', 'Ω', 'Φ', 'Π', 'Δ', 'Λ', 'μ', 'Y', 'R', 'j', 'z'];
+const RESERVED = ['Σ', 'ι', 'Ψ', 'ρ', 'Φ', 'Π', 'Δ', 'Λ', 'μ', 'Y', 'R', 'j', 'z'];
 const FONT_FILES = join(import.meta.dirname, '..', '..', 'node_modules', '@fontsource', 'jetbrains-mono', 'files');
 
 describe('the Deepkin', () => {
@@ -82,11 +82,11 @@ describe('the pools', () => {
   const fathoms = STRATA.get('stratum.black_fathoms');
   const court = STRATA.get('stratum.hollow_court');
 
-  it('leave the Fathoms and the Court without a Danger cap, with the Deepkin at weight 1', () => {
+  it('leave the Fathoms and the Court without a Danger cap, with the Deepkin at weight 1 (0.3 in the Fathoms, ETH-252)', () => {
     for (const s of [fathoms, court]) {
       expect(s.dangerCap, s.id).toBeUndefined();
       expect(s.ecology?.allowTags, s.id).toContain('deepkin');
-      expect(s.ecology?.tagWeights?.deepkin, s.id).toBe(1);
+      expect(s.ecology?.tagWeights?.deepkin, s.id).toBe(s === fathoms ? 0.3 : 1);
     }
   });
 

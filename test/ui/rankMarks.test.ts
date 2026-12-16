@@ -32,9 +32,9 @@ const CSS = readFileSync(join(ROOT, 'src', 'ui', 'fonts.css'), 'utf8');
 /** Greek letters reserved for the Underfold's monsters (ETH-254, the M5.5 design page). */
 const RESERVED_GREEK: Record<string, string> = {
   Σ: 'Grave-sexton',
-  ξ: 'Needlefin school',
+  ι: 'Needlefin school',
   Ψ: 'Harpooner',
-  Ω: 'Trench-gulper',
+  ρ: 'Trench-gulper',
   Φ: 'Dread-psalmist',
   Π: 'Oathshield',
   Δ: 'Oathblade',
@@ -137,14 +137,22 @@ describe('reserved map characters', () => {
   ];
 
   // The Underfold's monsters that already use their reserved letter (ETH-140: the Grave-sexton's Σ).
-  const TAKEN: Record<string, string> = { Σ: 'monster.grave_sexton', μ: 'monster.pollen_mites' };
+  // Ψ is shared with the Tidemarshal (ETH-252): a boss may share its family's letter.
+  const TAKEN: Record<string, string[]> = {
+    Σ: ['monster.grave_sexton'],
+    μ: ['monster.pollen_mites'],
+    ι: ['monster.needlefin_school'],
+    Ψ: ['monster.harpooner', 'monster.tidemarshal'],
+    ρ: ['monster.trench_gulper'],
+    Φ: ['monster.dread_psalmist'],
+  };
 
   it('keep every Greek letter for its monster: nothing else in content takes one', () => {
     for (const look of looks) {
-      if (TAKEN[look.ch] === look.id) continue;
+      if (TAKEN[look.ch]?.includes(look.id) === true) continue;
       expect(Object.keys(RESERVED_GREEK), `${look.id} ${look.ch}`).not.toContain(look.ch);
     }
-    for (const [ch, id] of Object.entries(TAKEN)) expect(looks.filter((l) => l.ch === ch).map((l) => l.id), ch).toEqual([id]);
+    for (const [ch, ids] of Object.entries(TAKEN)) expect(looks.filter((l) => l.ch === ch).map((l) => l.id).sort(), ch).toEqual([...ids].sort());
   });
 
   it('keep z for sleep only', () => {
