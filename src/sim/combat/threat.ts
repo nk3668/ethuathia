@@ -21,10 +21,10 @@ import type { AiActor, AiCtx, ThreatMark } from '../ai/types';
 import { sourcesByTag } from '../ai/abilities';
 import { nameOf } from '../ai/navigate';
 import type { ActorEntity, Entity, RunState } from '../state';
-import { AVOID_PENALTY, AVOID_RADIUS, FLEE_CALM_TURNS, FLEE_CYCLE_RADIUS, FLEE_CYCLE_WINDOW, FLEE_HOLD_TURNS, THREAT_MEMORY_TURNS } from './fleeConfig';
+import { AVOID_PENALTY, AVOID_RADIUS, FLEE_CALM_TURNS, FLEE_CYCLE_RADIUS, FLEE_CYCLE_WINDOW, FLEE_FUTILE_MEMORY, FLEE_FUTILE_TURNS, FLEE_HOLD_TURNS, THREAT_MEMORY_TURNS } from './fleeConfig';
 import { hpPercent, visibleEnemies } from './rules';
 import { blockFleeZone, cycleRecoverPercent } from './zone';
-import { offenceOfDef } from './monsterPowers';
+import { offenceOfDef, reachesWithOffence } from './monsterPowers';
 import { overlayOf, templatesOf } from './overlay';
 
 /** Rule actions that make a creature come after its enemies. */
@@ -64,6 +64,28 @@ export function visibleThreats(state: RunState, actor: ActorEntity): ActorEntity
   return visibleEnemies(state, actor).filter((e) => isThreat(state, e));
 }
 
+/**
+ * The threats a flight reacts to (ETH-320): `visibleThreats` without the pursuers a flight could not shake, while
+ * `AiMemory.futile` still ignores them. Those are fought instead, since running only costs HP.
+ */
+export function fleeThreats(state: RunState, actor: ActorEntity): ActorEntity[] {
+  const futile = actor.ai?.memory.futile;
+  const threats = visibleThreats(state, actor);
+  return futile === undefined || state.turn >= futile.until ? threats : threats.filter((e) => !futile.foes.includes(e.id));
+}
+
+/** The fresh threat marks a flight reacts to: `freshThreats` without the pursuers a flight gave up on (ETH-320). */
+export function fleeMarks(state: RunState, actor: AiActor): ThreatMark[] {
+  const futile = actor.ai.memory.futile;
+  const marks = freshThreats(state, actor);
+  return futile === undefined || state.turn >= futile.until ? marks : marks.filter((m) => !futile.foes.includes(m.id));
+}
+
+/** Whether `enemy` outpaces `actor` and has it within the reach of a bolt, blast or hex: a foe running can't shake (ETH-320). */
+function outpacesAndReaches(state: RunState, actor: ActorEntity, enemy: ActorEntity): boolean {
+  return reachesWithOffence(enemy, actor) && statValue(state, enemy, 'speed') > statValue(state, actor, 'speed');
+}
+
 /** The remembered threat sightings on `actor`'s floor that are still fresh. */
 export function freshThreats(state: RunState, actor: AiActor): ThreatMark[] {
   return actor.ai.memory.threats.filter((m) => m.floor === actor.floor && state.turn - m.seen <= THREAT_MEMORY_TURNS);
@@ -87,6 +109,7 @@ export function isWounded(state: RunState, actor: AiActor): boolean {
 export function updateThreatMemory(state: RunState, actor: AiActor): void {
   const memory = actor.ai.memory;
   const visible = visibleThreats(state, actor);
+  if (memory.futile !== undefined && state.turn >= memory.futile.until) delete memory.futile;
   for (const e of visible) {
     const mark: ThreatMark = { id: e.id, name: nameOf(e), floor: e.floor, pos: { x: e.pos.x, y: e.pos.y }, seen: state.turn };
     const i = memory.threats.findIndex((m) => m.id === e.id);
@@ -103,7 +126,7 @@ export function updateThreatMemory(state: RunState, actor: AiActor): void {
   if (memory.fleeCycle !== undefined && hp >= cycleRecoverPercent(memory.fleeCycle, fleeReleaseOf(actor))) delete memory.fleeCycle;
   const fleeing = memory.fleeing;
   if (fleeing === null) {
-    if (hp < fleeBelowOf(actor) && visible.length > 0) {
+    if (hp < fleeBelowOf(actor) && fleeThreats(state, actor as ActorEntity).length > 0) {
       memory.fleeing = { since: state.turn, lastSeen: state.turn, held: 0 };
       const cycle = memory.fleeCycle;
       const pos = { x: actor.pos.x, y: actor.pos.y };
@@ -117,7 +140,27 @@ export function updateThreatMemory(state: RunState, actor: AiActor): void {
     }
     return;
   }
-  if (visible.length > 0) fleeing.lastSeen = state.turn;
+  // Pursuers a flight gave up on neither keep it going nor count again (ETH-320).
+  const fleeVisible = fleeThreats(state, actor as ActorEntity);
+  if (fleeVisible.length > 0) fleeing.lastSeen = state.turn;
+  // A pursuer that is faster and keeps the adventurer in its reach cannot be run from: after
+  // `FLEE_FUTILE_TURNS` decisions of trying, the flight gives up and the adventurer fights. The count is shared by
+  // all such pursuers (so `foes` is whoever is in reach at the give-up: a bounded, rare simplification), and fades by
+  // 2 on a decision with none in reach, so one overshoot or a turn out of sight does not undo the count (ETH-320).
+  const chasers = fleeVisible.filter((e) => outpacesAndReaches(state, actor as ActorEntity, e));
+  if (chasers.length === 0) {
+    if (fleeing.chased !== undefined) {
+      if (fleeing.chased > 2) fleeing.chased -= 2;
+      else delete fleeing.chased;
+    }
+  } else {
+    fleeing.chased = (fleeing.chased ?? 0) + 1;
+    if (fleeing.chased >= FLEE_FUTILE_TURNS) {
+      memory.futile = { foes: chasers.map((e) => e.id), until: state.turn + FLEE_FUTILE_MEMORY, say: chasers.map((e) => nameOf(e)).join(', ') };
+      memory.fleeing = null;
+      return;
+    }
+  }
   // Holding still with nowhere to run only works for so long: then give up fleeing and carry on.
   fleeing.held = memory.intent?.action === 'act.hold_position' ? fleeing.held + 1 : 0;
   if (fleeing.held > FLEE_HOLD_TURNS) {

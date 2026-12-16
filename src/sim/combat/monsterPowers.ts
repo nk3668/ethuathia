@@ -8,6 +8,7 @@ import { ABILITIES, isBlastAbility, isBoltAbility, isHexAbility, isZoneAbility, 
 import type { AbilityDef, MonsterDef } from '../../content';
 import type { AbilityTag } from '../../content';
 import type { Entity } from '../state';
+import { silencingStatus } from '../stats/statuses';
 import { templatesOf } from './overlay';
 import type { MonsterTemplateDef } from '../../content';
 
@@ -70,6 +71,13 @@ export function offenceAbilities(entity: Entity): AbilityDef[] {
 export function offenceReach(entity: Entity): number | undefined {
   const ranges = offenceAbilities(entity).map((a) => a.range as number);
   return ranges.length === 0 ? undefined : Math.max(...ranges);
+}
+
+/** True when `enemy` could bolt, blast or hex `target` from where they stand: it has such a power, is not silenced, and `target` is within its reach (shared by Rush the caster and flight, ETH-320). */
+export function reachesWithOffence(enemy: Entity, target: Entity): boolean {
+  if (silencingStatus(enemy) !== null) return false;
+  const range = offenceReach(enemy);
+  return range !== undefined && Math.max(Math.abs(enemy.pos.x - target.pos.x), Math.abs(enemy.pos.y - target.pos.y)) <= range;
 }
 
 /**

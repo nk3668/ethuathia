@@ -23,8 +23,7 @@ import { blockerAt, getEntity, getFloor, inFloorBounds } from '../entities';
 import { buildGoalMap, UNREACHABLE } from '../goalMap';
 import { cachedFovSet, fieldOfView, sightRadius } from '../perception';
 import type { ActorEntity, Entity, RunState } from '../state';
-import { silencingStatus } from '../stats/statuses';
-import { boltName, offenceReach, reachOfTag } from './monsterPowers';
+import { boltName, reachOfTag, reachesWithOffence } from './monsterPowers';
 import { blockedReason, castOf, readyAbility } from './roleAbilities';
 import { adjacentEnemies, distance, fleeingNow, hpPercent, isHostile, pathGridFor, visibleEnemies } from './rules';
 import { hasBetterToDo } from './idle';
@@ -301,11 +300,7 @@ export const ACT_HANG_BACK = defineRuleAction({
 
 /** Enemies in sight with a bolt that reaches `actor`, nearest first. */
 function castersInRange(state: RunState, actor: ActorEntity): ActorEntity[] {
-  return visibleEnemies(state, actor).filter((e) => {
-    if (silencingStatus(e) !== null) return false;
-    const range = offenceReach(e);
-    return range !== undefined && distance(e.pos, actor.pos) <= range;
-  });
+  return visibleEnemies(state, actor).filter((e) => reachesWithOffence(e, actor));
 }
 
 /** True when an enemy in sight could bolt the actor from where it stands. */
