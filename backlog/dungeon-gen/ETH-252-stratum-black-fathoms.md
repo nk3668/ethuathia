@@ -2,7 +2,7 @@
 id: ETH-252
 title: "Stratum 6: The Black Fathoms (vast flooded halls, Danger 16 to 21)"
 type: content
-status: in-progress
+status: done
 priority: P2
 milestone: M5.5
 epic: dungeon-gen
@@ -19,10 +19,10 @@ Stratum 6 of The Underfold, **The Black Fathoms**: `floor.flooded_vast` (108x54)
 Part of the second dungeon (ETH-230); see [`docs/design/m55-deep.html`](../../docs/design/m55-deep.html).
 
 ## Acceptance criteria
-- [ ] The stratum def replaces the placeholder in `dungeon.underfold` with the floor type, ecology, edge spawns (thornsower above, oathshield below) and encounter profile from the page.
-- [ ] Five new monsters with hint, description and Codex text (the page's glyphs, Greek ones from ETH-254) and Drowning dread as an ability that applies the existing `status.feared` (added in M4 by ETH-199; check that adventurers react to it the way the page expects); the mini-boss with tier 3 loot and the boss mark.
-- [ ] Content validation passes, every def is reachable (ETH-143) and the section 11.6 guards hold; sim test on a fixed seed with a hand-built map for any new behavior.
-- [ ] The Old Delve is unchanged (T0 identity, 20 seeds, 0 hash diffs); a short smoke run on the Underfold.
+- [x] The stratum def replaces the placeholder in `dungeon.underfold` with the floor type, ecology, edge spawns (thornsower above, oathshield below) and encounter profile from the page. (The Oathshield edge below waits for ETH-253, which builds the Oathshield; noted on ETH-253.)
+- [x] Five new monsters with hint, description and Codex text (the page's glyphs, Greek ones from ETH-254) and Drowning dread as an ability that applies the existing `status.feared` (added in M4 by ETH-199; check that adventurers react to it the way the page expects); the mini-boss with tier 3 loot and the boss mark.
+- [x] Content validation passes, every def is reachable (ETH-143) and the section 11.6 guards hold; sim test on a fixed seed with a hand-built map for any new behavior.
+- [x] The Old Delve is unchanged (T0 identity, 20 seeds, 0 hash diffs); a short smoke run on the Underfold.
 
 ## Notes
 - Design note (ETH-314 review): act.tether_wander sends a swimmer pulled outside its room back to Floor-only goals, so swimmers leave the water after a chase. Keep in mind when tuning this stratum's water encounters.
@@ -121,3 +121,10 @@ See Q2, Q3, Q4. A glyph test like the Deepkin one (unique, not in any reserved l
 - 2026-12-16: Started in M5.5 Wave 5 (lane A, branch eth-252-black-fathoms off m55-wave-5).
 - 2026-12-16: Phase 1 spec committed (1ae89aa); Nate accepted all answers; phase 2 build started.
 - 2026-12-16: Built (c6aa5bc). Review fixes: Drowning dread skips Resolved targets, FEARED_STATUS_RULE exported, Needlefin school sharesTile, hobbled text source-neutral, BOMs stripped, integrated fear test. Diagnosis: seed 17 cap is the ETH-320 kiter loop (elite hexspitting Cinder-gnats, a Deepkin); seed 3 cap is the old Grove floor 13 loop (6733 to 21412). Neither is Fathoms content or the fear rule.
+- 2026-12-16: Done. Verified by the orchestrator at 6170324, after merging m55-wave-5 (ETH-137 and ETH-320):
+  - npm run check: green; workerHost and soak timed out under load and pass alone.
+  - T0 on the Old Delve (20 seeds): identical, with no spawn change.
+  - Underfold smoke (20 seeds) against m55-wave-5: turn caps 1 -> 1 (seed 8, the ETH-319 pickup loop), victories 14 -> 14, wipes 5 -> 5, stuck events +2.9%.
+  - Every new monster spawns: gulper 657, needlefin 568, psalmist 246, crab 209, harpooner 170, Tidemarshal 14.
+  - The Tidemarshal and all 5 guards were placed dry and inside the post box on 40 seeds.
+  These figures replace the earlier smoke figures, which came from an output file another builder overwrote. The Oathshield edge is noted on ETH-253.
