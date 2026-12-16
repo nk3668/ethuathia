@@ -145,6 +145,10 @@ describe('reserved map characters', () => {
     Ψ: ['monster.harpooner', 'monster.tidemarshal'],
     ρ: ['monster.trench_gulper'],
     Φ: ['monster.dread_psalmist'],
+    // The Court's Sworn (ETH-253); the Castellan shares the Oathshield's letter.
+    Π: ['monster.oathshield', 'monster.unsworn_castellan'],
+    Δ: ['monster.oathblade'],
+    Λ: ['monster.vow_keeper'],
   };
 
   it('keep every Greek letter for its monster: nothing else in content takes one', () => {

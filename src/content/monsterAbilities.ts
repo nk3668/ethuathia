@@ -114,6 +114,37 @@ export function wardAbility(spec: WardSpec): AbilityDef {
   });
 }
 
+/** What `cleanseAbility` takes: every harmful status off one ally (ETH-253). */
+export interface CleanseSpec {
+  readonly id: string;
+  readonly name: string;
+  /** The harmful statuses worth cleansing: the ability is used only on an ally that has one of them. */
+  readonly statuses: readonly string[];
+  readonly mp: number;
+  readonly cooldown: number;
+  readonly hint: string;
+}
+
+/** A cleanse: strips every harmful status from an ally in sight within 4 tiles that has one. Costs MP and recovers. */
+export function cleanseAbility(spec: CleanseSpec): AbilityDef {
+  return defineAbility({
+    id: spec.id,
+    name: spec.name,
+    description: `Strips every harmful status (a stun, a slow, a snuffed light, a fear) from one ally in sight within 4 tiles that has one. Costs ${spec.mp} MP and then needs ${spec.cooldown} turns before it can be used again.`,
+    hint: spec.hint,
+    tags: ['monster'],
+    abilityTags: ['buff'],
+    target: 'ally',
+    notSelf: true,
+    range: 4,
+    cooldown: spec.cooldown,
+    mp: spec.mp,
+    effects: [{ effect: { kind: 'removeStatus', which: 'harmful', to: 'other' } }],
+    useWhen: [[{ kind: 'hasStatus', statuses: spec.statuses }]],
+    prefer: ['lowestHp', 'earliest'],
+  });
+}
+
 /** A ranged blow with the monster's own accuracy and damage at up to `range` tiles. */
 export function boltAbility(id: string, name: string, range: number, hint: string): AbilityDef {
   return defineAbility({
