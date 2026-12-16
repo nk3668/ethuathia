@@ -2,14 +2,14 @@
 id: ETH-137
 title: "Stratum 2: The Drowned Cisterns (flooded halls, Danger 4 to 7)"
 type: content
-status: ready
+status: in-progress
 priority: P2
 milestone: M5.5
 epic: dungeon-gen
 size: M
 depends_on: [ETH-230, ETH-313, ETH-314, ETH-254]
 created: 2026-11-23
-updated: 2026-12-15
+updated: 2026-12-16
 ---
 
 ## Summary
@@ -45,3 +45,4 @@ Part of the second dungeon (ETH-230); the page [`docs/design/m55-deep.html`](../
 - 2026-12-14: Now depends on ETH-313 (flooded floors, split from ETH-249) and ETH-314 (the Floodborn, which join this stratum's ecology).
 - 2026-12-15: ETH-313 wired `floor.flooded` into this stratum now (Nate, Q4 B); the stratum is unbalanced until this item and ETH-314 land (monsters cannot spawn on water yet).
 - 2026-12-15: Replanned to M5.5 Wave 5 (waves now hold two items that build in parallel; Nate).
+- 2026-12-16: Started in M5.5 Wave 5 (lane B, branch eth-137-drowned-cisterns off m55-wave-5).

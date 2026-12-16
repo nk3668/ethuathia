@@ -2,14 +2,14 @@
 id: ETH-320
 title: Break the flee and rush loop against a faster ranged kiter
 type: bug
-status: idea
+status: in-progress
 priority: P1
 milestone: M5.5
 epic: adventurer-ai
 size: M
 depends_on: []
 created: 2026-12-15
-updated: 2026-12-15
+updated: 2026-12-16
 ---
 
 ## Summary
@@ -46,3 +46,4 @@ Diagnosis scripts (scratch, not committed) were run by the ETH-315 builder on 20
 
 ## Log
 - 2026-12-15: Created from the ETH-315 smoke diagnosis (Wave 4). Milestone and wave are for Nate to place; ETH-166 should not run its suites with this open.
+- 2026-12-16: Nate placed it in M5.5 Wave 5 as a third item (lane C, branch eth-320-kiter-chase-loop off m55-wave-5). Started; the spec picks the fix.
