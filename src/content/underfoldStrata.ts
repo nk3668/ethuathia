@@ -1,7 +1,7 @@
 /**
  * The Underfold's seven strata (ETH-230), as placeholders: ecologies from existing monster families, the
  * page's stratum ids and names, a placeholder floor size each (the Cisterns and the Fathoms already use the flooded floor types, ETH-313), and the page's starting encounter
- * profile (for ETH-166 to tune). The theme items (ETH-137 to ETH-140, ETH-251 to ETH-253) replace each
+ * profile (for ETH-166 to tune). The Warren (ETH-138) is already replaced in place. The theme items (ETH-137 to ETH-140, ETH-251 to ETH-253) replace each
  * stratum's ecology, floor type, mini-boss and encounters in place; ETH-251 and ETH-315 took the placeholder `dangerCap` off strata 5 to 7.
  * Design: docs/design/m55-deep.html.
  */
@@ -24,8 +24,19 @@ export const STRATUM_MYCELIAL_WARREN = defineStratum({
   description: 'Soft light and softer footing: a warren of fungus beds, moss and burrows under the old workings.',
   hint: 'Pale light and soft footing at the top of the Underfold.',
   tags: ['stratum'],
-  ecology: { allowTags: ['fungi', 'mossfolk', 'vermin'], tagWeights: { fungi: 1.5, mossfolk: 1.5, vermin: 1.5 } },
-  floorType: underfoldPlaceholderFloorId({ w: 72, h: 36 }),
+  // The page's Cisterns foreshadow: the mire toad (Danger 1 to 5) drifts up from below at 0.3 by monster key, so no other Bogkin leaks in.
+  ecology: {
+    allowTags: ['fungi', 'mossfolk', 'vermin', 'mire_toad'],
+    tagWeights: { fungi: 1.5, mossfolk: 1.5, vermin: 1.5, mire_toad: 0.3 },
+  },
+  floorType: 'floor.caves',
+  miniBoss: {
+    monster: 'monster.elder_brightcap',
+    guards: [
+      { monster: 'monster.spore_puff', count: { min: 4, max: 6 } },
+      { monster: 'monster.dustcap', count: { min: 1, max: 2 } },
+    ],
+  },
 });
 
 export const STRATUM_DROWNED_CISTERNS = defineStratum({

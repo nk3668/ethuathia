@@ -104,7 +104,6 @@ defineFloorType({
  * floor-type item swaps its stratum's `floorType` in place, and ETH-248 deletes what is left.
  */
 export const UNDERFOLD_PLACEHOLDER_SIZES: readonly { readonly w: number; readonly h: number }[] = [
-  { w: 72, h: 36 },
   { w: 80, h: 40 },
   { w: 88, h: 44 },
   { w: 96, h: 48 },

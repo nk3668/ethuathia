@@ -423,6 +423,8 @@ Approved by Nate, 2026-12-14 (M5.5 design page, Decision 5).
   Unraveller, `σ` Plinth-colossus (the Deepkin family's own icon is also `σ`).
   ETH-137 uses `τ` (a lowercase tau, in both weights) for the Sump Matron, so her glyph differs in shape from
   the Tarn spitter `T` in her own guard; the boss mark still applies on top.
+  ETH-138 uses `Ω` (a capital omega, both weights) for the Elder Brightcap, so it differs in shape from the
+  Lantern cap `F` that can stand on the same floor.
   Lowercase `z` is for sleep only: no monster, terrain, feature or item may use it. `≈` is for
   deep water only. A test checks all of this and that each reserved letter is in both Greek
   font files.
