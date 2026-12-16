@@ -147,6 +147,7 @@ export function fireTrigger(state: RunState, entity: Entity, kind: string, emit:
     for (const trigger of bundle.triggers ?? []) {
       if (trigger.on !== kind) continue;
       if (trigger.adjacentOnly === true && !isAdjacent(state, entity, other)) continue;
+      if (trigger.unlessStatus?.some((id) => (entity.stats?.statuses ?? []).some((s) => s.status === id)) === true) continue;
       const status = activeStatus === undefined ? undefined : {
         id: activeStatus.status,
         ...(activeStatus.by === undefined ? {} : { by: { ...activeStatus.by } }),

@@ -62,8 +62,11 @@ export const STRATUM_SALT_CATACOMBS = defineStratum({
   description: 'The dead were cured in brine and stacked in niches, and keepers still walk the aisles with censers.',
   hint: 'Long aisles of brine-cured dead.',
   tags: ['stratum'],
-  // The page's edge spawns kiln_stoker (above) and barkreaver (below) join when ETH-139 and ETH-251 build them.
-  ecology: { allowTags: ['saltbound', 'sextons', 'basalt_giant'], tagWeights: { saltbound: 1.5, sextons: 1.5, basalt_giant: 0.3 } },
+  // Edge spawns: basalt_giant (above) and barkreaver (below, ETH-251); kiln_stoker (above) joins when ETH-139 builds it.
+  ecology: {
+    allowTags: ['saltbound', 'sextons', 'basalt_giant', 'barkreaver'],
+    tagWeights: { saltbound: 1.5, sextons: 1.5, basalt_giant: 0.3, barkreaver: 0.3 },
+  },
   floorType: 'floor.halls_wide',
   miniBoss: {
     monster: 'monster.reliquarian',
@@ -82,10 +85,17 @@ export const STRATUM_PETRIFIED_GROVE = defineStratum({
   description: 'A forest turned to stone and still growing, slow wood-folk among the roots and things that drink from them.',
   hint: 'Stone trunks and a roof of roots.',
   tags: ['stratum'],
-  ecology: { allowTags: ['fungi', 'giants', 'tunnel_beasts', 'mossfolk'], tagWeights: { fungi: 1.5, giants: 1.5, tunnel_beasts: 1.5, mossfolk: 1.5 } },
-  floorType: underfoldPlaceholderFloorId({ w: 100, h: 50 }),
+  // The page's edge spawn grave_sexton (from above); the anvil crab (below) joins when ETH-252 builds it.
+  ecology: { allowTags: ['rootkin', 'sapfeeders', 'grave_sexton'], tagWeights: { rootkin: 1.5, sapfeeders: 1.5, grave_sexton: 0.3 } },
+  floorType: 'floor.caves_vast',
+  miniBoss: {
+    monster: 'monster.old_ironbole',
+    guards: [
+      { monster: 'monster.barkreaver', count: { min: 2, max: 2 } },
+      { monster: 'monster.thornsower', count: { min: 2, max: 2 } },
+    ],
+  },
   encounters: deepEncounters(1.8, 0.5, 0.2, 0.065),
-  dangerCap: PLACEHOLDER_DANGER_CAP,
 });
 
 export const STRATUM_BLACK_FATHOMS = defineStratum({

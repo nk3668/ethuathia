@@ -11,6 +11,7 @@
  */
 import { defineAbility } from './abilities';
 import type { AbilityDef } from './abilities';
+import type { ZoneTickEffect } from './bundles';
 
 /** What `hexAbility` takes: a status put on one foe, with no damage (ETH-042). */
 export interface HexSpec {
@@ -268,9 +269,11 @@ export interface ZoneSpec {
   readonly name: string;
   /** The name of the ground zone as the map and log show it. */
   readonly zoneName: string;
-  /** The status each foe standing in it gets every turn. */
-  readonly status: string;
-  readonly statusTurns: number;
+  /** The status each foe standing in it gets every turn (leave out, with `statusTurns`, for a damage-only patch). */
+  readonly status?: string;
+  readonly statusTurns?: number;
+  /** HP each foe standing in it loses every turn (a patch of thorns, ETH-251). */
+  readonly damage?: number;
   readonly range: number;
   readonly radius: number;
   /** How many turns the cloud lasts. */
@@ -285,7 +288,7 @@ export function zoneAbility(spec: ZoneSpec): AbilityDef {
   return defineAbility({
     id: spec.id,
     name: spec.name,
-    description: `Lays a ${spec.zoneName.toLowerCase()} of radius ${spec.radius} on a tile in sight up to ${spec.range} tiles away, where it lasts ${spec.turns} turns. Every adventurer inside it gets the status for ${spec.statusTurns} turns each turn. Costs ${spec.mp} MP and then needs ${spec.cooldown} turns before it can be used again.`,
+    description: `Lays a ${spec.zoneName.toLowerCase()} of radius ${spec.radius} on a tile in sight up to ${spec.range} tiles away, where it lasts ${spec.turns} turns. Every adventurer inside it ${zoneTickText(spec)} each turn. Costs ${spec.mp} MP and then needs ${spec.cooldown} turns before it can be used again.`,
     hint: spec.hint,
     tags: ['monster'],
     abilityTags: ['control', 'area', 'ranged'],
@@ -302,12 +305,26 @@ export function zoneAbility(spec: ZoneSpec): AbilityDef {
           radius: spec.radius,
           turns: spec.turns,
           affects: 'foes',
-          effects: [{ kind: 'applyStatus', status: spec.status, turns: spec.statusTurns }],
+          effects: zoneTicks(spec),
         },
       },
     ],
     useWhen: [[{ kind: 'foesInSight' }]],
   });
+}
+
+function zoneTicks(spec: ZoneSpec): ZoneTickEffect[] {
+  const ticks: ZoneTickEffect[] = [];
+  if (spec.damage !== undefined) ticks.push({ kind: 'damage', amount: spec.damage });
+  if (spec.status !== undefined && spec.statusTurns !== undefined) ticks.push({ kind: 'applyStatus', status: spec.status, turns: spec.statusTurns });
+  return ticks;
+}
+
+function zoneTickText(spec: ZoneSpec): string {
+  const parts: string[] = [];
+  if (spec.damage !== undefined) parts.push(`loses ${spec.damage} HP`);
+  if (spec.statusTurns !== undefined) parts.push(`gets the status for ${spec.statusTurns} turns`);
+  return parts.join(' and ');
 }
 
 export const ABILITY_M_SALTING = hexAbility({
@@ -334,4 +351,17 @@ export const ABILITY_M_SMOTHERING_CENSER = zoneAbility({
   mp: 3,
   cooldown: 6,
   hint: 'A censer swung on its chain, and a sweet, choking smoke that rolls across the floor.',
+});
+
+export const ABILITY_M_SOW_THORNSEED = zoneAbility({
+  id: 'ability.m_sow_thornseed',
+  name: 'Sow thornseed',
+  zoneName: 'Thornseed patch',
+  damage: 2,
+  range: 5,
+  radius: 1,
+  turns: 6,
+  mp: 3,
+  cooldown: 6,
+  hint: 'A handful of seeds flung from a hollow in the chest, and the ground bristles with thorns where they land.',
 });

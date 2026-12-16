@@ -358,7 +358,7 @@ export function rareDropProblems(def: MonsterDef): string[] {
 /** What the role needs of the abilities, as problem lines (a caster: a ranged attack; a support: a heal, a buff or a cloud). */
 export function roleAbilityProblems(role: MonsterRole, ids: readonly string[]): string[] {
   const offence = (a: AbilityDef): boolean => isBoltAbility(a) || isBlastAbility(a) || isHexAbility(a);
-  if (role === 'caster' && !hasAbilityWhere(ids, offence)) return ['a caster needs an ability tagged damage and ranged, a blast (damage and area) or a hex (debuff or control that applies a status)'];
+  if (role === 'caster' && !hasAbilityWhere(ids, (a) => offence(a) || isZoneAbility(a))) return ['a caster needs an ability tagged damage and ranged, a blast (damage and area), a hex (debuff or control that applies a status) or a cloud'];
   if (role === 'support' && !hasAbilityWhere(ids, (a) => a.abilityTags.includes('heal') || isSpurAbility(a) || isWardAbility(a) || isZoneAbility(a))) {
     return ['a support needs an ability tagged heal or buff, or one that lays a cloud'];
   }
