@@ -27,6 +27,8 @@ export interface HexSpec {
   /** `debuff` for a slow or an accuracy loss, `control` for a blind; plus `ranged`. */
   readonly tags: readonly ('debuff' | 'control' | 'ranged')[];
   readonly hint: string;
+  /** Aim only at a foe the status would land on: one that lacks it and is not blocked by a status such as Resolved (ETH-252). */
+  readonly skipBlocked?: boolean;
 }
 
 /** A hex: a status on the nearest foe in sight that doesn't have it yet. No damage; costs MP and recovers. */
@@ -43,7 +45,7 @@ export function hexAbility(spec: HexSpec): AbilityDef {
     cooldown: spec.cooldown,
     mp: spec.mp,
     effects: [{ effect: { kind: 'applyStatus', status: spec.status, turns: spec.turns, to: 'other' } }],
-    useWhen: [[{ kind: 'foesInSight' }, { kind: 'lacksStatus', status: spec.status }]],
+    useWhen: [[{ kind: 'foesInSight' }, spec.skipBlocked === true ? { kind: 'statusWouldLand', status: spec.status } : { kind: 'lacksStatus', status: spec.status }]],
     prefer: ['nearest', 'earliest'],
   });
 }
@@ -228,6 +230,16 @@ export const ABILITY_M_SATCHEL_CHARGE = blastAbility({
   mp: 3,
   cooldown: 5,
   hint: 'A fizzing satchel arcs over the crew and bursts on the stone.',
+});
+export const ABILITY_M_FLOOD_BURST = blastAbility({
+  id: 'ability.m_flood_burst',
+  name: 'Flood-burst',
+  damage: 5,
+  range: 5,
+  radius: 2,
+  mp: 4,
+  cooldown: 8,
+  hint: 'The cistern water heaves up in a wall and breaks over everyone near her target.',
 });
 export const ABILITY_M_REGRET_CHILL = hexAbility({
   id: 'ability.m_regret_chill',

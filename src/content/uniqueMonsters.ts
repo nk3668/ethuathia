@@ -128,6 +128,28 @@ export const MONSTER_OLD_IRONBOLE = defineMonster({
   codexTiers: UNIQUE_KILL_TIERS,
 });
 
+export const MONSTER_TIDEMARSHAL = defineMonster({
+  id: 'monster.tidemarshal',
+  family: 'family.tidewrights',
+  name: 'The Tidemarshal',
+  description:
+    'A huge harpooner who keeps the lake for the Tidewrights and has fished it longer than anyone has counted. He has no ' +
+    'spell, only a pole that lands like a falling beam, and his psalmists keep the party scattered and frightened. ' +
+    'Silence the psalmists, and the Marshal loses the fleeing members he would have picked off.',
+  hint: 'A pole as long as a mast, a steady wake and a chant behind him.',
+  tags: ['small_folk', 'swimmer'],
+  glyph: { ch: 'Ψ', color: '#e0c98a' },
+  stats: { hp: 100, damage: 13, accuracy: 4, evasion: 1, armor: 3, speed: 90 },
+  role: 'brute',
+  danger: { min: 19, peak: 20, max: 21 },
+  weight: 1,
+  threat: 34,
+  handPlaced: true,
+  unique: true,
+  boss: true,
+  codexTiers: UNIQUE_KILL_TIERS,
+});
+
 export const MONSTER_RELIQUARIAN = defineMonster({
   id: 'monster.reliquarian',
   family: 'family.sextons',
@@ -152,6 +174,37 @@ export const MONSTER_RELIQUARIAN = defineMonster({
   danger: { min: 12, peak: 13, max: 16 },
   weight: 1,
   threat: 22,
+  handPlaced: true,
+  unique: true,
+  boss: true,
+  codexTiers: UNIQUE_KILL_TIERS,
+});
+
+export const MONSTER_SUMP_MATRON = defineMonster({
+  id: 'monster.sump_matron',
+  family: 'family.bogkin',
+  name: 'The Sump Matron',
+  description:
+    'An immense old bogkin who has ruled the cisterns since the water rose, and the tide answers her. Her Flood-burst ' +
+    'heaves a wall of black water over everyone near her target, then needs a long while to gather again. Break line ' +
+    'of sight so it cannot land, then close on her while it recharges.',
+  hint: 'A deep, wet croak that the whole cistern answers, and the black water drawing back.',
+  tags: ['beast'],
+  // A lowercase tau, not the Tarn spitter's T in her own guard: the shape tells them apart, not the colour (ETH-137).
+  glyph: { ch: 'τ', color: '#c9d86a' },
+  stats: { hp: 40, damage: 4, accuracy: 3, evasion: 0, armor: 1, speed: 85, mp: 8 },
+  role: 'caster',
+  // The burst first, then she stands and fights in the shallows instead of backing away like a lesser caster.
+  rules: [
+    { condition: { id: 'cond.enemy_visible' }, action: { id: 'act.blast_area' } },
+    { condition: { id: 'cond.enemy_adjacent' }, action: { id: 'act.attack_adjacent' } },
+    { condition: { id: 'cond.enemy_visible' }, action: { id: 'act.approach_enemy' } },
+    { condition: { id: 'cond.always' }, action: { id: 'act.wander' } },
+  ],
+  abilities: ['ability.m_flood_burst'],
+  danger: { min: 5, peak: 7, max: 11 },
+  weight: 1,
+  threat: 16,
   handPlaced: true,
   unique: true,
   boss: true,

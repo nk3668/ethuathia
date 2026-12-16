@@ -576,7 +576,7 @@ The API every later item uses (ETH-057, §2.2):
   - `immobilizes: true` (`status.rooted`, checked via `immobilizingStatus`): blocks `move`, `swap` (for both parties), `flee` and `stairs`, while allowing `attack`, `openDoor`, `use` and `throw`; leaves *Sure-footed* via `then`/`blockedBy`.
   - `shield: true` (`status.warded`): tracks an integer pool in `ActiveStatus.shield` (`potency` stays 1); `absorbShield(entity, incoming, emit, source)` absorbs up to `incoming` before HP drops in both `strike` and `runEffect('damage')`, emitting `shieldAbsorbed` and removing depleted shields.
   - `guards: true` (`status.guarded`, checked via `guardingSource`): redirects blows once in `strike` to the adjacent, living, non-disabled `ActiveStatus.by` guard (`guarded`).
-  - `behavior: 'taunt' | 'fear'` (`status.taunted`, `status.feared`, creatures only): monster AI overrides via `MONSTER_STATUS_RULES`, leaving *Wary* and *Resolved* via `then`/`blockedBy`.
+  - `behavior: 'taunt' | 'fear'` (`status.taunted`, `status.feared`; taunt is creatures only, fear also drives adventurers, ETH-252): monster AI overrides via `MONSTER_STATUS_RULES` (an adventurer gets only the Feared rule from `rulesOf`), leaving *Wary* and *Resolved* via `then`/`blockedBy`.
 - **Events** (log text in `logText/stats.ts` and `logText/combat.ts`): `statusApplied` (with `mode`: `new`, `refreshed`,
   `extended`, `stacked`, optional `resisted` turns and optional `shield`), `shieldAbsorbed { actor, status, amount, remaining, source }`, `statusExpired`, `statusRemoved`, `statusResisted { actor, status, by?, chance? }` (`by` when blocked by an immunity status, or `by` omitted with `chance` on an `'avoid'` status-resistance roll), `turnLost`, `guarded { actor, actorDef, protected, protectedDef, attacker, attackerDef, floor, pos, names? }`, `healed`, `damaged` (each with
   `source`, a content id).
@@ -2369,6 +2369,10 @@ As built in `src/sim/ai/` (ETH-009):
   (50) that rule is dropped the same way, with a `stuck` event ("Waited 50 turns with nobody in
   the party moving (...)"), and the walk chooses again at once. A straggler still on the move
   resets the count, so gathering for the party is never cut short.
+  Futile flights (ETH-320, `src/sim/combat/futileFlee.ts`): a flight in which a threat that is faster than the adventurer
+  keeps it within its ranged reach for `FLEE_FUTILE_TURNS` (24) decisions (`fleeing.chased`) gives up. `memory.futile`
+  then names the pursuers for `FLEE_FUTILE_MEMORY` (400) turns, `fleeThreats` leaves them out of flight (so the
+  adventurer fights or chases them) and `checkFutileFlee` emits one `stuck` event. Optional fields, no save bump.
   Flee/return cycles (ETH-189, `src/sim/combat/recover.ts`) are counted by flights, not position:
   a hurt adventurer that flees a foe on the way to its goal, calms down, walks back and flees
   again moves and explores, so none of the above sees it. `updateThreatMemory` keeps

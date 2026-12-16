@@ -21,7 +21,7 @@ import { buildGoalMap, canStep, stepToward, UNREACHABLE } from '../goalMap';
 import type { PathGrid } from '../goalMap';
 import { ESCAPE_TIE_MARGIN, FLEE_RELEASE_PERCENT, GUARDED_RADIUS } from './fleeConfig';
 import { distance } from './rules';
-import { freshThreats, isWounded } from './threat';
+import { fleeMarks, isWounded } from './threat';
 
 /** The step chosen, and where it leads when that decided between equal escapes ("fleeing toward Mira"). */
 export interface EscapeStep {
@@ -113,7 +113,7 @@ function guarded(pos: Pos, marks: readonly { pos: Pos }[]): boolean {
 export function isBoxedIn(ctx: AiCtx): boolean {
   const { state, actor } = ctx;
   if (actor.actor.faction !== 'party' || !isWounded(state, actor)) return false;
-  const marks = freshThreats(state, actor);
+  const marks = fleeMarks(state, actor);
   if (marks.length === 0) return false;
   const ways = frontier(ctx, aiPathGrid(ctx));
   const down = knownStairs(state, actor.floor, 'down');

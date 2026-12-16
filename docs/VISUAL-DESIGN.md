@@ -414,13 +414,15 @@ Approved by Nate, 2026-12-14 (M5.5 design page, Decision 5).
 - **Glyph pool:** the map font is JetBrains Mono Latin, Latin Extended and **Greek**, at 400 and
   700, all bundled; no emoji, no Cyrillic yet. Both Greek weights are loaded (with Greek text, so
   the browser fetches them) before the atlas is drawn again. Reserved Greek letters: `Σ`
-  Grave-sexton, `ξ` Needlefin school, `Ψ` Harpooner, `Ω` Trench-gulper, `Φ` Dread-psalmist, `Π`
+  Grave-sexton, `ι` Needlefin school, `Ψ` Harpooner, `ρ` Trench-gulper, `Φ` Dread-psalmist, `Π`
   Oathshield, `Δ` Oathblade, `Λ` Vow-keeper, `μ` Pollen-mites. They are for those monsters only.
   Taken so far: `Σ` by the Grave-sexton (ETH-140) and `μ` by the Pollen-mites (ETH-251).
   ETH-314 uses three unreserved Greek letters for the Floodborn: `ζ` Silt lamprey, `Γ` Reedwhip,
   `Θ` Deepmaw (all in both bundled weights; `GREEK_PROBE` loads them). ETH-315 uses six more for
   the Deepkin wanderers: `χ` Rust-tusk, `β` Vault-shell, `κ` Cinder-gnats, `ω` Wickhound, `Ξ`
   Unraveller, `σ` Plinth-colossus (the Deepkin family's own icon is also `σ`).
+  ETH-137 uses `τ` (a lowercase tau, in both weights) for the Sump Matron, so her glyph differs in shape from
+  the Tarn spitter `T` in her own guard; the boss mark still applies on top.
   Lowercase `z` is for sleep only: no monster, terrain, feature or item may use it. `≈` is for
   deep water only. A test checks all of this and that each reserved letter is in both Greek
   font files.

@@ -1,8 +1,8 @@
 # Backlog Index
 
-**Next ID: ETH-321** (ETH-311 and ETH-312 are reserved for Gemini's two bonus-section types, being added on 2026-12-14.)
+**Next ID: ETH-323** (ETH-311 and ETH-312 are reserved for Gemini's two bonus-section types, being added on 2026-12-14.)
 
-**Current milestone: M5.5 (The Underfold), planned 2026-12-14; Wave 1 done (#256, #257, #258); Wave 2 done 2026-12-15 on `m55-wave-2` (#260, #261, #262, #263); Wave 3 done 2026-12-15 on `m55-wave-3` (#266, #267); Wave 4 done 2026-12-15 on `m55-wave-4` (#269, #270).** M5.4.1 is finished and merged into `main` (its branches were deleted on 2026-12-14). **Codex can't help complete M5.5** (Nate, 2026-12-14): Claude runs both lanes of every remaining wave (Sonnet agents in worktrees), following [the wave workflow](WORKFLOW.md). Gemini reviews 1 or 2 PRs a week where it can; see the review plan below. M5 (Foes and loot) is done except its capstone, ETH-166, at the end of M5.5. M5 gave monsters the ability engine, split dungeons into strata (themed bands of 3-4 floors, each ending in a themed mini-boss), and added monster families, uniques, elites, affixes and artifacts, food buffs and sleeping monsters.
+**Current milestone: M5.5 (The Underfold), planned 2026-12-14; Wave 1 done (#256, #257, #258); Wave 2 done 2026-12-15 on `m55-wave-2` (#260, #261, #262, #263); Wave 3 done 2026-12-15 on `m55-wave-3` (#266, #267); Wave 4 done 2026-12-15 on `m55-wave-4` (#269, #270); Wave 5 done 2026-12-16 on `m55-wave-5` (#272, #273, #274).** M5.4.1 is finished and merged into `main` (its branches were deleted on 2026-12-14). **Codex can't help complete M5.5** (Nate, 2026-12-14): Claude runs both lanes of every remaining wave (Sonnet agents in worktrees), following [the wave workflow](WORKFLOW.md). Gemini reviews 1 or 2 PRs a week where it can; see the review plan below. M5 (Foes and loot) is done except its capstone, ETH-166, at the end of M5.5. M5 gave monsters the ability engine, split dungeons into strata (themed bands of 3-4 floors, each ending in a themed mini-boss), and added monster families, uniques, elites, affixes and artifacts, food buffs and sleeping monsters.
 
 **Gemini** is at its weekly limit, so the plan uses Claude's lanes only. Small items marked (G) suit Gemini if it frees up.
 
@@ -46,7 +46,7 @@ Waves 3 onward were replanned on 2026-12-15 so that each wave's two items build 
 | 2 (done) | ETH-249 deep water and the swimmer tag, then ETH-313 flooded halls generation | ETH-250 fortress and wide halls, then fill-in ETH-295 difficulty preview | ETH-295: ETH-230 (W1). ETH-249, 313 and 250 need nothing from Wave 1 |
 | 3 (done) | ETH-140 The Salt Catacombs (confirmed size M at spec, no split) | ETH-314 the Floodborn | ETH-140: ETH-230, 254 (W1), ETH-250 (W2). ETH-314: ETH-230 (W1), ETH-249 (W2) |
 | 4 (done) | ETH-251 The Petrified Grove | ETH-315 deep Underfold monsters | ETH-251: ETH-232 (W1), ETH-140 (W3). ETH-315: only ETH-230 (W1) |
-| 5 | ETH-252 The Black Fathoms | ETH-137 The Drowned Cisterns | ETH-252: ETH-313 (W2), ETH-314 (W3), ETH-251 (W4). ETH-137: ETH-254 (W1), ETH-313 (W2), ETH-314 (W3) |
+| 5 (done) | ETH-252 The Black Fathoms | ETH-137 The Drowned Cisterns; lane C: ETH-320 the flee and rush loop against kiters (added 2026-12-16, Nate) | ETH-252: ETH-313 (W2), ETH-314 (W3), ETH-251 (W4). ETH-137: ETH-254 (W1), ETH-313 (W2), ETH-314 (W3). ETH-320: nothing |
 | 6 | ETH-253 The Hollow Court | ETH-138 The Mycelial Warren | ETH-253: ETH-250 (W2), ETH-252 (W5). ETH-138: ETH-230, 232, 254 (W1) |
 | 7 | ETH-248 long-run close-out | ETH-294 dungeon-exclusive unique gear | both: ETH-253 (W6) |
 | 8 | ETH-139 The Ash Kilns | ETH-210 Guild Hall Tier III | ETH-139: ETH-230, 254 (W1), ETH-250 (W2). ETH-210: only ETH-230 (W1) |
@@ -67,7 +67,7 @@ Waves 3 onward were replanned on 2026-12-15 so that each wave's two items build 
 - Wave 2: ETH-249 High (movement cost, pathing, fleeing), ETH-313 High (generation with a new terrain, connectivity), ETH-250 Low (floor-type data on existing steps), ETH-295 High (a difficulty preview risks leaking the hidden depth).
 - Wave 3: ETH-140 High (the first deep encounter profile, a new status, size L), ETH-314 High (swimmer movement for monsters).
 - Wave 4: ETH-251 Medium (regenerates until burned), ETH-315 set when specced.
-- Wave 5: ETH-252 Medium (fear on a new family), ETH-137 Medium.
+- Wave 5: ETH-252 Medium (fear on a new family), ETH-137 Medium, ETH-320 High (adventurer AI flee logic; may move Old Delve hashes).
 - Wave 6: ETH-253 High (the relic floor and the walk out), ETH-138 Medium (strata on the established pattern).
 - Wave 7: ETH-248 High (cap fixes change run behavior), ETH-294 High (loot tables and the loot RNG stream).
 - Wave 8: ETH-139 Medium, ETH-210 High (contract `dungeon` field, Guild Hall tier quest, profile data).
@@ -83,6 +83,9 @@ Waves 3 onward were replanned on 2026-12-15 so that each wave's two items build 
 - ETH-314 the Floodborn, [#267](https://github.com/nk3668/ethuathia/pull/267) (High). A fresh-context Claude reviewer reviewed it before merge (two important findings, surge Deepmaws in the Cisterns and surge swimmers in water, plus minors, all fixed); Nate waived the outside review, 2026-12-15.
 - ETH-251 the Petrified Grove, [#269](https://github.com/nk3668/ethuathia/pull/269) (Medium). A fresh-context Claude reviewer reviewed it before merge (one important finding, Casters/Ranged focus missing zone casters, plus minors, all fixed in 7a8df51 and ed3a1d2); Nate waived the outside review, 2026-12-15.
 - ETH-315 the Deepkin, deep Underfold monsters, [#270](https://github.com/nk3668/ethuathia/pull/270) (Medium). A fresh-context Claude reviewer reviewed it before merge (nothing important; minors including the Lamp-eater → Wickhound rename, fixed in 7558ee2); Nate waived the outside review, 2026-12-15.
+- ETH-137 the Drowned Cisterns, [#272](https://github.com/nk3668/ethuathia/pull/272) (Medium). A fresh-context Claude reviewer reviewed it before merge. It found nothing important; the minors (fallback guards outside the post box, the module-level shortfall list moved to `FloorPlan.notes`, silent shortfall gaps, weak tests) were fixed in bb424f2. Nate waived the outside review on 2026-12-16.
+- ETH-320 the flee and rush loop against kiters, [#273](https://github.com/nk3668/ethuathia/pull/273) (High). A fresh-context Claude reviewer reviewed it before merge. It found one important issue, futile foes still feeding the flight and causing a stuck storm against swarms, plus minors; all were fixed in 21a2439. Nate waived the outside review on 2026-12-16.
+- ETH-252 the Black Fathoms, [#274](https://github.com/nk3668/ethuathia/pull/274) (Medium). A fresh-context Claude reviewer reviewed it before merge. It found one important issue (Drowning dread wasted on Resolved adventurers) plus minor ones, all fixed in 2d3e75f. Nate waived the outside review on 2026-12-16.
 
 **Review plan without Codex** (2026-12-14). Lanes can't cross-review, because both are Claude's. Gemini (1 or 2 reviews a week) takes the High items in the order below. A High or Medium item that Gemini can't reach gets a fresh-context Claude reviewer agent, with no part in building it, before Nate's go-ahead. Nate records that as a waiver of peer review, and the item joins the deferred list above. Low items merge on Claude's verification. From 2026-12-15 Gemini is out too, so every High or Medium item gets a fresh-context Claude reviewer and Nate's waiver.
 
@@ -369,7 +372,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-210](town-meta/ETH-210-guild-hall-tier-three-deeper-dungeon.md) | Guild Hall Tier III and harder tier quests, once a deeper dungeon exists | town-meta | M5.5 | P2 | ready | M |
 | [ETH-166](tools-balance/ETH-166-foes-and-loot-balance-pass.md) | Foes, loot and second dungeon balance pass (M5.* capstone) | tools-balance | M5.5 | P2 | idea | L |
 | [ETH-233](tools-balance/ETH-233-second-dungeon-balance-pass.md) | Second dungeon balance pass (merged into ETH-166) | tools-balance | M5.5 | P2 | dropped | M |
-| [ETH-137](dungeon-gen/ETH-137-themed-dungeon-drowned-cisterns.md) | Stratum 2: The Drowned Cisterns (flooded halls, Danger 4 to 7) | dungeon-gen | M5.5 | P2 | ready | M |
+| [ETH-137](dungeon-gen/ETH-137-themed-dungeon-drowned-cisterns.md) | Stratum 2: The Drowned Cisterns (flooded halls, Danger 4 to 7) | dungeon-gen | M5.5 | P2 | done | M |
 | [ETH-138](dungeon-gen/ETH-138-themed-dungeon-mycelial-warren.md) | Stratum 1: The Mycelial Warren (caves, Danger 1 to 3) | dungeon-gen | M5.5 | P2 | ready | M |
 | [ETH-139](dungeon-gen/ETH-139-themed-dungeon-ash-kilns.md) | Stratum 3: The Ash Kilns (fortress, Danger 7 to 11) | dungeon-gen | M5.5 | P2 | ready | M |
 | [ETH-140](dungeon-gen/ETH-140-themed-dungeon-salt-catacombs.md) | Stratum 4: The Salt Catacombs (wide halls, Danger 10 to 14) | dungeon-gen | M5.5 | P2 | done | M |
@@ -377,12 +380,14 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-249](dungeon-gen/ETH-249-flooded-halls-floor-type.md) | Deep water terrain and the swimmer tag | dungeon-gen | M5.5 | P2 | done | M |
 | [ETH-313](dungeon-gen/ETH-313-flooded-halls-generation.md) | Flooded halls generation - gen.flood and the two flooded floor types | dungeon-gen | M5.5 | P2 | done | M |
 | [ETH-319](adventurer-ai/ETH-319-remembered-items-drop-enchantments.md) | Remembered items drop enchantments and affixes, so a full-pack adventurer loops on act.pick_up | adventurer-ai | M5.5 | P2 | idea | S |
-| [ETH-320](adventurer-ai/ETH-320-kiting-swarm-chase-loop.md) | Break the flee and rush loop against a faster ranged kiter | adventurer-ai | M5.5 | P1 | idea | M |
+| [ETH-320](adventurer-ai/ETH-320-kiting-swarm-chase-loop.md) | Break the flee and rush loop against a faster ranged kiter | adventurer-ai | M5.5 | P1 | done | M |
+| [ETH-321](tools-balance/ETH-321-bestiary-per-band-minimum.md) | Replace the bestiary count cap with a per-Danger-band minimum | tools-balance | M5.5 | P2 | idea | S |
+| [ETH-322](adventurer-ai/ETH-322-floor-overstay-safety-net.md) | Make the per-floor turn limit work while combat rules keep firing | adventurer-ai | M5.5 | P2 | idea | M |
 | [ETH-314](bestiary/ETH-314-floodborn-monsters.md) | The Floodborn - three native water monsters for flooded floors | bestiary | M5.5 | P2 | done | M |
 | [ETH-315](bestiary/ETH-315-deep-underfold-monsters.md) | Monsters for the deep Underfold (Danger 15 to 25) | bestiary | M5.5 | P2 | done | M |
 | [ETH-250](dungeon-gen/ETH-250-fortress-and-wide-halls-floor-types.md) | Fortress and wide halls floor types | dungeon-gen | M5.5 | P2 | done | S |
 | [ETH-251](dungeon-gen/ETH-251-stratum-petrified-grove.md) | Stratum 5: The Petrified Grove (vast caves, Danger 13 to 17) | dungeon-gen | M5.5 | P2 | done | M |
-| [ETH-252](dungeon-gen/ETH-252-stratum-black-fathoms.md) | Stratum 6: The Black Fathoms (vast flooded halls, Danger 16 to 21) | dungeon-gen | M5.5 | P2 | ready | M |
+| [ETH-252](dungeon-gen/ETH-252-stratum-black-fathoms.md) | Stratum 6: The Black Fathoms (vast flooded halls, Danger 16 to 21) | dungeon-gen | M5.5 | P2 | done | M |
 | [ETH-253](dungeon-gen/ETH-253-stratum-hollow-court.md) | Stratum 7: The Hollow Court (vast fortress, Danger 19 to 25, the relic floor) | dungeon-gen | M5.5 | P2 | idea | L |
 | [ETH-254](ui-shell/ETH-254-boss-elite-marks-and-glyph-pool.md) | Boss and elite map marks and a bigger glyph pool (Greek subset) | ui-shell | M5.5 | P2 | done | M |
 | [ETH-294](combat-items/ETH-294-depth-exclusive-loot.md) | Add dungeon-exclusive unique gear, gated by drop depth | combat-items | M5.5 | P2 | idea | M |

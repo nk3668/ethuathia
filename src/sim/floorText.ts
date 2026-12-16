@@ -42,6 +42,8 @@ export interface FloorPlan {
   spawns?: Omit<NewEntity, 'floor'>[];
   /** Items lying on the floor, created by `addFloor` in order (ETH-061). Text never has any. */
   items?: PlannedItem[];
+  /** Dev-only generation notes (a boss guard that came up short, ETH-137): read by tests and tools, never by the sim or a save. */
+  notes?: string[];
 }
 
 /** An item a plan puts on a floor tile. */

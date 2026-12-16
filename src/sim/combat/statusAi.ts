@@ -89,7 +89,7 @@ function pickFearStep(ctx: AiCtx, paths: PathGrid, flee: Grid, dangers: readonly
 export const COND_FEARED = defineCondition({
   id: 'cond.feared',
   name: 'Feared',
-  description: 'True while the creature is panicked by Fear and must flee rather than fight.',
+  description: 'True while the actor (creature or adventurer) is panicked by Fear and must flee rather than fight.',
   parse: noParams,
   evaluate({ actor }) {
     const feared = actor.stats?.statuses.some((s) => STATUSES.get(s.status).behavior === 'fear') === true;
@@ -185,9 +185,12 @@ export const ACT_ATTACK_TAUNTER = defineRuleAction({
   describe: () => 'attack or pursue the taunter',
 });
 
+/** The Feared rule: monsters take it first, and adventurers take it ahead of their own rules (ETH-252). */
+export const FEARED_STATUS_RULE: Rule = { condition: { id: COND_FEARED.id }, action: { id: ACT_FLEE_FEAR.id }, enabled: true };
+
 /** Status-driven rules prepended for monsters in `rulesOf()`, Feared ahead of Taunted. */
 export const MONSTER_STATUS_RULES: readonly Rule[] = [
-  { condition: { id: COND_FEARED.id }, action: { id: ACT_FLEE_FEAR.id }, enabled: true },
+  FEARED_STATUS_RULE,
   { condition: { id: COND_TAUNTED.id }, action: { id: ACT_ATTACK_TAUNTER.id }, enabled: true },
 ];
 
