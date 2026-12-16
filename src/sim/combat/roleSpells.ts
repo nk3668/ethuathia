@@ -155,12 +155,9 @@ function spellComingBack(ctx: AiCtx): boolean {
     return why !== null && why.includes('is recovering') && ctx.actor.actor.mp >= res.mp;
   };
   if (offenceAbilities(ctx.actor).filter(isKitedSpell).some(comingBack)) return true;
-  // A caster's patch or cloud (ETH-251): it also holds range while it has too little MP for another, not only while it recovers.
-  return casterZones(ctx.actor).some((def) => {
-    const res = resolveAbility(ctx.state, ctx.actor, def);
-    const why = castBlocker(ctx.actor, def, res, ctx.state);
-    return why !== null && (why.includes('is recovering') || ctx.actor.actor.mp < res.mp);
-  });
+  // A caster's patch or cloud (ETH-251): held for while it recovers and it can pay for another. Monster MP never regenerates
+  // (only a restoreMp effect gives it back), so with too little it fights instead of standing off for good.
+  return casterZones(ctx.actor).some(comingBack);
 }
 /**
  * While its blast or hex recovers, stay out of the fight at range: when the nearest foe is within

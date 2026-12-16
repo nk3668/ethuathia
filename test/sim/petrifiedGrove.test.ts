@@ -98,24 +98,37 @@ describe('Sow thornseed', () => {
     expect(events.filter((e) => e.type === 'killed' && e.victim === hero.id)).toMatchObject([{ killer: sower.id, killerDef: 'monster.thornsower' }]);
   });
 
-  it('with its seeds recovering or no MP left, a thornsower beside a hero backs away and does not walk back in', () => {
-    for (const mode of ['no mp', 'recovering'] as const) {
-      const { state, hero } = setup();
-      const sower = spawnMonster(state, 'monster.thornsower', 'd1', { x: 2, y: 3 }) as ActorEntity;
-      if (mode === 'no mp') sower.actor.mp = 0;
-      else sower.actor.cooldowns = { 'ability.m_sow_thornseed': 6 };
-      expect(Math.abs(sower.pos.x - hero.pos.x), mode).toBe(1);
-      const gaps: number[] = [];
-      const hp0 = hero.actor.hp;
-      for (let i = 0; i < 6; i++) {
-        run(state, 1);
-        gaps.push(Math.max(Math.abs(sower.pos.x - hero.pos.x), Math.abs(sower.pos.y - hero.pos.y)));
-      }
-      const away = gaps.findIndex((g) => g > 1);
-      expect(away, `${mode} backs away`).toBeGreaterThanOrEqual(0);
-      for (const g of gaps.slice(away)) expect(g, `${mode} never beside the hero again`).toBeGreaterThan(1);
-      expect(hero.actor.hp, mode).toBe(hp0);
+  it('with its seeds recovering a thornsower beside a hero backs away and does not walk back in', () => {
+    const { state, hero } = setup();
+    const sower = spawnMonster(state, 'monster.thornsower', 'd1', { x: 2, y: 3 }) as ActorEntity;
+    sower.actor.cooldowns = { 'ability.m_sow_thornseed': 6 };
+    const hp0 = hero.actor.hp;
+    const gaps: number[] = [];
+    for (let i = 0; i < 6; i++) {
+      run(state, 1);
+      gaps.push(Math.max(Math.abs(sower.pos.x - hero.pos.x), Math.abs(sower.pos.y - hero.pos.y)));
     }
+    const away = gaps.findIndex((g) => g > 1);
+    expect(away).toBeGreaterThanOrEqual(0);
+    for (const g of gaps.slice(away)) expect(g).toBeGreaterThan(1);
+    expect(hero.actor.hp).toBe(hp0);
+  });
+
+  it('with too little MP for another patch (monster MP never regenerates) it does not stand off for good: the stock caster rules close with it and it fights when cornered', () => {
+    const chase = [
+      { condition: { id: 'cond.enemy_adjacent' }, action: { id: 'act.attack_adjacent' }, enabled: true },
+      { condition: { id: 'cond.enemy_visible' }, action: { id: 'act.approach_enemy' }, enabled: true },
+      WAIT,
+    ];
+    const { state } = setup(chase);
+    const sower = spawnMonster(state, 'monster.thornsower', 'd1', { x: 7, y: 3 }) as ActorEntity;
+    sower.actor.mp = 0;
+    const events = run(state, 60);
+    expect(used(events, sower, 'ability.m_sow_thornseed')).toHaveLength(0);
+    expect(sower.actor.mp).toBe(0);
+    // Cornered against the wall by the chasing hero, it strikes back (or is cut down): the chase ends.
+    const struck = events.some((e) => (e.type === 'attacked' || e.type === 'missed') && e.actor === sower.id);
+    expect(struck || sower.actor.hp <= 0).toBe(true);
   });
 });
 
