@@ -2,11 +2,11 @@
 id: ETH-251
 title: "Stratum 5: The Petrified Grove (vast caves, Danger 13 to 17)"
 type: content
-status: in-progress
+status: done
 priority: P2
 milestone: M5.5
 epic: dungeon-gen
-size: L
+size: M
 depends_on: [ETH-230, ETH-232, ETH-140, ETH-254]
 created: 2026-12-10
 updated: 2026-12-15
@@ -152,3 +152,4 @@ Page sketches kept; fields the page leaves open are marked (mine).
 - Tests: new `test/content/petrifiedGrove.test.ts` and `test/sim/petrifiedGrove.test.ts`; changed `bestiary` (bound 44, speed floor 70), `buriedVigil`, `corpses`, `underfold`, `saltCatacombs`, `bossRally` (boss list) and `rankMarks` (taken list).
 - 2026-12-15: Review fixes (fresh reviewer): the Casters and Ranged focus now see a role-caster with a zone ability (`casterZones` in `monsterPowers.ts`); `act.keep_distance` holds range for a zone caster while its zone recovers or it lacks MP (the Thornsower no longer bounces in and out; the Codex description now says it backs away while its seeds recover); a new `regrowthHeld` event and log line when burning stops Old Ironbole's regrowth; the Codex Traits row reads "unless Burning"; `ZoneSpec` is a union that requires a status with its turns or a damage tick; the lay-a-zone action and Codex text say "zone" or "cloud or patch"; the page's Ironbole line and `docs/VISUAL-DESIGN.md` updated. Tests rewritten or added (real adjacency, step-out while live, zone death credit, Embers hit through combat, focus kind, Codex text). `npm run check` green (the soak test timed out under load and passed alone); T0 (20 seeds vs a0fc593) 20 of 20 hashes identical, no spawn change.
 - 2026-12-15: Follow-up: a zone caster holds range only while its zone recovers and it can pay for another; monster MP never regenerates (only a restoreMp effect gives it back), so with too little it falls through to the stock caster rules and fights when cornered. Check green (3510 tests); T0 20 of 20 identical.
+- 2026-12-15: Done. Verified by the orchestrator: `npm run check` green (3510 tests), T0 20 seeds vs a0fc593 all hashes identical. Fresh-context Claude review done and fixed (Codex and Gemini out). Size confirmed M at spec. PR into `m55-wave-4`.
