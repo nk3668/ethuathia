@@ -234,7 +234,10 @@ export const CONSUME_CORPSE_ACTION: ActionDef<ConsumeCorpseRequest> = {
     if (list.length === 0) delete state.domains.combat.corpses;
     const maxHp = statValue(state, actor, 'hp');
     const before = actor.actor.hp;
-    const after = Math.min(maxHp, before + corpse.heal);
+    // Salted (ETH-140) halves this like any other heal; at 100% nothing changes.
+    const pct = statValue(state, actor, 'healingPercent');
+    const gained = pct === 100 ? corpse.heal : Math.max(1, Math.ceil((corpse.heal * pct) / 100));
+    const after = Math.min(maxHp, before + gained);
     const healed = after - before;
     actor.actor.hp = after;
     emit({

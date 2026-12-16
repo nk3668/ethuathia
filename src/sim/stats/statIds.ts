@@ -51,6 +51,8 @@ export const STAT_IDS = [
   'forceDoor',
   /** Extra HP restored from each heal received. */
   'healingReceived',
+  /** The share of each heal that lands, in percent (ETH-140, Salted halves it). 100 for most. */
+  'healingPercent',
 ] as const;
 
 /** The skill stats (ETH-081): percent chances derived from attributes, shown apart from the core stats. */
@@ -180,5 +182,12 @@ export const STAT_INFO: Readonly<Record<StatId, StatInfo>> = {
     description: 'Extra HP gained from each heal received.',
     base: 0,
     min: 0,
+  },
+  healingPercent: {
+    label: 'Healing taken',
+    description: 'The share of each heal that lands: 100% normally, 50% while Salted, rounded up so a heal of 1 HP still restores 1. Slow natural recovery is not a heal and is unaffected.',
+    base: 100,
+    min: 0,
+    percent: true,
   },
 };

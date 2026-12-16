@@ -25,6 +25,8 @@ Part of the second dungeon (ETH-230); see [`docs/design/m55-deep.html`](../../do
 - [ ] The Old Delve is unchanged (T0 identity, 20 seeds, 0 hash diffs); a short smoke run on the Underfold.
 
 ## Notes
+- Design note (ETH-314 review): act.tether_wander sends a swimmer pulled outside its room back to Floor-only goals, so swimmers leave the water after a chase. Keep in mind when tuning this stratum's water encounters.
+- Trench-gulper stays distinct from the Deepmaw (Nate, 2026-12-15, ETH-314 Q1 B): the gulper is the fast skirmisher at 17+; the Deepmaw (ETH-314, Danger 12 / 17 / 21, already in this stratum's ecology) is the slow brute. ETH-314 left the stratum's `dangerCap` alone (Deepmaw min 12 so it spawns under it); removing the cap is this item's or ETH-315's.
 - Page label "231f". Needs the Grove (ETH-251) for its edge spawns. The Floodborn (ETH-314) join its ecology; the Deepmaw is the deep one.
 - ETH-313 (Nate, Q4 B, 2026-12-14) already points this stratum at `floor.flooded_vast` (108x54, 35% water). It is unbalanced until this item and ETH-314 land: monsters cannot spawn on water yet (`newMonster` rejects any non-Floor tile, `monsters.ts`).
 

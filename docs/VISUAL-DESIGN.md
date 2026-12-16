@@ -416,6 +416,8 @@ Approved by Nate, 2026-12-14 (M5.5 design page, Decision 5).
   the browser fetches them) before the atlas is drawn again. Reserved Greek letters: `Σ`
   Grave-sexton, `ξ` Needlefin school, `Ψ` Harpooner, `Ω` Trench-gulper, `Φ` Dread-psalmist, `Π`
   Oathshield, `Δ` Oathblade, `Λ` Vow-keeper, `μ` Pollen-mites. They are for those monsters only.
+  ETH-314 uses three unreserved Greek letters for the Floodborn: `ζ` Silt lamprey, `Γ` Reedwhip,
+  `Θ` Deepmaw (all in both bundled weights; `GREEK_PROBE` loads them).
   Lowercase `z` is for sleep only: no monster, terrain, feature or item may use it. `≈` is for
   deep water only. A test checks all of this and that each reserved letter is in both Greek
   font files.

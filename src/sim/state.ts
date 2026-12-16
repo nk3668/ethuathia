@@ -61,6 +61,14 @@ export function isWalkable(code: number): boolean {
   return code === Terrain.Floor || code === Terrain.DeepWater;
 }
 
+/**
+ * True if a monster of this def may stand on terrain `code`: dry floor for any, deep water too for a
+ * swimmer (ETH-314). Placement rules use it; walls are never standable.
+ */
+export function canStandOn(def: { readonly tags: readonly string[] }, code: number): boolean {
+  return code === Terrain.Floor || (code === Terrain.DeepWater && def.tags.includes('swimmer'));
+}
+
 /** Energy a step into deep water costs a creature that can't swim (a dry step costs 100). */
 export const WADE_COST = 200;
 

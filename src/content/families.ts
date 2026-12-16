@@ -152,3 +152,35 @@ export const FAMILY_GIANTS = defineFamily({
   tags: ['family'],
   glyph: { ch: 'B', color: '#c7714f' },
 });
+
+export const FAMILY_FLOODBORN = defineFamily({
+  id: 'family.floodborn',
+  name: 'Floodborn',
+  plural: 'Floodborn',
+  description: 'Things of the standing water that were never anything else, and feed on whatever wades. Water does not slow them.',
+  hint: 'A ripple against the current where nothing should be swimming.',
+  tags: ['family'],
+  glyph: { ch: 'ζ', color: '#6aa7b5' },
+});
+
+/** The Salt Catacombs' preserved dead (ETH-140). They endure rather than rise, so they never chant. */
+export const FAMILY_SALTBOUND = defineFamily({
+  id: 'family.saltbound',
+  name: 'Saltbound',
+  plural: 'Saltbound',
+  description: 'The dead of the catacombs, cured in brine and crusted white. They were never raised, only kept, and they endure where other dead would fall.',
+  hint: 'A dry rasp of salt on stone from the long aisles.',
+  tags: ['family'],
+  glyph: { ch: 'Z', color: '#d8d4c4' },
+});
+
+/** The Salt Catacombs' living keepers (ETH-140). */
+export const FAMILY_SEXTONS = defineFamily({
+  id: 'family.sextons',
+  name: 'Sextons',
+  plural: 'Sextons',
+  description: 'Living tomb-keepers of a forgotten rite, who still walk the aisles with spades and smoking censers and take every visitor for a trespasser.',
+  hint: 'The chink of a censer chain and a smell of old incense.',
+  tags: ['family'],
+  glyph: { ch: 'a', color: '#c9b46a' },
+});

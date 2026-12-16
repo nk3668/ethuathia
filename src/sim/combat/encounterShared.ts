@@ -3,10 +3,10 @@
  * encounter generation, corridor patrols, and return-trip surge modules (ETH-135, ETH-136, ETH-157).
  */
 import type { Grid, Pos, Rng } from '../../core';
-import { SQUAD_BLUEPRINTS, templateDefs } from '../../content';
+import { MONSTERS, SQUAD_BLUEPRINTS, templateDefs } from '../../content';
 import type { DungeonEcology, MonsterDef, MonsterRole, SquadBlueprint } from '../../content';
 import type { DraftRoom, Rect } from '../gen/types';
-import { Terrain } from '../state';
+import { canStandOn, Terrain } from '../state';
 import { monstersForDanger, pickWeightedForDanger } from './monsters';
 
 /** Floor terrain and the rooms used by encounter and patrol placement. */
@@ -128,13 +128,26 @@ export function pickBlueprint(
 
 /** True when `def` can be placed at `pos` respecting floor bounds, features, avoidance, and tile sharing. */
 export function canPlaceOnTile(terrain: Grid, occ: OccupancyTracker, def: MonsterDef, pos: Pos): boolean {
-  if (!terrain.inBounds(pos.x, pos.y) || terrain.get(pos.x, pos.y) !== Terrain.Floor) return false;
+  if (!terrain.inBounds(pos.x, pos.y) || !canStandOn(def, terrain.get(pos.x, pos.y))) return false;
   const k = tileKey(pos, occ.width);
   if (occ.takenFeatures.has(k)) return false;
   if (occ.avoid.some((a) => chebyshev(a, pos) < occ.stairsDistance)) return false;
   const existing = occ.tiles.get(k);
   if (existing === undefined) return true;
   return def.sharesTile === true && existing.allShare;
+}
+
+/**
+ * Problem lines for spawns that start in deep water without being swimmers (ETH-314). Empty when every
+ * spawn stands where its def may (`canStandOn`). Used by tests over every floor type, and by any tool
+ * that wants to check a built plan; nothing throws at run time.
+ */
+export function spawnWaterProblems(spawns: readonly { def: string; pos: Pos }[], terrain: Grid): string[] {
+  return spawns.flatMap((s) =>
+    MONSTERS.has(s.def) && !canStandOn(MONSTERS.get(s.def), terrain.get(s.pos.x, s.pos.y))
+      ? [`${s.def} starts at (${s.pos.x}, ${s.pos.y}) where it can't stand`]
+      : [],
+  );
 }
 
 /** Marks `pos` as occupied by `def` in `occ`. */
@@ -162,7 +175,10 @@ export function pickClusteredTile(
   const valid = candidates.filter((p) => canPlaceOnTile(terrain, occ, def, p));
   if (valid.length === 0) return undefined;
   const empty = valid.filter((p) => !occ.tiles.has(tileKey(p, occ.width)));
-  const pool = empty.length > 0 ? empty : valid;
+  const open = empty.length > 0 ? empty : valid;
+  // A swimmer starts in the water when the room has any (ETH-314); the draw count is the same either way.
+  const wet = def.tags.includes('swimmer') ? open.filter((p) => terrain.get(p.x, p.y) === Terrain.DeepWater) : [];
+  const pool = wet.length > 0 ? wet : open;
   if (anchor === undefined) return rng.pick(pool);
 
   const ranked = pool

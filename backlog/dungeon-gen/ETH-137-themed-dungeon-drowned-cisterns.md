@@ -26,6 +26,9 @@ Part of the second dungeon (ETH-230); the page [`docs/design/m55-deep.html`](../
 - [ ] The Old Delve is unchanged (T0 identity, 20 seeds, 0 hash diffs); a short smoke run on the Underfold.
 
 ## Notes
+- Design note (ETH-314 review): act.tether_wander sends a swimmer pulled outside its room back to Floor-only goals, so swimmers leave the water after a chase. Keep in mind when tuning this stratum's water encounters.
+- ETH-314 limits this stratum's ecology to the Silt lamprey and Reedwhip by monster key (not the Floodborn family), so the Deepmaw (max Danger 21) cannot fill the return surge here.
+- Sluice-eel stays distinct from the Floodborn (Nate, 2026-12-15, ETH-314 Q1 B): the eel is the pure-speed ripple with no status; the Silt lamprey (ETH-314, already in this stratum's ecology) is the bleeding latcher, and the Reedwhip the hobbling caster. Keep the eel as planned.
 - Reachability (ETH-143): the check counts only a dungeon's own floors, not return-trip `depthShift` or out-of-depth boosts. With a second dungeon, decide whether those paths should count, so a monster reachable only through them is not flagged (or is, deliberately).
 - All names, descriptions, and monsters must be 100% original (clean-room, `CLAUDE.md` §9).
 - Stratum 2 of 7. Page label "231b". Needs flooded halls (ETH-249). The swimmer tag comes with ETH-249.

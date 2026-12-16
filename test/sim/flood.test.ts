@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { CONTRACT_RECOVER_RELIC, defineDungeon, defineStratum, DUNGEON_OLD_DELVE, FLOOR_TYPES, STRATUM_BLACK_FATHOMS, STRATUM_UPPER_WORKINGS } from '../../src/content';
+import { CONTRACT_RECOVER_RELIC, MONSTERS, defineDungeon, defineStratum, DUNGEON_OLD_DELVE, FLOOR_TYPES, STRATUM_BLACK_FATHOMS, STRATUM_UPPER_WORKINGS } from '../../src/content';
 import type { FloorTypeDef } from '../../src/content';
 import { DIRS_8, Grid, Rng } from '../../src/core';
 import type { Pos } from '../../src/core';
 import {
+  canStandOn,
   checkInvariants,
   createRun,
   ensureFloor,
@@ -145,7 +146,7 @@ describe.each(DEFS)('$type.id (ETH-313)', ({ type, rooms, share }) => {
       expect(dryProblems(plan.terrain, plan.features, [], 0), `seed ${seed}`).toEqual([]);
       for (const f of plan.features) expect(plan.terrain.get(f.pos.x, f.pos.y)).toBe(Terrain.Floor);
       for (const i of plan.items ?? []) expect(plan.terrain.get(i.pos.x, i.pos.y)).toBe(Terrain.Floor);
-      for (const s of plan.spawns ?? []) expect(plan.terrain.get(s.pos.x, s.pos.y)).toBe(Terrain.Floor);
+      for (const s of plan.spawns ?? []) expect(canStandOn(MONSTERS.get(s.def), plan.terrain.get(s.pos.x, s.pos.y))).toBe(true);
       expect((plan.items ?? []).length).toBeGreaterThan(0);
       expect((plan.spawns ?? []).length).toBeGreaterThan(0);
     }
@@ -209,7 +210,9 @@ describe('flooded floors in play (ETH-313)', () => {
           const terrain = Grid.wrap(getFloor(state, floor).terrain);
           for (const id of getFloor(state, floor).entities) {
             const e = getEntity(state, id);
-            expect(terrain.get(e.pos.x, e.pos.y), `${floor} ${e.def}`).toBe(Terrain.Floor);
+            // Only a swimmer (the Floodborn, ETH-314) may start in water.
+            if (e.monster === undefined) expect(terrain.get(e.pos.x, e.pos.y), `${floor} ${e.def}`).toBe(Terrain.Floor);
+            else expect(canStandOn(MONSTERS.get(e.def), terrain.get(e.pos.x, e.pos.y)), `${floor} ${e.def}`).toBe(true);
           }
         }
         expect(checkInvariants(state)).toEqual([]);
@@ -337,7 +340,13 @@ describe('flooded floors under the encounter systems (ETH-313)', () => {
     const reach = dryReach(terrain, up.pos);
     for (const id of getFloor(state, floor).entities) {
       const e = getEntity(state, id);
-      expect(terrain.get(e.pos.x, e.pos.y), `${label} ${e.def}`).toBe(Terrain.Floor);
+      if (e.monster !== undefined) {
+        // A swimmer (ETH-314) may start in the water, off the dry network.
+        expect(canStandOn(MONSTERS.get(e.def), terrain.get(e.pos.x, e.pos.y)), `${label} ${e.def}`).toBe(true);
+        if (terrain.get(e.pos.x, e.pos.y) === Terrain.DeepWater) continue;
+      } else {
+        expect(terrain.get(e.pos.x, e.pos.y), `${label} ${e.def}`).toBe(Terrain.Floor);
+      }
       expect(reach.get(e.pos.x, e.pos.y), `${label} ${e.def} on an island`).toBe(1);
       for (const w of e.monster?.patrol?.waypoints ?? []) expect(reach.get(w.x, w.y), `${label} waypoint`).toBe(1);
     }
@@ -450,7 +459,7 @@ describe('floor types and water, across the registry (ETH-313)', () => {
         const plan = gen(type, seed);
         for (const f of plan.features) expect(plan.terrain.get(f.pos.x, f.pos.y), `${type.id} feature`).toBe(Terrain.Floor);
         for (const i of plan.items ?? []) expect(plan.terrain.get(i.pos.x, i.pos.y), `${type.id} item`).toBe(Terrain.Floor);
-        for (const s of plan.spawns ?? []) expect(plan.terrain.get(s.pos.x, s.pos.y), `${type.id} spawn`).toBe(Terrain.Floor);
+        for (const s of plan.spawns ?? []) expect(canStandOn(MONSTERS.get(s.def), plan.terrain.get(s.pos.x, s.pos.y)), `${type.id} spawn`).toBe(true);
       }
     }
   });
