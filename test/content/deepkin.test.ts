@@ -9,7 +9,7 @@ import { DUNGEON_OLD_DELVE, DUNGEON_UNDERFOLD, FAMILIES, MONSTERS, STRATA } from
 import { monstersForDanger } from '../../src/sim';
 import { coveredCodePoints } from '../ui/fontCmap';
 
-const IDS = ['monster.rust_tusk', 'monster.vault_shell', 'monster.cinder_gnats', 'monster.lamp_eater', 'monster.unraveller', 'monster.plinth_colossus'];
+const IDS = ['monster.rust_tusk', 'monster.vault_shell', 'monster.cinder_gnats', 'monster.wickhound', 'monster.unraveller', 'monster.plinth_colossus'];
 const GLYPHS = ['χ', 'β', 'κ', 'ω', 'Ξ', 'σ'];
 const RESERVED = ['Σ', 'ξ', 'Ψ', 'Ω', 'Φ', 'Π', 'Δ', 'Λ', 'μ', 'Y', 'R', 'j', 'z'];
 const FONT_FILES = join(import.meta.dirname, '..', '..', 'node_modules', '@fontsource', 'jetbrains-mono', 'files');
@@ -53,7 +53,7 @@ describe('the Deepkin', () => {
     expect(hp('monster.plinth_colossus')).toBeGreaterThan(hp('monster.vault_shell'));
     expect(hp('monster.vault_shell')).toBeGreaterThan(hp('monster.rust_tusk'));
     expect(MONSTERS.get('monster.plinth_colossus').stats.damage).toBeGreaterThan(MONSTERS.get('monster.rust_tusk').stats.damage);
-    expect(MONSTERS.get('monster.lamp_eater').stats.speed).toBeGreaterThanOrEqual(120);
+    expect(MONSTERS.get('monster.wickhound').stats.speed).toBeGreaterThanOrEqual(120);
     expect(MONSTERS.get('monster.vault_shell').stats.armor).toBeGreaterThanOrEqual(5);
   });
 

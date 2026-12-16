@@ -32,6 +32,7 @@ Part of the second dungeon (ETH-230); see [`docs/design/m55-deep.html`](../../do
 
 - Mini-boss placement on flooded floors (ETH-313 review): `combat/miniBoss.ts` searches only dry tiles within `POST_RADIUS` (6) of the down stairs and silently stops when it runs out of tiles, so on a flooded floor a big guard may be cut short. Check the boss guard placement here (or raise `dryPerRoom` for the boss room, or widen the search).
 
+- ETH-315 review (2026-12-15): xi and Xi (Needlefin school, Deepkin Unraveller) and Omega and omega (Trench-gulper, Deepkin Wickhound) will share the Fathoms and differ only by case, so give them a non-colour cue or pick other glyphs at spec time. The Deepkin Vault-shell (beta, HP 62, armor 6, speed 75) nearly duplicates the planned Anvil crab, so differentiate them (stats, behaviour or drop one).
 - Deepkin (ETH-315, Nate 2026-12-15): ETH-315 added six shared Deepkin wanderers (family.deepkin) to this stratum's ecology at weight 1 and removed its dangerCap. When you replace the ecology, keep deepkin as a 0.3 edge family (or your own monsters must cover every Danger 16 to 21 with at least 4 drawable); test/content/deepkin.test.ts enforces the coverage. The Deepmaw no longer has the pool to itself.
 ## Log
 - 2026-12-10: Created in the M5.5 split of the second dungeon page with Nate.

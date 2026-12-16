@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { STRATA, AFFIX_BRUTAL, ARTIFACT_EMBERBRAND, DUNGEON_OLD_DELVE, DUNGEON_UNDERFOLD, ENCHANT_HONED, ENCHANT_KEEN, MONSTER_TEMPLATES, MONSTERS, OMEN_DEEP_SURGE } from '../../src/content';
+import { AFFIX_BRUTAL, ARTIFACT_EMBERBRAND, DUNGEON_OLD_DELVE, DUNGEON_UNDERFOLD, ENCHANT_HONED, ENCHANT_KEEN, MONSTER_TEMPLATES, MONSTERS, OMEN_DEEP_SURGE, STRATA } from '../../src/content';
 import type { AbilityDef, ClassDef, DungeonDef, EnchantmentDef, MonsterDef, MonsterTemplateDef } from '../../src/content';
 import { reachabilityProblems } from '../../tools/content-reachability';
 

@@ -11,7 +11,7 @@ import { withoutClassAbilities } from '../setup/noClassAbilities';
 withoutClassAbilities();
 
 const HERO = { name: 'Mira', classId: 'class.vanguard', raceId: 'race.human' };
-const DEEPKIN = ['monster.rust_tusk', 'monster.vault_shell', 'monster.cinder_gnats', 'monster.lamp_eater', 'monster.unraveller', 'monster.plinth_colossus'];
+const DEEPKIN = ['monster.rust_tusk', 'monster.vault_shell', 'monster.cinder_gnats', 'monster.wickhound', 'monster.unraveller', 'monster.plinth_colossus'];
 
 /** A hero who stands still, a monster that has seen them, on a dry corridor. */
 function duel(def: string, gap: number, seed = 1): { state: RunState; hero: ActorEntity; mob: ActorEntity } {
@@ -44,9 +44,26 @@ describe('the Unraveller', () => {
       mp = now;
       expect(now).toBeGreaterThanOrEqual(0);
     }
+    // 4 MP is two casts at most, and the second waits out the 5-turn cooldown.
+    expect(casts).toBe(2);
+    expect((turns[1] as number) - (turns[0] as number)).toBeGreaterThanOrEqual(5);
+  });
+
+  it('never gazes from beyond its range of 4 tiles', () => {
+    const { state, hero, mob } = duel('monster.unraveller', 7);
+    let mp = mob.actor?.mp as number;
+    let casts = 0;
+    for (let i = 0; i < 40; i++) {
+      const before = Math.max(Math.abs(mob.pos.x - hero.pos.x), Math.abs(mob.pos.y - hero.pos.y));
+      step(state, []);
+      const now = mob.actor?.mp as number;
+      if (now < mp) {
+        casts++;
+        expect(before, `turn ${state.turn}`).toBeLessThanOrEqual(4);
+      }
+      mp = now;
+    }
     expect(casts).toBeGreaterThanOrEqual(1);
-    expect(casts).toBeLessThanOrEqual(2);
-    if (turns.length === 2) expect((turns[1] as number) - (turns[0] as number)).toBeGreaterThanOrEqual(5);
   });
 });
 
@@ -56,6 +73,22 @@ describe('the Cinder-gnats', () => {
     expect(mob.actor?.mp ?? 0).toBe(0);
     for (let i = 0; i < 40 && !statusesOf(hero).includes('status.burning'); i++) step(state, []);
     expect(statusesOf(hero)).toContain('status.burning');
+  });
+
+  it('refresh the burn on a second bite instead of stacking it', () => {
+    const { state, hero } = duel('monster.cinder_gnats', 1);
+    let refreshes = 0;
+    let last = 0;
+    for (let i = 0; i < 60; i++) {
+      step(state, []);
+      const burns = (hero.stats?.statuses ?? []).filter((x) => x.status === 'status.burning');
+      expect(burns.length).toBeLessThanOrEqual(1);
+      const left = burns[0]?.remaining ?? 0;
+      if (left > last) refreshes++;
+      last = left;
+    }
+    // Bitten more than once in 60 turns, yet only ever one burn entry, at most its own 3 turns long.
+    expect(refreshes).toBeGreaterThanOrEqual(2);
   });
 });
 
@@ -76,7 +109,7 @@ describe('generated Underfold floors', () => {
   const underfold = (seed: number): RunState => createRun({ party: [HERO], dungeonId: 'dungeon.underfold' }, seed);
   const span = (state: RunState, id: string): { from: number; to: number } => state.dungeon.strata.find((s) => s.stratum === id) as { from: number; to: number };
 
-  it('draw the Deepkin on strata 6 and 7 floors only, and never from the first five strata', () => {
+  it('draw the Deepkin in strata 6 and 7 (the Grove may opt in later) and never in the other four strata', () => {
     const seen = new Map<string, Set<string>>();
     for (let seed = 1; seed <= 6; seed++) {
       const state = underfold(seed);

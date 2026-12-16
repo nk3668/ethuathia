@@ -12,7 +12,7 @@ export const FAMILY_DEEPKIN = defineFamily({
   id: 'family.deepkin',
   name: 'Deepkin',
   plural: 'Deepkin',
-  description: 'Things that came up from below the last stratum and go where they like. They belong to no hall, and no stratum keeps them out.',
+  description: 'Things that came up from below the last stratum and go where they like. They belong to no hall, and they wander the deepest strata of the Underfold.',
   hint: 'Something heavy that is not from here, walking as if it were.',
   tags: ['family'],
   glyph: { ch: 'σ', color: '#a58f7c' },
@@ -55,7 +55,7 @@ export const MONSTER_VAULT_SHELL = defineMonster({
   name: 'Vault-shell',
   description:
     'A great domed, plated beast like a bank door that grew legs. It is slow and does not hit hard, but blades ring ' +
-    'off its plates and it outlasts anyone who tries to trade blows with it. Patience and fire beat it, not steel.',
+    'off its plates and it outlasts anyone who tries to trade blows with it. It is beaten by patience and by blows that bypass armor, not by trading edges.',
   hint: 'A slow scrape of plate on stone, like a vault door being dragged.',
   tags: ['beast'],
   glyph: { ch: 'β', color: '#8a8f9c' },
@@ -81,17 +81,18 @@ export const MONSTER_CINDER_GNATS = defineMonster({
   role: 'swarm',
   bundle: { triggers: [{ on: 'trigger.hit', effects: [{ kind: 'applyStatus', status: 'status.burning', turns: 3, to: 'other' }] }] },
   danger: { min: 15, peak: 17, max: 23 },
+  codexTiers: { basics: 1, stats: 3, lore: 10 },
   weight: 4,
   threat: 12,
   sharesTile: true,
 });
 
-export const MONSTER_LAMP_EATER = defineMonster({
-  id: 'monster.lamp_eater',
+export const MONSTER_WICKHOUND = defineMonster({
+  id: 'monster.wickhound',
   family: 'family.deepkin',
-  name: 'Lamp-eater',
+  name: 'Wickhound',
   description:
-    'A long, pale, hairless hound that has lived its whole life in lampless dark and comes to the lantern like a moth. ' +
+    'A long, pale, hairless hound that has lived its whole life in lampless dark and is drawn to a lantern wick. ' +
     'It has no tricks, only speed and a bite: it is on a straggler before the party has turned around.',
   hint: 'Quick claws on stone, and a lantern flame bending toward the dark.',
   tags: ['beast'],
@@ -110,8 +111,8 @@ export const MONSTER_UNRAVELLER = defineMonster({
   name: 'Unraveller',
   description:
     'A stooped, hooded figure of loose threads and patient hands. Its Unpicking gaze picks the seams out of one adventurer’s ' +
-    'armor, leaving them Exposed so that every blow lands harder. It has little body to strike, and it answers a party that trusts its tank.',
-  hint: 'A thin grey stare, and the buckles come loose one by one.',
+    'armor, leaving them Exposed to harder blows for a few turns. It has little body to strike, and it answers a party that trusts its tank.',
+  hint: 'A stooped hooded shape trailing loose threads, and the sound of a buckle coming undone.',
   tags: ['small_folk'],
   glyph: { ch: 'Ξ', color: '#a98fc4' },
   stats: { hp: 36, damage: 3, accuracy: 3, evasion: 2, armor: 1, speed: 90, mp: 4 },
