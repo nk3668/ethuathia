@@ -68,7 +68,7 @@ describe('ETH-134 expanded bestiary', () => {
   it('has 18–46 original monsters populating all 4 Danger bands, all 5 roles, and all ecology tags', () => {
     const all = MONSTERS.all().filter((m) => m.handPlaced !== true);
     expect(all.length).toBeGreaterThanOrEqual(18);
-    expect(all.length).toBeLessThanOrEqual(50);
+    expect(all.length).toBeLessThanOrEqual(52);
 
     // Every Danger integer 1..11 has a diverse pool, and each band has native peak-centered threats.
     for (let d = 1; d <= 11; d++) {

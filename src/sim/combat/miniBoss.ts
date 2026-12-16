@@ -32,7 +32,10 @@ export function isBossGroup(spawns: readonly { def: string; monster?: { groupId?
   return spawns.some((s) => s.monster?.groupId === groupId && MONSTERS.has(s.def) && MONSTERS.get(s.def).unique === true);
 }
 
-/** Walking distance (8-way steps over floor tiles) from `from`, up to `limit`; -1 where unreached. */
+/**
+ * Walking distance (8-way steps over floor and deep-water tiles) from `from`, up to `limit`; -1 where unreached.
+ * Water counts as walkable so a flooded floor's dry patches stay joined (ETH-137); callers place only on `Terrain.Floor`.
+ */
 function stepsFrom(terrain: Grid, from: Pos, limit: number): Grid {
   const dist = new Grid(terrain.width, terrain.height, 'i32', -1);
   dist.set(from.x, from.y, 0);
@@ -43,13 +46,15 @@ function stepsFrom(terrain: Grid, from: Pos, limit: number): Grid {
     for (const dir of DIRS_8) {
       const x = p.x + dir.x;
       const y = p.y + dir.y;
-      if (!terrain.inBounds(x, y) || dist.get(x, y) !== -1 || terrain.get(x, y) !== Terrain.Floor) continue;
+      if (!terrain.inBounds(x, y) || dist.get(x, y) !== -1 || !isWalkable(terrain.get(x, y))) continue;
       dist.set(x, y, d + 1);
       queue.push({ x, y });
     }
   }
   return dist;
 }
+
+const isWalkable = (t: number): boolean => t === Terrain.Floor || t === Terrain.DeepWater;
 
 /** The floor tile farthest by walking from `from` (ties: first in row order), or `undefined` if there is none. */
 function farthestTile(terrain: Grid, from: Pos): Pos | undefined {
@@ -59,7 +64,7 @@ function farthestTile(terrain: Grid, from: Pos): Pos | undefined {
   for (let y = 0; y < terrain.height; y++) {
     for (let x = 0; x < terrain.width; x++) {
       const d = dist.get(x, y);
-      if (d > bestD) {
+      if (d > bestD && terrain.get(x, y) === Terrain.Floor) {
         bestD = d;
         best = { x, y };
       }
@@ -98,9 +103,13 @@ function placeMiniBoss(ctx: StratumBossCtx): void {
   for (let y = 0; y < terrain.height; y++) {
     for (let x = 0; x < terrain.width; x++) {
       const steps = dist.get(x, y);
-      if (steps > 0 && !taken.has(key({ x, y }))) free.push({ pos: { x, y }, steps });
+      if (steps > 0 && terrain.get(x, y) === Terrain.Floor && !taken.has(key({ x, y }))) free.push({ pos: { x, y }, steps });
     }
   }
+  // On a flooded floor the dry tiles within the radius can run out before a big guard is placed, so the nearest dry
+  // tiles past it follow (ETH-137). A floor with no water never gets them: it is placed exactly as before.
+  const wet = terrain.cells.some((t) => t === Terrain.DeepWater);
+  const extra = wet ? wideTiles(terrain, anchor, free, taken) : [];
   const spot = pickBossSpot(free, rng);
   if (spot === undefined) return;
 
@@ -123,7 +132,8 @@ function placeMiniBoss(ctx: StratumBossCtx): void {
     const def = MONSTERS.get(g.monster);
     const n = rng.int(g.count.min, g.count.max);
     for (let i = 0; i < n; i++) {
-      const open = free.filter((f) => !taken.has(key(f.pos)));
+      let open = free.filter((f) => !taken.has(key(f.pos)));
+      if (open.length === 0) open = extra.filter((f) => !taken.has(key(f.pos)));
       if (open.length === 0) return;
       const near = open
         .map((f) => ({ pos: f.pos, d: Math.max(Math.abs(f.pos.x - spot.x), Math.abs(f.pos.y - spot.y)) }))
@@ -134,6 +144,21 @@ function placeMiniBoss(ctx: StratumBossCtx): void {
       plan.spawns = [...(plan.spawns ?? []), newMonster(def, pos, undefined, { groupId, homeRoom })];
     }
   }
+}
+
+/** The dry tiles from `POST_RADIUS` out to three times that, nearest first, that `free` does not already hold. */
+function wideTiles(terrain: Grid, anchor: Pos, free: readonly { pos: Pos }[], taken: ReadonlySet<number>): { pos: Pos; steps: number }[] {
+  const dist = stepsFrom(terrain, anchor, POST_RADIUS * 3);
+  const near = new Set(free.map((f) => f.pos.y * terrain.width + f.pos.x));
+  const out: { pos: Pos; steps: number }[] = [];
+  for (let y = 0; y < terrain.height; y++) {
+    for (let x = 0; x < terrain.width; x++) {
+      const steps = dist.get(x, y);
+      const k = y * terrain.width + x;
+      if (steps > 0 && terrain.get(x, y) === Terrain.Floor && !near.has(k) && !taken.has(k)) out.push({ pos: { x, y }, steps });
+    }
+  }
+  return out.sort((a, b) => a.steps - b.steps || a.pos.y - b.pos.y || a.pos.x - b.pos.x);
 }
 
 /** A tile the boss stands on: 2 to 3 steps from the anchor if there is one, else the nearest free tile past the doorway. */

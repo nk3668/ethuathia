@@ -80,6 +80,11 @@ The Cisterns use the Old Delve's encounter profile at the same Danger numbers (f
 2. **Boss guard on flooded floors.** (A) Step count crosses deep water but placement stays on dry tiles, plus a nearest-dry fallback instead of a silent cut; (B) raise `dryPerRoom` for the boss room (a new gen knob, and the room is not known to gen); (C) place guard members in water as wading non-swimmers. Recommend **A**. ETH-252 may need the same fix: do you want me to make the change in `miniBoss.ts` and ETH-252 to rebase on it, or the reverse?
 3. **Flood-burst shape.** (A) Plain `blastAbility` damage in radius 2, as the page says (no new mechanic); (B) add a status such as soaked or a knockback (new machinery, not planned). Recommend **A**. Also confirm the snapper stays a non-swimmer wader (recommend yes, so the eel stays the only fast water threat and wading still matters).
 
+### Answers (Nate via the coordinator, 2026-12-16)
+1. **Q1 A:** keep Bogkin; `denyTags: ['sluice_eel','basin_snapper']` on the two Old Delve strata that allow `bogkin` (`strata.ts`). T0 must prove the draw order is unchanged.
+2. **Q2 A:** ETH-137 owns the `miniBoss.ts` change: the step count crosses deep water, placement stays on dry tiles, and a nearest-dry fallback (only on a floor that has water) replaces the silent cut. Identical on dry floors; function signatures unchanged for ETH-252 to rebase onto.
+3. **Q3:** plain `blastAbility` for Flood-burst; the snapper stays a non-swimmer.
+
 ## Log
 - 2026-11-23: Created as a future themed dungeon placeholder leveraging ETH-133's extensible Danger schema.
 - 2026-11-24: Added a note from the M1.5/M1.6 fan-out (Nate approved).
@@ -90,3 +95,4 @@ The Cisterns use the Old Delve's encounter profile at the same Danger numbers (f
 - 2026-12-15: ETH-313 wired `floor.flooded` into this stratum now (Nate, Q4 B); the stratum is unbalanced until this item and ETH-314 land (monsters cannot spawn on water yet).
 - 2026-12-15: Replanned to M5.5 Wave 5 (waves now hold two items that build in parallel; Nate).
 - 2026-12-16: Started in M5.5 Wave 5 (lane B, branch eth-137-drowned-cisterns off m55-wave-5).
+- 2026-12-16: Phase 2 built: `cisternMonsters.ts` (Sluice-eel, Basin snapper), the Sump Matron and Flood-burst, the Cisterns def (moss_tender at 0.3, mini-boss and guard), `denyTags` on the two Old Delve Bogkin strata, and `combat/miniBoss.ts` now counts steps through deep water and falls back to the nearest dry tiles on a flooded floor (placement still dry only; unchanged on dry floors). Bestiary cap 50 to 52. Awaiting verification.
