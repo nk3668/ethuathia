@@ -27,6 +27,8 @@ Part of the second dungeon (ETH-230); see [`docs/design/m55-deep.html`](../../do
 ## Notes
 - Page label "231g". Size L: split or confirm size M before starting, then set `ready`.
 
+- ETH-315 review (2026-12-15): the Deepkin Wickhound (omega, a fast skirmisher at Danger 18 to 26) nearly duplicates the planned Dusk-stalker, so differentiate them at spec time.
+- Deepkin (ETH-315, Nate 2026-12-15): ETH-315 added six shared Deepkin wanderers (family.deepkin) to this stratum's ecology at weight 1 and removed its dangerCap. When you replace the ecology, keep deepkin as a 0.3 edge family (or your own monsters must cover every Danger 19 to 25 with at least 4 drawable); test/content/deepkin.test.ts enforces the coverage.
 ## Log
 - 2026-12-10: Created in the M5.5 split of the second dungeon page with Nate.
 - 2026-12-15: Replanned to M5.5 Wave 6 (waves now hold two items that build in parallel; Nate).

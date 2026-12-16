@@ -31,6 +31,7 @@ The milestone balance check (`docs/DIFFICULTY_PHILOSOPHY.md` §9.1). New foes an
 - [ ] T3 sweep on the second dungeon recorded in §9.2, after the Old Delve is settled. Second-dungeon tuning leaves the Old Delve's numbers unchanged.
 - [ ] Death causes spread across the deep families, with no single outlier; no stalemate turn caps above the Old Delve's rate.
 - [ ] Recheck `DIFFICULTY_BANDS` (`src/meta/prepare/difficulty.ts`, now 12, 16, 20; ETH-295) against the measured results, so the Prepare difficulty labels still match how hard each dungeon plays.
+- [ ] Deepmaw share (ETH-315): with the placeholder dangerCap off in the Black Fathoms and the Deepkin wanderers added to strata 6 and 7, check how often the Deepmaw (band 12 to 21) and the Deepkin cause wipes and kills in the Fathoms, and tune weights if the Deepmaw still dominates.
 
 ## Log
 - 2026-11-24: Created in the backlog reorganization by theme.
@@ -42,3 +43,4 @@ The milestone balance check (`docs/DIFFICULTY_PHILOSOPHY.md` §9.1). New foes an
 - 2026-12-14: Added ETH-313 and ETH-314 (the ETH-249 split) to the dependencies.
 - 2026-12-15: ETH-295 shipped the Prepare difficulty labels; added a criterion to recheck `DIFFICULTY_BANDS` (now 12, 16, 20).
 - 2026-12-15: Replanned to M5.5 Wave 10, was Wave 8 (waves now hold two items that build in parallel; Nate).
+- 2026-12-15: ETH-315 added a Deepmaw-share criterion (second dungeon section).
