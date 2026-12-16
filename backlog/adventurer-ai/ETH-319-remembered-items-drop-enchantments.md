@@ -2,7 +2,7 @@
 id: ETH-319
 title: Remembered items drop enchantments and affixes, so a full-pack adventurer loops on act.pick_up
 type: bug
-status: idea
+status: in-progress
 priority: P2
 milestone: M5.5
 epic: adventurer-ai
@@ -46,3 +46,4 @@ Probe on the seed 8 state: real mail `wantsItem` false and `upgradeSlot` null; r
 - 2026-12-15: Replanned to M5.5 Wave 9 (waves now hold two items that build in parallel; Nate).
 - 2026-12-16: Seen again in the ETH-137 Underfold smoke (Wave 5): seed 8 on that branch, Ash Kilns floor 11, 392 stuck events. The party keeps stepping onto a Riveted mail with enchant.thorned. act.pick_up declines the real item, act.explore steps off, then pick_up targets the remembered tile again. In the last 1500 steps: back_off 600, explore 521, pick_up 379, 0 kills. The likely cause is the knownList gap in src/sim/items/inventory.ts. A suggested extra guard: mark a remembered entry as declined once the real item underfoot is unwanted.
 - 2026-12-16: Moved up from Wave 9 to M5.5 Wave 7 beside ETH-323 (Nate: fix it sooner for better sim insight).
+- 2026-12-16: Started. M5.5 Wave 7 (ETH-319 lane A, ETH-323 lane B) on `m55-wave-7`; branch `eth-319-pickup-loop`, worktree `.claude/worktrees/eth-319`. Claude (Sonnet builder, Opus orchestrator). Peer-review priority: Medium.

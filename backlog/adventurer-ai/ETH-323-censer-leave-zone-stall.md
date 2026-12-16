@@ -2,7 +2,7 @@
 id: ETH-323
 title: Stop adventurers stalling on act.leave_zone near a Thurifer's censer smoke
 type: bug
-status: idea
+status: in-progress
 priority: P1
 milestone: M5.5
 epic: adventurer-ai
@@ -31,3 +31,4 @@ Found in Wave 5 while measuring ETH-252 (2026-12-16): the Catacombs censer `act.
 
 ## Log
 - 2026-12-16: Created on Nate's go-ahead (Wave 5 carry-over question 3: "prioritize these fixes soon").
+- 2026-12-16: Started. M5.5 Wave 7 (ETH-319 lane A, ETH-323 lane B) on `m55-wave-7`; branch `eth-323-censer-stall`, worktree `.claude/worktrees/eth-323`. Claude (Sonnet builder, Opus orchestrator). Peer-review priority: High (AI rules; may move Old Delve hashes).
