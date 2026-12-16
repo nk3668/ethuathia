@@ -32,11 +32,13 @@ describe('futile flight (ETH-320)', () => {
     const { state, hero, foe } = setup();
     const stuck: Stuck[] = [];
     const intents: string[] = [];
+    let gaveUpAt = -1;
     const wounded = hero.actor.hp;
     for (let i = 0; i < 400 && hero.actor.hp > 0 && foe.actor.hp > 0; i++) {
       // The hex would kill a hero this hurt in a few turns; hold HP so the test sees only the decisions.
       hero.actor.hp = wounded;
       for (const e of step(state, [])) if (e.type === 'stuck') stuck.push(e);
+      if (gaveUpAt < 0 && stuck.length > 0) gaveUpAt = intents.length;
       intents.push(hero.ai.memory.intent?.action ?? '-');
     }
     const giveUps = stuck.filter((s) => s.detail.includes("can't shake it"));
@@ -51,7 +53,30 @@ describe('futile flight (ETH-320)', () => {
     let flips = 0;
     for (let i = 1; i < intents.length; i++) if (intents[i] !== intents[i - 1] && (intents[i] === 'act.flee' || intents[i - 1] === 'act.flee')) flips++;
     expect(flips).toBeLessThan(10);
+    // After the give-up the hero fights (chases, strikes) and never runs from the kiter again while the memory lasts.
+    const after = intents.slice(gaveUpAt + 1);
+    expect(after.length).toBeGreaterThan(20);
+    expect(after.some((a) => a === 'act.rush_caster' || a === 'act.attack_adjacent')).toBe(true);
+    expect(after).not.toContain('act.flee');
+    expect((giveUps[0] as Stuck).detail).not.toContain('Rush the caster');
     expect(checkInvariants(state)).toEqual([]);
+  });
+
+  it('flee-only: HP pinned between the start and release levels, a faster hexer (a Wickhound) in reach, gives up within a bounded number of decisions', () => {
+    const { state, hero } = setup(['template.hexspitting'], 'monster.wickhound');
+    const max = hero.actor.hp / 0.3;
+    const stuck: Stuck[] = [];
+    let flights = 0;
+    // The first decision starts the flight at 30%; then HP stays at 41%: above the start level, below the 60% release, so only the give-up can end it.
+    for (let i = 0; i < 120; i++) {
+      hero.actor.hp = Math.round(max * (i === 0 ? 0.3 : 0.41));
+      for (const e of step(state, [])) if (e.type === 'stuck' && e.detail.includes("can't shake it")) stuck.push(e);
+      if (hero.ai.memory.intent?.action === 'act.flee') flights++;
+    }
+    expect(stuck).toHaveLength(1);
+    expect(stuck[0]?.detail).toContain('wickhound');
+    expect(hero.ai.memory.futile?.foes).toHaveLength(1);
+    expect(flights).toBeLessThanOrEqual(FLEE_FUTILE_TURNS + 8);
   });
 
   it('keeps fleeing a slower ranged foe: no give-up', () => {
@@ -77,6 +102,12 @@ describe('futile flight (ETH-320)', () => {
     foe.pos = { x: 68, y: 1 };
     hero.pos = { x: 1, y: 3 };
     step(state, []);
+    // The count fades rather than resets: one decision out of reach does not undo it.
+    expect(hero.ai.memory.fleeing?.chased ?? 0).toBeGreaterThan(0);
+    for (let i = 0; i < 6; i++) {
+      hero.actor.hp = wounded;
+      step(state, []);
+    }
     expect(hero.ai.memory.fleeing?.chased).toBeUndefined();
     hero.ai.memory.futile = { foes: [foe.id], until: state.turn + 1 };
     step(state, []);
@@ -84,16 +115,31 @@ describe('futile flight (ETH-320)', () => {
     expect(hero.ai.memory.futile).toBeUndefined();
   });
 
-  it('still flees other threats while a kiter is ignored', () => {
+  it('still flees other threats while a kiter is ignored, and the kiter neither extends nor repeats the give-up', () => {
     const { state, hero, foe } = setup();
-    hero.ai.memory.futile = { foes: [foe.id], until: state.turn + FLEE_FUTILE_MEMORY };
-    hero.actor.hp = 5;
-    foe.pos = { x: 36, y: 2 };
-    const rat = spawnMonster(state, 'monster.gloam_rat', 'd1', { x: 33, y: 2 }) as AiActor;
-    step(state, []);
-    step(state, []);
-    expect(hero.ai.memory.fleeing).not.toBeNull();
-    expect(rat.actor.hp).toBeGreaterThan(0);
+    const until = state.turn + FLEE_FUTILE_MEMORY;
+    hero.ai.memory.futile = { foes: [foe.id], until };
+    // An ordinary threat (not faster, no ranged power) that stays in sight and never moves or strikes.
+    const mite = spawnMonster(state, 'monster.pollen_mites', 'd1', { x: 33, y: 2 }) as AiActor;
+    mite.ai.rules = [];
+    const wounded = hero.actor.hp;
+    const stuck: Stuck[] = [];
+    const intents: string[] = [];
+    let cut = false;
+    for (let i = 0; i < 80; i++) {
+      hero.actor.hp = wounded;
+      mite.pos = { x: Math.min(68, hero.pos.x + 3), y: 2 };
+      for (const e of step(state, [])) if (e.type === 'stuck') stuck.push(e);
+      intents.push(hero.ai.memory.intent?.action ?? '-');
+      if (i >= 2 && hero.ai.memory.fleeing === null) cut = true;
+    }
+    // The flight from the ordinary threat goes on past decision 24 and is never cut, the kiter is not counted again,
+    // `until` is not pushed out, and no second give-up is announced.
+    expect(intents.filter((a) => a === 'act.flee').length).toBeGreaterThan(FLEE_FUTILE_TURNS);
+    expect(cut).toBe(false);
+    expect(stuck.filter((e) => e.detail.includes("can't shake it"))).toHaveLength(0);
+    expect(hero.ai.memory.futile?.until).toBe(until);
+    expect(hero.ai.memory.fleeing?.chased).toBeUndefined();
   });
 
   it('the invariant rejects a bad chased count or futile record', () => {

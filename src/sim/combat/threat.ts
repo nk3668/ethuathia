@@ -22,10 +22,9 @@ import { sourcesByTag } from '../ai/abilities';
 import { nameOf } from '../ai/navigate';
 import type { ActorEntity, Entity, RunState } from '../state';
 import { AVOID_PENALTY, AVOID_RADIUS, FLEE_CALM_TURNS, FLEE_CYCLE_RADIUS, FLEE_CYCLE_WINDOW, FLEE_FUTILE_MEMORY, FLEE_FUTILE_TURNS, FLEE_HOLD_TURNS, THREAT_MEMORY_TURNS } from './fleeConfig';
-import { distance, hpPercent, visibleEnemies } from './rules';
-import { silencingStatus } from '../stats/statuses';
+import { hpPercent, visibleEnemies } from './rules';
 import { blockFleeZone, cycleRecoverPercent } from './zone';
-import { offenceOfDef, offenceReach } from './monsterPowers';
+import { offenceOfDef, reachesWithOffence } from './monsterPowers';
 import { overlayOf, templatesOf } from './overlay';
 
 /** Rule actions that make a creature come after its enemies. */
@@ -75,11 +74,16 @@ export function fleeThreats(state: RunState, actor: ActorEntity): ActorEntity[] 
   return futile === undefined || state.turn >= futile.until ? threats : threats.filter((e) => !futile.foes.includes(e.id));
 }
 
+/** The fresh threat marks a flight reacts to: `freshThreats` without the pursuers a flight gave up on (ETH-320). */
+export function fleeMarks(state: RunState, actor: AiActor): ThreatMark[] {
+  const futile = actor.ai.memory.futile;
+  const marks = freshThreats(state, actor);
+  return futile === undefined || state.turn >= futile.until ? marks : marks.filter((m) => !futile.foes.includes(m.id));
+}
+
 /** Whether `enemy` outpaces `actor` and has it within the reach of a bolt, blast or hex: a foe running can't shake (ETH-320). */
 function outpacesAndReaches(state: RunState, actor: ActorEntity, enemy: ActorEntity): boolean {
-  if (silencingStatus(enemy) !== null) return false;
-  const reach = offenceReach(enemy);
-  return reach !== undefined && distance(enemy.pos, actor.pos) <= reach && statValue(state, enemy, 'speed') > statValue(state, actor, 'speed');
+  return reachesWithOffence(enemy, actor) && statValue(state, enemy, 'speed') > statValue(state, actor, 'speed');
 }
 
 /** The remembered threat sightings on `actor`'s floor that are still fresh. */
@@ -136,12 +140,20 @@ export function updateThreatMemory(state: RunState, actor: AiActor): void {
     }
     return;
   }
-  if (visible.length > 0) fleeing.lastSeen = state.turn;
+  // Pursuers a flight gave up on neither keep it going nor count again (ETH-320).
+  const fleeVisible = fleeThreats(state, actor as ActorEntity);
+  if (fleeVisible.length > 0) fleeing.lastSeen = state.turn;
   // A pursuer that is faster and keeps the adventurer in its reach cannot be run from: after
-  // `FLEE_FUTILE_TURNS` decisions of trying, the flight gives up and the adventurer fights (ETH-320).
-  const chasers = visible.filter((e) => outpacesAndReaches(state, actor as ActorEntity, e));
-  if (chasers.length === 0) delete fleeing.chased;
-  else {
+  // `FLEE_FUTILE_TURNS` decisions of trying, the flight gives up and the adventurer fights. The count is shared by
+  // all such pursuers (so `foes` is whoever is in reach at the give-up: a bounded, rare simplification), and fades by
+  // 2 on a decision with none in reach, so one overshoot or a turn out of sight does not undo the count (ETH-320).
+  const chasers = fleeVisible.filter((e) => outpacesAndReaches(state, actor as ActorEntity, e));
+  if (chasers.length === 0) {
+    if (fleeing.chased !== undefined) {
+      if (fleeing.chased > 2) fleeing.chased -= 2;
+      else delete fleeing.chased;
+    }
+  } else {
     fleeing.chased = (fleeing.chased ?? 0) + 1;
     if (fleeing.chased >= FLEE_FUTILE_TURNS) {
       memory.futile = { foes: chasers.map((e) => e.id), until: state.turn + FLEE_FUTILE_MEMORY, say: chasers.map((e) => nameOf(e)).join(', ') };

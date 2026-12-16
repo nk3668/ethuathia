@@ -11,14 +11,15 @@ import { FLEE_FUTILE_MEMORY, FLEE_FUTILE_TURNS } from './fleeConfig';
 
 /** Emits the one `stuck` event for a give-up `updateThreatMemory` just made, then clears its `say` note. */
 export function checkFutileFlee({ actor }: AiCtx, emit: Emit, ruleIndex: () => number): void {
+  // An expired `futile` may linger while the actor is possessed (no decisions, no cleanup): deliberate and harmless, `fleeThreats` checks `until`.
   const futile = actor.ai.memory.futile;
   if (futile?.say === undefined) return;
   const rule: RuleRef = { set: 'baseline', index: ruleIndex() };
   const detail =
     `Ran from ${futile.say} for ${FLEE_FUTILE_TURNS} turns and it stayed in range: it is faster, so running can't shake it. ` +
-    `Standing to fight it (Rush the caster) for up to ${FLEE_FUTILE_MEMORY} turns before running from it again.`;
+    `Standing to fight it for up to ${FLEE_FUTILE_MEMORY} turns before running from it again.`;
   delete futile.say;
-  emit({ type: 'stuck', actor: actor.id, rule, action: 'act.rush_caster', turns: FLEE_FUTILE_TURNS, detail, floor: actor.floor, pos: { x: actor.pos.x, y: actor.pos.y } });
+  emit({ type: 'stuck', actor: actor.id, rule, action: 'act.flee', turns: FLEE_FUTILE_TURNS, detail, floor: actor.floor, pos: { x: actor.pos.x, y: actor.pos.y } });
 }
 
 /** What is wrong with `memory`'s futile-flight fields at `turn`, or null (the engine invariant). */

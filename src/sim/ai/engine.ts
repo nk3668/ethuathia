@@ -210,7 +210,7 @@ export const ruleDecide: Decide = ({ state, actor, emit }) => {
   if (traced) {
     updateThreatMemory(state, ctx.actor);
     checkFleeCycle(ctx, emit);
-    checkFutileFlee(ctx, emit, () => BASELINE_RULES.findIndex((r) => r.action.id === 'act.rush_caster'));
+    checkFutileFlee(ctx, emit, () => BASELINE_RULES.findIndex((r) => r.action.id === 'act.flee'));
     checkBoxedIn(ctx, emit);
     updateRally(state, ctx.actor, emit);
   }

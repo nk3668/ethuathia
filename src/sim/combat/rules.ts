@@ -22,7 +22,7 @@ import { BASELINE_FLEE_PERCENT, FLEE_CALM_TURNS, FLEE_FUTILE_MEMORY, FLEE_FUTILE
 import { chooseTarget } from './focus';
 import { wieldedRanged } from './shoot';
 import { POINT_BLANK_PENALTY } from './strike';
-import { fleeThreats, freshThreats } from './threat';
+import { fleeMarks, fleeThreats } from './threat';
 import { DIRS_8 } from '../../core';
 
 /** True if `a` and `b` are actors on opposing sides: the party against monsters. Neutrals fight nobody. */
@@ -284,14 +284,13 @@ export const ACT_FLEE = defineRuleAction({
     const { state, actor } = ctx;
     const enemies = fleeThreats(state, actor);
     // Out of sight but not out of mind: a fleeing adventurer keeps running from where it last saw them.
-    const marks = enemies.length === 0 && actor.actor.faction === 'party' && actor.ai.memory.fleeing !== null ? freshThreats(state, actor) : [];
+    const marks = enemies.length === 0 && actor.actor.faction === 'party' && actor.ai.memory.fleeing !== null ? fleeMarks(state, actor) : [];
     if (enemies.length === 0 && marks.length === 0) {
       const harmless = visibleEnemies(state, actor);
       if (harmless.length === 0) return null;
       const futile = actor.ai.memory.futile;
-      if (futile !== undefined && state.turn < futile.until && harmless.some((e) => futile.foes.includes(e.id))) {
-        return { skipped: `can't outrun ${futile.say ?? 'it'} (faster, and still in range after running): standing to fight` };
-      }
+      const kiters = futile === undefined || state.turn >= futile.until ? [] : harmless.filter((e) => futile.foes.includes(e.id));
+      if (kiters.length > 0) return { skipped: `can't outrun ${listNames(kiters)} (faster, and still in range after running): standing to fight` };
       return { skipped: `ignoring ${listNames(harmless)}: ${harmless.length === 1 ? "it can't" : "they can't"} hurt anyone` };
     }
     // Still running after recovering above the start threshold, but cornered by a threat next to
