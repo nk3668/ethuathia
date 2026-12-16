@@ -139,6 +139,8 @@ export const STRATUM_UPPER_WORKINGS = defineStratum({
   tags: ['stratum'],
   ecology: {
     allowTags: ['vermin', 'mossfolk', 'fungi', 'bogkin'],
+    // The Cisterns' swimmer and wader are Bogkin too, but live only in the Underfold (ETH-137).
+    denyTags: ['sluice_eel', 'basin_snapper'],
     tagWeights: { vermin: 1.5, mossfolk: 1.5, fungi: 1.5, bogkin: 1.5 },
   },
   miniBoss: {
@@ -171,6 +173,7 @@ export const STRATUM_MIDDLE_WORKINGS = defineStratum({
       delvers: 1.5, constructs: 1.5, tunnel_beasts: 1.5, bogkin: 1.5,
       moss_tender: 0.3, ashmite_swarm: 0.3, bone_gnawer: 0.3, lantern_cap: 0.3, tuskback_boar: 0.3, crypt_sentinel: 0.3, cavern_brute: 0.3, sablewing_swarm: 0.3,
     },
+    denyTags: ['sluice_eel', 'basin_snapper'],
   },
   miniBoss: {
     monster: 'monster.foreman_dunmarrow',
