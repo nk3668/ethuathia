@@ -80,6 +80,7 @@ Waves 3 onward were replanned on 2026-12-15 so that each wave's two items build 
 - ETH-295 the difficulty preview, [#262](https://github.com/nk3668/ethuathia/pull/262) (High). A fresh-context Claude reviewer reviewed it before merge (findings fixed in 861f62e); Nate waived the outside review, 2026-12-15.
 - ETH-313 flooded halls generation, [#263](https://github.com/nk3668/ethuathia/pull/263) (High). A fresh-context Claude reviewer reviewed it before merge (findings fixed in ef03cb6); Gemini started a review but hit its limit before commenting, and Nate waived the outside review, 2026-12-15.
 - ETH-140 the Salt Catacombs, [#266](https://github.com/nk3668/ethuathia/pull/266) (High). A fresh-context Claude reviewer reviewed it before merge (nothing important; six minors fixed in 1dd264b); Nate waived the outside review, 2026-12-15.
+- ETH-314 the Floodborn, [#267](https://github.com/nk3668/ethuathia/pull/267) (High). A fresh-context Claude reviewer reviewed it before merge (two important findings, surge Deepmaws in the Cisterns and surge swimmers in water, plus minors, all fixed); Nate waived the outside review, 2026-12-15.
 
 **Review plan without Codex** (2026-12-14). Lanes can't cross-review, because both are Claude's. Gemini (1 or 2 reviews a week) takes the High items in the order below. A High or Medium item that Gemini can't reach gets a fresh-context Claude reviewer agent, with no part in building it, before Nate's go-ahead. Nate records that as a waiver of peer review, and the item joins the deferred list above. Low items merge on Claude's verification. From 2026-12-15 Gemini is out too, so every High or Medium item gets a fresh-context Claude reviewer and Nate's waiver.
 
@@ -374,7 +375,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-249](dungeon-gen/ETH-249-flooded-halls-floor-type.md) | Deep water terrain and the swimmer tag | dungeon-gen | M5.5 | P2 | done | M |
 | [ETH-313](dungeon-gen/ETH-313-flooded-halls-generation.md) | Flooded halls generation - gen.flood and the two flooded floor types | dungeon-gen | M5.5 | P2 | done | M |
 | [ETH-319](adventurer-ai/ETH-319-remembered-items-drop-enchantments.md) | Remembered items drop enchantments and affixes, so a full-pack adventurer loops on act.pick_up | adventurer-ai | M5.5 | P2 | idea | S |
-| [ETH-314](bestiary/ETH-314-floodborn-monsters.md) | The Floodborn - three native water monsters for flooded floors | bestiary | M5.5 | P2 | ready | M |
+| [ETH-314](bestiary/ETH-314-floodborn-monsters.md) | The Floodborn - three native water monsters for flooded floors | bestiary | M5.5 | P2 | done | M |
 | [ETH-315](bestiary/ETH-315-deep-underfold-monsters.md) | Monsters for the deep Underfold (Danger 15 to 25) | bestiary | M5.5 | P2 | idea | M |
 | [ETH-250](dungeon-gen/ETH-250-fortress-and-wide-halls-floor-types.md) | Fortress and wide halls floor types | dungeon-gen | M5.5 | P2 | done | S |
 | [ETH-251](dungeon-gen/ETH-251-stratum-petrified-grove.md) | Stratum 5: The Petrified Grove (vast caves, Danger 13 to 17) | dungeon-gen | M5.5 | P2 | idea | L |

@@ -491,7 +491,8 @@ export function surgeFloor(
   while (squadLeft > 0 && ctx.orderedRooms.length > 0 && roomCursor < ctx.orderedRooms.length * 2) {
     const room = ctx.orderedRooms[roomCursor % ctx.orderedRooms.length] as DraftRoom;
     roomCursor++;
-    const tiles = roomTiles(room);
+    // Surge squads start on dry floor, swimmers too (ETH-314, Nate Q4 A): only the first-build placement uses water.
+    const tiles = roomTiles(room).filter((t) => ctx.terrain.get(t.x, t.y) === Terrain.Floor);
     const groupPick = pickSurgeDangerAndPool(dangerMin, dangerMax, localDanger, bottomDanger, ecology, rng);
     if (groupPick === null) break;
 

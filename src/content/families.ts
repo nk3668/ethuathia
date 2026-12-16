@@ -153,6 +153,16 @@ export const FAMILY_GIANTS = defineFamily({
   glyph: { ch: 'B', color: '#c7714f' },
 });
 
+export const FAMILY_FLOODBORN = defineFamily({
+  id: 'family.floodborn',
+  name: 'Floodborn',
+  plural: 'Floodborn',
+  description: 'Things of the standing water that were never anything else, and feed on whatever wades. Water does not slow them.',
+  hint: 'A ripple against the current where nothing should be swimming.',
+  tags: ['family'],
+  glyph: { ch: 'ζ', color: '#6aa7b5' },
+});
+
 /** The Salt Catacombs' preserved dead (ETH-140). They endure rather than rise, so they never chant. */
 export const FAMILY_SALTBOUND = defineFamily({
   id: 'family.saltbound',

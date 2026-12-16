@@ -40,6 +40,7 @@ export * from './monsters';
 export * from './starterMonsters';
 export * from './galleryMonsters';
 export * from './vigilMonsters';
+export * from './floodbornMonsters';
 export * from './saltMonsters';
 export * from './uniqueMonsters';
 export * from './monsterTemplates';
