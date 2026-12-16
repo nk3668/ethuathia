@@ -77,6 +77,8 @@ describe('the Deepkin', () => {
 });
 
 describe('the pools', () => {
+  const grove = STRATA.get('stratum.petrified_grove');
+
   const fathoms = STRATA.get('stratum.black_fathoms');
   const court = STRATA.get('stratum.hollow_court');
 
@@ -86,6 +88,14 @@ describe('the pools', () => {
       expect(s.ecology?.allowTags, s.id).toContain('deepkin');
       expect(s.ecology?.tagWeights?.deepkin, s.id).toBe(1);
     }
+  });
+
+  it('let the Deepkin into the Grove as a 0.3 edge family on an uncapped ecology', () => {
+    expect(grove.dangerCap).toBeUndefined();
+    expect(grove.ecology?.tagWeights?.deepkin).toBe(0.3);
+    for (let d = 13; d <= 17; d++) expect(monstersForDanger(d, grove.ecology).length, `Grove at ${d}`).toBeGreaterThanOrEqual(3);
+    const at17 = monstersForDanger(17, grove.ecology).map((m) => m.id);
+    expect(at17).toEqual(expect.arrayContaining(['monster.rust_tusk', 'monster.cinder_gnats']));
   });
 
   it('give strata 6 and 7 at least 4 drawable monsters at every Danger they cover', () => {
@@ -114,7 +124,7 @@ describe('the pools', () => {
 
   it('are reachable only through Underfold strata', () => {
     const using = STRATA.all().filter((s) => s.ecology?.allowTags?.includes('deepkin')).map((s) => s.id);
-    expect(using).toEqual(expect.arrayContaining(['stratum.black_fathoms', 'stratum.hollow_court']));
+    expect([...using].sort()).toEqual(['stratum.black_fathoms', 'stratum.hollow_court', 'stratum.petrified_grove']);
     for (const s of using) expect((DUNGEON_UNDERFOLD.strata ?? []).some((r) => r.stratum === s)).toBe(true);
   });
 });

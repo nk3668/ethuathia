@@ -109,7 +109,7 @@ describe('generated Underfold floors', () => {
   const underfold = (seed: number): RunState => createRun({ party: [HERO], dungeonId: 'dungeon.underfold' }, seed);
   const span = (state: RunState, id: string): { from: number; to: number } => state.dungeon.strata.find((s) => s.stratum === id) as { from: number; to: number };
 
-  it('draw the Deepkin in strata 6 and 7 (the Grove may opt in later) and never in the other four strata', () => {
+  it('draw the Deepkin in strata 6 and 7 and the Grove, and never in the other four strata', () => {
     const seen = new Map<string, Set<string>>();
     for (let seed = 1; seed <= 6; seed++) {
       const state = underfold(seed);

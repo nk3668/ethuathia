@@ -416,6 +416,7 @@ Approved by Nate, 2026-12-14 (M5.5 design page, Decision 5).
   the browser fetches them) before the atlas is drawn again. Reserved Greek letters: `Σ`
   Grave-sexton, `ξ` Needlefin school, `Ψ` Harpooner, `Ω` Trench-gulper, `Φ` Dread-psalmist, `Π`
   Oathshield, `Δ` Oathblade, `Λ` Vow-keeper, `μ` Pollen-mites. They are for those monsters only.
+  Taken so far: `Σ` by the Grave-sexton (ETH-140) and `μ` by the Pollen-mites (ETH-251).
   ETH-314 uses three unreserved Greek letters for the Floodborn: `ζ` Silt lamprey, `Γ` Reedwhip,
   `Θ` Deepmaw (all in both bundled weights; `GREEK_PROBE` loads them). ETH-315 uses six more for
   the Deepkin wanderers: `χ` Rust-tusk, `β` Vault-shell, `κ` Cinder-gnats, `ω` Wickhound, `Ξ`

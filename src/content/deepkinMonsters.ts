@@ -59,7 +59,7 @@ export const MONSTER_VAULT_SHELL = defineMonster({
   hint: 'A slow scrape of plate on stone, like a vault door being dragged.',
   tags: ['beast'],
   glyph: { ch: 'β', color: '#8a8f9c' },
-  stats: { hp: 62, damage: 6, accuracy: 3, evasion: 0, armor: 6, speed: 75 },
+  stats: { hp: 62, damage: 6, accuracy: 3, evasion: 0, armor: 6, speed: 70 },
   role: 'brute',
   danger: { min: 16, peak: 18, max: 25 },
   codexTiers: { basics: 1, stats: 3, lore: 10 },

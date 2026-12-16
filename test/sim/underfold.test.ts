@@ -87,9 +87,9 @@ describe('per-stratum encounters and the Danger cap', () => {
     expect(floorEncounters(run, 1)?.budgetMul).toBe(DUNGEON_OLD_DELVE.encounters?.budgetMul);
   });
 
-  it('caps the Danger monsters are drawn at only where a stratum still sets a cap (the Grove, until ETH-251)', () => {
-    expect(floorEcology(state, depthOf('stratum.petrified_grove'))?.dangerCap).toBe(12);
-    // ETH-315 took the cap off strata 6 and 7: the Deepkin fill their deep Danger.
+  it('caps the Danger monsters are drawn at only where a stratum sets one (no live stratum does)', () => {
+    expect(floorEcology(state, depthOf('stratum.petrified_grove'))?.dangerCap).toBeUndefined();
+    // ETH-251 and ETH-315 took the placeholder cap off strata 5 to 7: the Deepkin fill their deep Danger.
     expect(floorEcology(state, depthOf('stratum.black_fathoms'))?.dangerCap).toBeUndefined();
     expect(floorEcology(state, depthOf('stratum.hollow_court'))?.dangerCap).toBeUndefined();
     expect(floorEcology(state, depthOf('stratum.salt_catacombs'))?.dangerCap).toBeUndefined();
