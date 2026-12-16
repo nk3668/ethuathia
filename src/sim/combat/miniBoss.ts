@@ -26,6 +26,18 @@ const POST_RADIUS = 6;
 const BOSS_MIN_STEPS = 2;
 const BOSS_MAX_STEPS = 3;
 
+/**
+ * Dev-visible signal for a guard that came up short (ETH-137): one line per boss placed with fewer guards than its def
+ * asked for, or with no free tile at all. A module-level list, not run state, so it changes no save, hash or decision;
+ * tests and a debugger read it, and it holds at most `MAX_SHORTFALLS` lines.
+ */
+export const GUARD_SHORTFALLS: string[] = [];
+const MAX_SHORTFALLS = 50;
+
+function noteShortfall(line: string): void {
+  if (GUARD_SHORTFALLS.length < MAX_SHORTFALLS) GUARD_SHORTFALLS.push(line);
+}
+
 /** True when the group `groupId` on a floor's spawns includes a unique, i.e. it is a mini-boss's group and never sleeps. */
 export function isBossGroup(spawns: readonly { def: string; monster?: { groupId?: number } }[], groupId: number | undefined): boolean {
   if (groupId === undefined) return false;
@@ -111,7 +123,10 @@ function placeMiniBoss(ctx: StratumBossCtx): void {
   const wet = terrain.cells.some((t) => t === Terrain.DeepWater);
   const extra = wet ? wideTiles(terrain, anchor, free, taken) : [];
   const spot = pickBossSpot(free, rng);
-  if (spot === undefined) return;
+  if (spot === undefined) {
+    noteShortfall(`${ctx.floorId}: no free tile for ${boss.monster}`);
+    return;
+  }
 
   const groupId = (plan.spawns ?? []).reduce((m, s) => Math.max(m, s.monster?.groupId ?? 0), 0) + 1;
   const homeRoom = postRect(terrain, anchor);
@@ -134,7 +149,10 @@ function placeMiniBoss(ctx: StratumBossCtx): void {
     for (let i = 0; i < n; i++) {
       let open = free.filter((f) => !taken.has(key(f.pos)));
       if (open.length === 0) open = extra.filter((f) => !taken.has(key(f.pos)));
-      if (open.length === 0) return;
+      if (open.length === 0) {
+        noteShortfall(`${ctx.floorId}: guard ${def.id} ${i + 1} of ${n} for ${boss.monster} has no free tile`);
+        return;
+      }
       const near = open
         .map((f) => ({ pos: f.pos, d: Math.max(Math.abs(f.pos.x - spot.x), Math.abs(f.pos.y - spot.y)) }))
         .sort((a, b) => a.d - b.d || key(a.pos) - key(b.pos));

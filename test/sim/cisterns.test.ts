@@ -20,10 +20,15 @@ import {
   Terrain,
 } from '../../src/sim';
 import type { ActorEntity, EntityId, RunState, SimEvent } from '../../src/sim';
-import { MINI_BOSS_HOOK } from '../../src/sim/combat/miniBoss';
+import { GUARD_SHORTFALLS, MINI_BOSS_HOOK } from '../../src/sim/combat/miniBoss';
+import { GREEK_PROBE } from '../../src/ui/map/theme';
+import { coveredCodePoints } from '../ui/fontCmap';
 import { withoutClassAbilities } from '../setup/noClassAbilities';
+import { join } from 'node:path';
 
 withoutClassAbilities();
+
+const FONT_FILES = join(import.meta.dirname, '..', '..', 'node_modules', '@fontsource', 'jetbrains-mono', 'files');
 
 const HERO = { name: 'Mira', classId: 'class.vanguard', raceId: 'race.human' };
 const UNDERFOLD = 'dungeon.underfold';
@@ -52,7 +57,18 @@ describe('the new defs', () => {
     expect(matron.role).toBe('caster');
     expect(matron.abilities).toEqual([BURST]);
     expect(matron.stats.mp).toBe(8);
-    expect(matron.glyph.ch).toBe('T');
+    // Not the Tarn spitter's T (her own guard): shape, not colour, tells them apart.
+    expect(matron.glyph.ch).toBe('τ');
+    expect(MONSTERS.get('monster.tarn_spitter').glyph.ch).toBe('T');
+    expect(MONSTERS.all().filter((m) => m.glyph.ch === 'τ').map((m) => m.id)).toEqual(['monster.sump_matron']);
+  });
+
+  it('draw every new glyph from the bundled Greek or Latin subset in both weights, and probe the Greek one', () => {
+    expect(GREEK_PROBE).toContain('τ');
+    for (const weight of [400, 700]) {
+      const covered = coveredCodePoints(join(FONT_FILES, `jetbrains-mono-greek-${weight}-normal.woff2`));
+      expect(covered.has('τ'.codePointAt(0) as number), `τ at ${weight}`).toBe(true);
+    }
   });
 
   it('wire the stratum: guards, the edge spawn, and the pool', () => {
@@ -184,6 +200,49 @@ describe('the mini-boss guard on a flooded floor', () => {
     expect(new Set(spawns.map((s) => s.monster?.groupId)).size).toBe(1);
     expect(new Set(spawns.map((s) => `${s.pos.x},${s.pos.y}`)).size).toBe(7);
     for (const s of spawns) expect(plan.terrain.get(s.pos.x, s.pos.y), `${s.def} at ${s.pos.x},${s.pos.y}`).toBe(Terrain.Floor);
+  });
+});
+
+describe('the shortfall signal', () => {
+  it('notes a guard that cannot fit, and the boss still stands', () => {
+    GUARD_SHORTFALLS.length = 0;
+    const rows = ['#######', '#@.>..#', '#######'];
+    const state = createRun({ party: [HERO], floorText: rows, monsters: false }, 1);
+    const plan = parseFloorText(rows);
+    const stairsDown = plan.features.find((f) => f.feature.kind === 'stairs' && f.feature.dir === 'down')?.pos as Pos;
+    const stratum = { ...STRATUM_DROWNED_CISTERNS, miniBoss: { monster: 'monster.sump_matron', guards: [{ monster: 'monster.mire_toad', count: { min: 9, max: 9 } }] } };
+    MINI_BOSS_HOOK.apply({ state, floorId: 'd1', depth: 7, span: { stratum: stratum.id, from: 4, to: 7 } as never, stratum, plan, stairsDown, goal: undefined, rng: Rng.seeded(1) });
+    expect((plan.spawns ?? []).filter((s) => s.def === 'monster.sump_matron')).toHaveLength(1);
+    expect(GUARD_SHORTFALLS).toHaveLength(1);
+    expect(GUARD_SHORTFALLS[0]).toContain('monster.mire_toad');
+    GUARD_SHORTFALLS.length = 0;
+  });
+});
+
+describe('no boss guard comes up short, in either dungeon', () => {
+  it('places every boss with at least its guards\' minimum and logs no shortfall, over a seed sweep', () => {
+    GUARD_SHORTFALLS.length = 0;
+    let bosses = 0;
+    for (const dungeonId of ['dungeon.old_delve', UNDERFOLD]) {
+      for (const seed of [1, 2, 3, 4, 5, 6]) {
+        const state = createRun({ party: [HERO], dungeonId }, seed);
+        for (const span of state.dungeon.strata) {
+          const stratum = STRATA.get(span.stratum);
+          if (stratum.miniBoss === undefined) continue;
+          const floorId = `d${span.to}`;
+          ensureFloor(state, floorId);
+          const all = getFloor(state, floorId).entities.map((id) => getEntity(state, id));
+          const boss = all.find((e) => e.def === stratum.miniBoss?.monster);
+          expect(boss, `${dungeonId} seed ${seed} ${floorId}`).toBeDefined();
+          bosses++;
+          const guards = all.filter((e) => e !== boss && e.monster?.groupId === boss?.monster?.groupId);
+          const wanted = stratum.miniBoss.guards.reduce((n, g) => n + g.count.min, 0);
+          expect(guards.length, `${dungeonId} seed ${seed} ${floorId} guard`).toBeGreaterThanOrEqual(wanted);
+        }
+      }
+    }
+    expect(bosses).toBeGreaterThanOrEqual(36);
+    expect(GUARD_SHORTFALLS).toEqual([]);
   });
 });
 

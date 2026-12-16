@@ -168,7 +168,8 @@ export const MONSTER_SUMP_MATRON = defineMonster({
     'of sight so it cannot land, then close on her while it recharges.',
   hint: 'A deep, wet croak that the whole cistern answers, and the black water drawing back.',
   tags: ['beast'],
-  glyph: { ch: 'T', color: '#c9d86a' },
+  // A lowercase tau, not the Tarn spitter's T in her own guard: the shape tells them apart, not the colour (ETH-137).
+  glyph: { ch: 'τ', color: '#c9d86a' },
   stats: { hp: 40, damage: 4, accuracy: 3, evasion: 0, armor: 1, speed: 85, mp: 8 },
   role: 'caster',
   // The burst first, then she stands and fights in the shallows instead of backing away like a lesser caster.
