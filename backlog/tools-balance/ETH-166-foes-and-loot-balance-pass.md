@@ -7,7 +7,7 @@ priority: P2
 milestone: M5.5
 epic: tools-balance
 size: L
-depends_on: [ETH-041, ETH-042, ETH-052, ETH-045, ETH-054, ETH-153, ETH-228, ETH-229, ETH-097, ETH-215, ETH-216, ETH-230, ETH-232, ETH-137, ETH-138, ETH-139, ETH-140, ETH-210, ETH-248, ETH-249, ETH-250, ETH-251, ETH-252, ETH-253, ETH-254, ETH-294, ETH-295, ETH-313, ETH-314, ETH-315, ETH-319, ETH-321, ETH-322, ETH-323, ETH-324]
+depends_on: [ETH-041, ETH-042, ETH-052, ETH-045, ETH-054, ETH-153, ETH-228, ETH-229, ETH-097, ETH-215, ETH-216, ETH-230, ETH-232, ETH-137, ETH-138, ETH-139, ETH-140, ETH-210, ETH-248, ETH-249, ETH-250, ETH-251, ETH-252, ETH-253, ETH-254, ETH-294, ETH-295, ETH-313, ETH-314, ETH-315, ETH-319, ETH-321, ETH-322, ETH-323, ETH-324, ETH-326]
 created: 2026-11-24
 updated: 2026-12-16
 ---
@@ -46,3 +46,4 @@ The milestone balance check (`docs/DIFFICULTY_PHILOSOPHY.md` §9.1). New foes an
 - 2026-12-15: ETH-315 added a Deepmaw-share criterion (second dungeon section).
 - 2026-12-16: Replanned to M5.5 Wave 12 (Nate): the loop and stall fixes ETH-319, 321, 322, 323 and 324 now come first and are added to depends_on.
 - 2026-12-16: Nate likes the spore puffs being very weak (3 HP, the Elder Brightcap guard in ETH-138): keep them weak, do not buff them for the "burn down the puffs" lesson.
+- 2026-12-16: depends_on gains ETH-326 (casters on Danger 1 to 3 floors, Wave 11).
