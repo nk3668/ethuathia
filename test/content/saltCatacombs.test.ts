@@ -28,8 +28,8 @@ describe('the stratum', () => {
 
   it('allows the two families and the basalt giant at the edge, with no zero weights', () => {
     const eco = STRATUM.ecology;
-    expect(eco?.allowTags).toEqual([familyKey('family.saltbound'), familyKey('family.sextons'), 'basalt_giant']);
-    expect(eco?.tagWeights).toEqual({ saltbound: 1.5, sextons: 1.5, basalt_giant: 0.3 });
+    expect(eco?.allowTags).toEqual([familyKey('family.saltbound'), familyKey('family.sextons'), 'basalt_giant', 'barkreaver']);
+    expect(eco?.tagWeights).toEqual({ saltbound: 1.5, sextons: 1.5, basalt_giant: 0.3, barkreaver: 0.3 });
   });
 
   it('spawns each new monster from its Danger minimum and nothing from outside the stratum', () => {
@@ -42,7 +42,7 @@ describe('the stratum', () => {
     expect(at(12)).toContain('monster.thurifer');
     for (let d = 10; d <= 14; d++) {
       for (const m of monstersForDanger(d, STRATUM.ecology)) {
-        const ok = ['family.saltbound', 'family.sextons'].includes(m.family) || m.id === 'monster.basalt_giant';
+        const ok = ['family.saltbound', 'family.sextons'].includes(m.family) || m.id === 'monster.basalt_giant' || m.id === 'monster.barkreaver';
         expect(ok, `${m.id} at Danger ${d}`).toBe(true);
       }
     }
