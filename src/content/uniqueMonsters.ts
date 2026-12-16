@@ -128,6 +128,28 @@ export const MONSTER_OLD_IRONBOLE = defineMonster({
   codexTiers: UNIQUE_KILL_TIERS,
 });
 
+export const MONSTER_TIDEMARSHAL = defineMonster({
+  id: 'monster.tidemarshal',
+  family: 'family.tidewrights',
+  name: 'The Tidemarshal',
+  description:
+    'A huge harpooner who keeps the lake for the Tidewrights and has fished it longer than anyone has counted. He has no ' +
+    'spell, only a pole that lands like a falling beam, and his psalmists keep the party scattered and frightened. ' +
+    'Silence the psalmists, and the Marshal loses the fleeing members he would have picked off.',
+  hint: 'A pole as long as a mast, a steady wake and a chant behind him.',
+  tags: ['small_folk', 'swimmer'],
+  glyph: { ch: 'Ψ', color: '#e0c98a' },
+  stats: { hp: 100, damage: 13, accuracy: 4, evasion: 1, armor: 3, speed: 90 },
+  role: 'brute',
+  danger: { min: 19, peak: 20, max: 21 },
+  weight: 1,
+  threat: 34,
+  handPlaced: true,
+  unique: true,
+  boss: true,
+  codexTiers: UNIQUE_KILL_TIERS,
+});
+
 export const MONSTER_RELIQUARIAN = defineMonster({
   id: 'monster.reliquarian',
   family: 'family.sextons',

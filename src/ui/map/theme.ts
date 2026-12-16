@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Glyph themes (docs/ARCHITECTURE.md §8.2): how one cell is drawn. The map renderer decides
  * what goes in each cell and where; the theme draws it. `AsciiTheme` draws colored monospace
  * characters from a glyph atlas. A tileset later is a second theme.
@@ -10,7 +10,7 @@ import { glyphStyle } from './glyphs';
 import { WAVES, WAVES_CHAR } from './waves';
 
 /** Characters that live in the Greek font subsets (and so need them loaded before the atlas is drawn): the Greek letters recorded in docs/VISUAL-DESIGN.md §4.6 (the reserved ones, the Floodborn's and the Deepkin's). */
-export const GREEK_PROBE = 'ΣξΨΩΦΠΔΛμζΓΘχβκωΞσ';
+export const GREEK_PROBE = 'ΣιΨρΦΠΔΛμζΓΘχβκωΞσ';
 
 /** A cell's fog state, for cells that are drawn at all (unknown tiles are left blank). */
 export type CellState = 'visible' | 'remembered';

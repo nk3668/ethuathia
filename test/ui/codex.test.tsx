@@ -824,9 +824,9 @@ describe('Codex discoverability / reachability (ETH-131)', () => {
     expect(effectOf('status.rooted')).toBe('Cannot move');
     expect(effectOf('status.silenced')).toBe('Cannot use abilities or monster powers');
     expect(effectOf('status.taunted')).toBe('Forces focus on the taunter (creatures only)');
-    expect(effectOf('status.feared')).toBe('Forces fleeing from the source (creatures only)');
+    expect(effectOf('status.feared')).toBe('Forces fleeing from the source (creatures and adventurers)');
     expect(STATUSES.get('status.taunted').description).toContain('(creatures only)');
-    expect(STATUSES.get('status.feared').description).toContain('(creatures only)');
+    expect(STATUSES.get('status.feared').description).toContain('(creatures and adventurers');
     expect(effectOf('status.wary')).toBe('Blocks Taunted');
 
     for (const def of STATUSES.all()) {

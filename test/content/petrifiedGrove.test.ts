@@ -27,8 +27,8 @@ describe('the stratum', () => {
 
   it('allows the two families, the grave-sexton and the Deepkin at the edge, with no zero weights', () => {
     const eco = STRATUM.ecology;
-    expect(eco?.allowTags).toEqual([familyKey('family.rootkin'), familyKey('family.sapfeeders'), 'grave_sexton', 'deepkin']);
-    expect(eco?.tagWeights).toEqual({ rootkin: 1.5, sapfeeders: 1.5, grave_sexton: 0.3, deepkin: 0.3 });
+    expect(eco?.allowTags).toEqual([familyKey('family.rootkin'), familyKey('family.sapfeeders'), 'grave_sexton', 'anvil_crab', 'deepkin']);
+    expect(eco?.tagWeights).toEqual({ rootkin: 1.5, sapfeeders: 1.5, grave_sexton: 0.3, anvil_crab: 0.3, deepkin: 0.3 });
   });
 
   it('never has an empty pool at Danger 13 to 17, brings each monster from its minimum, and holds only its own plus the Deepkin edge (ETH-315)', () => {
@@ -36,7 +36,7 @@ describe('the stratum', () => {
     for (let d = 13; d <= 17; d++) {
       expect(at(d).length, `Danger ${d}`).toBeGreaterThan(0);
       for (const m of monstersForDanger(d, STRATUM.ecology)) {
-        const ok = ['family.rootkin', 'family.sapfeeders', 'family.deepkin'].includes(m.family) || m.id === 'monster.grave_sexton';
+        const ok = ['family.rootkin', 'family.sapfeeders', 'family.deepkin'].includes(m.family) || m.id === 'monster.grave_sexton' || m.id === 'monster.anvil_crab';
         expect(ok, `${m.id} at Danger ${d}`).toBe(true);
       }
     }

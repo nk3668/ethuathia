@@ -381,7 +381,7 @@ export const STATUS_FEARED = defineStatus({
   id: 'status.feared',
   name: 'Feared',
   description:
-    'Driven by panic: flees from what terrified it and cowers if cornered (creatures only). Status resistance can shrug it off whole. When it wears off the target becomes Resolved for 6 turns and cannot be feared again at once.',
+    'Driven by panic: flees from what terrified it and cowers if cornered (creatures and adventurers; a possessed adventurer keeps your commands). Status resistance can shrug it off whole. When it wears off the target becomes Resolved for 6 turns and cannot be feared again at once.',
   hint: 'Cold terror that scatters discipline.',
   tags: ['debuff'],
   bundle: {},

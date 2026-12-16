@@ -44,6 +44,7 @@ export * from './floodbornMonsters';
 export * from './saltMonsters';
 export * from './deepkinMonsters';
 export * from './groveMonsters';
+export * from './fathomsMonsters';
 export * from './uniqueMonsters';
 export * from './monsterTemplates';
 export * from './eliteTemplates';

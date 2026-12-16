@@ -84,7 +84,14 @@ See Q2, Q3, Q4. A glyph test like the Deepkin one (unique, not in any reserved l
 3. Underfold smoke, 20 seeds, with the spawn report: all five monsters spawn, the Tidemarshal appears on any run that reaches the last floor, and no new stuck or turn-cap runs beyond the known ETH-320 ones (ETH-315 smoke seeds 3 and 10).
 4. Balance past T0 and the smoke waits for ETH-166.
 
-## Questions
+## Answers (Nate accepted every recommendation, 2026-12-16)
+- Q1 A: adventurers now react to Feared (one rule in `rulesOf()`: cond.feared -> act.flee_fear, ahead of their own rules; possessed ones are skipped; the AI log line reads "fleeing in fear (status #1)"). Status and Codex text updated.
+- Q2 A: iota for the Needlefin school and rho for the Trench-gulper (page, VISUAL-DESIGN section 4.6, GREEK_PROBE, deepkin and rankMarks tests updated).
+- Q3 A: Anvil crab 56 / 7 / armor 5 / speed 70 with a passive claw-clamp (on hit: hobbled, 2 turns).
+- Q4: ETH-137 owns the `miniBoss.ts` change (step count crosses deep water, placement stays dry, nearest-dry fallback); this item only measures placement (test/sim/fathoms.test.ts, 40 seeds: boss plus 5 guards placed on every one, no walker in water). Rebase and re-measure after ETH-137 merges.
+- Grove: `anvil_crab: 0.3` edge added.
+
+## Questions (asked in phase 1)
 1. **Fear on adventurers.** Today only monsters react to `status.feared`. How do we make Drowning dread real?
    - A. Add the reaction for adventurers here: one more entry in `rulesOf()` for adventurers (cond.feared -> act.flee_fear, ahead of their own rules, reusing the monster implementation; the trace reads "fleeing in fear"). Bounded by `status.resolved` and resist; it never retreats the run, only that adventurer, for 3 turns. Possessed adventurers are unaffected.
    - B. Split it into its own item and ship the psalmist with an inert ability meanwhile.
@@ -112,3 +119,4 @@ See Q2, Q3, Q4. A glyph test like the Deepkin one (unique, not in any reserved l
 - 2026-12-15: ETH-313 wired `floor.flooded_vast` into this stratum now (Nate, Q4 B); unbalanced until this item and ETH-314 land.
 - 2026-12-15: Replanned to M5.5 Wave 5 (waves now hold two items that build in parallel; Nate).
 - 2026-12-16: Started in M5.5 Wave 5 (lane A, branch eth-252-black-fathoms off m55-wave-5).
+- 2026-12-16: Phase 1 spec committed (1ae89aa); Nate accepted all answers; phase 2 build started.

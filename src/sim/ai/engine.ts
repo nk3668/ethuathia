@@ -293,10 +293,13 @@ export function chooseRule(ctx: AiCtx): Choice | null {
   return null;
 }
 
-/** The actor's own rules, preceded for monsters by status overrides (`MONSTER_STATUS_RULES`) and followed for adventurers by the baseline. */
+/** The actor's own rules, preceded for monsters by status overrides (`MONSTER_STATUS_RULES`; for adventurers just Feared) and followed for adventurers by the baseline. */
 function* rulesOf(actor: AiActor): Generator<[Rule, RuleRef]> {
   if (actor.adventurer === undefined) {
     for (const [index, rule] of MONSTER_STATUS_RULES.entries()) yield [rule, { set: 'status', index }];
+  } else {
+    // Feared adventurers run from the inflicter until the status ends (ETH-252); Taunted ones are not handled yet.
+    yield [MONSTER_STATUS_RULES[0] as Rule, { set: 'status', index: 0 }];
   }
   for (const [index, rule] of actor.ai.rules.entries()) {
     yield [rule, rule.option === undefined ? { set: 'own', index } : { set: 'own', index, option: rule.option }];
