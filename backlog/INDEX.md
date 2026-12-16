@@ -1,6 +1,6 @@
 # Backlog Index
 
-**Next ID: ETH-327** (ETH-311 and ETH-312 are reserved for Gemini's two bonus-section types, being added on 2026-12-14.)
+**Next ID: ETH-329** (ETH-311 and ETH-312 are reserved for Gemini's two bonus-section types, being added on 2026-12-14.)
 
 **Current milestone: M5.5 (The Underfold), planned 2026-12-14; Wave 1 done (#256, #257, #258); Wave 2 done 2026-12-15 on `m55-wave-2` (#260, #261, #262, #263); Wave 3 done 2026-12-15 on `m55-wave-3` (#266, #267); Wave 4 done 2026-12-15 on `m55-wave-4` (#269, #270); Wave 5 done 2026-12-16 on `m55-wave-5` (#272, #273, #274); Wave 6 done 2026-12-16 on `m55-wave-6` (#276, #277); Wave 7 started 2026-12-16 on `m55-wave-7` (ETH-319, ETH-323).** M5.4.1 is finished and merged into `main` (its branches were deleted on 2026-12-14). **Codex can't help complete M5.5** (Nate, 2026-12-14): Claude runs both lanes of every remaining wave (Sonnet agents in worktrees), following [the wave workflow](WORKFLOW.md). Gemini reviews 1 or 2 PRs a week where it can; see the review plan below. M5 (Foes and loot) is done except its capstone, ETH-166, at the end of M5.5. M5 gave monsters the ability engine, split dungeons into strata (themed bands of 3-4 floors, each ending in a themed mini-boss), and added monster families, uniques, elites, affixes and artifacts, food buffs and sleeping monsters.
 
@@ -394,6 +394,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-322](adventurer-ai/ETH-322-floor-overstay-safety-net.md) | Make the per-floor turn limit work while combat rules keep firing | adventurer-ai | M5.5 | P2 | idea | M |
 | [ETH-323](adventurer-ai/ETH-323-censer-leave-zone-stall.md) | Stop adventurers stalling on act.leave_zone near a Thurifer's censer smoke | adventurer-ai | M5.5 | P1 | in-progress | S |
 | [ETH-324](adventurer-ai/ETH-324-underfold-seed-6-court-stall.md) | Diagnose and fix the Underfold seed 6 stall on Hollow Court floors 22 to 23 | adventurer-ai | M5.5 | P1 | idea | S |
+| [ETH-328](adventurer-ai/ETH-328-damaging-zone-leave-stall.md) | Stop adventurers stalling on act.leave_zone near damaging zones such as Thornseed patches | adventurer-ai | M5.5 | P2 | idea | S |
 | [ETH-314](bestiary/ETH-314-floodborn-monsters.md) | The Floodborn - three native water monsters for flooded floors | bestiary | M5.5 | P2 | done | M |
 | [ETH-315](bestiary/ETH-315-deep-underfold-monsters.md) | Monsters for the deep Underfold (Danger 15 to 25) | bestiary | M5.5 | P2 | done | M |
 | [ETH-250](dungeon-gen/ETH-250-fortress-and-wide-halls-floor-types.md) | Fortress and wide halls floor types | dungeon-gen | M5.5 | P2 | done | S |
@@ -496,3 +497,4 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-316](dungeon-gen/ETH-316-the-stone-remembers.md) | The Stone Remembers | dungeon-gen | later | P3 | idea | S |
 | [ETH-317](combat-items/ETH-317-gear-against-deep-water.md) | Gear that eases wading through deep water | combat-items | later | P3 | idea | M |
 | [ETH-318](dungeon-gen/ETH-318-ringed-keep-and-wards.md) | Ringed keep with gates, and cell wards, for fortress floors | dungeon-gen | later | P3 | idea | M |
+| [ETH-327](adventurer-ai/ETH-327-declined-pickup-tile-guard.md) | Remember a declined pickup tile so act.pick_up cannot loop back to it | adventurer-ai | later | P3 | idea | S |
