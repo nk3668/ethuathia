@@ -4,7 +4,7 @@
  * helpers are the one place the AI, the threat estimate, the Codex-facing focus kinds and the death
  * cause ask "can it bolt, how far, what is the bolt called".
  */
-import { ABILITIES, isBlastAbility, isBoltAbility, isHexAbility, MONSTERS, monsterAbilityIds } from '../../content';
+import { ABILITIES, isBlastAbility, isBoltAbility, isHexAbility, isZoneAbility, MONSTERS, monsterAbilityIds } from '../../content';
 import type { AbilityDef, MonsterDef } from '../../content';
 import type { AbilityTag } from '../../content';
 import type { Entity } from '../state';
@@ -70,4 +70,14 @@ export function offenceAbilities(entity: Entity): AbilityDef[] {
 export function offenceReach(entity: Entity): number | undefined {
   const ranges = offenceAbilities(entity).map((a) => a.range as number);
   return ranges.length === 0 ? undefined : Math.max(...ranges);
+}
+
+/**
+ * The zone abilities (a cloud, a patch of thorns) of a monster whose role is `caster` (ETH-251). A support that lays
+ * a cloud (the Thurifer) is not a kiter, so only casters count: they hold their distance for it and read as ranged.
+ */
+export function casterZones(entity: Entity): AbilityDef[] {
+  return MONSTERS.has(entity.def) && MONSTERS.get(entity.def).role === 'caster'
+    ? monsterAbilityDefs(MONSTERS.get(entity.def), templatesOf(entity)).filter(isZoneAbility)
+    : [];
 }

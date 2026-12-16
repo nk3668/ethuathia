@@ -48,7 +48,8 @@ function triggerSummaryOf(bundle: Bundle): string | null {
     .map((t) => {
       const base = t.on === 'trigger.hit' ? 'On hit' : t.on === 'trigger.struck' ? 'When struck' : t.on;
       const when = t.adjacentOnly === true ? `${base} in melee` : base;
-      return `${when}: ${t.effects.map(effectSummary).join(', ')}`;
+      const unless = t.unlessStatus === undefined ? '' : ` unless ${t.unlessStatus.map((id) => (STATUSES.has(id) ? STATUSES.get(id).name : id)).join(' or ')}`;
+      return `${when}: ${t.effects.map(effectSummary).join(', ')}${unless}`;
     })
     .join('; ');
 }

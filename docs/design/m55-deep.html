@@ -274,7 +274,7 @@ code { font: 12.5px var(--mono); }
               <tr><th scope="row">Pollen-mites</th><td class="m">&mu;</td><td>Sapfeeders, swarm</td><td class="m">13 / 15 / 20</td><td class="m">HP 18, dmg 4, ev 3, spd 110</td><td><span class="tag t-none">None: swarm</span></td><td>A drifting haze that turns out to be a crowd. Their bites bleed (passive).</td></tr>
             </tbody>
           </table></div>
-          <p><b>Mini-boss: Old Ironbole</b> <span class="tag t-boss">BOSS</span> (glyph <code>Y</code>, with the boss mark). A huge, tanky tree-father that regenerates (<code>status.renewing</code>) until it is burned (<code>status.burning</code> stops it). No spell. Guard: 2 <code>barkreaver</code>, 2 <code>thornsower</code>. Lesson: bring fire, or be outlasted.</p>
+          <p><b>Mini-boss: Old Ironbole</b> <span class="tag t-boss">BOSS</span> (glyph <code>Y</code>, with the boss mark). A huge, tanky tree-father that regenerates (a turn-start heal of 4 HP, <code>Trigger.unlessStatus</code>) until it is burned (<code>status.burning</code> stops it; Nate, 2026-12-15, ETH-251 Q1 a). No spell. Guard: 2 <code>barkreaver</code>, 2 <code>thornsower</code>. Lesson: bring fire, or be outlasted.</p>
         </div>
       </article>
 

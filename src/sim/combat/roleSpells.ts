@@ -26,7 +26,7 @@ import type { AiCtx, ResolveResult, Resolved, RuleActionDef } from '../ai/types'
 import { stepBlocker } from '../coreActions';
 import { blockerAt } from '../entities';
 import { blockedReason, castOf, readyAbility } from './roleAbilities';
-import { offenceAbilities, offenceReach } from './monsterPowers';
+import { casterZones, offenceAbilities, offenceReach } from './monsterPowers';
 import { adjacentEnemies, distance, visibleEnemies } from './rules';
 
 /** The ability's name as it reads in a trace: lower-cased at the start ("dazzling spore-flash"). */
@@ -115,12 +115,12 @@ export const ACT_WARD_ALLY = defineRuleAction({
   describe: () => 'put a ward on an ally in a fight',
 });
 
-/** Lay a cloud on the tile that catches the most adventurers (the engine's pick). */
+/** Lay a zone (a cloud or a patch) on the tile that catches the most adventurers (the engine's pick). */
 export const ACT_LAY_ZONE = defineRuleAction({
   id: 'act.lay_zone',
-  name: 'Lay a cloud',
+  name: 'Lay a zone',
   description:
-    'Lay a lasting cloud on a spot in sight within reach that catches the enemies standing there. Only creatures with such an ' +
+    'Lay a lasting zone (a cloud, a patch of thorns) on a spot in sight within reach that catches the enemies standing there. Only creatures with such an ' +
     'ability can do this, and only while it is ready; it costs MP and then needs time before it can be used again.',
   parse: noParams,
   resolve(ctx): ResolveResult {
@@ -128,7 +128,7 @@ export const ACT_LAY_ZONE = defineRuleAction({
     const pos = best?.pos;
     if (best === null || pos === undefined) {
       const why = best === null ? blockedReason(ctx, 'control', isZoneAbility) : null;
-      return why === null ? null : { skipped: `no cloud now: ${why}` };
+      return why === null ? null : { skipped: `no zone now: ${why}` };
     }
     return {
       request: { id: 'cast', ability: best.def.id, pos: { x: pos.x, y: pos.y } },
@@ -136,7 +136,7 @@ export const ACT_LAY_ZONE = defineRuleAction({
       goal: { x: pos.x, y: pos.y },
     };
   },
-  describe: () => 'lay a cloud over enemies',
+  describe: () => 'lay a lasting zone over enemies',
 });
 
 /** True when `def` is a spell that a kiter holds its distance for: a blast or a hex. */
@@ -149,13 +149,18 @@ const isKitedSpell = (def: AbilityDef): boolean => (isBlastAbility(def) || isHex
  * back and fights instead of standing off for good.
  */
 function spellComingBack(ctx: AiCtx): boolean {
-  return offenceAbilities(ctx.actor)
-    .filter(isKitedSpell)
-    .some((def) => {
-      const res = resolveAbility(ctx.state, ctx.actor, def);
-      const why = castBlocker(ctx.actor, def, res, ctx.state);
-      return why !== null && why.includes('is recovering') && ctx.actor.actor.mp >= res.mp;
-    });
+  const comingBack = (def: AbilityDef): boolean => {
+    const res = resolveAbility(ctx.state, ctx.actor, def);
+    const why = castBlocker(ctx.actor, def, res, ctx.state);
+    return why !== null && why.includes('is recovering') && ctx.actor.actor.mp >= res.mp;
+  };
+  if (offenceAbilities(ctx.actor).filter(isKitedSpell).some(comingBack)) return true;
+  // A caster's patch or cloud (ETH-251): it also holds range while it has too little MP for another, not only while it recovers.
+  return casterZones(ctx.actor).some((def) => {
+    const res = resolveAbility(ctx.state, ctx.actor, def);
+    const why = castBlocker(ctx.actor, def, res, ctx.state);
+    return why !== null && (why.includes('is recovering') || ctx.actor.actor.mp < res.mp);
+  });
 }
 /**
  * While its blast or hex recovers, stay out of the fight at range: when the nearest foe is within
@@ -173,15 +178,16 @@ export const ACT_KEEP_DISTANCE = defineRuleAction({
   parse: noParams,
   resolve(ctx): Resolved | null {
     const { state, actor } = ctx;
-    const reach = offenceReach(actor);
-    if (reach === undefined || !offenceAbilities(actor).some(isKitedSpell)) return null;
+    const zones = casterZones(actor);
+    const reach = offenceReach(actor) ?? (zones.length === 0 ? undefined : Math.max(...zones.map((z) => z.range as number)));
+    if (reach === undefined || !(offenceAbilities(actor).some(isKitedSpell) || zones.length > 0)) return null;
     if (adjacentEnemies(state, actor).length > 0) return null;
     const enemies = visibleEnemies(state, actor);
     const nearest = enemies[0];
     if (nearest === undefined) return null;
     const gap = distance(nearest.pos, actor.pos);
     if (gap > reach || !spellComingBack(ctx)) return null;
-    const why = hexBlockedReason(ctx) ?? blockedReason(ctx, 'damage', isBlastAbility) ?? 'no foe left to hex';
+    const why = hexBlockedReason(ctx) ?? blockedReason(ctx, 'damage', isBlastAbility) ?? blockedReason(ctx, 'control', isZoneAbility) ?? 'no foe left to hex';
     if (gap <= 2) {
       let best: { dir: { x: number; y: number }; gap: number } | null = null;
       for (const dir of DIRS_8) {

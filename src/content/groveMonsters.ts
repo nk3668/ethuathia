@@ -47,8 +47,8 @@ export const MONSTER_THORNSOWER = defineMonster({
   name: 'Thornsower',
   description:
     'A slight rootkin with a hollow in its chest, from which it scatters seeds. Its Sow thornseed raises a patch of thorns ' +
-    'that wounds anyone standing in it, and it uses the patch to zone the party out of its pocket. Step out of the thorns ' +
-    'and close with it: it has little body to strike with.',
+    'that wounds anyone standing in it, and it uses the patch to zone the party out of its pocket. While its seeds recover ' +
+    'it backs away and holds its distance. Step out of the thorns and run it down: it has little body to strike with.',
   hint: 'Scatters seeds from a hollow in its chest, and the ground bristles where they land.',
   tags: ['giant'],
   glyph: { ch: 'j', color: '#7a9a4c' },

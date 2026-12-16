@@ -264,16 +264,13 @@ export const ABILITY_M_SNUFF_LIGHT = hexAbility({
 });
 
 /** What `zoneAbility` takes: a lasting cloud laid on a group of foes (ETH-140). */
-export interface ZoneSpec {
+export type ZoneSpec = ZoneBase & ({ readonly status: string; readonly statusTurns: number; readonly damage?: number } | { readonly status?: undefined; readonly statusTurns?: undefined; readonly damage: number });
+
+interface ZoneBase {
   readonly id: string;
   readonly name: string;
   /** The name of the ground zone as the map and log show it. */
   readonly zoneName: string;
-  /** The status each foe standing in it gets every turn (leave out, with `statusTurns`, for a damage-only patch). */
-  readonly status?: string;
-  readonly statusTurns?: number;
-  /** HP each foe standing in it loses every turn (a patch of thorns, ETH-251). */
-  readonly damage?: number;
   readonly range: number;
   readonly radius: number;
   /** How many turns the cloud lasts. */
