@@ -11,6 +11,8 @@ import {
   CONTRACT_STAR_IRON,
   CONTRACTS,
   checkBuildingQuests,
+  defineContract,
+  MAX_HABITS,
   DUNGEON_OLD_DELVE,
   DUNGEON_UNDERFOLD,
   ITEM_STAR_IRON,
@@ -23,17 +25,23 @@ import {
   availableContracts,
   buildRunConfig,
   canPurchase,
-  capacity,
+  checkRunConfig,
   chosenContracts,
   contractSlots,
   defaultRunChoices,
+  habitSlotsOf,
   isMilestoneOpen,
+  masteryBonusPercent,
   newProfile,
   questOffer,
+  upgradeBonusModifiers,
+  upgradePartyBundles,
+  upgradeStartConfig,
 } from '../../src/meta';
 import type { Profile } from '../../src/meta';
-import { emptyRunResult } from '../../src/sim';
-import type { RunResult } from '../../src/sim';
+import { createRun, emptyRunResult, getStat } from '../../src/sim';
+import type { EntityId } from '../../src/sim';
+import type { RunConfig, RunResult } from '../../src/sim';
 
 const GATE = tierGateId('building.guild_hall', 7);
 const hall = (tiers: readonly [number, number]) =>
@@ -113,13 +121,20 @@ describe('offering a dungeon contract', () => {
     expect(availableContracts(vet, DUNGEON_OLD_DELVE.id).map((d) => d.id)).not.toContain(CONTRACT_FAR_MUSTER.id);
   });
 
+  it('is locked, naming the dungeon, while the Underfold is shut (the gate tooltip reads this)', () => {
+    // Tier II open by a retreat, so no win has opened the Underfold.
+    const shut = applyRunResult(withMoney(newProfile()), done('contract.long_muster', 'retreat'));
+    expect(isMilestoneOpen(shut, DUNGEON_UNDERFOLD.id)).toBe(false);
+    expect(questOffer(shut, CONTRACT_FAR_MUSTER)).toEqual({ state: 'locked', need: 'Open The Underfold first' });
+  });
+
   it('waits for half of Tiers I and II to be bought', () => {
     const open = applyRunResult(withMoney(newProfile()), done('contract.long_muster', 'victory'));
     expect(questOffer(open, CONTRACT_FAR_MUSTER).state).toBe('locked');
     expect(questOffer(newProfile(), CONTRACT_FAR_MUSTER).state).toBe('hidden');
   });
 
-  it('drops the contract and falls back when the run goes into another dungeon, and keeps the pick for later', () => {
+  it('drops the contract and falls back when the run goes into another dungeon', () => {
     const vet = veteran();
     const choice = { contractIds: [CONTRACT_FAR_MUSTER.id] };
     expect(chosenContracts(vet, choice, DUNGEON_UNDERFOLD.id).map((d) => d.id)).toEqual([CONTRACT_FAR_MUSTER.id]);
@@ -127,6 +142,13 @@ describe('offering a dungeon contract', () => {
     const choices = (dungeonId: string) => ({ ...defaultRunChoices(), dungeon: { dungeonId }, contracts: choice });
     expect(buildRunConfig(vet, choices(DUNGEON_OLD_DELVE.id), 5).contracts).toEqual([CONTRACT_RECOVER_RELIC.id]);
     expect(buildRunConfig(vet, choices(DUNGEON_UNDERFOLD.id), 5).contracts).toEqual([CONTRACT_FAR_MUSTER.id]);
+  });
+
+  it('refuses a run config that takes a dungeon contract into another dungeon', () => {
+    const config = { party: [], contracts: [CONTRACT_FAR_MUSTER.id] } as RunConfig;
+    expect(checkRunConfig({ ...config, dungeonId: DUNGEON_OLD_DELVE.id }).join()).toMatch(/"contract.far_muster" is only offered in dungeon "dungeon.underfold", not "dungeon.old_delve"/);
+    expect(checkRunConfig(config).join()).toMatch(/only offered in dungeon "dungeon.underfold"/);
+    expect(checkRunConfig({ ...config, dungeonId: DUNGEON_UNDERFOLD.id }).join()).not.toMatch(/only offered in/);
   });
 });
 
@@ -163,15 +185,65 @@ describe('Guild Hall Tier III', () => {
     expect(UPGRADES.get('upgrade.charter_premiums').ranks).toEqual({ max: 3, costGrowth: 1.5 });
   });
 
-  it('can reach 4 contract slots (with 2 habit slots) or 3 habit slots (with at most 3 contract slots), never both', () => {
+  it('never gives more than 3 habit slots without Council of Habits, and never 4 contract slots and 3+ habit slots together', () => {
     const base = withMoney(newProfile());
-    const slotsFor = (ids: string[]) => {
-      const p = own(base, ids);
-      return { contracts: contractSlots(p), habits: capacity(p, 'habitSlots', 1) };
+    let sawFourHabits = false;
+    let sawFourContracts = false;
+    // Every legal build of the slot nodes: one of each pick-one row, and Field Habits (the Library) or not.
+    for (const row3 of ['upgrade.contract_board', 'upgrade.extraction_drills'])
+      for (const row6 of ['upgrade.second_contract_board', 'upgrade.rule_clerk'])
+        for (const row9 of ['upgrade.third_contract_board', 'upgrade.council_of_habits'])
+          for (const fieldHabits of [false, true]) {
+            const p = own(base, [row3, row6, row9, ...(fieldHabits ? ['upgrade.field_habits'] : [])]);
+            const contracts = contractSlots(p);
+            const habits = habitSlotsOf(p);
+            const label = [row3, row6, row9, fieldHabits].join(' ');
+            expect(habits, label).toBeLessThanOrEqual(row9 === 'upgrade.council_of_habits' ? MAX_HABITS : 3);
+            expect(contracts >= 4 && habits >= 3, label).toBe(false);
+            sawFourHabits ||= habits === 4;
+            sawFourContracts ||= contracts === 4;
+          }
+    expect(MAX_HABITS).toBe(4);
+    expect(sawFourHabits).toBe(true);
+    expect(sawFourContracts).toBe(true);
+    // Field Habits plus the Habit Tutor stay at 3.
+    expect(habitSlotsOf(own(base, ['upgrade.field_habits', 'upgrade.rule_clerk']))).toBe(3);
+    expect(habitSlotsOf(own(base, ['upgrade.field_habits', 'upgrade.rule_clerk', 'upgrade.council_of_habits']))).toBe(4);
+  });
+
+  it('takes four contracts in four slots into a run', () => {
+    const extra = (id: string, depth: number) =>
+      defineContract({ id, name: id, description: 'A fixture contract.', tags: [], objective: { kind: 'reach', depth }, reward: { renown: 10 } });
+    const [one, two] = [extra('contract.test_slot_one', 2), extra('contract.test_slot_two', 3)];
+    // The veteran owns the Contract Board and the Second Contract Board; the third board makes four slots.
+    const p = own(veteran(), ['upgrade.third_contract_board']);
+    expect(contractSlots(p)).toBe(4);
+    const ids = [CONTRACT_RECOVER_RELIC.id, one.id, two.id, CONTRACT_FAR_MUSTER.id];
+    expect(chosenContracts(p, { contractIds: ids }, DUNGEON_UNDERFOLD.id).map((d) => d.id)).toEqual(ids);
+    expect(chosenContracts(p, { contractIds: [...ids, 'contract.long_muster'] }, DUNGEON_UNDERFOLD.id)).toHaveLength(4);
+    const choices = { ...defaultRunChoices(), dungeon: { dungeonId: DUNGEON_UNDERFOLD.id }, contracts: { contractIds: ids } };
+    const config = buildRunConfig(p, choices, 6);
+    expect(config.contracts).toEqual(ids);
+    expect(createRun({ ...config, party: config.party.slice(0, 1) }, 6).config.contracts).toEqual(ids);
+  });
+
+  it('applies the Tier III grants in a run', () => {
+    const ranks = { 'upgrade.charter_premiums': 2, 'upgrade.company_standards': 3, 'upgrade.deep_seminars': 2 };
+    const owned = ['upgrade.charter_premiums', 'upgrade.company_standards', 'upgrade.deep_seminars'];
+    const base = withMoney(newProfile());
+    const p: Profile = { ...base, upgrades: { owned, ranks } };
+    expect(upgradeBonusModifiers(p).find((m) => m.key === 'upgrade.charter_premiums:bonus')).toMatchObject({ contractBonus: 0.2 });
+    expect(masteryBonusPercent(p.upgrades)).toBe(30);
+    const bundles = upgradePartyBundles(p);
+    expect(bundles).toEqual(['upgrade.company_standards', 'upgrade.company_standards', 'upgrade.company_standards']);
+    // +2 evasion a rank: three ranks are +6 on an adventurer in the run.
+    const evasion = (profile: Profile) => {
+      const state = createRun({ ...buildRunConfig(profile, defaultRunChoices(), 4), floorText: ['####', '#@.#', '####'], depth: 1 }, 4);
+      return getStat(state, state.entities[state.party[0] as EntityId] as never, 'evasion').value;
     };
-    // Contract line: Board (row 3), Second Board (row 6), Third Board (row 9) with the Library's Field Habits.
-    expect(slotsFor(['upgrade.contract_board', 'upgrade.second_contract_board', 'upgrade.third_contract_board', 'upgrade.field_habits'])).toEqual({ contracts: 4, habits: 2 });
-    // Habit line: Field Habits, Habit Tutor, Council of Habits (a raw 4, which Prepare clamps to MAX_HABITS 3).
-    expect(slotsFor(['upgrade.field_habits', 'upgrade.rule_clerk', 'upgrade.council_of_habits'])).toEqual({ contracts: 1, habits: 4 });
+    expect(evasion(p) - evasion(base)).toBe(6);
+    const tonics = own(base, ['upgrade.couriers_tonics']);
+    expect(upgradeStartConfig(tonics).startStock).toEqual([{ item: 'item.quickstep_tonic', qty: 1, each: true }]);
+    expect(upgradeStartConfig(base).startStock).toBeUndefined();
   });
 });

@@ -64,7 +64,7 @@ describe('tactics flags: parsing', () => {
     expect(args().habits).toEqual([]);
     // One slot to start: two habits need --habit-slots, and the message says so.
     expect(() => args('--habit', 'treasure_hunter,finisher')).toThrow(/2 habits, but only 1 habit slot.*--habit-slots/);
-    expect(() => args('--habit', 'treasure_hunter,finisher,curious,bodyguard', '--habit-slots', '3')).toThrow(/4 habits/);
+    expect(() => args('--habit', 'treasure_hunter,finisher,curious,bodyguard,sparing_with_potions', '--habit-slots', '4')).toThrow(/5 habits/);
     // The content's own message for an exclusive pair.
     expect(() => args('--habit', 'quick_to_quaff,sparing_with_potions', '--habit-slots', '2')).toThrow(
       /habit "tactic\.quick_to_quaff" can't be taken with "tactic\.sparing_with_potions"/,
@@ -81,12 +81,12 @@ describe('tactics flags: parsing', () => {
     };
     expect(messageOf('--habit', 'quick_to_quaff,sparing_with_potions', '--habit-slots', '2')).not.toContain('--habit-slots');
     expect(messageOf('--habit', 'treasure_hunter,treasure_hunter', '--habit-slots', '2')).not.toContain('--habit-slots');
-    expect(messageOf('--habit', 'treasure_hunter,finisher,curious,bodyguard', '--habit-slots', '3')).not.toContain('--habit-slots');
+    expect(messageOf('--habit', 'treasure_hunter,finisher,curious,bodyguard,sparing_with_potions', '--habit-slots', '4')).not.toContain('--habit-slots');
     expect(messageOf('--habit', 'treasure_hunter,finisher')).toContain('--habit-slots');
     expect(() => args('--habit', 'tank')).toThrow(/not a habit/);
     expect(() => args('--habit', 'treasure_hunter,,finisher')).toThrow(/empty habit/);
     expect(() => args('--habit', '')).toThrow(/comma-separated list of habits/);
-    expect(() => args('--habit-slots', '0')).toThrow(/--habit-slots must be a whole number from 1 to 3/);
+    expect(() => args('--habit-slots', '0')).toThrow(/--habit-slots must be a whole number from 1 to 4/);
     expect(() => args('--habit-slots', String(MAX_HABITS + 1))).toThrow(/--habit-slots/);
     expect(() => args('--habit-slots', 'two')).toThrow(/--habit-slots/);
   });

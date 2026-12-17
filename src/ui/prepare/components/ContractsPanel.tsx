@@ -4,7 +4,7 @@
  * takes at least one, so the last one can't be cleared.
  */
 import { CONTRACTS, DUNGEONS } from '../../../content';
-import { buildingQuestRefusal, capacity, chosenContracts, contractSlots, inDungeon, isAvailable, questOffer, withOptIns } from '../../../meta';
+import { buildingQuestRefusal, capacity, chosenContracts, chosenDungeon, contractSlots, inDungeon, isAvailable, questOffer, withOptIns } from '../../../meta';
 import { applyRewardMultiplier } from '../../../sim';
 import { Explain } from '../../codex/Explain';
 import { rewardText } from '../../shell/logText/quests';
@@ -18,7 +18,7 @@ function contractPay(base: Readonly<Record<string, number>>, bonus: number): Rec
 
 export function ContractsPanel({ profile, choices, update }: PreparePanelProps) {
   const slots = contractSlots(profile);
-  const dungeonId = choices.dungeon.dungeonId;
+  const dungeonId = chosenDungeon(profile, choices.dungeon).id;
   const chosenDefs = chosenContracts(profile, choices.contracts, dungeonId);
   const chosen = chosenDefs.map((d) => d.id);
   const bonus = capacity(withOptIns(profile, choices.optIns), 'contractRewardBonus', 0);
@@ -61,11 +61,8 @@ export function ContractsPanel({ profile, choices, update }: PreparePanelProps) 
               <span className={styles.note}>
                 Pays {rewardText(contractPay(c.reward, bonus))}
                 {bonus > 0 && ` (+${bonus}% Guild)`}
-                {elsewhere
-                  ? ` · only offered in ${home}: pick it in the Dungeon section`
-                  : offer.state === 'locked'
-                    ? ` · not offered yet: ${offer.need}`
-                    : !open && ' · locked: unlocked by an upgrade'}
+                {offer.state === 'locked' ? ` · not offered yet: ${offer.need}` : !open && !elsewhere && ' · locked: unlocked by an upgrade'}
+                {elsewhere && ` · only offered in ${home}: pick it in the Dungeon section`}
                 {refusal !== null && ` · ${refusal}`}
               </span>
             </span>
