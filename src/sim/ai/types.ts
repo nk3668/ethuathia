@@ -138,9 +138,10 @@ export interface AiMemory {
    * Ground-zone dodging (ETH-323): `leaves` is the count of `act.leave_zone` decisions on `floor` since turn `since` (capped at
    * `ZONE_DODGE_LEAVES`). At that count within `ZONE_DODGE_WINDOW` turns in a mild, damage-free zone the adventurer stops dodging
    * such zones until `tolerate.until`. `hunt` counts decisions spent walking at (or held up on the way to) the owner of such a zone
-   * without reaching it; at `ZONE_HUNT_TURNS` the chase gives up until turn `huntOff`.
+   * without reaching it; at `ZONE_HUNT_TURNS` the chase gives up until turn `huntOff`. `hold` counts decisions spent waiting
+   * outside a damaging zone (`turns`, last at turn `last`, ETH-328); at `ZONE_HOLD_MAX` the wait ends until turn `off`.
    */
-  zoneDodge?: { floor: FloorId; leaves: number; since: number; tolerate?: { until: number }; hunt?: number; huntOff?: number };
+  zoneDodge?: { floor: FloorId; leaves: number; since: number; tolerate?: { until: number }; hunt?: number; huntOff?: number; hold?: { turns: number; last: number; off?: number } };
   /** The threats seen recently and where, newest sighting per monster (ETH-148). */
   threats: ThreatMark[];
   /**
@@ -319,6 +320,8 @@ export interface Resolved {
   goal?: Pos;
   /** Optional note explaining a closer/alternative option skipped while taking this action (ETH-094). */
   skipped?: string;
+  /** Set when the action waits for a damaging ground zone to fade, to the zone's name (ETH-328); the engine counts it. */
+  zoneHold?: string;
   /**
    * A tactic option (a stance) this decision is credited to, though a baseline rule took it (ETH-045):
    * the trace names the option and its hit count goes up, as for a row built from it.

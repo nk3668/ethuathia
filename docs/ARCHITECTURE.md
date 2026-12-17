@@ -756,6 +756,12 @@ class lists `abilities` (ids); `AdventurerConfig.abilities` grants more. Each ad
   event) says so. While tolerating, `cond.zone_owner_in_sight → act.hunt_zone_owner` (`zoneHunt.ts`, after
   `act.attack_adjacent`) walks at the visible foe that laid the zone, except for Back line or Keep away, a Healer or Scout,
   a ranged weapon, or a party heading out; it gives up after `ZONE_HUNT_TURNS` (30) decisions with a `stuck` event.
+  Damaging zones are never tolerated (ETH-328, `zoneHold.ts`): `act.explore` and the stairs-down walk wait (a `wait` request
+  whose `Resolved.zoneHold` names the zone) instead of stepping from safe ground onto a tile of a live, visible zone that
+  still hurts, unless a foe is adjacent, the party heads out or the adventurer flees. The wait is counted in
+  `AiMemory.zoneDodge.hold`; after `ZONE_HOLD_MAX` (12) held decisions one `zoneHoldEnded` event (log only, not a `stuck`
+  event) says so and the adventurer walks through such zones, and `harmfulZonesAt` stops reporting them, for
+  `ZONE_HOLD_OFF_TURNS` (40). `checkProgress` treats a wait in progress as idle (it is bounded by the count).
   `CombatSnapshot.zones` projects only visible
   tiles (§11.6); `MapRenderer` draws translucent washes and non-color geometric cues (corner ticks,
   dotted + diagonal corner hatches, dashed perimeter) without hiding glyphs; `describeTile` lists each

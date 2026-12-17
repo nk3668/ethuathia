@@ -64,6 +64,11 @@ export type CoreEvent =
    * says so in words. Not a `stuck` event: nothing was stuck, so it does not count as stuck detection.
    */
   | { type: 'zoneTolerated'; actor: EntityId; rule: RuleRef; zone: string; turns: number; detail: string; floor: FloorId; pos: Pos }
+  /**
+   * `actor` waited `turns` turns outside a damaging ground zone `zone` (a Thornsower's Thornseed patch) that kept being laid, and now
+   * walks through it (ETH-328). `rule` is the rule that waited; `detail` says so in words. Not a `stuck` event.
+   */
+  | { type: 'zoneHoldEnded'; actor: EntityId; rule: RuleRef; zone: string; turns: number; detail: string; floor: FloorId; pos: Pos }
   /** The player took direct control of party member `actor` (ETH-066). */
   | { type: 'possessed'; actor: EntityId }
   /** The player handed party member `actor` back to the AI. */

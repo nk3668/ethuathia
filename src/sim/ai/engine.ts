@@ -29,6 +29,7 @@ import { isBoxedIn } from '../combat/escape';
 import { checkFutileFlee, futileProblem } from '../combat/futileFlee';
 import { noteZoneChoice, zoneDodgeProblem } from '../combat/zoneAi';
 import { noteHuntChoice, zoneHuntProblem } from '../combat/zoneHunt';
+import { noteHoldChoice, zoneHoldProblem, zoneHolding } from '../combat/zoneHold';
 import { hpPercent } from '../combat/rules';
 import { FEARED_STATUS_RULE, MONSTER_STATUS_RULES } from '../combat/statusAi';
 import { isWounded, updateThreatMemory } from '../combat/threat';
@@ -183,6 +184,8 @@ export interface Choice {
   goal?: Pos;
   /** Reasons earlier rules (or skipped options on this rule) passed (ETH-094). */
   skipped?: readonly string[];
+  /** Set when the decision waits for a damaging ground zone to fade: the zone name (ETH-328). */
+  zoneHold?: string;
 }
 
 /**
@@ -232,6 +235,7 @@ export const ruleDecide: Decide = ({ state, actor, emit }) => {
   if (traced && choice !== null) {
     noteZoneChoice(ctx, choice.action, choice.rule, emit);
     noteHuntChoice(ctx, choice.action, choice.request.id, choice.rule, emit);
+    noteHoldChoice(ctx, choice.zoneHold, choice.rule, emit);
   }
   if (choice === null) {
     memory.intent = null;
@@ -298,6 +302,7 @@ export function chooseRule(ctx: AiCtx): Choice | null {
       waitingFor: resolved.waitingFor ?? null,
       ...(resolved.goal === undefined ? {} : { goal: { x: resolved.goal.x, y: resolved.goal.y } }),
       ...(notes.length === 0 ? {} : { skipped: notes }),
+      ...(resolved.zoneHold === undefined ? {} : { zoneHold: resolved.zoneHold }),
     };
   }
   return null;
@@ -360,7 +365,7 @@ function checkProgress(ctx: AiCtx, emit: Emit): boolean {
   // Holding behind an ally who is fighting is not stuck while the fight goes on (ETH-214).
   const holder = memory.waitingFor === null ? undefined : state.entities[memory.waitingFor];
   const holding = holder !== undefined && holder.actor !== undefined && holder.actor.hp > 0 && fightAhead(state, holder) !== null;
-  const idle = intent === null || !RULE_ACTIONS.has(intent.action) || RULE_ACTIONS.get(intent.action).idle || holding;
+  const idle = intent === null || !RULE_ACTIONS.has(intent.action) || RULE_ACTIONS.get(intent.action).idle || holding || zoneHolding(state, actor);
   if (!same || idle) {
     memory.still = 0;
     return partyStill;
@@ -557,7 +562,7 @@ registerInvariant('core.aiMemory', (state) => {
     }
     const futileBad = futileProblem(memory, state.turn, state.nextEntityId);
     if (futileBad !== null) problems.push(`actor ${entity.id} ${futileBad}`);
-    const zoneBad = zoneDodgeProblem(memory, state.turn) ?? zoneHuntProblem(memory, state.turn);
+    const zoneBad = zoneDodgeProblem(memory, state.turn) ?? zoneHuntProblem(memory, state.turn) ?? zoneHoldProblem(memory, state.turn);
     if (zoneBad !== null) problems.push(`actor ${entity.id} ${zoneBad}`);
     if (memory.boxedIn !== undefined && (!Number.isSafeInteger(memory.boxedIn) || memory.boxedIn > state.turn)) problems.push(`actor ${entity.id} has invalid boxedIn`);
     const rally = memory.rally;

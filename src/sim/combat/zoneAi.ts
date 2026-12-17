@@ -81,10 +81,19 @@ export function allHarmfulZonesAt(state: RunState, actor: ActorEntity, pos: Pos 
   return list.filter((z) => z.floor === actor.floor && zoneHarmfulFor(z, actor) && zoneCovers(state, z, pos));
 }
 
+/** True while `actor` is walking through damaging zones after giving up the wait for one to fade (`zoneHold.ts`, ETH-328). */
+export function walksThroughZones(state: RunState, actor: ActorEntity): boolean {
+  const dodge = actor.ai?.memory.zoneDodge;
+  return dodge?.hold?.off !== undefined && dodge.hold.off > state.turn && dodge.floor === actor.floor;
+}
+
 /** Active zones on `actor`'s floor covering `pos` that harm `actor` and that it still steps out of. */
 export function harmfulZonesAt(state: RunState, actor: ActorEntity, pos: Pos = actor.pos): GroundZoneRecord[] {
   const zones = allHarmfulZonesAt(state, actor, pos);
-  return zones.length > 0 && toleratesZones(state, actor) ? zones.filter((z) => !zoneStatusOnly(z)) : zones;
+  if (zones.length === 0) return zones;
+  const tolerant = toleratesZones(state, actor);
+  const through = walksThroughZones(state, actor);
+  return tolerant || through ? zones.filter((z) => (zoneStatusOnly(z) ? !tolerant : !through)) : zones;
 }
 
 /** True when `actor` stands inside an active ground zone that harms it. */
@@ -192,7 +201,7 @@ export const ACT_LEAVE_ZONE = defineRuleAction({
   name: 'Leave hazard',
   description:
     'Step onto the nearest safe floor tile outside a harmful ground zone. After stepping out of the same damage-free zone (smoke, mist) three times in ' +
-    `${ZONE_DODGE_WINDOW} turns the adventurer stops dodging it for ${ZONE_TOLERATE_TURNS} turns and walks through. Zones that hurt are always left.`,
+    `${ZONE_DODGE_WINDOW} turns the adventurer stops dodging it for ${ZONE_TOLERATE_TURNS} turns and walks through. Zones that hurt are always left, except after a wait for one to fade ran out (see Explore).`,
   parse: noParams,
   resolve(ctx): Resolved | null {
     const { state, actor, cache } = ctx;
@@ -333,7 +342,7 @@ export function noteZoneChoice(ctx: AiCtx, action: string, rule: RuleRef, emit: 
   const prev = memory.zoneDodge;
   const sameFloor = prev !== undefined && prev.floor === actor.floor;
   const fresh = !sameFloor || state.turn - prev.since > ZONE_DODGE_WINDOW;
-  const carry = sameFloor && prev.huntOff !== undefined ? { huntOff: prev.huntOff } : {};
+  const carry = sameFloor ? { ...(prev.huntOff === undefined ? {} : { huntOff: prev.huntOff }), ...(prev.hold === undefined ? {} : { hold: prev.hold }) } : {};
   const dodge = fresh ? { floor: actor.floor, leaves: 1, since: state.turn, ...carry } : prev;
   // Capped: in a zone that hurts the count never leads to tolerance, so it must not grow without bound.
   if (!fresh) dodge.leaves = Math.min(dodge.leaves + 1, ZONE_DODGE_LEAVES);

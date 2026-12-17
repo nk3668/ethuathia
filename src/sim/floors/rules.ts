@@ -11,6 +11,7 @@ import { partyCohesionOf, stanceParamOf } from '../ai/stanceParams';
 import { defineCondition, defineRuleAction, noParams } from '../ai/types';
 import { RULE_ACTIONS } from '../registries';
 import { blockFleeZone } from '../combat/zone';
+import { zoneHold } from '../combat/zoneHold';
 import type { AiCtx, ConditionDef, ParamParser, Resolved, RuleActionDef } from '../ai/types';
 import { actorsAt } from '../entities';
 import { buildGoalMap, UNREACHABLE } from '../goalMap';
@@ -331,7 +332,8 @@ export const ACT_DESCEND = defineRuleAction({
     const map = buildGoalMap(paths, [stairs]);
     const cost = map.get(actor.pos.x, actor.pos.y);
     if (cost === UNREACHABLE) return null;
-    return followMap(ctx, paths, map, `heading for the stairs down, ${cost} ${cost === 1 ? 'turn' : 'turns'} away`);
+    const walk = followMap(ctx, paths, map, `heading for the stairs down, ${cost} ${cost === 1 ? 'turn' : 'turns'} away`);
+    return zoneHold(ctx, walk) ?? walk;
   },
   describe: ({ regroup }) => (regroup ? 'go down the stairs with the party' : 'go down the stairs, not waiting for anyone'),
 });
