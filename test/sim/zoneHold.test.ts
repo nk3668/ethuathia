@@ -241,6 +241,22 @@ describe('ETH-328 waiting for a damaging zone to fade', () => {
       expect(resolved && 'detail' in resolved ? resolved.detail : '').toContain('to fade');
     });
 
+    it('waits on the floor net\'s way down too, and the wait is bounded', () => {
+      const state = createRun({ party: [HERO] as never, depth: 2, floorText: SHORT, monsters: false }, 11);
+      perceiveParty(state);
+      const hero = getEntity(state, state.party[0] as EntityId) as ActorEntity;
+      const owner = spawnMonster(state, 'monster.gloam_rat', hero.floor, { x: 2, y: 3 }) as ActorEntity;
+      (hero as AiActor).ai.memory.floorNet = { floor: hero.floor, arrived: 0, mark: 0, seen: 0, kills: 0, latched: true, dir: 'down' };
+      const events = run(state, 40, () => {
+        if (state.turn % 4 === 0) lay(state, hero, owner.id, 5);
+      });
+      const fired = events.filter((e) => e.type === 'ruleFired' && e.actor === hero.id && e.action === 'act.floor_net' && e.detail.includes('to fade'));
+      expect(fired.length).toBeGreaterThan(5);
+      expect(events.filter((e) => e.type === 'zoneHoldEnded')).toHaveLength(1);
+      expect(events.filter((e) => e.type === 'stuck')).toEqual([]);
+      expect(hero.pos.x).toBeGreaterThan(6);
+    });
+
     it('also waits instead of swapping into a damaging zone, but not for a zone that is not on the next tile', () => {
       const { state, hero, owner } = setup();
       lay(state, hero, owner.id, 5);

@@ -28,15 +28,18 @@ export const ZONE_HOLD_OFF_TURNS = 40;
 
 type Hold = NonNullable<NonNullable<AiMemory['zoneDodge']>['hold']>;
 
-/** True while `actor` is in the middle of waiting for a zone to fade, so the stuck check must not count it (it is bounded by `ZONE_HOLD_MAX`). */
-export function zoneHolding(state: RunState, actor: Entity): boolean {
-  const hold = actor.ai?.memory.zoneDodge?.hold;
-  return hold !== undefined && hold.turns > 0 && state.turn - hold.last <= 2;
+/** The rule actions whose result `zoneHold` can turn into a wait (`act.floor_net` walks down with `act.descend`'s result). */
+const HOLDING_ACTIONS: readonly string[] = ['act.explore', 'act.descend', 'act.floor_net'];
+
+/** True while `entity`'s last decision was a wait for a zone to fade (an idle explore or descend: the stuck check leaves it alone, and it is bounded by `ZONE_HOLD_MAX`). */
+export function zoneHolding(entity: Entity): boolean {
+  const intent = entity.ai?.memory.intent;
+  return intent?.idle === true && HOLDING_ACTIONS.includes(intent.action);
 }
 
 /** True if `entity`, or whoever it waits for (a few links down a corridor queue), is waiting for a zone to fade: the ones behind are not stuck either. */
 export function zoneHoldAhead(state: RunState, entity: Entity, depth = 3): boolean {
-  if (zoneHolding(state, entity)) return true;
+  if (zoneHolding(entity)) return true;
   const waitingFor = entity.ai?.memory.waitingFor ?? null;
   if (waitingFor === null || depth <= 0) return false;
   const next = state.entities[waitingFor];
@@ -74,6 +77,7 @@ export function zoneHold(ctx: AiCtx, step: Resolved | null): Resolved | null {
   const unit = longest.turnsLeft === 1 ? 'turn' : 'turns';
   return {
     request: { id: 'wait' },
+    idle: true,
     detail: `waiting for the ${longest.name.replace(/^the /i, '')} to fade (${longest.turnsLeft} ${unit}); ${step.detail}`,
     zoneHold: {
       name: longest.name,

@@ -2,7 +2,7 @@
 id: ETH-324
 title: Diagnose and fix the Underfold seed 6 stall on Hollow Court floors 22 to 23
 type: bug
-status: in-progress
+status: dropped
 priority: P1
 milestone: M5.5
 epic: adventurer-ai
@@ -31,3 +31,4 @@ ETH-320 (Wave 5) cleared the kiter loops, leaving seed 6 as the only turn-cap ru
 ## Log
 - 2026-12-16: Created on Nate's go-ahead (Wave 5 carry-over question 3: "prioritize these fixes soon"). Depends on ETH-253, which replaces the Court placeholder.
 - 2026-12-16: Started in M5.5 Wave 8 (branch `m55-wave-8`). Nate: standing go-ahead to merge once verified; at most two builders at a time.
+- 2026-12-16: Dropped. Reran `npm run sim -- --dungeon underfold --seeds 1 --from 6` on the Wave 8 base (026636c: ETH-253 real Hollow Court, plus ETH-319 and ETH-323): seed 6 is a victory, depth 23/23, 100.0% explored, 16198 turns to the bottom (18099 in all) against the 25000 cap, 0 deaths, state hash 00ab3364e1bf82. No cap, so no loop to fix. The harness still flags 3 stuck-detection events (first on turn 5872); stuck detection recovers by changing goals and the run completes, so they are not a stall. They are noted for ETH-322/ETH-248 if those want to look at them. Turns per floor: mean 704, max 1156.

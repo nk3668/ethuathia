@@ -120,6 +120,20 @@ describe('tools/headless', () => {
     expect(lines[3]).toBe('   3    200    2/2    100.0%      2  done    00000000000000');
   });
 
+  it('reports how often the per-floor net fired, by direction, with the seed and floor (ETH-322)', () => {
+    const results = [
+      result(1),
+      result(2, { floorNet: { down: 2, up: 1, at: [{ turn: 1520, floor: 'd12', dir: 'down' }, { turn: 1600, floor: 'd12', dir: 'down' }, { turn: 4000, floor: 'd3', dir: 'up' }] } }),
+      result(3, { floorNet: { down: 0, up: 0, at: [] } }),
+    ];
+    const s = summarizeReport(results);
+    expect([s.floorNetDown, s.floorNetUp, s.floorNetRuns]).toEqual([2, 1, 1]);
+    const report = formatReport(results);
+    expect(report).toContain('Per-floor net (ETH-322): fired 3 times (2 going down, 1 climbing out) in 1 run.');
+    expect(report).toContain('seed 2: the per-floor net fired 3 times (2 going down, 1 climbing out; first on floor d12, turn 1520)');
+    expect(report).not.toContain('seed 1: the per-floor net');
+  });
+
   it('reports run outcomes and flags runs that ended above the bottom', () => {
     const report = formatReport([
       result(1, { end: 'retreat', runTurns: 300 }),
