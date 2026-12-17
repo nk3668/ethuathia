@@ -216,7 +216,7 @@ describe('ETH-328 waiting for a damaging zone to fade', () => {
       state.turn += ZONE_HOLD_WINDOW + 1;
       note(state, hero, 1, 1, out);
       expect(holdOf(hero)?.turns).toBe(1);
-      (hero as AiActor).ai.memory.zoneDodge!.floor = 'd9' as never;
+      ((hero as AiActor).ai.memory.zoneDodge as { floor: string }).floor = 'd9';
       note(state, hero, 1, 1, out);
       expect(holdOf(hero)?.turns).toBe(1);
       note(state, hero, 1, 11, out);
