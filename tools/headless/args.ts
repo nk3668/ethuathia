@@ -26,6 +26,8 @@ export interface SimArgs {
   partySweep: boolean;
   /** Print the runs-to-afford table for every town node at this report's income (`--pacing`, ETH-161). */
   pacing: boolean;
+  /** Record stuck events per rule and print the breakdown (`--stuck-by-rule`, ETH-330). */
+  stuckByRule: boolean;
   /** The first seed. */
   from: number;
   /** How many seeds (one run each) to run. */
@@ -97,7 +99,7 @@ export const USAGE = `Usage: npm run sim -- [--seeds N] [--from S] [--cap T] [--
                       [--class ID | --race ID | --recruits] [--contract ID] [--dungeon ID | --floor-type ID] [--omens id:rank,...] [--elite-bonus X] [--supplies ITEM:QTY,...]
                       [--classes ID,ID,...] [--tactics none|defaults] [--loadout ID] [--stance ID] [--formation ID]
                       [--role ID] [--range ID] [--focus ID] [--habit ID,ID,...] [--habit-slots N] [--talents SPEC]
-                      [--party-sweep] [--tactics-sweep] [--pacing] [--jobs N] [--json FILE] [--compare REF | --baseline FILE]
+                      [--party-sweep] [--tactics-sweep] [--pacing] [--stuck-by-rule] [--jobs N] [--json FILE] [--compare REF | --baseline FILE]
 
 Runs N seeded runs headlessly, each until the party settles on the bottom floor or the cap is
 hit, and reports per seed the turns taken, the depth reached, how much of the last floor was
@@ -167,6 +169,11 @@ Tactics (named on the command line they need not be unlocked in the Library, so 
                           --compare, --baseline or --json)
   --pacing                after the report, print how many runs at its mean banked Renown and Trophies
                           each town node takes to afford (cumulative, cheapest first per tier band)
+  --stuck-by-rule         after the report, print the stuck events grouped by rule and action, floor, stratum and floor size
+                          and type, with the seeds behind each row, and a separate table of the notices that are not stuck
+                          events (zone tolerated, zone hold ended, floor net). The records also go in --json. With --compare
+                          the base ref runs it too and each row shows base -> new (a base that predates the flag says so).
+                          Counts only stuck events; the default report and state hashes are unchanged. Not with --party-sweep or --tactics-sweep
   --jobs N                worker threads to run seeds on, 1 to ${MAX_JOBS} (default: CPU cores - 1; 1 runs
                           serially). The report is identical for any N. Lower it to leave CPU free
   --json FILE             also write the report as JSON, to keep as a baseline
@@ -335,6 +342,7 @@ export function parseSimArgs(argv: readonly string[]): SimArgs {
       'tactics-sweep': { type: 'boolean' },
       'party-sweep': { type: 'boolean' },
       pacing: { type: 'boolean' },
+      'stuck-by-rule': { type: 'boolean' },
       jobs: { type: 'string' },
       json: { type: 'string' },
       compare: { type: 'string' },
@@ -415,6 +423,7 @@ export function parseSimArgs(argv: readonly string[]): SimArgs {
     tacticsSweep: values['tactics-sweep'] ?? false,
     partySweep,
     pacing: values.pacing ?? false,
+    stuckByRule: values['stuck-by-rule'] ?? false,
     jobs: int('--jobs', values.jobs, defaultJobs(), 1, MAX_JOBS),
     json: values.json ?? null,
     compare: values.compare ?? null,
