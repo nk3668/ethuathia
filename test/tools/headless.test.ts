@@ -28,6 +28,7 @@ import {
   trophiesPerHour,
 } from '../../tools/headless';
 import type { SeedResult } from '../../tools/headless';
+import { FloorProgress } from '../../tools/headless/progress';
 
 const result = (seed: number, over: Partial<SeedResult> = {}): SeedResult => ({
   seed,
@@ -87,7 +88,67 @@ describe('tools/headless', () => {
     expect(r.depth).toBe(1);
     expect(r.bottom).toBeGreaterThanOrEqual(6);
     expect(r.bottom).toBeLessThanOrEqual(10);
-    expect(flagReason(r, 30)).toMatch(new RegExp(`^hit the turn cap \\(30 party turns\\) on floor 1 of ${r.bottom} at \\d+\\.\\d% explored$`));
+    expect(flagReason(r, 30)).toMatch(new RegExp(`^hit the turn cap \\(30 steps\\) on floor 1 of ${r.bottom} at \\d+\\.\\d% explored$`));
+  });
+
+  describe('an extendable step budget (ETH-329)', () => {
+    // Seed 1, 3 floors: 854 steps; the party reaches floor 3 around step 550.
+    const options = { depth: 3 };
+    const full = runSeed(1, options);
+
+    it('keeps going past the budget while the party still changes floors, and finishes', () => {
+      expect(runSeed(1, { ...options, cap: 600 }).outcome).toBe('cap');
+      const r = runSeed(1, { ...options, cap: 600, extendCap: true, capWindow: 400 });
+      expect(r.outcome).toBe('done');
+      expect(r.capNote).toBeUndefined();
+      expect(r.hash).toBe(full.hash);
+    });
+
+    it('reads cap at the ceiling and says it was still progressing', () => {
+      const r = runSeed(1, { ...options, cap: 500, extendCap: true, capWindow: 400 });
+      expect(r).toMatchObject({ outcome: 'cap', steps: 750, capNote: 'progressing' });
+      expect(flagReason(r, 500)).toContain('out of steps while progressing (ceiling 750 steps)');
+    });
+
+    it('reads cap when no new floor was reached in the window', () => {
+      const r = runSeed(1, { ...options, cap: 500, extendCap: true, capWindow: 100 });
+      expect(r).toMatchObject({ outcome: 'cap', steps: 500, capNote: 'stalled' });
+      expect(flagReason(r, 500)).toMatch(/hit the turn cap \(500 steps\) .*; no new floor reached in the last 100 steps$/);
+    });
+
+    it('does not count a stair bounce as progress', () => {
+      const p = new FloorProgress();
+      p.entered(2, 100);
+      expect(p.lastStep).toBe(100);
+      for (let step = 200; step <= 2000; step += 100) p.entered(step % 200 === 0 ? 1 : 2, step);
+      expect(p.lastStep).toBe(100);
+      p.entered(3, 2100);
+      expect(p.lastStep).toBe(2100);
+      // On the way out only a new shallowest floor counts, and only after the turn back.
+      p.entered(2, 2200);
+      expect(p.lastStep).toBe(2100);
+      p.turnBack();
+      p.entered(3, 2300);
+      expect(p.lastStep).toBe(2100);
+      p.entered(2, 2400);
+      expect(p.lastStep).toBe(2400);
+      p.entered(3, 2500);
+      p.entered(2, 2600);
+      expect(p.lastStep).toBe(2400);
+    });
+
+    it('never extends a hard budget', () => {
+      const r = runSeed(1, { ...options, cap: 600, capWindow: 400 });
+      expect(r).toMatchObject({ outcome: 'cap', steps: 600 });
+      expect(r.capNote).toBeUndefined();
+    });
+
+    it('extends only the default budget of a dungeon deeper than 12 floors', () => {
+      expect(parseSimArgs(['--dungeon', 'underfold']).capExtends).toBe(true);
+      expect(parseSimArgs(['--dungeon', 'underfold', '--cap', '25000']).capExtends).toBe(false);
+      expect(parseSimArgs([]).capExtends).toBe(false);
+      expect(parseSimArgs(['--dungeon', 'old_delve']).capExtends).toBe(false);
+    });
   });
 
   it('runs a bigger party', () => {
@@ -111,7 +172,7 @@ describe('tools/headless', () => {
     expect(report).toContain('Depth reached: mean 1.6, min 1, max 2. Turns per floor: mean 225, max 1000.');
     expect(report).toContain(
       'Flagged seeds:\n' +
-        `  seed 2: hit the turn cap (${DEFAULT_TURN_CAP} party turns) on floor 1 of 2 at 50.0% explored\n` +
+        `  seed 2: hit the turn cap (${DEFAULT_TURN_CAP} steps) on floor 1 of 2 at 50.0% explored\n` +
         '  seed 3: stuck detection fired 2 times (first on turn 130)\n' +
         '  seed 5: settled on floor 1 of 2 with no way further down',
     );
@@ -213,6 +274,7 @@ describe('tools/headless', () => {
       seeds: 10,
       from: 1,
       cap: DEFAULT_TURN_CAP,
+      capExtends: false,
       party: 1,
       preset: 'fresh',
       upgrades: [],
@@ -241,6 +303,7 @@ describe('tools/headless', () => {
       tacticsSweep: false,
       partySweep: false,
       pacing: false,
+      stuckByRule: false,
       jobs: defaultJobs(),
       json: null,
       compare: null,
@@ -251,6 +314,7 @@ describe('tools/headless', () => {
       seeds: 25,
       from: 100,
       cap: 400,
+      capExtends: false,
       party: 3,
       preset: 'fresh',
       upgrades: [],
@@ -279,6 +343,7 @@ describe('tools/headless', () => {
       tacticsSweep: false,
       partySweep: false,
       pacing: false,
+      stuckByRule: false,
       jobs: defaultJobs(),
       json: null,
       compare: null,

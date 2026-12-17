@@ -13,6 +13,9 @@ import {
   formatPacing,
   formatReport,
   formatSpawns,
+  formatStuckComparison,
+  formatStuckReport,
+  stuckSweepConflict,
   loadoutNote,
   headlessParty,
   parseSimArgs,
@@ -62,6 +65,11 @@ async function main(rawArgv: readonly string[]): Promise<number> {
   }
 
   const sweeping = args.partySweep || args.tacticsSweep;
+  const stuckConflict = stuckSweepConflict(args);
+  if (stuckConflict !== null) {
+    console.error(`${stuckConflict}\n\n${USAGE}`);
+    return 2;
+  }
   if (sweeping && (args.compare !== null || args.baseline !== null || args.json !== null)) {
     console.error(`${args.tacticsSweep ? '--tactics-sweep' : '--party-sweep'} prints its own table and can't be combined with --compare, --baseline or --json
 
@@ -112,7 +120,7 @@ ${USAGE}`);
           ? `${resolved.label} (${resolved.sha.slice(0, 7)}, with ${resolved.baseRef})`
           : resolved.label;
       console.log(`Running the same seeds on ${target} for the baseline...`);
-      before = runRef(resolved, args);
+      before = runRef(resolved, args, args.stuckByRule);
       label = resolved.label;
     }
   } catch (error) {
@@ -124,7 +132,7 @@ ${USAGE}`);
   const details = [
     `seeds ${args.from}-${last}`,
     `party of ${args.party}`,
-    `cap ${args.cap} party turns per run`,
+    `cap ${args.cap} steps per run`,
     `preset ${args.preset}`,
     `rules ${args.rules}`,
     ...setupDetails(args),
@@ -153,12 +161,13 @@ ${USAGE}`);
   const spawnText = formatSpawns(results);
   if (spawnText !== '') console.log(`
 ${spawnText}`);
+  if (args.stuckByRule) console.log(`\n${formatStuckReport(results)}`);
   if (args.pacing) {
     const s = summarizeReport(results);
     console.log('');
     console.log(formatPacing({ renown: s.renownBankedMean ?? 0, trophies: s.trophiesBankedMean ?? 0 }));
   }
-  console.log(`\nRan in ${seconds.toFixed(2)} s on ${args.jobs} job${args.jobs === 1 ? '' : 's'}.`);
+  console.log(`\nRan in ${seconds.toFixed(2)} s on ${args.jobs} job${args.jobs === 1 ? '' : 's'} (about ${((seconds * Math.min(args.jobs, results.length)) / Math.max(1, results.length)).toFixed(1)} s of wall time per run per job).`);
 
   const report = makeReport(args, results);
   if (args.json !== null) {
@@ -175,6 +184,7 @@ ${spawnText}`);
     }
     console.log(`\nComparison (${label} -> this checkout):\n`);
     console.log(table);
+    if (args.stuckByRule) console.log(`\n${formatStuckComparison(before.results, report.results, { before: label, after: 'this' })}`);
   }
   return 0;
 }

@@ -2,7 +2,7 @@
  * Codex view of named artifacts (ETH-045): the base item, the fixed properties and where one can
  * lie. Only one of each exists per run, in a guarded cache.
  */
-import { AFFIXES, ARTIFACTS, ENCHANTMENTS, ITEMS } from '../../../content';
+import { AFFIXES, ARTIFACTS, DUNGEONS, ENCHANTMENTS, ITEMS } from '../../../content';
 import type { ArtifactDef } from '../../../content';
 import { bundleEffectText } from '../bundleText';
 import type { CodexField } from '../types';
@@ -10,6 +10,19 @@ import { defineCodexRenderer } from '../types';
 
 function depthText(def: ArtifactDef): string {
   return def.maxDepth === undefined ? `floor ${def.minDepth} or deeper` : `floors ${def.minDepth} to ${def.maxDepth}`;
+}
+
+/**
+ * Where an artifact is found. An exclusive (ETH-294) names its dungeon and the floor it first drops on, and the window's end
+ * only when it lies above the dungeon's shallowest possible bottom floor (so it cannot show how deep the dungeon is), never the total depth.
+ */
+function foundText(def: ArtifactDef): string {
+  if (def.dungeon === undefined) return `${depthText(def)}, in a guarded cache`;
+  const home = DUNGEONS.has(def.dungeon) ? DUNGEONS.get(def.dungeon) : undefined;
+  const dungeon = home?.name ?? def.dungeon;
+  // A closed window is shown when it ends above the dungeon's shallowest possible bottom, so it says nothing about the hidden depth.
+  const closed = def.maxDepth !== undefined && home !== undefined && def.maxDepth < home.depth.min;
+  return `${dungeon}, from stratum mini-bosses and elites on ${closed ? `floors ${def.minDepth} to ${def.maxDepth}` : `floor ${def.minDepth} or deeper`}`;
 }
 
 function fixedText(def: ArtifactDef): string {
@@ -46,8 +59,8 @@ export default defineCodexRenderer({
       ...(fixed === '' ? [] : [{ label: 'Also carries', value: fixed, hint: 'Fixed enchantments and affixes it always has.' } satisfies CodexField]),
       {
         label: 'Found',
-        value: `${depthText(def)}, in a guarded cache`,
-        hint: 'At most one of each artifact exists per run, and not every run has one.',
+        value: foundText(def),
+        hint: def.dungeon === undefined ? 'At most one of each artifact exists per run, and not every run has one.' : 'Exclusive to one dungeon: at most one exists per run, and it never drops in any other dungeon.',
       },
       { label: 'Worth', value: `+${def.value}`, hint: 'Added to the base item’s worth once it is identified.' },
     ];

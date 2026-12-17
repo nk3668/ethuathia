@@ -12,6 +12,8 @@ import type { TacticsMode } from './tactics';
 /** The parts of `SimArgs` a run is built from. */
 export interface RunArgs {
   cap: number;
+  /** The cap is an extendable default (ETH-329). Absent means a hard budget. */
+  capExtends?: boolean;
   preset: HeadlessPreset;
   upgrades: string[];
   optIns: boolean;
@@ -36,6 +38,7 @@ export interface RunArgs {
   habits: string[];
   habitSlots: number | null;
   talents: string | null;
+  stuckByRule: boolean;
 }
 
 /** The tactics flags alone, as options (nothing for a flag left at its default). */
@@ -57,6 +60,7 @@ export function tacticsOptionsOf(args: Pick<RunArgs, 'tactics' | 'loadout' | 'st
 export function runOptionsOf(args: RunArgs, size: number): HeadlessOptions {
   return {
     cap: args.cap,
+    ...(args.capExtends === true ? { extendCap: true } : {}),
     ...partyOptions(size, args),
     preset: args.preset,
     upgrades: args.upgrades,
@@ -70,6 +74,7 @@ export function runOptionsOf(args: RunArgs, size: number): HeadlessOptions {
     ...(args.omens.length === 0 ? {} : { omens: args.omens }),
     ...(args.eliteBonus > 0 ? { eliteBonus: args.eliteBonus } : {}),
     ...(args.supplies.length === 0 ? {} : { supplies: args.supplies }),
+    ...(args.stuckByRule ? { stuckByRule: true } : {}),
   };
 }
 
@@ -100,6 +105,7 @@ export function completeRunArgs(args: PartialRunArgs): RunArgs {
     habits: [],
     habitSlots: null,
     talents: null,
+    stuckByRule: false,
     ...args,
   };
 }

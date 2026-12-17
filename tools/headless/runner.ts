@@ -7,11 +7,13 @@ import { masteryShares } from '../../src/meta';
 import {
   ACT_WAIT,
   CHRONICLE_TRACKER,
+  configDungeon,
   createRun,
   debugMonsters,
   DROP_TURNS,
   dungeonDepth,
   floorIdAt,
+  floorTypeOf,
   runOver,
   runReport,
   SimSession,
@@ -31,12 +33,15 @@ import type {
   Snapshot,
   ViewOptions,
 } from '../../src/sim';
-import { buildHeadlessConfig, DEFAULT_TURN_CAP, resolveHeadlessRules } from './config';
+import { FloorProgress } from './progress';
+import { buildHeadlessConfig, CAP_CEILING_FACTOR, CAP_WINDOW, DEFAULT_TURN_CAP, resolveHeadlessRules } from './config';
 import type { HeadlessOptions } from './config';
 import { SpawnTracker } from './spawns';
+import { StuckRecorder } from './stuckReport';
 import type { MonsterCount } from './spawns';
 import { TacticsTracker } from './tacticsMetrics';
 import type { TacticsMetrics } from './tacticsMetrics';
+import type { StuckRecord } from './stuckReport';
 
 /**
  * How one seed's run went.
@@ -44,7 +49,8 @@ import type { TacticsMetrics } from './tacticsMetrics';
  *   out; before it, by settling on the bottom floor). `end` says how.
  * - `early`: the run ended without reaching the bottom (a wipe, or a retreat on the way down).
  * - `idle`: the party settled above the bottom floor, with nowhere left to go.
- * - `cap`: still going after `cap` party turns.
+ * - `cap`: still going after `cap` steps. With an extendable budget (ETH-329) that means no new deepest floor (or, on the way
+ *   out, new shallowest floor) in the last window of steps, or the ceiling hit while still progressing (`capNote` says which).
  * - `stalled`: a step got nowhere because nobody could act.
  */
 export type Outcome = 'done' | 'early' | 'idle' | 'cap' | 'stalled';
@@ -59,6 +65,10 @@ export interface FloorResult {
   turns: number;
   /** How much of it the party saw, from 0 to 1. */
   explored: number;
+  /** Mean level of the party's living members on first arrival (ETH-248). Missing from older reports. */
+  level?: number;
+  /** The floor type generated for this floor (ETH-248), `null` for a hand-built floor. Missing from older reports. */
+  floorType?: string | null;
 }
 
 export interface SeedResult {
@@ -70,6 +80,10 @@ export interface SeedResult {
    * return trip is in `runTurns`.
    */
   turns: number;
+  /** For a `cap` run with an extendable budget (ETH-329): no progress in the last window, or the ceiling hit while progressing. */
+  capNote?: 'stalled' | 'progressing';
+  /** The no-progress window (steps) that `capNote` was judged by. */
+  capWindow?: number;
   /** How the run ended (ETH-062), if it did. */
   end?: RunOutcome;
   /** Game turns until the run ended, return trip included. Only for runs that ended. */
@@ -86,7 +100,7 @@ export interface SeedResult {
   convertedTrophies?: number;
   /** Trophies from sold carried items alone (ETH-171). Missing from reports before it. */
   itemTrophies?: number;
-  /** Party turns (steps) run, including the ones spent confirming the party had settled. */
+  /** Steps run, including the ones spent confirming the party had settled. */
   steps: number;
   /** How much of the last floor reached the party saw. */
   explored: Explored;
@@ -102,6 +116,8 @@ export interface SeedResult {
   gold?: number;
   /** How many times stuck detection dropped a goal, and the turn it first did. */
   stuck: { count: number; firstTurn: number | null };
+  /** Each stuck event and notice with its rule, action and floor, only with `--stuck-by-rule` (ETH-330). */
+  stuckEvents?: StuckRecord[];
   /**
    * How often the per-floor net (ETH-322) latched, split by direction (down the stairs, or up while heading out), and where.
    * One entry per adventurer's `floorBudgetSpent` event, so a party of three can add three for one floor. Missing from reports before ETH-322.
@@ -216,10 +232,23 @@ function meanMemberLevel(levels: readonly number[]): number {
   return levels.length === 0 ? 1 : levels.reduce((a, b) => a + b, 0) / levels.length;
 }
 
+/** The mean level of the party members still alive in `s` (the fallen are left out). */
+function livingLevel(s: Snapshot): number {
+  const alive = s.party.filter((m) => m.alive).map((m) => s.domains.stats.members[m.id]?.level.level ?? 1);
+  return meanMemberLevel(alive);
+}
+
 /** Runs one seed until the party settles, the cap is hit or the run stalls. */
 export function runSeed(seed: number, options: HeadlessOptions = {}): SeedResult {
   applyLegacyCastersIfRequested();
   const cap = options.cap ?? DEFAULT_TURN_CAP;
+  const ceiling = Math.floor(cap * CAP_CEILING_FACTOR);
+  const window = options.capWindow ?? CAP_WINDOW;
+  /** The step budget now; an extendable one grows by `CAP_WINDOW` while the party keeps reaching new floors (ETH-329). */
+  let budget = cap;
+  const progress = new FloorProgress();
+  let capNote: SeedResult['capNote'];
+  let capWindow: number | undefined;
   const config = buildHeadlessConfig(options, seed);
   const ownRules = resolveHeadlessRules(options.rules);
   const runner = createRunner(config, seed, ownRules);
@@ -227,6 +256,8 @@ export function runSeed(seed: number, options: HeadlessOptions = {}): SeedResult
   const floorNet: NonNullable<SeedResult['floorNet']> = { down: 0, up: 0, at: [] };
   /** The game turn each depth was first reached on. */
   const reached = new Map<number, number>([[1, 0]]);
+  /** The party's mean member level and the floor type on first arrival at each depth (ETH-248). */
+  const arrival = new Map<number, { level: number; floorType: string | null }>();
   let outcome: Outcome = 'cap';
   let idleSince: number | null = null;
   let turnedBack: number | null = null;
@@ -235,8 +266,10 @@ export function runSeed(seed: number, options: HeadlessOptions = {}): SeedResult
   let steps = 0;
   let items = 0;
   let snap = runner.snapshot();
+  arrival.set(1, { level: livingLevel(snap), floorType: floorTypeOf(createRun(config, seed), floorIdAt(1)) });
   const tactics = new TacticsTracker(snap, ownRules.length > 0);
   const spawns = new SpawnTracker();
+  const stuckRecorder = options.stuckByRule === true ? new StuckRecorder((view) => runner.snapshot(view), options.floorType, configDungeon(config)) : null;
   spawns.record([], runner.monsters());
 
   let kills = 0;
@@ -253,12 +286,28 @@ export function runSeed(seed: number, options: HeadlessOptions = {}): SeedResult
   /** Who killed each party member struck down, until their `fell` event. */
   const slain = new Map<number, string>();
 
-  while (steps < cap) {
+  for (;;) {
+    if (steps >= budget) {
+      const progressing = steps - progress.lastStep <= window;
+      if (options.extendCap === true && progressing && budget < ceiling) {
+        budget = Math.min(ceiling, budget + window);
+      } else {
+        if (options.extendCap === true) capNote = progressing ? 'progressing' : 'stalled';
+        capWindow = window;
+        break;
+      }
+    }
     const { events, progressed } = runner.step();
     tactics.record(events, snap);
     spawns.record(events, runner.monsters());
     for (const e of events) {
-      if (e.type === 'floorEntered' && !reached.has(e.depth)) reached.set(e.depth, e.turn);
+      stuckRecorder?.record(e);
+      if (e.type === 'floorEntered') progress.entered(e.depth, steps);
+      if (e.type === 'turnedBack') progress.turnBack();
+      if (e.type === 'floorEntered' && !reached.has(e.depth)) {
+        reached.set(e.depth, e.turn);
+        arrival.set(e.depth, { level: livingLevel(snap), floorType: e.floorType });
+      }
       if (e.type === 'turnedBack') turnedBack ??= e.turn;
       if (e.type === 'contractCompleted') relicTaken = true;
       if (e.type === 'runEnded') end = { outcome: e.outcome, turn: e.turn };
@@ -319,6 +368,7 @@ export function runSeed(seed: number, options: HeadlessOptions = {}): SeedResult
       depth,
       turns: (next ?? turns) - start,
       explored: runner.snapshot({ floor: floorIdAt(depth) }).floor.explored.fraction,
+      ...(arrival.has(depth) ? arrival.get(depth) : {}),
     };
   });
   return {
@@ -333,6 +383,7 @@ export function runSeed(seed: number, options: HeadlessOptions = {}): SeedResult
     items,
     gold: snap.domains.items.gold,
     stuck,
+    ...(stuckRecorder === null ? {} : { stuckEvents: stuckRecorder.records }),
     floorNet,
     kills,
     deaths,
@@ -356,6 +407,7 @@ export function runSeed(seed: number, options: HeadlessOptions = {}): SeedResult
     ...masteryOf(runner.report()),
     tactics: tactics.result(),
     monsters: spawns.result(),
+    ...(outcome === 'cap' && capNote !== undefined ? { capNote, capWindow } : {}),
     ...(outcome === 'cap' && roster.length > 1 && snap.party.filter((m) => m.alive).length === 1 ? { loneSurvivor: true as const } : {}),
     ...(options.recruits === true || options.mixed === true ? mixedOf(runner.report(), roster, fallen) : {}),
   };

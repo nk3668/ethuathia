@@ -8,6 +8,7 @@ import type { StartStock } from '../../src/sim';
 import { habitSlotsOf, partySize } from '../../src/meta';
 import {
   buildHeadlessProfile,
+  CAP_WINDOW,
   DEFAULT_TURN_CAP,
   defaultJobs,
   HEADLESS_PRESETS,
@@ -25,11 +26,15 @@ export interface SimArgs {
   partySweep: boolean;
   /** Print the runs-to-afford table for every town node at this report's income (`--pacing`, ETH-161). */
   pacing: boolean;
+  /** Record stuck events per rule and print the breakdown (`--stuck-by-rule`, ETH-330). */
+  stuckByRule: boolean;
   /** The first seed. */
   from: number;
   /** How many seeds (one run each) to run. */
   seeds: number;
   cap: number;
+  /** Whether `cap` is the dungeon's extendable default (no `--cap`, a dungeon deeper than 12 floors; ETH-329). */
+  capExtends: boolean;
   party: number;
   preset: HeadlessPreset;
   upgrades: string[];
@@ -94,16 +99,17 @@ export const USAGE = `Usage: npm run sim -- [--seeds N] [--from S] [--cap T] [--
                       [--class ID | --race ID | --recruits] [--contract ID] [--dungeon ID | --floor-type ID] [--omens id:rank,...] [--elite-bonus X] [--supplies ITEM:QTY,...]
                       [--classes ID,ID,...] [--tactics none|defaults] [--loadout ID] [--stance ID] [--formation ID]
                       [--role ID] [--range ID] [--focus ID] [--habit ID,ID,...] [--habit-slots N] [--talents SPEC]
-                      [--party-sweep] [--tactics-sweep] [--pacing] [--jobs N] [--json FILE] [--compare REF | --baseline FILE]
+                      [--party-sweep] [--tactics-sweep] [--pacing] [--stuck-by-rule] [--jobs N] [--json FILE] [--compare REF | --baseline FILE]
 
 Runs N seeded runs headlessly, each until the party settles on the bottom floor or the cap is
 hit, and reports per seed the turns taken, the depth reached, how much of the last floor was
-explored and the final state hash, then the turns per floor. Seeds that hit the turn cap, settle
+explored and the final state hash, then the turns per floor. Seeds that hit the step cap, settle
 above the bottom or trigger stuck detection are listed at the end.
 
   --seeds N               how many seeds to run (default 10)
   --from S                the first seed (default 1)
-  --cap T                 party turns allowed per run (default ${DEFAULT_TURN_CAP})
+  --cap T                 steps allowed per run, a hard budget (default ${DEFAULT_TURN_CAP}). Without --cap, a dungeon deeper than 12 floors
+                          extends its default while the party keeps reaching new floors (see --dungeon), so a cap means a stall
   --party P               adventurers in the party, 1 to ${MAX_PARTY} (default from preset/upgrades, 1 when fresh)
   --preset NAME           profile preset: fresh (default) or progressed
   --upgrades ID1,ID2,...  comma-separated upgrade node ids to apply (e.g. upgrade.hardy_recruits,upgrade.contract_bounty)
@@ -115,7 +121,9 @@ above the bottom or trigger stuck detection are listed at the end.
   --race ID               race of every adventurer, e.g. fenling or race.fenling (default human)
   --contract ID           the contract every run takes, e.g. cold_anvil or contract.cold_anvil (default recover_relic)
   --dungeon ID            the dungeon every run descends into, e.g. underfold or dungeon.underfold (default the Old Delve).
-                          Without --cap, a dungeon deeper than 12 floors gets ${DEFAULT_TURN_CAP} x its deepest depth / 6 turns (25000 for the Underfold)
+                          Without --cap, a dungeon deeper than 12 floors gets ${DEFAULT_TURN_CAP} x its deepest depth / 6 steps (25000 for the Underfold).
+                          At that budget a run that reached a new deepest floor (or, on the way out, a new shallowest one) in the last ${CAP_WINDOW} steps keeps going in ${CAP_WINDOW}-step chunks, up to 1.5x the budget;
+                          it reads cap only after a window with no such progress, or at the ceiling (flagged "out of steps while progressing")
   --floor-type ID         build every floor of the run from one floor type, e.g. fortress or floor.fortress_vast, in an Old Delve with no strata.
                           Compare against --floor-type halls on the same seeds. Can not be combined with --dungeon
   --omens ID:RANK,...     Omens switched on, each at a rank, e.g. deep_surge:3,omen.cursed_hoards:2 (default none). They need
@@ -161,6 +169,11 @@ Tactics (named on the command line they need not be unlocked in the Library, so 
                           --compare, --baseline or --json)
   --pacing                after the report, print how many runs at its mean banked Renown and Trophies
                           each town node takes to afford (cumulative, cheapest first per tier band)
+  --stuck-by-rule         after the report, print the stuck events grouped by rule and action, floor, stratum and floor size
+                          and type, with the seeds behind each row, and a separate table of the notices that are not stuck
+                          events (zone tolerated, zone hold ended, floor net). The records also go in --json. With --compare
+                          the base ref runs it too and each row shows base -> new (a base that predates the flag says so).
+                          Counts only stuck events; the default report and state hashes are unchanged. Not with --party-sweep or --tactics-sweep
   --jobs N                worker threads to run seeds on, 1 to ${MAX_JOBS} (default: CPU cores - 1; 1 runs
                           serially). The report is identical for any N. Lower it to leave CPU free
   --json FILE             also write the report as JSON, to keep as a baseline
@@ -269,7 +282,7 @@ function parseDungeon(raw: string | undefined): string | null {
 /**
  * The default `--cap` for a run in `dungeon` (ETH-230). `DEFAULT_TURN_CAP` was tuned for the Old Delve's 9 to 12 floors and
  * stays for any dungeon up to 12 floors deep; a deeper one gets `DEFAULT_TURN_CAP x depth.max / 6` (25,000 for the Underfold),
- * which covers a measured whole run (about 18,000 party turns at party 1) with headroom.
+ * which covers a measured whole run (about 18,000 steps at party 1) with headroom.
  */
 export function defaultCapFor(dungeon: string | null): number {
   if (dungeon === null) return DEFAULT_TURN_CAP;
@@ -329,6 +342,7 @@ export function parseSimArgs(argv: readonly string[]): SimArgs {
       'tactics-sweep': { type: 'boolean' },
       'party-sweep': { type: 'boolean' },
       pacing: { type: 'boolean' },
+      'stuck-by-rule': { type: 'boolean' },
       jobs: { type: 'string' },
       json: { type: 'string' },
       compare: { type: 'string' },
@@ -380,6 +394,7 @@ export function parseSimArgs(argv: readonly string[]): SimArgs {
     seeds: int('--seeds', values.seeds, 10, 1),
     from: int('--from', values.from, 1, 0),
     cap: int('--cap', values.cap, defaultCapFor(dungeon), 1),
+    capExtends: values.cap === undefined && defaultCapFor(dungeon) > DEFAULT_TURN_CAP,
     party,
     preset,
     upgrades,
@@ -408,6 +423,7 @@ export function parseSimArgs(argv: readonly string[]): SimArgs {
     tacticsSweep: values['tactics-sweep'] ?? false,
     partySweep,
     pacing: values.pacing ?? false,
+    stuckByRule: values['stuck-by-rule'] ?? false,
     jobs: int('--jobs', values.jobs, defaultJobs(), 1, MAX_JOBS),
     json: values.json ?? null,
     compare: values.compare ?? null,

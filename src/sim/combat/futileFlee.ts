@@ -9,6 +9,9 @@ import type { Emit } from '../events';
 import type { AiCtx, AiMemory, RuleRef } from '../ai/types';
 import { FLEE_FUTILE_MEMORY, FLEE_FUTILE_TURNS } from './fleeConfig';
 
+/** How a futile-flee give-up's `detail` starts: the harness (`--stuck-by-rule`, ETH-330) splits these out of the `stuck` events by it. */
+export const FUTILE_FLEE_DETAIL = 'Ran from ';
+
 /** Emits the one `stuck` event for a give-up `updateThreatMemory` just made, then clears its `say` note. */
 export function checkFutileFlee({ actor }: AiCtx, emit: Emit, ruleIndex: () => number): void {
   // An expired `futile` may linger while the actor is possessed (no decisions, no cleanup): deliberate and harmless, `fleeThreats` checks `until`.
@@ -16,7 +19,7 @@ export function checkFutileFlee({ actor }: AiCtx, emit: Emit, ruleIndex: () => n
   if (futile?.say === undefined) return;
   const rule: RuleRef = { set: 'baseline', index: ruleIndex() };
   const detail =
-    `Ran from ${futile.say} for ${FLEE_FUTILE_TURNS} turns and it stayed in range: it is faster, so running can't shake it. ` +
+    `${FUTILE_FLEE_DETAIL}${futile.say} for ${FLEE_FUTILE_TURNS} turns and it stayed in range: it is faster, so running can't shake it. ` +
     `Standing to fight it for up to ${FLEE_FUTILE_MEMORY} turns before running from it again.`;
   delete futile.say;
   emit({ type: 'stuck', actor: actor.id, rule, action: 'act.flee', turns: FLEE_FUTILE_TURNS, detail, floor: actor.floor, pos: { x: actor.pos.x, y: actor.pos.y } });
