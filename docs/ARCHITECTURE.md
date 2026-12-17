@@ -3163,7 +3163,7 @@ directly; all desktop runtime checks, IPC calls, and close interception go throu
   (`tools/sim.ts`, logic in `tools/headless.ts`) runs each seed's dungeon through a
   `SimSession` until the party settles (every living member on the baseline `act.wait` for
   longer than a dropped goal lasts, `DROP_TURNS`): `done` on the bottom floor, `idle` above
-  it. It stops early at the cap in party turns (default 6000) or when nobody can act. It prints
+  it. It stops early at the cap in steps (default 6000) or when nobody can act. It prints
   a row per seed (game turns taken, depth reached of the dungeon's depth, explored percentage
   of the last floor, stuck count, result, final state hash), a summary with depth and turns per
   floor (`SeedResult.floors` has each floor's turns and explored share), and lists every seed

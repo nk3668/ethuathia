@@ -126,7 +126,7 @@ ${USAGE}`);
   const details = [
     `seeds ${args.from}-${last}`,
     `party of ${args.party}`,
-    `cap ${args.cap} party turns per run`,
+    `cap ${args.cap} steps per run`,
     `preset ${args.preset}`,
     `rules ${args.rules}`,
     ...setupDetails(args),

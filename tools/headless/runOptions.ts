@@ -12,6 +12,8 @@ import type { TacticsMode } from './tactics';
 /** The parts of `SimArgs` a run is built from. */
 export interface RunArgs {
   cap: number;
+  /** The cap is an extendable default (ETH-329). Absent means a hard budget. */
+  capExtends?: boolean;
   preset: HeadlessPreset;
   upgrades: string[];
   optIns: boolean;
@@ -58,6 +60,7 @@ export function tacticsOptionsOf(args: Pick<RunArgs, 'tactics' | 'loadout' | 'st
 export function runOptionsOf(args: RunArgs, size: number): HeadlessOptions {
   return {
     cap: args.cap,
+    ...(args.capExtends === true ? { extendCap: true } : {}),
     ...partyOptions(size, args),
     preset: args.preset,
     upgrades: args.upgrades,

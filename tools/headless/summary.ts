@@ -3,7 +3,7 @@
  */
 import { TURNS_PER_SECOND } from '../../src/sim';
 import type { Explored, RunOutcome } from '../../src/sim';
-import { DEFAULT_TURN_CAP, MAX_PARTY } from './config';
+import { CAP_WINDOW, DEFAULT_TURN_CAP, MAX_PARTY } from './config';
 import { summarizeMixed } from './mixed';
 import type { MixedSummary } from './mixed';
 import type { Outcome, SeedResult } from './runner';
@@ -14,7 +14,15 @@ import type { TacticsSummary } from './tacticsMetrics';
 export function flagReason(result: SeedResult, cap = DEFAULT_TURN_CAP): string | null {
   const reasons: string[] = [];
   const where = `floor ${result.depth ?? 1} of ${result.bottom ?? 1}`;
-  if (result.outcome === 'cap') reasons.push(`hit the turn cap (${cap} party turns) on ${where} at ${percent(result.explored)} explored`);
+  if (result.outcome === 'cap') {
+    const note =
+      result.capNote === 'stalled'
+        ? `; no new floor reached in the last ${result.capWindow ?? CAP_WINDOW} steps`
+        : result.capNote === 'progressing'
+          ? `; out of steps while progressing (ceiling ${result.steps} steps)`
+          : '';
+    reasons.push(`hit the turn cap (${cap} steps) on ${where} at ${percent(result.explored)} explored${note}`);
+  }
   if (result.outcome === 'idle') reasons.push(`settled on ${where} with no way further down`);
   if (result.outcome === 'early') reasons.push(`ended (${result.end ?? '?'}) on turn ${result.runTurns ?? result.turns} without reaching the bottom (${where})`);
   if (result.outcome === 'stalled') reasons.push(`stalled on turn ${result.turns}: nobody could act`);

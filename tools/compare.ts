@@ -28,6 +28,8 @@ export interface ReportArgs {
   from: number;
   seeds: number;
   cap: number;
+  /** The cap is the dungeon's extendable default (ETH-329); absent when it is a hard budget. */
+  capExtends?: boolean;
   party: number;
   preset?: HeadlessPreset;
   upgrades?: string[];
@@ -80,6 +82,7 @@ export function makeReport(args: ReportArgs, results: SeedResult[]): SimReport {
     from: args.from,
     seeds: args.seeds,
     cap: args.cap,
+    ...(args.capExtends === true ? { capExtends: true } : {}),
     party: args.party,
     ...(args.preset !== undefined && args.preset !== 'fresh' ? { preset: args.preset } : {}),
     ...(args.upgrades !== undefined && args.upgrades.length > 0 ? { upgrades: [...args.upgrades] } : {}),
@@ -378,8 +381,8 @@ export function simArgv(args: ReportArgs): string[] {
     String(args.seeds),
     '--from',
     String(args.from),
-    '--cap',
-    String(args.cap),
+    // The dungeon's default budget is left to the ref, which also extends it (ETH-329); an explicit one is passed as given.
+    ...(args.capExtends === true ? [] : ['--cap', String(args.cap)]),
     '--party',
     String(args.party),
     ...(args.preset !== undefined && args.preset !== 'fresh' ? ['--preset', args.preset] : []),
