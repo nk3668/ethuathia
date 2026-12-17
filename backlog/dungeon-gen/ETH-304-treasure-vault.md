@@ -31,3 +31,4 @@ See [ETH-292](../town-meta/ETH-292-underfold-currency.md) and [ETH-293](../dunge
 - 2026-12-14: Added during Nate's M5.5 scope review.
 - 2026-12-14: Moved to M5.6 (M5.5 split).
 - 2026-12-14: Nate: every section has a gate in its own theme, not a shared gate.
+- 2026-12-17: ETH-294 (dungeon-exclusive gear) note: the vault can offer an exclusive only on that item's seeded drop floor (`exclusiveDropFloor`) and must share its once-per-run claim (the `claimed` check in `rollExclusive`), so a boss, an elite and a vault never give the same item. Pass the vault floor's depth and the run's dungeon id.

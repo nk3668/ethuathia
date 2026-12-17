@@ -10,10 +10,11 @@ import type { Def } from '../core';
 import { bundleRefs, bundleSchema } from './bundles';
 import type { Bundle } from './bundles';
 import { AFFIXES, affixFits } from './affixes';
+import { DUNGEONS } from './dungeons';
 import { baseEnchantmentFor, ENCHANTMENTS, enchantmentFits } from './enchantments';
 import { ITEMS } from './items';
 import type { ContentKind } from './kind';
-import { defShape, nonNegativeInt, positiveInt } from './schema';
+import { defShape, idSchema, nonNegativeInt, positiveInt } from './schema';
 
 export interface ArtifactDef extends Def {
   /** The item def it is made on (a piece of gear). */
@@ -33,6 +34,12 @@ export interface ArtifactDef extends Def {
   readonly maxDepth?: number;
   /** Relative chance it exists in a run (0 = never placed in a cache: dropped by one boss only). */
   readonly weight: number;
+  /**
+   * The one dungeon this artifact belongs to (ETH-294), or none for a shared artifact. An exclusive never drops in any
+   * other dungeon, is never cached (`weight` must be 0) and drops only from the monsters of `exclusiveCarryChance`
+   * on its seeded drop floor, which lies between `minDepth` (the depth gate) and `maxDepth`.
+   */
+  readonly dungeon?: string;
 }
 
 export const ARTIFACTS = new Registry<ArtifactDef>('artifact');
@@ -51,10 +58,12 @@ export const ARTIFACT_KIND: ContentKind<ArtifactDef> = {
       minDepth: positiveInt,
       maxDepth: positiveInt.optional(),
       weight: z.number().refine(Number.isFinite, 'must be a finite number').nonnegative('must not be negative'),
+      dungeon: idSchema('dungeon').optional(),
     })
     .refine((d) => d.maxDepth === undefined || d.minDepth <= d.maxDepth, { message: 'minDepth must not be above maxDepth', path: ['minDepth'] }),
   refs: (def) => [
     { path: 'base', kind: 'item', id: def.base },
+    ...(def.dungeon === undefined ? [] : [{ path: 'dungeon', kind: 'dungeon', id: def.dungeon }]),
     ...bundleRefs('bundle', def.bundle),
     ...(def.affixes ?? []).map((a, i) => ({ path: `affixes[${i}].id`, kind: 'affix', id: a.id })),
     ...(def.enchantments ?? []).map((e, i) => ({ path: `enchantments[${i}].id`, kind: 'enchantment', id: e.id })),
@@ -63,6 +72,11 @@ export const ARTIFACT_KIND: ContentKind<ArtifactDef> = {
     const problems: string[] = [];
     for (const def of defs) {
       const base = ITEMS.has(def.base) ? ITEMS.get(def.base) : undefined;
+      if (def.dungeon !== undefined) {
+        if (def.weight !== 0) problems.push(`${def.id}: an exclusive artifact must have weight 0 (it is never cached or rolled as a shared drop)`);
+        if (def.maxDepth === undefined) problems.push(`${def.id}: an exclusive artifact needs a maxDepth`);
+        else if (DUNGEONS.has(def.dungeon) && def.maxDepth > DUNGEONS.get(def.dungeon).depth.min) problems.push(`${def.id}: maxDepth ${def.maxDepth} is deeper than the shallowest "${def.dungeon}" run (${DUNGEONS.get(def.dungeon).depth.min} floors), so the drop floor might not exist`);
+      }
       if (base !== undefined && base.gear === undefined) problems.push(`${def.id}: base item "${def.base}" is not gear`);
       if (base?.gear !== undefined && def.enchant !== undefined && baseEnchantmentFor(base) === undefined) problems.push(`${def.id}: enchant ${def.enchant} but "${def.base}" has no base enchantment`);
       for (const a of def.affixes ?? []) {
