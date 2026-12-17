@@ -17,7 +17,7 @@ export function flagReason(result: SeedResult, cap = DEFAULT_TURN_CAP): string |
   if (result.outcome === 'cap') {
     const note =
       result.capNote === 'stalled'
-        ? `; no floor change in the last ${CAP_WINDOW} steps`
+        ? `; no new floor reached in the last ${result.capWindow ?? CAP_WINDOW} steps`
         : result.capNote === 'progressing'
           ? `; out of steps while progressing (ceiling ${result.steps} steps)`
           : '';

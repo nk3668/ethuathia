@@ -16,7 +16,7 @@ import { existsSync, mkdirSync, readFileSync, rmdirSync, rmSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tacticsFlags, tacticsReportArgs, unsupportedFlags, unsupportedMessage } from './compareFlags';
-import { bankedRenown, DEFAULT_TURN_CAP, defaultCapFor, floorTurns, formatSpawnComparison, hasSpawnCounts, median, renownPerHour, summarizeReport, summarizeSpawns, TACTICS_METRIC_ROWS } from './headless';
+import { bankedRenown, floorTurns, formatSpawnComparison, hasSpawnCounts, median, renownPerHour, summarizeReport, summarizeSpawns, TACTICS_METRIC_ROWS } from './headless';
 import type { HeadlessPreset, HeadlessRulesPreset, Outcome, ReportSummary, SeedResult, SpawnRow, TacticsMode } from './headless';
 import type { RunOutcome } from '../src/sim';
 
@@ -28,6 +28,8 @@ export interface ReportArgs {
   from: number;
   seeds: number;
   cap: number;
+  /** The cap is the dungeon's extendable default (ETH-329); absent when it is a hard budget. */
+  capExtends?: boolean;
   party: number;
   preset?: HeadlessPreset;
   upgrades?: string[];
@@ -80,6 +82,7 @@ export function makeReport(args: ReportArgs, results: SeedResult[]): SimReport {
     from: args.from,
     seeds: args.seeds,
     cap: args.cap,
+    ...(args.capExtends === true ? { capExtends: true } : {}),
     party: args.party,
     ...(args.preset !== undefined && args.preset !== 'fresh' ? { preset: args.preset } : {}),
     ...(args.upgrades !== undefined && args.upgrades.length > 0 ? { upgrades: [...args.upgrades] } : {}),
@@ -379,7 +382,7 @@ export function simArgv(args: ReportArgs): string[] {
     '--from',
     String(args.from),
     // The dungeon's default budget is left to the ref, which also extends it (ETH-329); an explicit one is passed as given.
-    ...(args.cap > DEFAULT_TURN_CAP && args.cap === defaultCapFor(args.dungeon ?? null) ? [] : ['--cap', String(args.cap)]),
+    ...(args.capExtends === true ? [] : ['--cap', String(args.cap)]),
     '--party',
     String(args.party),
     ...(args.preset !== undefined && args.preset !== 'fresh' ? ['--preset', args.preset] : []),

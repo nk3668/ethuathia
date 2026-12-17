@@ -156,7 +156,7 @@ export interface HeadlessOptions extends TacticsOptions {
   /** Steps before giving up on the run. Default `DEFAULT_TURN_CAP`. */
   cap?: number;
   /**
-   * Treat `cap` as extendable (ETH-329): at the budget, a run that changed floor within the last `CAP_WINDOW` steps keeps going
+   * Treat `cap` as extendable (ETH-329): at the budget, a run that reached a new floor (see `FloorProgress`) within the last `CAP_WINDOW` steps keeps going
    * in `CAP_WINDOW` chunks up to `CAP_CEILING_FACTOR` x `cap`. Off by default, so an explicit `--cap` stays a hard budget.
    */
   extendCap?: boolean;

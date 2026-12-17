@@ -74,6 +74,16 @@ describe('tools/compare', () => {
     expect(withWarning).toContain('Warning: stale base');
   });
 
+  it('leaves an extendable default --cap to the ref, but passes an explicit one even when it equals the default', () => {
+    const extending = parseSimArgs(['--dungeon', 'underfold']);
+    const explicit = parseSimArgs(['--dungeon', 'underfold', '--cap', '25000']);
+    expect(extending.cap).toBe(explicit.cap);
+    expect(simArgv(makeReport(extending, []).args)).not.toContain('--cap');
+    expect(makeReport(extending, []).args.capExtends).toBe(true);
+    expect(simArgv(makeReport(explicit, []).args)).toContain('--cap');
+    expect(makeReport(explicit, []).args.capExtends).toBeUndefined();
+  });
+
   it('forwards every report argument to the ref, leaving out defaults', () => {
     expect(simArgv(ARGS)).toEqual(['--seeds', '3', '--from', '1', '--cap', '1000', '--party', '4']);
     expect(simArgv({ ...ARGS, preset: 'progressed', upgrades: ['upgrade.a', 'upgrade.b'], rules: 'cautious' })).toEqual([

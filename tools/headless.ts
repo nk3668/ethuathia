@@ -71,5 +71,5 @@ export type { MonsterCount, SpawnDelta, SpawnRow } from './headless/spawns';
 export { formatPacing } from './headless/pacing';
 export type { PacingIncome } from './headless/pacing';
 
-export { defaultCapFor, int, parseSimArgs, USAGE } from './headless/args';
+export { int, parseSimArgs, USAGE } from './headless/args';
 export type { SimArgs } from './headless/args';

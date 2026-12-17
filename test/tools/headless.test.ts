@@ -28,6 +28,7 @@ import {
   trophiesPerHour,
 } from '../../tools/headless';
 import type { SeedResult } from '../../tools/headless';
+import { FloorProgress } from '../../tools/headless/progress';
 
 const result = (seed: number, over: Partial<SeedResult> = {}): SeedResult => ({
   seed,
@@ -109,10 +110,31 @@ describe('tools/headless', () => {
       expect(flagReason(r, 500)).toContain('out of steps while progressing (ceiling 750 steps)');
     });
 
-    it('reads cap when no floor changed in the window', () => {
+    it('reads cap when no new floor was reached in the window', () => {
       const r = runSeed(1, { ...options, cap: 500, extendCap: true, capWindow: 100 });
       expect(r).toMatchObject({ outcome: 'cap', steps: 500, capNote: 'stalled' });
-      expect(flagReason(r, 500)).toMatch(/hit the turn cap \(500 steps\) .*; no floor change in the last 2500 steps$/);
+      expect(flagReason(r, 500)).toMatch(/hit the turn cap \(500 steps\) .*; no new floor reached in the last 100 steps$/);
+    });
+
+    it('does not count a stair bounce as progress', () => {
+      const p = new FloorProgress();
+      p.entered(2, 100);
+      expect(p.lastStep).toBe(100);
+      for (let step = 200; step <= 2000; step += 100) p.entered(step % 200 === 0 ? 1 : 2, step);
+      expect(p.lastStep).toBe(100);
+      p.entered(3, 2100);
+      expect(p.lastStep).toBe(2100);
+      // On the way out only a new shallowest floor counts, and only after the turn back.
+      p.entered(2, 2200);
+      expect(p.lastStep).toBe(2100);
+      p.turnBack();
+      p.entered(3, 2300);
+      expect(p.lastStep).toBe(2100);
+      p.entered(2, 2400);
+      expect(p.lastStep).toBe(2400);
+      p.entered(3, 2500);
+      p.entered(2, 2600);
+      expect(p.lastStep).toBe(2400);
     });
 
     it('never extends a hard budget', () => {

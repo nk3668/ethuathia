@@ -107,7 +107,7 @@ above the bottom or trigger stuck detection are listed at the end.
   --seeds N               how many seeds to run (default 10)
   --from S                the first seed (default 1)
   --cap T                 steps allowed per run, a hard budget (default ${DEFAULT_TURN_CAP}). Without --cap, a dungeon deeper than 12 floors
-                          extends its default while the party keeps changing floors (see --dungeon), so a cap means a stall
+                          extends its default while the party keeps reaching new floors (see --dungeon), so a cap means a stall
   --party P               adventurers in the party, 1 to ${MAX_PARTY} (default from preset/upgrades, 1 when fresh)
   --preset NAME           profile preset: fresh (default) or progressed
   --upgrades ID1,ID2,...  comma-separated upgrade node ids to apply (e.g. upgrade.hardy_recruits,upgrade.contract_bounty)
@@ -120,8 +120,8 @@ above the bottom or trigger stuck detection are listed at the end.
   --contract ID           the contract every run takes, e.g. cold_anvil or contract.cold_anvil (default recover_relic)
   --dungeon ID            the dungeon every run descends into, e.g. underfold or dungeon.underfold (default the Old Delve).
                           Without --cap, a dungeon deeper than 12 floors gets ${DEFAULT_TURN_CAP} x its deepest depth / 6 steps (25000 for the Underfold).
-                          At that budget a run that changed floor in the last ${CAP_WINDOW} steps keeps going in ${CAP_WINDOW}-step chunks, up to 1.5x the budget;
-                          it reads cap only after a window with no floor change, or at the ceiling (flagged "out of steps while progressing")
+                          At that budget a run that reached a new deepest floor (or, on the way out, a new shallowest one) in the last ${CAP_WINDOW} steps keeps going in ${CAP_WINDOW}-step chunks, up to 1.5x the budget;
+                          it reads cap only after a window with no such progress, or at the ceiling (flagged "out of steps while progressing")
   --floor-type ID         build every floor of the run from one floor type, e.g. fortress or floor.fortress_vast, in an Old Delve with no strata.
                           Compare against --floor-type halls on the same seeds. Can not be combined with --dungeon
   --omens ID:RANK,...     Omens switched on, each at a rank, e.g. deep_surge:3,omen.cursed_hoards:2 (default none). They need
