@@ -13,13 +13,16 @@ function depthText(def: ArtifactDef): string {
 }
 
 /**
- * Where an artifact is found. An exclusive (ETH-294) names its dungeon and the floor it first drops on, never the
- * def's `maxDepth` (that could show how deep the dungeon is) and never the dungeon's total depth.
+ * Where an artifact is found. An exclusive (ETH-294) names its dungeon and the floor it first drops on, and the window's end
+ * only when it lies above the dungeon's shallowest possible bottom floor (so it cannot show how deep the dungeon is), never the total depth.
  */
 function foundText(def: ArtifactDef): string {
   if (def.dungeon === undefined) return `${depthText(def)}, in a guarded cache`;
-  const dungeon = DUNGEONS.has(def.dungeon) ? DUNGEONS.get(def.dungeon).name : def.dungeon;
-  return `${dungeon}, from stratum mini-bosses and elites on floor ${def.minDepth} or deeper`;
+  const home = DUNGEONS.has(def.dungeon) ? DUNGEONS.get(def.dungeon) : undefined;
+  const dungeon = home?.name ?? def.dungeon;
+  // A closed window is shown when it ends above the dungeon's shallowest possible bottom, so it says nothing about the hidden depth.
+  const closed = def.maxDepth !== undefined && home !== undefined && def.maxDepth < home.depth.min;
+  return `${dungeon}, from stratum mini-bosses and elites on ${closed ? `floors ${def.minDepth} to ${def.maxDepth}` : `floor ${def.minDepth} or deeper`}`;
 }
 
 function fixedText(def: ArtifactDef): string {

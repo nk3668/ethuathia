@@ -73,7 +73,7 @@ code { font: 12.5px var(--mono); }
 <div class="wrap">
   <header>
     <h1>M5.5: the second dungeon, The Underfold</h1>
-    <p class="lede">Approved by Nate, 2026-12-10 (his answers are in the Decisions section). It sets out the dungeon's seven strata, bigger floors that grow with depth, three new floor types, the new monsters and mini-bosses stratum by stratum, how we check that 21 to 25 floors can be finished, and how the work splits into items and waves. Every name and line of lore is ours (placeholders for Nate to rename). Nothing is built yet.</p>
+    <p class="lede">Approved by Nate, 2026-12-10 (his answers are in the Decisions section). It sets out the dungeon's seven strata, bigger floors that grow with depth, three new floor types, the new monsters and mini-bosses stratum by stratum, how we check that 21 to 25 floors can be finished, and how the work splits into items and waves. Every name and line of lore is ours (placeholders for Nate to rename). Most of it is built; the Items and waves section shows what remains.</p>
     <nav class="links" aria-label="Sections">
       <a href="#decided">Decided</a><a href="#overview">Overview</a><a href="#strata">Strata</a><a href="#sizes">Floor sizes</a><a href="#floors">Floor types</a><a href="#shallow">Shallow strata</a><a href="#deep">Deep strata</a><a href="#long">Long runs</a><a href="#eth210">ETH-210</a><a href="#layouts">Layout flavors</a><a href="#exclusive">Exclusive gear</a><a href="#plan">Items and waves</a><a href="#ask">Decisions</a>
     </nav>
@@ -415,9 +415,9 @@ code { font: 12.5px var(--mono); }
     <ul>
       <li><b>Built on artifacts.</b> Each is an artifact (<code>weight 0</code>, with a <code>dungeon</code> field), unidentified like all gear until identified. At most one copy of each exists per run. A future dungeon gets its own pool the same way.</li>
       <li><b>The gate is the floor's own number.</b> A tier unlocks at its first floor (7, 13 or 19). Danger and the item table's extra depth never count, so a surge on a shallow floor cannot open a deeper tier. Return-trip waves (surge and respawn) roll no exclusives; what a monster was given when its floor was built stays gated by that floor.</li>
-      <li><b>One drop floor per item per run.</b> A seeded pick inside the item's window: half the time one of the dungeon's mini-boss floors in the window, otherwise any floor in it. Only monsters on that floor roll for the item.</li>
+      <li><b>One drop floor per item per run.</b> A seeded pick inside the item's window (with a route fork, one sibling floor at that depth is picked from the seed): half the time one of the dungeon's mini-boss floors in the window, otherwise any floor in it. Only monsters on that floor roll for the item.</li>
       <li><b>Carry chances</b> (on the drop floor, per monster, named constants for ETH-166): stratum mini-boss <b>50%</b>, tier 2 elite <b>12%</b>, tier 1 elite <b>6%</b>. A hit replaces the gear that monster would have carried.</li>
-      <li><b>Codex.</b> Once discovered, an entry names the dungeon and the first floor ("The Underfold, from stratum mini-bosses and elites on floor 13 or deeper"). It never shows the window's end or the dungeon's total depth. An undiscovered entry shows only a hint with no floor in it.</li>
+      <li><b>Codex.</b> Once discovered, an entry names the dungeon and the first floor ("The Underfold, from stratum mini-bosses and elites on floor 13 or deeper"). It shows the window's end ("floors 7 to 12") only when it lies above the dungeon's shallowest possible bottom floor, otherwise "floor N or deeper", so it never says how deep the dungeon is. An undiscovered entry shows only a hint with no floor in it.</li>
       <li><b>Treasure Vault (ETH-304, M5.6)</b> will call the same roll with the vault floor's depth and share the once-per-run claim.</li>
     </ul>
     <div class="scroll"><table>

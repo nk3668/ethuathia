@@ -13,6 +13,8 @@ import {
   EXCLUSIVE_CARRY_CHANCES,
   exclusiveCarryChance,
   ITEMS,
+  MONSTERS,
+  rareDropProblems,
 } from '../../src/content';
 import type { ArtifactDef } from '../../src/content';
 import {
@@ -133,6 +135,18 @@ describe('the depth gate', () => {
     }
   }
 
+  it('rejects a roll below minDepth for the very key and seed that hit at minDepth', () => {
+    for (const def of [...oldDefs, ...underfoldDefs]) {
+      const bosses = def.dungeon === OLD ? [4, 8, 12] : BOSS_FLOORS;
+      const seed = seedWithDropFloor(def, def.minDepth, bosses);
+      const k = hitKey(seed, def, def.minDepth, 3, bosses) as number;
+      expect(k, def.id).toBeDefined();
+      const site = { seed, dungeon: def.dungeon as string, bossFloors: bosses, claimed: [], key: `k${k}` };
+      expect(rollExclusive({ ...site, depth: def.minDepth }, 3)?.id).toBe(def.id);
+      expect(rollExclusive({ ...site, depth: def.minDepth - 1 }, 3)?.id).not.toBe(def.id);
+    }
+  });
+
   it('never lets the item table’s extra depth or a deeper Danger pass a shallow floor', () => {
     // `rollEliteCarries` takes only the floor depth: an elite on a shallow floor rolled for a high-tier table never carries a deeper def.
     for (const def of underfoldDefs) {
@@ -204,6 +218,28 @@ describe('one copy, one dungeon', () => {
     expect(first.some((i) => i.artifact === def.id)).toBe(true);
     const second = rollEliteCarries(3, false, Rng.seeded(1, 'a'), { seed, depth: 13, claimed: [def.id], exclusive: { dungeon: UNDER, bossFloors: BOSS_FLOORS, key: `k${k}` } });
     expect(second.some((i) => i.artifact === def.id)).toBe(false);
+  });
+
+  it('gives a route fork’s sibling floors one carrier: only the seeded sibling at the drop depth rolls', () => {
+    const def = underfoldDefs.find((d) => d.id === 'artifact.saltcut') as ArtifactDef;
+    const seed = seedWithDropFloor(def, 13);
+    const k = hitKey(seed, def, 13, 3) as number;
+    const site = { seed, dungeon: UNDER, depth: 13, bossFloors: BOSS_FLOORS, claimed: [], key: `k${k}`, siblings: ['d13a', 'd13b'] };
+    const a = rollExclusive({ ...site, floorId: 'd13a' }, 3);
+    const b = rollExclusive({ ...site, floorId: 'd13b' }, 3);
+    expect([a, b].filter((x) => x?.id === def.id)).toHaveLength(1);
+    // The pick does not depend on the order the siblings are listed in, and varies with the seed.
+    expect(rollExclusive({ ...site, floorId: 'd13a', siblings: ['d13b', 'd13a'] }, 3)?.id).toBe(a?.id);
+    const picked = new Set<string>();
+    for (const s of SEEDS) {
+      if (exclusiveDropFloor(s, def, BOSS_FLOORS) !== 13) continue;
+      for (const id of ['d13a', 'd13b']) {
+        for (let n = 0; n < 40; n++) {
+          if (rollExclusive({ ...site, seed: s, key: `k${n}`, floorId: id }, 3)?.id === def.id) picked.add(id);
+        }
+      }
+    }
+    expect([...picked].sort()).toEqual(['d13a', 'd13b']);
   });
 
   it('replaces the monster’s gear and moves no main-stream draw', () => {
@@ -306,15 +342,56 @@ describe('in real runs', () => {
   }, 240_000);
 });
 
+describe('the deep tiers in real runs', () => {
+  // Build only the drop floor (floors are built lazily, in any order), so the hooks run end to end at 13+ and 19+ quickly.
+  const tiers: [number, string[]][] = [
+    [13, ['artifact.saltcut', 'artifact.rootbound_cuirass', 'artifact.sapdrawn']],
+    [19, ['artifact.tidewrights_crown', 'artifact.oathless', 'artifact.hushcord']],
+  ];
+  for (const [gate, ids] of tiers) {
+    it(`a carrier at floor ${gate}+ is built by the hooks on the drop floor`, () => {
+      let found = 0;
+      for (let seed = 1; seed <= 400 && found === 0; seed++) {
+        const probe = createRun({ party: [HERO], dungeonId: UNDER }, seed);
+        const bosses = miniBossFloors(probe);
+        const def = ids.map((id) => ARTIFACTS.get(id)).find((d) => exclusiveDropFloor(seed, d, bosses) >= gate);
+        if (def === undefined) continue;
+        const floor = exclusiveDropFloor(seed, def, bosses);
+        if (probe.dungeon.nodes[`d${floor}`] === undefined) continue;
+        const state = buildFloors(UNDER, seed, [floor]);
+        for (const c of carriedExclusives(state)) {
+          found++;
+          expect(c.def.dungeon).toBe(UNDER);
+          expect(c.depth).toBeGreaterThanOrEqual(gate);
+          expect(c.depth).toBe(exclusiveDropFloor(seed, c.def, bosses));
+        }
+      }
+      expect(found).toBeGreaterThan(0);
+    }, 180_000);
+  }
+});
+
+describe('a rare unique’s drop', () => {
+  it('may not be a dungeon-exclusive artifact', () => {
+    const ethan = MONSTERS.get('monster.ethan');
+    const bad = { ...ethan, rare: { ...(ethan.rare as object), drop: 'artifact.shiftbell' } } as typeof ethan;
+    expect(rareDropProblems(bad).join()).toMatch(/exclusive to dungeon\.old_delve/);
+    expect(rareDropProblems(ethan)).toEqual([]);
+  });
+});
+
 describe('Codex text and secrecy', () => {
   it('names the dungeon and the first floor, never the window’s end or the dungeon’s depth', () => {
     for (const def of [...oldDefs, ...underfoldDefs]) {
       const fields = (artifactRenderer.fields?.(def) as readonly { label: string; value: string }[] | undefined) ?? [];
       const found = fields.find((f) => f.label === 'Found');
-      expect(found?.value, def.id).toContain(`floor ${def.minDepth} or deeper`);
+      const home = def.dungeon === OLD ? DUNGEON_OLD_DELVE : DUNGEON_UNDERFOLD;
+      const closed = (def.maxDepth as number) < home.depth.min;
+      expect(found?.value, def.id).toContain(closed ? `floors ${def.minDepth} to ${def.maxDepth}` : `floor ${def.minDepth} or deeper`);
       expect(found?.value, def.id).toContain(def.dungeon === OLD ? 'The Old Delve' : 'The Underfold');
       const text = JSON.stringify(fields);
-      expect(text, def.id).not.toMatch(/floors? \d+ to \d+/);
+      // A window's end is shown only when it lies above the shallowest bottom floor: it can never equal or pass it.
+      for (const m of text.matchAll(/to (\d+)/g)) expect(Number(m[1]), def.id).toBeLessThan(home.depth.min);
       expect(def.hint ?? '', def.id).not.toMatch(/\d/);
       expect(def.hint ?? '', def.id).not.toMatch(/floor|depth|deep/i);
     }

@@ -75,7 +75,7 @@ export const ARTIFACT_KIND: ContentKind<ArtifactDef> = {
       if (def.dungeon !== undefined) {
         if (def.weight !== 0) problems.push(`${def.id}: an exclusive artifact must have weight 0 (it is never cached or rolled as a shared drop)`);
         if (def.maxDepth === undefined) problems.push(`${def.id}: an exclusive artifact needs a maxDepth`);
-        else if (DUNGEONS.has(def.dungeon) && def.maxDepth > DUNGEONS.get(def.dungeon).depth.min) problems.push(`${def.id}: maxDepth ${def.maxDepth} is below the bottom of some "${def.dungeon}" rolls (it is only ${DUNGEONS.get(def.dungeon).depth.min} floors deep at least)`);
+        else if (DUNGEONS.has(def.dungeon) && def.maxDepth > DUNGEONS.get(def.dungeon).depth.min) problems.push(`${def.id}: maxDepth ${def.maxDepth} is deeper than the shallowest "${def.dungeon}" run (${DUNGEONS.get(def.dungeon).depth.min} floors), so the drop floor might not exist`);
       }
       if (base !== undefined && base.gear === undefined) problems.push(`${def.id}: base item "${def.base}" is not gear`);
       if (base?.gear !== undefined && def.enchant !== undefined && baseEnchantmentFor(base) === undefined) problems.push(`${def.id}: enchant ${def.enchant} but "${def.base}" has no base enchantment`);

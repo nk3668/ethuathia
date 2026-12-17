@@ -87,7 +87,7 @@ All `maxDepth` values are at or below 21 (the Underfold's minimum bottom), so th
 - **Treasure Vault (ETH-304, M5.6):** calls the same `rollExclusive(site, depth)` with the vault floor's depth and the run's dungeon, so it is gated and dungeon-bound for free. It must share the once-per-run claim, so a boss and a vault never give the same item. Note this in ETH-304's Log when ETH-294 merges.
 
 ### Codex, tooltip, log
-- Codex artifact entry gets a "Found in" row once discovered: "The Underfold, from a stratum mini-boss at floor 13 or deeper". It shows floor numbers only, never the dungeon's total depth. Shared artifacts keep their current "Found" row. Undiscovered entries show only the def's `hint`, which names no floor and no dungeon depth.
+- Codex artifact entry gets a "Found in" row once discovered: "The Underfold, from a stratum mini-boss at floor 13 or deeper". It shows "floors 7 to 12" when the window ends above the dungeon's shallowest possible bottom floor, else "floor 13 or deeper", so it never reveals the total depth. Shared artifacts keep their current "Found" row. Undiscovered entries show only the def's `hint`, which names no floor and no dungeon depth.
 - Identified item tooltip: the usual bundle text plus "Exclusive to <dungeon>." Unidentified items are unchanged.
 - Log: no new line. The existing identify line names the artifact, and the mini-boss death drop line is unchanged (it never names the item before identification).
 
@@ -117,7 +117,7 @@ None expected: `ItemInstance.artifact` already exists, `ArtifactDef.dungeon` is 
 - Reachability: `tools/content-reachability.ts` reports each exclusive reachable.
 
 ### Affected files (for the build)
-`src/content/artifacts.ts` (field, schema, check) and a new `src/content/exclusiveArtifacts.ts` (the thirteen defs, keeping the file small), `src/sim/items/exclusive.ts` (new), `src/sim/combat/eliteLoot.ts` (site dungeon, call), `miniBoss.ts`, `encounterSurge.ts`, `monsters.ts` (pass the dungeon id), `src/ui/codex/renderers/artifact.tsx`, tests above, `docs/design/m55-deep.html` (record the approved pools), `docs/ARCHITECTURE.md` §11.6 (extend the elite loot guard row), and the ETH-166 and ETH-304 Logs.
+`src/content/artifacts.ts` (field, schema, check) and a new `src/content/exclusiveArtifacts.ts` (the thirteen defs, keeping the file small), `src/sim/items/exclusive.ts` (new), `src/sim/combat/eliteLoot.ts` (site dungeon, call), `miniBoss.ts` (pass the dungeon id, boss floors and sibling floors; `encounterSurge.ts` and `monsters.ts` needed no change), `src/ui/codex/renderers/artifact.tsx`, tests above, `docs/design/m55-deep.html` (record the approved pools), `docs/ARCHITECTURE.md` §11.6 (extend the elite loot guard row), and the ETH-166 and ETH-304 Logs.
 
 ## Decisions (Nate, 2026-12-17)
 1. Pool size: Old Delve 4, Underfold 9 (three per tier).
@@ -150,3 +150,5 @@ Approved the same day: all 13 items (names, slots, flavor, closed floor windows)
 - 2026-12-17: Nate: keep the carry frequency as built (50% / 12% / 6%); ETH-166 judges it with the rest of the balance.
 - 2026-12-17: Nate accepts the 17 Old Delve T0 hash moves (every one a carrier hit) as the new baseline.
 - 2026-12-17: Note for ETH-166: exclusives are common at these chances (19 of 20 Old Delve seeds; about 5.25 of 9 per Underfold run, mostly tier II and III from elites, since every elite on an item's drop floor rolls on its own). If the capstone finds them too common, three options: (a) lower the elite chances (e.g. 0.02 / 0.04); (b) scale the chance by how many eligible monsters stand on the drop floor; (c) add a per-def run-presence roll (a seeded chance that the item exists in a run at all). The constants are `EXCLUSIVE_CARRY_CHANCES` and `EXCLUSIVE_BOSS_FLOOR_SHARE` in `src/content/exclusiveArtifacts.ts`.
+- 2026-12-17: Review fixes (fresh review, no blockers): (1) `rollExclusive` takes `floorId` and `siblings` and, with a route fork, lets one sibling floor at the drop depth, picked from the seed (`items/exclusive/<def>/floor`, like caches), carry a def; (2) a content check rejects a `rare.drop` naming an exclusive artifact; (3) the Codex row shows "floors 7 to 12" when the window ends above the dungeon's shallowest bottom floor, else "floor N or deeper" (so the Old Delve's and Underfold tier III's ends at their dungeon's minimum stay hidden); (4) a real-run test builds only the drop floor at 13+ and 19+; (5) the "inverted" maxDepth message was reworded and a below-gate test added.
+- 2026-12-17: Note for ETH-166: when two defs share a drop floor, the first registered wins on a double hit (one gear slot per monster, and a monster's own carry replaced), and a shared artifact that the exclusive displaces is lost for that run.
