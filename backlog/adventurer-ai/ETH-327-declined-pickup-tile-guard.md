@@ -1,0 +1,31 @@
+---
+id: ETH-327
+title: Remember a declined pickup tile so act.pick_up cannot loop back to it
+type: chore
+status: idea
+priority: P3
+milestone: later
+epic: adventurer-ai
+size: S
+depends_on: [ETH-319]
+created: 2026-12-16
+updated: 2026-12-16
+---
+
+## Summary
+When an adventurer reaches a remembered item and `act.pick_up` declines the real item underfoot, remember that tile's items as declined (until the pack changes, or for the rest of the floor), so any future mismatch between memory and the real item cannot become a walk-there, step-away loop.
+
+## Why
+ETH-319 fixes the known cause (the party's item memory dropped enchantments, affixes, artifact and blessed). This guard is defense in depth for mismatches nobody has found yet. Design: `CLAUDE.md` §5.3 (inventory, stuck detection, a baseline that never loops).
+
+## Acceptance criteria
+- [ ] A declined item is not targeted again by `act.pick_up` from a distance until the chosen condition clears (scope decided at spec time: until the pack changes, or for the rest of the floor).
+- [ ] Hand-built sim test: a deliberately mismatched memory entry causes no oscillation and no stuck event.
+- [ ] Save impact checked (new optional `AiMemory` state); T0 identity on the Old Delve.
+
+## Notes
+- Touches `src/sim/ai/engine.ts` or `src/sim/items/rules.ts` (`ACT_PICK_UP`).
+- Split out of ETH-319 on Nate's answer to ETH-319 question 1 (2026-12-16).
+
+## Log
+- 2026-12-16: Created from ETH-319's spec question 1 (Nate: memory fix only in ETH-319; the guard becomes its own idea item). Not placed in a wave.

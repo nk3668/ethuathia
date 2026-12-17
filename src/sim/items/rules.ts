@@ -22,13 +22,13 @@ import { avoidThreats, visibleThreats } from '../combat/threat';
 import { isRallying } from '../combat/rally';
 import { knownStairs } from '../floors/rules';
 import { bestUpgrade, gearStatsText, wornItems } from './equipment';
-import { appearanceName, isInstanceTypeKnown, isTypeIdentified, runIdentified } from './identify';
+import { isInstanceTypeKnown, runIdentified } from './identify';
 import { identifyCandidates, identifyReasonText, isKnownIdentifyScroll } from './identifyTargets';
 import { itemDef } from './instance';
 import type { ItemInstance } from './instance';
 import { itemName } from './name';
 import { actorHasRaceTrait } from './restrictions';
-import { carryLimit, carryWeight, inventoryOf, isOverloaded, itemsAt, knownItems, lowestValueIndex, wantsItem } from './inventory';
+import { carryLimit, carryWeight, inventoryOf, isOverloaded, itemsAt, knownAsItem, knownItems, lowestValueIndex, wantsItem } from './inventory';
 import { canSalvage } from './salvage';
 import { itemValue } from './value';
 
@@ -336,16 +336,10 @@ export const ACT_PICK_UP = defineRuleAction({
       const wanted = list.find(
         (k) =>
           ITEMS.has(k.def) &&
-          wantsItem(state, actor, {
-            def: k.def,
-            qty: k.qty,
-            ...(k.unidentified ? { identified: false } : {}),
-            ...(k.cursed ? { blessing: 'cursed' as const } : {}),
-            ...(k.enchant !== undefined ? { enchant: k.enchant } : {}),
-          }),
+          wantsItem(state, actor, knownAsItem(k)),
       );
       if (wanted !== undefined) {
-        const label = wanted.unidentified === true && !isTypeIdentified(state, wanted.def) ? appearanceName(state.seed, wanted.def) : ITEMS.get(wanted.def).name;
+        const label = itemName(state, knownAsItem(wanted), actor);
         goals.push({ pos: { x: i % width, y: Math.floor(i / width) }, name: label });
       }
     }
