@@ -22,7 +22,7 @@ import { isKnownCursed } from './enchant';
 import { appearanceName, isItemIdentified, isTypeIdentified } from './identify';
 import { addToStacks, canStack, itemDef, itemWeight, stackSize, takePart } from './instance';
 import { drawHidden, hiddenCounts, isSecretConsumable, mergeHidden, setHiddenCounts } from './mix';
-import type { InventoryPart, ItemInstance } from './instance';
+import type { InventoryPart, ItemAffix, ItemEnchantment, ItemInstance } from './instance';
 import { upgradeSlot, weaponKindOf } from './equipment';
 import { unitValue } from './value';
 
@@ -36,6 +36,14 @@ export interface KnownItem {
   cursed?: true;
   /** Known numeric enhancement when seen/dropped, so remembered value matches pack value (ETH-044). */
   enchant?: number;
+  /**
+   * What the item shows once identified (ETH-319), copied only then, as `enchant` is: the AI weighs a remembered item by
+   * the same properties as the real one, so walking to it and picking it up agree. Never set on an unidentified item.
+   */
+  blessed?: true;
+  enchantments?: ItemEnchantment[];
+  affixes?: ItemAffix[];
+  artifact?: string;
 }
 
 /** The party's memory of items, per floor, keyed by tile index (`y * width + x`). */
@@ -259,7 +267,7 @@ export function knownItems(state: RunState, floorId: FloorId): Readonly<Record<n
   return state.domains.items.known[floorId] ?? {};
 }
 
-function knownList(state: RunState, e: ItemEntity): KnownItem {
+export function knownList(state: RunState, e: ItemEntity): KnownItem {
   const item = e.item;
   const known = isItemIdentified(state, item);
   return {
@@ -267,7 +275,25 @@ function knownList(state: RunState, e: ItemEntity): KnownItem {
     qty: item.qty,
     ...(item.identified === false ? { unidentified: true as const } : {}),
     ...(known && item.blessing === 'cursed' ? { cursed: true as const } : {}),
+    ...(known && item.blessing === 'blessed' ? { blessed: true as const } : {}),
     ...(known && item.enchant !== undefined ? { enchant: item.enchant } : {}),
+    ...(known && item.enchantments !== undefined ? { enchantments: clonePlain(item.enchantments) } : {}),
+    ...(known && item.affixes !== undefined ? { affixes: clonePlain(item.affixes) } : {}),
+    ...(known && item.artifact !== undefined ? { artifact: item.artifact } : {}),
+  };
+}
+
+/** The item the AI weighs for a remembered one (`wantsItem`): the same fields the real item would show, as copies. */
+export function knownAsItem(k: KnownItem): ItemInstance {
+  return {
+    def: k.def,
+    qty: k.qty,
+    ...(k.unidentified ? { identified: false as const } : {}),
+    ...(k.cursed ? { blessing: 'cursed' as const } : k.blessed ? { blessing: 'blessed' as const } : {}),
+    ...(k.enchant !== undefined ? { enchant: k.enchant } : {}),
+    ...(k.enchantments !== undefined ? { enchantments: clonePlain(k.enchantments) } : {}),
+    ...(k.affixes !== undefined ? { affixes: clonePlain(k.affixes) } : {}),
+    ...(k.artifact !== undefined ? { artifact: k.artifact } : {}),
   };
 }
 
