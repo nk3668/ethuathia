@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  DUNGEONS,
   MONSTER_ROLES,
   MONSTER_TEMPLATES,
   MONSTERS,
+  STRATA,
   monsterRules,
+  stratumPossibleSpans,
   templateFits,
   validateContent,
 } from '../../src/content';
@@ -55,6 +58,9 @@ const BANDS = [
   { name: 'Abyssal Strata (9–11)', min: 9, max: 11, expectedPeakMin: 4 },
 ] as const;
 
+/** The fewest monsters a floor's stratum may be able to draw at any Danger it can reach (ETH-321). */
+const MIN_DRAWABLE_PER_DANGER = 4;
+
 const REQUIRED_TAGS = ['beast', 'small_folk', 'swarm', 'fungus', 'undead', 'construct', 'giant'] as const;
 
 const peakOf = (def: MonsterDef): number => def.danger.peak ?? (def.danger.min + def.danger.max) / 2;
@@ -65,15 +71,29 @@ describe('ETH-134 expanded bestiary', () => {
     expect(checkGame()).toEqual([]);
   });
 
-  it('has 18–46 original monsters populating all 4 Danger bands, all 5 roles, and all ecology tags', () => {
+  // Replaces the old hard cap on the total count (ETH-321). It states what the cap stood for: every floor a stratum can
+  // put at some Danger can draw at least MIN_DRAWABLE_PER_DANGER monsters, under that stratum's own ecology and Danger
+  // cap. There is no upper bound: a bigger pool is never a defect, and a count to maintain would need an edit per monster.
+  it('gives every stratum floor of every dungeon at least 4 drawable monsters at its Danger', () => {
+    for (const dungeon of DUNGEONS.all()) {
+      for (const span of stratumPossibleSpans(dungeon)) {
+        const stratum = STRATA.get(span.stratum);
+        // Mirrors floorEcology: the stratum's ecology replaces the dungeon's, and its Danger cap rides on it.
+        const ecology = stratum.dangerCap === undefined ? stratum.ecology : { ...stratum.ecology, dangerCap: stratum.dangerCap };
+        for (let depth = span.from; depth <= Math.min(span.to, dungeon.depth.max); depth++) {
+          const danger = dungeon.danger.start + (depth - 1) * dungeon.danger.perFloor;
+          const label = `${dungeon.id} ${stratum.id} floor ${depth} (Danger ${danger})`;
+          expect(monstersForDanger(danger, ecology).length, label).toBeGreaterThanOrEqual(MIN_DRAWABLE_PER_DANGER);
+        }
+      }
+    }
+  });
+
+  it('has 18 or more original monsters populating all 4 Danger bands, all 5 roles, and all ecology tags', () => {
     const all = MONSTERS.all().filter((m) => m.handPlaced !== true);
     expect(all.length).toBeGreaterThanOrEqual(18);
-    expect(all.length).toBeLessThanOrEqual(63);
 
-    // Every Danger integer 1..11 has a diverse pool, and each band has native peak-centered threats.
-    for (let d = 1; d <= 11; d++) {
-      expect(monstersForDanger(d).length, `Danger ${d}`).toBeGreaterThanOrEqual(5);
-    }
+    // Each band has native peak-centered threats.
     for (const band of BANDS) {
       const peakedInBand = all.filter((m) => {
         const peak = peakOf(m);
