@@ -226,7 +226,7 @@ code { font: 12.5px var(--mono); }
               <tr><th scope="row">Cinder-flue</th><td class="m">O</td><td>Constructs, caster</td><td class="m">8 / 9 / 13</td><td class="m">HP 16, dmg 1, arm 2, spd 80</td><td><span class="tag t-ab">Ability</span></td><td>A brass flue on iron legs that still draws. <b>Gout of cinders:</b> sets a small area alight (<code>status.burning</code>), cooldown 5, MP. A burn is not a bolt.</td></tr>
             </tbody>
           </table></div>
-          <p><b>Mini-boss: Kilnmaster Orsolt</b> <span class="tag t-boss">BOSS</span> (glyph <code>D</code>, with the boss mark; Dunmarrow's letter). A huge armored delver who runs the great kiln. No spell: hits very hard, and is <code>emboldened</code> while any flue lives. Guard: 2 <code>cinder_flue</code>, 1 to 2 <code>kiln_stoker</code>, 1 <code>clinker_automaton</code>. Lesson: kill the flues first or face a faster, harder Orsolt.</p>
+          <p><b>Mini-boss: Kilnmaster Orsolt</b> <span class="tag t-boss">BOSS</span> (glyph <code>D</code>, with the boss mark; Dunmarrow's letter). A huge armored delver who runs the great kiln. No spell: 64 HP, damage 9, armor 4, speed 85 (Danger 9 to 11, as built in ETH-139). While any flue of his own guard lives he is <code>Stoked</code> (new status: +3 damage and speed x1.2, refreshed each turn, gone within 2 turns of the last flue dying; <code>emboldened</code> gave only +1 accuracy and damage, so the page's &ldquo;faster, harder&rdquo; needed its own status, and ETH-331 may fold it into a shared speed effect later). Guard: 2 <code>cinder_flue</code>, 1 to 2 <code>kiln_stoker</code>, 1 <code>clinker_automaton</code>. Lesson: kill the flues first or face a faster, harder Orsolt.</p>
         </div>
       </article>
     </div>

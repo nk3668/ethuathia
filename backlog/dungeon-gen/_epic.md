@@ -42,7 +42,7 @@ Varied, always-connected floors built from reusable generation steps, linked int
 - [x] [ETH-135 Threat-budget room encounters, cohesive group engagement, and corridor patrols](ETH-135-density-encounters-groups-and-patrols.md)
 - [ ] [ETH-137 Stratum 2: The Drowned Cisterns (flooded halls, Danger 4 to 7)](ETH-137-themed-dungeon-drowned-cisterns.md)
 - [x] [ETH-138 Stratum 1: The Mycelial Warren (caves, Danger 1 to 3)](ETH-138-themed-dungeon-mycelial-warren.md)
-- [ ] [ETH-139 Stratum 3: The Ash Kilns (fortress, Danger 7 to 11)](ETH-139-themed-dungeon-ash-kilns.md)
+- [x] [ETH-139 Stratum 3: The Ash Kilns (fortress, Danger 7 to 11)](ETH-139-themed-dungeon-ash-kilns.md)
 - [ ] [ETH-140 Stratum 4: The Salt Catacombs (wide halls, Danger 10 to 14)](ETH-140-themed-dungeon-salt-catacombs.md)
 - [ ] [ETH-229 Dungeon strata - themed bands of 3-4 floors, each ending in a mini-boss floor](ETH-229-dungeon-strata.md)
 - [x] [ETH-230 The second dungeon skeleton - The Underfold on placeholder strata, unlock, picker, per-stratum encounters and area-scaled turn cap](ETH-230-second-dungeon.md)

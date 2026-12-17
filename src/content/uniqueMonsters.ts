@@ -258,3 +258,34 @@ export const MONSTER_UNSWORN_CASTELLAN = defineMonster({
   boss: true,
   codexTiers: UNIQUE_KILL_TIERS,
 });
+
+export const MONSTER_KILNMASTER_ORSOLT = defineMonster({
+  id: 'monster.kilnmaster_orsolt',
+  family: 'family.delvers',
+  name: 'Kilnmaster Orsolt',
+  description:
+    'A huge armored delver who runs the great kiln and has not left its side since the fires were lit. He has no spell, only ' +
+    'a hammer that lands like a falling anvil. While any flue of his guard lives it feeds him: he is Stoked, hitting harder ' +
+    'and acting a fifth more often. Kill the flues first, or face a faster, harder Orsolt.',
+  hint: 'A great hammer, a wall of heat and a brass flue breathing behind him.',
+  tags: ['small_folk'],
+  glyph: { ch: 'D', color: '#e8c27a' },
+  stats: { hp: 64, damage: 9, accuracy: 3, evasion: 0, armor: 4, speed: 85 },
+  role: 'brute',
+  bundle: {
+    triggers: [
+      {
+        on: 'trigger.turn_start',
+        whileGroupAlive: ['monster.cinder_flue'],
+        effects: [{ kind: 'applyStatus', status: 'status.stoked', turns: 2, to: 'self' }],
+      },
+    ],
+  },
+  danger: { min: 9, peak: 10, max: 11 },
+  weight: 1,
+  threat: 26,
+  handPlaced: true,
+  unique: true,
+  boss: true,
+  codexTiers: UNIQUE_KILL_TIERS,
+});

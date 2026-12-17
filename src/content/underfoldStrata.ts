@@ -1,12 +1,12 @@
 /**
  * The Underfold's seven strata (ETH-230), as placeholders: ecologies from existing monster families, the
  * page's stratum ids and names, a placeholder floor size each (the Cisterns and the Fathoms already use the flooded floor types, ETH-313), and the page's starting encounter
- * profile (for ETH-166 to tune). The Warren (ETH-138) is already replaced in place. The theme items (ETH-137 to ETH-140, ETH-251 to ETH-253) replace each
+ * profile (for ETH-166 to tune). The Warren (ETH-138) and the Kilns (ETH-139) are already replaced in place. The theme items (ETH-137 to ETH-140, ETH-251 to ETH-253) replace each
  * stratum's ecology, floor type, mini-boss and encounters in place; ETH-251 and ETH-315 took the placeholder `dangerCap` off strata 5 to 7.
  * Design: docs/design/m55-deep.html.
  */
 import type { DungeonEncounterProfile } from './dungeons';
-import { FLOOR_FLOODED, FLOOR_FLOODED_VAST, underfoldPlaceholderFloorId } from './floors';
+import { FLOOR_FLOODED, FLOOR_FLOODED_VAST } from './floors';
 import { defineStratum } from './strata';
 
 function deepEncounters(budgetMul: number, rampMax: number, sleepChance: number, oodChance: number): DungeonEncounterProfile {
@@ -68,8 +68,17 @@ export const STRATUM_ASH_KILNS = defineStratum({
   description: 'Small hot rooms packed behind thick walls, where armored fighters hold every door.',
   hint: 'Close, hot rooms and heavy doors.',
   tags: ['stratum'],
+  // The Old Delve's Delvers, Constructs and Giants by family key; the stoker and the flue join through them (ETH-139).
   ecology: { allowTags: ['delvers', 'constructs', 'giants'], tagWeights: { delvers: 1.5, constructs: 1.5, giants: 1.5 } },
-  floorType: underfoldPlaceholderFloorId({ w: 88, h: 44 }),
+  floorType: 'floor.fortress',
+  miniBoss: {
+    monster: 'monster.kilnmaster_orsolt',
+    guards: [
+      { monster: 'monster.cinder_flue', count: { min: 2, max: 2 } },
+      { monster: 'monster.kiln_stoker', count: { min: 1, max: 2 } },
+      { monster: 'monster.clinker_automaton', count: { min: 1, max: 1 } },
+    ],
+  },
 });
 
 export const STRATUM_SALT_CATACOMBS = defineStratum({
@@ -78,12 +87,12 @@ export const STRATUM_SALT_CATACOMBS = defineStratum({
   description: 'The dead were cured in brine and stacked in niches, and keepers still walk the aisles with censers.',
   hint: 'Long aisles of brine-cured dead.',
   tags: ['stratum'],
-  // Edge spawns: basalt_giant (above) and barkreaver (below, ETH-251); kiln_stoker (above) joins when ETH-139 builds it.
+  // Edge spawns: basalt_giant and kiln_stoker (above, ETH-139) and barkreaver (below, ETH-251).
   // The weeping shade and grave cantor are restless dead who wander in from the older graves (ETH-321): floor 10 had
   // only two drawable monsters before them.
   ecology: {
-    allowTags: ['saltbound', 'sextons', 'basalt_giant', 'barkreaver', 'weeping_shade', 'grave_cantor'],
-    tagWeights: { saltbound: 1.5, sextons: 1.5, basalt_giant: 0.3, barkreaver: 0.3, weeping_shade: 0.3, grave_cantor: 0.3 },
+    allowTags: ['saltbound', 'sextons', 'basalt_giant', 'kiln_stoker', 'barkreaver', 'weeping_shade', 'grave_cantor'],
+    tagWeights: { saltbound: 1.5, sextons: 1.5, basalt_giant: 0.3, kiln_stoker: 0.3, barkreaver: 0.3, weeping_shade: 0.3, grave_cantor: 0.3 },
   },
   floorType: 'floor.halls_wide',
   miniBoss: {

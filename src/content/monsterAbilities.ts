@@ -405,3 +405,17 @@ export const ABILITY_M_SOW_THORNSEED = zoneAbility({
   cooldown: 6,
   hint: 'A handful of seeds flung from a hollow in the chest, and the ground bristles with thorns where they land.',
 });
+
+export const ABILITY_M_GOUT_OF_CINDERS = zoneAbility({
+  id: 'ability.m_gout_of_cinders',
+  name: 'Gout of cinders',
+  zoneName: 'Cinders',
+  status: 'status.burning',
+  statusTurns: 2,
+  range: 5,
+  radius: 1,
+  turns: 4,
+  mp: 3,
+  cooldown: 5,
+  hint: 'A cough of sparks from a brass throat, and the floor where it lands glows red.',
+});

@@ -122,6 +122,11 @@ export interface Trigger {
   readonly adjacentOnly?: boolean;
   /** Skipped while the holder has any of these statuses (ETH-251: a regrowth that burning stops). Default: no filter. */
   readonly unlessStatus?: readonly string[];
+  /**
+   * Runs only while a living monster of one of these defs shares the holder's group and floor (ETH-139: Orsolt is
+   * fed while one of his own flues lives). A holder with no group never runs it. Default: no filter.
+   */
+  readonly whileGroupAlive?: readonly string[];
   readonly effects: readonly Effect[];
 }
 
@@ -282,6 +287,7 @@ export const triggerSchema: z.ZodType<Trigger> = z.strictObject({
   on: z.string().min(1),
   adjacentOnly: z.boolean().optional(),
   unlessStatus: z.array(z.string().min(1)).min(1, 'must name at least one status').optional(),
+  whileGroupAlive: z.array(z.string().min(1)).min(1, 'must name at least one monster').optional(),
   effects: z.array(bundleEffectSchema).min(1, 'must have at least one effect'),
 });
 
@@ -321,6 +327,7 @@ export function bundleRefs(path: string, bundle: Bundle): ContentRef[] {
   bundle.triggers?.forEach((t, i) => {
     refs.push({ path: `${path}.triggers[${i}].on`, kind: 'trigger', id: t.on });
     t.unlessStatus?.forEach((id, j) => refs.push({ path: `${path}.triggers[${i}].unlessStatus[${j}]`, kind: 'status', id }));
+    t.whileGroupAlive?.forEach((id, j) => refs.push({ path: `${path}.triggers[${i}].whileGroupAlive[${j}]`, kind: 'monster', id }));
     refs.push(...effectRefs(`${path}.triggers[${i}].effects`, t.effects));
   });
   return refs;

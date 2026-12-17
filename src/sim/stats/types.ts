@@ -176,6 +176,12 @@ export interface EffectCtx {
   readonly potency: number;
   /** Optional target tile for tile-targeted effects such as `createZone` (`ETH-209`). */
   readonly pos?: Pos;
+  /**
+   * True when the effect runs from a holder's own turn-start or turn-end trigger. A status such a trigger re-applies on
+   * the holder every turn (ETH-139: Orsolt's Stoked) then stays out of the log on a plain refresh; its first
+   * application and its expiry still log.
+   */
+  readonly fromTurnTrigger?: boolean;
 }
 
 /**
