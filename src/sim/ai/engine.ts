@@ -561,7 +561,7 @@ registerInvariant('core.aiMemory', (state) => {
     }
     const futileBad = futileProblem(memory, state.turn, state.nextEntityId);
     if (futileBad !== null) problems.push(`actor ${entity.id} ${futileBad}`);
-    const netBad = floorNetProblem(memory, state.turn);
+    const netBad = floorNetProblem(memory, state.turn, state.domains.floors.arrived);
     if (netBad !== null) problems.push(`actor ${entity.id} ${netBad}`);
     const zoneBad = zoneDodgeProblem(memory, state.turn) ?? zoneHuntProblem(memory, state.turn);
     if (zoneBad !== null) problems.push(`actor ${entity.id} ${zoneBad}`);

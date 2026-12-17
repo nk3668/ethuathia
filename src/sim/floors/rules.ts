@@ -7,7 +7,7 @@
 import type { Pos } from '../../core';
 import { aiPathGrid, followMap, nameOf } from '../ai/navigate';
 import { FLOOR_HALLS, FLOOR_TYPES, STICK_TOGETHER_CLOSE, STICK_TOGETHER_LEASH } from '../../content';
-import { partyCohesionOf, stanceParamOf } from '../ai/stanceParams';
+import { partyCohesionOf, stanceOf, stanceParamOf } from '../ai/stanceParams';
 import { defineCondition, defineRuleAction, noParams } from '../ai/types';
 import { CONDITIONS, RULE_ACTIONS } from '../registries';
 import { BASELINE_FLEE_PERCENT } from '../combat/fleeConfig';
@@ -202,27 +202,62 @@ export function floorNetBudget(state: RunState, actor: AiActor): number {
   return Math.round((floorTurnCap(state, actor.floor) * stanceParamOf(actor, 'floorCapPercent', 100)) / 100);
 }
 
+/** The stance whose order is to go home: the net never takes the party down against it. */
+const FALL_BACK_STANCE = 'tactic.fall_back';
+
+/**
+ * Which way the net would take `ctx.actor` now: `'up'` once the party is already heading out, else `'down'`, or null when
+ * there is nothing to head for: no known stairs, stairs the actor can't reach, the bottom floor, or (going down) the Fall
+ * back stance, whose order is to go home and not deeper.
+ */
+export function floorNetWay(ctx: AiCtx): 'down' | 'up' | null {
+  const { state, actor } = ctx;
+  const up = headingOut(state);
+  const stairs = knownStairs(state, actor.floor, up ? 'up' : 'down');
+  if (stairs === null) return null;
+  if (!up && (stairsTarget(state, actor.floor, 'down') === null || stanceOf(actor) === FALL_BACK_STANCE)) return null;
+  const paths = aiPathGrid(ctx);
+  if (!up) blockFleeZone(ctx, paths);
+  return buildGoalMap(paths, [stairs]).get(actor.pos.x, actor.pos.y) === UNREACHABLE ? null : up ? 'up' : 'down';
+}
+
+/**
+ * True while the net must hold back (ETH-322): some living party member on this floor is below `BASELINE_FLEE_PERCENT` HP
+ * with a foe next to them, and fewer than `FLOOR_NET_HURT_IDLE_TURNS` turns have passed without progress. The whole party
+ * waits, so nobody walks off while a hurt member fights alone.
+ */
+export function floorNetGrace(ctx: AiCtx, idle: number): boolean {
+  if (idle >= FLOOR_NET_HURT_IDLE_TURNS) return false;
+  const { state, actor } = ctx;
+  for (const member of partyOnFloor(state, actor.floor)) {
+    if (member.ai === undefined || hpPercent(state, member) >= BASELINE_FLEE_PERCENT) continue;
+    const memberCtx: AiCtx = { ...ctx, actor: member as AiActor };
+    if (CONDITIONS.get('cond.enemy_adjacent').evaluate(memberCtx, undefined).ok) return true;
+  }
+  return false;
+}
+
 /**
  * The per-floor net (ETH-322): `AiMemory.floorNet` (kept by `checkFloorNet`, `src/sim/ai/floorNet.ts`) has latched for this
- * floor, and the adventurer is not hurt with a foe next to them (unless 300 turns have passed without progress).
+ * floor, the party is not holding back for a hurt member in a fight (`floorNetGrace`), and the order is not Fall back going down.
  */
 export const COND_FLOOR_BUDGET_SPENT = defineCondition({
   id: 'cond.floor_budget_spent',
   name: 'Floor turn budget spent',
   description:
-    'A safety net behind the floor turn cap. True once the party has spent 1.5 times the floor’s turn budget on it and ' +
+    'A safety net behind the floor turn cap. True once the party has spent 1.5 times the floor’s turn budget on this visit and ' +
     `has killed nothing and seen no new ground for ${FLOOR_NET_IDLE_TURNS} turns, and it stays true until the next floor. ` +
-    `An adventurer below ${BASELINE_FLEE_PERCENT}% HP with a foe next to them waits ${FLOOR_NET_HURT_IDLE_TURNS} such turns instead, so a fight is not cut short.`,
+    `While any party member is below ${BASELINE_FLEE_PERCENT}% HP with a foe next to them it waits ${FLOOR_NET_HURT_IDLE_TURNS} such turns instead, so a fight is not cut short. ` +
+    'Never true going down under the Fall back stance.',
   parse: noParams,
   evaluate(ctx) {
     const { state, actor } = ctx;
     const net = actor.ai.memory.floorNet;
     if (net === undefined || net.floor !== actor.floor || net.latched !== true) return { ok: false, detail: '' };
+    if (net.dir === 'down' && stanceOf(actor) === FALL_BACK_STANCE) return { ok: false, detail: '' };
     const idle = state.turn - net.mark;
-    if (idle < FLOOR_NET_HURT_IDLE_TURNS && hpPercent(state, actor) < BASELINE_FLEE_PERCENT && CONDITIONS.get('cond.enemy_adjacent').evaluate(ctx, undefined).ok) {
-      return { ok: false, detail: '' };
-    }
-    return { ok: true, detail: `${turnsOnFloor(state, actor.floor)} turns on this floor, the budget is ${floorNetBudget(state, actor)}, and nothing killed or found for ${idle} turns` };
+    if (floorNetGrace(ctx, idle)) return { ok: false, detail: '' };
+    return { ok: true, detail: `${state.turn - net.arrived} turns on this floor this visit, the budget is ${floorNetBudget(state, actor)}, and nothing killed or found for ${idle} turns` };
   },
   describe: () => 'the floor’s turn budget has run out',
 });
@@ -381,22 +416,28 @@ export const ACT_DESCEND = defineRuleAction({
 /**
  * The net's action (ETH-322): head for the stairs down with the party (`act.descend`), or, once the party is already heading
  * out, up toward the exit (the walk of `act.retreat_run`). It never starts a retreat: it fires its own id, not `act.retreat_run`,
- * so the run is not turned back by it, and it does nothing where the walk can't be done (no known or reachable stairs, the
- * bottom floor).
+ * so the run is not turned back by it. It does nothing where there is no known, reachable way (and never goes down under the Fall
+ * back stance); while the party is still gathering at the stairs it waits there, so a gathered member isn't pulled away.
  */
 export const ACT_FLOOR_NET = defineRuleAction({
   id: 'act.floor_net',
   name: 'Leave the floor',
   description:
     'When the floor’s turn budget has run out: walk to the stairs down and take them with the party, or, if the party is already ' +
-    'heading out, walk up toward the exit. Ignores running, chasing and errands. It never turns the party back by itself, and ' +
-    'does nothing without known stairs or on the bottom floor.',
+    'heading out, walk up toward the exit. Ranks above the baseline’s running, chasing, zone and errand rules, but not above the ' +
+    'player’s own tactic rows. It never turns the party back by itself, and does nothing without known, reachable stairs, on the ' +
+    'bottom floor, or going down under the Fall back stance.',
+  idle: true,
   parse: noParams,
   resolve(ctx): Resolved | null {
-    const up = headingOut(ctx.state);
+    const way = floorNetWay(ctx);
+    if (way === null) return null;
+    const up = way === 'up';
     const inner = up ? RULE_ACTIONS.get('act.retreat_run').resolve(ctx, undefined) : RULE_ACTIONS.get('act.descend').resolve(ctx, { regroup: true });
-    if (inner === null || !('request' in inner)) return null;
-    return { ...inner, detail: `${up ? 'going up' : 'going down'}, ${inner.detail}` };
+    const label = up ? 'going up' : 'going down';
+    if (inner === null) return { request: { id: 'wait' }, detail: `${label}, waiting at the stairs for the rest of the party` };
+    if (!('request' in inner)) return null;
+    return { ...inner, detail: `${label}, ${inner.detail}` };
   },
   describe: () => 'leave the floor, the turn budget is spent',
 });
