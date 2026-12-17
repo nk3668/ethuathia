@@ -749,7 +749,14 @@ class lists `abilities` (ids); `AdventurerConfig.abilities` grants more. Each ad
 - **AI & rendering (`src/sim/combat/zoneAi.ts`, `src/ui/map/`):** `COMBAT_DOMAIN.pathPenalties` registers
   `penalizeHarmfulZones` on `AI_PATH_PENALTIES` (`aiPathGrid`) for visible hazards. `BASELINE_RULES` adds
   `cond.in_harmful_zone → act.leave_zone` (and `habitYields` yields) and
-  `cond.hurt_near_helpful_zone → act.seek_helpful_zone`. `CombatSnapshot.zones` projects only visible
+  `cond.hurt_near_helpful_zone → act.seek_helpful_zone`. Dodging has a bounded give-up (ETH-323, `AiMemory.zoneDodge`): after
+  `ZONE_DODGE_LEAVES` (3) step-outs within `ZONE_DODGE_WINDOW` (24) turns from a zone holding only mild statuses
+  (`zoneStatusOnly`: no damage, no push, no disabling or over-time status), the adventurer ignores such zones for
+  `ZONE_TOLERATE_TURNS` (40), and one `zoneTolerated` event (log only: no highlight, no chronicle moment, not a `stuck`
+  event) says so. While tolerating, `cond.zone_owner_in_sight → act.hunt_zone_owner` (`zoneHunt.ts`, after
+  `act.attack_adjacent`) walks at the visible foe that laid the zone, except for Back line or Keep away, a Healer or Scout,
+  a ranged weapon, or a party heading out; it gives up after `ZONE_HUNT_TURNS` (30) decisions with a `stuck` event.
+  `CombatSnapshot.zones` projects only visible
   tiles (§11.6); `MapRenderer` draws translucent washes and non-color geometric cues (corner ticks,
   dotted + diagonal corner hatches, dashed perimeter) without hiding glyphs; `describeTile` lists each
   zone's name, turns left, and summary.

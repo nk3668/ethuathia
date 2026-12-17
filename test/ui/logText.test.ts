@@ -698,4 +698,23 @@ describe('ETH-218 log wording', () => {
     );
     expect(rem.text).toContain('Mend');
   });
+
+  it('words a zone-tolerance notice in the AI log, with no highlight and no chronicle moment (ETH-323)', () => {
+    const notice = {
+      type: 'zoneTolerated',
+      turn: 9,
+      actor: 1,
+      rule: { set: 'baseline', index: 13 },
+      zone: 'Censer smoke',
+      turns: 40,
+      detail: 'Stepped out of Censer smoke 3 times in 24 turns and walked straight back in: it does no damage, so not dodging it any more for up to 40 turns.',
+      floor: 'd1',
+      pos: { x: 3, y: 1 },
+    } as unknown as SimEvent;
+    const line = describeEvent(notice, (id: number) => (id === 1 ? 'Mira' : 'Bram'));
+    expect(line.text).toBe(`Mira: ${(notice as { detail: string }).detail} (baseline #14)`);
+    expect(line.category).toBe('ai');
+    expect(highlightOf(notice)).toBeUndefined();
+    expect(CHRONICLE_TRACKER.reduce({ entries: [] }, notice).entries).toEqual([]);
+  });
 });

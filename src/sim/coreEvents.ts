@@ -58,6 +58,12 @@ export type CoreEvent =
       floor: FloorId;
       pos: Pos;
     }
+  /**
+   * `actor` stopped dodging a damage-free harmful ground zone `zone` (a Thurifer's censer smoke) after stepping out of it
+   * and back in over and over, for `turns` turns (ETH-323). `rule` is the `act.leave_zone` rule that kept firing; `detail`
+   * says so in words. Not a `stuck` event: nothing was stuck, so it does not count as stuck detection.
+   */
+  | { type: 'zoneTolerated'; actor: EntityId; rule: RuleRef; zone: string; turns: number; detail: string; floor: FloorId; pos: Pos }
   /** The player took direct control of party member `actor` (ETH-066). */
   | { type: 'possessed'; actor: EntityId }
   /** The player handed party member `actor` back to the AI. */

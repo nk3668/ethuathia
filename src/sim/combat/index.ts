@@ -74,6 +74,7 @@ import {
 } from './zones';
 import type { GroundZoneRecord, GroundZoneView, ZoneDisposition } from './zones';
 import { penalizeHarmfulZones, ZONE_CONDITIONS, ZONE_RULE_ACTIONS } from './zoneAi';
+import { ZONE_HUNT_CONDITIONS, ZONE_HUNT_RULE_ACTIONS } from './zoneHunt';
 import { RALLY_CONDITIONS, RALLY_RULE_ACTIONS } from './rally';
 import { COMBAT_ACTIONS } from './actions';
 import type { CombatRequest } from './actions';
@@ -105,6 +106,7 @@ export * from './statusAi';
 export * from './threat';
 export * from './zones';
 export * from './zoneAi';
+export * from './zoneHunt';
 export * from './sleep';
 export * from './sleepRules';
 export * from './wake';
@@ -488,6 +490,7 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
     ...CONTROL_CONDITIONS,
     ...STATUS_AI_CONDITIONS,
     ...ZONE_CONDITIONS,
+    ...ZONE_HUNT_CONDITIONS,
     ...ABILITY_CONDITIONS,
     ...RALLY_CONDITIONS,
   ],
@@ -507,6 +510,7 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
     ...STATUS_AI_RULE_ACTIONS,
     ...CORPSE_RULE_ACTIONS,
     ...ZONE_RULE_ACTIONS,
+    ...ZONE_HUNT_RULE_ACTIONS,
   ],
   genSteps: [GEN_MONSTERS],
   floorPlanHooks: [RISK_PLAN_HOOK, RARE_UNIQUE_HOOK, ELITE_LOOT_HOOK],

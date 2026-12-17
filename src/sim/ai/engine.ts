@@ -28,6 +28,7 @@ import { FLEE_CYCLE_LIMIT, FLEE_HOPELESS_RECOVER_PERCENT, FLEE_RELEASE_PERCENT, 
 import { isBoxedIn } from '../combat/escape';
 import { checkFutileFlee, futileProblem } from '../combat/futileFlee';
 import { noteZoneChoice, zoneDodgeProblem } from '../combat/zoneAi';
+import { noteHuntChoice, zoneHuntProblem } from '../combat/zoneHunt';
 import { hpPercent } from '../combat/rules';
 import { FEARED_STATUS_RULE, MONSTER_STATUS_RULES } from '../combat/statusAi';
 import { isWounded, updateThreatMemory } from '../combat/threat';
@@ -100,8 +101,6 @@ export const BASELINE_RULES: readonly Rule[] = [
   ...ITEMS_BASELINE_URGENT,
   { condition: { id: 'cond.stuck' }, action: { id: 'act.back_off' }, enabled: true },
   { condition: { id: 'cond.fleeing' }, action: { id: 'act.flee' }, enabled: true },
-  // Ground zones (ETH-323): go for the foe whose damage-free zone (censer smoke) is on us, before stepping out of it again.
-  { condition: { id: 'cond.zone_owner_in_sight' }, action: { id: 'act.hunt_zone_owner' }, enabled: true },
   // Ground zones (ETH-209): step out of any harmful ground zone.
   { condition: { id: 'cond.in_harmful_zone' }, action: { id: 'act.leave_zone' }, enabled: true },
   // Ranged weapons (ETH-208): a change of Range pick applies at once, fight or no fight.
@@ -110,6 +109,8 @@ export const BASELINE_RULES: readonly Rule[] = [
   // Always null at Front line (the default) and with nobody up front, so it changes nothing then.
   { condition: { id: 'cond.always' }, action: { id: 'act.hold_range' }, enabled: true },
   { condition: { id: 'cond.enemy_adjacent' }, action: { id: 'act.attack_adjacent' }, enabled: true },
+  // Ground zones (ETH-323): while not dodging a damage-free zone any more, go for the foe that laid it. After the fight in reach, before shooting.
+  { condition: { id: 'cond.zone_owner_in_sight' }, action: { id: 'act.hunt_zone_owner' }, enabled: true },
   // Ranged weapons (ETH-208): shoot a foe in the line of fire; null with no ranged weapon in hand.
   { condition: { id: 'cond.enemy_visible' }, action: { id: 'act.shoot' }, enabled: true },
   // Sleeping monsters (ETH-097): walk up to a sleeper that a contract or bounty wants dead and strike it first. Null for any other sleeper.
@@ -228,7 +229,10 @@ export const ruleDecide: Decide = ({ state, actor, emit }) => {
   // Waiting too long with nobody moving drops the waiting rule; choose again without it.
   if (traced && choice !== null && countWaiting(ctx, choice, partyStill, emit)) choice = chooseRule(ctx);
   memory.waitingFor = choice?.waitingFor ?? null;
-  if (traced && choice !== null) noteZoneChoice(ctx, choice.action, choice.request.id, choice.rule, emit);
+  if (traced && choice !== null) {
+    noteZoneChoice(ctx, choice.action, choice.rule, emit);
+    noteHuntChoice(ctx, choice.action, choice.request.id, choice.rule, emit);
+  }
   if (choice === null) {
     memory.intent = null;
     return { id: 'wait' };
@@ -553,7 +557,7 @@ registerInvariant('core.aiMemory', (state) => {
     }
     const futileBad = futileProblem(memory, state.turn, state.nextEntityId);
     if (futileBad !== null) problems.push(`actor ${entity.id} ${futileBad}`);
-    const zoneBad = zoneDodgeProblem(memory, state.turn);
+    const zoneBad = zoneDodgeProblem(memory, state.turn) ?? zoneHuntProblem(memory, state.turn);
     if (zoneBad !== null) problems.push(`actor ${entity.id} ${zoneBad}`);
     if (memory.boxedIn !== undefined && (!Number.isSafeInteger(memory.boxedIn) || memory.boxedIn > state.turn)) problems.push(`actor ${entity.id} has invalid boxedIn`);
     const rally = memory.rally;
