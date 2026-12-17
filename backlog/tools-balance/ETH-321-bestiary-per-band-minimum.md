@@ -2,7 +2,7 @@
 id: ETH-321
 title: Replace the bestiary count cap with a per-Danger-band minimum
 type: chore
-status: idea
+status: in-progress
 priority: P2
 milestone: M5.5
 epic: tools-balance
@@ -31,3 +31,4 @@ Every content item raises the cap by hand, and the two content items in a wave b
 ## Log
 - 2026-12-16: Created from a Wave 5 off-story idea (Nate approved).
 - 2026-12-16: Placed in M5.5 Wave 11 (Nate: done before ETH-166); takes ETH-324 lane in Wave 8 if ETH-324 is dropped.
+- 2026-12-16: Started in M5.5 Wave 8 in the lane ETH-324 freed (branch `m55-wave-8`).
