@@ -184,6 +184,8 @@ export interface Choice {
   waitingFor: EntityId | null;
   /** The tile the action is heading for or targeting, if any (`Intent.goal`, ETH-019). */
   goal?: Pos;
+  /** This result is a deliberate wait (`Resolved.idle`). */
+  idle?: true;
   /** Reasons earlier rules (or skipped options on this rule) passed (ETH-094). */
   skipped?: readonly string[];
 }
@@ -246,6 +248,7 @@ export const ruleDecide: Decide = ({ state, actor, emit }) => {
     action: choice.action,
     detail: choice.detail,
     ...(choice.goal === undefined ? {} : { goal: { x: choice.goal.x, y: choice.goal.y } }),
+    ...(choice.idle === true ? { idle: true as const } : {}),
   };
   if (!traced) return choice.request;
   emit({
@@ -301,6 +304,7 @@ export function chooseRule(ctx: AiCtx): Choice | null {
       detail: `${what}${because}${skipped}`,
       waitingFor: resolved.waitingFor ?? null,
       ...(resolved.goal === undefined ? {} : { goal: { x: resolved.goal.x, y: resolved.goal.y } }),
+      ...(resolved.idle === true ? { idle: true as const } : {}),
       ...(notes.length === 0 ? {} : { skipped: notes }),
     };
   }
@@ -364,7 +368,7 @@ function checkProgress(ctx: AiCtx, emit: Emit): boolean {
   // Holding behind an ally who is fighting is not stuck while the fight goes on (ETH-214).
   const holder = memory.waitingFor === null ? undefined : state.entities[memory.waitingFor];
   const holding = holder !== undefined && holder.actor !== undefined && holder.actor.hp > 0 && fightAhead(state, holder) !== null;
-  const idle = intent === null || !RULE_ACTIONS.has(intent.action) || RULE_ACTIONS.get(intent.action).idle || holding;
+  const idle = intent === null || !RULE_ACTIONS.has(intent.action) || RULE_ACTIONS.get(intent.action).idle || intent.idle === true || holding;
   if (!same || idle) {
     memory.still = 0;
     return partyStill;
@@ -467,7 +471,7 @@ function emitBoxedIn({ actor }: AiCtx, emit: Emit, turns: number): void {
 function countWaiting(ctx: AiCtx, choice: Choice, partyStill: boolean, emit: Emit): boolean {
   const memory = ctx.actor.ai.memory;
   const action = RULE_ACTIONS.get(choice.action);
-  const waiting = choice.request.id === 'wait' && action.idle && !PLAIN_WAITS.has(choice.action);
+  const waiting = choice.request.id === 'wait' && (action.idle || choice.idle === true) && !PLAIN_WAITS.has(choice.action);
   memory.waited = waiting && partyStill ? memory.waited + 1 : 0;
   if (memory.waited < WAIT_STUCK_TURNS) return false;
 

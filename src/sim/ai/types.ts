@@ -56,6 +56,8 @@ export interface Intent {
   detail: string;
   /** The tile the actor is heading for or targeting on its floor, if any (ETH-019). */
   goal?: Pos;
+  /** This decision was a deliberate wait that stuck detection leaves alone (`Resolved.idle`, ETH-322). */
+  idle?: true;
 }
 
 /** Where an actor stood, and how much of its floor the party had seen, at a decision. */
@@ -321,6 +323,11 @@ export interface Resolved {
   detail: string;
   /** Set when the action is waiting for this actor to get out of the way (`AiMemory.waitingFor`). */
   waitingFor?: EntityId;
+  /**
+   * This one result is a deliberate wait (like `RuleActionDef.idle`, but for just this resolution), so progress stuck detection
+   * skips it and waiting stuck detection (`countWaiting`) bounds it; the action's other results, its walks, stay visible (ETH-322).
+   */
+  idle?: true;
   /** The tile the action is heading for or targeting, if any (`Intent.goal`, ETH-019). */
   goal?: Pos;
   /** Optional note explaining a closer/alternative option skipped while taking this action (ETH-094). */

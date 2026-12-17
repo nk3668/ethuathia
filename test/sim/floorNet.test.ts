@@ -273,6 +273,8 @@ describe('the per-floor net (ETH-322)', () => {
     const choice = chooseRule({ state, actor: b });
     expect(choice?.action).toBe('act.floor_net');
     expect(choice?.request.id).toBe('wait');
+    expect(choice?.idle).toBe(true);
+    expect(b.ai.memory.intent).toBeNull();
     expect(a.ai.memory.floorNet?.latched).toBeUndefined();
   });
 
@@ -288,5 +290,25 @@ describe('the per-floor net (ETH-322)', () => {
     const arrived = state.domains.floors.arrived;
     expect(floorNetProblem({ ...hero.ai.memory, floorNet: { floor: 'd9', arrived: 0, mark: 0, seen: 0, kills: 0 } }, state.turn, arrived)).toContain('never reached');
     expect(floorNetProblem({ ...hero.ai.memory, floorNet: { floor: 'd1', arrived: 0, mark: 0, seen: 0, kills: 0, latched: false as never } }, state.turn, arrived)).toContain('latched');
+  });
+
+  it('a walk of the net blocked in a corridor still trips stuck detection (only the gathering wait is idle)', () => {
+    const corridor = ['#########', '#@.....>#', '#########'];
+    const state = createRun({ party: [HERO] as never, depth: 2, floorTexts: [corridor, BELOW], monsters: false, floorTurnCap: CAP } as never, 7);
+    perceiveParty(state);
+    const a = getEntity(state, state.party[0] as EntityId) as AiActor;
+    // A foe fills the 1-wide corridor and never acts; the net outranks fighting it, so the walk waits for it to move.
+    const foe = spawnMonster(state, 'monster.pollen_mites', a.floor, { x: 3, y: 1 });
+    perceiveParty(state);
+    state.turn = 500;
+    a.ai.memory.floorNet = { floor: a.floor, arrived: 0, mark: 0, seen: explored(state, a.floor).seen, kills: runKills(state), latched: true, dir: 'down' };
+    const stuck: SimEvent[] = [];
+    for (let i = 0; i < 60; i++) {
+      (foe as ActorEntity).actor.energy = 0;
+      for (const e of step(state, [])) if (e.type === 'stuck' && e.actor === a.id) stuck.push(e);
+    }
+    expect(stuck.length).toBeGreaterThan(0);
+    const first = stuck[0];
+    expect(first?.type === 'stuck' && first.action).toBe('act.floor_net');
   });
 });

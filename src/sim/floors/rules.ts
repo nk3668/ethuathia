@@ -427,7 +427,6 @@ export const ACT_FLOOR_NET = defineRuleAction({
     'heading out, walk up toward the exit. Ranks above the baseline’s running, chasing, zone and errand rules, but not above the ' +
     'player’s own tactic rows. It never turns the party back by itself, and does nothing without known, reachable stairs, on the ' +
     'bottom floor, or going down under the Fall back stance.',
-  idle: true,
   parse: noParams,
   resolve(ctx): Resolved | null {
     const way = floorNetWay(ctx);
@@ -435,7 +434,7 @@ export const ACT_FLOOR_NET = defineRuleAction({
     const up = way === 'up';
     const inner = up ? RULE_ACTIONS.get('act.retreat_run').resolve(ctx, undefined) : RULE_ACTIONS.get('act.descend').resolve(ctx, { regroup: true });
     const label = up ? 'going up' : 'going down';
-    if (inner === null) return { request: { id: 'wait' }, detail: `${label}, waiting at the stairs for the rest of the party` };
+    if (inner === null) return { request: { id: 'wait' }, detail: `${label}, waiting at the stairs for the rest of the party`, idle: true };
     if (!('request' in inner)) return null;
     return { ...inner, detail: `${label}, ${inner.detail}` };
   },
