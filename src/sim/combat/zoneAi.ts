@@ -81,10 +81,23 @@ export function allHarmfulZonesAt(state: RunState, actor: ActorEntity, pos: Pos 
   return list.filter((z) => z.floor === actor.floor && zoneHarmfulFor(z, actor) && zoneCovers(state, z, pos));
 }
 
+/**
+ * True while `actor` is walking through `zone` after giving up the wait for it to fade (`zoneHold.ts`, ETH-328). Only the zones
+ * it gave up on (every zone covering the blocked tile at the time): the same owner's zones of the same ability (a re-sown patch
+ * counts as the same zone), for at most `ZONE_HOLD_OFF_TURNS`. Any other damaging zone (another owner, another source) is still dodged.
+ */
+export function walksThroughZone(state: RunState, actor: ActorEntity, zone: Pick<GroundZoneRecord, 'owner' | 'source'>): boolean {
+  const dodge = actor.ai?.memory.zoneDodge;
+  const through = dodge?.hold?.through;
+  return through !== undefined && through.until > state.turn && dodge?.floor === actor.floor && through.zones.some((z) => z.owner === zone.owner && z.source === zone.source);
+}
+
 /** Active zones on `actor`'s floor covering `pos` that harm `actor` and that it still steps out of. */
 export function harmfulZonesAt(state: RunState, actor: ActorEntity, pos: Pos = actor.pos): GroundZoneRecord[] {
   const zones = allHarmfulZonesAt(state, actor, pos);
-  return zones.length > 0 && toleratesZones(state, actor) ? zones.filter((z) => !zoneStatusOnly(z)) : zones;
+  if (zones.length === 0) return zones;
+  const tolerant = toleratesZones(state, actor);
+  return zones.filter((z) => (zoneStatusOnly(z) ? !tolerant : !walksThroughZone(state, actor, z)));
 }
 
 /** True when `actor` stands inside an active ground zone that harms it. */
@@ -192,7 +205,7 @@ export const ACT_LEAVE_ZONE = defineRuleAction({
   name: 'Leave hazard',
   description:
     'Step onto the nearest safe floor tile outside a harmful ground zone. After stepping out of the same damage-free zone (smoke, mist) three times in ' +
-    `${ZONE_DODGE_WINDOW} turns the adventurer stops dodging it for ${ZONE_TOLERATE_TURNS} turns and walks through. Zones that hurt are always left.`,
+    `${ZONE_DODGE_WINDOW} turns the adventurer stops dodging it for ${ZONE_TOLERATE_TURNS} turns and walks through. Zones that hurt are always left, except the one a wait to fade ran out on (see Explore).`,
   parse: noParams,
   resolve(ctx): Resolved | null {
     const { state, actor, cache } = ctx;
@@ -333,7 +346,7 @@ export function noteZoneChoice(ctx: AiCtx, action: string, rule: RuleRef, emit: 
   const prev = memory.zoneDodge;
   const sameFloor = prev !== undefined && prev.floor === actor.floor;
   const fresh = !sameFloor || state.turn - prev.since > ZONE_DODGE_WINDOW;
-  const carry = sameFloor && prev.huntOff !== undefined ? { huntOff: prev.huntOff } : {};
+  const carry = sameFloor ? { ...(prev.huntOff === undefined ? {} : { huntOff: prev.huntOff }), ...(prev.hold === undefined ? {} : { hold: prev.hold }) } : {};
   const dodge = fresh ? { floor: actor.floor, leaves: 1, since: state.turn, ...carry } : prev;
   // Capped: in a zone that hurts the count never leads to tolerance, so it must not grow without bound.
   if (!fresh) dodge.leaves = Math.min(dodge.leaves + 1, ZONE_DODGE_LEAVES);

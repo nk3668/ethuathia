@@ -140,9 +140,11 @@ export interface AiMemory {
    * Ground-zone dodging (ETH-323): `leaves` is the count of `act.leave_zone` decisions on `floor` since turn `since` (capped at
    * `ZONE_DODGE_LEAVES`). At that count within `ZONE_DODGE_WINDOW` turns in a mild, damage-free zone the adventurer stops dodging
    * such zones until `tolerate.until`. `hunt` counts decisions spent walking at (or held up on the way to) the owner of such a zone
-   * without reaching it; at `ZONE_HUNT_TURNS` the chase gives up until turn `huntOff`.
+   * without reaching it; at `ZONE_HUNT_TURNS` the chase gives up until turn `huntOff`. `hold` counts decisions spent waiting
+   * outside the same damaging zone(s) (`key` = their ids, `turns`, last at turn `last`, ETH-328); at `ZONE_HOLD_MAX` the wait ends and
+   * every zone covering the blocked tile (`through.zones`, by owner and source) is walked through until turn `through.until`.
    */
-  zoneDodge?: { floor: FloorId; leaves: number; since: number; tolerate?: { until: number }; hunt?: number; huntOff?: number };
+  zoneDodge?: { floor: FloorId; leaves: number; since: number; tolerate?: { until: number }; hunt?: number; huntOff?: number; hold?: { turns: number; last: number; key: string; through?: { until: number; zones: { owner: EntityId; source: string }[] } } };
   /**
    * The per-floor net (ETH-322, `floorNet.ts`): on `floor`, `arrived` is the turn of this visit's arrival (the budget counts from it, so
    * a floor re-entered on the way home starts afresh), `mark` is the last turn the party killed something or saw new ground
@@ -332,6 +334,8 @@ export interface Resolved {
   goal?: Pos;
   /** Optional note explaining a closer/alternative option skipped while taking this action (ETH-094). */
   skipped?: string;
+  /** Set when the action waits for a damaging ground zone to fade, to the zone (ETH-328); the engine counts it. */
+  zoneHold?: { name: string; ids: number[]; zones: { owner: EntityId; source: string }[] };
   /**
    * A tactic option (a stance) this decision is credited to, though a baseline rule took it (ETH-045):
    * the trace names the option and its hit count goes up, as for a row built from it.

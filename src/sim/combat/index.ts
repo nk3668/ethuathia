@@ -107,6 +107,7 @@ export * from './threat';
 export * from './zones';
 export * from './zoneAi';
 export * from './zoneHunt';
+export * from './zoneHold';
 export * from './sleep';
 export * from './sleepRules';
 export * from './wake';

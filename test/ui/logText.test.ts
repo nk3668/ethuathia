@@ -738,4 +738,23 @@ describe('ETH-218 log wording', () => {
     expect(highlightOf(notice)).toBeUndefined();
     expect(CHRONICLE_TRACKER.reduce({ entries: [] }, notice).entries).toEqual([]);
   });
+
+  it('words a zone-hold notice in the AI log, with no highlight and no chronicle moment (ETH-328)', () => {
+    const notice = {
+      type: 'zoneHoldEnded',
+      turn: 9,
+      actor: 1,
+      rule: { set: 'baseline', index: 43 },
+      zone: 'Thornseed patch',
+      turns: 12,
+      detail: 'Waited 12 times for the Thornseed patch to fade and it is still there: walking through it now.',
+      floor: 'd1',
+      pos: { x: 3, y: 1 },
+    } as unknown as SimEvent;
+    const line = describeEvent(notice, (id: number) => (id === 1 ? 'Mira' : 'Bram'));
+    expect(line.text).toBe(`Mira: ${(notice as { detail: string }).detail} (baseline #44)`);
+    expect(line.category).toBe('ai');
+    expect(highlightOf(notice)).toBeUndefined();
+    expect(CHRONICLE_TRACKER.reduce({ entries: [] }, notice).entries).toEqual([]);
+  });
 });

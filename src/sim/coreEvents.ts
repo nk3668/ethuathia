@@ -65,6 +65,11 @@ export type CoreEvent =
    */
   | { type: 'zoneTolerated'; actor: EntityId; rule: RuleRef; zone: string; turns: number; detail: string; floor: FloorId; pos: Pos }
   /**
+   * `actor` waited `turns` turns outside a damaging ground zone `zone` (a Thornsower's Thornseed patch) that kept being laid, and now
+   * walks through it (ETH-328). `rule` is the rule that waited; `detail` says so in words. Not a `stuck` event.
+   */
+  | { type: 'zoneHoldEnded'; actor: EntityId; rule: RuleRef; zone: string; turns: number; detail: string; floor: FloorId; pos: Pos }
+  /**
    * `actor`'s floor ran past 1.5 times its turn budget with no kill and no new ground for `idle` turns (ETH-322): from here the
    * party heads for the stairs whatever flee or chase rule would hold it. `rule` is the `act.floor_net` line; `detail` says so
    * in words. Log only, like `zoneTolerated`: no highlight, no chronicle moment, not a `stuck` event.

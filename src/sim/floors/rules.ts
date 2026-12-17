@@ -13,6 +13,7 @@ import { CONDITIONS, RULE_ACTIONS } from '../registries';
 import { BASELINE_FLEE_PERCENT } from '../combat/fleeConfig';
 import { hpPercent } from '../combat/rules';
 import { blockFleeZone } from '../combat/zone';
+import { zoneHold } from '../combat/zoneHold';
 import type { AiActor, AiCtx, ConditionDef, ParamParser, Resolved, RuleActionDef } from '../ai/types';
 import { actorsAt } from '../entities';
 import { buildGoalMap, UNREACHABLE } from '../goalMap';
@@ -377,7 +378,8 @@ export const ACT_DESCEND = defineRuleAction({
   description:
     'Walk to the stairs down and take them to the next floor. By default the party goes down together: whoever ' +
     'reaches the stairs first waits there until everyone on the floor has gathered. Can’t be done before the ' +
-    'stairs down have been seen, or on the bottom floor.',
+    'stairs down have been seen, or on the bottom floor. Like exploring, it waits next to a damaging ground zone it can see ' +
+    '(a Thornseed patch) until the zone fades, and walks through after 12 waits on the same zone.',
   parse: parseDescend,
   resolve(ctx, { regroup }): Resolved | null {
     const { state, actor } = ctx;
@@ -408,7 +410,8 @@ export const ACT_DESCEND = defineRuleAction({
     const map = buildGoalMap(paths, [stairs]);
     const cost = map.get(actor.pos.x, actor.pos.y);
     if (cost === UNREACHABLE) return null;
-    return followMap(ctx, paths, map, `heading for the stairs down, ${cost} ${cost === 1 ? 'turn' : 'turns'} away`);
+    const walk = followMap(ctx, paths, map, `heading for the stairs down, ${cost} ${cost === 1 ? 'turn' : 'turns'} away`);
+    return zoneHold(ctx, walk) ?? walk;
   },
   describe: ({ regroup }) => (regroup ? 'go down the stairs with the party' : 'go down the stairs, not waiting for anyone'),
 });
