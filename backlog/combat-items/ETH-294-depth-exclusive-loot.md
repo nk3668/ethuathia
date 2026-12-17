@@ -2,7 +2,7 @@
 id: ETH-294
 title: Add dungeon-exclusive unique gear, gated by drop depth
 type: content
-status: in-progress
+status: done
 priority: P2
 milestone: M5.5
 epic: combat-items
@@ -19,10 +19,10 @@ Give each dungeon its own small set of unique weapons and equipment that never d
 Nate (2026-12-14): unique weapons and equipment should exist that don't show up in every dungeon. Which dungeon you pick should change what you can find, and deeper expeditions should hold discoveries that shallow trips can't.
 
 ## Acceptance criteria
-- [ ] Choose a small exclusive set per dungeon (uniques, built on the M5 artifact system where possible). Document each dungeon's pool, and which Underfold floor depths unlock each deeper pool.
-- [ ] Use the floor where the drop occurs, including on ascent. A high-Danger surge on a shallow floor cannot bypass a depth requirement. Neither dungeon ever rolls the other's exclusives, and a future third dungeon gets its own pool.
-- [ ] Test fixed seeds immediately below and at each threshold, including elite and mini-boss drops (and the Treasure Vault, ETH-304, in M5.6). Verify reachability and preserve identification secrecy.
-- [ ] Show discovered sources in the Codex without revealing hidden depth. Include the new gear in ETH-166.
+- [x] Choose a small exclusive set per dungeon (uniques, built on the M5 artifact system where possible). Document each dungeon's pool, and which Underfold floor depths unlock each deeper pool.
+- [x] Use the floor where the drop occurs, including on ascent. A high-Danger surge on a shallow floor cannot bypass a depth requirement. Neither dungeon ever rolls the other's exclusives, and a future third dungeon gets its own pool.
+- [x] Test fixed seeds immediately below and at each threshold, including elite and mini-boss drops (and the Treasure Vault, ETH-304, in M5.6). Verify reachability and preserve identification secrecy.
+- [x] Show discovered sources in the Codex without revealing hidden depth. Include the new gear in ETH-166.
 
 ## Notes
 Coordinate with the M5.5 capstone (ETH-166). Details remain open for spec review.
@@ -152,3 +152,4 @@ Approved the same day: all 13 items (names, slots, flavor, closed floor windows)
 - 2026-12-17: Note for ETH-166: exclusives are common at these chances (19 of 20 Old Delve seeds; about 5.25 of 9 per Underfold run, mostly tier II and III from elites, since every elite on an item's drop floor rolls on its own). If the capstone finds them too common, three options: (a) lower the elite chances (e.g. 0.02 / 0.04); (b) scale the chance by how many eligible monsters stand on the drop floor; (c) add a per-def run-presence roll (a seeded chance that the item exists in a run at all). The constants are `EXCLUSIVE_CARRY_CHANCES` and `EXCLUSIVE_BOSS_FLOOR_SHARE` in `src/content/exclusiveArtifacts.ts`.
 - 2026-12-17: Review fixes (fresh review, no blockers): (1) `rollExclusive` takes `floorId` and `siblings` and, with a route fork, lets one sibling floor at the drop depth, picked from the seed (`items/exclusive/<def>/floor`, like caches), carry a def; (2) a content check rejects a `rare.drop` naming an exclusive artifact; (3) the Codex row shows "floors 7 to 12" when the window ends above the dungeon's shallowest bottom floor, else "floor N or deeper" (so the Old Delve's and Underfold tier III's ends at their dungeon's minimum stay hidden); (4) a real-run test builds only the drop floor at 13+ and 19+; (5) the "inverted" maxDepth message was reworded and a below-gate test added.
 - 2026-12-17: Note for ETH-166: when two defs share a drop floor, the first registered wins on a double hit (one gear slot per monster, and a monster's own carry replaced), and a shared artifact that the exclusive displaces is lost for that run.
+- 2026-12-17: Orchestrator verification on d83b9a6: `npm run check` green apart from the soak load timeout (passes alone, 4/4); T0 on the Old Delve, 20 seeds vs 8be65b2, moves 17 of 20 hashes (seeds 2, 4, 6-20), the same carrier-hit moves Nate accepted (win 90% to 95%). Fresh-context Claude review: nothing important; all five minors and the nits fixed in d83b9a6. Done. PR into `m55-wave-9`; peer-review priority High (loot RNG streams, hidden state in the Codex, expected values of existing tests), outside review waived by Nate's Wave 9 standing go-ahead.
