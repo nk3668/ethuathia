@@ -10,11 +10,13 @@
  *   pathing routes around them when another way exists.
  */
 import { DIRS_8 } from '../../core';
+import { STATUSES } from '../../content';
 import type { Pos } from '../../core';
 import { aiPathGrid, followMap } from '../ai/navigate';
 import { defineCondition, defineRuleAction, noParams } from '../ai/types';
-import type { AiCtx, ConditionDef, DecisionCache, Resolved, RuleActionDef } from '../ai/types';
+import type { AiCtx, AiMemory, ConditionDef, DecisionCache, Resolved, RuleActionDef, RuleRef } from '../ai/types';
 import { stepBlocker } from '../coreActions';
+import type { Emit } from '../events';
 import { blockerAt, getFloor } from '../entities';
 import { buildGoalMap, UNREACHABLE } from '../goalMap';
 import type { PathGrid } from '../goalMap';
@@ -43,11 +45,46 @@ export const ZONE_ESCAPE_RANGE = 6;
 /** Extra `aiPathGrid` cost for stepping onto a visible harmful ground zone tile. */
 export const HARMFUL_ZONE_STEP_COST = 12;
 
-/** Active zones on `actor`'s floor covering `pos` that harm `actor`. */
-export function harmfulZonesAt(state: RunState, actor: ActorEntity, pos: Pos = actor.pos): GroundZoneRecord[] {
+/** Step-outs from one harmless zone within `ZONE_DODGE_WINDOW` turns after which the adventurer stops dodging it (ETH-323). */
+export const ZONE_DODGE_LEAVES = 3;
+/** Turns in which `ZONE_DODGE_LEAVES` step-outs count as one flip-flop. */
+export const ZONE_DODGE_WINDOW = 24;
+/** Turns a status-only harmful zone is walked through once the adventurer stops dodging it. */
+export const ZONE_TOLERATE_TURNS = 40;
+
+/**
+ * True when a status does nothing worse than a modifier: no turns lost, no rooting, no forced behavior, no damage or other
+ * effect over time (poison, burning, sleep and stun-like statuses all fail this).
+ */
+export function statusIsMild(id: string): boolean {
+  if (!STATUSES.has(id)) return false;
+  const def = STATUSES.get(id);
+  const { bundle } = def;
+  return def.disables === undefined && def.immobilizes === undefined && def.behavior === undefined && (bundle.triggers?.length ?? 0) === 0 && (bundle.effects?.length ?? 0) === 0;
+}
+
+/** True when every effect of `zone` is a mild status (`statusIsMild`): no damage, no push, nothing disabling, so walking through it costs no HP. */
+export function zoneStatusOnly(zone: Pick<GroundZoneRecord, 'effects'>): boolean {
+  return zone.effects.length > 0 && zone.effects.every((e) => e.kind === 'applyStatus' && statusIsMild(e.status));
+}
+
+/** True while `actor` has stopped dodging status-only harmful zones on its floor (ETH-323). */
+export function toleratesZones(state: RunState, actor: ActorEntity): boolean {
+  const dodge = actor.ai?.memory.zoneDodge;
+  return dodge?.tolerate !== undefined && dodge.tolerate.until > state.turn && dodge.floor === actor.floor;
+}
+
+/** Active zones on `actor`'s floor covering `pos` that harm `actor`, whether or not it has stopped dodging them. */
+export function allHarmfulZonesAt(state: RunState, actor: ActorEntity, pos: Pos = actor.pos): GroundZoneRecord[] {
   const list = state.domains.combat.zones;
   if (list === undefined || list.length === 0) return [];
   return list.filter((z) => z.floor === actor.floor && zoneHarmfulFor(z, actor) && zoneCovers(state, z, pos));
+}
+
+/** Active zones on `actor`'s floor covering `pos` that harm `actor` and that it still steps out of. */
+export function harmfulZonesAt(state: RunState, actor: ActorEntity, pos: Pos = actor.pos): GroundZoneRecord[] {
+  const zones = allHarmfulZonesAt(state, actor, pos);
+  return zones.length > 0 && toleratesZones(state, actor) ? zones.filter((z) => !zoneStatusOnly(z)) : zones;
 }
 
 /** True when `actor` stands inside an active ground zone that harms it. */
@@ -88,8 +125,9 @@ export function penalizeHarmfulZones(ctx: AiCtx, paths: PathGrid): void {
   if (list === undefined || list.length === 0) return;
   const visible = cachedPartyVisible(state, actor.floor, cache);
   const { width, height, cost } = paths;
+  const tolerant = toleratesZones(state, actor);
   for (const z of list) {
-    if (z.floor !== actor.floor || !zoneHarmfulFor(z, actor)) continue;
+    if (z.floor !== actor.floor || !zoneHarmfulFor(z, actor) || (tolerant && zoneStatusOnly(z))) continue;
     for (const t of cachedZoneTiles(state, actor.floor, z.pos, z.radius, cache)) {
       if (t.x === actor.pos.x && t.y === actor.pos.y) continue;
       if (t.x < 0 || t.y < 0 || t.x >= width || t.y >= height) continue;
@@ -105,7 +143,9 @@ export function penalizeHarmfulZones(ctx: AiCtx, paths: PathGrid): void {
 export const COND_IN_HARMFUL_ZONE = defineCondition({
   id: 'cond.in_harmful_zone',
   name: 'In harmful zone',
-  description: 'True when standing on a floor tile covered by a harmful ground zone.',
+  description:
+    'True when standing on a floor tile covered by a harmful ground zone. After stepping out of the same damage-free zone (smoke, mist) ' +
+    `${ZONE_DODGE_LEAVES} times in ${ZONE_DODGE_WINDOW} turns the adventurer stops dodging it for ${ZONE_TOLERATE_TURNS} turns, so this is false inside it then.`,
   parse: noParams,
   evaluate({ state, actor }) {
     const hazards = harmfulZonesAt(state, actor);
@@ -150,7 +190,9 @@ export const COND_HURT_NEAR_HELPFUL_ZONE = defineCondition({
 export const ACT_LEAVE_ZONE = defineRuleAction({
   id: 'act.leave_zone',
   name: 'Leave hazard',
-  description: 'Step onto the nearest safe floor tile outside a harmful ground zone.',
+  description:
+    'Step onto the nearest safe floor tile outside a harmful ground zone. After stepping out of the same damage-free zone (smoke, mist) three times in ' +
+    `${ZONE_DODGE_WINDOW} turns the adventurer stops dodging it for ${ZONE_TOLERATE_TURNS} turns and walks through. Zones that hurt are always left.`,
   parse: noParams,
   resolve(ctx): Resolved | null {
     const { state, actor, cache } = ctx;
@@ -278,6 +320,43 @@ export const ACT_SEEK_HELPFUL_ZONE = defineRuleAction({
   },
   describe: () => 'step into a nearby helpful ground zone when hurt',
 });
+
+/**
+ * Bookkeeping after the engine picks a rule (ETH-323). Counts `act.leave_zone` decisions and, at `ZONE_DODGE_LEAVES` within
+ * `ZONE_DODGE_WINDOW` turns in zones that do no damage, stops the dodging for `ZONE_TOLERATE_TURNS` and says so in one
+ * `zoneTolerated` event (not a `stuck` event: nothing was stuck, so it stays out of the stuck counts).
+ */
+export function noteZoneChoice(ctx: AiCtx, action: string, rule: RuleRef, emit: Emit): void {
+  if (action !== 'act.leave_zone') return;
+  const { state, actor } = ctx;
+  const memory = actor.ai.memory;
+  const prev = memory.zoneDodge;
+  const sameFloor = prev !== undefined && prev.floor === actor.floor;
+  const fresh = !sameFloor || state.turn - prev.since > ZONE_DODGE_WINDOW;
+  const carry = sameFloor && prev.huntOff !== undefined ? { huntOff: prev.huntOff } : {};
+  const dodge = fresh ? { floor: actor.floor, leaves: 1, since: state.turn, ...carry } : prev;
+  // Capped: in a zone that hurts the count never leads to tolerance, so it must not grow without bound.
+  if (!fresh) dodge.leaves = Math.min(dodge.leaves + 1, ZONE_DODGE_LEAVES);
+  memory.zoneDodge = dodge;
+  const zones = allHarmfulZonesAt(state, actor);
+  if (dodge.leaves < ZONE_DODGE_LEAVES || zones.length === 0 || !zones.every(zoneStatusOnly)) return;
+  dodge.tolerate = { until: state.turn + ZONE_TOLERATE_TURNS };
+  const name = (zones[0] as GroundZoneRecord).name;
+  const detail =
+    `Stepped out of ${name} ${ZONE_DODGE_LEAVES} times in ${ZONE_DODGE_WINDOW} turns and walked straight back in: it does no damage, ` +
+    `so not dodging it any more for up to ${ZONE_TOLERATE_TURNS} turns.`;
+  emit({ type: 'zoneTolerated', actor: actor.id, rule: { ...rule }, zone: name, turns: ZONE_TOLERATE_TURNS, detail, floor: actor.floor, pos: { x: actor.pos.x, y: actor.pos.y } });
+  dodge.leaves = 0;
+}
+
+/** What is wrong with `memory.zoneDodge` at `turn`, or null (the engine invariant; the hunt fields are checked by `zoneHuntProblem`). */
+export function zoneDodgeProblem(memory: { zoneDodge?: AiMemory['zoneDodge'] }, turn: number): string | null {
+  const d = memory.zoneDodge;
+  if (d === undefined) return null;
+  if (!Number.isSafeInteger(d.leaves) || d.leaves < 0 || d.leaves > ZONE_DODGE_LEAVES || !Number.isSafeInteger(d.since) || d.since > turn) return 'has invalid zoneDodge';
+  if (d.tolerate !== undefined && (!Number.isSafeInteger(d.tolerate.until) || d.tolerate.until > turn + ZONE_TOLERATE_TURNS)) return 'has invalid zoneDodge.tolerate';
+  return null;
+}
 
 export const ZONE_CONDITIONS: readonly ConditionDef[] = [COND_IN_HARMFUL_ZONE, COND_HURT_NEAR_HELPFUL_ZONE];
 export const ZONE_RULE_ACTIONS: readonly RuleActionDef[] = [ACT_LEAVE_ZONE, ACT_SEEK_HELPFUL_ZONE];
