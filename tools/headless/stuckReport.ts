@@ -186,7 +186,6 @@ export function formatStuckReport(results: readonly StuckResult[]): string {
   const section = (title: string, rows: StuckRow[], reachedBy?: Map<number, number>) => {
     out.push(
       '',
-      title,
       ...table(
         [title, 'events', 'runs', ...(reachedBy === undefined ? [] : ['reaching']), 'seeds'],
         rows.map((r) => [r.key, String(r.events), String(r.seeds.length), ...(reachedBy === undefined ? [] : [String(reachedBy.get(Number(r.key.slice(1))) ?? 0)]), seedText(r.seeds)]),
