@@ -22,11 +22,11 @@ Found while specifying ETH-207. *The Long Muster* (Guild Hall Tier II) already a
 - So no fixed-floor quest can follow *The Long Muster*. A `recover` with no `depth` (bottom floor, 6 to 10) skips both checks and would work, but the order is then unchecked.
 
 ## Acceptance criteria
-- [ ] Contracts get an optional `dungeon` field (the dungeon the contract is offered in, only once that dungeon is unlocked). `checkBuildingQuests` compares a floor quest against **that** dungeon's `depth.min` instead of the shallowest dungeon of all (today the Old Delve's 9); the order check (`checkQuestDepths`) and the milestone and `opens` checks are unchanged.
-- [ ] *The Far Muster*: the Guild Hall Tier III gate quest, reach floor 14 in the Underfold (the Catacombs' last floor, inside every roll of depth 21 to 25) and walk back out. Approved by Nate 2026-12-10; the Underfold and its unlock come from ETH-230.
-- [ ] Guild Hall Tier III nodes that follow `CLAUDE.md` section 4 (a numeric node sharing its tier with a capability, some pick-one rows).
-- [ ] Optional: `checkQuestDepths` treats a `recover` with no `depth` as the dungeon's `depth.max`, so a bottom-floor quest is still checked for order.
-- [ ] Pacing: `--pacing` reports the new band, and the Guild Hall tiers still finish near the targets in `docs/DIFFICULTY_PHILOSOPHY.md` section 9.3.
+- [x] Contracts get an optional `dungeon` field (the dungeon the contract is offered in, only once that dungeon is unlocked). `checkBuildingQuests` compares a floor quest against **that** dungeon's `depth.min` instead of the shallowest dungeon of all (today the Old Delve's 9); the order check (`checkQuestDepths`) and the milestone and `opens` checks are unchanged.
+- [x] *The Far Muster*: the Guild Hall Tier III gate quest, reach floor 14 in the Underfold (the Catacombs' last floor, inside every roll of depth 21 to 25) and walk back out. Approved by Nate 2026-12-10; the Underfold and its unlock come from ETH-230.
+- [x] Guild Hall Tier III nodes that follow `CLAUDE.md` section 4 (a numeric node sharing its tier with a capability, some pick-one rows).
+- [x] Optional: `checkQuestDepths` treats a `recover` with no `depth` as the dungeon's `depth.max`, so a bottom-floor quest is still checked for order.
+- [x] Pacing: `--pacing` reports the new band, and the Guild Hall tiers still finish near the targets in `docs/DIFFICULTY_PHILOSOPHY.md` section 9.3.
 
 ## Notes
 - ETH-207 first put Tier III at run 50 to 60 with *The Founding Charter*, a bottom-floor recover paying 500 Renown. Nate moved the talent trees to Tier I instead, so nothing urgent needs Tier III now.
@@ -58,17 +58,17 @@ All use existing grant kinds (`capacity`, party `bundle`, `start` stock). **No n
 | 7 / 0 | Charter Premiums (`upgrade.charter_premiums`) | numeric, 3 ranks | Contracts pay 10% more per rank (`contractRewardBonus`, stacks with Contract Bounty) | 2,400, x1.5 |
 | 7 / 1 | Courier's Tonics (`upgrade.couriers_tonics`) | capability | Every adventurer starts with one quickstep tonic (`stock`, starting kit, never sold) | 4,800 |
 | 8 / 0 | Company Standards (`upgrade.company_standards`) | numeric, 3 ranks | +2 evasion per rank (party bundle); value to be tuned by the T1 run | 3,000, x1.5 |
-| 8 / 1 | Third Contract Board (`upgrade.third_contract_board`) | capability | +1 contract slot (requires Second Contract Board) | 7,500 |
-| 9 / 0 | Council of Habits (`upgrade.council_of_habits`) | capability | +1 habit slot per adventurer | 9,000 |
-| 9 / 1 | Deep Seminars (`upgrade.deep_seminars`) | numeric, 3 ranks | Class Mastery run-end bonus +15% per rank (`masteryBonus`, stacks with Field Instructors) | 3,600, x1.5 |
+| 8 / 1 | Deep Seminars (`upgrade.deep_seminars`) | numeric, 3 ranks | Class Mastery run-end bonus +15% per rank (`masteryBonus`, stacks with Field Instructors) | 3,600, x1.5 |
+| 9 / 0 | Third Contract Board (`upgrade.third_contract_board`) | capability | +1 contract slot (pick-one with the Council) | 7,500 |
+| 9 / 1 | Council of Habits (`upgrade.council_of_habits`) | capability | +1 habit slot per adventurer (habits cap at 3, `MAX_HABITS`) | 9,000 |
 
-- Pick-one rows: **row 7** (Charter Premiums or Courier's Tonics, group `guild_hall.row7`) and **row 9** (Council of Habits or Deep Seminars, `guild_hall.row9`). Row 8 pairs a numeric node with a capability, both buyable.
+- Pick-one rows (as built, Nate Q2): **row 7** (Charter Premiums or Courier's Tonics) and **row 9** (Third Contract Board or Council of Habits). Row 8 buys both. Resulting maxima: see the Log (4 contract slots, 3 habit slots after the cap).
 - Rule check (CLAUDE.md section 4): every row pairs a numeric node with a capability; two rows are pick-one; ranks on the numeric ones. `checkUpgradeTrees` constraints respected (no ranked unlock/start, pick-one group on one row of one building, `requires` on an earlier row).
 - Cut from the approved town-trees page (Tier III there was a placeholder): Training Grounds (moved to Tier I by ETH-088), Guild Trophy Room (ETH-108 is an M7 idea needing new systems), Guild Horn (a new once-per-run rally mechanic, out of size M) and Warden (all six classes already exist). The page's Tier III is updated to the table above in the same change (`docs/design/town-trees.html` and `docs/design/README.md`).
 - Habit-slot cap: CLAUDE.md says up to about 3. Today that is 1 base + Library node + Habit Tutor = 3, so Council of Habits would make 4 (see Question 2).
 
 ### 4. Optional order check
-`checkQuestDepths` treats a `recover` with no `depth` as floor `dungeon.depth.min` (guaranteed to exist in every roll) rather than `depth.max`, so the order holds in every roll; the dungeon is the contract's `dungeon`, else the shallowest. The item says `depth.max`; I recommend `min` (see Question 4). Included, since it is small. Test: a no-depth recover after floor 6 passes (Old Delve min 9), one asking for the floor before fails.
+`checkQuestDepths` treats a `recover` with no `depth` as floor `dungeon.depth.max` (Nate chose max over my min recommendation) rather than `depth.max`, so the order holds in every roll; the dungeon is the contract's `dungeon`, else the shallowest. The item says `depth.max`; I recommend `min` (see Question 4). Included, since it is small. Test: a no-depth recover after floor 6 passes (Old Delve min 9), one asking for the floor before fails.
 
 ### 5. Pacing
 - `--pacing` already prints a band per `tierGates` entry; Tier III appears as "band 3" with no harness change. Plan: `npm run sim -- --seeds 20 --pacing` fresh solo and progressed x3 (income as in section 9.3), record band 1, 2 and 3 completion in `docs/DIFFICULTY_PHILOSOPHY.md` section 9.3, and tune the prices so Tier I stays about run 15 to 25, Tiers I and II about run 45 to 75 (unchanged, since nothing there moves), and **Tier III done around run 110 to 140 fresh** (a new target I propose to add; Underfold income is higher per run, so a progressed player is faster). The harness counts only the cheapest member of each pick-one group, so I expect to adjust the prices after measuring.
@@ -88,7 +88,7 @@ All use existing grant kinds (`capacity`, party `bundle`, `start` stock). **No n
 ### 8. Expected T0 and size
 T0 (Old Delve, 20 seeds, hash identity): **0 diffs**; a fresh profile owns nothing, the new contract is hidden and no sim code changes. Plus a short Underfold smoke run with a progressed profile owning the new nodes. Size **M** holds: one contract field, one quest, six content nodes with existing grants, one Prepare filter, tests and docs.
 
-## Questions
+## Decisions (Nate, 2026-12-17)
 1. **Tier III node list (content approval).** Options: (a) the table in Spec section 3 as is; (b) keep the structure but swap Company Standards for a different numeric (say +1 armor or +4 max HP per rank); (c) fewer nodes (drop row 8's pair, five nodes). **Recommend (a)**, prices to be tuned by the pacing run.
 2. **Slot inflation.** Third Contract Board makes 4 contract slots and Council of Habits 4 habit slots (CLAUDE.md says habits cap about 3). Options: (a) keep both; (b) make them one pick-one row (Board or Council) and add a numeric partner in the other; (c) drop both and use more ranked numerics. **Recommend (b)**, putting Third Contract Board and Council of Habits in the row 9 pick, and Deep Seminars beside Company Standards on row 8 as the numeric pair (Courier's Tonics row 7 stays pick-one with Charter Premiums).
 3. **Far Muster reward and wording.** Options: (a) 500 Renown, floor 14 as written; (b) 800 Renown (a run to floor 14 is roughly 5x a Long Muster run in time); (c) 500 Renown plus a Trophies line. **Recommend (a)**; the pacing run confirms. (Currencies stay Renown; Chart Fragments only come from deep strata and bonus sections per CLAUDE.md section 3.)
@@ -102,3 +102,7 @@ T0 (Old Delve, 20 seeds, hash identity): **0 diffs**; a fresh profile owns nothi
 - 2026-12-16: Replanned to M5.5 Wave 10, was Wave 8 (Nate: loop and stall fixes first).
 - 2026-12-17: Started in Wave 10 (branch `eth-210-guild-hall-tier-three` from `m55-wave-10`).
 - 2026-12-17: Spec written (Phase 1); awaiting Nate's answers before building.
+- 2026-12-17: Nate's answers: Q1 node list as proposed (prices tuned by pacing); Q2 restructure (row 7 pick-one Charter Premiums or Courier's Tonics; row 8 both Company Standards and Deep Seminars; row 9 pick-one Third Contract Board or Council of Habits); Q3 The Far Muster pays 500 Renown; Q4 the order check uses `depth.max` (not the recommendation).
+- 2026-12-17: Built (Phase 2). `dungeon` field and checks, The Far Muster, Tier III gate and six nodes, Prepare filter, Codex line, tests, docs. T0 20 seeds vs `m55-wave-10`: 0 hash diffs. `--pacing`: Tier III band 3 adds 39.6 runs at 1,281 Renown a run. Underfold smoke (4 seeds, party 4, Far Muster): 3 victories ending at floor 14, 2,377 Renown a run.
+- Resulting slot maxima (Spec correction): the Spec row 8/9 swap means contract slots reach at most **4** (Contract Board, Second Contract Board and Third Contract Board all picked; habit slots then 2) and habit slots are capped at **3** by `MAX_HABITS` (Field Habits, Habit Tutor and Council of Habits would be a raw 4, so the Council adds nothing on top of the other two). No build has both more than 3 contract slots and 3 habit slots, but 4 contract slots is possible. Flagged to Nate.
+- Order check with `depth.max` (Nate): checks the shipped quests unchanged (none lacks a depth). It is weaker than `depth.min`: a no-floor quest after a deeper fixed floor passes if the dungeon's deepest roll clears it (Old Delve max 12 vs min 9).

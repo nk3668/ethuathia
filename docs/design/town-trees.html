@@ -187,11 +187,15 @@ const B = [
         {n:"Quartermaster's Mystery Crate", e:'Start each run with one random unidentified curiosity: a blessed potion, a rare scroll, a ring… or a cursed dud', c:'500', t:['k','tog']} ],
       [ {n:'Doctrine: Retreat threshold', e:'Leave the run when the party falls below 25% or 50% HP, or fight on', c:'later (M3)', t:['f','doc'], chg:'new'} ],
     ]},
-    { label: 'Tier III', gate: 'later (M4+), quest to be written', rows: [
-      [ {n:'Training Grounds', e:'Opens the class talent trees (ETH-088)', c:'later', t:['f','k']},
-        {n:'Guild Trophy Room', e:'Display milestone feats for passive guild honors (ETH-108)', c:'later', t:['f','k']},
-        {n:'Guild Horn', e:'Once per run, when a member falls or nearly falls, rallies the party: clears Dazzle and Queasy, short burst of speed', c:'later', t:['f','k']} ],
-      [ {n:'Warden', e:'Trains a tank who guards allies and draws attacks', c:'later (M4)', t:['f','c'], chg:'new'} ],
+    { label: 'Tier III', gate: 'Quest: The Far Muster (floor 14 of the Underfold)', rows: [
+      [ {pick:[
+          {n:'Charter Premiums I–III', e:'Contracts pay 10% more per rank, on top of Contract Bounty', c:'2,400, ×1.5', t:['rank'], chg:'new'},
+          {n:"Courier's Tonics", e:'Every adventurer starts with a quickstep tonic', c:'4,800', t:['k'], chg:'new'} ]} ],
+      [ {n:'Company Standards I–III', e:'+2 evasion per rank for every adventurer', c:'3,000, ×1.5', t:['rank'], chg:'new'},
+        {n:'Deep Seminars I–III', e:'The run-end Class Mastery bonus is 15% larger per rank, on top of Field Instructors', c:'3,600, ×1.5', t:['rank'], chg:'new'} ],
+      [ {pick:[
+          {n:'Third Contract Board', e:'Contract slot +1', c:'7,500', t:['k'], chg:'new'},
+          {n:'Council of Habits', e:'Habit slot +1 per adventurer (habits cap at 3)', c:'9,000', t:['k'], chg:'new'} ]} ],
     ]},
    ]},
  { name: 'Smithy', cur: 'Trophies', kind: 'Foundation', opens: 'Quest: The Cold Anvil (floor 3)', ms: 'M2.1 · ETH-159',
