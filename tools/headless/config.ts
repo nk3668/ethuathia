@@ -53,6 +53,12 @@ import { setupTalents } from './talents';
  */
 export const DEFAULT_TURN_CAP = 6000;
 
+/** Steps of an extendable budget (ETH-329): the no-floor-change window that makes a cap a stall, and the size of each extension. */
+export const CAP_WINDOW = 2500;
+
+/** An extendable budget never runs past this multiple of itself. */
+export const CAP_CEILING_FACTOR = 1.5;
+
 /** The most worker threads `--jobs` accepts (`tools/parallel.ts`). */
 export const MAX_JOBS = 64;
 
@@ -147,8 +153,15 @@ export function floorTypeDungeon(floorType: string) {
 }
 
 export interface HeadlessOptions extends TacticsOptions {
-  /** Party turns before giving up on the run. Default `DEFAULT_TURN_CAP`. */
+  /** Steps before giving up on the run. Default `DEFAULT_TURN_CAP`. */
   cap?: number;
+  /**
+   * Treat `cap` as extendable (ETH-329): at the budget, a run that changed floor within the last `CAP_WINDOW` steps keeps going
+   * in `CAP_WINDOW` chunks up to `CAP_CEILING_FACTOR` x `cap`. Off by default, so an explicit `--cap` stays a hard budget.
+   */
+  extendCap?: boolean;
+  /** Overrides `CAP_WINDOW` (tests, whose runs are shorter than the real window). */
+  capWindow?: number;
   /** Default: `headlessParty(partySize(profile))` (one adventurer when `fresh` with no upgrades). */
   party?: AdventurerConfig[];
   /** Floors in the dungeon. Default: the run config's default (`DEFAULT_DEPTH`). */

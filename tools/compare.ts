@@ -16,7 +16,7 @@ import { existsSync, mkdirSync, readFileSync, rmdirSync, rmSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tacticsFlags, tacticsReportArgs, unsupportedFlags, unsupportedMessage } from './compareFlags';
-import { bankedRenown, floorTurns, formatSpawnComparison, hasSpawnCounts, median, renownPerHour, summarizeReport, summarizeSpawns, TACTICS_METRIC_ROWS } from './headless';
+import { bankedRenown, DEFAULT_TURN_CAP, defaultCapFor, floorTurns, formatSpawnComparison, hasSpawnCounts, median, renownPerHour, summarizeReport, summarizeSpawns, TACTICS_METRIC_ROWS } from './headless';
 import type { HeadlessPreset, HeadlessRulesPreset, Outcome, ReportSummary, SeedResult, SpawnRow, TacticsMode } from './headless';
 import type { RunOutcome } from '../src/sim';
 
@@ -378,8 +378,8 @@ export function simArgv(args: ReportArgs): string[] {
     String(args.seeds),
     '--from',
     String(args.from),
-    '--cap',
-    String(args.cap),
+    // The dungeon's default budget is left to the ref, which also extends it (ETH-329); an explicit one is passed as given.
+    ...(args.cap > DEFAULT_TURN_CAP && args.cap === defaultCapFor(args.dungeon ?? null) ? [] : ['--cap', String(args.cap)]),
     '--party',
     String(args.party),
     ...(args.preset !== undefined && args.preset !== 'fresh' ? ['--preset', args.preset] : []),

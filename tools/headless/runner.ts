@@ -31,7 +31,7 @@ import type {
   Snapshot,
   ViewOptions,
 } from '../../src/sim';
-import { buildHeadlessConfig, DEFAULT_TURN_CAP, resolveHeadlessRules } from './config';
+import { buildHeadlessConfig, CAP_CEILING_FACTOR, CAP_WINDOW, DEFAULT_TURN_CAP, resolveHeadlessRules } from './config';
 import type { HeadlessOptions } from './config';
 import { SpawnTracker } from './spawns';
 import type { MonsterCount } from './spawns';
@@ -44,7 +44,8 @@ import type { TacticsMetrics } from './tacticsMetrics';
  *   out; before it, by settling on the bottom floor). `end` says how.
  * - `early`: the run ended without reaching the bottom (a wipe, or a retreat on the way down).
  * - `idle`: the party settled above the bottom floor, with nowhere left to go.
- * - `cap`: still going after `cap` party turns.
+ * - `cap`: still going after `cap` steps. With an extendable budget (ETH-329) that means no floor change in the last
+ *   `CAP_WINDOW` steps, or the ceiling hit while still changing floors (`capNote` says which).
  * - `stalled`: a step got nowhere because nobody could act.
  */
 export type Outcome = 'done' | 'early' | 'idle' | 'cap' | 'stalled';
@@ -70,6 +71,8 @@ export interface SeedResult {
    * return trip is in `runTurns`.
    */
   turns: number;
+  /** For a `cap` run with an extendable budget (ETH-329): no floor change in the last window, or the ceiling hit while progressing. */
+  capNote?: 'stalled' | 'progressing';
   /** How the run ended (ETH-062), if it did. */
   end?: RunOutcome;
   /** Game turns until the run ended, return trip included. Only for runs that ended. */
@@ -220,6 +223,12 @@ function meanMemberLevel(levels: readonly number[]): number {
 export function runSeed(seed: number, options: HeadlessOptions = {}): SeedResult {
   applyLegacyCastersIfRequested();
   const cap = options.cap ?? DEFAULT_TURN_CAP;
+  const ceiling = Math.floor(cap * CAP_CEILING_FACTOR);
+  const window = options.capWindow ?? CAP_WINDOW;
+  /** The step budget now; an extendable one grows by `CAP_WINDOW` while the party keeps changing floors (ETH-329). */
+  let budget = cap;
+  let lastFloorStep = 0;
+  let capNote: SeedResult['capNote'];
   const config = buildHeadlessConfig(options, seed);
   const ownRules = resolveHeadlessRules(options.rules);
   const runner = createRunner(config, seed, ownRules);
@@ -253,11 +262,21 @@ export function runSeed(seed: number, options: HeadlessOptions = {}): SeedResult
   /** Who killed each party member struck down, until their `fell` event. */
   const slain = new Map<number, string>();
 
-  while (steps < cap) {
+  for (;;) {
+    if (steps >= budget) {
+      const progressing = steps - lastFloorStep <= window;
+      if (options.extendCap === true && progressing && budget < ceiling) {
+        budget = Math.min(ceiling, budget + window);
+      } else {
+        if (options.extendCap === true) capNote = progressing ? 'progressing' : 'stalled';
+        break;
+      }
+    }
     const { events, progressed } = runner.step();
     tactics.record(events, snap);
     spawns.record(events, runner.monsters());
     for (const e of events) {
+      if (e.type === 'floorEntered') lastFloorStep = steps;
       if (e.type === 'floorEntered' && !reached.has(e.depth)) reached.set(e.depth, e.turn);
       if (e.type === 'turnedBack') turnedBack ??= e.turn;
       if (e.type === 'contractCompleted') relicTaken = true;
@@ -356,6 +375,7 @@ export function runSeed(seed: number, options: HeadlessOptions = {}): SeedResult
     ...masteryOf(runner.report()),
     tactics: tactics.result(),
     monsters: spawns.result(),
+    ...(outcome === 'cap' && capNote !== undefined ? { capNote } : {}),
     ...(outcome === 'cap' && roster.length > 1 && snap.party.filter((m) => m.alive).length === 1 ? { loneSurvivor: true as const } : {}),
     ...(options.recruits === true || options.mixed === true ? mixedOf(runner.report(), roster, fallen) : {}),
   };
