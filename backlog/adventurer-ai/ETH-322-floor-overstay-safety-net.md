@@ -2,7 +2,7 @@
 id: ETH-322
 title: Make the per-floor turn limit work while combat rules keep firing
 type: bug
-status: idea
+status: in-progress
 priority: P2
 milestone: M5.5
 epic: adventurer-ai
@@ -32,3 +32,4 @@ The ETH-320 diagnosis (Wave 5) found that on Underfold seeds 3 and 10 the party 
 ## Log
 - 2026-12-16: Created from a Wave 5 off-story idea (Nate approved).
 - 2026-12-16: Placed in M5.5 Wave 8 beside ETH-324 (Nate: done before ETH-166).
+- 2026-12-16: Started in M5.5 Wave 8 (branch `m55-wave-8`). Nate: standing go-ahead to merge once verified; at most two builders at a time.

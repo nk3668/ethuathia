@@ -2,7 +2,7 @@
 id: ETH-328
 title: Stop adventurers stalling on act.leave_zone near damaging zones such as Thornseed patches
 type: bug
-status: idea
+status: in-progress
 priority: P2
 milestone: M5.5
 epic: adventurer-ai
@@ -30,3 +30,4 @@ Found in ETH-323's Phase 1 diagnosis (2026-12-16): 5 of the 30 `act.leave_zone` 
 ## Log
 - 2026-12-16: Created from ETH-323's spec question 2 (Nate: only status-only zones are tolerated in ETH-323; the Thornseed stalls get their own item). Not placed in a wave.
 - 2026-12-16: Placed in M5.5 Wave 8 as a third item (lane C) beside ETH-322 and ETH-324 (Nate). Peer-review priority: High.
+- 2026-12-16: Started in M5.5 Wave 8 (branch `m55-wave-8`). Nate: standing go-ahead to merge once verified; at most two builders at a time.
