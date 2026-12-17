@@ -134,6 +134,13 @@ export interface AiMemory {
    * `say` holds the name list until the one `stuck` event announcing it has gone out.
    */
   futile?: { foes: EntityId[]; until: number; say?: string };
+  /**
+   * Ground-zone dodging (ETH-323): `leaves` is the count of `act.leave_zone` decisions on `floor` since turn `since` (capped at
+   * `ZONE_DODGE_LEAVES`). At that count within `ZONE_DODGE_WINDOW` turns in a mild, damage-free zone the adventurer stops dodging
+   * such zones until `tolerate.until`. `hunt` counts decisions spent walking at (or held up on the way to) the owner of such a zone
+   * without reaching it; at `ZONE_HUNT_TURNS` the chase gives up until turn `huntOff`.
+   */
+  zoneDodge?: { floor: FloorId; leaves: number; since: number; tolerate?: { until: number }; hunt?: number; huntOff?: number };
   /** The threats seen recently and where, newest sighting per monster (ETH-148). */
   threats: ThreatMark[];
   /**
