@@ -92,13 +92,14 @@ Give `MonsterDef` an optional `bundle` field (`src/content/bundles.ts`) alongsid
 
 ### 3.6 Role- and tag-driven squad blueprints
 
-Encounters should be defined as data patterns over **monster roles** (`brute`, `skirmisher`, `caster`, `support`, `swarm` from `ETH-040`) and optional **family/tag affinity**, gated by a minimum floor Danger — never hardcoded lists of monster IDs:
+Encounters use data patterns over **monster roles** (`brute`, `skirmisher`, `caster`, `support`, `swarm` from `ETH-040`) and optional **family/tag affinity**. Each pattern has a minimum floor Danger and an optional inclusive maximum. The table gives the minimum unless a range is shown.
 
-| Archetype pattern | Role composition | Minimum Danger | Tactical purpose |
+| Archetype pattern | Role composition | Danger | Tactical purpose |
 |---|---|---|---|
 | **Solo scout** | `1× skirmisher` or `brute` | 1 | Low-pressure opener; teaches combat and fleeing |
 | **Swarm pack** | `2–4× swarm` (same tag preferred) | 1 | Punishes standing exposed in open rooms (`act.surround`) |
 | **Kin & tender** | `2–3× swarm/brute + 1× support` | 3 | Teaches target priority against `act.mend_ally` / `act.bolster_ally` |
+| **Lone caster** | `1× caster` | 1–3 | Introduces a solitary ranged foe before Shield & bolt (weight 1, no patrols) |
 | **Shield & bolt** | `1–2× brute + 1–2× caster` | 4 | Punishes doorway stalling while casters fire (`act.cast_bolt`) |
 | **Hunting pack** | `2–4× skirmisher` (often patrol) | 5 | High-tempo hit-and-run pressure (`act.fall_back`) |
 | **Deep warband** | `1–2× brute + 1× caster + 1× support + 0–2× swarm` | 7+ | Full combined-arms test for multi-member parties |
