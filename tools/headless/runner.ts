@@ -59,6 +59,10 @@ export interface FloorResult {
   turns: number;
   /** How much of it the party saw, from 0 to 1. */
   explored: number;
+  /** Mean level of the party's members on first arrival (ETH-248). Missing from older reports. */
+  level?: number;
+  /** The floor type generated for this floor (ETH-248), `null` for a hand-built floor. Missing from older reports. */
+  floorType?: string | null;
 }
 
 export interface SeedResult {
@@ -227,6 +231,8 @@ export function runSeed(seed: number, options: HeadlessOptions = {}): SeedResult
   const floorNet: NonNullable<SeedResult['floorNet']> = { down: 0, up: 0, at: [] };
   /** The game turn each depth was first reached on. */
   const reached = new Map<number, number>([[1, 0]]);
+  /** The party's mean member level and the floor type on first arrival at each depth (ETH-248). */
+  const arrival = new Map<number, { level: number; floorType: string | null }>();
   let outcome: Outcome = 'cap';
   let idleSince: number | null = null;
   let turnedBack: number | null = null;
@@ -235,6 +241,7 @@ export function runSeed(seed: number, options: HeadlessOptions = {}): SeedResult
   let steps = 0;
   let items = 0;
   let snap = runner.snapshot();
+  arrival.set(1, { level: meanMemberLevel(Object.values(snap.domains.stats.members).map((m) => m.level.level)), floorType: null });
   const tactics = new TacticsTracker(snap, ownRules.length > 0);
   const spawns = new SpawnTracker();
   spawns.record([], runner.monsters());
@@ -258,7 +265,10 @@ export function runSeed(seed: number, options: HeadlessOptions = {}): SeedResult
     tactics.record(events, snap);
     spawns.record(events, runner.monsters());
     for (const e of events) {
-      if (e.type === 'floorEntered' && !reached.has(e.depth)) reached.set(e.depth, e.turn);
+      if (e.type === 'floorEntered' && !reached.has(e.depth)) {
+        reached.set(e.depth, e.turn);
+        arrival.set(e.depth, { level: meanMemberLevel(Object.values(snap.domains.stats.members).map((m) => m.level.level)), floorType: e.floorType });
+      }
       if (e.type === 'turnedBack') turnedBack ??= e.turn;
       if (e.type === 'contractCompleted') relicTaken = true;
       if (e.type === 'runEnded') end = { outcome: e.outcome, turn: e.turn };
@@ -319,6 +329,7 @@ export function runSeed(seed: number, options: HeadlessOptions = {}): SeedResult
       depth,
       turns: (next ?? turns) - start,
       explored: runner.snapshot({ floor: floorIdAt(depth) }).floor.explored.fraction,
+      ...(arrival.has(depth) ? arrival.get(depth) : {}),
     };
   });
   return {
