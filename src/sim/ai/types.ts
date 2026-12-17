@@ -134,6 +134,13 @@ export interface AiMemory {
    * `say` holds the name list until the one `stuck` event announcing it has gone out.
    */
   futile?: { foes: EntityId[]; until: number; say?: string };
+  /**
+   * Step-outs from status-only harmful ground zones (ETH-323): `leaves` decisions of `act.leave_zone` on `floor` since turn
+   * `since`. At `ZONE_DODGE_LEAVES` within `ZONE_DODGE_WINDOW` turns the adventurer stops dodging such zones until `tolerate.until`.
+   * `hunt` counts decisions spent walking at a zone's owner (`act.hunt_zone_owner`) without reaching it; at `ZONE_HUNT_TURNS` the
+   * chase gives up until turn `huntOff`. `owner` and `ownerSeen` remember the foe being chased and the last turn it was, so the chase carries on after the zone itself has expired.
+   */
+  zoneDodge?: { floor: FloorId; leaves: number; since: number; tolerate?: { until: number }; hunt?: number; huntOff?: number; owner?: EntityId; ownerSeen?: number };
   /** The threats seen recently and where, newest sighting per monster (ETH-148). */
   threats: ThreatMark[];
   /**

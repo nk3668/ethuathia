@@ -11,10 +11,11 @@
  */
 import { DIRS_8 } from '../../core';
 import type { Pos } from '../../core';
-import { aiPathGrid, followMap } from '../ai/navigate';
+import { aiPathGrid, followMap, nameOf } from '../ai/navigate';
 import { defineCondition, defineRuleAction, noParams } from '../ai/types';
-import type { AiCtx, ConditionDef, DecisionCache, Resolved, RuleActionDef } from '../ai/types';
+import type { AiCtx, AiMemory, ConditionDef, DecisionCache, Resolved, RuleActionDef, RuleRef } from '../ai/types';
 import { stepBlocker } from '../coreActions';
+import type { Emit } from '../events';
 import { blockerAt, getFloor } from '../entities';
 import { buildGoalMap, UNREACHABLE } from '../goalMap';
 import type { PathGrid } from '../goalMap';
@@ -23,6 +24,7 @@ import { CONDITIONS } from '../registries';
 import type { ActorEntity, FloorId, RunState } from '../state';
 import { immobilizingStatus } from '../stats/statuses';
 import { adjacentEnemies, distance, hpPercent, visibleEnemies } from './rules';
+import { wieldedRanged } from './shoot';
 import {
   cachedZoneTileKeys,
   cachedZoneTiles,
@@ -43,11 +45,39 @@ export const ZONE_ESCAPE_RANGE = 6;
 /** Extra `aiPathGrid` cost for stepping onto a visible harmful ground zone tile. */
 export const HARMFUL_ZONE_STEP_COST = 12;
 
-/** Active zones on `actor`'s floor covering `pos` that harm `actor`. */
-export function harmfulZonesAt(state: RunState, actor: ActorEntity, pos: Pos = actor.pos): GroundZoneRecord[] {
+/** Step-outs from one harmless zone within `ZONE_DODGE_WINDOW` turns after which the adventurer stops dodging it (ETH-323). */
+export const ZONE_DODGE_LEAVES = 3;
+/** Turns in which `ZONE_DODGE_LEAVES` step-outs count as one flip-flop. */
+export const ZONE_DODGE_WINDOW = 24;
+/** Turns a status-only harmful zone is walked through once the adventurer stops dodging it. */
+export const ZONE_TOLERATE_TURNS = 40;
+/** Decisions spent walking at a zone's owner without reaching it before the chase gives up. */
+export const ZONE_HUNT_TURNS = 30;
+/** Turns the chase stays off after giving up. */
+export const ZONE_HUNT_MEMORY = 200;
+
+/** True when `zone` only afflicts with statuses: no damage and no push, so walking through it costs no HP directly. */
+export function zoneStatusOnly(zone: Pick<GroundZoneRecord, 'effects'>): boolean {
+  return !zone.effects.some((e) => e.kind === 'damage' || e.kind === 'pushBack');
+}
+
+/** True while `actor` has stopped dodging status-only harmful zones on its floor (ETH-323). */
+export function toleratesZones(state: RunState, actor: ActorEntity): boolean {
+  const dodge = actor.ai?.memory.zoneDodge;
+  return dodge?.tolerate !== undefined && dodge.tolerate.until > state.turn && dodge.floor === actor.floor;
+}
+
+/** Active zones on `actor`'s floor covering `pos` that harm `actor`, whether or not it has stopped dodging them. */
+function allHarmfulZonesAt(state: RunState, actor: ActorEntity, pos: Pos = actor.pos): GroundZoneRecord[] {
   const list = state.domains.combat.zones;
   if (list === undefined || list.length === 0) return [];
   return list.filter((z) => z.floor === actor.floor && zoneHarmfulFor(z, actor) && zoneCovers(state, z, pos));
+}
+
+/** Active zones on `actor`'s floor covering `pos` that harm `actor` and that it still steps out of. */
+export function harmfulZonesAt(state: RunState, actor: ActorEntity, pos: Pos = actor.pos): GroundZoneRecord[] {
+  const zones = allHarmfulZonesAt(state, actor, pos);
+  return zones.length > 0 && toleratesZones(state, actor) ? zones.filter((z) => !zoneStatusOnly(z)) : zones;
 }
 
 /** True when `actor` stands inside an active ground zone that harms it. */
@@ -88,8 +118,9 @@ export function penalizeHarmfulZones(ctx: AiCtx, paths: PathGrid): void {
   if (list === undefined || list.length === 0) return;
   const visible = cachedPartyVisible(state, actor.floor, cache);
   const { width, height, cost } = paths;
+  const tolerant = toleratesZones(state, actor);
   for (const z of list) {
-    if (z.floor !== actor.floor || !zoneHarmfulFor(z, actor)) continue;
+    if (z.floor !== actor.floor || !zoneHarmfulFor(z, actor) || (tolerant && zoneStatusOnly(z))) continue;
     for (const t of cachedZoneTiles(state, actor.floor, z.pos, z.radius, cache)) {
       if (t.x === actor.pos.x && t.y === actor.pos.y) continue;
       if (t.x < 0 || t.y < 0 || t.x >= width || t.y >= height) continue;
@@ -150,7 +181,9 @@ export const COND_HURT_NEAR_HELPFUL_ZONE = defineCondition({
 export const ACT_LEAVE_ZONE = defineRuleAction({
   id: 'act.leave_zone',
   name: 'Leave hazard',
-  description: 'Step onto the nearest safe floor tile outside a harmful ground zone.',
+  description:
+    'Step onto the nearest safe floor tile outside a harmful ground zone. After stepping out of the same damage-free zone (smoke, mist) three times in ' +
+    `${ZONE_DODGE_WINDOW} turns the adventurer stops dodging it for ${ZONE_TOLERATE_TURNS} turns and walks through. Zones that hurt are always left.`,
   parse: noParams,
   resolve(ctx): Resolved | null {
     const { state, actor, cache } = ctx;
@@ -279,5 +312,138 @@ export const ACT_SEEK_HELPFUL_ZONE = defineRuleAction({
   describe: () => 'step into a nearby helpful ground zone when hurt',
 });
 
-export const ZONE_CONDITIONS: readonly ConditionDef[] = [COND_IN_HARMFUL_ZONE, COND_HURT_NEAR_HELPFUL_ZONE];
-export const ZONE_RULE_ACTIONS: readonly RuleActionDef[] = [ACT_LEAVE_ZONE, ACT_SEEK_HELPFUL_ZONE];
+/**
+ * The visible foe whose status-only harmful zone `actor` is tolerating (ETH-323), or null.
+ * A zone's owner is the foe that laid it (`GroundZoneRecord.owner`); the AI only counts it when it can see it now. Nothing when the
+ * chase has given up (`huntOff`) or the actor wields a ranged weapon (the shoot rule handles a foe in the line of fire).
+ */
+export function zoneOwnerInSight(ctx: AiCtx): ActorEntity | null {
+  const { state, actor, cache } = ctx;
+  if (actor.actor.faction !== 'party') return null;
+  const dodge = actor.ai?.memory.zoneDodge;
+  if (dodge?.huntOff !== undefined && dodge.huntOff > state.turn) return null;
+  const list = state.domains.combat.zones;
+  if (list === undefined || list.length === 0) return null;
+  const chasing = dodge?.owner !== undefined && dodge.ownerSeen !== undefined && state.turn - dodge.ownerSeen <= ZONE_DODGE_WINDOW;
+  // Only while the adventurer is tolerating such a zone (ETH-323), or a chase already under way.
+  if (!toleratesZones(state, actor) && !chasing) return null;
+  if (wieldedRanged(actor) !== null) return null;
+  const foes = visibleEnemies(state, actor, cache);
+  // A chase under way goes on after the zone has gone: the owner stays the target while it is seen (`ZONE_DODGE_WINDOW`).
+  const chased = dodge?.owner === undefined ? undefined : foes.find((f) => f.id === dodge.owner);
+  if (chased !== undefined && dodge?.ownerSeen !== undefined && state.turn - dodge.ownerSeen <= ZONE_DODGE_WINDOW) return chased;
+  const candidates = list.filter((z) => z.floor === actor.floor && zoneHarmfulFor(z, actor) && zoneStatusOnly(z));
+  for (const z of candidates) {
+    const owner = foes.find((f) => f.id === z.owner);
+    if (owner !== undefined) return owner;
+  }
+  return null;
+}
+
+/** True while the foe that laid a damage-free harmful zone around the adventurer is in sight. */
+export const COND_ZONE_OWNER_IN_SIGHT = defineCondition({
+  id: 'cond.zone_owner_in_sight',
+  name: 'Zone owner in sight',
+  description:
+    'True when the adventurer has stopped dodging a damage-free harmful ground zone (smoke, mist) and the foe that laid it is in sight, and the ' +
+    `adventurer carries no ranged weapon. Ends after ${ZONE_HUNT_TURNS} decisions of chasing it without reaching it.`,
+  parse: noParams,
+  evaluate(ctx) {
+    const owner = zoneOwnerInSight(ctx);
+    return owner === null ? { ok: false, detail: '' } : { ok: true, detail: `${nameOf(owner)} laid the zone` };
+  },
+  describe: () => 'the foe whose smoke or mist I am in is in sight',
+});
+
+/** Go for the foe whose zone is on us: walk up to it and strike, rather than keep stepping out of its smoke. */
+export const ACT_HUNT_ZONE_OWNER = defineRuleAction({
+  id: 'act.hunt_zone_owner',
+  name: 'Go for the zone owner',
+  description:
+    'Once the adventurer has stopped dodging a damage-free harmful ground zone (a Thurifer and its censer smoke), walk up to the foe that laid it and strike it. ' +
+    `Gives up the chase after ${ZONE_HUNT_TURNS} decisions without reaching it, for ${ZONE_HUNT_MEMORY} turns.`,
+  // Fighting in place counts as progress for stuck detection (as `act.attack_adjacent`).
+  idle: true,
+  parse: noParams,
+  resolve(ctx): Resolved | null {
+    const { actor } = ctx;
+    const owner = zoneOwnerInSight(ctx);
+    if (owner === null) return null;
+    const name = nameOf(owner);
+    if (distance(owner.pos, actor.pos) <= 1) {
+      return {
+        request: { id: 'attack', dir: { x: owner.pos.x - actor.pos.x, y: owner.pos.y - actor.pos.y } },
+        detail: `going for ${name}: its smoke`,
+        goal: { x: owner.pos.x, y: owner.pos.y },
+      };
+    }
+    if (immobilizingStatus(actor) !== null) return null;
+    const paths = aiPathGrid(ctx);
+    const map = buildGoalMap(paths, [owner.pos]);
+    if (map.get(actor.pos.x, actor.pos.y) === UNREACHABLE) return null;
+    return followMap(ctx, paths, map, `going for ${name}: its smoke`);
+  },
+  describe: () => 'go for the foe whose smoke I am in',
+});
+
+/**
+ * Bookkeeping after the engine picks a rule (ETH-323). Counts `act.leave_zone` decisions and, at `ZONE_DODGE_LEAVES` within
+ * `ZONE_DODGE_WINDOW` turns in zones that do no damage, stops the dodging for `ZONE_TOLERATE_TURNS` (one `stuck` event
+ * says so). Counts the moves of `act.hunt_zone_owner` and gives the chase up at `ZONE_HUNT_TURNS`.
+ */
+export function noteZoneChoice(ctx: AiCtx, action: string, requestId: string, rule: RuleRef, emit: Emit): void {
+  const { state, actor } = ctx;
+  const pos = { x: actor.pos.x, y: actor.pos.y };
+  const memory = actor.ai.memory;
+  if (action === 'act.leave_zone') {
+    const prev = memory.zoneDodge;
+    const fresh = prev === undefined || prev.floor !== actor.floor || state.turn - prev.since > ZONE_DODGE_WINDOW;
+    const dodge = fresh ? { floor: actor.floor, leaves: 1, since: state.turn, ...(prev?.huntOff === undefined ? {} : { huntOff: prev.huntOff }) } : prev;
+    if (!fresh) dodge.leaves++;
+    memory.zoneDodge = dodge;
+    const zones = allHarmfulZonesAt(state, actor);
+    if (dodge.leaves >= ZONE_DODGE_LEAVES && zones.length > 0 && zones.every(zoneStatusOnly)) {
+      dodge.tolerate = { until: state.turn + ZONE_TOLERATE_TURNS };
+      const name = (zones[0] as GroundZoneRecord).name;
+      const detail =
+        `Stepped out of ${name} ${dodge.leaves} times in ${ZONE_DODGE_WINDOW} turns and walked straight back in: it does no damage, ` +
+        `so pushing through it for up to ${ZONE_TOLERATE_TURNS} turns.`;
+      emit({ type: 'stuck', actor: actor.id, rule: { ...rule }, action, turns: dodge.leaves, detail, floor: actor.floor, pos });
+      dodge.leaves = 0;
+    }
+    return;
+  }
+  if (action !== 'act.hunt_zone_owner') return;
+  const dodge = (memory.zoneDodge ??= { floor: actor.floor, leaves: 0, since: state.turn });
+  const owner = zoneOwnerInSight(ctx);
+  if (owner !== null) {
+    dodge.owner = owner.id;
+    dodge.ownerSeen = state.turn;
+  }
+  if (requestId !== 'move') {
+    delete dodge.hunt;
+    return;
+  }
+  dodge.hunt = (dodge.hunt ?? 0) + 1;
+  if (dodge.hunt < ZONE_HUNT_TURNS) return;
+  delete dodge.hunt;
+  dodge.huntOff = state.turn + ZONE_HUNT_MEMORY;
+  const detail = `Walked at the foe whose zone I was in for ${ZONE_HUNT_TURNS} turns without reaching it. Giving up the chase for ${ZONE_HUNT_MEMORY} turns.`;
+  emit({ type: 'stuck', actor: actor.id, rule: { ...rule }, action, turns: ZONE_HUNT_TURNS, detail, floor: actor.floor, pos });
+}
+
+/** What is wrong with `memory.zoneDodge` at `turn`, or null (the engine invariant). */
+export function zoneDodgeProblem(memory: { zoneDodge?: AiMemory['zoneDodge'] }, turn: number): string | null {
+  const d = memory.zoneDodge;
+  if (d === undefined) return null;
+  const count = (v: unknown, max: number) => Number.isSafeInteger(v) && (v as number) >= 0 && (v as number) <= max;
+  if (!count(d.leaves, ZONE_DODGE_LEAVES) || !Number.isSafeInteger(d.since) || d.since > turn) return 'has invalid zoneDodge';
+  if (d.tolerate !== undefined && (!Number.isSafeInteger(d.tolerate.until) || d.tolerate.until > turn + ZONE_TOLERATE_TURNS)) return 'has invalid zoneDodge.tolerate';
+  if (d.hunt !== undefined && !count(d.hunt, ZONE_HUNT_TURNS - 1)) return 'has invalid zoneDodge.hunt';
+  if ((d.owner === undefined) !== (d.ownerSeen === undefined) || (d.ownerSeen !== undefined && (!Number.isSafeInteger(d.ownerSeen) || d.ownerSeen > turn))) return 'has invalid zoneDodge.owner';
+  if (d.huntOff !== undefined && (!Number.isSafeInteger(d.huntOff) || d.huntOff > turn + ZONE_HUNT_MEMORY)) return 'has invalid zoneDodge.huntOff';
+  return null;
+}
+
+export const ZONE_CONDITIONS: readonly ConditionDef[] = [COND_IN_HARMFUL_ZONE, COND_HURT_NEAR_HELPFUL_ZONE, COND_ZONE_OWNER_IN_SIGHT];
+export const ZONE_RULE_ACTIONS: readonly RuleActionDef[] = [ACT_LEAVE_ZONE, ACT_SEEK_HELPFUL_ZONE, ACT_HUNT_ZONE_OWNER];
