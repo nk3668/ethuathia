@@ -2,7 +2,7 @@
 id: ETH-139
 title: "Stratum 3: The Ash Kilns (fortress, Danger 7 to 11)"
 type: content
-status: in-progress
+status: done
 priority: P2
 milestone: M5.5
 epic: dungeon-gen
@@ -19,11 +19,11 @@ Stratum 3 of The Underfold, **The Ash Kilns** (fortress (`floor.fortress`, 88x44
 Part of the second dungeon (ETH-230); the page [`docs/design/m55-deep.html`](../../docs/design/m55-deep.html) (approved 2026-12-10) holds its families, stat sketches, Codex hints and guard. `docs/DIFFICULTY_PHILOSOPHY.md` section 8 sets the stat benchmarks.
 
 ## Acceptance criteria
-- [ ] The stratum def replaces the placeholder in `dungeon.underfold`: floor type fortress (`floor.fortress`, 88x44), floors 7 to 11, Danger 7 to 11, ecology (family keys in `allowTags`, edge spawns at 0.3) and the lengths on the page.
-- [ ] The new monsters, with hint, description and Codex text, are built on the ability engine where the page gives an ability, and use the glyphs on the page. Names and lore are clean-room.
-- [ ] The mini-boss with its guard and lesson from the page, carrying tier 3 loot, with the boss mark (ETH-254) and a Codex entry.
-- [ ] Content validation passes, every def is reachable (ETH-143) and the section 11.6 guards hold; sim test on a fixed seed with a hand-built map for any new behavior.
-- [ ] The Old Delve is unchanged (T0 identity, 20 seeds, 0 hash diffs); a short smoke run on the Underfold.
+- [x] The stratum def replaces the placeholder in `dungeon.underfold`: floor type fortress (`floor.fortress`, 88x44), floors 7 to 11, Danger 7 to 11, ecology (family keys in `allowTags`, edge spawns at 0.3) and the lengths on the page.
+- [x] The new monsters, with hint, description and Codex text, are built on the ability engine where the page gives an ability, and use the glyphs on the page. Names and lore are clean-room.
+- [x] The mini-boss with its guard and lesson from the page, carrying tier 3 loot, with the boss mark (ETH-254) and a Codex entry.
+- [x] Content validation passes, every def is reachable (ETH-143) and the section 11.6 guards hold; sim test on a fixed seed with a hand-built map for any new behavior.
+- [x] The Old Delve is unchanged (T0 identity, 20 seeds, 0 hash diffs); a short smoke run on the Underfold.
 
 ## Notes
 - All names, descriptions, and monsters must be 100% original (clean-room, `CLAUDE.md` §9).
@@ -131,3 +131,4 @@ Medium because it adds content on existing engines (a boss, an ability reuse). *
 - 2026-12-17: Nate answered: Q1 C (new status Stoked: +3 damage, speed x1.2; ETH-331, Wave 12 speed-effects design, may fold it into a shared speed effect later), Q2 A (only flues sharing Orsolt's groupId), Q3 A (64 / 9 / arm 4 / spd 85, Danger 9 to 11); approved the generic `Trigger.whileGroupAlive`, the log-noise mute, the Middle Workings deny and the Catacombs stoker edge. Page wording updated in `docs/design/m55-deep.html` (the claude.ai artifact still needs a republish of the same text).
 - 2026-12-17: Built (local commits only). Deviation from the spec: the log mute is in the sim, not UI text: `EffectCtx.fromTurnTrigger` plus `applyStatus(..., quietRefresh)` skip the `statusApplied` event on a plain refresh a holder's own turn-start or turn-end trigger applies to itself; the first application and the expiry still log (tested). Existing bundles are unaffected (no existing trigger self-applies on a turn trigger). Tests: `test/content/ashKilns.test.ts`, `test/sim/ashKilns.test.ts` (Gout zone, Stoked on and off as flues die, other-group flue, Old Delve deny over 6 seeds, 40-seed last-Kilns-floor sweep with no `planFloor` shortfall, so `miniBoss.ts` is untouched). Updated expected values: saltCatacombs (stoker edge), bossRally (boss list), corpses (no-corpse list +flue, corpse count 47 to 49), encounters d7 floor 17.5 to 17 (the synthetic dungeon-level pool, mean 17.4; the real Old Delve denies the new defs). No STATE_VERSION bump (58).
 - 2026-12-17: Review fixes: the Codex trait text for monsters lives in src/ui/codex/renderers/status.tsx (not bundleText.ts, reverted), so Orsolt now reads 'while a Cinder-flue of its group lives' (Codex render test added); Stoked's log lines stay quiet while the holder is out of the party's sight (statusApplied and statusExpired carry visible:false for a helpful status on a non-party creature out of sight, quietWhen in the log text; discoveries are left as they were, since a muted refresh would otherwise never mark the status seen); groupMateAlive now also requires the same faction and iterates the holder's floor. check green (soak and headless pass alone after a load timeout); T0 20/20 identical.
+- 2026-12-17: Done, pending merge. Commits: 53e14dd (build), 6183e4b (review fixes), merged with origin/m55-wave-10 (ETH-210 #292, no conflicts). All five acceptance criteria met, none partial. Verified: npm run check green (301 files; soak and headless pass alone after a load timeout); T0 on the Old Delve vs m55-wave-10, 20 seeds: all hashes identical, no spawn change; boss placement 40 seeds, no shortfall (`miniBoss.ts` untouched). Underfold smoke (20 seeds, party 2) vs m55-wave-10: victories 20 to 19, wipes 0 to 1 (seed 12, floor 17, not a Kilns floor, untraced), turn caps 0 to 0, stuck events 135 to 111; spawns stoker 506, flue 136, Orsolt 20 (one per seed). Orsolt caused 4 of 9 deaths: ETH-166 to tune. Final size M. Peer-review priority High (shared Bundle trigger engine, `applyStatus` signature, Old Delve deny line). `docs/design/m55-deep.html` holds the final Orsolt and Stoked text; the claude.ai artifact still needs a republish. ETH-331 (Wave 12) may fold Stoked into a shared speed effect.
