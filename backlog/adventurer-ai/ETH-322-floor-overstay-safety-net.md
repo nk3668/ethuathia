@@ -23,6 +23,8 @@ The ETH-320 diagnosis (Wave 5) found that on Underfold seeds 3 and 10 the party 
 - [ ] The change is readable: a log and trace line says the floor's turn budget ran out and what the party does instead.
 - [ ] It never cuts a fight short in a way that strands a hurt adventurer. The spec decides whether the net waits for combat to end, or for N turns without a kill.
 - [ ] T0: if Old Delve hashes move, explain each case and get Nate's OK.
+- [ ] The headless report (`npm run sim`) counts the net's firings as a permanent metric: per run, split down vs. climbing out, with the total and the runs affected in the summary, the seed and floor in the flagged list, and rows in `--compare` (Nate, 2026-12-16). A test covers the report field.
+- [ ] The net works both ways: down with the party on the way in, and up toward the exit once the run is already heading out (never starting a retreat).
 
 ## Notes
 - Options: a hard override past budget x 1.5 that ranks above flee and rush; count turns without progress (kills, exploration) rather than raw turns; or route it through stuck detection.
@@ -62,7 +64,10 @@ Two more weaknesses, apart from rank. (1) `act.descend` resolves to null when no
 
 **Size.** S to M.
 
-## Questions for Nate
+## Decisions (Nate, 2026-12-16)
+Q1 c (both: 1.5 x cap and 150 turns of no progress). Q2 b (300-turn grace for a hurt adventurer with a foe adjacent). Q3 changed: the net works in both directions. Going down it uses `act.descend` with `regroup: true`; once the run is already heading out it walks up like `act.retreat_run` does, through its own action id `act.floor_net`, so it never starts a retreat. No known or reachable stairs, or the bottom floor: it does nothing, with no explore fallback. Q4 a (baseline rule line, hashes move). Spec amendments: the action is `act.floor_net` (not `act.descend` directly); the `floorBudgetSpent` event has `dir: 'down' | 'up'`; the latch only happens when a way to the stairs is known; the headless report counts firings by direction. ETH-324 was dropped, so nothing folds in.
+
+## Questions for Nate (answered above)
 1. **What counts as the budget?** (a) Raw turns only, 1.5 x cap (simple, but cuts a slow winning fight short). (b) Turns without progress only, no raw budget (precise, but no player-visible "budget"). (c) Both, as specced: past 1.5 x cap and 150 turns with no kill and no new ground. **Recommend (c):** the player-readable budget stays the anchor and slow progress never trips it.
 2. **How is a hurt adventurer protected?** (a) Wait for combat to end (no foe in sight): reopens the kiter loop, since the foe stays in sight. (b) As specced: while hurt with a foe adjacent, 300 turns without a kill grace, then the net applies anyway. (c) No protection (net always wins): simplest, but can walk a 5% HP adventurer away from a foe. **Recommend (b).**
 3. **What does the net do?** (a) Descend only, as a party with `regroup: true` (specced); inert without known stairs. (b) Also fall back to exploring for stairs (a second rule line, `cond.floor_budget_spent -> act.explore`) so a floor with unseen stairs is also bounded; more of the loop surface covered, one more rule line. (c) Descend without waiting for anyone (`regroup: false`, like the old line): ends loops fastest but splits the party. **Recommend (a) for now, (b) if Underfold traces show unknown-stairs loops:** CLAUDE.md wants the party together, and unknown stairs after 1500 turns mostly means a different bug.
@@ -73,3 +78,6 @@ Two more weaknesses, apart from rank. (1) `act.descend` resolves to null when no
 - 2026-12-16: Placed in M5.5 Wave 8 beside ETH-324 (Nate: done before ETH-166).
 - 2026-12-16: Started in M5.5 Wave 8 (branch `m55-wave-8`). Nate: standing go-ahead to merge once verified; at most two builders at a time.
 - 2026-12-16: Cause found and spec written (Phase 1). Waiting for Nate's answers before building.
+- 2026-12-16: Nate answered Q1 c, Q2 b, Q3 changed (both directions: down with `regroup: true`, up while already heading out, never a retreat start; no explore line), Q4 a. Nate also asked that the headless harness track how often the net fires as a permanent report metric (down vs. climbing, total and runs affected, seed and floor visible, `--compare` rows). ETH-324 dropped (seed 6 wins on 026636c).
+- 2026-12-16: Built (Phase 2). `cond.floor_budget_spent -> act.floor_net` after `cond.stuck`, `src/sim/ai/floorNet.ts`, `AiMemory.floorNet`, `floorBudgetSpent` event (log only), tooltips, ARCHITECTURE note, tests (`test/sim/floorNet.test.ts`, logText, headless report). Headless: `SeedResult.floorNet`, summary line, flagged-list entry with seed and floor, `--compare` rows. `npm run check` green. **T0 Old Delve 20 seeds vs 026636c:** every per-seed metric and the summary identical; all 20 state hashes differ. Cause: the new rule line in each adventurer's saved rule list plus the new `AiMemory.floorNet` memory field every adventurer now carries (it is written from the first decision). With the rule line commented out and `checkFloorNet` returning early, all 20 hashes match base exactly, so nothing else moved; the net fired 0 times in the 20 seeds. **Underfold 20 seeds vs base:** identical results (18 wins, 1 wipe, 1 cap = seed 14 as in ETH-323's diagnosis, 93 stuck events both); the net fired 0 times in 20 runs.
+

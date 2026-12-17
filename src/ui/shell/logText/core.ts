@@ -45,6 +45,7 @@ export const CORE_LOG_TEXT: LogTextRecord<CoreEvent> = {
   ruleFired: { category: 'ai', text: (e, nameOf) => `${nameOf(e.actor)}: ${e.detail} (${ruleLabel(e.rule)})` },
   stuck: { category: 'ai', highlight: HIGHLIGHT_STUCK, text: (e, nameOf) => `${nameOf(e.actor)}: ${e.detail} (${ruleLabel(e.rule)})` },
   zoneTolerated: { category: 'ai', text: (e, nameOf) => `${nameOf(e.actor)}: ${e.detail} (${ruleLabel(e.rule)})` },
+  floorBudgetSpent: { category: 'ai', text: (e, nameOf) => `${nameOf(e.actor)}: ${e.detail} (${ruleLabel(e.rule)})` },
   possessed: {
     category: 'ai',
     text: (e, nameOf) => `You take control of ${nameOf(e.actor)}. Their turns now wait for your commands.`,

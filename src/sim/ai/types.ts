@@ -141,6 +141,11 @@ export interface AiMemory {
    * without reaching it; at `ZONE_HUNT_TURNS` the chase gives up until turn `huntOff`.
    */
   zoneDodge?: { floor: FloorId; leaves: number; since: number; tolerate?: { until: number }; hunt?: number; huntOff?: number };
+  /**
+   * The per-floor net (ETH-322, `floorNet.ts`): on `floor`, `mark` is the last turn the party killed something or saw new ground
+   * (`seen` tiles, `kills` run total at that point), and `latched` is set once the floor's turn budget has run out for good.
+   */
+  floorNet?: { floor: FloorId; mark: number; seen: number; kills: number; latched?: boolean };
   /** The threats seen recently and where, newest sighting per monster (ETH-148). */
   threats: ThreatMark[];
   /**

@@ -756,6 +756,15 @@ class lists `abilities` (ids); `AdventurerConfig.abilities` grants more. Each ad
   event) says so. While tolerating, `cond.zone_owner_in_sight → act.hunt_zone_owner` (`zoneHunt.ts`, after
   `act.attack_adjacent`) walks at the visible foe that laid the zone, except for Back line or Keep away, a Healer or Scout,
   a ranged weapon, or a party heading out; it gives up after `ZONE_HUNT_TURNS` (30) decisions with a `stuck` event.
+  The per-floor net (ETH-322, `src/sim/ai/floorNet.ts`) is the other bounded give-up: `AiMemory.floorNet` keeps the last turn the party
+  killed something or saw new ground on the floor, and past `FLOOR_NET_MARGIN` (1.5) times the floor's budget with `FLOOR_NET_IDLE_TURNS`
+  (150) turns of no progress it latches (one `floorBudgetSpent` event with `dir` down or up, log only like `zoneTolerated`) and the baseline line
+  `cond.floor_budget_spent -> act.floor_net`, ranked above `cond.fleeing`, takes the party to the stairs down (`act.descend` with
+  `regroup: true`) or, once the run is already heading out, up (the walk of `act.retreat_run`). It fires its own action id, so it never
+  starts a retreat, and does nothing without known stairs or on the bottom floor. A hurt adventurer with a foe adjacent waits
+  `FLOOR_NET_HURT_IDLE_TURNS` (300) turns instead. Guard: `floorNetProblem` in the `core.aiMemory` invariant. The headless report counts
+  the events per run (`SeedResult.floorNet`: down, up, and where), prints a summary line, lists the seeds in the flagged list, and
+  `--compare` shows them as metric rows.
   `CombatSnapshot.zones` projects only visible
   tiles (§11.6); `MapRenderer` draws translucent washes and non-color geometric cues (corner ticks,
   dotted + diagonal corner hatches, dashed perimeter) without hiding glyphs; `describeTile` lists each
