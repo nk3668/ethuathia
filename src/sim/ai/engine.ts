@@ -42,7 +42,7 @@ import type { EntityId, RunState } from '../state';
 import { takeGearOrder } from './gearOrder';
 import { takeGiveOrder } from './giveOrder';
 import { optionName, resolveTactics, stalePicks } from './tactics';
-import type { AiActor, AiCtx, AiMemory, Rule, RuleRef, ThreatMark } from './types';
+import type { AiActor, AiCtx, AiMemory, Resolved, Rule, RuleRef, ThreatMark } from './types';
 
 /** Decisions in a row without progress after which the current goal is dropped. */
 export const STUCK_TURNS = 10;
@@ -185,7 +185,7 @@ export interface Choice {
   /** Reasons earlier rules (or skipped options on this rule) passed (ETH-094). */
   skipped?: readonly string[];
   /** Set when the decision waits for a damaging ground zone to fade: the zone name (ETH-328). */
-  zoneHold?: string;
+  zoneHold?: Resolved['zoneHold'];
 }
 
 /**

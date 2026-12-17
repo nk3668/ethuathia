@@ -81,10 +81,15 @@ export function allHarmfulZonesAt(state: RunState, actor: ActorEntity, pos: Pos 
   return list.filter((z) => z.floor === actor.floor && zoneHarmfulFor(z, actor) && zoneCovers(state, z, pos));
 }
 
-/** True while `actor` is walking through damaging zones after giving up the wait for one to fade (`zoneHold.ts`, ETH-328). */
-export function walksThroughZones(state: RunState, actor: ActorEntity): boolean {
+/**
+ * True while `actor` is walking through `zone` after giving up the wait for it to fade (`zoneHold.ts`, ETH-328). Only the zone
+ * it gave up on: the same owner's zones of the same ability (a re-sown patch counts as the same zone), for at most
+ * `ZONE_HOLD_OFF_TURNS`. Any other damaging zone (another owner, another source) is still dodged.
+ */
+export function walksThroughZone(state: RunState, actor: ActorEntity, zone: Pick<GroundZoneRecord, 'owner' | 'source'>): boolean {
   const dodge = actor.ai?.memory.zoneDodge;
-  return dodge?.hold?.off !== undefined && dodge.hold.off > state.turn && dodge.floor === actor.floor;
+  const hold = dodge?.hold;
+  return hold?.off !== undefined && hold.off > state.turn && dodge?.floor === actor.floor && hold.owner === zone.owner && hold.source === zone.source;
 }
 
 /** Active zones on `actor`'s floor covering `pos` that harm `actor` and that it still steps out of. */
@@ -92,8 +97,7 @@ export function harmfulZonesAt(state: RunState, actor: ActorEntity, pos: Pos = a
   const zones = allHarmfulZonesAt(state, actor, pos);
   if (zones.length === 0) return zones;
   const tolerant = toleratesZones(state, actor);
-  const through = walksThroughZones(state, actor);
-  return tolerant || through ? zones.filter((z) => (zoneStatusOnly(z) ? !tolerant : !through)) : zones;
+  return zones.filter((z) => (zoneStatusOnly(z) ? !tolerant : !walksThroughZone(state, actor, z)));
 }
 
 /** True when `actor` stands inside an active ground zone that harms it. */
@@ -201,7 +205,7 @@ export const ACT_LEAVE_ZONE = defineRuleAction({
   name: 'Leave hazard',
   description:
     'Step onto the nearest safe floor tile outside a harmful ground zone. After stepping out of the same damage-free zone (smoke, mist) three times in ' +
-    `${ZONE_DODGE_WINDOW} turns the adventurer stops dodging it for ${ZONE_TOLERATE_TURNS} turns and walks through. Zones that hurt are always left, except after a wait for one to fade ran out (see Explore).`,
+    `${ZONE_DODGE_WINDOW} turns the adventurer stops dodging it for ${ZONE_TOLERATE_TURNS} turns and walks through. Zones that hurt are always left, except the one a wait to fade ran out on (see Explore).`,
   parse: noParams,
   resolve(ctx): Resolved | null {
     const { state, actor, cache } = ctx;

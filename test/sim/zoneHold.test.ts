@@ -6,10 +6,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   checkInvariants,
+  chooseRule,
   createGroundZone,
   createRun,
   deserialize,
   getEntity,
+  harmfulZonesAt,
   perceiveParty,
   serialize,
   spawnMonster,
@@ -129,6 +131,29 @@ describe('ETH-328 waiting for a damaging zone to fade', () => {
     lay(state, hero, owner.id, 5, SMOKE);
     const events = run(state, 6);
     expect(events.filter((e) => e.type === 'ruleFired' && e.actor === hero.id && e.detail.includes('to fade'))).toEqual([]);
+  });
+
+  it('after a give-up walks through only the zone it gave up on: another damaging zone is still left', () => {
+    const { state, hero, owner } = setup();
+    const other = spawnMonster(state, 'monster.gloam_rat', hero.floor, { x: 3, y: 3 }) as ActorEntity;
+    (hero as AiActor).ai.memory.zoneDodge = {
+      floor: hero.floor,
+      leaves: 0,
+      since: state.turn,
+      hold: { turns: 0, last: state.turn, off: state.turn + 40, owner: owner.id, source: 'ability.test_thornseed' },
+    };
+    const here = hero.pos.x;
+    lay(state, hero, owner.id, here);
+    expect(harmfulZonesAt(state, hero)).toEqual([]);
+    expect(chooseRule({ state, actor: hero as AiActor })?.action).not.toBe('act.leave_zone');
+    // A re-sown patch of the same owner and ability counts as the same zone.
+    lay(state, hero, owner.id, here + 1);
+    expect(harmfulZonesAt(state, hero)).toEqual([]);
+    // Another owner's patch is a different zone and is still left.
+    lay(state, hero, other.id, here);
+    expect(harmfulZonesAt(state, hero)).toHaveLength(1);
+    expect(chooseRule({ state, actor: hero as AiActor })?.action).toBe('act.leave_zone');
+    expect(checkInvariants(state)).toEqual([]);
   });
 
   it('keeps its hold memory valid and across a save', () => {

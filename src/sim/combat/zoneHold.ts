@@ -13,7 +13,7 @@ import type { ActorEntity, RunState } from '../state';
 import { adjacentEnemies } from './rules';
 import { zoneCovers, zoneHarmfulFor } from './zones';
 import type { GroundZoneRecord } from './zones';
-import { allHarmfulZonesAt, walksThroughZones, zoneStatusOnly } from './zoneAi';
+import { allHarmfulZonesAt, walksThroughZone, zoneStatusOnly } from './zoneAi';
 
 /** Held decisions at one zone area, within `ZONE_HOLD_WINDOW` turns of each other, after which the adventurer walks through. */
 export const ZONE_HOLD_MAX = 12;
@@ -43,7 +43,7 @@ function dangerousZonesAt(ctx: AiCtx, to: Pos): GroundZoneRecord[] {
   const { width } = getFloor(state, actor.floor).terrain;
   if (cachedPartyVisible(state, actor.floor, cache).cells[to.y * width + to.x] !== 1) return [];
   return list
-    .filter((z) => z.floor === actor.floor && zoneHarmfulFor(z, actor) && !zoneStatusOnly(z) && zoneCovers(state, z, to))
+    .filter((z) => z.floor === actor.floor && zoneHarmfulFor(z, actor) && !zoneStatusOnly(z) && !walksThroughZone(state, actor, z) && zoneCovers(state, z, to))
     .sort((a, b) => b.turnsLeft - a.turnsLeft || a.id - b.id);
 }
 
@@ -56,7 +56,6 @@ export function zoneHold(ctx: AiCtx, step: Resolved | null): Resolved | null {
   if (step === null || step.request.id !== 'move') return null;
   const { state, actor } = ctx;
   if (actor.actor.faction !== 'party' || state.domains.run.leaving !== null || actor.ai.memory.fleeing !== null) return null;
-  if (walksThroughZones(state, actor)) return null;
   const { dir } = step.request;
   const to = { x: actor.pos.x + dir.x, y: actor.pos.y + dir.y };
   const zones = dangerousZonesAt(ctx, to);
@@ -67,7 +66,7 @@ export function zoneHold(ctx: AiCtx, step: Resolved | null): Resolved | null {
   return {
     request: { id: 'wait' },
     detail: `waiting for the ${longest.name.replace(/^the /i, '')} to fade (${longest.turnsLeft} ${unit}); ${step.detail}`,
-    zoneHold: longest.name,
+    zoneHold: { name: longest.name, owner: longest.owner, source: longest.source },
     ...(step.goal === undefined ? {} : { goal: step.goal }),
   };
 }
@@ -76,7 +75,7 @@ export function zoneHold(ctx: AiCtx, step: Resolved | null): Resolved | null {
  * Bookkeeping after the engine picks a rule: counts the held decisions and, at `ZONE_HOLD_MAX`, ends the wait for
  * `ZONE_HOLD_OFF_TURNS` and says so in one `zoneHoldEnded` event (not a `stuck` event: nothing was dropped).
  */
-export function noteHoldChoice(ctx: AiCtx, held: string | undefined, rule: RuleRef, emit: Emit): void {
+export function noteHoldChoice(ctx: AiCtx, held: Resolved['zoneHold'], rule: RuleRef, emit: Emit): void {
   if (held === undefined) return;
   const { state, actor } = ctx;
   const memory = actor.ai.memory;
@@ -89,8 +88,10 @@ export function noteHoldChoice(ctx: AiCtx, held: string | undefined, rule: RuleR
   if (turns < ZONE_HOLD_MAX) return;
   hold.turns = 0;
   hold.off = state.turn + ZONE_HOLD_OFF_TURNS;
-  const detail = `Waited ${ZONE_HOLD_MAX} turns for the ${held.replace(/^the /i, '')} to fade and it is still there: walking through it now (it is no longer dodged), not waiting for another ${ZONE_HOLD_OFF_TURNS} turns.`;
-  emit({ type: 'zoneHoldEnded', actor: actor.id, rule: { ...rule }, zone: held, turns: ZONE_HOLD_MAX, detail, floor: actor.floor, pos: { x: actor.pos.x, y: actor.pos.y } });
+  hold.owner = held.owner;
+  hold.source = held.source;
+  const detail = `Waited ${ZONE_HOLD_MAX} turns for the ${held.name.replace(/^the /i, '')} to fade and it is still there: walking through it now (it is no longer dodged), not waiting for another ${ZONE_HOLD_OFF_TURNS} turns.`;
+  emit({ type: 'zoneHoldEnded', actor: actor.id, rule: { ...rule }, zone: held.name, turns: ZONE_HOLD_MAX, detail, floor: actor.floor, pos: { x: actor.pos.x, y: actor.pos.y } });
 }
 
 /** What is wrong with `memory.zoneDodge.hold` at `turn`, or null (the engine invariant). */
@@ -98,6 +99,6 @@ export function zoneHoldProblem(memory: { zoneDodge?: AiMemory['zoneDodge'] }, t
   const h = memory.zoneDodge?.hold;
   if (h === undefined) return null;
   if (!Number.isSafeInteger(h.turns) || h.turns < 0 || h.turns >= ZONE_HOLD_MAX || !Number.isSafeInteger(h.last) || h.last > turn) return 'has invalid zoneDodge.hold';
-  if (h.off !== undefined && (!Number.isSafeInteger(h.off) || h.off > turn + ZONE_HOLD_OFF_TURNS)) return 'has invalid zoneDodge.hold.off';
+  if (h.off !== undefined && (!Number.isSafeInteger(h.off) || h.off > turn + ZONE_HOLD_OFF_TURNS || !Number.isSafeInteger(h.owner) || typeof h.source !== 'string')) return 'has invalid zoneDodge.hold.off';
   return null;
 }

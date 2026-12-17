@@ -760,7 +760,8 @@ class lists `abilities` (ids); `AdventurerConfig.abilities` grants more. Each ad
   whose `Resolved.zoneHold` names the zone) instead of stepping from safe ground onto a tile of a live, visible zone that
   still hurts, unless a foe is adjacent, the party heads out or the adventurer flees. The wait is counted in
   `AiMemory.zoneDodge.hold`; after `ZONE_HOLD_MAX` (12) held decisions one `zoneHoldEnded` event (log only, not a `stuck`
-  event) says so and the adventurer walks through such zones, and `harmfulZonesAt` stops reporting them, for
+  event) says so and the adventurer walks through that zone, and `harmfulZonesAt` stops reporting it (`walksThroughZone`:
+  the same owner and ability, so a re-sown patch counts as the same zone; any other damaging zone is still left), for
   `ZONE_HOLD_OFF_TURNS` (40). `checkProgress` treats a wait in progress as idle (it is bounded by the count).
   `CombatSnapshot.zones` projects only visible
   tiles (§11.6); `MapRenderer` draws translucent washes and non-color geometric cues (corner ticks,
