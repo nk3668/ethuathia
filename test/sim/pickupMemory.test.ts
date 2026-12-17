@@ -21,6 +21,7 @@ import {
 import type { ActorEntity, EntityId, ItemInstance, RunState, SimEvent } from '../../src/sim';
 import { knownAsItem, knownItems, knownList, noticeItems, rememberTile } from '../../src/sim/items/inventory';
 import type { ItemEntity } from '../../src/sim/items/inventory';
+import { itemName } from '../../src/sim/items/name';
 import { withoutClassAbilities } from '../setup/noClassAbilities';
 
 withoutClassAbilities();
@@ -171,6 +172,39 @@ describe('saves with item memory', () => {
     (old.domains.items.known.d1 as Record<number, unknown>)[1 * 13 + 5] = [{ def: MAIL, qty: 1 }];
     const loaded = deserialize(JSON.stringify(old));
     expect(checkInvariants(loaded)).toEqual([]);
+    // Sight heals the stale entry: it now keeps what the real item shows.
+    expect((knownItems(loaded, 'd1')[1 * 13 + 5] ?? [])[0]?.enchantments).toBeUndefined();
+    noticeItems(loaded, getEntity(loaded, loaded.party[0] as EntityId) as ActorEntity, () => undefined);
+    expect((knownItems(loaded, 'd1')[1 * 13 + 5] ?? [])[0]).toMatchObject({ enchantments: THORNED, blessed: true });
     run(loaded, 5);
+  });
+});
+
+describe('the pick-up label for a remembered item', () => {
+  const goingFor = (state: RunState): string | undefined => {
+    const fired = run(state, 3).find((e) => e.type === 'ruleFired' && e.action === 'act.pick_up');
+    return fired?.type === 'ruleFired' ? fired.detail : undefined;
+  };
+  const light = (): { state: RunState; hero: ActorEntity } => {
+    const s = setup();
+    s.hero.inventory = { items: [], equipped: { body: { def: JERKIN, qty: 1 } } };
+    return s;
+  };
+
+  it('names an identified enchanted item as it is', () => {
+    const { state, hero } = light();
+    const e = mailAt(state, 8, { enchantments: THORNED });
+    rememberTile(state, 'd1', e.pos);
+    const name = itemName(state, e.item, hero);
+    expect(name).not.toBe(ITEMS.get(MAIL).name);
+    expect(goingFor(state)).toContain(`going for a ${name}`);
+  });
+
+  it('names an unidentified item as before', () => {
+    const { state, hero } = light();
+    const e = mailAt(state, 8, { enchantments: THORNED, identified: false });
+    rememberTile(state, 'd1', e.pos);
+    const name = itemName(state, { def: MAIL, qty: 1, identified: false }, hero);
+    expect(goingFor(state)).toContain(`going for a ${name},`);
   });
 });
