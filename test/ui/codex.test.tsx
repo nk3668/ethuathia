@@ -246,6 +246,9 @@ describe('CodexPanel', () => {
       minKills: 10,
     });
 
+    const orsoltFields = codexEntry('monster.kilnmaster_orsolt')?.renderer.fields?.(MONSTERS.get('monster.kilnmaster_orsolt'));
+    expect(String(orsoltFields?.find((f) => f.label === 'Traits')?.value)).toContain('while a Cinder-flue of its group lives');
+
     // Dungeon Codex entry displays variable depth range and Danger curve without leaking a rolled depth.
     await user.click(within(section('Dungeons')).getByRole('button', { name: /The Old Delve/ }));
     expect(within(detailPane()).getByText('Depth').nextSibling?.textContent).toBe('9–12 floors');

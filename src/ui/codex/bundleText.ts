@@ -2,7 +2,7 @@
  * Plain-words summaries of a bundle's stat changes and triggers, shared by the Codex renderers for
  * enchantments, affixes and artifacts (ETH-044, ETH-045).
  */
-import { GEAR_TYPE_INFO, MONSTERS, STATUSES } from '../../content';
+import { GEAR_TYPE_INFO, STATUSES } from '../../content';
 import type { Bundle, Effect, EnchantTarget } from '../../content';
 import { bundleStatsText } from '../../sim';
 import { effectText as statusEffectText } from './renderers/status';
@@ -49,8 +49,7 @@ function triggerSummaryOf(bundle: Bundle): string | null {
       const base = t.on === 'trigger.hit' ? 'On hit' : t.on === 'trigger.struck' ? 'When struck' : t.on;
       const when = t.adjacentOnly === true ? `${base} from an adjacent tile` : base;
       const unless = t.unlessStatus === undefined ? '' : ` unless ${t.unlessStatus.map((id) => (STATUSES.has(id) ? STATUSES.get(id).name : id)).join(' or ')}`;
-      const alive = t.whileGroupAlive === undefined ? '' : ` while ${t.whileGroupAlive.map((id) => (MONSTERS.has(id) ? MONSTERS.get(id).name : id)).join(' or ')} of its group lives`;
-      return `${when}: ${t.effects.map(effectSummary).join(', ')}${unless}${alive}`;
+      return `${when}: ${t.effects.map(effectSummary).join(', ')}${unless}`;
     })
     .join('; ');
 }

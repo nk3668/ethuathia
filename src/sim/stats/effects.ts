@@ -12,6 +12,7 @@
  */
 import { STATUSES } from '../../content';
 import type { Effect, Trigger } from '../../content';
+import { getFloor } from '../entities';
 import { clearPossession } from '../ai/types';
 import type { Emit } from '../events';
 import { DAMAGE_INTERCEPTORS, EFFECT_HANDLERS } from '../registries';
@@ -140,9 +141,10 @@ function isAdjacent(state: RunState, entity: Entity, other: EntityId | undefined
 function groupMateAlive(state: RunState, entity: Entity, defs: readonly string[]): boolean {
   const group = entity.monster?.groupId;
   if (group === undefined) return false;
-  return Object.values(state.entities).some(
-    (e) => e.floor === entity.floor && e.monster?.groupId === group && e.actor !== undefined && e.actor.hp > 0 && defs.includes(e.def),
-  );
+  return getFloor(state, entity.floor).entities.some((id) => {
+    const e = state.entities[id];
+    return e?.monster?.groupId === group && e.actor !== undefined && e.actor.faction === entity.actor?.faction && e.actor.hp > 0 && defs.includes(e.def);
+  });
 }
 
 /**

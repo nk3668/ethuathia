@@ -18,6 +18,7 @@ import {
 } from '../../src/sim';
 import type { ActorEntity, RunState, SimEvent } from '../../src/sim';
 import { planFloor } from '../../src/sim/floors/dungeon';
+import { STATS_LOG_TEXT } from '../../src/ui/shell/logText/stats';
 import { withoutClassAbilities } from '../setup/noClassAbilities';
 
 withoutClassAbilities();
@@ -121,6 +122,26 @@ describe("Orsolt's Stoked", () => {
     expect(statusIds(orsolt)).toContain('status.stoked');
     expect(statValue(state, orsolt, 'damage')).toBe(12);
     expect(statValue(state, orsolt, 'speed')).toBe(102);
+  });
+});
+
+describe('the log around Stoked', () => {
+  it('stays quiet while Orsolt is out of the party\'s sight, and speaks once he is in view', () => {
+    const quiet = setup();
+    spawnMonster(quiet.state, 'monster.kilnmaster_orsolt', 'd1', { x: 21, y: 1 }, undefined, { groupId: 7 });
+    spawnMonster(quiet.state, 'monster.cinder_flue', 'd1', { x: 21, y: 5 }, undefined, { groupId: 7 });
+    const far = run(quiet.state, 4).filter((e) => e.type === 'statusApplied' && e.status === 'status.stoked');
+    expect(far).toHaveLength(1);
+    expect(far[0]).toMatchObject({ visible: false });
+    expect(STATS_LOG_TEXT.statusApplied.quietWhen?.(far[0] as never)).toBe(true);
+
+    const seen = setup();
+    spawnMonster(seen.state, 'monster.kilnmaster_orsolt', 'd1', { x: 5, y: 3 }, undefined, { groupId: 7 });
+    spawnMonster(seen.state, 'monster.cinder_flue', 'd1', { x: 5, y: 5 }, undefined, { groupId: 7 });
+    const near = run(seen.state, 4).filter((e) => e.type === 'statusApplied' && e.status === 'status.stoked');
+    expect(near).toHaveLength(1);
+    expect(near[0]).not.toHaveProperty('visible');
+    expect(STATS_LOG_TEXT.statusApplied.quietWhen?.(near[0] as never)).toBe(false);
   });
 });
 

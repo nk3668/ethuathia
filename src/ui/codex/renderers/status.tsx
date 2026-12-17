@@ -1,5 +1,5 @@
 /** Codex view of timed statuses (buffs and debuffs, ETH-057). */
-import { DEFAULT_MAX_STACKS, describeConditional, removalText, STATUSES, statusGroup, statusResistMode } from '../../../content';
+import { DEFAULT_MAX_STACKS, describeConditional, MONSTERS, removalText, STATUSES, statusGroup, statusResistMode } from '../../../content';
 import type { Bundle, Effect, StatusDef, StatusResistMode } from '../../../content';
 import { isStatId, STAT_INFO } from '../../../sim';
 import { defineCodexRenderer } from '../types';
@@ -84,7 +84,8 @@ export function bundleText(bundle: Bundle): string {
   const parts = (bundle.modifiers ?? []).map((m) => changeText(m.stat, m.op, m.value));
   for (const t of bundle.triggers ?? []) {
     const unless = t.unlessStatus === undefined ? '' : ` unless ${t.unlessStatus.map((id) => (STATUSES.has(id) ? STATUSES.get(id).name : id)).join(' or ')}`;
-    parts.push(`${TRIGGER_WORDS[t.on] ?? t.on}: ${t.effects.map((e) => `${effectText(e)}${e.to === 'other' ? ' to the other' : ''}`).join(', ')}${unless}`);
+    const alive = t.whileGroupAlive === undefined ? '' : ` while a ${t.whileGroupAlive.map((id) => (MONSTERS.has(id) ? MONSTERS.get(id).name : id)).join(' or ')} of its group lives`;
+    parts.push(`${TRIGGER_WORDS[t.on] ?? t.on}: ${t.effects.map((e) => `${effectText(e)}${e.to === 'other' ? ' to the other' : ''}`).join(', ')}${unless}${alive}`);
   }
   parts.push(...(bundle.conditional ?? []).map(describeConditional));
   return parts.length > 0 ? parts.join('; ') : 'No effect';
