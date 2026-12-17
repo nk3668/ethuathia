@@ -102,6 +102,11 @@ export interface SeedResult {
   gold?: number;
   /** How many times stuck detection dropped a goal, and the turn it first did. */
   stuck: { count: number; firstTurn: number | null };
+  /**
+   * How often the per-floor net (ETH-322) latched, split by direction (down the stairs, or up while heading out), and where.
+   * One entry per adventurer's `floorBudgetSpent` event, so a party of three can add three for one floor. Missing from reports before ETH-322.
+   */
+  floorNet?: { down: number; up: number; at: { turn: number; floor: string; dir: 'down' | 'up' }[] };
   /** Monsters killed. Missing from reports made before ETH-060. */
   kills?: number;
   /** Party members who died. Missing from reports made before ETH-060. */
@@ -219,6 +224,7 @@ export function runSeed(seed: number, options: HeadlessOptions = {}): SeedResult
   const ownRules = resolveHeadlessRules(options.rules);
   const runner = createRunner(config, seed, ownRules);
   const stuck: SeedResult['stuck'] = { count: 0, firstTurn: null };
+  const floorNet: NonNullable<SeedResult['floorNet']> = { down: 0, up: 0, at: [] };
   /** The game turn each depth was first reached on. */
   const reached = new Map<number, number>([[1, 0]]);
   let outcome: Outcome = 'cap';
@@ -272,6 +278,10 @@ export function runSeed(seed: number, options: HeadlessOptions = {}): SeedResult
         const cause = e.killer?.def ?? slain.get(e.actor) ?? 'unknown';
         deathCauses[cause] = (deathCauses[cause] ?? 0) + 1;
       }
+      if (e.type === 'floorBudgetSpent') {
+        floorNet[e.dir]++;
+        floorNet.at.push({ turn: e.turn, floor: e.floor, dir: e.dir });
+      }
       if (e.type !== 'stuck') continue;
       stuck.count++;
       stuck.firstTurn ??= e.turn;
@@ -323,6 +333,7 @@ export function runSeed(seed: number, options: HeadlessOptions = {}): SeedResult
     items,
     gold: snap.domains.items.gold,
     stuck,
+    floorNet,
     kills,
     deaths,
     deathCauses,

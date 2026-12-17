@@ -27,6 +27,7 @@ import { cycleHopeless } from '../combat/recover';
 import { FLEE_CYCLE_LIMIT, FLEE_HOPELESS_RECOVER_PERCENT, FLEE_RELEASE_PERCENT, FLEE_REST_TURNS } from '../combat/fleeConfig';
 import { isBoxedIn } from '../combat/escape';
 import { checkFutileFlee, futileProblem } from '../combat/futileFlee';
+import { checkFloorNet, floorNetProblem } from './floorNet';
 import { noteZoneChoice, zoneDodgeProblem } from '../combat/zoneAi';
 import { noteHuntChoice, zoneHuntProblem } from '../combat/zoneHunt';
 import { hpPercent } from '../combat/rules';
@@ -72,7 +73,7 @@ export const DROP_TURNS = 20;
 /**
  * The built-in rules every adventurer falls back on after its own (CLAUDE.md §5.3), in order:
  * quaff healing below 35% HP and drop the least valuable thing when overloaded (items, ETH-061);
- * back off after getting stuck; below `BASELINE_FLEE_PERCENT`% HP with a threat in sight, flee (and keep
+ * back off after getting stuck; once the floor's turn budget has run out for good, head for the stairs (ETH-322); below `BASELINE_FLEE_PERCENT`% HP with a threat in sight, flee (and keep
  * fleeing until HP is back to `FLEE_RELEASE_PERCENT`% or no threat has been seen for `FLEE_CALM_TURNS`,
  * ETH-148) if there is an escape route (`act.flee` can't be done otherwise, so a cornered adventurer
  * fights on); attack an adjacent enemy (combat, ETH-060); strike first at a sleeper a contract or bounty wants dead (ETH-097); rush a caster in sight that has you in
@@ -100,6 +101,8 @@ export const BASELINE_RULES: readonly Rule[] = [
   // Items (ETH-061): quaff healing when hurt, drop the least valuable thing when overloaded.
   ...ITEMS_BASELINE_URGENT,
   { condition: { id: 'cond.stuck' }, action: { id: 'act.back_off' }, enabled: true },
+  // The floor's turn budget ran out with no kill or new ground for a while (ETH-322): head for the stairs whatever below keeps firing.
+  { condition: { id: 'cond.floor_budget_spent' }, action: { id: 'act.floor_net' }, enabled: true },
   { condition: { id: 'cond.fleeing' }, action: { id: 'act.flee' }, enabled: true },
   // Ground zones (ETH-209): step out of any harmful ground zone.
   { condition: { id: 'cond.in_harmful_zone' }, action: { id: 'act.leave_zone' }, enabled: true },
@@ -181,6 +184,8 @@ export interface Choice {
   waitingFor: EntityId | null;
   /** The tile the action is heading for or targeting, if any (`Intent.goal`, ETH-019). */
   goal?: Pos;
+  /** This result is a deliberate wait (`Resolved.idle`). */
+  idle?: true;
   /** Reasons earlier rules (or skipped options on this rule) passed (ETH-094). */
   skipped?: readonly string[];
 }
@@ -216,6 +221,7 @@ export const ruleDecide: Decide = ({ state, actor, emit }) => {
     checkFleeCycle(ctx, emit);
     checkFutileFlee(ctx, emit, () => BASELINE_RULES.findIndex((r) => r.action.id === 'act.flee'));
     checkBoxedIn(ctx, emit);
+    checkFloorNet(ctx, emit, () => BASELINE_RULES.findIndex((r) => r.action.id === 'act.floor_net'));
     updateRally(state, ctx.actor, emit);
   }
 
@@ -242,6 +248,7 @@ export const ruleDecide: Decide = ({ state, actor, emit }) => {
     action: choice.action,
     detail: choice.detail,
     ...(choice.goal === undefined ? {} : { goal: { x: choice.goal.x, y: choice.goal.y } }),
+    ...(choice.idle === true ? { idle: true as const } : {}),
   };
   if (!traced) return choice.request;
   emit({
@@ -297,6 +304,7 @@ export function chooseRule(ctx: AiCtx): Choice | null {
       detail: `${what}${because}${skipped}`,
       waitingFor: resolved.waitingFor ?? null,
       ...(resolved.goal === undefined ? {} : { goal: { x: resolved.goal.x, y: resolved.goal.y } }),
+      ...(resolved.idle === true ? { idle: true as const } : {}),
       ...(notes.length === 0 ? {} : { skipped: notes }),
     };
   }
@@ -360,7 +368,7 @@ function checkProgress(ctx: AiCtx, emit: Emit): boolean {
   // Holding behind an ally who is fighting is not stuck while the fight goes on (ETH-214).
   const holder = memory.waitingFor === null ? undefined : state.entities[memory.waitingFor];
   const holding = holder !== undefined && holder.actor !== undefined && holder.actor.hp > 0 && fightAhead(state, holder) !== null;
-  const idle = intent === null || !RULE_ACTIONS.has(intent.action) || RULE_ACTIONS.get(intent.action).idle || holding;
+  const idle = intent === null || !RULE_ACTIONS.has(intent.action) || RULE_ACTIONS.get(intent.action).idle || intent.idle === true || holding;
   if (!same || idle) {
     memory.still = 0;
     return partyStill;
@@ -463,7 +471,7 @@ function emitBoxedIn({ actor }: AiCtx, emit: Emit, turns: number): void {
 function countWaiting(ctx: AiCtx, choice: Choice, partyStill: boolean, emit: Emit): boolean {
   const memory = ctx.actor.ai.memory;
   const action = RULE_ACTIONS.get(choice.action);
-  const waiting = choice.request.id === 'wait' && action.idle && !PLAIN_WAITS.has(choice.action);
+  const waiting = choice.request.id === 'wait' && (action.idle || choice.idle === true) && !PLAIN_WAITS.has(choice.action);
   memory.waited = waiting && partyStill ? memory.waited + 1 : 0;
   if (memory.waited < WAIT_STUCK_TURNS) return false;
 
@@ -557,6 +565,8 @@ registerInvariant('core.aiMemory', (state) => {
     }
     const futileBad = futileProblem(memory, state.turn, state.nextEntityId);
     if (futileBad !== null) problems.push(`actor ${entity.id} ${futileBad}`);
+    const netBad = floorNetProblem(memory, state.turn, state.domains.floors.arrived);
+    if (netBad !== null) problems.push(`actor ${entity.id} ${netBad}`);
     const zoneBad = zoneDodgeProblem(memory, state.turn) ?? zoneHuntProblem(memory, state.turn);
     if (zoneBad !== null) problems.push(`actor ${entity.id} ${zoneBad}`);
     if (memory.boxedIn !== undefined && (!Number.isSafeInteger(memory.boxedIn) || memory.boxedIn > state.turn)) problems.push(`actor ${entity.id} has invalid boxedIn`);

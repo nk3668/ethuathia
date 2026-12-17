@@ -717,4 +717,25 @@ describe('ETH-218 log wording', () => {
     expect(highlightOf(notice)).toBeUndefined();
     expect(CHRONICLE_TRACKER.reduce({ entries: [] }, notice).entries).toEqual([]);
   });
+
+  it('words a floor-budget notice in the AI log, with no highlight and no chronicle moment (ETH-322)', () => {
+    const notice = {
+      type: 'floorBudgetSpent',
+      turn: 1600,
+      actor: 1,
+      rule: { set: 'baseline', index: 6 },
+      dir: 'down',
+      turns: 1600,
+      budget: 1000,
+      idle: 150,
+      detail: 'Floor turn budget spent: 1600 turns here (budget 1000) and no kill or new ground for 150 turns. Heading for the stairs down with the party; running, chasing and errands are off until the next floor.',
+      floor: 'd1',
+      pos: { x: 3, y: 1 },
+    } as unknown as SimEvent;
+    const line = describeEvent(notice, (id: number) => (id === 1 ? 'Mira' : 'Bram'));
+    expect(line.text).toBe(`Mira: ${(notice as { detail: string }).detail} (baseline #7)`);
+    expect(line.category).toBe('ai');
+    expect(highlightOf(notice)).toBeUndefined();
+    expect(CHRONICLE_TRACKER.reduce({ entries: [] }, notice).entries).toEqual([]);
+  });
 });
