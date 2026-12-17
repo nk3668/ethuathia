@@ -216,6 +216,29 @@ export const STATUS_FALTERING = defineStatus({
   glyph: { ch: 'o', color: '#a89bd0' },
 });
 
+/**
+ * Kilnmaster Orsolt's fed state (ETH-139): his own bundle applies it each turn while a flue of his group lives.
+ * ETH-331 (speed effects design) may fold it into a shared speed effect later.
+ */
+export const STATUS_STOKED = defineStatus({
+  id: 'status.stoked',
+  name: 'Stoked',
+  description:
+    'Fed by the great kiln: +3 damage and acts a fifth more often. Kilnmaster Orsolt holds it for as long as one of his own ' +
+    'flues lives, and loses it a turn or two after the last one falls. Reapplying refreshes the duration.',
+  hint: 'A roar of furnace-heat that makes the heavy arm swing faster.',
+  tags: ['buff'],
+  bundle: {
+    modifiers: [
+      { stat: 'damage', op: 'add', value: 3 },
+      { stat: 'speed', op: 'mul', value: 1.2 },
+    ],
+  },
+  stacking: 'refresh',
+  harmful: false,
+  glyph: { ch: '&', color: '#ff9a3c' },
+});
+
 export const STATUS_EMBOLDENED = defineStatus({
   id: 'status.emboldened',
   name: 'Emboldened',

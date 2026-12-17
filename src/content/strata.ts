@@ -174,7 +174,8 @@ export const STRATUM_MIDDLE_WORKINGS = defineStratum({
       delvers: 1.5, constructs: 1.5, tunnel_beasts: 1.5, bogkin: 1.5,
       moss_tender: 0.3, ashmite_swarm: 0.3, bone_gnawer: 0.3, lantern_cap: 0.3, tuskback_boar: 0.3, crypt_sentinel: 0.3, cavern_brute: 0.3, sablewing_swarm: 0.3,
     },
-    denyTags: ['sluice_eel', 'basin_snapper'],
+    // The Kilns' stoker and flue (ETH-139) join Delvers and Constructs by family and would leak up here.
+    denyTags: ['sluice_eel', 'basin_snapper', 'kiln_stoker', 'cinder_flue'],
   },
   miniBoss: {
     monster: 'monster.foreman_dunmarrow',

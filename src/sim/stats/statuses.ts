@@ -55,6 +55,8 @@ export function applyStatus(
   resistible = true,
   by?: Entity,
   shieldAmount?: number,
+  /** Skip the `statusApplied` line when the status merged into one already active as a plain refresh (ETH-139). */
+  quietRefresh = false,
 ): boolean {
   const def = STATUSES.get(statusId);
   if (!Number.isInteger(turns) || turns <= 0) throw new Error(`Status "${statusId}" needs whole turns above 0, got ${turns}`);
@@ -144,7 +146,7 @@ export function applyStatus(
     delete result.selfApplied;
   }
 
-  emit({
+  if (!(quietRefresh && mode === 'refreshed')) emit({
     type: 'statusApplied',
     actor: entity.id,
     status: result.status,
