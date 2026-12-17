@@ -2,7 +2,7 @@
 id: ETH-319
 title: Remembered items drop enchantments and affixes, so a full-pack adventurer loops on act.pick_up
 type: bug
-status: in-progress
+status: done
 priority: P2
 milestone: M5.5
 epic: adventurer-ai
@@ -111,3 +111,4 @@ Answered 2026-12-16 (Nate took every recommendation): 1 B (declined-tile guard l
 - 2026-12-16: Built (Phase 2). KnownItem keeps blessed, enchantments, affixes and artifact when identified; knownAsItem builds the weighed item in ACT_PICK_UP. Tests in test/sim/pickupMemory.test.ts (the hand-built corridor fails without the fix).
 - 2026-12-16: Checks. npm run check green (soak, headless and runSummary tests timed out only under full-suite load; each passes alone). T0 Old Delve 20 seeds vs 3ca68d3: every aggregate identical, same turns per seed; 4 hashes moved (5, 12, 13, 17) because the memory entries inside the hashed state now hold the new fields, not because a run path changed. Underfold 20 seeds vs 3ca68d3: 16 victories / 4 wipes both sides, 0 caps, stuck events 119 to 117, mean turns -0.2%; 16 hashes moved (remembered identified affixed or blessed items now weighed as the real item, plus the memory fields).
 - 2026-12-16: Review follow-ups. The pick-up trace names a remembered target with itemName on knownAsItem (an identified Thorned mail reads as such, unidentified names as before); the old-shape save test now checks that sight refreshes the stale entry.
+- 2026-12-16: Done. Opus verified on 1bb01e1: npm run check green (the 5 files that timed out under load pass alone), T0 Old Delve 20 seeds vs 3ca68d3 every aggregate identical, the same 4 hash moves (5, 12, 13, 17) from the memory fields. Fresh review: no important findings. PR to `m55-wave-7`.
