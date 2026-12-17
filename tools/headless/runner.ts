@@ -7,6 +7,7 @@ import { masteryShares } from '../../src/meta';
 import {
   ACT_WAIT,
   CHRONICLE_TRACKER,
+  configDungeon,
   createRun,
   debugMonsters,
   DROP_TURNS,
@@ -35,9 +36,11 @@ import { FloorProgress } from './progress';
 import { buildHeadlessConfig, CAP_CEILING_FACTOR, CAP_WINDOW, DEFAULT_TURN_CAP, resolveHeadlessRules } from './config';
 import type { HeadlessOptions } from './config';
 import { SpawnTracker } from './spawns';
+import { StuckRecorder } from './stuckReport';
 import type { MonsterCount } from './spawns';
 import { TacticsTracker } from './tacticsMetrics';
 import type { TacticsMetrics } from './tacticsMetrics';
+import type { StuckRecord } from './stuckReport';
 
 /**
  * How one seed's run went.
@@ -108,6 +111,8 @@ export interface SeedResult {
   gold?: number;
   /** How many times stuck detection dropped a goal, and the turn it first did. */
   stuck: { count: number; firstTurn: number | null };
+  /** Each stuck event and notice with its rule, action and floor, only with `--stuck-by-rule` (ETH-330). */
+  stuckEvents?: StuckRecord[];
   /**
    * How often the per-floor net (ETH-322) latched, split by direction (down the stairs, or up while heading out), and where.
    * One entry per adventurer's `floorBudgetSpent` event, so a party of three can add three for one floor. Missing from reports before ETH-322.
@@ -250,6 +255,7 @@ export function runSeed(seed: number, options: HeadlessOptions = {}): SeedResult
   let snap = runner.snapshot();
   const tactics = new TacticsTracker(snap, ownRules.length > 0);
   const spawns = new SpawnTracker();
+  const stuckRecorder = options.stuckByRule === true ? new StuckRecorder((view) => runner.snapshot(view), options.floorType, configDungeon(config)) : null;
   spawns.record([], runner.monsters());
 
   let kills = 0;
@@ -281,6 +287,7 @@ export function runSeed(seed: number, options: HeadlessOptions = {}): SeedResult
     tactics.record(events, snap);
     spawns.record(events, runner.monsters());
     for (const e of events) {
+      stuckRecorder?.record(e);
       if (e.type === 'floorEntered') progress.entered(e.depth, steps);
       if (e.type === 'turnedBack') progress.turnBack();
       if (e.type === 'floorEntered' && !reached.has(e.depth)) reached.set(e.depth, e.turn);
@@ -358,6 +365,7 @@ export function runSeed(seed: number, options: HeadlessOptions = {}): SeedResult
     items,
     gold: snap.domains.items.gold,
     stuck,
+    ...(stuckRecorder === null ? {} : { stuckEvents: stuckRecorder.records }),
     floorNet,
     kills,
     deaths,

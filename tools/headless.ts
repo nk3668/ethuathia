@@ -68,6 +68,9 @@ export { formatPartySweep, formatReport } from './headless/format';
 export { formatSpawnComparison, formatSpawns, hasSpawnCounts, spawnDeltas, SpawnTracker, summarizeSpawns, zeroSpawnDefs } from './headless/spawns';
 export type { MonsterCount, SpawnDelta, SpawnRow } from './headless/spawns';
 
+export { formatStuckComparison, formatStuckReport, groupStuck, hasStuckRecords, StuckRecorder, stuckSweepConflict } from './headless/stuckReport';
+export type { StuckKind, StuckRecord, StuckRow } from './headless/stuckReport';
+
 export { formatPacing } from './headless/pacing';
 export type { PacingIncome } from './headless/pacing';
 

@@ -13,6 +13,9 @@ import {
   formatPacing,
   formatReport,
   formatSpawns,
+  formatStuckComparison,
+  formatStuckReport,
+  stuckSweepConflict,
   loadoutNote,
   headlessParty,
   parseSimArgs,
@@ -62,6 +65,11 @@ async function main(rawArgv: readonly string[]): Promise<number> {
   }
 
   const sweeping = args.partySweep || args.tacticsSweep;
+  const stuckConflict = stuckSweepConflict(args);
+  if (stuckConflict !== null) {
+    console.error(`${stuckConflict}\n\n${USAGE}`);
+    return 2;
+  }
   if (sweeping && (args.compare !== null || args.baseline !== null || args.json !== null)) {
     console.error(`${args.tacticsSweep ? '--tactics-sweep' : '--party-sweep'} prints its own table and can't be combined with --compare, --baseline or --json
 
@@ -112,7 +120,7 @@ ${USAGE}`);
           ? `${resolved.label} (${resolved.sha.slice(0, 7)}, with ${resolved.baseRef})`
           : resolved.label;
       console.log(`Running the same seeds on ${target} for the baseline...`);
-      before = runRef(resolved, args);
+      before = runRef(resolved, args, args.stuckByRule);
       label = resolved.label;
     }
   } catch (error) {
@@ -153,6 +161,7 @@ ${USAGE}`);
   const spawnText = formatSpawns(results);
   if (spawnText !== '') console.log(`
 ${spawnText}`);
+  if (args.stuckByRule) console.log(`\n${formatStuckReport(results)}`);
   if (args.pacing) {
     const s = summarizeReport(results);
     console.log('');
@@ -175,6 +184,7 @@ ${spawnText}`);
     }
     console.log(`\nComparison (${label} -> this checkout):\n`);
     console.log(table);
+    if (args.stuckByRule) console.log(`\n${formatStuckComparison(before.results, report.results, { before: label, after: 'this' })}`);
   }
   return 0;
 }
