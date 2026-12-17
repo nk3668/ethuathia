@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatReport, runSeed } from '../../tools/headless';
+import { formatReport, headlessParty, runSeed } from '../../tools/headless';
 import type { SeedResult } from '../../tools/headless';
 import { formatLongRun, goldPerHour, levelByFloor, longestFloor } from '../../tools/headless/longRun';
 
@@ -45,16 +45,26 @@ describe('long-run columns (ETH-248)', () => {
 
   it('prints nothing for reports without the new fields and the lines for new ones', () => {
     expect(formatLongRun([run(1, { floors: undefined, gold: undefined })])).toBe('');
-    const text = formatLongRun([run(1, )]);
+    const text = formatLongRun([run(1)]);
     expect(text).toContain('Gold per hour at 1x');
     expect(text).toContain('Level by floor');
     expect(text).toContain('floor.halls 64x32');
-    expect(text).toContain('Longest floor: 900 turns on floor 3');
+    expect(text).toContain('turns on floor 3 (floor.halls 64x32)');
   });
 
   it('records level and floor type on a real run, and the report shows them', () => {
     const r = runSeed(1, { cap: 400 });
     expect(r.floors?.[0]?.level).toBeGreaterThanOrEqual(1);
     expect(formatReport([r], 400)).toContain('Level by floor');
+  });
+
+  it('keeps the arrival level and floor type of the first visit through a victory with its return trip', () => {
+    const r = runSeed(1, { depth: 2, party: headlessParty(4) });
+    expect(r.end).toBe('victory');
+    const floors = r.floors ?? [];
+    expect(floors.map((f) => f.depth)).toEqual([1, 2]);
+    expect(floors[0]?.floorType).toBe('floor.halls');
+    expect(floors[1]?.floorType).toBe('floor.halls');
+    expect(floors[1]?.level).toBeGreaterThanOrEqual(floors[0]?.level ?? 0);
   });
 });

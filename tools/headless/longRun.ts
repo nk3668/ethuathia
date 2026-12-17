@@ -60,7 +60,7 @@ export function formatLongRun(results: readonly SeedResult[]): string {
   }
   const longest = longestFloor(results);
   if (longest !== null) {
-    lines.push(`Longest floor: ${longest.turns} turns on floor ${longest.depth} (${describeFloor(longest.floorType)}), seed ${longest.seed}.`);
+    lines.push(`Longest floor (to the next floor, or to where the run turned back or stopped): ${longest.turns} turns on floor ${longest.depth} (${describeFloor(longest.floorType)}), seed ${longest.seed}.`);
   }
   return lines.join('\n');
 }

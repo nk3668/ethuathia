@@ -13,6 +13,7 @@ import {
   DROP_TURNS,
   dungeonDepth,
   floorIdAt,
+  floorTypeOf,
   runOver,
   runReport,
   SimSession,
@@ -64,7 +65,7 @@ export interface FloorResult {
   turns: number;
   /** How much of it the party saw, from 0 to 1. */
   explored: number;
-  /** Mean level of the party's members on first arrival (ETH-248). Missing from older reports. */
+  /** Mean level of the party's living members on first arrival (ETH-248). Missing from older reports. */
   level?: number;
   /** The floor type generated for this floor (ETH-248), `null` for a hand-built floor. Missing from older reports. */
   floorType?: string | null;
@@ -231,6 +232,12 @@ function meanMemberLevel(levels: readonly number[]): number {
   return levels.length === 0 ? 1 : levels.reduce((a, b) => a + b, 0) / levels.length;
 }
 
+/** The mean level of the party members still alive in `s` (the fallen are left out). */
+function livingLevel(s: Snapshot): number {
+  const alive = s.party.filter((m) => m.alive).map((m) => s.domains.stats.members[m.id]?.level.level ?? 1);
+  return meanMemberLevel(alive);
+}
+
 /** Runs one seed until the party settles, the cap is hit or the run stalls. */
 export function runSeed(seed: number, options: HeadlessOptions = {}): SeedResult {
   applyLegacyCastersIfRequested();
@@ -259,7 +266,7 @@ export function runSeed(seed: number, options: HeadlessOptions = {}): SeedResult
   let steps = 0;
   let items = 0;
   let snap = runner.snapshot();
-  arrival.set(1, { level: meanMemberLevel(Object.values(snap.domains.stats.members).map((m) => m.level.level)), floorType: null });
+  arrival.set(1, { level: livingLevel(snap), floorType: floorTypeOf(createRun(config, seed), floorIdAt(1)) });
   const tactics = new TacticsTracker(snap, ownRules.length > 0);
   const spawns = new SpawnTracker();
   const stuckRecorder = options.stuckByRule === true ? new StuckRecorder((view) => runner.snapshot(view), options.floorType, configDungeon(config)) : null;
@@ -299,7 +306,7 @@ export function runSeed(seed: number, options: HeadlessOptions = {}): SeedResult
       if (e.type === 'turnedBack') progress.turnBack();
       if (e.type === 'floorEntered' && !reached.has(e.depth)) {
         reached.set(e.depth, e.turn);
-        arrival.set(e.depth, { level: meanMemberLevel(Object.values(snap.domains.stats.members).map((m) => m.level.level)), floorType: e.floorType });
+        arrival.set(e.depth, { level: livingLevel(snap), floorType: e.floorType });
       }
       if (e.type === 'turnedBack') turnedBack ??= e.turn;
       if (e.type === 'contractCompleted') relicTaken = true;
