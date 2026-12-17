@@ -79,9 +79,11 @@ export const STRATUM_SALT_CATACOMBS = defineStratum({
   hint: 'Long aisles of brine-cured dead.',
   tags: ['stratum'],
   // Edge spawns: basalt_giant (above) and barkreaver (below, ETH-251); kiln_stoker (above) joins when ETH-139 builds it.
+  // The weeping shade and grave cantor are restless dead who wander in from the older graves (ETH-321): floor 10 had
+  // only two drawable monsters before them.
   ecology: {
-    allowTags: ['saltbound', 'sextons', 'basalt_giant', 'barkreaver'],
-    tagWeights: { saltbound: 1.5, sextons: 1.5, basalt_giant: 0.3, barkreaver: 0.3 },
+    allowTags: ['saltbound', 'sextons', 'basalt_giant', 'barkreaver', 'weeping_shade', 'grave_cantor'],
+    tagWeights: { saltbound: 1.5, sextons: 1.5, basalt_giant: 0.3, barkreaver: 0.3, weeping_shade: 0.3, grave_cantor: 0.3 },
   },
   floorType: 'floor.halls_wide',
   miniBoss: {

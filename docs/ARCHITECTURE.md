@@ -756,6 +756,28 @@ class lists `abilities` (ids); `AdventurerConfig.abilities` grants more. Each ad
   event) says so. While tolerating, `cond.zone_owner_in_sight → act.hunt_zone_owner` (`zoneHunt.ts`, after
   `act.attack_adjacent`) walks at the visible foe that laid the zone, except for Back line or Keep away, a Healer or Scout,
   a ranged weapon, or a party heading out; it gives up after `ZONE_HUNT_TURNS` (30) decisions with a `stuck` event.
+  Damaging zones are never tolerated (ETH-328, `zoneHold.ts`): `act.explore` and the stairs-down walk wait (a `wait` request
+  whose `Resolved.zoneHold` names the zones) instead of stepping or swapping from safe ground onto a tile of a live, visible
+  zone that still hurts, unless a foe is adjacent, the party heads out or the adventurer flees. `act.descend` is also what
+  `cond.floor_overstayed` and ETH-322's `act.floor_net` walk with, so they wait at a patch too: deliberate (no walking through
+  damage carelessly), bounded by the give-up. The wait is counted in `AiMemory.zoneDodge.hold` per blocked zone set (`key` =
+  the zone ids; a different or new zone, or `ZONE_HOLD_WINDOW` (30) quiet turns, restarts it, so only a zone re-laid in place
+  can reach the cap). After `ZONE_HOLD_MAX` (12) held decisions one `zoneHoldEnded` event (log only, not a `stuck` event)
+  says so and the adventurer gives up on every zone covering the blocked tile at once (`hold.through`, by owner and ability,
+  so a re-sown patch counts as the same zone) for `ZONE_HOLD_OFF_TURNS` (40): `harmfulZonesAt` stops reporting those, any
+  other damaging zone is still left, and an active give-up is never overwritten. `checkProgress` treats a wait in progress,
+  and an ally queued behind one (`zoneHoldAhead`), as idle (it is bounded by the count).
+  The per-floor net (ETH-322, `src/sim/ai/floorNet.ts`) is the other bounded give-up: `AiMemory.floorNet` keeps this visit's arrival turn and the last turn the party
+  killed something or saw new ground on the floor, and past `FLOOR_NET_MARGIN` (1.5) times the floor's budget on this visit (a floor re-entered on the
+  way home starts afresh) with `FLOOR_NET_IDLE_TURNS`
+  (150) turns of no progress it latches (one `floorBudgetSpent` event with `dir` down or up, log only like `zoneTolerated`) and the baseline line
+  `cond.floor_budget_spent -> act.floor_net`, ranked above the baseline's `cond.fleeing` and below the player's own tactic rows, takes the party to the stairs down (`act.descend` with
+  `regroup: true`) or, once the run is already heading out, up (the walk of `act.retreat_run`). It fires its own action id, so it never
+  starts a retreat, and does nothing without known, reachable stairs, on the bottom floor, or going down under the Fall back stance; while
+  the party is still gathering at the stairs it waits there. While any party member is hurt with a foe adjacent the whole party waits
+  `FLOOR_NET_HURT_IDLE_TURNS` (300) turns instead. Guard: `floorNetProblem` in the `core.aiMemory` invariant. The headless report counts
+  the events per run (`SeedResult.floorNet`: down, up, and where), prints a summary line, lists the seeds in the flagged list, and
+  `--compare` shows them as metric rows.
   `CombatSnapshot.zones` projects only visible
   tiles (§11.6); `MapRenderer` draws translucent washes and non-color geometric cues (corner ticks,
   dotted + diagonal corner hatches, dashed perimeter) without hiding glyphs; `describeTile` lists each

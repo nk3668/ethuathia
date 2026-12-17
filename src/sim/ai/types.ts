@@ -56,6 +56,8 @@ export interface Intent {
   detail: string;
   /** The tile the actor is heading for or targeting on its floor, if any (ETH-019). */
   goal?: Pos;
+  /** This decision was a deliberate wait that stuck detection leaves alone (`Resolved.idle`, ETH-322). */
+  idle?: true;
 }
 
 /** Where an actor stood, and how much of its floor the party had seen, at a decision. */
@@ -138,9 +140,17 @@ export interface AiMemory {
    * Ground-zone dodging (ETH-323): `leaves` is the count of `act.leave_zone` decisions on `floor` since turn `since` (capped at
    * `ZONE_DODGE_LEAVES`). At that count within `ZONE_DODGE_WINDOW` turns in a mild, damage-free zone the adventurer stops dodging
    * such zones until `tolerate.until`. `hunt` counts decisions spent walking at (or held up on the way to) the owner of such a zone
-   * without reaching it; at `ZONE_HUNT_TURNS` the chase gives up until turn `huntOff`.
+   * without reaching it; at `ZONE_HUNT_TURNS` the chase gives up until turn `huntOff`. `hold` counts decisions spent waiting
+   * outside the same damaging zone(s) (`key` = their ids, `turns`, last at turn `last`, ETH-328); at `ZONE_HOLD_MAX` the wait ends and
+   * every zone covering the blocked tile (`through.zones`, by owner and source) is walked through until turn `through.until`.
    */
-  zoneDodge?: { floor: FloorId; leaves: number; since: number; tolerate?: { until: number }; hunt?: number; huntOff?: number };
+  zoneDodge?: { floor: FloorId; leaves: number; since: number; tolerate?: { until: number }; hunt?: number; huntOff?: number; hold?: { turns: number; last: number; key: string; through?: { until: number; zones: { owner: EntityId; source: string }[] } } };
+  /**
+   * The per-floor net (ETH-322, `floorNet.ts`): on `floor`, `arrived` is the turn of this visit's arrival (the budget counts from it, so
+   * a floor re-entered on the way home starts afresh), `mark` is the last turn the party killed something or saw new ground
+   * (`seen` tiles, `kills` run total at that point), and `latched` (with its direction `dir`) is set once the budget has run out for good.
+   */
+  floorNet?: { floor: FloorId; arrived: number; mark: number; seen: number; kills: number; latched?: boolean; dir?: 'down' | 'up' };
   /** The threats seen recently and where, newest sighting per monster (ETH-148). */
   threats: ThreatMark[];
   /**
@@ -315,10 +325,17 @@ export interface Resolved {
   detail: string;
   /** Set when the action is waiting for this actor to get out of the way (`AiMemory.waitingFor`). */
   waitingFor?: EntityId;
+  /**
+   * This one result is a deliberate wait (like `RuleActionDef.idle`, but for just this resolution), so progress stuck detection
+   * skips it and waiting stuck detection (`countWaiting`) bounds it; the action's other results, its walks, stay visible (ETH-322).
+   */
+  idle?: true;
   /** The tile the action is heading for or targeting, if any (`Intent.goal`, ETH-019). */
   goal?: Pos;
   /** Optional note explaining a closer/alternative option skipped while taking this action (ETH-094). */
   skipped?: string;
+  /** Set when the action waits for a damaging ground zone to fade, to the zone (ETH-328); the engine counts it. */
+  zoneHold?: { name: string; ids: number[]; zones: { owner: EntityId; source: string }[] };
   /**
    * A tactic option (a stance) this decision is credited to, though a baseline rule took it (ETH-045):
    * the trace names the option and its hit count goes up, as for a row built from it.

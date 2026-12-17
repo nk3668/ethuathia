@@ -103,6 +103,7 @@ export function formatReport(results: readonly SeedResult[], cap = DEFAULT_TURN_
           ? ''
           : `\nTrophies banked per run: mean ${s.trophiesBankedMean.toFixed(1)}, ${s.trophiesPerHour1x.toFixed(1)}/hr at 1x.`);
 
+  const netLine = `Per-floor net (ETH-322): fired ${s.floorNetDown + s.floorNetUp} time${s.floorNetDown + s.floorNetUp === 1 ? '' : 's'} (${s.floorNetDown} going down, ${s.floorNetUp} climbing out) in ${s.floorNetRuns} run${s.floorNetRuns === 1 ? '' : 's'}.`;
   const mixedText = formatMixed(s.mixed);
   const tacticsText = formatTactics(s.tactics);
 
@@ -126,6 +127,7 @@ export function formatReport(results: readonly SeedResult[], cap = DEFAULT_TURN_
     ...(combatLine === '' ? [] : [combatLine]),
     ...(renownLine === '' ? [] : [renownLine]),
     ...(masteryLine === '' ? [] : [masteryLine]),
+    netLine,
     ...(mixedText === '' ? [] : [mixedText]),
     ...(tacticsText === '' ? [] : [tacticsText]),
     flagged.length === 0 ? 'Flagged seeds: none.' : `Flagged seeds:\n${flagged.join('\n')}`,

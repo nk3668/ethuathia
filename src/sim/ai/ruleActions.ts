@@ -11,6 +11,7 @@
 import type { Pos } from '../../core';
 import { buildGoalMap, buildThreatFleeMap, UNREACHABLE } from '../goalMap';
 import { avoidThreats } from '../combat/threat';
+import { zoneHold } from '../combat/zoneHold';
 import { aiPathGrid, followMap, frontierSkirting } from './navigate';
 import { stanceOf } from './stanceParams';
 import { optionName } from './tactics';
@@ -47,7 +48,7 @@ export const ACT_EXPLORE = defineRuleAction({
   description:
     'Head for the nearest place the party hasn’t seen yet, opening doors on the way. Only ground the party ' +
     'knows is walked on, explored dead ends are never visited again, and nothing happens once every place ' +
-    'the adventurer can reach has been seen.',
+    'the adventurer can reach has been seen. It never steps into a damaging ground zone (a Thornseed patch) that it can see: it waits next to it until the zone fades (after 12 waits on the same zone it walks through it).',
   parse: noParams,
   resolve(ctx) {
     const paths = aiPathGrid(ctx);
@@ -69,7 +70,9 @@ export const ACT_EXPLORE = defineRuleAction({
       cost = map.get(ctx.actor.pos.x, ctx.actor.pos.y);
     }
     if (cost === UNREACHABLE) return null;
-    const step = followMap(ctx, paths, map, `heading for unexplored ground ${cost} ${cost === 1 ? 'turn' : 'turns'} away`);
+    const walk = followMap(ctx, paths, map, `heading for unexplored ground ${cost} ${cost === 1 ? 'turn' : 'turns'} away`);
+    // Never step into a live damaging zone: wait next to it until it fades (ETH-328).
+    const step = zoneHold(ctx, walk) ?? walk;
     // A stance steering around a cache takes the credit (ETH-045): its name leads the trace and its hit count goes up.
     const credited = step === null || skirted === null ? step : { ...step, option: ctx.actor.ai.tactics?.stance, detail: `${skirted}; ${step.detail}` };
     return credited === null || avoiding === null ? credited : { ...credited, skipped: avoiding };
