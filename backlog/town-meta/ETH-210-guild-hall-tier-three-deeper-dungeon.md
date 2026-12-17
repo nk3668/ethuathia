@@ -2,14 +2,14 @@
 id: ETH-210
 title: Guild Hall Tier III and harder tier quests, once a deeper dungeon exists
 type: feature
-status: ready
+status: in-progress
 priority: P2
 milestone: M5.5
 epic: town-meta
 size: M
 depends_on: [ETH-170, ETH-172, ETH-230]
 created: 2026-12-04
-updated: 2026-12-16
+updated: 2026-12-17
 ---
 
 ## Summary
@@ -38,3 +38,4 @@ Found while specifying ETH-207. *The Long Muster* (Guild Hall Tier II) already a
 - 2026-12-10: M5.5 page approved by Nate: the `dungeon` contract field and *The Far Muster* (floor 14 in the Underfold) are the chosen route. Acceptance criteria rewritten, status ready. Depends on ETH-230 (the skeleton: dungeon and unlock); can run in any free lane after wave 1.
 - 2026-12-15: Replanned to M5.5 Wave 8 (waves now hold two items that build in parallel; Nate).
 - 2026-12-16: Replanned to M5.5 Wave 10, was Wave 8 (Nate: loop and stall fixes first).
+- 2026-12-17: Started in Wave 10 (branch `eth-210-guild-hall-tier-three` from `m55-wave-10`).

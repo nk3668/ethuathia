@@ -2,14 +2,14 @@
 id: ETH-139
 title: "Stratum 3: The Ash Kilns (fortress, Danger 7 to 11)"
 type: content
-status: ready
+status: in-progress
 priority: P2
 milestone: M5.5
 epic: dungeon-gen
 size: M
 depends_on: [ETH-230, ETH-250, ETH-254]
 created: 2026-11-23
-updated: 2026-12-16
+updated: 2026-12-17
 ---
 
 ## Summary
@@ -37,3 +37,4 @@ Part of the second dungeon (ETH-230); the page [`docs/design/m55-deep.html`](../
 - 2026-12-10: Re-scoped to stratum 3 of The Underfold by the M5.5 split with Nate; was an old dungeon-variant placeholder.
 - 2026-12-15: Replanned to M5.5 Wave 8 (waves now hold two items that build in parallel; Nate).
 - 2026-12-16: Replanned to M5.5 Wave 10, was Wave 8 (Nate: loop and stall fixes first).
+- 2026-12-17: Started in Wave 10 (branch `eth-139-ash-kilns` from `m55-wave-10`).
