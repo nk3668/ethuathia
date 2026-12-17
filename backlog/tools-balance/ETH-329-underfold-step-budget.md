@@ -2,7 +2,7 @@
 id: ETH-329
 title: Give the headless harness a step budget that fits a full Underfold run
 type: chore
-status: in-progress
+status: done
 priority: P2
 milestone: M5.5
 epic: tools-balance
@@ -19,10 +19,10 @@ The headless harness stops every run at 25000 steps and reports it as a turn cap
 Found in ETH-323 (2026-12-16): Underfold seed 14 flipped from a base victory to a "cap" at 24967 steps. The party was climbing out steadily, about 10 steps from the exit, with no loop and no stuck events after floor 20; base seed 14 exits at about step 23500, only ~1500 under the budget. ETH-166 balances the Underfold on these reports, so false caps would read as stalls. Design: `docs/DIFFICULTY_PHILOSOPHY.md` §9.
 
 ## Acceptance criteria
-- [ ] The step budget is set per dungeon (or derived from its depth), or the report separates a real stall from a run that simply ran out of steps while progressing. Old Delve reports are unchanged.
-- [ ] Underfold seed 14 on the ETH-323 code reads as a victory (or as "out of steps while progressing", not a cap).
-- [ ] The harness docs (`docs/DIFFICULTY_PHILOSOPHY.md` §9 and the harness help text) say what a cap means.
-- [ ] T0 identity on the Old Delve (harness-only change).
+- [x] The step budget is set per dungeon (or derived from its depth), or the report separates a real stall from a run that simply ran out of steps while progressing. Old Delve reports are unchanged.
+- [x] Underfold seed 14 on the ETH-323 code reads as a victory (or as "out of steps while progressing", not a cap). Seed 14 no longer caps on the Wave 9 base (a floor-15 wipe), so Underfold seed 10 on a lowered extendable budget stood in for it: a hard 20,000 reads cap, the extendable 20,000 finishes as a victory.
+- [x] The harness docs (`docs/DIFFICULTY_PHILOSOPHY.md` §9 and the harness help text) say what a cap means.
+- [x] T0 identity on the Old Delve (harness-only change).
 
 ## Notes
 - Options: a per-dungeon budget (e.g. scaled by max depth), a higher global budget, or a progress test at the budget (floor and explored share still moving in the last N steps).
@@ -69,3 +69,4 @@ Found in ETH-323 (2026-12-16): Underfold seed 14 flipped from a base victory to 
 - 2026-12-17: Nate answered the four questions, all recommendations: progress test with extension on top of the depth scaling; 2500-step window, 1.5x ceiling; keep the cap outcome with the reason in the flag line; an explicit --cap is a hard budget.
 - 2026-12-17: Built (commit 1f2c0a4 on eth-329-step-budget). New `extendCap` and `capWindow` options, `capExtends` on SimArgs (default budget only, dungeons deeper than 12 floors), `capNote` on a capped result, flag text ("no floor change in the last 2500 steps" / "out of steps while progressing (ceiling N steps)"), "party turns" renamed "steps" in usage and report text, `--compare` leaves an extendable default `--cap` to the ref, DIFFICULTY_PHILOSOPHY.md §9 explains what a cap means. 5 new tests in test/tools/headless.test.ts. `npm run check` green (soak timed out under load, passes alone). T0 Old Delve, 20 seeds vs 8be65b2: all 20 state hashes identical (85 s, both sides). Underfold smoke, 20 seeds vs 8be65b2: all 20 hashes identical, 0 caps, 244 s on 4 jobs (base alone 239 s). Repro: Underfold seed 10 with a 20,000 default budget and extension reads a victory at step 23,607 (turn 22,013 at the bottom), where a hard 20,000 reads a cap.
 - 2026-12-17: Review fixes (commit e7d3856). (1) `capExtends` is now in the report args (--json/--baseline) and `simArgv` leaves --cap out for the ref only when it is true, so an explicit `--cap 25000` is a hard budget on both sides; tests in test/tools/compare.test.ts. (2) Progress is now a new deepest floor going down, or after the turn back a new shallowest floor on the way out (new `tools/headless/progress.ts`, unit-tested with a stair-bounce sequence that reads as a stall); the §9 text says so. (3) The window the run used is stored on the result (`capWindow`) and printed. (4) ARCHITECTURE.md and the `SeedResult.steps` comment say steps. `npm run check` green (workerHost and soak timed out under load; both pass alone). T0 Old Delve, 20 seeds vs 8be65b2: state hashes and results identical (the report text differs from the base only by the "steps" label rename, so it is not byte-identical text). Underfold smoke, 20 seeds: the 20 seed rows (turns, depth, result, hash) match the base run exactly, 0 caps, 297 s on 4 jobs under heavy load. `--compare` against a ref made before this change now refuses the Underfold, because the report args differ by `capExtends`; use a post-change ref or compare the seed rows directly.
+- 2026-12-17: Orchestrator verification on e7d3856: npm run check green (296/296 files), T0 on the Old Delve, 20 seeds vs 8be65b2, all state hashes identical (report text differs only by the steps label). Fresh-context Claude review: one important (an explicit --cap equal to the default extended on the ref side under --compare) and minors (stair bounce counted as progress, window text, steps wording), all fixed in e7d3856. Note: an Underfold --compare against a ref from before this change now refuses (different report args), as intended. Done. PR into m55-wave-9; peer-review priority Low (harness-only), merged on Nate's Wave 9 standing go-ahead.
