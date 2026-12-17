@@ -50,10 +50,11 @@ Waves 3 onward were replanned on 2026-12-15 so that each wave's two items build 
 | 6 (done) | ETH-253 The Hollow Court | ETH-138 The Mycelial Warren | ETH-253: ETH-250 (W2), ETH-252 (W5). ETH-138: ETH-230, 232, 254 (W1) |
 | 7 (done) | ETH-319 remembered items drop enchantments (pickup loop bug, size S) | ETH-323 the censer `act.leave_zone` stall (size M after Q3 b) | nothing |
 | 8 | ETH-322 the per-floor net while rules keep firing | ETH-324 the seed 6 Hollow Court stall (size S); lane C: ETH-328 the damaging-zone leave stall (size S, added 2026-12-16, Nate) | ETH-322: ETH-320 (W5). ETH-324: ETH-253 (W6). ETH-328: ETH-323 (W7) |
-| 9 | ETH-248 long-run close-out | ETH-294 dungeon-exclusive unique gear | both: ETH-253 (W6) |
+| 9 | ETH-248 long-run close-out | ETH-294 dungeon-exclusive unique gear; lane C: ETH-329 the harness step budget and ETH-330 stuck events by rule (harness-only, size S each, added 2026-12-16, Nate) | ETH-248, ETH-294: ETH-253 (W6). ETH-329, ETH-330: nothing |
 | 10 | ETH-139 The Ash Kilns | ETH-210 Guild Hall Tier III | ETH-139: ETH-230, 254 (W1), ETH-250 (W2). ETH-210: only ETH-230 (W1) |
 | 11 | ETH-321 the bestiary per-band minimum (test-only, size S) | ETH-326 casters on Danger 1 to 3 floors (size S, added 2026-12-16) | nothing |
-| 12 | ETH-166 the M5.* capstone, balancing the Old Delve and the Underfold together | free | every M5.5 item |
+| 12 | ETH-331 speed buffs and impairments for adventurers and monsters, and an answer to foes that back away (size M, may split; design agreed with Nate first; added 2026-12-16) | free (ETH-331's parts if it splits) | ETH-323 (W7) |
+| 13 | ETH-166 the M5.* capstone, balancing the Old Delve and the Underfold together | free | every M5.5 item |
 
 **Replan 2026-12-16 (Nate):** the stall and loop fixes (ETH-319, 323, 322, 324) move ahead of ETH-248 so the long-run measurements and the capstone run on a dungeon without known loops; ETH-321 and ETH-322 must be done before ETH-166 is pulled in. Still two items in parallel per wave. If ETH-324 finds the seed 6 cap gone once ETH-253 lands, it is dropped and ETH-321 takes its Wave 8 lane.
 
@@ -75,10 +76,11 @@ Waves 3 onward were replanned on 2026-12-15 so that each wave's two items build 
 - Wave 6: ETH-253 High (the relic floor and the walk out), ETH-138 Medium (strata on the established pattern).
 - Wave 7: ETH-319 Medium (small, but it changes what the AI picks up everywhere), ETH-323 High (adventurer AI zone escape; may move Old Delve hashes).
 - Wave 8: ETH-322 High (a baseline AI safety net above combat rules), ETH-324 set when diagnosed, ETH-328 High (AI zone escape, like ETH-323).
-- Wave 9: ETH-248 High (cap fixes change run behavior), ETH-294 High (loot tables and the loot RNG stream).
+- Wave 9: ETH-248 High (cap fixes change run behavior), ETH-294 High (loot tables and the loot RNG stream), ETH-329 Low and ETH-330 Low (harness-only).
 - Wave 10: ETH-139 Medium, ETH-210 High (contract `dungeon` field, Guild Hall tier quest, profile data).
 - Wave 11: ETH-321 Low (test-only), ETH-326 High (changes spawning and the Old Delve on purpose).
-- Wave 12: ETH-166 High (balance and economy).
+- Wave 12: ETH-331 High (new statuses and abilities in both dungeons, tactics tags).
+- Wave 13: ETH-166 High (balance and economy).
 
 **Deferred peer reviews** (Nate waived these to keep moving, 2026-12-14; review each later and file follow-ups for what they find):
 - ETH-230 the Underfold skeleton, [#256](https://github.com/nk3668/ethuathia/pull/256) (High).

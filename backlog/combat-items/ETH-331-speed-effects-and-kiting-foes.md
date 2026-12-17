@@ -33,4 +33,5 @@ Decide, thematically, which speed buffs and speed impairments adventurers and mo
 - Related: ETH-320 (fights against faster range-keeping swarms), ETH-328 (damaging-zone stalls).
 
 ## Log
-- 2026-12-16: Created from the ETH-323 builder's note on the Thurifer backing off, widened by Nate to cover speed buffs and impairments for adventurers and monsters. Not placed in a wave yet.
+- 2026-12-16: Created from the ETH-323 builder's note on the Thurifer backing off, widened by Nate to cover speed buffs and impairments for adventurers and monsters.
+- 2026-12-16: Placed in its own M5.5 Wave 12, before ETH-166 (now Wave 13), which depends on it (Nate). Peer-review priority: High.
