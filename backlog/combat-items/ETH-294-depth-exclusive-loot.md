@@ -2,14 +2,14 @@
 id: ETH-294
 title: Add dungeon-exclusive unique gear, gated by drop depth
 type: content
-status: idea
+status: in-progress
 priority: P2
 milestone: M5.5
 epic: combat-items
 size: M
 depends_on: [ETH-230, ETH-253]
 created: 2026-12-14
-updated: 2026-12-16
+updated: 2026-12-17
 ---
 
 ## Summary
@@ -34,3 +34,4 @@ Gear doesn't carry over between runs (`CLAUDE.md` §3), so for now an exclusive'
 - 2026-12-14: Claude review with Nate: broadened to per-dungeon exclusive uniques (Nate wants gear that doesn't appear in every dungeon). Stays in M5.5; dependencies reviewed, unchanged.
 - 2026-12-15: Replanned to M5.5 Wave 7 (waves now hold two items that build in parallel; Nate).
 - 2026-12-16: Replanned to M5.5 Wave 9, was Wave 7 (Nate: loop and stall fixes first).
+- 2026-12-17: Started in Wave 9 (branch `eth-294-exclusive-gear` from `m55-wave-9`), idea to in-progress; the spec settles the open details. Nate: the content choices (names, pool sizes, depth thresholds) go to him as spec questions, and the approved pools are recorded on `docs/design/m55-deep.html`.

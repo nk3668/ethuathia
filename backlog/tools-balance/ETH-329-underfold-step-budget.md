@@ -2,14 +2,14 @@
 id: ETH-329
 title: Give the headless harness a step budget that fits a full Underfold run
 type: chore
-status: idea
+status: in-progress
 priority: P2
 milestone: M5.5
 epic: tools-balance
 size: S
 depends_on: []
 created: 2026-12-16
-updated: 2026-12-16
+updated: 2026-12-17
 ---
 
 ## Summary
@@ -32,3 +32,4 @@ Found in ETH-323 (2026-12-16): Underfold seed 14 flipped from a base victory to 
 ## Log
 - 2026-12-16: Created from the ETH-323 seed 14 diagnosis (Nate: file it for M5.5).
 - 2026-12-16: Placed in M5.5 Wave 9 lane C beside ETH-248 and ETH-294; ETH-166 depends on it (Nate). Peer-review priority: Low (harness-only).
+- 2026-12-17: Started in Wave 9 (branch `eth-329-step-budget` from `m55-wave-9`), alongside ETH-248 and ETH-294. It merges first, because ETH-248's final measurements need the new budget.

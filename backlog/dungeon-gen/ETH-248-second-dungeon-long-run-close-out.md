@@ -2,14 +2,14 @@
 id: ETH-248
 title: The Underfold long-run close-out - full measurements and cap fixes
 type: chore
-status: ready
+status: in-progress
 priority: P2
 milestone: M5.5
 epic: dungeon-gen
 size: M
 depends_on: [ETH-253]
 created: 2026-12-10
-updated: 2026-12-16
+updated: 2026-12-17
 ---
 
 ## Summary
@@ -31,3 +31,4 @@ The relic is on the bottom floor, so a victory needs 21 to 25 floors down and ba
 - 2026-12-10: Created in the M5.5 split of the second dungeon page with Nate.
 - 2026-12-15: Replanned to M5.5 Wave 7 (waves now hold two items that build in parallel; Nate).
 - 2026-12-16: Replanned to M5.5 Wave 9, was Wave 7 (Nate: loop and stall fixes first).
+- 2026-12-17: Started in Wave 9 (branch `eth-248-underfold-long-runs` from `m55-wave-9`), alongside ETH-294 and ETH-329 (Nate: three builders at once). The final measurements and cap judgements wait for ETH-329's step budget to merge, so healthy long seeds don't read as caps.
