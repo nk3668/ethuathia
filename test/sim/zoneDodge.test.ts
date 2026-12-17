@@ -241,6 +241,30 @@ describe('ETH-323 harmless zones and their owners', () => {
     expect(checkInvariants(state)).toEqual([]);
   });
 
+  it('counts the turns held up behind a fighting ally in the corridor toward the give-up (engine level)', () => {
+    const { state, hero } = setup(11, [HERO, { ...HERO, name: 'Cato' }]);
+    const ally = getEntity(state, state.party[1] as EntityId) as ActorEntity;
+    spawnMonster(state, 'monster.thurifer', hero.floor, { x: 9, y: 1 });
+    const rat = spawnMonster(state, 'monster.gloam_rat', hero.floor, { x: 6, y: 1 }) as ActorEntity;
+    expect(ally.id).not.toBe(hero.id);
+    let heldUp = 0;
+    let counted = 0;
+    // The Thurifer lays its own smoke; the pair step out of it three times, tolerate it, and the one behind is held up by the one fighting.
+    for (let i = 0; i < 16; i++) {
+      for (const e of step(state, [])) {
+        if (e.type === 'ruleFired' && e.action === 'act.hunt_zone_owner' && e.detail.includes('holding behind')) {
+          heldUp++;
+          const who = getEntity(state, e.actor) as AiActor;
+          if ((who.ai.memory.zoneDodge?.hunt ?? 0) > 0) counted++;
+        }
+      }
+    }
+    expect(rat.pos.x).toBeGreaterThan(0);
+    expect(heldUp).toBeGreaterThan(0);
+    expect(counted).toBe(heldUp);
+    expect(checkInvariants(state)).toEqual([]);
+  });
+
   it('only tolerates zones that hold nothing but mild statuses', () => {
     expect(zoneStatusOnly({ effects: SMOKE as never })).toBe(true);
     expect(zoneStatusOnly({ effects: [{ kind: 'applyStatus', status: 'status.dazzled', turns: 3 }] as never })).toBe(true);
