@@ -353,7 +353,12 @@ export function monsterCostProblems(def: MonsterDef): string[] {
 export function rareDropProblems(def: MonsterDef): string[] {
   const drop = def.rare?.drop;
   if (drop === undefined || !ARTIFACTS.has(drop)) return [];
-  return ARTIFACTS.get(drop).weight === 0 ? [] : [`rare.drop "${drop}" must have weight 0 so no cache or other monster can give it`];
+  const artifact = ARTIFACTS.get(drop);
+  const problems: string[] = [];
+  if (artifact.weight !== 0) problems.push(`rare.drop "${drop}" must have weight 0 so no cache or other monster can give it`);
+  // A rare unique places its drop with no dungeon or depth check, so a dungeon-exclusive artifact (ETH-294) could show up in the wrong dungeon.
+  if (artifact.dungeon !== undefined) problems.push(`rare.drop "${drop}" is exclusive to ${artifact.dungeon}: a rare unique's drop has no dungeon or depth gate, so it must be a shared artifact`);
+  return problems;
 }
 
 /** What the role needs of the abilities, as problem lines (a caster: a ranged attack; a support: a heal, a buff or a cloud). */

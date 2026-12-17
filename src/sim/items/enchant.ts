@@ -17,6 +17,7 @@ import {
   ARTIFACTS,
   baseEnchantmentFor,
   BLESSING_INFO,
+  DUNGEONS,
   enchantmentFits,
   ENCHANTMENTS,
   isAppearanceCategory,
@@ -325,7 +326,8 @@ function visibleStateNote(state: RunState, item: ItemInstance, viewer?: Entity):
   }
   if (item.artifact !== undefined && ARTIFACTS.has(item.artifact)) {
     const artifact = ARTIFACTS.get(item.artifact);
-    parts.push(`Artifact, only one exists per run. ${artifact.description}`);
+    const home = artifact.dungeon !== undefined && DUNGEONS.has(artifact.dungeon) ? ` Exclusive to ${DUNGEONS.get(artifact.dungeon).name}.` : '';
+    parts.push(`Artifact, only one exists per run.${home} ${artifact.description}`);
   }
   parts.push(...affixNoteParts(item));
   if (item.kit === true) parts.push(KIT_NOTE);
