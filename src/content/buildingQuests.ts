@@ -9,6 +9,7 @@
  * Original names and text throughout.
  */
 import { defineContract } from './contracts';
+import { DUNGEON_UNDERFOLD } from './dungeons';
 import { defineItem } from './items';
 
 /** The anvil the Smithy's quest asks for. Placed only by that quest, never by loot. */
@@ -89,6 +90,27 @@ export const CONTRACT_LONG_MUSTER = defineContract({
   reward: { renown: 150 },
   opens: { building: 'building.guild_hall', fromTier: 4 },
   openedText: 'you proved the company can go deep and come home',
+});
+
+/**
+ * The Guild Hall's Tier III quest (ETH-210): reach floor 14 of the Underfold and walk back out. Floor 14 exists
+ * in every roll of the Underfold (21 to 25 floors), which a quest in the Old Delve (9 to 12) could never match,
+ * so it is offered only there (`dungeon`). Offered once half of the hall's open upgrades are bought; it opens rows 7 to 9.
+ */
+export const CONTRACT_FAR_MUSTER = defineContract({
+  id: 'contract.far_muster',
+  name: 'The Far Muster',
+  description:
+    'The hall’s last desks open only to companies that have walked the Underfold’s far halls and come back. Reach the ' +
+    'fourteenth floor of the Underfold, then walk back out of the dungeon, and the hall will open its council rooms. ' +
+    'It does not matter what you carry.',
+  hint: 'A guild muster call: reach the fourteenth floor of the Underfold and return, to open the hall’s council rooms.',
+  tags: ['contract', 'building'],
+  objective: { kind: 'reach', depth: 14 },
+  dungeon: DUNGEON_UNDERFOLD.id,
+  reward: { renown: 500 },
+  opens: { building: 'building.guild_hall', fromTier: 7 },
+  openedText: 'you led the company into the deep fold and brought it home',
 });
 
 /** The folio the Library's stand-in quest asks for (ETH-197). Placed only by that quest, never by loot. */

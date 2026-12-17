@@ -77,6 +77,12 @@ describe('Town tab', () => {
       "Quartermaster's Mystery Crate",
       "Stalker's Ledger",
       'Deep Surge',
+      'Charter Premiums0/3',
+      'Courier’s Tonics',
+      'Company Standards0/3',
+      'Deep Seminars0/3',
+      'Third Contract Board',
+      'Council of Habits',
     ]);
     // Status is in words, not color alone.
     expect(nodeButton('Second Berth').textContent).toContain('Too expensive');

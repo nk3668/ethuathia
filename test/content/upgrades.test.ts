@@ -219,12 +219,14 @@ describe('the Guild Hall tree (ETH-132)', () => {
     }
   });
 
-  it('is two tiers of three rows, with Tier II gated by The Long Muster', () => {
+  it('is three tiers of three rows, with Tier II gated by The Long Muster and Tier III by The Far Muster', () => {
     const hall = BUILDINGS.get('building.guild_hall');
-    expect(hall.tierGates).toHaveLength(1);
+    expect(hall.tierGates).toHaveLength(2);
+    expect(hall.tierGates?.[1]?.fromTier).toBe(7);
+    expect(hall.tierGates?.[1]?.unlock).toMatchObject({ kind: 'objectiveDone', owner: { kind: 'contract', id: 'contract.far_muster' }, exited: true });
     expect(hall.tierGates?.[0]?.fromTier).toBe(4);
     expect(Math.min(...nodes.map((n) => n.tier))).toBe(1);
-    expect(Math.max(...nodes.map((n) => n.tier))).toBe(6);
+    expect(Math.max(...nodes.map((n) => n.tier))).toBe(9);
     expect(hall.tierGates?.[0]?.unlock).toMatchObject({ kind: 'objectiveDone', owner: { kind: 'contract', id: 'contract.long_muster' }, exited: true });
   });
 
@@ -232,6 +234,7 @@ describe('the Guild Hall tree (ETH-132)', () => {
     for (const [from, to] of [
       [1, 3],
       [4, 6],
+      [7, 9],
     ] as const) {
       const tier = nodes.filter((n) => n.tier >= from && n.tier <= to);
       expect(tier.some((n) => n.tags.includes('numeric')), `rows ${from}-${to} numeric`).toBe(true);

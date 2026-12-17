@@ -3,8 +3,8 @@
  * contract slot. Victory needs every chosen one complete and the party back out. A run always
  * takes at least one, so the last one can't be cleared.
  */
-import { CONTRACTS } from '../../../content';
-import { buildingQuestRefusal, capacity, chosenContracts, contractSlots, isAvailable, questOffer, withOptIns } from '../../../meta';
+import { CONTRACTS, DUNGEONS } from '../../../content';
+import { buildingQuestRefusal, capacity, chosenContracts, chosenDungeon, contractSlots, inDungeon, isAvailable, questOffer, withOptIns } from '../../../meta';
 import { applyRewardMultiplier } from '../../../sim';
 import { Explain } from '../../codex/Explain';
 import { rewardText } from '../../shell/logText/quests';
@@ -18,7 +18,8 @@ function contractPay(base: Readonly<Record<string, number>>, bonus: number): Rec
 
 export function ContractsPanel({ profile, choices, update }: PreparePanelProps) {
   const slots = contractSlots(profile);
-  const chosenDefs = chosenContracts(profile, choices.contracts);
+  const dungeonId = chosenDungeon(profile, choices.dungeon).id;
+  const chosenDefs = chosenContracts(profile, choices.contracts, dungeonId);
   const chosen = chosenDefs.map((d) => d.id);
   const bonus = capacity(withOptIns(profile, choices.optIns), 'contractRewardBonus', 0);
   const full = chosen.length >= slots;
@@ -40,7 +41,11 @@ export function ContractsPanel({ profile, choices, update }: PreparePanelProps) 
         const offer = questOffer(profile, c);
         // A building quest whose building is open is done and gone from the list (ETH-093).
         if (offer.state === 'done' || offer.state === 'hidden') return null;
-        const open = isAvailable(profile, c.id) && offer.state === 'offered';
+        // A contract tied to a dungeon (ETH-210) stays off the list until that dungeon is open.
+        if (c.dungeon !== undefined && !isAvailable(profile, c.dungeon)) return null;
+        const elsewhere = !inDungeon(c, dungeonId);
+        const home = c.dungeon !== undefined && DUNGEONS.has(c.dungeon) ? DUNGEONS.get(c.dungeon).name : '';
+        const open = isAvailable(profile, c.id) && offer.state === 'offered' && !elsewhere;
         const on = chosen.includes(c.id);
         // With one slot a pick swaps the old one out, so only a second slot can clash.
         const refusal = on || slots === 1 || !open ? null : buildingQuestRefusal(chosenDefs, c);
@@ -56,7 +61,8 @@ export function ContractsPanel({ profile, choices, update }: PreparePanelProps) 
               <span className={styles.note}>
                 Pays {rewardText(contractPay(c.reward, bonus))}
                 {bonus > 0 && ` (+${bonus}% Guild)`}
-                {offer.state === 'locked' ? ` · not offered yet: ${offer.need}` : !open && ' · locked: unlocked by an upgrade'}
+                {offer.state === 'locked' ? ` · not offered yet: ${offer.need}` : !open && !elsewhere && ' · locked: unlocked by an upgrade'}
+                {elsewhere && ` · only offered in ${home}: pick it in the Dungeon section`}
                 {refusal !== null && ` · ${refusal}`}
               </span>
             </span>

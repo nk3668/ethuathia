@@ -477,8 +477,8 @@ export function picksRefs(path: string, picks: AdventurerPicks): ContentRef[] {
   ];
 }
 
-/** The most habits one adventurer can carry at all. Habit slots (ETH-194) set the actual limit, up to this. */
-export const MAX_HABITS = 3;
+/** The most habits one adventurer can carry at all. Habit slots (ETH-194) set the actual limit, up to this. Four takes the Guild Hall's Council of Habits (ETH-210) on top of Field Habits and the Habit Tutor. */
+export const MAX_HABITS = 4;
 
 /**
  * Why `picks` can't be played, as problem lines: an id that is not an option, an option on the
