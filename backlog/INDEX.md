@@ -404,7 +404,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-324](adventurer-ai/ETH-324-underfold-seed-6-court-stall.md) | Diagnose and fix the Underfold seed 6 stall on Hollow Court floors 22 to 23 | adventurer-ai | M5.5 | P1 | dropped | S |
 | [ETH-328](adventurer-ai/ETH-328-damaging-zone-leave-stall.md) | Stop adventurers stalling on act.leave_zone near damaging zones such as Thornseed patches | adventurer-ai | M5.5 | P2 | done | S |
 | [ETH-329](tools-balance/ETH-329-underfold-step-budget.md) | Give the headless harness a step budget that fits a full Underfold run | tools-balance | M5.5 | P2 | in-progress | S |
-| [ETH-330](tools-balance/ETH-330-stuck-by-rule-report.md) | Break the harness's stuck events down by rule, floor and stratum | tools-balance | M5.5 | P2 | idea | S |
+| [ETH-330](tools-balance/ETH-330-stuck-by-rule-report.md) | Break the harness's stuck events down by rule, floor and stratum | tools-balance | M5.5 | P2 | in-progress | S |
 | [ETH-331](combat-items/ETH-331-speed-effects-and-kiting-foes.md) | Design speed buffs and impairments for adventurers and monsters, and answer foes that back away | combat-items | M5.5 | P2 | idea | M |
 | [ETH-314](bestiary/ETH-314-floodborn-monsters.md) | The Floodborn - three native water monsters for flooded floors | bestiary | M5.5 | P2 | done | M |
 | [ETH-315](bestiary/ETH-315-deep-underfold-monsters.md) | Monsters for the deep Underfold (Danger 15 to 25) | bestiary | M5.5 | P2 | done | M |

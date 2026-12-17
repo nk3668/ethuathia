@@ -2,14 +2,14 @@
 id: ETH-330
 title: Break the harness's stuck events down by rule, floor and stratum
 type: feature
-status: idea
+status: in-progress
 priority: P2
 milestone: M5.5
 epic: tools-balance
 size: S
 depends_on: []
 created: 2026-12-16
-updated: 2026-12-16
+updated: 2026-12-17
 ---
 
 ## Summary
@@ -32,3 +32,4 @@ Every stall item in M5.5 (ETH-319, ETH-320, ETH-322, ETH-323, ETH-324, ETH-328) 
 ## Log
 - 2026-12-16: Created from the ETH-323 builder's off-story note (Nate: file it for M5.5).
 - 2026-12-16: Placed in M5.5 Wave 9 lane C beside ETH-248 and ETH-294; ETH-166 depends on it (Nate). Peer-review priority: Low (harness-only).
+- 2026-12-17: Started in Wave 9 (branch `eth-330-stuck-by-rule` from `m55-wave-9`) when ETH-294's lane freed. It merges ETH-329 in before building, since both edit the harness. ETH-248 handed over its "stuck events by floor size" column: include floor size (and floor type) as a breakdown.
