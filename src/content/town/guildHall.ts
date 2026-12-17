@@ -10,18 +10,22 @@
  * which opens the talent trees, joins at row 3, column 3 with ETH-088.
  *
  * Rows 1 to 3 are Tier I and open from the start. Rows 4 to 6 are Tier II and stay locked until
- * *The Long Muster* (`buildingQuests.ts`) is done: reach floor 6 and walk out.
+ * *The Long Muster* (`buildingQuests.ts`) is done: reach floor 6 and walk out. Rows 7 to 9 are Tier III
+ * (ETH-210), locked until *The Far Muster*: reach floor 14 of the Underfold and walk out.
  *
  * Layout: columns are the node graph's lanes. ETH-161 tripled the costs and priced the Second Berth as a milestone (docs/DIFFICULTY_PHILOSOPHY.md, Town pacing).
  */
-import { CONTRACT_LONG_MUSTER } from '../buildingQuests';
-import { ITEM_MENDING_DRAUGHT } from '../items';
+import { CONTRACT_FAR_MUSTER, CONTRACT_LONG_MUSTER } from '../buildingQuests';
+import { ITEM_MENDING_DRAUGHT, ITEM_QUICKSTEP_TONIC } from '../items';
 import { OMEN_DEEP_SURGE, OMEN_STALKERS_LEDGER } from '../townOmens';
 import { RACE_BRIARFOLK } from '../races';
 import { defineBuilding, defineUpgrade } from '../upgrades';
 
 /** The first row of Tier II: the row the Long Muster opens. */
 export const GUILD_HALL_TIER_TWO_ROW = 4;
+
+/** The first row of Tier III: the row the Far Muster opens (ETH-210). */
+export const GUILD_HALL_TIER_THREE_ROW = 7;
 
 export const BUILDING_GUILD_HALL = defineBuilding({
   id: 'building.guild_hall',
@@ -36,6 +40,11 @@ export const BUILDING_GUILD_HALL = defineBuilding({
       fromTier: GUILD_HALL_TIER_TWO_ROW,
       name: 'Guild Hall Tier II',
       unlock: { kind: 'objectiveDone', owner: { kind: 'contract', id: CONTRACT_LONG_MUSTER.id }, exited: true },
+    },
+    {
+      fromTier: GUILD_HALL_TIER_THREE_ROW,
+      name: 'Guild Hall Tier III',
+      unlock: { kind: 'objectiveDone', owner: { kind: 'contract', id: CONTRACT_FAR_MUSTER.id }, exited: true },
     },
   ],
 });
@@ -428,4 +437,105 @@ export const UPGRADE_DEEP_SURGE = defineUpgrade({
   cost: { renown: 1500 },
   requires: [],
   grants: [{ kind: 'unlock', id: OMEN_DEEP_SURGE.id }],
+});
+
+// --- Tier III (opens with The Far Muster, ETH-210) --------------------------------------------
+// Rows 7 to 9: rows 7 and 9 are pick-one, row 8 buys both. The third contract slot and the last habit slot share
+// row 9, so a player can't have both. Prices are tuned by the pacing run (docs/DIFFICULTY_PHILOSOPHY.md, 9.3).
+
+export const UPGRADE_CHARTER_PREMIUMS = defineUpgrade({
+  id: 'upgrade.charter_premiums',
+  name: 'Charter Premiums',
+  description:
+    'The hall renegotiates every writ with its patrons. Every contract you complete pays 10% more per rank, up to 3 ranks, before any ' +
+    'Omen multiplier, on top of Contract Bounty. Each rank costs more than the one before. Pick this or Courier’s Tonics; respec to change.',
+  tags: ['contracts', 'numeric'],
+  building,
+  tier: GUILD_HALL_TIER_THREE_ROW,
+  column: 0,
+  cost: { renown: 2400 },
+  requires: [],
+  ranks: { max: 3, costGrowth: 1.5 },
+  exclusiveGroup: 'guild_hall.row7',
+  grants: [{ kind: 'capacity', key: 'contractRewardBonus', amount: 10 }],
+});
+
+export const UPGRADE_COURIERS_TONICS = defineUpgrade({
+  id: 'upgrade.couriers_tonics',
+  name: 'Courier’s Tonics',
+  description:
+    'The hall’s runners hand every adventurer a quickstep tonic before the descent. Each starts the run with one. It is starting kit: ' +
+    'never sold on the way out, even if it is not drunk. Pick this or Charter Premiums; respec to change.',
+  tags: ['party', 'capability'],
+  building,
+  tier: GUILD_HALL_TIER_THREE_ROW,
+  column: 1,
+  cost: { renown: 4800 },
+  requires: [],
+  exclusiveGroup: 'guild_hall.row7',
+  grants: [{ kind: 'start', start: { perk: 'stock', item: ITEM_QUICKSTEP_TONIC.id, qty: 1, each: true } }],
+});
+
+export const UPGRADE_COMPANY_STANDARDS = defineUpgrade({
+  id: 'upgrade.company_standards',
+  name: 'Company Standards',
+  description:
+    'A drill book for the whole company: footwork, guard and the habit of not standing where the blow lands. Every adventurer gains 2 evasion ' +
+    'per rank, up to 3 ranks. Each rank costs more than the one before.',
+  tags: ['party', 'numeric'],
+  building,
+  tier: GUILD_HALL_TIER_THREE_ROW + 1,
+  column: 0,
+  cost: { renown: 3000 },
+  requires: [],
+  ranks: { max: 3, costGrowth: 1.5 },
+  grants: [{ kind: 'bundle', scope: 'party', bundle: { modifiers: [{ stat: 'evasion', op: 'add', value: 2 }] } }],
+});
+
+export const UPGRADE_DEEP_SEMINARS = defineUpgrade({
+  id: 'upgrade.deep_seminars',
+  name: 'Deep Seminars',
+  description:
+    'Companies back from the far halls teach what they learned there. The Class Mastery bonus you earn at the end of a run (for floors reached ' +
+    'and contracts completed) is 15% larger per rank, up to 3 ranks, on top of Field Instructors. It adds to the end-of-run bonus only. ' +
+    'Each rank costs more than the one before.',
+  tags: ['party', 'numeric'],
+  building,
+  tier: GUILD_HALL_TIER_THREE_ROW + 1,
+  column: 1,
+  cost: { renown: 3600 },
+  requires: [],
+  ranks: { max: 3, costGrowth: 1.5 },
+  grants: [{ kind: 'capacity', key: 'masteryBonus', amount: 15 }],
+});
+
+export const UPGRADE_THIRD_CONTRACT_BOARD = defineUpgrade({
+  id: 'upgrade.third_contract_board',
+  name: 'Third Contract Board',
+  description:
+    'A council table where the hall’s senior clerks draw up writs by the armful. A run can take on one more contract at once. ' +
+    'Pick this or the Council of Habits; respec to change.',
+  tags: ['contracts', 'capability'],
+  building,
+  tier: GUILD_HALL_TIER_THREE_ROW + 2,
+  column: 0,
+  cost: { renown: 7500 },
+  requires: [],
+  exclusiveGroup: 'guild_hall.row9',
+  grants: [{ kind: 'capacity', key: 'contractSlots', amount: 1 }],
+});
+
+export const UPGRADE_COUNCIL_OF_HABITS = defineUpgrade({
+  id: 'upgrade.council_of_habits',
+  name: 'Council of Habits',
+  description:
+    'A council of veterans drills each adventurer in one more habit. It adds a habit slot per adventurer. Pick this or the Third Contract Board; respec to change.',
+  tags: ['habits', 'capability'],
+  building,
+  tier: GUILD_HALL_TIER_THREE_ROW + 2,
+  column: 1,
+  cost: { renown: 9000 },
+  requires: [],
+  exclusiveGroup: 'guild_hall.row9',
+  grants: [{ kind: 'capacity', key: 'habitSlots', amount: 1 }],
 });

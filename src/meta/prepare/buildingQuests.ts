@@ -13,11 +13,12 @@
  * A **tier quest** (ETH-170) is offered by the same rule over just its own building's nodes in its
  * open tiers (`TIER_QUEST_SHARE`), while the building is open and its gate is the next closed one.
  */
-import { BUILDINGS, isBuildingQuest, maxRank, offerShare, opensBuilding, opensTarget, opensTier, UPGRADES } from '../../content';
+import { BUILDINGS, DUNGEONS, isBuildingQuest, maxRank, offerShare, opensBuilding, opensTarget, opensTier, UPGRADES } from '../../content';
 import type { ContractDef } from '../../content';
 import { isMilestoneOpen } from '../milestones';
 import type { Profile } from '../profile';
 import { closedGates, rankOf, tierGate } from '../upgrades';
+import { isAvailable } from './available';
 
 /** How much of the open buildings' upgrades the player has bought. */
 export interface UpgradeShare {
@@ -90,6 +91,10 @@ export function questOffer(profile: Profile, def: ContractDef): QuestOffer {
   if (tier !== undefined) {
     // Gates open top to bottom, so only the topmost closed gate's quest is shown.
     if (!isMilestoneOpen(profile, building) || closedGates(profile, building)[0]?.fromTier !== tier) return { state: 'hidden' };
+  }
+  // A quest tied to a dungeon (ETH-210) can't be taken while that dungeon is shut.
+  if (def.dungeon !== undefined && !isAvailable(profile, def.dungeon)) {
+    return { state: 'locked', need: `Open ${DUNGEONS.has(def.dungeon) ? DUNGEONS.get(def.dungeon).name : 'its dungeon'} first` };
   }
   const have = upgradeShare(profile, tier === undefined ? undefined : building);
   // Compare in whole thousandths: a share of exactly 0.3 must pass despite float rounding.

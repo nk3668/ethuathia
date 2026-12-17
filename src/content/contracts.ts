@@ -59,6 +59,13 @@ export interface ContractDef extends Def {
    * bought before it is offered. Default `BUILDING_QUEST_SHARE`; the first quest asks for none.
    */
   readonly offerAt?: number;
+  /**
+   * The dungeon (a `dungeon.*` id) this contract is offered in (ETH-210). It is shown on Prepare only
+   * once that dungeon is unlocked and picked, and a floor it names is checked against that dungeon's
+   * shallowest roll (`depth.min`) instead of the shallowest dungeon of all. Without it the contract
+   * is offered in every dungeon.
+   */
+  readonly dungeon?: string;
   /** For a building quest: what the party did, for the run summary's unlock line ("you brought the anvil home"). */
   readonly openedText?: string;
 }
@@ -126,8 +133,11 @@ export function checkBuildingQuests(defs: readonly ContractDef[]): string[] {
     if (buildingId === undefined) continue;
     const label = `contract "${def.id}"`;
     const floor = contractFloor(def);
-    if (floor !== undefined && floor > shallowest) {
-      problems.push(`${label}: asks for floor ${floor}, but a dungeon can be as shallow as ${shallowest} floors, so the quest could not always be done`);
+    const home = def.dungeon !== undefined && DUNGEONS.has(def.dungeon) ? DUNGEONS.get(def.dungeon) : undefined;
+    const reachable = home === undefined ? shallowest : home.depth.min;
+    if (floor !== undefined && floor > reachable) {
+      const where = home === undefined ? 'a dungeon' : `"${home.id}"`;
+      problems.push(`${label}: asks for floor ${floor}, but ${where} can be as shallow as ${reachable} floors, so the quest could not always be done`);
     }
     const building = BUILDINGS.has(buildingId) ? BUILDINGS.get(buildingId) : undefined;
     if (building === undefined) continue; // an unknown id is reported by the ref check
@@ -168,6 +178,18 @@ function isQuestMilestone(unlock: BuildingDef['unlock'], id: string): boolean {
   return unlock?.kind === 'objectiveDone' && unlock.owner.kind === 'contract' && unlock.owner.id === id && unlock.exited === true;
 }
 
+/**
+ * The floor the order check uses: the set floor, or for a `recover` with no `depth` (the bottom floor)
+ * its dungeon's deepest floor, `depth.max` (ETH-210). The dungeon is the contract's `dungeon`, else the shallowest.
+ */
+function orderFloor(def: ContractDef): number | undefined {
+  const set = contractFloor(def);
+  if (set !== undefined || def.objective.kind !== 'recover') return set;
+  const dungeons = DUNGEONS.all();
+  const home = def.dungeon !== undefined && DUNGEONS.has(def.dungeon) ? DUNGEONS.get(def.dungeon) : dungeons.reduce((a, b) => (b.depth.min < a.depth.min ? b : a));
+  return home.depth.max;
+}
+
 /** Each quest of one building asks for a deeper floor than the one before: the building's quest, then each tier quest in gate order. */
 function checkQuestDepths(building: BuildingDef, defs: readonly ContractDef[]): string[] {
   const problems: string[] = [];
@@ -178,9 +200,9 @@ function checkQuestDepths(building: BuildingDef, defs: readonly ContractDef[]): 
   ];
   let before: ContractDef | undefined;
   for (const def of ordered) {
-    const floor = contractFloor(def);
-    if (floor === undefined) continue; // a quest with no set floor can't be compared
-    const previous = before === undefined ? undefined : contractFloor(before);
+    const floor = orderFloor(def);
+    if (floor === undefined) continue; // a quest with no floor at all can't be compared
+    const previous = before === undefined ? undefined : orderFloor(before);
     if (before !== undefined && previous !== undefined && floor <= previous) {
       problems.push(`contract "${def.id}": asks for floor ${floor}, which is not deeper than floor ${previous} asked by "${before.id}" earlier in "${building.id}"`);
     }
@@ -202,6 +224,7 @@ export const CONTRACT_KIND: ContentKind<ContractDef> = {
     opens: z
       .union([idSchema('building'), z.strictObject({ building: idSchema('building'), fromTier: z.number().int('must be a whole number').min(2, 'must be 2 or more') })])
       .optional(),
+    dungeon: idSchema('dungeon').optional(),
     offerAt: z.number().min(0, 'must be 0 to 1').max(1, 'must be 0 to 1').optional(),
     openedText: z.string().trim().min(1, 'must not be empty').optional(),
   }),
@@ -210,6 +233,7 @@ export const CONTRACT_KIND: ContentKind<ContractDef> = {
     const refs: ContentRef[] = objectiveRefs('objective', def.objective);
     const building = opensBuilding(def);
     if (building !== undefined) refs.push({ path: typeof def.opens === 'object' ? 'opens.building' : 'opens', kind: 'building', id: building });
+    if (def.dungeon !== undefined) refs.push({ path: 'dungeon', kind: 'dungeon', id: def.dungeon });
     for (const key of Object.keys(def.reward)) {
       if (key.startsWith('favor:')) refs.push({ path: `reward.${key}`, kind: 'deity', id: key.slice('favor:'.length) });
     }

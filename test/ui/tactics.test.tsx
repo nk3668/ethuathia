@@ -78,7 +78,7 @@ describe('the Tactics tab', () => {
     render(<TacticsPanel />);
     const bram = within(screen.getByRole('region', { name: 'Bram tactics' }));
     expect(bram.getByLabelText('0 of 2 habit slots used')).toBeTruthy();
-    expect(bram.getByText(/1 more slot/)).toBeTruthy();
+    expect(bram.getByText(/2 more slots/)).toBeTruthy();
 
     await user.selectOptions(bram.getByRole('combobox', { name: 'Add a habit' }), 'tactic.quick_to_quaff');
     expect(sent.at(-1)).toEqual({ type: 'setTactics', actor: snap.party[1]?.id, habits: ['tactic.quick_to_quaff'] });
