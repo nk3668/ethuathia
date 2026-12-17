@@ -30,4 +30,5 @@ Found in ETH-323 (2026-12-16): Underfold seed 14 flipped from a base victory to 
 - Needed before ETH-166.
 
 ## Log
-- 2026-12-16: Created from the ETH-323 seed 14 diagnosis (Nate: file it for M5.5). Not placed in a wave yet.
+- 2026-12-16: Created from the ETH-323 seed 14 diagnosis (Nate: file it for M5.5).
+- 2026-12-16: Placed in M5.5 Wave 9 lane C beside ETH-248 and ETH-294; ETH-166 depends on it (Nate). Peer-review priority: Low (harness-only).
