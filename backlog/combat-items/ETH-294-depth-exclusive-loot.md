@@ -30,7 +30,7 @@ Coordinate with the M5.5 capstone (ETH-166). Details remain open for spec review
 Gear doesn't carry over between runs (`CLAUDE.md` §3), so for now an exclusive's value is in-run power, sale value and the Codex. Design them with heirlooms (M7) in mind: an exclusive is a natural heirloom, and that's when they'll matter most.
 
 ## Spec
-(2026-12-17, Wave 9, phase 1: research and spec only. Nothing is implemented. Nate answered the four questions on 2026-12-17 (see Decisions); the names of the added items still need his approval.)
+(2026-12-17, Wave 9. Phase 1 spec, built in phase 2 after Nate approved the names and chances. Nate answered the four questions on 2026-12-17 (see Decisions); the names of the added items still need his approval.)
 
 ### What the player sees
 - Each dungeon has a small pool of exclusive named gear. An Old Delve exclusive never drops in the Underfold and the reverse. A future third dungeon gets its own pool by setting its dungeon id on new defs.
@@ -124,7 +124,7 @@ None expected: `ItemInstance.artifact` already exists, `ArtifactDef.dungeon` is 
 2. Thresholds: floors 7, 13 and 19.
 3. Carriers: mini-bosses and elites, elites at a lower chance (proposed 0.5 / 0.12 / 0.06 above, to approve).
 4. The six existing artifacts stay shared.
-Still open: approval of the 13 names, and the proposed elite and mini-boss chances.
+Approved the same day: all 13 items (names, slots, flavor, closed floor windows) and the carry chances 50% mini-boss, 12% tier 2 elite, 6% tier 1 elite, as named constants (`EXCLUSIVE_CARRY_CHANCES`) for ETH-166.
 
 ## Questions (as first asked; answered above)
 
@@ -146,3 +146,4 @@ Still open: approval of the 13 names, and the proposed elite and mini-boss chanc
 - 2026-12-17: Started in Wave 9 (branch `eth-294-exclusive-gear` from `m55-wave-9`), idea to in-progress; the spec settles the open details. Nate: the content choices (names, pool sizes, depth thresholds) go to him as spec questions, and the approved pools are recorded on `docs/design/m55-deep.html`.
 - 2026-12-17: Spec written (phase 1, no code): exclusive pools per dungeon on the artifact system, mini-boss carriers, gate on the floor's own depth, 4 open questions for Nate (pool size, thresholds, carriers, existing artifacts).
 - 2026-12-17: Nate answered the spec questions: 4 + 9 pool (Old Delve 4, Underfold 9), thresholds floors 7/13/19, mini-bosses and elites carry (elites lower), six existing artifacts stay shared. Spec updated: 13 items, carrier chances 0.5 boss / 0.12 elite tier 2 / 0.06 elite tier 1 (proposed), shared once-per-run drop floor, elite and chance tests. Awaiting name approval before Phase 2.
+- 2026-12-17: Nate approved the 13 items (as listed) and the carry chances 50% / 12% / 6% (named constants for ETH-166). Phase 2 built locally on `eth-294-exclusive-gear` (no push, no PR yet): 13 defs in `src/content/exclusiveArtifacts.ts`, `ArtifactDef.dungeon`, `src/sim/items/exclusive.ts` (seeded drop floor, `rollExclusive`), `eliteLoot.ts`, `miniBoss.ts` (site dungeon, boss floors, key), Codex Found row and the identified-item note, `docs/design/m55-deep.html` section, ARCHITECTURE 11.6 rows, `test/sim/exclusiveArtifacts.test.ts` (25 tests). Differences from the spec: (1) the exclusive stream is `items/exclusive/<def>/<monster key>` (one per monster) plus `items/exclusive/<def>` for the drop floor; (2) a hit replaces the monster's gear, or is added when the monster's own carry roll missed; (3) `tools/content-reachability.ts` now skips an artifact's base item only when the item has no loot entry (an exclusive's base is also a plain loot item); (4) `test/sim/ethan.test.ts` and the elites artifact-uniqueness test now count shared artifacts only (exclusives have their own scale and test); (5) no new log line (the identify line already names the artifact); the item note says "Exclusive to <dungeon>" once identified. T0 off (chances 0) vs 8be65b2, 20 seeds: all 20 hashes identical. T0 on: 17 of 20 hashes move (seeds 2, 4, 6 to 20), each a carrier hit (seed 1 also has a carrier, on a floor it never reached; seeds 3 and 5 have none). Open for ETH-166: with these chances almost every run holds an exclusive (19 of 20 Old Delve seeds; the Underfold holds about 5 of 9 per full dungeon, mostly tier III elites), more than the quarter to a third per item the spec guessed.
