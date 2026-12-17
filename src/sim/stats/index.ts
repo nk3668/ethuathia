@@ -170,11 +170,13 @@ export type StatsEvent =
       resisted?: number;
       /** Initial or refreshed shield absorb pool (`status.warded`, ETH-199); left out on non-shield statuses. */
       shield?: number;
+      /** False when the holder is a creature of the other side out of the party's sight; the log stays quiet (ETH-139). */
+      visible?: false;
     }
   /** A shield status absorbed `amount` damage, leaving `remaining` (0 when it shatters, ETH-199). */
   | { type: 'shieldAbsorbed'; actor: EntityId; status: string; amount: number; remaining: number; source: string }
   /** A status ran out of turns. */
-  | { type: 'statusExpired'; actor: EntityId; status: string }
+  | { type: 'statusExpired'; actor: EntityId; status: string; visible?: false }
   /** A status was taken off early (a cure). */
   | { type: 'statusRemoved'; actor: EntityId; status: string; /** The ability or item that removed it (ETH-218); left out for a cure by group. */ source?: string }
   /**

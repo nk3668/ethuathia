@@ -75,7 +75,7 @@ describe('tactic content', () => {
     expect(picksProblems({ ...picks(), role: 'tactic.weakest' })[0]).toContain('is a focus tactic, not a role tactic');
     expect(picksProblems({ ...picks(), role: 'tactic.nope' })[0]).toContain('unknown role tactic');
     expect(picksProblems({ ...picks(), habits: ['tactic.quick_to_quaff', 'tactic.quick_to_quaff'] })[0]).toContain('twice');
-    expect(picksProblems({ ...picks(), habits: ['a', 'b', 'c', 'd'].map(() => 'tactic.quick_to_quaff') }).join()).toContain('at most 3');
+    expect(picksProblems({ ...picks(), habits: ['a', 'b', 'c', 'd', 'e'].map(() => 'tactic.quick_to_quaff') }).join()).toContain('at most 4');
     // Exclusive pairs, against options of the test's own.
     const a: TacticDef = { ...base, id: 'tactic.hab_a', axis: 'habit', exclusiveWith: ['tactic.hab_b'] };
     const b: TacticDef = { ...base, id: 'tactic.hab_b', axis: 'habit', exclusiveWith: ['tactic.hab_a'] };

@@ -10,6 +10,7 @@ import {
   isStampId,
   ITEMS,
   RACES,
+  DUNGEON_OLD_DELVE,
   RUN_GATE_INFO,
   START_ENCHANT_PIECES,
   picksProblems,
@@ -297,6 +298,11 @@ export function checkRunConfig(config: RunConfig): string[] {
   const contracts = config.contracts ?? [];
   for (const id of contracts) if (!CONTRACTS.has(id)) problems.push(`unknown contract "${id}"`);
   if (new Set(contracts).size !== contracts.length) problems.push('a contract is taken twice');
+  const dungeonId = config.dungeonId ?? DUNGEON_OLD_DELVE.id;
+  for (const id of contracts) {
+    const home = CONTRACTS.has(id) ? CONTRACTS.get(id).dungeon : undefined;
+    if (home !== undefined && home !== dungeonId) problems.push(`contract "${id}" is only offered in dungeon "${home}", not "${dungeonId}"`);
+  }
   if (contracts.filter((id) => CONTRACTS.has(id) && isBuildingQuest(CONTRACTS.get(id))).length > 1) problems.push('only one building quest may be taken per run');
   (config.watchRequirements ?? []).forEach((req, i) => {
     for (const problem of requirementProblems(req, 'run')) problems.push(`watchRequirements[${i}].${problem}`);

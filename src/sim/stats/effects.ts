@@ -12,6 +12,7 @@
  */
 import { STATUSES } from '../../content';
 import type { Effect, Trigger } from '../../content';
+import { getFloor } from '../entities';
 import { clearPossession } from '../ai/types';
 import type { Emit } from '../events';
 import { DAMAGE_INTERCEPTORS, EFFECT_HANDLERS } from '../registries';
@@ -114,6 +115,8 @@ export function runEffect(ctx: EffectCtx, effect: Effect): boolean | undefined {
         effect.potency ?? 1,
         true,
         ctx.origin?.actor === null && ctx.status === undefined ? undefined : ctx.state.entities[ctx.self],
+        undefined,
+        ctx.fromTurnTrigger === true && target.id === ctx.self && ctx.status === undefined,
       );
     default: {
       const handler = EFFECT_HANDLERS.get(effect.kind);
@@ -134,6 +137,16 @@ function isAdjacent(state: RunState, entity: Entity, other: EntityId | undefined
   return o !== undefined && o.floor === entity.floor && Math.max(Math.abs(o.pos.x - entity.pos.x), Math.abs(o.pos.y - entity.pos.y)) <= 1;
 }
 
+/** True when a living monster of one of `defs` shares `entity`'s group and floor (`Trigger.whileGroupAlive`). */
+function groupMateAlive(state: RunState, entity: Entity, defs: readonly string[]): boolean {
+  const group = entity.monster?.groupId;
+  if (group === undefined) return false;
+  return getFloor(state, entity.floor).entities.some((id) => {
+    const e = state.entities[id];
+    return e?.monster?.groupId === group && e.actor !== undefined && e.actor.faction === entity.actor?.faction && e.actor.hp > 0 && defs.includes(e.def);
+  });
+}
+
 /**
  * Runs the effects of every trigger of kind `kind` (`trigger.*`) in the bundles active on
  * `entity`, in bundle-source order. The matching triggers are collected first, so effects that
@@ -147,6 +160,7 @@ export function fireTrigger(state: RunState, entity: Entity, kind: string, emit:
     for (const trigger of bundle.triggers ?? []) {
       if (trigger.on !== kind) continue;
       if (trigger.adjacentOnly === true && !isAdjacent(state, entity, other)) continue;
+      if (trigger.whileGroupAlive !== undefined && !groupMateAlive(state, entity, trigger.whileGroupAlive)) continue;
       const held = trigger.unlessStatus?.find((id) => (entity.stats?.statuses ?? []).some((s) => s.status === id));
       if (held !== undefined) {
         if (trigger.effects.some((e) => e.kind === 'heal')) emit({ type: 'regrowthHeld', actor: entity.id, status: held });
@@ -165,7 +179,10 @@ export function fireTrigger(state: RunState, entity: Entity, kind: string, emit:
   depth++;
   try {
     for (const { trigger, source, potency, origin, status } of matches) {
-      const ctx: EffectCtx = { state, emit, self: entity.id, other, source, potency, origin, status };
+      const ctx: EffectCtx = {
+        state, emit, self: entity.id, other, source, potency, origin, status,
+        ...(trigger.on === 'trigger.turn_start' || trigger.on === 'trigger.turn_end' ? { fromTurnTrigger: true } : {}),
+      };
       runEffects(ctx, trigger.effects);
     }
   } finally {

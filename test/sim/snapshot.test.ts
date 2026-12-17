@@ -133,7 +133,7 @@ describe('snapshot', () => {
     // The snapshot's picks are a copy: changing them never changes the run.
     (snap.party[0]?.tactics?.habits as string[]).push('tactic.curious');
     expect(getEntity(state, hero).ai?.tactics?.habits).toEqual([]);
-    expect(snapshot(createRun(CONFIG, 1)).habitSlots).toBe(3);
+    expect(snapshot(createRun(CONFIG, 1)).habitSlots).toBe(4);
   });
 
   it('keeps remembered tiles but takes them out of view once the party leaves', () => {

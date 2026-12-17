@@ -2,7 +2,7 @@
 import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { CLASS_VANGUARD, defineDungeon, defineUpgrade, RACE_BRIARFOLK, RACE_HUMAN, STRATA } from '../../src/content';
+import { CLASS_VANGUARD, defineDungeon, defineUpgrade, RACE_BRIARFOLK, RACE_HUMAN, STRATA, UPGRADES } from '../../src/content';
 import type { RaceDef } from '../../src/content';
 import { buildRunConfig, dungeonDifficulty } from '../../src/meta';
 import { raceOptionLabel, slotAttributePreview } from '../../src/ui/prepare/components/attributePreview';
@@ -158,6 +158,30 @@ describe('PrepareScreen', () => {
     expect(radio.disabled).toBe(false);
     expect(radio.closest('label')?.textContent).toContain('21–25 floors');
     expect(radio.closest('label')?.textContent).toContain('Danger 1, +1 per floor');
+  });
+
+  it('lists The Far Muster only once the Underfold is open, and only takes it into the Underfold (ETH-210)', () => {
+    const view = render(<PrepareScreen />);
+    expect(screen.queryByRole('checkbox', { name: /The Far Muster/ })).toBeNull();
+    const owned = UPGRADES.all()
+      .filter((n) => n.building === 'building.guild_hall' && n.tier <= 6 && n.exclusiveGroup === undefined)
+      .map((n) => n.id);
+    const ranks = Object.fromEntries(owned.map((id) => [id, UPGRADES.get(id).ranks?.max ?? 1]));
+    useProfileStore.setState((s) => ({
+      profile: {
+        ...s.profile,
+        upgrades: { owned: [...owned, 'upgrade.contract_board', 'upgrade.second_contract_board'], ranks },
+        milestones: { unlocked: [{ id: 'dungeon.underfold', run: 1 }, { id: 'building.guild_hall_t4', run: 1 }] },
+      },
+    }));
+    view.rerender(<PrepareScreen />);
+    const box = screen.getByRole('checkbox', { name: /The Far Muster/ }) as HTMLInputElement;
+    expect(box.disabled).toBe(true);
+    expect(box.closest('label')?.textContent).toContain('only offered in The Underfold');
+    act(() => screen.getByRole('radio', { name: /The Underfold/ }).click());
+    const open = screen.getByRole('checkbox', { name: /The Far Muster/ }) as HTMLInputElement;
+    expect(open.disabled).toBe(false);
+    expect(open.closest('label')?.textContent).not.toContain('only offered in');
   });
 
   it('says why a run could not start', () => {

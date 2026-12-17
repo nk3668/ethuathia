@@ -48,6 +48,7 @@ export * from './groveMonsters';
 export * from './fathomsMonsters';
 export * from './warrenMonsters';
 export * from './courtMonsters';
+export * from './kilnMonsters';
 export * from './uniqueMonsters';
 export * from './monsterTemplates';
 export * from './eliteTemplates';

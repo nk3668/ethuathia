@@ -1,5 +1,5 @@
 /** Codex view of contracts (main quests, ETH-024): what is asked and what it pays. */
-import { BUILDINGS, CONTRACTS, opensBuilding, opensTier, tierBand } from '../../../content';
+import { BUILDINGS, CONTRACTS, DUNGEONS, opensBuilding, opensTier, tierBand } from '../../../content';
 import type { ContractDef } from '../../../content';
 import { describeObjective } from '../../../sim';
 import { rewardText } from '../../shell/logText/quests';
@@ -31,6 +31,15 @@ export default defineCodexRenderer({
             value: opensText(def),
             hint: 'A building quest: completing it and walking out of the dungeon opens this Town building, or the next tier of its upgrades. Only one building quest can be taken per run.',
             key: true,
+          },
+        ]),
+    ...(def.dungeon === undefined || !DUNGEONS.has(def.dungeon)
+      ? []
+      : [
+          {
+            label: 'Offered in',
+            value: DUNGEONS.get(def.dungeon).name,
+            hint: 'This contract can only be taken into that dungeon, once it is open. Pick the dungeon on the Prepare screen; a run into any other dungeon drops it.',
           },
         ]),
     {

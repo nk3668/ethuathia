@@ -13,6 +13,8 @@ import { Rng } from '../../core';
 import type { Emit } from '../events';
 import type { Entity, EntityId, RunState } from '../state';
 import { registerInvariant } from '../invariants';
+import { partyVisible } from '../perception';
+import { getFloor } from '../entities';
 import { clampVitals, newStatsPart, statValue } from './getStat';
 import type { ActiveStatus, StatsPart, StatusView } from './types';
 
@@ -36,6 +38,16 @@ export function resistedTurns(turns: number, resist: number): number {
 }
 
 /**
+ * True when a helpful status on a creature the party does not command is out of the party's sight (ETH-139): its log lines
+ * stay quiet, so a boss's buff doesn't announce the boss from across the floor. Discoveries still count.
+ */
+function unseenBuff(state: RunState, entity: Entity, statusId: string): boolean {
+  if (state.party.includes(entity.id) || !STATUSES.has(statusId) || STATUSES.get(statusId).harmful) return false;
+  const { width } = getFloor(state, entity.floor).terrain;
+  return partyVisible(state, entity.floor).cells[entity.pos.y * width + entity.pos.x] !== 1;
+}
+
+/**
  * Applies status `statusId` to `entity` for `turns` of its turns at `potency`, following the
  * def's stacking rule, and emits `statusApplied`. A harmful status checks the holder's
  * `statusResist` unless `resistible` is false (a run's starting statuses): `'shorten'` cuts turns
@@ -55,6 +67,8 @@ export function applyStatus(
   resistible = true,
   by?: Entity,
   shieldAmount?: number,
+  /** Skip the `statusApplied` line when the status merged into one already active as a plain refresh (ETH-139). */
+  quietRefresh = false,
 ): boolean {
   const def = STATUSES.get(statusId);
   if (!Number.isInteger(turns) || turns <= 0) throw new Error(`Status "${statusId}" needs whole turns above 0, got ${turns}`);
@@ -144,7 +158,7 @@ export function applyStatus(
     delete result.selfApplied;
   }
 
-  emit({
+  if (!(quietRefresh && mode === 'refreshed')) emit({
     type: 'statusApplied',
     actor: entity.id,
     status: result.status,
@@ -153,6 +167,7 @@ export function applyStatus(
     mode,
     ...(resisted > 0 ? { resisted } : {}),
     ...(result.shield === undefined ? {} : { shield: result.shield }),
+    ...(unseenBuff(state, entity, result.status) ? { visible: false as const } : {}),
   });
   clampVitals(state, entity);
   return true;
@@ -235,7 +250,7 @@ export function clearFloorChangeStatuses(state: RunState, entity: Entity, emit: 
   const cleared = stats.statuses.filter((s) => STATUSES.has(s.status) && STATUSES.get(s.status).clearOnFloorChange === true);
   if (cleared.length === 0) return;
   stats.statuses = stats.statuses.filter((s) => !cleared.includes(s));
-  for (const s of cleared) emit({ type: 'statusExpired', actor: entity.id, status: s.status });
+  for (const s of cleared) emit({ type: 'statusExpired', actor: entity.id, status: s.status, ...(unseenBuff(state, entity, s.status) ? { visible: false as const } : {}) });
   clampVitals(state, entity);
 }
 
@@ -253,7 +268,7 @@ export function tickStatuses(state: RunState, entity: Entity, emit: Emit): void 
   }
   if (expired.length === 0) return;
   stats.statuses = stats.statuses.filter((s) => s.remaining > 0);
-  for (const s of expired) emit({ type: 'statusExpired', actor: entity.id, status: s.status });
+  for (const s of expired) emit({ type: 'statusExpired', actor: entity.id, status: s.status, ...(unseenBuff(state, entity, s.status) ? { visible: false as const } : {}) });
   // A status that leaves something behind (a stun's brief immunity, ETH-195).
   for (const s of expired) {
     const next = STATUSES.get(s.status).then;

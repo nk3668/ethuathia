@@ -155,7 +155,7 @@ The player never writes if-then logic. They pick from **named tactics** that we 
 - **Role:** *Tank* (holds the front, draws and protects), *Healer* (heals and buffs first), *Damage* (kills things), *Controller* (disables the biggest threat: stun, slow, blind), *Scout* (ranges ahead, avoids fights).
 - **Range:** *Front line*, *Close support*, *Back line*, *Keep away* (preferred engagement distance).
 - **Focus:** *Nearest*, *Weakest*, *Strongest*, *Casters*, *Melee*, *Ranged*, *Protect allies* (whoever is hitting an ally).
-- **Habits** (several at once, limited by **habit slots**: 1 to start, up to about 3 through upgrades, to be tuned by experiment): e.g. *Avoids combat*, *Treasure hunter* (detours for visible or remembered items), *Finisher*, *Bodyguard* (stays near the healer), *Softens targets* (debuff before attacking), *Sparing with potions* / *Quick to quaff*, *Curious* (tests unknown items). Habits that contradict each other are an exclusive pair; only one of the pair can be picked.
+- **Habits** (several at once, limited by **habit slots**: 1 to start, up to 4 through upgrades, the fourth from the Guild Hall's Council of Habits (Nate, 2026-12-17)): e.g. *Avoids combat*, *Treasure hunter* (detours for visible or remembered items), *Finisher*, *Bodyguard* (stays near the healer), *Softens targets* (debuff before attacking), *Sparing with potions* / *Quick to quaff*, *Curious* (tests unknown items). Habits that contradict each other are an exclusive pair; only one of the pair can be picked.
 
 **Rules for the design:**
 - **Grouped by axis**, so any combination is valid and the AI never resolves a conflict.

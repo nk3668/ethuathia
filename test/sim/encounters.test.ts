@@ -149,10 +149,11 @@ describe('Danger-scaled threat-budget encounters', () => {
     expect(d4).toBeGreaterThanOrEqual(11);
     expect(d4).toBeLessThanOrEqual(19);
 
-    // Floor 17.5. The mean over these 20 seeds is 17.85 now (ETH-137): the Cisterns' eel and snapper widened this
+    // Floor 17. The mean over these 20 seeds is 17.85 now (ETH-137): the Cisterns' eel and snapper widened this
     // synthetic pool. It was 18.75 once loot drew from its own stream (ETH-243), and had slid to 17.85 while ETH-054's
     // food moved the layout stream (loosened to 17.5 in #213). Balance tuning waits for ETH-166.
-    expect(d7).toBeGreaterThanOrEqual(17.5);
+    // ETH-139: the Kilns' stoker and flue widen this synthetic pool again (mean 17.4); the shipped Old Delve denies them.
+    expect(d7).toBeGreaterThanOrEqual(17);
     expect(d7).toBeLessThanOrEqual(27);
 
     expect(d9).toBeGreaterThanOrEqual(22);

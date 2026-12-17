@@ -57,6 +57,7 @@ const APPLIED_TAIL = {
 export const STATS_LOG_TEXT: LogTextRecord<StatsEvent> = {
   statusApplied: {
     category: 'combat',
+    quietWhen: (e) => e.visible === false,
     text: (e, nameOf) =>
       `${nameOf(e.actor)} is ${nameOfDef(e.status)}${potencyText(e.potency)}${APPLIED_TAIL[e.mode]} (` +
       `${e.shield === undefined ? '' : `absorbs ${e.shield}; `}${turnsText(e.turns)}` +
@@ -69,7 +70,7 @@ export const STATS_LOG_TEXT: LogTextRecord<StatsEvent> = {
         ? `${nameOf(e.actor)}’s ${nameOfDef(e.status)} absorbs ${e.amount} damage and shatters.`
         : `${nameOf(e.actor)}’s ${nameOfDef(e.status)} absorbs ${e.amount} damage (${e.remaining} left).`,
   },
-  statusExpired: { category: 'combat', text: (e, nameOf) => `${nameOf(e.actor)} is no longer ${nameOfDef(e.status)}.` },
+  statusExpired: { category: 'combat', quietWhen: (e) => e.visible === false, text: (e, nameOf) => `${nameOf(e.actor)} is no longer ${nameOfDef(e.status)}.` },
   statusResisted: {
     category: 'combat',
     text: (e, nameOf) =>
