@@ -191,12 +191,12 @@ export function reachabilityProblems(input: ReachabilityInput = {}): string[] {
   const relics = new Set(contracts.flatMap((c) => (c.objective.kind === 'recover' ? [c.objective.item] : [])));
   // Items a class kit or an upgrade issues at the start of a run (ETH-187) need no loot entry.
   const issued = issuedItemIds();
-  // An artifact's base item lies nowhere itself: only the artifact is made on it (ETH-109).
+  // An artifact's base item with no loot entry of its own lies nowhere itself: only the artifact is made on it (ETH-109).
   const artifactBases = new Set(ARTIFACTS.all().map((a) => a.base));
   const lootable = new Set<string>();
   for (let depth = 1; depth <= maxDepth; depth++) for (const d of lootTable(depth)) lootable.add(d.id);
   for (const item of items) {
-    if (lootable.has(item.id) || relics.has(item.id) || issued.has(item.id) || artifactBases.has(item.id)) continue;
+    if (lootable.has(item.id) || relics.has(item.id) || issued.has(item.id) || (artifactBases.has(item.id) && item.loot === undefined)) continue;
     problems.push(
       item.loot === undefined
         ? `item "${item.id}": has no loot entry and no source names it (it is not a contract's recover item, nor issued at run start by a class kit or an upgrade).`
