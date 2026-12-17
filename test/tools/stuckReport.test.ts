@@ -1,0 +1,92 @@
+import { describe, expect, it } from 'vitest';
+import { formatStuckComparison, formatStuckReport, groupStuck, headlessParty, parseSimArgs, runSeed } from '../../tools/headless';
+import type { StuckRecord } from '../../tools/headless';
+import { makeReport, parseReport } from '../../tools/compare';
+
+const rec = (over: Partial<StuckRecord> = {}): StuckRecord => ({
+  kind: 'stuck',
+  rule: 'baseline#9 cond.cycle_blocked',
+  action: 'act.rest',
+  depth: 3,
+  stratum: 'stratum.a',
+  width: 80,
+  height: 40,
+  floorType: 'floor.halls',
+  ...over,
+});
+const seedOf = (seed: number, stuckEvents?: StuckRecord[]) => ({ seed, floors: [{ depth: 1 }, { depth: 3 }], ...(stuckEvents === undefined ? {} : { stuckEvents }) });
+
+describe('stuck events by rule (ETH-330)', () => {
+  const results = [
+    seedOf(1, [rec(), rec(), rec({ kind: 'futileFlee', rule: 'baseline#4 cond.flee', action: 'act.flee', depth: 5 })]),
+    seedOf(2, [rec({ rule: 'baseline#22 cond.zone_hold', action: 'act.leave_zone', depth: 5, width: 112, height: 56 }), rec({ kind: 'zoneTolerated', action: '-' })]),
+    seedOf(3, []),
+  ];
+
+  it('groups stuck events by rule and action, counting runs and listing seeds', () => {
+    const rows = groupStuck(results, 'rule');
+    expect(rows.map((r) => [r.key, r.events, r.seeds])).toEqual([
+      ['baseline#9 cond.cycle_blocked act.rest', 2, [1]],
+      ['baseline#22 cond.zone_hold act.leave_zone', 1, [2]],
+      ['baseline#4 cond.flee act.flee (futile)', 1, [1]],
+    ]);
+  });
+
+  it('groups by floor, stratum, and floor size with type', () => {
+    expect(groupStuck(results, 'floor').map((r) => [r.key, r.events])).toEqual([['d3', 2], ['d5', 2]]);
+    expect(groupStuck(results, 'stratum').map((r) => [r.key, r.events])).toEqual([['stratum.a', 4]]);
+    expect(groupStuck(results, 'size').map((r) => [r.key, r.events])).toEqual([['80x40 floor.halls', 3], ['112x56 floor.halls', 1]]);
+  });
+
+  it('keeps notices out of the stuck counts and gives them their own table', () => {
+    expect(groupStuck(results, 'rule').reduce((n, r) => n + r.events, 0)).toBe(4);
+    expect(groupStuck(results, 'rule', true).map((r) => [r.key, r.events])).toEqual([['zoneTolerated', 1]]);
+    const text = formatStuckReport(results);
+    expect(text).toContain('3 seeds, 4 stuck events in 2 runs');
+    expect(text).toContain('Notices (not stuck, not in the totals above)');
+    expect(text).toContain('By floor size and type');
+  });
+
+  it('cuts a long seed list and says when there is no data', () => {
+    const many = Array.from({ length: 15 }, (_, i) => seedOf(i + 1, [rec()]));
+    expect(formatStuckReport(many)).toContain('(+3 more)');
+    expect(formatStuckReport([seedOf(1)])).toContain('no per-rule data');
+    expect(formatStuckReport([seedOf(1, [])])).toContain('no stuck events');
+  });
+
+  it('compares rows base against new, with a row on one side counting 0, and notes a base without data', () => {
+    const before = [seedOf(1, [rec()])];
+    const after = [seedOf(1, [rec(), rec()]), seedOf(2, [rec({ rule: 'baseline#1 cond.x', action: 'act.y' })])];
+    const text = formatStuckComparison(before, after, { before: 'base', after: 'new' });
+    expect(text).toContain('baseline#9 cond.cycle_blocked act.rest');
+    expect(text).toContain('1 -> 2 (+1)');
+    expect(text).toContain('0 -> 1 (+1)');
+    expect(formatStuckComparison([seedOf(1)], after, { before: 'base', after: 'new' })).toContain('base has no per-rule data');
+  });
+
+  it('records on a real run only with the flag, leaving the result, report and hash otherwise unchanged', () => {
+    const options = { depth: 3, party: headlessParty(1), cap: 4000 };
+    const plain = runSeed(7, options);
+    const flagged = runSeed(7, { ...options, stuckByRule: true });
+    expect(plain.stuckEvents).toBeUndefined();
+    expect('stuckEvents' in plain).toBe(false);
+    expect(flagged.hash).toBe(plain.hash);
+    expect(flagged.stuckEvents).toBeDefined();
+    expect((flagged.stuckEvents ?? []).filter((r) => r.kind === 'stuck' || r.kind === 'futileFlee')).toHaveLength(flagged.stuck.count);
+    const rest: Partial<typeof flagged> = { ...flagged };
+    delete rest.stuckEvents;
+    expect(rest).toEqual(plain);
+  });
+
+  it('survives a JSON report round trip', () => {
+    const args = { from: 1, seeds: 1, cap: 100, party: 1 };
+    const withRecords = [{ ...runSeed(3, { depth: 2, party: headlessParty(1), cap: 300, stuckByRule: true }) }];
+    const parsed = parseReport(JSON.stringify(makeReport(args, withRecords)), 'test');
+    expect(parsed.results[0]?.stuckEvents).toEqual(withRecords[0]?.stuckEvents);
+  });
+
+  it('parses the flag and leaves it off by default', () => {
+    expect(parseSimArgs([]).stuckByRule).toBe(false);
+    expect(parseSimArgs(['--stuck-by-rule']).stuckByRule).toBe(true);
+  });
+});

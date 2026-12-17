@@ -13,6 +13,8 @@ import {
   formatPacing,
   formatReport,
   formatSpawns,
+  formatStuckComparison,
+  formatStuckReport,
   loadoutNote,
   headlessParty,
   parseSimArgs,
@@ -112,7 +114,7 @@ ${USAGE}`);
           ? `${resolved.label} (${resolved.sha.slice(0, 7)}, with ${resolved.baseRef})`
           : resolved.label;
       console.log(`Running the same seeds on ${target} for the baseline...`);
-      before = runRef(resolved, args);
+      before = runRef(resolved, args, args.stuckByRule);
       label = resolved.label;
     }
   } catch (error) {
@@ -153,6 +155,7 @@ ${USAGE}`);
   const spawnText = formatSpawns(results);
   if (spawnText !== '') console.log(`
 ${spawnText}`);
+  if (args.stuckByRule) console.log(`\n${formatStuckReport(results)}`);
   if (args.pacing) {
     const s = summarizeReport(results);
     console.log('');
@@ -175,6 +178,7 @@ ${spawnText}`);
     }
     console.log(`\nComparison (${label} -> this checkout):\n`);
     console.log(table);
+    if (args.stuckByRule) console.log(`\n${formatStuckComparison(before.results, report.results, { before: label, after: 'this' })}`);
   }
   return 0;
 }

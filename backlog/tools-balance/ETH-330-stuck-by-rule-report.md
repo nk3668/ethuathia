@@ -37,7 +37,7 @@ Every stall item in M5.5 (ETH-319, ETH-320, ETH-322, ETH-323, ETH-324, ETH-328) 
 
 **What is counted:** only `type === 'stuck'` events. `zoneTolerated`, `zoneHoldEnded` and `floorBudgetSpent` are not stuck events; they appear only in a separate "Notices (not stuck)" table under the same flag, so nobody adds them into the stuck total. Futile-flee give-ups are `stuck` events (action `act.flee`, `detail` starting "Ran from") and are split out as their own row label `act.flee (futile)` (see Question 1).
 
-**Data:** with the flag, `runSeed` appends one record per event to a new optional `SeedResult.stuckEvents?: StuckRecord[]`: `{ kind: 'stuck' | 'futileFlee' | 'zoneTolerated' | 'zoneHoldEnded' | 'floorBudget', rule, action, depth, stratum, width, height, floorType }`. `rule` is a label: baseline rules resolve through `BASELINE_RULES[index].condition.id` (for example `baseline#9 cond.cycle_blocked`); own, player and status rules read `own#3 (option-id)`. Floor size comes from `snapshot({ floor })` (cached per floor id), the stratum from `snapshot.domains.floors.strata[depth]`, the floor type from the stratum def (or `--floor-type`). No new sim events.
+**Data (Nate's answers: Q1 A, Q2 A, Q3 A, Q4 A after correction):** with the flag only, `runSeed` appends one record per event to a new optional `SeedResult.stuckEvents?: StuckRecord[]`: `{ kind: 'stuck' | 'futileFlee' | 'zoneTolerated' | 'zoneHoldEnded' | 'floorBudget', rule, action, depth, stratum, width, height, floorType }`. `rule` is a label: baseline rules resolve through `BASELINE_RULES[index].condition.id` (for example `baseline#9 cond.cycle_blocked`); own, player and status rules read `own#3 (option-id)`. Floor size comes from `snapshot({ floor })` (cached per floor id), the stratum from `snapshot.domains.floors.strata[depth]`, the floor type from the stratum def (or `--floor-type`). No new sim events.
 
 **Output (example):**
 ```
@@ -56,7 +56,7 @@ Notices (not stuck): zoneTolerated 7 (4 runs), floorBudgetSpent 12 (9 runs)
 ```
 Rows sort by events, descending. Seeds are listed ascending, the first 12 then "(+N more)". The floor table shows how many runs reached that floor, so a deep floor with few visits is not read as a hotspot.
 
-**--compare:** each row prints `base -> new (delta)` for events and runs; a row on one side only shows 0 on the other. The base's rows come from running the base ref with `--stuck-by-rule --json`, so the base must carry the flag (checked with `flagSupported`, as for the tactics flags). The flag is report-only, so it stays out of `ReportArgs` (equal args are required to compare) and is forwarded to the base through a separate argument of `runRef`. With `--baseline FILE` the rows come from that file's `stuckEvents`; a file without them gets the new-side table and the note "baseline has no per-rule data". A base ref that predates the flag: see Question 2.
+**--compare (Q2 A):** each row prints `base -> new (delta)` for events and runs; a row on one side only shows 0 on the other. The base's rows come from running the base ref with `--stuck-by-rule --json`, so the base must carry the flag (checked with `flagSupported`, as for the tactics flags). The flag is report-only, so it stays out of `ReportArgs` (equal args are required to compare) and is forwarded to the base through a separate argument of `runRef`. With `--baseline FILE` the rows come from that file's `stuckEvents`; a file without them gets the new-side table and the note "baseline has no per-rule data". A base ref that predates the flag: see Question 2.
 
 **Edge cases:** no stuck events prints "no stuck events" (no empty tables); `--tactics-sweep` and `--party-sweep` already reject `--compare` and get a clear error when the flag is given; `--jobs` workers return `stuckEvents` inside `SeedResult` (already cloned across threads); stalled and cap runs still contribute their events; hand-built floors (floorText) show stratum `-`.
 
@@ -64,26 +64,16 @@ Rows sort by events, descending. Seeds are listed ascending, the first 12 then "
 
 **Tests (`test/tools/stuckReport.test.ts`):** grouping from hand-built `StuckRecord`s (rule x action, floor, stratum, size, futile split, seed truncation, notices kept out of the stuck total); compare rows with one-sided rows; one real `runSeed` with the option on, asserting `stuckEvents.length === stuck.count + futile`-free count of kind `stuck`; and an identity test that a result without the option has no `stuckEvents` key and an unchanged hash. T0: `--seeds 20 --compare origin/main` expects 0 hash diffs; smoke `--stuck-by-rule` on 3 Underfold seeds.
 
-## Questions
+## Decisions (Nate, 2026-12-17)
 
-1. Futile-flee and notice rows. How should they show?
-   - A (recommended): futile-flee as its own row inside the stuck table (split by `detail`); notices (`zoneTolerated`, `zoneHoldEnded`, `floorBudgetSpent`) in a separate table that never adds to the stuck total.
-   - B: add a `kind` field to the sim's `stuck` event so the split is not by text (touches `src/sim`, no hash change).
-   - C: stuck events only; notices skipped.
-2. A base ref that predates the flag (every ref until this lands). What does `--compare` do?
-   - A (recommended): print the new rows with a note "base has no per-rule data"; real base-vs-new rows work once the base carries the flag, or via `--baseline` with a saved `--json`.
-   - B: overlay this checkout's `tools/` onto the base worktree so the base's sim is measured with the new harness (works now, but fragile: tools import src APIs that may differ).
-   - C: error out, like an unknown tactics flag.
-3. Floor-size grouping.
-   - A (recommended): exact `WxH` buckets with the floor type, since the dungeons have few distinct sizes.
-   - B: area bands (small, medium, large, huge) with cut points chosen from the Underfold's sizes.
-   - C: both, exact size under each band.
-4. Where the data rides.
-   - A (recommended): optional `SeedResult.stuckEvents`, written to `--json` only with the flag (full detail for `--baseline`, default reports unchanged).
-   - B: always record the compact records, so any later `--json` can be re-analysed without rerunning (changes the default JSON; not byte-identical).
+1. Futile-flee has its own row (split by detail text); notices go in a separate table outside the stuck total.
+2. A base that predates the flag prints the new rows with the note that it has no per-rule data.
+3. Floor size: exact WxH plus floor type.
+4. Records go in `SeedResult.stuckEvents` and `--json` ONLY with `--stuck-by-rule` (A). Nate first answered "always" (B), then corrected it the same day: without the flag the JSON, text report and hashes stay exactly as today.
 
 ## Log
 - 2026-12-16: Created from the ETH-323 builder's off-story note (Nate: file it for M5.5).
 - 2026-12-16: Placed in M5.5 Wave 9 lane C beside ETH-248 and ETH-294; ETH-166 depends on it (Nate). Peer-review priority: Low (harness-only).
 - 2026-12-17: Started in Wave 9 (branch `eth-330-stuck-by-rule` from `m55-wave-9`) when ETH-294's lane freed. It merges ETH-329 in before building, since both edit the harness. ETH-248 handed over its "stuck events by floor size" column: include floor size (and floor type) as a breakdown.
 - 2026-12-17: Phase 1 spec and 4 questions written by the builder; no code yet. Planned additively in a new `tools/headless/stuckReport.ts`, fitted to the ETH-329 diff.
+- 2026-12-17: Nate answered Q1 A, Q2 A, Q3 A; Q4 first B (always record), corrected to A (only with the flag). Phase 2 built: `tools/headless/stuckReport.ts`, flag in args/runOptions/runner/sim/compare (the base ref gets the flag only when it knows it), `test/tools/stuckReport.test.ts`, DIFFICULTY_PHILOSOPHY §9 and usage text.

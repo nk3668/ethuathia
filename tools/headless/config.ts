@@ -185,6 +185,8 @@ export interface HeadlessOptions extends TacticsOptions {
   mixed?: boolean;
   /** Per-member or shared talent build spec (`--talents`, ETH-088). */
   talents?: string;
+  /** Record each stuck event and notice in `SeedResult.stuckEvents` (`--stuck-by-rule`, ETH-330). Default off: a default report is unchanged. */
+  stuckByRule?: boolean;
 }
 
 /** The contracts a headless run takes on by default (ETH-024): Recover the relic, the Prepare default. */

@@ -15,7 +15,7 @@ import { createRequire } from 'node:module';
 import { existsSync, mkdirSync, readFileSync, rmdirSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { tacticsFlags, tacticsReportArgs, unsupportedFlags, unsupportedMessage } from './compareFlags';
+import { flagSupported, tacticsFlags, tacticsReportArgs, unsupportedFlags, unsupportedMessage } from './compareFlags';
 import { bankedRenown, floorTurns, formatSpawnComparison, hasSpawnCounts, median, renownPerHour, summarizeReport, summarizeSpawns, TACTICS_METRIC_ROWS } from './headless';
 import type { HeadlessPreset, HeadlessRulesPreset, Outcome, ReportSummary, SeedResult, SpawnRow, TacticsMode } from './headless';
 import type { RunOutcome } from '../src/sim';
@@ -419,7 +419,7 @@ export function jobsFlagSupported(dir: string): boolean {
  * `node_modules`, and the worktree is removed afterwards, even on failure. Throws a readable
  * `Error` if the ref doesn't exist or its harness fails.
  */
-export function runRef(ref: string | ResolvedCompareRef, args: ReportArgs): SimReport {
+export function runRef(ref: string | ResolvedCompareRef, args: ReportArgs, stuckByRule = false): SimReport {
   const { sha, label } = typeof ref === 'string' ? resolveCompareRef(ref) : ref;
   mkdirSync(COMPARE_DIR, { recursive: true });
   const dir = join(COMPARE_DIR, `${sha.slice(0, 12)}-${process.pid}`);
@@ -433,9 +433,11 @@ export function runRef(ref: string | ResolvedCompareRef, args: ReportArgs): SimR
     if (missing.length > 0) {
       throw new Error(unsupportedMessage(label, missing));
     }
+    // --stuck-by-rule (ETH-330) is report-only, so it isn't a report argument; a base that predates it just returns no rows.
+    const stuck = stuckByRule && flagSupported(dir, '--stuck-by-rule') ? ['--stuck-by-rule'] : [];
     const jobs = args.jobs !== undefined && jobsFlagSupported(dir) ? ['--jobs', String(args.jobs)] : [];
     const run = (extra: string[]) =>
-      spawnSync(process.execPath, [tsx, 'tools/sim.ts', ...simArgv(args), ...jobs, ...extra], {
+      spawnSync(process.execPath, [tsx, 'tools/sim.ts', ...simArgv(args), ...jobs, ...stuck, ...extra], {
         cwd: dir,
         encoding: 'utf8',
         maxBuffer: 256 * 1024 * 1024,
