@@ -80,6 +80,8 @@ Not reproduced on `m55-wave-7` (3ca68d3): `npm run sim -- --seeds 1 --from 8 --d
 
 ## Questions for Nate
 
+Answered 2026-12-16 (Nate took every recommendation): 1 B (declined-tile guard left out, filed as ETH-327), 2 A (no STATE_VERSION bump), 3 B (wide field set via knownAsItem), 4 A (fix the memory copy).
+
 1. **Include the optional "declined tile" hardening (stuck detection gives up on `act.pick_up` and remembers the tile's items as unwanted)?**
    - A. Include it, scoped until the pack changes on that floor (new `AiMemory` field, `engine.ts` change, state shape grows, needs a save check and more tests).
    - B. Leave it out and file it as a separate `idea` item. The memory fix removes the only known cause; stuck detection plus `act.back_off` is already the generic safety net.
@@ -105,3 +107,6 @@ Not reproduced on `m55-wave-7` (3ca68d3): `npm run sim -- --seeds 1 --from 8 --d
 - 2026-12-16: Moved up from Wave 9 to M5.5 Wave 7 beside ETH-323 (Nate: fix it sooner for better sim insight).
 - 2026-12-16: Started. M5.5 Wave 7 (ETH-319 lane A, ETH-323 lane B) on `m55-wave-7`; branch `eth-319-pickup-loop`, worktree `.claude/worktrees/eth-319`. Claude (Sonnet builder, Opus orchestrator). Peer-review priority: Medium.
 - 2026-12-16: Spec written (Phase 1). Seed 8 no longer caps on m55-wave-7 (victory, 9 stuck events); root cause confirmed by code.
+- 2026-12-16: Questions answered by Nate, all recommendations (Q1 B, Q2 A, Q3 B, Q4 A). The declined-tile guard is ETH-327, not built here.
+- 2026-12-16: Built (Phase 2). KnownItem keeps blessed, enchantments, affixes and artifact when identified; knownAsItem builds the weighed item in ACT_PICK_UP. Tests in test/sim/pickupMemory.test.ts (the hand-built corridor fails without the fix).
+- 2026-12-16: Checks. npm run check green (soak, headless and runSummary tests timed out only under full-suite load; each passes alone). T0 Old Delve 20 seeds vs 3ca68d3: every aggregate identical, same turns per seed; 4 hashes moved (5, 12, 13, 17) because the memory entries inside the hashed state now hold the new fields, not because a run path changed. Underfold 20 seeds vs 3ca68d3: 16 victories / 4 wipes both sides, 0 caps, stuck events 119 to 117, mean turns -0.2%; 16 hashes moved (remembered identified affixed or blessed items now weighed as the real item, plus the memory fields).
