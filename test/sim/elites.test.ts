@@ -277,7 +277,8 @@ describe('floors', () => {
       for (const e of monsters(state)) {
         if (MONSTERS.get(e.def).rare !== undefined) continue; // Ethan carries his own sword.
         for (const item of carriedBy(e)) {
-          if (item.artifact === undefined) continue;
+          // Dungeon exclusives (ETH-294) have their own drop floor and test (`exclusiveArtifacts.test.ts`).
+          if (item.artifact === undefined || ARTIFACTS.get(item.artifact).dungeon !== undefined) continue;
           drops++;
           const def = ARTIFACTS.get(item.artifact);
           expect(seen, `seed ${seed}`).not.toContain(item.artifact);

@@ -75,7 +75,7 @@ code { font: 12.5px var(--mono); }
     <h1>M5.5: the second dungeon, The Underfold</h1>
     <p class="lede">Approved by Nate, 2026-12-10 (his answers are in the Decisions section). It sets out the dungeon's seven strata, bigger floors that grow with depth, three new floor types, the new monsters and mini-bosses stratum by stratum, how we check that 21 to 25 floors can be finished, and how the work splits into items and waves. Every name and line of lore is ours (placeholders for Nate to rename). Nothing is built yet.</p>
     <nav class="links" aria-label="Sections">
-      <a href="#decided">Decided</a><a href="#overview">Overview</a><a href="#strata">Strata</a><a href="#sizes">Floor sizes</a><a href="#floors">Floor types</a><a href="#shallow">Shallow strata</a><a href="#deep">Deep strata</a><a href="#long">Long runs</a><a href="#eth210">ETH-210</a><a href="#layouts">Layout flavors</a><a href="#plan">Items and waves</a><a href="#ask">Decisions</a>
+      <a href="#decided">Decided</a><a href="#overview">Overview</a><a href="#strata">Strata</a><a href="#sizes">Floor sizes</a><a href="#floors">Floor types</a><a href="#shallow">Shallow strata</a><a href="#deep">Deep strata</a><a href="#long">Long runs</a><a href="#eth210">ETH-210</a><a href="#layouts">Layout flavors</a><a href="#exclusive">Exclusive gear</a><a href="#plan">Items and waves</a><a href="#ask">Decisions</a>
     </nav>
   </header>
 
@@ -407,6 +407,39 @@ code { font: 12.5px var(--mono); }
       </tbody>
     </table></div>
     <p class="note">ETH-230 runs a first long-run report on halls-only placeholders in wave 1, so cap and surge problems show up long before the capstone. ETH-248 repeats it on the finished dungeon. The critical chain is ETH-140, ETH-251, ETH-252, ETH-253, then ETH-248 and ETH-294, then ETH-166; ETH-138, 139, 210 and 319 are off the chain and may move earlier only by replacing that wave's off-chain item.</p>
+  </section>
+
+  <section id="exclusive" aria-labelledby="exclusive-h">
+    <h2 id="exclusive-h">Dungeon-exclusive gear (ETH-294) <span class="tag t-new">APPROVED</span></h2>
+    <p class="sub">Each dungeon has its own named gear that never drops in the other one. Approved by Nate on 2026-12-17: four Old Delve exclusives, nine Underfold exclusives in three tiers, deeper tiers gated by the floor where the drop happens.</p>
+    <ul>
+      <li><b>Built on artifacts.</b> Each is an artifact (<code>weight 0</code>, with a <code>dungeon</code> field), unidentified like all gear until identified. At most one copy of each exists per run. A future dungeon gets its own pool the same way.</li>
+      <li><b>The gate is the floor's own number.</b> A tier unlocks at its first floor (7, 13 or 19). Danger and the item table's extra depth never count, so a surge on a shallow floor cannot open a deeper tier. Return-trip waves (surge and respawn) roll no exclusives; what a monster was given when its floor was built stays gated by that floor.</li>
+      <li><b>One drop floor per item per run.</b> A seeded pick inside the item's window: half the time one of the dungeon's mini-boss floors in the window, otherwise any floor in it. Only monsters on that floor roll for the item.</li>
+      <li><b>Carry chances</b> (on the drop floor, per monster, named constants for ETH-166): stratum mini-boss <b>50%</b>, tier 2 elite <b>12%</b>, tier 1 elite <b>6%</b>. A hit replaces the gear that monster would have carried.</li>
+      <li><b>Codex.</b> Once discovered, an entry names the dungeon and the first floor ("The Underfold, from stratum mini-bosses and elites on floor 13 or deeper"). It never shows the window's end or the dungeon's total depth. An undiscovered entry shows only a hint with no floor in it.</li>
+      <li><b>Treasure Vault (ETH-304, M5.6)</b> will call the same roll with the vault floor's depth and share the once-per-run claim.</li>
+    </ul>
+    <div class="scroll"><table>
+      <caption>The 13 exclusives. Windows are the floors the item's drop floor is picked from. Numbers are first guesses for ETH-166.</caption>
+      <thead><tr><th scope="col">Dungeon, tier</th><th scope="col">Name</th><th scope="col">Base</th><th scope="col">Window</th><th scope="col">Flavor</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Old Delve</th><td class="n">Shiftbell</td><td>flanged mace</td><td class="m">4 to 8</td><td>The foreman's mace, rung against the rail to end a shift. Whatever it strikes feels the day was long.</td></tr>
+        <tr><th scope="row">Old Delve</th><td class="n">Tallowjack</td><td>quilted jerkin</td><td class="m">3 to 7</td><td>A miner's coat soaked in lamp tallow until it turns heat and blows.</td></tr>
+        <tr><th scope="row">Old Delve</th><td class="n">Pickwright's Eye</td><td>owl-eye ring</td><td class="m">6 to 9</td><td>Ground from the lens of the last surveyor's lamp. It finds the seam in anything.</td></tr>
+        <tr><th scope="row">Old Delve</th><td class="n">Haulers' Grips</td><td>grip gloves</td><td class="m">5 to 9</td><td>Gloves worn through at the palm by a thousand ore-cart ropes. They have never once let go.</td></tr>
+        <tr><th scope="row">Underfold I (floor 7+)</th><td class="n">Flueglass</td><td>garnet signet</td><td class="m">7 to 12</td><td>A bead of kiln glass that never cooled.</td></tr>
+        <tr><th scope="row">Underfold I (floor 7+)</th><td class="n">Clinkerplate</td><td>riveted mail</td><td class="m">7 to 12</td><td>Armor beaten from slag by a smith who wanted something to hold.</td></tr>
+        <tr><th scope="row">Underfold I (floor 7+)</th><td class="n">Bellows-Lid</td><td>round shield</td><td class="m">7 to 12</td><td>The iron lid of a kiln bellows, still warm on the inside. Blows that land on it come back hotter.</td></tr>
+        <tr><th scope="row">Underfold II (floor 13+)</th><td class="n">Saltcut</td><td>arming sword</td><td class="m">13 to 18</td><td>Kept dry in a niche for a thousand years; it has never needed sharpening.</td></tr>
+        <tr><th scope="row">Underfold II (floor 13+)</th><td class="n">Rootbound Cuirass</td><td>forged breastplate</td><td class="m">13 to 18</td><td>Wood that grew into the plate and stayed. It mends slowly.</td></tr>
+        <tr><th scope="row">Underfold II (floor 13+)</th><td class="n">Sapdrawn</td><td>recurve shortbow</td><td class="m">13 to 18</td><td>Strung with something that was not made to be a string. Its arrows carry the taste of the grove.</td></tr>
+        <tr><th scope="row">Underfold III (floor 19+)</th><td class="n">Tidewright's Crown</td><td>iron cap</td><td class="m">19 to 21</td><td>A lead-weighted circlet. Whoever wore it drowned on purpose.</td></tr>
+        <tr><th scope="row">Underfold III (floor 19+)</th><td class="n">Oathless</td><td>longsword</td><td class="m">19 to 21</td><td>The Court's blade, from a knight who broke the vow it was made for.</td></tr>
+        <tr><th scope="row">Underfold III (floor 19+)</th><td class="n">Hushcord</td><td>knotwork pendant</td><td class="m">19 to 21</td><td>A cord knotted by the Court's sealers, one knot per forbidden word. Its wearer is hard to find in the dark.</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">Every window ends at or below the dungeon's shallowest roll (9 for the Old Delve, 21 for the Underfold), so the drop floor exists in every run. Gear still does not carry over between runs (CLAUDE.md section 3): the value is in-run power, sale value and the Codex, and these are natural heirloom candidates for M7.</p>
   </section>
 
   <section class="card key" id="ask" aria-labelledby="ask-h">

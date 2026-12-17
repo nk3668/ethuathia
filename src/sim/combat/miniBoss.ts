@@ -13,7 +13,9 @@
 import { DIRS_8, Grid } from '../../core';
 import type { Pos, Rng } from '../../core';
 import { MINI_BOSS_LOOT_TIER, MONSTERS } from '../../content';
+import { runDungeon } from '../floors/dungeon';
 import type { StratumBossCtx, StratumBossHook } from '../floors/stratum';
+import { miniBossFloors } from '../items/exclusive';
 import type { Rect } from '../gen/types';
 import { Terrain } from '../state';
 import { artifactsCarried, eliteLootStream, withEliteLoot } from './eliteLoot';
@@ -129,7 +131,12 @@ function placeMiniBoss(ctx: StratumBossCtx): void {
   const loot = withEliteLoot(
     undefined,
     eliteLootStream(ctx.state.seed, `${ctx.floorId}/boss`),
-    { seed: ctx.state.seed, depth: ctx.depth, claimed: artifactsCarried((plan.spawns ?? []).map((s) => s.monster?.overlay)) },
+    {
+      seed: ctx.state.seed,
+      depth: ctx.depth,
+      claimed: artifactsCarried((plan.spawns ?? []).map((s) => s.monster?.overlay)),
+      exclusive: { dungeon: runDungeon(ctx.state).id, bossFloors: miniBossFloors(ctx.state), key: `${ctx.floorId}/boss` },
+    },
     MINI_BOSS_LOOT_TIER,
   );
   // Its loot tier rides on the overlay only when it carries something, so a boss that carries nothing stays plain.

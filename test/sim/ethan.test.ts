@@ -67,7 +67,8 @@ describe('Ethan the def', () => {
     expect(APOLOGY.weight).toBe(0);
     expect(APOLOGY.base).toBe('item.longsword');
     expect(ARTIFACT_KIND.check?.([APOLOGY])).toEqual([]);
-    const others = ARTIFACTS.all().filter((a) => a.id !== APOLOGY.id);
+    // Top tier among the shared artifacts; the dungeon exclusives (ETH-294) have their own scale.
+    const others = ARTIFACTS.all().filter((a) => a.id !== APOLOGY.id && a.dungeon === undefined);
     expect(APOLOGY.value).toBeGreaterThan(Math.max(...others.map((a) => a.value)));
     expect(APOLOGY.enchant).toBeGreaterThan(Math.max(...others.map((a) => a.enchant ?? 0)));
     expect(APOLOGY.description).toMatch(/never really wanted to fight/);

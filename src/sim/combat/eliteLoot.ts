@@ -21,10 +21,11 @@ import {
   MONSTERS,
   specialEnchantmentsFor,
 } from '../../content';
-import type { EliteLootTier, EnchantmentDef, ItemDef } from '../../content';
+import type { ArtifactDef, EliteLootTier, EnchantmentDef, ItemDef } from '../../content';
 import type { FloorPlanHook } from '../domain';
-import { floorNode } from '../floors/dungeon';
+import { floorNode, runDungeon } from '../floors/dungeon';
 import { artifactsClaimedOffDepth, makeArtifact, rollArtifact } from '../items/artifact';
+import { rollExclusive, miniBossFloors } from '../items/exclusive';
 import { rollAffixes } from '../items/affixes';
 import type { ItemInstance } from '../items/instance';
 import { lootTable, pickLootDef, rollItemProperties } from '../items/loot';
@@ -90,6 +91,19 @@ export interface EliteLootSite {
   readonly claimed?: readonly string[];
   /** False for return-trip monsters: they never roll an artifact, so none can drop twice. */
   readonly artifacts?: boolean;
+  /**
+   * The run's dungeon, its mini-boss floors and a name for the monster rolling (ETH-294): with all three the monster
+   * may carry its dungeon's exclusive artifact (`rollExclusive`). Left out, no exclusive is rolled. Return-trip
+   * monsters (`artifacts: false`) never roll one.
+   */
+  readonly exclusive?: { readonly dungeon: string; readonly bossFloors: readonly number[]; readonly key: string };
+}
+
+/** The exclusive artifact a monster of loot `tier` carries at `site` (ETH-294), if it may roll one. */
+function rollSiteExclusive(tier: number, site: EliteLootSite): ArtifactDef | undefined {
+  if (site.artifacts === false || site.exclusive === undefined) return undefined;
+  const claimed = [...(site.claimed ?? [])];
+  return rollExclusive({ seed: site.seed, depth: site.depth, claimed, ...site.exclusive }, tier);
 }
 
 /**
@@ -100,6 +114,8 @@ export function rollEliteCarries(tier: number, hoarding: boolean, rng: Rng, site
   const row = eliteLootTier(tier);
   if (row === undefined) return [];
   const out: ItemInstance[] = [];
+  // The exclusive (ETH-294) is rolled from streams of its own, so it never moves a draw below. It replaces the gear this monster carries.
+  const exclusive = rollSiteExclusive(tier, site);
   if (rng.chance(row.carryChance)) {
     let gear: ItemInstance | undefined;
     if (row.artifactChance > 0 && site.artifacts !== false && rng.chance(row.artifactChance)) {
@@ -108,11 +124,14 @@ export function rollEliteCarries(tier: number, hoarding: boolean, rng: Rng, site
       if (artifact !== undefined) gear = makeArtifact(artifact);
     }
     gear ??= rollOne(row, rng, site.depth, true);
+    if (exclusive !== undefined) gear = makeArtifact(exclusive);
     if (gear !== undefined) out.push(gear);
     for (let i = 0; i < row.extraFinds; i++) {
       const find = rollOne(row, rng, site.depth, false);
       if (find !== undefined) out.push(find);
     }
+  } else if (exclusive !== undefined) {
+    out.push(makeArtifact(exclusive));
   }
   if (hoarding) {
     const find = rollOne(row, rng, site.depth, false);
@@ -141,12 +160,14 @@ export const ELITE_LOOT_HOOK: FloorPlanHook = {
   apply(state, floorId, plan) {
     if (plan.spawns === undefined || state.config.monsters === false) return;
     const depth = floorNode(state, floorId).depth;
+    const dungeon = runDungeon(state).id;
+    const bossFloors = miniBossFloors(state);
     const claimed = artifactsCarried(plan.spawns.map((s) => s.monster?.overlay));
     plan.spawns.forEach((spawn, i) => {
       const monster = spawn.monster;
       if (monster === undefined || !MONSTERS.has(spawn.def) || eliteTierOfTemplates(monster.overlay?.templates) === 0) return;
       const rng = eliteLootStream(state.seed, `${floorId}/elite/${i}`);
-      const overlay = withEliteLoot(monster.overlay, rng, { seed: state.seed, depth, claimed });
+      const overlay = withEliteLoot(monster.overlay, rng, { seed: state.seed, depth, claimed, exclusive: { dungeon, bossFloors, key: `${floorId}/elite/${i}` } });
       if (overlay === monster.overlay) return;
       claimed.push(...artifactsCarried([overlay]));
       monster.overlay = overlay;
