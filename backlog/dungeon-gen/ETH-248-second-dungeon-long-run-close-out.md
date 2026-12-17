@@ -19,10 +19,10 @@ ETH-230's second half ("230b"): measure the finished Underfold and fix caps wher
 The relic is on the bottom floor, so a victory needs 21 to 25 floors down and back up. See the "Long runs" section of the M5.5 design page (`docs/design/m55-deep.html`, approved by Nate 2026-12-10).
 
 ## Acceptance criteria
-- [ ] Full measurements at party 1 and 4 with `npm run sim -- --dungeon`: turns per floor and per run, whole-run limits and the auto-restart timer, return-trip wipe share against the 15 to 25% target, level by floor, Renown, Trophies and gold per wall-clock hour next to the Old Delve's, harness speed at the large floor sizes, and headless run time for time-away (ETH-128).
-- [ ] Cap and surge fixes where a run cannot finish (area-scaled cap, per-dungeon `surge`, scaled stuck threshold if false stuck reports appear); anything that changes difficulty is left for ETH-166.
-- [ ] Trim the deepest floor sizes if the report says so (Decision 1: for example 112x56 to 100x50).
-- [ ] T0 identity check of the Old Delve; smoke runs at party 1 and 4 on the finished dungeon; report recorded in the Log.
+- [x] Full measurements at party 1 and 4 with `npm run sim -- --dungeon`: turns per floor and per run, whole-run limits and the auto-restart timer, return-trip wipe share against the 15 to 25% target, level by floor, Renown, Trophies and gold per wall-clock hour next to the Old Delve's, harness speed at the large floor sizes, and headless run time for time-away (ETH-128).
+- [x] Cap and surge fixes where a run cannot finish (area-scaled cap, per-dungeon `surge`, scaled stuck threshold if false stuck reports appear); anything that changes difficulty is left for ETH-166.
+- [x] Trim the deepest floor sizes if the report says so (Decision 1: for example 112x56 to 100x50).
+- [x] T0 identity check of the Old Delve; smoke runs at party 1 and 4 on the finished dungeon; report recorded in the Log.
 
 ## Notes
 - Repeats the first report ETH-230 recorded on halls-only placeholders.
@@ -86,6 +86,45 @@ None expected: no `RunState` fields, no `STATE_VERSION` bump, no `SAVE_VERSION`.
 ## Decisions (Nate, 2026-12-17)
 1. Order B: harness additions now, final matrix after ETH-329 merges into `m55-wave-9`. 2. Time-away stand-in: harness wall time per run. 3. Stuck threshold: scale by floor area above 2,048 tiles only if the final data shows false reports, else report only. 4. No floor trim; find other options if big floors are a problem.
 
+## Final long-run report (2026-12-17)
+
+Measured with ETH-329 and ETH-294 merged: the matrix ran on a2ea906 (wave 9a800c0 plus this item's harness columns); the stuck-by-rule table and T0 ran on 841f9d4 (wave 669d09b, with ETH-330, plus the harness columns). 20 seeds each, `--jobs 2`, fresh preset, baseline rules. Replaces the pre-329 numbers in the Spec (those ran before ETH-294's exclusive gear, so exact wipe seeds moved).
+
+| | Underfold p1 | Underfold p4 | Old Delve p1 | Old Delve p4 |
+|---|---|---|---|---|
+| Outcomes | 18 win, 2 wipe | 20 win | 19 win, 1 wipe | 20 win |
+| Run budget hit (`--cap`, steps) | 0 (budget 25,000) | 0 | 0 (6,000) | 0 |
+| Largest steps in a run | 22,865 | 18,823 | 5,630 | 4,430 |
+| Turns to bottom (mean, min-max) | 17,663 (15,177-20,822) | 14,182 (12,124-16,607) | 3,609 | 3,040 |
+| Whole-run turns (mean, max) | 18,468, 23,129 | 16,295, 19,075 | 4,126, 5,651 | 3,732, 4,448 |
+| Climb out (whole run minus to the bottom, mean) | 2,056 | 2,113 | 647 | 692 |
+| Turns per floor (mean, max) | 766, 1,840 | 628, 1,323 | 333, 756 | 284, 510 |
+| Return-trip wipes (relic runs) | 0 of 18 | 0 of 20 | 0 of 19 | 0 of 20 |
+| Party level at the end | 32.2 | 29.5 | 12.6 | 11.9 |
+| Renown per run, per hour at 1x | 6,035, 5,931/h | 6,400, 7,159/h | 1,282, 5,611/h | 1,306, 6,323/h |
+| Trophies per run, per hour | 10,865, 10,677/h | 13,076, 14,627/h | 1,364, 5,969/h | 1,736, 8,406/h |
+| Gold per run, per hour | 2,178, 2,141/h | 2,331, 2,607/h | 255, 1,115/h | 261, 1,261/h |
+| Stuck reports (runs with any; mean per run) | 18 of 20; 2.2 | 20 of 20; 11.7 | 4 of 20; 0.3 | 7 of 20; 0.8 |
+| Harness wall time (20 runs, 2 jobs, machine shared with other builders) | 473 s | 902 s | 44 s | 96 s |
+
+Level by floor (Underfold, party 1, mean member level on first arrival): floor 5: 4.0, 10: 10.0, 15: 17.6, 20: 26.7, 22: 30.4, 25: 36.0 (full list in the report line). The Old Delve ends at 12 to 13.
+
+Turns per floor by floor type (both parties, mean; tiles in brackets): `floor.caves` 72x36 (2,592) 308 to 378; `underfold_88x44` (3,872) 506 to 581; `halls_wide` 96x48 (4,608) 712 to 908; `caves_vast` 100x50 (5,000) 678 to 953; `flooded_vast` 108x54 (5,832) 879 to 1,095; `fortress_vast` 112x56 (6,272) 920 to 1,095; Old Delve halls 64x32 (2,048) 286 to 337. That is 0.15 to 0.2 turns per tile on every size, so the walk grows linearly with area; the big floors cost no more per tile than the Old Delve's.
+
+Judgements (nothing tuned; difficulty is ETH-166's):
+- **Caps:** no run in the 80 hit a budget or a floor cap. The step budget (25,000) is enough for every healthy seed, with the slowest at 22,865 steps (9% headroom), so ETH-329's progress extension was never needed in this matrix but protects a slow seed. No `floorNet` latch fired in any Underfold run and the longest floor (1,840 turns) is 66% of its 2,800 cap. The area-scaled cap is sufficient; no change.
+- **Pre-329 3,609-turn floor:** seed 10 floor 16 was 1.29x its cap and latched the net once; after ETH-294 shifted the RNG that seed's floor 16 takes 1,144 turns (party 1) and 737 (party 4), so it was a slow random floor, not a systematic cap problem.
+- **Return trip:** 0 of 38 Underfold relic runs and 0 of 39 Old Delve runs wiped on the climb, against the page's 15 to 25% target. The Underfold climb is 2,056 to 2,113 turns (11 to 13% of a run) against 647 to 692 in the Old Delve. A per-dungeon surge change would raise lethality, which is a difficulty change, so none is made; the number goes to ETH-166.
+- **Stuck:** reports rise with floor size and depth (party 4: 117 events in 10 runs; 1.5 per floor on 112x56, 1.0 on 108x54, 0.8 on 96x48, 0.2 on 88x44, 0.1 on 100x50 caves and about 0 on the small floors). By rule, 56 of 117 are `baseline cond.always act.pick_up`, 20 `act.explore`, 12 `tactic.bulwark act.guard_front`, 10 `cond.overloaded act.drop_lowest` and 5 `cond.party_scattered act.regroup`. A loiter threshold scaled by floor area would not touch these: pick-up and guard events are a party that is not moving next to an item or an ally, not a long walk that exceeded 10 decisions. They cost about 20 skipped turns each (DROP_TURNS), about 230 turns of a 16,300-turn run (1.4%), and every run finished at 100% explored. Result: **no threshold scaling**; the pick-up stalls at party 4 on big deep floors are proposed as a follow-up idea (below).
+- **Floor sizes:** no trim (Nate). The data does not show a problem: linear turns per tile, no caps, no net latches. Harness speed is about 2.1 ms per step regardless of floor size on this machine; party 4 Underfold takes 902 s for 20 runs on two jobs.
+- **Time-away stand-in (ETH-128):** one Underfold run takes about 47 s (party 1) to 90 s (party 4) of wall time per job on a loaded machine, 2.2 s to 4.8 s per Old Delve run. An 8-hour catch-up at 5 steps per second is 144,000 steps, or about 6 to 8 Underfold runs of step budget, and about 5 to 10 minutes of headless compute at these rates. ETH-128 should size its budget from this.
+- **Rewards:** per hour the Underfold pays 1.06x (party 1) to 1.13x (party 4) the Old Delve's Renown, 1.8x (p1) to 1.7x (p4) its Trophies and 1.9x to 2.1x its gold, so it is only a little better per hour than the Old Delve for four times the length. Input for ETH-141 and ETH-166.
+- **Compare note:** `--compare` against a ref from before ETH-329 refuses for the Underfold (different report args, the `capExtends` field); compare against 9a800c0 or later, or run plain reports.
+
+T0: Old Delve 20 seeds against 669d09b: all 20 state hashes identical (the two changes in this item touch report text only).
+
+Ideas for other items: (1) party-4 `act.pick_up` stalls (about half of all stuck events on deep big floors) are worth a look in ETH-166 or a bug item; (2) Underfold party 1 ends at level 32 against 12.6 in the Old Delve, gaining about 1.9 levels a floor, so XP per kill by Danger is the knob to look at; (3) deep floors never exceed 66% of their cap, so a per-stratum cap is not needed.
+
 ## Log
 - 2026-12-10: Created in the M5.5 split of the second dungeon page with Nate.
 - 2026-12-15: Replanned to M5.5 Wave 7 (waves now hold two items that build in parallel; Nate).
@@ -95,3 +134,4 @@ None expected: no `RunState` fields, no `STATE_VERSION` bump, no `SAVE_VERSION`.
 - 2026-12-17: Nate answered the four spec questions (see Decisions): order B, wall time per run as the time-away stand-in, scale the stuck threshold only if reports prove false, no floor trim. "Stuck events by floor size" dropped (ETH-330 breaks stuck events down by rule, floor and stratum; the stuck judgement should read that).
 - 2026-12-17: Answered the 3,609-turn floor: pre-329 Underfold party 1 seed 10, floor 16 (a 108x54 flooded vast floor, explored 98.5%), a descent floor and not the return trip. Its area cap is 2,800 (1000 x 5,832 / 2,048, rounded to 100) and no stance `floorCapPercent` applies (Steady). The cap is a soft rule (`cond.floor_overstayed` sits below flee, chase and errand rules); the hard net (ETH-322) latches only after 1.5x the budget plus 150 idle turns, and it did latch once, on turn 12,765 on floor 16 (`floorNet` down 1). So 3,609 is 1.29x the cap: neither a counter mistake nor a stance factor, and not a cap failure. Seed 10 also fired stuck 6 times. For the final run: seed 10, floor 16.
 - 2026-12-17: Harness part built (local commit): `SeedResult.floors[]` gains optional `level` and `floorType`; new `tools/headless/longRun.ts` prints gold per hour, level by floor and the longest floor; `tools/sim.ts` adds wall time per run to its "Ran in" line. Tests in `test/tools/longRun.test.ts`.
+- 2026-12-17: Phase 2: merged ETH-329 and ETH-330, ran the final matrix, judged caps, surge, stuck and sizes; see "Final long-run report". No cap, surge, stuck or size change needed (0 caps, 0 net latches, linear turns per tile, 0 return-trip wipes, stuck costs about 1.4% of turns); T0 vs 669d09b identical for 20 seeds. Nate decided no trim, so none was made.
