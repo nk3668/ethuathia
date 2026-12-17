@@ -2,7 +2,7 @@
 id: ETH-210
 title: Guild Hall Tier III and harder tier quests, once a deeper dungeon exists
 type: feature
-status: in-progress
+status: done
 priority: P2
 milestone: M5.5
 epic: town-meta
@@ -107,3 +107,4 @@ T0 (Old Delve, 20 seeds, hash identity): **0 diffs**; a fresh profile owns nothi
 - Resulting slot maxima (as built): contract slots reach at most **4** (Contract Board, Second Contract Board and Third Contract Board; habit slots are then at most 2). Habit slots reach at most **4** with Field Habits, Habit Tutor and Council of Habits (3 without the Council); then contract slots are at most 2. A test enumerates every legal build and asserts 4 contract slots and 3 or more habit slots never coexist.
 - Order check with `depth.max` (Nate): no shipped quest lacks a depth, so nothing changes. It is weaker than `depth.min` (a no-floor quest after a deeper fixed floor passes if the deepest roll clears it).
 - 2026-12-17: Review follow-ups and Nate's habit cap: `MAX_HABITS` 3 to 4 (tests for 4 slots and for 3 without the Council); `questOffer` is locked with "Open The Underfold first" while a dungeon contract's dungeon is shut (the gate tooltip reads it); `checkRunConfig` refuses a dungeon contract in another dungeon (headless `--contract contract.far_muster` in the Old Delve now errors); the Prepare panel uses the chosen dungeon and shows both reasons; tests for the Tier III grants and four contract slots.
+- 2026-12-17: Done. Commits afa40a4 (spec), 1e614f9 (build), 4d8198f (habit cap 4 and review follow-ups). All acceptance criteria hold (the `dungeon` field, The Far Muster, Tier III nodes, the optional `depth.max` order check, pacing). Verification: `npm run check` green (the soak, headless, runSummary and workerHost files time out only under load and pass alone); T0 20 seeds vs `m55-wave-10`: all state hashes identical; pacing at 1,281 Renown a run: Guild Hall bands finish at 9.4, 24.5 and 64.1 runs (Tier III adds 39.6; about 21 runs at the Underfold's 2,377 a run). CLAUDE.md section 5.2 now says up to 4 habit slots. Size M held.
