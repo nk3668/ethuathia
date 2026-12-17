@@ -21,6 +21,12 @@ export function flagReason(result: SeedResult, cap = DEFAULT_TURN_CAP): string |
   if (result.loneSurvivor === true) reasons.push('lone survivor: one adventurer left alive at the turn cap');
   const { count, firstTurn } = result.stuck;
   if (count > 0) reasons.push(`stuck detection fired ${count} time${count === 1 ? '' : 's'} (first on turn ${firstTurn})`);
+  const net = result.floorNet;
+  if (net !== undefined && net.down + net.up > 0) {
+    const first = net.at[0];
+    const split = [net.down > 0 ? `${net.down} going down` : '', net.up > 0 ? `${net.up} climbing out` : ''].filter((x) => x !== '').join(', ');
+    reasons.push(`the per-floor net fired ${net.down + net.up} time${net.down + net.up === 1 ? '' : 's'} (${split}; first on floor ${first?.floor ?? '?'}, turn ${first?.turn ?? '?'})`);
+  }
   return reasons.length === 0 ? null : reasons.join('; ');
 }
 
@@ -99,6 +105,10 @@ export interface ReportSummary {
   hitCap: number;
   stalled: number;
   stuckRuns: number;
+  /** Per-floor net (ETH-322): events going down and up, and the runs it fired in. */
+  floorNetDown: number;
+  floorNetUp: number;
+  floorNetRuns: number;
   outcomes: Record<RunOutcome, number>;
   winRatePct: number;
   retreatRatePct: number;
@@ -199,6 +209,9 @@ export function summarizeReport(results: readonly SeedResult[]): ReportSummary {
     hitCap: count('cap'),
     stalled: count('stalled'),
     stuckRuns: results.filter((r) => r.stuck.count > 0).length,
+    floorNetDown: results.reduce((n, r) => n + (r.floorNet?.down ?? 0), 0),
+    floorNetUp: results.reduce((n, r) => n + (r.floorNet?.up ?? 0), 0),
+    floorNetRuns: results.filter((r) => (r.floorNet?.down ?? 0) + (r.floorNet?.up ?? 0) > 0).length,
     outcomes,
     winRatePct: pct(outcomes.victory),
     retreatRatePct: pct(outcomes.retreat),

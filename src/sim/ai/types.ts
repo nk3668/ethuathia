@@ -56,6 +56,8 @@ export interface Intent {
   detail: string;
   /** The tile the actor is heading for or targeting on its floor, if any (ETH-019). */
   goal?: Pos;
+  /** This decision was a deliberate wait that stuck detection leaves alone (`Resolved.idle`, ETH-322). */
+  idle?: true;
 }
 
 /** Where an actor stood, and how much of its floor the party had seen, at a decision. */
@@ -141,6 +143,12 @@ export interface AiMemory {
    * without reaching it; at `ZONE_HUNT_TURNS` the chase gives up until turn `huntOff`.
    */
   zoneDodge?: { floor: FloorId; leaves: number; since: number; tolerate?: { until: number }; hunt?: number; huntOff?: number };
+  /**
+   * The per-floor net (ETH-322, `floorNet.ts`): on `floor`, `arrived` is the turn of this visit's arrival (the budget counts from it, so
+   * a floor re-entered on the way home starts afresh), `mark` is the last turn the party killed something or saw new ground
+   * (`seen` tiles, `kills` run total at that point), and `latched` (with its direction `dir`) is set once the budget has run out for good.
+   */
+  floorNet?: { floor: FloorId; arrived: number; mark: number; seen: number; kills: number; latched?: boolean; dir?: 'down' | 'up' };
   /** The threats seen recently and where, newest sighting per monster (ETH-148). */
   threats: ThreatMark[];
   /**
@@ -315,6 +323,11 @@ export interface Resolved {
   detail: string;
   /** Set when the action is waiting for this actor to get out of the way (`AiMemory.waitingFor`). */
   waitingFor?: EntityId;
+  /**
+   * This one result is a deliberate wait (like `RuleActionDef.idle`, but for just this resolution), so progress stuck detection
+   * skips it and waiting stuck detection (`countWaiting`) bounds it; the action's other results, its walks, stay visible (ETH-322).
+   */
+  idle?: true;
   /** The tile the action is heading for or targeting, if any (`Intent.goal`, ETH-019). */
   goal?: Pos;
   /** Optional note explaining a closer/alternative option skipped while taking this action (ETH-094). */
