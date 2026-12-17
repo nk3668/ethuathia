@@ -167,7 +167,7 @@ ${spawnText}`);
     console.log('');
     console.log(formatPacing({ renown: s.renownBankedMean ?? 0, trophies: s.trophiesBankedMean ?? 0 }));
   }
-  console.log(`\nRan in ${seconds.toFixed(2)} s on ${args.jobs} job${args.jobs === 1 ? '' : 's'}.`);
+  console.log(`\nRan in ${seconds.toFixed(2)} s on ${args.jobs} job${args.jobs === 1 ? '' : 's'} (about ${((seconds * Math.min(args.jobs, results.length)) / Math.max(1, results.length)).toFixed(1)} s of wall time per run per job).`);
 
   const report = makeReport(args, results);
   if (args.json !== null) {

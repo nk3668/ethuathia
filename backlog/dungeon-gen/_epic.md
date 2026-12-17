@@ -47,7 +47,7 @@ Varied, always-connected floors built from reusable generation steps, linked int
 - [ ] [ETH-229 Dungeon strata - themed bands of 3-4 floors, each ending in a mini-boss floor](ETH-229-dungeon-strata.md)
 - [x] [ETH-230 The second dungeon skeleton - The Underfold on placeholder strata, unlock, picker, per-stratum encounters and area-scaled turn cap](ETH-230-second-dungeon.md)
 - [x] [ETH-232 Caves floor type - cellular-automata caves in two sizes](ETH-232-new-floor-types.md)
-- [ ] [ETH-248 The Underfold long-run close-out - full measurements and cap fixes](ETH-248-second-dungeon-long-run-close-out.md)
+- [x] [ETH-248 The Underfold long-run close-out - full measurements and cap fixes](ETH-248-second-dungeon-long-run-close-out.md)
 - [ ] [ETH-249 Deep water terrain and the swimmer tag](ETH-249-flooded-halls-floor-type.md)
 - [ ] [ETH-250 Fortress and wide halls floor types](ETH-250-fortress-and-wide-halls-floor-types.md)
 - [ ] [ETH-251 Stratum 5: The Petrified Grove (vast caves, Danger 13 to 17)](ETH-251-stratum-petrified-grove.md)

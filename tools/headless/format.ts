@@ -3,6 +3,7 @@
  */
 import { RUN_OUTCOMES, TURNS_PER_SECOND } from '../../src/sim';
 import { DEFAULT_TURN_CAP, MAX_PARTY } from './config';
+import { formatLongRun } from './longRun';
 import { formatMixed } from './mixed';
 import { formatTactics } from './tacticsMetrics';
 import type { SeedResult } from './runner';
@@ -79,6 +80,8 @@ export function formatReport(results: readonly SeedResult[], cap = DEFAULT_TURN_
       : `Items picked up per run: mean ${s.itemsMean.toFixed(1)}, max ${s.itemsMax}. ` +
         `Gold per run: mean ${s.goldMean.toFixed(1)}, max ${s.goldMax}.`;
 
+  const longRunText = formatLongRun(results);
+
   const masteryLine =
     s.masteryXpMean === null
       ? ''
@@ -124,6 +127,7 @@ export function formatReport(results: readonly SeedResult[], cap = DEFAULT_TURN_
     ...(depthLine === '' ? [] : [depthLine]),
     ...(levelLine === '' ? [] : [levelLine]),
     ...(lootLine === '' ? [] : [lootLine]),
+    ...(longRunText === '' ? [] : [longRunText]),
     ...(combatLine === '' ? [] : [combatLine]),
     ...(renownLine === '' ? [] : [renownLine]),
     ...(masteryLine === '' ? [] : [masteryLine]),
