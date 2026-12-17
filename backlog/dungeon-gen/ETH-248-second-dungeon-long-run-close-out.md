@@ -2,7 +2,7 @@
 id: ETH-248
 title: The Underfold long-run close-out - full measurements and cap fixes
 type: chore
-status: in-progress
+status: done
 priority: P2
 milestone: M5.5
 epic: dungeon-gen
@@ -138,3 +138,4 @@ Ideas for other items: (1) party-4 `act.pick_up` stalls (about half of all stuck
 - 2026-12-17: Harness part built (local commit): `SeedResult.floors[]` gains optional `level` and `floorType`; new `tools/headless/longRun.ts` prints gold per hour, level by floor and the longest floor; `tools/sim.ts` adds wall time per run to its "Ran in" line. Tests in `test/tools/longRun.test.ts`.
 - 2026-12-17: Phase 2: merged ETH-329 and ETH-330, ran the final matrix, judged caps, surge, stuck and sizes; see "Final long-run report". No cap, surge, stuck or size change needed (0 caps, 0 net latches, linear turns per tile, 0 return-trip wipes, stuck costs about 1.4% of turns); T0 vs 669d09b identical for 20 seeds. Nate decided no trim, so none was made.
 - 2026-12-17: Review fixes: turns per tile reworded (0.12 to 0.2, rising slightly with size; the no-trim call rests on the cap headroom), Old Delve wall time per run corrected to 4.4 to 9.6 s, floor 1 now records its real floor type, level by floor counts living members only, per-run-per-job time uses min(jobs, runs), table rows say which runs they cover, the stuck-by-rule run is named (party 4, 10 seeds), and a test covers the return trip leaving arrival data alone.
+- 2026-12-17: Orchestrator verification on 6a84d43: npm run check green (299/299 files), T0 on the Old Delve, 20 seeds vs 669d09b, all state hashes identical. Fresh-context Claude review: nothing important in the code; two overstated report claims (turns per tile, Old Delve wall time) and five minors (floor 1 type, fallen members in level by floor, jobs > runs timing, table populations, stuck-run set) fixed in 6a84d43. No cap, surge, stuck-threshold or floor-size change was needed. Note: the matrix ran on a2ea906 (before ETH-294's exclusives); the combined wave-close smoke rechecks it on the full wave. Done. PR into m55-wave-9; peer-review priority Low (harness report columns and docs only; no sim change), merged on Nate's Wave 9 standing go-ahead.
