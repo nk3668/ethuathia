@@ -2,7 +2,7 @@
 id: ETH-330
 title: Break the harness's stuck events down by rule, floor and stratum
 type: feature
-status: in-progress
+status: done
 priority: P2
 milestone: M5.5
 epic: tools-balance
@@ -19,10 +19,10 @@ The headless report counts `stuck` events and lists the seeds that triggered the
 Every stall item in M5.5 (ETH-319, ETH-320, ETH-322, ETH-323, ETH-324, ETH-328) was diagnosed with temporary prints added to the harness and then reverted (ETH-323 builder, 2026-12-16). ETH-166 has to judge the stuck mix of both dungeons, and stuck counts swing with run paths, so it needs the breakdown to tell a real loop from noise. Design: `docs/DIFFICULTY_PHILOSOPHY.md` §9.
 
 ## Acceptance criteria
-- [ ] A flag prints stuck events grouped by rule id and action (e.g. `act.leave_zone`, `act.flee`), by floor and by stratum, with the seeds behind each row.
-- [ ] `--compare` shows base vs new per row.
-- [ ] It counts only `stuck` events (not `zoneTolerated` or other notices); the flag is documented in `docs/DIFFICULTY_PHILOSOPHY.md` §9 and the harness help.
-- [ ] A tools test covers the grouping; T0 identity (report-only change).
+- [x] A flag prints stuck events grouped by rule id and action (e.g. `act.leave_zone`, `act.flee`), by floor and by stratum, with the seeds behind each row.
+- [x] `--compare` shows base vs new per row.
+- [x] It counts only `stuck` events (not `zoneTolerated` or other notices); the flag is documented in `docs/DIFFICULTY_PHILOSOPHY.md` §9 and the harness help.
+- [x] A tools test covers the grouping; T0 identity (report-only change).
 
 ## Notes
 - The `stuck` event already carries `rule`, `action`, `floor` and `pos`.
@@ -79,3 +79,4 @@ Rows sort by events, descending. Seeds are listed ascending, the first 12 then "
 - 2026-12-17: Nate answered Q1 A, Q2 A, Q3 A; Q4 first B (always record), corrected to A (only with the flag). Phase 2 built: `tools/headless/stuckReport.ts`, flag in args/runOptions/runner/sim/compare (the base ref gets the flag only when it knows it), `test/tools/stuckReport.test.ts`, DIFFICULTY_PHILOSOPHY §9 and usage text.
 - 2026-12-17: Merged origin/m55-wave-9 (9a800c0, ETH-329): one conflict in runner.ts, kept both hooks. `npm run check` green (3705 tests). T0 on the Old Delve, 20 seeds vs 9a800c0: all 20 hashes identical, no stuck tables in the default output. Underfold smoke, seeds 1-3 with the flag: 8 stuck events in 3 runs, 18 zoneTolerated notices.
 - 2026-12-17: Review fixes: sweeps refuse the flag, rule rows keyed by condition+action (index left out), neutral missing-data note, FUTILE_FLEE_DETAIL exported from the sim, real-run test (depth 3, party 2, seed 5) asserts stuck.count > 0. check green (soak timeout rerun alone passes), T0 vs 9a800c0 20/20 identical, Underfold smoke rerun.
+- 2026-12-17: Orchestrator verification on 0218b46: npm run check green apart from the soak load timeout (passes alone, 4/4); T0 on the Old Delve, 20 seeds vs 9a800c0, all state hashes identical; --party-sweep --stuck-by-rule exits 2 with a clear error. Fresh-context Claude review: no identity or determinism problems; one spec gap (sweeps ignored the flag) and four minors, all fixed in 0218b46 (also touches src/sim/combat/futileFlee.ts to export FUTILE_FLEE_DETAIL; no behavior change). Done. PR into m55-wave-9; peer-review priority Low (harness-only), merged on Nate's Wave 9 standing go-ahead.
