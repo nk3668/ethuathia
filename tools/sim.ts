@@ -15,6 +15,7 @@ import {
   formatSpawns,
   formatStuckComparison,
   formatStuckReport,
+  stuckSweepConflict,
   loadoutNote,
   headlessParty,
   parseSimArgs,
@@ -64,6 +65,11 @@ async function main(rawArgv: readonly string[]): Promise<number> {
   }
 
   const sweeping = args.partySweep || args.tacticsSweep;
+  const stuckConflict = stuckSweepConflict(args);
+  if (stuckConflict !== null) {
+    console.error(`${stuckConflict}\n\n${USAGE}`);
+    return 2;
+  }
   if (sweeping && (args.compare !== null || args.baseline !== null || args.json !== null)) {
     console.error(`${args.tacticsSweep ? '--tactics-sweep' : '--party-sweep'} prints its own table and can't be combined with --compare, --baseline or --json
 

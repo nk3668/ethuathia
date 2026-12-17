@@ -8,6 +8,7 @@
 import { STRATA } from '../../src/content';
 import type { DungeonDef } from '../../src/content';
 import { BASELINE_RULES } from '../../src/sim';
+import { FUTILE_FLEE_DETAIL } from '../../src/sim/combat/futileFlee';
 import type { RuleRef, SimEvent, Snapshot, ViewOptions } from '../../src/sim';
 
 /** What a record is: a `stuck` event, a futile-flee give-up (a `stuck` event with action `act.flee`), or one of the notices. */
@@ -36,15 +37,26 @@ const NOTICE_KINDS: Readonly<Record<string, StuckKind>> = {
   floorBudgetSpent: 'floorBudget',
 };
 
+/** The error for `--stuck-by-rule` with a sweep (which prints its own table and never shows the breakdown), or null. */
+export function stuckSweepConflict(args: { stuckByRule: boolean; partySweep: boolean; tacticsSweep: boolean }): string | null {
+  if (!args.stuckByRule || !(args.partySweep || args.tacticsSweep)) return null;
+  return `${args.tacticsSweep ? '--tactics-sweep' : '--party-sweep'} prints its own table, so it can't be combined with --stuck-by-rule`;
+}
+
 /** The rule's label: baseline rules by their condition id, other rules by set and index (and the tactic option, if any). */
 export function ruleLabel(rule: RuleRef): string {
   if (rule.set === 'baseline') return `baseline#${rule.index} ${BASELINE_RULES[rule.index]?.condition.id ?? '?'}`;
   return `${rule.set}#${rule.index}${rule.option === undefined ? '' : ` (${rule.option})`}`;
 }
 
+/** A rule label without its index: `baseline#9 cond.x` is `baseline cond.x`, `own#3 (opt)` is `own (opt)`. Two baseline rules with the same condition and action share a row. */
+export function ruleKey(label: string): string {
+  return label.replace(/#\d+/, '');
+}
+
 /** Which kind of record `e` is, or null when it is not one. */
 function kindOf(e: SimEvent): StuckKind | null {
-  if (e.type === 'stuck') return e.action === 'act.flee' && e.detail.startsWith('Ran from') ? 'futileFlee' : 'stuck';
+  if (e.type === 'stuck') return e.action === 'act.flee' && e.detail.startsWith(FUTILE_FLEE_DETAIL) ? 'futileFlee' : 'stuck';
   return NOTICE_KINDS[e.type] ?? null;
 }
 
@@ -84,7 +96,8 @@ export class StuckRecorder {
       stratum: floor.stratum,
       width: floor.width,
       height: floor.height,
-      floorType: this.floorType ?? stratumType ?? this.dungeon?.floorType ?? '-',
+      // A floor outside every stratum of a dungeon that has strata is a hand-built one: no type.
+      floorType: this.floorType ?? stratumType ?? (floor.stratum === '-' && (this.dungeon?.strata?.length ?? 0) > 0 ? undefined : this.dungeon?.floorType) ?? '-',
     });
   }
 }
@@ -111,7 +124,8 @@ export interface StuckResult {
 export function stuckKey(r: StuckRecord, by: StuckGrouping): string {
   switch (by) {
     case 'rule':
-      return r.kind === 'futileFlee' ? `${r.rule} ${r.action} (futile)` : `${r.rule} ${r.action}`;
+      // The rule's index is left out of the key (it shifts when `BASELINE_RULES` does), so rows still line up across refs.
+      return r.kind === 'futileFlee' ? `${ruleKey(r.rule)} ${r.action} (futile)` : `${ruleKey(r.rule)} ${r.action}`;
     case 'floor':
       return `d${r.depth}`;
     case 'stratum':
@@ -219,7 +233,7 @@ function compareRows(before: StuckRow[], after: StuckRow[], order?: (a: { key: s
 export function formatStuckComparison(before: readonly StuckResult[], after: readonly StuckResult[], labels: { before: string; after: string }): string {
   const head = `Stuck events by rule, ${labels.before} -> ${labels.after}`;
   if (!hasStuckRecords(after)) return `${head}\n  no per-rule data in the new results`;
-  if (!hasStuckRecords(before)) return `${head}\n  ${labels.before} has no per-rule data (it predates --stuck-by-rule): only the new rows above are shown.`;
+  if (!hasStuckRecords(before)) return `${head}\n  ${labels.before} has no per-rule data (made without --stuck-by-rule, or before it existed): only the new rows above are shown.`;
   const out = [head];
   const diff = (b: number, a: number) => `${b} -> ${a} (${a - b >= 0 ? '+' : ''}${a - b})`;
   const sections: [string, StuckGrouping][] = [
@@ -230,7 +244,7 @@ export function formatStuckComparison(before: readonly StuckResult[], after: rea
   ];
   for (const [title, by] of sections) {
     const rows = compareRows(groupStuck(before, by), groupStuck(after, by), by === 'floor' ? floorOrder : undefined);
-    out.push('', title, ...(rows.length === 0 ? ['  none'] : table([title, 'events', 'runs'], rows.map((r) => [r.key, diff(r.b.events, r.a.events), diff(r.b.runs, r.a.runs)]))));
+    out.push('', ...(rows.length === 0 ? [title, '  none'] : table([title, 'events', 'runs'], rows.map((r) => [r.key, diff(r.b.events, r.a.events), diff(r.b.runs, r.a.runs)]))));
   }
   const notices = compareRows(groupStuck(before, 'rule', true), groupStuck(after, 'rule', true));
   if (notices.length > 0) out.push('', 'Notices (not stuck)', ...table(['kind', 'events', 'runs'], notices.map((r) => [r.key, diff(r.b.events, r.a.events), diff(r.b.runs, r.a.runs)])));
