@@ -139,9 +139,10 @@ export interface AiMemory {
    * `ZONE_DODGE_LEAVES`). At that count within `ZONE_DODGE_WINDOW` turns in a mild, damage-free zone the adventurer stops dodging
    * such zones until `tolerate.until`. `hunt` counts decisions spent walking at (or held up on the way to) the owner of such a zone
    * without reaching it; at `ZONE_HUNT_TURNS` the chase gives up until turn `huntOff`. `hold` counts decisions spent waiting
-   * outside a damaging zone (`turns`, last at turn `last`, ETH-328); at `ZONE_HOLD_MAX` the wait ends and only that zone (its `owner` and `source`) is walked through until turn `off`.
+   * outside the same damaging zone(s) (`key` = their ids, `turns`, last at turn `last`, ETH-328); at `ZONE_HOLD_MAX` the wait ends and
+   * every zone covering the blocked tile (`through.zones`, by owner and source) is walked through until turn `through.until`.
    */
-  zoneDodge?: { floor: FloorId; leaves: number; since: number; tolerate?: { until: number }; hunt?: number; huntOff?: number; hold?: { turns: number; last: number; off?: number; owner?: EntityId; source?: string } };
+  zoneDodge?: { floor: FloorId; leaves: number; since: number; tolerate?: { until: number }; hunt?: number; huntOff?: number; hold?: { turns: number; last: number; key: string; through?: { until: number; zones: { owner: EntityId; source: string }[] } } };
   /** The threats seen recently and where, newest sighting per monster (ETH-148). */
   threats: ThreatMark[];
   /**
@@ -321,7 +322,7 @@ export interface Resolved {
   /** Optional note explaining a closer/alternative option skipped while taking this action (ETH-094). */
   skipped?: string;
   /** Set when the action waits for a damaging ground zone to fade, to the zone (ETH-328); the engine counts it. */
-  zoneHold?: { name: string; owner: EntityId; source: string };
+  zoneHold?: { name: string; ids: number[]; zones: { owner: EntityId; source: string }[] };
   /**
    * A tactic option (a stance) this decision is credited to, though a baseline rule took it (ETH-045):
    * the trace names the option and its hit count goes up, as for a row built from it.

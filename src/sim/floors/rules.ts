@@ -301,7 +301,8 @@ export const ACT_DESCEND = defineRuleAction({
   description:
     'Walk to the stairs down and take them to the next floor. By default the party goes down together: whoever ' +
     'reaches the stairs first waits there until everyone on the floor has gathered. Can’t be done before the ' +
-    'stairs down have been seen, or on the bottom floor.',
+    'stairs down have been seen, or on the bottom floor. Like exploring, it waits next to a damaging ground zone it can see ' +
+    '(a Thornseed patch) until the zone fades, and walks through after 12 waits on the same zone.',
   parse: parseDescend,
   resolve(ctx, { regroup }): Resolved | null {
     const { state, actor } = ctx;

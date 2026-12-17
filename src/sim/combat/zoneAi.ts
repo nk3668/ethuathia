@@ -82,14 +82,14 @@ export function allHarmfulZonesAt(state: RunState, actor: ActorEntity, pos: Pos 
 }
 
 /**
- * True while `actor` is walking through `zone` after giving up the wait for it to fade (`zoneHold.ts`, ETH-328). Only the zone
- * it gave up on: the same owner's zones of the same ability (a re-sown patch counts as the same zone), for at most
- * `ZONE_HOLD_OFF_TURNS`. Any other damaging zone (another owner, another source) is still dodged.
+ * True while `actor` is walking through `zone` after giving up the wait for it to fade (`zoneHold.ts`, ETH-328). Only the zones
+ * it gave up on (every zone covering the blocked tile at the time): the same owner's zones of the same ability (a re-sown patch
+ * counts as the same zone), for at most `ZONE_HOLD_OFF_TURNS`. Any other damaging zone (another owner, another source) is still dodged.
  */
 export function walksThroughZone(state: RunState, actor: ActorEntity, zone: Pick<GroundZoneRecord, 'owner' | 'source'>): boolean {
   const dodge = actor.ai?.memory.zoneDodge;
-  const hold = dodge?.hold;
-  return hold?.off !== undefined && hold.off > state.turn && dodge?.floor === actor.floor && hold.owner === zone.owner && hold.source === zone.source;
+  const through = dodge?.hold?.through;
+  return through !== undefined && through.until > state.turn && dodge?.floor === actor.floor && through.zones.some((z) => z.owner === zone.owner && z.source === zone.source);
 }
 
 /** Active zones on `actor`'s floor covering `pos` that harm `actor` and that it still steps out of. */

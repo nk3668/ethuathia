@@ -48,7 +48,7 @@ export const ACT_EXPLORE = defineRuleAction({
   description:
     'Head for the nearest place the party hasn’t seen yet, opening doors on the way. Only ground the party ' +
     'knows is walked on, explored dead ends are never visited again, and nothing happens once every place ' +
-    'the adventurer can reach has been seen. It never steps into a damaging ground zone (a Thornseed patch) that it can see: it waits next to it until the zone fades (up to 12 turns, then it walks through).',
+    'the adventurer can reach has been seen. It never steps into a damaging ground zone (a Thornseed patch) that it can see: it waits next to it until the zone fades (after 12 waits on the same zone it walks through it).',
   parse: noParams,
   resolve(ctx) {
     const paths = aiPathGrid(ctx);

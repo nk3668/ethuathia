@@ -757,12 +757,16 @@ class lists `abilities` (ids); `AdventurerConfig.abilities` grants more. Each ad
   `act.attack_adjacent`) walks at the visible foe that laid the zone, except for Back line or Keep away, a Healer or Scout,
   a ranged weapon, or a party heading out; it gives up after `ZONE_HUNT_TURNS` (30) decisions with a `stuck` event.
   Damaging zones are never tolerated (ETH-328, `zoneHold.ts`): `act.explore` and the stairs-down walk wait (a `wait` request
-  whose `Resolved.zoneHold` names the zone) instead of stepping from safe ground onto a tile of a live, visible zone that
-  still hurts, unless a foe is adjacent, the party heads out or the adventurer flees. The wait is counted in
-  `AiMemory.zoneDodge.hold`; after `ZONE_HOLD_MAX` (12) held decisions one `zoneHoldEnded` event (log only, not a `stuck`
-  event) says so and the adventurer walks through that zone, and `harmfulZonesAt` stops reporting it (`walksThroughZone`:
-  the same owner and ability, so a re-sown patch counts as the same zone; any other damaging zone is still left), for
-  `ZONE_HOLD_OFF_TURNS` (40). `checkProgress` treats a wait in progress as idle (it is bounded by the count).
+  whose `Resolved.zoneHold` names the zones) instead of stepping or swapping from safe ground onto a tile of a live, visible
+  zone that still hurts, unless a foe is adjacent, the party heads out or the adventurer flees. `act.descend` is also what
+  `cond.floor_overstayed` and ETH-322's `act.floor_net` walk with, so they wait at a patch too: deliberate (no walking through
+  damage carelessly), bounded by the give-up. The wait is counted in `AiMemory.zoneDodge.hold` per blocked zone set (`key` =
+  the zone ids; a different or new zone, or `ZONE_HOLD_WINDOW` (30) quiet turns, restarts it, so only a zone re-laid in place
+  can reach the cap). After `ZONE_HOLD_MAX` (12) held decisions one `zoneHoldEnded` event (log only, not a `stuck` event)
+  says so and the adventurer gives up on every zone covering the blocked tile at once (`hold.through`, by owner and ability,
+  so a re-sown patch counts as the same zone) for `ZONE_HOLD_OFF_TURNS` (40): `harmfulZonesAt` stops reporting those, any
+  other damaging zone is still left, and an active give-up is never overwritten. `checkProgress` treats a wait in progress,
+  and an ally queued behind one (`zoneHoldAhead`), as idle (it is bounded by the count).
   `CombatSnapshot.zones` projects only visible
   tiles (§11.6); `MapRenderer` draws translucent washes and non-color geometric cues (corner ticks,
   dotted + diagonal corner hatches, dashed perimeter) without hiding glyphs; `describeTile` lists each

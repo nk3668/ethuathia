@@ -29,7 +29,7 @@ import { isBoxedIn } from '../combat/escape';
 import { checkFutileFlee, futileProblem } from '../combat/futileFlee';
 import { noteZoneChoice, zoneDodgeProblem } from '../combat/zoneAi';
 import { noteHuntChoice, zoneHuntProblem } from '../combat/zoneHunt';
-import { noteHoldChoice, zoneHoldProblem, zoneHolding } from '../combat/zoneHold';
+import { noteHoldChoice, zoneHoldAhead, zoneHoldProblem, zoneHolding } from '../combat/zoneHold';
 import { hpPercent } from '../combat/rules';
 import { FEARED_STATUS_RULE, MONSTER_STATUS_RULES } from '../combat/statusAi';
 import { isWounded, updateThreatMemory } from '../combat/threat';
@@ -364,7 +364,7 @@ function checkProgress(ctx: AiCtx, emit: Emit): boolean {
   const intent = memory.intent;
   // Holding behind an ally who is fighting is not stuck while the fight goes on (ETH-214).
   const holder = memory.waitingFor === null ? undefined : state.entities[memory.waitingFor];
-  const holding = holder !== undefined && holder.actor !== undefined && holder.actor.hp > 0 && fightAhead(state, holder) !== null;
+  const holding = holder !== undefined && holder.actor !== undefined && holder.actor.hp > 0 && (fightAhead(state, holder) !== null || zoneHoldAhead(state, holder));
   const idle = intent === null || !RULE_ACTIONS.has(intent.action) || RULE_ACTIONS.get(intent.action).idle || holding || zoneHolding(state, actor);
   if (!same || idle) {
     memory.still = 0;

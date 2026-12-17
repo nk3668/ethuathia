@@ -16,7 +16,10 @@ import {
   serialize,
   spawnMonster,
   step,
+  noteHoldChoice,
+  RULE_ACTIONS,
   zoneHold,
+  ZONE_HOLD_WINDOW,
   ZONE_HOLD_MAX,
 } from '../../src/sim';
 import type { ActorEntity, AiActor, EntityId, RunState, SimEvent } from '../../src/sim';
@@ -32,6 +35,8 @@ const CORRIDOR = [
   '#...######################',
   '##########################',
 ];
+
+const SHORT = ['##########', '#@......>#', '##########', '#...######', '##########'];
 
 const HERO = { name: 'Bram', classId: 'class.vanguard', raceId: 'race.human' };
 const THORNS = [{ kind: 'damage', amount: 2 }] as const;
@@ -93,7 +98,7 @@ describe('ETH-328 waiting for a damaging zone to fade', () => {
   it('gives the wait up after ZONE_HOLD_MAX held decisions when the patch keeps being laid, and walks through once', () => {
     const { state, hero, owner } = setup();
     const events = run(state, 80, () => {
-      if (state.turn % 6 === 0) lay(state, hero, owner.id, 5);
+      if (state.turn % 4 === 0) lay(state, hero, owner.id, 5);
     });
     const ended = events.filter((e) => e.type === 'zoneHoldEnded');
     expect(ended).toHaveLength(1);
@@ -140,7 +145,7 @@ describe('ETH-328 waiting for a damaging zone to fade', () => {
       floor: hero.floor,
       leaves: 0,
       since: state.turn,
-      hold: { turns: 0, last: state.turn, off: state.turn + 40, owner: owner.id, source: 'ability.test_thornseed' },
+      hold: { turns: 0, last: state.turn, key: "", through: { until: state.turn + 40, zones: [{ owner: owner.id, source: "ability.test_thornseed" }] } },
     };
     const here = hero.pos.x;
     lay(state, hero, owner.id, here);
@@ -166,5 +171,103 @@ describe('ETH-328 waiting for a damaging zone to fade', () => {
     expect(checkInvariants(copy)).toEqual([]);
     const again = getEntity(copy, hero.id) as AiActor;
     expect(again.ai.memory.zoneDodge?.hold).toEqual(hold);
+  });
+
+  it('gives up on every zone covering the blocked tile at once: two overlapping owners', () => {
+    const { state, hero, owner } = setup();
+    const other = spawnMonster(state, 'monster.gloam_rat', hero.floor, { x: 3, y: 3 }) as ActorEntity;
+    const events = run(state, 90, () => {
+      if (state.turn % 4 === 0) {
+        lay(state, hero, owner.id, 5);
+        lay(state, hero, other.id, 5);
+      }
+    });
+    expect(events.filter((e) => e.type === 'zoneHoldEnded')).toHaveLength(1);
+    // It walked through both owners' patches (no bounce back from the second one) and is past them.
+    expect(events.filter((e) => e.type === 'stuck')).toEqual([]);
+    expect(hero.pos.x).toBeGreaterThan(6);
+    expect(checkInvariants(state)).toEqual([]);
+  });
+
+  describe('the hold count', () => {
+    const held = (id: number) => ({ name: 'Thornseed patch', ids: [id], zones: [{ owner: 100 + id, source: 'ability.test_thornseed' }] });
+    const note = (state: RunState, hero: ActorEntity, id: number, times: number, out: SimEvent[]) => {
+      const ctx = { state, actor: hero as AiActor };
+      for (let i = 0; i < times; i++) noteHoldChoice(ctx, held(id), { set: 'baseline', index: 43 }, (e) => out.push({ ...e, turn: state.turn } as SimEvent));
+    };
+    const holdOf = (hero: ActorEntity) => (hero as AiActor).ai.memory.zoneDodge?.hold;
+
+    it('is per zone: waits for a patch that faded do not count against a fresh one', () => {
+      const { state, hero } = setup();
+      const out: SimEvent[] = [];
+      note(state, hero, 1, 8, out);
+      note(state, hero, 2, 4, out);
+      expect(out).toEqual([]);
+      expect(holdOf(hero)?.turns).toBe(4);
+      note(state, hero, 2, 8, out);
+      expect(out.filter((e) => e.type === 'zoneHoldEnded')).toHaveLength(1);
+      expect(holdOf(hero)?.through?.zones).toEqual([{ owner: 102, source: 'ability.test_thornseed' }]);
+    });
+
+    it('starts over after a quiet window and on a floor change, and keeps an active give-up', () => {
+      const { state, hero } = setup();
+      const out: SimEvent[] = [];
+      note(state, hero, 1, 5, out);
+      state.turn += ZONE_HOLD_WINDOW + 1;
+      note(state, hero, 1, 1, out);
+      expect(holdOf(hero)?.turns).toBe(1);
+      (hero as AiActor).ai.memory.zoneDodge!.floor = 'd9' as never;
+      note(state, hero, 1, 1, out);
+      expect(holdOf(hero)?.turns).toBe(1);
+      note(state, hero, 1, 11, out);
+      expect(holdOf(hero)?.through?.zones).toHaveLength(1);
+      note(state, hero, 3, 2, out);
+      expect(holdOf(hero)?.through?.zones).toHaveLength(1);
+    });
+  });
+
+  describe('where the hold applies', () => {
+    const walk = { request: { id: 'move', dir: { x: 1, y: 0 } }, detail: 'heading for unexplored ground' } as never;
+
+    it('waits on the stairs-down walk too', () => {
+      const state = createRun({ party: [HERO] as never, depth: 2, floorText: SHORT, monsters: false }, 11);
+      perceiveParty(state);
+      const hero = getEntity(state, state.party[0] as EntityId) as ActorEntity;
+      const owner = spawnMonster(state, 'monster.gloam_rat', hero.floor, { x: 2, y: 3 }) as ActorEntity;
+      lay(state, hero, owner.id, 5);
+      run(state, 2);
+      const resolved = RULE_ACTIONS.get('act.descend').resolve({ state, actor: hero as AiActor }, { regroup: false } as never);
+      expect(resolved && 'request' in resolved ? resolved.request.id : '').toBe('wait');
+      expect(resolved && 'detail' in resolved ? resolved.detail : '').toContain('to fade');
+    });
+
+    it('also waits instead of swapping into a damaging zone, but not for a zone that is not on the next tile', () => {
+      const { state, hero, owner } = setup();
+      lay(state, hero, owner.id, 5);
+      run(state, 2);
+      const ctx = { state, actor: hero as AiActor };
+      expect(zoneHold(ctx, { request: { id: 'swap', dir: { x: 1, y: 0 } }, detail: 'squeezing past' } as never)?.request.id).toBe('wait');
+      const far = setup();
+      lay(far.state, far.hero, far.owner.id, 12);
+      expect(zoneHold({ state: far.state, actor: far.hero as AiActor }, walk)).toBeNull();
+    });
+
+    it('does not hold when already standing in a damaging zone', () => {
+      const { state, hero, owner } = setup();
+      lay(state, hero, owner.id, hero.pos.x + 1);
+      expect(harmfulZonesAt(state, hero)).toHaveLength(1);
+      expect(zoneHold({ state, actor: hero as AiActor }, walk)).toBeNull();
+    });
+  });
+
+  it('does not call a party member queued behind a holder stuck', () => {
+    const state = createRun({ party: [HERO, { ...HERO, name: 'Mira' }] as never, depth: 1, floorTexts: [CORRIDOR], monsters: false }, 11);
+    perceiveParty(state);
+    const first = getEntity(state, state.party[0] as EntityId) as ActorEntity;
+    const owner = spawnMonster(state, 'monster.gloam_rat', first.floor, { x: 2, y: 3 }) as ActorEntity;
+    lay(state, first, owner.id, 5, THORNS, 30);
+    const events = run(state, 14);
+    expect(events.filter((e) => e.type === 'ruleFired' && e.detail.includes('to fade')).length).toBeGreaterThan(5);
+    expect(events.filter((e) => e.type === 'stuck')).toEqual([]);
   });
 });
