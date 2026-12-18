@@ -435,7 +435,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-335](adventurer-ai/ETH-335-zone-wait-intent.md) | Distinguish Scout zone waits from ordinary stair gathering | adventurer-ai | M5.5.1 | P2 | idea | S |
 | [ETH-336](adventurer-ai/ETH-336-zone-caster-response.md) | Align Under fire and Rush the caster with damaging zone casters | adventurer-ai | M5.5.1 | P2 | idea | S |
 | [ETH-337](adventurer-ai/ETH-337-underfold-party-pickup-stalls.md) | Trace four-member pickup stalls on deep Underfold floors | adventurer-ai | M5.5.1 | P2 | idea | S |
-| [ETH-338](codex-tooltips/ETH-338-locked-dungeon-discovery.md) | Hide locked dungeon contracts and count only visible Codex entries | codex-tooltips | M5.5.1 | P1 | pending-review | S |
+| [ETH-338](codex-tooltips/ETH-338-locked-dungeon-discovery.md) | Hide locked dungeon contracts and count only visible Codex entries | codex-tooltips | M5.5.1 | P1 | done | S |
 | [ETH-339](dungeon-gen/ETH-339-retire-placeholder-halls.md) | Retire six unreachable Underfold floor types from discovery | dungeon-gen | M5.5.1 | P2 | idea | S |
 | [ETH-340](ui-shell/ETH-340-underfold-layout-preview.md) | Describe the Underfold’s varied floors in Prepare and the Codex | ui-shell | M5.5.1 | P2 | idea | S |
 | [ETH-341](codex-tooltips/ETH-341-exclusive-loot-explanations.md) | Explain exclusive gear rolls in elite and boss loot descriptions | codex-tooltips | M5.5.1 | P2 | idea | S |

@@ -2,7 +2,7 @@
 id: ETH-338
 title: Hide locked dungeon contracts and count only visible Codex entries
 type: bug
-status: pending-review
+status: done
 assignee: codex
 priority: P1
 milestone: M5.5.1
@@ -20,9 +20,9 @@ On a fresh profile, searching the Codex for Underfold finds The Far Muster and d
 `src/ui/codex/renderers/contract.tsx:20–42` makes all contracts known even though Prepare hides this one. `src/ui/codex/CodexPanel.tsx:69–81,489–504` filters rows but uses all definitions for section totals and ignores visibility in the overall counts. Both the search and section count reproduced in a rendered Codex.
 
 ## Acceptance criteria
-- [ ] Before the first victory, the contract list, search and detail pane cannot name the Underfold via The Far Muster. Dungeons reads 1 / 1.
-- [ ] Use the same profile visibility for section denominators, modal and launcher counts. Search and category filters must not change overall progress.
-- [ ] After unlock, show both dungeons and the correct contract source without requiring a reload. Cover the transition in a UI test.
+- [x] Before the first victory, the contract list, search and detail pane cannot name the Underfold via The Far Muster. Dungeons reads 1 / 1.
+- [x] Use the same profile visibility for section denominators, modal and launcher counts. Search and category filters must not change overall progress.
+- [x] After unlock, show both dungeons and the correct contract source without requiring a reload. Cover the transition in a UI test.
 
 ## Notes
 Compare `src/ui/prepare/components/ContractsPanel.tsx:43–47` and the dungeon renderer’s visibility predicate. Preserve the approved generic teaser and existing contract eligibility rules.
@@ -49,3 +49,4 @@ No thematic additions are proposed.
 - 2026-12-18: Headless Edge verification passed: live profile unlock changed Dungeons from 1 / 1 to 2 / 2 and both totals from 259 / 666 to 261 / 668; search, contract source, teaser and profile reset behaved as specified, with no console or network errors.
 - 2026-12-18: Targeted Codex and Prepare tests passed (54); strengthened Codex tests passed (38). Full `npm run check` passed outside the sandbox with two workers (303 files, 3,768 tests). The initial sandbox run passed typecheck and lint but two parallel-worker tests failed with `uv_os_get_passwd` ENOMEM.
 - 2026-12-18: Opened [#302](https://github.com/nk3668/ethuathia/pull/302) against `m551-wave-1`. Codex reviewed `fd8fdd4` against `3336b73` for visibility, live unlock, search, counts and profile reset. No actionable findings. GitHub showed no comments, review threads or CI checks. High priority for independent review before merge. The wave stays off main until ETH-166 lands.
+- 2026-12-18: Nate waived independent review and directed merge after Codex review for [#302](https://github.com/nk3668/ethuathia/pull/302) and promotion of the verified wave before ETH-166. Verified the tested implementation is unchanged at `24244ea` and all criteria are met. M5.5.1 Wave 1 targets `m551-wave-1`. Leave Wave 2 (ETH-332 and ETH-333) unclaimed until a fresh session. Extended 200-seed runs remain on hold.
