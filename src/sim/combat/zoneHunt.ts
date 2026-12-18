@@ -4,6 +4,10 @@
  * `act.hunt_zone_owner`, a baseline rule after `act.attack_adjacent`. The owner comes from the zone record, never from a
  * monster id, and only a foe the party can see and a zone it can see count (no hidden-state peeking).
  */
+import { STATUSES } from '../../content';
+import type { ItemDef } from '../../content';
+import { statusWouldLand } from '../abilities/useWhen';
+import { bestItemByTag, requestOf } from '../ai/abilities';
 import { aiPathGrid, followMap, nameOf } from '../ai/navigate';
 import { engageDistance, tacticsOf } from '../ai/tactics';
 import { defineCondition, defineRuleAction, noParams } from '../ai/types';
@@ -13,13 +17,13 @@ import { buildGoalMap, UNREACHABLE } from '../goalMap';
 import { cachedPartyVisible } from '../perception';
 import type { ActorEntity } from '../state';
 import { getFloor } from '../entities';
-import { immobilizingStatus } from '../stats/statuses';
-import { distance, visibleEnemies } from './rules';
+import { disablingStatus, immobilizingStatus } from '../stats/statuses';
+import { distance, fleeingNow, visibleEnemies } from './rules';
 import { wieldedRanged } from './shoot';
 import { cachedZoneTiles, zoneCovers, zoneHarmfulFor } from './zones';
 import { toleratesZones, zoneStatusOnly } from './zoneAi';
 
-/** Decisions spent walking at a zone's owner (or held up on the way) without reaching it before the chase gives up. */
+/** Decisions spent pursuing a zone's owner (walking, using supplies, or held up on the way) without reaching it before the chase gives up. */
 export const ZONE_HUNT_TURNS = 30;
 /** Turns the chase stays off after giving up. */
 export const ZONE_HUNT_MEMORY = 200;
@@ -76,14 +80,36 @@ export const COND_ZONE_OWNER_IN_SIGHT = defineCondition({
   describe: () => 'the foe whose smoke or mist I walk through is in sight',
 });
 
+function changesSpeed(statusId: string, slows: boolean): boolean {
+  return (STATUSES.get(statusId).bundle.modifiers ?? []).some((m) => m.stat === 'speed' && m.op === 'mul' && (slows ? m.value < 1 : m.value > 1));
+}
+
+/** A known supply can buy time if it adds a speed status that the recipient does not already hold. */
+function addsSpeedStatus(target: ActorEntity, def: ItemDef, slows: boolean): boolean {
+  return (def.bundle?.effects ?? []).some((effect) => {
+    if (effect.kind !== 'applyStatus' || (effect.to === 'other') !== slows || !statusWouldLand(target, effect.status)) return false;
+    return changesSpeed(effect.status, slows);
+  });
+}
+
+/** Slow the owner first, then hasten the pursuer, using only known, usable pack items. */
+function pursuitSupply(ctx: AiCtx, owner: ActorEntity): Resolved | null {
+  // Use the closing window while the foe is visibly impaired; a second preparation would spend it.
+  if (disablingStatus(owner) !== null || immobilizingStatus(owner) !== null || owner.stats?.statuses.some((s) => changesSpeed(s.status, true))) return null;
+  const slow = bestItemByTag(ctx, 'control', owner, (_item, def) => addsSpeedStatus(owner, def, true));
+  if (slow !== null) return { request: requestOf(slow, owner), detail: `slowing ${nameOf(owner)} with ${slow.reason} to catch it`, goal: owner.pos };
+  const haste = bestItemByTag(ctx, 'buff', undefined, (_item, def) => addsSpeedStatus(ctx.actor, def, false));
+  return haste === null ? null : { request: requestOf(haste), detail: `speeding up with ${haste.reason} to catch ${nameOf(owner)}`, goal: owner.pos };
+}
+
 /** Go for the foe whose zone has been tolerated: walk up to it (a fight in reach comes first, as the rule sits after `act.attack_adjacent`). */
 export const ACT_HUNT_ZONE_OWNER = defineRuleAction({
   id: 'act.hunt_zone_owner',
   name: 'Go for the zone owner',
   description:
     'Once the adventurer has stopped dodging a damage-free harmful ground zone (a Thurifer and its censer smoke), walk up to the foe that laid it ' +
-    '(the owner of the zone under them, else the nearest in sight) and strike it. Fighting a foe in reach comes first. Back line and Keep away adventurers, ' +
-    `Healers, Scouts and ranged weapon users do not chase. Gives up after ${ZONE_HUNT_TURNS} decisions without reaching it (walking or held up), for ${ZONE_HUNT_MEMORY} turns.`,
+    '(the owner of the zone under them, else the nearest in sight) and strike it. At least 3 tiles away, first use a known supply that slows the owner, else one that hastens the pursuer, while the owner is free to retreat and the effect is not active. Close in while the foe is already slowed, held or stunned. Fighting a foe in reach comes first. Back line and Keep away adventurers, ' +
+    `Healers, Scouts and ranged weapon users do not chase. Gives up after ${ZONE_HUNT_TURNS} decisions without reaching it (walking, using supplies or held up), for ${ZONE_HUNT_MEMORY} turns.`,
   idle: true,
   parse: noParams,
   resolve(ctx): Resolved | null {
@@ -93,13 +119,15 @@ export const ACT_HUNT_ZONE_OWNER = defineRuleAction({
     const paths = aiPathGrid(ctx);
     const map = buildGoalMap(paths, [owner.pos]);
     if (map.get(actor.pos.x, actor.pos.y) === UNREACHABLE) return null;
-    return followMap(ctx, paths, map, `going for ${nameOf(owner)}: its smoke`);
+    const pursuit = followMap(ctx, paths, map, `going for ${nameOf(owner)}: its smoke`);
+    if (pursuit?.request.id === 'move' && distance(owner.pos, actor.pos) >= 3 && !fleeingNow(ctx.state, actor)) return pursuitSupply(ctx, owner) ?? pursuit;
+    return pursuit;
   },
   describe: () => 'go for the foe whose smoke I walk through',
 });
 
 /**
- * Bookkeeping after the engine picks a rule: counts the decisions of `act.hunt_zone_owner` (moves and waits alike) and gives
+ * Bookkeeping after the engine picks a rule: counts the decisions of `act.hunt_zone_owner` (moves, supplies and waits alike) and gives
  * the chase up at `ZONE_HUNT_TURNS`, saying so in one `stuck` event. Striking a foe in reach resets the count.
  */
 export function noteHuntChoice(ctx: AiCtx, action: string, requestId: string, rule: RuleRef, emit: Emit): void {

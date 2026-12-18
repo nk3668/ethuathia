@@ -12,13 +12,13 @@ import { DAMAGE_GEAR_WEIGHTS, HEALER_GEAR_WEIGHTS, SCOUT_GEAR_WEIGHTS, TANK_GEAR
 import { defineTactic, ROLE_HEALER } from './tactics';
 import { ROLE_TANK } from './tacticsRoles';
 
-/** Vanguard: Tank, and its stun goes on the most dangerous foe next to it. */
+/** Vanguard: Tank, and uses control on the most dangerous threat in reach. */
 export const ROLE_BULWARK = defineTactic({
   id: 'tactic.bulwark',
   name: 'Bulwark',
   description:
     'A Tank that also locks the biggest threat down: steps up between an ally and the enemy as Tank does, then uses the best thing it has that ' +
-    'controls (stuns) on the most dangerous enemy it can reach that is not already stunned or Steadied, before ordinary blows. ' +
+    'controls (such as a stun or slow) on the most dangerous enemy it can reach and still affect, before ordinary blows. Skips stunned foes. Steadied blocks another stun but allows a slow. ' +
     'With nothing that controls it says so in the log and fights as a Tank would. Vanguard only. Prefers gear that adds armor and HP.',
   hint: 'The wall that answers back.',
   tags: [],
@@ -121,8 +121,9 @@ export const ROLE_WARDEN = defineTactic({
   id: 'tactic.warden',
   name: 'Warden',
   description:
-    'A Healer that also keeps the dark off the party: heals first as Healer does, then throws the best thing it carries that controls (a Thunderpod) at the ' +
-    'most dangerous enemy in sight within 5 tiles that is not already stunned, before it keeps back from the fight. With nothing that controls it says so in the log and plays as a Healer. Lorekeeper only. Prefers gear that adds MP and HP.',
+    'A Healer that also keeps the dark off the party: heals first as Healer does, then uses the best control it has (such as a Thunderpod or Hobbling tar) on the ' +
+    'most dangerous enemy in sight within 5 tiles it can still affect, before it keeps back from the fight. Skips stunned foes. Steadied blocks another stun but allows a slow. ' +
+    'With nothing that controls it says so in the log and plays as a Healer. Lorekeeper only. Prefers gear that adds MP and HP.',
   hint: 'Reads the room, then closes the book on the loudest thing in it.',
   tags: [],
   axis: 'role',
@@ -142,7 +143,7 @@ export const ROLE_AEGIS = defineTactic({
   name: 'Aegis',
   description:
     'A Tank that pairs the shield wall with wardcraft: steps up between an ally and the enemy as Tank does, then uses the best thing it has that ' +
-    'controls on the most dangerous foe in reach that is not already stunned or Steadied, before ordinary blows. ' +
+    'controls (such as a stun or slow) on the most dangerous foe in reach it can still affect, before ordinary blows. Skips stunned foes. Steadied blocks another stun but allows a slow. ' +
     'With nothing that controls it says so in the log and fights as a Tank would. Runeward only. Prefers gear that adds armor and HP.',
   hint: 'Stands in the breach and seals the worst threat before it swings.',
   tags: [],

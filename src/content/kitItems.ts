@@ -51,7 +51,7 @@ export const ITEM_HOBBLING_TAR = defineItem({
   id: 'item.hobbling_tar',
   name: 'Hobbling tar',
   description:
-    'A clay flask of black pitch that never quite sets. Thrown at a foe in sight (up to 5 tiles), it Hobbles the target for 8 turns: it acts far more slowly. ' +
+    'A clay flask of black pitch that never quite sets. Thrown at a foe in sight (up to 5 tiles), it Hobbles the target for 8 turns: it acts at 60% speed. Controllers use it to slow dangerous foes, and pursuers can throw it to catch a retreating zone owner. ' +
     'It never misses, and is used up.',
   hint: 'A stoppered clay jar, sticky at the neck.',
   tags: [],
@@ -60,7 +60,7 @@ export const ITEM_HOBBLING_TAR = defineItem({
   weight: 1,
   value: 30,
   stack: 5,
-  abilityTags: ['debuff', 'ranged'],
+  abilityTags: ['control', 'debuff', 'ranged'],
   bundle: { effects: [{ kind: 'applyStatus', status: 'status.hobbled', turns: 8, to: 'other' }] },
 });
 

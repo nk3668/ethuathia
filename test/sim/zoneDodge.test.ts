@@ -11,6 +11,7 @@ import {
   createRun,
   deserialize,
   getEntity,
+  moveEntity,
   noteHuntChoice,
   noteZoneChoice,
   perceiveParty,
@@ -148,12 +149,16 @@ describe('ETH-323 harmless zones and their owners', () => {
     const thurifer = spawnMonster(state, 'monster.thurifer', hero.floor, { x: 6, y: 1 }) as ActorEntity;
     lay(state, hero, thurifer.id, hero.pos.x);
     tolerate(state, hero);
+    if (hero.inventory === undefined) throw new Error('hero has no inventory');
+    hero.inventory.items.push({ def: 'item.hobbling_tar', qty: 1 }, { def: 'item.quickstep_tonic', qty: 1 });
     expect(chooseRule(ctxOf(state, hero))?.action).not.toBe('act.hunt_zone_owner');
     expect(chooseRule(ctxOf(state, hero))?.action).not.toBe('act.leave_zone');
   });
 
   it('does not chase while the party is heading out (Fall back)', () => {
-    const { state, hero } = setup();
+    const { state, hero } = setup(11, [{ ...HERO, tactics: { role: 'tactic.tank' } }]);
+    if (hero.inventory === undefined) throw new Error('hero has no inventory');
+    hero.inventory.items.push({ def: 'item.hobbling_tar', qty: 1 }, { def: 'item.quickstep_tonic', qty: 1 });
     const thurifer = spawnMonster(state, 'monster.thurifer', hero.floor, { x: 6, y: 1 }) as ActorEntity;
     lay(state, hero, thurifer.id, hero.pos.x);
     tolerate(state, hero);
@@ -163,7 +168,9 @@ describe('ETH-323 harmless zones and their owners', () => {
   });
 
   it('strikes a foe in reach before going for the owner', () => {
-    const { state, hero } = setup();
+    const { state, hero } = setup(11, [{ ...HERO, tactics: { role: 'tactic.tank' } }]);
+    if (hero.inventory === undefined) throw new Error('hero has no inventory');
+    hero.inventory.items.push({ def: 'item.quickstep_tonic', qty: 1 });
     const thurifer = spawnMonster(state, 'monster.thurifer', hero.floor, { x: 8, y: 1 }) as ActorEntity;
     const rat = spawnMonster(state, 'monster.gloam_rat', hero.floor, { x: hero.pos.x + 1, y: 1 }) as ActorEntity;
     lay(state, hero, thurifer.id, hero.pos.x);
@@ -242,18 +249,34 @@ describe('ETH-323 harmless zones and their owners', () => {
   });
 
   it('counts the turns held up behind a fighting ally in the corridor toward the give-up (engine level)', () => {
-    const { state, hero } = setup(11, [HERO, { ...HERO, name: 'Cato' }]);
+    const { state, hero } = setup(11, [{ ...HERO, tactics: { role: 'tactic.tank' } }, { ...HERO, name: 'Cato' }]);
     const ally = getEntity(state, state.party[1] as EntityId) as ActorEntity;
-    spawnMonster(state, 'monster.thurifer', hero.floor, { x: 9, y: 1 });
-    const rat = spawnMonster(state, 'monster.gloam_rat', hero.floor, { x: 6, y: 1 }) as ActorEntity;
+    moveEntity(state, ally.id, hero.floor, { x: hero.pos.x + 1, y: 1 });
+    const owner = spawnMonster(state, 'monster.thurifer', hero.floor, { x: 6, y: 1 });
+    const rat = spawnMonster(state, 'monster.gloam_rat', hero.floor, { x: hero.pos.x + 2, y: 1 }) as ActorEntity;
+    if (rat.stats === undefined) throw new Error('rat has no stats');
+    rat.stats.base.hp = 100;
+    rat.actor.hp = 100;
+    tolerate(state, hero);
+    tolerate(state, ally);
+    lay(state, hero, owner.id, hero.pos.x);
+    hero.inventory = { items: [{ def: 'item.hobbling_tar', qty: 1 }, { def: 'item.quickstep_tonic', qty: 1 }] };
+    perceiveParty(state);
     expect(ally.id).not.toBe(hero.id);
+    // The ally has already chosen to strike the rat. Its fighting intent prevents a swap.
+    const strike = chooseRule(ctxOf(state, ally));
+    if (strike === null) throw new Error('ally made no decision');
+    expect(strike.action).toBe('act.attack_adjacent');
+    (ally as AiActor).ai.memory.intent = { action: strike.action, rule: strike.rule, detail: strike.detail, goal: { ...rat.pos } };
+    expect(chooseRule(ctxOf(state, hero))?.request.id).toBe('wait');
     let heldUp = 0;
     let counted = 0;
-    // The Thurifer lays its own smoke; the pair step out of it three times, tolerate it, and the one behind is held up by the one fighting.
-    for (let i = 0; i < 16; i++) {
+    // The one in front has a fight in reach while the other is trying to go for the owner.
+    for (let i = 0; i < 5; i++) {
       for (const e of step(state, [])) {
         if (e.type === 'ruleFired' && e.action === 'act.hunt_zone_owner' && e.detail.includes('holding behind')) {
           heldUp++;
+          expect(hero.inventory?.items.map((i) => i.def)).toEqual(['item.hobbling_tar', 'item.quickstep_tonic']);
           const who = getEntity(state, e.actor) as AiActor;
           if ((who.ai.memory.zoneDodge?.hunt ?? 0) > 0) counted++;
         }

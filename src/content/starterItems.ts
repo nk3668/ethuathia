@@ -24,7 +24,7 @@ export const ITEM_MENDING_DRAUGHT = defineItem({
 export const ITEM_QUICKSTEP_TONIC = defineItem({
   id: 'item.quickstep_tonic',
   name: 'Quickstep tonic',
-  description: 'A fizzing green tonic that sets the heart racing. For a while its drinker moves and acts far faster.',
+  description: 'A fizzing green tonic that sets the heart racing. Hastes its drinker for 20 status turns (50% faster). Adventurers can drink it to catch a retreating zone owner.',
   hint: 'A sharp green draught that fizzes against the cork.',
   tags: [],
   glyph: { ch: '!', color: '#8fd16a' },

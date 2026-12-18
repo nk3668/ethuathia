@@ -123,7 +123,7 @@ describe('bestByTag', () => {
     expect(sourcesByTag(ctx, 'control', hero)).toEqual([]);
     // ... but is one for a foe in range, and a drunk potion is not.
     const rat = spawnMonster(state, 'monster.gloam_rat', 'd1', { x: 4, y: 1 });
-    expect(sourcesByTag(ctx, 'control', rat).map((s) => s.def.id)).toEqual(['item.thunderpod']);
+    expect(sourcesByTag(ctx, 'control', rat).map((s) => s.def.id)).toEqual(['item.thunderpod', 'item.hobbling_tar']);
     expect(sourcesByTag(ctx, 'debuff', rat).map((s) => s.def.id)).toEqual(['item.hobbling_tar']);
     expect(sourcesByTag(ctx, 'heal', rat)).toEqual([]);
     // Out of throwing range: nothing.

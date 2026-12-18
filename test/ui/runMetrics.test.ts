@@ -334,6 +334,8 @@ describe('tallyRunMetrics', () => {
         floor: 'f1',
         pos: { x: 1, y: 1 },
       },
+      // The target's self-impairment on the same turn belongs to the monster's own action.
+      { type: 'statusApplied', turn: 2, actor: 10, status: 'status.hobbled', turns: 3, potency: 1, mode: 'new', selfApplied: true },
       // Non-target monster #11 gets slowed by a zone/DoT on the same turn -> NOT Mira's debuff.
       {
         type: 'statusApplied',

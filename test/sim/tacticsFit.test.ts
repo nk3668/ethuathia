@@ -39,6 +39,7 @@ import {
   getMemory,
   moveEntity,
   newItem,
+  ruleDecide,
   spawnMonster,
   statValue,
   step,
@@ -410,6 +411,37 @@ describe('Warden', () => {
     const choice = chooseRule({ state, actor: lor });
     expect(choice?.request).toMatchObject({ id: 'cast', target: van.id });
     expect(choice?.rule).toMatchObject({ option: WARDEN });
+  });
+
+  it('uses the default starting Thunderpod first and follows with tar on a Steadied foe', () => {
+    const { state, actors } = party(member('Lor', 'class.lorekeeper'));
+    const lor = actors[0] as AiActor;
+    const threat = foe(state, 'monster.thurifer', 5, 1);
+    expect(lor.ai.tactics?.role).toBe(WARDEN);
+    expect(lor.inventory?.items.filter((i) => i.def === 'item.thunderpod' || i.def === 'item.hobbling_tar')).toMatchObject([
+      { def: 'item.thunderpod', qty: 1, kit: true },
+      { def: 'item.hobbling_tar', qty: 1, kit: true },
+    ]);
+    const throws: string[] = [];
+    let tarOnSteadied = false;
+    for (let i = 0; i < 12 && throws.length < 2; i++) {
+      const events = step(state, [], { decide: (ctx) => {
+        // Hold the foe in range so the Warden can demonstrate the ordinary action sequence.
+        if (ctx.actor.id !== lor.id) return { id: 'wait' };
+        const request = ruleDecide(ctx);
+        if (request.id === 'throw' && lor.inventory?.items[request.index]?.def === 'item.hobbling_tar') {
+          tarOnSteadied = threat.stats?.statuses.some((s) => s.status === 'status.steadied') === true;
+        }
+        return request;
+      } });
+      for (const event of events) {
+        if (event.type === 'thrown' && event.actor === lor.id && event.target === threat.id) throws.push(event.item);
+      }
+    }
+    expect(throws).toEqual(['item.thunderpod', 'item.hobbling_tar']);
+    expect(tarOnSteadied).toBe(true);
+    expect(threat.stats?.statuses.some((s) => s.status === 'status.hobbled')).toBe(true);
+    expect(checkInvariants(state)).toEqual([]);
   });
 
   it('throws its Thunderpod at the most dangerous foe in range once nobody needs mending, and says so when it has none', () => {

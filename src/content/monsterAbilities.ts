@@ -321,6 +321,8 @@ interface ZoneBase {
   readonly mp: number;
   readonly cooldown: number;
   readonly hint: string;
+  /** The censer weighs down its caster while it recovers from the swing. */
+  readonly selfHobbleTurns?: number;
 }
 
 /** A zone: a cloud laid on a tile in sight that puts a status on every adventurer inside it each turn. Costs MP and recovers. */
@@ -328,7 +330,7 @@ export function zoneAbility(spec: ZoneSpec): AbilityDef {
   return defineAbility({
     id: spec.id,
     name: spec.name,
-    description: `Lays a ${spec.zoneName.toLowerCase()} of radius ${spec.radius} on a tile in sight up to ${spec.range} tiles away, where it lasts ${spec.turns} turns. Every adventurer inside it ${zoneTickText(spec)} each turn. Costs ${spec.mp} MP and then needs ${spec.cooldown} turns before it can be used again.`,
+    description: `Lays a ${spec.zoneName.toLowerCase()} of radius ${spec.radius} on a tile in sight up to ${spec.range} tiles away, where it lasts ${spec.turns} turns. Every adventurer inside it ${zoneTickText(spec)} each turn.${spec.selfHobbleTurns === undefined ? '' : ` The caster is Hobbled for ${spec.selfHobbleTurns} status turns, including the cast (normally ${spec.selfHobbleTurns - 1} slowed turns afterward).`} Costs ${spec.mp} MP and then needs ${spec.cooldown} turns before it can be used again.`,
     hint: spec.hint,
     tags: ['monster'],
     abilityTags: ['control', 'area', 'ranged'],
@@ -348,6 +350,7 @@ export function zoneAbility(spec: ZoneSpec): AbilityDef {
           effects: zoneTicks(spec),
         },
       },
+      ...(spec.selfHobbleTurns === undefined ? [] : [{ effect: { kind: 'applyStatus' as const, status: 'status.hobbled', turns: spec.selfHobbleTurns, to: 'self' as const } }]),
     ],
     useWhen: [[{ kind: 'foesInSight' }]],
   });
@@ -383,6 +386,7 @@ export const ABILITY_M_SMOTHERING_CENSER = zoneAbility({
   id: 'ability.m_smothering_censer',
   name: 'Smothering censer',
   zoneName: 'Censer smoke',
+  selfHobbleTurns: 3,
   status: 'status.queasy',
   statusTurns: 3,
   range: 5,

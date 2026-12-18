@@ -19,7 +19,7 @@ export const ABILITY_TAG_INFO: Readonly<Record<AbilityTag, { readonly label: str
   buff: { label: 'Bolstering', description: 'Strengthens whoever it is used on for a while: faster, tougher, hits harder.' },
   damage: { label: 'Damaging', description: 'Hurts what it is used on.' },
   debuff: { label: 'Weakening', description: 'Makes its target weaker for a while, such as slower or less accurate, without stopping it.' },
-  control: { label: 'Controlling', description: 'Takes its target out of the fight for a while: stunned, held or blinded.' },
+  control: { label: 'Controlling', description: 'Restricts its target in a fight, for example by stunning, holding, slowing or blinding it.' },
   ranged: { label: 'From a distance', description: 'Works on something away from the user, not only on whatever is adjacent.' },
   area: { label: 'Area', description: 'Affects everything in a spread of tiles, not just one target.' },
   escape: { label: 'Escape', description: 'Gets the user out of danger: away from a fight or off the floor.' },

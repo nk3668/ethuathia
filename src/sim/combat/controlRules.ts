@@ -2,11 +2,11 @@
  * The rule conditions and rule actions behind the Controller role and the Softens targets habit
  * (ETH-195, CLAUDE.md §5.2). The options are content (`src/content/tacticsRoles.ts`,
  * `tacticsHabits.ts`); they name an ability tag, never an item: the Controller uses the best
- * `control` source it has (today a thrown Thunderpod), Softens targets the best `debuff` source.
+ * `control` source it has (such as Thunderpod or Hobbling tar), Softens targets the best `debuff` source.
  *
  * - **Controller** (`cond.control_target` -> `act.disable_foe`): throws at the most dangerous threat
- *   in range that the source can still affect. A foe that is already stunned or Steadied, or already
- *   carries what the source would apply, is passed over, so the role moves on to the next threat by
+ *   in range that the source can still affect. A foe that is already stunned or already
+ *   carries or blocks what the source would apply is passed over, so the role moves on to the next threat by
  *   itself. With no `control` source in the pack it says so in the trace and fights as normal.
  * - **Softens targets** (`cond.soften_ready` -> `act.soften_target`): before attacking, throws a
  *   `debuff` source at the foe it is about to fight, once per foe while the debuff lasts (a foe that
@@ -118,7 +118,7 @@ export const ACT_DISABLE_FOE = defineRuleAction({
   name: 'Disable a foe',
   description:
     `Use the best thing you carry with an ability tag, such as control, on the most dangerous threat in sight within ${THROW_RANGE} tiles that it can still affect. ` +
-    'A foe that is already stunned or Steadied is passed over, so the next one is picked. With nothing of the tag the log says so and the adventurer carries on as normal.',
+    'A stunned foe or one already holding the effect is passed over. Steadied prevents another stun, but it can still be slowed. With nothing of the tag the log says so and the adventurer carries on as normal.',
   parse: parseTag,
   resolve(ctx, { tag }: TagParams): ResolveResult {
     const targets = [...inRange(ctx)].sort(byDanger(ctx));
