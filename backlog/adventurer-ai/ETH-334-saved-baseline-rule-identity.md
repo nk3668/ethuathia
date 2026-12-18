@@ -2,7 +2,7 @@
 id: ETH-334
 title: Preserve dropped AI goals when baseline rules change between saves
 type: bug
-status: in-progress
+status: pending-review
 assignee: codex
 priority: P1
 milestone: M5.5.1
@@ -27,7 +27,7 @@ Loading an older run can suppress an unrelated rule for up to 20 turns. Resolve 
 ## Notes
 Use the stored action as a cross-check. Preserve references for player choices, tactics and monster rules. The two insertions shipped without distinct state versions, so a single global index offset would also change current saves.
 
-## Proposed spec (awaiting Nate's approval)
+## Approved spec
 
 ### Behavior and scope
 
@@ -60,3 +60,6 @@ There is an inherent ambiguity when an old row's action ID matches a different c
 - 2026-12-17: Filed in the [M5.5 merge review](../M5.5-REVIEW.md) at `b9199e5` from [#280](https://github.com/nk3668/ethuathia/pull/280), [#283](https://github.com/nk3668/ethuathia/pull/283).
 - 2026-12-18: Nate assigned M5.5.1 Wave 1 (ETH-338 and ETH-334) to Codex on `m551-wave-1` from main at `46dc595`. Dependencies ETH-323 and ETH-322 are done. Claimed `eth-334-saved-baseline-rule-identity` in `.claude/worktrees/eth-334` for GPT-6.2 Sol. High peer priority for AI and save compatibility. Spec pending Nate’s approval. Target the wave branch and hold integration into main until ETH-166 lands.
 - 2026-12-18: Drafted compatibility spec for both archived layouts and Rally, retaining version 58 and current valid references. Awaiting Nate's decision before implementation.
+- 2026-12-18: Nate approved the proposed spec. Implementation authorized.
+- 2026-12-18: Implemented load-time baseline reference normalization and an adventurer baseline memory invariant. Added 15 regression cases covering historical layouts, Rally, old leave-zone references versus flee, actual exploration suppression and expiry, stuck detection, ambiguous/stale references, current round trips and continuation, and untouched other reference sets. Targeted tests passed; final typecheck and lint passed. The 20-seed comparison against 3336b73 produced identical hashes for all 20 (19 victories, 1 wipe, no turn caps), after rerunning outside the sandbox to resolve Node's user lookup failure. Extended simulations remain deferred.
+- 2026-12-18: Full check initially passed typecheck/lint and 3,780 tests, with two parallel harness tests failing due to the sandbox's Node uv_os_get_passwd ENOMEM. Full check rerun outside the sandbox passed typecheck, lint and all 3,782 tests across 304 files. Ready for PR and independent review.

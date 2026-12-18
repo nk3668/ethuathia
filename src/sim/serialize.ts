@@ -7,6 +7,7 @@
  */
 import { assertPlainData, Grid, hashText, isGridBuffer, isRngState } from '../core';
 import type { GridData } from '../core';
+import { restoreBaselineMemory } from './ai/engine';
 import { migrate49to50, migrate50to51, migrate51to52 } from './migrate';
 import { RNG_STREAMS, STATE_VERSION } from './state';
 import type { RunState } from './state';
@@ -85,6 +86,7 @@ export function deserialize(text: string): RunState {
   for (const stream of RNG_STREAMS) {
     if (!isRngState(rng?.[stream])) throw new TypeError(`Run state has a bad "${stream}" RNG state`);
   }
+  restoreBaselineMemory(state as RunState);
   return state as RunState;
 }
 
