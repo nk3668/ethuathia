@@ -1,7 +1,7 @@
 /** ETH-331: a fresh melee Vanguard can close on the retreating Thurifer with the ordinary AI. */
 import { describe, expect, it } from 'vitest';
 import { applyStatus, checkInvariants, chooseRule, createGroundZone, createRun, deserialize, getEntity, moveEntity, newItem, perceiveParty, RULE_ACTIONS, serialize, spawnMonster, stateHash, step, ZONE_HUNT_TURNS } from '../../src/sim';
-import type { AiActor, RunState, SimEvent } from '../../src/sim';
+import type { AdventurerConfig, AiActor, RunState, SimEvent } from '../../src/sim';
 
 const HERO = { name: 'Bram', classId: 'class.vanguard', raceId: 'race.human' };
 const TAR = 'item.hobbling_tar';
@@ -9,18 +9,20 @@ const TONIC = 'item.quickstep_tonic';
 const WALL = '#'.repeat(100);
 const CORRIDOR = [WALL, '#@' + '.'.repeat(97) + '#', WALL];
 
-function setup(supplies: string[] = []) {
-  // Bulwark uses tar through its own control tactic. Tank exercises the baseline pursuit.
-  const adventurer = supplies.includes(TAR) ? { ...HERO, tactics: { role: 'tactic.tank' } } : HERO;
-  const state = createRun({ party: [adventurer], depth: 1, floorTexts: [CORRIDOR], monsters: false }, 11);
+function setupPursuer(adventurer: AdventurerConfig, supplies: string[] = []) {
+  const state = createRun({ party: [adventurer], depth: 1, floorTexts: [CORRIDOR], monsters: false, startStock: supplies.map((item) => ({ item, qty: 1 })) }, 11);
   const hero = getEntity(state, state.party[0] as number) as AiActor;
-  if (hero.inventory === undefined) throw new Error('fresh Vanguard has no inventory');
-  hero.inventory.items = supplies.map((id) => newItem(id, 1));
   const owner = spawnMonster(state, 'monster.thurifer', hero.floor, { x: 5, y: 1 }) as AiActor;
   perceiveParty(state);
   hero.ai.memory.zoneDodge = { floor: hero.floor, leaves: 0, since: state.turn, tolerate: { until: state.turn + 40 } };
   createGroundZone(state, { floor: hero.floor, pos: hero.pos, radius: 1, turns: 5, name: 'Censer smoke', source: 'ability.m_smothering_censer', faction: 'monster', owner: owner.id, affects: 'foes', effects: [{ kind: 'applyStatus', status: 'status.queasy', turns: 3 }] }, () => undefined);
   return { state, hero, owner };
+}
+
+function setup(supplies: string[] = []) {
+  // Bulwark uses tar through its own control tactic. Tank exercises the baseline pursuit.
+  const adventurer = supplies.includes(TAR) ? { ...HERO, tactics: { role: 'tactic.tank' } } : HERO;
+  return setupPursuer(adventurer, supplies);
 }
 
 function huntEvents(state: RunState, hero: AiActor, owner: AiActor): SimEvent[] {
@@ -53,6 +55,30 @@ describe('speed supplies on the zone-owner chase', () => {
     expect(owner.pos.x).toBeLessThan(90);
     expect(events.filter((e) => e.type === 'ruleFired' && e.actor === hero.id && e.action === 'act.hunt_zone_owner').length).toBeLessThan(ZONE_HUNT_TURNS);
     expect(events.some((e) => e.type === 'stuck' && e.action === 'act.hunt_zone_owner')).toBe(false);
+    expect(checkInvariants(state)).toEqual([]);
+  });
+
+  it('hunts with the real Lorekeeper kit when Tank and Front line are selected', () => {
+    const { state, hero, owner } = setupPursuer({
+      ...HERO,
+      classId: 'class.lorekeeper',
+      tactics: { role: 'tactic.tank', range: 'tactic.front_line' },
+    });
+    expect(hero.inventory?.equipped?.mainHand?.def).toBe('item.ashwood_staff');
+    expect(hero.inventory?.items.filter((item) => item.def === 'item.thunderpod' || item.def === TAR)).toMatchObject([
+      { def: 'item.thunderpod', qty: 1, kit: true },
+      { def: TAR, qty: 1, kit: true },
+    ]);
+    const choice = chooseRule({ state, actor: hero });
+    expect(choice?.action).toBe('act.hunt_zone_owner');
+    expect(choice?.request).toMatchObject({ id: 'throw', target: owner.id });
+    const events = huntEvents(state, hero, owner);
+    expect(events.some((event) => event.type === 'thrown' && event.actor === hero.id && event.target === owner.id && event.item === TAR)).toBe(true);
+    expect(events.some((event) => event.type === 'statusApplied' && event.actor === owner.id && event.status === 'status.hobbled' && event.selfApplied !== true)).toBe(true);
+    expect(events.some((event) => event.type === 'attacked' && event.actor === hero.id && event.target === owner.id && event.ranged !== true)).toBe(true);
+    expect(hero.inventory?.items.some((item) => item.def === 'item.thunderpod')).toBe(true);
+    expect(owner.pos.x).toBeLessThan(90);
+    expect(events.some((event) => event.type === 'stuck' && event.action === 'act.hunt_zone_owner')).toBe(false);
     expect(checkInvariants(state)).toEqual([]);
   });
 

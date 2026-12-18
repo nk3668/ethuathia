@@ -755,7 +755,14 @@ class lists `abilities` (ids); `AdventurerConfig.abilities` grants more. Each ad
   `ZONE_TOLERATE_TURNS` (40), and one `zoneTolerated` event (log only: no highlight, no chronicle moment, not a `stuck`
   event) says so. While tolerating, `cond.zone_owner_in_sight → act.hunt_zone_owner` (`zoneHunt.ts`, after
   `act.attack_adjacent`) walks at the visible foe that laid the zone, except for Back line or Keep away, a Healer or Scout,
-  a ranged weapon, or a party heading out; it gives up after `ZONE_HUNT_TURNS` (30) decisions with a `stuck` event.
+  a ranged weapon, or a party heading out. ETH-331 adds a self-inflicted Hobbled status to Smothering censer
+  for 3 status turns, including the cast (normally 2 slowed turns after it). A hunter with a reachable owner
+  at least 3 tiles away and a valid movement step may use a known pack supply that helps it close the distance:
+  first a `control` item whose status slows the owner, then a `buff` item that speeds up the hunter. It walks
+  immediately if the foe is already slowed, immobilized or disabled, skips active or blocked status effects,
+  and saves supplies while held up by an ally or fleeing. This uses visible statuses and known item types only.
+  It gives up after `ZONE_HUNT_TURNS` (30) decisions, including supplies and waits, with a `stuck` event and
+  `ZONE_HUNT_MEMORY` (200) turns of cooloff. An attack resets the count.
   Damaging zones are never tolerated (ETH-328, `zoneHold.ts`): `act.explore` and the stairs-down walk wait (a `wait` request
   whose `Resolved.zoneHold` names the zones) instead of stepping or swapping from safe ground onto a tile of a live, visible
   zone that still hurts, unless a foe is adjacent, the party heads out or the adventurer flees. `act.descend` is also what
@@ -2162,13 +2169,18 @@ interface RuleActionDef extends Def {
     avoidance and noise can draw from the combat RNG. The `use` action refuses thrown items.
     `sourcesByTag(ctx, tag, target)` returns thrown sources for an enemy target and none of them for
     the user, so `act.use_ability` can never "quaff" a Thunderpod. Sources today: *Thunderpod* (`control`,
-    stun 2) and *Hobbling tar* (`debuff`, Hobbled 8, speed x0.6), issued by `ClassDef.supplies` (the
-    Lorekeeper, one each; known on sight, kit, never sold) and never loot, so they sit behind no run
-    switch and only Lorekeeper runs change. *Controller* `cond.control_target` -> `act.disable_foe
-    { tag: 'control' }`: the most dangerous threat in range (`monsterThreat`, then HP) that the source can
-    still affect (`canLandOn`: not stunned, not Steadied, not already carrying the status); one it
-    can't affect is skipped, so it moves on without memory. Nothing carried -> the skipped note
-    "no control abilities, fighting normally", the same trace route as `act.use_ability`. *Softens targets*
+    stun 2) and *Hobbling tar* (`control`, `debuff`, Hobbled 8, speed x0.6; ETH-331), both with
+    `ranged`. They are issued by `ClassDef.supplies` (the Lorekeeper, one each; known on sight, kit,
+    never sold) and never loot. *Controller* `cond.control_target` -> `act.disable_foe
+    { tag: 'control' }`: the most dangerous threat in range (`monsterThreat`, then HP, distance and id)
+    that the source can still affect. Skip stunned targets, then `canLandOn` checks whether the target
+    already carries or blocks the item's status. Steadied blocks another Thunderpod stun but allows
+    Hobbling tar. The class roles Bulwark, Warden and Aegis use the same control action through
+    `cond.control_ready`, which yields to urgent healing, overload and harmful ground zones. Warden's
+    starting supplies are in Thunderpod-then-tar order, so with one threat still in range after the stun
+    expires, Warden can slow it while it is Steadied. Sources that cannot affect a target are skipped
+    without memory. Nothing carried -> the skipped note "no controlling abilities, fighting normally",
+    the same trace route as `act.use_ability`. *Softens targets*
     `cond.soften_ready` -> `act.soften_target { tag: 'debuff' }` throws at the foe it is about to fight
     (adjacent first, else the focus's pick in range) while it lacks the debuff: once per target while
     it lasts, no counter. Rules: `src/sim/combat/controlRules.ts`. `--role ID` in `npm run sim`.
