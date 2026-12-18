@@ -84,12 +84,12 @@ Waves 3 onward were replanned on 2026-12-15 so that each wave's two items build 
 
 **M5.5.1 – [M5.5 merge review](M5.5-REVIEW.md)** (2026-12-17). The review covers Waves 1–10 through `b9199e5`, including the deferred list below and ETH-254’s browser checks. The M5.5 wave plan stays in place. M5.5.1 runs separately under Codex. The other 13 findings remain unclaimed ideas.
 
-**M5.5.1 P1 waves (Nate, 2026-12-18).** Keep Wave 1 off `main` until M5.5 Wave 13 (ETH-166) lands. Then incorporate the balanced main branch and repeat verification before integration. Leave Wave 2 unclaimed until a fresh session.
+**M5.5.1 P1 waves (Nate, 2026-12-18).** Wave 1 is complete on `m551-wave-1`. Nate authorized promotion to `main` after Codex review ahead of ETH-166. M5.5 Wave 13 remains separate. Wave 2 targets its own branch and stays off main until ETH-166 lands.
 
 | Wave | First item and peer priority | Second item and peer priority |
 |---|---|---|
-| 1 (in progress, `m551-wave-1` from `46dc595`) | ETH-338 High (locked Codex information) | ETH-334 High (saved AI rules) |
-| 2 (planned) | ETH-332 High (revival pathfinding) | ETH-333 High (flight AI and memory) |
+| 1 (done, `m551-wave-1` from `46dc595`) | ETH-338 High (locked Codex information, [#302](https://github.com/nk3668/ethuathia/pull/302)) | ETH-334 High (saved AI rules, [#301](https://github.com/nk3668/ethuathia/pull/301)) |
+| 2 (in progress, `m551-wave-2` from `294c176`) | ETH-332 High (revival pathfinding) | ETH-333 High (flight AI and memory) |
 
 **M5.5 peer reviews deferred at merge** (historical record of waivers and pre-merge findings)
 - ETH-230 the Underfold skeleton, [#256](https://github.com/nk3668/ethuathia/pull/256) (High).
@@ -429,8 +429,8 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-254](ui-shell/ETH-254-boss-elite-marks-and-glyph-pool.md) | Boss and elite map marks and a bigger glyph pool (Greek subset) | ui-shell | M5.5 | P2 | done | M |
 | [ETH-294](combat-items/ETH-294-depth-exclusive-loot.md) | Add dungeon-exclusive unique gear, gated by drop depth | combat-items | M5.5 | P2 | done | M |
 | [ETH-295](ui-shell/ETH-295-dungeon-difficulty-preview.md) | Show expected dungeon difficulty in Prepare | ui-shell | M5.5 | P2 | done | S |
-| [ETH-332](characters/ETH-332-flooded-revive-search.md) | Respect both distance limits when reviving an ally in deep water | characters | M5.5.1 | P1 | idea | S |
-| [ETH-333](adventurer-ai/ETH-333-overlapping-futile-flights.md) | Keep each pursuer ignored until its own futile flight expires | adventurer-ai | M5.5.1 | P1 | idea | M |
+| [ETH-332](characters/ETH-332-flooded-revive-search.md) | Respect both distance limits when reviving an ally in deep water | characters | M5.5.1 | P1 | in-progress | S |
+| [ETH-333](adventurer-ai/ETH-333-overlapping-futile-flights.md) | Keep each pursuer ignored until its own futile flight expires | adventurer-ai | M5.5.1 | P1 | in-progress | M |
 | [ETH-334](adventurer-ai/ETH-334-saved-baseline-rule-identity.md) | Preserve dropped AI goals when baseline rules change between saves | adventurer-ai | M5.5.1 | P1 | done | M |
 | [ETH-335](adventurer-ai/ETH-335-zone-wait-intent.md) | Distinguish Scout zone waits from ordinary stair gathering | adventurer-ai | M5.5.1 | P2 | idea | S |
 | [ETH-336](adventurer-ai/ETH-336-zone-caster-response.md) | Align Under fire and Rush the caster with damaging zone casters | adventurer-ai | M5.5.1 | P2 | idea | S |

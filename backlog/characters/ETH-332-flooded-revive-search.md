@@ -2,14 +2,15 @@
 id: ETH-332
 title: Respect both distance limits when reviving an ally in deep water
 type: bug
-status: idea
+status: in-progress
+assignee: codex
 priority: P1
 milestone: M5.5.1
 epic: characters
 size: S
 depends_on: [ETH-313]
 created: 2026-12-17
-updated: 2026-12-17
+updated: 2026-12-18
 ---
 
 ## Summary
@@ -41,3 +42,4 @@ For the second case, enclose `#~~~~~~~~~~~~~~~~.@#` between walls. Start the bod
 
 ## Log
 - 2026-12-17: Filed in the [M5.5 merge review](../M5.5-REVIEW.md) at `b9199e5` from [#263](https://github.com/nk3668/ethuathia/pull/263).
+- 2026-12-18: Nate assigned M5.5.1 Wave 2 (ETH-332 and ETH-333) to Codex on `m551-wave-2` from Wave 1 at `294c176`. ETH-313 is done. Claimed `eth-332-flooded-revive-search` in `.claude/worktrees/eth-332` for GPT-6.1 Terra. High peer priority for revival pathfinding. Target the wave branch. Spec pending Nate's approval.

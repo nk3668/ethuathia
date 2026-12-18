@@ -2,14 +2,15 @@
 id: ETH-333
 title: Keep each pursuer ignored until its own futile flight expires
 type: bug
-status: idea
+status: in-progress
+assignee: codex
 priority: P1
 milestone: M5.5.1
 epic: adventurer-ai
 size: M
 depends_on: [ETH-320]
 created: 2026-12-17
-updated: 2026-12-17
+updated: 2026-12-18
 ---
 
 ## Summary
@@ -28,3 +29,4 @@ Start with a wounded Vanguard at (2,2), A and B at (4,2) and (5,2). Set A’s re
 
 ## Log
 - 2026-12-17: Filed in the [M5.5 merge review](../M5.5-REVIEW.md) at `b9199e5` from [#273](https://github.com/nk3668/ethuathia/pull/273).
+- 2026-12-18: Nate assigned M5.5.1 Wave 2 (ETH-332 and ETH-333) to Codex on `m551-wave-2` from Wave 1 at `294c176`. ETH-320 is done. Claimed `eth-333-overlapping-futile-flights` in `.claude/worktrees/eth-333` for GPT-6.2 Sol. High peer priority for flight AI and saved memory. Target the wave branch. Spec pending Nate's approval.
