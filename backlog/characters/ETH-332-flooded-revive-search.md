@@ -40,6 +40,19 @@ Use zero-based coordinates. Move the fallen ally from `@` to (1,1), block (3,4),
 
 For the second case, enclose `#~~~~~~~~~~~~~~~~.@#` between walls. Start the body at (1,1) and block (17,1). The search returns (18,1), seventeen steps away.
 
+## Proposed spec (awaiting Nate's approval)
+
+Call Back finds the nearest reachable free dry landing from the fallen ally. Only if none exists does it search from a same-floor caster. Count every move toward the inclusive 16-step limit and each move onto dry floor toward the inclusive three-dry-step limit. Preserve current neighbor order for deterministic ties, closed-door blocking, occupied-floor traversal and the free dry origin check. Water is traversable but never a landing. AI eligibility and casting continue to use the shared search. No save format or RNG changes.
+
+**Search decision**
+
+Use breadth-first search by total steps, retaining the lowest dry-step count seen for each tile and revisiting it when that count improves. Queue order makes the first valid landing nearest. A route with fewer dry steps may open a previously exhausted path. Enforce both limits before accepting or enqueuing a candidate. Tracking every (tile, dry steps) pair would queue redundant states. Prioritizing dry steps could choose a farther landing.
+
+**Verification**
+
+Add regression maps for the branching pond and the 16 versus 17 step boundary with dry final steps. Exercise the three versus four dry step boundary, both origins and same-floor fallback, occupied tiles, closed doors, water-only candidates and repeatable equal-distance ties. Run resurrection and flood tests, `npm run check`, `npm run sim -- --seeds 20 --compare a9c4d7c` and `npm run sim -- --dungeon underfold --seeds 20`. Investigate any hash differences and record outcomes, turn caps and stalls. Extended 200-seed runs remain on hold. High peer priority applies to revival pathfinding.
+
 ## Log
 - 2026-12-17: Filed in the [M5.5 merge review](../M5.5-REVIEW.md) at `b9199e5` from [#263](https://github.com/nk3668/ethuathia/pull/263).
 - 2026-12-18: Nate assigned M5.5.1 Wave 2 (ETH-332 and ETH-333) to Codex on `m551-wave-2` from Wave 1 at `294c176`. ETH-313 is done. Claimed `eth-332-flooded-revive-search` in `.claude/worktrees/eth-332` for GPT-6.1 Terra. High peer priority for revival pathfinding. Target the wave branch. Spec pending Nate's approval.
+- 2026-12-18: Drafted the proposed search and verification spec for Nate's approval. Implementation pending.
