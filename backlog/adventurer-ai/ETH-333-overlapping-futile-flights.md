@@ -2,7 +2,7 @@
 id: ETH-333
 title: Keep each pursuer ignored until its own futile flight expires
 type: bug
-status: pending-review
+status: done
 assignee: codex
 priority: P1
 milestone: M5.5.1
@@ -20,9 +20,9 @@ An injured adventurer can start fleeing a fast ranged enemy again as soon as a s
 `src/sim/combat/threat.ts:71–81,144–159` excludes earlier pursuers from the new chase and then replaces the entire list. A focused test with two Swift Hexspitting pollen-mites reproduced the immediate restart.
 
 ## Acceptance criteria
-- [ ] Give up on A, then B while A still has time left. Neither may restart or sustain flight until its own timeout expires.
-- [ ] Keep new threats eligible. Announce each give-up once and include only the newly ignored foes.
-- [ ] Test staggered expiry, save and reload, revival and deterministic replay, including the existing single-kiter case.
+- [x] Give up on A, then B while A still has time left. Neither may restart or sustain flight until its own timeout expires.
+- [x] Keep new threats eligible. Announce each give-up once and include only the newly ignored foes.
+- [x] Test staggered expiry, save and reload, revival and deterministic replay, including the existing single-kiter case.
 
 ## Notes
 Start with a wounded Vanguard at (2,2), A and B at (4,2) and (5,2). Set A’s remaining timeout to 300 turns. Start flight and keep B in reach for 24 decisions. Only B remains in memory and the next threat update starts flight from A. Cover both visible threats and remembered marks.
@@ -58,3 +58,4 @@ Keep the ETH-320 chase counter shared. Separate counters would change when an ad
 - 2026-12-18: Nate approved both Wave 2 specs conditional on Codex approval. Codex explicitly approved both before implementation.
 - 2026-12-18: Full npm run check passed with 3788 tests across 304 files after retrying timeouts under lower load. Compared against a9c4d7c, all 20 Old Delve and 20 Underfold end hashes matched. Underfold recorded 10 victories, 10 wipes, 0 caps and 31 stuck events across 12 runs, unchanged. Extended 200-seed runs remain on hold. High priority for independent review of flight AI and saved memory.
 - 2026-12-18: Opened [#305](https://github.com/nk3668/ethuathia/pull/305) against `m551-wave-2`. Codex compared the published diff at `060718b` with the tested changes against `a9c4d7c` and reviewed staggered deadlines, trace filtering, revival, save compatibility and replay. No actionable findings. GitHub showed no comments, review threads or CI checks. Awaiting independent review.
+- 2026-12-18: Nate waived independent review for [#305](https://github.com/nk3668/ethuathia/pull/305), the other Wave 2 item and the combined wave PR. Nate directed promotion to main before ETH-166 after Codex verification. Criteria verified for M5.5.1 Wave 2 (ETH-332 and ETH-333) on `m551-wave-2`. This is the final planned P1 wave. Leave the remaining findings unclaimed.
