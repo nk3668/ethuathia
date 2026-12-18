@@ -2,7 +2,7 @@
 
 **Next ID: ETH-332** (ETH-311 and ETH-312 are reserved for Gemini's two bonus-section types, being added on 2026-12-14.)
 
-**Current milestone: M5.5 (The Underfold), planned 2026-12-14; Wave 1 done (#256, #257, #258); Wave 2 done 2026-12-15 on `m55-wave-2` (#260, #261, #262, #263); Wave 3 done 2026-12-15 on `m55-wave-3` (#266, #267); Wave 4 done 2026-12-15 on `m55-wave-4` (#269, #270); Wave 5 done 2026-12-16 on `m55-wave-5` (#272, #273, #274); Wave 6 done 2026-12-16 on `m55-wave-6` (#276, #277); Wave 7 done 2026-12-16 on `m55-wave-7` (#279, #280); Wave 8 done 2026-12-16 on `m55-wave-8` (#283, #284, #285; ETH-324 dropped); Wave 9 done 2026-12-17 on `m55-wave-9` (#287, #288, #289, #290; three builders at once, Nate); Wave 10 done 2026-12-17 on `m55-wave-10` (#292, #293).** M5.4.1 is finished and merged into `main` (its branches were deleted on 2026-12-14). **Codex can't help complete M5.5** (Nate, 2026-12-14): Claude runs both lanes of every remaining wave (Sonnet agents in worktrees), following [the wave workflow](WORKFLOW.md). Gemini reviews 1 or 2 PRs a week where it can; see the review plan below. M5 (Foes and loot) is done except its capstone, ETH-166, at the end of M5.5. M5 gave monsters the ability engine, split dungeons into strata (themed bands of 3-4 floors, each ending in a themed mini-boss), and added monster families, uniques, elites, affixes and artifacts, food buffs and sleeping monsters.
+**Current milestone: M5.5 (The Underfold), planned 2026-12-14; Wave 1 done (#256, #257, #258); Wave 2 done 2026-12-15 on `m55-wave-2` (#260, #261, #262, #263); Wave 3 done 2026-12-15 on `m55-wave-3` (#266, #267); Wave 4 done 2026-12-15 on `m55-wave-4` (#269, #270); Wave 5 done 2026-12-16 on `m55-wave-5` (#272, #273, #274); Wave 6 done 2026-12-16 on `m55-wave-6` (#276, #277); Wave 7 done 2026-12-16 on `m55-wave-7` (#279, #280); Wave 8 done 2026-12-16 on `m55-wave-8` (#283, #284, #285; ETH-324 dropped); Wave 9 done 2026-12-17 on `m55-wave-9` (#287, #288, #289, #290; three builders at once, Nate); Wave 10 done 2026-12-17 on `m55-wave-10` (#292, #293).** M5.4.1 is finished and merged into `main` (its branches were deleted on 2026-12-14). Nate assigned Wave 11 to Codex on 2026-12-17. Claude retains the other planned waves, following [the wave workflow](WORKFLOW.md). Gemini reviews 1 or 2 PRs a week where it can; see the review plan below. M5 (Foes and loot) is done except its capstone, ETH-166, at the end of M5.5. M5 gave monsters the ability engine, split dungeons into strata (themed bands of 3-4 floors, each ending in a themed mini-boss), and added monster families, uniques, elites, affixes and artifacts, food buffs and sleeping monsters.
 
 **Gemini** is at its weekly limit, so the plan uses Claude's lanes only. Small items marked (G) suit Gemini if it frees up.
 
@@ -34,7 +34,7 @@ M5's items are all done. Its balance capstone, ETH-166, moved to the very end of
 6. ETH-265 queued gives after a participant dies (done in #251) and ETH-277 sleeper flask wakes & excluding sleepers from awake monster supports (done in #252).
 7. ETH-274 Rally on bosses standoff tracking, multi-boss splits & rule priority (done in #254) and ETH-270 live & end-of-run damage and healing breakdowns (done in #253).
 
-**M5.5 waves (Nate, 2026-12-10; lanes 2026-12-14)**, each wave on the branch `m55-wave-N` (Wave 1's branch was recreated fresh from `main` on 2026-12-14) and merged to `main` in one PR. The dungeon is **The Underfold** (7 strata, 21 to 25 floors). Both lanes are Claude's (Codex can't help with the rest of M5.5, Nate, 2026-12-14; no remaining M5.5 item carries `assignee: codex`; ETH-232 keeps it because Codex built it).
+**M5.5 waves (Nate, 2026-12-10; lanes 2026-12-14)**, each wave on the branch `m55-wave-N` (Wave 1's branch was recreated fresh from `main` on 2026-12-14) and merged to `main` in one PR. The dungeon is **The Underfold** (7 strata, 21 to 25 floors). Claude owns the planned lanes except Wave 11, assigned to Codex by Nate on 2026-12-17.
 
 Wave 1's Codex-lane items were handed to Claude on 2026-12-14 when Codex hit its limit. Wave 1 is done: ETH-230 (#256), ETH-232 (#257) and ETH-254 (#258).
 
@@ -52,7 +52,7 @@ Waves 3 onward were replanned on 2026-12-15 so that each wave's two items build 
 | 8 (done) | ETH-322 the per-floor net while rules keep firing | ~~ETH-324 the seed 6 Hollow Court stall~~ (dropped 2026-12-16: seed 6 wins on 026636c), so ETH-321 the bestiary per-band minimum (from Wave 11); lane C: ETH-328 the damaging-zone leave stall (size S, added 2026-12-16, Nate) | ETH-322: ETH-320 (W5). ETH-324: ETH-253 (W6). ETH-328: ETH-323 (W7) |
 | 9 (done) | ETH-248 long-run close-out (final measurements after ETH-329 merges) | ETH-294 dungeon-exclusive unique gear; lane C: ETH-329 the harness step budget, then ETH-330 stuck events by rule (harness-only, size S each, added 2026-12-16, Nate; 248, 294 and 329 build at once, 2026-12-17) | ETH-248, ETH-294: ETH-253 (W6). ETH-329, ETH-330: nothing |
 | 10 (done) | ETH-139 The Ash Kilns | ETH-210 Guild Hall Tier III | ETH-139: ETH-230, 254 (W1), ETH-250 (W2). ETH-210: only ETH-230 (W1) |
-| 11 | free (ETH-321 moved to Wave 8 when ETH-324 was dropped) | ETH-326 casters on Danger 1 to 3 floors (size S, added 2026-12-16) | nothing |
+| 11 (in progress) | free (ETH-321 moved to Wave 8 when ETH-324 was dropped) | Codex: ETH-326 casters on Danger 1 to 3 floors (done in #296) | nothing |
 | 12 | ETH-331 speed buffs and impairments for adventurers and monsters, and an answer to foes that back away (size M, may split; design agreed with Nate first; added 2026-12-16) | free (ETH-331's parts if it splits) | ETH-323 (W7) |
 | 13 | ETH-166 the M5.* capstone, balancing the Old Delve and the Underfold together | free | every M5.5 item |
 
@@ -78,7 +78,7 @@ Waves 3 onward were replanned on 2026-12-15 so that each wave's two items build 
 - Wave 8: ETH-322 High (a baseline AI safety net above combat rules), ETH-324 set when diagnosed, ETH-328 High (AI zone escape, like ETH-323).
 - Wave 9: ETH-248 High (cap fixes change run behavior), ETH-294 High (loot tables and the loot RNG stream), ETH-329 Low and ETH-330 Low (harness-only).
 - Wave 10: ETH-139 Medium, ETH-210 High (contract `dungeon` field, Guild Hall tier quest, profile data).
-- Wave 11: ETH-321 Low (test-only), ETH-326 High (changes spawning and the Old Delve on purpose).
+- Wave 11: ETH-326 High (changes spawning and the Old Delve on purpose). Nate waived peer review on 2026-12-17 and authorized merge after self-review.
 - Wave 12: ETH-331 High (new statuses and abilities in both dungeons, tactics tags).
 - Wave 13: ETH-166 High (balance and economy).
 
@@ -402,7 +402,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-319](adventurer-ai/ETH-319-remembered-items-drop-enchantments.md) | Remembered items drop enchantments and affixes, so a full-pack adventurer loops on act.pick_up | adventurer-ai | M5.5 | P2 | done | S |
 | [ETH-320](adventurer-ai/ETH-320-kiting-swarm-chase-loop.md) | Break the flee and rush loop against a faster ranged kiter | adventurer-ai | M5.5 | P1 | done | M |
 | [ETH-321](tools-balance/ETH-321-bestiary-per-band-minimum.md) | Replace the bestiary count cap with a per-Danger-band minimum | tools-balance | M5.5 | P2 | done | S |
-| [ETH-326](bestiary/ETH-326-early-caster-spawns.md) | Let caster monsters spawn on Danger 1 to 3 floors | bestiary | M5.5 | P1 | idea | S |
+| [ETH-326](bestiary/ETH-326-early-caster-spawns.md) | Let caster monsters spawn on Danger 1 to 3 floors | bestiary | M5.5 | P1 | done | S |
 | [ETH-322](adventurer-ai/ETH-322-floor-overstay-safety-net.md) | Make the per-floor turn limit work while combat rules keep firing | adventurer-ai | M5.5 | P2 | done | M |
 | [ETH-323](adventurer-ai/ETH-323-censer-leave-zone-stall.md) | Stop adventurers stalling on act.leave_zone near a Thurifer's censer smoke | adventurer-ai | M5.5 | P1 | done | M |
 | [ETH-324](adventurer-ai/ETH-324-underfold-seed-6-court-stall.md) | Diagnose and fix the Underfold seed 6 stall on Hollow Court floors 22 to 23 | adventurer-ai | M5.5 | P1 | dropped | S |

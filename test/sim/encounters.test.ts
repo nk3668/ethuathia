@@ -6,9 +6,11 @@ import { Rng } from '../../src/core';
 import {
   defineDungeon,
   DUNGEON_OLD_DELVE,
+  DUNGEON_UNDERFOLD,
   FLOOR_HALLS,
   MONSTERS,
   SQUAD_BLUEPRINTS,
+  SQUAD_LONE_CASTER,
   squadBlueprintProblems,
   squadBlueprintSchema,
   squadsForDanger,
@@ -49,6 +51,7 @@ describe('SQUAD_BLUEPRINTS content validation', () => {
     expect(ids).toEqual([
       'squad.solo_scout',
       'squad.swarm_pack',
+      'squad.lone_caster',
       'squad.kin_and_tender',
       'squad.shield_and_bolt',
       'squad.hunting_pack',
@@ -60,7 +63,11 @@ describe('SQUAD_BLUEPRINTS content validation', () => {
       expect(JSON.stringify(bp)).not.toContain('monster.');
     }
 
-    expect(squadsForDanger(1).map((b) => b.id)).toEqual(['squad.solo_scout', 'squad.swarm_pack']);
+    expect(squadsForDanger(1).map((b) => b.id)).toEqual(['squad.solo_scout', 'squad.swarm_pack', 'squad.lone_caster']);
+    expect(SQUAD_LONE_CASTER).toMatchObject({ weight: 1, slots: [{ roles: ['caster'], min: 1, max: 1 }] });
+    expect(squadsForDanger(3)).toContain(SQUAD_LONE_CASTER);
+    expect(squadsForDanger(4)).not.toContain(SQUAD_LONE_CASTER);
+    expect(squadsForDanger(1, { patrolOnly: true })).not.toContain(SQUAD_LONE_CASTER);
     expect(squadsForDanger(3).map((b) => b.id)).toContain('squad.kin_and_tender');
     expect(squadsForDanger(5, { patrolOnly: true }).map((b) => b.id)).toEqual(['squad.hunting_pack']);
     expect(squadsForDanger(7).map((b) => b.id)).toContain('squad.deep_warband');
@@ -68,6 +75,8 @@ describe('SQUAD_BLUEPRINTS content validation', () => {
 
   it('rejects malformed or duplicate squad blueprints', () => {
     const valid = SQUAD_BLUEPRINTS[0] as SquadBlueprint;
+    expect(squadBlueprintSchema.safeParse({ ...valid, maxDanger: 0 }).success).toBe(false);
+    expect(squadBlueprintSchema.safeParse({ ...valid, minDanger: 3, maxDanger: 2 }).success).toBe(false);
     expect(squadBlueprintProblems([])).toContain('SQUAD_BLUEPRINTS must not be empty');
     expect(squadBlueprintProblems([valid, valid])).toContain(`duplicate squad blueprint id "${valid.id}"`);
     expect(
@@ -119,6 +128,28 @@ describe('SQUAD_BLUEPRINTS content validation', () => {
 });
 
 describe('Danger-scaled threat-budget encounters', () => {
+  it.each([DUNGEON_OLD_DELVE.id, DUNGEON_UNDERFOLD.id])('places lone casters in ordinary early rooms in %s', (dungeonId) => {
+    const seen = [new Set<string>(), new Set<string>(), new Set<string>()];
+    for (let seed = 1; seed <= 20; seed++) {
+      const state = createRun({ party: [HERO], dungeonId }, seed);
+      for (const [i, defs] of seen.entries()) {
+        const plan = planFloor(state, `d${i + 1}`);
+        // Exclude cache floors and multi-member groups so the Brightcap's dustcap guards cannot satisfy the test.
+        if (plan.features.some((f) => f.feature.kind === 'cache')) continue;
+        const spawns = plan.spawns ?? [];
+        for (const s of spawns) {
+          if (!s.monster?.homeRoom || s.monster.patrol || MONSTERS.get(s.def).role !== 'caster') continue;
+          if (spawns.some((other) => other !== s && other.monster?.groupId === s.monster?.groupId)) continue;
+          defs.add(s.def);
+        }
+      }
+    }
+    expect(seen[0]).toContain('monster.mire_toad');
+    expect(seen[1]).toContain('monster.mire_toad');
+    expect(seen[2]).toContain('monster.dustcap');
+    expect(seen[2]).toContain('monster.lantern_cap');
+  });
+
   it('scales floor monster counts smoothly across Danger bands (6-10 at D1-2 up to 22-35+ at D9+)', () => {
     const meanCounts = (danger: number, seeds = 20): number => {
       let total = 0;

@@ -92,13 +92,14 @@ describe('tools/headless', () => {
   });
 
   describe('an extendable step budget (ETH-329)', () => {
-    // Seed 1, 3 floors: 854 steps; the party reaches floor 3 around step 550.
     const options = { depth: 3 };
     const full = runSeed(1, options);
 
     it('keeps going past the budget while the party still changes floors, and finishes', () => {
-      expect(runSeed(1, { ...options, cap: 600 }).outcome).toBe('cap');
-      const r = runSeed(1, { ...options, cap: 600, extendCap: true, capWindow: 400 });
+      // Leave the final fifth for the extension. The run must fit under the 1.5x ceiling.
+      const cap = Math.floor(full.steps * 0.8);
+      expect(runSeed(1, { ...options, cap }).outcome).toBe('cap');
+      const r = runSeed(1, { ...options, cap, extendCap: true, capWindow: 400 });
       expect(r.outcome).toBe('done');
       expect(r.capNote).toBeUndefined();
       expect(r.hash).toBe(full.hash);

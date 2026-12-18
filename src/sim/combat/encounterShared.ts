@@ -3,7 +3,7 @@
  * encounter generation, corridor patrols, and return-trip surge modules (ETH-135, ETH-136, ETH-157).
  */
 import type { Grid, Pos, Rng } from '../../core';
-import { MONSTERS, SQUAD_BLUEPRINTS, templateDefs } from '../../content';
+import { MONSTERS, squadsForDanger, templateDefs } from '../../content';
 import type { DungeonEcology, MonsterDef, MonsterRole, SquadBlueprint } from '../../content';
 import type { DraftRoom, Rect } from '../gen/types';
 import { canStandOn, Terrain } from '../state';
@@ -101,7 +101,7 @@ export function pickBlueprint(
   roomBudget: number,
   rng: Rng,
 ): SquadBlueprint {
-  const eligible = SQUAD_BLUEPRINTS.filter((bp) => bp.minDanger <= danger);
+  const eligible = squadsForDanger(danger);
   const fullSupport = eligible.filter((bp) => bp.slots.every((s) => s.min === 0 || slotHasCandidate(s.roles, pool)));
   const partialSupport = eligible.filter((bp) => bp.slots.some((s) => slotHasCandidate(s.roles, pool)));
   const candidates = fullSupport.length > 0 ? fullSupport : partialSupport.length > 0 ? partialSupport : eligible;
