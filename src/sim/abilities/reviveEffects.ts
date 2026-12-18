@@ -31,30 +31,33 @@ function findReviveTile(state: RunState, floorId: FloorId, target: ActorEntity, 
   if (terrain.get(origin.x, origin.y) === Terrain.Floor && !isClosedDoor(state, floorId, origin) && blockerAt(state, target, floorId, origin) === undefined) {
     return origin;
   }
-  const seen = new Grid(terrain.width, terrain.height, 'u8');
-  seen.set(origin.x, origin.y, 1);
+  const best = new Grid(terrain.width, terrain.height, 'u8');
+  best.fill(255);
+  best.set(origin.x, origin.y, 0);
   // `dist` counts dry steps only; `steps` counts every step, so a wade costs reach in `steps` but not in `dist`.
   const queue: { pos: Pos; dist: number; steps: number }[] = [{ pos: origin, dist: 0, steps: 0 }];
   let i = 0;
   while (i < queue.length) {
     const { pos: p, dist, steps } = queue[i++] as { pos: Pos; dist: number; steps: number };
-    if (dist >= MAX_REVIVE_PLACE_DISTANCE) continue;
+    if (steps >= MAX_REVIVE_SEARCH_STEPS) continue;
     let found: Pos | null = null;
     terrain.forEachNeighbor(p.x, p.y, (x, y) => {
-      if (found !== null || seen.get(x, y) === 1 || !isWalkable(terrain.get(x, y))) return;
-      seen.set(x, y, 1);
+      if (found !== null || !isWalkable(terrain.get(x, y))) return;
       const candidate = { x, y };
-      // Deep water is walked through, never landed on: a body in a pond comes back on its shore (ETH-313).
-      if (terrain.get(x, y) !== Terrain.Floor) {
-        if (steps + 1 < MAX_REVIVE_SEARCH_STEPS) queue.push({ pos: candidate, dist, steps: steps + 1 });
-        return;
-      }
-      if (isClosedDoor(state, floorId, candidate)) return;
-      if (blockerAt(state, target, floorId, candidate) === undefined) {
+      const dry = terrain.get(x, y) === Terrain.Floor;
+      const nextDist = dist + (dry ? 1 : 0);
+      // A later route may reach this tile with enough dry steps left to continue.
+      if (nextDist > MAX_REVIVE_PLACE_DISTANCE || nextDist >= best.get(x, y)) return;
+      if (dry && isClosedDoor(state, floorId, candidate)) return;
+      best.set(x, y, nextDist);
+      // Deep water is traversable but never a landing (ETH-313).
+      if (dry && blockerAt(state, target, floorId, candidate) === undefined) {
         found = candidate;
         return;
       }
-      if (dist + 1 < MAX_REVIVE_PLACE_DISTANCE) queue.push({ pos: candidate, dist: dist + 1, steps: steps + 1 });
+      if (nextDist < MAX_REVIVE_PLACE_DISTANCE && steps + 1 < MAX_REVIVE_SEARCH_STEPS) {
+        queue.push({ pos: candidate, dist: nextDist, steps: steps + 1 });
+      }
     });
     if (found !== null) return found;
   }
