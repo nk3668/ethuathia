@@ -2,7 +2,7 @@
 id: ETH-331
 title: Design speed buffs and impairments for adventurers and monsters, and answer foes that back away
 type: feature
-status: in-progress
+status: pending-review
 assignee: codex
 priority: P2
 milestone: M5.5
@@ -105,3 +105,4 @@ The time measure includes misses and intervening activities. It excludes casters
 - 2026-12-17: Nate approved the Wave 12 implementation plan and assigned the code to Codex (GPT-6.2 Sol). ETH-331 is the only M5.5 Wave 12 item. Started `eth-331-speed-effects` in `.claude/worktrees/eth-331` from `m55-wave-12` at 412bea9 after #297. ETH-323 is done. No competing branch or PR. High peer priority for combat AI and status visibility. Independent review required before merge.
 - 2026-12-17: Built in aece108. The first pass took 235 hunt decisions, including preparations while a foe was already impaired. Advancing immediately during visible slows, roots and stuns brought this down to 218, with no new give-ups or caps. The earlier corridor fixture depended on casting timing, so the blocked-ally test now sets up an active fight and confirms the waiting hunter keeps both supplies. The separate 100-tile pursuit test uses the default Vanguard for the no-supply and tonic cases and Tank for tar, which Bulwark can already throw through its role.
 - 2026-12-18: `npm.cmd run check` passed with three Vitest workers (303 files, 3,765 tests). Headless Edge at 1440×960 on local Vite verified the Thurifer, Smothering censer, Hobbling tar and Quickstep tonic entries using controlled discovery data, plus the Controller tooltip card rendered separately. No console errors or external page requests. All 20 Old Delve hashes matched. The paired Underfold measurements above meet the pursuit gate. Extended 200-seed suites remain on hold.
+- 2026-12-18: Opened [#298](https://github.com/nk3668/ethuathia/pull/298) into `m55-wave-12`. Codex self-reviewed published head `0b4cac6` against `412bea9`, including tag order, visibility at application and expiry, control attribution, chase bounds, changed test expectations and save replay. The published changes matched the checked worktree. No actionable findings, review threads, comments or remote checks. High priority remains for independent Claude or Gemini review before merge. Wave 13 (ETH-166) remains unclaimed.
