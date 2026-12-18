@@ -2,7 +2,7 @@
 id: ETH-333
 title: Keep each pursuer ignored until its own futile flight expires
 type: bug
-status: in-progress
+status: pending-review
 assignee: codex
 priority: P1
 milestone: M5.5.1
@@ -27,7 +27,7 @@ An injured adventurer can start fleeing a fast ranged enemy again as soon as a s
 ## Notes
 Start with a wounded Vanguard at (2,2), A and B at (4,2) and (5,2). Set A’s remaining timeout to 300 turns. Start flight and keep B in reach for 24 decisions. Only B remains in memory and the next threat update starts flight from A. Cover both visible threats and remembered marks.
 
-## Spec (draft, 2026-12-18)
+## Approved spec
 
 A wounded adventurer that gives up on A and later B will ignore each as a reason to flee for its own 400-turn timeout. A becomes eligible again at A's deadline even if B is still ignored. New threats can start or sustain a flight throughout. Keep the existing 24-decision shared chase counter, decay by two per decision without a qualifying chaser, HP hysteresis, combat tactics, and normal threat awareness. Each give-up produces the existing `stuck` event and trace, naming only the new chasers.
 
@@ -55,3 +55,5 @@ Keep the ETH-320 chase counter shared. Separate counters would change when an ad
 - 2026-12-17: Filed in the [M5.5 merge review](../M5.5-REVIEW.md) at `b9199e5` from [#273](https://github.com/nk3668/ethuathia/pull/273).
 - 2026-12-18: Nate assigned M5.5.1 Wave 2 (ETH-332 and ETH-333) to Codex on `m551-wave-2` from Wave 1 at `294c176`. ETH-320 is done. Claimed `eth-333-overlapping-futile-flights` in `.claude/worktrees/eth-333` for GPT-6.2 Sol. High peer priority for flight AI and saved memory. Target the wave branch. Spec pending Nate's approval.
 - 2026-12-18: Drafted the per-pursuer expiry spec after inspecting ETH-320, threat filters, flee trace, invariants, and revival cleanup. Awaiting Nate's spec approval before implementation.
+- 2026-12-18: Nate approved both Wave 2 specs conditional on Codex approval. Codex explicitly approved both before implementation.
+- 2026-12-18: Full npm run check passed with 3788 tests across 304 files after retrying timeouts under lower load. Compared against a9c4d7c, all 20 Old Delve and 20 Underfold end hashes matched. Underfold recorded 10 victories, 10 wipes, 0 caps and 31 stuck events across 12 runs, unchanged. Extended 200-seed runs remain on hold. High priority for independent review of flight AI and saved memory.

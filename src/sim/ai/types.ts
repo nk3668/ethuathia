@@ -132,10 +132,10 @@ export interface AiMemory {
   fleeing: { since: number; lastSeen: number; held: number; chased?: number } | null;
   /**
    * Pursuers a flight could not shake (ETH-320): faster than the adventurer and still within their ranged reach after
-   * `FLEE_FUTILE_TURNS` decisions of running. Flight ignores `foes` until turn `until`, so the adventurer fights them;
+   * `FLEE_FUTILE_TURNS` decisions of running. Flight ignores `foes` until their own deadline (`until` is the latest, with optional earlier overrides);
    * `say` holds the name list until the one `stuck` event announcing it has gone out.
    */
-  futile?: { foes: EntityId[]; until: number; say?: string };
+  futile?: { foes: EntityId[]; until: number; say?: string; expiryByFoe?: Record<EntityId, number> };
   /**
    * Ground-zone dodging (ETH-323): `leaves` is the count of `act.leave_zone` decisions on `floor` since turn `since` (capped at
    * `ZONE_DODGE_LEAVES`). At that count within `ZONE_DODGE_WINDOW` turns in a mild, damage-free zone the adventurer stops dodging
