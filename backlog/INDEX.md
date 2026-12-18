@@ -84,11 +84,11 @@ Waves 3 onward were replanned on 2026-12-15 so that each wave's two items build 
 
 **M5.5.1 – [M5.5 merge review](M5.5-REVIEW.md)** (2026-12-17). The review covers Waves 1–10 through `b9199e5`, including the deferred list below and ETH-254’s browser checks. The M5.5 wave plan stays in place. M5.5.1 runs separately under Codex. The other 13 findings remain unclaimed ideas.
 
-**M5.5.1 P1 waves (Nate, 2026-12-18).** Keep Wave 1 off `main` until M5.5 Wave 13 (ETH-166) lands. Then incorporate the balanced main branch and repeat verification before integration. Leave Wave 2 unclaimed until a fresh session.
+**M5.5.1 P1 waves (Nate, 2026-12-18).** Wave 1 is complete on `m551-wave-1`. Nate authorized promotion to `main` after Codex review ahead of ETH-166. M5.5 Wave 13 remains separate. Leave Wave 2 unclaimed until a fresh session.
 
 | Wave | First item and peer priority | Second item and peer priority |
 |---|---|---|
-| 1 (in progress, `m551-wave-1` from `46dc595`) | ETH-338 High (locked Codex information) | ETH-334 High (saved AI rules) |
+| 1 (done, `m551-wave-1` from `46dc595`) | ETH-338 High (locked Codex information, [#302](https://github.com/nk3668/ethuathia/pull/302)) | ETH-334 High (saved AI rules, [#301](https://github.com/nk3668/ethuathia/pull/301)) |
 | 2 (planned) | ETH-332 High (revival pathfinding) | ETH-333 High (flight AI and memory) |
 
 **M5.5 peer reviews deferred at merge** (historical record of waivers and pre-merge findings)
