@@ -55,22 +55,31 @@ function matches(entry: CodexEntry, words: readonly string[]): boolean {
   return words.every((w) => haystack.includes(w));
 }
 
+/** Entries eligible for this profile, with discovery computed before any UI filters. */
+function eligibleRows(renderer: CodexRenderer, profile: Profile, discovered: CodexDiscoveries): Row[] {
+  if (renderer.hidden === true) return [];
+  return renderer.registry.all().flatMap((def) => {
+    if (renderer.visible?.(def, profile) === false) return [];
+    const entry: CodexEntry = { def, renderer };
+    const marks = entryMarks(entry, discovered);
+    return marks === null && renderer.discoveredOnly === true ? [] : [{ entry, marks }];
+  });
+}
+
 /** The visible sections for the current discoveries, search and filter. */
 function buildSections(discovered: CodexDiscoveries, query: string, only: string | null, profile: Profile): Section[] {
   const words = query.toLowerCase().split(/\s+/).filter((w) => w !== '');
   const out: Section[] = [];
   for (const renderer of ALL_RENDERERS) {
     const kind = renderer.registry.kind;
-    const defs = renderer.registry.all();
-    if (renderer.hidden === true || defs.length === 0 || (only !== null && only !== kind)) continue;
+    if (only !== null && only !== kind) continue;
     const groups = new Map<string, Row[]>();
     let known = 0;
-    for (const def of defs) {
-      if (renderer.visible?.(def, profile) === false) continue;
-      const entry: CodexEntry = { def, renderer };
-      const marks = entryMarks(entry, discovered);
+    let total = 0;
+    for (const { entry, marks } of eligibleRows(renderer, profile, discovered)) {
+      const def = entry.def;
       if (marks !== null) known++;
-      else if (renderer.discoveredOnly === true) continue;
+      total++;
       // Unknown entries never match a search: their names are the secret.
       if (words.length > 0 && (marks === null || !matches(entry, words))) continue;
       const group = renderer.group?.(def) ?? '';
@@ -78,7 +87,7 @@ function buildSections(discovered: CodexDiscoveries, query: string, only: string
       rows.push({ entry, marks });
       groups.set(group, rows);
     }
-    if (groups.size > 0) out.push({ renderer, kind, groups: [...groups], known, total: renderer.discoveredOnly === true ? known : defs.length });
+    if (groups.size > 0) out.push({ renderer, kind, groups: [...groups], known, total });
   }
   return out;
 }
@@ -165,11 +174,9 @@ export function CodexPanel() {
     () =>
       ALL_RENDERERS.filter(
         (r) =>
-          r.hidden !== true &&
-          r.registry.all().length > 0 &&
-          (r.discoveredOnly !== true || r.registry.all().some((def) => entryMarks({ def, renderer: r }, discovered) !== null)),
+          eligibleRows(r, profile, discovered).length > 0,
       ),
-    [discovered],
+    [discovered, profile],
   );
 
   // Keep a valid active row: the user's pick if still visible, else the first discovered row, else the first row.
@@ -487,22 +494,18 @@ function CodexEntryPage({ row }: { row: Row }) {
 
 /** Discovery counts across all visible Codex kinds, for the modal header and side-tab launcher. */
 function useDiscoveryTotals(discovered: CodexDiscoveries): { known: number; total: number } {
+  const profile = useProfileStore((s) => s.profile);
   return useMemo(() => {
     let known = 0;
     let total = 0;
     for (const renderer of ALL_RENDERERS) {
-      const defs = renderer.registry.all();
-      if (renderer.hidden === true || defs.length === 0) continue;
-      if (renderer.discoveredOnly !== true) total += defs.length;
-      for (const def of defs) {
-        if (entryMarks({ def, renderer }, discovered) !== null) {
-          known++;
-          if (renderer.discoveredOnly === true) total++;
-        }
+      for (const row of eligibleRows(renderer, profile, discovered)) {
+        total++;
+        if (row.marks !== null) known++;
       }
     }
     return { known, total };
-  }, [discovered]);
+  }, [discovered, profile]);
 }
 
 /**

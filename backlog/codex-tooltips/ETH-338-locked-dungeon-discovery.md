@@ -2,7 +2,7 @@
 id: ETH-338
 title: Hide locked dungeon contracts and count only visible Codex entries
 type: bug
-status: in-progress
+status: pending-review
 assignee: codex
 priority: P1
 milestone: M5.5.1
@@ -27,7 +27,7 @@ On a fresh profile, searching the Codex for Underfold finds The Far Muster and d
 ## Notes
 Compare `src/ui/prepare/components/ContractsPanel.tsx:43–47` and the dungeon renderer’s visibility predicate. Preserve the approved generic teaser and existing contract eligibility rules.
 
-## Spec (proposed, pending Nate's approval)
+## Spec (approved)
 
 **Player experience.** Before the first Old Delve victory, the Codex does not list or search The Far Muster, or reveal its Underfold source in its detail pane. Dungeons shows 1 / 1. The existing generic dungeon teaser remains. When the profile unlocks the Underfold, the open Codex updates immediately. Dungeons shows 2 / 2, The Far Muster becomes searchable and its detail shows The Underfold in the Offered in field. The Codex shows a dungeon-tied contract once its dungeon is available even if a different dungeon is selected in Prepare. Selection and eligibility there remain unchanged.
 
@@ -45,3 +45,6 @@ No thematic additions are proposed.
 - 2026-12-17: Filed in the [M5.5 merge review](../M5.5-REVIEW.md) at `b9199e5` from [#262](https://github.com/nk3668/ethuathia/pull/262), [#292](https://github.com/nk3668/ethuathia/pull/292).
 - 2026-12-18: Nate assigned M5.5.1 Wave 1 (ETH-338 and ETH-334) to Codex on `m551-wave-1` from main at `46dc595`. Dependencies ETH-295 and ETH-210 are done. Claimed `eth-338-locked-dungeon-discovery` in `.claude/worktrees/eth-338` for GPT-6.1 Terra. High peer priority for hidden dungeon information. Spec pending Nate’s approval. Target the wave branch and hold integration into main until ETH-166 lands.
 - 2026-12-18: Drafted the profile-visibility and live-unlock spec for Nate's review and recommended matching Prepare's dungeon availability gate. No implementation approved yet.
+- 2026-12-18: Nate approved the spec and the recommended dungeon availability gate.
+- 2026-12-18: Headless Edge verification passed: live profile unlock changed Dungeons from 1 / 1 to 2 / 2 and both totals from 259 / 666 to 261 / 668; search, contract source, teaser and profile reset behaved as specified, with no console or network errors.
+- 2026-12-18: Targeted Codex and Prepare tests passed (54); strengthened Codex tests passed (38). Full `npm run check` passed outside the sandbox with two workers (303 files, 3,768 tests). The initial sandbox run passed typecheck and lint but two parallel-worker tests failed with `uv_os_get_passwd` ENOMEM.

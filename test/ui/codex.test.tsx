@@ -92,6 +92,48 @@ function bank(entries: Record<string, string[]>, kills: Record<string, number> =
 const section = (name: string) => screen.getByRole('region', { name: new RegExp(`^${name}`) });
 const detailPane = () => screen.getByRole('region', { name: 'Codex entry' });
 
+describe('Locked dungeon visibility (ETH-338)', () => {
+  it('updates rows, details and progress when the profile unlocks and relocks a dungeon', async () => {
+    const user = userEvent.setup();
+    useUiStore.setState({ codexOpen: true });
+    render(<><CodexTab /><CodexModal /></>);
+    const dialog = screen.getByRole('dialog');
+    const launcher = screen.getByText('entries discovered').closest('p');
+    const progress = () => launcher?.textContent;
+    const counts = () => {
+      const match = progress()?.match(/(\d+)\s*\/\s*(\d+)/);
+      if (!match) throw new Error('Missing launcher counts');
+      expect(dialog.textContent).toContain(`${match[1]} / ${match[2]} discovered`);
+      return [Number(match[1]), Number(match[2])];
+    };
+    const before = progress();
+    const beforeCounts = counts();
+    expect(within(section('Dungeons')).getByText('1 / 1')).toBeTruthy();
+    expect(screen.queryByText('The Far Muster')).toBeNull();
+    const search = within(dialog).getByRole('searchbox', { name: 'Search the Codex' });
+    await user.type(search, 'Underfold');
+    expect(screen.queryByText('The Far Muster')).toBeNull();
+    expect(within(detailPane()).queryByText('The Underfold')).toBeNull();
+    expect(progress()).toBe(before);
+    expect(counts()).toEqual(beforeCounts);
+    act(() => useProfileStore.setState((s) => ({ profile: { ...s.profile, milestones: { unlocked: [{ id: 'dungeon.underfold', run: 1 }] } } })));
+    expect(progress()).not.toBe(before);
+    expect(counts()).toEqual(beforeCounts.map((n) => n + 2));
+    expect(within(section('Dungeons')).getByText('2 / 2')).toBeTruthy();
+    await user.clear(search);
+    await user.click(within(section('Contracts')).getByRole('button', { name: /The Far Muster/ }));
+    expect(within(detailPane()).getByText('The Underfold')).toBeTruthy();
+    const after = progress();
+    await user.click(within(dialog).getByRole('button', { name: 'Contracts' }));
+    expect(progress()).toBe(after);
+    expect(counts()).toEqual(beforeCounts.map((n) => n + 2));
+    act(() => useProfileStore.setState({ profile: newProfile() }));
+    expect(screen.queryByText('The Far Muster')).toBeNull();
+    expect(within(detailPane()).queryByText('The Underfold')).toBeNull();
+    expect(progress()).toBe(before);
+  });
+});
+
 describe('Strata in the Codex (ETH-229)', () => {
   it('lists only strata the party has entered, with no locked rows', () => {
     const { unmount } = render(<CodexPanel />);
