@@ -1,6 +1,6 @@
 /**
  * Squad blueprints (ETH-135): data-driven encounter archetypes defined over monster roles
- * (`brute`, `skirmisher`, `caster`, `support`, `swarm`) and minimum floor Danger, with zero
+ * (`brute`, `skirmisher`, `caster`, `support`, `swarm`) and floor Danger bounds, with zero
  * hardcoded monster ids. Any monster registered in `MONSTERS` automatically integrates into
  * matching blueprints by Danger band, role, and family tags.
  *
@@ -26,6 +26,8 @@ export interface SquadSlot {
 export interface SquadBlueprint extends Def {
   /** Minimum floor Danger required before this blueprint may appear. */
   readonly minDanger: number;
+  /** Inclusive upper Danger bound, when present. */
+  readonly maxDanger?: number;
   /** Relative selection weight among blueprints eligible at a Danger rating. */
   readonly weight: number;
   /** Role slots that compose an encounter of this pattern. */
@@ -48,10 +50,15 @@ export const squadBlueprintSchema: z.ZodType<SquadBlueprint> = z
   .strictObject({
     ...defShape('squad'),
     minDanger: positiveInt,
+    maxDanger: positiveInt.optional(),
     weight: positiveInt,
     slots: z.array(squadSlotSchema).min(1, 'needs at least one slot'),
     preferSameTag: z.boolean().optional(),
     patrolEligible: z.boolean().optional(),
+  })
+  .refine((bp) => bp.maxDanger === undefined || bp.maxDanger >= bp.minDanger, {
+    message: 'maxDanger must be at least minDanger',
+    path: ['maxDanger'],
   })
   .refine((bp) => bp.slots.reduce((total, slot) => total + slot.min, 0) >= 1, {
     message: 'total minimum monsters across slots must be at least 1',
@@ -66,6 +73,17 @@ export const SQUAD_SOLO_SCOUT: SquadBlueprint = {
   minDanger: 1,
   weight: 5,
   slots: [{ roles: ['skirmisher', 'brute'], min: 1, max: 1 }],
+};
+
+export const SQUAD_LONE_CASTER: SquadBlueprint = {
+  id: 'squad.lone_caster',
+  name: 'Lone caster',
+  description: 'A solitary caster encountered in the shallow depths.',
+  tags: ['encounter'],
+  minDanger: 1,
+  maxDanger: 3,
+  weight: 1,
+  slots: [{ roles: ['caster'], min: 1, max: 1 }],
 };
 
 export const SQUAD_SWARM_PACK: SquadBlueprint = {
@@ -136,6 +154,7 @@ export const SQUAD_DEEP_WARBAND: SquadBlueprint = {
 export const SQUAD_BLUEPRINTS: readonly SquadBlueprint[] = [
   SQUAD_SOLO_SCOUT,
   SQUAD_SWARM_PACK,
+  SQUAD_LONE_CASTER,
   SQUAD_KIN_AND_TENDER,
   SQUAD_SHIELD_AND_BOLT,
   SQUAD_HUNTING_PACK,
@@ -180,7 +199,10 @@ export function squadsForDanger(
 ): SquadBlueprint[] {
   const list = options.blueprints ?? SQUAD_BLUEPRINTS;
   return list.filter(
-    (bp) => bp.minDanger <= danger && (options.patrolOnly !== true || bp.patrolEligible === true),
+    (bp) =>
+      bp.minDanger <= danger &&
+      (bp.maxDanger === undefined || danger <= bp.maxDanger) &&
+      (options.patrolOnly !== true || bp.patrolEligible === true),
   );
 }
 
