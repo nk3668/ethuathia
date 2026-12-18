@@ -2,7 +2,7 @@
 id: ETH-331
 title: Design speed buffs and impairments for adventurers and monsters, and answer foes that back away
 type: feature
-status: pending-review
+status: done
 assignee: codex
 priority: P2
 milestone: M5.5
@@ -22,11 +22,11 @@ Decide, thematically, which speed buffs and speed impairments adventurers and mo
 - Design: `CLAUDE.md` §5.2 (Controller role: stun, slow, blind; options name ability tags), §4 (class talent trees), §6 (elites such as *Swift*), M3/M4 deferred "first stun and debuff sources".
 
 ## Acceptance criteria
-- [ ] Spec: a survey of every speed effect today (statuses `status.hasted` ×1.5, `status.hobbled` ×0.6, the chill ×0.7, spore slow ×0.75, queasy ×0.85; the *Swift* elite; monster base speeds; any ability, item, food or enchantment that changes speed) and who can apply them.
-- [ ] Spec: a thematic plan, agreed with Nate, of which classes, races, items, foods and monster families get speed buffs or impairments, with ability tags (`control`, `buff`, `debuff`) so tactics pick them up with no class-specific options.
-- [ ] The agreed effects are built as content (Codex, tooltip and log text for each), and the Controller role and focus options use them through tags.
-- [ ] A hand-built test: a party facing a backing-away zone owner (Thurifer-like) ends the chase by slowing or catching it, not by the give-up.
-- [ ] T0 on the Old Delve with new content inactive. In 20 Underfold seeds, reduce hunt decisions from 231, retain zero give-ups and caps, and compare exposure and chase duration.
+- [x] Spec: a survey of every speed effect today (statuses `status.hasted` ×1.5, `status.hobbled` ×0.6, the chill ×0.7, spore slow ×0.75, queasy ×0.85; the *Swift* elite; monster base speeds; any ability, item, food or enchantment that changes speed) and who can apply them.
+- [x] Spec: a thematic plan, agreed with Nate, of which classes, races, items, foods and monster families get speed buffs or impairments, with ability tags (`control`, `buff`, `debuff`) so tactics pick them up with no class-specific options.
+- [x] The agreed effects are built as content (Codex, tooltip and log text for each), and the Controller role and focus options use them through tags.
+- [x] A hand-built test: a party facing a backing-away zone owner (Thurifer-like) ends the chase by slowing or catching it, not by the give-up.
+- [x] T0 on the Old Delve with new content inactive. In 20 Underfold seeds, reduce hunt decisions from 231, retain zero give-ups and caps, and compare exposure and chase duration.
 
 ## Approved design (2026-12-17)
 
@@ -124,4 +124,6 @@ In a separate event trace of those 20 Old Delve seeds on the new build, `act.dis
 - 2026-12-17: Built in aece108. The first pass took 235 hunt decisions, including preparations while a foe was already impaired. Advancing immediately during visible slows, roots and stuns brought this down to 218, with no new give-ups or caps. The earlier corridor fixture depended on casting timing, so the blocked-ally test now sets up an active fight and confirms the waiting hunter keeps both supplies. The separate 100-tile pursuit test uses the default Vanguard for the no-supply and tonic cases and Tank for tar, which Bulwark can already throw through its role.
 - 2026-12-18: `npm.cmd run check` passed with three Vitest workers (303 files, 3,765 tests). Headless Edge at 1440×960 on local Vite verified the Thurifer, Smothering censer, Hobbling tar and Quickstep tonic entries using controlled discovery data, plus the Controller tooltip card rendered separately. No console errors or external page requests. All 20 Old Delve hashes matched. The paired Underfold measurements above meet the pursuit gate. Extended 200-seed suites remain on hold.
 - 2026-12-18: Opened [#298](https://github.com/nk3668/ethuathia/pull/298) into `m55-wave-12`. Codex self-reviewed published head `0b4cac6` against `412bea9`, including tag order, visibility at application and expiry, control attribution, chase bounds, changed test expectations and save replay. The published changes matched the checked worktree. No actionable findings, review threads, comments or remote checks. High priority remains for independent Claude or Gemini review before merge. Wave 13 (ETH-166) remains unclaimed.
-- 2026-12-18: [Independent Claude review](https://github.com/nk3668/ethuathia/pull/298#issuecomment-7832396880) requested changes on `ea5981d`. Sol added the two real Lorekeeper loadout tests and corrected the role descriptions and architecture in `fb431bd`. Codex checked the diff, repeated the browser check and ran all 3,767 tests in 303 files, typecheck and lint successfully. The mixed-party comparisons and trace are above. Kept the existing last-applier rule for a censer refresh over party tar. It leaves the longer duration intact and counts the initial party slow once. A self-refresh clears the previous source and hides unseen expiry. Shared control includes Warden by default. Nate has been asked to confirm that consequence. Independent re-review pending.
+- 2026-12-18: [Independent Claude review](https://github.com/nk3668/ethuathia/pull/298#issuecomment-7832396880) requested changes on `ea5981d`. Sol added the two real Lorekeeper loadout tests and corrected the role descriptions and architecture in `fb431bd`. Codex checked the diff, repeated the browser check and ran all 3,767 tests in 303 files, typecheck and lint successfully. The mixed-party comparisons and trace are above. Kept the existing last-applier rule for a censer refresh over party tar. It leaves the longer duration intact and counts the initial party slow once. A self-refresh clears the previous source and hides unseen expiry. Shared control includes Warden by default.
+- 2026-12-18: [Claude Code approved the revised implementation](https://github.com/nk3668/ethuathia/pull/298#issuecomment-7833644868) at `7ca4e54` against `412bea9` after reviewing the source and tests. Nate confirmed that Warden should use its starting Hobbling tar through shared control even outside a chase. This resolves the remaining condition on [#298](https://github.com/nk3668/ethuathia/pull/298). Only backlog records changed after approval.
+- 2026-12-18: A separate trace of all 20 mixed Underfold runs found one Warden tar throw per run and no pursuit give-ups. A Frostbitten sling on seed 19 accounted for all 992 other slows (325 new Chilled applications and 667 refreshes). Party metrics excluded 571 self-slows. Revisit mixed-party wins (18 to 16) in Wave 13, ETH-166. Keep the 200-seed suites on hold and leave Wave 13 unclaimed.

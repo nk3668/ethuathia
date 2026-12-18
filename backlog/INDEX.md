@@ -53,7 +53,7 @@ Waves 3 onward were replanned on 2026-12-15 so that each wave's two items build 
 | 9 (done) | ETH-248 long-run close-out (final measurements after ETH-329 merges) | ETH-294 dungeon-exclusive unique gear; lane C: ETH-329 the harness step budget, then ETH-330 stuck events by rule (harness-only, size S each, added 2026-12-16, Nate; 248, 294 and 329 build at once, 2026-12-17) | ETH-248, ETH-294: ETH-253 (W6). ETH-329, ETH-330: nothing |
 | 10 (done) | ETH-139 The Ash Kilns | ETH-210 Guild Hall Tier III | ETH-139: ETH-230, 254 (W1), ETH-250 (W2). ETH-210: only ETH-230 (W1) |
 | 11 (done) | free (ETH-321 moved to Wave 8 when ETH-324 was dropped) | Codex: ETH-326 casters on Danger 1 to 3 floors (done in #296) | nothing |
-| 12 (pending review) | Codex: ETH-331 speed effects, censer recovery and melee pursuit ([#298](https://github.com/nk3668/ethuathia/pull/298)) | free | ETH-323 (W7) |
+| 12 (in progress) | Codex: ETH-331 speed effects, censer recovery and melee pursuit (done in [#298](https://github.com/nk3668/ethuathia/pull/298)) | free | ETH-323 (W7) |
 | 13 | ETH-166 the M5.* capstone, balancing the Old Delve and the Underfold together | free | every M5.5 item |
 
 **Replan 2026-12-16 (Nate):** the stall and loop fixes (ETH-319, 323, 322, 324) move ahead of ETH-248 so the long-run measurements and the capstone run on a dungeon without known loops; ETH-321 and ETH-322 must be done before ETH-166 is pulled in. Still two items in parallel per wave. If ETH-324 finds the seed 6 cap gone once ETH-253 lands, it is dropped and ETH-321 takes its Wave 8 lane.
@@ -409,7 +409,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-328](adventurer-ai/ETH-328-damaging-zone-leave-stall.md) | Stop adventurers stalling on act.leave_zone near damaging zones such as Thornseed patches | adventurer-ai | M5.5 | P2 | done | S |
 | [ETH-329](tools-balance/ETH-329-underfold-step-budget.md) | Give the headless harness a step budget that fits a full Underfold run | tools-balance | M5.5 | P2 | done | S |
 | [ETH-330](tools-balance/ETH-330-stuck-by-rule-report.md) | Break the harness's stuck events down by rule, floor and stratum | tools-balance | M5.5 | P2 | done | S |
-| [ETH-331](combat-items/ETH-331-speed-effects-and-kiting-foes.md) | Design speed buffs and impairments for adventurers and monsters, and answer foes that back away | combat-items | M5.5 | P2 | pending-review | M |
+| [ETH-331](combat-items/ETH-331-speed-effects-and-kiting-foes.md) | Design speed buffs and impairments for adventurers and monsters, and answer foes that back away | combat-items | M5.5 | P2 | done | M |
 | [ETH-314](bestiary/ETH-314-floodborn-monsters.md) | The Floodborn - three native water monsters for flooded floors | bestiary | M5.5 | P2 | done | M |
 | [ETH-315](bestiary/ETH-315-deep-underfold-monsters.md) | Monsters for the deep Underfold (Danger 15 to 25) | bestiary | M5.5 | P2 | done | M |
 | [ETH-250](dungeon-gen/ETH-250-fortress-and-wide-halls-floor-types.md) | Fortress and wide halls floor types | dungeon-gen | M5.5 | P2 | done | S |
