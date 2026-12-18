@@ -10,7 +10,7 @@ epic: combat-items
 size: M
 depends_on: [ETH-323]
 created: 2026-12-16
-updated: 2026-12-17
+updated: 2026-12-18
 ---
 
 ## Summary
@@ -73,6 +73,27 @@ Speed governs energy gained per tick. Flat bonuses add before the speed factors 
 | 120 | Sluice-eel, Needlefin school, Ashmite swarm, Fetid stalker, Sablewing swarm |
 | 125 | Dusk-stalker, Wickhound, Trench-gulper |
 
+## Verification
+
+Compared fresh solo seeds 1–20 on `412bea9` and the runtime committed in `aece108`. The Old Delve comparison (`npm.cmd run sim -- --seeds 20 --jobs 2 --compare 412bea9`) matched all 20 final state hashes. Both runs had 19 victories, one wipe and zero caps. The mean count of slows on foes was already 22.25 here. The earlier 0.00 report in the motivation does not generalize to every seed set.
+
+The Underfold check stepped the same headless configuration directly and counted events, including every supply decision under `act.hunt_zone_owner`. All 20 seeds finished within the initial 25,000 steps on both builds.
+
+| Underfold measure | Wave 11 | Wave 12 |
+|---|---:|---:|
+| Victories / wipes | 10 / 10 | 10 / 10 |
+| Runs with hunts | 10 | 10 |
+| Distinct censer casters, summed by run | 129 | 130 |
+| Hunt decisions | 231 | 218 |
+| Longest uninterrupted hunt, in decisions | 6 | 6 |
+| Zone tolerance notices | 93 | 90 |
+| All stuck events | 41 | 31 |
+| Chase give-ups / caps / floor safety net activations | 0 / 0 / 0 | 0 / 0 / 0 |
+| Casters subsequently attacked in melee | 106 | 105 |
+| Median turns from first cast to first subsequent melee attempt | 27.5 | 26 |
+
+The time measure includes misses and intervening activities. It excludes casters never attacked in melee after casting. On seed 13 both builds faced 23 casters and won. Hunts fell from 70 to 57. Results varied across seeds, including a rise from 19 to 29 decisions on seed 16. Leave broader balance conclusions to ETH-166.
+
 ## Notes
 - One item in Wave 12. Keep the second lane free.
 - Balance numbers are for ETH-166; this item sets the shapes and themes.
@@ -82,3 +103,5 @@ Speed governs energy gained per tick. Flat bonuses add before the speed factors 
 - 2026-12-16: Created from the ETH-323 builder's note on the Thurifer backing off, widened by Nate to cover speed buffs and impairments for adventurers and monsters.
 - 2026-12-16: Placed in its own M5.5 Wave 12, before ETH-166 (now Wave 13), which depends on it (Nate). Peer-review priority: High.
 - 2026-12-17: Nate approved the Wave 12 implementation plan and assigned the code to Codex (GPT-6.2 Sol). ETH-331 is the only M5.5 Wave 12 item. Started `eth-331-speed-effects` in `.claude/worktrees/eth-331` from `m55-wave-12` at 412bea9 after #297. ETH-323 is done. No competing branch or PR. High peer priority for combat AI and status visibility. Independent review required before merge.
+- 2026-12-17: Built in aece108. The first pass took 235 hunt decisions, including preparations while a foe was already impaired. Advancing immediately during visible slows, roots and stuns brought this down to 218, with no new give-ups or caps. The earlier corridor fixture depended on casting timing, so the blocked-ally test now sets up an active fight and confirms the waiting hunter keeps both supplies. The separate 100-tile pursuit test uses the default Vanguard for the no-supply and tonic cases and Tank for tar, which Bulwark can already throw through its role.
+- 2026-12-18: `npm.cmd run check` passed with three Vitest workers (303 files, 3,765 tests). Headless Edge at 1440×960 on local Vite verified the Thurifer, Smothering censer, Hobbling tar and Quickstep tonic entries using controlled discovery data, plus the Controller tooltip card rendered separately. No console errors or external page requests. All 20 Old Delve hashes matched. The paired Underfold measurements above meet the pursuit gate. Extended 200-seed suites remain on hold.
