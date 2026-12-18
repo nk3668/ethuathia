@@ -142,7 +142,7 @@ export class TacticsTracker {
         this.moveTo(e.other, undefined, e.from);
       } else if (e.type === 'tookStairs') this.moveTo(e.actor, e.to, e.pos);
       if (e.type === 'ruleFired' && this.party.has(e.actor)) this.fired(e);
-      else if (e.type === 'statusApplied' && !this.party.has(e.actor)) this.applied(e.status, e.turns);
+      else if (e.type === 'statusApplied' && !this.party.has(e.actor) && e.selfApplied !== true) this.applied(e.status, e.turns);
       else if (e.type === 'turnLost' && !this.party.has(e.actor)) this.control.foeTurnsLost++;
       else if (e.type === 'statusResisted' && !this.party.has(e.actor) && controlKind(e.status) === 'stun') this.control.blocked++;
       else if (e.type === 'fell' && this.party.has(e.actor)) this.fell(e, before);

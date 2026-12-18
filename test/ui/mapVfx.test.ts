@@ -150,6 +150,15 @@ describe('extractVfxFromEvents (ETH-223)', () => {
     expect(next.callouts[2]?.slot).toBe(1);
   });
 
+  it('shows a self-inflicted slow only when visible at the time of application', () => {
+    const snap = makeSnap();
+    const applied = { type: 'statusApplied', turn: 10, actor: 10, status: 'status.hobbled', turns: 3, potency: 1, mode: 'new', selfApplied: true } as const;
+    const hidden = extractVfxFromEvents(emptyVfxState(), logEvents([{ ...applied, visible: false }]), 1, snap, new Map(), 500, 1);
+    expect(hidden.callouts).toEqual([]);
+    const visible = extractVfxFromEvents(emptyVfxState(), logEvents([applied]), 1, snap, new Map(), 500, 1);
+    expect(visible.callouts.map((c) => c.text)).toEqual(['+Hobbled']);
+  });
+
   it('handles ward gain/shatter, guard, miss, status new vs refresh, resist/immune, stun, level up, and passive triggers', () => {
     const snap = makeSnap();
     const cache: ActorPosCache = new Map();

@@ -28,6 +28,51 @@ Decide, thematically, which speed buffs and speed impairments adventurers and mo
 - [ ] A hand-built test: a party facing a backing-away zone owner (Thurifer-like) ends the chase by slowing or catching it, not by the give-up.
 - [ ] T0 on the Old Delve with new content inactive. In 20 Underfold seeds, reduce hunt decisions from 231, retain zero give-ups and caps, and compare exposure and chase duration.
 
+## Approved design (2026-12-17)
+
+A Human normally acts at speed 100. In smoke, Queasy brings that to 85, below the Thurifer's 90. After a censer swing the Thurifer acts at 54, giving even a Queasy Stonekin time to close the gap.
+
+- Smothering censer also applies Hobbled to its caster for three of its own turns, counting the cast. Use the existing refresh and resistance rules. An eight-turn tar slow cannot be cut short by the swing. Leave MP, range, cloud and cooldown alone.
+- Keep ETH-323's hunt in its current baseline slot. When the next step is a move and the visible owner is at least three tiles away, use a known, usable slow on the owner first, then consider a known speed buff on the hunter. Advance immediately against a visibly slowed, stunned or rooted owner. Save a tonic while already Hasted. Otherwise follow the existing path. The same 30 decisions include supplies and blocked waits, with the same 200-turn break.
+- A Controller can use Hobbling tar through `control`. Softens targets still uses `debuff` and Focus, and Quickstep tonic uses `buff`. Keep threat order, tag-based selection, ordinary fighting in reach, retreat, role and range exclusions. Reveal neither unidentified items nor unseen recovery.
+- Mark self-inflicted harmful status events so a monster slowing itself earns no party control credit. Existing statuses, item definitions and event plumbing suffice. No new saved fields, rule indices, migrations or RNG streams.
+- Test the chase on a fixed hallway with and without supplies, guard conditions, visibility, resistance, control metrics and save continuation. Run the full check, browser inspection and paired 20-seed checks. Track first contact and exposure alongside raw hunts. Keep the 200-seed suites on hold for ETH-166.
+
+### Speed sources
+
+Speed governs energy gained per tick. Flat bonuses add before the speed factors multiply. A slow reduces action frequency. Rooted blocks movement, leaving attacks and casts available, and grants six turns of Sure-footed on expiry. Stun costs whole actions. Wading doubles the step cost for a non-swimmer without changing its other actions.
+
+| Effect | Adventurers and equipment | Dungeon sources |
+|---|---|---|
+| Hasted ×1.5 | Vanguard Battle Orders, Outrider Fleet Foot, Escape Route and Slippery Disengage, Reaver Berserk and Undying Rage, Quickstep tonic | Grave cantor’s Quickening toll |
+| Hobbled ×0.6 | Vanguard Overpower, Lorekeeper’s Hobbling tar, Shiftbell on hit | Threadlurker’s Binding thread, Reedwhip’s Snaring lash, Anvil crab on hit, Thurifer’s own censer recovery (new) |
+| Chilled ×0.7 | Outrider Hamstring and Whirling Blades, Lorekeeper Leaden Limbs, Runeward Snare Glyph and Mire Rune, Mistcaller Chill Mist, Riptide and Drowning Grip on Grasping Tide, Frostbitten on hit | Shroudweaver’s Grave-chill |
+| Drowsy ×0.75 | — | Dustcap spores and the Elder Brightcap’s response to a melee blow |
+| Queasy ×0.85 | Brackish water at a fountain | Tarn spitter on hit and Thurifer smoke |
+| Stoked ×1.2 and +3 damage | — | Kilnmaster Orsolt while his flues sustain him |
+| Rooted | Outrider Pinning Shot, Runeward Snare Glyph, Mistcaller Grasping Tide | — |
+
+- Keep Human and Briarfolk at 100, Stonekin at 90 and Fenling at 110. Windstride multiplies speed by 1.04. Outrider Trailwise adds 10% per rank while no foe is visible. Extraction Drills adds 10 per rank while fleeing and Waymark Lanterns adds 10 on the return. No food changes speed. Saffron flatbread’s Light-footed grants evasion.
+- Keep the Vanguard's command and disruption, Outrider pursuit, Reaver rage, Lorekeeper curses, Runeward traps and Mistcaller water magic distinct. Preserve Orsolt's dependence on the flues and the individual slows of fungi, water creatures and undead. No new food, races, talents, loot rolls or base-speed changes.
+- Elite templates modify base speed through Swift ×1.3, Slippery ×1.1, Mossbound −5 and Ironclad −10.
+
+### Monster speeds before templates
+
+| Speed | Creatures |
+|---|---|
+| 70 | Vault-shell, Anvil crab, Heartwood sentry, Gran Hollowmoss, The Vigil-Keeper, The Elder Brightcap |
+| 75 | Oathshield, Plinth-colossus, Shoring-post brace, Old Ironbole, Vigil warden |
+| 80 | Deepmaw, Cinder-flue, Cured husk, Mire toad, Shelf beetle, Clinker automaton, Mulch-wallow |
+| 85 | Kiln-stoker, Dustcap, Crypt sentinel, Cavern brute, Basalt giant, The Reliquarian, The Sump Matron, The Unsworn Castellan, Kilnmaster Orsolt |
+| 90 | Basin snapper, Vow-keeper, Unraveller, Dread-psalmist, Reedwhip, Thornsower, Brineveil, Thurifer, Lantern cap, Ethan, The Tidemarshal, Threadlurker |
+| 95 | Oathblade, Rust-tusk, Delver sapper, Barkreaver, Grave-sexton, Pit badger, Spore puff, Tarn spitter, Cairn-axeman, Vigil lector |
+| 100 | Harpooner, Delver pickman, Lamp-eater moth, Mossling, Moss tender, Bone gnawer, Tuskback boar, Gloomchanter, Grave cantor, Shroudweaver, Foreman Dunmarrow, Weeping shade |
+| 105 | Rattling choir |
+| 110 | Pollen-mites, Gloam rat, Slate hound |
+| 115 | Cinder-gnats, Silt lamprey, Seam-crawler |
+| 120 | Sluice-eel, Needlefin school, Ashmite swarm, Fetid stalker, Sablewing swarm |
+| 125 | Dusk-stalker, Wickhound, Trench-gulper |
+
 ## Notes
 - One item in Wave 12. Keep the second lane free.
 - Balance numbers are for ETH-166; this item sets the shapes and themes.

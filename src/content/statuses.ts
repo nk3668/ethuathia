@@ -218,7 +218,7 @@ export const STATUS_FALTERING = defineStatus({
 
 /**
  * Kilnmaster Orsolt's fed state (ETH-139): his own bundle applies it each turn while a flue of his group lives.
- * ETH-331 (speed effects design) may fold it into a shared speed effect later.
+ * ETH-331 retains this as Orsolt's own damage and speed buff.
  */
 export const STATUS_STOKED = defineStatus({
   id: 'status.stoked',
@@ -294,7 +294,7 @@ export const STATUS_STEADIED = defineStatus({
 export const STATUS_HOBBLED = defineStatus({
   id: 'status.hobbled',
   name: 'Hobbled',
-  description: 'Feet caught fast, in tar, weed or a claw: acts much more slowly (speed ×0.6). Reapplying refreshes the duration.',
+  description: 'Feet caught fast, in tar, weed or a claw, or weighed down by a heavy censer: acts much more slowly (speed ×0.6). Reapplying refreshes the duration.',
   hint: 'Every step drags against something clinging.',
   tags: ['debuff'],
   bundle: { modifiers: [{ stat: 'speed', op: 'mul', value: 0.6 }] },

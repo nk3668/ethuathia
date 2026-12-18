@@ -148,6 +148,7 @@ describe('thrown items', () => {
     }
     expect(ITEMS.get(POD).abilityTags).toContain('control');
     expect(ITEMS.get(TAR).abilityTags).toContain('debuff');
+    expect(ITEMS.get(TAR).abilityTags).toContain('control');
   });
 
   it('are thrown with `throw` only, and only at an enemy in sight and in range', () => {
@@ -190,6 +191,16 @@ describe('Controller', () => {
     applyStatus(state, gnawer, STUNNED, 2, () => undefined);
     const second = chooseRule({ state, actor: h });
     expect(second?.request).toEqual({ id: 'throw', index: 0, target: rat.id });
+  });
+
+  it('also slows the most dangerous foe, skipping it while the slow lasts', () => {
+    const { state, hero: h } = setup(CONTROLLER, [[TAR, 2]]);
+    const rat = foe(state, RAT, 3);
+    const gnawer = foe(state, GNAWER, 5);
+    applyStatus(state, gnawer, STEADIED, 6, () => undefined);
+    expect(chooseRule({ state, actor: h })?.request).toEqual({ id: 'throw', index: 0, target: gnawer.id });
+    applyStatus(state, gnawer, HOBBLED, 8, () => undefined);
+    expect(chooseRule({ state, actor: h })?.request).toEqual({ id: 'throw', index: 0, target: rat.id });
   });
 
   it('passes over a Steadied foe and leaves the fight to the baseline when nothing can be affected', () => {
@@ -278,6 +289,13 @@ describe('Softens targets', () => {
     for (let i = 0; i < 30; i++) step(state, [], { decide: waitDecide });
     expect(has(rat, HOBBLED)).toBe(false);
     expect(chooseRule({ state, actor: h })?.request).toEqual({ id: 'throw', index: 0, target: rat.id });
+  });
+
+  it('uses the selected Focus to decide which target to slow', () => {
+    const { state, hero: h } = setup({ ...SOFTENS, focus: 'tactic.strongest' }, [[TAR, 1]]);
+    foe(state, RAT, 3);
+    const gnawer = foe(state, GNAWER, 5);
+    expect(chooseRule({ state, actor: h })?.request).toEqual({ id: 'throw', index: 0, target: gnawer.id });
   });
 
   it('says so and just attacks with nothing that weakens', () => {

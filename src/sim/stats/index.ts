@@ -168,6 +168,8 @@ export type StatsEvent =
       mode: StatusApplyMode;
       /** Turns of a harmful status shrugged off by status resistance (ETH-081); left out when none. */
       resisted?: number;
+      /** Harmful status inflicted by its holder, rather than by an opponent. */
+      selfApplied?: true;
       /** Initial or refreshed shield absorb pool (`status.warded`, ETH-199); left out on non-shield statuses. */
       shield?: number;
       /** False when the holder is a creature of the other side out of the party's sight; the log stays quiet (ETH-139). */
@@ -503,7 +505,7 @@ registerInvariant('stats.runModifiers', (state) => {
  * source (an Omen, a deity, an upgrade) is seen when it takes effect (ETH-115).
  */
 export const STATS_DISCOVERIES: DiscoveryRules = {
-  statusApplied: (e) => (STATUSES.has(e.status) ? [{ id: e.status, mark: 'seen' }] : []),
+  statusApplied: (e) => (STATUSES.has(e.status) && !(e.selfApplied === true && e.visible === false) ? [{ id: e.status, mark: 'seen' }] : []),
   runModifierAdded: (e) => (findDef(e.source.id) === undefined ? [] : [{ id: e.source.id, mark: 'seen' }]),
 };
 

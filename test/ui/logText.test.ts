@@ -552,6 +552,21 @@ describe('ETH-209 ground zone log text and discovery', () => {
     ]);
   });
 
+  it('keeps unseen censer recovery out of discoveries and log lines (ETH-331)', () => {
+    const applied: SimEvent = { type: 'statusApplied', turn: 1, actor: 2, status: 'status.hobbled', turns: 3, potency: 1, mode: 'new', selfApplied: true, visible: false };
+    const expired: SimEvent = { type: 'statusExpired', turn: 2, actor: 2, status: 'status.hobbled', visible: false };
+    expect(logLines([{ seq: 1, event: applied }, { seq: 2, event: expired }], name)).toEqual([]);
+    expect(discoveriesOf(applied)).toEqual([]);
+    expect(discoveriesOf(expired)).toEqual([]);
+    expect(highlightOf(applied)).toBeUndefined();
+    expect(highlightOf(expired)).toBeUndefined();
+    expect(CHRONICLE_TRACKER.reduce(CHRONICLE_TRACKER.init(), applied).entries).toEqual([]);
+    expect(CHRONICLE_TRACKER.reduce(CHRONICLE_TRACKER.init(), expired).entries).toEqual([]);
+    const visible: SimEvent = { type: 'statusApplied', turn: 1, actor: 2, status: 'status.hobbled', turns: 3, potency: 1, mode: 'new', selfApplied: true };
+    expect(discoveriesOf(visible)).toEqual([{ id: 'status.hobbled', mark: 'seen' }]);
+    expect(describeEvent(visible, name).text).toContain('from its own action');
+  });
+
   it('omits out-of-sight zone events from logLines, highlights, discoveries, and chronicle (§11.6)', () => {
     const hiddenCreated: SimEvent = {
       type: 'zoneCreated',

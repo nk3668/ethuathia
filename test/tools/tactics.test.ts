@@ -418,11 +418,12 @@ describe('tactics metrics on events', () => {
     expect(controlKind('status.poisoned')).toBeNull();
     expect(controlKind('status.nope')).toBeNull();
     const tracker = new TacticsTracker(snap(member(1, 1)));
-    const applied = (actor: number, status: string, turns: number): SimEvent => ({ type: 'statusApplied', actor, status, turns, potency: 1, mode: 'new' }) as SimEvent;
+    const applied = (actor: number, status: string, turns: number): Extract<SimEvent, { type: 'statusApplied' }> => ({ type: 'statusApplied', turn: 1, actor, status, turns, potency: 1, mode: 'new' });
     tracker.record(
       [
         applied(50, 'status.stunned', 2),
         applied(50, 'status.hobbled', 6),
+        { ...applied(50, 'status.hobbled', 3), selfApplied: true },
         applied(51, 'status.dazzled', 4),
         applied(51, 'status.poisoned', 5),
         applied(1, 'status.stunned', 2),
