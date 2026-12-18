@@ -1,0 +1,30 @@
+---
+id: ETH-347
+title: Give large standalone floor tests a realistic default step budget
+type: bug
+status: idea
+priority: P2
+milestone: M5.5.1
+epic: tools-balance
+size: S
+depends_on: [ETH-313, ETH-329]
+created: 2026-12-17
+updated: 2026-12-17
+---
+
+## Summary
+The default budget stops a healthy-looking `--floor-type flooded_vast` run before it reaches the bottom. Distinguish slow progress on a large layout from a stall.
+
+## Why
+PR #263 reported the issue with standalone floors. `tools/headless/args.ts:287–292,396–397` still passes just the dungeon to `defaultCapFor`. With a floor override the dungeon is null, so the deeper-dungeon extension in ETH-329 does not apply.
+
+## Acceptance criteria
+- [ ] Replay seed 1 with the default and a generous explicit budget. Record where progress continues and why the run stops.
+- [ ] Use a bounded default for large standalone layouts. Keep the Old Delve, named Underfold and explicit `--cap` behavior intact.
+- [ ] Cover the standalone and comparison paths, including an explicit 6,000-step cap. Keep argument reporting and help consistent.
+
+## Notes
+On `b9199e5`, `npm run sim -- --seeds 1 --floor-type flooded_vast --jobs 1` hit the 6,000-step cap on floor 8 of 9 at turn 6,192 with zero stuck events. The original PR reported zero caps in twenty runs with `--cap 20000`.
+
+## Log
+- 2026-12-17: Filed in the [M5.5 merge review](../M5.5-REVIEW.md) at `b9199e5` from [#263](https://github.com/nk3668/ethuathia/pull/263), [#288](https://github.com/nk3668/ethuathia/pull/288).

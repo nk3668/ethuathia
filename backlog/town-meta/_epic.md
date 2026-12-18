@@ -2,7 +2,7 @@
 epic: town-meta
 title: Town, currencies and upgrades
 status: active
-milestones: [M2, M2.1, M3, M4, M5.1, M5.4, M5.4.1, M5.5, M5.6, M6, M7, M8, later]
+milestones: [M2, M2.1, M3, M4, M5.1, M5.4, M5.4.1, M5.5, M5.5.1, M5.6, M6, M7, M8, later]
 ---
 
 ## Goal
@@ -67,3 +67,4 @@ More items are added when M2 becomes the current milestone.
 - [x] [ETH-265 Clear queued gives when the last recipient dies](ETH-265-give-dead-recipient.md)
 - [x] [ETH-272 Allow stash-backed Trophies on wipes in checkRunResult](ETH-272-stash-wipe-trophies-validation.md)
 - [x] [ETH-275 Fix stash upgrade identify checks and equipStash chosen swap matching](ETH-275-stash-identify-secrecy-and-chosen-swap.md)
+- [ ] [ETH-342 Explain when extra contract slots cannot add another objective](ETH-342-contract-board-useful-capacity.md)

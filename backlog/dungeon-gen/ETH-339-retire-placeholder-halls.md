@@ -1,0 +1,30 @@
+---
+id: ETH-339
+title: Retire six unreachable Underfold floor types from discovery
+type: bug
+status: idea
+priority: P2
+milestone: M5.5.1
+epic: dungeon-gen
+size: S
+depends_on: [ETH-230, ETH-248, ETH-139]
+created: 2026-12-17
+updated: 2026-12-17
+---
+
+## Summary
+Six temporary Hewn Halls variants remain in the Floors Codex after every Underfold stratum received a real layout. A new player cannot complete that section through normal runs.
+
+## Why
+`src/content/floors.ts:101–141` registers six placeholder sizes, from 80×40 to 112×56. A registry probe found no stratum using any of them. Floor discovery comes from entering an actual floor, while `src/ui/codex/renderers/floor.tsx` lists the entire registry.
+
+## Acceptance criteria
+- [ ] Exclude all six unreachable layouts from normal discovery and totals. Preserve older profiles and any needed tooling compatibility.
+- [ ] Replace the placeholder assertion in `test/sim/underfold.test.ts:155` with coverage of real layouts and guard against unreachable player-facing floor types.
+- [ ] Update obsolete placeholder descriptions in the floor, dungeon and stratum sources. Preserve generation and discovery of all shipped layouts.
+
+## Notes
+Check direct `--floor-type` use and previously recorded discoveries before removing any IDs. The ETH-248 report can keep the historical layout names used for its measurements.
+
+## Log
+- 2026-12-17: Filed in the [M5.5 merge review](../M5.5-REVIEW.md) at `b9199e5` from [#256](https://github.com/nk3668/ethuathia/pull/256), [#290](https://github.com/nk3668/ethuathia/pull/290), [#293](https://github.com/nk3668/ethuathia/pull/293).

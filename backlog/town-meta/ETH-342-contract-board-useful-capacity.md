@@ -1,0 +1,30 @@
+---
+id: ETH-342
+title: Explain when extra contract slots cannot add another objective
+type: chore
+status: idea
+priority: P2
+milestone: M5.5.1
+epic: town-meta
+size: S
+depends_on: [ETH-210]
+created: 2026-12-17
+updated: 2026-12-17
+---
+
+## Summary
+A player can spend 7,500 Renown on the Third Contract Board and give up the Council of Habits without gaining another playable objective. Explain when the current contract pool limits the benefit.
+
+## Why
+`src/content/town/guildHall.ts:509–526` grants capacity even when the player already has two slots. The only repeatable non-building contract is Recover the relic. `src/meta/prepare/contracts.ts:63–73` permits one building quest and no duplicates, so at most two slots can be filled today.
+
+## Acceptance criteria
+- [ ] Show the difference between owned capacity and currently usable choices before purchase and in Prepare. Account for completed building quests and the selected dungeon.
+- [ ] Test a profile with two slots, an eligible building quest and a third board offer, and a profile with no remaining building quests.
+- [ ] Keep slot grants, respec, saved profiles and the one-building-quest limit intact. Let the explanation adapt when the M6 pool expands.
+
+## Notes
+This is feedback on how the purchase is explained. Preserve Nate’s four-slot design. ETH-028 covers the broader M6 contract picker and slot feature.
+
+## Log
+- 2026-12-17: Filed in the [M5.5 merge review](../M5.5-REVIEW.md) at `b9199e5` from [#292](https://github.com/nk3668/ethuathia/pull/292).
