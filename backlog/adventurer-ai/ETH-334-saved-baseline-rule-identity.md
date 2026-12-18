@@ -2,14 +2,15 @@
 id: ETH-334
 title: Preserve dropped AI goals when baseline rules change between saves
 type: bug
-status: idea
+status: in-progress
+assignee: codex
 priority: P1
 milestone: M5.5.1
 epic: adventurer-ai
 size: M
 depends_on: [ETH-323, ETH-322]
 created: 2026-12-17
-updated: 2026-12-17
+updated: 2026-12-18
 ---
 
 ## Summary
@@ -28,3 +29,4 @@ Use the stored action as a cross-check. Preserve references for player choices, 
 
 ## Log
 - 2026-12-17: Filed in the [M5.5 merge review](../M5.5-REVIEW.md) at `b9199e5` from [#280](https://github.com/nk3668/ethuathia/pull/280), [#283](https://github.com/nk3668/ethuathia/pull/283).
+- 2026-12-18: Nate assigned M5.5.1 Wave 1 (ETH-338 and ETH-334) to Codex on `m551-wave-1` from main at `46dc595`. Dependencies ETH-323 and ETH-322 are done. Claimed `eth-334-saved-baseline-rule-identity` in `.claude/worktrees/eth-334` for GPT-6.2 Sol. High peer priority for AI and save compatibility. Spec pending Nate’s approval. Target the wave branch and hold integration into main until ETH-166 lands.
