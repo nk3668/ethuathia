@@ -37,7 +37,7 @@ Compare `src/ui/prepare/components/ContractsPanel.tsx:43–47` and the dungeon r
 
 **Verification.** Extend rendered Codex UI tests using a fresh profile and a live profile update representing the first victory. Assert the hidden contract cannot appear in list, search or detail. Check that the dungeon section is 1 / 1, the generic Prepare teaser remains, and modal and launcher totals agree and exclude hidden entries. Check search and category filters leave progress unchanged, including discovered-only behavior. Without remounting, unlock the dungeon and assert 2 / 2, the contract and its source appear, and both totals update consistently. Exercise a selected row becoming invisible if profile state is replaced. Retain Prepare's existing eligibility coverage. Verify both states in a browser and run `npm run check` after implementation.
 
-**Decision for Nate.** Show the contract as soon as its dungeon opens. This keeps the journal stable when Prepare selections change. Requiring the dungeon to be selected would hide the contract on other runs. Waiting for a quest offer would hide progression information.
+**Approved decision.** Show the contract as soon as its dungeon opens. This keeps the journal stable when Prepare selections change. Requiring the dungeon to be selected would hide the contract on other runs. Waiting for a quest offer would hide progression information.
 
 No thematic additions are proposed.
 
@@ -48,3 +48,4 @@ No thematic additions are proposed.
 - 2026-12-18: Nate approved the spec and the recommended dungeon availability gate.
 - 2026-12-18: Headless Edge verification passed: live profile unlock changed Dungeons from 1 / 1 to 2 / 2 and both totals from 259 / 666 to 261 / 668; search, contract source, teaser and profile reset behaved as specified, with no console or network errors.
 - 2026-12-18: Targeted Codex and Prepare tests passed (54); strengthened Codex tests passed (38). Full `npm run check` passed outside the sandbox with two workers (303 files, 3,768 tests). The initial sandbox run passed typecheck and lint but two parallel-worker tests failed with `uv_os_get_passwd` ENOMEM.
+- 2026-12-18: Opened [#302](https://github.com/nk3668/ethuathia/pull/302) against `m551-wave-1`. Codex reviewed `fd8fdd4` against `3336b73` for visibility, live unlock, search, counts and profile reset. No actionable findings. GitHub showed no comments, review threads or CI checks. High priority for independent review before merge. The wave stays off main until ETH-166 lands.
