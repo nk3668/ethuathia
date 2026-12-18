@@ -172,6 +172,47 @@ export const BASELINE_RULES: readonly Rule[] = [
  */
 const RALLY_AFTER = BASELINE_RULES.findIndex((r) => r.action.id === 'act.attack_adjacent');
 
+/** Indexed compatibility layouts for v58 saves from before ETH-323 and ETH-322.
+ * Rally uses the length of each historical baseline, independently of its evaluation order.
+ */
+const currentBaseline = [...BASELINE_RULES, ...RALLY_BASELINE];
+const beforeFloorNet = currentBaseline.filter((rule) => rule.action.id !== 'act.floor_net');
+const beforeZoneHunt = beforeFloorNet.filter((rule) => rule.action.id !== 'act.hunt_zone_owner');
+const historicalBaselines = [beforeZoneHunt, beforeFloorNet];
+
+function baselineMatches(entry: { rule: RuleRef; action: string }): boolean {
+  return currentBaseline[entry.rule.index]?.action.id === entry.action;
+}
+
+/** Repair a saved baseline reference in place; false means its original row is unknown. */
+function restoreBaseline(entry: { rule: RuleRef; action: string } | null): boolean {
+  // A current index/action pair wins: older rows can collide with it and v58 has no layout marker.
+  if (entry === null || entry.rule.set !== 'baseline' || baselineMatches(entry)) return true;
+  const matches = new Set<number>();
+  for (const layout of historicalBaselines) {
+    const oldRule = layout[entry.rule.index];
+    if (oldRule?.action.id === entry.action) matches.add(currentBaseline.indexOf(oldRule));
+  }
+  if (matches.size !== 1) return false;
+  entry.rule.index = [...matches][0] as number;
+  return true;
+}
+
+/** Restore remembered goals before a loaded run can make another decision (ETH-334). */
+export function restoreBaselineMemory(state: RunState): void {
+  for (const entity of Object.values(state.entities)) {
+    if (entity.adventurer === undefined || entity.ai === undefined) continue;
+    const memory = entity.ai.memory;
+    if (!restoreBaseline(memory.dropped)) memory.dropped = null;
+    if (!restoreBaseline(memory.intent)) {
+      memory.intent = null;
+      memory.still = 0;
+      memory.waited = 0;
+      memory.waitingFor = null;
+    }
+  }
+}
+
 /** The rule a decision took, and what it asked for. */
 export interface Choice {
   rule: RuleRef;
@@ -520,6 +561,13 @@ registerInvariant('core.aiMemory', (state) => {
   for (const entity of Object.values(state.entities)) {
     const memory = entity.ai?.memory;
     if (memory === undefined) continue;
+    if (entity.adventurer !== undefined) {
+      for (const entry of [memory.dropped, memory.intent]) {
+        if (entry?.rule.set === 'baseline' && !baselineMatches(entry)) {
+          problems.push(`actor ${entity.id} has mismatched baseline reference ${entry.rule.index} for ${entry.action}`);
+        }
+      }
+    }
     const goal = memory.intent?.goal;
     if (goal !== undefined) {
       if (
