@@ -2,7 +2,7 @@
 id: ETH-332
 title: Respect both distance limits when reviving an ally in deep water
 type: bug
-status: pending-review
+status: done
 assignee: codex
 priority: P1
 milestone: M5.5.1
@@ -20,9 +20,9 @@ Call Back can miss a free shore near a fallen ally or place them beyond its sear
 At `src/sim/abilities/reviveEffects.ts:38–59`, the first path to a tile closes it to paths that spend fewer dry steps. Only the water branch checks the total step limit. Both failures reproduced with `findReviveSpot` on hand-built maps.
 
 ## Acceptance criteria
-- [ ] Find the free square at (7,6) in the branching pond below without using the caster fallback.
-- [ ] Allow a landing at 16 total steps and reject one at 17, even when the last steps are dry. Keep the three-dry-step limit.
-- [ ] Test both origins, occupied tiles, closed doors and deterministic tie breaking. A revived ally must land on dry ground.
+- [x] Find the free square at (7,6) in the branching pond below without using the caster fallback.
+- [x] Allow a landing at 16 total steps and reject one at 17, even when the last steps are dry. Keep the three-dry-step limit.
+- [x] Test both origins, occupied tiles, closed doors and deterministic tie breaking. A revived ally must land on dry ground.
 
 ## Notes
 Use zero-based coordinates. Move the fallen ally from `@` to (1,1), block (3,4), (4,4) and (5,5) with monsters and omit the caster. The route through (3,4), (4,5) and (5,5) reaches the vacated `@` in seven steps with three dry steps. The search returns `null`.
@@ -59,3 +59,4 @@ Add regression maps for the branching pond and the 16 versus 17 step boundary wi
 - 2026-12-18: Nate approved both Wave 2 specs conditional on Codex approval. Codex explicitly approved both before implementation.
 - 2026-12-18: Full npm run check passed with 3787 tests across 304 files after retrying timeouts under lower load. Compared against a9c4d7c, all 20 Old Delve and 20 Underfold end hashes matched. Underfold recorded 10 victories, 10 wipes, 0 caps and 31 stuck events across 12 runs, unchanged. Extended 200-seed runs remain on hold. High priority for independent review of revival pathfinding.
 - 2026-12-18: Opened [#304](https://github.com/nk3668/ethuathia/pull/304) against `m551-wave-2`. Codex compared the published diff at `097e4ae` with the tested changes against `a9c4d7c` and reviewed both distance limits, dry-cost revisits, deterministic ties and caster fallback. No actionable findings. GitHub showed no comments, review threads or CI checks. Awaiting independent review.
+- 2026-12-18: Nate waived independent review for [#304](https://github.com/nk3668/ethuathia/pull/304), the other Wave 2 item and the combined wave PR. Nate directed promotion to main before ETH-166 after Codex verification. Criteria verified for M5.5.1 Wave 2 (ETH-332 and ETH-333) on `m551-wave-2`. This is the final planned P1 wave. Leave the remaining findings unclaimed.
