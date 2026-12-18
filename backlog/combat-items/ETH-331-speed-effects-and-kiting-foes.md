@@ -94,6 +94,24 @@ The Underfold check stepped the same headless configuration directly and counted
 
 The time measure includes misses and intervening activities. It excludes casters never attacked in melee after casting. On seed 13 both builds faced 23 casters and won. Hunts fell from 70 to 57. Results varied across seeds, including a rise from 19 to 29 decisions on seed 16. Leave broader balance conclusions to ETH-166.
 
+The solo Vanguard cannot start with tar. The solo comparison measures the complete change, including censer recovery, and does not isolate the effect of supplies. A default Lorekeeper is a Back line Warden. It uses the same `control` tag as Controller, so it can spend its starting tar even outside a hunt. Steadied blocks a second stun but allows the slow. The Warden regression plays through Thunderpod, Steadied and tar with the issued kit. The pursuit regression selects Tank and Front line on a Lorekeeper, whose starting staff and tar let it slow and catch the Thurifer while keeping its Thunderpod. The Vanguard supply cases use test stock. Quickstep tonic also occurs as dungeon loot.
+
+### Default Vanguard and Lorekeeper
+
+Paired fresh seeds 1–20 with `npm.cmd run sim -- --seeds 20 --jobs 2 --classes vanguard,lorekeeper --compare 412bea9`, adding `--dungeon underfold` for the second pair. Both parties use their class defaults. All 20 final hashes changed in each dungeon with tar active.
+
+| Measure | Old Delve before | Old Delve after | Underfold before | Underfold after |
+|---|---:|---:|---:|---:|
+| Victories / wipes | 20 / 0 | 20 / 0 | 18 / 2 | 16 / 4 |
+| Caps / floor safety net activations | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| Runs with stuck events | 4 | 6 | 18 | 16 |
+| Stuck events | 5 | 12 | 83 | 52 |
+| Mean slow applications on foes | 7.35 | 22.10 | 4.20 | 50.60 |
+
+Underfold wipes on this build occurred on seeds 1, 10, 16 and 18. The comparison changes both the use of tar and the censer. It cannot attribute the two fewer victories to either mechanic. Recheck the mixed party in ETH-166.
+
+In a separate event trace of those 20 Old Delve seeds on the new build, `act.disable_foe` threw one tar per run. The other 422 slow applications accompanied party attacks (387 Hobbled and 35 Chilled). Seeds 8 and 12 alone accounted for 356 of those applications. The 12 stuck events were six pickups, three exploration decisions, two drops and one back-off. None were pursuit give-ups.
+
 ## Notes
 - One item in Wave 12. Keep the second lane free.
 - Balance numbers are for ETH-166; this item sets the shapes and themes.
@@ -106,3 +124,4 @@ The time measure includes misses and intervening activities. It excludes casters
 - 2026-12-17: Built in aece108. The first pass took 235 hunt decisions, including preparations while a foe was already impaired. Advancing immediately during visible slows, roots and stuns brought this down to 218, with no new give-ups or caps. The earlier corridor fixture depended on casting timing, so the blocked-ally test now sets up an active fight and confirms the waiting hunter keeps both supplies. The separate 100-tile pursuit test uses the default Vanguard for the no-supply and tonic cases and Tank for tar, which Bulwark can already throw through its role.
 - 2026-12-18: `npm.cmd run check` passed with three Vitest workers (303 files, 3,765 tests). Headless Edge at 1440×960 on local Vite verified the Thurifer, Smothering censer, Hobbling tar and Quickstep tonic entries using controlled discovery data, plus the Controller tooltip card rendered separately. No console errors or external page requests. All 20 Old Delve hashes matched. The paired Underfold measurements above meet the pursuit gate. Extended 200-seed suites remain on hold.
 - 2026-12-18: Opened [#298](https://github.com/nk3668/ethuathia/pull/298) into `m55-wave-12`. Codex self-reviewed published head `0b4cac6` against `412bea9`, including tag order, visibility at application and expiry, control attribution, chase bounds, changed test expectations and save replay. The published changes matched the checked worktree. No actionable findings, review threads, comments or remote checks. High priority remains for independent Claude or Gemini review before merge. Wave 13 (ETH-166) remains unclaimed.
+- 2026-12-18: [Independent Claude review](https://github.com/nk3668/ethuathia/pull/298#issuecomment-7832396880) requested changes on `ea5981d`. Sol added the two real Lorekeeper loadout tests and corrected the role descriptions and architecture in `fb431bd`. Codex checked the diff, repeated the browser check and ran all 3,767 tests in 303 files, typecheck and lint successfully. The mixed-party comparisons and trace are above. Kept the existing last-applier rule for a censer refresh over party tar. It leaves the longer duration intact and counts the initial party slow once. A self-refresh clears the previous source and hides unseen expiry. Shared control includes Warden by default. Nate has been asked to confirm that consequence. Independent re-review pending.
