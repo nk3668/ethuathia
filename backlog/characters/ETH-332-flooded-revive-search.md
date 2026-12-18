@@ -2,7 +2,7 @@
 id: ETH-332
 title: Respect both distance limits when reviving an ally in deep water
 type: bug
-status: in-progress
+status: pending-review
 assignee: codex
 priority: P1
 milestone: M5.5.1
@@ -40,7 +40,7 @@ Use zero-based coordinates. Move the fallen ally from `@` to (1,1), block (3,4),
 
 For the second case, enclose `#~~~~~~~~~~~~~~~~.@#` between walls. Start the body at (1,1) and block (17,1). The search returns (18,1), seventeen steps away.
 
-## Proposed spec (awaiting Nate's approval)
+## Approved spec
 
 Call Back finds the nearest reachable free dry landing from the fallen ally. Only if none exists does it search from a same-floor caster. Count every move toward the inclusive 16-step limit and each move onto dry floor toward the inclusive three-dry-step limit. Preserve current neighbor order for deterministic ties, closed-door blocking, occupied-floor traversal and the free dry origin check. Water is traversable but never a landing. AI eligibility and casting continue to use the shared search. No save format or RNG changes.
 
@@ -56,3 +56,5 @@ Add regression maps for the branching pond and the 16 versus 17 step boundary wi
 - 2026-12-17: Filed in the [M5.5 merge review](../M5.5-REVIEW.md) at `b9199e5` from [#263](https://github.com/nk3668/ethuathia/pull/263).
 - 2026-12-18: Nate assigned M5.5.1 Wave 2 (ETH-332 and ETH-333) to Codex on `m551-wave-2` from Wave 1 at `294c176`. ETH-313 is done. Claimed `eth-332-flooded-revive-search` in `.claude/worktrees/eth-332` for GPT-6.1 Terra. High peer priority for revival pathfinding. Target the wave branch. Spec pending Nate's approval.
 - 2026-12-18: Drafted the proposed search and verification spec for Nate's approval. Implementation pending.
+- 2026-12-18: Nate approved both Wave 2 specs conditional on Codex approval. Codex explicitly approved both before implementation.
+- 2026-12-18: Full npm run check passed with 3787 tests across 304 files after retrying timeouts under lower load. Compared against a9c4d7c, all 20 Old Delve and 20 Underfold end hashes matched. Underfold recorded 10 victories, 10 wipes, 0 caps and 31 stuck events across 12 runs, unchanged. Extended 200-seed runs remain on hold. High priority for independent review of revival pathfinding.

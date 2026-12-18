@@ -503,3 +503,57 @@ describe('reviving a body in a pond (ETH-313)', () => {
   });
 
 });
+
+describe('bounded revival search (ETH-332)', () => {
+  function scene(rows: string[], body: Pos, occupied: Pos[]) {
+    const state = createRun({ party: [loreConfig(), VAN], floorText: rows.map((row) => row.replaceAll('~', '.')), monsters: false }, 1);
+    const lore = getEntity(state, state.party[0] as EntityId) as ActorEntity;
+    const van = getEntity(state, state.party[1] as EntityId) as ActorEntity;
+    const terrain = Grid.wrap(getFloor(state, 'd1').terrain);
+    rows.forEach((row, y) => [...row].forEach((tile, x) => { if (tile === '~') terrain.set(x, y, Terrain.DeepWater); }));
+    moveEntity(state, lore.id, 'd1', body);
+    moveEntity(state, van.id, 'd1', body);
+    van.actor.hp = 0;
+    for (const pos of occupied) spawnMonster(state, 'monster.gloam_rat', 'd1', pos);
+    return { state, lore, van };
+  }
+
+  it('revisits a junction reached with fewer dry steps', () => {
+    const { state, van } = scene([
+      '#########',
+      '#~#######',
+      '##~######',
+      '##~######',
+      '###..####',
+      '####~.~##',
+      '#######@#',
+      '#########',
+    ], { x: 1, y: 1 }, [{ x: 3, y: 4 }, { x: 4, y: 4 }, { x: 5, y: 5 }]);
+    expect(findReviveSpot(state, undefined, van)).toEqual({ x: 7, y: 6 });
+  });
+
+  it('accepts sixteen steps and rejects seventeen, including dry final steps', () => {
+    const rows = ['####################', '#~~~~~~~~~~~~~~~~.@#', '####################'];
+    const { state, van } = scene(rows, { x: 1, y: 1 }, []);
+    expect(findReviveSpot(state, undefined, van)).toEqual({ x: 17, y: 1 });
+    spawnMonster(state, 'monster.gloam_rat', 'd1', { x: 17, y: 1 });
+    expect(findReviveSpot(state, undefined, van)).toBeNull();
+  });
+
+  it('limits dry steps and uses the caster fallback deterministically', () => {
+    const rows = ['#########', '#~.....@#', '#########'];
+    const { state, lore, van } = scene(rows, { x: 1, y: 1 }, [{ x: 2, y: 1 }, { x: 3, y: 1 }]);
+    moveEntity(state, lore.id, 'd1', { x: 7, y: 1 });
+    expect(findReviveSpot(state, undefined, van)).toEqual({ x: 4, y: 1 });
+    spawnMonster(state, 'monster.gloam_rat', 'd1', { x: 4, y: 1 });
+    expect(findReviveSpot(state, undefined, van)).toBeNull();
+    expect(findReviveSpot(state, lore, van)).toEqual({ x: 6, y: 1 });
+  });
+
+  it('chooses the same landing among equally near shores', () => {
+    const { state, van } = scene(['#######', '#.....#', '#..~..#', '#..@..#', '#######'], { x: 3, y: 2 }, []);
+    const first = findReviveSpot(state, undefined, van);
+    expect(first).toEqual({ x: 3, y: 1 }); // North comes first in the grid's neighbor order.
+    for (let i = 0; i < 5; i++) expect(findReviveSpot(state, undefined, van)).toEqual(first);
+  });
+});
