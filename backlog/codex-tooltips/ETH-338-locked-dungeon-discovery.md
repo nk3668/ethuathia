@@ -27,6 +27,21 @@ On a fresh profile, searching the Codex for Underfold finds The Far Muster and d
 ## Notes
 Compare `src/ui/prepare/components/ContractsPanel.tsx:43–47` and the dungeon renderer’s visibility predicate. Preserve the approved generic teaser and existing contract eligibility rules.
 
+## Spec (proposed, pending Nate's approval)
+
+**Player experience.** Before the first Old Delve victory, the Codex does not list or search The Far Muster, or reveal its Underfold source in its detail pane. Dungeons shows 1 / 1. The existing generic dungeon teaser remains. When the profile unlocks the Underfold, the open Codex updates immediately. Dungeons shows 2 / 2, The Far Muster becomes searchable and its detail shows The Underfold in the Offered in field. The Codex shows a dungeon-tied contract once its dungeon is available even if a different dungeon is selected in Prepare. Selection and eligibility there remain unchanged.
+
+**Visibility and counts.** Use Prepare's `isAvailable(profile, contract.dungeon)` rule for dungeon-bound contracts. Contracts without a dungeon remain visible. Do not apply Prepare's quest offer, completion, selected-dungeon or slot rules to the Codex. Respect each renderer's profile visibility before evaluating discovery, search, grouping, selection, filter availability or counts. For ordinary sections, count all profile-visible definitions in the denominator and known visible definitions in the numerator. For discovered-only sections, both counts include only known visible definitions. Hidden renderers remain excluded. Section counts and modal/launcher totals use these same rules across all kinds, independently of search and category selection. A filter pill requires an eligible visible definition (and, for discovered-only kinds, a known one). If a selected entry becomes invisible, resolve the detail from the remaining visible rows. Do not retain its text. Profile changes must invalidate all relevant derived values without reopening the modal or reloading.
+
+**Scope and compatibility.** Update the contract renderer and Codex presentation/count derivation, using current profile state. Preserve unknown-entry hints, discovered-only semantics, keyboard navigation, narrow detail behavior, and existing Explain behavior outside the Codex. No simulation, unlock, contract eligibility, content, persistence, migration or save-format changes.
+
+**Verification.** Extend rendered Codex UI tests using a fresh profile and a live profile update representing the first victory. Assert the hidden contract cannot appear in list, search or detail. Check that the dungeon section is 1 / 1, the generic Prepare teaser remains, and modal and launcher totals agree and exclude hidden entries. Check search and category filters leave progress unchanged, including discovered-only behavior. Without remounting, unlock the dungeon and assert 2 / 2, the contract and its source appear, and both totals update consistently. Exercise a selected row becoming invisible if profile state is replaced. Retain Prepare's existing eligibility coverage. Verify both states in a browser and run `npm run check` after implementation.
+
+**Decision for Nate.** Show the contract as soon as its dungeon opens. This keeps the journal stable when Prepare selections change. Requiring the dungeon to be selected would hide the contract on other runs. Waiting for a quest offer would hide progression information.
+
+No thematic additions are proposed.
+
 ## Log
 - 2026-12-17: Filed in the [M5.5 merge review](../M5.5-REVIEW.md) at `b9199e5` from [#262](https://github.com/nk3668/ethuathia/pull/262), [#292](https://github.com/nk3668/ethuathia/pull/292).
 - 2026-12-18: Nate assigned M5.5.1 Wave 1 (ETH-338 and ETH-334) to Codex on `m551-wave-1` from main at `46dc595`. Dependencies ETH-295 and ETH-210 are done. Claimed `eth-338-locked-dungeon-discovery` in `.claude/worktrees/eth-338` for GPT-6.1 Terra. High peer priority for hidden dungeon information. Spec pending Nate’s approval. Target the wave branch and hold integration into main until ETH-166 lands.
+- 2026-12-18: Drafted the profile-visibility and live-unlock spec for Nate's review and recommended matching Prepare's dungeon availability gate. No implementation approved yet.
