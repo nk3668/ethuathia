@@ -23,6 +23,7 @@ import { chooseTarget } from './focus';
 import { wieldedRanged } from './shoot';
 import { POINT_BLANK_PENALTY } from './strike';
 import { fleeMarks, fleeThreats } from './threat';
+import { ignoresFutileFoe } from './futileFlee';
 import { DIRS_8 } from '../../core';
 
 /** True if `a` and `b` are actors on opposing sides: the party against monsters. Neutrals fight nobody. */
@@ -289,7 +290,7 @@ export const ACT_FLEE = defineRuleAction({
       const harmless = visibleEnemies(state, actor);
       if (harmless.length === 0) return null;
       const futile = actor.ai.memory.futile;
-      const kiters = futile === undefined || state.turn >= futile.until ? [] : harmless.filter((e) => futile.foes.includes(e.id));
+      const kiters = harmless.filter((e) => ignoresFutileFoe(futile, e.id, state.turn));
       if (kiters.length > 0) return { skipped: `can't outrun ${listNames(kiters)} (faster, and still in range after running): standing to fight` };
       return { skipped: `ignoring ${listNames(harmless)}: ${harmless.length === 1 ? "it can't" : "they can't"} hurt anyone` };
     }

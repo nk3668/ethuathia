@@ -6,15 +6,57 @@
  * adventurer fights it. This file says so once, with a `stuck` event, and guards the memory's shape.
  */
 import type { Emit } from '../events';
+import type { EntityId } from '../state';
 import type { AiCtx, AiMemory, RuleRef } from '../ai/types';
 import { FLEE_FUTILE_MEMORY, FLEE_FUTILE_TURNS } from './fleeConfig';
 
 /** How a futile-flee give-up's `detail` starts: the harness (`--stuck-by-rule`, ETH-330) splits these out of the `stuck` events by it. */
 export const FUTILE_FLEE_DETAIL = 'Ran from ';
 
+/** Whether this pursuer's individual timeout still excludes it from flight. */
+export function ignoresFutileFoe(futile: AiMemory['futile'], id: EntityId, turn: number): boolean {
+  return futile !== undefined && turn < (futile.expiryByFoe?.[id] ?? futile.until) && futile.foes.includes(id);
+}
+
+/** Drop expired pursuers and compact the record when only one deadline remains. */
+export function pruneFutileFoes(memory: AiMemory, turn: number): void {
+  const futile = memory.futile;
+  if (futile === undefined) return;
+  if (turn >= futile.until) {
+    delete memory.futile;
+    return;
+  }
+  const earlier = futile.expiryByFoe;
+  if (earlier === undefined) return;
+  const active = futile.foes.filter((id) => turn < (earlier[id] ?? futile.until));
+  if (active.length === futile.foes.length) return;
+  futile.foes = active;
+  const remaining = Object.entries(earlier).filter(([, deadline]) => turn < deadline);
+  if (remaining.length === 0) delete futile.expiryByFoe;
+  else futile.expiryByFoe = Object.fromEntries(remaining);
+}
+
+/** Append a newly abandoned chase, preserving the deadlines of earlier pursuers. */
+export function rememberFutileFoes(memory: AiMemory, foes: EntityId[], turn: number, say: string): void {
+  const until = turn + FLEE_FUTILE_MEMORY;
+  const previous = memory.futile;
+  if (previous === undefined) {
+    memory.futile = { foes, until, say };
+    return;
+  }
+  if (previous.until < until) {
+    const expiryByFoe = previous.expiryByFoe ?? {};
+    for (const id of previous.foes) expiryByFoe[id] ??= previous.until;
+    previous.expiryByFoe = expiryByFoe;
+  }
+  previous.foes.push(...foes);
+  previous.until = until;
+  previous.say = say;
+}
+
 /** Emits the one `stuck` event for a give-up `updateThreatMemory` just made, then clears its `say` note. */
 export function checkFutileFlee({ actor }: AiCtx, emit: Emit, ruleIndex: () => number): void {
-  // An expired `futile` may linger while the actor is possessed (no decisions, no cleanup): deliberate and harmless, `fleeThreats` checks `until`.
+  // An expired `futile` may linger while the actor is possessed (no decisions, no cleanup): deliberate and harmless, the ignore predicate checks each deadline.
   const futile = actor.ai.memory.futile;
   if (futile?.say === undefined) return;
   const rule: RuleRef = { set: 'baseline', index: ruleIndex() };
@@ -32,6 +74,13 @@ export function futileProblem(memory: AiMemory, turn: number, nextEntityId: numb
   const futile = memory.futile;
   if (futile === undefined) return null;
   const ids = Array.isArray(futile.foes) && futile.foes.length > 0 && futile.foes.every((id) => Number.isSafeInteger(id) && id >= 1 && id < nextEntityId);
-  if (!ids || !Number.isSafeInteger(futile.until) || futile.until > turn + FLEE_FUTILE_MEMORY) return 'has invalid futile';
+  if (!ids || new Set(futile.foes).size !== futile.foes.length || !Number.isSafeInteger(futile.until) || futile.until > turn + FLEE_FUTILE_MEMORY) return 'has invalid futile';
+  const expiry = futile.expiryByFoe;
+  if (expiry !== undefined) {
+    if (expiry === null || typeof expiry !== 'object' || Array.isArray(expiry)) return 'has invalid futile expiryByFoe';
+    const entries = Object.entries(expiry);
+    if (entries.length === 0 || entries.length >= futile.foes.length || entries.some(([key, until]) =>
+      !futile.foes.some((id) => String(id) === key) || !Number.isSafeInteger(until) || until >= futile.until)) return 'has invalid futile expiryByFoe';
+  }
   return null;
 }

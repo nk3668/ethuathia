@@ -4,8 +4,14 @@
  * event says why, and the hero fights.
  */
 import { describe, expect, it } from 'vitest';
-import { checkInvariants, createRun, deserialize, FLEE_FUTILE_MEMORY, FLEE_FUTILE_TURNS, getEntity, serialize, spawnMonster, step } from '../../src/sim';
+import { checkInvariants, createRun, deserialize, FLEE_FUTILE_MEMORY, FLEE_FUTILE_TURNS, getEntity, moveEntity, serialize, spawnMonster, stateHash, step } from '../../src/sim';
 import type { AiActor, RunState, SimEvent } from '../../src/sim';
+import type { SimEventBody } from '../../src/sim/events';
+import { fleeMarks, fleeThreats, updateThreatMemory } from '../../src/sim/combat/threat';
+import { checkFutileFlee } from '../../src/sim/combat/futileFlee';
+import { ACT_FLEE } from '../../src/sim/combat/rules';
+import { runEffect } from '../../src/sim/stats/effects';
+import { dropPartyMember, scene } from './resurrectionScene';
 import { withoutClassAbilities } from '../setup/noClassAbilities';
 
 withoutClassAbilities();
@@ -163,5 +169,114 @@ describe('futile flight (ETH-320)', () => {
     expect((getEntity(copy, hero.id) as AiActor).ai.memory.fleeing?.chased).toBe(5);
     expect(checkInvariants(copy)).toEqual([]);
     expect(serialize(copy)).toBe(serialize(state));
+  });
+});
+
+describe('overlapping futile flights (ETH-333)', () => {
+  it('preserves each deadline, allows new threats, and announces only the new chasers', () => {
+    const { state, hero, foe: a } = setup();
+    moveEntity(state, hero.id, 'd1', { x: 2, y: 2 });
+    moveEntity(state, a.id, 'd1', { x: 4, y: 2 });
+    const b = spawnMonster(state, 'monster.wickhound', 'd1', { x: 5, y: 2 }, KITER) as AiActor;
+    const memory = hero.ai.memory;
+    const aUntil = state.turn + 300;
+    memory.futile = { foes: [a.id], until: aUntil };
+    updateThreatMemory(state, hero);
+    expect(memory.fleeing).not.toBeNull();
+    for (let i = 0; i < FLEE_FUTILE_TURNS; i++) {
+      state.turn++;
+      updateThreatMemory(state, hero);
+    }
+    const bUntil = state.turn + FLEE_FUTILE_MEMORY;
+    expect(memory.fleeing).toBeNull();
+    expect(memory.futile).toMatchObject({ foes: [a.id, b.id], until: bUntil, expiryByFoe: { [a.id]: aUntil } });
+    const events: SimEventBody[] = [];
+    const emit = (event: SimEventBody) => events.push(event);
+    checkFutileFlee({ state, actor: hero }, emit, () => 0);
+    checkFutileFlee({ state, actor: hero }, emit, () => 0);
+    expect(events).toHaveLength(1);
+    expect(events[0]).toMatchObject({ type: 'stuck', detail: expect.stringContaining('wickhound') });
+    expect(events[0]).not.toMatchObject({ detail: expect.stringContaining('pollen-mites') });
+    updateThreatMemory(state, hero);
+    expect(memory.fleeing).toBeNull();
+    expect(fleeThreats(state, hero)).toEqual([]);
+    expect(fleeMarks(state, hero)).toEqual([]);
+    expect(ACT_FLEE.resolve({ state, actor: hero }, {})).toMatchObject({ skipped: expect.stringContaining('wickhound') });
+
+    const c = spawnMonster(state, 'monster.gloam_rat', 'd1', { x: 3, y: 2 }) as AiActor;
+    updateThreatMemory(state, hero);
+    expect(memory.fleeing).not.toBeNull();
+    expect(fleeThreats(state, hero).map((e) => e.id)).toEqual([c.id]);
+    state.turn = aUntil - 1;
+    updateThreatMemory(state, hero);
+    expect(fleeMarks(state, hero).map((m) => m.id)).toEqual([c.id]);
+    state.turn++;
+    // Check consumers before the next decision prunes the record.
+    expect(fleeThreats(state, hero).map((e) => e.id)).toContain(a.id);
+    expect(fleeThreats(state, hero).map((e) => e.id)).not.toContain(b.id);
+    expect(fleeMarks(state, hero).map((m) => m.id)).toContain(a.id);
+    expect(fleeMarks(state, hero).map((m) => m.id)).not.toContain(b.id);
+    updateThreatMemory(state, hero);
+    expect(memory.futile).toEqual({ foes: [b.id], until: bUntil });
+    state.turn = bUntil;
+    expect(fleeThreats(state, hero).map((e) => e.id)).toContain(b.id);
+    updateThreatMemory(state, hero);
+    expect(memory.futile).toBeUndefined();
+  });
+
+  it('keeps the middle deadline when the earliest of three pursuers expires', () => {
+    const { state, hero, foe: a } = setup();
+    const b = spawnMonster(state, 'monster.wickhound', 'd1', { x: 37, y: 2 }, KITER);
+    const c = spawnMonster(state, 'monster.wickhound', 'd1', { x: 38, y: 2 }, KITER);
+    const until = state.turn + 200;
+    const middle = state.turn + 100;
+    hero.ai.memory.futile = { foes: [a.id, b.id, c.id], until, expiryByFoe: { [a.id]: state.turn, [b.id]: middle } };
+    updateThreatMemory(state, hero);
+    expect(hero.ai.memory.futile).toEqual({ foes: [b.id, c.id], until, expiryByFoe: { [b.id]: middle } });
+  });
+
+  it('round-trips staggered deadlines and replays identically through both expiries', () => {
+    const { state, hero, foe: a } = setup();
+    const b = spawnMonster(state, 'monster.wickhound', 'd1', { x: 37, y: 2 }, KITER) as AiActor;
+    a.ai.rules = [];
+    b.ai.rules = [];
+    hero.ai.memory.futile = { foes: [a.id, b.id], until: state.turn + 8, say: 'the wickhound', expiryByFoe: { [a.id]: state.turn + 3 } };
+    const copy = deserialize(serialize(state));
+    expect(serialize(copy)).toBe(serialize(state));
+    for (let i = 0; i < 15; i++) {
+      expect(step(copy, [])).toEqual(step(state, []));
+      expect(stateHash(copy)).toBe(stateHash(state));
+      expect(checkInvariants(state)).toEqual([]);
+    }
+    expect(hero.ai.memory.futile).toBeUndefined();
+  });
+
+  it('clears the entire overlapping record on revival', () => {
+    const { state, lore, van } = scene();
+    const a = spawnMonster(state, 'monster.pollen_mites', 'd1', { x: 10, y: 2 }, KITER);
+    const b = spawnMonster(state, 'monster.wickhound', 'd1', { x: 11, y: 2 }, KITER);
+    van.ai.memory.futile = { foes: [a.id, b.id], until: state.turn + 200, expiryByFoe: { [a.id]: state.turn + 100 } };
+    dropPartyMember(state, van);
+    runEffect({ state, emit: () => undefined, self: lore.id, other: van.id, source: 'test.revive', potency: 1 }, { kind: 'revive', hpShare: 0.5, to: 'other' });
+    expect(van.actor.hp).toBeGreaterThan(0);
+    expect(van.ai.memory.futile).toBeUndefined();
+    expect(checkInvariants(state)).toEqual([]);
+  });
+
+  it('checks individual deadline invariants and allows expired unpruned records', () => {
+    const { state, hero, foe: a } = setup();
+    const b = spawnMonster(state, 'monster.wickhound', 'd1', { x: 37, y: 2 }, KITER);
+    const memory = hero.ai.memory;
+    const until = state.turn + 200;
+    memory.futile = { foes: [a.id, b.id], until, expiryByFoe: { [a.id]: state.turn - 1 } };
+    expect(checkInvariants(state)).toEqual([]);
+    for (const expiryByFoe of [{ [a.id]: until }, { [a.id]: until + 1 }, { [a.id]: 1.5 }, { [hero.id]: until - 1 }, { [a.id]: until - 1, [b.id]: until - 2 }, {}]) {
+      memory.futile = { foes: [a.id, b.id], until, expiryByFoe };
+      expect(checkInvariants(state).join()).toContain('invalid futile');
+    }
+    memory.futile = { foes: [a.id, a.id], until };
+    expect(checkInvariants(state).join()).toContain('invalid futile');
+    memory.futile = { foes: [a.id, state.nextEntityId], until };
+    expect(checkInvariants(state).join()).toContain('invalid futile');
   });
 });

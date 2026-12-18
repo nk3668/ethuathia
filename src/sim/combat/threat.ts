@@ -21,8 +21,9 @@ import type { AiActor, AiCtx, ThreatMark } from '../ai/types';
 import { sourcesByTag } from '../ai/abilities';
 import { nameOf } from '../ai/navigate';
 import type { ActorEntity, Entity, RunState } from '../state';
-import { AVOID_PENALTY, AVOID_RADIUS, FLEE_CALM_TURNS, FLEE_CYCLE_RADIUS, FLEE_CYCLE_WINDOW, FLEE_FUTILE_MEMORY, FLEE_FUTILE_TURNS, FLEE_HOLD_TURNS, THREAT_MEMORY_TURNS } from './fleeConfig';
+import { AVOID_PENALTY, AVOID_RADIUS, FLEE_CALM_TURNS, FLEE_CYCLE_RADIUS, FLEE_CYCLE_WINDOW, FLEE_FUTILE_TURNS, FLEE_HOLD_TURNS, THREAT_MEMORY_TURNS } from './fleeConfig';
 import { hpPercent, visibleEnemies } from './rules';
+import { ignoresFutileFoe, pruneFutileFoes, rememberFutileFoes } from './futileFlee';
 import { blockFleeZone, cycleRecoverPercent } from './zone';
 import { offenceOfDef, reachesWithOffence } from './monsterPowers';
 import { overlayOf, templatesOf } from './overlay';
@@ -71,14 +72,14 @@ export function visibleThreats(state: RunState, actor: ActorEntity): ActorEntity
 export function fleeThreats(state: RunState, actor: ActorEntity): ActorEntity[] {
   const futile = actor.ai?.memory.futile;
   const threats = visibleThreats(state, actor);
-  return futile === undefined || state.turn >= futile.until ? threats : threats.filter((e) => !futile.foes.includes(e.id));
+  return threats.filter((e) => !ignoresFutileFoe(futile, e.id, state.turn));
 }
 
 /** The fresh threat marks a flight reacts to: `freshThreats` without the pursuers a flight gave up on (ETH-320). */
 export function fleeMarks(state: RunState, actor: AiActor): ThreatMark[] {
   const futile = actor.ai.memory.futile;
   const marks = freshThreats(state, actor);
-  return futile === undefined || state.turn >= futile.until ? marks : marks.filter((m) => !futile.foes.includes(m.id));
+  return marks.filter((m) => !ignoresFutileFoe(futile, m.id, state.turn));
 }
 
 /** Whether `enemy` outpaces `actor` and has it within the reach of a bolt, blast or hex: a foe running can't shake (ETH-320). */
@@ -109,7 +110,7 @@ export function isWounded(state: RunState, actor: AiActor): boolean {
 export function updateThreatMemory(state: RunState, actor: AiActor): void {
   const memory = actor.ai.memory;
   const visible = visibleThreats(state, actor);
-  if (memory.futile !== undefined && state.turn >= memory.futile.until) delete memory.futile;
+  pruneFutileFoes(memory, state.turn);
   for (const e of visible) {
     const mark: ThreatMark = { id: e.id, name: nameOf(e), floor: e.floor, pos: { x: e.pos.x, y: e.pos.y }, seen: state.turn };
     const i = memory.threats.findIndex((m) => m.id === e.id);
@@ -156,7 +157,7 @@ export function updateThreatMemory(state: RunState, actor: AiActor): void {
   } else {
     fleeing.chased = (fleeing.chased ?? 0) + 1;
     if (fleeing.chased >= FLEE_FUTILE_TURNS) {
-      memory.futile = { foes: chasers.map((e) => e.id), until: state.turn + FLEE_FUTILE_MEMORY, say: chasers.map((e) => nameOf(e)).join(', ') };
+      rememberFutileFoes(memory, chasers.map((e) => e.id), state.turn, chasers.map((e) => nameOf(e)).join(', '));
       memory.fleeing = null;
       return;
     }
