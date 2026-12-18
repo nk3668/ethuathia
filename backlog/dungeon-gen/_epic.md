@@ -2,7 +2,7 @@
 epic: dungeon-gen
 title: Dungeon generation
 status: active
-milestones: [M0, M1.5, M2, M5, M5.5, M5.6, M6, M8, later]
+milestones: [M0, M1.5, M2, M5, M5.5, M5.5.1, M5.6, M6, M8, later]
 ---
 
 ## Goal
@@ -60,3 +60,4 @@ Varied, always-connected floors built from reusable generation steps, linked int
 - [ ] [ETH-310 Turn the Elder Grove keepers into neutral or friendly creatures](ETH-310-grove-keepers-as-creatures.md)
 - [ ] [ETH-313 Flooded halls generation - gen.flood and the two flooded floor types](ETH-313-flooded-halls-generation.md)
 - [ ] [ETH-316 The Stone Remembers](ETH-316-the-stone-remembers.md)
+- [ ] [ETH-339 Retire six unreachable Underfold floor types from discovery](ETH-339-retire-placeholder-halls.md)

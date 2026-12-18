@@ -1,0 +1,30 @@
+---
+id: ETH-335
+title: Distinguish Scout zone waits from ordinary stair gathering
+type: bug
+status: idea
+priority: P2
+milestone: M5.5.1
+epic: adventurer-ai
+size: S
+depends_on: [ETH-328, ETH-322]
+created: 2026-12-17
+updated: 2026-12-17
+---
+
+## Summary
+Protect a queue behind a Scout waiting for a damaging zone to fade. Keep ordinary stair waits subject to the normal stuck checks.
+
+## Why
+`src/sim/combat/zoneHold.ts:31–46` guesses the wait reason from the action. `act.scout_ahead` forwards Explore’s zone wait at `combat/tacticRoles.ts:230–232`, but the saved intent keeps the Scout action. An idle `act.floor_net` while gathering at the stairs passes the same test even without a zone.
+
+## Acceptance criteria
+- [ ] In a corridor with a visible damaging patch, a Scout can wait and followers keep their goals through the bounded hold.
+- [ ] A floor-net gathering wait with no patch does not count as a zone hold. A genuine floor-net zone wait still does.
+- [ ] Test the queue across save and reload, expiry and the 12-decision give-up.
+
+## Notes
+Probes confirmed both classifications. Test the party consequence at `src/sim/ai/engine.ts:375–384` where the ten-decision stuck threshold is shorter than the hold limit. Prefer recording the actual reason over matching trace text.
+
+## Log
+- 2026-12-17: Filed in the [M5.5 merge review](../M5.5-REVIEW.md) at `b9199e5` from [#285](https://github.com/nk3668/ethuathia/pull/285), [#283](https://github.com/nk3668/ethuathia/pull/283).

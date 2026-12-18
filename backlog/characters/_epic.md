@@ -2,7 +2,7 @@
 epic: characters
 title: Characters: attributes, classes and races
 status: active
-milestones: [M1, M2, M4, M5.4.1, M7, later]
+milestones: [M1, M2, M4, M5.4.1, M5.5.1, M7, later]
 ---
 
 ## Goal
@@ -85,3 +85,4 @@ Nate (2026-11-24): leave room in the town trees for future classes and races; no
 - [x] [ETH-273 Clamp surviving party vitals when a max-HP or max-MP aura bearer falls](ETH-273-clamp-party-vitals-on-aura-loss.md)
 - [x] [ETH-282 Clear ai.possessed on adventurer death so Call Back revival does not stall the run](ETH-282-clear-possessed-on-death-before-revive.md)
 - [ ] [ETH-283 Gate Runeward Interpose Ward on active combat and align Guarded range](ETH-283-interpose-ward-combat-gate-and-range.md)
+- [ ] [ETH-332 Respect both distance limits when reviving an ally in deep water](ETH-332-flooded-revive-search.md)

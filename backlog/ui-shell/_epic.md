@@ -2,7 +2,7 @@
 epic: ui-shell
 title: UI shell and kit
 status: active
-milestones: [M0, M1, M2, M4, M5.4.1, M5.5, M6, later]
+milestones: [M0, M1, M2, M4, M5.4.1, M5.5, M5.5.1, M6, later]
 ---
 
 ## Goal
@@ -59,3 +59,4 @@ A consistent, readable dark interface: shared tokens and components, the in-run 
 - [ ] [ETH-288 Preserve unique proper names and template prefixes in chronicle moments, Retort, nameOf, and throwOrderRedirected](ETH-288-unique-and-template-monster-names-in-logs.md)
 - [ ] [ETH-290 Fix live HUD metrics, Exit Bonus parity, log actor filters/pill, and narrow strip overlap](ETH-290-hud-metrics-exit-bonus-log-filter-and-strip-overlap.md)
 - [ ] [ETH-291 Fix possessed UI status/floor-use parity, export OrderStashCommand, and clean up dead code/tooltips](ETH-291-possessed-ui-stash-command-export-and-cleanup.md)
+- [ ] [ETH-340 Describe the Underfold’s varied floors in Prepare and the Codex](ETH-340-underfold-layout-preview.md)

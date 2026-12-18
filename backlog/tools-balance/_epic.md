@@ -2,7 +2,7 @@
 epic: tools-balance
 title: Test and balance tooling
 status: active
-milestones: [M0, M1, M1.5, M1.6, M2, M3, M4, M5, M5.5, M5.6, M6, M7, M8]
+milestones: [M0, M1, M1.5, M1.6, M2, M3, M4, M5, M5.5, M5.5.1, M5.6, M6, M7, M8]
 ---
 
 ## Goal
@@ -46,3 +46,7 @@ Confidence that the sim is deterministic and that balance changes are measured, 
 - [ ] [ETH-168 Lineage balance pass (M7 capstone)](ETH-168-lineage-balance-pass.md)
 - [ ] [ETH-169 Deities, merchants and themed dungeons balance pass (M8 capstone)](ETH-169-gods-and-world-balance-pass.md)
 - [ ] ~~[ETH-233 Second dungeon balance pass (M5.5 capstone)](ETH-233-second-dungeon-balance-pass.md)~~ dropped, merged into ETH-166
+- [ ] [ETH-343 Separate distinct stuck rules and resolve Rally in the harness](ETH-343-stuck-rule-identity.md)
+- [ ] [ETH-344 Measure living party level at the first floor entry event](ETH-344-arrival-level-event-order.md)
+- [ ] [ETH-347 Give large standalone floor tests a realistic default step budget](ETH-347-standalone-floor-budget.md)
+- [ ] [ETH-348 Measure Rite of absolution in ordinary Hollow Court encounters](ETH-348-court-rite-frequency.md)
