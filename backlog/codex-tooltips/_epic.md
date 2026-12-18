@@ -32,6 +32,6 @@ Every number, glyph and name in the game explains itself on hover, and the Codex
 - [ ] [ETH-150 Codex polish for rare monsters: a faster-reveal hint and a lore-tier content warning](ETH-150-rare-monster-codex-polish.md)
 - [ ] [ETH-156 Codex help text: hidden blessings and mixed stacks of potions and scrolls](ETH-156-hidden-blessing-codex-help.md)
 - [ ] [ETH-289 Fix Codex text for selfWouldFall tooltips, food buff potency, and Ethan / Ethan's Apology drop sources](ETH-289-codex-self-would-fall-food-potency-and-ethan.md)
-- [ ] [ETH-338 Hide locked dungeon contracts and count only visible Codex entries](ETH-338-locked-dungeon-discovery.md)
+- [x] [ETH-338 Hide locked dungeon contracts and count only visible Codex entries](ETH-338-locked-dungeon-discovery.md)
 - [ ] [ETH-341 Explain exclusive gear rolls in elite and boss loot descriptions](ETH-341-exclusive-loot-explanations.md)
 - [ ] [ETH-345 Delay discovery of Stoked until the party sees the buff](ETH-345-unseen-stoked-discovery.md)

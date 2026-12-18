@@ -82,7 +82,14 @@ Waves 3 onward were replanned on 2026-12-15 so that each wave's two items build 
 - Wave 12: ETH-331 High (pursuit AI, status visibility, control metrics and seeded outcomes).
 - Wave 13: ETH-166 High (balance and economy).
 
-**M5.5.1 – [M5.5 merge review](M5.5-REVIEW.md)** (2026-12-17). The review covers Waves 1–10 through `b9199e5`, including the deferred list below and ETH-254’s browser checks. ETH-332–348 are unclaimed ideas. ETH-332, ETH-333, ETH-334 and ETH-338 have P1 priority. The M5.5 wave plan stays in place.
+**M5.5.1 – [M5.5 merge review](M5.5-REVIEW.md)** (2026-12-17). The review covers Waves 1–10 through `b9199e5`, including the deferred list below and ETH-254’s browser checks. The M5.5 wave plan stays in place. M5.5.1 runs separately under Codex. The other 13 findings remain unclaimed ideas.
+
+**M5.5.1 P1 waves (Nate, 2026-12-18).** Wave 1 is complete on `m551-wave-1`. Nate authorized promotion to `main` after Codex review ahead of ETH-166. M5.5 Wave 13 remains separate. Leave Wave 2 unclaimed until a fresh session.
+
+| Wave | First item and peer priority | Second item and peer priority |
+|---|---|---|
+| 1 (done, `m551-wave-1` from `46dc595`) | ETH-338 High (locked Codex information, [#302](https://github.com/nk3668/ethuathia/pull/302)) | ETH-334 High (saved AI rules, [#301](https://github.com/nk3668/ethuathia/pull/301)) |
+| 2 (planned) | ETH-332 High (revival pathfinding) | ETH-333 High (flight AI and memory) |
 
 **M5.5 peer reviews deferred at merge** (historical record of waivers and pre-merge findings)
 - ETH-230 the Underfold skeleton, [#256](https://github.com/nk3668/ethuathia/pull/256) (High).
@@ -424,11 +431,11 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-295](ui-shell/ETH-295-dungeon-difficulty-preview.md) | Show expected dungeon difficulty in Prepare | ui-shell | M5.5 | P2 | done | S |
 | [ETH-332](characters/ETH-332-flooded-revive-search.md) | Respect both distance limits when reviving an ally in deep water | characters | M5.5.1 | P1 | idea | S |
 | [ETH-333](adventurer-ai/ETH-333-overlapping-futile-flights.md) | Keep each pursuer ignored until its own futile flight expires | adventurer-ai | M5.5.1 | P1 | idea | M |
-| [ETH-334](adventurer-ai/ETH-334-saved-baseline-rule-identity.md) | Preserve dropped AI goals when baseline rules change between saves | adventurer-ai | M5.5.1 | P1 | idea | M |
+| [ETH-334](adventurer-ai/ETH-334-saved-baseline-rule-identity.md) | Preserve dropped AI goals when baseline rules change between saves | adventurer-ai | M5.5.1 | P1 | done | M |
 | [ETH-335](adventurer-ai/ETH-335-zone-wait-intent.md) | Distinguish Scout zone waits from ordinary stair gathering | adventurer-ai | M5.5.1 | P2 | idea | S |
 | [ETH-336](adventurer-ai/ETH-336-zone-caster-response.md) | Align Under fire and Rush the caster with damaging zone casters | adventurer-ai | M5.5.1 | P2 | idea | S |
 | [ETH-337](adventurer-ai/ETH-337-underfold-party-pickup-stalls.md) | Trace four-member pickup stalls on deep Underfold floors | adventurer-ai | M5.5.1 | P2 | idea | S |
-| [ETH-338](codex-tooltips/ETH-338-locked-dungeon-discovery.md) | Hide locked dungeon contracts and count only visible Codex entries | codex-tooltips | M5.5.1 | P1 | idea | S |
+| [ETH-338](codex-tooltips/ETH-338-locked-dungeon-discovery.md) | Hide locked dungeon contracts and count only visible Codex entries | codex-tooltips | M5.5.1 | P1 | done | S |
 | [ETH-339](dungeon-gen/ETH-339-retire-placeholder-halls.md) | Retire six unreachable Underfold floor types from discovery | dungeon-gen | M5.5.1 | P2 | idea | S |
 | [ETH-340](ui-shell/ETH-340-underfold-layout-preview.md) | Describe the Underfold’s varied floors in Prepare and the Codex | ui-shell | M5.5.1 | P2 | idea | S |
 | [ETH-341](codex-tooltips/ETH-341-exclusive-loot-explanations.md) | Explain exclusive gear rolls in elite and boss loot descriptions | codex-tooltips | M5.5.1 | P2 | idea | S |

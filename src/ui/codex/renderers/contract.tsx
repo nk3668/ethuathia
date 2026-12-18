@@ -1,6 +1,7 @@
 /** Codex view of contracts (main quests, ETH-024): what is asked and what it pays. */
 import { BUILDINGS, CONTRACTS, DUNGEONS, opensBuilding, opensTier, tierBand } from '../../../content';
 import type { ContractDef } from '../../../content';
+import { isAvailable } from '../../../meta';
 import { describeObjective } from '../../../sim';
 import { rewardText } from '../../shell/logText/quests';
 import { defineCodexRenderer } from '../types';
@@ -18,8 +19,9 @@ export default defineCodexRenderer({
   registry: CONTRACTS,
   label: 'Contracts',
   order: 100,
-  // The Prepare screen lists every contract, so the Codex knows them all.
+  // Contracts are known once their dungeon is available, as in Prepare.
   alwaysKnown: true,
+  visible: (def, profile) => def.dungeon === undefined || isAvailable(profile, def.dungeon),
   fields: (def) => [
     // The objective engine words every objective kind (ETH-114).
     { label: 'Objective', value: describeObjective(def.objective), hint: 'What completes the contract.', key: true },
