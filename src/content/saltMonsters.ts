@@ -65,7 +65,7 @@ export const MONSTER_THURIFER = defineMonster({
   name: 'Thurifer',
   description:
     'A keeper who swings a censer on a chain. Its smothering censer lays a cloud of incense that turns the stomach of ' +
-    'everyone inside it and slows them. It is zone control, not a healer: it does not mend its kin, and it stays behind them.',
+    'everyone inside it and slows them. After swinging its heavy censer, the Thurifer is Hobbled for its next two turns, giving pursuers time to close in. It stays behind its kin.',
   hint: 'The chink of a censer chain, and a sweet smoke that turns the stomach.',
   tags: ['small_folk'],
   glyph: { ch: 'a', color: '#c9b46a' },

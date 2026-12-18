@@ -60,7 +60,7 @@ export const STATS_LOG_TEXT: LogTextRecord<StatsEvent> = {
     quietWhen: (e) => e.visible === false,
     text: (e, nameOf) =>
       `${nameOf(e.actor)} is ${nameOfDef(e.status)}${potencyText(e.potency)}${APPLIED_TAIL[e.mode]} (` +
-      `${e.shield === undefined ? '' : `absorbs ${e.shield}; `}${turnsText(e.turns)}` +
+      `${e.selfApplied === true ? 'from its own action, ' : ''}${e.shield === undefined ? '' : `absorbs ${e.shield}; `}${turnsText(e.turns)}` +
       `${e.resisted === undefined ? '' : `; shrugged off ${turnsText(e.resisted)}`}).`,
   },
   shieldAbsorbed: {

@@ -47,8 +47,8 @@ export const ROLE_CONTROLLER = defineTactic({
   id: 'tactic.controller',
   name: 'Controller',
   description:
-    'Locks the biggest threat down: throws the best thing it carries that controls (stuns) at the most dangerous enemy in sight within 5 tiles, ' +
-    'skipping any that is already stunned or Steadied, so it moves on to the next. With nothing that controls it says so in the log ' +
+    'Locks the biggest threat down: throws the best thing it carries that controls (stuns or slows) at the most dangerous enemy in sight within 5 tiles, ' +
+    'skipping stunned enemies and any target the control cannot affect again while it lasts, so it moves on to the next. With nothing that controls it says so in the log ' +
     'and fights as a Damage adventurer would. Prefers gear that adds accuracy and MP.',
   hint: 'Takes the loudest thing in the room out of the fight first.',
   tags: [],

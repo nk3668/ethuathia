@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { MONSTERS, ROLE_RULES } from '../../src/content';
-import { applyStatus, checkInvariants, corpsesOnFloor, createRun, ensureFloor, getEntity, getFloor, killActor, runEffect, spawnMonster, step, waitDecide } from '../../src/sim';
+import { applyStatus, checkInvariants, corpsesOnFloor, createRun, ensureFloor, getEntity, getFloor, killActor, moveEntity, perceiveParty, ruleDecide, runEffect, spawnMonster, statValue, step, tickStatuses, waitDecide } from '../../src/sim';
 import type { ActorEntity, RunState, SimEvent } from '../../src/sim';
 import { zoneSummaryText } from '../../src/sim/combat/zones';
 
@@ -44,6 +44,65 @@ describe('the censer cloud', () => {
     expect(thurifer.actor.mp).toBe(3);
     expect(thurifer.actor.cooldowns?.['ability.m_smothering_censer']).toBeGreaterThan(0);
     expect(statusIds(hero)).toContain('status.queasy');
+  });
+
+  it('recovers over exactly two of its own turns after casting, and slows itself on the second cast too', () => {
+    const { state } = setup();
+    const thurifer = spawnMonster(state, 'monster.thurifer', 'd1', { x: 6, y: 3 }) as ActorEntity;
+    const decisions: { remaining: number; speed: number }[] = [];
+    const events: SimEvent[] = [];
+    for (let i = 0; i < 12; i++) {
+      events.push(...step(state, [], { decide: (ctx) => {
+        if (ctx.actor.id === thurifer.id) decisions.push({
+          remaining: thurifer.stats?.statuses.find((s) => s.status === 'status.hobbled')?.remaining ?? 0,
+          speed: statValue(state, thurifer, 'speed'),
+        });
+        return ruleDecide(ctx);
+      } }));
+    }
+    expect(decisions.slice(0, 4)).toEqual([
+      { remaining: 0, speed: 90 },
+      { remaining: 2, speed: 54 },
+      { remaining: 1, speed: 54 },
+      { remaining: 0, speed: 90 },
+    ]);
+    expect(events.filter((e) => e.type === 'statusApplied' && e.actor === thurifer.id && e.status === 'status.hobbled')).toMatchObject([
+      { turns: 3, selfApplied: true, mode: 'new' },
+      { turns: 3, selfApplied: true, mode: 'new' },
+    ]);
+    expect(events.filter((e) => e.type === 'statusExpired' && e.actor === thurifer.id && e.status === 'status.hobbled')).toHaveLength(2);
+  });
+
+  it('keeps a longer existing slow and respects status resistance', () => {
+    const { state } = setup();
+    const thurifer = spawnMonster(state, 'monster.thurifer', 'd1', { x: 6, y: 3 }) as ActorEntity;
+    applyStatus(state, thurifer, 'status.hobbled', 8, () => undefined);
+    const refreshed = run(state, 4).find((e) => e.type === 'statusApplied' && e.actor === thurifer.id && e.status === 'status.hobbled');
+    expect(refreshed).toMatchObject({ turns: 8, mode: 'refreshed', selfApplied: true });
+    const resisted = setup();
+    const resistant = spawnMonster(resisted.state, 'monster.thurifer', 'd1', { x: 6, y: 3 }) as ActorEntity;
+    if (resistant.stats === undefined) throw new Error('Thurifer has no stats');
+    resistant.stats.base.statusResist = 50;
+    const applied = run(resisted.state, 3).find((e) => e.type === 'statusApplied' && e.actor === resistant.id && e.status === 'status.hobbled');
+    expect(applied).toMatchObject({ turns: 1, resisted: 2, selfApplied: true });
+    expect(statValue(resisted.state, resistant, 'speed')).toBe(90);
+  });
+
+  it('marks application and recovery out of sight as hidden', () => {
+    const { state, hero } = setup();
+    const thurifer = spawnMonster(state, 'monster.thurifer', 'd1', { x: 9, y: 3 }) as ActorEntity;
+    moveEntity(state, hero.id, 'd1', { x: 1, y: 1 });
+    if (hero.stats === undefined) throw new Error('hero has no stats');
+    hero.stats.base.sight = 1;
+    perceiveParty(state);
+    const events: object[] = [];
+    const emit = (event: object) => { events.push(event); };
+    applyStatus(state, thurifer, 'status.hobbled', 1, emit, 1, true, thurifer);
+    tickStatuses(state, thurifer, emit);
+    expect(events).toMatchObject([
+      { type: 'statusApplied', status: 'status.hobbled', visible: false, selfApplied: true },
+      { type: 'statusExpired', status: 'status.hobbled', visible: false },
+    ]);
   });
 
   it('does not lay a second cloud while the first lasts, then lays another once it has gone and the cooldown is over', () => {

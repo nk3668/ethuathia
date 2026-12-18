@@ -269,7 +269,7 @@ export function tallyRunMetrics(
         if (party.has(event.actor)) patch(event.actor, { hitsGuarded: actorMetrics(event.actor).hitsGuarded + 1 });
         break;
       case 'statusApplied':
-        if (!party.has(event.actor) && STATUSES.has(event.status) && statusAction !== null && statusAction.turn === event.turn &&
+        if (!party.has(event.actor) && event.selfApplied !== true && STATUSES.has(event.status) && statusAction !== null && statusAction.turn === event.turn &&
             (statusAction.targets === null || statusAction.targets.includes(event.actor))) {
           const def = STATUSES.get(event.status);
           if (!def.harmful) break;
