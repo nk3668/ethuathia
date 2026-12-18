@@ -52,7 +52,7 @@ Waves 3 onward were replanned on 2026-12-15 so that each wave's two items build 
 | 8 (done) | ETH-322 the per-floor net while rules keep firing | ~~ETH-324 the seed 6 Hollow Court stall~~ (dropped 2026-12-16: seed 6 wins on 026636c), so ETH-321 the bestiary per-band minimum (from Wave 11); lane C: ETH-328 the damaging-zone leave stall (size S, added 2026-12-16, Nate) | ETH-322: ETH-320 (W5). ETH-324: ETH-253 (W6). ETH-328: ETH-323 (W7) |
 | 9 (done) | ETH-248 long-run close-out (final measurements after ETH-329 merges) | ETH-294 dungeon-exclusive unique gear; lane C: ETH-329 the harness step budget, then ETH-330 stuck events by rule (harness-only, size S each, added 2026-12-16, Nate; 248, 294 and 329 build at once, 2026-12-17) | ETH-248, ETH-294: ETH-253 (W6). ETH-329, ETH-330: nothing |
 | 10 (done) | ETH-139 The Ash Kilns | ETH-210 Guild Hall Tier III | ETH-139: ETH-230, 254 (W1), ETH-250 (W2). ETH-210: only ETH-230 (W1) |
-| 11 (in progress) | free (ETH-321 moved to Wave 8 when ETH-324 was dropped) | Codex: ETH-326 casters on Danger 1 to 3 floors (size S, added 2026-12-16) | nothing |
+| 11 (in progress) | free (ETH-321 moved to Wave 8 when ETH-324 was dropped) | Codex: ETH-326 casters on Danger 1 to 3 floors (done in #296) | nothing |
 | 12 | ETH-331 speed buffs and impairments for adventurers and monsters, and an answer to foes that back away (size M, may split; design agreed with Nate first; added 2026-12-16) | free (ETH-331's parts if it splits) | ETH-323 (W7) |
 | 13 | ETH-166 the M5.* capstone, balancing the Old Delve and the Underfold together | free | every M5.5 item |
 
@@ -402,7 +402,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-319](adventurer-ai/ETH-319-remembered-items-drop-enchantments.md) | Remembered items drop enchantments and affixes, so a full-pack adventurer loops on act.pick_up | adventurer-ai | M5.5 | P2 | done | S |
 | [ETH-320](adventurer-ai/ETH-320-kiting-swarm-chase-loop.md) | Break the flee and rush loop against a faster ranged kiter | adventurer-ai | M5.5 | P1 | done | M |
 | [ETH-321](tools-balance/ETH-321-bestiary-per-band-minimum.md) | Replace the bestiary count cap with a per-Danger-band minimum | tools-balance | M5.5 | P2 | done | S |
-| [ETH-326](bestiary/ETH-326-early-caster-spawns.md) | Let caster monsters spawn on Danger 1 to 3 floors | bestiary | M5.5 | P1 | pending-review | S |
+| [ETH-326](bestiary/ETH-326-early-caster-spawns.md) | Let caster monsters spawn on Danger 1 to 3 floors | bestiary | M5.5 | P1 | done | S |
 | [ETH-322](adventurer-ai/ETH-322-floor-overstay-safety-net.md) | Make the per-floor turn limit work while combat rules keep firing | adventurer-ai | M5.5 | P2 | done | M |
 | [ETH-323](adventurer-ai/ETH-323-censer-leave-zone-stall.md) | Stop adventurers stalling on act.leave_zone near a Thurifer's censer smoke | adventurer-ai | M5.5 | P1 | done | M |
 | [ETH-324](adventurer-ai/ETH-324-underfold-seed-6-court-stall.md) | Diagnose and fix the Underfold seed 6 stall on Hollow Court floors 22 to 23 | adventurer-ai | M5.5 | P1 | dropped | S |

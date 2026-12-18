@@ -2,7 +2,7 @@
 id: ETH-326
 title: Let caster monsters spawn on Danger 1 to 3 floors
 type: feature
-status: pending-review
+status: done
 assignee: codex
 priority: P1
 milestone: M5.5
@@ -26,10 +26,10 @@ Found in ETH-138 (Wave 6): the Threadlurker (a caster at Danger 2 to 7) spawned 
 - Test schema, boundaries, real room spawns in both dungeons, seeded replay, patrol exclusion and existing safety and density checks. Compare fresh solo seeds 1 through 20 per dungeon against the wave base, separating initial ordinary spawns from guards. Check actual death floors and killers, wins, wipes, depth, stalls and caps. Leave broad tuning to ETH-166.
 
 ## Acceptance criteria
-- [ ] Caster-role monsters with Danger reaching 1 to 3 can spawn on those floors in both dungeons: for example `squad.shield_and_bolt` down to minDanger 2 or 3, or a new small "lone caster" or "caster with escort" blueprint from Danger 1. The spec picks one and says why.
-- [ ] Spawn counts measured before and after for the affected monsters (mire toad, dustcap, lantern cap, and any other caster whose window starts below 4), on the Old Delve and the Underfold.
-- [ ] This changes the Old Delve on purpose: T0 is expected to fail; record the hash diffs, the spawn changes and a short smoke on both dungeons (wins, wipes, early-floor deaths) for Nate to judge. Party at level 1 against a ranged caster on floor 1 is the risk to watch.
-- [ ] Codex, tooltip and log text need no change unless a new blueprint name is shown somewhere.
+- [x] Caster-role monsters with Danger reaching 1 to 3 can spawn on those floors in both dungeons: for example `squad.shield_and_bolt` down to minDanger 2 or 3, or a new small "lone caster" or "caster with escort" blueprint from Danger 1. The spec picks one and says why.
+- [x] Spawn counts measured before and after for the affected monsters (mire toad, dustcap, lantern cap, and any other caster whose window starts below 4), on the Old Delve and the Underfold.
+- [x] This changes the Old Delve on purpose: T0 is expected to fail; record the hash diffs, the spawn changes and a short smoke on both dungeons (wins, wipes, early-floor deaths) for Nate to judge. Party at level 1 against a ranged caster on floor 1 is the risk to watch.
+- [x] Codex, tooltip and log text need no change unless a new blueprint name is shown somewhere.
 
 ## Notes
 - ETH-138's mire toad edge spawn uses the existing ecology.
@@ -42,6 +42,8 @@ Found in ETH-138 (Wave 6): the Threadlurker (a caster at Danger 2 to 7) spawned 
 - 2026-12-17: Nate approved the implementation plan and confirmed Lone Caster at Danger 1 to 3, weight 1. High review priority for shared encounter generation and changed seeded outcomes. Nate waived independent review for the item and wave PRs because no peer AI is available, authorizing merge after self-review and verification.
 - 2026-12-17: Built in 461b696. Updated the harness fixtures in 31f2fe6. Seed 1 now takes 909 steps, exceeding the test's old 900-step ceiling. The extension test leaves the last fifth of a full run for the extension. Seed 5 no longer produced a stuck event in three floors with two adventurers, so the report test covers solo seed 2's event on turn 698. All original assertions remain. No runtime budget or stuck-detection changes.
 - 2026-12-17: Opened [#296](https://github.com/nk3668/ethuathia/pull/296) into `m55-wave-11` for self-review. High priority confirmed. `npm.cmd run check` passed (302 files, 3,749 tests), including ordinary room placement in both dungeons and the two harness suites.
+- 2026-12-17: Codex reviewed the published [#296](https://github.com/nk3668/ethuathia/pull/296) at 9c1deb8 against b9199e5. No blockers, open threads or CI checks. Verified inclusive bounds, shared room/cache/surge selection, unchanged patrols, real spawn and budget coverage, and the absence of player-facing squad text. Only the ticket and index changed since the passing check on 31f2fe6. All four criteria met under Nate's recorded waiver.
+- 2026-12-17: Wave 11 handoff after integration and cleanup is Wave 12 (ETH-331, unclaimed). [ETH-166](../tools-balance/ETH-166-foes-and-loot-balance-pass.md) covers the balance observations below.
 
 ### Verification for Wave 11
 
