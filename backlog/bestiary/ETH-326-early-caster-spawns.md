@@ -2,7 +2,7 @@
 id: ETH-326
 title: Let caster monsters spawn on Danger 1 to 3 floors
 type: feature
-status: in-progress
+status: pending-review
 assignee: codex
 priority: P1
 milestone: M5.5
@@ -32,7 +32,7 @@ Found in ETH-138 (Wave 6): the Threadlurker (a caster at Danger 2 to 7) spawned 
 - [ ] Codex, tooltip and log text need no change unless a new blueprint name is shown somewhere.
 
 ## Notes
-- If it lands, ETH-138's mire toad edge spawn starts working without a change.
+- ETH-138's mire toad edge spawn uses the existing ecology.
 - The Threadlurker stays a skirmisher (its own rules); revisit only if Nate wants it back as a caster.
 - ETH-321 shipped in Wave 8 (#284). ETH-326 is the only Wave 11 item.
 
@@ -40,3 +40,29 @@ Found in ETH-138 (Wave 6): the Threadlurker (a caster at Danger 2 to 7) spawned 
 - 2026-12-16: Created on Nate's word from the ETH-138 Threadlurker finding.
 - 2026-12-17: Nate assigned M5.5 Wave 11 (ETH-326 only) to Codex. Started `eth-326-early-caster-spawns` in `.claude/worktrees/eth-326` from `m55-wave-11` at b9199e5. No dependencies or competing claims.
 - 2026-12-17: Nate approved the implementation plan and confirmed Lone Caster at Danger 1 to 3, weight 1. High review priority for shared encounter generation and changed seeded outcomes. Nate waived independent review for the item and wave PRs because no peer AI is available, authorizing merge after self-review and verification.
+- 2026-12-17: Built in 461b696. Updated the harness fixtures in 31f2fe6. Seed 1 now takes 909 steps, exceeding the test's old 900-step ceiling. The extension test leaves the last fifth of a full run for the extension. Seed 5 no longer produced a stuck event in three floors with two adventurers, so the report test covers solo seed 2's event on turn 698. All original assertions remain. No runtime budget or stuck-detection changes.
+- 2026-12-17: Opened [#296](https://github.com/nk3668/ethuathia/pull/296) into `m55-wave-11` for self-review. High priority confirmed. `npm.cmd run check` passed (302 files, 3,749 tests), including ordinary room placement in both dungeons and the two harness suites.
+
+### Verification for Wave 11
+
+Paired fresh solo seeds 1–20 on the default settings, comparing b9199e5 with 461b696. The later 31f2fe6 changes only two test fixtures.
+
+| Measure | Old Delve | Underfold |
+|---|---:|---:|
+| Wins / wipes | 19 / 1 → 19 / 1 | 12 / 8 → 10 / 10 |
+| Mean depth | 10.55 → 10.50 | 17.95 → 16.15 |
+| Deaths on floors 1–3 | 0 → 0 | 0 → 0 |
+| Stuck events (runs affected) | 6 (4) → 13 (5) | 35 (13) → 41 (14) |
+| Stalls, turn caps, floor safety net activations | 0 → 0 | 0 → 0 |
+| All mire toad spawns | 25 → 57 | 96 → 126 |
+| All dustcap spawns | 2 → 5 | 32 → 36 |
+| All lantern cap spawns | 15 → 23 | 0 → 12 |
+| Initial room mire toads on floors 1 / 2 / 3 | 0 / 0 / 0 → 15 / 12 / 5 | 0 / 0 / 0 → 7 / 14 / 5 |
+| Initial room dustcaps on floor 3 | 0 → 3 | 0 → 4 |
+| Initial room lantern caps on floor 3 | 0 → 6 | 0 → 11 |
+
+All-run counts include guards, respawns and the return trip. The initial room count uses `planFloor`, excluding patrols, boss groups and cache guards. The three species above cover every registered caster with a minimum Danger below 4.
+
+- T0 changed all 20 hashes in each dungeon as expected. The new blueprint changes the weighted draw for ordinary rooms from the first floor. All 40 replays matched the new harness hashes. Initial floor 4 spawn plans matched the base in all 40 comparisons.
+- The `fell` events put the Old Delve wipe at Foreman Dunmarrow on floor 6 before and floor 8 after. All ten Underfold wipes after the change were on floors 9–11, eight to Kilnmaster Orsolt, one to burning and one to a cavern brute. Seeds 1, 6, 14 and 17 switched to wipes, while 12 and 15 switched to victories. Revisit the Kilns and stuck-event counts in ETH-166. This sample is too small to establish a lasting change in win rate.
+- T1–T3 remain with the capstone. Extended 200-seed runs are on hold.
