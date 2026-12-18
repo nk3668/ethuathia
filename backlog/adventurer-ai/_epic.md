@@ -33,7 +33,7 @@ Adventurers that explore, fight and survive competently with zero player rules, 
 - [ ] [ETH-214 Find why a three-Lorekeeper party still trips stuck detection on seed 12](ETH-214-lorekeeper-party-stuck-seed-12.md)
 - [ ] [ETH-281 Make stanceBlock yield to Briarfolk corpses and ready class healing abilities](ETH-281-stance-block-yield-corpse-and-heals.md)
 - [ ] [ETH-333 Keep each pursuer ignored until its own futile flight expires](ETH-333-overlapping-futile-flights.md)
-- [ ] [ETH-334 Preserve dropped AI goals when baseline rules change between saves](ETH-334-saved-baseline-rule-identity.md)
+- [x] [ETH-334 Preserve dropped AI goals when baseline rules change between saves](ETH-334-saved-baseline-rule-identity.md)
 - [ ] [ETH-335 Distinguish Scout zone waits from ordinary stair gathering](ETH-335-zone-wait-intent.md)
 - [ ] [ETH-336 Align Under fire and Rush the caster with damaging zone casters](ETH-336-zone-caster-response.md)
 - [ ] [ETH-337 Trace four-member pickup stalls on deep Underfold floors](ETH-337-underfold-party-pickup-stalls.md)
