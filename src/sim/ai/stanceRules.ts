@@ -17,7 +17,7 @@ import { adjacentEnemies, hpPercent } from '../combat/rules';
 import { freshThreats, visibleThreats } from '../combat/threat';
 import { buildGoalMap, UNREACHABLE } from '../goalMap';
 import { carriesHealingPotion } from '../floors/fountains';
-import { knownStairs, headingOut } from '../floors/rules';
+import { knownStairs, headingOut, pursuitYieldsToFloorNet } from '../floors/rules';
 import { isBottomFloor } from '../floors/dungeon';
 import { explored } from '../perception';
 import type { ActorEntity } from '../state';
@@ -148,7 +148,8 @@ export const COND_RECKLESS_CHARGE = defineCondition({
     if (stanceBlock(ctx, { threats: false }) !== null) return { ok: false, detail: '' };
     if (hpPercent(state, actor) < fleeBelowOf(actor)) return { ok: false, detail: '' };
     const target = chargeTarget(ctx);
-    return target === null ? { ok: false, detail: '' } : { ok: true, detail: `${target.name} in sight` };
+    if (target === null || pursuitYieldsToFloorNet(ctx)) return { ok: false, detail: '' };
+    return { ok: true, detail: `${target.name} in sight` };
   },
   describe: () => 'an enemy that can hurt the party is in sight',
 });
