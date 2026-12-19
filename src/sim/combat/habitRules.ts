@@ -16,6 +16,7 @@ import { followMap, nameOf } from '../ai/navigate';
 import { defineCondition, defineRuleAction, noParams } from '../ai/types';
 import type { AiCtx, ConditionDef, Resolved, RuleActionDef } from '../ai/types';
 import { buildGoalMap, UNREACHABLE } from '../goalMap';
+import { pursuitYieldsToFloorNet } from '../floors/rules';
 import { CONDITIONS } from '../registries';
 import type { ActorEntity, RunState } from '../state';
 import { adjacentEnemies, distance, fleeingNow, hpPercent, pathGridFor, visibleEnemies } from './rules';
@@ -104,7 +105,8 @@ export const COND_FINISHER_TARGET = defineCondition({
     const { state, actor } = ctx;
     if (actor.actor.faction !== 'party' || fleeingNow(state, actor) || habitYields(ctx)) return { ok: false, detail: '' };
     const target = finisherTarget(state, actor);
-    return target === null ? { ok: false, detail: '' } : { ok: true, detail: `${nameOf(target)} is at ${Math.round(hpPercent(state, target))}% HP` };
+    if (target === null || pursuitYieldsToFloorNet(ctx)) return { ok: false, detail: '' };
+    return { ok: true, detail: `${nameOf(target)} is at ${Math.round(hpPercent(state, target))}% HP` };
   },
   describe: () => 'a badly wounded enemy is close',
 });

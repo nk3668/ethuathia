@@ -13,6 +13,7 @@ import {
   createRun,
   deserialize,
   getEntity,
+  getMemory,
   moveEntity,
   perceiveParty,
   serialize,
@@ -261,6 +262,45 @@ describe('the per-floor net (ETH-322)', () => {
     checkFloorNet({ state, actor: hero }, emit, () => 0);
     expect(events.map((e) => e.dir)).toEqual(['down', 'up']);
     expect(hero.ai.memory.floorNet?.dir).toBe('up');
+  });
+
+  it.each([
+    { option: 'tactic.berserker', action: 'act.charge', dir: 'down' },
+    { option: 'tactic.reckless', action: 'act.charge', dir: 'down' },
+    { option: 'tactic.finisher', action: 'act.finish_wounded', dir: 'down' },
+    { option: 'tactic.finisher', action: 'act.finish_wounded', dir: 'up' },
+  ] as const)('$option stops chasing when the floor net can lead the party $dir (ETH-349)', ({ option, action, dir }) => {
+    const state = createRun({
+      party: [{
+        ...HERO,
+        classId: option === 'tactic.berserker' ? 'class.reaver' : HERO.classId,
+        tactics: {
+          role: option === 'tactic.berserker' ? option : 'tactic.damage',
+          habits: option === 'tactic.finisher' ? [option] : [],
+        },
+      }],
+      tactics: { stance: option === 'tactic.reckless' ? option : 'tactic.steady' },
+      depth: 2, floorTurnCap: CAP, monsters: false,
+      floorTexts: [['##########', '#<..@..>.#', '##########'], BELOW],
+    }, 35);
+    const actor = getEntity(state, state.party[0] as EntityId) as AiActor;
+    const ctx = { state, actor };
+    // Put the wounded foe in the opposite direction from the stairs.
+    const foe = spawnMonster(state, 'monster.gloam_rat', actor.floor, { x: dir === 'down' ? 2 : 6, y: 1 }) as ActorEntity;
+    foe.actor.hp = 1;
+    perceiveParty(state);
+    if (dir === 'up') state.domains.run.leaving = { turn: 0, reason: 'ordered', by: null, announced: false };
+    expect(chooseRule(ctx)).toMatchObject({ action, rule: { option } });
+    checkFloorNet(ctx, () => undefined, () => 0);
+    state.turn = FLOOR_NET_HURT_IDLE_TURNS + 1;
+    checkFloorNet(ctx, () => undefined, () => 0);
+    expect(actor.ai.memory.floorNet?.dir).toBe(dir);
+    expect(chooseRule(ctx)?.action).toBe('act.floor_net');
+
+    // A latch alone must not suppress pursuit if the route is no longer known.
+    const { cells, width } = getMemory(state, actor.floor).terrain;
+    cells[width + (dir === 'down' ? 5 : 3)] = 0;
+    expect(chooseRule(ctx)).toMatchObject({ action, rule: { option } });
   });
 
   it('waits at the stairs for the rest of the party instead of returning nothing, so a gathered member is not pulled away', () => {

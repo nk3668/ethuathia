@@ -263,6 +263,11 @@ export const COND_FLOOR_BUDGET_SPENT = defineCondition({
   describe: () => 'the floor’s turn budget has run out',
 });
 
+/** Charge and Finisher run before the baseline. Stop pursuing only while the floor net has a usable route (ETH-349). */
+export function pursuitYieldsToFloorNet(ctx: AiCtx): boolean {
+  return COND_FLOOR_BUDGET_SPENT.evaluate(ctx, undefined).ok && floorNetWay(ctx) !== null;
+}
+
 /**
  * True while a living party member stands on the bottom floor of the dungeon, which has no stairs
  * down. The baseline turns back there. A run-scope condition (ETH-121): it reads the party, not

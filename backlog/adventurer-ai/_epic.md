@@ -2,7 +2,7 @@
 epic: adventurer-ai
 title: Decision engine and baseline AI
 status: active
-milestones: [M0, M1, M1.6, M3, M5.5.1, M6, later]
+milestones: [M0, M1, M1.6, M3, M5.5, M5.5.1, M6, later]
 ---
 
 ## Goal
@@ -37,3 +37,4 @@ Adventurers that explore, fight and survive competently with zero player rules, 
 - [ ] [ETH-335 Distinguish Scout zone waits from ordinary stair gathering](ETH-335-zone-wait-intent.md)
 - [ ] [ETH-336 Align Under fire and Rush the caster with damaging zone casters](ETH-336-zone-caster-response.md)
 - [ ] [ETH-337 Trace four-member pickup stalls on deep Underfold floors](ETH-337-underfold-party-pickup-stalls.md)
+- [x] [ETH-349 Stop Charge and Finisher from overriding the floor exit indefinitely](ETH-349-pursuit-floor-budget.md)
