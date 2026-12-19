@@ -437,6 +437,8 @@ export const CLASS_RUNEWARD = defineClass({
   },
   proficiencies: ['staff', 'blunt', 'shield', 'light', 'medium'],
   kit: ['item.ashwood_staff', 'item.round_shield'],
+  // A single control tool gives Aegis a way to seal a threat from the start.
+  supplies: ['item.thunderpod'],
   kitUpgrade: { weapon: 'item.runed_stave', defense: 'item.sigil_buckler' },
   trinket: 'item.wardstone_band',
   stamp: 'warding',

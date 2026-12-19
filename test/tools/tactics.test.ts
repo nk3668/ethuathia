@@ -254,15 +254,16 @@ const wall = '#'.repeat(WIDTH);
 const HALL = [wall, `#@${'.'.repeat(WIDTH - 3)}#`, `#${'.'.repeat(WIDTH - 2)}#`, wall];
 
 /** Runs a hand-built hall for `turns` game turns, feeding a tracker, and returns it. */
-function playHall(role: string, supplies: [string, number][], turns: number) {
+function playHall(classId: string, role: string | undefined, supplies: [string, number][], turns: number) {
   const state = createRun(
-    { party: [{ name: 'Mira', classId: 'class.reaver', raceId: 'race.human', tactics: { role } }], floorText: HALL, depth: 1, monsters: false },
+    { party: [{ name: 'Mira', classId, raceId: 'race.human', ...(role === undefined ? {} : { tactics: { role } }) }], floorText: HALL, depth: 1, monsters: false },
     1,
   );
   const memory = getMemory(state, 'd1').terrain.cells;
   const terrain = getFloor(state, 'd1').terrain.cells;
   for (let i = 0; i < terrain.length; i++) memory[i] = (terrain[i] as number) + 1;
   const hero = getEntity(state, state.party[0] as EntityId) as AiActor;
+  const startingPods = hero.inventory?.items.filter((item) => item.def === 'item.thunderpod').reduce((sum, item) => sum + item.qty, 0);
   for (const [def, qty] of supplies) addToInventory(hero, { def, qty });
   spawnMonster(state, 'monster.gloam_rat', 'd1', { x: 8, y: 1 });
   const tracker = new TacticsTracker(snapshot(state));
@@ -270,12 +271,20 @@ function playHall(role: string, supplies: [string, number][], turns: number) {
     const before = snapshot(state);
     tracker.record(step(state, []), before);
   }
-  return tracker.result();
+  return { ...tracker.result(), startingPods };
 }
 
 describe('tactics metrics on a hand-built hall', () => {
+  it('lets a default Runeward use Aegis to control a real foe with its starting kit', () => {
+    const result = playHall('class.runeward', undefined, [], 40);
+    expect(result.startingPods).toBe(1);
+    expect(result.hits['tactic.aegis']).toBeGreaterThan(0);
+    expect(result.control.stuns).toBe(1);
+    expect(result.control.foeTurnsLost).toBeGreaterThan(0);
+  });
+
   it('counts the Controller\'s decisions, the stun it lands and the turns the foe loses', () => {
-    const result = playHall('tactic.controller', [['item.thunderpod', 1]], 40);
+    const result = playHall('class.reaver', 'tactic.controller', [['item.thunderpod', 1]], 40);
     expect(result.inPlay['tactic.controller']).toBe(1);
     expect(result.hits['tactic.controller']).toBeGreaterThan(0);
     expect(result.control.stuns).toBe(1);
@@ -284,7 +293,7 @@ describe('tactics metrics on a hand-built hall', () => {
   });
 
   it('counts a Controller with nothing to throw as a fallback, with no control landed', () => {
-    const result = playHall('tactic.controller', [], 40);
+    const result = playHall('class.reaver', 'tactic.controller', [], 40);
     expect(result.fallbacks['tactic.controller']).toBeGreaterThan(0);
     expect(result.control.stuns).toBe(0);
     expect(result.control.slows + result.control.blinds).toBe(0);
