@@ -63,6 +63,8 @@ export interface SurgeProfile {
   readonly dangerWindow: number;
   readonly templateBonus: number;
   readonly countMul: number;
+  /** Extra share of the rolled wave, fractionally rounded on its own stream. */
+  readonly extraFraction?: number;
 }
 
 /** The share of room groups that start asleep in a dungeon with no `sleepChance` of its own (ETH-097). 0 switches sleeping off. */
@@ -149,6 +151,7 @@ export const encountersSchema: z.ZodType<DungeonEncounterProfile> = z.strictObje
       dangerWindow: nonNegativeFinite,
       templateBonus: unitChance,
       countMul: nonNegativeFinite,
+      extraFraction: unitChance.optional(),
     })
     .optional(),
 });
@@ -201,14 +204,14 @@ export function defineDungeon(def: DungeonDef): DungeonDef {
   return DUNGEONS.register(def);
 }
 
-/** The Old Delve's encounter curves, which the Underfold starts from (ETH-230). */
-const OLD_DELVE_ENCOUNTERS: DungeonEncounterProfile = {
+/** Shared encounter curves before the Old Delve's return-trip adjustment (ETH-166). */
+const BASE_ENCOUNTERS = {
   budgetMul: 1.4,
   templateRamp: { minDanger: 3, base: 0.03, perDanger: 0.03, max: 0.3 },
   ood: { minDanger: 3, chance: 0.05, boost: 2 },
   patrolMul: 1,
   surge: { dangerWindow: 2, templateBonus: 0.1, countMul: 1.1 },
-};
+} satisfies DungeonEncounterProfile;
 
 /** The first dungeon, open from the start. */
 export const DUNGEON_OLD_DELVE = defineDungeon({
@@ -228,7 +231,10 @@ export const DUNGEON_OLD_DELVE = defineDungeon({
     { stratum: 'stratum.middle_workings', length: { min: 3, max: 4 } },
     { stratum: 'stratum.lower_workings', length: { min: 3, max: 4 } },
   ],
-  encounters: OLD_DELVE_ENCOUNTERS,
+  encounters: {
+    ...BASE_ENCOUNTERS,
+    surge: { ...BASE_ENCOUNTERS.surge, extraFraction: 0.1 },
+  },
 });
 
 /**
@@ -256,6 +262,6 @@ export const DUNGEON_UNDERFOLD = defineDungeon({
     { stratum: 'stratum.black_fathoms', length: { min: 3, max: 4 } },
     { stratum: 'stratum.hollow_court', length: { min: 3, max: 4 } },
   ],
-  encounters: OLD_DELVE_ENCOUNTERS,
+  encounters: BASE_ENCOUNTERS,
   unlock: { kind: 'winRuns', count: 1 },
 });
