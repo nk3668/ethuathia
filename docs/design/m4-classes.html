@@ -570,7 +570,7 @@ const CLASS_TREES = [
     ]},
   ]},
   { id: 'mistcaller', name: 'Mistcaller', item: 'ETH-204 (the class: ETH-198)', starting: 'Spring Rain, Ember Bolt',
-    build: 'Its default tactics are Tideweaver · Back line · Casters, which Wellspring suits best.',
+    build: 'Its default tactics are Tideweaver · Back line · Casters, which Wellspring suits best. The Damage role gives the Mistcaller +1 MP recovery (one MP every 7 turns in combat instead of 8, ETH-350).',
     trees: [
     { name: 'Wellspring', theme: 'Water that heals: rain over time, cleansing, and springs on the ground.', nodes: [
       { row: 1, kind: 'ability', name: 'Purify', tags: ['heal'], facts: 'one ally within 5 · cd 12 · 3 MP', eff: 'Washes away Poisoned, Burning, Bleeding and Chilled, and heals 3.', when: 'an ally with one of those statuses', needs: 'status removal' },
@@ -619,7 +619,7 @@ const CLASS_TREES = [
     ]},
   ]},
   { id: 'runeward', name: 'Runeward', item: 'ETH-221', starting: 'Runic Ward, Siphon Mend',
-    build: 'Its default tactics (Aegis · Front line · Protect allies) suit the Aegis ward-tank tree best.',
+    build: 'Its default tactics (Aegis · Front line · Protect allies) suit the Aegis ward-tank tree best. One starting Thunderpod lets Aegis stun a threat right away (ETH-166).',
     trees: [
     { name: 'Aegis', theme: 'Holding the doorway with wards, armor and interposition — low damage, high staying power.', nodes: [
       { row: 1, kind: 'ability', name: 'Beckoning Sigil', tags: ['control'], facts: 'foes within 2 · cd 12 · 3 MP', eff: 'Every foe within 2 that can be Taunted is Taunted for 3 turns.', when: 'a foe hitting an ally below 65% or 2+ foes within 2' },

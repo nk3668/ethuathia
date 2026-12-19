@@ -2,14 +2,15 @@
 id: ETH-166
 title: Foes, loot and second dungeon balance pass (M5.* capstone)
 type: chore
-status: idea
+status: in-progress
 priority: P2
 milestone: M5.5
 epic: tools-balance
 size: L
+assignee: codex
 depends_on: [ETH-041, ETH-042, ETH-052, ETH-045, ETH-054, ETH-153, ETH-228, ETH-229, ETH-097, ETH-215, ETH-216, ETH-230, ETH-232, ETH-137, ETH-138, ETH-139, ETH-140, ETH-210, ETH-248, ETH-249, ETH-250, ETH-251, ETH-252, ETH-253, ETH-254, ETH-294, ETH-295, ETH-313, ETH-314, ETH-315, ETH-319, ETH-321, ETH-322, ETH-323, ETH-324, ETH-326, ETH-328, ETH-329, ETH-330, ETH-331]
 created: 2026-11-24
-updated: 2026-12-18
+updated: 2026-12-19
 ---
 
 ## Summary
@@ -17,6 +18,39 @@ The one balance capstone for M5, M5.1 and M5.5, run at the very end of M5.5. Bal
 
 ## Why
 The milestone balance check (`docs/DIFFICULTY_PHILOSOPHY.md` §9.1). New foes and better loot shift difficulty in both directions at once, and the second dungeon scales like the Old Delve for its first 10 floors, so tuning both together avoids tuning the second dungeon against Old Delve numbers that are about to move.
+
+## Old Delve experiments
+Nate approved a 10% increase to the number of new pursuers and a single starting Thunderpod for the Runeward. Use a separate seeded roll for the fractional headcount so a solo wave of three has a 30% chance of a fourth pursuer. Keep the Underfold, explicit count overrides and depth shifts unchanged. Aegis can already throw the pod. [ETH-350](../characters/ETH-350-mistcaller-damage-balance.md) covers the separate Mistcaller decision. These trials leave XP, the Vanguard, healing, loot, monster stats and armor unchanged.
+
+### Why return fights are easy
+
+On the experimental branch, each row uses Old Delve seeds 1–20. The solo run is fresh. Both four-member groups use the progressed preset. Mixed fields Vanguard, Lorekeeper, Reaver and Outrider. The counts below include only newly spawned pursuers, tracked by entity ID. A one-shot means the first HP loss killed a full-health monster. Incoming hits are landed strikes after armor, before wards and overkill limits. They exclude damage over time.
+
+| Group | One-shot kills / surge deaths | One-damage hits / landed strikes | Average power before armor | Average target armor |
+| --- | ---: | ---: | ---: | ---: |
+| Solo Vanguard | 72/394 (18.3%) | 671/673 (99.7%) | 4.36 | 7.31 |
+| Four Vanguards | 80/848 (9.4%) | 1,560/1,663 (93.8%) | 4.56 | 5.80 |
+| Mixed | 270/867 (31.1%) | 419/681 (61.5%) | 4.51 | 4.05 |
+
+Sablewing swarms and rattling choirs accounted for 60 of the solo Vanguard’s 72 one-shots. That Vanguard never one-shot a basalt giant or cavern brute. All 85 of their landed blows dealt one damage after armor. Increasing health across the board would also prolong fights with these two enemies.
+
+### Isolated trials, excluded from gameplay
+
+Each variant starts from the larger surge with unchanged XP. On the same 20 seeds, +25% base HP (rounded up) for new pursuers reduced solo Vanguard one-shots to 12/393. Landed blows rose from 673 to 882. Giving pursuers +1 base damage instead left 626/660 hits at one damage. All 19 solo relic carriers and all 20 mixed parties escaped in both variants.
+
+For party members only, let D be incoming strike power and A total armor. The current rule is max(1, D − A). Two prototypes changed all incoming strikes from floor one. Each cell shows victories out of 20.
+
+| Rule | Solo Vanguard | Solo Runeward | Solo Mistcaller (Tideweaver) | Mixed |
+| --- | ---: | ---: | ---: | ---: |
+| Current | 19 | 6 | 5 | 20 |
+| Percentage, max(1, round(5D / (5 + A))) | 14 | 2 | 5 | 20 |
+| Minimum damage, max(1, D − A, round(D / 3)) | 17 | 6 | 5 | 20 |
+
+The minimum damage rule reduced the solo Vanguard’s share of one-damage surge hits to 55.6%. It preserves more of the early game than the percentage rule in this sample. All surviving relic carriers still escaped under both whole-run formulas. A separate trial applying the percentage rule only to new pursuers caused one solo return wipe in 19 relic trips. Test minimum damage on more seeds and watch the middle boss before changing armor. These trials do not establish that equipment alone is the cause. They include armor from all sources.
+
+### Leveling proposal on hold
+
+For level L, a candidate cumulative XP requirement is `13 × L × (L − 1) + 80 × max(0, L − 6)²`. The added cost starts at zero at level 6 and grows gradually. Levels 6–10 would take 390, 626, 1,048, 1,656 and 2,450 total XP. The coefficient fits the goal of finishing around level 9. Applying the formula to historical XP from 47 winning fresh solo Vanguard runs on seeds 1–50 gives levels 8–10, mean 9.06. This projection holds earned XP fixed. Slower growth may change combat, survival and XP earned. Leave the curve unchanged until the class and armor decisions are settled.
 
 ## Acceptance criteria
 **The Old Delve:**
@@ -49,3 +83,7 @@ The milestone balance check (`docs/DIFFICULTY_PHILOSOPHY.md` §9.1). New foes an
 - 2026-12-16: depends_on gains ETH-326 (casters on Danger 1 to 3 floors, Wave 11).
 - 2026-12-16: depends_on gains ETH-329 (harness step budget), ETH-330 (stuck events by rule) and ETH-331 (speed effects); moved to Wave 13 behind ETH-331's own Wave 12 (Nate).
 - 2026-12-18: M5.5 Wave 13 baseline at `c68a8e0` found two pursuit loops. Nate requested a separate fix on `eth-166-ai-loops` ([ETH-349](../adventurer-ai/ETH-349-pursuit-floor-budget.md)). Balance changes still await approval.
+- 2026-12-18: After ETH-349 merged in [#307](https://github.com/nk3668/ethuathia/pull/307), Nate requested the Wave 13 experiments on `eth166-codex-balancing` from `06f757b`. Codex is working on ETH-166 and ETH-350 in separate worktrees under `.claude/worktrees`. High peer priority for both. No approval to merge these experiments.
+- 2026-12-18: Across fresh solo Vanguard, progressed four Vanguards and progressed Vanguard/Lorekeeper/Reaver/Outrider, seeds 1–20 each, the surge added 271 pursuers (2,615 to 2,886). All 59 relic trips escaped in each sample. A 1,400-step comparison matched all 20 fresh Vanguard hashes against `06f757b`. The full comparison changed all 19 returning runs and preserved the seed 14 wipe.
+- 2026-12-18: With the Thunderpod, fresh solo Runeward used Aegis once on each of seeds 1–50. Wins stayed at 16/50. Three prior losses became wins and three wins became losses. Foreman deaths went from 17 to 13. The 200-seed acceptance runs remain deferred.
+- 2026-12-19: Integrated the approved ETH-350 bonus into `eth166-codex-balancing`. Content validation and `npm run check` passed, including 3,802 tests across 304 files. Combat and XP findings above remain proposals. Revisit the Foreman encounter and return lethality before changing loot or healing.
