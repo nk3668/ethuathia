@@ -1,6 +1,6 @@
 # Backlog Index
 
-**Next ID: ETH-349** (ETH-311 and ETH-312 are reserved for Gemini's two bonus-section types, being added on 2026-12-14.)
+**Next ID: ETH-350** (ETH-311 and ETH-312 are reserved for Gemini's two bonus-section types, being added on 2026-12-14.)
 
 **Current milestone: M5.5 (The Underfold), planned 2026-12-14; Wave 1 done (#256, #257, #258); Wave 2 done 2026-12-15 on `m55-wave-2` (#260, #261, #262, #263); Wave 3 done 2026-12-15 on `m55-wave-3` (#266, #267); Wave 4 done 2026-12-15 on `m55-wave-4` (#269, #270); Wave 5 done 2026-12-16 on `m55-wave-5` (#272, #273, #274); Wave 6 done 2026-12-16 on `m55-wave-6` (#276, #277); Wave 7 done 2026-12-16 on `m55-wave-7` (#279, #280); Wave 8 done 2026-12-16 on `m55-wave-8` (#283, #284, #285; ETH-324 dropped); Wave 9 done 2026-12-17 on `m55-wave-9` (#287, #288, #289, #290; three builders at once, Nate); Wave 10 done 2026-12-17 on `m55-wave-10` (#292, #293); Wave 11 done 2026-12-17 on `m55-wave-11` (#296). Wave 12 done 2026-12-18 on `m55-wave-12` (#298).** M5.4.1 is finished and merged into `main` (its branches were deleted on 2026-12-14). Nate assigned Waves 11 and 12 to Codex on 2026-12-17. Claude retains the other planned waves, following [the wave workflow](WORKFLOW.md). Gemini reviews 1 or 2 PRs a week where it can; see the review plan below. M5 (Foes and loot) is done except its capstone, ETH-166, at the end of M5.5. M5 gave monsters the ability engine, split dungeons into strata (themed bands of 3-4 floors, each ending in a themed mini-boss), and added monster families, uniques, elites, affixes and artifacts, food buffs and sleeping monsters.
 
@@ -400,6 +400,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-231](bestiary/ETH-231-deep-bestiary.md) | Deep bestiary - families, casters and mini-bosses for the second dungeon's deeper strata (Danger 11 and up) (split into per-stratum items) | bestiary | M5.5 | P1 | dropped | L |
 | [ETH-232](dungeon-gen/ETH-232-new-floor-types.md) | Caves floor type - cellular-automata caves in two sizes | dungeon-gen | M5.5 | P2 | done | M |
 | [ETH-210](town-meta/ETH-210-guild-hall-tier-three-deeper-dungeon.md) | Guild Hall Tier III and harder tier quests, once a deeper dungeon exists | town-meta | M5.5 | P2 | done | M |
+| [ETH-349](adventurer-ai/ETH-349-pursuit-floor-budget.md) | Stop Charge and Finisher from overriding the floor exit indefinitely | adventurer-ai | M5.5 | P1 | in-progress | S |
 | [ETH-166](tools-balance/ETH-166-foes-and-loot-balance-pass.md) | Foes, loot and second dungeon balance pass (M5.* capstone) | tools-balance | M5.5 | P2 | idea | L |
 | [ETH-233](tools-balance/ETH-233-second-dungeon-balance-pass.md) | Second dungeon balance pass (merged into ETH-166) | tools-balance | M5.5 | P2 | dropped | M |
 | [ETH-137](dungeon-gen/ETH-137-themed-dungeon-drowned-cisterns.md) | Stratum 2: The Drowned Cisterns (flooded halls, Danger 4 to 7) | dungeon-gen | M5.5 | P2 | done | M |
