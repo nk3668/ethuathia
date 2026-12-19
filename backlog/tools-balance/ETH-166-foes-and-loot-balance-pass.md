@@ -14,6 +14,8 @@ updated: 2026-12-19
 ---
 
 ## Summary
+Read the [ETH-166 Gemini handover](../HANDOVER-ETH-166.md) for the current branch, experimental results, approvals, rerun commands and next decisions. Update it alongside this ticket as work continues.
+
 The one balance capstone for M5, M5.1 and M5.5, run at the very end of M5.5. Balance both dungeons in one pass: first rebalance the Old Delve's danger and loot power after uniques, families, elites, affixes, artifacts and food landed, then set the second dungeon's target bands and tune it to them. (ETH-233, the separate M5.5 capstone, was merged into this item.)
 
 ## Why
