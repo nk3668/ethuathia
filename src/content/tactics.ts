@@ -367,6 +367,7 @@ export const ROLE_DAMAGE = defineTactic({
   tags: ['default'],
   axis: 'role',
   gearWeights: DAMAGE_GEAR_WEIGHTS,
+  favors: [{ classes: ['class.mistcaller'], bonus: [{ stat: 'mpRecovery', op: 'add', value: 1 }] }],
 });
 
 export const ROLE_HEALER = defineTactic({

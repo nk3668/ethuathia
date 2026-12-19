@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
+  bonusText,
   CLASS_KIND,
   CLASS_VANGUARD,
   CLASSES,
@@ -46,6 +47,7 @@ import {
 } from '../../src/sim';
 import type { ActorEntity, AdventurerConfig, AiActor, EntityId, RunState } from '../../src/sim';
 import { getStat } from '../../src/sim/stats/getStat';
+import { regenMp } from '../../src/sim/abilities/regen';
 
 const WIDTH = 40;
 const wall = '#'.repeat(WIDTH);
@@ -260,6 +262,56 @@ describe('good fit', () => {
     expect(parts(on.state, on.rea, 'damage')).toContain('Good fit: Front line');
     const off = build(true);
     expect(parts(off.state, off.rea, 'damage')).not.toContain('Good fit: Front line');
+  });
+
+  it('gives only Mistcallers the Damage MP recovery bonus and removes it on a role switch', () => {
+    const { state, actors } = party(member('Mist', 'class.mistcaller'), member('Van', 'class.vanguard', { role: 'tactic.damage' }));
+    const [mist, van] = actors as [AiActor, AiActor];
+    expect(statValue(state, mist, 'mpRecovery')).toBe(0);
+    expect(statValue(state, van, 'mpRecovery')).toBe(0);
+    expect(bonusText(TACTICS.get('tactic.damage'), 'class.mistcaller')).toBe('+1 MP recovery');
+
+    step(state, [{ type: 'setTactics', actor: mist.id, role: 'tactic.damage' }]);
+    expect(statValue(state, mist, 'mpRecovery')).toBe(1);
+    expect(getStat(state, mist, 'mpRecovery').parts.map((p) => p.source.label)).toContain('Good fit: Damage');
+    step(state, [{ type: 'setTactics', actor: mist.id, role: TIDEWEAVER }]);
+    expect(statValue(state, mist, 'mpRecovery')).toBe(0);
+    expect(checkInvariants(state)).toEqual([]);
+  });
+
+  it('disables the Mistcaller Damage bonus when class fit is switched off', () => {
+    const state = createRun({
+      party: [member('Mist', 'class.mistcaller', { role: 'tactic.damage' })],
+      floorText: HALL,
+      depth: 1,
+      monsters: false,
+      noFitBonus: true,
+    }, 1);
+    const mist = getEntity(state, state.party[0] as EntityId) as AiActor;
+    expect(statValue(state, mist, 'mpRecovery')).toBe(0);
+  });
+
+  it.each([
+    [TIDEWEAVER, 8],
+    ['tactic.damage', 7],
+  ] as const)('recovers MP every 3 calm turns and %s has a %i-turn fight interval', (role, fightInterval) => {
+    const { state, actors } = party(member('Mist', 'class.mistcaller', { role }));
+    const mist = actors[0] as AiActor;
+    at(state, mist, 2, 1);
+    const checkInterval = (interval: number) => {
+      mist.actor.mp = 0;
+      delete mist.actor.mpClock;
+      const ctx = { state, actor: mist, emit: () => undefined, events: [] };
+      for (let i = 1; i < interval; i++) {
+        regenMp(ctx);
+        expect(mist.actor.mp).toBe(0);
+      }
+      regenMp(ctx);
+      expect(mist.actor.mp).toBe(1);
+    };
+    checkInterval(3);
+    foe(state, RAT, 6, 1);
+    checkInterval(fightInterval);
   });
 
   it('gives each class its table of favored picks, one per axis', () => {
