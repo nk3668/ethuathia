@@ -1,5 +1,25 @@
 # ETH-166 handover for Gemini
 
+**Updated 2026-12-21 · M5.5 Wave 13 · Underfold balance pass complete on `eth166-underfold` @ `e16fb50`, awaiting Nate's review**
+
+The Underfold pass is implemented and verified on local branch **`eth166-underfold`** (gameplay commit **`e16fb50`**, branched from `main` @ `2a946d3`). **Do NOT merge or open a PR without Nate's approval.**
+
+- **Official 100-seed CLI gate (`e16fb50`, 0 turn caps across 480 runs):**
+  - `uf_fresh_1` (20s, solo Vanguard): **0.0%** win, mean depth **4.0** (F3+ 85%).
+  - `uf_prog_sweep` (40s×4, mono-Vanguard, 0 tal): **0%** win, strict level progression `3.88 < 7.28 < 8.05 < 9.30` (`member mean 3.88 < 6.80 < 7.53 < 8.09`).
+  - `uf_mixed` (100s, 4p, 0 tal): **2.0%** win, mean depth **13.6** (0.67× Renown/hr, 0.83× Trophies/hr vs OD).
+  - `uf_ready_3` (100s, 3p `van,lore,out`, T1 + 25 random tal): **42.0%** win, return loss **4.5%** (1+1/44), 1.32× Renown/hr, 1.42× Trophies/hr.
+  - `uf_ready` (100s, 4p `van,lore,reav,out`, T1 + 25 random tal): **40.0%** win (40v/5r/55w), return loss **15.2%** (2+5/46), **9,602 Renown/hr (1.38× OD)**, **14,776 Trophies/hr (1.50× OD)**, GH T3 band alone **6.7 runs**. Boss falls: `old_ironbole:13`, `unsworn_castellan:10`, `tidemarshal:9`, `reliquarian:8` (`deepmaw:8`).
+  - `uf_stuck_by_rule` (20s): 91 stuck events in 19 runs; 55/91 (60.4%) are `act.pick_up` + `act.drop_lowest` (tracked in [ETH-337](adventurer-ai/ETH-337-underfold-party-pickup-stalls.md)).
+- **Verification:** `npm run check` (`304/304` files, `3,812` tests), `validate:content` (0 problems), **Old Delve T0 identity 20/20 identical** on fresh solo & progressed mixed-4 vs `main`.
+- **Local report:** `C:\Users\NatePC\ethania\.sim-compare\eth166-underfold\ETH-166-underfold-tuned.html` (gitignored, includes before/after telemetry, 100-seed gate, bosses, ETH-315 Black Fathoms, deep loot audit, pacing & stuck-by-rule).
+- **Follow-ups filed:** [ETH-351](combat-items/ETH-351-unique-legendary-effects.md) (Unique-effect legendaries beyond stat bundles) and [ETH-352](tools-balance/ETH-352-speed-up-sim-gate-cohorts.md) (M6.1 headless sim gate speedup).
+- **Next step:** Nate reviews the tuned report & metrics, then approves PR/merge to `main`. Deferred 200-seed T3 acceptance suites stay on hold until `ETH-352` speeds up deep-floor runs.
+
+---
+
+*(Prior 2026-12-21 Old Delve merge note archived below for reference.)*
+
 **Updated 2026-12-21 · M5.5 Wave 13 · Old Delve pass & ETH-350 merged in [#308](https://github.com/nk3668/ethuathia/pull/308)**
 
 The Old Delve armor/monster/XP/Runeward/Pyrecaster slice (`eth166-gemini-armor`, commits `d4732d5`, `2152ab0`, `5cf715b` on top of `eth166-codex-balancing` @ `573d9e4`) merged into `main` via PR [#308](https://github.com/nk3668/ethuathia/pull/308) with Nate's explicit independent-review waiver (2026-12-21). **ETH-350** is now `done`. **ETH-166** stays `in-progress` for the remaining Underfold pass, deferred 200-seed acceptance suites, and follow-up unique legendary item effects. The three Wave 13 worktrees (`eth166-gemini-armor`, `eth166-codex-balancing`, `eth350-mistcaller`) were cleaned up after merge; local evidence remains under `C:\Users\NatePC\ethania\.sim-compare\eth166-gemini-armor\` (HTML report `ETH-166-gemini-armor.html`, 3,320 runs) and `C:\Users\NatePC\ethania\.sim-compare\eth350\`.
