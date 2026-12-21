@@ -17,7 +17,7 @@ describe('the stratum', () => {
     expect(STRATUM.floorType).toBe('floor.caves_vast');
     expect(FLOOR_TYPES.get('floor.caves_vast').size).toEqual({ w: 100, h: 50 });
     expect(STRATUM.dangerCap).toBeUndefined();
-    expect(STRATUM.encounters?.budgetMul).toBe(1.8);
+    expect(STRATUM.encounters?.budgetMul).toBe(1.48);
     expect(STRATUM.miniBoss?.monster).toBe('monster.old_ironbole');
     expect(STRATUM.miniBoss?.guards).toEqual([
       { monster: 'monster.barkreaver', count: { min: 2, max: 2 } },
@@ -31,39 +31,39 @@ describe('the stratum', () => {
     expect(eco?.tagWeights).toEqual({ rootkin: 1.5, sapfeeders: 1.5, grave_sexton: 0.3, anvil_crab: 0.3, deepkin: 0.3 });
   });
 
-  it('never has an empty pool at Danger 13 to 17, brings each monster from its minimum, and holds only its own plus the Deepkin edge (ETH-315)', () => {
+  it('never has an empty pool at Danger 15 to 20, brings each monster from its minimum, and holds only its own plus the Deepkin edge (ETH-315)', () => {
     const at = (d: number) => monstersForDanger(d, STRATUM.ecology).map((m) => m.id);
-    for (let d = 13; d <= 17; d++) {
+    for (let d = 15; d <= 20; d++) {
       expect(at(d).length, `Danger ${d}`).toBeGreaterThan(0);
       for (const m of monstersForDanger(d, STRATUM.ecology)) {
         const ok = ['family.rootkin', 'family.sapfeeders', 'family.deepkin'].includes(m.family) || m.id === 'monster.grave_sexton' || m.id === 'monster.anvil_crab';
         expect(ok, `${m.id} at Danger ${d}`).toBe(true);
       }
     }
-    for (const id of ['monster.heartwood_sentry', 'monster.barkreaver', 'monster.pollen_mites']) expect(at(13)).toContain(id);
-    expect(at(13)).not.toContain('monster.thornsower');
-    expect(at(15)).toContain('monster.thornsower');
-    expect(at(13)).toContain('monster.grave_sexton');
-    expect(monsterWeightAt(MONSTERS.get('monster.crypt_sentinel'), 13, STRATUM.ecology)).toBe(0);
+    for (const id of ['monster.heartwood_sentry', 'monster.barkreaver', 'monster.pollen_mites']) expect(at(15)).toContain(id);
+    expect(at(15)).not.toContain('monster.thornsower');
+    expect(at(16)).toContain('monster.thornsower');
+    expect(at(15)).toContain('monster.grave_sexton');
+    expect(monsterWeightAt(MONSTERS.get('monster.crypt_sentinel'), 15, STRATUM.ecology)).toBe(0);
   });
 
-  it('lets the barkreaver edge into the Salt Catacombs at 0.3 from Danger 13', () => {
+  it('lets the barkreaver edge into the Salt Catacombs at 0.3 from Danger 15', () => {
     expect(CATACOMBS.ecology?.tagWeights?.barkreaver).toBe(0.3);
     const at = (d: number) => monstersForDanger(d, CATACOMBS.ecology).map((m) => m.id);
-    expect(at(12)).not.toContain('monster.barkreaver');
-    expect(at(13)).toContain('monster.barkreaver');
+    expect(at(14)).not.toContain('monster.barkreaver');
+    expect(at(15)).toContain('monster.barkreaver');
   });
 });
 
 describe('the monsters', () => {
   const get = (id: string) => MONSTERS.get(id);
 
-  it('are registered, in the two families, with the page glyphs and stats', () => {
+  it('are registered, in the two families, with the tuned glyphs and stats', () => {
     for (const id of NEW_IDS) expect(MONSTERS.has(id), id).toBe(true);
-    expect(get('monster.heartwood_sentry')).toMatchObject({ family: 'family.rootkin', glyph: { ch: 'Y' }, stats: { hp: 46, damage: 6, armor: 5, speed: 70 } });
-    expect(get('monster.barkreaver')).toMatchObject({ family: 'family.rootkin', glyph: { ch: 'R' }, danger: { min: 13, peak: 16, max: 22 }, stats: { hp: 36, damage: 9, armor: 1, speed: 95 } });
-    expect(get('monster.thornsower')).toMatchObject({ family: 'family.rootkin', glyph: { ch: 'j' }, role: 'caster', stats: { hp: 30, damage: 3, armor: 1, speed: 90, mp: 6 } });
-    expect(get('monster.pollen_mites')).toMatchObject({ family: 'family.sapfeeders', glyph: { ch: 'μ' }, role: 'swarm', stats: { hp: 18, damage: 4, evasion: 3, speed: 110 } });
+    expect(get('monster.heartwood_sentry')).toMatchObject({ family: 'family.rootkin', glyph: { ch: 'Y' }, stats: { hp: 62, damage: 10, armor: 6, speed: 70 } });
+    expect(get('monster.barkreaver')).toMatchObject({ family: 'family.rootkin', glyph: { ch: 'R' }, danger: { min: 15, peak: 19, max: 24 }, stats: { hp: 48, damage: 11, armor: 2, speed: 95 } });
+    expect(get('monster.thornsower')).toMatchObject({ family: 'family.rootkin', glyph: { ch: 'j' }, role: 'caster', stats: { hp: 40, damage: 5, armor: 2, speed: 90, mp: 6 } });
+    expect(get('monster.pollen_mites')).toMatchObject({ family: 'family.sapfeeders', glyph: { ch: 'μ' }, role: 'swarm', stats: { hp: 22, damage: 5, evasion: 3, speed: 110 } });
   });
 
   it('give only the thornsower an ability; the rootkin leave no corpse', () => {
@@ -79,7 +79,7 @@ describe('the monsters', () => {
     expect(sow.cooldown).toBe(6);
     expect(sow.mp).toBeGreaterThan(0);
     const zone = sow.effects[0]?.effect;
-    expect(zone).toMatchObject({ kind: 'createZone', affects: 'foes', radius: 1, turns: 6, effects: [{ kind: 'damage', amount: 2 }] });
+    expect(zone).toMatchObject({ kind: 'createZone', affects: 'foes', radius: 1, turns: 6, effects: [{ kind: 'damage', amount: 3 }] });
     expect(get('monster.thornsower').rules?.[0]?.action.id).toBe('act.lay_zone');
     expect(get('monster.thornsower').rules?.map((r) => r.action.id)).toContain('act.keep_distance');
   });
@@ -93,7 +93,7 @@ describe('the monsters', () => {
     const boss = get('monster.old_ironbole');
     expect(boss).toMatchObject({ unique: true, boss: true, handPlaced: true, family: 'family.rootkin', role: 'brute', glyph: { ch: 'Y' } });
     expect(boss.abilities).toBeUndefined();
-    expect(boss.bundle?.triggers).toEqual([{ on: 'trigger.turn_start', unlessStatus: ['status.burning'], effects: [{ kind: 'heal', amount: 4 }] }]);
+    expect(boss.bundle?.triggers).toEqual([{ on: 'trigger.turn_start', unlessStatus: ['status.burning'], effects: [{ kind: 'heal', amount: 6 }] }]);
     expect(boss.stats.hp).toBeGreaterThan(Math.max(...NEW_IDS.map((id) => get(id).stats.hp)));
   });
 });

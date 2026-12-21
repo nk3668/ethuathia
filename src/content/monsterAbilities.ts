@@ -266,7 +266,7 @@ export const ABILITY_M_SATCHEL_CHARGE = blastAbility({
 export const ABILITY_M_FLOOD_BURST = blastAbility({
   id: 'ability.m_flood_burst',
   name: 'Flood-burst',
-  damage: 5,
+  damage: 12,
   range: 5,
   radius: 2,
   mp: 4,
@@ -402,7 +402,7 @@ export const ABILITY_M_SOW_THORNSEED = zoneAbility({
   id: 'ability.m_sow_thornseed',
   name: 'Sow thornseed',
   zoneName: 'Thornseed patch',
-  damage: 2,
+  damage: 3,
   range: 5,
   radius: 1,
   turns: 6,

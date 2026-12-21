@@ -38,6 +38,18 @@ Targets are measured with the headless balance harness (`npm run sim -- --seeds 
 - **Party-size ordering (Principle 6):** on each preset, win rate rises from party 1 to 4, and party 4 should win at least **2×** as often as solo (the ordering is checked by `ETH-145`; the 2× target is owned by `ETH-080`).
 - **Return-trip lethality:** **~15–25%** of relic-bearing runs wipe on the climb back out, making post-objective retreat rules matter rather than turning the ascent into a victory lap.
 
+### Second dungeon (*The Underfold*, hidden 21–25 floors, seven strata, Danger 4–28, ETH-166)
+
+Targets agreed with Nate (2026-12-21) for the deeper dungeon, without nerfing adventurer starting stats or touching *The Old Delve* (`depth <= 13` loot/affix/enchant/Renown frozen):
+
+- **Fresh solo Vanguard (0 upgrades):** **~0%** win rate, dying early (**mean depth ~2–5**).
+- **Progressed mixed-4 (0 talents, T1 only):** very challenging (**~2–15%** win rate; expected to stall around Salt Catacombs without talents).
+- **Ready 3-member (`vanguard,lorekeeper,outrider`, GH/Smithy T1 + 25 random talents):** **~25–45%** win rate.
+- **Ready 4-member (`vanguard,lorekeeper,reaver,outrider`, GH/Smithy T1 + 25 random talents):** **~40–65%** win rate (deliberate talent builds and Tier II+ upgrades push higher).
+- **Return-trip lethality:** **~15–25%** of relic-bearing runs fail on the climb out (`retWipe + retRetreat`, since losing the relic carrier exits as a retreat). Powered by bottom-strata `surgeEcology` + 30% scaled `"the Roused"` local waves (mid-depth returns like *The Far Muster* stay on `localEcology`).
+- **Currency/hr vs *The Old Delve*:** **1.3–1.6×** Old Delve Renown/hr and Trophies/hr (measured against `od_mixed` 40-seed denominators at 1×: 6,943 Renown/hr, 9,852 Trophies/hr).
+- **Stalemates:** **0** turn caps.
+
 ### Later dungeons and opt-in escalation
 
 - **Themed dungeons (Cartographer / M8+):** Each new dungeon shifts its starting Danger curve upward (for example, starting at Danger 3+ or Danger 6+) and swaps in harsher monster tags and denser encounter budgets. Late dungeons remain dangerous to upgraded 4-person parties while *The Old Delve* naturally becomes a reliable training ground for fresh recruits or heirloom recovery.
@@ -348,6 +360,17 @@ M4's class abilities and talents roughly doubled solo win rates and pushed every
 
 Two M2 bands miss and are open questions for Nate: return-trip lethality is 2.6% (fresh solo) and 5.4% (progressed ×3) against the 15–25% target, and progressed ×4 sits at the bottom of the 45–60% band.
 
+**Underfold 100-seed CLI gate (`ETH-166`, commit `e16fb50`, 0 turn caps across 480 runs; 200-seed T3 remains deferred pending `ETH-352`):**
+
+| Cohort | Setup | Seeds | Win % | Return loss (`retW+retR`) | Mean depth (F3+) | Renown/hr (×OD) | Trophies/hr (×OD) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `uf_fresh_1` | Solo Vanguard, fresh | 20 | 0.0% | — | 4.0 (85.0%) | 1,414 (0.20×) | 2,274 (0.23×) |
+| `uf_mixed` | Mixed-4, progressed, 0 talents | 100 | 2.0% | 0.0% (0/2) | 13.6 (100%) | 4,675 (0.67×) | 8,200 (0.83×) |
+| `uf_ready_3` | 3p (`van,lore,out`), GH/Smithy T1 + 25 random tal | 100 | 42.0% | 4.5% (1+1/44) | 20.0 (100%) | 9,160 (1.32×) | 13,958 (1.42×) |
+| `uf_ready` | 4p (`van,lore,reav,out`), GH/Smithy T1 + 25 random tal | 100 | 40.0% | 15.2% (2+5/46) | 20.6 (100%) | 9,602 (1.38×) | 14,776 (1.50×) |
+
+Progressed mono-Vanguard `--party-sweep` (40 seeds/size, 0 talents): party 1–4 all win 0.0% with strictly rising levels (`highest`: **3.88 < 7.28 < 8.05 < 9.30**; `member mean`: **3.88 < 6.80 < 7.53 < 8.09**). On `uf_ready`, Reaver suffers 0.95 deaths/member and the 4-member return surge scales higher (15.2% return loss vs 4.5% on 3p), putting `uf_ready` (40.0%) 2 pts below `uf_ready_3` (42.0%) despite acquiring the relic more often (46 vs 44). All 4 deep bosses claim kills (`old_ironbole: 13`, `unsworn_castellan: 10`, `tidemarshal: 9`, `reliquarian: 8`; `deepmaw: 8`). Old Delve T0 identity verified **20/20** identical state hashes on both fresh solo and progressed mixed-4 vs `main`.
+
 ### 9.3 Town pacing
 
 `npm run sim -- --pacing` prints, after the report, how many runs at the report's mean banked Renown and Trophies each Guild Hall and Smithy node takes: alone, and cumulatively when every rank is bought cheapest first within each tier band (a pick-one group counts its cheapest node). Income is held flat, so bracket it with a fresh solo run and a progressed party run. Tier quests and reveal milestones are assumed met.
@@ -357,7 +380,7 @@ Two M2 bands miss and are open questions for Nate: return-trip lethality is 2.6%
 - **Every run moves a bar.** The cheapest rank in each building costs under half of a fresh solo run's income, so a run that reaches floor 3 buys something.
 - **The berths are milestones.** Saving for it, a fresh solo player affords the Second Berth around **run 4**, and the Reinforced Wagon (third berth) around **run 10**. The Library's fourth berth (later) should land past **run 15**.
 - **Tier I of the Guild Hall and the Smithy done** around **run 15–25**; **both tiers done** around **run 45–75**. More buildings come in later milestones, so the trees need not outlast the whole game.
-- **Guild Hall Tier III** (`ETH-210`, behind *The Far Muster*, floor 14 of the Underfold): about **50,000 Renown** for every rank and one node of each pick-one row, so about **20 to 25 Underfold runs** at the Underfold's income (2,400 Renown a run at party 4, 4 seeds) after the gate opens. At the Old Delve's income (1,280 a run) the band reads 64 runs cumulative, band 3 alone 40.
+- **Guild Hall Tier III** (`ETH-210`, behind *The Far Muster*, floor 14 of the Underfold): about **50,000 Renown** for every rank and one node of each pick-one row. Measured on `ETH-166` (`e16fb50`, 100-seed `--pacing`), a talent-ready `uf_ready` party banks **7,491 Renown/run** (band 1 in **1.6 runs**, band 2 in **4.2 runs**, band 3 alone in **6.7 runs**, cumulative **10.9 runs**); at 0-talent `uf_mixed` income (**1,954 Renown/run**), band 3 is about **25 runs**. At the Old Delve's income (1,280 a run) the band reads 64 runs cumulative, band 3 alone 40.
 - `BUILDING_QUEST_SHARE` (0.3) and `TIER_QUEST_SHARE` (0.5) stay as they are.
 
 **Measured (`4f1dcfd` income, prices after `ETH-161`):** fresh solo earns 354 Renown and 197 Trophies a run (2,960 and 1,640 an hour at 1×); progressed ×3 earns 480 and 318. Before the pass the first run bought five or more nodes and both trees were done after about 24 fresh runs (17 progressed), so every Guild Hall and Smithy price was tripled, with the Second Berth at 1,200 Renown (3.4 fresh runs alone) and the Reinforced Wagon at 2,400 Trophies. Cheapest first, Tier I is done after 26 (Guild Hall) and 25 (Smithy) fresh-income runs, 20 and 15 at progressed income; both tiers after about 75 and 50.

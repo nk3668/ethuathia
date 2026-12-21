@@ -157,7 +157,7 @@ describe('PrepareScreen', () => {
     const radio = screen.getByRole('radio', { name: /The Underfold/ }) as HTMLInputElement;
     expect(radio.disabled).toBe(false);
     expect(radio.closest('label')?.textContent).toContain('21–25 floors');
-    expect(radio.closest('label')?.textContent).toContain('Danger 1, +1 per floor');
+    expect(radio.closest('label')?.textContent).toContain('Danger 4, +1 per floor');
   });
 
   it('lists The Far Muster only once the Underfold is open, and only takes it into the Underfold (ETH-210)', () => {
@@ -277,7 +277,7 @@ describe('the Dungeon panel difficulty preview (ETH-295)', () => {
     expect(delve.textContent).toContain('Moderate ●○○○');
     expect(fold.textContent).toContain('Brutal ●●●●');
     expect(delve.textContent).toContain('Danger 1 at the top, 9 to 12 at the bottom.');
-    expect(fold.textContent).toContain('the first floors are gentle, the last are far harder');
+    expect(fold.textContent).toContain('danger climbs steeply toward the bottom');
     expect(fold.textContent).toContain('The climb home is the same 21 to 25 floors');
     // The label is a tab stop: keyboard focus opens the tooltip with the same facts.
     const trigger = within(fold).getByText('Brutal');
@@ -285,7 +285,7 @@ describe('the Dungeon panel difficulty preview (ETH-295)', () => {
     act(() => trigger.focus());
     expect((await screen.findByRole('tooltip')).textContent).toContain('does not predict how a run will go');
     // The radio's accessible name carries the label once (the pips are hidden from it) and the summary.
-    expect(screen.getByRole('radio', { name: /The Underfold.*Brutal.*Danger 1 at the top, 21 to 25 at the bottom/ })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: /The Underfold.*Brutal.*Danger 4 at the top, 24 to 28 at the bottom/ })).toBeTruthy();
   });
 
   it('shows an upgrade-locked dungeon with its label, a padlock and the locked note', () => {

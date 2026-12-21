@@ -4,7 +4,7 @@ title: Explain when extra contract slots cannot add another objective
 type: chore
 status: idea
 priority: P2
-milestone: M6.1
+milestone: M5.6
 epic: town-meta
 size: S
 depends_on: [ETH-210]
@@ -29,3 +29,4 @@ This is feedback on how the purchase is explained. Preserve Nate’s four-slot d
 ## Log
 - 2026-12-17: Filed in the [M5.5 merge review](../M5.5-REVIEW.md) at `b9199e5` from [#292](https://github.com/nk3668/ethuathia/pull/292).
 - 2026-12-21: Moved from M5.5.1 to M6.1 (Nate).
+- 2026-12-21: Moved from M6.1 to M5.6, to be done before M6 starts (Nate).

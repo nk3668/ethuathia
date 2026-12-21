@@ -31,6 +31,11 @@ import {
   VICTORY_CHECKS,
   waitDecide,
 } from '../../src/sim';
+import {
+  DEEP_RENOWN_EXPONENT,
+  DEEP_RENOWN_STEP,
+  DEEP_RENOWN_THRESHOLD,
+} from '../../src/sim/run/trackers';
 import type { ActorEntity, Command, EntityId, RunConfig, RunReport, RunState, SimEvent, VictoryCheck } from '../../src/sim';
 
 const HERO = { name: 'Brannoc', classId: 'class.vanguard', raceId: 'race.human' };
@@ -273,6 +278,18 @@ describe('run trackers', () => {
     expect(turnsRenown(0)).toBe(0);
     expect(turnsRenown(TURNS_PER_RENOWN - 1)).toBe(0);
     expect(turnsRenown(3 * TURNS_PER_RENOWN + 12)).toBe(3);
+
+    // ETH-166: Old Delve floors (1..12) stay on base curve; deep Underfold floors (> 12) add deep bonus.
+    expect(DEEP_RENOWN_THRESHOLD).toBe(12);
+    expect(DEEP_RENOWN_STEP).toBe(17);
+    expect(DEEP_RENOWN_EXPONENT).toBe(1.55);
+    for (let d = 2; d <= 12; d++) {
+      expect(renownForFloor(d)).toBe(Math.round(10 * d ** 1.3));
+    }
+    for (const d of [13, 18, 25]) {
+      const expected = Math.round(10 * d ** 1.3) + Math.round(DEEP_RENOWN_STEP * (d - DEEP_RENOWN_THRESHOLD) ** DEEP_RENOWN_EXPONENT);
+      expect(renownForFloor(d)).toBe(expected);
+    }
   });
 
   it('keep rewards.atRisk the sum of every tracker’s rewards after each step', () => {

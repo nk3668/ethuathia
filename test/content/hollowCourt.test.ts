@@ -16,7 +16,7 @@ describe('the stratum', () => {
     expect(DUNGEON_UNDERFOLD.strata?.[6]?.stratum).toBe(STRATUM.id);
     expect(STRATUM.floorType).toBe('floor.fortress_vast');
     expect(STRATUM.dangerCap).toBeUndefined();
-    expect(STRATUM.encounters?.budgetMul).toBe(2.2);
+    expect(STRATUM.encounters?.budgetMul).toBe(2.05);
     expect(STRATUM.miniBoss?.monster).toBe('monster.unsworn_castellan');
     expect(STRATUM.miniBoss?.guards).toEqual([
       { monster: 'monster.oathshield', count: { min: 2, max: 2 } },
@@ -38,11 +38,11 @@ describe('the stratum', () => {
     expect(drawable.has('monster.unsworn_castellan')).toBe(false);
   });
 
-  it('lets the Oathshield edge into the Fathoms from Danger 19 and no other Sworn', () => {
+  it('lets the Oathshield edge into the Fathoms from Danger 21 and no other Sworn', () => {
     expect(FATHOMS.ecology?.tagWeights?.oathshield).toBe(0.3);
     const at = (d: number) => monstersForDanger(d, FATHOMS.ecology).map((m) => m.id);
-    expect(at(18)).not.toContain('monster.oathshield');
-    expect(at(19)).toContain('monster.oathshield');
+    expect(at(20)).not.toContain('monster.oathshield');
+    expect(at(21)).toContain('monster.oathshield');
     for (const id of ['monster.oathblade', 'monster.vow_keeper', 'monster.dusk_stalker']) expect(at(22), id).not.toContain(id);
   });
 });
@@ -60,12 +60,12 @@ describe('the monsters', () => {
     }
   });
 
-  it('keeps the page stats where they hold: shield tankiest, blade hardest, stalker fastest', () => {
+  it('keeps the tuned stats where they hold: shield tankiest, blade hardest, stalker fastest', () => {
     const [shield, blade, keeper, stalker] = IDS.map((id) => get(id).stats);
-    expect(shield).toMatchObject({ hp: 66, damage: 8, armor: 7, speed: 75, evasion: 0 });
-    expect(blade).toMatchObject({ hp: 50, damage: 12, armor: 3, speed: 95 });
-    expect(keeper).toMatchObject({ hp: 48, damage: 5, speed: 90, mp: 10 });
-    expect(stalker).toMatchObject({ hp: 46, damage: 10, evasion: 5, speed: 125 });
+    expect(shield).toMatchObject({ hp: 112, damage: 16, armor: 9, speed: 75, evasion: 0 });
+    expect(blade).toMatchObject({ hp: 90, damage: 22, armor: 4, speed: 95 });
+    expect(keeper).toMatchObject({ hp: 78, damage: 10, speed: 90, mp: 10 });
+    expect(stalker).toMatchObject({ hp: 78, damage: 18, evasion: 5, speed: 125 });
     expect(Math.max(shield?.hp ?? 0, blade?.hp ?? 0, keeper?.hp ?? 0, stalker?.hp ?? 0)).toBe(shield?.hp);
     expect(Math.max(shield?.damage ?? 0, blade?.damage ?? 0, keeper?.damage ?? 0, stalker?.damage ?? 0)).toBe(blade?.damage);
     expect(get('monster.dusk_stalker').role).toBe('skirmisher');
@@ -104,7 +104,7 @@ describe('The Unsworn Castellan', () => {
   it('is a hand-placed boss unique, tanky and hard-hitting, and not in any stratum pool', () => {
     const c = get('monster.unsworn_castellan');
     expect(c).toMatchObject({ handPlaced: true, unique: true, boss: true, family: 'family.sworn' });
-    expect(c.stats).toMatchObject({ hp: 150, damage: 15, armor: 7, speed: 85 });
+    expect(c.stats).toMatchObject({ hp: 340, damage: 36, armor: 11, speed: 105 });
     expect(c.abilities).toBeUndefined();
     expect(c.stats.hp).toBeGreaterThan(get('monster.oathshield').stats.hp * 2);
   });

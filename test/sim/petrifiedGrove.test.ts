@@ -150,19 +150,19 @@ describe('Pollen-mites', () => {
 describe('Old Ironbole', () => {
   const turnStart = (state: RunState, boss: ActorEntity) => fireTrigger(state, boss, 'trigger.turn_start', () => undefined);
 
-  it('mends 4 HP at the start of each turn, stops while it burns and resumes when the burn is gone', () => {
+  it('mends 6 HP at the start of each turn, stops while it burns and resumes when the burn is gone', () => {
     const { state } = setup();
     const boss = spawnMonster(state, 'monster.old_ironbole', 'd1', { x: 8, y: 3 }) as ActorEntity;
     boss.actor.hp = 50;
     expect(turnStart(state, boss)).toBe(1);
-    expect(boss.actor.hp).toBe(54);
+    expect(boss.actor.hp).toBe(56);
     applyStatus(state, boss, 'status.burning', 3, () => undefined);
-    // While it burns the flames take 2 and the sap mends nothing: 54 - 2, not 54 + 4 - 2.
+    // While it burns the flames take 2 and the sap mends nothing: 56 - 2, not 56 + 6 - 2.
     turnStart(state, boss);
-    expect(boss.actor.hp).toBe(52);
+    expect(boss.actor.hp).toBe(54);
     if (boss.stats !== undefined) boss.stats.statuses = boss.stats.statuses.filter((s) => s.status !== 'status.burning');
     expect(turnStart(state, boss)).toBe(1);
-    expect(boss.actor.hp).toBe(56);
+    expect(boss.actor.hp).toBe(60);
   });
 
   it('does not regrow past its maximum HP', () => {
@@ -245,6 +245,6 @@ describe('what the Thornsower reads as', () => {
 
   it('shows Old Ironbole regrowth in the Codex as unless Burning', () => {
     const text = bundleText(MONSTERS.get('monster.old_ironbole').bundle as Bundle);
-    expect(text).toContain('each turn: heals 4 HP unless Burning');
+    expect(text).toContain('each turn: heals 6 HP unless Burning');
   });
 });

@@ -2,14 +2,14 @@
 id: ETH-314
 title: The Floodborn - three native water monsters for flooded floors
 type: content
-status: in-progress
+status: done
 priority: P2
 milestone: M5.5
 epic: bestiary
 size: M
 depends_on: [ETH-230, ETH-249]
 created: 2026-12-14
-updated: 2026-12-15
+updated: 2026-12-21
 ---
 
 ## Summary
@@ -137,3 +137,4 @@ No `STATE_VERSION` change: monsters are plain entities, `Terrain` code 2 already
 - 2026-12-15: Review fixes. Reedwhip threat 6 to 4 (601e6f4): casters appear only as the second slot of Shield & bolt and 6 rarely fit the room budget (7 spawns in 20 Underfold runs, then 42). Cisterns now allow the lamprey and reedwhip by monster key, not the family: the return surge's Danger window is the dungeon bottom's (21 to 25 in the Underfold) but its pool comes from the local floor's ecology, so a family-wide Cisterns entry let the Deepmaw (max 21) fill every non-patrol surge slot there. Surge room squads now draw from dry tiles only (surge swimmers start dry, Q4 A). The production throw for a non-swimmer in water became `spawnWaterProblems` (checked by tests). The `respawnFloor` loop guard now continues while wet tiles remain (dry-only floors draw identically). For ETH-166: the surge's window-versus-local-ecology mismatch affects any stratum whose ecology is narrower than the deep Danger window; the Deepmaw would also fill Fathoms surge slots. Design note for ETH-137 and ETH-252: `act.tether_wander` returns a swimmer pulled outside its room to Floor-only goals, so swimmers leave the water after a chase.
 - 2026-12-15: Built (b8fef44, 15de210). The Deepmaw also got codexTiers 1 / 3 / 10: under the Fathoms' placeholder cap its best spawn weight is 1.125, which the rare-lore check (ETH-150) flags; the tiers can go when ETH-252 lifts the cap. Test updates: bestiary count bound 33 to 40 and the peak line, the Vigil axeman's "hits hardest" compares only Danger under 12, the flood tests allow swimmers in water, corpse count 22 to 25. Status stays in-progress until review.
 - 2026-12-15: Merged origin/m55-wave-3 (ETH-140, 9dcbdad; conflicts kept both sides: count bound 40, peak rule, corpse count 28, Greek and family lists). Verification at d321ad8: npm run check green (runSummary, workerHost and soak timed out under load and pass alone); T0 20 seeds Old Delve vs origin/m55-wave-3: 0 hash diffs, no spawn changes; Underfold smoke below in the PR. Status done; PR follows (Nate).
+- 2026-12-21: Corrected the stale status to done. It merged on 2026-12-15 in [#267](https://github.com/nk3668/ethuathia/pull/267), and the index and epic already said so.

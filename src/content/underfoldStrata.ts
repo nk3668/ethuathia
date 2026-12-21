@@ -9,11 +9,18 @@ import type { DungeonEncounterProfile } from './dungeons';
 import { FLOOR_FLOODED, FLOOR_FLOODED_VAST } from './floors';
 import { defineStratum } from './strata';
 
-function deepEncounters(budgetMul: number, rampMax: number, sleepChance: number, oodChance: number): DungeonEncounterProfile {
+function deepEncounters(
+  budgetMul: number,
+  rampMax: number,
+  sleepChance: number,
+  oodChance: number,
+  minDanger = 4,
+  rampBase = 0.12,
+): DungeonEncounterProfile {
   return {
     budgetMul,
-    templateRamp: { minDanger: 3, base: 0.03, perDanger: 0.03, max: rampMax },
-    ood: { minDanger: 3, chance: oodChance, boost: 2 },
+    templateRamp: { minDanger, base: rampBase, perDanger: 0.03, max: rampMax },
+    ood: { minDanger, chance: oodChance, boost: 2 },
     sleepChance,
   };
 }
@@ -37,6 +44,7 @@ export const STRATUM_MYCELIAL_WARREN = defineStratum({
       { monster: 'monster.dustcap', count: { min: 1, max: 2 } },
     ],
   },
+  encounters: deepEncounters(1.5, 0.35, 0.25, 0.06),
 });
 
 export const STRATUM_DROWNED_CISTERNS = defineStratum({
@@ -60,6 +68,7 @@ export const STRATUM_DROWNED_CISTERNS = defineStratum({
       { monster: 'monster.tarn_spitter', count: { min: 1, max: 2 } },
     ],
   },
+  encounters: deepEncounters(1.65, 0.45, 0.22, 0.06),
 });
 
 export const STRATUM_ASH_KILNS = defineStratum({
@@ -69,7 +78,11 @@ export const STRATUM_ASH_KILNS = defineStratum({
   hint: 'Close, hot rooms and heavy doors.',
   tags: ['stratum'],
   // The Old Delve's Delvers, Constructs and Giants by family key; the stoker and the flue join through them (ETH-139).
-  ecology: { allowTags: ['delvers', 'constructs', 'giants'], tagWeights: { delvers: 1.5, constructs: 1.5, giants: 1.5 } },
+  // Cured husk and grave-sexton edge in from below (ETH-166) so Danger 13–14 in Kilns always has a deep pool.
+  ecology: {
+    allowTags: ['delvers', 'constructs', 'giants', 'cured_husk', 'grave_sexton'],
+    tagWeights: { delvers: 1.5, constructs: 1.5, giants: 1.5, cured_husk: 0.3, grave_sexton: 0.3 },
+  },
   floorType: 'floor.fortress',
   miniBoss: {
     monster: 'monster.kilnmaster_orsolt',
@@ -79,6 +92,7 @@ export const STRATUM_ASH_KILNS = defineStratum({
       { monster: 'monster.clinker_automaton', count: { min: 1, max: 1 } },
     ],
   },
+  encounters: deepEncounters(1.8, 0.5, 0.22, 0.06),
 });
 
 export const STRATUM_SALT_CATACOMBS = defineStratum({
@@ -103,7 +117,7 @@ export const STRATUM_SALT_CATACOMBS = defineStratum({
       { monster: 'monster.grave_sexton', count: { min: 1, max: 1 } },
     ],
   },
-  encounters: deepEncounters(1.6, 0.4, 0.22, 0.06),
+  encounters: deepEncounters(1.55, 0.5, 0.2, 0.06),
 });
 
 export const STRATUM_PETRIFIED_GROVE = defineStratum({
@@ -125,7 +139,7 @@ export const STRATUM_PETRIFIED_GROVE = defineStratum({
       { monster: 'monster.thornsower', count: { min: 2, max: 2 } },
     ],
   },
-  encounters: deepEncounters(1.8, 0.5, 0.2, 0.065),
+  encounters: deepEncounters(1.48, 0.58, 0.18, 0.07),
 });
 
 export const STRATUM_BLACK_FATHOMS = defineStratum({
@@ -148,7 +162,7 @@ export const STRATUM_BLACK_FATHOMS = defineStratum({
       { monster: 'monster.anvil_crab', count: { min: 1, max: 1 } },
     ],
   },
-  encounters: deepEncounters(2.0, 0.55, 0.17, 0.07),
+  encounters: deepEncounters(1.7, 0.65, 0.15, 0.08),
 });
 
 export const STRATUM_HOLLOW_COURT = defineStratum({
@@ -171,5 +185,5 @@ export const STRATUM_HOLLOW_COURT = defineStratum({
       { monster: 'monster.oathblade', count: { min: 1, max: 1 } },
     ],
   },
-  encounters: deepEncounters(2.2, 0.6, 0.15, 0.08),
+  encounters: deepEncounters(2.05, 0.75, 0.12, 0.09),
 });

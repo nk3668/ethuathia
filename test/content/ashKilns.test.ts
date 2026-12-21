@@ -27,9 +27,9 @@ describe('the stratum', () => {
     ]);
   });
 
-  it('draws on the Old Delve families by key, with no edge spawns', () => {
-    expect(KILNS.ecology?.allowTags).toEqual([familyKey('family.delvers'), familyKey('family.constructs'), familyKey('family.giants')]);
-    expect(KILNS.ecology?.tagWeights).toEqual({ delvers: 1.5, constructs: 1.5, giants: 1.5 });
+  it('draws on the Old Delve families by key, with deep edge spawns from the Salt Catacombs', () => {
+    expect(KILNS.ecology?.allowTags).toEqual([familyKey('family.delvers'), familyKey('family.constructs'), familyKey('family.giants'), 'cured_husk', 'grave_sexton']);
+    expect(KILNS.ecology?.tagWeights).toEqual({ delvers: 1.5, constructs: 1.5, giants: 1.5, cured_husk: 0.3, grave_sexton: 0.3 });
   });
 
   it('has at least four drawable monsters at every Danger from 7 to 11 and both new ones are drawable', () => {
@@ -57,13 +57,13 @@ describe('the stratum', () => {
 describe('the monsters', () => {
   it('are the page stats on the right families and roles, with Codex text and the default tiers', () => {
     const stoker = get('monster.kiln_stoker');
-    expect(stoker).toMatchObject({ family: 'family.delvers', role: 'brute', glyph: { ch: 'N' }, danger: { min: 7, peak: 9, max: 13 } });
-    expect(stoker.stats).toMatchObject({ hp: 22, damage: 3, armor: 3, speed: 85 });
+    expect(stoker).toMatchObject({ family: 'family.delvers', role: 'brute', glyph: { ch: 'N' }, danger: { min: 7, peak: 11, max: 15 } });
+    expect(stoker.stats).toMatchObject({ hp: 28, damage: 5, armor: 3, speed: 85 });
     expect(stoker.abilities ?? []).toEqual([]);
     expect(stoker.bundle).toBeUndefined();
     const flue = get('monster.cinder_flue');
-    expect(flue).toMatchObject({ family: 'family.constructs', role: 'caster', glyph: { ch: 'O' }, danger: { min: 8, peak: 9, max: 13 } });
-    expect(flue.stats).toMatchObject({ hp: 16, damage: 1, armor: 2, speed: 80, mp: 6 });
+    expect(flue).toMatchObject({ family: 'family.constructs', role: 'caster', glyph: { ch: 'O' }, danger: { min: 8, peak: 11, max: 15 } });
+    expect(flue.stats).toMatchObject({ hp: 22, damage: 3, armor: 2, speed: 80, mp: 6 });
     for (const id of NEW) {
       const m = get(id);
       expect(m.hint?.length ?? 0, id).toBeGreaterThan(10);
@@ -96,8 +96,8 @@ describe('Kilnmaster Orsolt', () => {
   const orsolt = get('monster.kilnmaster_orsolt');
 
   it('is a hand-placed boss with no spell and the agreed numbers', () => {
-    expect(orsolt).toMatchObject({ unique: true, boss: true, handPlaced: true, family: 'family.delvers', role: 'brute', glyph: { ch: 'D' }, danger: { min: 9, peak: 10, max: 11 } });
-    expect(orsolt.stats).toMatchObject({ hp: 64, damage: 9, armor: 4, speed: 85 });
+    expect(orsolt).toMatchObject({ unique: true, boss: true, handPlaced: true, family: 'family.delvers', role: 'brute', glyph: { ch: 'D' }, danger: { min: 12, peak: 13, max: 14 } });
+    expect(orsolt.stats).toMatchObject({ hp: 92, damage: 8, armor: 4, speed: 85 });
     expect(orsolt.abilities ?? []).toEqual([]);
     expect(orsolt.codexTiers).toBeDefined();
   });

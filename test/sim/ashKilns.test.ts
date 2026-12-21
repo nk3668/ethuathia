@@ -116,11 +116,11 @@ describe("Orsolt's Stoked", () => {
   it('hits harder and acts more often while Stoked', () => {
     const { state } = setup();
     const { orsolt } = boss(state);
-    expect(statValue(state, orsolt, 'damage')).toBe(9);
+    expect(statValue(state, orsolt, 'damage')).toBe(8);
     expect(statValue(state, orsolt, 'speed')).toBe(85);
     run(state, 4);
     expect(statusIds(orsolt)).toContain('status.stoked');
-    expect(statValue(state, orsolt, 'damage')).toBe(12);
+    expect(statValue(state, orsolt, 'damage')).toBe(11);
     expect(statValue(state, orsolt, 'speed')).toBe(102);
   });
 });

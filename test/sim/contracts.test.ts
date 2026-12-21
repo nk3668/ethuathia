@@ -4,7 +4,7 @@
  * contract complete is a victory. Fixed seeds and hand-built floors.
  */
 import { describe, expect, it } from 'vitest';
-import { CONTRACT_RECOVER_RELIC, ITEM_EMBER_RELIQUARY } from '../../src/content';
+import { CONTRACT_FAR_MUSTER, CONTRACT_RECOVER_RELIC, DUNGEON_UNDERFOLD, ITEM_EMBER_RELIQUARY } from '../../src/content';
 import {
   checkInvariants,
   createRun,
@@ -18,6 +18,7 @@ import {
   stateHash,
   step,
 } from '../../src/sim';
+import { contractReward, DEEP_CONTRACT_RENOWN_PER_FLOOR, DEEP_CONTRACT_RENOWN_THRESHOLD } from '../../src/sim/quests/contracts';
 import type { ContractRecord, RunConfig, RunState, SimEvent } from '../../src/sim';
 
 const HERO = { name: 'Brannoc', classId: 'class.vanguard', raceId: 'race.human' };
@@ -150,5 +151,18 @@ describe('Recover the relic', () => {
     const state = run();
     stepUntil(state, (es) => types(es).includes('floorEntered'));
     expect(floorItems(state, 'd2').filter((e) => e.item.def === ITEM_EMBER_RELIQUARY.id)).toHaveLength(1);
+  });
+
+  it('scales bottom-floor recover Renown strictly past floor 12 while leaving Old Delve and fixed-depth contracts unchanged (ETH-166)', () => {
+    const delve = createRun({ party: [HERO], depth: 12, monsters: false, contracts: [RELIC] }, 1);
+    expect(contractReward(RELIC, delve)).toEqual({ renown: 100 });
+
+    const deep = createRun({ party: [HERO], dungeonId: DUNGEON_UNDERFOLD.id, monsters: false, contracts: [RELIC] }, 1);
+    const depth = Object.keys(deep.dungeon.nodes).length;
+    expect(depth).toBeGreaterThan(DEEP_CONTRACT_RENOWN_THRESHOLD);
+    expect(contractReward(RELIC, deep)).toEqual({ renown: 100 + (depth - DEEP_CONTRACT_RENOWN_THRESHOLD) * DEEP_CONTRACT_RENOWN_PER_FLOOR });
+
+    // Fixed-depth contract (The Far Muster) never receives the bottom-floor deep bonus.
+    expect(contractReward(CONTRACT_FAR_MUSTER.id, deep)).toEqual({ ...CONTRACT_FAR_MUSTER.reward });
   });
 });

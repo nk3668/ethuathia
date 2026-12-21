@@ -74,7 +74,9 @@ describe('futile flight (ETH-320)', () => {
 
   it('flee-only: HP pinned between the start and release levels, a faster hexer (a Wickhound) in reach, gives up within a bounded number of decisions', () => {
     const { state, hero } = setup(['template.hexspitting'], 'monster.wickhound');
-    const max = hero.actor.hp / 0.3;
+    // Keep the hero sturdy enough not to be one-shot by a Wickhound hit while HP is pinned at 41%.
+    if (hero.stats !== undefined) hero.stats.base.hp = 100;
+    const max = 100;
     const stuck: Stuck[] = [];
     let flights = 0;
     // The first decision starts the flight at 30%; then HP stays at 41%: above the start level, below the 60% release, so only the give-up can end it.

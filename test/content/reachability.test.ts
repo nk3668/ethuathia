@@ -38,9 +38,9 @@ describe('content reachability (ETH-143)', () => {
     const dungeon: DungeonDef = { ...DUNGEON_OLD_DELVE, ecology: { allowTags: ['beast'] } };
     delete (dungeon as { strata?: unknown }).strata;
     const other = MONSTERS.all().find((m) => !m.tags.includes('beast')) as MonsterDef;
-    const problems = reachabilityProblems({ dungeons: [dungeon], monsters: [other], templates: [] });
+    const problems = reachabilityProblems({ dungeons: [dungeon], monsters: [other], templates: [], items: [], affixes: [], enchantments: [], artifacts: [] });
     expect(problems.some((p) => p.includes(`monster "${other.id}"`) && p.includes('ecology'))).toBe(true);
-    const opted = reachabilityProblems({ dungeons: [dungeon], monsters: [{ ...other, handPlaced: true }], templates: [] });
+    const opted = reachabilityProblems({ dungeons: [dungeon], monsters: [{ ...other, handPlaced: true }], templates: [], items: [], affixes: [], enchantments: [], artifacts: [] });
     expect(opted).toEqual([]);
   });
 

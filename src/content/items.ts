@@ -9,3 +9,4 @@ export * from './kitItems';
 export * from './rangedItems';
 export * from './reagentItems';
 export * from './foodItems';
+export * from './deepItems';

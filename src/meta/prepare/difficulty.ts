@@ -50,10 +50,11 @@ export function dungeonDifficulty(def: DungeonDef): DungeonDifficulty {
   const label = TIER_LABELS[tier - 1] ?? 'Brutal';
 
   const steep = tier >= 3 && def.danger.perFloor > 0 && bottomMin > def.danger.start;
+  const steepClause = def.danger.start > 2 ? ': danger climbs steeply toward the bottom' : ': the first floors are gentle, the last are far harder';
   const floors = `${span(def.depth.min, def.depth.max)} ${def.depth.max === 1 ? 'floor' : 'floors'}`;
   const danger = `Danger ${def.danger.start} at the top, ${span(bottomMin, bottomMax)} at the bottom`;
   const home = `The climb home is the same ${floors}${def.encounters?.surge === undefined ? '.' : ', and the way up is harder than the way down.'}`;
-  const summary = `${danger}${steep ? ': the first floors are gentle, the last are far harder' : ''}. ${home}`;
+  const summary = `${danger}${steep ? steepClause : ''}. ${home}`;
   const detail =
     `${label} (${tier} of ${tierCount}). ${summary} ` +
     'This shows how hard a descent can get, from the Danger at the bottom of its shortest route. It does not predict how a run will go: ' +

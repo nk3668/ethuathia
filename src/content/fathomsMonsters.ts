@@ -31,12 +31,12 @@ export const MONSTER_ANVIL_CRAB = defineMonster({
   hint: 'A shell like a blacksmith’s block that clacks as it comes. Patience beats it.',
   tags: ['beast', 'swimmer'],
   glyph: { ch: 'Q', color: '#8fa3ad' },
-  stats: { hp: 56, damage: 7, accuracy: 3, evasion: 0, armor: 5, speed: 70 },
+  stats: { hp: 82, damage: 12, accuracy: 5, evasion: 0, armor: 7, speed: 70 },
   role: 'brute',
   bundle: { triggers: [{ on: 'trigger.hit', effects: [{ kind: 'applyStatus', status: 'status.hobbled', turns: 2, to: 'other' }] }] },
-  danger: { min: 16, peak: 17, max: 23 },
+  danger: { min: 18, peak: 21, max: 26 },
   weight: 3,
-  threat: 17,
+  threat: 12,
 });
 
 export const MONSTER_NEEDLEFIN_SCHOOL = defineMonster({
@@ -49,13 +49,13 @@ export const MONSTER_NEEDLEFIN_SCHOOL = defineMonster({
   hint: 'A thousand silver slivers that move as one.',
   tags: ['beast', 'swarm', 'swimmer'],
   glyph: { ch: 'ι', color: '#cfe3ee' },
-  stats: { hp: 22, damage: 5, accuracy: 2, evasion: 3, armor: 0, speed: 120 },
+  stats: { hp: 30, damage: 7, accuracy: 4, evasion: 3, armor: 0, speed: 120 },
   role: 'swarm',
   sharesTile: true,
   bundle: { triggers: [{ on: 'trigger.hit', effects: [{ kind: 'applyStatus', status: 'status.bleeding', turns: 3, to: 'other' }] }] },
-  danger: { min: 16, peak: 18, max: 24 },
+  danger: { min: 18, peak: 21, max: 26 },
   weight: 4,
-  threat: 12,
+  threat: 8,
 });
 
 export const MONSTER_HARPOONER = defineMonster({
@@ -68,11 +68,11 @@ export const MONSTER_HARPOONER = defineMonster({
   hint: 'A bone-tipped pole, a thrown arm and a very steady hand.',
   tags: ['small_folk', 'swimmer'],
   glyph: { ch: 'Ψ', color: '#c9b27a' },
-  stats: { hp: 40, damage: 10, accuracy: 4, evasion: 1, armor: 2, speed: 100 },
+  stats: { hp: 62, damage: 15, accuracy: 6, evasion: 1, armor: 3, speed: 100 },
   role: 'brute',
-  danger: { min: 17, peak: 18, max: 24 },
+  danger: { min: 18, peak: 22, max: 27 },
   weight: 3,
-  threat: 18,
+  threat: 13,
 });
 
 export const MONSTER_TRENCH_GULPER = defineMonster({
@@ -86,11 +86,11 @@ export const MONSTER_TRENCH_GULPER = defineMonster({
   hint: 'Mostly mouth. It surfaces beside the one who is wading and goes under again.',
   tags: ['beast', 'swimmer'],
   glyph: { ch: 'ρ', color: '#2d6f8a' },
-  stats: { hp: 40, damage: 8, accuracy: 3, evasion: 2, armor: 0, speed: 125 },
+  stats: { hp: 54, damage: 12, accuracy: 5, evasion: 2, armor: 1, speed: 115 },
   role: 'skirmisher',
-  danger: { min: 17, peak: 19, max: 25 },
+  danger: { min: 18, peak: 22, max: 27 },
   weight: 3,
-  threat: 14,
+  threat: 10,
 });
 
 export const MONSTER_DREAD_PSALMIST = defineMonster({
@@ -104,10 +104,10 @@ export const MONSTER_DREAD_PSALMIST = defineMonster({
   hint: 'A low chant from beneath the water, and a sudden wish to be anywhere else.',
   tags: ['small_folk', 'swimmer'],
   glyph: { ch: 'Φ', color: '#b58fd0' },
-  stats: { hp: 34, damage: 3, accuracy: 2, evasion: 1, armor: 1, speed: 90, mp: 6 },
+  stats: { hp: 48, damage: 7, accuracy: 4, evasion: 1, armor: 2, speed: 90, mp: 6 },
   role: 'caster',
   abilities: [ABILITY_M_DROWNING_DREAD.id],
-  danger: { min: 18, peak: 19, max: 25 },
+  danger: { min: 19, peak: 22, max: 27 },
   weight: 3,
-  threat: 14,
+  threat: 10,
 });

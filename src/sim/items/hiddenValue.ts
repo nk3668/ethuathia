@@ -49,7 +49,7 @@ export interface HiddenGearMargin {
 export function hiddenGearMargin(def: ItemDef, depth: number): HiddenGearMargin {
   const base = baseEnchantmentFor(def);
   if (base === undefined || def.gear === undefined) return { expected: 0, curseRisk: 0, margin: 0 };
-  const cap = Math.min(base.maxLevel, depth >= 6 ? 3 : depth >= 3 ? 2 : 1);
+  const cap = Math.min(base.maxLevel, depth >= 19 ? 5 : depth >= 14 ? 4 : depth >= 6 ? 3 : depth >= 3 ? 2 : 1);
   const meanEnchant = cap <= 1 ? 1 : ENCHANT_MILD_CHANCE + (1 - ENCHANT_MILD_CHANCE) * ((2 + cap) / 2);
   const pBlessedEnchant = BLESSED_ENCHANT_CHANCE + (1 - BLESSED_ENCHANT_CHANCE) * LOOT_ENCHANT_CHANCE;
   const cursedEnchant = CURSED_MILD_CHANCE * -1 + (1 - CURSED_MILD_CHANCE) * -2;

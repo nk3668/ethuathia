@@ -53,7 +53,7 @@ describe('the Deepkin', () => {
     expect(hp('monster.plinth_colossus')).toBeGreaterThan(hp('monster.vault_shell'));
     expect(hp('monster.vault_shell')).toBeGreaterThan(hp('monster.rust_tusk'));
     expect(MONSTERS.get('monster.plinth_colossus').stats.damage).toBeGreaterThan(MONSTERS.get('monster.rust_tusk').stats.damage);
-    expect(MONSTERS.get('monster.wickhound').stats.speed).toBeGreaterThanOrEqual(120);
+    expect(MONSTERS.get('monster.wickhound').stats.speed).toBeGreaterThanOrEqual(115);
     expect(MONSTERS.get('monster.vault_shell').stats.armor).toBeGreaterThanOrEqual(5);
   });
 
@@ -93,7 +93,7 @@ describe('the pools', () => {
   it('let the Deepkin into the Grove as a 0.3 edge family on an uncapped ecology', () => {
     expect(grove.dangerCap).toBeUndefined();
     expect(grove.ecology?.tagWeights?.deepkin).toBe(0.3);
-    for (let d = 13; d <= 17; d++) expect(monstersForDanger(d, grove.ecology).length, `Grove at ${d}`).toBeGreaterThanOrEqual(3);
+    for (let d = 15; d <= 20; d++) expect(monstersForDanger(d, grove.ecology).length, `Grove at ${d}`).toBeGreaterThanOrEqual(3);
     const at17 = monstersForDanger(17, grove.ecology).map((m) => m.id);
     expect(at17).toEqual(expect.arrayContaining(['monster.rust_tusk', 'monster.cinder_gnats']));
   });

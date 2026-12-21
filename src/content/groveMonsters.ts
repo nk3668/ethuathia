@@ -15,11 +15,11 @@ export const MONSTER_HEARTWOOD_SENTRY = defineMonster({
   hint: 'A standing trunk that took a man’s shape long ago. Slow, and axes ring off it.',
   tags: ['giant'],
   glyph: { ch: 'Y', color: '#8a7a5c' },
-  stats: { hp: 46, damage: 6, accuracy: 3, evasion: 0, armor: 5, speed: 70 },
+  stats: { hp: 62, damage: 10, accuracy: 4, evasion: 0, armor: 6, speed: 70 },
   role: 'brute',
-  danger: { min: 13, peak: 14, max: 20 },
+  danger: { min: 15, peak: 18, max: 23 },
   weight: 3,
-  threat: 12,
+  threat: 10,
   leavesCorpse: false,
 });
 
@@ -33,11 +33,11 @@ export const MONSTER_BARKREAVER = defineMonster({
   hint: 'A bent hulk with one arm grown into a hooked limb, quick to swing.',
   tags: ['giant'],
   glyph: { ch: 'R', color: '#a0643c' },
-  stats: { hp: 36, damage: 9, accuracy: 3, evasion: 1, armor: 1, speed: 95 },
+  stats: { hp: 48, damage: 11, accuracy: 5, evasion: 1, armor: 2, speed: 95 },
   role: 'brute',
-  danger: { min: 13, peak: 16, max: 22 },
+  danger: { min: 15, peak: 19, max: 24 },
   weight: 3,
-  threat: 13,
+  threat: 11,
   leavesCorpse: false,
 });
 
@@ -53,14 +53,14 @@ export const MONSTER_THORNSOWER = defineMonster({
   hint: 'Scatters seeds from a hollow in its chest, and the ground bristles where they land.',
   tags: ['giant'],
   glyph: { ch: 'j', color: '#7a9a4c' },
-  stats: { hp: 30, damage: 3, accuracy: 2, evasion: 1, armor: 1, speed: 90, mp: 6 },
+  stats: { hp: 40, damage: 5, accuracy: 3, evasion: 1, armor: 2, speed: 90, mp: 6 },
   role: 'caster',
   // Lay the patch first, then the stock caster rules (back away, attack, keep distance).
   rules: [{ condition: { id: 'cond.enemy_visible' }, action: { id: 'act.lay_zone' } }, ...CASTER_RULES],
   abilities: ['ability.m_sow_thornseed'],
-  danger: { min: 15, peak: 16, max: 22 },
+  danger: { min: 16, peak: 19, max: 24 },
   weight: 3,
-  threat: 12,
+  threat: 9,
   leavesCorpse: false,
 });
 
@@ -74,10 +74,11 @@ export const MONSTER_POLLEN_MITES = defineMonster({
   hint: 'A drifting haze that turns out to be a crowd.',
   tags: ['swarm'],
   glyph: { ch: 'μ', color: '#d4c060' },
-  stats: { hp: 18, damage: 4, accuracy: 2, evasion: 3, armor: 0, speed: 110 },
+  stats: { hp: 22, damage: 5, accuracy: 3, evasion: 3, armor: 0, speed: 110 },
   role: 'swarm',
   bundle: { triggers: [{ on: 'trigger.hit', effects: [{ kind: 'applyStatus', status: 'status.bleeding', turns: 3, to: 'other' }] }] },
-  danger: { min: 13, peak: 15, max: 20 },
-  weight: 4,
-  threat: 11,
+  danger: { min: 15, peak: 18, max: 23 },
+  codexTiers: { basics: 1, stats: 3, lore: 10 },
+  weight: 2,
+  threat: 8,
 });

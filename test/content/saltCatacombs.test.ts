@@ -22,8 +22,8 @@ describe('the stratum', () => {
     ]);
   });
 
-  it('keeps the deep encounter profile from ETH-230', () => {
-    expect(STRATUM.encounters?.budgetMul).toBe(1.6);
+  it('keeps the tuned Underfold encounter profile', () => {
+    expect(STRATUM.encounters?.budgetMul).toBe(1.55);
   });
 
   it('allows the two families and five edge monsters, with no zero weights', () => {
@@ -34,13 +34,13 @@ describe('the stratum', () => {
 
   it('spawns each new monster from its Danger minimum and nothing from outside the stratum', () => {
     const at = (d: number) => monstersForDanger(d, STRATUM.ecology).map((m) => m.id);
-    expect(at(10)).toContain('monster.cured_husk');
-    expect(at(10)).not.toContain('monster.brineveil');
-    expect(at(11)).toContain('monster.brineveil');
-    expect(at(11)).toContain('monster.grave_sexton');
-    expect(at(11)).not.toContain('monster.thurifer');
-    expect(at(12)).toContain('monster.thurifer');
-    for (let d = 10; d <= 14; d++) {
+    expect(at(11)).toContain('monster.cured_husk');
+    expect(at(11)).not.toContain('monster.brineveil');
+    expect(at(12)).toContain('monster.brineveil');
+    expect(at(12)).toContain('monster.grave_sexton');
+    expect(at(12)).not.toContain('monster.thurifer');
+    expect(at(13)).toContain('monster.thurifer');
+    for (let d = 11; d <= 16; d++) {
       for (const m of monstersForDanger(d, STRATUM.ecology)) {
         const ok = ['family.saltbound', 'family.sextons'].includes(m.family) || m.id === 'monster.basalt_giant' || m.id === 'monster.kiln_stoker' || m.id === 'monster.barkreaver' || m.id === 'monster.weeping_shade' || m.id === 'monster.grave_cantor';
         expect(ok, `${m.id} at Danger ${d}`).toBe(true);
@@ -53,12 +53,12 @@ describe('the stratum', () => {
 describe('the monsters', () => {
   const get = (id: string) => MONSTERS.get(id);
 
-  it('are registered, in the two families, with the page glyphs and stats', () => {
+  it('are registered, in the two families, with the tuned glyphs and stats', () => {
     for (const id of NEW_IDS) expect(MONSTERS.has(id), id).toBe(true);
-    expect(get('monster.cured_husk')).toMatchObject({ family: 'family.saltbound', glyph: { ch: 'Z' }, stats: { hp: 38, damage: 5, armor: 3, speed: 80 } });
-    expect(get('monster.brineveil')).toMatchObject({ family: 'family.saltbound', glyph: { ch: 'v' }, stats: { hp: 26, damage: 3, armor: 1, speed: 90 } });
-    expect(get('monster.grave_sexton')).toMatchObject({ family: 'family.sextons', glyph: { ch: 'Σ' }, stats: { hp: 30, damage: 7, armor: 1, speed: 95 } });
-    expect(get('monster.thurifer')).toMatchObject({ family: 'family.sextons', glyph: { ch: 'a' }, stats: { hp: 26, damage: 3, armor: 1, speed: 90 } });
+    expect(get('monster.cured_husk')).toMatchObject({ family: 'family.saltbound', glyph: { ch: 'Z' }, stats: { hp: 48, damage: 8, armor: 4, speed: 80 } });
+    expect(get('monster.brineveil')).toMatchObject({ family: 'family.saltbound', glyph: { ch: 'v' }, stats: { hp: 34, damage: 6, armor: 2, speed: 90 } });
+    expect(get('monster.grave_sexton')).toMatchObject({ family: 'family.sextons', glyph: { ch: 'Σ' }, stats: { hp: 42, damage: 10, armor: 2, speed: 95 } });
+    expect(get('monster.thurifer')).toMatchObject({ family: 'family.sextons', glyph: { ch: 'a' }, stats: { hp: 34, damage: 6, armor: 2, speed: 90 } });
   });
 
   it('give only the brineveil and the thurifer an ability, and the husk and the preserved dead leave no corpse', () => {

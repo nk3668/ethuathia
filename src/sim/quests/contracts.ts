@@ -90,13 +90,25 @@ export function initContracts(config: RunConfig): ContractState[] {
   return configContracts(config).map((contract) => ({ contract, progress: { current: 0, target: 1 }, complete: false }));
 }
 
+/** Deep-dungeon bonus Renown for bottom-floor `recover` contracts past floor 12 (ETH-166 Underfold). */
+export const DEEP_CONTRACT_RENOWN_THRESHOLD = 12;
+export const DEEP_CONTRACT_RENOWN_PER_FLOOR = 140;
+
 /** The reward of a contract, as at-risk amounts. A fresh copy. */
 export function contractReward(id: string, state?: RunState): RewardAmounts {
-  const base = contractDef(id).reward;
+  const def = contractDef(id);
+  const raw: RewardAmounts = { ...def.reward };
+  // Bottom-floor relic contracts scale Renown strictly past floor 12, leaving Old Delve unchanged.
+  if (state !== undefined && def.objective.kind === 'recover' && def.objective.depth === undefined) {
+    const depth = dungeonDepth(state);
+    if (depth > DEEP_CONTRACT_RENOWN_THRESHOLD && raw.renown !== undefined) {
+      raw.renown += (depth - DEEP_CONTRACT_RENOWN_THRESHOLD) * DEEP_CONTRACT_RENOWN_PER_FLOOR;
+    }
+  }
   const multiplier = state === undefined ? 1 : contractMultiplier(state);
-  if (multiplier === 1) return { ...base };
+  if (multiplier === 1) return raw;
   // Guild upgrades' contract bonus (ETH-132), rounded down per currency; the Omen multiplier comes after, in the tracker.
-  return Object.fromEntries(Object.entries(base).map(([key, amount]) => [key, applyRewardMultiplier(amount, multiplier)]));
+  return Object.fromEntries(Object.entries(raw).map(([key, amount]) => [key, applyRewardMultiplier(amount, multiplier)]));
 }
 
 /**

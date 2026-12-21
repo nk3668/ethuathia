@@ -88,7 +88,7 @@ export function rollItemProperties(def: ItemDef, depth: number, rng: Rng, risk?:
       if (blessing === 'cursed') {
         enchant = rng.chance(CURSED_MILD_CHANCE) ? -1 : -2;
       } else if ((blessing === 'blessed' && rng.chance(BLESSED_ENCHANT_CHANCE)) || rng.chance(LOOT_ENCHANT_CHANCE + (risk?.enchantBonus ?? 0))) {
-        const cap = Math.min(base.maxLevel, (depth >= 6 ? 3 : depth >= 3 ? 2 : 1) + (risk?.enchantCapBonus ?? 0));
+        const cap = Math.min(base.maxLevel, (depth >= 19 ? 5 : depth >= 14 ? 4 : depth >= 6 ? 3 : depth >= 3 ? 2 : 1) + (risk?.enchantCapBonus ?? 0));
         enchant = cap <= 1 ? 1 : rng.chance(ENCHANT_MILD_CHANCE) ? 1 : rng.int(2, cap);
       }
       if (enchant !== 0) out.enchant = Math.max(base.minLevel, Math.min(base.maxLevel, enchant));
