@@ -2,7 +2,7 @@
 id: ETH-350
 title: Improve the Mistcaller's Damage role
 type: content
-status: in-progress
+status: done
 priority: P1
 milestone: M5.5
 epic: characters
@@ -10,7 +10,7 @@ size: S
 depends_on: [ETH-198, ETH-204, ETH-349]
 assignee: codex
 created: 2026-12-18
-updated: 2026-12-19
+updated: 2026-12-21
 ---
 
 ## Summary
@@ -58,3 +58,4 @@ Across all 40 matched seeds, the recovery prototype converts seven Damage wipes 
 - 2026-12-18: Implemented the class-fit content bonus, fit text label and M4 design note. All 37 focused tactics fit tests passed, including the four new tests (no-fit mode, live role swaps, combat and calm MP recovery).
 - 2026-12-18: Content validation passed (0 problems, 46 tactics). Matched mixed-party smoke, progressed Vanguard (Bulwark), Mistcaller (Damage) and Outrider (Skirmisher), no talents or Omens, seeds 1–20, at 06f757b with the implemented bonus compared against the isolated baseline: both 20/20 victories, all relic carriers escaped, zero deaths and zero caps. Mean depth remained 10.70, mean turns 2724.10 → 2720.55, and six runs had stuck detections in each group. Mistcaller Ember Bolt casts per 1,000 party turns 57.89 → 58.19, Spring Rain 1.36 → 1.34. Sixteen state hashes matched. Integrated branch checks and solo smokes are pending.
 - 2026-12-19: On the isolated Mistcaller change all 20 fresh Vanguard hashes matched 06f757b. With the ETH-166 surge enabled on eth166-codex-balancing, fresh solo seeds 1–40 gave Damage 15 victories, mean depth 8.38 and 17 Foreman deaths. Tideweaver had 14 victories, mean depth 8.50 and 9 Foreman deaths. No caps or return wipes. Verify the Foreman gap on other seeds before drawing conclusions. Content validation, typechecking, lint and 3,802 tests passed. Independent review is pending.
+- 2026-12-21: Following the ETH-166 armor/monster/XP pass, generic `Damage` Mistcaller fell to 4/40 (20 Foreman deaths) vs. Tideweaver 10/40 (14 Foreman deaths). Per Nate's direction, added Mistcaller's dedicated offensive role `ROLE_PYRECASTER` (`tactic.pyrecaster`, `mpRecovery +3`, `cond.shot_clear` cast/shoot-before-step rows, `CASTER_DAMAGE_GEAR_WEIGHTS`), leaving `ROLE_TIDEWEAVER` and universal `ROLE_DAMAGE` untouched. Seeds 1–40 gave Pyrecaster 11/40 (27.5%, 14 Foreman deaths, wLvl 10.00, 100.3 hits/run, 0.0 fallbacks/run); 80-seed read-only probe gave 20/80 (25.0%), matching Tideweaver's 20/80. Verified `npm run check` (`304/304` files, `3,807` tests), `validate:content` (`47` tactics, 0 problems), and `4/4` CLI state-hash match. Shipped in [#308](https://github.com/nk3668/ethuathia/pull/308) with Nate's explicit independent-review waiver (2026-12-21). Closed as `done`.

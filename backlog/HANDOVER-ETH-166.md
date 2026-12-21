@@ -1,5 +1,15 @@
 # ETH-166 handover for Gemini
 
+**Updated 2026-12-21 · M5.5 Wave 13 · Old Delve pass & ETH-350 merged in [#308](https://github.com/nk3668/ethuathia/pull/308)**
+
+The Old Delve armor/monster/XP/Runeward/Pyrecaster slice (`eth166-gemini-armor`, commits `d4732d5`, `2152ab0`, `5cf715b` on top of `eth166-codex-balancing` @ `573d9e4`) merged into `main` via PR [#308](https://github.com/nk3668/ethuathia/pull/308) with Nate's explicit independent-review waiver (2026-12-21). **ETH-350** is now `done`. **ETH-166** stays `in-progress` for the remaining Underfold pass, deferred 200-seed acceptance suites, and follow-up unique legendary item effects. The three Wave 13 worktrees (`eth166-gemini-armor`, `eth166-codex-balancing`, `eth350-mistcaller`) were cleaned up after merge; local evidence remains under `C:\Users\NatePC\ethania\.sim-compare\eth166-gemini-armor\` (HTML report `ETH-166-gemini-armor.html`, 3,320 runs) and `C:\Users\NatePC\ethania\.sim-compare\eth350\`.
+
+**Next actions:** Set Underfold target bands with Nate, run a dedicated Underfold monster balance pass, revisit 200-seed acceptance criteria in [ETH-166](tools-balance/ETH-166-foes-and-loot-balance-pass.md#acceptance-criteria), and scope a follow-up item for truly unique legendary/artifact effects (e.g., 1/run fatal-blow revival at 75% HP/MP via `selfWouldFall` + `intercept`).
+
+---
+
+*(Prior 2026-12-19 handover archived below for reference.)*
+
 **Updated 2026-12-19 · M5.5 Wave 13 · Old Delve tuning in progress**
 
 Resume in the existing **`eth166-codex-balancing`** worktree. The latest gameplay change is `016d8cd`. The first results record is `0517ae6`. Later documentation commits are expected. The experimental branches are local to Nate's PC. No balance PR has been opened. Only the earlier AI fix has merged into `main`.

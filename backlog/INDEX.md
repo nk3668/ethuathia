@@ -402,7 +402,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-210](town-meta/ETH-210-guild-hall-tier-three-deeper-dungeon.md) | Guild Hall Tier III and harder tier quests, once a deeper dungeon exists | town-meta | M5.5 | P2 | done | M |
 | [ETH-349](adventurer-ai/ETH-349-pursuit-floor-budget.md) | Stop Charge and Finisher from overriding the floor exit indefinitely | adventurer-ai | M5.5 | P1 | done | S |
 | [ETH-166](tools-balance/ETH-166-foes-and-loot-balance-pass.md) | Foes, loot and second dungeon balance pass (M5.* capstone) | tools-balance | M5.5 | P2 | in-progress | L |
-| [ETH-350](characters/ETH-350-mistcaller-damage-balance.md) | Improve the Mistcaller's Damage role | characters | M5.5 | P1 | in-progress | S |
+| [ETH-350](characters/ETH-350-mistcaller-damage-balance.md) | Improve the Mistcaller's Damage role | characters | M5.5 | P1 | done | S |
 | [ETH-233](tools-balance/ETH-233-second-dungeon-balance-pass.md) | Second dungeon balance pass (merged into ETH-166) | tools-balance | M5.5 | P2 | dropped | M |
 | [ETH-137](dungeon-gen/ETH-137-themed-dungeon-drowned-cisterns.md) | Stratum 2: The Drowned Cisterns (flooded halls, Danger 4 to 7) | dungeon-gen | M5.5 | P2 | done | M |
 | [ETH-138](dungeon-gen/ETH-138-themed-dungeon-mycelial-warren.md) | Stratum 1: The Mycelial Warren (caves, Danger 1 to 3) | dungeon-gen | M5.5 | P2 | done | M |
