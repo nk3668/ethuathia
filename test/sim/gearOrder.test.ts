@@ -17,6 +17,7 @@ import {
   snapshot,
   step,
   waitDecide,
+  clampVitals,
 } from '../../src/sim';
 import type { ActorEntity, Command, EntityId, RunState, SimEvent } from '../../src/sim';
 
@@ -37,7 +38,7 @@ function setup(): { state: RunState; hero: ActorEntity; ally: ActorEntity } {
   for (const e of [h, a] as ActorEntity[]) {
     if (e.stats !== undefined) e.stats.attributes = { finesse: 2 };
     // Start bare-handed: the class kit is covered elsewhere.
-    Reflect.deleteProperty(e, 'inventory');
+    Reflect.deleteProperty(e, 'inventory'); clampVitals(state, e);
   }
   return { state, hero: h as ActorEntity, ally: a as ActorEntity };
 }

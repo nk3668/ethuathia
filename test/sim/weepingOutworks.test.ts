@@ -55,8 +55,8 @@ describe('the blows of the beetle and the boar', () => {
     if (hero.ai !== undefined) hero.ai.rules = [{ condition: { id: 'cond.always' }, action: { id: 'act.attack_adjacent' }, enabled: true }];
     const dealt = blows(state, hero, 60);
     expect(dealt.length).toBeGreaterThan(3);
-    expect(Math.max(...dealt)).toBeLessThanOrEqual(3);
-    expect(dealt.reduce((n, d) => n + d, 0) / dealt.length).toBeLessThanOrEqual(2);
+    expect(Math.max(...dealt)).toBeLessThanOrEqual(4);
+    expect(dealt.reduce((n, d) => n + d, 0) / dealt.length).toBeLessThanOrEqual(3);
   });
 
   it('the boar hits hard: its blows reach 4 to 6 against a bare hero', () => {

@@ -145,19 +145,19 @@ export function cleanseAbility(spec: CleanseSpec): AbilityDef {
   });
 }
 
-/** A ranged blow with the monster's own accuracy and damage at up to `range` tiles. */
+/** A ranged blow with the monster's own accuracy and damage at up to `range` tiles; ignores armor (ETH-166). */
 export function boltAbility(id: string, name: string, range: number, hint: string): AbilityDef {
   return defineAbility({
     id,
     name,
-    description: `Hurled at an adventurer in sight up to ${range} tiles away, with the same chance to hit and damage as a blow. Creatures in between don’t block it.`,
+    description: `Hurled at an adventurer in sight up to ${range} tiles away, with the same chance to hit and damage as a blow, ignoring armor. Creatures in between don’t block it.`,
     hint,
     tags: ['monster'],
     abilityTags: ['damage', 'ranged'],
     target: 'enemy',
     range,
     cooldown: 0,
-    strike: { weapon: 'natural' },
+    strike: { weapon: 'natural', ignoreArmor: true },
     effects: [],
     useWhen: [[{ kind: 'foesInSight' }]],
     prefer: ['nearest', 'earliest'],

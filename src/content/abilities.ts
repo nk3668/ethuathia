@@ -73,6 +73,8 @@ export interface AbilityStrike {
   readonly weapon: 'melee' | 'ranged' | 'natural';
   readonly accuracy?: number;
   readonly damage?: number;
+  /** When true, bypasses target armor while keeping hit/evasion and wards intact (ETH-166). */
+  readonly ignoreArmor?: boolean;
 }
 
 /**
@@ -281,7 +283,7 @@ const abilityObject = z.strictObject({
   cooldown: bounded(MAX_ABILITY_COOLDOWN),
   mp: bounded(MAX_ABILITY_MP).optional(),
   reagent: idSchema('item').optional(),
-  strike: z.strictObject({ weapon: z.enum(['melee', 'ranged', 'natural']), accuracy: finite.optional(), damage: finite.optional() }).optional(),
+  strike: z.strictObject({ weapon: z.enum(['melee', 'ranged', 'natural']), accuracy: finite.optional(), damage: finite.optional(), ignoreArmor: z.boolean().optional() }).optional(),
   effects: z.array(abilityEffectSchema),
   useWhen: z.array(z.array(clauseSchema).min(1, 'a group needs at least one clause')).min(1, 'needs at least one group').optional(),
   prefer: z.array(z.enum(ABILITY_PREFERENCES)).optional(),

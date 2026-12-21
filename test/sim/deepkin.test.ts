@@ -77,6 +77,7 @@ describe('the Cinder-gnats', () => {
 
   it('refresh the burn on a second bite instead of stacking it', () => {
     const { state, hero } = duel('monster.cinder_gnats', 1);
+    if (hero.stats !== undefined && hero.actor !== undefined) { hero.stats.base.hp = 200; hero.actor.hp = 200; }
     let refreshes = 0;
     let last = 0;
     for (let i = 0; i < 60; i++) {

@@ -25,6 +25,7 @@ import {
   statValue,
   step,
   waitDecide,
+  clampVitals,
 } from '../../src/sim';
 import type { ActionRequest, ActorEntity, Command, EntityId, RunState, SimEvent } from '../../src/sim';
 
@@ -52,7 +53,7 @@ function setup(floorText = ROOM, seed = 1): { state: RunState; hero: ActorEntity
   const hero = getEntity(state, state.party[0] as EntityId) as ActorEntity;
   if (hero.stats !== undefined) hero.stats.attributes = { finesse: 2 };
   // Start bare-handed: the Vanguard's class kit (ETH-176) is covered by `classKit.test.ts`.
-  Reflect.deleteProperty(hero, 'inventory');
+  Reflect.deleteProperty(hero, 'inventory'); clampVitals(state, hero);
   return { state, hero };
 }
 

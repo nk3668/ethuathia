@@ -4,8 +4,9 @@
  * snapshot, the Codex and the invariants make of it all.
  */
 import { describe, expect, it } from 'vitest';
-import { findGlyph, MONSTER_MOSSLING, monsterRules, MONSTERS } from '../../src/content';
+import { ABILITIES, findGlyph, MONSTER_MOSSLING, monsterRules, MONSTERS } from '../../src/content';
 import {
+  ARMOR_HALF_POINT,
   afterArmor,
   BASELINE_RULES,
   checkGame,
@@ -22,6 +23,7 @@ import {
   snapshot,
   spawnMonster,
   step,
+  strike,
   trophiesForKill,
   validateAction,
 } from '../../src/sim';
@@ -72,8 +74,47 @@ describe('attacks', () => {
     expect(hitChance(0, 0)).toBeCloseTo(0.7);
     expect(hitChance(100, 0)).toBe(0.95);
     expect(hitChance(0, 100)).toBe(0.05);
-    expect(afterArmor(2, 5)).toBe(1);
-    expect(afterArmor(6, 2)).toBe(4);
+    expect(ARMOR_HALF_POINT).toBe(8);
+    expect(afterArmor(8, 0)).toBe(8);
+    expect(afterArmor(8, -3)).toBe(8);
+    expect(afterArmor(4, 1)).toBe(3);
+    expect(afterArmor(8, ARMOR_HALF_POINT)).toBe(4);
+    expect(afterArmor(9, ARMOR_HALF_POINT * 2)).toBe(3);
+    expect(afterArmor(2, 50)).toBe(1);
+  });
+
+  it('monster bolt abilities ignore armor while preserving hit rolls', () => {
+    for (const id of ['ability.m_bog_slime', 'ability.m_tarn_bile', 'ability.m_sour_hex']) {
+      expect(ABILITIES.get(id).strike).toEqual({ weapon: 'natural', ignoreArmor: true });
+    }
+    const { state, hero } = setup(['#######', '#@....#', '#######'], 7);
+    const foe = spawnMonster(state, 'monster.mossling', 'd1', { x: 4, y: 1 }) as ActorEntity;
+    // High armor reduces physical hits sharply, while ignoreArmor delivers the full roll.
+    if (hero.stats === undefined || foe.stats === undefined) throw new Error('Expected actor stats');
+    hero.stats.base.armor = 24;
+    hero.stats.base.hp = 50;
+    hero.actor.hp = 50;
+    foe.stats.base.accuracy = 100;
+    foe.stats.base.damage = 6;
+    const combatStart = state.rng.combat;
+    const physical: SimEvent[] = [];
+    strike(state, foe, hero, (e) => physical.push(e as SimEvent), { ranged: true });
+    const physHit = physical.find((e) => e.type === 'attacked');
+    expect(physHit && physHit.type === 'attacked' ? physHit.damage : 0).toBeLessThanOrEqual(3);
+
+    // Replay the same combat RNG draw with ignoreArmor enabled.
+    state.rng.combat = combatStart;
+    hero.actor.hp = 50;
+    const pierced: SimEvent[] = [];
+    strike(state, foe, hero, (e) => pierced.push(e as SimEvent), { ranged: true, ignoreArmor: true });
+    const boltHit = pierced.find((e) => e.type === 'attacked');
+    expect(boltHit && boltHit.type === 'attacked' ? boltHit.damage : 0).toBeGreaterThanOrEqual(7);
+
+    // Extremely high evasion still causes ignoreArmor bolts to miss.
+    hero.stats.base.evasion = 200;
+    const dodged: SimEvent[] = [];
+    strike(state, foe, hero, (e) => dodged.push(e as SimEvent), { ranged: true, ignoreArmor: true });
+    expect(dodged.some((e) => e.type === 'missed')).toBe(true);
   });
 
   it('only targets an enemy one step away', () => {
@@ -243,6 +284,6 @@ describe('snapshot', () => {
     const m = spawnMonster(state, 'monster.gloam_rat', 'd1', { x: 3, y: 1 });
     const actors = snapshot(state).floor.actors;
     expect(actors).toContainEqual({ id: m.id, def: 'monster.gloam_rat', pos: { x: 3, y: 1 }, faction: 'monster', name: 'Gloam rat', hp: 3, maxHp: 3 });
-    expect(actors.find((a) => a.id === hero.id)).toMatchObject({ name: 'Brannoc', hp: 33, maxHp: 33 });
+    expect(actors.find((a) => a.id === hero.id)).toMatchObject({ name: 'Brannoc', hp: 39, maxHp: 39 });
   });
 });

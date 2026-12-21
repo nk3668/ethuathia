@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { THROW_RANGE } from '../../src/content';
 import type { TacticPicks } from '../../src/sim';
-import { checkInvariants, createRun, deserialize, getEntity, serialize, snapshot, spawnMonster, step, waitDecide } from '../../src/sim';
+import { checkInvariants, clampVitals, createRun, deserialize, getEntity, serialize, snapshot, spawnMonster, step, waitDecide } from '../../src/sim';
 import type { ActorEntity, Command, EntityId, RunState, SimEvent } from '../../src/sim';
 
 const POD = 'item.thunderpod';
@@ -38,7 +38,7 @@ function setup(floorText = ROOM, tactics: Partial<TacticPicks> = {}): { state: R
     3,
   );
   const [h, a] = state.party.map((id) => getEntity(state, id) as ActorEntity);
-  for (const e of [h, a] as ActorEntity[]) Reflect.deleteProperty(e, 'inventory');
+  for (const e of [h, a] as ActorEntity[]) { Reflect.deleteProperty(e, 'inventory'); clampVitals(state, e); }
   return { state, hero: h as ActorEntity, ally: a as ActorEntity };
 }
 

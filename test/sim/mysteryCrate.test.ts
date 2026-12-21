@@ -18,6 +18,7 @@ import {
   serialize,
   soldOnExit,
   step,
+  clampVitals,
 } from '../../src/sim';
 import type { ActorEntity, RunConfig, SimEvent } from '../../src/sim';
 import { RUN_DOMAIN_LOG_TEXT } from '../../src/ui/shell/logText/run';
@@ -65,6 +66,7 @@ describe('the crate table', () => {
       const hero = kitOf(state, 0);
       const item = crateItem(entry);
       hero.inventory = { items: [item] };
+      clampVitals(state, hero);
       expect(item.identified).toBe(false);
       expect(isItemIdentified(state, item)).toBe(false);
       expect(soldOnExit(item)).toBe(false);

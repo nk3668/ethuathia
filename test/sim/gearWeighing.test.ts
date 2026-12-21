@@ -63,7 +63,7 @@ describe('weighing tradeoff gear', () => {
     expect(bestUpgrade(state, hero)).toMatchObject({ slot: 'body', replaces: null, weighing: expect.stringContaining('net +') });
     const detail = equipDetail(state) ?? '';
     // The default role is Damage, whose weights leave armor and evasion at the base table.
-    expect(detail).toContain('Riveted mail: armor +2 (6), evasion -1 (-1), net +5');
+    expect(detail).toContain('Riveted mail: armor +2 (6), evasion -2 (-2), HP +6 (1.2), net +5.2');
     expect(hero.inventory?.equipped?.body?.def).toBe(MAIL);
   });
 
@@ -72,13 +72,13 @@ describe('weighing tradeoff gear', () => {
     give(hero, [one(MAIL)], { body: one(JERKIN) });
     const up = bestUpgrade(state, hero);
     expect(up).toMatchObject({ slot: 'body' });
-    expect(up?.weighing).toBe('Riveted mail: armor +1 (3), evasion -1 (-1), net +2');
+    expect(up?.weighing).toBe('Riveted mail: armor +1 (3), evasion -2 (-2), HP +4 (0.8), net +1.8');
   });
 
   it('puts plate on over mail, and never mail back over plate', () => {
     const { state, hero } = setup();
     give(hero, [one(PLATE)], { body: one(MAIL) });
-    expect(bestUpgrade(state, hero)?.weighing).toBe('Forged breastplate: armor +1 (3), evasion -1 (-1), net +2');
+    expect(bestUpgrade(state, hero)?.weighing).toBe('Forged breastplate: armor +1 (3), evasion -1 (-1), HP +6 (1.2), net +3.2');
     give(hero, [one(MAIL)], { body: one(PLATE) });
     expect(bestUpgrade(state, hero)).toBeNull();
     expect(evaluateUpgrade(state, hero, one(MAIL))).toEqual({ slot: null });
@@ -219,7 +219,7 @@ describe('weights by Role', () => {
   it('does not name the Role when it left the weighed stats alone', () => {
     const { state, hero } = setup(CLASS_VANGUARD.id, RACE_HUMAN.id, 'tactic.healer');
     give(hero, [one(MAIL)]);
-    expect(bestUpgrade(state, hero)?.weighing).toBe('Riveted mail: armor +2 (6), evasion -1 (-1), net +5');
+    expect(bestUpgrade(state, hero)?.weighing).toBe('Riveted mail (Healer weights): armor +2 (6), evasion -2 (-2), HP +6 (1.8), net +5.8');
   });
 
   it('changes the winner when the Role is swapped mid-run, and then holds steady', () => {
@@ -237,7 +237,7 @@ describe('weights by Role', () => {
     const { state, hero } = setup();
     delete (hero.ai as { tactics?: unknown }).tactics;
     const w = weighGear(state, hero, one(MAIL), null, true);
-    expect(w?.net).toBe(2 * BASE_GEAR_WEIGHTS.armor - BASE_GEAR_WEIGHTS.evasion);
+    expect(w?.net).toBeCloseTo(2 * BASE_GEAR_WEIGHTS.armor - 2 * BASE_GEAR_WEIGHTS.evasion + 6 * BASE_GEAR_WEIGHTS.hp);
     expect(w?.role).toBeUndefined();
   });
 });

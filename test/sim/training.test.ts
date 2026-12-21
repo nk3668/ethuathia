@@ -52,6 +52,7 @@ import {
   trainingPenalty,
   trainingShortfall,
   trainingText,
+  clampVitals,
 } from '../../src/sim';
 import type { ActorEntity, AiActor, EntityId, ItemInstance, RunState } from '../../src/sim';
 
@@ -67,7 +68,7 @@ function setup(classId: string, raceId = RACE_HUMAN.id, tactics: { range?: strin
   const state = createRun({ party: [{ name: 'Brannoc', classId, raceId, tactics }], depth: 1, floorText: ROOM, monsters: false }, 3);
   const hero = getEntity(state, state.party[0] as EntityId) as ActorEntity;
   // Bare-handed: the class kit is covered by classKit.test.ts.
-  Reflect.deleteProperty(hero, 'inventory');
+  Reflect.deleteProperty(hero, 'inventory'); clampVitals(state, hero);
   return { state, hero };
 }
 
@@ -187,7 +188,7 @@ describe('what untrained gear gives', () => {
     const evasion = statValue(state, hero, 'evasion');
     hero.inventory = { items: [], equipped: { body: one(MAIL) } };
     expect(statValue(state, hero, 'armor') - armor).toBe(1);
-    expect(statValue(state, hero, 'evasion') - evasion).toBe(-1);
+    expect(statValue(state, hero, 'evasion') - evasion).toBe(-2);
   });
 
   it('penalizes only a stat whose net bonus is above zero: cursed and negative gear is never worse than its net', () => {
@@ -209,7 +210,7 @@ describe('what untrained gear gives', () => {
     const evasion = statValue(state, hero, 'evasion');
     hero.inventory = { items: [], equipped: { body: { def: MAIL, qty: 1, enchant: -1 } } };
     expect(statValue(state, hero, 'armor') - armor).toBe(0);
-    expect(statValue(state, hero, 'evasion') - evasion).toBe(-1);
+    expect(statValue(state, hero, 'evasion') - evasion).toBe(-2);
   });
 
   it('sums each stat before penalizing: positiveBonuses nets drawbacks into it, and Unfit takes only a positive net', () => {

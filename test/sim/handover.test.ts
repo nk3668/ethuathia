@@ -18,6 +18,7 @@ import {
   snapshot,
   step,
   waitDecide,
+  clampVitals,
 } from '../../src/sim';
 import type { ActionRequest, ActorEntity, AiActor, Command, EntityId, ItemInstance, RunConfig, RunState, SimEvent } from '../../src/sim';
 import { dropPartyMember, loreConfig } from './resurrectionScene';
@@ -49,7 +50,7 @@ function room(party = [A, B], config: Partial<RunConfig> = { handover: HANDOVER_
   for (const m of members) {
     if (m.stats !== undefined) m.stats.attributes = { finesse: 2 };
     Reflect.deleteProperty(m, 'inventory');
-    m.inventory = { items: [] };
+    m.inventory = { items: [] }; clampVitals(state, m);
   }
   return { state, members };
 }
@@ -60,7 +61,7 @@ function stairs(party = [A, B], config: Partial<RunConfig> = { handover: HANDOVE
   const members = state.party.map((id) => getEntity(state, id) as ActorEntity);
   for (const m of members) {
     Reflect.deleteProperty(m, 'inventory');
-    m.inventory = { items: [] };
+    m.inventory = { items: [] }; clampVitals(state, m);
   }
   return { state, members };
 }

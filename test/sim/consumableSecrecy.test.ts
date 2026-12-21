@@ -28,6 +28,7 @@ import {
   snapshot,
   step,
   waitDecide,
+  clampVitals,
 } from '../../src/sim';
 import type { ActorEntity, AiActor, EntityId, ItemInstance, RunState, SimEvent } from '../../src/sim';
 import { withoutClassAbilities } from '../setup/noClassAbilities';
@@ -70,6 +71,7 @@ describe('every copy looks the same (ETH-147)', () => {
         const { state, hero } = setup();
         if (typeKnown) state.domains.items.identifiedTypes.push(POTION);
         hero.inventory = { items: [hidden(1, blessing)] };
+        clampVitals(state, hero);
         const item = hero.inventory.items[0] as ItemInstance;
         expect(isItemIdentified(state, item)).toBe(false);
         return { view: snapshot(state).domains.items.members[hero.id]?.items[0], name: itemName(state, item, hero) };
@@ -92,8 +94,10 @@ describe('every copy looks the same (ETH-147)', () => {
     const { state, hero } = setup();
     state.domains.items.identifiedTypes.push(POTION);
     hero.inventory = { items: stacks };
+    clampVitals(state, hero);
     const mixed = snapshot(state).domains.items.members[hero.id]?.items;
     hero.inventory = { items: [hidden(5)] };
+    clampVitals(state, hero);
     const pure = snapshot(state).domains.items.members[hero.id]?.items;
     expect(mixed).toEqual(pure);
     expect(checkInvariants(state)).toEqual([]);
@@ -118,6 +122,7 @@ describe('using and dropping from a mixed stack (ETH-147)', () => {
   const drawOrder = (seed: number): string[] => {
     const { state, hero } = setup(seed);
     hero.inventory = { items: mixedStack() };
+    clampVitals(state, hero);
     const out: string[] = [];
     for (let i = 0; i < 5; i++) {
       const events = act(state, hero, { id: 'use', index: 0 });
@@ -138,6 +143,7 @@ describe('using and dropping from a mixed stack (ETH-147)', () => {
   it('reveals only the used copy and keeps the rest hidden', () => {
     const { state, hero } = setup();
     hero.inventory = { items: mixedStack() };
+    clampVitals(state, hero);
     const events = act(state, hero, { id: 'use', index: 0 });
     expect(ofType(events, 'itemIdentified')).toHaveLength(1);
     const rest = hero.inventory.items;
@@ -150,6 +156,7 @@ describe('using and dropping from a mixed stack (ETH-147)', () => {
   it('does not clear the flag on the other copies when the type is learned', () => {
     const { state, hero } = setup();
     hero.inventory = { items: [hidden(3)] };
+    clampVitals(state, hero);
     act(state, hero, { id: 'use', index: 0 });
     expect(hero.inventory.items[0]).toMatchObject({ qty: 2, identified: false });
     expect(isItemIdentified(state, hero.inventory.items[0] as ItemInstance)).toBe(false);
@@ -158,6 +165,7 @@ describe('using and dropping from a mixed stack (ETH-147)', () => {
   it('splits a partial drop by a draw and merges the copies back on pickup', () => {
     const { state, hero } = setup();
     hero.inventory = { items: mixedStack() };
+    clampVitals(state, hero);
     const before = hiddenCounts(hero.inventory.items[0] as ItemInstance);
     act(state, hero, { id: 'drop', index: 0, qty: 3 });
     const left = hero.inventory.items[0] as ItemInstance;
@@ -178,6 +186,7 @@ describe('using and dropping from a mixed stack (ETH-147)', () => {
   it('draws with the loot stream and nothing else', () => {
     const { state, hero } = setup();
     hero.inventory = { items: mixedStack() };
+    clampVitals(state, hero);
     const other = JSON.stringify({ ...state.rng, loot: undefined });
     act(state, hero, { id: 'drop', index: 0, qty: 3 });
     expect(JSON.stringify({ ...state.rng, loot: undefined })).toBe(other);
@@ -199,6 +208,7 @@ describe('identifying a mixed stack (ETH-147)', () => {
   it('splits it into correctly labelled stacks and logs each group', () => {
     const { state, hero } = setup();
     hero.inventory = { items: mixedStack() };
+    clampVitals(state, hero);
     const events: SimEvent[] = [];
     expect(identifyItemFor(state, hero, hero.inventory.items[0] as ItemInstance, 'effect', (e) => events.push(e as SimEvent))).toBe(true);
     const items = hero.inventory.items;
@@ -220,6 +230,7 @@ describe('identifying a mixed stack (ETH-147)', () => {
   it('logs "no blessing or curse" for a plain copy', () => {
     const { state, hero } = setup();
     hero.inventory = { items: [hidden(1)] };
+    clampVitals(state, hero);
     const events = act(state, hero, { id: 'use', index: 0 });
     expect(ofType(events, 'itemIdentified')).toMatchObject([{ item: POTION, method: 'use', plain: true }]);
   });
@@ -243,10 +254,12 @@ describe('identifying a mixed stack (ETH-147)', () => {
     const { state, hero } = setup();
     const stack = mixedStack()[0] as ItemInstance;
     hero.inventory = { items: [stack, { def: SCROLL_UNCURSE, qty: 1 }] };
+    clampVitals(state, hero);
     state.domains.items.identifiedTypes.push(SCROLL_UNCURSE);
     const events = act(state, hero, { id: 'use', index: 1 });
     expect(ofType(events, 'itemUncursed')).toHaveLength(0);
     hero.inventory = { items: [stack, { def: SCROLL_UNCURSE, qty: 1, blessing: 'blessed' }] };
+    clampVitals(state, hero);
     const blessed = act(state, hero, { id: 'use', index: 1 });
     expect(ofType(blessed, 'itemUncursed')).toHaveLength(1);
     expect(hero.inventory.items[0]).toMatchObject({ qty: 5, identified: false, mix: { plain: 3, blessed: 2 } });
@@ -267,6 +280,7 @@ describe('the baseline AI cannot see a hidden blessing (ETH-147)', () => {
       const { state, hero } = setup();
       state.domains.items.identifiedTypes.push(POTION);
       hero.inventory = { items: items.map((i) => ({ ...i })) };
+      clampVitals(state, hero);
       hero.actor.hp = 2;
       const c = chooseRule({ state, actor: hero as AiActor });
       return { action: c?.action, detail: c?.detail };
@@ -280,6 +294,7 @@ describe('the baseline AI cannot see a hidden blessing (ETH-147)', () => {
     const picks = [undefined, 'blessed' as const, 'cursed' as const].map((b) => {
       const { state, hero } = setup();
       hero.inventory = { items: [scroll(b)] };
+      clampVitals(state, hero);
       step(state, [], { decide: waitDecide });
       const c = chooseRule({ state, actor: hero as AiActor });
       return { action: c?.action, detail: c?.detail };
@@ -292,6 +307,7 @@ describe('the baseline AI cannot see a hidden blessing (ETH-147)', () => {
       const { state, hero } = setup(9);
       state.domains.items.identifiedTypes.push(POTION);
       hero.inventory = { items: [hidden(3, blessing)] };
+      clampVitals(state, hero);
       hero.actor.hp = 3;
       const names: string[] = [];
       for (let i = 0; i < 6; i++) {
@@ -310,6 +326,7 @@ describe('saving a mixed stack (ETH-147)', () => {
   it('round-trips through serialize and flags a broken mix', () => {
     const { state, hero } = setup();
     hero.inventory = { items: mixedStack() };
+    clampVitals(state, hero);
     const back = deserialize(serialize(state));
     expect(back).toEqual(state);
     const bad = setup();
@@ -320,6 +337,7 @@ describe('saving a mixed stack (ETH-147)', () => {
         { def: POTION, qty: 2, identified: false, blessing: 'blessed', mix: { plain: 1, cursed: 1 } },
       ],
     };
+    clampVitals(state, hero);
     const problems = checkInvariants(bad.state).join('\n');
     expect(problems).toContain('counts 2 copies but the stack has 3');
     expect(problems).toContain('not an unidentified potion or scroll');

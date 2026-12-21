@@ -29,6 +29,8 @@ export interface BlowOptions {
   ability?: string;
   /** The caster's own blow from a distance (a monster's bolt, ETH-228): no weapon, no point-blank penalty. */
   natural?: true;
+  /** When true, bypasses target armor (ETH-166). */
+  ignoreArmor?: boolean;
 }
 
 /**
@@ -51,6 +53,7 @@ export function strikeBlow(state: RunState, actor: ActorEntity, target: ActorEnt
     accuracyPenalty: pointBlank - options.accuracy,
     damageBonus: options.damage,
     ...(options.ability === undefined ? {} : { ability: options.ability }),
+    ...(options.ignoreArmor === true ? { ignoreArmor: true } : {}),
   });
   return outcome;
 }

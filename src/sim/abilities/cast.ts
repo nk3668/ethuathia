@@ -123,6 +123,7 @@ export function runCast(state: RunState, caster: ActorEntity, def: AbilityDef, p
     outcome = strikeBlow(state, caster, primary, emit, {
       ranged: def.strike.weapon !== 'melee',
       ...(def.strike.weapon === 'natural' ? { natural: true as const } : {}),
+      ...(def.strike.ignoreArmor === true ? { ignoreArmor: true } : {}),
       accuracy: strike.accuracy,
       damage: strike.damage,
       ability: def.id,

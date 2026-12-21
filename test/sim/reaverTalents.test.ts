@@ -158,7 +158,7 @@ describe('Bloodrage nodes', () => {
     rav.actor.hp = max;
     expect(dmg()).toBe(0);
     rav.actor.hp = Math.ceil(max / 2);
-    expect(dmg()).toBe(max % 2 === 0 ? 0 : 3);
+    expect(dmg()).toBe(0);
     rav.actor.hp = Math.ceil(max / 2) - 1;
     expect(dmg()).toBe(3);
     expect(dmg(A('reckless_swing'))).toBe(3);

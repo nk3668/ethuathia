@@ -44,6 +44,7 @@ import {
   validateAction,
   VICTORY_CHECKS,
   waitDecide,
+  clampVitals,
 } from '../../src/sim';
 import { ACT_STASH_EQUIP_UPGRADE } from '../../src/sim/items/stashRules';
 import type { ActionRequest, ActorEntity, AiActor, Command, EntityId, ItemInstance, RunConfig, RunState, SimEvent, VictoryCheck } from '../../src/sim';
@@ -77,7 +78,7 @@ function room(party = [A, B], config: Partial<RunConfig> = NODE): { state: RunSt
   for (const m of members) {
     if (m.stats !== undefined) m.stats.attributes = { finesse: 2 };
     Reflect.deleteProperty(m, 'inventory');
-    m.inventory = { items: [] };
+    m.inventory = { items: [] }; clampVitals(state, m);
   }
   return { state, members };
 }
@@ -87,7 +88,7 @@ function stairs(party = [A, B], config: Partial<RunConfig> = NODE): { state: Run
   const members = state.party.map((id) => getEntity(state, id) as ActorEntity);
   for (const m of members) {
     Reflect.deleteProperty(m, 'inventory');
-    m.inventory = { items: [] };
+    m.inventory = { items: [] }; clampVitals(state, m);
   }
   return { state, members };
 }

@@ -18,7 +18,7 @@ import {
   STANCE_RECKLESS,
   tacticsOn,
 } from '../../src/content';
-import { checkInvariants, CONDITIONS, createRun, RULE_ACTIONS, FLOOR_TURN_CAP, getEntity, getFloor, getMemory, moveEntity, placeItem, spawnMonster, step } from '../../src/sim';
+import { checkInvariants, clampVitals, CONDITIONS, createRun, RULE_ACTIONS, FLOOR_TURN_CAP, getEntity, getFloor, getMemory, moveEntity, placeItem, spawnMonster, statValue, step } from '../../src/sim';
 import type { ActorEntity, AiActor, AiCtx, Command, EntityId, Rule, RunState, SimEvent } from '../../src/sim';
 import { withoutClassAbilities } from '../setup/noClassAbilities';
 
@@ -104,8 +104,9 @@ describe('Delve', () => {
     expect(decide(fight.state, fight.hero)).toMatchObject({ rule: { set: 'baseline' }, action: 'act.attack_adjacent' });
 
     const hurt = hall(STANCE_DELVE.id, 40);
-    hpTo(hurt.hero, hurt.maxHp, 30);
     hurt.hero.inventory = { items: [{ def: DRAUGHT, qty: 1 }] };
+    clampVitals(hurt.state, hurt.hero);
+    hpTo(hurt.hero, statValue(hurt.state, hurt.hero, 'hp'), 30);
     expect(decide(hurt.state, hurt.hero)).toMatchObject({ rule: { set: 'baseline' }, action: 'act.quaff_healing' });
 
     const near = hall(STANCE_DELVE.id, 40);

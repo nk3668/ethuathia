@@ -26,6 +26,7 @@ import {
   stashItems,
   step,
   waitDecide,
+  clampVitals,
 } from '../../src/sim';
 import type { ActorEntity, AiActor, EntityId, ItemInstance, RunState, SimEvent } from '../../src/sim';
 
@@ -63,6 +64,7 @@ describe('identify target order (ETH-155)', () => {
       items: [hidden(TONIC, 2), hidden(DRAUGHT), hidden(JERKIN), hidden(SWORD)],
       equipped: { head: hidden(CAP) },
     };
+    clampVitals(state, hero);
     const list = targets(state, hero);
     expect(list[0]).toBe(`${CAP}:worn`);
     expect(list.slice(1, 3).sort()).toEqual([`${JERKIN}:wearable`, `${SWORD}:wearable`].sort());
@@ -72,6 +74,7 @@ describe('identify target order (ETH-155)', () => {
   it('orders pack gear by hidden margin, highest first', () => {
     const { state, hero } = setup();
     hero.inventory = { items: [hidden(JERKIN), hidden(SWORD)] };
+    clampVitals(state, hero);
     const depth = state.dungeon.nodes[hero.floor]?.depth ?? 1;
     const first = identifyCandidates(state, hero)[0]?.item.def as string;
     const margins = new Map([JERKIN, SWORD].map((id) => [id, hiddenGearMargin(ITEMS.get(id), depth).margin]));
@@ -82,10 +85,12 @@ describe('identify target order (ETH-155)', () => {
   it('never targets another Identify stack while any other target exists, and the action does not read for it alone', () => {
     const { state, hero } = setup();
     hero.inventory = { items: [{ def: SCROLL, qty: 1 }, hidden(SCROLL, 3)] };
+    clampVitals(state, hero);
     expect(targets(state, hero)).toEqual([]);
     expect(identifyCandidates(state, hero, { includeIdentifyStacks: true }).map((t) => t.reason)).toEqual(['identifyStack']);
     expect(choose(state, hero)?.action).not.toBe('act.use_identify');
     hero.inventory = { items: [{ def: SCROLL, qty: 1 }, hidden(SCROLL, 3), hidden(DRAUGHT)] };
+    clampVitals(state, hero);
     expect(targets(state, hero)).toEqual([`${DRAUGHT}:unknownType`]);
     expect(choose(state, hero)?.action).toBe('act.use_identify');
   });
@@ -93,6 +98,7 @@ describe('identify target order (ETH-155)', () => {
   it('ranks gear the actor cannot wear after consumables', () => {
     const { state, hero } = setup('class.id_untrained');
     hero.inventory = { items: [hidden(SWORD), hidden(DRAUGHT)] };
+    clampVitals(state, hero);
     const list = targets(state, hero);
     expect(list).toEqual([`${DRAUGHT}:unknownType`, `${SWORD}:unwearable`]);
   });
@@ -100,6 +106,7 @@ describe('identify target order (ETH-155)', () => {
   it('names the target and why in the trace, and the effect hits that item', () => {
     const { state, hero } = setup();
     hero.inventory = { items: [{ def: SCROLL, qty: 2 }, hidden(DRAUGHT), hidden(SWORD)] };
+    clampVitals(state, hero);
     const choice = choose(state, hero);
     expect(choice?.action).toBe('act.use_identify');
     expect(choice?.detail).toMatch(/reading a Scroll of identify on the Arming sword: it may be worth wearing$/);
@@ -125,6 +132,7 @@ describe('identify target order (ETH-155)', () => {
     for (const [i, sword] of variants.entries()) {
       const { state, hero } = setup();
       hero.inventory = { items: [{ def: SCROLL, qty: 1 }, potions[i] as ItemInstance, sword, hidden(JERKIN)] };
+      clampVitals(state, hero);
       verdicts.push(`${targets(state, hero).join(',')}|${choose(state, hero)?.detail}`);
     }
     for (const v of verdicts) expect(v).toEqual(verdicts[0]);
@@ -140,6 +148,7 @@ describe('Gear first (ETH-155)', () => {
   it('reads on gear before anything else, and says which habit', () => {
     const { state, hero } = setup('class.id_trained', [HABIT_GEAR_FIRST.id]);
     hero.inventory = { items: [{ def: SCROLL, qty: 1 }, hidden(DRAUGHT), hidden(SWORD)] };
+    clampVitals(state, hero);
     const choice = choose(state, hero);
     expect(choice?.action).toBe('act.use_identify');
     expect(choice?.detail).toContain('(Gear first)');
@@ -160,12 +169,14 @@ describe('Gear first (ETH-155)', () => {
   it('says nothing about the scrolls when there is nothing to identify at all', () => {
     const { state, hero } = setup('class.id_trained', [HABIT_GEAR_FIRST.id]);
     hero.inventory = { items: [{ def: SCROLL, qty: 1 }] };
+    clampVitals(state, hero);
     expect(choose(state, hero)?.skipped?.join(' ') ?? '').not.toContain('Gear first');
   });
 
   it('still names the consumables on a blessed (read-everything) scroll', () => {
     const { state, hero } = setup('class.id_trained', [HABIT_GEAR_FIRST.id]);
     hero.inventory = { items: [{ def: SCROLL, qty: 1, blessing: 'blessed' }, hidden(DRAUGHT), hidden(SWORD)] };
+    clampVitals(state, hero);
     step(state, [{ type: 'playerAction', actor: hero.id, action: { id: 'use', index: 0 } }], { decide: waitDecide });
     expect(hero.inventory?.items.find((i) => i.def === DRAUGHT)?.identified).not.toBe(false);
     expect(hero.inventory?.items.find((i) => i.def === SWORD)?.identified).not.toBe(false);
@@ -175,6 +186,7 @@ describe('Gear first (ETH-155)', () => {
   it('without the habit the order is the baseline order', () => {
     const { state, hero } = setup();
     hero.inventory = { items: [{ def: SCROLL, qty: 1 }, hidden(RENEWAL), hidden(SWORD)] };
+    clampVitals(state, hero);
     expect(targets(state, hero)[0]).toBe(`${SWORD}:wearable`);
   });
 });
@@ -197,6 +209,7 @@ describe('party stash gear targeting (ETH-275)', () => {
     const { state, hero } = stashSetup([{ name: 'Brannoc', classId: 'class.id_trained', raceId: 'race.human' }], null);
     state.domains.items.stash = [hidden(SWORD)];
     hero.inventory = { items: [{ def: SCROLL, qty: 1 }] };
+    clampVitals(state, hero);
     expect(targets(state, hero)).toEqual([]);
     expect(choose(state, hero)?.action).not.toBe('act.use_identify');
   });
@@ -208,6 +221,7 @@ describe('party stash gear targeting (ETH-275)', () => {
     ]);
     state.domains.items.identifiedTypes.push(TONIC);
     hero.inventory = { items: [{ def: SCROLL, qty: 1 }, hidden(SCROLL, 2), hidden(DRAUGHT), hidden(TONIC), hidden(JERKIN)] };
+    clampVitals(state, hero);
     // Stash holds: potion (never targeted), unwearable armor (JERKIN), ally-only HATCHET (first), actor-wearable SWORD (second, equal margin).
     expect(hiddenGearMargin(ITEMS.get(HATCHET), 2).margin).toBe(hiddenGearMargin(ITEMS.get(SWORD), 2).margin);
     state.domains.items.stash = [hidden(DRAUGHT), hidden(JERKIN), hidden(HATCHET), hidden(SWORD)];
@@ -229,6 +243,7 @@ describe('party stash gear targeting (ETH-275)', () => {
       { name: 'Brannoc', classId: 'class.id_sword_only', raceId: 'race.human', tactics: { habits: [HABIT_GEAR_FIRST.id] } },
     ]);
     hero.inventory = { items: [{ def: SCROLL, qty: 1 }, hidden(DRAUGHT)] };
+    clampVitals(state, hero);
     state.domains.items.stash = [hidden(SWORD), hidden(JERKIN)];
 
     const choice = choose(state, hero);
@@ -247,6 +262,7 @@ describe('party stash gear targeting (ETH-275)', () => {
   it('identifies stash gear in place for both normal and blessed Scrolls of Identify without moving items to pack', () => {
     const { state, hero } = stashSetup();
     hero.inventory = { items: [{ def: SCROLL, qty: 1 }] };
+    clampVitals(state, hero);
     state.domains.items.stash = [hidden(SWORD)];
     const choice = choose(state, hero);
     expect(choice?.detail).toMatch(/reading a Scroll of identify on the Arming sword: it sits in the party stash and may be worth wearing$/);
@@ -261,6 +277,7 @@ describe('party stash gear targeting (ETH-275)', () => {
     // Blessed Scroll of Identify names both pack and stash gear cleanly.
     const blessed = stashSetup();
     blessed.hero.inventory = { items: [{ def: SCROLL, qty: 1, blessing: 'blessed' }, hidden(DRAUGHT)] };
+    clampVitals(blessed.state, blessed.hero);
     blessed.state.domains.items.stash = [hidden(SWORD), hidden(CAP)];
     const bEvents = step(blessed.state, [{ type: 'playerAction', actor: blessed.hero.id, action: { id: 'use', index: 0 } }], { decide: waitDecide });
     const bIds = bEvents.filter((e): e is Extract<SimEvent, { type: 'itemIdentified' }> => e.type === 'itemIdentified').map((e) => e.item);
@@ -281,6 +298,7 @@ describe('party stash gear targeting (ETH-275)', () => {
     const verdicts = variants.map((variant) => {
       const { state, hero } = stashSetup();
       hero.inventory = { items: [{ def: SCROLL, qty: 1 }] };
+      clampVitals(state, hero);
       state.domains.items.stash = [structuredClone(variant), hidden(JERKIN)];
       return `${targets(state, hero).join(',')}|${choose(state, hero)?.detail}`;
     });
