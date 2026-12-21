@@ -71,11 +71,11 @@ function sumGains(list: GrowthGains[]): GrowthGains {
 }
 
 describe('the level curve', () => {
-  it('needs XP_STEP × L more XP for each level after L, with no cap', () => {
+  it('follows the smooth curve round(XP_BASE × L(L − 1) × (1 + XP_RAMP × (L − 1))) with no cap', () => {
     expect(xpForLevel(1)).toBe(0);
     expect(xpForLevel(2)).toBe(XP_STEP);
-    expect(xpForLevel(3)).toBe(3 * XP_STEP);
-    expect(xpForLevel(4)).toBe(6 * XP_STEP);
+    expect(xpForLevel(3)).toBe(94);
+    expect(xpForLevel(4)).toBe(198);
     expect(levelForXp(0)).toBe(1);
     expect(levelForXp(XP_STEP - 1)).toBe(1);
     expect(levelForXp(XP_STEP)).toBe(2);
@@ -143,7 +143,7 @@ describe('earning XP', () => {
     const brute = spawnMonster(state, 'monster.cavern_brute', 'd1', { x: 3, y: 1 }) as ActorEntity;
     brute.actor.hp = 2;
     expect(MONSTERS.get('monster.cavern_brute').threat).toBe(6);
-    expect(statValue(state, hero, 'hp')).toBe(39);
+    expect(statValue(state, hero, 'hp')).toBe(35);
     grantXp(state, hero, xpForLevel(3) - 6 * XP_PER_THREAT, 'kill', 'x', collect(state).emit);
     expect(levelOf(hero)).toBe(2);
     const events = runUntil(state, (es) => es.some((e) => e.type === 'killed'));
@@ -170,9 +170,9 @@ describe('earning XP', () => {
     expect(types.indexOf('xpGained')).toBeLessThan(types.indexOf('leveledUp'));
 
     // Human Vanguard (Brawn 12, Finesse 10, Wits 5, Grit 14) plus the two rolls: Brawn 15,
-    // Finesse 11, Wits 6, Grit 17 → base HP 4.5 × 9 + 7.5 = 48, plus starting kit (+6 HP) = 54; Carry 30.
+    // Finesse 11, Wits 6, Grit 17 → base HP 4.5 × 9 + 7.5 = 48, plus starting kit (+2 HP) = 50; Carry 30.
     const total = sumGains([2, 3].map((l) => rollLevelGains(state, hero.id, CLASS_VANGUARD.id, l)));
-    expect(statValue(state, hero, 'hp')).toBe(54);
+    expect(statValue(state, hero, 'hp')).toBe(50);
     expect(attributeValue(hero, 'finesse')).toBe(11);
     expect(attributeValue(hero, 'wits')).toBe(6);
     expect(levelOf(hero)).toBe(3);
@@ -183,7 +183,7 @@ describe('earning XP', () => {
     expect(attributeValue(hero, 'grit')).toBe(grit);
     expect(growthOf(hero, 'grit')).toBe(total.grit ?? 0);
     expect(getAttribute(hero, 'grit').parts.find((p) => p.source.label === 'Level 3')?.value ?? 0).toBe(total.grit ?? 0);
-    expect(statValue(state, hero, 'hp')).toBe(Math.round(4.5 * (grit - 8) + brawn / 2) + 6);
+    expect(statValue(state, hero, 'hp')).toBe(Math.round(4.5 * (grit - 8) + brawn / 2) + 2);
     expect(statValue(state, hero, 'carry')).toBe(2 * brawn);
   });
 
@@ -302,7 +302,7 @@ describe('the record of it', () => {
     });
 
     const view = snapshot(state).domains.stats.members[hero.id];
-    expect(view?.level).toEqual({ level: 3, xp: xpForLevel(3), levelXp: 3 * XP_STEP, nextXp: 6 * XP_STEP });
+    expect(view?.level).toEqual({ level: 3, xp: xpForLevel(3), levelXp: xpForLevel(3), nextXp: xpForLevel(4) });
 
     const logged = logLines(
       events.map((event, seq) => ({ seq, event })),

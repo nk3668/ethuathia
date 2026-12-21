@@ -284,6 +284,6 @@ describe('snapshot', () => {
     const m = spawnMonster(state, 'monster.gloam_rat', 'd1', { x: 3, y: 1 });
     const actors = snapshot(state).floor.actors;
     expect(actors).toContainEqual({ id: m.id, def: 'monster.gloam_rat', pos: { x: 3, y: 1 }, faction: 'monster', name: 'Gloam rat', hp: 3, maxHp: 3 });
-    expect(actors.find((a) => a.id === hero.id)).toMatchObject({ name: 'Brannoc', hp: 39, maxHp: 39 });
+    expect(actors.find((a) => a.id === hero.id)).toMatchObject({ name: 'Brannoc', hp: 35, maxHp: 35 });
   });
 });

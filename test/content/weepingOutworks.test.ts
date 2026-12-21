@@ -49,8 +49,8 @@ describe('the new monsters', () => {
   const boar = MONSTERS.get('monster.tuskback_boar');
   const dustcap = MONSTERS.get('monster.dustcap');
 
-  it('the beetle is the tanky specialist: armor 3, slow, feeble blows, no ability', () => {
-    expect(beetle.stats).toMatchObject({ armor: 3, damage: 0, speed: 80 });
+  it('the beetle is the tanky specialist: armor 5, slow, feeble blows, no ability', () => {
+    expect(beetle.stats).toMatchObject({ armor: 5, damage: 0, speed: 80 });
     expect(beetle.role).toBe('brute');
     expect(beetle.abilities).toBeUndefined();
     expect(beetle.family).toBe('family.vermin');

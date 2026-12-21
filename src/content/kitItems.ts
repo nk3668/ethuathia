@@ -136,7 +136,7 @@ export const ITEM_BANDED_SHIELD = defineItem({
   bundle: {
     modifiers: [
       { stat: 'armor', op: 'add', value: 2 },
-      { stat: 'hp', op: 'add', value: 6 },
+      { stat: 'hp', op: 'add', value: 5 },
     ],
   },
   loot: { weight: 0.3, minDepth: 3 },
@@ -190,7 +190,7 @@ export const ITEM_BROW_HELM = defineItem({
   bundle: {
     modifiers: [
       { stat: 'armor', op: 'add', value: 2 },
-      { stat: 'hp', op: 'add', value: 5 },
+      { stat: 'hp', op: 'add', value: 4 },
     ],
   },
 });
@@ -231,7 +231,7 @@ export const ITEM_SIGIL_BUCKLER = defineItem({
   bundle: {
     modifiers: [
       { stat: 'armor', op: 'add', value: 2 },
-      { stat: 'hp', op: 'add', value: 6 },
+      { stat: 'hp', op: 'add', value: 5 },
       { stat: 'mp', op: 'add', value: 1 },
     ],
   },

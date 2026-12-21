@@ -65,6 +65,8 @@ export interface AbilityEffect {
   readonly splashOnly?: true;
   /** Also apply `resolveAbility` modifiers from this named ability (e.g. Last Bastion's Shield Wall scaling with Bastion, ETH-200). */
   readonly fromAbility?: string;
+  /** On a `self` ability, runs a `to: 'other'` effect on hostiles within this Chebyshev radius of the caster. */
+  readonly aroundSelf?: number;
 }
 
 /** A weapon blow, through the combat `strike`, with these changes. */
@@ -185,6 +187,7 @@ const abilityEffectSchema: z.ZodType<AbilityEffect> = z.strictObject({
   when: z.enum(['always', 'hit']).optional(),
   splashOnly: z.literal(true).optional(),
   fromAbility: idSchema('ability').optional(),
+  aroundSelf: z.number().int('must be a whole number').min(1, 'must be at least 1').max(MAX_ABILITY_RADIUS, `must be at most ${MAX_ABILITY_RADIUS}`).optional(),
 });
 
 const bounded = (max: number) => z.number().int('must be a whole number').min(0, 'must be at least 0').max(max, `must be at most ${max}`);
@@ -268,6 +271,10 @@ export function abilityProblems(def: AbilityDef): string[] {
         problems.push(`effects[${i}]: splashOnly needs an enemy ability with a strike and a radius`);
       }
       if (e.effect.to !== 'other') problems.push(`effects[${i}]: splashOnly is for effects aimed at the other party (to: 'other')`);
+    }
+    if (e.aroundSelf !== undefined) {
+      if (def.target !== 'self') problems.push(`effects[${i}]: aroundSelf is only for self abilities`);
+      if (e.effect.to !== 'other') problems.push(`effects[${i}]: aroundSelf is for effects aimed at the other party (to: 'other')`);
     }
   });
   return problems;

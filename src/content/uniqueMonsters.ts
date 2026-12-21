@@ -93,7 +93,7 @@ export const MONSTER_VIGIL_KEEPER = defineMonster({
   hint: 'A single slow tread in the sealed hall, and a chant that rises whenever it is struck.',
   tags: ['undead'],
   glyph: { ch: 'K', color: '#9aa3c7' },
-  stats: { hp: 70, damage: 5, accuracy: 3, evasion: 0, armor: 5, speed: 70 },
+  stats: { hp: 70, damage: 5, accuracy: 3, evasion: 0, armor: 8, speed: 70 },
   role: 'brute',
   danger: { min: 8, peak: 10, max: 14 },
   weight: 1,

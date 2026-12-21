@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ITEM_MENDING_DRAUGHT } from '../../src/content';
-import { carryLimit, checkInvariants, createRun, deserialize, inventoryOf, moveEntity, serialize, stashItems, step, waitDecide } from '../../src/sim';
+import { carryLimit, checkInvariants, clampVitals, createRun, deserialize, inventoryOf, moveEntity, serialize, stashItems, step, waitDecide } from '../../src/sim';
 import type { OrderStashCommand } from '../../src/sim/ai/stashOrder';
 import { addToInventory, instanceFingerprint } from '../../src/sim/items/inventory';
 import { hiddenCounts } from '../../src/sim/items/mix';
@@ -14,7 +14,11 @@ const go = (state: RunState, command: Command | OrderStashCommand) => step(state
 
 function setup(cap = 2, party = PARTY) {
   const state = createRun({ party, depth: 2, floorTexts: FLOORS, monsters: false, handover: cap, stash: 1 }, 3);
-  for (const id of state.party) (state.entities[id] as AiActor).inventory = { items: [] };
+  for (const id of state.party) {
+    const actor = state.entities[id] as AiActor;
+    actor.inventory = { items: [] };
+    clampVitals(state, actor);
+  }
   return state;
 }
 

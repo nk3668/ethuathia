@@ -30,16 +30,10 @@ import {
   clampVitals,
 } from '../../src/sim';
 import type { ActorEntity, AiActor, EntityId, ItemInstance, RunState, SimEvent } from '../../src/sim';
-import { CLASS_VANGUARD, defineClass, defineItem, GEAR_FAMILIES } from '../../src/content';
+import { CLASS_VANGUARD, defineClass, GEAR_FAMILIES } from '../../src/content';
 
 // A Vanguard trained in every gear family, so these tests weigh the gear's own stats (training is `training.test.ts`).
 defineClass({ ...CLASS_VANGUARD, id: 'class.test_trained', name: 'Trained', proficiencies: [...GEAR_FAMILIES], tactics: { role: 'tactic.tank', range: 'tactic.front_line', focus: 'tactic.protect_allies', habits: [] } });
-// A plain +1 Armor jerkin so the depth-1 margin gate test stays below the margin (quilted_jerkin now grants HP +2 too).
-const MARGIN_JERKIN = defineItem({
-  ...ITEMS.get('item.quilted_jerkin'),
-  id: 'item.test_plain_jerkin',
-  bundle: { modifiers: [{ stat: 'armor', op: 'add', value: 1 }] },
-});
 const HERO = { name: 'Brannoc', classId: 'class.test_trained', raceId: 'race.human' };
 const HATCHET = 'item.iron_hatchet';
 const SWORD = 'item.arming_sword';
@@ -155,7 +149,7 @@ describe('baseline gear gate (ETH-142)', () => {
 
   it('leaves unidentified gear in the pack when its gain does not beat the margin, saying so once', () => {
     const { state, hero } = setup();
-    hero.inventory = { items: [{ def: MARGIN_JERKIN.id, qty: 1, identified: false }] };
+    hero.inventory = { items: [{ def: JERKIN, qty: 1, identified: false }] };
     clampVitals(state, hero);
     const first = choose(state, hero);
     expect(first?.action).not.toBe('act.equip_upgrade');
@@ -169,7 +163,7 @@ describe('baseline gear gate (ETH-142)', () => {
     expect(held[0]?.note).toContain("isn't worth the risk");
     for (const fired of ofType(events, 'ruleFired')) expect(fired.detail + (fired.skipped ?? []).join(' ')).not.toMatch(/worth the risk/);
     // A plain identified jerkin of the same gain is simply put on.
-    hero.inventory = { items: [{ def: MARGIN_JERKIN.id, qty: 1 }] };
+    hero.inventory = { items: [{ def: JERKIN, qty: 1 }] };
     clampVitals(state, hero);
     expect(choose(state, hero)?.action).toBe('act.equip_upgrade');
   });

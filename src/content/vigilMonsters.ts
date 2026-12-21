@@ -15,7 +15,7 @@ export const MONSTER_VIGIL_WARDEN = defineMonster({
   hint: 'A slow tread of iron on stone and the scrape of a halberd shaft.',
   tags: ['undead'],
   glyph: { ch: 'A', color: '#7f93ad' },
-  stats: { hp: 26, damage: 3, accuracy: 2, evasion: 0, armor: 4, speed: 75 },
+  stats: { hp: 26, damage: 4, accuracy: 2, evasion: 0, armor: 6, speed: 75 },
   role: 'brute',
   bundle: { modifiers: [{ stat: 'statusResist', op: 'add', value: 40 }] },
   danger: { min: 8, peak: 9, max: 14 },

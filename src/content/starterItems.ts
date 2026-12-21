@@ -127,12 +127,7 @@ export const ITEM_QUILTED_JERKIN = defineItem({
   weight: 10,
   value: 20,
   gear: { type: 'lightArmor' },
-  bundle: {
-    modifiers: [
-      { stat: 'armor', op: 'add', value: 1 },
-      { stat: 'hp', op: 'add', value: 2 },
-    ],
-  },
+  bundle: { modifiers: [{ stat: 'armor', op: 'add', value: 1 }] },
   loot: { weight: 1 },
 });
 
@@ -307,7 +302,7 @@ export const ITEM_ROUND_SHIELD = defineItem({
   bundle: {
     modifiers: [
       { stat: 'armor', op: 'add', value: 1 },
-      { stat: 'hp', op: 'add', value: 4 },
+      { stat: 'hp', op: 'add', value: 2 },
     ],
   },
   loot: { weight: 0.5 },
@@ -327,7 +322,7 @@ export const ITEM_IRON_CAP = defineItem({
   bundle: {
     modifiers: [
       { stat: 'armor', op: 'add', value: 1 },
-      { stat: 'hp', op: 'add', value: 3 },
+      { stat: 'hp', op: 'add', value: 1 },
     ],
   },
   loot: { weight: 0.5 },

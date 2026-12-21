@@ -66,7 +66,7 @@ describe('snapshot', () => {
     ]);
     const hero = state.party[0] as EntityId;
     expect(snap.floor.actors).toEqual([
-      { id: hero, def: 'actor.adventurer', pos: { x: 1, y: 1 }, faction: 'party', name: 'Brannoc', hp: 39, maxHp: 39 },
+      { id: hero, def: 'actor.adventurer', pos: { x: 1, y: 1 }, faction: 'party', name: 'Brannoc', hp: 35, maxHp: 35 },
       { id: seen, def: 'monster.test', pos: { x: 3, y: 2 }, faction: 'monster', name: 'monster.test', hp: 5, maxHp: 5 },
     ]);
   });
@@ -83,8 +83,8 @@ describe('snapshot', () => {
         floor: 'd1',
         pos: { x: 1, y: 1 },
         alive: true,
-        hp: 39,
-        maxHp: 39,
+        hp: 35,
+        maxHp: 35,
         mp: 5,
         maxMp: 5,
         intent: null,
