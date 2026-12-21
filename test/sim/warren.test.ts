@@ -37,10 +37,10 @@ describe('the new defs', () => {
     const wallow = MONSTERS.get('monster.mulch_wallow');
     expect(wallow.family).toBe('family.fungi');
     expect(wallow.role).toBe('brute');
-    expect(wallow.stats).toMatchObject({ hp: 11, damage: 1, armor: 2, speed: 80 });
+    expect(wallow.stats).toMatchObject({ hp: 14, damage: 2, armor: 2, speed: 80 });
     expect(wallow.abilities ?? []).toEqual([]);
     expect(wallow.bundle).toBeUndefined();
-    expect(wallow.danger).toEqual({ min: 2, peak: 3, max: 6 });
+    expect(wallow.danger).toEqual({ min: 2, peak: 4, max: 7 });
     expect(wallow.glyph.ch).toBe('o');
 
     const lurker = MONSTERS.get('monster.threadlurker');
@@ -49,7 +49,7 @@ describe('the new defs', () => {
     expect(lurker.rules?.some((r) => r.action.id === 'act.hex_foe')).toBe(true);
     expect(lurker.abilities).toEqual([THREAD]);
     expect(lurker.stats.mp).toBe(4);
-    expect(lurker.danger).toEqual({ min: 2, peak: 3, max: 7 });
+    expect(lurker.danger).toEqual({ min: 2, peak: 4, max: 8 });
     expect(lurker.glyph.ch).toBe('y');
   });
 
@@ -57,7 +57,7 @@ describe('the new defs', () => {
     const boss = MONSTERS.get('monster.elder_brightcap');
     expect(boss.unique && boss.handPlaced && boss.boss).toBe(true);
     expect(boss.abilities ?? []).toEqual([]);
-    expect(boss.stats).toMatchObject({ hp: 34, damage: 3, armor: 2, speed: 70 });
+    expect(boss.stats).toMatchObject({ hp: 48, damage: 5, armor: 3, speed: 70 });
     expect(boss.bundle?.triggers?.[0]).toMatchObject({ on: 'trigger.struck', adjacentOnly: true });
     expect(MONSTERS.get('monster.elder_brightcap').codexTiers).toBeDefined();
   });
@@ -233,13 +233,13 @@ describe('generated Warren floors', () => {
     }
   });
 
-  it('never put the new Fungi on floor 1', () => {
+  it('can draw the new Fungi on floor 1 once the Underfold opens at Danger 4 (ETH-166)', () => {
+    const seen = new Set<string>();
     for (const seed of [1, 2, 3, 4]) {
       const state = createRun({ party: [HERO], dungeonId: UNDERFOLD }, seed);
       ensureFloor(state, 'd1');
-      const defs = getFloor(state, 'd1').entities.map((id) => getEntity(state, id).def);
-      expect(defs).not.toContain('monster.mulch_wallow');
-      expect(defs).not.toContain('monster.threadlurker');
+      for (const id of getFloor(state, 'd1').entities) seen.add(getEntity(state, id).def);
     }
+    expect(seen.has('monster.mulch_wallow') || seen.has('monster.threadlurker')).toBe(true);
   });
 });

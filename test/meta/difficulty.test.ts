@@ -42,8 +42,11 @@ describe('dungeonDifficulty text', () => {
     );
   });
 
-  it('adds the steepness clause only in the Severe and Brutal tiers', () => {
+  it('adds the steepness clause only in the Severe and Brutal tiers, adapting wording when Danger starts above 2', () => {
     expect(dungeonDifficulty(DUNGEON_UNDERFOLD).summary).toBe(
+      'Danger 4 at the top, 24 to 28 at the bottom: danger climbs steeply toward the bottom. The climb home is the same 21 to 25 floors, and the way up is harder than the way down.',
+    );
+    expect(dungeonDifficulty(fixture({ depth: { min: 21, max: 25 }, danger: { start: 1, perFloor: 1 }, encounters: SURGE })).summary).toBe(
       'Danger 1 at the top, 21 to 25 at the bottom: the first floors are gentle, the last are far harder. The climb home is the same 21 to 25 floors, and the way up is harder than the way down.',
     );
     expect(dungeonDifficulty(DUNGEON_OLD_DELVE).summary).not.toContain('gentle');

@@ -285,7 +285,7 @@ describe('saves', () => {
 describe('reachability across strata (ETH-143)', () => {
   it('counts a monster reachable if any stratum on any roll can spawn it', () => {
     const giant = MONSTERS.all().find((m) => m.tags.includes('giant')) as MonsterDef;
-    expect(reachabilityProblems({ dungeons: [DUNGEON_OLD_DELVE], monsters: [giant], templates: [] })).toEqual([]);
+    expect(reachabilityProblems({ dungeons: [DUNGEON_OLD_DELVE], monsters: [giant], templates: [], items: [], affixes: [], enchantments: [], artifacts: [] })).toEqual([]);
   });
 
   it('reads ecologies from the strata it is given, with allow and deny tags', () => {
@@ -299,7 +299,7 @@ describe('reachability across strata (ETH-143)', () => {
     expect(reachabilityProblems({ dungeons: [delve(allow.id)], strata: [allow], monsters: [beast], templates: [] })).toContainEqual(monsterProblem);
     expect(reachabilityProblems({ dungeons: [delve(deny.id)], strata: [deny], monsters: [beast], templates: [] })).toContainEqual(monsterProblem);
     const open = fixture('stratum.fx_open', { denyTags: ['undead'] });
-    expect(reachabilityProblems({ dungeons: [delve(open.id)], strata: [open], monsters: [beast], templates: [] })).toEqual([]);
+    expect(reachabilityProblems({ dungeons: [delve(open.id)], strata: [open], monsters: [beast], templates: [], items: [], affixes: [], enchantments: [], artifacts: [] })).toEqual([]);
   });
 
   it('names a stratum no dungeon lists', () => {

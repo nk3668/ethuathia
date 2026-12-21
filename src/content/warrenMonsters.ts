@@ -29,9 +29,9 @@ export const MONSTER_MULCH_WALLOW = defineMonster({
   hint: 'A heap of rotting caps that rolls toward the light and does not stop for blades.',
   tags: ['fungus'],
   glyph: { ch: 'o', color: '#8a7a52' },
-  stats: { hp: 11, damage: 1, accuracy: 1, evasion: 0, armor: 2, speed: 80 },
+  stats: { hp: 14, damage: 2, accuracy: 1, evasion: 0, armor: 2, speed: 80 },
   role: 'brute',
-  danger: { min: 2, peak: 3, max: 6 },
+  danger: { min: 2, peak: 4, max: 7 },
   weight: 4,
   threat: 3,
 });
@@ -46,7 +46,7 @@ export const MONSTER_THREADLURKER = defineMonster({
   hint: 'Pale threads across the passage, and the sense of a foot already caught.',
   tags: ['fungus'],
   glyph: { ch: 'y', color: '#c4cfd9' },
-  stats: { hp: 8, damage: 1, accuracy: 1, evasion: 0, armor: 0, speed: 90, mp: 4 },
+  stats: { hp: 10, damage: 2, accuracy: 1, evasion: 0, armor: 0, speed: 90, mp: 4 },
   // A skirmisher, not a caster: no squad with a caster slot is open below Danger 4, and the skirmisher squads spawn from Danger 1
   // (Nate, 2026-12-16). Its own rules, because the stock skirmisher list never casts: the thread first, then a plain fight.
   role: 'skirmisher',
@@ -57,7 +57,7 @@ export const MONSTER_THREADLURKER = defineMonster({
     { condition: { id: 'cond.always' }, action: { id: 'act.wander' } },
   ],
   abilities: [ABILITY_M_BINDING_THREAD.id],
-  danger: { min: 2, peak: 3, max: 7 },
+  danger: { min: 2, peak: 4, max: 8 },
   weight: 4,
   threat: 4,
 });

@@ -31,6 +31,11 @@ export const RENOWN_PER_FLOOR = 10;
 /** Depth scaling exponent for per-floor Renown (ETH-085). */
 export const RENOWN_DEPTH_EXPONENT = 1.3;
 
+/** Deep-floor Renown curve (ETH-166 Underfold): applies strictly past `DEEP_RENOWN_THRESHOLD`, keeping Old Delve (1–12) identical. */
+export const DEEP_RENOWN_THRESHOLD = 12;
+export const DEEP_RENOWN_STEP = 17;
+export const DEEP_RENOWN_EXPONENT = 1.55;
+
 /** Game turns survived per point of Renown. */
 export const TURNS_PER_RENOWN = 50;
 
@@ -44,12 +49,15 @@ export interface FloorRenown {
 }
 
 /**
- * Renown earned for reaching floor `depth`: `0` on floor 1, and
- * `Math.round(RENOWN_PER_FLOOR × depth^RENOWN_DEPTH_EXPONENT)` for each floor below the first.
+ * Renown earned for reaching floor `depth`: `0` on floor 1,
+ * `Math.round(RENOWN_PER_FLOOR × depth^RENOWN_DEPTH_EXPONENT)` through floor 12, and a steeper
+ * deep bonus strictly above `DEEP_RENOWN_THRESHOLD` so the Underfold outpays the Old Delve per hour.
  */
 export function renownForFloor(depth: number): number {
   if (depth <= 1) return 0;
-  return Math.round(RENOWN_PER_FLOOR * depth ** RENOWN_DEPTH_EXPONENT);
+  const base = Math.round(RENOWN_PER_FLOOR * depth ** RENOWN_DEPTH_EXPONENT);
+  if (depth <= DEEP_RENOWN_THRESHOLD) return base;
+  return base + Math.round(DEEP_RENOWN_STEP * (depth - DEEP_RENOWN_THRESHOLD) ** DEEP_RENOWN_EXPONENT);
 }
 
 /** Per-floor Renown for each floor reached below the first (`2..deepest`), empty when `deepest <= 1`. */

@@ -65,6 +65,16 @@ export interface SurgeProfile {
   readonly countMul: number;
   /** Extra share of the rolled wave, fractionally rounded on its own stream. */
   readonly extraFraction?: number;
+  /**
+   * Optional bottom-strata ecology drawn from during post-contract surges regardless of the local
+   * floor's stratum ecology, so shallow floors meet real deep-floor pursuers (ETH-166 Underfold).
+   */
+  readonly surgeEcology?: DungeonEcology;
+  /**
+   * Optional share (`0..1`) of a post-contract surge drawn from the local floor's ecology and
+   * scaled up by the Danger gap (`bottomDanger - localDanger`) via a readable overlay.
+   */
+  readonly localShare?: number;
 }
 
 /** The share of room groups that start asleep in a dungeon with no `sleepChance` of its own (ETH-097). 0 switches sleeping off. */
@@ -152,6 +162,8 @@ export const encountersSchema: z.ZodType<DungeonEncounterProfile> = z.strictObje
       templateBonus: unitChance,
       countMul: nonNegativeFinite,
       extraFraction: unitChance.optional(),
+      surgeEcology: ecologySchema.optional(),
+      localShare: unitChance.optional(),
     })
     .optional(),
 });
@@ -251,7 +263,7 @@ export const DUNGEON_UNDERFOLD = defineDungeon({
   hint: 'A far deeper descent below the Old Delve, for companies that have outgrown it.',
   tags: ['dungeon'],
   depth: { min: 21, max: 25 },
-  danger: { start: 1, perFloor: 1 },
+  danger: { start: 4, perFloor: 1 },
   floorType: 'floor.halls',
   strata: [
     { stratum: 'stratum.mycelial_warren', length: { min: 3, max: 3 } },
@@ -262,6 +274,21 @@ export const DUNGEON_UNDERFOLD = defineDungeon({
     { stratum: 'stratum.black_fathoms', length: { min: 3, max: 4 } },
     { stratum: 'stratum.hollow_court', length: { min: 3, max: 4 } },
   ],
-  encounters: BASE_ENCOUNTERS,
+  encounters: {
+    budgetMul: 1.55,
+    templateRamp: { minDanger: 4, base: 0.12, perDanger: 0.03, max: 0.45 },
+    ood: { minDanger: 4, chance: 0.06, boost: 2 },
+    patrolMul: 1,
+    surge: {
+      dangerWindow: 3,
+      templateBonus: 0.45,
+      countMul: 1.8,
+      surgeEcology: {
+        allowTags: ['sworn', 'umbral', 'fathomkin', 'tidewrights', 'floodborn', 'deepkin'],
+        tagWeights: { sworn: 1.6, umbral: 1.6, fathomkin: 1.2, tidewrights: 1.2, floodborn: 0.8, deepkin: 0.5 },
+      },
+      localShare: 0.3,
+    },
+  },
   unlock: { kind: 'winRuns', count: 1 },
 });

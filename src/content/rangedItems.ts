@@ -25,7 +25,7 @@ export const ITEM_SLING = defineItem({
       { stat: 'accuracy', op: 'add', value: 1 },
     ],
   },
-  loot: { weight: 1 },
+  loot: { weight: 1, maxDepth: 13 },
 });
 
 export const ITEM_SHORTBOW = defineItem({
@@ -42,7 +42,7 @@ export const ITEM_SHORTBOW = defineItem({
   value: 30,
   gear: { type: 'shortbow' },
   bundle: { modifiers: [{ stat: 'damage', op: 'add', value: 2 }] },
-  loot: { weight: 1 },
+  loot: { weight: 1, maxDepth: 13 },
 });
 
 export const ITEM_STITCHED_SLING = defineItem({

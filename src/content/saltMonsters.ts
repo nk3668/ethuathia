@@ -15,12 +15,12 @@ export const MONSTER_CURED_HUSK = defineMonster({
   hint: 'A salt-hard body that has not rotted in a hundred years and does not mean to start.',
   tags: ['undead'],
   glyph: { ch: 'Z', color: '#d8d4c4' },
-  stats: { hp: 38, damage: 5, accuracy: 3, evasion: 0, armor: 3, speed: 80 },
+  stats: { hp: 48, damage: 8, accuracy: 3, evasion: 0, armor: 4, speed: 80 },
   role: 'brute',
   bundle: { modifiers: [{ stat: 'statusResist', op: 'add', value: 40 }] },
-  danger: { min: 10, peak: 11, max: 16 },
+  danger: { min: 11, peak: 14, max: 19 },
   weight: 3,
-  threat: 11,
+  threat: 9,
 });
 
 export const MONSTER_BRINEVEIL = defineMonster({
@@ -33,13 +33,13 @@ export const MONSTER_BRINEVEIL = defineMonster({
   hint: 'A veiled shape that weeps salt, and a sting like brine in an open cut.',
   tags: ['undead'],
   glyph: { ch: 'v', color: '#9fc4d6' },
-  stats: { hp: 26, damage: 3, accuracy: 2, evasion: 2, armor: 1, speed: 90, mp: 6 },
+  stats: { hp: 34, damage: 6, accuracy: 3, evasion: 2, armor: 2, speed: 90, mp: 6 },
   role: 'caster',
   abilities: ['ability.m_salting'],
   bundle: { modifiers: [{ stat: 'statusResist', op: 'add', value: 40 }] },
-  danger: { min: 11, peak: 12, max: 17 },
+  danger: { min: 12, peak: 15, max: 20 },
   weight: 3,
-  threat: 11,
+  threat: 9,
 });
 
 export const MONSTER_GRAVE_SEXTON = defineMonster({
@@ -52,11 +52,11 @@ export const MONSTER_GRAVE_SEXTON = defineMonster({
   hint: 'A keeper with a gravedigger’s spade and no patience for trespassers.',
   tags: ['small_folk'],
   glyph: { ch: 'Σ', color: '#b08a5c' },
-  stats: { hp: 30, damage: 7, accuracy: 3, evasion: 1, armor: 1, speed: 95 },
+  stats: { hp: 42, damage: 10, accuracy: 4, evasion: 1, armor: 2, speed: 95 },
   role: 'brute',
-  danger: { min: 11, peak: 12, max: 17 },
+  danger: { min: 12, peak: 15, max: 20 },
   weight: 3,
-  threat: 12,
+  threat: 10,
 });
 
 export const MONSTER_THURIFER = defineMonster({
@@ -69,10 +69,10 @@ export const MONSTER_THURIFER = defineMonster({
   hint: 'The chink of a censer chain, and a sweet smoke that turns the stomach.',
   tags: ['small_folk'],
   glyph: { ch: 'a', color: '#c9b46a' },
-  stats: { hp: 26, damage: 3, accuracy: 2, evasion: 1, armor: 1, speed: 90, mp: 6 },
+  stats: { hp: 34, damage: 6, accuracy: 3, evasion: 1, armor: 2, speed: 90, mp: 6 },
   role: 'support',
   abilities: ['ability.m_smothering_censer'],
-  danger: { min: 12, peak: 13, max: 18 },
+  danger: { min: 13, peak: 16, max: 20 },
   weight: 3,
-  threat: 11,
+  threat: 9,
 });

@@ -54,13 +54,13 @@ export const MONSTER_OATHSHIELD = defineMonster({
   hint: 'A tower shield on legs. It will hold the door until it is the only thing left standing.',
   tags: ['small_folk'],
   glyph: { ch: 'Π', color: '#b8b3a0' },
-  stats: { hp: 66, damage: 8, accuracy: 3, evasion: 0, armor: 7, speed: 75 },
+  stats: { hp: 112, damage: 16, accuracy: 6, evasion: 0, armor: 9, speed: 75 },
   role: 'brute',
   bundle: { triggers: [{ on: 'trigger.hit', effects: [{ kind: 'applyStatus', status: 'status.stunned', turns: 1, to: 'other' }] }] },
-  danger: { min: 19, peak: 20, max: 27 },
+  danger: { min: 21, peak: 24, max: 29 },
   codexTiers: { basics: 1, stats: 3, lore: 10 },
   weight: 3,
-  threat: 24,
+  threat: 15,
 });
 
 export const MONSTER_OATHBLADE = defineMonster({
@@ -73,12 +73,12 @@ export const MONSTER_OATHBLADE = defineMonster({
   hint: 'A single two-handed stroke and a vow whispered with it.',
   tags: ['small_folk'],
   glyph: { ch: 'Δ', color: '#d8c9a0' },
-  stats: { hp: 50, damage: 12, accuracy: 4, evasion: 1, armor: 3, speed: 95 },
+  stats: { hp: 90, damage: 22, accuracy: 7, evasion: 1, armor: 4, speed: 95 },
   role: 'brute',
-  danger: { min: 20, peak: 22, max: 28 },
+  danger: { min: 21, peak: 25, max: 30 },
   codexTiers: { basics: 1, stats: 3, lore: 10 },
   weight: 3,
-  threat: 24,
+  threat: 15,
 });
 
 export const MONSTER_VOW_KEEPER = defineMonster({
@@ -92,7 +92,7 @@ export const MONSTER_VOW_KEEPER = defineMonster({
   hint: 'A murmured liturgy, and whatever clung to the sworn falls away.',
   tags: ['small_folk'],
   glyph: { ch: 'Λ', color: '#e6dcc0' },
-  stats: { hp: 48, damage: 5, accuracy: 3, evasion: 1, armor: 2, speed: 90, mp: 10 },
+  stats: { hp: 78, damage: 10, accuracy: 5, evasion: 1, armor: 3, speed: 90, mp: 10 },
   role: 'support',
   abilities: [ABILITY_M_RITE_OF_ABSOLUTION.id],
   rules: [
@@ -106,10 +106,10 @@ export const MONSTER_VOW_KEEPER = defineMonster({
     { condition: { id: 'cond.enemy_visible' }, action: { id: 'act.hang_back' } },
     { condition: { id: 'cond.always' }, action: { id: 'act.wander' } },
   ],
-  danger: { min: 21, peak: 22, max: 28 },
+  danger: { min: 22, peak: 25, max: 30 },
   codexTiers: { basics: 1, stats: 3, lore: 10 },
   weight: 2,
-  threat: 20,
+  threat: 12,
 });
 
 export const MONSTER_DUSK_STALKER = defineMonster({
@@ -123,11 +123,11 @@ export const MONSTER_DUSK_STALKER = defineMonster({
   tags: ['beast'],
   leavesCorpse: false,
   glyph: { ch: 'i', color: '#6a5f8a' },
-  stats: { hp: 46, damage: 10, accuracy: 4, evasion: 5, armor: 0, speed: 125 },
+  stats: { hp: 78, damage: 18, accuracy: 7, evasion: 5, armor: 1, speed: 125 },
   role: 'skirmisher',
   bundle: { triggers: [{ on: 'trigger.hit', effects: [{ kind: 'applyStatus', status: 'status.snuffed', turns: 3, to: 'other' }] }] },
-  danger: { min: 21, peak: 22, max: 29 },
+  danger: { min: 22, peak: 25, max: 30 },
   codexTiers: { basics: 1, stats: 3, lore: 10 },
   weight: 3,
-  threat: 20,
+  threat: 13,
 });

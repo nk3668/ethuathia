@@ -139,6 +139,8 @@ export const AFFIX_BRUTAL = defineAffix({
   tiers: [
     { minDepth: 2, min: 1, max: 1 },
     { minDepth: 5, min: 1, max: 2 },
+    { minDepth: 14, min: 2, max: 3 },
+    { minDepth: 19, min: 3, max: 4 },
   ],
   weight: 4,
   valuePerPoint: 25,
@@ -157,6 +159,8 @@ export const AFFIX_PRECISE = defineAffix({
   tiers: [
     { minDepth: 2, min: 1, max: 1 },
     { minDepth: 5, min: 1, max: 2 },
+    { minDepth: 14, min: 2, max: 3 },
+    { minDepth: 19, min: 3, max: 4 },
   ],
   weight: 3,
   valuePerPoint: 20,
@@ -175,6 +179,8 @@ export const AFFIX_STALWART = defineAffix({
   tiers: [
     { minDepth: 2, min: 1, max: 1 },
     { minDepth: 5, min: 1, max: 2 },
+    { minDepth: 14, min: 2, max: 3 },
+    { minDepth: 19, min: 3, max: 4 },
   ],
   weight: 4,
   valuePerPoint: 25,
@@ -193,6 +199,8 @@ export const AFFIX_FLEET = defineAffix({
   tiers: [
     { minDepth: 2, min: 1, max: 1 },
     { minDepth: 5, min: 1, max: 2 },
+    { minDepth: 14, min: 2, max: 3 },
+    { minDepth: 19, min: 3, max: 4 },
   ],
   weight: 3,
   valuePerPoint: 20,
@@ -212,6 +220,8 @@ export const AFFIX_HARDY = defineAffix({
     { minDepth: 2, min: 1, max: 1 },
     { minDepth: 4, min: 1, max: 2 },
     { minDepth: 7, min: 2, max: 3 },
+    { minDepth: 14, min: 3, max: 4 },
+    { minDepth: 19, min: 4, max: 5 },
   ],
   weight: 3,
   valuePerPoint: 12,
@@ -230,6 +240,8 @@ export const AFFIX_MYSTIC = defineAffix({
   tiers: [
     { minDepth: 2, min: 1, max: 1 },
     { minDepth: 5, min: 1, max: 2 },
+    { minDepth: 14, min: 2, max: 3 },
+    { minDepth: 19, min: 3, max: 4 },
   ],
   weight: 3,
   valuePerPoint: 10,
@@ -248,6 +260,8 @@ export const AFFIX_OF_EMBERS = defineAffix({
   tiers: [
     { minDepth: 3, min: 1, max: 1 },
     { minDepth: 6, min: 1, max: 2 },
+    { minDepth: 14, min: 2, max: 2 },
+    { minDepth: 19, min: 2, max: 3 },
   ],
   weight: 2,
   valuePerPoint: 35,
@@ -266,6 +280,8 @@ export const AFFIX_OF_GASHING = defineAffix({
   tiers: [
     { minDepth: 3, min: 1, max: 1 },
     { minDepth: 6, min: 1, max: 2 },
+    { minDepth: 14, min: 2, max: 2 },
+    { minDepth: 19, min: 2, max: 3 },
   ],
   weight: 2,
   valuePerPoint: 35,
@@ -289,6 +305,8 @@ export const AFFIX_OF_THE_BEAR = defineAffix({
   tiers: [
     { minDepth: 4, min: 1, max: 1 },
     { minDepth: 7, min: 1, max: 2 },
+    { minDepth: 14, min: 2, max: 3 },
+    { minDepth: 19, min: 3, max: 4 },
   ],
   weight: 2,
   valuePerPoint: 30,
@@ -304,7 +322,77 @@ export const AFFIX_OF_MENDING = defineAffix({
   word: 'of Mending',
   appliesTo: ['jewelry'],
   bundle: { triggers: [{ on: 'trigger.struck', effects: [{ kind: 'heal', amount: 1 }] }] },
-  tiers: [{ minDepth: 4, min: 1, max: 2 }],
+  tiers: [
+    { minDepth: 4, min: 1, max: 2 },
+    { minDepth: 14, min: 2, max: 3 },
+    { minDepth: 19, min: 3, max: 4 },
+  ],
   weight: 2,
   valuePerPoint: 35,
+});
+
+// Deep-only affixes (ETH-166 Underfold): gated at minDepth >= 13 so Old Delve pools are untouched.
+
+export const AFFIX_RESOLUTE = defineAffix({
+  id: 'affix.resolute',
+  name: 'Resolute',
+  description: 'Steady against dread, brine and hexes. Adds Status Resistance for each point of its roll.',
+  hint: 'Armor or jewelry sealed against deep-floor afflictions.',
+  tags: ['armor', 'jewelry'],
+  slot: 'prefix',
+  word: 'Resolute',
+  appliesTo: ['armor', 'jewelry'],
+  bundle: { modifiers: [{ stat: 'statusResist', op: 'add', value: 6 }] },
+  tiers: [
+    { minDepth: 14, min: 1, max: 2 },
+    { minDepth: 19, min: 2, max: 3 },
+  ],
+  weight: 3,
+  valuePerPoint: 25,
+});
+
+export const AFFIX_UNYIELDING = defineAffix({
+  id: 'affix.unyielding',
+  name: 'Unyielding',
+  description: 'Built for deep breaches where blows rain hard. Adds Armor and Max HP for each point of its roll.',
+  hint: 'Heavy plates or stout wards forged for the deepest strata.',
+  tags: ['armor'],
+  slot: 'prefix',
+  word: 'Unyielding',
+  appliesTo: ['heavyArmor', 'mediumArmor', 'shield'],
+  bundle: {
+    modifiers: [
+      { stat: 'armor', op: 'add', value: 1 },
+      { stat: 'hp', op: 'add', value: 4 },
+    ],
+  },
+  tiers: [
+    { minDepth: 14, min: 1, max: 2 },
+    { minDepth: 19, min: 2, max: 3 },
+  ],
+  weight: 3,
+  valuePerPoint: 35,
+});
+
+export const AFFIX_OF_THE_ABYSS = defineAffix({
+  id: 'affix.of_the_abyss',
+  name: 'of the Abyss',
+  description: 'Cold and exact as the dark beneath the lake. Adds Damage and Accuracy for each point of its roll.',
+  hint: 'A weapon or ring touched by the deepest dark.',
+  tags: ['weapon', 'jewelry'],
+  slot: 'suffix',
+  word: 'of the Abyss',
+  appliesTo: ['weapon', 'jewelry'],
+  bundle: {
+    modifiers: [
+      { stat: 'damage', op: 'add', value: 1 },
+      { stat: 'accuracy', op: 'add', value: 1 },
+    ],
+  },
+  tiers: [
+    { minDepth: 14, min: 1, max: 2 },
+    { minDepth: 19, min: 2, max: 3 },
+  ],
+  weight: 2,
+  valuePerPoint: 40,
 });

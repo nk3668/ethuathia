@@ -64,10 +64,13 @@ describe('per-stratum encounters and the Danger cap', () => {
 
   it('inherits the dungeon profile where a stratum sets nothing, and merges field by field where it does', () => {
     const own = DUNGEON_UNDERFOLD.encounters;
-    expect(floorEncounters(state, depthOf('stratum.mycelial_warren'))).toBe(own);
+    const warren = floorEncounters(state, depthOf('stratum.mycelial_warren'));
+    expect(warren?.budgetMul).toBe(1.5);
+    expect(warren?.patrolMul).toBe(own?.patrolMul);
+    expect(warren?.surge).toEqual(own?.surge);
     const court = floorEncounters(state, depthOf('stratum.hollow_court'));
-    expect(court?.budgetMul).toBe(2.2);
-    expect(court?.sleepChance).toBe(0.15);
+    expect(court?.budgetMul).toBe(2.05);
+    expect(court?.sleepChance).toBe(0.12);
     // A field the stratum leaves out keeps the dungeon's.
     expect(court?.patrolMul).toBe(own?.patrolMul);
     expect(court?.surge).toEqual(own?.surge);

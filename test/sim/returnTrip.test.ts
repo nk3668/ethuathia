@@ -5,7 +5,7 @@
  * once, and ends as a Victory at the top floor's exit.
  */
 import { describe, expect, it } from 'vitest';
-import { CONTRACT_RECOVER_RELIC, defineDungeon, DUNGEON_OLD_DELVE, MONSTERS } from '../../src/content';
+import { CONTRACT_RECOVER_RELIC, defineDungeon, DUNGEON_OLD_DELVE, DUNGEON_UNDERFOLD, MONSTERS } from '../../src/content';
 import { Grid } from '../../src/core';
 import {
   buildGoalMap,
@@ -33,6 +33,7 @@ import {
   waitDecide,
 } from '../../src/sim';
 import { livingPartyCount, returnSurgeParty } from '../../src/sim';
+import { buildScaledLocalSurgeOverlay } from '../../src/sim/combat/encounterSurge';
 import type { ActionRequest, Command, Entity, EntityId, FloorId, Rect, RunConfig, RunState, SimEvent } from '../../src/sim';
 import { FLOORS_LOG_TEXT } from '../../src/ui/shell/logText/floors';
 import { describe as describeEvent } from '../../src/ui/shell/text';
@@ -609,5 +610,87 @@ describe('party-scaled return-trip surge (ETH-153)', () => {
       four += ascendAfterRelic({ party: FOUR, depth: 6 }, seed).surgedMonsters.length;
     }
     expect(four).toBeGreaterThan(solo);
+  });
+});
+
+describe('Underfold hybrid return surge (ETH-166)', () => {
+  it('buildScaledLocalSurgeOverlay returns base unchanged when gap <= 0 and scales stats/title/threatMul when gap > 0', () => {
+    expect(buildScaledLocalSurgeOverlay(10, 10, undefined)).toBeUndefined();
+    const base = { templates: ['template.swift'], threatMul: 1.2, stats: { add: { hp: 5 } } };
+    expect(buildScaledLocalSurgeOverlay(12, 10, base)).toBe(base);
+
+    const plain = buildScaledLocalSurgeOverlay(4, 24, undefined);
+    expect(plain?.title).toBe('the Roused');
+    expect(plain?.stats?.add).toEqual({ hp: 80, damage: 17, accuracy: 7, armor: 6 });
+    expect(plain?.threatMul).toBeCloseTo(2);
+
+    const stacked = buildScaledLocalSurgeOverlay(14, 24, base);
+    expect(stacked?.title).toBe('the Roused');
+    expect(stacked?.stats?.add).toMatchObject({ hp: 45, damage: 9, accuracy: 4, armor: 3 });
+    expect(stacked?.threatMul).toBeCloseTo(1.2 * 1.5);
+  });
+
+  it('draws from surgeEcology and tags scaled locals on full bottom-floor Underfold returns', () => {
+    const allowedDeep = new Set(['sworn', 'umbral', 'fathomkin', 'tidewrights', 'floodborn', 'deepkin']);
+    let sawDeepPursuer = false;
+    let sawRousedLocal = false;
+
+    for (let seed = 1; seed <= 8; seed++) {
+      const state = createRun({ party: [HERO, MIRA], dungeonId: DUNGEON_UNDERFOLD.id, contracts: [RELIC] }, seed);
+      const depth = Object.keys(state.dungeon.nodes).length;
+      state.domains.floors.deepest = depth;
+      for (const m of monstersOn(state, 'd1')) removeEntity(state, m.id);
+      const d1Down = stairsOn(state, 'd1', 'down')?.pos;
+      if (d1Down === undefined) throw new Error('expected stairs down on d1');
+      moveEntity(state, state.party[0] as EntityId, 'd1', d1Down);
+      const placed = surgeFloor(state, 'd1', d1Down, 1, { min: 10, max: 10 });
+      expect(placed).toBeGreaterThan(0);
+
+      for (const m of monstersOn(state, 'd1')) {
+        if (m.monster?.overlay?.title === 'the Roused') {
+          sawRousedLocal = true;
+          expect(m.monster.overlay.threatMul).toBeGreaterThan(1);
+        } else {
+          const def = MONSTERS.get(m.def);
+          const famKey = def.family.replace(/^family\./, '');
+          if (allowedDeep.has(famKey)) sawDeepPursuer = true;
+        }
+      }
+    }
+    expect(sawDeepPursuer).toBe(true);
+    expect(sawRousedLocal).toBe(true);
+  });
+
+  it('keeps mid-depth Underfold returns (deepest < dungeonDepth) on localEcology instead of surgeEcology', () => {
+    const state = createRun({ party: [HERO, MIRA], dungeonId: DUNGEON_UNDERFOLD.id, contracts: [RELIC] }, 5);
+    state.domains.floors.deepest = 14;
+    for (const m of monstersOn(state, 'd1')) removeEntity(state, m.id);
+    const d1Down = stairsOn(state, 'd1', 'down')?.pos;
+    if (d1Down === undefined) throw new Error('expected stairs down on d1');
+    moveEntity(state, state.party[0] as EntityId, 'd1', d1Down);
+    const placed = surgeFloor(state, 'd1', d1Down, 1, { min: 10, max: 10 });
+    expect(placed).toBeGreaterThan(0);
+    // At deepest = 14 (< 21..25), Deepkin/Fathoms/Court surgeEcology is NOT used — no cinder_gnats spam.
+    const spawned = monstersOn(state, 'd1');
+    expect(spawned.every((m) => m.def !== 'monster.cinder_gnats')).toBe(true);
+  });
+
+  it('ignores surgeEcology and localShare when depthShift override is passed', () => {
+    const state = createRun({ party: [HERO, MIRA], dungeonId: DUNGEON_UNDERFOLD.id, contracts: [RELIC] }, 7);
+    const depth = Object.keys(state.dungeon.nodes).length;
+    state.domains.floors.deepest = depth;
+    for (const m of monstersOn(state, 'd1')) removeEntity(state, m.id);
+    const d1Down = stairsOn(state, 'd1', 'down')?.pos;
+    if (d1Down === undefined) throw new Error('expected stairs down on d1');
+    moveEntity(state, state.party[0] as EntityId, 'd1', d1Down);
+    const placed = surgeFloor(state, 'd1', d1Down, 1, { min: 6, max: 6, depthShift: 0 });
+    expect(placed).toBeGreaterThan(0);
+    const localDanger = floorDanger(state, 1);
+    for (const m of monstersOn(state, 'd1')) {
+      expect(m.monster?.overlay?.title).not.toBe('the Roused');
+      const def = MONSTERS.get(m.def);
+      expect(def.danger.min).toBeLessThanOrEqual(localDanger);
+      expect(def.danger.max).toBeGreaterThanOrEqual(localDanger);
+    }
   });
 });

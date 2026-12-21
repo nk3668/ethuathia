@@ -38,6 +38,7 @@ import {
 } from './monsters';
 import type { RespawnOptions } from './monsters';
 import { rollTemplates } from './overlay';
+import type { MonsterOverlay } from './overlay';
 import { eliteLootStream, withEliteLoot } from './eliteLoot';
 import { monsterRiskOverlay } from './risk';
 
@@ -415,6 +416,39 @@ function buildSurgeFloorContext(
  *   toward the `arrivalPos -> stairsUp` ascent route while strictly honoring `stairsDistance`
  *   from arrival stairs, exit stairs, and living party members, and excluding stairs rooms.
  */
+/**
+ * Scales a local monster up by the Danger gap (`bottomDanger - localDanger`) when a dungeon opts
+ * into hybrid return surges (`surge.localShare`, ETH-166 Underfold). Uses standard overlay fields
+ * so tooltips, logs, HP and threat all stay transparent.
+ */
+export function buildScaledLocalSurgeOverlay(
+  localDanger: number,
+  bottomDanger: number,
+  base: MonsterOverlay | undefined,
+): MonsterOverlay | undefined {
+  const gap = Math.max(0, Math.round(bottomDanger - localDanger));
+  if (gap <= 0) return base;
+  const hpAdd = Math.round(gap * 4.0);
+  const dmgAdd = Math.round(gap * 0.85);
+  const accAdd = Math.round(gap * 0.35);
+  const armAdd = Math.floor(gap / 3);
+  const prevAdd = base?.stats?.add ?? {};
+  const add = {
+    ...prevAdd,
+    ...(hpAdd > 0 ? { hp: (prevAdd.hp ?? 0) + hpAdd } : {}),
+    ...(dmgAdd > 0 ? { damage: (prevAdd.damage ?? 0) + dmgAdd } : {}),
+    ...(accAdd > 0 ? { accuracy: (prevAdd.accuracy ?? 0) + accAdd } : {}),
+    ...(armAdd > 0 ? { armor: (prevAdd.armor ?? 0) + armAdd } : {}),
+  };
+  const threatMul = Math.max(1, Number((1 + gap * 0.05).toFixed(2)));
+  return {
+    ...base,
+    ...(base?.name === undefined && base?.title === undefined ? { title: 'the Roused' } : {}),
+    stats: { ...base?.stats, add },
+    threatMul: (base?.threatMul ?? 1) * threatMul,
+  };
+}
+
 export function surgeFloor(
   state: RunState,
   floorId: FloorId,
@@ -425,13 +459,24 @@ export function surgeFloor(
   const floor = state.floors[floorId];
   if (floor === undefined) throw new Error(`Unknown floor "${floorId}"`);
   const dungeon = floorDungeon(state, floor.depth);
-  const ecology = floorEcology(state, floor.depth);
+  const localEcology = floorEcology(state, floor.depth);
   const localDanger = floorDanger(state, floor.depth);
-  const bottomDanger = floorDanger(state, dungeonDepth(state));
+  const surgeConfig = dungeon.encounters?.surge;
+  // When a dungeon defines `surgeEcology`, anchor the surge to the deepest floor the party actually reached
+  // so mid-depth contracts (e.g. Far Muster on floor 14) don't summon floor-25 pursuers against a level-12 party.
+  const reachedBottom =
+    surgeConfig?.surgeEcology !== undefined
+      ? Math.max(floor.depth, Math.min(dungeonDepth(state), state.domains.floors.deepest))
+      : dungeonDepth(state);
+  const bottomDanger = floorDanger(state, reachedBottom);
   const rng = new Rng(seedState(state.seed, `respawn/${floorId}/${wave}`));
 
   const plan = resolveSurgeWavePlan(state, dungeon, floor.depth, localDanger, bottomDanger, options, rng);
   if (plan === null) return 0;
+
+  const isFullDescent = surgeConfig?.surgeEcology !== undefined && reachedBottom >= dungeonDepth(state);
+  const deepEcology = !plan.hasDepthShift && isFullDescent ? surgeConfig.surgeEcology : localEcology;
+  const localShare = !plan.hasDepthShift && surgeConfig?.surgeEcology !== undefined ? Math.max(0, Math.min(1, surgeConfig.localShare ?? 0)) : 0;
 
   const ctx = buildSurgeFloorContext(state, floorId, arrivalPos, options, rng);
   if (ctx === null) return 0;
@@ -483,15 +528,24 @@ export function surgeFloor(
     pos: Pos,
     spawnDanger: number,
     monsterOptions: { groupId: number; homeRoom?: Rect; patrol?: MonsterPatrol },
+    scaledLocal = false,
   ): void => {
     const tChance = surgeTemplateChance(dungeon, spawnDanger, templateBonus, options.templateChance, hasDepthShift, configEliteBonus(state.config.eliteBonus));
     const templates = rollTemplates(def, rng, tChance);
     const risk = monsterRiskOverlay(state, def, templates.length === 0 ? undefined : { templates }, rng, floor.depth, 'surge');
+    const scaled = scaledLocal ? buildScaledLocalSurgeOverlay(localDanger, bottomDanger, risk) : risk;
     // An elite pursuer carries its gear too (ETH-052), from a stream of its own, and never an artifact.
-    const overlay = withEliteLoot(risk, eliteLootStream(state.seed, `${floorId}/surge${wave}/${placed}`), { seed: state.seed, depth: floor.depth, artifacts: false });
+    const overlay = withEliteLoot(scaled, eliteLootStream(state.seed, `${floorId}/surge${wave}/${placed}`), { seed: state.seed, depth: floor.depth, artifacts: false });
     spawnMonster(state, def.id, floorId, pos, overlay, monsterOptions);
     recordPlacement(ctx.occ, def, pos);
     placed++;
+  };
+
+  const rollGroupMode = (): { ecology: DungeonEcology | undefined; minD: number; maxD: number; scaledLocal: boolean } => {
+    if (localShare > 0 && rng.chance(localShare)) {
+      return { ecology: localEcology, minD: localDanger, maxD: localDanger, scaledLocal: true };
+    }
+    return { ecology: deepEcology, minD: dangerMin, maxD: dangerMax, scaledLocal: false };
   };
 
   // 1. Place cohesive room squads in route-biased non-stairs rooms.
@@ -502,7 +556,8 @@ export function surgeFloor(
     roomCursor++;
     // Surge squads start on dry floor, swimmers too (ETH-314, Nate Q4 A): only the first-build placement uses water.
     const tiles = roomTiles(room).filter((t) => ctx.terrain.get(t.x, t.y) === Terrain.Floor);
-    const groupPick = pickSurgeDangerAndPool(dangerMin, dangerMax, localDanger, bottomDanger, ecology, rng);
+    const mode = rollGroupMode();
+    const groupPick = pickSurgeDangerAndPool(mode.minD, mode.maxD, localDanger, bottomDanger, mode.ecology, rng);
     if (groupPick === null) break;
 
     const groupId = nextGroupId++;
@@ -522,8 +577,8 @@ export function surgeFloor(
         const picked =
           squadPlaced === 0
             ? groupPick
-            : (pickSurgeDangerAndPool(dangerMin, dangerMax, localDanger, bottomDanger, ecology, rng) ?? groupPick);
-        const def = pickMonsterForSlot(slot.roles, picked.pool, picked.danger, rng, ecology, preferTags);
+            : (pickSurgeDangerAndPool(mode.minD, mode.maxD, localDanger, bottomDanger, mode.ecology, rng) ?? groupPick);
+        const def = pickMonsterForSlot(slot.roles, picked.pool, picked.danger, rng, mode.ecology, preferTags);
         if (def === undefined) continue;
         const pos = pickClusteredTile(ctx.terrain, ctx.occ, def, tiles, anchorPos, rng);
         if (pos === undefined) break;
@@ -531,7 +586,7 @@ export function surgeFloor(
         if (bp.preferSameTag === true && (preferTags === undefined || preferTags.length === 0)) {
           preferTags = [...def.tags];
         }
-        placeMonster(def, pos, picked.danger, { groupId, homeRoom: roomInterior(room, pos) });
+        placeMonster(def, pos, picked.danger, { groupId, homeRoom: roomInterior(room, pos) }, mode.scaledLocal);
         squadPlaced++;
         squadLeft--;
       }
@@ -588,18 +643,19 @@ export function surgeFloor(
     const patrol: MonsterPatrol = { waypoints: waypoints.map((w) => ({ x: w.x, y: w.y })), next: 0 };
 
     let placedInPatrol = 0;
+    const mode = rollGroupMode();
     for (let m = 0; m < patrolSize; m++) {
-      const picked = pickSurgeDangerAndPool(dangerMin, dangerMax, localDanger, bottomDanger, ecology, rng);
+      const picked = pickSurgeDangerAndPool(mode.minD, mode.maxD, localDanger, bottomDanger, mode.ecology, rng);
       if (picked === null) break;
       const patrolRoles: readonly MonsterRole[] = picked.danger < 5 ? ['skirmisher', 'brute'] : ['skirmisher'];
-      const def = pickMonsterForSlot(patrolRoles, picked.pool, picked.danger, rng, ecology);
+      const def = pickMonsterForSlot(patrolRoles, picked.pool, picked.danger, rng, mode.ecology);
       if (def === undefined) break;
       const pos = pickClusteredTile(ctx.terrain, ctx.occ, def, nearbyTiles, m === 0 ? undefined : anchor, rng);
       if (pos === undefined) break;
       placeMonster(def, pos, picked.danger, {
         groupId,
         patrol: { waypoints: patrol.waypoints.map((w) => ({ x: w.x, y: w.y })), next: 0 },
-      });
+      }, mode.scaledLocal);
       placedInPatrol++;
       patrolLeft--;
     }
@@ -615,13 +671,14 @@ export function surgeFloor(
     const fallbackGroupId = nextGroupId;
     let anchor: Pos | undefined;
     while (placed < targetCount) {
-      const picked = pickSurgeDangerAndPool(dangerMin, dangerMax, localDanger, bottomDanger, ecology, rng);
+      const mode = rollGroupMode();
+      const picked = pickSurgeDangerAndPool(mode.minD, mode.maxD, localDanger, bottomDanger, mode.ecology, rng);
       if (picked === null) break;
-      const def = pickWeightedForDanger(picked.pool, picked.danger, rng, ecology);
+      const def = pickWeightedForDanger(picked.pool, picked.danger, rng, mode.ecology);
       const pos = pickClusteredTile(ctx.terrain, ctx.occ, def, sortedFallback, anchor, rng);
       if (pos === undefined) break;
       if (anchor === undefined) anchor = pos;
-      placeMonster(def, pos, picked.danger, { groupId: fallbackGroupId });
+      placeMonster(def, pos, picked.danger, { groupId: fallbackGroupId }, mode.scaledLocal);
     }
   }
 

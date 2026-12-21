@@ -50,7 +50,7 @@ describe('the family', () => {
     const reed = MONSTERS.get('monster.reedwhip');
     expect(reed.role).toBe('caster');
     expect(reed.abilities).toEqual(['ability.m_snaring_lash']);
-    expect(MONSTERS.get('monster.deepmaw').danger).toEqual({ min: 12, peak: 17, max: 21 });
+    expect(MONSTERS.get('monster.deepmaw').danger).toEqual({ min: 16, peak: 21, max: 25 });
   });
 
   it('uses three Greek letters nothing else uses', () => {

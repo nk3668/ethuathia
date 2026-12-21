@@ -15,9 +15,9 @@ export const MONSTER_SLUICE_EEL = defineMonster({
   hint: 'A ripple against the current, a bite, and a ripple away. Fast in water, ordinary on land.',
   tags: ['beast', 'swimmer'],
   glyph: { ch: 'e', color: '#5fa8c9' },
-  stats: { hp: 8, damage: 2, accuracy: 1, evasion: 2, armor: 0, speed: 120 },
+  stats: { hp: 11, damage: 3, accuracy: 2, evasion: 2, armor: 0, speed: 120 },
   role: 'skirmisher',
-  danger: { min: 4, peak: 5, max: 9 },
+  danger: { min: 4, peak: 7, max: 11 },
   weight: 5,
   threat: 4,
 });
@@ -32,9 +32,9 @@ export const MONSTER_BASIN_SNAPPER = defineMonster({
   hint: 'It waits in the shallows with its jaw open. Two bites fell a fresh adventurer.',
   tags: ['beast'],
   glyph: { ch: 'u', color: '#7d8f4a' },
-  stats: { hp: 15, damage: 4, accuracy: 2, evasion: 0, armor: 1, speed: 90 },
+  stats: { hp: 20, damage: 5, accuracy: 2, evasion: 0, armor: 2, speed: 90 },
   role: 'brute',
-  danger: { min: 5, peak: 6, max: 10 },
+  danger: { min: 5, peak: 8, max: 12 },
   weight: 4,
   threat: 6,
 });

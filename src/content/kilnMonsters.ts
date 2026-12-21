@@ -15,11 +15,11 @@ export const MONSTER_KILN_STOKER = defineMonster({
   hint: 'A hand in a scorched apron with a long iron rake. Blades skid off the leather.',
   tags: ['small_folk'],
   glyph: { ch: 'N', color: '#d9824a' },
-  stats: { hp: 22, damage: 3, accuracy: 2, evasion: 0, armor: 3, speed: 85 },
+  stats: { hp: 28, damage: 5, accuracy: 3, evasion: 0, armor: 3, speed: 85 },
   role: 'brute',
-  danger: { min: 7, peak: 9, max: 13 },
+  danger: { min: 7, peak: 11, max: 15 },
   weight: 4,
-  threat: 8,
+  threat: 10,
 });
 
 export const MONSTER_CINDER_FLUE = defineMonster({
@@ -34,12 +34,12 @@ export const MONSTER_CINDER_FLUE = defineMonster({
   tags: ['construct'],
   restless: true,
   glyph: { ch: 'O', color: '#e07b39' },
-  stats: { hp: 16, damage: 1, accuracy: 2, evasion: 0, armor: 2, speed: 80, mp: 6 },
+  stats: { hp: 22, damage: 3, accuracy: 2, evasion: 0, armor: 2, speed: 80, mp: 6 },
   role: 'caster',
   // Lay the patch first, then the stock caster rules (back away, attack, keep distance).
   rules: [{ condition: { id: 'cond.enemy_visible' }, action: { id: 'act.lay_zone' } }, ...CASTER_RULES],
   abilities: ['ability.m_gout_of_cinders'],
-  danger: { min: 8, peak: 9, max: 13 },
+  danger: { min: 8, peak: 11, max: 15 },
   weight: 3,
-  threat: 8,
+  threat: 10,
 });

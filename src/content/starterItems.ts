@@ -113,7 +113,7 @@ export const ITEM_IRON_HATCHET = defineItem({
   value: 25,
   gear: { type: 'axe' },
   bundle: { modifiers: [{ stat: 'damage', op: 'add', value: 2 }] },
-  loot: { weight: 1.5 },
+  loot: { weight: 1.5, maxDepth: 13 },
 });
 
 export const ITEM_QUILTED_JERKIN = defineItem({
@@ -128,7 +128,7 @@ export const ITEM_QUILTED_JERKIN = defineItem({
   value: 20,
   gear: { type: 'lightArmor' },
   bundle: { modifiers: [{ stat: 'armor', op: 'add', value: 1 }] },
-  loot: { weight: 1 },
+  loot: { weight: 1, maxDepth: 13 },
 });
 
 export const ITEM_SKINNING_KNIFE = defineItem({
@@ -148,7 +148,7 @@ export const ITEM_SKINNING_KNIFE = defineItem({
       { stat: 'accuracy', op: 'add', value: 1 },
     ],
   },
-  loot: { weight: 1 },
+  loot: { weight: 1, maxDepth: 13 },
 });
 
 export const ITEM_OAK_CUDGEL = defineItem({
@@ -163,7 +163,7 @@ export const ITEM_OAK_CUDGEL = defineItem({
   value: 8,
   gear: { type: 'mace' },
   bundle: { modifiers: [{ stat: 'damage', op: 'add', value: 1 }] },
-  loot: { weight: 1 },
+  loot: { weight: 1, maxDepth: 13 },
 });
 
 export const ITEM_ASHWOOD_STAFF = defineItem({
@@ -183,7 +183,7 @@ export const ITEM_ASHWOOD_STAFF = defineItem({
       { stat: 'evasion', op: 'add', value: 1 },
     ],
   },
-  loot: { weight: 0.5 },
+  loot: { weight: 0.5, maxDepth: 13 },
 });
 
 export const ITEM_ARMING_SWORD = defineItem({
@@ -305,7 +305,7 @@ export const ITEM_ROUND_SHIELD = defineItem({
       { stat: 'hp', op: 'add', value: 2 },
     ],
   },
-  loot: { weight: 0.5 },
+  loot: { weight: 0.5, maxDepth: 13 },
 });
 
 export const ITEM_IRON_CAP = defineItem({
@@ -325,7 +325,7 @@ export const ITEM_IRON_CAP = defineItem({
       { stat: 'hp', op: 'add', value: 1 },
     ],
   },
-  loot: { weight: 0.5 },
+  loot: { weight: 0.5, maxDepth: 13 },
 });
 
 export const ITEM_GRIP_GLOVES = defineItem({
@@ -340,7 +340,7 @@ export const ITEM_GRIP_GLOVES = defineItem({
   value: 15,
   gear: { type: 'gloves' },
   bundle: { modifiers: [{ stat: 'accuracy', op: 'add', value: 1 }] },
-  loot: { weight: 0.5 },
+  loot: { weight: 0.5, maxDepth: 13 },
 });
 
 export const ITEM_SOFT_BOOTS = defineItem({
@@ -355,7 +355,7 @@ export const ITEM_SOFT_BOOTS = defineItem({
   value: 15,
   gear: { type: 'boots' },
   bundle: { modifiers: [{ stat: 'evasion', op: 'add', value: 1 }] },
-  loot: { weight: 0.5 },
+  loot: { weight: 0.5, maxDepth: 13 },
 });
 
 export const ITEM_COPPER_BAND = defineItem({

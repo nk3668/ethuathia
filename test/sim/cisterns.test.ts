@@ -43,14 +43,14 @@ describe('the new defs', () => {
     expect(eel.role).toBe('skirmisher');
     expect(eel.bundle).toBeUndefined();
     expect(eel.abilities ?? []).toEqual([]);
-    expect(eel.danger).toEqual({ min: 4, peak: 5, max: 9 });
+    expect(eel.danger).toEqual({ min: 4, peak: 7, max: 11 });
     expect(eel.glyph.ch).toBe('e');
 
     const snapper = MONSTERS.get('monster.basin_snapper');
     expect(snapper.family).toBe('family.bogkin');
     expect(snapper.tags).not.toContain('swimmer');
-    expect(snapper.stats.damage).toBe(4);
-    expect(snapper.danger).toEqual({ min: 5, peak: 6, max: 10 });
+    expect(snapper.stats.damage).toBe(5);
+    expect(snapper.danger).toEqual({ min: 5, peak: 8, max: 12 });
     expect(snapper.glyph.ch).toBe('u');
 
     const matron = MONSTERS.get('monster.sump_matron');

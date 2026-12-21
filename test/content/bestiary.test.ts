@@ -118,7 +118,7 @@ describe('ETH-134 expanded bestiary', () => {
     for (const m of all) {
       if (m.danger.max >= 14) {
         expect(m.danger.peak, `${m.id} needs explicit peak`).toBeDefined();
-        expect((m.danger.peak as number) <= Math.max(12, m.danger.min + 2) || m.danger.min >= 12, `${m.id} peak should sit in target Danger bands`).toBe(true);
+        expect((m.danger.peak as number) <= Math.max(12, m.danger.min + 3) || m.danger.min >= 12, `${m.id} peak should sit in target Danger bands`).toBe(true);
       }
       expect(m.stats.hp).toBeGreaterThanOrEqual(3);
       expect(m.stats.speed).toBeGreaterThanOrEqual(70); // the Heartwood sentry is the slowest, at 70 (ETH-251)
