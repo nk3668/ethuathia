@@ -24,6 +24,7 @@ import {
   step,
   unitValue,
   waitDecide,
+  clampVitals,
 } from '../../src/sim';
 import type { ActionRequest, ActorEntity, Command, EntityId, ItemInstance, ItemPropertyKind, RunState, SimEvent } from '../../src/sim';
 
@@ -114,11 +115,13 @@ describe('a property with a bundle', () => {
     const { state, hero } = setup();
     expect(gearBundles(state, hero, edged)).toHaveLength(2);
     hero.inventory = { items: [], equipped: { mainHand: edged } };
+    clampVitals(state, hero);
     const damage = getStat(state, hero, 'damage');
     const parts = damage.parts.filter((p) => p.source.id === HATCHET);
     expect(parts.map((p) => p.value)).toEqual([2, 1]);
     expect(parts.every((p) => p.source.label === 'Iron hatchet')).toBe(true);
     hero.inventory = { items: [], equipped: { mainHand: { def: HATCHET, qty: 1 } } };
+    clampVitals(state, hero);
     expect(getStat(state, hero, 'damage').value).toBe(damage.value - 1);
     expect(checkInvariants(state)).toEqual([]);
   });
@@ -153,6 +156,7 @@ describe('a property with a bundle', () => {
   it('names the item in events and the snapshot, and survives save and load', () => {
     const { state, hero } = setup();
     hero.inventory = { items: [{ ...edged }] };
+    clampVitals(state, hero);
     const events = by(state, act(hero.id, { id: 'equip', index: 0 }));
     expect(ofType(events, 'equipped')[0]).toMatchObject({ item: HATCHET, name: '+1 Iron hatchet' });
     const damage = getStat(state, hero, 'damage').value;
@@ -178,6 +182,7 @@ describe('origin', () => {
     placeItem(state, hero.floor, pos, { def: HATCHET, qty: 1, origin });
     placeItem(state, hero.floor, pos, { def: POTION, qty: 1, origin });
     hero.inventory = { items: [{ def: POTION, qty: 1 }] };
+    clampVitals(state, hero);
     by(state, act(hero.id, { id: 'pickup' }));
     by(state, act(hero.id, { id: 'pickup' }));
     expect(hero.inventory.items).toEqual([
@@ -207,6 +212,7 @@ describe('the items.properties invariant', () => {
         { def: POTION, qty: 1, mystery: 1 } as ItemInstance,
       ],
     };
+    clampVitals(state, hero);
     const problems = checkInvariants(state).join('\n');
     expect(problems).toContain('bad origin');
     expect(problems).toContain('bad testEdge');

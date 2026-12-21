@@ -35,8 +35,14 @@ export const XP_PER_THREAT = 1;
 /** XP each living member earns per depth when the party first reaches a new deepest floor. */
 export const XP_PER_DEPTH = 14;
 
-/** XP to go from level L to L + 1 is `XP_STEP × L`. */
-export const XP_STEP = 26;
+/** Smooth XP curve base: `round(XP_BASE × L × (L − 1) × (1 + XP_RAMP × (L − 1)))` (ETH-166). */
+export const XP_BASE = 14;
+
+/** Smooth XP curve quadratic-ramp factor per level above 1 (ETH-166). */
+export const XP_RAMP = 0.06;
+
+/** XP needed to reach level 2 (`30` under the smooth curve), kept exported for callers/tests. */
+export const XP_STEP = Math.round(XP_BASE * 2 * 1 * (1 + XP_RAMP));
 
 /** Party members within this many tiles (Chebyshev) of the killer or the victim share a kill. */
 export const KILL_SHARE_RADIUS = 6;
@@ -83,20 +89,24 @@ export type LevelingEvent =
       pos: { x: number; y: number };
     };
 
-/** Total XP needed to reach `level`: 0 for level 1, then `XP_STEP × L(L − 1) / 2`. */
+/** Total XP needed to reach `level`: 0 for level 1, then `round(XP_BASE × L(L − 1) × (1 + XP_RAMP × (L − 1)))`. */
 export function xpForLevel(level: number): number {
   const l = Math.max(1, Math.floor(level));
-  return (XP_STEP * l * (l - 1)) / 2;
+  return Math.round(XP_BASE * l * (l - 1) * (1 + XP_RAMP * (l - 1)));
 }
 
 /** The level `xp` total XP reaches. There is no cap. */
 export function levelForXp(xp: number): number {
   if (!(xp > 0)) return 1;
-  // Solve XP_STEP × L(L − 1) / 2 ≤ xp for the largest L, then correct any rounding.
-  let level = Math.max(1, Math.floor((1 + Math.sqrt(1 + (8 * xp) / XP_STEP)) / 2));
-  while (level > 1 && xpForLevel(level) > xp) level--;
-  while (xpForLevel(level + 1) <= xp) level++;
-  return level;
+  let lo = 1;
+  let hi = 2;
+  while (xpForLevel(hi) <= xp) hi *= 2;
+  while (lo + 1 < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (xpForLevel(mid) <= xp) lo = mid;
+    else hi = mid;
+  }
+  return lo;
 }
 
 /** An entity's level: 1 without a growth part. */

@@ -436,7 +436,16 @@ export function surgeFloor(
   const ctx = buildSurgeFloorContext(state, floorId, arrivalPos, options, rng);
   if (ctx === null) return 0;
 
-  const { dangerMin, dangerMax, targetCount, templateBonus, hasDepthShift } = plan;
+  const { dangerMin, dangerMax, templateBonus, hasDepthShift } = plan;
+  // ETH-166: multiplying the endpoints alone rounds away a 10% increase on solo waves.
+  // A separate roll preserves placement and composition when the count does not change.
+  let targetCount = plan.targetCount;
+  const fraction = dungeon.encounters?.surge?.extraFraction ?? 0;
+  if (fraction > 0 && !hasDepthShift && options.min === undefined && options.max === undefined) {
+    const extra = targetCount * fraction;
+    const bonus = new Rng(seedState(state.seed, `extra/${floorId}/${wave}`));
+    targetCount += Math.floor(extra) + Number(bonus.chance(extra % 1));
+  }
   const layout: FloorLayout = { terrain: ctx.terrain, rooms: ctx.rooms };
   const probeWaypoints = buildPatrolWaypoints(layout, ctx.occ, ctx.stairsRoomIndices, ctx.paths, rng, ctx.routeDist);
   const canPatrol = probeWaypoints.length >= 2;

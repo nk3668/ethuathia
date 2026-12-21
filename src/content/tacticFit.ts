@@ -86,6 +86,7 @@ export function isFavored(def: TacticDef, classId: string): boolean {
 const FIT_STAT_LABELS: Readonly<Record<string, string>> = {
   hp: 'max HP',
   mp: 'MP',
+  mpRecovery: 'MP recovery',
   statusResist: 'status resistance',
   trapSpot: 'trap spotting',
   forceDoor: 'force doors',

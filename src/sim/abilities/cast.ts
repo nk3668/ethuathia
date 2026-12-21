@@ -27,7 +27,7 @@ import { noteSpent } from './spent';
 import { findReviveSpot } from './reviveEffects';
 import { abilitiesOf, cooldownLeft, markFloorUse, resolveAbility, startCooldown, strikeModifiers, usedOnThisFloor } from './state';
 import type { ResolvedAbility } from './state';
-import { affectedAtTile, affectedSet, isValidTarget, isValidTileTarget, takesTarget, takesTile, visibleZoneTargets } from './targets';
+import { affectedAtTile, affectedSet, hostilesInArea, isValidTarget, isValidTileTarget, takesTarget, takesTile, visibleZoneTargets } from './targets';
 
 /** Use the ability `ability`, on `target` (ally/enemy) or `pos` (tile). */
 export interface CastRequest {
@@ -123,6 +123,7 @@ export function runCast(state: RunState, caster: ActorEntity, def: AbilityDef, p
     outcome = strikeBlow(state, caster, primary, emit, {
       ranged: def.strike.weapon !== 'melee',
       ...(def.strike.weapon === 'natural' ? { natural: true as const } : {}),
+      ...(def.strike.ignoreArmor === true ? { ignoreArmor: true } : {}),
       accuracy: strike.accuracy,
       damage: strike.damage,
       ability: def.id,
@@ -131,6 +132,7 @@ export function runCast(state: RunState, caster: ActorEntity, def: AbilityDef, p
   // Foes hurt, controlled or shoved (ETH-037 spec) wake their group.
   const stirred = new Set<EntityId>();
   const downed = new Set<EntityId>();
+  const extraAffected: ActorEntity[] = [];
   const baseRadius = typeof def.radius === 'number' ? def.radius : 0;
   const radiusDelta = Math.max(0, res.radius - baseRadius);
   for (const entry of [...def.effects, ...res.extraEffects]) {
@@ -154,7 +156,19 @@ export function runCast(state: RunState, caster: ActorEntity, def: AbilityDef, p
       );
       continue;
     }
-    const members = effect.to === 'other' ? (entry.splashOnly === true ? affected.filter((m) => m.id !== primary?.id) : affected) : [primary ?? affected[0] ?? caster];
+    const members =
+      entry.aroundSelf !== undefined && effect.to === 'other'
+        ? hostilesInArea(state, caster, caster.pos, entry.aroundSelf)
+        : effect.to === 'other'
+          ? entry.splashOnly === true
+            ? affected.filter((m) => m.id !== primary?.id)
+            : affected
+          : [primary ?? affected[0] ?? caster];
+    if (entry.aroundSelf !== undefined && effect.to === 'other') {
+      for (const m of members) {
+        if (!affected.some((a) => a.id === m.id) && !extraAffected.some((a) => a.id === m.id)) extraAffected.push(m);
+      }
+    }
     for (const member of members) {
       // A self effect lands on the caster even when the stand-in target just died (a strike that killed the only foe).
       if (effect.to !== 'other') {
@@ -185,7 +199,8 @@ export function runCast(state: RunState, caster: ActorEntity, def: AbilityDef, p
     }
   }
   // Foes the ability hurt wake their group and, if it dropped one, the caster gets the kill (XP, Trophies, log).
-  for (const member of affected) {
+  const allAffected = extraAffected.length > 0 ? [...affected, ...extraAffected] : affected;
+  for (const member of allAffected) {
     const e = state.entities[member.id] as ActorEntity | undefined;
     if (e?.actor === undefined || !isHostile(caster, e)) continue;
     if (stirred.has(e.id) && (e.actor.hp > 0 || downed.has(e.id))) alertMonsterOnDamage(state, e, caster, emit);

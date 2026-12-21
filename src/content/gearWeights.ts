@@ -15,26 +15,28 @@ export type WeighedStat = (typeof WEIGHED_STATS)[number];
 /** Per-stat weights; a role override names only the stats it changes. */
 export type GearWeights = Readonly<Partial<Record<WeighedStat, number>>>;
 
-/** The weights with no role pick, or a role with no override (evasion points per point of the stat). */
+/** The weights with no role pick, or a role with no override (evasion points per point of the stat, tuned for K=8 armor). */
 export const BASE_GEAR_WEIGHTS: Readonly<Record<WeighedStat, number>> = {
-  armor: 3,
-  evasion: 1,
+  armor: 1.8,
+  evasion: 1.2,
   accuracy: 1,
   damage: 1.5,
-  hp: 0.2,
-  mp: 0.1,
+  hp: 0.3,
+  mp: 0.15,
 };
 
-/** Tank: soaks the blows, so armor and HP count for more. */
-export const TANK_GEAR_WEIGHTS: GearWeights = { armor: 4, hp: 0.3 };
-/** Damage: wants to hit and hit hard. */
-export const DAMAGE_GEAR_WEIGHTS: GearWeights = { damage: 2, accuracy: 1.5 };
-/** Healer: wants a bigger pool of mana and HP to stay up. */
-export const HEALER_GEAR_WEIGHTS: GearWeights = { mp: 0.3, hp: 0.3 };
-/** Controller: needs its throws and casts to land, and the mana for them. */
-export const CONTROLLER_GEAR_WEIGHTS: GearWeights = { accuracy: 1.5, mp: 0.2 };
-/** Scout: stays out of reach, so evasion counts for more. */
-export const SCOUT_GEAR_WEIGHTS: GearWeights = { evasion: 2 };
+/** Tank: soaks physical blows, so armor and HP lead while evasion matters less. */
+export const TANK_GEAR_WEIGHTS: GearWeights = { armor: 2.6, hp: 0.45, evasion: 0.8 };
+/** Damage: wants to hit hard and reliably, accepting lighter armor. */
+export const DAMAGE_GEAR_WEIGHTS: GearWeights = { armor: 1.4, damage: 2.2, accuracy: 1.5 };
+/** Healer: stays back, valuing mana, HP, and evasion over heavy armor. */
+export const HEALER_GEAR_WEIGHTS: GearWeights = { armor: 0.6, evasion: 1.5, hp: 0.35, mp: 0.45 };
+/** Controller: lands debuffs/controls from range, preferring accuracy, MP, and evasion over armor. */
+export const CONTROLLER_GEAR_WEIGHTS: GearWeights = { armor: 0.8, accuracy: 1.6, mp: 0.35, evasion: 1.4 };
+/** Scout: avoids being hit at all, strongly preferring evasion and accuracy over armor. */
+export const SCOUT_GEAR_WEIGHTS: GearWeights = { armor: 0.8, evasion: 2.2, accuracy: 1.2 };
+/** Caster damage (Pyrecaster): prioritizes damage, accuracy, MP, HP, and evasion over heavy armor. */
+export const CASTER_DAMAGE_GEAR_WEIGHTS: GearWeights = { armor: 0.8, evasion: 1.4, damage: 2.0, accuracy: 1.5, mp: 0.35, hp: 0.35 };
 
 /** Why `weights` are not valid, as problem lines: only known stats, each a finite number above zero and at most 20. */
 export function gearWeightProblems(weights: GearWeights | undefined): string[] {

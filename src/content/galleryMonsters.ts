@@ -53,7 +53,7 @@ export const MONSTER_SHORING_POST_BRACE = defineMonster({
   tags: ['construct'],
   restless: true,
   glyph: { ch: 'M', color: '#a67c4e' },
-  stats: { hp: 24, damage: 2, accuracy: 1, evasion: 0, armor: 4, speed: 75 },
+  stats: { hp: 24, damage: 2, accuracy: 1, evasion: 0, armor: 6, speed: 75 },
   role: 'brute',
   bundle: { modifiers: [{ stat: 'statusResist', op: 'add', value: 50 }] },
   danger: { min: 6, peak: 7, max: 11 },

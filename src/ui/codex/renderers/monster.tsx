@@ -63,7 +63,7 @@ export default defineCodexRenderer({
       },
       { label: 'Accuracy', value: def.stats.accuracy, hint: 'Each point adds 5% to its chance to hit, against your evasion.', minKills: tiers.stats },
       { label: 'Evasion', value: def.stats.evasion, hint: 'Each point takes 5% off your chance to hit it.', minKills: tiers.stats },
-      { label: 'Armor', value: def.stats.armor, hint: 'Taken off the damage of each blow that lands on it.', minKills: tiers.stats },
+      { label: 'Armor', value: def.stats.armor, hint: 'Softens each physical blow that lands on it (8 armor halves damage, minimum 1).', minKills: tiers.stats },
       { label: 'Speed', value: def.stats.speed, hint: 'Energy gained each tick; 100 acts once a turn.', key: true, minKills: tiers.basics },
       ...(def.stats.mp === undefined
         ? []

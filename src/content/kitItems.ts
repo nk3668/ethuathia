@@ -133,7 +133,12 @@ export const ITEM_BANDED_SHIELD = defineItem({
   weight: 8,
   value: 40,
   gear: { type: 'shield' },
-  bundle: { modifiers: [{ stat: 'armor', op: 'add', value: 2 }] },
+  bundle: {
+    modifiers: [
+      { stat: 'armor', op: 'add', value: 2 },
+      { stat: 'hp', op: 'add', value: 5 },
+    ],
+  },
   loot: { weight: 0.3, minDepth: 3 },
 });
 
@@ -162,7 +167,13 @@ export const ITEM_SCRIBES_COAT = defineItem({
   weight: 9,
   value: 35,
   gear: { type: 'lightArmor' },
-  bundle: { modifiers: [{ stat: 'armor', op: 'add', value: 2 }] },
+  bundle: {
+    modifiers: [
+      { stat: 'armor', op: 'add', value: 1 },
+      { stat: 'hp', op: 'add', value: 4 },
+      { stat: 'evasion', op: 'add', value: 1 },
+    ],
+  },
 });
 
 export const ITEM_BROW_HELM = defineItem({
@@ -176,7 +187,12 @@ export const ITEM_BROW_HELM = defineItem({
   weight: 4,
   value: 35,
   gear: { type: 'helm' },
-  bundle: { modifiers: [{ stat: 'armor', op: 'add', value: 2 }] },
+  bundle: {
+    modifiers: [
+      { stat: 'armor', op: 'add', value: 2 },
+      { stat: 'hp', op: 'add', value: 4 },
+    ],
+  },
 });
 
 export const ITEM_RUNED_STAVE = defineItem({
@@ -215,6 +231,7 @@ export const ITEM_SIGIL_BUCKLER = defineItem({
   bundle: {
     modifiers: [
       { stat: 'armor', op: 'add', value: 2 },
+      { stat: 'hp', op: 'add', value: 5 },
       { stat: 'mp', op: 'add', value: 1 },
     ],
   },
@@ -276,6 +293,7 @@ export const ITEM_MISTWEAVE_COAT = defineItem({
   bundle: {
     modifiers: [
       { stat: 'armor', op: 'add', value: 1 },
+      { stat: 'hp', op: 'add', value: 4 },
       { stat: 'evasion', op: 'add', value: 1 },
       { stat: 'mp', op: 'add', value: 1 },
     ],

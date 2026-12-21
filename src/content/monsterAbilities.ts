@@ -145,19 +145,20 @@ export function cleanseAbility(spec: CleanseSpec): AbilityDef {
   });
 }
 
-/** A ranged blow with the monster's own accuracy and damage at up to `range` tiles. */
-export function boltAbility(id: string, name: string, range: number, hint: string): AbilityDef {
+/** A ranged blow with the monster's own accuracy and damage at up to `range` tiles; ignores armor (ETH-166). */
+export function boltAbility(id: string, name: string, range: number, hint: string, cooldown = 0): AbilityDef {
+  const cdText = cooldown > 0 ? ` Recovers for ${cooldown} ${cooldown === 1 ? 'turn' : 'turns'}.` : '';
   return defineAbility({
     id,
     name,
-    description: `Hurled at an adventurer in sight up to ${range} tiles away, with the same chance to hit and damage as a blow. Creatures in between don’t block it.`,
+    description: `Hurled at an adventurer in sight up to ${range} tiles away, with the same chance to hit and damage as a blow, ignoring armor. Creatures in between don’t block it.${cdText}`,
     hint,
     tags: ['monster'],
     abilityTags: ['damage', 'ranged'],
     target: 'enemy',
     range,
-    cooldown: 0,
-    strike: { weapon: 'natural' },
+    cooldown,
+    strike: { weapon: 'natural', ignoreArmor: true },
     effects: [],
     useWhen: [[{ kind: 'foesInSight' }]],
     prefer: ['nearest', 'earliest'],
@@ -229,7 +230,7 @@ export const ABILITY_M_DROWSING_SPORES = hexAbility({
   tags: ['debuff', 'ranged'],
   hint: 'A pale puff from the cap, then a heavy drowsy fog around your boots.',
 });
-export const ABILITY_M_TARN_BILE = boltAbility('ability.m_tarn_bile', 'Clot of tarn-bile', 5, 'A hollow splash, then sour bile through the dark.');
+export const ABILITY_M_TARN_BILE = boltAbility('ability.m_tarn_bile', 'Clot of tarn-bile', 5, 'A hollow splash, then sour bile through the dark.', 2);
 export const ABILITY_M_GRAVE_CHILL = hexAbility({
   id: 'ability.m_grave_chill',
   name: 'Grave-chill',

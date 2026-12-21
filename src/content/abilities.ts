@@ -65,6 +65,8 @@ export interface AbilityEffect {
   readonly splashOnly?: true;
   /** Also apply `resolveAbility` modifiers from this named ability (e.g. Last Bastion's Shield Wall scaling with Bastion, ETH-200). */
   readonly fromAbility?: string;
+  /** On a `self` ability, runs a `to: 'other'` effect on hostiles within this Chebyshev radius of the caster. */
+  readonly aroundSelf?: number;
 }
 
 /** A weapon blow, through the combat `strike`, with these changes. */
@@ -73,6 +75,8 @@ export interface AbilityStrike {
   readonly weapon: 'melee' | 'ranged' | 'natural';
   readonly accuracy?: number;
   readonly damage?: number;
+  /** When true, bypasses target armor while keeping hit/evasion and wards intact (ETH-166). */
+  readonly ignoreArmor?: boolean;
 }
 
 /**
@@ -183,6 +187,7 @@ const abilityEffectSchema: z.ZodType<AbilityEffect> = z.strictObject({
   when: z.enum(['always', 'hit']).optional(),
   splashOnly: z.literal(true).optional(),
   fromAbility: idSchema('ability').optional(),
+  aroundSelf: z.number().int('must be a whole number').min(1, 'must be at least 1').max(MAX_ABILITY_RADIUS, `must be at most ${MAX_ABILITY_RADIUS}`).optional(),
 });
 
 const bounded = (max: number) => z.number().int('must be a whole number').min(0, 'must be at least 0').max(max, `must be at most ${max}`);
@@ -267,6 +272,10 @@ export function abilityProblems(def: AbilityDef): string[] {
       }
       if (e.effect.to !== 'other') problems.push(`effects[${i}]: splashOnly is for effects aimed at the other party (to: 'other')`);
     }
+    if (e.aroundSelf !== undefined) {
+      if (def.target !== 'self') problems.push(`effects[${i}]: aroundSelf is only for self abilities`);
+      if (e.effect.to !== 'other') problems.push(`effects[${i}]: aroundSelf is for effects aimed at the other party (to: 'other')`);
+    }
   });
   return problems;
 }
@@ -281,7 +290,7 @@ const abilityObject = z.strictObject({
   cooldown: bounded(MAX_ABILITY_COOLDOWN),
   mp: bounded(MAX_ABILITY_MP).optional(),
   reagent: idSchema('item').optional(),
-  strike: z.strictObject({ weapon: z.enum(['melee', 'ranged', 'natural']), accuracy: finite.optional(), damage: finite.optional() }).optional(),
+  strike: z.strictObject({ weapon: z.enum(['melee', 'ranged', 'natural']), accuracy: finite.optional(), damage: finite.optional(), ignoreArmor: z.boolean().optional() }).optional(),
   effects: z.array(abilityEffectSchema),
   useWhen: z.array(z.array(clauseSchema).min(1, 'a group needs at least one clause')).min(1, 'needs at least one group').optional(),
   prefer: z.array(z.enum(ABILITY_PREFERENCES)).optional(),

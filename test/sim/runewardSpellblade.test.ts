@@ -189,14 +189,14 @@ describe('Runeward Spellblade mechanics (ETH-221)', () => {
     mira.actor.cooldowns = {
       'ability.rune_strike': 6,
       'ability.arcane_lash': 10,
-      'ability.runic_ward': 12,
+      'ability.runic_ward': 9,
     };
     const events: SimEventBody[] = [];
     killActor(state, rat, (e) => events.push(e), { cause: mira.def, killer: mira });
     expect(mira.actor.cooldowns).toEqual({
       'ability.rune_strike': 2,
       'ability.arcane_lash': 6,
-      'ability.runic_ward': 12,
+      'ability.runic_ward': 9,
     });
     expect(events.filter((e) => e.type === 'cooldownCut')).toHaveLength(2);
     expect(checkInvariants(state)).toEqual([]);

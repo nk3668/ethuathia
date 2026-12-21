@@ -41,9 +41,16 @@ export function rollDamage(rng: Rng, damage: number): number {
   return Math.max(1, rng.int(1, BASE_BLOW) + damage);
 }
 
-/** The damage a blow does after `armor`: never below 1. */
+/**
+ * Armor half-point constant (`K`) for diminishing-returns mitigation:
+ * `mitigation% = armor / (armor + K)`, i.e. damage taken is `raw × K / (K + armor)`.
+ * At `K = 8`, 8 armor halves physical damage, 16 reduces it by two-thirds, and 24 by three-quarters.
+ */
+export const ARMOR_HALF_POINT = 8;
+
+/** The damage a blow does after `armor`: scaled by `K / (K + armor)`, rounded down, never below 1. */
 export function afterArmor(raw: number, armor: number): number {
-  return Math.max(1, raw - armor);
+  return Math.max(1, Math.floor((raw * ARMOR_HALF_POINT) / (ARMOR_HALF_POINT + Math.max(0, armor))));
 }
 
 export const TRIGGER_HIT: TriggerKindDef = {
@@ -75,6 +82,8 @@ export interface StrikeOptions {
   damageBonus?: number;
   /** The ability whose blow this is: conditional modifiers that name abilities apply to it (ETH-218). */
   ability?: string;
+  /** When true, bypasses the target's armor (monster bolts, ETH-166); accuracy/evasion and wards still apply. */
+  ignoreArmor?: boolean;
 }
 
 /** The bonuses a blow got, for the `attacked` event: a multiplier is shown as the points it added to `base`. */
@@ -132,7 +141,8 @@ export function strike(state: RunState, actor: ActorEntity, target: ActorEntity,
   const damageBonus = conditionalFor(state, actor, target, 'damage', options.ability);
   const rolled = rollDamage(rng, statValue(state, actor, 'damage') + (options.damageBonus ?? 0) + damageBonus.add);
   const mul = damageBonus.mul * (ambush ? AMBUSH_DAMAGE_MUL : 1);
-  const raw = afterArmor(mul === 1 ? rolled : Math.max(1, Math.round(rolled * mul)), statValue(state, target, 'armor'));
+  const power = mul === 1 ? rolled : Math.max(1, Math.round(rolled * mul));
+  const raw = options.ignoreArmor === true ? Math.max(1, power) : afterArmor(power, statValue(state, target, 'armor'));
   const bonuses = [
     ...bonusEntries(damageBonus.parts, 'damage', rolled),
     ...bonusEntries(accuracyBonus.parts, 'accuracy', baseAccuracy + accuracyBonus.add),

@@ -1,7 +1,7 @@
 import { useShallow } from 'zustand/react/shallow';
 import { ATTRIBUTE_IDS, attributeDef, attributeDefId, CLASSES, STATUSES, statusResistMode } from '../../content';
 import type { AttributeId } from '../../content';
-import { groupLabel, groupStatParts, roundedText, STAT_IDS, STAT_INFO } from '../../sim';
+import { ARMOR_HALF_POINT, groupLabel, groupStatParts, roundedText, STAT_IDS, STAT_INFO } from '../../sim';
 import type { EntityId, LevelView, MemberStatsView, StatId, StatPart } from '../../sim';
 import { attributeEffectText, growthLine, signed, xpSourcesText } from '../codex/attributeText';
 import { Bar, Tooltip } from '../kit';
@@ -255,6 +255,7 @@ function CombatStatTooltip({ id, stat }: { id: EntityId; stat: StatId }) {
       <strong>
         {info.label} {res.value}
       </strong>
+      {stat === 'armor' && res.value > 0 && <> ({Math.round((100 * res.value) / (res.value + ARMOR_HALF_POINT))}% physical DR)</>}
       {exactNote.includes('rounded') && <> ({exactNote})</>}
       <br />
       {info.description}

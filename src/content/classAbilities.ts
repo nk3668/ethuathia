@@ -121,41 +121,52 @@ export const ABILITY_MENDING_CIRCLE: AbilityDef = defineAbility({
   useWhen: [[{ kind: 'hpBelow', percent: 70, atLeast: 2 }]],
 });
 
-/** Runeward: a self-cast damage-absorbing ward. 4 + a quarter of Wits, 7 at Wits 12. */
+/** Runeward: a self-cast damage-absorbing ward that pulses Weakened to adjacent foes. 4 + a quarter of Wits, 7 at Wits 12. */
 export const ABILITY_RUNIC_WARD: AbilityDef = defineAbility({
   id: 'ability.runic_ward',
   name: 'Runic Ward',
   description:
-    'Traces a pale sigil in the air around the caster, granting Warded for 6 turns to absorb 4 plus a quarter of Wits in incoming damage. ' +
+    'Traces a pale sigil around the caster, granting Warded for 6 turns to absorb 4 plus a quarter of Wits in incoming damage, ' +
+    'and flashes outward to leave adjacent foes Weakened for 2 turns. ' +
     'Used when not already Warded and either a foe is within 2 tiles or the caster is below 65% HP with a foe in sight.',
-  hint: 'Draws a quiet shell of etched force before the blade falls.',
+  hint: 'Draws a quiet shell of etched force whose flash dulls nearby blades.',
   tags: [],
   abilityTags: ['buff'],
   target: 'self',
-  cooldown: 12,
+  cooldown: 9,
   mp: 3,
-  effects: [{ effect: { kind: 'ward', amount: 4, turns: 6, to: 'self' }, scale: { from: 'wits', per: 0.25 } }],
+  effects: [
+    { effect: { kind: 'ward', amount: 4, turns: 6, to: 'self' }, scale: { from: 'wits', per: 0.25 } },
+    { effect: { kind: 'applyStatus', status: 'status.weakened', turns: 2, to: 'other' }, aroundSelf: 1 },
+  ],
   useWhen: [
     [{ kind: 'foesNear', within: 2, atLeast: 1 }, { kind: 'lacksStatus', status: 'status.warded' }],
     [{ kind: 'selfHpBelow', percent: 65 }, { kind: 'foesInSight', atLeast: 1 }, { kind: 'lacksStatus', status: 'status.warded' }],
   ],
 });
 
-/** Runeward: a self-heal drawn from its own reserve. 3 + a quarter of Wits, 6 at Wits 12. */
+/** Runeward: true siphon drain on a nearby foe. Deals 2 + 0.25×Wits arcane damage, heals self for 4 + 0.3×Wits, and Chills for 2 turns. */
 export const ABILITY_SIPHON_MEND: AbilityDef = defineAbility({
   id: 'ability.siphon_mend',
   name: 'Siphon Mend',
   description:
-    'Pulls loose warmth back through the ward-marks to knit the caster’s own wounds for 3 plus a quarter of Wits. ' +
-    'Used when below 45% HP with a foe within 2 tiles, or below 30% HP at any time.',
-  hint: 'Calls the spent spark back inward to close the cut.',
+    'Hooks a rune-thread into a foe within 2 tiles, dealing 2 plus a quarter of Wits damage (ignoring armor), chilling them for 2 turns, ' +
+    'and pulling the warmth back to heal the caster for 4 plus three-tenths of Wits. ' +
+    'Used when below 75% HP or to chill an unchilled threat.',
+  hint: 'Draws warmth and speed out of a foe to mend your own cuts.',
   tags: [],
-  abilityTags: ['heal'],
-  target: 'self',
-  cooldown: 22,
+  abilityTags: ['heal', 'damage', 'control'],
+  target: 'enemy',
+  range: 2,
+  cooldown: 10,
   mp: 3,
-  effects: [{ effect: { kind: 'heal', amount: 3, to: 'self' }, scale: { from: 'wits', per: 0.25 } }],
-  useWhen: [[{ kind: 'selfHpBelow', percent: 45 }, { kind: 'foesNear', within: 2, atLeast: 1 }], [{ kind: 'selfHpBelow', percent: 30 }]],
+  effects: [
+    { effect: { kind: 'damage', amount: 2, to: 'other' }, scale: { from: 'wits', per: 0.25 } },
+    { effect: { kind: 'heal', amount: 4, to: 'self' }, scale: { from: 'wits', per: 0.3 } },
+    { effect: { kind: 'applyStatus', status: 'status.chilled', turns: 2, to: 'other' } },
+  ],
+  useWhen: [[{ kind: 'selfHpBelow', percent: 75 }], [{ kind: 'statusWouldLand', status: 'status.chilled' }]],
+  prefer: ['strongest', 'hitsAlly'],
 });
 
 /** Mistcaller: a heal over time on one ally in sight. 2 HP/turn for 6 turns (12 total). */

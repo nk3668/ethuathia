@@ -273,8 +273,9 @@ describe('ETH-179 corpses: spawning, coexistence, decay, action, and serializati
 
     // Adjacent rat corpse can also be consumed without stepping onto it.
     if (hero.actor.hp >= maxHp) hero.actor.hp = maxHp - 3;
+    const beforeSecond = hero.actor.hp;
     const second = act(state, hero, { id: 'consumeCorpse' }).find((e) => e.type === 'corpseConsumed');
-    expect(second).toMatchObject({ monsterDef: 'monster.gloam_rat', healed: Math.min(ratHeal, maxHp - hero.actor.hp) });
+    expect(second).toMatchObject({ monsterDef: 'monster.gloam_rat', healed: Math.min(ratHeal, maxHp - beforeSecond) });
     expect(state.domains.combat.corpses).toBeUndefined();
 
     // Non-Briarfolk cannot consume corpses.

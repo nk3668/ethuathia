@@ -225,7 +225,7 @@ export function isValidTarget(state: RunState, caster: ActorEntity, def: Ability
 }
 
 /** A cast can reach sleeping hostiles without treating them as threats during AI planning. */
-function hostilesInArea(state: RunState, caster: ActorEntity, center: Pos, radius: number): ActorEntity[] {
+export function hostilesInArea(state: RunState, caster: ActorEntity, center: Pos, radius: number): ActorEntity[] {
   const floor = getFloor(state, caster.floor);
   const { width } = floor.terrain;
   const cache: DecisionCache = { floor: caster.floor };

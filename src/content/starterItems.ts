@@ -260,7 +260,8 @@ export const ITEM_RIVETED_MAIL = defineItem({
   bundle: {
     modifiers: [
       { stat: 'armor', op: 'add', value: 2 },
-      { stat: 'evasion', op: 'add', value: -1 },
+      { stat: 'hp', op: 'add', value: 6 },
+      { stat: 'evasion', op: 'add', value: -2 },
     ],
   },
   loot: { weight: 0.5, minDepth: 3 },
@@ -280,7 +281,8 @@ export const ITEM_FORGED_BREASTPLATE = defineItem({
   bundle: {
     modifiers: [
       { stat: 'armor', op: 'add', value: 3 },
-      { stat: 'evasion', op: 'add', value: -2 },
+      { stat: 'hp', op: 'add', value: 12 },
+      { stat: 'evasion', op: 'add', value: -3 },
     ],
   },
   loot: { weight: 0.3, minDepth: 5 },
@@ -297,7 +299,12 @@ export const ITEM_ROUND_SHIELD = defineItem({
   weight: 6,
   value: 25,
   gear: { type: 'shield' },
-  bundle: { modifiers: [{ stat: 'armor', op: 'add', value: 1 }] },
+  bundle: {
+    modifiers: [
+      { stat: 'armor', op: 'add', value: 1 },
+      { stat: 'hp', op: 'add', value: 2 },
+    ],
+  },
   loot: { weight: 0.5 },
 });
 
@@ -312,7 +319,12 @@ export const ITEM_IRON_CAP = defineItem({
   weight: 3,
   value: 20,
   gear: { type: 'helm' },
-  bundle: { modifiers: [{ stat: 'armor', op: 'add', value: 1 }] },
+  bundle: {
+    modifiers: [
+      { stat: 'armor', op: 'add', value: 1 },
+      { stat: 'hp', op: 'add', value: 1 },
+    ],
+  },
   loot: { weight: 0.5 },
 });
 

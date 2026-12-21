@@ -49,6 +49,7 @@ import {
   upgradeSlot,
   waitDecide,
   wantsItem,
+  clampVitals,
 } from '../../src/sim';
 import type { ActionRequest, ActorEntity, AiActor, Command, EntityId, ItemInstance, RunState, SimEvent } from '../../src/sim';
 import { CLASS_VANGUARD, defineClass, GEAR_FAMILIES } from '../../src/content';
@@ -71,7 +72,7 @@ function setup(seed = 1): { state: RunState; hero: ActorEntity } {
   const state = createRun({ party: [HERO], depth: 1, floorText: ROOM, monsters: false }, seed);
   const hero = getEntity(state, state.party[0] as EntityId) as ActorEntity;
   // Start bare-handed: the Vanguard's class kit (ETH-176) is covered by classKit.test.ts.
-  Reflect.deleteProperty(hero, 'inventory');
+  Reflect.deleteProperty(hero, 'inventory'); clampVitals(state, hero);
   return { state, hero };
 }
 

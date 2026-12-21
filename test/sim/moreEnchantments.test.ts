@@ -5,7 +5,9 @@
 import { describe, expect, it } from 'vitest';
 import { AFFIXES, ENCHANTMENTS, ITEMS, specialEnchantmentsFor, enchantmentFits, defineClass, CLASS_VANGUARD, GEAR_FAMILIES } from '../../src/content';
 import { bundleKeys } from '../../src/content/affixes';
-import { checkInvariants, createRun, getEntity, spawnMonster, statValue, step, strike, waitDecide } from '../../src/sim';
+import { checkInvariants, createRun, getEntity, spawnMonster, statValue, step, strike, waitDecide,
+  clampVitals,
+} from '../../src/sim';
 import type { ActionRequest, ActorEntity, Command, EntityId, ItemInstance, RunState, SimEvent } from '../../src/sim';
 import { withoutClassAbilities } from '../setup/noClassAbilities';
 
@@ -23,7 +25,7 @@ const ROOM = ['#########', '#@......#', '#.......#', '#########'];
 function setup(): { state: RunState; hero: ActorEntity } {
   const state = createRun({ party: [HERO], depth: 1, floorText: ROOM, monsters: false }, 1);
   const hero = getEntity(state, state.party[0] as EntityId) as ActorEntity;
-  Reflect.deleteProperty(hero, 'inventory');
+  Reflect.deleteProperty(hero, 'inventory'); clampVitals(state, hero);
   return { state, hero };
 }
 

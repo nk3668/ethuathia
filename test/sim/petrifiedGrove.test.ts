@@ -4,7 +4,9 @@
  * rooms with fixed seeds.
  */
 import { describe, expect, it } from 'vitest';
-import { applyStatus, checkInvariants, createRun, ensureFloor, fireTrigger, getEntity, getFloor, spawnMonster, step } from '../../src/sim';
+import { applyStatus, checkInvariants, createRun, ensureFloor, fireTrigger, getEntity, getFloor, spawnMonster, step,
+  clampVitals,
+} from '../../src/sim';
 import type { ActorEntity, RunState, SimEvent } from '../../src/sim';
 import { inHarmfulZone } from '../../src/sim/combat/zoneAi';
 import { enemyKind } from '../../src/sim/combat/focus';
@@ -190,6 +192,7 @@ describe('Old Ironbole against real fire', () => {
   it('an Embers weapon hit stops its regrowth through the normal combat path, and the log says so', () => {
     const { state, hero } = setup([{ condition: { id: 'cond.enemy_adjacent' }, action: { id: 'act.attack_adjacent' }, enabled: true }, WAIT]);
     hero.inventory = { items: [], equipped: { mainHand: { def: 'item.iron_hatchet', qty: 1, affixes: [{ id: 'affix.of_embers', roll: 1 }] } } };
+    clampVitals(state, hero);
     const boss = spawnMonster(state, 'monster.old_ironbole', 'd1', { x: 2, y: 3 }) as ActorEntity;
     boss.actor.hp = 60;
     let held = 0;

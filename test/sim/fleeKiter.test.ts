@@ -36,6 +36,10 @@ function setup(templates: readonly string[] = KITER.templates, defId = 'monster.
 describe('futile flight (ETH-320)', () => {
   it('gives up running from a faster ranged foe, says so once, and fights', () => {
     const { state, hero, foe } = setup();
+    if (hero.stats !== undefined) hero.stats.base.hp = 100;
+    hero.actor.hp = Math.round(100 * 0.3);
+    if (foe.stats !== undefined) foe.stats.base.hp = 100;
+    foe.actor.hp = 100;
     const stuck: Stuck[] = [];
     const intents: string[] = [];
     let gaveUpAt = -1;

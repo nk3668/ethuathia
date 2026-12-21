@@ -114,7 +114,7 @@ describe('derived stats', () => {
       healingReceived: 0,
       healingPercent: 100,
     });
-    expect(h.actor).toMatchObject({ hp: 33, mp: 5 });
+    expect(h.actor).toMatchObject({ hp: 35, mp: 5 });
   });
 
   it('follow the formula table for every stat, matching getStat', () => {

@@ -5,7 +5,9 @@
  */
 import { describe, expect, it } from 'vitest';
 import { CLASS_VANGUARD, defineClass, GEAR_FAMILIES } from '../../src/content';
-import { checkInvariants, createRun, deserialize, getEntity, serialize, snapshot, step, waitDecide } from '../../src/sim';
+import { checkInvariants, createRun, deserialize, getEntity, serialize, snapshot, step, waitDecide,
+  clampVitals,
+} from '../../src/sim';
 import type { ActorEntity, Command, EntityId, RunState, SimEvent } from '../../src/sim';
 
 defineClass({ ...CLASS_VANGUARD, id: 'class.test_user', name: 'User', proficiencies: [...GEAR_FAMILIES], tactics: { role: 'tactic.tank', range: 'tactic.front_line', focus: 'tactic.protect_allies', habits: [] } });
@@ -21,7 +23,7 @@ const ofType = <T extends SimEvent['type']>(events: SimEvent[], type: T) => even
 function setup(hp?: number, race = 'race.human'): { state: RunState; hero: ActorEntity; ally: ActorEntity } {
   const state = createRun({ party: [{ ...HERO, raceId: race }, ALLY], depth: 1, floorText: ROOM, monsters: false }, 3);
   const [h, a] = state.party.map((id) => getEntity(state, id as EntityId) as ActorEntity);
-  for (const e of [h, a] as ActorEntity[]) Reflect.deleteProperty(e, 'inventory');
+  for (const e of [h, a] as ActorEntity[]) { Reflect.deleteProperty(e, 'inventory'); clampVitals(state, e); }
   if (hp !== undefined) (h as ActorEntity).actor.hp = hp;
   return { state, hero: h as ActorEntity, ally: a as ActorEntity };
 }

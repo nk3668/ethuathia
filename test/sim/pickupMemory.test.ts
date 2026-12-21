@@ -17,6 +17,7 @@ import {
   step,
   upgradeSlot,
   wantsItem,
+  clampVitals,
 } from '../../src/sim';
 import type { ActorEntity, EntityId, ItemInstance, RunState, SimEvent } from '../../src/sim';
 import { knownAsItem, knownItems, knownList, noticeItems, rememberTile } from '../../src/sim/items/inventory';
@@ -37,7 +38,7 @@ const LONG = ['#'.repeat(42), `#@${'.'.repeat(39)}#`, '#'.repeat(42)];
 function setup(floorText = CORRIDOR, seed = 1): { state: RunState; hero: ActorEntity } {
   const state = createRun({ party: [HERO], depth: 1, floorText }, seed);
   const hero = getEntity(state, state.party[0] as EntityId) as ActorEntity;
-  Reflect.deleteProperty(hero, 'inventory');
+  Reflect.deleteProperty(hero, 'inventory'); clampVitals(state, hero);
   return { state, hero };
 }
 

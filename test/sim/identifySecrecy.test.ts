@@ -27,6 +27,7 @@ import {
   spawnMonster,
   step,
   waitDecide,
+  clampVitals,
 } from '../../src/sim';
 import type { ActorEntity, AiActor, EntityId, ItemInstance, RunState, SimEvent } from '../../src/sim';
 import { CLASS_VANGUARD, defineClass, GEAR_FAMILIES } from '../../src/content';
@@ -87,6 +88,7 @@ describe('gear secrecy (ETH-142)', () => {
     const views = variants.map((variant) => {
       const { state, hero } = setup();
       hero.inventory = { items: [variant] };
+      clampVitals(state, hero);
       const view = snapshot(state).domains.items.members[hero.id]?.items[0];
       return { unidentified: view?.unidentified, note: view?.stateNote, name: view?.name };
     });
@@ -97,6 +99,7 @@ describe('gear secrecy (ETH-142)', () => {
   it('logs that identifying a plain piece of gear found no enchantment or curse', () => {
     const { state, hero } = setup();
     hero.inventory = { items: [{ def: SWORD, qty: 1, identified: false }] };
+    clampVitals(state, hero);
     const events = step(state, [{ type: 'playerAction', actor: hero.id, action: { id: 'equip', index: 0 } }], { decide: waitDecide });
     expect(ofType(events, 'itemIdentified')).toMatchObject([{ item: SWORD, method: 'equip', plain: true }]);
     expect(hero.inventory.equipped?.mainHand?.identified).toBeUndefined();
@@ -135,6 +138,7 @@ describe('baseline gear gate (ETH-142)', () => {
   it('puts on unidentified gear whose known gain beats the margin and says why', () => {
     const { state, hero } = setup();
     hero.inventory = { items: [{ def: HATCHET, qty: 1, enchant: -2, blessing: 'cursed', identified: false }] };
+    clampVitals(state, hero);
     const choice = choose(state, hero);
     expect(choice?.action).toBe('act.equip_upgrade');
     const { margin } = hiddenGearMargin(ITEMS.get(HATCHET), 1);
@@ -146,6 +150,7 @@ describe('baseline gear gate (ETH-142)', () => {
   it('leaves unidentified gear in the pack when its gain does not beat the margin, saying so once', () => {
     const { state, hero } = setup();
     hero.inventory = { items: [{ def: JERKIN, qty: 1, identified: false }] };
+    clampVitals(state, hero);
     const first = choose(state, hero);
     expect(first?.action).not.toBe('act.equip_upgrade');
     // An unrelated decision's trace carries no gear text, whatever the pack holds.
@@ -159,6 +164,7 @@ describe('baseline gear gate (ETH-142)', () => {
     for (const fired of ofType(events, 'ruleFired')) expect(fired.detail + (fired.skipped ?? []).join(' ')).not.toMatch(/worth the risk/);
     // A plain identified jerkin of the same gain is simply put on.
     hero.inventory = { items: [{ def: JERKIN, qty: 1 }] };
+    clampVitals(state, hero);
     expect(choose(state, hero)?.action).toBe('act.equip_upgrade');
   });
 
@@ -171,6 +177,7 @@ describe('baseline gear gate (ETH-142)', () => {
     const verdicts = variants.map((variant) => {
       const { state, hero } = setup();
       hero.inventory = { items: [variant] };
+      clampVitals(state, hero);
       return evaluateUpgrade(state, hero, variant);
     });
     for (const v of verdicts) expect(v).toEqual(verdicts[0]);
@@ -181,6 +188,7 @@ describe('baseline gear gate (ETH-142)', () => {
     state.domains.items.identifiedTypes.push(SCROLL_ID);
     const sword: ItemInstance = { def: HATCHET, qty: 1, identified: false };
     hero.inventory = { items: [{ def: SCROLL_ID, qty: 1 }, sword] };
+    clampVitals(state, hero);
     const verdict = evaluateUpgrade(state, hero, sword);
     expect(verdict.slot).toBeNull();
     expect(verdict.held).toContain('a Scroll of identify will name it first');
@@ -196,6 +204,7 @@ describe('locked slots (ETH-142)', () => {
       items: [{ def: SWORD, qty: 1 }],
       equipped: { mainHand: { def: HATCHET, qty: 1, enchant: -2, blessing: 'cursed' } },
     };
+    clampVitals(state, hero);
     const choice = choose(state, hero);
     expect(choice?.skipped).toBeUndefined();
     const events = step(state, [], { decide: waitDecide });
@@ -215,6 +224,7 @@ describe('locked slots (ETH-142)', () => {
   it('counts nothing while no cursed gear is worn', () => {
     const { state, hero } = setup();
     hero.inventory = { items: [], equipped: { mainHand: { def: HATCHET, qty: 1 } } };
+    clampVitals(state, hero);
     for (let i = 0; i < 5; i++) step(state, [], { decide: waitDecide });
     expect((state.domains.run.trackers['track.cursedGear'] as { turns: number }).turns).toBe(0);
   });
@@ -226,6 +236,7 @@ describe('testing unknown scrolls (ETH-142)', () => {
   it('reads an unknown scroll when safe and learns its type', () => {
     const { state, hero } = setup(ROOM_STAIRS);
     hero.inventory = { items: [{ ...unknownScroll }] };
+    clampVitals(state, hero);
     look(state);
     const choice = choose(state, hero);
     expect(choice?.action).toBe('act.read_unknown_scroll');

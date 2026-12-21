@@ -62,8 +62,8 @@ describe('weighing tradeoff gear', () => {
     give(hero, [one(MAIL)]);
     expect(bestUpgrade(state, hero)).toMatchObject({ slot: 'body', replaces: null, weighing: expect.stringContaining('net +') });
     const detail = equipDetail(state) ?? '';
-    // The default role is Damage, whose weights leave armor and evasion at the base table.
-    expect(detail).toContain('Riveted mail: armor +2 (6), evasion -1 (-1), net +5');
+    // The default role is Damage (armor 1.4, damage 2.2, accuracy 1.5; evasion 1.2, hp 0.3 base): mail is +2*1.4 - 2*1.2 + 6*0.3 = +2.2.
+    expect(detail).toContain('Riveted mail (Damage weights): armor +2 (2.8), evasion -2 (-2.4), HP +6 (1.8), net +2.2');
     expect(hero.inventory?.equipped?.body?.def).toBe(MAIL);
   });
 
@@ -72,13 +72,13 @@ describe('weighing tradeoff gear', () => {
     give(hero, [one(MAIL)], { body: one(JERKIN) });
     const up = bestUpgrade(state, hero);
     expect(up).toMatchObject({ slot: 'body' });
-    expect(up?.weighing).toBe('Riveted mail: armor +1 (3), evasion -1 (-1), net +2');
+    expect(up?.weighing).toBe('Riveted mail (Damage weights): armor +1 (1.4), evasion -2 (-2.4), HP +6 (1.8), net +0.8');
   });
 
   it('puts plate on over mail, and never mail back over plate', () => {
     const { state, hero } = setup();
     give(hero, [one(PLATE)], { body: one(MAIL) });
-    expect(bestUpgrade(state, hero)?.weighing).toBe('Forged breastplate: armor +1 (3), evasion -1 (-1), net +2');
+    expect(bestUpgrade(state, hero)?.weighing).toBe('Forged breastplate (Damage weights): armor +1 (1.4), evasion -1 (-1.2), HP +6 (1.8), net +2');
     give(hero, [one(MAIL)], { body: one(PLATE) });
     expect(bestUpgrade(state, hero)).toBeNull();
     expect(evaluateUpgrade(state, hero, one(MAIL))).toEqual({ slot: null });
@@ -204,22 +204,27 @@ describe('weights by Role', () => {
   };
 
   it('has a tank and a scout choose differently from the same two mixed items', () => {
-    // Base weights: bulky 3*3 - 3 = +6, nimble 3 + 3 = +6: a tie. Tank (armor 4): bulky +9, nimble +7. Scout (evasion 2): bulky +3, nimble +9.
+    // Tank (armor 2.6, evasion 0.8): bulky 3*2.6 - 3*0.8 = +5.4, nimble 1*2.6 + 3*0.8 = +5.0.
+    // Scout (armor 0.8, evasion 2.2): bulky 3*0.8 - 3*2.2 = -4.2, nimble 1*0.8 + 3*2.2 = +7.4.
     expect(pick('tactic.tank').up?.item.def).toBe(bulky.id);
     expect(pick('tactic.scout').up?.item.def).toBe(nimble.id);
   });
 
   it('names the Role in the trace when its weights changed the weighing', () => {
-    expect(pick('tactic.tank').up?.weighing).toBe('Bulky coat (Tank weights): armor +3 (12), evasion -3 (-3), net +9');
+    expect(pick('tactic.tank').up?.weighing).toBe('Bulky coat (Tank weights): armor +3 (7.8), evasion -3 (-2.4), net +5.4');
     const { state, hero } = setup(CLASS_VANGUARD.id, RACE_HUMAN.id, 'tactic.scout');
     give(hero, [one(nimble.id)], { body: one(bulky.id) });
-    expect(bestUpgrade(state, hero)?.weighing).toBe('Nimble coat (Scout weights): armor -2 (-6), evasion +6 (12), net +6');
+    expect(bestUpgrade(state, hero)?.weighing).toBe('Nimble coat (Scout weights): armor -2 (-1.6), evasion +6 (13.2), net +11.6');
   });
 
-  it('does not name the Role when it left the weighed stats alone', () => {
+  it('has a healer reject riveted mail over quilted jerkin and prefer scribe’s coat', () => {
     const { state, hero } = setup(CLASS_VANGUARD.id, RACE_HUMAN.id, 'tactic.healer');
-    give(hero, [one(MAIL)]);
-    expect(bestUpgrade(state, hero)?.weighing).toBe('Riveted mail: armor +2 (6), evasion -1 (-1), net +5');
+    // Healer (armor 0.6, evasion 1.5, hp 0.35): mail vs jerkin = +0.6 - 3.0 + 2.1 = -0.3 (rejected!).
+    give(hero, [one(MAIL)], { body: one(JERKIN) });
+    expect(bestUpgrade(state, hero)).toBeNull();
+    // Scribe's coat (arm +1, hp +4, eva +1) vs mail (arm +2, hp +6, eva -2) = -0.6 + 4.5 - 0.7 = +3.2 (preferred!).
+    give(hero, [one('item.scribes_coat')], { body: one(MAIL) });
+    expect(bestUpgrade(state, hero)?.item.def).toBe('item.scribes_coat');
   });
 
   it('changes the winner when the Role is swapped mid-run, and then holds steady', () => {
@@ -237,7 +242,7 @@ describe('weights by Role', () => {
     const { state, hero } = setup();
     delete (hero.ai as { tactics?: unknown }).tactics;
     const w = weighGear(state, hero, one(MAIL), null, true);
-    expect(w?.net).toBe(2 * BASE_GEAR_WEIGHTS.armor - BASE_GEAR_WEIGHTS.evasion);
+    expect(w?.net).toBeCloseTo(2 * BASE_GEAR_WEIGHTS.armor - 2 * BASE_GEAR_WEIGHTS.evasion + 6 * BASE_GEAR_WEIGHTS.hp);
     expect(w?.role).toBeUndefined();
   });
 });
@@ -281,10 +286,21 @@ describe('content', () => {
   });
 
   it('declares the starter role weights', () => {
-    expect(TACTICS.get('tactic.tank').gearWeights).toEqual({ armor: 4, hp: 0.3 });
-    expect(TACTICS.get('tactic.damage').gearWeights).toEqual({ damage: 2, accuracy: 1.5 });
+    expect(TACTICS.get('tactic.tank').gearWeights).toEqual({ armor: 2.6, hp: 0.45, evasion: 0.8 });
+    expect(TACTICS.get('tactic.damage').gearWeights).toEqual({ armor: 1.4, damage: 2.2, accuracy: 1.5 });
     expect(TACTICS.get('tactic.aegis').gearWeights).toEqual(TACTICS.get('tactic.tank').gearWeights);
     expect(TACTICS.get('tactic.hexer').gearWeights).toEqual(TACTICS.get('tactic.healer').gearWeights);
+    expect(TACTICS.get('tactic.pyrecaster').gearWeights).toEqual({ armor: 0.8, evasion: 1.4, damage: 2.0, accuracy: 1.5, mp: 0.35, hp: 0.35 });
+  });
+
+  it('has Pyrecaster prefer mistweave coat over riveted mail and hold untrained mail back', () => {
+    const { state, hero } = setup('class.mistcaller', RACE_HUMAN.id, 'tactic.pyrecaster');
+    // Mistcaller is untrained in medium armor, so riveted mail over quilted jerkin is held back for training.
+    give(hero, [one(MAIL)], { body: one(JERKIN) });
+    expect(bestUpgrade(state, hero)).toBeNull();
+    // Mistweave coat (arm +1, hp +4, eva +1, mp +1) vs mail (arm +2, hp +6, eva -2): strongly preferred under CASTER_DAMAGE_GEAR_WEIGHTS.
+    give(hero, [one('item.mistweave_coat')], { body: one(MAIL) });
+    expect(bestUpgrade(state, hero)?.item.def).toBe('item.mistweave_coat');
   });
 
   it('puts the forged breastplate in the loot and the riveted mail in the Vanguard’s Smithy kit', () => {

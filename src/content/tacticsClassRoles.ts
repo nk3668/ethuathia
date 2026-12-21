@@ -8,7 +8,7 @@
  * source, *Warden* the best `heal` and `control`. *Skirmisher* uses the plain ranged weapon.
  * The Mistcaller (ETH-198) adds its own the same way: one `defineTactic` with `requires`.
  */
-import { DAMAGE_GEAR_WEIGHTS, HEALER_GEAR_WEIGHTS, SCOUT_GEAR_WEIGHTS, TANK_GEAR_WEIGHTS } from './gearWeights';
+import { CASTER_DAMAGE_GEAR_WEIGHTS, DAMAGE_GEAR_WEIGHTS, HEALER_GEAR_WEIGHTS, SCOUT_GEAR_WEIGHTS, TANK_GEAR_WEIGHTS } from './gearWeights';
 import { defineTactic, ROLE_HEALER } from './tactics';
 import { ROLE_TANK } from './tacticsRoles';
 
@@ -206,4 +206,28 @@ export const ROLE_TIDEWEAVER = defineTactic({
   ],
   requires: { classes: ['class.mistcaller'] },
   favors: [{ classes: ['class.mistcaller'], bonus: [{ stat: 'mp', op: 'add', value: 2 }] }],
+});
+
+/**
+ * Mistcaller: offensive ranged caster built for sustained fire and sling tempo. Casts or shoots
+ * whenever the line of fire is clear before stepping, prefers caster-damage gear over heavy armor,
+ * and recovers combat MP faster (+3 MP recovery: 5 turns instead of 8).
+ */
+export const ROLE_PYRECASTER = defineTactic({
+  id: 'tactic.pyrecaster',
+  name: 'Pyrecaster',
+  description:
+    'Casts or shoots before it steps: with an enemy in line of fire and none next to it, uses the best ready ranged spell ' +
+    'and otherwise shoots its ranged weapon rather than stepping back, so every clear turn pushes damage. ' +
+    'Mistcaller only. Prefers gear that adds damage, accuracy, MP, HP and evasion over heavy armor.',
+  hint: 'Keeps the ember flying while the mist holds.',
+  tags: [],
+  axis: 'role',
+  gearWeights: CASTER_DAMAGE_GEAR_WEIGHTS,
+  rows: [
+    { condition: { id: 'cond.shot_clear' }, action: { id: 'act.cast_ability' } },
+    { condition: { id: 'cond.shot_clear' }, action: { id: 'act.shoot' } },
+  ],
+  requires: { classes: ['class.mistcaller'] },
+  favors: [{ classes: ['class.mistcaller'], bonus: [{ stat: 'mpRecovery', op: 'add', value: 3 }] }],
 });

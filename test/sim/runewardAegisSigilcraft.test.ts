@@ -52,17 +52,38 @@ describe('Runeward starter & Aegis mechanics (ETH-221)', () => {
     expect(checkInvariants(state)).toEqual([]);
   });
 
-  it('Siphon Mend heals self scaled by Wits when wounded', () => {
+  it('Runic Ward flashes outward to Weaken adjacent foes within 1 tile', () => {
+    const { state, actors } = setupRunewardRun([RUNEWARD_CFG()], 41);
+    const [mira] = actors as [AiActor];
+    moveEntity(state, mira.id, 'd1', { x: 4, y: 2 });
+    const near = foe(state, 'monster.gloam_rat', 5, 2); // distance 1
+    const far = foe(state, 'monster.gloam_rat', 6, 2); // distance 2
+
+    castNow(state, mira, 'ability.runic_ward');
+    expect(hasStatus(mira, 'status.warded')).toBe(true);
+    expect(hasStatus(near, 'status.weakened')).toBe(true);
+    expect(hasStatus(far, 'status.weakened')).toBe(false);
+    expect(checkInvariants(state)).toEqual([]);
+  });
+
+  it('Siphon Mend damages and chills a nearby foe while healing self scaled by Wits', () => {
     const { state, actors } = setupRunewardRun([RUNEWARD_CFG()], 5);
     const [mira] = actors as [AiActor];
+    moveEntity(state, mira.id, 'd1', { x: 2, y: 1 });
+    const target = foe(state, 'monster.cavern_brute', 4, 1); // distance 2
+    if (target.stats !== undefined) target.stats.base.statusResist = 0;
     const wits = attributeValue(mira, 'wits');
-    const expectedHeal = 3 + Math.floor(wits * 0.25);
+    const expectedDmg = 2 + Math.floor(wits * 0.25);
+    const expectedHeal = 4 + Math.floor(wits * 0.3);
+    const targetHpBefore = target.actor.hp;
 
     mira.actor.hp = 5;
-    const events = castNow(state, mira, 'ability.siphon_mend');
+    const events = castNow(state, mira, 'ability.siphon_mend', target);
+    expect(targetHpBefore - target.actor.hp).toBe(expectedDmg);
+    expect(hasStatus(target, 'status.chilled')).toBe(true);
     expect(mira.actor.hp).toBe(5 + expectedHeal);
     expect(events.some((e) => e.type === 'healed' && e.actor === mira.id && e.amount === expectedHeal)).toBe(true);
-    expect(mira.actor.cooldowns?.['ability.siphon_mend']).toBeGreaterThan(0);
+    expect(mira.actor.cooldowns?.['ability.siphon_mend']).toBe(10);
     expect(checkInvariants(state)).toEqual([]);
   });
 
