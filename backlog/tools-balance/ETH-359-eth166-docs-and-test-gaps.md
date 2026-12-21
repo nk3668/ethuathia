@@ -4,7 +4,7 @@ title: Close the ETH-166 documentation and test gaps
 type: chore
 status: idea
 priority: P3
-milestone: M6.1
+milestone: M5.6
 epic: tools-balance
 size: S
 depends_on: [ETH-166]
@@ -32,3 +32,4 @@ Restore one test that can no longer fail, bring the docs in line with the ETH-16
 
 ## Log
 - 2026-12-21: Filed from the read-only review of ETH-166 (merged #308 and branch commit `e16fb50`). Found by reading the code; no tests or sims were run.
+- 2026-12-21: Moved from M6.1 to M5.6, to be done before M6 starts (Nate).

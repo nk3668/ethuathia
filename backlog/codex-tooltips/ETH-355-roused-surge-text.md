@@ -4,7 +4,7 @@ title: Fix the names and Codex text of Roused return-trip monsters
 type: bug
 status: idea
 priority: P2
-milestone: M6.1
+milestone: M5.6
 epic: codex-tooltips
 size: S
 depends_on: [ETH-166]
@@ -27,3 +27,4 @@ Monsters scaled up for the Underfold's return trip get awkward names, and the Co
 
 ## Log
 - 2026-12-21: Filed from the read-only review of ETH-166 (merged #308 and branch commit `e16fb50`). Found by reading the code; no tests or sims were run.
+- 2026-12-21: Moved from M6.1 to M5.6, to be done before M6 starts (Nate).

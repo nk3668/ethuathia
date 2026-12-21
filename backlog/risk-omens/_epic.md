@@ -2,7 +2,7 @@
 epic: risk-omens
 title: Omens and conducts
 status: active
-milestones: [M2, M2.2, M6]
+milestones: [M2, M2.2, M5.6, M6]
 ---
 
 ## Goal
@@ -32,3 +32,4 @@ More items are added when M6 becomes the current milestone.
 - [ ] [ETH-105 Cursed modifiers found in the dungeon](ETH-105-cursed-modifiers-mid-run.md)
 - [ ] [ETH-225 "One more floor?" greed push after the contracts are done](ETH-225-one-more-floor-greed-push.md)
 - [x] [ETH-115 Run-wide modifiers: a run-level BundleSource with sources, scopes, flags and tooltips](ETH-115-run-wide-modifiers.md)
+- [ ] [ETH-358 Check the Underfold return surge after a mid-depth contract](ETH-358-mid-depth-return-surge.md)

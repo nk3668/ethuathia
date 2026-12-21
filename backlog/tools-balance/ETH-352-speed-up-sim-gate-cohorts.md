@@ -4,7 +4,7 @@ title: Speed up headless sim gate cohorts and deep-floor simulation
 type: chore
 status: idea
 priority: P2
-milestone: M6.1
+milestone: M5.6
 epic: tools-balance
 size: M
 assignee: unassigned
@@ -32,3 +32,4 @@ During the ETH-166 Underfold pass (`e16fb50`), a single 100-seed `uf_ready` coho
 
 ## Log
 - 2026-12-21: Filed during the ETH-166 Underfold 100-seed CLI gate (`e16fb50`, where `uf_ready` 100s took 1,753 s on 10 jobs) per Nate's request, aligned to M6.1.
+- 2026-12-21: Moved from M6.1 to M5.6, to be done before M6 starts (Nate).

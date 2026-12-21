@@ -1,5 +1,7 @@
 # ETH-166 handover for Gemini
 
+**Closed 2026-12-21 (Nate).** The Underfold pass is on `main` and M5.5 is done. The remaining acceptance checks are in [ETH-360](tools-balance/ETH-360-dungeon-acceptance-sweep.md). Everything below is history.
+
 **Updated 2026-12-21 · M5.5 Wave 13 · Underfold balance pass complete on `eth166-underfold` @ `e16fb50`, awaiting Nate's review**
 
 The Underfold pass is implemented and verified on local branch **`eth166-underfold`** (gameplay commit **`e16fb50`**, branched from `main` @ `2a946d3`). **Do NOT merge or open a PR without Nate's approval.**

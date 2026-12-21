@@ -1,8 +1,10 @@
 # Backlog Index
 
-**Next ID: ETH-360** (ETH-311 and ETH-312 are reserved for Gemini's two bonus-section types, being added on 2026-12-14.)
+**Next ID: ETH-361** (ETH-311 and ETH-312 are reserved for Gemini's two bonus-section types, being added on 2026-12-14.)
 
-**Current milestone: M5.5 (The Underfold), planned 2026-12-14; Wave 1 done (#256, #257, #258); Wave 2 done 2026-12-15 on `m55-wave-2` (#260, #261, #262, #263); Wave 3 done 2026-12-15 on `m55-wave-3` (#266, #267); Wave 4 done 2026-12-15 on `m55-wave-4` (#269, #270); Wave 5 done 2026-12-16 on `m55-wave-5` (#272, #273, #274); Wave 6 done 2026-12-16 on `m55-wave-6` (#276, #277); Wave 7 done 2026-12-16 on `m55-wave-7` (#279, #280); Wave 8 done 2026-12-16 on `m55-wave-8` (#283, #284, #285; ETH-324 dropped); Wave 9 done 2026-12-17 on `m55-wave-9` (#287, #288, #289, #290; three builders at once, Nate); Wave 10 done 2026-12-17 on `m55-wave-10` (#292, #293); Wave 11 done 2026-12-17 on `m55-wave-11` (#296). Wave 12 done 2026-12-18 on `m55-wave-12` (#298).** M5.4.1 is finished and merged into `main` (its branches were deleted on 2026-12-14). Nate assigned Waves 11 and 12 to Codex on 2026-12-17. Claude retains the other planned waves, following [the wave workflow](WORKFLOW.md). Gemini reviews 1 or 2 PRs a week where it can; see the review plan below. M5 (Foes and loot) is done except its capstone, ETH-166, at the end of M5.5. M5 gave monsters the ability engine, split dungeons into strata (themed bands of 3-4 floors, each ending in a themed mini-boss), and added monster families, uniques, elites, affixes and artifacts, food buffs and sleeping monsters.
+**Current milestone: M5.6 (pre-M6 fixes, then the Cartographer, bonus sections and route forks). M5.5 closed 2026-12-21 (Nate); its open acceptance checks moved to ETH-360.**
+
+**M5.5 (The Underfold), done, planned 2026-12-14; Wave 1 done (#256, #257, #258); Wave 2 done 2026-12-15 on `m55-wave-2` (#260, #261, #262, #263); Wave 3 done 2026-12-15 on `m55-wave-3` (#266, #267); Wave 4 done 2026-12-15 on `m55-wave-4` (#269, #270); Wave 5 done 2026-12-16 on `m55-wave-5` (#272, #273, #274); Wave 6 done 2026-12-16 on `m55-wave-6` (#276, #277); Wave 7 done 2026-12-16 on `m55-wave-7` (#279, #280); Wave 8 done 2026-12-16 on `m55-wave-8` (#283, #284, #285; ETH-324 dropped); Wave 9 done 2026-12-17 on `m55-wave-9` (#287, #288, #289, #290; three builders at once, Nate); Wave 10 done 2026-12-17 on `m55-wave-10` (#292, #293); Wave 11 done 2026-12-17 on `m55-wave-11` (#296). Wave 12 done 2026-12-18 on `m55-wave-12` (#298). Wave 13 done 2026-12-21 (#308 for the Old Delve; the Underfold pass `e16fb50` went onto `main` without a PR).** M5.4.1 is finished and merged into `main` (its branches were deleted on 2026-12-14). Nate assigned Waves 11 and 12 to Codex on 2026-12-17. Claude retains the other planned waves, following [the wave workflow](WORKFLOW.md). Gemini reviews 1 or 2 PRs a week where it can; see the review plan below. M5 (Foes and loot) is done, including its capstone, ETH-166. M5 gave monsters the ability engine, split dungeons into strata (themed bands of 3-4 floors, each ending in a themed mini-boss), and added monster families, uniques, elites, affixes and artifacts, food buffs and sleeping monsters.
 
 **Gemini** is at its weekly limit, so the plan uses Claude's lanes only. Small items marked (G) suit Gemini if it frees up.
 
@@ -54,7 +56,7 @@ Waves 3 onward were replanned on 2026-12-15 so that each wave's two items build 
 | 10 (done) | ETH-139 The Ash Kilns | ETH-210 Guild Hall Tier III | ETH-139: ETH-230, 254 (W1), ETH-250 (W2). ETH-210: only ETH-230 (W1) |
 | 11 (done) | free (ETH-321 moved to Wave 8 when ETH-324 was dropped) | Codex: ETH-326 casters on Danger 1 to 3 floors (done in #296) | nothing |
 | 12 (done) | Codex: ETH-331 speed effects, censer recovery and melee pursuit (done in [#298](https://github.com/nk3668/ethuathia/pull/298)) | free | ETH-323 (W7) |
-| 13 | ETH-166 the M5.* capstone, balancing the Old Delve and the Underfold together | ETH-350 Mistcaller Damage role | ETH-166 follows the earlier M5.5 waves. ETH-350 follows ETH-198, ETH-204 and ETH-349. |
+| 13 (done) | ETH-166 the M5.* capstone, balancing the Old Delve and the Underfold together | ETH-350 Mistcaller Damage role | ETH-166 follows the earlier M5.5 waves. ETH-350 follows ETH-198, ETH-204 and ETH-349. |
 
 **Replan 2026-12-16 (Nate):** the stall and loop fixes (ETH-319, 323, 322, 324) move ahead of ETH-248 so the long-run measurements and the capstone run on a dungeon without known loops; ETH-321 and ETH-322 must be done before ETH-166 is pulled in. Still two items in parallel per wave. If ETH-324 finds the seed 6 cap gone once ETH-253 lands, it is dropped and ETH-321 takes its Wave 8 lane.
 
@@ -128,6 +130,7 @@ Sizing (Nate, 2026-12-14): ETH-249 split into ETH-249 (terrain) and ETH-313 (gen
 ETH-166 now depends on both. All M5.5 `depends_on` fields were reviewed on 2026-12-14; only ETH-166 changed.
 
 **M5.6 – Cartographer, bonus sections and route forks** follows ETH-166. Its capstone is ETH-299. Wave numbers are pending, but the order is:
+0. Fixes moved in from M6.1 (Nate, 2026-12-21), to finish before M6. First ETH-353 (deep helms, gloves and boots), ETH-354 (hidden depth leak) and ETH-352 (faster sims). Then ETH-356, ETH-357, ETH-358, ETH-355, ETH-344, ETH-337, ETH-342 and ETH-359. ETH-360 (the 200-seed checks left over from ETH-166) follows them. The ones that affect balance or measurement must land before ETH-299.
 1. ETH-116 dungeon encounters (pulled from M6; ready, deps done): the interact action and one-time uses every section needs. The design spikes ETH-292 (Chart Fragments) and ETH-293 (bonus sections; its deliverable is a design page for Nate) can run alongside or earlier.
 2. ETH-300 Chart Fragments, and ETH-302 seeded bonus sections.
 3. ETH-301 the Cartographer and its charts (takes over ETH-174, dropped), and ETH-303 discovering, entering and skipping sections.
@@ -161,9 +164,9 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | M5.4.1 | Merge review follow-ups for combat, loadouts, targeting, transfers and run statistics | None |
 | M5.5 | The Underfold, dungeon-exclusive uniques and the difficulty preview | ETH-166, both dungeons through M5.5 |
 | M5.5.1 | [M5.5 merge review follow-ups](M5.5-REVIEW.md) | None |
-| M5.6 | Cartographer, Chart Fragments, bonus sections and route forks | ETH-299 |
+| M5.6 | Pre-M6 fixes from the M5.5 and ETH-166 reviews, then the Cartographer, Chart Fragments, bonus sections and route forks | ETH-299 |
 | M6 | Quests and risk (contracts, bounties, encounters, Omens) | ETH-167 |
-| M6.1 | Deferred M5.5 merge review follow-ups (ETH-335–ETH-348) and ETH-166 review follow-ups (ETH-353–ETH-359) | None |
+| M6.1 | Deferred M5.5 merge review follow-ups (ETH-335, 336, 339–341, 343, 345–348) | None |
 | M7 | Lineage | ETH-168 |
 | M8 | Gods and world | ETH-169 |
 
@@ -174,21 +177,21 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [project-setup](project-setup/_epic.md) | Project setup and tooling | active | M0 |
 | [sim-core](sim-core/_epic.md) | Simulation core | active | M0, M1, M2, later |
 | [dungeon-gen](dungeon-gen/_epic.md) | Dungeon generation | active | M0, M1.5, M2, M5, M5.5, M5.6, M6, M6.1, M8, later |
-| [adventurer-ai](adventurer-ai/_epic.md) | Decision engine and baseline AI | active | M0, M1, M1.6, M3, M5.5.1, M6, M6.1, later |
+| [adventurer-ai](adventurer-ai/_epic.md) | Decision engine and baseline AI | active | M0, M1, M1.6, M3, M5.5.1, M5.6, M6, M6.1, later |
 | [behavior-rules](behavior-rules/_epic.md) | Tactics (formerly behavior rules) | active | M2, M3, M5.4.1, later |
-| [combat-items](combat-items/_epic.md) | Combat, items and statuses | active | M1, M1.6, M4, M5, M5.1, M5.4, M5.4.1, M5.5, M7, later |
+| [combat-items](combat-items/_epic.md) | Combat, items and statuses | active | M1, M1.6, M4, M5, M5.1, M5.4, M5.4.1, M5.5, M5.6, M7, later |
 | [content](content/_epic.md) | Content definitions | active | M0, M7 |
 | [town-meta](town-meta/_epic.md) | Town, currencies and upgrades | active | M2, M2.1, M3, M4, M5.1, M5.4, M5.4.1, M5.5, M5.6, M6, M6.1, M7, M8, later |
 | [saves-platform](saves-platform/_epic.md) | Saves, desktop packaging and time-away | active | M2, M8, later |
-| [risk-omens](risk-omens/_epic.md) | Omens and conducts | active | M2, M2.2, M6 |
+| [risk-omens](risk-omens/_epic.md) | Omens and conducts | active | M2, M2.2, M5.6, M6 |
 | [lineage](lineage/_epic.md) | Lineage | active | M2, M7, M8 |
 | [deities](deities/_epic.md) | Deities and altars | active | M8 |
 | [ui-shell](ui-shell/_epic.md) | UI shell and kit | active | M0, M1, M2, M4, M5.4.1, M5.5, M6, M6.1, later |
 | [map-renderer](map-renderer/_epic.md) | Map renderer | active | M0, M1 |
-| [codex-tooltips](codex-tooltips/_epic.md) | Codex and tooltips | active | M1.6, M2, M5, M5.5.1, M6.1, later |
+| [codex-tooltips](codex-tooltips/_epic.md) | Codex and tooltips | active | M1.6, M2, M5, M5.5.1, M5.6, M6.1, later |
 | [tools-balance](tools-balance/_epic.md) | Test and balance tooling | active | M0, M1, M1.5, M1.6, M2, M3, M4, M5, M5.5, M5.6, M6, M6.1, M7, M8 |
-| [quests](quests/_epic.md) | Quests: contracts and bounties | active | M1, M1.5, M2, M6, M7 |
-| [characters](characters/_epic.md) | Characters: attributes, classes and races | active | M1, M2, M4, M5.4.1, M5.5.1, M7, later |
+| [quests](quests/_epic.md) | Quests: contracts and bounties | active | M1, M1.5, M2, M5.6, M6, M7 |
+| [characters](characters/_epic.md) | Characters: attributes, classes and races | active | M1, M2, M4, M5.4.1, M5.5.1, M5.6, M7, later |
 | [bestiary](bestiary/_epic.md) | Bestiary: monsters, uniques and elites | active | M1, M1.5, M2, M5, M5.4, M5.4.1, M5.5, M7, later |
 
 ## Items
@@ -402,7 +405,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-232](dungeon-gen/ETH-232-new-floor-types.md) | Caves floor type - cellular-automata caves in two sizes | dungeon-gen | M5.5 | P2 | done | M |
 | [ETH-210](town-meta/ETH-210-guild-hall-tier-three-deeper-dungeon.md) | Guild Hall Tier III and harder tier quests, once a deeper dungeon exists | town-meta | M5.5 | P2 | done | M |
 | [ETH-349](adventurer-ai/ETH-349-pursuit-floor-budget.md) | Stop Charge and Finisher from overriding the floor exit indefinitely | adventurer-ai | M5.5 | P1 | done | S |
-| [ETH-166](tools-balance/ETH-166-foes-and-loot-balance-pass.md) | Foes, loot and second dungeon balance pass (M5.* capstone) | tools-balance | M5.5 | P2 | in-progress | L |
+| [ETH-166](tools-balance/ETH-166-foes-and-loot-balance-pass.md) | Foes, loot and second dungeon balance pass (M5.* capstone) | tools-balance | M5.5 | P2 | done | L |
 | [ETH-350](characters/ETH-350-mistcaller-damage-balance.md) | Improve the Mistcaller's Damage role | characters | M5.5 | P1 | done | S |
 | [ETH-233](tools-balance/ETH-233-second-dungeon-balance-pass.md) | Second dungeon balance pass (merged into ETH-166) | tools-balance | M5.5 | P2 | dropped | M |
 | [ETH-137](dungeon-gen/ETH-137-themed-dungeon-drowned-cisterns.md) | Stratum 2: The Drowned Cisterns (flooded halls, Danger 4 to 7) | dungeon-gen | M5.5 | P2 | done | M |
@@ -437,6 +440,8 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-334](adventurer-ai/ETH-334-saved-baseline-rule-identity.md) | Preserve dropped AI goals when baseline rules change between saves | adventurer-ai | M5.5.1 | P1 | done | M |
 | [ETH-338](codex-tooltips/ETH-338-locked-dungeon-discovery.md) | Hide locked dungeon contracts and count only visible Codex entries | codex-tooltips | M5.5.1 | P1 | done | S |
 | [ETH-116](dungeon-gen/ETH-116-dungeon-encounters.md) | Dungeon encounters: placed interactive features with an interact action, choices and outcomes | dungeon-gen | M5.6 | P1 | ready | M |
+| [ETH-353](combat-items/ETH-353-deep-helm-glove-boot-loot.md) | Add deep helms, gloves and boots so those slots drop past depth 13 | combat-items | M5.6 | P1 | idea | S |
+| [ETH-354](quests/ETH-354-deep-contract-reward-leaks-depth.md) | Stop the Underfold contract reward revealing the hidden depth, and correct the Renown text | quests | M5.6 | P1 | idea | M |
 | [ETH-292](town-meta/ETH-292-underfold-currency.md) | Plan Chart Fragments, the Cartographer's currency, and its later third-dungeon unlock | town-meta | M5.6 | P2 | idea | S |
 | [ETH-293](dungeon-gen/ETH-293-cartographer-bonus-sections.md) | Design bonus sections that expand dungeon floors and open through Cartographer charts | dungeon-gen | M5.6 | P2 | idea | S |
 | [ETH-300](town-meta/ETH-300-underfold-currency-rewards.md) | Earn and bank Chart Fragments | town-meta | M5.6 | P2 | idea | M |
@@ -451,7 +456,17 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-296](tools-balance/ETH-296-expanded-floor-regression.md) | Check auto-restart, map readability and performance on expanded floors | tools-balance | M5.6 | P2 | idea | M |
 | [ETH-297](dungeon-gen/ETH-297-route-forks.md) | Generate route forks with reliable return paths | dungeon-gen | M5.6 | P2 | idea | M |
 | [ETH-298](town-meta/ETH-298-advanced-exploration.md) | Add Cartographer scouting and route preferences | town-meta | M5.6 | P2 | idea | M |
+| [ETH-337](adventurer-ai/ETH-337-underfold-party-pickup-stalls.md) | Trace four-member pickup stalls on deep Underfold floors | adventurer-ai | M5.6 | P2 | idea | S |
+| [ETH-342](town-meta/ETH-342-contract-board-useful-capacity.md) | Explain when extra contract slots cannot add another objective | town-meta | M5.6 | P2 | idea | S |
+| [ETH-344](tools-balance/ETH-344-arrival-level-event-order.md) | Measure living party level at the first floor entry event | tools-balance | M5.6 | P2 | idea | S |
+| [ETH-352](tools-balance/ETH-352-speed-up-sim-gate-cohorts.md) | Speed up headless sim gate cohorts and deep-floor simulation | tools-balance | M5.6 | P2 | idea | M |
+| [ETH-355](codex-tooltips/ETH-355-roused-surge-text.md) | Fix the names and Codex text of Roused return-trip monsters | codex-tooltips | M5.6 | P2 | idea | S |
+| [ETH-356](characters/ETH-356-siphon-mend-heal-and-talents.md) | Make the AI see Siphon Mend as a self-heal and retune its talents | characters | M5.6 | P2 | idea | M |
+| [ETH-357](combat-items/ETH-357-old-delve-deep-surge-loot.md) | Keep Underfold gear out of Old Delve Deep Surge finds | combat-items | M5.6 | P2 | idea | S |
+| [ETH-358](risk-omens/ETH-358-mid-depth-return-surge.md) | Check the Underfold return surge after a mid-depth contract | risk-omens | M5.6 | P2 | idea | S |
+| [ETH-360](tools-balance/ETH-360-dungeon-acceptance-sweep.md) | Run the 200-seed acceptance checks deferred from ETH-166 on both dungeons | tools-balance | M5.6 | P2 | idea | M |
 | [ETH-299](tools-balance/ETH-299-exploration-balance.md) | M5.6 capstone - bonus sections, Chart Fragments, route forks and return-trip balance | tools-balance | M5.6 | P2 | idea | M |
+| [ETH-359](tools-balance/ETH-359-eth166-docs-and-test-gaps.md) | Close the ETH-166 documentation and test gaps | tools-balance | M5.6 | P3 | idea | S |
 | [ETH-310](dungeon-gen/ETH-310-grove-keepers-as-creatures.md) | Turn the Elder Grove keepers into neutral or friendly creatures | dungeon-gen | M6 | P2 | idea | M |
 | [ETH-026](quests/ETH-026-slay-named-foe-contract.md) | Slay-named-foe contract | quests | M6 | P2 | idea | M |
 | [ETH-027](quests/ETH-027-gather-delve-contracts.md) | Gather and Delve contracts | quests | M6 | P2 | idea | M |
@@ -472,27 +487,16 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-141](quests/ETH-141-scale-contract-rewards-by-depth.md) | Scale contract rewards by completion depth and balance M2 payouts | quests | M6 | P3 | idea | S |
 | [ETH-225](risk-omens/ETH-225-one-more-floor-greed-push.md) | "One more floor?" greed push after the contracts are done | risk-omens | M6 | P3 | idea | M |
 | [ETH-226](ui-shell/ETH-226-non-blocking-decision-prompts.md) | Non-blocking decision prompts at notable moments | ui-shell | M6 | P3 | idea | M |
-| [ETH-353](combat-items/ETH-353-deep-helm-glove-boot-loot.md) | Add deep helms, gloves and boots so those slots drop past depth 13 | combat-items | M6.1 | P1 | idea | S |
-| [ETH-354](quests/ETH-354-deep-contract-reward-leaks-depth.md) | Stop the Underfold contract reward revealing the hidden depth, and correct the Renown text | quests | M6.1 | P1 | idea | M |
 | [ETH-335](adventurer-ai/ETH-335-zone-wait-intent.md) | Distinguish Scout zone waits from ordinary stair gathering | adventurer-ai | M6.1 | P2 | idea | S |
 | [ETH-336](adventurer-ai/ETH-336-zone-caster-response.md) | Align Under fire and Rush the caster with damaging zone casters | adventurer-ai | M6.1 | P2 | idea | S |
-| [ETH-337](adventurer-ai/ETH-337-underfold-party-pickup-stalls.md) | Trace four-member pickup stalls on deep Underfold floors | adventurer-ai | M6.1 | P2 | idea | S |
 | [ETH-339](dungeon-gen/ETH-339-retire-placeholder-halls.md) | Retire six unreachable Underfold floor types from discovery | dungeon-gen | M6.1 | P2 | idea | S |
 | [ETH-340](ui-shell/ETH-340-underfold-layout-preview.md) | Describe the Underfold’s varied floors in Prepare and the Codex | ui-shell | M6.1 | P2 | idea | S |
 | [ETH-341](codex-tooltips/ETH-341-exclusive-loot-explanations.md) | Explain exclusive gear rolls in elite and boss loot descriptions | codex-tooltips | M6.1 | P2 | idea | S |
-| [ETH-342](town-meta/ETH-342-contract-board-useful-capacity.md) | Explain when extra contract slots cannot add another objective | town-meta | M6.1 | P2 | idea | S |
 | [ETH-343](tools-balance/ETH-343-stuck-rule-identity.md) | Separate distinct stuck rules and resolve Rally in the harness | tools-balance | M6.1 | P2 | idea | S |
-| [ETH-344](tools-balance/ETH-344-arrival-level-event-order.md) | Measure living party level at the first floor entry event | tools-balance | M6.1 | P2 | idea | S |
 | [ETH-345](codex-tooltips/ETH-345-unseen-stoked-discovery.md) | Delay discovery of Stoked until the party sees the buff | codex-tooltips | M6.1 | P2 | idea | M |
 | [ETH-347](tools-balance/ETH-347-standalone-floor-budget.md) | Give large standalone floor tests a realistic default step budget | tools-balance | M6.1 | P2 | idea | S |
-| [ETH-352](tools-balance/ETH-352-speed-up-sim-gate-cohorts.md) | Speed up headless sim gate cohorts and deep-floor simulation | tools-balance | M6.1 | P2 | idea | M |
-| [ETH-355](codex-tooltips/ETH-355-roused-surge-text.md) | Fix the names and Codex text of Roused return-trip monsters | codex-tooltips | M6.1 | P2 | idea | S |
-| [ETH-356](characters/ETH-356-siphon-mend-heal-and-talents.md) | Make the AI see Siphon Mend as a self-heal and retune its talents | characters | M6.1 | P2 | idea | M |
-| [ETH-357](combat-items/ETH-357-old-delve-deep-surge-loot.md) | Keep Underfold gear out of Old Delve Deep Surge finds | combat-items | M6.1 | P2 | idea | S |
-| [ETH-358](risk-omens/ETH-358-mid-depth-return-surge.md) | Check the Underfold return surge after a mid-depth contract | risk-omens | M6.1 | P2 | idea | S |
 | [ETH-346](ETH-346-reconcile-m55-review-records.md) | Reconcile M5.5 completion records across epics and the wave plan | none | M6.1 | P3 | idea | S |
 | [ETH-348](tools-balance/ETH-348-court-rite-frequency.md) | Measure Rite of absolution in ordinary Hollow Court encounters | tools-balance | M6.1 | P3 | idea | S |
-| [ETH-359](tools-balance/ETH-359-eth166-docs-and-test-gaps.md) | Close the ETH-166 documentation and test gaps | tools-balance | M6.1 | P3 | idea | S |
 | [ETH-122](content/ETH-122-seeded-text-generator.md) | Seeded text generator: grammar templates for names, titles, epitaphs, ballads and backstories | content | M7 | P1 | done | M |
 | [ETH-123](combat-items/ETH-123-allied-creatures.md) | Allied non-party creatures: actors that fight with the party without being members | combat-items | M7 | P1 | ready | M |
 | [ETH-068](lineage/ETH-068-roster-lineage-core.md) | Persistent roster, graveyard and Graveyard tab | lineage | M7 | P2 | idea | M |

@@ -4,7 +4,7 @@ title: Keep Underfold gear out of Old Delve Deep Surge finds
 type: bug
 status: idea
 priority: P2
-milestone: M6.1
+milestone: M5.6
 epic: combat-items
 size: S
 depends_on: [ETH-166]
@@ -28,3 +28,4 @@ Either clamp the find depth to the dungeon's own range or gate deep content by d
 
 ## Log
 - 2026-12-21: Filed from the read-only review of ETH-166 (merged #308 and branch commit `e16fb50`). Found by reading the code; no tests or sims were run.
+- 2026-12-21: Moved from M6.1 to M5.6, to be done before M6 starts (Nate).
