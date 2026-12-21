@@ -2,7 +2,7 @@
 id: ETH-353
 title: Add deep helms, gloves and boots so those slots drop past depth 13
 type: bug
-status: idea
+status: in-progress
 priority: P1
 milestone: M5.6
 epic: combat-items
@@ -26,6 +26,25 @@ From loot depth 14 down, the Underfold drops no ordinary head, hands or feet gea
 ## Notes
 Worth fixing before ETH-166's final Underfold numbers are accepted, because it changes how much gear a deep party has.
 
+## Spec (approved by Nate, 2026-12-21)
+Six new bases in `src/content/deepItems.ts`, with original names, descriptions and hints. The three Tier I bases keep `maxDepth: 13`.
+
+| Id | Name | Type | Modifiers | Weight | Value | Loot |
+|---|---|---|---|---|---|---|
+| `item.catacomb_sallet` | Catacomb sallet | helm | armor +2, hp +6 | 4 | 100 | 0.4, floor 14+ |
+| `item.brinehide_gloves` | Brinehide gloves | gloves | accuracy +2, damage +1 | 1 | 95 | 0.4, floor 14+ |
+| `item.rootsole_boots` | Rootsole boots | boots | evasion +2, hp +4 | 3 | 95 | 0.4, floor 14+ |
+| `item.oathwatch_helm` | Oathwatch helm | helm | armor +3, hp +10 | 5 | 175 | 0.35, floor 19+ |
+| `item.fathom_gauntlets` | Fathom gauntlets | gloves | accuracy +3, damage +2 | 2 | 170 | 0.35, floor 19+ |
+| `item.dusk_treads` | Dusk treads | boots | evasion +4, hp +6 | 2 | 170 | 0.35, floor 19+ |
+
+- **Coverage test:** for every dungeon and every floor from 1 to its `depth.max`, each equipment slot has at least one eligible ordinary base in `lootTable`. The one stated exception is the amulet slot on floor 1, where amulets start at floor 2 today.
+- **Unchanged shallow loot:** `lootTable(d)` for floors 1 to 13 lists exactly what it did before. The Old Delve's T0 check has 0 hash diffs. Underfold runs may differ only from floor 14 down.
+- **Known overlap:** Old Delve Deep Surge finds can already roll deep gear (ETH-357) and will be able to roll these too. ETH-357 fixes that for all deep gear.
+- **Saves:** no version bump; new content ids only.
+- **Peer review:** High (changes deep loot rolls, an economy and power value).
+
 ## Log
 - 2026-12-21: Filed from the read-only review of ETH-166 (merged #308 and branch commit `e16fb50`). Found by reading the code; no tests or sims were run.
 - 2026-12-21: Moved from M6.1 to M5.6, to be done before M6 starts (Nate).
+- 2026-12-21: M5.6 Wave 1 (ETH-353 and ETH-354) started by Claude. Nate approved the spec above. Branch `eth-353-deep-armor-slots`, PR into `m56-wave-1`.

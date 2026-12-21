@@ -30,3 +30,4 @@ Under variable hidden depth (`ETH-133`, 6–10 floors in *The Old Delve*) and mu
 ## Log
 - 2026-11-23: Created per M1.5 planning decision to defer depth-scaled contract reward balancing until the end of M2.
 - 2026-11-24: Moved from M2 to M6 in the backlog reorganization by theme.
+- 2026-12-21: ETH-166 added depth scaling to the Underfold relic contract, and ETH-354 keeps it from revealing the hidden depth. The payout rebalance stays here.

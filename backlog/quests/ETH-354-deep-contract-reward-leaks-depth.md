@@ -2,7 +2,7 @@
 id: ETH-354
 title: Stop the Underfold contract reward revealing the hidden depth, and correct the Renown text
 type: bug
-status: idea
+status: in-progress
 priority: P1
 milestone: M5.6
 epic: quests
@@ -30,6 +30,22 @@ The relic contract's new depth bonus tells the player how deep the dungeon is on
 ## Notes
 `track.contracts` stores the reward from `contractsTaken`, so the payout has to be worked out at completion if the event stops carrying it. ETH-141 (scaling contract rewards by depth) overlaps; settle them together.
 
+## Spec (approved by Nate, 2026-12-21)
+Before the depth is revealed the player sees the base and the rule: "100 Renown, plus 140 for each floor the dungeon has past 12". The dungeon's floor range is already public on Prepare.
+
+- **Known reward vs. paid reward:** split `contractReward` into the amount paid at completion (unchanged) and the amount known now. While `depthRevealed(state)` is false, `contractsTaken` and `questsSnapshot` carry the base reward and an optional plain-data marker for the rule (Renown per floor, and the floor it starts past). Once the depth is revealed they carry the exact amount and no marker.
+- **When the marker applies:** only for a bottom-floor `recover` contract in a dungeon whose public depth range goes past floor 12. The Old Delve shows no bonus text.
+- **Guild bonus:** the shown base and per-floor amounts both include it, so they agree with the payout.
+- **Payout:** `contractCompleted` still carries the full reward, and `track.contracts` takes it from there. The Guild and Omen multipliers apply as today, once.
+- **Run summary:** an unfinished contract on a run that never revealed the depth shows the base and the rule as unpaid. The run history format does not change.
+- **Text:** Prepare (for the chosen dungeon), the Codex contract entry, the contract chip's tooltip and the log state the rule through one shared helper, built from the constants. `RENOWN_FORMULA_TEXT` explains the deep-floor bonus from its constants, and the examples add floor 20.
+- **Guard test:** two runs that differ only in rolled depth give identical `contractsTaken` events, quests snapshots, log text and tracker extras until the depth is revealed.
+- **Saves:** no version bump. A run saved mid-way by an older build may still hold the old exact figure in its tracker until it ends.
+- **Hashes:** Old Delve T0 has 0 diffs. Underfold hashes may differ only through the reward stored in `track.contracts`.
+- **ETH-141:** this settles its secrecy criterion for depth-scaled rewards. ETH-141 keeps the payout rebalance.
+- **Peer review:** High (hidden state).
+
 ## Log
 - 2026-12-21: Filed from the read-only review of ETH-166 (merged #308 and branch commit `e16fb50`). Found by reading the code; no tests or sims were run.
 - 2026-12-21: Moved from M6.1 to M5.6, to be done before M6 starts (Nate).
+- 2026-12-21: M5.6 Wave 1 (ETH-353 and ETH-354) started by Claude. Nate approved the spec above. Branch `eth-354-contract-depth-secrecy`, PR into `m56-wave-1`.
