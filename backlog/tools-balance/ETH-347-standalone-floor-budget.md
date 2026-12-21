@@ -4,12 +4,12 @@ title: Give large standalone floor tests a realistic default step budget
 type: bug
 status: idea
 priority: P2
-milestone: M5.5.1
+milestone: M6.1
 epic: tools-balance
 size: S
 depends_on: [ETH-313, ETH-329]
 created: 2026-12-17
-updated: 2026-12-17
+updated: 2026-12-21
 ---
 
 ## Summary
@@ -28,3 +28,4 @@ On `b9199e5`, `npm run sim -- --seeds 1 --floor-type flooded_vast --jobs 1` hit 
 
 ## Log
 - 2026-12-17: Filed in the [M5.5 merge review](../M5.5-REVIEW.md) at `b9199e5` from [#263](https://github.com/nk3668/ethuathia/pull/263), [#288](https://github.com/nk3668/ethuathia/pull/288).
+- 2026-12-21: Moved from M5.5.1 to M6.1 (Nate).

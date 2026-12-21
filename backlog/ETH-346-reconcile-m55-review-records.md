@@ -4,12 +4,12 @@ title: Reconcile M5.5 completion records across epics and the wave plan
 type: chore
 status: idea
 priority: P3
-milestone: M5.5.1
+milestone: M6.1
 epic: none
 size: S
 depends_on: []
 created: 2026-12-17
-updated: 2026-12-17
+updated: 2026-12-21
 ---
 
 ## Summary
@@ -28,3 +28,4 @@ Missing at review time were ETH-315, 319, 320, 321, 322, 323, 328, 329 and 330. 
 
 ## Log
 - 2026-12-17: Filed in the [M5.5 merge review](M5.5-REVIEW.md) at `b9199e5` from [#259](https://github.com/nk3668/ethuathia/pull/259), [#264](https://github.com/nk3668/ethuathia/pull/264), [#268](https://github.com/nk3668/ethuathia/pull/268), [#271](https://github.com/nk3668/ethuathia/pull/271), [#275](https://github.com/nk3668/ethuathia/pull/275), [#278](https://github.com/nk3668/ethuathia/pull/278), [#281](https://github.com/nk3668/ethuathia/pull/281), [#286](https://github.com/nk3668/ethuathia/pull/286), [#291](https://github.com/nk3668/ethuathia/pull/291), [#294](https://github.com/nk3668/ethuathia/pull/294).
+- 2026-12-21: Moved from M5.5.1 to M6.1 (Nate).

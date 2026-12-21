@@ -4,12 +4,12 @@ title: Describe the Underfold’s varied floors in Prepare and the Codex
 type: bug
 status: idea
 priority: P2
-milestone: M5.5.1
+milestone: M6.1
 epic: ui-shell
 size: S
 depends_on: [ETH-230, ETH-295, ETH-139]
 created: 2026-12-17
-updated: 2026-12-17
+updated: 2026-12-21
 ---
 
 ## Summary
@@ -28,3 +28,4 @@ A generic phrase such as “Varied floors” can describe a mixed dungeon withou
 
 ## Log
 - 2026-12-17: Filed in the [M5.5 merge review](../M5.5-REVIEW.md) at `b9199e5` from [#256](https://github.com/nk3668/ethuathia/pull/256), [#262](https://github.com/nk3668/ethuathia/pull/262), [#293](https://github.com/nk3668/ethuathia/pull/293).
+- 2026-12-21: Moved from M5.5.1 to M6.1 (Nate).

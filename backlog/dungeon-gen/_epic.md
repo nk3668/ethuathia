@@ -2,7 +2,7 @@
 epic: dungeon-gen
 title: Dungeon generation
 status: active
-milestones: [M0, M1.5, M2, M5, M5.5, M5.5.1, M5.6, M6, M8, later]
+milestones: [M0, M1.5, M2, M5, M5.5, M5.6, M6, M6.1, M8, later]
 ---
 
 ## Goal

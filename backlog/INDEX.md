@@ -84,7 +84,7 @@ Waves 3 onward were replanned on 2026-12-15 so that each wave's two items build 
 
 **M5.5.1 – [M5.5 merge review](M5.5-REVIEW.md)** (2026-12-17). The review covers Waves 1–10 through `b9199e5`, including the deferred list below and ETH-254’s browser checks. The M5.5 wave plan stays in place. M5.5.1 runs separately under Codex. The other 13 findings remain unclaimed ideas.
 
-**M5.5.1 P1 waves (Nate, 2026-12-18).** Wave 1 is complete on `m551-wave-1`. Nate authorized promotion to `main` after Codex review ahead of ETH-166. M5.5 Wave 13 remains separate. Wave 2 is complete on `m551-wave-2`. Nate waived independent review of both items and the combined PR and authorized promotion before ETH-166. All four P1 fixes are complete.
+**M5.5.1 P1 waves (Nate, 2026-12-18).** Wave 1 is complete on `m551-wave-1`. Nate authorized promotion to `main` after Codex review ahead of ETH-166. M5.5 Wave 13 remains separate. Wave 2 is complete on `m551-wave-2`. Nate waived independent review of both items and the combined PR and authorized promotion before ETH-166. All four P1 fixes are complete; the 13 remaining P2/P3 ideas moved to M6.1 on 2026-12-21 (Nate), leaving M5.5.1 complete.
 
 | Wave | First item and peer priority | Second item and peer priority |
 |---|---|---|
@@ -163,6 +163,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | M5.5.1 | [M5.5 merge review follow-ups](M5.5-REVIEW.md) | None |
 | M5.6 | Cartographer, Chart Fragments, bonus sections and route forks | ETH-299 |
 | M6 | Quests and risk (contracts, bounties, encounters, Omens) | ETH-167 |
+| M6.1 | Deferred M5.5 merge review follow-ups (ETH-335–ETH-348) | None |
 | M7 | Lineage | ETH-168 |
 | M8 | Gods and world | ETH-169 |
 
@@ -172,20 +173,20 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 |---|---|---|---|
 | [project-setup](project-setup/_epic.md) | Project setup and tooling | active | M0 |
 | [sim-core](sim-core/_epic.md) | Simulation core | active | M0, M1, M2, later |
-| [dungeon-gen](dungeon-gen/_epic.md) | Dungeon generation | active | M0, M1.5, M2, M5, M5.5, M5.5.1, M5.6, M6, M8, later |
-| [adventurer-ai](adventurer-ai/_epic.md) | Decision engine and baseline AI | active | M0, M1, M1.6, M3, M5.5.1, M6, later |
+| [dungeon-gen](dungeon-gen/_epic.md) | Dungeon generation | active | M0, M1.5, M2, M5, M5.5, M5.6, M6, M6.1, M8, later |
+| [adventurer-ai](adventurer-ai/_epic.md) | Decision engine and baseline AI | active | M0, M1, M1.6, M3, M5.5.1, M6, M6.1, later |
 | [behavior-rules](behavior-rules/_epic.md) | Tactics (formerly behavior rules) | active | M2, M3, M5.4.1, later |
 | [combat-items](combat-items/_epic.md) | Combat, items and statuses | active | M1, M1.6, M4, M5, M5.1, M5.4, M5.4.1, M5.5, M7, later |
 | [content](content/_epic.md) | Content definitions | active | M0, M7 |
-| [town-meta](town-meta/_epic.md) | Town, currencies and upgrades | active | M2, M2.1, M3, M4, M5.1, M5.4, M5.4.1, M5.5, M5.5.1, M5.6, M6, M7, M8, later |
+| [town-meta](town-meta/_epic.md) | Town, currencies and upgrades | active | M2, M2.1, M3, M4, M5.1, M5.4, M5.4.1, M5.5, M5.6, M6, M6.1, M7, M8, later |
 | [saves-platform](saves-platform/_epic.md) | Saves, desktop packaging and time-away | active | M2, M8, later |
 | [risk-omens](risk-omens/_epic.md) | Omens and conducts | active | M2, M2.2, M6 |
 | [lineage](lineage/_epic.md) | Lineage | active | M2, M7, M8 |
 | [deities](deities/_epic.md) | Deities and altars | active | M8 |
-| [ui-shell](ui-shell/_epic.md) | UI shell and kit | active | M0, M1, M2, M4, M5.4.1, M5.5, M5.5.1, M6, later |
+| [ui-shell](ui-shell/_epic.md) | UI shell and kit | active | M0, M1, M2, M4, M5.4.1, M5.5, M6, M6.1, later |
 | [map-renderer](map-renderer/_epic.md) | Map renderer | active | M0, M1 |
-| [codex-tooltips](codex-tooltips/_epic.md) | Codex and tooltips | active | M1.6, M2, M5, M5.5.1, later |
-| [tools-balance](tools-balance/_epic.md) | Test and balance tooling | active | M0, M1, M1.5, M1.6, M2, M3, M4, M5, M5.5, M5.5.1, M5.6, M6, M7, M8 |
+| [codex-tooltips](codex-tooltips/_epic.md) | Codex and tooltips | active | M1.6, M2, M5, M5.5.1, M6.1, later |
+| [tools-balance](tools-balance/_epic.md) | Test and balance tooling | active | M0, M1, M1.5, M1.6, M2, M3, M4, M5, M5.5, M5.6, M6, M6.1, M7, M8 |
 | [quests](quests/_epic.md) | Quests: contracts and bounties | active | M1, M1.5, M2, M6, M7 |
 | [characters](characters/_epic.md) | Characters: attributes, classes and races | active | M1, M2, M4, M5.4.1, M5.5.1, M7, later |
 | [bestiary](bestiary/_epic.md) | Bestiary: monsters, uniques and elites | active | M1, M1.5, M2, M5, M5.4, M5.4.1, M5.5, M7, later |
@@ -434,20 +435,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-332](characters/ETH-332-flooded-revive-search.md) | Respect both distance limits when reviving an ally in deep water | characters | M5.5.1 | P1 | done | S |
 | [ETH-333](adventurer-ai/ETH-333-overlapping-futile-flights.md) | Keep each pursuer ignored until its own futile flight expires | adventurer-ai | M5.5.1 | P1 | done | M |
 | [ETH-334](adventurer-ai/ETH-334-saved-baseline-rule-identity.md) | Preserve dropped AI goals when baseline rules change between saves | adventurer-ai | M5.5.1 | P1 | done | M |
-| [ETH-335](adventurer-ai/ETH-335-zone-wait-intent.md) | Distinguish Scout zone waits from ordinary stair gathering | adventurer-ai | M5.5.1 | P2 | idea | S |
-| [ETH-336](adventurer-ai/ETH-336-zone-caster-response.md) | Align Under fire and Rush the caster with damaging zone casters | adventurer-ai | M5.5.1 | P2 | idea | S |
-| [ETH-337](adventurer-ai/ETH-337-underfold-party-pickup-stalls.md) | Trace four-member pickup stalls on deep Underfold floors | adventurer-ai | M5.5.1 | P2 | idea | S |
 | [ETH-338](codex-tooltips/ETH-338-locked-dungeon-discovery.md) | Hide locked dungeon contracts and count only visible Codex entries | codex-tooltips | M5.5.1 | P1 | done | S |
-| [ETH-339](dungeon-gen/ETH-339-retire-placeholder-halls.md) | Retire six unreachable Underfold floor types from discovery | dungeon-gen | M5.5.1 | P2 | idea | S |
-| [ETH-340](ui-shell/ETH-340-underfold-layout-preview.md) | Describe the Underfold’s varied floors in Prepare and the Codex | ui-shell | M5.5.1 | P2 | idea | S |
-| [ETH-341](codex-tooltips/ETH-341-exclusive-loot-explanations.md) | Explain exclusive gear rolls in elite and boss loot descriptions | codex-tooltips | M5.5.1 | P2 | idea | S |
-| [ETH-342](town-meta/ETH-342-contract-board-useful-capacity.md) | Explain when extra contract slots cannot add another objective | town-meta | M5.5.1 | P2 | idea | S |
-| [ETH-343](tools-balance/ETH-343-stuck-rule-identity.md) | Separate distinct stuck rules and resolve Rally in the harness | tools-balance | M5.5.1 | P2 | idea | S |
-| [ETH-344](tools-balance/ETH-344-arrival-level-event-order.md) | Measure living party level at the first floor entry event | tools-balance | M5.5.1 | P2 | idea | S |
-| [ETH-345](codex-tooltips/ETH-345-unseen-stoked-discovery.md) | Delay discovery of Stoked until the party sees the buff | codex-tooltips | M5.5.1 | P2 | idea | M |
-| [ETH-346](ETH-346-reconcile-m55-review-records.md) | Reconcile M5.5 completion records across epics and the wave plan | none | M5.5.1 | P3 | idea | S |
-| [ETH-347](tools-balance/ETH-347-standalone-floor-budget.md) | Give large standalone floor tests a realistic default step budget | tools-balance | M5.5.1 | P2 | idea | S |
-| [ETH-348](tools-balance/ETH-348-court-rite-frequency.md) | Measure Rite of absolution in ordinary Hollow Court encounters | tools-balance | M5.5.1 | P3 | idea | S |
 | [ETH-116](dungeon-gen/ETH-116-dungeon-encounters.md) | Dungeon encounters: placed interactive features with an interact action, choices and outcomes | dungeon-gen | M5.6 | P1 | ready | M |
 | [ETH-292](town-meta/ETH-292-underfold-currency.md) | Plan Chart Fragments, the Cartographer's currency, and its later third-dungeon unlock | town-meta | M5.6 | P2 | idea | S |
 | [ETH-293](dungeon-gen/ETH-293-cartographer-bonus-sections.md) | Design bonus sections that expand dungeon floors and open through Cartographer charts | dungeon-gen | M5.6 | P2 | idea | S |
@@ -483,6 +471,19 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-141](quests/ETH-141-scale-contract-rewards-by-depth.md) | Scale contract rewards by completion depth and balance M2 payouts | quests | M6 | P3 | idea | S |
 | [ETH-225](risk-omens/ETH-225-one-more-floor-greed-push.md) | "One more floor?" greed push after the contracts are done | risk-omens | M6 | P3 | idea | M |
 | [ETH-226](ui-shell/ETH-226-non-blocking-decision-prompts.md) | Non-blocking decision prompts at notable moments | ui-shell | M6 | P3 | idea | M |
+| [ETH-335](adventurer-ai/ETH-335-zone-wait-intent.md) | Distinguish Scout zone waits from ordinary stair gathering | adventurer-ai | M6.1 | P2 | idea | S |
+| [ETH-336](adventurer-ai/ETH-336-zone-caster-response.md) | Align Under fire and Rush the caster with damaging zone casters | adventurer-ai | M6.1 | P2 | idea | S |
+| [ETH-337](adventurer-ai/ETH-337-underfold-party-pickup-stalls.md) | Trace four-member pickup stalls on deep Underfold floors | adventurer-ai | M6.1 | P2 | idea | S |
+| [ETH-339](dungeon-gen/ETH-339-retire-placeholder-halls.md) | Retire six unreachable Underfold floor types from discovery | dungeon-gen | M6.1 | P2 | idea | S |
+| [ETH-340](ui-shell/ETH-340-underfold-layout-preview.md) | Describe the Underfold’s varied floors in Prepare and the Codex | ui-shell | M6.1 | P2 | idea | S |
+| [ETH-341](codex-tooltips/ETH-341-exclusive-loot-explanations.md) | Explain exclusive gear rolls in elite and boss loot descriptions | codex-tooltips | M6.1 | P2 | idea | S |
+| [ETH-342](town-meta/ETH-342-contract-board-useful-capacity.md) | Explain when extra contract slots cannot add another objective | town-meta | M6.1 | P2 | idea | S |
+| [ETH-343](tools-balance/ETH-343-stuck-rule-identity.md) | Separate distinct stuck rules and resolve Rally in the harness | tools-balance | M6.1 | P2 | idea | S |
+| [ETH-344](tools-balance/ETH-344-arrival-level-event-order.md) | Measure living party level at the first floor entry event | tools-balance | M6.1 | P2 | idea | S |
+| [ETH-345](codex-tooltips/ETH-345-unseen-stoked-discovery.md) | Delay discovery of Stoked until the party sees the buff | codex-tooltips | M6.1 | P2 | idea | M |
+| [ETH-347](tools-balance/ETH-347-standalone-floor-budget.md) | Give large standalone floor tests a realistic default step budget | tools-balance | M6.1 | P2 | idea | S |
+| [ETH-346](ETH-346-reconcile-m55-review-records.md) | Reconcile M5.5 completion records across epics and the wave plan | none | M6.1 | P3 | idea | S |
+| [ETH-348](tools-balance/ETH-348-court-rite-frequency.md) | Measure Rite of absolution in ordinary Hollow Court encounters | tools-balance | M6.1 | P3 | idea | S |
 | [ETH-122](content/ETH-122-seeded-text-generator.md) | Seeded text generator: grammar templates for names, titles, epitaphs, ballads and backstories | content | M7 | P1 | done | M |
 | [ETH-123](combat-items/ETH-123-allied-creatures.md) | Allied non-party creatures: actors that fight with the party without being members | combat-items | M7 | P1 | ready | M |
 | [ETH-068](lineage/ETH-068-roster-lineage-core.md) | Persistent roster, graveyard and Graveyard tab | lineage | M7 | P2 | idea | M |

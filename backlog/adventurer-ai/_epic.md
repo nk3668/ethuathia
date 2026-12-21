@@ -2,7 +2,7 @@
 epic: adventurer-ai
 title: Decision engine and baseline AI
 status: active
-milestones: [M0, M1, M1.6, M3, M5.5, M5.5.1, M6, later]
+milestones: [M0, M1, M1.6, M3, M5.5, M5.5.1, M6, M6.1, later]
 ---
 
 ## Goal

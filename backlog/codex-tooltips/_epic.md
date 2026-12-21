@@ -2,7 +2,7 @@
 epic: codex-tooltips
 title: Codex and tooltips
 status: active
-milestones: [M1.6, M2, M5, M5.5.1, later]
+milestones: [M1.6, M2, M5, M5.5.1, M6.1, later]
 ---
 
 ## Goal

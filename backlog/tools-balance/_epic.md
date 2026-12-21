@@ -2,7 +2,7 @@
 epic: tools-balance
 title: Test and balance tooling
 status: active
-milestones: [M0, M1, M1.5, M1.6, M2, M3, M4, M5, M5.5, M5.5.1, M5.6, M6, M7, M8]
+milestones: [M0, M1, M1.5, M1.6, M2, M3, M4, M5, M5.5, M5.6, M6, M6.1, M7, M8]
 ---
 
 ## Goal

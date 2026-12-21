@@ -4,12 +4,12 @@ title: Explain exclusive gear rolls in elite and boss loot descriptions
 type: bug
 status: idea
 priority: P2
-milestone: M5.5.1
+milestone: M6.1
 epic: codex-tooltips
 size: S
 depends_on: [ETH-294]
 created: 2026-12-17
-updated: 2026-12-17
+updated: 2026-12-21
 ---
 
 ## Summary
@@ -28,3 +28,4 @@ Read the actual chances from content if displaying them. The approved probabilit
 
 ## Log
 - 2026-12-17: Filed in the [M5.5 merge review](../M5.5-REVIEW.md) at `b9199e5` from [#287](https://github.com/nk3668/ethuathia/pull/287).
+- 2026-12-21: Moved from M5.5.1 to M6.1 (Nate).
