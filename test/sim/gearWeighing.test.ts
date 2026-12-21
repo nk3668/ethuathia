@@ -290,6 +290,17 @@ describe('content', () => {
     expect(TACTICS.get('tactic.damage').gearWeights).toEqual({ armor: 1.4, damage: 2.2, accuracy: 1.5 });
     expect(TACTICS.get('tactic.aegis').gearWeights).toEqual(TACTICS.get('tactic.tank').gearWeights);
     expect(TACTICS.get('tactic.hexer').gearWeights).toEqual(TACTICS.get('tactic.healer').gearWeights);
+    expect(TACTICS.get('tactic.pyrecaster').gearWeights).toEqual({ armor: 0.8, evasion: 1.4, damage: 2.0, accuracy: 1.5, mp: 0.35, hp: 0.35 });
+  });
+
+  it('has Pyrecaster prefer mistweave coat over riveted mail and hold untrained mail back', () => {
+    const { state, hero } = setup('class.mistcaller', RACE_HUMAN.id, 'tactic.pyrecaster');
+    // Mistcaller is untrained in medium armor, so riveted mail over quilted jerkin is held back for training.
+    give(hero, [one(MAIL)], { body: one(JERKIN) });
+    expect(bestUpgrade(state, hero)).toBeNull();
+    // Mistweave coat (arm +1, hp +4, eva +1, mp +1) vs mail (arm +2, hp +6, eva -2): strongly preferred under CASTER_DAMAGE_GEAR_WEIGHTS.
+    give(hero, [one('item.mistweave_coat')], { body: one(MAIL) });
+    expect(bestUpgrade(state, hero)?.item.def).toBe('item.mistweave_coat');
   });
 
   it('puts the forged breastplate in the loot and the riveted mail in the Vanguard’s Smithy kit', () => {

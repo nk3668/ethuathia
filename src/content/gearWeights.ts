@@ -35,6 +35,8 @@ export const HEALER_GEAR_WEIGHTS: GearWeights = { armor: 0.6, evasion: 1.5, hp: 
 export const CONTROLLER_GEAR_WEIGHTS: GearWeights = { armor: 0.8, accuracy: 1.6, mp: 0.35, evasion: 1.4 };
 /** Scout: avoids being hit at all, strongly preferring evasion and accuracy over armor. */
 export const SCOUT_GEAR_WEIGHTS: GearWeights = { armor: 0.8, evasion: 2.2, accuracy: 1.2 };
+/** Caster damage (Pyrecaster): prioritizes damage, accuracy, MP, HP, and evasion over heavy armor. */
+export const CASTER_DAMAGE_GEAR_WEIGHTS: GearWeights = { armor: 0.8, evasion: 1.4, damage: 2.0, accuracy: 1.5, mp: 0.35, hp: 0.35 };
 
 /** Why `weights` are not valid, as problem lines: only known stats, each a finite number above zero and at most 20. */
 export function gearWeightProblems(weights: GearWeights | undefined): string[] {

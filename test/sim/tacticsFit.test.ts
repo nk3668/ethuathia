@@ -61,6 +61,7 @@ const SKIRMISHER = 'tactic.skirmisher';
 const WARDEN = 'tactic.warden';
 const AEGIS = 'tactic.aegis';
 const TIDEWEAVER = 'tactic.tideweaver';
+const PYRECASTER = 'tactic.pyrecaster';
 
 // A test-only talent-gated role and the test-only talent that grants it (the tree items add real ones, ETH-200 to ETH-204).
 const GATED = defineTactic({
@@ -294,6 +295,7 @@ describe('good fit', () => {
   it.each([
     [TIDEWEAVER, 8],
     ['tactic.damage', 7],
+    [PYRECASTER, 5],
   ] as const)('recovers MP every 3 calm turns and %s has a %i-turn fight interval', (role, fightInterval) => {
     const { state, actors } = party(member('Mist', 'class.mistcaller', { role }));
     const mist = actors[0] as AiActor;
@@ -328,6 +330,31 @@ describe('good fit', () => {
     expect(parts(mist.state, mist.actors[0] as AiActor, 'mp')).toContain('Good fit: Tideweaver');
     expect(parts(mist.state, mist.actors[0] as AiActor, 'evasion')).toContain('Good fit: Back line');
     expect(parts(mist.state, mist.actors[1] as AiActor, 'mp')).toContain('Good fit: Healer');
+  });
+
+  it('restricts Pyrecaster to Mistcaller, grants +3 MP recovery, and casts/shoots before stepping', () => {
+    expect(tacticFitProblem(TACTICS.get(PYRECASTER), { classId: 'class.vanguard' })).toMatchObject({
+      reason: 'wrongClass',
+      text: 'Pyrecaster is for the Mistcaller only.',
+    });
+    expect(bonusText(TACTICS.get(PYRECASTER), 'class.mistcaller')).toBe('+3 MP recovery');
+
+    const { state, actors } = party(member('Pyre', 'class.mistcaller', { role: PYRECASTER }));
+    const pyre = actors[0] as AiActor;
+    expect(statValue(state, pyre, 'mpRecovery')).toBe(3);
+    at(state, pyre, 2, 1);
+    foe(state, RAT, 6, 1);
+    const cast = chooseRule({ state, actor: pyre });
+    expect(cast?.action).toBe('act.cast_ability');
+    expect(cast?.request).toMatchObject({ id: 'cast', ability: 'ability.ember_bolt' });
+
+    pyre.actor.cooldowns = { 'ability.ember_bolt': 2 };
+    const shot = chooseRule({ state, actor: pyre });
+    expect(shot?.action).toBe('act.shoot');
+
+    step(state, [{ type: 'setTactics', actor: pyre.id, role: TIDEWEAVER }]);
+    expect(statValue(state, pyre, 'mpRecovery')).toBe(0);
+    expect(checkInvariants(state)).toEqual([]);
   });
 });
 
