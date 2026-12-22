@@ -6,11 +6,10 @@
 
 This file holds open work only. Finished and dropped items, and the wave history of closed milestones, are in [DONE.md](DONE.md). An ID that is not listed here is there.
 
-**M5.6 – Cartographer and bonus sections.** Waves 1 to 10 are done ([history](DONE.md#wave-history)). The rest was planned with Nate on 2026-12-22:
+**M5.6 – Cartographer and bonus sections.** Waves 1 to 11 are done ([history](DONE.md#wave-history)). The rest was planned with Nate on 2026-12-22:
 
 | Wave | Items | After it |
 |---|---|---|
-| 11 | ETH-300 Chart Fragments and Lost Charts; ETH-302 bonus section generation | Fragments are earned and banked. No section type ships yet, so normal runs show none |
 | 12 | ETH-301 the Cartographer; ETH-303 gates | Ends with a check of both together on the wave branch |
 | 13 | ETH-376 the party enters and leaves sections | |
 | 14 | ETH-304 Treasure Vault; ETH-305 Elder Grove | The first two types are live, and the Cartographer's quest is offered |
@@ -95,9 +94,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 
 | ID | Title | Epic | Milestone | Priority | Status | Size |
 |---|---|---|---|---|---|---|
-| [ETH-300](town-meta/ETH-300-underfold-currency-rewards.md) | Earn and bank Chart Fragments | town-meta | M5.6 | P2 | in-progress | M |
 | [ETH-301](town-meta/ETH-301-cartographer-first-tier.md) | Open the Cartographer and sell the bonus-section access charts | town-meta | M5.6 | P2 | idea | M |
-| [ETH-302](dungeon-gen/ETH-302-seeded-bonus-sections.md) | Expand selected floors with seeded bonus sections | dungeon-gen | M5.6 | P2 | in-progress | M |
 | [ETH-303](dungeon-gen/ETH-303-chart-access.md) | Seal bonus sections behind gates that charts open | dungeon-gen | M5.6 | P2 | idea | M |
 | [ETH-376](dungeon-gen/ETH-376-party-enters-bonus-sections.md) | Let the party decide when to enter, explore and leave a bonus section | dungeon-gen | M5.6 | P2 | idea | M |
 | [ETH-304](dungeon-gen/ETH-304-treasure-vault.md) | Add the guarded Treasure Vault | dungeon-gen | M5.6 | P2 | idea | M |

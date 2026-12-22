@@ -2,7 +2,7 @@
 id: ETH-302
 title: Expand selected floors with seeded bonus sections
 type: feature
-status: in-progress
+status: done
 priority: P2
 milestone: M5.6
 epic: dungeon-gen
@@ -19,17 +19,17 @@ Expand selected floors with seeded bonus sections.
 Let players find sealed destinations before they can buy access.
 
 ## Acceptance criteria
-- [ ] Generate full extensions independently of owned charts in both dungeons. Preserve main routes, objectives, ordinary encounters and loot. Reuse the same section plan on return.
-- [ ] During development place one of every type per dungeon on randomly selected floors. Use distinct strata where possible. Enforce the dungeon-wide cap of one per type in every mode.
-- [ ] Provide tunable chances for normal play and a deterministic way to force every type for tests. Verify zero, partial and full placement without duplicates.
-- [ ] Test locked boundaries, expanded floor sizes, reachable entrances and reproducibility across chart ownership.
-- [ ] Add the section to the right of or below the finished floor, so main-floor tile positions, monsters and items are identical with and without it. Floors already built in an older save stay as they are.
-- [ ] Section size grows with its floor: from about 32 to 44 tiles wide in the Old Delve to about 44 to 60 on the largest Underfold floors (sizes per type on the bonus sections page). Monster counts grow with the space.
-- [ ] One section per floor. Floor 1 and mini-boss floors are used only when nothing else is left, and the Collapsed Survey is never on the last floor.
-- [ ] Add the registry of section types and a `RunConfig` field listing the types the guild can open. Generation never reads that field. ETH-301 fills it and ETH-303 reads it.
-- [ ] Placement runs over registered types only. No real type ships here, so normal runs have no sections yet. One test type covers the tests and forced smoke runs.
-- [ ] Add the section last, after every floor plan and stratum boss hook in `planFloor`.
-- [ ] Nothing reveals an unfound section: the snapshot and map keep the main floor's size until its gate opens. Add the two-seeds secrecy test (section present or not).
+- [x] Generate full extensions independently of owned charts in both dungeons. Preserve main routes, objectives, ordinary encounters and loot. Reuse the same section plan on return.
+- [x] During development place one of every type per dungeon on randomly selected floors. Use distinct strata where possible. Enforce the dungeon-wide cap of one per type in every mode.
+- [x] Provide tunable chances for normal play and a deterministic way to force every type for tests. Verify zero, partial and full placement without duplicates.
+- [x] Test locked boundaries, expanded floor sizes, reachable entrances and reproducibility across chart ownership.
+- [x] Add the section to the right of or below the finished floor, so main-floor tile positions, monsters and items are identical with and without it. Floors already built in an older save stay as they are.
+- [x] Section size grows with its floor: from about 32 to 44 tiles wide in the Old Delve to about 44 to 60 on the largest Underfold floors (sizes per type on the bonus sections page). Monster counts grow with the space.
+- [x] One section per floor. Floor 1 and mini-boss floors are used only when nothing else is left, and the Collapsed Survey is never on the last floor.
+- [x] Add the registry of section types and a `RunConfig` field listing the types the guild can open. Generation never reads that field. ETH-301 fills it and ETH-303 reads it.
+- [x] Placement runs over registered types only. No real type ships here, so normal runs have no sections yet. One test type covers the tests and forced smoke runs.
+- [x] Add the section last, after every floor plan and stratum boss hook in `planFloor`.
+- [x] Nothing reveals an unfound section: the snapshot and map keep the main floor's size until its gate opens. Add the two-seeds secrecy test (section present or not).
 
 ## Spec (approved by Nate, 2026-12-22)
 **Approach: a sealed section is stored, not built.** `Floor.section?` holds its type, side, gate tile, tunnel, terrain and planned features, items and monsters. None of it is in the floor's terrain or in `state.entities` until it is joined. This matters because these all read the whole floor today:
@@ -67,3 +67,5 @@ See [ETH-292](../town-meta/ETH-292-underfold-currency.md) and [ETH-293](../dunge
 - 2026-12-22: M5.6 replan with Nate: this item owns the section registry and the `RunConfig` field that ETH-301 and ETH-303 share, so those two can be built side by side in Wave 12. Planned for Wave 11 with ETH-300.
 - 2026-12-22: Started in M5.6 Wave 11 (with ETH-300) on `eth-302-bonus-sections`, from `m56-wave-11`; worktree `.claude/worktrees/eth-302`. Sonnet builder, Opus review. Spec approved by Nate. Peer review: High (generation, save format, hidden state). Nate allowed merging both item PRs into `m56-wave-11` after Claude's checks and a fresh-context Claude review, as this wave's waiver of an outside review. The PR to `main` waits for Nate.
 - 2026-12-22: Nate: gates connect by a straight tunnel through rock, and the map grows when a gate opens, not when it is found.
+- 2026-12-22: Done in [#348](https://github.com/nk3668/ethuathia/pull/348). T0 identity over 20 seeds each on the Old Delve solo, a progressed party of four and `uf_ready`: every gameplay field matches the base, and still does with the test section switched on. A one-off check of about 5,000 floors left no section without a gate. A fresh-context Claude review found no blockers; six of its seven minor findings are fixed. Not changed: nothing warns when a type is too big for its floors (it is left out).
+- 2026-12-22: Later items build on the "Bonus sections" contract in `docs/ARCHITECTURE.md`. It lists what ETH-303 must handle.

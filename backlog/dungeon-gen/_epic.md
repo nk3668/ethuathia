@@ -26,7 +26,7 @@ Varied, always-connected floors built from reusable generation steps, linked int
 ## Items
 - [ ] [ETH-377 Design route forks and the changes they need in the sim](ETH-377-route-fork-design.md)
 - [ ] [ETH-297 Generate route forks with reliable return paths](ETH-297-route-forks.md)
-- [ ] [ETH-302 Expand selected floors with seeded bonus sections](ETH-302-seeded-bonus-sections.md)
+- [x] [ETH-302 Expand selected floors with seeded bonus sections](ETH-302-seeded-bonus-sections.md)
 - [ ] [ETH-303 Seal bonus sections behind gates that charts open](ETH-303-chart-access.md)
 - [ ] [ETH-376 Let the party decide when to enter, explore and leave a bonus section](ETH-376-party-enters-bonus-sections.md)
 - [ ] [ETH-304 Add the guarded Treasure Vault](ETH-304-treasure-vault.md)
