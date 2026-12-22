@@ -42,3 +42,4 @@ Built with [ETH-288](ETH-288-unique-and-template-monster-names-in-logs.md) in on
 - 2026-12-22: Filed at Nate's request after Wave 6, as a candidate for Wave 7.
 - 2026-12-22: Placed in M5.6 Wave 9 with ETH-288 (Nate). Corrected the spec: the `met` highlight is `rareMet`. Started on `eth-369-monster-names` from `m56-wave-9`.
 - 2026-12-22: Built with ETH-288. Chronicle entries carry an optional `shown` name, kept by the run history; `describe` uses the shown name; tests in `test/ui/shownNames.test.ts`.
+- 2026-12-22: 20 seeds in each of the three cohorts against `eb526f82`: turns, floors, stuck events and results are identical in all 60 runs. Every state hash moved. Comparing the final states field by field shows only text: 733 added `shown` names and 10 AI memory strings where a unique lost its article. 4,074 tests, typecheck and lint pass.
