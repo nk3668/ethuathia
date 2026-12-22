@@ -11,8 +11,8 @@
  * - `compareGear`, `gearBeats` and `bestUpgrade` decide what an upgrade is, for the baseline's
  *   `act.equip_upgrade`: one that is at least as good in every stat and better in one, or (ETH-211)
  *   one with a tradeoff whose weighed net is above zero (`gearValue.ts`: per-stat weights, changed by
- *   the wearer's Role pick). Gear with triggers, or with a changed stat that has no weight, is left
- *   to the player's rules or to possession.
+ *   the wearer's Role pick). Every stat gear changes has a weight (ETH-363), so only gear with
+ *   triggers or effects is left to the player's rules or to possession.
  * - Ranged weapons (ETH-208): an adventurer carries a ranged and a melee weapon and wields the kind
  *   its Range pick wants (`preferredWeaponKind`); `evaluateUpgrade` makes a swap to that kind an
  *   upgrade whatever the stats, and holds back every other kind. A two-handed weapon is never taken
@@ -30,8 +30,8 @@
  * scaling depends on the wielder, `compareGear` weighs a sword higher for a deft wielder than for
  * a strong one.
  */
-import { baseEnchantmentFor, EQUIP_SLOT_INFO, EQUIP_SLOTS, gearFamily, gearSlots, hasEffectKind, isRangedWeapon, isTwoHanded, ITEM_SCROLL_OF_IDENTIFY, TACTICS, WEIGHED_STATS } from '../../content';
-import type { Bundle, EquipSlot, Modifier, WeighedStat } from '../../content';
+import { baseEnchantmentFor, EQUIP_SLOT_INFO, EQUIP_SLOTS, gearFamily, gearSlots, hasEffectKind, isRangedWeapon, isTwoHanded, ITEM_SCROLL_OF_IDENTIFY, isWeighedChange, TACTICS } from '../../content';
+import type { Bundle, EquipSlot, Modifier } from '../../content';
 import type { Entity, RunState } from '../state';
 import { scaleModifier } from '../stats/getStat';
 import type { BundleSource } from '../stats/types';
@@ -268,7 +268,7 @@ function weighGearTotals(ta: Map<string, number> | null, tb: Map<string, number>
   return ta === null || tb === null ? null : weighTotals(ta, tb, wearer);
 }
 
-/** The weighing of `a` against `b` as `wearer` would wear them, or `null` if they can't be weighed (triggers, an unweighted stat). */
+/** The weighing of `a` against `b` as `wearer` would wear them, or `null` if they can't be weighed (triggers, a change with no weight). */
 export function weighGear(state: RunState, wearer: Entity | undefined, a: ItemInstance | null, b: ItemInstance | null, knownOnly = false): GearWeighing | null {
   return weighGearTotals(statTotals(state, wearer, a, knownOnly), statTotals(state, wearer, b, knownOnly), wearer);
 }
@@ -431,7 +431,7 @@ function canIdentifyFirst(state: RunState, entity: Entity): boolean {
  * the base stat must not shrink every other stat against a margin that is the same for everyone.
  * `gearBeats` still decides with the wearer's weights whether it is an upgrade at all. `normal` is set
  * when the normal weights gave the larger number. A single-stat change gives the plain stat delta either way.
- * Otherwise (an unweighed stat, or the base stat is not a weighed one) the raw `add` deltas just add up.
+ * Otherwise (a change with no weight, or the base stat is not a weighed one) the raw `add` deltas just add up.
  */
 function knownGainPoints(state: RunState, entity: Entity, item: ItemInstance, worn: ItemInstance | null): { gain: number; normal: boolean } {
   const mod = baseEnchantmentFor(itemDef(item))?.bundle.modifiers?.[0];
@@ -439,10 +439,11 @@ function knownGainPoints(state: RunState, entity: Entity, item: ItemInstance, wo
   const now = statTotals(state, entity, worn, true);
   const next = statTotals(state, entity, item, true);
   if (now === null || next === null) return { gain: 0, normal: false };
-  if ((WEIGHED_STATS as readonly string[]).includes(mod.stat)) {
+  const baseStat = mod.stat;
+  if (isWeighedChange(mod.op, baseStat)) {
     const points = (who: Entity | undefined): number | null => {
       const weighed = weighTotals(next, now, who);
-      return weighed === null ? null : weighed.net / (Math.abs(mod.value) * gearWeightsFor(who).weights[mod.stat as WeighedStat]);
+      return weighed === null ? null : weighed.net / (Math.abs(mod.value) * gearWeightsFor(who).weights[baseStat]);
     };
     const own = points(entity);
     const base = points(undefined);

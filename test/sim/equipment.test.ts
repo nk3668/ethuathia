@@ -291,12 +291,12 @@ describe('rings and amulets (ETH-111)', () => {
     const events = run(state, 10);
     expect(ofType(events, 'equipped').map((e) => [e.item, e.slot])).toEqual([
       [PENDANT, 'neck'],
-      [BAND, 'ring1'],
-      [OWL, 'ring2'],
+      [OWL, 'ring1'],
+      [BAND, 'ring2'],
     ]);
     expect(hero.inventory.items).toEqual([]);
     const trace = ofType(events, 'ruleFired').filter((e) => e.action === 'act.equip_upgrade');
-    expect(trace[1]?.detail).toContain('equipping the Copper band (Max HP +3) (left ring), nothing worn there yet');
+    expect(trace[1]?.detail).toContain('equipping the Owl-eye ring (Sight +1, Accuracy +1) (left ring), nothing worn there yet');
   });
 
   it('auto-equip replaces the weaker ring once both are full, and settles', () => {
@@ -309,9 +309,12 @@ describe('rings and amulets (ETH-111)', () => {
     expect(hero.inventory.items).toEqual([one(BAND)]);
   });
 
-  it('leaves a ring with a tradeoff against both worn ones', () => {
+  it('weighs a ring with a tradeoff against each worn one (ETH-363)', () => {
     const { state, hero } = setup();
+    // The Owl-eye ring's sight and accuracy outweigh the band's 3 HP, not the signet's HP and damage.
     hero.inventory = { items: [one(OWL)], equipped: { ring1: one(SIGNET), ring2: one(BAND) } };
+    expect(upgradeSlot(state, hero, one(OWL))).toBe('ring2');
+    hero.inventory = { items: [one(OWL)], equipped: { ring1: one(SIGNET), ring2: one(SIGNET) } };
     expect(upgradeSlot(state, hero, one(OWL))).toBeNull();
     expect(bestUpgrade(state, hero)).toBeNull();
   });

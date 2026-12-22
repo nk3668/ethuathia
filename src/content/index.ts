@@ -75,6 +75,7 @@ export * from './requirements';
 export * from './startPerks';
 export * from './stamps';
 export * from './formations';
+export * from './gearCoverage';
 export * from './gearWeights';
 export * from './tactics';
 export * from './tacticFit';
