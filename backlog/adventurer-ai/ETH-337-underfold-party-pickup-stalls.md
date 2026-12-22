@@ -128,10 +128,12 @@ Three scenarios, all failing on the measured revision (the first two are now reg
 | Mean turns to run end | 5185 | 5768 | 12976 | 15160 |
 | Deaths / kills | 40 / 3049 | 40 / 3201 | 28 / 9025 | 27 / 10148 |
 
-- **Runs got longer** (A +11%, B +17%). In B most of it comes with getting further. A seed 1 is the clear worse case: the same wipe on floor 7, 3690 turns before and 9066 after.
+- **Runs got longer** (A +11%, B +17%). In B most of it comes with getting further. A seed 1 is the largest: it wiped on floor 7 after 3690 turns before, and on floor 12 after 9066 turns now. A replay showed no loop.
 - **`act.rest` and `act.guard_front` rose.** Traced `rest` events in A seeds 1 and 5 are the flee-cycle notices (ETH-189) on floors 10-12, not loot. `guard_front` events are Bulwark stepping up to the same foe for 10 turns. Neither was investigated further.
 - The 50-turn loot limit did not fire once in the 13 runs replayed for event details (every run that still had a stuck event).
 - Ten seeds do not establish a change in win rate.
+
+Combined with ETH-361 (`6865c9aa`), 20 seeds each against the wave branch without this fix: stuck events 16 to 14 (Old Delve, solo), 22 to 1 (Old Delve, progressed party of four) and 419 to 24 (Underfold `uf_ready`). Wins 9 to 9, 20 to 20 and 10 to 12, with no turn caps. The one retreat in `uf_ready` (seed 7) is a relic carrier killed on floor 5 on the way home.
 
 ## Log
 - 2026-12-17: Filed in the [M5.5 merge review](../M5.5-REVIEW.md) at `b9199e5` from [#290](https://github.com/nk3668/ethuathia/pull/290), [#279](https://github.com/nk3668/ethuathia/pull/279).
