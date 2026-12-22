@@ -9,6 +9,7 @@ import type { SimEvent } from '../events';
 import { possessedMember } from '../ai/possession';
 import { createRun } from '../createRun';
 import { MONSTERS } from '../../content';
+import type { TacticPicks } from '../ai/types';
 import { dungeonDepth } from '../floors/dungeon';
 import { stratumAt } from '../floors/stratum';
 import { runOver, runReport } from '../run/end';
@@ -16,7 +17,8 @@ import type { RunReport } from '../run/end';
 import { stateHash } from '../serialize';
 import { snapshot } from '../snapshot';
 import type { Snapshot, ViewOptions } from '../snapshot';
-import type { EntityId, RunConfig, RunState } from '../state';
+import type { EntityId, FloorId, RunConfig, RunState } from '../state';
+import { levelOf } from '../stats/leveling';
 import { step } from '../step';
 
 export class SimSession {
@@ -103,6 +105,54 @@ export class SimSession {
   debugMonsters(): DebugMonster[] {
     return debugMonsters(this.state);
   }
+
+  /** What the balance harness reads after every step (`harnessView`). */
+  debugHarnessView(): HarnessView {
+    return harnessView(this.state);
+  }
+}
+
+/** One party member in a `HarnessView`. */
+export interface HarnessMember {
+  id: EntityId;
+  alive: boolean;
+  floor: FloorId;
+  pos: { x: number; y: number };
+  tactics: TacticPicks | null;
+  /** The action id behind its current intent, `null` before its first decision. */
+  action: string | null;
+  level: number;
+}
+
+/** The few snapshot fields the balance harness reads each step (ETH-352). */
+export interface HarnessView {
+  turn: number;
+  deepest: number;
+  /** In party order, with the same members as `Snapshot.party`. */
+  party: HarnessMember[];
+}
+
+/**
+ * The harness's per-step view of `state`: far cheaper than a full snapshot, which works out every
+ * stat and tooltip. Shares nothing with the state, so a view from before a step stays as it was.
+ */
+export function harnessView(state: RunState): HarnessView {
+  const party: HarnessMember[] = [];
+  for (const id of state.party) {
+    const e = state.entities[id];
+    if (e?.actor === undefined || e.adventurer === undefined) continue;
+    const picks = e.ai?.tactics;
+    party.push({
+      id,
+      alive: e.actor.hp > 0,
+      floor: e.floor,
+      pos: { x: e.pos.x, y: e.pos.y },
+      tactics: picks === undefined ? null : clonePlain(picks),
+      action: e.ai?.memory.intent?.action ?? null,
+      level: levelOf(e),
+    });
+  }
+  return { turn: state.turn, deepest: state.domains.floors.deepest, party };
 }
 
 /** One monster in the run, with the floor depth and stratum it stands in. For headless tools and tests only (ETH-239). */

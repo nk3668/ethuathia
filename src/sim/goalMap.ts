@@ -219,11 +219,129 @@ function uniformWaterGrid(paths: PathGrid): PathGrid {
 }
 
 /**
+ * The most a single step may cost, and the most the starting values may span beyond four per
+ * tile, before `relax` uses the heap: past these, mostly empty buckets would cost more than
+ * they save.
+ */
+const MAX_BUCKET_COST = 256;
+const MAX_SEED_SPAN = 1024;
+
+// Scratch for `relax`, reused between calls (it calls nothing that could re-enter it). One linked
+// list of tiles per distance, counted from the smallest starting value; `heads` is -1 throughout
+// between calls.
+let heads = new Int32Array(1024).fill(-1);
+let entryTile = new Int32Array(1024);
+let entryNext = new Int32Array(1024);
+let entries = 0;
+/** The highest bucket filled in this call. */
+let last = 0;
+
+function enqueue(bucket: number, tile: number): void {
+  if (bucket >= heads.length) {
+    const grown = new Int32Array(Math.max(bucket + 1, heads.length * 2)).fill(-1);
+    grown.set(heads);
+    heads = grown;
+  }
+  if (entries === entryTile.length) {
+    const tiles = new Int32Array(entries * 2);
+    const next = new Int32Array(entries * 2);
+    tiles.set(entryTile);
+    next.set(entryNext);
+    entryTile = tiles;
+    entryNext = next;
+  }
+  entryTile[entries] = tile;
+  entryNext[entries] = heads[bucket] as number;
+  heads[bucket] = entries++;
+  if (bucket > last) last = bucket;
+}
+
+/**
  * Dijkstra from every tile that already has a value: lowers each tile that can be entered to
  * the cheapest of its own value and (a neighbor's value + the cost of stepping onto that
  * neighbor). The result doesn't depend on the order tiles are taken from the queue.
+ *
+ * The queue is a bucket per distance (ETH-352): every step costs at least 1, so a tile is only
+ * ever added past the bucket being emptied. Extreme costs or starting values use a binary heap.
  */
 function relax(paths: PathGrid, dist: Int32Array): void {
+  const { width, height, cost, doorway } = paths;
+  const tiles = dist.length;
+  let min = UNREACHABLE;
+  let max = -UNREACHABLE;
+  let maxCost = 0;
+  for (let i = 0; i < tiles; i++) {
+    const c = cost[i] as number;
+    if (c > maxCost) maxCost = c;
+    const d = dist[i] as number;
+    if (d === UNREACHABLE) continue;
+    if (d < min) min = d;
+    if (d > max) max = d;
+  }
+  if (min === UNREACHABLE) return; // no starting tile
+  if (maxCost > MAX_BUCKET_COST || max - min > 4 * tiles + MAX_SEED_SPAN) {
+    relaxHeap(paths, dist);
+    return;
+  }
+
+  entries = 0;
+  last = 0;
+  for (let i = 0; i < tiles; i++) {
+    const d = dist[i] as number;
+    if (d !== UNREACHABLE) enqueue(d - min, i);
+  }
+
+  // Neighbor offsets in `DIRS_8` order: the four straight ones, then the diagonals.
+  const north = -width;
+  const south = width;
+  for (let bucket = 0; bucket <= last; bucket++) {
+    let entry = heads[bucket] as number;
+    if (entry === -1) continue;
+    heads[bucket] = -1;
+    const db = min + bucket;
+    for (; entry !== -1; entry = entryNext[entry] as number) {
+      const b = entryTile[entry] as number;
+      if (dist[b] !== db) continue; // a stale entry: b was lowered after this was queued
+      const stepOn = cost[b] as number;
+      if (stepOn === 0) continue; // nothing can step onto b
+      const da = db + stepOn;
+      const bx = b % width;
+      const by = (b - bx) / width;
+      // Each `a` is a tile that steps onto `b`; no step is diagonal into or out of a doorway.
+      if (bx > 0 && by > 0 && bx < width - 1 && by < height - 1) {
+        lower(cost, dist, b + north, da, da - min);
+        lower(cost, dist, b + 1, da, da - min);
+        lower(cost, dist, b + south, da, da - min);
+        lower(cost, dist, b - 1, da, da - min);
+        if (doorway[b] === 1) continue;
+        if (doorway[b + north + 1] !== 1) lower(cost, dist, b + north + 1, da, da - min);
+        if (doorway[b + south + 1] !== 1) lower(cost, dist, b + south + 1, da, da - min);
+        if (doorway[b + south - 1] !== 1) lower(cost, dist, b + south - 1, da, da - min);
+        if (doorway[b + north - 1] !== 1) lower(cost, dist, b + north - 1, da, da - min);
+        continue;
+      }
+      for (const d of DIRS) {
+        const ax = bx + d.x;
+        const ay = by + d.y;
+        if (ax < 0 || ay < 0 || ax >= width || ay >= height) continue;
+        const a = ay * width + ax;
+        if (d.x !== 0 && d.y !== 0 && (doorway[b] === 1 || doorway[a] === 1)) continue;
+        lower(cost, dist, a, da, da - min);
+      }
+    }
+  }
+}
+
+/** Gives `a`, if it can be entered, the value `da` when that is lower, and queues it. */
+function lower(cost: Uint16Array, dist: Int32Array, a: number, da: number, bucket: number): void {
+  if (cost[a] !== 0 && da < (dist[a] as number)) {
+    dist[a] = da;
+    enqueue(bucket, a);
+  }
+}
+
+/** `relax` with a binary heap, for costs or starting values too spread out for buckets. */
+function relaxHeap(paths: PathGrid, dist: Int32Array): void {
   const { width, height, cost, doorway } = paths;
   const queue = new TileQueue(dist.length);
   dist.forEach((d, i) => {

@@ -1,10 +1,7 @@
-// Worker for tools/parallel.ts. Plain JS because a worker thread has no TypeScript loader of its
-// own: it registers tsx, then loads the harness. Takes { seed, options }, replies with the result.
+// Worker for tools/parallel.ts, which bundles it with the harness (ETH-352): it is not run from
+// source, since a worker thread has no TypeScript loader. Takes { seed, options }, replies with the result.
 import { parentPort } from 'node:worker_threads';
-
-const { register } = await import('tsx/esm/api');
-register();
-const { runSeed } = await import('./headless.ts');
+import { runSeed } from './headless.ts';
 
 parentPort.on('message', ({ seed, options }) => {
   try {

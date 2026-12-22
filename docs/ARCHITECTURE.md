@@ -440,6 +440,15 @@ Consumers read them with `statValue` and roll `chance(value / 100)` on their own
 only current `hp` and `mp` (plus energy, faction, queued).
 
 - `statValue(state, entity, stat): number` for hot paths (scheduler, AI, combat rolls).
+- **Stat caches (ETH-352):** three bundle sources keep what they worked out, in module `WeakMap`s
+  outside `RunState`, so saves and hashes never see them. Talents are compiled once per `talents`
+  object, so assign a new object instead of changing one in place. Good-fit bonuses are reused while
+  the class and picks are equal. Worn gear (`gearBundleParts` without `knownOnly` or
+  `skipTraining`) is reused while the item's def and property fields, the wearer's class and race and
+  the weapon's scaling attributes are unchanged, so replace a property's value (a new `affixes`
+  array), never change it in place. An item property that reads anything else must add it to the
+  check in `wornBundleParts`. Final stat values are not cached. `test/sim/statCache.test.ts` compares
+  cached and fresh stats.
 - `getStat(state, entity, stat): StatResult` = `{ stat, value, raw, parts }` (`raw` is the exact total; `value` is `combatValue(stat, raw)`, the whole number combat reads, ETH-181), each part
   `{ op: 'add' | 'mul', value, source: { id, label } }` (content id and display name, e.g.
   `{ id: 'race.human', label: 'Human' }`), ready for a tooltip. `getStats` returns all nine.
@@ -1717,7 +1726,8 @@ As built in `src/sim/goalMap.ts` (ETH-008):
   floors, and another checks every map is a true fixed point under `canStep`.
 - **Maps are `i32` `Grid`s**, not `i16`: costs above 1 could overflow 16 bits on a large floor.
   `UNREACHABLE` (the `i32` maximum) marks tiles no goal can be reached from, walls included.
-  The algorithm is Dijkstra with a binary heap; distances don't depend on goal order.
+  The algorithm is Dijkstra with one bucket per distance (ETH-352), or a binary heap when a step
+  costs over 256 or the starting values are very far apart; distances don't depend on goal order.
 - **`stepToward(paths, map, from)`** returns the step (a `DIRS_8` entry) onto a cheapest route:
   the neighbor minimizing value + cost to step there, always lower than `from`. Ties go to the
   first in `DIRS_8` order, so straight steps win. `null` at a goal or where nothing is reachable.
@@ -1725,9 +1735,8 @@ As built in `src/sim/goalMap.ts` (ETH-008):
 - **Fleeing:** `buildFleeMap(paths, toward)` scales a goal map by `FLEE_FACTOR` (-1.2) and
   relaxes it again, so the walker heads for open ground instead of the nearest dead end, which
   naive "uphill" stepping picks.
-- **Speed** (`npm run bench`, 80×40 floor): about 0.36 ms for an open room (the worst case),
-  0.08 ms for a rooms-and-corridors floor and 0.6 ms for a flee map, including building the
-  path grid. That is cheap enough to rebuild every turn, so there is no cache yet; add one
+- **Speed** (`npm run bench`, 80×40 floor): about 0.05 ms for an open room (the worst case),
+  0.015 ms for a rooms-and-corridors floor and 0.08 ms for a flee map (ETH-352). That is cheap enough to rebuild every turn, so there is no cache yet; add one
   (keyed on floor, memory and door changes) when profiling asks for it.
 
 ---
@@ -3299,8 +3308,10 @@ cards show every member, and the top bar and log show the run.
 ### 11.4 Sim compare (`tools/compare.ts`)
 
 - `npm run sim -- --jobs N` (1 to 64, default CPU cores - 1; 1 is today's serial run) runs seeds on
-  worker threads (`tools/parallel.ts`, `tools/parallel-worker.mjs`, which loads the harness through
-  `tsx/esm/api`). Seeds are handed out one at a time and results are stored by seed, so the report is
+  worker threads (`tools/parallel.ts`, `tools/parallel-worker.mjs`). The harness is
+  bundled once per command with Vite into a temporary folder, removed afterwards (ETH-352); `--jobs 1`
+  runs in the main thread through `tsx`. After each step the harness reads the small `harnessView`
+  (`src/sim/host/session.ts`), not a full snapshot. Seeds are handed out one at a time and results are stored by seed, so the report is
   identical for any N; lower it to leave CPU free. `--compare` passes the same `--jobs` to a ref
   whose `tools/headless.ts` mentions it and runs older refs serially.
 - `npm run sim -- --json FILE` also saves the report: `{ version, args, results }`, every
