@@ -67,4 +67,4 @@ More items are added when M2 becomes the current milestone.
 - [x] [ETH-265 Clear queued gives when the last recipient dies](ETH-265-give-dead-recipient.md)
 - [x] [ETH-272 Allow stash-backed Trophies on wipes in checkRunResult](ETH-272-stash-wipe-trophies-validation.md)
 - [x] [ETH-275 Fix stash upgrade identify checks and equipStash chosen swap matching](ETH-275-stash-identify-secrecy-and-chosen-swap.md)
-- [ ] [ETH-342 Explain when extra contract slots cannot add another objective](ETH-342-contract-board-useful-capacity.md)
+- [x] [ETH-342 Explain when extra contract slots cannot add another objective](ETH-342-contract-board-useful-capacity.md)
