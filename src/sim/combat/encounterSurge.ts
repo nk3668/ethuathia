@@ -39,6 +39,7 @@ import {
 import type { RespawnOptions } from './monsters';
 import { rollTemplates } from './overlay';
 import type { MonsterOverlay } from './overlay';
+import { pickSurgeSource, surgeSourceFloors } from './surgeSource';
 import { eliteLootStream, withEliteLoot } from './eliteLoot';
 import { monsterRiskOverlay } from './risk';
 
@@ -464,6 +465,7 @@ export function surgeFloor(
   const surgeConfig = dungeon.encounters?.surge;
   // When a dungeon defines `surgeEcology`, anchor the surge to the deepest floor the party actually reached
   // so mid-depth contracts (e.g. Far Muster on floor 14) don't summon floor-25 pursuers against a level-12 party.
+  // Turning back above the bottom, each non-Roused group comes from one of the last floors reached (ETH-358).
   const reachedBottom =
     surgeConfig?.surgeEcology !== undefined
       ? Math.max(floor.depth, Math.min(dungeonDepth(state), state.domains.floors.deepest))
@@ -477,6 +479,9 @@ export function surgeFloor(
   const isFullDescent = surgeConfig?.surgeEcology !== undefined && reachedBottom >= dungeonDepth(state);
   const deepEcology = !plan.hasDepthShift && isFullDescent ? surgeConfig.surgeEcology : localEcology;
   const localShare = !plan.hasDepthShift && surgeConfig?.surgeEcology !== undefined ? Math.max(0, Math.min(1, surgeConfig.localShare ?? 0)) : 0;
+
+  const isMidDepth = !plan.hasDepthShift && surgeConfig?.surgeEcology !== undefined && !isFullDescent;
+  const sourceFloors = isMidDepth ? surgeSourceFloors(state, floor.depth, reachedBottom, surgeConfig.dangerWindow) : undefined;
 
   const ctx = buildSurgeFloorContext(state, floorId, arrivalPos, options, rng);
   if (ctx === null) return 0;
@@ -541,11 +546,20 @@ export function surgeFloor(
     placed++;
   };
 
-  const rollGroupMode = (): { ecology: DungeonEcology | undefined; minD: number; maxD: number; scaledLocal: boolean } => {
-    if (localShare > 0 && rng.chance(localShare)) {
-      return { ecology: localEcology, minD: localDanger, maxD: localDanger, scaledLocal: true };
-    }
-    return { ecology: deepEcology, minD: dangerMin, maxD: dangerMax, scaledLocal: false };
+  interface GroupMode {
+    ecology: DungeonEcology | undefined;
+    minD: number;
+    maxD: number;
+    scaledLocal: boolean;
+  }
+  /** `held` is the group's earlier non-Roused mode, so a mid-depth group keeps one source floor. */
+  const rollGroupMode = (held?: GroupMode): GroupMode => {
+    const roused: GroupMode = { ecology: localEcology, minD: localDanger, maxD: localDanger, scaledLocal: true };
+    if (localShare > 0 && rng.chance(localShare)) return roused;
+    if (sourceFloors === undefined) return { ecology: deepEcology, minD: dangerMin, maxD: dangerMax, scaledLocal: false };
+    if (held !== undefined) return held;
+    const source = pickSurgeSource(state, sourceFloors, rng);
+    return source === undefined ? roused : { ecology: source.ecology, minD: source.danger, maxD: source.danger, scaledLocal: false };
   };
 
   // 1. Place cohesive room squads in route-biased non-stairs rooms.
@@ -670,8 +684,10 @@ export function surgeFloor(
         : [...ctx.allSafeTiles].sort((a, b) => (ctx.routeDist as Grid).get(a.x, a.y) - (ctx.routeDist as Grid).get(b.x, b.y));
     const fallbackGroupId = nextGroupId;
     let anchor: Pos | undefined;
+    let held: GroupMode | undefined;
     while (placed < targetCount) {
-      const mode = rollGroupMode();
+      const mode = rollGroupMode(held);
+      if (!mode.scaledLocal) held = mode;
       const picked = pickSurgeDangerAndPool(mode.minD, mode.maxD, localDanger, bottomDanger, mode.ecology, rng);
       if (picked === null) break;
       const def = pickWeightedForDanger(picked.pool, picked.danger, rng, mode.ecology);

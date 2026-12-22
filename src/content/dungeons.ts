@@ -67,7 +67,9 @@ export interface SurgeProfile {
   readonly extraFraction?: number;
   /**
    * Optional bottom-strata ecology drawn from during post-contract surges regardless of the local
-   * floor's stratum ecology, so shallow floors meet real deep-floor pursuers (ETH-166 Underfold).
+   * floor's stratum ecology, so shallow floors meet real deep-floor pursuers (ETH-166 Underfold). Used only
+   * after a full descent: a party that turns back above the bottom is chased from the last floors it reached,
+   * those within `dangerWindow` Danger of the deepest (ETH-358).
    */
   readonly surgeEcology?: DungeonEcology;
   /**

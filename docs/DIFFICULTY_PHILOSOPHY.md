@@ -46,7 +46,7 @@ Targets agreed with Nate (2026-12-21) for the deeper dungeon, without nerfing ad
 - **Progressed mixed-4 (0 talents, T1 only):** very challenging (**~2–15%** win rate; expected to stall around Salt Catacombs without talents).
 - **Ready 3-member (`vanguard,lorekeeper,outrider`, GH/Smithy T1 + 25 random talents):** **~25–45%** win rate.
 - **Ready 4-member (`vanguard,lorekeeper,reaver,outrider`, GH/Smithy T1 + 25 random talents):** **~40–65%** win rate (deliberate talent builds and Tier II+ upgrades push higher).
-- **Return-trip lethality:** **~15–25%** of relic-bearing runs fail on the climb out (`retWipe + retRetreat`, since losing the relic carrier exits as a retreat). Powered by bottom-strata `surgeEcology` + 30% scaled `"the Roused"` local waves (mid-depth returns like *The Far Muster* stay on `localEcology`).
+- **Return-trip lethality:** **~15–25%** of relic-bearing runs fail on the climb out (`retWipe + retRetreat`, since losing the relic carrier exits as a retreat). Powered by bottom-strata `surgeEcology` + 30% scaled `"the Roused"` local waves (mid-depth returns like *The Far Muster* keep the 30% Roused locals, and every other group is pursuers from one of the last four floors reached, ETH-358).
 - **Currency/hr vs *The Old Delve*:** **1.3–1.6×** Old Delve Renown/hr and Trophies/hr (measured against `od_mixed` 40-seed denominators at 1×: 6,943 Renown/hr, 9,852 Trophies/hr).
 - **Stalemates:** **0** turn caps.
 

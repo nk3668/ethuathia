@@ -16,6 +16,7 @@ import {
   ensureFloor,
   FLAG_CONSTANT_RESPAWN,
   floorDanger,
+  floorEcology,
   floorOpenPathGrid,
   getEntity,
   getFloor,
@@ -34,6 +35,7 @@ import {
 } from '../../src/sim';
 import { livingPartyCount, returnSurgeParty } from '../../src/sim';
 import { buildScaledLocalSurgeOverlay } from '../../src/sim/combat/encounterSurge';
+import { monstersForDanger } from '../../src/sim/combat/monsters';
 import type { ActionRequest, Command, Entity, EntityId, FloorId, Rect, RunConfig, RunState, SimEvent } from '../../src/sim';
 import { FLOORS_LOG_TEXT } from '../../src/ui/shell/logText/floors';
 import { describe as describeEvent } from '../../src/ui/shell/text';
@@ -661,7 +663,9 @@ describe('Underfold hybrid return surge (ETH-166)', () => {
     expect(sawRousedLocal).toBe(true);
   });
 
-  it('keeps mid-depth Underfold returns (deepest < dungeonDepth) on localEcology instead of surgeEcology', () => {
+  // Until ETH-358 mid-depth returns drew plain waves from the local floor's ecology, which on floors 1-6 offered only
+  // sablewing swarms. They now draw from the last floors reached; `midDepthSurge.test.ts` covers that in full.
+  it('draws mid-depth Underfold returns (deepest < dungeonDepth) from reached floors instead of surgeEcology', () => {
     const state = createRun({ party: [HERO, MIRA], dungeonId: DUNGEON_UNDERFOLD.id, contracts: [RELIC] }, 5);
     state.domains.floors.deepest = 14;
     for (const m of monstersOn(state, 'd1')) removeEntity(state, m.id);
@@ -670,9 +674,13 @@ describe('Underfold hybrid return surge (ETH-166)', () => {
     moveEntity(state, state.party[0] as EntityId, 'd1', d1Down);
     const placed = surgeFloor(state, 'd1', d1Down, 1, { min: 10, max: 10 });
     expect(placed).toBeGreaterThan(0);
-    // At deepest = 14 (< 21..25), Deepkin/Fathoms/Court surgeEcology is NOT used — no cinder_gnats spam.
-    const spawned = monstersOn(state, 'd1');
-    expect(spawned.every((m) => m.def !== 'monster.cinder_gnats')).toBe(true);
+    // At deepest = 14 (< 21..25) the bottom strata are unreached: every plain pursuer is one of floors 11-14's own.
+    const reached = new Set<string>();
+    for (const from of [11, 12, 13, 14]) {
+      for (const def of monstersForDanger(floorDanger(state, from), floorEcology(state, from))) reached.add(def.id);
+    }
+    const plain = monstersOn(state, 'd1').filter((m) => m.monster?.overlay?.title !== 'the Roused');
+    expect(plain.filter((m) => !reached.has(m.def)).map((m) => m.def)).toEqual([]);
   });
 
   it('ignores surgeEcology and localShare when depthShift override is passed', () => {
