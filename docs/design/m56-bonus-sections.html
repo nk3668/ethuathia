@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ethuathia M5.6 bonus sections</title>
+<meta name="claude:search" content="A game design page for a dungeon crawler's bonus sections (milestone M5.6), approved. It shows five sealed side areas with text-map sketches, their threats, rewards and gates, how charts open them, when the party goes in, what they pay, and which work item builds each part. Dark, table-heavy design document with ASCII dungeon maps.">
+<!--
+  M5.6 design page (ETH-293): bonus sections ("Reaches"), their gates and charts, placement, party behavior, encounter outcomes and checks.
+  Status: approved by Nate 2026-12-22. Offline-only: no web fonts, scripts or external links.
+  Numbers for Chart Fragments, prices and Lost Charts are owned by ETH-292 (backlog/town-meta/ETH-292-underfold-currency.md).
+  Items that read it: ETH-116, ETH-296, ETH-299, ETH-300 to ETH-308, ETH-310.
+-->
+<style>
+:root{--bg:#f4f2ee;--panel:#fff;--raised:#f1eee8;--border:#ddd7cc;--text:#1d222a;--muted:#5a6472;--faint:#66707d;--accent:#a8640f;--ability:#6e45b8;--dmg:#b23b36;--ctrl:#1f6fa6;--good:#23804d;--map:#faf8f4;--wall:#8b939d;--floor:#c3c0b8;color-scheme:light;--ui:system-ui,'Segoe UI',sans-serif;--mono:ui-monospace,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1116;--panel:#151a21;--raised:#1c232c;--border:#2a333f;--text:#e3e8ee;--muted:#97a3b3;--faint:#7e8a99;--accent:#e8a33d;--ability:#b58cf0;--dmg:#e3706b;--ctrl:#6fb7e8;--good:#6fcf97;--map:#080a0d;--wall:#4a5665;--floor:#33404e;color-scheme:dark;}}
+:root[data-theme=light]{--bg:#f4f2ee;--panel:#fff;--raised:#f1eee8;--border:#ddd7cc;--text:#1d222a;--muted:#5a6472;--faint:#66707d;--accent:#a8640f;--ability:#6e45b8;--dmg:#b23b36;--ctrl:#1f6fa6;--good:#23804d;--map:#faf8f4;--wall:#8b939d;--floor:#c3c0b8;color-scheme:light;}
+:root[data-theme=dark]{--bg:#0e1116;--panel:#151a21;--raised:#1c232c;--border:#2a333f;--text:#e3e8ee;--muted:#97a3b3;--faint:#7e8a99;--accent:#e8a33d;--ability:#b58cf0;--dmg:#e3706b;--ctrl:#6fb7e8;--good:#6fcf97;--map:#080a0d;--wall:#4a5665;--floor:#33404e;color-scheme:dark;}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--text);font:15px/1.55 var(--ui);margin:0;padding:28px max(16px,4vw) 56px;overflow-x:clip}
+.wrap{max-width:1200px;margin:0 auto;display:grid;gap:36px}
+h1{font-size:clamp(26px,4vw,36px);line-height:1.1;margin:0;text-wrap:balance}
+h2{font-size:20px;margin:0 0 6px;text-wrap:balance}
+h3{font-size:16px;margin:0}
+p{margin:0}
+a{color:var(--accent)}
+.lede{color:var(--muted);max-width:74ch;margin-top:10px;font-size:16px}
+.sub{color:var(--muted);max-width:78ch;margin-bottom:14px}
+.note{color:var(--muted);font-size:13px}
+.links{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:14px;font-size:14px}
+.links a{padding:4px 0}
+.cols{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr))}
+.card{border:1px solid var(--border);border-radius:8px;padding:14px 16px;background:var(--panel);display:grid;gap:10px;align-content:start}
+.card.key{border-color:var(--accent)}
+.card ul,.card ol{margin:0;padding-left:20px;display:grid;gap:7px}
+.tag{font:600 11px/1 var(--mono);padding:3px 6px;border-radius:4px;border:1px solid currentColor;white-space:nowrap;display:inline-block;vertical-align:2px}
+.t-new{color:var(--good)}.t-none{color:var(--muted)}
+.scroll{overflow-x:auto;border:1px solid var(--border);border-radius:8px;background:var(--panel)}
+.scroll+.note,.note+.scroll,.scroll+.scroll{margin-top:12px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+caption{text-align:left;padding:8px 12px;color:var(--muted);font-size:13px}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--border);vertical-align:top}
+thead th{font-weight:600;font-size:13px;color:var(--faint)}
+tr:last-child td,tr:last-child th{border-bottom:0}
+tbody th{font-weight:600}
+code{font:13px var(--mono);overflow-wrap:anywhere}
+.seed{border:1px solid var(--border);border-radius:8px;background:var(--panel);padding:14px;margin-top:20px;display:grid;gap:6px;overflow-x:auto}
+.row{display:grid;grid-template-columns:110px repeat(10,minmax(74px,1fr));gap:4px;align-items:center;min-width:890px}
+.row>span{font-weight:600;font-size:14px}
+.row.head b{text-align:center;color:var(--faint);font-size:13px}
+.fl{height:54px;border-radius:5px;background:var(--raised);display:grid;place-content:center;text-align:center;line-height:1.2}
+.fl small{font-size:13px;color:var(--faint)}
+.fl em{font-style:normal;font-size:13px}
+.fl.sealed{border:2px dashed var(--faint)}.fl.sealed em{color:var(--muted)}
+.fl.open{border:2px solid var(--good)}.fl.open small{color:var(--text);font-weight:600}.fl.open em{color:var(--good)}
+.stack{display:grid;gap:16px}
+.sec{border:1px solid var(--border);border-radius:8px;background:var(--panel);overflow:hidden}
+.sec>header{padding:12px 16px;background:var(--raised);border-bottom:1px solid var(--border)}
+.sec .body{padding:16px;display:grid;gap:18px;grid-template-columns:minmax(0,auto) minmax(0,1fr)}
+.map{display:grid;gap:8px;align-content:start;max-width:330px}
+pre{margin:0;padding:12px;border-radius:6px;background:var(--map);font:14px/1.15 var(--mono);overflow-x:auto;color:var(--faint)}
+pre i{font-style:normal}
+.w{color:var(--wall)}.f{color:var(--floor)}.g{color:var(--accent);font-weight:700}.e{color:var(--dmg);font-weight:700}.r{color:var(--good);font-weight:700}.v{color:var(--muted)}
+dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 16px;align-content:start}
+dt{font-weight:600;color:var(--muted)}dd{margin:0;max-width:62ch}
+@media (max-width:760px){.sec .body{grid-template-columns:minmax(0,1fr)}pre{font-size:13px}}
+@media (max-width:460px){dl{grid-template-columns:1fr;gap:2px}dd{margin-bottom:8px}pre{font-size:12px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>The dungeon hides sealed Reaches. Charts decide which ones open.</h1>
+    <p class="lede">A Reach is a dangerous side area built onto a dungeon floor, there from the first run whether or not the guild can open it. This page designs the first five for M5.6. <b>Status: approved by Nate, 2026-12-22.</b> His decisions are <a href="#ask">at the end</a>.</p>
+    
+    <div class="seed" role="img" aria-label="The same Old Delve seed three times, floors 1 to 10. Sections sit on floors 2, 4, 5, 7 and 9 every time. With no charts all five are sealed, with Rootpaths only the Grove opens, and with all five charts all of them open.">
+      <div class="row head"><span></span><b>1</b><b>2</b><b>3</b><b>4</b><b>5</b><b>6</b><b>7</b><b>8</b><b>9</b><b>10</b></div>
+      <div class="row"><span>No charts</span><div class="fl"></div><div class="fl sealed"><small>Grove</small><em>sealed</em></div><div class="fl boss"><small>boss</small></div><div class="fl sealed"><small>Bellfoundry</small><em>sealed</em></div><div class="fl sealed"><small>Vault</small><em>sealed</em></div><div class="fl boss"><small>boss</small></div><div class="fl sealed"><small>Survey</small><em>sealed</em></div><div class="fl"></div><div class="fl sealed"><small>Trial</small><em>sealed</em></div><div class="fl boss"><small>boss</small></div></div><div class="row"><span>Rootpaths only</span><div class="fl"></div><div class="fl open"><small>Grove</small><em>open</em></div><div class="fl boss"><small>boss</small></div><div class="fl sealed"><small>Bellfoundry</small><em>sealed</em></div><div class="fl sealed"><small>Vault</small><em>sealed</em></div><div class="fl boss"><small>boss</small></div><div class="fl sealed"><small>Survey</small><em>sealed</em></div><div class="fl"></div><div class="fl sealed"><small>Trial</small><em>sealed</em></div><div class="fl boss"><small>boss</small></div></div><div class="row"><span>All five charts</span><div class="fl"></div><div class="fl open"><small>Grove</small><em>open</em></div><div class="fl boss"><small>boss</small></div><div class="fl open"><small>Bellfoundry</small><em>open</em></div><div class="fl open"><small>Vault</small><em>open</em></div><div class="fl boss"><small>boss</small></div><div class="fl open"><small>Survey</small><em>open</em></div><div class="fl"></div><div class="fl open"><small>Trial</small><em>open</em></div><div class="fl boss"><small>boss</small></div></div>
+    </div>
+    <p class="note" style="margin-top:8px">One example Old Delve seed of ten floors, with every section placed. Buying charts changes which gates open and nothing else.</p>
+    <nav class="links" aria-label="Sections"><a href="#five">The five Reaches</a><a href="#place">Placement</a><a href="#access">Gates and charts</a><a href="#party">When the party goes in</a><a href="#pay">Payouts</a><a href="#build">Who builds what</a><a href="#checks">Checks</a><a href="#ask">Decisions</a></nav>
+  </header>
+
+  <section id="five" aria-labelledby="five-h">
+    <h2 id="five-h">The five Reaches</h2>
+    <p class="sub">Sketches show the arrangement, not the scale: the built sections are about half again as wide and tall in the Old Delve and larger still on the Underfold’s big floors (Nate, 2026-12-22). Monster counts are for the smaller size and grow with the space. The orange + on the left edge is the gate. In play each gate has its own look and name, never told apart by color alone.</p>
+    <div class="stack">
+      <article class="sec" id="grove">
+        <header><h3>Elder Grove <span class="tag t-none">ETH-305</span></h3>
+          <p class="note">Rootpaths · 10 Fragments to open · pays 5 per run</p></header>
+        <div class="body">
+          <div class="map"><pre role="img" aria-label="A ring of overgrown paths with three predators circles a walled clearing. The gate is on the west side and the clearing opens on the east, so the party walks half the ring."><i class="w">##########################</i>
+<i class="w">#</i><i class="f">..</i><i class="v">T</i><i class="f">....</i><i class="e">w</i><i class="f">....</i><i class="v">T</i><i class="f">......</i><i class="v">T</i><i class="f">....</i><i class="w">#</i>
+<i class="w">#</i><i class="f">.</i><i class="v">TTT</i><i class="f">..</i><i class="v">TTT</i><i class="f">..</i><i class="v">TTTT</i><i class="f">..</i><i class="v">TTTT</i><i class="f">.</i><i class="e">w</i><i class="f">.</i><i class="w">#</i>
+<i class="w">#</i><i class="f">.</i><i class="v">T</i><i class="f">..................</i><i class="v">T</i><i class="f">...</i><i class="w">#</i>
+<i class="w">#</i><i class="f">...</i><i class="v">T</i><i class="f">.</i><i class="w">##############</i><i class="f">.</i><i class="v">T</i><i class="f">.</i><i class="v">T</i><i class="f">.</i><i class="w">#</i>
+<i class="w">#</i><i class="f">.</i><i class="v">T</i><i class="f">...</i><i class="w">#</i><i class="f">............</i><i class="w">#</i><i class="f">...</i><i class="v">T</i><i class="f">.</i><i class="w">#</i>
+<i class="g">+</i><i class="f">.....</i><i class="w">#</i><i class="f">....</i><i class="r">K</i><i class="f">..</i><i class="r">K</i><i class="f">....</i><i class="w">#</i><i class="f">.</i><i class="e">w</i><i class="f">...</i><i class="w">#</i>
+<i class="w">#</i><i class="f">.</i><i class="v">T</i><i class="f">...</i><i class="w">#</i><i class="f">.....:......</i><i class="g">+</i><i class="f">...</i><i class="v">T</i><i class="f">.</i><i class="w">#</i>
+<i class="w">#</i><i class="f">...</i><i class="v">T</i><i class="f">.</i><i class="w">#</i><i class="f">............</i><i class="w">#</i><i class="f">...</i><i class="v">T</i><i class="f">.</i><i class="w">#</i>
+<i class="w">#</i><i class="f">.</i><i class="v">T</i><i class="f">...</i><i class="w">##############</i><i class="f">.</i><i class="v">T</i><i class="f">...</i><i class="w">#</i>
+<i class="w">#</i><i class="f">.</i><i class="v">TT</i><i class="f">.........</i><i class="e">w</i><i class="f">.....</i><i class="v">TT</i><i class="f">..</i><i class="v">T</i><i class="f">.</i><i class="w">#</i>
+<i class="w">#</i><i class="f">....</i><i class="v">TTT</i><i class="f">..</i><i class="v">TTT</i><i class="f">...</i><i class="v">TTT</i><i class="f">......</i><i class="w">#</i>
+<i class="w">##########################</i></pre><p class="note">w predators, T old trees, K the keepers, inner + the clearing</p></div>
+          <dl>
+            <dt>Gate</dt><dd>A curtain of living roots and thorn, which parts for the chart holder.</dd>
+            <dt>Threat</dt><dd>Three or four predators from the floor’s own pool hunt the ring. The clearing is safe: nothing spawns or paths into it.</dd>
+            <dt>Reward</dt><dd>Every living member on the floor is healed to full. The keepers leave two healing potions and two foods on the ground.</dd>
+            <dt>Way back</dt><dd>Either way round the ring.</dd>
+            <dt>Added space</dt><dd>About 38 × 24 tiles in the Old Delve, up to 52 × 32 on the largest floors</dd>
+          </dl>
+        </div>
+      </article>
+      <article class="sec" id="vault">
+        <header><h3>Treasure Vault <span class="tag t-none">ETH-304</span></h3>
+          <p class="note">Vault Plans · 15 Fragments to open · pays 6 per run</p></header>
+        <div class="body">
+          <div class="map"><pre role="img" aria-label="A gallery with six sentries runs from the gate to a strongroom with a chest. A corridor loops around the gallery and joins the strongroom from behind, and a patrol of two walks it."><i class="w">############################</i>
+<i class="w">#</i><i class="f">..........................</i><i class="w">#</i>
+<i class="w">#</i><i class="f">.</i><i class="w">########################</i><i class="f">.</i><i class="w">#</i>
+<i class="w">#</i><i class="f">.</i><i class="w">#</i><i class="f">....................</i><i class="w">#</i><i class="f">.</i><i class="w">#</i><i class="f">.</i><i class="w">#</i>
+<i class="w">#</i><i class="f">.</i><i class="w">#</i><i class="f">..</i><i class="e">s</i><i class="f">......</i><i class="e">s</i><i class="f">......</i><i class="e">s</i><i class="f">...</i><i class="w">#</i><i class="f">.</i><i class="w">#</i><i class="f">.</i><i class="w">#</i>
+<i class="g">+</i><i class="f">......................</i><i class="g">+</i><i class="f">.</i><i class="r">&amp;</i><i class="f">.</i><i class="w">#</i>
+<i class="w">#</i><i class="f">.</i><i class="w">#</i><i class="f">..</i><i class="e">s</i><i class="f">......</i><i class="e">s</i><i class="f">......</i><i class="e">s</i><i class="f">...</i><i class="w">#</i><i class="f">...</i><i class="w">#</i>
+<i class="w">#</i><i class="f">.</i><i class="w">#</i><i class="f">....................</i><i class="w">#</i><i class="f">.</i><i class="w">#</i><i class="f">.</i><i class="w">#</i>
+<i class="w">#</i><i class="f">.</i><i class="w">########################</i><i class="f">.</i><i class="w">#</i>
+<i class="w">#</i><i class="f">............</i><i class="e">p</i><i class="f">.</i><i class="e">p</i><i class="f">...........</i><i class="w">#</i>
+<i class="w">############################</i></pre><p class="note">s sentries, p the patrol, &amp; the chest</p></div>
+          <dl>
+            <dt>Gate</dt><dd>A riveted strongroom door with a heavy lock plate.</dd>
+            <dt>Threat</dt><dd>Six sentries in the gallery. A patrol of two walks the outer passage and can come in behind the party. Traps wait for ETH-046.</dd>
+            <dt>Reward</dt><dd>One magical item suited to the floor, rolled better than ordinary loot. It can be one of this dungeon’s exclusive uniques, never the other’s.</dd>
+            <dt>Way back</dt><dd>Back through the gallery, or around by the passage.</dd>
+            <dt>Added space</dt><dd>About 40 × 18 tiles in the Old Delve, up to 54 × 26 on the largest floors</dd>
+          </dl>
+        </div>
+      </article>
+      <article class="sec" id="bell">
+        <header><h3>Silent Bellfoundry <span class="tag t-none">ETH-306</span></h3>
+          <p class="note">Bellfoundry Plans · 20 Fragments to open · pays 8 per run</p></header>
+        <div class="body">
+          <div class="map"><pre role="img" aria-label="Two casting halls in a row, four dormant sentinels standing in each, and the bell at the far end."><i class="w">##############################</i>
+<i class="w">#</i><i class="f">..</i><i class="v">t</i><i class="f">......</i><i class="v">t</i><i class="f">..</i><i class="w">##</i><i class="f">..</i><i class="v">t</i><i class="f">......</i><i class="v">t</i><i class="f">....</i><i class="w">#</i>
+<i class="w">#</i><i class="f">.</i><i class="e">s</i><i class="f">........</i><i class="e">s</i><i class="f">.</i><i class="w">##</i><i class="f">.</i><i class="e">s</i><i class="f">........</i><i class="e">s</i><i class="f">...</i><i class="w">#</i>
+<i class="w">#</i><i class="f">............</i><i class="w">##</i><i class="f">..............</i><i class="w">#</i>
+<i class="g">+</i><i class="f">.............</i><i class="g">+</i><i class="f">.............</i><i class="r">B</i><i class="w">#</i>
+<i class="w">#</i><i class="f">............</i><i class="w">##</i><i class="f">..............</i><i class="w">#</i>
+<i class="w">#</i><i class="f">.</i><i class="e">s</i><i class="f">........</i><i class="e">s</i><i class="f">.</i><i class="w">##</i><i class="f">.</i><i class="e">s</i><i class="f">........</i><i class="e">s</i><i class="f">...</i><i class="w">#</i>
+<i class="w">#</i><i class="f">..</i><i class="v">t</i><i class="f">......</i><i class="v">t</i><i class="f">..</i><i class="w">##</i><i class="f">..</i><i class="v">t</i><i class="f">......</i><i class="v">t</i><i class="f">....</i><i class="w">#</i>
+<i class="w">##############################</i></pre><p class="note">s dormant sentinels, t casting moulds, B the bell</p></div>
+          <dl>
+            <dt>Gate</dt><dd>Tall bronze doors cast with silent bells.</dd>
+            <dt>Threat</dt><dd>Eight dormant sentinels. The party can walk past them, but ringing the bell wakes every one still standing, all of them between the party and the gate.</dd>
+            <dt>Reward</dt><dd>Each survivor gains a bell ward worth 25% of maximum HP. It blocks damage only, stacks with Warded, never regenerates, and lasts until spent or the run ends.</dd>
+            <dt>Way back</dt><dd>The way it came, now awake. Killing sentinels before ringing makes it easier.</dd>
+            <dt>Added space</dt><dd>About 44 × 16 tiles in the Old Delve, up to 60 × 22 on the largest floors</dd>
+          </dl>
+        </div>
+      </article>
+      <article class="sec" id="trial">
+        <header><h3>Trial Hall <span class="tag t-none">ETH-308</span></h3>
+          <p class="note">Trial Writ · 30 Fragments to open · pays 10 per run</p></header>
+        <div class="body">
+          <div class="map"><pre role="img" aria-label="One open hall with pillars. The challenge stone stands in the middle. Striking it calls the champion and two followers."><i class="w">########################</i>
+<i class="w">#</i><i class="f">......................</i><i class="w">#</i>
+<i class="w">#</i><i class="f">..</i><i class="v">t</i><i class="f">...</i><i class="v">t</i><i class="f">........</i><i class="v">t</i><i class="f">...</i><i class="v">t</i><i class="f">..</i><i class="w">#</i>
+<i class="w">#</i><i class="f">......................</i><i class="w">#</i>
+<i class="w">#</i><i class="f">..........</i><i class="e">r</i><i class="f">...........</i><i class="w">#</i>
+<i class="w">#</i><i class="f">......................</i><i class="w">#</i>
+<i class="g">+</i><i class="f">...........</i><i class="r">?</i><i class="f">...</i><i class="e">C</i><i class="f">......</i><i class="w">#</i>
+<i class="w">#</i><i class="f">......................</i><i class="w">#</i>
+<i class="w">#</i><i class="f">..........</i><i class="e">r</i><i class="f">...........</i><i class="w">#</i>
+<i class="w">#</i><i class="f">......................</i><i class="w">#</i>
+<i class="w">#</i><i class="f">..</i><i class="v">t</i><i class="f">...</i><i class="v">t</i><i class="f">........</i><i class="v">t</i><i class="f">...</i><i class="v">t</i><i class="f">..</i><i class="w">#</i>
+<i class="w">########################</i></pre><p class="note">? the challenge stone, C the champion, r its retinue, t pillars (C and r appear when the stone is struck)</p></div>
+          <dl>
+            <dt>Gate</dt><dd>A sealed stone arch carved with the champion’s challenge.</dd>
+            <dt>Threat</dt><dd>Nothing until the stone is struck. Then a champion of elite strength, two Danger above the floor, with a small retinue. It follows the party out if they run.</dd>
+            <dt>Reward</dt><dd>When the champion dies: bonus XP for each survivor, and a small Mastery bonus at the end of the run. Fleeing pays nothing.</dd>
+            <dt>Way back</dt><dd>The gate stays open throughout.</dd>
+            <dt>Added space</dt><dd>About 32 × 20 tiles in the Old Delve, up to 44 × 28 on the largest floors</dd>
+          </dl>
+        </div>
+      </article>
+      <article class="sec" id="survey">
+        <header><h3>Collapsed Survey <span class="tag t-none">ETH-307</span></h3>
+          <p class="note">Survey Ledger · 25 Fragments to open · pays 12 per run</p></header>
+        <div class="body">
+          <div class="map"><pre role="img" aria-label="A gallery scattered with rubble leads to a camp ringed by rubble walls. Four burrowers break through the corners when the party reaches the camp."><i class="w">############################</i>
+<i class="w">#</i><i class="f">..</i><i class="w">%%</i><i class="f">....</i><i class="w">%%%%</i><i class="f">....</i><i class="w">#%%%%%%%%%#</i>
+<i class="w">#</i><i class="f">.....</i><i class="w">%%</i><i class="f">......</i><i class="w">%</i><i class="f">..</i><i class="w">#%</i><i class="e">b</i><i class="f">.....</i><i class="e">b</i><i class="w">%#</i>
+<i class="w">#</i><i class="f">.</i><i class="w">%%</i><i class="f">.....</i><i class="w">%%</i><i class="f">......</i><i class="w">#%</i><i class="f">.......</i><i class="w">%#</i>
+<i class="g">+</i><i class="f">......</i><i class="w">%</i><i class="f">......</i><i class="w">%</i><i class="f">..</i><i class="g">+</i><i class="f">....</i><i class="r">?</i><i class="f">...</i><i class="w">%#</i>
+<i class="w">#</i><i class="f">..</i><i class="w">%%</i><i class="f">.....</i><i class="w">%%</i><i class="f">.....</i><i class="w">#%</i><i class="f">.......</i><i class="w">%#</i>
+<i class="w">#</i><i class="f">.....</i><i class="w">%</i><i class="f">.......</i><i class="w">%%</i><i class="f">.</i><i class="w">#%</i><i class="e">b</i><i class="f">.....</i><i class="e">b</i><i class="w">%#</i>
+<i class="w">#</i><i class="f">.</i><i class="w">%%</i><i class="f">.....</i><i class="w">%%</i><i class="f">......</i><i class="w">#%%%%%%%%%#</i>
+<i class="w">############################</i></pre><p class="note">% rubble, ? the survey notes, b where the burrowers break through</p></div>
+          <dl>
+            <dt>Gate</dt><dd>A timber-shored collapse with the expedition’s survey stake driven in front.</dd>
+            <dt>Threat</dt><dd>The gallery is quiet. Reaching the camp brings four burrowers out of the rubble around it.</dd>
+            <dt>Reward</dt><dd>The next floor’s walls, doors, stairs and gates are known on arrival. Never its monsters or items, and nothing deeper.</dd>
+            <dt>Way back</dt><dd>Straight back down the gallery.</dd>
+            <dt>Added space</dt><dd>About 40 × 16 tiles in the Old Delve, up to 54 × 22 on the largest floors</dd>
+          </dl>
+        </div>
+      </article>
+      <div class="card"><h3>Two open slots</h3><p>Two more types from Gemini will take the Lost Charts of the Drowned Cisterns and the Black Fathoms. Everything here works with five, six or seven types.</p></div>
+    </div>
+  </section>
+
+  <section id="place" aria-labelledby="place-h">
+    <h2 id="place-h">Placement: chosen by the seed, never by what the guild owns</h2>
+    <div class="cols">
+      <div class="card"><h3>Which floors</h3><ul>
+        <li>Each type appears at most once per dungeon. Its floor comes from a random stream of its own, so no wall, monster or item on the main floor moves.</li>
+        <li>One section per floor, spread across strata where possible. Floor 1 and mini-boss floors are used only when nothing else is left.</li>
+        <li>The Collapsed Survey is never on the last floor, because there is no next floor to reveal.</li>
+        <li>During development every type is placed in every run. At the end of M5.6 (ETH-296) each type gets its own 40% chance instead.</li>
+      </ul></div>
+      <div class="card"><h3>How the floor grows</h3><ul>
+        <li>The section is added to the right of or below the finished floor, so existing tile positions stay the same.</li>
+        <li>The largest case is the Hollow Court at 112 × 56 plus the largest section: 172 × 56 with a Bellfoundry on the right, or 112 × 88 with a Grove below.</li>
+        <li>The gate opens off a room or corridor the party can already reach. The main route, stairs, boss and quest items never depend on it.</li>
+        <li>The map view stays at the main floor’s size until the gate is found. A wider map would otherwise give the secret away.</li>
+      </ul></div>
+      <div class="card"><h3>Saves and Rematch</h3><ul>
+        <li>Floors already built in an older save stay as they are. Sections appear only on floors built after the update.</li>
+        <li>Guards, rewards and layout are fixed when the floor is built. Reloading or coming back never refreshes a claimed reward.</li>
+        <li>Rematch replays the seed with the charts owned now. A player can find a sealed gate, buy its chart and go back for it.</li>
+      </ul></div>
+    </div>
+  </section>
+
+  <section id="access" aria-labelledby="access-h">
+    <h2 id="access-h">Gates and charts</h2>
+    <div class="cols">
+      <div class="card"><h3>Sealed</h3><ul>
+        <li>A gate the party has seen shows its type and the chart it needs: “Vault Plans, sold by the Cartographer.”</li>
+        <li>It blocks movement, sight, attacks and noise in both directions.</li>
+        <li>Everything behind it is left out of exploration, spawns, the return surge and the floor’s time limit.</li>
+      </ul></div>
+      <div class="card"><h3>Open</h3><ul>
+        <li>With the chart, the gate opens when a party member steps up to it, and stays open for the run.</li>
+        <li>The return surge can then spawn inside (Nate, 2026-12-14).</li>
+        <li>The floor’s time limit grows by the section’s share of the floor area.</li>
+      </ul></div>
+      <div class="card"><h3>Buying</h3><ul>
+        <li>A chart needs its Lost Chart, found on an Underfold mini-boss, and a Fragment price.</li>
+        <li>It applies from the next descent. Buying one during a run changes nothing in that run.</li>
+      </ul></div>
+    </div>
+  </section>
+
+  <section id="party" aria-labelledby="party-h">
+    <h2 id="party-h">When the party goes in</h2>
+    <p class="sub">The stance decides, and the AI trace gives the reason. The party considers an open Reach once it knows the stairs down and no enemy is in sight. It gathers at the gate first and goes in together.</p>
+    <div class="scroll"><table><thead><tr><th scope="col">Stance</th><th scope="col">Enters?</th><th scope="col">Trace line</th></tr></thead><tbody><tr><th scope="row">Steady, Plunder, Reckless</th><td>Every Reach it can open</td><td>“The Vault is open and we have its chart.”</td></tr><tr><th scope="row">Cautious</th><td>Only with the party’s combined HP at 70% or more. The Elder Grove is the exception: it enters when anyone is below 70%</td><td>“Too worn for the Bellfoundry (58% HP).”</td></tr><tr><th scope="row">Delve, Fall back</th><td>Never</td><td>“Heading down, so passing the Grove.”</td></tr></tbody></table></div>
+    <div class="cols" style="margin-top:16px">
+      <div class="card"><h3>Leaving</h3><ul>
+        <li>A retreat order always wins, inside a Reach or not.</li>
+        <li>No new detours on the way home.</li>
+        <li>If the floor’s time limit runs out, the party leaves and moves on.</li>
+        <li>After fleeing a Reach, the party doesn’t go back in on its own.</li>
+      </ul></div>
+      <div class="card"><h3>The Trial Hall’s stone</h3><ul>
+        <li>Striking it follows the same stance rules, checked again at the stone.</li>
+        <li>So a Cautious party can walk in, look, and decline.</li>
+      </ul></div>
+      <div class="card"><h3>Playing them yourself</h3><ul>
+        <li>A possessed adventurer can enter any open Reach and use anything in it, whatever the stance.</li>
+        <li>The rest of the party follows its formation as usual.</li>
+      </ul></div>
+    </div>
+  </section>
+
+  <section id="pay" aria-labelledby="pay-h">
+    <h2 id="pay-h">What each Reach pays and costs</h2>
+    <div class="scroll"><table><caption>Chart Fragments. ETH-292 owns these numbers; ETH-299 tunes them.</caption><thead><tr><th scope="col">Reach</th><th scope="col">Pays per run</th><th scope="col">Chart price</th><th scope="col">Runs to repay</th><th scope="col">Lost Chart, and who carries it</th></tr></thead><tbody><tr><th scope="row">Elder Grove</th><td>5</td><td>10</td><td>2</td><td>The Rootwarden’s Sketch: The Elder Brightcap, Mycelial Warren</td></tr><tr><th scope="row">Treasure Vault</th><td>6</td><td>15</td><td>3</td><td>The Strongroom Survey: The Reliquarian, Salt Catacombs</td></tr><tr><th scope="row">Silent Bellfoundry</th><td>8</td><td>20</td><td>3</td><td>The Founder’s Bell Ledger: Kilnmaster Orsolt, Ash Kilns</td></tr><tr><th scope="row">Collapsed Survey</th><td>12</td><td>25</td><td>3</td><td>The Last Page of the Survey: Old Ironbole, Petrified Grove</td></tr><tr><th scope="row">Trial Hall</th><td>10</td><td>30</td><td>3</td><td>The Champion’s Writ: The Unsworn Castellan, Hollow Court</td></tr></tbody></table></div>
+    <p class="note">“Runs to repay” counts runs where that Reach is found and claimed, with no Omens. All five together pay 41 a run while every type is guaranteed. At a 40% chance each, that averages about 16.</p>
+  </section>
+
+  <section id="build" aria-labelledby="build-h">
+    <h2 id="build-h">Every interaction is an encounter</h2>
+    <p class="sub">ETH-116 builds one way to use a thing in the dungeon: one action, a reach (on the tile or next to it), a number of uses, and an outcome. No Reach builds its own. Each new outcome is added by the first item that needs it.</p>
+    <div class="scroll"><table><thead><tr><th scope="col">Interaction</th><th scope="col">Reach</th><th scope="col">Outcome</th><th scope="col">Built by</th></tr></thead><tbody><tr><th scope="row">Open the chest</th><td>Next to it</td><td>New: one roll from the floor’s loot table, exclusives included</td><td>ETH-304</td></tr><tr><th scope="row">Accept the keepers’ offer</th><td>Next to them</td><td>Party-wide heal, then potions and food on the floor</td><td>ETH-116 has both</td></tr><tr><th scope="row">Ring the bell</th><td>Next to it</td><td>New: a ward sized by maximum HP, and waking an area</td><td>ETH-306</td></tr><tr><th scope="row">Reach the camp</th><td>Walking in</td><td>New trigger: the ambush fires on entering the camp. Monsters use the ETH-116 spawn outcome</td><td>ETH-307</td></tr><tr><th scope="row">Read the survey notes</th><td>Next to them</td><td>New: reveal the next floor on arrival</td><td>ETH-307</td></tr><tr><th scope="row">Strike the challenge stone</th><td>Next to it</td><td>Spawn from ETH-116. New: a reward when a named monster dies</td><td>ETH-308</td></tr><tr><th scope="row">Every payout</th><td></td><td>New: Chart Fragments</td><td>ETH-300</td></tr><tr><th scope="row">Pass a gate</th><td>Next to it</td><td>A door state, not an encounter</td><td>ETH-303</td></tr></tbody></table></div>
+    <div class="card" style="margin-top:16px"><h3>Order of work</h3><p>The split into ETH-302 to ETH-308 holds. ETH-300 (Fragments) and ETH-302 (building the space) come first, then ETH-301 (Cartographer) and ETH-303 (gates and party behavior), then the five Reaches, which don’t depend on each other. ETH-166 is done, so nothing waits on it.</p></div>
+  </section>
+
+  <section id="checks" aria-labelledby="checks-h">
+    <h2 id="checks-h">What later items must check</h2>
+    <div class="scroll"><table><thead><tr><th scope="col">Risk</th><th scope="col">Check</th><th scope="col">Item</th></tr></thead><tbody><tr><th scope="row">Charts change the dungeon</th><td>The same seed with no charts, one chart and all charts: identical sections, guards and rewards, and an identical main floor</td><td>ETH-302</td></tr><tr><th scope="row">A sealed Reach leaks</th><td>Snapshot, map size, sounds, log and AI are the same whether or not an unfound section exists</td><td>ETH-302, ETH-303</td></tr><tr><th scope="row">Map gets too big</th><td>The largest floors (172 × 56 and 112 × 88) are readable at the default window size, with no slowdown</td><td>ETH-296</td></tr><tr><th scope="row">Parties get stuck</th><td>No turn caps and no new stuck cases at gates, in the Grove’s ring or in the rubble</td><td>ETH-296</td></tr><tr><th scope="row">Detours cost too much</th><td>Turns spent and deaths inside each Reach, and win rate with and without charts</td><td>ETH-299</td></tr><tr><th scope="row">One chart feels useless</th><td>How often a one-chart guild finds its Reach. At 40% that is at most 4 runs in 10, or 78% within three full runs</td><td>ETH-296, ETH-299</td></tr><tr><th scope="row">Old Delve becomes a farm</th><td>Fragments per hour in an Old Delve run with all charts against a deep Underfold run</td><td>ETH-299</td></tr></tbody></table></div>
+  </section>
+
+  <section class="card key" id="ask" aria-labelledby="ask-h">
+    <h2 id="ask-h">Decisions (Nate, 2026-12-22)</h2>
+    <p>These join the earlier decisions on names, stance-driven entry, themed gates, prices and Lost Charts. ETH-299 tunes the numbers.</p>
+    <ol>
+      <li><b>Live placement chance.</b> 40% for each type, so about two Reaches in a typical run.</li>
+      <li><b>Cautious enters at 70% combined HP or more.</b> This replaces the retreat threshold (40%), which would have sent a party in just before it turned for home.</li>
+      <li><b>Rematch uses the charts owned now,</b> so a gate found last run can be opened on the same seed.</li>
+      <li><b>The keepers heal to full,</b> and leave two potions and two foods.</li>
+      <li><b>The champion is two Danger above its floor</b> and follows the party out.</li>
+      <li><b>The map keeps its size until a gate is found,</b> so a wider map never hints at a Reach.</li>
+      <li><b>The Reaches are bigger than first drawn,</b> and grow with the floor they are on. The exact sizes above are Claude’s starting numbers.</li>
+    </ol>
+  </section>
+</div>
+</body>
+</html>

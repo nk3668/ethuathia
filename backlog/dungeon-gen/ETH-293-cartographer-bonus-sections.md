@@ -19,13 +19,24 @@ Generate optional, dangerous sections beyond the usual boundaries of selected du
 A sealed entrance found early in the Old Delve gives the player a concrete reason to seek the Cartographer. Spending [Chart Fragments](../town-meta/ETH-292-underfold-currency.md) can give a familiar dungeon new value on a return trip.
 
 ## Acceptance criteria
-- [ ] **Deliverable: a design page** for Nate's approval, published as a claude.ai artifact and committed to `docs/design/` with its row in `docs/design/README.md` (as `m55-deep.html` was). It covers every section type, placement, access, the AI's choices and Chart Fragment payouts.
-- [ ] Confirm the lower normal placement chances and the charts. Compare the same seed with no charts, one chart and all charts. Section locations, layouts, guards and rewards match across all three. Only access changes.
-- [ ] Sketch each section's added space, threat, reward and way back. Preserve the base floor, stair connections, boss, quest placements and ordinary loot. The main route always works with every entrance sealed.
-- [ ] Define discovery, optional exploration and retreat for idle play and possession. Cover saved runs, Rematch, return trips and charts bought mid-run.
-- [ ] Plan checks for map fit on expanded floors, floor time limits, stuck parties, reward pacing and the effect of detours on survival. Include how often a player with one chart actually finds a usable entrance.
-- [ ] Every interaction (opening the chest, the keepers' offer, ringing the bell, and the like) is an ETH-116 encounter. No section builds its own interaction system.
-- [ ] Review the split across ETH-302 to ETH-308 and Gemini's two section items. Confirm the dependencies on ETH-116 and ETH-166.
+- [x] **Deliverable: a design page** for Nate's approval, published as a claude.ai artifact and committed to `docs/design/` with its row in `docs/design/README.md` (as `m55-deep.html` was). It covers every section type, placement, access, the AI's choices and Chart Fragment payouts.
+- [x] Confirm the lower normal placement chances and the charts. Compare the same seed with no charts, one chart and all charts. Section locations, layouts, guards and rewards match across all three. Only access changes.
+- [x] Sketch each section's added space, threat, reward and way back. Preserve the base floor, stair connections, boss, quest placements and ordinary loot. The main route always works with every entrance sealed.
+- [x] Define discovery, optional exploration and retreat for idle play and possession. Cover saved runs, Rematch, return trips and charts bought mid-run.
+- [x] Plan checks for map fit on expanded floors, floor time limits, stuck parties, reward pacing and the effect of detours on survival. Include how often a player with one chart actually finds a usable entrance.
+- [x] Every interaction (opening the chest, the keepers' offer, ringing the bell, and the like) is an ETH-116 encounter. No section builds its own interaction system.
+- [x] Review the split across ETH-302 to ETH-308 and Gemini's two section items. Confirm the dependencies on ETH-116 and ETH-166.
+
+## Decisions (Nate, 2026-12-22)
+The approved design is [the bonus sections page](../../docs/design/m56-bonus-sections.html). It wins where the Notes below differ.
+- Each type appears in 40% of runs once development ends (ETH-296). Until then every type is guaranteed.
+- *Cautious* enters at 70% combined party HP or more, instead of the retreat threshold. It enters the Elder Grove when anyone is below 70%.
+- Rematch uses the charts owned when it starts.
+- The Grove heals every living member on the floor to full and leaves two healing potions and two foods.
+- The Trial Hall champion is two Danger above its floor and follows a fleeing party out.
+- The map keeps the main floor's size until a gate is found.
+- Sections are bigger than first sketched and grow with their floor. Claude set the starting sizes: 32 × 20 to 44 × 16 in the Old Delve, up to 60 × 22 or 52 × 32 on the largest floors.
+- Gemini's two types get open slots, tied to the Drowned Cisterns and the Black Fathoms.
 
 ## Notes
 ### Terms (Nate, 2026-12-14)
@@ -76,3 +87,4 @@ Keep original floor plans intact for already visited floors in older saves. Meas
 - 2026-12-14: Claude review with Nate: moved to M5.6; design page made this item's deliverable; ETH-116 is the interaction system; keepers are not creatures for now (ETH-310 in M6); the ward blocks damage only and stacks with Warded; the return surge uses opened sections; the stance decides entry; Claude added the Collapsed Survey (ETH-307) and the Trial Hall (ETH-308); Gemini adds two more.
 - 2026-12-14: Nate: themed gates per section, not a shared gate.
 - 2026-12-22: Started in M5.6 Wave 10 (with ETH-116 and ETH-292) on `eth-293-bonus-sections`, from `m56-wave-10`; worktree `.claude/worktrees/eth-293`. Peer review: Low (design only). ETH-292 owns the payout and price numbers, and ETH-293's page quotes them. Nate: the page leaves two open slots for Gemini's section types.
+- 2026-12-22: Page written and approved by Nate, published as an artifact and committed to `docs/design/`. The split into ETH-302 to ETH-308 holds; their criteria now carry the page's rules. ETH-166 is done, so only ETH-116 is still to land.

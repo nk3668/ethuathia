@@ -9,7 +9,7 @@ epic: dungeon-gen
 size: M
 depends_on: [ETH-303]
 created: 2026-12-14
-updated: 2026-12-14
+updated: 2026-12-22
 ---
 
 ## Summary
@@ -26,6 +26,7 @@ It is the one section whose reward is progression: in-run levels now, and Master
 - [ ] Log text, a Codex entry for the section, its chart and the champion, and tooltips.
 - [ ] Tests: fixed seed; striking spawns the champion; the reward pays only on the champion's death; fleeing leaves no reward; no reward twice.
 - [ ] Its own themed gate (ETH-303): a sealed stone arch carved with the champion's challenge.
+- [ ] The champion is two Danger above the floor and follows a fleeing party out. Add a "reward when this monster dies" outcome to ETH-116's set.
 
 ## Notes
 - Does the champion follow the party out of the hall? The default is yes, like any monster. Pick a different rule in the spec if it makes the section a trap with no escape.
@@ -34,3 +35,4 @@ It is the one section whose reward is progression: in-run levels now, and Master
 ## Log
 - 2026-12-14: Created by Claude at Nate's request (two section types from Claude, two from Gemini).
 - 2026-12-14: Nate: every section has a gate in its own theme, not a shared gate.
+- 2026-12-22: Criteria added from the approved [bonus sections page](../../docs/design/m56-bonus-sections.html) (ETH-293).
