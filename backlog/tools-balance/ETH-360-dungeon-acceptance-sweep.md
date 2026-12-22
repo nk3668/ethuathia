@@ -32,3 +32,4 @@ Watch three points from the ETH-166 code review: how often deep pursuers on the 
 
 ## Log
 - 2026-12-21: Filed when ETH-166 closed, to carry its unmet criteria (Nate).
+- 2026-12-21: From ETH-356: look at Runeward MP in the Underfold. With both Siphon talents, Runic Ward was ready and wanted but short of MP in 48% of those steps (20 seeds), and that build won 6 of 20, against 8 before its damage bonus was removed.

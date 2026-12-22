@@ -2,7 +2,7 @@
 id: ETH-356
 title: Make the AI see Siphon Mend as a self-heal and retune its talents
 type: bug
-status: in-progress
+status: done
 priority: P2
 milestone: M5.6
 epic: characters
@@ -22,10 +22,10 @@ The Runeward's reworked Siphon Mend now targets a foe. AI checks for "a heal I c
 - Siphoning Lines still says it only "restores +2 more HP".
 
 ## Acceptance criteria
-- [ ] An ability whose heal lands on the caster counts as a self-heal when it has a valid foe, and not when no foe is in reach.
-- [ ] Fixed-seed AI tests cover a hurt Runeward with and without a foe in reach, with a habit that should yield.
-- [ ] Nate picks the talent numbers: heal only, or both with smaller steps, and a cooldown cut that fits a 10-turn base. The talent text matches.
-- [ ] Review the second use condition (any unchilled foe, even at full HP). Check in traces whether it spends the MP Runic Ward needs.
+- [x] An ability whose heal lands on the caster counts as a self-heal when it has a valid foe, and not when no foe is in reach.
+- [x] Fixed-seed AI tests cover a hurt Runeward with and without a foe in reach, with a habit that should yield.
+- [x] Nate picks the talent numbers: heal only, or both with smaller steps, and a cooldown cut that fits a 10-turn base. The talent text matches.
+- [x] Review the second use condition (any unchilled foe, even at full HP). Check in traces whether it spends the MP Runic Ward needs.
 
 ## Spec (approved by Nate, 2026-12-21)
 
@@ -66,3 +66,7 @@ The Runeward's reworked Siphon Mend now targets a foe. AI checks for "a heal I c
 - 2026-12-21: Filed from the read-only review of ETH-166 (merged #308 and branch commit `e16fb50`). Found by reading the code; no tests or sims were run.
 - 2026-12-21: Moved from M6.1 to M5.6, to be done before M6 starts (Nate).
 - 2026-12-21: Started. M5.6 Wave 4 on m56-wave-4, with ETH-357. Branch eth-356-siphon-mend-heal, worktree .claude/worktrees/eth-356. Spec approved by Nate.
+- 2026-12-21: Built and verified. The lookup fix is in `candidatesOf`; the new `amountKinds` grant field limits a flat bonus to named effect kinds. Full suite: 3,943 tests pass, with typecheck and lint clean. T0 with no Runeward in the party: 20 of 20 hashes match in each dungeon. Codex text checked in the dev app. The M4 design page and its artifact are updated.
+- 2026-12-21: Trace of MP use, 20 seeds per setup, one Runeward in a party of four, before and after. Share of steps where Runic Ward was wanted and ready but MP was under 3: Old Delve 1% and 1% without talents, 25% and 24% with both; Underfold 13% and 10% without, 56% and 48% with both. Within 15 turns of a chill-only cast, those steps fell from 6,514 to 1,904 in the Underfold with both talents. Wins there went from 8 to 6 of 20, within noise. Not tuned; numbers handed to ETH-360. Deferred: the 200-seed runs, on hold.
+- 2026-12-21: PR [#318](https://github.com/nk3668/ethuathia/pull/318) into `m56-wave-4`. Self-review of the published diff found no issues. Peer review: High.
+- 2026-12-21: Done. Nate authorized merging without a peer review, for this wave.
