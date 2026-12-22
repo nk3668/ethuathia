@@ -6,7 +6,7 @@
  */
 import { defineItem } from './itemTypes';
 
-// --- Tier II (minDepth 13: Salt Catacombs & Petrified Grove) ----------------------------------
+// --- Tier II (minDepth 14: Salt Catacombs & Petrified Grove) ----------------------------------
 
 export const ITEM_KILNFORGED_MAUL = defineItem({
   id: 'item.kilnforged_maul',
@@ -270,6 +270,66 @@ export const ITEM_ROOT_TALISMAN = defineItem({
   loot: { weight: 0.45, minDepth: 14 },
 });
 
+export const ITEM_CATACOMB_SALLET = defineItem({
+  id: 'item.catacomb_sallet',
+  name: 'Catacomb sallet',
+  description: 'A low, close helm made for stooping under burial arches, with a long tail that covers the neck.',
+  hint: 'A rounded helm with a swept tail, dusted with old lime.',
+  tags: [],
+  glyph: { ch: '[', color: '#c2bba6', bold: true },
+  category: 'armor',
+  weight: 4,
+  value: 100,
+  gear: { type: 'helm' },
+  bundle: {
+    modifiers: [
+      { stat: 'armor', op: 'add', value: 2 },
+      { stat: 'hp', op: 'add', value: 6 },
+    ],
+  },
+  loot: { weight: 0.4, minDepth: 14 },
+});
+
+export const ITEM_BRINEHIDE_GLOVES = defineItem({
+  id: 'item.brinehide_gloves',
+  name: 'Brinehide gloves',
+  description: 'Hide cured in the salt pools until it turned supple and pebbled. A wet grip holds as firm as a dry one.',
+  hint: 'Pale, pebbled gloves that still smell of salt.',
+  tags: [],
+  glyph: { ch: '[', color: '#9fbcc0', bold: true },
+  category: 'armor',
+  weight: 1,
+  value: 95,
+  gear: { type: 'gloves' },
+  bundle: {
+    modifiers: [
+      { stat: 'accuracy', op: 'add', value: 2 },
+      { stat: 'damage', op: 'add', value: 1 },
+    ],
+  },
+  loot: { weight: 0.4, minDepth: 14 },
+});
+
+export const ITEM_ROOTSOLE_BOOTS = defineItem({
+  id: 'item.rootsole_boots',
+  name: 'Rootsole boots',
+  description: 'Boots soled with shavings of petrified root, which bite into slick stone and do not wear down.',
+  hint: 'Heavy-laced boots with ridged soles the color of old wood.',
+  tags: [],
+  glyph: { ch: '[', color: '#a09072', bold: true },
+  category: 'armor',
+  weight: 3,
+  value: 95,
+  gear: { type: 'boots' },
+  bundle: {
+    modifiers: [
+      { stat: 'evasion', op: 'add', value: 2 },
+      { stat: 'hp', op: 'add', value: 4 },
+    ],
+  },
+  loot: { weight: 0.4, minDepth: 14 },
+});
+
 // --- Tier III (minDepth 19: Black Fathoms & Hollow Court) -------------------------------------
 
 export const ITEM_OATHBREAKER_GREATSWORD = defineItem({
@@ -513,4 +573,64 @@ export const ITEM_COURT_MEDALLION = defineItem({
     ],
   },
   loot: { weight: 0.4, minDepth: 19 },
+});
+
+export const ITEM_OATHWATCH_HELM = defineItem({
+  id: 'item.oathwatch_helm',
+  name: 'Oathwatch helm',
+  description: 'The full helm of those who stood watch over the sealed court, its brow cut with a vow worn nearly smooth.',
+  hint: 'A tall steel helm with faded lettering across the brow.',
+  tags: [],
+  glyph: { ch: '[', color: '#d6cfa9', bold: true },
+  category: 'armor',
+  weight: 5,
+  value: 175,
+  gear: { type: 'helm' },
+  bundle: {
+    modifiers: [
+      { stat: 'armor', op: 'add', value: 3 },
+      { stat: 'hp', op: 'add', value: 10 },
+    ],
+  },
+  loot: { weight: 0.35, minDepth: 19 },
+});
+
+export const ITEM_FATHOM_GAUNTLETS = defineItem({
+  id: 'item.fathom_gauntlets',
+  name: 'Fathom gauntlets',
+  description: 'Jointed plates the black of deep water, ridged along the knuckles and lined with oiled skin.',
+  hint: 'Dark jointed gauntlets, cold to the touch.',
+  tags: [],
+  glyph: { ch: '[', color: '#6f94b8', bold: true },
+  category: 'armor',
+  weight: 2,
+  value: 170,
+  gear: { type: 'gloves' },
+  bundle: {
+    modifiers: [
+      { stat: 'accuracy', op: 'add', value: 3 },
+      { stat: 'damage', op: 'add', value: 2 },
+    ],
+  },
+  loot: { weight: 0.35, minDepth: 19 },
+});
+
+export const ITEM_DUSK_TREADS = defineItem({
+  id: 'item.dusk_treads',
+  name: 'Dusk treads',
+  description: 'Soft boots of shadow-dyed leather that land without a scuff, leaving a foe to guess where the next step falls.',
+  hint: 'Dim grey boots that are hard to keep your eye on.',
+  tags: [],
+  glyph: { ch: '[', color: '#8a7fae', bold: true },
+  category: 'armor',
+  weight: 2,
+  value: 170,
+  gear: { type: 'boots' },
+  bundle: {
+    modifiers: [
+      { stat: 'evasion', op: 'add', value: 4 },
+      { stat: 'hp', op: 'add', value: 6 },
+    ],
+  },
+  loot: { weight: 0.35, minDepth: 19 },
 });

@@ -1,6 +1,6 @@
 /** Log wording for the quests domain's events (`src/sim/quests/`). One entry per event type. */
 import { formatNumber } from '../../../core';
-import type { QuestsEvent, RewardAmounts } from '../../../sim';
+import type { DepthBonus, KnownReward, QuestsEvent, RewardAmounts } from '../../../sim';
 import { currencyName } from '../runSummaryText';
 import { defineHighlight, mention } from './types';
 import { onFloor } from './types';
@@ -20,11 +20,22 @@ export function rewardText(reward: RewardAmounts): string {
   return parts.length === 1 ? (parts[0] as string) : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1) as string}`;
 }
 
-function contractList(contracts: readonly { contract: string; reward: RewardAmounts }[]): LogPart[] {
+/**
+ * A contract's reward as far as the player may know it, for every surface that shows one: the
+ * amounts, plus the depth rule while the total is secret ("100 Renown, plus 140 for each floor the
+ * dungeon has past 12"). `amounts` words the known part.
+ */
+export function contractRewardText(reward: RewardAmounts, depthBonus?: DepthBonus, amounts: (reward: RewardAmounts) => string = rewardText): string {
+  const known = amounts(reward);
+  if (depthBonus === undefined) return known;
+  return `${known}, plus ${formatNumber(depthBonus.perFloor)} for each floor the dungeon has past ${depthBonus.past}`;
+}
+
+function contractList(contracts: readonly ({ contract: string } & KnownReward)[]): LogPart[] {
   const out: LogPart[] = [];
   contracts.forEach((c, i) => {
     if (i > 0) out.push(i === contracts.length - 1 ? ' and ' : ', ');
-    out.push(mention(c.contract), ` (${rewardText(c.reward)})`);
+    out.push(mention(c.contract), ` (${contractRewardText(c.reward, c.depthBonus)})`);
   });
   return out;
 }

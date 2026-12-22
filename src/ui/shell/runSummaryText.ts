@@ -8,6 +8,9 @@ import { BUILDINGS, CONTRACTS, TALENT_TREES, TALENTS, defName, DEITIES, describe
 import type { Milestone } from '../../content';
 import {
   CHRONICLE_TRACKER,
+  DEEP_RENOWN_EXPONENT,
+  DEEP_RENOWN_STEP,
+  DEEP_RENOWN_THRESHOLD,
   depthRenown,
   describeRequirement,
   favorDeity,
@@ -183,11 +186,12 @@ export const WIPE_LOSS_PERCENT = `${Math.round(WIPE_LOSS_SHARE * 100)}%`;
 
 /** The Renown formula shown in tooltips, derived from the tuneable constants in `trackers.ts` (ETH-085). */
 export const RENOWN_FORMULA_TEXT =
-  `${RENOWN_PER_FLOOR} × floor^${RENOWN_DEPTH_EXPONENT} (rounded) per floor below floor 1, ` +
+  `${RENOWN_PER_FLOOR} × floor^${RENOWN_DEPTH_EXPONENT} (rounded) per floor below floor 1; ` +
+  `each floor past ${DEEP_RENOWN_THRESHOLD} adds ${DEEP_RENOWN_STEP} × (floor − ${DEEP_RENOWN_THRESHOLD})^${DEEP_RENOWN_EXPONENT} (rounded) more, ` +
   `plus 1 per ${TURNS_PER_RENOWN} turns survived.`;
 
 /** Concrete per-floor sample amounts for the Renown formula tooltip, derived from `renownForFloor`. */
-export const RENOWN_FORMULA_EXAMPLES = [2, 5, 10].map((d) => `Floor ${d}: ${renownForFloor(d)}`).join(' · ');
+export const RENOWN_FORMULA_EXAMPLES = [2, 5, 10, 20].map((d) => `Floor ${d}: ${renownForFloor(d)}`).join(' · ');
 
 /** How a run's earned Renown breaks down by floor, turns, contracts and other bonuses (ETH-085). */
 export interface RenownBreakdown {

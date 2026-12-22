@@ -5,9 +5,9 @@
  */
 import { CONTRACTS, DUNGEONS } from '../../../content';
 import { buildingQuestRefusal, capacity, chosenContracts, chosenDungeon, contractSlots, inDungeon, isAvailable, questOffer, withOptIns } from '../../../meta';
-import { applyRewardMultiplier } from '../../../sim';
+import { applyRewardMultiplier, contractDepthBonus } from '../../../sim';
 import { Explain } from '../../codex/Explain';
-import { rewardText } from '../../shell/logText/quests';
+import { contractRewardText } from '../../shell/logText/quests';
 import styles from '../panels.module.css';
 import type { PreparePanelProps } from '../types';
 
@@ -59,7 +59,7 @@ export function ContractsPanel({ profile, choices, update }: PreparePanelProps) 
                 <Explain id={c.id} />
               </span>
               <span className={styles.note}>
-                Pays {rewardText(contractPay(c.reward, bonus))}
+                Pays {contractRewardText(contractPay(c.reward, bonus), contractDepthBonus(c.id, DUNGEONS.get(dungeonId).depth.max, 1 + bonus / 100))}
                 {bonus > 0 && ` (+${bonus}% Guild)`}
                 {offer.state === 'locked' ? ` · not offered yet: ${offer.need}` : !open && !elsewhere && ' · locked: unlocked by an upgrade'}
                 {elsewhere && ` · only offered in ${home}: pick it in the Dungeon section`}
