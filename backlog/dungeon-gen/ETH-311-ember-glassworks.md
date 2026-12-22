@@ -7,7 +7,7 @@ priority: P2
 milestone: M5.6
 epic: dungeon-gen
 size: M
-depends_on: [ETH-303]
+depends_on: [ETH-303, ETH-376]
 created: 2026-12-22
 updated: 2026-12-22
 ---
@@ -55,6 +55,7 @@ About **38 × 22** tiles in the Old Delve, scaling up to **52 × 30** on the lar
 - [ ] **One-time claim & entry rules:** Once used, the Brazier is spent for the run; revisiting, leaving or reloading never refreshes the buff, cleanse or Chart Fragments. AI follows the standard ETH-293 / ETH-303 stance rules (*Steady*, *Plunder*, *Reckless* enter; *Cautious* enters at ≥70% combined party HP; *Delve* and *Fall back* skip; possessed players act freely; retreat always wins).
 - [ ] **Codex, log & tooltips:** Add Codex entries for the Ember Glassworks, the Flue Charts chart, `template.ember_touched` and `status.hearth_kindled`, plus clear log lines and tooltips for the furnace shutter, Cinder Flare vents and Brazier effect.
 - [ ] **Tests:** Fixed-seed tests with hand-built maps verifying: both catwalk routes back stay passable; pier and catwalk guards draw from the floor's pool (with shallow-floor fallback); `template.ember_touched` applies `status.burning` (2 turns, 2 HP/turn) on hit and vents the radius-1 Cinder Flare zone on engaging or dropping below half HP; tapping the Brazier purges harmful statuses (including `status.burning`), grants `status.hearth_kindled` with exact modifiers and 150-turn duration, and stacks cleanly with food buffs and the Bellfoundry ward; Chart Fragments pay once only; reload and Rematch behave per ETH-302 / ETH-303.
+- [ ] Live in normal runs once merged: placed once per dungeon until ETH-296 sets the live rates, with its chart on sale (ETH-301).
 
 ## Notes
 - **Proposed ETH-292 / ETH-293 slot 2 assignment** (pending Nate's approval before updating `docs/design/m56-bonus-sections.html`, `ETH-292` and `ETH-301`):
@@ -71,3 +72,4 @@ About **38 × 22** tiles in the Old Delve, scaling up to **52 × 30** on the lar
 
 ## Log
 - 2026-12-22: Drafted as The Sunken Stillhouse (water-themed), then replaced at Nate's request with The Ember Glassworks (fire-themed) for the reserved ETH-311 Reach slot (slot 2: Drowned Cisterns Lost Chart).
+- 2026-12-22: M5.6 replan with Nate: planned for Wave 17. Also depends on ETH-376, split from ETH-303. The design, chart names and prices still need Nate's approval.

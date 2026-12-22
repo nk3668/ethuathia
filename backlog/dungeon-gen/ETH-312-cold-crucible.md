@@ -7,7 +7,7 @@ priority: P2
 milestone: M5.6
 epic: dungeon-gen
 size: M
-depends_on: [ETH-303]
+depends_on: [ETH-303, ETH-376]
 created: 2026-12-22
 updated: 2026-12-22
 ---
@@ -56,6 +56,7 @@ About **36 × 22** tiles in the Old Delve, scaling up to **50 × 30** on the lar
 - [ ] **AI choice & possession:** The AI picks automatically by stance and party gear (*Cautious* prefers **Temper Armor**; *Reckless*, *Plunder* and *Steady* prefer **Temper Weapons**; switches to the other choice if the preferred one has zero upgrade targets), and logs the reason in the trace. A possessing player picks freely via ETH-116's choice picker. Entry follows standard ETH-293 / ETH-303 stance rules (*Delve* and *Fall back* skip; retreat always wins).
 - [ ] **One-time claim & Codex/log/tooltips:** Once either choice is claimed, the Anvil is spent for the run and cannot be refreshed by revisiting, leaving or reloading. Add Codex entries for the Cold Crucible, the Crucible Seal chart and `template.quench_bound`, plus clear log lines and tooltips for the bulkhead, locked Anvil, Guardian tether and tempering outcome.
 - [ ] **Tests:** Fixed-seed tests with hand-built maps verifying: Anvil is locked while the Guardian lives and unlocks on its death; the Guardian is tethered and does not follow a fleeing party onto the main floor; `template.quench_bound` stats and Quench-Chill zone trigger; **Temper Weapons** adds +1 `enchant.honed` on melee/ranged weapons and +1 `enchant.channeled` on staves; **Temper Armor** adds +1 `enchant.reinforced` on armor (falling back to shield); unidentified/cursed tempered items are identified and uncursed; `maxLevel` cap and empty-slot fallback (other worn slot, then identify/uncurse + gold); AI stance-driven choice and zero-target switch; one-time claim, reload and Rematch.
+- [ ] Live in normal runs once merged: placed once per dungeon until ETH-296 sets the live rates, with its chart on sale (ETH-301).
 
 ## Notes
 - **Proposed ETH-292 / ETH-293 slot 6 assignment** (pending Nate's approval before updating `docs/design/m56-bonus-sections.html`, `ETH-292` and `ETH-301`):
@@ -71,3 +72,4 @@ About **36 × 22** tiles in the Old Delve, scaling up to **50 × 30** on the lar
 
 ## Log
 - 2026-12-22: Drafted for Nate's review as the reserved ETH-312 Reach proposal (slot 6: Black Fathoms Lost Chart).
+- 2026-12-22: M5.6 replan with Nate: planned for Wave 17. Also depends on ETH-376, split from ETH-303. The design, chart names and prices still need Nate's approval. Check the size at the spec: a new template, a zone, a gear-tempering outcome and an AI choice may be more than M.

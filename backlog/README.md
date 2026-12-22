@@ -43,7 +43,7 @@ backlog/
 | `type` | `feature` · `bug` · `chore` (tooling or refactoring) · `spike` (research or prototype) · `content` (data such as monsters and items) |
 | `status` | `idea` · `ready` · `in-progress` · `blocked` · `pending-review` · `done` · `dropped` |
 | `priority` | `P0` now · `P1` this milestone · `P2` soon · `P3` someday |
-| `milestone` | `M0`, `M1`, `M1.5`, `M1.6`, `M2`, `M2.1`, `M2.2`, `M3`–`M8`, `M5.1`, `M5.4`, `M5.4.1`, `M5.5`, `M5.5.1`, `M5.6`, `M6.1` (one theme each; M2.1 and M2.2 are the town-tree and minimal-Omen stages of M2, M5.1 is miscellaneous changes, M5.4 and M5.4.1 cover review fixes, M5.5 the second dungeon, M5.5.1 its merge review follow-ups, M5.6 the Cartographer, bonus sections and route forks, and M6.1 deferred M5.5 merge review follow-ups; see the roadmap in `docs/GAME-DESIGN.md` §10) · `later` |
+| `milestone` | `M0`, `M1`, `M1.5`, `M1.6`, `M2`, `M2.1`, `M2.2`, `M3`–`M8`, `M5.1`, `M5.4`, `M5.4.1`, `M5.5`, `M5.5.1`, `M5.6`, `M5.7`, `M6.1` (one theme each; M2.1 and M2.2 are the town-tree and minimal-Omen stages of M2, M5.1 is miscellaneous changes, M5.4 and M5.4.1 cover review fixes, M5.5 the second dungeon, M5.5.1 its merge review follow-ups, M5.6 the Cartographer and bonus sections, M5.7 route forks, and M6.1 deferred M5.5 merge review follow-ups; see the roadmap in `docs/GAME-DESIGN.md` §10) · `later` |
 | `epic` | name of the epic's folder, or `none` |
 | `size` | `S` under half a day · `M` 1–2 days · `L` too big: split it |
 | `depends_on` | list of IDs, e.g. `[ETH-003, ETH-004]` |

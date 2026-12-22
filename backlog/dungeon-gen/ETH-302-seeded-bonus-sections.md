@@ -26,6 +26,9 @@ Let players find sealed destinations before they can buy access.
 - [ ] Add the section to the right of or below the finished floor, so main-floor tile positions, monsters and items are identical with and without it. Floors already built in an older save stay as they are.
 - [ ] Section size grows with its floor: from about 32 to 44 tiles wide in the Old Delve to about 44 to 60 on the largest Underfold floors (sizes per type on the bonus sections page). Monster counts grow with the space.
 - [ ] One section per floor. Floor 1 and mini-boss floors are used only when nothing else is left, and the Collapsed Survey is never on the last floor.
+- [ ] Add the registry of section types and a `RunConfig` field listing the types the guild can open. Generation never reads that field. ETH-301 fills it and ETH-303 reads it.
+- [ ] Placement runs over registered types only. No real type ships here, so normal runs have no sections yet. One test type covers the tests and forced smoke runs.
+- [ ] Add the section last, after every floor plan and stratum boss hook in `planFloor`.
 - [ ] Nothing reveals an unfound section: the snapshot and map keep the main floor's size until its gate is found. Add the two-seeds secrecy test (section present or not).
 
 ## Notes
@@ -35,3 +38,4 @@ See [ETH-292](../town-meta/ETH-292-underfold-currency.md) and [ETH-293](../dunge
 - 2026-12-14: Added during Nate's M5.5 scope review.
 - 2026-12-14: Moved to M5.6 (M5.5 split). Depends on ETH-166, which implies every floor type and stratum is in.
 - 2026-12-22: Criteria added from the approved [bonus sections page](../../docs/design/m56-bonus-sections.html) (ETH-293).
+- 2026-12-22: M5.6 replan with Nate: this item owns the section registry and the `RunConfig` field that ETH-301 and ETH-303 share, so those two can be built side by side in Wave 12. Planned for Wave 11 with ETH-300.

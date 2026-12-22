@@ -4,12 +4,12 @@ title: Add Cartographer scouting and route preferences
 type: feature
 status: idea
 priority: P2
-milestone: M5.6
+milestone: M5.7
 epic: town-meta
 size: M
 depends_on: [ETH-297, ETH-301]
 created: 2026-12-14
-updated: 2026-12-14
+updated: 2026-12-22
 ---
 
 ## Summary
@@ -25,8 +25,9 @@ Let players plan a route in town and understand the party's choice at a fork.
 - [ ] Test two different preferences on the same seed and check that scouting respects hidden depth and existing exploration talents.
 
 ## Notes
-See the M5.6 plan in [the index](../INDEX.md). Details remain open for spec review.
+See the M5.7 plan in [the index](../INDEX.md). Details remain open for spec review.
 
 ## Log
 - 2026-12-14: Added during Nate's M5.5 scope review.
 - 2026-12-14: Claude review with Nate: whether section entry gets a per-type override is now decided here.
+- 2026-12-22: Moved to M5.7 (Nate) with ETH-297.
