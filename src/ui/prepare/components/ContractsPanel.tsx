@@ -4,7 +4,7 @@
  * takes at least one, so the last one can't be cleared.
  */
 import { CONTRACTS, DUNGEONS } from '../../../content';
-import { buildingQuestRefusal, capacity, chosenContracts, chosenDungeon, contractSlots, inDungeon, isAvailable, questOffer, withOptIns } from '../../../meta';
+import { buildingQuestRefusal, capacity, chosenContracts, chosenDungeon, contractRoom, contractSlots, inDungeon, isAvailable, questOffer, withOptIns } from '../../../meta';
 import { applyRewardMultiplier, contractDepthBonus } from '../../../sim';
 import { Explain } from '../../codex/Explain';
 import { contractRewardText } from '../../shell/logText/quests';
@@ -23,6 +23,10 @@ export function ContractsPanel({ profile, choices, update }: PreparePanelProps) 
   const chosen = chosenDefs.map((d) => d.id);
   const bonus = capacity(withOptIns(profile, choices.optIns), 'contractRewardBonus', 0);
   const full = chosen.length >= slots;
+  // ETH-342: say so when this dungeon can't fill every slot, and name an open one that fills more.
+  const room = contractRoom(profile, dungeonId);
+  const best = contractRoom(profile);
+  const fuller = best.usable > room.usable ? DUNGEONS.get(best.dungeonIds[0] as string).name : null;
   const toggle = (id: string, on: boolean) => {
     if (on) {
       // With one slot, picking another contract swaps it in.
@@ -69,6 +73,12 @@ export function ContractsPanel({ profile, choices, update }: PreparePanelProps) 
           </label>
         );
       })}
+      {room.usable < slots && (
+        <span className={styles.note}>
+          {room.usable} of your {slots} slots can be filled in {DUNGEONS.get(dungeonId).name}: each contract once, and only one building
+          quest per run.{fuller !== null && ` ${fuller} can fill ${best.usable}.`}
+        </span>
+      )}
       <span className={styles.note}>Victory needs every contract complete, then the walk back out.</span>
     </fieldset>
   );
