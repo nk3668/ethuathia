@@ -2,14 +2,14 @@
 id: ETH-293
 title: Design bonus sections that expand dungeon floors and open through Cartographer charts
 type: spike
-status: idea
+status: in-progress
 priority: P2
 milestone: M5.6
 epic: dungeon-gen
 size: S
 depends_on: []
 created: 2026-12-14
-updated: 2026-12-14
+updated: 2026-12-22
 ---
 
 ## Summary
@@ -75,3 +75,4 @@ Keep original floor plans intact for already visited floors in older saves. Meas
 - 2026-12-14: Nate added grove supplies, a persistent damage shield and guaranteed currency. Capped each type at one per dungeon and separated development placement from normal rates.
 - 2026-12-14: Claude review with Nate: moved to M5.6; design page made this item's deliverable; ETH-116 is the interaction system; keepers are not creatures for now (ETH-310 in M6); the ward blocks damage only and stacks with Warded; the return surge uses opened sections; the stance decides entry; Claude added the Collapsed Survey (ETH-307) and the Trial Hall (ETH-308); Gemini adds two more.
 - 2026-12-14: Nate: themed gates per section, not a shared gate.
+- 2026-12-22: Started in M5.6 Wave 10 (with ETH-116 and ETH-292) on `eth-293-bonus-sections`, from `m56-wave-10`; worktree `.claude/worktrees/eth-293`. Peer review: Low (design only). ETH-292 owns the payout and price numbers, and ETH-293's page quotes them. Nate: the page leaves two open slots for Gemini's section types.

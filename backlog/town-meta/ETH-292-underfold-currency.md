@@ -2,14 +2,14 @@
 id: ETH-292
 title: Plan Chart Fragments, the Cartographer's currency, and its later third-dungeon unlock
 type: spike
-status: idea
+status: in-progress
 priority: P2
 milestone: M5.6
 epic: town-meta
 size: S
 depends_on: []
 created: 2026-12-14
-updated: 2026-12-14
+updated: 2026-12-22
 ---
 
 ## Summary
@@ -59,3 +59,4 @@ Proposal for Nate to review:
 - 2026-12-14: Claude review with Nate: named Chart Fragments; sources limited to the deep Underfold and bonus sections; moved to M5.6 with the rest of the Cartographer work.
 - 2026-12-14: Nate: do both, a general currency and named pieces, each needed for different unlocks; named pieces awarded once, only on successful runs. Claude proposed Lost Charts carried by the Underfold's stratum mini-bosses.
 - 2026-12-14: Nate: Lost Charts are a chance drop, not guaranteed; never one already unlocked; kept on a retreat as well as a victory; at most 2 per run to start.
+- 2026-12-22: Started in M5.6 Wave 10 (with ETH-116 and ETH-293) on `eth-292-chart-fragments`, from `m56-wave-10`; worktree `.claude/worktrees/eth-292`. Peer review: Low (design only). ETH-292 owns the payout and price numbers, and ETH-293's page quotes them. Nate: the page leaves two open slots for Gemini's section types.

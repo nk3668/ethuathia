@@ -4,12 +4,12 @@ title: Run the 200-seed acceptance checks deferred from ETH-166 on both dungeons
 type: chore
 status: idea
 priority: P2
-milestone: M5.6
+milestone: later
 epic: tools-balance
 size: M
 depends_on: [ETH-166, ETH-344, ETH-352, ETH-353, ETH-356, ETH-358, ETH-361]
 created: 2026-12-21
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 ## Summary
@@ -33,3 +33,4 @@ Watch three points from the ETH-166 code review: how often deep pursuers on the 
 ## Log
 - 2026-12-21: Filed when ETH-166 closed, to carry its unmet criteria (Nate).
 - 2026-12-21: From ETH-356: look at Runeward MP in the Underfold. With both Siphon talents, Runic Ward was ready and wanted but short of MP in 48% of those steps (20 seeds), and that build won 6 of 20, against 8 before its damage bonus was removed.
+- 2026-12-22: Descoped from M5.6 and moved to `later` (Nate): this milestone needs no 200-seed run. The Old Delve question (tune it, or change its section 2 bands) stays open here.
