@@ -1,6 +1,6 @@
 # Backlog Index
 
-**Next ID: ETH-365** (ETH-311 and ETH-312 are reserved for Gemini's two bonus-section types, being added on 2026-12-14.)
+**Next ID: ETH-367** (ETH-311 and ETH-312 are reserved for Gemini's two bonus-section types, being added on 2026-12-14.)
 
 **Current milestone: M5.6 (pre-M6 fixes, then the Cartographer, bonus sections and route forks). M5.5 closed 2026-12-21 (Nate); its open acceptance checks moved to ETH-360.**
 
@@ -130,7 +130,7 @@ Sizing (Nate, 2026-12-14): ETH-249 split into ETH-249 (terrain) and ETH-313 (gen
 ETH-166 now depends on both. All M5.5 `depends_on` fields were reviewed on 2026-12-14; only ETH-166 changed.
 
 **M5.6 – Cartographer, bonus sections and route forks** follows ETH-166. Its capstone is ETH-299. Wave numbers are pending, but the order is:
-0. Fixes moved in from M6.1 (Nate, 2026-12-21), to finish before M6. First ETH-353 (deep helms, gloves and boots), ETH-354 (hidden depth leak) and ETH-352 (faster sims). Then ETH-356, ETH-357, ETH-358, ETH-355, ETH-344, ETH-337, ETH-342, ETH-361 (unidentified evasion gear, filed 2026-12-21) and ETH-359. ETH-360 (the 200-seed checks left over from ETH-166) follows them. The ones that affect balance or measurement must land before ETH-299. Wave 1, on `m56-wave-1`: ETH-354 (#310) and ETH-353 (#311), done. Wave 2, on `m56-wave-2` (Nate, 2026-12-21): ETH-361 (#313) and ETH-337 (#314), done. It filed ETH-362, ETH-363 and ETH-364, not placed in a wave. Wave 3, on `m56-wave-3` (Nate, 2026-12-21): ETH-352 (#316), done. Wave 4, on `m56-wave-4` (Nate, 2026-12-21): ETH-356 (#318) and ETH-357 (#319), done. Wave 5, on `m56-wave-5` (Nate, 2026-12-21): ETH-344 (#321) and ETH-358 (#322), done. Wave 6, on `m56-wave-6` (Nate, 2026-12-22): ETH-342 (#324) and ETH-355 (#325), done.
+0. Fixes moved in from M6.1 (Nate, 2026-12-21), to finish before M6. First ETH-353 (deep helms, gloves and boots), ETH-354 (hidden depth leak) and ETH-352 (faster sims). Then ETH-356, ETH-357, ETH-358, ETH-355, ETH-344, ETH-337, ETH-342, ETH-361 (unidentified evasion gear, filed 2026-12-21) and ETH-359. ETH-360 (the 200-seed checks left over from ETH-166) follows them. The ones that affect balance or measurement must land before ETH-299. Wave 1, on `m56-wave-1`: ETH-354 (#310) and ETH-353 (#311), done. Wave 2, on `m56-wave-2` (Nate, 2026-12-21): ETH-361 (#313) and ETH-337 (#314), done. It filed ETH-362, ETH-363 and ETH-364, not placed in a wave. Wave 3, on `m56-wave-3` (Nate, 2026-12-21): ETH-352 (#316), done. Wave 4, on `m56-wave-4` (Nate, 2026-12-21): ETH-356 (#318) and ETH-357 (#319), done. Wave 5, on `m56-wave-5` (Nate, 2026-12-21): ETH-344 (#321) and ETH-358 (#322), done. Wave 6, on `m56-wave-6` (Nate, 2026-12-22): ETH-342 (#324) and ETH-355 (#325), done. ETH-365 and ETH-366, found during the wave, are added to it (Nate, 2026-12-22).
 1. ETH-116 dungeon encounters (pulled from M6; ready, deps done): the interact action and one-time uses every section needs. The design spikes ETH-292 (Chart Fragments) and ETH-293 (bonus sections; its deliverable is a design page for Nate) can run alongside or earlier.
 2. ETH-300 Chart Fragments, and ETH-302 seeded bonus sections.
 3. ETH-301 the Cartographer and its charts (takes over ETH-174, dropped), and ETH-303 discovering, entering and skipping sections.
@@ -469,6 +469,8 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-362](combat-items/ETH-362-drop-order-ignores-weight.md) | Account for weight when an overloaded adventurer drops items | combat-items | M5.6 | P2 | idea | S |
 | [ETH-363](combat-items/ETH-363-unweighable-gear-stats.md) | Let auto-equip compare gear when a stat has no weight | combat-items | M5.6 | P2 | idea | S |
 | [ETH-364](combat-items/ETH-364-untrained-unidentified-gear.md) | Stop auto-equip risking a curse for unidentified gear the wearer is untrained with | combat-items | M5.6 | P2 | idea | S |
+| [ETH-365](ui-shell/ETH-365-topbar-roused-tooltip.md) | Correct the floor tooltip's climb-out text in dungeons with Roused monsters | ui-shell | M5.6 | P2 | in-progress | S |
+| [ETH-366](town-meta/ETH-366-tree-node-names-cut-off.md) | Show upgrade names in full in the town trees | town-meta | M5.6 | P2 | in-progress | S |
 | [ETH-299](tools-balance/ETH-299-exploration-balance.md) | M5.6 capstone - bonus sections, Chart Fragments, route forks and return-trip balance | tools-balance | M5.6 | P2 | idea | M |
 | [ETH-359](tools-balance/ETH-359-eth166-docs-and-test-gaps.md) | Close the ETH-166 documentation and test gaps | tools-balance | M5.6 | P3 | idea | S |
 | [ETH-310](dungeon-gen/ETH-310-grove-keepers-as-creatures.md) | Turn the Elder Grove keepers into neutral or friendly creatures | dungeon-gen | M6 | P2 | idea | M |
