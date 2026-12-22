@@ -163,6 +163,12 @@ export function checkTalentNodes(defs: readonly TalentDef[]): string[] {
             problems.push(`${label(def)}: grants[${i}].turnsStatuses names "${st}", which "${abId}" does not apply`);
           }
         }
+        if (grant.amountKinds !== undefined) {
+          const named = (e: { kind: string }) => (grant.amountKinds as readonly string[]).includes(e.kind);
+          if (!ab.effects.some((e) => named(e.effect) || (e.effect.kind === 'createZone' && e.effect.effects.some(named)))) {
+            problems.push(`${label(def)}: grants[${i}].amountKinds names no effect kind "${abId}" has`);
+          }
+        }
         if (grant.addZoneEffects !== undefined && !ab.effects.some((e) => e.effect.kind === 'createZone')) {
           problems.push(`${label(def)}: grants[${i}].addZoneEffects targets "${abId}", which creates no ground zone`);
         }
