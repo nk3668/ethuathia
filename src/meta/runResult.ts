@@ -2,19 +2,19 @@
  * Meta's side of the `RunResult` (defined by the sim's run domain, `src/sim/run/result.ts`):
  * checking one before it is banked, and turning its flat reward amounts into `Currencies`.
  */
-import { favorDeity, RENOWN, RUN_OUTCOMES, TROPHIES } from '../sim';
+import { favorDeity, FRAGMENTS, RENOWN, RUN_OUTCOMES, TROPHIES } from '../sim';
 import type { RewardAmounts, RunResult, StashSaleRecord } from '../sim';
 import { addCurrencies, subtractCurrencies } from './currencies';
 import type { Currencies } from './currencies';
 
-/** `amounts` (keyed `renown`, `trophies`, `favor:<deity id>`) as `Currencies`. Unknown keys are ignored. */
+/** `amounts` (keyed `renown`, `trophies`, `fragments`, `favor:<deity id>`) as `Currencies`. Unknown keys are ignored. */
 export function currenciesFromRewards(amounts: Readonly<RewardAmounts>): Currencies {
   const favor: Record<string, number> = {};
   for (const [key, n] of Object.entries(amounts)) {
     const deity = favorDeity(key);
     if (deity !== null && n > 0) favor[deity] = (favor[deity] ?? 0) + n;
   }
-  return { renown: amounts[RENOWN] ?? 0, trophies: amounts[TROPHIES] ?? 0, favor };
+  return { renown: amounts[RENOWN] ?? 0, trophies: amounts[TROPHIES] ?? 0, fragments: amounts[FRAGMENTS] ?? 0, favor };
 }
 
 /** Net currencies banked from a `RunResult`: `(atRisk - lost) + (converted ?? {})` (ETH-083). */
@@ -32,8 +32,8 @@ function checkRewardMap(field: string, amounts: Readonly<RewardAmounts>, problem
   }
   for (const [key, n] of Object.entries(amounts)) {
     const deity = favorDeity(key);
-    if (key !== RENOWN && key !== TROPHIES && (deity === null || !DEITY_ID.test(deity))) {
-      problems.push(`${field}.${key} is not a currency id (renown, trophies or favor:deity.<id>)`);
+    if (key !== RENOWN && key !== TROPHIES && key !== FRAGMENTS && (deity === null || !DEITY_ID.test(deity))) {
+      problems.push(`${field}.${key} is not a currency id (renown, trophies, fragments or favor:deity.<id>)`);
     }
     if (!Number.isFinite(n) || n < 0) problems.push(`${field}.${key} is ${n}, not a finite amount of 0 or more`);
   }

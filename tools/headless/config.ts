@@ -232,7 +232,7 @@ export function parseUpgradeEntry(raw: string): { id: string; rank: number; forc
  */
 export function buildHeadlessProfile(preset: HeadlessPreset = 'fresh', upgrades: readonly string[] = []): Profile {
   const base = newProfile();
-  let profile: Profile = { ...base, currencies: { renown: 1_000_000, trophies: 1_000_000, favor: {} } };
+  let profile: Profile = { ...base, currencies: { renown: 1_000_000, trophies: 1_000_000, fragments: 1_000_000, favor: {} } };
 
   if (preset === 'progressed') {
     // The Smithy's Reinforced Wagon (the third berth) needs the Smithy open, which its quest does in a real game.

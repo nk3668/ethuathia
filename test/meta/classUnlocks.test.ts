@@ -38,7 +38,7 @@ const SMITHY = 'building.smithy';
 const REAVER_REQ: Requirement = { cond: 'cond.run_kills', params: { min: 40 } };
 const LOREKEEPER_REQ: Requirement = { cond: 'cond.run_identified', params: { min: 5 } };
 
-const rich = (p: Profile = newProfile()): Profile => ({ ...p, currencies: { renown: 10_000, trophies: 10_000, favor: {} } });
+const rich = (p: Profile = newProfile()): Profile => ({ ...p, currencies: { renown: 10_000, trophies: 10_000, fragments: 0, favor: {} } });
 const reached = (depth: number, outcome: RunResult['outcome'] = 'retreat'): RunResult => ({ ...emptyRunResult(outcome), deepestDepth: depth });
 const metReq = (req: Requirement, depth = 1, outcome: RunResult['outcome'] = 'retreat'): RunResult => ({
   ...reached(depth, outcome),

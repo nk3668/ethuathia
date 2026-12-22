@@ -17,7 +17,7 @@ describe('newProfile', () => {
     const profile = newProfile();
     assertPlainData(profile);
     expect(checkProfile(profile)).toEqual([]);
-    expect(profile.currencies).toEqual({ renown: 0, trophies: 0, favor: {} });
+    expect(profile.currencies).toEqual({ renown: 0, trophies: 0, fragments: 0, favor: {} });
     expect(profile.history.totals.runs).toBe(0);
   });
 
@@ -32,6 +32,7 @@ describe('currenciesFromRewards', () => {
     expect(currenciesFromRewards({ renown: 5, trophies: 2, [DAWN]: 3, [TIDE]: 0 })).toEqual({
       renown: 5,
       trophies: 2,
+      fragments: 0,
       favor: { 'deity.dawn': 3 },
     });
   });
@@ -41,7 +42,7 @@ describe('applyRunResult', () => {
   it('banks the whole at-risk total on a victory or retreat', () => {
     for (const outcome of ['victory', 'retreat'] as const) {
       const after = applyRunResult(newProfile(), result({ outcome, atRisk: { renown: 120, trophies: 7, [DAWN]: 4 } }));
-      expect(after.currencies).toEqual({ renown: 120, trophies: 7, favor: { 'deity.dawn': 4 } });
+      expect(after.currencies).toEqual({ renown: 120, trophies: 7, fragments: 0, favor: { 'deity.dawn': 4 } });
     }
   });
 
@@ -50,15 +51,15 @@ describe('applyRunResult', () => {
       newProfile(),
       result({ outcome: 'wipe', atRisk: { renown: 100, trophies: 9, [DAWN]: 8 }, lost: { renown: 25, trophies: 2, [DAWN]: 2 } }),
     );
-    expect(after.currencies).toEqual({ renown: 75, trophies: 7, favor: { 'deity.dawn': 6 } });
-    expect(after.history.recent[0]?.lost).toEqual({ renown: 25, trophies: 2, favor: { 'deity.dawn': 2 } });
+    expect(after.currencies).toEqual({ renown: 75, trophies: 7, fragments: 0, favor: { 'deity.dawn': 6 } });
+    expect(after.history.recent[0]?.lost).toEqual({ renown: 25, trophies: 2, fragments: 0, favor: { 'deity.dawn': 2 } });
     expect(after.history.totals.wipes).toBe(1);
   });
 
   it('adds to what is already banked, per deity', () => {
     let profile = applyRunResult(newProfile(), result({ atRisk: { renown: 10, [DAWN]: 1 } }));
     profile = applyRunResult(profile, result({ atRisk: { renown: 5, [DAWN]: 2, [TIDE]: 3 } }));
-    expect(profile.currencies).toEqual({ renown: 15, trophies: 0, favor: { 'deity.dawn': 3, 'deity.tide': 3 } });
+    expect(profile.currencies).toEqual({ renown: 15, trophies: 0, fragments: 0, favor: { 'deity.dawn': 3, 'deity.tide': 3 } });
   });
 
   it('is pure: the input profile is unchanged and the output is plain data', () => {
@@ -102,7 +103,7 @@ describe('applyRunResult', () => {
 
 describe('checkProfile', () => {
   it('reports the slice and path of a bad value', () => {
-    const bad = { ...newProfile(), currencies: { renown: -3, trophies: 0, favor: {} } };
+    const bad = { ...newProfile(), currencies: { renown: -3, trophies: 0, fragments: 0, favor: {} } };
     expect(checkProfile(bad)).toEqual([expect.stringMatching(/^currencies\.renown: /)]);
     expect(checkProfile(null)).toEqual(['profile is not an object']);
   });

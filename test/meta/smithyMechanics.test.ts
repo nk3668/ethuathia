@@ -13,7 +13,7 @@ const SMITHY = BUILDING_SMITHY.id;
 const id = (name: string) => `upgrade.${name}`;
 const rich = (): Profile => ({
   ...newProfile(),
-  currencies: { renown: 100_000, trophies: 100_000, favor: {} },
+  currencies: { renown: 100_000, trophies: 100_000, fragments: 0, favor: {} },
   milestones: { unlocked: [{ id: SMITHY, run: 1 }] },
 });
 const config = (p: Profile) => buildRunConfig(p, defaultRunChoices(), 7);

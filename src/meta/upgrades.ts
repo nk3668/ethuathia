@@ -71,7 +71,7 @@ export function canAfford(have: Currencies, cost: Currencies): boolean {
 }
 
 function isZero(c: Currencies): boolean {
-  return c.renown === 0 && c.trophies === 0 && Object.values(c.favor).every((n) => n === 0);
+  return c.renown === 0 && c.trophies === 0 && c.fragments === 0 && Object.values(c.favor).every((n) => n === 0);
 }
 
 /** "120 Renown, 3 Favor of the Dawn", for tooltips and reasons. "nothing" when empty. */
@@ -79,6 +79,7 @@ export function formatCurrencies(c: Currencies): string {
   const parts: string[] = [];
   if (c.renown > 0) parts.push(`${formatNumber(c.renown)} ${CURRENCY_INFO.renown.name}`);
   if (c.trophies > 0) parts.push(`${formatNumber(c.trophies)} ${CURRENCY_INFO.trophies.name}`);
+  if (c.fragments > 0) parts.push(`${formatNumber(c.fragments)} ${CURRENCY_INFO.fragments.name}`);
   for (const [deity, n] of Object.entries(c.favor)) {
     if (n > 0) parts.push(`${formatNumber(n)} ${CURRENCY_INFO.favor.name} of ${findDef(deity)?.name ?? deity}`);
   }
