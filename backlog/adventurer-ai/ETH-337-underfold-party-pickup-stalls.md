@@ -106,6 +106,33 @@ Three scenarios, all failing on the measured revision (the first two are now reg
 - The causes of the `act.explore` events (10 and 25) and the other non-pickup rows. Some explore waits behind a looter were seen, so they may share the queue cause.
 - The 5 `act.back_off` events (4 follow a pickup or drop give-up) were not traced as a cause of their own.
 
+### After the fix (same commands with `--jobs 3`, 10 seeds each)
+
+| Stuck events | A before | A after | B before | B after |
+|---|---|---|---|---|
+| All | 42 in 9 runs | 40 in 8 | 121 in 10 runs | 13 in 5 |
+| `act.pick_up` | 8 | 1 | 69 | 0 |
+| `act.drop_lowest` | 4 | 0 | 16 | 0 |
+| `act.explore` | 10 | 5 | 25 | 5 |
+| `act.rest` | 10 | 21 | 0 | 0 |
+| `act.guard_front` | 2 | 4 | 2 | 6 |
+| `act.flee` | 4 | 4 | 2 | 1 |
+| `act.back_off` | 2 | 2 | 3 | 1 |
+| other | 2 | 3 | 4 | 0 |
+
+| Runs | A before | A after | B before | B after |
+|---|---|---|---|---|
+| Turn caps | 0 | 0 | 0 | 0 |
+| Victory / retreat / wipe | 0 / 0 / 10 | 0 / 0 / 10 | 5 / 0 / 5 | 7 / 1 / 2 |
+| Mean depth | 9.6 | 9.9 | 19.3 | 20.8 |
+| Mean turns to run end | 5185 | 5768 | 12976 | 15160 |
+| Deaths / kills | 40 / 3049 | 40 / 3201 | 28 / 9025 | 27 / 10148 |
+
+- **Runs got longer** (A +11%, B +17%). In B most of it comes with getting further. A seed 1 is the clear worse case: the same wipe on floor 7, 3690 turns before and 9066 after.
+- **`act.rest` and `act.guard_front` rose.** Traced `rest` events in A seeds 1 and 5 are the flee-cycle notices (ETH-189) on floors 10-12, not loot. `guard_front` events are Bulwark stepping up to the same foe for 10 turns. Neither was investigated further.
+- The 50-turn loot limit did not fire once in the 13 runs replayed for event details (every run that still had a stuck event).
+- Ten seeds do not establish a change in win rate.
+
 ## Log
 - 2026-12-17: Filed in the [M5.5 merge review](../M5.5-REVIEW.md) at `b9199e5` from [#290](https://github.com/nk3668/ethuathia/pull/290), [#279](https://github.com/nk3668/ethuathia/pull/279).
 - 2026-12-21: Moved from M5.5.1 to M6.1 (Nate).
