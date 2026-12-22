@@ -6,7 +6,7 @@
  */
 import { defineItem } from './itemTypes';
 
-// --- Tier II (minDepth 13: Salt Catacombs & Petrified Grove) ----------------------------------
+// --- Tier II (minDepth 14: Salt Catacombs & Petrified Grove) ----------------------------------
 
 export const ITEM_KILNFORGED_MAUL = defineItem({
   id: 'item.kilnforged_maul',
@@ -314,7 +314,7 @@ export const ITEM_ROOTSOLE_BOOTS = defineItem({
   id: 'item.rootsole_boots',
   name: 'Rootsole boots',
   description: 'Boots soled with shavings of petrified root, which bite into slick stone and do not wear down.',
-  hint: 'Heavy-laced boots with ridged soles the colour of old wood.',
+  hint: 'Heavy-laced boots with ridged soles the color of old wood.',
   tags: [],
   glyph: { ch: '[', color: '#a09072', bold: true },
   category: 'armor',
