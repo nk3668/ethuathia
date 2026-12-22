@@ -1,19 +1,21 @@
 /**
- * The three currencies (CLAUDE.md §3): Renown, Trophies and Favor kept per deity. One shape,
+ * The four currencies (CLAUDE.md §3): Renown, Trophies, Chart Fragments and Favor kept per deity. One shape,
  * `Currencies`, serves banked totals in the profile and the amounts in a `RunResult`.
  */
 import { z } from 'zod';
 import { GOLD_PER_TROPHY, VALUE_PER_TROPHY } from '../content/economy';
 import { idSchema } from '../content/schema';
 
-export type CurrencyId = 'renown' | 'trophies' | 'favor';
+export type CurrencyId = 'renown' | 'trophies' | 'fragments' | 'favor';
 
-export const CURRENCY_IDS: readonly CurrencyId[] = ['renown', 'trophies', 'favor'];
+export const CURRENCY_IDS: readonly CurrencyId[] = ['renown', 'trophies', 'fragments', 'favor'];
 
 /** An amount of each currency. Favor is kept per deity, keyed by deity content id (`deity.x`). */
 export interface Currencies {
   readonly renown: number;
   readonly trophies: number;
+  /** Chart Fragments (ETH-300). */
+  readonly fragments: number;
   readonly favor: Readonly<Record<string, number>>;
 }
 
@@ -58,6 +60,10 @@ export const CURRENCY_INFO: Readonly<Record<CurrencyId, { name: string; about: s
     name: 'Trophies',
     about: trophiesAbout(),
   },
+  fragments: {
+    name: 'Chart Fragments',
+    about: 'Found deep in the Underfold, with its relic and from some of its named foes. Omens multiply them. The Cartographer will want them.',
+  },
   favor: {
     name: 'Favor',
     about: 'Earned per deity by victories, kept conducts and honoring your patron. Spent in the Temple.',
@@ -70,18 +76,19 @@ export const amountSchema = z.number().finite().nonnegative();
 export const currenciesSchema = z.object({
   renown: amountSchema,
   trophies: amountSchema,
+  fragments: amountSchema,
   favor: z.record(idSchema('deity'), amountSchema),
 });
 
 export function emptyCurrencies(): Currencies {
-  return { renown: 0, trophies: 0, favor: {} };
+  return { renown: 0, trophies: 0, fragments: 0, favor: {} };
 }
 
 /** `a + b`, per currency and per deity. */
 export function addCurrencies(a: Currencies, b: Currencies): Currencies {
   const favor: Record<string, number> = { ...a.favor };
   for (const [deity, n] of Object.entries(b.favor)) favor[deity] = (favor[deity] ?? 0) + n;
-  return { renown: a.renown + b.renown, trophies: a.trophies + b.trophies, favor };
+  return { renown: a.renown + b.renown, trophies: a.trophies + b.trophies, fragments: a.fragments + b.fragments, favor };
 }
 
 /** `a - b`, per currency and per deity, never below zero. A deity at zero is left out. */
@@ -94,6 +101,7 @@ export function subtractCurrencies(a: Currencies, b: Currencies): Currencies {
   return {
     renown: Math.max(0, a.renown - b.renown),
     trophies: Math.max(0, a.trophies - b.trophies),
+    fragments: Math.max(0, a.fragments - b.fragments),
     favor,
   };
 }

@@ -7,6 +7,7 @@ import { ABILITY_KIND } from './abilities';
 import { ATTRIBUTE_KIND } from './attributes';
 import { BOUNTY_KIND } from './bounties';
 import { BUNDLE_KIND } from './bundles';
+import { CURRENCY_KIND, LOST_CHART_KIND } from './charts';
 import { CLASS_KIND, CLASSES, untrainedLootProblems } from './classes';
 import { tacticFitContentProblems } from './tacticFit';
 import { CONTRACT_KIND } from './contracts';
@@ -22,6 +23,7 @@ import { ENCHANTMENT_KIND } from './enchantments';
 import { FAMILY_KIND } from './families';
 import { FEATURE_KIND, FEATURES } from './features';
 import { FLOOR_TYPE_KIND } from './floors';
+import { BONUS_SECTION_KIND } from './bonusSections';
 import { GRAMMAR_KIND } from './grammars';
 import { gearTypeProblems, ITEM_KIND, ITEMS } from './items';
 import { gearWeightCoverageProblems } from './gearCoverage';
@@ -74,6 +76,7 @@ export const CONTENT_KINDS: readonly ContentKind[] = [
   RACE_KIND,
   FLOOR_TYPE_KIND,
   STRATUM_KIND,
+  BONUS_SECTION_KIND,
   DUNGEON_KIND,
   BUNDLE_KIND,
   STATUS_KIND,
@@ -99,6 +102,8 @@ export const CONTENT_KINDS: readonly ContentKind[] = [
   TALENT_KIND,
   LOADOUT_KIND,
   GRAMMAR_KIND,
+  CURRENCY_KIND,
+  LOST_CHART_KIND,
 ];
 
 /**
@@ -130,6 +135,8 @@ export const HINT_REQUIRED_KINDS: ReadonlySet<string> = new Set([
   'tactic',
   'ability',
   'talent',
+  'currency',
+  'lost chart',
 ]);
 
 /** Checks that every def in `kinds` belonging to `HINT_REQUIRED_KINDS` has a non-empty `hint`. */

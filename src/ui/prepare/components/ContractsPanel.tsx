@@ -5,7 +5,7 @@
  */
 import { CONTRACTS, DUNGEONS } from '../../../content';
 import { buildingQuestRefusal, capacity, chosenContracts, chosenDungeon, contractRoom, contractSlots, inDungeon, isAvailable, questOffer, withOptIns } from '../../../meta';
-import { applyRewardMultiplier, contractDepthBonus } from '../../../sim';
+import { applyRewardMultiplier, contractDepthBonus, FRAGMENTS, relicFragments } from '../../../sim';
 import { Explain } from '../../codex/Explain';
 import { contractRewardText } from '../../shell/logText/quests';
 import styles from '../panels.module.css';
@@ -14,6 +14,11 @@ import type { PreparePanelProps } from '../types';
 function contractPay(base: Readonly<Record<string, number>>, bonus: number): Record<string, number> {
   if (bonus <= 0) return { ...base };
   return Object.fromEntries(Object.entries(base).map(([k, n]) => [k, applyRewardMultiplier(n, 1 + bonus / 100)]));
+}
+
+/** The relic's Chart Fragments (ETH-300), which the Guild's bonus does not reach. */
+function withFragments(reward: Record<string, number>, fragments: number): Record<string, number> {
+  return fragments === 0 ? reward : { ...reward, [FRAGMENTS]: (reward[FRAGMENTS] ?? 0) + fragments };
 }
 
 export function ContractsPanel({ profile, choices, update }: PreparePanelProps) {
@@ -63,7 +68,7 @@ export function ContractsPanel({ profile, choices, update }: PreparePanelProps) 
                 <Explain id={c.id} />
               </span>
               <span className={styles.note}>
-                Pays {contractRewardText(contractPay(c.reward, bonus), contractDepthBonus(c.id, DUNGEONS.get(dungeonId).depth.max, 1 + bonus / 100))}
+                Pays {contractRewardText(withFragments(contractPay(c.reward, bonus), relicFragments(c.id, dungeonId)), contractDepthBonus(c.id, DUNGEONS.get(dungeonId).depth.max, 1 + bonus / 100))}
                 {bonus > 0 && ` (+${bonus}% Guild)`}
                 {offer.state === 'locked' ? ` · not offered yet: ${offer.need}` : !open && !elsewhere && ' · locked: unlocked by an upgrade'}
                 {elsewhere && ` · only offered in ${home}: pick it in the Dungeon section`}

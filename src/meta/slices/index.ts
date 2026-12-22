@@ -10,6 +10,7 @@ import { codexSlice } from './codex';
 import { currenciesSlice } from './currencies';
 import { historySlice } from './history';
 import { loadoutsSlice } from './loadouts';
+import { lostChartsSlice } from './lostCharts';
 import { masterySlice } from './mastery';
 import { milestonesSlice } from './milestones';
 import { prepareSlice } from './prepare';
@@ -29,4 +30,5 @@ export const PROFILE_SLICES = {
   mastery: masterySlice,
   loadouts: loadoutsSlice,
   supplies: suppliesSlice,
+  lostCharts: lostChartsSlice,
 } as const;

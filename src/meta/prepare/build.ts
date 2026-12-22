@@ -9,6 +9,7 @@ import {
   isBuildingQuest,
   isStampId,
   ITEMS,
+  LOST_CHARTS,
   RACES,
   DUNGEON_OLD_DELVE,
   RUN_GATE_INFO,
@@ -21,7 +22,7 @@ import {
   upgradeRunGate,
 } from '../../content';
 import { Rng } from '../../core';
-import { configDepth, hasBundle, omenModifiers, omenProblems, requirementProblems, runModifierListProblems, startingPicks, tacticPickProblems } from '../../sim';
+import { configDepth, hasBundle, omenModifiers, omenProblems, requirementProblems, runModifierListProblems, sectionConfigProblems, startingPicks, tacticPickProblems } from '../../sim';
 import type { AdventurerConfig, RunConfig, RunModifierConfig } from '../../sim';
 import type { Profile } from '../profile';
 import { milestoneRequirements } from '../milestones';
@@ -130,6 +131,8 @@ export function buildRunConfig(profile: Profile, choices: RunChoices, seed: numb
   // The locked `metInRun` milestones' requirements, for `track.requirements` (ETH-121).
   const watch = milestoneRequirements(profile);
   if (watch.length > 0) config.watchRequirements = watch;
+  // The Lost Charts the guild holds (ETH-300): none of them drops again.
+  if (profile.lostCharts.owned.length > 0) config.ownedLostCharts = [...profile.lostCharts.owned];
   // Habit slots (ETH-194): the sim refuses more habits than this.
   config.habitSlots = habitSlotsOf(profile);
   const problems = checkRunConfig(config);
@@ -295,6 +298,9 @@ export function checkRunConfig(config: RunConfig): string[] {
       }
     }
   }
+  const charts = config.ownedLostCharts ?? [];
+  for (const id of charts) if (!LOST_CHARTS.has(id)) problems.push(`unknown Lost Chart "${id}"`);
+  if (new Set(charts).size !== charts.length) problems.push('a Lost Chart is owned twice');
   const contracts = config.contracts ?? [];
   for (const id of contracts) if (!CONTRACTS.has(id)) problems.push(`unknown contract "${id}"`);
   if (new Set(contracts).size !== contracts.length) problems.push('a contract is taken twice');
@@ -312,5 +318,6 @@ export function checkRunConfig(config: RunConfig): string[] {
   } catch (error) {
     problems.push(error instanceof Error ? error.message : String(error));
   }
+  problems.push(...sectionConfigProblems(config.openSections, config.bonusSections));
   return problems;
 }

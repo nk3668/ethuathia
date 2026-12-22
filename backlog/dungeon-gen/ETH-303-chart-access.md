@@ -24,6 +24,7 @@ A sealed gate the party finds is the reason to seek the Cartographer. It has to 
 - [ ] The return surge can spawn in any area the party can reach, opened sections included, never in a sealed one.
 - [ ] With the matching chart, the gate opens when a party member steps up to it, stays open for the run and always leaves a way out. Until ETH-376, only a possessed adventurer opens gates: the AI neither opens one nor explores an opened section.
 - [ ] Nothing reveals an unfound section: the snapshot, map size, sounds, log and AI are the same with and without one (extends ETH-302's two-seeds test).
+- [ ] When the gate opens, join the stored section to the floor with ETH-302's `joinSection`. The map grows then, not when a sealed gate is found (Nate, 2026-12-22). Check that the map camera and any open targeting survive the resize.
 - [ ] Every interaction is an ETH-116 encounter. One reward claim per section, deterministic.
 - [ ] Test locked and unlocked gates on the same seed, including return visits and a mid-run reload.
 - [ ] Owned charts are read when a run starts (the `RunConfig` field from ETH-302), Rematch included, so buying one mid-run changes nothing in that run.
@@ -37,3 +38,4 @@ See [ETH-292](../town-meta/ETH-292-underfold-currency.md) and [ETH-293](../dunge
 - 2026-12-14: Nate: gates match the theme of the section they lead to.
 - 2026-12-22: Criteria added from the approved [bonus sections page](../../docs/design/m56-bonus-sections.html) (ETH-293).
 - 2026-12-22: M5.6 replan with Nate: split. This item keeps the gate; the party's behavior moved to ETH-376. No longer depends on ETH-301: both use the `RunConfig` field ETH-302 adds. Planned for Wave 12.
+- 2026-12-22: From the Wave 11 planning: ETH-302 stores a sealed section beside the floor, so this item places the gate on the stored gate tile and joins the section when it opens.

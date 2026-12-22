@@ -105,3 +105,12 @@ export function migrate58to59(state: {
     for (const remembered of Object.values(floor.features ?? {})) fountainToEncounter(remembered);
   }
 }
+
+/**
+ * 60 -> 61 (ETH-300): `track.fragments` joined the run trackers. A run saved before it has earned
+ * none. The guild's Lost Charts and the drops settled are optional, so they need nothing.
+ */
+export function migrate60to61(state: { domains?: { run?: { trackers?: Record<string, unknown> } } }): void {
+  const trackers = state.domains?.run?.trackers;
+  if (trackers !== undefined) trackers['track.fragments'] ??= { fragments: 0, found: [] };
+}

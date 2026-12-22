@@ -34,6 +34,8 @@ describe('discovery rules', () => {
         items: ['item.oak_cudgel'],
         contracts: [{ contract: 'contract.recover_relic', reward: {} }],
         contract: 'contract.recover_relic',
+        reward: {},
+        chart: 'chart.rootwarden_sketch',
         source: { id: 'status.hasted', label: 'Hasted' },
       } as unknown as SimEvent;
       for (const rule of rules) for (const d of rule(sample)) expect(findDef(d.id), `${type} → ${d.id}`).toBeDefined();

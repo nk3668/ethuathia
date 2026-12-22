@@ -61,14 +61,17 @@ const OLD_DELVE_FLOOR_AREA = FLOOR_HALLS.size.w * FLOOR_HALLS.size.h;
 /**
  * The per-floor turn cap for floor `floorId` (ETH-230): an explicit `RunConfig.floorTurnCap` as it is, else
  * `FLOOR_TURN_CAP` scaled by the floor type's area against the Old Delve's 64x32 and rounded to 100, never below
- * `FLOOR_TURN_CAP`. A hand-built floor, or no `floorId`, gets `FLOOR_TURN_CAP`.
+ * `FLOOR_TURN_CAP`. A hand-built floor, or no `floorId`, gets `FLOOR_TURN_CAP`. A joined bonus section (ETH-302)
+ * adds its area to the floor's; a sealed one adds nothing.
  */
 export function floorTurnCap(state: RunState, floorId?: FloorId): number {
   if (state.config.floorTurnCap !== undefined) return state.config.floorTurnCap;
   const type = floorId === undefined ? null : floorTypeOf(state, floorId);
   if (type === null || !FLOOR_TYPES.has(type)) return FLOOR_TURN_CAP;
   const { w, h } = FLOOR_TYPES.get(type).size;
-  return Math.max(FLOOR_TURN_CAP, Math.round((FLOOR_TURN_CAP * w * h) / (OLD_DELVE_FLOOR_AREA * 100)) * 100);
+  const section = state.floors[floorId as FloorId]?.section;
+  const joined = section === undefined || section.stored !== undefined ? 0 : section.area.w * section.area.h;
+  return Math.max(FLOOR_TURN_CAP, Math.round((FLOOR_TURN_CAP * (w * h + joined)) / (OLD_DELVE_FLOOR_AREA * 100)) * 100);
 }
 
 /** Game turns since the party first arrived on `floorId` (0 if it hasn't). */

@@ -47,8 +47,8 @@ describe('runRecord', () => {
       outcome: 'wipe',
       turns: 812,
       deepestDepth: 3,
-      banked: { renown: 90, trophies: 4, favor: { 'deity.dawn': 2 } },
-      lost: { renown: 30, trophies: 0, favor: {} },
+      banked: { renown: 90, trophies: 4, fragments: 0, favor: { 'deity.dawn': 2 } },
+      lost: { renown: 30, trophies: 0, fragments: 0, favor: {} },
       cause: 'Oren fell on floor 3.',
       party: [
         { name: 'Mira', classId: 'class.vanguard', raceId: 'race.human', fell: { depth: 2, turn: 500 } },
@@ -98,8 +98,8 @@ describe('the history slice', () => {
       outcome: 'retreat',
       turns: 10 * run,
       deepestDepth: run,
-      banked: { renown: run, trophies: 0, favor: {} },
-      lost: { renown: 0, trophies: 0, favor: {} },
+      banked: { renown: run, trophies: 0, fragments: 0, favor: {} },
+      lost: { renown: 0, trophies: 0, fragments: 0, favor: {} },
     });
     const text = JSON.stringify({
       format: SAVE_FORMAT,
@@ -124,8 +124,8 @@ describe('the history slice', () => {
       outcome: 'victory',
       turns: 40,
       deepestDepth: 3,
-      banked: { renown: 5, trophies: 7, favor: {} },
-      lost: { renown: 0, trophies: 0, favor: {} },
+      banked: { renown: 5, trophies: 7, fragments: 0, favor: {} },
+      lost: { renown: 0, trophies: 0, fragments: 0, favor: {} },
       cause: '',
       party: [],
       met: [],

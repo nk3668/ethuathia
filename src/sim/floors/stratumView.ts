@@ -15,7 +15,8 @@ import { stratumAt } from './stratum';
 export function announceStratum(state: RunState, floorId: FloorId, depth: number, firstVisit: boolean, emit: Emit): void {
   const span = stratumAt(state, depth);
   if (span === undefined || !firstVisit || span.from !== depth || !STRATA.has(span.stratum) || floorTypeOf(state, floorId) === null) return;
-  emit({ type: 'stratumEntered', floor: floorId, depth, stratum: span.stratum, name: STRATA.get(span.stratum).name });
+  const { name, arrivalFragments } = STRATA.get(span.stratum);
+  emit({ type: 'stratumEntered', floor: floorId, depth, stratum: span.stratum, name, ...(arrivalFragments === undefined ? {} : { fragments: arrivalFragments }) });
 }
 
 /** The stratum of each generated floor depth reached so far (1 to `deepest`), for the snapshot. Never a floor not yet reached. */

@@ -793,6 +793,8 @@ describe('Codex discoverability / reachability (ETH-131)', () => {
       class: (id) => [{ type: 'runStarted', turn: 0, party: [{ actor: 1, name: 'Mira', classId: id, raceId: 'race.human' }], depth: 1, floorType: null }],
       race: (id) => [{ type: 'runStarted', turn: 0, party: [{ actor: 1, name: 'Mira', classId: CLASS_VANGUARD.id, raceId: id }], depth: 1, floorType: null }],
       stratum: (id) => [{ type: 'stratumEntered', turn: 1, floor: 'd1', depth: 1, stratum: id, name: 'x' }],
+      currency: (id) => [{ type: 'fragmentsAwarded', turn: 1, amount: 2, source: id, name: 'x', floor: 'd1', pos }],
+      'lost chart': (id) => [{ type: 'lostChartFound', turn: 1, chart: id, name: 'x', monsterDef: MONSTER_GLOAM_RAT.id, floor: 'd1', pos }],
       'floor type': (id) => [{ type: 'floorEntered', turn: 1, actor: 1, floor: 'd2', depth: 2, firstVisit: true, floorType: id }],
       feature: (id) => {
         if (id === 'feature.door') return [{ type: 'doorOpened', turn: 1, actor: 1, door: 2, pos }];

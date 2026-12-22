@@ -49,6 +49,7 @@ export type { MixedRow, MixedSummary } from './headless/mixed';
 
 export {
   bankedRenown,
+  bankedFragments,
   bankedTrophies,
   flagReason,
   floorTurns,
@@ -71,7 +72,7 @@ export type { MonsterCount, SpawnDelta, SpawnRow } from './headless/spawns';
 export { formatStuckComparison, formatStuckReport, groupStuck, hasStuckRecords, StuckRecorder, stuckSweepConflict } from './headless/stuckReport';
 export type { StuckKind, StuckRecord, StuckRow } from './headless/stuckReport';
 
-export { formatPacing } from './headless/pacing';
+export { formatPacing, pacedPrice, runsToEarn } from './headless/pacing';
 export type { PacingIncome } from './headless/pacing';
 
 export { int, parseSimArgs, USAGE } from './headless/args';

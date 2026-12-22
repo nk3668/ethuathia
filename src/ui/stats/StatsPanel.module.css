@@ -157,3 +157,7 @@
 .trophies {
   color: var(--trophies);
 }
+
+.fragments {
+  color: var(--fragments);
+}

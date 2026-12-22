@@ -1,5 +1,6 @@
 /** Log wording for the quests domain's events (`src/sim/quests/`). One entry per event type. */
 import { formatNumber } from '../../../core';
+import { FRAGMENTS } from '../../../sim';
 import type { DepthBonus, KnownReward, QuestsEvent, RewardAmounts } from '../../../sim';
 import { currencyName } from '../runSummaryText';
 import { defineHighlight, mention } from './types';
@@ -26,9 +27,11 @@ export function rewardText(reward: RewardAmounts): string {
  * dungeon has past 12"). `amounts` words the known part.
  */
 export function contractRewardText(reward: RewardAmounts, depthBonus?: DepthBonus, amounts: (reward: RewardAmounts) => string = rewardText): string {
-  const known = amounts(reward);
-  if (depthBonus === undefined) return known;
-  return `${known}, plus ${formatNumber(depthBonus.perFloor)} for each floor the dungeon has past ${depthBonus.past}`;
+  if (depthBonus === undefined) return amounts(reward);
+  // The depth rule adds Renown, so the relic's Chart Fragments (ETH-300) are said after it.
+  const { [FRAGMENTS]: fragments, ...rest } = reward;
+  const text = `${amounts(rest)}, plus ${formatNumber(depthBonus.perFloor)} for each floor the dungeon has past ${depthBonus.past}`;
+  return fragments === undefined ? text : `${text}, and ${amounts({ [FRAGMENTS]: fragments })}`;
 }
 
 function contractList(contracts: readonly ({ contract: string } & KnownReward)[]): LogPart[] {

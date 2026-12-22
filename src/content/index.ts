@@ -23,6 +23,8 @@ export {
 } from './features';
 export type { FeatureDef } from './features';
 export { defineFloorType, FLOOR_HALLS, FLOOR_TYPE_KIND, FLOOR_TYPES } from './floors';
+export { BONUS_SECTION_KIND, BONUS_SECTIONS, defineBonusSection } from './bonusSections';
+export type { BonusSectionDef, SectionSize } from './bonusSections';
 export type { FloorStepRef, FloorTypeDef } from './floors';
 export { checkKinds, ContentError } from './kind';
 export type { ContentKind, ContentRef, RefTarget } from './kind';
@@ -119,6 +121,7 @@ export * from './conditions';
 export * from './statuses';
 export * from './foodStatuses';
 export * from './draughts';
+export * from './charts';
 export * from './encounters';
 export * from './dungeons';
 export * from './strata';

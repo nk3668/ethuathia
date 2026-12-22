@@ -5,13 +5,15 @@
  */
 
 /**
- * Currency amounts keyed by currency id: `renown`, `trophies`, and `favor:<deity id>` for each
+ * Currency amounts keyed by currency id: `renown`, `trophies`, `fragments`, and `favor:<deity id>` for each
  * deity's Favor (build the key with `favorKey`). Absent means 0.
  */
 export type RewardAmounts = Record<string, number>;
 
 export const RENOWN = 'renown';
 export const TROPHIES = 'trophies';
+/** Chart Fragments (ETH-300). */
+export const FRAGMENTS = 'fragments';
 const FAVOR_PREFIX = 'favor:';
 
 /** The reward key for a deity's Favor: `favor:deity.dawn`. */

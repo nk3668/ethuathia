@@ -50,6 +50,6 @@ describe('run history', () => {
       ...emptyRunResult('victory'),
       extras: { 'track.contracts': [{ contract: RELIC, reward: { renown: 100 }, complete: true }] },
     };
-    expect(runRecord(1, result).contracts).toEqual([{ id: RELIC, complete: true, reward: { renown: 100, trophies: 0, favor: {} } }]);
+    expect(runRecord(1, result).contracts).toEqual([{ id: RELIC, complete: true, reward: { renown: 100, trophies: 0, fragments: 0, favor: {} } }]);
   });
 });

@@ -35,7 +35,7 @@ const COLOR_GROUPS: { title: string; tokens: string[] }[] = [
   { title: 'Text', tokens: ['--text', '--text-muted', '--text-faint', '--accent', '--on-accent'] },
   {
     title: 'Meaning',
-    tokens: ['--hp', '--mp', '--xp', '--renown', '--trophies', '--favor', '--good', '--warn', '--danger'],
+    tokens: ['--hp', '--mp', '--xp', '--renown', '--trophies', '--fragments', '--favor', '--good', '--warn', '--danger'],
   },
   { title: 'Log', tokens: ['--log-combat', '--log-loot', '--log-discovery', '--log-ai', '--log-system'] },
 ];

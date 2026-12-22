@@ -58,7 +58,7 @@ About **38 × 22** tiles in the Old Delve, scaling up to **52 × 30** on the lar
 - [ ] Live in normal runs once merged: placed once per dungeon until ETH-296 sets the live rates, with its chart on sale (ETH-301).
 
 ## Notes
-- **Proposed ETH-292 / ETH-293 slot 2 assignment** (pending Nate's approval before updating `docs/design/m56-bonus-sections.html`, `ETH-292` and `ETH-301`):
+- **Proposed ETH-292 / ETH-293 slot 2 assignment** (approved by Nate 2026-12-22):
   - **Chart:** Flue Charts — **15 Chart Fragments** to open, pays **7 Chart Fragments** per run (3 runs to repay).
   - **Lost Chart:** *The Glassblower's Folio*, carried by **The Sump Matron** (Stratum 2: The Drowned Cisterns — washed down from the upper glassworks into the sump).
 - **Distinct from existing Reaches:**
@@ -73,3 +73,4 @@ About **38 × 22** tiles in the Old Delve, scaling up to **52 × 30** on the lar
 ## Log
 - 2026-12-22: Drafted as The Sunken Stillhouse (water-themed), then replaced at Nate's request with The Ember Glassworks (fire-themed) for the reserved ETH-311 Reach slot (slot 2: Drowned Cisterns Lost Chart).
 - 2026-12-22: M5.6 replan with Nate: planned for Wave 17. Also depends on ETH-376, split from ETH-303. The design, chart names and prices still need Nate's approval.
+- 2026-12-22: Nate approved the design, chart names and prices (Flue Charts 15, pays 7). ETH-292 and the bonus sections page updated. Still planned for Wave 17.

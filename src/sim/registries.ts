@@ -12,6 +12,7 @@ import { Registry } from '../core';
 import type { AiCtx, ConditionDef, RuleActionDef } from './ai/types';
 import type { PathGrid } from './goalMap';
 import type { FloorPlanHook, RunTracker, VictoryCheck } from './domain';
+import type { SectionBuilderDef } from './floors/sectionTypes';
 import type { StratumBossHook } from './floors/stratum';
 import type { GenStepDef } from './gen/types';
 import type { ChronicleKind, ChronicleRule } from './run/chronicle';
@@ -27,6 +28,9 @@ export const RULE_ACTIONS = new Registry<RuleActionDef>('rule action');
 
 /** Every generation step, by id (`gen.rooms`, `gen.corridors`, …). Floor types name them. */
 export const GEN_STEPS = new Registry<GenStepDef>('generation step');
+
+/** Every bonus section layout builder, by id (`builder.*`). Section types in content name them (ETH-302). */
+export const SECTION_BUILDERS = new Registry<SectionBuilderDef>('section builder');
 
 /**
  * What each event type discovers for the Codex, keyed by event type: the core rules, then each

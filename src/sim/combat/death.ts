@@ -16,6 +16,7 @@ import type { ActorEntity, Entity, EntityId, FloorId, RunState } from '../state'
 import { cutCooldownsOnKill } from '../abilities/killCut';
 import { fireKillTriggers } from '../abilities/triggers';
 import { clearPossession } from '../ai/types';
+import { settleWarden } from '../run/fragments';
 import { clampPartyVitals } from '../stats/getStat';
 import { grantKillXp } from '../stats/leveling';
 import type { StatusAttribution, StatusSource } from '../stats/types';
@@ -114,6 +115,8 @@ export function killActor(state: RunState, victim: ActorEntity, emit: Emit, { ca
       ...(status === true ? { status: cause } : {}),
       ...namesOf(killer, victim),
     });
+    // A mini-boss the party killed pays its Lost Chart or Fragments (ETH-300).
+    if (state.party.includes(killer.id)) settleWarden(state, victim.def, floor, pos, emit);
     // Kill XP (ETH-034, ETH-110): shared by the party members in the fight, if a member struck it.
     grantKillXp(state, killer, victim, threat, emit);
     fireKillTriggers(state, killer, victim, emit);

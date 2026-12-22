@@ -67,7 +67,7 @@ describe('profileStore', () => {
   });
 
   it('loads an existing save', async () => {
-    const profile = { ...newProfile(), currencies: { renown: 9, trophies: 1, favor: {} } };
+    const profile = { ...newProfile(), currencies: { renown: 9, trophies: 1, fragments: 0, favor: {} } };
     const { loaded } = bindSaveStore(new MemorySaveStore(encodeSave(profile, 5)), { target: quiet });
     await loaded;
     expect(useProfileStore.getState().profile).toEqual(profile);
@@ -97,7 +97,7 @@ describe('profileStore', () => {
     expect(bad).toMatchObject({ ok: false });
     expect(useProfileStore.getState().profile).toEqual(newProfile());
 
-    const profile = { ...newProfile(), currencies: { renown: 3, trophies: 0, favor: {} } };
+    const profile = { ...newProfile(), currencies: { renown: 3, trophies: 0, fragments: 0, favor: {} } };
     expect(await useProfileStore.getState().importSave(encodeSave(profile, 1))).toEqual({ ok: true });
     expect(useProfileStore.getState().profile).toEqual(profile);
     expect(decodeSave(store.data ?? '')).toMatchObject({ ok: true, profile });

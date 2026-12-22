@@ -763,7 +763,7 @@ describe('App', () => {
     const { profile } = useProfileStore.getState();
     expect(profile.history.totals.runs).toBe(1);
     expect(profile.history.totals.victories).toBe(1);
-    expect(profile.history.recent[0]?.contracts).toEqual([{ id: 'contract.recover_relic', complete: true, reward: { renown: 100, trophies: 0, favor: {} } }]);
+    expect(profile.history.recent[0]?.contracts).toEqual([{ id: 'contract.recover_relic', complete: true, reward: { renown: 100, trophies: 0, fragments: 0, favor: {} } }]);
     expect(profile.currencies.renown).toBeGreaterThan(0);
     // The Codex slice merged what the run met (ETH-065), the party's class among it.
     expect(Object.keys(profile.codex.entries).some((id) => id.startsWith('class.'))).toBe(true);

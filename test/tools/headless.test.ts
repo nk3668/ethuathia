@@ -15,6 +15,8 @@ import {
   headlessParty,
   median,
   formatPacing,
+  pacedPrice,
+  runsToEarn,
   formatPartySweep,
   parseSimArgs,
   partySweepWarnings,
@@ -264,6 +266,13 @@ describe('tools/headless', () => {
     expect(table).toMatch(/Second Berth +\d+ renown +alone/);
   });
 
+  it('paces a Fragments price in Fragments, never as free Renown (ETH-300)', () => {
+    expect(pacedPrice({ fragments: 15 })).toEqual({ currency: 'fragments', price: 15 });
+    const spent = { renown: 0, trophies: 0, fragments: 15 };
+    expect(runsToEarn(spent, { renown: 100, trophies: 100, fragments: 5 })).toBe('3.0');
+    expect(runsToEarn(spent, { renown: 100, trophies: 100 })).toBe('Infinity');
+  });
+
   it('says so when no seed needs a look', () => {
     const report = formatReport([result(1)]);
     expect(report).toContain('1 run: 1 reached the bottom, 0 hit the turn cap, 0 triggered stuck detection.');
@@ -305,6 +314,7 @@ describe('tools/headless', () => {
       partySweep: false,
       pacing: false,
       stuckByRule: false,
+      testSection: false,
       jobs: defaultJobs(),
       json: null,
       compare: null,
@@ -345,6 +355,7 @@ describe('tools/headless', () => {
       partySweep: false,
       pacing: false,
       stuckByRule: false,
+      testSection: false,
       jobs: defaultJobs(),
       json: null,
       compare: null,

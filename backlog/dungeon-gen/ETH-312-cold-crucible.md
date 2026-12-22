@@ -59,7 +59,7 @@ About **36 × 22** tiles in the Old Delve, scaling up to **50 × 30** on the lar
 - [ ] Live in normal runs once merged: placed once per dungeon until ETH-296 sets the live rates, with its chart on sale (ETH-301).
 
 ## Notes
-- **Proposed ETH-292 / ETH-293 slot 6 assignment** (pending Nate's approval before updating `docs/design/m56-bonus-sections.html`, `ETH-292` and `ETH-301`):
+- **Proposed ETH-292 / ETH-293 slot 6 assignment** (approved by Nate 2026-12-22):
   - **Chart:** Crucible Seal — **25 Chart Fragments** to open, pays **10 Chart Fragments** per run (3 runs to repay).
   - **Lost Chart:** *The Quench-Master's Stamp*, carried by **The Tidemarshal** (Stratum 6: The Black Fathoms).
 - **Distinct from existing Reaches:**
@@ -73,3 +73,4 @@ About **36 × 22** tiles in the Old Delve, scaling up to **50 × 30** on the lar
 ## Log
 - 2026-12-22: Drafted for Nate's review as the reserved ETH-312 Reach proposal (slot 6: Black Fathoms Lost Chart).
 - 2026-12-22: M5.6 replan with Nate: planned for Wave 17. Also depends on ETH-376, split from ETH-303. The design, chart names and prices still need Nate's approval. Check the size at the spec: a new template, a zone, a gear-tempering outcome and an AI choice may be more than M.
+- 2026-12-22: Nate approved the design, chart names and prices (Crucible Seal 25, pays 10). ETH-292 and the bonus sections page updated. Still planned for Wave 17.

@@ -121,7 +121,7 @@ describe('purchase', () => {
       ok: false,
       status: 'expensive',
       reason: 'Needs 200 Renown more.',
-      short: { renown: 200, trophies: 0, favor: {} },
+      short: { renown: 200, trophies: 0, fragments: 0, favor: {} },
     });
     expect(canPurchase(poor, 'upgrade.contract_board')).toMatchObject({
       ok: false,
@@ -137,10 +137,10 @@ describe('purchase', () => {
 
   it('checks Favor per deity', () => {
     const p = newProfile();
-    const short = { ...p, currencies: { renown: 3, trophies: 0, favor: { 'deity.dawn': 4, 'deity.tide': 9 } } };
+    const short = { ...p, currencies: { renown: 3, trophies: 0, fragments: 0, favor: { 'deity.dawn': 4, 'deity.tide': 9 } } };
     expect(canPurchase(short, 'upgrade.test_vow')).toMatchObject({ status: 'expensive', reason: 'Needs 1 Favor of deity.dawn more.' });
-    const enough = { ...p, currencies: { renown: 3, trophies: 0, favor: { 'deity.dawn': 5 } } };
-    expect(purchase(enough, 'upgrade.test_vow').currencies).toEqual({ renown: 0, trophies: 0, favor: {} });
+    const enough = { ...p, currencies: { renown: 3, trophies: 0, fragments: 0, favor: { 'deity.dawn': 5 } } };
+    expect(purchase(enough, 'upgrade.test_vow').currencies).toEqual({ renown: 0, trophies: 0, fragments: 0, favor: {} });
   });
 });
 

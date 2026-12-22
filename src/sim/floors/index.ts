@@ -8,6 +8,8 @@
  * - `encounters.ts` (ETH-116): things that can be used, with `encounterPlacement.ts` (the
  *   `floors.encounters` plan hook), `encounterOutcomes.ts` (the `interact` action and its events)
  *   and `encounterRules.ts` (the rule condition and action).
+ * - `section*.ts` (ETH-302): sealed bonus sections stored beside a floor (chosen, gated and built as the
+ *   last step of `planFloor`) and `joinSection`.
  * - `fountains.ts` (ETH-072): the fountain gen step, the fountain cap, the remembered taste of each
  *   fountain and the baseline's reason to drink.
  * - Here: the events, the `stairs` action, the state and snapshot slices and the invariants.
@@ -45,6 +47,7 @@ import {
 } from './dungeon';
 import type { StairsDir } from './dungeon';
 import { announceStratum, reachedStrata } from './stratumView';
+import type { SectionPlacement } from './sectionChoice';
 import { INTERACT_ACTION } from './encounterOutcomes';
 import { interactViews } from './encounters';
 import type { InteractView } from './encounters';
@@ -69,6 +72,11 @@ export * from './respawn';
 export * from './revealStairs';
 export * from './stratum';
 export * from './stratumView';
+export * from './sectionChoice';
+export * from './sectionGate';
+export * from './sectionPlan';
+export * from './sectionJoin';
+export * from './sectionTypes';
 
 /** The events this domain emits (bodies, without `turn`). Each has wording in `ui/shell/logText/floors.ts`. */
 export type FloorsEvent =
@@ -89,7 +97,7 @@ export type FloorsEvent =
    * `floor` (at `depth`): at the start of the run for the first stratum, else on arriving at its first
    * floor (ETH-229). Never says how many floors the stratum has.
    */
-  | { type: 'stratumEntered'; floor: FloorId; depth: number; stratum: string; name: string }
+  | { type: 'stratumEntered'; floor: FloorId; depth: number; stratum: string; name: string; fragments?: number }
   /**
    * `actor` led the party (`party`: every living member, gathered at the stairs) up the first
    * floor's stairs and out of the dungeon, at `pos` on `floor`. The run domain ends the run on it:
@@ -201,6 +209,10 @@ export interface FloorsConfig {
   eliteBonus?: number;
   /** Tunable return-trip floor repopulation settings (ETH-025). */
   respawn?: RespawnConfig;
+  /** The bonus section types (`section.*`) the guild can open (ETH-302). Generation never reads it. */
+  openSections?: string[];
+  /** Which bonus sections generation places (ETH-302). Default `'all'`. */
+  bonusSections?: SectionPlacement;
 }
 
 /** This domain's row in `DomainTypes` (`src/sim/domain.ts`). */

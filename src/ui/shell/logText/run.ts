@@ -155,6 +155,14 @@ export const RUN_DOMAIN_LOG_TEXT: LogTextRecord<RunDomainEvent> = {
     highlight: HIGHLIGHT_REVIVED,
     text: (e, nameOf) => [nameOf(e.by), ' calls ', e.name, ' back with ', mention(e.source), ` (${e.hp}/${e.maxHp} HP).`],
   },
+  fragmentsAwarded: {
+    category: 'loot',
+    text: (e) => [e.source.startsWith('monster.') ? mention(e.source, e.name) : e.name, `: +${formatNumber(e.amount)} Chart Fragments.`],
+  },
+  lostChartFound: {
+    category: 'loot',
+    text: (e) => [mention(e.monsterDef), ' carried ', mention(e.chart, e.name), '. The Cartographer will want it.'],
+  },
   earningsLost: {
     category: 'system',
     text: (e) =>

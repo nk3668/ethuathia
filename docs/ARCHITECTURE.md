@@ -652,9 +652,25 @@ states, so the event's figures equal the `RunResult`'s. No new run state.
 
 - Trackers turn events (kills, depth reached, conducts kept) into at-risk amounts. Nothing else
   writes `rewards.atRisk`.
-- **Currency ids** (ETH-059): `renown`, `trophies`, and `favor:<deity id>` for each deity's
+- **Currency ids** (ETH-059): `renown`, `trophies`, `fragments` (Chart Fragments, ETH-300), and `favor:<deity id>` for each deity's
   Favor (`favorKey('deity.dawn')` builds it, `favorDeity(key)` reads it back; both in
   `src/sim/run/result.ts`). Absent means 0.
+- **Chart Fragments and Lost Charts (ETH-300, `src/sim/run/fragments.ts`, `src/content/charts.ts`).**
+  `track.fragments` folds three things: `stratumEntered.fragments` (from `StratumDef.arrivalFragments`,
+  so only on a run's first arrival), `fragmentsAwarded` (a section's `fragments` outcome, or a
+  mini-boss) and `lostChartFound`. The relic's award is part of the contract reward instead: a full
+  `recover` contract (no `depth`) adds `DungeonDef.relicFragments`, after the Guild contract bonus,
+  which doesn't reach it; Omens multiply it like the rest. `settleWarden` runs at the kill itself
+  (`combat/death.ts`, party kills only), so a boss that falls in the run's last step still counts.
+  A stratum's `lostChart` is a `chart.*` id or `'spare'`; an owned chart (`RunConfig.ownedLostCharts`,
+  filled by `buildRunConfig`) pays `WARDEN_FRAGMENTS`, the cap is `LOST_CHART_CAP`, and the drop rolls
+  `LOST_CHART_CHANCE` on its own stream (`lost-chart/<stratum>`), so ownership moves no other roll.
+  With none left to find (no spare, or a spare already turned up the carried chart this run) the
+  warden pays `WARDEN_FRAGMENTS`; the cap comes first and pays nothing. `state.domains.run.lostCharts`
+  (omitted until a warden dies) records the strata settled and the charts found. The `lostCharts`
+  profile slice banks `extras['track.fragments'].found` on a victory or a retreat; the history record
+  keeps `lostCharts`. The currency and each chart have a Codex entry (kinds `currency` and
+  `lost chart`, both listing only what has been met). Slice versions: `currencies` 2, `history` 9.
 - At run end the run domain puts the at-risk totals in the `RunResult` (ETH-062). The type is in
   `src/sim/run/result.ts` and is plain data:
   `{ outcome: 'victory' | 'retreat' | 'wipe', atRisk, lost, converted?, turns, deepestDepth, extras }`.
@@ -865,7 +881,7 @@ ETH-075 20 (`ActiveStatus.by` and the killer in `track.deaths`), ETH-121 21
 (`RunConfig.watchRequirements` and the `track.requirements` tracker state), ETH-120 22 (the
 `track.chronicle` tracker state), ETH-115 23 (the stats slice's `runModifiers` and
 `runModifiersAnnounced`), ETH-114 24 (the quests slice's `objectives` and `folded`, and the
-`quests.objectives` tracker state), ETH-117 25 (`monster.overlay`), ETH-019 26 (`intent.goal`), ETH-025 27 (`FloorsState.respawns`, `stirAnnounced`, `lastVacated`), ETH-044 28 (`ItemsState.identifiedTypes`), ETH-094 29 (`floors.observedFountains`), ETH-091 30 (`track.kills.byMonster`), ETH-133 31 (`FloorsConfig.dungeonId`, Danger-scaled floors, variable hidden depth), ETH-134 32 (`MonsterPart.ood`, `monsterSighted.ood`, `oodSighted` chronicle kind), ETH-135 33 (`MonsterPart.groupId`, `homeRoom`, `alert`, `patrol`), and ETH-142 34 (the `track.cursedGear` tracker state and the `identifyTried` item field), then 35 (`ItemsState.heldNotes`), and ETH-147 36 (the `mix` item field: hidden blessing counts in a stack of unidentified potions or scrolls), then ETH-148 37 (`AiMemory.fleeing`, `AiMemory.threats`), ETH-119 38 (`AdventurerPart.recordId` and `track.kills.byActor`), and ETH-184 39 (`track.identified`), then 40 on main, and ETH-162 41 (`AiPart.tactics`, and the `option` tag on `Rule` and `RuleRef`), then ETH-194 42 (`RunConfig.habitSlots`), ETH-037 43 (`AdventurerPart.abilities`, `ActorPart.cooldowns` and `mpClock`), ETH-088 44 (`AdventurerPart.talents`, `AdventurerPart.masteryOverflow`), ETH-179 45 (`CombatState.corpses`), ETH-209 46 (`CombatState.zones`, `CombatState.nextZoneId`), and ETH-173 49 (`RunConfig.townSupplies`, `RunConfig.supplyRoom`, `adventurerRevived` chronicle kind), then ETH-228 50 (`stats.base.mp` and `actor.mp` on supports; `deserialize` migrates a version 49 state in `src/sim/migrate.ts`, the first run-state migration step; whichever of ETH-228 and ETH-045 merges second renumbers). ETH-116 made it 59 (the `encounter` feature part replaces `fountain`; `migrate58to59` rewrites fountains on floors and in party memory, saved `act.drink_fountain` rules and goals, and a queued `drink`).
+`quests.objectives` tracker state), ETH-117 25 (`monster.overlay`), ETH-019 26 (`intent.goal`), ETH-025 27 (`FloorsState.respawns`, `stirAnnounced`, `lastVacated`), ETH-044 28 (`ItemsState.identifiedTypes`), ETH-094 29 (`floors.observedFountains`), ETH-091 30 (`track.kills.byMonster`), ETH-133 31 (`FloorsConfig.dungeonId`, Danger-scaled floors, variable hidden depth), ETH-134 32 (`MonsterPart.ood`, `monsterSighted.ood`, `oodSighted` chronicle kind), ETH-135 33 (`MonsterPart.groupId`, `homeRoom`, `alert`, `patrol`), and ETH-142 34 (the `track.cursedGear` tracker state and the `identifyTried` item field), then 35 (`ItemsState.heldNotes`), and ETH-147 36 (the `mix` item field: hidden blessing counts in a stack of unidentified potions or scrolls), then ETH-148 37 (`AiMemory.fleeing`, `AiMemory.threats`), ETH-119 38 (`AdventurerPart.recordId` and `track.kills.byActor`), and ETH-184 39 (`track.identified`), then 40 on main, and ETH-162 41 (`AiPart.tactics`, and the `option` tag on `Rule` and `RuleRef`), then ETH-194 42 (`RunConfig.habitSlots`), ETH-037 43 (`AdventurerPart.abilities`, `ActorPart.cooldowns` and `mpClock`), ETH-088 44 (`AdventurerPart.talents`, `AdventurerPart.masteryOverflow`), ETH-179 45 (`CombatState.corpses`), ETH-209 46 (`CombatState.zones`, `CombatState.nextZoneId`), and ETH-173 49 (`RunConfig.townSupplies`, `RunConfig.supplyRoom`, `adventurerRevived` chronicle kind), then ETH-228 50 (`stats.base.mp` and `actor.mp` on supports; `deserialize` migrates a version 49 state in `src/sim/migrate.ts`, the first run-state migration step; whichever of ETH-228 and ETH-045 merges second renumbers). ETH-116 made it 59 (the `encounter` feature part replaces `fountain`; `migrate58to59` rewrites fountains on floors and in party memory, saved `act.drink_fountain` rules and goals, and a queued `drink`). ETH-302 made it 60 (`Floor.section`; floors already built are left alone). ETH-300 made it 61 (the `track.fragments` tracker; `migrate60to61`).
 
 ### Contracts in the run (ETH-024)
 
@@ -1003,10 +1019,10 @@ merchants and keepers later. Build on this; don't add a second feature part, act
   (`defaultChoice`, `desire`; 0 means only a rule that names it goes there).
 - **Outcomes:** `effects` (`target: 'user' | 'party'`, the party being its living members on the
   same floor), `item` (into the pack or onto the tile; gear, potions and scrolls unidentified),
-  `gold`, `spawn`, `table` (rolled at placement or at use; `'draughts'` is the fountain table) and
+  `gold`, `fragments` (Chart Fragments; the def's uses must be limited, ETH-300), `spawn`, `table` (rolled at placement or at use; `'draughts'` is the fountain table) and
   `all`. `HANDLERS` in `floors/encounterOutcomes.ts` is exhaustive over the kinds, so a new kind
   doesn't compile without its handler. A section item adds its own there (rolling a loot table,
-  waking an area, revealing a floor, a reward on a kill, Chart Fragments).
+  waking an area, revealing a floor, a reward on a kill).
 - **Part:** `{ kind: 'encounter', encounter, usesLeft, used, rolled, data? }`. `usesLeft` is `null`
   without a limit. `rolled` (a placement table's results, taken from the front) and `data` are
   secret: the AI never reads them and the snapshot leaves them out (`publicFeature`). Invariant
@@ -1031,6 +1047,70 @@ merchants and keepers later. Build on this; don't add a second feature part, act
   `label(params)` names the trace row ("Drink from a fountain").
 - **Possession:** `F` uses what is in reach. An encounter with several choices opens the choice
   picker, fed by `snapshot.domains.floors.interact`.
+
+### Bonus sections (ETH-302)
+
+A sealed extension beside some floors ([design page](design/m56-bonus-sections.html)). It is **stored, not
+built**: `Floor.section` holds it, and none of it is in the floor's terrain or in `state.entities` until it
+is joined, so exploration totals, the surge, respawn, sleepers, rare uniques and entity ids can't see it.
+Keep it that way: nothing but the code below may read `Floor.section.stored`, and no snapshot, event or log
+line may carry any of `Floor.section` before its gate is found.
+
+**Adding a type** takes two registrations, then `validateGame` checks them:
+
+- A layout builder, sim code, registered by id in `SECTION_BUILDERS` (`builder.*`, `floors/sectionTypes.ts`).
+  It gets a `SectionDraft`: an all-wall grid the size of the joined floor, the `area` it may carve (inside its
+  rock border), the `side`, the `entrance` tile, the floor's depth, Danger, dungeon, Omen risk and party size,
+  its own `rng` and `loot` streams, `scale` (area over the smallest size, for monster counts),
+  `nextGroupId`, and `bossFloors` and `claimed` for `rollExclusive` (its `dungeon` is `draft.dungeon.id`;
+  it has no `siblings`, so route forks, M5.7, must add them). It adds `features`, `items` and `spawns`. All positions are joined-floor coordinates. It
+  must be deterministic, make the entrance floor and leave every open tile reachable from it (`planFloor`
+  throws otherwise). The entrance is on the left edge for `right` and on the top edge for `below`, anywhere along it, a
+  corner included: a layout can't assume it is in the middle.
+- A `BonusSectionDef` in `BONUS_SECTIONS` (`content/bonusSections.ts`): name, description, `builder`,
+  `needsNextFloor`, and `size.small` / `size.large`, the size beside a 64x32 and a 112x56 floor (linear by
+  floor area between). A section on the right must be no taller than the floor, one below no wider.
+
+The shipped game registers no type yet. `tools/testSection.ts` registers one for tests and
+`npm run sim -- --test-section`; nothing under `src/` imports it.
+
+**Run config.** `openSections` lists the types the guild can open (ETH-301 fills it, ETH-303 reads it);
+generation never reads it. `bonusSections` is `'all'` (default), `'none'` or `{ chance }`, where each type
+rolls on a stream of its own. `checkRunConfig` validates both.
+
+**Generation** is the last step of `planFloor`, after the stratum boss hooks, so it changes nothing else.
+`chooseSectionFloors` picks floors from the seed, the strata and the registered types: one per floor, one of
+each type, spread over strata; floor 1 and mini-boss floors only when nothing else is left; a
+`needsNextFloor` type never last; hand-built floors none. `findGate` picks a wall tile beside a reachable
+dry floor tile with a straight run of rock to the right or bottom edge that touches no other open ground,
+with no door or stairs beside the approach along that wall. If
+neither side works the section is left out with a `FloorPlan.notes` line. A type a built floor already
+holds is not placed again, so a save carried across new types or another placement mode keeps one of each.
+
+**Headless hashes** cover the stored sections. Once a type is registered, a T0 identity comparison must set
+`bonusSections: 'none'` or ignore the state hash.
+
+**Stored** (`BonusSection`): `type`, `side`, `gate`, `approach`, `tunnel`, `entrance`, `area`, and until
+joined `stored` (the area's terrain plus the planned features, items and spawns). A migration that rewrites
+monsters, items or features must rewrite the stored ones too.
+
+**`joinSection(state, floorId)`** enlarges the floor and the party's memory, re-keys what is stored by tile
+index (`FloorMemory.features` and the items domain's `known`; nothing else in the state is), carves the gate
+and tunnel, creates the contents and drops `stored`. It returns false if there is nothing to join. Floors
+only grow right or down, so no position moves. Decision and path caches live for one decision; don't hold a
+wrapped grid of the floor's terrain across the call. It also renumbers the section's monster groups past those on the
+floor, and `floorTurnCap` counts a joined section's area. The return surge and respawn work on the joined
+grid as it is; on a cave floor the surge's pockets are found afresh over the whole of it, so they shift a
+little. Later items must:
+
+- call it when the gate opens, and only then (ETH-303). It emits nothing, and the gate's feature, look and
+  text are theirs. The party remembers the gate tile as rock until it is seen again.
+- not add the gate as an entity when the floor is created: that would shift every later entity id. Create it
+  when the gate is first seen, or keep it out of `state.entities` (ETH-303).
+- test `joinSection` called from inside an action, mid-step (ETH-303).
+- keep the UI's camera and targeting right across the resize (ETH-303).
+- allow for what now counts the bigger floor: the explored share, the turn budget, the surge and respawn
+  (ETH-303, ETH-376).
 
 ### Items (ETH-061)
 
