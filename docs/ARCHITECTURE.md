@@ -289,7 +289,7 @@ All in `src/sim/run/`:
   puts `spawns` in the floor plan from the dungeon stream, away from the stairs; building the
   floor makes them. `RunConfig.monsters: false` leaves them out (tests of other systems).
 - **Attack:** before the hit roll, `strike` checks `guardingSource(target)` (`status.guarded`, ETH-199): if a living, non-disabled guard (`ActiveStatus.by`) stands within 1 tile and is not the attacker, the blow redirects once to that guard (`guarded { actor, actorDef, protected, protectedDef, attacker, attackerDef, floor, pos, names? }`). Hit chance is 70% + 5% per point of accuracy over evasion (5%–95%); a hit does
-  1–`BASE_BLOW` plus the `damage` stat, less armor, at least 1, then passes through `absorbShield` (`status.warded`, emitting `shieldAbsorbed`). One draw each from the combat
+  1–`BASE_BLOW` plus the `damage` stat (at least 1), which armor then scales by 8 / (8 + armor) (`afterArmor`, `K = ARMOR_HALF_POINT = 8`), rounded down, minimum 1; monster bolts skip armor (`ignoreArmor`, ETH-166). It then passes through `absorbShield` (`status.warded`, emitting `shieldAbsorbed`). One draw each from the combat
   stream. Events `attacked` / `missed`; `trigger.struck` and `trigger.hit` fire after the blow only when `dealt > 0` (a blow wholly absorbed by a Ward fires neither; a partly absorbed blow fires both).
 - **Strike and shots (ETH-208):** the rolls and `strike(state, actor, target, emit, options)` live in
   `combat/strike.ts` (re-exported by the index); every melee blow, monster bolt and ranged shot goes
@@ -1063,12 +1063,12 @@ Content in `src/content/items.ts`, sim in `src/sim/items/equipment.ts` and `acti
   `gearBundles` (every stat higher is better; any triggers make it `mixed`).
   **Tradeoff gear (ETH-211):** `gearBeats(state, wearer, a, b)` is what the equip logic asks: `better`,
   or `mixed` with a weighed net above zero (`gearValue.ts`). Each changed stat is worth its weight in
-  evasion points (`BASE_GEAR_WEIGHTS` in `src/content/gearWeights.ts`: armor 3, evasion 1, accuracy 1,
-  damage 1.5, HP 0.2, MP 0.1), overridden per stat by the wearer's Role option (`TacticDef.gearWeights`,
+  evasion points (`BASE_GEAR_WEIGHTS` in `src/content/gearWeights.ts`: armor 1.8, evasion 1.2, accuracy 1,
+  damage 1.5, HP 0.3, MP 0.15), overridden per stat by the wearer's Role option (`TacticDef.gearWeights`,
   validated by `gearWeightProblems`). A changed stat with no weight (speed, sight, ...), a differing
   multiplier or any trigger leaves the pair unweighable and the item held back. The weighing is a
   difference of linear sums, so if A beats B then B never beats A: no flapping. The trace appends
-  "Riveted mail (Tank weights): armor +2 (8), evasion -1 (-1), net +7" (`UpgradeVerdict.weighing`);
+  "Riveted mail (Tank weights): armor +2 (5.2), evasion -2 (-1.6), HP +6 (2.7), net +6.3" (`UpgradeVerdict.weighing`);
   the Role is named only when its weights changed a weighed stat. Training, the Range pick, hand rules
   and the identify gate keep their precedence.
   `upgradeSlot(state, entity, item)` is where a piece would be an
