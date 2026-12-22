@@ -40,6 +40,65 @@ Start at `src/sim/items/rules.ts:336–350` and `src/sim/ai/engine.ts:375–391`
 
 **Peer review:** Low if it ends as findings only, High if it changes AI rules.
 
+## Findings
+
+Measured 2026-12-21 at `6296170` (code identical to `m56-wave-2`; only backlog commits on top). Offline, 10 seeds (1-10) each. No gameplay change was made.
+
+### Commands
+- A (ETH-248 sample): `npm run -s sim -- --seeds 10 --dungeon underfold --party 4 --stuck-by-rule --jobs 5 --json A.json`
+- B (ETH-166 `uf_ready`): `npm run -s sim -- --seeds 10 --dungeon underfold --preset progressed --classes vanguard,lorekeeper,reaver,outrider --talents random:25 --upgrades "upgrade.hardy_recruits*3,upgrade.field_rations*2,upgrade.artisan_implements,upgrade.fitted_straps*2,upgrade.appraisers_eye,upgrade.makers_marks*2" --stuck-by-rule --jobs 5 --json B.json`
+
+### Counts
+A: 42 stuck events in 9 runs. B: 121 in 10 runs.
+
+| Rule and action | A | B |
+|---|---|---|
+| `act.pick_up` | 8 | 69 |
+| `act.drop_lowest` | 4 | 16 |
+| `act.explore` | 10 | 25 |
+| `act.rest` | 10 | 0 |
+| `act.flee` (incl. futile) | 4 | 2 |
+| `act.back_off` | 2 | 3 |
+| other | 4 | 6 |
+
+By floor (all rules), `depth:events`:
+- A: 6:4, 7:9, 8:2, 9:12, 10:7, 11:2, 12:2, 13:3, 14:1.
+- B: 5:4, 6:2, 7:8, 8:2, 9:19, 10:7, 11:3, 12:18, 13:10, 14:13, 15:1, 16:2, 19:12, 20:8, 21:5, 22:1, 23:1, 25:5.
+
+Pickup and drop together: A 12 of 42, B 85 of 121. The old 56 of 117 is history, not a baseline.
+
+### Causes (all 97 pickup/drop events traced, 0 unclassified)
+Each event was replayed through the harness setup, and the 10 counted decisions were classified.
+
+| Cause | A | B | What happens |
+|---|---|---|---|
+| Queue behind a looting ally | 4 | 42 | 4+ waits for an ally who stands on the goal tile picking up and dropping |
+| Solo sort, something dropped is picked back up | 1 | 25 | 7+ of the 10 decisions are pickup, drop or equip on one tile |
+| Solo sort, nothing taken back | 4 | 8 | The same, a straight exchange |
+| Part sort, part queue | 1 | 9 | A mix of the first two |
+| Short sort plus walking (hazard step-out, scroll, caster) | 2 | 1 | Unrelated decisions within one tile add to the count |
+
+- **All 97 were false alarms.** The pile or queue was advancing; no pickup/drop loop without end was seen. The same actor dropped the same item on the same tile at most 3 times in any captured window (stack units being exchanged).
+- **Cost:** the first 10 turns are real work or a queue (harmless). The drop that follows is lost progress: the rule is off for 20 turns and `act.back_off` walks the member away, 1,554 member-turns across the 97 events (about 16 each) within the 59 decisions captured after each.
+- **Sorts cut off:** of the 38 solo sorts, 24 still had a wanted item on the tile or an overloaded pack when dropped (A 4 of 5, B 20 of 33). The member picked something up on that tile again within the capture in only 9. With `act.drop_lowest` off, the member walks away overloaded and may drop loot elsewhere later.
+- **Why queues trip:** `followMap` waits are exempt only behind a fighter (ETH-214) or a zone hold. A looter is neither, and its pickups don't move the waiter or the explored count. Several members often queue on one pile.
+- **Why sorts trip:** `checkProgress` sees only position and explored tiles.
+- **Drop-then-repick:** `lowestValueIndex` drops by unit value and ignores weight, so it sheds light cheap items before the heavy one that actually has to go, then picks them up again. This contradicts the `wantsItem` doc comment ("never drops something it would pick up again"). It lengthens sorts, but it terminates.
+
+### Ruled out in these samples
+- **Trading between members:** items passed on from one member to another; no item went back and forth.
+- **Memory against real item:** remembered and real names and wanted flags matched in every walking decision inside every counted window. ETH-327 is not implicated.
+- **`wantsItem` against drop:** no item was picked up and then dropped as the very next step.
+
+### Reproduction
+`test/sim/pickupStalls.test.ts` (uncommitted, all three fail on this revision): one adventurer emptying a pile of 14 light items is reported stuck; with two in a corridor, both the sorter and the waiter are; an overloaded pack drops two light items and a jerkin, then picks both light items back up.
+
+### Not established
+- Whether items left behind were later collected by another member.
+- The effect on run outcomes, depth or total turns (member-turns are not party turns).
+- The causes of the `act.explore` events (10 and 25) and the other non-pickup rows. Some explore waits behind a looter were seen, so they may share the queue cause.
+- The 5 `act.back_off` events (4 follow a pickup or drop give-up) were not traced as a cause of their own.
+
 ## Log
 - 2026-12-17: Filed in the [M5.5 merge review](../M5.5-REVIEW.md) at `b9199e5` from [#290](https://github.com/nk3668/ethuathia/pull/290), [#279](https://github.com/nk3668/ethuathia/pull/279).
 - 2026-12-21: Moved from M5.5.1 to M6.1 (Nate).
