@@ -78,7 +78,7 @@ The Omen multiplier applies to all of them as they are earned in the run. Trophi
 
 **Banked vs. at-risk currency.** Currency earned during a run is tracked separately, as the run's *at-risk* total, and moves into the player's *banked* total only when the run ends. Banked currency is never at risk. On a victory or a retreat the whole at-risk total is banked. On a wipe, **25%** of each currency's at-risk total is lost and the rest is banked. The HUD shows banked and at-risk amounts separately, and the run summary shows the amount lost as its own line.
 
-**Lost Charts** are named, one-time pieces that go with Chart Fragments: each Cartographer access chart needs its Lost Chart as well as a Fragment price. Each one is carried by one of the Underfold's mini-bosses and drops half the time (never one the guild already owns), at most 2 per run for now, and are kept on a victory or a retreat but lost on a wipe (design in ETH-292).
+**Lost Charts** are named, one-time pieces that go with Chart Fragments: each Cartographer access chart needs its Lost Chart as well as a Fragment price. Each one is carried by one of the Underfold's mini-bosses and drops half the time (never one the guild already owns), at most 2 per run for now. Those found are kept on a victory or a retreat but lost on a wipe (design in ETH-292).
 
 **Gold** is an in-run-only currency, spent at dungeon merchants. It is not at-risk currency. When the party leaves the dungeon, leftover gold converts into Trophies; on a wipe all gold is lost.
 

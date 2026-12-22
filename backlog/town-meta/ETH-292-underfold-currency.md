@@ -71,7 +71,7 @@ These are starting numbers, tuned in ETH-299. This item owns them; the [bonus se
 | 7 Hollow Court | The Unsworn Castellan | The Champion's Writ | Trial Writ (Trial Hall) | 30 |
 
 - **Drop chance 50%** when the mini-boss dies. The roll comes from its own seeded stream, keyed by stratum, so owning a chart never changes any other roll.
-- **What a kill pays:** chart owned when the run began, 2 Fragments; chart not owned, the 50% roll; 2 charts already found this run, nothing. 
+- **What a kill pays:** chart owned when the run began, 2 Fragments; chart not owned, the 50% roll; 2 charts already found this run, nothing.
 - **Spare Lost Charts** (strata 2 and 6): the same 50% roll, then one chart picked at random, with the same stream, from those the guild doesn't own and hasn't found this run. With none left to find, the boss pays 2 Fragments. Spares count towards the cap of 2.
 - Omens change neither the chance nor the cap of 2. A chart found is recorded for the run, kept on a victory or retreat and lost on a wipe.
 - **Hints respect discovery:** the Cartographer names the stratum ("carried by a warden of the Salt Catacombs") only once the party has entered it. Before that it says "carried by something deeper in the Underfold". For the two spare carriers it adds "and sometimes by" that stratum's warden, under the same rule. The fallen boss's log line names the chart.
@@ -130,3 +130,4 @@ The 2026-12-14 proposal, kept as history. The settled rules above win where they
 - 2026-12-22: Nate chose the standard pacing, the easy-first pairing of Lost Charts to mini-bosses, a 50% drop with 2 Fragments once the chart is owned, and a floor 12 surveyor's quest. Rules written up above, and ETH-300, ETH-301 and `docs/GAME-DESIGN.md` §3 and §4 updated to match.
 - 2026-12-22: Nate approved the quest offer and its 400 Renown, and that hints respect discovery. Still open: what a mini-boss without a chart pays (needed before ETH-300 is specced), and the third-dungeon condition.
 - 2026-12-22: Nate: mini-bosses without a chart of their own drop spare Lost Charts, and the third-dungeon condition waits for its own milestone. Nothing is left open here.
+- 2026-12-22: Done. PR [#343](https://github.com/nk3668/ethuathia/pull/343) into `m56-wave-10`. Self-review fixed one sentence in `docs/GAME-DESIGN.md`. Merged under Nate's permission for this wave's item PRs.
