@@ -24,6 +24,7 @@ import { ITEMS_BASELINE_LOOT, ITEMS_BASELINE_RECOVER, ITEMS_BASELINE_URGENT } fr
 import { ITEMS_BASELINE_PREFIGHT } from '../items/foodRules';
 import { RALLY_BASELINE, rallies, updateRally } from '../combat/rally';
 import { registerInvariant } from '../invariants';
+import { checkEscort, escortProblem, noteEscortRest } from '../combat/escort';
 import { cycleHopeless } from '../combat/recover';
 import { FLEE_CYCLE_LIMIT, FLEE_HOPELESS_RECOVER_PERCENT, FLEE_RELEASE_PERCENT, FLEE_REST_TURNS } from '../combat/fleeConfig';
 import { isBoxedIn } from '../combat/escape';
@@ -73,7 +74,7 @@ export const LOITER_RADIUS = 1;
 export const WAIT_STUCK_TURNS = 50;
 
 /** The baseline's last resort, "nothing else to do": waiting on it never counts as stuck. */
-const PLAIN_WAITS: ReadonlySet<string> = new Set(['act.wait', 'act.rest', 'act.wait_for_ally']);
+const PLAIN_WAITS: ReadonlySet<string> = new Set(['act.wait', 'act.rest', 'act.wait_for_ally', 'act.go_back_for_ally']);
 
 /** How many turns a dropped goal's rule is skipped for. */
 export const DROP_TURNS = 20;
@@ -87,7 +88,8 @@ export const DROP_TURNS = 20;
  * fights on); attack an adjacent enemy (combat, ETH-060); strike first at a sleeper a contract or bounty wants dead (ETH-097); rush a caster in sight that has you in
  * bolt range (ETH-040); hurt with no threat in sight, eat a ration (ETH-187); once the party has turned back, climb
  * out with it (waiting at the stairs up for the others); walk back to the party's lead when more
- * than `PARTY_LEASH` tiles from it (ETH-145); once every contract is complete, turn
+ * than `PARTY_LEASH` tiles from it (ETH-145); on the way out, go back for a member resting because it cannot get past a
+ * foe and escort it out (ETH-370, `src/sim/combat/escort.ts`); once every contract is complete, turn
  * back and leave, and fetch a contract's item (the relic) once the party has seen it, however far
  * (quests, ETH-024, `src/sim/quests/rules.ts`); head down without waiting once the
  * floor's turn cap is spent; below half HP with no healing potion, drink from a known fountain
@@ -141,6 +143,11 @@ export const BASELINE_RULES: readonly Rule[] = [
   { condition: { id: 'cond.cycle_blocked_leaving' }, action: { id: 'act.rest' }, enabled: true },
   // Resurrection (ETH-173): swing by a reachable fallen ally on this floor before leaving or exploring further.
   { condition: { id: 'cond.can_revive_ally' }, action: { id: 'act.seek_fallen_ally' }, enabled: true },
+  // On the way out with a member resting because it can't get past a foe (ETH-370): it sets off once the others are
+  // back with it, they walk to it, and they stay by it on the way. Nobody gathers at the stairs without it.
+  { condition: { id: 'cond.being_escorted' }, action: { id: 'act.head_out_escorted' }, enabled: true },
+  { condition: { id: 'cond.ally_stranded' }, action: { id: 'act.go_back_for_ally' }, enabled: true },
+  { condition: { id: 'cond.escorting' }, action: { id: 'act.escort_ally' }, enabled: true },
   { condition: { id: 'cond.heading_out' }, action: { id: 'act.retreat_run' }, enabled: true },
   { condition: { id: 'cond.heading_out' }, action: { id: 'act.gather', params: { dir: 'up' } }, enabled: true },
   // Quests (ETH-024): once every contract is complete, head out; fetch a contract item once seen.
@@ -179,13 +186,15 @@ export const BASELINE_RULES: readonly Rule[] = [
  */
 const RALLY_AFTER = BASELINE_RULES.findIndex((r) => r.action.id === 'act.attack_adjacent');
 
-/** Indexed compatibility layouts for v58 saves from before ETH-323 and ETH-322.
+/** Indexed compatibility layouts for v58 saves from before ETH-370, ETH-323 and ETH-322.
  * Rally uses the length of each historical baseline, independently of its evaluation order.
  */
 const currentBaseline = [...BASELINE_RULES, ...RALLY_BASELINE];
-const beforeFloorNet = currentBaseline.filter((rule) => rule.action.id !== 'act.floor_net');
+const ESCORT_ACTIONS: ReadonlySet<string> = new Set(['act.head_out_escorted', 'act.go_back_for_ally', 'act.escort_ally']);
+const beforeEscort = currentBaseline.filter((rule) => !ESCORT_ACTIONS.has(rule.action.id));
+const beforeFloorNet = beforeEscort.filter((rule) => rule.action.id !== 'act.floor_net');
 const beforeZoneHunt = beforeFloorNet.filter((rule) => rule.action.id !== 'act.hunt_zone_owner');
-const historicalBaselines = [beforeZoneHunt, beforeFloorNet];
+const historicalBaselines = [beforeZoneHunt, beforeFloorNet, beforeEscort];
 
 function baselineMatches(entry: { rule: RuleRef; action: string }): boolean {
   return currentBaseline[entry.rule.index]?.action.id === entry.action;
@@ -272,6 +281,7 @@ export const ruleDecide: Decide = ({ state, actor, emit }) => {
     updateThreatMemory(state, ctx.actor);
     checkFleeCycle(ctx, emit);
     checkFutileFlee(ctx, emit, () => BASELINE_RULES.findIndex((r) => r.action.id === 'act.flee'));
+    checkEscort(ctx);
     checkBoxedIn(ctx, emit);
     checkFloorNet(ctx, emit, () => BASELINE_RULES.findIndex((r) => r.action.id === 'act.floor_net'));
     updateRally(state, ctx.actor, emit);
@@ -291,6 +301,7 @@ export const ruleDecide: Decide = ({ state, actor, emit }) => {
     noteZoneChoice(ctx, choice.action, choice.rule, emit);
     noteHuntChoice(ctx, choice.action, choice.request.id, choice.rule, emit);
     noteHoldChoice(ctx, choice.zoneHold, choice.rule, emit);
+    noteEscortRest(ctx, choice.condition);
   }
   if (choice === null) {
     memory.intent = null;
@@ -640,6 +651,8 @@ registerInvariant('core.aiMemory', (state) => {
         problems.push(`actor ${entity.id} has invalid fleeCycle.pos`);
       }
     }
+    const escortBad = escortProblem(memory);
+    if (escortBad !== null) problems.push(`actor ${entity.id} ${escortBad}`);
     const futileBad = futileProblem(memory, state.turn, state.nextEntityId);
     if (futileBad !== null) problems.push(`actor ${entity.id} ${futileBad}`);
     const netBad = floorNetProblem(memory, state.turn, state.domains.floors.arrived);

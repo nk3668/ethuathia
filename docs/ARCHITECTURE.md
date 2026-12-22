@@ -2495,6 +2495,15 @@ As built in `src/sim/ai/` (ETH-009):
   60%, but HP has not risen in 13 turns. Consider the Fall back stance."); the latch ends when the adventurer is no longer wounded or boxed in. `act.rest` is ETH-189's. This never ends the run. On the
   way out, `cond.cycle_blocked_leaving → act.rest` (above `act.retreat_run`) keeps a hopeless-cycle adventurer from looping
   flee / walk back toward the stairs past the foe (the rest ends at `FLEE_HOPELESS_RECOVER_PERCENT`).
+  Escorts (ETH-370, `src/sim/combat/escort.ts`): in a party, that rest also writes `memory.escort` (`floor`, `failed`,
+  `on`; optional, so no `STATE_VERSION` bump; cleared with `fleeCycle`). Three baseline rows above `act.retreat_run`
+  act on it: the others walk back to the member and wait (`cond.ally_stranded → act.go_back_for_ally`, exempt from the
+  waiting count); once every living member on the floor who can reach it is within the formation's close distance,
+  `checkEscort` sets `on`, which lifts the rest (`cond.being_escorted → act.head_out_escorted`), and the others head up
+  with it (`cond.escorting → act.escort_ally`), neither side walking on beyond the close distance. These escort waits do
+  count as waiting, so `WAIT_STUCK_TURNS` breaks a deadlock. A flight during an escort fails it and the member rests
+  again; after `ESCORT_FAIL_LIMIT` (2) failures on a floor the others just stay with it until it recovers. Fighting,
+  fleeing and healing rules all rank above these, nothing here turns a party back, and a lone adventurer gets no record.
 - **Ability tags (ETH-192).** A source the AI can use (a usable item today; class abilities and
   wands later) declares `abilityTags`, a list from the closed `ABILITY_TAGS` vocabulary in
   `src/content/abilityTags.ts` (`heal`, `buff`, `damage`, `debuff`, `control`, `ranged`, `area`,

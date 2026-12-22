@@ -111,6 +111,7 @@ export const EFFECT_REVIVE: EffectHandler<'revive'> = {
       target.ai.memory.waited = 0;
       target.ai.memory.dropped = null;
       delete target.ai.memory.fleeCycle;
+      delete target.ai.memory.escort;
       delete target.ai.memory.futile;
       delete target.ai.memory.boxedIn;
       delete target.ai.memory.boxedCheck;

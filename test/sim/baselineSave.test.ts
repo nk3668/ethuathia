@@ -35,16 +35,16 @@ function load(state: RunState): RunState {
 }
 
 describe('ETH-334 saved baseline references', () => {
-  // Historical indices from #280 and #283 merge parents, including the extra Rally row at each length.
+  // Historical indices from #280 and #283 merge parents, including the extra Rally row at each length. The current indices count ETH-370's three rows.
   it.each([
     [10, 'act.back_off', 10],
     [12, 'act.leave_zone', 13],
-    [42, 'act.explore', 44],
-    [43, 'act.explore', 44],
-    [27, 'act.gather', 29],
-    [28, 'act.gather', 29],
-    [49, 'act.rally', 51],
-    [50, 'act.rally', 51],
+    [42, 'act.explore', 47],
+    [43, 'act.explore', 47],
+    [27, 'act.gather', 32],
+    [28, 'act.gather', 32],
+    [49, 'act.rally', 54],
+    [50, 'act.rally', 54],
   ] as const)('restores historical row %i %s to %i', (oldIndex, action, currentIndex) => {
     const state = setup();
     const memory = heroOf(state).ai.memory;
@@ -97,8 +97,8 @@ describe('ETH-334 saved baseline references', () => {
     const actor = heroOf(back);
     const events: SimEventBody[] = [];
     ruleDecide({ state: back, actor, emit: (event) => events.push(event) });
-    expect(events).toContainEqual(expect.objectContaining({ type: 'stuck', action: 'act.explore', rule: { set: 'baseline', index: 44 } }));
-    expect(actor.ai.memory.dropped).toMatchObject({ action: 'act.explore', rule: { set: 'baseline', index: 44 } });
+    expect(events).toContainEqual(expect.objectContaining({ type: 'stuck', action: 'act.explore', rule: { set: 'baseline', index: 47 } }));
+    expect(actor.ai.memory.dropped).toMatchObject({ action: 'act.explore', rule: { set: 'baseline', index: 47 } });
   });
 
   it('clears unresolved and ambiguous references independently', () => {
@@ -127,8 +127,8 @@ describe('ETH-334 saved baseline references', () => {
       memory.intent = intent(index, action);
       expect(serialize(load(state))).toBe(serialize(state));
     }
-    memory.dropped = drop(state, 44, 'act.explore');
-    memory.intent = intent(44, 'act.explore');
+    memory.dropped = drop(state, 47, 'act.explore');
+    memory.intent = intent(47, 'act.explore');
     const back = load(state);
     for (let i = 0; i < 30; i++) {
       expect(step(back, [])).toEqual(step(state, []));
