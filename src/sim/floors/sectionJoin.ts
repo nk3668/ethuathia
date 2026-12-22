@@ -55,6 +55,12 @@ export function joinSection(state: RunState, floorId: FloorId): boolean {
   }
 
   delete section.stored;
+  // The section's groups were numbered when the floor was planned; a surge or respawn since may have used those numbers.
+  const taken = floor.entities.reduce((n, id) => Math.max(n, state.entities[id]?.monster?.groupId ?? 0), 0);
+  const first = stored.spawns.reduce((n, s) => Math.min(n, s.monster?.groupId ?? n), Infinity);
+  for (const { monster } of stored.spawns) {
+    if (monster?.groupId !== undefined) monster.groupId = taken + 1 + monster.groupId - first;
+  }
   populateFloor(state, floorId, stored);
   return true;
 }

@@ -1075,7 +1075,10 @@ monsters, items or features must rewrite the stored ones too.
 index (`FloorMemory.features` and the items domain's `known`; nothing else in the state is), carves the gate
 and tunnel, creates the contents and drops `stored`. It returns false if there is nothing to join. Floors
 only grow right or down, so no position moves. Decision and path caches live for one decision; don't hold a
-wrapped grid of the floor's terrain across the call. Later items must:
+wrapped grid of the floor's terrain across the call. It also renumbers the section's monster groups past those on the
+floor, and `floorTurnCap` counts a joined section's area. The return surge and respawn work on the joined
+grid as it is; on a cave floor the surge's pockets are found afresh over the whole of it, so they shift a
+little. Later items must:
 
 - call it when the gate opens, and only then (ETH-303). It emits nothing, and the gate's feature, look and
   text are theirs. The party remembers the gate tile as rock until it is seen again.
