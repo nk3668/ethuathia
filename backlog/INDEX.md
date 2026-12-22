@@ -440,7 +440,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-334](adventurer-ai/ETH-334-saved-baseline-rule-identity.md) | Preserve dropped AI goals when baseline rules change between saves | adventurer-ai | M5.5.1 | P1 | done | M |
 | [ETH-338](codex-tooltips/ETH-338-locked-dungeon-discovery.md) | Hide locked dungeon contracts and count only visible Codex entries | codex-tooltips | M5.5.1 | P1 | done | S |
 | [ETH-116](dungeon-gen/ETH-116-dungeon-encounters.md) | Dungeon encounters: placed interactive features with an interact action, choices and outcomes | dungeon-gen | M5.6 | P1 | ready | M |
-| [ETH-353](combat-items/ETH-353-deep-helm-glove-boot-loot.md) | Add deep helms, gloves and boots so those slots drop past depth 13 | combat-items | M5.6 | P1 | in-progress | S |
+| [ETH-353](combat-items/ETH-353-deep-helm-glove-boot-loot.md) | Add deep helms, gloves and boots so those slots drop past depth 13 | combat-items | M5.6 | P1 | pending-review | S |
 | [ETH-354](quests/ETH-354-deep-contract-reward-leaks-depth.md) | Stop the Underfold contract reward revealing the hidden depth, and correct the Renown text | quests | M5.6 | P1 | in-progress | M |
 | [ETH-292](town-meta/ETH-292-underfold-currency.md) | Plan Chart Fragments, the Cartographer's currency, and its later third-dungeon unlock | town-meta | M5.6 | P2 | idea | S |
 | [ETH-293](dungeon-gen/ETH-293-cartographer-bonus-sections.md) | Design bonus sections that expand dungeon floors and open through Cartographer charts | dungeon-gen | M5.6 | P2 | idea | S |

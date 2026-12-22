@@ -2,7 +2,7 @@
 id: ETH-353
 title: Add deep helms, gloves and boots so those slots drop past depth 13
 type: bug
-status: in-progress
+status: pending-review
 priority: P1
 milestone: M5.6
 epic: combat-items
@@ -48,3 +48,5 @@ Six new bases in `src/content/deepItems.ts`, with original names, descriptions a
 - 2026-12-21: Filed from the read-only review of ETH-166 (merged #308 and branch commit `e16fb50`). Found by reading the code; no tests or sims were run.
 - 2026-12-21: Moved from M6.1 to M5.6, to be done before M6 starts (Nate).
 - 2026-12-21: M5.6 Wave 1 (ETH-353 and ETH-354) started by Claude. Nate approved the spec above. Branch `eth-353-deep-armor-slots`, PR into `m56-wave-1`.
+- 2026-12-21: PR [#311](https://github.com/nk3668/ethuathia/pull/311) opened into `m56-wave-1`. Self-review of `ff3fea6` against the spec: one hint spelling and one comment fixed. Typecheck, lint, all 3,820 tests and content validation pass. Old Delve T0 against `deff76a`: 20 of 20 hashes match, solo and with a mixed party of four. Underfold smoke, 10 seeds: no errors; all six pieces picked up, all but Dusk treads seen equipped. Peer review: High. Deferred: 200-seed suites (on hold).
+- 2026-12-21: Two findings for Nate. (1) Stronger elites roll loot one floor deeper, so floor-13 elites can drop the Tier II pieces, as they already do for other deep gear; the spec said floor 14 down. (2) The baseline often refuses unidentified Dusk treads (a Vanguard does even with bare feet), because its hidden-risk margin outweighs evasion and HP for armor-minded roles. Existing AI rule, not changed here.
