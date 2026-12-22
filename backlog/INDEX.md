@@ -465,7 +465,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-357](combat-items/ETH-357-old-delve-deep-surge-loot.md) | Keep Underfold gear out of Old Delve Deep Surge finds | combat-items | M5.6 | P2 | idea | S |
 | [ETH-358](risk-omens/ETH-358-mid-depth-return-surge.md) | Check the Underfold return surge after a mid-depth contract | risk-omens | M5.6 | P2 | idea | S |
 | [ETH-360](tools-balance/ETH-360-dungeon-acceptance-sweep.md) | Run the 200-seed acceptance checks deferred from ETH-166 on both dungeons | tools-balance | M5.6 | P2 | idea | M |
-| [ETH-361](combat-items/ETH-361-unidentified-evasion-gear-gate.md) | Let auto-equip put on clearly better unidentified gear that gives no armor | combat-items | M5.6 | P2 | in-progress | S |
+| [ETH-361](combat-items/ETH-361-unidentified-evasion-gear-gate.md) | Let auto-equip put on clearly better unidentified gear that gives no armor | combat-items | M5.6 | P2 | pending-review | S |
 | [ETH-362](combat-items/ETH-362-drop-order-ignores-weight.md) | Account for weight when an overloaded adventurer drops items | combat-items | M5.6 | P2 | idea | S |
 | [ETH-363](combat-items/ETH-363-unweighable-gear-stats.md) | Let auto-equip compare gear when a stat has no weight | combat-items | M5.6 | P2 | idea | S |
 | [ETH-364](combat-items/ETH-364-untrained-unidentified-gear.md) | Stop auto-equip risking a curse for unidentified gear the wearer is untrained with | combat-items | M5.6 | P2 | idea | S |

@@ -2,7 +2,7 @@
 id: ETH-361
 title: Let auto-equip put on clearly better unidentified gear that gives no armor
 type: bug
-status: in-progress
+status: pending-review
 priority: P2
 milestone: M5.6
 epic: combat-items
@@ -67,3 +67,5 @@ Not chosen: counting only the curse risk (unidentified +1 armor would go on from
 ## Log
 - 2026-12-21: Filed at Nate's request from the ETH-353 build (PR #311).
 - 2026-12-21: Started in M5.6 Wave 2 (with ETH-337) on `eth-361-unidentified-gear-gate`, from `m56-wave-2`. Nate chose the fair measure over the two other options and approved the spec.
+- 2026-12-21: Built and verified on `b5733cd`: 3,911 tests, typecheck, lint and content validation pass. Old Delve, 20 seeds, solo and party of four: 3 hashes moved, only in held-gear wording. Underfold, 20 seeds: 11 runs changed, wins 12 to 10, no turn caps; too few runs to judge, and Nate left tuning to the balancing item.
+- 2026-12-21: PR [#313](https://github.com/nk3668/ethuathia/pull/313) into `m56-wave-2`. Self-review against the spec found no issues. Peer review: High.
