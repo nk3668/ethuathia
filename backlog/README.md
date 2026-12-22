@@ -1,7 +1,7 @@
 # Ethuathia Backlog
 
 Every planned piece of work is a markdown file in this folder. The game design itself
-lives in [`../CLAUDE.md`](../CLAUDE.md). This backlog breaks that design into work items.
+lives in [`../docs/GAME-DESIGN.md`](../docs/GAME-DESIGN.md). This backlog breaks that design into work items.
 
 Use the [shared PR workflow](PR-FINISH.md) (or the `pr-finish` skill in `.agents/skills/pr-finish/`) to review, post feedback and finish eligible merges.
 See the [shared wave workflow](WORKFLOW.md) for planning, spec approval, PR review
@@ -12,7 +12,8 @@ and context resets across Codex, Claude Code and Antigravity.
 ```
 backlog/
   README.md            this file
-  INDEX.md             table of every item: the one place to scan status
+  INDEX.md             every open item and the current plan: the one place to look for work
+  DONE.md              every finished or dropped item, and past wave history
   _templates/          item.md and epic.md: copy these to make new files
   <epic-slug>/         one folder per epic (a large feature area)
     _epic.md           the epic's goal, scope and list of its items
@@ -25,15 +26,15 @@ backlog/
 - **Splitting:** when an item turns out to be size L, or has more than about 5 acceptance
   criteria, split it into smaller items. If it doesn't already belong to an epic, make it an
   epic folder.
-- **Finished items stay where they are** with `status: done`. Never move or delete them, so
-  links stay valid. Mark abandoned items `status: dropped` instead of deleting them.
+- **Finished item files stay where they are** with `status: done`. Never move or delete them, so
+  links stay valid. Only their table row moves, from `INDEX.md` to `DONE.md`. Mark abandoned items `status: dropped` instead of deleting them.
 
 ## IDs and filenames
 
 - IDs are global and sequential: `ETH-001`, `ETH-002`, … Never reuse an ID, even a dropped one.
 - Filename format: `ETH-###-kebab-slug.md`, e.g. `ETH-007-frontier-exploration.md`.
 - The next free ID is the `Next ID` line at the top of [`INDEX.md`](INDEX.md). Increment it
-  every time you create an item.
+  every time you create an item, and check that it is higher than every existing item file's ID.
 
 ## Fields
 
@@ -42,7 +43,7 @@ backlog/
 | `type` | `feature` · `bug` · `chore` (tooling or refactoring) · `spike` (research or prototype) · `content` (data such as monsters and items) |
 | `status` | `idea` · `ready` · `in-progress` · `blocked` · `pending-review` · `done` · `dropped` |
 | `priority` | `P0` now · `P1` this milestone · `P2` soon · `P3` someday |
-| `milestone` | `M0`, `M1`, `M1.5`, `M1.6`, `M2`, `M2.1`, `M2.2`, `M3`–`M8`, `M5.1`, `M5.4`, `M5.4.1`, `M5.5`, `M5.5.1`, `M5.6`, `M6.1` (one theme each; M2.1 and M2.2 are the town-tree and minimal-Omen stages of M2, M5.1 is miscellaneous changes, M5.4 and M5.4.1 cover review fixes, M5.5 the second dungeon, M5.5.1 its merge review follow-ups, M5.6 the Cartographer, bonus sections and route forks, and M6.1 deferred M5.5 merge review follow-ups; see the roadmap in `CLAUDE.md` §10) · `later` |
+| `milestone` | `M0`, `M1`, `M1.5`, `M1.6`, `M2`, `M2.1`, `M2.2`, `M3`–`M8`, `M5.1`, `M5.4`, `M5.4.1`, `M5.5`, `M5.5.1`, `M5.6`, `M6.1` (one theme each; M2.1 and M2.2 are the town-tree and minimal-Omen stages of M2, M5.1 is miscellaneous changes, M5.4 and M5.4.1 cover review fixes, M5.5 the second dungeon, M5.5.1 its merge review follow-ups, M5.6 the Cartographer, bonus sections and route forks, and M6.1 deferred M5.5 merge review follow-ups; see the roadmap in `docs/GAME-DESIGN.md` §10) · `later` |
 | `epic` | name of the epic's folder, or `none` |
 | `size` | `S` under half a day · `M` 1–2 days · `L` too big: split it |
 | `depends_on` | list of IDs, e.g. `[ETH-003, ETH-004]` |
@@ -60,14 +61,18 @@ Codex also uses `pending-review` until its reviewed PR merges. Its [model prefer
 ## Workflow
 
 1. **Choosing the next item:** pick the highest-priority `ready` item in the current milestone
-   whose `depends_on` items are all `done`.
+   whose `depends_on` items are all `done`. A dependency that isn't in `INDEX.md` is in
+   [`DONE.md`](DONE.md); its item file's `status` settles it (`dropped` is not `done`).
 2. **Starting an item:** set `status: in-progress`, update `updated`, add a line to its Log,
    and update `INDEX.md`.
 3. **Finishing an item:** tick every acceptance criterion, set `status: done`, add a Log line,
-   update `INDEX.md`, and tick the item in its epic's list.
+   update its `INDEX.md` row, and tick the item in its epic's list. When the wave closes, move the
+   rows of its finished and dropped items, unchanged, to the end of the table in `DONE.md`, and
+   the wave's history with them. An item outside a wave moves as soon as it is finished.
 4. **Bugs and side tasks found during work** become new items with `status: idea`. Don't fix
    them on the side unless the fix is trivial.
-5. **Keep `INDEX.md` in sync.** Every time an item is created or changes status, update its row
+5. **Keep `INDEX.md` and `DONE.md` in sync with the item files.** Each item has one row, in one of
+   the two. Every time an item is created or changes status, update its row
    in the same change.
 6. **Save and state version bumps** (`SAVE_VERSION`, `STATE_VERSION`): an item bumps once and
    ships its migration. When two items in flight both bump, the one that merges first keeps its

@@ -1,6 +1,6 @@
 # Ethuathia Agent Guidelines
 
-Read `CLAUDE.md` at the repository root before starting non-trivial work for project architecture, conventions, commands (`npm run check`, `npm run sim`), offline-only constraints, backlog rules, and worktree cleanup rules.
+Read `CLAUDE.md` at the repository root before starting non-trivial work for project architecture, conventions, commands (`npm run check`, `npm run sim`), offline-only constraints, backlog rules, and worktree cleanup rules. The full game design and roadmap are in `docs/GAME-DESIGN.md`.
 
 - **Offline only:** no network calls, CDN links, or remote assets in app code.
 - **Formatting:** do not run `npx prettier --write`; ESLint (`npm run lint`) is the gate, and line endings stay LF.

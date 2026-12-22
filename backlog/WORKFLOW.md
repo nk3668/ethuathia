@@ -19,6 +19,9 @@ does not bring a later wave forward into the same session. A wave is complete wh
 every item has passed review, merged into the agreed integration branch and reached
 `done` in the backlog, and the merger has removed each merged item's worktree.
 
+When the wave closes, move its finished rows and wave history from `INDEX.md` to
+[`DONE.md`](DONE.md), so the index holds open work only.
+
 Before closing the wave, save decisions, verification results, deferred checks,
 linked follow-ups and PR references in the item Logs. Include the next planned
 wave and its IDs, or note that this was the final wave. Verify the merged records
