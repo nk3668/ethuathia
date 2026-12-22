@@ -3,6 +3,7 @@ import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
+  BONUS_SECTIONS,
   baseEnchantmentFor,
   CLASS_VANGUARD,
   CLASSES,
@@ -797,6 +798,8 @@ describe('Codex discoverability / reachability (ETH-131)', () => {
       'lost chart': (id) => [{ type: 'lostChartFound', turn: 1, chart: id, name: 'x', monsterDef: MONSTER_GLOAM_RAT.id, floor: 'd1', pos }],
       'floor type': (id) => [{ type: 'floorEntered', turn: 1, actor: 1, floor: 'd2', depth: 2, firstVisit: true, floorType: id }],
       feature: (id) => {
+        const gated = BONUS_SECTIONS.all().find((s) => s.gate === id);
+        if (gated !== undefined) return [{ type: 'gateSighted', turn: 1, actor: 1, feature: 2, section: gated.id, floor: 'd1', pos }];
         if (id === 'feature.door') return [{ type: 'doorOpened', turn: 1, actor: 1, door: 2, pos }];
         if (id === 'feature.stairs_up') return [{ type: 'tookStairs', turn: 1, actor: 1, dir: 'up', from: 'd2', to: 'd1', depth: 1, pos }];
         if (id === 'feature.stairs_down') return [{ type: 'tookStairs', turn: 1, actor: 1, dir: 'down', from: 'd1', to: 'd2', depth: 2, pos }];

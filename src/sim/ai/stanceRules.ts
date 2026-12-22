@@ -11,6 +11,8 @@ import type { Pos } from '../../core';
 import { aiPathGrid, followMap, nameOf } from './navigate';
 import { fleeBelowOf } from './stanceParams';
 import { healBelowOf } from './habitParams';
+import { getFloor } from '../entities';
+import { openedSectionTest } from '../floors/openedSection';
 import { defineCondition, defineRuleAction, noParams } from './types';
 import type { AiCtx, ConditionDef, ParamParser, Resolved, RuleActionDef } from './types';
 import { adjacentEnemies, hpPercent } from '../combat/rules';
@@ -88,7 +90,9 @@ export const COND_DELVE_READY = defineCondition({
     const { state, actor } = ctx;
     if (stanceBlock(ctx) !== null) return { ok: false, detail: '' };
     if (isBottomFloor(state, actor.floor) || knownStairs(state, actor.floor, 'down') === null) return { ok: false, detail: '' };
-    const seen = Math.round(explored(state, actor.floor).fraction * 100);
+    // An opened bonus section is nothing the party sets out to see (ETH-303), so it doesn't lower the share.
+    const barred = openedSectionTest(getFloor(state, actor.floor)) ?? undefined;
+    const seen = Math.round(explored(state, actor.floor, barred).fraction * 100);
     if (seen < percent) return { ok: false, detail: '' };
     if (CONDITIONS.get('cond.contracts_complete').evaluate(ctx, undefined).ok) return { ok: false, detail: '' };
     if (RULE_ACTIONS.get('act.recover_contract_item').resolve(ctx, undefined) !== null) return { ok: false, detail: '' };

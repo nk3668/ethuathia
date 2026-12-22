@@ -173,7 +173,7 @@ export const CORE_ACTIONS: ActionRecord<CoreRequest> = {
     id: 'bump',
     name: 'Step or strike',
     description:
-      'Head one tile toward a direction and do what that takes: attack an enemy standing there, open a closed door, ' +
+      'Head one tile toward a direction and do what that takes: attack an enemy standing there, open a closed door or a gate, ' +
       'swap places with a party member, or step onto the tile. The movement keys of a possessed adventurer do this.',
     tags: [],
     cost: 100,
@@ -195,7 +195,7 @@ export const CORE_ACTIONS: ActionRecord<CoreRequest> = {
 };
 
 /** What a bump toward `dir` tries, in order: the first the actor can do is taken. */
-const BUMP_ORDER = ['attack', 'openDoor', 'swap', 'move'] as const;
+const BUMP_ORDER = ['attack', 'openDoor', 'openGate', 'swap', 'move'] as const;
 
 /**
  * The action a bump toward `dir` comes to (attack, open the door, swap places or move), or why
@@ -203,13 +203,17 @@ const BUMP_ORDER = ['attack', 'openDoor', 'swap', 'move'] as const;
  */
 export function bumpTarget({ state, actor }: ActorCtx, dir: Pos): ActionRequest | string {
   let reason = 'Nothing can be done there';
+  // A sealed gate says why it stays shut (ETH-303), rather than the move's "a wall is in the way".
+  let gateReason: string | undefined;
+  const ahead = featureAt(state, actor.floor, add(actor.pos, dir))?.feature;
   for (const id of BUMP_ORDER) {
     const request = { id, dir: { x: dir.x, y: dir.y } } as ActionRequest;
     const why = validateAction(state, actor, request);
     if (why === null) return request;
     if (id === 'move') reason = why;
+    if (id === 'openGate' && ahead?.kind === 'gate' && !ahead.open) gateReason = why;
   }
-  return reason;
+  return gateReason ?? reason;
 }
 
 // ---------------------------------------------------------------------------------------------

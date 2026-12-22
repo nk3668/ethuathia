@@ -18,6 +18,7 @@ import type { ActorEntity, EntityId, FloorId, RunState } from '../state';
 import { arrivalTile } from './dungeon';
 import { encounterTarget, encounterUseRng, hasUses, isDraughtOutcome, pickChoice, pickEntry } from './encounters';
 import type { EncounterEntity } from './encounters';
+import { gateForInteract, OPEN_GATE_ACTION } from './gates';
 
 export type EncounterEvent =
   /** A party member first saw the encounter entity `feature`. Says nothing about what it holds. */
@@ -130,7 +131,7 @@ export const INTERACT_ACTION: ActionDef<InteractRequest> = {
   name: 'Use something nearby',
   description:
     'Use what you are standing on or beside: drink from a fountain, or whatever else the dungeon offers. Some things ' +
-    'work only a few times, and some offer a choice.',
+    'work only a few times, and some offer a choice. With nothing to use, an adventurer you control opens a gate beside them.',
   tags: [],
   cost: 100,
   parse: (raw) => {
@@ -144,6 +145,8 @@ export const INTERACT_ACTION: ActionDef<InteractRequest> = {
     };
   },
   validate: ({ state, actor }, { choice, pos }) => {
+    const gate = gateForInteract(state, actor, choice, pos);
+    if (gate !== undefined) return OPEN_GATE_ACTION.validate({ state, actor }, gate);
     const entity = encounterTarget(state, actor, pos);
     if (entity === undefined) return 'There is no fountain here';
     const def = ENCOUNTERS.get(entity.feature.encounter);
@@ -152,6 +155,11 @@ export const INTERACT_ACTION: ActionDef<InteractRequest> = {
     return typeof picked === 'string' ? picked : null;
   },
   execute: ({ state, actor, emit }, request) => {
+    const gate = gateForInteract(state, actor, request.choice, request.pos);
+    if (gate !== undefined) {
+      OPEN_GATE_ACTION.execute({ state, actor, emit }, gate);
+      return;
+    }
     const entity = encounterTarget(state, actor, request.pos);
     if (entity === undefined) return;
     const def = ENCOUNTERS.get(entity.feature.encounter);

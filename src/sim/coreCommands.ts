@@ -13,8 +13,9 @@ import type { PossessionCommand } from './ai/possession';
 import { TACTICS_COMMANDS } from './ai/tacticsCommand';
 import type { SetTacticsCommand } from './ai/tacticsCommand';
 import { parseRequest } from './actions';
+import { gateRefusal } from './floors/gates';
 import type { CommandRecord } from './commands';
-import type { EntityId } from './state';
+import type { ActorEntity, EntityId } from './state';
 
 /**
  * Overrides `actor`'s next decision with `action`. Possession sends one of these per key press
@@ -32,7 +33,7 @@ export type CoreCommand = PlayerActionCommand | PossessionCommand | SetTacticsCo
 export const CORE_COMMANDS: CommandRecord<CoreCommand> = {
   playerAction: {
     type: 'playerAction',
-    apply(state, raw) {
+    apply(state, raw, emit) {
       const entity = typeof raw.actor === 'number' ? state.entities[raw.actor] : undefined;
       if (entity === undefined) return `No entity ${String(raw.actor)}`;
       if (entity.actor === undefined) return `Entity ${entity.id} cannot act`;
@@ -41,6 +42,12 @@ export const CORE_COMMANDS: CommandRecord<CoreCommand> = {
       if (typeof raw.action === 'object' && raw.action !== null && 'order' in raw.action) return 'An action cannot carry "order": use the orderGear command';
       const request = parseRequest(raw.action);
       if (typeof request === 'string') return request;
+      // A sealed gate the guild can't open says so without costing the turn (ETH-303): nothing is queued.
+      const refused = gateRefusal(state, entity as ActorEntity, request);
+      if (refused !== null) {
+        emit(refused);
+        return null;
+      }
       entity.actor.queued = request;
       return null;
     },

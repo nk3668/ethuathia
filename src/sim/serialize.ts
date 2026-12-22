@@ -91,6 +91,9 @@ export function deserialize(text: string): RunState {
     migrate60to61(state as Parameters<typeof migrate60to61>[0]);
     loose.version = 61;
   }
+  // 61 -> 62 (ETH-303): the `gate` feature part. A gate is only made when it is first seen, so a saved run
+  // has none yet: one it remembers as rock gets its gate the next time the tile is in view.
+  if (loose.version === 61) loose.version = 62;
   const { version, rng } = state as Partial<RunState>;
   if (version !== STATE_VERSION) {
     throw new Error(`Run state version ${String(version)} is not the current version ${STATE_VERSION}`);

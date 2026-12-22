@@ -108,6 +108,8 @@ function featureChar(f: FeaturePart): string {
       return f.encounter === 'encounter.fountain' ? '{' : '?';
     case 'cache':
       return '&';
+    case 'gate':
+      return f.open ? '_' : '=';
   }
 }
 

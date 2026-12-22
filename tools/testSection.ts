@@ -1,15 +1,16 @@
 /**
  * The test bonus section (ETH-302), for tests and `npm run sim -- --test-section`. It is never
  * part of the game: nothing under `src/` imports it. One hall round a block of rock (so there is a
- * loop), two guards from the floor's own pool and one single-use strongbox of gold.
+ * loop), two guards from the floor's own pool and one single-use strongbox of gold, behind a test gate.
  */
-import { BONUS_SECTIONS, defineBonusSection, defineEncounter, ENCOUNTERS, FEATURE_CACHE } from '../src/content';
+import { BONUS_SECTIONS, defineBonusSection, defineEncounter, defineFeature, ENCOUNTERS, FEATURE_CACHE, FEATURES } from '../src/content';
 import { canStandOn, encounterPart, monstersForDanger, newMonster, pickWeightedForDanger, SECTION_BUILDERS, Terrain } from '../src/sim';
 import type { SectionDraft } from '../src/sim';
 
 export const TEST_SECTION_ID = 'section.test_hall';
 export const TEST_STRONGBOX_ID = 'encounter.test_strongbox';
 export const TEST_STRONGBOX_GOLD = 25;
+export const TEST_GATE_ID = 'feature.test_gate';
 
 function buildHall(draft: SectionDraft): void {
   const { area, terrain } = draft;
@@ -46,12 +47,25 @@ export function registerTestSection(): void {
       verb: { base: 'open', present: 'opens', gerund: 'opening' },
     });
   }
+  if (!FEATURES.has(TEST_GATE_ID)) {
+    const sealed = { ch: '=', color: '#b08d57', bold: true };
+    defineFeature({
+      id: TEST_GATE_ID,
+      name: 'Test gate',
+      description: 'A plain barred gate used by the tests.',
+      hint: 'Iron bars across a passage.',
+      tags: ['gate'],
+      glyph: sealed,
+      states: { sealed, open: { ch: '_', color: '#b08d57' } },
+    });
+  }
   defineBonusSection({
     id: TEST_SECTION_ID,
     name: 'Test Hall',
     description: 'A sealed hall used by the tests.',
     tags: ['section'],
     size: { small: { w: 32, h: 20 }, large: { w: 44, h: 28 } },
+    gate: TEST_GATE_ID,
     builder: 'builder.test_hall',
   });
 }

@@ -13,6 +13,7 @@ import { aiPathGrid, followMap } from '../ai/navigate';
 import { defineCondition, defineRuleAction, noParams } from '../ai/types';
 import type { ConditionDef, Resolved, Rule, RuleActionDef } from '../ai/types';
 import { getFloor } from '../entities';
+import { openedSectionTest } from '../floors/openedSection';
 import { buildGoalMap, UNREACHABLE } from '../goalMap';
 import { itemsAt, knownItems } from '../items/inventory';
 import { contractDef, contractsComplete } from './contracts';
@@ -61,7 +62,10 @@ export const ACT_RECOVER_CONTRACT_ITEM = defineRuleAction({
     const { state, actor } = ctx;
     const wanted = wantedItems(state);
     if (wanted.size === 0) return null;
-    const here = itemsAt(state, actor.floor, actor.pos).find((e) => wanted.has(e.item.def));
+    // Nothing in an opened bonus section is an errand (ETH-303).
+    const barred = openedSectionTest(getFloor(state, actor.floor));
+    const under = barred?.(actor.pos.x, actor.pos.y) === true ? [] : itemsAt(state, actor.floor, actor.pos);
+    const here = under.find((e) => wanted.has(e.item.def));
     if (here !== undefined) {
       return { request: { id: 'pickup', item: here.id }, detail: `picking up the ${ITEMS.get(here.item.def).name}` };
     }
@@ -72,6 +76,7 @@ export const ACT_RECOVER_CONTRACT_ITEM = defineRuleAction({
       const found = items.find((k) => wanted.has(k.def));
       if (found === undefined) continue;
       const i = Number(key);
+      if (barred?.(i % width, Math.floor(i / width)) === true) continue;
       goals.push({ x: i % width, y: Math.floor(i / width) });
       if (name === '') name = ITEMS.has(found.def) ? ITEMS.get(found.def).name : found.def;
     }

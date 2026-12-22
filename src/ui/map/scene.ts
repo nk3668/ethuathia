@@ -4,7 +4,7 @@
  * overlays), so two frames can be compared tile by tile to redraw only what changed.
  */
 import type { Pos } from '../../core';
-import { FEATURE_CORPSE, FEATURE_GROUND_ZONE, STATUSES, TERRAIN_DEEP_WATER } from '../../content';
+import { BONUS_SECTIONS, chartNeeded, FEATURE_CORPSE, FEATURE_GROUND_ZONE, STATUSES, TERRAIN_DEEP_WATER } from '../../content';
 import { TERRAIN_IDS } from '../../sim';
 import type { EntityId, Snapshot, StatusView } from '../../sim';
 import { contentName } from '../shell/text';
@@ -314,6 +314,15 @@ function formatActorStatuses(statuses: readonly StatusView[]): string {
     .join(', ');
 }
 
+/** "Root curtain (sealed): the way to the Test Hall. It needs …", and how to open it once the guild has its chart (ETH-303). */
+function gateText(snap: Snapshot, featureId: string, part: { section: string; open: boolean }): string {
+  const way = BONUS_SECTIONS.has(part.section) ? `: the way to the ${BONUS_SECTIONS.get(part.section).name}` : '';
+  const head = `${contentName(featureId)} (${part.open ? 'open' : 'sealed'})${way}`;
+  if (part.open) return head;
+  if (snap.domains.floors.openSections?.includes(part.section) !== true) return `${head}. ${chartNeeded(part.section)}`;
+  return `${head}. The guild has its chart: a controlled adventurer opens it by walking into it or pressing F beside it.`;
+}
+
 /** Names what the party knows to be on a tile, or `null` if it is off the floor. */
 export function describeTile(snap: Snapshot, pos: Pos): TileInfo | null {
   const { width, height, terrain, visible } = snap.floor;
@@ -364,7 +373,8 @@ export function describeTile(snap: Snapshot, pos: Pos): TileInfo | null {
           : f.kind === 'cache'
             ? f.open ? 'open' : null
             : null;
-    if (f.kind === 'cache' && !f.open) things.push(`${contentName(feature.def)}: something valuable is stashed here, and something is guarding it`);
+    if (f.kind === 'gate') things.push(gateText(snap, feature.def, f));
+    else if (f.kind === 'cache' && !f.open) things.push(`${contentName(feature.def)}: something valuable is stashed here, and something is guarding it`);
     else things.push(state === null ? contentName(feature.def) : `${contentName(feature.def)} (${state})`);
   }
   things.push(contentName(TERRAIN_IDS[t - 1] ?? 'terrain.unknown'));

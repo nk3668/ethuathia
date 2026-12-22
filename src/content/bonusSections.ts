@@ -7,6 +7,7 @@
 import { z } from 'zod';
 import { Registry } from '../core';
 import type { Def } from '../core';
+import { FEATURES } from './features';
 import type { ContentKind } from './kind';
 import { defShape, idSchema } from './schema';
 
@@ -19,6 +20,11 @@ export interface SectionSize {
 export interface BonusSectionDef extends Def {
   /** Size beside the smallest floor (the Old Delve's 64x32) and the largest (112x56), linear by floor area between. */
   readonly size: { readonly small: SectionSize; readonly large: SectionSize };
+  /**
+   * The type's own gate (ETH-303): a `feature.*` id with `sealed` and `open` looks that differ in
+   * character, not only in color. No two types share one.
+   */
+  readonly gate: string;
   /** Id of the sim's layout builder, `builder.*`. */
   readonly builder: string;
   /** True for a section whose reward needs a floor below: it is never put on the last one. */
@@ -38,11 +44,32 @@ export const BONUS_SECTION_KIND: ContentKind<BonusSectionDef> = {
     size: z
       .strictObject({ small: sizeSchema, large: sizeSchema })
       .refine((s) => s.small.w <= s.large.w && s.small.h <= s.large.h, { message: 'small must not be bigger than large' }),
+    gate: idSchema('feature'),
     builder: idSchema('builder'),
     needsNextFloor: z.boolean().optional(),
   }),
-  refs: (def) => [{ path: 'builder', kind: 'section builder', id: def.builder }],
+  refs: (def) => [
+    { path: 'gate', kind: 'feature', id: def.gate },
+    { path: 'builder', kind: 'section builder', id: def.builder },
+  ],
+  check: gateProblems,
 };
+
+/** Every type needs a gate of its own, readable sealed and open without color. */
+function gateProblems(defs: readonly BonusSectionDef[]): string[] {
+  const problems: string[] = [];
+  const owners = new Map<string, string>();
+  for (const def of defs) {
+    const owner = owners.get(def.gate);
+    if (owner !== undefined) problems.push(`bonus section "${def.id}": gate "${def.gate}" is already the gate of "${owner}"`);
+    else owners.set(def.gate, def.id);
+    if (!FEATURES.has(def.gate)) continue; // The ref check reports it.
+    const { sealed, open } = FEATURES.get(def.gate).states ?? {};
+    if (sealed === undefined || open === undefined) problems.push(`bonus section "${def.id}": gate "${def.gate}" needs a sealed and an open look`);
+    else if (sealed.ch === open.ch) problems.push(`bonus section "${def.id}": gate "${def.gate}" looks the same sealed and open but for color`);
+  }
+  return problems;
+}
 
 /** Registers a section type and returns it. Its shape is checked by `validateContent`. */
 export function defineBonusSection(def: BonusSectionDef): BonusSectionDef {
