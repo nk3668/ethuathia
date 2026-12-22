@@ -15,12 +15,13 @@ import { hpPercent } from '../combat/rules';
 import { blockFleeZone } from '../combat/zone';
 import { zoneHold } from '../combat/zoneHold';
 import type { AiActor, AiCtx, ConditionDef, ParamParser, Resolved, RuleActionDef } from '../ai/types';
-import { actorsAt } from '../entities';
+import { actorsAt, getFloor } from '../entities';
 import { buildGoalMap, UNREACHABLE } from '../goalMap';
 import { getMemory } from '../perception';
 import type { ActorEntity, FloorId, RunState } from '../state';
 import { dungeonDepth, floorNode, floorTypeOf, isBottomFloor, stairsTarget } from './dungeon';
 import type { StairsDir } from './dungeon';
+import { openedSectionTest } from './openedSection';
 
 /**
  * How close (in tiles, diagonals counting as one) a party member must be to the stairs, or to
@@ -182,6 +183,18 @@ export function headingOut(state: RunState): boolean {
   return state.domains.run.leaving !== null;
 }
 
+/**
+ * True while `actor` follows a possessed lead who stands in an opened bonus section (ETH-303). The floor's frontier leaves
+ * the section out, so on an explored floor nothing else would bring the party in: `act.regroup` follows anyway, and the
+ * rules that would walk a follower to the stairs stand down. Never while heading out, which outranks following.
+ */
+export function followsIntoSection(state: RunState, actor: AiActor): boolean {
+  if (headingOut(state)) return false;
+  const lead = partyLead(state, actor.floor);
+  if (lead === null || lead.id === actor.id || lead.ai?.possessed !== true) return false;
+  return openedSectionTest(getFloor(state, actor.floor))?.(lead.pos.x, lead.pos.y) === true;
+}
+
 // ---------------------------------------------------------------------------------------------
 // Conditions
 
@@ -216,6 +229,7 @@ const FALL_BACK_STANCE = 'tactic.fall_back';
  */
 export function floorNetWay(ctx: AiCtx): 'down' | 'up' | null {
   const { state, actor } = ctx;
+  if (followsIntoSection(state, actor)) return null;
   const up = headingOut(state);
   const stairs = knownStairs(state, actor.floor, up ? 'up' : 'down');
   if (stairs === null) return null;
@@ -392,7 +406,7 @@ export const ACT_DESCEND = defineRuleAction({
   resolve(ctx, { regroup }): Resolved | null {
     const { state, actor } = ctx;
     // Once the party has turned back for the surface, nobody heads down again.
-    if (headingOut(state)) return null;
+    if (headingOut(state) || followsIntoSection(state, actor)) return null;
     const to = stairsTarget(state, actor.floor, 'down');
     if (to === null) return null;
     const stairs = knownStairs(state, actor.floor, 'down');
@@ -459,16 +473,20 @@ export const ACT_REGROUP = defineRuleAction({
   description:
     'Walk back to the party’s lead (the first living member on the floor) and keep going until within a few tiles, ' +
     'so the party fights together instead of one at a time. The baseline does this whenever an adventurer has ' +
-    `strayed farther from the lead than the party's formation allows (${PARTY_LEASH} tiles for Stick together).`,
+    `strayed farther from the lead than the party's formation allows (${PARTY_LEASH} tiles for Stick together). ` +
+    'It follows a leader you control into an opened bonus section, even with nothing left to explore.',
   parse: noParams,
   resolve(ctx): Resolved | null {
     const { state, actor } = ctx;
     const lead = partyLead(state, actor.floor);
     if (lead === null || lead.id === actor.id) return null;
     // Only while there is ground to explore: once the floor is done everyone converges on the
-    // stairs anyway, and chasing a lead who is walking there would only get in its way.
-    const exploring = RULE_ACTIONS.get('act.explore').resolve(ctx, undefined);
-    if (exploring === null || !('request' in exploring)) return null;
+    // stairs anyway, and chasing a lead who is walking there would only get in its way. A possessed
+    // lead in an opened bonus section is followed regardless (`followsIntoSection`).
+    if (!followsIntoSection(state, actor)) {
+      const exploring = RULE_ACTIONS.get('act.explore').resolve(ctx, undefined);
+      if (exploring === null || !('request' in exploring)) return null;
+    }
     const paths = aiPathGrid(ctx);
     const map = buildGoalMap(paths, [lead.pos]);
     const cost = map.get(actor.pos.x, actor.pos.y);
@@ -510,6 +528,7 @@ export const ACT_GATHER = defineRuleAction({
   parse: parseGather,
   resolve({ state, actor }: AiCtx, { dir }): Resolved | null {
     // Going down stops once the party heads out; going up needs a way up, or out.
+    if (followsIntoSection(state, actor as AiActor)) return null;
     if (dir === 'down' ? headingOut(state) || stairsTarget(state, actor.floor, 'down') === null : !headingOut(state)) return null;
     const stairs = knownStairs(state, actor.floor, dir);
     if (stairs === null) return null;

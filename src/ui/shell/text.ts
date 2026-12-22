@@ -51,13 +51,13 @@ export interface LogLine {
   parts: readonly LogPart[];
   /** Set when the event is a highlight: its kind and where it happened. */
   highlight?: Highlight;
-  /** Set when identical AI decisions in a row were folded into this line (ETH-073). */
+  /** Set when identical AI decisions (ETH-073) or gate refusals (ETH-303) in a row were folded into this line. */
   repeat?: Repeat;
   /** Entity ids involved in this line, for adventurer filtering in `LogPanel` (ETH-222). */
   actors?: readonly EntityId[];
 }
 
-/** How many identical AI decisions a line stands for, and the turn of the last one. */
+/** How many identical events a line stands for, and the turn of the last one. */
 export interface Repeat {
   /** At least 2: the line's own event and the ones folded into it. */
   count: number;
@@ -136,13 +136,19 @@ export function highlightOf(event: SimEvent): PlacedHighlight | undefined {
  *   the same thing (same rule, rule action and detail) and no other line has been shown since.
  *   A different decision by that adventurer, or any other line, ends the count: a later
  *   identical decision is left out uncounted, as before (ETH-073).
+ * - A refused gate costs no turn, so a held key asks again and again: identical refusals are
+ *   counted on one line until another line is shown, the turn moves on or that adventurer does
+ *   anything else, a move included (ETH-303).
  */
 export function logLines(events: readonly { seq: number; event: SimEvent }[], nameOf: NameOf): LogLine[] {
   const goals = new Map<EntityId, string>();
   const lines: LogLine[] = [];
   /** The last line, while it is an AI decision that identical ones can still fold into. */
   let run: { actor: EntityId; key: string } | null = null;
+  /** The last line, while it is a gate refusal that identical ones can still fold into. */
+  let refused = null as { actor: EntityId; key: string } | null;
   for (const { seq, event } of events) {
+    if (refused !== null && event.type !== 'gateRefused' && eventActors(event).includes(refused.actor)) refused = null;
     const entry = textOf(event);
     if (entry.quiet === true || entry.quietWhen?.(event) === true) continue;
     if (event.type === 'ruleFired') {
@@ -164,6 +170,17 @@ export function logLines(events: readonly { seq: number; event: SimEvent }[], na
       run = { actor: event.actor, key };
     } else {
       run = null;
+    }
+    if (event.type === 'gateRefused') {
+      const key = `${event.actor}:${event.floor}:${event.pos.x},${event.pos.y}:${event.turn}:${event.reason}`;
+      if (refused?.key === key) {
+        const last = lines.at(-1) as LogLine;
+        lines[lines.length - 1] = { ...last, repeat: { count: (last.repeat?.count ?? 1) + 1, lastTurn: event.turn } };
+        continue;
+      }
+      refused = { actor: event.actor, key };
+    } else {
+      refused = null;
     }
     if (event.type === 'stuck') goals.delete(event.actor);
     const highlight = highlightOf(event);

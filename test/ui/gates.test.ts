@@ -7,7 +7,7 @@ import { CONTROL_GROUPS } from '../../src/ui/input/keymap';
 import { featureGlyphId } from '../../src/ui/map';
 import { followView } from '../../src/ui/map/camera';
 import { buildScene, changedTiles, describeTile, GlyphTable } from '../../src/ui/map/scene';
-import { describe as describeEvent, partsText } from '../../src/ui/shell/text';
+import { describe as describeEvent, logLines, partsText } from '../../src/ui/shell/text';
 import { buildHeadlessConfig } from '../../tools/headless/config';
 import { registerTestSection, TEST_GATE_ID, TEST_SECTION_ID } from '../../tools/testSection';
 
@@ -77,5 +77,26 @@ describe('the map as a gate opens', () => {
     const tiles = reachableTiles(after, targeting);
     expect(tiles).toContainEqual(section.gate);
     for (const t of tiles) expect(Math.max(Math.abs(t.x - actor.pos.x), Math.abs(t.y - actor.pos.y))).toBeLessThanOrEqual(3);
+  });
+});
+
+describe('a held key on a locked gate', () => {
+  it('logs one counted line, and the reason again after anything else', () => {
+    const { state, actor, section, open } = atGate([]);
+    const events = [...open(), ...open(), ...open()];
+    const act = (action: { id: 'wait' } | { id: 'bump'; dir: { x: number; y: number } }) =>
+      step(state, [{ type: 'playerAction', actor: actor.id, action }]);
+    const log = (list: SimEvent[]) =>
+      logLines(list.map((event, seq) => ({ seq, event })), nameOf)
+        .filter((l) => l.text.includes('can’t open it'))
+        .map((l) => l.repeat?.count ?? 1);
+    expect(log(events)).toEqual([3]);
+
+    // A wait is quiet in the log and a step may be too: either still ends the count.
+    const back = { x: section.approach.x - section.gate.x, y: section.approach.y - section.gate.y };
+    expect(log([...events, ...act({ id: 'wait' }), ...open()])).toEqual([3, 1]);
+    const away = act({ id: 'bump', dir: back });
+    const again = act({ id: 'bump', dir: { x: -back.x, y: -back.y } });
+    expect(log([...events, ...away, ...again, ...open()])).toEqual([3, 1]);
   });
 });

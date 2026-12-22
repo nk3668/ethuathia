@@ -127,13 +127,15 @@ describe('finding a gate', () => {
     expect(gatesOf(loaded)).toHaveLength(1);
   });
 
-  it('announces a gate in view at the start on the first step', () => {
-    const state = createRun(config(), seedWith(config(), undefined, (s) => gatesOf(s).length === 0));
-    // As `createRun` would have looked, had the party started here.
-    for (const id of state.party) moveEntity(state, id, D1, sectionOf(state).approach);
-    addEntity(state, { def: TEST_GATE_ID, floor: D1, pos: sectionOf(state).gate, feature: { kind: 'gate', section: TEST_SECTION_ID, open: false } });
-    (state.memory[D1] as RunState['memory'][string]).features[tileOf(state, sectionOf(state).gate)] = { def: TEST_GATE_ID, feature: { kind: 'gate', section: TEST_SECTION_ID, open: false } };
-    expect(ofType(step(state, []), 'gateSighted')).toHaveLength(1);
+  it('makes a gate in view at the start in createRun, and announces it on the first step', () => {
+    const state = createRun(config(), seedWith(config(), undefined, (s) => gatesOf(s).length > 0));
+    expect(gatesOf(state).map((e) => e.pos)).toEqual([sectionOf(state).gate]);
+    expect((state.memory[D1] as RunState['memory'][string]).features[tileOf(state, sectionOf(state).gate)]?.def).toBe(TEST_GATE_ID);
+    expect(checkInvariants(state)).toEqual([]);
+    const events = step(state, []);
+    expect(ofType(events, 'gateSighted')).toHaveLength(1);
+    expect(ofType(step(state, []), 'gateSighted')).toEqual([]);
+    expect(gatesOf(state)).toHaveLength(1);
   });
 
   it('plays the same with and without the section, unlocked or not, until the gate is seen', () => {
@@ -438,12 +440,46 @@ describe('the AI and an opened section', () => {
   });
 
   it('still fights what comes out, and the way out stays open', () => {
-    const { state, actor, dir } = atGate(unlocked());
+    const { state, actor, dir } = atGate(unlocked({ monsters: false }));
     act(state, actor, { id: 'bump', dir });
-    spawnMonster(state, 'monster.gloam_rat', D1, sectionOf(state).entrance);
-    step(state, [{ type: 'release', actor: actor.id }]);
-    for (let i = 0; i < 100 && !runOver(state); i++) step(state, []);
+    const { entrance } = sectionOf(state);
+    moveEntity(state, actor.id, D1, entrance);
+    const rat = spawnMonster(state, 'monster.gloam_rat', D1, { x: entrance.x + 1, y: entrance.y }).id;
+    const events = step(state, [{ type: 'release', actor: actor.id }]);
+    const inside = within(state);
+    const out = (): boolean => !inside(actor.pos.x, actor.pos.y);
+    for (let i = 0; i < 600 && !runOver(state) && !(state.entities[rat] === undefined && out()); i++) events.push(...step(state, []));
+    expect(ofType(events, 'attacked').some((e) => e.target === rat)).toBe(true);
+    expect(ofType(events, 'killed').map((e) => e.victim)).toContain(rat);
+    expect(out()).toBe(true);
     expect(checkInvariants(state)).toEqual([]);
+  });
+});
+
+describe('leaving the floor by the stairs and coming back', () => {
+  it.each([{ opened: false }, { opened: true }])('keeps the gate and its section as they were (opened: $opened)', ({ opened }) => {
+    const cfg = unlocked({ depth: 2, monsters: false });
+    const { state, actor, dir } = atGate(cfg);
+    if (opened) act(state, actor, { id: 'bump', dir });
+    const gates = gatesOf(state).map((e) => [e.id, e.pos, e.feature]);
+    const terrain = structuredClone(floorOf(state).terrain);
+    const down = Object.values(state.entities).find((e) => e.floor === D1 && e.feature?.kind === 'stairs' && e.feature.dir === 'down') as Entity;
+    moveEntity(state, actor.id, D1, down.pos);
+    const events = act(state, actor, { id: 'stairs', dir: 'down' });
+    expect(actor.floor).toBe(floorIdAt(2));
+    events.push(...act(state, actor, { id: 'stairs', dir: 'up' }));
+    expect(actor.floor).toBe(D1);
+
+    moveEntity(state, actor.id, D1, sectionOf(state).approach);
+    events.push(...act(state, actor, { id: 'wait' }));
+    expect(ofType(events, 'gateSighted')).toEqual([]);
+    expect(gatesOf(state).map((e) => [e.id, e.pos, e.feature])).toEqual(gates);
+    expect(floorOf(state).terrain).toEqual(terrain);
+    expect(sectionOf(state).stored === undefined).toBe(opened);
+    expect(checkInvariants(state)).toEqual([]);
+    const next = act(state, actor, { id: 'bump', dir });
+    expect(ofType(next, 'gateOpened')).toHaveLength(opened ? 0 : 1);
+    if (opened) expect(actor.pos).toEqual(sectionOf(state).gate);
   });
 });
 

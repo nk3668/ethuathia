@@ -10,8 +10,8 @@
 import { aiPathGrid, followMap } from '../ai/navigate';
 import { defineCondition, defineRuleAction, noParams, parseMinCount } from '../ai/types';
 import type { ConditionDef, Resolved, RuleActionDef } from '../ai/types';
-import { floorNode, stairsTarget } from '../floors/dungeon';
-import { knownStairs, partyMemberAt, stairsGathering } from '../floors/rules';
+import { floorNode, isBottomFloor, stairsTarget } from '../floors/dungeon';
+import { followsIntoSection, knownStairs, partyMemberAt, stairsGathering } from '../floors/rules';
 import { buildGoalMap, UNREACHABLE } from '../goalMap';
 import { runKills } from './trackers';
 
@@ -63,6 +63,8 @@ export const ACT_RETREAT_RUN = defineRuleAction({
   parse: noParams,
   resolve(ctx): Resolved | null {
     const { state, actor } = ctx;
+    // The bottom floor's way home waits while the player leads the party through an opened section (ETH-303).
+    if (isBottomFloor(state, actor.floor) && followsIntoSection(state, actor)) return null;
     const stairs = knownStairs(state, actor.floor, 'up');
     if (stairs === null) return null;
     const to = stairsTarget(state, actor.floor, 'up');

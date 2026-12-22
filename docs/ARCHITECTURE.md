@@ -1117,16 +1117,21 @@ little. It also marks a gate already seen as open. It emits nothing.
   memory of the tile and emits `gateOpened`. The open gate is ordinary floor: it is not a doorway, so it
   can be stepped through diagonally. It never closes.
 - **Locked.** `gateRefusal` answers a player's request before it is queued with `gateRefused`, naming
-  the chart, so no turn is spent.
+  the chart, so no turn is spent. The log counts repeats of one refusal on one line (`logLines`).
 - **Its chart** is the upgrade node granting `unlock` of the section id (`sectionChart`,
   `content/sectionCharts.ts`), used for text only; `openSections` alone decides.
 - **The AI stays out.** `openedSectionTest(floor)` (`floors/openedSection.ts`; `null` with no opened
   section) covers the area, tunnel and gate. The exploration frontier, `act.pick_up`,
   `act.use_encounter`, `act.seek_corpse` and the explored share of `cond.delve_ready` leave those
   tiles out. It limits goals, not paths. A new goal that picks a tile from memory or the floor must
-  use it. The exception is `act.recover_contract_item`: no section stores a contract item, so one
-  lies inside only if a party member dropped it there, and skipping it would leave a run the party
-  can't win without the player.
+  use it. Two goals go in on purpose. `act.recover_contract_item`: no section stores a contract item,
+  so one lies inside only if a party member dropped it there, and skipping it would leave a run the
+  party can't win without the player. `act.seek_fallen_ally`: the ally it revives is one of the
+  party's own.
+- **The party follows you in.** While a possessed lead stands in an opened section and the party
+  isn't heading out (`followsIntoSection`, `floors/rules.ts`), `act.regroup` follows even with
+  nothing left to explore, and `act.descend`, `act.gather`, `act.floor_net` and the bottom floor's
+  `act.retreat_run` stand down, so no follower walks to the stairs instead.
 
 **Left for ETH-376:** the party deciding to open a gate and go in (rules requesting `openGate`, gathering
 at the gate, and lifting the `openedSectionTest` filters when it goes in), the trace line that says why,
@@ -3578,6 +3583,6 @@ modifying a critical service in the categories below:
 | A configurable **numeric range `{ min?, max? }`** with positive defaults (spawn counts, loot quantities, depth bounds, cooldowns) | **Use `clampRange` + `{ max: 0 }` boundary test:** compute and clamp `max` before clamping `min <= max` via `clampRange` (`src/core/range.ts`) and assert `{ max: 0 }` produces `{ min: 0, max: 0 }`. | `src/core/range.ts`, `test/core/range.test.ts`, caller suite | **Low-Medium / Medium** — stops positive `defaultMin` from overriding explicit disable (`max: 0`) |
 | A new **elite trait, loot tier, or way a monster carries gear** (ETH-052) | **Elite loot guard:** tier 0 draws no RNG, loot streams are separate from the layout, carried gear is never cursed and stays unidentified, an artifact drops at most once per run in any floor build order and never the cache artifact, and every new template fits at least five monsters. A **dungeon-exclusive artifact** (`ArtifactDef.dungeon`, ETH-294) adds: `weight 0`, a `maxDepth` inside its dungeon's shallowest roll, drops only on its seeded drop floor at the floor's own depth (never Danger or `extraDepth`), never in another dungeon or on a return-trip wave, once per run in any build order, and a Codex row that names the first floor and never the dungeon's depth | `test/sim/elites.test.ts`, `test/sim/exclusiveArtifacts.test.ts`, `test/content/bestiary.test.ts` | Loot rules can't move a wall or a spawn, and no item or secret leaks |
 | A new **named unique** (`MonsterDef.unique`) or anything that adds monsters to a floor outside the spawn pool (a mini-boss hook, a rare-unique hook, summons) | **Unique-once guard** (a rare unique too, ETH-109: `rareUniqueRun` is one seeded roll per run, its drop artifact has weight 0): a unique is `handPlaced`, no spawn pool, respawn wave or surge draws it, and invariant `combat.uniques` fails when two live entities share a unique def; the reachability check flags a unique no stratum places. | `test/sim/uniques.test.ts`, `src/sim/combat/invariants.ts`, `tools/content-reachability.ts` | **Medium / High**: a unique can never stand twice or go missing |
-| A **bonus section** or gate, or anything that reads `Floor.section` or picks a goal tile (ETH-303) | **Unfound-section guard:** runs with and without sections, locked and unlocked, give identical events, floor snapshot, RNG and entity ids until a gate is sighted; an unpossessed party never opens a gate or sets a goal in an opened section. | `test/sim/gates.test.ts`, `test/sim/bonusSections.test.ts` | **High / High**: a sealed section can never give itself away |
+| A **bonus section** or gate, or anything that reads `Floor.section` or picks a goal tile (ETH-303) | **Unfound-section guard:** runs with and without sections, locked and unlocked, give identical events, floor snapshot, RNG and entity ids until a gate is sighted; an unpossessed party never opens a gate, and sets no goal in an opened section but a contract item or a fallen ally. | `test/sim/gates.test.ts`, `test/sim/bonusSections.test.ts` | **High / High**: a sealed section can never give itself away |
 | A **reward or number that depends on the hidden depth** (ETH-354) | **Two-depths guard:** two runs that differ only in rolled depth give identical events, snapshot slice, log text, tracker state and run result until the depth is revealed; the payout is asserted separately. | `test/sim/contractSecrecy.test.ts` | **High / High**: a number can never be solved for the depth |
 | Any text on the Prepare screen that **describes a dungeon's difficulty** (the Dungeon panel's label and summary, ETH-295) | **Definition-only preview guard:** the preview is a pure function of the `DungeonDef` (`dungeonDifficulty`, `src/meta/prepare/difficulty.ts`) and imports nothing from `src/sim`. Its text is identical across Codex-discovery states and across run seeds that roll different depths, names no stratum, prints only the allowed integers (depth range, Danger at the top and bottom, the tier numbers), and holds no odds wording ("chance", "probability", "%", "recommended", "you will"). | `test/meta/difficulty.test.ts`, `test/ui/prepare.test.tsx` | **High / High**: a difficulty label can never leak a rolled depth or an unvisited band |
