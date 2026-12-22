@@ -8,7 +8,7 @@ This file holds open work only. Finished and dropped items, and the wave history
 
 **M5.6 – Cartographer, bonus sections and route forks** follows ETH-166. Its capstone is ETH-299. Wave numbers are pending, but the order is:
 0. Fixes moved in from M6.1, to finish before M6: Waves 1 to 9 are done ([history](DONE.md#wave-history)). ETH-360 (the 200-seed checks left over from ETH-166) was descoped to `later` on 2026-12-22 (Nate). Fixes that affect balance or measurement must land before ETH-299.
-1. **Wave 10, in progress on `m56-wave-10` (Nate, 2026-12-22):** ETH-116 dungeon encounters, the interact action and one-time uses every section needs (peer review: High), with the design spikes ETH-292 (Chart Fragments) and ETH-293 (bonus sections; its deliverable is a design page for Nate) alongside (both Low).
+1. Wave 10, the dungeon encounter system (ETH-116) and the designs for Chart Fragments (ETH-292) and bonus sections (ETH-293), is done ([history](DONE.md#wave-history)).
 2. ETH-300 Chart Fragments, and ETH-302 seeded bonus sections.
 3. ETH-301 the Cartographer and its charts (takes over ETH-174, dropped), and ETH-303 discovering, entering and skipping sections.
 4. The section types: ETH-304 Treasure Vault, ETH-305 Elder Grove, ETH-306 Silent Bellfoundry, ETH-307 Collapsed Survey, ETH-308 Trial Hall, plus Gemini's two (pending).
@@ -78,9 +78,6 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 
 | ID | Title | Epic | Milestone | Priority | Status | Size |
 |---|---|---|---|---|---|---|
-| [ETH-116](dungeon-gen/ETH-116-dungeon-encounters.md) | Dungeon encounters: placed interactive features with an interact action, choices and outcomes | dungeon-gen | M5.6 | P1 | done | M |
-| [ETH-292](town-meta/ETH-292-underfold-currency.md) | Plan Chart Fragments, the Cartographer's currency, and its later third-dungeon unlock | town-meta | M5.6 | P2 | done | S |
-| [ETH-293](dungeon-gen/ETH-293-cartographer-bonus-sections.md) | Design bonus sections that expand dungeon floors and open through Cartographer charts | dungeon-gen | M5.6 | P2 | done | S |
 | [ETH-300](town-meta/ETH-300-underfold-currency-rewards.md) | Earn and bank Chart Fragments | town-meta | M5.6 | P2 | idea | M |
 | [ETH-301](town-meta/ETH-301-cartographer-first-tier.md) | Open the Cartographer and sell the bonus-section access charts | town-meta | M5.6 | P2 | idea | M |
 | [ETH-302](dungeon-gen/ETH-302-seeded-bonus-sections.md) | Expand selected floors with seeded bonus sections | dungeon-gen | M5.6 | P2 | idea | M |
