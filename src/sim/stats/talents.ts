@@ -2,10 +2,68 @@
  * Talent bundles, Mastery overflow HP, and state invariants (ETH-088).
  */
 import { CLASSES, MASTERY_OVERFLOW_HP, TALENT_OUTRIDER_TRAILWISE, TALENTS, talentBuildProblems } from '../../content';
+import type { Bundle } from '../../content';
 import { visibleEnemies } from '../combat/rules';
-import type { ActorEntity } from '../state';
+import type { ActorEntity, Entity } from '../state';
 import { registerInvariant } from '../invariants';
 import type { BundleSource, StatProvider } from './types';
+
+/** One talent grant ready to visit, `rank` times. `status` set: only while the entity carries it. */
+interface CompiledGrant {
+  readonly bundle: Bundle;
+  readonly id: string;
+  readonly rank: number;
+  readonly status: string | null;
+}
+
+/** An aura grant: which members of the party, or their foes, it reaches. */
+interface CompiledAura extends CompiledGrant {
+  readonly scope: 'party' | 'allies' | 'foes';
+}
+
+interface CompiledTalents {
+  /** `TALENTS.size` when compiled, so a talent registered later is picked up. */
+  readonly known: number;
+  /** The holder's own bonuses, in talent then grant order. */
+  readonly self: readonly CompiledGrant[];
+  /** What reaches others, in the same order. */
+  readonly aura: readonly CompiledAura[];
+}
+
+/**
+ * Each talents object is compiled once (ETH-352). A run never changes one in place (`createRun`
+ * assigns a copy), and the key is the object, so a new one compiles afresh.
+ */
+const compiled = new WeakMap<Readonly<Record<string, number>>, CompiledTalents>();
+
+function compileTalents(talents: Readonly<Record<string, number>>): CompiledTalents {
+  const cached = compiled.get(talents);
+  if (cached !== undefined && cached.known === TALENTS.size) return cached;
+  const self: CompiledGrant[] = [];
+  const aura: CompiledAura[] = [];
+  for (const [talent, rank] of Object.entries(talents)) {
+    if (rank <= 0 || !TALENTS.has(talent)) continue;
+    const def = TALENTS.get(talent);
+    for (const grant of def.grants) {
+      if (grant.kind === 'bundle') {
+        const scope = grant.scope ?? 'self';
+        if (scope === 'self') self.push({ bundle: grant.bundle, id: def.id, rank, status: null });
+        else if (scope === 'party' || scope === 'allies') aura.push({ bundle: grant.bundle, id: def.id, rank, status: null, scope });
+      } else if (grant.kind === 'statusMod') {
+        const bundle: Bundle = { modifiers: grant.modifiers };
+        if (grant.scope === 'self') self.push({ bundle, id: def.id, rank, status: grant.status });
+        else if (grant.scope === 'party' || grant.scope === 'foes') aura.push({ bundle, id: def.id, rank, status: grant.status, scope: grant.scope });
+      }
+    }
+  }
+  const out: CompiledTalents = { known: TALENTS.size, self, aura };
+  compiled.set(talents, out);
+  return out;
+}
+
+function hasStatus(entity: Entity, status: string): boolean {
+  return entity.stats?.statuses.some((s) => s.status === status) === true;
+}
 
 /**
  * Visits each adventurer's own self-scope talent bundles (once per spent rank so `groupStatParts`
@@ -15,22 +73,14 @@ import type { BundleSource, StatProvider } from './types';
 export const SOURCE_TALENTS: BundleSource = {
   id: 'stats.talents',
   visit(state, entity, visit) {
-    const hasStatus = (status: string) => entity.stats?.statuses.some((s) => s.status === status) === true;
     const isParty = entity.actor?.faction === 'party';
     const isFoe = entity.actor !== undefined && entity.actor.faction !== 'party' && entity.actor.faction !== 'neutral';
 
     const selfTalents = entity.adventurer?.talents;
     if (selfTalents !== undefined) {
-      for (const [id, rank] of Object.entries(selfTalents)) {
-        if (rank <= 0 || !TALENTS.has(id)) continue;
-        const def = TALENTS.get(id);
-        for (const grant of def.grants) {
-          if (grant.kind === 'bundle' && (grant.scope ?? 'self') === 'self') {
-            for (let r = 0; r < rank; r++) visit(grant.bundle, def.id, 1);
-          } else if (grant.kind === 'statusMod' && grant.scope === 'self' && hasStatus(grant.status)) {
-            for (let r = 0; r < rank; r++) visit({ modifiers: grant.modifiers }, def.id, 1);
-          }
-        }
+      for (const grant of compileTalents(selfTalents).self) {
+        if (grant.status !== null && !hasStatus(entity, grant.status)) continue;
+        for (let r = 0; r < grant.rank; r++) visit(grant.bundle, grant.id, 1);
       }
     }
     if (!isParty && !isFoe) return;
@@ -39,21 +89,10 @@ export const SOURCE_TALENTS: BundleSource = {
       if (ally?.actor === undefined || ally.actor.hp <= 0) continue;
       const allyTalents = ally.adventurer?.talents;
       if (allyTalents === undefined) continue;
-      for (const [id, rank] of Object.entries(allyTalents)) {
-        if (rank <= 0 || !TALENTS.has(id)) continue;
-        const def = TALENTS.get(id);
-        for (const grant of def.grants) {
-          if (grant.kind === 'bundle') {
-            if (isParty && (grant.scope === 'party' || (grant.scope === 'allies' && ally.id !== entity.id))) {
-              for (let r = 0; r < rank; r++) visit(grant.bundle, def.id, 1);
-            }
-          } else if (grant.kind === 'statusMod') {
-            const scopeMatches = (grant.scope === 'party' && isParty) || (grant.scope === 'foes' && isFoe);
-            if (scopeMatches && hasStatus(grant.status)) {
-              for (let r = 0; r < rank; r++) visit({ modifiers: grant.modifiers }, def.id, 1);
-            }
-          }
-        }
+      for (const grant of compileTalents(allyTalents).aura) {
+        const reaches = grant.scope === 'foes' ? isFoe : isParty && (grant.scope === 'party' || ally.id !== entity.id);
+        if (!reaches || (grant.status !== null && !hasStatus(entity, grant.status))) continue;
+        for (let r = 0; r < grant.rank; r++) visit(grant.bundle, grant.id, 1);
       }
     }
   },
