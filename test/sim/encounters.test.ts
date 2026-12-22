@@ -31,6 +31,7 @@ import {
   planFloor,
   Terrain,
 } from '../../src/sim';
+import { isBossGroup } from '../../src/sim/combat/miniBoss';
 
 const HERO = { name: 'Brannoc', classId: 'class.vanguard', raceId: 'race.human' };
 
@@ -128,10 +129,10 @@ describe('SQUAD_BLUEPRINTS content validation', () => {
 });
 
 describe('Danger-scaled threat-budget encounters', () => {
-  it.each([DUNGEON_OLD_DELVE.id, DUNGEON_UNDERFOLD.id])('places lone casters in ordinary early rooms in %s', (dungeonId) => {
+  it('places lone casters in ordinary early rooms in the Old Delve', () => {
     const seen = [new Set<string>(), new Set<string>(), new Set<string>()];
     for (let seed = 1; seed <= 20; seed++) {
-      const state = createRun({ party: [HERO], dungeonId }, seed);
+      const state = createRun({ party: [HERO], dungeonId: DUNGEON_OLD_DELVE.id }, seed);
       for (const [i, defs] of seen.entries()) {
         const plan = planFloor(state, `d${i + 1}`);
         // Exclude cache floors and multi-member groups so the Brightcap's dustcap guards cannot satisfy the test.
@@ -144,15 +145,42 @@ describe('Danger-scaled threat-budget encounters', () => {
         }
       }
     }
-    if (dungeonId === DUNGEON_OLD_DELVE.id) {
-      expect(seen[0]).toContain('monster.mire_toad');
-      expect(seen[1]).toContain('monster.mire_toad');
-      expect(seen[2]).toContain('monster.dustcap');
-      expect(seen[2]).toContain('monster.lantern_cap');
-    } else {
-      // The Underfold starts at Danger 4 (ETH-166), where Shield & bolt replaces Lone caster.
-      expect((seen[0]?.size ?? 0) + (seen[1]?.size ?? 0) + (seen[2]?.size ?? 0)).toBeGreaterThanOrEqual(0);
+    expect(seen[0]).toContain('monster.mire_toad');
+    expect(seen[1]).toContain('monster.mire_toad');
+    expect(seen[2]).toContain('monster.dustcap');
+    expect(seen[2]).toContain('monster.lantern_cap');
+  });
+
+  // The Underfold starts at Danger 4 (ETH-166), past Lone caster's limit: its early casters come with brutes (Shield & bolt).
+  it('groups brutes with casters in ordinary early rooms in the Underfold', () => {
+    const floors = ['d1', 'd2', 'd3'].map((id) => ({ id, brutes: new Set<string>(), casters: new Set<string>() }));
+    for (let seed = 1; seed <= 20; seed++) {
+      const state = createRun({ party: [HERO], dungeonId: DUNGEON_UNDERFOLD.id }, seed);
+      for (const floor of floors) {
+        const plan = planFloor(state, floor.id);
+        if (plan.features.some((f) => f.feature.kind === 'cache')) continue;
+        const spawns = plan.spawns ?? [];
+        for (const groupId of new Set(spawns.map((s) => s.monster?.groupId))) {
+          // Patrols and mini-boss groups (the boss and its guards) can't satisfy the test.
+          if (groupId === undefined || isBossGroup(spawns, groupId)) continue;
+          const group = spawns.filter((s) => s.monster?.groupId === groupId);
+          if (!group.every((s) => s.monster?.homeRoom !== undefined && s.monster.patrol === undefined)) continue;
+          const brutes = group.filter((s) => MONSTERS.get(s.def).role === 'brute');
+          const casters = group.filter((s) => MONSTERS.get(s.def).role === 'caster');
+          if (brutes.length === 0 || casters.length === 0) continue;
+          for (const s of brutes) floor.brutes.add(s.def);
+          for (const s of casters) floor.casters.add(s.def);
+        }
+      }
     }
+    const [d1, d2, d3] = floors;
+    expect(d1?.brutes).toContain('monster.bone_gnawer');
+    expect(d1?.casters).toContain('monster.mire_toad');
+    expect(d2?.brutes).toContain('monster.bone_gnawer');
+    expect(d2?.casters).toContain('monster.mire_toad');
+    expect(d3?.brutes).toContain('monster.mulch_wallow');
+    expect(d3?.casters).toContain('monster.lantern_cap');
+    expect(d3?.casters).toContain('monster.dustcap');
   });
 
   it('scales floor monster counts smoothly across Danger bands (6-10 at D1-2 up to 22-35+ at D9+)', () => {

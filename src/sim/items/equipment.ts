@@ -389,7 +389,7 @@ export interface UpgradeVerdict {
   slot: EquipSlot | null;
   /** Set when the item is taken up because the Range pick wants its kind of weapon (ETH-208): the pick's name. */
   swap?: string;
-  /** Set when the item is put on because its weighed net beat what it replaces (ETH-211): "Riveted mail (Tank weights): armor +2 (8), evasion -1 (-1), net +7". */
+  /** Set when the item is put on because its weighed net beat what it replaces (ETH-211): "Riveted mail (Tank weights): armor +2 (5.2), evasion -2 (-1.6), HP +6 (2.7), net +6.3". */
   weighing?: string;
   /** Set only when the item is put on (`slot` is set) although the wearer is not trained with it (ETH-035): "untrained with axes: half its bonuses". */
   training?: string;
