@@ -358,31 +358,39 @@ function canIdentifyFirst(state: RunState, entity: Entity): boolean {
  * Total change in known stats from swapping `worn` for `item`, in enhancement points of the def's
  * base enchantment (one point is what one level of it adds), so a gain of +2 Damage on a weapon is 2 points.
  * Only stats the party can see count. When the pair can be weighed (ETH-211) the change is the weighed
- * net (the same weights `gearBeats` uses for this wearer, their Role's included) over what one point of
- * the base stat is worth, so a tradeoff is judged the way auto-equip judges it; a single-stat change gives
- * the plain stat delta. Otherwise (an unweighed stat, or the base stat is not a weighed one) the raw `add` deltas just add up.
+ * net over what one point of the base stat is worth. It is measured twice, with the wearer's weights
+ * (their Role's included) and with the normal ones, and the larger counts (ETH-361): a Role that prizes
+ * the base stat must not shrink every other stat against a margin that is the same for everyone.
+ * `gearBeats` still decides with the wearer's weights whether it is an upgrade at all. `normal` is set
+ * when the normal weights gave the larger number. A single-stat change gives the plain stat delta either way.
+ * Otherwise (an unweighed stat, or the base stat is not a weighed one) the raw `add` deltas just add up.
  */
-function knownGainPoints(state: RunState, entity: Entity, item: ItemInstance, worn: ItemInstance | null): number {
+function knownGainPoints(state: RunState, entity: Entity, item: ItemInstance, worn: ItemInstance | null): { gain: number; normal: boolean } {
   const mod = baseEnchantmentFor(itemDef(item))?.bundle.modifiers?.[0];
-  if (mod === undefined || mod.op !== 'add' || mod.value === 0) return 0;
+  if (mod === undefined || mod.op !== 'add' || mod.value === 0) return { gain: 0, normal: false };
   const now = statTotals(state, entity, worn, true);
   const next = statTotals(state, entity, item, true);
-  if (now === null || next === null) return 0;
-  const weighed = weighTotals(next, now, entity);
-  if (weighed !== null && (WEIGHED_STATS as readonly string[]).includes(mod.stat)) {
-    return weighed.net / (Math.abs(mod.value) * gearWeightsFor(entity).weights[mod.stat as WeighedStat]);
+  if (now === null || next === null) return { gain: 0, normal: false };
+  if ((WEIGHED_STATS as readonly string[]).includes(mod.stat)) {
+    const points = (who: Entity | undefined): number | null => {
+      const weighed = weighTotals(next, now, who);
+      return weighed === null ? null : weighed.net / (Math.abs(mod.value) * gearWeightsFor(who).weights[mod.stat as WeighedStat]);
+    };
+    const own = points(entity);
+    const base = points(undefined);
+    // Float dust between the two is no difference: the line then stays the wearer's own.
+    if (own !== null && base !== null) return base > own + GEAR_VALUE_EPSILON ? { gain: base, normal: true } : { gain: own, normal: false };
   }
   let sum = 0;
   for (const key of new Set([...now.keys(), ...next.keys()])) {
     if (key.startsWith('add:')) sum += (next.get(key) ?? 0) - (now.get(key) ?? 0);
   }
-  return sum / Math.abs(mod.value);
+  return { gain: sum / Math.abs(mod.value), normal: false };
 }
 
 /** The numbers the identify gate weighs for an unidentified `item` replacing `worn` (ETH-142): its known gain against the margin. */
 function identifyGate(state: RunState, entity: Entity, item: ItemInstance, worn: ItemInstance | null) {
-  const gain = knownGainPoints(state, entity, item, worn);
-  return { gain, ...hiddenGearMargin(itemDef(item), floorDepth(state, entity)) };
+  return { ...knownGainPoints(state, entity, item, worn), ...hiddenGearMargin(itemDef(item), floorDepth(state, entity)) };
 }
 
 /**
@@ -466,8 +474,8 @@ export function evaluateUpgrade(state: RunState, entity: Entity, item: ItemInsta
 
   const name = itemName(state, item, entity);
   if (canIdentifyFirst(state, entity)) return { slot: null, held: `the ${name} can wait: a ${ITEM_SCROLL_OF_IDENTIFY.name} will name it first` };
-  const { gain, expected, curseRisk, margin } = identifyGate(state, entity, item, equippedIn(entity, slot));
-  const numbers = `gain ${gain < 0 ? '' : '+'}${fmt(gain)} vs margin ${fmt(margin)} (expected hidden ${expected < 0 ? '' : '+'}${fmt(expected)}, curse lock risk +${fmt(curseRisk)})`;
+  const { gain, normal, expected, curseRisk, margin } = identifyGate(state, entity, item, equippedIn(entity, slot));
+  const numbers = `${normal ? 'normal-weight ' : ''}gain ${gain < 0 ? '' : '+'}${fmt(gain)} vs margin ${fmt(margin)} (expected hidden ${expected < 0 ? '' : '+'}${fmt(expected)}, curse lock risk +${fmt(curseRisk)})`;
   if (gain <= margin) return { slot: null, held: `the unidentified ${name} isn't worth the risk: ${numbers}` };
   return { slot, ...swap, ...weighing, ...note, gate: `unidentified, but ${numbers}` };
 }

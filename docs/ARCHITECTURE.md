@@ -1086,7 +1086,9 @@ Content in `src/content/items.ts`, sim in `src/sim/items/equipment.ts` and `acti
   The Wits roll on pickup happens once per item instance (`prop.identify_tried`, `stacks: 'ignore'`,
   cleared when the item is identified).
   Tradeoffs (ETH-211) are weighed by `gearBeats` with per-stat weights (`gearWeights.ts`, the Role's override
-  included), and the unidentified gate's gain uses the same weighed net. `modifierText`, `gearStatsText(state,
+  included). The unidentified gate's gain (ETH-361) is that weighed net measured both with the wearer's weights
+  and with `BASE_GEAR_WEIGHTS`, taking the larger, so a role that prizes the base stat doesn't shrink the rest; the
+  line says "normal-weight gain" when the normal weights gave it. `modifierText`, `gearStatsText(state,
   wearer, item)` and `bundleStatsText(bundles)` (the Codex, on a def's bundle) word stats.
 - **Snapshot / UI:** `InventoryView.equipped: WornView[]` (`{ slot, def, name, weight, value }`); the
   party card lists worn gear above the pack. The item Codex renderer adds `Worn` (slot · type) and
