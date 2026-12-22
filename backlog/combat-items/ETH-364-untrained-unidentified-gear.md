@@ -19,9 +19,9 @@ An adventurer puts unidentified gear they are not trained with into an empty slo
 The identify gate compares the known gain with a margin for curse risk, and the half-strength gain of a deep piece can still clear it. Example from the ETH-361 build: a Vanguard puts on an unidentified Fathom cleaver.
 
 ## Acceptance criteria
-- [ ] The spec decides when an untrained, unidentified piece is worth an empty slot, and a test covers each case.
-- [ ] Identified gear and gear the wearer is trained with behave as before.
-- [ ] A held item has a log line with the reason, and hidden properties are never read.
+- [x] The spec decides when an untrained, unidentified piece is worth an empty slot, and a test covers each case.
+- [x] Identified gear and gear the wearer is trained with behave as before.
+- [x] A held item has a log line with the reason, and hidden properties are never read.
 
 ## Spec (Nate, 2026-12-22)
 Gear that is both unidentified and untrained for the wearer may go only into an **empty slot**, under the identify gate as it is today. It never replaces worn gear, and that includes a change of weapon kind for the Range pick.
@@ -36,3 +36,4 @@ Options for the spec: never auto-equip such a piece, ask for a larger margin, or
 ## Log
 - 2026-12-21: Filed at Nate's request from the ETH-361 build (M5.6 Wave 2). Not placed in a wave.
 - 2026-12-22: Placed in M5.6 Wave 9 with ETH-280. Nate chose the empty-slot rule. Started on `eth-364-untrained-unidentified` from `m56-wave-9`.
+- 2026-12-22: Built on `eth-364-untrained-unidentified`: unidentified gear the wearer is untrained with goes only into an empty slot, with a held reason; `passesIdentifyGate` applies the same rule to the main hand. ETH-280 is in the same branch.

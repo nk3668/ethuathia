@@ -119,8 +119,8 @@ export const HABIT_GEAR_FIRST = defineTactic({
   id: 'tactic.gear_first',
   name: 'Gear first',
   description:
-    'Spends its Scrolls of Identify on unidentified gear only: what it wears, then what it could wear, and (with Quartermaster’s Cache) ' +
-    'stash gear that it or a living ally could wear. It keeps the scrolls rather than reading them on potions or scrolls, even when nothing ' +
+    'Spends its Scrolls of Identify on unidentified gear only: what it wears, then what it could wear, then untrained gear it would wear once named, and (with Quartermaster’s Cache) ' +
+    'stash gear in the same way, for it or a living ally. It keeps the scrolls rather than reading them on potions or scrolls, even when nothing ' +
     'else is left to name. Without this habit the baseline reads gear first, then unknown potions and scrolls, then the rest, and never reads ' +
     'a scroll on another Identify scroll.',
   hint: 'A good blade is worth more than knowing what is in the bottle.',

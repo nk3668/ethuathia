@@ -309,14 +309,14 @@ describe('choosing a weapon from the pack (ETH-208 review)', () => {
     expect(wantsItem(state, hero, sling)).toBe(true);
   });
 
-  it('is not held back from identified melee upgrades by an unidentified bow that is not worth the risk', () => {
+  it('is not held back from identified melee upgrades by an unidentified bow that can’t go on', () => {
     const { state, hero } = rea(BACK);
     const bow = { ...newItem('item.shortbow'), identified: false as const };
     const better = newItem('item.iron_hatchet');
     better.enchant = 2;
-    // The bow is not worth wearing unidentified (a gain below the margin)...
+    // The bow stays in the pack: unidentified and untrained, it never replaces the wielded hatchet (ETH-364)...
     addToInventory(hero, bow);
-    expect(evaluateUpgrade(state, hero, bow).held).toMatch(/isn't worth the risk/);
+    expect(evaluateUpgrade(state, hero, bow).held).toMatch(/only goes into an empty slot/);
     // ...so it does not stop a clear melee upgrade being put on.
     addToInventory(hero, better);
     expect(evaluateUpgrade(state, hero, better).slot).toBe('mainHand');

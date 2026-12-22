@@ -1100,12 +1100,18 @@ Content in `src/content/items.ts`, sim in `src/sim/items/equipment.ts` and `acti
   wear. Another Identify stack is a target only for the effect (a manual read), never for the baseline.
   It reads only the def, depth, slot, training and what the party knows, never hidden properties. The
   Gear first habit (`params.identifyGearOnly`, read by `identifyGearOnlyHabit` in `ai/habitParams.ts`)
-  limits it to gear and keeps the scrolls otherwise.
+  limits it to gear and keeps the scrolls otherwise. It then also offers untrained gear that would be worn
+  once named (ETH-280), so nothing waits for a scroll the habit would never read: `knownStatsSlot(state,
+  wearer, item)` is `evaluateUpgrade`'s slot choice with identification holding nothing back (no scroll wait,
+  empty-slot rule or gate). The order is trained pack gear, such untrained pack gear, trained stash gear,
+  then untrained stash gear a living member would wear. Without the habit the order is unchanged.
   `act.equip_upgrade` (baseline, after `act.use_identify` and `act.read_unknown_scroll` in `ITEMS_BASELINE_LOOT`, so not next to an enemy) puts it
   on with a trace line ("equipping the Arming sword (Damage +2, Accuracy +1) in place of …").
   **Unidentified gear (ETH-142):** all gear starts `identified: false`, so the baseline weighs it
   through `evaluateUpgrade`, which reads known stats, the def and the floor's depth number, never the
-  hidden properties. It waits while the pack holds a known Scroll of Identify. Otherwise the gain in
+  hidden properties. It waits while the pack holds a known Scroll of Identify. Gear the wearer is also
+  untrained with goes only into an empty slot (ETH-364): it never replaces a worn piece, the Range pick's
+  swap included, and such a weapon doesn't count as the pick's kind being on hand. Otherwise the gain in
   base stats (in enhancement points of the def's base enchantment) must beat `hiddenGearMargin(def,
   depth)` from `hiddenValue.ts`: the expected value of what `rollItemProperties` may have rolled (computed from
   its chances, specials converted by `valuePerLevel`) plus `CURSE_LOCK_PREMIUM × P(cursed) × expected

@@ -351,9 +351,9 @@ function wieldable(state: RunState, entity: Entity, item: ItemInstance): boolean
  * or keep-pinned bow does not block the melee upgrades that the pick would otherwise let through.
  * `item` skips the gate here: `evaluateUpgrade` applies it and says why when it holds the item back.
  */
-function preferredAvailable(state: RunState, entity: Entity, pref: WeaponKind, item: ItemInstance, extra: readonly ItemInstance[] = []): boolean {
+function preferredAvailable(state: RunState, entity: Entity, pref: WeaponKind, item: ItemInstance, extra: readonly ItemInstance[], noScrollHold: boolean): boolean {
   return [...inventoryOf(entity), ...extra, item].some(
-    (it) => it.chosen !== 'keep' && weaponKindOf(it) === pref && wieldable(state, entity, it) && (it === item || passesIdentifyGate(state, entity, it)),
+    (it) => it.chosen !== 'keep' && weaponKindOf(it) === pref && wieldable(state, entity, it) && (it === item || passesIdentifyGate(state, entity, it, noScrollHold)),
   );
 }
 
@@ -364,7 +364,7 @@ function preferredAvailable(state: RunState, entity: Entity, pref: WeaponKind, i
  * The kind wanted is the pick's if a weapon of it can be wielded (`preferredAvailable`), else the kind
  * already wielded, so nothing flaps.
  */
-function weaponChoice(state: RunState, entity: Entity, item: ItemInstance, extra: readonly ItemInstance[] = []): 'no' | 'swap' | 'compare' {
+function weaponChoice(state: RunState, entity: Entity, item: ItemInstance, extra: readonly ItemInstance[], noScrollHold: boolean): 'no' | 'swap' | 'compare' {
   const def = itemDef(item);
   const mainWorn = equippedIn(entity, 'mainHand');
   // A shield never goes on over a two-hander.
@@ -374,7 +374,7 @@ function weaponChoice(state: RunState, entity: Entity, item: ItemInstance, extra
   if (!wieldable(state, entity, item)) return 'no';
   const worn = mainWorn === null ? null : (weaponKindOf(mainWorn) ?? 'melee');
   const pref = preferredWeaponKind(entity);
-  if (pref !== null && pref !== worn && preferredAvailable(state, entity, pref, item, extra)) {
+  if (pref !== null && pref !== worn && preferredAvailable(state, entity, pref, item, extra, noScrollHold)) {
     if (kind !== pref) return 'no';
     // Bare-handed: a ranged pick takes its weapon at once; a melee pick just weighs it against nothing.
     return worn === null && pref !== 'ranged' ? 'compare' : 'swap';
@@ -462,27 +462,51 @@ function identifyGate(state: RunState, entity: Entity, item: ItemInstance, worn:
   return { ...knownGainPoints(state, entity, item, worn), ...hiddenGearMargin(itemDef(item), floorDepth(state, entity)) };
 }
 
+/** True if `entity` is not trained with `item` (ETH-035): it gets half of the item's bonuses, or none. */
+function isUntrained(entity: Entity, item: ItemInstance): boolean {
+  const trained = itemTraining(entity, item);
+  return trained !== null && trained.level < 0;
+}
+
 /**
- * True if `item` would be put on now as far as the identify gate goes (ETH-142): identified, or an
- * unidentified one the party cannot identify first whose gain beats the margin over the wielded weapon.
+ * True if `item` would be put in the main hand now as far as identification goes (ETH-142): identified, or an
+ * unidentified one the party cannot identify first whose gain beats the margin over the wielded weapon. An
+ * untrained wearer puts an unidentified one only into an empty hand (ETH-364). `noScrollHold` leaves a Scroll
+ * of Identify in the pack out of it (ETH-280).
  */
-function passesIdentifyGate(state: RunState, entity: Entity, item: ItemInstance): boolean {
+function passesIdentifyGate(state: RunState, entity: Entity, item: ItemInstance, noScrollHold: boolean): boolean {
   if (isItemIdentified(state, item)) return true;
-  if (canIdentifyFirst(state, entity)) return false;
+  if (!noScrollHold && canIdentifyFirst(state, entity)) return false;
+  if (isUntrained(entity, item) && equippedIn(entity, 'mainHand') !== null) return false;
   const { gain, margin } = identifyGate(state, entity, item, equippedIn(entity, 'mainHand'));
   return gain > margin;
 }
 
 /**
  * `upgradeSlot` with its reasons (ETH-142). Known-cursed items and cursed slots are skipped as
- * before. An item that is not identified yet is put on only if the party cannot identify it first
- * and its gain in base stats beats `hiddenGearMargin` for the floor's depth: the expected value of
+ * before. An item that is not identified yet is put on only if the party cannot identify it first,
+ * only into an empty slot if the wearer is also untrained with it (ETH-364), and only if its gain in
+ * base stats beats `hiddenGearMargin` for the floor's depth: the expected value of
  * what it may be hiding plus a premium for the cursed slot lock. Everything here reads known stats
  * and the def and depth only, never the hidden properties. `extra` names additional candidate gear
  * (such as the party stash, ETH-275) weighed alongside `entity`'s real pack for Range weapon availability
  * while `canIdentifyFirst` still reads `entity`'s real pack.
  */
 export function evaluateUpgrade(state: RunState, entity: Entity, item: ItemInstance, extra: readonly ItemInstance[] = []): UpgradeVerdict {
+  return judgeUpgrade(state, entity, item, extra, false);
+}
+
+/**
+ * The slot `item` would go in from its known stats if identification held nothing back (no identify gate, no
+ * empty-slot rule, no wait for a Scroll of Identify), or `null` if it would not be worn. Gear first (ETH-280)
+ * asks it which untrained gear is worth naming.
+ */
+export function knownStatsSlot(state: RunState, entity: Entity, item: ItemInstance, extra: readonly ItemInstance[] = []): EquipSlot | null {
+  return judgeUpgrade(state, entity, item, extra, true).slot;
+}
+
+/** `evaluateUpgrade`'s slot choice and holds; `named` leaves out what identification holds back (`knownStatsSlot`). */
+function judgeUpgrade(state: RunState, entity: Entity, item: ItemInstance, extra: readonly ItemInstance[], named: boolean): UpgradeVerdict {
   if (isKnownCursed(state, item)) return { slot: null };
   // The player took this off (or put it back in the pack) on purpose and said to keep it so (ETH-215).
   if (item.chosen === 'keep') return { slot: null };
@@ -493,7 +517,7 @@ export function evaluateUpgrade(state: RunState, entity: Entity, item: ItemInsta
   if (all.every((s) => equippedIn(entity, s)?.chosen === 'keep')) return { slot: null };
   const slots = all.filter((s) => !isCursed(equippedIn(entity, s)) && equippedIn(entity, s)?.chosen !== 'keep');
   // The weapon choice comes first, so a cursed weapon says nothing about a bow that was never an option (ETH-208).
-  const choice = weaponChoice(state, entity, item, extra);
+  const choice = weaponChoice(state, entity, item, extra, named);
   if (choice === 'no') {
     // A two-handed weapon the pick wants, but a shield is worn: say why it stays in the pack (ETH-208).
     const off = equippedIn(entity, 'offHand');
@@ -528,7 +552,7 @@ export function evaluateUpgrade(state: RunState, entity: Entity, item: ItemInsta
   if (slot !== null && freed?.chosen === 'free' && (choice === 'swap' || !beats(item, freed))) return { slot: null };
   const swap = choice === 'swap' ? { swap: rangePickName(entity) } : {};
   const trained = itemTraining(entity, item);
-  const untrained = trained !== null && trained.level < 0;
+  const untrained = isUntrained(entity, item);
   if (slot === null && untrained && choice === 'compare') {
     const held = untrainedHeld(state, entity, item, slots, empty);
     if (held !== null) return { slot: null, held, heldFor: 'training' };
@@ -538,11 +562,16 @@ export function evaluateUpgrade(state: RunState, entity: Entity, item: ItemInsta
   const worn = slot === null ? null : equippedIn(entity, slot);
   const name0 = itemName(state, item, entity);
   const weighing = weighed !== null ? { weighing: weighingText(name0, weighed) } : worthed?.worth !== undefined && worn !== null ? { weighing: worthText(name0, itemName(state, worn, entity), worthed.worth) } : {};
-  const note = untrained && slot !== null ? { training: `${trained.label.charAt(0).toLowerCase()}${trained.label.slice(1)}: ${trained.level === -1 ? 'half its bonuses' : 'no bonuses'}` } : {};
-  if (slot === null || isItemIdentified(state, item)) return { slot, ...swap, ...weighing, ...note };
+  const note = trained !== null && untrained && slot !== null ? { training: `${trained.label.charAt(0).toLowerCase()}${trained.label.slice(1)}: ${trained.level === -1 ? 'half its bonuses' : 'no bonuses'}` } : {};
+  if (slot === null || named || isItemIdentified(state, item)) return { slot, ...swap, ...weighing, ...note };
 
   const name = itemName(state, item, entity);
   if (canIdentifyFirst(state, entity)) return { slot: null, held: `the ${name} can wait: a ${ITEM_SCROLL_OF_IDENTIFY.name} will name it first` };
+  // Half bonuses and a possible curse are not worth giving up a worn piece for (ETH-364). No `heldFor`: naming it can change the verdict.
+  const replaced = equippedIn(entity, slot);
+  if (untrained && replaced !== null) {
+    return { slot: null, held: `keeps its ${itemName(state, replaced, entity)}: ${trainingShortfall(entity, item)}, and the unidentified ${name} only goes into an empty slot` };
+  }
   const { gain, normal, expected, curseRisk, margin } = identifyGate(state, entity, item, equippedIn(entity, slot));
   const numbers = `${normal ? 'normal-weight ' : ''}gain ${gain < 0 ? '' : '+'}${fmt(gain)} vs margin ${fmt(margin)} (expected hidden ${expected < 0 ? '' : '+'}${fmt(expected)}, curse lock risk +${fmt(curseRisk)})`;
   if (gain <= margin) return { slot: null, held: `the unidentified ${name} isn't worth the risk: ${numbers}` };
