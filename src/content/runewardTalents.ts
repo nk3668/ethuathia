@@ -153,10 +153,10 @@ export const TALENT_RUNEWARD_THICKENED_SHELL = defineTalent({
 
 export const TALENT_RUNEWARD_THRIFTY_WARDS = defineTalent({
   id: 'talent.runeward_thrifty_wards', name: 'Thrifty Wards', kind: 'upgrade',
-  description: 'Runic Ward, Interpose Ward and Siphon Mend recover 10% faster and gain +2 amount per rank.', hint: HINT_AEGIS,
+  description: 'Per rank, Runic Ward and Interpose Ward absorb 2 more, Siphon Mend restores 2 more HP, and all three recover 10% faster.', hint: HINT_AEGIS,
   tags: ['defense', 'ward'], tree: TREE_RUNEWARD_AEGIS.id, row: 4, column: 2, maxRank: 2,
   requires: [TALENT_RUNEWARD_INTERPOSE_WARD.id],
-  grants: [{ kind: 'abilityMod', abilities: ['ability.runic_ward', ABILITY_RUNEWARD_INTERPOSE_WARD.id, 'ability.siphon_mend'], cooldownPct: -10, effectAmountAdd: 2 }],
+  grants: [{ kind: 'abilityMod', abilities: ['ability.runic_ward', ABILITY_RUNEWARD_INTERPOSE_WARD.id, 'ability.siphon_mend'], cooldownPct: -10, effectAmountAdd: 2, amountKinds: ['ward', 'heal'] }],
 });
 
 export const TALENT_RUNEWARD_DOME_OF_CHALK = defineTalent({
@@ -213,9 +213,9 @@ export const TALENT_RUNEWARD_WARDING_CHALK = defineTalent({
 
 export const TALENT_RUNEWARD_SIPHONING_LINES = defineTalent({
   id: 'talent.runeward_siphoning_lines', name: 'Siphoning Lines', kind: 'upgrade',
-  description: 'Siphon Mend restores +2 more HP and recovers 3 turns faster per rank.', hint: HINT_SIGILCRAFT,
+  description: 'Siphon Mend restores +2 more HP and recovers 1 turn faster per rank. Its damage is unchanged.', hint: HINT_SIGILCRAFT,
   tags: ['heal'], tree: TREE_RUNEWARD_SIGILCRAFT.id, row: 2, column: 3, maxRank: 2,
-  grants: [{ kind: 'abilityMod', abilities: ['ability.siphon_mend'], effectAmountAdd: 2, cooldownAdd: -3 }],
+  grants: [{ kind: 'abilityMod', abilities: ['ability.siphon_mend'], effectAmountAdd: 2, amountKinds: ['heal'], cooldownAdd: -1 }],
 });
 
 export const TALENT_RUNEWARD_MIRE_RUNE = defineTalent({

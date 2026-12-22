@@ -87,4 +87,4 @@ Nate (2026-11-24): leave room in the town trees for future classes and races; no
 - [ ] [ETH-283 Gate Runeward Interpose Ward on active combat and align Guarded range](ETH-283-interpose-ward-combat-gate-and-range.md)
 - [x] [ETH-332 Respect both distance limits when reviving an ally in deep water](ETH-332-flooded-revive-search.md)
 - [x] [ETH-350 Improve the Mistcaller's Damage role](ETH-350-mistcaller-damage-balance.md)
-- [ ] [ETH-356 Make the AI see Siphon Mend as a self-heal and retune its talents](ETH-356-siphon-mend-heal-and-talents.md)
+- [x] [ETH-356 Make the AI see Siphon Mend as a self-heal and retune its talents](ETH-356-siphon-mend-heal-and-talents.md)

@@ -714,7 +714,8 @@ class lists `abilities` (ids); `AdventurerConfig.abilities` grants more. Each ad
   set (an effect aimed at the caster runs once), then kill credit for the caster (effect damage is
   reaped with no killer, so `runCast` calls `killActor`).
 - **AI:** `sourcesByTag` / `bestByTag` now return abilities before pack items (`requestOf` builds
-  the request, so no rule names either). `act.cast_ability` is the first baseline rule: heal, buff,
+  the request, so no rule names either). A `heal` asked for the caster also finds an ability aimed at a foe whose
+  own effects heal the caster (a drain, ETH-356), while such a foe is in reach. `act.cast_ability` is the first baseline rule: heal, buff,
   control, debuff, damage, then most power; while fleeing only `heal` and `escape` count.
   `act.tend_ally` uses it for an ally (prioritizing `fallenAlliesOnFloor` for `heal`). `BASELINE_RULES`
   places `cond.can_revive_ally -> act.seek_fallen_ally` ahead of `cond.heading_out` so an adventurer
@@ -835,7 +836,9 @@ Reaver (ETH-202) and Runeward (ETH-221) trees are built; the Mistcaller's come w
   and `resolveAbility` applies `abilityMod` upgrades (range, radius, cooldown, MP, strike, effect). Two fields from
   ETH-202: `AbilityEffect.splashOnly` (an effect on an `enemy` ability with a strike and a radius skips the primary
   target) and `abilityMod.hpBelowAdd` (raises the percentage of the ability's `hpBelow` use-when clauses, per rank).
-  `abilityProblems` and `talentChecks` guard both (`test/content/reaverTrees.test.ts`).
+  `abilityProblems` and `talentChecks` guard both (`test/content/reaverTrees.test.ts`). `abilityMod.amountKinds`
+  (ETH-356) limits `effectAmountAdd` to the named effect kinds (`heal`, `damage`, `ward`, `restoreMp`), so a talent
+  can raise a drain's heal and leave its damage alone.
   Invariant `stats.talents` validates all builds in the run, `PartyMemberView.talents` exposes live
   allocations to the snapshot, and the headless harness adds `--talents SPEC[;SPEC...]` (`none`, `random[:N]`, or explicit ranks).
 

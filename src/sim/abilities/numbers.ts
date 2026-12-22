@@ -4,7 +4,7 @@
  * draws once from the combat stream, so a cast's numbers are fixed before they are applied.
  */
 import { Rng } from '../../core';
-import type { AbilityEffect, Effect, ZoneTickEffect } from '../../content';
+import type { AbilityEffect, AmountEffectKind, Effect, ZoneTickEffect } from '../../content';
 import type { ActorEntity, RunState } from '../state';
 import { levelOf } from '../stats/leveling';
 import { attributeValue } from '../stats/attributes';
@@ -28,6 +28,7 @@ export function scaledEffect(state: RunState, caster: ActorEntity, entry: Abilit
   const scaledInto = scale === undefined && roll === 0 ? baseInto : Math.max(1, scale?.round === 'round' ? Math.round(rawInto) : Math.floor(rawInto + 1e-9));
 
   const amtAdd = res?.effectAmountAdd ?? 0;
+  const amtFor = (kind: AmountEffectKind): number => amtAdd + (res?.effectAmountFor[kind] ?? 0);
   const amtPct = res?.effectAmountPct ?? 0;
   const turnsAdd = res?.effectTurnsAdd ?? 0;
   const potencyAdd = res?.statusPotencyAdd ?? 0;
@@ -40,6 +41,7 @@ export function scaledEffect(state: RunState, caster: ActorEntity, entry: Abilit
     turnsAdd !== 0 ||
     potencyAdd !== 0 ||
     extraZone.length > 0 ||
+    Object.keys(res?.effectAmountFor ?? {}).length > 0 ||
     Object.keys(res?.statusPotencyFor ?? {}).length > 0 ||
     Object.keys(res?.statusTurnsFor ?? {}).length > 0;
 
@@ -54,7 +56,7 @@ export function scaledEffect(state: RunState, caster: ActorEntity, entry: Abilit
       out.effects = allEffects.map((sub) => {
         const copy: Record<string, unknown> = { ...sub };
         if ('amount' in sub) {
-          copy.amount = Math.max(1, Math.round((sub.amount + amtAdd) * (1 + amtPct / 100)));
+          copy.amount = Math.max(1, Math.round((sub.amount + amtFor(sub.kind)) * (1 + amtPct / 100)));
         }
         if (sub.kind === 'applyStatus') {
           const subTurns = res?.statusTurnsFor[sub.status] ?? 0;
@@ -72,7 +74,7 @@ export function scaledEffect(state: RunState, caster: ActorEntity, entry: Abilit
   const out: Record<string, unknown> = { ...effect };
   if ('amount' in effect) {
     const baseAmt = into === 'amount' ? scaledInto : effect.amount;
-    out.amount = Math.max(1, Math.round((baseAmt + amtAdd) * (1 + amtPct / 100)));
+    out.amount = Math.max(1, Math.round((baseAmt + amtFor(effect.kind)) * (1 + amtPct / 100)));
   }
   if ('turns' in effect && effect.turns !== undefined) {
     const baseTurns = into === 'turns' ? scaledInto : effect.turns;

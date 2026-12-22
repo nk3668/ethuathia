@@ -2,8 +2,8 @@
  * What the monster-side Omens do to a monster as it is placed (ETH-186): Stalker's Ledger and
  * Deep Surge give some of them a find to carry, and Armed Warbands arms the tougher ones. A find is
  * an item that drops where the monster dies (`MonsterOverlay.carries`), rolled like floor loot but
- * from a deeper table; gear is unidentified like all gear (ETH-142), so what it is carrying says
- * nothing about it.
+ * from a deeper table, never deeper than the dungeon's last possible floor (ETH-357); gear is
+ * unidentified like all gear (ETH-142), so what it is carrying says nothing about it.
  *
  * Nothing here runs, and no RNG is drawn, when none of the three Omens is on.
  *
@@ -14,7 +14,7 @@ import { Rng, seedState } from '../../core';
 import { baseEnchantmentFor, MAX_TEMPLATES, MONSTERS } from '../../content';
 import type { ItemDef, MonsterDef } from '../../content';
 import type { FloorPlanHook } from '../domain';
-import { floorNode } from '../floors/dungeon';
+import { floorNode, runDungeon } from '../floors/dungeon';
 import type { ItemInstance } from '../items/instance';
 import { lootTable, pickLootDef, rollItemProperties } from '../items/loot';
 import type { RunState } from '../state';
@@ -29,23 +29,32 @@ function findable(def: ItemDef): boolean {
   return def.category !== 'gold' && def.category !== 'junk' && def.category !== 'relic' && def.category !== 'reagent';
 }
 
-/** One item rolled from the loot table `extraDepth` floors deeper than `depth`; `weaponOrArmor` limits it to weapons and armor. */
-function rollFind(rng: Rng, depth: number, extraDepth: number, weaponOrArmor: boolean): { def: ItemDef; props: Partial<ItemInstance> } | undefined {
-  const table = lootTable(depth + extraDepth).filter((d) => findable(d) && (!weaponOrArmor || d.category === 'weapon' || d.category === 'armor'));
+/**
+ * The depth a find for a monster on floor `depth` rolls at: `extraDepth` floors deeper, but no deeper
+ * than the dungeon goes, so an Omen never drops another dungeon's gear (ETH-357). The cap is the
+ * dungeon's public `depth.max`, not the run's hidden depth.
+ */
+function findRollDepth(state: RunState, depth: number, extraDepth: number): number {
+  return Math.max(depth, Math.min(depth + extraDepth, runDungeon(state).depth.max));
+}
+
+/** One item rolled from the loot table at `rollDepth`; `weaponOrArmor` limits it to weapons and armor. */
+function rollFind(rng: Rng, rollDepth: number, weaponOrArmor: boolean): { def: ItemDef; props: Partial<ItemInstance> } | undefined {
+  const table = lootTable(rollDepth).filter((d) => findable(d) && (!weaponOrArmor || d.category === 'weapon' || d.category === 'armor'));
   if (table.length === 0) return undefined;
   const def = pickLootDef(table, rng);
-  return { def, props: rollItemProperties(def, depth + extraDepth, rng) };
+  return { def, props: rollItemProperties(def, rollDepth, rng) };
 }
 
 /** A find as an item: whatever it rolled. */
-function findItem(rng: Rng, depth: number, extraDepth: number): ItemInstance | undefined {
-  const found = rollFind(rng, depth, extraDepth, false);
+function findItem(rng: Rng, rollDepth: number): ItemInstance | undefined {
+  const found = rollFind(rng, rollDepth, false);
   return found === undefined ? undefined : { def: found.def.id, qty: 1, ...found.props };
 }
 
 /** A piece of gear enchanted to `level` (as far as its kind allows), never cursed: the weapon or armor an armed monster carries. */
 function armedGear(rng: Rng, depth: number, level: number): ItemInstance | undefined {
-  const found = rollFind(rng, depth, 0, true);
+  const found = rollFind(rng, depth, true);
   if (found === undefined) return undefined;
   const props = { ...found.props };
   delete props.blessing;
@@ -81,11 +90,11 @@ export function monsterRiskOverlay(
   const surge = placement === 'surge' ? surgeEffect(state) : undefined;
   const variant = (out.templates?.length ?? 0) > 0;
   if (stalker !== undefined && (variant || ood) && rng.chance(stalker.carry)) {
-    const item = findItem(rng, depth, stalker.findDepth);
+    const item = findItem(rng, findRollDepth(state, depth, stalker.findDepth));
     if (item !== undefined) carries.push(item);
   }
   if (surge !== undefined && rng.chance(surge.carry)) {
-    const item = findItem(rng, depth, surge.findDepth);
+    const item = findItem(rng, findRollDepth(state, depth, surge.findDepth));
     if (item !== undefined) carries.push(item);
   }
 

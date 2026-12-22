@@ -396,6 +396,8 @@ Progressed mono-Vanguard `--party-sweep` (40 seeds/size, 0 talents): party 1–4
 
 At `4f1dcfd` three of the four paid without costing (Stalker's Ledger 43.5 / 42.0, Cursed Hoards 39.5 / 39.0, Armed Warbands 48.5 / 42.5 at ranks 1 / 3): their finds and dropped gear offset the danger. `ETH-191` (Nate: "make them more dangerous") retuned them to lose win rate with rank like Deep Surge, `876be6b`, same 200-seed progressed setup. The levers: Stalker's Ledger finds almost never (10%), shifts the ramp 1 / 2 / 2 floors and makes wanderers 8 / 20 / 30 points likelier; Cursed Hoards leaves 1 / 2 / 3 fewer items per floor and curses more of what is left, with no extra enchantment; Armed Warbands arms 20 / 35 / 55% of the tougher monsters, each with +1 damage, and their dropped gear is plain. Rewards are unchanged. Cells carry about ±5 points of noise (Armed Warbands rank 1 read 42.0, 35.5 and 32.0 at 15%, 20% and 25%), so the ranks sit roughly in the Deep Surge band (about −1 to −4 at rank 1, −8 at rank 3), not exactly on it.
 
+A find carried because of Deep Surge or Stalker's Ledger rolls deeper than its monster's floor, but never past the dungeon's maximum depth (Old Delve 12, Underfold 25), so no Omen rank drops another dungeon's gear (`ETH-357`).
+
 **Town nodes flagged during M2 (progressed ×3, 200 seeds, base 39.5%):** Artisan Implements 63.0% (+23.5, far the strongest node), Extraction Drills III 47.5% (+8), Field Rations III 42.5% (+3), Forge Stamps 41.0% (+1.5).
 
 Artisan Implements was strong only for the Vanguard: its Tier-1 weapon gave +2 damage over the starter where every other class gets +1. The Flanged mace dropped from +3 to +2 damage (still −1 accuracy). After that, the Smithy's Tier I pick-one, by class (progressed ×3, 200 seeds, win %):
