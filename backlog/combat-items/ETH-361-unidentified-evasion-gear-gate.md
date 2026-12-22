@@ -2,7 +2,7 @@
 id: ETH-361
 title: Let auto-equip put on clearly better unidentified gear that gives no armor
 type: bug
-status: pending-review
+status: done
 priority: P2
 milestone: M5.6
 epic: combat-items
@@ -30,10 +30,10 @@ Measured during ETH-353: plain unidentified Dusk treads, floor 19, each class's 
 Identified plain Dusk treads equip in all 12 cases. The refusals waste deep loot and look like a mistake to the player (`CLAUDE.md` §5.3: auto-equip clear upgrades).
 
 ## Acceptance criteria
-- [ ] Every class's default role puts plain unidentified Dusk treads on bare feet and over Soft boots at floor 19.
-- [ ] A test covers every slot and default role: into an empty slot, the deepest ordinary bases are not refused by the identify gate, or the exception is listed with its reason.
-- [ ] The gate still reads only known stats, the def and the depth, and the ETH-142 secrecy and curse-safety tests still pass.
-- [ ] A held item's log line still explains the refusal with numbers that match the rule.
+- [x] Every class's default role puts plain unidentified Dusk treads on bare feet and over Soft boots at floor 19.
+- [x] A test covers every slot and default role: into an empty slot, the deepest ordinary bases are not refused by the identify gate, or the exception is listed with its reason.
+- [x] The gate still reads only known stats, the def and the depth, and the ETH-142 secrecy and curse-safety tests still pass.
+- [x] A held item's log line still explains the refusal with numbers that match the rule.
 
 ## Notes
 - Check whether other gear is affected: gloves (accuracy and damage) and jewelry also have value outside armor. ETH-353 measured only Dusk treads.
@@ -69,3 +69,4 @@ Not chosen: counting only the curse risk (unidentified +1 armor would go on from
 - 2026-12-21: Started in M5.6 Wave 2 (with ETH-337) on `eth-361-unidentified-gear-gate`, from `m56-wave-2`. Nate chose the fair measure over the two other options and approved the spec.
 - 2026-12-21: Built and verified on `b5733cd`: 3,911 tests, typecheck, lint and content validation pass. Old Delve, 20 seeds, solo and party of four: 3 hashes moved, only in held-gear wording. Underfold, 20 seeds: 11 runs changed, wins 12 to 10, no turn caps; too few runs to judge, and Nate left tuning to the balancing item.
 - 2026-12-21: PR [#313](https://github.com/nk3668/ethuathia/pull/313) into `m56-wave-2`. Self-review against the spec found no issues. Peer review: High.
+- 2026-12-21: Done. Nate authorized merging this wave's item PRs without waiting for a peer review. Merged into `m56-wave-2` in PR #313.
