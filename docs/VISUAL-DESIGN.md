@@ -1,6 +1,6 @@
 # Ethuathia visual design
 
-How the game looks. The game design is in [`../CLAUDE.md`](../CLAUDE.md) (§8 for UI
+How the game looks. The game design is in [`GAME-DESIGN.md`](GAME-DESIGN.md) (§8 for UI
 requirements) and the technical design is in [`ARCHITECTURE.md`](ARCHITECTURE.md).
 
 **Direction: modern dark panels around a monospace glyph map.** The interface is calm and

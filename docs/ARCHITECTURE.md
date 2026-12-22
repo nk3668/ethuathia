@@ -1,6 +1,6 @@
 # Ethuathia architecture
 
-The technical design for the game described in [`../CLAUDE.md`](../CLAUDE.md). The look of the
+The technical design for the game described in [`GAME-DESIGN.md`](GAME-DESIGN.md). The look of the
 game is in [`VISUAL-DESIGN.md`](VISUAL-DESIGN.md).
 
 Two goals shape everything here:
