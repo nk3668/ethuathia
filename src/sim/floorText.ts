@@ -13,6 +13,7 @@
  * | `<` | stairs up on a floor tile |
  * | `>` | stairs down on a floor tile |
  * | `{` | fountain on a floor tile, holding `TEXT_FOUNTAIN_DRAUGHTS` (a printed fountain may hold others, or none) |
+ * | `?` | any other encounter (printing only) |
  * | `@` | party start position on a floor tile (only when parsing) |
  *
  * Every row must be the same width.
@@ -20,6 +21,7 @@
 import { clonePlain, Grid } from '../core';
 import type { Pos } from '../core';
 import { getEntity, getFloor } from './entities';
+import { encounterPart } from './floors/encounters';
 import { DRAUGHT_MENDING } from '../content';
 import type { ItemInstance } from './items/instance';
 import type { NewEntity } from './entities';
@@ -54,7 +56,7 @@ export interface PlannedItem {
 
 /**
  * What a fountain written as `{` holds: three draughts of mending water, so hand-built test maps
- * get a predictable fountain. Tests that need other water set the feature's `draughts` themselves.
+ * get a predictable fountain. Tests that need other water set the feature's `rolled` and `usesLeft` themselves.
  */
 export const TEXT_FOUNTAIN_DRAUGHTS: readonly string[] = [DRAUGHT_MENDING.id, DRAUGHT_MENDING.id, DRAUGHT_MENDING.id];
 
@@ -63,7 +65,7 @@ const FEATURE_CHARS: Record<string, { def: string; feature: FeaturePart }> = {
   "'": { def: DEFS.door, feature: { kind: 'door', open: true } },
   '<': { def: DEFS.stairsUp, feature: { kind: 'stairs', dir: 'up' } },
   '>': { def: DEFS.stairsDown, feature: { kind: 'stairs', dir: 'down' } },
-  '{': { def: DEFS.fountain, feature: { kind: 'fountain', draughts: [...TEXT_FOUNTAIN_DRAUGHTS] } },
+  '{': { def: DEFS.fountain, feature: encounterPart('encounter.fountain', TEXT_FOUNTAIN_DRAUGHTS.length, [...TEXT_FOUNTAIN_DRAUGHTS]) },
 };
 
 /** Parses a floor from text rows. Throws on ragged rows or an unknown character. */
@@ -100,8 +102,8 @@ function featureChar(f: FeaturePart): string {
       return f.open ? "'" : '+';
     case 'stairs':
       return f.dir === 'up' ? '<' : '>';
-    case 'fountain':
-      return '{';
+    case 'encounter':
+      return f.encounter === 'encounter.fountain' ? '{' : '?';
     case 'cache':
       return '&';
   }

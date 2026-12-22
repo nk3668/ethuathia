@@ -212,7 +212,7 @@ export function tallyRunMetrics(
       case 'swapped':
       case 'doorOpened':
       case 'tookStairs':
-      case 'drankFountain':
+      case 'encounterUsed':
       case 'statusExpired':
       case 'zoneExpired':
         statusAction = null;

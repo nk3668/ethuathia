@@ -10,6 +10,7 @@ import { castBlocker } from './abilities/cast';
 import { abilitiesOf, cooldownLeft, resolveAbility, usedOnThisFloor } from './abilities/state';
 import { clonePlain } from '../core';
 import type { Pos } from '../core';
+import { publicFeature } from './floors/encounters';
 import { getFloor } from './entities';
 import { explored, getMemory, partyVisible } from './perception';
 import type { Explored } from './perception';
@@ -44,8 +45,12 @@ export interface FeatureView {
   pos: Pos;
   /** Content id, e.g. `feature.door`. */
   def: string;
-  feature: FeaturePart;
+  /** An encounter's `rolled` results and `data` are secret, so they are left out. */
+  feature: PublicFeature;
 }
+
+/** A feature part without its secrets. */
+export type PublicFeature = FeaturePart extends infer P ? (P extends FeaturePart ? Omit<P, 'rolled' | 'data'> : never) : never;
 
 /** An actor the party can see right now. */
 export interface ActorView {
@@ -188,7 +193,7 @@ function floorView(state: RunState, floorId: FloorId): FloorView {
     .map((i) => {
       const remembered = memory.features[i];
       if (remembered === undefined) throw new Error(`Missing remembered feature ${i}`);
-      return { pos: { x: i % width, y: Math.floor(i / width) }, def: remembered.def, feature: clonePlain(remembered.feature) };
+      return { pos: { x: i % width, y: Math.floor(i / width) }, def: remembered.def, feature: publicFeature(remembered.feature) };
     });
 
   const actors: ActorView[] = [];

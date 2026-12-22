@@ -8,7 +8,7 @@ import { FEATURE_CORPSE, FEATURE_GROUND_ZONE, STATUSES, TERRAIN_DEEP_WATER } fro
 import { TERRAIN_IDS } from '../../sim';
 import type { EntityId, Snapshot, StatusView } from '../../sim';
 import { contentName } from '../shell/text';
-import { actorGlyphId, featureGlyphId } from './glyphs';
+import { actorGlyphId, encounterState, featureGlyphId } from './glyphs';
 
 /** How much the party knows of a tile (§4.2). */
 export const Fog = { Unknown: 0, Remembered: 1, Visible: 2 } as const;
@@ -359,8 +359,8 @@ export function describeTile(snap: Snapshot, pos: Pos): TileInfo | null {
     const state =
       f.kind === 'door'
         ? f.open ? 'open' : 'closed'
-        : f.kind === 'fountain'
-          ? f.draughts.length > 0 ? 'flowing' : 'dry'
+        : f.kind === 'encounter'
+          ? encounterState(f)
           : f.kind === 'cache'
             ? f.open ? 'open' : null
             : null;

@@ -48,7 +48,7 @@ export interface RecoverObjective {
 /** Make an event happen `count` times, counted from when the objective is tracked. */
 export interface CountObjective {
   readonly kind: 'count';
-  /** The sim event type, e.g. `killed` or `drankFountain`. */
+  /** The sim event type, e.g. `killed` or `encounterUsed`. */
   readonly event: string;
   /** Only events whose fields equal these count, e.g. `{ victimDef: 'monster.slate_hound', byParty: true }`. */
   readonly match?: EventMatch;
@@ -101,7 +101,7 @@ export function objectiveOwnerKey(owner: ObjectiveOwner): string {
 /** The owner kinds whose ids name content of the same registry kind, for refs. */
 const OWNER_REGISTRY: Partial<Record<ObjectiveOwnerKind, string>> = { contract: 'contract', bounty: 'bounty' };
 
-/** A sim event type name: `killed`, `drankFountain`. */
+/** A sim event type name: `killed`, `encounterUsed`. */
 const eventName = z.string().regex(/^[a-z][A-Za-z0-9]*$/, 'must be a sim event type, e.g. "killed"');
 
 const matchSchema = z

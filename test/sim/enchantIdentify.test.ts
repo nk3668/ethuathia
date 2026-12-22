@@ -497,7 +497,7 @@ describe('AI information-leak guards (ETH-131)', () => {
         return decisionOf(s, h);
       }),
     );
-    expect(fountainDecisions[0]?.action).toBe('act.drink_fountain');
+    expect(fountainDecisions[0]?.action).toBe('act.use_encounter');
     for (const d of fountainDecisions) expect(d).toEqual(fountainDecisions[0]);
 
     // 2. Critically wounded (HP 7/33 = 21% < 35%): unidentified healing vs speed potion & hidden beatitude choose identically.

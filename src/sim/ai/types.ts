@@ -402,6 +402,8 @@ export interface RuleActionDef extends Def {
   resolve(ctx: AiCtx, params: unknown): ResolveResult;
   /** The rule row's text for these params, e.g. "explore the nearest unknown ground". */
   describe(params: unknown): string;
+  /** The name the trace gives a rule with these params, when it is narrower than `name`. */
+  label?(params: unknown): string | undefined;
 }
 
 /** Reads params from untyped data, or returns why they are malformed. */
@@ -485,9 +487,10 @@ export function defineRuleAction<P>(
     parse: ParamParser<P>;
     resolve(ctx: AiCtx, params: P): ResolveResult;
     describe(params: P): string;
+    label?(params: P): string | undefined;
   },
 ): RuleActionDef {
-  const { id, name, description, tags = ['rule-action'], idle = false, parse, resolve, describe } = def;
+  const { id, name, description, tags = ['rule-action'], idle = false, parse, resolve, describe, label } = def;
   return {
     id,
     name,
@@ -503,6 +506,14 @@ export function defineRuleAction<P>(
       const params = parse(raw);
       return typeof params === 'string' ? `${name} (${params})` : describe(params);
     },
+    ...(label === undefined
+      ? {}
+      : {
+          label(raw: unknown) {
+            const params = parse(raw);
+            return typeof params === 'string' ? undefined : label(params);
+          },
+        }),
   };
 }
 

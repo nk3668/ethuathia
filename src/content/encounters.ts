@@ -1,0 +1,224 @@
+/**
+ * Encounters (ETH-116): things in the dungeon that can be used, such as a fountain, a chest or a
+ * bell. An encounter def holds the rules (how close to stand, how often it works, what happens);
+ * its name, look, hint and Codex entry come from the `FeatureDef` it points at, so it has no
+ * glyph or Codex kind of its own.
+ *
+ * The sim side is `src/sim/floors/encounters.ts` (placement and state) and
+ * `encounterOutcomes.ts` (the `interact` action). A section item that needs a new kind of
+ * outcome adds it to `EncounterOutcome` and writes its handler there.
+ */
+import { z } from 'zod';
+import { Registry } from '../core';
+import type { Def } from '../core';
+import { bundleRefs, effectSchema } from './bundles';
+import type { Effect } from './bundles';
+import { DRAUGHTS } from './draughts';
+import { FEATURE_FOUNTAIN } from './features';
+import type { ContentKind, ContentRef } from './kind';
+import { requirementRefs, requirementSchema } from './requirements';
+import type { Requirement } from './requirements';
+import { defShape, idSchema, positiveInt } from './schema';
+
+/** Who an outcome's effects reach: the one who used it, or every living party member on the floor. */
+export type EncounterTarget = 'user' | 'party';
+
+/** One row of a table outcome. `tag` says how it turns out, so a harmful one can be remembered. */
+export interface EncounterTableEntry {
+  readonly id: string;
+  /** Relative chance: the chance is weight / (sum of every weight). */
+  readonly weight: number;
+  readonly tag?: 'boon' | 'bane' | 'plain';
+  readonly outcome: EncounterOutcome;
+}
+
+export type EncounterOutcome =
+  | { readonly kind: 'effects'; readonly target: EncounterTarget; readonly effects: readonly Effect[]; readonly source?: string }
+  /** An item, into the user's pack (the default) or onto the encounter's tile. */
+  | { readonly kind: 'item'; readonly item: string; readonly qty?: number; readonly to?: 'pack' | 'floor' }
+  | { readonly kind: 'gold'; readonly amount: number }
+  /** Monsters appear on the free tiles nearest the encounter. */
+  | { readonly kind: 'spawn'; readonly monster: string; readonly count?: number }
+  /**
+   * One row picked by weight. `rollAt: 'placement'` rolls every use when the floor is built (only as
+   * a def's single `outcome`); `'use'` rolls when it is used. `'draughts'` is the fountain table:
+   * every `DRAUGHTS` def.
+   */
+  | { readonly kind: 'table'; readonly rollAt: 'placement' | 'use'; readonly entries: readonly EncounterTableEntry[] | 'draughts' }
+  | { readonly kind: 'all'; readonly outcomes: readonly EncounterOutcome[] };
+
+export type EncounterOutcomeKind = EncounterOutcome['kind'];
+
+export interface EncounterChoiceDef {
+  readonly id: string;
+  /** What the choice picker shows. */
+  readonly label: string;
+  readonly description?: string;
+  /** Checked for the one using it. */
+  readonly requires?: Requirement;
+  /** Paid from the party's gold. */
+  readonly cost?: { readonly gold?: number };
+  readonly outcome: EncounterOutcome;
+}
+
+export interface EncounterDef extends Def {
+  /** The `FeatureDef` that gives its name, look, hint and Codex entry. */
+  readonly feature: string;
+  /** Where the user stands: on the tile, or on it or next to it. */
+  readonly reach: 'on' | 'adjacent';
+  /** How often it can be used: a number, a range rolled when it is placed, or without limit. */
+  readonly uses: number | { readonly min: number; readonly max: number } | 'unlimited';
+  /** Left out, only `RunConfig.placedEncounters` (or a generation step of its own) puts it on a floor. */
+  readonly placement?: {
+    readonly depth?: { readonly min?: number; readonly max?: number };
+    /** The chance a floor in range has any, from 0 to 1. Default 1. */
+    readonly chance?: number;
+    /** How many such a floor gets. Default 1. */
+    readonly count?: { readonly min?: number; readonly max?: number };
+  };
+  /** Give exactly one of `choices` and `outcome`. */
+  readonly choices?: readonly EncounterChoiceDef[];
+  readonly outcome?: EncounterOutcome;
+  /** For log and trace text: "drink from", "drinks from", "drinking from". */
+  readonly verb: { readonly base: string; readonly present: string; readonly gerund: string };
+  /** What one use is called, singular and plural, for "2 draughts left". Default use, uses. */
+  readonly unit?: readonly [string, string];
+  /** Said after "The <name> " when it has no uses left: in the refusal and in the log. */
+  readonly spent?: { readonly reason: string; readonly log: string };
+  /** The feature states it is drawn and described in. Default ready, spent. */
+  readonly states?: { readonly ready: string; readonly spent: string };
+  /** How the AI uses it. `desire` 0 means only a rule that names it seeks it out. Default 1. */
+  readonly ai?: { readonly defaultChoice?: string; readonly desire?: number };
+}
+
+export const ENCOUNTERS = new Registry<EncounterDef>('encounter');
+
+/** The rows of a table outcome, with the fountain table read from `DRAUGHTS`. */
+export function tableEntries(table: Extract<EncounterOutcome, { kind: 'table' }>): readonly EncounterTableEntry[] {
+  if (table.entries !== 'draughts') return table.entries;
+  return DRAUGHTS.all().map((d) => ({
+    id: d.id,
+    weight: d.weight,
+    tag: d.outcome,
+    outcome: { kind: 'effects', target: 'user', effects: d.bundle.effects ?? [], source: d.id },
+  }));
+}
+
+const outcomeSchema: z.ZodType<EncounterOutcome> = z.lazy(() =>
+  z.discriminatedUnion('kind', [
+    z.strictObject({ kind: z.literal('effects'), target: z.enum(['user', 'party']), effects: z.array(effectSchema), source: z.string().min(1).optional() }),
+    z.strictObject({ kind: z.literal('item'), item: z.string().min(1), qty: positiveInt.optional(), to: z.enum(['pack', 'floor']).optional() }),
+    z.strictObject({ kind: z.literal('gold'), amount: positiveInt }),
+    z.strictObject({ kind: z.literal('spawn'), monster: z.string().min(1), count: positiveInt.optional() }),
+    z.strictObject({
+      kind: z.literal('table'),
+      rollAt: z.enum(['placement', 'use']),
+      entries: z.union([
+        z.literal('draughts'),
+        z
+          .array(z.strictObject({ id: z.string().min(1), weight: positiveInt, tag: z.enum(['boon', 'bane', 'plain']).optional(), outcome: outcomeSchema }))
+          .min(1),
+      ]),
+    }),
+    z.strictObject({ kind: z.literal('all'), outcomes: z.array(outcomeSchema).min(1) }),
+  ]),
+);
+
+const choiceSchema = z.strictObject({
+  id: z.string().regex(/^[a-z][a-z0-9_]*$/, 'choice ids must be lowercase'),
+  label: z.string().trim().min(1),
+  description: z.string().trim().min(1).optional(),
+  requires: requirementSchema.optional(),
+  cost: z.strictObject({ gold: positiveInt.optional() }).optional(),
+  outcome: outcomeSchema,
+});
+
+const range = z.strictObject({ min: z.int().min(0).optional(), max: z.int().min(0).optional() });
+
+/** True if `outcome` holds a table rolled at placement anywhere inside it. */
+function rollsAtPlacement(outcome: EncounterOutcome): boolean {
+  if (outcome.kind === 'all') return outcome.outcomes.some(rollsAtPlacement);
+  if (outcome.kind !== 'table') return false;
+  return outcome.rollAt === 'placement' || (outcome.entries !== 'draughts' && outcome.entries.some((e) => rollsAtPlacement(e.outcome)));
+}
+
+/** Every id an outcome names, at any depth. */
+function outcomeRefs(path: string, outcome: EncounterOutcome): ContentRef[] {
+  switch (outcome.kind) {
+    case 'effects':
+      return bundleRefs(path, { effects: outcome.effects });
+    case 'item':
+      return [{ path: `${path}.item`, kind: 'item', id: outcome.item }];
+    case 'gold':
+      return [];
+    case 'spawn':
+      return [{ path: `${path}.monster`, kind: 'monster', id: outcome.monster }];
+    case 'table':
+      return outcome.entries === 'draughts' ? [] : outcome.entries.flatMap((e, i) => outcomeRefs(`${path}.entries[${i}].outcome`, e.outcome));
+    case 'all':
+      return outcome.outcomes.flatMap((o, i) => outcomeRefs(`${path}.outcomes[${i}]`, o));
+  }
+}
+
+export const ENCOUNTER_KIND: ContentKind<EncounterDef> = {
+  registry: ENCOUNTERS,
+  schema: z
+    .strictObject({
+      ...defShape('encounter'),
+      feature: idSchema('feature'),
+      reach: z.enum(['on', 'adjacent']),
+      uses: z.union([positiveInt, z.strictObject({ min: positiveInt, max: positiveInt }), z.literal('unlimited')]),
+      placement: z.strictObject({ depth: range.optional(), chance: z.number().min(0).max(1).optional(), count: range.optional() }).optional(),
+      choices: z.array(choiceSchema).min(1).optional(),
+      outcome: outcomeSchema.optional(),
+      verb: z.strictObject({ base: z.string().min(1), present: z.string().min(1), gerund: z.string().min(1) }),
+      unit: z.tuple([z.string().min(1), z.string().min(1)]).optional(),
+      spent: z.strictObject({ reason: z.string().min(1), log: z.string().min(1) }).optional(),
+      states: z.strictObject({ ready: z.string().min(1), spent: z.string().min(1) }).optional(),
+      ai: z.strictObject({ defaultChoice: z.string().min(1).optional(), desire: z.number().min(0).optional() }).optional(),
+    })
+    .superRefine((def, ctx) => {
+      const problem = (path: string, message: string) => ctx.addIssue({ code: 'custom', path: [path], message });
+      if ((def.choices === undefined) === (def.outcome === undefined)) problem('outcome', 'give exactly one of "outcome" and "choices"');
+      if (typeof def.uses === 'object' && def.uses.min > def.uses.max) problem('uses', 'min is above max');
+      const ids = def.choices?.map((c) => c.id) ?? [];
+      if (new Set(ids).size !== ids.length) problem('choices', 'choice ids must be unique');
+      if (def.ai?.defaultChoice !== undefined && !ids.includes(def.ai.defaultChoice)) problem('ai', 'defaultChoice is not one of the choices');
+      if (def.choices?.some((c) => rollsAtPlacement(c.outcome)) === true) problem('choices', 'a table rolled at placement must be the single outcome');
+      const single = def.outcome;
+      if (single !== undefined && rollsAtPlacement(single)) {
+        const inner = single.kind === 'table' && single.entries !== 'draughts' && single.entries.some((e) => rollsAtPlacement(e.outcome));
+        if (single.kind !== 'table' || inner) problem('outcome', 'a table rolled at placement must be the single outcome');
+        if (def.uses === 'unlimited') problem('uses', 'a table rolled at placement needs a limited number of uses');
+      }
+    }),
+  refs: (def) => [
+    { path: 'feature', kind: 'feature', id: def.feature },
+    ...(def.outcome === undefined ? [] : outcomeRefs('outcome', def.outcome)),
+    ...(def.choices ?? []).flatMap((c, i) => [
+      ...outcomeRefs(`choices[${i}].outcome`, c.outcome),
+      ...(c.requires === undefined ? [] : requirementRefs(`choices[${i}].requires`, c.requires, 'actor')),
+    ]),
+  ],
+};
+
+/** Registers an encounter def and returns it. Its shape is checked by `validateContent`. */
+export function defineEncounter(def: EncounterDef): EncounterDef {
+  return ENCOUNTERS.register(def);
+}
+
+/** A fountain (ETH-072): 2 to 4 draughts from the fountain table, set when the floor is made. */
+export const ENCOUNTER_FOUNTAIN = defineEncounter({
+  id: 'encounter.fountain',
+  name: FEATURE_FOUNTAIN.name,
+  description: 'Drink from the fountain you are standing on. Each drink is the next draught it holds, until it runs dry.',
+  tags: ['fountain'],
+  feature: FEATURE_FOUNTAIN.id,
+  reach: 'on',
+  uses: { min: 2, max: 4 },
+  outcome: { kind: 'table', rollAt: 'placement', entries: 'draughts' },
+  verb: { base: 'drink from', present: 'drinks from', gerund: 'drinking from' },
+  unit: ['draught', 'draughts'],
+  spent: { reason: 'is dry', log: 'runs dry' },
+  states: { ready: 'flowing', spent: 'dry' },
+});

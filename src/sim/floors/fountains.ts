@@ -7,37 +7,37 @@
  *   the run got there.
  * - `RunConfig.maxFountains` caps fountains per floor (the Dry Wells Omen, ETH-067, sets it to 0);
  *   `planFloor` applies it after generation, so the rest of the floor doesn't change.
- * - The `drink` action (in `index.ts`) drinks the fountain the actor stands on.
- * - `act.drink_fountain` walks to the nearest known fountain that isn't dry or known to be harmful
+ * - A fountain is the encounter `encounter.fountain` (ETH-116): `interact` drinks from it
+ *   (`encounterOutcomes.ts`), and `act.use_encounter` (`encounterRules.ts`) walks to the nearest
+ *   known one that isn't dry or known to be harmful
  *   (ETH-094: skips any fountain whose last observed draught in `floors.observedFountains` has
  *   `outcome === 'bane'`, without peeking at untouched fountains' hidden draughts, explaining the
- *   skip in the trace) and drinks; `cond.hurt_no_healing`
+ *   skip in the trace) and drinks; `cond.hurt_no_healing`, here,
  *   is the baseline's reason to: HP below a share of the maximum and no healing potion carried.
  */
 import { DRAUGHTS, healAmount, ITEMS } from '../../content';
 import type { DraughtDef } from '../../content';
 import type { Pos, Rng } from '../../core';
-import { aiPathGrid, followMap } from '../ai/navigate';
-import { defineCondition, defineRuleAction, noParams } from '../ai/types';
-import type { AiCtx, ConditionDef, ParamParser, ResolveResult, RuleActionDef } from '../ai/types';
-import { featureAt } from '../entities';
+import { defineCondition } from '../ai/types';
+import type { ConditionDef, ParamParser } from '../ai/types';
 import { readParams } from '../gen/params';
 import { roomTiles } from '../gen/roomGeometry';
 import { defineGenStep } from '../gen/types';
 import type { DraftRoom, FloorDraft, GenStepDef } from '../gen/types';
 import type { FloorPlan } from '../floorText';
-import { buildGoalMap, UNREACHABLE } from '../goalMap';
 import { registerInvariant } from '../invariants';
 import { isInstanceTypeKnown } from '../items/identify';
 import { knownUseBlockedReason } from '../items/restrictions';
 import { inventoryOf } from '../items/inventory';
 import { getMemory } from '../perception';
+import { encounterAt, encounterPart } from './encounters';
+import type { EncounterEntity } from './encounters';
 import { statValue } from '../stats/getStat';
 import { DEFS, Terrain } from '../state';
 import type { ActorEntity, Entity, EntityId, FloorId, RunState } from '../state';
 
-/** A fountain feature part. */
-export type FountainPart = Extract<NonNullable<Entity['feature']>, { kind: 'fountain' }>;
+/** The encounter id of a fountain. */
+export const FOUNTAIN_ENCOUNTER = 'encounter.fountain';
 
 // ---------------------------------------------------------------------------------------------
 // The fountain table
@@ -97,7 +97,7 @@ const fountains = defineGenStep({
       const n = rng.int(p.minDraughts, p.maxDraughts);
       const draughts: string[] = [];
       for (let d = 0; d < n; d++) draughts.push(rollDraught(rng));
-      draft.features.push({ def: DEFS.fountain, pos, feature: { kind: 'fountain', draughts } });
+      draft.features.push({ def: DEFS.fountain, pos, feature: encounterPart(FOUNTAIN_ENCOUNTER, n, draughts) });
       taken.add(pos.y * draft.terrain.width + pos.x);
     }
   },
@@ -114,7 +114,7 @@ export const FOUNTAIN_GEN_STEPS: readonly GenStepDef[] = [fountains];
 export function capFountains(plan: FloorPlan, max: number | undefined): void {
   if (max === undefined) return;
   let kept = 0;
-  plan.features = plan.features.filter((f) => f.feature.kind !== 'fountain' || kept++ < max);
+  plan.features = plan.features.filter((f) => f.feature.kind !== 'encounter' || f.feature.encounter !== FOUNTAIN_ENCOUNTER || kept++ < max);
 }
 
 /** The fountain cap a config asks for. Throws on anything but `undefined` or a whole number ≥ 0. */
@@ -128,39 +128,25 @@ export function configMaxFountains(max: number | undefined): number | undefined 
 // ---------------------------------------------------------------------------------------------
 // Reading fountains
 
-/** The fountain at `pos` on `floorId` and its part, if there is one. */
-export function fountainAt(state: RunState, floorId: FloorId, pos: Pos): (Entity & { feature: FountainPart }) | undefined {
-  const e = featureAt(state, floorId, pos);
-  return e?.feature?.kind === 'fountain' ? (e as Entity & { feature: FountainPart }) : undefined;
-}
-
-/** A remembered flowing fountain on a floor, with the last draught the party observed from it (if any). */
-interface KnownFountain {
-  pos: Pos;
-  observedDraught: string | undefined;
-}
-
-/** Remembered fountains on `floorId` that weren't dry when last seen, in tile order. */
-function rememberedFlowingFountains(state: RunState, floorId: FloorId): KnownFountain[] {
-  const memory = getMemory(state, floorId);
-  const { width } = memory.terrain;
-  const out: KnownFountain[] = [];
-  for (const key of Object.keys(memory.features)) {
-    const i = Number(key);
-    const f = memory.features[i]?.feature;
-    if (f?.kind === 'fountain' && f.draughts.length > 0) {
-      const pos = { x: i % width, y: Math.floor(i / width) };
-      const entity = fountainAt(state, floorId, pos);
-      const observedDraught = entity === undefined ? undefined : observedFountainDraught(state, entity.id);
-      out.push({ pos, observedDraught });
-    }
-  }
-  return out;
+/** The fountain at `pos` on `floorId`, if there is one. */
+export function fountainAt(state: RunState, floorId: FloorId, pos: Pos): EncounterEntity | undefined {
+  const e = encounterAt(state, floorId, pos);
+  return e?.feature.encounter === FOUNTAIN_ENCOUNTER ? e : undefined;
 }
 
 /** Where the party remembers fountains that weren't dry when last seen on `floorId`, in tile order. */
 export function knownFlowingFountains(state: RunState, floorId: FloorId): Pos[] {
-  return rememberedFlowingFountains(state, floorId).map((f) => f.pos);
+  const memory = getMemory(state, floorId);
+  const { width } = memory.terrain;
+  const out: Pos[] = [];
+  for (const key of Object.keys(memory.features)) {
+    const i = Number(key);
+    const f = memory.features[i]?.feature;
+    if (f?.kind === 'encounter' && f.encounter === FOUNTAIN_ENCOUNTER && (f.usesLeft ?? 0) > 0) {
+      out.push({ x: i % width, y: Math.floor(i / width) });
+    }
+  }
+  return out;
 }
 
 /** True if `draughtId` is a known draught def whose outcome is harmful (`bane`, ETH-094). */
@@ -186,7 +172,7 @@ function draughtNames(ids: readonly string[]): string {
 }
 
 /** Trace phrase explaining why one or more fountains were skipped (ETH-094). */
-function describeSkippedFountains(draughtIds: readonly string[]): string {
+export function describeSkippedFountains(draughtIds: readonly string[]): string {
   const verb = draughtIds.length === 1 ? 'is' : 'are';
   return `skipped fountain (${draughtNames(draughtIds)} ${verb} harmful)`;
 }
@@ -239,91 +225,23 @@ export const COND_HURT_NO_HEALING = defineCondition({
   describe: ({ below }) => `HP below ${below}% and no healing potion`,
 });
 
-/** Walk to the nearest known fountain that isn't dry or known to be harmful, and drink from it. */
-export const ACT_DRINK_FOUNTAIN = defineRuleAction({
-  id: 'act.drink_fountain',
-  name: 'Drink from a fountain',
-  description:
-    'Walk to the nearest fountain on this floor that the party has seen and that isn’t dry, and drink from it. ' +
-    'Most draughts mend wounds, but some do nothing and a few sit badly. Skips any fountain whose last observed ' +
-    'draught was harmful. Can’t be done before a usable fountain is found.',
-  parse: noParams,
-  resolve(ctx: AiCtx): ResolveResult {
-    const { state, actor } = ctx;
-    const here = fountainAt(state, actor.floor, actor.pos);
-    let skippedHere: string | null = null;
-    if (here !== undefined && here.feature.draughts.length > 0) {
-      const observed = observedFountainDraught(state, here.id);
-      if (observed === undefined || !isHarmfulDraught(observed)) {
-        return { request: { id: 'drink' }, detail: 'drinking from the fountain' };
-      }
-      skippedHere = observed;
-    }
-
-    const remembered = rememberedFlowingFountains(state, actor.floor);
-    const safe: Pos[] = [];
-    const harmful: { pos: Pos; draught: string }[] = [];
-    for (const f of remembered) {
-      if (f.pos.x === actor.pos.x && f.pos.y === actor.pos.y) continue;
-      if (f.observedDraught !== undefined && isHarmfulDraught(f.observedDraught)) {
-        harmful.push({ pos: f.pos, draught: f.observedDraught });
-      } else {
-        safe.push(f.pos);
-      }
-    }
-    if (safe.length === 0 && harmful.length === 0 && skippedHere === null) return null;
-
-    const paths = aiPathGrid(ctx);
-    const safeMap = safe.length > 0 ? buildGoalMap(paths, safe) : null;
-    const safeCost = safeMap === null ? UNREACHABLE : safeMap.get(actor.pos.x, actor.pos.y);
-
-    const skippedDraughts: string[] = [];
-    const note = (id: string) => {
-      if (!skippedDraughts.includes(id)) skippedDraughts.push(id);
-    };
-    if (skippedHere !== null) note(skippedHere);
-    for (const f of harmful) {
-      const cost = buildGoalMap(paths, [f.pos]).get(actor.pos.x, actor.pos.y);
-      if (cost !== UNREACHABLE && (safeCost === UNREACHABLE || cost <= safeCost)) note(f.draught);
-    }
-
-    const skippedNote = skippedDraughts.length > 0 ? describeSkippedFountains(skippedDraughts) : undefined;
-    if (safeMap !== null && safeCost !== UNREACHABLE) {
-      const base = `heading for a fountain, ${safeCost} ${safeCost === 1 ? 'turn' : 'turns'} away`;
-      const step = followMap(ctx, paths, safeMap, base);
-      if (step === null) return skippedNote === undefined ? null : { skipped: skippedNote };
-      return skippedNote === undefined ? step : { ...step, skipped: skippedNote };
-    }
-
-    return skippedNote === undefined ? null : { skipped: skippedNote };
-  },
-  describe: () => 'drink from the nearest fountain',
-});
-
 export const FOUNTAIN_CONDITIONS: readonly ConditionDef[] = [COND_HURT_NO_HEALING];
-export const FOUNTAIN_RULE_ACTIONS: readonly RuleActionDef[] = [ACT_DRINK_FOUNTAIN];
 
 // ---------------------------------------------------------------------------------------------
 // Invariants
 
+const isFountain = (e: Entity | undefined): boolean => e?.feature?.kind === 'encounter' && e.feature.encounter === FOUNTAIN_ENCOUNTER;
+
 /**
- * Every fountain holds only known draught ids, sits on a floor tile, no floor has more
- * fountains than `RunConfig.maxFountains`, and `observedFountains` maps fountain entities to known
- * draught ids.
+ * No floor has more fountains than `RunConfig.maxFountains`, and `observedFountains` maps fountain
+ * entities to known draught ids. `floors.encounters` checks each fountain's uses and draughts.
  */
 registerInvariant('floors.fountains', (state) => {
   const problems: string[] = [];
   const max = state.config.maxFountains;
   const counts: Record<FloorId, number> = {};
   for (const e of Object.values(state.entities)) {
-    if (e.feature?.kind !== 'fountain') continue;
-    counts[e.floor] = (counts[e.floor] ?? 0) + 1;
-    if (e.def !== DEFS.fountain) problems.push(`fountain ${e.id} has def "${e.def}"`);
-    if (!Array.isArray(e.feature.draughts)) {
-      problems.push(`fountain ${e.id} has no draught list`);
-      continue;
-    }
-    for (const id of e.feature.draughts) if (!DRAUGHTS.has(id)) problems.push(`fountain ${e.id} holds unknown draught "${id}"`);
+    if (isFountain(e)) counts[e.floor] = (counts[e.floor] ?? 0) + 1;
   }
   if (max !== undefined) {
     for (const [floor, n] of Object.entries(counts)) {
@@ -336,7 +254,7 @@ registerInvariant('floors.fountains', (state) => {
   } else {
     for (const [key, draughtId] of Object.entries(observed)) {
       const entity = state.entities[Number(key)];
-      if (entity === undefined || String(entity.id) !== key || entity.feature?.kind !== 'fountain') {
+      if (entity === undefined || String(entity.id) !== key || !isFountain(entity)) {
         problems.push(`observedFountains references "${key}", which is not a fountain`);
       }
       if (typeof draughtId !== 'string' || !DRAUGHTS.has(draughtId)) {

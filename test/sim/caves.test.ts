@@ -168,7 +168,7 @@ describe('population of irregular cave pockets', () => {
     const arrivalPocket = pocketAt(up);
     const groups = new Map<number, DraftRoom>();
 
-    const fountains = plan.features.filter(({ feature }) => feature.kind === 'fountain');
+    const fountains = plan.features.filter(({ feature }) => feature.kind === 'encounter');
     expect(fountains).toHaveLength(2);
     expect(plan.items?.length).toBeGreaterThan(5);
     for (const { pos } of [...fountains, ...(plan.items ?? [])]) expect(pocketAt(pos)).toBeDefined();

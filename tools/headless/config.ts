@@ -127,7 +127,7 @@ export const CAUTIOUS_RULES: readonly Rule[] = [
   { condition: { id: 'cond.heading_out' }, action: { id: 'act.retreat_run' }, enabled: true },
   { condition: { id: 'cond.heading_out' }, action: { id: 'act.gather', params: { dir: 'up' } }, enabled: true },
   { condition: { id: 'cond.contracts_complete' }, action: { id: 'act.retreat_run' }, enabled: true },
-  { condition: { id: 'cond.hurt_no_healing', params: { below: 75 } }, action: { id: 'act.drink_fountain' }, enabled: true },
+  { condition: { id: 'cond.hurt_no_healing', params: { below: 75 } }, action: { id: 'act.use_encounter', params: { kinds: ['encounter.fountain'] } }, enabled: true },
 ];
 
 /**

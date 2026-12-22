@@ -97,7 +97,7 @@ export const DROP_TURNS = 20;
  * nothing is left to explore, go down the stairs with the party, waiting at them until everyone
  * on the floor has gathered; on the bottom floor with nothing left to do, turn back and leave (a
  * retreat, since the contracts are not done); otherwise wait. The floors conditions and rule
- * actions are in `src/sim/floors/rules.ts` (fountains in `src/sim/floors/fountains.ts`), the
+ * actions are in `src/sim/floors/rules.ts` (encounters in `src/sim/floors/encounterRules.ts`), the
  * heading-out ones in `src/sim/run/rules.ts`, the items ones in `src/sim/items/rules.ts`, the
  * combat ones in `src/sim/combat/rules.ts`. Only adventurers use the baseline: monsters follow
  * their def's rules alone.
@@ -153,7 +153,7 @@ export const BASELINE_RULES: readonly Rule[] = [
   // Quests (ETH-024): once every contract is complete, head out; fetch a contract item once seen.
   ...QUESTS_BASELINE,
   { condition: { id: 'cond.floor_overstayed' }, action: { id: 'act.descend', params: { regroup: false } }, enabled: true },
-  { condition: { id: 'cond.hurt_no_healing', params: { below: 50 } }, action: { id: 'act.drink_fountain' }, enabled: true },
+  { condition: { id: 'cond.hurt_no_healing', params: { below: 50 } }, action: { id: 'act.use_encounter', params: { kinds: ['encounter.fountain'] } }, enabled: true },
   // Fled the same trouble over and over without recovering: rest instead of walking back (ETH-189).
   { condition: { id: 'cond.recovering' }, action: { id: 'act.rest' }, enabled: true },
   // Wounded with no healing and a threat on every way forward: rest rather than walk past it (ETH-154).
@@ -359,7 +359,7 @@ export function chooseRule(ctx: AiCtx): Choice | null {
     const skipped = notes.length === 0 ? '' : `; ${notes.join('; ')}`;
     // A row from a tactic option (ETH-162) names the option: "Healer: using a potion of healing".
     const credit = rule.option ?? resolved.option;
-    const what = credit === undefined ? `${action.name}: ${resolved.detail}` : `${optionName(credit)}: ${resolved.detail}`;
+    const what = credit === undefined ? `${action.label?.(rule.action.params) ?? action.name}: ${resolved.detail}` : `${optionName(credit)}: ${resolved.detail}`;
     return {
       rule: rule.option === undefined && resolved.option !== undefined ? { ...ref, option: resolved.option } : ref,
       condition: condition.id,
@@ -455,7 +455,7 @@ function checkProgress(ctx: AiCtx, emit: Emit): boolean {
 
   memory.still = 0;
   delete memory.loot;
-  const goal = RULE_ACTIONS.get(intent.action).name;
+  const goal = traceName(actor, intent.rule, intent.action);
   const remaining =
     intent.action === 'act.back_off' && memory.dropped !== null && state.turn < memory.dropped.until
       ? memory.dropped.until - state.turn
@@ -556,9 +556,18 @@ function countWaiting(ctx: AiCtx, choice: Choice, partyStill: boolean, emit: Emi
   memory.waited = 0;
   const detail =
     `Waited ${WAIT_STUCK_TURNS} turns with nobody in the party moving (${choice.detail}). ` +
-    `Giving up on ${action.name} for ${DROP_TURNS} turns.`;
+    `Giving up on ${traceName(ctx.actor, choice.rule, choice.action)} for ${DROP_TURNS} turns.`;
   dropGoal(ctx, choice.rule, choice.action, WAIT_STUCK_TURNS, detail, emit);
   return true;
+}
+
+/** What the trace calls the rule action of `rule` (`RuleActionDef.label`). */
+function traceName(actor: AiActor, rule: RuleRef, actionId: string): string {
+  const action = RULE_ACTIONS.get(actionId);
+  for (const [row, ref] of rulesOf(actor)) {
+    if (ref.set === rule.set && ref.index === rule.index && row.action.id === actionId) return action.label?.(row.action.params) ?? action.name;
+  }
+  return action.name;
 }
 
 /** Drops `rule` for `DROP_TURNS` turns at the actor's spot and emits the `stuck` event. */

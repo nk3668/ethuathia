@@ -1,0 +1,184 @@
+/**
+ * Using an encounter (ETH-116): the `interact` action, its events, and what each kind of outcome
+ * does. A new outcome kind doesn't compile until `HANDLERS` has its handler.
+ */
+import { ENCOUNTERS, gearSlots, ITEMS, tableEntries } from '../../content';
+import type { EncounterDef, EncounterOutcome, EncounterOutcomeKind, EncounterTableEntry } from '../../content';
+import type { Pos, Rng } from '../../core';
+import type { ActionDef } from '../actions';
+import { spawnMonster } from '../combat/monsters';
+import type { Emit } from '../events';
+import { newItem } from '../items/instance';
+import type { ItemInstance } from '../items/instance';
+import { isInstanceTypeKnown } from '../items/identify';
+import { addToInventory, placeItem, rememberTile } from '../items/inventory';
+import { itemName } from '../items/name';
+import { runEffects } from '../stats/effects';
+import type { ActorEntity, EntityId, FloorId, RunState } from '../state';
+import { arrivalTile } from './dungeon';
+import { encounterTarget, encounterUseRng, hasUses, isDraughtOutcome, pickChoice, pickEntry } from './encounters';
+import type { EncounterEntity } from './encounters';
+
+export type EncounterEvent =
+  /** A party member first saw the encounter entity `feature`. Says nothing about what it holds. */
+  | { type: 'encounterSighted'; actor: EntityId; feature: EntityId; encounter: string; floor: FloorId; pos: Pos }
+  /**
+   * `actor` used the encounter entity `feature`, taking `choice`; `outcomeId` is the table row that
+   * came up (a fountain's draught). It has `left` uses left (`null`: no limit). What it did follows
+   * as its own events.
+   */
+  | { type: 'encounterUsed'; actor: EntityId; feature: EntityId; encounter: string; choice: string; outcomeId?: string; left: number | null; floor: FloorId; pos: Pos }
+  /** An encounter gave `actor` gold, or `qty` of `item` (`identified: false` when its type is unknown). */
+  | { type: 'encounterGranted'; actor: EntityId; feature: EntityId; encounter: string; gold?: number; item?: string; name?: string; identified?: false; qty: number; floor: FloorId; pos: Pos }
+  /** The encounter entity `feature` has no uses left. */
+  | { type: 'encounterSpent'; feature: EntityId; encounter: string; floor: FloorId; pos: Pos };
+
+/**
+ * Use the encounter in reach (ETH-116): the one at `pos`, else the one underfoot or next to you.
+ * `choice` picks one of its choices; left out, the default.
+ */
+export interface InteractRequest {
+  id: 'interact';
+  choice?: string;
+  pos?: Pos;
+}
+
+interface OutcomeCtx {
+  readonly state: RunState;
+  readonly actor: ActorEntity;
+  readonly emit: Emit;
+  readonly entity: EncounterEntity;
+  readonly def: EncounterDef;
+  /** This use's own RNG, made on the first draw. */
+  rng(): Rng;
+}
+
+type OutcomeHandlers = { [K in EncounterOutcomeKind]: (ctx: OutcomeCtx, outcome: Extract<EncounterOutcome, { kind: K }>) => void };
+
+/** What every event about this use says of where it happened. */
+function place(ctx: OutcomeCtx): { actor: EntityId; feature: EntityId; encounter: string; floor: FloorId; pos: Pos } {
+  const { actor, entity, def } = ctx;
+  return { actor: actor.id, feature: entity.id, encounter: def.id, floor: entity.floor, pos: { x: entity.pos.x, y: entity.pos.y } };
+}
+
+/** The user, or every living party member on the floor, in party order. */
+function targets({ state, actor }: OutcomeCtx, target: 'user' | 'party'): EntityId[] {
+  if (target === 'user') return [actor.id];
+  return state.party.filter((id) => {
+    const member = state.entities[id];
+    return member?.actor !== undefined && member.actor.hp > 0 && member.floor === actor.floor;
+  });
+}
+
+const HANDLERS: OutcomeHandlers = {
+  effects(ctx, outcome) {
+    const { state, emit, def } = ctx;
+    for (const self of targets(ctx, outcome.target)) {
+      runEffects({ state, emit, self, source: outcome.source ?? def.id, potency: 1, origin: { kind: 'direct', actor: null } }, outcome.effects);
+    }
+  },
+  item(ctx, outcome) {
+    const { state, actor, emit, entity } = ctx;
+    const qty = outcome.qty ?? 1;
+    const item: ItemInstance = newItem(outcome.item, qty);
+    // Gear starts unidentified, like any other loot.
+    if (gearSlots(ITEMS.get(item.def)).length > 0) item.identified = false;
+    const known = isInstanceTypeKnown(state, item);
+    const name = itemName(state, item, actor);
+    if (outcome.to === 'floor') {
+      placeItem(state, entity.floor, entity.pos, item);
+      rememberTile(state, entity.floor, entity.pos);
+    } else {
+      addToInventory(actor, item);
+    }
+    emit({ type: 'encounterGranted', ...place(ctx), item: outcome.item, name, ...(known ? {} : { identified: false as const }), qty });
+  },
+  gold(ctx, outcome) {
+    ctx.state.domains.items.gold += outcome.amount;
+    ctx.emit({ type: 'encounterGranted', ...place(ctx), gold: outcome.amount, qty: outcome.amount });
+  },
+  spawn({ state, entity }, outcome) {
+    for (let n = outcome.count ?? 1; n > 0; n--) {
+      const pos = arrivalTile(state, entity.floor, entity.pos);
+      if (pos === null) return;
+      spawnMonster(state, outcome.monster, entity.floor, pos);
+    }
+  },
+  table(ctx, outcome) {
+    apply(ctx, pickEntry(tableEntries(outcome), ctx.rng()).outcome);
+  },
+  all(ctx, outcome) {
+    for (const part of outcome.outcomes) apply(ctx, part);
+  },
+};
+
+function apply(ctx: OutcomeCtx, outcome: EncounterOutcome): void {
+  const handler = HANDLERS[outcome.kind] as (c: OutcomeCtx, o: EncounterOutcome) => void;
+  handler(ctx, outcome);
+}
+
+const isTile = (value: unknown): value is Pos =>
+  typeof value === 'object' && value !== null && Number.isSafeInteger((value as Pos).x) && Number.isSafeInteger((value as Pos).y);
+
+export const INTERACT_ACTION: ActionDef<InteractRequest> = {
+  id: 'interact',
+  name: 'Use something nearby',
+  description:
+    'Use what you are standing on or beside: drink from a fountain, or whatever else the dungeon offers. Some things ' +
+    'work only a few times, and some offer a choice.',
+  tags: [],
+  cost: 100,
+  parse: (raw) => {
+    const { choice, pos } = raw;
+    if (choice !== undefined && typeof choice !== 'string') return 'The choice must be a name';
+    if (pos !== undefined && !isTile(pos)) return 'The place must be a tile';
+    return {
+      id: 'interact',
+      ...(choice === undefined ? {} : { choice }),
+      ...(pos === undefined ? {} : { pos: { x: pos.x, y: pos.y } }),
+    };
+  },
+  validate: ({ state, actor }, { choice, pos }) => {
+    const entity = encounterTarget(state, actor, pos);
+    if (entity === undefined) return 'There is no fountain here';
+    const def = ENCOUNTERS.get(entity.feature.encounter);
+    if (!hasUses(entity.feature)) return `The ${def.name.toLowerCase()} ${def.spent?.reason ?? 'is used up'}`;
+    const picked = pickChoice(state, actor, def, choice);
+    return typeof picked === 'string' ? picked : null;
+  },
+  execute: ({ state, actor, emit }, request) => {
+    const entity = encounterTarget(state, actor, request.pos);
+    if (entity === undefined) return;
+    const def = ENCOUNTERS.get(entity.feature.encounter);
+    const choice = pickChoice(state, actor, def, request.choice);
+    if (typeof choice === 'string') return;
+    const part = entity.feature;
+    const used = part.used;
+    let rng: Rng | undefined;
+    const ctx: OutcomeCtx = { state, actor, emit, entity, def, rng: () => (rng ??= encounterUseRng(state, entity.floor, entity.pos, used)) };
+    if (part.usesLeft !== null) part.usesLeft--;
+    part.used++;
+    state.domains.items.gold -= choice.cost?.gold ?? 0;
+
+    // A table as the whole outcome is settled first, so the use event can say what came up.
+    let outcome: EncounterOutcome | undefined = choice.outcome;
+    let entry: EncounterTableEntry | undefined;
+    if (outcome.kind === 'table') {
+      const entries = tableEntries(outcome);
+      if (outcome.rollAt === 'placement') {
+        const id = part.rolled.shift();
+        entry = entries.find((e) => e.id === id);
+      } else {
+        entry = pickEntry(entries, ctx.rng());
+      }
+      outcome = entry?.outcome;
+    }
+    const left = part.usesLeft;
+    if (entry !== undefined && actor.actor.faction === 'party' && isDraughtOutcome(def, entry.id)) {
+      state.domains.floors.observedFountains[entity.id] = entry.id;
+    }
+    emit({ type: 'encounterUsed', ...place(ctx), choice: choice.id, ...(entry === undefined ? {} : { outcomeId: entry.id }), left });
+    if (outcome !== undefined) apply(ctx, outcome);
+    if (left === 0) emit({ type: 'encounterSpent', feature: entity.id, encounter: def.id, floor: entity.floor, pos: { x: entity.pos.x, y: entity.pos.y } });
+  },
+};

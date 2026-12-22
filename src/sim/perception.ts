@@ -10,6 +10,7 @@ import { clonePlain, Grid } from '../core';
 import type { Pos } from '../core';
 import type { DecisionCache } from './ai/types';
 import { getEntity, getFloor } from './entities';
+import type { Emit } from './events';
 import { computeFov } from './fov';
 import { isWalkable } from './state';
 import type { Terrain } from './state';
@@ -119,8 +120,11 @@ export function rememberedTerrain(memory: FloorMemory, pos: Pos): Terrain | null
  * Updates the party's memory with what `actorId` sees now: each visible tile's terrain and
  * feature are recorded, replacing what was remembered there. Tiles out of sight keep their last
  * known state, even if they have changed since. Returns the visible tiles.
+ *
+ * With `emit`, an encounter the party had not seen on its tile is announced (`encounterSighted`,
+ * ETH-116): the memory itself is what says it is the first time.
  */
-export function perceive(state: RunState, actorId: EntityId): Pos[] {
+export function perceive(state: RunState, actorId: EntityId, emit?: Emit): Pos[] {
   const actor = getEntity(state, actorId) as ActorEntity;
   const floor = getFloor(state, actor.floor);
   const memory = getMemory(state, actor.floor);
@@ -141,10 +145,30 @@ export function perceive(state: RunState, actorId: EntityId): Pos[] {
     if (feature?.feature === undefined) {
       Reflect.deleteProperty(memory.features, i);
     } else {
-      memory.features[i] = { def: feature.def, feature: clonePlain(feature.feature) };
+      const part = feature.feature;
+      const before = memory.features[i]?.feature;
+      if (emit !== undefined && part.kind === 'encounter' && (before?.kind !== 'encounter' || before.encounter !== part.encounter)) {
+        emit({ type: 'encounterSighted', actor: actorId, feature: feature.id, encounter: part.encounter, floor: actor.floor, pos: { x, y } });
+      }
+      memory.features[i] = { def: feature.def, feature: clonePlain(part) };
     }
   }
   return visible;
+}
+
+/**
+ * Announces every encounter the party already remembers on `floorId`: the ones in view when the
+ * run starts, which `createRun` recorded before there was a step to report them in (ETH-116).
+ */
+export function announceRememberedEncounters(state: RunState, actorId: EntityId, floorId: FloorId, emit: Emit): void {
+  const memory = getMemory(state, floorId);
+  const { width } = memory.terrain;
+  for (const id of getFloor(state, floorId).entities) {
+    const e = getEntity(state, id);
+    if (e.feature?.kind !== 'encounter') continue;
+    if (memory.features[e.pos.y * width + e.pos.x]?.feature.kind !== 'encounter') continue;
+    emit({ type: 'encounterSighted', actor: actorId, feature: e.id, encounter: e.feature.encounter, floor: floorId, pos: { x: e.pos.x, y: e.pos.y } });
+  }
 }
 
 /** Updates the memory with what every living party member sees now. */

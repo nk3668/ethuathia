@@ -8,7 +8,7 @@
 import { assertPlainData, Grid, hashText, isGridBuffer, isRngState } from '../core';
 import type { GridData } from '../core';
 import { restoreBaselineMemory } from './ai/engine';
-import { migrate49to50, migrate50to51, migrate51to52 } from './migrate';
+import { migrate49to50, migrate50to51, migrate51to52, migrate58to59 } from './migrate';
 import { RNG_STREAMS, STATE_VERSION } from './state';
 import type { RunState } from './state';
 
@@ -44,7 +44,7 @@ function reviver(_key: string, value: unknown): unknown {
 
 /**
  * Reads a state written by `serialize`. Throws on malformed text, a different `STATE_VERSION`
- * (only the steps from 49 to 52 are migrated, see `migrate.ts`), bad RNG state or a corrupt grid.
+ * (only versions from 49 up are migrated, see `migrate.ts`), bad RNG state or a corrupt grid.
  */
 export function deserialize(text: string): RunState {
   const state = JSON.parse(text, reviver) as unknown;
@@ -79,6 +79,11 @@ export function deserialize(text: string): RunState {
   if (loose.version === 56) loose.version = 57;
   // 57 -> 58 (ETH-246): the `throw` order kind on `AiPart.order` is optional and absent unless the player gave one: nothing to rewrite.
   if (loose.version === 57) loose.version = 58;
+  // 58 -> 59 (ETH-116): fountains became encounters.
+  if (loose.version === 58) {
+    migrate58to59(state as Parameters<typeof migrate58to59>[0]);
+    loose.version = 59;
+  }
   const { version, rng } = state as Partial<RunState>;
   if (version !== STATE_VERSION) {
     throw new Error(`Run state version ${String(version)} is not the current version ${STATE_VERSION}`);
