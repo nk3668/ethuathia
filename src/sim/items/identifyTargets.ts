@@ -10,13 +10,16 @@
  * favoring `actor`-wearable on ties, then unwearable stash gear by margin, ETH-275); (5) another
  * Identify stack, which the baseline never reads on (it is returned only when asked for).
  *
- * Secrecy (docs/ARCHITECTURE.md section 11.6): only the def, the floor depth, the slot, training and
- * whether the type is known are read. Never `enchant`, `blessing`, `mix`, `affixes` or `artifact`,
+ * Gear only (Gear first) is (1), then untrained pack gear the actor would wear once named (`knownStatsSlot`,
+ * ETH-280), then the trained stash gear of (4), then untrained stash gear a living member would wear.
+ *
+ * Secrecy (docs/ARCHITECTURE.md section 11.6): only the def, the floor depth, the slot, training, known
+ * stats and whether the type is known are read. Never a hidden `enchant`, `blessing`, `mix`, `affixes` or `artifact`,
  * so the order is the same whatever an unidentified item hides.
  */
 import { hasEffectKind } from '../../content';
 import type { Entity, RunState } from '../state';
-import { floorDepth, slotFor, wornItems } from './equipment';
+import { floorDepth, knownStatsSlot, slotFor, wornItems } from './equipment';
 import { hiddenGearMargin } from './hiddenValue';
 import { isGearDef, isInstanceTypeKnown, isItemIdentified } from './identify';
 import { itemDef } from './instance';
@@ -83,7 +86,19 @@ export function identifyCandidates(state: RunState, actor: Entity, opts: Identif
   const byStashWearable = (a: ItemInstance, b: ItemInstance): number =>
     byMargin(a, b) || (canWear(actor, b) ? 1 : 0) - (canWear(actor, a) ? 1 : 0);
   const stashGear = [...stashWearable].sort(byStashWearable).map((item): IdentifyTarget => ({ item, reason: 'stashWearable' }));
-  if (opts.gearOnly === true) return [...gear, ...stashGear];
+  if (opts.gearOnly === true) {
+    // Untrained gear that would be worn once named (ETH-280), or `evaluateUpgrade`'s wait for the scroll never ends.
+    const untrained = unwearable.filter((item) => knownStatsSlot(state, actor, item) !== null).sort(byMargin);
+    const members = livingMembers(state);
+    const stash = stashItems(state);
+    const untrainedStash = stashUnwearable.filter((item) => members.some((m) => knownStatsSlot(state, m, item, stash) !== null)).sort(byStashWearable);
+    return [
+      ...gear,
+      ...untrained.map((item): IdentifyTarget => ({ item, reason: 'wearable' })),
+      ...stashGear,
+      ...untrainedStash.map((item): IdentifyTarget => ({ item, reason: 'stashWearable' })),
+    ];
+  }
   const out: IdentifyTarget[] = [
     ...gear,
     ...unknownType.map((item): IdentifyTarget => ({ item, reason: 'unknownType' })),

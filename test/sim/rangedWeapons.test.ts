@@ -4,7 +4,7 @@
  * change of pick, found weapons, the shield rule, spare kit weapons).
  */
 import { describe, expect, it } from 'vitest';
-import { GEAR_TYPE_INFO } from '../../src/content';
+import { CLASSES, defineClass, GEAR_FAMILIES, GEAR_TYPE_INFO } from '../../src/content';
 import { kitProblems } from '../../src/content/classes';
 import {
   addToInventory,
@@ -309,15 +309,29 @@ describe('choosing a weapon from the pack (ETH-208 review)', () => {
     expect(wantsItem(state, hero, sling)).toBe(true);
   });
 
-  it('is not held back from identified melee upgrades by an unidentified bow that is not worth the risk', () => {
+  it('is not held back from identified melee upgrades by an unidentified bow that can’t go on', () => {
     const { state, hero } = rea(BACK);
     const bow = { ...newItem('item.shortbow'), identified: false as const };
     const better = newItem('item.iron_hatchet');
     better.enchant = 2;
-    // The bow is not worth wearing unidentified (a gain below the margin)...
+    // The bow stays in the pack: unidentified and untrained, it never replaces the wielded hatchet (ETH-364)...
+    addToInventory(hero, bow);
+    expect(evaluateUpgrade(state, hero, bow).held).toMatch(/only goes into an empty slot/);
+    // ...so it does not stop a clear melee upgrade being put on.
+    addToInventory(hero, better);
+    expect(evaluateUpgrade(state, hero, better).slot).toBe('mainHand');
+  });
+
+  it('is not held back from identified melee upgrades by a trained wearer’s unidentified bow that is not worth the risk', () => {
+    const trained = defineClass({ ...CLASSES.get('class.reaver'), id: 'class.test_bow_trained', name: 'Bow trained', proficiencies: [...GEAR_FAMILIES], tactics: { role: 'tactic.damage', range: BACK, focus: 'tactic.nearest', habits: [] } }).id;
+    const { state, actors } = party(1, member('Rea', trained, { range: BACK }));
+    const hero = actors[0] as AiActor;
+    // A +2 hatchet in hand, so the bow's known gain over it falls short of the margin.
+    hero.inventory = { items: [], equipped: { mainHand: { ...newItem('item.iron_hatchet'), enchant: 2 } } };
+    const bow = { ...newItem('item.shortbow'), identified: false as const };
+    const better = { ...newItem('item.iron_hatchet'), enchant: 4 };
     addToInventory(hero, bow);
     expect(evaluateUpgrade(state, hero, bow).held).toMatch(/isn't worth the risk/);
-    // ...so it does not stop a clear melee upgrade being put on.
     addToInventory(hero, better);
     expect(evaluateUpgrade(state, hero, better).slot).toBe('mainHand');
   });

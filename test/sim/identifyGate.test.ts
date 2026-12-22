@@ -4,9 +4,10 @@
  * strong gear that gives none.
  */
 import { describe, expect, it } from 'vitest';
-import { BASE_GEAR_WEIGHTS, baseEnchantmentFor, CLASS_VANGUARD, CLASSES, EQUIP_SLOTS, gearSlots, ITEMS } from '../../src/content';
+import { BASE_GEAR_WEIGHTS, baseEnchantmentFor, CLASS_VANGUARD, CLASSES, defineClass, defineItem, EQUIP_SLOTS, GEAR_FAMILIES, gearSlots, ITEMS, RACE_HUMAN } from '../../src/content';
 import type { EquipSlot, ItemDef } from '../../src/content';
-import { createRun, evaluateUpgrade, getEntity, hiddenGearMargin } from '../../src/sim';
+import { bestWieldSwap, createRun, evaluateUpgrade, getEntity, hiddenGearMargin, upgradeSlot } from '../../src/sim';
+import { gearNeedMove } from '../../src/sim/items/handover';
 import type { ActorEntity, EntityId, ItemInstance, RunState } from '../../src/sim';
 
 const ROOM = ['#########', '#@......#', '#.......#', '#########'];
@@ -128,5 +129,96 @@ describe('the gain the gate measures (ETH-361)', () => {
     const verdict = verdictFor(classId, 19, unidentified(JERKIN));
     expect(verdict.held).toContain('gain +1 vs margin');
     expect(verdict.held).not.toContain('normal-weight');
+  });
+});
+
+describe('untrained and unidentified gear goes only into an empty slot (ETH-364)', () => {
+  const vanguard = CLASS_VANGUARD.id;
+  const CUDGEL = 'item.oak_cudgel';
+  const HATCHET = 'item.iron_hatchet';
+  const axe = defineItem({
+    id: 'item.test_364_greataxe',
+    name: 'Test greataxe',
+    description: 'A test axe.',
+    hint: 'A test axe.',
+    tags: [],
+    glyph: { ch: ')', color: '#b8c4cf' },
+    category: 'weapon',
+    weight: 8,
+    value: 40,
+    gear: { type: 'axe' },
+    bundle: { modifiers: [{ stat: 'damage', op: 'add', value: 12 }] },
+  }).id;
+  const sling = defineItem({ ...ITEMS.get('item.sling'), id: 'item.test_364_sling', name: 'Test sling', bundle: { modifiers: [{ stat: 'damage', op: 'add', value: 12 }] } }).id;
+  const trainedClass = defineClass({ ...CLASS_VANGUARD, id: 'class.test_364_trained', name: 'All trained', proficiencies: [...GEAR_FAMILIES], tactics: { role: 'tactic.tank', range: 'tactic.front_line', focus: 'tactic.protect_allies', habits: [] } }).id;
+
+  const wielding = (): Record<string, ItemInstance> => ({ mainHand: { def: CUDGEL, qty: 1 } });
+  function backLine(worn: Record<string, ItemInstance>, items: ItemInstance[]) {
+    const state = createRun({ party: [{ name: 'Brannoc', classId: vanguard, raceId: RACE_HUMAN.id, tactics: { range: 'tactic.back_line' } }], depth: 1, floorText: ROOM, monsters: false }, 5);
+    const hero = getEntity(state, state.party[0] as EntityId) as ActorEntity;
+    hero.inventory = { items, equipped: { ...worn } };
+    return { state, hero };
+  }
+
+  it('puts a piece that passes the gate into an empty slot', () => {
+    const verdict = verdictFor(vanguard, 1, unidentified(axe));
+    expect(verdict.slot).toBe('mainHand');
+    expect(verdict.gate).toMatch(/^unidentified, but /);
+    expect(verdict.training).toBe('untrained with axes: half its bonuses');
+  });
+
+  it('keeps a piece that fails the gate out of an empty slot', () => {
+    const verdict = verdictFor(vanguard, 1, unidentified(HATCHET));
+    expect(verdict.slot).toBeNull();
+    expect(verdict.held).toContain("isn't worth the risk");
+  });
+
+  it('never replaces a worn piece, however large the gain, and says why', () => {
+    const verdict = verdictFor(vanguard, 1, unidentified(axe), wielding());
+    expect(verdict.slot).toBeNull();
+    expect(verdict.held).toBe('keeps its Oak cudgel: untrained with axes (Vanguard: not trained), and the unidentified Test greataxe only goes into an empty slot');
+    expect(verdict.heldFor).toBeUndefined();
+  });
+
+  it('judges it as before once identified, and for a trained wearer', () => {
+    expect(verdictFor(vanguard, 1, { def: axe, qty: 1 }, wielding()).slot).toBe('mainHand');
+    const trained = verdictFor(trainedClass, 1, unidentified(axe), wielding());
+    expect(trained.slot).toBe('mainHand');
+    expect(trained.gate).toMatch(/^unidentified, but /);
+  });
+
+  it('holds the Range pick’s swap to another weapon kind too', () => {
+    const { state, hero } = backLine(wielding(), [unidentified(sling)]);
+    const verdict = evaluateUpgrade(state, hero, unidentified(sling));
+    expect(verdict.slot).toBeNull();
+    expect(verdict.held).toContain('only goes into an empty slot');
+    expect(bestWieldSwap(state, hero)).toBeNull();
+    // An empty hand takes it.
+    const bare = backLine({}, [unidentified(sling)]);
+    expect(evaluateUpgrade(bare.state, bare.hero, unidentified(sling)).slot).toBe('mainHand');
+  });
+
+  it('does not let a held ranged weapon block a melee upgrade', () => {
+    const sword: ItemInstance = { def: axe, qty: 1 };
+    const { state, hero } = backLine(wielding(), [unidentified(sling), sword]);
+    expect(upgradeSlot(state, hero, sword)).toBe('mainHand');
+  });
+
+  it('can still hand the held piece to a trained ally', () => {
+    const party = [vanguard, trainedClass].map((classId, i) => ({ name: `M${i}`, classId, raceId: RACE_HUMAN.id }));
+    const state = createRun({ party, depth: 1, floorText: ROOM, monsters: false }, 5);
+    const [giver, ally] = state.party.map((id) => getEntity(state, id) as ActorEntity) as [ActorEntity, ActorEntity];
+    giver.inventory = { items: [unidentified(axe)], equipped: wielding() };
+    ally.inventory = { items: [], equipped: wielding() };
+    expect(gearNeedMove(state, giver, [ally], 0, new Set(), () => true)?.target.id).toBe(ally.id);
+  });
+
+  it('gives the same verdict whatever the item hides', () => {
+    for (const worn of [{}, wielding()] as Record<string, ItemInstance>[]) {
+      const plain = verdictFor(vanguard, 1, unidentified(axe), worn);
+      for (const extra of [{ enchant: -3, blessing: 'cursed' }, { enchant: 3, blessing: 'blessed' }] as Partial<ItemInstance>[]) {
+        expect(verdictFor(vanguard, 1, unidentified(axe, extra), worn)).toEqual(plain);
+      }
+    }
   });
 });

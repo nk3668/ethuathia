@@ -6,10 +6,13 @@
  * potion hides (docs/ARCHITECTURE.md §11.6).
  */
 import { describe, expect, it } from 'vitest';
-import { TACTICS, tacticsOn } from '../../src/content';
+import { defineItem, ITEMS, TACTICS, tacticsOn } from '../../src/content';
 import type { TacticPicks } from '../../src/sim';
 import {
   checkGame,
+  evaluateUpgrade,
+  identifyCandidates,
+  STASH_SHARE,
   checkInvariants,
   chooseRule,
   createRun,
@@ -22,7 +25,7 @@ import {
   step,
   waitDecide,
 } from '../../src/sim';
-import type { ActorEntity, AdventurerConfig, AiActor, EntityId, RunState, SimEvent } from '../../src/sim';
+import type { ActorEntity, AdventurerConfig, AiActor, EntityId, ItemInstance, RunState, SimEvent } from '../../src/sim';
 import { statValue } from '../../src/sim/stats/getStat';
 
 const WIDTH = 40;
@@ -323,5 +326,64 @@ describe('Curious', () => {
     });
     expect(picks[0]).toMatchObject({ action: 'act.test_unknown' });
     expect(picks[1]).toEqual(picks[0]);
+  });
+});
+
+describe('Gear first names untrained gear it would wear (ETH-280)', () => {
+  const SCROLL = 'item.scroll_of_identify';
+  const MAIL = 'item.riveted_mail';
+  const hidden = (def: string, extra: Partial<ItemInstance> = {}): ItemInstance => ({ def, qty: 1, identified: false, ...extra });
+
+  function outriders(habits: string[], stash?: number) {
+    // The Tank weights make even half of the mail worth wearing; with the Outrider's own role it is not, so nothing waits for it.
+    const ines: AdventurerConfig = { name: 'Ines', classId: 'class.outrider', raceId: 'race.human', tactics: { role: 'tactic.tank', habits } };
+    const state = createRun({ party: [ines], floorText: HALL, depth: 1, monsters: false, ...(stash === undefined ? {} : { stash }) }, 1);
+    const hero = getEntity(state, state.party[0] as EntityId) as AiActor;
+    state.domains.items.identifiedTypes.push(SCROLL);
+    hero.inventory = { items: [{ def: SCROLL, qty: 1 }, hidden(MAIL)], equipped: {} };
+    return { state, hero };
+  }
+  const targets = (state: RunState, hero: ActorEntity, gearOnly: boolean) => identifyCandidates(state, hero, { gearOnly }).map((t) => `${t.item.def}:${t.reason}`);
+
+  it('reads the scroll on the held mail, by the rule and by the effect', () => {
+    const { state, hero } = outriders([GEAR_FIRST]);
+    expect(evaluateUpgrade(state, hero, hidden(MAIL)).held).toContain('can wait');
+    const choice = choose(state, hero);
+    expect(choice?.action).toBe('act.use_identify');
+    expect(choice?.detail).toContain('it may be worth wearing');
+    step(state, [{ type: 'playerAction', actor: hero.id, action: { id: 'use', index: 0 } }], { decide: waitDecide });
+    expect(hero.inventory?.items.find((i) => i.def === MAIL)?.identified).not.toBe(false);
+  });
+
+  it('keeps the scroll when the worn piece is better than the untrained one', () => {
+    const { state, hero } = outriders([GEAR_FIRST]);
+    const better = defineItem({ ...ITEMS.get(MAIL), id: 'item.test_280_mail', name: 'Test mail', bundle: { modifiers: [{ stat: 'armor', op: 'add', value: 20 }] } });
+    hero.inventory = { items: [{ def: SCROLL, qty: 1 }, hidden(MAIL)], equipped: { body: { def: better.id, qty: 1 } } };
+    expect(targets(state, hero, true)).toEqual([]);
+    expect(choose(state, hero)?.action).not.toBe('act.use_identify');
+  });
+
+  it('ranks it after trained gear, in the pack and then in the stash', () => {
+    const { state, hero } = outriders([GEAR_FIRST], STASH_SHARE);
+    const BOW = 'item.shortbow';
+    hero.inventory = { items: [{ def: SCROLL, qty: 1 }, hidden(MAIL), hidden(BOW)], equipped: {} };
+    // The mail is listed first in the stash and still ranks after the trained jerkin.
+    state.domains.items.stash = [hidden(MAIL), hidden('item.quilted_jerkin')];
+    expect(targets(state, hero, true)).toEqual([`${BOW}:wearable`, `${MAIL}:wearable`, 'item.quilted_jerkin:stashWearable', `${MAIL}:stashWearable`]);
+  });
+
+  it('leaves the order without the habit as it was', () => {
+    const { state, hero } = outriders([]);
+    hero.inventory = { items: [{ def: SCROLL, qty: 1 }, hidden(MAIL), hidden(DRAUGHT)], equipped: {} };
+    expect(targets(state, hero, false)).toEqual([`${DRAUGHT}:unknownType`, `${MAIL}:unwearable`]);
+  });
+
+  it('picks the same target whatever the items hide', () => {
+    const seen = [{}, { enchant: -3, blessing: 'cursed' }, { enchant: 3, blessing: 'blessed' }].map((extra) => {
+      const { state, hero } = outriders([GEAR_FIRST]);
+      hero.inventory = { items: [{ def: SCROLL, qty: 1 }, hidden(MAIL, extra as Partial<ItemInstance>)], equipped: {} };
+      return { list: targets(state, hero, true), detail: choose(state, hero)?.detail };
+    });
+    for (const s of seen) expect(s).toEqual(seen[0]);
   });
 });

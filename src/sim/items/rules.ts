@@ -383,7 +383,8 @@ export const ACT_EQUIP_UPGRADE = defineRuleAction({
   description:
     'Put on a weapon or piece of armor from the pack that is better than what is worn in its slot: at least as good in every stat and ' +
     'better in one, or a tradeoff (more armor but less evasion, say) whose stats weigh out ahead. Armor, evasion, accuracy, damage, HP and MP are ' +
-    'weighed (the adventurer’s Role changes the weights, see its tooltip); gear that changes any other stat, or has special effects, is left for the player to decide.',
+    'weighed (the adventurer’s Role changes the weights, see its tooltip); gear that changes any other stat, or has special effects, is left for the player to decide. ' +
+    'Unidentified gear the adventurer is not trained with goes only into an empty slot.',
   parse: equipUpgradeParams,
   resolve({ state, actor }, { swaps }): Resolved | null {
     const up = bestUpgrade(state, actor, { swaps });
@@ -420,13 +421,13 @@ export const ACT_USE_UNCURSE = defineRuleAction({
  * Read a known Scroll of Identify on the best unidentified target (ETH-044, ETH-155, ETH-275): gear worn or
  * wearable first (by `hiddenGearMargin`), then consumables of unknown type, then of known type, then unwearable
  * pack gear, then (with Quartermaster's Cache) unidentified gear in the party stash, and never on another Identify
- * stack. Gear first (a habit) limits it to wearable gear (own, then stash) and keeps the scrolls otherwise.
+ * stack. Gear first (a habit) limits it to gear (own, then stash; trained before untrained gear that would be worn once named, ETH-280) and keeps the scrolls otherwise.
  */
 export const ACT_USE_IDENTIFY = defineRuleAction({
   id: 'act.use_identify',
   name: 'Identify items',
   description:
-    'Read a known Scroll of Identify on the best unidentified item: gear worn or wearable first, then potions and scrolls of unknown type, then of known type, then (with Quartermaster’s Cache) unidentified gear in the party stash. Never on another Scroll of Identify. With the Gear first habit it reads on wearable gear only.',
+    'Read a known Scroll of Identify on the best unidentified item: gear worn or wearable first, then potions and scrolls of unknown type, then of known type, then (with Quartermaster’s Cache) unidentified gear in the party stash. Never on another Scroll of Identify. With the Gear first habit it reads on gear only: what it wears or is trained with, then untrained gear it would wear once named.',
   parse: noParams,
   resolve({ state, actor }): ResolveResult {
     const pack = inventoryOf(actor);
