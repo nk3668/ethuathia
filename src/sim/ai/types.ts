@@ -111,6 +111,11 @@ export interface AiMemory {
   /** Decisions in a row at which `last` had not changed while working toward a goal. */
   still: number;
   /**
+   * Loot-work decisions on the same spot (ETH-337): sorting a pile, or waiting behind a member who is. Counted apart
+   * from `still`, toward `LOOT_STUCK_TURNS`. Absent when zero.
+   */
+  loot?: number;
+  /**
    * Decisions in a row spent waiting by an idle rule other than the plain `act.wait` (gathering
    * at the stairs, say) while nobody in the party moved (ETH-113).
    */
