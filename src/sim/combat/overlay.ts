@@ -105,6 +105,15 @@ export function shownName(entity: Entity): ShownName | undefined {
 }
 
 /**
+ * `{ shown }` for a chronicle moment about a monster of def `def` (ETH-369), as plain data, or `{}`
+ * when `shown` is the def's own name, so a plain monster's entry has no `shown` key.
+ */
+export function momentShown(def: string, shown: ShownName | undefined): { shown?: ShownName } {
+  if (shown === undefined || !MONSTERS.has(def) || shown.name === MONSTERS.get(def).name) return {};
+  return { shown: { name: shown.name, ...(shown.proper === true ? { proper: true as const } : {}) } };
+}
+
+/**
  * `{ names }` for the entities among `entities` whose names an overlay changes, keyed by entity
  * id, or `{}` when none does, so plain monsters' events stay as they were. Spread it into an event.
  */

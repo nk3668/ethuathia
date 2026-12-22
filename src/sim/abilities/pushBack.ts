@@ -6,6 +6,7 @@
 import type { Pos } from '../../core';
 import type { EffectHandler } from '../stats/types';
 import { immobilizingStatus } from '../stats/statuses';
+import { namesOf } from '../combat/overlay';
 import { stepBlocker } from '../coreActions';
 import { blockerAt, moveEntity } from '../entities';
 
@@ -39,6 +40,6 @@ export const EFFECT_PUSH_BACK: EffectHandler<'pushBack'> = {
       moveEntity(state, target.id, target.floor, to);
       moved++;
     }
-    emit({ type: 'pushedBack', actor: target.id, actorDef: target.def, from, to: { x: target.pos.x, y: target.pos.y }, tiles: moved, floor: target.floor, source: ctx.source });
+    emit({ type: 'pushedBack', actor: target.id, actorDef: target.def, from, to: { x: target.pos.x, y: target.pos.y }, tiles: moved, floor: target.floor, source: ctx.source, ...namesOf(target) });
   },
 };

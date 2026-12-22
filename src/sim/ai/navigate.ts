@@ -3,7 +3,8 @@
  * frontier, and turning one step along a goal map into an action.
  */
 import type { Grid, Pos } from '../../core';
-import { isProperName, ITEMS, monsterDisplayName, MONSTERS, weaponRange } from '../../content';
+import { ITEMS, MONSTERS, weaponRange } from '../../content';
+import { shownName } from '../combat/overlay';
 import { equippedIn } from '../items/equipment';
 import { blockerAt, featureAt, getEntity, getFloor } from '../entities';
 import { memoryPathGrid, OPEN_DOOR_COST, pathAlong, stepToward } from '../goalMap';
@@ -228,12 +229,12 @@ export function willingToSwap({ actor }: AiCtx, other: Entity): boolean {
 /**
  * A short name for an entity in a reason: an adventurer's name, a monster's kind with its
  * title and templates ("the roused venomous gloam rat", ETH-355) or its own name ("Vell the
- * Unbowed", ETH-117), else its id.
+ * Unbowed", ETH-117; a unique's, ETH-288), else its id.
  */
 export function nameOf(entity: Entity): string {
   if (entity.adventurer !== undefined) return entity.adventurer.name;
   if (!MONSTERS.has(entity.def)) return `entity ${entity.id}`;
-  const naming = entity.monster?.overlay ?? {};
-  const name = monsterDisplayName(MONSTERS.get(entity.def), naming);
-  return isProperName(naming) ? name : `the ${name.toLowerCase()}`;
+  const shown = shownName(entity);
+  if (shown?.proper === true) return shown.name;
+  return `the ${(shown?.name ?? MONSTERS.get(entity.def).name).toLowerCase()}`;
 }

@@ -9,6 +9,7 @@
 import type { Def, Grid, Pos } from '../../core';
 import type { AdventurerPicks, EquipSlot, TacticDef } from '../../content';
 import type { ActionRequest } from '../actions';
+import type { ShownName } from '../combat/overlay';
 import type { QueuedGive } from '../items/handover';
 import type { ActorEntity, EntityId, FloorId, RunState } from '../state';
 
@@ -237,8 +238,8 @@ export type GearOrder =
   | { kind: 'stash'; fingerprint: string; index: number; qty: number }
   | { kind: 'unstash'; fingerprint: string; index: number; qty: number }
   | { kind: 'equipStash'; fingerprint: string; index: number; slot?: EquipSlot }
-  // Throw one from the pack stack with this fingerprint (ETH-246) at the enemy `target` the player picked, or at the nearest one in sight. `held`: given with no enemy in sight, so it waits (never with `target`). `targetDef` and `targetName` are what the player saw when picking, for the log if the target is gone by then.
-  | { kind: 'throw'; fingerprint: string; index: number; target?: EntityId; targetDef?: string; targetName?: string; held?: true };
+  // Throw one from the pack stack with this fingerprint (ETH-246) at the enemy `target` the player picked, or at the nearest one in sight. `held`: given with no enemy in sight, so it waits (never with `target`). `targetDef`, `targetName` and `targetShown` (ETH-288, only for a name that isn't the plain kind) are what the player saw when picking, for the log if the target is gone by then.
+  | { kind: 'throw'; fingerprint: string; index: number; target?: EntityId; targetDef?: string; targetName?: string; targetShown?: ShownName; held?: true };
 
 /** A fresh AI part with no rules and an empty memory. */
 export function newAiPart(rules: Rule[] = []): AiPart {

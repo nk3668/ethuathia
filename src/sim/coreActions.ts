@@ -11,6 +11,7 @@ import { MONSTERS, STATUSES } from '../content';
 import type { Pos } from '../core';
 import { actionCost, performAction, validateAction } from './actions';
 import type { ActionRecord, ActionRequest, ActorCtx } from './actions';
+import { shownName } from './combat/overlay';
 import { actorAt, blockerAt, featureAt, getFloor, inFloorBounds, isSwimmer, moveEntity } from './entities';
 import { isWalkable, Terrain, WADE_COST } from './state';
 import type { Entity, FloorId, RunState } from './state';
@@ -274,5 +275,9 @@ function add(p: Pos, d: Pos): Pos {
 /** A short name for an entity in a reason string. */
 function describe(entity: Entity): string {
   if (entity.adventurer !== undefined) return entity.adventurer.name;
-  return MONSTERS.has(entity.def) ? `A ${MONSTERS.get(entity.def).name.toLowerCase()}` : `Entity ${entity.id}`;
+  if (!MONSTERS.has(entity.def)) return `Entity ${entity.id}`;
+  const shown = shownName(entity);
+  if (shown?.proper === true) return shown.name;
+  const name = (shown?.name ?? MONSTERS.get(entity.def).name).toLowerCase();
+  return `${/^[aeiou]/.test(name) ? 'An' : 'A'} ${name}`;
 }

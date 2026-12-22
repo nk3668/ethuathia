@@ -373,15 +373,21 @@ The run's notable moments, kept for the whole run. `src/sim/run/chronicle.ts` de
 works like the Codex discoveries:
 
 - **Entry:** `ChronicleEntry = { kind, turn, floor, pos, depth, actors: EntityId[], ids: string[],
-  amount? }`, plain data with no wording. `kind` is a `ChronicleKind` id, the same as the log
+  amount?, shown? }`, plain data with no wording. `kind` is a `ChronicleKind` id, the same as the log
   highlight id when the moment is one. `floor` and `pos` are `null` only for a moment with no one
   place (the wipe's loss). `actors` puts the main entity first (the fallen, then the killer);
   `ids` are content ids (the killer's def, the item, the contract); `amount` is the number the
   moment is about (level reached, HP left, item value, share lost in percent).
+- **Shown name (ETH-369):** `shown?: ShownName` is how the monster the entry is about was named
+  (the sighted or slain one, a near-death blow's attacker, a fallen adventurer's killer), set
+  through `momentShown(def, shown)` only when it differs from the def's plain name, so plain
+  monsters' entries are unchanged. It is not keyed by entity id, because a run record drops
+  monster ids. The history schema keeps it (at most `MAX_SHOWN_NAME` characters); entries saved
+  without it read by def (elites by def and template ids), so there is no migration.
 - **Declaring moments:** a domain lists its kinds in `SimDomain.chronicleKinds`
   (`defineChronicleKind({ id, priority })`) and its rules in `SimDomain.chronicle`, a
   `ChronicleRules` map typed per event type (`event → ChronicleEntry | null`; build entries with
-  `momentAt(kind, event, actors, ids, { depth?, amount? })`). Core's are `CORE_CHRONICLE` /
+  `momentAt(kind, event, actors, ids, { depth?, amount?, shown? })`). Core's are `CORE_CHRONICLE` /
   `CORE_CHRONICLE_KINDS` (`coreEvents.ts`). The hub joins them into `CHRONICLE_KINDS` and
   `CHRONICLE_RULES` (`registries.ts`), in domain order. `chronicleEntriesOf(event)` applies them.
 - **Kinds so far** (priority): `adventurerFell` 100 (`fell`, with the killer), `contractComplete`
@@ -1498,8 +1504,12 @@ in `src/sim/quests/objectives.ts`.
 - **For later items:** ETH-041 uniques are content overlays (name, title, stats) on a base def;
   ETH-052 elites roll 1–2 templates (`rollTemplates`) and read `monsterLootTier`; ETH-109 Ethan
   is an overlay with tiny HP and `carries`; ETH-101 / ETH-099 store an overlay in the profile and
-  spawn it with `spawnMonster`; ETH-042 families fill `families`. Chronicle entries still name
-  monsters by def only (a follow-up).
+  spawn it with `spawnMonster`; ETH-042 families fill `families`. Chronicle entries keep the shown
+  name (ETH-369, "Run chronicle").
+- **Unique names:** a def with `unique` is a proper name with no article wherever it is worded
+  (`who`, `fellBy`, the AI's `nameOf`), whether or not the event or old moment says so (ETH-288).
+  `pushedBack` carries `names` like the events above, and a picked throw order keeps `targetShown`
+  so a redirect can still name a target that has left the run.
 
 #### Elites and the better loot table (ETH-052)
 

@@ -9,7 +9,7 @@ import {
   HIGHLIGHT_OOD_ID,
   isNearDeathBlow,
 } from '../../../sim';
-import type { CombatEvent, DroppedLoot, EntityId, EventNames } from '../../../sim';
+import type { ChronicleEntry, CombatEvent, DroppedLoot, EntityId, EventNames } from '../../../sim';
 import { isBossDef } from '../../../sim/combat/boss';
 import { defineHighlight, mention } from './types';
 import { onFloor } from './types';
@@ -55,9 +55,29 @@ export const HIGHLIGHT_OOD_SIGHTED = defineHighlight({
 export function who(id: EntityId, def: string, nameOf: NameOf, capital = false, names?: EventNames): LogPart[] {
   if (!MONSTERS.has(def)) return [nameOf(id)];
   const shown = names?.[id];
-  if (shown?.proper === true) return [mention(def, shown.name)];
-  const name = (shown?.name ?? MONSTERS.get(def).name).toLowerCase();
+  const kind = MONSTERS.get(def);
+  // A unique's name is proper even when the event or an old moment doesn't say so (ETH-288).
+  if (shown?.proper === true || kind.unique === true) return [mention(def, shown?.name ?? kind.name)];
+  const name = (shown?.name ?? kind.name).toLowerCase();
   return [capital ? 'The ' : 'the ', mention(def, name)];
+}
+
+/** A chronicle moment's `shown` name (ETH-369) as the `names` that `who` reads, under `id`. */
+function momentNames(id: EntityId, m: ChronicleEntry): EventNames | undefined {
+  return m.shown === undefined ? undefined : { [id]: m.shown };
+}
+
+/** The monster of a moment's `ids[0]` as `who` words it: by its `shown` name, else its plain kind. */
+function momentWho(id: EntityId, m: ChronicleEntry, nameOf: NameOf): LogPart[] {
+  return who(id, m.ids[0] ?? '', nameOf, false, momentNames(id, m));
+}
+
+/** An elite in a moment. Without a `shown` name, its def and template ids name it, as before ETH-369. */
+function eliteMention(m: ChronicleEntry): LogPart {
+  const def = m.ids[0] ?? '';
+  const unique = MONSTERS.has(def) && MONSTERS.get(def).unique === true;
+  const name = m.shown?.name ?? (unique ? MONSTERS.get(def).name : monsterDisplayNameOf(def, { templates: m.ids.slice(1) }));
+  return mention(def, m.shown?.proper === true || unique ? name : `the ${name.toLowerCase()}`);
 }
 
 /** How a sighting sentence ends: a unique's own wording, "a named foe that keeps its post" for a mini-boss, else a full stop. */
@@ -340,7 +360,7 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
   pushedBack: {
     category: 'combat',
     text: (e, nameOf) => {
-      const subject = who(e.actor, e.actorDef, nameOf, true);
+      const subject = who(e.actor, e.actorDef, nameOf, true, e.names);
       return [...subject, e.tiles === 0 ? ' holds its ground.' : ` is knocked back ${e.tiles} ${e.tiles === 1 ? 'tile' : 'tiles'}.`];
     },
   },
@@ -391,7 +411,7 @@ export const COMBAT_MOMENT_TEXT: MomentTextRecord = {
     // "Mira was left with 2 HP by the gloam rat on floor 3."
     text: (m, nameOf) => [
       `${nameOf(m.actors[0] ?? 0)} was left with ${m.amount ?? 0} HP by `,
-      ...who(m.actors[1] ?? 0, m.ids[0] ?? '', nameOf),
+      ...momentWho(m.actors[1] ?? 0, m, nameOf),
       `${onFloor(m.depth)}.`,
     ],
   },
@@ -399,7 +419,7 @@ export const COMBAT_MOMENT_TEXT: MomentTextRecord = {
     kind: HIGHLIGHT_RARE_MET,
     category: 'discovery',
     // "Mira met Ethan on floor 3."
-    text: (m, nameOf) => [`${m.actors[0] === undefined ? 'The party' : nameOf(m.actors[0])} met `, ...who(m.actors[1] ?? 0, m.ids[0] ?? '', nameOf), `${onFloor(m.depth)}.`],
+    text: (m, nameOf) => [`${m.actors[0] === undefined ? 'The party' : nameOf(m.actors[0])} met `, ...momentWho(m.actors[1] ?? 0, m, nameOf), `${onFloor(m.depth)}.`],
   },
   // "Mira spotted the venomous gloam rat, an elite, on floor 3."
   eliteSighted: {
@@ -407,7 +427,7 @@ export const COMBAT_MOMENT_TEXT: MomentTextRecord = {
     category: 'discovery',
     text: (m, nameOf) => [
       `${m.actors[0] === undefined ? 'The party' : nameOf(m.actors[0])} spotted `,
-      mention(m.ids[0] ?? '', `the ${monsterDisplayNameOf(m.ids[0] ?? '', { templates: m.ids.slice(1) }).toLowerCase()}`),
+      eliteMention(m),
       `, an elite${onFloor(m.depth)}.`,
     ],
   },
@@ -417,7 +437,7 @@ export const COMBAT_MOMENT_TEXT: MomentTextRecord = {
     category: 'combat',
     text: (m, nameOf) => [
       `${m.actors[0] === undefined ? 'The party' : nameOf(m.actors[0])} felled `,
-      mention(m.ids[0] ?? '', `the ${monsterDisplayNameOf(m.ids[0] ?? '', { templates: m.ids.slice(1) }).toLowerCase()}`),
+      eliteMention(m),
       `, an elite${onFloor(m.depth)}.`,
     ],
   },
@@ -437,7 +457,7 @@ export const COMBAT_MOMENT_TEXT: MomentTextRecord = {
     // "Mira spotted the basalt giant far above its usual depth on floor 5."
     text: (m, nameOf) => [
       `${m.actors[0] === undefined ? 'The party' : nameOf(m.actors[0])} spotted `,
-      ...who(m.actors[1] ?? 0, m.ids[0] ?? '', nameOf),
+      ...momentWho(m.actors[1] ?? 0, m, nameOf),
       ` far above its usual depth${onFloor(m.depth)}.`,
     ],
   },
