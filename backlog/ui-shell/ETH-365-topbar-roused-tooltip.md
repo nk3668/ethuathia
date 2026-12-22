@@ -35,3 +35,4 @@ Also fix the garbled arrows in the doc comments of `tools/headless/runner.ts` (c
 ## Log
 - 2026-12-22: Filed from the ETH-355 review. Nate asked for it to be fixed before Wave 6 goes to `main`. Wave 6 on `m56-wave-6`, branch `eth-365-topbar-roused`, side by side with ETH-366.
 - 2026-12-22: Done. `npm run typecheck` and `npm run lint` clean; `npm test` 4007 tests passed (321 files); `npm run sim -- --seeds 20 --compare b31d5372` gives the same state hashes on all 20 seeds. Both tooltips checked in the browser with a party of two, with no console errors. Peer-review priority: Medium (the UI reads a new derived snapshot field).
+- 2026-12-22: PR [#327](https://github.com/nk3668/ethuathia/pull/327) into `m56-wave-6`. Self-review found no issues. Nate authorized merging this wave's item PRs into the wave branch.
