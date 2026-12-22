@@ -39,4 +39,4 @@ Adventurers that explore, fight and survive competently with zero player rules, 
 - [x] [ETH-337 Trace four-member pickup stalls on deep Underfold floors](ETH-337-underfold-party-pickup-stalls.md)
 - [x] [ETH-349 Stop Charge and Finisher from overriding the floor exit indefinitely](ETH-349-pursuit-floor-budget.md)
 - [ ] [ETH-370 Go back for a hurt party member on the way home](ETH-370-escort-hurt-member-home.md)
-- [ ] [ETH-371 Credit Pyrecaster for the spells it casts](ETH-371-pyrecaster-cast-credit.md)
+- [x] [ETH-371 Credit Pyrecaster for the spells it casts](ETH-371-pyrecaster-cast-credit.md)
