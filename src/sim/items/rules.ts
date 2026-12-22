@@ -20,6 +20,7 @@ import type { Entity, RunState } from '../state';
 import { isCursed } from './enchant';
 import { avoidThreats, visibleThreats } from '../combat/threat';
 import { isRallying } from '../combat/rally';
+import { openedSectionTest } from '../floors/openedSection';
 import { knownStairs } from '../floors/rules';
 import { bestUpgrade, gearStatsText, wornItems } from './equipment';
 import { isInstanceTypeKnown, runIdentified } from './identify';
@@ -316,7 +317,9 @@ export const ACT_PICK_UP = defineRuleAction({
     const maxDetour = given ?? stanceParamOf(ctx.actor, 'pickupDetour', PICKUP_DETOUR);
     const { state, actor } = ctx;
     let best: { id: number; value: number; name: string } | null = null;
-    for (const e of itemsAt(state, actor.floor, actor.pos)) {
+    // Nothing in an opened bonus section is an errand (ETH-303).
+    const barred = openedSectionTest(getFloor(state, actor.floor));
+    for (const e of barred?.(actor.pos.x, actor.pos.y) === true ? [] : itemsAt(state, actor.floor, actor.pos)) {
       if (!wantsItem(state, actor, e.item)) continue;
       const value = itemValue(state, e.item);
       if (best === null || value > best.value) best = { id: e.id, value, name: itemName(state, e.item, actor) };
@@ -328,7 +331,7 @@ export const ACT_PICK_UP = defineRuleAction({
     const goals: { pos: Pos; name: string }[] = [];
     for (const [key, list] of Object.entries(knownItems(state, actor.floor))) {
       const i = Number(key);
-      if (i === here) continue;
+      if (i === here || barred?.(i % width, Math.floor(i / width)) === true) continue;
       const wanted = list.find(
         (k) =>
           ITEMS.has(k.def) &&

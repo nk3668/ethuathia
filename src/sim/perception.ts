@@ -11,6 +11,7 @@ import type { Pos } from '../core';
 import type { DecisionCache } from './ai/types';
 import { getEntity, getFloor } from './entities';
 import type { Emit } from './events';
+import { sightGate } from './floors/gateSight';
 import { computeFov } from './fov';
 import { isWalkable } from './state';
 import type { Terrain } from './state';
@@ -122,7 +123,8 @@ export function rememberedTerrain(memory: FloorMemory, pos: Pos): Terrain | null
  * known state, even if they have changed since. Returns the visible tiles.
  *
  * With `emit`, an encounter the party had not seen on its tile is announced (`encounterSighted`,
- * ETH-116): the memory itself is what says it is the first time.
+ * ETH-116): the memory itself is what says it is the first time. A bonus section's gate is made
+ * here, the first time its tile is in view (ETH-303), and announced the same way (`gateSighted`).
  */
 export function perceive(state: RunState, actorId: EntityId, emit?: Emit): Pos[] {
   const actor = getEntity(state, actorId) as ActorEntity;
@@ -138,6 +140,8 @@ export function perceive(state: RunState, actorId: EntityId, emit?: Emit): Pos[]
   }
 
   const visible = fieldOfView(state, actor);
+  const gate = sightGate(state, floor, visible);
+  if (gate !== undefined) featureByTile.set(gate.pos.y * width + gate.pos.x, gate);
   for (const { x, y } of visible) {
     const i = y * width + x;
     remembered[i] = (cells[i] as number) + 1;
@@ -150,6 +154,9 @@ export function perceive(state: RunState, actorId: EntityId, emit?: Emit): Pos[]
       if (emit !== undefined && part.kind === 'encounter' && (before?.kind !== 'encounter' || before.encounter !== part.encounter)) {
         emit({ type: 'encounterSighted', actor: actorId, feature: feature.id, encounter: part.encounter, floor: actor.floor, pos: { x, y } });
       }
+      if (emit !== undefined && part.kind === 'gate' && before?.kind !== 'gate') {
+        emit({ type: 'gateSighted', actor: actorId, feature: feature.id, section: part.section, floor: actor.floor, pos: { x, y } });
+      }
       memory.features[i] = { def: feature.def, feature: clonePlain(part) };
     }
   }
@@ -157,17 +164,20 @@ export function perceive(state: RunState, actorId: EntityId, emit?: Emit): Pos[]
 }
 
 /**
- * Announces every encounter the party already remembers on `floorId`: the ones in view when the
- * run starts, which `createRun` recorded before there was a step to report them in (ETH-116).
+ * Announces every encounter and gate the party already remembers on `floorId`: the ones in view when
+ * the run starts, which `createRun` recorded before there was a step to report them in (ETH-116, ETH-303).
  */
 export function announceRememberedEncounters(state: RunState, actorId: EntityId, floorId: FloorId, emit: Emit): void {
   const memory = getMemory(state, floorId);
   const { width } = memory.terrain;
   for (const id of getFloor(state, floorId).entities) {
     const e = getEntity(state, id);
-    if (e.feature?.kind !== 'encounter') continue;
-    if (memory.features[e.pos.y * width + e.pos.x]?.feature.kind !== 'encounter') continue;
-    emit({ type: 'encounterSighted', actor: actorId, feature: e.id, encounter: e.feature.encounter, floor: floorId, pos: { x: e.pos.x, y: e.pos.y } });
+    const part = e.feature;
+    if (part?.kind !== 'encounter' && part?.kind !== 'gate') continue;
+    if (memory.features[e.pos.y * width + e.pos.x]?.feature.kind !== part.kind) continue;
+    const at = { floor: floorId, pos: { x: e.pos.x, y: e.pos.y } };
+    if (part.kind === 'gate') emit({ type: 'gateSighted', actor: actorId, feature: e.id, section: part.section, ...at });
+    else emit({ type: 'encounterSighted', actor: actorId, feature: e.id, encounter: part.encounter, ...at });
   }
 }
 
@@ -208,14 +218,15 @@ export interface Explored {
 /**
  * How much of a floor's walkable ground the party has seen. Walls don't count, so a fully seen
  * floor is at 1 however much rock surrounds it. Doors and stairs stand on floor tiles and count.
+ * Tiles `skip` names are left out of both numbers.
  */
-export function explored(state: RunState, floorId: FloorId): Explored {
-  const terrain = getFloor(state, floorId).terrain.cells;
+export function explored(state: RunState, floorId: FloorId, skip?: (x: number, y: number) => boolean): Explored {
+  const { cells: terrain, width } = getFloor(state, floorId).terrain;
   const remembered = getMemory(state, floorId).terrain.cells;
   let seen = 0;
   let total = 0;
   for (let i = 0; i < terrain.length; i++) {
-    if (!isWalkable(terrain[i] as number)) continue;
+    if (!isWalkable(terrain[i] as number) || skip?.(i % width, Math.floor(i / width)) === true) continue;
     total++;
     if (remembered[i] !== 0) seen++;
   }

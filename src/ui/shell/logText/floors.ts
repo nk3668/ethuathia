@@ -1,5 +1,5 @@
 /** Log wording for the floors domain's events (`src/sim/floors/`). One entry per event type. */
-import { ENCOUNTERS, findDef } from '../../../content';
+import { BONUS_SECTIONS, chartNeeded, ENCOUNTERS, findDef } from '../../../content';
 import type { FloorsEvent } from '../../../sim';
 import { mention } from './types';
 import type { LogTextRecord } from './types';
@@ -9,6 +9,13 @@ function thing(encounter: string) {
   if (!ENCOUNTERS.has(encounter)) return encounter;
   const def = ENCOUNTERS.get(encounter);
   return mention(def.feature, def.name.toLowerCase());
+}
+
+/** A section's gate by its feature's name, linked to its Codex entry, and the section's name. */
+function gateOf(section: string) {
+  const def = BONUS_SECTIONS.has(section) ? BONUS_SECTIONS.get(section) : undefined;
+  if (def === undefined) return { gate: 'gate', way: section };
+  return { gate: mention(def.gate, (findDef(def.gate)?.name ?? 'gate').toLowerCase()), way: def.name };
 }
 
 export const FLOORS_LOG_TEXT: LogTextRecord<FloorsEvent> = {
@@ -31,6 +38,24 @@ export const FLOORS_LOG_TEXT: LogTextRecord<FloorsEvent> = {
     category: 'discovery',
     text: (e, nameOf) =>
       e.party.length > 1 ? `${nameOf(e.actor)} leads the party up the stairs and out of the dungeon.` : `${nameOf(e.actor)} climbs the stairs and walks out of the dungeon.`,
+  },
+  gateSighted: {
+    category: 'discovery',
+    text: (e, nameOf) => {
+      const { gate, way } = gateOf(e.section);
+      return [`${nameOf(e.actor)} finds the `, gate, `, sealed, on the way to the ${way}. ${chartNeeded(e.section)}`];
+    },
+  },
+  gateOpened: {
+    category: 'discovery',
+    text: (e, nameOf) => {
+      const { gate, way } = gateOf(e.section);
+      return [`${nameOf(e.actor)} opens the `, gate, `. The way to the ${way} is open.`];
+    },
+  },
+  gateRefused: {
+    category: 'system',
+    text: (e, nameOf) => `${nameOf(e.actor)} can’t open it. ${e.reason}`,
   },
   encounterSighted: {
     category: 'discovery',

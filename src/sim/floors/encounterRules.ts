@@ -14,10 +14,12 @@ import { aiPathGrid, followMap } from '../ai/navigate';
 import { defineCondition, defineRuleAction } from '../ai/types';
 import type { AiCtx, ConditionDef, ParamParser, ResolveResult, RuleActionDef } from '../ai/types';
 import { buildGoalMap, UNREACHABLE } from '../goalMap';
+import { getFloor } from '../entities';
 import { getMemory, rememberedTerrain } from '../perception';
 import { isWalkable } from '../state';
 import type { FloorId, RunState } from '../state';
 import { encounterAt, encountersInReach, encounterTarget, hasUses, inReach, pickChoice } from './encounters';
+import { openedSectionTest } from './openedSection';
 import { describeSkippedFountains, isHarmfulDraught, observedFountainDraught } from './fountains';
 
 /** Which encounters a rule is about: these ids, or left out, every one the AI wants (`ai.desire` above 0). */
@@ -79,6 +81,7 @@ function remembered(state: RunState, floorId: FloorId, kinds: readonly string[] 
   const memory = getMemory(state, floorId);
   const { width } = memory.terrain;
   const out: Known[] = [];
+  const barred = openedSectionTest(getFloor(state, floorId));
   for (const key of Object.keys(memory.features)) {
     const i = Number(key);
     const part = memory.features[i]?.feature;
@@ -86,6 +89,7 @@ function remembered(state: RunState, floorId: FloorId, kinds: readonly string[] 
     const def = ENCOUNTERS.get(part.encounter);
     if (!wanted(def, kinds)) continue;
     const pos = { x: i % width, y: Math.floor(i / width) };
+    if (barred?.(pos.x, pos.y) === true) continue;
     out.push({ pos, def, harmful: harmfulAt(state, floorId, pos) });
   }
   return out;
@@ -125,8 +129,9 @@ function resolveUse(ctx: AiCtx, params: UseEncounterParams): ResolveResult {
     if (!skipped.includes(id)) skipped.push(id);
   };
 
+  const barred = openedSectionTest(getFloor(state, actor.floor));
   for (const here of encountersInReach(state, actor.floor, actor.pos)) {
-    if (!hasUses(here.feature)) continue;
+    if (!hasUses(here.feature) || barred?.(here.pos.x, here.pos.y) === true) continue;
     const def = ENCOUNTERS.get(here.feature.encounter);
     if (!wanted(def, params.kinds)) continue;
     const harmful = harmfulAt(state, actor.floor, here.pos);

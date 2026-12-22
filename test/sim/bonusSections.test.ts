@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { DIRS_8, Grid, Rng } from '../../src/core';
 import type { Pos } from '../../src/core';
-import { BONUS_SECTIONS, defineBonusSection, DUNGEON_UNDERFOLD, FLOOR_TYPES } from '../../src/content';
+import { BONUS_SECTIONS, defineBonusSection, defineFeature, DUNGEON_UNDERFOLD, FEATURES, FLOOR_TYPES } from '../../src/content';
 import type { BonusSectionDef } from '../../src/content';
 import { checkRunConfig } from '../../src/meta';
 import {
@@ -23,6 +23,7 @@ import {
   miniBossFloors,
   moveEntity,
   planFloor,
+  removeEntity,
   runOver,
   SECTION_BUILDERS,
   sectionSize,
@@ -34,9 +35,9 @@ import {
   surgeFloor,
   Terrain,
 } from '../../src/sim';
-import type { BonusSection, Floor, RunConfig, RunState, SectionDraft, SectionFloor, SimEvent } from '../../src/sim';
+import type { BonusSection, Floor, RunConfig, RunState, SectionDraft, SectionFloor, SimEvent, Snapshot } from '../../src/sim';
 import { buildHeadlessConfig } from '../../tools/headless/config';
-import { registerTestSection, TEST_SECTION_ID, TEST_STRONGBOX_ID } from '../../tools/testSection';
+import { registerTestSection, TEST_GATE_ID, TEST_SECTION_ID, TEST_STRONGBOX_ID } from '../../tools/testSection';
 
 /** A second type, to tell "one open" from "all open" and to cover the needs-a-next-floor rule in a run. */
 const SECOND_ID = 'section.test_second';
@@ -104,7 +105,21 @@ function withoutSections(state: RunState): string {
   const copy = deserialize(serialize(state));
   delete copy.config.bonusSections;
   for (const floor of Object.values(copy.floors)) delete floor.section;
+  // A seen gate, and its Codex mark, is the one thing a found section adds (ETH-303).
+  const codex = (copy.domains.run.trackers as Record<string, unknown>)['track.codex'] as Record<string, unknown>;
+  for (const def of BONUS_SECTIONS.all()) Reflect.deleteProperty(codex, def.gate);
+  for (const e of Object.values(copy.entities)) {
+    if (e.feature?.kind !== 'gate') continue;
+    const floor = copy.floors[e.floor] as Floor;
+    Reflect.deleteProperty((copy.memory[e.floor] as RunState['memory'][string]).features, e.pos.y * floor.terrain.width + e.pos.x);
+    removeEntity(copy, e.id);
+  }
   return serialize(copy);
+}
+
+/** A snapshot without the gates the party has seen. */
+function withoutGates(view: Snapshot): Snapshot {
+  return { ...view, floor: { ...view.floor, features: view.floor.features.filter((f) => f.feature.kind !== 'gate') } };
 }
 
 /** The floors of a run that hold a section, with the tile each gate opens off. */
@@ -191,7 +206,8 @@ describe('choosing section floors', () => {
 describe('bonus sections in a run', () => {
   beforeAll(() => {
     registerTestSection();
-    defineBonusSection({ ...BONUS_SECTIONS.get(TEST_SECTION_ID), id: SECOND_ID, name: 'Second Test Hall', needsNextFloor: true });
+    const gate = defineFeature({ ...FEATURES.get(TEST_GATE_ID), id: 'feature.test_second_gate', name: 'Second test gate' });
+    defineBonusSection({ ...BONUS_SECTIONS.get(TEST_SECTION_ID), id: SECOND_ID, name: 'Second Test Hall', needsNextFloor: true, gate: gate.id });
   });
 
   it('passes content validation, and the run config names only registered types', () => {
@@ -287,7 +303,7 @@ describe('bonus sections in a run', () => {
     expect(JSON.stringify(snapshot(state))).toBe(before);
   });
 
-  it('plays the same at the gates of two floors with sections as without them, through fights and a reload', () => {
+  it('plays the same at the gates of two floors with sections as without them, but for the gates, through fights and a reload', () => {
     // Three floors, so both types are on floors the test can walk the party to.
     let present = createRun(config({ depth: 3 }), 7);
     const absent = createRun(config({ depth: 3, bonusSections: 'none' }), 7);
@@ -309,15 +325,18 @@ describe('bonus sections in a run', () => {
         if (i === 40) present = deserialize(serialize(present));
         const seen = step(present, []);
         // Events carry the rules that fired and why: the AI trace.
-        expect(JSON.stringify(seen)).toBe(JSON.stringify(step(absent, [])));
+        expect(JSON.stringify(seen.filter((e) => e.type !== 'gateSighted'))).toBe(JSON.stringify(step(absent, [])));
+        // The gate took an entity id when it was seen: keep the two runs numbering alike.
+        absent.nextEntityId = present.nextEntityId;
         events.push(...seen);
-        if (i % 20 === 0) expect(snapshot(present)).toEqual(snapshot(absent));
+        if (i % 20 === 0) expect(withoutGates(snapshot(present))).toEqual(snapshot(absent));
       }
       expect(present.floors[id]?.section?.stored).toBeDefined();
     }
     expect(events.some((e) => e.type === 'attacked')).toBe(true);
+    expect(events.filter((e) => e.type === 'gateSighted')).toHaveLength(2);
     expect(runOver(present)).toBe(false);
-    expect(snapshot(present)).toEqual(snapshot(absent));
+    expect(withoutGates(snapshot(present))).toEqual(snapshot(absent));
     expect(withoutSections(present)).toBe(withoutSections(absent));
     expect(checkInvariants(present)).toEqual([]);
   });
@@ -421,6 +440,8 @@ describe('bonus sections in a run', () => {
       const after = corner(grown.cells, grown.width, width, height);
       after.forEach((cell, i) => expect(cell).toBe(carved.has(i) ? Terrain.Floor : main[i]));
       // Nothing already there moved, and the section's contents arrived.
+      // A gate the party had seen is open now.
+      for (const e of entities) if (e.feature?.kind === 'gate') e.feature.open = true;
       expect(Object.values(state.entities).slice(0, entities.length)).toEqual(entities);
       const added = Object.values(state.entities).slice(entities.length);
       expect(added.filter((e) => e.monster !== undefined)).toHaveLength(2);

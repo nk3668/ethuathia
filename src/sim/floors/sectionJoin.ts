@@ -1,8 +1,8 @@
 /**
  * Joining a stored bonus section to its floor (ETH-302), and the invariant for `Floor.section`.
  * The floor only ever grows to the right or down, so no position moves; what is stored by tile
- * index (`y * width + x`) is re-keyed when the width changes. Nothing in play calls `joinSection`
- * until a gate can be opened (ETH-303).
+ * index (`y * width + x`) is re-keyed when the width changes. In play only `openGate` calls
+ * `joinSection` (ETH-303, `gates.ts`).
  */
 import { Grid } from '../../core';
 import type { Pos } from '../../core';
@@ -55,6 +55,11 @@ export function joinSection(state: RunState, floorId: FloorId): boolean {
   }
 
   delete section.stored;
+  // A gate already seen is open from now (ETH-303); one never seen is never made, as there is nothing sealed.
+  for (const id of floor.entities) {
+    const part = state.entities[id]?.feature;
+    if (part?.kind === 'gate') part.open = true;
+  }
   // The section's groups were numbered when the floor was planned; a surge or respawn since may have used those numbers.
   const taken = floor.entities.reduce((n, id) => Math.max(n, state.entities[id]?.monster?.groupId ?? 0), 0);
   const first = stored.spawns.reduce((n, s) => Math.min(n, s.monster?.groupId ?? n), Infinity);

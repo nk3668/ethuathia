@@ -6,7 +6,7 @@
 import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { BONUS_SECTIONS, BUILDINGS, CURRENCY_FRAGMENTS, defineBonusSection, registerCartographer, UPGRADES } from '../../src/content';
+import { BUILDINGS, CURRENCY_FRAGMENTS, registerCartographer, UPGRADES } from '../../src/content';
 import { applyRunResult, newProfile } from '../../src/meta';
 import type { Profile } from '../../src/meta';
 import { CodexPanel, CodexTab } from '../../src/ui/codex/CodexPanel';
@@ -16,11 +16,12 @@ import { resetProfileStore, useProfileStore } from '../../src/ui/stores/profileS
 import { useRunStore } from '../../src/ui/stores/runStore';
 import { TownPanel } from '../../src/ui/town/TownPanel';
 import { emptyRunResult } from '../../src/sim';
-import { registerTestSection, TEST_SECTION_ID } from '../../tools/testSection';
+import { registerTestSection } from '../../tools/testSection';
+import { cloneTestSection } from '../sectionClone';
 
 beforeAll(() => {
   registerTestSection();
-  defineBonusSection({ ...BONUS_SECTIONS.get(TEST_SECTION_ID), id: 'section.elder_grove', name: 'Elder Grove' });
+  cloneTestSection('section.elder_grove', 'Elder Grove');
   registerCartographer();
 });
 beforeEach(() => {
