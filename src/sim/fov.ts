@@ -12,28 +12,15 @@
  */
 import type { Pos } from '../core';
 
-/** A slope `n / d` with `d > 0`, as a column offset per row of depth. */
-interface Slope {
-  n: number;
-  d: number;
-}
-
-/** One row of a quadrant's scan: tiles at `depth` between two slopes. */
-interface Row {
-  depth: number;
-  start: Slope;
-  end: Slope;
-}
-
 /**
- * Maps a (depth, column) pair in a quadrant to grid coordinates around the origin. North, east,
- * south, west, in that order, so the output order is fixed.
+ * The four quadrants' (depth, column) axes: a tile is `origin + col * (cx, cy) + depth * (dx, dy)`.
+ * North, east, south, west, in that order, so the output order is fixed.
  */
-const QUADRANTS: readonly ((ox: number, oy: number, depth: number, col: number) => Pos)[] = [
-  (ox, oy, depth, col) => ({ x: ox + col, y: oy - depth }),
-  (ox, oy, depth, col) => ({ x: ox + depth, y: oy + col }),
-  (ox, oy, depth, col) => ({ x: ox + col, y: oy + depth }),
-  (ox, oy, depth, col) => ({ x: ox - depth, y: oy + col }),
+const QUADRANTS: readonly { readonly cx: number; readonly cy: number; readonly dx: number; readonly dy: number }[] = [
+  { cx: 1, cy: 0, dx: 0, dy: -1 },
+  { cx: 0, cy: 1, dx: 1, dy: 0 },
+  { cx: 1, cy: 0, dx: 0, dy: 1 },
+  { cx: 0, cy: 1, dx: -1, dy: 0 },
 ];
 
 export interface FovInput {
@@ -51,58 +38,64 @@ export interface FovInput {
  * (`y * width + x`). Each tile appears once, in a fixed order.
  */
 export function computeFov({ width, height, origin, radius, blocksSight }: FovInput): number[] {
-  const seen = new Set<number>();
-  const inBounds = (p: Pos) => p.x >= 0 && p.y >= 0 && p.x < width && p.y < height;
-  if (!inBounds(origin)) throw new RangeError(`FOV origin (${origin.x}, ${origin.y}) is outside the grid`);
-  seen.add(origin.y * width + origin.x);
+  const ox = origin.x;
+  const oy = origin.y;
+  if (!(ox >= 0 && oy >= 0 && ox < width && oy < height)) throw new RangeError(`FOV origin (${ox}, ${oy}) is outside the grid`);
+  // Which tiles are already listed, over the part of the grid the radius can reach.
+  const reach = Math.max(0, Math.ceil(radius));
+  const left = Math.max(0, ox - reach);
+  const top = Math.max(0, oy - reach);
+  const across = Math.min(width, ox + reach + 1) - left;
+  const seen = new Uint8Array(across * (Math.min(height, oy + reach + 1) - top));
+  const visible: number[] = [oy * width + ox];
+  seen[(oy - top) * across + ox - left] = 1;
   const r2 = radius * radius + radius;
 
-  for (const transform of QUADRANTS) {
-    const at = (depth: number, col: number) => transform(origin.x, origin.y, depth, col);
-    const isWall = (p: Pos) => !inBounds(p) || blocksSight(p.x, p.y);
-    const reveal = (p: Pos) => {
-      const dx = p.x - origin.x;
-      const dy = p.y - origin.y;
-      if (inBounds(p) && dx * dx + dy * dy <= r2) seen.add(p.y * width + p.x);
-    };
-
-    const scan = (row: Row): void => {
-      if (row.depth > radius) return;
-      let prevWall: boolean | null = null;
-      const first = roundTiesUp(row.depth, row.start);
-      const last = roundTiesDown(row.depth, row.end);
-      for (let col = first; col <= last; col++) {
-        const p = at(row.depth, col);
-        const wall = isWall(p);
-        if (wall || isSymmetric(row, col)) reveal(p);
-        if (prevWall === true && !wall) row.start = tileSlope(row.depth, col);
-        if (prevWall === false && wall) scan({ depth: row.depth + 1, start: row.start, end: tileSlope(row.depth, col) });
-        prevWall = wall;
+  let { cx, cy, dx, dy } = QUADRANTS[0] as (typeof QUADRANTS)[number];
+  /** One row of the quadrant's scan: tiles at `depth` between the slopes `startN/startD` and `endN/endD`. */
+  const scan = (depth: number, startN: number, startD: number, endN: number, endD: number): void => {
+    if (depth > radius) return;
+    // -1 before the first tile, then whether the last one blocked sight.
+    let prevWall = -1;
+    const first = roundTiesUp(depth, startN, startD);
+    const last = roundTiesDown(depth, endN, endD);
+    for (let col = first; col <= last; col++) {
+      const x = ox + col * cx + depth * dx;
+      const y = oy + col * cy + depth * dy;
+      const inBounds = x >= 0 && y >= 0 && x < width && y < height;
+      const wall = !inBounds || blocksSight(x, y) ? 1 : 0;
+      // A wall is seen when light reaches it; an open tile only if the view to it is symmetric.
+      if (inBounds && (wall === 1 || (col * startD >= depth * startN && col * endD <= depth * endN)) && col * col + depth * depth <= r2) {
+        const i = (y - top) * across + x - left;
+        if (seen[i] === 0) {
+          seen[i] = 1;
+          visible.push(y * width + x);
+        }
       }
-      if (prevWall === false) scan({ depth: row.depth + 1, start: row.start, end: row.end });
-    };
+      // `2col - 1` over `2depth` is the slope of this tile's near edge.
+      if (prevWall === 1 && wall === 0) {
+        startN = 2 * col - 1;
+        startD = 2 * depth;
+      }
+      if (prevWall === 0 && wall === 1) scan(depth + 1, startN, startD, 2 * col - 1, 2 * depth);
+      prevWall = wall;
+    }
+    if (prevWall === 0) scan(depth + 1, startN, startD, endN, endD);
+  };
 
-    scan({ depth: 1, start: { n: -1, d: 1 }, end: { n: 1, d: 1 } });
+  for (const quadrant of QUADRANTS) {
+    ({ cx, cy, dx, dy } = quadrant);
+    scan(1, -1, 1, 1, 1);
   }
-  return [...seen];
+  return visible;
 }
 
-/** The slope of a tile's near edge: `(2·col − 1) / (2·depth)`. */
-function tileSlope(depth: number, col: number): Slope {
-  return { n: 2 * col - 1, d: 2 * depth };
+/** `floor(depth · n/d + 1/2)`, in integers. */
+function roundTiesUp(depth: number, n: number, d: number): number {
+  return Math.floor((2 * depth * n + d) / (2 * d));
 }
 
-/** True if the tile's center lies within the row's slopes, so the view to it is symmetric. */
-function isSymmetric(row: Row, col: number): boolean {
-  return col * row.start.d >= row.depth * row.start.n && col * row.end.d <= row.depth * row.end.n;
-}
-
-/** `floor(depth · s + 1/2)`, in integers. */
-function roundTiesUp(depth: number, s: Slope): number {
-  return Math.floor((2 * depth * s.n + s.d) / (2 * s.d));
-}
-
-/** `ceil(depth · s − 1/2)`, in integers. */
-function roundTiesDown(depth: number, s: Slope): number {
-  return Math.ceil((2 * depth * s.n - s.d) / (2 * s.d));
+/** `ceil(depth · n/d − 1/2)`, in integers. */
+function roundTiesDown(depth: number, n: number, d: number): number {
+  return Math.ceil((2 * depth * n - d) / (2 * d));
 }

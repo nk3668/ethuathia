@@ -14,6 +14,7 @@ import {
   dungeonDepth,
   floorIdAt,
   floorTypeOf,
+  harnessView,
   runOver,
   runReport,
   SimSession,
@@ -24,6 +25,7 @@ import {
 import type {
   DebugMonster,
   Explored,
+  HarnessView,
   RewardAmounts,
   Rule,
   RunConfig,
@@ -176,14 +178,16 @@ export interface MemberResult {
  * has dropped its goal, so `runSeed` only counts the party as settled once it has waited longer
  * than a drop lasts.
  */
-function idle(snap: Snapshot): boolean {
-  const living = snap.party.filter((m) => m.alive);
-  return living.length > 0 && living.every((m) => m.intent?.action === ACT_WAIT.id);
+function idle(view: HarnessView): boolean {
+  const living = view.party.filter((m) => m.alive);
+  return living.length > 0 && living.every((m) => m.action === ACT_WAIT.id);
 }
 
 interface HeadlessRunner {
   step(): { events: SimEvent[]; progressed: boolean; ended: RunReport | null };
   snapshot(view?: ViewOptions): Snapshot;
+  /** The cheap per-step view; a full snapshot is for the start, the end and stuck records. */
+  view(): HarnessView;
   depth(): number;
   report(): RunReport | null;
   stateHash(): string;
@@ -200,6 +204,7 @@ function createRunner(config: RunConfig, seed: number, ownRules: readonly Rule[]
     return {
       step: () => session.step(),
       snapshot: (view) => session.snapshot(view),
+      view: () => session.debugHarnessView(),
       depth: () => session.debugDungeonDepth(),
       report: () => session.report(),
       stateHash: () => session.stateHash(),
@@ -220,6 +225,7 @@ function createRunner(config: RunConfig, seed: number, ownRules: readonly Rule[]
       return { events, progressed: events.length > 0 || state.turn !== turn, ended };
     },
     snapshot: (view) => snapshot(state, view),
+    view: () => harnessView(state),
     depth: () => dungeonDepth(state),
     report: () => (runOver(state) ? runReport(state) : null),
     stateHash: () => stateHash(state),
@@ -232,9 +238,9 @@ function meanMemberLevel(levels: readonly number[]): number {
   return levels.length === 0 ? 1 : levels.reduce((a, b) => a + b, 0) / levels.length;
 }
 
-/** The mean level of the party members still alive in `s` (the fallen are left out). */
-function livingLevel(s: Snapshot): number {
-  const alive = s.party.filter((m) => m.alive).map((m) => s.domains.stats.members[m.id]?.level.level ?? 1);
+/** The mean level of the party members still alive in `view` (the fallen are left out). */
+function livingLevel(view: HarnessView): number {
+  const alive = view.party.filter((m) => m.alive).map((m) => m.level);
   return meanMemberLevel(alive);
 }
 
@@ -265,9 +271,10 @@ export function runSeed(seed: number, options: HeadlessOptions = {}): SeedResult
   let end: { outcome: RunOutcome; turn: number } | null = null;
   let steps = 0;
   let items = 0;
-  let snap = runner.snapshot();
-  arrival.set(1, { level: livingLevel(snap), floorType: floorTypeOf(createRun(config, seed), floorIdAt(1)) });
-  const tactics = new TacticsTracker(snap, ownRules.length > 0);
+  const start = runner.snapshot();
+  let view = runner.view();
+  arrival.set(1, { level: livingLevel(view), floorType: floorTypeOf(createRun(config, seed), floorIdAt(1)) });
+  const tactics = new TacticsTracker(view, ownRules.length > 0);
   const spawns = new SpawnTracker();
   const stuckRecorder = options.stuckByRule === true ? new StuckRecorder((view) => runner.snapshot(view), options.floorType, configDungeon(config)) : null;
   spawns.record([], runner.monsters());
@@ -279,9 +286,9 @@ export function runSeed(seed: number, options: HeadlessOptions = {}): SeedResult
   let resisted = 0;
   let equips = 0;
   let chronicle = CHRONICLE_TRACKER.init();
-  const party = new Set(snap.party.map((m) => m.id));
+  const party = new Set(start.party.map((m) => m.id));
   const fallen = new Set<number>();
-  const roster = snap.party.map((m) => ({ id: m.id, classId: m.classId, raceId: m.raceId }));
+  const roster = start.party.map((m) => ({ id: m.id, classId: m.classId, raceId: m.raceId }));
   const deathCauses: Record<string, number> = {};
   /** Who killed each party member struck down, until their `fell` event. */
   const slain = new Map<number, string>();
@@ -298,7 +305,7 @@ export function runSeed(seed: number, options: HeadlessOptions = {}): SeedResult
       }
     }
     const { events, progressed } = runner.step();
-    tactics.record(events, snap);
+    tactics.record(events, view);
     spawns.record(events, runner.monsters());
     for (const e of events) {
       stuckRecorder?.record(e);
@@ -306,7 +313,7 @@ export function runSeed(seed: number, options: HeadlessOptions = {}): SeedResult
       if (e.type === 'turnedBack') progress.turnBack();
       if (e.type === 'floorEntered' && !reached.has(e.depth)) {
         reached.set(e.depth, e.turn);
-        arrival.set(e.depth, { level: livingLevel(snap), floorType: e.floorType });
+        arrival.set(e.depth, { level: livingLevel(view), floorType: e.floorType });
       }
       if (e.type === 'turnedBack') turnedBack ??= e.turn;
       if (e.type === 'contractCompleted') relicTaken = true;
@@ -340,24 +347,27 @@ export function runSeed(seed: number, options: HeadlessOptions = {}): SeedResult
       break;
     }
     steps++;
-    snap = runner.snapshot();
+    view = runner.view();
     const bottom = runner.depth();
     if (end !== null) {
-      outcome = snap.domains.floors.deepest === bottom ? 'done' : 'early';
+      outcome = view.deepest === bottom ? 'done' : 'early';
       break;
     }
-    if (!idle(snap)) {
+    if (!idle(view)) {
       idleSince = null;
       continue;
     }
-    idleSince ??= snap.turn;
+    idleSince ??= view.turn;
     // A dropped goal comes back after DROP_TURNS, so waiting longer than that means it is over.
-    if (snap.turn - idleSince > DROP_TURNS) {
-      outcome = snap.domains.floors.deepest === bottom ? 'done' : 'idle';
+    if (view.turn - idleSince > DROP_TURNS) {
+      outcome = view.deepest === bottom ? 'done' : 'idle';
       break;
     }
   }
 
+  // Where the run stopped. Every way out of the loop leaves the state as the last step left it
+  // (a stalled step emitted nothing and moved no turn).
+  const snap = runner.snapshot();
   const settled = end === null && (outcome === 'done' || outcome === 'idle');
   const turns = end !== null ? (turnedBack ?? end.turn) : settled && idleSince !== null ? idleSince : (turnedBack ?? snap.turn);
   const depths = [...reached.keys()].sort((a, b) => a - b);
