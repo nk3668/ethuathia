@@ -9,6 +9,7 @@ import type { Pos } from '../../core';
 import { BONUS_SECTIONS, FLOOR_HALLS } from '../../content';
 import type { BonusSectionDef, SectionSize } from '../../content';
 import type { FloorPlan } from '../floorText';
+import { artifactsCarried } from '../combat/eliteLoot';
 import { miniBossFloors } from '../items/exclusive';
 import { SECTION_BUILDERS } from '../registries';
 import { Terrain } from '../state';
@@ -105,6 +106,9 @@ function buildSection(
     entrance,
     seed: state.seed,
     floorId,
+    // For `rollExclusive`, computed as the floor's own monsters are.
+    bossFloors: miniBossFloors(state),
+    claimed: artifactsCarried((plan.spawns ?? []).map((s) => s.monster?.overlay)),
     scale: (size.w * size.h) / (def.size.small.w * def.size.small.h),
     nextGroupId: (plan.spawns ?? []).reduce((n, s) => Math.max(n, (s.monster?.groupId ?? 0) + 1), 1),
     rng: new Rng(seedState(state.seed, `bonus/build/${floorId}`)),
@@ -150,6 +154,9 @@ export function addBonusSection(
 ): void {
   const typeId = sectionTypeOn(state, floorId, handBuilt);
   if (typeId === undefined) return;
+  // Types or `bonusSections` changed since another floor was built (a save from an older build) can name its type
+  // again. A built floor keeps what it has, so this one goes without.
+  if (Object.values(state.floors).some((f) => f.id !== floorId && f.section?.type === typeId)) return;
   const def = BONUS_SECTIONS.get(typeId);
   const size = sectionSize(def, plan.terrain.width, plan.terrain.height);
   const rng = new Rng(seedState(state.seed, `bonus/gate/${floorId}`));

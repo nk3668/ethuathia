@@ -53,6 +53,8 @@ export * from './stats';
 export * from './floors';
 export * from './combat';
 export * from './items';
+export { miniBossFloors } from './items/exclusive';
+export { artifactsCarried } from './combat/eliteLoot';
 export * from './quests';
 export * from './run';
 export {

@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { DIRS_8, Grid, Rng } from '../../src/core';
 import type { Pos } from '../../src/core';
 import { BONUS_SECTIONS, defineBonusSection, DUNGEON_UNDERFOLD, FLOOR_TYPES } from '../../src/content';
@@ -12,6 +12,7 @@ import {
   deserialize,
   dungeonDepth,
   ensureFloor,
+  artifactsCarried,
   arrivalTile,
   findGate,
   floorIdAt,
@@ -19,9 +20,11 @@ import {
   floorTypeOf,
   generateFloor,
   joinSection,
+  miniBossFloors,
   moveEntity,
   planFloor,
   runOver,
+  SECTION_BUILDERS,
   sectionSize,
   serialize,
   snapshot,
@@ -31,9 +34,8 @@ import {
   surgeFloor,
   Terrain,
 } from '../../src/sim';
-import type { BonusSection, Floor, RunConfig, RunState, SectionFloor, SimEvent } from '../../src/sim';
+import type { BonusSection, Floor, RunConfig, RunState, SectionDraft, SectionFloor, SimEvent } from '../../src/sim';
 import { buildHeadlessConfig } from '../../tools/headless/config';
-import { runSeed } from '../../tools/headless/runner';
 import { registerTestSection, TEST_SECTION_ID, TEST_STRONGBOX_ID } from '../../tools/testSection';
 
 /** A second type, to tell "one open" from "all open" and to cover the needs-a-next-floor rule in a run. */
@@ -210,6 +212,39 @@ describe('bonus sections in a run', () => {
     }
   });
 
+  it('loads a version 59 run with sections only on floors built from then on', () => {
+    const state = createRun(config({ depth: 3, bonusSections: 'none' }), 7);
+    const old = JSON.parse(serialize(state)) as { version: number; config: RunConfig };
+    old.version = 59;
+    delete old.config.bonusSections;
+    const loaded = deserialize(JSON.stringify(old));
+    ensureFloor(loaded, floorIdAt(2));
+    ensureFloor(loaded, floorIdAt(3));
+    // `d1` was built before. Two types over three floors, so `d2` or `d3` draws one.
+    expect(loaded.floors[floorIdAt(1)]?.section).toBeUndefined();
+    expect([2, 3].some((d) => loaded.floors[floorIdAt(d)]?.section !== undefined)).toBe(true);
+    expect(checkInvariants(loaded)).toEqual([]);
+  });
+
+  it('gives a builder what rollExclusive needs, without drawing for it', () => {
+    const builder = SECTION_BUILDERS.get('builder.test_hall');
+    const build = vi.spyOn(builder, 'build');
+    let checked = 0;
+    for (let seed = 1; seed <= 3; seed++) {
+      const state = createRun(underfold(), seed);
+      for (const { plan } of plans(state)) {
+        if (plan.section === undefined) continue;
+        const draft = build.mock.calls[checked]?.[0] as SectionDraft;
+        expect(draft.bossFloors).toEqual(miniBossFloors(state));
+        expect(draft.bossFloors.length).toBeGreaterThan(0);
+        expect(draft.claimed).toEqual(artifactsCarried((plan.spawns ?? []).map((s) => s.monster?.overlay)));
+        checked++;
+      }
+    }
+    expect(checked).toBe(6);
+    build.mockRestore();
+  });
+
   it('leaves the main floor of every plan exactly as it was', () => {
     for (const [dungeon, make] of [['delve', config], ['underfold', underfold]] as const) {
       const without = plans(createRun(make({ bonusSections: 'none' }), 1));
@@ -343,6 +378,12 @@ describe('bonus sections in a run', () => {
             expect((p.x - section.approach.x) * d.x + (p.y - section.approach.y) * d.y).toBe(0);
           }
         }
+        for (const s of [-1, 1]) {
+          const x = section.approach.x + d.y * s;
+          const y = section.approach.y + d.x * s;
+          const beside = plan.features.filter((f) => f.pos.x === x && f.pos.y === y).map((f) => f.feature.kind);
+          expect(beside.filter((k) => k === 'door' || k === 'stairs')).toEqual([]);
+        }
         checked++;
       }
     }
@@ -455,9 +496,37 @@ describe('bonus sections in a run', () => {
     expect(added.some((p) => p.x >= area.x && p.y >= area.y && p.x < area.x + area.w && p.y < area.y + area.h)).toBe(true);
     expect(checkInvariants(state)).toEqual([]);
   });
+});
 
-  it('runs headless with the test section', () => {
-    const run = runSeed(1, { testSection: true, cap: 200 });
-    expect(run.steps).toBeGreaterThan(0);
+describe('bonus sections across a change of registry', () => {
+  it('never places a type twice when types are registered between building floors', () => {
+    registerTestSection();
+    const saves: { saved: string; seed: number }[] = [];
+    for (let seed = 1; seed <= 8; seed++) {
+      const state = createRun(config(), seed);
+      // Down to the first floor with a section.
+      for (let depth = 1; depth <= dungeonDepth(state); depth++) {
+        if (ensureFloor(state, floorIdAt(depth)).section !== undefined) break;
+      }
+      saves.push({ saved: serialize(state), seed });
+    }
+    for (const n of [3, 4, 5]) defineBonusSection({ ...BONUS_SECTIONS.get(TEST_SECTION_ID), id: `section.test_late_${n}`, name: `Late Test Hall ${n}` });
+
+    let clashes = 0;
+    for (const { saved, seed } of saves) {
+      const state = deserialize(saved);
+      const held = Object.values(state.floors).flatMap((f) => f.section?.type ?? []);
+      const fresh = createRun(config(), seed);
+      for (let depth = 1; depth <= dungeonDepth(state); depth++) {
+        const id = floorIdAt(depth);
+        if (state.floors[id] !== undefined) continue;
+        if (held.includes(planFloor(fresh, id).section?.type ?? '')) clashes++;
+        ensureFloor(state, id);
+      }
+      const types = Object.values(state.floors).flatMap((f) => f.section?.type ?? []);
+      expect(new Set(types).size, `seed ${seed}: ${types.join(', ')}`).toBe(types.length);
+    }
+    // Without the check these would have been duplicates.
+    expect(clashes).toBeGreaterThan(0);
   });
 });

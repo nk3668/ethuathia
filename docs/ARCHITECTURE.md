@@ -1045,10 +1045,12 @@ line may carry any of `Floor.section` before its gate is found.
 - A layout builder, sim code, registered by id in `SECTION_BUILDERS` (`builder.*`, `floors/sectionTypes.ts`).
   It gets a `SectionDraft`: an all-wall grid the size of the joined floor, the `area` it may carve (inside its
   rock border), the `side`, the `entrance` tile, the floor's depth, Danger, dungeon, Omen risk and party size,
-  its own `rng` and `loot` streams, `scale` (area over the smallest size, for monster counts) and
-  `nextGroupId`. It adds `features`, `items` and `spawns`. All positions are joined-floor coordinates. It
+  its own `rng` and `loot` streams, `scale` (area over the smallest size, for monster counts),
+  `nextGroupId`, and `bossFloors` and `claimed` for `rollExclusive` (its `dungeon` is `draft.dungeon.id`;
+  it has no `siblings`, so route forks, M5.7, must add them). It adds `features`, `items` and `spawns`. All positions are joined-floor coordinates. It
   must be deterministic, make the entrance floor and leave every open tile reachable from it (`planFloor`
-  throws otherwise). The entrance is on the left edge for `right` and on the top edge for `below`.
+  throws otherwise). The entrance is on the left edge for `right` and on the top edge for `below`, anywhere along it, a
+  corner included: a layout can't assume it is in the middle.
 - A `BonusSectionDef` in `BONUS_SECTIONS` (`content/bonusSections.ts`): name, description, `builder`,
   `needsNextFloor`, and `size.small` / `size.large`, the size beside a 64x32 and a 112x56 floor (linear by
   floor area between). A section on the right must be no taller than the floor, one below no wider.
@@ -1064,8 +1066,13 @@ rolls on a stream of its own. `checkRunConfig` validates both.
 `chooseSectionFloors` picks floors from the seed, the strata and the registered types: one per floor, one of
 each type, spread over strata; floor 1 and mini-boss floors only when nothing else is left; a
 `needsNextFloor` type never last; hand-built floors none. `findGate` picks a wall tile beside a reachable
-dry floor tile with a straight run of rock to the right or bottom edge that touches no other open ground. If
-neither side works the section is left out with a `FloorPlan.notes` line.
+dry floor tile with a straight run of rock to the right or bottom edge that touches no other open ground,
+with no door or stairs beside the approach along that wall. If
+neither side works the section is left out with a `FloorPlan.notes` line. A type a built floor already
+holds is not placed again, so a save carried across new types or another placement mode keeps one of each.
+
+**Headless hashes** cover the stored sections. Once a type is registered, a T0 identity comparison must set
+`bonusSections: 'none'` or ignore the state hash.
 
 **Stored** (`BonusSection`): `type`, `side`, `gate`, `approach`, `tunnel`, `entrance`, `area`, and until
 joined `stored` (the area's terrain plus the planned features, items and spawns). A migration that rewrites
@@ -1082,6 +1089,9 @@ little. Later items must:
 
 - call it when the gate opens, and only then (ETH-303). It emits nothing, and the gate's feature, look and
   text are theirs. The party remembers the gate tile as rock until it is seen again.
+- not add the gate as an entity when the floor is created: that would shift every later entity id. Create it
+  when the gate is first seen, or keep it out of `state.entities` (ETH-303).
+- test `joinSection` called from inside an action, mid-step (ETH-303).
 - keep the UI's camera and targeting right across the resize (ETH-303).
 - allow for what now counts the bigger floor: the explored share, the turn budget, the surge and respawn
   (ETH-303, ETH-376).

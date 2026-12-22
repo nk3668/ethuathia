@@ -31,6 +31,10 @@ export interface SectionDraft extends SectionFloorContext {
   readonly entrance: Pos;
   readonly seed: number;
   readonly floorId: FloorId;
+  /** The run's mini-boss floors (`miniBossFloors`), for `rollExclusive`. */
+  readonly bossFloors: readonly number[];
+  /** Exclusive artifacts already carried by this floor's monsters, for `rollExclusive`. */
+  readonly claimed: readonly string[];
   /** The section's area over its area beside the smallest floor, 1 or more: scale monster counts by it. */
   readonly scale: number;
   /** The first monster group id the floor's own monsters don't use. */
