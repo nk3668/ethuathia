@@ -1,7 +1,7 @@
 /**
  * Weighing gear with a tradeoff (ETH-211). `compareGear` calls two items `mixed` when one wins some
  * stats and loses others; this turns that into a number so `act.equip_upgrade` can take riveted mail
- * (+2 armor, -1 evasion). Each changed stat is worth its weight in "evasion points"
+ * (+2 armor, +6 HP, -2 evasion). Each changed stat is worth its weight in "evasion points"
  * (`BASE_GEAR_WEIGHTS`, overridden by the wearer's Role pick, `TacticDef.gearWeights`), and the item
  * wins when the net is above zero.
  *
@@ -81,7 +81,7 @@ function num(n: number, plus: boolean): string {
   return `${v < 0 ? '-' : plus ? '+' : ''}${Math.abs(v)}`;
 }
 
-/** "Riveted mail (Tank weights): armor +2 (8), evasion -1 (-1), net +7": the trace line for a weighed pick. */
+/** "Riveted mail (Tank weights): armor +2 (5.2), evasion -2 (-1.6), HP +6 (2.7), net +6.3": the trace line for a weighed pick. */
 export function weighingText(name: string, w: GearWeighing): string {
   const head = `${name.charAt(0).toUpperCase()}${name.slice(1)}${w.role === undefined ? '' : ` (${w.role} weights)`}`;
   const parts = w.parts.map((p) => `${weighedStatLabel(p.stat)} ${num(p.delta, true)} (${num(p.value, false)})`);

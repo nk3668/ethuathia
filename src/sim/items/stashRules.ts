@@ -1,7 +1,7 @@
 /**
  * The baseline's stash rules (ETH-245). Every one resolves to nothing unless the run has the Quartermaster's Cache
  * (`RunConfig.stash`), so a run without it plays exactly as before. They read only what the party knows
- * (`docs/ARCHITECTURE.md` §11.6): `lowestValueIndex` and `bestUpgrade` are the same known-information measures the drop and
+ * (`docs/ARCHITECTURE.md` §11.6): `nextSurplus` and `bestUpgrade` are the same known-information measures the drop and
  * equip rules use, and names come from `itemName` as the carrier sees them.
  *
  * - `act.stash_deposit_surplus` (overloaded): put what the drop rule would drop in the stash instead, while calm. It comes
@@ -15,9 +15,8 @@ import type { AiCtx, Resolved, RuleActionDef } from '../ai/types';
 import { statValue } from '../stats/getStat';
 import { bestUpgrade, gearStatsText } from './equipment';
 import { isHandable } from './handover';
-import { itemDef } from './instance';
 import type { ItemInstance } from './instance';
-import { carryLimit, carryWeight, inventoryOf, lowestValueIndex } from './inventory';
+import { carryLimit, carryWeight, inventoryOf, nextSurplus } from './inventory';
 import { itemName } from './name';
 import { HEAL_BELOW_PERCENT, bestHealing } from './rules';
 import { depositReason, isCalm, stashItems, stashShare, withPack } from './stash';
@@ -26,24 +25,22 @@ import { equipStashReason, quaffStashReason } from './stashActions';
 /** What the stash rules need to hold: the node, a party adventurer. */
 const owned = (ctx: AiCtx): boolean => stashShare(ctx.state) !== null && ctx.actor.actor.faction === 'party';
 
-/** Overloaded, calm: put the least valuable thing carried in the stash instead of dropping it. */
+/** Overloaded, calm: put what is worth least for its weight in the stash instead of dropping it. */
 export const ACT_STASH_DEPOSIT_SURPLUS = defineRuleAction({
   id: 'act.stash_deposit_surplus',
   name: 'Stash the surplus',
   description:
-    'With the Smithy’s Quartermaster’s Cache, while overloaded and no enemy is in sight: put the least valuable thing carried (if it is gear or a potion) in the party stash while it has room, before handing it to an ally, salvaging or dropping it. It takes a turn. Never gear the player chose to keep.',
+    'With the Smithy’s Quartermaster’s Cache, while overloaded and no enemy is in sight: put what is worth least for its weight (if it is gear or a potion) in the party stash while it has room, before handing it to an ally, salvaging or dropping it. It takes a turn. Never gear the player chose to keep.',
   parse: noParams,
   resolve(ctx): Resolved | null {
     if (!owned(ctx)) return null;
     const { state, actor } = ctx;
     if (!isCalm(state, actor)) return null;
-    const index = lowestValueIndex(state, actor);
-    if (index === null) return null;
+    const next = nextSurplus(state, actor);
+    if (next === null) return null;
+    const { index, qty } = next;
     const entry = inventoryOf(actor)[index] as ItemInstance;
     if (!isHandable(entry) || entry.chosen === 'keep') return null;
-    const def = itemDef(entry);
-    const excess = carryWeight(state, actor) - carryLimit(state, actor);
-    const qty = Math.max(1, Math.min(entry.qty, Math.ceil(excess / Math.max(1, def.weight))));
     // A mixed stack of unidentified potions is never split by the AI (which copy goes would be a free look at what it hides).
     if (entry.mix !== undefined && qty < entry.qty) return null;
     if (depositReason(state, actor, index, qty) !== null) return null;

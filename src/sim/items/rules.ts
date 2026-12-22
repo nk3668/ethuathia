@@ -1,6 +1,6 @@
 /**
  * The items domain's rule conditions and rule actions (docs/ARCHITECTURE.md §4, CLAUDE.md §5.3):
- * quaffing healing when hurt, dropping the least valuable thing when overloaded, and picking up
+ * quaffing healing when hurt, dropping what is worth least for its weight when overloaded, and picking up
  * what is worth having when it is close. The baseline uses them through `ITEMS_BASELINE_URGENT`
  * and `ITEMS_BASELINE_LOOT` (spliced into `BASELINE_RULES` in `ai/engine.ts`), and the Library can
  * hand each one to the player's own rules.
@@ -28,7 +28,7 @@ import { itemDef } from './instance';
 import type { ItemInstance } from './instance';
 import { itemName } from './name';
 import { actorHasRaceTrait } from './restrictions';
-import { carryLimit, carryWeight, inventoryOf, isOverloaded, itemsAt, knownAsItem, knownItems, lowestValueIndex, wantsItem } from './inventory';
+import { carryLimit, carryWeight, inventoryOf, isOverloaded, itemsAt, knownAsItem, knownItems, nextSurplus, wantsItem } from './inventory';
 import { canSalvage } from './salvage';
 import { itemValue } from './value';
 
@@ -244,48 +244,44 @@ export const ACT_EAT_RATION = defineRuleAction({
   describe: () => 'eat a ration',
 });
 
-/** Drop the least valuable droppable thing carried: as many of that stack as needed to get within carry. */
+/** Drop the droppable thing worth least for its weight: as many of that stack as the planner says (`nextSurplus`). */
 export const ACT_DROP_LOWEST = defineRuleAction({
   id: 'act.drop_lowest',
-  name: 'Drop the least valuable',
+  name: 'Drop what is worth least for its weight',
   description:
-    'Put down the least valuable thing in the pack (never a relic, nor something that weighs nothing), as many of a stack as it takes to get within the carry limit.',
+    'Put down what is worth least for its weight in the pack (never a relic, nor something that weighs nothing), as many of a stack as it takes to get within the carry limit. Something that would still fit after the rest has gone is not dropped.',
   parse: noParams,
   resolve({ state, actor }): Resolved | null {
-    const index = lowestValueIndex(state, actor);
-    if (index === null) return null;
+    const next = nextSurplus(state, actor);
+    if (next === null) return null;
+    const { index, qty } = next;
     const entry = inventoryOf(actor)[index] as ItemInstance;
-    const def = itemDef(entry);
-    // As many as it takes to get within carry, at most the whole stack: the same as dropping them
-    // one by one, since the rest of that stack stays the least valuable thing carried.
-    const excess = carryWeight(state, actor) - carryLimit(state, actor);
-    const qty = Math.max(1, Math.min(entry.qty, Math.ceil(excess / def.weight)));
     const name = itemName(state, entry, actor);
     const what = qty === 1 ? `a ${name}` : `${qty} × ${name}`;
-    return { request: { id: 'drop', index, qty }, detail: `dropping ${what}, the least valuable thing carried` };
+    return { request: { id: 'drop', index, qty }, detail: `dropping ${what}, worth least for its weight` };
   },
-  describe: () => 'drop the least valuable item',
+  describe: () => 'drop what is worth least for its weight',
 });
 
 /**
- * Field Salvage Kit (ETH-188): if the least valuable thing carried is plain, identified gear, break it
+ * Field Salvage Kit (ETH-188): if the thing next to go (worth least for its weight) is plain, identified gear, break it
  * down into scrap instead of dropping it. Anything else (or the kit off) means the rule is not valid and
  * `act.drop_lowest` follows. It looks only at what the party knows, so it never reveals an unidentified piece.
  */
 export const ACT_SALVAGE_LOWEST = defineRuleAction({
   id: 'act.salvage_lowest',
-  name: 'Salvage the least valuable',
+  name: 'Salvage what is worth least for its weight',
   description:
-    'With the Smithy’s Field Salvage Kit switched on: break the least valuable thing in the pack down into weightless scrap worth Trophies, if it is plain, identified gear (never enchanted, cursed, unidentified or kit items, nor an upgrade). Otherwise this rule does nothing.',
+    'With the Smithy’s Field Salvage Kit switched on: break what is worth least for its weight in the pack down into weightless scrap worth Trophies, if it is plain, identified gear (never enchanted, cursed, unidentified or kit items, nor an upgrade). Otherwise this rule does nothing.',
   parse: noParams,
   resolve({ state, actor }): Resolved | null {
-    const index = lowestValueIndex(state, actor);
-    if (index === null) return null;
+    const index = nextSurplus(state, actor)?.index;
+    if (index === undefined) return null;
     const entry = inventoryOf(actor)[index] as ItemInstance;
     if (!canSalvage(state, actor, entry)) return null;
-    return { request: { id: 'salvage', index }, detail: `breaking down the ${itemName(state, entry, actor)} for scrap, the least valuable thing carried` };
+    return { request: { id: 'salvage', index }, detail: `breaking down the ${itemName(state, entry, actor)} for scrap, worth least for its weight` };
   },
-  describe: () => 'salvage the least valuable item',
+  describe: () => 'salvage what is worth least for its weight',
 });
 
 /** The tile index of `pos` on the actor's floor. */
@@ -498,7 +494,7 @@ export const ITEMS_RULE_ACTIONS: readonly RuleActionDef[] = [
  * The baseline's urgent item rules, checked first: quaff healing below `HEAL_BELOW_PERCENT` HP;
  * uncurse cursed worn gear if carrying a Scroll of Uncursing; while overloaded, first put on a
  * clear upgrade from the pack (worn gear doesn't count against Carry, so that may be enough), then
- * drop the least valuable thing.
+ * drop what is worth least for its weight.
  */
 export const ITEMS_BASELINE_URGENT: readonly Rule[] = [
   { condition: { id: 'cond.needs_healing' }, action: { id: 'act.quaff_healing' }, enabled: true },

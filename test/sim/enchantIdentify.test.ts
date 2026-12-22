@@ -49,6 +49,7 @@ import {
   upgradeSlot,
   waitDecide,
   wantsItem,
+  carryLimit,
   clampVitals,
 } from '../../src/sim';
 import type { ActionRequest, ActorEntity, AiActor, Command, EntityId, ItemInstance, RunState, SimEvent } from '../../src/sim';
@@ -511,15 +512,16 @@ describe('AI information-leak guards (ETH-131)', () => {
     expect(urgentDecisions[0]).toEqual({ action: 'act.quaff_healing', request: { id: 'use', index: 0 } });
     for (const d of urgentDecisions) expect(d).toEqual(urgentDecisions[0]);
 
-    // 3. Overloaded pack: dropping lowest-value unknown potion or scroll must not leak hidden base value or blessing.
-    const heavyArmor = { def: 'item.riveted_mail', qty: 4 };
+    // 3. Overloaded pack: dropping the unknown potion or scroll worth least for its weight must not leak hidden base value or blessing.
+    // Reagents are never dropped, so the two unknown items are the only choice: one unit over the limit.
+    const ballast = (s: RunState, h: ActorEntity) => ({ def: 'item.calling_salt', qty: carryLimit(s, h) - 1 });
     const dropPotionVariants: [ItemInstance, ItemInstance][] = [
       [{ def: POTION, qty: 1, identified: false }, { def: 'item.quickstep_tonic', qty: 1, identified: false }],
       [{ def: 'item.quickstep_tonic', qty: 1, blessing: 'blessed', identified: false }, { def: POTION, qty: 1, blessing: 'cursed', identified: false }],
     ];
     const dropDecisions = dropPotionVariants.map((pair) => {
       const { state: s, hero: h } = setup(23);
-      h.inventory = { items: [heavyArmor, ...pair], equipped: { body: { def: 'item.forged_breastplate', qty: 1 } } }; // plate worn: the spare mail is ballast, no upgrade (ETH-211)
+      h.inventory = { items: [ballast(s, h), ...pair] };
       return decisionOf(s, h);
     });
     expect(dropDecisions[0]).toEqual({ action: 'act.drop_lowest', request: { id: 'drop', index: 2, qty: 1 } });
@@ -531,7 +533,7 @@ describe('AI information-leak guards (ETH-131)', () => {
     ];
     const scrollDropDecisions = dropScrollVariants.map((pair) => {
       const { state: s, hero: h } = setup(23);
-      h.inventory = { items: [heavyArmor, ...pair], equipped: { body: { def: 'item.forged_breastplate', qty: 1 } } }; // plate worn: the spare mail is ballast, no upgrade (ETH-211)
+      h.inventory = { items: [ballast(s, h), ...pair] };
       return decisionOf(s, h);
     });
     expect(scrollDropDecisions[0]).toEqual({ action: 'act.drop_lowest', request: { id: 'drop', index: 2, qty: 1 } });

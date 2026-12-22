@@ -237,9 +237,14 @@ describe('gear and the Carry limit', () => {
     while (hero.inventory.items.length * 5 + 5 <= carry) hero.inventory.items.push({ def: POTION, qty: 5 });
     hero.inventory.items.push(one(JERKIN));
     expect(compareGear(state, undefined, one(JERKIN), null)).toBe('better');
-    // Full: a biscuit is not wanted, but an upgrade still is.
+    // With the jerkin to shed, a biscuit would still fit (ETH-362). Full with nothing cheaper to shed, it is not
+    // wanted, but an upgrade still is.
+    expect(wantsItem(state, hero, { def: 'item.trail_biscuit', qty: 1 })).toBe(true);
+    const overloaded = hero.inventory.items;
+    hero.inventory.items = [{ def: POTION, qty: carry }];
     expect(wantsItem(state, hero, { def: 'item.trail_biscuit', qty: 1 })).toBe(false);
     expect(wantsItem(state, hero, one(CAP))).toBe(true);
+    hero.inventory.items = overloaded;
     const events = run(state, 3);
     expect(ofType(events, 'ruleFired')[0]).toMatchObject({ condition: 'cond.overloaded', action: 'act.equip_upgrade' });
     expect(ofType(events, 'dropped')).toEqual([]);

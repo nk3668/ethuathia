@@ -195,7 +195,7 @@ describe('the baseline with items', () => {
     expect(hero.inventory).toBeUndefined();
   });
 
-  it('drops the least valuable thing when overloaded, and does not pick it up again', () => {
+  it('drops what is worth least for its weight when overloaded, and does not pick it up again', () => {
     const { state, hero } = setup();
     const carry = carryLimit(state, hero);
     // Fill the pack to just under the limit with jerkins, then offer a hatchet worth more. The hero
@@ -209,9 +209,9 @@ describe('the baseline with items', () => {
     expect(wantsItem(state, hero, { def: HATCHET, qty: 1 })).toBe(true);
 
     const events = run(state, 12);
-    // The biscuit goes first, then a jerkin; with the jerkin gone the biscuit fits again.
-    expect(ofType(events, 'pickedUp').map((e) => e.item)).toEqual([HATCHET, BISCUIT]);
-    expect(ofType(events, 'dropped').map((e) => e.item)).toEqual([BISCUIT, JERKIN]);
+    // Only a jerkin goes: the biscuit would still fit, so it stays (ETH-362).
+    expect(ofType(events, 'pickedUp').map((e) => e.item)).toEqual([HATCHET]);
+    expect(ofType(events, 'dropped').map((e) => e.item)).toEqual([JERKIN]);
     expect(carryWeight(state, hero)).toBeLessThanOrEqual(carry);
     expect(hero.inventory.items.some((i) => i.def === HATCHET)).toBe(true);
     expect(ofType(events, 'stuck')).toEqual([]);

@@ -389,7 +389,7 @@ export interface UpgradeVerdict {
   slot: EquipSlot | null;
   /** Set when the item is taken up because the Range pick wants its kind of weapon (ETH-208): the pick's name. */
   swap?: string;
-  /** Set when the item is put on because its weighed net beat what it replaces (ETH-211): "Riveted mail (Tank weights): armor +2 (8), evasion -1 (-1), net +7". */
+  /** Set when the item is put on because its weighed net beat what it replaces (ETH-211): "Riveted mail (Tank weights): armor +2 (5.2), evasion -2 (-1.6), HP +6 (2.7), net +6.3". */
   weighing?: string;
   /** Set only when the item is put on (`slot` is set) although the wearer is not trained with it (ETH-035): "untrained with axes: half its bonuses". */
   training?: string;
@@ -402,6 +402,14 @@ export interface UpgradeVerdict {
   heldFor?: 'training';
   /** For an unidentified item put on anyway: the numbers it beat. */
   gate?: string;
+}
+
+/**
+ * The slot `act.equip_upgrade` would put a verdict's item in. With `swaps: false` (the overloaded rule) a change of
+ * weapon kind for the Range pick is left out (ETH-208); `wantsItem` asks the same question (ETH-362).
+ */
+export function equipSlotOf(verdict: UpgradeVerdict, swaps: boolean): EquipSlot | null {
+  return swaps || verdict.swap === undefined ? verdict.slot : null;
 }
 
 /** `1.04`, `0.9`, `2`: a number to at most two decimals, without trailing zeros. */
@@ -642,7 +650,7 @@ export function bestUpgrade(state: RunState, entity: Entity, opts: { swaps?: boo
   const pack = opts.candidates ?? inventoryOf(entity);
   const extra = opts.candidates ?? [];
   const verdicts = pack.map((item) => evaluateUpgrade(state, entity, item, extra));
-  const targets = verdicts.map((verdict) => (opts.swaps === false && verdict.swap !== undefined ? null : verdict.slot));
+  const targets = verdicts.map((verdict) => equipSlotOf(verdict, opts.swaps !== false));
   for (const slot of EQUIP_SLOTS) {
     const worn = equippedIn(entity, slot);
     const candidates: number[] = [];

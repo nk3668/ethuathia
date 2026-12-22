@@ -12,9 +12,8 @@
 import type { QueuedStashOrder } from '../ai/types';
 import { isHandable, moveQueuedCopies, orderIndex, oversizedStairsOrder, packStairsOrders, stashWithdrawalCap } from './handover';
 import { bestUpgrade } from './equipment';
-import { itemDef } from './instance';
 import type { ItemInstance } from './instance';
-import { inventoryOf, isOverloaded, carryLimit, carryWeight, lowestValueIndex } from './inventory';
+import { inventoryOf, isOverloaded, carryLimit, carryWeight, nextSurplus } from './inventory';
 import { depositItem, depositReason, livingMembers, packHasRoom, stashItems, stashShare, withdrawItem, withdrawReason } from './stash';
 import type { Emit } from '../events';
 import type { ActorEntity, EntityId, RunState } from '../state';
@@ -108,12 +107,11 @@ export function runStashPass(state: RunState, floor: string, emit: Emit, taken: 
   for (const m of members) {
     if (m.ai?.possessed === true) continue;
     while (isOverloaded(state, m)) {
-      const index = lowestValueIndex(state, m);
-      if (index === null) break;
+      const next = nextSurplus(state, m);
+      if (next === null) break;
+      const { index, qty } = next;
       const entry = inventoryOf(m)[index] as ItemInstance;
       if (!isHandable(entry) || entry.chosen === 'keep') break;
-      const excess = carryWeight(state, m) - carryLimit(state, m);
-      const qty = Math.max(1, Math.min(entry.qty, Math.ceil(excess / Math.max(1, itemDef(entry).weight))));
       if ((entry.mix !== undefined && qty < entry.qty) || depositReason(state, m, index, qty, false) !== null) break;
       moveQueuedCopies({
         source: inventoryOf(m),

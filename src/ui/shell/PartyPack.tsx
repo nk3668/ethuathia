@@ -164,7 +164,7 @@ export function Pack({ id, possessed }: { id: EntityId; possessed: boolean }) {
   return (
     <section className={styles.pack} aria-label="Pack">
       <p className={styles.packHeader}>
-        <Tooltip content="Weight carried, and the Carry stat. Over it, the least valuable things get dropped.">
+        <Tooltip content="Weight carried, and the Carry stat. Over it, what is worth least for its weight gets dropped.">
           <span tabIndex={0} data-over={over || undefined}>
             Pack {pack.weight}/{pack.carry}
             {over && ' (overloaded)'}
