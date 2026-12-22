@@ -356,6 +356,71 @@ describe('good fit', () => {
     expect(statValue(state, pyre, 'mpRecovery')).toBe(0);
     expect(checkInvariants(state)).toEqual([]);
   });
+
+  it('holds its cast and shot rows with a foe next to it or the line of fire blocked', () => {
+    const pillar = HALL.map((row, y) => (y === 1 ? `${row.slice(0, 4)}#${row.slice(5)}` : row));
+    const setup = (floorText: string[]) => {
+      const state = createRun({ party: [member('Pyre', 'class.mistcaller', { role: PYRECASTER })], floorText, depth: 1, monsters: false }, 1);
+      const terrain = getFloor(state, 'd1').terrain.cells;
+      const memory = getMemory(state, 'd1').terrain.cells;
+      for (let i = 0; i < terrain.length; i++) memory[i] = (terrain[i] as number) + 1;
+      const pyre = getEntity(state, state.party[0] as EntityId) as AiActor;
+      at(state, pyre, 2, 1);
+      return { state, pyre };
+    };
+    const ownRow = (state: RunState, pyre: AiActor) => {
+      const rule = chooseRule({ state, actor: pyre })?.rule;
+      return rule?.set === 'own' && rule.option === PYRECASTER;
+    };
+
+    // The same foe fires the rows in the open hall, and not from behind a pillar.
+    const open = setup(HALL);
+    foe(open.state, RAT, 6, 1);
+    expect(ownRow(open.state, open.pyre)).toBe(true);
+    const blocked = setup(pillar);
+    foe(blocked.state, RAT, 6, 1);
+    expect(ownRow(blocked.state, blocked.pyre)).toBe(false);
+
+    // A clear far target isn't enough once another foe is adjacent, with the spell ready or recovering.
+    foe(open.state, RAT, 3, 1);
+    expect(ownRow(open.state, open.pyre)).toBe(false);
+    open.pyre.actor.cooldowns = { 'ability.ember_bolt': 2 };
+    expect(ownRow(open.state, open.pyre)).toBe(false);
+  });
+
+  it('gains 1 MP every 5 turns with a foe in sight, against 8 without the role', () => {
+    const gainTurns = (role: string): number[] => {
+      const { state, actors } = party(member('Pyre', 'class.mistcaller', { role }));
+      const pyre = actors[0] as AiActor;
+      at(state, pyre, 2, 1);
+      foe(state, RAT, 8, 1);
+      pyre.actor.mp = 0;
+      let turns = 0;
+      const gained: number[] = [];
+      for (let i = 0; i < 20; i++) {
+        const before = pyre.actor.mp;
+        // Pace back and forth (a wait would count double) while the rat stands still in sight.
+        step(state, [], {
+          decide: ({ actor }) => {
+            if (actor.id !== pyre.id) return { id: 'wait' };
+            turns += 1;
+            return { id: 'move', dir: { x: turns % 2 === 1 ? 1 : -1, y: 0 } };
+          },
+        });
+        expect(pyre.pos.x).toBe(i % 2 === 0 ? 3 : 2);
+        if (pyre.actor.mp > before) {
+          expect(pyre.actor.mp - before).toBe(1);
+          gained.push(turns);
+        }
+      }
+      expect(turns).toBe(20);
+      expect(checkInvariants(state)).toEqual([]);
+      return gained;
+    };
+
+    expect(gainTurns(PYRECASTER)).toEqual([5, 10, 15, 20]);
+    expect(gainTurns(TIDEWEAVER)).toEqual([8, 16]);
+  });
 });
 
 describe('Bulwark', () => {
