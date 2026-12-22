@@ -7,8 +7,8 @@ import { describe, expect, it } from 'vitest';
 import { AFFIXES, ARTIFACTS, CLASS_OUTRIDER, CLASS_VANGUARD, ENCHANTMENTS, gearSlots, ITEMS, RACE_FENLING, RACE_HUMAN, TACTICS } from '../../src/content';
 import type { ItemDef } from '../../src/content';
 import { Rng } from '../../src/core';
-import { bestUpgrade, createRun, evaluateUpgrade, gearBeats, getEntity, step, weighGear } from '../../src/sim';
-import type { ActorEntity, EntityId, ItemInstance, RunState } from '../../src/sim';
+import { bestUpgrade, carryLimit, carryWeight, checkInvariants, createRun, evaluateUpgrade, gearBeats, getEntity, isOverloaded, step, weighGear } from '../../src/sim';
+import type { ActorEntity, EntityId, ItemInstance, RunState, SimEvent } from '../../src/sim';
 
 const ROOM = ['#########', '#@......#', '#.......#', '#########'];
 const DUSK = 'item.dusk_treads';
@@ -45,6 +45,36 @@ describe('gear that changes a once-unweighed stat (ETH-363)', () => {
     for (let i = 0; i < 4; i++) step(state, []);
     expect(hero.inventory?.equipped?.feet?.def).toBe(DUSK);
     expect(bestUpgrade(state, hero)).toBeNull();
+  });
+
+  it('sheds what no longer fits once the treads replace the Carry boots, and takes none of it back', () => {
+    const { state, hero } = setup();
+    const worn = {
+      feet: boots(SOFT, 'enchant.bearing'),
+      body: boots('item.forged_breastplate'),
+      head: boots('item.iron_cap'),
+      mainHand: boots('item.arming_sword'),
+    };
+    const spares = ['item.quilted_jerkin', 'item.iron_hatchet', 'item.oak_cudgel', 'item.iron_cap'].map((def) => boots(def));
+    hero.inventory = { items: [boots(DUSK), ...spares, { def: 'item.trail_biscuit', qty: 2 }], equipped: worn };
+    const before = carryLimit(state, hero);
+    // Within Carry with the boots on, over it without their +4.
+    expect(carryWeight(state, hero)).toBe(before);
+
+    const events: SimEvent[] = [];
+    for (let i = 0; i < 20; i++) {
+      events.push(...step(state, []));
+      expect(checkInvariants(state), `turn ${i}`).toEqual([]);
+    }
+    const moves = events.flatMap((e) => (e.type === 'equipped' || e.type === 'dropped' || e.type === 'pickedUp' || e.type === 'itemSalvaged' ? [`${e.type} ${e.item}`] : []));
+    expect(carryLimit(state, hero)).toBe(before - 4);
+    expect(isOverloaded(state, hero)).toBe(false);
+    // The treads go on once; what is shed afterwards stays shed.
+    expect(moves[0]).toBe(`equipped ${DUSK}`);
+    expect(moves.filter((m) => m.startsWith('equipped'))).toEqual([`equipped ${DUSK}`]);
+    expect(moves.filter((m) => m.startsWith('pickedUp'))).toEqual([]);
+    expect(moves.slice(1).length, moves.join(', ')).toBeGreaterThan(0);
+    expect(hero.inventory?.equipped?.feet?.def).toBe(DUSK);
   });
 
   it('names every new stat in the weighing, percentages as percentages', () => {

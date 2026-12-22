@@ -296,7 +296,7 @@ describe('rings and amulets (ETH-111)', () => {
     ]);
     expect(hero.inventory.items).toEqual([]);
     const trace = ofType(events, 'ruleFired').filter((e) => e.action === 'act.equip_upgrade');
-    expect(trace[1]?.detail).toContain('(left ring), nothing worn there yet');
+    expect(trace[1]?.detail).toContain('equipping the Owl-eye ring (Sight +1, Accuracy +1) (left ring), nothing worn there yet');
   });
 
   it('auto-equip replaces the weaker ring once both are full, and settles', () => {

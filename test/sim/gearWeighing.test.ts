@@ -1,7 +1,6 @@
 /**
- * Tradeoff gear (ETH-211): auto-equip weighs a `mixed` item with per-stat weights (armor 3, evasion 1,
- * accuracy 1, damage 1.5, HP 0.2, MP 0.1) that the Role pick changes, and the trace shows the
- * weighing. Fixed seeds, hand-built actors.
+ * Tradeoff gear (ETH-211): auto-equip weighs a `mixed` item with per-stat weights (`BASE_GEAR_WEIGHTS`)
+ * that the Role pick changes, and the trace shows the weighing. Fixed seeds, hand-built actors.
  */
 import { describe, expect, it } from 'vitest';
 import {
