@@ -7,7 +7,7 @@ priority: P2
 milestone: M5.6
 epic: tools-balance
 size: M
-depends_on: [ETH-166, ETH-344, ETH-352, ETH-353, ETH-356, ETH-358]
+depends_on: [ETH-166, ETH-344, ETH-352, ETH-353, ETH-356, ETH-358, ETH-361]
 created: 2026-12-21
 updated: 2026-12-21
 ---
