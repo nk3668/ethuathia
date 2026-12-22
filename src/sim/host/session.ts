@@ -10,7 +10,7 @@ import { possessedMember } from '../ai/possession';
 import { createRun } from '../createRun';
 import { MONSTERS } from '../../content';
 import type { TacticPicks } from '../ai/types';
-import { dungeonDepth } from '../floors/dungeon';
+import { dungeonDepth, floorTypeOf } from '../floors/dungeon';
 import { stratumAt } from '../floors/stratum';
 import { runOver, runReport } from '../run/end';
 import type { RunReport } from '../run/end';
@@ -99,6 +99,11 @@ export class SimSession {
    */
   debugDungeonDepth(): number {
     return dungeonDepth(this.state);
+  }
+
+  /** The floor type of `floorId` in this run (`floorTypeOf`), for headless tools. Read-only. */
+  debugFloorType(floorId: FloorId): string | null {
+    return floorTypeOf(this.state, floorId);
   }
 
   /** The monsters standing in the run now, for headless tools (`debugMonsters`). Read-only. */
