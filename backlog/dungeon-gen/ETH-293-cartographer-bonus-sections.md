@@ -88,3 +88,4 @@ Keep original floor plans intact for already visited floors in older saves. Meas
 - 2026-12-14: Nate: themed gates per section, not a shared gate.
 - 2026-12-22: Started in M5.6 Wave 10 (with ETH-116 and ETH-292) on `eth-293-bonus-sections`, from `m56-wave-10`; worktree `.claude/worktrees/eth-293`. Peer review: Low (design only). ETH-292 owns the payout and price numbers, and ETH-293's page quotes them. Nate: the page leaves two open slots for Gemini's section types.
 - 2026-12-22: Page written and approved by Nate, published as an artifact and committed to `docs/design/`. The split into ETH-302 to ETH-308 holds; their criteria now carry the page's rules. ETH-166 is done, so only ETH-116 is still to land.
+- 2026-12-22: Done. PR [#344](https://github.com/nk3668/ethuathia/pull/344) into `m56-wave-10`. Self-review found no further issues. Merged under Nate's permission for this wave's item PRs.
