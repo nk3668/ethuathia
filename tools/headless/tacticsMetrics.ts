@@ -22,7 +22,7 @@
  */
 import { STATUSES, TACTICS } from '../../src/content';
 import { cohesionOfPicks, tallyOptionHits } from '../../src/sim';
-import type { FloorId, OptionHits, SimEvent, Snapshot } from '../../src/sim';
+import type { FloorId, HarnessMember, OptionHits, SimEvent } from '../../src/sim';
 import type { SeedResult } from './runner';
 
 /** Flee episodes and what they came to. */
@@ -102,7 +102,12 @@ export function controlKind(statusId: string): ControlKind | null {
 const zeroFlee = (): FleeMetrics => ({ starts: 0, escapes: 0, returns: 0, catches: 0, toward: 0, rests: 0 });
 const zeroControl = (): ControlMetrics => ({ stuns: 0, slows: 0, blinds: 0, turns: 0, foeTurnsLost: 0, blocked: 0, softens: 0 });
 
-/** Counts one run's tactics metrics from its events. Feed `record` every step's events with the snapshot from before the step. */
+/** What the tracker reads of the party: a `HarnessView`, or a whole `Snapshot`. */
+export interface TrackedParty {
+  readonly party: readonly Pick<HarnessMember, 'id' | 'alive' | 'floor' | 'pos' | 'tactics'>[];
+}
+
+/** Counts one run's tactics metrics from its events. Feed `record` every step's events with the party from before the step. */
 export class TacticsTracker {
   private readonly party: ReadonlySet<number>;
   /** Option name -> id, to attribute a trace note ("Controller: no control ...") to its option. */
@@ -120,7 +125,7 @@ export class TacticsTracker {
   private isolatedDeaths = 0;
 
   /** `rulesReplaced`: the run played its own rule list (`--rules cautious`) instead of the baseline plus tactic rows. */
-  constructor(start: Snapshot, private readonly rulesReplaced = false) {
+  constructor(start: TrackedParty, private readonly rulesReplaced = false) {
     this.party = new Set(start.party.map((m) => m.id));
     for (const m of start.party) this.where.set(m.id, { floor: m.floor, pos: { ...m.pos } });
     for (const m of start.party) {
@@ -132,8 +137,8 @@ export class TacticsTracker {
     }
   }
 
-  /** Counts `events`; `before` is the snapshot taken before the step that made them. */
-  record(events: readonly SimEvent[], before: Snapshot): void {
+  /** Counts `events`; `before` is the view taken before the step that made them. */
+  record(events: readonly SimEvent[], before: TrackedParty): void {
     this.hits = tallyOptionHits(this.hits, events);
     for (const e of events) {
       if (e.type === 'moved') this.moveTo(e.actor, undefined, e.to);
@@ -189,7 +194,7 @@ export class TacticsTracker {
     this.control.turns += turns;
   }
 
-  private fell(e: Extract<SimEvent, { type: 'fell' }>, before: Snapshot): void {
+  private fell(e: Extract<SimEvent, { type: 'fell' }>, before: TrackedParty): void {
     this.fallen.add(e.actor);
     this.resting.delete(e.actor);
     if (this.fleeing.delete(e.actor)) this.flee.catches++;
