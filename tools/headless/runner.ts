@@ -99,7 +99,7 @@ export interface SeedResult {
   turnedBack?: boolean;
   /** Whether the party ever picked up a contract item (`contractCompleted` event). */
   relicTaken?: boolean;
-  /** The run's at-risk currency when it stopped (currency id â†’ amount). */
+  /** The run's at-risk currency when it stopped (currency id → amount). */
   atRisk?: RewardAmounts;
   /** What a wipe took from `atRisk` (ETH-023); empty otherwise. Missing from reports before ETH-023. */
   lost?: RewardAmounts;
@@ -134,7 +134,7 @@ export interface SeedResult {
   kills?: number;
   /** Party members who died. Missing from reports made before ETH-060. */
   deaths?: number;
-  /** What killed them: the killer's def (`other` for a status or anything else) â†’ deaths. */
+  /** What killed them: the killer's def (`other` for a status or anything else) → deaths. */
   deathCauses?: Record<string, number>;
   /** Draughts drunk from fountains (ETH-072). */
   drinks?: number;

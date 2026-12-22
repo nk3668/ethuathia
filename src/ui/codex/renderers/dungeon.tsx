@@ -1,5 +1,5 @@
 /** Codex view of dungeon variants (ETH-064): depth and floor type. Known once listed, and a dungeon behind a milestone is not listed. */
-import { DUNGEONS, findDef } from '../../../content';
+import { DUNGEONS, findDef, sendsRoused } from '../../../content';
 import type { DungeonDef } from '../../../content';
 import { dungeonDifficulty, isMilestoneOpen } from '../../../meta';
 import {
@@ -21,9 +21,8 @@ function difficultyValue(def: DungeonDef): string {
 
 /** What the climb out does to monsters themselves: only a dungeon with a Roused share (`surge.localShare`) scales any. */
 function surgeStrength(def: DungeonDef): string {
-  const surge = def.encounters?.surge;
-  const share = surge?.surgeEcology === undefined ? 0 : (surge.localShare ?? 0);
-  if (share <= 0) return "No monster's base stats grow, but a few more of them are marked variants.";
+  if (!sendsRoused(def)) return "No monster's base stats grow, but a few more of them are marked variants.";
+  const share = def.encounters?.surge?.localShare ?? 0;
   return (
     `A few more monsters are marked variants. About ${Math.round(share * 100)}% of the groups are Roused. ` +
     'They are monsters of that floor, strengthened by how much deeper the party went. ' +

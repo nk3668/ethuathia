@@ -30,6 +30,7 @@ import type { EntityId, FloorId } from '../state';
 import {
   arrivalStairs,
   arrivalTile,
+  configDungeon,
   depthRevealed,
   dungeonDepth,
   floorIdAt,
@@ -146,6 +147,8 @@ export interface FloorsState {
 
 /** This domain's slice of the snapshot, at `snapshot.domains.floors`. Plain data. */
 export interface FloorsSnapshot {
+  /** The dungeon variant this run descends into (`dungeon.old_delve`): the player's own pick on Prepare. */
+  dungeonId: string;
   /** How many floors the dungeon has once revealed (bottom reached or Cartographer flag), else `null`. */
   depth: number | null;
   /** The deepest floor the party has reached. */
@@ -305,6 +308,7 @@ export function initFloors(): FloorsState {
 /** The snapshot slice. Shares nothing with the state. */
 export function floorsSnapshot({ state }: SnapshotCtx): FloorsSnapshot {
   return {
+    dungeonId: configDungeon(state.config).id,
     depth: depthRevealed(state) ? dungeonDepth(state) : null,
     deepest: state.domains.floors.deepest,
     depthRange: runDepthRange(state),

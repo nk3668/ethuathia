@@ -127,6 +127,12 @@ export interface DungeonDef extends Def {
 
 export const DUNGEONS = new Registry<DungeonDef>('dungeon');
 
+/** Whether the return surge of this dungeon sends Roused monsters (ETH-358): local ones scaled up, `surge.localShare` of the groups. */
+export function sendsRoused(def: DungeonDef): boolean {
+  const surge = def.encounters?.surge;
+  return surge?.surgeEcology !== undefined && (surge.localShare ?? 0) > 0;
+}
+
 const depthBound = positiveInt.max(99, 'must be at most 99');
 const positiveFinite = z.number().refine(Number.isFinite, 'must be a finite number').positive('must be above 0');
 const nonNegativeFinite = z.number().refine(Number.isFinite, 'must be a finite number').nonnegative('must not be negative');
