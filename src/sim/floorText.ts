@@ -26,7 +26,7 @@ import { DRAUGHT_MENDING } from '../content';
 import type { ItemInstance } from './items/instance';
 import type { NewEntity } from './entities';
 import { DEFS, Terrain } from './state';
-import type { FeaturePart, FloorId, RunState } from './state';
+import type { BonusSection, FeaturePart, FloorId, RunState } from './state';
 
 /** A parsed floor, ready to be added to a run with `addFloor`. */
 export interface FloorPlan {
@@ -44,6 +44,8 @@ export interface FloorPlan {
   spawns?: Omit<NewEntity, 'floor'>[];
   /** Items lying on the floor, created by `addFloor` in order (ETH-061). Text never has any. */
   items?: PlannedItem[];
+  /** A sealed bonus section beside the floor (ETH-302), set by the last step of `planFloor`. */
+  section?: BonusSection;
   /** Dev-only generation notes (a boss guard that came up short, ETH-137): read by tests and tools, never by the sim or a save. */
   notes?: string[];
 }

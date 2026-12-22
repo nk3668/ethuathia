@@ -18,6 +18,7 @@ import { generateFloor } from '../gen/generate';
 import type { FloorRisk } from '../gen/types';
 import { capFountains, configMaxFountains } from './fountains';
 import { configContracts, contractDef } from '../quests/contracts';
+import { addBonusSection } from './sectionPlan';
 import { planStairsDown, rollStrata, stratumAt, stratumDefAt } from './stratum';
 import { FLOOR_PLAN_HOOKS, STRATUM_BOSS_HOOKS } from '../registries';
 import { Terrain } from '../state';
@@ -251,6 +252,7 @@ function riskOption(state: RunState): { risk?: FloorRisk } {
  * (`floorText` for the first floor, else `floorTexts[depth - 1]`), or a floor generated from the
  * floor type of its stratum or dungeon (`floorTypeOf`). The bottom floor never has stairs down, and fountains beyond
  * `RunConfig.maxFountains` are left out (`capFountains`), then every `FLOOR_PLAN_HOOKS` hook runs.
+ * A generated floor may also get a sealed bonus section (`addBonusSection`).
  * Changes nothing in `state`.
  */
 export function planFloor(state: RunState, floorId: FloorId): FloorPlan {
@@ -292,6 +294,14 @@ export function planFloor(state: RunState, floorId: FloorId): FloorPlan {
       hook.apply(ctx);
     }
   }
+  // Last of all (ETH-302), so the section fits round everything the floor already holds and changes none of it.
+  addBonusSection(state, floorId, plan, (depth) => floorTextAt(state, depth) !== undefined, () => ({
+    depth: node.depth,
+    danger: floorDanger(state, node.depth),
+    dungeon: floorDungeon(state, node.depth),
+    ...riskOption(state),
+    partySize: state.config.party.length,
+  }));
   return plan;
 }
 

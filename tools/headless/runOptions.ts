@@ -39,6 +39,7 @@ export interface RunArgs {
   habitSlots: number | null;
   talents: string | null;
   stuckByRule: boolean;
+  testSection: boolean;
 }
 
 /** The tactics flags alone, as options (nothing for a flag left at its default). */
@@ -75,6 +76,7 @@ export function runOptionsOf(args: RunArgs, size: number): HeadlessOptions {
     ...(args.eliteBonus > 0 ? { eliteBonus: args.eliteBonus } : {}),
     ...(args.supplies.length === 0 ? {} : { supplies: args.supplies }),
     ...(args.stuckByRule ? { stuckByRule: true } : {}),
+    ...(args.testSection ? { testSection: true } : {}),
   };
 }
 
@@ -106,6 +108,7 @@ export function completeRunArgs(args: PartialRunArgs): RunArgs {
     habitSlots: null,
     talents: null,
     stuckByRule: false,
+    testSection: false,
     ...args,
   };
 }

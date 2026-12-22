@@ -28,6 +28,8 @@ export interface SimArgs {
   pacing: boolean;
   /** Record stuck events per rule and print the breakdown (`--stuck-by-rule`, ETH-330). */
   stuckByRule: boolean;
+  /** Generate floors with the test bonus section (`--test-section`, ETH-302). */
+  testSection: boolean;
   /** The first seed. */
   from: number;
   /** How many seeds (one run each) to run. */
@@ -99,7 +101,7 @@ export const USAGE = `Usage: npm run sim -- [--seeds N] [--from S] [--cap T] [--
                       [--class ID | --race ID | --recruits] [--contract ID] [--dungeon ID | --floor-type ID] [--omens id:rank,...] [--elite-bonus X] [--supplies ITEM:QTY,...]
                       [--classes ID,ID,...] [--tactics none|defaults] [--loadout ID] [--stance ID] [--formation ID]
                       [--role ID] [--range ID] [--focus ID] [--habit ID,ID,...] [--habit-slots N] [--talents SPEC]
-                      [--party-sweep] [--tactics-sweep] [--pacing] [--stuck-by-rule] [--jobs N] [--json FILE] [--compare REF | --baseline FILE]
+                      [--party-sweep] [--tactics-sweep] [--pacing] [--stuck-by-rule] [--test-section] [--jobs N] [--json FILE] [--compare REF | --baseline FILE]
 
 Runs N seeded runs headlessly, each until the party settles on the bottom floor or the cap is
 hit, and reports per seed the turns taken, the depth reached, how much of the last floor was
@@ -169,6 +171,7 @@ Tactics (named on the command line they need not be unlocked in the Library, so 
                           --compare, --baseline or --json)
   --pacing                after the report, print how many runs at its mean banked Renown and Trophies
                           each town node takes to afford (cumulative, cheapest first per tier band)
+  --test-section          register the test bonus section (ETH-302), so a floor of each dungeon gets one. Nothing opens it yet
   --stuck-by-rule         after the report, print the stuck events grouped by rule and action, floor, stratum and floor size
                           and type, with the seeds behind each row, and a separate table of the notices that are not stuck
                           events (zone tolerated, zone hold ended, floor net). The records also go in --json. With --compare
@@ -343,6 +346,7 @@ export function parseSimArgs(argv: readonly string[]): SimArgs {
       'party-sweep': { type: 'boolean' },
       pacing: { type: 'boolean' },
       'stuck-by-rule': { type: 'boolean' },
+      'test-section': { type: 'boolean' },
       jobs: { type: 'string' },
       json: { type: 'string' },
       compare: { type: 'string' },
@@ -424,6 +428,7 @@ export function parseSimArgs(argv: readonly string[]): SimArgs {
     partySweep,
     pacing: values.pacing ?? false,
     stuckByRule: values['stuck-by-rule'] ?? false,
+    testSection: values['test-section'] ?? false,
     jobs: int('--jobs', values.jobs, defaultJobs(), 1, MAX_JOBS),
     json: values.json ?? null,
     compare: values.compare ?? null,

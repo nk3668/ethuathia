@@ -84,6 +84,8 @@ export function deserialize(text: string): RunState {
     migrate58to59(state as Parameters<typeof migrate58to59>[0]);
     loose.version = 59;
   }
+  // 59 -> 60 (ETH-302): floors gained an optional `section`. Floors already built have none, and stay as they are.
+  if (loose.version === 59) loose.version = 60;
   const { version, rng } = state as Partial<RunState>;
   if (version !== STATE_VERSION) {
     throw new Error(`Run state version ${String(version)} is not the current version ${STATE_VERSION}`);
