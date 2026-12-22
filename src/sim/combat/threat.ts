@@ -124,7 +124,10 @@ export function updateThreatMemory(state: RunState, actor: AiActor): void {
   });
   const hp = hpPercent(state, actor);
   // Recovered: whatever flee/return cycle there was is over (ETH-189).
-  if (memory.fleeCycle !== undefined && hp >= cycleRecoverPercent(memory.fleeCycle, fleeReleaseOf(actor))) delete memory.fleeCycle;
+  if (memory.fleeCycle !== undefined && hp >= cycleRecoverPercent(memory.fleeCycle, fleeReleaseOf(actor))) {
+    delete memory.fleeCycle;
+    delete memory.escort;
+  }
   const fleeing = memory.fleeing;
   if (fleeing === null) {
     if (hp < fleeBelowOf(actor) && fleeThreats(state, actor as ActorEntity).length > 0) {

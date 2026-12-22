@@ -34,6 +34,10 @@ export const FLEE_BLOCK_RADIUS = 6;
 export const FLEE_HOPELESS_RECOVER_PERCENT = 90;
 /** The longest a cycle-breaking rest lasts, in turns: about 40 HP at `RECOVERY_INTERVAL` (ETH-189). */
 export const FLEE_REST_TURNS = 500;
+/** Escorts of one hurt member that may fail on a floor before the others just stay with it until it recovers (ETH-370). */
+export const ESCORT_FAIL_LIMIT = 2;
+/** Turns an escorted member may have its floor to itself, the others being across the stairs, before the escort ends (ETH-370). */
+export const ESCORT_APART_TURNS = 20;
 
 /** How much worse (in flee-map cost) an escape step may be than the best one and still count as "otherwise equal", so allies and the stairs up can break the tie (ETH-154). */
 export const ESCAPE_TIE_MARGIN = 2;

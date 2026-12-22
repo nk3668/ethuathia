@@ -1074,9 +1074,13 @@ Content in `src/content/items.ts`, sim in `src/sim/items/equipment.ts` and `acti
   or `mixed` with a weighed net above zero (`gearValue.ts`). Each changed stat is worth its weight in
   evasion points (`BASE_GEAR_WEIGHTS` in `src/content/gearWeights.ts`: armor 1.8, evasion 1.2, accuracy 1,
   damage 1.5, HP 0.3, MP 0.15), overridden per stat by the wearer's Role option (`TacticDef.gearWeights`,
-  validated by `gearWeightProblems`). A changed stat with no weight (speed, sight, ...), a differing
-  multiplier or any trigger leaves the pair unweighable and the item held back. The weighing is a
-  difference of linear sums, so if A beats B then B never beats A: no flapping. The trace appends
+  validated by `gearWeightProblems`). Every stat gear changes has a weight (ETH-363), so any two pieces
+  without triggers or effects compare: also carry 0.15, speed 0.3 per 1% (a multiplier, weighed by the
+  difference of the two pieces' multipliers), sight 0.5, status resistance 0.05 per 1% and healing
+  received 0.6, which no Role overrides (`ROLE_WEIGHED_STATS`). Each stat has one weighed operation
+  (`WEIGHED_STAT_OPS`); content that changes a stat any other way, or by a conditional bonus, fails
+  `gearWeightCoverageProblems` (`src/content/gearCoverage.ts`, part of `checkContent`). The weighing is a
+  difference of linear sums, so if A beats B then B never beats A, and no longer cycle exists. The trace appends
   "Riveted mail (Tank weights): armor +2 (5.2), evasion -2 (-1.6), HP +6 (2.7), net +6.3" (`UpgradeVerdict.weighing`);
   the Role is named only when its weights changed a weighed stat. Training, the Range pick, hand rules
   and the identify gate keep their precedence.
@@ -2495,6 +2499,17 @@ As built in `src/sim/ai/` (ETH-009):
   60%, but HP has not risen in 13 turns. Consider the Fall back stance."); the latch ends when the adventurer is no longer wounded or boxed in. `act.rest` is ETH-189's. This never ends the run. On the
   way out, `cond.cycle_blocked_leaving → act.rest` (above `act.retreat_run`) keeps a hopeless-cycle adventurer from looping
   flee / walk back toward the stairs past the foe (the rest ends at `FLEE_HOPELESS_RECOVER_PERCENT`).
+  Escorts (ETH-370, `src/sim/combat/escort.ts`): in a party, that rest also writes `memory.escort` (`floor`, `failed`,
+  `on`, `apart`; optional, so no `STATE_VERSION` bump; cleared with `fleeCycle`). Three baseline rows above `act.retreat_run`
+  act on it: the others walk back to the member and wait (`cond.ally_stranded → act.go_back_for_ally`, exempt from the
+  waiting count); once every living member on the floor who can reach it is within the formation's close distance,
+  `checkEscort` sets `on`, which lifts the rest (`cond.being_escorted → act.head_out_escorted`), and the others head up
+  with it (`cond.escorting → act.escort_ally`), neither side walking on beyond the close distance. These escort waits do
+  count as waiting, so `WAIT_STUCK_TURNS` breaks a deadlock. A flight during an escort fails it and the member rests
+  again. An escort also ends, with nothing failed, once nobody
+  else is alive, those on the floor cannot reach the member, or it has had its floor to itself for `ESCORT_APART_TURNS`
+  (20; the stairs are taken one at a time, so a shorter separation keeps it on). After `ESCORT_FAIL_LIMIT` (2) failures on a floor the others just stay with it until it recovers. Fighting,
+  fleeing and healing rules all rank above these, nothing here turns a party back, and a lone adventurer gets no record.
 - **Ability tags (ETH-192).** A source the AI can use (a usable item today; class abilities and
   wands later) declares `abilityTags`, a list from the closed `ABILITY_TAGS` vocabulary in
   `src/content/abilityTags.ts` (`heal`, `buff`, `damage`, `debuff`, `control`, `ranged`, `area`,

@@ -140,6 +140,12 @@ export const ACT_WIELD_BY_PICK = defineRuleAction({
 
 export const SHOOT_RULE_ACTIONS = [ACT_SHOOT, ACT_WIELD_BY_PICK];
 
+/** The checks both "clear" conditions share: none next to the adventurer, not running away and nothing more urgent (`habitYields`). */
+function freeToFire(ctx: AiCtx): boolean {
+  const { state, actor } = ctx;
+  return !fleeingNow(state, actor) && adjacentEnemies(state, actor).length === 0 && !habitYields(ctx);
+}
+
 /**
  * True when a foe is in the line of fire of the wielded ranged weapon (2 or more tiles away), none is next
  * to the adventurer, it isn't running away, and nothing more urgent is needed (ETH-038). The Skirmisher's gate: shoot before stepping.
@@ -153,11 +159,32 @@ export const COND_SHOT_CLEAR = defineCondition({
   parse: noParams,
   evaluate(ctx) {
     const { state, actor } = ctx;
-    if (!canShootNow(ctx) || fleeingNow(state, actor) || adjacentEnemies(state, actor).length > 0 || habitYields(ctx)) return { ok: false, detail: '' };
+    if (!canShootNow(ctx) || !freeToFire(ctx)) return { ok: false, detail: '' };
     const first = shotTargets(state, actor)[0] as ActorEntity;
     return { ok: true, detail: `${nameOf(first)} in the line of fire` };
   },
   describe: () => 'an enemy is in the line of fire and none is next to me',
 });
 
-export const SHOOT_CONDITIONS = [COND_SHOT_CLEAR];
+/**
+ * `cond.shot_clear` without the weapon (ETH-371): an enemy in sight, at any distance, since `act.cast_ability`
+ * checks each spell's own range. The Pyrecaster's casting gate: its casts need no weapon.
+ */
+export const COND_CAST_CLEAR = defineCondition({
+  id: 'cond.cast_clear',
+  name: 'Clear to cast',
+  description:
+    'True when an enemy is in sight, none is next to this adventurer, it is not running away, and nothing more urgent is going on ' +
+    '(healing it needs, being overloaded, standing in a harmful zone). It needs no weapon; each spell has its own range.',
+  parse: noParams,
+  evaluate(ctx) {
+    const { state, actor } = ctx;
+    if (actor.actor.faction !== 'party') return { ok: false, detail: '' };
+    const first = visibleEnemies(state, actor)[0];
+    if (first === undefined || !freeToFire(ctx)) return { ok: false, detail: '' };
+    return { ok: true, detail: `${nameOf(first)} in sight` };
+  },
+  describe: () => 'an enemy is in sight and none is next to me',
+});
+
+export const SHOOT_CONDITIONS = [COND_SHOT_CLEAR, COND_CAST_CLEAR];
