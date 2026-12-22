@@ -334,7 +334,7 @@ export const ITEM_ROOTSOLE_BOOTS = defineItem({
 
 export const ITEM_OATHBREAKER_GREATSWORD = defineItem({
   id: 'item.oathbreaker_greatsword',
-  name: 'Oathblade greatsword',
+  name: 'Oathbreaker greatsword',
   description: 'A broad, straight sword drawn from the Court armories. Long enough and heavy enough to cleave a sworn shield.',
   hint: 'A tall, unmarked blade forged for the deep zealots.',
   tags: [],
