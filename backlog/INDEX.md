@@ -1,6 +1,6 @@
 # Backlog Index
 
-**Next ID: ETH-376** (ETH-311 and ETH-312 are reserved for Gemini's two bonus-section types, being added on 2026-12-14.)
+**Next ID: ETH-376**
 
 **Current milestone: M5.6 (pre-M6 fixes, then the Cartographer, bonus sections and route forks). M5.5 closed 2026-12-21 (Nate); its open acceptance checks are in ETH-360, now `later`.**
 
@@ -11,7 +11,7 @@ This file holds open work only. Finished and dropped items, and the wave history
 1. Wave 10, the dungeon encounter system (ETH-116) and the designs for Chart Fragments (ETH-292) and bonus sections (ETH-293), is done ([history](DONE.md#wave-history)).
 2. ETH-300 Chart Fragments, and ETH-302 seeded bonus sections.
 3. ETH-301 the Cartographer and its charts (takes over ETH-174, dropped), and ETH-303 discovering, entering and skipping sections.
-4. The section types: ETH-304 Treasure Vault, ETH-305 Elder Grove, ETH-306 Silent Bellfoundry, ETH-307 Collapsed Survey, ETH-308 Trial Hall, plus Gemini's two (pending).
+4. The section types: ETH-304 Treasure Vault, ETH-305 Elder Grove, ETH-306 Silent Bellfoundry, ETH-307 Collapsed Survey, ETH-308 Trial Hall, ETH-311 Ember Glassworks, ETH-312 Cold Crucible.
 5. ETH-296 the expanded-floor regression check and the switch to live section rates; ETH-297 route forks, then ETH-298 scouting and route preferences.
 6. ETH-299, the capstone.
 Decisions: Chart Fragments come only from the deep Underfold and from bonus sections; during development every section type is guaranteed once per dungeon, and live rates come in ETH-296; the party stance decides whether the AI enters a section; the Grove keepers aren't creatures until ETH-310 (M6). After M5.6, revisit ETH-309 (town progress must survive a failed run save). No third dungeon is scheduled here.
@@ -87,6 +87,8 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-306](dungeon-gen/ETH-306-silent-bellfoundry.md) | Add the Silent Bellfoundry and its protective ward | dungeon-gen | M5.6 | P2 | idea | M |
 | [ETH-307](dungeon-gen/ETH-307-collapsed-survey.md) | Add the Collapsed Survey, a bonus section that reveals the next floor | dungeon-gen | M5.6 | P2 | idea | M |
 | [ETH-308](dungeon-gen/ETH-308-trial-hall.md) | Add the Trial Hall, a bonus section with a champion fight for XP and Mastery | dungeon-gen | M5.6 | P2 | idea | M |
+| [ETH-311](dungeon-gen/ETH-311-ember-glassworks.md) | Add the Ember Glassworks, a fire-vented bonus section with a temporary lantern-fire buff | dungeon-gen | M5.6 | P2 | idea | M |
+| [ETH-312](dungeon-gen/ETH-312-cold-crucible.md) | Add the Cold Crucible, a guarded forge section that tempers equipped gear | dungeon-gen | M5.6 | P2 | idea | M |
 | [ETH-296](tools-balance/ETH-296-expanded-floor-regression.md) | Check auto-restart, map readability and performance on expanded floors | tools-balance | M5.6 | P2 | idea | M |
 | [ETH-297](dungeon-gen/ETH-297-route-forks.md) | Generate route forks with reliable return paths | dungeon-gen | M5.6 | P2 | idea | M |
 | [ETH-298](town-meta/ETH-298-advanced-exploration.md) | Add Cartographer scouting and route preferences | town-meta | M5.6 | P2 | idea | M |
