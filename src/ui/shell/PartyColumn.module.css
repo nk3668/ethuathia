@@ -1,4 +1,6 @@
 .column {
+  /* Keeps absolute descendants (.sr-only) inside the scroll clip, so they can't grow the page. */
+  position: relative;
   min-height: 0;
   overflow: auto;
 }

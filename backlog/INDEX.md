@@ -130,7 +130,7 @@ Sizing (Nate, 2026-12-14): ETH-249 split into ETH-249 (terrain) and ETH-313 (gen
 ETH-166 now depends on both. All M5.5 `depends_on` fields were reviewed on 2026-12-14; only ETH-166 changed.
 
 **M5.6 – Cartographer, bonus sections and route forks** follows ETH-166. Its capstone is ETH-299. Wave numbers are pending, but the order is:
-0. Fixes moved in from M6.1 (Nate, 2026-12-21), to finish before M6. First ETH-353 (deep helms, gloves and boots), ETH-354 (hidden depth leak) and ETH-352 (faster sims). Then ETH-356, ETH-357, ETH-358, ETH-355, ETH-344, ETH-337, ETH-342, ETH-361 (unidentified evasion gear, filed 2026-12-21) and ETH-359. ETH-360 (the 200-seed checks left over from ETH-166) follows them. The ones that affect balance or measurement must land before ETH-299. Wave 1, on `m56-wave-1`: ETH-354 (#310) and ETH-353 (#311), done. Wave 2, on `m56-wave-2` (Nate, 2026-12-21): ETH-361 (#313) and ETH-337 (#314), done. It filed ETH-362, ETH-363 and ETH-364, not placed in a wave. Wave 3, on `m56-wave-3` (Nate, 2026-12-21): ETH-352 (#316), done. Wave 4, on `m56-wave-4` (Nate, 2026-12-21): ETH-356 (#318) and ETH-357 (#319), done. Wave 5, on `m56-wave-5` (Nate, 2026-12-21): ETH-344 (#321) and ETH-358 (#322), done. Wave 6, on `m56-wave-6` (Nate, 2026-12-22): ETH-342 (#324) and ETH-355 (#325), done. ETH-365 (#327) and ETH-366 (#328), found during the wave and added to it (Nate, 2026-12-22), done. Wave 7, on `m56-wave-7` (Nate, 2026-12-22): ETH-359 (#330) and ETH-362 (#331), done. Wave 8, on `m56-wave-8` (Nate, 2026-12-22): ETH-370 (#335), ETH-371 (#333) and ETH-363 (#334), done.
+0. Fixes moved in from M6.1 (Nate, 2026-12-21), to finish before M6. First ETH-353 (deep helms, gloves and boots), ETH-354 (hidden depth leak) and ETH-352 (faster sims). Then ETH-356, ETH-357, ETH-358, ETH-355, ETH-344, ETH-337, ETH-342, ETH-361 (unidentified evasion gear, filed 2026-12-21) and ETH-359. ETH-360 (the 200-seed checks left over from ETH-166) follows them. The ones that affect balance or measurement must land before ETH-299. Wave 1, on `m56-wave-1`: ETH-354 (#310) and ETH-353 (#311), done. Wave 2, on `m56-wave-2` (Nate, 2026-12-21): ETH-361 (#313) and ETH-337 (#314), done. It filed ETH-362, ETH-363 and ETH-364, not placed in a wave. Wave 3, on `m56-wave-3` (Nate, 2026-12-21): ETH-352 (#316), done. Wave 4, on `m56-wave-4` (Nate, 2026-12-21): ETH-356 (#318) and ETH-357 (#319), done. Wave 5, on `m56-wave-5` (Nate, 2026-12-21): ETH-344 (#321) and ETH-358 (#322), done. Wave 6, on `m56-wave-6` (Nate, 2026-12-22): ETH-342 (#324) and ETH-355 (#325), done. ETH-365 (#327) and ETH-366 (#328), found during the wave and added to it (Nate, 2026-12-22), done. Wave 7, on `m56-wave-7` (Nate, 2026-12-22): ETH-359 (#330) and ETH-362 (#331), done. Wave 8, on `m56-wave-8` (Nate, 2026-12-22): ETH-370 (#335), ETH-371 (#333) and ETH-363 (#334), done. Wave 9, on `m56-wave-9` (Nate, 2026-12-22): ETH-364 with ETH-280 (#337), ETH-369 with ETH-288 (#338), ETH-367 (#339) and ETH-368 (#340), done. It filed ETH-372 to ETH-375 in M6.1.
 1. ETH-116 dungeon encounters (pulled from M6; ready, deps done): the interact action and one-time uses every section needs. The design spikes ETH-292 (Chart Fragments) and ETH-293 (bonus sections; its deliverable is a design page for Nate) can run alongside or earlier.
 2. ETH-300 Chart Fragments, and ETH-302 seeded bonus sections.
 3. ETH-301 the Cartographer and its charts (takes over ETH-174, dropped), and ETH-303 discovering, entering and skipping sections.
@@ -166,7 +166,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | M5.5.1 | [M5.5 merge review follow-ups](M5.5-REVIEW.md) | None |
 | M5.6 | Pre-M6 fixes from the M5.5 and ETH-166 reviews, then the Cartographer, Chart Fragments, bonus sections and route forks | ETH-299 |
 | M6 | Quests and risk (contracts, bounties, encounters, Omens) | ETH-167 |
-| M6.1 | Deferred M5.5 merge review follow-ups (ETH-335, 336, 339–341, 343, 345–348) | None |
+| M6.1 | Deferred M5.5 merge review follow-ups (ETH-335, 336, 339–341, 343, 345–348) and M5.6 follow-ups (ETH-372 to ETH-375) | None |
 | M7 | Lineage | ETH-168 |
 | M8 | Gods and world | ETH-169 |
 
@@ -179,14 +179,14 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [dungeon-gen](dungeon-gen/_epic.md) | Dungeon generation | active | M0, M1.5, M2, M5, M5.5, M5.6, M6, M6.1, M8, later |
 | [adventurer-ai](adventurer-ai/_epic.md) | Decision engine and baseline AI | active | M0, M1, M1.6, M3, M5.5.1, M5.6, M6, M6.1, later |
 | [behavior-rules](behavior-rules/_epic.md) | Tactics (formerly behavior rules) | active | M2, M3, M5.4.1, later |
-| [combat-items](combat-items/_epic.md) | Combat, items and statuses | active | M1, M1.6, M4, M5, M5.1, M5.4, M5.4.1, M5.5, M5.6, M7, later |
+| [combat-items](combat-items/_epic.md) | Combat, items and statuses | active | M1, M1.6, M4, M5, M5.1, M5.4, M5.4.1, M5.5, M5.6, M6.1, M7, later |
 | [content](content/_epic.md) | Content definitions | active | M0, M7 |
 | [town-meta](town-meta/_epic.md) | Town, currencies and upgrades | active | M2, M2.1, M3, M4, M5.1, M5.4, M5.4.1, M5.5, M5.6, M6, M6.1, M7, M8, later |
 | [saves-platform](saves-platform/_epic.md) | Saves, desktop packaging and time-away | active | M2, M8, later |
 | [risk-omens](risk-omens/_epic.md) | Omens and conducts | active | M2, M2.2, M5.6, M6 |
 | [lineage](lineage/_epic.md) | Lineage | active | M2, M7, M8 |
 | [deities](deities/_epic.md) | Deities and altars | active | M8 |
-| [ui-shell](ui-shell/_epic.md) | UI shell and kit | active | M0, M1, M2, M4, M5.4.1, M5.5, M6, M6.1, later |
+| [ui-shell](ui-shell/_epic.md) | UI shell and kit | active | M0, M1, M2, M4, M5.4.1, M5.5, M5.6, M6, M6.1, later |
 | [map-renderer](map-renderer/_epic.md) | Map renderer | active | M0, M1 |
 | [codex-tooltips](codex-tooltips/_epic.md) | Codex and tooltips | active | M1.6, M2, M5, M5.5.1, M5.6, M6.1, later |
 | [tools-balance](tools-balance/_epic.md) | Test and balance tooling | active | M0, M1, M1.5, M1.6, M2, M3, M4, M5, M5.5, M5.6, M6, M6.1, M7, M8 |
@@ -468,12 +468,14 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-361](combat-items/ETH-361-unidentified-evasion-gear-gate.md) | Let auto-equip put on clearly better unidentified gear that gives no armor | combat-items | M5.6 | P2 | done | S |
 | [ETH-362](combat-items/ETH-362-drop-order-ignores-weight.md) | Account for weight when an overloaded adventurer drops items | combat-items | M5.6 | P2 | done | S |
 | [ETH-363](combat-items/ETH-363-unweighable-gear-stats.md) | Let auto-equip compare gear when a stat has no weight | combat-items | M5.6 | P2 | done | S |
-| [ETH-364](combat-items/ETH-364-untrained-unidentified-gear.md) | Stop auto-equip risking a curse for unidentified gear the wearer is untrained with | combat-items | M5.6 | P2 | idea | S |
+| [ETH-364](combat-items/ETH-364-untrained-unidentified-gear.md) | Stop auto-equip risking a curse for unidentified gear the wearer is untrained with | combat-items | M5.6 | P2 | done | S |
+| [ETH-280](combat-items/ETH-280-gear-first-untrained-identify-deadlock.md) | Resolve Gear first vs canIdentifyFirst deadlock on unidentified untrained upgrade gear | combat-items | M5.6 | P2 | done | S |
 | [ETH-365](ui-shell/ETH-365-topbar-roused-tooltip.md) | Correct the floor tooltip's climb-out text in dungeons with Roused monsters | ui-shell | M5.6 | P2 | done | S |
 | [ETH-366](town-meta/ETH-366-tree-node-names-cut-off.md) | Show upgrade names in full in the town trees | town-meta | M5.6 | P2 | done | S |
-| [ETH-367](ui-shell/ETH-367-window-scrollbar-and-unused-tree-css.md) | Remove the extra window scrollbar and the unused upgrade tree styles | ui-shell | M5.6 | P3 | idea | S |
-| [ETH-368](town-meta/ETH-368-supplies-card-cramped.md) | Give the Supplies card room in the Town panel | town-meta | M5.6 | P3 | idea | S |
-| [ETH-369](ui-shell/ETH-369-altered-monster-names-in-logs.md) | Name altered monsters in full in the remaining log lines | ui-shell | M5.6 | P3 | idea | S |
+| [ETH-367](ui-shell/ETH-367-window-scrollbar-and-unused-tree-css.md) | Remove the extra window scrollbar and the unused upgrade tree styles | ui-shell | M5.6 | P3 | done | S |
+| [ETH-368](town-meta/ETH-368-supplies-card-cramped.md) | Give the Supplies card room in the Town panel | town-meta | M5.6 | P3 | done | S |
+| [ETH-369](ui-shell/ETH-369-altered-monster-names-in-logs.md) | Name altered monsters in full in the remaining log lines | ui-shell | M5.6 | P3 | done | S |
+| [ETH-288](ui-shell/ETH-288-unique-and-template-monster-names-in-logs.md) | Preserve unique proper names and template prefixes in chronicle moments, Retort, nameOf, and throwOrderRedirected | ui-shell | M5.6 | P3 | done | S |
 | [ETH-370](adventurer-ai/ETH-370-escort-hurt-member-home.md) | Go back for a hurt party member on the way home | adventurer-ai | M5.6 | P2 | done | M |
 | [ETH-371](adventurer-ai/ETH-371-pyrecaster-cast-credit.md) | Credit Pyrecaster for the spells it casts | adventurer-ai | M5.6 | P3 | done | S |
 | [ETH-299](tools-balance/ETH-299-exploration-balance.md) | M5.6 capstone - bonus sections, Chart Fragments, route forks and return-trip balance | tools-balance | M5.6 | P2 | idea | M |
@@ -507,6 +509,10 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-345](codex-tooltips/ETH-345-unseen-stoked-discovery.md) | Delay discovery of Stoked until the party sees the buff | codex-tooltips | M6.1 | P2 | idea | M |
 | [ETH-347](tools-balance/ETH-347-standalone-floor-budget.md) | Give large standalone floor tests a realistic default step budget | tools-balance | M6.1 | P2 | idea | S |
 | [ETH-346](ETH-346-reconcile-m55-review-records.md) | Reconcile M5.5 completion records across epics and the wave plan | none | M6.1 | P3 | idea | S |
+| [ETH-372](combat-items/ETH-372-untrained-speed-bonus.md) | Decide whether an untrained wearer keeps an item's full Speed bonus | combat-items | M6.1 | P3 | idea | S |
+| [ETH-373](adventurer-ai/ETH-373-flee-cycle-stale-floor.md) | Clear or tag the flee cycle's blocked tile when the floor changes | adventurer-ai | M6.1 | P3 | idea | S |
+| [ETH-374](adventurer-ai/ETH-374-wait-for-ally-endless-swap.md) | Check whether two helpers can swap places forever while waiting for an ally | adventurer-ai | M6.1 | P3 | idea | S |
+| [ETH-375](combat-items/ETH-375-split-equipment-module.md) | Split equipment.ts into smaller modules | combat-items | M6.1 | P3 | idea | S |
 | [ETH-348](tools-balance/ETH-348-court-rite-frequency.md) | Measure Rite of absolution in ordinary Hollow Court encounters | tools-balance | M6.1 | P3 | idea | S |
 | [ETH-122](content/ETH-122-seeded-text-generator.md) | Seeded text generator: grammar templates for names, titles, epitaphs, ballads and backstories | content | M7 | P1 | done | M |
 | [ETH-123](combat-items/ETH-123-allied-creatures.md) | Allied non-party creatures: actors that fight with the party without being members | combat-items | M7 | P1 | ready | M |
@@ -534,7 +540,6 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-098](dungeon-gen/ETH-098-hand-made-vaults.md) | Hand-made room vaults | dungeon-gen | M8 | P3 | idea | M |
 | [ETH-107](dungeon-gen/ETH-107-dungeon-events.md) | Rare floor-wide dungeon events | dungeon-gen | M8 | P3 | idea | M |
 | [ETH-279](combat-items/ETH-279-known-list-identified-item-properties.md) | Preserve identified affixes, artifacts, enchantments, and blessed state in knownList | combat-items | later | P2 | idea | S |
-| [ETH-280](combat-items/ETH-280-gear-first-untrained-identify-deadlock.md) | Resolve Gear first vs canIdentifyFirst deadlock on unidentified untrained upgrade gear | combat-items | later | P2 | idea | S |
 | [ETH-281](adventurer-ai/ETH-281-stance-block-yield-corpse-and-heals.md) | Make stanceBlock yield to Briarfolk corpses and ready class healing abilities | adventurer-ai | later | P2 | idea | S |
 | [ETH-283](characters/ETH-283-interpose-ward-combat-gate-and-range.md) | Gate Runeward Interpose Ward on active combat and align Guarded range | characters | later | P2 | idea | S |
 | [ETH-284](ui-shell/ETH-284-run-summary-history-talents-and-stash.md) | Persist and render member talents and run.stash sales in RunSummary, Run History, and Trophies tooltip | ui-shell | later | P2 | idea | M |
@@ -558,7 +563,6 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-267](sim-core/ETH-267-fallen-floor-scheduling.md) | Review monster turns on floors with only fallen adventurers | sim-core | later | P2 | idea | S |
 | [ETH-268](sim-core/ETH-268-monster-stairs.md) | Review monster access to the stairs action | sim-core | later | P3 | idea | S |
 | [ETH-269](sim-core/ETH-269-party-stairs-experiment.md) | Compare group and separate stair travel as a possible Omen | sim-core | later | P3 | idea | M |
-| [ETH-288](ui-shell/ETH-288-unique-and-template-monster-names-in-logs.md) | Preserve unique proper names and template prefixes in chronicle moments, Retort, nameOf, and throwOrderRedirected | ui-shell | later | P3 | idea | S |
 | [ETH-289](codex-tooltips/ETH-289-codex-self-would-fall-food-potency-and-ethan.md) | Fix Codex text for selfWouldFall tooltips, food buff potency, and Ethan / Ethan's Apology drop sources | codex-tooltips | later | P3 | idea | S |
 | [ETH-290](ui-shell/ETH-290-hud-metrics-exit-bonus-log-filter-and-strip-overlap.md) | Fix live HUD metrics, Exit Bonus parity, log actor filters/pill, and narrow strip overlap | ui-shell | later | P3 | idea | M |
 | [ETH-291](ui-shell/ETH-291-possessed-ui-stash-command-export-and-cleanup.md) | Fix possessed UI status/floor-use parity, export OrderStashCommand, and clean up dead code/tooltips | ui-shell | later | P3 | idea | S |

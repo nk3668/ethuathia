@@ -40,3 +40,5 @@ Adventurers that explore, fight and survive competently with zero player rules, 
 - [x] [ETH-349 Stop Charge and Finisher from overriding the floor exit indefinitely](ETH-349-pursuit-floor-budget.md)
 - [x] [ETH-370 Go back for a hurt party member on the way home](ETH-370-escort-hurt-member-home.md)
 - [x] [ETH-371 Credit Pyrecaster for the spells it casts](ETH-371-pyrecaster-cast-credit.md)
+- [ ] [ETH-373 Clear or tag the flee cycle's blocked tile when the floor changes](ETH-373-flee-cycle-stale-floor.md)
+- [ ] [ETH-374 Check whether two helpers can swap places forever while waiting for an ally](ETH-374-wait-for-ally-endless-swap.md)

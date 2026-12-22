@@ -373,15 +373,21 @@ The run's notable moments, kept for the whole run. `src/sim/run/chronicle.ts` de
 works like the Codex discoveries:
 
 - **Entry:** `ChronicleEntry = { kind, turn, floor, pos, depth, actors: EntityId[], ids: string[],
-  amount? }`, plain data with no wording. `kind` is a `ChronicleKind` id, the same as the log
+  amount?, shown? }`, plain data with no wording. `kind` is a `ChronicleKind` id, the same as the log
   highlight id when the moment is one. `floor` and `pos` are `null` only for a moment with no one
   place (the wipe's loss). `actors` puts the main entity first (the fallen, then the killer);
   `ids` are content ids (the killer's def, the item, the contract); `amount` is the number the
   moment is about (level reached, HP left, item value, share lost in percent).
+- **Shown name (ETH-369):** `shown?: ShownName` is how the monster the entry is about was named
+  (the sighted or slain one, a near-death blow's attacker, a fallen adventurer's killer), set
+  through `momentShown(def, shown)` only when it differs from the def's plain name, so plain
+  monsters' entries are unchanged. It is not keyed by entity id, because a run record drops
+  monster ids. The history schema keeps it (at most `MAX_SHOWN_NAME` characters); entries saved
+  without it read by def (elites by def and template ids), so there is no migration.
 - **Declaring moments:** a domain lists its kinds in `SimDomain.chronicleKinds`
   (`defineChronicleKind({ id, priority })`) and its rules in `SimDomain.chronicle`, a
   `ChronicleRules` map typed per event type (`event → ChronicleEntry | null`; build entries with
-  `momentAt(kind, event, actors, ids, { depth?, amount? })`). Core's are `CORE_CHRONICLE` /
+  `momentAt(kind, event, actors, ids, { depth?, amount?, shown? })`). Core's are `CORE_CHRONICLE` /
   `CORE_CHRONICLE_KINDS` (`coreEvents.ts`). The hub joins them into `CHRONICLE_KINDS` and
   `CHRONICLE_RULES` (`registries.ts`), in domain order. `chronicleEntriesOf(event)` applies them.
 - **Kinds so far** (priority): `adventurerFell` 100 (`fell`, with the killer), `contractComplete`
@@ -1100,12 +1106,18 @@ Content in `src/content/items.ts`, sim in `src/sim/items/equipment.ts` and `acti
   wear. Another Identify stack is a target only for the effect (a manual read), never for the baseline.
   It reads only the def, depth, slot, training and what the party knows, never hidden properties. The
   Gear first habit (`params.identifyGearOnly`, read by `identifyGearOnlyHabit` in `ai/habitParams.ts`)
-  limits it to gear and keeps the scrolls otherwise.
+  limits it to gear and keeps the scrolls otherwise. It then also offers untrained gear that would be worn
+  once named (ETH-280), so nothing waits for a scroll the habit would never read: `knownStatsSlot(state,
+  wearer, item)` is `evaluateUpgrade`'s slot choice with identification holding nothing back (no scroll wait,
+  empty-slot rule or gate). The order is trained pack gear, such untrained pack gear, trained stash gear,
+  then untrained stash gear a living member would wear. Without the habit the order is unchanged.
   `act.equip_upgrade` (baseline, after `act.use_identify` and `act.read_unknown_scroll` in `ITEMS_BASELINE_LOOT`, so not next to an enemy) puts it
   on with a trace line ("equipping the Arming sword (Damage +2, Accuracy +1) in place of …").
   **Unidentified gear (ETH-142):** all gear starts `identified: false`, so the baseline weighs it
   through `evaluateUpgrade`, which reads known stats, the def and the floor's depth number, never the
-  hidden properties. It waits while the pack holds a known Scroll of Identify. Otherwise the gain in
+  hidden properties. It waits while the pack holds a known Scroll of Identify. Gear the wearer is also
+  untrained with goes only into an empty slot (ETH-364): it never replaces a worn piece, the Range pick's
+  swap included, and such a weapon doesn't count as the pick's kind being on hand. Otherwise the gain in
   base stats (in enhancement points of the def's base enchantment) must beat `hiddenGearMargin(def,
   depth)` from `hiddenValue.ts`: the expected value of what `rollItemProperties` may have rolled (computed from
   its chances, specials converted by `valuePerLevel`) plus `CURSE_LOCK_PREMIUM × P(cursed) × expected
@@ -1492,8 +1504,12 @@ in `src/sim/quests/objectives.ts`.
 - **For later items:** ETH-041 uniques are content overlays (name, title, stats) on a base def;
   ETH-052 elites roll 1–2 templates (`rollTemplates`) and read `monsterLootTier`; ETH-109 Ethan
   is an overlay with tiny HP and `carries`; ETH-101 / ETH-099 store an overlay in the profile and
-  spawn it with `spawnMonster`; ETH-042 families fill `families`. Chronicle entries still name
-  monsters by def only (a follow-up).
+  spawn it with `spawnMonster`; ETH-042 families fill `families`. Chronicle entries keep the shown
+  name (ETH-369, "Run chronicle").
+- **Unique names:** a def with `unique` is a proper name with no article wherever it is worded
+  (`who`, `fellBy`, the AI's `nameOf`), whether or not the event or old moment says so (ETH-288).
+  `pushedBack` carries `names` like the events above, and a picked throw order keeps `targetShown`
+  so a redirect can still name a target that has left the run.
 
 #### Elites and the better loot table (ETH-052)
 

@@ -45,6 +45,8 @@
 }
 
 .drawerPanel {
+  /* Keeps absolute descendants (.sr-only) inside the scroll clip. */
+  position: relative;
   flex: 1;
   min-height: 0;
   overflow: auto;

@@ -11,6 +11,8 @@
 }
 
 .dialog {
+  /* Keeps absolute descendants (.sr-only) inside the scroll clip. */
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);

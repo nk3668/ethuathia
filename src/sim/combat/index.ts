@@ -56,7 +56,7 @@ import { ELITE_LOOT_HOOK } from './eliteLoot';
 import { MINI_BOSS_HOOK } from './miniBoss';
 import { RARE_UNIQUE_HOOK } from './rareUnique';
 import { RISK_PLAN_HOOK } from './risk';
-import { namesOf, PROVIDER_OVERLAY, SOURCE_MONSTER_INNATE, SOURCE_TEMPLATES, templateMetKey, templatesField } from './overlay';
+import { momentShown, namesOf, PROVIDER_OVERLAY, SOURCE_MONSTER_INNATE, SOURCE_TEMPLATES, templateMetKey, templatesField } from './overlay';
 import type { ShownName } from './overlay';
 import { ROLE_CONDITIONS, ROLE_RULE_ACTIONS } from './roles';
 import { ROLE_SPELL_ACTIONS } from './roleSpells';
@@ -244,7 +244,7 @@ export type CombatEvent =
   /** `actor` regained `amount` MP from `source` (ETH-203). */
   | { type: 'mpRestored'; actor: EntityId; actorDef: string; amount: number; source: string }
   /** `actor` was pushed back `tiles` tiles from `from` to `to` by `source`; `tiles` 0 means it held its ground (ETH-037). */
-  | { type: 'pushedBack'; actor: EntityId; actorDef: string; from: Pos; to: Pos; tiles: number; floor: FloorId; source: string }
+  | { type: 'pushedBack'; actor: EntityId; actorDef: string; from: Pos; to: Pos; tiles: number; floor: FloorId; source: string; names?: EventNames }
   | { type: 'fleeFailed'; actor: EntityId; enemy: EntityId; enemyDef: string; chance: number; floor: FloorId; pos: Pos; names?: EventNames }
   /** `actor` stepped in to take a blow aimed at `protected` from `attacker` (`status.guarded`, ETH-199). */
   | {
@@ -459,17 +459,23 @@ export const CHRONICLE_RARE_MET = defineChronicleKind({ id: 'rareMet', priority:
 
 /** Which of this domain's events are run chronicle moments. */
 export const COMBAT_CHRONICLE: ChronicleRules = {
-  attacked: (e) => (isNearDeathBlow(e) ? momentAt(CHRONICLE_NEAR_DEATH, e, [e.target, e.actor], [e.actorDef], { amount: e.hp }) : null),
+  attacked: (e) =>
+    isNearDeathBlow(e)
+      ? momentAt(CHRONICLE_NEAR_DEATH, e, [e.target, e.actor], [e.actorDef], { amount: e.hp, ...momentShown(e.actorDef, e.names?.[e.actor]) })
+      : null,
   monsterSighted: (e) => {
-    if (MONSTERS.has(e.def) && MONSTERS.get(e.def).rare !== undefined) return momentAt(CHRONICLE_RARE_MET, e, [e.actor, e.monster], [e.def]);
-    if (e.ood === true) return momentAt(CHRONICLE_OOD_SIGHTED, e, [e.actor, e.monster], [e.def]);
-    return eliteTierOfTemplates(e.templates) >= 2 ? momentAt(CHRONICLE_ELITE_SIGHTED, e, [e.actor, e.monster], [e.def, ...(e.templates ?? [])]) : null;
+    const extra = momentShown(e.def, e.names?.[e.monster]);
+    if (MONSTERS.has(e.def) && MONSTERS.get(e.def).rare !== undefined) return momentAt(CHRONICLE_RARE_MET, e, [e.actor, e.monster], [e.def], extra);
+    if (e.ood === true) return momentAt(CHRONICLE_OOD_SIGHTED, e, [e.actor, e.monster], [e.def], extra);
+    return eliteTierOfTemplates(e.templates) >= 2 ? momentAt(CHRONICLE_ELITE_SIGHTED, e, [e.actor, e.monster], [e.def, ...(e.templates ?? [])], extra) : null;
   },
   // A kill of an elite or a stratum's mini-boss (ETH-052): `ids` are its def and its templates.
   died: (e) => {
     const actors = e.killer === null ? [] : [e.killer];
     if (isBossDef(e.def)) return momentAt(CHRONICLE_BOSS_SLAIN, e, actors, [e.def]);
-    return eliteTierOfTemplates(e.templates) >= 2 ? momentAt(CHRONICLE_ELITE_SLAIN, e, actors, [e.def, ...(e.templates ?? [])]) : null;
+    if (eliteTierOfTemplates(e.templates) < 2) return null;
+    const extra = momentShown(e.def, { name: e.name, ...(e.proper === true ? { proper: true as const } : {}) });
+    return momentAt(CHRONICLE_ELITE_SLAIN, e, actors, [e.def, ...(e.templates ?? [])], extra);
   },
 };
 
