@@ -53,6 +53,10 @@ export interface AbilityModEffect {
   readonly splashOnly?: true;
 }
 
+/** The effect kinds that carry an `amount`, so a talent's flat bonus can be limited to some of them. */
+export const AMOUNT_EFFECT_KINDS = ['heal', 'damage', 'ward', 'restoreMp'] as const;
+export type AmountEffectKind = (typeof AMOUNT_EFFECT_KINDS)[number];
+
 export interface AbilityModGrant {
   readonly kind: 'abilityMod';
   readonly abilities: readonly string[];
@@ -69,6 +73,8 @@ export interface AbilityModGrant {
   readonly strikeAccuracyAdd?: number;
   readonly strikeAccuracyPct?: number;
   readonly effectAmountAdd?: number;
+  /** With `effectAmountAdd`: only effects of these kinds gain the amount (ETH-356). Left out: every effect with an amount. */
+  readonly amountKinds?: readonly AmountEffectKind[];
   readonly effectAmountPct?: number;
   readonly effectTurnsAdd?: number;
   readonly effectTurnsByRank?: readonly number[];
@@ -227,6 +233,7 @@ const abilityModObjectSchema = z.strictObject({
   strikeAccuracyAdd: signedInt.optional(),
   strikeAccuracyPct: finiteNumber.optional(),
   effectAmountAdd: signedInt.optional(),
+  amountKinds: z.array(z.enum(AMOUNT_EFFECT_KINDS)).min(1, 'must name at least one effect kind').optional(),
   effectAmountPct: finiteNumber.optional(),
   effectTurnsAdd: signedInt.optional(),
   effectTurnsByRank: z.array(signedInt).min(1).optional(),
@@ -284,6 +291,7 @@ const talentGrantSchema: z.ZodType<TalentGrant> = z
     (g) => g.kind !== 'abilityMod' || (g.allySplashRadius === undefined) === (g.allySplashPct === undefined),
     'allySplashRadius and allySplashPct must be set together',
   )
+  .refine((g) => g.kind !== 'abilityMod' || g.amountKinds === undefined || g.effectAmountAdd !== undefined, 'amountKinds needs effectAmountAdd')
   .refine((g) => g.kind !== 'abilityMod' || g.potencyStatuses === undefined || g.statusPotencyAdd !== undefined, 'potencyStatuses needs statusPotencyAdd')
   .refine(
     (g) => g.kind !== 'abilityMod' || g.turnsStatuses === undefined || g.effectTurnsAdd !== undefined || g.effectTurnsByRank !== undefined,

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ethuathia M4 classes</title>
+<meta name="claude:search" content="Design page for the classes of the game Ethuathia: class abilities, statuses, ranged weapons and the three talent trees of each class. Read it to check what an ability or talent node does.">
 <!--
   M4 class design page, stages 1 and 2 (decided by Nate, 2026-12-04 and 2026-12-05): the review copy for agents and the repo. Open it in any browser.
   Nate reviews the same page as the claude.ai artifact "Ethuathia M4 classes"; keep the two in sync.
@@ -285,9 +286,9 @@ const CLASSES = [
     { name: 'Runic Ward', tags: ['buff'], target: 'self', range: '—', cd: 12, mp: 3,
       eff: 'Weaves a Ward absorbing 4 + a quarter of Wits (7 at Wits 12) for 6 turns.',
       when: 'a foe within 2 without Warded, or below 65% HP with a foe in sight and no Ward' },
-    { name: 'Siphon Mend', tags: ['heal'], target: 'self', range: '—', cd: 22, mp: 3,
-      eff: 'Draws vitality from ambient runes to heal 3 + a quarter of Wits.',
-      when: 'own HP below 45% with a foe within 2, or below 30% at any time' },
+    { name: 'Siphon Mend', tags: ['heal', 'damage', 'control'], target: 'one enemy in sight', range: '2', cd: 10, mp: 3,
+      eff: 'Damage of 2 + a quarter of Wits (ignoring armor) and Chilled for 2 turns, healing the caster for 4 + three-tenths of Wits (7 at Wits 12). Its talents raise the heal only, and the AI counts it as a self-heal while a foe is in reach (ETH-356).',
+      when: 'own HP below 75%, or an unchilled foe in reach with at least 3 MP to spare afterwards' },
   ]},
 ];
 const TARGETING = [
@@ -635,7 +636,7 @@ const CLASS_TREES = [
       { row: 3, kind: 'passive', pick: 'm', name: 'Ward of Last Breath', eff: 'Once a floor, a blow that would drop the Runeward leaves 1 HP and weaves a Ward (6 + a quarter of Wits, 4t).' },
       { row: 4, kind: 'upgrade', name: 'Wide Beckon', ranks: 2, eff: 'Beckoning Sigil: −2 cooldown per rank, and +1 radius at rank 2.' },
       { row: 4, kind: 'upgrade', name: 'Thickened Shell', ranks: 2, eff: 'Sanctuary Shell: +1 armor potency and +1 turn per rank.' },
-      { row: 4, kind: 'upgrade', name: 'Thrifty Wards', ranks: 2, eff: 'Runic Ward, Interpose Ward and Siphon Mend: −10% cooldown and +2 amount per rank.' },
+      { row: 4, kind: 'upgrade', name: 'Thrifty Wards', ranks: 2, eff: 'Per rank: Runic Ward and Interpose Ward +2 absorbed, Siphon Mend +2 heal (not damage), and −10% cooldown for all three.' },
       { row: 5, kind: 'capstone', name: 'Dome of Chalk', tags: ['buff', 'area'], facts: 'tile within 3 · radius 2 · cd 50 · 8 MP', eff: 'Chalks a dome for 10 turns: allies within 2 gain Ward (3, 3t) and Fortified (+2 armor, 2t) each turn.', when: '2+ allies near the tile and 2+ foes in sight' },
     ]},
     { name: 'Sigilcraft', theme: 'Runes that bind, silence and slow the room.', nodes: [
@@ -645,7 +646,7 @@ const CLASS_TREES = [
       { row: 2, kind: 'ability', name: 'Null Circle', tags: ['control', 'debuff'], facts: 'foe within 4 · radius 1 · cd 16 · 4 MP', eff: 'Silenced for 3 turns and strips 1 helpful status in the circle.', when: 'a caster in reach that can be Silenced, or 2+ foes within 1' },
       { row: 2, kind: 'upgrade', name: 'Tightened Snare', ranks: 3, eff: 'Snare Glyph: +1 turn and −1 cooldown per rank.' },
       { row: 2, kind: 'passive', name: 'Warding Chalk', ranks: 2, eff: '+2 max HP and +5% status resistance per rank.' },
-      { row: 2, kind: 'upgrade', name: 'Siphoning Lines', ranks: 2, eff: 'Siphon Mend: +2 heal and −3 cooldown per rank.' },
+      { row: 2, kind: 'upgrade', name: 'Siphoning Lines', ranks: 2, eff: 'Siphon Mend: +2 heal (not damage) and −1 cooldown per rank.' },
       { row: 3, kind: 'ability', name: 'Mire Rune', tags: ['control', 'area'], facts: 'tile within 4 · radius 2 · cd 22 · 5 MP', eff: 'Scribes a mire rune for 8 turns: foes inside are Chilled (2t) and Weakened (2t) each turn.', when: '2+ foes near the tile' },
       { row: 3, kind: 'passive', name: 'Rune Sense', ranks: 3, eff: '+1 evasion and +4% trap spotting per rank.' },
       { row: 3, kind: 'upgrade', pick: 'n', name: 'Wide Circles', eff: 'Null Circle and Mire Rune: +1 radius.' },

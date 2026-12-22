@@ -157,7 +157,8 @@ export function powerOf(ctx: AiCtx, def: AbilityDef, affected: readonly ActorEnt
 /**
  * Every candidate of `actor`, tag-filtered if `tag` is given. `scope` narrows to those that would
  * affect that entity: for an ally or foe the one the ability is aimed at, or any member of an area;
- * for the actor itself, abilities that affect it (a self-heal, a circle around it).
+ * for the actor itself, abilities that affect it (a self-heal, a circle around it). A `heal` asked
+ * for the actor also takes an ability aimed at a foe whose own effects heal the caster (ETH-356).
  */
 export function candidatesOf(ctx: AiCtx, tag?: AbilityTag, scope?: Entity): Candidate[] {
   const { state, actor } = ctx;
@@ -216,14 +217,20 @@ export function candidatesOf(ctx: AiCtx, tag?: AbilityTag, scope?: Entity): Cand
       }
       continue;
     }
+    // A drain heals the caster though the foe is all it affects, so the scope can't filter by target.
+    const drainHeal =
+      tag === 'heal' &&
+      scope?.id === actor.id &&
+      def.target === 'enemy' &&
+      def.effects.some((e) => e.effect.kind === 'heal' && e.effect.to === 'self');
     let primaries: (ActorEntity | undefined)[] = [undefined];
     if (def.target === 'ally' || def.target === 'fallenAlly' || def.target === 'enemy') {
-      primaries = validTargets(state, actor, def, res).filter((t) => scope === undefined || t.id === scope.id);
+      primaries = validTargets(state, actor, def, res).filter((t) => scope === undefined || drainHeal || t.id === scope.id);
     }
     for (const primary of primaries) {
       if (def.target === 'fallenAlly' && primary !== undefined && findReviveSpot(state, actor, primary) === null) continue;
       const affected = affectedSet(state, actor, def, res, primary, 'ai');
-      if (affected.length === 0 || (scope !== undefined && !affected.some((m) => m.id === scope.id))) continue;
+      if (affected.length === 0 || (scope !== undefined && !drainHeal && !affected.some((m) => m.id === scope.id))) continue;
       const judged = judgeUseWhen({ state, caster: actor, def, res, affected, cache, ...(primary === undefined ? {} : { primary }) });
       if (!judged.ok) continue;
       out.push({ def, res, ...(primary === undefined ? {} : { primary }), affected, power: powerOf(ctx, def, affected, tag, res, primary), why: judged.detail });

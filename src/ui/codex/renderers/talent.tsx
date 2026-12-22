@@ -1,6 +1,6 @@
 /** Codex view of class talents (ETH-088): tree, kind, row gate, prerequisites and grants per rank. */
 import { ABILITIES, CLASSES, STATUSES, TACTICS, TALENT_TREES, TALENTS, talentMaxRank, talentRowGate } from '../../../content';
-import type { AbilityModGrant, StatusModGrant, TalentDef, TalentGrant, TalentNodeKind } from '../../../content';
+import type { AbilityModGrant, AmountEffectKind, StatusModGrant, TalentDef, TalentGrant, TalentNodeKind } from '../../../content';
 import { defineCodexRenderer } from '../types';
 import { bundleText, changeText, effectText } from './status';
 
@@ -9,6 +9,13 @@ const KIND_LABEL: Readonly<Record<TalentNodeKind, string>> = {
   upgrade: 'Upgrade',
   passive: 'Passive',
   capstone: 'Capstone',
+};
+
+const AMOUNT_LABEL: Readonly<Record<AmountEffectKind, string>> = {
+  heal: 'Heal',
+  damage: 'Damage',
+  ward: 'Ward',
+  restoreMp: 'MP restored',
 };
 
 function signed(n: number, suffix = ''): string {
@@ -29,7 +36,10 @@ function abilityModText(grant: AbilityModGrant): string {
   if (grant.strikeDamagePct !== undefined) parts.push(`Strike damage ${signed(grant.strikeDamagePct, '%')}`);
   if (grant.strikeAccuracyAdd !== undefined) parts.push(`Strike accuracy ${signed(grant.strikeAccuracyAdd)}`);
   if (grant.strikeAccuracyPct !== undefined) parts.push(`Strike accuracy ${signed(grant.strikeAccuracyPct, '%')}`);
-  if (grant.effectAmountAdd !== undefined) parts.push(`Effect ${signed(grant.effectAmountAdd)}`);
+  if (grant.effectAmountAdd !== undefined) {
+    const what = grant.amountKinds === undefined ? 'Effect' : grant.amountKinds.map((k) => AMOUNT_LABEL[k]).join(' / ');
+    parts.push(`${what} ${signed(grant.effectAmountAdd)}`);
+  }
   if (grant.effectAmountPct !== undefined) parts.push(`Effect ${signed(grant.effectAmountPct, '%')}`);
   const turnsLabel = (prefix: string) =>
     grant.turnsStatuses === undefined
