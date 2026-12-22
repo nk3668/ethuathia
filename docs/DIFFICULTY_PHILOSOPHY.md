@@ -186,10 +186,10 @@ Completing all contracts and triggering the return trip (`"The dungeon stirs."`,
 
 Adjusting monster stats in isolation causes swingy combat if the surrounding simulation numbers stay tuned for sparse floors:
 
-- **Combat math (`src/sim/combat/index.ts`):**
+- **Combat math (`src/sim/combat/strike.ts`):**
   - Hit chance is `BASE_HIT_CHANCE (0.70) + (accuracy - evasion) * HIT_PER_POINT (0.05)`, clamped to `[0.05, 0.95]`.
-  - Damage is `max(1, rng.int(1, BASE_BLOW [3]) + damage - armor)`.
-  - Because armor clamps only down to `1` (`afterArmor`), monsters with `damage: 0` cannot threaten an armored adventurer beyond chip damage. Monster stats must scale across **all axes** (`hp`, `damage`, `accuracy`, `evasion`, `armor`, `speed`, and role powers) so armor mitigates smoothly instead of flattening every deep enemy to 1 damage.
+  - Damage before armor is `raw = max(1, rng.int(1, BASE_BLOW [3]) + damage)`; armor scales it to `max(1, floor(raw * 8 / (8 + armor)))` (`afterArmor`). Monster bolts skip armor (ETH-166).
+  - Because armor takes a share of each blow, rounded down but never below `1`, monsters with `damage: 0` (raw 1–3) cannot threaten a well-armored adventurer beyond chip damage. Monster stats must scale across **all axes** (`hp`, `damage`, `accuracy`, `evasion`, `armor`, `speed`, and role powers) so armor mitigates smoothly instead of flattening every deep enemy to 1 damage.
 - **Passive out-of-combat recovery (`RECOVERY_INTERVAL`):** Healing `1 HP` every few turns out of combat erases attrition between rooms. `RECOVERY_INTERVAL` is **12** turns since `ETH-080` (target band ~`8–12`; it may scale modestly with Grit / food / healer skills later). A slow trickle hurts a lone adventurer far more than a party, because a party spreads damage over several bodies and kills faster, so this is the main lever that pushes solo down without pushing party 4 down. It ensures multi-room damage persists and gives Mending Draughts, Scrolls of Renewal, fountains, and food buffs real value.
 - **In-run leveling pace (`src/sim/stats/leveling.ts`):** With 4–5× more monsters per floor, `XP_PER_THREAT`, `XP_PER_DEPTH`, and `XP_STEP` must be tuned so a full starter delve finishes around **Level 5–8** (rather than Level 12+). This keeps found gear (`+1/+2/+3` weapons, armor, rings) and Smithy upgrades meaningful and preserves clear headroom for 15–20+ floor dungeons later.
 - **Built-in group dilution:** Floor item counts (`3–6` per floor) do not multiply with party size, and kill XP splits across nearby sharers (`KILL_GROUP_BONUS = 0.55` since `ETH-080`, within `KILL_SHARE_RADIUS = 6`). Larger parties gain action economy and combined-arms synergy while growing slightly slower per adventurer and sharing limited consumables.

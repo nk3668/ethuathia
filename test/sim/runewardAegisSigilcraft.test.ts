@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { ABILITIES, TALENT_RUNEWARD_BECKONING_SIGIL } from '../../src/content';
-import { applyStatus, checkInvariants, distance, moveEntity, statValue, step, waitDecide } from '../../src/sim';
+import { applyStatus, checkInvariants, distance, moveEntity, spawnMonster, statValue, step, waitDecide } from '../../src/sim';
 import type { AiActor, SimEvent, SimEventBody } from '../../src/sim';
 import { rolledEffect } from '../../src/sim/abilities/numbers';
 import { attributeValue } from '../../src/sim/stats/attributes';
@@ -63,6 +63,20 @@ describe('Runeward starter & Aegis mechanics (ETH-221)', () => {
     expect(hasStatus(mira, 'status.warded')).toBe(true);
     expect(hasStatus(near, 'status.weakened')).toBe(true);
     expect(hasStatus(far, 'status.weakened')).toBe(false);
+    expect(checkInvariants(state)).toEqual([]);
+  });
+
+  it('Runic Ward wakes a sleeping foe beside the caster and leaves it Weakened', () => {
+    const { state, actors } = setupRunewardRun([RUNEWARD_CFG()], 41);
+    const [mira] = actors as [AiActor];
+    moveEntity(state, mira.id, 'd1', { x: 4, y: 2 });
+    const sleeper = spawnMonster(state, 'monster.gloam_rat', 'd1', { x: 5, y: 2 }, undefined, { asleep: true }) as AiActor;
+    expect(sleeper.monster?.asleep).toBe(true);
+
+    castNow(state, mira, 'ability.runic_ward');
+    expect(sleeper.monster?.asleep).toBeUndefined();
+    expect(hasStatus(sleeper, 'status.weakened')).toBe(true);
+    expect(sleeper.monster?.alert?.pos).toEqual({ x: 4, y: 2 });
     expect(checkInvariants(state)).toEqual([]);
   });
 

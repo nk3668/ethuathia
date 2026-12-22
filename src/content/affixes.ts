@@ -331,7 +331,7 @@ export const AFFIX_OF_MENDING = defineAffix({
   valuePerPoint: 35,
 });
 
-// Deep-only affixes (ETH-166 Underfold): gated at minDepth >= 13 so Old Delve pools are untouched.
+// Deep-only affixes (ETH-166 Underfold): gated at minDepth >= 14 so Old Delve pools are untouched.
 
 export const AFFIX_RESOLUTE = defineAffix({
   id: 'affix.resolute',
