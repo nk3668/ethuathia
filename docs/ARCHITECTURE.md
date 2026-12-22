@@ -963,6 +963,11 @@ What later items build on, all exported from `src/sim/floors/`:
   stays anchored to local `floorDanger + depthShift` via `respawnFloor` after `CONSTANT_RESPAWN_COOLDOWN` (50)
   turns. `dungeonStirred` (`"The dungeon stirs."`) is emitted once per run on the first repopulated
   floor, while quiet `floorRespawned` (`surged?: true` on surges) is emitted for every repopulated floor.
+  A dungeon with `surge.surgeEcology` (the Underfold) anchors `bottomDanger` to the deepest floor reached
+  and sends a `surge.localShare` share of groups as Roused locals. After a full descent the other groups
+  come from `surgeEcology`; turning back above the bottom (ETH-358, `combat/surgeSource.ts`), each comes
+  from one reached floor within `dangerWindow` Danger of the deepest, at that floor's ecology and Danger.
+  An empty floor passes to the nearest one in the window, and if all are empty the group is Roused.
 - **Party:** `gatheringAt(state, floor, pos)` says who is gathered at a place (chained within
   `GATHER_RADIUS`) and who is missing; `partyOnFloor` lists the living members on a floor.
 - **Fountains (ETH-072, `floors/fountains.ts`):** a core feature part
