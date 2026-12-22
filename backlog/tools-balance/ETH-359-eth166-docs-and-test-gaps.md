@@ -2,14 +2,14 @@
 id: ETH-359
 title: Close the ETH-166 documentation and test gaps
 type: chore
-status: idea
+status: in-progress
 priority: P3
 milestone: M5.6
 epic: tools-balance
 size: S
 depends_on: [ETH-166]
 created: 2026-12-21
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 ## Summary
@@ -30,7 +30,23 @@ Restore one test that can no longer fail, bring the docs in line with the ETH-16
 - [ ] The listed docs match the code, and the m4-classes artifact is republished with its index entry.
 - [ ] The greatsword's name and the depth comments are corrected.
 
+## Spec (approved by Nate, 2026-12-22)
+**Tests**
+- `test/sim/encounters.test.ts`: for the Underfold, assert that Shield & bolt groups (a brute and a caster sharing a `groupId`) appear on the early floors, naming the monsters. Lone casters stop at Danger 3 and the Underfold starts at 4.
+- `test/sim/tacticsFit.test.ts`: Pyrecaster's rows hold with a foe adjacent or a blocked shot, and with a foe in sight it gains 1 MP every 5 turns, against 8 without the role.
+- `test/sim/runewardAegisSigilcraft.test.ts`: what Runic Ward's pulse does to a sleeping foe beside the caster. Confirm the behavior first; report anything surprising instead of locking it in.
+
+**Docs**
+- `docs/ARCHITECTURE.md` and `docs/DIFFICULTY_PHILOSOPHY.md`: armor scales damage by 8 / (8 + armor), rounded down, minimum 1. Correct the base gear weights and their example.
+- `CLAUDE.md` section 10: the Underfold starts at Danger 4, harder than the Old Delve.
+- `docs/design/m4-classes.html`: Runic Ward (cooldown 9, Weakens adjacent foes for 2 turns) and Pyrecaster. Update the design index and republish the artifact.
+
+**Names:** the greatsword is displayed as "Oathbreaker greatsword"; its id stays. The remaining "13" comment is in `affixes.ts`; `deepItems.ts` is already right.
+
+**Checks:** full tests, typecheck, lint and a T0 identity check, where only the sword's name may differ. Peer review: Low.
+
 ## Log
 - 2026-12-21: Filed from the read-only review of ETH-166 (merged #308 and branch commit `e16fb50`). Found by reading the code; no tests or sims were run.
 - 2026-12-21: Moved from M6.1 to M5.6, to be done before M6 starts (Nate).
 - 2026-12-21: The Siphon Mend, Siphoning Lines and Thrifty Wards rows of `m4-classes.html` are handled by ETH-356. The Runic Ward and Pyrecaster rows stay with this item.
+- 2026-12-22: Started in M5.6 Wave 7 (with ETH-362) on `eth-359-docs-test-gaps`, from `m56-wave-7`; worktree `.claude/worktrees/eth-359`. Claude (Sonnet builder, Opus orchestrator). Nate approved the spec and authorized merging this wave's item PRs into the wave branch.

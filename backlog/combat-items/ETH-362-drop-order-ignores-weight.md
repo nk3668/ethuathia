@@ -2,14 +2,14 @@
 id: ETH-362
 title: Account for weight when an overloaded adventurer drops items
 type: bug
-status: idea
+status: in-progress
 priority: P2
 milestone: M5.6
 epic: combat-items
 size: S
 depends_on: [ETH-337]
 created: 2026-12-21
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 ## Summary
@@ -72,5 +72,22 @@ describe('dropping the least valuable (found by ETH-337)', () => {
 
 One approach: work out the whole set to drop at once, then use it in the drop rule and in `wantsItem`. Peer review: High (AI decisions).
 
+## Spec (approved by Nate, 2026-12-22)
+**Rule**
+1. Go through droppable units by lowest value per weight, the latest entry first on a tie, until the pack is within Carry. Items marked `keep` come after everything else.
+2. Go back through that set from the highest value per weight to the lowest (`keep` items first of all) and keep any unit that would still fit.
+3. Drop what is left, one stack per turn, lowest value per weight first. Re-planning after each drop gives the same remaining set, so nothing is saved.
+
+**Code:** one planner in `src/sim/items/inventory.ts` replaces `lowestValueIndex`. The drop, salvage, stash (rule and stairs pass) and hand-over rules and `wantsItem` all use it. Rule ids, protections, the never-split-a-mixed-stack rule and known-information-only valuing stay. No save change.
+
+**Text:** "least valuable" becomes "worth least for its weight" wherever the player or a doc sees it.
+
+**Edge case:** `wantsItem` always wants a clear upgrade, but the overloaded equip rule skips a change of weapon kind. Check whether such an item can be dropped and picked up in a loop. If it can, Nate chooses the fix.
+
+**Checks:** the reproduction above, a seeded property test over random packs, and 20 seeds each before and after on the Old Delve (solo, and a progressed party of four) and the Underfold (`uf_ready`). No tuning here. Peer review: High (AI decisions, changed test expectations).
+
+**Decision:** Nate chose lowest value per weight over "cheapest first, minus the needless" and "fewest items dropped".
+
 ## Log
 - 2026-12-21: Filed at Nate's request from the ETH-337 trace (M5.6 Wave 2). Not placed in a wave.
+- 2026-12-22: Started in M5.6 Wave 7 (with ETH-359) on `eth-362-drop-order`, from `m56-wave-7`; worktree `.claude/worktrees/eth-362`. Claude (Sonnet builder, Opus orchestrator). Nate approved the spec and authorized merging this wave's item PRs into the wave branch.
