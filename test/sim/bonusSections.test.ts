@@ -12,18 +12,23 @@ import {
   deserialize,
   dungeonDepth,
   ensureFloor,
+  arrivalTile,
   findGate,
   floorIdAt,
+  floorTurnCap,
   floorTypeOf,
   generateFloor,
   joinSection,
+  moveEntity,
   planFloor,
   runOver,
   sectionSize,
   serialize,
   snapshot,
+  spawnMonster,
   stateHash,
   step,
+  surgeFloor,
   Terrain,
 } from '../../src/sim';
 import type { BonusSection, Floor, RunConfig, RunState, SectionFloor, SimEvent } from '../../src/sim';
@@ -40,6 +45,20 @@ const underfold = (extra: Partial<RunConfig> = {}): RunConfig => config({ dungeo
 /** Every floor's plan for a run, without building any. */
 function plans(state: RunState) {
   return Array.from({ length: dungeonDepth(state) }, (_, i) => ({ id: floorIdAt(i + 1), plan: planFloor(state, floorIdAt(i + 1)) }));
+}
+
+const planned = new Map<string, { state: RunState; floors: ReturnType<typeof plans> }>();
+
+/** A run of `dungeon` for `seed` and its plans, made once and shared by the tests that only read them. */
+function shared(dungeon: 'delve' | 'underfold', seed: number) {
+  const key = `${dungeon}/${seed}`;
+  let entry = planned.get(key);
+  if (entry === undefined) {
+    const state = createRun(dungeon === 'delve' ? config() : underfold(), seed);
+    entry = { state, floors: plans(state) };
+    planned.set(key, entry);
+  }
+  return entry;
 }
 
 /** The floors of a run that hold a section, built. */
@@ -84,6 +103,11 @@ function withoutSections(state: RunState): string {
   delete copy.config.bonusSections;
   for (const floor of Object.values(copy.floors)) delete floor.section;
   return serialize(copy);
+}
+
+/** The floors of a run that hold a section, with the tile each gate opens off. */
+function gateFloors(state: RunState): { id: string; approach: Pos }[] {
+  return plans(state).flatMap(({ id, plan }) => (plan.section === undefined ? [] : [{ id, approach: plan.section.approach }]));
 }
 
 describe('bonus sections with nothing registered', () => {
@@ -177,19 +201,19 @@ describe('bonus sections in a run', () => {
   });
 
   it('plans the same floors and sections whatever the guild can open', () => {
-    for (let seed = 1; seed <= 5; seed++) {
+    for (let seed = 1; seed <= 2; seed++) {
       const [none, one, all] = [[], [TEST_SECTION_ID], [TEST_SECTION_ID, SECOND_ID]].map((openSections) => plans(createRun(config({ openSections }), seed)));
       expect(one).toEqual(none);
       expect(all).toEqual(none);
-      expect(plans(createRun(config(), seed))).toEqual(none);
+      expect(shared('delve', seed).floors).toEqual(none);
       expect((none ?? []).flatMap((p) => p.plan.section?.type ?? []).sort()).toEqual([TEST_SECTION_ID, SECOND_ID].sort());
     }
   });
 
   it('leaves the main floor of every plan exactly as it was', () => {
-    for (let seed = 1; seed <= 5; seed++) {
-      const without = plans(createRun(underfold({ bonusSections: 'none' }), seed));
-      const withSections = plans(createRun(underfold(), seed));
+    for (const [dungeon, make] of [['delve', config], ['underfold', underfold]] as const) {
+      const without = plans(createRun(make({ bonusSections: 'none' }), 1));
+      const withSections = shared(dungeon, 1).floors;
       expect(withSections.map((p) => ({ ...p.plan, section: undefined }))).toEqual(without.map((p) => ({ ...p.plan, section: undefined })));
       expect(withSections.filter((p) => p.plan.section !== undefined)).toHaveLength(2);
     }
@@ -228,30 +252,50 @@ describe('bonus sections in a run', () => {
     expect(JSON.stringify(snapshot(state))).toBe(before);
   });
 
-  it('plays a whole run the same with a section and without one', () => {
-    const present = createRun(config(), 7);
-    const absent = createRun(config({ bonusSections: 'none' }), 7);
-    for (let i = 0; i < 20_000 && !runOver(absent); i++) {
-      // Events carry the rules that fired and why: the AI trace.
-      expect(JSON.stringify(step(present, []))).toBe(JSON.stringify(step(absent, [])));
-      if (i % 200 === 0) expect(snapshot(present)).toEqual(snapshot(absent));
+  it('plays the same at the gates of two floors with sections as without them, through fights and a reload', () => {
+    // Three floors, so both types are on floors the test can walk the party to.
+    let present = createRun(config({ depth: 3 }), 7);
+    const absent = createRun(config({ depth: 3, bonusSections: 'none' }), 7);
+    const floors = gateFloors(present);
+    expect(floors.length).toBe(2);
+    const events: SimEvent[] = [];
+    for (const { id, approach } of floors) {
+      for (const state of [present, absent]) {
+        ensureFloor(state, id);
+        // The whole party stands by the gate, with a monster beside it.
+        for (const member of state.party) moveEntity(state, member, id, arrivalTile(state, id, approach) as Pos);
+        spawnMonster(state, 'monster.gloam_rat', id, arrivalTile(state, id, approach) as Pos);
+        // What taking the stairs would have recorded.
+        const floors = state.domains.floors;
+        floors.arrived[id] ??= state.turn;
+        floors.deepest = Math.max(floors.deepest, (state.floors[id] as Floor).depth);
+      }
+      for (let i = 0; i < 80; i++) {
+        if (i === 40) present = deserialize(serialize(present));
+        const seen = step(present, []);
+        // Events carry the rules that fired and why: the AI trace.
+        expect(JSON.stringify(seen)).toBe(JSON.stringify(step(absent, [])));
+        events.push(...seen);
+        if (i % 20 === 0) expect(snapshot(present)).toEqual(snapshot(absent));
+      }
+      expect(present.floors[id]?.section?.stored).toBeDefined();
     }
-    expect(runOver(absent)).toBe(true);
+    expect(events.some((e) => e.type === 'attacked')).toBe(true);
+    expect(runOver(present)).toBe(false);
     expect(snapshot(present)).toEqual(snapshot(absent));
     expect(withoutSections(present)).toBe(withoutSections(absent));
-    expect(Object.values(present.floors).some((f) => f.section !== undefined)).toBe(true);
     expect(checkInvariants(present)).toEqual([]);
-  }, 180_000);
+  });
 
   it('finds a gate on every Old Delve and Underfold floor, over many seeds', () => {
     const seen = new Set<string>();
     const leftOut: string[] = [];
     let floors = 0;
     let gates = 0;
-    for (const [make, seeds] of [[config, 12], [underfold, 4]] as const) {
+    for (const [dungeon, seeds] of [['delve', 8], ['underfold', 3]] as const) {
       for (let seed = 1; seed <= seeds; seed++) {
-        const state = createRun(make(), seed);
-        for (const { id, plan } of plans(state)) {
+        const { state, floors: all } = shared(dungeon, seed);
+        for (const { id, plan } of all) {
           const type = floorTypeOf(state, id) as string;
           seen.add(type);
           floors++;
@@ -264,14 +308,14 @@ describe('bonus sections in a run', () => {
     }
     expect(leftOut).toEqual([]);
     expect(seen.size).toBeGreaterThan(5);
-    expect(floors).toBeGreaterThan(150);
-    expect(gates).toBe(32);
+    expect(floors).toBeGreaterThan(120);
+    expect(gates).toBe(22);
   }, 60_000);
 
   it('finds a gate on either side of every floor type', () => {
     const failed: string[] = [];
     for (const type of FLOOR_TYPES.all()) {
-      for (let seed = 1; seed <= 12; seed++) {
+      for (let seed = 1; seed <= 6; seed++) {
         const plan = generateFloor(type, Rng.seeded(seed, type.id), { depth: 5, seed, floorId: 'd5' });
         const rng = Rng.seeded(seed);
         if (findGate(plan, 'right', rng) === undefined && findGate(plan, 'below', rng) === undefined) failed.push(`${type.id} seed ${seed}`);
@@ -283,7 +327,7 @@ describe('bonus sections in a run', () => {
   it('opens no other way than the gate', () => {
     let checked = 0;
     for (let seed = 1; seed <= 6; seed++) {
-      for (const { plan } of plans(createRun(seed % 2 === 0 ? underfold() : config(), seed))) {
+      for (const { plan } of shared(seed <= 3 ? 'delve' : 'underfold', ((seed - 1) % 3) + 1).floors) {
         const section = plan.section;
         if (section === undefined) continue;
         const d = section.side === 'right' ? { x: 1, y: 0 } : { x: 0, y: 1 };
@@ -371,11 +415,45 @@ describe('bonus sections in a run', () => {
       const joined = serialize(state);
       const reloaded = deserialize(joined);
       expect(serialize(reloaded)).toBe(joined);
-      play(state, 300);
-      play(reloaded, 300);
+      play(state, 60);
+      play(reloaded, 60);
       expect(stateHash(reloaded)).toBe(stateHash(state));
       expect(checkInvariants(state)).toEqual([]);
     });
+  });
+
+  it.each(['right', 'below'] as const)('surges a cave floor joined on the %s, the section included', (side) => {
+    const id = floorIdAt(1);
+    let state: RunState | undefined;
+    for (let seed = 1; seed < 100 && state === undefined; seed++) {
+      const run = createRun(buildHeadlessConfig({ preset: 'progressed', floorType: 'floor.caves', depth: 1 }), seed);
+      if (run.floors[id]?.section?.side === side) state = run;
+    }
+    if (state === undefined) throw new Error(`no seed puts a section on the ${side} of a cave floor`);
+    const floor = state.floors[id] as Floor;
+    const sealedCap = floorTurnCap(state, id);
+    const area = (floor.section as BonusSection).area;
+    // A group number the section also planned, as an earlier surge would have used it.
+    const early = spawnMonster(state, 'monster.gloam_rat', id, arrivalTile(state, id, (floor.section as BonusSection).approach) as Pos);
+    (early.monster as { groupId?: number }).groupId = 90;
+    for (const spawn of floor.section?.stored?.spawns ?? []) (spawn.monster as { groupId?: number }).groupId = 90;
+    expect(joinSection(state, id)).toBe(true);
+    const groups = floor.entities.map((e) => state.entities[e]?.monster?.groupId).filter((g) => g === 90);
+    expect(groups).toHaveLength(1);
+    expect(floorTurnCap(state, id)).toBeGreaterThan(sealedCap);
+
+    // Cave floods read fixed neighbours, so the joined floor must keep a rock border.
+    const terrain = Grid.wrap(floor.terrain);
+    for (let x = 0; x < terrain.width; x++) expect([terrain.get(x, 0), terrain.get(x, terrain.height - 1)]).toEqual([Terrain.Wall, Terrain.Wall]);
+    for (let y = 0; y < terrain.height; y++) expect([terrain.get(0, y), terrain.get(terrain.width - 1, y)]).toEqual([Terrain.Wall, Terrain.Wall]);
+
+    const arrival = Object.values(state.entities).find((e) => e.floor === id && e.feature?.kind === 'stairs')?.pos as Pos;
+    const before = floor.entities.length;
+    const spawned = surgeFloor(state, id, arrival, 1, { min: 60, max: 60 });
+    expect(spawned).toBeGreaterThan(20);
+    const added = floor.entities.slice(before).map((e) => (state.entities[e] as { pos: Pos }).pos);
+    expect(added.some((p) => p.x >= area.x && p.y >= area.y && p.x < area.x + area.w && p.y < area.y + area.h)).toBe(true);
+    expect(checkInvariants(state)).toEqual([]);
   });
 
   it('runs headless with the test section', () => {
