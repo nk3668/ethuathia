@@ -69,3 +69,4 @@ More items are added when M2 becomes the current milestone.
 - [x] [ETH-275 Fix stash upgrade identify checks and equipStash chosen swap matching](ETH-275-stash-identify-secrecy-and-chosen-swap.md)
 - [x] [ETH-342 Explain when extra contract slots cannot add another objective](ETH-342-contract-board-useful-capacity.md)
 - [x] [ETH-366 Show upgrade names in full in the town trees](ETH-366-tree-node-names-cut-off.md)
+- [ ] [ETH-368 Give the Supplies card room in the Town panel](ETH-368-supplies-card-cramped.md)

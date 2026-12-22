@@ -1,6 +1,6 @@
 # Backlog Index
 
-**Next ID: ETH-367** (ETH-311 and ETH-312 are reserved for Gemini's two bonus-section types, being added on 2026-12-14.)
+**Next ID: ETH-370** (ETH-311 and ETH-312 are reserved for Gemini's two bonus-section types, being added on 2026-12-14.)
 
 **Current milestone: M5.6 (pre-M6 fixes, then the Cartographer, bonus sections and route forks). M5.5 closed 2026-12-21 (Nate); its open acceptance checks moved to ETH-360.**
 
@@ -471,6 +471,9 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-364](combat-items/ETH-364-untrained-unidentified-gear.md) | Stop auto-equip risking a curse for unidentified gear the wearer is untrained with | combat-items | M5.6 | P2 | idea | S |
 | [ETH-365](ui-shell/ETH-365-topbar-roused-tooltip.md) | Correct the floor tooltip's climb-out text in dungeons with Roused monsters | ui-shell | M5.6 | P2 | done | S |
 | [ETH-366](town-meta/ETH-366-tree-node-names-cut-off.md) | Show upgrade names in full in the town trees | town-meta | M5.6 | P2 | done | S |
+| [ETH-367](ui-shell/ETH-367-window-scrollbar-and-unused-tree-css.md) | Remove the extra window scrollbar and the unused upgrade tree styles | ui-shell | M5.6 | P3 | idea | S |
+| [ETH-368](town-meta/ETH-368-supplies-card-cramped.md) | Give the Supplies card room in the Town panel | town-meta | M5.6 | P3 | idea | S |
+| [ETH-369](ui-shell/ETH-369-altered-monster-names-in-logs.md) | Name altered monsters in full in the remaining log lines | ui-shell | M5.6 | P3 | idea | S |
 | [ETH-299](tools-balance/ETH-299-exploration-balance.md) | M5.6 capstone - bonus sections, Chart Fragments, route forks and return-trip balance | tools-balance | M5.6 | P2 | idea | M |
 | [ETH-359](tools-balance/ETH-359-eth166-docs-and-test-gaps.md) | Close the ETH-166 documentation and test gaps | tools-balance | M5.6 | P3 | idea | S |
 | [ETH-310](dungeon-gen/ETH-310-grove-keepers-as-creatures.md) | Turn the Elder Grove keepers into neutral or friendly creatures | dungeon-gen | M6 | P2 | idea | M |
