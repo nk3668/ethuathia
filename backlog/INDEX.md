@@ -1,6 +1,6 @@
 # Backlog Index
 
-**Next ID: ETH-362** (ETH-311 and ETH-312 are reserved for Gemini's two bonus-section types, being added on 2026-12-14.)
+**Next ID: ETH-365** (ETH-311 and ETH-312 are reserved for Gemini's two bonus-section types, being added on 2026-12-14.)
 
 **Current milestone: M5.6 (pre-M6 fixes, then the Cartographer, bonus sections and route forks). M5.5 closed 2026-12-21 (Nate); its open acceptance checks moved to ETH-360.**
 
@@ -466,6 +466,9 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-358](risk-omens/ETH-358-mid-depth-return-surge.md) | Check the Underfold return surge after a mid-depth contract | risk-omens | M5.6 | P2 | idea | S |
 | [ETH-360](tools-balance/ETH-360-dungeon-acceptance-sweep.md) | Run the 200-seed acceptance checks deferred from ETH-166 on both dungeons | tools-balance | M5.6 | P2 | idea | M |
 | [ETH-361](combat-items/ETH-361-unidentified-evasion-gear-gate.md) | Let auto-equip put on clearly better unidentified gear that gives no armor | combat-items | M5.6 | P2 | in-progress | S |
+| [ETH-362](combat-items/ETH-362-drop-order-ignores-weight.md) | Account for weight when an overloaded adventurer drops items | combat-items | M5.6 | P2 | idea | S |
+| [ETH-363](combat-items/ETH-363-unweighable-gear-stats.md) | Let auto-equip compare gear when a stat has no weight | combat-items | M5.6 | P2 | idea | S |
+| [ETH-364](combat-items/ETH-364-untrained-unidentified-gear.md) | Stop auto-equip risking a curse for unidentified gear the wearer is untrained with | combat-items | M5.6 | P2 | idea | S |
 | [ETH-299](tools-balance/ETH-299-exploration-balance.md) | M5.6 capstone - bonus sections, Chart Fragments, route forks and return-trip balance | tools-balance | M5.6 | P2 | idea | M |
 | [ETH-359](tools-balance/ETH-359-eth166-docs-and-test-gaps.md) | Close the ETH-166 documentation and test gaps | tools-balance | M5.6 | P3 | idea | S |
 | [ETH-310](dungeon-gen/ETH-310-grove-keepers-as-creatures.md) | Turn the Elder Grove keepers into neutral or friendly creatures | dungeon-gen | M6 | P2 | idea | M |
