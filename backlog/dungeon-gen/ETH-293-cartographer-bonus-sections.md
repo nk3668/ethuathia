@@ -2,7 +2,7 @@
 id: ETH-293
 title: Design bonus sections that expand dungeon floors and open through Cartographer charts
 type: spike
-status: in-progress
+status: done
 priority: P2
 milestone: M5.6
 epic: dungeon-gen
@@ -36,7 +36,7 @@ The approved design is [the bonus sections page](../../docs/design/m56-bonus-sec
 - The Trial Hall champion is two Danger above its floor and follows a fleeing party out.
 - The map keeps the main floor's size until a gate is found.
 - Sections are bigger than first sketched and grow with their floor. Claude set the starting sizes: 32 × 20 to 44 × 16 in the Old Delve, up to 60 × 22 or 52 × 32 on the largest floors.
-- Gemini's two types get open slots, tied to the Drowned Cisterns and the Black Fathoms.
+- Gemini's two types get open slots, tied to the Drowned Cisterns and the Black Fathoms. Until then those mini-bosses drop spare Lost Charts (ETH-292).
 
 ## Notes
 ### Terms (Nate, 2026-12-14)
