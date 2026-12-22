@@ -2,12 +2,12 @@
 id: ETH-352
 title: Speed up headless sim gate cohorts and deep-floor simulation
 type: chore
-status: idea
+status: in-progress
 priority: P2
 milestone: M5.6
 epic: tools-balance
 size: M
-assignee: unassigned
+assignee: claude
 depends_on: [ETH-152, ETH-329, ETH-337]
 created: 2026-12-21
 updated: 2026-12-21
@@ -30,7 +30,35 @@ During the ETH-166 Underfold pass (`e16fb50`), a single 100-seed `uf_ready` coho
 - [ ] Strict **T0 identity:** `0` state-hash diffs via `npm run sim -- --compare` on both Old Delve (fresh solo and mixed-4) and Underfold (20 seeds each).
 - [ ] `npm run check` and `npm run validate:content` pass cleanly.
 
+## Spec (approved by Nate, 2026-12-21)
+**Profile.** `main` at `700e6880`, `uf_ready` seed 3, one full run: 166.5 s, 16,805 steps, victory, hash `0f2ab41e3545c3`. Shares are inclusive and overlap.
+
+| Cost | Share | Cause |
+|---|---|---|
+| Stat lookups (`forEachBundle`) | 60% | Every `statValue` rebuilds all talent, gear, training and good-fit bundles |
+| - worn gear | 31% | Includes training (16.5%), whose labels and family are rebuilt each time |
+| - talents | 19% | `Object.entries` over every ally's talents on each lookup |
+| Harness `snapshot()` every step | 17% | Builds tooltip data; the harness reads only a few fields |
+| Goal maps (`relax`) | 9% | Binary heap over the whole floor |
+| Field of view | about 9% | Includes a sight stat lookup |
+| tsx `__name` wrappers | about 5% | Harness only: `keepNames` on inner functions |
+
+**Steps**, each its own commit with identical hashes:
+1. **Harness view** (`tools/headless/runner.ts`, `tacticsMetrics.ts`): a small read-only view replaces the per-step snapshot. Full snapshots only at the start, at the end and for `--stuck-by-rule`. `Snapshot` doesn't change.
+2. **Talents** (`src/sim/stats/talents.ts`): compile each talents object once, in a `WeakMap` keyed by the object.
+3. **Worn gear** (`src/sim/items/equipment.ts`, `training.ts`): cache training by class, race and family, and `gearBundleParts` per item for the worn case only. An entry is reused only if every property field, the wearer's class and race, and the two scaling attribute values are unchanged.
+4. **Good fit** (`src/sim/stats/fit.ts`): cache by class and picks, comparing the pick values.
+5. **Pre-bundled worker** (`tools/parallel.ts`, `parallel-worker.mjs`): bundle the harness once per command with Vite, without `keepNames`, into a temp folder removed afterwards. `--jobs 1` keeps using tsx.
+6. **Only if still under 3x**, after a new profile: a bucket queue in `relax`, then a cheaper `fieldOfView`, then the scans in `hostilesOnFloor` and `scheduledActors`.
+
+**Rules.** Bundle order and repeated per-rank adds stay exactly as they are (floating-point sums depend on order). Caches live outside `RunState`, so saves, hashes and `STATE_VERSION` don't change. Final stat values are not cached. If 3x can't be reached safely, report the measured figure to Nate.
+
+**Tests.** Cached and fresh `getStat` parts match through a seeded run and after equip, enchant, identify, level-up, tactics swap, ally death and revival; a cloned state gives the same values; the harness view matches the full snapshot; bundled workers match `--jobs 1`.
+
+**Peer review:** High (shared stat engine).
+
 ## Log
 - 2026-12-21: Filed during the ETH-166 Underfold 100-seed CLI gate (`e16fb50`, where `uf_ready` 100s took 1,753 s on 10 jobs) per Nate's request, aligned to M6.1.
 - 2026-12-21: Moved from M6.1 to M5.6, to be done before M6 starts (Nate).
 - 2026-12-21: Benchmark cut from 20–40 seeds to 20 under Nate's new limit: no run over 20 seeds before the milestone's balancing item.
+- 2026-12-21: Started as the only item of M5.6 Wave 3 on `eth-352-faster-sims`, from `m56-wave-3`. Nate approved the spec.
