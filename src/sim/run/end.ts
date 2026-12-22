@@ -19,6 +19,8 @@ import { depthRevealed, dungeonDepth, floorNode, floorTypeOf } from '../floors/d
 import { announceStratum } from '../floors/stratumView';
 import { carriesCrate, enchantedKitIds, issuedKitSummary, stampedKitIds } from '../items/kit';
 import { itemSale, settleSupplies, stashSale, tradeBonusOf } from '../items/sale';
+import { CONTRACTS_TRACKER, revealContractRecords } from '../quests/contracts';
+import type { ContractRecord } from '../quests/contracts';
 import { VICTORY_CHECKS } from '../registries';
 import type { EntityId, RunState } from '../state';
 import { TROPHIES } from './result';
@@ -306,6 +308,8 @@ export function runResult(state: RunState): RunResult {
   const supplies = settleSupplies(state, runEnd.outcome);
   const stash = stashSale(state, runEnd.outcome);
   const converted = trophies + sale.trophies + (stash?.trophies ?? 0);
+  const trackers = trackerExtras(state);
+  const contracts = trackers[CONTRACTS_TRACKER.id] as ContractRecord[] | undefined;
   return clonePlain({
     outcome: runEnd.outcome,
     atRisk,
@@ -314,7 +318,8 @@ export function runResult(state: RunState): RunResult {
     turns: state.turn,
     deepestDepth: state.domains.floors.deepest,
     extras: {
-      ...trackerExtras(state),
+      ...trackers,
+      ...(contracts === undefined ? {} : { [CONTRACTS_TRACKER.id]: revealContractRecords(state, contracts) }),
       'run.end': runEnd,
       'run.party': partyRecords(state),
       'run.gold': goldRecord,

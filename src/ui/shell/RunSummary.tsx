@@ -39,7 +39,7 @@ import {
   unlockLines,
 } from './runSummaryText';
 import type { SalvageSummary } from './runSummaryText';
-import { rewardText } from './logText/quests';
+import { contractRewardText, rewardText } from './logText/quests';
 import { contentName, momentLine } from './text';
 
 /** Turn counts in full, as in the top bar. */
@@ -176,7 +176,10 @@ function SummaryDialog({ report, run }: { report: RunReport; run?: number }) {
                   {c.complete ? (
                     <span>✔ complete · paid {rewardText(c.reward)}</span>
                   ) : (
-                    <span className={styles.fell}>✘ not complete · {rewardText(c.reward)} unpaid</span>
+                    <span className={styles.fell}>
+                      ✘ not complete ·{' '}
+                      {c.depthBonus === undefined ? `${rewardText(c.reward)} unpaid` : `unpaid: ${contractRewardText(c.reward, c.depthBonus)}`}
+                    </span>
                   )}
                 </li>
               ))}

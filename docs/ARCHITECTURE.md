@@ -875,11 +875,16 @@ Content in `src/content/contracts.ts`; sim in `src/sim/quests/`; Prepare section
   its item. `syncContracts` runs in the domain's `turnStart`, `turnEnd` and `stepEnd` hooks: it
   syncs the objectives, mirrors each contract's progress into its `ContractState` and emits the
   contract events below.
-- **Events** (log text in `logText/quests.ts`): `contractsTaken { contracts: { contract, reward }[] }`
+- **Events** (log text in `logText/quests.ts`): `contractsTaken { contracts: { contract, reward, depthBonus? }[] }`
   on the run's first turn (none without contracts); `contractProgress { contract, current,
   target }` when a contract moves without completing; `contractCompleted { contract, actor,
   reward, floor, pos }` (the `contractComplete` highlight); `contractLost { contract }` when a
   complete contract no longer is (the relic's bearer fell).
+- **Depth secrecy (ETH-354):** a bottom-floor `recover` contract pays more past floor 12, so before
+  `depthRevealed` the `contractsTaken` event, the snapshot and the tracker carry
+  `knownContractReward`: the base plus `depthBonus { perFloor, past }` (only where the public depth
+  range goes past 12). `contractCompleted` carries the full `contractReward`. Every surface words it
+  with `contractRewardText`; `runResult` gives a revealed, unfinished contract its exact reward.
 - **Relic placement:** the floor plan hook `quests.relic` (`FloorPlanHook`, below) puts each
   `recover` contract's item on the bottom floor, generated or hand-built: a free tile in the
   farthest quarter by walking distance from the stairs up, picked with
@@ -888,7 +893,7 @@ Content in `src/content/contracts.ts`; sim in `src/sim/quests/`; Prepare section
   is complete as the party walks out; its detail ("The contract was done: Recover the relic.")
   leads the run's cause.
 - **Rewards:** `track.contracts` reduces `contractsTaken` / `contractCompleted` /
-  `contractLost` into `{ contracts: ContractRecord[] }` (`{ contract, reward, complete }`) and pays
+  `contractLost` into `{ contracts: ContractRecord[] }` (`{ contract, reward, depthBonus?, complete }`) and pays
   the completed ones' rewards into the at-risk total (a lost one is taken back; a wipe's share is
   ETH-023's). Its extras, `RunResult.extras['track.contracts']`, are the `ContractRecord[]`: the
   run summary lists them and the `history` slice (v3) keeps them as `RunRecord.contracts`.
@@ -3357,4 +3362,5 @@ modifying a critical service in the categories below:
 | A configurable **numeric range `{ min?, max? }`** with positive defaults (spawn counts, loot quantities, depth bounds, cooldowns) | **Use `clampRange` + `{ max: 0 }` boundary test:** compute and clamp `max` before clamping `min <= max` via `clampRange` (`src/core/range.ts`) and assert `{ max: 0 }` produces `{ min: 0, max: 0 }`. | `src/core/range.ts`, `test/core/range.test.ts`, caller suite | **Low-Medium / Medium** — stops positive `defaultMin` from overriding explicit disable (`max: 0`) |
 | A new **elite trait, loot tier, or way a monster carries gear** (ETH-052) | **Elite loot guard:** tier 0 draws no RNG, loot streams are separate from the layout, carried gear is never cursed and stays unidentified, an artifact drops at most once per run in any floor build order and never the cache artifact, and every new template fits at least five monsters. A **dungeon-exclusive artifact** (`ArtifactDef.dungeon`, ETH-294) adds: `weight 0`, a `maxDepth` inside its dungeon's shallowest roll, drops only on its seeded drop floor at the floor's own depth (never Danger or `extraDepth`), never in another dungeon or on a return-trip wave, once per run in any build order, and a Codex row that names the first floor and never the dungeon's depth | `test/sim/elites.test.ts`, `test/sim/exclusiveArtifacts.test.ts`, `test/content/bestiary.test.ts` | Loot rules can't move a wall or a spawn, and no item or secret leaks |
 | A new **named unique** (`MonsterDef.unique`) or anything that adds monsters to a floor outside the spawn pool (a mini-boss hook, a rare-unique hook, summons) | **Unique-once guard** (a rare unique too, ETH-109: `rareUniqueRun` is one seeded roll per run, its drop artifact has weight 0): a unique is `handPlaced`, no spawn pool, respawn wave or surge draws it, and invariant `combat.uniques` fails when two live entities share a unique def; the reachability check flags a unique no stratum places. | `test/sim/uniques.test.ts`, `src/sim/combat/invariants.ts`, `tools/content-reachability.ts` | **Medium / High**: a unique can never stand twice or go missing |
+| A **reward or number that depends on the hidden depth** (ETH-354) | **Two-depths guard:** two runs that differ only in rolled depth give identical events, snapshot slice, log text, tracker state and run result until the depth is revealed; the payout is asserted separately. | `test/sim/contractSecrecy.test.ts` | **High / High**: a number can never be solved for the depth |
 | Any text on the Prepare screen that **describes a dungeon's difficulty** (the Dungeon panel's label and summary, ETH-295) | **Definition-only preview guard:** the preview is a pure function of the `DungeonDef` (`dungeonDifficulty`, `src/meta/prepare/difficulty.ts`) and imports nothing from `src/sim`. Its text is identical across Codex-discovery states and across run seeds that roll different depths, names no stratum, prints only the allowed integers (depth range, Danger at the top and bottom, the tier numbers), and holds no odds wording ("chance", "probability", "%", "recommended", "you will"). | `test/meta/difficulty.test.ts`, `test/ui/prepare.test.tsx` | **High / High**: a difficulty label can never leak a rolled depth or an unvisited band |

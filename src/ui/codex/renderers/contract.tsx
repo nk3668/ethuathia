@@ -2,9 +2,18 @@
 import { BUILDINGS, CONTRACTS, DUNGEONS, opensBuilding, opensTier, tierBand } from '../../../content';
 import type { ContractDef } from '../../../content';
 import { isAvailable } from '../../../meta';
-import { describeObjective } from '../../../sim';
-import { rewardText } from '../../shell/logText/quests';
+import { contractDepthBonus, describeObjective, MAX_DEPTH } from '../../../sim';
+import { contractRewardText } from '../../shell/logText/quests';
 import { defineCodexRenderer } from '../types';
+
+/**
+ * The reward with its depth rule. A contract tied to no dungeon shows the rule in general: it
+ * names no dungeon and no dungeon's depth.
+ */
+function paysText(def: ContractDef): string {
+  const maxDepth = def.dungeon !== undefined && DUNGEONS.has(def.dungeon) ? DUNGEONS.get(def.dungeon).depth.max : MAX_DEPTH;
+  return contractRewardText(def.reward, contractDepthBonus(def.id, maxDepth));
+}
 
 /** What a building quest opens: "Smithy", or for a tier quest "Smithy, tier 2". */
 function opensText(def: ContractDef): string {
@@ -46,7 +55,7 @@ export default defineCodexRenderer({
         ]),
     {
       label: 'Reward',
-      value: rewardText(def.reward),
+      value: paysText(def),
       hint: 'Paid into the run’s at-risk total when the contract is complete. A wipe loses a share of it.',
       key: true,
     },

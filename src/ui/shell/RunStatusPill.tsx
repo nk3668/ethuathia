@@ -5,6 +5,7 @@ import type { RewardAmounts } from '../../sim';
 import { Tooltip } from '../kit';
 import { useSimStore } from '../stores/simStore';
 import { useUiStore } from '../stores/uiStore';
+import { contractRewardText } from './logText/quests';
 import { currencyName } from './runSummaryText';
 import styles from './RunStatusPill.module.css';
 
@@ -102,7 +103,7 @@ export function RunStatusPill() {
                 <br />
                 Status: {c.complete ? 'Complete (walk back out to claim victory)' : `${c.current} of ${c.target}`}.
                 <br />
-                Reward: {formatRewardList(c.reward)}.
+                Reward: {contractRewardText(c.reward, c.depthBonus, formatRewardList)}.
               </>
             }
           >

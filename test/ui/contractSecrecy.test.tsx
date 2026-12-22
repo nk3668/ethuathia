@@ -1,0 +1,110 @@
+// @vitest-environment jsdom
+/** What each screen says about the relic contract's depth bonus (ETH-354). */
+import { cleanup, render, screen, within, act } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { CONTRACT_RECOVER_RELIC, DUNGEON_UNDERFOLD } from '../../src/content';
+import { applyRunResult, newProfile } from '../../src/meta';
+import { emptyRunResult, renownForFloor } from '../../src/sim';
+import type { RunReport, Snapshot } from '../../src/sim';
+import { codexEntry } from '../../src/ui/codex/registry';
+import { PrepareScreen } from '../../src/ui/prepare/PrepareScreen';
+import { RunStatusPill } from '../../src/ui/shell/RunStatusPill';
+import { RunSummary } from '../../src/ui/shell/RunSummary';
+import { RENOWN_FORMULA_EXAMPLES, RENOWN_FORMULA_TEXT } from '../../src/ui/shell/runSummaryText';
+import { resetProfileStore, useProfileStore } from '../../src/ui/stores/profileStore';
+import { useRunStore } from '../../src/ui/stores/runStore';
+import { useSimStore } from '../../src/ui/stores/simStore';
+import { fixtureDomains } from './fixtures';
+
+const RELIC = CONTRACT_RECOVER_RELIC.id;
+const RULE = '100 Renown, plus 140 for each floor the dungeon has past 12';
+
+beforeEach(() => {
+  resetProfileStore();
+  useSimStore.getState().reset();
+});
+afterEach(cleanup);
+
+/** The Prepare screen's text with `dungeon` chosen (the Underfold opens on a first Old Delve victory). */
+function prepareText(dungeon: string | null): string {
+  if (dungeon !== null) {
+    const won = applyRunResult(newProfile(), {
+      ...emptyRunResult('victory'),
+      extras: { 'quests.objectives': [{ key: 'contract:contract.long_muster', owner: { kind: 'contract', id: 'contract.long_muster' }, status: 'complete' }] },
+    });
+    useProfileStore.setState({ profile: { ...won, prepare: { ...won.prepare, choices: { ...won.prepare.choices, dungeon: { dungeonId: dungeon } } } } });
+  }
+  useRunStore.setState({ screen: 'prepare', startError: null });
+  render(<PrepareScreen />);
+  return screen.getByTestId('prepare-contracts').textContent ?? '';
+}
+
+describe('contract depth bonus text', () => {
+  it('is on Prepare for the Underfold and not for the Old Delve', () => {
+    expect(prepareText(null)).toContain('Pays 100 Renown');
+    expect(screen.getByTestId('prepare-contracts').textContent).not.toContain('for each floor');
+    cleanup();
+    resetProfileStore();
+    const text = prepareText(DUNGEON_UNDERFOLD.id);
+    expect((screen.getByRole('radio', { name: /Underfold/ }) as HTMLInputElement).checked).toBe(true);
+    expect(text).toContain(`Pays ${RULE}`);
+  });
+
+  it('is in the Codex contract entry, naming no dungeon', () => {
+    const entry = codexEntry(RELIC);
+    const fields = entry?.renderer.fields?.(entry.def as never) ?? [];
+    const reward = fields.find((f) => f.label === 'Reward');
+    expect(reward?.value).toBe(RULE);
+    expect(JSON.stringify(fields)).not.toContain('Underfold');
+  });
+
+  it('is in the contract chip tooltip until the exact reward is known', async () => {
+    const snap = (reward: number, hidden: boolean): Snapshot => {
+      const domains = fixtureDomains();
+      return {
+        turn: 1,
+        seed: 1,
+        habitSlots: 1,
+        floor: { id: 'd1', depth: 1, width: 1, height: 1, terrain: new Uint8Array(1), explored: { seen: 1, total: 1, fraction: 1 } },
+        domains: {
+          ...domains,
+          quests: {
+            contracts: [
+              { contract: RELIC, current: 0, target: 1, complete: false, reward: { renown: reward }, ...(hidden ? { depthBonus: { perFloor: 140, past: 12 } } : {}) },
+            ],
+          },
+        },
+      } as unknown as Snapshot;
+    };
+    useSimStore.getState().receiveSnapshot(snap(100, true));
+    render(<RunStatusPill />);
+    const chip = within(screen.getByRole('region', { name: 'Run status' })).getByText(/Recover the relic/);
+    act(() => (chip.closest('[tabindex="0"]') as HTMLElement).focus());
+    expect((await screen.findByRole('tooltip')).textContent).toContain(`Reward: ${RULE}.`);
+    act(() => useSimStore.getState().receiveSnapshot(snap(1500, false)));
+    expect(screen.getByRole('tooltip').textContent).toContain('Reward: 1.5k Renown.');
+    expect(screen.getByRole('tooltip').textContent).not.toContain('for each floor');
+  });
+
+  it('is on the run summary for an unfinished contract on an unrevealed dungeon', () => {
+    const report: RunReport = {
+      result: {
+        ...emptyRunResult('retreat'),
+        extras: {
+          'track.contracts': [{ contract: RELIC, reward: { renown: 100 }, depthBonus: { perFloor: 140, past: 12 }, complete: false }],
+        },
+      },
+      end: { outcome: 'retreat', turn: 10, cause: 'Left.', depth: 2 },
+    };
+    useRunStore.setState({ report, summaryOpen: true, pastRun: null });
+    render(<RunSummary />);
+    expect(screen.getByRole('region', { name: 'Contracts' }).textContent).toContain(`not complete · unpaid: ${RULE}`);
+  });
+
+  it('is explained in the Renown formula, with a deep example floor', () => {
+    expect(RENOWN_FORMULA_TEXT).toContain('each floor past 12 adds 17 × (floor − 12)^1.55');
+    expect(RENOWN_FORMULA_EXAMPLES).toContain(`Floor 20: ${renownForFloor(20)}`);
+    // The formula as worded gives the examples' numbers.
+    expect(renownForFloor(20)).toBe(Math.round(10 * 20 ** 1.3) + Math.round(17 * 8 ** 1.55));
+  });
+});
