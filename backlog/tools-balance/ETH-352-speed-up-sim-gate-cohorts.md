@@ -2,7 +2,7 @@
 id: ETH-352
 title: Speed up headless sim gate cohorts and deep-floor simulation
 type: chore
-status: pending-review
+status: done
 priority: P2
 milestone: M5.6
 epic: tools-balance
@@ -73,3 +73,4 @@ During the ETH-166 Underfold pass (`e16fb50`), a single 100-seed `uf_ready` coho
   After steps 1 to 5, a profile of the same seed 3 run showed `relax` at 24%, `fieldOfView` at 11% and stat lookups at 22% (from 60%).
 - 2026-12-21: Verified. T0 identity, 20 seeds each on Old Delve solo, Old Delve party of four and Underfold `uf_ready`: every hash and every reported field matches `700e6880`, checked with `--baseline` against reports saved from that revision (the same comparison as `--compare`). Full suite: 3,927 tests pass, with typecheck, lint and content validation clean. `--legacy-casters` gives the same results on one job and two. In the dev build, stat tooltips, tactics swaps and an auto-equip all updated the stats at once.
 - 2026-12-21: PR [#316](https://github.com/nk3668/ethuathia/pull/316) into `m56-wave-3`. Self-review of the published diff at `745244d5` found no issues. A second search confirmed that nothing in `src/sim` or `src/meta` changes a talents object or a nested item property value in place, and that worn bundles read only what `wornBundleParts` checks. Peer review: High.
+- 2026-12-21: Done. Nate authorized merging #316 without a peer review, and then Wave 3 into `main` after a check of the wave branch.
