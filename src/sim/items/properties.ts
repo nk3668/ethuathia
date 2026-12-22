@@ -81,7 +81,12 @@ export interface ItemPropertyKind<T = unknown> {
   readonly field: ItemPropertyField;
   /** What a present value must look like. */
   readonly schema: z.ZodType<T>;
-  /** Extra bundles while the item is worn, after the def's bundle. Default: none. */
+  /**
+   * Extra bundles while the item is worn, after the def's bundle. Default: none. With `knownOnly`
+   * off the result is cached (ETH-352, `gearBundleParts`), so it may depend only on the item's def
+   * and property fields, the wearer's class and race and the weapon scaling attributes, and a
+   * field's value must be replaced, never changed in place.
+   */
   bundles?(ctx: ItemPropertyCtx, value: T): readonly Bundle[];
   /**
    * Like `bundles`, but lets the property credit a specific content source, tooltip label, or
@@ -167,6 +172,13 @@ const ITEM_PROPERTY_LIST: readonly ItemPropertyKind[] = [
 ];
 
 const kinds: ItemPropertyKind[] = [];
+/** Counts changes to `kinds`, so bundles cached under an older set are worked out again. */
+let revision = 0;
+
+/** Changes whenever a property kind is registered or removed. */
+export function itemPropertiesRevision(): number {
+  return revision;
+}
 
 /** Every property kind, in a fixed order. Read at run time only. */
 export const ITEM_PROPERTIES: readonly ItemPropertyKind[] = kinds;
@@ -183,9 +195,12 @@ export function registerItemProperty<T>(kind: ItemPropertyKind<T>): () => void {
   if (kinds.some((o) => o.id === k.id)) throw new Error(`Duplicate item property "${k.id}"`);
   if (kinds.some((o) => o.field === k.field)) throw new Error(`Item property "${k.id}" claims field "${k.field}", which is taken`);
   kinds.push(k);
+  revision++;
   return () => {
     const i = kinds.indexOf(k);
-    if (i >= 0) kinds.splice(i, 1);
+    if (i < 0) return;
+    kinds.splice(i, 1);
+    revision++;
   };
 }
 

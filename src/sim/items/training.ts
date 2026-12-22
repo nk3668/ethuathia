@@ -16,23 +16,42 @@
  *
  * Imports only content and `properties` types: `properties.ts` imports this file.
  */
-import { gearFamily, GEAR_FAMILY_INFO, ITEMS, TRAINING_LEVEL_TEXT, trainingLevel } from '../../content';
-import type { Bundle, ItemDef, Modifier, TrainingLevel } from '../../content';
+import { CLASSES, gearFamily, GEAR_FAMILY_INFO, ITEMS, RACES, TRAINING_LEVEL_TEXT, trainingLevel } from '../../content';
+import type { Bundle, GearFamily, ItemDef, Modifier, TrainingLevel } from '../../content';
 import type { Entity } from '../state';
 import type { ItemInstance } from './instance';
 import type { ItemBundle, ItemDerivedProperty } from './properties';
 
+/** How well a class and race are trained with a family, as the training property credits it. */
+export interface GearTraining {
+  readonly level: TrainingLevel;
+  readonly source: string;
+  readonly label: string;
+}
+
+/** Each class, race and family's training, worked out once (ETH-352): it depends only on content. */
+const trainings = new Map<string, GearTraining>();
+
+function gearTraining(classId: string, raceId: string, family: GearFamily): GearTraining {
+  const key = `${classId} ${raceId} ${family}`;
+  const cached = trainings.get(key);
+  if (cached !== undefined) return cached;
+  const t = trainingLevel(classId, raceId, family);
+  const name = GEAR_FAMILY_INFO[family].label.toLowerCase();
+  const source = t.parts.find((p) => p.step < 0)?.source ?? t.parts.find((p) => p.step > 0)?.source ?? classId;
+  const label = t.level === 1 ? `Gifted with ${name}` : t.level === -1 ? `Untrained with ${name}` : t.level === -2 ? `Unfit with ${name}` : `Trained with ${name}`;
+  const out: GearTraining = { level: t.level, source, label };
+  // A class or race not registered yet could still be, so only a known pair is kept.
+  if (CLASSES.has(classId) && RACES.has(raceId)) trainings.set(key, out);
+  return out;
+}
+
 /** The training of `wearer` with `item`: absent for a wearer with no class (a monster) and for gear with no family. */
-export function itemTraining(wearer: Entity | undefined, item: ItemInstance): { level: TrainingLevel; source: string; label: string } | null {
+export function itemTraining(wearer: Entity | undefined, item: ItemInstance): GearTraining | null {
   const adv = wearer?.adventurer;
   if (adv === undefined) return null;
   const family = gearFamily(ITEMS.get(item.def));
-  if (family === undefined) return null;
-  const t = trainingLevel(adv.classId, adv.raceId, family);
-  const name = GEAR_FAMILY_INFO[family].label.toLowerCase();
-  const source = t.parts.find((p) => p.step < 0)?.source ?? t.parts.find((p) => p.step > 0)?.source ?? adv.classId;
-  const label = t.level === 1 ? `Gifted with ${name}` : t.level === -1 ? `Untrained with ${name}` : t.level === -2 ? `Unfit with ${name}` : `Trained with ${name}`;
-  return { level: t.level, source, label };
+  return family === undefined ? null : gearTraining(adv.classId, adv.raceId, family);
 }
 
 /**

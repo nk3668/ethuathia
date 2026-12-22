@@ -45,8 +45,9 @@ import type { ItemInstance } from './instance';
 import { inventoryOf } from './inventory';
 import { hiddenGearMargin } from './hiddenValue';
 import { itemName } from './name';
-import { propertyBundleParts } from './properties';
+import { ITEM_PROPERTIES, itemPropertiesRevision, propertyBundleParts } from './properties';
 import { worthPair, worthText } from './worthTiebreak';
+import { weaponScaling } from './scaling';
 import { itemTraining, trainingShortfall } from './training';
 import type { ItemBundle } from './properties';
 
@@ -87,8 +88,67 @@ export function gearBundles(state: RunState, wearer: Entity | undefined, item: I
  * `gearBundles` with how `getStat` credits each one: a property's bundle may name another source
  * and a label (ETH-082's weapon scaling credits the wielder's attributes) and a `potency` (ETH-044).
  * When `knownOnly` is true, hidden properties (and unidentified jewelry base stats) are omitted.
+ * The result may be shared with later calls: don't change it.
  */
-export function gearBundleParts(state: RunState, wearer: Entity | undefined, item: ItemInstance, knownOnly = false, skipTraining = false): ItemBundle[] {
+export function gearBundleParts(state: RunState, wearer: Entity | undefined, item: ItemInstance, knownOnly = false, skipTraining = false): readonly ItemBundle[] {
+  // What combat reads on every stat lookup; the other views depend on what the party has identified.
+  if (!knownOnly && !skipTraining) return wornBundleParts(state, wearer, item);
+  return buildBundleParts(state, wearer, item, knownOnly, skipTraining);
+}
+
+/** An item's worn bundles and what they were worked out from. */
+interface WornParts {
+  readonly revision: number;
+  readonly def: string;
+  readonly classId: string | undefined;
+  readonly raceId: string | undefined;
+  /** The wielder's two weapon scaling attributes, `null` when the weapon doesn't scale for them. */
+  readonly scaled: number | null;
+  readonly unarmed: number | null;
+  /** The item's value of each property field, in `ITEM_PROPERTIES` order. */
+  readonly fields: readonly unknown[];
+  readonly parts: readonly ItemBundle[];
+}
+
+/** Each item's last worn bundles (ETH-352). Outside `RunState`, so saves and hashes don't see it. */
+const worn = new WeakMap<ItemInstance, WornParts>();
+
+/** `buildBundleParts` for the worn case, reused while everything it reads is unchanged. */
+function wornBundleParts(state: RunState, wearer: Entity | undefined, item: ItemInstance): readonly ItemBundle[] {
+  const revision = itemPropertiesRevision();
+  const adventurer = wearer?.adventurer;
+  const scaling = weaponScaling(wearer, item);
+  const scaled = scaling?.value ?? null;
+  const unarmed = scaling?.unarmedValue ?? null;
+  const values = item as unknown as Record<string, unknown>;
+  const cached = worn.get(item);
+  if (
+    cached !== undefined &&
+    cached.revision === revision &&
+    cached.def === item.def &&
+    cached.classId === adventurer?.classId &&
+    cached.raceId === adventurer?.raceId &&
+    cached.scaled === scaled &&
+    cached.unarmed === unarmed &&
+    ITEM_PROPERTIES.every((kind, i) => cached.fields[i] === values[kind.field])
+  ) {
+    return cached.parts;
+  }
+  const parts = buildBundleParts(state, wearer, item, false, false);
+  worn.set(item, {
+    revision,
+    def: item.def,
+    classId: adventurer?.classId,
+    raceId: adventurer?.raceId,
+    scaled,
+    unarmed,
+    fields: ITEM_PROPERTIES.map((kind) => values[kind.field]),
+    parts,
+  });
+  return parts;
+}
+
+function buildBundleParts(state: RunState, wearer: Entity | undefined, item: ItemInstance, knownOnly: boolean, skipTraining: boolean): ItemBundle[] {
   if (knownOnly && wearer !== undefined && !isInstanceTypeKnown(state, item)) return [];
   const bundle = itemDef(item).bundle;
   const own: ItemBundle[] = bundle === undefined ? [] : [{ bundle }];
