@@ -2,7 +2,7 @@
 id: ETH-354
 title: Stop the Underfold contract reward revealing the hidden depth, and correct the Renown text
 type: bug
-status: in-progress
+status: pending-review
 priority: P1
 milestone: M5.6
 epic: quests
@@ -49,3 +49,4 @@ Before the depth is revealed the player sees the base and the rule: "100 Renown,
 - 2026-12-21: Filed from the read-only review of ETH-166 (merged #308 and branch commit `e16fb50`). Found by reading the code; no tests or sims were run.
 - 2026-12-21: Moved from M6.1 to M5.6, to be done before M6 starts (Nate).
 - 2026-12-21: M5.6 Wave 1 (ETH-353 and ETH-354) started by Claude. Nate approved the spec above. Branch `eth-354-contract-depth-secrecy`, PR into `m56-wave-1`.
+- 2026-12-21: PR [#310](https://github.com/nk3668/ethuathia/pull/310) opened into `m56-wave-1`. Self-review of `198d675` against the spec: no findings. `npm run check` passes (3,829 tests). Old Delve T0 against `deff76a`: 20 of 20 hashes match, solo and with a mixed party of four. Underfold, 8 seeds: hashes differ only through the stored reward; turns, outcomes and currency match. Prepare and the Renown tooltip checked in the browser. Peer review: High. Deferred: 200-seed suites (on hold).
