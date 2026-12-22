@@ -462,7 +462,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-352](tools-balance/ETH-352-speed-up-sim-gate-cohorts.md) | Speed up headless sim gate cohorts and deep-floor simulation | tools-balance | M5.6 | P2 | done | M |
 | [ETH-355](codex-tooltips/ETH-355-roused-surge-text.md) | Fix the names and Codex text of Roused return-trip monsters | codex-tooltips | M5.6 | P2 | idea | S |
 | [ETH-356](characters/ETH-356-siphon-mend-heal-and-talents.md) | Make the AI see Siphon Mend as a self-heal and retune its talents | characters | M5.6 | P2 | idea | M |
-| [ETH-357](combat-items/ETH-357-old-delve-deep-surge-loot.md) | Keep Underfold gear out of Old Delve Deep Surge finds | combat-items | M5.6 | P2 | in-progress | S |
+| [ETH-357](combat-items/ETH-357-old-delve-deep-surge-loot.md) | Keep Underfold gear out of Old Delve Deep Surge finds | combat-items | M5.6 | P2 | done | S |
 | [ETH-358](risk-omens/ETH-358-mid-depth-return-surge.md) | Check the Underfold return surge after a mid-depth contract | risk-omens | M5.6 | P2 | idea | S |
 | [ETH-360](tools-balance/ETH-360-dungeon-acceptance-sweep.md) | Run the 200-seed acceptance checks deferred from ETH-166 on both dungeons | tools-balance | M5.6 | P2 | idea | M |
 | [ETH-361](combat-items/ETH-361-unidentified-evasion-gear-gate.md) | Let auto-equip put on clearly better unidentified gear that gives no armor | combat-items | M5.6 | P2 | done | S |
