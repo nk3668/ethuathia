@@ -1,0 +1,112 @@
+// @vitest-environment jsdom
+/** ETH-342: the Town and Prepare say when a contract slot would stay empty. */
+import { cleanup, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { CONTRACTS, isBuildingQuest, opensTarget, UPGRADES } from '../../src/content';
+import { newProfile } from '../../src/meta';
+import { PrepareScreen } from '../../src/ui/prepare/PrepareScreen';
+import { resetProfileStore, useProfileStore } from '../../src/ui/stores/profileStore';
+import { useRunStore } from '../../src/ui/stores/runStore';
+import { TownPanel } from '../../src/ui/town/TownPanel';
+
+const questTargets = () => CONTRACTS.all().flatMap((d) => (isBuildingQuest(d) ? [opensTarget(d) as string] : []));
+
+function setProfile(owned: string[], unlocked: string[] = []) {
+  const p = newProfile();
+  useProfileStore.setState({
+    profile: {
+      ...p,
+      upgrades: { owned, ranks: Object.fromEntries(owned.map((id) => [id, UPGRADES.get(id).ranks?.max ?? 1])) },
+      milestones: { unlocked: unlocked.map((id) => ({ id, run: 1 })) },
+    },
+  });
+}
+
+/** The "Right now" fact in a node's detail card, or `null` when it has none. */
+async function rightNow(name: string): Promise<string | null> {
+  const user = userEvent.setup();
+  render(<TownPanel />);
+  await user.click(within(screen.getByRole('list', { name: 'Upgrades' })).getByRole('button', { name: new RegExp(`^(✓|🔒)?${name}\\b`, 'u') }));
+  const detail = screen.getByRole('region', { name: `${name} details` });
+  const term = within(detail).queryByText('Right now');
+  return term === null ? null : (term.nextElementSibling?.textContent ?? '');
+}
+
+const LIMIT = 'Each contract can be taken once, and only one building quest per run.';
+
+beforeEach(() => {
+  resetProfileStore();
+  useRunStore.getState().openPrepare();
+});
+afterEach(() => {
+  cleanup();
+  resetProfileStore();
+});
+
+describe('a contract slot node in the Town (ETH-342)', () => {
+  it('says the third board offer would stay empty with two slots and a building quest offered', async () => {
+    setProfile(['upgrade.contract_board']);
+    expect(await rightNow('Third Contract Board')).toBe(
+      `A run could take 2 contracts at most right now, and you have 2 slots, so this one would stay empty for now. ${LIMIT}`,
+    );
+  });
+
+  it('says so with no building quests left', async () => {
+    setProfile(['upgrade.contract_board'], questTargets());
+    expect(await rightNow('Third Contract Board')).toBe(
+      `A run could take 1 contract at most right now, and you have 2 slots, so this one would stay empty for now. ${LIMIT}`,
+    );
+  });
+
+  it('says when only a quest not yet offered would fill it', async () => {
+    setProfile([], ['building.smithy']);
+    expect(await rightNow('Contract Board')).toBe(
+      `A run could take 1 contract at most right now, and you have 1 slot. This one would stay empty until a building quest is offered. ${LIMIT}`,
+    );
+  });
+
+  it('says when it would be used at once', async () => {
+    setProfile([]);
+    expect(await rightNow('Contract Board')).toBe(
+      `A run could take 2 contracts at most right now, and you have 1 slot, so this one would be used at once. ${LIMIT}`,
+    );
+  });
+
+  it('words an owned node for what is owned', async () => {
+    setProfile(['upgrade.contract_board']);
+    expect(await rightNow('Contract Board')).toBe(`A run could take 2 contracts at most right now, and you have 2 slots, so every slot can be used. ${LIMIT}`);
+    cleanup();
+    setProfile(['upgrade.contract_board'], ['building.smithy']);
+    expect(await rightNow('Contract Board')).toBe(`A run could take 1 contract at most right now, and you have 2 slots, so 1 stays empty until a building quest is offered. ${LIMIT}`);
+  });
+
+  it('adds no row to a node that grants no contract slot', async () => {
+    setProfile([]);
+    expect(await rightNow('Second Berth')).toBeNull();
+  });
+});
+
+describe('the Prepare contracts note (ETH-342)', () => {
+  const contracts = () => screen.getByTestId('prepare-contracts').textContent;
+
+  it('is shown only when slots outnumber what the dungeon can fill', () => {
+    setProfile(['upgrade.contract_board', 'upgrade.second_contract_board']);
+    render(<PrepareScreen />);
+    expect(contracts()).toContain('2 of your 3 slots can be filled in The Old Delve: each contract once, and only one building quest per run.');
+    expect(contracts()).not.toContain('can fill');
+    cleanup();
+    setProfile(['upgrade.contract_board']);
+    render(<PrepareScreen />);
+    expect(contracts()).not.toContain('can be filled');
+  });
+
+  it('names an open dungeon that would fill more', () => {
+    // Only The Far Muster is left, and it is taken in the Underfold alone.
+    const hall = UPGRADES.all().filter((n) => n.building === 'building.guild_hall' && n.tier <= 6);
+    const others = questTargets().filter((id) => id !== 'building.guild_hall_t7');
+    setProfile(hall.map((n) => n.id), [...others, 'dungeon.underfold']);
+    render(<PrepareScreen />);
+    expect(contracts()).toMatch(/1 of your \d slots can be filled in The Old Delve: .*per run\. The Underfold can fill 2\./);
+  });
+});

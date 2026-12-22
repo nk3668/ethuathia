@@ -2,6 +2,7 @@ import { groupNodes, maxRank, UPGRADE_HELP, UPGRADES } from '../../content';
 import type { UpgradeNodeDef } from '../../content';
 import { canPurchase, describeGrant, formatCurrencies, nextRankCost, owns, rankCost, rankOf, respecFee } from '../../meta';
 import type { NodeStatus, Profile } from '../../meta';
+import { contractRoomText } from './contractRoomText';
 import { feeText, roman, STATUS_TEXT } from './nodeText';
 import styles from './UpgradeTree.module.css';
 
@@ -17,6 +18,7 @@ export function NodeFacts({ node, profile }: { node: UpgradeNodeDef; profile: Pr
   const max = maxRank(node);
   const rank = rankOf(profile, node.id);
   const next = nextRankCost(profile, node.id);
+  const room = contractRoomText(node, profile);
   return (
     <dl className={styles.facts}>
       {max > 1 ? (
@@ -53,6 +55,12 @@ export function NodeFacts({ node, profile }: { node: UpgradeNodeDef; profile: Pr
           <dd>{effectText(node, 1)}</dd>
           <dt>Cost</dt>
           <dd>{formatCurrencies(rankCost(node, 1))}</dd>
+        </>
+      )}
+      {room !== null && (
+        <>
+          <dt>Right now</dt>
+          <dd>{room}</dd>
         </>
       )}
       <dt>Requires</dt>
