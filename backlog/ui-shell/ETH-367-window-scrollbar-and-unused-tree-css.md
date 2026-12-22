@@ -2,7 +2,7 @@
 id: ETH-367
 title: Remove the extra window scrollbar and the unused upgrade tree styles
 type: bug
-status: ready
+status: done
 priority: P3
 milestone: M5.6
 epic: ui-shell
@@ -33,3 +33,4 @@ The app is meant to fill the window exactly, with each panel scrolling by itself
 - 2026-12-22: Placed in M5.6 Wave 9 (Nate).
 - 2026-12-22: Cause confirmed by browser measurement (`.sr-only` and a Town tab SVG escaping static scroll containers). Added `position: relative` to the scroll containers and removed 24 unused rules from `UpgradeTree.module.css`, with a guard in `test/ui/upgradeTreeStyles.test.ts`. Related tests, typecheck and lint pass. The browser checks (no window scrollbar, focus and tooltips, town trees unchanged) are still to do, so no criterion is ticked yet.
 - 2026-12-22: Checked in the browser on Prepare and in a run, in all six tabs. The page is exactly the window height and width at 1280, 1400 and 1920 px, and at 900 px in a run with the drawer closed and open. Every panel scrolls to its end, and focus, tooltips and the town tree work. Before the fix the page grew to 2,015 px in a 560 px window.
+- 2026-12-22: Done in PR [#339](https://github.com/nk3668/ethuathia/pull/339) into `m56-wave-9`.

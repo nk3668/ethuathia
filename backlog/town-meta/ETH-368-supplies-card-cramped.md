@@ -2,7 +2,7 @@
 id: ETH-368
 title: Give the Supplies card room in the Town panel
 type: bug
-status: ready
+status: done
 priority: P3
 milestone: M5.6
 epic: town-meta
@@ -31,3 +31,4 @@ Laying the card out by its own width (a container query, as `MasteryList.module.
 - 2026-12-22: Placed in M5.6 Wave 9 (Nate).
 - 2026-12-22: Built: the Supplies section is a size container; at 40rem or narrower each card stacks, with the text at full width and the Buy button under it. The title row wraps and the pantry count never breaks. CSS only. Supplies test, typecheck and lint pass; the layout is not yet checked in a browser.
 - 2026-12-22: Checked in the browser at 1280, 1400 and 1920 px and in the 900 px drawer: full-width text, one-line pantry count, no sideways scrolling, and working tooltips for the enabled and disabled button.
+- 2026-12-22: Done in PR [#340](https://github.com/nk3668/ethuathia/pull/340) into `m56-wave-9`.

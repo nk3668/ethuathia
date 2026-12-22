@@ -2,7 +2,7 @@
 id: ETH-280
 title: "Resolve Gear first vs canIdentifyFirst deadlock on unidentified untrained upgrade gear"
 type: bug
-status: in-progress
+status: done
 priority: P2
 milestone: M5.6
 epic: combat-items
@@ -33,3 +33,4 @@ Source: PR #205 (`ETH-155`, finding `S6-02`).
 - 2026-12-13: Created from post-M3 main merge review (PRs #157–#231 verified against origin/main 1d79bd1 and m541 ce9c58f).
 - 2026-12-22: Moved from `later` to M5.6 Wave 9 (Nate), built in the ETH-364 PR.
 - 2026-12-22: Built with ETH-364: Gear first also offers untrained gear that would be worn once named (`knownStatsSlot`), after the trained gear. With the Outrider's own role, half of Riveted mail is no longer worth wearing, so the regression test gives the Outrider the Tank role.
+- 2026-12-22: Done in PR [#337](https://github.com/nk3668/ethuathia/pull/337) into `m56-wave-9`.

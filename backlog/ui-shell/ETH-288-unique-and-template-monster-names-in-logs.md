@@ -2,7 +2,7 @@
 id: ETH-288
 title: "Preserve unique proper names and template prefixes in chronicle moments, Retort, nameOf, and throwOrderRedirected"
 type: bug
-status: in-progress
+status: done
 priority: P3
 milestone: M5.6
 epic: ui-shell
@@ -30,3 +30,4 @@ Source: PR #220 (`ETH-109`, `ETH-041`, `ETH-130`, `S8-06`) and PR #231 (`ETH-246
 - 2026-12-13: Created from post-M3 main merge review (PRs #157–#231 verified against origin/main 1d79bd1 and m541 ce9c58f).
 - 2026-12-22: Moved from `later` to M5.6 Wave 9 (Nate), built in the ETH-369 PR.
 - 2026-12-22: Built with ETH-369. For `nearDeath`, the entry takes the attacker's shown name from the event instead of template ids in `ids`; `throwOrderRedirected` uses the optional `targetShown` saved on the order. A unique that has left the run is also marked proper in a status death's inflicter (`striker` in `combat/death.ts`).
+- 2026-12-22: Done in PR [#338](https://github.com/nk3668/ethuathia/pull/338) into `m56-wave-9`.
