@@ -11,6 +11,7 @@ import { cx } from '../kit/cx';
 import { Tooltip } from '../kit';
 import { WavesIcon } from '../map/WavesIcon';
 import { WAVES_CHAR } from '../map/waves';
+import { useProfileStore } from '../stores/profileStore';
 import styles from './Explain.module.css';
 import { codexEntry, entryGlyph, entryMarks } from './registry';
 import type { CodexEntry } from './registry';
@@ -78,6 +79,7 @@ function EntryCard({
 }) {
   const discovered = useDiscovered();
   const kills = useMonsterKills();
+  const profile = useProfileStore((s) => s.profile);
   const { def, renderer } = entry;
   const marks = entryMarks(entry, discovered);
   const group = renderer.group?.(def);
@@ -104,7 +106,7 @@ function EntryCard({
   const killCount = monsterKillCount(def.id, discovered, kills);
   const loreReady = renderer.loreKills === undefined || killCount >= renderer.loreKills(def);
   const bodyText = loreReady ? def.description : hintText;
-  const rows = (renderer.fields?.(def) ?? []).filter(
+  const rows = (renderer.fields?.(def, profile) ?? []).filter(
     (f) => (fields === 'all' || f.key === true) && (f.minKills ?? 0) <= killCount,
   );
   return (

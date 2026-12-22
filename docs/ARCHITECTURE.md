@@ -884,7 +884,9 @@ Content in `src/content/contracts.ts`; sim in `src/sim/quests/`; Prepare section
   `depthRevealed` the `contractsTaken` event, the snapshot and the tracker carry
   `knownContractReward`: the base plus `depthBonus { perFloor, past }` (only where the public depth
   range goes past 12). `contractCompleted` carries the full `contractReward`. Every surface words it
-  with `contractRewardText`; `runResult` gives a revealed, unfinished contract its exact reward.
+  with `contractRewardText`; `runResult` gives a revealed, unfinished contract its exact reward. The
+  Codex shows the rule only once the profile can enter a dungeon deep enough for it (`isAvailable`;
+  the renderer's `fields` takes the profile).
 - **Relic placement:** the floor plan hook `quests.relic` (`FloorPlanHook`, below) puts each
   `recover` contract's item on the bottom floor, generated or hand-built: a free tile in the
   farthest quarter by walking distance from the stairs up, picked with

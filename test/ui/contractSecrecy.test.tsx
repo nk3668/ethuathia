@@ -6,6 +6,7 @@ import { CONTRACT_RECOVER_RELIC, DUNGEON_UNDERFOLD } from '../../src/content';
 import { applyRunResult, newProfile } from '../../src/meta';
 import { emptyRunResult, renownForFloor } from '../../src/sim';
 import type { RunReport, Snapshot } from '../../src/sim';
+import { ExplainCard } from '../../src/ui/codex/Explain';
 import { codexEntry } from '../../src/ui/codex/registry';
 import { PrepareScreen } from '../../src/ui/prepare/PrepareScreen';
 import { RunStatusPill } from '../../src/ui/shell/RunStatusPill';
@@ -25,13 +26,20 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+/** Banks the first Old Delve victory, which opens the Underfold. */
+function openUnderfold(): void {
+  const won = applyRunResult(newProfile(), {
+    ...emptyRunResult('victory'),
+    extras: { 'quests.objectives': [{ key: 'contract:contract.long_muster', owner: { kind: 'contract', id: 'contract.long_muster' }, status: 'complete' }] },
+  });
+  useProfileStore.setState({ profile: won });
+}
+
 /** The Prepare screen's text with `dungeon` chosen (the Underfold opens on a first Old Delve victory). */
 function prepareText(dungeon: string | null): string {
   if (dungeon !== null) {
-    const won = applyRunResult(newProfile(), {
-      ...emptyRunResult('victory'),
-      extras: { 'quests.objectives': [{ key: 'contract:contract.long_muster', owner: { kind: 'contract', id: 'contract.long_muster' }, status: 'complete' }] },
-    });
+    openUnderfold();
+    const won = useProfileStore.getState().profile;
     useProfileStore.setState({ profile: { ...won, prepare: { ...won.prepare, choices: { ...won.prepare.choices, dungeon: { dungeonId: dungeon } } } } });
   }
   useRunStore.setState({ screen: 'prepare', startError: null });
@@ -50,12 +58,24 @@ describe('contract depth bonus text', () => {
     expect(text).toContain(`Pays ${RULE}`);
   });
 
-  it('is in the Codex contract entry, naming no dungeon', () => {
-    const entry = codexEntry(RELIC);
-    const fields = entry?.renderer.fields?.(entry.def as never) ?? [];
-    const reward = fields.find((f) => f.label === 'Reward');
-    expect(reward?.value).toBe(RULE);
-    expect(JSON.stringify(fields)).not.toContain('Underfold');
+  it('is in the Codex only once a dungeon deep enough for it is open, naming no dungeon', () => {
+    const reward = () => {
+      const entry = codexEntry(RELIC);
+      const fields = entry?.renderer.fields?.(entry.def as never, useProfileStore.getState().profile) ?? [];
+      expect(JSON.stringify(fields)).not.toContain('Underfold');
+      return fields.find((f) => f.label === 'Reward')?.value;
+    };
+    expect(reward()).toBe('100 Renown');
+    openUnderfold();
+    expect(reward()).toBe(RULE);
+  });
+
+  it('updates a shown Codex tooltip when the profile opens the dungeon', () => {
+    render(<ExplainCard id={RELIC} fields="all" reveal />);
+    expect(document.body.textContent).toContain('100 Renown');
+    expect(document.body.textContent).not.toContain('for each floor');
+    act(() => openUnderfold());
+    expect(document.body.textContent).toContain(RULE);
   });
 
   it('is in the contract chip tooltip until the exact reward is known', async () => {

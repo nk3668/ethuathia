@@ -406,6 +406,7 @@ function CodexEntryPage({ row }: { row: Row }) {
   const glyph = entryGlyph(entry);
   const hintText = def.hint ?? renderer.hint ?? DEFAULT_HINT;
   const record = useEncounterRecord(entry, discovered, killsMap);
+  const profile = useProfileStore((s) => s.profile);
 
   if (marks === null) {
     return (
@@ -427,7 +428,7 @@ function CodexEntryPage({ row }: { row: Row }) {
   const killCount = record?.kills ?? 0;
   const loreReady = renderer.loreKills === undefined || killCount >= renderer.loreKills(def);
   const bodyText = loreReady ? def.description : hintText;
-  const fields = (renderer.fields?.(def) ?? []).filter((f) => (f.minKills ?? 0) <= killCount);
+  const fields = (renderer.fields?.(def, profile) ?? []).filter((f) => (f.minKills ?? 0) <= killCount);
 
   return (
     <article className={styles.page}>

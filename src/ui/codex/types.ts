@@ -58,8 +58,8 @@ export interface CodexRenderer<T extends Def = Def> {
   glyph?(def: T): Glyph | undefined;
   /** The subheading the entry is listed under, e.g. a monster's family. */
   group?(def: T): string | undefined;
-  /** The entry's stat table, in order. */
-  fields?(def: T): readonly CodexField[];
+  /** The entry's stat table, in order. `profile` is for a value that depends on what the player has opened; without one, assume nothing is. */
+  fields?(def: T, profile?: Profile): readonly CodexField[];
 }
 
 /**
