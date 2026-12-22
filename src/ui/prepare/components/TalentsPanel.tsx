@@ -305,9 +305,10 @@ function ClassTalentEditor({
                   className={cx(nodeTreeStyles.node, STATUS_CLASS[status], node.id === selectedId && nodeTreeStyles.selected)}
                   onClick={() => onSelectNode(node.id)}
                 >
-                  <span className={nodeTreeStyles.nodeName}>
+                  <span className={nodeTreeStyles.name}>{node.name}</span>
+                  <span className={nodeTreeStyles.meta}>
                     {icon !== undefined && <span aria-hidden="true" className={nodeTreeStyles.icon}>{icon}</span>}
-                    <span className={nodeTreeStyles.name}>{node.name}</span>
+                    <span className={styles.kindTag}>{KIND_LABEL[node.kind]}</span>
                     {max > 1 && (
                       <span className={cx(nodeTreeStyles.rank, rank === max && nodeTreeStyles.maxed)}>
                         <span aria-hidden="true">{rank}/{max}</span>
@@ -315,7 +316,6 @@ function ClassTalentEditor({
                       </span>
                     )}
                   </span>
-                  <span className={styles.kindTag}>{KIND_LABEL[node.kind]}</span>
                 </button>
               </Tooltip>
             ),

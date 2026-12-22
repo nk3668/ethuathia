@@ -505,11 +505,21 @@ As built (ETH-164, `PartyLoadoutBar.tsx`, `BuildBar.tsx`): both the Tactics tab 
 
 As built (ETH-063, `src/ui/town/`): the Town side tab has the banked Renown and Trophies at the
 top right and one kit `Tabs` entry per building. A tree is a grid with a tier label column
-(I, II, …), rows of fixed height and SVG lines from each prerequisite to the nodes that need it:
+(I, II, …), boxes of one fixed height and SVG lines from each prerequisite to the nodes that need it:
 dashed `--border-strong` until the prerequisite is owned, then solid `--good`. Neighbouring
-nodes of a pick-one group have an italic "or" between them. Node names wrap to two lines (the
-tooltip has the full text), each node's status is also in screen-reader text, and the cost line
-marks unaffordable parts in `--danger`. Clicking a node selects it (doubled accent border) and
+nodes of a pick-one group have an italic "or" between them. A node shows its name in full on
+the whole width of the box, never cut or broken inside a word, and under it one line with the
+status icon (check or padlock), the cost and, for a ranked node, "2/5". Each node's status is
+also in screen-reader text, and the cost line marks unaffordable parts in `--danger`.
+
+A tier too wide for its names **wraps** (ETH-366, `src/ui/kit/nodeTreeLayout.ts`; class talent
+trees do the same). Each cell's narrowest unbroken width is measured, and a tier puts as many
+cells on a line as all of its nodes fit, keeping pick-one neighbours on the same line. Wider
+windows and short names keep a tier on one line in its own columns. The tier label spans all of
+its lines, and in a wrapped tree a line that would run behind another node bends through the
+space between cells instead. The side panel keeps its width.
+
+Clicking a node selects it (doubled accent border) and
 opens a detail card below the graph with the description, the same facts as the tooltip, the
 reason it can't be bought, **Buy for …** and, in a pick-one tier, **Respec** with what it gives
 up, refunds and keeps as the fee.
