@@ -2,7 +2,7 @@
 id: ETH-116
 title: Dungeon encounters: placed interactive features with an interact action, choices and outcomes
 type: feature
-status: in-progress
+status: done
 priority: P1
 milestone: M5.6
 epic: dungeon-gen
@@ -27,27 +27,27 @@ condition, events and log text. See `CLAUDE.md` §6–§7 and the "Shared system
 `docs/ARCHITECTURE.md`.
 
 ## Acceptance criteria
-- [ ] Content: an `encounter` kind (`src/content/encounters.ts`, `encounter.*`) with `feature` (the `FeatureDef` that
+- [x] Content: an `encounter` kind (`src/content/encounters.ts`, `encounter.*`) with `feature` (the `FeatureDef` that
       gives its name, look, hint and Codex entry), `reach` (`on` or `adjacent`), `uses` (number, range or
       `unlimited`), optional `placement`, `choices` or one `outcome`, `verb` and `ai` hints. Outcomes: `effects`
       (`target`: the user, or every living party member on the floor), `item`, `gold`, `spawn`, `table`, `all`.
-- [ ] Sim (`src/sim/floors/encounters.ts`): the feature part
+- [x] Sim (`src/sim/floors/encounters.ts`): the feature part
       `{ kind: 'encounter', encounter, usesLeft, used, rolled, data? }` replaces `fountain`. Outcome handlers are a
       record keyed by kind, so a kind without a handler doesn't compile. Placement is the `floors.encounters` plan
       hook with its own per-floor RNG, plus `RunConfig.placedEncounters`.
-- [ ] Action `interact { choice?, pos? }` checks reach, uses, requirement and gold cost, applies the outcome and emits
+- [x] Action `interact { choice?, pos? }` checks reach, uses, requirement and gold cost, applies the outcome and emits
       `encounterUsed`, then `encounterSpent` on the last use. `encounterSighted` comes from the party's first sight,
       worked out from party memory. Log text and Codex marks included. A possessing player picks the choice; the AI
       follows the `ai` hints.
-- [ ] AI: `act.use_encounter { kinds?, choice?, maxDetour? }` and `cond.encounter_known { kinds? }`. The baseline
+- [x] AI: `act.use_encounter { kinds?, choice?, maxDetour? }` and `cond.encounter_known { kinds? }`. The baseline
       fountain rule becomes `cond.hurt_no_healing → act.use_encounter { kinds: ['encounter.fountain'] }`, still skipping
       fountains known to be harmful.
-- [ ] Fountains folded in: `interact` replaces `drink`, and the new events replace `drankFountain` and
+- [x] Fountains folded in: `interact` replaces `drink`, and the new events replace `drankFountain` and
       `fountainRanDry`. `gen.fountains` keeps its draw order and `maxFountains` still works. No gameplay change in the
       20-seed comparisons. `STATE_VERSION` + 1, with a migration for fountains on floors and in party memory, and for
       the saved `act.drink_fountain` rule.
-- [ ] Secrecy: the AI never reads `rolled`, and the snapshot leaves out `rolled` and `data`.
-- [ ] Tests: the lists in the approved plan (choices, reach, uses, cost, party target, every outcome kind, placement
+- [x] Secrecy: the AI never reads `rolled`, and the snapshot leaves out `rolled` and `data`.
+- [x] Tests: the lists in the approved plan (choices, reach, uses, cost, party target, every outcome kind, placement
       order, a version 58 save, the §11.6 guards) and the invariant `floors.encounters`.
 
 ## Decisions (Nate, 2026-12-22)
@@ -161,3 +161,5 @@ To ensure encounters support altars (ETH-070), gravestones (ETH-069/051), mercha
 - 2026-12-14: Pulled from M6 into M5.6 (Nate, 2026-12-14): the bonus sections (ETH-303 to ETH-308) need its interact action and one-time uses. Spec unchanged and still ready; it is the first M5.6 wave.
 - 2026-12-14: Nate: work through every interaction M5.6 needs before building, but not until M5.6 starts. Claude drafted the list in Notes; several outcomes (party-wide targets, waking an area, map reveal, currency, reward on a kill) aren't in the union yet, so the spec gets re-reviewed then.
 - 2026-12-22: Started in M5.6 Wave 10 (with ETH-292 and ETH-293) on `eth-116-encounters`, from `m56-wave-10`; worktree `.claude/worktrees/eth-116`. Claude (Sonnet builder, Opus review). Spec re-reviewed against the M5.6 interactions; Nate approved the changes under Decisions. Peer review: High (save format, AI rules, shared engine). Nate authorized merging this wave's item PRs into the wave branch once verified; the PR to `main` waits for Nate.
+- 2026-12-22: Built and verified. 20 seeds each on the Old Delve solo, the progressed party of four and the Underfold match the pre-change baseline in every reported field except the state hash (fountain drinks 5, 7 and 11 on both sides). Eight runs saved mid-run by the old code (version 58, four of them after a drink) load and play on identically for 500 steps. Smoke run with a test encounter on every floor: 6 seeds, 78 uses, all runs finished, none stuck on one. In the browser: F drinks and is refused when dry, and the choice picker works by letter, Esc and F, refusing a choice that can't be paid for.
+- 2026-12-22: Added beyond the spec: an `encounterGranted` event (items and gold need a log line) and an optional `RuleActionDef.label`, so the trace still says "Drink from a fountain". A fountain's Codex entry is now marked seen on sight, not on the first drink. A refused `interact` logs "can't use that". For the section items: the baseline only seeks out fountains, so each section needs its own rule for using what it holds; a `spawn` outcome has no log line of its own; and "There is no fountain here" needs general wording once a second encounter ships.

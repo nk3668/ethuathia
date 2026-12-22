@@ -36,7 +36,10 @@ export const FLOORS_LOG_TEXT: LogTextRecord<FloorsEvent> = {
     category: 'discovery',
     // Fountains have never announced themselves: the map shows them.
     quietWhen: (e) => e.encounter === 'encounter.fountain',
-    text: (e, nameOf) => [`${nameOf(e.actor)} sees a `, thing(e.encounter), '.'],
+    text: (e, nameOf) => {
+      const name = ENCOUNTERS.has(e.encounter) ? ENCOUNTERS.get(e.encounter).name.toLowerCase() : e.encounter;
+      return [`${nameOf(e.actor)} sees ${/^[aeiou]/.test(name) ? 'an' : 'a'} `, thing(e.encounter), '.'];
+    },
   },
   encounterUsed: {
     category: 'discovery',

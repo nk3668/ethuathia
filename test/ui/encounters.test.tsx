@@ -69,6 +69,27 @@ describe('the choice picker', () => {
     ],
   });
 
+  const BELL = defineEncounter({
+    id: 'encounter.test_bell',
+    name: 'Bell',
+    description: 'A test bell, for a name that starts with a consonant.',
+    tags: [],
+    feature: FEATURE_FOUNTAIN.id,
+    reach: 'adjacent',
+    uses: 1,
+    verb: { base: 'ring', present: 'rings', gerund: 'ringing' },
+    outcome: { kind: 'gold', amount: 1 },
+  });
+
+  it('is sighted with the article its name takes', () => {
+    const sighting = (encounter: string) => {
+      const event: SimEvent = { ...fountain, type: 'encounterSighted', encounter };
+      return partsText(describeEvent(event, nameOf).parts ?? []) || describeEvent(event, nameOf).text;
+    };
+    expect(sighting(WELL.id)).toBe('Mira sees an old well.');
+    expect(sighting(BELL.id)).toBe('Mira sees a bell.');
+  });
+
   /** A possessed hero standing on `encounter`, with its snapshot in the store. */
   function stand(encounter: string) {
     const state = createRun(
