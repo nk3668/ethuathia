@@ -1,19 +1,35 @@
 # Backlog Index
 
-**Next ID: ETH-376** (ETH-311 and ETH-312 are reserved for Gemini's two bonus-section types, being added on 2026-12-14.)
+**Next ID: ETH-379**
 
-**Current milestone: M5.6 (pre-M6 fixes, then the Cartographer, bonus sections and route forks). M5.5 closed 2026-12-21 (Nate); its open acceptance checks are in ETH-360, now `later`.**
+**Current milestone: M5.6 (pre-M6 fixes, then the Cartographer and bonus sections). M5.5 closed 2026-12-21 (Nate); its open acceptance checks are in ETH-360, now `later`.**
 
 This file holds open work only. Finished and dropped items, and the wave history of closed milestones, are in [DONE.md](DONE.md). An ID that is not listed here is there.
 
-**M5.6 – Cartographer, bonus sections and route forks** follows ETH-166. Its capstone is ETH-299. Wave numbers are pending, but the order is:
-0. Fixes moved in from M6.1, to finish before M6: Waves 1 to 9 are done ([history](DONE.md#wave-history)). ETH-360 (the 200-seed checks left over from ETH-166) was descoped to `later` on 2026-12-22 (Nate). Fixes that affect balance or measurement must land before ETH-299.
-1. Wave 10, the dungeon encounter system (ETH-116) and the designs for Chart Fragments (ETH-292) and bonus sections (ETH-293), is done ([history](DONE.md#wave-history)).
-2. ETH-300 Chart Fragments, and ETH-302 seeded bonus sections.
-3. ETH-301 the Cartographer and its charts (takes over ETH-174, dropped), and ETH-303 discovering, entering and skipping sections.
-4. The section types: ETH-304 Treasure Vault, ETH-305 Elder Grove, ETH-306 Silent Bellfoundry, ETH-307 Collapsed Survey, ETH-308 Trial Hall, plus Gemini's two (pending).
-5. ETH-296 the expanded-floor regression check and the switch to live section rates; ETH-297 route forks, then ETH-298 scouting and route preferences.
-6. ETH-299, the capstone.
+**M5.6 – Cartographer and bonus sections.** Waves 1 to 10 are done ([history](DONE.md#wave-history)). The rest was planned with Nate on 2026-12-22:
+
+| Wave | Items | After it |
+|---|---|---|
+| 11 | ETH-300 Chart Fragments and Lost Charts; ETH-302 bonus section generation | Fragments are earned and banked. No section type ships yet, so normal runs show none |
+| 12 | ETH-301 the Cartographer; ETH-303 gates | Ends with a check of both together on the wave branch |
+| 13 | ETH-376 the party enters and leaves sections | |
+| 14 | ETH-304 Treasure Vault; ETH-305 Elder Grove | The first two types are live, and the Cartographer's quest is offered |
+| 15 | ETH-306 Silent Bellfoundry; ETH-307 Collapsed Survey | |
+| 16 | ETH-308 Trial Hall | |
+| 17 | ETH-311 Ember Glassworks; ETH-312 Cold Crucible (Gemini's designs) | Skipped, and both moved to `later`, if Nate hasn't approved the designs when Wave 16 closes |
+| 18 | ETH-296 expanded-floor check and live section rates | |
+| 19 | ETH-299, the capstone | M5.6 closes |
+
+Rules for these waves:
+- ETH-302 owns what ETH-301 and ETH-303 share: the section registry and the `RunConfig` field listing the types the guild can open.
+- Sections are added after everything else on a floor, so nothing on the main floor moves.
+- Each section type goes live when it merges, once per dungeon until ETH-296. No chart is sold for a type that isn't in the game.
+- Each type brings its own layout, guards, gate, encounter, outcome, AI rule for using it, and log and Codex text. Wave 14 also gives `spawn` outcomes a log line and rewords "There is no fountain here".
+- Peer review: ETH-296 is Medium and every other build item High. ETH-302, ETH-303 and ETH-376 need it most.
+- No sim run goes over 20 seeds before ETH-299. ETH-360 (200 seeds) is `later` (Nate).
+
+**M5.7 – Route forks** (Nate moved them out of M5.6 on 2026-12-22): ETH-377 the design, ETH-297 the build, ETH-298 scouting and route preferences, then ETH-378, the capstone. Its waves are planned when M5.6 closes.
+
 Decisions: Chart Fragments come only from the deep Underfold and from bonus sections; during development every section type is guaranteed once per dungeon, and live rates come in ETH-296; the party stance decides whether the AI enters a section; the Grove keepers aren't creatures until ETH-310 (M6). After M5.6, revisit ETH-309 (town progress must survive a failed run save). No third dungeon is scheduled here.
 
 **Wave rules** (carried over from the M5.5 plan; see also [the wave workflow](WORKFLOW.md)):
@@ -44,7 +60,8 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | M5.4.1 | Merge review follow-ups for combat, loadouts, targeting, transfers and run statistics | None |
 | M5.5 | The Underfold, dungeon-exclusive uniques and the difficulty preview | ETH-166, both dungeons through M5.5 |
 | M5.5.1 | [M5.5 merge review follow-ups](M5.5-REVIEW.md) | None |
-| M5.6 | Pre-M6 fixes from the M5.5 and ETH-166 reviews, then the Cartographer, Chart Fragments, bonus sections and route forks | ETH-299 |
+| M5.6 | Pre-M6 fixes from the M5.5 and ETH-166 reviews, then the Cartographer, Chart Fragments and bonus sections | ETH-299 |
+| M5.7 | Route forks, scouting and route preferences | ETH-378 |
 | M6 | Quests and risk (contracts, bounties, encounters, Omens) | ETH-167 |
 | M6.1 | Deferred M5.5 merge review follow-ups (ETH-335, 336, 339–341, 343, 345–348) and M5.6 follow-ups (ETH-372 to ETH-375) | None |
 | M7 | Lineage | ETH-168 |
@@ -56,12 +73,12 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 |---|---|---|---|
 | [project-setup](project-setup/_epic.md) | Project setup and tooling | active | M0 |
 | [sim-core](sim-core/_epic.md) | Simulation core | active | M0, M1, M2, later |
-| [dungeon-gen](dungeon-gen/_epic.md) | Dungeon generation | active | M0, M1.5, M2, M5, M5.5, M5.6, M6, M6.1, M8, later |
+| [dungeon-gen](dungeon-gen/_epic.md) | Dungeon generation | active | M0, M1.5, M2, M5, M5.5, M5.6, M5.7, M6, M6.1, M8, later |
 | [adventurer-ai](adventurer-ai/_epic.md) | Decision engine and baseline AI | active | M0, M1, M1.6, M3, M5.5.1, M5.6, M6, M6.1, later |
 | [behavior-rules](behavior-rules/_epic.md) | Tactics (formerly behavior rules) | active | M2, M3, M5.4.1, later |
 | [combat-items](combat-items/_epic.md) | Combat, items and statuses | active | M1, M1.6, M4, M5, M5.1, M5.4, M5.4.1, M5.5, M5.6, M6.1, M7, later |
 | [content](content/_epic.md) | Content definitions | active | M0, M7 |
-| [town-meta](town-meta/_epic.md) | Town, currencies and upgrades | active | M2, M2.1, M3, M4, M5.1, M5.4, M5.4.1, M5.5, M5.6, M6, M6.1, M7, M8, later |
+| [town-meta](town-meta/_epic.md) | Town, currencies and upgrades | active | M2, M2.1, M3, M4, M5.1, M5.4, M5.4.1, M5.5, M5.6, M5.7, M6, M6.1, M7, M8, later |
 | [saves-platform](saves-platform/_epic.md) | Saves, desktop packaging and time-away | active | M2, M8, later |
 | [risk-omens](risk-omens/_epic.md) | Omens and conducts | active | M2, M2.2, M5.6, M6 |
 | [lineage](lineage/_epic.md) | Lineage | active | M2, M7, M8 |
@@ -69,7 +86,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ui-shell](ui-shell/_epic.md) | UI shell and kit | active | M0, M1, M2, M4, M5.4.1, M5.5, M5.6, M6, M6.1, later |
 | [map-renderer](map-renderer/_epic.md) | Map renderer | active | M0, M1 |
 | [codex-tooltips](codex-tooltips/_epic.md) | Codex and tooltips | active | M1.6, M2, M5, M5.5.1, M5.6, M6.1, later |
-| [tools-balance](tools-balance/_epic.md) | Test and balance tooling | active | M0, M1, M1.5, M1.6, M2, M3, M4, M5, M5.5, M5.6, M6, M6.1, M7, M8 |
+| [tools-balance](tools-balance/_epic.md) | Test and balance tooling | active | M0, M1, M1.5, M1.6, M2, M3, M4, M5, M5.5, M5.6, M5.7, M6, M6.1, M7, M8 |
 | [quests](quests/_epic.md) | Quests: contracts and bounties | active | M1, M1.5, M2, M5.6, M6, M7 |
 | [characters](characters/_epic.md) | Characters: attributes, classes and races | active | M1, M2, M4, M5.4.1, M5.5.1, M5.6, M7, later |
 | [bestiary](bestiary/_epic.md) | Bestiary: monsters, uniques and elites | active | M1, M1.5, M2, M5, M5.4, M5.4.1, M5.5, M7, later |
@@ -81,16 +98,21 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-300](town-meta/ETH-300-underfold-currency-rewards.md) | Earn and bank Chart Fragments | town-meta | M5.6 | P2 | idea | M |
 | [ETH-301](town-meta/ETH-301-cartographer-first-tier.md) | Open the Cartographer and sell the bonus-section access charts | town-meta | M5.6 | P2 | idea | M |
 | [ETH-302](dungeon-gen/ETH-302-seeded-bonus-sections.md) | Expand selected floors with seeded bonus sections | dungeon-gen | M5.6 | P2 | idea | M |
-| [ETH-303](dungeon-gen/ETH-303-chart-access.md) | Let parties discover, enter and skip bonus sections | dungeon-gen | M5.6 | P2 | idea | M |
+| [ETH-303](dungeon-gen/ETH-303-chart-access.md) | Seal bonus sections behind gates that charts open | dungeon-gen | M5.6 | P2 | idea | M |
+| [ETH-376](dungeon-gen/ETH-376-party-enters-bonus-sections.md) | Let the party decide when to enter, explore and leave a bonus section | dungeon-gen | M5.6 | P2 | idea | M |
 | [ETH-304](dungeon-gen/ETH-304-treasure-vault.md) | Add the guarded Treasure Vault | dungeon-gen | M5.6 | P2 | idea | M |
 | [ETH-305](dungeon-gen/ETH-305-elder-grove.md) | Add the Elder Grove and its keepers | dungeon-gen | M5.6 | P2 | idea | M |
 | [ETH-306](dungeon-gen/ETH-306-silent-bellfoundry.md) | Add the Silent Bellfoundry and its protective ward | dungeon-gen | M5.6 | P2 | idea | M |
 | [ETH-307](dungeon-gen/ETH-307-collapsed-survey.md) | Add the Collapsed Survey, a bonus section that reveals the next floor | dungeon-gen | M5.6 | P2 | idea | M |
 | [ETH-308](dungeon-gen/ETH-308-trial-hall.md) | Add the Trial Hall, a bonus section with a champion fight for XP and Mastery | dungeon-gen | M5.6 | P2 | idea | M |
+| [ETH-311](dungeon-gen/ETH-311-ember-glassworks.md) | Add the Ember Glassworks, a fire-vented bonus section with a temporary lantern-fire buff | dungeon-gen | M5.6 | P2 | idea | M |
+| [ETH-312](dungeon-gen/ETH-312-cold-crucible.md) | Add the Cold Crucible, a guarded forge section that tempers equipped gear | dungeon-gen | M5.6 | P2 | idea | M |
 | [ETH-296](tools-balance/ETH-296-expanded-floor-regression.md) | Check auto-restart, map readability and performance on expanded floors | tools-balance | M5.6 | P2 | idea | M |
-| [ETH-297](dungeon-gen/ETH-297-route-forks.md) | Generate route forks with reliable return paths | dungeon-gen | M5.6 | P2 | idea | M |
-| [ETH-298](town-meta/ETH-298-advanced-exploration.md) | Add Cartographer scouting and route preferences | town-meta | M5.6 | P2 | idea | M |
-| [ETH-299](tools-balance/ETH-299-exploration-balance.md) | M5.6 capstone - bonus sections, Chart Fragments, route forks and return-trip balance | tools-balance | M5.6 | P2 | idea | M |
+| [ETH-299](tools-balance/ETH-299-exploration-balance.md) | M5.6 capstone - bonus sections, Chart Fragments and return-trip balance | tools-balance | M5.6 | P2 | idea | M |
+| [ETH-377](dungeon-gen/ETH-377-route-fork-design.md) | Design route forks and the changes they need in the sim | dungeon-gen | M5.7 | P2 | idea | S |
+| [ETH-297](dungeon-gen/ETH-297-route-forks.md) | Generate route forks with reliable return paths | dungeon-gen | M5.7 | P2 | idea | M |
+| [ETH-298](town-meta/ETH-298-advanced-exploration.md) | Add Cartographer scouting and route preferences | town-meta | M5.7 | P2 | idea | M |
+| [ETH-378](tools-balance/ETH-378-route-fork-balance.md) | M5.7 capstone - route forks and route preferences balance | tools-balance | M5.7 | P2 | idea | M |
 | [ETH-310](dungeon-gen/ETH-310-grove-keepers-as-creatures.md) | Turn the Elder Grove keepers into neutral or friendly creatures | dungeon-gen | M6 | P2 | idea | M |
 | [ETH-026](quests/ETH-026-slay-named-foe-contract.md) | Slay-named-foe contract | quests | M6 | P2 | idea | M |
 | [ETH-027](quests/ETH-027-gather-delve-contracts.md) | Gather and Delve contracts | quests | M6 | P2 | idea | M |

@@ -2,7 +2,7 @@
 epic: dungeon-gen
 title: Dungeon generation
 status: active
-milestones: [M0, M1.5, M2, M5, M5.5, M5.6, M6, M6.1, M8, later]
+milestones: [M0, M1.5, M2, M5, M5.5, M5.6, M5.7, M6, M6.1, M8, later]
 ---
 
 ## Goal
@@ -24,9 +24,11 @@ Varied, always-connected floors built from reusable generation steps, linked int
 - `docs/DIFFICULTY_PHILOSOPHY.md`
 
 ## Items
+- [ ] [ETH-377 Design route forks and the changes they need in the sim](ETH-377-route-fork-design.md)
 - [ ] [ETH-297 Generate route forks with reliable return paths](ETH-297-route-forks.md)
 - [ ] [ETH-302 Expand selected floors with seeded bonus sections](ETH-302-seeded-bonus-sections.md)
-- [ ] [ETH-303 Let parties discover, enter and skip bonus sections](ETH-303-chart-access.md)
+- [ ] [ETH-303 Seal bonus sections behind gates that charts open](ETH-303-chart-access.md)
+- [ ] [ETH-376 Let the party decide when to enter, explore and leave a bonus section](ETH-376-party-enters-bonus-sections.md)
 - [ ] [ETH-304 Add the guarded Treasure Vault](ETH-304-treasure-vault.md)
 - [ ] [ETH-305 Add the Elder Grove and its keepers](ETH-305-elder-grove.md)
 - [ ] [ETH-306 Add the Silent Bellfoundry and its protective ward](ETH-306-silent-bellfoundry.md)
@@ -57,6 +59,8 @@ Varied, always-connected floors built from reusable generation steps, linked int
 - [x] [ETH-293 Design bonus sections that expand dungeon floors and open through Cartographer charts](ETH-293-cartographer-bonus-sections.md)
 - [ ] [ETH-307 Add the Collapsed Survey, a bonus section that reveals the next floor](ETH-307-collapsed-survey.md)
 - [ ] [ETH-308 Add the Trial Hall, a bonus section with a champion fight for XP and Mastery](ETH-308-trial-hall.md)
+- [ ] [ETH-311 Add the Ember Glassworks, a fire-vented bonus section with a temporary lantern-fire buff](ETH-311-ember-glassworks.md)
+- [ ] [ETH-312 Add the Cold Crucible, a guarded forge section that tempers equipped gear](ETH-312-cold-crucible.md)
 - [ ] [ETH-310 Turn the Elder Grove keepers into neutral or friendly creatures](ETH-310-grove-keepers-as-creatures.md)
 - [ ] [ETH-313 Flooded halls generation - gen.flood and the two flooded floor types](ETH-313-flooded-halls-generation.md)
 - [ ] [ETH-316 The Stone Remembers](ETH-316-the-stone-remembers.md)

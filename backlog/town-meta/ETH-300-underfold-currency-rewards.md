@@ -34,3 +34,4 @@ See [ETH-292](../town-meta/ETH-292-underfold-currency.md) and [ETH-293](../dunge
 - 2026-12-14: Claude review with Nate: renamed to Chart Fragments, sources limited to the deep Underfold and bonus sections, moved to M5.6, depends on ETH-166.
 - 2026-12-14: Added Lost Charts, the named one-time pieces (Nate), to this item.
 - 2026-12-22: Criteria tightened to the rules Nate settled in ETH-292.
+- 2026-12-22: M5.6 replan with Nate: planned for Wave 11 with ETH-302. ETH-311 and ETH-312 now propose Lost Charts for the Sump Matron and the Tidemarshal. If Nate approves them before this is built, keep the spare rule only until those types ship.

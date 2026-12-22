@@ -2049,7 +2049,8 @@ features, place stairs, populate, place graves. Caves swap the layout step for c
 automata; a big room skips connection. Most steps are shared.
 
 The dungeon itself is a small graph of floor nodes (`DungeonGraph`). M0 and M1 use a straight
-line; route forks in M8 add branches with no change to the floor code.
+line. Route forks (M5.7) add branches, and that needs changes: total depth, contract floors, the
+stairs and validation all assume one floor per depth today (the list is in ETH-377).
 
 As built in `src/sim/gen/` (ETH-006):
 

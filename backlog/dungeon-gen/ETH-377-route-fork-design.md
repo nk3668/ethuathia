@@ -1,0 +1,40 @@
+---
+id: ETH-377
+title: Design route forks and the changes they need in the sim
+type: spike
+status: idea
+priority: P2
+milestone: M5.7
+epic: dungeon-gen
+size: S
+depends_on: [ETH-299]
+created: 2026-12-22
+updated: 2026-12-22
+---
+
+## Summary
+Agree what a route fork is before anyone builds one: its layout, what each branch offers, how the party picks, and what has to change in the sim.
+
+## Why
+ETH-297 was sized M, but no fork design is agreed and the sim is built around a straight line of floors. See `docs/GAME-DESIGN.md` §6, "Floor variety and routing".
+
+## Acceptance criteria
+- [ ] **Deliverable: a design page** for Nate's approval, published as an artifact and committed to `docs/design/` with its README row.
+- [ ] Settle where forks appear in each dungeon, how long a branch is, where the branches rejoin, and how strata, mini-bosses, contracts and bonus sections sit on them.
+- [ ] Give each branch a distinct risk and reward, and say what the player and the party know at the fork.
+- [ ] Settle the way home: which branch the party climbs, and how the return surge, respawns and "deepest floor" treat a branch never visited.
+- [ ] List every straight-line assumption in the code and the change each needs, starting from the Notes.
+- [ ] Resize ETH-297 and ETH-298, split them if needed, and plan the M5.7 waves.
+
+## Notes
+Straight-line assumptions found on 2026-12-22 (not a full list):
+- `dungeonDepth` (`src/sim/floors/dungeon.ts`) counts the graph's nodes, so a second branch would make the dungeon look deeper.
+- `floorIdAt(depth)` gives one floor per depth. Contracts and objectives (`src/sim/quests/`) use it to pick their floor.
+- `stairsTarget` always takes the first floor down (`down[0]`).
+- The floors domain's validation (`src/sim/floors/index.ts`) rejects any dungeon that isn't a straight line.
+- Hand-built floors (`RunConfig.floorTexts`) are looked up by depth.
+
+Already prepared for forks: `FloorNode.down` is a list, and each floor's random stream is keyed by floor id.
+
+## Log
+- 2026-12-22: Created in the M5.6 replan (Nate moved route forks to M5.7).

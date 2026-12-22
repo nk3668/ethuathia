@@ -1,0 +1,31 @@
+---
+id: ETH-378
+title: M5.7 capstone - route forks and route preferences balance
+type: chore
+status: idea
+priority: P2
+milestone: M5.7
+epic: tools-balance
+size: M
+depends_on: [ETH-297, ETH-298, ETH-299]
+created: 2026-12-22
+updated: 2026-12-22
+---
+
+## Summary
+The M5.7 balance capstone: route forks, scouting and route preferences in both dungeons.
+
+## Why
+Make sure each route has a reason to exist and that unattended parties can finish runs on any of them.
+
+## Acceptance criteria
+- [ ] Compare each route and the idle default against the M5.6 baseline (ETH-299) with matched seeds. Report path use, objective success, detour time, survival and return-trip losses.
+- [ ] Check both dungeons for forced choices, unreachable goals, stalls or routes that dominate every preference. Tune and record the results.
+- [ ] Check map readability on branches, and that bonus sections still appear at their live rates with at most one of each type per dungeon.
+- [ ] Follow the seed limit in force when this starts.
+
+## Notes
+The first two criteria came from ETH-299.
+
+## Log
+- 2026-12-22: Created in the M5.6 replan (Nate moved route forks to M5.7).
