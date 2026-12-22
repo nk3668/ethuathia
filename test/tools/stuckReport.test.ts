@@ -67,10 +67,10 @@ describe('stuck events by rule (ETH-330)', () => {
   });
 
   it('records on a real run only with the flag, leaving the result, report and hash otherwise unchanged', () => {
-    // The solo Old Delve run trips stuck detection on turn 698 with early casters (ETH-326).
-    const options = { cap: 1000 };
-    const plain = runSeed(2, options);
-    const flagged = runSeed(2, { ...options, stuckByRule: true });
+    // This two-member Old Delve run trips stuck detection near turn 1,200. The solo run used before no longer does (ETH-337).
+    const options = { cap: 1500, party: headlessParty(2) };
+    const plain = runSeed(8, options);
+    const flagged = runSeed(8, { ...options, stuckByRule: true });
     expect(plain.stuckEvents).toBeUndefined();
     expect('stuckEvents' in plain).toBe(false);
     expect(flagged.hash).toBe(plain.hash);

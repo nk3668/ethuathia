@@ -107,11 +107,11 @@ describe('loot work and stuck detection (ETH-337)', () => {
   });
 
   /** Runs the endless pile until `id` is reported stuck, or a little past the loot limit. `before` runs ahead of each step. */
-  function endless(state: RunState, party: readonly ActorEntity[], id: EntityId, before: () => void = () => {}) {
+  function endless(state: RunState, party: readonly ActorEntity[], id: EntityId, before?: () => void) {
     for (let i = 1; i <= LOOT_STUCK_TURNS + 10; i++) {
       // Two, so one is still there for the waiter to want after the sorter has taken its turn.
       refill(state, party, 5, 2);
-      before();
+      before?.();
       const got = stuckIn(tick(state)).find((e) => e.actor === id);
       if (got !== undefined) return { step: i, turns: got.turns, detail: got.detail };
     }
