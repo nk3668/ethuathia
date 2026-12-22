@@ -35,4 +35,4 @@ Every number, glyph and name in the game explains itself on hover, and the Codex
 - [x] [ETH-338 Hide locked dungeon contracts and count only visible Codex entries](ETH-338-locked-dungeon-discovery.md)
 - [ ] [ETH-341 Explain exclusive gear rolls in elite and boss loot descriptions](ETH-341-exclusive-loot-explanations.md)
 - [ ] [ETH-345 Delay discovery of Stoked until the party sees the buff](ETH-345-unseen-stoked-discovery.md)
-- [ ] [ETH-355 Fix the names and Codex text of Roused return-trip monsters](ETH-355-roused-surge-text.md)
+- [x] [ETH-355 Fix the names and Codex text of Roused return-trip monsters](ETH-355-roused-surge-text.md)
