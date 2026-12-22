@@ -98,11 +98,12 @@ export const COND_CYCLE_BLOCKED_ON_THE_WAY_OUT = defineCondition({
   id: 'cond.cycle_blocked_leaving',
   name: 'Cannot get past on the way out',
   description:
-    `True while the party is heading out and the adventurer cannot get past a foe it keeps fleeing (see Cannot get past): it rests until HP is back to ${FLEE_HOPELESS_RECOVER_PERCENT}% rather than walk back into it. ` +
+    `True while the party is heading out and the adventurer cannot get past a foe it keeps fleeing (see Cannot get past): it rests until HP is back to ${FLEE_HOPELESS_RECOVER_PERCENT}% rather than walk back into it, unless the party comes back to escort it. ` +
     "Ending the run is the player's call (the Fall back stance).",
   parse: noParams,
   evaluate(ctx) {
-    if (ctx.state.domains.run.leaving === null) return { ok: false, detail: '' };
+    // An escort lifts the rest (ETH-370): the party has come back and they walk out together.
+    if (ctx.state.domains.run.leaving === null || ctx.actor.ai.memory.escort?.on === true) return { ok: false, detail: '' };
     return COND_CYCLE_BLOCKED.evaluate(ctx, {});
   },
   describe: () => 'cannot get past a foe it keeps fleeing on the way out',

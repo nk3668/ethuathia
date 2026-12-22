@@ -65,6 +65,7 @@ import { HABIT_CONDITIONS, HABIT_RULE_ACTIONS } from './habitRules';
 import { CONTROL_CONDITIONS, CONTROL_RULE_ACTIONS } from './controlRules';
 import { adjacentEnemies, COMBAT_CONDITIONS, COMBAT_RULE_ACTIONS, distance } from './rules';
 import { ESCAPE_CONDITIONS } from './escape';
+import { ESCORT_CONDITIONS, ESCORT_RULE_ACTIONS } from './escort';
 import { RECOVER_CONDITIONS, RECOVER_RULE_ACTIONS } from './recover';
 import { STATUS_AI_CONDITIONS, STATUS_AI_RULE_ACTIONS } from './statusAi';
 import {
@@ -481,6 +482,7 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
   conditions: [
     ...COMBAT_CONDITIONS,
     ...RECOVER_CONDITIONS,
+    ...ESCORT_CONDITIONS,
     ...ESCAPE_CONDITIONS,
     ...ROLE_CONDITIONS,
     ...GROUP_CONDITIONS,
@@ -498,6 +500,7 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
   ruleActions: [
     ...COMBAT_RULE_ACTIONS,
     ...RECOVER_RULE_ACTIONS,
+    ...ESCORT_RULE_ACTIONS,
     ...ROLE_RULE_ACTIONS,
     ...ROLE_SPELL_ACTIONS,
     ...GROUP_RULE_ACTIONS,
