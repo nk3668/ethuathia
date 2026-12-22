@@ -97,8 +97,9 @@ export const CARTOGRAPHER_CHARTS: readonly UpgradeNodeDef[] = [
     10,
     CHART_ROOTWARDEN.id,
     'section.elder_grove',
-    'Opens the Elder Grove. Risk: three or four predators hunt the ring around a safe clearing. Reward: everyone on the ' +
-      'floor is healed to full, and the keepers leave two healing potions and two foods.',
+    'Opens the Elder Grove. Risk: at least three predators hunt the ring around a safe clearing. Reward: every living ' +
+      'member on the floor is healed to full, and the keepers leave two healing potions and two foods. Also pays 5 Chart ' +
+      'Fragments, once per run.',
   ),
   chart(
     1,
@@ -107,8 +108,9 @@ export const CARTOGRAPHER_CHARTS: readonly UpgradeNodeDef[] = [
     15,
     CHART_STRONGROOM.id,
     'section.treasure_vault',
-    'Opens the Treasure Vault. Risk: six sentries, and a patrol of two that can come in behind the party. Reward: one ' +
-      'magical item fit for the floor, better than ordinary loot, sometimes a unique of that dungeon.',
+    'Opens the Treasure Vault. Risk: at least six sentries, and a patrol that can come in behind the party. Reward: one ' +
+      'magical item fit for the floor, better than ordinary loot, sometimes a unique of that dungeon. Also pays 6 Chart ' +
+      'Fragments, once per run.',
   ),
   chart(
     2,
@@ -117,8 +119,9 @@ export const CARTOGRAPHER_CHARTS: readonly UpgradeNodeDef[] = [
     20,
     CHART_BELL_LEDGER.id,
     'section.silent_bellfoundry',
-    'Opens the Silent Bellfoundry. Risk: ringing the bell wakes every one of the eight sleeping sentinels still standing, ' +
-      'between the party and the way out. Reward: each survivor gains a ward worth a quarter of max HP until it is spent.',
+    'Opens the Silent Bellfoundry. Risk: the party can walk past at least eight sleeping sentinels, but ringing the bell ' +
+      'wakes every one still standing, between the party and the way out. Reward: each survivor gains a ward worth a ' +
+      'quarter of max HP, until it is spent or the run ends. Also pays 8 Chart Fragments, once per run.',
   ),
   chart(
     3,
@@ -127,8 +130,9 @@ export const CARTOGRAPHER_CHARTS: readonly UpgradeNodeDef[] = [
     25,
     CHART_LAST_PAGE.id,
     'section.collapsed_survey',
-    'Opens the Collapsed Survey. Risk: quiet until the party reaches the camp, then four burrowers break out of the rubble. ' +
-      'Reward: the walls, doors, stairs and gates of the next floor are known on arrival, never its monsters or items.',
+    'Opens the Collapsed Survey. Risk: quiet until the party reaches the camp, then at least four burrowers break out of ' +
+      'the rubble. Reward: the walls, doors, stairs and gates of the next floor are known on arrival, never its monsters ' +
+      'or items. Also pays 12 Chart Fragments, once per run.',
   ),
   chart(
     4,
@@ -137,8 +141,9 @@ export const CARTOGRAPHER_CHARTS: readonly UpgradeNodeDef[] = [
     30,
     CHART_CHAMPION_WRIT.id,
     'section.trial_hall',
-    'Opens the Trial Hall. Risk: striking the stone calls a champion and its retinue, well above the floor, and it follows ' +
-      'a party that runs. Reward: bonus XP for each survivor and a little Class Mastery at the end of the run.',
+    'Opens the Trial Hall. Risk: striking the stone calls an elite champion, two Danger above the floor, and its ' +
+      'retinue, which follows a party that runs. Reward: for killing the champion, bonus XP for each survivor and a ' +
+      'little Class Mastery at the end of the run. Also pays 10 Chart Fragments, once per run.',
   ),
 ];
 

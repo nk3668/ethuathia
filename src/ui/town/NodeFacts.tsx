@@ -71,17 +71,21 @@ export function NodeFacts({ node, profile }: { node: UpgradeNodeDef; profile: Pr
           </dd>
         </>
       )}
-      <dt>Requires</dt>
-      <dd>
-        {node.requires.length === 0
-          ? 'Nothing'
-          : node.requires.map((id, i) => (
-              <span key={id}>
-                {i > 0 && ', '}
-                {UPGRADES.has(id) ? UPGRADES.get(id).name : id} {owns(profile, id) ? '(✓ owned)' : '(not owned)'}
-              </span>
-            ))}
-      </dd>
+      {(node.lostChart === undefined || node.requires.length > 0) && (
+        <>
+          <dt>Requires</dt>
+          <dd>
+            {node.requires.length === 0
+              ? 'Nothing'
+              : node.requires.map((id, i) => (
+                  <span key={id}>
+                    {i > 0 && ', '}
+                    {UPGRADES.has(id) ? UPGRADES.get(id).name : id} {owns(profile, id) ? '(✓ owned)' : '(not owned)'}
+                  </span>
+                ))}
+          </dd>
+        </>
+      )}
       {rivals.length > 0 && (
         <>
           <dt>Pick one</dt>

@@ -25,6 +25,7 @@ import {
   chosenInGroup,
   defaultRunChoices,
   milestoneRequirements,
+  openSectionsOf,
   newProfile,
   owns,
   ownsStamps,
@@ -304,6 +305,8 @@ export function buildHeadlessConfig(options: HeadlessOptions = {}, seed = 0): Ru
   const partyBundles = upgradePartyBundles(active);
   const runModifiers = [...upgradeRunModifiers(active), ...upgradeBonusModifiers(active)];
   const watchRequirements = milestoneRequirements(profile);
+  // Access charts (ETH-301), as `buildRunConfig` fills them; left out with none, so other configs don't change.
+  const openSections = openSectionsOf(profile);
   const contracts =
     options.contracts ??
     (hasUpgrades ? chosenContracts(profile, defaultRunChoices().contracts).map((d) => d.id) : HEADLESS_CONTRACTS);
@@ -338,6 +341,7 @@ export function buildHeadlessConfig(options: HeadlessOptions = {}, seed = 0): Ru
       ? {}
       : { townSupplies: options.supplies.map((s) => ({ ...s })) }),
     ...(watchRequirements.length === 0 ? {} : { watchRequirements }),
+    ...(openSections.length === 0 ? {} : { openSections }),
     ...(options.eliteBonus === undefined || options.eliteBonus === 0 ? {} : { eliteBonus: options.eliteBonus }),
   };
   const problems = checkRunConfig(config);

@@ -1,6 +1,9 @@
 /**
  * The shipped game has no bonus section type yet, so the Cartographer (ETH-301) must add nothing to it:
  * no building, quest, case, chart or Codex entry. Nothing is registered in this file.
+ *
+ * This describes the game only until Wave 14 registers its first section type. The first test then fails on
+ * purpose: replace this file with one that checks what the shipped game shows once it has a chart to sell.
  */
 import { describe, expect, it } from 'vitest';
 import {

@@ -108,7 +108,7 @@ export function upgradeBonusModifiers(profile: Profile): RunModifierConfig[] {
 
 
 /** The section types owned upgrades unlock (ETH-301), in purchase order, each once. */
-function openSectionsOf(profile: Profile): string[] {
+export function openSectionsOf(profile: Profile): string[] {
   const ids = profileGrants(profile).flatMap(({ grant }) => (grant.kind === 'unlock' && BONUS_SECTIONS.has(grant.id) ? [grant.id] : []));
   return [...new Set(ids)];
 }

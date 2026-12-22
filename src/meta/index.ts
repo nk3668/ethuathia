@@ -161,7 +161,7 @@ export { buySupply, canBuySupply, deductSupplies, suppliesUnlocked, supplyStock 
 export type { SupplyBuyCheck } from './supplies';
 export { recordSupplies } from './slices/supplies';
 export type { Supplies } from './slices/supplies';
-export { buildRunConfig, checkRunConfig, PREPARE_STREAM, recruitParty, startRun, upgradeBonusModifiers, upgradePartyBundles, upgradeRunModifiers } from './prepare/build';
+export { buildRunConfig, checkRunConfig, PREPARE_STREAM, recruitParty, startRun, upgradeBonusModifiers, openSectionsOf, upgradePartyBundles, upgradeRunModifiers } from './prepare/build';
 export {
   canAfford,
   canPurchase,

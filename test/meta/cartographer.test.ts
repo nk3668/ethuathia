@@ -7,12 +7,14 @@ import {
   BONUS_SECTIONS,
   BUILDINGS,
   CARTOGRAPHER_CHARTS,
+  CONTRACT_COLD_ANVIL,
   CONTRACTS,
   defineBonusSection,
   DUNGEON_UNDERFOLD,
   ITEMS,
   registerCartographer,
   STRATA,
+  UPGRADE_CONTRACT_BOARD,
   UPGRADES,
 } from '../../src/content';
 import {
@@ -20,6 +22,8 @@ import {
   buildRunConfig,
   canPurchase,
   checkRunConfig,
+  chosenContracts,
+  contractSlots,
   isMilestoneOpen,
   lostChartCarrier,
   newProfile,
@@ -34,7 +38,7 @@ import { defaultRunChoices } from '../../src/meta/prepare';
 import { availableContracts } from '../../src/meta/prepare/contracts';
 import { checkGame, createRun, emptyRunResult, planFloor } from '../../src/sim';
 import type { RunResult } from '../../src/sim';
-import { buildHeadlessProfile } from '../../tools/headless/config';
+import { buildHeadlessConfig, buildHeadlessProfile } from '../../tools/headless/config';
 import { registerTestSection, TEST_SECTION_ID } from '../../tools/testSection';
 
 const BUILDING = 'building.cartographer';
@@ -121,6 +125,19 @@ describe('the surveyor’s case', () => {
     expect(config.contracts).toEqual([QUEST]);
     const state = createRun(config, 4);
     expect(planFloor(state, 'd12').items?.map((i) => i.item.def)).toContain('item.surveyors_case');
+  });
+
+  it('can’t be taken with a second building quest', () => {
+    const open = underfoldOpen();
+    const two = { ...open, upgrades: { ...open.upgrades, owned: [UPGRADE_CONTRACT_BOARD.id] } };
+    const pick = (ids: string[]) =>
+      chosenContracts(two, { contractIds: ids }, DUNGEON_UNDERFOLD.id).map((d) => d.id);
+    expect(contractSlots(two)).toBe(2);
+    expect(pick([QUEST, CONTRACT_COLD_ANVIL.id])).toEqual([QUEST]);
+    expect(pick([CONTRACT_COLD_ANVIL.id, QUEST])).toEqual([CONTRACT_COLD_ANVIL.id]);
+    const choices = { ...defaultRunChoices(), dungeon: { dungeonId: DUNGEON_UNDERFOLD.id }, contracts: { contractIds: [QUEST] } };
+    const config = buildRunConfig(two, choices, 4);
+    expect(checkRunConfig({ ...config, contracts: [QUEST, CONTRACT_COLD_ANVIL.id] })).toContain('only one building quest may be taken per run');
   });
 
   it('opens the building only when brought out', () => {
@@ -219,5 +236,8 @@ describe('what a chart does', () => {
 
   it('can be fielded by the headless harness without the Lost Chart', () => {
     expect(buildHeadlessProfile('fresh', [ROOTPATHS]).upgrades.owned).toContain(ROOTPATHS);
+    expect(buildHeadlessConfig({ upgrades: [ROOTPATHS] }).openSections).toEqual(['section.elder_grove']);
+    expect(buildHeadlessConfig()).not.toHaveProperty('openSections');
+    expect(buildHeadlessConfig({ upgrades: ['upgrade.hardy_recruits'] })).not.toHaveProperty('openSections');
   });
 });

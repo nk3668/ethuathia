@@ -3,7 +3,7 @@
  * The Cartographer on screen (ETH-301): the Town tree and the Codex, with test section types registered
  * in this file only (Vitest isolates modules per file).
  */
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { BONUS_SECTIONS, BUILDINGS, CURRENCY_FRAGMENTS, defineBonusSection, registerCartographer, UPGRADES } from '../../src/content';
@@ -119,6 +119,30 @@ describe('the Cartographer on screen', () => {
     useRunStore.setState({ screen: 'prepare', startError: null });
     render(<PrepareScreen />);
     expect(document.body.textContent).not.toMatch(/Surveyor|Cartographer|Underfold/);
+  });
+
+  it('offers the quest on Prepare once the Underfold is open', () => {
+    useProfileStore.setState({ profile: applyRunResult(newProfile(), emptyRunResult('victory')) });
+    useRunStore.setState({ screen: 'prepare', startError: null });
+    render(<PrepareScreen />);
+    const contracts = screen.getByTestId('prepare-contracts');
+    const box = () => within(contracts).getByRole('checkbox', { name: /The Surveyor’s Case/ }) as HTMLInputElement;
+    expect(box().disabled).toBe(true);
+    expect(box().closest('label')?.textContent).toContain('only offered in The Underfold');
+    act(() => screen.getByRole('radio', { name: /The Underfold/ }).click());
+    expect(box().disabled).toBe(false);
+  });
+
+  it('says what a chart pays and asks for nothing it doesn’t need', async () => {
+    const user = userEvent.setup();
+    useProfileStore.setState({ profile: opened() });
+    render(<TownPanel />);
+    await user.click(screen.getByRole('tab', { name: /Cartographer/ }));
+    await user.click(screen.getByRole('button', { name: /Rootpaths/ }));
+    const detail = screen.getByRole('region', { name: 'Rootpaths details' });
+    expect(detail.textContent).toContain('at least three predators');
+    expect(detail.textContent).toContain('Also pays 5 Chart Fragments, once per run.');
+    expect(detail.textContent).not.toContain('Requires');
   });
 
   it('keeps an open building shown', () => {
