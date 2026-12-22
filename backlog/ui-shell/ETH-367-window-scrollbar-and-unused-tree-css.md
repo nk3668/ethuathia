@@ -31,3 +31,4 @@ The app is meant to fill the window exactly, with each panel scrolling by itself
 ## Log
 - 2026-12-22: Filed at Nate's request after Wave 6, as a candidate for Wave 7.
 - 2026-12-22: Placed in M5.6 Wave 9 (Nate).
+- 2026-12-22: Cause confirmed by browser measurement (`.sr-only` and a Town tab SVG escaping static scroll containers). Added `position: relative` to the scroll containers and removed 24 unused rules from `UpgradeTree.module.css`, with a guard in `test/ui/upgradeTreeStyles.test.ts`. Related tests, typecheck and lint pass. The browser checks (no window scrollbar, focus and tooltips, town trees unchanged) are still to do, so no criterion is ticked yet.

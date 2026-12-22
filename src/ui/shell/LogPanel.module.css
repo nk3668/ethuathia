@@ -87,6 +87,8 @@
   margin: 0;
   padding: 0;
   overflow-y: auto;
+  /* Keeps absolute descendants (.sr-only) inside the scroll clip, so they can't grow the page. */
+  position: relative;
   list-style: none;
   font-family: var(--font-mono);
   font-size: var(--font-size-log);
