@@ -7,7 +7,7 @@ priority: P2
 milestone: M5.6
 epic: tools-balance
 size: M
-depends_on: [ETH-296, ETH-300, ETH-301, ETH-344, ETH-352, ETH-353, ETH-356, ETH-357, ETH-358, ETH-361]
+depends_on: [ETH-190, ETH-296, ETH-300, ETH-301, ETH-344, ETH-352, ETH-353, ETH-356, ETH-357, ETH-358, ETH-361]
 created: 2026-12-14
 updated: 2026-12-22
 ---
@@ -23,6 +23,7 @@ Make sure each section has a reason to exist and that unattended parties can fin
 - [ ] Check both dungeons for unreachable goals, stalls, and sections that are never or always worth entering. Tune and record the results.
 - [ ] Verify the live bonus-section rates set in ETH-296 and how often a one-chart player finds a usable entrance. Follow the current seed limits.
 - [ ] Check each section's risk against its reward (deaths inside, detour turns, what it pays), Chart Fragment pacing to the first chart, and the Trial Hall's Mastery bonus against `CLAUDE.md` §4 pacing.
+- [ ] Check what the Cartographer's loot-quality node (ETH-190) adds to party strength in both dungeons.
 
 ## Notes
 See the M5.6 plan in [the index](../INDEX.md). Details remain open for spec review.
@@ -33,3 +34,4 @@ See the M5.6 plan in [the index](../INDEX.md). Details remain open for spec revi
 - 2026-12-21: depends_on gains ETH-344, 352, 353, 356, 357 and 358, moved in from M6.1: they change gear, the return surge, the Runeward or how runs are measured.
 - 2026-12-22: ETH-360 left M5.6 (Nate), so this capstone doesn't wait for a 200-seed run. It follows the seed limit in force when it starts.
 - 2026-12-22: M5.6 replan with Nate: route forks moved to M5.7, so their criteria and the ETH-297 and ETH-298 dependencies went to ETH-378. Planned for Wave 19, the last of M5.6.
+- 2026-12-22: ETH-190 moved into M5.6 (Nate), so its loot bonus is balanced here.

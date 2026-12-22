@@ -11,7 +11,7 @@ This file holds open work only. Finished and dropped items, and the wave history
 | Wave | Items | After it |
 |---|---|---|
 | 12 | ETH-301 the Cartographer; ETH-303 gates | Ends with a check of both together on the wave branch |
-| 13 | ETH-376 the party enters and leaves sections | |
+| 13 | ETH-376 the party enters and leaves sections; ETH-190 the loot-quality node | |
 | 14 | ETH-304 Treasure Vault; ETH-305 Elder Grove | The first two types are live, and the Cartographer's quest is offered |
 | 15 | ETH-306 Silent Bellfoundry; ETH-307 Collapsed Survey | |
 | 16 | ETH-308 Trial Hall | |
@@ -94,8 +94,9 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 
 | ID | Title | Epic | Milestone | Priority | Status | Size |
 |---|---|---|---|---|---|---|
-| [ETH-301](town-meta/ETH-301-cartographer-first-tier.md) | Open the Cartographer and sell the bonus-section access charts | town-meta | M5.6 | P2 | idea | M |
-| [ETH-303](dungeon-gen/ETH-303-chart-access.md) | Seal bonus sections behind gates that charts open | dungeon-gen | M5.6 | P2 | idea | M |
+| [ETH-301](town-meta/ETH-301-cartographer-first-tier.md) | Open the Cartographer and sell the bonus-section access charts | town-meta | M5.6 | P2 | in-progress | M |
+| [ETH-303](dungeon-gen/ETH-303-chart-access.md) | Seal bonus sections behind gates that charts open | dungeon-gen | M5.6 | P2 | in-progress | M |
+| [ETH-190](town-meta/ETH-190-better-loot-nodes.md) | Cartographer Tier I node that raises the quality of dungeon loot | town-meta | M5.6 | P2 | idea | S |
 | [ETH-376](dungeon-gen/ETH-376-party-enters-bonus-sections.md) | Let the party decide when to enter, explore and leave a bonus section | dungeon-gen | M5.6 | P2 | idea | M |
 | [ETH-304](dungeon-gen/ETH-304-treasure-vault.md) | Add the guarded Treasure Vault | dungeon-gen | M5.6 | P2 | idea | M |
 | [ETH-305](dungeon-gen/ETH-305-elder-grove.md) | Add the Elder Grove and its keepers | dungeon-gen | M5.6 | P2 | idea | M |
@@ -161,7 +162,6 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-070](deities/ETH-070-deity-core.md) | Patron deities with a blessing, a taboo and Favor | deities | M8 | P2 | idea | M |
 | [ETH-128](saves-platform/ETH-128-time-away-catch-up.md) | Time-away catch-up simulation and summary | saves-platform | M8 | P2 | idea | M |
 | [ETH-169](tools-balance/ETH-169-gods-and-world-balance-pass.md) | Deities, merchants and themed dungeons balance pass (M8 capstone) | tools-balance | M8 | P2 | idea | M |
-| [ETH-190](town-meta/ETH-190-better-loot-nodes.md) | Cartographer Tier I node that raises the quality of dungeon loot | town-meta | M8 | P2 | idea | S |
 | [ETH-049](dungeon-gen/ETH-049-dungeon-merchants.md) | Dungeon merchants | dungeon-gen | M8 | P3 | idea | M |
 | [ETH-098](dungeon-gen/ETH-098-hand-made-vaults.md) | Hand-made room vaults | dungeon-gen | M8 | P3 | idea | M |
 | [ETH-107](dungeon-gen/ETH-107-dungeon-events.md) | Rare floor-wide dungeon events | dungeon-gen | M8 | P3 | idea | M |
