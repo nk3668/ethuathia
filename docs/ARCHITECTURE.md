@@ -2411,6 +2411,13 @@ As built in `src/sim/ai/` (ETH-009):
   If `act.back_off` itself gets stuck while a goal is dropped, it sets `dropped.backedOff = true`
   and stops backing off for the rest of `DROP_TURNS` without overwriting (and un-dropping) the
   original dropped rule (ETH-145).
+  Loot work counts apart (ETH-337). Picking up on the spot (an `act.pick_up` intent with no goal
+  tile), `act.drop_lowest`, `act.equip_upgrade`, `act.salvage_lowest`, or waiting behind a party
+  member doing one of these (`lootAhead` follows a queue, like `fightAhead`) leaves `still` as it is
+  and raises the optional `memory.loot`; at `LOOT_STUCK_TURNS` (50) the rule is dropped the same way.
+  Walking to an item is not loot work. Other decisions leave `loot` as it is, so a loop mixing both
+  reaches one of the two limits; both counts start over once the actor moves on or the party sees new
+  ground. No save bump.
   Waiting counts too (ETH-113): `memory.last.party` keys where every living party member stands,
   and `memory.waited` counts decisions in a row that wait by an `idle` rule other than the plain
   `act.wait` (gathering at the stairs, say) while that key is unchanged. At `WAIT_STUCK_TURNS`

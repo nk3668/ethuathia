@@ -181,6 +181,26 @@ export function fightAhead(state: RunState, entity: Entity, depth = 3): Entity |
   return next === undefined || next.actor === undefined || next.actor.hp <= 0 ? null : fightAhead(state, next, depth - 1);
 }
 
+/** Rule actions that are loot work wherever they happen: they never walk anywhere (ETH-337). */
+const SORTING_ACTIONS: ReadonlySet<string> = new Set(['act.drop_lowest', 'act.equip_upgrade', 'act.salvage_lowest']);
+
+/** True if `entity`'s last decision was loot work on the spot: a pickup with no tile to walk to, or a drop, equip or salvage (ETH-337). */
+export function isLooting(entity: Entity): boolean {
+  const intent = entity.ai?.memory.intent;
+  if (intent === null || intent === undefined) return false;
+  return SORTING_ACTIONS.has(intent.action) || (intent.action === 'act.pick_up' && intent.goal === undefined);
+}
+
+/** `fightAhead` for loot work: `entity` is a living party member sorting loot, or waiting (a few links down a corridor queue) for one who is (ETH-337). */
+export function lootAhead(state: RunState, entity: Entity, depth = 3): boolean {
+  if (entity.actor === undefined || entity.actor.hp <= 0 || entity.actor.faction !== 'party') return false;
+  if (isLooting(entity)) return true;
+  const waitingFor = entity.ai?.memory.waitingFor ?? null;
+  if (waitingFor === null || depth <= 0) return false;
+  const next = state.entities[waitingFor];
+  return next !== undefined && lootAhead(state, next, depth - 1);
+}
+
 /**
  * Whether `other`, standing where the actor wants to step, will trade places with it. Both must
  * be in the party, and `other` must be AI-driven and either waiting on the actor (its last

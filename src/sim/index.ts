@@ -77,6 +77,7 @@ export {
   CORE_RULE_ACTIONS,
   ruleDecide,
   STUCK_TURNS,
+  LOOT_STUCK_TURNS,
   WAIT_STUCK_TURNS,
   awaitsPlayer,
   compassName,
