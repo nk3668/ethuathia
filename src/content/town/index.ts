@@ -5,3 +5,4 @@
 export * from './guildHall';
 export * from './smithy';
 export * from './library';
+export * from './cartographer';
