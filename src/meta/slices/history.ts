@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { itemValueToTrophies, VALUE_PER_TROPHY } from '../../content';
 import { currenciesSchema } from '../currencies';
 import type { Currencies } from '../currencies';
-import { CHRONICLE_TRACKER, CODEX_TRACKER, CONTRACTS_TRACKER, MAX_SHOWN_NAME, SALVAGE_TRACKER_ID, topMoments } from '../../sim';
+import { CHRONICLE_TRACKER, CODEX_TRACKER, CONTRACTS_TRACKER, FRAGMENTS_TRACKER, MAX_SHOWN_NAME, SALVAGE_TRACKER_ID, topMoments } from '../../sim';
 import type { ChronicleEntry, RunOutcome, RunResult, SuppliesSettlementRecord } from '../../sim';
 import { bankedFromRunResult, currenciesFromRewards } from '../runResult';
 import { defineSlice } from '../slice';
@@ -98,6 +98,8 @@ export interface RunRecord {
   readonly omens?: RunRecordOmens;
   /** Town supply settlement record (ETH-173); left out when no supplies were carried or lost. */
   readonly supplies?: SuppliesSettlementRecord;
+  /** The Lost Charts found (ETH-300): banked, or lost with a wipe; left out when none was found. */
+  readonly lostCharts?: readonly string[];
   /** Why the run ended (`RunEnd.cause`); empty for runs recorded before ETH-048. */
   readonly cause: string;
   /** Who set out, in party order; empty for runs recorded before ETH-048. */
@@ -208,6 +210,7 @@ const recordSchema = z.object({
   salvage: salvageRecordSchema.optional(),
   omens: omensRecordSchema.optional(),
   supplies: suppliesRecordSchema.optional(),
+  lostCharts: z.array(z.string().max(80)).max(16).optional(),
   cause: z.string().max(MAX_CAUSE),
   party: z.array(memberSchema).max(16),
   met: z.array(z.string().max(80)).max(1000),
@@ -236,6 +239,8 @@ const deathsExtras = z.object({ fallen: z.array(z.object({ actor: z.number(), de
 const endExtras = z.object({ cause: z.string() });
 const contractsExtras = z.array(z.object({ contract: z.string(), complete: z.boolean(), reward: z.record(z.string(), z.number()) }));
 const chronicleExtras = z.array(momentSchema.extend({ actors: z.array(z.number()), ids: z.array(z.string()) }));
+
+const chartExtras = z.object({ found: z.array(z.string().max(80)).max(16) });
 
 /**
  * A run's most notable chronicle moments, as a record keeps them: party members renumbered by
@@ -282,6 +287,7 @@ export function runRecord(run: number, result: RunResult): RunRecord {
       Object.keys(suppliesRaw.data.lost).length > 0)
       ? suppliesRaw.data
       : undefined;
+  const charts = chartExtras.safeParse(result.extras[FRAGMENTS_TRACKER.id]);
   const fallen = deaths.success ? deaths.data.fallen : [];
   return {
     run,
@@ -295,6 +301,7 @@ export function runRecord(run: number, result: RunResult): RunRecord {
     ...(salvage !== undefined ? { salvage } : {}),
     ...(omens.success && omens.data.omens.length > 0 ? { omens: omens.data } : {}),
     ...(supplies !== undefined ? { supplies } : {}),
+    ...(charts.success && charts.data.found.length > 0 ? { lostCharts: charts.data.found } : {}),
     cause: end.success ? end.data.cause.slice(0, MAX_CAUSE) : '',
     party: party.success
       ? party.data.map((m) => {
@@ -313,7 +320,7 @@ export function runRecord(run: number, result: RunResult): RunRecord {
 }
 
 export const historySlice = defineSlice<History>({
-  version: 8,
+  version: 9,
   schema: historySchema,
   init: () => ({
     totals: { runs: 0, victories: 0, retreats: 0, wipes: 0, turns: 0, deepestDepth: 0 },
@@ -346,6 +353,15 @@ export const historySlice = defineSlice<History>({
     7: (old) => old,
     // v8 (ETH-173): each run optionally keeps its town supply settlement record.
     8: (old) => old,
+    // v9 (ETH-300): Chart Fragments in every stored amount. A run may also keep the Lost Charts found.
+    9: (old) => {
+      const v8 = old as { totals: unknown; recent: { banked: object; lost: object; contracts: { reward: object }[] }[] };
+      const fill = (amounts: object) => ({ ...amounts, fragments: 0 });
+      return {
+        totals: v8.totals,
+        recent: v8.recent.map((r) => ({ ...r, banked: fill(r.banked), lost: fill(r.lost), contracts: r.contracts.map((c) => ({ ...c, reward: fill(c.reward) })) })),
+      };
+    },
   },
   onRunResult: (history, result) => {
     const { totals } = history;

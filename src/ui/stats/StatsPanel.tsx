@@ -1,8 +1,10 @@
 import { useEffect, useRef } from 'react';
+import { defName } from '../../content';
 import { formatNumber } from '../../core';
 import { CURRENCY_INFO, HISTORY_LIMIT } from '../../meta';
 import type { History, RunRecord } from '../../meta';
 import { Tooltip } from '../kit';
+import { FRAGMENTS_ICON } from '../shell/fragments';
 import { OUTCOME_LOOK } from '../shell/runSummaryText';
 import { useProfileStore } from '../stores/profileStore';
 import { useRunStore } from '../stores/runStore';
@@ -132,6 +134,11 @@ function RunRow({ record }: { record: RunRecord }) {
           {fallen > 0 && <span className="sr-only"> ({fallen} fell)</span>}
         </span>
       )}
+      {record.lostCharts !== undefined && (
+        <span className={styles.party}>
+          Lost Charts {record.outcome === 'wipe' ? 'lost' : 'banked'}: {record.lostCharts.map((id) => defName(id)).join(', ')}
+        </span>
+      )}
       <span className={styles.currencies}>
         <span className={styles.renown}>
           <span aria-hidden="true">♛</span> {formatNumber(record.banked.renown)}
@@ -141,6 +148,12 @@ function RunRow({ record }: { record: RunRecord }) {
           <span aria-hidden="true">☠</span> {formatNumber(record.banked.trophies)}
           <span className="sr-only"> {CURRENCY_INFO.trophies.name}</span>
         </span>
+        {record.banked.fragments > 0 && (
+          <span className={styles.fragments}>
+            <span aria-hidden="true">{FRAGMENTS_ICON}</span> {formatNumber(record.banked.fragments)}
+            <span className="sr-only"> {CURRENCY_INFO.fragments.name}</span>
+          </span>
+        )}
         <span className="sr-only"> banked</span>
       </span>
     </>

@@ -97,6 +97,11 @@ const HANDLERS: OutcomeHandlers = {
     ctx.state.domains.items.gold += outcome.amount;
     ctx.emit({ type: 'encounterGranted', ...place(ctx), gold: outcome.amount, qty: outcome.amount });
   },
+  // The tracker folds the event into the run's at-risk Fragments (ETH-300).
+  fragments(ctx, outcome) {
+    const { def, entity } = ctx;
+    ctx.emit({ type: 'fragmentsAwarded', amount: outcome.amount, source: def.id, name: def.name, floor: entity.floor, pos: { x: entity.pos.x, y: entity.pos.y } });
+  },
   spawn({ state, entity }, outcome) {
     for (let n = outcome.count ?? 1; n > 0; n--) {
       const pos = arrivalTile(state, entity.floor, entity.pos);

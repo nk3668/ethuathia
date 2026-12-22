@@ -16,7 +16,7 @@ const GATE = tierGateId(SMITHY, 4);
 const id = (name: string) => `upgrade.${name}`;
 const rich = (): Profile => ({
   ...newProfile(),
-  currencies: { renown: 100_000, trophies: 100_000, favor: {} },
+  currencies: { renown: 100_000, trophies: 100_000, fragments: 0, favor: {} },
   milestones: { unlocked: [{ id: SMITHY, run: 1 }] },
 });
 const tierTwo = (p: Profile): Profile => ({ ...p, milestones: { unlocked: [...p.milestones.unlocked, { id: GATE, run: 2 }] } });

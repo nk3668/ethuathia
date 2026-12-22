@@ -5,6 +5,7 @@
  * stratum's ecology, floor type, mini-boss and encounters in place; ETH-251 and ETH-315 took the placeholder `dangerCap` off strata 5 to 7.
  * Design: docs/design/m55-deep.html.
  */
+import { CHART_BELL_LEDGER, CHART_CHAMPION_WRIT, CHART_LAST_PAGE, CHART_ROOTWARDEN, CHART_STRONGROOM, SPARE_CHART } from './charts';
 import type { DungeonEncounterProfile } from './dungeons';
 import { FLOOR_FLOODED, FLOOR_FLOODED_VAST } from './floors';
 import { defineStratum } from './strata';
@@ -37,6 +38,7 @@ export const STRATUM_MYCELIAL_WARREN = defineStratum({
     tagWeights: { fungi: 1.5, mossfolk: 1.5, vermin: 1.5, mire_toad: 0.3 },
   },
   floorType: 'floor.caves',
+  lostChart: CHART_ROOTWARDEN.id,
   miniBoss: {
     monster: 'monster.elder_brightcap',
     guards: [
@@ -61,6 +63,7 @@ export const STRATUM_DROWNED_CISTERNS = defineStratum({
     tagWeights: { bogkin: 1.5, vermin: 1.5, tunnel_beasts: 1.5, silt_lamprey: 1.5, reedwhip: 1.5, moss_tender: 0.3 },
   },
   floorType: FLOOR_FLOODED.id,
+  lostChart: SPARE_CHART,
   miniBoss: {
     monster: 'monster.sump_matron',
     guards: [
@@ -84,6 +87,7 @@ export const STRATUM_ASH_KILNS = defineStratum({
     tagWeights: { delvers: 1.5, constructs: 1.5, giants: 1.5, cured_husk: 0.3, grave_sexton: 0.3 },
   },
   floorType: 'floor.fortress',
+  lostChart: CHART_BELL_LEDGER.id,
   miniBoss: {
     monster: 'monster.kilnmaster_orsolt',
     guards: [
@@ -109,6 +113,8 @@ export const STRATUM_SALT_CATACOMBS = defineStratum({
     tagWeights: { saltbound: 1.5, sextons: 1.5, basalt_giant: 0.3, kiln_stoker: 0.3, barkreaver: 0.3, weeping_shade: 0.3, grave_cantor: 0.3 },
   },
   floorType: 'floor.halls_wide',
+  arrivalFragments: 4,
+  lostChart: CHART_STRONGROOM.id,
   miniBoss: {
     monster: 'monster.reliquarian',
     guards: [
@@ -132,6 +138,8 @@ export const STRATUM_PETRIFIED_GROVE = defineStratum({
     tagWeights: { rootkin: 1.5, sapfeeders: 1.5, grave_sexton: 0.3, anvil_crab: 0.3, deepkin: 0.3 },
   },
   floorType: 'floor.caves_vast',
+  arrivalFragments: 6,
+  lostChart: CHART_LAST_PAGE.id,
   miniBoss: {
     monster: 'monster.old_ironbole',
     guards: [
@@ -154,6 +162,8 @@ export const STRATUM_BLACK_FATHOMS = defineStratum({
     tagWeights: { fathomkin: 1.5, tidewrights: 1.5, floodborn: 1, thornsower: 0.3, oathshield: 0.3, deepkin: 0.3 },
   },
   floorType: FLOOR_FLOODED_VAST.id,
+  arrivalFragments: 8,
+  lostChart: SPARE_CHART,
   miniBoss: {
     monster: 'monster.tidemarshal',
     guards: [
@@ -177,6 +187,8 @@ export const STRATUM_HOLLOW_COURT = defineStratum({
     tagWeights: { sworn: 1.5, umbral: 1.5, harpooner: 0.3, deepkin: 0.3 },
   },
   floorType: 'floor.fortress_vast',
+  arrivalFragments: 12,
+  lostChart: CHART_CHAMPION_WRIT.id,
   miniBoss: {
     monster: 'monster.unsworn_castellan',
     guards: [

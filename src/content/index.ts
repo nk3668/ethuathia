@@ -121,6 +121,7 @@ export * from './conditions';
 export * from './statuses';
 export * from './foodStatuses';
 export * from './draughts';
+export * from './charts';
 export * from './encounters';
 export * from './dungeons';
 export * from './strata';

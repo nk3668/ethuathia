@@ -25,7 +25,7 @@ export const FLOORS_LOG_TEXT: LogTextRecord<FloorsEvent> = {
   },
   stratumEntered: {
     category: 'discovery',
-    text: (e) => ['The party enters ', mention(e.stratum, e.name), '.'],
+    text: (e) => ['The party enters ', mention(e.stratum, e.name), e.fragments === undefined ? '.' : `. +${e.fragments} Chart Fragments.`],
   },
   leftDungeon: {
     category: 'discovery',

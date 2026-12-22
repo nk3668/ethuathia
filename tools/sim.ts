@@ -9,6 +9,7 @@ import { performance } from 'node:perf_hooks';
 import { formatComparison, makeReport, parseReport, resolveCompareRef, runRef } from './compare';
 import type { SimReport } from './compare';
 import {
+  bankedFragments,
   buildHeadlessProfile,
   formatPacing,
   formatReport,
@@ -165,7 +166,9 @@ ${spawnText}`);
   if (args.pacing) {
     const s = summarizeReport(results);
     console.log('');
-    console.log(formatPacing({ renown: s.renownBankedMean ?? 0, trophies: s.trophiesBankedMean ?? 0 }));
+    const fragments = results.map(bankedFragments).filter((n): n is number => n !== null);
+    const fragmentsMean = fragments.reduce((a, b) => a + b, 0) / Math.max(1, fragments.length);
+    console.log(formatPacing({ renown: s.renownBankedMean ?? 0, trophies: s.trophiesBankedMean ?? 0, fragments: fragmentsMean }));
   }
   console.log(`\nRan in ${seconds.toFixed(2)} s on ${args.jobs} job${args.jobs === 1 ? '' : 's'} (about ${((seconds * Math.min(args.jobs, results.length)) / Math.max(1, results.length)).toFixed(1)} s of wall time per run per job).`);
 

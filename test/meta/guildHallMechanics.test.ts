@@ -36,7 +36,7 @@ import type { Profile } from '../../src/meta';
 const GATE = tierGateId('building.guild_hall', 4);
 const rich = (): Profile => ({
   ...newProfile(),
-  currencies: { renown: 1_000_000, trophies: 0, favor: {} },
+  currencies: { renown: 1_000_000, trophies: 0, fragments: 0, favor: {} },
   milestones: { unlocked: [{ id: GATE, run: 2 }] },
 });
 const own = (profile: Profile, ids: string[], ranks: Record<string, number> = {}): Profile => ({
@@ -57,7 +57,7 @@ describe('layout', () => {
   });
 
   it('keeps Rations and Drills in Tier I and Waymark and the Crate behind the Long Muster', () => {
-    const fresh: Profile = { ...newProfile(), currencies: { renown: 1_000_000, trophies: 0, favor: {} } };
+    const fresh: Profile = { ...newProfile(), currencies: { renown: 1_000_000, trophies: 0, fragments: 0, favor: {} } };
     expect(canPurchase(fresh, UPGRADE_FIELD_RATIONS.id).ok).toBe(true);
     expect(canPurchase(fresh, UPGRADE_EXTRACTION_DRILLS.id).ok).toBe(true);
     for (const id of [UPGRADE_WAYMARK_LANTERNS.id, UPGRADE_MYSTERY_CRATE.id]) {

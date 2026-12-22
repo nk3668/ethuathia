@@ -97,7 +97,7 @@ export type FloorsEvent =
    * `floor` (at `depth`): at the start of the run for the first stratum, else on arriving at its first
    * floor (ETH-229). Never says how many floors the stratum has.
    */
-  | { type: 'stratumEntered'; floor: FloorId; depth: number; stratum: string; name: string }
+  | { type: 'stratumEntered'; floor: FloorId; depth: number; stratum: string; name: string; fragments?: number }
   /**
    * `actor` led the party (`party`: every living member, gathered at the stairs) up the first
    * floor's stairs and out of the dungeon, at `pos` on `floor`. The run domain ends the run on it:

@@ -18,7 +18,7 @@
  *   is revealed, everything the player can see carries the base reward and the rule (`DepthBonus`),
  *   never the total (`knownContractReward`). The completion event carries what is paid.
  */
-import { CONTRACTS, ITEMS } from '../../content';
+import { CONTRACTS, DUNGEONS, ITEMS } from '../../content';
 import { objectiveOwnerKey } from '../../content';
 import type { ContractDef, ObjectiveOwner, RecoverObjective } from '../../content';
 import { DIRS_8, Grid, Rng } from '../../core';
@@ -26,8 +26,9 @@ import type { Pos } from '../../core';
 import type { FloorPlanHook, RunTracker, VictoryCheck } from '../domain';
 import type { Emit, SimEvent } from '../events';
 import type { FloorPlan } from '../floorText';
-import { depthRevealed, dungeonDepth, floorIdAt, runDepthRange } from '../floors/dungeon';
+import { depthRevealed, dungeonDepth, floorIdAt, runDepthRange, runDungeon } from '../floors/dungeon';
 import { inventoryOf } from '../items/inventory';
+import { FRAGMENTS } from '../run/result';
 import type { RewardAmounts } from '../run/result';
 import { Terrain } from '../state';
 import { applyRewardMultiplier, contractMultiplier } from '../stats/runModifiers';
@@ -126,6 +127,22 @@ function withContractBonus(raw: RewardAmounts, multiplier: number): RewardAmount
 }
 
 /**
+ * The Chart Fragments a contract's relic pays in `dungeonId` (ETH-300): only a full `recover`
+ * contract (no `depth`), in a dungeon whose content gives an amount. It depends on nothing hidden.
+ */
+export function relicFragments(id: string, dungeonId: string): number {
+  const { objective } = contractDef(id);
+  if (objective.kind !== 'recover' || objective.depth !== undefined) return 0;
+  return DUNGEONS.has(dungeonId) ? (DUNGEONS.get(dungeonId).relicFragments ?? 0) : 0;
+}
+
+/** `reward` with the relic's Fragments, added after the Guild's contract bonus, which does not reach them. */
+function withRelicFragments(id: string, reward: RewardAmounts, state: RunState): RewardAmounts {
+  const fragments = relicFragments(id, runDungeon(state).id);
+  return fragments === 0 ? reward : { ...reward, [FRAGMENTS]: (reward[FRAGMENTS] ?? 0) + fragments };
+}
+
+/**
  * The depth rule of a contract in a dungeon whose public depth range reaches `maxDepth`, at the
  * contract `multiplier`, or `undefined` when its reward can't grow there. Depends on nothing hidden.
  */
@@ -148,7 +165,8 @@ export function contractReward(id: string, state?: RunState): RewardAmounts {
       raw.renown = (raw.renown as number) + (depth - DEEP_CONTRACT_RENOWN_THRESHOLD) * DEEP_CONTRACT_RENOWN_PER_FLOOR;
     }
   }
-  return withContractBonus(raw, state === undefined ? 1 : contractMultiplier(state));
+  if (state === undefined) return raw;
+  return withRelicFragments(id, withContractBonus(raw, contractMultiplier(state)), state);
 }
 
 /**
@@ -159,7 +177,7 @@ export function knownContractReward(id: string, state: RunState): KnownReward {
   const multiplier = contractMultiplier(state);
   const depthBonus = contractDepthBonus(id, runDepthRange(state).max, multiplier);
   if (depthBonus === undefined || depthRevealed(state)) return { reward: contractReward(id, state) };
-  return { reward: withContractBonus({ ...contractDef(id).reward }, multiplier), depthBonus };
+  return { reward: withRelicFragments(id, withContractBonus({ ...contractDef(id).reward }, multiplier), state), depthBonus };
 }
 
 /**

@@ -19,6 +19,7 @@ import type { SimEvent } from '../events';
 import { TRACKER_LIST } from '../registries';
 import type { EntityId, RunState } from '../state';
 import { applyRewardMultiplier, rewardMultiplier } from '../stats/runModifiers';
+import { FRAGMENTS_TRACKER } from './fragments';
 import { RENOWN, TROPHIES } from './result';
 import type { RewardAmounts } from './result';
 
@@ -261,4 +262,4 @@ export const DEATHS_TRACKER: RunTracker<{ fallen: FallenRecord[] }> = {
 };
 
 /** The run domain's trackers, in the order they run. */
-export const RUN_DOMAIN_TRACKERS = [DEPTH_TRACKER, TURNS_TRACKER, KILLS_TRACKER, DEATHS_TRACKER] as readonly RunTracker<unknown>[];
+export const RUN_DOMAIN_TRACKERS = [DEPTH_TRACKER, TURNS_TRACKER, KILLS_TRACKER, DEATHS_TRACKER, FRAGMENTS_TRACKER] as readonly RunTracker<unknown>[];

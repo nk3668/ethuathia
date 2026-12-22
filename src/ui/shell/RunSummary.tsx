@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { GOLD_PER_TROPHY, rankNumeral } from '../../content';
 import { formatNumber } from '../../core';
-import { goldConversionText, itemSaleText, multiplierText, OMEN_MULTIPLIER_TEXT, TROPHIES_KILLS_TEXT, TROPHIES_OMEN_TEXT } from '../../meta';
-import { RENOWN, TROPHIES } from '../../sim';
+import { CURRENCY_INFO, goldConversionText, itemSaleText, multiplierText, OMEN_MULTIPLIER_TEXT, TROPHIES_KILLS_TEXT, TROPHIES_OMEN_TEXT } from '../../meta';
+import { FRAGMENTS, RENOWN, TROPHIES } from '../../sim';
 import type { GoldConversionRecord, ItemSaleRecord, RunOutcome, RunReport, SuppliesSettlementRecord } from '../../sim';
 import { Button, Tooltip } from '../kit';
 import { ContributionBreakdown, UnattributedContribution } from '../stats/ContributionBreakdown';
@@ -37,6 +37,7 @@ import {
   talentBuildText,
   tierOpenText,
   unlockLines,
+  lostChartsOf,
 } from './runSummaryText';
 import type { SalvageSummary } from './runSummaryText';
 import { contractRewardText, rewardText } from './logText/quests';
@@ -87,6 +88,7 @@ function SummaryDialog({ report, run }: { report: RunReport; run?: number }) {
   const cursedTurns = cursedGearTurnsOf(report);
   const found = discoveriesOf(report);
   const contracts = contractsOf(report);
+  const charts = lostChartsOf(report);
   const moments = momentsOf(report);
   const renown = renownBreakdown(report);
   const goldInfo = goldConversionOf(report);
@@ -221,6 +223,8 @@ function SummaryDialog({ report, run }: { report: RunReport; run?: number }) {
                       <Tooltip content={<TrophiesFormulaContent gold={goldInfo} items={itemInfo} salvage={salvageInfo} outcome={report.end.outcome} />}>
                         {currencyName(row.key)}
                       </Tooltip>
+                    ) : row.key === FRAGMENTS ? (
+                      <Tooltip content={CURRENCY_INFO.fragments.about}>{currencyName(row.key)}</Tooltip>
                     ) : (
                       currencyName(row.key)
                     )}
@@ -337,6 +341,21 @@ function SummaryDialog({ report, run }: { report: RunReport; run?: number }) {
           )}
           <p className={styles.note}>{lossNote(report.end.outcome)}</p>
         </section>
+
+        {charts.length > 0 && (
+          <section aria-label="Lost Charts">
+            <h3 className={styles.heading}>Lost Charts</h3>
+            <ul className={styles.list}>
+              {charts.map((id) => (
+                <li key={id}>
+                  <span className={styles.name}>{contentName(id)}</span>{' '}
+                  {report.end.outcome === 'wipe' ? <span className={styles.fell}>✘ lost in the wipe</span> : <span>✔ banked</span>}
+                </li>
+              ))}
+            </ul>
+            <p className={styles.note}>{report.end.outcome === 'wipe' ? 'They can be found again.' : 'The Cartographer will want them.'}</p>
+          </section>
+        )}
 
         {found.length > 0 && (
           <section aria-label="Codex discoveries">

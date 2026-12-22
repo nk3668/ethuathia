@@ -8,7 +8,7 @@
 import { assertPlainData, Grid, hashText, isGridBuffer, isRngState } from '../core';
 import type { GridData } from '../core';
 import { restoreBaselineMemory } from './ai/engine';
-import { migrate49to50, migrate50to51, migrate51to52, migrate58to59 } from './migrate';
+import { migrate49to50, migrate50to51, migrate51to52, migrate58to59, migrate60to61 } from './migrate';
 import { RNG_STREAMS, STATE_VERSION } from './state';
 import type { RunState } from './state';
 
@@ -86,6 +86,11 @@ export function deserialize(text: string): RunState {
   }
   // 59 -> 60 (ETH-302): floors gained an optional `section`. Floors already built have none, and stay as they are.
   if (loose.version === 59) loose.version = 60;
+  // 60 -> 61 (ETH-300): the `track.fragments` tracker.
+  if (loose.version === 60) {
+    migrate60to61(state as Parameters<typeof migrate60to61>[0]);
+    loose.version = 61;
+  }
   const { version, rng } = state as Partial<RunState>;
   if (version !== STATE_VERSION) {
     throw new Error(`Run state version ${String(version)} is not the current version ${STATE_VERSION}`);

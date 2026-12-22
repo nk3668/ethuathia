@@ -69,7 +69,7 @@ function feeFor(kind: TreeKind, cost: Currencies, options: RespecOptions): Curre
   const fee = (n: number) => Math.ceil(n * rate);
   const favor: Record<string, number> = {};
   for (const [deity, n] of Object.entries(cost.favor)) favor[deity] = fee(n);
-  return { renown: fee(cost.renown), trophies: fee(cost.trophies), favor };
+  return { renown: fee(cost.renown), trophies: fee(cost.trophies), fragments: fee(cost.fragments), favor };
 }
 
 /** What ranks 1 to `rank` of `node` cost together. */

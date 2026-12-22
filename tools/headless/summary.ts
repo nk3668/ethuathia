@@ -66,6 +66,12 @@ export function bankedTrophies(r: SeedResult): number | null {
   return (r.atRisk?.trophies ?? 0) - (r.lost.trophies ?? 0) + (r.convertedTrophies ?? 0);
 }
 
+/** Banked Chart Fragments of one run (ETH-300): at-risk less the wipe loss, `null` for reports without a loss record. */
+export function bankedFragments(r: SeedResult): number | null {
+  if (r.lost === undefined) return null;
+  return (r.atRisk?.fragments ?? 0) - (r.lost.fragments ?? 0);
+}
+
 /**
  * Banked Renown per hour at 1× speed (`TURNS_PER_SECOND` steps/s), computed over all runs that
  * report banked Renown and took at least one step: total banked Renown divided by total hours.

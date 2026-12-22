@@ -69,7 +69,7 @@ const GATE = tierGateId(LIBRARY, 4);
 
 const rich = (): Profile => ({
   ...newProfile(),
-  currencies: { renown: 100_000, trophies: 100_000, favor: {} },
+  currencies: { renown: 100_000, trophies: 100_000, fragments: 0, favor: {} },
   milestones: { unlocked: [{ id: LIBRARY, run: 1 }] },
 });
 const tierTwo = (p: Profile): Profile => ({
@@ -292,7 +292,7 @@ describe('Library nodes in a run and free respec', () => {
   it('respects prerequisites and exclusive groups, and respecs or resets for free between runs', () => {
     let p = buy(rich(), UPGRADE_OPEN_RANKS.id, UPGRADE_TARGET_TREATISES.id, UPGRADE_BATTLEFIELD_DIAGRAMS.id);
     expect(canPurchase(p, UPGRADE_MARCHING_CHARTS.id)).toMatchObject({ ok: false, status: 'excluded' });
-    expect(respecPlan(p, 'library.row3', { foundationsFeeRate: 0.25 })?.fee).toEqual({ renown: 0, trophies: 0, favor: {} });
+    expect(respecPlan(p, 'library.row3', { foundationsFeeRate: 0.25 })?.fee).toEqual({ renown: 0, trophies: 0, fragments: 0, favor: {} });
     p = respec(p, 'library.row3', { foundationsFeeRate: 0.25 });
     expect(p.upgrades.owned).not.toContain(UPGRADE_BATTLEFIELD_DIAGRAMS.id);
 
@@ -307,7 +307,7 @@ describe('Library nodes in a run and free respec', () => {
       ...t2,
       prepare: { ...t2.prepare, choices: { ...t2.prepare.choices, omens: { ranks: { [OMEN_TEEMING_DARK.id]: 2 } } } },
     };
-    expect(resetPlan(withOmen, LIBRARY, { foundationsFeeRate: 0.25 })?.fee).toEqual({ renown: 0, trophies: 0, favor: {} });
+    expect(resetPlan(withOmen, LIBRARY, { foundationsFeeRate: 0.25 })?.fee).toEqual({ renown: 0, trophies: 0, fragments: 0, favor: {} });
     const reset = resetTree(withOmen, LIBRARY, { foundationsFeeRate: 0.25 });
     expect(reset.upgrades.owned).toEqual([]);
     expect(reset.currencies.renown).toBe(100_000);

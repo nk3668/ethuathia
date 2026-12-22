@@ -219,7 +219,7 @@ export const CONTRACT_KIND: ContentKind<ContractDef> = {
     ...defShape('contract'),
     objective: objectiveSchema,
     reward: z
-      .record(z.string().regex(CURRENCY_KEY, 'must be renown, trophies or favor:deity.<id>'), positiveInt)
+      .record(z.string().regex(CURRENCY_KEY, 'must be renown, trophies, fragments or favor:deity.<id>'), positiveInt)
       .refine((reward) => Object.keys(reward).length > 0, 'must pay something'),
     opens: z
       .union([idSchema('building'), z.strictObject({ building: idSchema('building'), fromTier: z.number().int('must be a whole number').min(2, 'must be 2 or more') })])

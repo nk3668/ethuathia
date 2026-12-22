@@ -28,7 +28,7 @@ describe('encodeSave / decodeSave', () => {
   it('writes the format, version and each slice with its version', () => {
     const raw = JSON.parse(encodeSave(newProfile(), 7)) as Record<string, unknown>;
     expect(raw).toMatchObject({ format: SAVE_FORMAT, version: SAVE_VERSION, savedAt: 7 });
-    expect(raw.slices).toMatchObject({ currencies: { version: 1 }, history: { version: 8 } });
+    expect(raw.slices).toMatchObject({ currencies: { version: 2 }, history: { version: 9 } });
   });
 
   it('migrates a v4 history slice without gold records cleanly to v5 (ETH-083)', () => {
@@ -55,7 +55,8 @@ describe('encodeSave / decodeSave', () => {
       }),
     );
     if (!decoded.ok) throw new Error(decoded.error);
-    expect(decoded.profile.history.recent).toEqual([v4Record]);
+    const none = { fragments: 0 };
+    expect(decoded.profile.history.recent).toEqual([{ ...v4Record, banked: { ...v4Record.banked, ...none }, lost: { ...v4Record.lost, ...none } }]);
     expect(decoded.profile.history.recent[0]?.gold).toBeUndefined();
   });
 
@@ -69,7 +70,7 @@ describe('encodeSave / decodeSave', () => {
     });
     const decoded = decodeSave(text);
     if (!decoded.ok) throw new Error(decoded.error);
-    expect(decoded.profile.currencies).toEqual({ renown: 50, trophies: 2, favor: { 'deity.dawn': 1 } });
+    expect(decoded.profile.currencies).toEqual({ renown: 50, trophies: 2, fragments: 0, favor: { 'deity.dawn': 1 } });
     expect(decoded.profile.history.totals.runs).toBe(1);
   });
 

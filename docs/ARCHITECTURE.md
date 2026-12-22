@@ -652,9 +652,25 @@ states, so the event's figures equal the `RunResult`'s. No new run state.
 
 - Trackers turn events (kills, depth reached, conducts kept) into at-risk amounts. Nothing else
   writes `rewards.atRisk`.
-- **Currency ids** (ETH-059): `renown`, `trophies`, and `favor:<deity id>` for each deity's
+- **Currency ids** (ETH-059): `renown`, `trophies`, `fragments` (Chart Fragments, ETH-300), and `favor:<deity id>` for each deity's
   Favor (`favorKey('deity.dawn')` builds it, `favorDeity(key)` reads it back; both in
   `src/sim/run/result.ts`). Absent means 0.
+- **Chart Fragments and Lost Charts (ETH-300, `src/sim/run/fragments.ts`, `src/content/charts.ts`).**
+  `track.fragments` folds three things: `stratumEntered.fragments` (from `StratumDef.arrivalFragments`,
+  so only on a run's first arrival), `fragmentsAwarded` (a section's `fragments` outcome, or a
+  mini-boss) and `lostChartFound`. The relic's award is part of the contract reward instead: a full
+  `recover` contract (no `depth`) adds `DungeonDef.relicFragments`, after the Guild contract bonus,
+  which doesn't reach it; Omens multiply it like the rest. `settleWarden` runs at the kill itself
+  (`combat/death.ts`, party kills only), so a boss that falls in the run's last step still counts.
+  A stratum's `lostChart` is a `chart.*` id or `'spare'`; an owned chart (`RunConfig.ownedLostCharts`,
+  filled by `buildRunConfig`) pays `WARDEN_FRAGMENTS`, the cap is `LOST_CHART_CAP`, and the drop rolls
+  `LOST_CHART_CHANCE` on its own stream (`lost-chart/<stratum>`), so ownership moves no other roll.
+  With none left to find (no spare, or a spare already turned up the carried chart this run) the
+  warden pays `WARDEN_FRAGMENTS`; the cap comes first and pays nothing. `state.domains.run.lostCharts`
+  (omitted until a warden dies) records the strata settled and the charts found. The `lostCharts`
+  profile slice banks `extras['track.fragments'].found` on a victory or a retreat; the history record
+  keeps `lostCharts`. The currency and each chart have a Codex entry (kinds `currency` and
+  `lost chart`, both listing only what has been met). Slice versions: `currencies` 2, `history` 9.
 - At run end the run domain puts the at-risk totals in the `RunResult` (ETH-062). The type is in
   `src/sim/run/result.ts` and is plain data:
   `{ outcome: 'victory' | 'retreat' | 'wipe', atRisk, lost, converted?, turns, deepestDepth, extras }`.
@@ -865,7 +881,7 @@ ETH-075 20 (`ActiveStatus.by` and the killer in `track.deaths`), ETH-121 21
 (`RunConfig.watchRequirements` and the `track.requirements` tracker state), ETH-120 22 (the
 `track.chronicle` tracker state), ETH-115 23 (the stats slice's `runModifiers` and
 `runModifiersAnnounced`), ETH-114 24 (the quests slice's `objectives` and `folded`, and the
-`quests.objectives` tracker state), ETH-117 25 (`monster.overlay`), ETH-019 26 (`intent.goal`), ETH-025 27 (`FloorsState.respawns`, `stirAnnounced`, `lastVacated`), ETH-044 28 (`ItemsState.identifiedTypes`), ETH-094 29 (`floors.observedFountains`), ETH-091 30 (`track.kills.byMonster`), ETH-133 31 (`FloorsConfig.dungeonId`, Danger-scaled floors, variable hidden depth), ETH-134 32 (`MonsterPart.ood`, `monsterSighted.ood`, `oodSighted` chronicle kind), ETH-135 33 (`MonsterPart.groupId`, `homeRoom`, `alert`, `patrol`), and ETH-142 34 (the `track.cursedGear` tracker state and the `identifyTried` item field), then 35 (`ItemsState.heldNotes`), and ETH-147 36 (the `mix` item field: hidden blessing counts in a stack of unidentified potions or scrolls), then ETH-148 37 (`AiMemory.fleeing`, `AiMemory.threats`), ETH-119 38 (`AdventurerPart.recordId` and `track.kills.byActor`), and ETH-184 39 (`track.identified`), then 40 on main, and ETH-162 41 (`AiPart.tactics`, and the `option` tag on `Rule` and `RuleRef`), then ETH-194 42 (`RunConfig.habitSlots`), ETH-037 43 (`AdventurerPart.abilities`, `ActorPart.cooldowns` and `mpClock`), ETH-088 44 (`AdventurerPart.talents`, `AdventurerPart.masteryOverflow`), ETH-179 45 (`CombatState.corpses`), ETH-209 46 (`CombatState.zones`, `CombatState.nextZoneId`), and ETH-173 49 (`RunConfig.townSupplies`, `RunConfig.supplyRoom`, `adventurerRevived` chronicle kind), then ETH-228 50 (`stats.base.mp` and `actor.mp` on supports; `deserialize` migrates a version 49 state in `src/sim/migrate.ts`, the first run-state migration step; whichever of ETH-228 and ETH-045 merges second renumbers). ETH-116 made it 59 (the `encounter` feature part replaces `fountain`; `migrate58to59` rewrites fountains on floors and in party memory, saved `act.drink_fountain` rules and goals, and a queued `drink`). ETH-302 made it 60 (`Floor.section`; floors already built are left alone).
+`quests.objectives` tracker state), ETH-117 25 (`monster.overlay`), ETH-019 26 (`intent.goal`), ETH-025 27 (`FloorsState.respawns`, `stirAnnounced`, `lastVacated`), ETH-044 28 (`ItemsState.identifiedTypes`), ETH-094 29 (`floors.observedFountains`), ETH-091 30 (`track.kills.byMonster`), ETH-133 31 (`FloorsConfig.dungeonId`, Danger-scaled floors, variable hidden depth), ETH-134 32 (`MonsterPart.ood`, `monsterSighted.ood`, `oodSighted` chronicle kind), ETH-135 33 (`MonsterPart.groupId`, `homeRoom`, `alert`, `patrol`), and ETH-142 34 (the `track.cursedGear` tracker state and the `identifyTried` item field), then 35 (`ItemsState.heldNotes`), and ETH-147 36 (the `mix` item field: hidden blessing counts in a stack of unidentified potions or scrolls), then ETH-148 37 (`AiMemory.fleeing`, `AiMemory.threats`), ETH-119 38 (`AdventurerPart.recordId` and `track.kills.byActor`), and ETH-184 39 (`track.identified`), then 40 on main, and ETH-162 41 (`AiPart.tactics`, and the `option` tag on `Rule` and `RuleRef`), then ETH-194 42 (`RunConfig.habitSlots`), ETH-037 43 (`AdventurerPart.abilities`, `ActorPart.cooldowns` and `mpClock`), ETH-088 44 (`AdventurerPart.talents`, `AdventurerPart.masteryOverflow`), ETH-179 45 (`CombatState.corpses`), ETH-209 46 (`CombatState.zones`, `CombatState.nextZoneId`), and ETH-173 49 (`RunConfig.townSupplies`, `RunConfig.supplyRoom`, `adventurerRevived` chronicle kind), then ETH-228 50 (`stats.base.mp` and `actor.mp` on supports; `deserialize` migrates a version 49 state in `src/sim/migrate.ts`, the first run-state migration step; whichever of ETH-228 and ETH-045 merges second renumbers). ETH-116 made it 59 (the `encounter` feature part replaces `fountain`; `migrate58to59` rewrites fountains on floors and in party memory, saved `act.drink_fountain` rules and goals, and a queued `drink`). ETH-302 made it 60 (`Floor.section`; floors already built are left alone). ETH-300 made it 61 (the `track.fragments` tracker; `migrate60to61`).
 
 ### Contracts in the run (ETH-024)
 
@@ -1003,10 +1019,10 @@ merchants and keepers later. Build on this; don't add a second feature part, act
   (`defaultChoice`, `desire`; 0 means only a rule that names it goes there).
 - **Outcomes:** `effects` (`target: 'user' | 'party'`, the party being its living members on the
   same floor), `item` (into the pack or onto the tile; gear, potions and scrolls unidentified),
-  `gold`, `spawn`, `table` (rolled at placement or at use; `'draughts'` is the fountain table) and
+  `gold`, `fragments` (Chart Fragments; the def's uses must be limited, ETH-300), `spawn`, `table` (rolled at placement or at use; `'draughts'` is the fountain table) and
   `all`. `HANDLERS` in `floors/encounterOutcomes.ts` is exhaustive over the kinds, so a new kind
   doesn't compile without its handler. A section item adds its own there (rolling a loot table,
-  waking an area, revealing a floor, a reward on a kill, Chart Fragments).
+  waking an area, revealing a floor, a reward on a kill).
 - **Part:** `{ kind: 'encounter', encounter, usesLeft, used, rolled, data? }`. `usesLeft` is `null`
   without a limit. `rolled` (a placement table's results, taken from the front) and `data` are
   secret: the AI never reads them and the snapshot leaves them out (`publicFeature`). Invariant

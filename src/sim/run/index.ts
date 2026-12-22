@@ -8,6 +8,7 @@
  * - `end.ts`: noticing the end (`settleRun`), its cause, and building the `RunResult`.
  * - `wipeLoss.ts`: the share of the at-risk earnings a wipe loses (ETH-023).
  * - `rules.ts`: `cond.heading_out` and `act.retreat_run`.
+ * - `fragments.ts`: Chart Fragments and Lost Charts, `track.fragments` (ETH-300).
  * - `requirements.ts`: `track.requirements`, the watched run-scope requirements met (ETH-121).
  * - Here: the events, the `retreat` command, the state and snapshot slices and the invariants.
  *
@@ -29,6 +30,8 @@ import type { Leaving, LeavingReason, RunEnd } from './end';
 import { RUN_OUTCOMES } from './result';
 import type { RewardAmounts, RunOutcome } from './result';
 import { RUN_DOMAIN_CONDITIONS, RUN_DOMAIN_RULE_ACTIONS } from './rules';
+import { FRAGMENT_DISCOVERIES } from './fragments';
+import type { FragmentEvent, LostChartRecord } from './fragments';
 import { CHRONICLE_TRACKER, chronicleProblems, defineChronicleKind, momentAt } from './chronicle';
 import type { ChronicleRules } from './chronicle';
 import { CODEX_TRACKER } from './codex';
@@ -38,6 +41,7 @@ import { initTrackers, RUN_DOMAIN_TRACKERS, trackerRewards } from './trackers';
 
 export * from './chronicle';
 export * from './codex';
+export * from './fragments';
 export * from './result';
 export * from './trackers';
 export * from './end';
@@ -130,6 +134,8 @@ export type RunDomainEvent =
       lost: Record<string, number>;
       wipe: boolean;
     }
+  /** Chart Fragments and Lost Charts (ETH-300, `fragments.ts`). */
+  | FragmentEvent
   /** The run is over. Always the last event of a run. */
   | { type: 'runEnded'; outcome: RunOutcome; cause: string; depth: number };
 
@@ -157,6 +163,8 @@ export interface RunDomainState {
   started: boolean;
   /** Every run tracker's state, keyed by tracker id. */
   trackers: Record<string, unknown>;
+  /** The mini-boss drops settled and Lost Charts found (ETH-300). Omitted until a mini-boss dies. */
+  lostCharts?: LostChartRecord;
   /** Set once the party turns back for the surface. */
   leaving: Leaving | null;
   /** Party members who have fallen, in the order they fell. */
@@ -185,6 +193,11 @@ export interface RunDomainConfig {
    * still locked. Leave it out to watch none.
    */
   watchRequirements?: readonly Requirement[];
+  /**
+   * The Lost Charts (`chart.*`) the guild owned when the run began (ETH-300): none of them drops,
+   * and a mini-boss carrying one pays Fragments. Meta's `buildRunConfig` fills it. Leave it out for none.
+   */
+  ownedLostCharts?: readonly string[];
 }
 
 /** This domain's row in `DomainTypes` (`src/sim/domain.ts`). */
@@ -334,6 +347,7 @@ export const RUN_DOMAIN: SimDomain<RunDomainTypes> = {
   trackers: [...RUN_DOMAIN_TRACKERS, CODEX_TRACKER, REQUIREMENTS_TRACKER as RunTracker<unknown>, CHRONICLE_TRACKER as RunTracker<unknown>],
   // The party's classes and races, and the first floor's type (ETH-079), are met when the run starts.
   discoveries: {
+    ...FRAGMENT_DISCOVERIES,
     runStarted: (e) => [
       ...e.party.flatMap((m) => [{ id: m.classId, mark: 'seen' as const }, { id: m.raceId, mark: 'seen' as const }]),
       ...(e.floorType === null ? [] : [{ id: e.floorType, mark: 'seen' as const }]),

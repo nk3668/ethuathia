@@ -3,7 +3,7 @@ import { BUILDINGS, CONTRACTS, DUNGEONS, opensBuilding, opensTier, tierBand } fr
 import type { ContractDef } from '../../../content';
 import { isAvailable } from '../../../meta';
 import type { Profile } from '../../../meta';
-import { contractDepthBonus, describeObjective } from '../../../sim';
+import { contractDepthBonus, describeObjective, relicFragments } from '../../../sim';
 import { contractRewardText } from '../../shell/logText/quests';
 import { defineCodexRenderer } from '../types';
 
@@ -14,7 +14,10 @@ import { defineCodexRenderer } from '../types';
 function paysText(def: ContractDef, profile: Profile | undefined): string {
   const open = def.dungeon !== undefined && DUNGEONS.has(def.dungeon) ? [DUNGEONS.get(def.dungeon)] : DUNGEONS.all().filter((d) => profile !== undefined && isAvailable(profile, d.id));
   const maxDepth = Math.max(0, ...open.map((d) => d.depth.max));
-  return contractRewardText(def.reward, contractDepthBonus(def.id, maxDepth));
+  const pays = contractRewardText(def.reward, contractDepthBonus(def.id, maxDepth));
+  // The relic's Chart Fragments (ETH-300), once a dungeon that pays them is open. It names no dungeon either.
+  const fragments = Math.max(0, ...open.map((d) => relicFragments(def.id, d.id)));
+  return fragments === 0 ? pays : `${pays}; a far deeper relic also pays ${fragments} Chart Fragments`;
 }
 
 /** What a building quest opens: "Smithy", or for a tier quest "Smithy, tier 2". */

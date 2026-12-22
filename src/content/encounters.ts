@@ -37,6 +37,8 @@ export type EncounterOutcome =
   /** An item, into the user's pack (the default) or onto the encounter's tile. */
   | { readonly kind: 'item'; readonly item: string; readonly qty?: number; readonly to?: 'pack' | 'floor' }
   | { readonly kind: 'gold'; readonly amount: number }
+  /** Chart Fragments for the run's at-risk earnings (ETH-300): a bonus section's guaranteed award. Needs limited uses. */
+  | { readonly kind: 'fragments'; readonly amount: number }
   /** Monsters appear on the free tiles nearest the encounter. */
   | { readonly kind: 'spawn'; readonly monster: string; readonly count?: number }
   /**
@@ -109,6 +111,7 @@ const outcomeSchema: z.ZodType<EncounterOutcome> = z.lazy(() =>
     z.strictObject({ kind: z.literal('effects'), target: z.enum(['user', 'party']), effects: z.array(effectSchema), source: z.string().min(1).optional() }),
     z.strictObject({ kind: z.literal('item'), item: z.string().min(1), qty: positiveInt.optional(), to: z.enum(['pack', 'floor']).optional() }),
     z.strictObject({ kind: z.literal('gold'), amount: positiveInt }),
+    z.strictObject({ kind: z.literal('fragments'), amount: positiveInt }),
     z.strictObject({ kind: z.literal('spawn'), monster: z.string().min(1), count: positiveInt.optional() }),
     z.strictObject({
       kind: z.literal('table'),
@@ -142,6 +145,13 @@ function rollsAtPlacement(outcome: EncounterOutcome): boolean {
   return outcome.rollAt === 'placement' || (outcome.entries !== 'draughts' && outcome.entries.some((e) => rollsAtPlacement(e.outcome)));
 }
 
+/** True if `outcome` can award Chart Fragments. */
+function awardsFragments(outcome: EncounterOutcome): boolean {
+  if (outcome.kind === 'all') return outcome.outcomes.some(awardsFragments);
+  if (outcome.kind === 'table') return outcome.entries !== 'draughts' && outcome.entries.some((e) => awardsFragments(e.outcome));
+  return outcome.kind === 'fragments';
+}
+
 /** Every id an outcome names, at any depth. */
 function outcomeRefs(path: string, outcome: EncounterOutcome): ContentRef[] {
   switch (outcome.kind) {
@@ -150,6 +160,7 @@ function outcomeRefs(path: string, outcome: EncounterOutcome): ContentRef[] {
     case 'item':
       return [{ path: `${path}.item`, kind: 'item', id: outcome.item }];
     case 'gold':
+    case 'fragments':
       return [];
     case 'spawn':
       return [{ path: `${path}.monster`, kind: 'monster', id: outcome.monster }];
@@ -186,6 +197,8 @@ export const ENCOUNTER_KIND: ContentKind<EncounterDef> = {
       if (def.ai?.defaultChoice !== undefined && !ids.includes(def.ai.defaultChoice)) problem('ai', 'defaultChoice is not one of the choices');
       if (def.choices?.some((c) => rollsAtPlacement(c.outcome)) === true) problem('choices', 'a table rolled at placement must be the single outcome');
       const single = def.outcome;
+      const outcomes = [...(single === undefined ? [] : [single]), ...(def.choices ?? []).map((c) => c.outcome)];
+      if (def.uses === 'unlimited' && outcomes.some(awardsFragments)) problem('uses', 'Chart Fragments need a limited number of uses');
       if (single !== undefined && rollsAtPlacement(single)) {
         const inner = single.kind === 'table' && single.entries !== 'draughts' && single.entries.some((e) => rollsAtPlacement(e.outcome));
         if (single.kind !== 'table' || inner) problem('outcome', 'a table rolled at placement must be the single outcome');
