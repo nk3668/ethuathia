@@ -2,7 +2,7 @@
 id: ETH-353
 title: Add deep helms, gloves and boots so those slots drop past depth 13
 type: bug
-status: pending-review
+status: done
 priority: P1
 milestone: M5.6
 epic: combat-items
@@ -19,9 +19,9 @@ From loot depth 14 down, the Underfold drops no ordinary head, hands or feet gea
 `e16fb50` sets `maxDepth: 13` on `item.iron_cap`, `item.grip_gloves` and `item.soft_boots` (`src/content/starterItems.ts:328`, `:343`, `:358`). `src/content/deepItems.ts` adds Tier II and III bases for the other gear types but none of type `helm`, `gloves` or `boots`. The remaining helm and boots (`kitItems.ts`) have no `loot` entry. `lootTable(depth)` (`src/sim/items/loot.ts:41`) therefore offers nothing for three slots on roughly the bottom half of the dungeon, and deep affixes and +4/+5 enchants can never roll on them. Only artifacts can still fill them.
 
 ## Acceptance criteria
-- [ ] Ordinary helms, gloves and boots can drop at every depth from 1 to 25. Preferred: Tier II (depth 14) and Tier III (depth 19) bases with original names. Minimum: remove the three caps.
-- [ ] A content test checks that every equipment slot has an eligible base at each depth of each dungeon.
-- [ ] Loot at depth 13 and shallower is unchanged.
+- [x] Ordinary helms, gloves and boots can drop at every depth from 1 to 25. Preferred: Tier II (depth 14) and Tier III (depth 19) bases with original names. Minimum: remove the three caps.
+- [x] A content test checks that every equipment slot has an eligible base at each depth of each dungeon.
+- [x] Loot at depth 13 and shallower is unchanged.
 
 ## Notes
 Worth fixing before ETH-166's final Underfold numbers are accepted, because it changes how much gear a deep party has.
@@ -50,3 +50,4 @@ Six new bases in `src/content/deepItems.ts`, with original names, descriptions a
 - 2026-12-21: M5.6 Wave 1 (ETH-353 and ETH-354) started by Claude. Nate approved the spec above. Branch `eth-353-deep-armor-slots`, PR into `m56-wave-1`.
 - 2026-12-21: PR [#311](https://github.com/nk3668/ethuathia/pull/311) opened into `m56-wave-1`. Self-review of `ff3fea6` against the spec: one hint spelling and one comment fixed. Typecheck, lint, all 3,820 tests and content validation pass. Old Delve T0 against `deff76a`: 20 of 20 hashes match, solo and with a mixed party of four. Underfold smoke, 10 seeds: no errors; all six pieces picked up, all but Dusk treads seen equipped. Peer review: High. Deferred: 200-seed suites (on hold).
 - 2026-12-21: Two findings for Nate. (1) Stronger elites roll loot one floor deeper, so floor-13 elites can drop the Tier II pieces, as they already do for other deep gear; the spec said floor 14 down. (2) The baseline often refuses unidentified Dusk treads (a Vanguard does even with bare feet), because its hidden-risk margin outweighs evasion and HP for armor-minded roles. Existing AI rule, not changed here.
+- 2026-12-21: Done. Nate told Claude to merge PR #311 into `m56-wave-1` with no peer review posted (waiver). Claude's own review and gates stand in for it. The third criterion holds for ordinary floor loot; floor-13 elites can roll the Tier II pieces, as with other deep gear. Follow-up: ETH-361. Deferred: 200-seed suites (on hold).
