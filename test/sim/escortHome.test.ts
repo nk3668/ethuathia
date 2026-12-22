@@ -21,7 +21,8 @@ import {
 } from '../../src/sim';
 import type { AiActor, Command, RunState, SimEvent } from '../../src/sim';
 import { STICK_TOGETHER_CLOSE } from '../../src/content';
-import { ESCORT_FAIL_LIMIT } from '../../src/sim/combat/fleeConfig';
+import { checkEscort } from '../../src/sim/combat/escort';
+import { ESCORT_APART_TURNS, ESCORT_FAIL_LIMIT } from '../../src/sim/combat/fleeConfig';
 import { withoutClassAbilities } from '../setup/noClassAbilities';
 
 withoutClassAbilities();
@@ -63,7 +64,28 @@ function setup(floor: string[], size: number, at: number[] = [20, 3, 2, 4], leav
 
 function strand(state: RunState, member: AiActor): void {
   member.actor.hp = Math.round(statValue(state, member, 'hp') * 0.27);
-  member.ai.memory.fleeCycle = { episodes: 8, last: 0, pos: { ...member.pos }, blocked: { x: 12, y: member.pos.y } };
+  member.ai.memory.fleeCycle = { episodes: 8, last: state.turn, pos: { ...member.pos }, blocked: { x: 12, y: member.pos.y } };
+}
+
+const UPPER = ['##############', '#<....@....>.#', '##############'];
+const LOWER = ['#'.repeat(30), `#<${'.'.repeat(27)}#`, '#'.repeat(30)];
+
+/** A party of three that has gone down to a second floor and is heading out from it, the first of them stranded at `at[0]`. */
+function downstairs(at: readonly number[]): Party {
+  const state = createRun({ party: NAMES.slice(0, 3).map(hero), depth: 2, floorTexts: [UPPER, LOWER], monsters: false }, 3);
+  const members = state.party.map((id) => getEntity(state, id) as AiActor);
+  run(state, 200, () => members.every((m) => m.floor === 'd2'));
+  expect(members.map((m) => m.floor)).toEqual(['d2', 'd2', 'd2']);
+  const terrain = getFloor(state, 'd2').terrain.cells;
+  const memory = getMemory(state, 'd2').terrain.cells;
+  for (let i = 0; i < terrain.length; i++) memory[i] = (terrain[i] as number) + 1;
+  members.forEach((m, i) => moveEntity(state, m.id, 'd2', { x: 28 - i, y: 1 }));
+  members.forEach((m, i) => moveEntity(state, m.id, 'd2', { x: at[i] as number, y: 1 }));
+  perceiveParty(state);
+  state.domains.run.leaving = { turn: state.turn, reason: 'ordered', by: null, announced: false };
+  const patient = members[0] as AiActor;
+  strand(state, patient);
+  return { state, members, patient, others: members.slice(1) };
 }
 
 const gap = (a: AiActor, b: AiActor) => Math.max(Math.abs(a.pos.x - b.pos.x), Math.abs(a.pos.y - b.pos.y));
@@ -202,6 +224,57 @@ describe('escorting a hurt member home (ETH-370)', () => {
     lost.patient.actor.hp = 0;
     run(lost.state, 300);
     expect(lost.state.domains.run.end?.outcome).toBe('retreat');
+  });
+
+  it('ends the escort, with nothing failed, when the helpers die, and the member rests again', () => {
+    const { state, patient, others } = setup(CORRIDOR, 3);
+    run(state, 100, () => patient.ai.memory.escort?.on === true);
+    expect(patient.ai.memory.escort?.on).toBe(true);
+    for (const o of others) o.actor.hp = 0;
+    run(state, 3);
+    expect(patient.ai.memory.escort).toEqual({ floor: 'd1', failed: 0 });
+    expect(patient.ai.memory.intent?.action).toBe('act.rest');
+    expect(checkInvariants(state)).toEqual([]);
+  });
+
+  it('keeps the escort for a short separation by the stairs, and ends it after a long one', () => {
+    const { state, patient } = downstairs([20, 3, 2]);
+    run(state, 100, () => patient.ai.memory.escort?.on === true);
+    expect(patient.ai.memory.escort?.on).toBe(true);
+    // Only the hurt one goes up, and only its own check runs, so the others stay below.
+    moveEntity(state, patient.id, 'd1', { x: 10, y: 1 });
+    const ctx = { state, actor: patient };
+    checkEscort(ctx);
+    expect(patient.ai.memory.escort).toMatchObject({ floor: 'd1', on: true, apart: state.turn });
+    expect(checkInvariants(state)).toEqual([]);
+    state.turn += ESCORT_APART_TURNS - 1;
+    checkEscort(ctx);
+    expect(patient.ai.memory.escort?.on).toBe(true);
+    state.turn += 1;
+    checkEscort(ctx);
+    expect(patient.ai.memory.escort).toEqual({ floor: 'd1', failed: 0 });
+    expect(chooseRule(ctx)?.action).toBe('act.rest');
+  });
+
+  it.each([
+    ['the helpers climb first', [20, 3, 2], false],
+    ['the hurt member climbs first', [20, 22, 23], true],
+  ] as const)('carries the escort over the stairs without a rest on arrival, when %s', (_, at, hurtFirst) => {
+    const { state, patient, members } = downstairs(at);
+    run(state, 100, () => patient.ai.memory.escort?.on === true);
+    expect(patient.ai.memory.escort?.on).toBe(true);
+    let patientFirst: boolean | undefined;
+    const events: SimEvent[] = [];
+    for (let i = 0; i < 300 && state.domains.run.end === null; i++) {
+      events.push(...step(state, []));
+      if (patientFirst === undefined && members.some((m) => m.floor === 'd1')) patientFirst = patient.floor === 'd1';
+      if (state.domains.run.end === null) expect(patient.ai.memory.escort?.on).toBe(true);
+      expect(checkInvariants(state)).toEqual([]);
+    }
+    expect(state.domains.run.end?.outcome).toBe('retreat');
+    expect(patientFirst).toBe(hurtFirst);
+    expect(fired(events, patient).some((f) => f.action === 'act.rest')).toBe(false);
+    expect(patient.ai.memory.escort?.floor).toBe('d1');
   });
 
   it('leaves a possessed member to the player', () => {

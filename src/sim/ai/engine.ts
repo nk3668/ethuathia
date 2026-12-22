@@ -651,7 +651,7 @@ registerInvariant('core.aiMemory', (state) => {
         problems.push(`actor ${entity.id} has invalid fleeCycle.pos`);
       }
     }
-    const escortBad = escortProblem(memory);
+    const escortBad = escortProblem(memory, state.turn);
     if (escortBad !== null) problems.push(`actor ${entity.id} ${escortBad}`);
     const futileBad = futileProblem(memory, state.turn, state.nextEntityId);
     if (futileBad !== null) problems.push(`actor ${entity.id} ${futileBad}`);

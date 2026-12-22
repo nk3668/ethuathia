@@ -15,7 +15,7 @@ import { knownStairs, names, partyOnFloor } from '../floors/rules';
 import { buildGoalMap, UNREACHABLE } from '../goalMap';
 import { RULE_ACTIONS } from '../registries';
 import type { ActorEntity, RunState } from '../state';
-import { ESCORT_FAIL_LIMIT } from './fleeConfig';
+import { ESCORT_APART_TURNS, ESCORT_FAIL_LIMIT } from './fleeConfig';
 import { hpPercent } from './rules';
 import { cycleRecoverPercent } from './zone';
 
@@ -117,8 +117,8 @@ export const COND_BEING_ESCORTED = defineCondition({
   description: 'True for a hurt adventurer that the rest of the party has come back for on the way out, while they walk out together.',
   parse: noParams,
   evaluate({ state, actor }) {
-    const on = escortOf(state, actor)?.on === true && partyOnFloor(state, actor.floor).length > 1;
-    return { ok: on, detail: '' };
+    // Also for the few turns the others are on the other side of the stairs: `checkEscort` ends an escort that is over.
+    return { ok: escortOf(state, actor)?.on === true, detail: '' };
   },
   describe: () => 'the party has come back to escort me',
 });
@@ -214,10 +214,10 @@ export const ACT_HEAD_OUT_ESCORTED = defineRuleAction({
   resolve(ctx): Resolved | null {
     const { actor, state } = ctx;
     const escort = others(ctx).filter((m) => escortOf(state, m) === null);
-    const beside = escort.length === 0 ? 'the party' : names(escort);
+    const beside = escort.length === 0 ? 'keeping on while the others take the stairs' : `escorted by ${names(escort)}`;
     const step = homeward(ctx);
     if (step === null) {
-      return { request: { id: 'wait' }, detail: `escorted by ${beside}, waiting at the stairs up`, idle: true };
+      return { request: { id: 'wait' }, detail: `${beside}, waiting at the stairs up`, idle: true };
     }
     const to = landing(actor, step);
     const close = partyCohesionOf(actor).close;
@@ -225,7 +225,7 @@ export const ACT_HEAD_OUT_ESCORTED = defineRuleAction({
     if (behind !== undefined) {
       return { request: { id: 'wait' }, detail: `waiting for ${nameOf(behind)}, who is escorting me`, waitingFor: behind.id, idle: true };
     }
-    return { ...step, detail: `escorted by ${beside}, ${step.detail}` };
+    return { ...step, detail: `${beside}, ${step.detail}` };
   },
   describe: () => 'head out with the escort',
 });
@@ -237,7 +237,27 @@ export function noteEscortRest({ state, actor }: AiCtx, condition: string): void
 }
 
 /**
- * The hurt member's own check before it decides. An escort it is on fails when it starts to flee. One starts when its last
+ * Whether the hurt actor's escort is over, with nothing failed: nobody else is left alive, those on its floor cannot
+ * reach it, or it has had the floor to itself for `ESCORT_APART_TURNS` (the stairs are taken one at a time).
+ */
+function escortGone(ctx: AiCtx, record: NonNullable<AiMemory['escort']>): boolean {
+  const { state, actor } = ctx;
+  if (others(ctx).length > 0) {
+    delete record.apart;
+    return false;
+  }
+  const elsewhere = state.party.some((id) => {
+    const e = state.entities[id];
+    return e?.actor !== undefined && e.actor.hp > 0 && e.floor !== actor.floor;
+  });
+  if (!elsewhere || partyOnFloor(state, actor.floor).length > 1) return true;
+  record.apart ??= state.turn;
+  return state.turn - record.apart >= ESCORT_APART_TURNS;
+}
+
+/**
+ * The hurt member's own check before it decides. An escort it is on ends when there is nobody left to escort it
+ * (`escortGone`), and fails when it starts to flee. One starts when its last
  * decision was to rest and everyone on the floor who can reach it is close, with a known way up, fewer than
  * `ESCORT_FAIL_LIMIT` failures on this floor. An escort carries over the stairs, with the floor's count started over.
  */
@@ -251,8 +271,14 @@ export function checkEscort(ctx: AiCtx): void {
     record.failed = 0;
   }
   if (record.on === true) {
+    if (escortGone(ctx, record)) {
+      delete record.on;
+      delete record.apart;
+      return;
+    }
     if (memory.fleeing === null) return;
     delete record.on;
+    delete record.apart;
     record.failed++;
     return;
   }
@@ -265,7 +291,7 @@ export function checkEscort(ctx: AiCtx): void {
 }
 
 /** Why `memory.escort` is malformed, or `null`. */
-export function escortProblem(memory: AiMemory): string | null {
+export function escortProblem(memory: AiMemory, turn: number): string | null {
   const escort = memory.escort;
   if (escort === undefined) return null;
   const sane =
@@ -274,6 +300,7 @@ export function escortProblem(memory: AiMemory): string | null {
     escort.failed >= 0 &&
     escort.failed <= ESCORT_FAIL_LIMIT &&
     (escort.on === undefined || escort.on === true) &&
+    (escort.apart === undefined || (escort.on === true && Number.isSafeInteger(escort.apart) && escort.apart <= turn)) &&
     memory.fleeCycle !== undefined;
   return sane ? null : 'has invalid escort';
 }
