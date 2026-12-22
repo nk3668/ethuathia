@@ -25,6 +25,7 @@ import {
   getEntity,
   moveEntity,
   placeItem,
+  removeEntity,
   runOver,
   serialize,
   snapshot,
@@ -43,6 +44,7 @@ import { registerTestSection, TEST_GATE_ID, TEST_SECTION_ID, TEST_STRONGBOX_ID }
 const config = (extra: Partial<RunConfig> = {}): RunConfig => ({ ...buildHeadlessConfig({ preset: 'progressed' }), depth: 1, ...extra });
 const unlocked = (extra: Partial<RunConfig> = {}): RunConfig => config({ openSections: [TEST_SECTION_ID], ...extra });
 const D1 = floorIdAt(1);
+const RELIC = 'item.ember_reliquary';
 
 beforeAll(() => registerTestSection());
 
@@ -367,6 +369,63 @@ describe('the AI and an opened section', () => {
       expect(Object.values(state.entities).some((e) => e.pos.x === spot.x && e.pos.y === spot.y && e.item !== undefined)).toBe(true);
       expect(Object.values(state.entities).some((e) => e.feature?.kind === 'encounter' && e.feature.encounter === TEST_STRONGBOX_ID && e.feature.used === 0)).toBe(true);
       expect(checkInvariants(state)).toEqual([]);
+    }
+  });
+
+  it('still fetches a contract item left inside, then walks out without exploring', () => {
+    const { state, actor, dir } = atGate(unlocked({ monsters: false }));
+    const relic = Object.values(state.entities).find((e) => e.item?.def === RELIC) as Entity;
+    const item = relic.item as NonNullable<Entity['item']>;
+    removeEntity(state, relic.id);
+    act(state, actor, { id: 'bump', dir });
+    const { entrance, approach } = sectionOf(state);
+    placeItem(state, D1, { x: entrance.x + 2, y: entrance.y }, item);
+    // Someone sees it, comes back out and is let go.
+    moveEntity(state, actor.id, D1, entrance);
+    act(state, actor, { id: 'wait' });
+    moveEntity(state, actor.id, D1, approach);
+    step(state, [{ type: 'release', actor: actor.id }]);
+
+    const inside = within(state);
+    let carrier: EntityId | null = null;
+    let out = false;
+    const events: SimEvent[] = [];
+    const back: string[] = [];
+    for (let i = 0; i < 1200 && !runOver(state); i++) {
+      events.push(...step(state, []));
+      carrier ??= ofType(events, 'pickedUp').find((e) => e.item === RELIC)?.actor ?? null;
+      if (carrier === null) continue;
+      const within = state.party.map((id) => getEntity(state, id)).filter((e) => e.floor === D1 && inside(e.pos.x, e.pos.y));
+      if (!within.some((e) => e.id === carrier)) out = true;
+      if (out) back.push(...within.map((e) => `turn ${state.turn}: ${e.id} at ${e.pos.x},${e.pos.y}`));
+    }
+    expect(ofType(events, 'ruleFired').some((e) => e.action === 'act.recover_contract_item')).toBe(true);
+    expect(carrier).not.toBeNull();
+    expect(out).toBe(true);
+    expect(back).toEqual([]);
+    expect(ofType(events, 'runEnded').map((e) => e.outcome)).toEqual(['victory']);
+  });
+
+  it('leaves ordinary items a party member left inside, without stalling', () => {
+    for (let n = 0, seed = 1; n < 3; seed++) {
+      const cfg = unlocked({ monsters: false });
+      if (createRun(cfg, seed).floors[D1]?.section === undefined) continue;
+      n++;
+      const { state, actor, dir } = atGate(cfg, seed);
+      act(state, actor, { id: 'bump', dir });
+      const { entrance, approach } = sectionOf(state);
+      const spot = { x: entrance.x + 2, y: entrance.y };
+      // What the player dropped there; a fallen member drops nothing.
+      for (const def of ['item.mending_draught', 'item.round_shield']) placeItem(state, D1, spot, { def, qty: 1 });
+      moveEntity(state, actor.id, D1, entrance);
+      act(state, actor, { id: 'wait' });
+      moveEntity(state, actor.id, D1, approach);
+      step(state, [{ type: 'release', actor: actor.id }]);
+      const events: SimEvent[] = [];
+      for (let i = 0; i < 3000 && !runOver(state); i++) events.push(...step(state, []));
+      expect(ofType(events, 'runEnded').map((e) => e.outcome), `seed ${seed}`).toEqual(['victory']);
+      expect(ofType(events, 'stuck'), `seed ${seed}`).toEqual([]);
+      expect(Object.values(state.entities).filter((e) => e.item !== undefined && e.pos.x === spot.x && e.pos.y === spot.y)).toHaveLength(2);
     }
   });
 

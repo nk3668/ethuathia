@@ -1122,9 +1122,11 @@ little. It also marks a gate already seen as open. It emits nothing.
   `content/sectionCharts.ts`), used for text only; `openSections` alone decides.
 - **The AI stays out.** `openedSectionTest(floor)` (`floors/openedSection.ts`; `null` with no opened
   section) covers the area, tunnel and gate. The exploration frontier, `act.pick_up`,
-  `act.recover_contract_item`, `act.use_encounter`, `act.seek_corpse` and the explored share of
-  `cond.delve_ready` leave those tiles out. It limits goals, not paths. A new goal that picks a tile
-  from memory or the floor must use it.
+  `act.use_encounter`, `act.seek_corpse` and the explored share of `cond.delve_ready` leave those
+  tiles out. It limits goals, not paths. A new goal that picks a tile from memory or the floor must
+  use it. The exception is `act.recover_contract_item`: no section stores a contract item, so one
+  lies inside only if a party member dropped it there, and skipping it would leave a run the party
+  can't win without the player.
 
 **Left for ETH-376:** the party deciding to open a gate and go in (rules requesting `openGate`, gathering
 at the gate, and lifting the `openedSectionTest` filters when it goes in), the trace line that says why,
