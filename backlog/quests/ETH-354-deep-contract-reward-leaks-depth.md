@@ -2,7 +2,7 @@
 id: ETH-354
 title: Stop the Underfold contract reward revealing the hidden depth, and correct the Renown text
 type: bug
-status: pending-review
+status: done
 priority: P1
 milestone: M5.6
 epic: quests
@@ -21,11 +21,11 @@ The relic contract's new depth bonus tells the player how deep the dungeon is on
 - `RENOWN_FORMULA_TEXT` (`src/ui/shell/runSummaryText.ts:185`) gives only `10 x floor^1.3`. `renownForFloor` now adds `17 x (floor - 12)^1.55` past floor 12, so the per-floor list contradicts its own tooltip.
 
 ## Acceptance criteria
-- [ ] Before the depth is revealed, no event, snapshot, log line or tooltip carries a value the depth can be worked out from. Show the base plus "a bonus for depth", then the exact amount once revealed or paid.
-- [ ] The tracker still pays the full bonus, once, with the Guild and Omen multipliers applied as today.
-- [ ] Prepare and the Codex say that the bonus exists and how it grows.
-- [ ] The Renown tooltip explains the deep-floor bonus from the constants, with a deep example floor.
-- [ ] A hidden-state guard test covers the contract reward.
+- [x] Before the depth is revealed, no event, snapshot, log line or tooltip carries a value the depth can be worked out from. Show the base plus "a bonus for depth", then the exact amount once revealed or paid.
+- [x] The tracker still pays the full bonus, once, with the Guild and Omen multipliers applied as today.
+- [x] Prepare and the Codex say that the bonus exists and how it grows.
+- [x] The Renown tooltip explains the deep-floor bonus from the constants, with a deep example floor.
+- [x] A hidden-state guard test covers the contract reward.
 
 ## Notes
 `track.contracts` stores the reward from `contractsTaken`, so the payout has to be worked out at completion if the event stops carrying it. ETH-141 (scaling contract rewards by depth) overlaps; settle them together.
@@ -51,3 +51,4 @@ Before the depth is revealed the player sees the base and the rule: "100 Renown,
 - 2026-12-21: M5.6 Wave 1 (ETH-353 and ETH-354) started by Claude. Nate approved the spec above. Branch `eth-354-contract-depth-secrecy`, PR into `m56-wave-1`.
 - 2026-12-21: PR [#310](https://github.com/nk3668/ethuathia/pull/310) opened into `m56-wave-1`. Self-review of `198d675` against the spec: no findings. `npm run check` passes (3,829 tests). Old Delve T0 against `deff76a`: 20 of 20 hashes match, solo and with a mixed party of four. Underfold, 8 seeds: hashes differ only through the stored reward; turns, outcomes and currency match. Prepare and the Renown tooltip checked in the browser. Peer review: High. Deferred: 200-seed suites (on hold).
 - 2026-12-21: Nate decided the Codex hides the depth rule until a dungeon deep enough for it is open (today, the Underfold). Done in `3919cd6`; this replaces the spec's Codex wording. Codex renderers' `fields` now also takes the profile. Self-review: no findings. Typecheck, lint and all 3,830 tests pass; checked in the browser. UI only, so no sims were rerun. Not changed: the Renown tooltip still shows the deep-floor formula and a floor 20 example to every profile.
+- 2026-12-21: Done. Nate told Claude to merge PR #310 into `m56-wave-1` with no peer review posted (waiver). Claude's own review and gates stand in for it. Deferred: 200-seed suites (on hold).
