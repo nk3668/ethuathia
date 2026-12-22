@@ -388,7 +388,7 @@ describe('hidden dungeon depth secrecy & ETH-131 AI indistinguishability', () =>
   it('hides depth in Snapshot and runStarted until bottom floor or FLAG_REVEAL_DEPTH, and omits "of N" in early leftCause', () => {
     const state = createRun({ party: [HERO], depth: 6, floorTexts: makeFloors(6), monsters: false }, 2);
     expect(depthRevealed(state)).toBe(false);
-    expect(snapshot(state).domains.floors).toEqual({ depth: null, deepest: 1, depthRange: { min: 6, max: 6 }, strata: {} });
+    expect(snapshot(state).domains.floors).toEqual({ dungeonId: 'dungeon.old_delve', depth: null, deepest: 1, depthRange: { min: 6, max: 6 }, strata: {} });
 
     const startEvents = step(state, []);
     const started = ofType(startEvents, 'runStarted')[0];
