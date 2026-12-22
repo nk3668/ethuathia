@@ -22,7 +22,7 @@ import {
   upgradeRunGate,
 } from '../../content';
 import { Rng } from '../../core';
-import { configDepth, hasBundle, omenModifiers, omenProblems, requirementProblems, runModifierListProblems, startingPicks, tacticPickProblems } from '../../sim';
+import { configDepth, hasBundle, omenModifiers, omenProblems, requirementProblems, runModifierListProblems, sectionConfigProblems, startingPicks, tacticPickProblems } from '../../sim';
 import type { AdventurerConfig, RunConfig, RunModifierConfig } from '../../sim';
 import type { Profile } from '../profile';
 import { milestoneRequirements } from '../milestones';
@@ -318,5 +318,6 @@ export function checkRunConfig(config: RunConfig): string[] {
   } catch (error) {
     problems.push(error instanceof Error ? error.message : String(error));
   }
+  problems.push(...sectionConfigProblems(config.openSections, config.bonusSections));
   return problems;
 }

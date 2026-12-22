@@ -299,6 +299,22 @@ export function wantsItem(state: RunState, actor: Entity, item: ItemInstance): b
 // ---------------------------------------------------------------------------------------------
 // The party's memory of items
 
+/** A per-tile record re-keyed for a floor that grew from `oldWidth` to `width` (ETH-302). */
+export function rekeyTiles<T>(record: Readonly<Record<number, T>>, oldWidth: number, width: number): Record<number, T> {
+  const out: Record<number, T> = {};
+  for (const [key, value] of Object.entries(record)) {
+    const i = Number(key);
+    out[Math.floor(i / oldWidth) * width + (i % oldWidth)] = value as T;
+  }
+  return out;
+}
+
+/** Moves the party's remembered items on `floorId` to their tiles' new indices (ETH-302). */
+export function rekeyKnownItems(state: RunState, floorId: FloorId, oldWidth: number, width: number): void {
+  const known = state.domains.items.known;
+  if (known[floorId] !== undefined) known[floorId] = rekeyTiles(known[floorId], oldWidth, width);
+}
+
 /** The items the party remembers on `floorId`, by tile index. Don't change the result. */
 export function knownItems(state: RunState, floorId: FloorId): Readonly<Record<number, readonly KnownItem[]>> {
   return state.domains.items.known[floorId] ?? {};

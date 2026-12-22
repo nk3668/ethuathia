@@ -10,7 +10,7 @@ import { BASELINE_RULES } from './ai/engine';
 import { CONDITION_TARGET } from './ai/requirements';
 import { PARTY_CLOSE, PARTY_LEASH } from './floors/rules';
 import { checkFloorType } from './gen';
-import { CONDITIONS, GEN_STEPS, RULE_ACTIONS, TRIGGERS } from './registries';
+import { CONDITIONS, GEN_STEPS, RULE_ACTIONS, SECTION_BUILDERS, TRIGGERS } from './registries';
 import { STAT_REFS } from './stats';
 import { DEFS, TERRAIN_IDS } from './state';
 
@@ -26,7 +26,7 @@ import { DEFS, TERRAIN_IDS } from './state';
  * - the conditions and rule actions the baseline rules name, and the params of every tactic option's rows.
  */
 export function checkGame(): string[] {
-  const problems = checkContent([GEN_STEPS, STAT_REFS, CONDITION_TARGET, RULE_ACTIONS, TRIGGERS]);
+  const problems = checkContent([GEN_STEPS, SECTION_BUILDERS, STAT_REFS, CONDITION_TARGET, RULE_ACTIONS, TRIGGERS]);
   problems.push(...checkFloorParams(FLOOR_TYPES.all()));
   problems.push(...crateTableProblems());
 

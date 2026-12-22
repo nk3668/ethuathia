@@ -200,6 +200,8 @@ export interface HeadlessOptions extends TacticsOptions {
   talents?: string;
   /** Record each stuck event and notice in `SeedResult.stuckEvents` (`--stuck-by-rule`, ETH-330). Default off: a default report is unchanged. */
   stuckByRule?: boolean;
+  /** Register the test bonus section (`--test-section`, ETH-302), so floors are generated with it. */
+  testSection?: boolean;
 }
 
 /** The contracts a headless run takes on by default (ETH-024): Recover the relic, the Prepare default. */

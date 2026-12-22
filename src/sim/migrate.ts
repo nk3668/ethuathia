@@ -107,10 +107,10 @@ export function migrate58to59(state: {
 }
 
 /**
- * 59 -> 60 (ETH-300): `track.fragments` joined the run trackers. A run saved before it has earned
+ * 60 -> 61 (ETH-300): `track.fragments` joined the run trackers. A run saved before it has earned
  * none. The guild's Lost Charts and the drops settled are optional, so they need nothing.
  */
-export function migrate59to60(state: { domains?: { run?: { trackers?: Record<string, unknown> } } }): void {
+export function migrate60to61(state: { domains?: { run?: { trackers?: Record<string, unknown> } } }): void {
   const trackers = state.domains?.run?.trackers;
   if (trackers !== undefined) trackers['track.fragments'] ??= { fragments: 0, found: [] };
 }

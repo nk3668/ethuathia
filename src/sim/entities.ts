@@ -34,12 +34,18 @@ export function addFloor(state: RunState, id: FloorId, plan: FloorPlan): Floor {
   const floor: Floor = { id, depth: node.depth, terrain: plan.terrain.clone().toBuffer(), entities: [] };
   state.floors[id] = floor;
   state.memory[id] = { terrain: new Grid(plan.terrain.width, plan.terrain.height, 'u8').toBuffer(), features: {} };
-  for (const { def, pos, feature } of plan.features) addEntity(state, { def, floor: id, pos, feature });
-  for (const { pos, item } of plan.items ?? []) addEntity(state, { def: item.def, floor: id, pos, item });
+  if (plan.section !== undefined) floor.section = clonePlain(plan.section);
+  populateFloor(state, id, plan);
+  return floor;
+}
+
+/** Creates a plan's features, items and creatures on floor `id`, in that order. */
+export function populateFloor(state: RunState, id: FloorId, contents: Pick<FloorPlan, 'features' | 'items' | 'spawns'>): void {
+  for (const { def, pos, feature } of contents.features) addEntity(state, { def, floor: id, pos, feature });
+  for (const { pos, item } of contents.items ?? []) addEntity(state, { def: item.def, floor: id, pos, item });
   // Creatures start at full HP and MP by `statValue`, so templates (ETH-117) and run-wide
   // modifiers (ETH-115) that raise a maximum are counted.
-  for (const spawn of plan.spawns ?? []) fillVitals(state, addEntity(state, { ...spawn, floor: id }));
-  return floor;
+  for (const spawn of contents.spawns ?? []) fillVitals(state, addEntity(state, { ...spawn, floor: id }));
 }
 
 /** True if `pos` is a whole-number position inside the floor's grid. */

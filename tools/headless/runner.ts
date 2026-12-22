@@ -3,6 +3,7 @@
  * and records per-seed metrics into `SeedResult`.
  */
 import { applyLegacyCastersIfRequested } from '../legacyCasters';
+import { registerTestSection } from '../testSection';
 import { masteryShares } from '../../src/meta';
 import {
   ACT_WAIT,
@@ -245,6 +246,8 @@ function createRunner(config: RunConfig, seed: number, ownRules: readonly Rule[]
 /** Runs one seed until the party settles, the cap is hit or the run stalls. */
 export function runSeed(seed: number, options: HeadlessOptions = {}): SeedResult {
   applyLegacyCastersIfRequested();
+  // Here, not in the CLI, so every worker thread registers it too (ETH-302).
+  if (options.testSection === true) registerTestSection();
   const cap = options.cap ?? DEFAULT_TURN_CAP;
   const ceiling = Math.floor(cap * CAP_CEILING_FACTOR);
   const window = options.capWindow ?? CAP_WINDOW;

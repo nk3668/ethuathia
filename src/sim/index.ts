@@ -17,6 +17,7 @@ export {
   domainSnapshots,
   BUNDLE_SOURCES,
   GEN_STEPS,
+  SECTION_BUILDERS,
   initDomains,
   RULE_ACTIONS,
   RUN_TRACKERS,
@@ -52,6 +53,8 @@ export * from './stats';
 export * from './floors';
 export * from './combat';
 export * from './items';
+export { miniBossFloors } from './items/exclusive';
+export { artifactsCarried } from './combat/eliteLoot';
 export * from './quests';
 export * from './run';
 export {
@@ -234,6 +237,7 @@ export { snapshot } from './snapshot';
 export { zoneAffectsOf } from './abilities/targets';
 export { checkFloorParams, checkGame, validateGame } from './validate';
 export type { AbilityView, ActorView, FeatureView, FloorView, PartyMemberView, Snapshot, ViewOptions } from './snapshot';
+export type { BonusSection, SectionArea, SectionContents, SectionSide } from './state';
 export { canStandOn, DEFS, isWalkable, RNG_STREAMS, STATE_VERSION, Terrain, TERRAIN_IDS, WADE_COST } from './state';
 export type {
   ActorEntity,
