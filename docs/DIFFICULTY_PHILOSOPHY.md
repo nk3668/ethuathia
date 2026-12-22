@@ -268,7 +268,7 @@ All comparisons run the **same seeds** on both commits (`--compare REF`, or `--b
 | **T2 Gate** | 100, paired against a base | Capstone only: attributing a moved number to one piece's commit, and checking a retune before the final sweep | Every delta is explained as intended; no new stalls, stuck runs or unattributed deaths |
 | **T3 Acceptance** | 200 per configuration | Capstone only: checking a §2 band, the Principle 6 party-size ordering, and a milestone baseline (§9.1–9.2) | Each target band or ordering holds |
 
-T1, T2 and T3 are the larger suites, and they wait until the milestone's work is finished (Nate, 2026-11-25). Work items run only T0 and a smoke run, as the next section says.
+T1, T2 and T3 are the larger suites, and they wait until the milestone's work is finished (Nate, 2026-11-25). Work items run only T0 and a smoke run, as the next section says. **No sim run of any kind uses more than 20 seeds until the milestone reaches its balancing work item (Nate, 2026-12-21).**
 
 Why 200 for acceptance: at 100 seeds the 95% interval on a ~20% win rate is about ±8 points, as wide as the bands in §2. At 200 it is about ±5.5. The party-size ordering compares two noisy rates (e.g. 20% vs 40%), so it needs T3 as well. Below 200 a true 2× can fail by chance.
 
