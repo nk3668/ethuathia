@@ -40,6 +40,13 @@ Start at `src/sim/items/rules.ts:336–350` and `src/sim/ai/engine.ts:375–391`
 
 **Peer review:** Low if it ends as findings only, High if it changes AI rules.
 
+### Approved fix (Nate, 2026-12-21)
+A bounded loot limit, built here.
+- **Loot work:** picking up on the spot, dropping the least valuable, equipping from the pack, salvaging, or waiting (a queue up to 3 deep) behind a party member doing one of these. Walking to an item is not.
+- **Counting:** loot work leaves the normal 10-decision count alone and has its own limit, `LOOT_STUCK_TURNS` = 50 decisions on the same spot, then the usual drop and `stuck` event.
+- **Save:** one optional `AiMemory` field, absent when zero; no `STATE_VERSION` bump.
+- **Not included:** the drop order ignoring weight goes to its own item.
+
 ## Findings
 
 Measured 2026-12-21 at `6296170` (code identical to `m56-wave-2`; only backlog commits on top). Offline, 10 seeds (1-10) each. No gameplay change was made.
@@ -91,7 +98,7 @@ Each event was replayed through the harness setup, and the 10 counted decisions 
 - **`wantsItem` against drop:** no item was picked up and then dropped as the very next step.
 
 ### Reproduction
-`test/sim/pickupStalls.test.ts` (uncommitted, all three fail on this revision): one adventurer emptying a pile of 14 light items is reported stuck; with two in a corridor, both the sorter and the waiter are; an overloaded pack drops two light items and a jerkin, then picks both light items back up.
+Three scenarios, all failing on the measured revision (the first two are now regressions in `test/sim/pickupStalls.test.ts`, the third goes to the drop-order item): one adventurer emptying a pile of 14 light items is reported stuck; with two in a corridor, both the sorter and the waiter are; an overloaded pack drops two light items and a jerkin, then picks both light items back up.
 
 ### Not established
 - Whether items left behind were later collected by another member.
@@ -104,3 +111,4 @@ Each event was replayed through the harness setup, and the 10 counted decisions 
 - 2026-12-21: Moved from M5.5.1 to M6.1 (Nate).
 - 2026-12-21: Moved from M6.1 to M5.6, to be done before M6 starts (Nate).
 - 2026-12-21: Started in M5.6 Wave 2 (with ETH-361) on `eth-337-pickup-stalls`, from `m56-wave-2`. Nate approved the spec: a small proven fix may be built here after he approves it.
+- 2026-12-21: Traced: all 97 pickup and drop stalls were false alarms. Nate approved a 50-decision loot limit; built it. The drop order gets its own item.
