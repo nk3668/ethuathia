@@ -55,7 +55,7 @@ describe('stat caches (ETH-352)', () => {
     const damage = () => getStats(state, hero).damage.value;
     expectFresh(state, 'start');
 
-    inventory.equipped = { ...inventory.equipped, weapon: sword };
+    inventory.equipped = { ...inventory.equipped, mainHand: sword };
     expectFresh(state, 'equip');
     const plain = damage();
 
@@ -74,7 +74,7 @@ describe('stat caches (ETH-352)', () => {
     expectFresh(state, 'disenchant');
     expect(damage()).toBe(plain);
 
-    grantXp(state, hero, 1_000_000, 'kill', 'monster.gloam_rat', () => {});
+    grantXp(state, hero, 1_000_000, 'kill', 'monster.gloam_rat', () => undefined);
     expectFresh(state, 'level up');
 
     const picks = hero.ai.tactics;
