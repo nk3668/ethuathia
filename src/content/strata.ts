@@ -7,6 +7,7 @@
 import { z } from 'zod';
 import { Registry } from '../core';
 import type { Def } from '../core';
+import { LOST_CHARTS, SPARE_CHART } from './charts';
 import type { DungeonDef, DungeonEcology, DungeonEncounterProfile } from './dungeons';
 import { ecologySchema, encountersSchema } from './dungeons';
 import type { ContentKind } from './kind';
@@ -28,6 +29,10 @@ export interface StratumDef extends Def {
   readonly floorType?: string;
   /** The unique that guards the stairs down on the stratum's last floor, with its guard (ETH-041). */
   readonly miniBoss?: MiniBossDef;
+  /** Chart Fragments paid for first reaching this stratum in a run (ETH-300). */
+  readonly arrivalFragments?: number;
+  /** The Lost Chart its mini-boss carries (`chart.*`), or `'spare'` for any the guild still lacks (ETH-300). */
+  readonly lostChart?: string;
   /**
    * Encounter fields for this stratum's floors, merged field by field over the dungeon's own
    * (ETH-230): a field left out keeps the dungeon's value, and a whole object such as
@@ -51,6 +56,8 @@ export const STRATUM_KIND: ContentKind<StratumDef> = {
     floorType: idSchema('floor').optional(),
     encounters: encountersSchema.optional(),
     dangerCap: positiveInt.optional(),
+    arrivalFragments: positiveInt.optional(),
+    lostChart: z.union([z.literal(SPARE_CHART), idSchema('chart')]).optional(),
     miniBoss: z
       .strictObject({
         monster: idSchema('monster'),
@@ -63,6 +70,7 @@ export const STRATUM_KIND: ContentKind<StratumDef> = {
       .optional(),
   }),
   refs: (def) => [
+    ...(def.lostChart === undefined || def.lostChart === SPARE_CHART ? [] : [{ path: 'lostChart', kind: 'lost chart', id: def.lostChart }]),
     ...(def.floorType === undefined ? [] : [{ path: 'floorType', kind: 'floor type', id: def.floorType }]),
     ...(def.miniBoss === undefined
       ? []
@@ -79,7 +87,7 @@ export const STRATUM_KIND: ContentKind<StratumDef> = {
     const stray = MONSTERS.all()
       .filter((m) => m.boss === true && !placed.has(m.id))
       .map((m) => `monster "${m.id}": has the boss flag but no stratum places it as its mini-boss`);
-    return [...stray, ...miniBossProblems(defs)];
+    return [...stray, ...miniBossProblems(defs), ...lostChartProblems(defs)];
   },
 };
 
@@ -92,6 +100,20 @@ function miniBossProblems(defs: readonly StratumDef[]): string[] {
     if (MONSTERS.has(boss.monster) && MONSTERS.get(boss.monster).unique !== true) out.push(`stratum "${d.id}": mini-boss "${boss.monster}" is not a unique`);
     for (const g of boss.guards) {
       if (MONSTERS.has(g.monster) && MONSTERS.get(g.monster).unique === true) out.push(`stratum "${d.id}": guard "${g.monster}" is a unique`);
+    }
+    return out;
+  });
+}
+
+/** A Lost Chart needs a mini-boss to carry it, and only one stratum carries each chart. */
+function lostChartProblems(defs: readonly StratumDef[]): string[] {
+  const carried = new Set<string>();
+  return defs.flatMap((d) => {
+    if (d.lostChart === undefined) return [];
+    const out = d.miniBoss === undefined ? [`stratum "${d.id}": has a Lost Chart but no mini-boss`] : [];
+    if (d.lostChart !== SPARE_CHART && LOST_CHARTS.has(d.lostChart)) {
+      if (carried.has(d.lostChart)) out.push(`stratum "${d.id}": "${d.lostChart}" is carried by two strata`);
+      carried.add(d.lostChart);
     }
     return out;
   });

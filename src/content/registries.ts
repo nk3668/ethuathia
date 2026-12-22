@@ -7,6 +7,7 @@ import { ABILITY_KIND } from './abilities';
 import { ATTRIBUTE_KIND } from './attributes';
 import { BOUNTY_KIND } from './bounties';
 import { BUNDLE_KIND } from './bundles';
+import { CURRENCY_KIND, LOST_CHART_KIND } from './charts';
 import { CLASS_KIND, CLASSES, untrainedLootProblems } from './classes';
 import { tacticFitContentProblems } from './tacticFit';
 import { CONTRACT_KIND } from './contracts';
@@ -99,6 +100,8 @@ export const CONTENT_KINDS: readonly ContentKind[] = [
   TALENT_KIND,
   LOADOUT_KIND,
   GRAMMAR_KIND,
+  CURRENCY_KIND,
+  LOST_CHART_KIND,
 ];
 
 /**
@@ -130,6 +133,8 @@ export const HINT_REQUIRED_KINDS: ReadonlySet<string> = new Set([
   'tactic',
   'ability',
   'talent',
+  'currency',
+  'lost chart',
 ]);
 
 /** Checks that every def in `kinds` belonging to `HINT_REQUIRED_KINDS` has a non-empty `hint`. */

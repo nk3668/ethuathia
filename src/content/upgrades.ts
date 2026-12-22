@@ -241,7 +241,7 @@ export interface UpgradeNodeDef extends Def {
   readonly tier: number;
   /** The node's column on its row, from 0 at the left. A layout hint for the node graph. */
   readonly column: number;
-  /** Price per currency id: `renown`, `trophies` or `favor:deity.<id>`. */
+  /** Price per currency id: `renown`, `trophies`, `fragments` or `favor:deity.<id>`. */
   readonly cost: Readonly<Record<string, number>>;
   /** Nodes that must be owned first: same building, earlier tier. */
   readonly requires: readonly string[];
@@ -328,7 +328,7 @@ export function rankPrice(node: UpgradeNodeDef, rank: number): Record<string, nu
 export const UPGRADES = new Registry<UpgradeNodeDef>('upgrade');
 
 /** A currency id as costs name them. */
-export const CURRENCY_KEY = /^(renown|trophies|favor:deity\.[a-z][a-z0-9_]*)$/;
+export const CURRENCY_KEY = /^(renown|trophies|fragments|favor:deity\.[a-z][a-z0-9_]*)$/;
 
 const groupSchema = z
   .string()
@@ -365,7 +365,7 @@ const upgradeSchema = z.strictObject({
   tier: positiveInt,
   column: z.number().int('must be a whole number').nonnegative('must not be negative'),
   cost: z
-    .record(z.string().regex(CURRENCY_KEY, 'must be renown, trophies or favor:deity.<id>'), positiveInt)
+    .record(z.string().regex(CURRENCY_KEY, 'must be renown, trophies, fragments or favor:deity.<id>'), positiveInt)
     .refine((cost) => Object.keys(cost).length > 0, 'must cost something'),
   requires: z.array(idSchema('upgrade')),
   exclusiveGroup: groupSchema.optional(),

@@ -102,7 +102,7 @@ describe('at-risk currency in a run', () => {
     expect(lostEvent).toMatchObject({ lost: result.lost, atRisk: result.atRisk, share: WIPE_LOSS_SHARE });
 
     // Meta banks the rest.
-    const before: Profile = { ...newProfile(), currencies: { renown: 500, trophies: 40, favor: {} } };
+    const before: Profile = { ...newProfile(), currencies: { renown: 500, trophies: 40, fragments: 0, favor: {} } };
     const after = applyRunResult(before, result);
     expect(after.currencies.renown).toBe(500 + Math.floor(renown * 0.75));
     expect(after.currencies.trophies).toBe(40);
@@ -143,15 +143,15 @@ describe('at-risk currency in a run', () => {
   });
 
   it('never lowers the banked totals, whatever the outcome', () => {
-    const banked = { renown: 1000, trophies: 200, favor: { 'deity.dawn': 9 } };
+    const banked = { renown: 1000, trophies: 200, fragments: 0, favor: { 'deity.dawn': 9 } };
     for (const outcome of ['victory', 'retreat', 'wipe'] as const) {
       const atRisk = { renown: 37, trophies: 5, [DAWN]: 3 };
       const after = applyRunResult({ ...newProfile(), currencies: banked }, { outcome, atRisk, lost: wipeLoss(atRisk, outcome), turns: 10, deepestDepth: 2, extras: {} });
       expect(after.currencies.renown).toBeGreaterThanOrEqual(banked.renown);
       expect(after.currencies.trophies).toBeGreaterThanOrEqual(banked.trophies);
       expect(after.currencies.favor['deity.dawn']).toBeGreaterThanOrEqual(9);
-      const kept = outcome === 'wipe' ? { renown: 27, trophies: 3, favor: 2 } : { renown: 37, trophies: 5, favor: 3 };
-      expect(after.currencies).toEqual({ renown: 1000 + kept.renown, trophies: 200 + kept.trophies, favor: { 'deity.dawn': 9 + kept.favor } });
+      const kept = outcome === 'wipe' ? { renown: 27, trophies: 3, fragments: 0, favor: 2 } : { renown: 37, trophies: 5, fragments: 0, favor: 3 };
+      expect(after.currencies).toEqual({ renown: 1000 + kept.renown, trophies: 200 + kept.trophies, fragments: 0, favor: { 'deity.dawn': 9 + kept.favor } });
     }
   });
 });

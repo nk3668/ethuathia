@@ -123,6 +123,11 @@ export interface DungeonDef extends Def {
    * one the dungeon is open (or locked by an upgrade that unlocks its id).
    */
   readonly unlock?: Milestone;
+  /**
+   * Chart Fragments its relic pays (ETH-300): added to a full `recover` contract's reward (one with
+   * no `depth`) in this dungeon.
+   */
+  readonly relicFragments?: number;
 }
 
 export const DUNGEONS = new Registry<DungeonDef>('dungeon');
@@ -187,6 +192,7 @@ export const DUNGEON_KIND: ContentKind<DungeonDef> = {
       ecology: ecologySchema.optional(),
       encounters: encountersSchema.optional(),
       unlock: milestoneSchema.optional(),
+      relicFragments: positiveInt.optional(),
       strata: z
         .array(
           z.strictObject({
@@ -299,4 +305,5 @@ export const DUNGEON_UNDERFOLD = defineDungeon({
     },
   },
   unlock: { kind: 'winRuns', count: 1 },
+  relicFragments: 15,
 });
