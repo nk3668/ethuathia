@@ -29,3 +29,4 @@ Laying the card out by its own width (a container query, as `MasteryList.module.
 ## Log
 - 2026-12-22: Filed at Nate's request after Wave 6, as a candidate for Wave 7.
 - 2026-12-22: Placed in M5.6 Wave 9 (Nate).
+- 2026-12-22: Built: the Supplies section is a size container; at 40rem or narrower each card stacks, with the text at full width and the Buy button under it. The title row wraps and the pantry count never breaks. CSS only. Supplies test, typecheck and lint pass; the layout is not yet checked in a browser.
