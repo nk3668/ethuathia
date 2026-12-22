@@ -125,7 +125,7 @@ describe('weighing tradeoff gear', () => {
     expect(gearBeats(state, hero, one(vampiric.id), one(JERKIN), true)).toBe(false);
   });
 
-  it('keeps gear that changes a stat with no weight held back', () => {
+  it('keeps gear that changes a stat by an operation with no weight held back', () => {
     const swift = defineItem({
       id: 'item.test_swift_mail',
       name: 'Swift mail',
@@ -281,7 +281,7 @@ describe('content', () => {
 
   it('gives every role a valid override (or none) and rejects bad ones', () => {
     for (const def of TACTICS.all()) expect(gearWeightProblems(def.gearWeights), def.id).toEqual([]);
-    expect(gearWeightProblems({ speed: 1 } as never)).toEqual(['gearWeights.speed is not a weighed stat']);
+    expect(gearWeightProblems({ speed: 1 } as never)).toEqual(['gearWeights.speed is not a stat a role can reweigh']);
     expect(gearWeightProblems({ armor: 0 })).toEqual(['gearWeights.armor must be a number above 0 and at most 20']);
   });
 
