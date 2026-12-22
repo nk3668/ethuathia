@@ -32,6 +32,8 @@ Give players control over optional detours without making idle parties wait. See
 - Using what a section holds is a rule of its own, supplied by each section item. The baseline only seeks out fountains (ETH-116).
 - Update the "Order of work" and "Who builds what" lines on the bonus sections page, and republish it in the same change.
 - Peer review: High (AI rules).
+- From ETH-303: `followsIntoSection` (`src/sim/floors/rules.ts`) already brings the party in behind a possessed lead. The filters to lift are the `openedSectionTest` calls. See "Bonus sections" in `docs/ARCHITECTURE.md`.
+- From the Wave 12 browser check: a chart bought during a run doesn't count until the next one, but the locked gate still says "It needs Vault Plans, sold by the Cartographer" to a guild that now owns it. Say that it applies from the next run.
 
 ## Log
 - 2026-12-22: Split from ETH-303 in the M5.6 replan (Nate). Planned for Wave 13.

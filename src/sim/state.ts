@@ -24,7 +24,7 @@ import type { StatsConfig, StatsParts } from './stats';
  * A branch that changes the shape sets it to (the version on main) + 1 when it rebases, so two
  * branches never ship different shapes under one number (docs/ARCHITECTURE.md, Contracts).
  */
-export const STATE_VERSION = 61;
+export const STATE_VERSION = 62;
 
 /**
  * Entity ids are positive integers handed out in order from `RunState.nextEntityId` and never
@@ -313,7 +313,7 @@ export interface AdventurerPart {
 /**
  * Something built into a tile: a door, stairs, a fountain or a guarded cache (ETH-045; `room` is the
  * chamber its guards hold, `open` once its artifact is taken) or an encounter (ETH-116): anything
- * that can be used, by `encounter.*` id. `usesLeft` is how often it still works (`null`: no limit)
+ * that can be used, by `encounter.*` id (a bonus section's gate is the last kind, ETH-303). `usesLeft` is how often it still works (`null`: no limit)
  * and `used` how often it has. `rolled` are the results set when the floor was built, taken from
  * the front (a fountain's draughts). `rolled` and `data` are secret.
  */
@@ -321,7 +321,9 @@ export type FeaturePart =
   | { kind: 'door'; open: boolean }
   | { kind: 'stairs'; dir: 'up' | 'down' }
   | { kind: 'encounter'; encounter: string; usesLeft: number | null; used: number; rolled: string[]; data?: Record<string, unknown> }
-  | { kind: 'cache'; open: boolean; room: { x: number; y: number; w: number; h: number } };
+  | { kind: 'cache'; open: boolean; room: { x: number; y: number; w: number; h: number } }
+  /** The gate of a bonus section (ETH-303), by `section.*` id. It stands on a rock tile until opened. */
+  | { kind: 'gate'; section: string; open: boolean };
 
 /**
  * One entity type with optional parts, not a full entity-component system. Systems are

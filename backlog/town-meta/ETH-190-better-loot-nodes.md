@@ -4,12 +4,12 @@ title: Cartographer Tier I node that raises the quality of dungeon loot
 type: feature
 status: idea
 priority: P2
-milestone: M8
+milestone: M5.6
 epic: town-meta
 size: S
 depends_on: [ETH-301]
 created: 2026-11-25
-updated: 2026-12-14
+updated: 2026-12-22
 ---
 
 ## Summary
@@ -42,8 +42,11 @@ Keep it flat and small: no cap raise (that stays Cursed Hoards' reward) and no c
 - [ ] Loot rolls with the node unowned replay exactly as before (T0, 0 hash diffs)
 - [ ] Cursed gear stays secret and the AI's hidden-gear choices don't change when only the hidden roll changes (ETH-142 secrecy guard)
 - [ ] Codex and log text describe the bonus
+- [ ] It costs Chart Fragments only, no Lost Chart, so a newly opened Cartographer always has something to sell (ETH-292). Its lever, size and price are settled with Nate at the spec.
+- [ ] It stays hidden with the rest of the Cartographer until the first section type ships (ETH-301)
 
 ## Log
 - 2026-11-25: Created from Nate's suggestion during the M2.2 review.
 - 2026-11-25: Nate: a Cartographer Tier I node, a flat increase, not an Omen. Moved to M8 with the Cartographer (ETH-174); dropped the ETH-052 dependency.
 - 2026-12-14: ETH-174 was dropped; now depends on ETH-301, which builds the Cartographer in M5.6. Whether this node joins that first tier is open in ETH-301.
+- 2026-12-22: Nate, at the Wave 12 planning: moved from M8 into M5.6 as its own item, not part of ETH-301. Planned for Wave 13 beside ETH-376. ETH-299 balances it.

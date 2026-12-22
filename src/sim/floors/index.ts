@@ -20,7 +20,7 @@
  */
 import { runFloorSwap } from '../items/handover';
 import { runStashPass } from '../items/stashPass';
-import { DRAUGHTS, ENCOUNTERS, FEATURE_STAIRS_DOWN, FEATURE_STAIRS_UP, STATUSES, STRATA } from '../../content';
+import { BONUS_SECTIONS, DRAUGHTS, ENCOUNTERS, FEATURE_STAIRS_DOWN, FEATURE_STAIRS_UP, STATUSES, STRATA } from '../../content';
 import type { Pos } from '../../core';
 import type { ActionRecord } from '../actions';
 import type { CommandRecord } from '../commands';
@@ -52,6 +52,8 @@ import { INTERACT_ACTION } from './encounterOutcomes';
 import { interactViews } from './encounters';
 import type { InteractView } from './encounters';
 import type { EncounterEvent, InteractRequest } from './encounterOutcomes';
+import { OPEN_GATE_ACTION } from './gates';
+import type { GateEvent, OpenGateRequest } from './gates';
 import { ENCOUNTER_PLAN_HOOK } from './encounterPlacement';
 import type { PlacedEncounterConfig } from './encounterPlacement';
 import { ENCOUNTER_CONDITIONS, ENCOUNTER_RULE_ACTIONS } from './encounterRules';
@@ -106,6 +108,7 @@ export type FloorsEvent =
   | { type: 'leftDungeon'; actor: EntityId; party: EntityId[]; floor: FloorId; pos: Pos }
   /** Seeing and using encounters (ETH-116), fountains included. */
   | EncounterEvent
+  | GateEvent
   /**
    * Emitted once per run the first time the dungeon repopulates a visited floor on the return trip
    * or under constant-respawn rules (ETH-025, ETH-136), logging `"The dungeon stirs."` without
@@ -128,7 +131,7 @@ export interface StairsRequest {
 }
 
 /** The action requests this domain defines. */
-export type FloorsRequest = StairsRequest | InteractRequest;
+export type FloorsRequest = StairsRequest | InteractRequest | OpenGateRequest;
 
 /** The commands this domain accepts. */
 export type FloorsCommand = never;
@@ -175,6 +178,8 @@ export interface FloorsSnapshot {
   strata: Record<number, { id: string; name: string; description: string }>;
   /** By adventurer id: the choices a possessed adventurer can pick from (ETH-116). Absent when there are none. */
   interact?: Record<EntityId, InteractView>;
+  /** The bonus section types the guild held charts for when the run started (ETH-303), for a gate's text. Absent when none. */
+  openSections?: string[];
 }
 
 /** Optional parts this domain adds to `Entity`. None: stairs are core `feature` parts. */
@@ -286,6 +291,7 @@ export const FLOORS_ACTIONS: ActionRecord<FloorsRequest> = {
     },
   },
   interact: INTERACT_ACTION,
+  openGate: OPEN_GATE_ACTION,
 };
 
 export const FLOORS_COMMANDS: CommandRecord<FloorsCommand> = {};
@@ -300,6 +306,7 @@ export function floorsSnapshot({ state }: SnapshotCtx): FloorsSnapshot {
   const interact = interactViews(state);
   return {
     ...(Object.keys(interact).length === 0 ? {} : { interact }),
+    ...((state.config.openSections?.length ?? 0) === 0 ? {} : { openSections: [...(state.config.openSections as string[])] }),
     dungeonId: configDungeon(state.config).id,
     depth: depthRevealed(state) ? dungeonDepth(state) : null,
     deepest: state.domains.floors.deepest,
@@ -402,6 +409,9 @@ export const FLOORS_DOMAIN: SimDomain<FloorsTypes> = {
       ...(ENCOUNTERS.has(e.encounter) ? [{ id: ENCOUNTERS.get(e.encounter).feature, mark: 'used' as const }] : []),
       ...(e.outcomeId !== undefined && DRAUGHTS.has(e.outcomeId) ? [{ id: e.outcomeId, mark: 'seen' as const }] : []),
     ],
+    // A gate's own Codex entry (ETH-303): nothing about its section is learned from anything else.
+    gateSighted: (e) => (BONUS_SECTIONS.has(e.section) ? [{ id: BONUS_SECTIONS.get(e.section).gate, mark: 'seen' }] : []),
+    gateOpened: (e) => (BONUS_SECTIONS.has(e.section) ? [{ id: BONUS_SECTIONS.get(e.section).gate, mark: 'used' }] : []),
     // Only an identified item is learned from being given it.
     encounterGranted: (e) => (e.item === undefined || e.identified === false ? [] : [{ id: e.item, mark: 'seen' }]),
     // The floor type (ETH-064) is seen on arrival; hand-built floors have none.

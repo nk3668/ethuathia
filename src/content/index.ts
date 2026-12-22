@@ -25,6 +25,7 @@ export type { FeatureDef } from './features';
 export { defineFloorType, FLOOR_HALLS, FLOOR_TYPE_KIND, FLOOR_TYPES } from './floors';
 export { BONUS_SECTION_KIND, BONUS_SECTIONS, defineBonusSection } from './bonusSections';
 export type { BonusSectionDef, SectionSize } from './bonusSections';
+export { chartNeeded, sectionChart } from './sectionCharts';
 export type { FloorStepRef, FloorTypeDef } from './floors';
 export { checkKinds, ContentError } from './kind';
 export type { ContentKind, ContentRef, RefTarget } from './kind';
@@ -116,6 +117,7 @@ export * from './stances';
 export * from './loadouts';
 export * from './upgrades';
 export * from './town';
+import { registerCartographer } from './town/cartographer';
 export * from './bundles';
 export * from './conditions';
 export * from './statuses';
@@ -129,3 +131,7 @@ export * from './underfoldStrata';
 export * from './recruits';
 export * from './grammars';
 export * from './economy';
+
+// Last, once every section type and stratum above has loaded (ETH-301): the Cartographer joins the game
+// only when there is a section type for it to sell a chart of.
+registerCartographer();

@@ -1056,7 +1056,7 @@ is joined, so exploration totals, the surge, respawn, sleepers, rare uniques and
 Keep it that way: nothing but the code below may read `Floor.section.stored`, and no snapshot, event or log
 line may carry any of `Floor.section` before its gate is found.
 
-**Adding a type** takes two registrations, then `validateGame` checks them:
+**Adding a type** takes three registrations (layout, section and its gate), then `validateGame` checks them:
 
 - A layout builder, sim code, registered by id in `SECTION_BUILDERS` (`builder.*`, `floors/sectionTypes.ts`).
   It gets a `SectionDraft`: an all-wall grid the size of the joined floor, the `area` it may carve (inside its
@@ -1067,7 +1067,9 @@ line may carry any of `Floor.section` before its gate is found.
   must be deterministic, make the entrance floor and leave every open tile reachable from it (`planFloor`
   throws otherwise). The entrance is on the left edge for `right` and on the top edge for `below`, anywhere along it, a
   corner included: a layout can't assume it is in the middle.
-- A `BonusSectionDef` in `BONUS_SECTIONS` (`content/bonusSections.ts`): name, description, `builder`,
+- A gate feature of its own (`defineFeature`): name, description, Codex `hint`, and `states.sealed` and
+  `states.open` looks that differ in character, not only color. No two types share one.
+- A `BonusSectionDef` in `BONUS_SECTIONS` (`content/bonusSections.ts`): name, description, `gate`, `builder`,
   `needsNextFloor`, and `size.small` / `size.large`, the size beside a 64x32 and a 112x56 floor (linear by
   floor area between). A section on the right must be no taller than the floor, one below no wider.
 
@@ -1101,16 +1103,39 @@ only grow right or down, so no position moves. Decision and path caches live for
 wrapped grid of the floor's terrain across the call. It also renumbers the section's monster groups past those on the
 floor, and `floorTurnCap` counts a joined section's area. The return surge and respawn work on the joined
 grid as it is; on a cave floor the surge's pockets are found afresh over the whole of it, so they shift a
-little. Later items must:
+little. It also marks a gate already seen as open. It emits nothing.
 
-- call it when the gate opens, and only then (ETH-303). It emits nothing, and the gate's feature, look and
-  text are theirs. The party remembers the gate tile as rock until it is seen again.
-- not add the gate as an entity when the floor is created: that would shift every later entity id. Create it
-  when the gate is first seen, or keep it out of `state.entities` (ETH-303).
-- test `joinSection` called from inside an action, mid-step (ETH-303).
-- keep the UI's camera and targeting right across the resize (ETH-303).
-- allow for what now counts the bigger floor: the explored share, the turn budget, the surge and respawn
-  (ETH-303, ETH-376).
+**Gates (ETH-303).** The gate is a `gate` feature part (`section`, `open`), `floors/gates.ts`.
+
+- **Made on sight.** `perceive` creates the entity the first time the stored gate tile is in view
+  (`floors/gateSight.ts`) and emits `gateSighted`; `announceRememberedEncounters` covers one in view at
+  the start. Until then nothing outside `Floor.section` mentions the section. Its tile stays rock until
+  opened, so movement, sight, targeting and noise need no rules for it.
+- **Opening.** Only a possessed adventurer, until ETH-376: a bump into it (`openDoor`, then `openGate`),
+  or F with no encounter in reach that has uses left. Any of the 8 neighbors works, as for a door.
+  `openGate` costs a turn, checks `RunConfig.openSections`, calls `joinSection`, corrects the party's
+  memory of the tile and emits `gateOpened`. The open gate is ordinary floor: it is not a doorway, so it
+  can be stepped through diagonally. It never closes.
+- **Locked.** `gateRefusal` answers a player's request before it is queued with `gateRefused`, naming
+  the chart, so no turn is spent. The log counts repeats of one refusal on one line (`logLines`).
+- **Its chart** is the upgrade node granting `unlock` of the section id (`sectionChart`,
+  `content/sectionCharts.ts`), used for text only; `openSections` alone decides.
+- **The AI stays out.** `openedSectionTest(floor)` (`floors/openedSection.ts`; `null` with no opened
+  section) covers the area, tunnel and gate. The exploration frontier, `act.pick_up`,
+  `act.use_encounter`, `act.seek_corpse` and the explored share of `cond.delve_ready` leave those
+  tiles out. It limits goals, not paths. A new goal that picks a tile from memory or the floor must
+  use it. Two goals go in on purpose. `act.recover_contract_item`: no section stores a contract item,
+  so one lies inside only if a party member dropped it there, and skipping it would leave a run the
+  party can't win without the player. `act.seek_fallen_ally`: the ally it revives is one of the
+  party's own.
+- **The party follows you in.** While a possessed lead stands in an opened section and the party
+  isn't heading out (`followsIntoSection`, `floors/rules.ts`), `act.regroup` follows even with
+  nothing left to explore, and `act.descend`, `act.gather`, `act.floor_net` and the bottom floor's
+  `act.retreat_run` stand down, so no follower walks to the stairs instead.
+
+**Left for ETH-376:** the party deciding to open a gate and go in (rules requesting `openGate`, gathering
+at the gate, and lifting the `openedSectionTest` filters when it goes in), the trace line that says why,
+and what then counts the bigger floor: the explored share, the turn budget, the surge and respawn.
 
 ### Items (ETH-061)
 
@@ -2879,6 +2904,19 @@ As built (ETH-063):
   building)` (that building's nodes in its open tiers) reaches `TIER_QUEST_SHARE`; before that it
   is `locked` with progress text, and `hidden` while the building is locked or an earlier gate is
   closed. A tier quest counts as a building quest for the one-per-run limit.
+- **The Cartographer and access charts (ETH-301):** `src/content/town/cartographer.ts` holds definitions
+  only. `registerCartographer()` registers the building (`foundations`), its quest (*The Surveyor’s Case*:
+  floor 12 of the Underfold, 400 Renown, `offerAt: 0`), the case item and one chart node per bonus-section
+  type that is registered, and nothing with none. `content/index.ts` calls it after every type has loaded;
+  it can be called again. So the Town, Codex, quest list and milestones need no filter. An access chart is
+  an ordinary node with `lostChart` (a `chart.*` id) and the grant `{ kind: 'unlock', id: 'section.*' }`
+  (checked against `BONUS_SECTIONS`). `canPurchase` returns `locked` without the Lost Chart, and
+  `upgradeShare` skips nodes that have one. `lostChartCarrier(profile, chart)` (`meta/lostChartHint.ts`)
+  is the only wording of who carries a chart: it names a stratum only once the Codex has seen it. The Codex
+  lists the Cartographer and its charts; every other building and node stays out of it. Both the Codex and
+  the Town tab leave them out until `isBuildingShown(profile, building)`: the building is open, or the
+  dungeon of its quest is available, so nothing names a locked dungeon (ETH-338). A new section type with a
+  chart adds one entry to `CARTOGRAPHER_CHARTS`.
 - **Engine** (`src/meta/upgrades.ts`, pure): `canPurchase(profile, id)` (`{ ok }` or a
   `status` of `owned` / `excluded` / `locked` / `expensive` / `unknown` with a `reason` for the
   tooltip), `nodeStatus`, `purchase` (throws a `RangeError` with the reason),
@@ -2985,6 +3023,8 @@ As built (ETH-064, `src/meta/prepare/`):
 - **Availability:** `isAvailable(profile, id)`: content that some upgrade node unlocks is locked
   until that node is owned; everything else is open from the start (`availableClasses`,
   `availableRaces`, `availableDungeons`).
+- **Open sections (ETH-301):** `RunConfig.openSections` is every `section.*` unlock of the owned nodes,
+  left out when there is none. Rematch builds its config the same way, so a chart bought since applies.
 - **Remembered:** the `prepare` profile slice holds `{ choices: RunChoices }`. Each section's
   saved value is checked by its own schema and replaced by its default if missing or invalid,
   so a new section needs no migration. `profileStore.updateRunChoices(changes)` edits it.
@@ -3558,5 +3598,6 @@ modifying a critical service in the categories below:
 | A configurable **numeric range `{ min?, max? }`** with positive defaults (spawn counts, loot quantities, depth bounds, cooldowns) | **Use `clampRange` + `{ max: 0 }` boundary test:** compute and clamp `max` before clamping `min <= max` via `clampRange` (`src/core/range.ts`) and assert `{ max: 0 }` produces `{ min: 0, max: 0 }`. | `src/core/range.ts`, `test/core/range.test.ts`, caller suite | **Low-Medium / Medium** — stops positive `defaultMin` from overriding explicit disable (`max: 0`) |
 | A new **elite trait, loot tier, or way a monster carries gear** (ETH-052) | **Elite loot guard:** tier 0 draws no RNG, loot streams are separate from the layout, carried gear is never cursed and stays unidentified, an artifact drops at most once per run in any floor build order and never the cache artifact, and every new template fits at least five monsters. A **dungeon-exclusive artifact** (`ArtifactDef.dungeon`, ETH-294) adds: `weight 0`, a `maxDepth` inside its dungeon's shallowest roll, drops only on its seeded drop floor at the floor's own depth (never Danger or `extraDepth`), never in another dungeon or on a return-trip wave, once per run in any build order, and a Codex row that names the first floor and never the dungeon's depth | `test/sim/elites.test.ts`, `test/sim/exclusiveArtifacts.test.ts`, `test/content/bestiary.test.ts` | Loot rules can't move a wall or a spawn, and no item or secret leaks |
 | A new **named unique** (`MonsterDef.unique`) or anything that adds monsters to a floor outside the spawn pool (a mini-boss hook, a rare-unique hook, summons) | **Unique-once guard** (a rare unique too, ETH-109: `rareUniqueRun` is one seeded roll per run, its drop artifact has weight 0): a unique is `handPlaced`, no spawn pool, respawn wave or surge draws it, and invariant `combat.uniques` fails when two live entities share a unique def; the reachability check flags a unique no stratum places. | `test/sim/uniques.test.ts`, `src/sim/combat/invariants.ts`, `tools/content-reachability.ts` | **Medium / High**: a unique can never stand twice or go missing |
+| A **bonus section** or gate, or anything that reads `Floor.section` or picks a goal tile (ETH-303) | **Unfound-section guard:** runs with and without sections, locked and unlocked, give identical events, floor snapshot, RNG and entity ids until a gate is sighted; an unpossessed party never opens a gate, and sets no goal in an opened section but a contract item or a fallen ally. | `test/sim/gates.test.ts`, `test/sim/bonusSections.test.ts` | **High / High**: a sealed section can never give itself away |
 | A **reward or number that depends on the hidden depth** (ETH-354) | **Two-depths guard:** two runs that differ only in rolled depth give identical events, snapshot slice, log text, tracker state and run result until the depth is revealed; the payout is asserted separately. | `test/sim/contractSecrecy.test.ts` | **High / High**: a number can never be solved for the depth |
 | Any text on the Prepare screen that **describes a dungeon's difficulty** (the Dungeon panel's label and summary, ETH-295) | **Definition-only preview guard:** the preview is a pure function of the `DungeonDef` (`dungeonDifficulty`, `src/meta/prepare/difficulty.ts`) and imports nothing from `src/sim`. Its text is identical across Codex-discovery states and across run seeds that roll different depths, names no stratum, prints only the allowed integers (depth range, Danger at the top and bottom, the tier numbers), and holds no odds wording ("chance", "probability", "%", "recommended", "you will"). | `test/meta/difficulty.test.ts`, `test/ui/prepare.test.tsx` | **High / High**: a difficulty label can never leak a rolled depth or an unvisited band |

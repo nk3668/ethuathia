@@ -49,7 +49,10 @@ function wantedItems(state: Parameters<typeof contractsComplete>[0]): Set<string
 
 /**
  * Fetch an item an unfinished contract needs (the relic): pick it up if it lies here, else walk
- * to the nearest place on this floor where the party has seen one, however far.
+ * to the nearest place on this floor where the party has seen one, however far. An opened bonus
+ * section is no exception (ETH-303), unlike for other errands: no section stores a contract item,
+ * so one lies there only if a party member dropped it there, and skipping it would leave a run the party
+ * can't win without the player.
  */
 export const ACT_RECOVER_CONTRACT_ITEM = defineRuleAction({
   id: 'act.recover_contract_item',

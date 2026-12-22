@@ -1,4 +1,4 @@
-import { groupNodes, maxRank, UPGRADE_HELP, UPGRADES } from '../../content';
+import { groupNodes, LOST_CHARTS, maxRank, UPGRADE_HELP, UPGRADES } from '../../content';
 import type { UpgradeNodeDef } from '../../content';
 import { canPurchase, describeGrant, formatCurrencies, nextRankCost, owns, rankCost, rankOf, respecFee } from '../../meta';
 import type { NodeStatus, Profile } from '../../meta';
@@ -63,17 +63,29 @@ export function NodeFacts({ node, profile }: { node: UpgradeNodeDef; profile: Pr
           <dd>{room}</dd>
         </>
       )}
-      <dt>Requires</dt>
-      <dd>
-        {node.requires.length === 0
-          ? 'Nothing'
-          : node.requires.map((id, i) => (
-              <span key={id}>
-                {i > 0 && ', '}
-                {UPGRADES.has(id) ? UPGRADES.get(id).name : id} {owns(profile, id) ? '(✓ owned)' : '(not owned)'}
-              </span>
-            ))}
-      </dd>
+      {node.lostChart !== undefined && LOST_CHARTS.has(node.lostChart) && (
+        <>
+          <dt>Lost Chart</dt>
+          <dd>
+            {LOST_CHARTS.get(node.lostChart).name} {profile.lostCharts.owned.includes(node.lostChart) ? '(✓ held)' : '(not held)'}
+          </dd>
+        </>
+      )}
+      {(node.lostChart === undefined || node.requires.length > 0) && (
+        <>
+          <dt>Requires</dt>
+          <dd>
+            {node.requires.length === 0
+              ? 'Nothing'
+              : node.requires.map((id, i) => (
+                  <span key={id}>
+                    {i > 0 && ', '}
+                    {UPGRADES.has(id) ? UPGRADES.get(id).name : id} {owns(profile, id) ? '(✓ owned)' : '(not owned)'}
+                  </span>
+                ))}
+          </dd>
+        </>
+      )}
       {rivals.length > 0 && (
         <>
           <dt>Pick one</dt>

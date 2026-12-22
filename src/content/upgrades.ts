@@ -268,6 +268,12 @@ export interface UpgradeNodeDef extends Def {
    * risk or a trade-off is never forced. Only `bundle` and `start` grants may be on one.
    */
   readonly optIn?: true;
+  /**
+   * A Lost Chart (`chart.*`, ETH-301) the guild must own to buy the node, on top of its price. Such a
+   * node is a Cartographer access chart, and doesn't count towards the share of upgrades that offers
+   * building quests.
+   */
+  readonly lostChart?: string;
 }
 
 export interface NodeRanks {
@@ -378,6 +384,7 @@ const upgradeSchema = z.strictObject({
     .optional(),
   reveal: milestoneSchema.optional(),
   optIn: z.literal(true).optional(),
+  lostChart: idSchema('chart').optional(),
 });
 
 /**
@@ -388,6 +395,7 @@ const UNLOCK_KIND_BY_PREFIX: Readonly<Record<string, string>> = {
   floor: 'floor type',
   cond: 'rule condition',
   act: 'rule action',
+  section: 'bonus section',
 };
 
 function unlockKind(id: string): string {
@@ -399,6 +407,7 @@ function upgradeRefs(def: UpgradeNodeDef): ContentRef[] {
   const refs: ContentRef[] = [{ path: 'building', kind: 'building', id: def.building }];
   if (def.reveal !== undefined) refs.push(...milestoneRefs('reveal', def.reveal));
   def.requires.forEach((id, i) => refs.push({ path: `requires[${i}]`, kind: 'upgrade', id }));
+  if (def.lostChart !== undefined) refs.push({ path: 'lostChart', kind: 'lost chart', id: def.lostChart });
   for (const key of Object.keys(def.cost)) {
     if (key.startsWith('favor:')) refs.push({ path: `cost.${key}`, kind: 'deity', id: key.slice('favor:'.length) });
   }

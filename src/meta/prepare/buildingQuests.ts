@@ -8,12 +8,14 @@
  * - An owned unranked node counts as bought (1).
  * - A ranked node counts in proportion to its ranks: 2 of 5 ranks is 0.4.
  * - A pick-one group counts once (it can only ever be bought once): bought when a member is owned.
+ * - A Cartographer access chart (`lostChart`, ETH-301) counts in neither number: it needs a Lost Chart,
+ *   so the player can't simply buy it.
  * The text rounds the bought count down to a whole number ("4 of 13"); the check uses the exact one.
  *
  * A **tier quest** (ETH-170) is offered by the same rule over just its own building's nodes in its
  * open tiers (`TIER_QUEST_SHARE`), while the building is open and its gate is the next closed one.
  */
-import { BUILDINGS, DUNGEONS, isBuildingQuest, maxRank, offerShare, opensBuilding, opensTarget, opensTier, UPGRADES } from '../../content';
+import { BUILDINGS, CONTRACTS, DUNGEONS, isBuildingQuest, maxRank, offerShare, opensBuilding, opensTarget, opensTier, UPGRADES } from '../../content';
 import type { ContractDef } from '../../content';
 import { isMilestoneOpen } from '../milestones';
 import type { Profile } from '../profile';
@@ -40,6 +42,7 @@ export function upgradeShare(profile: Profile, onlyBuilding?: string): UpgradeSh
   const groups = new Set<string>();
   for (const node of UPGRADES.all()) {
     if (onlyBuilding !== undefined && node.building !== onlyBuilding) continue;
+    if (node.lostChart !== undefined) continue;
     if (!BUILDINGS.has(node.building) || !isMilestoneOpen(profile, node.building)) continue;
     if (tierGate(profile, node.building, node.tier) !== null) continue;
     if (node.exclusiveGroup !== undefined) {
@@ -100,6 +103,16 @@ export function questOffer(profile: Profile, def: ContractDef): QuestOffer {
   // Compare in whole thousandths: a share of exactly 0.3 must pass despite float rounding.
   if (Math.round(have.share * 1000) >= Math.round(offerShare(def) * 1000)) return { state: 'offered' };
   return { state: 'locked', need: questNeedText(def, have) };
+}
+
+/**
+ * Whether a building may be shown to the player: it is open, or the quest that opens it isn't tied to a
+ * dungeon that is still shut (ETH-338's rule: nothing names a locked dungeon). The Town tab and the Codex
+ * both ask here.
+ */
+export function isBuildingShown(profile: Profile, buildingId: string): boolean {
+  if (isMilestoneOpen(profile, buildingId)) return true;
+  return CONTRACTS.all().every((def) => def.opens !== buildingId || def.dungeon === undefined || isAvailable(profile, def.dungeon));
 }
 
 /** Why `candidate` can't be taken together with the chosen contracts, or `null`: one building quest per run. */

@@ -51,6 +51,7 @@ export function featureGlyphId(feature: FeatureView): string {
   if (f.kind === 'door') return `${feature.def}.${f.open ? 'open' : 'closed'}`;
   if (f.kind === 'encounter') return `${feature.def}.${encounterState(f)}`;
   if (f.kind === 'cache') return `${feature.def}.${f.open ? 'open' : 'guarded'}`;
+  if (f.kind === 'gate') return `${feature.def}.${f.open ? 'open' : 'sealed'}`;
   return feature.def;
 }
 

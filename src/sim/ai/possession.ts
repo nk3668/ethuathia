@@ -17,6 +17,7 @@ import type { CommandRecord } from '../commands';
 import { bumpTarget } from '../coreActions';
 import type { Emit } from '../events';
 import { encounterTarget } from '../floors/encounters';
+import { gateForInteract } from '../floors/gates';
 import { registerInvariant } from '../invariants';
 import { equippedIn } from '../items/equipment';
 import { inventoryOf } from '../items/inventory';
@@ -159,6 +160,8 @@ export function describePlayerAction(state: RunState, actor: ActorEntity, reques
       return `attack ${compassName(request.dir)}`;
     case 'openDoor':
       return `open the door ${compassName(request.dir)}`;
+    case 'openGate':
+      return `open the gate ${compassName(request.dir)}`;
     case 'swap':
       return `swap places ${compassName(request.dir)}`;
     case 'stairs':
@@ -166,6 +169,8 @@ export function describePlayerAction(state: RunState, actor: ActorEntity, reques
     case 'consumeCorpse':
       return 'consume a corpse';
     case 'interact': {
+      const gate = gateForInteract(state, actor, request.choice, request.pos);
+      if (gate !== undefined) return describePlayerAction(state, actor, gate);
       const entity = encounterTarget(state, actor, request.pos);
       if (entity === undefined) return 'use what is here';
       const def = ENCOUNTERS.get(entity.feature.encounter);
