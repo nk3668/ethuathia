@@ -40,3 +40,4 @@ This is feedback on how the purchase is explained. Preserve Nate’s four-slot d
 - 2026-12-21: Moved from M6.1 to M5.6, to be done before M6 starts (Nate).
 - 2026-12-22: Wave 6 on m56-wave-6 with ETH-355. Nate approved the spec and chose to explain the limit rather than block the purchase.
 - 2026-12-22: Done. npm run typecheck and lint clean; npm test 319 files, 3991 tests passed. Town and Prepare checked in the dev server with no console errors. No sim runs (UI and meta text only). Peer review: Low to Medium (UI reads new derived data; no saves or economy values).
+- 2026-12-22: PR [#324](https://github.com/nk3668/ethuathia/pull/324) into `m56-wave-6`. Self-review of `c0756ab9` asked for an import space and a test of the two-dungeon wording, both fixed in `e5d16693` (46 focused tests pass). Nate authorized merging this wave's item PRs into the wave branch.
