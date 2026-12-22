@@ -2904,6 +2904,19 @@ As built (ETH-063):
   building)` (that building's nodes in its open tiers) reaches `TIER_QUEST_SHARE`; before that it
   is `locked` with progress text, and `hidden` while the building is locked or an earlier gate is
   closed. A tier quest counts as a building quest for the one-per-run limit.
+- **The Cartographer and access charts (ETH-301):** `src/content/town/cartographer.ts` holds definitions
+  only. `registerCartographer()` registers the building (`foundations`), its quest (*The Surveyor’s Case*:
+  floor 12 of the Underfold, 400 Renown, `offerAt: 0`), the case item and one chart node per bonus-section
+  type that is registered, and nothing with none. `content/index.ts` calls it after every type has loaded;
+  it can be called again. So the Town, Codex, quest list and milestones need no filter. An access chart is
+  an ordinary node with `lostChart` (a `chart.*` id) and the grant `{ kind: 'unlock', id: 'section.*' }`
+  (checked against `BONUS_SECTIONS`). `canPurchase` returns `locked` without the Lost Chart, and
+  `upgradeShare` skips nodes that have one. `lostChartCarrier(profile, chart)` (`meta/lostChartHint.ts`)
+  is the only wording of who carries a chart: it names a stratum only once the Codex has seen it. The Codex
+  lists the Cartographer and its charts; every other building and node stays out of it. Both the Codex and
+  the Town tab leave them out until `isBuildingShown(profile, building)`: the building is open, or the
+  dungeon of its quest is available, so nothing names a locked dungeon (ETH-338). A new section type with a
+  chart adds one entry to `CARTOGRAPHER_CHARTS`.
 - **Engine** (`src/meta/upgrades.ts`, pure): `canPurchase(profile, id)` (`{ ok }` or a
   `status` of `owned` / `excluded` / `locked` / `expensive` / `unknown` with a `reason` for the
   tooltip), `nodeStatus`, `purchase` (throws a `RangeError` with the reason),
@@ -3010,6 +3023,8 @@ As built (ETH-064, `src/meta/prepare/`):
 - **Availability:** `isAvailable(profile, id)`: content that some upgrade node unlocks is locked
   until that node is owned; everything else is open from the start (`availableClasses`,
   `availableRaces`, `availableDungeons`).
+- **Open sections (ETH-301):** `RunConfig.openSections` is every `section.*` unlock of the owned nodes,
+  left out when there is none. Rematch builds its config the same way, so a chart bought since applies.
 - **Remembered:** the `prepare` profile slice holds `{ choices: RunChoices }`. Each section's
   saved value is checked by its own schema and replaced by its default if missing or invalid,
   so a new section needs no migration. `profileStore.updateRunChoices(changes)` edits it.

@@ -37,6 +37,8 @@ export type { DecodeResult, StoredSlice } from './save';
 export { defineSlice } from './slice';
 export type { ProfileBefore, ProfileSlice, SliceMigration, SliceState } from './slice';
 export { discoveriesSchema, mergeMonsterKills, monsterKillsSchema } from './slices/codex';
+export { lostChartCarrier } from './lostChartHint';
+export { isBuildingShown } from './prepare/buildingQuests';
 export type { Codex, MonsterKills } from './slices/codex';
 export { HISTORY_LIMIT, recordMoments, RUN_RECORD_MOMENTS, runRecord } from './slices/history';
 export type { History, RunRecord, RunRecordContract, RunRecordGold, RunRecordItems, RunRecordMember, RunRecordSalvage } from './slices/history';
@@ -159,7 +161,7 @@ export { buySupply, canBuySupply, deductSupplies, suppliesUnlocked, supplyStock 
 export type { SupplyBuyCheck } from './supplies';
 export { recordSupplies } from './slices/supplies';
 export type { Supplies } from './slices/supplies';
-export { buildRunConfig, checkRunConfig, PREPARE_STREAM, recruitParty, startRun, upgradeBonusModifiers, upgradePartyBundles, upgradeRunModifiers } from './prepare/build';
+export { buildRunConfig, checkRunConfig, PREPARE_STREAM, recruitParty, startRun, upgradeBonusModifiers, openSectionsOf, upgradePartyBundles, upgradeRunModifiers } from './prepare/build';
 export {
   canAfford,
   canPurchase,
