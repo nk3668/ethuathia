@@ -52,6 +52,8 @@ export interface ReportArgs {
   dungeon?: string | null;
   /** Every floor is built from this floor type (`--floor-type`, ETH-250). Absent for the dungeon's own. */
   floorType?: string | null;
+  /** The test bonus section was registered (`--test-section`, ETH-302). Absent when not. */
+  testSection?: boolean;
   /** The tactics flags (ETH-165, and `--stance`, `--formation`, `--role`, `--habit` from before). Absent when not given. */
   tactics?: TacticsMode;
   loadout?: string | null;
@@ -93,6 +95,7 @@ export function makeReport(args: ReportArgs, results: SeedResult[]): SimReport {
     ...(args.recruits === true ? { recruits: true } : {}),
     ...(args.dungeon != null ? { dungeon: args.dungeon } : {}),
     ...(args.floorType != null ? { floorType: args.floorType } : {}),
+    ...(args.testSection === true ? { testSection: true } : {}),
     ...(args.omens !== undefined && args.omens.length > 0 ? { omens: args.omens.map((o) => ({ ...o })) } : {}),
     ...(args.eliteBonus !== undefined && args.eliteBonus > 0 ? { eliteBonus: args.eliteBonus } : {}),
     ...tacticsReportArgs(args),
@@ -394,6 +397,7 @@ export function simArgv(args: ReportArgs): string[] {
     ...(args.recruits === true ? ['--recruits'] : []),
     ...(args.dungeon != null ? ['--dungeon', args.dungeon] : []),
     ...(args.floorType != null ? ['--floor-type', args.floorType] : []),
+    ...(args.testSection === true ? ['--test-section'] : []),
     ...(args.omens !== undefined && args.omens.length > 0 ? ['--omens', args.omens.map((o) => `${o.id}:${o.rank}`).join(',')] : []),
     ...(args.eliteBonus !== undefined && args.eliteBonus > 0 ? ['--elite-bonus', String(args.eliteBonus)] : []),
     ...tacticsFlags(args).flatMap(([flag, value]) => [flag, value]),
