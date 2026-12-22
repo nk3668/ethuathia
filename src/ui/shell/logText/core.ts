@@ -40,7 +40,7 @@ export const CORE_LOG_TEXT: LogTextRecord<CoreEvent> = {
   actionFailed: {
     category: 'system',
     // A possessed adventurer's movement key is a `bump` (ETH-066): say it in words.
-    text: (e, nameOf) => `${nameOf(e.actor)} can't ${e.action === 'bump' ? 'go that way' : e.action} (${e.reason})`,
+    text: (e, nameOf) => `${nameOf(e.actor)} can't ${e.action === 'bump' ? 'go that way' : e.action === 'interact' ? 'use that' : e.action} (${e.reason})`,
   },
   ruleFired: { category: 'ai', text: (e, nameOf) => `${nameOf(e.actor)}: ${e.detail} (${ruleLabel(e.rule)})` },
   stuck: { category: 'ai', highlight: HIGHLIGHT_STUCK, text: (e, nameOf) => `${nameOf(e.actor)}: ${e.detail} (${ruleLabel(e.rule)})` },

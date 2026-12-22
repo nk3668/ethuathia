@@ -9,7 +9,7 @@ epic: tools-balance
 size: M
 depends_on: [ETH-296, ETH-297, ETH-298, ETH-300, ETH-301, ETH-344, ETH-352, ETH-353, ETH-356, ETH-357, ETH-358, ETH-361]
 created: 2026-12-14
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 ## Summary
@@ -31,3 +31,4 @@ See the M5.6 plan in [the index](../INDEX.md). Details remain open for spec revi
 - 2026-12-14: Added during Nate's M5.5 scope review.
 - 2026-12-14: Claude review with Nate: became the M5.6 capstone, covering the bonus sections and Chart Fragments moved from M5.5.
 - 2026-12-21: depends_on gains ETH-344, 352, 353, 356, 357 and 358, moved in from M6.1: they change gear, the return surge, the Runeward or how runs are measured.
+- 2026-12-22: ETH-360 left M5.6 (Nate), so this capstone doesn't wait for a 200-seed run. It follows the seed limit in force when it starts.

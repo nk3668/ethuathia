@@ -13,6 +13,7 @@ import { CONTRACT_KIND } from './contracts';
 import { DEITY_KIND } from './deities';
 import { DOCTRINE_KIND } from './doctrines';
 import { DRAUGHT_KIND } from './draughts';
+import { ENCOUNTER_KIND } from './encounters';
 import { DUNGEON_KIND } from './dungeons';
 import { STRATUM_KIND } from './strata';
 import { AFFIX_KIND } from './affixes';
@@ -78,6 +79,7 @@ export const CONTENT_KINDS: readonly ContentKind[] = [
   STATUS_KIND,
   ABILITY_KIND,
   DRAUGHT_KIND,
+  ENCOUNTER_KIND,
   FAMILY_KIND,
   MONSTER_KIND,
   MONSTER_TEMPLATE_KIND,

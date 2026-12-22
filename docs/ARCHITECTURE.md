@@ -865,7 +865,7 @@ ETH-075 20 (`ActiveStatus.by` and the killer in `track.deaths`), ETH-121 21
 (`RunConfig.watchRequirements` and the `track.requirements` tracker state), ETH-120 22 (the
 `track.chronicle` tracker state), ETH-115 23 (the stats slice's `runModifiers` and
 `runModifiersAnnounced`), ETH-114 24 (the quests slice's `objectives` and `folded`, and the
-`quests.objectives` tracker state), ETH-117 25 (`monster.overlay`), ETH-019 26 (`intent.goal`), ETH-025 27 (`FloorsState.respawns`, `stirAnnounced`, `lastVacated`), ETH-044 28 (`ItemsState.identifiedTypes`), ETH-094 29 (`floors.observedFountains`), ETH-091 30 (`track.kills.byMonster`), ETH-133 31 (`FloorsConfig.dungeonId`, Danger-scaled floors, variable hidden depth), ETH-134 32 (`MonsterPart.ood`, `monsterSighted.ood`, `oodSighted` chronicle kind), ETH-135 33 (`MonsterPart.groupId`, `homeRoom`, `alert`, `patrol`), and ETH-142 34 (the `track.cursedGear` tracker state and the `identifyTried` item field), then 35 (`ItemsState.heldNotes`), and ETH-147 36 (the `mix` item field: hidden blessing counts in a stack of unidentified potions or scrolls), then ETH-148 37 (`AiMemory.fleeing`, `AiMemory.threats`), ETH-119 38 (`AdventurerPart.recordId` and `track.kills.byActor`), and ETH-184 39 (`track.identified`), then 40 on main, and ETH-162 41 (`AiPart.tactics`, and the `option` tag on `Rule` and `RuleRef`), then ETH-194 42 (`RunConfig.habitSlots`), ETH-037 43 (`AdventurerPart.abilities`, `ActorPart.cooldowns` and `mpClock`), ETH-088 44 (`AdventurerPart.talents`, `AdventurerPart.masteryOverflow`), ETH-179 45 (`CombatState.corpses`), ETH-209 46 (`CombatState.zones`, `CombatState.nextZoneId`), and ETH-173 49 (`RunConfig.townSupplies`, `RunConfig.supplyRoom`, `adventurerRevived` chronicle kind), then ETH-228 50 (`stats.base.mp` and `actor.mp` on supports; `deserialize` migrates a version 49 state in `src/sim/migrate.ts`, the first run-state migration step; whichever of ETH-228 and ETH-045 merges second renumbers).
+`quests.objectives` tracker state), ETH-117 25 (`monster.overlay`), ETH-019 26 (`intent.goal`), ETH-025 27 (`FloorsState.respawns`, `stirAnnounced`, `lastVacated`), ETH-044 28 (`ItemsState.identifiedTypes`), ETH-094 29 (`floors.observedFountains`), ETH-091 30 (`track.kills.byMonster`), ETH-133 31 (`FloorsConfig.dungeonId`, Danger-scaled floors, variable hidden depth), ETH-134 32 (`MonsterPart.ood`, `monsterSighted.ood`, `oodSighted` chronicle kind), ETH-135 33 (`MonsterPart.groupId`, `homeRoom`, `alert`, `patrol`), and ETH-142 34 (the `track.cursedGear` tracker state and the `identifyTried` item field), then 35 (`ItemsState.heldNotes`), and ETH-147 36 (the `mix` item field: hidden blessing counts in a stack of unidentified potions or scrolls), then ETH-148 37 (`AiMemory.fleeing`, `AiMemory.threats`), ETH-119 38 (`AdventurerPart.recordId` and `track.kills.byActor`), and ETH-184 39 (`track.identified`), then 40 on main, and ETH-162 41 (`AiPart.tactics`, and the `option` tag on `Rule` and `RuleRef`), then ETH-194 42 (`RunConfig.habitSlots`), ETH-037 43 (`AdventurerPart.abilities`, `ActorPart.cooldowns` and `mpClock`), ETH-088 44 (`AdventurerPart.talents`, `AdventurerPart.masteryOverflow`), ETH-179 45 (`CombatState.corpses`), ETH-209 46 (`CombatState.zones`, `CombatState.nextZoneId`), and ETH-173 49 (`RunConfig.townSupplies`, `RunConfig.supplyRoom`, `adventurerRevived` chronicle kind), then ETH-228 50 (`stats.base.mp` and `actor.mp` on supports; `deserialize` migrates a version 49 state in `src/sim/migrate.ts`, the first run-state migration step; whichever of ETH-228 and ETH-045 merges second renumbers). ETH-116 made it 59 (the `encounter` feature part replaces `fountain`; `migrate58to59` rewrites fountains on floors and in party memory, saved `act.drink_fountain` rules and goals, and a queued `drink`).
 
 ### Contracts in the run (ETH-024)
 
@@ -976,20 +976,61 @@ What later items build on, all exported from `src/sim/floors/`:
   An empty floor passes to the nearest one in the window, and if all are empty the group is Roused.
 - **Party:** `gatheringAt(state, floor, pos)` says who is gathered at a place (chained within
   `GATHER_RADIUS`) and who is missing; `partyOnFloor` lists the living members on a floor.
-- **Fountains (ETH-072, `floors/fountains.ts`):** a core feature part
-  `{ kind: 'fountain', draughts: string[] }`, the draught ids still in it (drunk from the front;
-  empty is dry), rolled by `gen.fountains` from the floor's RNG, so drinking draws nothing. The
-  `drink` action (standing on it) emits `drankFountain { actor, fountain, draught, left, floor,
-  pos }`, runs the draught's `bundle.effects` on the drinker (source: the draught id), then
-  `fountainRanDry` when the last one is gone. Content: `feature.fountain` (states `flowing`,
-  `dry`) and the `draught` kind (`draughts.ts`: `weight`, `bundle`, `outcome`). In floor text
-  `{` is a fountain holding `TEXT_FOUNTAIN_DRAUGHTS`. **`RunConfig.maxFountains`** caps
-  fountains per floor after generation (the first ones kept; nothing else on the floor changes):
-  the Dry Wells Omen (ETH-067) sets 0. `carriesHealingPotion(state, actor)` (any pack entry with a `heal` effect, ETH-061) is
-  what the baseline's `cond.hurt_no_healing` asks.
+- **Fountains (ETH-072, `floors/fountains.ts`):** the first encounter (`encounter.fountain`,
+  "Encounters (ETH-116)" below). `gen.fountains` places them and rolls each one's draughts into
+  `rolled` from the floor's RNG, so drinking draws nothing; `usesLeft` is how many are left (0 is
+  dry). Content: `feature.fountain` (states `flowing`, `dry`) and the `draught` kind
+  (`draughts.ts`: `weight`, `bundle`, `outcome`). In floor text `{` is a fountain holding
+  `TEXT_FOUNTAIN_DRAUGHTS`. **`RunConfig.maxFountains`** caps fountains per floor after generation
+  (the first ones kept; nothing else on the floor changes): the Dry Wells Omen (ETH-067) sets 0.
+  `carriesHealingPotion(state, actor)` (any pack entry with a `heal` effect, ETH-061) is what the
+  baseline's `cond.hurt_no_healing` asks.
 - **Loot RNG (ETH-061):** `lootRngState(seed, floorId)` is a second per-floor RNG, used only for
   the items a floor starts with. `generateFloor(type, rng, { depth, loot })` gives it to the steps
   as `FloorDraft.loot` (with `FloorDraft.depth`), so changing loot never moves a wall.
+
+### Encounters (ETH-116)
+
+Anything on a tile that is walked to and used: fountains now; chests, bells, altars, graves,
+merchants and keepers later. Build on this; don't add a second feature part, action or AI rule.
+
+- **Content** (`src/content/encounters.ts`, `encounter.*`): `feature` (the `FeatureDef` that gives
+  the name, look, hint and Codex entry: an encounter has no glyph or Codex kind of its own),
+  `reach` (`on` the tile, or `adjacent` including diagonals), `uses` (a number, `{ min, max }`
+  rolled at placement, or `unlimited`), optional `placement` (`depth`, `chance`, `count`), one
+  `outcome` or a list of `choices` (`label`, `requires`, a gold `cost`, `outcome`), `verb`, the
+  words for a use and for being spent, the feature `states` it is drawn in, and `ai` hints
+  (`defaultChoice`, `desire`; 0 means only a rule that names it goes there).
+- **Outcomes:** `effects` (`target: 'user' | 'party'`, the party being its living members on the
+  same floor), `item` (into the pack or onto the tile; gear, potions and scrolls unidentified),
+  `gold`, `spawn`, `table` (rolled at placement or at use; `'draughts'` is the fountain table) and
+  `all`. `HANDLERS` in `floors/encounterOutcomes.ts` is exhaustive over the kinds, so a new kind
+  doesn't compile without its handler. A section item adds its own there (rolling a loot table,
+  waking an area, revealing a floor, a reward on a kill, Chart Fragments).
+- **Part:** `{ kind: 'encounter', encounter, usesLeft, used, rolled, data? }`. `usesLeft` is `null`
+  without a limit. `rolled` (a placement table's results, taken from the front) and `data` are
+  secret: the AI never reads them and the snapshot leaves them out (`publicFeature`). Invariant
+  `floors.encounters`.
+- **Placement** (`floors/encounterPlacement.ts`): the `floors.encounters` `FloorPlanHook` puts
+  down `RunConfig.placedEncounters` (`{ encounter, depth, pos?, uses?, rolled?, data? }`), then
+  every def with a `placement`, on free floor tiles reachable from the way in. It draws from its
+  own per-floor RNG (`encounters/<floor>`), and only when something is eligible. Fountains keep
+  `gen.fountains` and its draw order.
+- **Use:** `interact { choice?, pos? }` checks reach, uses, the requirement and the cost, and emits
+  `encounterUsed { actor, feature, encounter, choice, outcomeId?, left, floor, pos }`, then what
+  the outcome does, then `encounterSpent` on the last use; items and gold are reported by
+  `encounterGranted`. Without `pos` it takes the one underfoot, else a neighbour with uses left.
+  Use-time rolls have their own RNG keyed by floor, tile and use count
+  (`encounter-use/<floor>/<x>,<y>/<used>`), so no other stream moves.
+- **Sighting:** `perceive` emits `encounterSighted` when the party's memory of the tile first gets
+  the encounter (no state of its own); `announceStart` covers those in view when the run starts.
+  It marks the Codex entry `seen`; a fountain's sighting has no log line.
+- **AI** (`floors/encounterRules.ts`): `act.use_encounter { kinds?, choice?, maxDetour? }` and
+  `cond.encounter_known { kinds? }`. A fountain whose last tasted draught was harmful
+  (`floors.observedFountains`) is skipped, and the trace says so. A rule action's optional
+  `label(params)` names the trace row ("Drink from a fountain").
+- **Possession:** `F` uses what is in reach. An encounter with several choices opens the choice
+  picker, fed by `snapshot.domains.floors.interact`.
 
 ### Items (ETH-061)
 
@@ -1399,7 +1440,7 @@ in `src/sim/quests/objectives.ts`.
 
 - **Content:** `Objective` is a union by `kind`: `recover { item }`, `count { event, match?,
   count }`, `reach { depth }`, `condition { requirement }` (a run-scope `Requirement`, ETH-121)
-  and `avoid { event, match? }`. `event` is a sim event type (`killed`, `drankFountain`);
+  and `avoid { event, match? }`. `event` is a sim event type (`killed`, `encounterUsed`);
   `match` (`EventMatch`) is event field → value, all of which must be equal. `objectiveSchema`
   checks the shape; `objectiveRefs(path, objective)` lists the refs (a `recover` item, each
   id-shaped `match` value in the registry its prefix names, a `condition`'s conditions with run
@@ -1543,7 +1584,7 @@ the features that use it.
 |---|---|---|---|
 | Objective engine | ETH-114 | built | One `Objective` union, progress kinds (`OBJECTIVE_KINDS`) and tracked objectives with an owner, lifted from ETH-024's `contractProgress`: contracts, bounties, conducts, taboos, building quests, achievements. See "Objective engine (ETH-114)" above |
 | Run-wide modifiers | ETH-115 | built | Run modifiers with a source, scope (party / monsters / all), bundle, flags and reward bonus; one `stats.run` `BundleSource`, the reward multiplier and the consumer of `run`-scope upgrade grants: Omens, blessings, curses, dungeon events, doctrine, veterans. See "Run-wide modifiers (ETH-115)" above |
-| Dungeon encounters | ETH-116 | planned | An `encounter` kind and feature part placed by a `FLOOR_PLAN_HOOKS` entry, one `interact { choice? }` action, data outcomes, log and Codex text; fountains folded in: altars, graves, merchants, bounty encounters, recruits, cursed wells, vaults |
+| Dungeon encounters | ETH-116 | built | The `encounter` content kind and feature part, the `floors.encounters` plan hook, one `interact { choice?, pos? }` action, data outcomes, `act.use_encounter`, log and Codex text; fountains folded in. For altars, graves, merchants, bounty encounters, recruits, cursed wells, vaults and the bonus sections. See "Encounters (ETH-116)" above |
 | Monster templates | ETH-117 | built | `MonsterOverlay` (templates, name, title, stats, bundles, threat, loot tier, carried items) layered on a `MonsterDef` at `spawnMonster`: uniques, elites, mini-bosses, nemeses, heirloom carriers, families, hostile ghosts. See "Monster templates (ETH-117)" above |
 | Item properties | ETH-118 | built | `ITEM_PROPERTIES`: per-instance `ItemInstance` fields that feed `gearBundles`, `ITEM_VALUE_HOOKS`, `canStack` and `itemName`: enchantment, curses, affixes, charges, origin, scaling. See "Item properties (ETH-118)" |
 | Adventurer records | ETH-119 | built | The `adventurers` profile slice (`src/meta/slices/adventurers.ts`, API in `src/meta/adventurers.ts`): a stable id (`adv.<n>`, issued only by `startRun`) carried through the run as `AdventurerConfig.recordId`, then peak level, traits, status, lifetime history and the death of the fallen. Levels reset every run. Fallen records are capped at 200 (kin are never trimmed): roster, graveyard, recruits, quirks, Mastery, lineage |
@@ -2345,7 +2386,7 @@ As built in `src/sim/ai/` (ETH-009):
   0 `cond.wounded { percent: 35 } → act.quaff_healing`, 1 `cond.overloaded → act.drop_lowest`,
   2 `cond.stuck → act.back_off` (and `cond.fleeing → act.flee` right after it, ETH-148), 3 `cond.heading_out → act.retreat_run`,
   4 `cond.heading_out → act.gather { dir: 'up' }`, 5 `cond.floor_overstayed → act.descend { regroup: false }`,
-  6 `cond.hurt_no_healing { below: 50 } → act.drink_fountain`, 7 `cond.always → act.pick_up { maxDetour: 8 }`,
+  6 `cond.hurt_no_healing { below: 50 } → act.use_encounter { kinds: ['encounter.fountain'] }`, 7 `cond.always → act.pick_up { maxDetour: 8 }`,
   8 `cond.always → act.explore`, 9 `cond.always → act.descend`, 10 `cond.always → act.gather`,
   11 `cond.bottom_floor → act.retreat_run`, 12 `cond.always → act.wait`. Tests should find an
   index with `BASELINE_RULES.findIndex` rather than hard-code it. So a hurt adventurer drinks
@@ -2355,10 +2396,11 @@ As built in `src/sim/ai/` (ETH-009):
   potion that best covers the missing HP; `act.drop_lowest` drops the droppable thing worth least for its
   weight (as many of a stack as the drop planner says); `act.pick_up` picks up a wanted
   item on the tile, or walks to the nearest remembered wanted one within `maxDetour` steps.
-  `act.drink_fountain` (ETH-072, ETH-094, `src/sim/floors/fountains.ts`) walks to the nearest
-  remembered fountain that isn't dry and whose last observed draught in `floors.observedFountains`
-  is not harmful (`outcome === 'bane'`), without peeking at untouched fountains' hidden draughts,
-  explaining any skipped harmful fountain in the trace, and drinks. Between `ITEMS_BASELINE_LOOT`
+  `act.use_encounter` (ETH-116, `src/sim/floors/encounterRules.ts`), named here for fountains,
+  walks to the nearest remembered fountain that isn't dry and whose last observed draught in
+  `floors.observedFountains` is not harmful (`outcome === 'bane'`, ETH-094), without peeking at
+  untouched fountains' hidden draughts, explaining any skipped harmful fountain in the trace, and
+  drinks. Between `ITEMS_BASELINE_LOOT`
   and `act.explore`, `cond.party_scattered → act.regroup` (ETH-145) keeps followers grouped with
   the party lead while ground remains to explore. The heading-out ones (ETH-062)
   are in

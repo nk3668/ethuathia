@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
-import { ABILITIES, THROW_RANGE } from '../../content';
+import { ABILITIES, ENCOUNTERS, THROW_RANGE } from '../../content';
 import type { ActorView } from '../../sim';
-import { confirmTargeting, triggerAbility, triggerThrow } from '../input/actions';
+import { confirmTargeting, triggerAbility, triggerChoice, triggerThrow } from '../input/actions';
 import { cursorEvaluation } from '../input/targetPreview';
 import { abilityBlocker, activeAbilities, targetingLabel, throwableEntries } from '../input/targeting';
 import type { PaletteState, TargetingState } from '../input/targeting';
@@ -136,7 +136,7 @@ function TargetingBanner({ targeting }: { targeting: TargetingState }) {
 }
 
 /**
- * The ability or flask chooser. It takes focus when it opens, so a screen reader announces it and
+ * The ability, flask or encounter choice chooser. It takes focus when it opens, so a screen reader announces it and
  * its buttons are a Tab away, and gives focus back to what had it when it closes. Its keys (a letter
  * or digit to pick, arrows, Enter, Esc) are handled by `useKeymap`.
  */
@@ -192,6 +192,48 @@ function Palette({ palette }: { palette: Exclude<PaletteState, null> }) {
                   <span className={styles.paletteName}>
                     <span className={styles.key}>{keyChar}</span>
                     <span>{name}</span>
+                  </span>
+                  <span className={styles.meta}>{status}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    );
+  }
+
+  if (palette.kind === 'interact') {
+    const view = snap.domains.floors.interact?.[member.id];
+    if (view === undefined) return null;
+    const name = ENCOUNTERS.has(view.encounter) ? ENCOUNTERS.get(view.encounter).name : view.encounter;
+    return (
+      <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={name} className={styles.palette}>
+        <div className={styles.paletteHeader}>
+          <h3 className={styles.paletteTitle}>
+            {name} ({member.name})
+          </h3>
+          <Button variant="ghost" onClick={closePalette}>
+            Esc
+          </Button>
+        </div>
+        <ul className={styles.paletteList}>
+          {view.choices.map((choice, idx) => {
+            const keyChar = LETTERS[idx] ?? String(idx + 1);
+            const status = choice.blocker ?? (choice.gold === undefined ? 'Ready' : `${choice.gold} gold`);
+            return (
+              <li key={choice.id}>
+                <button
+                  type="button"
+                  className={styles.paletteItem}
+                  data-selected={palette.selectedIndex === idx || undefined}
+                  disabled={choice.blocker !== undefined}
+                  title={choice.description}
+                  onClick={() => triggerChoice(idx)}
+                >
+                  <span className={styles.paletteName}>
+                    <span className={styles.key}>{keyChar}</span>
+                    <span>{choice.label}</span>
                   </span>
                   <span className={styles.meta}>{status}</span>
                 </button>

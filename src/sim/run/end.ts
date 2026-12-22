@@ -7,6 +7,7 @@
  * (`leftDungeon`, from the floors domain's stairs action) and a wipe, and ends the run with
  * `runEnded`. Once `state.domains.run.end` is set, `step` does nothing.
  */
+import { announceRememberedEncounters } from '../perception';
 import { clonePlain } from '../../core';
 import { GOLD_PER_TROPHY, goldToTrophies } from '../../content';
 import { clearPossession } from '../ai/types';
@@ -105,6 +106,8 @@ export function announceStart(state: RunState, emit: Emit): void {
     floorType: floorTypeOf(state, state.dungeon.entry),
   });
   announceStratum(state, state.dungeon.entry, 1, true, emit);
+  const lead = state.party[0];
+  if (lead !== undefined) announceRememberedEncounters(state, lead, state.dungeon.entry, emit);
   for (const m of partyRecords(state)) {
     const entity = state.entities[m.actor];
     // The Mystery Crate (ETH-187) is announced on its own, without naming what is inside.

@@ -63,3 +63,45 @@ export function migrate51to52(state: { entities?: Record<string, LooseEntity> })
     }
   }
 }
+
+interface LooseFeature {
+  kind?: string;
+  draughts?: string[];
+}
+
+interface LooseRule {
+  action?: { id?: string; params?: unknown };
+}
+
+/** A fountain part before encounters (ETH-116) as an encounter part. */
+function fountainToEncounter(holder: { feature?: LooseFeature }): void {
+  if (holder.feature?.kind !== 'fountain') return;
+  const rolled = holder.feature.draughts ?? [];
+  holder.feature = { kind: 'encounter', encounter: 'encounter.fountain', usesLeft: rolled.length, used: 0, rolled } as LooseFeature;
+}
+
+/**
+ * 58 -> 59 (ETH-116): fountains became encounters. Fountain parts on floors and in the party's
+ * memory are rewritten, as are saved `act.drink_fountain` rules, a remembered or dropped goal that
+ * names it, and a queued `drink`.
+ */
+export function migrate58to59(state: {
+  entities?: Record<string, { feature?: LooseFeature; actor?: { queued?: { id?: string } }; ai?: { rules?: LooseRule[]; memory?: { intent?: { action?: string } | null; dropped?: { action?: string } | null } } }>;
+  memory?: Record<string, { features?: Record<string, { feature?: LooseFeature }> }>;
+}): void {
+  const renamed = { id: 'act.use_encounter', params: { kinds: ['encounter.fountain'] } };
+  for (const entity of Object.values(state.entities ?? {})) {
+    fountainToEncounter(entity);
+    if (entity.actor?.queued?.id === 'drink') entity.actor.queued.id = 'interact';
+    for (const rule of entity.ai?.rules ?? []) {
+      if (rule.action?.id === 'act.drink_fountain') rule.action = { id: renamed.id, params: { kinds: [...renamed.params.kinds] } };
+    }
+    for (const goal of [entity.ai?.memory?.intent, entity.ai?.memory?.dropped]) {
+      if (goal?.action === 'act.drink_fountain') goal.action = renamed.id;
+      else if (goal?.action === 'drink') goal.action = 'interact';
+    }
+  }
+  for (const floor of Object.values(state.memory ?? {})) {
+    for (const remembered of Object.values(floor.features ?? {})) fountainToEncounter(remembered);
+  }
+}

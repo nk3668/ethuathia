@@ -23,7 +23,7 @@ import type { StatsConfig, StatsParts } from './stats';
  * A branch that changes the shape sets it to (the version on main) + 1 when it rebases, so two
  * branches never ship different shapes under one number (docs/ARCHITECTURE.md, Contracts).
  */
-export const STATE_VERSION = 58;
+export const STATE_VERSION = 59;
 
 /**
  * Entity ids are positive integers handed out in order from `RunState.nextEntityId` and never
@@ -269,14 +269,15 @@ export interface AdventurerPart {
 
 /**
  * Something built into a tile: a door, stairs, a fountain or a guarded cache (ETH-045; `room` is the
- * chamber its guards hold, `open` once its artifact is taken), later altars and graves. A
- * fountain's `draughts` are the draught ids (`draught.*`) it still holds, drunk from the front;
- * empty means it has run dry. They are rolled when the floor is built (ETH-072).
+ * chamber its guards hold, `open` once its artifact is taken) or an encounter (ETH-116): anything
+ * that can be used, by `encounter.*` id. `usesLeft` is how often it still works (`null`: no limit)
+ * and `used` how often it has. `rolled` are the results set when the floor was built, taken from
+ * the front (a fountain's draughts). `rolled` and `data` are secret.
  */
 export type FeaturePart =
   | { kind: 'door'; open: boolean }
   | { kind: 'stairs'; dir: 'up' | 'down' }
-  | { kind: 'fountain'; draughts: string[] }
+  | { kind: 'encounter'; encounter: string; usesLeft: number | null; used: number; rolled: string[]; data?: Record<string, unknown> }
   | { kind: 'cache'; open: boolean; room: { x: number; y: number; w: number; h: number } };
 
 /**

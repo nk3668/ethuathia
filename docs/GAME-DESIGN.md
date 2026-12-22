@@ -72,13 +72,13 @@ Each currency rewards a different playstyle. No currency only buys "make it hard
 | **Renown** | Depth reached (each floor deeper is worth more) and turns survived | Guild Hall (classes, races, party size, habit slots), Library |
 | **Trophies** | Kills, weighted by monster difficulty; items and gold carried out of the dungeon | Smithy (starting gear, enchantments), Bestiary unlocks |
 | **Favor** (per deity) | Victories, kept conducts, honoring your patron | Temple / devotion trees; the prestige layer |
-| **Chart Fragments** | Only two sources: reaching the deep strata of the Underfold, and claiming a bonus section (§6) in either dungeon | Cartographer (access charts for bonus sections, later a third dungeon) |
+| **Chart Fragments** | Reaching the deep strata of the Underfold (from the fourth), bringing its relic home, and claiming a bonus section (§6) in either dungeon. A mini-boss whose Lost Chart the guild already owns pays a little too | Cartographer (access charts for bonus sections, later a third dungeon) |
 
 The Omen multiplier applies to all of them as they are earned in the run. Trophies converted on the way out (leftover gold and sold items, below) are not multiplied, so hoarding loot can't inflate an Omen run.
 
 **Banked vs. at-risk currency.** Currency earned during a run is tracked separately, as the run's *at-risk* total, and moves into the player's *banked* total only when the run ends. Banked currency is never at risk. On a victory or a retreat the whole at-risk total is banked. On a wipe, **25%** of each currency's at-risk total is lost and the rest is banked. The HUD shows banked and at-risk amounts separately, and the run summary shows the amount lost as its own line.
 
-**Lost Charts** are named, one-time pieces that go with Chart Fragments: each Cartographer access chart needs its Lost Chart as well as a Fragment price. They are a chance drop (never one the guild already owns), at most 2 per run for now, and are kept on a victory or a retreat but lost on a wipe (design in ETH-292).
+**Lost Charts** are named, one-time pieces that go with Chart Fragments: each Cartographer access chart needs its Lost Chart as well as a Fragment price. Each one is carried by one of the Underfold's mini-bosses and drops half the time (never one the guild already owns), at most 2 per run for now. Those found are kept on a victory or a retreat but lost on a wipe (design in ETH-292).
 
 **Gold** is an in-run-only currency, spent at dungeon merchants. It is not at-risk currency. When the party leaves the dungeon, leftover gold converts into Trophies; on a wipe all gold is lost.
 
@@ -94,7 +94,7 @@ The town is a set of buildings. Each building has its own upgrade tree, and each
 
 ### Building quests
 - A **building quest** is a contract (§6) themed on what it unlocks, and it pays currency like any contract. It takes a contract slot, and only one building quest can be taken per run. Like every contract it lasts one run: failing it means taking it again on a later run.
-- Building quests open in a chain, starting with the Smithy, so the player alternates between spending and questing. A new building's quest is offered once a set share of the nodes in the open buildings has been bought (the share is set by the pacing work in ETH-161). Example quests: Smithy, bring an anvil back from floor 3; Library, recover a tome from a named foe; Cartographer, reach floor 6 and return; Temple, pray at an altar; Ossuary, bury the first fallen adventurer; Tavern, an adventurer survives five runs.
+- Building quests open in a chain, starting with the Smithy, so the player alternates between spending and questing. A new building's quest is offered once a set share of the nodes in the open buildings has been bought (the share is set by the pacing work in ETH-161). Example quests: Smithy, bring an anvil back from floor 3; Library, recover a tome from a named foe; Cartographer, bring a surveyor's case back from floor 12 of the Underfold; Temple, pray at an altar; Ossuary, bury the first fallen adventurer; Tavern, an adventurer survives five runs.
 - **Building tiers:** each building's tree also opens in tiers. Once **50% of all the building's available nodes** are bought (from any tiers), a harder quest in the same theme unlocks its next tier. Higher tiers hold stronger nodes.
 - Classes and races can be unlocked by building trees, by quests or by milestones (§7).
 

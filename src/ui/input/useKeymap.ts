@@ -8,6 +8,8 @@ import {
   triggerAbility,
   triggerAbilityPalette,
   triggerCastSlot,
+  triggerChoice,
+  triggerInteract,
   triggerShoot,
   triggerThrow,
 } from './actions';
@@ -86,6 +88,12 @@ export function runKeyAction(action: KeyAction, hotkey?: { code: string; shift?:
       ui.setHelpOpen(!ui.helpOpen);
       break;
     case 'act': {
+      // Using an encounter may need a choice first (ETH-116).
+      if (action.action.id === 'interact' && action.action.choice === undefined) {
+        ui.setActionNotice(null);
+        triggerInteract();
+        break;
+      }
       const actor = possessedId(sim.snapshot);
       if (actor !== null) {
         ui.setActionNotice(null);
@@ -156,7 +164,11 @@ function handlePaletteKey(event: KeyboardEvent): boolean {
   }
 
   const count =
-    palette.kind === 'abilities' ? activeAbilities(member).length : throwableEntries(snap, member.id).length;
+    palette.kind === 'abilities'
+      ? activeAbilities(member).length
+      : palette.kind === 'throw'
+        ? throwableEntries(snap, member.id).length
+        : (snap.domains.floors.interact?.[member.id]?.choices.length ?? 0);
 
   const activate = (index: number) => {
     if (palette.kind === 'abilities') {
@@ -165,6 +177,8 @@ function handlePaletteKey(event: KeyboardEvent): boolean {
         ui.closePalette();
         triggerAbility(ab.id, index);
       }
+    } else if (palette.kind === 'interact') {
+      triggerChoice(index);
     } else {
       const entry = throwableEntries(snap, member.id)[index];
       if (entry !== undefined) {
@@ -178,7 +192,8 @@ function handlePaletteKey(event: KeyboardEvent): boolean {
     event.code === 'Escape' ||
     (!event.shiftKey &&
       ((palette.kind === 'abilities' && event.code === 'KeyM') ||
-        (palette.kind === 'throw' && event.code === 'KeyT')))
+        (palette.kind === 'throw' && event.code === 'KeyT') ||
+        (palette.kind === 'interact' && event.code === 'KeyF')))
   ) {
     event.preventDefault();
     ui.closePalette();
@@ -374,7 +389,8 @@ export function useKeymap(keymap: readonly KeyBinding[] = KEYMAP): void {
           ui.cancelTargeting();
         }
       }
-      if (ui.palette !== null && (runEnded || pId !== ui.palette.actor)) {
+      const nothingToChoose = ui.palette?.kind === 'interact' && snap.domains.floors.interact?.[ui.palette.actor] === undefined;
+      if (ui.palette !== null && (runEnded || pId !== ui.palette.actor || nothingToChoose)) {
         ui.closePalette();
       }
       if (ui.actionNotice !== null && (runEnded || pId === null)) {

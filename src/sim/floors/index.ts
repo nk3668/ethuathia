@@ -5,8 +5,11 @@
  * - `dungeon.ts`: the dungeon graph, `ensureFloor` (lazy, deterministic floor building) and the
  *   stairs links.
  * - `rules.ts`: the conditions and rule actions the baseline descends with.
- * - `fountains.ts` (ETH-072): the fountain gen step, the fountain cap, and the rule condition and
- *   rule action the baseline drinks with. The `drink` action and its events are here.
+ * - `encounters.ts` (ETH-116): things that can be used, with `encounterPlacement.ts` (the
+ *   `floors.encounters` plan hook), `encounterOutcomes.ts` (the `interact` action and its events)
+ *   and `encounterRules.ts` (the rule condition and action).
+ * - `fountains.ts` (ETH-072): the fountain gen step, the fountain cap, the remembered taste of each
+ *   fountain and the baseline's reason to drink.
  * - Here: the events, the `stairs` action, the state and snapshot slices and the invariants.
  *
  * Other domains react to arrivals through the `floorEntered` event (in a run tracker or a
@@ -15,14 +18,14 @@
  */
 import { runFloorSwap } from '../items/handover';
 import { runStashPass } from '../items/stashPass';
-import { DRAUGHTS, FEATURE_FOUNTAIN, FEATURE_STAIRS_DOWN, FEATURE_STAIRS_UP, STATUSES, STRATA } from '../../content';
+import { DRAUGHTS, ENCOUNTERS, FEATURE_STAIRS_DOWN, FEATURE_STAIRS_UP, STATUSES, STRATA } from '../../content';
 import type { Pos } from '../../core';
 import type { ActionRecord } from '../actions';
 import type { CommandRecord } from '../commands';
 import type { SimDomain, SnapshotCtx } from '../domain';
 import { featureAt, moveEntity } from '../entities';
 import { registerInvariant } from '../invariants';
-import { fireTrigger, runEffects } from '../stats/effects';
+import { fireTrigger } from '../stats/effects';
 import type { EffectHandler } from '../stats/types';
 import { grantDepthXp } from '../stats/leveling';
 import { clearFloorChangeStatuses, immobilizingStatus } from '../stats/statuses';
@@ -42,7 +45,14 @@ import {
 } from './dungeon';
 import type { StairsDir } from './dungeon';
 import { announceStratum, reachedStrata } from './stratumView';
-import { fountainAt, FOUNTAIN_CONDITIONS, FOUNTAIN_GEN_STEPS, FOUNTAIN_RULE_ACTIONS } from './fountains';
+import { INTERACT_ACTION } from './encounterOutcomes';
+import { interactViews } from './encounters';
+import type { InteractView } from './encounters';
+import type { EncounterEvent, InteractRequest } from './encounterOutcomes';
+import { ENCOUNTER_PLAN_HOOK } from './encounterPlacement';
+import type { PlacedEncounterConfig } from './encounterPlacement';
+import { ENCOUNTER_CONDITIONS, ENCOUNTER_RULE_ACTIONS } from './encounterRules';
+import { FOUNTAIN_CONDITIONS, FOUNTAIN_GEN_STEPS } from './fountains';
 import { maybeRespawnFloor } from './respawn';
 import { EFFECT_REVEAL_STAIRS, TRIGGER_FLOOR_ENTERED } from './revealStairs';
 import type { RespawnConfig } from './respawn';
@@ -50,6 +60,10 @@ import { FLOORS_CONDITIONS, FLOORS_RULE_ACTIONS, names, partyOnFloor, stairsGath
 
 export * from './dungeon';
 export * from './rules';
+export * from './encounters';
+export * from './encounterOutcomes';
+export * from './encounterPlacement';
+export * from './encounterRules';
 export * from './fountains';
 export * from './respawn';
 export * from './revealStairs';
@@ -82,13 +96,8 @@ export type FloorsEvent =
    * a victory if its victory checks pass, else a retreat (ETH-062).
    */
   | { type: 'leftDungeon'; actor: EntityId; party: EntityId[]; floor: FloorId; pos: Pos }
-  /**
-   * `actor` drank `draught` (a `draught.*` id) from the fountain entity `fountain` at `pos` on
-   * `floor`, which has `left` draughts left. The draught's effects follow as their own events.
-   */
-  | { type: 'drankFountain'; actor: EntityId; fountain: EntityId; draught: string; left: number; floor: FloorId; pos: Pos }
-  /** The fountain entity `fountain` at `pos` on `floor` has run dry. */
-  | { type: 'fountainRanDry'; fountain: EntityId; floor: FloorId; pos: Pos }
+  /** Seeing and using encounters (ETH-116), fountains included. */
+  | EncounterEvent
   /**
    * Emitted once per run the first time the dungeon repopulates a visited floor on the return trip
    * or under constant-respawn rules (ETH-025, ETH-136), logging `"The dungeon stirs."` without
@@ -110,13 +119,8 @@ export interface StairsRequest {
   dir: StairsDir;
 }
 
-/** Drink from the fountain you are standing on (ETH-072). */
-export interface DrinkRequest {
-  id: 'drink';
-}
-
 /** The action requests this domain defines. */
-export type FloorsRequest = StairsRequest | DrinkRequest;
+export type FloorsRequest = StairsRequest | InteractRequest;
 
 /** The commands this domain accepts. */
 export type FloorsCommand = never;
@@ -161,6 +165,8 @@ export interface FloorsSnapshot {
    * Empty for a dungeon without strata.
    */
   strata: Record<number, { id: string; name: string; description: string }>;
+  /** By adventurer id: the choices a possessed adventurer can pick from (ETH-116). Absent when there are none. */
+  interact?: Record<EntityId, InteractView>;
 }
 
 /** Optional parts this domain adds to `Entity`. None: stairs are core `feature` parts. */
@@ -185,6 +191,8 @@ export interface FloorsConfig {
    * it out for as many as the floor type places (0–2 on Hewn Halls).
    */
   maxFountains?: number;
+  /** Encounters put on floors by depth (ETH-116), as well as whatever the content places itself. */
+  placedEncounters?: PlacedEncounterConfig[];
   /**
    * Added to the chance a monster rolls elite traits (ETH-052), after the dungeon's ramp and only
    * where the ramp is above 0, so Danger 1-2 stays free of elites. 0 or left out changes nothing; the
@@ -265,37 +273,7 @@ export const FLOORS_ACTIONS: ActionRecord<FloorsRequest> = {
       runStashPass(state, to, emit, runFloorSwap(state, to, emit));
     },
   },
-  drink: {
-    id: 'drink',
-    name: 'Drink from a fountain',
-    description:
-      'Drink from the fountain you are standing on. Each drink is the next draught the fountain holds: mending ' +
-      'water, a short blessing, a mild upset or plain water. A fountain runs dry after a few draughts.',
-    tags: [],
-    cost: 100,
-    parse: () => ({ id: 'drink' }),
-    validate: ({ state, actor }) => {
-      const fountain = fountainAt(state, actor.floor, actor.pos);
-      if (fountain === undefined) return 'There is no fountain here';
-      return fountain.feature.draughts.length === 0 ? 'The fountain is dry' : null;
-    },
-    execute: ({ state, actor, emit }) => {
-      const fountain = fountainAt(state, actor.floor, actor.pos);
-      const draught = fountain?.feature.draughts.shift();
-      if (fountain === undefined || draught === undefined) return;
-      const floor = actor.floor;
-      const pos = { x: fountain.pos.x, y: fountain.pos.y };
-      const left = fountain.feature.draughts.length;
-      if (actor.actor.faction === 'party' && DRAUGHTS.has(draught)) {
-        state.domains.floors.observedFountains[fountain.id] = draught;
-      }
-      emit({ type: 'drankFountain', actor: actor.id, fountain: fountain.id, draught, left, floor, pos });
-      if (DRAUGHTS.has(draught)) {
-        runEffects({ state, emit, self: actor.id, source: draught, potency: 1, origin: { kind: 'direct', actor: null } }, DRAUGHTS.get(draught).bundle.effects ?? []);
-      }
-      if (left === 0) emit({ type: 'fountainRanDry', fountain: fountain.id, floor, pos: { x: pos.x, y: pos.y } });
-    },
-  },
+  interact: INTERACT_ACTION,
 };
 
 export const FLOORS_COMMANDS: CommandRecord<FloorsCommand> = {};
@@ -307,7 +285,9 @@ export function initFloors(): FloorsState {
 
 /** The snapshot slice. Shares nothing with the state. */
 export function floorsSnapshot({ state }: SnapshotCtx): FloorsSnapshot {
+  const interact = interactViews(state);
   return {
+    ...(Object.keys(interact).length === 0 ? {} : { interact }),
     dungeonId: configDungeon(state.config).id,
     depth: depthRevealed(state) ? dungeonDepth(state) : null,
     deepest: state.domains.floors.deepest,
@@ -399,15 +379,19 @@ export const FLOORS_DOMAIN: SimDomain<FloorsTypes> = {
   triggers: [TRIGGER_FLOOR_ENTERED],
   effectHandlers: [EFFECT_REVEAL_STAIRS as EffectHandler],
   snapshot: floorsSnapshot,
-  conditions: [...FLOORS_CONDITIONS, ...FOUNTAIN_CONDITIONS],
-  ruleActions: [...FLOORS_RULE_ACTIONS, ...FOUNTAIN_RULE_ACTIONS],
+  conditions: [...FLOORS_CONDITIONS, ...FOUNTAIN_CONDITIONS, ...ENCOUNTER_CONDITIONS],
+  ruleActions: [...FLOORS_RULE_ACTIONS, ...ENCOUNTER_RULE_ACTIONS],
   genSteps: FOUNTAIN_GEN_STEPS,
+  floorPlanHooks: [ENCOUNTER_PLAN_HOOK],
   discoveries: {
     tookStairs: (e) => [{ id: e.dir === 'up' ? FEATURE_STAIRS_UP.id : FEATURE_STAIRS_DOWN.id, mark: 'used' }],
-    drankFountain: (e) => [
-      { id: FEATURE_FOUNTAIN.id, mark: 'used' },
-      ...(DRAUGHTS.has(e.draught) ? [{ id: e.draught, mark: 'seen' as const }] : []),
+    encounterSighted: (e) => (ENCOUNTERS.has(e.encounter) ? [{ id: ENCOUNTERS.get(e.encounter).feature, mark: 'seen' }] : []),
+    encounterUsed: (e) => [
+      ...(ENCOUNTERS.has(e.encounter) ? [{ id: ENCOUNTERS.get(e.encounter).feature, mark: 'used' as const }] : []),
+      ...(e.outcomeId !== undefined && DRAUGHTS.has(e.outcomeId) ? [{ id: e.outcomeId, mark: 'seen' as const }] : []),
     ],
+    // Only an identified item is learned from being given it.
+    encounterGranted: (e) => (e.item === undefined || e.identified === false ? [] : [{ id: e.item, mark: 'seen' }]),
     // The floor type (ETH-064) is seen on arrival; hand-built floors have none.
     floorEntered: (e) => (e.floorType === null ? [] : [{ id: e.floorType, mark: 'seen' }]),
     // A stratum (ETH-229) is seen when the party first enters it.

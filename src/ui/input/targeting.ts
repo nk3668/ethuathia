@@ -44,7 +44,8 @@ export interface TargetingState {
 export type PaletteState =
   | null
   | { kind: 'abilities'; actor: EntityId; selectedIndex: number }
-  | { kind: 'throw'; actor: EntityId; selectedIndex: number };
+  | { kind: 'throw'; actor: EntityId; selectedIndex: number }
+  | { kind: 'interact'; actor: EntityId; selectedIndex: number };
 
 export type ShootInfo =
   | { ok: true; weaponDef: string; weaponName: string; range: number }

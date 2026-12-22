@@ -92,7 +92,7 @@ function actKey(code: string, label: string, action: ActionRequest, extra: Parti
 /**
  * Possession's keys (ETH-066, CLAUDE.md §8): WASD with Q/E/Z/C for diagonals, the arrows and the
  * numpad move or bump-attack; `.`, X or numpad 5 wait; G picks up; `>` and `<` take the stairs;
- * F drinks from the fountain underfoot; V consumes a nearby corpse. Equipping and taking off gear are buttons in the pack.
+ * F uses what is in reach (ETH-116), such as a fountain underfoot; V consumes a nearby corpse. Equipping and taking off gear are buttons in the pack.
  */
 export const POSSESSED_KEYS: readonly KeyBinding[] = [
   moveKey('KeyW', 'W', 'n'),
@@ -121,7 +121,7 @@ export const POSSESSED_KEYS: readonly KeyBinding[] = [
   actKey('KeyX', 'X', { id: 'wait' }, { repeat: true }),
   actKey('Numpad5', 'Numpad5', { id: 'wait' }, { repeat: true }),
   actKey('KeyG', 'G', { id: 'pickup' }),
-  actKey('KeyF', 'F', { id: 'drink' }),
+  actKey('KeyF', 'F', { id: 'interact' }),
   actKey('KeyV', 'V', { id: 'consumeCorpse' }),
   ...Array.from({ length: 9 }, (_, i) => ({
     code: `Digit${i + 1}`,
@@ -180,7 +180,7 @@ export const CONTROL_GROUPS: readonly ControlGroup[] = [
       { keys: '. / X / Numpad 5', label: 'Wait one turn' },
       { keys: 'G', label: 'Pick up item underfoot' },
       { keys: '> / <', label: 'Take stairs down or up' },
-      { keys: 'F', label: 'Drink from fountain underfoot' },
+      { keys: 'F', label: 'Use what is in reach (drink from a fountain underfoot)' },
       { keys: 'V', label: 'Consume a nearby corpse (Briarfolk)' },
       { keys: 'Shift+1 – Shift+9', label: 'Cast or aim active ability slot 1–9' },
       { keys: 'M', label: 'Open ability palette' },

@@ -335,7 +335,7 @@ describe('ETH-179 potion block and §11.6 secrecy', () => {
 
     // Fountain drinking works even while carrying known Mending draught.
     hero.pos = { x: 4, y: 2 };
-    expect(validateAction(state, hero, { id: 'drink' })).toBeNull();
+    expect(validateAction(state, hero, { id: 'interact' })).toBeNull();
 
     // Lorekeeper Mend (class healing ability) heals a Briarfolk ally normally.
     const duo = setup([BRIAR, { name: 'Orin', classId: 'class.lorekeeper', raceId: 'race.human' }]);

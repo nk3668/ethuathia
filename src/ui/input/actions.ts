@@ -135,6 +135,40 @@ export function triggerAbilityPalette(): void {
   ui.openPalette({ kind: 'abilities', actor: member.id, selectedIndex: 0 });
 }
 
+/**
+ * Uses the encounter in reach with the possessed adventurer (`F`, ETH-116): one with several
+ * choices opens the choice picker, anything else is used at once.
+ */
+export function triggerInteract(): void {
+  const sim = useSimStore.getState();
+  const ui = useUiStore.getState();
+  const member = possessedMemberView(sim.snapshot);
+  if (member === null) return;
+  if (sim.snapshot?.domains.floors.interact?.[member.id] !== undefined) {
+    ui.openPalette({ kind: 'interact', actor: member.id, selectedIndex: 0 });
+    return;
+  }
+  sim.send({ type: 'playerAction', actor: member.id, action: { id: 'interact' } });
+}
+
+/** Takes choice `index` of the picker for the possessed adventurer; one it can't take says why instead. */
+export function triggerChoice(index: number): void {
+  const sim = useSimStore.getState();
+  const ui = useUiStore.getState();
+  const member = possessedMemberView(sim.snapshot);
+  if (member === null) return;
+  const view = sim.snapshot?.domains.floors.interact?.[member.id];
+  const choice = view?.choices[index];
+  if (view === undefined || choice === undefined) return;
+  ui.closePalette();
+  if (choice.blocker !== undefined) {
+    ui.setActionNotice(choice.blocker);
+    return;
+  }
+  ui.setActionNotice(null);
+  sim.send({ type: 'playerAction', actor: member.id, action: { id: 'interact', choice: choice.id, pos: { ...view.pos } } });
+}
+
 /** Opens the ranged `shoot` target picker (`R`) for the currently possessed adventurer. */
 export function triggerShoot(hotkey?: HotkeyRef): void {
   const snap = useSimStore.getState().snapshot;
