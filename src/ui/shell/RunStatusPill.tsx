@@ -125,7 +125,7 @@ export function RunStatusPill() {
             <>
               <strong>Omen multiplier: {formatMultiplier(data.rewardMultiplier)}</strong>
               <br />
-              Applied to Renown, Trophies, Chart Fragments, and Favor earned during this run.
+              Applied to every currency earned during this run.
               {data.runModifiers.length > 0 && (
                 <ul className={styles.modList}>
                   {data.runModifiers.map((m) => (

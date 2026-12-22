@@ -5,8 +5,10 @@ import { defineCodexRenderer } from '../types';
 export default defineCodexRenderer({
   registry: LOST_CHARTS,
   label: 'Lost Charts',
-  order: 70,
+  order: 72,
   discoveredOnly: true,
+  // A section sign: a part of a survey, and in the bundled font.
+  glyph: () => ({ ch: '§', color: '#d8c79a' }),
   fields: (def, profile) => [
     {
       label: 'Guild holds it',

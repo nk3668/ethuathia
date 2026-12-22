@@ -203,13 +203,25 @@ describe('a mini-boss and its Lost Chart', () => {
     expect(b.state.floors).toEqual(a.state.floors);
   });
 
-  it('counts a boss that dies in the step that ends the run, and a wipe keeps 75% rounded down', () => {
+  it('counts a warden’s award from its death events in the step the party falls, and a wipe keeps 75% rounded down', () => {
     const state = underfold(DROP_SEED, { ownedLostCharts: [SKETCH] });
-    const events: SimEvent[] = [{ type: 'fragmentsAwarded', turn: 0, amount: 10, source: 'encounter.x', name: 'x', floor: 'd1', pos: { x: 0, y: 0 } }];
+    const boss = warden(state, WARREN);
+    const hero = state.entities[state.party[0] as number] as ActorEntity;
+    const events: SimEvent[] = [];
+    const emit = (e: object) => events.push({ ...e, turn: state.turn } as SimEvent);
+    for (const [dead, killer] of [
+      [boss, hero],
+      [hero, boss],
+    ] as const) {
+      dead.actor.hp = 0;
+      killActor(state, dead, emit, { cause: 'test', killer });
+    }
+    // Not folded into the trackers yet, as when the run settles mid-step.
     const rewards = projectedRewards(state, events);
-    expect(rewards.fragments).toBe(10);
-    expect(10 - (wipeLoss(rewards, 'wipe').fragments ?? 0)).toBe(7);
+    expect(rewards.fragments).toBe(2);
+    expect(2 - (wipeLoss(rewards, 'wipe').fragments ?? 0)).toBe(1);
     expect(wipeLoss(rewards, 'retreat').fragments).toBeUndefined();
+    expect(wipeLoss({ fragments: 10 }, 'wipe').fragments).toBe(3);
   });
 
   it('keeps its finds through a save and reload', () => {

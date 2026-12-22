@@ -353,7 +353,7 @@ function SummaryDialog({ report, run }: { report: RunReport; run?: number }) {
                 </li>
               ))}
             </ul>
-            <p className={styles.note}>The Cartographer will want them.</p>
+            <p className={styles.note}>{report.end.outcome === 'wipe' ? 'They can be found again.' : 'The Cartographer will want them.'}</p>
           </section>
         )}
 

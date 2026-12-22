@@ -50,14 +50,14 @@ export function omenBreakdown(selections: readonly OmenSelection[]): OmenBreakdo
   });
 }
 
-/** The reward multiplier these Omens pay: 1 with none on. Applies to Renown, Trophies, Chart Fragments and Favor as earned. */
+/** The reward multiplier these Omens pay: 1 with none on. Applies to every currency the run earns, as earned. */
 export function omenMultiplier(selections: readonly OmenSelection[]): number {
   return 1 + omenBreakdown(selections).reduce((sum, line) => sum + line.bonus, 0);
 }
 
 /** What the multiplier covers, for tooltips and the run summary (CLAUDE.md §3). */
 export const OMEN_MULTIPLIER_TEXT =
-  'The Omen multiplier applies to Renown, Trophies, Chart Fragments and Favor as the run earns them, before a wipe takes its share. ' +
+  'The Omen multiplier applies to every currency the run earns, as it earns it, before a wipe takes its share. ' +
   'It does not apply to the Trophies from leftover gold, sold items or salvage.';
 
 /** "×1.30" for a multiplier of 1.3. */
