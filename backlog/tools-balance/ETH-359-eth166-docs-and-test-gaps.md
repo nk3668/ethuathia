@@ -33,3 +33,4 @@ Restore one test that can no longer fail, bring the docs in line with the ETH-16
 ## Log
 - 2026-12-21: Filed from the read-only review of ETH-166 (merged #308 and branch commit `e16fb50`). Found by reading the code; no tests or sims were run.
 - 2026-12-21: Moved from M6.1 to M5.6, to be done before M6 starts (Nate).
+- 2026-12-21: The Siphon Mend, Siphoning Lines and Thrifty Wards rows of `m4-classes.html` are handled by ETH-356. The Runic Ward and Pyrecaster rows stay with this item.

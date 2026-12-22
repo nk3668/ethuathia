@@ -152,7 +152,7 @@ export const ABILITY_SIPHON_MEND: AbilityDef = defineAbility({
   description:
     'Hooks a rune-thread into a foe within 2 tiles, dealing 2 plus a quarter of Wits damage (ignoring armor), chilling them for 2 turns, ' +
     'and pulling the warmth back to heal the caster for 4 plus three-tenths of Wits. ' +
-    'Used when below 75% HP or to chill an unchilled threat.',
+    'Used when below 75% HP, or to chill an unchilled threat with at least 3 MP to spare afterwards.',
   hint: 'Draws warmth and speed out of a foe to mend your own cuts.',
   tags: [],
   abilityTags: ['heal', 'damage', 'control'],
@@ -165,7 +165,7 @@ export const ABILITY_SIPHON_MEND: AbilityDef = defineAbility({
     { effect: { kind: 'heal', amount: 4, to: 'self' }, scale: { from: 'wits', per: 0.3 } },
     { effect: { kind: 'applyStatus', status: 'status.chilled', turns: 2, to: 'other' } },
   ],
-  useWhen: [[{ kind: 'selfHpBelow', percent: 75 }], [{ kind: 'statusWouldLand', status: 'status.chilled' }]],
+  useWhen: [[{ kind: 'selfHpBelow', percent: 75 }], [{ kind: 'statusWouldLand', status: 'status.chilled' }, { kind: 'mpLeft', atLeast: 3 }]],
   prefer: ['strongest', 'hitsAlly'],
 });
 

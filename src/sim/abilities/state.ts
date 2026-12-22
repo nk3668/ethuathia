@@ -5,7 +5,7 @@
  * (ETH-088) can change them without touching the engine.
  */
 import { ABILITIES, monsterAbilityIds, MONSTERS, TALENTS } from '../../content';
-import type { AbilityDef, AbilityEffect, ZoneTickEffect } from '../../content';
+import type { AbilityDef, AbilityEffect, AmountEffectKind, ZoneTickEffect } from '../../content';
 import { templatesOf } from '../combat/overlay';
 import { registerInvariant } from '../invariants';
 import type { ActorEntity, Entity, RunState } from '../state';
@@ -50,6 +50,8 @@ export interface ResolvedAbility {
   strikeAccuracyAdd: number;
   strikeAccuracyPct: number;
   effectAmountAdd: number;
+  /** Amount added to effects of one kind only (a grant with `amountKinds`, ETH-356). */
+  effectAmountFor: Partial<Record<AmountEffectKind, number>>;
   effectAmountPct: number;
   effectTurnsAdd: number;
   /** Duration turns added to one named status only (a grant with `turnsStatuses`, ETH-204). */
@@ -81,6 +83,7 @@ export function resolveAbility(state: RunState, caster: ActorEntity, def: Abilit
   let strikeAccuracyAdd = 0;
   let strikeAccuracyPct = 0;
   let effectAmountAdd = 0;
+  const effectAmountFor: Partial<Record<AmountEffectKind, number>> = {};
   let effectAmountPct = 0;
   let effectTurnsAdd = 0;
   const statusTurnsFor: Record<string, number> = {};
@@ -110,7 +113,8 @@ export function resolveAbility(state: RunState, caster: ActorEntity, def: Abilit
       strikeDamagePct += (grant.strikeDamagePct ?? 0) * rank;
       strikeAccuracyAdd += (grant.strikeAccuracyAdd ?? 0) * rank;
       strikeAccuracyPct += (grant.strikeAccuracyPct ?? 0) * rank;
-      effectAmountAdd += (grant.effectAmountAdd ?? 0) * rank;
+      if (grant.amountKinds === undefined) effectAmountAdd += (grant.effectAmountAdd ?? 0) * rank;
+      else for (const kind of grant.amountKinds) effectAmountFor[kind] = (effectAmountFor[kind] ?? 0) + (grant.effectAmountAdd ?? 0) * rank;
       effectAmountPct += (grant.effectAmountPct ?? 0) * rank;
       const turnsDelta =
         (grant.effectTurnsAdd ?? 0) * rank +
@@ -147,6 +151,7 @@ export function resolveAbility(state: RunState, caster: ActorEntity, def: Abilit
     strikeAccuracyAdd,
     strikeAccuracyPct,
     effectAmountAdd,
+    effectAmountFor,
     effectAmountPct,
     effectTurnsAdd,
     statusTurnsFor,
