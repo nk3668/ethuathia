@@ -2,14 +2,14 @@
 id: ETH-288
 title: "Preserve unique proper names and template prefixes in chronicle moments, Retort, nameOf, and throwOrderRedirected"
 type: bug
-status: idea
+status: in-progress
 priority: P3
-milestone: later
+milestone: M5.6
 epic: ui-shell
 size: S
 depends_on: [ETH-041, ETH-109, ETH-130, ETH-246]
 created: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-22
 ---
 
 ## Summary
@@ -28,3 +28,4 @@ Source: PR #220 (`ETH-109`, `ETH-041`, `ETH-130`, `S8-06`) and PR #231 (`ETH-246
 
 ## Log
 - 2026-12-13: Created from post-M3 main merge review (PRs #157–#231 verified against origin/main 1d79bd1 and m541 ce9c58f).
+- 2026-12-22: Moved from `later` to M5.6 Wave 9 (Nate), built in the ETH-369 PR.

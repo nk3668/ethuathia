@@ -68,3 +68,5 @@ More items are added when M1 becomes the current milestone.
 - [x] [ETH-362 Account for weight when an overloaded adventurer drops items](ETH-362-drop-order-ignores-weight.md)
 - [x] [ETH-363 Let auto-equip compare gear when a stat has no weight](ETH-363-unweighable-gear-stats.md)
 - [ ] [ETH-364 Stop auto-equip risking a curse for unidentified gear the wearer is untrained with](ETH-364-untrained-unidentified-gear.md)
+- [ ] [ETH-372 Decide whether an untrained wearer keeps an item's full Speed bonus](ETH-372-untrained-speed-bonus.md)
+- [ ] [ETH-375 Split equipment.ts into smaller modules](ETH-375-split-equipment-module.md)

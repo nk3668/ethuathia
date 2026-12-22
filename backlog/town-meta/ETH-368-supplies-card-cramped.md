@@ -2,7 +2,7 @@
 id: ETH-368
 title: Give the Supplies card room in the Town panel
 type: bug
-status: idea
+status: ready
 priority: P3
 milestone: M5.6
 epic: town-meta
@@ -28,3 +28,4 @@ Laying the card out by its own width (a container query, as `MasteryList.module.
 
 ## Log
 - 2026-12-22: Filed at Nate's request after Wave 6, as a candidate for Wave 7.
+- 2026-12-22: Placed in M5.6 Wave 9 (Nate).

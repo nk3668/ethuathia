@@ -2,7 +2,7 @@
 id: ETH-367
 title: Remove the extra window scrollbar and the unused upgrade tree styles
 type: bug
-status: idea
+status: ready
 priority: P3
 milestone: M5.6
 epic: ui-shell
@@ -30,3 +30,4 @@ The app is meant to fill the window exactly, with each panel scrolling by itself
 
 ## Log
 - 2026-12-22: Filed at Nate's request after Wave 6, as a candidate for Wave 7.
+- 2026-12-22: Placed in M5.6 Wave 9 (Nate).

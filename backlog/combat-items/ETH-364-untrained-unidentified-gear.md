@@ -2,14 +2,14 @@
 id: ETH-364
 title: Stop auto-equip risking a curse for unidentified gear the wearer is untrained with
 type: bug
-status: idea
+status: in-progress
 priority: P2
 milestone: M5.6
 epic: combat-items
 size: S
 depends_on: [ETH-361]
 created: 2026-12-21
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 ## Summary
@@ -23,8 +23,16 @@ The identify gate compares the known gain with a margin for curse risk, and the 
 - [ ] Identified gear and gear the wearer is trained with behave as before.
 - [ ] A held item has a log line with the reason, and hidden properties are never read.
 
+## Spec (Nate, 2026-12-22)
+Gear that is both unidentified and untrained for the wearer may go only into an **empty slot**, under the identify gate as it is today. It never replaces worn gear, and that includes a change of weapon kind for the Range pick.
+- The hold has a reason naming the item, the training shortfall and the worn piece. A known Scroll of Identify in the pack still holds the item first ("can wait").
+- An untrained, unidentified weapon that can't go on doesn't count as the Range pick's weapon being available, so it doesn't block upgrades of the other kind.
+- Once identified, the item is judged as before. The player can still order it on by hand.
+- [ETH-280](ETH-280-gear-first-untrained-identify-deadlock.md) is built in the same PR.
+
 ## Notes
 Options for the spec: never auto-equip such a piece, ask for a larger margin, or keep today's behavior for a slot that would otherwise stay empty. ETH-280 covers a related deadlock with the Gear first identify order; check both together. Peer review: High (AI decisions).
 
 ## Log
 - 2026-12-21: Filed at Nate's request from the ETH-361 build (M5.6 Wave 2). Not placed in a wave.
+- 2026-12-22: Placed in M5.6 Wave 9 with ETH-280. Nate chose the empty-slot rule. Started on `eth-364-untrained-unidentified` from `m56-wave-9`.
