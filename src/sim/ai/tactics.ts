@@ -163,6 +163,7 @@ export function applyTactics(ai: AiPart, picks: TacticPicks): void {
   ai.rules = buildTacticRules(picks);
   ai.memory.dropped = null;
   ai.memory.still = 0;
+  delete ai.memory.loot;
   ai.memory.waited = 0;
 }
 

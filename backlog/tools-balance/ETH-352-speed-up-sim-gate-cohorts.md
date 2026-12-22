@@ -26,10 +26,11 @@ During the ETH-166 Underfold pass (`e16fb50`), a single 100-seed `uf_ready` coho
 
 ## Acceptance criteria
 - [ ] Profile a representative Underfold 4-member run (`e16fb50` or current `main`) and document the top CPU sinks in the item Log.
-- [ ] Ship targeted sim and/or harness optimizations achieving a substantial measured wall-time speedup (target **≥3× faster** on a 20–40 seed Underfold `uf_ready` benchmark with `--jobs 10`).
+- [ ] Ship targeted sim and/or harness optimizations achieving a substantial measured wall-time speedup (target **≥3× faster** on a 20-seed Underfold `uf_ready` benchmark with `--jobs 10`).
 - [ ] Strict **T0 identity:** `0` state-hash diffs via `npm run sim -- --compare` on both Old Delve (fresh solo and mixed-4) and Underfold (20 seeds each).
 - [ ] `npm run check` and `npm run validate:content` pass cleanly.
 
 ## Log
 - 2026-12-21: Filed during the ETH-166 Underfold 100-seed CLI gate (`e16fb50`, where `uf_ready` 100s took 1,753 s on 10 jobs) per Nate's request, aligned to M6.1.
 - 2026-12-21: Moved from M6.1 to M5.6, to be done before M6 starts (Nate).
+- 2026-12-21: Benchmark cut from 20–40 seeds to 20 under Nate's new limit: no run over 20 seeds before the milestone's balancing item.

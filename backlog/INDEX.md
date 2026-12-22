@@ -1,6 +1,6 @@
 # Backlog Index
 
-**Next ID: ETH-362** (ETH-311 and ETH-312 are reserved for Gemini's two bonus-section types, being added on 2026-12-14.)
+**Next ID: ETH-365** (ETH-311 and ETH-312 are reserved for Gemini's two bonus-section types, being added on 2026-12-14.)
 
 **Current milestone: M5.6 (pre-M6 fixes, then the Cartographer, bonus sections and route forks). M5.5 closed 2026-12-21 (Nate); its open acceptance checks moved to ETH-360.**
 
@@ -130,7 +130,7 @@ Sizing (Nate, 2026-12-14): ETH-249 split into ETH-249 (terrain) and ETH-313 (gen
 ETH-166 now depends on both. All M5.5 `depends_on` fields were reviewed on 2026-12-14; only ETH-166 changed.
 
 **M5.6 – Cartographer, bonus sections and route forks** follows ETH-166. Its capstone is ETH-299. Wave numbers are pending, but the order is:
-0. Fixes moved in from M6.1 (Nate, 2026-12-21), to finish before M6. First ETH-353 (deep helms, gloves and boots), ETH-354 (hidden depth leak) and ETH-352 (faster sims). Then ETH-356, ETH-357, ETH-358, ETH-355, ETH-344, ETH-337, ETH-342, ETH-361 (unidentified evasion gear, filed 2026-12-21) and ETH-359. ETH-360 (the 200-seed checks left over from ETH-166) follows them. The ones that affect balance or measurement must land before ETH-299. Wave 1, on `m56-wave-1`: ETH-354 (#310) and ETH-353 (#311), done.
+0. Fixes moved in from M6.1 (Nate, 2026-12-21), to finish before M6. First ETH-353 (deep helms, gloves and boots), ETH-354 (hidden depth leak) and ETH-352 (faster sims). Then ETH-356, ETH-357, ETH-358, ETH-355, ETH-344, ETH-337, ETH-342, ETH-361 (unidentified evasion gear, filed 2026-12-21) and ETH-359. ETH-360 (the 200-seed checks left over from ETH-166) follows them. The ones that affect balance or measurement must land before ETH-299. Wave 1, on `m56-wave-1`: ETH-354 (#310) and ETH-353 (#311), done. Wave 2, on `m56-wave-2` (Nate, 2026-12-21): ETH-361 (#313) and ETH-337 (#314), done. It filed ETH-362, ETH-363 and ETH-364, not placed in a wave. Proposed for Wave 3, not confirmed by Nate: ETH-352.
 1. ETH-116 dungeon encounters (pulled from M6; ready, deps done): the interact action and one-time uses every section needs. The design spikes ETH-292 (Chart Fragments) and ETH-293 (bonus sections; its deliverable is a design page for Nate) can run alongside or earlier.
 2. ETH-300 Chart Fragments, and ETH-302 seeded bonus sections.
 3. ETH-301 the Cartographer and its charts (takes over ETH-174, dropped), and ETH-303 discovering, entering and skipping sections.
@@ -456,7 +456,7 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-296](tools-balance/ETH-296-expanded-floor-regression.md) | Check auto-restart, map readability and performance on expanded floors | tools-balance | M5.6 | P2 | idea | M |
 | [ETH-297](dungeon-gen/ETH-297-route-forks.md) | Generate route forks with reliable return paths | dungeon-gen | M5.6 | P2 | idea | M |
 | [ETH-298](town-meta/ETH-298-advanced-exploration.md) | Add Cartographer scouting and route preferences | town-meta | M5.6 | P2 | idea | M |
-| [ETH-337](adventurer-ai/ETH-337-underfold-party-pickup-stalls.md) | Trace four-member pickup stalls on deep Underfold floors | adventurer-ai | M5.6 | P2 | idea | S |
+| [ETH-337](adventurer-ai/ETH-337-underfold-party-pickup-stalls.md) | Trace four-member pickup stalls on deep Underfold floors | adventurer-ai | M5.6 | P2 | done | S |
 | [ETH-342](town-meta/ETH-342-contract-board-useful-capacity.md) | Explain when extra contract slots cannot add another objective | town-meta | M5.6 | P2 | idea | S |
 | [ETH-344](tools-balance/ETH-344-arrival-level-event-order.md) | Measure living party level at the first floor entry event | tools-balance | M5.6 | P2 | idea | S |
 | [ETH-352](tools-balance/ETH-352-speed-up-sim-gate-cohorts.md) | Speed up headless sim gate cohorts and deep-floor simulation | tools-balance | M5.6 | P2 | idea | M |
@@ -465,7 +465,10 @@ From M2 on, each milestone is one theme (roadmap in [`../CLAUDE.md`](../CLAUDE.m
 | [ETH-357](combat-items/ETH-357-old-delve-deep-surge-loot.md) | Keep Underfold gear out of Old Delve Deep Surge finds | combat-items | M5.6 | P2 | idea | S |
 | [ETH-358](risk-omens/ETH-358-mid-depth-return-surge.md) | Check the Underfold return surge after a mid-depth contract | risk-omens | M5.6 | P2 | idea | S |
 | [ETH-360](tools-balance/ETH-360-dungeon-acceptance-sweep.md) | Run the 200-seed acceptance checks deferred from ETH-166 on both dungeons | tools-balance | M5.6 | P2 | idea | M |
-| [ETH-361](combat-items/ETH-361-unidentified-evasion-gear-gate.md) | Let auto-equip put on clearly better unidentified gear that gives no armor | combat-items | M5.6 | P2 | idea | S |
+| [ETH-361](combat-items/ETH-361-unidentified-evasion-gear-gate.md) | Let auto-equip put on clearly better unidentified gear that gives no armor | combat-items | M5.6 | P2 | done | S |
+| [ETH-362](combat-items/ETH-362-drop-order-ignores-weight.md) | Account for weight when an overloaded adventurer drops items | combat-items | M5.6 | P2 | idea | S |
+| [ETH-363](combat-items/ETH-363-unweighable-gear-stats.md) | Let auto-equip compare gear when a stat has no weight | combat-items | M5.6 | P2 | idea | S |
+| [ETH-364](combat-items/ETH-364-untrained-unidentified-gear.md) | Stop auto-equip risking a curse for unidentified gear the wearer is untrained with | combat-items | M5.6 | P2 | idea | S |
 | [ETH-299](tools-balance/ETH-299-exploration-balance.md) | M5.6 capstone - bonus sections, Chart Fragments, route forks and return-trip balance | tools-balance | M5.6 | P2 | idea | M |
 | [ETH-359](tools-balance/ETH-359-eth166-docs-and-test-gaps.md) | Close the ETH-166 documentation and test gaps | tools-balance | M5.6 | P3 | idea | S |
 | [ETH-310](dungeon-gen/ETH-310-grove-keepers-as-creatures.md) | Turn the Elder Grove keepers into neutral or friendly creatures | dungeon-gen | M6 | P2 | idea | M |

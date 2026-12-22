@@ -101,6 +101,9 @@ Every PR must pass these before it is opened. They catch a broken game, not just
    balance-affecting ones add a 20-seed smoke run with it on; put both in the PR body with the
    commit hash. UI-only, docs, backlog and test-only changes skip it. The larger suites (T1–T3)
    run only in the milestone's balance capstone, once the milestone's other items are done.
+   **20-seed limit** (Nate, 2026-12-21): until the milestone reaches its balancing work item (if it
+   has one), no sim run uses more than 20 seeds, whoever runs it and whatever it is for: identity
+   checks, smoke runs, benchmarks and investigations.
 3. **Extended runs on hold for all agents** (Nate, 2026-12-11). Defer the separate
    200-seed soak for step loop, AI or state changes and the 200-seed T3 balance suite
    until Nate resumes them during later balance work. Record applicable deferrals in

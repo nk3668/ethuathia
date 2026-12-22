@@ -64,6 +64,7 @@ export function awaitsPlayer(actor: ActorEntity): boolean {
 /** Forgets what the decision engine tracked, so a change of hands never reads as being stuck. */
 function resetMemory(ai: AiPart): void {
   ai.memory.still = 0;
+  delete ai.memory.loot;
   ai.memory.waited = 0;
   ai.memory.last = null;
   ai.memory.waitingFor = null;

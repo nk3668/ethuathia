@@ -107,6 +107,7 @@ export const EFFECT_REVIVE: EffectHandler<'revive'> = {
       target.ai.memory.intent = null;
       target.ai.memory.waitingFor = null;
       target.ai.memory.still = 0;
+      delete target.ai.memory.loot;
       target.ai.memory.waited = 0;
       target.ai.memory.dropped = null;
       delete target.ai.memory.fleeCycle;

@@ -9,7 +9,8 @@
  * Before walking the rules the engine checks for progress (stuck detection): if the actor has
  * neither moved nor seen anything new for `STUCK_TURNS` decisions while working toward a goal,
  * the rule behind that goal is dropped for `DROP_TURNS` turns, a `stuck` event says so, and the
- * walk picks something else. Waiting counts too (ETH-113): if an adventurer spends
+ * walk picks something else. Loot work (sorting a pile on the spot, or queueing behind a member
+ * doing so) has its own, longer count, `LOOT_STUCK_TURNS` (ETH-337). Waiting counts too (ETH-113): if an adventurer spends
  * `WAIT_STUCK_TURNS` decisions in a row waiting on a rule such as gathering at the stairs while
  * nobody in the party moves, that rule is dropped the same way, so a blocker nobody deals with
  * can't hang a run without a trace. Repeated flee/return cycles are caught too (ETH-189), by counting
@@ -34,7 +35,7 @@ import { noteHoldChoice, zoneHoldAhead, zoneHoldProblem } from '../combat/zoneHo
 import { hpPercent } from '../combat/rules';
 import { FEARED_STATUS_RULE, MONSTER_STATUS_RULES } from '../combat/statusAi';
 import { isWounded, updateThreatMemory } from '../combat/threat';
-import { fightAhead, nameOf } from './navigate';
+import { fightAhead, isLooting, lootAhead, nameOf } from './navigate';
 import { explored } from '../perception';
 import { QUESTS_BASELINE } from '../quests/rules';
 import { CONDITIONS, RULE_ACTIONS } from '../registries';
@@ -47,6 +48,12 @@ import type { AiActor, AiCtx, AiMemory, Resolved, Rule, RuleRef, ThreatMark } fr
 
 /** Decisions in a row without progress after which the current goal is dropped. */
 export const STUCK_TURNS = 10;
+
+/**
+ * The same limit for loot work (ETH-337): picking up on the spot, dropping, equipping or salvaging moves nothing and sees
+ * nothing new, yet a big pile takes well over `STUCK_TURNS` decisions, and so does queueing behind whoever is sorting it.
+ */
+export const LOOT_STUCK_TURNS = 50;
 
 /**
  * Turns a boxed-in rest must go without raising HP before saying it is stuck (ETH-220):
@@ -207,6 +214,7 @@ export function restoreBaselineMemory(state: RunState): void {
     if (!restoreBaseline(memory.intent)) {
       memory.intent = null;
       memory.still = 0;
+      delete memory.loot;
       memory.waited = 0;
       memory.waitingFor = null;
     }
@@ -385,7 +393,11 @@ function isDropped(state: RunState, memory: AiMemory, ref: RuleRef): boolean {
  * Stuck detection. Compares where the actor stands and how much of its floor the party has seen
  * with the last decision. After `STUCK_TURNS` decisions in a row with no change while the last
  * rule fired was working toward something (not an idle action like waiting), that rule is
- * dropped for `DROP_TURNS` turns and a `stuck` event is emitted. Also forgets a dropped goal once
+ * dropped for `DROP_TURNS` turns and a `stuck` event is emitted.
+ *
+ * Loot work (ETH-337, `isLooting`, or waiting behind a member doing it) counts in `memory.loot` instead, up to
+ * `LOOT_STUCK_TURNS`. Each count only rises on its own kind of decision and leaves the other alone, so a loop that
+ * mixes the two still reaches one of them; both start over once the actor moves on or sees new ground. Also forgets a dropped goal once
  * its time is up. Returns whether nobody in the party has moved since the last decision, for
  * `countWaiting`.
  */
@@ -415,21 +427,30 @@ function checkProgress(ctx: AiCtx, emit: Emit): boolean {
   const holder = memory.waitingFor === null ? undefined : state.entities[memory.waitingFor];
   const holding = holder !== undefined && holder.actor !== undefined && holder.actor.hp > 0 && (fightAhead(state, holder) !== null || zoneHoldAhead(state, holder));
   const idle = intent === null || !RULE_ACTIONS.has(intent.action) || RULE_ACTIONS.get(intent.action).idle || intent.idle === true || holding;
+  if (!same) delete memory.loot;
   if (!same || idle) {
     memory.still = 0;
     return partyStill;
   }
-  memory.still++;
-  if (memory.still < STUCK_TURNS) return partyStill;
+  // A walk is never loot work, unless it is held up behind someone's sorting (ETH-337).
+  const loot = isLooting(actor) || (holder !== undefined && lootAhead(state, holder));
+  const limit = loot ? LOOT_STUCK_TURNS : STUCK_TURNS;
+  const count = loot ? (memory.loot ?? 0) + 1 : memory.still + 1;
+  if (count < limit) {
+    if (loot) memory.loot = count;
+    else memory.still = count;
+    return partyStill;
+  }
 
   memory.still = 0;
+  delete memory.loot;
   const goal = RULE_ACTIONS.get(intent.action).name;
   const remaining =
     intent.action === 'act.back_off' && memory.dropped !== null && state.turn < memory.dropped.until
       ? memory.dropped.until - state.turn
       : DROP_TURNS;
-  const detail = `No progress in ${STUCK_TURNS} turns (${intent.detail}). Giving up on ${goal} for ${remaining} ${remaining === 1 ? 'turn' : 'turns'}.`;
-  dropGoal(ctx, intent.rule, intent.action, STUCK_TURNS, detail, emit);
+  const detail = `No progress in ${limit} turns${loot ? ' of sorting loot or waiting on it' : ''} (${intent.detail}). Giving up on ${goal} for ${remaining} ${remaining === 1 ? 'turn' : 'turns'}.`;
+  dropGoal(ctx, intent.rule, intent.action, limit, detail, emit);
   return partyStill;
 }
 
@@ -553,7 +574,7 @@ function partyKey(state: RunState): string {
 }
 
 /**
- * AI memory holds sane values: `intent.goal` (when set) has non-negative safe integers, `still` is a count, `waited` a count below
+ * AI memory holds sane values: `intent.goal` (when set) has non-negative safe integers, `still` is a count, `loot` (when set) a count from 1 below `LOOT_STUCK_TURNS`, `waited` a count below
  * `WAIT_STUCK_TURNS`, and `fleeing` and `threats` are well-formed (ETH-148), and `waitingFor` is `null` or another entity's id that was handed out (the entity itself may have left the run since).
  */
 registerInvariant('core.aiMemory', (state) => {
@@ -582,6 +603,9 @@ registerInvariant('core.aiMemory', (state) => {
       }
     }
     if (!Number.isSafeInteger(memory.still) || memory.still < 0) problems.push(`actor ${entity.id} has still ${memory.still}`);
+    if (memory.loot !== undefined && (!Number.isSafeInteger(memory.loot) || memory.loot < 1 || memory.loot >= LOOT_STUCK_TURNS)) {
+      problems.push(`actor ${entity.id} has loot ${memory.loot}`);
+    }
     if (!Number.isSafeInteger(memory.waited) || memory.waited < 0 || memory.waited >= WAIT_STUCK_TURNS) {
       problems.push(`actor ${entity.id} has waited ${memory.waited}`);
     }
