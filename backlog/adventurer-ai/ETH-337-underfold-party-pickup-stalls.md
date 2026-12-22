@@ -2,7 +2,7 @@
 id: ETH-337
 title: Trace four-member pickup stalls on deep Underfold floors
 type: spike
-status: pending-review
+status: done
 priority: P2
 milestone: M5.6
 epic: adventurer-ai
@@ -19,9 +19,9 @@ Determine why pickup accounted for 56 of 117 stuck events in the ten four-member
 The ETH-248 final report explicitly suggests a follow-up. ETH-319 corrected remembered item properties. ETH-327 proposes a guard for declined items, but the cause of the measured stalls has not been established.
 
 ## Acceptance criteria
-- [ ] Rerun the ten-seed party-of-four Underfold sample with `--stuck-by-rule`, recording the revision and comparing the counts by floor and rule.
-- [ ] Trace at least one recurring pickup case if present, including occupancy, pack limits, item memory and the real pickup decision. Keep unidentified properties secret.
-- [ ] Record a minimal reproduction and route any confirmed fix to the appropriate ticket, or document why no change is needed.
+- [x] Rerun the ten-seed party-of-four Underfold sample with `--stuck-by-rule`, recording the revision and comparing the counts by floor and rule.
+- [x] Trace at least one recurring pickup case if present, including occupancy, pack limits, item memory and the real pickup decision. Keep unidentified properties secret.
+- [x] Record a minimal reproduction and route any confirmed fix to the appropriate ticket, or document why no change is needed.
 
 ## Notes
 Start at `src/sim/items/rules.ts:336–350` and `src/sim/ai/engine.ts:375–391`. The historical sample predates the final Kilns layout. Avoid treating its counts as a current baseline or changing the global timeout without evidence.
@@ -143,3 +143,4 @@ Combined with ETH-361 (`6865c9aa`), 20 seeds each against the wave branch withou
 - 2026-12-21: Traced: all 97 pickup and drop stalls were false alarms. Nate approved a 50-decision loot limit; built it. The drop order gets its own item.
 - 2026-12-21: Verified on `6865c9aa` with ETH-361: 3,918 tests, typecheck, lint and content validation pass, plus the 10 and 20-seed runs in Findings. ETH-362 filed for the drop order.
 - 2026-12-21: PR [#314](https://github.com/nk3668/ethuathia/pull/314) into `m56-wave-2`. Self-review against the approved fix found no code issues and corrected one finding. Peer review: High.
+- 2026-12-21: Done. Nate authorized merging this wave's item PRs without waiting for a peer review. Merged into `m56-wave-2` in PR #314.
