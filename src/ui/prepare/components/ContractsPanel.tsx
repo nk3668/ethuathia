@@ -4,7 +4,7 @@
  * takes at least one, so the last one can't be cleared.
  */
 import { CONTRACTS, DUNGEONS } from '../../../content';
-import { buildingQuestRefusal, capacity, chosenContracts, chosenDungeon, contractRoom, contractSlots,inDungeon, isAvailable, questOffer, withOptIns } from '../../../meta';
+import { buildingQuestRefusal, capacity, chosenContracts, chosenDungeon, contractRoom, contractSlots, inDungeon, isAvailable, questOffer, withOptIns } from '../../../meta';
 import { applyRewardMultiplier, contractDepthBonus } from '../../../sim';
 import { Explain } from '../../codex/Explain';
 import { contractRewardText } from '../../shell/logText/quests';

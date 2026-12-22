@@ -3,8 +3,8 @@
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { CONTRACTS, isBuildingQuest, opensTarget, UPGRADES } from '../../src/content';
-import { newProfile } from '../../src/meta';
+import { CONTRACT_FAR_MUSTER, CONTRACTS, isBuildingQuest, opensTarget, UPGRADES } from '../../src/content';
+import { contractSlots, newProfile, questOffer } from '../../src/meta';
 import { PrepareScreen } from '../../src/ui/prepare/PrepareScreen';
 import { resetProfileStore, useProfileStore } from '../../src/ui/stores/profileStore';
 import { useRunStore } from '../../src/ui/stores/runStore';
@@ -79,6 +79,30 @@ describe('a contract slot node in the Town (ETH-342)', () => {
     cleanup();
     setProfile(['upgrade.contract_board'], ['building.smithy']);
     expect(await rightNow('Contract Board')).toBe(`A run could take 1 contract at most right now, and you have 2 slots, so 1 stays empty until a building quest is offered. ${LIMIT}`);
+  });
+
+  it('names the only open dungeon that could use the slot at once', async () => {
+    // Only The Far Muster is left (Underfold only), its 50% share met with no contract board bought.
+    const groups = new Set<string>();
+    const hall = UPGRADES.all()
+      .filter((n) => n.building === 'building.guild_hall' && n.tier <= 6)
+      .filter((n) => !n.grants.some((g) => g.kind === 'capacity' && g.key === 'contractSlots'))
+      .filter((n) => {
+        if (n.exclusiveGroup === undefined) return true;
+        if (groups.has(n.exclusiveGroup)) return false;
+        groups.add(n.exclusiveGroup);
+        return true;
+      })
+      .map((n) => n.id);
+    expect(hall.flatMap((id) => UPGRADES.get(id).requires).filter((id) => !hall.includes(id))).toEqual([]);
+    const others = questTargets().filter((id) => id !== 'building.guild_hall_t7');
+    setProfile(hall, [...others, 'dungeon.underfold']);
+    const { profile } = useProfileStore.getState();
+    expect(contractSlots(profile)).toBe(1);
+    expect(questOffer(profile, CONTRACT_FAR_MUSTER)).toEqual({ state: 'offered' });
+    expect(await rightNow('Third Contract Board')).toBe(
+      `A run could take 2 contracts at most right now, and you have 1 slot, so this one would be used at once in The Underfold. ${LIMIT}`,
+    );
   });
 
   it('adds no row to a node that grants no contract slot', async () => {
