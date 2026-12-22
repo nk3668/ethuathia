@@ -209,23 +209,23 @@ export const ROLE_TIDEWEAVER = defineTactic({
 });
 
 /**
- * Mistcaller: offensive ranged caster built for sustained fire and sling tempo. Casts or shoots
- * whenever the line of fire is clear before stepping, prefers caster-damage gear over heavy armor,
+ * Mistcaller: offensive ranged caster built for sustained fire and sling tempo. Casts (with any or
+ * no weapon) or shoots (with a ranged one) whenever it is clear to, before stepping, prefers caster-damage gear over heavy armor,
  * and recovers combat MP faster (+3 MP recovery: 5 turns instead of 8).
  */
 export const ROLE_PYRECASTER = defineTactic({
   id: 'tactic.pyrecaster',
   name: 'Pyrecaster',
   description:
-    'Casts or shoots before it steps: with an enemy in line of fire and none next to it, uses the best ready ranged spell ' +
-    'and otherwise shoots its ranged weapon rather than stepping back, so every clear turn pushes damage. ' +
+    'Casts or shoots before it steps: with an enemy in sight and none next to it, it uses the best ready spell that reaches (casting needs no weapon) ' +
+    'and otherwise shoots (the plain shot needs a ranged weapon in hand and the enemy within its range) rather than stepping back, so every clear turn pushes damage. ' +
     'Mistcaller only. Prefers gear that adds damage, accuracy, MP, HP and evasion over heavy armor.',
   hint: 'Keeps the ember flying while the mist holds.',
   tags: [],
   axis: 'role',
   gearWeights: CASTER_DAMAGE_GEAR_WEIGHTS,
   rows: [
-    { condition: { id: 'cond.shot_clear' }, action: { id: 'act.cast_ability' } },
+    { condition: { id: 'cond.cast_clear' }, action: { id: 'act.cast_ability' } },
     { condition: { id: 'cond.shot_clear' }, action: { id: 'act.shoot' } },
   ],
   requires: { classes: ['class.mistcaller'] },
