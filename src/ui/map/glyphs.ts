@@ -6,7 +6,7 @@
  * (`feature.door.open`), or `party.N` for the adventurer in party slot N. Terrain and features
  * take their look from their content definitions (`findGlyph`); party members from their slot.
  */
-import { findGlyph } from '../../content';
+import { ENCOUNTERS, findGlyph } from '../../content';
 import type { ActorView, FeatureView } from '../../sim';
 
 export interface GlyphStyle {
@@ -39,11 +39,17 @@ export function partyGlyphId(slot: number): string {
   return `party.${slot}`;
 }
 
+/** The state name an encounter is drawn and described in: a fountain is `flowing` or `dry`. */
+export function encounterState(part: { encounter: string; usesLeft: number | null }): string {
+  const states = (ENCOUNTERS.has(part.encounter) ? ENCOUNTERS.get(part.encounter).states : undefined) ?? { ready: 'ready', spent: 'spent' };
+  return part.usesLeft === 0 ? states.spent : states.ready;
+}
+
 /** The glyph id a remembered or visible feature is drawn with: its def id and its state. */
 export function featureGlyphId(feature: FeatureView): string {
   const f = feature.feature;
   if (f.kind === 'door') return `${feature.def}.${f.open ? 'open' : 'closed'}`;
-  if (f.kind === 'fountain') return `${feature.def}.${f.draughts.length > 0 ? 'flowing' : 'dry'}`;
+  if (f.kind === 'encounter') return `${feature.def}.${encounterState(f)}`;
   if (f.kind === 'cache') return `${feature.def}.${f.open ? 'open' : 'guarded'}`;
   return feature.def;
 }

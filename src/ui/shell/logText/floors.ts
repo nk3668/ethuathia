@@ -1,8 +1,15 @@
 /** Log wording for the floors domain's events (`src/sim/floors/`). One entry per event type. */
-import { FEATURE_FOUNTAIN, findDef } from '../../../content';
+import { ENCOUNTERS, findDef } from '../../../content';
 import type { FloorsEvent } from '../../../sim';
 import { mention } from './types';
 import type { LogTextRecord } from './types';
+
+/** An encounter by the name of its feature, linked to its Codex entry. */
+function thing(encounter: string) {
+  if (!ENCOUNTERS.has(encounter)) return encounter;
+  const def = ENCOUNTERS.get(encounter);
+  return mention(def.feature, def.name.toLowerCase());
+}
 
 export const FLOORS_LOG_TEXT: LogTextRecord<FloorsEvent> = {
   tookStairs: {
@@ -25,19 +32,44 @@ export const FLOORS_LOG_TEXT: LogTextRecord<FloorsEvent> = {
     text: (e, nameOf) =>
       e.party.length > 1 ? `${nameOf(e.actor)} leads the party up the stairs and out of the dungeon.` : `${nameOf(e.actor)} climbs the stairs and walks out of the dungeon.`,
   },
-  drankFountain: {
+  encounterSighted: {
     category: 'discovery',
-    text: (e, nameOf) => [
-      `${nameOf(e.actor)} drinks from the `,
-      mention(FEATURE_FOUNTAIN.id, 'fountain'),
-      ': ',
-      mention(e.draught, (findDef(e.draught)?.name ?? e.draught).toLowerCase()),
-      e.left === 0 ? '.' : ` (${e.left} ${e.left === 1 ? 'draught' : 'draughts'} left).`,
-    ],
+    // Fountains have never announced themselves: the map shows them.
+    quietWhen: (e) => e.encounter === 'encounter.fountain',
+    text: (e, nameOf) => {
+      const name = ENCOUNTERS.has(e.encounter) ? ENCOUNTERS.get(e.encounter).name.toLowerCase() : e.encounter;
+      return [`${nameOf(e.actor)} sees ${/^[aeiou]/.test(name) ? 'an' : 'a'} `, thing(e.encounter), '.'];
+    },
   },
-  fountainRanDry: {
+  encounterUsed: {
     category: 'discovery',
-    text: () => ['The ', mention(FEATURE_FOUNTAIN.id, 'fountain'), ' runs dry.'],
+    text: (e, nameOf) => {
+      const def = ENCOUNTERS.has(e.encounter) ? ENCOUNTERS.get(e.encounter) : undefined;
+      const [one, many] = def?.unit ?? ['use', 'uses'];
+      const left = e.left === null || e.left === 0 ? '.' : ` (${e.left} ${e.left === 1 ? one : many} left).`;
+      const choice = def?.choices?.find((c) => c.id === e.choice);
+      return [
+        `${nameOf(e.actor)} ${def?.verb.present ?? 'uses'} the `,
+        thing(e.encounter),
+        ...(e.outcomeId === undefined
+          ? [choice === undefined ? '' : `: ${choice.label}`]
+          : [': ', findDef(e.outcomeId) === undefined ? e.outcomeId : mention(e.outcomeId, (findDef(e.outcomeId)?.name ?? e.outcomeId).toLowerCase())]),
+        left,
+      ];
+    },
+  },
+  encounterGranted: {
+    category: 'discovery',
+    text: (e, nameOf) => {
+      if (e.item === undefined) return [`${nameOf(e.actor)} finds ${e.gold ?? 0} gold in the `, thing(e.encounter), '.'];
+      const name = e.name ?? findDef(e.item)?.name ?? e.item;
+      const count = e.qty === 1 ? '' : ` ×${e.qty}`;
+      return [`${nameOf(e.actor)} finds `, e.identified === false ? name : mention(e.item, name), `${count} in the `, thing(e.encounter), '.'];
+    },
+  },
+  encounterSpent: {
+    category: 'discovery',
+    text: (e) => ['The ', thing(e.encounter), ` ${ENCOUNTERS.has(e.encounter) ? (ENCOUNTERS.get(e.encounter).spent?.log ?? 'is used up') : 'is used up'}.`],
   },
   stairsRevealed: {
     category: 'discovery',

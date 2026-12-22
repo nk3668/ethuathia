@@ -83,7 +83,7 @@ export function step(state: RunState, commands: readonly Command[], options: Ste
       if (!canActIn(state, state.entities[actor.id]) || actor.actor.energy < ENERGY_THRESHOLD) continue;
       if (awaitsPlayer(actor) && disablingStatus(actor) === null) {
         // Wait for the player's command; what the adventurer sees now is what they decide on.
-        perceive(state, actor.id);
+        perceive(state, actor.id, emit);
         held = true;
         break;
       }
@@ -113,7 +113,7 @@ export function step(state: RunState, commands: readonly Command[], options: Ste
  */
 function takeTurn(state: RunState, actor: ActorEntity, decide: Decide, emit: Emit, events: readonly SimEvent[]): void {
   const inParty = state.party.includes(actor.id);
-  if (inParty) perceive(state, actor.id);
+  if (inParty) perceive(state, actor.id, emit);
   // Domain turn hooks (statuses' triggers). Something there may kill or remove the actor.
   runTurnStart({ state, actor, emit, events, eventStart: events.length });
   if (state.entities[actor.id] === undefined || actor.actor.hp <= 0) {
@@ -127,7 +127,7 @@ function takeTurn(state: RunState, actor: ActorEntity, decide: Decide, emit: Emi
     emit({ type: 'turnLost', actor: actor.id, status: stun });
     actor.actor.energy -= ENERGY_THRESHOLD;
     runTurnEnd({ state, actor, emit, events, eventStart: events.length });
-    if (inParty && state.entities[actor.id] !== undefined) perceive(state, actor.id);
+    if (inParty && state.entities[actor.id] !== undefined) perceive(state, actor.id, emit);
     return;
   }
   let request = actor.actor.queued;
@@ -141,7 +141,7 @@ function takeTurn(state: RunState, actor: ActorEntity, decide: Decide, emit: Emi
   actor.actor.energy -= performAction(state, actor, request, emit);
   if (state.entities[actor.id] === undefined) return;
   runTurnEnd({ state, actor, emit, events, eventStart: events.length, request });
-  if (inParty && state.entities[actor.id] !== undefined) perceive(state, actor.id);
+  if (inParty && state.entities[actor.id] !== undefined) perceive(state, actor.id, emit);
 }
 
 /** One tick: every scheduled actor gains its speed in energy, and the turn counter moves on. */

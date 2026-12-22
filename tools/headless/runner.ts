@@ -323,7 +323,7 @@ export function runSeed(seed: number, options: HeadlessOptions = {}): SeedResult
         if (e.byParty) kills++;
         else slain.set(e.victim, e.killerDef);
       }
-      if (e.type === 'drankFountain') drinks++;
+      if (e.type === 'encounterUsed' && e.encounter === 'encounter.fountain') drinks++;
       if (e.type === 'fleeFailed' && party.has(e.actor)) fleeFails++;
       if (e.type === 'statusApplied' && party.has(e.actor)) resisted += e.resisted ?? 0;
       if (e.type === 'equipped') equips++;

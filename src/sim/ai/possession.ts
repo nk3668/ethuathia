@@ -10,12 +10,13 @@
  * AI could not.
  */
 import type { Pos } from '../../core';
-import { ABILITIES, ITEMS, weaponRange } from '../../content';
+import { ABILITIES, ENCOUNTERS, ITEMS, weaponRange } from '../../content';
 import { ACTIONS } from '../actions';
 import type { ActionId, ActionRequest } from '../actions';
 import type { CommandRecord } from '../commands';
 import { bumpTarget } from '../coreActions';
 import type { Emit } from '../events';
+import { encounterTarget } from '../floors/encounters';
 import { registerInvariant } from '../invariants';
 import { equippedIn } from '../items/equipment';
 import { inventoryOf } from '../items/inventory';
@@ -164,6 +165,13 @@ export function describePlayerAction(state: RunState, actor: ActorEntity, reques
       return `take the stairs ${request.dir}`;
     case 'consumeCorpse':
       return 'consume a corpse';
+    case 'interact': {
+      const entity = encounterTarget(state, actor, request.pos);
+      if (entity === undefined) return 'use what is here';
+      const def = ENCOUNTERS.get(entity.feature.encounter);
+      const name = def.name.toLowerCase();
+      return `${def.verb.base} ${/^[aeiou]/.test(name) ? 'an' : 'a'} ${name}`;
+    }
     case 'cast': {
       const def = ABILITIES.has(request.ability) ? ABILITIES.get(request.ability) : undefined;
       const verb = (def?.mp ?? 0) > 0 ? 'cast' : 'use';

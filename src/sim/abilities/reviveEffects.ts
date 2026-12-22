@@ -135,6 +135,6 @@ export const EFFECT_REVIVE: EffectHandler<'revive'> = {
     if (effect.status !== undefined && effect.turns !== undefined) {
       applyStatus(state, target, effect.status, effect.turns, emit, 1, false);
     }
-    if (state.party.includes(target.id)) perceive(state, target.id);
+    if (state.party.includes(target.id)) perceive(state, target.id, ctx.emit);
   },
 };

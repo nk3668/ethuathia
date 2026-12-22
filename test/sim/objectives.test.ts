@@ -63,7 +63,7 @@ describe('objective kinds', () => {
   it('word each kind', () => {
     expect(describeObjective(CONTRACT_RECOVER_RELIC.objective)).toBe('Find the Ember Reliquary on the bottom floor and carry it out');
     expect(describeObjective({ kind: 'reach', depth: 3 })).toBe('Reach floor 3');
-    expect(describeObjective({ kind: 'count', event: 'drankFountain', count: 2 })).toBe('Make "drankFountain" happen 2 times');
+    expect(describeObjective({ kind: 'count', event: 'encounterUsed', count: 2 })).toBe('Make "encounterUsed" happen 2 times');
     expect(describeObjective({ kind: 'count', event: 'killed', match: { victimDef: 'monster.nope', byParty: true }, count: 1 })).toBe(
       'Make "killed" happen once where victimDef is monster.nope and byParty is true',
     );
