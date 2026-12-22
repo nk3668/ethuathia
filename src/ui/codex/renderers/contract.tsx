@@ -2,9 +2,20 @@
 import { BUILDINGS, CONTRACTS, DUNGEONS, opensBuilding, opensTier, tierBand } from '../../../content';
 import type { ContractDef } from '../../../content';
 import { isAvailable } from '../../../meta';
-import { describeObjective } from '../../../sim';
-import { rewardText } from '../../shell/logText/quests';
+import type { Profile } from '../../../meta';
+import { contractDepthBonus, describeObjective } from '../../../sim';
+import { contractRewardText } from '../../shell/logText/quests';
 import { defineCodexRenderer } from '../types';
+
+/**
+ * The reward with its depth rule, shown only once the profile can enter a dungeon deep enough for
+ * it: its own dungeon for a contract tied to one, else any open dungeon. It names none of them.
+ */
+function paysText(def: ContractDef, profile: Profile | undefined): string {
+  const open = def.dungeon !== undefined && DUNGEONS.has(def.dungeon) ? [DUNGEONS.get(def.dungeon)] : DUNGEONS.all().filter((d) => profile !== undefined && isAvailable(profile, d.id));
+  const maxDepth = Math.max(0, ...open.map((d) => d.depth.max));
+  return contractRewardText(def.reward, contractDepthBonus(def.id, maxDepth));
+}
 
 /** What a building quest opens: "Smithy", or for a tier quest "Smithy, tier 2". */
 function opensText(def: ContractDef): string {
@@ -22,7 +33,7 @@ export default defineCodexRenderer({
   // Contracts are known once their dungeon is available, as in Prepare.
   alwaysKnown: true,
   visible: (def, profile) => def.dungeon === undefined || isAvailable(profile, def.dungeon),
-  fields: (def) => [
+  fields: (def, profile) => [
     // The objective engine words every objective kind (ETH-114).
     { label: 'Objective', value: describeObjective(def.objective), hint: 'What completes the contract.', key: true },
     ...(def.opens === undefined
@@ -46,7 +57,7 @@ export default defineCodexRenderer({
         ]),
     {
       label: 'Reward',
-      value: rewardText(def.reward),
+      value: paysText(def, profile),
       hint: 'Paid into the run’s at-risk total when the contract is complete. A wipe loses a share of it.',
       key: true,
     },

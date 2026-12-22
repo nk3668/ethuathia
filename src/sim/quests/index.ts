@@ -26,17 +26,17 @@ import {
   announceContracts,
   configContracts,
   contractDef,
-  contractReward,
   CONTRACTS_TRACKER,
   CONTRACTS_VICTORY,
   initContractObjectives,
   initContracts,
+  knownContractReward,
   RELIC_PLAN_HOOK,
   relicCount,
   relicFloorId,
   syncContracts,
 } from './contracts';
-import type { ContractState } from './contracts';
+import type { ContractState, DepthBonus, KnownReward } from './contracts';
 import { objectiveProblems, OBJECTIVES_TRACKER } from './objectives';
 import type { TrackedObjective } from './objectives';
 import { QUESTS_CONDITIONS, QUESTS_RULE_ACTIONS } from './rules';
@@ -47,8 +47,11 @@ export * from './rules';
 
 /** The events this domain emits (bodies, without `turn`). Each has wording in `ui/shell/logText/quests.ts`. */
 export type QuestsEvent =
-  /** The run's contracts and what each pays, on the run's first turn (none for a run without contracts). */
-  | { type: 'contractsTaken'; contracts: { contract: string; reward: RewardAmounts }[] }
+  /**
+   * The run's contracts and what each is known to pay, on the run's first turn (none for a run
+   * without contracts). Before the depth is revealed, `depthBonus` stands for the rest.
+   */
+  | { type: 'contractsTaken'; contracts: ({ contract: string } & KnownReward)[] }
   /** A contract moved on without being completed: `current` of `target`. */
   | { type: 'contractProgress'; contract: string; current: number; target: number }
   /**
@@ -87,6 +90,8 @@ export interface ContractView {
   target: number;
   complete: boolean;
   reward: RewardAmounts;
+  /** Set while `reward` is only the base (`knownContractReward`). */
+  depthBonus?: DepthBonus;
 }
 
 /** This domain's slice of the snapshot, at `snapshot.domains.quests`. Plain data. */
@@ -134,7 +139,7 @@ export function questsSnapshot({ state }: SnapshotCtx): QuestsSnapshot {
       current: c.progress.current,
       target: c.progress.target,
       complete: c.complete,
-      reward: contractReward(c.contract, state),
+      ...knownContractReward(c.contract, state),
     })),
   };
 }

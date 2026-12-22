@@ -14,6 +14,9 @@
  * - **Rewards:** `track.contracts` keeps each contract's reward and whether it is complete; its
  *   `rewards` are the completed ones' sum. Its extras (`ContractRecord[]`) go to the run summary
  *   and the run history.
+ * - **Depth secrecy (ETH-354):** the relic contract pays more in a deeper dungeon. Until the depth
+ *   is revealed, everything the player can see carries the base reward and the rule (`DepthBonus`),
+ *   never the total (`knownContractReward`). The completion event carries what is paid.
  */
 import { CONTRACTS, ITEMS } from '../../content';
 import { objectiveOwnerKey } from '../../content';
@@ -23,7 +26,7 @@ import type { Pos } from '../../core';
 import type { FloorPlanHook, RunTracker, VictoryCheck } from '../domain';
 import type { Emit, SimEvent } from '../events';
 import type { FloorPlan } from '../floorText';
-import { dungeonDepth, floorIdAt } from '../floors/dungeon';
+import { depthRevealed, dungeonDepth, floorIdAt, runDepthRange } from '../floors/dungeon';
 import { inventoryOf } from '../items/inventory';
 import type { RewardAmounts } from '../run/result';
 import { Terrain } from '../state';
@@ -41,11 +44,25 @@ export interface ContractState {
   complete: boolean;
 }
 
+/** A depth bonus not yet worked out: `perFloor` Renown for each floor the dungeon has past `past`. */
+export interface DepthBonus {
+  perFloor: number;
+  past: number;
+}
+
+/** A contract's reward as the player may know it: `depthBonus` is there while `reward` is only the base. */
+export interface KnownReward {
+  reward: RewardAmounts;
+  depthBonus?: DepthBonus;
+}
+
 /** One contract as the run summary and the run history see it: `RunResult.extras['track.contracts']`. */
 export interface ContractRecord {
   contract: string;
   /** What it pays when complete (currency id → amount). */
   reward: RewardAmounts;
+  /** Set while `reward` is only the base, because the run has not revealed the depth. */
+  depthBonus?: DepthBonus;
   complete: boolean;
 }
 
@@ -94,21 +111,66 @@ export function initContracts(config: RunConfig): ContractState[] {
 export const DEEP_CONTRACT_RENOWN_THRESHOLD = 12;
 export const DEEP_CONTRACT_RENOWN_PER_FLOOR = 140;
 
-/** The reward of a contract, as at-risk amounts. A fresh copy. */
+/** Whether a contract's reward grows with the dungeon's depth: a bottom-floor `recover` contract. */
+function scalesWithDepth(def: ContractDef): boolean {
+  return def.objective.kind === 'recover' && def.objective.depth === undefined && def.reward.renown !== undefined;
+}
+
+/**
+ * Guild upgrades' contract bonus (ETH-132), rounded down per currency. The Omen multiplier comes
+ * after, in the tracker.
+ */
+function withContractBonus(raw: RewardAmounts, multiplier: number): RewardAmounts {
+  if (multiplier === 1) return raw;
+  return Object.fromEntries(Object.entries(raw).map(([key, amount]) => [key, applyRewardMultiplier(amount, multiplier)]));
+}
+
+/**
+ * The depth rule of a contract in a dungeon whose public depth range reaches `maxDepth`, at the
+ * contract `multiplier`, or `undefined` when its reward can't grow there. Depends on nothing hidden.
+ */
+export function contractDepthBonus(id: string, maxDepth: number, multiplier = 1): DepthBonus | undefined {
+  if (maxDepth <= DEEP_CONTRACT_RENOWN_THRESHOLD || !scalesWithDepth(contractDef(id))) return undefined;
+  return { perFloor: applyRewardMultiplier(DEEP_CONTRACT_RENOWN_PER_FLOOR, multiplier), past: DEEP_CONTRACT_RENOWN_THRESHOLD };
+}
+
+/**
+ * What a contract pays on completion, as at-risk amounts. A fresh copy. It depends on the hidden
+ * depth: anything the player sees before completion takes `knownContractReward` instead.
+ */
 export function contractReward(id: string, state?: RunState): RewardAmounts {
   const def = contractDef(id);
   const raw: RewardAmounts = { ...def.reward };
   // Bottom-floor relic contracts scale Renown strictly past floor 12, leaving Old Delve unchanged.
-  if (state !== undefined && def.objective.kind === 'recover' && def.objective.depth === undefined) {
+  if (state !== undefined && scalesWithDepth(def)) {
     const depth = dungeonDepth(state);
-    if (depth > DEEP_CONTRACT_RENOWN_THRESHOLD && raw.renown !== undefined) {
-      raw.renown += (depth - DEEP_CONTRACT_RENOWN_THRESHOLD) * DEEP_CONTRACT_RENOWN_PER_FLOOR;
+    if (depth > DEEP_CONTRACT_RENOWN_THRESHOLD) {
+      raw.renown = (raw.renown as number) + (depth - DEEP_CONTRACT_RENOWN_THRESHOLD) * DEEP_CONTRACT_RENOWN_PER_FLOOR;
     }
   }
-  const multiplier = state === undefined ? 1 : contractMultiplier(state);
-  if (multiplier === 1) return raw;
-  // Guild upgrades' contract bonus (ETH-132), rounded down per currency; the Omen multiplier comes after, in the tracker.
-  return Object.fromEntries(Object.entries(raw).map(([key, amount]) => [key, applyRewardMultiplier(amount, multiplier)]));
+  return withContractBonus(raw, state === undefined ? 1 : contractMultiplier(state));
+}
+
+/**
+ * What the player may know a contract pays right now: the exact reward once the depth is revealed
+ * (or where it can't depend on it), else the base and the depth rule.
+ */
+export function knownContractReward(id: string, state: RunState): KnownReward {
+  const multiplier = contractMultiplier(state);
+  const depthBonus = contractDepthBonus(id, runDepthRange(state).max, multiplier);
+  if (depthBonus === undefined || depthRevealed(state)) return { reward: contractReward(id, state) };
+  return { reward: withContractBonus({ ...contractDef(id).reward }, multiplier), depthBonus };
+}
+
+/**
+ * The run result's contract records: once the depth is revealed, an unfinished contract still
+ * stored as base and rule gets its exact reward. Unpaid either way.
+ */
+export function revealContractRecords(state: RunState, records: readonly ContractRecord[]): ContractRecord[] {
+  const revealed = depthRevealed(state);
+  return records.map((r) =>
+    r.depthBonus === undefined || !revealed ? r : { contract: r.contract, reward: contractReward(r.contract, state), complete: r.complete },
+  );
 }
 
 /**
@@ -120,7 +182,7 @@ export function announceContracts(state: RunState, emit: Emit): void {
   if (slice.announced) return;
   slice.announced = true;
   if (slice.contracts.length === 0) return;
-  emit({ type: 'contractsTaken', contracts: slice.contracts.map((c) => ({ contract: c.contract, reward: contractReward(c.contract, state) })) });
+  emit({ type: 'contractsTaken', contracts: slice.contracts.map((c) => ({ contract: c.contract, ...knownContractReward(c.contract, state) })) });
 }
 
 /**
@@ -208,9 +270,19 @@ export const CONTRACTS_TRACKER: RunTracker<{ contracts: ContractRecord[] }> = {
   id: 'track.contracts',
   init: () => ({ contracts: [] }),
   reduce: (s, e) => {
-    if (e.type === 'contractsTaken') return { contracts: e.contracts.map((c) => ({ contract: c.contract, reward: { ...c.reward }, complete: false })) };
+    if (e.type === 'contractsTaken') {
+      return {
+        contracts: e.contracts.map((c) => ({
+          contract: c.contract,
+          reward: { ...c.reward },
+          ...(c.depthBonus === undefined ? {} : { depthBonus: { ...c.depthBonus } }),
+          complete: false,
+        })),
+      };
+    }
     if (e.type === 'contractCompleted') {
-      return { contracts: s.contracts.map((c) => (c.contract === e.contract ? { ...c, reward: { ...e.reward }, complete: true } : c)) };
+      // The completion carries what is paid, which replaces the stored base and rule.
+      return { contracts: s.contracts.map((c) => (c.contract === e.contract ? { contract: c.contract, reward: { ...e.reward }, complete: true } : c)) };
     }
     if (e.type === 'contractLost') {
       return { contracts: s.contracts.map((c) => (c.contract === e.contract ? { ...c, reward: { ...c.reward }, complete: false } : c)) };
