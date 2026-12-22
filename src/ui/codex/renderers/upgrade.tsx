@@ -1,9 +1,9 @@
 /**
  * Upgrade nodes: the Town tab shows them, so the Codex leaves them out, all but the Cartographer's
- * access charts (ETH-301). `Explain` still names them all.
+ * access charts (ETH-301), listed while their building may be shown. `Explain` still names them all.
  */
 import { LOST_CHARTS, UPGRADES } from '../../../content';
-import { formatCurrencies, lostChartCarrier, nodeCost, owns } from '../../../meta';
+import { formatCurrencies, isBuildingShown, lostChartCarrier, nodeCost, owns } from '../../../meta';
 import { defineCodexRenderer } from '../types';
 
 export default defineCodexRenderer({
@@ -11,7 +11,7 @@ export default defineCodexRenderer({
   label: 'Access charts',
   order: 211,
   alwaysKnown: true,
-  visible: (def) => def.lostChart !== undefined,
+  visible: (def, profile) => def.lostChart !== undefined && isBuildingShown(profile, def.building),
   fields: (def, profile) => {
     const { lostChart } = def;
     if (lostChart === undefined) return [];

@@ -29,7 +29,7 @@ export const ITEM_SURVEYORS_CASE: ItemDef = {
   description:
     'A long leather case of instruments and rolled vellum, its strap chewed through. A surveyor carried it into the ' +
     'Underfold and never came up. It is never dropped.',
-  hint: 'A surveyor’s leather case, lost on the twelfth floor of the Underfold.',
+  hint: 'A surveyor’s leather case, lost somewhere far below.',
   tags: ['relic', 'contract'],
   glyph: { ch: '&', color: '#d8c79a', bold: true },
   category: 'relic',

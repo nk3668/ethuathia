@@ -1,7 +1,7 @@
 import { BUILDINGS, CONTRACTS, defName, describeMilestone, describeProgress, tierGateId } from '../../content';
 import type { BuildingDef, Milestone } from '../../content';
 import { formatNumber } from '../../core';
-import { CURRENCY_INFO, latestUnlocks, lockingMilestone, milestoneProgress, questOffer, unlockOf } from '../../meta';
+import { CURRENCY_INFO, isBuildingShown, latestUnlocks, lockingMilestone, milestoneProgress, questOffer, unlockOf } from '../../meta';
 import { describeRequirement } from '../../sim';
 import { Tabs, Tooltip } from '../kit';
 import type { TabItem } from '../kit';
@@ -14,7 +14,8 @@ import { UpgradeTree } from './UpgradeTree';
 /**
  * The Town tab (docs/VISUAL-DESIGN.md §5.2): one tab per building, each showing its upgrade
  * tree (or the building's own panel from `BUILDING_PANELS`), and the banked currency to spend.
- * A building still locked by its milestone (ETH-074) has a padlocked tab that says what opens it.
+ * A building still locked by its milestone (ETH-074) has a padlocked tab that says what opens it,
+ * unless that would name a locked dungeon (`isBuildingShown`).
  */
 export function TownPanel() {
   const profile = useProfileStore((s) => s.profile);
@@ -22,7 +23,9 @@ export function TownPanel() {
   const fresh = new Set(latestUnlocks(profile).map((u) => u.id));
   // A building is new when it just opened, or when a tier of it did (ETH-170).
   const isFresh = (building: BuildingDef) => fresh.has(building.id) || (building.tierGates ?? []).some((g) => fresh.has(tierGateId(building.id, g.fromTier)));
-  const items: TabItem[] = BUILDINGS.all().map((building) => {
+  // A locked building whose quest lies in a dungeon still shut is left out (ETH-301).
+  const shown = BUILDINGS.all().filter((building) => isBuildingShown(profile, building.id));
+  const items: TabItem[] = shown.map((building) => {
     const shut = lockingMilestone(profile, building.id);
     if (shut !== null) {
       return {

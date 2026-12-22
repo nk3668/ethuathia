@@ -2888,8 +2888,10 @@ As built (ETH-063):
   (checked against `BONUS_SECTIONS`). `canPurchase` returns `locked` without the Lost Chart, and
   `upgradeShare` skips nodes that have one. `lostChartCarrier(profile, chart)` (`meta/lostChartHint.ts`)
   is the only wording of who carries a chart: it names a stratum only once the Codex has seen it. The Codex
-  lists the Cartographer and its charts; every other building and node stays out of it. A new section type
-  with a chart adds one entry to `CARTOGRAPHER_CHARTS`.
+  lists the Cartographer and its charts; every other building and node stays out of it. Both the Codex and
+  the Town tab leave them out until `isBuildingShown(profile, building)`: the building is open, or the
+  dungeon of its quest is available, so nothing names a locked dungeon (ETH-338). A new section type with a
+  chart adds one entry to `CARTOGRAPHER_CHARTS`.
 - **Engine** (`src/meta/upgrades.ts`, pure): `canPurchase(profile, id)` (`{ ok }` or a
   `status` of `owned` / `excluded` / `locked` / `expensive` / `unknown` with a `reason` for the
   tooltip), `nodeStatus`, `purchase` (throws a `RangeError` with the reason),

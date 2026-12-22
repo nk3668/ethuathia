@@ -15,7 +15,7 @@
  * A **tier quest** (ETH-170) is offered by the same rule over just its own building's nodes in its
  * open tiers (`TIER_QUEST_SHARE`), while the building is open and its gate is the next closed one.
  */
-import { BUILDINGS, DUNGEONS, isBuildingQuest, maxRank, offerShare, opensBuilding, opensTarget, opensTier, UPGRADES } from '../../content';
+import { BUILDINGS, CONTRACTS, DUNGEONS, isBuildingQuest, maxRank, offerShare, opensBuilding, opensTarget, opensTier, UPGRADES } from '../../content';
 import type { ContractDef } from '../../content';
 import { isMilestoneOpen } from '../milestones';
 import type { Profile } from '../profile';
@@ -103,6 +103,16 @@ export function questOffer(profile: Profile, def: ContractDef): QuestOffer {
   // Compare in whole thousandths: a share of exactly 0.3 must pass despite float rounding.
   if (Math.round(have.share * 1000) >= Math.round(offerShare(def) * 1000)) return { state: 'offered' };
   return { state: 'locked', need: questNeedText(def, have) };
+}
+
+/**
+ * Whether a building may be shown to the player: it is open, or the quest that opens it isn't tied to a
+ * dungeon that is still shut (ETH-338's rule: nothing names a locked dungeon). The Town tab and the Codex
+ * both ask here.
+ */
+export function isBuildingShown(profile: Profile, buildingId: string): boolean {
+  if (isMilestoneOpen(profile, buildingId)) return true;
+  return CONTRACTS.all().every((def) => def.opens !== buildingId || def.dungeon === undefined || isAvailable(profile, def.dungeon));
 }
 
 /** Why `candidate` can't be taken together with the chosen contracts, or `null`: one building quest per run. */
