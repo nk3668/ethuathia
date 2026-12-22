@@ -51,6 +51,8 @@ These are starting numbers, tuned in ETH-299. This item owns them; the [bonus se
 | Silent Bellfoundry | 8 | Reward claimed, either dungeon |
 | Trial Hall | 10 | Champion killed, either dungeon |
 | Collapsed Survey | 12 | Reward claimed, either dungeon |
+| Ember Glassworks (ETH-311) | 7 | Reward claimed, either dungeon |
+| Cold Crucible (ETH-312) | 10 | Reward claimed, either dungeon |
 | A mini-boss whose Lost Chart the guild already owns | 2 | Killed, once per run each |
 
 - "Deep" starts at stratum 4. A full Underfold clear pays 45 before sections and mini-bosses; all five sections pay 41.
@@ -63,11 +65,11 @@ These are starting numbers, tuned in ETH-299. This item owns them; the [bonus se
 | Stratum | Mini-boss | Lost Chart | Opens | Price |
 |---|---|---|---|---|
 | 1 Mycelial Warren | The Elder Brightcap | The Rootwarden's Sketch | Rootpaths (Elder Grove) | 10 |
-| 2 Drowned Cisterns | The Sump Matron | a spare of any chart the guild lacks, until a Gemini section type takes this slot | | |
+| 2 Drowned Cisterns | The Sump Matron | The Glassblower's Folio once ETH-311 ships; until then a spare of any chart the guild lacks | Flue Charts (Ember Glassworks) | 15 |
 | 3 Ash Kilns | Kilnmaster Orsolt | The Founder's Bell Ledger | Bellfoundry Plans (Silent Bellfoundry) | 20 |
 | 4 Salt Catacombs | The Reliquarian | The Strongroom Survey | Vault Plans (Treasure Vault) | 15 |
 | 5 Petrified Grove | Old Ironbole | The Last Page of the Survey | Survey Ledger (Collapsed Survey) | 25 |
-| 6 Black Fathoms | The Tidemarshal | a spare, as above | | |
+| 6 Black Fathoms | The Tidemarshal | The Quench-Master's Stamp once ETH-312 ships; until then a spare, as above | Crucible Seal (Cold Crucible) | 25 |
 | 7 Hollow Court | The Unsworn Castellan | The Champion's Writ | Trial Writ (Trial Hall) | 30 |
 
 - **Drop chance 50%** when the mini-boss dies. The roll comes from its own seeded stream, keyed by stratum, so owning a chart never changes any other roll.
@@ -131,3 +133,4 @@ The 2026-12-14 proposal, kept as history. The settled rules above win where they
 - 2026-12-22: Nate approved the quest offer and its 400 Renown, and that hints respect discovery. Still open: what a mini-boss without a chart pays (needed before ETH-300 is specced), and the third-dungeon condition.
 - 2026-12-22: Nate: mini-bosses without a chart of their own drop spare Lost Charts, and the third-dungeon condition waits for its own milestone. Nothing is left open here.
 - 2026-12-22: Done. PR [#343](https://github.com/nk3668/ethuathia/pull/343) into `m56-wave-10`. Self-review fixed one sentence in `docs/GAME-DESIGN.md`. Merged under Nate's permission for this wave's item PRs.
+- 2026-12-22: Nate approved Gemini's two section types (ETH-311, ETH-312) with their charts, prices and payouts. Added to the tables above. The spare rule for strata 2 and 6 stays until those types ship (Wave 17).

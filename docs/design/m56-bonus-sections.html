@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ethuathia M5.6 bonus sections</title>
+<meta name="claude:search" content="Design page for the bonus sections, also called Reaches, of the Ethuathia dungeon crawler. It covers each sealed side area with map sketches, gates and charts, placement, when the party goes in, payouts and checks. A static reference page to read, with tables and cards.">
 <meta name="claude:search" content="A game design page for a dungeon crawler's bonus sections (milestone M5.6), approved. It shows five sealed side areas with text-map sketches, their threats, rewards and gates, how charts open them, when the party goes in, what they pay, and which work item builds each part. Dark, table-heavy design document with ASCII dungeon maps.">
 <!--
   M5.6 design page (ETH-293): bonus sections ("Reaches"), their gates and charts, placement, party behavior, encounter outcomes and checks.
@@ -204,7 +205,7 @@ dt{font-weight:600;color:var(--muted)}dd{margin:0;max-width:62ch}
           </dl>
         </div>
       </article>
-      <div class="card"><h3>Two open slots</h3><p>Two more types from Gemini will take the Lost Chart slots of the Drowned Cisterns and the Black Fathoms. Until then, The Sump Matron and The Tidemarshal drop a spare of any Lost Chart the guild still lacks. Everything here works with five, six or seven types.</p></div>
+      <div class="card"><h3>Two more, from Gemini</h3><p>Approved by Nate on 2026-12-22 and built after the first five. The <b>Ember Glassworks</b> (ETH-311, opened by the Flue Charts) is a glasshouse over fire vents that clears harmful statuses and grants a timed lantern-fire buff. The <b>Cold Crucible</b> (ETH-312, opened by the Crucible Seal) is a guarded forge that improves the gear the party wears. Their layouts are in those items. Until they ship, The Sump Matron and The Tidemarshal drop a spare of any Lost Chart the guild still lacks.</p></div>
     </div>
   </section>
 
@@ -220,8 +221,8 @@ dt{font-weight:600;color:var(--muted)}dd{margin:0;max-width:62ch}
       <div class="card"><h3>How the floor grows</h3><ul>
         <li>The section is added to the right of or below the finished floor, so existing tile positions stay the same.</li>
         <li>The largest case is the Hollow Court at 112 × 56 plus the largest section: 172 × 56 with a Bellfoundry on the right, or 112 × 88 with a Grove below.</li>
-        <li>The gate opens off a room or corridor the party can already reach. The main route, stairs, boss and quest items never depend on it.</li>
-        <li>The map view stays at the main floor’s size until the gate is found. A wider map would otherwise give the secret away.</li>
+        <li>The gate opens off a room or corridor the party can already reach, and a straight tunnel through the rock behind it leads to the section. The main route, stairs, boss and quest items never depend on it.</li>
+        <li>The map view stays at the main floor’s size until the gate opens. A sealed gate shows on the normal map, and a wider map never gives the secret away.</li>
       </ul></div>
       <div class="card"><h3>Saves and Rematch</h3><ul>
         <li>Floors already built in an older save stay as they are. Sections appear only on floors built after the update.</li>
@@ -275,15 +276,15 @@ dt{font-weight:600;color:var(--muted)}dd{margin:0;max-width:62ch}
 
   <section id="pay" aria-labelledby="pay-h">
     <h2 id="pay-h">What each Reach pays and costs</h2>
-    <div class="scroll"><table><caption>Chart Fragments. ETH-292 owns these numbers; ETH-299 tunes them.</caption><thead><tr><th scope="col">Reach</th><th scope="col">Pays per run</th><th scope="col">Chart price</th><th scope="col">Runs to repay</th><th scope="col">Lost Chart, and who carries it</th></tr></thead><tbody><tr><th scope="row">Elder Grove</th><td>5</td><td>10</td><td>2</td><td>The Rootwarden’s Sketch: The Elder Brightcap, Mycelial Warren</td></tr><tr><th scope="row">Treasure Vault</th><td>6</td><td>15</td><td>3</td><td>The Strongroom Survey: The Reliquarian, Salt Catacombs</td></tr><tr><th scope="row">Silent Bellfoundry</th><td>8</td><td>20</td><td>3</td><td>The Founder’s Bell Ledger: Kilnmaster Orsolt, Ash Kilns</td></tr><tr><th scope="row">Collapsed Survey</th><td>12</td><td>25</td><td>3</td><td>The Last Page of the Survey: Old Ironbole, Petrified Grove</td></tr><tr><th scope="row">Trial Hall</th><td>10</td><td>30</td><td>3</td><td>The Champion’s Writ: The Unsworn Castellan, Hollow Court</td></tr></tbody></table></div>
-    <p class="note">“Runs to repay” counts runs where that Reach is found and claimed, with no Omens. All five together pay 41 a run while every type is guaranteed. At a 40% chance each, that averages about 16.</p>
+    <div class="scroll"><table><caption>Chart Fragments. ETH-292 owns these numbers; ETH-299 tunes them.</caption><thead><tr><th scope="col">Reach</th><th scope="col">Pays per run</th><th scope="col">Chart price</th><th scope="col">Runs to repay</th><th scope="col">Lost Chart, and who carries it</th></tr></thead><tbody><tr><th scope="row">Elder Grove</th><td>5</td><td>10</td><td>2</td><td>The Rootwarden’s Sketch: The Elder Brightcap, Mycelial Warren</td></tr><tr><th scope="row">Treasure Vault</th><td>6</td><td>15</td><td>3</td><td>The Strongroom Survey: The Reliquarian, Salt Catacombs</td></tr><tr><th scope="row">Silent Bellfoundry</th><td>8</td><td>20</td><td>3</td><td>The Founder’s Bell Ledger: Kilnmaster Orsolt, Ash Kilns</td></tr><tr><th scope="row">Collapsed Survey</th><td>12</td><td>25</td><td>3</td><td>The Last Page of the Survey: Old Ironbole, Petrified Grove</td></tr><tr><th scope="row">Trial Hall</th><td>10</td><td>30</td><td>3</td><td>The Champion’s Writ: The Unsworn Castellan, Hollow Court</td></tr><tr><th scope="row">Ember Glassworks (Wave 17)</th><td>7</td><td>15</td><td>3</td><td>The Glassblower’s Folio: The Sump Matron, Drowned Cisterns</td></tr><tr><th scope="row">Cold Crucible (Wave 17)</th><td>10</td><td>25</td><td>3</td><td>The Quench-Master’s Stamp: The Tidemarshal, Black Fathoms</td></tr></tbody></table></div>
+    <p class="note">“Runs to repay” counts runs where that Reach is found and claimed, with no Omens. The first five together pay 41 a run while every type is guaranteed, and all seven pay 58. At a 40% chance each, that averages about 16 and 23.</p>
   </section>
 
   <section id="build" aria-labelledby="build-h">
     <h2 id="build-h">Every interaction is an encounter</h2>
     <p class="sub">ETH-116 builds one way to use a thing in the dungeon: one action, a reach (on the tile or next to it), a number of uses, and an outcome. No Reach builds its own. Each new outcome is added by the first item that needs it.</p>
     <div class="scroll"><table><thead><tr><th scope="col">Interaction</th><th scope="col">Reach</th><th scope="col">Outcome</th><th scope="col">Built by</th></tr></thead><tbody><tr><th scope="row">Open the chest</th><td>Next to it</td><td>New: one roll from the floor’s loot table, exclusives included</td><td>ETH-304</td></tr><tr><th scope="row">Accept the keepers’ offer</th><td>Next to them</td><td>Party-wide heal, then potions and food on the floor</td><td>ETH-116 has both</td></tr><tr><th scope="row">Ring the bell</th><td>Next to it</td><td>New: a ward sized by maximum HP, and waking an area</td><td>ETH-306</td></tr><tr><th scope="row">Reach the camp</th><td>Walking in</td><td>New trigger: the ambush fires on entering the camp. Monsters use the ETH-116 spawn outcome</td><td>ETH-307</td></tr><tr><th scope="row">Read the survey notes</th><td>Next to them</td><td>New: reveal the next floor on arrival</td><td>ETH-307</td></tr><tr><th scope="row">Strike the challenge stone</th><td>Next to it</td><td>Spawn from ETH-116. New: a reward when a named monster dies</td><td>ETH-308</td></tr><tr><th scope="row">Every payout</th><td></td><td>New: Chart Fragments</td><td>ETH-300</td></tr><tr><th scope="row">Pass a gate</th><td>Next to it</td><td>A door state, not an encounter</td><td>ETH-303</td></tr></tbody></table></div>
-    <div class="card" style="margin-top:16px"><h3>Order of work</h3><p>The split into ETH-302 to ETH-308 holds. ETH-300 (Fragments) and ETH-302 (building the space) come first, then ETH-301 (Cartographer) and ETH-303 (gates and party behavior), then the five Reaches, which don’t depend on each other. ETH-166 is done, so nothing waits on it.</p></div>
+    <div class="card" style="margin-top:16px"><h3>Order of work</h3><p>The split into ETH-302 to ETH-308 holds. ETH-300 (Fragments) and ETH-302 (building the space) come first, then ETH-301 (Cartographer) and ETH-303 (gates), then ETH-376 (party behavior), then the first five Reaches, which don’t depend on each other, then ETH-311 and ETH-312. ETH-166 is done, so nothing waits on it.</p></div>
   </section>
 
   <section id="checks" aria-labelledby="checks-h">
@@ -300,7 +301,7 @@ dt{font-weight:600;color:var(--muted)}dd{margin:0;max-width:62ch}
       <li><b>Rematch uses the charts owned now,</b> so a gate found last run can be opened on the same seed.</li>
       <li><b>The keepers heal to full,</b> and leave two potions and two foods.</li>
       <li><b>The champion is two Danger above its floor</b> and follows the party out.</li>
-      <li><b>The map keeps its size until a gate is found,</b> so a wider map never hints at a Reach.</li>
+      <li><b>The map keeps its size until a gate opens,</b> so a wider map never hints at a Reach. (First settled as “until a gate is found”; changed the same day for ETH-302.)</li>
       <li><b>The Reaches are bigger than first drawn,</b> and grow with the floor they are on. The exact sizes above are Claude’s starting numbers.</li>
     </ol>
   </section>
