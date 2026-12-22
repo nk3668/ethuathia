@@ -34,16 +34,84 @@ The [Underfold design](../../docs/design/m55-deep.html) gives the party a much l
 - **Kept on a victory or a retreat (Nate):** finding one records it for this run (a run-level find, not a pack item, so it isn't lost with a fallen carrier). It's banked when the run ends in a victory or a retreat, and lost on a wipe, to be found again on a later run.
 - **Readable:** the run summary lists Lost Charts found, banked or lost; the Cartographer shows locked charts with the Lost Chart they need and where it's rumored to be ("carried by a warden of the Salt Catacombs"); the Codex lists each one once found.
 
+## Settled rules (Nate, 2026-12-22)
+These are starting numbers, tuned in ETH-299. This item owns them; the [bonus sections page](../../docs/design/m56-bonus-sections.html) (ETH-293) quotes them. Lines marked **open** still need his decision.
+
+### Earning Chart Fragments
+
+| Source | Fragments | When |
+|---|---|---|
+| Salt Catacombs (stratum 4) | 4 | First arrival each run |
+| Petrified Grove (stratum 5) | 6 | First arrival each run |
+| Black Fathoms (stratum 6) | 8 | First arrival each run |
+| Hollow Court (stratum 7) | 12 | First arrival each run |
+| Underfold relic brought home | 15 | Leaving the dungeon with the relic contract complete |
+| Elder Grove | 5 | Reward claimed, either dungeon |
+| Treasure Vault | 6 | Reward claimed, either dungeon |
+| Silent Bellfoundry | 8 | Reward claimed, either dungeon |
+| Trial Hall | 10 | Champion killed, either dungeon |
+| Collapsed Survey | 12 | Reward claimed, either dungeon |
+| A mini-boss whose Lost Chart the guild already owns | 2 | Killed, once per run each |
+
+- "Deep" starts at stratum 4. A full Underfold clear pays 45 before sections and mini-bosses; all five sections pay 41.
+- Shallow arrivals, ordinary Old Delve floors and retraced stairs pay nothing. A section or stratum pays once per run, whatever is reloaded or revisited.
+- The usual currency rules apply: at risk until the run ends, multiplied by Omens and rounded down per currency, 25% lost on a wipe (75% kept, rounded down: 10 becomes 7). The relic award is multiplied too.
+- **Two Fragments from a mini-boss is a small third source**, shallow strata included. Nate chose it over the earlier "only two sources" rule so those fights stay worthwhile.
+
+### Lost Charts
+
+| Stratum | Mini-boss | Lost Chart | Opens | Price |
+|---|---|---|---|---|
+| 1 Mycelial Warren | The Elder Brightcap | The Rootwarden's Sketch | Rootpaths (Elder Grove) | 10 |
+| 2 Drowned Cisterns | The Sump Matron | open, for a Gemini section type | | |
+| 3 Ash Kilns | Kilnmaster Orsolt | The Founder's Bell Ledger | Bellfoundry Plans (Silent Bellfoundry) | 20 |
+| 4 Salt Catacombs | The Reliquarian | The Strongroom Survey | Vault Plans (Treasure Vault) | 15 |
+| 5 Petrified Grove | Old Ironbole | The Last Page of the Survey | Survey Ledger (Collapsed Survey) | 25 |
+| 6 Black Fathoms | The Tidemarshal | open, for a Gemini section type | | |
+| 7 Hollow Court | The Unsworn Castellan | The Champion's Writ | Trial Writ (Trial Hall) | 30 |
+
+- **Drop chance 50%** when the mini-boss dies. The roll comes from its own seeded stream, keyed by stratum, so owning a chart never changes any other roll.
+- **What a kill pays:** chart owned when the run began, 2 Fragments; chart not owned, the 50% roll; 2 charts already found this run, nothing. **Open:** what a boss with no chart assigned yet (strata 2 and 6) pays. Claude proposed nothing; Nate hasn't approved it.
+- Omens change neither the chance nor the cap of 2. A chart found is recorded for the run, kept on a victory or retreat and lost on a wipe.
+- **Hints respect discovery:** the Cartographer names the stratum ("carried by a warden of the Salt Catacombs") only once the party has entered it. Before that it says "carried by something deeper in the Underfold". The fallen boss's log line names the chart.
+
+### Opening the Cartographer
+- **Quest:** recover a lost surveyor's case from **floor 12 of the Underfold** and walk out. Floor 12 lies in the Salt Catacombs in every roll (the stratum starts on floor 10, 11 or 12 and is three floors long).
+- Offered as soon as the Underfold is open, with no share of nodes required, and pays 400 Renown (The Far Muster, floor 14, pays 500). It pays no Fragments of its own.
+- Fragments and Lost Charts can be earned before the building opens. The run summary shows them and says the Cartographer will want them.
+
+### Spending and respec
+- A chart needs its Lost Chart and its price, and applies from the next descent. Plain Cartographer upgrades (ETH-298, ETH-190) need only Fragments.
+- A respec refunds the Fragments spent on charts. Lost Charts stay owned for good, and so does access to any dungeon.
+
+### The third dungeon, later (open)
+Claude's proposal, not approved by Nate. Nothing in M5.6 waits for it.
+- A one-time Cartographer project costing 60 Fragments, offered once the guild has won an Underfold run with its **relic contract** complete. Winning with only a building quest (The Far Muster, the surveyor's case) doesn't count.
+- Wins from before the project exists count. The project is never refunded and stays hidden until the dungeon it opens is in the game.
+
+### Unlock trace
+
+| Step | Fresh profile | Save that already won in the Underfold |
+|---|---|---|
+| Underfold opens | First Old Delve victory | Already open |
+| Quest offered | At once | At once, on loading the new version |
+| Quest run (floor 12 and home) | 4 Fragments; kills on the way roll for the Sketch and the Bell Ledger | The same. Earlier runs pay nothing afterwards |
+| A run that reaches stratum 5 | 10 more (4 and 6), so 14 banked in all | The same |
+| First chart | Rootpaths, 10. The Sketch has dropped by now in 75% of saves (two kills at 50%) | The same |
+| Respec | Fragments return; the Underfold, the Cartographer and Lost Charts stay | The same |
+
+The first purchase never needs a chart, so the chain can't lock itself. The slow case is a guild with Fragments but no Sketch: the next Warren mini-boss is on floor 3 of any Underfold run.
+
 ## Acceptance criteria
-- [ ] Agree how players earn, bank and spend Chart Fragments, including retreat, wipe, Omens and repeat visits. Follow the currency rules in `CLAUDE.md` §3 (at-risk until the run ends, 25% lost on a wipe, Omen multiplier on what is earned in the run) unless Nate approves an exception.
-- [ ] Set where "deep" starts in the Underfold (proposal below) and the payout per stratum and per section.
-- [ ] Trace the unlocks from a fresh profile and an existing save. Players can reach the deep source before needing the currency, buy something useful when it debuts and keep earned dungeon access after a respec.
-- [ ] Define the later unlock condition and distinguish a full relic return from winning a shorter building contract. Leave the third dungeon's content for a future milestone.
-- [ ] Review ETH-300 and ETH-301 for rewards, the building quest and purchases. Check that the first purchase is reachable. Leave wider economy tuning and the third dungeon for later.
-- [ ] Update `CLAUDE.md` §3 if any rule here differs from the row added on 2026-12-14.
+- [x] Agree how players earn, bank and spend Chart Fragments, including retreat, wipe, Omens and repeat visits.
+- [x] Set where "deep" starts in the Underfold and the payout per stratum and per section.
+- [x] Trace the unlocks from a fresh profile and an existing save.
+- [ ] Define the later unlock condition and distinguish a full relic return from winning a shorter building contract.
+- [x] Review ETH-300 and ETH-301 for rewards, the building quest and purchases. Check that the first purchase is reachable.
+- [x] Update `docs/GAME-DESIGN.md` §3 where a rule differs from the row added on 2026-12-14.
 
 ## Notes
-Proposal for Nate to review:
+The 2026-12-14 proposal, kept as history. The settled rules above win where they differ.
 
 - Keep the first Old Delve victory as the Underfold unlock. Offer a Cartographer building quest to bring back a survey from the Underfold. Bring the quest and first purchases forward from [ETH-174](ETH-174-cartographer.md). Route forks and advanced exploration follow in M5.6 (ETH-297, ETH-298). Resolve ETH-230's planned unlock handoff without gating access behind the currency earned there.
 - Give the Cartographer a branch of [access charts for bonus sections](../dungeon-gen/ETH-293-cartographer-bonus-sections.md). Each chart opens one type of sealed entrance.
@@ -60,3 +128,5 @@ Proposal for Nate to review:
 - 2026-12-14: Nate: do both, a general currency and named pieces, each needed for different unlocks; named pieces awarded once, only on successful runs. Claude proposed Lost Charts carried by the Underfold's stratum mini-bosses.
 - 2026-12-14: Nate: Lost Charts are a chance drop, not guaranteed; never one already unlocked; kept on a retreat as well as a victory; at most 2 per run to start.
 - 2026-12-22: Started in M5.6 Wave 10 (with ETH-116 and ETH-293) on `eth-292-chart-fragments`, from `m56-wave-10`; worktree `.claude/worktrees/eth-292`. Peer review: Low (design only). ETH-292 owns the payout and price numbers, and ETH-293's page quotes them. Nate: the page leaves two open slots for Gemini's section types.
+- 2026-12-22: Nate chose the standard pacing, the easy-first pairing of Lost Charts to mini-bosses, a 50% drop with 2 Fragments once the chart is owned, and a floor 12 surveyor's quest. Rules written up above, and ETH-300, ETH-301 and `docs/GAME-DESIGN.md` §3 and §4 updated to match.
+- 2026-12-22: Nate approved the quest offer and its 400 Renown, and that hints respect discovery. Still open: what a mini-boss without a chart pays (needed before ETH-300 is specced), and the third-dungeon condition.
