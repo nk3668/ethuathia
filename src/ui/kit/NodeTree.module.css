@@ -6,9 +6,8 @@
 }
 
 .tiers {
-  display: grid;
-  grid-auto-rows: var(--row-height);
-  row-gap: var(--row-gap);
+  display: flex;
+  flex-direction: column;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -58,7 +57,7 @@
 .or {
   position: absolute;
   z-index: 1;
-  padding: 0 var(--space-1);
+  padding: 0 calc(var(--space-1) / 2);
   transform: translate(-50%, -50%);
   color: var(--text-muted);
   font-size: var(--font-size-label);
@@ -70,17 +69,15 @@
 
 .nodes {
   position: relative;
-  display: grid;
-  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
-  grid-auto-rows: var(--row-height);
-  row-gap: var(--row-gap);
   height: 100%;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/* No column gap: each cell pads itself, so a node's centre is exactly its cell's centre. */
 .cell {
+  position: absolute;
   display: flex;
   min-width: 0;
   padding: 0 var(--space-1);
@@ -93,7 +90,7 @@
   justify-content: center;
   gap: calc(var(--space-1) / 2);
   min-width: 0;
-  padding: var(--space-1) var(--space-2);
+  padding: var(--space-1);
   color: var(--text);
   text-align: left;
   background: var(--bg-raised);
@@ -139,22 +136,18 @@
   box-shadow: inset 0 0 0 var(--border-width) var(--accent);
 }
 
-.nodeName {
-  display: flex;
-  gap: var(--space-1);
-  align-items: baseline;
-  min-width: 0;
+/* The name has the node's full width and breaks only between words. */
+.name {
   font-weight: var(--font-weight-medium);
   line-height: var(--line-height-label);
 }
 
-.name {
-  display: -webkit-box;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+/* Under the name: status icon, cost or kind, and rank. */
+.meta {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+  white-space: nowrap;
 }
 
 .icon {
