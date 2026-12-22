@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { itemValueToTrophies, VALUE_PER_TROPHY } from '../../content';
 import { currenciesSchema } from '../currencies';
 import type { Currencies } from '../currencies';
-import { CHRONICLE_TRACKER, CODEX_TRACKER, CONTRACTS_TRACKER, SALVAGE_TRACKER_ID, topMoments } from '../../sim';
+import { CHRONICLE_TRACKER, CODEX_TRACKER, CONTRACTS_TRACKER, MAX_SHOWN_NAME, SALVAGE_TRACKER_ID, topMoments } from '../../sim';
 import type { ChronicleEntry, RunOutcome, RunResult, SuppliesSettlementRecord } from '../../sim';
 import { bankedFromRunResult, currenciesFromRewards } from '../runResult';
 import { defineSlice } from '../slice';
@@ -154,6 +154,8 @@ const momentSchema = z.object({
   actors: z.array(count).max(16),
   ids: z.array(z.string().max(80)).max(16),
   amount: z.number().finite().optional(),
+  // ETH-369: how the monster was named, when not its plain kind. Older records have none.
+  shown: z.object({ name: z.string().min(1).max(MAX_SHOWN_NAME), proper: z.literal(true).optional() }).optional(),
 });
 
 const bonusSchema = z.number().finite().positive();
@@ -245,6 +247,7 @@ export function recordMoments(entries: readonly ChronicleEntry[], party: readonl
     pos: m.pos === null ? null : { ...m.pos },
     actors: m.actors.flatMap((a) => (party.includes(a) ? [party.indexOf(a)] : [])),
     ids: m.ids.slice(0, 16),
+    ...(m.shown === undefined ? {} : { shown: { ...m.shown } }),
   }));
 }
 

@@ -199,7 +199,10 @@ function striker(state: RunState, id: EntityId, def: string): { kind: 'monster' 
     const shown = shownName(entity);
     if (shown !== undefined) return { kind: 'monster', ...shown };
   }
-  return { kind: 'monster', name: MONSTERS.has(def) ? MONSTERS.get(def).name : def };
+  if (!MONSTERS.has(def)) return { kind: 'monster', name: def };
+  const { name, unique } = MONSTERS.get(def);
+  // A unique that is gone from the run is still called by its own name (ETH-288).
+  return { kind: 'monster', name, ...(unique === true ? { proper: true as const } : {}) };
 }
 
 /**

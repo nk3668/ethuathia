@@ -18,6 +18,7 @@ import { baseEnchantmentFor, isStampId, ITEMS, requirementKey, STAMPS } from '..
 import type { Requirement, StartKnownCategory } from '../../content';
 import type { ActionRecord } from '../actions';
 import type { Killer } from '../combat/death';
+import { momentShown } from '../combat/overlay';
 import type { CommandRecord } from '../commands';
 import type { RunTracker, SimDomain, SnapshotCtx } from '../domain';
 import { registerInvariant } from '../invariants';
@@ -305,7 +306,9 @@ export const RUN_DOMAIN_CHRONICLE: ChronicleRules = {
     const k = e.killer;
     const actors = [e.actor, ...(k === null || k.id === null ? [] : [k.id]), ...(k?.source === undefined ? [] : [k.source.id])];
     const ids = k === null ? [] : [k.def, ...(k.source === undefined ? [] : [k.source.def])];
-    return momentAt(CHRONICLE_FELL, e, actors, ids, { depth: e.depth });
+    // Only a monster that struck the blow is named (a status's moment words the status, not its inflicter).
+    const shown = k?.kind === 'monster' ? momentShown(k.def, { name: k.name, ...(k.proper === true ? { proper: true as const } : {}) }) : {};
+    return momentAt(CHRONICLE_FELL, e, actors, ids, { depth: e.depth, ...shown });
   },
   revived: (e) => momentAt(CHRONICLE_REVIVED, e, [e.actor, e.by], [e.source], { depth: e.depth, amount: e.hp }),
   earningsLost: (e) => ({

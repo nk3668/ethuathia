@@ -13,6 +13,7 @@
  * Entries carry no wording: the UI words each kind (`ui/shell/logText`, `MOMENT_TEXT`).
  */
 import type { Pos } from '../../core';
+import type { ShownName } from '../combat/overlay';
 import type { RunTracker } from '../domain';
 import type { EventOf, SimEvent, SimEventType } from '../events';
 import { CHRONICLE_KINDS, CHRONICLE_RULES } from '../registries';
@@ -20,6 +21,9 @@ import type { EntityId, FloorId } from '../state';
 
 /** How many entries a run's chronicle keeps (tunable). Past it, the lowest-priority kind goes first. */
 export const CHRONICLE_LIMIT = 200;
+
+/** The longest `shown.name` a chronicle entry, or a run record, holds. */
+export const MAX_SHOWN_NAME = 120;
 
 /**
  * A kind of moment. `id` is the highlight id when the moment is also a log highlight
@@ -52,6 +56,11 @@ export interface ChronicleEntry {
   ids: string[];
   /** A number the moment is about, when there is one: the level reached, HP left, an item's value. */
   amount?: number;
+  /**
+   * How the monster the entry is about was named (ETH-369), when that differs from its def's plain
+   * name ("Roused venomous gloam rat"). Not keyed by entity id: a run record drops monster ids.
+   */
+  shown?: ShownName;
 }
 
 /** A run's chronicle: its entries, oldest first. The tracker's state. */
@@ -83,7 +92,7 @@ export function momentAt(
   event: { readonly turn: number; readonly floor: FloorId; readonly pos: Pos },
   actors: readonly EntityId[],
   ids: readonly string[] = [],
-  extra: { depth?: number; amount?: number } = {},
+  extra: { depth?: number; amount?: number; shown?: ShownName } = {},
 ): ChronicleEntry {
   return {
     kind: kind.id,
@@ -94,6 +103,7 @@ export function momentAt(
     actors: [...actors],
     ids: [...ids],
     ...(extra.amount === undefined ? {} : { amount: extra.amount }),
+    ...(extra.shown === undefined ? {} : { shown: { ...extra.shown } }),
   };
 }
 
@@ -166,6 +176,12 @@ export const CHRONICLE_TRACKER: RunTracker<Chronicle> = {
   extras: (state) => state.entries,
 };
 
+function isShownName(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null) return false;
+  const { name, proper } = value as Record<string, unknown>;
+  return typeof name === 'string' && name.length > 0 && name.length <= MAX_SHOWN_NAME && (proper === undefined || proper === true);
+}
+
 /** Problems with a chronicle's entries, for the `run.chronicle` invariant. */
 export function chronicleProblems(chronicle: unknown, turn: number): string[] {
   if (typeof chronicle !== 'object' || chronicle === null || !Array.isArray((chronicle as Chronicle).entries)) {
@@ -180,6 +196,7 @@ export function chronicleProblems(chronicle: unknown, turn: number): string[] {
     if (!Number.isSafeInteger(e.turn) || e.turn < last || e.turn > turn) problems.push(`chronicle entry ${i} is on turn ${e.turn}, out of order`);
     if (!Array.isArray(e.actors) || !Array.isArray(e.ids)) problems.push(`chronicle entry ${i} lacks its actors or ids`);
     if ((e.floor === null) !== (e.pos === null)) problems.push(`chronicle entry ${i} has a floor without a place, or the reverse`);
+    if (e.shown !== undefined && !isShownName(e.shown)) problems.push(`chronicle entry ${i} has a malformed shown name`);
     last = Math.max(last, e.turn);
   });
   return problems;

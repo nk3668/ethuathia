@@ -2,7 +2,7 @@
 import { formatNumber } from '../../../core';
 import { isStampId, ITEMS, MONSTERS, STAMPS, START_PERK_INFO, STATUSES } from '../../../content';
 import { deathLine } from '../../../sim';
-import type { RunDomainEvent } from '../../../sim';
+import type { ChronicleEntry, RunDomainEvent } from '../../../sim';
 import { currencyName } from '../runSummaryText';
 import { defineHighlight, mention } from './types';
 import { onFloor } from './types';
@@ -212,10 +212,16 @@ export const RUN_DOMAIN_LOG_TEXT: LogTextRecord<RunDomainEvent> = {
 };
 
 /** What struck a fallen adventurer down, from their chronicle entry: "slain by a slate hound". */
-function fellBy(m: { actors: readonly number[]; ids: readonly string[] }, nameOf: NameOf): LogPart[] {
+function fellBy(m: ChronicleEntry, nameOf: NameOf): LogPart[] {
   const def = m.ids[0];
   if (def === undefined) return [];
-  if (MONSTERS.has(def)) return [', slain by a ', mention(def, MONSTERS.get(def).name.toLowerCase())];
+  if (MONSTERS.has(def)) {
+    const kind = MONSTERS.get(def);
+    // A proper name, a unique's included (ETH-288), takes no article.
+    if (m.shown?.proper === true || kind.unique === true) return [', slain by ', mention(def, m.shown?.name ?? kind.name)];
+    const name = (m.shown?.name ?? kind.name).toLowerCase();
+    return [`, slain by ${/^[aeiou]/.test(name) ? 'an' : 'a'} `, mention(def, name)];
+  }
   if (STATUSES.has(def)) return [', worn down while ', mention(def, STATUSES.get(def).name.toLowerCase())];
   const killer = m.actors[1];
   return killer === undefined ? [] : [`, slain by ${nameOf(killer)}`];

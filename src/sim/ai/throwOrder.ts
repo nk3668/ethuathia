@@ -62,7 +62,8 @@ export function orderThrow(state: RunState, actor: ActorEntity & { ai: AiPart },
     const reason = validateAction(state, actor, { id: 'throw', index: raw.index, target: raw.target, order: true });
     if (reason !== null) return reason;
     const target = state.entities[raw.target] as Entity;
-    stored = { ...stored, target: raw.target, targetDef: target.def, targetName: foeText(target) };
+    const shown = shownName(target);
+    stored = { ...stored, target: raw.target, targetDef: target.def, targetName: foeText(target), ...(shown === undefined ? {} : { targetShown: shown }) };
     aim = { mode: 'target', target: target.id, targetDef: target.def, ...namesOf(target) };
   } else if (nearestThrowTarget(state, actor) !== undefined) {
     aim = { mode: 'nearest' };
@@ -113,7 +114,10 @@ export function takeThrowOrder(state: RunState, actor: ActorEntity & { ai: AiPar
       // A dead monster may be gone from the state already: then it is named as the player saw it when picking.
       const dead = picked?.actor === undefined || picked.actor.hp <= 0;
       const was = picked === undefined ? (order.targetName ?? 'the target') : foeText(picked);
-      emit({ type: 'throwOrderRedirected', actor: actor.id, from: order.target, fromDef: picked?.def ?? order.targetDef ?? target.def, to: target.id, toDef: target.def, why: dead ? 'dead' : 'unseen', ...namesOf(...(picked === undefined ? [target] : [picked, target])) });
+      // One already reaped from the state is named by what was saved with the order (ETH-288).
+      const reaped = picked === undefined && order.targetShown !== undefined ? { [order.target]: order.targetShown } : {};
+      const names = { ...reaped, ...namesOf(...(picked === undefined ? [target] : [picked, target])).names };
+      emit({ type: 'throwOrderRedirected', actor: actor.id, from: order.target, fromDef: picked?.def ?? order.targetDef ?? target.def, to: target.id, toDef: target.def, why: dead ? 'dead' : 'unseen', ...(Object.keys(names).length === 0 ? {} : { names }) });
       note = `; ${was} is ${dead ? 'dead' : 'out of sight'}, throwing at ${foeText(target)} instead`;
     }
   }
