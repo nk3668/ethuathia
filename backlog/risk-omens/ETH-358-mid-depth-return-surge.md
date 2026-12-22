@@ -60,3 +60,4 @@ The code path is confirmed. How it plays had not been measured when this was fil
 - 2026-12-21: Moved from M6.1 to M5.6, to be done before M6 starts (Nate).
 - 2026-12-22: Wave 5, on `m56-wave-5`. Measured the surge by stratum and found the ticket's premise partly wrong (see Findings). Nate chose "Pursuers from below".
 - 2026-12-22: Implemented (`combat/surgeSource.ts`, `test/sim/midDepthSurge.test.ts`). Old Delve and full-descent Underfold are identical over 20 seeds; The Far Muster goes from 18 to 17 wins of 20. Done.
+- 2026-12-22: PR [#322](https://github.com/nk3668/ethuathia/pull/322) into `m56-wave-5`. Self-review of `fa48190b` found no issues. Peer review: High. Nate authorized merging this wave's item PRs into the wave branch, so the peer review can happen on the PR to `main`. Next: ETH-355, then ETH-342, ETH-359 and ETH-360; no wave is agreed yet.
