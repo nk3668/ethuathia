@@ -393,6 +393,10 @@ export {
   RETURN_SURGE_PARTY_COUNT_STEP,
   RETURN_SURGE_PARTY_TEMPLATE_STEP,
   returnSurgeParty,
+  ROUSED_ACCURACY_PER_DANGER,
+  ROUSED_DAMAGE_PER_DANGER,
+  ROUSED_DANGER_PER_ARMOR,
+  ROUSED_HP_PER_DANGER,
   surgeFloor,
 } from './encounterSurge';
 // Re-export monsterWeightAt so content/sim tests importing from encounters can inspect weights if needed.

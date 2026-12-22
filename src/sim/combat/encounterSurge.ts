@@ -408,15 +408,14 @@ function buildSurgeFloorContext(
 }
 
 /**
- * Spawns a deterministic post-contract return-trip deep surge on `floorId` (ETH-136):
- * - Anchors Danger to `[max(1, bottomDanger - surge.dangerWindow), bottomDanger]` unless an
- *   explicit `options.depthShift` override is passed.
- * - Raises template probability by `+surge.templateBonus` over `templateChanceFor(dungeon, danger)`.
- * - Scales wave size by `surge.countMul` (honoring `options.min` / `options.max` overrides).
- * - Biases cohesive room squads (`groupId`, `homeRoom`) and hunter patrols (`groupId`, `patrol`)
- *   toward the `arrivalPos -> stairsUp` ascent route while strictly honoring `stairsDistance`
- *   from arrival stairs, exit stairs, and living party members, and excluding stairs rooms.
+ * What a Roused local gains per point of the Danger gap (ETH-166). The Codex words these (ETH-355),
+ * so change the numbers here only.
  */
+export const ROUSED_HP_PER_DANGER = 4;
+export const ROUSED_DAMAGE_PER_DANGER = 0.85;
+export const ROUSED_ACCURACY_PER_DANGER = 0.35;
+export const ROUSED_DANGER_PER_ARMOR = 3;
+
 /**
  * Scales a local monster up by the Danger gap (`bottomDanger - localDanger`) when a dungeon opts
  * into hybrid return surges (`surge.localShare`, ETH-166 Underfold). Uses standard overlay fields
@@ -429,10 +428,10 @@ export function buildScaledLocalSurgeOverlay(
 ): MonsterOverlay | undefined {
   const gap = Math.max(0, Math.round(bottomDanger - localDanger));
   if (gap <= 0) return base;
-  const hpAdd = Math.round(gap * 4.0);
-  const dmgAdd = Math.round(gap * 0.85);
-  const accAdd = Math.round(gap * 0.35);
-  const armAdd = Math.floor(gap / 3);
+  const hpAdd = Math.round(gap * ROUSED_HP_PER_DANGER);
+  const dmgAdd = Math.round(gap * ROUSED_DAMAGE_PER_DANGER);
+  const accAdd = Math.round(gap * ROUSED_ACCURACY_PER_DANGER);
+  const armAdd = Math.floor(gap / ROUSED_DANGER_PER_ARMOR);
   const prevAdd = base?.stats?.add ?? {};
   const add = {
     ...prevAdd,
@@ -450,6 +449,20 @@ export function buildScaledLocalSurgeOverlay(
   };
 }
 
+/**
+ * Spawns a deterministic post-contract return-trip deep surge on `floorId` (ETH-136):
+ * - Anchors Danger to `[max(1, bottomDanger - surge.dangerWindow), bottomDanger]` unless an
+ *   explicit `options.depthShift` override is passed. `bottomDanger` is the dungeon's bottom; with
+ *   a `surgeEcology` it is the deepest floor the party reached.
+ * - With a `surgeEcology`, `surge.localShare` of the groups are Roused locals
+ *   (`buildScaledLocalSurgeOverlay`). The others draw from the deep ecology once the bottom was
+ *   reached, else each group from one of the last floors reached (`surgeSource.ts`, ETH-358).
+ * - Raises template probability by `+surge.templateBonus` over `templateChanceFor(dungeon, danger)`.
+ * - Scales wave size by `surge.countMul` (honoring `options.min` / `options.max` overrides).
+ * - Biases cohesive room squads (`groupId`, `homeRoom`) and hunter patrols (`groupId`, `patrol`)
+ *   toward the `arrivalPos -> stairsUp` ascent route while strictly honoring `stairsDistance`
+ *   from arrival stairs, exit stairs, and living party members, and excluding stairs rooms.
+ */
 export function surgeFloor(
   state: RunState,
   floorId: FloorId,

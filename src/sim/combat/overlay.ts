@@ -51,7 +51,7 @@ export interface MonsterOverlay {
   templates?: string[];
   /** A proper name ("Vell"): the monster is called by it ("Vell the Unbowed"), with no article. */
   name?: string;
-  /** Put after the name, or after the kind when there is no name ("the Unbowed"). */
+  /** Put after the name ("the Unbowed"); with no name it reads in front without its "the" (`monsterDisplayName`). */
   title?: string;
   /** Its own stat changes on top of the templates' (a nemesis's grudge), credited to it by name. */
   stats?: OverlayStats;

@@ -53,7 +53,9 @@ describe('Town tab', () => {
     render(<TownPanel />);
     expect(screen.getByRole('tab', { name: 'Guild Hall' })).toHaveProperty('ariaSelected', 'true');
     const nodes = within(screen.getByRole('list', { name: 'Upgrades' })).getAllByRole('button');
-    expect(nodes.map((n) => n.textContent?.replace(/^(✓|🔒)/u, '').split('(')[0])).toEqual([
+    // The name, then the rank (read from its screen-reader words) from the line under it.
+    const nameAndRank = (n: HTMLElement) => `${n.firstElementChild?.textContent}${n.textContent?.match(/\(rank (\d+) of (\d+)\)/)?.slice(1).join('/') ?? ''}`;
+    expect(nodes.map(nameAndRank)).toEqual([
       'Second Berth',
       'Hardy Recruits0/5',
       'Contract Bounty0/3',

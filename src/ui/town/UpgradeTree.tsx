@@ -193,13 +193,15 @@ function TreeNode({ node, profile, selected, onSelect }: TreeNodeProps) {
         className={cx(nodeTreeStyles.node, STATUS_CLASS[status], selected && nodeTreeStyles.selected)}
         onClick={onSelect}
       >
-        <span className={nodeTreeStyles.nodeName}>
+        <span className={nodeTreeStyles.name}>{node.name}</span>
+        <span className="sr-only">({STATUS_TEXT[status]})</span>
+        <span className={nodeTreeStyles.meta}>
           {icon !== undefined && (
             <span aria-hidden="true" className={nodeTreeStyles.icon}>
               {icon}
             </span>
           )}
-          <span className={nodeTreeStyles.name}>{node.name}</span>
+          {status !== 'owned' && <Cost cost={price} short={status === 'expensive' ? shortfall(profile.currencies, price) : null} />}
           {max > 1 && (
             <span className={cx(nodeTreeStyles.rank, rank === max && nodeTreeStyles.maxed)}>
               <span aria-hidden="true">
@@ -211,8 +213,6 @@ function TreeNode({ node, profile, selected, onSelect }: TreeNodeProps) {
             </span>
           )}
         </span>
-        <span className="sr-only">({STATUS_TEXT[status]})</span>
-        {status !== 'owned' && <Cost cost={price} short={status === 'expensive' ? shortfall(profile.currencies, price) : null} />}
       </button>
     </Tooltip>
   );

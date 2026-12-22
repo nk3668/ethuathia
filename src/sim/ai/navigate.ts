@@ -227,7 +227,8 @@ export function willingToSwap({ actor }: AiCtx, other: Entity): boolean {
 
 /**
  * A short name for an entity in a reason: an adventurer's name, a monster's kind with its
- * templates ("the venomous gloam rat") or its own name ("Vell the Unbowed", ETH-117), else its id.
+ * title and templates ("the roused venomous gloam rat", ETH-355) or its own name ("Vell the
+ * Unbowed", ETH-117), else its id.
  */
 export function nameOf(entity: Entity): string {
   if (entity.adventurer !== undefined) return entity.adventurer.name;

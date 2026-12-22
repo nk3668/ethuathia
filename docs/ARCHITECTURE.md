@@ -1434,7 +1434,9 @@ in `src/sim/quests/objectives.ts`.
   (hit trigger poisons, beasts and swarms), Swift (speed ×1.3), Hulking (HP ×1.5, damage +1),
   Hexspitting (role caster with a bolt). `templateFits(t, def)`, `templateDefs(ids)`,
   `MAX_TEMPLATES` 2. Names: `monsterDisplayName(def, { templates?, name?, title? })` → "Swift
-  venomous gloam rat", "Vell the Unbowed" (an own name drops the prefixes), `isProperName`.
+  venomous gloam rat", "Vell the Unbowed" (an own name drops the prefixes), `isProperName`. A
+  title with no own name reads in front without its "the" ("Roused venomous gloam rat", ETH-355);
+  a unique's title stays behind its name.
   Content uses prefixes only (the approved default); `suffix` exists for later.
 - **Role:** `RoleOverride = { role?, abilities? }` (templates are one). `monsterRules(def,
   overrides?)` (a new role uses its `ROLE_RULES`), `monsterRole`, `monsterAbilityIds`. The sim's

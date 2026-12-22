@@ -135,6 +135,8 @@ export type { DungeonChoice } from './prepare/dungeon';
 export { DIFFICULTY_BANDS, dungeonDifficulty } from './prepare/difficulty';
 export type { DungeonDifficulty } from './prepare/difficulty';
 export { availableContracts, BASE_CONTRACT_SLOTS, chosenContracts, contractSlots, inDungeon, lockedBuildingQuests } from './prepare/contracts';
+export { contractRoom } from './prepare/contractRoom';
+export type { ContractRoom } from './prepare/contractRoom';
 export { buildingQuestRefusal, questNeedText, questOffer, upgradeShare } from './prepare/buildingQuests';
 export type { QuestOffer, UpgradeShare } from './prepare/buildingQuests';
 export type { ContractsChoice } from './prepare/contracts';

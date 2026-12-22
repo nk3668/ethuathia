@@ -138,24 +138,29 @@ export interface MonsterNaming {
   readonly templates?: readonly string[];
   /** A proper name ("Vell"): the monster is then called by it, not by its kind. */
   readonly name?: string;
-  /** Put after the name ("the Unbowed"), or after the kind when there is no name. */
+  /** Put after the name ("the Unbowed"). With no name it goes in front, without its "the" ("Roused gloam rat"). */
   readonly title?: string;
 }
 
 /**
  * A monster's display name (ETH-117): "Gloam rat", "Venomous gloam rat", "Swift venomous gloam
- * rat", "Vell the Unbowed", "Gloam rat the Unbowed". With an own `name`, the templates' prefixes
- * are left out (it is someone, not something). Unknown template ids are skipped.
+ * rat", "Vell the Unbowed". A title on a monster with no own name reads as an adjective in front,
+ * without its leading "the" and before the template prefixes (ETH-355): "Roused gloam rat",
+ * "Roused venomous gloam rat". A unique's def name is already proper, so its title stays behind.
+ * With an own `name`, the templates' prefixes are left out (it is someone, not something). Unknown
+ * template ids are skipped.
  */
 export function monsterDisplayName(def: MonsterDef, naming: MonsterNaming = {}): string {
-  const title = naming.title === undefined ? '' : ` ${naming.title}`;
-  if (naming.name !== undefined) return `${naming.name}${title}`;
+  if (naming.name !== undefined) return naming.title === undefined ? naming.name : `${naming.name} ${naming.title}`;
   const templates = (naming.templates ?? []).filter((id) => MONSTER_TEMPLATES.has(id)).map((id) => MONSTER_TEMPLATES.get(id));
-  if (templates.length === 0) return `${def.name}${title}`;
+  // A unique is someone already: its title follows its name, as with an own name.
+  const after = def.unique === true && naming.title !== undefined ? ` ${naming.title}` : '';
+  const before = def.unique === true || naming.title === undefined ? [] : [naming.title.replace(/^the /i, '')];
+  if (templates.length === 0 && before.length === 0) return `${def.name}${after}`;
   const prefixes = templates.flatMap((t) => (t.prefix === undefined ? [] : [t.prefix.toLowerCase()]));
   const suffixes = templates.flatMap((t) => (t.suffix === undefined ? [] : [t.suffix]));
-  const text = [...prefixes, def.name.toLowerCase(), ...suffixes].join(' ');
-  return `${text.charAt(0).toUpperCase()}${text.slice(1)}${title}`;
+  const text = [...before, ...prefixes, def.name.toLowerCase(), ...suffixes].join(' ');
+  return `${text.charAt(0).toUpperCase()}${text.slice(1)}${after}`;
 }
 
 /** True when `naming` gives the monster a proper name, so text uses no article ("Vell", not "the Vell"). */
