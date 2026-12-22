@@ -9,7 +9,7 @@ epic: dungeon-gen
 size: M
 depends_on: [ETH-303]
 created: 2026-12-14
-updated: 2026-12-14
+updated: 2026-12-22
 ---
 
 ## Summary
@@ -24,6 +24,7 @@ Give injured parties a reason to risk a dangerous approach to friendly healers.
 - [ ] Once per grove, offer healing to surviving party members, supplies such as potions and food, and guaranteed currency. Keep loot below vault quality.
 - [ ] Test injured and healthy parties, full packs, return visits and no duplicate grants. Explain the keepers' offer and outcome in the log, and add Codex entries for the grove and its chart.
 - [ ] Its own themed gate (ETH-303): a curtain of living roots and thorn that parts for the chart holder.
+- [ ] The offer heals every living member on the floor to full and places two healing potions and two foods, using ETH-116's party-wide effects and item outcomes. Nothing spawns or paths into the clearing.
 
 ## Notes
 See [ETH-292](../town-meta/ETH-292-underfold-currency.md) and [ETH-293](../dungeon-gen/ETH-293-cartographer-bonus-sections.md) for the shared design. Details remain open for spec review.
@@ -32,3 +33,4 @@ See [ETH-292](../town-meta/ETH-292-underfold-currency.md) and [ETH-293](../dunge
 - 2026-12-14: Added during Nate's M5.5 scope review.
 - 2026-12-14: Claude review with Nate: moved to M5.6; keepers are not creatures until ETH-310 (M6).
 - 2026-12-14: Nate: every section has a gate in its own theme, not a shared gate.
+- 2026-12-22: Criteria added from the approved [bonus sections page](../../docs/design/m56-bonus-sections.html) (ETH-293).

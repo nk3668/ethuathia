@@ -9,7 +9,7 @@ epic: dungeon-gen
 size: M
 depends_on: [ETH-303]
 created: 2026-12-14
-updated: 2026-12-14
+updated: 2026-12-22
 ---
 
 ## Summary
@@ -24,6 +24,7 @@ Let the party risk waking the sentinels for protection that can last beyond the 
 - [ ] It **blocks damage only** (Nate, 2026-12-14): statuses and on-hit effects still land. It **stacks with Warded**: both absorb. Reuse existing shield handling where possible. Show remaining absorption separately from HP, and add Codex entries for the section, its chart and the ward.
 - [ ] Test partial hits, overflow, healing, floor transitions, reloads and a second visit. Ringing cannot refresh the reward.
 - [ ] Its own themed gate (ETH-303): tall bronze doors cast with silent bells.
+- [ ] Add two outcomes to ETH-116's set: a ward sized by maximum HP that lasts until the run ends (a status of its own, so it stacks with Warded), and waking the monsters of an area.
 
 ## Notes
 See [ETH-292](../town-meta/ETH-292-underfold-currency.md) and [ETH-293](../dungeon-gen/ETH-293-cartographer-bonus-sections.md) for the shared design. Details remain open for spec review.
@@ -32,3 +33,4 @@ See [ETH-292](../town-meta/ETH-292-underfold-currency.md) and [ETH-293](../dunge
 - 2026-12-14: Added during Nate's M5.5 scope review.
 - 2026-12-14: Claude review with Nate: moved to M5.6; the ward blocks damage only and stacks with Warded.
 - 2026-12-14: Nate: every section has a gate in its own theme, not a shared gate.
+- 2026-12-22: Criteria added from the approved [bonus sections page](../../docs/design/m56-bonus-sections.html) (ETH-293).
