@@ -14,6 +14,7 @@ import type { CombatConfig, CombatParts } from './combat';
 import type { DomainStates } from './domain';
 import type { FloorsConfig, FloorsParts } from './floors';
 import type { ItemsConfig, ItemsParts } from './items';
+import type { ItemInstance } from './items/instance';
 import type { QuestsConfig, QuestsParts } from './quests';
 import type { RunDomainConfig, RunDomainParts } from './run';
 import type { StatsConfig, StatsParts } from './stats';
@@ -23,7 +24,7 @@ import type { StatsConfig, StatsParts } from './stats';
  * A branch that changes the shape sets it to (the version on main) + 1 when it rebases, so two
  * branches never ship different shapes under one number (docs/ARCHITECTURE.md, Contracts).
  */
-export const STATE_VERSION = 59;
+export const STATE_VERSION = 60;
 
 /**
  * Entity ids are positive integers handed out in order from `RunState.nextEntityId` and never
@@ -193,6 +194,48 @@ export interface Floor {
    * entity's `floor` by the helpers in `entities.ts`, which are the only code that changes it.
    */
   entities: EntityId[];
+  /** A sealed bonus section beside this floor (ETH-302). Never in a snapshot until it is joined. */
+  section?: BonusSection;
+}
+
+export type SectionSide = 'right' | 'below';
+
+/** A rectangle of tiles: `x` and `y` are its top-left tile. */
+export interface SectionArea {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** A section's ground and contents while it waits to be joined. Positions are joined-floor coordinates. */
+export interface SectionContents {
+  /** `u8` grid of `Terrain` codes the size of `BonusSection.area`. */
+  terrain: GridBuffer;
+  features: { def: string; pos: Pos; feature: FeaturePart }[];
+  items: { pos: Pos; item: ItemInstance }[];
+  /** Whole entities but for the floor they go on. */
+  spawns: Omit<Entity, 'id' | 'floor'>[];
+}
+
+/**
+ * A floor's bonus section (ETH-302). The floor only grows right or down, so every position here is
+ * the same before and after `joinSection`.
+ */
+export interface BonusSection {
+  /** A `BONUS_SECTIONS` id, `section.*`. */
+  type: string;
+  side: SectionSide;
+  /** A rock tile of the floor until the section is joined. */
+  gate: Pos;
+  /** The floor tile the gate opens off. */
+  approach: Pos;
+  /** The tiles carved from past the gate up to, not including, `entrance`. */
+  tunnel: Pos[];
+  entrance: Pos;
+  area: SectionArea;
+  /** Present until the section is joined. */
+  stored?: SectionContents;
 }
 
 /** A feature as the party last saw it: a copy, so it goes stale when the real one changes. */

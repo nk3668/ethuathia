@@ -22,6 +22,7 @@ import { ENCHANTMENT_KIND } from './enchantments';
 import { FAMILY_KIND } from './families';
 import { FEATURE_KIND, FEATURES } from './features';
 import { FLOOR_TYPE_KIND } from './floors';
+import { BONUS_SECTION_KIND } from './bonusSections';
 import { GRAMMAR_KIND } from './grammars';
 import { gearTypeProblems, ITEM_KIND, ITEMS } from './items';
 import { gearWeightCoverageProblems } from './gearCoverage';
@@ -74,6 +75,7 @@ export const CONTENT_KINDS: readonly ContentKind[] = [
   RACE_KIND,
   FLOOR_TYPE_KIND,
   STRATUM_KIND,
+  BONUS_SECTION_KIND,
   DUNGEON_KIND,
   BUNDLE_KIND,
   STATUS_KIND,
