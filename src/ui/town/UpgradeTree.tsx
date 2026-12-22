@@ -25,6 +25,7 @@ import type { Currencies, NodeStatus, Profile } from '../../meta';
 import { Button, Card, NodeTree, nodeTreeStyles, Tooltip } from '../kit';
 import type { NodeTreeDivider, NodeTreeEdge } from '../kit';
 import { cx } from '../kit/cx';
+import { FRAGMENTS_ICON } from '../shell/fragments';
 import { useProfileStore } from '../stores/profileStore';
 import { useRunActive } from '../stores/runStore';
 import { NodeFacts, NodeTooltip } from './NodeFacts';
@@ -273,6 +274,7 @@ function Cost({ cost, short }: { cost: Currencies; short: Currencies | null }) {
     );
   if (cost.renown > 0) part('renown', '♛', styles.renown, cost.renown, (short?.renown ?? 0) > 0, 'Renown');
   if (cost.trophies > 0) part('trophies', '☠', styles.trophies, cost.trophies, (short?.trophies ?? 0) > 0, 'Trophies');
+  if (cost.fragments > 0) part('fragments', FRAGMENTS_ICON, styles.fragments, cost.fragments, (short?.fragments ?? 0) > 0, 'Chart Fragments');
   for (const [deity, n] of Object.entries(cost.favor)) {
     part(deity, '♨', styles.favor, n, (short?.favor[deity] ?? 0) > 0, 'Favor');
   }

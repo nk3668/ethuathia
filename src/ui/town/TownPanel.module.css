@@ -21,6 +21,10 @@
   color: var(--trophies);
 }
 
+.fragments {
+  color: var(--fragments);
+}
+
 .padlock {
   font-size: 0.85em;
 }

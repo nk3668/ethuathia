@@ -67,7 +67,7 @@ describe('contract depth bonus text', () => {
     };
     expect(reward()).toBe('100 Renown');
     openUnderfold();
-    expect(reward()).toBe(RULE);
+    expect(reward()).toBe(`${RULE}; a far deeper relic also pays 15 Chart Fragments`);
   });
 
   it('updates a shown Codex tooltip when the profile opens the dungeon', () => {

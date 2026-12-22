@@ -59,6 +59,9 @@
 .trophies {
   color: var(--trophies);
 }
+.fragments {
+  color: var(--fragments);
+}
 .favor {
   color: var(--favor);
 }

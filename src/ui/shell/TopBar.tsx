@@ -6,11 +6,12 @@ import { CURRENCY_INFO } from '../../meta';
 import type { CurrencyId } from '../../meta';
 import { keyHint } from '../input/keymap';
 import { Button, Tooltip } from '../kit';
-import { favorDeity, PARTY_SIZE_BUDGET_STEP, RENOWN, returnSurgeParty, TROPHIES } from '../../sim';
+import { favorDeity, FRAGMENTS, PARTY_SIZE_BUDGET_STEP, RENOWN, returnSurgeParty, TROPHIES } from '../../sim';
 import type { RewardAmounts } from '../../sim';
 import { totalFavor, useProfileStore } from '../stores/profileStore';
 import { useSimStore } from '../stores/simStore';
 import { RENOWN_FORMULA_EXAMPLES, RENOWN_FORMULA_TEXT, WIPE_LOSS_PERCENT } from './runSummaryText';
+import { FRAGMENTS_ICON, hasEarnedFragments } from './fragments';
 import { SpeedControls } from './SpeedControls';
 import { AutoPauseQuickMenu, EmergencyRetreat, QuickStance } from './TopBarControls';
 import styles from './TopBar.module.css';
@@ -75,6 +76,8 @@ const NO_RISK: Readonly<RewardAmounts> = {};
 function Currencies() {
   const renown = useProfileStore((s) => s.profile.currencies.renown);
   const trophies = useProfileStore((s) => s.profile.currencies.trophies);
+  const fragments = useProfileStore((s) => s.profile.currencies.fragments);
+  const earnedFragments = useProfileStore((s) => hasEarnedFragments(s.profile));
   const favor = useProfileStore(useShallow((s) => s.profile.currencies.favor));
   const atRisk = useSimStore((s) => {
     const run = s.snapshot?.domains.run;
@@ -105,6 +108,9 @@ function Currencies() {
         atRisk={atRisk[TROPHIES] ?? 0}
         detail={`Leftover gold converts on exit at ${GOLD_PER_TROPHY} gold = 1 Trophy, and carried items sell at ${VALUE_PER_TROPHY} value = 1 Trophy (after Omens; all lost on a wipe).`}
       />
+      {(earnedFragments || (atRisk[FRAGMENTS] ?? 0) > 0) && (
+        <Currency icon={FRAGMENTS_ICON} id="fragments" tone={styles.fragments} value={fragments} atRisk={atRisk[FRAGMENTS] ?? 0} />
+      )}
       <Currency
         icon="♨"
         id="favor"

@@ -4,7 +4,7 @@
  */
 import { addCurrencies, CURRENCY_INFO, latestUnlocks, milestoneTargets, RUN_RECORD_MOMENTS } from '../../meta';
 import type { Currencies, Profile, RunRecord } from '../../meta';
-import { BUILDINGS, CONTRACTS, TALENT_TREES, TALENTS, defName, DEITIES, describeMilestoneMet, itemValueToTrophies, tierBand, tierGateId, UPGRADES, VALUE_PER_TROPHY } from '../../content';
+import { BUILDINGS, CONTRACTS, TALENT_TREES, TALENTS, defName, DEITIES, describeMilestoneMet, itemValueToTrophies, LOST_CHARTS, tierBand, tierGateId, UPGRADES, VALUE_PER_TROPHY } from '../../content';
 import type { Milestone } from '../../content';
 import {
   CHRONICLE_TRACKER,
@@ -15,6 +15,8 @@ import {
   describeRequirement,
   favorDeity,
   favorKey,
+  FRAGMENTS,
+  FRAGMENTS_TRACKER,
   RENOWN,
   RENOWN_DEPTH_EXPONENT,
   RENOWN_PER_FLOOR,
@@ -36,10 +38,11 @@ export const OUTCOME_LOOK: Readonly<Record<RunOutcome, { title: string; icon: st
   wipe: { title: 'Wipe', icon: '✝' },
 };
 
-/** A currency id's name: Renown, Trophies, or "Favor (Dawn)" for `favor:<deity>`. */
+/** A currency id's name: Renown, Trophies, Chart Fragments, or "Favor (Dawn)" for `favor:<deity>`. */
 export function currencyName(key: string): string {
   if (key === RENOWN) return CURRENCY_INFO.renown.name;
   if (key === TROPHIES) return CURRENCY_INFO.trophies.name;
+  if (key === FRAGMENTS) return CURRENCY_INFO.fragments.name;
   const deity = favorDeity(key);
   if (deity === null) return key;
   return `${CURRENCY_INFO.favor.name} (${DEITIES.has(deity) ? DEITIES.get(deity).name : deity})`;
@@ -234,6 +237,13 @@ export function lossNote(outcome: RunOutcome): string {
     : `Everything earned this run is banked: only a wipe loses ${WIPE_LOSS_PERCENT} of a run’s earnings.`;
 }
 
+/** The Lost Charts found this run (`extras['track.fragments']`, ETH-300): banked, or lost with a wipe. */
+export function lostChartsOf(report: RunReport): string[] {
+  const value = report.result.extras[FRAGMENTS_TRACKER.id];
+  const found = typeof value === 'object' && value !== null ? (value as { found?: unknown }).found : undefined;
+  return Array.isArray(found) ? found.filter((id): id is string => typeof id === 'string' && LOST_CHARTS.has(id)) : [];
+}
+
 /** Who fell this run, from the deaths tracker (`extras['track.deaths']`). */
 export function fallenOf(report: RunReport): readonly FallenRecord[] {
   const deaths = report.result.extras['track.deaths'] as { fallen?: FallenRecord[] } | undefined;
@@ -393,6 +403,7 @@ export function reportFromRecord(record: RunRecord): RunReport {
             }
           : {}),
         'track.deaths': { fallen },
+        ...(record.lostCharts !== undefined ? { [FRAGMENTS_TRACKER.id]: { found: [...record.lostCharts] } } : {}),
         'track.codex': Object.fromEntries(record.met.map((id) => [id, []])),
         // Party members in the kept moments are numbered by party place, like `party` above.
         [CHRONICLE_TRACKER.id]: record.moments.map((m) => ({ ...m, actors: [...m.actors], ids: [...m.ids] })),
@@ -403,11 +414,12 @@ export function reportFromRecord(record: RunRecord): RunReport {
   };
 }
 
-/** `Currencies` as flat reward amounts (`renown`, `trophies`, `favor:<deity>`), leaving out zeros. */
+/** `Currencies` as flat reward amounts (`renown`, `trophies`, `fragments`, `favor:<deity>`), leaving out zeros. */
 function rewardsFromCurrencies(c: Currencies): RewardAmounts {
   const out: RewardAmounts = {};
   if (c.renown > 0) out[RENOWN] = c.renown;
   if (c.trophies > 0) out[TROPHIES] = c.trophies;
+  if (c.fragments > 0) out[FRAGMENTS] = c.fragments;
   for (const [deity, n] of Object.entries(c.favor)) if (n > 0) out[favorKey(deity)] = n;
   return out;
 }

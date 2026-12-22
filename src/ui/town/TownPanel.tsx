@@ -1,10 +1,11 @@
 import { BUILDINGS, CONTRACTS, defName, describeMilestone, describeProgress, tierGateId } from '../../content';
 import type { BuildingDef, Milestone } from '../../content';
 import { formatNumber } from '../../core';
-import { latestUnlocks, lockingMilestone, milestoneProgress, questOffer, unlockOf } from '../../meta';
+import { CURRENCY_INFO, latestUnlocks, lockingMilestone, milestoneProgress, questOffer, unlockOf } from '../../meta';
 import { describeRequirement } from '../../sim';
 import { Tabs, Tooltip } from '../kit';
 import type { TabItem } from '../kit';
+import { FRAGMENTS_ICON, hasEarnedFragments } from '../shell/fragments';
 import { useProfileStore } from '../stores/profileStore';
 import { BUILDING_PANELS } from './panels';
 import styles from './TownPanel.module.css';
@@ -17,7 +18,7 @@ import { UpgradeTree } from './UpgradeTree';
  */
 export function TownPanel() {
   const profile = useProfileStore((s) => s.profile);
-  const { renown, trophies } = profile.currencies;
+  const { renown, trophies, fragments } = profile.currencies;
   const fresh = new Set(latestUnlocks(profile).map((u) => u.id));
   // A building is new when it just opened, or when a tier of it did (ETH-170).
   const isFresh = (building: BuildingDef) => fresh.has(building.id) || (building.tierGates ?? []).some((g) => fresh.has(tierGateId(building.id, g.fromTier)));
@@ -82,6 +83,16 @@ export function TownPanel() {
             <span className="sr-only">Trophies</span> {formatNumber(trophies)}
           </span>
         </Tooltip>
+        {hasEarnedFragments(profile) && (
+          <Tooltip content={`Banked Chart Fragments. ${CURRENCY_INFO.fragments.about}`}>
+            <span tabIndex={0}>
+              <span aria-hidden="true" className={styles.fragments}>
+                {FRAGMENTS_ICON}
+              </span>
+              <span className="sr-only">Chart Fragments</span> {formatNumber(fragments)}
+            </span>
+          </Tooltip>
+        )}
       </div>
       <Tabs label="Buildings" items={items} />
     </div>
