@@ -7,9 +7,9 @@ import {
   BONUS_SECTIONS,
   BUILDINGS,
   CARTOGRAPHER_CHARTS,
+  chartNeeded,
   CONTRACT_COLD_ANVIL,
   CONTRACTS,
-  defineBonusSection,
   DUNGEON_UNDERFOLD,
   ITEMS,
   registerCartographer,
@@ -39,7 +39,8 @@ import { availableContracts } from '../../src/meta/prepare/contracts';
 import { checkGame, createRun, emptyRunResult, planFloor } from '../../src/sim';
 import type { RunResult } from '../../src/sim';
 import { buildHeadlessConfig, buildHeadlessProfile } from '../../tools/headless/config';
-import { registerTestSection, TEST_SECTION_ID } from '../../tools/testSection';
+import { registerTestSection } from '../../tools/testSection';
+import { cloneTestSection } from '../sectionClone';
 
 const BUILDING = 'building.cartographer';
 const QUEST = 'contract.surveyors_case';
@@ -48,7 +49,7 @@ const ROOTPATHS = 'upgrade.rootpaths';
 const PLANS = 'upgrade.vault_plans';
 const TYPES = ['section.elder_grove', 'section.treasure_vault', 'section.silent_bellfoundry', 'section.collapsed_survey', 'section.trial_hall'];
 
-const addType = (id: string) => defineBonusSection({ ...BONUS_SECTIONS.get(TEST_SECTION_ID), id, name: id.slice('section.'.length) });
+const addType = (id: string) => cloneTestSection(id, id.slice('section.'.length));
 
 const done = (outcome: RunResult['outcome'], extra: Partial<RunResult> = {}): RunResult => ({
   ...emptyRunResult(outcome),
@@ -173,6 +174,12 @@ describe('buying a chart', () => {
     const later = applyRunResult(quest, { ...emptyRunResult('retreat'), atRisk: { fragments: 10 }, extras: { 'track.fragments': { fragments: 10, found: [SKETCH] } } });
     expect(later.currencies.fragments).toBe(14);
     expect(canPurchase(later, ROOTPATHS)).toEqual({ ok: true });
+  });
+});
+
+describe('a sealed gate’s text', () => {
+  it('names the chart the Cartographer sells for it', () => {
+    expect(chartNeeded('section.elder_grove')).toBe('It needs Rootpaths, sold by the Cartographer.');
   });
 });
 
