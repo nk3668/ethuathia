@@ -66,5 +66,5 @@ More items are added when M1 becomes the current milestone.
 - [x] [ETH-357 Keep Underfold gear out of Old Delve Deep Surge finds](ETH-357-old-delve-deep-surge-loot.md)
 - [x] [ETH-361 Let auto-equip put on clearly better unidentified gear that gives no armor](ETH-361-unidentified-evasion-gear-gate.md)
 - [x] [ETH-362 Account for weight when an overloaded adventurer drops items](ETH-362-drop-order-ignores-weight.md)
-- [ ] [ETH-363 Let auto-equip compare gear when a stat has no weight](ETH-363-unweighable-gear-stats.md)
+- [x] [ETH-363 Let auto-equip compare gear when a stat has no weight](ETH-363-unweighable-gear-stats.md)
 - [ ] [ETH-364 Stop auto-equip risking a curse for unidentified gear the wearer is untrained with](ETH-364-untrained-unidentified-gear.md)

@@ -571,7 +571,7 @@ const CLASS_TREES = [
     ]},
   ]},
   { id: 'mistcaller', name: 'Mistcaller', item: 'ETH-204 (the class: ETH-198)', starting: 'Spring Rain, Ember Bolt',
-    build: 'Its default tactics are Tideweaver · Back line · Casters, which Wellspring suits best. The Damage role gives the Mistcaller +1 MP recovery (one MP every 7 turns in combat instead of 8, ETH-350). The other Mistcaller-only role, Pyrecaster, casts or shoots before it steps: with a ranged weapon in hand, a foe in its range and none adjacent, it uses the best ready ranged spell and otherwise shoots. It gets +3 MP recovery (one MP every 5 turns in combat instead of 8) and weighs gear for damage, accuracy, MP, HP and evasion over heavy armor.',
+    build: 'Its default tactics are Tideweaver · Back line · Casters, which Wellspring suits best. The Damage role gives the Mistcaller +1 MP recovery (one MP every 7 turns in combat instead of 8, ETH-350). The other Mistcaller-only role, Pyrecaster, casts or shoots before it steps: with a foe in sight and none adjacent, it uses the best ready spell that reaches (casting needs no weapon) and otherwise shoots, which needs a ranged weapon in hand and the foe within its range (ETH-371). It gets +3 MP recovery (one MP every 5 turns in combat instead of 8) and weighs gear for damage, accuracy, MP, HP and evasion over heavy armor.',
     trees: [
     { name: 'Wellspring', theme: 'Water that heals: rain over time, cleansing, and springs on the ground.', nodes: [
       { row: 1, kind: 'ability', name: 'Purify', tags: ['heal'], facts: 'one ally within 5 · cd 12 · 3 MP', eff: 'Washes away Poisoned, Burning, Bleeding and Chilled, and heals 3.', when: 'an ally with one of those statuses', needs: 'status removal' },

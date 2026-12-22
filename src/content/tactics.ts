@@ -26,7 +26,7 @@ import { z } from 'zod';
 import { Registry } from '../core';
 import type { Def } from '../core';
 import type { ContentKind, ContentRef } from './kind';
-import { DAMAGE_GEAR_WEIGHTS, gearWeightProblems, HEALER_GEAR_WEIGHTS, WEIGHED_STATS } from './gearWeights';
+import { DAMAGE_GEAR_WEIGHTS, gearWeightProblems, HEALER_GEAR_WEIGHTS, ROLE_WEIGHED_STATS } from './gearWeights';
 import type { GearWeights } from './gearWeights';
 import {
   LOOSE_CLOSE,
@@ -227,7 +227,7 @@ export const TACTIC_KIND: ContentKind<TacticDef> = {
       exclusiveWith: z.array(idSchema('tactic')).optional(),
       requires: fitSchema.optional(),
       favors: z.array(favorsSchema).min(1).optional(),
-      gearWeights: z.partialRecord(z.enum(WEIGHED_STATS), z.number()).optional(),
+      gearWeights: z.partialRecord(z.enum(ROLE_WEIGHED_STATS), z.number()).optional(),
     })
     .superRefine((def, ctx) => {
       const problem = (path: string, message: string) => ctx.addIssue({ code: 'custom', path: [path], message });

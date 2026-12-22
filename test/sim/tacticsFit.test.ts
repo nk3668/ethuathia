@@ -357,6 +357,39 @@ describe('good fit', () => {
     expect(checkInvariants(state)).toEqual([]);
   });
 
+  it('is credited for its casts whatever it wields, and asks for what the baseline alone would (ETH-371)', () => {
+    for (const weapon of ['item.sling', 'item.ashwood_staff', null]) {
+      for (const tiles of [2, 4, 5, 6, 7]) {
+        for (const ready of [true, false]) {
+          const { state, actors } = party(member('Pyre', 'class.mistcaller', { role: PYRECASTER }));
+          const pyre = actors[0] as AiActor;
+          const inventory = pyre.inventory as { items: unknown[]; equipped: Record<string, unknown> };
+          inventory.items = [];
+          if (weapon === null) delete inventory.equipped.mainHand;
+          else inventory.equipped.mainHand = newItem(weapon);
+          if (!ready) pyre.actor.cooldowns = { 'ability.ember_bolt': 2 };
+          at(state, pyre, 2, 1);
+          foe(state, RAT, 2 + tiles, 1);
+          const label = `${weapon ?? 'empty hand'}, ${tiles} tiles, ${ready ? 'ready' : 'recovering'}`;
+
+          const chosen = chooseRule({ state, actor: pyre });
+          const alone = chooseRule({ state, actor: { ...pyre, ai: { ...pyre.ai, rules: [] } } });
+          expect(chosen?.request, label).toEqual(alone?.request);
+
+          const casts = ready && tiles <= 6;
+          const shoots = !casts && weapon === 'item.sling' && tiles <= 4;
+          expect(chosen?.request.id === 'cast', label).toBe(casts);
+          expect(chosen?.request.id === 'shoot', label).toBe(shoots);
+          expect(chosen?.rule.set, label).toBe(casts || shoots ? 'own' : 'baseline');
+          if (casts || shoots) {
+            expect(chosen?.rule.option, label).toBe(PYRECASTER);
+            expect(chosen?.detail, label).toMatch(/^Pyrecaster: /);
+          }
+        }
+      }
+    }
+  });
+
   it('holds its cast and shot rows with a foe next to it or the line of fire blocked', () => {
     const pillar = HALL.map((row, y) => (y === 1 ? `${row.slice(0, 4)}#${row.slice(5)}` : row));
     const setup = (floorText: string[]) => {

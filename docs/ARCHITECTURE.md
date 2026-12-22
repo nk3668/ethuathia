@@ -1074,9 +1074,13 @@ Content in `src/content/items.ts`, sim in `src/sim/items/equipment.ts` and `acti
   or `mixed` with a weighed net above zero (`gearValue.ts`). Each changed stat is worth its weight in
   evasion points (`BASE_GEAR_WEIGHTS` in `src/content/gearWeights.ts`: armor 1.8, evasion 1.2, accuracy 1,
   damage 1.5, HP 0.3, MP 0.15), overridden per stat by the wearer's Role option (`TacticDef.gearWeights`,
-  validated by `gearWeightProblems`). A changed stat with no weight (speed, sight, ...), a differing
-  multiplier or any trigger leaves the pair unweighable and the item held back. The weighing is a
-  difference of linear sums, so if A beats B then B never beats A: no flapping. The trace appends
+  validated by `gearWeightProblems`). Every stat gear changes has a weight (ETH-363), so any two pieces
+  without triggers or effects compare: also carry 0.15, speed 0.3 per 1% (a multiplier, weighed by the
+  difference of the two pieces' multipliers), sight 0.5, status resistance 0.05 per 1% and healing
+  received 0.6, which no Role overrides (`ROLE_WEIGHED_STATS`). Each stat has one weighed operation
+  (`WEIGHED_STAT_OPS`); content that changes a stat any other way, or by a conditional bonus, fails
+  `gearWeightCoverageProblems` (`src/content/gearCoverage.ts`, part of `checkContent`). The weighing is a
+  difference of linear sums, so if A beats B then B never beats A, and no longer cycle exists. The trace appends
   "Riveted mail (Tank weights): armor +2 (5.2), evasion -2 (-1.6), HP +6 (2.7), net +6.3" (`UpgradeVerdict.weighing`);
   the Role is named only when its weights changed a weighed stat. Training, the Range pick, hand rules
   and the identify gate keep their precedence.

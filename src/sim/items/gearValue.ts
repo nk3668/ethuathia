@@ -6,10 +6,11 @@
  * wins when the net is above zero.
  *
  * The weighing is a plain difference of linear sums, so it never flaps: if A beats B, B does not beat
- * A. A stat with no weight (speed, sight, ...) or a multiplier that differs makes the pair unweighable,
- * and the item stays held back for the player to decide.
+ * A, and there are no longer cycles. Every stat gear changes has a weight (ETH-363); speed, a
+ * multiplier, is weighed by the difference of the two multipliers. A change with no weight (content has
+ * none, and its check keeps it so) still makes the pair unweighable, and so do triggers.
  */
-import { BASE_GEAR_WEIGHTS, TACTICS, WEIGHED_STATS, weighedStatLabel } from '../../content';
+import { BASE_GEAR_WEIGHTS, isWeighedChange, ROLE_WEIGHED_STATS, TACTICS, WEIGHED_STAT_OPS, WEIGHED_STATS, weighedStatLabel } from '../../content';
 import type { GearWeights, WeighedStat } from '../../content';
 import type { Entity } from '../state';
 
@@ -42,7 +43,7 @@ export function gearWeightsFor(entity: Entity | undefined): { weights: Record<We
   const def = TACTICS.get(id);
   const over: GearWeights = def.gearWeights ?? {};
   let changed = false;
-  for (const stat of WEIGHED_STATS) {
+  for (const stat of ROLE_WEIGHED_STATS) {
     const w = over[stat];
     if (w !== undefined && w !== weights[stat]) {
       weights[stat] = w;
@@ -63,10 +64,10 @@ export function weighTotals(ta: ReadonlyMap<string, number>, tb: ReadonlyMap<str
     const neutral = key.startsWith('mul:') ? 1 : 0;
     const delta = (ta.get(key) ?? neutral) - (tb.get(key) ?? neutral);
     if (Math.abs(delta) <= 1e-9) continue;
-    // Only an `add:` change to a weighed stat can be weighed; a multiplier or any other op makes the pair unweighable.
-    const stat = key.slice(4);
-    if (!key.startsWith('add:') || !(WEIGHED_STATS as readonly string[]).includes(stat)) return null;
-    parts.push({ stat: stat as WeighedStat, delta, value: delta * weights[stat as WeighedStat] });
+    // Each stat is weighed by its one operation (speed multiplies, the rest adds); anything else makes the pair unweighable.
+    const [op = '', stat = ''] = key.split(':');
+    if (!isWeighedChange(op, stat)) return null;
+    parts.push({ stat, delta, value: delta * weights[stat] });
   }
   parts.sort((x, y) => WEIGHED_STATS.indexOf(x.stat) - WEIGHED_STATS.indexOf(y.stat));
   const net = parts.reduce((sum, p) => sum + p.value, 0);
@@ -84,6 +85,8 @@ function num(n: number, plus: boolean): string {
 /** "Riveted mail (Tank weights): armor +2 (5.2), evasion -2 (-1.6), HP +6 (2.7), net +6.3": the trace line for a weighed pick. */
 export function weighingText(name: string, w: GearWeighing): string {
   const head = `${name.charAt(0).toUpperCase()}${name.slice(1)}${w.role === undefined ? '' : ` (${w.role} weights)`}`;
-  const parts = w.parts.map((p) => `${weighedStatLabel(p.stat)} ${num(p.delta, true)} (${num(p.value, false)})`);
+  // A multiplier's change and status resistance are percentages.
+  const change = (p: WeighedPart) => (WEIGHED_STAT_OPS[p.stat] === 'mul' ? `${num(p.delta * 100, true)}%` : `${num(p.delta, true)}${p.stat === 'statusResist' ? '%' : ''}`);
+  const parts = w.parts.map((p) => `${weighedStatLabel(p.stat)} ${change(p)} (${num(p.value, false)})`);
   return `${head}: ${parts.join(', ')}, net ${num(w.net, true)}`;
 }

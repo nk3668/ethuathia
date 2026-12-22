@@ -23,6 +23,7 @@ import { FEATURE_KIND, FEATURES } from './features';
 import { FLOOR_TYPE_KIND } from './floors';
 import { GRAMMAR_KIND } from './grammars';
 import { gearTypeProblems, ITEM_KIND, ITEMS } from './items';
+import { gearWeightCoverageProblems } from './gearCoverage';
 import { townSupplyProblems } from './reagentItems';
 import { checkKinds, ContentError } from './kind';
 import type { ContentKind, RefTarget } from './kind';
@@ -155,6 +156,7 @@ export function checkContent(targets: readonly RefTarget[] = []): string[] {
     ...tacticFitContentProblems(CLASSES.all()),
     ...gearTypeProblems().map((p) => `item: ${p}`),
     ...townSupplyProblems().map((p) => `town supply: ${p}`),
+    ...gearWeightCoverageProblems().map((p) => `gear weights: ${p}`),
   ];
 }
 
