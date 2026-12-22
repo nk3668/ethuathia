@@ -2,7 +2,7 @@
 id: ETH-361
 title: Let auto-equip put on clearly better unidentified gear that gives no armor
 type: bug
-status: idea
+status: in-progress
 priority: P2
 milestone: M5.6
 epic: combat-items
@@ -42,5 +42,27 @@ Identified plain Dusk treads equip in all 12 cases. The refusals waste deep loot
 - This changes AI behavior in both dungeons, so Old Delve hashes will probably change. Peer review: High.
 - Land it before ETH-299 and ETH-360, since it changes how much gear a deep party wears.
 
+## Spec (approved by Nate, 2026-12-21)
+**Rule.** An unidentified piece's known gain is measured twice: with the wearer's role weights, and with the normal weights (`BASE_GEAR_WEIGHTS`). The larger number is compared with the margin. The role's weights still decide whether the piece is an upgrade at all (`gearBeats`), and the margin itself doesn't change.
+
+Hand-calculated for a Vanguard and plain Dusk treads at floor 19 (margin 2.74), to be confirmed by tests:
+
+| Wearing | Before | After |
+|---|---|---|
+| Bare feet | +2.27, refused | +3.67, equips |
+| Soft boots | +1.96, refused | +3.0, equips |
+| Rootsole boots | +0.96, refused | +1.67, still refused |
+
+No wearer's gain gets smaller, so nothing equipped today is refused. A piece that changes only its base stat (a +1 Armor jerkin) measures the same as before.
+
+- **Code:** `knownGainPoints` in `src/sim/items/equipment.ts`, so `evaluateUpgrade` and `passesIdentifyGate` agree. Reuse `weighTotals` (`gearValue.ts`). The unweighable fallback and `hiddenGearMargin` stay as they are, so the Scroll of Identify order doesn't change.
+- **Log lines:** the held and equip lines print the gain actually used, and say so when the normal weights were used.
+- **Tests:** `test/sim/identifyGate.test.ts` covers the criteria. Existing gate tests keep their expected values.
+- **Also check:** why some identified, affixed Dusk treads stayed in the pack in ETH-353. Record the cause; a fix would be a separate item.
+- **Saves:** no version bump. **Peer review:** High (AI decisions in both dungeons).
+
+Not chosen: counting only the curse risk (unidentified +1 armor would go on from floor 1, against an ETH-142 test), and scaling the margin by role (the Lorekeeper would get pickier).
+
 ## Log
 - 2026-12-21: Filed at Nate's request from the ETH-353 build (PR #311).
+- 2026-12-21: Started in M5.6 Wave 2 (with ETH-337) on `eth-361-unidentified-gear-gate`, from `m56-wave-2`. Nate chose the fair measure over the two other options and approved the spec.
