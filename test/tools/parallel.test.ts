@@ -13,6 +13,8 @@ describe('parallel harness (ETH-152)', () => {
     const parallel = await runSeedsParallel(1, 6, options, 3);
     expect(parallel.map((r) => r.seed)).toEqual([1, 2, 3, 4, 5, 6]);
     expect(parallel.map((r) => r.hash)).toEqual(serial.map((r) => r.hash));
+    // The workers run a bundle of the harness, this thread the sources: every field must agree (ETH-352).
+    expect(parallel).toEqual(serial);
     expect(formatReport(parallel, cap)).toBe(formatReport(serial, cap));
     const args = { from: 1, seeds: 6, cap, party: 1 };
     expect(JSON.stringify(makeReport(args, parallel))).toBe(JSON.stringify(makeReport(args, serial)));
