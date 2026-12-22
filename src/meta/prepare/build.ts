@@ -4,6 +4,7 @@
  * through it, so what the town bought always reaches the run.
  */
 import {
+  BONUS_SECTIONS,
   CLASSES,
   CONTRACTS,
   isBuildingQuest,
@@ -29,7 +30,7 @@ import { milestoneRequirements } from '../milestones';
 import { newRecord, setRecordTalents } from '../adventurers';
 import { deductSupplies } from '../supplies';
 import { ownsTalentTrees, playableTalents } from '../talents';
-import { ownedNodes, rankOf } from '../upgrades';
+import { ownedNodes, profileGrants, rankOf } from '../upgrades';
 import { availableClasses } from './available';
 import type { BuildCtx } from './choice';
 import { CHOICE_ENTRIES } from './index';
@@ -106,6 +107,12 @@ export function upgradeBonusModifiers(profile: Profile): RunModifierConfig[] {
 }
 
 
+/** The section types owned upgrades unlock (ETH-301), in purchase order, each once. */
+function openSectionsOf(profile: Profile): string[] {
+  const ids = profileGrants(profile).flatMap(({ grant }) => (grant.kind === 'unlock' && BONUS_SECTIONS.has(grant.id) ? [grant.id] : []));
+  return [...new Set(ids)];
+}
+
 /**
  * The run config for `choices` on this profile: each `RUN_CHOICES` section applies its choice in
  * order (random recruits draw from `seed`, so the same seed gives the same party), then the
@@ -133,6 +140,9 @@ export function buildRunConfig(profile: Profile, choices: RunChoices, seed: numb
   if (watch.length > 0) config.watchRequirements = watch;
   // The Lost Charts the guild holds (ETH-300): none of them drops again.
   if (profile.lostCharts.owned.length > 0) config.ownedLostCharts = [...profile.lostCharts.owned];
+  // The bonus sections the guild's access charts open (ETH-301).
+  const openSections = openSectionsOf(profile);
+  if (openSections.length > 0) config.openSections = openSections;
   // Habit slots (ETH-194): the sim refuses more habits than this.
   config.habitSlots = habitSlotsOf(profile);
   const problems = checkRunConfig(config);

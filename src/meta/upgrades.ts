@@ -14,12 +14,13 @@
  * - `capacity(profile, key, base)`: a limit such as `partySize` or `contractSlots` (ETH-028).
  * - `isUnlocked(profile, id)`: whether an upgrade unlocked a content id (ETH-036 class unlocks).
  */
-import { BUILDINGS, defName, describeMilestone, findDef, groupNodes, maxRank, rankPrice, tierGateId, UPGRADES } from '../content';
+import { BUILDINGS, defName, describeMilestone, findDef, groupNodes, LOST_CHARTS, maxRank, rankPrice, tierGateId, UPGRADES } from '../content';
 import type { CapacityKey, Milestone, TierGate, UpgradeGrant, UpgradeNodeDef } from '../content';
 import { formatNumber } from '../core';
 import { describeRequirement } from '../sim';
 import { CURRENCY_INFO, subtractCurrencies } from './currencies';
 import type { Currencies } from './currencies';
+import { lostChartCarrier } from './lostChartHint';
 import { isMilestoneOpen, lockingMilestone } from './milestones';
 import type { Profile } from './profile';
 import { currenciesFromRewards } from './runResult';
@@ -203,6 +204,12 @@ export function canPurchase(profile: Profile, nodeId: string): PurchaseCheck {
   const missing = node.requires.filter((id) => !owns(profile, id));
   if (missing.length > 0) {
     return { ok: false, status: 'locked', missing, reason: `Needs ${missing.map(nodeName).join(' and ')} first.` };
+  }
+
+  // An access chart (ETH-301) needs its Lost Chart before its price is worth counting.
+  if (node.lostChart !== undefined && !profile.lostCharts.owned.includes(node.lostChart)) {
+    const chart = LOST_CHARTS.get(node.lostChart).name;
+    return { ok: false, status: 'locked', missing: [], reason: `Needs a Lost Chart, ${chart}, ${lostChartCarrier(profile, node.lostChart)}.` };
   }
 
   const short = shortfall(profile.currencies, rankCost(node, rank + 1));

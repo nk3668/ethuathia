@@ -1,4 +1,4 @@
-import { groupNodes, maxRank, UPGRADE_HELP, UPGRADES } from '../../content';
+import { groupNodes, LOST_CHARTS, maxRank, UPGRADE_HELP, UPGRADES } from '../../content';
 import type { UpgradeNodeDef } from '../../content';
 import { canPurchase, describeGrant, formatCurrencies, nextRankCost, owns, rankCost, rankOf, respecFee } from '../../meta';
 import type { NodeStatus, Profile } from '../../meta';
@@ -61,6 +61,14 @@ export function NodeFacts({ node, profile }: { node: UpgradeNodeDef; profile: Pr
         <>
           <dt>Right now</dt>
           <dd>{room}</dd>
+        </>
+      )}
+      {node.lostChart !== undefined && LOST_CHARTS.has(node.lostChart) && (
+        <>
+          <dt>Lost Chart</dt>
+          <dd>
+            {LOST_CHARTS.get(node.lostChart).name} {profile.lostCharts.owned.includes(node.lostChart) ? '(✓ held)' : '(not held)'}
+          </dd>
         </>
       )}
       <dt>Requires</dt>

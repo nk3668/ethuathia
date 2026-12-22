@@ -267,9 +267,10 @@ export function buildHeadlessProfile(preset: HeadlessPreset = 'fresh', upgrades:
       profile = purchase(profile, id);
     } else if (
       check.status === 'locked' &&
-      ((check.missing?.length ?? 0) > 0 || node.reveal !== undefined || (force && tierGate(profile, node.building, node.tier) !== null))
+      ((check.missing?.length ?? 0) > 0 || node.reveal !== undefined || node.lostChart !== undefined || (force && tierGate(profile, node.building, node.tier) !== null))
     ) {
-      // Missing prerequisites, a node a run must reveal first (ETH-036), or (with a trailing !) a closed building tier: a sweep attaches it directly.
+      // Missing prerequisites, a node a run must reveal first (ETH-036), an access chart whose Lost Chart or building only a run
+      // gives (ETH-301), or (with a trailing !) a closed building tier: a sweep attaches it directly.
       profile = { ...profile, upgrades: { ...profile.upgrades, owned: [...profile.upgrades.owned, id] } };
     } else {
       throw new Error(`Cannot apply upgrade "${id}": ${check.reason}`);

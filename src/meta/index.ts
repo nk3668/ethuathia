@@ -37,6 +37,7 @@ export type { DecodeResult, StoredSlice } from './save';
 export { defineSlice } from './slice';
 export type { ProfileBefore, ProfileSlice, SliceMigration, SliceState } from './slice';
 export { discoveriesSchema, mergeMonsterKills, monsterKillsSchema } from './slices/codex';
+export { lostChartCarrier } from './lostChartHint';
 export type { Codex, MonsterKills } from './slices/codex';
 export { HISTORY_LIMIT, recordMoments, RUN_RECORD_MOMENTS, runRecord } from './slices/history';
 export type { History, RunRecord, RunRecordContract, RunRecordGold, RunRecordItems, RunRecordMember, RunRecordSalvage } from './slices/history';

@@ -8,6 +8,8 @@
  * - An owned unranked node counts as bought (1).
  * - A ranked node counts in proportion to its ranks: 2 of 5 ranks is 0.4.
  * - A pick-one group counts once (it can only ever be bought once): bought when a member is owned.
+ * - A Cartographer access chart (`lostChart`, ETH-301) counts in neither number: it needs a Lost Chart,
+ *   so the player can't simply buy it.
  * The text rounds the bought count down to a whole number ("4 of 13"); the check uses the exact one.
  *
  * A **tier quest** (ETH-170) is offered by the same rule over just its own building's nodes in its
@@ -40,6 +42,7 @@ export function upgradeShare(profile: Profile, onlyBuilding?: string): UpgradeSh
   const groups = new Set<string>();
   for (const node of UPGRADES.all()) {
     if (onlyBuilding !== undefined && node.building !== onlyBuilding) continue;
+    if (node.lostChart !== undefined) continue;
     if (!BUILDINGS.has(node.building) || !isMilestoneOpen(profile, node.building)) continue;
     if (tierGate(profile, node.building, node.tier) !== null) continue;
     if (node.exclusiveGroup !== undefined) {

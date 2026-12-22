@@ -79,7 +79,8 @@ export function formatPacing(income: PacingIncome): string {
       lines.push(
         `  ${name.padEnd(28)} ${String(s.price).padStart(5)} ${s.currency.padEnd(8)} ` +
           `alone ${own.toFixed(1).padStart(5)} runs, cumulative ${runsToEarn(spent, income).padStart(5)} runs` +
-          (s.node.reveal === undefined ? '' : ' (revealed by a milestone)'),
+          (s.node.reveal === undefined ? '' : ' (revealed by a milestone)') +
+          (s.node.lostChart === undefined ? '' : ' (also needs a Lost Chart)'),
       );
     }
     lines.push(`  -- band ${band} done after ${runsToEarn(spent, income)} runs`);
