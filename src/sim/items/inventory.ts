@@ -198,7 +198,7 @@ interface DropCandidate {
   /** Weight of one; 0 for an entry that is never dropped. */
   weight: number;
   qty: number;
-  /** The player's gear order marks it `keep` (ETH-215): it goes only when nothing else can. */
+  /** The player's gear order marks it `keep` (ETH-215): it goes only when shedding everything else would not be enough, and lighter things may then stay. */
   kept?: true;
 }
 

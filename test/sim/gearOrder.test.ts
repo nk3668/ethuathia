@@ -213,7 +213,7 @@ describe('which instance is ordered', () => {
 });
 
 describe('overloaded drops and raw requests', () => {
-  it('drops anything else before a kept item, and a kept one only when nothing else can go', () => {
+  it('drops anything else before a kept item, and a kept one only when shedding everything else is not enough', () => {
     const { state, hero } = setup();
     // Reagents are never dropped; this many put any weapon on top over the limit.
     const ballast = { def: 'item.calling_salt', qty: carryLimit(state, hero) };

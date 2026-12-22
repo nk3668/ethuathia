@@ -86,6 +86,8 @@ One approach: work out the whole set to drop at once, then use it in the drop ru
 
 **Checks:** the reproduction above, a seeded property test over random packs, and 20 seeds each before and after on the Old Delve (solo, and a progressed party of four) and the Underfold (`uf_ready`). No tuning here. Peer review: High (AI decisions, changed test expectations).
 
+**Decision (edge case, 2026-12-22):** it does loop, on `main` too: an overloaded adventurer picks up a weapon of the kind their Range pick wants, drops it before equipping it, and picks it up again. Nate chose to judge a change of weapon kind by the drop planner at pickup, so it is taken only if it would survive. Rejected: equipping it while overloaded, and protecting it from being dropped.
+
 **Decision:** Nate chose lowest value per weight over "cheapest first, minus the needless" and "fewest items dropped".
 
 ## Log

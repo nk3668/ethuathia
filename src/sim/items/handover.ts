@@ -156,7 +156,7 @@ export function gearNeedMove(state: RunState, giver: Entity, candidates: readonl
 /**
  * The overload move for `giver`: the entry the drop rule would drop first, if it is gear or a potion, goes to the
  * ally with the most room (`candidates`, party order on a tie) that can take all of what must go. Never splits a
- * mixed stack, and never a kept item (`nextSurplus` only picks one when nothing else is left, which is skipped).
+ * mixed stack, and never a kept item (`nextSurplus` picks one only when shedding everything else would not be enough, and it is skipped).
  */
 export function surplusMove(state: RunState, giver: Entity, candidates: readonly ActorEntity[], room: (a: ActorEntity, item: ItemInstance, qty: number) => boolean): Move | null {
   if (!isOverloaded(state, giver)) return null;
