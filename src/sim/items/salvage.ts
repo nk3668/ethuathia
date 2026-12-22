@@ -1,6 +1,6 @@
 /**
  * Field Salvage Kit (ETH-188): while the Smithy's opt-in node is switched on for a run
- * (`RunConfig.salvage`), an overloaded adventurer whose least valuable pack entry is plain, identified
+ * (`RunConfig.salvage`), an overloaded adventurer whose next entry to go (worth least for its weight) is plain, identified
  * gear breaks it down into scrap instead of dropping it. The scrap weighs nothing and is not an item:
  * it is a tally of value (`track.salvage`) that pays Trophies at the exit-sale rate
  * (`VALUE_PER_TROPHY`). Those Trophies join the run's at-risk total (a wipe loses its share like any

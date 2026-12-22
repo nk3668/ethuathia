@@ -9,7 +9,7 @@
  *   against the swap cap. The baseline's `act.hand_over_gear` and `act.hand_over_surplus` use it.
  *
  * Only gear and potions move. Every choice reads what the party knows: `upgradeSlot` compares known stats,
- * `lowestValueIndex` the same value the drop rule uses, and names come from `itemName` as the carrier sees them
+ * `nextSurplus` the same planner the drop rule uses, and names come from `itemName` as the carrier sees them
  * (docs/ARCHITECTURE.md §11.6). A handed item loses the player's `chosen` mark (ETH-215) and the AI never hands
  * away a kept one. Nothing here draws a random number, except that a part of a mixed stack, which only a player
  * can give, is drawn from the seeded loot stream like a drop.
@@ -19,7 +19,7 @@ import { isGearDef } from './identify';
 import { itemDef } from './instance';
 import type { ItemInstance } from './instance';
 import { isInstanceTypeKnown } from './identify';
-import { instanceFingerprint, inventoryOf, addToInventory, carryLimit, carryWeight, isOverloaded, lowestValueIndex, takeFromInventory } from './inventory';
+import { instanceFingerprint, inventoryOf, addToInventory, carryLimit, carryWeight, isOverloaded, nextSurplus, takeFromInventory } from './inventory';
 import { nameField, itemName } from './name';
 import { upgradeSlot } from './equipment';
 import { trainingShortfall } from './training';
@@ -156,17 +156,15 @@ export function gearNeedMove(state: RunState, giver: Entity, candidates: readonl
 /**
  * The overload move for `giver`: the entry the drop rule would drop first, if it is gear or a potion, goes to the
  * ally with the most room (`candidates`, party order on a tie) that can take all of what must go. Never splits a
- * mixed stack, and never a kept item (`lowestValueIndex` only picks one when nothing else is left, which is skipped).
+ * mixed stack, and never a kept item (`nextSurplus` only picks one when nothing else is left, which is skipped).
  */
 export function surplusMove(state: RunState, giver: Entity, candidates: readonly ActorEntity[], room: (a: ActorEntity, item: ItemInstance, qty: number) => boolean): Move | null {
   if (!isOverloaded(state, giver)) return null;
-  const index = lowestValueIndex(state, giver);
-  if (index === null) return null;
+  const next = nextSurplus(state, giver);
+  if (next === null) return null;
+  const { index, qty } = next;
   const entry = inventoryOf(giver)[index] as ItemInstance;
   if (!isHandable(entry) || entry.chosen === 'keep') return null;
-  const def = itemDef(entry);
-  const excess = carryWeight(state, giver) - carryLimit(state, giver);
-  const qty = Math.max(1, Math.min(entry.qty, Math.ceil(excess / Math.max(1, def.weight))));
   if (entry.mix !== undefined && qty < entry.qty) return null;
   let best: ActorEntity | null = null;
   let bestFree = -1;
@@ -214,7 +212,7 @@ export const ACT_HAND_OVER_SURPLUS = defineRuleAction({
   id: 'act.hand_over_surplus',
   name: 'Hand the surplus to an ally',
   description:
-    'With the Smithy’s Bucket Brigade, while overloaded: hand the least valuable thing carried (if it is gear or a potion) to an adjacent ally who has room for it, before salvaging or dropping it. It takes a turn. With nobody adjacent and with room, the usual salvage and drop follow.',
+    'With the Smithy’s Bucket Brigade, while overloaded: hand what is worth least for its weight (if it is gear or a potion) to an adjacent ally who has room for it, before salvaging or dropping it. It takes a turn. With nobody adjacent and with room, the usual salvage and drop follow.',
   parse: noParams,
   resolve(ctx: AiCtx): Resolved | null {
     const { state, actor } = ctx;

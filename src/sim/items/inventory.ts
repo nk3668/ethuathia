@@ -23,7 +23,7 @@ import { appearanceName, isItemIdentified, isTypeIdentified } from './identify';
 import { addToStacks, canStack, itemDef, itemWeight, stackSize, takePart } from './instance';
 import { drawHidden, hiddenCounts, isSecretConsumable, mergeHidden, setHiddenCounts } from './mix';
 import type { InventoryPart, ItemAffix, ItemEnchantment, ItemInstance } from './instance';
-import { upgradeSlot, weaponKindOf } from './equipment';
+import { equipSlotOf, evaluateUpgrade, weaponKindOf } from './equipment';
 import { unitValue } from './value';
 
 /** An item as the party last saw it on a tile. A copy, so it goes stale when the real one changes. */
@@ -177,64 +177,109 @@ function isSpareKitGear(entity: Entity, item: ItemInstance): boolean {
   return worn !== undefined && weaponKindOf(worn) !== weaponKindOf(item);
 }
 
-/**
- * Pack entries that can be dropped to lighten the load: anything with weight that isn't a relic.
- * Returned as indices into the pack.
- */
+/** True if `item`, carried by `entity`, can be dropped to lighten the load: anything with weight but a relic, a reagent or a spare kit weapon. */
+function isDroppable(entity: Entity, item: ItemInstance): boolean {
+  const def = itemDef(item);
+  return def.weight > 0 && def.category !== 'relic' && def.category !== 'reagent' && !isSpareKitGear(entity, item);
+}
+
+/** The pack entries that can be dropped (`isDroppable`), as indices into the pack. */
 export function droppableIndices(entity: Entity): number[] {
   const out: number[] = [];
   inventoryOf(entity).forEach((item, i) => {
-    const def = itemDef(item);
-    if (def.weight > 0 && def.category !== 'relic' && def.category !== 'reagent' && !isSpareKitGear(entity, item)) out.push(i);
+    if (isDroppable(entity, item)) out.push(i);
   });
   return out;
 }
 
-/** One pack entry as the drop order sees it. */
+/** One pack entry as the drop planner sees it. */
 interface DropCandidate {
   value: number;
+  /** Weight of one; 0 for an entry that is never dropped. */
   weight: number;
   qty: number;
   /** The player's gear order marks it `keep` (ETH-215): it goes only when nothing else can. */
   kept?: true;
 }
 
-/** The candidate dropped first: the lowest unit value, the latest on a tie; a kept item only when nothing else is left. `null` if none is left. */
-function firstToDrop(entries: readonly DropCandidate[]): number | null {
-  const pick = (kept: boolean): number | null => {
-    let best: number | null = null;
-    entries.forEach((e, i) => {
-      if ((e.kept === true) === kept && e.qty > 0 && e.weight > 0 && (best === null || e.value <= (entries[best] as DropCandidate).value)) best = i;
-    });
-    return best;
-  };
-  return pick(false) ?? pick(true);
-}
-
-function candidates(state: RunState, entity: Entity): DropCandidate[] {
-  return inventoryOf(entity).map((item) => {
-    const def = itemDef(item);
-    const droppable = def.weight > 0 && def.category !== 'relic' && def.category !== 'reagent' && !isSpareKitGear(entity, item);
-    return { value: unitValue(state, item), weight: droppable ? def.weight : 0, qty: item.qty, ...(item.chosen === 'keep' ? { kept: true as const } : {}) };
-  });
+/** Units of one entry (by index into the candidates) that have to go. */
+interface Surplus {
+  index: number;
+  qty: number;
 }
 
 /**
- * The pack entry to drop first when overloaded: the droppable entry (`droppableIndices`) whose
- * one item is worth least (`unitValue`), the latest on a tie, so something just picked up goes
- * before an equal one carried longer. `null` if nothing can be dropped.
+ * The one drop planner (ETH-362): what has to go for `weight` to come within `limit`, in the order it goes.
+ *
+ * 1. Take droppable units by value per weight, lowest first, the latest entry on a tie and `keep` entries after all
+ *    others, until the load fits (or nothing is left).
+ * 2. Go back through them in exactly the reverse order and give back every unit that still fits.
+ *
+ * The result is minimal (giving any one unit back would not fit), and dropping its first stack then planning again
+ * gives the rest of it. `fits` is false if even dropping everything droppable is not enough.
  */
-export function lowestValueIndex(state: RunState, entity: Entity): number | null {
-  return firstToDrop(candidates(state, entity));
+function planSurplus(entries: readonly DropCandidate[], weight: number, limit: number): { drops: Surplus[]; fits: boolean } {
+  let excess = weight - limit;
+  if (excess <= 0) return { drops: [], fits: true };
+  const order: number[] = [];
+  entries.forEach((e, i) => {
+    if (e.weight > 0 && e.qty > 0) order.push(i);
+  });
+  // Ratios are compared by cross-multiplying, so equal ones tie exactly.
+  order.sort((i, j) => {
+    const a = entries[i] as DropCandidate;
+    const b = entries[j] as DropCandidate;
+    return Number(a.kept === true) - Number(b.kept === true) || a.value * b.weight - b.value * a.weight || j - i;
+  });
+  const taken: Surplus[] = [];
+  for (const index of order) {
+    if (excess <= 0) break;
+    const e = entries[index] as DropCandidate;
+    const qty = Math.min(e.qty, Math.ceil(excess / e.weight));
+    excess -= qty * e.weight;
+    taken.push({ index, qty });
+  }
+  if (excess > 0) return { drops: taken, fits: false };
+  let slack = -excess;
+  for (let k = taken.length - 1; k >= 0; k--) {
+    const t = taken[k] as Surplus;
+    const each = (entries[t.index] as DropCandidate).weight;
+    const back = Math.min(t.qty, Math.floor(slack / each));
+    t.qty -= back;
+    slack -= back * each;
+  }
+  return { drops: taken.filter((t) => t.qty > 0), fits: true };
+}
+
+function candidate(state: RunState, entity: Entity, item: ItemInstance): DropCandidate {
+  return {
+    value: unitValue(state, item),
+    weight: isDroppable(entity, item) ? itemDef(item).weight : 0,
+    qty: item.qty,
+    ...(item.chosen === 'keep' ? { kept: true as const } : {}),
+  };
+}
+
+/**
+ * What an overloaded `entity` sheds next (`planSurplus`): the pack entry and how many of it. The drop, salvage,
+ * stash and hand-over rules all use it. `null` when the pack is within Carry, or nothing in it can be dropped.
+ */
+export function nextSurplus(state: RunState, entity: Entity): { index: number; qty: number } | null {
+  const weight = carryWeight(state, entity);
+  const limit = carryLimit(state, entity);
+  if (weight <= limit) return null;
+  return planSurplus(inventoryOf(entity).map((item) => candidate(state, entity, item)), weight, limit).drops[0] ?? null;
 }
 
 /**
  * Whether `actor` wants `item` in its pack (CLAUDE.md §5.3): never junk or corpses; always gold
- * (it goes to the purse) and relics; anything else if it would stay in the pack once the actor
- * dropped its least valuable things one by one (`lowestValueIndex`) until it is within `carry`
- * again. So an adventurer never picks up what it would drop straight away, and never drops
- * something it would pick up again. A clear upgrade to its gear (`upgradeSlot`) is always wanted:
- * it is put on at once and worn gear doesn't count against Carry.
+ * (it goes to the purse) and relics; anything else only if all of it would stay once the actor had
+ * shed its surplus (`planSurplus`, with `item` as the latest entry) and the rest would fit. So an
+ * adventurer never picks up what it would drop straight away, nor takes back what it just dropped.
+ * A clear upgrade the overloaded equip rule would put on (`equipSlotOf` with no swaps) is always
+ * wanted: it goes on at once and worn gear doesn't count against Carry. A change of weapon kind for
+ * the Range pick is not put on while overloaded, so it is judged by the planner like anything else.
+ * When it is taken up later, the weapon it replaces changes the load, so something shed for it may then fit again.
  */
 export function wantsItem(state: RunState, actor: Entity, item: ItemInstance): boolean {
   const def = itemDef(item);
@@ -242,21 +287,13 @@ export function wantsItem(state: RunState, actor: Entity, item: ItemInstance): b
   if (isKnownCursed(state, item)) return false;
   if (def.category === 'gold' || def.category === 'relic') return true;
   if (def.category === 'reagent' && !partyHasReagentAbility(state)) return false;
-  if (upgradeSlot(state, actor, item) !== null) return true;
   const limit = carryLimit(state, actor);
-  let weight = carryWeight(state, actor) + itemWeight(item);
+  const weight = carryWeight(state, actor) + itemWeight(item);
   if (weight <= limit) return true;
-  const entries = [...candidates(state, actor), { value: unitValue(state, item), weight: def.weight, qty: item.qty }];
-  const mine = entries.length - 1;
-  while (weight > limit) {
-    const i = firstToDrop(entries);
-    if (i === null) return false;
-    if (i === mine) return false;
-    const e = entries[i] as DropCandidate;
-    e.qty--;
-    weight -= e.weight;
-  }
-  return true;
+  if (equipSlotOf(evaluateUpgrade(state, actor, item), false) !== null) return true;
+  const entries = [...inventoryOf(actor), item].map((i) => candidate(state, actor, i));
+  const { drops, fits } = planSurplus(entries, weight, limit);
+  return fits && !drops.some((d) => d.index === entries.length - 1);
 }
 
 // ---------------------------------------------------------------------------------------------

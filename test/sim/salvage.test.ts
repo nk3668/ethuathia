@@ -38,7 +38,8 @@ function setup(pack: ItemInstance[], config: Partial<RunConfig> = { salvage: tru
   return { state, hero };
 }
 
-const mails = (): ItemInstance[] => [1, 2, 3].map(() => ({ def: MAIL, qty: 1 }));
+// Reagents are never dropped: these fill Carry, so whatever follows them in the pack is what has to go.
+const ballast = (): ItemInstance[] => [1, 2, 3].map(() => ({ def: 'item.calling_salt', qty: 8 }));
 const choice = (state: RunState, hero: ActorEntity) => {
   const c = chooseRule({ state, actor: hero as AiActor });
   return { action: c?.action ?? null, request: c?.request ?? null };
@@ -46,15 +47,15 @@ const choice = (state: RunState, hero: ActorEntity) => {
 const act = (actor: EntityId, action: ActionRequest): Command => ({ type: 'playerAction', actor, action });
 
 describe('the salvage rule', () => {
-  it('breaks the least valuable plain identified gear down instead of dropping it', () => {
-    const { state, hero } = setup([...mails(), { def: CAP, qty: 1 }]);
+  it('breaks the plain identified gear next to go down instead of dropping it', () => {
+    const { state, hero } = setup([...ballast(), { def: CAP, qty: 1 }]);
     expect(salvageOn(state)).toBe(true);
     expect(isOverloaded(state, hero)).toBe(true);
     expect(choice(state, hero)).toEqual({ action: 'act.salvage_lowest', request: { id: 'salvage', index: 3 } });
   });
 
   it('falls back to dropping with the kit off', () => {
-    const { state, hero } = setup([...mails(), { def: CAP, qty: 1 }], {});
+    const { state, hero } = setup([...ballast(), { def: CAP, qty: 1 }], {});
     expect(choice(state, hero).action).toBe('act.drop_lowest');
   });
 
@@ -67,12 +68,12 @@ describe('the salvage rule', () => {
       { def: CAP, qty: 1, identified: false },
     ];
     for (const variant of variants) {
-      const { state, hero } = setup([...mails(), variant]);
+      const { state, hero } = setup([...ballast(), variant]);
       expect(choice(state, hero).action, JSON.stringify(variant)).not.toBe('act.salvage_lowest');
     }
     // Hidden or marked, and no upgrade: dropped.
     for (const variant of [{ def: CAP, qty: 1, kit: true as const }, { def: CAP, qty: 1, identified: false as const }]) {
-      const { state, hero } = setup([...mails(), variant]);
+      const { state, hero } = setup([...ballast(), variant]);
       expect(choice(state, hero).action).toBe('act.drop_lowest');
     }
   });
@@ -84,15 +85,15 @@ describe('the salvage rule', () => {
       { def: CAP, qty: 1, identified: false, enchant: -2, blessing: 'cursed' },
     ];
     const decisions = variants.map((v) => {
-      const { state, hero } = setup([...mails(), v]);
+      const { state, hero } = setup([...ballast(), v]);
       return choice(state, hero);
     });
     for (const d of decisions) expect(d).toEqual(decisions[0]);
   });
 
   it('never salvages a clear upgrade for its wearer, even when the worn slot is cursed-locked', () => {
-    const { state, hero } = setup([...mails(), { def: CAP, qty: 1 }]);
-    // The pack's cap is the only entry worth less than the mail; make the worn head slot empty so it is an upgrade.
+    const { state, hero } = setup([...ballast(), { def: CAP, qty: 1 }]);
+    // The pack's cap is the only entry that can go; make the worn head slot empty so it is an upgrade.
     Reflect.deleteProperty(hero.inventory?.equipped ?? {}, 'head');
     expect(choice(state, hero).action).not.toBe('act.salvage_lowest');
     expect(canSalvage(state, hero, { def: CAP, qty: 1 })).toBe(false);
@@ -104,14 +105,14 @@ describe('the salvage rule', () => {
   });
 
   it('never lets Field Rations block salvaging cheaper plain gear, and rejects weight-0 or non-gear items', () => {
-    const { state, hero } = setup([...mails(), { def: CAP, qty: 1 }, { def: ITEM_FIELD_RATION.id, qty: 1, kit: true }]);
+    const { state, hero } = setup([...ballast(), { def: CAP, qty: 1 }, { def: ITEM_FIELD_RATION.id, qty: 1, kit: true }]);
     expect(choice(state, hero).action).toBe('act.salvage_lowest');
     expect(canSalvage(state, hero, { def: ITEM_COPPER_BAND.id, qty: 1 })).toBe(false);
     expect(canSalvage(state, hero, { def: ITEM_FIELD_RATION.id, qty: 1 })).toBe(false);
     // Unidentified swap of same-value plain gear behaves identically.
-    const aRun = setup([...mails(), { def: ITEM_GRIP_GLOVES.id, qty: 1, identified: false }]);
+    const aRun = setup([...ballast(), { def: ITEM_GRIP_GLOVES.id, qty: 1, identified: false }]);
     if (aRun.hero.inventory?.equipped) aRun.hero.inventory.equipped.hands = { def: ITEM_GRIP_GLOVES.id, qty: 1 };
-    const bRun = setup([...mails(), { def: ITEM_IRON_CAP.id, qty: 1, identified: false, enchant: 3 }]);
+    const bRun = setup([...ballast(), { def: ITEM_IRON_CAP.id, qty: 1, identified: false, enchant: 3 }]);
     expect(choice(aRun.state, aRun.hero).action).toBe('act.drop_lowest');
     expect(choice(bRun.state, bRun.hero).action).toBe('act.drop_lowest');
   });
@@ -119,7 +120,7 @@ describe('the salvage rule', () => {
 
 describe('salvaging', () => {
   it('removes the item, logs it and tallies Trophies that join the at-risk total unmultiplied', () => {
-    const { state, hero } = setup([...mails(), { def: CAP, qty: 1 }]);
+    const { state, hero } = setup([...ballast(), { def: CAP, qty: 1 }]);
     const events: SimEvent[] = step(state, [act(hero.id, { id: 'salvage', index: 3 })]);
     const salvaged = events.filter((e): e is Extract<SimEvent, { type: 'itemSalvaged' }> => e.type === 'itemSalvaged');
     expect(salvaged).toHaveLength(1);
@@ -131,18 +132,18 @@ describe('salvaging', () => {
   });
 
   it('is refused for items it may not take, and with the kit off', () => {
-    const { state, hero } = setup([...mails(), { def: CAP, qty: 1, enchant: 1 }]);
+    const { state, hero } = setup([...ballast(), { def: CAP, qty: 1, enchant: 1 }]);
     const before = hero.inventory?.items.length;
     step(state, [act(hero.id, { id: 'salvage', index: 3 })]);
     expect(hero.inventory?.items.length).toBe(before);
-    const off = setup([...mails(), { def: CAP, qty: 1 }], {});
+    const off = setup([...ballast(), { def: CAP, qty: 1 }], {});
     step(off.state, [act(off.hero.id, { id: 'salvage', index: 3 })]);
     expect(off.hero.inventory?.items.length).toBe(4);
   });
 
   it('is not multiplied by the reward multiplier', () => {
     const bonus = { runModifiers: [{ key: 'test', source: { id: 'test', label: 'Test' }, scope: 'party' as const, rewardBonus: 1 }] };
-    const { state, hero } = setup([...mails(), { def: CAP, qty: 1 }], { salvage: true, ...bonus });
+    const { state, hero } = setup([...ballast(), { def: CAP, qty: 1 }], { salvage: true, ...bonus });
     step(state, [act(hero.id, { id: 'salvage', index: 3 })]);
     expect(trackerRewards(state).trophies).toBe(Math.floor(ITEM_IRON_CAP.value / 10));
   });

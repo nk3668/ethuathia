@@ -1011,9 +1011,18 @@ All in `src/sim/items/`; content in `src/content/items.ts`.
   order. The first, `value.properties`, applies each item property's `value`; worth that belongs
   to one property goes there, not in a new hook.
 - **Wanting and dropping:** `wantsItem(state, actor, item)`: never junk; always gold and relics;
-  otherwise only if it would survive dropping the least valuable things (`lowestValueIndex`: the
-  lowest unit value, the latest entry on a tie) until the pack is within `carry`. So the AI never
-  picks up what it would drop, nor drops what it would pick up again.
+  otherwise only if every one of it would stay after the pack shed its surplus and the rest fit.
+  A clear upgrade the overloaded equip rule would put on (`equipSlotOf(verdict, false)`, the same
+  test as `bestUpgrade`'s `swaps: false`) is wanted whatever it weighs. A change of weapon kind for
+  the Range pick is not (ETH-362): the overloaded rule leaves it in the pack, so the planner judges
+  it by weight like anything else, and `act.wield_by_pick` takes it up once the pack is within
+  Carry. The weapon it replaces frees or adds weight then, so something left for it may be fetched.
+  **The drop planner** (ETH-362, `inventory.ts`): take droppable units by value per weight, lowest
+  first, the latest entry on a tie and `keep` entries after all others, until the pack is within
+  `carry`; then give back, in the reverse order, every unit that still fits. The first stack left is
+  dropped first (`nextSurplus`), and planning again gives the rest, so nothing is saved. The drop,
+  salvage, stash and hand-over rules and `wantsItem` all use it, so the AI never picks up what it
+  would drop, nor takes back what it just dropped to get within Carry.
 - **Actions:** `pickup { item? }` (an entity id, default the top item on the tile; gold goes to
   `state.domains.items.gold`), `drop { index, qty? }`, `use { index }` (runs the bundle's effects
   through `runEffects`, source = the item id). Events: `itemSighted`, `pickedUp` (with `value`),
@@ -1048,7 +1057,7 @@ Content in `src/content/items.ts`, sim in `src/sim/items/equipment.ts` and `acti
 - **Worn items** sit in `inventory.equipped: Partial<Record<EquipSlot, ItemInstance>>` (qty 1; the
   field is left out while nothing is worn). They are not pack entries and don't count in
   `carryWeight` (Carry limits the pack; counting worn armor crowded out potions in the sim
-  compare), so pack indices, dropping and `lowestValueIndex` never see them.
+  compare), so pack indices, dropping and `nextSurplus` never see them.
 - **Stats:** the `items.equipped` `BundleSource` visits `gearBundles(state, wearer, item)` for
   each worn item: the def's bundle, then each item property's bundles, every one credited to the
   item's def id (tooltip "Iron hatchet +2", one part per bundle); triggers fire through it too.
@@ -1078,7 +1087,8 @@ Content in `src/content/items.ts`, sim in `src/sim/items/equipment.ts` and `acti
   flip-flops (a replaced ring never beats the one left on). The rule action passes the slot, and
   its trace names it for rings ("… (left ring), nothing worn there yet"). A clear upgrade is
   always wanted (`wantsItem`), and while overloaded the baseline puts one on before dropping
-  anything (`ITEMS_BASELINE_URGENT`), since worn gear frees the pack.
+  anything (`ITEMS_BASELINE_URGENT`), since worn gear frees the pack. A change of weapon kind for
+  the Range pick is the exception to both: it is judged by weight (see "Wanting and dropping").
   **Which item a Scroll of Identify is read on (ETH-155, `src/sim/items/identifyTargets.ts`):** one
   ordering, `identifyCandidates`, shared by `act.use_identify` (decides and names the target) and
   `EFFECT_IDENTIFY` (acts): worn or wearable unidentified gear by `hiddenGearMargin` (highest first),
@@ -2322,8 +2332,8 @@ As built in `src/sim/ai/` (ETH-009):
   its own healing potion below 35% HP first, and walks to a fountain below 50% only when it
   carries none. The items ones (ETH-061) are spliced in from `ITEMS_BASELINE_URGENT` and
   `ITEMS_BASELINE_LOOT` (`src/sim/items/rules.ts`): `act.quaff_healing` drinks the healing
-  potion that best covers the missing HP; `act.drop_lowest` drops the least valuable droppable
-  thing (as many of a stack as it takes to get within carry); `act.pick_up` picks up a wanted
+  potion that best covers the missing HP; `act.drop_lowest` drops the droppable thing worth least for its
+  weight (as many of a stack as the drop planner says); `act.pick_up` picks up a wanted
   item on the tile, or walks to the nearest remembered wanted one within `maxDetour` steps.
   `act.drink_fountain` (ETH-072, ETH-094, `src/sim/floors/fountains.ts`) walks to the nearest
   remembered fountain that isn't dry and whose last observed draught in `floors.observedFountains`

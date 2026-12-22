@@ -12,12 +12,13 @@ import {
   deserialize,
   getEntity,
   inventoryOf,
-  lowestValueIndex,
+  nextSurplus,
   serialize,
   snapshot,
   step,
   waitDecide,
   clampVitals,
+  carryLimit,
 } from '../../src/sim';
 import type { ActorEntity, Command, EntityId, RunState, SimEvent } from '../../src/sim';
 
@@ -214,13 +215,18 @@ describe('which instance is ordered', () => {
 describe('overloaded drops and raw requests', () => {
   it('drops anything else before a kept item, and a kept one only when nothing else can go', () => {
     const { state, hero } = setup();
-    hero.inventory = { items: [{ def: 'item.oak_cudgel', qty: 1, chosen: 'keep' as const }, one(SWORD)] };
-    expect(lowestValueIndex(state, hero)).toBe(1);
-    // Unmarked, the cheaper cudgel is the first to go.
+    // Reagents are never dropped; this many put any weapon on top over the limit.
+    const ballast = { def: 'item.calling_salt', qty: carryLimit(state, hero) };
+    hero.inventory = { items: [{ def: 'item.oak_cudgel', qty: 1, chosen: 'keep' as const }, one(SWORD), ballast] };
+    expect(nextSurplus(state, hero)).toEqual({ index: 1, qty: 1 });
+    // Unmarked, the cudgel is worth less for its weight and goes first.
+    hero.inventory.items = [{ def: 'item.oak_cudgel', qty: 1 }, one(SWORD), ballast];
+    expect(nextSurplus(state, hero)).toEqual({ index: 0, qty: 1 });
+    hero.inventory.items = [{ def: 'item.oak_cudgel', qty: 1, chosen: 'keep' as const }, ballast];
+    expect(nextSurplus(state, hero)).toEqual({ index: 0, qty: 1 });
+    // Within Carry, nothing goes.
     hero.inventory.items = [{ def: 'item.oak_cudgel', qty: 1 }, one(SWORD)];
-    expect(lowestValueIndex(state, hero)).toBe(0);
-    hero.inventory.items = [{ def: 'item.oak_cudgel', qty: 1, chosen: 'keep' as const }];
-    expect(lowestValueIndex(state, hero)).toBe(0);
+    expect(nextSurplus(state, hero)).toBeNull();
   });
 
   it('refuses a playerAction that carries the order flag', () => {

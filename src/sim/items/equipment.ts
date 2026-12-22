@@ -404,6 +404,14 @@ export interface UpgradeVerdict {
   gate?: string;
 }
 
+/**
+ * The slot `act.equip_upgrade` would put a verdict's item in. With `swaps: false` (the overloaded rule) a change of
+ * weapon kind for the Range pick is left out (ETH-208); `wantsItem` asks the same question (ETH-362).
+ */
+export function equipSlotOf(verdict: UpgradeVerdict, swaps: boolean): EquipSlot | null {
+  return swaps || verdict.swap === undefined ? verdict.slot : null;
+}
+
 /** `1.04`, `0.9`, `2`: a number to at most two decimals, without trailing zeros. */
 function fmt(n: number): string {
   return String(Number(n.toFixed(2)));
@@ -642,7 +650,7 @@ export function bestUpgrade(state: RunState, entity: Entity, opts: { swaps?: boo
   const pack = opts.candidates ?? inventoryOf(entity);
   const extra = opts.candidates ?? [];
   const verdicts = pack.map((item) => evaluateUpgrade(state, entity, item, extra));
-  const targets = verdicts.map((verdict) => (opts.swaps === false && verdict.swap !== undefined ? null : verdict.slot));
+  const targets = verdicts.map((verdict) => equipSlotOf(verdict, opts.swaps !== false));
   for (const slot of EQUIP_SLOTS) {
     const worn = equippedIn(entity, slot);
     const candidates: number[] = [];
