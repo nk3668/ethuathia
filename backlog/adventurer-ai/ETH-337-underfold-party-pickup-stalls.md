@@ -2,7 +2,7 @@
 id: ETH-337
 title: Trace four-member pickup stalls on deep Underfold floors
 type: spike
-status: in-progress
+status: pending-review
 priority: P2
 milestone: M5.6
 epic: adventurer-ai
@@ -141,3 +141,5 @@ Combined with ETH-361 (`6865c9aa`), 20 seeds each against the wave branch withou
 - 2026-12-21: Moved from M6.1 to M5.6, to be done before M6 starts (Nate).
 - 2026-12-21: Started in M5.6 Wave 2 (with ETH-361) on `eth-337-pickup-stalls`, from `m56-wave-2`. Nate approved the spec: a small proven fix may be built here after he approves it.
 - 2026-12-21: Traced: all 97 pickup and drop stalls were false alarms. Nate approved a 50-decision loot limit; built it. The drop order gets its own item.
+- 2026-12-21: Verified on `6865c9aa` with ETH-361: 3,918 tests, typecheck, lint and content validation pass, plus the 10 and 20-seed runs in Findings. ETH-362 filed for the drop order.
+- 2026-12-21: PR [#314](https://github.com/nk3668/ethuathia/pull/314) into `m56-wave-2`. Self-review against the approved fix found no code issues and corrected one finding. Peer review: High.
