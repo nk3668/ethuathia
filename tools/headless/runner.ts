@@ -35,6 +35,7 @@ import type {
   Snapshot,
   ViewOptions,
 } from '../../src/sim';
+import { meanMemberLevel, PartyLevels } from './arrivalLevel';
 import { FloorProgress } from './progress';
 import { buildHeadlessConfig, CAP_CEILING_FACTOR, CAP_WINDOW, DEFAULT_TURN_CAP, resolveHeadlessRules } from './config';
 import type { HeadlessOptions } from './config';
@@ -67,7 +68,11 @@ export interface FloorResult {
   turns: number;
   /** How much of it the party saw, from 0 to 1. */
   explored: number;
-  /** Mean level of the party's living members on first arrival (ETH-248). Missing from older reports. */
+  /**
+   * Mean level of the party's living members when the first of them entered the floor (ETH-248): the
+   * step's events up to `floorEntered` counted, the entry's own depth XP and anything later not (ETH-344,
+   * see `PartyLevels`). The first floor's is the run's start. Missing from older reports.
+   */
   level?: number;
   /** The floor type generated for this floor (ETH-248), `null` for a hand-built floor. Missing from older reports. */
   floorType?: string | null;
@@ -192,6 +197,8 @@ interface HeadlessRunner {
   report(): RunReport | null;
   stateHash(): string;
   monsters(): DebugMonster[];
+  /** The floor type of `floorId` in this run; reads only. */
+  floorType(floorId: string): string | null;
 }
 
 /**
@@ -209,6 +216,7 @@ function createRunner(config: RunConfig, seed: number, ownRules: readonly Rule[]
       report: () => session.report(),
       stateHash: () => session.stateHash(),
       monsters: () => session.debugMonsters(),
+      floorType: (floorId) => session.debugFloorType(floorId),
     };
   }
   const state = createRun(config, seed);
@@ -230,18 +238,8 @@ function createRunner(config: RunConfig, seed: number, ownRules: readonly Rule[]
     report: () => (runOver(state) ? runReport(state) : null),
     stateHash: () => stateHash(state),
     monsters: () => debugMonsters(state),
+    floorType: (floorId) => floorTypeOf(state, floorId),
   };
-}
-
-/** The mean of the members' levels, `1` for an empty party. */
-function meanMemberLevel(levels: readonly number[]): number {
-  return levels.length === 0 ? 1 : levels.reduce((a, b) => a + b, 0) / levels.length;
-}
-
-/** The mean level of the party members still alive in `view` (the fallen are left out). */
-function livingLevel(view: HarnessView): number {
-  const alive = view.party.filter((m) => m.alive).map((m) => m.level);
-  return meanMemberLevel(alive);
 }
 
 /** Runs one seed until the party settles, the cap is hit or the run stalls. */
@@ -273,7 +271,7 @@ export function runSeed(seed: number, options: HeadlessOptions = {}): SeedResult
   let items = 0;
   const start = runner.snapshot();
   let view = runner.view();
-  arrival.set(1, { level: livingLevel(view), floorType: floorTypeOf(createRun(config, seed), floorIdAt(1)) });
+  arrival.set(1, { level: new PartyLevels(view).livingMean(), floorType: runner.floorType(floorIdAt(1)) });
   const tactics = new TacticsTracker(view, ownRules.length > 0);
   const spawns = new SpawnTracker();
   const stuckRecorder = options.stuckByRule === true ? new StuckRecorder((view) => runner.snapshot(view), options.floorType, configDungeon(config)) : null;
@@ -307,13 +305,15 @@ export function runSeed(seed: number, options: HeadlessOptions = {}): SeedResult
     const { events, progressed } = runner.step();
     tactics.record(events, view);
     spawns.record(events, runner.monsters());
+    const levels = new PartyLevels(view);
     for (const e of events) {
+      levels.record(e);
       stuckRecorder?.record(e);
       if (e.type === 'floorEntered') progress.entered(e.depth, steps);
       if (e.type === 'turnedBack') progress.turnBack();
       if (e.type === 'floorEntered' && !reached.has(e.depth)) {
         reached.set(e.depth, e.turn);
-        arrival.set(e.depth, { level: livingLevel(view), floorType: e.floorType });
+        arrival.set(e.depth, { level: levels.livingMean(), floorType: e.floorType });
       }
       if (e.type === 'turnedBack') turnedBack ??= e.turn;
       if (e.type === 'contractCompleted') relicTaken = true;
