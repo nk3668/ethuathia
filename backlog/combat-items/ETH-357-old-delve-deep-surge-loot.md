@@ -2,7 +2,7 @@
 id: ETH-357
 title: Keep Underfold gear out of Old Delve Deep Surge finds
 type: bug
-status: idea
+status: in-progress
 priority: P2
 milestone: M5.6
 epic: combat-items
@@ -26,6 +26,26 @@ Deep content is separated from the Old Delve only by loot depth. `rollFind` (`sr
 ## Notes
 Either clamp the find depth to the dungeon's own range or gate deep content by dungeon. If Nate prefers this as a reward for a high Omen, document it and close the item.
 
+## Spec (approved by Nate, 2026-12-21)
+**Decision (Nate, 2026-12-21):** finds are capped at the dungeon's maximum floor.
+
+**Change** (`src/sim/combat/risk.ts`)
+- `findItem` and `rollFind` take the final roll depth: `max(depth, min(depth + findDepth, runDungeon(state).depth.max))`. Both the Deep Surge and Stalker's Ledger finds use it.
+- Use the dungeon's public `depth.max` (12 and 25), never the run's rolled depth, which is hidden.
+- Omen ranks, carry chances, draw order and `armedGear` stay as they are. Underfold finds don't change, because no loot gate sits above depth 19.
+- Elite loot (`eliteLoot.ts`) adds only 1 floor, so it reaches 13 at most. It stays unchanged, with a guard test.
+
+**Tests**
+- Old Delve floors 9 to 12 at every Deep Surge rank over many seeds: no base with `minDepth` 14 or more, and no enchant above +3. Finds roll no affixes today, so assert that too. The rank 2 and 3 cases must fail without the fix.
+- The same for Stalker's Ledger and for elite loot on floor 12.
+- Deep Surge still rolls deeper within range, for example on floor 2.
+- Underfold finds are identical before and after on floors 11, 18 and 25.
+
+**Docs:** one line on the cap in `docs/DIFFICULTY_PHILOSOPHY.md`. The Omen text never promised deeper finds, so it stays.
+
+**Peer review:** High (loot is a reward value).
+
 ## Log
 - 2026-12-21: Filed from the read-only review of ETH-166 (merged #308 and branch commit `e16fb50`). Found by reading the code; no tests or sims were run.
 - 2026-12-21: Moved from M6.1 to M5.6, to be done before M6 starts (Nate).
+- 2026-12-21: Claimed and started (Claude). Spec approved by Nate. M5.6 Wave 4 (m56-wave-4, with ETH-356), branch eth-357-deep-surge-loot-cap, worktree .claude/worktrees/eth-357.
