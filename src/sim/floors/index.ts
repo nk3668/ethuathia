@@ -46,6 +46,8 @@ import {
 import type { StairsDir } from './dungeon';
 import { announceStratum, reachedStrata } from './stratumView';
 import { INTERACT_ACTION } from './encounterOutcomes';
+import { interactViews } from './encounters';
+import type { InteractView } from './encounters';
 import type { EncounterEvent, InteractRequest } from './encounterOutcomes';
 import { ENCOUNTER_PLAN_HOOK } from './encounterPlacement';
 import type { PlacedEncounterConfig } from './encounterPlacement';
@@ -163,6 +165,8 @@ export interface FloorsSnapshot {
    * Empty for a dungeon without strata.
    */
   strata: Record<number, { id: string; name: string; description: string }>;
+  /** By adventurer id: the choices a possessed adventurer can pick from (ETH-116). Absent when there are none. */
+  interact?: Record<EntityId, InteractView>;
 }
 
 /** Optional parts this domain adds to `Entity`. None: stairs are core `feature` parts. */
@@ -281,7 +285,9 @@ export function initFloors(): FloorsState {
 
 /** The snapshot slice. Shares nothing with the state. */
 export function floorsSnapshot({ state }: SnapshotCtx): FloorsSnapshot {
+  const interact = interactViews(state);
   return {
+    ...(Object.keys(interact).length === 0 ? {} : { interact }),
     dungeonId: configDungeon(state.config).id,
     depth: depthRevealed(state) ? dungeonDepth(state) : null,
     deepest: state.domains.floors.deepest,

@@ -18,7 +18,7 @@ import type { RunCtx } from '../ai/types';
 import { checkRequirement } from '../ai/requirements';
 import { featureAt } from '../entities';
 import { registerInvariant } from '../invariants';
-import type { ActorEntity, Entity, FloorId, RunState } from '../state';
+import type { ActorEntity, Entity, EntityId, FloorId, RunState } from '../state';
 
 /** An encounter feature part. */
 export type EncounterPart = Extract<NonNullable<Entity['feature']>, { kind: 'encounter' }>;
@@ -143,6 +143,46 @@ export function pickChoice(state: RunState, actor: ActorEntity, def: EncounterDe
   const preferred = choices.find((c) => c.id === def.ai?.defaultChoice);
   const order = preferred === undefined ? choices : [preferred, ...choices];
   return order.find((c) => choiceBlocker(state, actor, c) === null) ?? (choiceBlocker(state, actor, order[0] as EncounterChoiceDef) as string);
+}
+
+// ---------------------------------------------------------------------------------------------
+// What a possessing player is offered
+
+/** The choices of the encounter a possessed adventurer can use now, for the choice picker. */
+export interface InteractView {
+  /** An `encounter.*` id. */
+  encounter: string;
+  pos: Pos;
+  choices: { id: string; label: string; description?: string; gold?: number; blocker?: string }[];
+}
+
+/** One entry per possessed adventurer with an encounter in reach that offers several choices. */
+export function interactViews(state: RunState): Record<EntityId, InteractView> {
+  const out: Record<EntityId, InteractView> = {};
+  for (const id of state.party) {
+    const e = state.entities[id];
+    if (e?.actor === undefined || e.actor.hp <= 0 || e.ai?.possessed !== true) continue;
+    const actor = e as ActorEntity;
+    const target = encounterTarget(state, actor);
+    if (target === undefined || !hasUses(target.feature)) continue;
+    const def = ENCOUNTERS.get(target.feature.encounter);
+    if ((def.choices?.length ?? 0) < 2) continue;
+    out[id] = {
+      encounter: def.id,
+      pos: { x: target.pos.x, y: target.pos.y },
+      choices: choicesOf(def).map((c) => {
+        const blocker = choiceBlocker(state, actor, c);
+        return {
+          id: c.id,
+          label: c.label,
+          ...(c.description === undefined ? {} : { description: c.description }),
+          ...(c.cost?.gold === undefined ? {} : { gold: c.cost.gold }),
+          ...(blocker === null ? {} : { blocker }),
+        };
+      }),
+    };
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------------------------------------

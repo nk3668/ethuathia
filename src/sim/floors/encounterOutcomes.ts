@@ -2,7 +2,7 @@
  * Using an encounter (ETH-116): the `interact` action, its events, and what each kind of outcome
  * does. A new outcome kind doesn't compile until `HANDLERS` has its handler.
  */
-import { ENCOUNTERS, gearSlots, ITEMS, tableEntries } from '../../content';
+import { ENCOUNTERS, ITEMS, tableEntries } from '../../content';
 import type { EncounterDef, EncounterOutcome, EncounterOutcomeKind, EncounterTableEntry } from '../../content';
 import type { Pos, Rng } from '../../core';
 import type { ActionDef } from '../actions';
@@ -10,7 +10,7 @@ import { spawnMonster } from '../combat/monsters';
 import type { Emit } from '../events';
 import { newItem } from '../items/instance';
 import type { ItemInstance } from '../items/instance';
-import { isInstanceTypeKnown } from '../items/identify';
+import { isGearDef, isInstanceTypeKnown, needsTypeId } from '../items/identify';
 import { addToInventory, placeItem, rememberTile } from '../items/inventory';
 import { itemName } from '../items/name';
 import { runEffects } from '../stats/effects';
@@ -81,8 +81,8 @@ const HANDLERS: OutcomeHandlers = {
     const { state, actor, emit, entity } = ctx;
     const qty = outcome.qty ?? 1;
     const item: ItemInstance = newItem(outcome.item, qty);
-    // Gear starts unidentified, like any other loot.
-    if (gearSlots(ITEMS.get(item.def)).length > 0) item.identified = false;
+    // Gear, potions and scrolls start unidentified, like any other loot (ETH-142, ETH-147).
+    if (isGearDef(item.def) || needsTypeId(ITEMS.get(item.def))) item.identified = false;
     const known = isInstanceTypeKnown(state, item);
     const name = itemName(state, item, actor);
     if (outcome.to === 'floor') {
