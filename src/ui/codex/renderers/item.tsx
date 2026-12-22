@@ -185,8 +185,8 @@ export default defineCodexRenderer({
               key: true,
             },
           ]),
-      { label: 'Weight', value: def.weight, hint: 'Counts against the carrier’s Carry stat. Over it, the least valuable things get dropped.' },
-      { label: 'Value', value: def.value, hint: 'Worth of one, which decides what an adventurer keeps when its pack is full.', key: use === null && def.gear === undefined },
+      { label: 'Weight', value: def.weight, hint: 'Counts against the carrier’s Carry stat. Over it, what is worth least for its weight gets dropped.' },
+      { label: 'Value', value: def.value, hint: 'Worth of one. For its weight, it decides what an adventurer keeps when its pack is full.', key: use === null && def.gear === undefined },
       ...((def.stack ?? 1) > 1 ? [{ label: 'Stacks', value: `up to ${def.stack}`, hint: 'How many share one pack slot.' }] : []),
       ...(def.category === 'potion' || def.category === 'scroll'
         ? [{ label: 'Hidden blessing', value: 'Copies stack whatever they hide', hint: ITEM_STATE_INFO.mixedStacks }]

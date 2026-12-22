@@ -80,7 +80,7 @@ export const DROP_TURNS = 20;
 
 /**
  * The built-in rules every adventurer falls back on after its own (CLAUDE.md §5.3), in order:
- * quaff healing below 35% HP and drop the least valuable thing when overloaded (items, ETH-061);
+ * quaff healing below 35% HP and drop what is worth least for its weight when overloaded (items, ETH-061);
  * back off after getting stuck; once the floor's turn budget has run out for good, head for the stairs (ETH-322); below `BASELINE_FLEE_PERCENT`% HP with a threat in sight, flee (and keep
  * fleeing until HP is back to `FLEE_RELEASE_PERCENT`% or no threat has been seen for `FLEE_CALM_TURNS`,
  * ETH-148) if there is an escape route (`act.flee` can't be done otherwise, so a cornered adventurer
@@ -106,7 +106,7 @@ export const BASELINE_RULES: readonly Rule[] = [
   { condition: { id: 'cond.always' }, action: { id: 'act.cast_ability' }, enabled: true },
   // Corpses (ETH-179): urgent in-reach feeding for races that consume the fallen (no-op for others).
   { condition: { id: 'cond.needs_healing' }, action: { id: 'act.consume_corpse' }, enabled: true },
-  // Items (ETH-061): quaff healing when hurt, drop the least valuable thing when overloaded.
+  // Items (ETH-061): quaff healing when hurt, drop what is worth least for its weight when overloaded.
   ...ITEMS_BASELINE_URGENT,
   { condition: { id: 'cond.stuck' }, action: { id: 'act.back_off' }, enabled: true },
   // The floor's turn budget ran out with no kill or new ground for a while (ETH-322): head for the stairs whatever below keeps firing.

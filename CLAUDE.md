@@ -172,7 +172,7 @@ Roguathia's wandering was its biggest complaint, so the baseline must not wander
 - **Exploration:** frontier-based. Path to the nearest reachable unexplored tile using Dijkstra maps, never revisit explored dead ends, and open doors.
 - **Leave a floor** once exploration is complete or exploration value runs out, with a turn cap per floor as a safety net.
 - **Combat:** fight adjacent enemies, and flee at very low HP when an escape route exists.
-- **Inventory:** never pick up corpses or junk by default, auto-equip clear upgrades, and drop the lowest-value item when overloaded.
+- **Inventory:** never pick up corpses or junk by default, auto-equip clear upgrades, and, when overloaded, drop what is worth least for its weight (nothing that would still fit).
 - **Food:** there is no hunger meter and no starvation. Food is an optional consumable that grants a short-term buff when eaten. Buffs of different effect types stack; eating food with an effect type that's already active refreshes that buff instead of stacking it. Before a tough foe is next to them (one well above the floor's Danger, marked, named or far beefier), an adventurer eats the best buff meal they carry (ETH-054), unless that buff is already running with time to spare.
 - **Stuck detection:** if position or explore percentage hasn't changed in N turns, change goals and log it.
 
