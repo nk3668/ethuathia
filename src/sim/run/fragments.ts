@@ -77,8 +77,9 @@ function chartStratum(state: RunState, monster: string): StratumDef | undefined 
 
 /**
  * Settles a mini-boss the party has just killed: its own chart already owned pays Fragments; else,
- * with the cap not reached, `LOST_CHART_CHANCE` for its chart, or for one the guild still lacks
- * when it drops spares (Fragments when none is left). Anything else does nothing.
+ * with the cap reached, nothing; else `LOST_CHART_CHANCE` for its chart, or for one the guild still
+ * lacks when it drops spares. With none left to find (no spare, or its chart already found this run
+ * as a spare) it pays Fragments.
  */
 export function settleWarden(state: RunState, monster: string, floor: FloorId, pos: Pos, emit: Emit): void {
   const stratum = chartStratum(state, monster);
@@ -104,9 +105,9 @@ export function settleWarden(state: RunState, monster: string, floor: FloorId, p
           .map((c) => c.id)
           .filter(lacking)
       : [carried].filter(lacking);
+  // Nothing left to find: no spare remains, or a spare already turned up the carried chart this run.
   if (pool.length === 0) {
-    // A spare with nothing left pays; a chart already picked up from a spare has nothing to give.
-    if (carried === SPARE_CHART) payFragments();
+    payFragments();
     return;
   }
   const rng = Rng.seeded(state.seed, `lost-chart/${stratum.id}`);

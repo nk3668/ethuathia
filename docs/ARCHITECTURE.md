@@ -665,7 +665,8 @@ states, so the event's figures equal the `RunResult`'s. No new run state.
   A stratum's `lostChart` is a `chart.*` id or `'spare'`; an owned chart (`RunConfig.ownedLostCharts`,
   filled by `buildRunConfig`) pays `WARDEN_FRAGMENTS`, the cap is `LOST_CHART_CAP`, and the drop rolls
   `LOST_CHART_CHANCE` on its own stream (`lost-chart/<stratum>`), so ownership moves no other roll.
-  A carrier whose chart a spare already turned up this run gives nothing. `state.domains.run.lostCharts`
+  With none left to find (no spare, or a spare already turned up the carried chart this run) the
+  warden pays `WARDEN_FRAGMENTS`; the cap comes first and pays nothing. `state.domains.run.lostCharts`
   (omitted until a warden dies) records the strata settled and the charts found. The `lostCharts`
   profile slice banks `extras['track.fragments'].found` on a victory or a retreat; the history record
   keeps `lostCharts`. The currency and each chart have a Codex entry (kinds `currency` and

@@ -158,14 +158,15 @@ describe('a mini-boss and its Lost Chart', () => {
     }
   });
 
-  it('gives nothing when a spare already turned up the chart it carries', () => {
+  it('pays 2 Fragments when a spare already turned up the chart it carries', () => {
     const owned = ALL_CHARTS.filter((c) => c !== 'chart.bell_ledger');
     const seed = seedsDropping([CISTERNS], { ownedLostCharts: owned });
     const state = underfold(seed, { ownedLostCharts: owned });
     expect(found(slayOf(state, CISTERNS))).toEqual(['chart.bell_ledger']);
     const events = slayOf(state, 'stratum.ash_kilns');
     expect(found(events)).toEqual([]);
-    expect(awarded(events)).toBe(0);
+    expect(awarded(events)).toBe(2);
+    expect(state.domains.run.lostCharts?.found).toEqual(['chart.bell_ledger']);
   });
 
   it('stops at two finds a run', () => {
