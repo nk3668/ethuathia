@@ -62,7 +62,7 @@ export const CURRENCY_INFO: Readonly<Record<CurrencyId, { name: string; about: s
   },
   fragments: {
     name: 'Chart Fragments',
-    about: 'Found deep in the Underfold, with its relic and from some named foes of the Underfold. Omens multiply them. The Cartographer will want them.',
+    about: 'Found deep in the Underfold, with its relic and from some of its named foes. Omens multiply them. The Cartographer will want them.',
   },
   favor: {
     name: 'Favor',

@@ -35,7 +35,7 @@ export const CURRENCY_FRAGMENTS = CURRENCY_ENTRIES.register({
   name: 'Chart Fragments',
   description:
     'Torn pieces of old surveys, which the Cartographer can make whole. The deep strata of the Underfold hold them, ' +
-    'as do its relic and some named foes of the Underfold. What a run finds is at risk until it ends: a victory or a retreat banks ' +
+    'as do its relic and some of its named foes. What a run finds is at risk until it ends: a victory or a retreat banks ' +
     'all of it, and a wipe loses a quarter. Omens multiply them.',
   hint: 'Something a surveyor would want, found far below.',
   tags: ['currency'],
