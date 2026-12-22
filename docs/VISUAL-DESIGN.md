@@ -56,6 +56,7 @@ Defined once as CSS custom properties in `src/ui/tokens.css`. Components never u
 | `--xp` | `#6fbf73` | Experience | "XP" label |
 | `--renown` | `#e6c35c` | Renown | laurel icon |
 | `--trophies` | `#d8d2c4` | Trophies | skull icon |
+| `--fragments` | `#7cc8c0` | Chart Fragments | ◈ icon |
 | `--favor` | `#a886e0` | Favor | flame icon |
 | `--good` | `#6fbf73` | Positive change | `+` sign, up arrow |
 | `--warn` | `#e0a84a` | Caution | triangle icon |
