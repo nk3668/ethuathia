@@ -125,8 +125,10 @@ export default defineCodexRenderer({
       },
       {
         label: 'Sleeps',
-        value: def.handPlaced === true || def.restless === true ? 'Never' : 'Sometimes',
-        hint: 'Some groups of its kind are found asleep, and a sleeper is drawn as a z on the map. A sleeper wakes when someone passes too close (less likely with Finesse and Light-footed), when a fight breaks out nearby, or when it is hurt. A blow on a sleeper always hits for double damage.',
+        value: def.dormant === true ? 'Dormant until roused' : def.handPlaced === true || def.restless === true ? 'Never' : 'Sometimes',
+        hint: def.dormant === true
+          ? 'It stands dormant, drawn as a z on the map. Footsteps and nearby fights never wake it: only taking damage does, which wakes its partner too, or the bell of its Reach, which wakes them all. A blow on it while dormant always hits for double damage.'
+          : 'Some groups of its kind are found asleep, and a sleeper is drawn as a z on the map. A sleeper wakes when someone passes too close (less likely with Finesse and Light-footed), when a fight breaks out nearby, or when it is hurt. A blow on a sleeper always hits for double damage.',
         minKills: tiers.basics,
       },
       { label: 'Behavior', value: behaviorText(def), hint: 'The rules it follows each turn.', minKills: tiers.stats },

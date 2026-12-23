@@ -7,7 +7,7 @@ import { Rng } from '../../core';
 import type { RunState, ActorEntity } from '../state';
 import type { Emit } from '../events';
 import { fireTrigger, interceptDamage } from '../stats/effects';
-import { absorbShield, disablingStatus, guardingSource } from '../stats/statuses';
+import { absorbShield, disablingStatus, guardingSource, lastingShield } from '../stats/statuses';
 import { clampPartyVitals, statValue } from '../stats/getStat';
 import type { TriggerKindDef } from '../stats/types';
 import { applyConditional, conditionalFor } from './conditional';
@@ -15,6 +15,7 @@ import type { AppliedBonus } from './conditional';
 import { alertMonsterOnDamage } from './groupAi';
 import { AMBUSH_DAMAGE_MUL, makeNoise } from './sleep';
 import { killActor, reapDead } from './death';
+import { wakeDormant } from './wake';
 import { namesOf } from './overlay';
 import { distance } from './rules';
 
@@ -147,7 +148,10 @@ export function strike(state: RunState, actor: ActorEntity, target: ActorEntity,
     ...bonusEntries(damageBonus.parts, 'damage', rolled),
     ...bonusEntries(accuracyBonus.parts, 'accuracy', baseAccuracy + accuracyBonus.add),
   ];
+  const lastingBefore = lastingShield(target);
   const absorbed = absorbShield(target, raw, emit, actor.def);
+  // What got past the timed wards into one that lasts until spent: that one stops damage only (ETH-306).
+  const bellTook = lastingBefore - lastingShield(target);
   const dealt = interceptDamage(state, target, Math.min(target.actor.hp, raw - absorbed), emit);
   target.actor.hp -= dealt;
   if (target.actor.hp <= 0 && state.party.includes(target.id)) clampPartyVitals(state);
@@ -167,10 +171,12 @@ export function strike(state: RunState, actor: ActorEntity, target: ActorEntity,
     ...(bonuses.length === 0 ? {} : { bonuses }),
     ...namesOf(actor, target),
   });
+  if (dealt > 0) wakeDormant(state, target, 'damage', emit, actor);
   alertMonsterOnDamage(state, target, actor, emit);
   makeNoise(state, target.floor, target.pos, emit, actor);
-  // A blow wholly absorbed by a Ward does nothing beyond the absorb (ETH-199).
-  if (dealt > 0) {
+  // A blow wholly absorbed by a Ward does nothing beyond the absorb (ETH-199). The Bell ward stops
+  // only the damage, so a blow that reaches it still strikes and still lands its effects.
+  if (dealt > 0 || bellTook > 0) {
     if (target.actor.hp > 0) fireTrigger(state, target, TRIGGER_STRUCK.id, emit, actor.id);
     // A struck effect such as Thorned or Barbed credits a lethal retaliation to the defender.
     if (actor.actor.hp <= 0 && state.entities[actor.id] !== undefined) {

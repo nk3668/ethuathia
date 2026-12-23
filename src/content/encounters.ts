@@ -55,6 +55,13 @@ export type EncounterOutcome =
    */
   | { readonly kind: 'spawn'; readonly monster: string; readonly count?: number; readonly scaled?: boolean }
   /**
+   * The Bell ward (ETH-306) on every living party member on the floor: `percent` of each one's maximum HP,
+   * rounded and at least 1, until spent.
+   */
+  | { readonly kind: 'bellWard'; readonly percent: number }
+  /** Every dormant monster on the floor wakes and is alerted to the user (ETH-306). */
+  | { readonly kind: 'wake' }
+  /**
    * One row picked by weight. `rollAt: 'placement'` rolls every use when the floor is built (only as
    * a def's single `outcome`); `'use'` rolls when it is used. `'draughts'` is the fountain table:
    * every `DRAUGHTS` def.
@@ -132,6 +139,8 @@ const outcomeSchema: z.ZodType<EncounterOutcome> = z.lazy(() =>
     z.strictObject({ kind: z.literal('fragments'), amount: positiveInt }),
     z.strictObject({ kind: z.literal('loot'), tier: positiveInt.max(MAX_LOOT_TIER, `must be at most ${MAX_LOOT_TIER}`) }),
     z.strictObject({ kind: z.literal('spawn'), monster: z.string().min(1), count: positiveInt.optional(), scaled: z.boolean().optional() }),
+    z.strictObject({ kind: z.literal('bellWard'), percent: positiveInt }),
+    z.strictObject({ kind: z.literal('wake') }),
     z.strictObject({
       kind: z.literal('table'),
       rollAt: z.enum(['placement', 'use']),
@@ -202,6 +211,8 @@ function outcomeRefs(path: string, outcome: EncounterOutcome): ContentRef[] {
     case 'fragments':
     case 'find':
     case 'loot':
+    case 'bellWard':
+    case 'wake':
       return [];
     case 'spawn':
       return [{ path: `${path}.monster`, kind: 'monster', id: outcome.monster }];

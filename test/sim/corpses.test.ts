@@ -97,6 +97,7 @@ describe('ETH-179 content: monster corpse rules and race traits', () => {
       'monster.ashmite_swarm',
       'monster.barkreaver',
       'monster.basalt_giant',
+      'monster.bell_sentinel',
       'monster.brineveil',
       'monster.cairn_axeman',
       'monster.cinder_flue',

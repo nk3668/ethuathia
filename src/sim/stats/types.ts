@@ -31,7 +31,10 @@ export interface StatusView {
 export interface ActiveStatus {
   /** Status def id, e.g. `status.poisoned`. */
   status: string;
-  /** The holder's turns left. Always above 0: at 0 the status expires. */
+  /**
+   * The holder's turns left. Above 0, and at 0 the status expires, except for one that lasts until
+   * spent (`StatusDef.untilSpent`, ETH-306), where it is always 0 and counts nothing.
+   */
   remaining: number;
   /** Scales the status's modifiers and trigger amounts. 1 is the def as written. */
   potency: number;

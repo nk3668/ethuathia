@@ -70,6 +70,8 @@ export interface ActorView {
   tint?: string;
   /** True while a monster sleeps (ETH-097): the map draws it as a `z`. Left out when awake. */
   asleep?: true;
+  /** True for a sleeper that only damage or its section's bell wakes (ETH-306). Set with `asleep`. */
+  dormant?: true;
   /** A monster's map rank (ETH-254): `boss` for a def with the boss flag, `elite` for a non-boss with an elite tier; left out otherwise. Read-only: the map draws a mark from it. */
   rank?: 'boss' | 'elite';
   /** Active timed statuses on this actor, omitted when none (ETH-199). */
@@ -214,6 +216,7 @@ function floorView(state: RunState, floorId: FloorId): FloorView {
       ...(maxMp > 0 ? { mp: e.actor.mp, maxMp } : {}),
       ...(tint === undefined ? {} : { tint }),
       ...(e.monster?.asleep === true ? { asleep: true as const } : {}),
+      ...(e.monster?.dormant === true ? { dormant: true as const } : {}),
       ...(isBoss(e) ? { rank: 'boss' as const } : isElite(e) ? { rank: 'elite' as const } : {}),
       ...(statuses.length === 0 ? {} : { statuses }),
     });

@@ -421,6 +421,7 @@ export const FLOORS_DOMAIN: SimDomain<FloorsTypes> = {
       ...(e.outcomeId !== undefined && DRAUGHTS.has(e.outcomeId) ? [{ id: e.outcomeId, mark: 'seen' as const }] : []),
     ],
     curtainSighted: (e) => (FEATURES.has(e.def) ? [{ id: e.def, mark: 'seen' }] : []),
+    scenerySighted: (e) => (FEATURES.has(e.def) ? [{ id: e.def, mark: 'seen' }] : []),
     // A gate's own Codex entry (ETH-303): nothing about its section is learned from anything else.
     gateSighted: (e) => (BONUS_SECTIONS.has(e.section) ? [{ id: BONUS_SECTIONS.get(e.section).gate, mark: 'seen' }] : []),
     gateOpened: (e) => (BONUS_SECTIONS.has(e.section) ? [{ id: BONUS_SECTIONS.get(e.section).gate, mark: 'used' }] : []),
