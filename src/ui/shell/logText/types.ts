@@ -69,8 +69,16 @@ export interface Mention {
   readonly label?: string;
 }
 
-/** A piece of a log sentence: plain text or a content mention. */
-export type LogPart = string | Mention;
+/** A party member's name in a log sentence, shown in their slot's color (ETH-380). Split out by `../memberNames`. */
+export interface MemberPart {
+  readonly member: EntityId;
+  /** 1-based party slot. */
+  readonly slot: number;
+  readonly text: string;
+}
+
+/** A piece of a log sentence: plain text, a content mention or a party member's name. */
+export type LogPart = string | Mention | MemberPart;
 
 /** A content mention for a log sentence. `label` is the wording, e.g. `door` for `feature.door`. */
 export function mention(ref: string, label?: string): Mention {

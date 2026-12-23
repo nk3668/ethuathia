@@ -8,6 +8,7 @@ import { useRunStore } from '../stores/runStore';
 import { useSimStore } from '../stores/simStore';
 import { OptionTooltip } from '../tactics/OptionTooltip';
 import { firesRows } from '../tactics/optionInfo';
+import { SlotBadge } from '../shell/SlotBadge';
 import { contentName } from '../shell/text';
 import { ContributionBreakdown, UnattributedContribution } from './ContributionBreakdown';
 import styles from './ThisRunStats.module.css';
@@ -130,9 +131,10 @@ export function ThisRunStats() {
       </dl>
 
       <div className={styles.members}>
-        {snap.party.map((m) => (
+        {snap.party.map((m, i) => (
           <MemberBreakdown
             key={m.id}
+            slot={i + 1}
             id={m.id}
             name={m.name}
             classId={m.classId}
@@ -184,6 +186,8 @@ export function ThisRunStats() {
 
 interface MemberBreakdownProps {
   id: EntityId;
+  /** 1-based party slot. */
+  slot: number;
   name: string;
   classId: string;
   alive: boolean;
@@ -191,7 +195,7 @@ interface MemberBreakdownProps {
   maxPartyDamage: number;
 }
 
-function MemberBreakdown({ id, name, classId, alive, level, maxPartyDamage }: MemberBreakdownProps) {
+function MemberBreakdown({ id, slot, name, classId, alive, level, maxPartyDamage }: MemberBreakdownProps) {
   const m = useSimStore((s) => s.runMetrics.byActor[id] ?? EMPTY_ACTOR_METRICS);
   const className = CLASSES.has(classId) ? CLASSES.get(classId).name : contentName(classId);
   const damagePct = maxPartyDamage > 0 ? Math.round((m.damageDealt / maxPartyDamage) * 100) : 0;
@@ -226,7 +230,7 @@ function MemberBreakdown({ id, name, classId, alive, level, maxPartyDamage }: Me
       <article className={styles.memberCard} tabIndex={0} data-dead={!alive || undefined} aria-label={`${name} run stats`}>
         <div className={styles.memberHead}>
           <span className={styles.memberName}>
-            {name}
+            <SlotBadge slot={slot} /> {name}
             {!alive && <span className={styles.deadMark}> ✝</span>}
           </span>
           <span className={styles.memberMeta}>

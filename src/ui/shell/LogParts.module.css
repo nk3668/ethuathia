@@ -1,0 +1,5 @@
+/* A party member's name in their color (ETH-380). */
+.member {
+  color: var(--party-color);
+  font-weight: var(--font-weight-medium);
+}

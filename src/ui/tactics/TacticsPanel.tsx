@@ -7,6 +7,7 @@ import { defaultPicks } from '../../sim';
 import type { EntityId, TacticPicks } from '../../sim';
 import type { IntentView } from './intentText';
 import { Button } from '../kit';
+import { SlotBadge } from '../shell/SlotBadge';
 import { contentName } from '../shell/text';
 import { useProfileStore } from '../stores/profileStore';
 import { useRunActive, useRunStore } from '../stores/runStore';
@@ -180,7 +181,7 @@ export function TacticsPanel() {
           />
         </section>
       )}
-      {members.map((m) => {
+      {members.map((m, i) => {
         const picks = m.tactics;
         const className = CLASSES.has(m.classId) ? CLASSES.get(m.classId).name : contentName(m.classId);
         const buildDisabledReason = !runActive
@@ -191,7 +192,7 @@ export function TacticsPanel() {
         return (
           <section key={m.id} className={styles.group} data-dead={!m.alive || undefined} aria-label={`${m.name} tactics`}>
             <h3 className={styles.heading}>
-              {m.name} · {className}
+              <SlotBadge slot={i + 1} /> {m.name} · {className}
               {!m.alive && ' (fallen)'}
             </h3>
             {picks === null ? (

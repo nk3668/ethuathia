@@ -1,14 +1,14 @@
 import { memo, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { useShallow } from 'zustand/react/shallow';
 import type { EntityId } from '../../sim';
-import { Explain } from '../codex/Explain';
 import { Button, Panel, Tooltip } from '../kit';
 import { useSimStore } from '../stores/simStore';
 import { LOG_FILTERS, useUiStore } from '../stores/uiStore';
 import type { LogFilter, MapFocus } from '../stores/uiStore';
 import styles from './LogPanel.module.css';
+import { LogParts } from './LogParts';
 import { LOG_PREFIX, logLines, momentLines, repeatLabel, repeatTooltip } from './text';
-import type { LogLine, LogPart } from './text';
+import type { LogLine } from './text';
+import { usePartyNames } from './usePartyNames';
 
 /** How close to the bottom (in pixels) still counts as "at the bottom" for auto-scrolling. */
 const STICK_SLACK = 4;
@@ -51,13 +51,7 @@ const HIGHLIGHT_MARK = '★';
 export function LogPanel() {
   const events = useSimStore((s) => s.events);
   const chronicle = useSimStore((s) => s.chronicle);
-  const names = useSimStore(
-    useShallow((s) => Object.fromEntries((s.snapshot?.party ?? []).map((m) => [m.id, m.name])) as Record<number, string>),
-  );
-  const party = useMemo(
-    () => Object.entries(names).map(([id, name]) => ({ id: Number(id) as EntityId, name })),
-    [names],
-  );
+  const party = usePartyNames();
   const nameMap = useMemo(() => new Map<EntityId, string>(party.map((m) => [m.id, m.name])), [party]);
   const filter = useUiStore((s) => s.logFilter);
   const setFilter = useUiStore((s) => s.setLogFilter);
@@ -74,12 +68,12 @@ export function LogPanel() {
     const nameOf = (id: EntityId) => nameMap.get(id) ?? `#${id}`;
     const base =
       filter === 'highlights'
-        ? momentLines(chronicle.entries, nameOf)
+        ? momentLines(chronicle.entries, nameOf, party)
         : filter === 'all'
-          ? logLines(events, nameOf)
-          : logLines(events, nameOf).filter((line) => line.category === filter);
+          ? logLines(events, nameOf, party)
+          : logLines(events, nameOf, party).filter((line) => line.category === filter);
     return activeActor === null ? base : base.filter((line) => line.actors?.includes(activeActor) === true);
-  }, [events, chronicle, nameMap, filter, activeActor]);
+  }, [events, chronicle, nameMap, party, filter, activeActor]);
 
   const scroller = useRef<HTMLOListElement>(null);
   const stick = useRef(true);
@@ -196,17 +190,17 @@ const Line = memo(function Line({ line, onShow }: { line: LogLine; onShow(focus:
         >
           <span className="sr-only">Highlight: </span>
           <span aria-hidden="true">{HIGHLIGHT_MARK} </span>
-          {line.text}
+          <LogParts parts={line.parts} plain />
         </button>
       ) : highlight ? (
         <span className={styles.moment} title={highlight.kind.label}>
           <span className="sr-only">Highlight: </span>
           <span aria-hidden="true">{HIGHLIGHT_MARK} </span>
-          {line.text}
+          <LogParts parts={line.parts} plain />
         </span>
       ) : (
         <span className={styles.text}>
-          <Parts parts={line.parts} />
+          <LogParts parts={line.parts} />
           {line.repeat && (
             <>
               {' '}
@@ -223,16 +217,3 @@ const Line = memo(function Line({ line, onShow }: { line: LogLine; onShow(focus:
     </li>
   );
 });
-
-/** A sentence's parts, with each content mention as an `Explain` link. */
-function Parts({ parts }: { parts: readonly LogPart[] }) {
-  return parts.map((part, i) =>
-    typeof part === 'string' ? (
-      part
-    ) : (
-      <Explain key={i} id={part.ref}>
-        {part.label}
-      </Explain>
-    ),
-  );
-}
