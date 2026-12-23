@@ -12,7 +12,7 @@ import { defineFeature } from './features';
 /** More HP than anyone has, so the keepers' mending fills every member up, even one whose healing is reduced. */
 const FULL_HEAL = 9999;
 
-const GATE_SEALED = { ch: '‡', color: '#8aa35a', bold: true };
+const GATE_SEALED = { ch: '±', color: '#8aa35a', bold: true };
 
 export const FEATURE_GROVE_GATE = defineFeature({
   id: 'feature.elder_grove_gate',
@@ -35,10 +35,10 @@ export const FEATURE_WILLOW_CURTAIN = defineFeature({
     'them or in the clearing beyond. Someone standing in the opening itself can still be reached.',
   hint: 'Long green boughs hanging to the ground between two trunks.',
   tags: ['grove'],
-  glyph: { ch: '¦', color: '#9fd18b', bold: true },
+  glyph: { ch: '¶', color: '#9fd18b', bold: true },
 });
 
-const KEEPERS_READY = { ch: '¤', color: '#c8f0a0', bold: true };
+const KEEPERS_READY = { ch: '¥', color: '#c8f0a0', bold: true };
 
 export const FEATURE_GROVE_KEEPERS = defineFeature({
   id: 'feature.grove_keepers',
@@ -68,7 +68,7 @@ export const ENCOUNTER_GROVE_KEEPERS = defineEncounter({
     outcomes: [
       { kind: 'effects', target: 'party', effects: [{ kind: 'heal', amount: FULL_HEAL }] },
       { kind: 'item', item: 'item.mending_draught', qty: 2, to: 'beside' },
-      { kind: 'loot', category: 'food', count: 2, to: 'beside' },
+      { kind: 'find', category: 'food', count: 2, to: 'beside' },
       { kind: 'fragments', amount: 5 },
     ],
   },

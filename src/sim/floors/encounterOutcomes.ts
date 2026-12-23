@@ -120,7 +120,7 @@ const HANDLERS: OutcomeHandlers = {
   item(ctx, outcome) {
     grant(ctx, outcome.item, outcome.qty ?? 1, outcome.to ?? 'pack');
   },
-  loot(ctx, outcome) {
+  find(ctx, outcome) {
     const table = lootTable(getFloor(ctx.state, ctx.entity.floor).depth).filter((d) => d.category === outcome.category);
     if (table.length === 0) return;
     const rng = ctx.rng();

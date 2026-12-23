@@ -119,6 +119,7 @@ for (const def of [...CORE_CONDITIONS, ...STANCE_CONDITIONS, ...ALL.flatMap((d) 
 for (const def of [...CORE_RULE_ACTIONS, ...TACTIC_RULE_ACTIONS, ...STANCE_RULE_ACTIONS, ...ALL.flatMap((d) => d.ruleActions ?? [])]) RULE_ACTIONS.register(def);
 for (const def of [...ROOM_STEPS, GEN_KEEP, GEN_CAVE, GEN_FLOOD, GEN_WINDING, ...ALL.flatMap((d) => d.genSteps ?? [])]) GEN_STEPS.register(def);
 
+// Layout builders for the bonus section types (ETH-302).
 SECTION_BUILDERS.register(ELDER_GROVE_BUILDER);
 
 for (const def of ALL.flatMap((d) => d.triggers ?? [])) TRIGGERS.register(def);

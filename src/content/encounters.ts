@@ -39,7 +39,7 @@ export type EncounterOutcome =
   /** An item, into the user's pack (the default), onto the encounter's tile or onto a free tile beside it (ETH-305). */
   | { readonly kind: 'item'; readonly item: string; readonly qty?: number; readonly to?: 'pack' | 'floor' | 'beside' }
   /** `count` finds of one loot category, picked from what loot places at the floor's depth (ETH-305), left beside it. */
-  | { readonly kind: 'loot'; readonly category: ItemCategory; readonly count: number; readonly to: 'floor' | 'beside' }
+  | { readonly kind: 'find'; readonly category: ItemCategory; readonly count: number; readonly to: 'floor' | 'beside' }
   | { readonly kind: 'gold'; readonly amount: number }
   /** Chart Fragments for the run's at-risk earnings (ETH-300): a bonus section's guaranteed award. Needs limited uses. */
   | { readonly kind: 'fragments'; readonly amount: number }
@@ -116,7 +116,7 @@ const outcomeSchema: z.ZodType<EncounterOutcome> = z.lazy(() =>
   z.discriminatedUnion('kind', [
     z.strictObject({ kind: z.literal('effects'), target: z.enum(['user', 'party']), effects: z.array(effectSchema), source: z.string().min(1).optional() }),
     z.strictObject({ kind: z.literal('item'), item: z.string().min(1), qty: positiveInt.optional(), to: z.enum(['pack', 'floor', 'beside']).optional() }),
-    z.strictObject({ kind: z.literal('loot'), category: z.enum(ITEM_CATEGORIES), count: positiveInt, to: z.enum(['floor', 'beside']) }),
+    z.strictObject({ kind: z.literal('find'), category: z.enum(ITEM_CATEGORIES), count: positiveInt, to: z.enum(['floor', 'beside']) }),
     z.strictObject({ kind: z.literal('gold'), amount: positiveInt }),
     z.strictObject({ kind: z.literal('fragments'), amount: positiveInt }),
     z.strictObject({ kind: z.literal('spawn'), monster: z.string().min(1), count: positiveInt.optional() }),
@@ -168,7 +168,7 @@ function outcomeRefs(path: string, outcome: EncounterOutcome): ContentRef[] {
       return [{ path: `${path}.item`, kind: 'item', id: outcome.item }];
     case 'gold':
     case 'fragments':
-    case 'loot':
+    case 'find':
       return [];
     case 'spawn':
       return [{ path: `${path}.monster`, kind: 'monster', id: outcome.monster }];

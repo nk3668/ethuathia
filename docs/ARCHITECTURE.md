@@ -1021,8 +1021,8 @@ merchants and keepers later. Build on this; don't add a second feature part, act
   {item}."; the name stays masked while unknown).
 - **Outcomes:** `effects` (`target: 'user' | 'party'`, the party being its living members on the
   same floor), `item` (into the pack, onto the tile or `beside` it: a free tile next to the
-  encounter; gear, potions and scrolls unidentified), `loot` (`count` rolls from the floor's loot
-  table of one item `category`, so food suits the depth),
+  encounter; gear, potions and scrolls unidentified), `find` (ETH-305: `count` picks of one item
+  `category` from the floor's loot table, so food suits the depth),
   `gold`, `fragments` (Chart Fragments; the def's uses must be limited, ETH-300), `spawn`, `table` (rolled at placement or at use; `'draughts'` is the fountain table) and
   `all`. `HANDLERS` in `floors/encounterOutcomes.ts` is exhaustive over the kinds, so a new kind
   doesn't compile without its handler. A section item adds its own there (rolling a loot table,
