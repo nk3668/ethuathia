@@ -258,6 +258,11 @@ mono, e.g. `» Hasted 12`. A harmful status has a dashed `--danger` outline, and
 says "(harmful)" in words, with the description and turns left. Dead members show no badges,
 and compact cards leave them out.
 
+**Floor tags (ETH-381).** While the party, the fallen where they lie, is on more than one floor,
+every card (compact ones too) shows "Floor N" with a tooltip. The tag for the floor the map shows
+also has a `◉` glyph and a border, and reads "Floor N, on the map" to screen readers. The tags go
+when everyone is on one floor.
+
 The selected card has an accent border. A possessed adventurer's card shows a filled accent
 header reading "Possessed", so the state is clear without relying on the border color.
 
@@ -369,9 +374,32 @@ what the map shows.
 
 ### 4.4 Camera
 
-Two modes, toggled at the map's corner: **follow** the selected adventurer at a fixed cell
-size, or **fit** the whole floor to the map area. The canvas is scaled for the display's pixel
-ratio so glyphs stay sharp.
+Two modes, toggled at the map's corner: **follow** one adventurer at a fixed cell size, or
+**fit** the whole floor to the map area. The canvas is scaled for the display's pixel ratio so
+glyphs stay sharp.
+
+**Who is followed (ETH-381).** The map shows the followed adventurer's floor, in both modes, and
+the follow camera scrolls to them. The rules are in `src/ui/map/follow.ts`:
+
+- A selected living adventurer is always followed (possessing selects).
+- With nobody selected, the map stays with the adventurer it follows, but goes with the first
+  living one to change floors off the shown floor (two in one snapshot: party order). A member on
+  another floor changing floors doesn't switch it. A possessed adventurer is never left.
+- When the followed adventurer dies, the map holds on that floor for 2 seconds of unpaused time,
+  then clears the selection and follows the first living member. Selecting someone during the
+  hold takes effect at once; pausing freezes it.
+- Selecting a fallen adventurer shows where they fell until the player picks someone else or
+  clears the selection.
+- With the whole party dead the map stays put. A new run starts with nobody selected.
+
+**The follow chip** sits beside the run status at the map's top-left (wrapping under it when
+narrow): "Following 2 Mira · Floor 4", or "Showing 2 Mira · Floor 4" in Whole floor. It is a
+button that selects and follows the next living adventurer and returns to Follow; its tooltip
+names who that is, says whether the current one was selected or picked automatically, and gives
+the key. In the hold it reads "2 Mira fell · Floor 4 · moving on", and on a fallen member being
+looked at "2 Mira fell here · Floor 4", with a dashed border. It is hidden while targeting and
+after a sim error, and announces nothing by itself. With nobody selected, the next and previous
+adventurer keys also count from the followed one.
 
 ### 4.5 As built (ETH-013)
 
@@ -379,9 +407,9 @@ ratio so glyphs stay sharp.
   90% of the cell height, centered. Follow mode uses 20 CSS px rows (12 px wide); fit mode uses
   the largest whole size that shows the floor. Sizes are whole device pixels at any pixel ratio.
 - **Follow** scrolls only when the adventurer comes within a quarter of the view from an edge,
-  so the map doesn't shift on every step, and never past the floor's edges. With nobody
-  selected it follows the first living party member. There is no scroll animation, so there is
-  nothing to turn off under reduced motion.
+  so the map doesn't shift on every step, and never past the floor's edges. Who it follows is in
+  §4.4 (ETH-381). There is no scroll animation, so there is nothing to turn off under reduced
+  motion.
 - **Remembered** glyphs keep 30% of their saturation and are drawn 40% of the way from
   `--bg-app` to that color. The tooltip says "Remembered, not in view" or "In view", so fog never
   rests on brightness alone.

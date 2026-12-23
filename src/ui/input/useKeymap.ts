@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import type { Pos } from '../../core';
 import type { EntityId, Snapshot } from '../../sim';
+import { useFollowStore } from '../stores/followStore';
 import { useSimStore } from '../stores/simStore';
 import { cycleSelection, useUiStore } from '../stores/uiStore';
 import {
@@ -65,8 +66,9 @@ export function runKeyAction(action: KeyAction, hotkey?: { code: string; shift?:
       sim.setSpeed(action.speed);
       break;
     case 'cycleSelection': {
-      // The map's follow camera and the party cards both read `selected`, so they move with it.
-      ui.select(cycleSelection(sim.snapshot?.party ?? [], ui.selected, action.step));
+      // The map's follow camera and the party cards both move with `selected`. With nobody
+      // selected, next and previous count from the adventurer the map follows (ETH-381).
+      ui.select(cycleSelection(sim.snapshot?.party ?? [], ui.selected ?? useFollowStore.getState().followed, action.step));
       break;
     }
     case 'togglePossession':

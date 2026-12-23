@@ -1,0 +1,33 @@
+.chip {
+  pointer-events: auto;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 2px var(--space-2);
+  background: color-mix(in srgb, var(--bg-raised) 92%, transparent);
+  border: var(--border-width) solid var(--accent);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-overlay);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.chip:hover {
+  color: var(--accent);
+}
+
+/* The words say they fell; the dashed border sets it apart at a glance, without relying on color. */
+.chip[data-fallen] {
+  border-style: dashed;
+  border-color: var(--danger);
+}
+
+.slot {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--font-weight-heading);
+}

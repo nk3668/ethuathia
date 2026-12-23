@@ -4,6 +4,7 @@ import { NEAR_DEATH_FRACTION, optionName } from '../../sim';
 import type { EntityId } from '../../sim';
 import { Explain } from '../codex/Explain';
 import { keyHint } from '../input/keymap';
+import { floorDepthOf } from '../map/follow';
 import { runKeyAction, togglePossession } from '../input/useKeymap';
 import { Bar, Button, Card, Panel, Tooltip } from '../kit';
 import { useProfileStore } from '../stores/profileStore';
@@ -116,7 +117,12 @@ function useMember(id: EntityId) {
       for (const st of statuses) {
         if (st.shield !== undefined && st.shield > 0) ward += st.shield;
       }
+      // Floors are shown only while the party, the fallen where they lie, is on more than one.
+      const snap = s.snapshot;
+      const split = snap?.party.some((other) => other.floor !== m.floor || other.floor !== snap.party[0]?.floor) ?? false;
       return {
+        depth: split && snap !== null ? floorDepthOf(m.floor, snap.floor, snap.domains.floors.deepest) : null,
+        onMap: m.floor === snap?.floor.id,
         name: m.name,
         raceId: m.raceId,
         classId: m.classId,
@@ -133,6 +139,27 @@ function useMember(id: EntityId) {
         awaitingInput: m.awaitingInput,
       };
     }),
+  );
+}
+
+/**
+ * Which floor a member is on while the party is split (ETH-381). The floor the map shows is marked
+ * with a ring glyph and a border, and says so to screen readers.
+ */
+function FloorTag({ name, alive, depth, onMap }: { name: string; alive: boolean; depth: number; onMap: boolean }) {
+  const where = `${name} ${alive ? 'is' : 'fell'} on floor ${depth}`;
+  return (
+    <Tooltip
+      content={
+        onMap ? `${where}, the floor the map shows.` : `${where}, not the floor the map shows. Select their card to show it.`
+      }
+    >
+      <span className={styles.floorTag} data-on-map={onMap || undefined} tabIndex={0}>
+        {onMap && <span aria-hidden="true">◉ </span>}
+        Floor {depth}
+        {onMap && <span className="sr-only">, on the map</span>}
+      </span>
+    </Tooltip>
   );
 }
 
@@ -208,6 +235,8 @@ function PartyCard({ id, slot, compact }: PartyCardProps) {
     </button>
   );
   const lowHp = member.alive && member.maxHp > 0 && member.hp / member.maxHp < NEAR_DEATH_FRACTION;
+  const floorTag =
+    member.depth === null ? null : <FloorTag name={member.name} alive={member.alive} depth={member.depth} onMap={member.onMap} />;
   const hp = (
     <Bar
       label="HP"
@@ -239,9 +268,13 @@ function PartyCard({ id, slot, compact }: PartyCardProps) {
               </span>
             )}
             {hp}
+            {floorTag}
           </div>
         ) : (
-          <span className={styles.dead}>✝ Dead</span>
+          <span className={styles.compactHp}>
+            <span className={styles.dead}>✝ Dead</span>
+            {floorTag}
+          </span>
         )}
       </Card>
     );
@@ -267,6 +300,7 @@ function PartyCard({ id, slot, compact }: PartyCardProps) {
         </span>
         <span className={styles.headerMeta}>
           {lowHp && <span className={styles.lowHp}>⚠ Low HP</span>}
+          {floorTag}
           <LevelBadge id={id} classId={member.classId} />
         </span>
       </div>

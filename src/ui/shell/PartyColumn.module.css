@@ -273,6 +273,23 @@
   color: var(--text-muted);
 }
 
+/* "Floor 4" while the party is split (ETH-381); the map's floor also has a glyph and a border. */
+.floorTag {
+  flex-shrink: 0;
+  padding: 0 var(--space-1);
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-control);
+  color: var(--text-muted);
+  font-size: var(--font-size-label);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.floorTag[data-on-map] {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
 /* A possessed adventurer (ETH-066): a filled accent header, so it never rests on the border color. */
 .card[data-possessed] {
   border-color: var(--accent);
