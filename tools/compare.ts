@@ -55,6 +55,8 @@ export interface ReportArgs {
   floorType?: string | null;
   /** The test bonus section was registered (`--test-section`, ETH-302). Absent when not. */
   testSection?: boolean;
+  /** ...and its chart was held (`--open-test-section`, ETH-376). Absent when not. */
+  openTestSection?: boolean;
   /** The tactics flags (ETH-165, and `--stance`, `--formation`, `--role`, `--habit` from before). Absent when not given. */
   tactics?: TacticsMode;
   loadout?: string | null;
@@ -97,6 +99,7 @@ export function makeReport(args: ReportArgs, results: SeedResult[]): SimReport {
     ...(args.dungeon != null ? { dungeon: args.dungeon } : {}),
     ...(args.floorType != null ? { floorType: args.floorType } : {}),
     ...(args.testSection === true ? { testSection: true } : {}),
+    ...(args.openTestSection === true ? { openTestSection: true } : {}),
     ...(args.omens !== undefined && args.omens.length > 0 ? { omens: args.omens.map((o) => ({ ...o })) } : {}),
     ...(args.eliteBonus !== undefined && args.eliteBonus > 0 ? { eliteBonus: args.eliteBonus } : {}),
     ...(args.lootMagic !== undefined && args.lootMagic > 0 ? { lootMagic: args.lootMagic } : {}),
@@ -400,6 +403,7 @@ export function simArgv(args: ReportArgs): string[] {
     ...(args.dungeon != null ? ['--dungeon', args.dungeon] : []),
     ...(args.floorType != null ? ['--floor-type', args.floorType] : []),
     ...(args.testSection === true ? ['--test-section'] : []),
+    ...(args.openTestSection === true ? ['--open-test-section'] : []),
     ...(args.omens !== undefined && args.omens.length > 0 ? ['--omens', args.omens.map((o) => `${o.id}:${o.rank}`).join(',')] : []),
     ...(args.eliteBonus !== undefined && args.eliteBonus > 0 ? ['--elite-bonus', String(args.eliteBonus)] : []),
     ...(args.lootMagic !== undefined && args.lootMagic > 0 ? ['--loot-magic', String(args.lootMagic)] : []),

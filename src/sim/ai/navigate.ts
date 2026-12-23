@@ -7,7 +7,7 @@ import { ITEMS, MONSTERS, weaponRange } from '../../content';
 import { shownName } from '../combat/overlay';
 import { equippedIn } from '../items/equipment';
 import { blockerAt, featureAt, getEntity, getFloor } from '../entities';
-import { openedSectionTest } from '../floors/openedSection';
+import { visitBar } from '../floors/sectionBar';
 import { memoryPathGrid, OPEN_DOOR_COST, pathAlong, stepToward } from '../goalMap';
 import type { PathGrid } from '../goalMap';
 import { getMemory } from '../perception';
@@ -77,8 +77,8 @@ function rawFrontier({ state, actor }: AiCtx, paths: PathGrid): Pos[] {
   const seen = getMemory(state, actor.floor).terrain.cells;
   const { width, height, cost } = paths;
   const tiles: Pos[] = [];
-  // An opened bonus section is not explored (ETH-303, until ETH-376). `null` without one, so it costs nothing.
-  const barred = openedSectionTest(getFloor(state, actor.floor));
+  // An opened bonus section is explored only on a visit (ETH-376). `null` without one, so it costs nothing.
+  const barred = visitBar(state, actor, 'explore');
   // Hot: runs over the whole floor at every exploring decision, so plain loops, no closures.
   for (let y = 0; y < height; y++) {
     const y0 = y > 0 ? y - 1 : 0;

@@ -7,6 +7,7 @@
 import { checkContent, ContentError, crateTableProblems, FEATURES, FLOOR_TYPES, NEUTRAL_CLOSE, NEUTRAL_LEASH, TACTICS, TERRAIN } from '../content';
 import type { FloorTypeDef } from '../content';
 import { BASELINE_RULES } from './ai/engine';
+import { SECTION_BASELINE } from './floors/sectionVisit';
 import { CONDITION_TARGET } from './ai/requirements';
 import { PARTY_CLOSE, PARTY_LEASH } from './floors/rules';
 import { checkFloorType } from './gen';
@@ -37,7 +38,7 @@ export function checkGame(): string[] {
     if (!FEATURES.has(DEFS[key])) problems.push(`sim DEFS.${key}: unknown feature "${DEFS[key]}"`);
   }
 
-  BASELINE_RULES.forEach((rule, i) => {
+  [...BASELINE_RULES, ...SECTION_BASELINE].forEach((rule, i) => {
     if (!CONDITIONS.has(rule.condition.id)) {
       problems.push(`baseline rule #${i + 1}: unknown condition "${rule.condition.id}"`);
     }

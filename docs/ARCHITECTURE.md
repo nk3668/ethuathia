@@ -1114,8 +1114,9 @@ little. It also marks a gate already seen as open. It emits nothing.
   (`floors/gateSight.ts`) and emits `gateSighted`; `announceRememberedEncounters` covers one in view at
   the start. Until then nothing outside `Floor.section` mentions the section. Its tile stays rock until
   opened, so movement, sight, targeting and noise need no rules for it.
-- **Opening.** Only a possessed adventurer, until ETH-376: a bump into it (`openDoor`, then `openGate`),
-  or F with no encounter in reach that has uses left. Any of the 8 neighbors works, as for a door.
+- **Opening.** A possessed adventurer (a bump into it, as `openDoor` then `openGate`, or F with no
+  encounter in reach that has uses left), or a party member once its visit has gathered (below). Never a
+  monster. Any of the 8 neighbors works, as for a door.
   `openGate` costs a turn, checks `RunConfig.openSections`, calls `joinSection`, corrects the party's
   memory of the tile and emits `gateOpened`. The open gate is ordinary floor: it is not a doorway, so it
   can be stepped through diagonally. It never closes.
@@ -1123,22 +1124,64 @@ little. It also marks a gate already seen as open. It emits nothing.
   the chart, so no turn is spent. The log counts repeats of one refusal on one line (`logLines`).
 - **Its chart** is the upgrade node granting `unlock` of the section id (`sectionChart`,
   `content/sectionCharts.ts`), used for text only; `openSections` alone decides.
-- **The AI stays out.** `openedSectionTest(floor)` (`floors/openedSection.ts`; `null` with no opened
-  section) covers the area, tunnel and gate. The exploration frontier, `act.pick_up`,
-  `act.use_encounter`, `act.seek_corpse` and the explored share of `cond.delve_ready` leave those
-  tiles out. It limits goals, not paths. A new goal that picks a tile from memory or the floor must
-  use it. Two goals go in on purpose. `act.recover_contract_item`: no section stores a contract item,
-  so one lies inside only if a party member dropped it there, and skipping it would leave a run the
-  party can't win without the player. `act.seek_fallen_ally`: the ally it revives is one of the
-  party's own.
+- **The AI stays out unless it visits.** `openedSectionTest(floor)` (`floors/openedSection.ts`; `null` with
+  no opened section) covers the area, tunnel and gate. The AI asks it through `visitBar(state, actor, goal)`
+  (`floors/sectionBar.ts`), which lifts it during a visit: for exploring while the stage is `inside`, and for
+  errands (`act.pick_up`, `act.use_encounter`, `act.seek_corpse`) also once it is `done`, while the lead's
+  stance still goes into sections. Never while heading out or behind a possessed lead. It limits goals, not
+  paths. A new goal that picks a tile from memory or the floor must use it. The explored share of
+  `cond.delve_ready` always leaves the section out: it is extra to the floor. Two goals go in on purpose.
+  `act.recover_contract_item`: no section stores a contract item, so one lies inside only if a party member
+  dropped it there, and skipping it would leave a run the party can't win without the player.
+  `act.seek_fallen_ally`: the ally it revives is one of the party's own.
 - **The party follows you in.** While a possessed lead stands in an opened section and the party
   isn't heading out (`followsIntoSection`, `floors/rules.ts`), `act.regroup` follows even with
   nothing left to explore, and `act.descend`, `act.gather`, `act.floor_net` and the bottom floor's
   `act.retreat_run` stand down, so no follower walks to the stairs instead.
 
-**Left for ETH-376:** the party deciding to open a gate and go in (rules requesting `openGate`, gathering
-at the gate, and lifting the `openedSectionTest` filters when it goes in), the trace line that says why,
-and what then counts the bigger floor: the explored share, the turn budget, the surge and respawn.
+**Visits (ETH-376).** `floors.sectionVisits[floorId]` is `gathering`, `inside`, `done` or `fled`; the map is
+absent until a first visit, so runs without one hash as before. `checkSectionVisit`
+(`floors/sectionVisit.ts`, called from `ruleDecide` beside `checkFloorNet`) makes every change of stage
+except going in on `openGate`. Conditions and rule actions only read.
+
+- **Setting off** needs: a gate in the party's memory with its chart (`openSections`); a lead who isn't
+  possessed, whose stance goes in; no heading out; the floor's turn limit not spent; no enemy seen by any
+  member on the floor; a known way to the gate's approach; and the stairs down known, or on the bottom floor
+  nothing left to explore. Nothing reads `Floor.section` about a gate that isn't in memory.
+- **Stances** (the lead's pick, `content/sectionRules.ts`, `floors/sectionVerdict.ts`): Delve and Fall back
+  never go; Cautious goes at 70% combined HP or more, or for a section with `BonusSectionDef.heals` while
+  anyone on the floor is below 70%; the rest always go. HP is checked on setting off only. A party that
+  passes says why when it leaves (`passNote`, on `act.descend`, `act.gather` and `act.retreat_run`).
+- **The baseline row** `cond.section_visit -> act.visit_section` is evaluated before `act.regroup` but, like
+  Rally, indexed past `BASELINE_RULES` (after Rally's), so no other rule's index moved. `cond.delve_ready`
+  stands down while a section is wanted or being visited.
+- **An enemy in sight on the bottom floor.** With the floor explored, nothing else would hold the party,
+  so a second row, `cond.section_pending -> act.await_section`, sits ahead of the bottom floor's
+  `act.retreat_run` (indexed after the first). Before setting off the party goes after the enemy
+  (`floors/sectionHunt.ts`): everyone takes the same foe, the nearest to the lead that the lead has a way
+  to, one next to a member before any other; with such a fight on, the whole party goes to it. Otherwise a
+  member past the formation's leash walks back to the lead while the rest hold; possessed members are
+  neither directed nor waited for. A Cautious lead's party at or below `CAUTIOUS_WORN_PERCENT` combined HP
+  neither goes after the foe nor waits, so it goes home. Fighting, shooting, abilities, fleeing, healing, zones and every other way home are earlier
+  rules. With no way to any foe it waits. It keeps no state and ends when nothing is in sight (the visit
+  then starts, and once `gathering` never turns back to a chase), when the section stops being wanted (the
+  floor's turn limit, the Cautious line, heading out) or when waiting or progress stuck detection drops it,
+  which gives the section up for good (`sectionGivenUp`, `stuck`) and lets the party go home.
+- **Gathering** is `gatheringAt` the approach. Possessed members aren't waited for, and members inside the
+  section count. The waits are idle results, so waiting stuck detection bounds them; once it (or progress
+  stuck detection) drops the visit rule for anyone, the visit ends (`sectionGivenUp`, `stuck`) for good.
+  A wait for a damaging zone is not one of these (`HOLDING_ACTIONS`, `combat/zoneHold.ts`).
+- **Inside**, `act.visit_section` walks to the frontier within the section, after cohesion (it yields to
+  `act.regroup` when scattered), and steers clear of remembered threats as exploring does
+  (`avoidThreats`). Fights, errands and the rest of the baseline are unchanged.
+- **Leaving.** `done` when no section frontier is reachable, the turn limit is spent, the party heads out or
+  the stance becomes one that never goes in (while still gathering, that last one clears the stage instead).
+  `fled` when a member who was fleeing inside is next found outside (`AiMemory.sectionFlight`); the party
+  never goes back that run. A `done` or `fled` floor is never set off for again. While `done`, exploring
+  stays out, but errands (items, encounters, corpses) may still be run there if the lead's stance goes
+  into sections and the party isn't heading out (`visitBar`).
+- **The bigger floor:** `floorTurnCap` counts the joined area, the explored share does not, and the surge and
+  respawn work on the joined grid.
 
 ### Items (ETH-061)
 
@@ -3615,6 +3658,6 @@ modifying a critical service in the categories below:
 | A configurable **numeric range `{ min?, max? }`** with positive defaults (spawn counts, loot quantities, depth bounds, cooldowns) | **Use `clampRange` + `{ max: 0 }` boundary test:** compute and clamp `max` before clamping `min <= max` via `clampRange` (`src/core/range.ts`) and assert `{ max: 0 }` produces `{ min: 0, max: 0 }`. | `src/core/range.ts`, `test/core/range.test.ts`, caller suite | **Low-Medium / Medium** — stops positive `defaultMin` from overriding explicit disable (`max: 0`) |
 | A new **elite trait, loot tier, or way a monster carries gear** (ETH-052) | **Elite loot guard:** tier 0 draws no RNG, loot streams are separate from the layout, carried gear is never cursed and stays unidentified, an artifact drops at most once per run in any floor build order and never the cache artifact, and every new template fits at least five monsters. A **dungeon-exclusive artifact** (`ArtifactDef.dungeon`, ETH-294) adds: `weight 0`, a `maxDepth` inside its dungeon's shallowest roll, drops only on its seeded drop floor at the floor's own depth (never Danger or `extraDepth`), never in another dungeon or on a return-trip wave, once per run in any build order, and a Codex row that names the first floor and never the dungeon's depth | `test/sim/elites.test.ts`, `test/sim/exclusiveArtifacts.test.ts`, `test/content/bestiary.test.ts` | Loot rules can't move a wall or a spawn, and no item or secret leaks |
 | A new **named unique** (`MonsterDef.unique`) or anything that adds monsters to a floor outside the spawn pool (a mini-boss hook, a rare-unique hook, summons) | **Unique-once guard** (a rare unique too, ETH-109: `rareUniqueRun` is one seeded roll per run, its drop artifact has weight 0): a unique is `handPlaced`, no spawn pool, respawn wave or surge draws it, and invariant `combat.uniques` fails when two live entities share a unique def; the reachability check flags a unique no stratum places. | `test/sim/uniques.test.ts`, `src/sim/combat/invariants.ts`, `tools/content-reachability.ts` | **Medium / High**: a unique can never stand twice or go missing |
-| A **bonus section** or gate, or anything that reads `Floor.section` or picks a goal tile (ETH-303) | **Unfound-section guard:** runs with and without sections, locked and unlocked, give identical events, floor snapshot, RNG and entity ids until a gate is sighted; an unpossessed party never opens a gate, and sets no goal in an opened section but a contract item or a fallen ally. | `test/sim/gates.test.ts`, `test/sim/bonusSections.test.ts` | **High / High**: a sealed section can never give itself away |
+| A **bonus section** or gate, or anything that reads `Floor.section` or picks a goal tile (ETH-303) | **Unfound-section guard:** runs with and without sections, locked and unlocked, give identical events, floor snapshot, RNG and entity ids until a gate is sighted; a party opens a gate only through a gathered visit, and otherwise sets no goal in an opened section but a contract item, a fallen ally, or, once a visit is `done` and the stance still goes in, an errand. | `test/sim/gates.test.ts`, `test/sim/sectionVisit*.test.ts`, `test/sim/bonusSections.test.ts` | **High / High**: a sealed section can never give itself away |
 | A **reward or number that depends on the hidden depth** (ETH-354) | **Two-depths guard:** two runs that differ only in rolled depth give identical events, snapshot slice, log text, tracker state and run result until the depth is revealed; the payout is asserted separately. | `test/sim/contractSecrecy.test.ts` | **High / High**: a number can never be solved for the depth |
 | Any text on the Prepare screen that **describes a dungeon's difficulty** (the Dungeon panel's label and summary, ETH-295) | **Definition-only preview guard:** the preview is a pure function of the `DungeonDef` (`dungeonDifficulty`, `src/meta/prepare/difficulty.ts`) and imports nothing from `src/sim`. Its text is identical across Codex-discovery states and across run seeds that roll different depths, names no stratum, prints only the allowed integers (depth range, Danger at the top and bottom, the tier numbers), and holds no odds wording ("chance", "probability", "%", "recommended", "you will"). | `test/meta/difficulty.test.ts`, `test/ui/prepare.test.tsx` | **High / High**: a difficulty label can never leak a rolled depth or an unvisited band |

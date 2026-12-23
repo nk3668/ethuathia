@@ -93,6 +93,25 @@ export function hpPercent(state: RunState, actor: ActorEntity): number {
   return (actor.actor.hp / Math.max(1, statValue(state, actor, 'hp'))) * 100;
 }
 
+/** The living party's combined HP as a percentage of its combined maximum, rounded, or `null` with nobody alive. */
+export function partyHpShare(state: RunState): number | null {
+  const share = exactPartyHpShare(state);
+  return share === null ? null : Math.round(share);
+}
+
+/** `partyHpShare` before rounding, for a line that 69.5% must not reach. */
+export function exactPartyHpShare(state: RunState): number | null {
+  let hp = 0;
+  let max = 0;
+  for (const id of state.party) {
+    const e = state.entities[id];
+    if (e?.actor === undefined || e.actor.hp <= 0) continue;
+    hp += e.actor.hp;
+    max += statValue(state, e as ActorEntity, 'hp');
+  }
+  return max === 0 ? null : (hp * 100) / max;
+}
+
 /**
  * True while an adventurer is, or is about to be, running by the baseline's flee rule (HP below
  * `BASELINE_FLEE_PERCENT`, or still fleeing). Tactic rows that stand their ground (a Tank stepping

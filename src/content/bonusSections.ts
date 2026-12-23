@@ -29,6 +29,8 @@ export interface BonusSectionDef extends Def {
   readonly builder: string;
   /** True for a section whose reward needs a floor below: it is never put on the last one. */
   readonly needsNextFloor?: boolean;
+  /** True for a section that mends the party: Cautious goes in while someone is hurt, not while all are well (ETH-376). */
+  readonly heals?: boolean;
 }
 
 export const BONUS_SECTIONS = new Registry<BonusSectionDef>('bonus section');
@@ -47,6 +49,7 @@ export const BONUS_SECTION_KIND: ContentKind<BonusSectionDef> = {
     gate: idSchema('feature'),
     builder: idSchema('builder'),
     needsNextFloor: z.boolean().optional(),
+    heals: z.boolean().optional(),
   }),
   refs: (def) => [
     { path: 'gate', kind: 'feature', id: def.gate },

@@ -181,7 +181,7 @@ describe('buying a chart', () => {
 
 describe('a sealed gate’s text', () => {
   it('names the chart the Cartographer sells for it', () => {
-    expect(chartNeeded('section.elder_grove')).toBe('It needs Rootpaths, sold by the Cartographer.');
+    expect(chartNeeded('section.elder_grove')).toBe('It needs Rootpaths, sold by the Cartographer. A chart bought during a run works from the next descent.');
   });
 });
 

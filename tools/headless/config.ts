@@ -1,6 +1,7 @@
 /**
  * Headless run configuration, presets, upgrade profile construction, and rule resolution.
  */
+import { TEST_SECTION_ID } from '../testSection';
 import { availableParallelism } from 'node:os';
 import {
   BUILDING_CARTOGRAPHER,
@@ -206,6 +207,8 @@ export interface HeadlessOptions extends TacticsOptions {
   stuckByRule?: boolean;
   /** Register the test bonus section (`--test-section`, ETH-302), so floors are generated with it. */
   testSection?: boolean;
+  /** Hold the test section's chart (`--open-test-section`, ETH-376). Only with `testSection`. */
+  openTestSection?: boolean;
 }
 
 /** The contracts a headless run takes on by default (ETH-024): Recover the relic, the Prepare default. */
@@ -309,7 +312,7 @@ export function buildHeadlessConfig(options: HeadlessOptions = {}, seed = 0): Ru
   const runModifiers = [...upgradeRunModifiers(active), ...upgradeBonusModifiers(active)];
   const watchRequirements = milestoneRequirements(profile);
   // Access charts (ETH-301), as `buildRunConfig` fills them; left out with none, so other configs don't change.
-  const openSections = openSectionsOf(profile);
+  const openSections = [...openSectionsOf(profile), ...(options.openTestSection === true ? [TEST_SECTION_ID] : [])];
   const contracts =
     options.contracts ??
     (hasUpgrades ? chosenContracts(profile, defaultRunChoices().contracts).map((d) => d.id) : HEADLESS_CONTRACTS);

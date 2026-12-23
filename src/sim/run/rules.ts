@@ -9,8 +9,9 @@
  */
 import { aiPathGrid, followMap } from '../ai/navigate';
 import { defineCondition, defineRuleAction, noParams, parseMinCount } from '../ai/types';
-import type { ConditionDef, Resolved, RuleActionDef } from '../ai/types';
+import type { AiCtx, ConditionDef, Resolved, RuleActionDef } from '../ai/types';
 import { floorNode, isBottomFloor, stairsTarget } from '../floors/dungeon';
+import { passNote } from '../floors/sectionVerdict';
 import { followsIntoSection, knownStairs, partyMemberAt, stairsGathering } from '../floors/rules';
 import { buildGoalMap, UNREACHABLE } from '../goalMap';
 import { runKills } from './trackers';
@@ -62,33 +63,39 @@ export const ACT_RETREAT_RUN = defineRuleAction({
     'The party keeps everything it earned, and every survivor returns to the roster.',
   parse: noParams,
   resolve(ctx): Resolved | null {
-    const { state, actor } = ctx;
-    // The bottom floor's way home waits while the player leads the party through an opened section (ETH-303).
-    if (isBottomFloor(state, actor.floor) && followsIntoSection(state, actor)) return null;
-    const stairs = knownStairs(state, actor.floor, 'up');
-    if (stairs === null) return null;
-    const to = stairsTarget(state, actor.floor, 'up');
-    const where = to === null ? 'out of the dungeon' : `up to floor ${floorNode(state, to).depth}`;
-    const { gathered, missing } = stairsGathering(state, actor.floor, stairs, 'up');
-
-    if (actor.pos.x === stairs.x && actor.pos.y === stairs.y) {
-      if (missing.length > 0) return null;
-      const others = gathered.length > 1 ? 'the party is gathered; ' : '';
-      return { request: { id: 'stairs', dir: 'up' }, detail: `${others}taking the stairs ${where}` };
-    }
-    // Only a party member on the stairs is waited for (ETH-113): anyone else is walked up to.
-    const occupied = partyMemberAt(state, actor.floor, stairs);
-    if (occupied && gathered.some((g) => g.id === actor.id)) return null;
-
-    const paths = aiPathGrid(ctx);
-    const map = buildGoalMap(paths, [stairs]);
-    const cost = map.get(actor.pos.x, actor.pos.y);
-    if (cost === UNREACHABLE) return null;
-    const out = to === null ? ' and out' : '';
-    return followMap(ctx, paths, map, `heading for the stairs up${out}, ${cost} ${cost === 1 ? 'turn' : 'turns'} away`);
+    const resolved = climb(ctx);
+    const note = resolved === null ? null : passNote(ctx.state, ctx.actor, 'Turning back');
+    return note === null || resolved === null ? resolved : { ...resolved, skipped: note };
   },
   describe: () => 'retreat out of the dungeon',
 });
+
+function climb(ctx: AiCtx): Resolved | null {
+  const { state, actor } = ctx;
+  // The bottom floor's way home waits while the player leads the party through an opened section (ETH-303).
+  if (isBottomFloor(state, actor.floor) && followsIntoSection(state, actor)) return null;
+  const stairs = knownStairs(state, actor.floor, 'up');
+  if (stairs === null) return null;
+  const to = stairsTarget(state, actor.floor, 'up');
+  const where = to === null ? 'out of the dungeon' : `up to floor ${floorNode(state, to).depth}`;
+  const { gathered, missing } = stairsGathering(state, actor.floor, stairs, 'up');
+
+  if (actor.pos.x === stairs.x && actor.pos.y === stairs.y) {
+    if (missing.length > 0) return null;
+    const others = gathered.length > 1 ? 'the party is gathered; ' : '';
+    return { request: { id: 'stairs', dir: 'up' }, detail: `${others}taking the stairs ${where}` };
+  }
+  // Only a party member on the stairs is waited for (ETH-113): anyone else is walked up to.
+  const occupied = partyMemberAt(state, actor.floor, stairs);
+  if (occupied && gathered.some((g) => g.id === actor.id)) return null;
+
+  const paths = aiPathGrid(ctx);
+  const map = buildGoalMap(paths, [stairs]);
+  const cost = map.get(actor.pos.x, actor.pos.y);
+  if (cost === UNREACHABLE) return null;
+  const out = to === null ? ' and out' : '';
+  return followMap(ctx, paths, map, `heading for the stairs up${out}, ${cost} ${cost === 1 ? 'turn' : 'turns'} away`);
+}
 
 /** The run domain's conditions, in registration order. */
 export const RUN_DOMAIN_CONDITIONS: readonly ConditionDef[] = [COND_HEADING_OUT, COND_RUN_KILLS];
