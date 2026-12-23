@@ -2,7 +2,7 @@
 id: ETH-307
 title: Add the Collapsed Survey, a bonus section that reveals the next floor
 type: content
-status: ready
+status: in-progress
 priority: P2
 milestone: M5.6
 epic: dungeon-gen
@@ -56,3 +56,4 @@ This is the Cartographer's own section: its reward is knowledge, not gear or hea
 - 2026-12-23: Nate allowed merging this wave's item PRs into `m56-wave-15` after Claude's checks and a fresh-context Claude review, as this wave's waiver of an outside review. Specs still need Nate's approval, and the PR to `main` waits for Nate.
 - 2026-12-23: Spec drafted. Nate decided: burrowers are a new monster scaled to the floor, and mapped ground still counts as unseen, so each stance explores as it does now.
 - 2026-12-23: Spec approved by Nate. To be built on `eth-307-collapsed-survey`, from `m56-wave-15`, once ETH-387 is merged there. Sonnet builder, Opus review. Peer review: High, waived for this wave's item PRs (above).
+- 2026-12-23: Started on `eth-307-collapsed-survey`, from `m56-wave-15` with ETH-387 (#361) merged; worktree `.claude/worktrees/eth-307`.

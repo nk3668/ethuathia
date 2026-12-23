@@ -92,8 +92,8 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | ID | Title | Epic | Milestone | Priority | Status | Size |
 |---|---|---|---|---|---|---|
 | [ETH-387](dungeon-gen/ETH-387-section-monster-scaling.md) | Scale a section's own monsters to the floor's Danger | dungeon-gen | M5.6 | P2 | done | S |
-| [ETH-306](dungeon-gen/ETH-306-silent-bellfoundry.md) | Add the Silent Bellfoundry and its protective ward | dungeon-gen | M5.6 | P2 | ready | M |
-| [ETH-307](dungeon-gen/ETH-307-collapsed-survey.md) | Add the Collapsed Survey, a bonus section that reveals the next floor | dungeon-gen | M5.6 | P2 | ready | M |
+| [ETH-306](dungeon-gen/ETH-306-silent-bellfoundry.md) | Add the Silent Bellfoundry and its protective ward | dungeon-gen | M5.6 | P2 | in-progress | M |
+| [ETH-307](dungeon-gen/ETH-307-collapsed-survey.md) | Add the Collapsed Survey, a bonus section that reveals the next floor | dungeon-gen | M5.6 | P2 | in-progress | M |
 | [ETH-308](dungeon-gen/ETH-308-trial-hall.md) | Add the Trial Hall, a bonus section with a champion fight for XP and Mastery | dungeon-gen | M5.6 | P2 | idea | M |
 | [ETH-311](dungeon-gen/ETH-311-ember-glassworks.md) | Add the Ember Glassworks, a fire-vented bonus section with a temporary lantern-fire buff | dungeon-gen | M5.6 | P2 | idea | M |
 | [ETH-312](dungeon-gen/ETH-312-cold-crucible.md) | Add the Cold Crucible, a guarded forge section that tempers equipped gear | dungeon-gen | M5.6 | P2 | idea | M |
@@ -101,7 +101,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-299](tools-balance/ETH-299-exploration-balance.md) | M5.6 capstone - bonus sections, Chart Fragments and return-trip balance | tools-balance | M5.6 | P2 | idea | M |
 | [ETH-380](ui-shell/ETH-380-adventurer-colors.md) | Color-code the adventurers so it is easy to tell who is who | ui-shell | M5.6 | P2 | idea | M |
 | [ETH-381](map-renderer/ETH-381-map-follows-the-party.md) | Keep the map with the party when it changes floors | map-renderer | M5.6 | P2 | idea | S |
-| [ETH-382](adventurer-ai/ETH-382-delve-and-cautious-stuck-events.md) | Find out why Delve and Cautious parties trigger stuck detection so often | adventurer-ai | M5.6 | P2 | ready | M |
+| [ETH-382](adventurer-ai/ETH-382-delve-and-cautious-stuck-events.md) | Find out why Delve and Cautious parties trigger stuck detection so often | adventurer-ai | M5.6 | P2 | in-progress | M |
 | [ETH-379](town-meta/ETH-379-guild-hall-names-far-muster.md) | Guild Hall Tier III names The Far Muster before the Underfold is open | town-meta | M5.6 | P3 | idea | S |
 | [ETH-385](combat-items/ETH-385-encounter-gear-identify-roll.md) | Give gear from encounters the same Wits identify roll as floor pickups | combat-items | M5.6 | P3 | idea | S |
 | [ETH-386](dungeon-gen/ETH-386-split-surge-and-section-visit.md) | Split encounterSurge.ts and sectionVisit.ts into smaller modules | dungeon-gen | M5.6 | P3 | idea | S |

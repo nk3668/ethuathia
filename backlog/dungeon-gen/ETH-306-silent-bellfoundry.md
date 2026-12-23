@@ -2,7 +2,7 @@
 id: ETH-306
 title: Add the Silent Bellfoundry and its protective ward
 type: feature
-status: ready
+status: in-progress
 priority: P2
 milestone: M5.6
 epic: dungeon-gen
@@ -54,3 +54,4 @@ See [ETH-292](../town-meta/ETH-292-underfold-currency.md) and [ETH-293](../dunge
 - 2026-12-23: Nate allowed merging this wave's item PRs into `m56-wave-15` after Claude's checks and a fresh-context Claude review, as this wave's waiver of an outside review. Specs still need Nate's approval, and the PR to `main` waits for Nate.
 - 2026-12-23: Spec drafted. Nate decided: sentinels wake only from the bell or damage, and they are a new monster scaled to the floor.
 - 2026-12-23: Spec approved by Nate. To be built on `eth-306-silent-bellfoundry`, from `m56-wave-15`, once ETH-387 is merged there. Sonnet builder, Opus review. Peer review: High, waived for this wave's item PRs (above).
+- 2026-12-23: Started on `eth-306-silent-bellfoundry`, from `m56-wave-15` with ETH-387 (#361) merged; worktree `.claude/worktrees/eth-306`.

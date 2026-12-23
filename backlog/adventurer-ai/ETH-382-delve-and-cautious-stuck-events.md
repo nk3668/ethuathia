@@ -2,7 +2,7 @@
 id: ETH-382
 title: Find out why Delve and Cautious parties trigger stuck detection so often
 type: bug
-status: ready
+status: in-progress
 priority: P2
 milestone: M5.6
 epic: adventurer-ai
@@ -67,3 +67,4 @@ With the test section open the counts were similar (Delve 216, Cautious 74, with
 - 2026-12-23: Placed in M5.6 Wave 15 by Claude (Nate left the choice): AI fixes should land well before the balance capstone. Nate allowed merging this wave's item PRs into `m56-wave-15` after Claude's checks and a fresh-context Claude review, as this wave's waiver of an outside review. Specs still need Nate's approval, and the PR to `main` waits for Nate.
 - 2026-12-23: Causes traced and spec drafted. Nate decided: a recovery rest gets its own notice and no longer counts as stuck.
 - 2026-12-23: Spec approved by Nate. To be built on `eth-382-stuck-events`, from `m56-wave-15`, beside ETH-306 and ETH-307. Sonnet builder, Opus review. Peer review: High (AI rules), waived for this wave's item PRs (above).
+- 2026-12-23: Started on `eth-382-stuck-events`, from `m56-wave-15` with ETH-387 (#361) merged; worktree `.claude/worktrees/eth-382`.
