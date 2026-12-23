@@ -169,7 +169,8 @@ selection, possession, low HP or death, which keep their own signs. Every color 
 4.5:1 on all four `--bg-*` surfaces, the four stay apart under protan, deutan and tritan vision,
 and none repeats a token (`test/ui/partyColors.test.tsx`).
 
-The Prepare screen does not use them yet (ETH-392).
+On the Prepare screen the party, tactics and talent panels show the badge for each open slot (ETH-392).
+A locked slot keeps a plain muted number.
 
 ---
 

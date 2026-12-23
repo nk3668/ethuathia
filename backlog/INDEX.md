@@ -100,7 +100,6 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-386](dungeon-gen/ETH-386-split-surge-and-section-visit.md) | Split encounterSurge.ts and sectionVisit.ts into smaller modules | dungeon-gen | M5.6 | P3 | idea | S |
 | [ETH-390](ui-shell/ETH-390-foes-strip-over-codex.md) | Keep the foes strip behind the Codex window | ui-shell | M5.6 | P3 | idea | S |
 | [ETH-391](ui-shell/ETH-391-monster-names-in-status-log.md) | Name monsters in the status lines of the log | ui-shell | M5.6 | P3 | idea | S |
-| [ETH-392](ui-shell/ETH-392-prepare-adventurer-colors.md) | Use the adventurer colors on the Prepare screen | ui-shell | M5.6 | P3 | idea | S |
 | [ETH-393](ui-shell/ETH-393-party-card-low-hp-overlap.md) | Stop the Low HP mark crowding the name on party cards | ui-shell | M5.6 | P3 | idea | S |
 | [ETH-394](ui-shell/ETH-394-narrow-top-bar-overlap.md) | Stop the top bar overlapping itself in a narrow window | ui-shell | M5.6 | P3 | idea | S |
 | [ETH-377](dungeon-gen/ETH-377-route-fork-design.md) | Design route forks and the changes they need in the sim | dungeon-gen | M5.7 | P2 | idea | S |

@@ -5,7 +5,7 @@ import type { CameraMode } from './camera';
 import styles from './MapCanvas.module.css';
 
 const MODES: readonly { mode: CameraMode; label: string; hint: string }[] = [
-  { mode: 'follow', label: 'Follow', hint: 'Keep the selected adventurer in view (the first one if none is selected)' },
+  { mode: 'follow', label: 'Follow', hint: 'Keep the followed adventurer in view (the label at the top of the map says who)' },
   { mode: 'fit', label: 'Whole floor', hint: 'Fit the whole floor in the map area' },
 ];
 

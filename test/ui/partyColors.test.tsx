@@ -9,6 +9,8 @@ import { MAX_PARTY_SIZE } from '../../src/meta/prepare/party';
 import { CHRONICLE_TRACKER, createRun, emptyRunResult, step } from '../../src/sim';
 import type { ChronicleEntry, EntityId, RunReport, SimEvent, Snapshot } from '../../src/sim';
 import { PARTY_COLORS, partyColor } from '../../src/ui/partyColors';
+import { PrepareScreen } from '../../src/ui/prepare/PrepareScreen';
+import { resetProfileStore, useProfileStore } from '../../src/ui/stores/profileStore';
 import { ChronicleToast } from '../../src/ui/shell/ChronicleToast';
 import { LogPanel } from '../../src/ui/shell/LogPanel';
 import { markedNameOf, markEvent, splitMembers } from '../../src/ui/shell/memberNames';
@@ -336,6 +338,28 @@ describe('party colors on screen', () => {
     expect(badges(render(<TacticsPanel />).container)).toEqual(['1', '2', '3']);
     cleanup();
     expect(badges(render(<ThisRunStats />).container)).toEqual(['1', '2', '3']);
+  });
+
+  it('badges the Prepare party, tactics and talents slots, but not the locked ones', () => {
+    resetProfileStore();
+    useProfileStore.setState((s) => ({
+      profile: { ...s.profile, upgrades: { owned: ['upgrade.second_berth', 'upgrade.training_grounds'], ranks: {} } },
+    }));
+    render(<PrepareScreen />);
+    for (const panel of ['party', 'tactics', 'talents']) {
+      const found = [...screen.getByTestId(`prepare-${panel}`).querySelectorAll<HTMLElement>('span[data-slot][aria-hidden="true"]')];
+      expect(found.map((b) => [b.textContent, b.dataset['slot'], b.style.getPropertyValue('--party-color')]), panel).toEqual([
+        ['1', '1', partyColor(1)],
+        ['2', '2', partyColor(2)],
+      ]);
+    }
+    const locked = screen.getByTestId('prepare-party').querySelectorAll('li[data-locked]');
+    expect(locked).toHaveLength(MAX_PARTY_SIZE - 2);
+    for (const slot of locked) expect(slot.querySelector('[data-slot]')).toBeNull();
+    const tabs = within(screen.getByRole('group', { name: 'Party member talents' }));
+    expect(tabs.getByRole('button', { name: /^1 ?Random$/, pressed: true })).toBeDefined();
+    expect(tabs.getByRole('button', { name: /^2 ?Random$/, pressed: false })).toBeDefined();
+    resetProfileStore();
   });
 
   it('colors names in log lines and highlights, with no control inside a highlight', () => {
