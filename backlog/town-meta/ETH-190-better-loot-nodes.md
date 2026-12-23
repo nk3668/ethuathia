@@ -2,7 +2,7 @@
 id: ETH-190
 title: Cartographer Tier I node that raises the quality of dungeon loot
 type: feature
-status: in-progress
+status: done
 priority: P2
 milestone: M5.6
 epic: town-meta
@@ -54,15 +54,15 @@ Named *Prospector’s Eye* (Nate).
 - `floorRisk` (`omenEffects.ts`) and `FloorRisk` (`gen/types.ts`): fill the existing `enchantBonus` (added to any Omen's) and add affix and special bonuses. Read them in `src/sim/items/loot.ts`. An affix chance of 0 stays 0.
 - Correct the item file: Cursed Hoards no longer raises enchants (0 at every rank).
 
-**Tests:** unowned loot is identical; each rank's rates; walls and monsters don't move; cursed share unchanged; hidden without a section type; prices, respec and config checks; the ETH-142 secrecy guard.
+**Tests:** unowned loot is identical; each rank's rates; walls and the list of monsters don't change (a few monsters and caches stand elsewhere, see the Log); cursed share unchanged; hidden without a section type; prices, respec and config checks; the ETH-142 secrecy guard.
 
 ## Acceptance criteria
-- [ ] A Cartographer Tier I node improves floor loot, with a tooltip that gives the numbers
-- [ ] Loot rolls with the node unowned replay exactly as before (T0, 0 hash diffs)
-- [ ] Cursed gear stays secret and the AI's hidden-gear choices don't change when only the hidden roll changes (ETH-142 secrecy guard)
-- [ ] Codex and log text describe the bonus
-- [ ] It costs Chart Fragments only, no Lost Chart, so a newly opened Cartographer always has something to sell (ETH-292). Its lever, size and price are settled with Nate at the spec.
-- [ ] It stays hidden with the rest of the Cartographer until the first section type ships (ETH-301)
+- [x] A Cartographer Tier I node improves floor loot, with a tooltip that gives the numbers
+- [x] Loot rolls with the node unowned replay exactly as before (T0, 0 hash diffs)
+- [x] Cursed gear stays secret and the AI's hidden-gear choices don't change when only the hidden roll changes (ETH-142 secrecy guard)
+- [x] Codex and log text describe the bonus
+- [x] It costs Chart Fragments only, no Lost Chart, so a newly opened Cartographer always has something to sell (ETH-292). Its lever, size and price are settled with Nate at the spec.
+- [x] It stays hidden with the rest of the Cartographer until the first section type ships (ETH-301)
 
 ## Log
 - 2026-11-25: Created from Nate's suggestion during the M2.2 review.
@@ -70,3 +70,6 @@ Named *Prospector’s Eye* (Nate).
 - 2026-12-14: ETH-174 was dropped; now depends on ETH-301, which builds the Cartographer in M5.6. Whether this node joins that first tier is open in ETH-301.
 - 2026-12-22: Nate, at the Wave 12 planning: moved from M8 into M5.6 as its own item, not part of ETH-301. Planned for Wave 13 beside ETH-376. ETH-299 balances it.
 - 2026-12-22: Started in M5.6 Wave 13 (with ETH-376) on `eth-190-loot-node`, from `m56-wave-13`; worktree `.claude/worktrees/eth-190`. Sonnet builder, Opus review. Spec approved by Nate: enchants, affixes and special enchantments, 3 ranks at 4, 8 and 16 Fragments. Peer review: High (economy). Nate allowed merging both item PRs into `m56-wave-13` after Claude’s checks and a fresh-context Claude review, as this wave’s waiver of an outside review. The PR to `main` waits for Nate.
+- 2026-12-22: Done in [#354](https://github.com/nk3668/ethuathia/pull/354). With the node unowned, T0 over 20 seeds each on the Old Delve solo, a progressed party of four and `uf_ready` matches the base in every state hash. 4,265 tests pass.
+- 2026-12-22: A fresh-context Claude review found no blockers; its fixes are in. It corrected the spec: a roll that now succeeds draws again from the loot stream, so later items land on other tiles, and mini-bosses, caches and gates placed around them can shift. At rank 3, monsters stood elsewhere on 17 of 852 floors, always the same monsters. Cursed Hoards works the same way, so the mechanic stays.
+- 2026-12-22: Beyond the spec: the Codex group “Access charts” is now “Cartography”, the run logs the bonus once at the start, and `npm run sim` has `--loot-magic N` for ETH-299.
