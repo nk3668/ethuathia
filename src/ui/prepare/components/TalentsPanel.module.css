@@ -41,6 +41,20 @@
   gap: var(--space-2);
 }
 
+.quickClassRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.quickClassMastery {
+  margin-inline-start: var(--space-1);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-label);
+  font-variant-numeric: tabular-nums;
+}
+
 .tabs {
   display: flex;
   flex-wrap: wrap;

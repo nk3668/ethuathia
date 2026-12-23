@@ -6,7 +6,7 @@ import { runKeyAction } from '../input/useKeymap';
 import { Button, Tooltip } from '../kit';
 import { useSimStore } from '../stores/simStore';
 import styles from './PartyColumn.module.css';
-import { wasted } from './packHints';
+import { qualitySymbol, wasted, withQualityNote } from './packHints';
 import { StairsQuantity } from './StairsQuantity';
 
 /** Sends a stash order for `actor` (ETH-245): carried out as their next action, or queued for the next stairs, without possessing them. */
@@ -73,13 +73,19 @@ function StashEntry({ id, entry, index, who, possessed, full, cap }: { id: Entit
   const categoryLabel = ITEMS.has(entry.def) ? ITEM_CATEGORY_INFO[ITEMS.get(entry.def).category].label : 'Item';
   const notes = [entry.pickNote, entry.training].filter((n): n is string => n !== undefined && n !== '').join(' ');
   const as = (item: StashEntryView): ItemView => ({ ...item, usable: true });
+  const mark = qualitySymbol(entry.quality);
   return (
     <li className={`${styles.packRow} ${styles.packItemRow}`}>
-      <span>
+      <span className={styles.qualityItem} data-quality={entry.quality}>
+        {mark !== '' && (
+          <span className={styles.qualityMark} aria-hidden="true">
+            {mark}{' '}
+          </span>
+        )}
         <Explain
           id={entry.def}
           name={entry.name}
-          note={[entry.stateNote, entry.training].filter((n): n is string => n !== undefined && n !== '').join(' ') || undefined}
+          note={withQualityNote(entry.quality, [entry.stateNote, entry.training].filter((n): n is string => n !== undefined && n !== '').join(' ') || undefined)}
           unidentified={entry.typeUnknown === true ? { name: entry.name, category: categoryLabel } : undefined}
         />
         {entry.qty > 1 && <span className={styles.packQty}> ×{entry.qty}</span>}

@@ -1,0 +1,383 @@
+/* Visual charts and tracks for RunSummary (ETH-384). Tokens only. */
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.heading {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  letter-spacing: var(--letter-spacing-label);
+  text-transform: uppercase;
+  font-weight: var(--font-weight-medium);
+}
+
+/* Horizontal descent floor track */
+.descentTrack {
+  display: flex;
+  align-items: flex-start;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  list-style: none;
+  background: var(--bg-panel);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-control);
+  overflow-x: auto;
+}
+
+.descentStep {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  flex: 1 1 0;
+  min-width: 36px;
+}
+
+.descentStep:first-child {
+  flex: 0 0 auto;
+}
+
+.descentRail {
+  flex: 1 1 auto;
+  height: 2px;
+  margin-top: 9px;
+  background: var(--border-strong);
+}
+
+.descentRail[data-dashed='true'] {
+  background: repeating-linear-gradient(
+    to right,
+    var(--border-strong) 0 4px,
+    transparent 4px 8px
+  );
+}
+
+.descentNodeWrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+  min-width: 28px;
+}
+
+.descentNode {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: var(--border-width) solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--bg-raised);
+  color: var(--text-muted);
+  font-size: var(--font-size-label);
+  line-height: 1;
+}
+
+.descentStep[data-fallen='true'] .descentNode {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.descentStep[data-final='true'] .descentNode {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 20%, var(--bg-raised));
+  color: var(--accent);
+}
+
+.descentTrack[data-outcome='victory'] .descentStep[data-final='true'] .descentNode {
+  border-color: var(--renown);
+  background: color-mix(in srgb, var(--renown) 22%, var(--bg-raised));
+  color: var(--renown);
+}
+
+.descentTrack[data-outcome='wipe'] .descentStep[data-final='true'] .descentNode {
+  border-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 20%, var(--bg-raised));
+  color: var(--danger);
+}
+
+.descentLabel {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  font-variant-numeric: tabular-nums;
+}
+
+.descentFallen {
+  color: var(--danger);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  white-space: nowrap;
+}
+
+/* Combat overview charts */
+.combatGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--space-2);
+}
+
+.chartCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  background: var(--bg-panel);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-control);
+}
+
+.chartHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-2);
+}
+
+.chartTitle {
+  color: var(--text);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-medium);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--font-size-label);
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.swatch {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--border-strong);
+}
+
+.barList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.barRow {
+  display: grid;
+  grid-template-columns: minmax(68px, auto) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-label);
+  font-variant-numeric: tabular-nums;
+}
+
+.heroTag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.heroDot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-pill);
+  background: var(--swatch, var(--accent));
+  flex: none;
+}
+
+.heroName {
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.barTrack {
+  display: flex;
+  width: 100%;
+  height: 8px;
+  background: var(--bg-app);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+
+.barValue {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+
+.seg {
+  display: block;
+  height: 100%;
+  flex: 0 0 auto;
+}
+
+.segLost {
+  display: block;
+  height: 100%;
+  flex: 0 0 auto;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--danger) 0 4px,
+    transparent 4px 7px
+  );
+}
+
+.seg[data-kind='attack'],
+.swatch[data-kind='attack'] {
+  background: var(--danger);
+}
+
+.seg[data-kind='ability'],
+.swatch[data-kind='ability'] {
+  background: var(--accent);
+}
+
+.seg[data-kind='status'],
+.swatch[data-kind='status'] {
+  background: var(--favor);
+}
+
+.seg[data-kind='gear'],
+.swatch[data-kind='gear'] {
+  background: var(--mp);
+}
+
+.seg[data-kind='heal'],
+.swatch[data-kind='heal'] {
+  background: var(--good);
+}
+
+.seg[data-kind='ward'],
+.swatch[data-kind='ward'] {
+  background: var(--mp);
+}
+
+.seg[data-kind='taken'],
+.swatch[data-kind='taken'] {
+  background: var(--hp);
+}
+
+.seg[data-currency='renown'] {
+  background: var(--renown);
+}
+
+.seg[data-currency='trophies'] {
+  background: var(--trophies);
+}
+
+.seg[data-currency='fragments'] {
+  background: var(--fragments);
+}
+
+.seg[data-currency='favor'] {
+  background: var(--favor);
+}
+
+.seg[data-source='depth'],
+.swatch[data-source='depth'] {
+  background: var(--renown);
+}
+
+.seg[data-source='turns'],
+.swatch[data-source='turns'] {
+  background: var(--log-discovery);
+}
+
+.seg[data-source='contracts'],
+.swatch[data-source='contracts'] {
+  background: var(--good);
+}
+
+.seg[data-source='other'],
+.swatch[data-source='other'] {
+  background: var(--accent);
+}
+
+.survRow {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: var(--font-size-label);
+  font-variant-numeric: tabular-nums;
+}
+
+.survHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-2);
+}
+
+.survMeta {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+.miniBars {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.miniTrack {
+  display: flex;
+  width: 100%;
+  height: 5px;
+  background: var(--bg-app);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+
+/* Currency banked vs lost bars */
+.retainedList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+  padding: var(--space-2);
+  background: var(--bg-panel);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-control);
+}
+
+.retainedRow {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  font-variant-numeric: tabular-nums;
+}
+
+.retainedLabel {
+  color: var(--text-muted);
+}
+
+/* Renown source split bar */
+.sourceWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: var(--space-1);
+}

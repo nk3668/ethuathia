@@ -16,7 +16,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  width: min(560px, 100%);
+  width: min(680px, 100%);
   max-height: 100%;
   overflow: hidden;
   padding: var(--space-4) var(--space-5);
@@ -180,6 +180,31 @@
   font-variant-numeric: tabular-nums;
 }
 
+.timeline {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0 0 0 var(--space-3);
+  list-style: none;
+  border-left: 2px solid var(--border-strong);
+}
+
+.timelineItem {
+  position: relative;
+}
+
+.timelineItem::before {
+  content: '';
+  position: absolute;
+  left: calc(-1 * var(--space-3) - 5px);
+  top: 6px;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+}
+
 .table {
   width: 100%;
   border-collapse: collapse;
@@ -255,26 +280,76 @@
 }
 
 .floorList {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-1) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .floorItem {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-1);
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr) 52px;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .floorLabel {
   color: var(--text-muted);
 }
 
+.floorBarTrack {
+  display: flex;
+  width: 100%;
+  height: 7px;
+  background: var(--bg-app);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+
+.floorBarFill {
+  display: block;
+  height: 100%;
+  background: var(--renown);
+  border-radius: var(--radius-pill);
+}
+
 .floorAmount {
   color: var(--renown);
+  text-align: right;
+  font-family: var(--font-mono);
+}
+
+.masteryList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.masteryItem {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.masteryTrack {
+  display: flex;
+  width: 100%;
+  height: var(--bar-height);
+  background: var(--bg-app);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+
+.masteryFill {
+  display: block;
+  height: 100%;
+  background: var(--xp);
+  border-radius: var(--radius-pill);
 }
 
 .breakdownSources {

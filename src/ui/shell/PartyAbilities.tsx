@@ -227,7 +227,7 @@ export function PartyAbilities({ id, name, possessed }: { id: EntityId; name: st
                 ⇧{slot + 1}
               </span>
             )}
-            <span>{label}</span>
+            <span className={styles.abilityLabel}>{label}</span>
             {meta.shown !== '' && (
               <span className={styles.meta} aria-hidden="true">
                 {meta.shown}

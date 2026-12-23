@@ -1,9 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { GOLD_PER_TROPHY, rankNumeral } from '../../content';
+import { rankNumeral } from '../../content';
 import { formatNumber } from '../../core';
-import { CURRENCY_INFO, goldConversionText, itemSaleText, multiplierText, OMEN_MULTIPLIER_TEXT, TROPHIES_KILLS_TEXT, TROPHIES_OMEN_TEXT } from '../../meta';
+import { CURRENCY_INFO, goldConversionText, itemSaleText, masteryOf, masteryProgress, masteryStepCost, multiplierText, OMEN_MULTIPLIER_TEXT } from '../../meta';
 import { FRAGMENTS, RENOWN, TROPHIES } from '../../sim';
-import type { GoldConversionRecord, ItemSaleRecord, RunOutcome, RunReport, SuppliesSettlementRecord } from '../../sim';
+import type { RunReport } from '../../sim';
 import { Button, Tooltip } from '../kit';
 import { nextStepHint } from '../prepare/hubSummary';
 import { ContributionBreakdown, UnattributedContribution } from '../stats/ContributionBreakdown';
@@ -12,6 +12,14 @@ import { useProfileStore } from '../stores/profileStore';
 import { AUTO_RESTART_MS, useRunStore } from '../stores/runStore';
 import { useSimStore } from '../stores/simStore';
 import { masteryBreakdown, masteryLine, MASTERY_HELP } from './masteryText';
+import {
+  CombatOverview,
+  CurrencyRetainedBars,
+  DescentTrack,
+  RenownFormulaContent,
+  RenownSourceBar,
+  TrophiesFormulaContent,
+} from './RunSummaryVisuals';
 import styles from './RunSummary.module.css';
 import {
   contractsOf,
@@ -21,6 +29,7 @@ import {
   epitaph,
   cursedGearTurnsOf,
   fallenOf,
+  formatSuppliesSummary,
   goldConversionOf,
   itemSaleOf,
   lossNote,
@@ -28,8 +37,6 @@ import {
   omensOf,
   OUTCOME_LOOK,
   partyOf,
-  RENOWN_FORMULA_EXAMPLES,
-  RENOWN_FORMULA_TEXT,
   renownBreakdown,
   reportFromRecord,
   salvageOf,
@@ -40,7 +47,6 @@ import {
   unlockLines,
   lostChartsOf,
 } from './runSummaryText';
-import type { SalvageSummary } from './runSummaryText';
 import { contractRewardText, rewardText } from './logText/quests';
 import { contentName, momentLine } from './text';
 
@@ -108,6 +114,7 @@ function SummaryDialog({ report, run }: { report: RunReport; run?: number }) {
           renown.other > 0 ? `Modifiers & other: +${formatNumber(renown.other)}` : null,
         ].filter((line): line is string => line !== null);
   const showRenownBreakdown = renown !== null && (renown.floors.length > 0 || renownSources.length > 0);
+  const maxFloorRenown = renown === null ? 0 : Math.max(1, ...renown.floors.map((f) => f.renown));
   const nameOf = (id: number) => party?.find((m) => m.id === id)?.name ?? 'Someone';
 
   useEffect(() => next.current?.focus(), []);
@@ -151,6 +158,7 @@ function SummaryDialog({ report, run }: { report: RunReport; run?: number }) {
         </div>
 
         <div className={styles.body}>
+          <DescentTrack depth={report.end.depth} outcome={report.end.outcome} fallen={fallen} />
           {cursedTurns > 0 && (
             <p className={styles.facts}>Cursed gear was worn for {TURN_FORMAT.format(cursedTurns)} {cursedTurns === 1 ? 'turn' : 'turns'}.</p>
           )}
@@ -182,6 +190,10 @@ function SummaryDialog({ report, run }: { report: RunReport; run?: number }) {
           </section>
         )}
 
+        {metrics !== null && party !== undefined && party.length > 0 && (
+          <CombatOverview party={party} metrics={metrics} />
+        )}
+
         {contracts.length > 0 && (
           <section aria-label="Contracts">
             <h3 className={styles.heading}>Contracts</h3>
@@ -206,9 +218,9 @@ function SummaryDialog({ report, run }: { report: RunReport; run?: number }) {
         {moments.length > 0 && (
           <section aria-label="Moments">
             <h3 className={styles.heading}>Moments</h3>
-            <ul className={styles.list}>
+            <ul className={styles.timeline}>
               {moments.map((m, i) => (
-                <li key={i}>
+                <li key={i} className={styles.timelineItem}>
                   <span className={styles.momentTurn}>Turn {TURN_FORMAT.format(m.turn)}</span> {momentLine(m, i, nameOf).text}
                 </li>
               ))}
@@ -218,6 +230,7 @@ function SummaryDialog({ report, run }: { report: RunReport; run?: number }) {
 
         <section aria-label="Currencies">
           <h3 className={styles.heading}>Currencies</h3>
+          <CurrencyRetainedBars rows={rows} />
           <table className={styles.table}>
             <thead>
               <tr>
@@ -345,11 +358,18 @@ function SummaryDialog({ report, run }: { report: RunReport; run?: number }) {
                   {renown.floors.map((f) => (
                     <li key={f.depth} className={styles.floorItem}>
                       <span className={styles.floorLabel}>Floor {f.depth}</span>
+                      <span className={styles.floorBarTrack} aria-hidden="true">
+                        <span
+                          className={styles.floorBarFill}
+                          style={{ width: `${Math.max(4, Math.round((f.renown / maxFloorRenown) * 100))}%` }}
+                        />
+                      </span>
                       <span className={styles.floorAmount}>+{formatNumber(f.renown)}</span>
                     </li>
                   ))}
                 </ul>
               )}
+              <RenownSourceBar renown={renown} />
               {renownSources.length > 0 && <p className={styles.breakdownSources}>{renownSources.join(' · ')}</p>}
             </div>
           )}
@@ -406,96 +426,6 @@ function SummaryDialog({ report, run }: { report: RunReport; run?: number }) {
   );
 }
 
-/** Formats a `SuppliesSettlementRecord` into a concise summary line (ETH-173). */
-function formatSuppliesSummary(supplies: SuppliesSettlementRecord): string {
-  const formatBucket = (counts: Readonly<Record<string, number>>) =>
-    Object.entries(counts)
-      .filter(([, qty]) => qty > 0)
-      .map(([id, qty]) => `${formatNumber(qty)} ${contentName(id)}`)
-      .join(', ');
-  const parts: string[] = [];
-  const ret = formatBucket(supplies.returned);
-  if (ret !== '') parts.push(`${ret} returned`);
-  const bank = formatBucket(supplies.banked);
-  if (bank !== '') parts.push(`${bank} banked`);
-  const sold = formatBucket(supplies.sold);
-  if (sold !== '') parts.push(`${sold} overflow sold`);
-  const lost = formatBucket(supplies.lost);
-  if (lost !== '') parts.push(`${lost} lost`);
-  return parts.join(' · ');
-}
-
-/** Tooltip body explaining the depth-weighted Renown formula (ETH-085). */
-function RenownFormulaContent() {
-  return (
-    <>
-      <strong>Renown formula</strong>
-      <br />
-      {RENOWN_FORMULA_TEXT}
-      <br />
-      {RENOWN_FORMULA_EXAMPLES}
-    </>
-  );
-}
-
-/** Tooltip body explaining Trophies from kills and leftover gold conversion (ETH-083). */
-function TrophiesFormulaContent({
-  gold,
-  items,
-  salvage,
-  outcome,
-}: {
-  gold: GoldConversionRecord | null;
-  items: ItemSaleRecord | null;
-  salvage: SalvageSummary | null;
-  outcome: RunOutcome;
-}) {
-  const rate = gold?.rate ?? GOLD_PER_TROPHY;
-  return (
-    <>
-      <strong>Trophies formula</strong>
-      <br />
-      {TROPHIES_KILLS_TEXT} {goldConversionText(rate)}
-      {gold !== null && outcome !== 'wipe' && gold.trophies > 0 && (
-        <>
-          <br />
-          Leftover gold: {formatNumber(gold.gold)} gold{gold.bonus !== undefined ? ` (+${gold.bonus}% Smithy)` : ''} → +{formatNumber(gold.trophies)}{' '}
-          {gold.trophies === 1 ? 'Trophy' : 'Trophies'}.
-        </>
-      )}
-      {gold !== null && outcome === 'wipe' && gold.gold > 0 && (
-        <>
-          <br />
-          On a wipe all {formatNumber(gold.gold)} leftover gold is lost.
-        </>
-      )}
-      <br />
-      {itemSaleText(items?.rate)} {TROPHIES_OMEN_TEXT}
-      {items !== null && outcome !== 'wipe' && (
-        <>
-          <br />
-          Items: {formatNumber(items.items)} sold (value {formatNumber(items.value)}
-          {items.bonus !== undefined ? `, +${items.bonus}% Smithy` : ''}) → +{formatNumber(items.trophies)}{' '}
-          {items.trophies === 1 ? 'Trophy' : 'Trophies'}.
-        </>
-      )}
-      {items !== null && outcome === 'wipe' && (
-        <>
-          <br />
-          On a wipe all {formatNumber(items.items)} carried items are lost.
-        </>
-      )}
-      {salvage !== null && (
-        <>
-          <br />
-          Salvage: {formatNumber(salvage.items)} {salvage.items === 1 ? 'item' : 'items'} (value {formatNumber(salvage.value)}) → +{formatNumber(salvage.trophies)}{' '}
-          {salvage.trophies === 1 ? 'Trophy' : 'Trophies'} (at risk, unmultiplied).
-        </>
-      )}
-    </>
-  );
-}
-
 /**
  * What the run added to each class's Mastery (ETH-087): one line per class in the party, with a
  * tooltip of the breakdown. The numbers are the snapshot `runStore` took when the run ended
@@ -504,28 +434,37 @@ function TrophiesFormulaContent({
  */
 function Mastery() {
   const gains = useRunStore((s) => s.masteryGains);
+  const profile = useProfileStore((s) => s.profile);
   if (gains.length === 0) return null;
   return (
     <section aria-label="Class Mastery">
       <h3 className={styles.heading}>Class Mastery</h3>
-      <ul className={styles.list}>
-        {gains.map((gain) => (
-          <li key={gain.classId}>
-            <Tooltip
-              content={
-                <>
-                  {masteryBreakdown(gain).map((line) => (
-                    <div key={line}>{line}</div>
-                  ))}
-                  <br />
-                  {MASTERY_HELP}
-                </>
-              }
-            >
-              <span tabIndex={0}>{masteryLine(gain)}</span>
-            </Tooltip>
-          </li>
-        ))}
+      <ul className={styles.masteryList}>
+        {gains.map((gain) => {
+          const prog = masteryProgress(masteryOf(profile, gain.classId).xp);
+          const step = masteryStepCost(gain.levelAfter);
+          const fillPct = Math.min(100, Math.round((prog.into / Math.max(1, step)) * 100));
+          return (
+            <li key={gain.classId} className={styles.masteryItem}>
+              <Tooltip
+                content={
+                  <>
+                    {masteryBreakdown(gain).map((line) => (
+                      <div key={line}>{line}</div>
+                    ))}
+                    <br />
+                    {MASTERY_HELP}
+                  </>
+                }
+              >
+                <span tabIndex={0}>{masteryLine(gain)}</span>
+              </Tooltip>
+              <span className={styles.masteryTrack} aria-hidden="true">
+                <span className={styles.masteryFill} style={{ width: `${fillPct}%` }} />
+              </span>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );

@@ -338,4 +338,115 @@ describe('In-dungeon UX pass (ETH-384)', () => {
     render(<RunSummary />);
     expect(screen.getByRole('dialog').textContent).not.toContain('click Continue to spend them.');
   });
+
+  it('shows Hero 1 Equipped gear with quality tiers immediately and keeps stable details above gear and pack', async () => {
+    const user = userEvent.setup();
+    const state = createRun(TWO_HEROES, 7);
+    const snap = snapshot(state);
+    const miraId = state.party[0] as number;
+    const miraPack = snap.domains.items.members[miraId];
+    if (miraPack === undefined) throw new Error('missing mira pack');
+    snap.domains.items.members[miraId] = {
+      ...miraPack,
+      equipped: [
+        { def: 'item.oak_cudgel', name: '+2 Keen Oak cudgel', weight: 3, value: 40, slot: 'mainHand', quality: 'rare' },
+        { def: 'item.round_shield', name: 'Round shield', weight: 4, value: 5, slot: 'offHand', quality: 'common' },
+      ],
+    };
+    useSimStore.getState().receiveSnapshot(snap);
+
+    render(<PartyColumn compact={false} />);
+    const party = screen.getByRole('region', { name: 'Party' });
+    const equipped = within(party).getByRole('region', { name: 'Equipped gear' });
+    const rareRow = within(equipped).getByText('+2 Keen Oak cudgel').closest('[data-quality="rare"]');
+    expect(rareRow).toBeTruthy();
+
+    await user.hover(within(equipped).getByText('+2 Keen Oak cudgel'));
+    expect((await screen.findByRole('tooltip')).textContent).toContain('Quality: Rare.');
+
+    // Stable core (Attributes, Combat stats, Abilities, Intent) stays ordered before Equipped gear.
+    const attrs = within(party).getByRole('list', { name: 'Attributes' });
+    expect(Boolean(attrs.compareDocumentPosition(equipped) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+  });
+
+  it('renders graphical Descent progress, Combat overview, and Renown floor bars in RunSummary', () => {
+    const metrics = {
+      partyIds: [1, 2],
+      totalKills: 3,
+      totalDamageDealt: 120,
+      totalHealingDone: 25,
+      lethalByVictim: new Map(),
+      unattributed: {
+        damageDealt: 0,
+        healingDone: 0,
+        kills: 0,
+        damageSources: {},
+        healingSources: {},
+        damageStatuses: {},
+        healingStatuses: {},
+      },
+      byActor: {
+        1: {
+          damageDealt: 85,
+          healingDone: 5,
+          kills: 2,
+          wardMitigated: 12,
+          hitsGuarded: 0,
+          controlLanded: 1,
+          debuffsLanded: 1,
+          damageTaken: 30,
+          abilityCasts: {},
+          damageSources: { attack: { damage: 50, kills: 1 }, ability: { damage: 35, kills: 1 } },
+          healingSources: { passive: 5 },
+          damageStatuses: {},
+          healingStatuses: {},
+        },
+        2: {
+          damageDealt: 35,
+          healingDone: 20,
+          kills: 1,
+          wardMitigated: 0,
+          hitsGuarded: 0,
+          controlLanded: 0,
+          debuffsLanded: 0,
+          damageTaken: 10,
+          abilityCasts: {},
+          damageSources: { status: { damage: 35, kills: 1 } },
+          healingSources: { direct: 20 },
+          damageStatuses: {},
+          healingStatuses: {},
+        },
+      },
+    };
+    render(<RunSummary />);
+    act(() =>
+      useRunStore.getState().runEnded(
+        {
+          result: {
+            ...emptyRunResult('victory'),
+            turns: 120,
+            deepestDepth: 4,
+            atRisk: { renown: 450, trophies: 20 },
+            extras: {
+              'run.party': [
+                { actor: 1, name: 'Mira', classId: 'class.vanguard', raceId: 'race.human' },
+                { actor: 2, name: 'Oren', classId: 'class.lorekeeper', raceId: 'race.human' },
+              ],
+              'track.deaths': { fallen: [{ actor: 2, name: 'Oren', depth: 3, turn: 90, killer: null, how: 'fell' }] },
+            },
+          },
+          end: { outcome: 'victory', turn: 120, cause: 'Contract complete.', depth: 4 },
+        },
+        metrics,
+      ),
+    );
+
+    const dialog = screen.getByRole('dialog');
+    const descent = within(dialog).getByRole('region', { name: 'Descent progress' });
+    expect(descent.textContent).toContain('F4');
+    expect(descent.textContent).toContain('Oren');
+    expect(within(dialog).getByRole('region', { name: 'Combat overview' }).textContent).toContain('Damage dealt');
+    expect(within(dialog).getByLabelText('Currency banked versus lost')).toBeTruthy();
+    expect(within(dialog).getByRole('list', { name: 'Renown per floor' }).querySelectorAll('span[class*="floorBarFill"]').length).toBeGreaterThan(0);
+  });
 });

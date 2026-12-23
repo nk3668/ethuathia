@@ -99,6 +99,7 @@ function EntryCard({
           </div>
         )}
         <p className={styles.description}>{hintText}</p>
+        {note !== undefined && <p className={styles.note}>{note}</p>}
       </div>
     );
   }

@@ -13,7 +13,7 @@ import { useSimStore } from '../stores/simStore';
 import { useUiStore } from '../stores/uiStore';
 import styles from './PartyColumn.module.css';
 import { PartyAbilities } from './PartyAbilities';
-import { Pack } from './PartyPack';
+import { EquippedGear, Pack } from './PartyPack';
 import { QueuedGives } from './GiveControls';
 import { AttributeChips, CombatStats, LevelBadge, StatusBadges, XpBar } from './PartyStats';
 import { intentView } from '../tactics/intentText';
@@ -297,8 +297,6 @@ function PartyCard({ id, slot, compact }: PartyCardProps) {
       {member.alive && showDetails && <AttributeChips id={id} />}
       {member.alive && showDetails && <CombatStats id={id} />}
       {member.alive && showDetails && <PartyAbilities id={id} name={member.name} possessed={member.possessed} />}
-      {member.alive && selected && <Pack id={id} possessed={member.possessed} />}
-      {!member.alive && selected && <FallenGives id={id} />}
       {member.alive && (
         <div className={styles.cardFooter}>
           <PossessButton id={id} name={member.name} possessed={member.possessed} />
@@ -310,7 +308,16 @@ function PartyCard({ id, slot, compact }: PartyCardProps) {
         </div>
       )}
       {member.alive ? (
-        <p className={styles.intent}>
+        <p
+          className={styles.intent}
+          title={
+            member.awaitingInput
+              ? 'Waiting for your command · player'
+              : member.intent === null
+                ? 'Getting ready'
+                : `${member.intent} · ${member.rule}`
+          }
+        >
           <span aria-hidden="true">➤ </span>
           {member.awaitingInput ? (
             <>
@@ -328,6 +335,15 @@ function PartyCard({ id, slot, compact }: PartyCardProps) {
         </p>
       ) : (
         <p className={styles.dead}>✝ Dead</p>
+      )}
+      {((member.alive && showDetails) || (!member.alive && selected)) && (
+        <div className={styles.cardLower}>
+          {member.alive && showDetails && (
+            <EquippedGear id={id} selected={selected} possessed={member.possessed} onSelect={() => select(id)} />
+          )}
+          {member.alive && selected && <Pack id={id} possessed={member.possessed} />}
+          {!member.alive && selected && <FallenGives id={id} />}
+        </div>
       )}
     </Card>
   );

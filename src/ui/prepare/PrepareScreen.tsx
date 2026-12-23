@@ -214,7 +214,7 @@ export function PrepareScreen() {
           );
         })}
       </div>
-      <label className={styles.slotClassPicker}>
+      <label className={styles.slotClassPicker} data-empty={activePick.classId === null ? 'true' : undefined}>
         <span className={styles.slotClassLabel}>Class</span>
         <select
           aria-label="Active slot class"
@@ -233,7 +233,7 @@ export function PrepareScreen() {
           <option value="">Random</option>
           {classes.map((cls) => (
             <option key={cls.id} value={cls.id}>
-              {classOptionLabel(cls)}
+              {classOptionLabel(cls, masteryOf(profile, cls.id).level)}
             </option>
           ))}
         </select>

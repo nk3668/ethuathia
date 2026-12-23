@@ -24,6 +24,7 @@ import {
   spendPoint,
   talentRank,
   talentStatus,
+  withoutBuild,
 } from '../../../meta';
 import type { RecruitPick, TalentBuild, TalentStatus } from '../../../meta';
 import { Explain } from '../../codex/Explain';
@@ -104,10 +105,25 @@ export function TalentsPanel({ profile, choices, update, unlinkBuildSlot, active
       {cls === undefined ? (
         <div className={styles.emptyClass}>
           <p className={styles.note}>
-            Pick a class in the Party panel to set its talents. Random recruits roll a build from the guild&rsquo;s Mastery points for their class when you descend.
+            Pick a class to set its talents. Random recruits roll a build from the guild&rsquo;s Mastery points for their class when you descend.
           </p>
+          <div className={styles.quickClassRow} role="group" aria-label="Quick-pick class for talents">
+            {classes.map((c) => (
+              <Button
+                key={c.id}
+                variant="secondary"
+                onClick={() => {
+                  setSlot(activeSlot, { ...withoutBuild(pick), classId: c.id });
+                  unlinkBuildSlot(activeSlot);
+                }}
+              >
+                {c.name}
+                <span className={styles.quickClassMastery}>M{masteryOf(profile, c.id).level}</span>
+              </Button>
+            ))}
+          </div>
           {onOpenTab !== undefined && (
-            <Button variant="secondary" onClick={() => onOpenTab('embark')}>
+            <Button variant="ghost" onClick={() => onOpenTab('embark')}>
               Choose a class on Embark →
             </Button>
           )}

@@ -16,7 +16,7 @@ import {
   UPGRADE_TRAINING_GROUNDS,
   UPGRADES,
 } from '../../src/content';
-import { applyRunResult, masteryXpForLevel, newProfile } from '../../src/meta';
+import { applyRunResult, masteryXpForLevel, newProfile, savePartyLoadout } from '../../src/meta';
 import { emptyRunResult } from '../../src/sim';
 import { CodexPanel } from '../../src/ui/codex/CodexPanel';
 import { AppShell } from '../../src/ui/shell/AppShell';
@@ -614,5 +614,50 @@ describe('Prepare Expedition Hub tabs, Launch Bar & progressive disclosure (ETH-
     expect(screen.queryByRole('region', { name: 'Earning Town currency' })).toBeNull();
     await user.click(screen.getByRole('tab', { name: /^Embark/ }));
     expect(screen.queryByRole('region', { name: 'How a run works' })).toBeNull();
+  });
+
+  it('applies a saved party loadout from Embark, picks classes inline on Builds & Talents, and shows Mastery in class dropdowns', async () => {
+    const user = userEvent.setup();
+    let profile = newProfile();
+    profile = {
+      ...profile,
+      upgrades: { owned: [UPGRADE_TRAINING_GROUNDS.id, UPGRADE_RETREAT_SIGNALS.id], ranks: {} },
+      mastery: { classes: { 'class.vanguard': { xp: masteryXpForLevel(4), runs: 2 } } },
+    };
+    const saved = savePartyLoadout(profile, {
+      name: 'Camp Squad',
+      stance: 'tactic.cautious',
+      formation: 'tactic.tight',
+      slots: [
+        {
+          kind: 'inline',
+          build: { role: 'tactic.tank', range: 'tactic.front_line', focus: 'tactic.protect_allies', habits: [] },
+        },
+      ],
+    });
+    useProfileStore.setState({ profile: saved.profile });
+
+    render(<PrepareScreen />);
+    const partyPanel = within(screen.getByTestId('prepare-party'));
+
+    // Class dropdown shows Mastery level inline.
+    const embarkClass = partyPanel.getByRole('combobox', { name: 'Class' });
+    expect(within(embarkClass).getByRole('option', { name: /Vanguard · Mastery 4/ })).toBeTruthy();
+
+    // Quick party loadout selector defaults to the saved loadout and applies it on Embark.
+    const loadoutRegion = within(partyPanel.getByRole('region', { name: 'Quick party loadout' }));
+    await user.click(loadoutRegion.getByRole('button', { name: 'Apply' }));
+    expect(useProfileStore.getState().profile.prepare.choices.party.stance).toBe('tactic.cautious');
+    expect(loadoutRegion.getByRole('status').textContent).toContain('Applied "Camp Squad".');
+
+    // On Builds & Talents, Mastery shows in Active slot class dropdown and quick-pick buttons assign a class inline.
+    await user.click(screen.getByRole('tab', { name: 'Builds & Talents' }));
+    const activeSelect = screen.getByRole('combobox', { name: 'Active slot class' });
+    expect(within(activeSelect).getByRole('option', { name: /Vanguard · Mastery 4/ })).toBeTruthy();
+
+    const quickPick = within(screen.getByRole('group', { name: 'Quick-pick class for talents' }));
+    await user.click(quickPick.getByRole('button', { name: /Vanguard/ }));
+    expect(useProfileStore.getState().profile.prepare.choices.party.slots[0]?.classId).toBe('class.vanguard');
+    expect(screen.getByTestId('prepare-talents').textContent).toContain('Points 0 / 4');
   });
 });

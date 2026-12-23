@@ -8,20 +8,21 @@ import { DEFAULT_FORMATION, DEFAULT_STANCE, NEUTRAL_PICKS } from '../../../conte
 import type { AdventurerPicks, TacticWielder } from '../../../content';
 import {
   applyAdventurerBuild,
-  applyPartyLoadout,
   availableClasses,
   effectiveSlotTalents,
   habitSlotsOf,
   isTacticAvailable,
+  masteryOf,
   MAX_PARTY_SIZE,
   mergeAppliedSlotPicks,
   ownsTalentTrees,
   partySize,
   playablePicks,
   RANDOM_PICK,
+  withoutBuild,
   withoutTactics,
 } from '../../../meta';
-import type { AdventurerBuildId, PartyChoice, PartyLoadoutSlot, RecruitPick, TalentRanks } from '../../../meta';
+import type { AdventurerBuildId, PartyLoadoutSlot, RecruitPick, TalentRanks } from '../../../meta';
 import { defaultPicks } from '../../../sim';
 import { Button } from '../../kit';
 import { NO_HITS } from '../../stores/optionHits';
@@ -30,19 +31,8 @@ import { PartyLoadoutBar } from '../../tactics/PartyLoadoutBar';
 import { PartyPicks } from '../../tactics/PartyPicks';
 import { PicksEditor } from '../../tactics/PicksEditor';
 import tactics from '../../tactics/tactics.module.css';
+import { applyPreparePartyLoadout, withPartyPicks } from '../loadoutApply';
 import type { PreparePanelProps } from '../types';
-
-/** `party` with the party-wide `patch` applied; a pick equal to the default is left out, so the saved choice stays small. */
-function withPartyPicks(party: PartyChoice, patch: { stance?: string; formation?: string }): PartyChoice {
-  const { stance: oldStance, formation: oldFormation, ...rest } = party;
-  const stance = patch.stance ?? oldStance;
-  const formation = patch.formation ?? oldFormation;
-  return {
-    ...rest,
-    ...(stance === undefined || stance === DEFAULT_STANCE ? {} : { stance }),
-    ...(formation === undefined || formation === DEFAULT_FORMATION ? {} : { formation }),
-  };
-}
 
 export function TacticsPanel({ profile, choices, update, linkedBuilds, setLinkedBuilds, unlinkBuildSlot, activeSlot, singleSlot }: PreparePanelProps) {
   const party = choices.party;
@@ -101,53 +91,17 @@ export function TacticsPanel({ profile, choices, update, linkedBuilds, setLinked
       <PartyLoadoutBar
         profile={profile}
         slotNames={slotClasses.map((cls, i) => (cls === undefined ? `Slot ${i + 1}` : `Slot ${i + 1} (${cls.name})`))}
-        onApply={(loadout) => {
-          const activeSlots = slotClasses.map((cls) => cls !== undefined);
-          const applied = applyPartyLoadout(profile, loadout, {
+        onApply={(loadout) =>
+          applyPreparePartyLoadout({
+            profile,
+            party,
+            loadout,
             slotCount,
-            habitSlots: slots,
-            activeSlots,
-            slotClasses: slotClasses.map((cls) => cls?.id),
-            slotTalents: slotClasses.map((cls, i) => (cls === undefined ? undefined : effectiveSlotTalents(profile, cls.id, party.slots[i]?.talents))),
-          });
-          const next = Array.from({ length: Math.max(party.slots.length, applied.slots.length) }, (_, j) => party.slots[j] ?? RANDOM_PICK);
-          for (let i = 0; i < applied.slots.length; i++) {
-            const slotRes = applied.slots[i];
-            if (slotRes?.applied !== true) continue;
-            const existing = next[i] ?? RANDOM_PICK;
-            next[i] = {
-              ...existing,
-              tactics: mergeAppliedSlotPicks(profile, existing.tactics, slotRes.picks, wielder(i, slotRes.talents ?? existing.talents)),
-              ...(slotRes.talents === undefined ? {} : { talents: slotRes.talents }),
-            };
-          }
-          update(
-            'party',
-            withPartyPicks(
-              { ...party, slots: next },
-              {
-                ...(applied.stance === undefined ? {} : { stance: applied.stance }),
-                ...(applied.formation === undefined ? {} : { formation: applied.formation }),
-              },
-            ),
-          );
-          setLinkedBuilds((prev) => {
-            const links = new Map(prev);
-            for (let i = 0; i < applied.slots.length; i++) {
-              const slotRes = applied.slots[i];
-              const cls = slotClasses[i];
-              if (slotRes?.applied !== true || cls === undefined) continue;
-              if (slotRes.buildId !== undefined) links.set(i, { buildId: slotRes.buildId, classId: cls.id });
-              else links.delete(i);
-            }
-            return links;
-          });
-          const anyRandom = applied.slots.some((_, i) => !activeSlots[i]);
-          return {
-            skipped: applied.skipped,
-            ...(anyRandom ? { note: 'Random slots keep their class default.' } : {}),
-          };
-        }}
+            slotClasses,
+            update,
+            setLinkedBuilds,
+          })
+        }
         captureCurrent={() => ({
           stance: party.stance ?? DEFAULT_STANCE,
           formation: party.formation ?? DEFAULT_FORMATION,
@@ -191,7 +145,24 @@ export function TacticsPanel({ profile, choices, update, linkedBuilds, setLinked
               {i + 1} · {cls === undefined ? 'Random recruit' : cls.name}
             </h3>
             {cls === undefined ? (
-              <p className={tactics.note}>Pick a class in the Party panel to set tactics. A random recruit plays their class&rsquo;s default tactics.</p>
+              <>
+                <p className={tactics.note}>Pick a class to set tactics. A random recruit plays their class&rsquo;s default tactics.</p>
+                <div className={tactics.quickClassRow} role="group" aria-label={`Quick-pick class for slot ${i + 1}`}>
+                  {classes.map((c) => (
+                    <Button
+                      key={c.id}
+                      variant="secondary"
+                      onClick={() => {
+                        setSlot(i, { ...withoutBuild(pick), classId: c.id });
+                        unlinkBuildSlot(i);
+                      }}
+                    >
+                      {c.name}
+                      <span className={tactics.quickClassMastery}>M{masteryOf(profile, c.id).level}</span>
+                    </Button>
+                  ))}
+                </div>
+              </>
             ) : (
               <>
                 <BuildBar

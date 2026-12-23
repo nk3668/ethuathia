@@ -56,6 +56,8 @@ import { itemName } from './name';
 import { SALVAGE_TRACKER, SALVAGE_TRACKER_ID } from './salvage';
 import type { SalvageTrackerState } from './salvage';
 import { propertyProblems } from './properties';
+import { itemQuality } from './quality';
+import type { ItemQuality } from './quality';
 import { weaponScalingText } from './scaling';
 import { trainingText } from './training';
 import type { InventoryPart, ItemInstance } from './instance';
@@ -95,6 +97,7 @@ export * from './stashPass';
 export * from './stashRules';
 export * from './stashView';
 export * from './scaling';
+export * from './quality';
 export * from './training';
 export * from './name';
 export * from './equipment';
@@ -162,6 +165,8 @@ export interface ItemView {
   typeUnknown?: true;
   /** Tooltip note explaining this item's enchantment, blessing/curse or unidentified state (ETH-044). */
   stateNote?: string;
+  /** Derived visible quality tier for gear (ETH-384); absent for non-gear. */
+  quality?: ItemQuality;
   /** The player's gear order for this pack item (ETH-215): kept out of the AI's hands (`keep`) or only until something strictly better turns up (`free`). */
   chosen?: 'keep' | 'free';
   /** How this weapon sits with the member's Range pick, for the Equip tooltip (ETH-208, ETH-215); absent when it agrees. */
@@ -190,6 +195,8 @@ export interface WornView {
   locked?: string;
   /** Tooltip note explaining this item's enchantment or blessing/curse state (ETH-044). */
   stateNote?: string;
+  /** Derived visible quality tier for gear (ETH-384). */
+  quality?: ItemQuality;
   /** The player's gear order for this worn item (ETH-215): the AI doesn't replace it (`keep`) or only with something strictly better (`free`). */
   chosen?: 'keep' | 'free';
 }
@@ -354,6 +361,7 @@ export function itemsSnapshot({ state, floor }: SnapshotCtx): ItemsSnapshot {
         const typeKnown = isInstanceTypeKnown(state, item);
         const identified = isItemIdentified(state, item);
         const note = itemStateNote(state, item, e);
+        const quality = itemQuality(state, item);
         const unusableReason = knownUseBlockedReason(state, e, item);
         return {
           def: item.def,
@@ -370,6 +378,7 @@ export function itemsSnapshot({ state, floor }: SnapshotCtx): ItemsSnapshot {
           ...(identified ? {} : { unidentified: true as const }),
           ...(typeKnown ? {} : { typeUnknown: true as const }),
           ...(note === null ? {} : { stateNote: note }),
+          ...(quality === undefined ? {} : { quality }),
           ...(item.chosen === undefined ? {} : { chosen: item.chosen }),
           ...pickNoteField(e, item),
           ...(handoverCap(state) !== null && isHandable(item) ? { handable: true as const } : {}),
@@ -378,6 +387,7 @@ export function itemsSnapshot({ state, floor }: SnapshotCtx): ItemsSnapshot {
       }),
       equipped: wornItems(e).map(({ slot, item }) => {
         const note = itemStateNote(state, item, e);
+        const quality = itemQuality(state, item);
         return {
           slot,
           def: item.def,
@@ -389,6 +399,7 @@ export function itemsSnapshot({ state, floor }: SnapshotCtx): ItemsSnapshot {
           ...(isCursed(item) ? { cursed: true as const } : {}),
           ...(isCursed(item) ? { locked: lockedReason(e, slot) as string } : {}),
           ...(note === null ? {} : { stateNote: note }),
+          ...(quality === undefined ? {} : { quality }),
           ...(item.chosen === undefined ? {} : { chosen: item.chosen }),
         };
       }),

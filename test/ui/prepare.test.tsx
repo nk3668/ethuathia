@@ -62,11 +62,12 @@ describe('PrepareScreen', () => {
       expect(screen.getByTestId(`prepare-${panel.id}`)).toBeTruthy();
     }
     expect(screen.getByRole('group', { name: 'Party' })).toBeTruthy();
-    // One slot to start (Class + Race selects, plus the inline Party stance picker); the other
-    // three slots collapse into a single locked summary row pointing to Town.
+    // One slot to start (Class + Race selects, plus the inline Party stance and Party loadout pickers);
+    // the other three slots collapse into a single locked summary row pointing to Town.
     const party = within(screen.getByTestId('prepare-party'));
-    expect(party.getAllByRole('combobox')).toHaveLength(3);
+    expect(party.getAllByRole('combobox')).toHaveLength(4);
     expect(party.getByRole('combobox', { name: 'Party stance' })).toBeTruthy();
+    expect(party.getByRole('combobox', { name: 'Party loadout' })).toBeTruthy();
     expect(party.getAllByText(/Locked/)).toHaveLength(1);
     expect(party.getByText(/3 more slots/)).toBeTruthy();
     expect((screen.getByRole('radio', { name: /The Old Delve/ }) as HTMLInputElement).checked).toBe(true);
@@ -86,8 +87,8 @@ describe('PrepareScreen', () => {
   it('shows more slots once the Guild Hall allows them, and what the town gives', () => {
     useProfileStore.setState((s) => ({ profile: { ...s.profile, upgrades: { owned: ['upgrade.second_berth', 'upgrade.hardy_recruits'], ranks: {} } } }));
     render(<PrepareScreen />);
-    // Two slots (Class + Race each = 4) plus the inline Party stance picker.
-    expect(within(screen.getByTestId('prepare-party')).getAllByRole('combobox')).toHaveLength(5);
+    // Two slots (Class + Race each = 4) plus the inline Party stance and Party loadout pickers.
+    expect(within(screen.getByTestId('prepare-party')).getAllByRole('combobox')).toHaveLength(6);
     const town = within(screen.getByTestId('prepare-town'));
     expect(town.getByText('Hardy Recruits')).toBeTruthy();
     expect(town.getByText(/\+3 max HP for each adventurer/)).toBeTruthy();
@@ -209,7 +210,7 @@ describe('PrepareScreen', () => {
     const classSelect = party.getByRole('combobox', { name: 'Class' });
     const raceSelect = party.getByRole('combobox', { name: 'Race' });
 
-    expect(within(classSelect).getByRole('option', { name: 'Vanguard (BRN 11 · FIN 9 · WIT 4 · GRT 13)' })).toBeTruthy();
+    expect(within(classSelect).getByRole('option', { name: 'Vanguard · Mastery 0 (BRN 11 · FIN 9 · WIT 4 · GRT 13)' })).toBeTruthy();
     expect(within(raceSelect).getByRole('option', { name: 'Human (BRN +1 · FIN +1 · WIT +1 · GRT +1)' })).toBeTruthy();
 
     expect(party.getByText('Attributes rolled on descent')).toBeTruthy();

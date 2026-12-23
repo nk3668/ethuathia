@@ -33,9 +33,10 @@ function formatDerivedLine(attrs: Attributes, cls?: ClassDef, kitText?: string):
   return `${attributeLine(attrs)} · HP ${deriveStat('hp', attrs)} · MP ${deriveStat('mp', attrs)}${kit}${supplies}`;
 }
 
-/** Class `<option>` label: `Vanguard (BRN 11 · FIN 9 · WIT 4 · GRT 13)`. */
-export function classOptionLabel(cls: ClassDef): string {
-  return `${cls.name} (${attributeLine(cls.attributes)})`;
+/** Class `<option>` label: `Vanguard · Mastery 3 (BRN 11 · FIN 9 · WIT 4 · GRT 13)`. */
+export function classOptionLabel(cls: ClassDef, masteryLevel?: number): string {
+  const mastery = masteryLevel === undefined ? '' : ` · Mastery ${masteryLevel}`;
+  return `${cls.name}${mastery} (${attributeLine(cls.attributes)})`;
 }
 
 /** Race `<option>` label: `Human (BRN +1 · FIN +1 · WIT +1 · GRT +1)`, or just the name if all modifiers are 0. */

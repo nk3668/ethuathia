@@ -1,6 +1,6 @@
 .abilities {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-1);
   margin: 0;
   padding: 0;
@@ -9,13 +9,19 @@
 
 .chipWrap {
   display: inline-flex;
+  width: 100%;
+  min-width: 0;
   border-radius: var(--radius-control);
 }
 
 .chip {
   display: inline-flex;
   align-items: center;
+  justify-content: space-between;
   gap: 4px;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
   padding: 1px var(--space-1);
   border: var(--border-width) solid var(--border-strong);
   border-radius: var(--radius-control);
@@ -24,6 +30,13 @@
   font-family: inherit;
   font-size: var(--font-size-label);
   line-height: var(--line-height-label);
+  white-space: nowrap;
+}
+
+.abilityLabel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
@@ -75,6 +88,7 @@ button.chip:disabled {
 }
 
 .meta {
+  flex-shrink: 0;
   color: var(--text-muted);
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
