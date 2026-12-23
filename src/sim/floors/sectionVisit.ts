@@ -5,7 +5,7 @@
  * `openGate`); `cond.section_visit` and `act.visit_section` only read. Stages are in
  * `sectionBar.ts`, and what the party knows and its stance says in `sectionVerdict.ts`.
  */
-import { BONUS_SECTIONS, CAUTIOUS_WORN_PERCENT, FEATURES, sectionEntryOf, STANCE_CAUTIOUS } from '../../content';
+import { BONUS_SECTIONS, CAUTIOUS_WORN_PERCENT, ENCOUNTERS, FEATURES, leavesItems, sectionEntryOf, STANCE_CAUTIOUS } from '../../content';
 import { DIRS_8 } from '../../core';
 import type { Pos } from '../../core';
 import { skirtCaches } from '../ai/cacheAvoid';
@@ -189,6 +189,9 @@ function gotNowhere(state: RunState, floorId: FloorId, action: string): boolean 
  * carry and can reach none of it. Collecting that is part of claiming the reward (ETH-305).
  */
 function collectReward(ctx: AiCtx, gate: KnownGate): Resolved | null {
+  // A reward that goes into the pack leaves nothing: what lies by it is ordinary loot.
+  const { outcome, choices } = ENCOUNTERS.get(gate.section.reward);
+  if (![...(outcome === undefined ? [] : [outcome]), ...(choices ?? []).map((c) => c.outcome)].some(leavesItems)) return null;
   const at = usedRewardAt(ctx.state, ctx.actor.floor, gate.section);
   return at === null ? null : resolvePickUpOn(ctx, (x, y) => Math.max(Math.abs(x - at.x), Math.abs(y - at.y)) <= 1);
 }

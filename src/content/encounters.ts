@@ -174,6 +174,13 @@ export function encounterArticle({ name, plural }: Pick<EncounterDef, 'name' | '
   return /^[aeiou]/i.test(name) ? 'an' : 'a';
 }
 
+/** True if `outcome` can leave items on the ground, on the encounter's tile or beside it (ETH-305). */
+export function leavesItems(outcome: EncounterOutcome): boolean {
+  if (outcome.kind === 'all') return outcome.outcomes.some(leavesItems);
+  if (outcome.kind === 'table') return outcome.entries !== 'draughts' && outcome.entries.some((e) => leavesItems(e.outcome));
+  return outcome.kind === 'find' || (outcome.kind === 'item' && outcome.to !== 'pack' && outcome.to !== undefined);
+}
+
 /** The `loot` outcomes anywhere inside `outcome`. */
 export function lootOutcomes(outcome: EncounterOutcome): Extract<EncounterOutcome, { kind: 'loot' }>[] {
   if (outcome.kind === 'all') return outcome.outcomes.flatMap(lootOutcomes);
