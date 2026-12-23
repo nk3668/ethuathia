@@ -14,6 +14,7 @@ import { AppShell } from '../../src/ui/shell/AppShell';
 import { LogPanel } from '../../src/ui/shell/LogPanel';
 import { PartyColumn } from '../../src/ui/shell/PartyColumn';
 import { RunSummary } from '../../src/ui/shell/RunSummary';
+import { StatsPanel } from '../../src/ui/stats/StatsPanel';
 import { resetProfileStore, useProfileStore } from '../../src/ui/stores/profileStore';
 import { bindHost, DEFAULT_SPEED, useSimStore } from '../../src/ui/stores/simStore';
 import { useRunStore } from '../../src/ui/stores/runStore';
@@ -369,7 +370,8 @@ describe('In-dungeon UX pass (ETH-384)', () => {
     expect(Boolean(attrs.compareDocumentPosition(equipped) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
   });
 
-  it('renders graphical Descent progress, Combat overview, and Renown floor bars in RunSummary', () => {
+  it('renders graphical Descent progress, Combat overview comparison tabs, and Renown floor bars in RunSummary', async () => {
+    const user = userEvent.setup();
     const metrics = {
       partyIds: [1, 2],
       totalKills: 3,
@@ -391,11 +393,11 @@ describe('In-dungeon UX pass (ETH-384)', () => {
           healingDone: 5,
           kills: 2,
           wardMitigated: 12,
-          hitsGuarded: 0,
+          hitsGuarded: 1,
           controlLanded: 1,
           debuffsLanded: 1,
           damageTaken: 30,
-          abilityCasts: {},
+          abilityCasts: { 'ability.shield_bash': 3 },
           damageSources: { attack: { damage: 50, kills: 1 }, ability: { damage: 35, kills: 1 } },
           healingSources: { passive: 5 },
           damageStatuses: {},
@@ -408,9 +410,9 @@ describe('In-dungeon UX pass (ETH-384)', () => {
           wardMitigated: 0,
           hitsGuarded: 0,
           controlLanded: 0,
-          debuffsLanded: 0,
+          debuffsLanded: 2,
           damageTaken: 10,
-          abilityCasts: {},
+          abilityCasts: { 'ability.mend': 4 },
           damageSources: { status: { damage: 35, kills: 1 } },
           healingSources: { direct: 20 },
           damageStatuses: {},
@@ -445,9 +447,121 @@ describe('In-dungeon UX pass (ETH-384)', () => {
     const descent = within(dialog).getByRole('region', { name: 'Descent progress' });
     expect(descent.textContent).toContain('F4');
     expect(descent.textContent).toContain('Oren');
-    expect(within(dialog).getByRole('region', { name: 'Combat overview' }).textContent).toContain('Damage dealt');
+
+    const combat = within(dialog).getByRole('region', { name: 'Combat overview' });
+    expect(combat.textContent).toContain('Damage dealt');
+    expect(within(combat).getByLabelText('Party leaders').textContent).toContain('Top Dmg:Mira');
+    expect(combat.textContent).toContain('Damage share');
+    expect(within(combat).getByRole('table', { name: 'Party metric comparison' })).toBeTruthy();
+
+    const tablist = within(combat).getByRole('tablist', { name: 'Compare party metrics' });
+    await user.click(within(tablist).getByRole('tab', { name: 'Damage' }));
+    expect(combat.textContent).toContain('Damage by source');
+    expect(combat.textContent).toContain('Party damage share');
+
+    await user.click(within(tablist).getByRole('tab', { name: 'Support' }));
+    expect(combat.textContent).toContain('Healing & ward mitigation');
+    expect(combat.textContent).toContain('1 guarded');
+
+    await user.click(within(tablist).getByRole('tab', { name: 'Survival' }));
+    expect(combat.textContent).toContain('Survivability');
+    expect(combat.textContent).toContain('✝ F3');
+    expect(combat.textContent).toContain('Survived');
+
+    await user.click(within(tablist).getByRole('tab', { name: 'Control & Skills' }));
+    expect(combat.textContent).toContain('Kills, control & debuffs');
+    expect(combat.textContent).toContain('×3');
+    expect(combat.textContent).toContain('×4');
+
     expect(within(dialog).getByLabelText('Currency banked versus lost')).toBeTruthy();
     expect(within(dialog).getByRole('list', { name: 'Renown per floor' }).querySelectorAll('span[class*="floorBarFill"]').length).toBeGreaterThan(0);
+  });
+
+  it('renders compact Party comparison in ThisRunStats and switches between metrics', async () => {
+    const user = userEvent.setup();
+    const state = createRun(TWO_HEROES, 7);
+    const snap = snapshot(state);
+    const miraId = state.party[0] as number;
+    const orenId = state.party[1] as number;
+    useSimStore.getState().receiveSnapshot(snap);
+    useSimStore.getState().receiveEvents([
+      {
+        type: 'attacked',
+        turn: 1,
+        actor: miraId,
+        actorDef: 'actor.adventurer',
+        target: 99,
+        targetDef: 'monster.gloam_rat',
+        damage: 40,
+        hp: 0,
+        maxHp: 40,
+        floor: 'f1',
+        pos: { x: 1, y: 1 },
+      },
+      {
+        type: 'killed',
+        turn: 1,
+        killer: miraId,
+        killerDef: 'actor.adventurer',
+        byParty: true,
+        victim: 99,
+        victimDef: 'monster.gloam_rat',
+        threat: 2,
+        floor: 'f1',
+        pos: { x: 1, y: 1 },
+      },
+      {
+        type: 'healed',
+        turn: 2,
+        actor: miraId,
+        amount: 15,
+        source: 'ability.mend',
+        origin: { kind: 'ability', actor: orenId },
+      },
+      {
+        type: 'shieldAbsorbed',
+        turn: 2,
+        actor: miraId,
+        status: 'status.warded',
+        amount: 10,
+        remaining: 0,
+        source: 'monster.gloam_rat',
+      },
+      {
+        type: 'attacked',
+        turn: 2,
+        actor: 99,
+        actorDef: 'monster.gloam_rat',
+        target: miraId,
+        targetDef: 'actor.adventurer',
+        damage: 12,
+        hp: 10,
+        maxHp: 22,
+        floor: 'f1',
+        pos: { x: 1, y: 1 },
+      },
+    ]);
+
+    render(<StatsPanel />);
+    const compare = screen.getByRole('region', { name: 'Party comparison' });
+    const tablist = within(compare).getByRole('tablist', { name: 'Compare party metric' });
+    expect(compare.textContent).toContain('40');
+    expect(compare.textContent).toContain('(100%)');
+
+    await user.click(within(tablist).getByRole('tab', { name: 'Heal' }));
+    expect(compare.textContent).toContain('15');
+
+    await user.click(within(tablist).getByRole('tab', { name: 'Taken' }));
+    expect(compare.textContent).toContain('12');
+
+    await user.click(within(tablist).getByRole('tab', { name: 'Ward' }));
+    expect(compare.textContent).toContain('10');
+
+    await user.click(within(tablist).getByRole('tab', { name: 'Kills' }));
+    expect(compare.textContent).toContain('1');
+
+    await user.click(within(tablist).getByRole('tab', { name: 'Ctrl' }));
+    expect(compare.textContent).toContain('No ctrl recorded yet.');
   });
 
   it('shows gear compare pip and delta note in Pack hover, and defaults 3-hero Party cards to Stats sub-tab', async () => {

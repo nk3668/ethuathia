@@ -116,37 +116,7 @@
   white-space: nowrap;
 }
 
-/* Combat overview charts */
-.combatGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: var(--space-2);
-}
-
-.chartCard {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-2);
-  background: var(--bg-panel);
-  border: var(--border-width) solid var(--border);
-  border-radius: var(--radius-control);
-}
-
-.chartHead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-1) var(--space-2);
-}
-
-.chartTitle {
-  color: var(--text);
-  font-size: var(--font-size-label);
-  font-weight: var(--font-weight-medium);
-}
-
+/* Shared bars and swatches for currency and renown breakdowns */
 .legend {
   display: flex;
   flex-wrap: wrap;
@@ -169,47 +139,6 @@
   background: var(--border-strong);
 }
 
-.barList {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.barRow {
-  display: grid;
-  grid-template-columns: minmax(68px, auto) minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--font-size-label);
-  font-variant-numeric: tabular-nums;
-}
-
-.heroTag {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-width: 0;
-}
-
-.heroDot {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  border-radius: var(--radius-pill);
-  background: var(--swatch, var(--accent));
-  flex: none;
-}
-
-.heroName {
-  color: var(--text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .barTrack {
   display: flex;
   width: 100%;
@@ -217,12 +146,6 @@
   background: var(--bg-app);
   border-radius: var(--radius-pill);
   overflow: hidden;
-}
-
-.barValue {
-  color: var(--text-muted);
-  font-family: var(--font-mono);
-  white-space: nowrap;
 }
 
 .seg {
@@ -240,41 +163,6 @@
     var(--danger) 0 4px,
     transparent 4px 7px
   );
-}
-
-.seg[data-kind='attack'],
-.swatch[data-kind='attack'] {
-  background: var(--danger);
-}
-
-.seg[data-kind='ability'],
-.swatch[data-kind='ability'] {
-  background: var(--accent);
-}
-
-.seg[data-kind='status'],
-.swatch[data-kind='status'] {
-  background: var(--favor);
-}
-
-.seg[data-kind='gear'],
-.swatch[data-kind='gear'] {
-  background: var(--mp);
-}
-
-.seg[data-kind='heal'],
-.swatch[data-kind='heal'] {
-  background: var(--good);
-}
-
-.seg[data-kind='ward'],
-.swatch[data-kind='ward'] {
-  background: var(--mp);
-}
-
-.seg[data-kind='taken'],
-.swatch[data-kind='taken'] {
-  background: var(--hp);
 }
 
 .seg[data-currency='renown'] {
@@ -311,42 +199,6 @@
 .seg[data-source='other'],
 .swatch[data-source='other'] {
   background: var(--accent);
-}
-
-.survRow {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  font-size: var(--font-size-label);
-  font-variant-numeric: tabular-nums;
-}
-
-.survHead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-1) var(--space-2);
-}
-
-.survMeta {
-  color: var(--text-muted);
-  font-family: var(--font-mono);
-}
-
-.miniBars {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.miniTrack {
-  display: flex;
-  width: 100%;
-  height: 5px;
-  background: var(--bg-app);
-  border-radius: var(--radius-pill);
-  overflow: hidden;
 }
 
 /* Currency banked vs lost bars */

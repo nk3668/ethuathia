@@ -2,15 +2,15 @@
  * Graphical charts and visual tracks for the Run Summary modal (ETH-384).
  * Purely presentational; uses tokens from `src/ui/tokens.css` exclusively.
  */
-import type { CSSProperties } from 'react';
 import { GOLD_PER_TROPHY } from '../../content';
 import { formatNumber } from '../../core';
 import { goldConversionText, itemSaleText, TROPHIES_KILLS_TEXT, TROPHIES_OMEN_TEXT } from '../../meta';
 import { FRAGMENTS, RENOWN, TROPHIES } from '../../sim';
 import type { FallenRecord, GoldConversionRecord, ItemSaleRecord, RunOutcome } from '../../sim';
-import { PARTY_HUES } from '../map/glyphs';
+import { PartyMetricsCompare } from '../stats/PartyMetricsCompare';
+import type { CompareMember } from '../stats/PartyMetricsCompare';
 import { EMPTY_ACTOR_METRICS } from '../stores/runMetrics';
-import type { ActorMetrics, RunMetrics } from '../stores/runMetrics';
+import type { RunMetrics } from '../stores/runMetrics';
 import { currencyName, OUTCOME_LOOK, RENOWN_FORMULA_EXAMPLES, RENOWN_FORMULA_TEXT } from './runSummaryText';
 import type { CurrencyRow, RenownBreakdown, SalvageSummary } from './runSummaryText';
 import styles from './RunSummaryVisuals.module.css';
@@ -88,173 +88,39 @@ export function DescentTrack({
   );
 }
 
-interface DamageBuckets {
-  attack: number;
-  ability: number;
-  statusZone: number;
-  gearItem: number;
-}
-
-function damageBuckets(m: ActorMetrics): DamageBuckets {
-  const ds = m.damageSources;
-  const attack = ds.attack?.damage ?? 0;
-  const ability = ds.ability?.damage ?? 0;
-  const statusZone = (ds.status?.damage ?? 0) + (ds.zone?.damage ?? 0);
-  const gearItem = (ds.equipment?.damage ?? 0) + (ds.consumable?.damage ?? 0) + (ds.unknown?.damage ?? 0);
-  return { attack, ability, statusZone, gearItem };
-}
-
-function pct(value: number, total: number): string {
-  if (total <= 0 || value <= 0) return '0%';
-  return `${Math.max(2, Math.round((value / total) * 100))}%`;
+function hasPartyMetrics(party: readonly CompareMember[], metrics: RunMetrics): boolean {
+  return party.some((member) => {
+    const m = metrics.byActor[member.id] ?? EMPTY_ACTOR_METRICS;
+    return (
+      m.damageDealt > 0 ||
+      m.healingDone > 0 ||
+      m.damageTaken > 0 ||
+      m.wardMitigated > 0 ||
+      m.hitsGuarded > 0 ||
+      m.kills > 0 ||
+      m.controlLanded > 0 ||
+      m.debuffsLanded > 0 ||
+      Object.keys(m.abilityCasts).length > 0
+    );
+  });
 }
 
 /**
- * Comparative horizontal stacked bars for damage dealt and survivability across the party.
+ * Interactive multi-metric comparison across the party for the Run Summary modal.
  */
 export function CombatOverview({
   party,
   metrics,
 }: {
-  readonly party: readonly { readonly id: number; readonly name: string }[];
+  readonly party: readonly CompareMember[];
   readonly metrics: RunMetrics;
 }) {
-  const rows = party.map((m, slot) => {
-    const data = metrics.byActor[m.id] ?? EMPTY_ACTOR_METRICS;
-    return {
-      id: m.id,
-      name: m.name,
-      hue: PARTY_HUES[slot % PARTY_HUES.length] as string,
-      data,
-      buckets: damageBuckets(data),
-    };
-  });
-
-  const maxDamage = Math.max(0, ...rows.map((r) => r.data.damageDealt));
-  const maxSurv = Math.max(
-    0,
-    ...rows.map((r) => Math.max(r.data.healingDone, r.data.wardMitigated, r.data.damageTaken)),
-  );
-  if (maxDamage === 0 && maxSurv === 0) return null;
+  if (!hasPartyMetrics(party, metrics)) return null;
 
   return (
     <section aria-label="Combat overview" className={styles.section}>
       <h3 className={styles.heading}>Combat overview</h3>
-      <div className={styles.combatGrid}>
-        {maxDamage > 0 && (
-          <div className={styles.chartCard}>
-            <div className={styles.chartHead}>
-              <span className={styles.chartTitle}>Damage dealt</span>
-              <span className={styles.legend} aria-hidden="true">
-                <span className={styles.legendItem}>
-                  <span className={styles.swatch} data-kind="attack" />
-                  Atk
-                </span>
-                <span className={styles.legendItem}>
-                  <span className={styles.swatch} data-kind="ability" />
-                  Skill
-                </span>
-                <span className={styles.legendItem}>
-                  <span className={styles.swatch} data-kind="status" />
-                  DoT/Zone
-                </span>
-                <span className={styles.legendItem}>
-                  <span className={styles.swatch} data-kind="gear" />
-                  Gear/Item
-                </span>
-              </span>
-            </div>
-            <ul className={styles.barList} aria-label="Damage dealt by adventurer">
-              {rows.map((r) => {
-                const b = r.buckets;
-                return (
-                  <li key={r.id} className={styles.barRow}>
-                    <span className={styles.heroTag}>
-                      <span className={styles.heroDot} style={{ '--swatch': r.hue } as CSSProperties} aria-hidden="true" />
-                      <span className={styles.heroName}>{r.name}</span>
-                    </span>
-                    <span className={styles.barTrack} aria-hidden="true">
-                      {b.attack > 0 && (
-                        <span className={styles.seg} data-kind="attack" style={{ width: pct(b.attack, maxDamage) }} />
-                      )}
-                      {b.ability > 0 && (
-                        <span className={styles.seg} data-kind="ability" style={{ width: pct(b.ability, maxDamage) }} />
-                      )}
-                      {b.statusZone > 0 && (
-                        <span className={styles.seg} data-kind="status" style={{ width: pct(b.statusZone, maxDamage) }} />
-                      )}
-                      {b.gearItem > 0 && (
-                        <span className={styles.seg} data-kind="gear" style={{ width: pct(b.gearItem, maxDamage) }} />
-                      )}
-                    </span>
-                    <span className={styles.barValue}>
-                      {formatNumber(r.data.damageDealt)}
-                      {r.data.kills > 0 && ` · ${formatNumber(r.data.kills)}k`}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        )}
-
-        {maxSurv > 0 && (
-          <div className={styles.chartCard}>
-            <div className={styles.chartHead}>
-              <span className={styles.chartTitle}>Survivability</span>
-              <span className={styles.legend} aria-hidden="true">
-                <span className={styles.legendItem}>
-                  <span className={styles.swatch} data-kind="heal" />
-                  Heal
-                </span>
-                <span className={styles.legendItem}>
-                  <span className={styles.swatch} data-kind="ward" />
-                  Ward
-                </span>
-                <span className={styles.legendItem}>
-                  <span className={styles.swatch} data-kind="taken" />
-                  Taken
-                </span>
-              </span>
-            </div>
-            <ul className={styles.barList} aria-label="Survivability by adventurer">
-              {rows.map((r) => (
-                <li key={r.id} className={styles.survRow}>
-                  <div className={styles.survHead}>
-                    <span className={styles.heroTag}>
-                      <span className={styles.heroDot} style={{ '--swatch': r.hue } as CSSProperties} aria-hidden="true" />
-                      <span className={styles.heroName}>{r.name}</span>
-                    </span>
-                    <span className={styles.survMeta}>
-                      {r.data.healingDone > 0 && `${formatNumber(r.data.healingDone)} heal`}
-                      {r.data.wardMitigated > 0 && `${r.data.healingDone > 0 ? ' · ' : ''}${formatNumber(r.data.wardMitigated)} ward`}
-                      {r.data.damageTaken > 0 && `${r.data.healingDone > 0 || r.data.wardMitigated > 0 ? ' · ' : ''}${formatNumber(r.data.damageTaken)} taken`}
-                      {r.data.controlLanded > 0 && ` · ${formatNumber(r.data.controlLanded)} CC`}
-                    </span>
-                  </div>
-                  <div className={styles.miniBars} aria-hidden="true">
-                    {r.data.healingDone > 0 && (
-                      <span className={styles.miniTrack}>
-                        <span className={styles.seg} data-kind="heal" style={{ width: pct(r.data.healingDone, maxSurv) }} />
-                      </span>
-                    )}
-                    {r.data.wardMitigated > 0 && (
-                      <span className={styles.miniTrack}>
-                        <span className={styles.seg} data-kind="ward" style={{ width: pct(r.data.wardMitigated, maxSurv) }} />
-                      </span>
-                    )}
-                    {r.data.damageTaken > 0 && (
-                      <span className={styles.miniTrack}>
-                        <span className={styles.seg} data-kind="taken" style={{ width: pct(r.data.damageTaken, maxSurv) }} />
-                      </span>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </div>
+      <PartyMetricsCompare party={party} metrics={metrics} variant="summary" />
     </section>
   );
 }

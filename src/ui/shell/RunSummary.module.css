@@ -16,7 +16,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  width: min(680px, 100%);
+  width: min(780px, 100%);
   max-height: 100%;
   overflow: hidden;
   padding: var(--space-4) var(--space-5);
@@ -166,6 +166,64 @@
   list-style: none;
 }
 
+.partyGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.partyCard {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px var(--space-1);
+  padding: var(--space-2);
+  background: var(--bg-panel);
+  border: var(--border-width) solid var(--border);
+  border-left: 3px solid var(--good);
+  border-radius: var(--radius-control);
+}
+
+.partyCard[data-fallen='true'] {
+  border-left-color: var(--danger);
+}
+
+.heroDot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-pill);
+  background: var(--swatch, var(--accent));
+  flex: none;
+  align-self: center;
+}
+
+.contractGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.contractCard {
+  padding: var(--space-2);
+  background: var(--bg-panel);
+  border: var(--border-width) solid var(--border);
+  border-left: 3px solid var(--danger);
+  border-radius: var(--radius-control);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+}
+
+.contractCard[data-complete='true'] {
+  border-left-color: var(--good);
+}
+
 .name {
   font-weight: var(--font-weight-medium);
 }
@@ -232,9 +290,20 @@
   border-top: var(--border-width) solid var(--border);
 }
 
-/* Leftover gold conversion or wipe loss beneath the currencies table (ETH-083). */
-.goldLine {
+/* Settlement summary tiles beneath the currencies table */
+.settlementGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: var(--space-1) var(--space-2);
   margin-top: var(--space-2);
+}
+
+.goldLine {
+  margin-top: 0;
+  padding: var(--space-1) var(--space-2);
+  background: var(--bg-panel);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-control);
   color: var(--text-muted);
   font-size: var(--font-size-label);
   line-height: var(--line-height-label);
@@ -363,6 +432,41 @@
   line-height: var(--line-height-label);
 }
 
+.discoveriesDetails {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.discoveriesSummary {
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  letter-spacing: var(--letter-spacing-label);
+  text-transform: uppercase;
+  font-weight: var(--font-weight-medium);
+}
+
+.discoveryChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.discoveryChip {
+  padding: 1px var(--space-2);
+  background: var(--bg-panel);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-pill);
+  color: var(--text-muted);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+}
+
 .found {
   color: var(--text-muted);
 }
@@ -426,8 +530,9 @@
 }
 
 .contribution {
-  margin: var(--space-1) 0 var(--space-2);
-  max-width: 26rem;
+  flex-basis: 100%;
+  margin: var(--space-1) 0 0;
+  max-width: 100%;
 }
 
 .contribution summary {

@@ -56,6 +56,31 @@ function Totals({ totals }: { totals: History['totals'] }) {
           </div>
         ))}
       </dl>
+      {totals.runs > 0 && (
+        <div className={styles.outcomeBar} aria-hidden="true">
+          {totals.victories > 0 && (
+            <span
+              className={styles.outcomeSeg}
+              data-outcome="victory"
+              style={{ width: `${(totals.victories / totals.runs) * 100}%` }}
+            />
+          )}
+          {totals.retreats > 0 && (
+            <span
+              className={styles.outcomeSeg}
+              data-outcome="retreat"
+              style={{ width: `${(totals.retreats / totals.runs) * 100}%` }}
+            />
+          )}
+          {totals.wipes > 0 && (
+            <span
+              className={styles.outcomeSeg}
+              data-outcome="wipe"
+              style={{ width: `${(totals.wipes / totals.runs) * 100}%` }}
+            />
+          )}
+        </div>
+      )}
     </section>
   );
 }

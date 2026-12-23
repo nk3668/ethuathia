@@ -1,8 +1,10 @@
+import type { CSSProperties } from 'react';
 import { ABILITIES, CLASSES, GOLD_PER_TROPHY, TACTICS, VALUE_PER_TROPHY } from '../../content';
 import { formatNumber } from '../../core';
 import { RENOWN, TROPHIES } from '../../sim';
 import type { EntityId } from '../../sim';
 import { Tooltip } from '../kit';
+import { PARTY_HUES } from '../map/glyphs';
 import { EMPTY_ACTOR_METRICS } from '../stores/runMetrics';
 import { useRunStore } from '../stores/runStore';
 import { useSimStore } from '../stores/simStore';
@@ -10,6 +12,7 @@ import { OptionTooltip } from '../tactics/OptionTooltip';
 import { firesRows } from '../tactics/optionInfo';
 import { contentName } from '../shell/text';
 import { ContributionBreakdown, UnattributedContribution } from './ContributionBreakdown';
+import { PartyMetricsCompare } from './PartyMetricsCompare';
 import styles from './ThisRunStats.module.css';
 
 const TURN_FORMAT = new Intl.NumberFormat('en-US');
@@ -129,8 +132,20 @@ export function ThisRunStats() {
         </div>
       </dl>
 
+      {snap.party.length > 1 && (
+        <PartyMetricsCompare
+          party={snap.party.map((m) => ({
+            id: m.id,
+            name: m.name,
+            className: CLASSES.has(m.classId) ? CLASSES.get(m.classId).name : contentName(m.classId),
+          }))}
+          metrics={metrics}
+          variant="compact"
+        />
+      )}
+
       <div className={styles.members}>
-        {snap.party.map((m) => (
+        {snap.party.map((m, slot) => (
           <MemberBreakdown
             key={m.id}
             id={m.id}
@@ -139,6 +154,7 @@ export function ThisRunStats() {
             alive={m.alive}
             level={snap.domains.stats.members[m.id]?.level.level ?? 1}
             maxPartyDamage={maxMemberDamage}
+            hue={PARTY_HUES[slot % PARTY_HUES.length] as string}
           />
         ))}
       </div>
@@ -189,9 +205,10 @@ interface MemberBreakdownProps {
   alive: boolean;
   level: number;
   maxPartyDamage: number;
+  hue: string;
 }
 
-function MemberBreakdown({ id, name, classId, alive, level, maxPartyDamage }: MemberBreakdownProps) {
+function MemberBreakdown({ id, name, classId, alive, level, maxPartyDamage, hue }: MemberBreakdownProps) {
   const m = useSimStore((s) => s.runMetrics.byActor[id] ?? EMPTY_ACTOR_METRICS);
   const className = CLASSES.has(classId) ? CLASSES.get(classId).name : contentName(classId);
   const damagePct = maxPartyDamage > 0 ? Math.round((m.damageDealt / maxPartyDamage) * 100) : 0;
@@ -226,6 +243,7 @@ function MemberBreakdown({ id, name, classId, alive, level, maxPartyDamage }: Me
       <article className={styles.memberCard} tabIndex={0} data-dead={!alive || undefined} aria-label={`${name} run stats`}>
         <div className={styles.memberHead}>
           <span className={styles.memberName}>
+            <span className={styles.heroDot} style={{ '--swatch': hue } as CSSProperties} aria-hidden="true" />
             {name}
             {!alive && <span className={styles.deadMark}> ✝</span>}
           </span>
