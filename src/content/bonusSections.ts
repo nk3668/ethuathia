@@ -7,6 +7,7 @@
 import { z } from 'zod';
 import { Registry } from '../core';
 import type { Def } from '../core';
+import { ENCOUNTERS } from './encounters';
 import { FEATURES } from './features';
 import type { ContentKind } from './kind';
 import { defShape, idSchema } from './schema';
@@ -59,8 +60,15 @@ export const BONUS_SECTION_KIND: ContentKind<BonusSectionDef> = {
     { path: 'builder', kind: 'section builder', id: def.builder },
     { path: 'reward', kind: 'encounter', id: def.reward },
   ],
-  check: gateProblems,
+  check: (defs) => [...gateProblems(defs), ...rewardProblems(defs)],
 };
+
+/** A visit ends by the reward being used up, so one that never is would not end it. */
+function rewardProblems(defs: readonly BonusSectionDef[]): string[] {
+  return defs
+    .filter((def) => ENCOUNTERS.has(def.reward) && ENCOUNTERS.get(def.reward).uses === 'unlimited') // The ref check reports an unknown one.
+    .map((def) => `bonus section "${def.id}": reward "${def.reward}" needs a limited number of uses`);
+}
 
 /** Every type needs a gate of its own, readable sealed and open without color. */
 function gateProblems(defs: readonly BonusSectionDef[]): string[] {

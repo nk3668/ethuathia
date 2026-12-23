@@ -1192,15 +1192,26 @@ except going in on `openGate`. Conditions and rule actions only read.
   an errand, with a lead whose stance goes into sections, so never while heading out, behind a possessed
   lead or after `fled`. It reads the party's memory and only tiles of the opened section. A straggler is
   left to `act.regroup` while that has somewhere to take it; with the floor explored it hasn't, and the
-  straggler goes for the reward too rather than turn the party for home.
+  straggler goes for the reward too rather than turn the party for home. The walk keeps clear of
+  remembered threats and of ground the adventurer keeps fleeing (`avoidThreats`), and waits for a damaging
+  zone to fade as the walk through the section does (`zoneHold`; the action is one of `HOLDING_ACTIONS`).
+  `BonusSectionDef.reward` must have a limited number of uses (a content check).
 - **After the reward** (ETH-383). "Used" is what the party knows: its memory of the reward in the section
   has no uses left, whoever used it, a possessed member included. Then the lead's stance decides
   (`sectionAfterOf`, `content/sectionRules.ts`): Cautious and Reckless leave, so a visit under way becomes
   `done` with `sectionLeft { reason }`; the others explore the rest. It is read on each decision, so a
-  stance changed later counts from then on, but a `done` visit isn't reopened. A party yet to set off under
-  a leaving stance passes the gate and says so; one still gathering has its stage cleared.
-- **Leaving.** `done` when no section frontier is reachable, the turn limit is spent, the party heads out or
-  the stance becomes one that never goes in (while still gathering, that last one clears the stage instead).
+  stance changed later counts from then on, but a `done` visit isn't reopened. Claimed with the gate open
+  before anyone went in (stage absent or `gathering`), under a leaving stance, the stage goes straight to
+  `done` with no event, so the errands behind the gate are still run. A party yet to set off for a claimed
+  reward behind a gate still sealed passes it and says so.
+- **Leaving.** `done` when no section frontier is reachable and no reward is left to get to, the turn limit
+  is spent, the party heads out or the stance becomes one that never goes in (while still gathering, that
+  last one clears the stage instead). A reward is left to get to while the party remembers it unused and the
+  adventurer deciding has a way to it on the grid its walk takes (`rewardWithinReach`), and waiting or
+  stuck detection hasn't dropped that walk for anyone. So a section seen whole isn't left with the reward
+  unused (by a stance's own row, such as Reckless going down), and one that can't be got to doesn't hold
+  the party; the turn limit ends it in any case. The same holds for a gate the player opened on a section
+  already seen whole, which the party sets off for.
   `fled` when a member who was fleeing inside is next found outside (`AiMemory.sectionFlight`); the party
   never goes back that run. A `done` or `fled` floor is never set off for again. While `done`, exploring
   stays out, but errands (items, encounters, corpses) may still be run there if the lead's stance goes

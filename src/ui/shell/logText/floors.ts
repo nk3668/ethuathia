@@ -11,9 +11,6 @@ function thing(encounter: string) {
   return mention(def.feature, def.name.toLowerCase());
 }
 
-/** "a " or "an " before an item's name; nothing before a plural one ("leather boots"). */
-const article = (name: string): string => (/[^s]s$/.test(name) ? '' : /^[aeiou]/i.test(name) ? 'an ' : 'a ');
-
 /** A section's gate by its feature's name, linked to its Codex entry, and the section's name. */
 function gateOf(section: string) {
   const def = BONUS_SECTIONS.has(section) ? BONUS_SECTIONS.get(section) : undefined;
@@ -109,7 +106,8 @@ export const FLOORS_LOG_TEXT: LogTextRecord<FloorsEvent> = {
       const count = e.qty === 1 ? '' : ` ×${e.qty}`;
       const what = e.identified === false ? name : mention(e.item, name);
       const [before, after] = (ENCOUNTERS.has(e.encounter) ? ENCOUNTERS.get(e.encounter).grantText : undefined)?.split('{item}') ?? [];
-      if (before !== undefined) return [`${before}${article(name)}`, what, `${count}${after ?? ''}`];
+      // Item names take no article in the log (`combat.ts`).
+      if (before !== undefined) return [before, what, `${count}${after ?? ''}`];
       return [`${nameOf(e.actor)} finds `, what, `${count} in the `, thing(e.encounter), '.'];
     },
   },

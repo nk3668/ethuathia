@@ -9,9 +9,11 @@ import type { EncounterDef } from '../../content';
 import { stanceOf } from '../ai/stanceParams';
 import { defineCondition, defineRuleAction, noParams } from '../ai/types';
 import type { AiActor, AiCtx, ConditionDef, ResolveResult, Rule, RuleActionDef } from '../ai/types';
+import { avoidThreats } from '../combat/threat';
+import { zoneHold } from '../combat/zoneHold';
 import { getFloor } from '../entities';
 import { CONDITIONS, RULE_ACTIONS } from '../registries';
-import { knowsUsable, resolveUse } from './encounterRules';
+import { canReachUsable, knowsUsable, resolveUse } from './encounterRules';
 import { openedSectionTest } from './openedSection';
 import { headingOut, partyLead } from './rules';
 import { visitBar, visitStage } from './sectionBar';
@@ -32,6 +34,17 @@ function wantedReward({ state, actor }: AiCtx): { def: EncounterDef; inside: (x:
   if (inside === null || gate === null || lead?.ai === undefined || sectionEntryOf(stanceOf(lead as AiActor)) === 'never') return null;
   if (!knowsUsable(state, actor, [gate.section.reward], inside)) return null;
   return { def: ENCOUNTERS.get(gate.section.reward), inside };
+}
+
+/**
+ * Whether there is still a reward for `ctx.actor` to get to: the party remembers it unused behind
+ * the open gate, and there is a way to it on the grid the walk there takes. `checkSectionVisit`
+ * keeps a visit going while this holds.
+ */
+export function rewardWithinReach(ctx: AiCtx): boolean {
+  const inside = openedSectionTest(getFloor(ctx.state, ctx.actor.floor));
+  const gate = chartedGate(ctx.state, ctx.actor.floor);
+  return inside !== null && gate !== null && canReachUsable(ctx, [gate.section.reward], inside, avoidThreats);
 }
 
 /** "Open the chest". */
@@ -68,8 +81,10 @@ export const ACT_USE_SECTION_REWARD = defineRuleAction({
   resolve(ctx): ResolveResult {
     const reward = wantedReward(ctx);
     if (reward === null || regroups(ctx)) return null;
-    const use = resolveUse(ctx, { kinds: [reward.def.id] }, reward.inside);
-    return use !== null && 'request' in use ? { ...use, label: labelOf(reward.def) } : use;
+    // Clear of remembered threats and of ground that hurts, as the walk through the section is.
+    const use = resolveUse(ctx, { kinds: [reward.def.id] }, reward.inside, avoidThreats);
+    if (use === null || !('request' in use)) return use;
+    return { ...(zoneHold(ctx, use) ?? use), label: labelOf(reward.def) };
   },
   describe: () => 'claim the Reach’s reward',
 });

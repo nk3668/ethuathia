@@ -26,14 +26,14 @@ const grant = (encounter: string, rest: Record<string, unknown> = {}) =>
 
 describe('an encounter’s own item grants', () => {
   it('are worded by its grantText, and by the usual line without one', () => {
-    expect(line(grant(WORDED.id))).toBe('The keepers leave a mending draught ×2.');
-    expect(line(grant(WORDED.id, { qty: 1 }))).toBe('The keepers leave a mending draught.');
+    expect(line(grant(WORDED.id))).toBe('The keepers leave mending draught ×2.');
+    expect(line(grant(WORDED.id, { qty: 1 }))).toBe('The keepers leave mending draught.');
     expect(line(grant(PLAIN.id))).toBe('Mira finds mending draught ×2 in the keepers.');
   });
 
   it('keep a masked name masked and unlinked', () => {
     const masked = grant(WORDED.id, { name: 'amber potion', identified: false, qty: 1 });
-    expect(line(masked)).toBe('The keepers leave an amber potion.');
+    expect(line(masked)).toBe('The keepers leave amber potion.');
     expect((describeEvent(masked, nameOf).parts ?? []).filter((p) => typeof p !== 'string')).toEqual([]);
     expect(discoveriesOf(masked)).toEqual([]);
   });

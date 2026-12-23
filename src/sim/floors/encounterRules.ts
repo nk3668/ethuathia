@@ -14,6 +14,7 @@ import { aiPathGrid, followMap } from '../ai/navigate';
 import { defineCondition, defineRuleAction } from '../ai/types';
 import type { AiCtx, ConditionDef, ParamParser, ResolveResult, RuleActionDef } from '../ai/types';
 import { buildGoalMap, UNREACHABLE } from '../goalMap';
+import type { PathGrid } from '../goalMap';
 import { getMemory, rememberedTerrain } from '../perception';
 import { isWalkable } from '../state';
 import type { ActorEntity, FloorId, RunState } from '../state';
@@ -76,12 +77,11 @@ function harmfulAt(state: RunState, floorId: FloorId, pos: Pos): string | undefi
 }
 
 /** The wanted encounters the party remembers on `floorId` with uses left, in tile order. */
-function remembered(state: RunState, actor: ActorEntity, kinds: readonly string[] | undefined, within?: TileTest): Known[] {
+function remembered(state: RunState, actor: ActorEntity, kinds: readonly string[] | undefined, within?: TileTest, barred = visitBar(state, actor, 'errand')): Known[] {
   const floorId = actor.floor;
   const memory = getMemory(state, floorId);
   const { width } = memory.terrain;
   const out: Known[] = [];
-  const barred = visitBar(state, actor, 'errand');
   for (const key of Object.keys(memory.features)) {
     const i = Number(key);
     const part = memory.features[i]?.feature;
@@ -129,8 +129,34 @@ export function knowsUsable(state: RunState, actor: ActorEntity, kinds: readonly
   return remembered(state, actor, kinds, within).length > 0;
 }
 
-/** Use what is in reach, else walk to the nearest known one. `within` keeps it to some of the floor's tiles (ETH-383). */
-export function resolveUse(ctx: AiCtx, params: UseEncounterParams, within?: TileTest): ResolveResult {
+/**
+ * Changes the grid a walk to an encounter is planned on, and says why for the trace (ETH-383: the
+ * section reward steers round remembered threats). Plain use takes the grid as it is.
+ */
+type Steer = (ctx: AiCtx, paths: PathGrid) => string | null;
+
+/**
+ * Whether `ctx.actor` could use a remembered encounter of `kinds` on a tile `within` accepts: in
+ * reach, or with a way to it on the grid `resolveUse` walks. It does not apply `visitBar`: the
+ * caller asks before the visit's stage opens the section to errands (ETH-383).
+ */
+export function canReachUsable(ctx: AiCtx, kinds: readonly string[], within: TileTest, steer: Steer): boolean {
+  const { state, actor } = ctx;
+  const known = remembered(state, actor, kinds, within, null).filter(
+    (k) => k.harmful === undefined && typeof pickChoice(state, actor, k.def, undefined) !== 'string',
+  );
+  if (known.length === 0) return false;
+  if (known.some((k) => inReach(k.def, actor.pos, k.pos))) return true;
+  const paths = aiPathGrid(ctx);
+  steer(ctx, paths);
+  return buildGoalMap(paths, known.flatMap((k) => standingTiles(state, actor.floor, k))).get(actor.pos.x, actor.pos.y) !== UNREACHABLE;
+}
+
+/**
+ * Use what is in reach, else walk to the nearest known one. `within` keeps it to some of the floor's
+ * tiles, and `steer` changes the grid walked on (both ETH-383).
+ */
+export function resolveUse(ctx: AiCtx, params: UseEncounterParams, within?: TileTest, steer?: Steer): ResolveResult {
   const { state, actor } = ctx;
   const skipped: string[] = [];
   const note = (id: string) => {
@@ -166,6 +192,7 @@ export function resolveUse(ctx: AiCtx, params: UseEncounterParams, within?: Tile
   if (known.length === 0 && skipped.length === 0) return null;
 
   const paths = aiPathGrid(ctx);
+  const steered = steer?.(ctx, paths) ?? null;
   const safe = known.filter((k) => k.harmful === undefined);
   const safeMap = safe.length > 0 ? buildGoalMap(paths, safe.flatMap((k) => standingTiles(state, actor.floor, k))) : null;
   let safeCost = safeMap === null ? UNREACHABLE : safeMap.get(actor.pos.x, actor.pos.y);
@@ -182,7 +209,8 @@ export function resolveUse(ctx: AiCtx, params: UseEncounterParams, within?: Tile
     const base = `heading for ${nounOf(safe.map((k) => k.def))}, ${safeCost} ${safeCost === 1 ? 'turn' : 'turns'} away`;
     const step = followMap(ctx, paths, safeMap, base);
     if (step === null) return skippedNote === undefined ? null : { skipped: skippedNote };
-    return skippedNote === undefined ? step : { ...step, skipped: skippedNote };
+    const why = [skippedNote, steered].filter((n) => n !== undefined && n !== null).join('; ');
+    return why === '' ? step : { ...step, skipped: why };
   }
 
   return skippedNote === undefined ? null : { skipped: skippedNote };
