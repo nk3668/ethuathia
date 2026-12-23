@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { formatStuckComparison, formatStuckReport, groupStuck, headlessParty, parseSimArgs, runSeed, StuckRecorder, stuckSweepConflict } from '../../tools/headless';
 import { FUTILE_FLEE_DETAIL } from '../../src/sim/combat/futileFlee';
+import { BASELINE_RULES } from '../../src/sim';
 import type { SimEvent } from '../../src/sim';
 import type { StuckRecord } from '../../tools/headless';
 import { makeReport, parseReport } from '../../tools/compare';
@@ -38,6 +39,20 @@ describe('stuck events by rule (ETH-330)', () => {
     expect(groupStuck(results, 'floor').map((r) => [r.key, r.events])).toEqual([['d3', 2], ['d5', 2]]);
     expect(groupStuck(results, 'stratum').map((r) => [r.key, r.events])).toEqual([['stratum.a', 4]]);
     expect(groupStuck(results, 'size').map((r) => [r.key, r.events])).toEqual([['80x40 floor.halls', 3], ['112x56 floor.halls', 1]]);
+  });
+
+  it('records a recovery rest as a notice, not a stuck event (ETH-382)', () => {
+    const recorder = new StuckRecorder(
+      () => ({ floor: { width: 40, height: 5, depth: 2 }, domains: { floors: { strata: {} } } }) as never,
+      undefined,
+      undefined,
+    );
+    const index = BASELINE_RULES.findIndex((r) => r.condition.id === 'cond.recovering');
+    recorder.record({ type: 'recovering', turn: 1, actor: 1, rule: { set: 'baseline', index }, turns: 60, detail: '', floor: 'd2', pos: { x: 1, y: 1 } });
+    expect(recorder.records).toEqual([expect.objectContaining({ kind: 'recovering', action: 'act.rest' })]);
+    const results = [seedOf(1, recorder.records)];
+    expect(groupStuck(results, 'rule')).toEqual([]);
+    expect(groupStuck(results, 'rule', true).map((r) => [r.key, r.events])).toEqual([['recovering', 1]]);
   });
 
   it('keeps notices out of the stuck counts and gives them their own table', () => {

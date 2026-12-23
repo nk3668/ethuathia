@@ -2,7 +2,7 @@
 id: ETH-382
 title: Find out why Delve and Cautious parties trigger stuck detection so often
 type: bug
-status: in-progress
+status: done
 priority: P2
 milestone: M5.6
 epic: adventurer-ai
@@ -31,11 +31,11 @@ Found during the ETH-376 smoke runs. A stuck event means an adventurer made no p
 With the test section open the counts were similar (Delve 216, Cautious 74, with two runs at the turn cap), and no event named a section rule. So ETH-376 didn't cause this.
 
 ## Acceptance criteria
-- [ ] The cause of the Delve explore and descend events is known, with a seed that shows it
-- [ ] The cause of the Cautious rest events is known, with a seed that shows it
-- [ ] Each cause is fixed, or the Log says why it is harmless
-- [ ] Seed 10 on Cautious no longer reaches the turn cap, or the Log says why it should
-- [ ] A test covers each fix
+- [x] The cause of the Delve explore and descend events is known, with a seed that shows it
+- [x] The cause of the Cautious rest events is known, with a seed that shows it
+- [x] Each cause is fixed, or the Log says why it is harmless
+- [x] Seed 10 on Cautious no longer reaches the turn cap, or the Log says why it should
+- [x] A test covers each fix
 
 ## Spec (approved by Nate, 2026-12-23)
 **Findings** (10 seeds per stance, party of three, sections off; the counts above reproduce exactly)
@@ -68,3 +68,8 @@ With the test section open the counts were similar (Delve 216, Cautious 74, with
 - 2026-12-23: Causes traced and spec drafted. Nate decided: a recovery rest gets its own notice and no longer counts as stuck.
 - 2026-12-23: Spec approved by Nate. To be built on `eth-382-stuck-events`, from `m56-wave-15`, beside ETH-306 and ETH-307. Sonnet builder, Opus review. Peer review: High (AI rules), waived for this wave's item PRs (above).
 - 2026-12-23: Started on `eth-382-stuck-events`, from `m56-wave-15` with ETH-387 (#361) merged; worktree `.claude/worktrees/eth-382`.
+- 2026-12-23: Done in [#363](https://github.com/nk3668/ethuathia/pull/363). 4,557 tests pass with ETH-306 merged in. Stuck events over the same 10 seeds: Delve 265 to 54, Cautious 76 to 23.
+- 2026-12-23: T0 over 20 seeds each on Steady solo, a Steady and a Plunder party of four and `uf_ready`: 77 of 80 runs match in every hash. The other three (solo 18, four 8, Plunder 20) differ only by the renamed event and its missing "stuck" chronicle entry.
+- 2026-12-23: A fresh-context Claude review found no blockers. Its main finding: a wounded Delve adventurer with no healing walked into a threat that exploring steers clear of (ETH-148). Exploring no longer gives way for them. That raised Delve from 28 events to 54: 4 are the old flip for the wounded, kept as the price of avoiding the threat, and most of the rest are the two faults below. The orchestrating session checked the fixes; there was no second review round.
+- 2026-12-23: Left over on Delve and filed: a party waiting at the stairs for a member resting far off (ETH-388, seeds 5 and 8), and a flip between looting and the stairs (ETH-389, seeds 3 and 6). The rest are a few single events, among them Bulwark's guard rule against exploring, and one intended give-up.
+- 2026-12-23: Cautious seed 10 still meets the turn cap. The repeated escort wait is gone. The party turns for home on turn 5,110 from floor 12, and then rests on floor 10 beside Mira, whose escorts failed (the ETH-370 rule).

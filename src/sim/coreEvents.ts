@@ -65,6 +65,12 @@ export type CoreEvent =
    */
   | { type: 'zoneTolerated'; actor: EntityId; rule: RuleRef; zone: string; turns: number; detail: string; floor: FloorId; pos: Pos }
   /**
+   * `actor` fled the same trouble over and over without recovering and now rests for up to `turns` turns (ETH-189, ETH-382).
+   * `rule` is the `act.rest` line; `detail` says so in words. Not a `stuck` event: it is the rule working. Giving up on
+   * getting past a foe is one.
+   */
+  | { type: 'recovering'; actor: EntityId; rule: RuleRef; turns: number; detail: string; floor: FloorId; pos: Pos }
+  /**
    * `actor` waited `turns` turns outside a damaging ground zone `zone` (a Thornsower's Thornseed patch) that kept being laid, and now
    * walks through it (ETH-328). `rule` is the rule that waited; `detail` says so in words. Not a `stuck` event.
    */

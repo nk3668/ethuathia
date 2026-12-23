@@ -2626,6 +2626,11 @@ interface RuleActionDef extends Def {
     something more urgent (heading out, fleeing, an enemy next to the actor, a threat in sight,
     healing it carries and needs, overloaded); `cond.delve_ready`, `cond.party_worn`,
     `cond.reckless_charge` and `cond.fall_back_ready` all start with it, and
+    while a threat in sight is the only thing holding a stance's `cond.delve_ready` row back, `act.explore` stands down
+    (ETH-382, `exploreYieldsToStairs`, same share test and percent) so the baseline's `act.descend` or `act.gather` runs
+    instead of the two undoing each other; it explores when neither can act (stairs unreachable, or dropped as stuck),
+    and while it is steering a wounded adventurer with no healing around that threat (`avoidedThreats`, ETH-148).
+    `act.regroup` and the scout's ranging ahead only act while `act.explore` would, so they stand down with it.
     `test/sim/stances.test.ts` pins the priority order. A stance may also carry **params**
     (`STANCE_PARAM_LIMITS`: `fleeBelow`, `fleeRelease`, `pickupDetour`, `floorCapPercent`,
     `leashPercent`) that replace a baseline constant, read with `stanceParamOf(actor, key, fallback)`
@@ -2791,7 +2796,7 @@ As built in `src/sim/ai/` (ETH-009):
   `visibleThreats` is `visibleEnemies` through it; `cond.safe_to_test` uses it too. Before each party
   decision `updateThreatMemory` records where threats were seen (`memory.threats`, dropped after
   `THREAT_MEMORY_TURNS`) and runs the hysteresis (`memory.fleeing`): fleeing starts below
-  `BASELINE_FLEE_PERCENT` (35) with a threat in sight, and ends at `FLEE_RELEASE_PERCENT` (60) HP or
+  `BASELINE_FLEE_PERCENT` (35) with a threat in sight, and ends at the release level (`fleeReleaseOf`: `FLEE_RELEASE_PERCENT`, 60, unless the stance sets its own) or
   after `FLEE_CALM_TURNS` (12) without seeing one. While it lasts `act.flee` runs from visible
   threats, or from remembered positions when none is in sight ("still fleeing: ... in pursuit").
   Once back above the start threshold (still running on hysteresis alone) it fights a threat that
@@ -2833,14 +2838,15 @@ As built in `src/sim/ai/` (ETH-009):
   a hurt adventurer that flees a foe on the way to its goal, calms down, walks back and flees
   again moves and explores, so none of the above sees it. `updateThreatMemory` keeps
   `memory.fleeCycle` (flights begun within `FLEE_CYCLE_WINDOW` (150) turns and `FLEE_CYCLE_RADIUS` (8)
-  tiles of each other with HP never back to `FLEE_RELEASE_PERCENT`; cleared on recovery). At
-  `FLEE_CYCLE_LIMIT` (3) flights `checkFleeCycle` (engine) emits a `stuck` event ("Fled X 3 times
+  tiles of each other with HP never back to the release level; cleared on recovery). At
+  `FLEE_CYCLE_LIMIT` (3) flights `checkFleeCycle` (engine) emits a `recovering` event (ETH-382: the rule working, so
+  log only, not a `stuck` event, and outside the stuck counts) ("Fled X 3 times
   without recovering ... Resting ...") and sets `restUntil`, so baseline `cond.recovering →
   act.rest` (idle, after the fountain rule; exempt from the waiting count like `act.wait`) holds the
   adventurer still for up to `FLEE_REST_TURNS` (500) or until HP is back, with no threat in sight.
   After `FLEE_CYCLE_GIVE_UP` (8) flights in one cycle, or `FLEE_REST_GIVE_UP` (2) rests that did not
   bring HP back, the cycle is hopeless: `checkFleeCycle` sets `fleeCycle.blocked` (the newest remembered
-  threat's spot) and emits a second `stuck` event, the player-facing line ("Can't get past the X ... Consider
+  threat's spot) and emits a `stuck` event, the player-facing line ("Can't get past the X ... Consider
   the Fall back stance."). While `blocked` is set, `blockFleeZone` (`combat/zone.ts`) makes every tile within
   `FLEE_BLOCK_RADIUS` (6) of it impassable for `act.explore`, `act.pick_up` and `act.descend`, so the
   adventurer explores elsewhere or goes down another way if one exists; if not, the baseline rule
@@ -2870,7 +2876,10 @@ As built in `src/sim/ai/` (ETH-009):
   act on it: the others walk back to the member and wait (`cond.ally_stranded → act.go_back_for_ally`, exempt from the
   waiting count); once every living member on the floor who can reach it is within the formation's close distance,
   `checkEscort` sets `on`, which lifts the rest (`cond.being_escorted → act.head_out_escorted`), and the others head up
-  with it (`cond.escorting → act.escort_ally`), neither side walking on beyond the close distance. These escort waits do
+  with it (`cond.escorting → act.escort_ally`), neither side walking on beyond the close distance. A member still resting
+  comes first (ETH-382): escorts go to it before one already being escorted, and an escorted member leaves
+  `act.head_out_escorted` for `act.go_back_for_ally` and rests beside it until both can go. With two on escort, the one
+  able to take the stairs does, without waiting for an escort. The other escort waits do
   count as waiting, so `WAIT_STUCK_TURNS` breaks a deadlock. A flight during an escort fails it and the member rests
   again. An escort also ends, with nothing failed, once nobody
   else is alive, those on the floor cannot reach the member, or it has had its floor to itself for `ESCORT_APART_TURNS`

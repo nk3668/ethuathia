@@ -19,7 +19,8 @@ import { blockerAt } from '../entities';
 import { knownStairs, partyOnFloor } from '../floors/rules';
 import { buildGoalMap, canStep, stepToward, UNREACHABLE } from '../goalMap';
 import type { PathGrid } from '../goalMap';
-import { ESCAPE_TIE_MARGIN, FLEE_RELEASE_PERCENT, GUARDED_RADIUS } from './fleeConfig';
+import { ESCAPE_TIE_MARGIN, GUARDED_RADIUS } from './fleeConfig';
+import { FLEE_RELEASE_TEXT } from '../ai/stanceParams';
 import { distance } from './rules';
 import { fleeMarks, isWounded } from './threat';
 
@@ -130,9 +131,9 @@ export const COND_BOXED_IN = defineCondition({
   id: 'cond.boxed_in',
   name: 'Boxed in',
   description:
-    `True when HP is below ${FLEE_RELEASE_PERCENT}%, there is no healing potion, and every unexplored tile and every known way down ` +
+    `True when HP is below ${FLEE_RELEASE_TEXT}, there is no healing potion, and every unexplored tile and every known way down ` +
     `is within ${GUARDED_RADIUS} tiles of a threat the adventurer remembers: going on means walking back past it, so it rests where it is ` +
-    `until HP is back to ${FLEE_RELEASE_PERCENT}%. Ending the run is the player's call (the Fall back stance).`,
+    `until HP is back to that level. Ending the run is the player's call (the Fall back stance).`,
   parse: noParams,
   evaluate({ state, actor }) {
     if (actor.ai.memory.boxedIn === undefined || !isWounded(state, actor)) return { ok: false, detail: '' };

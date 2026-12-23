@@ -733,6 +733,24 @@ describe('ETH-218 log wording', () => {
     expect(CHRONICLE_TRACKER.reduce({ entries: [] }, notice).entries).toEqual([]);
   });
 
+  it('words a recovery rest in the AI log, with no highlight and no chronicle moment (ETH-382)', () => {
+    const notice = {
+      type: 'recovering',
+      turn: 9,
+      actor: 1,
+      rule: { set: 'baseline', index: 13 },
+      turns: 60,
+      detail: 'Fled the tarn spitter 3 times without recovering (HP 20%). Resting for up to 60 turns, until HP is back to 75%, before going back.',
+      floor: 'd1',
+      pos: { x: 3, y: 1 },
+    } as unknown as SimEvent;
+    const line = describeEvent(notice, (id: number) => (id === 1 ? 'Mira' : 'Bram'));
+    expect(line.text).toBe(`Mira: ${(notice as { detail: string }).detail} (baseline #14)`);
+    expect(line.category).toBe('ai');
+    expect(highlightOf(notice)).toBeUndefined();
+    expect(CHRONICLE_TRACKER.reduce({ entries: [] }, notice).entries).toEqual([]);
+  });
+
   it('words a floor-budget notice in the AI log, with no highlight and no chronicle moment (ETH-322)', () => {
     const notice = {
       type: 'floorBudgetSpent',

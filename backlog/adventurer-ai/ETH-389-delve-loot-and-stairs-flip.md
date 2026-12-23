@@ -1,0 +1,32 @@
+---
+id: ETH-389
+title: Stop Delve going back and forth between loot and the stairs
+type: bug
+status: idea
+priority: P3
+milestone: M5.6
+epic: adventurer-ai
+size: S
+depends_on: [ETH-382]
+created: 2026-12-23
+updated: 2026-12-23
+---
+
+## Summary
+A threat in sight switches Delve off, and the baseline's looting rule walks back toward an item. Then the threat is out of sight, Delve is on again, and the adventurer turns back to the stairs.
+
+## Why
+It is the same kind of flip ETH-382 fixed for exploring. ETH-382's approved spec keeps looting ahead of heading down, so it was left alone there.
+
+## Acceptance criteria
+- [ ] The adventurer picks up the item or leaves it, without turning round again and again.
+- [ ] Steady and Plunder play as before (T0).
+- [ ] A fixed-seed test on a hand-built map covers it.
+
+## Notes
+- To see it: `npm run sim -- --seeds 10 --preset progressed --party 3 --stance delve --bonus-sections none --stuck-by-rule`, seeds 3 and 6.
+- For the spec: whether Delve finishes going for an item it has started toward, or drops it once it is ready to head down.
+
+
+## Log
+- 2026-12-23: Found while tracing ETH-382 in Wave 15. Not placed in a wave yet.
