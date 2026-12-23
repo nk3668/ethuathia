@@ -42,4 +42,6 @@ Adventurers that explore, fight and survive competently with zero player rules, 
 - [x] [ETH-371 Credit Pyrecaster for the spells it casts](ETH-371-pyrecaster-cast-credit.md)
 - [ ] [ETH-373 Clear or tag the flee cycle's blocked tile when the floor changes](ETH-373-flee-cycle-stale-floor.md)
 - [ ] [ETH-374 Check whether two helpers can swap places forever while waiting for an ally](ETH-374-wait-for-ally-endless-swap.md)
-- [ ] [ETH-382 Find out why Delve and Cautious parties trigger stuck detection so often](ETH-382-delve-and-cautious-stuck-events.md)
+- [x] [ETH-382 Find out why Delve and Cautious parties trigger stuck detection so often](ETH-382-delve-and-cautious-stuck-events.md)
+- [ ] [ETH-388 Stop a Delve party waiting at the stairs for a member who rests far away](ETH-388-delve-waits-for-far-rester.md)
+- [ ] [ETH-389 Stop Delve going back and forth between loot and the stairs](ETH-389-delve-loot-and-stairs-flip.md)
