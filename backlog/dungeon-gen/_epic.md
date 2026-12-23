@@ -29,7 +29,7 @@ Varied, always-connected floors built from reusable generation steps, linked int
 - [x] [ETH-302 Expand selected floors with seeded bonus sections](ETH-302-seeded-bonus-sections.md)
 - [x] [ETH-303 Seal bonus sections behind gates that charts open](ETH-303-chart-access.md)
 - [x] [ETH-376 Let the party decide when to enter, explore and leave a bonus section](ETH-376-party-enters-bonus-sections.md)
-- [ ] [ETH-383 Let the party use a bonus section's reward, and ready the game for live section types](ETH-383-section-rewards.md)
+- [x] [ETH-383 Let the party use a bonus section's reward, and ready the game for live section types](ETH-383-section-rewards.md)
 - [ ] [ETH-304 Add the guarded Treasure Vault](ETH-304-treasure-vault.md)
 - [ ] [ETH-305 Add the Elder Grove and its keepers](ETH-305-elder-grove.md)
 - [ ] [ETH-306 Add the Silent Bellfoundry and its protective ward](ETH-306-silent-bellfoundry.md)

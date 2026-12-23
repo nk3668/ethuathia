@@ -92,7 +92,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 
 | ID | Title | Epic | Milestone | Priority | Status | Size |
 |---|---|---|---|---|---|---|
-| [ETH-383](dungeon-gen/ETH-383-section-rewards.md) | Let the party use a bonus section's reward, and ready the game for live section types | dungeon-gen | M5.6 | P2 | in-progress | M |
+| [ETH-383](dungeon-gen/ETH-383-section-rewards.md) | Let the party use a bonus section's reward, and ready the game for live section types | dungeon-gen | M5.6 | P2 | done | M |
 | [ETH-304](dungeon-gen/ETH-304-treasure-vault.md) | Add the guarded Treasure Vault | dungeon-gen | M5.6 | P2 | ready | M |
 | [ETH-305](dungeon-gen/ETH-305-elder-grove.md) | Add the Elder Grove and its keepers | dungeon-gen | M5.6 | P2 | ready | M |
 | [ETH-306](dungeon-gen/ETH-306-silent-bellfoundry.md) | Add the Silent Bellfoundry and its protective ward | dungeon-gen | M5.6 | P2 | idea | M |
