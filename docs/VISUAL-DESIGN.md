@@ -566,12 +566,14 @@ As built (ETH-164, `PartyLoadoutBar.tsx`, `BuildBar.tsx`): both the Tactics tab 
 ```
 [Guild Hall] [Library] [Smithy] [Temple 🔒] …             ♛ 12.4k  ☠ 3.1k
 
-   Tier 1        ( ✓ Second slot )
-                        │
-   Tier 1        ( ✓ Second Berth ) ──► ( Contract Board )
-   Tier 2        ( Hardy Recruits ) ──► ( Field Rations )
-                                    └─► ( Field Instructors )
-   Tier 3        ┆ 🔒 Training Grounds ┆
+ Tier I
+   ( ✓ Second Berth ) ─┬─► ( Contract Board )
+                       └─► ( Marsh Envoy )
+
+                       ┌─► ( Field Rations ) ──► ( Extraction Drills )
+   ( Hardy Recruits ) ─┼─► ( Field Instructors )
+                       └─► ( Training Grounds )
+ ┆ Tier II — locked: … ┆
 ```
 
 - One tab per building; locked buildings show their unlock milestone.
@@ -599,8 +601,9 @@ Nodes are grouped into their actual **Building Tiers** (`Tier I`, `Tier II`, `Ti
 than numbered matrix rows. Locked bands show a dashed border and a focusable `🔒 Tier II — locked:
 <goal>` header with tooltip details. Inside each band, **Direct upgrades** (no prerequisites and no
 dependents) sit in a clean responsive grid, and **Upgrade paths** flow **left to right** in
-`HorizontalChainGraph` (independent mini-trees stacked on horizontal tracks with depth columns,
-smooth cubic Bézier arrows, and hover/selection path highlighting where upstream + downstream
+`HorizontalChainGraph` (each tree stacked on its own horizontal track with depth columns; a parent
+sits centred beside the rows its children take and smooth cubic Bézier arrows fan out from it, so
+connectors never cross, and hover/selection path highlighting where upstream + downstream
 dependencies stay bright while unrelated nodes/edges dim). Every node card shows its full name, any
 cross-band prerequisite (`↑ Name` or `✓ Name`), a 1-line effect summary (`shortNodeEffect`), status
 icon (`✓` owned, `●` available, `🔒` locked), cost (unaffordable parts in `--danger`), and either
