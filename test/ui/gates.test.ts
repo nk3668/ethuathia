@@ -68,7 +68,9 @@ describe('a sealed gate', () => {
 
   it('says how to open it once the guild has the chart', () => {
     const { state, section } = atGate([TEST_SECTION_ID]);
-    expect(hover(snapshot(state), section.gate.x, section.gate.y).join()).toMatch(/The guild has its chart/);
+    expect(hover(snapshot(state), section.gate.x, section.gate.y).join()).toContain(
+      'The guild has its chart: the party opens it by itself when its stance goes in. A controlled adventurer opens it by walking into it or pressing F beside it.',
+    );
   });
 
   it('is named in the F help', () => {

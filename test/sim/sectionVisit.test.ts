@@ -144,13 +144,13 @@ describe('what the party knows', () => {
     const { approach, gate } = sectionOf(state);
     const open = { id: 'openGate', dir: { x: gate.x - approach.x, y: gate.y - approach.y } } as const;
     lead.pos = { ...approach };
-    expect(validateAction(state, lead, open)).toBe('Only an adventurer you control opens gates');
+    expect(validateAction(state, lead, open)).toBe('Only an adventurer you control, or a party gathered to go in, opens gates');
     (state.domains.floors.sectionVisits ??= {})[D1] = 'gathering';
     // The others are still on their way.
-    expect(validateAction(state, lead, open)).toBe('Only an adventurer you control opens gates');
+    expect(validateAction(state, lead, open)).toBe('Only an adventurer you control, or a party gathered to go in, opens gates');
     for (const [i, x] of [1, 2].entries()) member(state, x).pos = { x: approach.x, y: approach.y + (i === 0 ? 1 : -1) };
     expect(validateAction(state, lead, open)).toBeNull();
     const stranger = { ...lead, id: 9999 };
-    expect(validateAction(state, stranger, open)).toBe('Only an adventurer you control opens gates');
+    expect(validateAction(state, stranger, open)).toBe('Only an adventurer you control, or a party gathered to go in, opens gates');
   });
 });

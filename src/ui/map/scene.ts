@@ -320,7 +320,7 @@ function gateText(snap: Snapshot, featureId: string, part: { section: string; op
   const head = `${contentName(featureId)} (${part.open ? 'open' : 'sealed'})${way}`;
   if (part.open) return head;
   if (snap.domains.floors.openSections?.includes(part.section) !== true) return `${head}. ${chartNeeded(part.section)}`;
-  return `${head}. The guild has its chart: a controlled adventurer opens it by walking into it or pressing F beside it.`;
+  return `${head}. The guild has its chart: the party opens it by itself when its stance goes in. A controlled adventurer opens it by walking into it or pressing F beside it.`;
 }
 
 /** Names what the party knows to be on a tile, or `null` if it is off the floor. */

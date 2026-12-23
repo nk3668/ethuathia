@@ -202,7 +202,7 @@ describe('a locked gate', () => {
       step(state, []);
       const at = sectionOf(state);
       moveEntity(state, actor.id, D1, at.approach);
-      expect(validateAction(state, actor, { id: 'openGate', dir: toward(at.approach, at.gate) })).toBe('Only an adventurer you control opens gates');
+      expect(validateAction(state, actor, { id: 'openGate', dir: toward(at.approach, at.gate) })).toBe('Only an adventurer you control, or a party gathered to go in, opens gates');
       for (let i = 0; i < 300 && !runOver(state); i++) expect(ofType(step(state, []), 'gateOpened')).toEqual([]);
       expect(state.floors[D1]?.section?.stored).toBeDefined();
       expect(checkInvariants(state)).toEqual([]);

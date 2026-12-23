@@ -94,7 +94,7 @@ export const OPEN_GATE_ACTION: ActionDef<OpenGateRequest> = {
     const gate = gateAt(state, actor.floor, step(actor.pos, dir));
     if (gate === undefined) return 'There is no gate there';
     if (gate.feature.open) return 'The gate is already open';
-    if (actor.ai?.possessed !== true && !mayOpenForVisit(state, actor)) return 'Only an adventurer you control opens gates';
+    if (actor.ai?.possessed !== true && !mayOpenForVisit(state, actor)) return 'Only an adventurer you control, or a party gathered to go in, opens gates';
     return hasChart(state, gate.feature.section) ? null : sealedReason(gate.feature.section);
   },
   execute: ({ state, actor, emit }, { dir }) => {
