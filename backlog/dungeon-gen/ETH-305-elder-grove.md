@@ -2,12 +2,12 @@
 id: ETH-305
 title: Add the Elder Grove and its keepers
 type: content
-status: idea
+status: ready
 priority: P2
 milestone: M5.6
 epic: dungeon-gen
 size: M
-depends_on: [ETH-303, ETH-376]
+depends_on: [ETH-303, ETH-376, ETH-383]
 created: 2026-12-14
 updated: 2026-12-22
 ---
@@ -27,8 +27,15 @@ Give injured parties a reason to risk a dangerous approach to friendly healers.
 - [ ] The offer heals every living member on the floor to full and places two healing potions and two foods, using ETH-116's party-wide effects and item outcomes. Nothing spawns or paths into the clearing.
 - [ ] Live in normal runs once merged: placed once per dungeon until ETH-296 sets the live rates, with its chart on sale (ETH-301).
 
+## Spec (approved by Nate, 2026-12-22)
+- **Type:** `section.elder_grove`, 38x24 beside the smallest floor to 52x32 beside the largest, with `heals: true`. The Rootpaths chart already names it.
+- **Layout:** a tree-lined ring around a walled clearing, whose single opening is on the side away from the entrance. Three or four predators from the floor's own pool, multiplied by `draft.scale`, hunt the ring.
+- **Shelter (Nate: full shelter):** a new `curtain` feature kind on the opening. Party members walk through it, straight on only, as with a doorway. It always blocks sight both ways. Monsters can't step onto it or path through it, and no spawn, surge, respawn, blink or push puts one inside. An invariant checks that.
+- **Keepers:** scenery around one encounter, used once from an adjacent tile. It heals every living member on the floor to full, leaves two mending draughts and two foods on the ground, and pays 5 Fragments.
+- **Tests:** injured and healthy parties; Cautious on both sides of 70%; full packs; return visits and no second grant; a monster chasing a member to the curtain; surge and respawn after the gate opens; every way a monster can move or appear; reload inside.
+
 ## Notes
-See [ETH-292](../town-meta/ETH-292-underfold-currency.md) and [ETH-293](../dungeon-gen/ETH-293-cartographer-bonus-sections.md) for the shared design. Details remain open for spec review.
+See [ETH-292](../town-meta/ETH-292-underfold-currency.md) and [ETH-293](../dungeon-gen/ETH-293-cartographer-bonus-sections.md) for the shared design. The spec above settles the details.
 
 ## Log
 - 2026-12-14: Added during Nate's M5.5 scope review.
@@ -36,3 +43,4 @@ See [ETH-292](../town-meta/ETH-292-underfold-currency.md) and [ETH-293](../dunge
 - 2026-12-14: Nate: every section has a gate in its own theme, not a shared gate.
 - 2026-12-22: Criteria added from the approved [bonus sections page](../../docs/design/m56-bonus-sections.html) (ETH-293).
 - 2026-12-22: M5.6 replan with Nate: planned for Wave 14. Also depends on ETH-376, split from ETH-303.
+- 2026-12-22: Wave 14 spec approved by Nate. To be built on `eth-305-elder-grove`, from `m56-wave-14`, once ETH-383 is merged there. Sonnet builder, Opus review. Peer review: High. Nate allowed merging this wave's item PRs into `m56-wave-14` after Claude's checks and a fresh-context Claude review, as this wave's waiver of an outside review. The PR to `main` waits for Nate.

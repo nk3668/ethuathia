@@ -1,6 +1,6 @@
 # Backlog Index
 
-**Next ID: ETH-383**
+**Next ID: ETH-384**
 
 **Current milestone: M5.6 (pre-M6 fixes, then the Cartographer and bonus sections). M5.5 closed 2026-12-21 (Nate); its open acceptance checks are in ETH-360, now `later`.**
 
@@ -10,7 +10,7 @@ This file holds open work only. Finished and dropped items, and the wave history
 
 | Wave | Items | After it |
 |---|---|---|
-| 14 | ETH-304 Treasure Vault; ETH-305 Elder Grove | The first two types are live, and the Cartographer's quest is offered |
+| 14 (on `m56-wave-14`) | ETH-383 section rewards, a small setup PR first (Nate); then ETH-304 Treasure Vault and ETH-305 Elder Grove, side by side | The first two types are live, and the Cartographer's quest is offered |
 | 15 | ETH-306 Silent Bellfoundry; ETH-307 Collapsed Survey | |
 | 16 | ETH-308 Trial Hall | |
 | 17 | ETH-311 Ember Glassworks; ETH-312 Cold Crucible (Gemini's designs, approved by Nate 2026-12-22) | |
@@ -21,7 +21,7 @@ Rules for these waves:
 - ETH-302 owns what ETH-301 and ETH-303 share: the section registry and the `RunConfig` field listing the types the guild can open.
 - Sections are added after everything else on a floor, so nothing on the main floor moves.
 - Each section type goes live when it merges, once per dungeon until ETH-296. No chart is sold for a type that isn't in the game.
-- Each type brings its own layout, guards, gate, encounter, outcome, AI rule for using it, and log and Codex text. Wave 14 also gives `spawn` outcomes a log line and rewords "There is no fountain here".
+- Each type brings its own layout, guards, gate, encounter, outcome, AI rule for using it, and log and Codex text. ETH-383 also gives `spawn` outcomes a log line and rewords "There is no fountain here".
 - Peer review: ETH-296 is Medium and every other build item High. ETH-302, ETH-303 and ETH-376 need it most.
 - No sim run goes over 20 seeds before ETH-299. ETH-360 (200 seeds) is `later` (Nate).
 
@@ -92,8 +92,9 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 
 | ID | Title | Epic | Milestone | Priority | Status | Size |
 |---|---|---|---|---|---|---|
-| [ETH-304](dungeon-gen/ETH-304-treasure-vault.md) | Add the guarded Treasure Vault | dungeon-gen | M5.6 | P2 | idea | M |
-| [ETH-305](dungeon-gen/ETH-305-elder-grove.md) | Add the Elder Grove and its keepers | dungeon-gen | M5.6 | P2 | idea | M |
+| [ETH-383](dungeon-gen/ETH-383-section-rewards.md) | Let the party use a bonus section's reward, and ready the game for live section types | dungeon-gen | M5.6 | P2 | in-progress | M |
+| [ETH-304](dungeon-gen/ETH-304-treasure-vault.md) | Add the guarded Treasure Vault | dungeon-gen | M5.6 | P2 | ready | M |
+| [ETH-305](dungeon-gen/ETH-305-elder-grove.md) | Add the Elder Grove and its keepers | dungeon-gen | M5.6 | P2 | ready | M |
 | [ETH-306](dungeon-gen/ETH-306-silent-bellfoundry.md) | Add the Silent Bellfoundry and its protective ward | dungeon-gen | M5.6 | P2 | idea | M |
 | [ETH-307](dungeon-gen/ETH-307-collapsed-survey.md) | Add the Collapsed Survey, a bonus section that reveals the next floor | dungeon-gen | M5.6 | P2 | idea | M |
 | [ETH-308](dungeon-gen/ETH-308-trial-hall.md) | Add the Trial Hall, a bonus section with a champion fight for XP and Mastery | dungeon-gen | M5.6 | P2 | idea | M |
