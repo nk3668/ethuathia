@@ -12,7 +12,7 @@ import { CORPSE_DECAY_TURNS, MONSTERS, monsterLeavesCorpse } from '../../content
 import type { ActionDef } from '../actions';
 import { aiPathGrid, followMap } from '../ai/navigate';
 import { defineRuleAction, noParams } from '../ai/types';
-import { openedSectionTest } from '../floors/openedSection';
+import { visitBar } from '../floors/sectionBar';
 import type { Resolved, RuleActionDef } from '../ai/types';
 import { getFloor } from '../entities';
 import { buildGoalMap, UNREACHABLE } from '../goalMap';
@@ -299,8 +299,8 @@ export const ACT_SEEK_CORPSE = defineRuleAction({
     const floor = getFloor(state, actor.floor);
     const { width, height } = floor.terrain;
     const visible = partyVisible(state, actor.floor);
-    // A body in an opened bonus section is not worth a walk (ETH-303).
-    const barred = openedSectionTest(floor);
+    // A body in an opened bonus section is not worth a walk, but on a visit (ETH-376).
+    const barred = visitBar(state, actor, 'errand');
     const candidates = corpsesOnFloor(state, actor.floor).filter(
       (c) => (c.seen === true || visible.cells[c.pos.y * width + c.pos.x] === 1) && barred?.(c.pos.x, c.pos.y) !== true,
     );

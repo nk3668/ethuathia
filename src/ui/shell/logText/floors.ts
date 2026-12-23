@@ -53,6 +53,17 @@ export const FLOORS_LOG_TEXT: LogTextRecord<FloorsEvent> = {
       return [`${nameOf(e.actor)} opens the `, gate, `. The way to the ${way} is open.`];
     },
   },
+  sectionEntered: {
+    category: 'discovery',
+    text: (e) => `The party goes into the ${gateOf(e.section).way}.`,
+  },
+  sectionGivenUp: {
+    category: 'discovery',
+    text: (e, nameOf) => {
+      const { way } = gateOf(e.section);
+      return e.reason === 'fled' ? `${nameOf(e.actor)} flees the ${way}. The party won’t go back this run.` : `The party is getting nowhere and gives up on the ${way}.`;
+    },
+  },
   gateRefused: {
     category: 'system',
     text: (e, nameOf) => `${nameOf(e.actor)} can’t open it. ${e.reason}`,

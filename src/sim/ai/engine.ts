@@ -23,6 +23,7 @@ import type { Emit } from '../events';
 import { ITEMS_BASELINE_LOOT, ITEMS_BASELINE_RECOVER, ITEMS_BASELINE_URGENT } from '../items/rules';
 import { ITEMS_BASELINE_PREFIGHT } from '../items/foodRules';
 import { RALLY_BASELINE, rallies, updateRally } from '../combat/rally';
+import { checkSectionVisit, SECTION_BASELINE } from '../floors/sectionVisit';
 import { registerInvariant } from '../invariants';
 import { checkEscort, escortProblem, noteEscortRest } from '../combat/escort';
 import { cycleHopeless } from '../combat/recover';
@@ -186,10 +187,17 @@ export const BASELINE_RULES: readonly Rule[] = [
  */
 const RALLY_AFTER = BASELINE_RULES.findIndex((r) => r.action.id === 'act.attack_adjacent');
 
+/**
+ * Where the bonus section rule (ETH-376, `SECTION_BASELINE`) is evaluated: after the loot rules and before regrouping.
+ * Like Rally it is indexed past the baseline (after Rally's), so no other rule's index moves.
+ */
+const SECTION_BEFORE = BASELINE_RULES.findIndex((r) => r.action.id === 'act.regroup');
+const SECTION_INDEX = BASELINE_RULES.length + RALLY_BASELINE.length;
+
 /** Indexed compatibility layouts for v58 saves from before ETH-370, ETH-323 and ETH-322.
  * Rally uses the length of each historical baseline, independently of its evaluation order.
  */
-const currentBaseline = [...BASELINE_RULES, ...RALLY_BASELINE];
+const currentBaseline = [...BASELINE_RULES, ...RALLY_BASELINE, ...SECTION_BASELINE];
 const ESCORT_ACTIONS: ReadonlySet<string> = new Set(['act.head_out_escorted', 'act.go_back_for_ally', 'act.escort_ally']);
 const beforeEscort = currentBaseline.filter((rule) => !ESCORT_ACTIONS.has(rule.action.id));
 const beforeFloorNet = beforeEscort.filter((rule) => rule.action.id !== 'act.floor_net');
@@ -284,6 +292,7 @@ export const ruleDecide: Decide = ({ state, actor, emit }) => {
     checkEscort(ctx);
     checkBoxedIn(ctx, emit);
     checkFloorNet(ctx, emit, () => BASELINE_RULES.findIndex((r) => r.action.id === 'act.floor_net'));
+    checkSectionVisit(ctx, emit);
     updateRally(state, ctx.actor, emit);
   }
 
@@ -390,6 +399,7 @@ function* rulesOf(actor: AiActor): Generator<[Rule, RuleRef]> {
   if (actor.adventurer === undefined) return;
   const rally = rallies(actor);
   for (const [index, rule] of BASELINE_RULES.entries()) {
+    if (index === SECTION_BEFORE) for (const extra of SECTION_BASELINE) yield [extra, { set: 'baseline', index: SECTION_INDEX }];
     yield [rule, { set: 'baseline', index }];
     if (rally && index === RALLY_AFTER) for (const extra of RALLY_BASELINE) yield [extra, { set: 'baseline', index: BASELINE_RULES.length }];
   }

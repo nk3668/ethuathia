@@ -1,7 +1,8 @@
 /**
  * The one "inside an opened bonus section" check (ETH-303): its ground, its tunnel and its gate.
- * Until ETH-376 the AI sets no goal there: no exploring and no errands. It limits goals, not paths,
- * so an adventurer released inside walks out, and fighting and following a leader work as usual.
+ * The AI sets no goal there outside a visit (`visitBar`, `sectionBar.ts`, ETH-376): no exploring and
+ * no errands. It limits goals, not paths, so an adventurer released inside walks out, and fighting
+ * and following a leader work as usual.
  * Two goals go in on purpose: `act.recover_contract_item` (without the item the run couldn't be won)
  * and `act.seek_fallen_ally` (the ally is one of the party's own).
  * A leaf module: any domain may import it.

@@ -1,0 +1,143 @@
+/** Leaving an open bonus section (ETH-376): fleeing, the turn limit, orders, return visits and reloading. */
+import { beforeAll, describe, expect, it } from 'vitest';
+import { checkInvariants, deserialize, moveEntity, runOver, serialize, spawnMonster, stateHash, statValue, step } from '../../src/sim';
+import type { AiActor, Command, RunState, SimEvent } from '../../src/sim';
+import { registerTestSection } from '../../tools/testSection';
+import { withoutClassAbilities } from '../setup/noClassAbilities';
+import { D1, inSection, livingParty, member, ofType, sectionOf, setup, stageOf, until } from './sectionVisitSetup';
+
+beforeAll(() => registerTestSection());
+// So a hurt member runs rather than heals itself.
+withoutClassAbilities();
+
+/** A run whose whole party is inside the section, exploring it. */
+function inside(options: Parameters<typeof setup>[0] = {}): RunState {
+  const state = setup(options);
+  until(state, () => stageOf(state) === 'inside' && livingParty(state).every((m) => inSection(state, m)));
+  return state;
+}
+
+const order = (state: RunState, stance: string): SimEvent[] => step(state, [{ type: 'setTactics', stance } as Command]);
+const gone = (state: RunState) => livingParty(state).every((m) => !inSection(state, m));
+
+/** Puts `m` at the section's entrance, badly hurt, with a foe that stands still two tiles further in. */
+function frighten(state: RunState, m: AiActor): void {
+  const { entrance, side } = sectionOf(state);
+  const blocker = livingParty(state).find((o) => o.id !== m.id && o.pos.x === entrance.x && o.pos.y === entrance.y);
+  if (blocker !== undefined) moveEntity(state, blocker.id, D1, { ...m.pos });
+  moveEntity(state, m.id, D1, entrance);
+  const at = side === 'below' ? { x: entrance.x, y: entrance.y + 2 } : { x: entrance.x + 2, y: entrance.y };
+  const foe = spawnMonster(state, 'monster.plinth_colossus', D1, at) as AiActor;
+  foe.ai.rules = [];
+  m.actor.hp = Math.max(1, Math.round(statValue(state, m, 'hp') * 0.1));
+}
+
+describe('fleeing', () => {
+  it('gives the section up for the run once a fleeing member gets out', () => {
+    const state = inside();
+    const m = member(state, 1);
+    frighten(state, m);
+    const events = until(state, () => stageOf(state) === 'fled', 100);
+    expect(ofType(events, 'sectionGivenUp')).toEqual([expect.objectContaining({ actor: m.id, reason: 'fled', floor: D1 })]);
+    expect(inSection(state, m)).toBe(false);
+    expect(checkInvariants(state)).toEqual([]);
+    const rest = until(state, (next) => ofType(next, 'floorEntered').length > 0 || runOver(state));
+    expect(ofType(rest, 'sectionEntered')).toEqual([]);
+    expect(ofType(rest, 'sectionGivenUp')).toEqual([]);
+    expect(stageOf(state)).toBe('fled');
+  });
+
+  it('changes nothing when the member recovers inside', () => {
+    const state = inside();
+    const m = member(state, 1);
+    m.ai.memory.fleeing = { since: state.turn, lastSeen: state.turn, held: 0 };
+    m.actor.hp = 1;
+    until(state, () => m.ai.memory.sectionFlight === D1, 20);
+    m.actor.hp = statValue(state, m, 'hp');
+    until(state, () => m.ai.memory.sectionFlight === undefined, 20);
+    expect(m.ai.memory.fleeing).toBeNull();
+    const events = until(state, () => stageOf(state) === 'done');
+    expect(ofType(events, 'sectionGivenUp')).toEqual([]);
+  });
+});
+
+describe('the other ways out', () => {
+  it('leaves when the floor’s turn limit runs out, and goes down', () => {
+    const state = inside({ extra: { floorTurnCap: 20 } });
+    const events = until(state, (next) => ofType(next, 'floorEntered').length > 0);
+    expect(stageOf(state)).toBe('done');
+    expect(ofType(events, 'stuck')).toEqual([]);
+  });
+
+  it('never sets off past the turn limit', () => {
+    const state = setup({ extra: { floorTurnCap: 5 } });
+    for (let i = 0; i < 6; i++) step(state, []);
+    delete state.domains.floors.sectionVisits;
+    step(state, []);
+    expect(stageOf(state)).toBeUndefined();
+  });
+
+  it.each(['tactic.fall_back', 'tactic.delve'])('leaves when the stance changes to %s inside', (stance) => {
+    const state = inside();
+    const events = order(state, stance);
+    events.push(...until(state, () => gone(state)));
+    expect(stageOf(state)).toBe('done');
+    events.push(...until(state, (next) => ofType(next, 'floorEntered').length > 0 || runOver(state)));
+    expect(ofType(events, 'sectionEntered')).toEqual([]);
+    expect(ofType(events, 'stuck')).toEqual([]);
+    expect(checkInvariants(state)).toEqual([]);
+  });
+
+  it('takes the visit up again when the order is taken back before anyone went in', () => {
+    const state = setup();
+    step(state, []);
+    expect(stageOf(state)).toBe('gathering');
+    order(state, 'tactic.delve');
+    expect(stageOf(state)).toBeUndefined();
+    order(state, 'tactic.steady');
+    until(state, () => stageOf(state) === 'inside');
+  });
+
+  it('never sets off while heading out, whatever the stance says later', () => {
+    const state = setup({ stance: 'tactic.delve' });
+    until(state, (next) => ofType(next, 'floorEntered').length > 0);
+    order(state, 'tactic.fall_back');
+    until(state, () => state.domains.run.leaving !== null);
+    order(state, 'tactic.steady');
+    const events = until(state, () => runOver(state));
+    expect(state.domains.floors.sectionVisits).toBeUndefined();
+    expect(ofType(events, 'gateOpened')).toEqual([]);
+  });
+
+  it('does not go back in on the way home', () => {
+    const state = setup();
+    until(state, () => livingParty(state).every((m) => m.floor !== D1));
+    expect(stageOf(state)).toBe('done');
+    order(state, 'tactic.fall_back');
+    const events = until(state, () => runOver(state));
+    expect(ofType(events, 'sectionEntered')).toEqual([]);
+    expect(ofType(events, 'floorEntered').map((e) => e.floor)).toContain(D1);
+    expect(events.filter((e) => e.type === 'ruleFired' && e.action === 'act.visit_section')).toEqual([]);
+    expect(stageOf(state)).toBe('done');
+  });
+});
+
+describe('reloading', () => {
+  it.each(['gathering', 'inside', 'done'])('plays on the same from a save made while %s', (stage) => {
+    const state = setup();
+    until(state, () => stageOf(state) === stage);
+    const loaded = deserialize(serialize(state));
+    expect(checkInvariants(loaded)).toEqual([]);
+    for (let i = 0; i < 150 && !runOver(state); i++) expect(step(loaded, [])).toEqual(step(state, []));
+    expect(stateHash(loaded)).toBe(stateHash(state));
+  });
+
+  it('remembers a flight under way', () => {
+    const state = inside();
+    frighten(state, member(state, 1));
+    until(state, () => member(state, 1).ai.memory.sectionFlight === D1, 50);
+    const loaded = deserialize(serialize(state));
+    for (let i = 0; i < 40; i++) expect(step(loaded, [])).toEqual(step(state, []));
+    expect(stageOf(loaded)).toBe('fled');
+  });
+});

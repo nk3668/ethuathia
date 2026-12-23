@@ -157,6 +157,11 @@ export interface AiMemory {
    * (`seen` tiles, `kills` run total at that point), and `latched` (with its direction `dir`) is set once the budget has run out for good.
    */
   floorNet?: { floor: FloorId; arrived: number; mark: number; seen: number; kills: number; latched?: boolean; dir?: 'down' | 'up' };
+  /**
+   * The floor whose bonus section the actor was fleeing inside at its last decision (ETH-376): found outside it next, it
+   * fled out, and the party gives the section up. Absent otherwise.
+   */
+  sectionFlight?: FloorId;
   /** The threats seen recently and where, newest sighting per monster (ETH-148). */
   threats: ThreatMark[];
   /**

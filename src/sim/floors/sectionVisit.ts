@@ -1,0 +1,331 @@
+/**
+ * The party's visit to an open bonus section (ETH-376, docs/ARCHITECTURE.md "Bonus sections"):
+ * setting off, gathering at the gate, going in and leaving. `checkSectionVisit` (called from
+ * `ruleDecide`) makes every change of stage but the one on opening the gate (`onGateOpened`, from
+ * `openGate`); `cond.section_visit` and `act.visit_section` only read. Stages are in
+ * `sectionBar.ts`, and what the party knows and its stance says in `sectionVerdict.ts`.
+ */
+import { BONUS_SECTIONS, FEATURES, sectionEntryOf } from '../../content';
+import { DIRS_8 } from '../../core';
+import type { Pos } from '../../core';
+import { skirtCaches } from '../ai/cacheAvoid';
+import { aiPathGrid, followMap, frontier } from '../ai/navigate';
+import { stanceOf } from '../ai/stanceParams';
+import { defineCondition, defineRuleAction, noParams } from '../ai/types';
+import type { AiActor, AiCtx, ConditionDef, Resolved, Rule, RuleActionDef } from '../ai/types';
+import { visibleThreats } from '../combat/threat';
+import { blockFleeZone } from '../combat/zone';
+import { zoneHold } from '../combat/zoneHold';
+import { getFloor } from '../entities';
+import type { Emit } from '../events';
+import { buildGoalMap, UNREACHABLE } from '../goalMap';
+import type { PathGrid } from '../goalMap';
+import { registerInvariant } from '../invariants';
+import { getMemory } from '../perception';
+import { CONDITIONS } from '../registries';
+import type { ActorEntity, EntityId, FloorId, RunState } from '../state';
+import { isBottomFloor } from './dungeon';
+import { openedSectionTest } from './openedSection';
+import { floorNetBudget, gatheringAt, headingOut, knownStairs, names, partyLead, partyOnFloor, turnsOnFloor } from './rules';
+import { leadPossessed, setVisitStage, visitStage } from './sectionBar';
+import { chartedGate, sectionVerdict } from './sectionVerdict';
+import type { KnownGate } from './sectionVerdict';
+
+export const VISIT_ACTION_ID = 'act.visit_section';
+
+export type SectionVisitEvent =
+  /** The party, gathered at the open gate, goes into the section. */
+  | { type: 'sectionEntered'; actor: EntityId; section: string; floor: FloorId; pos: Pos }
+  /** The party stops trying: `actor` fled out of it (for the rest of the run), or it got nowhere. */
+  | { type: 'sectionGivenUp'; actor: EntityId; section: string; reason: 'fled' | 'stuck'; floor: FloorId; pos: Pos };
+
+/** The party's lead on `floorId`, when it has an AI part (every adventurer does). */
+function aiLead(state: RunState, floorId: FloorId): AiActor | null {
+  const lead = partyLead(state, floorId);
+  return lead?.ai === undefined ? null : (lead as AiActor);
+}
+
+const overstayed = (state: RunState, lead: AiActor): boolean => turnsOnFloor(state, lead.floor) >= floorNetBudget(state, lead);
+
+/** Where the party gathers. Only for a floor whose gate the party knows. */
+const approachOf = (state: RunState, floorId: FloorId): Pos => (getFloor(state, floorId).section as { approach: Pos }).approach;
+
+/** Who the gathering still waits for: living members on the floor, but the player's own and those already inside. */
+function awaited(state: RunState, floorId: FloorId): ActorEntity[] {
+  const inside = openedSectionTest(getFloor(state, floorId));
+  return gatheringAt(state, floorId, approachOf(state, floorId)).missing.filter((m) => m.ai?.possessed !== true && inside?.(m.pos.x, m.pos.y) !== true);
+}
+
+/**
+ * The frontier inside the open section: its tiles, tunnel and gate the actor could plan to enter
+ * that have an unseen neighbor. A stance steering round a cache does so here too.
+ */
+function sectionFrontier(ctx: AiCtx, paths: PathGrid): Pos[] {
+  const { state, actor } = ctx;
+  const inside = openedSectionTest(getFloor(state, actor.floor));
+  if (inside === null) return [];
+  const seen = getMemory(state, actor.floor).terrain.cells;
+  const { width, height, cost } = paths;
+  const tiles: Pos[] = [];
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (cost[y * width + x] === 0 || !inside(x, y)) continue;
+      const open = DIRS_8.some(({ x: dx, y: dy }) => {
+        const nx = x + dx;
+        const ny = y + dy;
+        return nx >= 0 && ny >= 0 && nx < width && ny < height && seen[ny * width + nx] === 0;
+      });
+      if (open) tiles.push({ x, y });
+    }
+  }
+  return skirtCaches(ctx, tiles, paths).tiles;
+}
+
+/** Whether the actor can walk to any of `goals`. */
+function reachable(ctx: AiCtx, paths: PathGrid, goals: readonly Pos[]): boolean {
+  return goals.length > 0 && buildGoalMap(paths, goals).get(ctx.actor.pos.x, ctx.actor.pos.y) !== UNREACHABLE;
+}
+
+/**
+ * The gate the party would set off for, enemies aside: remembered and charted, the lead not the
+ * player's and its stance for going in, inside the floor's turn limit, a known way to the gate, and
+ * the stairs down known (on the bottom floor, nothing left to explore).
+ */
+function wantedGate(ctx: AiCtx): { gate: KnownGate; lead: AiActor } | null {
+  const { state, actor } = ctx;
+  const floorId = actor.floor;
+  if (headingOut(state) || visitStage(state, floorId) !== undefined) return null;
+  const gate = chartedGate(state, floorId);
+  if (gate === null) return null;
+  const lead = aiLead(state, floorId);
+  if (lead === null || lead.ai.possessed === true || overstayed(state, lead) || !sectionVerdict(state, lead, gate.section).enter) return null;
+  const bottom = isBottomFloor(state, floorId);
+  if (!bottom && knownStairs(state, floorId, 'down') === null) return null;
+  const leadCtx: AiCtx = { state, actor: lead };
+  const paths = aiPathGrid(leadCtx);
+  if (!reachable(leadCtx, paths, [approachOf(state, floorId)])) return null;
+  // The section is still barred here, so this is the main floor's frontier.
+  if (bottom && reachable(leadCtx, paths, frontier(leadCtx, paths))) return null;
+  return { gate, lead };
+}
+
+/** True while a section is wanted, gathered for or visited: nobody sets out to leave the floor. */
+export function sectionPending(ctx: AiCtx): boolean {
+  const { state, actor } = ctx;
+  const stage = visitStage(state, actor.floor);
+  if (stage === 'gathering' || stage === 'inside') return !headingOut(state) && !leadPossessed(state, actor.floor);
+  return wantedGate(ctx) !== null;
+}
+
+/** Whether `actor` may open the gate for the party: its visit is gathering and nobody is awaited. */
+export function mayOpenForVisit(state: RunState, actor: ActorEntity): boolean {
+  const floorId = actor.floor;
+  return (
+    state.party.includes(actor.id) && visitStage(state, floorId) === 'gathering' && !headingOut(state) && !leadPossessed(state, floorId) && awaited(state, floorId).length === 0
+  );
+}
+
+function enter(state: RunState, actor: ActorEntity, section: string, emit: Emit): void {
+  setVisitStage(state, actor.floor, 'inside');
+  emit({ type: 'sectionEntered', actor: actor.id, section, floor: actor.floor, pos: { x: actor.pos.x, y: actor.pos.y } });
+}
+
+/** `openGate` by a party member that was gathering goes straight in. */
+export function onGateOpened(state: RunState, actor: ActorEntity, section: string, emit: Emit): void {
+  if (actor.ai?.possessed !== true && visitStage(state, actor.floor) === 'gathering') enter(state, actor, section, emit);
+}
+
+function giveUp(state: RunState, actor: ActorEntity, reason: 'fled' | 'stuck', emit: Emit): void {
+  const section = getFloor(state, actor.floor).section?.type as string;
+  setVisitStage(state, actor.floor, reason === 'fled' ? 'fled' : 'done');
+  emit({ type: 'sectionGivenUp', actor: actor.id, section, reason, floor: actor.floor, pos: { x: actor.pos.x, y: actor.pos.y } });
+}
+
+/**
+ * A member fleeing in the section is marked (`AiMemory.sectionFlight`); if its next decision finds
+ * it outside, it got out and the party gives the section up. Recovering inside drops the mark.
+ */
+function watchFlight({ state, actor }: AiCtx, emit: Emit): void {
+  const memory = actor.ai.memory;
+  const inside = openedSectionTest(getFloor(state, actor.floor))?.(actor.pos.x, actor.pos.y) === true;
+  if (memory.sectionFlight === actor.floor && !inside && visitStage(state, actor.floor) !== 'fled') giveUp(state, actor, 'fled', emit);
+  if (inside && memory.fleeing !== null) memory.sectionFlight = actor.floor;
+  else delete memory.sectionFlight;
+}
+
+/** True once waiting or stuck detection has dropped the visit rule for someone on the floor. */
+function gotNowhere(state: RunState, floorId: FloorId): boolean {
+  return partyOnFloor(state, floorId).some((m) => {
+    const dropped = m.ai?.memory.dropped;
+    return dropped !== null && dropped !== undefined && dropped.action === VISIT_ACTION_ID && dropped.floor === floorId && state.turn < dropped.until;
+  });
+}
+
+/** Moves the visit on before `ctx.actor` picks a rule. Costs next to nothing on a floor with no section. */
+export function checkSectionVisit(ctx: AiCtx, emit: Emit): void {
+  const { state, actor } = ctx;
+  const floorId = actor.floor;
+  // Only a shortcut: with no section there is no gate, stage or flight to watch.
+  if (getFloor(state, floorId).section === undefined) {
+    delete actor.ai.memory.sectionFlight;
+    return;
+  }
+  watchFlight(ctx, emit);
+  const stage = visitStage(state, floorId);
+  if (stage === 'done' || stage === 'fled') return;
+
+  if (stage === undefined) {
+    const wanted = wantedGate(ctx);
+    if (wanted === null || partyOnFloor(state, floorId).some((m) => visibleThreats(state, m).length > 0)) return;
+    // Opened and explored already (by the player): there is nothing to set off for.
+    if (wanted.gate.open) {
+      const leadCtx: AiCtx = { state, actor: wanted.lead };
+      const paths = aiPathGrid(leadCtx);
+      if (!reachable(leadCtx, paths, sectionFrontier(leadCtx, paths))) {
+        setVisitStage(state, floorId, 'done');
+        return;
+      }
+    }
+    setVisitStage(state, floorId, 'gathering');
+  } else {
+    const lead = aiLead(state, floorId);
+    if (lead === null) return;
+    if (headingOut(state) || overstayed(state, lead)) {
+      setVisitStage(state, floorId, 'done');
+      return;
+    }
+    if (sectionEntryOf(stanceOf(lead)) === 'never') {
+      // Called off before anyone went in, it may be taken up again.
+      setVisitStage(state, floorId, stage === 'gathering' ? undefined : 'done');
+      return;
+    }
+    if (gotNowhere(state, floorId)) {
+      giveUp(state, actor, 'stuck', emit);
+      return;
+    }
+  }
+
+  if (leadPossessed(state, floorId)) return;
+  const gate = chartedGate(state, floorId);
+  if (gate === null) return;
+  if (visitStage(state, floorId) === 'gathering') {
+    if (gate.open && awaited(state, floorId).length === 0) enter(state, actor, gate.section.id, emit);
+    return;
+  }
+  const paths = aiPathGrid(ctx);
+  if (!reachable(ctx, paths, sectionFrontier(ctx, paths))) setVisitStage(state, floorId, 'done');
+}
+
+/** One step toward the nearest of `goals`, or `null` if there is none to take. */
+function walkTo(ctx: AiCtx, goals: readonly Pos[], paths: PathGrid, detail: (away: string) => string): Resolved | null {
+  blockFleeZone(ctx, paths);
+  const map = buildGoalMap(paths, goals);
+  const cost = map.get(ctx.actor.pos.x, ctx.actor.pos.y);
+  if (cost === UNREACHABLE) return null;
+  const walk = followMap(ctx, paths, map, detail(`${cost} ${cost === 1 ? 'turn' : 'turns'} away`));
+  return zoneHold(ctx, walk) ?? walk;
+}
+
+const besides = (a: Pos, b: Pos): boolean => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) === 1;
+
+const wait = (detail: string): Resolved => ({ request: { id: 'wait' }, detail, idle: true });
+
+/** Walk to the gate, wait there for the others, and open it once nobody is awaited. */
+function gather(ctx: AiCtx, gate: KnownGate): Resolved {
+  const { state, actor } = ctx;
+  const gateName = FEATURES.get(gate.section.gate).name.toLowerCase();
+  const approach = approachOf(state, actor.floor);
+  const missing = awaited(state, actor.floor);
+  const inside = openedSectionTest(getFloor(state, actor.floor));
+  const here = gatheringAt(state, actor.floor, approach).gathered.some((g) => g.id === actor.id) || inside?.(actor.pos.x, actor.pos.y) === true;
+  const paths = aiPathGrid(ctx);
+  // Waits rather than give way to a later rule (the way home, say): waiting stuck detection bounds it.
+  const stalled = wait(`can’t get to the ${gateName} yet`);
+  if (!here) return walkTo(ctx, [approach], paths, (away) => `heading for the ${gateName}, ${away}`) ?? stalled;
+  if (missing.length > 0) return wait(`waiting at the ${gateName} for ${names(missing)}`);
+  if (besides(actor.pos, gate.pos)) {
+    return { request: { id: 'openGate', dir: { x: gate.pos.x - actor.pos.x, y: gate.pos.y - actor.pos.y } }, detail: `everyone is here, opening the ${gateName}` };
+  }
+  // Someone already at the gate opens it; otherwise step up to it.
+  if (partyOnFloor(state, actor.floor).some((m) => m.ai?.possessed !== true && besides(m.pos, gate.pos))) return wait(`waiting for the ${gateName} to be opened`);
+  const beside = DIRS_8.map((d) => ({ x: gate.pos.x + d.x, y: gate.pos.y + d.y })).filter(
+    (p) => p.x >= 0 && p.y >= 0 && p.x < paths.width && p.y < paths.height && (paths.cost[p.y * paths.width + p.x] as number) > 0,
+  );
+  return walkTo(ctx, beside, paths, (away) => `stepping up to the ${gateName}, ${away}`) ?? stalled;
+}
+
+/** Explore the section, keeping the lead's goal so the party takes one corridor together (ETH-145). */
+function exploreSection(ctx: AiCtx, gate: KnownGate): Resolved | null {
+  const { state, actor } = ctx;
+  // Cohesion comes first, as on any floor: `act.regroup`, next in the baseline, brings a straggler in.
+  if (CONDITIONS.get('cond.party_scattered').evaluate(ctx, undefined).ok) return null;
+  const paths = aiPathGrid(ctx);
+  const goals = sectionFrontier(ctx, paths);
+  if (goals.length === 0) return null;
+  const intent = partyLead(state, actor.floor)?.ai?.memory.intent;
+  const goal = intent?.action === VISIT_ACTION_ID ? intent.goal : undefined;
+  const shared = goal !== undefined && goals.some((g) => g.x === goal.x && g.y === goal.y) ? [goal] : goals;
+  const detail = (away: string) => `exploring the ${gate.section.name}, ${away}`;
+  return walkTo(ctx, shared, paths, detail) ?? (shared === goals ? null : walkTo(ctx, goals, paths, detail));
+}
+
+/** True while the party is gathering for a section or is in one. */
+export const COND_SECTION_VISIT = defineCondition({
+  id: 'cond.section_visit',
+  name: 'Visiting a bonus section',
+  description: 'True while the party is gathering at an open gate or exploring what is behind it.',
+  parse: noParams,
+  evaluate({ state, actor }) {
+    const no = { ok: false, detail: '' };
+    const stage = visitStage(state, actor.floor);
+    if ((stage !== 'gathering' && stage !== 'inside') || headingOut(state) || leadPossessed(state, actor.floor)) return no;
+    const gate = chartedGate(state, actor.floor);
+    const lead = aiLead(state, actor.floor);
+    if (gate === null || lead === null) return no;
+    const verdict = sectionVerdict(state, lead, gate.section);
+    // HP was checked on setting off and isn't again.
+    return { ok: true, detail: verdict.enter ? verdict.reason : 'seeing the visit through' };
+  },
+  describe: () => 'visiting a bonus section',
+});
+
+/** Gather at the gate, open it and explore what is behind it. */
+export const ACT_VISIT_SECTION = defineRuleAction({
+  id: VISIT_ACTION_ID,
+  name: 'Bonus section',
+  description:
+    'Gather the party at an open gate, go in together and explore what is behind it. Whether the party goes at all is ' +
+    'up to its stance. It leaves when everything there has been seen, the floor’s turn limit runs out or the party turns for home.',
+  parse: noParams,
+  resolve(ctx): Resolved | null {
+    const { state, actor } = ctx;
+    const stage = visitStage(state, actor.floor);
+    const gate = chartedGate(state, actor.floor);
+    if (gate === null || headingOut(state) || leadPossessed(state, actor.floor)) return null;
+    if (stage === 'gathering') return gather(ctx, gate);
+    return stage === 'inside' ? exploreSection(ctx, gate) : null;
+  },
+  describe: () => 'visit the open bonus section',
+});
+
+/** The baseline's section row, put in ahead of `act.regroup` by the engine (ETH-376). */
+export const SECTION_BASELINE: readonly Rule[] = [{ condition: { id: 'cond.section_visit' }, action: { id: VISIT_ACTION_ID }, enabled: true }];
+
+export const SECTION_CONDITIONS: readonly ConditionDef[] = [COND_SECTION_VISIT];
+export const SECTION_RULE_ACTIONS: readonly RuleActionDef[] = [ACT_VISIT_SECTION];
+
+registerInvariant('floors.sectionVisit', (state) => {
+  const problems: string[] = [];
+  for (const [floorId, stage] of Object.entries(state.domains.floors.sectionVisits ?? {})) {
+    const say = (why: string) => problems.push(`section visit on "${floorId}": ${why}`);
+    const section = state.floors[floorId]?.section;
+    if (section === undefined || !BONUS_SECTIONS.has(section.type)) say('the floor has no section');
+    else if (!['gathering', 'inside', 'done', 'fled'].includes(stage)) say(`unknown stage "${String(stage)}"`);
+    else if (stage === 'inside' && section.stored !== undefined) say('the party is inside a section that was never opened');
+  }
+  for (const entity of Object.values(state.entities)) {
+    const flight = entity.ai?.memory.sectionFlight;
+    if (flight !== undefined && state.floors[flight]?.section === undefined) problems.push(`actor ${entity.id} is marked fleeing a section on "${flight}", which has none`);
+  }
+  return problems;
+});

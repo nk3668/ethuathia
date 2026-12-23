@@ -1,4 +1,4 @@
-/** Gates that seal bonus sections (ETH-303): finding, opening, secrecy and the AI staying out. */
+/** Gates that seal bonus sections (ETH-303): finding, opening, secrecy and the AI staying out unless it visits. */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { DIRS_4, DIRS_8 } from '../../src/core';
 import type { Pos } from '../../src/core';
@@ -180,8 +180,9 @@ describe('a locked gate', () => {
     }
   });
 
-  it('is left alone by everyone, chart or none: no one not possessed opens it', () => {
-    for (const cfg of [config(), unlocked()]) {
+  it('is left alone without the chart, and by a party whose stance passes it: no lone adventurer opens it', () => {
+    // A party that goes in does so through a visit (ETH-376, `sectionVisit.test.ts`).
+    for (const cfg of [config(), unlocked({ tactics: { ...buildHeadlessConfig({ preset: 'progressed' }).tactics, stance: 'tactic.delve' } })]) {
       const state = createRun(cfg, seedWith(cfg));
       const actor = member(state, 0);
       moveEntity(state, actor.id, D1, sectionOf(state).approach);

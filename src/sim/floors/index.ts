@@ -62,6 +62,9 @@ import { maybeRespawnFloor } from './respawn';
 import { EFFECT_REVEAL_STAIRS, TRIGGER_FLOOR_ENTERED } from './revealStairs';
 import type { RespawnConfig } from './respawn';
 import { FLOORS_CONDITIONS, FLOORS_RULE_ACTIONS, names, partyOnFloor, stairsGathering } from './rules';
+import type { SectionVisitStage } from './sectionBar';
+import { SECTION_CONDITIONS, SECTION_RULE_ACTIONS } from './sectionVisit';
+import type { SectionVisitEvent } from './sectionVisit';
 
 export * from './dungeon';
 export * from './rules';
@@ -78,6 +81,9 @@ export * from './sectionChoice';
 export * from './sectionGate';
 export * from './sectionPlan';
 export * from './sectionJoin';
+export * from './sectionBar';
+export * from './sectionVerdict';
+export * from './sectionVisit';
 export * from './sectionTypes';
 
 /** The events this domain emits (bodies, without `turn`). Each has wording in `ui/shell/logText/floors.ts`. */
@@ -109,6 +115,8 @@ export type FloorsEvent =
   /** Seeing and using encounters (ETH-116), fountains included. */
   | EncounterEvent
   | GateEvent
+  /** The party's visits to bonus sections (ETH-376). */
+  | SectionVisitEvent
   /**
    * Emitted once per run the first time the dungeon repopulates a visited floor on the return trip
    * or under constant-respawn rules (ETH-025, ETH-136), logging `"The dungeon stirs."` without
@@ -158,6 +166,8 @@ export interface FloorsState {
    * harmful (`outcome === 'bane'`).
    */
   observedFountains: Record<EntityId, string>;
+  /** How far the party's visit to each floor's bonus section has got (ETH-376). Absent until the first visit. */
+  sectionVisits?: Record<FloorId, SectionVisitStage>;
 }
 
 /** This domain's slice of the snapshot, at `snapshot.domains.floors`. Plain data. */
@@ -398,8 +408,8 @@ export const FLOORS_DOMAIN: SimDomain<FloorsTypes> = {
   triggers: [TRIGGER_FLOOR_ENTERED],
   effectHandlers: [EFFECT_REVEAL_STAIRS as EffectHandler],
   snapshot: floorsSnapshot,
-  conditions: [...FLOORS_CONDITIONS, ...FOUNTAIN_CONDITIONS, ...ENCOUNTER_CONDITIONS],
-  ruleActions: [...FLOORS_RULE_ACTIONS, ...ENCOUNTER_RULE_ACTIONS],
+  conditions: [...FLOORS_CONDITIONS, ...FOUNTAIN_CONDITIONS, ...ENCOUNTER_CONDITIONS, ...SECTION_CONDITIONS],
+  ruleActions: [...FLOORS_RULE_ACTIONS, ...ENCOUNTER_RULE_ACTIONS, ...SECTION_RULE_ACTIONS],
   genSteps: FOUNTAIN_GEN_STEPS,
   floorPlanHooks: [ENCOUNTER_PLAN_HOOK],
   discoveries: {

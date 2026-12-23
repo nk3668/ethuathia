@@ -11,10 +11,10 @@ export function sectionChart(sectionId: string): UpgradeNodeDef | undefined {
   return UPGRADES.all().find((node) => node.grants.some((g) => g.kind === 'unlock' && g.id === sectionId));
 }
 
-/** "It needs Vault Plans, sold by the Cartographer." */
+/** "It needs Vault Plans, sold by the Cartographer. A chart bought during a run works from the next descent." */
 export function chartNeeded(sectionId: string): string {
   const node = sectionChart(sectionId);
   if (node === undefined) return 'It needs a chart the guild doesn’t have.';
   const seller = BUILDINGS.has(node.building) ? `, sold by the ${BUILDINGS.get(node.building).name}` : '';
-  return `It needs ${node.name}${seller}.`;
+  return `It needs ${node.name}${seller}. A chart bought during a run works from the next descent.`;
 }
