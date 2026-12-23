@@ -262,6 +262,8 @@ describe('In-dungeon UX pass (ETH-384)', () => {
     act(() => void fireEvent.keyDown(window, { code: 'Period', key: '.' }));
     expect(useSimStore.getState().speed).toBe(0);
     expect(host.turn).toBe(startTurn + 1);
+    act(() => void fireEvent.keyDown(window, { code: 'Period', key: '.', repeat: true }));
+    expect(host.turn).toBe(startTurn + 2);
 
     act(() => void fireEvent.keyDown(window, { code: 'Backslash', key: '\\' }));
     expect(useUiStore.getState().sidePanelCollapsed).toBe(true);

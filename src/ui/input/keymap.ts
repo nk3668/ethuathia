@@ -140,7 +140,7 @@ export const POSSESSED_KEYS: readonly KeyBinding[] = [
 
 export const KEYMAP: readonly KeyBinding[] = [
   { code: 'Space', label: 'Space', action: { type: 'togglePause' } },
-  { code: 'Period', label: '.', action: { type: 'stepOnce' }, shift: false, when: 'unpossessed' },
+  { code: 'Period', label: '.', action: { type: 'stepOnce' }, shift: false, when: 'unpossessed', repeat: true },
   { code: 'Backslash', label: '\\', action: { type: 'toggleSidePanel' }, when: 'always' },
   { code: 'KeyL', label: 'L', action: { type: 'toggleLog' }, shift: false, when: 'always' },
   { code: 'Digit1', label: '1', action: { type: 'setSpeed', speed: 1 }, shift: false },
