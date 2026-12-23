@@ -2,7 +2,7 @@
 id: ETH-382
 title: Find out why Delve and Cautious parties trigger stuck detection so often
 type: bug
-status: idea
+status: ready
 priority: P2
 milestone: M5.6
 epic: adventurer-ai
@@ -37,7 +37,7 @@ With the test section open the counts were similar (Delve 216, Cautious 74, with
 - [ ] Seed 10 on Cautious no longer reaches the turn cap, or the Log says why it should
 - [ ] A test covers each fix
 
-## Spec (draft 2026-12-23, waiting for Nate's approval)
+## Spec (approved by Nate, 2026-12-23)
 **Findings** (10 seeds per stance, party of three, sections off; the counts above reproduce exactly)
 - **Delve, 183 of 265 events:** with an enemy in sight that nobody needs to fight, Delve isn't ready to head down, so the adventurer explores instead. One step later the enemy is out of sight, Delve is ready, and it steps back. The two rules undo each other until stuck detection drops one. Seed 1, turn 339 shows it. In all but 3 of the 183, a threat in sight was what blocked Delve.
 - **Delve, the rest:** 82 events. Many are "back off" events that follow a flip; the others weren't traced one by one.
@@ -66,3 +66,4 @@ With the test section open the counts were similar (Delve 216, Cautious 74, with
 - 2026-12-22: Created from the ETH-376 smoke runs in Wave 13. Not placed in a wave yet.
 - 2026-12-23: Placed in M5.6 Wave 15 by Claude (Nate left the choice): AI fixes should land well before the balance capstone. Nate allowed merging this wave's item PRs into `m56-wave-15` after Claude's checks and a fresh-context Claude review, as this wave's waiver of an outside review. Specs still need Nate's approval, and the PR to `main` waits for Nate.
 - 2026-12-23: Causes traced and spec drafted. Nate decided: a recovery rest gets its own notice and no longer counts as stuck.
+- 2026-12-23: Spec approved by Nate. To be built on `eth-382-stuck-events`, from `m56-wave-15`, beside ETH-306 and ETH-307. Sonnet builder, Opus review. Peer review: High (AI rules), waived for this wave's item PRs (above).

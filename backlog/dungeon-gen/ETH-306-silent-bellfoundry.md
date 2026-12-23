@@ -2,7 +2,7 @@
 id: ETH-306
 title: Add the Silent Bellfoundry and its protective ward
 type: feature
-status: idea
+status: ready
 priority: P2
 milestone: M5.6
 epic: dungeon-gen
@@ -27,7 +27,7 @@ Let the party risk waking the sentinels for protection that can last beyond the 
 - [ ] Add two outcomes to ETH-116's set: a ward sized by maximum HP that lasts until the run ends (a status of its own, so it stacks with Warded), and waking the monsters of an area.
 - [ ] Live in normal runs once merged: placed once per dungeon until ETH-296 sets the live rates, with its chart on sale (ETH-301).
 
-## Spec (draft 2026-12-23, waiting for Nate's approval)
+## Spec (approved by Nate, 2026-12-23)
 - **Type:** `section.silent_bellfoundry`, 44x16 beside the smallest floor to 60x22 beside the largest. The Bellfoundry Plans chart already names it.
 - **Layout:** two casting halls joined by one wide gap, with casting moulds as scenery. The entrance is in the first hall, and the bell stands against the far wall of the second, so every sentinel is between the bell and the way out. There is no second exit.
 - **Sentinels:** eight, multiplied by `draft.scale`, in pairs along both sides of the halls. A new monster, `monster.bell_sentinel` (Nate), found only here and scaled to the floor's Danger with ETH-387's helper.
@@ -53,3 +53,4 @@ See [ETH-292](../town-meta/ETH-292-underfold-currency.md) and [ETH-293](../dunge
 - 2026-12-22: M5.6 replan with Nate: planned for Wave 15. Also depends on ETH-376, split from ETH-303.
 - 2026-12-23: Nate allowed merging this wave's item PRs into `m56-wave-15` after Claude's checks and a fresh-context Claude review, as this wave's waiver of an outside review. Specs still need Nate's approval, and the PR to `main` waits for Nate.
 - 2026-12-23: Spec drafted. Nate decided: sentinels wake only from the bell or damage, and they are a new monster scaled to the floor.
+- 2026-12-23: Spec approved by Nate. To be built on `eth-306-silent-bellfoundry`, from `m56-wave-15`, once ETH-387 is merged there. Sonnet builder, Opus review. Peer review: High, waived for this wave's item PRs (above).

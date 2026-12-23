@@ -2,7 +2,7 @@
 id: ETH-307
 title: Add the Collapsed Survey, a bonus section that reveals the next floor
 type: content
-status: idea
+status: ready
 priority: P2
 milestone: M5.6
 epic: dungeon-gen
@@ -29,7 +29,7 @@ This is the Cartographer's own section: its reward is knowledge, not gear or hea
 - [ ] Add a "reveal the next floor on arrival" outcome to ETH-116's set, and a trigger that fires the ambush when a party member enters the camp.
 - [ ] Live in normal runs once merged: placed once per dungeon until ETH-296 sets the live rates, with its chart on sale (ETH-301).
 
-## Spec (draft 2026-12-23, waiting for Nate's approval)
+## Spec (approved by Nate, 2026-12-23)
 - **Type:** `section.collapsed_survey`, 40x16 beside the smallest floor to 54x22 beside the largest, never on the last floor. The Survey Ledger chart already names it.
 - **Layout:** a quiet gallery broken up by rubble, then one opening into the camp. The survey notes lie in the middle of the camp. Rubble is plain rock, so every open tile stays reachable.
 - **Ambush:** the first party member to step into the camp, a possessed one included, brings four burrowers (multiplied by `draft.scale`) out of the camp's walls. It happens once per section. Their places are fixed when the floor is built and kept hidden: nothing in the snapshot, log or Codex tells of them first.
@@ -55,3 +55,4 @@ This is the Cartographer's own section: its reward is knowledge, not gear or hea
 - 2026-12-22: M5.6 replan with Nate: planned for Wave 15. Also depends on ETH-376, split from ETH-303.
 - 2026-12-23: Nate allowed merging this wave's item PRs into `m56-wave-15` after Claude's checks and a fresh-context Claude review, as this wave's waiver of an outside review. Specs still need Nate's approval, and the PR to `main` waits for Nate.
 - 2026-12-23: Spec drafted. Nate decided: burrowers are a new monster scaled to the floor, and mapped ground still counts as unseen, so each stance explores as it does now.
+- 2026-12-23: Spec approved by Nate. To be built on `eth-307-collapsed-survey`, from `m56-wave-15`, once ETH-387 is merged there. Sonnet builder, Opus review. Peer review: High, waived for this wave's item PRs (above).
