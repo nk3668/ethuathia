@@ -1237,7 +1237,14 @@ clearing whose one-tile opening faces away from the entrance. The opening holds 
   monster must go through one of these.
 - **Sight.** A curtain blocks sight both ways in `sightBlockers` and in `ui/input/targetSight.ts`, so
   bolts, throws and fields of view stop at it. The curtain's own tile can still be targeted, and a
-  zone centred on it never covers `inside`.
+  zone centred on it never covers `inside`. Its tile is the one blocking tile someone can stand on, so
+  `SightBlocker.standable` has `computeFov` see it only when the view is symmetric, as open ground:
+  whoever sees someone there is seen back. The party's memory and the drawn mask (`perceive`,
+  `partyVisible`) still show the curtain wherever light reaches it, as a wall.
+- **Reward.** The keepers leave their items beside them, and a stance that leaves once the reward is
+  claimed collects those first: `checkSectionVisit` keeps the visit `inside` while `act.pick_up`'s own
+  judgment (`pickUpTarget`) finds any of them someone wants, can carry and can reach.
+- **Plural names.** `EncounterDef.plural` gives "the grove keepers" where a text would say "a".
 - **Events.** `curtainSighted { actor, feature, def, floor, pos }`, once, for the log and the Codex.
 
 ### Items (ETH-061)

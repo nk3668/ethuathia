@@ -95,6 +95,8 @@ export interface EncounterDef extends Def {
   readonly states?: { readonly ready: string; readonly spent: string };
   /** Its own log line for an item it gives, with `{item}` where the item goes: "The keepers leave {item}." */
   readonly grantText?: string;
+  /** Its name is plural ("Grove keepers"): text says "the grove keepers", never "a". */
+  readonly plural?: boolean;
   /** How the AI uses it. `desire` 0 means only a rule that names it seeks it out. Default 1. */
   readonly ai?: { readonly defaultChoice?: string; readonly desire?: number };
 }
@@ -159,6 +161,12 @@ function awardsFragments(outcome: EncounterOutcome): boolean {
   return outcome.kind === 'fragments';
 }
 
+/** The article a first mention of `def` takes: "a fountain", "an altar", "the grove keepers". */
+export function encounterArticle({ name, plural }: Pick<EncounterDef, 'name' | 'plural'>): string {
+  if (plural === true) return 'the';
+  return /^[aeiou]/i.test(name) ? 'an' : 'a';
+}
+
 /** Every id an outcome names, at any depth. */
 function outcomeRefs(path: string, outcome: EncounterOutcome): ContentRef[] {
   switch (outcome.kind) {
@@ -194,6 +202,7 @@ export const ENCOUNTER_KIND: ContentKind<EncounterDef> = {
       unit: z.tuple([z.string().min(1), z.string().min(1)]).optional(),
       spent: z.strictObject({ reason: z.string().min(1), log: z.string().min(1) }).optional(),
       states: z.strictObject({ ready: z.string().min(1), spent: z.string().min(1) }).optional(),
+      plural: z.boolean().optional(),
       grantText: z.string().regex(/^[^{}]*\{item\}[^{}]*$/, 'must name {item} once').optional(),
       ai: z.strictObject({ defaultChoice: z.string().min(1).optional(), desire: z.number().min(0).optional() }).optional(),
     })

@@ -15,6 +15,7 @@ import { defineCondition, defineRuleAction, noParams, parseMinCount } from '../a
 import type { AiCtx, ConditionDef, ParamParser, ResolveResult, Resolved, Rule, RuleActionDef } from '../ai/types';
 import { getFloor } from '../entities';
 import { buildGoalMap, UNREACHABLE } from '../goalMap';
+import type { PathGrid } from '../goalMap';
 import { statValue } from '../stats/getStat';
 import type { Entity, RunState } from '../state';
 import { isCursed } from './enchant';
@@ -301,6 +302,78 @@ const parseDetour: ParamParser<{ maxDetour?: number }> = (raw) => {
   return given ? parsed : {};
 };
 
+/** A remembered item worth walking to, with the way there as it was judged. */
+interface PickUpGoal {
+  pos: Pos;
+  name: string;
+  paths: PathGrid;
+  avoiding: ReturnType<typeof avoidThreats>;
+}
+
+/**
+ * What `act.pick_up` would go for now, within `maxDetour` steps: an item underfoot, else the nearest
+ * remembered one, else `null`. `only` narrows it to some tiles.
+ */
+export function pickUpTarget(ctx: AiCtx, maxDetour: number, only?: (x: number, y: number) => boolean): { item: number; name: string } | PickUpGoal | null {
+  const { state, actor } = ctx;
+  let best: { id: number; value: number; name: string } | null = null;
+  // Nothing in an opened bonus section is an errand but on a visit (ETH-376).
+  const barred = visitBar(state, actor, 'errand');
+  const skip = (x: number, y: number) => barred?.(x, y) === true || only?.(x, y) === false;
+  for (const e of skip(actor.pos.x, actor.pos.y) ? [] : itemsAt(state, actor.floor, actor.pos)) {
+    if (!wantsItem(state, actor, e.item)) continue;
+    const value = itemValue(state, e.item);
+    if (best === null || value > best.value) best = { id: e.id, value, name: itemName(state, e.item, actor) };
+  }
+  if (best !== null) return { item: best.id, name: best.name };
+
+  const width = getFloor(state, actor.floor).terrain.width;
+  const here = tileIndex(ctx, actor.pos);
+  const goals: { pos: Pos; name: string }[] = [];
+  for (const [key, list] of Object.entries(knownItems(state, actor.floor))) {
+    const i = Number(key);
+    if (i === here || skip(i % width, Math.floor(i / width))) continue;
+    const wanted = list.find(
+      (k) =>
+        ITEMS.has(k.def) &&
+        wantsItem(state, actor, knownAsItem(k)),
+    );
+    if (wanted !== undefined) {
+      const label = itemName(state, knownAsItem(wanted), actor);
+      goals.push({ pos: { x: i % width, y: Math.floor(i / width) }, name: label });
+    }
+  }
+  if (goals.length === 0) return null;
+  const paths = aiPathGrid(ctx);
+  // Wounded with no healing: steer clear of where the last threat was seen (ETH-148).
+  const avoiding = avoidThreats(ctx, paths);
+  // The nearest goal, measured from the actor; then the route to just that one.
+  const fromActor = buildGoalMap(paths, [actor.pos]);
+  let target: { pos: Pos; name: string; cost: number } | null = null;
+  for (const g of goals) {
+    const cost = fromActor.get(g.pos.x, g.pos.y);
+    if (cost !== UNREACHABLE && cost <= maxDetour && (target === null || cost < target.cost)) target = { ...g, cost };
+  }
+  return target === null ? null : { pos: target.pos, name: target.name, paths, avoiding };
+}
+
+/** `act.pick_up` limited to some tiles, however far: how a visit collects what its reward left (ETH-305). */
+export function resolvePickUpOn(ctx: AiCtx, on: (x: number, y: number) => boolean): Resolved | null {
+  const found = pickUpTarget(ctx, Infinity, on);
+  if (found === null) return null;
+  if ('item' in found) return { request: { id: 'pickup', item: found.item }, detail: `picking up the ${found.name}` };
+  return walkToPickUp(ctx, found);
+}
+
+/** A step toward the item `pickUpTarget` chose. */
+function walkToPickUp(ctx: AiCtx, { pos, name, paths, avoiding }: PickUpGoal): Resolved | null {
+  const map = buildGoalMap(paths, [pos]);
+  const cost = map.get(ctx.actor.pos.x, ctx.actor.pos.y);
+  if (cost === UNREACHABLE) return null;
+  const step = followMap(ctx, paths, map, `going for a ${name}, ${turns(cost)} away`);
+  return step === null || avoiding === null ? step : { ...step, skipped: avoiding };
+}
+
 /**
  * Pick up items worth having: one on the actor's tile now (the most valuable it wants), or else
  * walk to the nearest remembered one it wants, if it is at most `maxDetour` steps away. Junk and
@@ -315,50 +388,10 @@ export const ACT_PICK_UP = defineRuleAction({
   parse: parseDetour,
   resolve(ctx, { maxDetour: given }): Resolved | null {
     const maxDetour = given ?? stanceParamOf(ctx.actor, 'pickupDetour', PICKUP_DETOUR);
-    const { state, actor } = ctx;
-    let best: { id: number; value: number; name: string } | null = null;
-    // Nothing in an opened bonus section is an errand but on a visit (ETH-376).
-    const barred = visitBar(state, actor, 'errand');
-    for (const e of barred?.(actor.pos.x, actor.pos.y) === true ? [] : itemsAt(state, actor.floor, actor.pos)) {
-      if (!wantsItem(state, actor, e.item)) continue;
-      const value = itemValue(state, e.item);
-      if (best === null || value > best.value) best = { id: e.id, value, name: itemName(state, e.item, actor) };
-    }
-    if (best !== null) return { request: { id: 'pickup', item: best.id }, detail: `picking up the ${best.name}` };
-
-    const width = getFloor(state, actor.floor).terrain.width;
-    const here = tileIndex(ctx, actor.pos);
-    const goals: { pos: Pos; name: string }[] = [];
-    for (const [key, list] of Object.entries(knownItems(state, actor.floor))) {
-      const i = Number(key);
-      if (i === here || barred?.(i % width, Math.floor(i / width)) === true) continue;
-      const wanted = list.find(
-        (k) =>
-          ITEMS.has(k.def) &&
-          wantsItem(state, actor, knownAsItem(k)),
-      );
-      if (wanted !== undefined) {
-        const label = itemName(state, knownAsItem(wanted), actor);
-        goals.push({ pos: { x: i % width, y: Math.floor(i / width) }, name: label });
-      }
-    }
-    if (goals.length === 0) return null;
-    const paths = aiPathGrid(ctx);
-    // Wounded with no healing: steer clear of where the last threat was seen (ETH-148).
-    const avoiding = avoidThreats(ctx, paths);
-    // The nearest goal, measured from the actor; then the route to just that one.
-    const fromActor = buildGoalMap(paths, [actor.pos]);
-    let target: { pos: Pos; name: string; cost: number } | null = null;
-    for (const g of goals) {
-      const cost = fromActor.get(g.pos.x, g.pos.y);
-      if (cost !== UNREACHABLE && cost <= maxDetour && (target === null || cost < target.cost)) target = { ...g, cost };
-    }
-    if (target === null) return null;
-    const map = buildGoalMap(paths, [target.pos]);
-    const cost = map.get(actor.pos.x, actor.pos.y);
-    if (cost === UNREACHABLE) return null;
-    const step = followMap(ctx, paths, map, `going for a ${target.name}, ${turns(cost)} away`);
-    return step === null || avoiding === null ? step : { ...step, skipped: avoiding };
+    const found = pickUpTarget(ctx, maxDetour);
+    if (found === null) return null;
+    if ('item' in found) return { request: { id: 'pickup', item: found.item }, detail: `picking up the ${found.name}` };
+    return walkToPickUp(ctx, found);
   },
   describe: ({ maxDetour }) => `pick up items within ${maxDetour ?? PICKUP_DETOUR} steps`,
 });

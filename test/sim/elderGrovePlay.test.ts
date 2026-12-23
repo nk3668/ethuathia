@@ -2,6 +2,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { BONUS_SECTIONS, ENCOUNTERS, ITEMS, SECTION_ELDER_GROVE } from '../../src/content';
 import {
+  spawnMonster,
+  removeEntity,
+  arrivalTile,
   checkInvariants,
   createRun,
   deserialize,
@@ -135,15 +138,67 @@ describe('the keepers', () => {
     for (const item of left) expect(Math.max(Math.abs(item.pos.x - keepers.pos.x), Math.abs(item.pos.y - keepers.pos.y))).toBeLessThanOrEqual(1);
   });
 
+  const isLoot = (e: Entity) => e.item?.def === 'item.mending_draught' || ITEMS.get(e.item?.def as string).category === 'food';
+  /** What the keepers left that is still lying beside them. */
+  const unclaimed = (state: RunState, before: ReadonlySet<EntityId>) => groundItems(state).filter((e) => !before.has(e.id) && isLoot(e));
+
   it('has what the keepers leave picked up before the party goes, whether or not it explores on', () => {
-    for (const stance of ['tactic.steady', 'tactic.cautious']) {
+    for (const stance of ['tactic.steady', 'tactic.cautious', 'tactic.reckless']) {
+      for (const seed of [1, 9, 17]) {
+        const state = setup({ stance, seed });
+        hurt(state, 0.5);
+        joinSection(state, D1);
+        const before = new Set(groundItems(state).map((e) => e.id));
+        const events = finish(state);
+        expect(ofType(events, 'encounterUsed').filter((e) => e.encounter === 'encounter.grove_keepers'), stance).toHaveLength(1);
+        expect(unclaimed(state, before), `${stance} seed ${seed}`).toEqual([]);
+        const left = events.findIndex((e) => e.type === 'sectionLeft');
+        if (stance !== 'tactic.steady') expect(left, stance).toBeGreaterThan(events.map((e) => e.type).lastIndexOf('pickedUp', left));
+      }
+    }
+  });
+
+  it('lets an enemy that turns up come before the picking up, under Reckless', () => {
+    const state = setup({ stance: 'tactic.reckless' });
+    joinSection(state, D1);
+    const before = new Set(groundItems(state).map((e) => e.id));
+    until(state, greeted);
+    expect(unclaimed(state, before).length).toBeGreaterThan(0);
+    // No monster can come in, so take the curtain down for this and put one among the party.
+    const curtain = floorOf(state).entities.map((id) => getEntity(state, id)).find((e) => e.feature?.kind === 'curtain') as Entity;
+    removeEntity(state, curtain.id);
+    const keepers = keepersOf(state) as Entity;
+    const tile = arrivalTile(state, D1, { x: keepers.pos.x + 3, y: keepers.pos.y }) as { x: number; y: number };
+    const foe = spawnMonster(state, 'monster.gloam_rat', D1, tile);
+    const events = until(state, () => state.entities[foe.id]?.actor === undefined || (state.entities[foe.id]?.actor?.hp ?? 0) <= 0);
+    expect(events.filter((e) => e.type === 'sectionLeft')).toEqual([]);
+    finish(state);
+    expect(unclaimed(state, before)).toEqual([]);
+  });
+
+  it('still heals a party with full packs, and leaves what it can’t carry without waiting on it', () => {
+    for (const stance of ['tactic.steady', 'tactic.reckless']) {
       const state = setup({ stance });
-      hurt(state, 0.5);
+      for (const m of party(state)) {
+        const pack = (m as unknown as { inventory: { items: { def: string; qty: number }[] } }).inventory.items;
+        // A relic is never put down to make room, so nothing more can be taken.
+        for (let i = 0; i < 60; i++) pack.push({ def: 'item.ember_reliquary', qty: 1 });
+      }
       joinSection(state, D1);
       const before = new Set(groundItems(state).map((e) => e.id));
-      finish(state);
-      expect(groundItems(state).filter((e) => !before.has(e.id) && (e.item?.def === 'item.mending_draught' || ITEMS.get(e.item?.def as string).category === 'food')), stance).toEqual([]);
+      const events = [...until(state, greeted), ...finish(state)];
+      expect(ofType(events, 'encounterGranted').filter((e) => e.encounter === 'encounter.grove_keepers'), stance).toHaveLength(3);
+      // Their own draughts and food, still where they were put.
+      const keepers = keepersOf(state) as Entity;
+      const left = unclaimed(state, before).filter((e) => Math.max(Math.abs(e.pos.x - keepers.pos.x), Math.abs(e.pos.y - keepers.pos.y)) <= 1);
+      expect(left.length, stance).toBeGreaterThan(0);
+      expect(ofType(events, 'sectionGivenUp'), stance).toEqual([]);
     }
+  });
+
+  it('are spoken of as more than one', () => {
+    const sighted = { type: 'encounterSighted', turn: 1, actor: 1, feature: 2, encounter: 'encounter.grove_keepers', floor: D1, pos: { x: 1, y: 1 } } as SimEvent;
+    expect(wording([sighted])).toBe('Brannoc sees the grove keepers.');
   });
 
   it('grants nothing the second time, on a return visit', () => {
@@ -158,19 +213,6 @@ describe('the keepers', () => {
     expect(ofType([...later, ...again], 'fragmentsAwarded')).toEqual([]);
     expect(ofType(again, 'encounterUsed').filter((e) => e.encounter === 'encounter.grove_keepers')).toEqual([]);
     expect(ENCOUNTERS.get('encounter.grove_keepers').uses).toBe(1);
-  });
-
-  it('still heal a party with full packs, and leave what it can’t carry on the ground', () => {
-    const state = setup();
-    for (const m of party(state)) {
-      const pack = (m as unknown as { inventory: { items: { def: string; qty: number }[] } }).inventory.items;
-      pack.push({ def: 'item.iron_hatchet', qty: 1 });
-      while (pack.length < 40) pack.push({ def: 'item.iron_hatchet', qty: 1 });
-    }
-    const events = until(state, greeted);
-    finish(state);
-    expect(ofType(events, 'encounterGranted')).toHaveLength(3);
-    expect(groundItems(state).length).toBeGreaterThan(0);
   });
 
   it('play out the same from a save taken inside', () => {
@@ -195,10 +237,13 @@ describe('who goes in', () => {
   });
 
   it('sends Cautious in only while someone’s party HP is below 70%', () => {
-    expect(visits(setup({ stance: 'tactic.cautious' }))).toBe(0);
-    const wounded = setup({ stance: 'tactic.cautious' });
-    hurt(wounded, 0.5);
-    expect(visits(wounded)).toBe(1);
+    for (const [share, expected] of [[0.7, 0], [0.69, 1]] as const) {
+      const state = setup({ stance: 'tactic.cautious' });
+      const [first] = party(state) as [ActorEntity];
+      // The nearest whole HP at or above the line, and the nearest below it.
+      first.actor.hp = expected === 0 ? Math.ceil(snapshotMax(state, first) * share) : Math.ceil(snapshotMax(state, first) * 0.7) - 1;
+      expect(visits(state), `${first.actor.hp} of ${snapshotMax(state, first)}`).toBe(expected);
+    }
   });
 
   it('keeps Delve out', () => {

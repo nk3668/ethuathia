@@ -6,7 +6,7 @@
  * Both read only what the party knows: where encounters are, whether they had uses left when last
  * seen, and the last draught tasted from each fountain (ETH-094). Never `rolled` or `data`.
  */
-import { ENCOUNTERS } from '../../content';
+import { encounterArticle, ENCOUNTERS } from '../../content';
 import type { EncounterDef } from '../../content';
 import { DIRS_8, Grid } from '../../core';
 import type { Pos } from '../../core';
@@ -111,9 +111,15 @@ function standingTiles(state: RunState, floorId: FloorId, k: Known): Pos[] {
 /** "a fountain", or "something" for a mix of kinds. */
 function nounOf(defs: readonly EncounterDef[]): string {
   const names = new Set(defs.map((d) => d.name.toLowerCase()));
-  const [name] = names;
-  if (names.size !== 1 || name === undefined) return 'something';
-  return `${/^[aeiou]/.test(name) ? 'an' : 'a'} ${name}`;
+  const [def] = defs;
+  if (names.size !== 1 || def === undefined) return 'something';
+  return `${encounterArticle(def)} ${def.name.toLowerCase()}`;
+}
+
+/** "a fountain is known", "the grove keepers are known". */
+function knownText(defs: readonly EncounterDef[]): string {
+  const noun = nounOf(defs);
+  return `${noun} ${noun !== 'something' && defs[0]?.plural === true ? 'are' : 'is'} known`;
 }
 
 /** The one def a rule names, if it names exactly one. */
@@ -246,11 +252,11 @@ export const COND_ENCOUNTER_KNOWN = defineCondition({
   parse: parseKinds,
   evaluate({ state, actor }, { kinds }) {
     const known = remembered(state, actor, kinds);
-    return known.length === 0 ? { ok: false, detail: '' } : { ok: true, detail: `${nounOf(known.map((k) => k.def))} is known` };
+    return known.length === 0 ? { ok: false, detail: '' } : { ok: true, detail: knownText(known.map((k) => k.def)) };
   },
   describe: ({ kinds }) => {
     const def = onlyKind(kinds);
-    return def === undefined ? 'something to use is known' : `${nounOf([def])} is known`;
+    return def === undefined ? 'something to use is known' : knownText([def]);
   },
 });
 

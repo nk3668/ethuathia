@@ -22,6 +22,7 @@ import type { PathGrid } from '../goalMap';
 import { registerInvariant } from '../invariants';
 import { getMemory } from '../perception';
 import { CONDITIONS } from '../registries';
+import { resolvePickUpOn } from '../items/rules';
 import type { ActorEntity, EntityId, FloorId, RunState } from '../state';
 import { isBottomFloor } from './dungeon';
 import { openedSectionTest } from './openedSection';
@@ -29,7 +30,7 @@ import { floorNetBudget, gatheringAt, headingOut, knownStairs, names, partyLead,
 import { leadPossessed, setVisitStage, visitStage } from './sectionBar';
 import { ACT_USE_SECTION_REWARD, REWARD_RULE, rewardWithinReach } from './sectionReward';
 import { huntForSection, threatsInSight } from './sectionHunt';
-import { chartedGate, doneWithReward, sectionVerdict } from './sectionVerdict';
+import { chartedGate, doneWithReward, sectionVerdict, usedRewardAt } from './sectionVerdict';
 import type { KnownGate } from './sectionVerdict';
 import { walkTo } from './sectionWalk';
 
@@ -183,6 +184,19 @@ function gotNowhere(state: RunState, floorId: FloorId, action: string): boolean 
   });
 }
 
+/**
+ * A step for `ctx.actor` toward what the used reward left beside it, or `null` once it wants, can
+ * carry and can reach none of it. Collecting that is part of claiming the reward (ETH-305).
+ */
+function collectReward(ctx: AiCtx, gate: KnownGate): Resolved | null {
+  const at = usedRewardAt(ctx.state, ctx.actor.floor, gate.section);
+  return at === null ? null : resolvePickUpOn(ctx, (x, y) => Math.max(Math.abs(x - at.x), Math.abs(y - at.y)) <= 1);
+}
+
+/** Whether anyone the AI plays on the floor still has some of that to collect. */
+const rewardLeftBehind = (state: RunState, floorId: FloorId, gate: KnownGate): boolean =>
+  partyOnFloor(state, floorId).some((m) => m.ai !== undefined && m.ai.possessed !== true && collectReward({ state, actor: m as AiActor }, gate) !== null);
+
 /** Moves the visit on before `ctx.actor` picks a rule. Costs next to nothing on a floor with no section. */
 export function checkSectionVisit(ctx: AiCtx, emit: Emit): void {
   const { state, actor } = ctx;
@@ -245,6 +259,8 @@ export function checkSectionVisit(ctx: AiCtx, emit: Emit): void {
   const claimed = doneWithReward(state, lead, gate.section);
   if (claimed !== null) {
     const gathering = visitStage(state, floorId) === 'gathering';
+    // The visit isn't over while what the reward left is still to be picked up.
+    if (!gathering && rewardLeftBehind(state, floorId, gate)) return;
     setVisitStage(state, floorId, 'done');
     // Claimed before anyone went in (by the player), there was no visit to leave.
     if (!gathering) {
@@ -333,7 +349,7 @@ export const ACT_VISIT_SECTION = defineRuleAction({
   description:
     'Gather the party at an open gate, go in together and explore what is behind it. Whether the party goes at all is ' +
     'up to its stance. It leaves when everything there has been seen and its reward used or out of reach, once the reward is claimed ' +
-    'if the stance then leaves, when the floor’s turn limit runs out or when the party turns for home.',
+    'and what it left picked up if the stance then leaves, when the floor’s turn limit runs out or when the party turns for home.',
   parse: noParams,
   resolve(ctx): Resolved | null {
     const { state, actor } = ctx;
@@ -341,7 +357,11 @@ export const ACT_VISIT_SECTION = defineRuleAction({
     const gate = chartedGate(state, actor.floor);
     if (gate === null || headingOut(state) || leadPossessed(state, actor.floor)) return null;
     if (stage === 'gathering') return gather(ctx, gate);
-    return stage === 'inside' ? exploreSection(ctx, gate) : null;
+    if (stage !== 'inside') return null;
+    const lead = aiLead(state, actor.floor);
+    // A stance that leaves once the reward is claimed only collects what it left.
+    if (lead !== null && doneWithReward(state, lead, gate.section) !== null) return collectReward(ctx, gate);
+    return exploreSection(ctx, gate);
   },
   describe: () => 'visit the open Reach',
 });

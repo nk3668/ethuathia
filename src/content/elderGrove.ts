@@ -74,6 +74,7 @@ export const ENCOUNTER_GROVE_KEEPERS = defineEncounter({
   },
   verb: { base: 'greet', present: 'greets', gerund: 'greeting' },
   spent: { reason: 'have given what they had', log: 'go back to their tending' },
+  plural: true,
   grantText: 'The keepers leave {item}.',
 });
 

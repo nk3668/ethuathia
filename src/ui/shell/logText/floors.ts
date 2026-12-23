@@ -1,5 +1,5 @@
 /** Log wording for the floors domain's events (`src/sim/floors/`). One entry per event type. */
-import { BONUS_SECTIONS, chartHeld, chartNeeded, ENCOUNTERS, findDef } from '../../../content';
+import { BONUS_SECTIONS, chartHeld, chartNeeded, encounterArticle, ENCOUNTERS, findDef } from '../../../content';
 import type { FloorsEvent } from '../../../sim';
 import { mention } from './types';
 import type { LogTextRecord } from './types';
@@ -77,8 +77,8 @@ export const FLOORS_LOG_TEXT: LogTextRecord<FloorsEvent> = {
     // Fountains have never announced themselves: the map shows them.
     quietWhen: (e) => e.encounter === 'encounter.fountain',
     text: (e, nameOf) => {
-      const name = ENCOUNTERS.has(e.encounter) ? ENCOUNTERS.get(e.encounter).name.toLowerCase() : e.encounter;
-      return [`${nameOf(e.actor)} sees ${/^[aeiou]/.test(name) ? 'an' : 'a'} `, thing(e.encounter), '.'];
+      const article = encounterArticle(ENCOUNTERS.has(e.encounter) ? ENCOUNTERS.get(e.encounter) : { name: e.encounter });
+      return [`${nameOf(e.actor)} sees ${article} `, thing(e.encounter), '.'];
     },
   },
   curtainSighted: {
