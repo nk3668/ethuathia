@@ -36,8 +36,12 @@ export interface FloorRisk {
   consumableCurseBonus?: number;
   /** Items left off each floor's loot (Cursed Hoards). */
   lootCut?: number;
-  /** Added to the chance un-cursed gear is enchanted (Cursed Hoards). */
+  /** Added to the chance un-cursed gear is enchanted (Cursed Hoards, and Prospector's Eye, ETH-190). */
   enchantBonus?: number;
+  /** Added to the floor's affix chance when that is above 0 (Prospector's Eye). */
+  affixBonus?: number;
+  /** Added to the chance of a special enchantment, after its cap (Prospector's Eye). */
+  specialBonus?: number;
   /** Added to the highest enchantment loot can roll (Cursed Hoards). */
   enchantCapBonus?: number;
   /** Multiplier on each floor's room encounter threat budget (Teeming Dark). */

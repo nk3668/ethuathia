@@ -25,6 +25,7 @@ import { bundleRefs, bundleSchema } from './bundles';
 import type { Bundle } from './bundles';
 import { CLASSES, classTactics } from './classes';
 import type { ContentKind, ContentRef } from './kind';
+import { lootMagicText } from './lootMagic';
 import { milestoneRefs, milestoneSchema } from './milestones';
 import type { Milestone } from './milestones';
 import { defShape, idSchema, positiveInt } from './schema';
@@ -167,7 +168,12 @@ export const CAPACITY_INFO = {
     name: 'Talent trees',
     about: 'Whether the class talent trees are open.',
   },
-} as const satisfies Record<string, { name: string; about: string; issues?: string }>;
+  lootMagic: {
+    name: 'Prospecting',
+    about: 'How much likelier the gear lying on dungeon floors is to be magical. Curses, item counts and monster drops are unchanged.',
+    describe: lootMagicText,
+  },
+} as const satisfies Record<string, { name: string; about: string; issues?: string; describe?: (total: number) => string }>;
 
 export type CapacityKey = keyof typeof CAPACITY_INFO;
 

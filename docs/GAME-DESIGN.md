@@ -94,7 +94,7 @@ The town is a set of buildings. Each building has its own upgrade tree, and each
 
 ### Building quests
 - A **building quest** is a contract (§6) themed on what it unlocks, and it pays currency like any contract. It takes a contract slot, and only one building quest can be taken per run. Like every contract it lasts one run: failing it means taking it again on a later run.
-- Building quests open in a chain, starting with the Smithy, so the player alternates between spending and questing. A new building's quest is offered once a set share of the nodes in the open buildings has been bought (the share is set by the pacing work in ETH-161). The Cartographer is the exception: its quest is offered as soon as the Underfold is open, and the building is in the game only once there is a bonus section to sell a chart of. Access charts don’t count towards that share, as each needs a Lost Chart. Example quests: Smithy, bring an anvil back from floor 3; Library, recover a tome from a named foe; Cartographer, bring a surveyor's case back from floor 12 of the Underfold; Temple, pray at an altar; Ossuary, bury the first fallen adventurer; Tavern, an adventurer survives five runs.
+- Building quests open in a chain, starting with the Smithy, so the player alternates between spending and questing. A new building's quest is offered once a set share of the nodes in the open buildings has been bought (the share is set by the pacing work in ETH-161). The Cartographer is the exception: its quest is offered as soon as the Underfold is open, and the building is in the game only once there is a bonus section to sell a chart of. Access charts don’t count towards that share, as each needs a Lost Chart; *Prospector’s Eye* does, like any ordinary node. Example quests: Smithy, bring an anvil back from floor 3; Library, recover a tome from a named foe; Cartographer, bring a surveyor's case back from floor 12 of the Underfold; Temple, pray at an altar; Ossuary, bury the first fallen adventurer; Tavern, an adventurer survives five runs.
 - **Building tiers:** each building's tree also opens in tiers. Once **50% of all the building's available nodes** are bought (from any tiers), a harder quest in the same theme unlocks its next tier. Higher tiers hold stronger nodes.
 - Classes and races can be unlocked by building trees, by quests or by milestones (§7).
 
@@ -104,7 +104,7 @@ The town is a set of buildings. Each building has its own upgrade tree, and each
 | **Library** | New **tactics** (stances, formations, roles, ranges, focuses and habits) and more habit slots per adventurer |
 | **Smithy** | Starting gear kits, starting enchantment, item identification knowledge |
 | **Temple** | Deities, blessings, altar frequency in the dungeon |
-| **Cartographer** | Access charts for bonus sections (each needs its Lost Chart and a Chart Fragment price), floor types, route forks, starting map knowledge, dungeon depth and size |
+| **Cartographer** | Access charts for bonus sections (each needs its Lost Chart and a Chart Fragment price), likelier magical floor loot (*Prospector’s Eye*, Fragments only), floor types, route forks, starting map knowledge, dungeon depth and size |
 | **Ossuary** | Heirloom slots, ghost allies, epitaph perks (lineage system) |
 | **Tavern** | Retired veterans assigned to jobs; recruit quality |
 

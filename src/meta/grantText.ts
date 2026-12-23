@@ -8,8 +8,11 @@ import type { StartPerk, UpgradeGrant } from '../content';
  */
 export function describeGrant(grant: UpgradeGrant, times = 1): string {
   switch (grant.kind) {
-    case 'capacity':
-      return `${CAPACITY_INFO[grant.key].name} +${grant.amount * times}`;
+    case 'capacity': {
+      // A capacity that moves several numbers words itself (ETH-190).
+      const info = CAPACITY_INFO[grant.key];
+      return 'describe' in info ? info.describe(grant.amount * times) : `${info.name} +${grant.amount * times}`;
+    }
     case 'unlock':
       return `Unlocks ${findDef(grant.id)?.name ?? grant.id}`;
     case 'start':
