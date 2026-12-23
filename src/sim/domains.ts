@@ -62,6 +62,7 @@ import { RUN_DOMAIN } from './run';
 import type { ChronicleRule, DiscoveryRule } from './run';
 import type { RunConfig } from './state';
 import { STATS_DOMAIN } from './stats';
+import { TREASURE_VAULT_BUILDER } from './floors/treasureVault';
 
 /**
  * Every domain, in domain order: the order of `DomainTypes`, and the order in which their
@@ -117,6 +118,9 @@ export const COMMANDS: CommandRecord<Command> = join('command', [
 for (const def of [...CORE_CONDITIONS, ...STANCE_CONDITIONS, ...ALL.flatMap((d) => d.conditions ?? [])]) CONDITIONS.register(def);
 for (const def of [...CORE_RULE_ACTIONS, ...TACTIC_RULE_ACTIONS, ...STANCE_RULE_ACTIONS, ...ALL.flatMap((d) => d.ruleActions ?? [])]) RULE_ACTIONS.register(def);
 for (const def of [...ROOM_STEPS, GEN_KEEP, GEN_CAVE, GEN_FLOOD, GEN_WINDING, ...ALL.flatMap((d) => d.genSteps ?? [])]) GEN_STEPS.register(def);
+
+// Layout builders for the bonus section types (ETH-302).
+SECTION_BUILDERS.register(TREASURE_VAULT_BUILDER);
 
 for (const def of ALL.flatMap((d) => d.triggers ?? [])) TRIGGERS.register(def);
 for (const handler of ALL.flatMap((d) => d.effectHandlers ?? [])) {
