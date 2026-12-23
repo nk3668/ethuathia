@@ -7,7 +7,7 @@ priority: P2
 milestone: M5.6
 epic: dungeon-gen
 size: M
-depends_on: [ETH-303, ETH-376]
+depends_on: [ETH-303, ETH-376, ETH-387]
 created: 2026-12-14
 updated: 2026-12-23
 ---
@@ -29,6 +29,21 @@ This is the Cartographer's own section: its reward is knowledge, not gear or hea
 - [ ] Add a "reveal the next floor on arrival" outcome to ETH-116's set, and a trigger that fires the ambush when a party member enters the camp.
 - [ ] Live in normal runs once merged: placed once per dungeon until ETH-296 sets the live rates, with its chart on sale (ETH-301).
 
+## Spec (draft 2026-12-23, waiting for Nate's approval)
+- **Type:** `section.collapsed_survey`, 40x16 beside the smallest floor to 54x22 beside the largest, never on the last floor. The Survey Ledger chart already names it.
+- **Layout:** a quiet gallery broken up by rubble, then one opening into the camp. The survey notes lie in the middle of the camp. Rubble is plain rock, so every open tile stays reachable.
+- **Ambush:** the first party member to step into the camp, a possessed one included, brings four burrowers (multiplied by `draft.scale`) out of the camp's walls. It happens once per section. Their places are fixed when the floor is built and kept hidden: nothing in the snapshot, log or Codex tells of them first.
+- **Burrowers:** a new monster, `monster.rubble_burrower` (Nate), found only here and scaled to the floor's Danger with ETH-387's helper.
+- **Notes:** used once, from an adjacent tile. They pay 12 Fragments and mark the next floor as mapped. The party reads them once the fight is over, by the existing reward rule.
+- **Reveal:** applied when the first member arrives on that floor, or at once if the party has already been there. It shows walls, floors, doors, both stairs and any section gate. It never shows monsters, items, fountains or other encounters, caches, or what lies behind a gate, and nothing deeper.
+- **Mapped is not seen (Nate):** mapped tiles are kept apart from the party's own memory of the floor. Pathfinding and the known stairs use them. Exploring, the explored percentage and stuck detection count only ground the party has really seen, so Steady and Plunder still look for loot, Delve and Reckless still need their usual share, and a contract item is still searched for.
+- **On the map:** mapped tiles are dimmer than remembered ones and carry a light pattern, so they don't rely on color. The tooltip says "From the survey notes, not seen yet".
+- **Lay of the Land:** on a mapped floor the stairs are already known, so the talent has nothing to add and stays quiet.
+- **New outcome:** `mapNextFloor`. The ambush is a new trigger on entering an area.
+- **Reserved names and glyphs:** `feature.survey_stake` `÷` sealed and `º` open, `feature.survey_notes` `¿`, `monster.rubble_burrower` `w` in a color of its own. Check that the bundled font has each.
+- **Save impact:** none expected, since the new fields are optional. No `STATE_VERSION` bump.
+- **Tests:** the reveal matches the next floor and holds nothing it shouldn't; nothing leaks two floors down; reload before reading, after reading and after arriving; a floor already visited; a relic on a mapped floor is still found; each stance on a mapped floor; a member who flees the ambush; a possessed member who springs it; Rematch; never on the last floor.
+
 ## Notes
 - Check the overlap with the Cartographer's planned "starting map knowledge" and the Outrider's Lay of the Land. They should stack or one should take precedence; pick one in the spec.
 - The next floor is generated lazily (ETH-058). The reveal can be stored as a flag ("reveal floor N+1 on arrival") rather than generating the floor early, which keeps floor generation order unchanged.
@@ -39,3 +54,4 @@ This is the Cartographer's own section: its reward is knowledge, not gear or hea
 - 2026-12-22: Criteria added from the approved [bonus sections page](../../docs/design/m56-bonus-sections.html) (ETH-293).
 - 2026-12-22: M5.6 replan with Nate: planned for Wave 15. Also depends on ETH-376, split from ETH-303.
 - 2026-12-23: Nate allowed merging this wave's item PRs into `m56-wave-15` after Claude's checks and a fresh-context Claude review, as this wave's waiver of an outside review. Specs still need Nate's approval, and the PR to `main` waits for Nate.
+- 2026-12-23: Spec drafted. Nate decided: burrowers are a new monster scaled to the floor, and mapped ground still counts as unseen, so each stance explores as it does now.

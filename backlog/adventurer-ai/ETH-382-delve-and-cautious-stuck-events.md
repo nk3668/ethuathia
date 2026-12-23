@@ -37,6 +37,27 @@ With the test section open the counts were similar (Delve 216, Cautious 74, with
 - [ ] Seed 10 on Cautious no longer reaches the turn cap, or the Log says why it should
 - [ ] A test covers each fix
 
+## Spec (draft 2026-12-23, waiting for Nate's approval)
+**Findings** (10 seeds per stance, party of three, sections off; the counts above reproduce exactly)
+- **Delve, 183 of 265 events:** with an enemy in sight that nobody needs to fight, Delve isn't ready to head down, so the adventurer explores instead. One step later the enemy is out of sight, Delve is ready, and it steps back. The two rules undo each other until stuck detection drops one. Seed 1, turn 339 shows it. In all but 3 of the 183, a threat in sight was what blocked Delve.
+- **Delve, the rest:** 82 events. Many are "back off" events that follow a flip; the others weren't traced one by one.
+- **Cautious, 40 of 76:** resting after three or more flights without recovering (ETH-189). The rule works as designed and is only reported as stuck. Another 9 are the same rule once it has given up on getting past a foe.
+- **Cautious, seed 10:** two members need an escort at once on the way out. Brannoc waits for Oren, the escort, while Oren stays with Mira until Mira recovers. Brannoc's wait is dropped and retried seven times. The run isn't locked, but it loses about 600 turns there and meets the 6,000-turn cap on floor 9, still climbing.
+- **Wrong number in the log:** the rest message says "until HP is back to 60%", but a Cautious adventurer rests to 75%.
+
+**Changes**
+1. **Exploring gives way to the stairs.** Where a stance's share of the floor is seen, the stairs are known and only a threat in sight holds the stance back, `act.explore` stands down and the baseline's own `act.descend` runs. No rule is added and no rule's index moves. Fighting, fleeing, healing and looting still come first. It applies to Delve and Reckless.
+2. **Two hurt members wait together.** An escorted member no longer waits for someone who is staying with another resting member. It rests beside them until both can go.
+3. **Resting is not stuck (Nate).** The rest after repeated flights becomes its own `recovering` event, with its own log line and trace, and leaves the stuck counts, as `zoneTolerated` did in ETH-323. Giving up on getting past a foe stays a stuck event.
+4. **The rest message gives the stance's own number.**
+
+**Checks**
+- T0 on Steady and Plunder: play must match the base in every seed. Any hash that moves is explained by the renamed event or the corrected text.
+- The table above is run again after the change, on the same seeds. Expected: no explore and descend flips, and seed 10 doesn't stand waiting. If seed 10 still meets the cap, the Log says why.
+- Events left over on Delve after change 1 are traced, and fixed or explained.
+- Tests: a hand-built map for the flip, for Delve and for Reckless; two members who both need an escort; the new event in the log, trace and harness.
+- **Save impact:** none expected.
+
 ## Notes
 - The causes above are not known yet: only the counts were read.
 - An AI rule change, so it needs T0 and a careful review.
@@ -44,3 +65,4 @@ With the test section open the counts were similar (Delve 216, Cautious 74, with
 ## Log
 - 2026-12-22: Created from the ETH-376 smoke runs in Wave 13. Not placed in a wave yet.
 - 2026-12-23: Placed in M5.6 Wave 15 by Claude (Nate left the choice): AI fixes should land well before the balance capstone. Nate allowed merging this wave's item PRs into `m56-wave-15` after Claude's checks and a fresh-context Claude review, as this wave's waiver of an outside review. Specs still need Nate's approval, and the PR to `main` waits for Nate.
+- 2026-12-23: Causes traced and spec drafted. Nate decided: a recovery rest gets its own notice and no longer counts as stuck.

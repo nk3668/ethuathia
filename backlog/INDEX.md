@@ -1,6 +1,6 @@
 # Backlog Index
 
-**Next ID: ETH-387** (ETH-384 is in use on `eth-384-gemini-prepare-hub`)
+**Next ID: ETH-388** (ETH-384 is in use on `eth-384-gemini-prepare-hub`)
 
 **Current milestone: M5.6 (pre-M6 fixes, then the Cartographer and bonus sections). M5.5 closed 2026-12-21 (Nate); its open acceptance checks are in ETH-360, now `later`.**
 
@@ -10,7 +10,7 @@ This file holds open work only. Finished and dropped items, and the wave history
 
 | Wave | Items | After it |
 |---|---|---|
-| 15 | ETH-306 Silent Bellfoundry; ETH-307 Collapsed Survey; ETH-382 Delve and Cautious stuck events | |
+| 15 | ETH-387 section monster scaling first; then ETH-306 Silent Bellfoundry; ETH-307 Collapsed Survey; ETH-382 Delve and Cautious stuck events | |
 | 16 | ETH-308 Trial Hall; ETH-380 adventurer colors; ETH-381 the map follows the party | |
 | 17 | ETH-311 Ember Glassworks; ETH-312 Cold Crucible (Gemini's designs, approved by Nate 2026-12-22); ETH-379 Guild Hall contract name | |
 | 18 | ETH-296 expanded-floor check and live section rates; ETH-385 identify roll on encounter gear; ETH-386 file splits | |
@@ -91,6 +91,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 
 | ID | Title | Epic | Milestone | Priority | Status | Size |
 |---|---|---|---|---|---|---|
+| [ETH-387](dungeon-gen/ETH-387-section-monster-scaling.md) | Scale a section's own monsters to the floor's Danger | dungeon-gen | M5.6 | P2 | idea | S |
 | [ETH-306](dungeon-gen/ETH-306-silent-bellfoundry.md) | Add the Silent Bellfoundry and its protective ward | dungeon-gen | M5.6 | P2 | idea | M |
 | [ETH-307](dungeon-gen/ETH-307-collapsed-survey.md) | Add the Collapsed Survey, a bonus section that reveals the next floor | dungeon-gen | M5.6 | P2 | idea | M |
 | [ETH-308](dungeon-gen/ETH-308-trial-hall.md) | Add the Trial Hall, a bonus section with a champion fight for XP and Mastery | dungeon-gen | M5.6 | P2 | idea | M |
