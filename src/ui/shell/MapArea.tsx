@@ -1,6 +1,7 @@
 import { MapCanvas } from '../map/MapCanvas';
 import { MapControls } from '../map/MapControls';
 import { ChronicleToast } from './ChronicleToast';
+import { FollowChip } from './FollowChip';
 import { FoesZonesStrip } from './FoesZonesStrip';
 import styles from './MapArea.module.css';
 import { PossessedStrip } from './PossessedStrip';
@@ -21,7 +22,10 @@ export function MapArea() {
         <MapCanvas />
       </div>
       <div className={styles.topStack}>
-        <RunStatusPill />
+        <div className={styles.statusRow}>
+          <RunStatusPill />
+          <FollowChip />
+        </div>
         <ChronicleToast />
       </div>
       <TargetingHud />

@@ -54,8 +54,10 @@ export interface MapTargetingView extends SceneTargeting {
 /** What to draw besides the snapshot. */
 export interface MapView {
   mode: CameraMode;
-  /** The selected adventurer: the one follow mode follows and the selection ring marks. */
+  /** The selected adventurer: the one the selection ring marks. */
   selected: EntityId | null;
+  /** The adventurer follow mode scrolls to (ETH-381); without one, `selected`. */
+  followed?: EntityId | null;
   /** The tile under the pointer or the keyboard cursor. */
   hover: Pos | null;
   /**
@@ -321,7 +323,7 @@ export class MapRenderer {
     const cellH = Math.max(1, Math.round(FOLLOW_CELL_HEIGHT * this.dpr));
     // Centered on the focus tile, as far as the floor's edges allow.
     if (view.focus) return followView(floor, this.viewport, cellH, this.theme.aspect, view.focus, null);
-    const target = followTarget(snap, view.selected);
+    const target = followTarget(snap, view.followed ?? view.selected);
     // A different floor starts the camera afresh, centered on the target.
     const prev = this.scene?.floor === floor.id ? this.view : null;
     return followView(floor, this.viewport, cellH, this.theme.aspect, target?.pos ?? null, prev);
