@@ -59,7 +59,7 @@ Varied, always-connected floors built from reusable generation steps, linked int
 - [ ] [ETH-255 More dungeon layout families - mines, crypts, great halls, towns](ETH-255-more-layout-families.md)
 - [x] [ETH-293 Design bonus sections that expand dungeon floors and open through Cartographer charts](ETH-293-cartographer-bonus-sections.md)
 - [x] [ETH-307 Add the Collapsed Survey, a bonus section that reveals the next floor](ETH-307-collapsed-survey.md)
-- [ ] [ETH-308 Add the Trial Hall, a bonus section with a champion fight for XP and Mastery](ETH-308-trial-hall.md)
+- [x] [ETH-308 Add the Trial Hall, a bonus section with a champion fight for XP and Mastery](ETH-308-trial-hall.md)
 - [ ] [ETH-311 Add the Ember Glassworks, a fire-vented bonus section with a temporary lantern-fire buff](ETH-311-ember-glassworks.md)
 - [ ] [ETH-312 Add the Cold Crucible, a guarded forge section that tempers equipped gear](ETH-312-cold-crucible.md)
 - [ ] [ETH-310 Turn the Elder Grove keepers into neutral or friendly creatures](ETH-310-grove-keepers-as-creatures.md)

@@ -24,6 +24,7 @@ ETH-380 gives each slot one color on the map, the cards and the log. Prepare is 
 
 ## Notes
 - UI only. Start once ETH-384 is merged.
+- Also left out of Wave 16 because ETH-384 changes the file: the Follow button's tooltip in `src/ui/map/MapControls.tsx` still says it keeps "the first one if none is selected" in view, which ETH-381 made untrue. Suggested text: "Keep the followed adventurer in view (the label at the top of the map says who)".
 
 ## Log
 - 2026-12-23: Split from ETH-380 by Claude, in the plan Nate approved. Not placed in a wave yet.

@@ -20,6 +20,7 @@ Every log line should say who it is about. The player has no way to look up a nu
 
 ## Acceptance criteria
 - [ ] Status lines about a monster use its name, as the combat lines do, including uniques and altered monsters.
+- [ ] The same for a monster opening a door ("#74 opens a door."), and any other line that can fall back to a number.
 - [ ] Lines about party members read as before.
 - [ ] A test covers a monster in each status line.
 
@@ -30,3 +31,4 @@ Every log line should say who it is about. The player has no way to look up a nu
 
 ## Log
 - 2026-12-23: Found in the Wave 15 browser check. Older than the wave. Not placed in a wave yet.
+- 2026-12-23: Widened to the door line, seen in the Wave 16 browser check.

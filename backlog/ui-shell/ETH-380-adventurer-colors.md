@@ -2,7 +2,7 @@
 id: ETH-380
 title: Color-code the adventurers so it is easy to tell who is who
 type: feature
-status: in-progress
+status: done
 priority: P2
 milestone: M5.6
 epic: ui-shell
@@ -19,13 +19,13 @@ Give each adventurer in the party one color and use it everywhere they appear, s
 Nate asked for it (2026-12-22): it should be easy to discern who is who. Today only the map does this. Each party slot has its own hue there (`PARTY_HUES` in `src/ui/map/glyphs.ts`), plus a small slot number, and the edge markers use the same hue. Party cards, the log and the other panels show every name the same way.
 
 ## Acceptance criteria
-- [ ] Each party member has one color, the same on the map, their party card and their name in the log
-- [ ] Other places that list party members use it too (candidates: Tactics, Prepare, the possessed strip, the run summary)
-- [ ] Every member of a full party has a different color
-- [ ] Color is never the only sign: the slot number or name is always there too (`CLAUDE.md` §8)
-- [ ] The colors read clearly on every background they appear on, and stay distinct for common kinds of color blindness
-- [ ] The colors don't read as something else, such as a log category, a danger warning or the selected and possessed states
-- [ ] `docs/VISUAL-DESIGN.md` describes the colors and where they are used
+- [x] Each party member has one color, the same on the map, their party card and their name in the log
+- [x] Other places that list party members use it too (candidates: Tactics, Prepare, the possessed strip, the run summary)
+- [x] Every member of a full party has a different color
+- [x] Color is never the only sign: the slot number or name is always there too (`CLAUDE.md` §8)
+- [x] The colors read clearly on every background they appear on, and stay distinct for common kinds of color blindness
+- [x] The colors don't read as something else, such as a log category, a danger warning or the selected and possessed states
+- [x] `docs/VISUAL-DESIGN.md` describes the colors and where they are used
 
 ## Spec (approved by Nate, 2026-12-23)
 - **Colors:** by slot, `#fff0a0`, `#5fa8ff`, `#e86fc0`, `#8edb5a`. By my calculation the closest pair is about four times further apart for red-weak vision than today, and each has at least 5:1 contrast on cards. Nate checks them in a screenshot.
@@ -46,3 +46,4 @@ Nate asked for it (2026-12-22): it should be easy to discern who is who. Today o
 - 2026-12-23: Nate allowed merging this wave's item PRs into `m56-wave-16` after Claude's checks and a fresh-context Claude review, as this wave's waiver of an outside review. The PR to `main` waits for Nate.
 - 2026-12-23: Nate decided: colors belong to the party slot; a numbered badge on cards and lists, a colored name in the log. The Prepare screen is left to ETH-392, since ETH-384 is reworking it.
 - 2026-12-23: Spec approved by Nate. Started on `eth-380-adventurer-colors`, from `m56-wave-16`; worktree `.claude/worktrees/eth-380`. Sonnet builder, Opus review. Peer review: Low.
+- 2026-12-23: Done in [#369](https://github.com/nk3668/ethuathia/pull/369). 4,635 tests pass. A fresh-context Claude review found no blockers; its fixes: names in the monospaced log are 700 (its font has no 500), and a name inside a content name ("Marrow pie") stays plain. Checked in the running app. Slot 2 is fairly close to the MP bar blue; Nate has the screenshots.
