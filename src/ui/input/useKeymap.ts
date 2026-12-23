@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import type { Pos } from '../../core';
 import type { EntityId, Snapshot } from '../../sim';
 import { useFollowStore } from '../stores/followStore';
+import { isRunActive, useRunStore } from '../stores/runStore';
 import { useSimStore } from '../stores/simStore';
 import { cycleSelection, useUiStore } from '../stores/uiStore';
 import {
@@ -66,7 +67,8 @@ export function runKeyAction(action: KeyAction, hotkey?: { code: string; shift?:
       sim.togglePause();
       break;
     case 'stepOnce':
-      if (sim.error === null) sim.stepOnce();
+      // Only a run can be stepped (ETH-384): on the Prepare screen there is none, and pausing would carry into the next.
+      if (sim.error === null && isRunActive(useRunStore.getState())) sim.stepOnce();
       break;
     case 'toggleSidePanel':
       ui.setSidePanelCollapsed(!ui.sidePanelCollapsed);
