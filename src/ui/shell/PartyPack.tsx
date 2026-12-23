@@ -1,4 +1,4 @@
-import { EQUIP_SLOT_INFO, gearSlots, isTwoHanded, ITEM_CATEGORY_INFO, ITEMS, THROW_RANGE, weaponRange } from '../../content';
+import { EQUIP_SLOT_INFO, EQUIP_SLOTS, gearSlots, isTwoHanded, ITEM_CATEGORY_INFO, ITEMS, THROW_RANGE, weaponRange } from '../../content';
 import type { ActionRequest, Command, EntityId, InventoryView, ItemView, WornView } from '../../sim';
 import { Explain } from '../codex/Explain';
 import { sendThrowOrder, triggerShoot, triggerThrow, triggerThrowOrder } from '../input/actions';
@@ -144,11 +144,13 @@ export function EquippedGear({
   id,
   selected,
   possessed,
+  showAllSlots = false,
   onSelect,
 }: {
   id: EntityId;
   selected: boolean;
   possessed: boolean;
+  showAllSlots?: boolean;
   onSelect?: () => void;
 }) {
   const enemyNear = useSimStore((s) => s.snapshot?.floor.actors.some((a) => a.faction !== 'party' && a.hp > 0 && a.asleep !== true) ?? false);
@@ -160,84 +162,125 @@ export function EquippedGear({
   const rangeBonus = useSimStore((s) => s.snapshot?.domains.stats.members[id]?.stats.range?.value ?? 0);
   if (key === '') return null;
   const { equipped, itemCount } = JSON.parse(key) as { equipped: WornView[]; itemCount: number };
+  const bySlot = new Map(equipped.map((w) => [w.slot, w]));
   const twoHander = equipped.find((w) => w.slot === 'mainHand' && ITEMS.has(w.def) && isTwoHanded(ITEMS.get(w.def)) && !equipped.some((o) => o.slot === 'offHand'));
+  const emptySlots = EQUIP_SLOTS.filter((slot) => !bySlot.has(slot) && !(slot === 'offHand' && twoHander !== undefined));
   const shootKey = keyHint({ type: 'startShoot' });
+
+  const renderWornRow = (worn: WornView) => {
+    const baseRanged = worn.slot === 'mainHand' && ITEMS.has(worn.def) ? weaponRange(ITEMS.get(worn.def)) : undefined;
+    const effectiveRange = baseRanged === undefined ? undefined : Math.max(1, baseRanged + rangeBonus);
+    const mark = qualitySymbol(worn.quality);
+    return (
+      <li key={worn.slot} className={styles.gearRow} data-quality={worn.quality}>
+        <span className={styles.gearMain}>
+          <span className={styles.packSlot}>{EQUIP_SLOT_INFO[worn.slot].label}: </span>
+          <span className={styles.qualityItem} data-quality={worn.quality}>
+            {mark !== '' && (
+              <span className={styles.qualityMark} aria-hidden="true">
+                {mark}{' '}
+              </span>
+            )}
+            <Explain
+              id={worn.def}
+              name={worn.name}
+              note={withQualityNote(worn.quality, itemNote(worn.stateNote, worn.scaling, worn.locked, worn.training))}
+            />
+          </span>
+          {handsTag(worn.def) !== '' && <span className={styles.packSlot}>{handsTag(worn.def)}</span>}
+          {worn.locked !== undefined && <span className={styles.packSlot}> (slot locked: cursed)</span>}
+        </span>
+        {selected && (
+          <span className={styles.packActions}>
+            {worn.chosen !== undefined && <ChosenControls id={id} chosen={worn.chosen} name={worn.name} where={{ slot: worn.slot }} />}
+            {possessed && effectiveRange !== undefined && (
+              <PackAction
+                label="Shoot"
+                hint={`Aim and shoot ${worn.name} at an enemy in sight (${effectiveRange} tiles${shootKey.hint === '' ? '' : `, ${shootKey.hint}`}). Spends the turn.`}
+                onClick={() => triggerShoot()}
+              />
+            )}
+            <PackAction
+              label={worn.cursed === true ? 'Cursed' : 'Take off'}
+              disabledReason={
+                worn.cursed === true
+                  ? (worn.locked ?? `${worn.name} is cursed and cannot be removed until uncursed.`)
+                  : undefined
+              }
+              hint={
+                possessed
+                  ? `Take off ${worn.name} and put it in the pack. Spends the turn.`
+                  : `Order ${who} to take off ${worn.name} on their next turn; the AI will not put it back on unless you let it. Spends their turn.${enemyNear ? ' An enemy is in sight: this spends a turn in a fight.' : ''}`
+              }
+              onClick={() => (possessed ? act({ id: 'unequip', slot: worn.slot }) : orderGear(id, { order: 'unequip', slot: worn.slot }))}
+            />
+          </span>
+        )}
+      </li>
+    );
+  };
 
   return (
     <section className={styles.pack} aria-label="Equipped gear">
       <p className={styles.packHeader}>
-        <span>Equipped · {equipped.length}</span>
+        <span>Equipped · {equipped.length}/{EQUIP_SLOTS.length}</span>
         {!selected && onSelect !== undefined && (
           <button type="button" className={styles.detailsHint} onClick={onSelect}>
             Pack ({itemCount}) ▸
           </button>
         )}
       </p>
-      {equipped.length === 0 ? (
-        <p className={styles.packEmpty}>Nothing equipped.</p>
-      ) : (
+      {showAllSlots ? (
         <ul className={styles.gearList} aria-label="Worn">
-          {equipped.map((worn) => {
-            const baseRanged = worn.slot === 'mainHand' && ITEMS.has(worn.def) ? weaponRange(ITEMS.get(worn.def)) : undefined;
-            const effectiveRange = baseRanged === undefined ? undefined : Math.max(1, baseRanged + rangeBonus);
-            const mark = qualitySymbol(worn.quality);
+          {EQUIP_SLOTS.map((slot) => {
+            const worn = bySlot.get(slot);
+            if (worn !== undefined) return renderWornRow(worn);
+            if (slot === 'offHand' && twoHander !== undefined) {
+              return (
+                <li key={slot} className={styles.gearRow} data-occupied="true">
+                  <span className={styles.gearMain}>
+                    <span className={styles.packSlot}>{EQUIP_SLOT_INFO[slot].label}: </span>
+                    <span className={styles.packSlot}>taken by the {twoHander.name} (two-handed)</span>
+                  </span>
+                </li>
+              );
+            }
             return (
-              <li key={worn.slot} className={styles.gearRow} data-quality={worn.quality}>
-                <span className={styles.gearMain}>
-                  <span className={styles.packSlot}>{EQUIP_SLOT_INFO[worn.slot].label}: </span>
-                  <span className={styles.qualityItem} data-quality={worn.quality}>
-                    {mark !== '' && (
-                      <span className={styles.qualityMark} aria-hidden="true">
-                        {mark}{' '}
-                      </span>
-                    )}
-                    <Explain
-                      id={worn.def}
-                      name={worn.name}
-                      note={withQualityNote(worn.quality, itemNote(worn.stateNote, worn.scaling, worn.locked, worn.training))}
-                    />
+              <li key={slot} className={styles.gearRow} data-empty="true">
+                <Tooltip content={EQUIP_SLOT_INFO[slot].description}>
+                  <span className={styles.gearEmptyMain} tabIndex={0}>
+                    <span className={styles.emptyMark} aria-hidden="true">○</span>
+                    <span className={styles.packSlot}>{EQUIP_SLOT_INFO[slot].label}: </span>
+                    <span className={styles.emptyLabel}>Empty</span>
                   </span>
-                  {handsTag(worn.def) !== '' && <span className={styles.packSlot}>{handsTag(worn.def)}</span>}
-                  {worn.locked !== undefined && <span className={styles.packSlot}> (slot locked: cursed)</span>}
-                </span>
-                {selected && (
-                  <span className={styles.packActions}>
-                    {worn.chosen !== undefined && <ChosenControls id={id} chosen={worn.chosen} name={worn.name} where={{ slot: worn.slot }} />}
-                    {possessed && effectiveRange !== undefined && (
-                      <PackAction
-                        label="Shoot"
-                        hint={`Aim and shoot ${worn.name} at an enemy in sight (${effectiveRange} tiles${shootKey.hint === '' ? '' : `, ${shootKey.hint}`}). Spends the turn.`}
-                        onClick={() => triggerShoot()}
-                      />
-                    )}
-                    <PackAction
-                      label={worn.cursed === true ? 'Cursed' : 'Take off'}
-                      disabledReason={
-                        worn.cursed === true
-                          ? (worn.locked ?? `${worn.name} is cursed and cannot be removed until uncursed.`)
-                          : undefined
-                      }
-                      hint={
-                        possessed
-                          ? `Take off ${worn.name} and put it in the pack. Spends the turn.`
-                          : `Order ${who} to take off ${worn.name} on their next turn; the AI will not put it back on unless you let it. Spends their turn.${enemyNear ? ' An enemy is in sight: this spends a turn in a fight.' : ''}`
-                      }
-                      onClick={() => (possessed ? act({ id: 'unequip', slot: worn.slot }) : orderGear(id, { order: 'unequip', slot: worn.slot }))}
-                    />
-                  </span>
-                )}
+                </Tooltip>
               </li>
             );
           })}
-          {twoHander !== undefined && (
-            <li className={styles.gearRow}>
-              <span className={styles.gearMain}>
-                <span className={styles.packSlot}>{EQUIP_SLOT_INFO.offHand.label}: </span>
-                <span className={styles.packSlot}>taken by the {twoHander.name} (two-handed)</span>
-              </span>
-            </li>
-          )}
         </ul>
+      ) : (
+        <>
+          {equipped.length === 0 ? (
+            <p className={styles.packEmpty}>Nothing equipped.</p>
+          ) : (
+            <ul className={styles.gearList} aria-label="Worn">
+              {equipped.map(renderWornRow)}
+              {twoHander !== undefined && (
+                <li className={styles.gearRow} data-occupied="true">
+                  <span className={styles.gearMain}>
+                    <span className={styles.packSlot}>{EQUIP_SLOT_INFO.offHand.label}: </span>
+                    <span className={styles.packSlot}>taken by the {twoHander.name} (two-handed)</span>
+                  </span>
+                </li>
+              )}
+            </ul>
+          )}
+          {emptySlots.length > 0 && (
+            <p className={styles.emptySlotsNote}>
+              Empty slots: {emptySlots.map((s) => EQUIP_SLOT_INFO[s].label).join(', ')}
+            </p>
+          )}
+        </>
       )}
     </section>
   );

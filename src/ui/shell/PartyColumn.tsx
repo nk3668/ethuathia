@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { CSSProperties } from 'react';
 import { useShallow } from 'zustand/react/shallow';
+import { EQUIP_SLOTS } from '../../content';
 import { isAvailable } from '../../meta';
 import { NEAR_DEATH_FRACTION, optionName } from '../../sim';
 import type { EntityId } from '../../sim';
@@ -315,7 +316,7 @@ function PartyCard({ id, slot, compact, cardView, onChangeView }: PartyCardProps
             [
               { id: 'all', label: 'All' },
               { id: 'stats', label: 'Stats' },
-              { id: 'gear', label: `Gear (${counts.equipped})` },
+              { id: 'gear', label: `Gear (${counts.equipped}/${EQUIP_SLOTS.length})` },
               { id: 'pack', label: `Pack (${counts.items})` },
             ] as const
           ).map((t) => (
@@ -385,6 +386,7 @@ function PartyCard({ id, slot, compact, cardView, onChangeView }: PartyCardProps
               id={id}
               selected={selected || cardView === 'gear'}
               possessed={member.possessed}
+              showAllSlots={cardView === 'gear'}
               onSelect={() => {
                 select(id);
                 onChangeView('pack');

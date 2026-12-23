@@ -496,7 +496,12 @@ describe('In-dungeon UX pass (ETH-384)', () => {
 
     const tablist = within(party).getByRole('tablist', { name: 'Mira view' });
     await user.click(within(tablist).getByRole('tab', { name: /Gear/ }));
-    expect(within(party).getByRole('region', { name: 'Equipped gear' })).toBeTruthy();
+    const gearSection = within(party).getByRole('region', { name: 'Equipped gear' });
+    const wornItems = within(gearSection).getByRole('list', { name: 'Worn' }).querySelectorAll('li');
+    expect(wornItems).toHaveLength(9);
+    expect(gearSection.querySelectorAll('li[data-empty="true"]').length).toBeGreaterThan(0);
+    expect(gearSection.textContent).toContain('Head: Empty');
+    expect(gearSection.textContent).toContain('Left ring: Empty');
     expect(within(party).queryByRole('list', { name: 'Attributes' })).toBeNull();
 
     await user.click(within(tablist).getByRole('tab', { name: /Pack \(1\)/ }));
@@ -507,7 +512,8 @@ describe('In-dungeon UX pass (ETH-384)', () => {
 
     await user.click(within(tablist).getByRole('tab', { name: 'All' }));
     expect(within(party).getByRole('list', { name: 'Attributes' })).toBeTruthy();
-    expect(within(party).getByRole('region', { name: 'Equipped gear' })).toBeTruthy();
+    const allGear = within(party).getByRole('region', { name: 'Equipped gear' });
+    expect(allGear.textContent).toContain('Empty slots:');
     expect(within(party).getByRole('region', { name: 'Pack' })).toBeTruthy();
   });
 });
