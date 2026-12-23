@@ -18,9 +18,9 @@
   min-width: 0;
 }
 
-@container (min-width: 680px) {
+@container (min-width: 820px) {
   .workspace {
-    grid-template-columns: minmax(0, 1fr) 280px;
+    grid-template-columns: minmax(0, 1fr) 256px;
   }
 
   .inspector {

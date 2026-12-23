@@ -293,4 +293,26 @@ describe('Prepare TalentsPanel & loadouts UI (ETH-088)', () => {
     view.rerender(<PrepareScreen />);
     expect(roleSelect().value).toBe('tactic.bulwark');
   });
+
+  it('renders Tier I–V bands with inline prerequisite cues, tier gate badges, and Choose one talent groups', async () => {
+    const user = userEvent.setup();
+    loadPrepare(profileWith({ masteryLevel: 15, trainingGrounds: true }));
+    render(<PrepareScreen />);
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Class' }), 'class.vanguard');
+    await user.click(screen.getByRole('tab', { name: /Builds/ }));
+
+    const panel = within(screen.getByTestId('prepare-talents'));
+    for (const label of ['Tier I', 'Tier II', 'Tier III', 'Tier IV', 'Tier V']) {
+      expect(panel.getByRole('region', { name: label })).toBeTruthy();
+    }
+    expect(panel.getByRole('region', { name: 'Tier V' }).textContent).toContain('Capstone');
+    expect(panel.getByRole('region', { name: 'Tier II' }).getAttribute('data-locked')).toBe('true');
+    expect(panel.getByRole('region', { name: 'Tier II' }).textContent).toContain('Needs 4 pts (0/4)');
+
+    // Dependent nodes show inline prerequisite pills (e.g. Bastion -> Shield Wall), and Tier III uses a radio group.
+    const bastion = panel.getByRole('button', { name: /^Bastion\s*Upgrade/ });
+    expect(bastion.textContent).toContain('↳ Shield Wall');
+    expect(panel.getByRole('group', { name: 'Choose one talent' })).toBeTruthy();
+    expect(panel.queryByText('or')).toBeNull();
+  });
 });

@@ -224,7 +224,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  max-width: 1360px;
+  max-width: 1440px;
   width: 100%;
   margin: 0 auto;
 }
@@ -351,7 +351,7 @@
 
 .buildsColumns {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  grid-template-columns: minmax(320px, 0.72fr) minmax(0, 1.28fr);
   gap: var(--space-4);
   align-items: start;
 }
