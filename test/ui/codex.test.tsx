@@ -37,6 +37,7 @@ import {
   STRATA,
   UPGRADE_WARDING_LORE,
   UPGRADES,
+  BUILDINGS,
 } from '../../src/content';
 import type { EnchantmentDef, ItemDef, MonsterDef } from '../../src/content';
 import { applyRunResult, newProfile } from '../../src/meta';
@@ -119,7 +120,10 @@ describe('Locked dungeon visibility (ETH-338)', () => {
     expect(counts()).toEqual(beforeCounts);
     act(() => useProfileStore.setState((s) => ({ profile: { ...s.profile, milestones: { unlocked: [{ id: 'dungeon.underfold', run: 1 }] } } })));
     expect(progress()).not.toBe(before);
-    expect(counts()).toEqual(beforeCounts.map((n) => n + 2));
+    // The dungeon and its contract; and with a bonus section type in the game, the Cartographer's quest, building and nodes, which wait on the Underfold.
+    const cartographer = BUILDINGS.has('building.cartographer') ? 2 + UPGRADES.all().filter((n) => n.building === 'building.cartographer').length : 0;
+    const gained = 2 + cartographer;
+    expect(counts()).toEqual(beforeCounts.map((n) => n + gained));
     expect(within(section('Dungeons')).getByText('2 / 2')).toBeTruthy();
     await user.clear(search);
     await user.click(within(section('Contracts')).getByRole('button', { name: /The Far Muster/ }));
@@ -127,7 +131,7 @@ describe('Locked dungeon visibility (ETH-338)', () => {
     const after = progress();
     await user.click(within(dialog).getByRole('button', { name: 'Contracts' }));
     expect(progress()).toBe(after);
-    expect(counts()).toEqual(beforeCounts.map((n) => n + 2));
+    expect(counts()).toEqual(beforeCounts.map((n) => n + gained));
     act(() => useProfileStore.setState({ profile: newProfile() }));
     expect(screen.queryByText('The Far Muster')).toBeNull();
     expect(within(detailPane()).queryByText('The Underfold')).toBeNull();

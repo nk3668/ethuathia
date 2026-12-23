@@ -4,10 +4,14 @@ import { checkInvariants, createRun, floorIdAt, getEntity, moveEntity, runOver, 
 import type { ActorEntity, BonusSection, EntityId, Floor, RunConfig, RunState, SimEvent } from '../../src/sim';
 import { buildHeadlessConfig } from '../../tools/headless/config';
 import { registerTestSection, TEST_SECTION_ID } from '../../tools/testSection';
+import { hideShippedSections } from '../onlyTestSections';
 
 const D1 = floorIdAt(1);
 
-beforeAll(() => registerTestSection());
+beforeAll(() => {
+  hideShippedSections();
+  registerTestSection();
+});
 
 const floorOf = (state: RunState): Floor => state.floors[D1] as Floor;
 const sectionOf = (state: RunState): BonusSection => floorOf(state).section as BonusSection;
