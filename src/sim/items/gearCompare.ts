@@ -5,7 +5,8 @@
  * It never states more than the player knows. Stats come from the known-only view, so hidden
  * properties are left out, and an unidentified item never gets a firm verdict: the text depends on
  * what it looks like, never on what it hides. Triggers and effects aren't numbers, so a pair that
- * has any gets the mixed verdict and says which side has them.
+ * has any gets the mixed verdict and says which side has them. An off-hand item under a two-handed
+ * weapon can't be put on at all (the equip action refuses), so it says that instead of comparing.
  */
 import { EQUIP_SLOT_INFO, isTwoHanded } from '../../content';
 import type { Entity, RunState } from '../state';
@@ -87,6 +88,14 @@ export function gearCompareSummary(state: RunState, entity: Entity, item: ItemIn
   if (!isInstanceTypeKnown(state, item)) return null;
   const slot = slotFor(entity, item);
   if (slot === null) return null;
+  const main = slot === 'offHand' ? equippedIn(entity, 'mainHand') : null;
+  if (main !== null && isTwoHanded(itemDef(main))) {
+    const blocker = itemName(state, main, entity);
+    const why = `take off ${blocker} first, as it takes both hands.`;
+    return isKnownCursed(state, item)
+      ? { kind: 'downgrade', note: `▼ Cursed. Can't be equipped yet: ${why}` }
+      : { kind: 'sidegrade', note: `≈ Can't equip yet: ${why}` };
+  }
   const worn = equippedIn(entity, slot);
   const off = slot === 'mainHand' && isTwoHanded(def) ? equippedIn(entity, 'offHand') : null;
   const replaced = [worn, off].filter((i): i is ItemInstance => i !== null);

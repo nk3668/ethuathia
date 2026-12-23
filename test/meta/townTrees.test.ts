@@ -3,7 +3,7 @@
  * save that owns an upgrade whose parent was added after it was bought.
  */
 import { describe, expect, it } from 'vitest';
-import { buildingNodes } from '../../src/content';
+import { BUILDINGS, buildingNodes, tierBand } from '../../src/content';
 import { canPurchase, decodeSave, encodeSave, newProfile, nodeStatus, purchase, rankOf, resetPlan, resetTree } from '../../src/meta';
 import type { Profile } from '../../src/meta';
 
@@ -41,6 +41,18 @@ describe('Town tree links', () => {
       wardens_compendium: ['expedition_charter'],
       skirmish_treatise: ['disruption_drills', 'nightwatch_notes', 'withdrawal_charts'],
     });
+  });
+
+  // The graph draws one parent a node (`layoutTree`); a second in the same band could cross lines.
+  it('gives no node more than one prerequisite within its own tier band', () => {
+    for (const building of BUILDINGS.all()) {
+      const nodes = buildingNodes(building.id);
+      const bandOf = new Map(nodes.map((n) => [n.id, tierBand(building, n.tier)]));
+      for (const node of nodes) {
+        const inBand = node.requires.filter((id) => bandOf.get(id) === bandOf.get(node.id));
+        expect(inBand.length, node.id).toBeLessThanOrEqual(1);
+      }
+    }
   });
 
   it('has no pick-one groups in any of them', () => {

@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 /**
- * The `.` key steps a run (ETH-384): with no run going, on the Prepare screen or the run summary,
- * it does nothing, so the next run doesn't start paused.
+ * The `.` key and the Step button step a run (ETH-384): with no run going, on the Prepare screen or
+ * after one has ended, they do nothing, so the next run doesn't start paused.
  */
-import { act, cleanup, fireEvent, renderHook } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { SimHost } from '../../src/sim';
+import type { RunReport, SimHost } from '../../src/sim';
 import { useKeymap } from '../../src/ui/input/useKeymap';
+import { SpeedControls } from '../../src/ui/shell/SpeedControls';
 import { useRunStore } from '../../src/ui/stores/runStore';
 import { bindHost, useSimStore } from '../../src/ui/stores/simStore';
 
@@ -48,6 +49,29 @@ describe('the step key', () => {
     useRunStore.getState().runStarted();
     renderHook(() => useKeymap());
     pressStep();
+    expect(step).toHaveBeenCalledTimes(1);
+    expect(useSimStore.getState().speed).toBe(0);
+  });
+
+  it('neither the key nor the button does anything once the run has ended', () => {
+    useRunStore.getState().runStarted();
+    // Review log after a run: still the run screen, with its report.
+    useRunStore.setState({ report: {} as RunReport });
+    renderHook(() => useKeymap());
+    render(<SpeedControls />);
+    pressStep();
+    const button = screen.getByRole<HTMLButtonElement>('button', { name: 'Step 1 turn' });
+    expect(button.disabled).toBe(true);
+    expect(document.body.textContent).toContain('The run has ended');
+    fireEvent.click(button);
+    expect(step).not.toHaveBeenCalled();
+    expect(useSimStore.getState().speed).toBe(4);
+  });
+
+  it('steps from the button during a run', () => {
+    useRunStore.getState().runStarted();
+    render(<SpeedControls />);
+    fireEvent.click(screen.getByRole('button', { name: 'Step 1 turn' }));
     expect(step).toHaveBeenCalledTimes(1);
     expect(useSimStore.getState().speed).toBe(0);
   });

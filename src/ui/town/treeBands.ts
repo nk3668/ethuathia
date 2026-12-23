@@ -175,7 +175,8 @@ const byPosition = (a: CompactChainNode, b: CompactChainNode): number => a.node.
 /**
  * Lays a tier band's chain nodes out as trees read left to right (ETH-384). Each leaf takes a row of
  * its own and a parent spans its children's rows, so subtrees never share a row and connectors never
- * cross. A node with several parents hangs under the first one it lists.
+ * cross. It assumes one parent per node within a tier band (`townTrees.test.ts` holds the content to
+ * that): a node with several would hang under the first it lists, and its other connectors could cross.
  */
 export function layoutTree(chains: readonly CompactChainNode[]): ReadonlyMap<string, TreePlace> {
   const byId = new Map(chains.map((c) => [c.node.id, c]));
@@ -203,7 +204,10 @@ export function layoutTree(chains: readonly CompactChainNode[]): ReadonlyMap<str
 
 /** A tier band's chain nodes by tree depth (`0..maxDepth`), each column from top to bottom. */
 export function buildHorizontalColumns(chains: readonly CompactChainNode[]): CompactChainNode[][] {
-  const places = layoutTree(chains);
+  return columnsOf(chains, layoutTree(chains));
+}
+
+function columnsOf(chains: readonly CompactChainNode[], places: ReadonlyMap<string, TreePlace>): CompactChainNode[][] {
   const columns: CompactChainNode[][] = [];
   const at = (c: CompactChainNode): TreePlace => places.get(c.node.id) as TreePlace;
   for (const c of [...chains].sort((a, b) => at(a).depth - at(b).depth || at(a).row - at(b).row)) {
@@ -265,9 +269,8 @@ export function buildHorizontalTracks(chains: readonly CompactChainNode[]): Hori
     return ka.minTier - kb.minTier || ka.minCol - kb.minCol;
   });
 
-  return components.map((comp) => ({
-    key: comp.map((c) => c.node.id).sort().join('|'),
-    columns: buildHorizontalColumns(comp),
-    places: layoutTree(comp),
-  }));
+  return components.map((comp) => {
+    const places = layoutTree(comp);
+    return { key: comp.map((c) => c.node.id).sort().join('|'), columns: columnsOf(comp, places), places };
+  });
 }

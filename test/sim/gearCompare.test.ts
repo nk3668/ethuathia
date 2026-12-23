@@ -100,4 +100,26 @@ describe('gearCompareSummary (ETH-384)', () => {
     ];
     for (const extra of hidden) expect(gearCompareSummary(state, mira, { ...look, ...extra }), JSON.stringify(extra)).toEqual(plain);
   });
+
+  it('says an off-hand item cannot go on over a two-handed weapon, whatever it hides', () => {
+    const { state, mira, worn } = setup();
+    worn.mainHand = { def: 'item.yew_warbow', qty: 1 };
+    Reflect.deleteProperty(worn, 'offHand');
+    const shield: ItemInstance = { def: 'item.round_shield', qty: 1 };
+    const plain = gearCompareSummary(state, mira, shield);
+    expect(plain?.kind).toBe('sidegrade');
+    expect(plain?.note).toContain("Can't equip yet: take off Yew warbow first");
+    expect(plain?.note).not.toContain('Upgrade');
+
+    const cursed = gearCompareSummary(state, mira, { ...shield, blessing: 'cursed' });
+    expect(cursed?.kind).toBe('downgrade');
+    expect(cursed?.note).toContain('▼ Cursed');
+    expect(cursed?.note).toContain('take off Yew warbow');
+
+    const look = { ...shield, identified: false } as const;
+    const unknown = gearCompareSummary(state, mira, { ...look });
+    for (const extra of [{ enchant: 3 }, { blessing: 'cursed' }, { affixes: [{ id: 'affix.brutal', roll: 3 }] }] satisfies Partial<ItemInstance>[]) {
+      expect(gearCompareSummary(state, mira, { ...look, ...extra }), JSON.stringify(extra)).toEqual(unknown);
+    }
+  });
 });

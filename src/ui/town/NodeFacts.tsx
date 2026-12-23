@@ -19,6 +19,9 @@ export function NodeFacts({ node, profile }: { node: UpgradeNodeDef; profile: Pr
   const rank = rankOf(profile, node.id);
   const next = nextRankCost(profile, node.id);
   const room = contractRoomText(node, profile);
+  // Prerequisites gate the first rank only (ETH-384), so an owned node doesn't need a missing parent.
+  const missingNote =
+    rank === 0 ? '(not owned)' : max > 1 ? '(not owned, but not needed for further ranks)' : '(not owned, but not needed: already bought)';
   return (
     <dl className={styles.facts}>
       {max > 1 ? (
@@ -80,7 +83,7 @@ export function NodeFacts({ node, profile }: { node: UpgradeNodeDef; profile: Pr
               : node.requires.map((id, i) => (
                   <span key={id}>
                     {i > 0 && ', '}
-                    {UPGRADES.has(id) ? UPGRADES.get(id).name : id} {owns(profile, id) ? '(✓ owned)' : '(not owned)'}
+                    {UPGRADES.has(id) ? UPGRADES.get(id).name : id} {owns(profile, id) ? '(✓ owned)' : missingNote}
                   </span>
                 ))}
           </dd>

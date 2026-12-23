@@ -254,4 +254,16 @@ describe('Town tab', () => {
       if (origScrollWidth !== undefined) Object.defineProperty(HTMLElement.prototype, 'scrollWidth', origScrollWidth);
     }
   });
+
+  it('says a missing parent is not needed once the node is owned (ETH-384)', async () => {
+    const user = userEvent.setup();
+    const profile = newProfile();
+    useProfileStore.setState({ profile: { ...profile, upgrades: { owned: ['upgrade.extraction_drills'], ranks: {} } } });
+    render(<TownPanel />);
+    await user.click(nodeButton('Extraction Drills'));
+    const detail = screen.getByRole('region', { name: 'Extraction Drills details' });
+    expect(detail.textContent).toContain('Field Rations (not owned, but not needed for further ranks)');
+    await user.click(nodeButton('Field Rations'));
+    expect(screen.getByRole('region', { name: 'Field Rations details' }).textContent).toContain('Hardy Recruits (not owned)');
+  });
 });

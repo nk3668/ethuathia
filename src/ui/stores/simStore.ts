@@ -11,6 +11,7 @@ import { NO_HITS, tallyOptionHits } from './optionHits';
 import type { OptionHits } from './optionHits';
 import { EMPTY_RUN_METRICS, tallyRunMetrics } from './runMetrics';
 import type { RunMetrics } from './runMetrics';
+import { isRunActive, useRunStore } from './runStore';
 
 /**
  * How many recent events the store keeps, for the full log. Older ones drop off the front; the
@@ -85,7 +86,7 @@ export interface SimStoreState {
   setSpeed(speed: Speed): void;
   /** Pauses a running sim, or resumes a paused one at `resumeSpeed`. */
   togglePause(): void;
-  /** Pauses the run and advances it by one party turn. */
+  /** Pauses the run and advances it by one party turn. Does nothing unless a run is going (`isRunActive`). */
   stepOnce(): void;
   /**
    * Sends a command to the bound host (possession and the possessed adventurer's actions,
@@ -155,7 +156,8 @@ export const useSimStore = create<SimStoreState>()((set, get) => ({
     setSpeed(speed === 0 ? resumeSpeed : 0);
   },
   stepOnce: () => {
-    if (get().error !== null) return;
+    // Pausing with no run to step would carry into the next one (ETH-384).
+    if (get().error !== null || !isRunActive(useRunStore.getState())) return;
     set({ speed: 0 });
     boundHost?.step?.();
   },
