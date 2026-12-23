@@ -3,7 +3,7 @@
  * text the Guild Hall and the Codex share. Pure, so it can be tested on its own.
  */
 import { formatNumber } from '../../core';
-import { CAPACITY_INFO } from '../../content';
+import { CAPACITY_INFO, TRIAL_MASTERY } from '../../content';
 import {
   MASTERY_BONUS_PER_DEPTH,
   MASTERY_BONUS_PER_OBJECTIVE,
@@ -20,7 +20,8 @@ export const MASTERY_HELP =
   'Each class has one guild-wide Mastery level, and every run adds XP to it for each class in the party: ' +
   `the XP its adventurers earned, the fallen included (the highest earner counts ${MASTERY_SHARES.map(percent).join(' / ')} ` +
   `for each further adventurer of the class, a temporary companion ${percent(MASTERY_COMPANION_SHARE)}), plus a run-end bonus ` +
-  `of ${MASTERY_BONUS_PER_DEPTH} XP per floor reached and ${MASTERY_BONUS_PER_OBJECTIVE} per contract or bounty completed. ` +
+  `of ${MASTERY_BONUS_PER_DEPTH} XP per floor reached and ${MASTERY_BONUS_PER_OBJECTIVE} per contract or bounty completed, ` +
+  `and ${TRIAL_MASTERY} for beating a Trial Hall’s champion. ` +
   'A wipe does not reduce it. Each level up to 40 gives one talent point, spent on class talent trees once Training Grounds opens in the Guild Hall; ' +
   'each level past 40 adds +1 max HP automatically. Adventurer levels reset every run, but Mastery does not.';
 
@@ -44,6 +45,7 @@ export function masteryBreakdown(gain: ClassMasteryGain): string[] {
     ...members,
     `Floors reached: ${bonus.depth} × ${MASTERY_BONUS_PER_DEPTH}${boost} = ${formatNumber(bonus.depthXp)}`,
     `Contracts and bounties completed: ${bonus.objectives} × ${MASTERY_BONUS_PER_OBJECTIVE}${boost} = ${formatNumber(bonus.objectiveXp)}`,
-    ...(bonus.percent > 0 ? [`${label}: +${bonus.percent}% on both bonus terms above`] : []),
+    ...(bonus.trial === undefined ? [] : [`Trial Hall champion beaten: ${formatNumber(bonus.trial)}${boost} = ${formatNumber(bonus.trialXp ?? 0)}`]),
+    ...(bonus.percent > 0 ? [`${label}: +${bonus.percent}% on ${bonus.trial === undefined ? 'both' : 'all'} bonus terms above`] : []),
   ];
 }

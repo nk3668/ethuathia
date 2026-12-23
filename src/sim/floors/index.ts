@@ -88,6 +88,7 @@ export * from './sectionJoin';
 export * from './sectionBar';
 export * from './sectionVerdict';
 export * from './sectionVisit';
+export * from './sectionChallenge';
 export * from './sectionTypes';
 export * from './ambush';
 export * from './mapReveal';

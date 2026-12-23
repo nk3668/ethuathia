@@ -9,6 +9,7 @@
  * - `wipeLoss.ts`: the share of the at-risk earnings a wipe loses (ETH-023).
  * - `rules.ts`: `cond.heading_out` and `act.retreat_run`.
  * - `fragments.ts`: Chart Fragments and Lost Charts, `track.fragments` (ETH-300).
+ * - `prize.ts`: what a marked monster's death pays (ETH-308).
  * - `requirements.ts`: `track.requirements`, the watched run-scope requirements met (ETH-121).
  * - Here: the events, the `retreat` command, the state and snapshot slices and the invariants.
  *
@@ -32,6 +33,8 @@ import type { RewardAmounts, RunOutcome } from './result';
 import { RUN_DOMAIN_CONDITIONS, RUN_DOMAIN_RULE_ACTIONS } from './rules';
 import { FRAGMENT_DISCOVERIES } from './fragments';
 import type { FragmentEvent, LostChartRecord } from './fragments';
+import { CHRONICLE_PRIZE_WON } from './prize';
+import type { PrizeEvent } from './prize';
 import { CHRONICLE_TRACKER, chronicleProblems, defineChronicleKind, momentAt } from './chronicle';
 import type { ChronicleRules } from './chronicle';
 import { CODEX_TRACKER } from './codex';
@@ -42,6 +45,7 @@ import { initTrackers, RUN_DOMAIN_TRACKERS, trackerRewards } from './trackers';
 export * from './chronicle';
 export * from './codex';
 export * from './fragments';
+export * from './prize';
 export * from './result';
 export * from './trackers';
 export * from './end';
@@ -138,6 +142,8 @@ export type RunDomainEvent =
     }
   /** Chart Fragments and Lost Charts (ETH-300, `fragments.ts`). */
   | FragmentEvent
+  /** A marked monster's prize (ETH-308, `prize.ts`). */
+  | PrizeEvent
   /** The run is over. Always the last event of a run. */
   | { type: 'runEnded'; outcome: RunOutcome; cause: string; depth: number };
 
@@ -325,6 +331,7 @@ export const RUN_DOMAIN_CHRONICLE: ChronicleRules = {
     const shown = k?.kind === 'monster' ? momentShown(k.def, { name: k.name, ...(k.proper === true ? { proper: true as const } : {}) }) : {};
     return momentAt(CHRONICLE_FELL, e, actors, ids, { depth: e.depth, ...shown });
   },
+  prizeWon: (e) => momentAt(CHRONICLE_PRIZE_WON, e, [], [e.def]),
   revived: (e) => momentAt(CHRONICLE_REVIVED, e, [e.actor, e.by], [e.source], { depth: e.depth, amount: e.hp }),
   earningsLost: (e) => ({
     kind: CHRONICLE_EARNINGS_LOST.id,
@@ -372,5 +379,5 @@ export const RUN_DOMAIN: SimDomain<RunDomainTypes> = {
     },
   },
   chronicle: RUN_DOMAIN_CHRONICLE,
-  chronicleKinds: [CHRONICLE_FELL, CHRONICLE_REVIVED, CHRONICLE_EARNINGS_LOST],
+  chronicleKinds: [CHRONICLE_FELL, CHRONICLE_REVIVED, CHRONICLE_EARNINGS_LOST, CHRONICLE_PRIZE_WON],
 };

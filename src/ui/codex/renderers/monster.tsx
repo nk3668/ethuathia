@@ -6,7 +6,7 @@
  *   Threat, Crowds, Behavior, Variants met).
  * - 50 kills (`killTiersFor(def).lore`): full lore (`def.description`) and drops (`Drops`).
  */
-import { BONUS_SECTIONS, eliteLootText, FAMILIES, killTiersFor, MINI_BOSS_LOOT_TIER, MONSTERS, rareTierNote, ROLE_INFO, STRATA } from '../../../content';
+import { BONUS_SECTIONS, eliteLootText, FAMILIES, killTiersFor, MINI_BOSS_LOOT_TIER, MONSTER_TRIAL_CHAMPION, MONSTERS, rareTierNote, ROLE_INFO, STRATA, TRIAL_CHAMPION_ABOVE, TRIAL_FRAGMENTS, TRIAL_MASTERY, TRIAL_XP_PER_DEPTH } from '../../../content';
 import type { MonsterDef } from '../../../content';
 import { trophiesForKill } from '../../../sim';
 import { defineCodexRenderer } from '../types';
@@ -44,6 +44,7 @@ function dropsText(def: MonsterDef): string {
   // A section's own monster is scaled to the floor, so it pays at least what its own threat does (ETH-387).
   const kill = def.section === undefined ? `${trophyWord} on kill` : `At least ${trophyWord} on kill`;
   const band = def.section === undefined ? ` (${dangerText(def).toLowerCase()})` : '';
+  if (def.id === MONSTER_TRIAL_CHAMPION.id) return `${kill}; it carries no gear.`;
   return `${kill}; variant and elite kin drop carried floor loot${band}.`;
 }
 
@@ -116,6 +117,16 @@ export default defineCodexRenderer({
               : []),
           ]
         : [def.section === undefined ? { label: 'Found on', value: dangerText(def), hint: 'The Danger range it appears in.', minKills: tiers.basics } : sectionField(def.section, tiers.basics)]),
+      ...(def.id === MONSTER_TRIAL_CHAMPION.id
+        ? [
+            {
+              label: 'Prize',
+              value: `${TRIAL_XP_PER_DEPTH} XP per floor of depth, ${TRIAL_MASTERY} Mastery, ${TRIAL_FRAGMENTS} Chart Fragments`,
+              hint: `Called ${TRIAL_CHAMPION_ABOVE} Danger above the floor. An elite, so a party using Rally on bosses gathers for it, but it carries no gear. Its death pays, from any cause: the XP to each living member on its floor, the Mastery to each class at run end.`,
+              minKills: tiers.basics,
+            },
+          ]
+        : []),
       { label: 'Threat', value: def.threat, hint: 'How dangerous it is. Kills of it are weighed by this.', minKills: tiers.stats },
       {
         label: 'Crowds',

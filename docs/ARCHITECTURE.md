@@ -1029,7 +1029,8 @@ merchants and keepers later. Build on this; don't add a second feature part, act
   one use and the builder that places it rolls it; invariant `floors.encounterLoot`). `HANDLERS` in `floors/encounterOutcomes.ts` is exhaustive over the kinds, so a new kind
   doesn't compile without its handler. A section item adds its own there (rolling a loot table,
   waking an area, revealing a floor, a reward on a kill). `spawn` takes `scaled` (ETH-387), which
-  raises what it brings out to the floor's Danger ("A section's own monsters" below).
+  raises what it brings out to the floor's Danger ("A section's own monsters" below), and with `above`,
+  `lootTier`, `prize` and `retinue` can call a marked champion ("Trial Hall" below).
 - **Part:** `{ kind: 'encounter', encounter, usesLeft, used, rolled, data? }`. `usesLeft` is `null`
   without a limit. `rolled` (a placement table's results, taken from the front) and `data` are
   secret: the AI never reads them and the snapshot leaves them out (`publicFeature`). Invariant
@@ -1089,8 +1090,8 @@ map shows (ETH-307, below).
 
 The shipped game registers the Collapsed Survey (ETH-307, below), the Treasure Vault (ETH-304: `content/treasureVault.ts`, its builder
 `floors/treasureVault.ts`) and the Elder Grove (ETH-305: `content/elderGrove.ts`, `floors/elderGrove.ts`,
-below), and the Silent Bellfoundry (ETH-306: `content/silentBellfoundry.ts`, `floors/silentBellfoundry.ts`,
-below), all registered in `domains.ts`. `tools/testSection.ts` registers one more for tests and
+below), the Silent Bellfoundry (ETH-306: `content/silentBellfoundry.ts`, `floors/silentBellfoundry.ts`,
+below) and the Trial Hall (ETH-308: `content/trialHall.ts`, `floors/trialHall.ts`, below), all registered in `domains.ts`. `tools/testSection.ts` registers one more for tests and
 `npm run sim -- --test-section`; nothing under `src/` imports it.
 
 **Run config.** `openSections` lists the types the guild can open (ETH-301 fills it, ETH-303 reads it);
@@ -1329,6 +1330,30 @@ on the last floor): a rubble gallery, one two-wide opening, and a camp with the 
 
 On a mapped floor the frontier is every unseen mapped tile the actor can walk to, plus known tiles next
 to ground that is neither seen nor mapped; unseen rock on the map draws nobody.
+
+**Trial Hall (ETH-308).** `section.trial_hall` (32x20 to 44x28): one open hall with single-tile
+pillars and `feature.challenge_stone` in the middle. Nothing hostile is placed in it.
+`content/trialHall.ts`, builder `floors/trialHall.ts`.
+
+- **The strike** (`encounter.challenge_stone`, once, `reach: 'adjacent'`) is a `spawn` outcome:
+  `monster.trial_champion` `scaled` and `above: 2` (two Danger over the floor), `lootTier: 2` (an elite
+  to tactics, carrying no gear), and a `retinue` of two `monster.trial_second` at the floor's Danger.
+  All three share one group and one `encounterSpawned` event, and none stands on a feature. `above`
+  needs `scaled`; `prize` needs a count of 1.
+- **The prize** is `MonsterPart.prize` on the champion (`run/prize.ts`). `killActor` pays it whatever
+  killed it, once: `prizeWon`, then 28 XP x floor depth to each living party member on the floor
+  (`grantXp`, reason `trial`), then `fragmentsAwarded` for 10. Snapshots show only `prize: true` on a
+  monster in view. No Fragments at the strike.
+- **Mastery.** `track.xp` folds `prizeWon` into the optional `trialMastery`, and `masteryShares` adds
+  it to each class in the party once, enlarged by the Mastery bonus percent, kept through a wipe.
+- **When the AI strikes** (`floors/sectionChallenge.ts`, any section whose def has `challenge`). The
+  stance's entry rule must still hold and no living member on the floor may be below the HP they flee
+  at; otherwise the reward row is skipped with the reason, the visit ends once there is nothing else to
+  see (`sectionLeft` with that reason), and the stone is not come back for. Then the party hunts any
+  threat in sight, gathers beside the stone and strikes. A possessed adventurer strikes at will.
+- **While the champion lives** (`challengeStands`, read from the monster) a leaving stance stays, and
+  with the hall seen and the champion out of sight the party waits at the stone. Waiting stuck
+  detection bounds that and gives up the section. Fleeing, heading out and retreat are unchanged.
 
 ### Items (ETH-061)
 

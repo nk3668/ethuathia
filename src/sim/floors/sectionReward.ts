@@ -16,16 +16,18 @@ import { CONDITIONS, RULE_ACTIONS } from '../registries';
 import { ambushThreatened, fightAmbush } from './ambushHold';
 import { canReachUsable, knowsUsable, resolveUse } from './encounterRules';
 import { openedSectionTest } from './openedSection';
+import { holdStrike, strikeDecline } from './sectionChallenge';
 import { headingOut, partyLead } from './rules';
 import { visitBar, visitStage } from './sectionBar';
 import { chartedGate } from './sectionVerdict';
+import type { KnownGate } from './sectionVerdict';
 
 /**
  * The reward `ctx.actor` may go for, and the section's tiles: the visit is `inside`, or `done` where
  * an errand may still be run (`visitBar`, which also covers a possessed lead, a fled section and
  * heading out), the lead's stance goes into sections, and the party remembers the reward unused.
  */
-function wantedReward({ state, actor }: AiCtx): { def: EncounterDef; inside: (x: number, y: number) => boolean } | null {
+function wantedReward({ state, actor }: AiCtx): { def: EncounterDef; inside: (x: number, y: number) => boolean; gate: KnownGate; lead: AiActor } | null {
   const floorId = actor.floor;
   const stage = visitStage(state, floorId);
   if ((stage !== 'inside' && stage !== 'done') || headingOut(state) || visitBar(state, actor, 'errand') !== null) return null;
@@ -34,7 +36,7 @@ function wantedReward({ state, actor }: AiCtx): { def: EncounterDef; inside: (x:
   const lead = partyLead(state, floorId);
   if (inside === null || gate === null || lead?.ai === undefined || sectionEntryOf(stanceOf(lead as AiActor)) === 'never') return null;
   if (!knowsUsable(state, actor, [gate.section.reward], inside)) return null;
-  return { def: ENCOUNTERS.get(gate.section.reward), inside };
+  return { def: ENCOUNTERS.get(gate.section.reward), inside, gate, lead: lead as AiActor };
 }
 
 /**
@@ -45,7 +47,11 @@ function wantedReward({ state, actor }: AiCtx): { def: EncounterDef; inside: (x:
 export function rewardWithinReach(ctx: AiCtx): boolean {
   const inside = openedSectionTest(getFloor(ctx.state, ctx.actor.floor));
   const gate = chartedGate(ctx.state, ctx.actor.floor);
-  return inside !== null && gate !== null && canReachUsable(ctx, [gate.section.reward], inside, avoidThreats);
+  const lead = partyLead(ctx.state, ctx.actor.floor);
+  if (inside === null || gate === null) return false;
+  // A challenge the party declines is not one to stay for (ETH-308).
+  if (lead?.ai !== undefined && strikeDecline(ctx.state, lead as AiActor, gate.section) !== null) return false;
+  return canReachUsable(ctx, [gate.section.reward], inside, avoidThreats);
 }
 
 /** "Open the chest". */
@@ -82,12 +88,18 @@ export const ACT_USE_SECTION_REWARD = defineRuleAction({
   resolve(ctx): ResolveResult {
     const reward = wantedReward(ctx);
     if (reward === null) return null;
+    // A reward that calls a fight (ETH-308) is used only when the party is ready for it.
+    if (reward.gate.section.challenge === true) {
+      const held = holdStrike(ctx, reward.lead, reward.gate.section, reward.def);
+      if (held !== undefined) return held === null || 'skipped' in held ? held : { ...held, label: labelOf(reward.def) };
+    }
     // Ahead of cohesion: the hunt keeps the party together itself.
     if (ambushThreatened(ctx.state, ctx.actor.floor)) {
       const fight = fightAmbush(ctx, reward.def);
       if (fight !== undefined) return fight === null ? null : { ...(zoneHold(ctx, fight) ?? fight), label: labelOf(reward.def) };
     }
-    if (regroups(ctx)) return null;
+    // A challenge's gathering is its own, and done by now.
+    if (reward.gate.section.challenge !== true && regroups(ctx)) return null;
     // Clear of remembered threats and of ground that hurts, as the walk through the section is.
     const use = resolveUse(ctx, { kinds: [reward.def.id] }, reward.inside, avoidThreats);
     if (use === null || !('request' in use)) return use;

@@ -67,8 +67,8 @@ export interface GrowthPart {
   xpRemainder?: number;
 }
 
-/** Why XP was earned: `source` is the victim's def for a kill, the floor id for depth. */
-export type XpReason = 'kill' | 'depth';
+/** Why XP was earned: `source` is the victim's def for a kill or a Trial Hall's prize (`trial`), the floor id for depth. */
+export type XpReason = 'kill' | 'depth' | 'trial';
 
 /** The events leveling emits (part of `StatsEvent`). */
 export type LevelingEvent =
@@ -307,11 +307,13 @@ export interface XpRecord {
 export interface XpTrackerState {
   byActor: Record<EntityId, XpRecord>;
   byClass: Record<string, number>;
+  /** Class Mastery XP won from a Trial Hall's champion (ETH-308), once per class. Absent until won. */
+  trialMastery?: number;
 }
 
 /**
  * `track.xp`: XP earned this run per party member and per class, from `xpGained` and
- * `leveledUp`. Its final state is `RunResult.extras['track.xp']`, what the roster (ETH-068) and
+ * `leveledUp`, and a Trial Hall's Mastery from `prizeWon`. Its final state is `RunResult.extras['track.xp']`, what the roster (ETH-068) and
  * class Mastery (ETH-087) read. It earns no currency.
  */
 export const XP_TRACKER: RunTracker<XpTrackerState> = {
@@ -321,6 +323,7 @@ export const XP_TRACKER: RunTracker<XpTrackerState> = {
     if (e.type === 'xpGained') {
       const was = s.byActor[e.actor];
       return {
+        ...s,
         byActor: { ...s.byActor, [e.actor]: { classId: e.classId, xp: e.xp, level: was?.level ?? 1 } },
         byClass: { ...s.byClass, [e.classId]: (s.byClass[e.classId] ?? 0) + e.amount },
       };
@@ -330,6 +333,8 @@ export const XP_TRACKER: RunTracker<XpTrackerState> = {
       if (was === undefined) return s;
       return { ...s, byActor: { ...s.byActor, [e.actor]: { ...was, level: e.level } } };
     }
+    // A Trial Hall's Mastery (ETH-308). Absent until one is won, so a run without one is as before.
+    if (e.type === 'prizeWon') return { ...s, trialMastery: (s.trialMastery ?? 0) + e.mastery };
     return s;
   },
 };
