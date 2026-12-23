@@ -44,7 +44,7 @@ function withPartyPicks(party: PartyChoice, patch: { stance?: string; formation?
   };
 }
 
-export function TacticsPanel({ profile, choices, update, linkedBuilds, setLinkedBuilds, unlinkBuildSlot }: PreparePanelProps) {
+export function TacticsPanel({ profile, choices, update, linkedBuilds, setLinkedBuilds, unlinkBuildSlot, activeSlot, singleSlot }: PreparePanelProps) {
   const party = choices.party;
   const size = partySize(profile);
   const slotCount = Math.min(size, MAX_PARTY_SIZE);
@@ -86,6 +86,11 @@ export function TacticsPanel({ profile, choices, update, linkedBuilds, setLinked
     setLinkedBuilds((prev) => new Map([...prev].filter(([slot]) => party.slots[slot]?.tactics === undefined)));
   };
   const anyOwn = party.slots.some((p) => p.tactics !== undefined);
+
+  const shownSlotIndices =
+    singleSlot === true
+      ? [Math.min(Math.max(0, activeSlot ?? 0), Math.max(0, slotCount - 1))]
+      : Array.from({ length: slotCount }, (_, i) => i);
 
   return (
     <div className={tactics.root}>
@@ -177,7 +182,8 @@ export function TacticsPanel({ profile, choices, update, linkedBuilds, setLinked
           onChange={(patch) => update('party', withPartyPicks(party, patch))}
         />
       </section>
-      {slotClasses.map((cls, i) => {
+      {shownSlotIndices.map((i) => {
+        const cls = slotClasses[i];
         const pick = party.slots[i] ?? RANDOM_PICK;
         return (
           <section key={i} className={tactics.group} aria-label={`Slot ${i + 1} tactics`}>

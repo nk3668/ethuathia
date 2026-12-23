@@ -5,6 +5,7 @@ import { CURRENCY_INFO, goldConversionText, itemSaleText, multiplierText, OMEN_M
 import { FRAGMENTS, RENOWN, TROPHIES } from '../../sim';
 import type { GoldConversionRecord, ItemSaleRecord, RunOutcome, RunReport, SuppliesSettlementRecord } from '../../sim';
 import { Button, Tooltip } from '../kit';
+import { nextStepHint } from '../prepare/hubSummary';
 import { ContributionBreakdown, UnattributedContribution } from '../stats/ContributionBreakdown';
 import { EMPTY_CONTRIBUTION } from '../stores/runMetrics';
 import { useProfileStore } from '../stores/profileStore';
@@ -111,6 +112,12 @@ function SummaryDialog({ report, run }: { report: RunReport; run?: number }) {
 
   useEffect(() => next.current?.focus(), []);
 
+  const profile = useProfileStore((s) => s.profile);
+  const nextHint = past ? null : nextStepHint(profile);
+  const rows = currencyRows(report);
+  const unlocksCount = unlockLines(profile, run).length;
+  const bankedKpis = rows.filter((r) => (r.key === RENOWN || r.key === TROPHIES || r.key === FRAGMENTS) && r.banked > 0);
+
   return (
     <div className={styles.backdrop}>
       <div
@@ -126,20 +133,27 @@ function SummaryDialog({ report, run }: { report: RunReport; run?: number }) {
           }
         }}
       >
-        <h2 id={titleId} className={styles.title}>
-          <span aria-hidden="true" className={styles.icon}>
-            {look.icon}
-          </span>
-          {past ? `Run ${run} · ${look.title}` : look.title}
-        </h2>
-        <p className={styles.cause}>{report.end.cause}</p>
-        <p className={styles.facts}>
-          Floor {report.end.depth} reached · {TURN_FORMAT.format(report.result.turns)} turns
-        </p>
+        <div className={styles.header}>
+          <h2 id={titleId} className={styles.title}>
+            <span aria-hidden="true" className={styles.icon}>{look.icon}</span>
+            {past ? `Run ${run} · ${look.title}` : look.title}
+          </h2>
+          <p className={styles.cause}>{report.end.cause}</p>
+          <p className={styles.facts}>Floor {report.end.depth} reached · {TURN_FORMAT.format(report.result.turns)} turns</p>
+          <div className={styles.kpiStrip} aria-label="Run receipt">
+            <span className={styles.kpiChip}>Floor {report.end.depth}</span>
+            <span className={styles.kpiChip}>{TURN_FORMAT.format(report.result.turns)} turns</span>
+            {bankedKpis.map((r) => (
+              <span key={r.key} className={styles.kpiChip} data-currency={r.key}>+{formatNumber(r.banked)} {currencyName(r.key)}</span>
+            ))}
+            {unlocksCount > 0 && <span className={styles.kpiChip} data-accent="true">{unlocksCount} {unlocksCount === 1 ? 'unlock' : 'unlocks'}</span>}
+          </div>
+        </div>
 
-        {cursedTurns > 0 && (
-          <p className={styles.facts}>Cursed gear was worn for {TURN_FORMAT.format(cursedTurns)} {cursedTurns === 1 ? 'turn' : 'turns'}.</p>
-        )}
+        <div className={styles.body}>
+          {cursedTurns > 0 && (
+            <p className={styles.facts}>Cursed gear was worn for {TURN_FORMAT.format(cursedTurns)} {cursedTurns === 1 ? 'turn' : 'turns'}.</p>
+          )}
 
         {party !== undefined && party.length > 0 && (
           <section aria-label="The party">
@@ -369,32 +383,23 @@ function SummaryDialog({ report, run }: { report: RunReport; run?: number }) {
         <Unlocked run={run} />
 
         <p className={styles.epitaph}>{epitaph(report)}</p>
+        </div>
 
-        {!past && <AutoRestart />}
-
-        <div className={styles.actions}>
-          {past ? (
-            <Button ref={next} variant="primary" onClick={close}>
-              Close
-            </Button>
-          ) : (
-            <>
-              <Button variant="ghost" onClick={close}>
-                Review log
-              </Button>
-              <Tooltip content={REMATCH_TOOLTIP}>
-                <Button variant="secondary" onClick={rematch}>
-                  Rematch
-                </Button>
-              </Tooltip>
-              <Button variant="secondary" onClick={startNext}>
-                Start next run
-              </Button>
-              <Button ref={next} variant="primary" onClick={openPrepare}>
-                Continue
-              </Button>
-            </>
-          )}
+        <div className={styles.footer}>
+          {nextHint !== null && <p className={styles.nextHint}><span aria-hidden="true">✦ </span>{nextHint}</p>}
+          {!past && <AutoRestart />}
+          <div className={styles.actions}>
+            {past ? (
+              <Button ref={next} variant="primary" onClick={close}>Close</Button>
+            ) : (
+              <>
+                <Button variant="ghost" onClick={close}>Review log</Button>
+                <Tooltip content={REMATCH_TOOLTIP}><Button variant="secondary" onClick={rematch}>Rematch</Button></Tooltip>
+                <Button variant="secondary" onClick={startNext}>Start next run</Button>
+                <Button ref={next} variant="primary" onClick={openPrepare}>Continue</Button>
+              </>
+            )}
+          </div>
         </div>
       </div>
     </div>

@@ -60,14 +60,17 @@ afterEach(() => {
 });
 
 describe('Prepare TalentsPanel & loadouts UI (ETH-088)', () => {
-  it('stays hidden until Training Grounds is owned, then renders slot, budget, overflow, and trees', () => {
+  it('stays hidden until Training Grounds is owned, then renders slot, budget, overflow, and trees', async () => {
+    const user = userEvent.setup();
     loadPrepare(profileWith({ masteryLevel: 10, trainingGrounds: false }));
     render(<PrepareScreen />);
+    await user.click(screen.getByRole('tab', { name: /Builds/ }));
     expect(screen.queryByTestId('prepare-talents')).toBeNull();
     cleanup();
 
     loadPrepare(profileWith({ masteryLevel: 43, trainingGrounds: true }));
     render(<PrepareScreen />);
+    await user.click(screen.getByRole('tab', { name: /Builds/ }));
     const panel = screen.getByTestId('prepare-talents');
     expect(panel.textContent).toContain('Random');
     expect(panel.textContent).toContain('Pick a class in the Party panel to set its talents.');
@@ -78,73 +81,76 @@ describe('Prepare TalentsPanel & loadouts UI (ETH-088)', () => {
     loadPrepare(profileWith({ masteryLevel: 43, trainingGrounds: true }));
     render(<PrepareScreen />);
 
-    // Pick Vanguard for slot 1.
-    const slot0Class = screen.getByRole('combobox', { name: 'Class' });
-    await user.selectOptions(slot0Class, 'class.vanguard');
+    // Pick Vanguard for slot 1 on Embark, then switch to Builds to edit talents and tactics.
+    const slot0Class = () => screen.getByRole('combobox', { name: 'Class' });
+    await user.selectOptions(slot0Class(), 'class.vanguard');
+    await user.click(screen.getByRole('tab', { name: /Builds/ }));
 
-    const panel = screen.getByTestId('prepare-talents');
-    // A class newly put in a slot starts blank; the Mastery points show as unspent.
-    expect(panel.textContent).toContain('Points 0 / 40');
-    expect(panel.textContent).toContain('(40 unspent)');
-    expect(panel.textContent).toContain('Mastery 43');
-    expect(panel.textContent).toContain('+3 max HP');
+    const panel = () => screen.getByTestId('prepare-talents');
+    // A class newly put in a slot starts blank; the Mastery points show as unspent on the shared switcher.
+    expect(panel().textContent).toContain('Points 0 / 40');
+    expect(screen.getByRole('group', { name: 'Party member builds' }).textContent).toContain('(40 unspent)');
+    expect(panel().textContent).toContain('Mastery 43');
+    expect(panel().textContent).toContain('+3 max HP');
 
     // Spend 3 in Thick Hide + 1 in Taunt to unlock row 2, then spend Shield Wall.
-    await user.click(within(panel).getByRole('button', { name: /Thick Hide/ }));
-    const spendBtn = () => within(panel).getByRole('button', { name: 'Spend point' }) as HTMLButtonElement;
+    await user.click(within(panel()).getByRole('button', { name: /Thick Hide/ }));
+    const spendBtn = () => within(panel()).getByRole('button', { name: 'Spend point' }) as HTMLButtonElement;
     await user.click(spendBtn());
     await user.click(spendBtn());
     await user.click(spendBtn());
-    expect(panel.textContent).toContain('Points 3 / 40');
+    expect(panel().textContent).toContain('Points 3 / 40');
 
-    await user.click(within(panel).getByRole('button', { name: /Shield Wall/ }));
+    await user.click(within(panel()).getByRole('button', { name: /Shield Wall/ }));
     expect(spendBtn().disabled).toBe(true);
 
-    await user.click(within(panel).getByRole('button', { name: /^Taunt\s*Ability/ }));
+    await user.click(within(panel()).getByRole('button', { name: /^Taunt\s*Ability/ }));
     await user.click(spendBtn());
-    expect(panel.textContent).toContain('Points 4 / 40');
+    expect(panel().textContent).toContain('Points 4 / 40');
 
     // Unlock row 2 (gate 4): spend Shield Wall; removing Taunt is now blocked (4 - 1 < 4).
-    await user.click(within(panel).getByRole('button', { name: /Shield Wall/ }));
+    await user.click(within(panel()).getByRole('button', { name: /Shield Wall/ }));
     await user.click(spendBtn());
-    expect(panel.textContent).toContain('Points 5 / 40');
-    await user.click(within(panel).getByRole('button', { name: /^Taunt\s*Ability/ }));
-    expect((within(panel).getByRole('button', { name: 'Remove point' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(panel().textContent).toContain('Points 5 / 40');
+    await user.click(within(panel()).getByRole('button', { name: /^Taunt\s*Ability/ }));
+    expect((within(panel()).getByRole('button', { name: 'Remove point' }) as HTMLButtonElement).disabled).toBe(true);
 
     // Spend 2 more Thick Hide + 1 Steadfast -> 8 total, opening row 3 (gate 8).
-    await user.click(within(panel).getByRole('button', { name: /Thick Hide/ }));
+    await user.click(within(panel()).getByRole('button', { name: /Thick Hide/ }));
     await user.click(spendBtn());
     await user.click(spendBtn());
-    await user.click(within(panel).getByRole('button', { name: /Steadfast/ }));
+    await user.click(within(panel()).getByRole('button', { name: /Steadfast/ }));
     await user.click(spendBtn());
-    expect(panel.textContent).toContain('Points 8 / 40');
+    expect(panel().textContent).toContain('Points 8 / 40');
 
     // Row 3 pick-one: pick Unyielding, making Second Breath excluded.
-    await user.click(within(panel).getByRole('button', { name: /Unyielding/ }));
+    await user.click(within(panel()).getByRole('button', { name: /Unyielding/ }));
     await user.click(spendBtn());
-    const breathBtn = within(panel).getByRole('button', { name: /Second Breath/ });
+    const breathBtn = within(panel()).getByRole('button', { name: /Second Breath/ });
     expect(breathBtn.getAttribute('data-status')).toBe('excluded');
     await user.click(breathBtn);
     expect(spendBtn().disabled).toBe(true);
 
     // Save this customized build via BuildBar on TacticsPanel.
-    const tacticsPanel = screen.getByTestId('prepare-tactics');
-    await user.click(within(tacticsPanel).getByRole('button', { name: 'Save build…' }));
-    await user.type(within(tacticsPanel).getByRole('textbox', { name: 'Slot 1 build name' }), 'Custom Bulwark');
-    await user.click(within(tacticsPanel).getByRole('button', { name: 'Save' }));
+    const tacticsPanel = () => screen.getByTestId('prepare-tactics');
+    await user.click(within(tacticsPanel()).getByRole('button', { name: 'Save build…' }));
+    await user.type(within(tacticsPanel()).getByRole('textbox', { name: 'Slot 1 build name' }), 'Custom Bulwark');
+    await user.click(within(tacticsPanel()).getByRole('button', { name: 'Save' }));
     const saved = savedAdventurerBuilds(useProfileStore.getState().profile)[0];
     expect(saved?.talents?.[TALENT_VANGUARD_THICK_HIDE.id]).toBe(5);
     expect(saved?.talents?.[TALENT_VANGUARD_UNYIELDING.id]).toBe(1);
     expect(saved?.talents?.[TALENT_VANGUARD_SECOND_BREATH.id]).toBeUndefined();
 
-    // Switching class clears both tactics and talents (`withoutBuild`).
-    await user.selectOptions(slot0Class, '');
+    // Switching class on Embark clears both tactics and talents (`withoutBuild`).
+    await user.click(screen.getByRole('tab', { name: /Embark/ }));
+    await user.selectOptions(slot0Class(), '');
     expect(useProfileStore.getState().profile.prepare.choices.party.slots[0]?.talents).toBeUndefined();
 
-    // Switch back to Vanguard, reset build to 0, then apply the saved build to restore talents.
-    await user.selectOptions(slot0Class, 'class.vanguard');
-    await user.click(within(panel).getByRole('button', { name: 'Reset build' }));
-    const slotApplyBtn = within(tacticsPanel).getAllByRole('button', { name: 'Apply' })[1];
+    // Switch back to Vanguard, go to Builds, reset build to 0, then apply the saved build to restore talents.
+    await user.selectOptions(slot0Class(), 'class.vanguard');
+    await user.click(screen.getByRole('tab', { name: /Builds/ }));
+    await user.click(within(panel()).getByRole('button', { name: 'Reset build' }));
+    const slotApplyBtn = within(tacticsPanel()).getAllByRole('button', { name: 'Apply' })[1];
     if (!slotApplyBtn) throw new Error('Missing Slot 1 Apply button');
     await user.click(slotApplyBtn);
     expect(useProfileStore.getState().profile.prepare.choices.party.slots[0]?.talents?.[TALENT_VANGUARD_UNYIELDING.id]).toBe(1);
@@ -275,6 +281,7 @@ describe('Prepare TalentsPanel & loadouts UI (ETH-088)', () => {
     };
     loadPrepare(prof);
     const view = render(<PrepareScreen />);
+    await user.click(screen.getByRole('tab', { name: /Builds/ }));
     const talentsPanel = screen.getByTestId('prepare-talents');
     await user.click(within(talentsPanel).getByRole('button', { name: /Test Gate/ }));
     expect(within(talentsPanel).getByRole('region', { name: 'Test Gate details' }).textContent).toContain(`Unlocks tactic: ${GATED_ROLE.name}`);

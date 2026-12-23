@@ -6,7 +6,7 @@
 import { omenRank, rankNumeral } from '../../../content';
 import { activeOmens, availableOmens, multiplierText, OMEN_MULTIPLIER_TEXT, omenBreakdown, omenMultiplier } from '../../../meta';
 import { Explain } from '../../codex/Explain';
-import { Tooltip } from '../../kit';
+import { Button, Tooltip } from '../../kit';
 import styles from '../panels.module.css';
 import type { PreparePanelProps } from '../types';
 
@@ -20,23 +20,30 @@ export function OmensPanel({ profile, choices, update }: PreparePanelProps) {
   };
   return (
     <div className={styles.choices}>
-      <p className={styles.multiplier} data-testid="omen-multiplier">
-        <Tooltip
-          content={
-            <>
-              <strong>Reward multiplier</strong>
-              <br />
-              {lines.length === 0 ? 'No Omens on: ×1.00.' : `1.00 base${lines.map((l) => ` + ${l.bonus.toFixed(2)} ${l.name} ${rankNumeral(l.rank)}`).join('')} = ${multiplierText(omenMultiplier(active))}.`}
-              <br />
-              {OMEN_MULTIPLIER_TEXT}
-            </>
-          }
-        >
-          Reward multiplier
-        </Tooltip>
-        {': '}
-        {multiplierText(omenMultiplier(active))}
-      </p>
+      <div className={styles.omenHeader}>
+        <p className={styles.multiplier} data-testid="omen-multiplier" data-active={active.length > 0 || undefined}>
+          <Tooltip
+            content={
+              <>
+                <strong>Reward multiplier</strong>
+                <br />
+                {lines.length === 0 ? 'No Omens on: ×1.00.' : `1.00 base${lines.map((l) => ` + ${l.bonus.toFixed(2)} ${l.name} ${rankNumeral(l.rank)}`).join('')} = ${multiplierText(omenMultiplier(active))}.`}
+                <br />
+                {OMEN_MULTIPLIER_TEXT}
+              </>
+            }
+          >
+            Reward multiplier
+          </Tooltip>
+          {': '}
+          <span className={styles.multiplierValue}>{multiplierText(omenMultiplier(active))}</span>
+        </p>
+        {active.length > 0 && (
+          <Button variant="ghost" onClick={() => update('omens', { ranks: {} })}>
+            Clear all
+          </Button>
+        )}
+      </div>
       {omens.map((def) => {
         const rank = active.find((o) => o.id === def.id)?.rank ?? 0;
         return (

@@ -36,9 +36,11 @@ export function SpeedControls() {
   const resumeSpeed = useSimStore((s) => s.resumeSpeed);
   const setSpeed = useSimStore((s) => s.setSpeed);
   const togglePause = useSimStore((s) => s.togglePause);
+  const stepOnce = useSimStore((s) => s.stepOnce);
   const stopped = useSimStore((s) => s.error !== null);
   const paused = speed === 0;
   const pauseKeys = keyHint({ type: 'togglePause' });
+  const stepKeys = keyHint({ type: 'stepOnce' });
 
   return (
     <div role="group" aria-label="Sim speed" className={styles.group}>
@@ -71,6 +73,34 @@ export function SpeedControls() {
         >
           <span aria-hidden="true" className={styles.pauseIcon} />
           <span className="sr-only">Pause</span>
+        </Button>
+      </Tooltip>
+      <Tooltip
+        placement="bottom"
+        content={
+          <>
+            <strong>Step 1 turn</strong>
+            <br />
+            {stopped ? STOPPED_HINT : 'Pause and advance the run by one party turn.'}
+            {stepKeys.hint && !stopped && (
+              <>
+                <br />
+                {stepKeys.hint}
+              </>
+            )}
+          </>
+        }
+      >
+        <Button
+          className={styles.segment}
+          aria-label="Step 1 turn"
+          aria-disabled={stopped || undefined}
+          aria-keyshortcuts={stepKeys.keys || undefined}
+          onClick={() => {
+            if (!stopped) stepOnce();
+          }}
+        >
+          +1
         </Button>
       </Tooltip>
       {RUNNING_SPEEDS.map((step) => {

@@ -78,10 +78,10 @@ describe('Tier II and The Long Muster', () => {
     expect(gate && describeGate(gate)).toContain('Tier 4 and up open when you');
     const below = own(newProfile(), ['upgrade.second_berth', 'upgrade.outrider_training']);
     expect(questOffer(below, CONTRACT_LONG_MUSTER).state).toBe('locked');
-    // Ten open nodes in Tier I (a ranked node counts by its ranks, a pick-one group as one; Training Grounds made it ten): five bought is half (ceil(5) = 5).
-    const four = own(below, ['upgrade.fenling_recruitment', 'upgrade.contract_board']);
-    expect(questOffer(four, CONTRACT_LONG_MUSTER).state).toBe('locked');
-    expect(questOffer(own(four, ['upgrade.stalkers_ledger']), CONTRACT_LONG_MUSTER)).toEqual({ state: 'offered' });
+    // Eleven open nodes in Tier I (no pick-one pairs; ranked nodes count by their ranks): six bought is half (ceil(5.5) = 6).
+    const five = own(below, ['upgrade.fenling_recruitment', 'upgrade.contract_board', 'upgrade.stalkers_ledger']);
+    expect(questOffer(five, CONTRACT_LONG_MUSTER).state).toBe('locked');
+    expect(questOffer(own(five, ['upgrade.training_grounds']), CONTRACT_LONG_MUSTER)).toEqual({ state: 'offered' });
   });
 });
 

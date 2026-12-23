@@ -196,15 +196,13 @@ export const UPGRADE_BATTLEFIELD_DIAGRAMS = defineUpgrade({
   id: 'upgrade.battlefield_diagrams',
   name: 'Battlefield Diagrams',
   description:
-    'Chalked footwork plates showing where a weapon lands cleanest. Every adventurer gains +1 accuracy. ' +
-    'Pick this or Marching Charts; respec to change.',
+    'Chalked footwork plates showing where a weapon lands cleanest. Every adventurer gains +1 accuracy.',
   tags: ['party', 'numeric'],
   building,
   tier: 3,
   column: 1,
   cost: { renown: 660 },
   requires: [UPGRADE_TARGET_TREATISES.id],
-  exclusiveGroup: 'library.row3',
   grants: [{ kind: 'bundle', scope: 'party', bundle: { modifiers: [{ stat: 'accuracy', op: 'add', value: 1 }] } }],
 });
 
@@ -212,15 +210,13 @@ export const UPGRADE_MARCHING_CHARTS = defineUpgrade({
   id: 'upgrade.marching_charts',
   name: 'Marching Charts',
   description:
-    'Lantern-line tables for watching corners and long halls. Every adventurer sees 1 tile further. ' +
-    'Pick this or Battlefield Diagrams; respec to change.',
+    'Lantern-line tables for watching corners and long halls. Every adventurer sees 1 tile further.',
   tags: ['party', 'capability'],
   building,
   tier: 3,
   column: 2,
   cost: { renown: 660 },
   requires: [UPGRADE_WARDING_LORE.id],
-  exclusiveGroup: 'library.row3',
   grants: [{ kind: 'bundle', scope: 'party', bundle: { modifiers: [{ stat: 'sight', op: 'add', value: 1 }] } }],
 });
 
@@ -299,7 +295,7 @@ export const UPGRADE_WITHDRAWAL_CHARTS = defineUpgrade({
   name: 'Withdrawal Charts',
   description:
     'Fallback routes inked for companies breaking contact in narrow stone. Every adventurer gains 8% flee chance per rank, up to 3 ranks. ' +
-    'Each rank costs more than the one before. Pick this or Field Glossaries; respec to change.',
+    'Each rank costs more than the one before.',
   tags: ['party', 'numeric', 'flee'],
   building,
   tier: 5,
@@ -307,7 +303,6 @@ export const UPGRADE_WITHDRAWAL_CHARTS = defineUpgrade({
   cost: { renown: 750 },
   requires: [],
   ranks: { max: 3, costGrowth: 1.5 },
-  exclusiveGroup: 'library.row5',
   grants: [{ kind: 'bundle', scope: 'party', bundle: { modifiers: [{ stat: 'flee', op: 'add', value: 8 }] } }],
 });
 
@@ -316,7 +311,7 @@ export const UPGRADE_FIELD_GLOSSARIES = defineUpgrade({
   name: 'Field Glossaries',
   description:
     'Pocket guides to seals, runes and strange bottles found below. Every adventurer gains 8% identify chance per rank, up to 3 ranks. ' +
-    'Each rank costs more than the one before. Pick this or Withdrawal Charts; respec to change.',
+    'Each rank costs more than the one before.',
   tags: ['party', 'numeric', 'identify'],
   building,
   tier: 5,
@@ -324,7 +319,6 @@ export const UPGRADE_FIELD_GLOSSARIES = defineUpgrade({
   cost: { renown: 750 },
   requires: [],
   ranks: { max: 3, costGrowth: 1.5 },
-  exclusiveGroup: 'library.row5',
   grants: [{ kind: 'bundle', scope: 'party', bundle: { modifiers: [{ stat: 'identify', op: 'add', value: 8 }] } }],
 });
 
@@ -353,7 +347,7 @@ export const UPGRADE_DISRUPTION_DRILLS = defineUpgrade({
   tier: 6,
   column: 2,
   cost: { renown: 1800 },
-  requires: [],
+  requires: [UPGRADE_SKIRMISH_TREATISE.id],
   grants: [
     { kind: 'unlock', id: ROLE_CONTROLLER.id },
     { kind: 'unlock', id: HABIT_SOFTENS_TARGETS.id },
@@ -369,7 +363,7 @@ export const UPGRADE_NIGHTWATCH_NOTES = defineUpgrade({
   tier: 7,
   column: 1,
   cost: { renown: 2400 },
-  requires: [],
+  requires: [UPGRADE_DISRUPTION_DRILLS.id],
   grants: [
     { kind: 'unlock', id: HABIT_AMBUSHER.id },
     { kind: 'unlock', id: HABIT_LIGHT_FOOTED.id },

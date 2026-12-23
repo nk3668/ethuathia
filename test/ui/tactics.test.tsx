@@ -154,8 +154,10 @@ describe('party cards', () => {
 describe('the Prepare panel', () => {
   beforeEach(() => useRunStore.setState({ screen: 'prepare' }));
 
-  it('is in the Loadout & tactics column and asks for a class before per-slot picks', () => {
+  it('is in the Loadout & tactics column on the Builds tab and asks for a class before per-slot picks', async () => {
+    const user = userEvent.setup();
     render(<PrepareScreen />);
+    await user.click(screen.getByRole('tab', { name: /Builds/ }));
     expect(screen.getByRole('group', { name: 'Loadout & tactics' })).toBeTruthy();
     const panel = within(screen.getByTestId('prepare-tactics'));
     expect(panel.getByText(/Pick a class in the Party panel/)).toBeTruthy();
@@ -171,6 +173,7 @@ describe('the Prepare panel', () => {
       },
     }));
     render(<PrepareScreen />);
+    await user.click(screen.getByRole('tab', { name: /Builds/ }));
     const panel = within(screen.getByTestId('prepare-tactics'));
     await user.selectOptions(panel.getByRole('combobox', { name: 'Stance' }), 'tactic.cautious');
     await user.selectOptions(panel.getByRole('combobox', { name: 'Role' }), 'tactic.healer');

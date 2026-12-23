@@ -234,10 +234,11 @@ export function parseUpgradeEntry(raw: string): { id: string; rank: number; forc
 
 /**
  * Builds a checked `Profile` for a headless sweep from `preset` and `upgrades`.
- * Preset nodes are purchased through `purchase()` so tree prerequisites hold; explicit
- * `--upgrades` nodes use `purchase()` when unlocked or attach directly (after checking existence
- * and `exclusiveGroup` conflicts) so isolated upgrade sweeps like `--upgrades upgrade.hardy_recruits`
- * work without forcing extra berth prerequisites.
+ * Preset nodes are purchased through `purchase()` when unlocked or attached directly when only
+ * earlier tree prerequisites are missing (matching explicit `--upgrades` below, so preset sim
+ * fixtures keep their exact owned set without pulling in unrelated perks like Appraiser’s Eye).
+ * Explicit `--upgrades` nodes also allow revealed nodes, Cartographer charts, and (with `!`) closed
+ * building tiers, while checking existence and `exclusiveGroup` conflicts.
  */
 export function buildHeadlessProfile(preset: HeadlessPreset = 'fresh', upgrades: readonly string[] = []): Profile {
   const base = newProfile();
@@ -246,7 +247,16 @@ export function buildHeadlessProfile(preset: HeadlessPreset = 'fresh', upgrades:
   if (preset === 'progressed') {
     // The Smithy's Reinforced Wagon (the third berth) needs the Smithy open, which its quest does in a real game.
     profile = { ...profile, milestones: { unlocked: [...profile.milestones.unlocked, { id: BUILDING_SMITHY.id, run: 1 }] } };
-    for (const id of PROGRESSED_UPGRADES) profile = purchase(profile, id);
+    for (const id of PROGRESSED_UPGRADES) {
+      const check = canPurchase(profile, id);
+      if (check.ok) {
+        profile = purchase(profile, id);
+      } else if (check.status === 'locked' && (check.missing?.length ?? 0) > 0) {
+        profile = { ...profile, upgrades: { ...profile.upgrades, owned: [...profile.upgrades.owned, id] } };
+      } else {
+        throw new RangeError(`Cannot apply preset upgrade "${id}": ${check.reason}`);
+      }
+    }
   }
 
   for (const rawEntry of upgrades) {

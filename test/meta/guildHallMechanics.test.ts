@@ -11,7 +11,10 @@ import {
   UPGRADE_EXTRACTION_DRILLS,
   UPGRADE_FIELD_RATIONS,
   UPGRADE_GUILD_CHRONICLES,
+  UPGRADE_HARDY_RECRUITS,
+  UPGRADE_MEDICS_SATCHEL,
   UPGRADE_MYSTERY_CRATE,
+  UPGRADE_SEASONED_CONSTITUTION,
   UPGRADE_SECOND_CONTRACT_BOARD,
   UPGRADE_WAYMARK_LANTERNS,
   UPGRADES,
@@ -58,41 +61,57 @@ describe('layout', () => {
 
   it('keeps Rations and Drills in Tier I and Waymark and the Crate behind the Long Muster', () => {
     const fresh: Profile = { ...newProfile(), currencies: { renown: 1_000_000, trophies: 0, fragments: 0, favor: {} } };
-    expect(canPurchase(fresh, UPGRADE_FIELD_RATIONS.id).ok).toBe(true);
-    expect(canPurchase(fresh, UPGRADE_EXTRACTION_DRILLS.id).ok).toBe(true);
+    expect(canPurchase(fresh, UPGRADE_FIELD_RATIONS.id)).toMatchObject({ ok: false, status: 'locked', missing: [UPGRADE_HARDY_RECRUITS.id] });
+    const withHardy = purchase(fresh, UPGRADE_HARDY_RECRUITS.id);
+    expect(canPurchase(withHardy, UPGRADE_FIELD_RATIONS.id).ok).toBe(true);
+    expect(canPurchase(fresh, UPGRADE_EXTRACTION_DRILLS.id)).toMatchObject({ ok: false, status: 'locked', missing: [UPGRADE_FIELD_RATIONS.id] });
+    const withRations = purchase(withHardy, UPGRADE_FIELD_RATIONS.id);
+    expect(canPurchase(withRations, UPGRADE_EXTRACTION_DRILLS.id).ok).toBe(true);
     for (const id of [UPGRADE_WAYMARK_LANTERNS.id, UPGRADE_MYSTERY_CRATE.id]) {
       expect(canPurchase(fresh, id)).toMatchObject({ ok: false, status: 'locked' });
-      expect(canPurchase(rich(), id).ok).toBe(true);
     }
+    expect(canPurchase(rich(), UPGRADE_WAYMARK_LANTERNS.id)).toMatchObject({ ok: false, status: 'locked', missing: [UPGRADE_MEDICS_SATCHEL.id] });
+    const withMedic = purchase(rich(), UPGRADE_MEDICS_SATCHEL.id);
+    expect(canPurchase(withMedic, UPGRADE_WAYMARK_LANTERNS.id).ok).toBe(true);
+    expect(canPurchase(withMedic, UPGRADE_MYSTERY_CRATE.id)).toMatchObject({ ok: false, status: 'locked', missing: [UPGRADE_SEASONED_CONSTITUTION.id] });
+    expect(canPurchase(purchase(withMedic, UPGRADE_SEASONED_CONSTITUTION.id), UPGRADE_MYSTERY_CRATE.id).ok).toBe(true);
   });
 });
 
-describe('the pick-one pairs', () => {
-  it('make Drills and the Contract Board, and Waymark and Guild Chronicles, exclusive', () => {
-    expect(UPGRADE_CONTRACT_BOARD.exclusiveGroup).toBe(UPGRADE_EXTRACTION_DRILLS.exclusiveGroup);
-    expect(UPGRADE_GUILD_CHRONICLES.exclusiveGroup).toBe(UPGRADE_WAYMARK_LANTERNS.exclusiveGroup);
-    const board = purchase(purchase(rich(), 'upgrade.second_berth'), UPGRADE_CONTRACT_BOARD.id);
-    expect(nodeStatus(board, UPGRADE_EXTRACTION_DRILLS.id)).toBe('excluded');
-    const chronicles = purchase(rich(), UPGRADE_GUILD_CHRONICLES.id);
-    expect(nodeStatus(chronicles, UPGRADE_WAYMARK_LANTERNS.id)).toBe('excluded');
-    const drills = purchase(rich(), UPGRADE_EXTRACTION_DRILLS.id);
-    expect(nodeStatus(drills, UPGRADE_CONTRACT_BOARD.id)).toBe('excluded');
+describe('formerly exclusive pairs are all unlockable', () => {
+  it('allows buying both Drills and the Contract Board, and both Waymark and Guild Chronicles', () => {
+    expect(UPGRADE_CONTRACT_BOARD.exclusiveGroup).toBeUndefined();
+    expect(UPGRADE_EXTRACTION_DRILLS.exclusiveGroup).toBeUndefined();
+    expect(UPGRADE_GUILD_CHRONICLES.exclusiveGroup).toBeUndefined();
+    expect(UPGRADE_WAYMARK_LANTERNS.exclusiveGroup).toBeUndefined();
+    const withRations = purchase(purchase(rich(), 'upgrade.hardy_recruits'), UPGRADE_FIELD_RATIONS.id);
+    const withBoard = purchase(purchase(withRations, 'upgrade.second_berth'), UPGRADE_CONTRACT_BOARD.id);
+    expect(canPurchase(withBoard, UPGRADE_EXTRACTION_DRILLS.id).ok).toBe(true);
+    const withBothTier1 = purchase(withBoard, UPGRADE_EXTRACTION_DRILLS.id);
+    expect(nodeStatus(withBothTier1, UPGRADE_CONTRACT_BOARD.id)).toBe('owned');
+    expect(withBothTier1.upgrades.owned).toContain(UPGRADE_EXTRACTION_DRILLS.id);
+
+    const withChronicles = purchase(purchase(rich(), UPGRADE_MEDICS_SATCHEL.id), UPGRADE_GUILD_CHRONICLES.id);
+    expect(canPurchase(withChronicles, UPGRADE_WAYMARK_LANTERNS.id).ok).toBe(true);
+    const withBothTier2 = purchase(withChronicles, UPGRADE_WAYMARK_LANTERNS.id);
+    expect(nodeStatus(withBothTier2, UPGRADE_WAYMARK_LANTERNS.id)).toBe('owned');
   });
 
-  it('keep an old save that owns the Contract Board or Chronicles as it was', () => {
-    const old = own(rich(), ['upgrade.second_berth', UPGRADE_CONTRACT_BOARD.id, UPGRADE_GUILD_CHRONICLES.id], { [UPGRADE_GUILD_CHRONICLES.id]: 2 });
+  it('keeps an old save that owns the Contract Board or Chronicles and allows buying the other node', () => {
+    const old = own(rich(), ['upgrade.second_berth', 'upgrade.hardy_recruits', UPGRADE_FIELD_RATIONS.id, UPGRADE_MEDICS_SATCHEL.id, UPGRADE_CONTRACT_BOARD.id, UPGRADE_GUILD_CHRONICLES.id], { [UPGRADE_GUILD_CHRONICLES.id]: 2 });
     const loaded = decodeSave(encodeSave(old, 1));
     expect(loaded.ok).toBe(true);
     if (!loaded.ok) return;
     expect(loaded.profile.upgrades.owned).toEqual(old.upgrades.owned);
     expect(capacity(loaded.profile, 'contractSlots', 1)).toBe(2);
-    expect(nodeStatus(loaded.profile, UPGRADE_EXTRACTION_DRILLS.id)).toBe('excluded');
-    expect(nodeStatus(loaded.profile, UPGRADE_WAYMARK_LANTERNS.id)).toBe('excluded');
+    expect(nodeStatus(loaded.profile, UPGRADE_EXTRACTION_DRILLS.id)).toBe('available');
+    expect(nodeStatus(loaded.profile, UPGRADE_WAYMARK_LANTERNS.id)).toBe('available');
   });
 
-  it('no longer tie the Second Contract Board to the Contract Board', () => {
+  it('no longer ties the Second Contract Board to the Contract Board', () => {
     expect(UPGRADE_SECOND_CONTRACT_BOARD.requires).toEqual([]);
-    const withDrills = purchase(rich(), UPGRADE_EXTRACTION_DRILLS.id);
+    const withRations = purchase(purchase(rich(), UPGRADE_HARDY_RECRUITS.id), UPGRADE_FIELD_RATIONS.id);
+    const withDrills = purchase(withRations, UPGRADE_EXTRACTION_DRILLS.id);
     expect(canPurchase(withDrills, UPGRADE_SECOND_CONTRACT_BOARD.id).ok).toBe(true);
   });
 });

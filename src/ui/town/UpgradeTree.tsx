@@ -1,18 +1,16 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { BUILDINGS, buildingNodes, CONTRACTS, maxRank, opensBuilding, opensTier, tierBand, tierGateId, TREE_KIND_INFO, UPGRADE_HELP, UPGRADES } from '../../content';
+import { BUILDINGS, buildingNodes, CONTRACTS, maxRank, opensBuilding, opensTier, TREE_KIND_INFO, UPGRADE_HELP, UPGRADES } from '../../content';
 import type { TierGate, UpgradeNodeDef } from '../../content';
 import { formatNumber } from '../../core';
 import {
   canPurchase,
-  closedGates,
   describeGate,
   formatCurrencies,
   gateGoal,
   nextRankCost,
   nodeCost,
   nodeStatus,
-  latestUnlocks,
   owns,
   questOffer,
   rankOf,
@@ -22,113 +20,239 @@ import {
   shortfall,
 } from '../../meta';
 import type { Currencies, NodeStatus, Profile } from '../../meta';
-import { Button, Card, NodeTree, nodeTreeStyles, Tooltip } from '../kit';
-import type { NodeTreeDivider, NodeTreeEdge } from '../kit';
+import { Button, Card, nodeTreeStyles, Tooltip } from '../kit';
 import { cx } from '../kit/cx';
+import type { PrepareHubTab } from '../prepare/types';
 import { FRAGMENTS_ICON } from '../shell/fragments';
 import { useProfileStore } from '../stores/profileStore';
 import { useRunActive } from '../stores/runStore';
+import { HorizontalChainGraph } from './HorizontalChainGraph';
 import { NodeFacts, NodeTooltip } from './NodeFacts';
-import { feeText, roman, STATUS_TEXT } from './nodeText';
+import { feeText, nodeKindTag, roman, shortNodeEffect, STATUS_TEXT } from './nodeText';
+import { QuestAction } from './QuestAction';
+import { buildingProgress, buildTierBands, connectedPath } from './treeBands';
+import type { TierBandGroup } from './treeBands';
 import styles from './UpgradeTree.module.css';
 
-const STATUS_ICON: Readonly<Partial<Record<NodeStatus, string>>> = { owned: '✓', locked: '🔒' };
+const STATUS_ICON: Readonly<Partial<Record<NodeStatus, string>>> = { owned: '✓', locked: '🔒', available: '●' };
 
 export interface UpgradeTreeProps {
   /** The building whose tree to draw (`building.guild_hall`). */
   buildingId: string;
+  /** Optional Prepare Hub tab switcher for one-click quest shortcuts (ETH-384). */
+  onOpenTab?(tab: PrepareHubTab): void;
 }
 
 /**
- * A building's upgrade tree as a node graph (docs/VISUAL-DESIGN.md §5.2): one row per tier,
- * prerequisite lines between rows and an "or" between the nodes of a pick-one group. Every
- * node has a tooltip; selecting one shows its details with Buy and Respec below the graph.
+ * A building's upgrade tree organized into real Building Tier bands (ETH-384 Option 3):
+ * each tier separates standalone direct upgrades (grid) from connected dependency chains
+ * (`HorizontalChainGraph`). Locked tiers collapse behind a **Preview** toggle until opened;
+ * the affordable badge toggles an affordable-only highlight; double-clicking an available node
+ * buys it immediately.
  */
-export function UpgradeTree({ buildingId }: UpgradeTreeProps) {
+export function UpgradeTree({ buildingId, onOpenTab }: UpgradeTreeProps) {
   const profile = useProfileStore((s) => s.profile);
   const [selected, setSelected] = useState<string | null>(null);
+  const [hovered, setHovered] = useState<string | null>(null);
+  const [affordableOnly, setAffordableOnly] = useState(false);
+  const [expandedLocked, setExpandedLocked] = useState<ReadonlySet<number>>(() => new Set());
   const nodes = buildingNodes(buildingId);
   if (nodes.length === 0) return <p className={styles.empty}>Nothing to build here yet.</p>;
 
-  const tiers = Math.max(...nodes.map((n) => n.tier));
-  const columns = Math.max(...nodes.map((n) => n.column)) + 1;
-  // The bands the latest run opened (ETH-170): their tier labels and a note say so.
   const building = BUILDINGS.get(buildingId);
-  const freshIds = new Set(latestUnlocks(profile).map((u) => u.id));
-  const freshBands = (building.tierGates ?? []).filter((g) => freshIds.has(tierGateId(buildingId, g.fromTier))).map((g) => tierBand(building, g.fromTier));
+  const bands = buildTierBands(building, nodes, profile);
+  const affordableIds = new Set(nodes.filter((n) => canPurchase(profile, n.id).ok).map((n) => n.id));
+  const highlight =
+    hovered !== null
+      ? connectedPath(nodes, hovered)
+      : affordableOnly && affordableIds.size > 0
+        ? { nodes: affordableIds, edges: new Set<string>() }
+        : connectedPath(nodes, selected);
   const selectedNode = selected !== null && UPGRADES.has(selected) ? UPGRADES.get(selected) : null;
 
-  const rowLabels = Array.from({ length: tiers }, (_, i) => ({
-    label: roman(i + 1),
-    fresh: freshBands.includes(tierBand(building, i + 1)),
-  }));
-  const edges: NodeTreeEdge[] = nodes.flatMap((node) =>
-    node.requires.filter(UPGRADES.has.bind(UPGRADES)).map((reqId) => {
-      const req = UPGRADES.get(reqId);
-      return {
-        key: `${reqId}>${node.id}`,
-        fromRow: req.tier,
-        fromColumn: req.column,
-        toRow: node.tier,
-        toColumn: node.column,
-        open: owns(profile, reqId),
-      };
-    }),
-  );
-  const dividers: NodeTreeDivider[] = closedGates(profile, buildingId)
-    .filter((gate) => gate.fromTier <= tiers)
-    .map((gate) => ({
-      key: gate.id,
-      row: gate.fromTier,
-      render: (y) => (
-        <GateDivider key={gate.id} gate={gate} buildingId={buildingId} band={tierBand(building, gate.fromTier)} y={y} />
-      ),
-    }));
+  const toggleBand = (bandNum: number) => {
+    setExpandedLocked((prev) => {
+      const next = new Set(prev);
+      if (next.has(bandNum)) next.delete(bandNum);
+      else next.add(bandNum);
+      return next;
+    });
+  };
 
   return (
     <div className={styles.tree}>
-      <TreeHeader buildingId={buildingId} profile={profile} />
-      {freshBands.length > 0 && (
-        <p className={styles.hint}>
-          <span className={styles.fresh}>New</span> {freshBands.map((b) => `Tier ${roman(b)}`).join(' and ')} just opened.
-        </p>
-      )}
-      <NodeTree
-        rows={tiers}
-        columns={columns}
-        rowLabels={rowLabels}
-        edges={edges}
-        orMarks={orMarks(nodes).map((m) => ({ key: m.key, row: m.tier, column: m.column }))}
-        dividers={dividers}
-        ariaLabel="Upgrades"
-        nodes={nodes.map((node) => ({
-          id: node.id,
-          row: node.tier,
-          column: node.column,
-          render: () => (
-            <TreeNode
-              node={node}
-              profile={profile}
-              selected={node.id === selected}
-              onSelect={() => setSelected(node.id === selected ? null : node.id)}
-            />
-          ),
-        }))}
+      <TreeHeader
+        buildingId={buildingId}
+        profile={profile}
+        affordableOnly={affordableOnly}
+        onToggleAffordable={() => setAffordableOnly((v) => !v)}
       />
-      {selectedNode ? (
-        <NodeDetail node={selectedNode} profile={profile} />
-      ) : (
-        <p className={styles.hint}>Select an upgrade to see what it does and buy it.</p>
-      )}
+      <div className={styles.workspace}>
+        <div role="list" aria-label="Upgrades" className={styles.bands}>
+          {bands.map((band) => (
+            <TierBandSection
+              key={band.band}
+              band={band}
+              buildingId={buildingId}
+              profile={profile}
+              selected={selected}
+              collapsed={band.gate !== null && !expandedLocked.has(band.band)}
+              onToggleExpand={() => toggleBand(band.band)}
+              onOpenTab={onOpenTab}
+              highlight={highlight}
+              onSelect={(id, keepOpen) => setSelected(keepOpen ? id : id === selected ? null : id)}
+              onHover={setHovered}
+            />
+          ))}
+        </div>
+        <div className={styles.inspector}>
+          {selectedNode ? (
+            <NodeDetail node={selectedNode} profile={profile} />
+          ) : (
+            <p className={styles.hint}>Select an upgrade to inspect it, or double-click an available one to buy.</p>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
 
-/** The tree's kind (Foundation or Tactic, with a tooltip saying what that means) and Reset tree. */
-function TreeHeader({ buildingId, profile }: { buildingId: string; profile: Profile }) {
+interface TierBandSectionProps {
+  band: TierBandGroup;
+  buildingId: string;
+  profile: Profile;
+  selected: string | null;
+  collapsed: boolean;
+  onToggleExpand(): void;
+  onOpenTab?(tab: PrepareHubTab): void;
+  highlight: ReturnType<typeof connectedPath>;
+  onSelect(id: string, keepOpen?: boolean): void;
+  onHover(id: string | null): void;
+}
+
+function TierBandSection({
+  band,
+  buildingId,
+  profile,
+  selected,
+  collapsed,
+  onToggleExpand,
+  onOpenTab,
+  highlight,
+  onSelect,
+  onHover,
+}: TierBandSectionProps) {
+  const both = band.standalone.length > 0 && band.chains.length > 0;
+  const tierQuest =
+    band.gate === null
+      ? undefined
+      : CONTRACTS.all().find((c) => opensBuilding(c) === buildingId && opensTier(c) === band.gate?.fromTier);
+
+  return (
+    <section
+      className={styles.band}
+      data-locked={band.gate !== null ? 'true' : undefined}
+      data-collapsed={collapsed ? 'true' : undefined}
+      aria-label={`Tier ${roman(band.band)}`}
+    >
+      <div className={styles.bandHeader}>
+        {band.gate !== null ? (
+          <GateHeader gate={band.gate} buildingId={buildingId} band={band.band} />
+        ) : (
+          <div className={styles.bandTitleRow}>
+            <h3 className={styles.bandTitle}>Tier {roman(band.band)}</h3>
+            {band.fresh && (
+              <>
+                <span className={styles.fresh}>New</span>
+                <span className="sr-only">Tier {roman(band.band)} just opened.</span>
+              </>
+            )}
+          </div>
+        )}
+        <div className={styles.bandControls}>
+          {band.gate !== null ? (
+            <>
+              <span className={styles.bandProgress}>
+                {band.totalCount} {band.totalCount === 1 ? 'upgrade' : 'upgrades'}
+              </span>
+              {tierQuest !== undefined && <QuestAction quest={tierQuest} onOpenTab={onOpenTab} />}
+              <Button variant="ghost" aria-expanded={!collapsed} onClick={onToggleExpand}>
+                {collapsed ? 'Preview ▸' : 'Hide ▾'}
+              </Button>
+            </>
+          ) : (
+            <span className={styles.bandProgress}>
+              {band.ownedCount}/{band.totalCount} bought
+            </span>
+          )}
+        </div>
+      </div>
+
+      {!collapsed && band.standalone.length > 0 && (
+        <div className={styles.bandGroup}>
+          {both && <p className={styles.sectionLabel}>Direct upgrades</p>}
+          <div className={styles.standaloneGrid}>
+            {band.standalone.map((node) => (
+              <div
+                key={node.id}
+                role="listitem"
+                data-path={highlight === null ? undefined : highlight.nodes.has(node.id) ? 'active' : 'dim'}
+                className={styles.standaloneCell}
+              >
+                <TreeNode
+                  node={node}
+                  profile={profile}
+                  crossBandReqs={[]}
+                  selected={node.id === selected}
+                  onSelect={(keepOpen) => onSelect(node.id, keepOpen)}
+                  onHover={onHover}
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {!collapsed && band.chains.length > 0 && (
+        <div className={styles.bandGroup}>
+          {both && <p className={styles.sectionLabel}>Upgrade paths</p>}
+          <HorizontalChainGraph
+            chains={band.chains}
+            profile={profile}
+            highlight={highlight}
+            renderNode={(entry) => (
+              <TreeNode
+                node={entry.node}
+                profile={profile}
+                crossBandReqs={entry.crossBandReqs}
+                selected={entry.node.id === selected}
+                onSelect={(keepOpen) => onSelect(entry.node.id, keepOpen)}
+                onHover={onHover}
+              />
+            )}
+          />
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** The tree's kind, bought/affordable counters, and Reset tree. */
+function TreeHeader({
+  buildingId,
+  profile,
+  affordableOnly,
+  onToggleAffordable,
+}: {
+  buildingId: string;
+  profile: Profile;
+  affordableOnly: boolean;
+  onToggleAffordable(): void;
+}) {
   const runActive = useRunActive();
   const doReset = useProfileStore((s) => s.resetTree);
   const info = TREE_KIND_INFO[BUILDINGS.get(buildingId).kind];
+  const progress = buildingProgress(profile, buildingId);
   const plan = resetPlan(profile, buildingId);
   const reason = respecBlock({ runActive }) ?? (plan === null ? 'Nothing in this tree is bought yet.' : null);
   return (
@@ -139,6 +263,21 @@ function TreeHeader({ buildingId, profile }: { buildingId: string; profile: Prof
           {info.name} tree
         </span>
       </Tooltip>
+      <span className={styles.progressCount}>
+        {progress.owned}/{progress.total} bought
+      </span>
+      {progress.affordable > 0 && (
+        <Tooltip content="Highlight affordable upgrades only.">
+          <button
+            type="button"
+            aria-pressed={affordableOnly}
+            className={cx(styles.affordableToggle, affordableOnly && styles.affordableToggleActive)}
+            onClick={onToggleAffordable}
+          >
+            {progress.affordable} affordable
+          </button>
+        </Tooltip>
+      )}
       <Button disabledReason={reason} onClick={() => doReset(buildingId, runActive)}>
         Reset tree
       </Button>
@@ -151,24 +290,13 @@ function TreeHeader({ buildingId, profile }: { buildingId: string; profile: Prof
   );
 }
 
-/** Where to draw "or": between neighbouring nodes of the same pick-one group on a row. */
-function orMarks(nodes: readonly UpgradeNodeDef[]): { key: string; tier: number; column: number }[] {
-  const marks: { key: string; tier: number; column: number }[] = [];
-  for (const node of nodes) {
-    if (node.exclusiveGroup === undefined) continue;
-    const right = nodes.find(
-      (n) => n.exclusiveGroup === node.exclusiveGroup && n.tier === node.tier && n.column === node.column + 1,
-    );
-    if (right) marks.push({ key: `${node.id}|${right.id}`, tier: node.tier, column: right.column });
-  }
-  return marks;
-}
-
 interface TreeNodeProps {
   node: UpgradeNodeDef;
   profile: Profile;
+  crossBandReqs: readonly string[];
   selected: boolean;
-  onSelect(): void;
+  onSelect(keepOpen?: boolean): void;
+  onHover(id: string | null): void;
 }
 
 const STATUS_CLASS: Readonly<Partial<Record<NodeStatus, string>>> = {
@@ -178,13 +306,17 @@ const STATUS_CLASS: Readonly<Partial<Record<NodeStatus, string>>> = {
   excluded: nodeTreeStyles.excluded,
 };
 
-function TreeNode({ node, profile, selected, onSelect }: TreeNodeProps) {
+function TreeNode({ node, profile, crossBandReqs, selected, onSelect, onHover }: TreeNodeProps) {
+  const buy = useProfileStore((s) => s.purchase);
+  const runActive = useRunActive();
   const status = nodeStatus(profile, node.id);
   const rank = rankOf(profile, node.id);
   const max = maxRank(node);
+  const kindTag = nodeKindTag(node);
   // A partly bought ranked node is still "available" for its next rank; its check mark shows what is owned.
-  const icon = STATUS_ICON[status] ?? (rank > 0 ? '✓' : undefined);
+  const icon = status === 'owned' || rank > 0 ? '✓' : STATUS_ICON[status];
   const price = nextRankCost(profile, node.id) ?? nodeCost(node);
+  const allCrossMet = crossBandReqs.every((id) => owns(profile, id));
   return (
     <Tooltip placement="bottom" content={<NodeTooltip node={node} profile={profile} status={status} />}>
       <button
@@ -192,10 +324,27 @@ function TreeNode({ node, profile, selected, onSelect }: TreeNodeProps) {
         aria-pressed={selected}
         data-status={status}
         className={cx(nodeTreeStyles.node, STATUS_CLASS[status], selected && nodeTreeStyles.selected)}
-        onClick={onSelect}
+        onClick={() => onSelect()}
+        onDoubleClick={() => {
+          if (!runActive && canPurchase(profile, node.id).ok) {
+            buy(node.id);
+            onSelect(true);
+          }
+        }}
+        onMouseEnter={() => onHover(node.id)}
+        onMouseLeave={() => onHover(null)}
+        onFocus={() => onHover(node.id)}
+        onBlur={() => onHover(null)}
       >
         <span className={nodeTreeStyles.name}>{node.name}</span>
         <span className="sr-only">({STATUS_TEXT[status]})</span>
+        {crossBandReqs.length > 0 && (
+          <span className={cx(styles.crossReq, allCrossMet && styles.crossReqMet)}>
+            <span aria-hidden="true">{allCrossMet ? '✓ ' : '↑ '}</span>
+            {crossBandReqs.map((id) => (UPGRADES.has(id) ? UPGRADES.get(id).name : id)).join(', ')}
+          </span>
+        )}
+        <span className={styles.effect}>{shortNodeEffect(node)}</span>
         <span className={nodeTreeStyles.meta}>
           {icon !== undefined && (
             <span aria-hidden="true" className={nodeTreeStyles.icon}>
@@ -203,16 +352,24 @@ function TreeNode({ node, profile, selected, onSelect }: TreeNodeProps) {
             </span>
           )}
           {status !== 'owned' && <Cost cost={price} short={status === 'expensive' ? shortfall(profile.currencies, price) : null} />}
-          {max > 1 && (
-            <span className={cx(nodeTreeStyles.rank, rank === max && nodeTreeStyles.maxed)}>
-              <span aria-hidden="true">
-                {rank}/{max}
-              </span>
-              <span className="sr-only">
-                (rank {rank} of {max})
-              </span>
-            </span>
-          )}
+          <span className={cx(nodeTreeStyles.rank, rank >= max && nodeTreeStyles.maxed)}>
+            {max > 1 ? (
+              <>
+                <span aria-hidden="true">
+                  {rank}/{max}
+                </span>
+                <span className="sr-only">
+                  (rank {rank} of {max})
+                </span>
+              </>
+            ) : (
+              <>
+                {kindTag !== null && <span className={styles.kindTag}>{kindTag}</span>}
+                <span aria-hidden="true"> {rank > 0 ? '1/1' : '0/1'}</span>
+                <span className="sr-only"> (one-time)</span>
+              </>
+            )}
+          </span>
         </span>
       </button>
     </Tooltip>
@@ -220,13 +377,11 @@ function TreeNode({ node, profile, selected, onSelect }: TreeNodeProps) {
 }
 
 /**
- * The divider above the first row of a closed building tier: "Tier II, locked: <goal>", with the
- * full requirement and what building tiers are in its tooltip. The lock glyph and the words
- * carry the meaning, not color.
+ * The locked tier band header: "Tier II — locked: <goal>", with the full requirement, tier quest
+ * status, and Building Tiers explanation in its tooltip.
  */
-function GateDivider({ gate, buildingId, band, y }: { gate: TierGate; buildingId: string; band: number; y: number }) {
+function GateHeader({ gate, buildingId, band }: { gate: TierGate; buildingId: string; band: number }) {
   const profile = useProfileStore((s) => s.profile);
-  // The tier quest that opens this gate (ETH-170), if there is one, and whether it is offered yet.
   const quest = CONTRACTS.all().find((c) => opensBuilding(c) === buildingId && opensTier(c) === gate.fromTier);
   const offer = quest === undefined ? null : questOffer(profile, quest);
   return (
@@ -249,11 +404,9 @@ function GateDivider({ gate, buildingId, band, y }: { gate: TierGate; buildingId
         </div>
       }
     >
-      <div tabIndex={0} className={nodeTreeStyles.gate} style={{ top: y }}>
-        <span className={nodeTreeStyles.gateLabel}>
-          <span aria-hidden="true">🔒 </span>
-          Tier {roman(band)} — locked: {gateGoal(gate)}
-        </span>
+      <div tabIndex={0} className={styles.gateHeader}>
+        <span aria-hidden="true">🔒 </span>
+        Tier {roman(band)} — locked: {gateGoal(gate)}
       </div>
     </Tooltip>
   );
@@ -302,7 +455,7 @@ function NodeDetail({ node, profile }: { node: UpgradeNodeDef; profile: Profile 
           {ranked && rank > 0 ? ` ${roman(rank)}` : ''}
         </strong>
         <span className={styles.detailStatus}>
-          {STATUS_ICON[status] !== undefined && <span aria-hidden="true">{STATUS_ICON[status]} </span>}
+          {STATUS_ICON[status] !== undefined && status !== 'available' && <span aria-hidden="true">{STATUS_ICON[status]} </span>}
           {STATUS_TEXT[status]}
         </span>
       </p>

@@ -166,7 +166,7 @@ describe('Guild Hall Tier III', () => {
     }
   });
 
-  it('has rows 7 and 9 pick-one and row 8 open to both, every row a numeric beside a capability', () => {
+  it('has rows 7 to 9 all independently unlockable, every row a numeric beside a capability', () => {
     const nodes = hall([7, 9]);
     expect(nodes.map((n) => n.id).sort()).toEqual(
       [
@@ -178,37 +178,23 @@ describe('Guild Hall Tier III', () => {
         'upgrade.third_contract_board',
       ].sort(),
     );
-    const group = (g: string) => nodes.filter((n) => n.exclusiveGroup === g).map((n) => n.id).sort();
-    expect(group('guild_hall.row7')).toEqual(['upgrade.charter_premiums', 'upgrade.couriers_tonics']);
-    expect(group('guild_hall.row9')).toEqual(['upgrade.council_of_habits', 'upgrade.third_contract_board']);
-    expect(nodes.filter((n) => n.tier === 8 && n.exclusiveGroup === undefined)).toHaveLength(2);
+    expect(nodes.every((n) => n.exclusiveGroup === undefined)).toBe(true);
     expect(UPGRADES.get('upgrade.charter_premiums').ranks).toEqual({ max: 3, costGrowth: 1.5 });
   });
 
-  it('never gives more than 3 habit slots without Council of Habits, and never 4 contract slots and 3+ habit slots together', () => {
+  it('lets players buy every contract slot and habit slot node together up to MAX_HABITS and 4 contracts', () => {
     const base = withMoney(newProfile());
-    let sawFourHabits = false;
-    let sawFourContracts = false;
-    // Every legal build of the slot nodes: one of each pick-one row, and Field Habits (the Library) or not.
-    for (const row3 of ['upgrade.contract_board', 'upgrade.extraction_drills'])
-      for (const row6 of ['upgrade.second_contract_board', 'upgrade.rule_clerk'])
-        for (const row9 of ['upgrade.third_contract_board', 'upgrade.council_of_habits'])
-          for (const fieldHabits of [false, true]) {
-            const p = own(base, [row3, row6, row9, ...(fieldHabits ? ['upgrade.field_habits'] : [])]);
-            const contracts = contractSlots(p);
-            const habits = habitSlotsOf(p);
-            const label = [row3, row6, row9, fieldHabits].join(' ');
-            expect(habits, label).toBeLessThanOrEqual(row9 === 'upgrade.council_of_habits' ? MAX_HABITS : 3);
-            expect(contracts >= 4 && habits >= 3, label).toBe(false);
-            sawFourHabits ||= habits === 4;
-            sawFourContracts ||= contracts === 4;
-          }
-    expect(MAX_HABITS).toBe(4);
-    expect(sawFourHabits).toBe(true);
-    expect(sawFourContracts).toBe(true);
-    // Field Habits plus the Habit Tutor stay at 3.
+    const allSlots = own(base, [
+      'upgrade.contract_board',
+      'upgrade.second_contract_board',
+      'upgrade.third_contract_board',
+      'upgrade.field_habits',
+      'upgrade.rule_clerk',
+      'upgrade.council_of_habits',
+    ]);
+    expect(contractSlots(allSlots)).toBe(4);
+    expect(habitSlotsOf(allSlots)).toBe(MAX_HABITS);
     expect(habitSlotsOf(own(base, ['upgrade.field_habits', 'upgrade.rule_clerk']))).toBe(3);
-    expect(habitSlotsOf(own(base, ['upgrade.field_habits', 'upgrade.rule_clerk', 'upgrade.council_of_habits']))).toBe(4);
   });
 
   it('takes four contracts in four slots into a run', () => {

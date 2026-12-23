@@ -121,6 +121,16 @@ export class PacedRunner {
     if (speed === 0 && this.session !== null && this.dirty) this.flush(this.session);
   }
 
+  /** Pauses the run and advances it by one party turn, flushing immediately. */
+  stepOnce(): void {
+    this.currentSpeed = 0;
+    if (this.session === null || this.session.over) return;
+    this.stalled = false;
+    this.advance(this.session);
+    this.resetAnchor();
+    if (this.dirty) this.flush(this.session);
+  }
+
   /**
    * Runs the steps that are due, sends an update if one is due, and returns how many
    * milliseconds until it next has work, or `null` if it has none until a message arrives

@@ -1,0 +1,339 @@
+// @vitest-environment jsdom
+/**
+ * In-dungeon UX pass (ETH-384): single-turn stepping (+1), collapsible SidePanel & Log ticker
+ * with inline auto-pause Resume, compact multi-hero Party cards with PARTY_HUES swatches, desktop
+ * PossessedStrip, and RunSummary KPI strip + pinned footer.
+ */
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { applyRunResult, newProfile } from '../../src/meta';
+import { createRun, emptyRunResult, getEntity, InlineHost, PacedRunner, snapshot } from '../../src/sim';
+import type { ActorEntity, RunConfig, Unsubscribe } from '../../src/sim';
+import { AppShell } from '../../src/ui/shell/AppShell';
+import { LogPanel } from '../../src/ui/shell/LogPanel';
+import { PartyColumn } from '../../src/ui/shell/PartyColumn';
+import { RunSummary } from '../../src/ui/shell/RunSummary';
+import { resetProfileStore, useProfileStore } from '../../src/ui/stores/profileStore';
+import { bindHost, DEFAULT_SPEED, useSimStore } from '../../src/ui/stores/simStore';
+import { useRunStore } from '../../src/ui/stores/runStore';
+import { LOG_HEIGHT, useUiStore } from '../../src/ui/stores/uiStore';
+
+HTMLCanvasElement.prototype.getContext = (() => null) as typeof HTMLCanvasElement.prototype.getContext;
+
+const TWO_HEROES: RunConfig = {
+  party: [
+    { name: 'Mira', classId: 'class.vanguard', raceId: 'race.human' },
+    { name: 'Oren', classId: 'class.lorekeeper', raceId: 'race.human' },
+  ],
+  depth: 2,
+  floorText: ['#####', '#@.@#', '#####'],
+  monsters: false,
+};
+
+function setNarrow(narrow: boolean) {
+  window.matchMedia = (query: string) =>
+    ({
+      matches: narrow,
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }) as unknown as MediaQueryList;
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  setNarrow(false);
+  resetProfileStore();
+  useSimStore.getState().reset();
+  useSimStore.setState({ speed: DEFAULT_SPEED, resumeSpeed: DEFAULT_SPEED });
+  useRunStore.setState({ screen: 'run', report: null, summaryOpen: false, startError: null, pastRun: null });
+  useUiStore.setState({
+    logHeight: LOG_HEIGHT.default,
+    logCollapsed: false,
+    sidePanelCollapsed: false,
+    tab: 'tactics',
+    selected: null,
+    drawerOpen: false,
+    autoPaused: null,
+    targeting: null,
+    palette: null,
+  });
+});
+
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+  delete (window as Partial<Window>).matchMedia;
+});
+
+describe('In-dungeon UX pass (ETH-384)', () => {
+  it('pauses and advances 1 turn with the +1 step button and PacedRunner.stepOnce', async () => {
+    const user = userEvent.setup();
+    const host = new InlineHost();
+    const unbind: Unsubscribe = bindHost(host);
+    host.start(TWO_HEROES, 7);
+    const startTurn = host.turn;
+
+    render(<AppShell />);
+    await user.click(screen.getByRole('button', { name: 'Step 1 turn' }));
+    expect(useSimStore.getState().speed).toBe(0);
+    expect(host.turn).toBe(startTurn + 1);
+    unbind();
+    host.dispose();
+
+    const updates: number[] = [];
+    let clock = 0;
+    const runner = new PacedRunner((u) => updates.push(u.snapshot.turn), () => clock);
+    runner.start(TWO_HEROES, 7);
+    runner.setSpeed(4);
+    clock = 10;
+    runner.stepOnce();
+    expect(runner.speed).toBe(0);
+    expect(updates[updates.length - 1]).toBe((updates[0] ?? 0) + 1);
+  });
+
+  it('collapses and restores the wide SidePanel to give the map more room', async () => {
+    const user = userEvent.setup();
+    const host = new InlineHost();
+    const unbind = bindHost(host);
+    host.start(TWO_HEROES, 7);
+
+    render(<AppShell />);
+    expect(screen.getByRole('region', { name: 'Side panel' })).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Collapse side panel' }));
+    expect(screen.queryByRole('region', { name: 'Side panel' })).toBeNull();
+    expect(screen.getByRole('main').getAttribute('data-side-collapsed')).toBe('true');
+    expect(useUiStore.getState().sidePanelCollapsed).toBe(true);
+
+    await user.click(screen.getByRole('button', { name: 'Show side panel' }));
+    expect(screen.getByRole('region', { name: 'Side panel' })).toBeTruthy();
+    expect(screen.getByRole('main').getAttribute('data-side-collapsed')).toBeNull();
+    unbind();
+    host.dispose();
+  });
+
+  it('collapses the LogPanel to a single-line ticker and resumes from auto-pause inline', async () => {
+    const user = userEvent.setup();
+    useSimStore.setState({ speed: 0, resumeSpeed: 2 });
+    useUiStore.setState({ autoPaused: 'Low HP' });
+    useSimStore.getState().receiveEvents([
+      { type: 'doorOpened', turn: 1, actor: 1, door: 9, pos: { x: 2, y: 0 } },
+    ]);
+
+    render(<LogPanel />);
+    const resume = screen.getByRole('button', { name: 'Resume' });
+    await user.click(resume);
+    expect(useSimStore.getState().speed).toBe(2);
+
+    await user.click(screen.getByRole('button', { name: 'Collapse log' }));
+    expect(screen.getByRole('list', { name: 'Latest log entry' })).toBeTruthy();
+    expect(screen.queryByRole('list', { name: 'Event log' })).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Log filter' })).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Expand log' }));
+    expect(screen.getByRole('list', { name: 'Event log' })).toBeTruthy();
+  });
+
+  it('expands only the first hero by default (or the selected hero) in multi-hero PartyColumn with swatch badges', async () => {
+    const user = userEvent.setup();
+    const state = createRun(TWO_HEROES, 7);
+    useSimStore.getState().receiveSnapshot(snapshot(state));
+
+    render(<PartyColumn compact={false} />);
+    const party = screen.getByRole('region', { name: 'Party' });
+    const items = within(party).getAllByRole('listitem');
+    const cards = items.filter((li) => li.parentElement?.tagName === 'OL');
+    expect(cards).toHaveLength(2);
+    expect(within(cards[0] as HTMLElement).getByRole('list', { name: 'Attributes' })).toBeTruthy();
+    expect(within(cards[1] as HTMLElement).queryByRole('list', { name: 'Attributes' })).toBeNull();
+    expect(within(cards[1] as HTMLElement).getByRole('button', { name: /Details/ })).toBeTruthy();
+    expect(party.querySelectorAll('[style*="--swatch"]').length).toBeGreaterThanOrEqual(2);
+
+    await user.click(within(cards[1] as HTMLElement).getByRole('button', { name: 'Oren' }));
+    expect(within(cards[0] as HTMLElement).queryByRole('list', { name: 'Attributes' })).toBeNull();
+    expect(within(cards[1] as HTMLElement).getByRole('list', { name: 'Attributes' })).toBeTruthy();
+  });
+
+  it('renders PossessedStrip on wide desktop layouts when a hero is possessed', () => {
+    const state = createRun(TWO_HEROES, 7);
+    const mira = getEntity(state, state.party[0] as number) as ActorEntity;
+    mira.ai = { ...(mira.ai as NonNullable<ActorEntity['ai']>), possessed: true };
+    useSimStore.getState().receiveSnapshot(snapshot(state));
+
+    render(<AppShell />);
+    const strip = screen.getByRole('region', { name: 'Possessed actions' });
+    expect(strip.getAttribute('data-layout')).toBe('wide');
+    expect(within(strip).getByRole('button', { name: 'Wait' })).toBeTruthy();
+    expect(within(strip).getByRole('button', { name: 'Release' })).toBeTruthy();
+  });
+
+  it('renders RunSummary with a top KPI receipt strip and pinned footer actions', () => {
+    render(<RunSummary />);
+    act(() =>
+      useRunStore.getState().runEnded({
+        result: {
+          ...emptyRunResult('victory'),
+          turns: 120,
+          deepestDepth: 5,
+          atRisk: { renown: 450, trophies: 20 },
+        },
+        end: { outcome: 'victory', turn: 120, cause: 'Contract complete.', depth: 5 },
+      }),
+    );
+
+    const receipt = screen.getByLabelText('Run receipt');
+    expect(receipt.textContent).toContain('Floor 5');
+    expect(receipt.textContent).toContain('120 turns');
+    expect(receipt.textContent).toContain('+450 Renown');
+    expect(receipt.textContent).toContain('+20 Trophies');
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeTruthy();
+  });
+
+  it('shows an always-present color-coded Status line with scaled effect tooltips and apply flash', async () => {
+    const user = userEvent.setup();
+    const state = createRun(TWO_HEROES, 7);
+    const snap = snapshot(state);
+    const miraId = state.party[0] as number;
+    const orenId = state.party[1] as number;
+    useSimStore.getState().receiveSnapshot(snap);
+
+    render(<PartyColumn compact={false} />);
+    const party = screen.getByRole('region', { name: 'Party' });
+    // Clear heroes still show the Statuses row ("None") without emitting an empty Statuses list.
+    expect(within(party).queryAllByText('None')).toHaveLength(2);
+    expect(within(party).queryByRole('list', { name: 'Statuses' })).toBeNull();
+
+    const miraStats = snap.domains.stats.members[miraId];
+    if (miraStats === undefined) throw new Error('missing mira stats');
+    const nextSnap = {
+      ...snap,
+      domains: {
+        ...snap.domains,
+        stats: {
+          ...snap.domains.stats,
+          members: {
+            ...snap.domains.stats.members,
+            [miraId]: {
+              ...miraStats,
+              statuses: [
+                { status: 'status.poisoned', remaining: 4, potency: 2 },
+                { status: 'status.hasted', remaining: 3, potency: 1 },
+              ],
+            },
+            [orenId]: miraStats,
+          },
+        },
+      },
+    };
+
+    act(() => {
+      useSimStore.getState().receiveEvents([
+        { type: 'statusApplied', turn: 1, actor: miraId, status: 'status.poisoned', turns: 4, potency: 2, mode: 'new' },
+      ]);
+      useSimStore.getState().receiveSnapshot(nextSnap);
+    });
+
+    const list = within(party).getByRole('list', { name: 'Statuses' });
+    const poisonedChip = within(list).getByText(/Poisoned/).closest('[data-harmful]') as HTMLElement;
+    expect(poisonedChip.getAttribute('style')).toContain('--swatch');
+    expect(poisonedChip.getAttribute('data-flash')).toBe('true');
+
+    await user.hover(poisonedChip);
+    const tip = await screen.findByRole('tooltip');
+    expect(tip.textContent).toContain('Deals 2 damage each turn');
+
+    const hastedChip = within(list).getByText(/Hasted/);
+    await user.hover(hastedChip);
+    expect((await screen.findByRole('tooltip')).textContent).toContain('Speed ×1.5');
+  });
+
+  it('binds ., \\, and L shortcuts to step 1 turn, toggle the side panel, and toggle the log with aria-keyshortcuts hints', () => {
+    const host = new InlineHost();
+    const unbind = bindHost(host);
+    host.start(TWO_HEROES, 7);
+    const startTurn = host.turn;
+
+    render(<AppShell />);
+    expect(screen.getByRole('button', { name: 'Step 1 turn' }).getAttribute('aria-keyshortcuts')).toBe('.');
+    expect(screen.getByRole('button', { name: 'Collapse side panel' }).getAttribute('aria-keyshortcuts')).toBe('\\');
+    expect(screen.getByRole('button', { name: 'Collapse log' }).getAttribute('aria-keyshortcuts')).toBe('L');
+
+    act(() => void fireEvent.keyDown(window, { code: 'Period', key: '.' }));
+    expect(useSimStore.getState().speed).toBe(0);
+    expect(host.turn).toBe(startTurn + 1);
+
+    act(() => void fireEvent.keyDown(window, { code: 'Backslash', key: '\\' }));
+    expect(useUiStore.getState().sidePanelCollapsed).toBe(true);
+    expect(screen.getByRole('button', { name: 'Show side panel' }).getAttribute('aria-keyshortcuts')).toBe('\\');
+    act(() => void fireEvent.keyDown(window, { code: 'Backslash', key: '\\' }));
+    expect(useUiStore.getState().sidePanelCollapsed).toBe(false);
+
+    act(() => void fireEvent.keyDown(window, { code: 'KeyL', key: 'l' }));
+    expect(useUiStore.getState().logCollapsed).toBe(true);
+    act(() => void fireEvent.keyDown(window, { code: 'KeyL', key: 'l' }));
+    expect(useUiStore.getState().logCollapsed).toBe(false);
+
+    unbind();
+    host.dispose();
+  });
+
+  it('toggles the Map legend popover (and closes on Escape) and shows dismissible First run tips only on Run 1', async () => {
+    const user = userEvent.setup();
+    const host = new InlineHost();
+    const unbind = bindHost(host);
+    host.start(TWO_HEROES, 7);
+
+    render(<AppShell />);
+    const map = within(screen.getByRole('region', { name: 'Dungeon map' }));
+
+    // Legend toggle opens popover and Escape closes it.
+    expect(map.queryByRole('region', { name: 'Map legend' })).toBeNull();
+    await user.click(map.getByRole('button', { name: 'Legend' }));
+    const legend = map.getByRole('region', { name: 'Map legend' });
+    expect(legend.textContent).toContain('Your party');
+    expect(legend.textContent).toContain('Stairs down');
+    act(() => void fireEvent.keyDown(window, { key: 'Escape' }));
+    expect(map.queryByRole('region', { name: 'Map legend' })).toBeNull();
+
+    // First run tips appear on Run 1 and dismiss cleanly.
+    const tips = map.getByRole('region', { name: 'First run tips' });
+    expect(tips.textContent).toContain('Your party explores on its own');
+    await user.click(within(tips).getByRole('button', { name: 'Dismiss first run tips' }));
+    expect(map.queryByRole('region', { name: 'First run tips' })).toBeNull();
+
+    // Hidden after the player has completed at least one run.
+    cleanup();
+    const afterRun = applyRunResult(newProfile(), { ...emptyRunResult('retreat'), deepestDepth: 2 });
+    useProfileStore.setState({ profile: afterRun });
+    render(<AppShell />);
+    expect(within(screen.getByRole('region', { name: 'Dungeon map' })).queryByRole('region', { name: 'First run tips' })).toBeNull();
+    unbind();
+    host.dispose();
+  });
+
+  it('shows the next-step readiness hint on live RunSummary and hides it on past runs', () => {
+    const base = newProfile();
+    useProfileStore.setState({
+      profile: {
+        ...base,
+        currencies: { ...base.currencies, renown: 500 },
+      },
+    });
+    render(<RunSummary />);
+    act(() =>
+      useRunStore.getState().runEnded({
+        result: { ...emptyRunResult('victory'), turns: 40, deepestDepth: 3, atRisk: { renown: 100 } },
+        end: { outcome: 'victory', turn: 40, cause: 'Contract complete.', depth: 3 },
+      }),
+    );
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.textContent).toMatch(/upgrades? ready in Town — click Continue to spend them\./);
+
+    cleanup();
+    const afterRun = applyRunResult(useProfileStore.getState().profile, { ...emptyRunResult('victory'), turns: 40, deepestDepth: 3 });
+    useRunStore.setState({ summaryOpen: false, pastRun: afterRun.history.recent[0] ?? null });
+    render(<RunSummary />);
+    expect(screen.getByRole('dialog').textContent).not.toContain('click Continue to spend them.');
+  });
+});

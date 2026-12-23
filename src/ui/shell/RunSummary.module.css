@@ -11,14 +11,14 @@
 }
 
 .dialog {
-  /* Keeps absolute descendants (.sr-only) inside the scroll clip. */
+  /* Keeps absolute descendants (.sr-only) inside the clip; .body scrolls while header/footer pin. */
   position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  width: min(480px, 100%);
+  width: min(560px, 100%);
   max-height: 100%;
-  overflow-y: auto;
+  overflow: hidden;
   padding: var(--space-4) var(--space-5);
   background: var(--bg-raised);
   border: var(--border-width) solid var(--border-strong);
@@ -26,6 +26,79 @@
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-overlay);
   color: var(--text);
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  flex-shrink: 0;
+  padding-bottom: var(--space-2);
+  border-bottom: var(--border-width) solid var(--border);
+}
+
+.kpiStrip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+
+.kpiChip {
+  padding: 0 var(--space-2);
+  border: var(--border-width) solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--bg-panel);
+  color: var(--text);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  font-variant-numeric: tabular-nums;
+}
+
+.kpiChip[data-currency='renown'] {
+  color: var(--renown);
+  border-color: var(--renown);
+}
+
+.kpiChip[data-currency='trophies'] {
+  color: var(--trophies);
+  border-color: var(--trophies);
+}
+
+.kpiChip[data-currency='fragments'] {
+  color: var(--fragments);
+  border-color: var(--fragments);
+}
+
+.kpiChip[data-accent='true'] {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  gap: var(--space-3);
+  overflow-y: auto;
+  padding-right: var(--space-1);
+}
+
+.footer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  flex-shrink: 0;
+  padding-top: var(--space-2);
+  border-top: var(--border-width) solid var(--border);
+}
+
+.nextHint {
+  color: var(--accent);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  font-weight: var(--font-weight-medium);
 }
 
 .dialog[data-outcome='victory'] {

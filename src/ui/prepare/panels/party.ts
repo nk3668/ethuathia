@@ -6,4 +6,4 @@
 import { PartyPanel } from '../components/PartyPanel';
 import { definePreparePanel } from '../types';
 
-export default definePreparePanel({ id: 'party', title: 'Party', column: 'party', order: 10, Component: PartyPanel });
+export default definePreparePanel({ id: 'party', title: 'Party', tab: 'embark', column: 'party', order: 10, Component: PartyPanel });

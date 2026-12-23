@@ -9,6 +9,7 @@ import { definePreparePanel } from '../types';
 export default definePreparePanel({
   id: 'omens',
   title: 'Omens',
+  tab: 'embark',
   column: 'risk',
   order: 30,
   Component: OmensPanel,

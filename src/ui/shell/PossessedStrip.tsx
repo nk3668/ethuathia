@@ -2,7 +2,7 @@ import { ABILITIES } from '../../content';
 import { triggerAbility, triggerShoot, triggerThrow } from '../input/actions';
 import { abilityBlocker, activeAbilities, shootInfo, throwableEntries } from '../input/targeting';
 import { runKeyAction, togglePossession } from '../input/useKeymap';
-import { Button } from '../kit';
+import { Button, Tooltip } from '../kit';
 import { useSimStore } from '../stores/simStore';
 import { useUiStore } from '../stores/uiStore';
 import styles from './PossessedStrip.module.css';
@@ -17,8 +17,8 @@ interface StripSlice {
 }
 
 /**
- * Slim possessed action bar shown on narrow/tablet layouts (`< 1000px`), where party cards are
- * collapsed to 1-line summaries and hide Abilities and Pack (ETH-206).
+ * Possessed action bar rendered over the bottom of the dungeon map on both desktop and narrow
+ * layouts whenever a living adventurer is possessed (ETH-206, ETH-384).
  */
 export function PossessedStrip() {
   const narrow = useMediaQuery(NARROW_QUERY);
@@ -38,11 +38,11 @@ export function PossessedStrip() {
     return JSON.stringify(slice);
   });
 
-  if (!narrow || targeting !== null || palette !== null || key === '') return null;
+  if (targeting !== null || palette !== null || key === '') return null;
   const strip = JSON.parse(key) as StripSlice;
 
   return (
-    <div role="region" aria-label="Possessed actions" className={styles.strip}>
+    <div role="region" aria-label="Possessed actions" data-layout={narrow ? 'narrow' : 'wide'} className={styles.strip}>
       <span className={styles.who}>{strip.name}</span>
       {strip.abilities.map((view, idx) => {
         const name = ABILITIES.has(view.id) ? ABILITIES.get(view.id).name : view.id;
@@ -61,32 +61,42 @@ export function PossessedStrip() {
         );
       })}
       {strip.canShoot && (
-        <Button variant="ghost" className={styles.action} onClick={() => triggerShoot()}>
-          Shoot
-        </Button>
+        <Tooltip content="Shoot ranged weapon (R)">
+          <Button variant="ghost" className={styles.action} onClick={() => triggerShoot()}>
+            Shoot
+          </Button>
+        </Tooltip>
       )}
       {strip.canThrow && (
-        <Button variant="ghost" className={styles.action} onClick={() => triggerThrow()}>
-          Throw
-        </Button>
+        <Tooltip content="Throw an item (T)">
+          <Button variant="ghost" className={styles.action} onClick={() => triggerThrow()}>
+            Throw
+          </Button>
+        </Tooltip>
       )}
-      <Button
-        variant="ghost"
-        className={styles.action}
-        onClick={() => runKeyAction({ type: 'act', action: { id: 'wait' } })}
-      >
-        Wait
-      </Button>
-      <Button
-        variant="ghost"
-        className={styles.action}
-        onClick={() => runKeyAction({ type: 'act', action: { id: 'pickup' } })}
-      >
-        Pick up
-      </Button>
-      <Button variant="ghost" className={styles.action} onClick={() => togglePossession()}>
-        Release
-      </Button>
+      <Tooltip content="Wait one turn (. or X)">
+        <Button
+          variant="ghost"
+          className={styles.action}
+          onClick={() => runKeyAction({ type: 'act', action: { id: 'wait' } })}
+        >
+          Wait
+        </Button>
+      </Tooltip>
+      <Tooltip content="Pick up item underfoot (G)">
+        <Button
+          variant="ghost"
+          className={styles.action}
+          onClick={() => runKeyAction({ type: 'act', action: { id: 'pickup' } })}
+        >
+          Pick up
+        </Button>
+      </Tooltip>
+      <Tooltip content="Release control back to the AI (P)">
+        <Button variant="ghost" className={styles.action} onClick={() => togglePossession()}>
+          Release
+        </Button>
+      </Tooltip>
     </div>
   );
 }

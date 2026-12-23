@@ -3,7 +3,7 @@ import type { TacticDef, TacticWielder } from '../../content';
 import { Tooltip } from '../kit';
 import type { OptionHits } from '../stores/optionHits';
 import { OptionTooltip } from './OptionTooltip';
-import { optionLabel, unfitLabel } from './optionInfo';
+import { optionLabel, sortTacticOptions, unfitLabel } from './optionInfo';
 import styles from './tactics.module.css';
 
 export interface TacticSelectProps {
@@ -33,6 +33,10 @@ export interface TacticSelectProps {
 export function TacticSelect({ label, value, options, isLocked, onChange, who, hits, disabled, name }: TacticSelectProps) {
   const id = useId();
   const picked = options.find((o) => o.id === value);
+  const sorted = sortTacticOptions(
+    options,
+    (def) => def.id !== value && (isLocked(def.id) || unfitLabel(def, who) !== null),
+  );
   return (
     <div className={styles.field}>
       <label htmlFor={id} className={styles.label}>
@@ -40,7 +44,7 @@ export function TacticSelect({ label, value, options, isLocked, onChange, who, h
       </label>
       <select id={id} name={name} value={value} disabled={disabled} onChange={(e) => onChange(e.currentTarget.value)}>
         {picked === undefined && <option value={value}>{value}</option>}
-        {options.map((def) => {
+        {sorted.map((def) => {
           const locked = def.id !== value && isLocked(def.id);
           const unfit = def.id !== value && unfitLabel(def, who) !== null;
           return (

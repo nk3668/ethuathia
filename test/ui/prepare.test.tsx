@@ -51,16 +51,24 @@ describe('PrepareScreen', () => {
     });
     render(<PrepareScreen />);
 
-    // Panels that leave themselves out (no opt-in upgrade owned yet) are not on the screen.
+    // Panels that leave themselves out on a fresh profile (no upgrades, omens, talents, supplies)
+    // are not on the screen; Tactics lives on the Builds tab (ETH-384).
     expect(screen.queryByTestId('prepare-opt-ins')).toBeNull();
     expect(screen.queryByTestId('prepare-talents')).toBeNull();
     expect(screen.queryByTestId('prepare-supplies')).toBeNull();
-    for (const panel of PREPARE_PANELS.filter((p) => !['opt-ins', 'omens', 'talents', 'supplies'].includes(p.id))) expect(screen.getByTestId(`prepare-${panel.id}`)).toBeTruthy();
+    expect(screen.queryByTestId('prepare-town')).toBeNull();
+    expect(screen.queryByTestId('prepare-tactics')).toBeNull();
+    for (const panel of PREPARE_PANELS.filter((p) => (p.tab ?? 'embark') === 'embark' && !['opt-ins', 'omens', 'supplies', 'town'].includes(p.id))) {
+      expect(screen.getByTestId(`prepare-${panel.id}`)).toBeTruthy();
+    }
     expect(screen.getByRole('group', { name: 'Party' })).toBeTruthy();
-    // One slot to start; the others are locked until the Guild Hall adds berths.
+    // One slot to start (Class + Race selects, plus the inline Party stance picker); the other
+    // three slots collapse into a single locked summary row pointing to Town.
     const party = within(screen.getByTestId('prepare-party'));
-    expect(party.getAllByRole('combobox')).toHaveLength(2);
-    expect(party.getAllByText(/Locked/)).toHaveLength(3);
+    expect(party.getAllByRole('combobox')).toHaveLength(3);
+    expect(party.getByRole('combobox', { name: 'Party stance' })).toBeTruthy();
+    expect(party.getAllByText(/Locked/)).toHaveLength(1);
+    expect(party.getByText(/3 more slots/)).toBeTruthy();
     expect((screen.getByRole('radio', { name: /The Old Delve/ }) as HTMLInputElement).checked).toBe(true);
     expect(document.activeElement?.textContent).toBe('Descend');
 
@@ -78,7 +86,8 @@ describe('PrepareScreen', () => {
   it('shows more slots once the Guild Hall allows them, and what the town gives', () => {
     useProfileStore.setState((s) => ({ profile: { ...s.profile, upgrades: { owned: ['upgrade.second_berth', 'upgrade.hardy_recruits'], ranks: {} } } }));
     render(<PrepareScreen />);
-    expect(within(screen.getByTestId('prepare-party')).getAllByRole('combobox')).toHaveLength(4);
+    // Two slots (Class + Race each = 4) plus the inline Party stance picker.
+    expect(within(screen.getByTestId('prepare-party')).getAllByRole('combobox')).toHaveLength(5);
     const town = within(screen.getByTestId('prepare-town'));
     expect(town.getByText('Hardy Recruits')).toBeTruthy();
     expect(town.getByText(/\+3 max HP for each adventurer/)).toBeTruthy();
@@ -118,6 +127,8 @@ describe('PrepareScreen', () => {
     expect(useProfileStore.getState().profile.prepare.choices.optIns.enabled).toEqual(['upgrade.mystery_crate']);
 
     const town = within(screen.getByTestId('prepare-town'));
+    // 7 active bonuses collapse by default (> 6); expand to inspect every item.
+    await user.click(town.getByRole('button', { name: 'Show all' }));
     expect(town.getByText("Quartermaster's Mystery Crate")).toBeTruthy();
     expect(town.getByText('Smelting Pit')).toBeTruthy();
     expect(town.getByText('Scroll Case')).toBeTruthy();
@@ -164,13 +175,13 @@ describe('PrepareScreen', () => {
     const view = render(<PrepareScreen />);
     expect(screen.queryByRole('checkbox', { name: /The Far Muster/ })).toBeNull();
     const owned = UPGRADES.all()
-      .filter((n) => n.building === 'building.guild_hall' && n.tier <= 6 && n.exclusiveGroup === undefined)
+      .filter((n) => n.building === 'building.guild_hall' && n.tier <= 6)
       .map((n) => n.id);
     const ranks = Object.fromEntries(owned.map((id) => [id, UPGRADES.get(id).ranks?.max ?? 1]));
     useProfileStore.setState((s) => ({
       profile: {
         ...s.profile,
-        upgrades: { owned: [...owned, 'upgrade.contract_board', 'upgrade.second_contract_board'], ranks },
+        upgrades: { owned, ranks },
         milestones: { unlocked: [{ id: 'dungeon.underfold', run: 1 }, { id: 'building.guild_hall_t4', run: 1 }] },
       },
     }));
@@ -204,13 +215,21 @@ describe('PrepareScreen', () => {
     expect(party.getByText('Attributes rolled on descent')).toBeTruthy();
 
     await user.selectOptions(classSelect, 'class.vanguard');
-    expect(party.getByText('BRN 11 · FIN 9 · WIT 4 · GRT 13 · HP 28 · MP 4 · Kit: Oak cudgel, Quilted jerkin, Round shield (before race)')).toBeTruthy();
+    const chipsAfterClass = within(party.getByRole('list', { name: 'Starting stats' })).getAllByRole('listitem').map((li) => li.textContent);
+    expect(chipsAfterClass).toEqual(['BRN 11', 'FIN 9', 'WIT 4', 'GRT 13', 'HP 28', 'MP 4']);
+    expect(party.getByText('(before race)')).toBeTruthy();
+    expect(party.getByText('Kit: Oak cudgel, Quilted jerkin, Round shield')).toBeTruthy();
 
     await user.selectOptions(raceSelect, 'race.human');
-    expect(party.getByText('BRN 12 · FIN 10 · WIT 5 · GRT 14 · HP 33 · MP 5 · Kit: Oak cudgel, Quilted jerkin, Round shield')).toBeTruthy();
+    const chipsAfterRace = within(party.getByRole('list', { name: 'Starting stats' })).getAllByRole('listitem').map((li) => li.textContent);
+    expect(chipsAfterRace).toEqual(['BRN 12', 'FIN 10', 'WIT 5', 'GRT 14', 'HP 33', 'MP 5']);
+    expect(party.queryByText('(before race)')).toBeNull();
+    expect(party.getByText('Kit: Oak cudgel, Quilted jerkin, Round shield')).toBeTruthy();
 
     await user.selectOptions(classSelect, '');
-    expect(party.getByText('BRN +1 · FIN +1 · WIT +1 · GRT +1 (before class)')).toBeTruthy();
+    const chipsRaceOnly = within(party.getByRole('list', { name: 'Starting stats' })).getAllByRole('listitem').map((li) => li.textContent);
+    expect(chipsRaceOnly).toEqual(['BRN +1', 'FIN +1', 'WIT +1', 'GRT +1']);
+    expect(party.getByText('(before class)')).toBeTruthy();
   });
 
   it('shows full descriptions for unlocked classes and races on Prepare even with an empty Codex', async () => {

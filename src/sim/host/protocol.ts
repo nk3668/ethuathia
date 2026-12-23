@@ -31,6 +31,7 @@ export type HostRequest =
   | { type: 'start'; config: RunConfig; seed: number }
   | { type: 'command'; command: Command }
   | { type: 'setSpeed'; speed: Speed }
+  | { type: 'step' }
   | { type: 'setView'; view: ViewOptions };
 
 /** From the worker to the UI thread. */
@@ -59,6 +60,8 @@ export function readHostRequest(data: unknown): HostRequest | string {
     case 'setSpeed':
       if (!isSpeed(message.speed)) return `Unknown speed ${String(message.speed)}`;
       return { type: 'setSpeed', speed: message.speed };
+    case 'step':
+      return { type: 'step' };
     case 'setView':
       return readView(message.view);
     default:

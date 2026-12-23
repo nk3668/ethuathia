@@ -61,6 +61,15 @@ export function runKeyAction(action: KeyAction, hotkey?: { code: string; shift?:
     case 'togglePause':
       sim.togglePause();
       break;
+    case 'stepOnce':
+      if (sim.error === null) sim.stepOnce();
+      break;
+    case 'toggleSidePanel':
+      ui.setSidePanelCollapsed(!ui.sidePanelCollapsed);
+      break;
+    case 'toggleLog':
+      ui.setLogCollapsed(!ui.logCollapsed);
+      break;
     case 'setSpeed':
       sim.setSpeed(action.speed);
       break;

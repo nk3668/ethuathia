@@ -30,19 +30,73 @@
   list-style: none;
 }
 
+.partyMetaRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.partyStanceControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.inlineField {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.inlineField select {
+  height: var(--control-height);
+  padding: 0 var(--space-2);
+  background: var(--bg-panel);
+  color: var(--text);
+  border: var(--border-width) solid var(--border-strong);
+  border-radius: var(--radius-control);
+  font: inherit;
+}
+
 .slot {
   display: grid;
-  grid-template-columns: 20px minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: 24px minmax(0, 1fr) minmax(0, 1fr);
   grid-template-areas:
     'num class race'
     '. summary summary'
-    '. preview preview';
+    '. preview preview'
+    '. actions actions';
   gap: var(--space-1) var(--space-2);
   align-items: end;
   padding: var(--space-2);
   background: var(--bg-raised);
   border: var(--border-width) solid var(--border);
   border-radius: var(--radius-card);
+}
+
+.slot[data-stamps='true'] {
+  grid-template-columns: 24px repeat(3, minmax(0, 1fr));
+  grid-template-areas:
+    'num class race stamp'
+    '. summary summary summary'
+    '. preview preview preview'
+    '. actions actions actions';
+}
+
+@media (max-width: 600px) {
+  .slot[data-stamps='true'] {
+    grid-template-columns: 24px minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      'num class race'
+      '. stamp stamp'
+      '. summary summary'
+      '. preview preview'
+      '. actions actions';
+  }
 }
 
 .slot[data-locked='true'] {
@@ -52,11 +106,82 @@
   border-style: dashed;
 }
 
+.slot[data-locked='true'][data-stamps='true'] {
+  grid-template-areas: 'num locked locked locked';
+}
+
+.lockedRow {
+  grid-area: locked;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.slotActions {
+  grid-area: actions;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-top: var(--space-1);
+  border-top: var(--border-width) solid var(--border);
+}
+
+.slotTacticsSummary {
+  color: var(--text-muted);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+}
+
+.slotButtons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
 .slotNumber {
   grid-area: num;
-  align-self: center;
-  color: var(--text-muted);
+  align-self: start;
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-top: var(--space-4);
+  background: var(--bg-panel);
+  border: var(--border-width) solid var(--swatch);
+  border-radius: var(--radius-control);
+  color: var(--swatch);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-heading);
   font-variant-numeric: tabular-nums;
+}
+
+.slotNumberLocked {
+  grid-area: num;
+  align-self: center;
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+}
+
+.fieldClass {
+  grid-area: class;
+}
+
+.fieldRace {
+  grid-area: race;
+}
+
+.fieldStamp {
+  grid-area: stamp;
 }
 
 .locked {
@@ -90,6 +215,9 @@
 
 .preview {
   grid-area: preview;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
   color: var(--text);
   font-size: var(--font-size-log);
   line-height: var(--line-height-log);
@@ -98,6 +226,78 @@
 
 .preview[data-random='true'] {
   color: var(--text-muted);
+}
+
+.statsLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.statChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.statChip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-1);
+  background: var(--bg-panel);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-control);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  font-variant-numeric: tabular-nums;
+}
+
+.statAbbr {
+  color: var(--text-muted);
+}
+
+.statHp {
+  color: var(--hp);
+  border-color: var(--border-strong);
+}
+
+.statMp {
+  color: var(--mp);
+  border-color: var(--border-strong);
+}
+
+.classBlurb {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--font-size-log);
+  line-height: var(--line-height-log);
+}
+
+.kitLine {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--font-size-log);
+  line-height: var(--line-height-log);
+}
+
+.townBonusWrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.townBonusHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
 }
 
 .choices {
@@ -138,7 +338,29 @@
 }
 
 .choiceName {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
   font-weight: var(--font-weight-medium);
+}
+
+.questBadge,
+.questBadgeMuted {
+  padding: 0 var(--space-1);
+  border: var(--border-width) solid var(--accent);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  font-weight: var(--font-weight-medium);
+  color: var(--accent);
+  background: var(--bg-panel);
+  white-space: nowrap;
+}
+
+.questBadgeMuted {
+  border-color: var(--border-strong);
+  color: var(--text-muted);
 }
 
 /* The difficulty pips (ETH-295): filled and hollow dots; the text alternative carries the meaning. */
@@ -181,9 +403,23 @@
   cursor: pointer;
 }
 
+.omenHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
 .multiplier {
   margin: 0;
   font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.multiplier[data-active='true'] .multiplierValue {
+  color: var(--accent);
+  font-weight: var(--font-weight-heading);
 }
 
 /* The Supplies panel (ETH-173): one card per reagent with pantry count and +/- stepper. */

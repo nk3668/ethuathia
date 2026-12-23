@@ -5,4 +5,4 @@
 import { ContractsPanel } from '../components/ContractsPanel';
 import { definePreparePanel } from '../types';
 
-export default definePreparePanel({ id: 'contracts', title: 'Contracts', column: 'risk', order: 20, Component: ContractsPanel });
+export default definePreparePanel({ id: 'contracts', title: 'Contracts', tab: 'embark', column: 'risk', order: 20, Component: ContractsPanel });

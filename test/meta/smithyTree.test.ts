@@ -125,8 +125,9 @@ describe('the Tier II lock', () => {
     expect(questOffer(none, CONTRACT_STAR_IRON).state).toBe('locked');
     expect(questOffer(buy(none, id('fitted_straps')), CONTRACT_STAR_IRON).state).toBe('locked');
     expect(questOffer(buy(none, id('fitted_straps'), id('appraisers_eye')), CONTRACT_STAR_IRON).state).toBe('locked');
-    // Straps I is a third of a node; with the eye, the wagon, the marks and a pick of the kit pair that is 3.7 of the 6 Tier I slots.
-    expect(questOffer(buy(none, id('fitted_straps'), id('appraisers_eye'), id('reinforced_wagon'), id('makers_marks'), id('artisan_implements')), CONTRACT_STAR_IRON)).toEqual({ state: 'offered' });
+    // Seven Tier I slots (no pick-one pairs): need ceil(3.5) = 4.
+    expect(questOffer(buy(none, id('fitted_straps'), id('appraisers_eye'), id('reinforced_wagon'), id('makers_marks'), id('artisan_implements')), CONTRACT_STAR_IRON).state).toBe('locked');
+    expect(questOffer(buy(none, id('fitted_straps'), id('appraisers_eye'), id('reinforced_wagon'), id('makers_marks'), id('artisan_implements'), id('tailored_attire')), CONTRACT_STAR_IRON)).toEqual({ state: 'offered' });
     expect(questOffer(tierTwo(none), CONTRACT_STAR_IRON)).toEqual({ state: 'done' });
   });
 });
@@ -180,10 +181,11 @@ describe('what the nodes give a run', () => {
     expect(checkRunConfig(config(full))).toEqual([]);
   });
 
-  it('makes Runed Implements and Warded Attire a pick-one', () => {
+  it('allows buying both Runed Implements and Warded Attire', () => {
     const base = withPit();
     const runed = purchase(base, id('runed_implements'));
-    expect(canPurchase(runed, id('warded_attire'))).toMatchObject({ ok: false, status: 'excluded' });
+    expect(canPurchase(runed, id('warded_attire')).ok).toBe(true);
+    expect(config(purchase(runed, id('warded_attire'))).kitEnchant).toEqual(['weapon', 'defense']);
   });
 
   it('words every start grant for its tooltip', () => {

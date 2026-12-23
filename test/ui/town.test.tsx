@@ -49,48 +49,66 @@ describe('Guild Hall Class Mastery list (ETH-087)', () => {
 });
 
 describe('Town tab', () => {
-  it('shows one tab per building and the Guild Hall tree with every node', () => {
+  it('shows one tab per building and the Guild Hall tree grouped into Tier bands with every node', async () => {
+    const user = userEvent.setup();
     render(<TownPanel />);
     expect(screen.getByRole('tab', { name: 'Guild Hall' })).toHaveProperty('ariaSelected', 'true');
-    const nodes = within(screen.getByRole('list', { name: 'Upgrades' })).getAllByRole('button');
+    // Locked Tier II and Tier III start collapsed behind Preview buttons.
+    const previews = screen.getAllByRole('button', { name: /Preview/ });
+    expect(previews).toHaveLength(2);
+    for (const btn of previews) await user.click(btn);
+    const nodes = within(screen.getByRole('list', { name: 'Upgrades' }))
+      .getAllByRole('button')
+      .filter((b) => b.hasAttribute('data-status'));
     // The name, then the rank (read from its screen-reader words) from the line under it.
     const nameAndRank = (n: HTMLElement) => `${n.firstElementChild?.textContent}${n.textContent?.match(/\(rank (\d+) of (\d+)\)/)?.slice(1).join('/') ?? ''}`;
     expect(nodes.map(nameAndRank)).toEqual([
-      'Second Berth',
-      'Hardy Recruits0/5',
+      // Tier I — direct upgrades, then 2 clean tracks (Second Berth -> Contract Board, Hardy Recruits tree)
+      "Stalker's Ledger",
       'Contract Bounty0/3',
       "Scout's Charter",
-      'Field Rations0/3',
-      'Contract Board',
-      'Extraction Drills0/3',
       'Marsh Envoy',
+      'Second Berth',
+      'Contract Board',
+      'Hardy Recruits0/5',
+      'Field Rations0/3',
       'Field Instructors0/3',
+      'Extraction Drills0/3',
       'Training Grounds',
+      // Tier II — direct upgrades (including former row 6 standalone pair), then 1 cohesive 3-level tree
       'Library Ties',
+      'Deep Surge',
       'Briar Pact',
       'Warding Charter',
+      'Second Contract Board',
+      'Habit Tutor',
       "Mistcaller's Charter",
       "Medic's Satchel",
       'Guild Chronicles0/3',
       'Waymark Lanterns',
       'Seasoned Constitution0/3',
-      'Second Contract Board',
-      'Habit Tutor',
       "Quartermaster's Mystery Crate",
-      "Stalker's Ledger",
-      'Deep Surge',
+      // Tier III — direct upgrades (former row 7 pair), then connected tracks
       'Charter Premiums0/3',
       'Courier’s Tonics',
       'Company Standards0/3',
-      'Deep Seminars0/3',
       'Third Contract Board',
+      'Deep Seminars0/3',
       'Council of Habits',
     ]);
-    // Status is in words, not color alone.
+    // Status is in words, not color alone; one-time nodes carry a kind tag and 0/1 counter.
     expect(nodeButton('Second Berth').textContent).toContain('Too expensive');
+    expect(nodeButton('Second Berth').textContent).toContain('Unlock');
+    expect(nodeButton('Second Berth').textContent).toContain('0/1');
+    expect(nodeButton('Second Berth').textContent).toContain('Party size +1');
     expect(nodeButton('Contract Board').textContent).toContain('Locked');
     // Tier II is locked behind The Long Muster.
     expect(nodeButton("Medic's Satchel").textContent).toContain('Locked');
+    // Affordable badge on the building tab when Renown can buy nodes.
+    cleanup();
+    setRenown(2000);
+    render(<TownPanel />);
+    expect(screen.getByText(/affordable/)).toBeTruthy();
   });
 
   it('shows cost, effect and prerequisites in a node tooltip, and what a locked node needs', async () => {
@@ -134,21 +152,24 @@ describe('Town tab', () => {
     expect((await screen.findByRole('tooltip')).textContent).toContain('Needs 200 Renown more.');
   });
 
-  it('shows the pick-one choice and respecs it', async () => {
+  it('allows buying both Second Contract Board and Habit Tutor without exclusion', async () => {
     const user = userEvent.setup();
-    setHallTwo(100, ['upgrade.second_berth', 'upgrade.contract_board', 'upgrade.rule_clerk']);
+    setHallTwo(4000, ['upgrade.second_berth', 'upgrade.contract_board', 'upgrade.rule_clerk']);
     render(<TownPanel />);
-    expect(nodeButton('Second Contract Board').textContent).toContain('Not chosen');
+    expect(nodeButton('Second Contract Board').textContent).toContain('Available');
     await user.click(nodeButton('Second Contract Board'));
     const detail = screen.getByRole('region', { name: 'Second Contract Board details' });
-    expect(detail.textContent).toContain('Instead of Habit Tutor');
-    expect(detail.textContent).toContain('no fee');
-    expect(within(detail).queryByRole('button', { name: /Buy/ })).toBeNull();
-    await user.click(within(detail).getByRole('button', { name: 'Respec: give up Habit Tutor' }));
+    expect(detail.textContent).not.toContain('Instead of Habit Tutor');
+    await user.click(within(detail).getByRole('button', { name: 'Buy for 3.6k Renown' }));
     const { profile } = useProfileStore.getState();
-    expect(profile.upgrades.owned).toEqual(['upgrade.second_berth', 'upgrade.contract_board']);
-    expect(profile.currencies.renown).toBe(3700);
-    expect(nodeButton('Second Contract Board').textContent).toContain('Available');
+    expect(profile.upgrades.owned).toEqual([
+      'upgrade.second_berth',
+      'upgrade.contract_board',
+      'upgrade.rule_clerk',
+      'upgrade.second_contract_board',
+    ]);
+    expect(profile.currencies.renown).toBe(400);
+    expect(nodeButton('Second Contract Board').textContent).toContain('Owned');
   });
 
   it('shows the tree kind with a tooltip saying what it means', async () => {
@@ -170,8 +191,7 @@ describe('Town tab', () => {
     expect(screen.getByRole('button', { name: 'Reset tree' })).toHaveProperty('disabled', true);
   });
 
-  it('disables reset and respec during a run and says why', async () => {
-    const user = userEvent.setup();
+  it('disables reset during a run and says why', async () => {
     setHallTwo(100, ['upgrade.second_berth', 'upgrade.contract_board', 'upgrade.rule_clerk']);
     act(() => useRunStore.getState().runStarted());
     render(<TownPanel />);
@@ -181,14 +201,6 @@ describe('Town tab', () => {
     await act(async () => (reset.parentElement as HTMLElement).focus());
     expect((await screen.findByRole('tooltip')).textContent).toContain('between runs, not during one');
 
-    await user.click(nodeButton('Second Contract Board'));
-    const detail = screen.getByRole('region', { name: 'Second Contract Board details' });
-    const respec = within(detail).getByRole('button', { name: /Respec/ });
-    expect(respec).toHaveProperty('disabled', true);
-    await act(async () => (respec.parentElement as HTMLElement).focus());
-    expect((await screen.findByRole('tooltip')).textContent).toContain('between runs, not during one');
-
-    expect(useProfileStore.getState().respec('guild_hall.row6', true)).toBe(false);
     expect(useProfileStore.getState().resetTree('building.guild_hall', true)).toBe(false);
     expect(useProfileStore.getState().profile.upgrades.owned).toHaveLength(3);
   });

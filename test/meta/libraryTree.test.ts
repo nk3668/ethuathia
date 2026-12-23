@@ -55,8 +55,6 @@ import {
   purchase,
   questOffer,
   rankOf,
-  respec,
-  respecPlan,
   resetPlan,
   resetTree,
   tierGate,
@@ -142,14 +140,7 @@ describe('the Library tree (ETH-163)', () => {
       expect(band.some((n) => n.tags.includes('numeric')), `rows ${from}-${to} numeric`).toBe(true);
       expect(band.some((n) => n.tags.includes('capability') || n.grants.some((g) => g.kind === 'unlock')), `rows ${from}-${to} capability`).toBe(true);
     }
-    expect(nodes.filter((n) => n.exclusiveGroup === 'library.row3').map((n) => n.id)).toEqual([
-      UPGRADE_BATTLEFIELD_DIAGRAMS.id,
-      UPGRADE_MARCHING_CHARTS.id,
-    ]);
-    expect(nodes.filter((n) => n.exclusiveGroup === 'library.row5').map((n) => n.id)).toEqual([
-      UPGRADE_WITHDRAWAL_CHARTS.id,
-      UPGRADE_FIELD_GLOSSARIES.id,
-    ]);
+    expect(nodes.every((n) => n.exclusiveGroup === undefined)).toBe(true);
   });
 });
 
@@ -199,20 +190,20 @@ describe('the Library Tier II lock (The Sealed Index)', () => {
     expect(tierGate(rich(), LIBRARY, 4)).not.toBeNull();
   });
 
-  it('stays hidden while the Library is locked, locked below 50% of Tier I slots, and offered at 4 of 8', () => {
+  it('stays hidden while the Library is locked, locked below 50% of Tier I slots, and offered at 5 of 9', () => {
     expect(questOffer(newProfile(), CONTRACT_SEALED_INDEX)).toEqual({ state: 'hidden' });
 
     const p = rich();
-    // 3 of 8 Tier I slots: still locked.
-    const three = buy(p, UPGRADE_RETREAT_SIGNALS.id, UPGRADE_OPEN_RANKS.id, UPGRADE_FIELD_HABITS.id);
-    expect(questOffer(three, CONTRACT_SEALED_INDEX)).toEqual({
+    // 4 of 9 Tier I slots: still locked.
+    const four = buy(p, UPGRADE_RETREAT_SIGNALS.id, UPGRADE_OPEN_RANKS.id, UPGRADE_FIELD_HABITS.id, UPGRADE_CAMPAIGN_LEDGERS.id);
+    expect(questOffer(four, CONTRACT_SEALED_INDEX)).toEqual({
       state: 'locked',
-      need: "Buy 50% of the Library's upgrades: 3 of 8",
+      need: "Buy 50% of the Library's upgrades: 4 of 9",
     });
 
-    // Adding a 4th slot reaches 50% (4 of 8) and offers the quest.
-    const four = buy(three, UPGRADE_CAMPAIGN_LEDGERS.id);
-    expect(questOffer(four, CONTRACT_SEALED_INDEX)).toEqual({ state: 'offered' });
+    // Adding a 5th slot reaches 50% (5 of 9) and offers the quest.
+    const five = buy(four, UPGRADE_TARGET_TREATISES.id);
+    expect(questOffer(five, CONTRACT_SEALED_INDEX)).toEqual({ state: 'offered' });
   });
 
   it('keeps Tier II nodes unbuyable until The Sealed Index completes on victory or retreat exit', () => {
@@ -289,19 +280,18 @@ describe('Library nodes in a run and free respec', () => {
     expect(checkRunConfig(config(p))).toEqual([]);
   });
 
-  it('respects prerequisites and exclusive groups, and respecs or resets for free between runs', () => {
-    let p = buy(rich(), UPGRADE_OPEN_RANKS.id, UPGRADE_TARGET_TREATISES.id, UPGRADE_BATTLEFIELD_DIAGRAMS.id);
-    expect(canPurchase(p, UPGRADE_MARCHING_CHARTS.id)).toMatchObject({ ok: false, status: 'excluded' });
-    expect(respecPlan(p, 'library.row3', { foundationsFeeRate: 0.25 })?.fee).toEqual({ renown: 0, trophies: 0, fragments: 0, favor: {} });
-    p = respec(p, 'library.row3', { foundationsFeeRate: 0.25 });
-    expect(p.upgrades.owned).not.toContain(UPGRADE_BATTLEFIELD_DIAGRAMS.id);
+  it('respects prerequisites, allows buying both row 3 and row 5 upgrades, and resets for free between runs', () => {
+    let p = buy(rich(), UPGRADE_OPEN_RANKS.id, UPGRADE_TARGET_TREATISES.id, UPGRADE_BATTLEFIELD_DIAGRAMS.id, UPGRADE_WARDING_LORE.id);
+    expect(canPurchase(p, UPGRADE_MARCHING_CHARTS.id)).toEqual({ ok: true });
+    p = purchase(p, UPGRADE_MARCHING_CHARTS.id);
 
-    // Tier II pick-one and ranked reset, plus pruning Teeming Dark from Prepare picks on reset.
+    // Tier II former pick-one and ranked reset, plus pruning Teeming Dark from Prepare picks on reset.
     const t2 = buy(
       tierTwo(p),
       UPGRADE_TEEMING_DARK.id,
       UPGRADE_WITHDRAWAL_CHARTS.id,
       UPGRADE_WITHDRAWAL_CHARTS.id,
+      UPGRADE_FIELD_GLOSSARIES.id,
     );
     const withOmen: Profile = {
       ...t2,

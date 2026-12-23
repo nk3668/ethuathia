@@ -64,3 +64,4 @@ A consistent, readable dark interface: shared tokens and components, the in-run 
 - [x] [ETH-367 Remove the extra window scrollbar and the unused upgrade tree styles](ETH-367-window-scrollbar-and-unused-tree-css.md)
 - [x] [ETH-369 Name altered monsters in full in the remaining log lines](ETH-369-altered-monster-names-in-logs.md)
 - [ ] [ETH-380 Color-code the adventurers so it is easy to tell who is who](ETH-380-adventurer-colors.md)
+- [ ] [ETH-384 Redesign Prepare screen as a full-width Expedition Hub with tabs and sticky launch bar](ETH-384-prepare-expedition-hub.md)

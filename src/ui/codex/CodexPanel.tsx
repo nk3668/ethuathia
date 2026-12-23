@@ -67,7 +67,7 @@ function eligibleRows(renderer: CodexRenderer, profile: Profile, discovered: Cod
 }
 
 /** The visible sections for the current discoveries, search and filter. */
-function buildSections(discovered: CodexDiscoveries, query: string, only: string | null, profile: Profile): Section[] {
+function buildSections(discovered: CodexDiscoveries, query: string, only: string | null, profile: Profile, discoveredOnly: boolean): Section[] {
   const words = query.toLowerCase().split(/\s+/).filter((w) => w !== '');
   const out: Section[] = [];
   for (const renderer of ALL_RENDERERS) {
@@ -80,6 +80,7 @@ function buildSections(discovered: CodexDiscoveries, query: string, only: string
       const def = entry.def;
       if (marks !== null) known++;
       total++;
+      if (discoveredOnly && marks === null) continue;
       // Unknown entries never match a search: their names are the secret.
       if (words.length > 0 && (marks === null || !matches(entry, words))) continue;
       const group = renderer.group?.(def) ?? '';
@@ -160,6 +161,7 @@ export function CodexPanel() {
   const profile = useProfileStore((s) => s.profile);
   const [query, setQuery] = useState('');
   const [only, setOnly] = useState<string | null>(null);
+  const [discoveredOnly, setDiscoveredOnly] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const searchId = useId();
@@ -167,7 +169,7 @@ export function CodexPanel() {
   const backRef = useRef<HTMLButtonElement>(null);
   const pendingFocusId = useRef<string | null>(null);
 
-  const sections = useMemo(() => buildSections(discovered, query, only, profile), [discovered, query, only, profile]);
+  const sections = useMemo(() => buildSections(discovered, query, only, profile, discoveredOnly), [discovered, query, only, profile, discoveredOnly]);
   const allRows = useMemo(() => flattenRows(sections), [sections]);
   // A discovered-only kind has no filter pill until something in it is known.
   const kinds = useMemo(
@@ -247,41 +249,29 @@ export function CodexPanel() {
       {showListPane && (
         <div className={styles.listPane} ref={listRef} onKeyDown={handleListKeyDown}>
           <div className={styles.controls}>
-            <label htmlFor={searchId} className="sr-only">
-              Search the Codex
-            </label>
-            <input
-              id={searchId}
-              type="search"
-              className={styles.search}
-              placeholder="Search the Codex"
-              value={query}
-              onChange={(e) => {
-                setQuery(e.target.value);
-                setDetailOpen(false);
-              }}
-            />
-            <div role="group" aria-label="Codex sections" className={styles.filters}>
-              <Button
-                variant="ghost"
-                pressed={only === null}
-                onClick={() => {
-                  setOnly(null);
-                  setDetailOpen(false);
-                }}
-              >
-                All
+            <div className={styles.searchRow}>
+              <label htmlFor={searchId} className="sr-only">Search the Codex</label>
+              <input
+                id={searchId}
+                type="search"
+                className={styles.search}
+                placeholder="Search the Codex"
+                value={query}
+                onChange={(e) => { setQuery(e.target.value); setDetailOpen(false); }}
+              />
+              {query !== '' && (
+                <button type="button" className={styles.clearSearch} aria-label="Clear search" onClick={() => { setQuery(''); setDetailOpen(false); }}>
+                  <span aria-hidden="true">✕</span>
+                </button>
+              )}
+              <Button variant="ghost" pressed={discoveredOnly} onClick={() => { setDiscoveredOnly((v) => !v); setDetailOpen(false); }}>
+                Discovered only
               </Button>
+            </div>
+            <div role="group" aria-label="Codex sections" className={styles.filters}>
+              <Button variant="ghost" pressed={only === null} onClick={() => { setOnly(null); setDetailOpen(false); }}>All</Button>
               {kinds.map((r) => (
-                <Button
-                  key={r.registry.kind}
-                  variant="ghost"
-                  pressed={only === r.registry.kind}
-                  onClick={() => {
-                    setOnly(r.registry.kind);
-                    setDetailOpen(false);
-                  }}
-                >
+                <Button key={r.registry.kind} variant="ghost" pressed={only === r.registry.kind} onClick={() => { setOnly(r.registry.kind); setDetailOpen(false); }}>
                   {r.label}
                 </Button>
               ))}
@@ -290,7 +280,7 @@ export function CodexPanel() {
           <div className={styles.sectionsList}>
             {sections.length === 0 ? (
               <p className={styles.empty}>
-                {query.trim() === '' ? 'Nothing here yet.' : `Nothing you have discovered matches “${query.trim()}”.`}
+                {query.trim() === '' ? (discoveredOnly ? 'Nothing discovered here yet.' : 'Nothing here yet.') : `Nothing you have discovered matches “${query.trim()}”.`}
               </p>
             ) : (
               sections.map((s) => (

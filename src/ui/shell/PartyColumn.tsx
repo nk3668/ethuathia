@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { isAvailable } from '../../meta';
 import { NEAR_DEATH_FRACTION, optionName } from '../../sim';
@@ -6,6 +7,7 @@ import { Explain } from '../codex/Explain';
 import { keyHint } from '../input/keymap';
 import { runKeyAction, togglePossession } from '../input/useKeymap';
 import { Bar, Button, Card, Panel, Tooltip } from '../kit';
+import { PARTY_HUES } from '../map/glyphs';
 import { useProfileStore } from '../stores/profileStore';
 import { useSimStore } from '../stores/simStore';
 import { useUiStore } from '../stores/uiStore';
@@ -190,9 +192,13 @@ function PartyCard({ id, slot, compact }: PartyCardProps) {
   const member = useMember(id);
   // A class or race the guild hasn't bought yet came as a teaser recruit (ETH-036).
   const untrained = useProfileStore((s) => member !== null && !(isAvailable(s.profile, member.classId) && isAvailable(s.profile, member.raceId)));
-  const selected = useUiStore((s) => s.selected === id);
+  const selectedId = useUiStore((s) => s.selected);
+  const selected = selectedId === id;
   const select = useUiStore((s) => s.select);
   if (!member) return null;
+
+  const showDetails = selected || (selectedId === null && slot === 1);
+  const hue = PARTY_HUES[(slot - 1) % PARTY_HUES.length] as string;
 
   const nameButton = (
     <button
@@ -201,7 +207,7 @@ function PartyCard({ id, slot, compact }: PartyCardProps) {
       aria-pressed={selected}
       onClick={() => select(selected ? null : id)}
     >
-      <span className={styles.slot} aria-hidden="true">
+      <span className={styles.slot} style={{ '--swatch': hue } as CSSProperties} aria-hidden="true">
         {slot}
       </span>
       {member.name}
@@ -243,6 +249,7 @@ function PartyCard({ id, slot, compact }: PartyCardProps) {
         ) : (
           <span className={styles.dead}>✝ Dead</span>
         )}
+        {member.alive && <StatusBadges id={id} compact />}
       </Card>
     );
   }
@@ -254,6 +261,7 @@ function PartyCard({ id, slot, compact }: PartyCardProps) {
       data-dead={!member.alive || undefined}
       data-low-hp={lowHp || undefined}
       data-possessed={(member.alive && member.possessed) || undefined}
+      data-expanded={showDetails || undefined}
     >
       {member.alive && member.possessed && (
         <p className={styles.possessedBanner}>
@@ -284,14 +292,23 @@ function PartyCard({ id, slot, compact }: PartyCardProps) {
       {member.maxMp > 0 && (
         <Bar label="MP" tone="mp" value={member.mp} max={member.maxMp} ariaLabel={`${member.name}'s MP`} />
       )}
-      {member.alive && <XpBar id={id} name={member.name} />}
-      {member.alive && <AttributeChips id={id} />}
-      {member.alive && <CombatStats id={id} />}
       {member.alive && <StatusBadges id={id} />}
-      {member.alive && <PartyAbilities id={id} name={member.name} possessed={member.possessed} />}
+      {member.alive && showDetails && <XpBar id={id} name={member.name} />}
+      {member.alive && showDetails && <AttributeChips id={id} />}
+      {member.alive && showDetails && <CombatStats id={id} />}
+      {member.alive && showDetails && <PartyAbilities id={id} name={member.name} possessed={member.possessed} />}
       {member.alive && selected && <Pack id={id} possessed={member.possessed} />}
       {!member.alive && selected && <FallenGives id={id} />}
-      {member.alive && <PossessButton id={id} name={member.name} possessed={member.possessed} />}
+      {member.alive && (
+        <div className={styles.cardFooter}>
+          <PossessButton id={id} name={member.name} possessed={member.possessed} />
+          {!showDetails && (
+            <button type="button" className={styles.detailsHint} onClick={() => select(id)}>
+              Details ▸
+            </button>
+          )}
+        </div>
+      )}
       {member.alive ? (
         <p className={styles.intent}>
           <span aria-hidden="true">➤ </span>

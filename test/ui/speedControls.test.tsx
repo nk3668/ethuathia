@@ -171,7 +171,7 @@ describe('speed control', () => {
       speedGroup()
         .getAllByRole('button')
         .map((b) => b.textContent),
-    ).toEqual(['Pause', '1×', '2×', '4×', '8×', 'Max']);
+    ).toEqual(['Pause', '+1', '1×', '2×', '4×', '8×', 'Max']);
     expect(pressed()).toEqual(['1×']);
 
     for (const [label, speed] of [

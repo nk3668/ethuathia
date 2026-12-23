@@ -110,11 +110,13 @@
   place-items: center;
   min-width: calc(var(--space-4) + var(--space-1));
   height: calc(var(--space-4) + var(--space-1));
-  border: var(--border-width) solid var(--border-strong);
+  border: var(--border-width) solid var(--swatch, var(--border-strong));
   border-radius: var(--radius-control);
   background: var(--bg-panel);
+  color: var(--swatch, var(--text));
   font-family: var(--font-mono);
   font-size: var(--font-size-label);
+  font-weight: var(--font-weight-heading);
   font-variant-numeric: tabular-nums;
 }
 
@@ -153,8 +155,31 @@
   color: var(--danger);
 }
 
-/* Status badges: name and turns remaining. Harmful ones get a dashed danger outline, so the
-   difference never rests on color alone (the tooltip also says so in words). */
+/* Dedicated status line right under vitals: color-coated chips matching each status glyph,
+   dashed outline for harmful ones, and brief highlight flash when applied (ETH-384). */
+.statusRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.statusRowLabel {
+  color: var(--text-faint);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  letter-spacing: var(--letter-spacing-label);
+  text-transform: uppercase;
+  flex: none;
+}
+
+.statusNone {
+  color: var(--text-faint);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+}
+
 .statuses {
   display: flex;
   flex-wrap: wrap;
@@ -165,17 +190,33 @@
 }
 
 .status {
-  display: inline-block;
-  padding: 0 var(--space-1);
-  border: var(--border-width) solid var(--border-strong);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px var(--space-1);
+  background: color-mix(in srgb, var(--swatch, var(--border-strong)) 16%, var(--bg-app));
+  border: var(--border-width) solid var(--swatch, var(--border-strong));
   border-radius: var(--radius-control);
   font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
   white-space: nowrap;
+  transition: background var(--duration-fast) ease-out, box-shadow var(--duration-fast) ease-out;
 }
 
 .status[data-harmful] {
   border-style: dashed;
-  border-color: var(--danger);
+  border-color: var(--swatch, var(--danger));
+}
+
+.status[data-flash] {
+  background: color-mix(in srgb, var(--swatch, var(--accent)) 36%, var(--bg-app));
+  box-shadow: 0 0 0 1px var(--swatch, var(--accent));
+}
+
+.statusTooltipEffect {
+  margin-top: 2px;
+  color: var(--text);
+  font-weight: var(--font-weight-medium);
 }
 
 .statusTurns {
@@ -216,6 +257,10 @@
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-1) var(--space-2);
+}
+
+.compact > .statusRow {
+  grid-column: 1 / -1;
 }
 
 .compactHp {
@@ -288,9 +333,31 @@
   font-weight: var(--font-weight-medium);
 }
 
+.cardFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
 .possess {
   justify-self: start;
   font-size: var(--font-size-label);
+}
+
+.detailsHint {
+  padding: 0 var(--space-1);
+  border: none;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--font-size-label);
+  cursor: pointer;
+}
+
+.detailsHint:hover {
+  color: var(--accent);
 }
 
 .packRow {

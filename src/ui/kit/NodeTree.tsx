@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { cx } from './cx';
 import styles from './NodeTree.module.css';
@@ -40,6 +40,11 @@ export interface NodeTreeCell {
   readonly render: () => ReactNode;
 }
 
+export interface NodeTreeHighlight {
+  readonly nodes: ReadonlySet<string>;
+  readonly edges: ReadonlySet<string>;
+}
+
 export interface NodeTreeProps {
   readonly rows: number;
   readonly columns: number;
@@ -51,6 +56,14 @@ export interface NodeTreeProps {
   readonly ariaLabel: string;
   readonly rowHeight?: number;
   readonly rowGap?: number;
+  /** Hides the left Roman numeral column when rendered inside named tier bands (ETH-384). */
+  readonly hideRowLabels?: boolean;
+  /** Renders the inner list as `presentation` when an outer container holds the `list` role (ETH-384). */
+  readonly listRole?: 'list' | 'presentation';
+  /** Optional connected-path highlight set (hover / selection focus). */
+  readonly highlight?: NodeTreeHighlight | null;
+  /** Optional micro-label rendered above framed pick-one pairs (e.g. `"Choose one"`). */
+  readonly pickOneLabel?: string;
 }
 
 /**
@@ -96,10 +109,10 @@ function useCellWidths() {
 }
 
 /**
- * Presentational node-tree grid (ETH-088): renders row labels, SVG prerequisite edges,
- * pick-one "or" badges, row dividers, and positioned node cells cleanly for both Town
- * upgrades and Prepare class talent trees. A tier too wide for its names wraps onto more
- * lines (ETH-366, `nodeTreeLayout.ts`).
+ * Presentational node-tree grid (ETH-088, ETH-384): renders row labels, orthogonal SVG
+ * prerequisite edges with arrowheads, pick-one frames and "or" badges, row dividers, optional
+ * connected-path highlighting, and positioned node cells cleanly for both Town upgrades and
+ * Prepare class talent trees. A tier too wide for its names wraps onto more lines (ETH-366).
  */
 export function NodeTree({
   rows,
@@ -112,8 +125,16 @@ export function NodeTree({
   ariaLabel,
   rowHeight = DEFAULT_NODE_TREE_ROW_HEIGHT,
   rowGap = DEFAULT_NODE_TREE_ROW_GAP,
+  hideRowLabels = false,
+  listRole = 'list',
+  highlight = null,
+  pickOneLabel,
 }: NodeTreeProps) {
   const { ref, sizes } = useCellWidths();
+  const baseId = useId();
+  const arrowId = `${baseId}-arrow`;
+  const arrowOpenId = `${baseId}-arrow-open`;
+  const arrowActiveId = `${baseId}-arrow-active`;
   const layout = layoutNodeTree({
     rows,
     columns,
@@ -126,43 +147,88 @@ export function NodeTree({
   });
   const x = (fraction: number) => `${fraction * 100}%`;
 
+  const edgePathState = (edgeKey: string): 'active' | 'dim' | undefined => {
+    if (highlight === null) return undefined;
+    return highlight.edges.has(edgeKey) ? 'active' : 'dim';
+  };
+  const nodePathState = (nodeId: string): 'active' | 'dim' | undefined => {
+    if (highlight === null) return undefined;
+    return highlight.nodes.has(nodeId) ? 'active' : 'dim';
+  };
+
   return (
     <div className={styles.graphRow}>
-      <ol className={styles.tiers} style={{ rowGap }} aria-hidden="true">
-        {rowLabels.map((entry, i) => (
-          <li key={i} className={cx(styles.tierLabel, entry.fresh && styles.freshTier)} style={{ height: layout.tiers[i]?.height }}>
-            {entry.label}
-          </li>
-        ))}
-      </ol>
+      {!hideRowLabels && (
+        <ol className={styles.tiers} style={{ rowGap }} aria-hidden="true">
+          {rowLabels.map((entry, i) => (
+            <li key={i} className={cx(styles.tierLabel, entry.fresh && styles.freshTier)} style={{ height: layout.tiers[i]?.height }}>
+              {entry.label}
+            </li>
+          ))}
+        </ol>
+      )}
       <div ref={ref} className={styles.graph} style={{ height: layout.height }}>
+        {pickOneLabel !== undefined &&
+          layout.pickOneBoxes.map((box) => (
+            <div
+              key={box.key}
+              aria-hidden="true"
+              className={styles.pickOneFrame}
+              style={{ left: x(box.left), width: x(box.width), top: box.top, height: box.height }}
+            >
+              <span className={styles.pickOneLabel}>{pickOneLabel}</span>
+            </div>
+          ))}
         <svg className={styles.edges} aria-hidden="true" focusable="false">
-          {layout.edges.flatMap((edge) =>
-            edge.segments.map((s, i) => (
+          <defs>
+            <marker id={arrowId} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+              <polygon points="0 1, 7 4, 0 7" className={styles.arrow} />
+            </marker>
+            <marker id={arrowOpenId} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+              <polygon points="0 1, 7 4, 0 7" className={cx(styles.arrow, styles.arrowOpen)} />
+            </marker>
+            <marker id={arrowActiveId} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+              <polygon points="0 1, 7 4, 0 7" className={cx(styles.arrow, styles.arrowActive)} />
+            </marker>
+          </defs>
+          {layout.edges.flatMap((edge) => {
+            const pathState = edgePathState(edge.key);
+            const marker =
+              pathState === 'active'
+                ? `url(#${arrowActiveId})`
+                : edge.open
+                  ? `url(#${arrowOpenId})`
+                  : `url(#${arrowId})`;
+            return edge.segments.map((s, i) => (
               <line
                 key={`${edge.key}:${i}`}
                 x1={x(s.x1)}
                 y1={s.y1}
                 x2={x(s.x2)}
                 y2={s.y2}
+                data-path={pathState}
+                markerEnd={i === edge.segments.length - 1 ? marker : undefined}
                 className={cx(styles.edge, edge.open && styles.edgeOpen)}
               />
-            )),
-          )}
+            ));
+          })}
         </svg>
-        {layout.orMarks.map((mark) => (
-          <span key={mark.key} aria-hidden="true" className={styles.or} style={{ left: x(mark.x), top: mark.y }}>
-            or
-          </span>
-        ))}
+        {pickOneLabel === undefined &&
+          layout.orMarks.map((mark) => (
+            <span key={mark.key} aria-hidden="true" className={styles.or} style={{ left: x(mark.x), top: mark.y }}>
+              or
+            </span>
+          ))}
         {dividers.map((div) => div.render((layout.tiers[div.row - 1]?.top ?? 0) - rowGap / 2))}
-        <ul className={styles.nodes} aria-label={ariaLabel}>
+        <ul className={styles.nodes} role={listRole === 'presentation' ? 'presentation' : undefined} aria-label={listRole === 'presentation' ? undefined : ariaLabel}>
           {nodes.map((node) => {
             const box = layout.boxes.get(node.id);
             return (
               <li
                 key={node.id}
+                role={listRole === 'presentation' ? 'listitem' : undefined}
                 data-cell={node.id}
+                data-path={nodePathState(node.id)}
                 className={styles.cell}
                 style={box && { left: x(box.left), width: x(box.width), top: box.top, height: rowHeight }}
               >

@@ -9,7 +9,9 @@ import { Button, Tooltip } from '../kit';
 import { favorDeity, FRAGMENTS, PARTY_SIZE_BUDGET_STEP, RENOWN, returnSurgeParty, TROPHIES } from '../../sim';
 import type { RewardAmounts } from '../../sim';
 import { totalFavor, useProfileStore } from '../stores/profileStore';
+import { useRunStore } from '../stores/runStore';
 import { useSimStore } from '../stores/simStore';
+import { useUiStore } from '../stores/uiStore';
 import { RENOWN_FORMULA_EXAMPLES, RENOWN_FORMULA_TEXT, WIPE_LOSS_PERCENT } from './runSummaryText';
 import { FRAGMENTS_ICON, hasEarnedFragments } from './fragments';
 import { SpeedControls } from './SpeedControls';
@@ -25,38 +27,93 @@ export interface TopBarProps {
   drawerId: string;
   onToggleDrawer(): void;
   drawerButtonRef?: Ref<HTMLButtonElement>;
+  /** At wide widths, whether the right side panel is currently collapsed. */
+  sidePanelCollapsed?: boolean;
+  onExpandSidePanel?(): void;
 }
 
 /**
  * The top bar (docs/VISUAL-DESIGN.md §3.1): currencies on the left, run position in the centre,
  * and on the right the pause and speed control.
  */
-export function TopBar({ narrow, drawerOpen, drawerId, onToggleDrawer, drawerButtonRef }: TopBarProps) {
+export function TopBar({
+  narrow,
+  drawerOpen,
+  drawerId,
+  onToggleDrawer,
+  drawerButtonRef,
+  sidePanelCollapsed = false,
+  onExpandSidePanel,
+}: TopBarProps) {
+  const screen = useRunStore((s) => s.screen);
+  const sideKeys = keyHint({ type: 'toggleSidePanel' });
   return (
     <header className={styles.bar} data-narrow={narrow || undefined} aria-label="Top bar">
       <Currencies />
       <div className={styles.center}>
-        <RunPosition />
-        <QuickStance narrow={narrow} />
-        <EmergencyRetreat />
+        {screen === 'prepare' ? (
+          <p className={styles.position}>Expedition camp</p>
+        ) : (
+          <>
+            <RunPosition />
+            <QuickStance narrow={narrow} />
+            <EmergencyRetreat />
+          </>
+        )}
       </div>
       <div className={styles.end}>
-        <Possession />
-        <AutoPauseQuickMenu narrow={narrow} />
-        <SpeedControls />
-        {narrow && (
-          <Button
-            ref={drawerButtonRef}
-            aria-expanded={drawerOpen}
-            aria-controls={drawerId}
-            aria-haspopup="dialog"
-            onClick={onToggleDrawer}
-          >
-            <span aria-hidden="true">☰</span> Panels
-          </Button>
+        {screen === 'prepare' ? (
+          <PrepareTopBarActions />
+        ) : (
+          <>
+            <Possession />
+            <AutoPauseQuickMenu narrow={narrow} />
+            <SpeedControls />
+            {!narrow && sidePanelCollapsed && onExpandSidePanel !== undefined && (
+              <Tooltip placement="bottom" content={`Show side panel.${sideKeys.hint ? ` ${sideKeys.hint}` : ''}`}>
+                <Button
+                  variant="ghost"
+                  aria-label="Show side panel"
+                  aria-keyshortcuts={sideKeys.keys || undefined}
+                  onClick={onExpandSidePanel}
+                >
+                  <span aria-hidden="true">☰</span> Panels
+                </Button>
+              </Tooltip>
+            )}
+            {narrow && (
+              <Button
+                ref={drawerButtonRef}
+                aria-expanded={drawerOpen}
+                aria-controls={drawerId}
+                aria-haspopup="dialog"
+                onClick={onToggleDrawer}
+              >
+                <span aria-hidden="true">☰</span> Panels
+              </Button>
+            )}
+          </>
         )}
       </div>
     </header>
+  );
+}
+
+/** Camp-mode TopBar actions while on the Prepare Expedition Hub (ETH-384). */
+function PrepareTopBarActions() {
+  return (
+    <>
+      <Tooltip placement="bottom" content="Open the Codex (discovered entries and lore).">
+        <Button variant="ghost" onClick={() => useUiStore.getState().setCodexOpen(true)}>
+          Codex
+        </Button>
+      </Tooltip>
+      <Tooltip placement="bottom" content="View keyboard shortcuts (?).">
+        <Button variant="ghost" aria-label="Keyboard shortcuts" onClick={() => useUiStore.getState().setHelpOpen(true)}>
+          ?
+        </Button>
+      </Tooltip>
+    </>
   );
 }
 
@@ -111,14 +168,16 @@ function Currencies() {
       {(earnedFragments || (atRisk[FRAGMENTS] ?? 0) > 0) && (
         <Currency icon={FRAGMENTS_ICON} id="fragments" tone={styles.fragments} value={fragments} atRisk={atRisk[FRAGMENTS] ?? 0} />
       )}
-      <Currency
-        icon="♨"
-        id="favor"
-        tone={styles.favor}
-        value={totalFavor(favor)}
-        atRisk={favorAtRisk}
-        detail={<FavorBreakdown favor={favor} />}
-      />
+      {(totalFavor(favor) > 0 || favorAtRisk > 0) && (
+        <Currency
+          icon="♨"
+          id="favor"
+          tone={styles.favor}
+          value={totalFavor(favor)}
+          atRisk={favorAtRisk}
+          detail={<FavorBreakdown favor={favor} />}
+        />
+      )}
     </ul>
   );
 }

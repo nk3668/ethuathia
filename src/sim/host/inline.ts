@@ -55,6 +55,12 @@ export class InlineHost implements SimHost {
     this.currentSpeed = speed;
   }
 
+  /** Pauses and advances the run by one party turn. */
+  step(): void {
+    this.currentSpeed = 0;
+    this.run(1);
+  }
+
   /**
    * Runs `steps` steps (party turns) now, then delivers their events as one batch and a single
    * snapshot of where the run ended up. Stops early if a step gets nowhere (nobody can act).

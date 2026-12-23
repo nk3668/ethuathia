@@ -20,6 +20,25 @@
   font-weight: var(--font-weight-medium);
 }
 
+.historyHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.historyHeader .heading {
+  margin-bottom: 0;
+}
+
+.outcomeFilters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
 .totals {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

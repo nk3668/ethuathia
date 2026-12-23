@@ -125,7 +125,7 @@ export const UPGRADE_FIELD_RATIONS = defineUpgrade({
   tier: 2,
   column: 2,
   cost: { renown: 180 },
-  requires: [],
+  requires: [UPGRADE_HARDY_RECRUITS.id],
   ranks: { max: 3, costGrowth: 1.6 },
   // A ranked node can't carry a `start` perk, so the capacity counts the rations and `upgradeStartConfig` issues them.
   grants: [{ kind: 'capacity', key: 'fieldRations', amount: 1 }],
@@ -135,14 +135,13 @@ export const UPGRADE_CONTRACT_BOARD = defineUpgrade({
   id: 'upgrade.contract_board',
   name: 'Contract Board',
   description:
-    'A second pinboard by the door. A run can take on one more contract at once. Pick this or Extraction Drills; respec to change.',
+    'A second pinboard by the door. A run can take on one more contract at once.',
   tags: ['contracts', 'capability'],
   building,
   tier: 3,
   column: 0,
   cost: { renown: 750 },
   requires: [UPGRADE_SECOND_BERTH.id],
-  exclusiveGroup: 'guild_hall.row3',
   grants: [{ kind: 'capacity', key: 'contractSlots', amount: 1 }],
 });
 
@@ -151,16 +150,14 @@ export const UPGRADE_EXTRACTION_DRILLS = defineUpgrade({
   name: 'Extraction Drills',
   description:
     'The hall drills its recruits in running away well. Every adventurer moves 10% faster per rank, up to 3 ranks, only while ' +
-    'fleeing from a threat; the bonus ends when the flight does. Each rank costs more than the one before. ' +
-    'Pick this or the Contract Board; respec to change.',
+    'fleeing from a threat; the bonus ends when the flight does. Each rank costs more than the one before.',
   tags: ['party', 'numeric', 'flee'],
   building,
   tier: 3,
   column: 1,
   cost: { renown: 660 },
-  requires: [],
+  requires: [UPGRADE_FIELD_RATIONS.id],
   ranks: { max: 3, costGrowth: 1.5 },
-  exclusiveGroup: 'guild_hall.row3',
   // Speed is energy gained a turn with a base of 100, so +10 is +10% and ranks add up rather than compound.
   grants: [{ kind: 'bundle', scope: 'run', when: 'fleeing', bundle: { modifiers: [{ stat: 'speed', op: 'add', value: 10 }] } }],
 });
@@ -192,7 +189,7 @@ export const UPGRADE_FIELD_INSTRUCTORS = defineUpgrade({
   tier: 2,
   column: 3,
   cost: { renown: 240 },
-  requires: [],
+  requires: [UPGRADE_HARDY_RECRUITS.id],
   ranks: { max: 3, costGrowth: 1.5 },
   grants: [{ kind: 'capacity', key: 'masteryBonus', amount: 15 }],
 });
@@ -207,7 +204,7 @@ export const UPGRADE_TRAINING_GROUNDS = defineUpgrade({
   tier: 3,
   column: 3,
   cost: { renown: 1500 },
-  requires: [],
+  requires: [UPGRADE_FIELD_INSTRUCTORS.id],
   grants: [{ kind: 'capacity', key: 'talentTrees', amount: 1 }],
 });
 
@@ -298,15 +295,14 @@ export const UPGRADE_GUILD_CHRONICLES = defineUpgrade({
   description:
     'The guild records its deeds and studies them. Every adventurer earns 10% more XP per rank during a run, up to 3 ranks. ' +
     'It changes in-run XP only (kills and depth), not the Mastery bonus at the end of a run; class Mastery still rises, ' +
-    'because Mastery counts the XP each adventurer earned. Pick this or Waymark Lanterns; respec to change.',
+    'because Mastery counts the XP each adventurer earned.',
   tags: ['party', 'numeric'],
   building,
   tier: 5,
   column: 0,
   cost: { renown: 750 },
-  requires: [],
+  requires: [UPGRADE_MEDICS_SATCHEL.id],
   ranks: { max: 3, costGrowth: 1.6 },
-  exclusiveGroup: 'guild_hall.row5',
   grants: [{ kind: 'capacity', key: 'xpBonus', amount: 10 }],
 });
 
@@ -315,15 +311,13 @@ export const UPGRADE_WAYMARK_LANTERNS = defineUpgrade({
   name: 'Waymark Lanterns',
   description:
     'Lanterns the guild hangs along the way down, lit for the walk back. Once the party has turned back for the surface ' +
-    '(a retreat or a victory), every adventurer sees 2 tiles further and moves 10% faster. ' +
-    'Pick this or Guild Chronicles; respec to change.',
+    '(a retreat or a victory), every adventurer sees 2 tiles further and moves 10% faster.',
   tags: ['party', 'capability', 'return'],
   building,
   tier: 5,
   column: 1,
   cost: { renown: 2100 },
-  requires: [],
-  exclusiveGroup: 'guild_hall.row5',
+  requires: [UPGRADE_MEDICS_SATCHEL.id],
   grants: [
     {
       kind: 'bundle',
@@ -350,7 +344,7 @@ export const UPGRADE_SEASONED_CONSTITUTION = defineUpgrade({
   tier: 5,
   column: 2,
   cost: { renown: 600 },
-  requires: [],
+  requires: [UPGRADE_MEDICS_SATCHEL.id],
   ranks: { max: 3, costGrowth: 1.5 },
   grants: [{ kind: 'bundle', scope: 'party', bundle: { modifiers: [{ stat: 'statusResist', op: 'add', value: 8 }] } }],
 });
@@ -359,14 +353,13 @@ export const UPGRADE_SECOND_CONTRACT_BOARD = defineUpgrade({
   id: 'upgrade.second_contract_board',
   name: 'Second Contract Board',
   description:
-    'A whole wall of writs and a clerk to sort them. A run can take on one more contract at once. Pick this or the Habit Tutor; respec to change.',
+    'A whole wall of writs and a clerk to sort them. A run can take on one more contract at once.',
   tags: ['contracts', 'capability'],
   building,
   tier: 6,
   column: 0,
   cost: { renown: 3600 },
   requires: [],
-  exclusiveGroup: 'guild_hall.row6',
   grants: [{ kind: 'capacity', key: 'contractSlots', amount: 1 }],
 });
 
@@ -375,14 +368,13 @@ export const UPGRADE_RULE_CLERK = defineUpgrade({
   name: 'Habit Tutor',
   description:
     'A tutor who drills each adventurer in one more habit, such as Treasure hunter or Quick to quaff. It adds a habit slot per ' +
-    'adventurer. Pick this or the Second Contract Board; respec to change.',
+    'adventurer.',
   tags: ['habits', 'capability'],
   building,
   tier: 6,
   column: 1,
   cost: { renown: 3600 },
   requires: [],
-  exclusiveGroup: 'guild_hall.row6',
   grants: [{ kind: 'capacity', key: 'habitSlots', amount: 1 }],
 });
 
@@ -398,7 +390,7 @@ export const UPGRADE_MYSTERY_CRATE = defineUpgrade({
   tier: 6,
   column: 2,
   cost: { renown: 2700 },
-  requires: [],
+  requires: [UPGRADE_SEASONED_CONSTITUTION.id],
   optIn: true,
   grants: [{ kind: 'start', start: { perk: 'crate' } }],
 });
@@ -440,15 +432,14 @@ export const UPGRADE_DEEP_SURGE = defineUpgrade({
 });
 
 // --- Tier III (opens with The Far Muster, ETH-210) --------------------------------------------
-// Rows 7 to 9: rows 7 and 9 are pick-one, row 8 buys both. The third contract slot and the last habit slot share
-// row 9, so a player can't have both. Prices are tuned by the pacing run (docs/DIFFICULTY_PHILOSOPHY.md, 9.3).
+// Rows 7 to 9: every node can be unlocked independently. Prices are tuned by the pacing run (docs/DIFFICULTY_PHILOSOPHY.md, 9.3).
 
 export const UPGRADE_CHARTER_PREMIUMS = defineUpgrade({
   id: 'upgrade.charter_premiums',
   name: 'Charter Premiums',
   description:
     'The hall renegotiates every writ with its patrons. Every contract you complete pays 10% more per rank, up to 3 ranks, before any ' +
-    'Omen multiplier, on top of Contract Bounty. Each rank costs more than the one before. Pick this or Courier’s Tonics; respec to change.',
+    'Omen multiplier, on top of Contract Bounty. Each rank costs more than the one before.',
   tags: ['contracts', 'numeric'],
   building,
   tier: GUILD_HALL_TIER_THREE_ROW,
@@ -456,7 +447,6 @@ export const UPGRADE_CHARTER_PREMIUMS = defineUpgrade({
   cost: { renown: 2400 },
   requires: [],
   ranks: { max: 3, costGrowth: 1.5 },
-  exclusiveGroup: 'guild_hall.row7',
   grants: [{ kind: 'capacity', key: 'contractRewardBonus', amount: 10 }],
 });
 
@@ -465,14 +455,13 @@ export const UPGRADE_COURIERS_TONICS = defineUpgrade({
   name: 'Courier’s Tonics',
   description:
     'The hall’s runners hand every adventurer a quickstep tonic before the descent. Each starts the run with one. It is starting kit: ' +
-    'never sold on the way out, even if it is not drunk. Pick this or Charter Premiums; respec to change.',
+    'never sold on the way out, even if it is not drunk.',
   tags: ['party', 'capability'],
   building,
   tier: GUILD_HALL_TIER_THREE_ROW,
   column: 1,
   cost: { renown: 4800 },
   requires: [],
-  exclusiveGroup: 'guild_hall.row7',
   grants: [{ kind: 'start', start: { perk: 'stock', item: ITEM_QUICKSTEP_TONIC.id, qty: 1, each: true } }],
 });
 
@@ -513,15 +502,13 @@ export const UPGRADE_THIRD_CONTRACT_BOARD = defineUpgrade({
   id: 'upgrade.third_contract_board',
   name: 'Third Contract Board',
   description:
-    'A council table where the hall’s senior clerks draw up writs by the armful. A run can take on one more contract at once. ' +
-    'Pick this or the Council of Habits; respec to change.',
+    'A council table where the hall’s senior clerks draw up writs by the armful. A run can take on one more contract at once.',
   tags: ['contracts', 'capability'],
   building,
   tier: GUILD_HALL_TIER_THREE_ROW + 2,
   column: 0,
   cost: { renown: 7500 },
-  requires: [],
-  exclusiveGroup: 'guild_hall.row9',
+  requires: [UPGRADE_COMPANY_STANDARDS.id],
   grants: [{ kind: 'capacity', key: 'contractSlots', amount: 1 }],
 });
 
@@ -529,13 +516,12 @@ export const UPGRADE_COUNCIL_OF_HABITS = defineUpgrade({
   id: 'upgrade.council_of_habits',
   name: 'Council of Habits',
   description:
-    'A council of veterans drills each adventurer in one more habit. It adds a habit slot per adventurer. Pick this or the Third Contract Board; respec to change.',
+    'A council of veterans drills each adventurer in one more habit. It adds a habit slot per adventurer.',
   tags: ['habits', 'capability'],
   building,
   tier: GUILD_HALL_TIER_THREE_ROW + 2,
   column: 1,
   cost: { renown: 9000 },
-  requires: [],
-  exclusiveGroup: 'guild_hall.row9',
+  requires: [UPGRADE_DEEP_SEMINARS.id],
   grants: [{ kind: 'capacity', key: 'habitSlots', amount: 1 }],
 });

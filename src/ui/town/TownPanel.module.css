@@ -4,6 +4,21 @@
   gap: var(--space-2);
 }
 
+.firstRunHint {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  background: var(--bg-panel);
+  border: var(--border-width) solid var(--border-strong);
+  border-radius: var(--radius-card);
+  color: var(--text-muted);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+.firstRunHint strong {
+  color: var(--text);
+}
+
 .purse {
   display: flex;
   justify-content: flex-end;
@@ -61,4 +76,30 @@
   font-size: 0.75em;
   font-weight: var(--font-weight-heading);
   text-transform: uppercase;
+}
+
+.affordable {
+  margin-left: var(--space-1);
+  padding: 0 var(--space-1);
+  border: var(--border-width) solid var(--accent);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+  background: var(--bg-raised);
+}
+
+.questActionRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.questSelected {
+  color: var(--good);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  font-weight: var(--font-weight-medium);
 }

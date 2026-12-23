@@ -85,6 +85,8 @@ export interface SimStoreState {
   setSpeed(speed: Speed): void;
   /** Pauses a running sim, or resumes a paused one at `resumeSpeed`. */
   togglePause(): void;
+  /** Pauses the run and advances it by one party turn. */
+  stepOnce(): void;
   /**
    * Sends a command to the bound host (possession and the possessed adventurer's actions,
    * ETH-066). Nothing is sent without a host or after a host error.
@@ -151,6 +153,11 @@ export const useSimStore = create<SimStoreState>()((set, get) => ({
   togglePause: () => {
     const { speed, resumeSpeed, setSpeed } = get();
     setSpeed(speed === 0 ? resumeSpeed : 0);
+  },
+  stepOnce: () => {
+    if (get().error !== null) return;
+    set({ speed: 0 });
+    boundHost?.step?.();
   },
   send: (command) => {
     if (get().error === null) boundHost?.send(command);

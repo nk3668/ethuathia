@@ -242,10 +242,10 @@ describe('the Guild Hall tree (ETH-132)', () => {
     }
   });
 
-  it('puts the row 6 pick between a contract slot and a habit slot', () => {
-    const pick = nodes.filter((n) => n.exclusiveGroup === 'guild_hall.row6');
-    expect(pick.map((n) => n.id).sort()).toEqual(['upgrade.rule_clerk', 'upgrade.second_contract_board']);
-    expect(pick.every((n) => n.tier === 6 && n.cost.renown === 3600)).toBe(true);
+  it('keeps the row 6 contract slot and habit slot nodes independently buyable', () => {
+    const row6 = nodes.filter((n) => n.tier === 6 && ['upgrade.rule_clerk', 'upgrade.second_contract_board'].includes(n.id));
+    expect(row6.map((n) => n.id).sort()).toEqual(['upgrade.rule_clerk', 'upgrade.second_contract_board']);
+    expect(row6.every((n) => n.cost.renown === 3600 && n.exclusiveGroup === undefined)).toBe(true);
     expect(UPGRADES.get('upgrade.rule_clerk').description).toMatch(/habit slot/);
   });
 
@@ -263,6 +263,6 @@ describe('the Guild Hall tree (ETH-132)', () => {
     expect(UPGRADES.get('upgrade.outrider_training').name).toBe("Scout's Charter");
     expect(UPGRADES.get('upgrade.lorekeeper_training').name).toBe('Library Ties');
     expect(UPGRADES.get('upgrade.fenling_recruitment').name).toBe('Marsh Envoy');
-    expect(UPGRADES.get('upgrade.contract_board').exclusiveGroup).toBe('guild_hall.row3');
+    expect(UPGRADES.get('upgrade.contract_board').exclusiveGroup).toBeUndefined();
   });
 });

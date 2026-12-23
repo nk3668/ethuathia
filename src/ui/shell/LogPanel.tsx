@@ -2,6 +2,7 @@ import { memo, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import type { EntityId } from '../../sim';
 import { Explain } from '../codex/Explain';
+import { keyHint } from '../input/keymap';
 import { Button, Panel, Tooltip } from '../kit';
 import { useSimStore } from '../stores/simStore';
 import { LOG_FILTERS, useUiStore } from '../stores/uiStore';
@@ -65,8 +66,12 @@ export function LogPanel() {
   const setLogActor = useUiStore((s) => s.setLogActor);
   const focusMap = useUiStore((s) => s.focusMap);
   const autoPaused = useUiStore((s) => s.autoPaused);
+  const logCollapsed = useUiStore((s) => s.logCollapsed);
+  const setLogCollapsed = useUiStore((s) => s.setLogCollapsed);
   const paused = useSimStore((s) => s.speed === 0);
+  const togglePause = useSimStore((s) => s.togglePause);
   const activeActor = logActor !== null && nameMap.has(logActor) ? logActor : null;
+  const logKeys = keyHint({ type: 'toggleLog' });
 
   // The Highlights filter reads the run chronicle (ETH-120), which keeps the whole run's moments,
   // not the rolling event buffer. Category filters preserve ETH-073 repeat folding from logLines.
@@ -108,11 +113,16 @@ export function LogPanel() {
   const actions = (
     <>
       {paused && autoPaused !== null && (
-        <span role="status" className={styles.notice}>
-          Auto-paused: {autoPaused}
+        <span className={styles.autoPauseGroup}>
+          <span role="status" className={styles.notice}>
+            Auto-paused: {autoPaused}
+          </span>
+          <Button variant="secondary" className={styles.resumeButton} onClick={togglePause}>
+            Resume
+          </Button>
         </span>
       )}
-      {party.length > 1 && (
+      {!logCollapsed && party.length > 1 && (
         <select
           aria-label="Filter log by adventurer"
           className={styles.actorSelect}
@@ -130,27 +140,49 @@ export function LogPanel() {
           ))}
         </select>
       )}
-      <div role="group" aria-label="Log filter" className={styles.filters}>
-        {LOG_FILTERS.map((f) => {
-          const icon = FILTER_ICON[f];
-          return (
-            <Button key={f} variant="ghost" pressed={filter === f} onClick={() => setFilter(f)}>
-              {icon !== undefined && <span aria-hidden="true">{icon} </span>}
-              {FILTER_LABEL[f]}
-            </Button>
-          );
-        })}
-      </div>
+      {!logCollapsed && (
+        <div role="group" aria-label="Log filter" className={styles.filters}>
+          {LOG_FILTERS.map((f) => {
+            const icon = FILTER_ICON[f];
+            return (
+              <Button key={f} variant="ghost" pressed={filter === f} onClick={() => setFilter(f)}>
+                {icon !== undefined && <span aria-hidden="true">{icon} </span>}
+                {FILTER_LABEL[f]}
+              </Button>
+            );
+          })}
+        </div>
+      )}
+      <Tooltip content={`${logCollapsed ? 'Expand event log.' : 'Collapse event log to a ticker.'}${logKeys.hint ? ` ${logKeys.hint}` : ''}`}>
+        <Button
+          variant="ghost"
+          aria-expanded={!logCollapsed}
+          aria-label={logCollapsed ? 'Expand log' : 'Collapse log'}
+          aria-keyshortcuts={logKeys.keys || undefined}
+          onClick={() => setLogCollapsed(!logCollapsed)}
+        >
+          <span aria-hidden="true">{logCollapsed ? '▸' : '▾'}</span>
+        </Button>
+      </Tooltip>
     </>
   );
 
   const actorName = activeActor === null ? null : (nameMap.get(activeActor) ?? null);
   const emptyText =
     actorName !== null ? `No matching entries for ${actorName}.` : EMPTY_TEXT[filter];
+  const latestLine = lines[lines.length - 1];
 
   return (
-    <Panel title="Log" className={styles.log} actions={actions}>
-      {lines.length === 0 ? (
+    <Panel title="Log" className={styles.log} data-collapsed={logCollapsed ? 'true' : undefined} actions={actions}>
+      {logCollapsed ? (
+        latestLine === undefined ? (
+          <p className={styles.empty}>{emptyText}</p>
+        ) : (
+          <ol className={styles.ticker} aria-label="Latest log entry">
+            <Line line={latestLine} onShow={focusMap} />
+          </ol>
+        )
+      ) : lines.length === 0 ? (
         <p className={styles.empty}>{emptyText}</p>
       ) : (
         <>
