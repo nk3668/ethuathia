@@ -13,6 +13,7 @@ import { rectTiles } from '../gen/types';
 import type { DraftRoom, Rect } from '../gen/types';
 import { buildGoalMap, pathAlong, UNREACHABLE } from '../goalMap';
 import type { PathGrid } from '../goalMap';
+import { curtainsOn } from '../shelter';
 import { Terrain } from '../state';
 import { surgeEffect } from '../stats/omenEffects';
 import type { FloorId, RunState } from '../state';
@@ -290,6 +291,8 @@ function buildSurgeFloorContext(
   const takenFeatures = new Set<number>();
   const occTiles = new Map<number, { count: number; allShare: boolean }>();
   let maxGroupId = 0;
+  // A clearing behind a curtain counts as taken (ETH-305): no surge monster starts or patrols there.
+  for (const { inside } of curtainsOn(state, floorId)) for (const tile of rectTiles(inside)) takenFeatures.add(tileKey(tile, width));
 
   for (const id of floor.entities) {
     const e = state.entities[id];

@@ -167,6 +167,8 @@ export {
   moveEntity,
   removeEntity,
 } from './entities';
+export { curtainsOn, isSheltered } from './shelter';
+export type { Curtain } from './shelter';
 export type { NewEntity } from './entities';
 export { floorToText, parseFloorText, planToText, TEXT_FOUNTAIN_DRAUGHTS } from './floorText';
 export type { FloorPlan, PlannedItem } from './floorText';

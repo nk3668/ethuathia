@@ -12,20 +12,23 @@ import { BASE_SIGHT_RADIUS, computeFov, distance, hostileFactions, isWalkable, z
 import type { ActorView, EntityId, PartyMemberView, Snapshot } from '../../sim';
 import type { TargetingSource, TargetingState } from './targeting';
 
-/** Returns true for tiles that block sight/targeting: non-floor tiles (walls/unknown) and closed doors. */
+/** Returns true for tiles that block sight: non-floor tiles (walls/unknown), closed doors and curtains (ETH-305). */
 export function openFloorBlocker(snap: Snapshot): (x: number, y: number) => boolean {
   const { width, height, terrain, features } = snap.floor;
-  const closedDoors = new Set<number>();
+  const blocked = new Set<number>();
   for (const f of features) {
-    if (f.feature.kind === 'door' && !f.feature.open) closedDoors.add(f.pos.y * width + f.pos.x);
+    if (f.feature.kind === 'curtain' || (f.feature.kind === 'door' && !f.feature.open)) blocked.add(f.pos.y * width + f.pos.x);
   }
   return (x, y) => {
     if (x < 0 || y < 0 || x >= width || y >= height) return true;
     const i = y * width + x;
     const code = terrain[i] ?? 0;
-    return code === 0 || !isWalkable(code - 1) || closedDoors.has(i);
+    return code === 0 || !isWalkable(code - 1) || blocked.has(i);
   };
 }
+
+/** True for the tile a curtain hangs on: it blocks sight, but can be stood on and aimed at (ETH-305). */
+const curtainAt = (snap: Snapshot, x: number, y: number): boolean => snap.floor.features.some((f) => f.feature.kind === 'curtain' && f.pos.x === x && f.pos.y === y);
 
 /** True if `actorId` sees a living, awake enemy within `THROW_RANGE` now: whether a throw order would fire at once (ETH-246). */
 export function enemyInThrowSight(snap: Snapshot, actorId: EntityId): boolean {
@@ -71,7 +74,7 @@ export function reachableTiles(snap: Snapshot, targeting: TargetingState): Pos[]
   for (const i of sight) {
     const x = i % width;
     const y = (i - x) / width;
-    if (blocks(x, y)) continue;
+    if (blocks(x, y) && !curtainAt(snap, x, y)) continue;
     if (distance({ x, y }, member.pos) <= targeting.range) out.push({ x, y });
   }
   return out;
@@ -227,16 +230,24 @@ export function areaTilesAt(snap: Snapshot, targeting: TargetingState, cursor: P
   const { width, height } = snap.floor;
 
   if (targeting.mode === 'tile') {
-    if (!inBounds(snap, cursor) || blocks(cursor.x, cursor.y)) return [];
+    // As the sim's `zoneTiles`: a curtain's tile is covered, and nothing laid on it reaches the clearing behind.
+    const curtain = snap.floor.features.find((f) => f.pos.x === cursor.x && f.pos.y === cursor.y && f.feature.kind === 'curtain')?.feature;
+    if (!inBounds(snap, cursor) || (blocks(cursor.x, cursor.y) && curtain === undefined)) return [];
     const clamped = Math.max(0, Math.min(MAX_ZONE_RADIUS, Math.floor(targeting.radius)));
     const indices = computeFov({ width, height, origin: cursor, radius: clamped, blocksSight: blocks })
-      .filter((i) => !blocks(i % width, Math.floor(i / width)))
+      .filter((i) => {
+        const x = i % width;
+        const y = Math.floor(i / width);
+        if (blocks(x, y)) return curtainAt(snap, x, y);
+        const r = curtain?.kind === 'curtain' ? curtain.inside : undefined;
+        return r === undefined || x < r.x || y < r.y || x >= r.x + r.w || y >= r.y + r.h;
+      })
       .sort((a, b) => a - b);
     return indices.map((i) => ({ x: i % width, y: Math.floor(i / width) }));
   }
 
   if (targeting.mode === 'enemy' && targeting.radius > 0) {
-    if (!inBounds(snap, cursor) || blocks(cursor.x, cursor.y)) return [];
+    if (!inBounds(snap, cursor) || (blocks(cursor.x, cursor.y) && !curtainAt(snap, cursor.x, cursor.y))) return [];
     const sight = actorSightSet(snap, member.id);
     const out: Pos[] = [];
     for (const i of sight) {

@@ -1,8 +1,8 @@
 /**
  * Perception (docs/ARCHITECTURE.md §3.7): what actors can see, and what the party remembers.
  *
- * Sight uses symmetric shadowcasting (`fov.ts`). Walls and closed doors block it; open doors do
- * not. The party shares one memory per floor (`RunState.memory`): every tile any member has seen,
+ * Sight uses symmetric shadowcasting (`fov.ts`). Walls, closed doors and curtains (ETH-305) block
+ * it; open doors do not. The party shares one memory per floor (`RunState.memory`): every tile any member has seen,
  * with the terrain and feature it had when last seen. The map's fog and the AI's frontier both
  * come from it.
  */
@@ -30,20 +30,21 @@ export function sightRadius(state: RunState, actor: ActorEntity): number {
 }
 
 /**
- * Whether each tile of a floor blocks sight right now: walls and closed doors. Build it once and
- * reuse it for several FOVs on the same floor in the same moment.
+ * Whether each tile of a floor blocks sight right now: walls, closed doors and curtains. Build it
+ * once and reuse it for several FOVs on the same floor in the same moment. A curtain's tile blocks
+ * sight but can be stood on, so asking whether a tile can be aimed at also asks `onCurtain`.
  */
 export function sightBlockers(state: RunState, floorId: FloorId): (x: number, y: number) => boolean {
   const floor = getFloor(state, floorId);
   const { width, cells } = floor.terrain;
-  const closedDoors = new Set<number>();
+  const blocked = new Set<number>();
   for (const id of floor.entities) {
     const f = getEntity(state, id);
-    if (f.feature?.kind === 'door' && !f.feature.open) closedDoors.add(f.pos.y * width + f.pos.x);
+    if (f.feature?.kind === 'curtain' || (f.feature?.kind === 'door' && !f.feature.open)) blocked.add(f.pos.y * width + f.pos.x);
   }
   return (x, y) => {
     const i = y * width + x;
-    return !isWalkable(cells[i] as number) || closedDoors.has(i);
+    return !isWalkable(cells[i] as number) || blocked.has(i);
   };
 }
 
@@ -156,6 +157,9 @@ export function perceive(state: RunState, actorId: EntityId, emit?: Emit): Pos[]
       const before = memory.features[i]?.feature;
       if (emit !== undefined && part.kind === 'encounter' && (before?.kind !== 'encounter' || before.encounter !== part.encounter)) {
         emit({ type: 'encounterSighted', actor: actorId, feature: feature.id, encounter: part.encounter, floor: actor.floor, pos: { x, y } });
+      }
+      if (emit !== undefined && part.kind === 'curtain' && before?.kind !== 'curtain') {
+        emit({ type: 'curtainSighted', actor: actorId, feature: feature.id, def: feature.def, floor: actor.floor, pos: { x, y } });
       }
       if (emit !== undefined && part.kind === 'gate' && before?.kind !== 'gate') {
         emit({ type: 'gateSighted', actor: actorId, feature: feature.id, section: part.section, ...charted(state, part.section), floor: actor.floor, pos: { x, y } });

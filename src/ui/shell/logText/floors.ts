@@ -81,6 +81,14 @@ export const FLOORS_LOG_TEXT: LogTextRecord<FloorsEvent> = {
       return [`${nameOf(e.actor)} sees ${/^[aeiou]/.test(name) ? 'an' : 'a'} `, thing(e.encounter), '.'];
     },
   },
+  curtainSighted: {
+    category: 'discovery',
+    text: (e, nameOf) => [
+      `${nameOf(e.actor)} sees the `,
+      mention(e.def, (findDef(e.def)?.name ?? 'curtain').toLowerCase()),
+      '. Its boughs hide what lies beyond, and nothing hostile will pass under them.',
+    ],
+  },
   encounterUsed: {
     category: 'discovery',
     text: (e, nameOf) => {

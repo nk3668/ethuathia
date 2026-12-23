@@ -313,7 +313,7 @@ export interface AdventurerPart {
 /**
  * Something built into a tile: a door, stairs, a fountain or a guarded cache (ETH-045; `room` is the
  * chamber its guards hold, `open` once its artifact is taken) or an encounter (ETH-116): anything
- * that can be used, by `encounter.*` id (a bonus section's gate is the last kind, ETH-303). `usesLeft` is how often it still works (`null`: no limit)
+ * that can be used, by `encounter.*` id (a bonus section's gate is a kind of its own, ETH-303). `usesLeft` is how often it still works (`null`: no limit)
  * and `used` how often it has. `rolled` are the results set when the floor was built, taken from
  * the front (a fountain's draughts). `rolled` and `data` are secret.
  */
@@ -323,7 +323,9 @@ export type FeaturePart =
   | { kind: 'encounter'; encounter: string; usesLeft: number | null; used: number; rolled: string[]; data?: Record<string, unknown> }
   | { kind: 'cache'; open: boolean; room: { x: number; y: number; w: number; h: number } }
   /** The gate of a bonus section (ETH-303), by `section.*` id. It stands on a rock tile until opened. */
-  | { kind: 'gate'; section: string; open: boolean };
+  | { kind: 'gate'; section: string; open: boolean }
+  /** The boughs over a clearing's one opening (ETH-305, `shelter.ts`): `inside` is the clearing behind it. */
+  | { kind: 'curtain'; inside: { x: number; y: number; w: number; h: number } };
 
 /**
  * One entity type with optional parts, not a full entity-component system. Systems are

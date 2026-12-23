@@ -15,6 +15,8 @@ import { bundleRefs, effectSchema } from './bundles';
 import type { Effect } from './bundles';
 import { DRAUGHTS } from './draughts';
 import { FEATURE_FOUNTAIN } from './features';
+import { ITEM_CATEGORIES } from './itemTypes';
+import type { ItemCategory } from './itemTypes';
 import type { ContentKind, ContentRef } from './kind';
 import { requirementRefs, requirementSchema } from './requirements';
 import type { Requirement } from './requirements';
@@ -34,8 +36,10 @@ export interface EncounterTableEntry {
 
 export type EncounterOutcome =
   | { readonly kind: 'effects'; readonly target: EncounterTarget; readonly effects: readonly Effect[]; readonly source?: string }
-  /** An item, into the user's pack (the default) or onto the encounter's tile. */
-  | { readonly kind: 'item'; readonly item: string; readonly qty?: number; readonly to?: 'pack' | 'floor' }
+  /** An item, into the user's pack (the default), onto the encounter's tile or onto a free tile beside it (ETH-305). */
+  | { readonly kind: 'item'; readonly item: string; readonly qty?: number; readonly to?: 'pack' | 'floor' | 'beside' }
+  /** `count` finds of one loot category, picked from what loot places at the floor's depth (ETH-305), left beside it. */
+  | { readonly kind: 'loot'; readonly category: ItemCategory; readonly count: number; readonly to: 'floor' | 'beside' }
   | { readonly kind: 'gold'; readonly amount: number }
   /** Chart Fragments for the run's at-risk earnings (ETH-300): a bonus section's guaranteed award. Needs limited uses. */
   | { readonly kind: 'fragments'; readonly amount: number }
@@ -111,7 +115,8 @@ export function tableEntries(table: Extract<EncounterOutcome, { kind: 'table' }>
 const outcomeSchema: z.ZodType<EncounterOutcome> = z.lazy(() =>
   z.discriminatedUnion('kind', [
     z.strictObject({ kind: z.literal('effects'), target: z.enum(['user', 'party']), effects: z.array(effectSchema), source: z.string().min(1).optional() }),
-    z.strictObject({ kind: z.literal('item'), item: z.string().min(1), qty: positiveInt.optional(), to: z.enum(['pack', 'floor']).optional() }),
+    z.strictObject({ kind: z.literal('item'), item: z.string().min(1), qty: positiveInt.optional(), to: z.enum(['pack', 'floor', 'beside']).optional() }),
+    z.strictObject({ kind: z.literal('loot'), category: z.enum(ITEM_CATEGORIES), count: positiveInt, to: z.enum(['floor', 'beside']) }),
     z.strictObject({ kind: z.literal('gold'), amount: positiveInt }),
     z.strictObject({ kind: z.literal('fragments'), amount: positiveInt }),
     z.strictObject({ kind: z.literal('spawn'), monster: z.string().min(1), count: positiveInt.optional() }),
@@ -163,6 +168,7 @@ function outcomeRefs(path: string, outcome: EncounterOutcome): ContentRef[] {
       return [{ path: `${path}.item`, kind: 'item', id: outcome.item }];
     case 'gold':
     case 'fragments':
+    case 'loot':
       return [];
     case 'spawn':
       return [{ path: `${path}.monster`, kind: 'monster', id: outcome.monster }];

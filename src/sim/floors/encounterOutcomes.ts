@@ -4,6 +4,7 @@
  */
 import { ENCOUNTERS, ITEMS, tableEntries } from '../../content';
 import type { EncounterDef, EncounterOutcome, EncounterOutcomeKind, EncounterTableEntry } from '../../content';
+import { DIRS_8, Grid } from '../../core';
 import type { Pos, Rng } from '../../core';
 import type { ActionDef } from '../actions';
 import { spawnMonster } from '../combat/monsters';
@@ -12,8 +13,12 @@ import { newItem } from '../items/instance';
 import type { ItemInstance } from '../items/instance';
 import { isGearDef, isInstanceTypeKnown, needsTypeId } from '../items/identify';
 import { addToInventory, placeItem, rememberTile } from '../items/inventory';
+import { lootTable, pickLootDef } from '../items/loot';
+import { actorAt, featureAt, getFloor } from '../entities';
 import { itemName } from '../items/name';
 import { runEffects } from '../stats/effects';
+import { isSheltered } from '../shelter';
+import { Terrain } from '../state';
 import type { ActorEntity, EntityId, FloorId, RunState } from '../state';
 import { arrivalTile } from './dungeon';
 import { encounterTarget, encounterUseRng, hasUses, isDraughtOutcome, pickChoice, pickEntry } from './encounters';
@@ -33,6 +38,8 @@ export type EncounterEvent =
   | { type: 'encounterGranted'; actor: EntityId; feature: EntityId; encounter: string; gold?: number; item?: string; name?: string; identified?: false; qty: number; floor: FloorId; pos: Pos }
   /** Using `feature` brought out `count` monsters (ETH-383). Says nothing about what they are: each is learned on sight. */
   | { type: 'encounterSpawned'; actor: EntityId; feature: EntityId; encounter: string; count: number; floor: FloorId; pos: Pos }
+  /** A party member first saw the curtain `feature` (ETH-305), of feature def `def`. */
+  | { type: 'curtainSighted'; actor: EntityId; feature: EntityId; def: string; floor: FloorId; pos: Pos }
   /** The encounter entity `feature` has no uses left. */
   | { type: 'encounterSpent'; feature: EntityId; encounter: string; floor: FloorId; pos: Pos };
 
@@ -73,6 +80,36 @@ function targets({ state, actor }: OutcomeCtx, target: 'user' | 'party'): Entity
   });
 }
 
+/** The first free floor tile next to the encounter, straight neighbors first; its own tile if there is none. */
+function besideTile({ state, entity }: OutcomeCtx): Pos {
+  const terrain = Grid.wrap(getFloor(state, entity.floor).terrain);
+  const around = [...DIRS_8].sort((a, b) => Math.abs(a.x) + Math.abs(a.y) - Math.abs(b.x) - Math.abs(b.y));
+  for (const d of around) {
+    const p = { x: entity.pos.x + d.x, y: entity.pos.y + d.y };
+    if (!terrain.inBounds(p.x, p.y) || terrain.get(p.x, p.y) !== Terrain.Floor) continue;
+    if (featureAt(state, entity.floor, p) === undefined && actorAt(state, entity.floor, p) === undefined) return p;
+  }
+  return entity.pos;
+}
+
+/** Gives `qty` of item `id`: into the user's pack, or onto the ground at or beside the encounter. */
+function grant(ctx: OutcomeCtx, id: string, qty: number, to: 'pack' | 'floor' | 'beside'): void {
+  const { state, actor, emit, entity } = ctx;
+  const item: ItemInstance = newItem(id, qty);
+  // Gear, potions and scrolls start unidentified, like any other loot (ETH-142, ETH-147).
+  if (isGearDef(item.def) || needsTypeId(ITEMS.get(item.def))) item.identified = false;
+  const known = isInstanceTypeKnown(state, item);
+  const name = itemName(state, item, actor);
+  if (to === 'pack') {
+    addToInventory(actor, item);
+  } else {
+    const tile = to === 'beside' ? besideTile(ctx) : entity.pos;
+    placeItem(state, entity.floor, tile, item);
+    rememberTile(state, entity.floor, tile);
+  }
+  emit({ type: 'encounterGranted', ...place(ctx), item: id, name, ...(known ? {} : { identified: false as const }), qty });
+}
+
 const HANDLERS: OutcomeHandlers = {
   effects(ctx, outcome) {
     const { state, emit, def } = ctx;
@@ -81,20 +118,13 @@ const HANDLERS: OutcomeHandlers = {
     }
   },
   item(ctx, outcome) {
-    const { state, actor, emit, entity } = ctx;
-    const qty = outcome.qty ?? 1;
-    const item: ItemInstance = newItem(outcome.item, qty);
-    // Gear, potions and scrolls start unidentified, like any other loot (ETH-142, ETH-147).
-    if (isGearDef(item.def) || needsTypeId(ITEMS.get(item.def))) item.identified = false;
-    const known = isInstanceTypeKnown(state, item);
-    const name = itemName(state, item, actor);
-    if (outcome.to === 'floor') {
-      placeItem(state, entity.floor, entity.pos, item);
-      rememberTile(state, entity.floor, entity.pos);
-    } else {
-      addToInventory(actor, item);
-    }
-    emit({ type: 'encounterGranted', ...place(ctx), item: outcome.item, name, ...(known ? {} : { identified: false as const }), qty });
+    grant(ctx, outcome.item, outcome.qty ?? 1, outcome.to ?? 'pack');
+  },
+  loot(ctx, outcome) {
+    const table = lootTable(getFloor(ctx.state, ctx.entity.floor).depth).filter((d) => d.category === outcome.category);
+    if (table.length === 0) return;
+    const rng = ctx.rng();
+    for (let i = 0; i < outcome.count; i++) grant(ctx, pickLootDef(table, rng).id, 1, outcome.to);
   },
   gold(ctx, outcome) {
     ctx.state.domains.items.gold += outcome.amount;
@@ -109,7 +139,7 @@ const HANDLERS: OutcomeHandlers = {
     const { state, entity, emit } = ctx;
     let count = 0;
     while (count < (outcome.count ?? 1)) {
-      const pos = arrivalTile(state, entity.floor, entity.pos);
+      const pos = arrivalTile(state, entity.floor, entity.pos, (tile) => isSheltered(state, entity.floor, tile));
       if (pos === null) break;
       spawnMonster(state, outcome.monster, entity.floor, pos);
       count++;

@@ -336,11 +336,11 @@ export function stairsOn(state: RunState, floorId: FloorId, dir: StairsDir): Ent
 /**
  * Where someone arriving on a built floor at or near `pos` is put: `pos` itself if no actor
  * stands there, else the nearest floor tile (breadth-first, `DIRS_8` order) with no actor and no
- * feature on it. `null` if the floor is full.
+ * feature on it. `null` if the floor is full. `barred` names tiles the arriver may not take.
  */
-export function arrivalTile(state: RunState, floorId: FloorId, pos: Pos): Pos | null {
+export function arrivalTile(state: RunState, floorId: FloorId, pos: Pos, barred?: (tile: Pos) => boolean): Pos | null {
   const terrain = Grid.wrap(getFloor(state, floorId).terrain);
-  if (terrain.get(pos.x, pos.y) === Terrain.Floor && actorAt(state, floorId, pos) === undefined) return { x: pos.x, y: pos.y };
+  if (terrain.get(pos.x, pos.y) === Terrain.Floor && actorAt(state, floorId, pos) === undefined && barred?.(pos) !== true) return { x: pos.x, y: pos.y };
   const seen = new Grid(terrain.width, terrain.height, 'u8');
   seen.set(pos.x, pos.y, 1);
   const queue: Pos[] = [pos];
@@ -352,7 +352,7 @@ export function arrivalTile(state: RunState, floorId: FloorId, pos: Pos): Pos | 
       if (!terrain.inBounds(x, y) || seen.get(x, y) === 1 || terrain.get(x, y) !== Terrain.Floor) continue;
       seen.set(x, y, 1);
       const tile = { x, y };
-      if (actorAt(state, floorId, tile) === undefined && featureAt(state, floorId, tile) === undefined) return tile;
+      if (actorAt(state, floorId, tile) === undefined && featureAt(state, floorId, tile) === undefined && barred?.(tile) !== true) return tile;
       queue.push(tile);
     }
   }

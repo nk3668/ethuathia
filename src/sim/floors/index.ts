@@ -20,7 +20,7 @@
  */
 import { runFloorSwap } from '../items/handover';
 import { runStashPass } from '../items/stashPass';
-import { BONUS_SECTIONS, DRAUGHTS, ENCOUNTERS, FEATURE_STAIRS_DOWN, FEATURE_STAIRS_UP, STATUSES, STRATA } from '../../content';
+import { BONUS_SECTIONS, DRAUGHTS, ENCOUNTERS, FEATURES, FEATURE_STAIRS_DOWN, FEATURE_STAIRS_UP, STATUSES, STRATA } from '../../content';
 import type { Pos } from '../../core';
 import type { ActionRecord } from '../actions';
 import type { CommandRecord } from '../commands';
@@ -420,6 +420,7 @@ export const FLOORS_DOMAIN: SimDomain<FloorsTypes> = {
       ...(ENCOUNTERS.has(e.encounter) ? [{ id: ENCOUNTERS.get(e.encounter).feature, mark: 'used' as const }] : []),
       ...(e.outcomeId !== undefined && DRAUGHTS.has(e.outcomeId) ? [{ id: e.outcomeId, mark: 'seen' as const }] : []),
     ],
+    curtainSighted: (e) => (FEATURES.has(e.def) ? [{ id: e.def, mark: 'seen' }] : []),
     // A gate's own Codex entry (ETH-303): nothing about its section is learned from anything else.
     gateSighted: (e) => (BONUS_SECTIONS.has(e.section) ? [{ id: BONUS_SECTIONS.get(e.section).gate, mark: 'seen' }] : []),
     gateOpened: (e) => (BONUS_SECTIONS.has(e.section) ? [{ id: BONUS_SECTIONS.get(e.section).gate, mark: 'used' }] : []),
