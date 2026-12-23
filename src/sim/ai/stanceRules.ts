@@ -13,17 +13,16 @@ import { fleeBelowOf } from './stanceParams';
 import { healBelowOf } from './habitParams';
 import { getFloor } from '../entities';
 import { openedSectionTest } from '../floors/openedSection';
+import { sectionPending } from '../floors/sectionVisit';
 import { defineCondition, defineRuleAction, noParams } from './types';
 import type { AiCtx, ConditionDef, ParamParser, Resolved, RuleActionDef } from './types';
-import { adjacentEnemies, hpPercent } from '../combat/rules';
+import { adjacentEnemies, hpPercent, partyHpShare } from '../combat/rules';
 import { freshThreats, visibleThreats } from '../combat/threat';
 import { buildGoalMap, UNREACHABLE } from '../goalMap';
 import { carriesHealingPotion } from '../floors/fountains';
 import { knownStairs, headingOut, pursuitYieldsToFloorNet } from '../floors/rules';
 import { isBottomFloor } from '../floors/dungeon';
 import { explored } from '../perception';
-import type { ActorEntity } from '../state';
-import { statValue } from '../stats/getStat';
 import { CONDITIONS, RULE_ACTIONS } from '../registries';
 import { HEAL_BELOW_PERCENT } from '../items/rules';
 import { isOverloaded } from '../items/inventory';
@@ -84,13 +83,15 @@ export const COND_DELVE_READY = defineCondition({
   name: 'Ready to head down',
   description:
     'True when nothing urgent is going on, the stairs down are known and at least the given share of the floor has been seen, ' +
-    'and there is no contract item left to fetch on this floor.',
+    'and there is no contract item left to fetch on this floor, nor an open Reach the party means to visit.',
   parse: parsePercent,
   evaluate(ctx, { percent }) {
     const { state, actor } = ctx;
     if (stanceBlock(ctx) !== null) return { ok: false, detail: '' };
     if (isBottomFloor(state, actor.floor) || knownStairs(state, actor.floor, 'down') === null) return { ok: false, detail: '' };
-    // An opened bonus section is nothing the party sets out to see (ETH-303), so it doesn't lower the share.
+    // A section the party means to visit comes before the descent (ETH-376).
+    if (sectionPending(ctx)) return { ok: false, detail: '' };
+    // The share is the main floor's: an opened section is extra (ETH-303), so it doesn't lower it.
     const barred = openedSectionTest(getFloor(state, actor.floor)) ?? undefined;
     const seen = Math.round(explored(state, actor.floor, barred).fraction * 100);
     if (seen < percent) return { ok: false, detail: '' };
@@ -109,18 +110,9 @@ export const COND_PARTY_WORN = defineCondition({
     'True when the living members’ combined HP is below the given share of their combined maximum HP and nothing threatening is in sight or next to this adventurer.',
   parse: parsePercent,
   evaluate(ctx, { percent }) {
-    const { state } = ctx;
     if (stanceBlock(ctx, { hurt: true }) !== null) return { ok: false, detail: '' };
-    let hp = 0;
-    let max = 0;
-    for (const id of state.party) {
-      const e = state.entities[id];
-      if (e?.actor === undefined || e.actor.hp <= 0) continue;
-      hp += e.actor.hp;
-      max += statValue(state, e as ActorEntity, 'hp');
-    }
-    if (max === 0) return { ok: false, detail: '' };
-    const share = Math.round((hp * 100) / max);
+    const share = partyHpShare(ctx.state);
+    if (share === null) return { ok: false, detail: '' };
     return share < percent ? { ok: true, detail: `the party is down to ${share}% of its HP` } : { ok: false, detail: '' };
   },
   describe: ({ percent }) => `the party is below ${percent}% of its HP`,

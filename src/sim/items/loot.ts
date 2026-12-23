@@ -66,8 +66,10 @@ function pickLootDefEnchant(pool: readonly EnchantmentDef[], rng: Rng): Enchantm
 /**
  * Rolls enchantment (`+N`/`-N`), beatitude (`blessed`/`cursed`), special enchantments and initial
  * `identified: false` for one loot item at `depth`, drawing exclusively from `rng` (the loot stream).
- * `risk` (Cursed Hoards, ETH-186) moves the curse and enchantment thresholds. It adds no draws, but a
- * different outcome can skip a later draw, so the loot after it may differ (never the layout). Nothing it changes shows on the item,
+ * `risk` (Cursed Hoards, ETH-186; Prospector's Eye, ETH-190) moves the curse, enchantment and
+ * special thresholds. It adds no draws, but a
+ * different outcome changes what is drawn next, so later loot may differ and lie on other tiles, which later
+ * placement steps work round (never the walls). Nothing it changes shows on the item,
  * so the unidentified flag still says nothing.
  */
 export function rollItemProperties(def: ItemDef, depth: number, rng: Rng, risk?: FloorRisk): Partial<ItemInstance> {
@@ -96,7 +98,7 @@ export function rollItemProperties(def: ItemDef, depth: number, rng: Rng, risk?:
 
     const specials = specialEnchantmentsFor(def, depth);
     if (specials.length > 0) {
-      const chance = Math.min(LOOT_SPECIAL_MAX_CHANCE, LOOT_SPECIAL_BASE_CHANCE + Math.max(0, depth - 2) * LOOT_SPECIAL_PER_DEPTH);
+      const chance = Math.min(LOOT_SPECIAL_MAX_CHANCE, LOOT_SPECIAL_BASE_CHANCE + Math.max(0, depth - 2) * LOOT_SPECIAL_PER_DEPTH) + (risk?.specialBonus ?? 0);
       if (rng.chance(chance)) {
         const picked = pickLootDefEnchant(specials, rng);
         const level = picked.maxLevel >= 2 && depth >= 5 && rng.chance(0.25) ? 2 : picked.minLevel;
@@ -144,7 +146,9 @@ export function placeLootItem(draft: FloorDraft, def: ItemDef, pos: Pos, affixCh
   const props = rollItemProperties(def, draft.depth, rng, draft.risk);
   // Affixes draw from a stream of their own, so with them off nothing else on the floor moves (ETH-045).
   if (draft.seed !== undefined) {
-    const affixes = rollFloorAffixes(def, props, draft.depth, draft.seed, draft.floorId ?? '', draft.items.length, affixChance);
+    // A floor with affixes off stays off whatever the town bought (ETH-190).
+    const chance = affixChance > 0 ? Math.min(1, affixChance + (draft.risk?.affixBonus ?? 0)) : 0;
+    const affixes = rollFloorAffixes(def, props, draft.depth, draft.seed, draft.floorId ?? '', draft.items.length, chance);
     if (affixes !== undefined) props.affixes = affixes;
   }
   draft.items.push({ pos, item: { def: def.id, qty, ...props } });

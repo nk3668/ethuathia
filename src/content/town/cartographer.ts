@@ -1,16 +1,18 @@
 /**
  * The Cartographer (ETH-301, CLAUDE.md §4): one access chart for each type of bonus section, paid in
- * Chart Fragments and needing that chart's Lost Chart (`charts.ts`). A chart grants
+ * Chart Fragments and needing that chart's Lost Chart (`charts.ts`), and *Prospector’s Eye* (ETH-190),
+ * a ranked node for better floor loot that costs Fragments only. A chart grants
  * `{ kind: 'unlock', id: 'section.*' }`, which `buildRunConfig` turns into `RunConfig.openSections`.
  * It opens with *The Surveyor's Case*: bring the case back from floor 12 of the Underfold and walk out.
  *
  * **Hidden until it has something to sell.** These are only definitions: `registerCartographer()`
- * registers the building, the quest, the case and the charts of the section types in the game, and
- * nothing at all while there is none. So the Town, the Codex, the quest list and the milestones need
+ * registers the building, the quest, the case, Prospector’s Eye and the charts of the section types
+ * in the game, and nothing at all while there is none (Prospector’s Eye never opens it alone). So the Town, the Codex, the quest list and the milestones need
  * no filter of their own. `content/index.ts` calls it once every section type has loaded; it is safe to
  * call again after another type is registered.
  *
  * ETH-311 and ETH-312 add their own entry to `CARTOGRAPHER_CHARTS`. No chart needs another.
+ * Tier 1 columns taken: 0 to 4 by the charts below, 5 by Prospector’s Eye; new charts start at 6.
  */
 import { BONUS_SECTIONS } from '../bonusSections';
 import { CHART_BELL_LEDGER, CHART_CHAMPION_WRIT, CHART_LAST_PAGE, CHART_ROOTWARDEN, CHART_STRONGROOM } from '../charts';
@@ -19,6 +21,7 @@ import type { ContractDef } from '../contracts';
 import { DUNGEON_UNDERFOLD } from '../dungeons';
 import { defineItem, ITEMS } from '../items';
 import type { ItemDef } from '../items';
+import { lootMagicText } from '../lootMagic';
 import { BUILDINGS, defineBuilding, defineUpgrade, UPGRADES } from '../upgrades';
 import type { BuildingDef, UpgradeNodeDef } from '../upgrades';
 
@@ -60,7 +63,8 @@ export const BUILDING_CARTOGRAPHER: BuildingDef = {
   name: 'Cartographer',
   description:
     'A drafting room that makes torn surveys whole. It sells charts that open sealed Reaches, the side areas beside ' +
-    'some floors. Each chart needs its Lost Chart and Chart Fragments, and works from your next descent.',
+    'some floors, and marks where better finds lie. Each chart needs its Lost Chart and Chart Fragments; the rest ' +
+    'needs only Fragments. All of it works from your next descent.',
   tags: ['town'],
   kind: 'foundations',
   unlock: { kind: 'objectiveDone', owner: { kind: 'contract', id: CONTRACT_SURVEYORS_CASE.id }, exited: true },
@@ -147,6 +151,23 @@ export const CARTOGRAPHER_CHARTS: readonly UpgradeNodeDef[] = [
   ),
 ];
 
+/** Better floor loot (ETH-190). Sold beside the charts, with no Lost Chart, so an open Cartographer always has something to sell. */
+export const UPGRADE_PROSPECTORS_EYE: UpgradeNodeDef = {
+  id: 'upgrade.prospectors_eye',
+  name: 'Prospector’s Eye',
+  description:
+    `The Cartographer marks where good finds lie. Each rank adds ${lootMagicText(1)}. It applies from your next ` +
+    'descent and never changes curses, the number of items or what monsters drop.',
+  tags: ['cartographer'],
+  building: BUILDING_CARTOGRAPHER.id,
+  tier: 1,
+  column: 5,
+  cost: { fragments: 4 },
+  ranks: { max: 3, costGrowth: 2 },
+  requires: [],
+  grants: [{ kind: 'capacity', key: 'lootMagic', amount: 1 }],
+};
+
 /** The section type a chart opens. */
 function sectionOf(node: UpgradeNodeDef): string {
   const grant = node.grants[0];
@@ -154,8 +175,9 @@ function sectionOf(node: UpgradeNodeDef): string {
 }
 
 /**
- * Registers the Cartographer for the section types in the game: the case, the quest, the building and
- * one chart per type, skipping what is registered already. With no type that has a chart, nothing.
+ * Registers the Cartographer for the section types in the game: the case, the quest, the building,
+ * Prospector’s Eye and one chart per type, skipping what is registered already. With no type that has
+ * a chart, nothing.
  */
 export function registerCartographer(): void {
   const sold = CARTOGRAPHER_CHARTS.filter((node) => BONUS_SECTIONS.has(sectionOf(node)));
@@ -163,5 +185,5 @@ export function registerCartographer(): void {
   if (!ITEMS.has(ITEM_SURVEYORS_CASE.id)) defineItem(ITEM_SURVEYORS_CASE);
   if (!CONTRACTS.has(CONTRACT_SURVEYORS_CASE.id)) defineContract(CONTRACT_SURVEYORS_CASE);
   if (!BUILDINGS.has(BUILDING_CARTOGRAPHER.id)) defineBuilding(BUILDING_CARTOGRAPHER);
-  for (const node of sold) if (!UPGRADES.has(node.id)) defineUpgrade(node);
+  for (const node of [...sold, UPGRADE_PROSPECTORS_EYE]) if (!UPGRADES.has(node.id)) defineUpgrade(node);
 }

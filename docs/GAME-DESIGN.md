@@ -72,7 +72,7 @@ Each currency rewards a different playstyle. No currency only buys "make it hard
 | **Renown** | Depth reached (each floor deeper is worth more) and turns survived | Guild Hall (classes, races, party size, habit slots), Library |
 | **Trophies** | Kills, weighted by monster difficulty; items and gold carried out of the dungeon | Smithy (starting gear, enchantments), Bestiary unlocks |
 | **Favor** (per deity) | Victories, kept conducts, honoring your patron | Temple / devotion trees; the prestige layer |
-| **Chart Fragments** | Reaching the deep strata of the Underfold (from the fourth), bringing its relic home, and claiming a bonus section (§6) in either dungeon. A mini-boss whose Lost Chart the guild already owns pays a little too | Cartographer (access charts for bonus sections, later a third dungeon) |
+| **Chart Fragments** | Reaching the deep strata of the Underfold (from the fourth), bringing its relic home, and claiming a bonus section (§6) in either dungeon. A mini-boss whose Lost Chart the guild already owns pays a little too | Cartographer (access charts for bonus sections, better floor finds, later a third dungeon) |
 
 The Omen multiplier applies to all of them as they are earned in the run. Trophies converted on the way out (leftover gold and sold items, below) are not multiplied, so hoarding loot can't inflate an Omen run.
 
@@ -94,7 +94,7 @@ The town is a set of buildings. Each building has its own upgrade tree, and each
 
 ### Building quests
 - A **building quest** is a contract (§6) themed on what it unlocks, and it pays currency like any contract. It takes a contract slot, and only one building quest can be taken per run. Like every contract it lasts one run: failing it means taking it again on a later run.
-- Building quests open in a chain, starting with the Smithy, so the player alternates between spending and questing. A new building's quest is offered once a set share of the nodes in the open buildings has been bought (the share is set by the pacing work in ETH-161). The Cartographer is the exception: its quest is offered as soon as the Underfold is open, and the building is in the game only once there is a bonus section to sell a chart of. Access charts don’t count towards that share, as each needs a Lost Chart. Example quests: Smithy, bring an anvil back from floor 3; Library, recover a tome from a named foe; Cartographer, bring a surveyor's case back from floor 12 of the Underfold; Temple, pray at an altar; Ossuary, bury the first fallen adventurer; Tavern, an adventurer survives five runs.
+- Building quests open in a chain, starting with the Smithy, so the player alternates between spending and questing. A new building's quest is offered once a set share of the nodes in the open buildings has been bought (the share is set by the pacing work in ETH-161). The Cartographer is the exception: its quest is offered as soon as the Underfold is open, and the building is in the game only once there is a bonus section to sell a chart of. Access charts don’t count towards that share, as each needs a Lost Chart; *Prospector’s Eye* does, like any ordinary node. Example quests: Smithy, bring an anvil back from floor 3; Library, recover a tome from a named foe; Cartographer, bring a surveyor's case back from floor 12 of the Underfold; Temple, pray at an altar; Ossuary, bury the first fallen adventurer; Tavern, an adventurer survives five runs.
 - **Building tiers:** each building's tree also opens in tiers. Once **50% of all the building's available nodes** are bought (from any tiers), a harder quest in the same theme unlocks its next tier. Higher tiers hold stronger nodes.
 - Classes and races can be unlocked by building trees, by quests or by milestones (§7).
 
@@ -104,7 +104,7 @@ The town is a set of buildings. Each building has its own upgrade tree, and each
 | **Library** | New **tactics** (stances, formations, roles, ranges, focuses and habits) and more habit slots per adventurer |
 | **Smithy** | Starting gear kits, starting enchantment, item identification knowledge |
 | **Temple** | Deities, blessings, altar frequency in the dungeon |
-| **Cartographer** | Access charts for bonus sections (each needs its Lost Chart and a Chart Fragment price), floor types, route forks, starting map knowledge, dungeon depth and size |
+| **Cartographer** | Access charts for bonus sections (each needs its Lost Chart and a Chart Fragment price), likelier magical floor loot (*Prospector’s Eye*, Fragments only), floor types, route forks, starting map knowledge, dungeon depth and size |
 | **Ossuary** | Heirloom slots, ghost allies, epitaph perks (lineage system) |
 | **Tavern** | Retired veterans assigned to jobs; recruit quality |
 
@@ -204,7 +204,7 @@ Each Omen has ranks, and each rank adds to the reward multiplier. Examples:
 - *Thriving Dark*: monsters regenerate.
 - *Dry Wells*: no fountains.
 - *Elite Spawns*: elite monsters appear more often.
-- *Cursed Hoards*: more cursed items, with stronger enchantments.
+- *Cursed Hoards*: more cursed items, and fewer items on each floor.
 - *Short Leash*: turn limit per floor.
 
 Omens start locked. Town-tree nodes unlock most of them (each building has a few themed ones, e.g. the Smithy's *Cursed Hoards* and *Armed Warbands*), and clearing a run at a high Omen level unlocks more Omens and cosmetics. A tree node never turns on extra danger by itself and never pays its own risk bonus: all opt-in risk goes through an Omen and its one reward multiplier.
@@ -223,7 +223,7 @@ The dungeon also contains altars: pray at them, sacrifice there, or convert them
 ### Floor variety and routing
 Floor types include caves, mines, flooded floors, fortresses, swamps, lava fields, towns and a single big room. At some depths the route **forks**, and the party's stance or a pre-set route preference decide which way to go.
 
-**Bonus sections** (also called **Reaches**, the name players see; the two terms mean the same thing) are optional, dangerous areas that extend selected floors beyond their usual bounds (for example a Treasure Vault, an Elder Grove or a Trial Hall). They are generated from the run seed whether or not they can be entered; a sealed gate keeps the party out until the player buys that type's chart at the Cartographer. Each type appears at most once per dungeon per run, and each reward, plus its Chart Fragments, is claimed once. The party stance decides whether the AI goes in. Design: ETH-293.
+**Bonus sections** (also called **Reaches**, the name players see; the two terms mean the same thing) are optional, dangerous areas that extend selected floors beyond their usual bounds (for example a Treasure Vault, an Elder Grove or a Trial Hall). They are generated from the run seed whether or not they can be entered; a sealed gate keeps the party out until the player buys that type's chart at the Cartographer. Each type appears at most once per dungeon per run, and each reward, plus its Chart Fragments, is claimed once. The party stance decides whether the AI goes in: once the stairs down are known (on the bottom floor, once it is explored) the party gathers at the open gate and goes in together, and leaves when the section is explored, the floor’s turn limit runs out or it turns for home. A fleeing member who gets out gives the section up for the run. Design: ETH-293.
 
 ---
 

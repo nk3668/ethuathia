@@ -1,8 +1,10 @@
 /**
  * Headless run configuration, presets, upgrade profile construction, and rule resolution.
  */
+import { TEST_SECTION_ID } from '../testSection';
 import { availableParallelism } from 'node:os';
 import {
+  BUILDING_CARTOGRAPHER,
   BUILDING_SMITHY,
   DUNGEON_OLD_DELVE,
   DUNGEONS,
@@ -181,6 +183,8 @@ export interface HeadlessOptions extends TacticsOptions {
   omens?: OmenSelection[];
   /** Added to the chance a monster rolls elite traits (`--elite-bonus`, ETH-052). Default 0. */
   eliteBonus?: number;
+  /** Ranks of Prospector's Eye (`--loot-magic`, ETH-190), with or without the node. Default 0. */
+  lootMagic?: number;
   /** Reagents packed into the run (`--supplies`, ETH-173). Default none. */
   supplies?: StartStock[];
   /** Count owned opt-in nodes (ETH-187) as switched on. Default true. */
@@ -203,6 +207,8 @@ export interface HeadlessOptions extends TacticsOptions {
   stuckByRule?: boolean;
   /** Register the test bonus section (`--test-section`, ETH-302), so floors are generated with it. */
   testSection?: boolean;
+  /** Hold the test section's chart (`--open-test-section`, ETH-376). Only with `testSection`. */
+  openTestSection?: boolean;
 }
 
 /** The contracts a headless run takes on by default (ETH-024): Recover the relic, the Prepare default. */
@@ -268,10 +274,10 @@ export function buildHeadlessProfile(preset: HeadlessPreset = 'fresh', upgrades:
       profile = purchase(profile, id);
     } else if (
       check.status === 'locked' &&
-      ((check.missing?.length ?? 0) > 0 || node.reveal !== undefined || node.lostChart !== undefined || (force && tierGate(profile, node.building, node.tier) !== null))
+      ((check.missing?.length ?? 0) > 0 || node.reveal !== undefined || node.building === BUILDING_CARTOGRAPHER.id || (force && tierGate(profile, node.building, node.tier) !== null))
     ) {
-      // Missing prerequisites, a node a run must reveal first (ETH-036), an access chart whose Lost Chart or building only a run
-      // gives (ETH-301), or (with a trailing !) a closed building tier: a sweep attaches it directly.
+      // Missing prerequisites, a node a run must reveal first (ETH-036), anything of the Cartographer's, whose building and
+      // Lost Charts only a run gives (ETH-301), or (with a trailing !) a closed building tier: a sweep attaches it directly.
       profile = { ...profile, upgrades: { ...profile.upgrades, owned: [...profile.upgrades.owned, id] } };
     } else {
       throw new Error(`Cannot apply upgrade "${id}": ${check.reason}`);
@@ -306,7 +312,7 @@ export function buildHeadlessConfig(options: HeadlessOptions = {}, seed = 0): Ru
   const runModifiers = [...upgradeRunModifiers(active), ...upgradeBonusModifiers(active)];
   const watchRequirements = milestoneRequirements(profile);
   // Access charts (ETH-301), as `buildRunConfig` fills them; left out with none, so other configs don't change.
-  const openSections = openSectionsOf(profile);
+  const openSections = [...openSectionsOf(profile), ...(options.openTestSection === true ? [TEST_SECTION_ID] : [])];
   const contracts =
     options.contracts ??
     (hasUpgrades ? chosenContracts(profile, defaultRunChoices().contracts).map((d) => d.id) : HEADLESS_CONTRACTS);
@@ -337,6 +343,7 @@ export function buildHeadlessConfig(options: HeadlessOptions = {}, seed = 0): Ru
     ...(partyBundles.length === 0 ? {} : { partyBundles }),
     ...(runModifiers.length === 0 ? {} : { runModifiers }),
     ...upgradeStartConfig(active),
+    ...(options.lootMagic === undefined || options.lootMagic === 0 ? {} : { lootMagic: options.lootMagic }),
     ...(options.supplies === undefined || options.supplies.length === 0
       ? {}
       : { townSupplies: options.supplies.map((s) => ({ ...s })) }),

@@ -1,16 +1,15 @@
 # Backlog Index
 
-**Next ID: ETH-380**
+**Next ID: ETH-383**
 
 **Current milestone: M5.6 (pre-M6 fixes, then the Cartographer and bonus sections). M5.5 closed 2026-12-21 (Nate); its open acceptance checks are in ETH-360, now `later`.**
 
 This file holds open work only. Finished and dropped items, and the wave history of closed milestones, are in [DONE.md](DONE.md). An ID that is not listed here is there.
 
-**M5.6 – Cartographer and bonus sections.** Waves 1 to 12 are done ([history](DONE.md#wave-history)). The rest was planned with Nate on 2026-12-22:
+**M5.6 – Cartographer and bonus sections.** Waves 1 to 13 are done ([history](DONE.md#wave-history)). The rest was planned with Nate on 2026-12-22:
 
 | Wave | Items | After it |
 |---|---|---|
-| 13 | ETH-376 the party enters and leaves sections; ETH-190 the loot-quality node | |
 | 14 | ETH-304 Treasure Vault; ETH-305 Elder Grove | The first two types are live, and the Cartographer's quest is offered |
 | 15 | ETH-306 Silent Bellfoundry; ETH-307 Collapsed Survey | |
 | 16 | ETH-308 Trial Hall | |
@@ -93,8 +92,6 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 
 | ID | Title | Epic | Milestone | Priority | Status | Size |
 |---|---|---|---|---|---|---|
-| [ETH-190](town-meta/ETH-190-better-loot-nodes.md) | Cartographer Tier I node that raises the quality of dungeon loot | town-meta | M5.6 | P2 | idea | S |
-| [ETH-376](dungeon-gen/ETH-376-party-enters-bonus-sections.md) | Let the party decide when to enter, explore and leave a bonus section | dungeon-gen | M5.6 | P2 | idea | M |
 | [ETH-304](dungeon-gen/ETH-304-treasure-vault.md) | Add the guarded Treasure Vault | dungeon-gen | M5.6 | P2 | idea | M |
 | [ETH-305](dungeon-gen/ETH-305-elder-grove.md) | Add the Elder Grove and its keepers | dungeon-gen | M5.6 | P2 | idea | M |
 | [ETH-306](dungeon-gen/ETH-306-silent-bellfoundry.md) | Add the Silent Bellfoundry and its protective ward | dungeon-gen | M5.6 | P2 | idea | M |
@@ -104,6 +101,9 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-312](dungeon-gen/ETH-312-cold-crucible.md) | Add the Cold Crucible, a guarded forge section that tempers equipped gear | dungeon-gen | M5.6 | P2 | idea | M |
 | [ETH-296](tools-balance/ETH-296-expanded-floor-regression.md) | Check auto-restart, map readability and performance on expanded floors | tools-balance | M5.6 | P2 | idea | M |
 | [ETH-299](tools-balance/ETH-299-exploration-balance.md) | M5.6 capstone - bonus sections, Chart Fragments and return-trip balance | tools-balance | M5.6 | P2 | idea | M |
+| [ETH-380](ui-shell/ETH-380-adventurer-colors.md) | Color-code the adventurers so it is easy to tell who is who | ui-shell | M5.6 | P2 | idea | M |
+| [ETH-381](map-renderer/ETH-381-map-follows-the-party.md) | Keep the map with the party when it changes floors | map-renderer | M5.6 | P2 | idea | S |
+| [ETH-382](adventurer-ai/ETH-382-delve-and-cautious-stuck-events.md) | Find out why Delve and Cautious parties trigger stuck detection so often | adventurer-ai | M5.6 | P2 | idea | M |
 | [ETH-379](town-meta/ETH-379-guild-hall-names-far-muster.md) | Guild Hall Tier III names The Far Muster before the Underfold is open | town-meta | M5.6 | P3 | idea | S |
 | [ETH-377](dungeon-gen/ETH-377-route-fork-design.md) | Design route forks and the changes they need in the sim | dungeon-gen | M5.7 | P2 | idea | S |
 | [ETH-297](dungeon-gen/ETH-297-route-forks.md) | Generate route forks with reliable return paths | dungeon-gen | M5.7 | P2 | idea | M |

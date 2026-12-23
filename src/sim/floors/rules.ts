@@ -22,6 +22,7 @@ import type { ActorEntity, FloorId, RunState } from '../state';
 import { dungeonDepth, floorNode, floorTypeOf, isBottomFloor, stairsTarget } from './dungeon';
 import type { StairsDir } from './dungeon';
 import { openedSectionTest } from './openedSection';
+import { passNote } from './sectionVerdict';
 
 /**
  * How close (in tiles, diagonals counting as one) a party member must be to the stairs, or to
@@ -403,40 +404,46 @@ export const ACT_DESCEND = defineRuleAction({
     'stairs down have been seen, or on the bottom floor. Like exploring, it waits next to a damaging ground zone it can see ' +
     '(a Thornseed patch) until the zone fades, and walks through after 12 waits on the same zone.',
   parse: parseDescend,
-  resolve(ctx, { regroup }): Resolved | null {
-    const { state, actor } = ctx;
-    // Once the party has turned back for the surface, nobody heads down again.
-    if (headingOut(state) || followsIntoSection(state, actor)) return null;
-    const to = stairsTarget(state, actor.floor, 'down');
-    if (to === null) return null;
-    const stairs = knownStairs(state, actor.floor, 'down');
-    if (stairs === null) return null;
-    const depth = floorNode(state, to).depth;
-    const onStairs = actor.pos.x === stairs.x && actor.pos.y === stairs.y;
-
-    if (regroup) {
-      const { gathered, missing } = gatheringAt(state, actor.floor, stairs);
-      if (onStairs) {
-        if (missing.length > 0) return null;
-        const others = gathered.length > 1 ? 'the party is gathered; ' : '';
-        return { request: { id: 'stairs', dir: 'down' }, detail: `${others}taking the stairs down to floor ${depth}` };
-      }
-      const occupied = partyMemberAt(state, actor.floor, stairs);
-      if (occupied && gathered.some((g) => g.id === actor.id)) return null;
-    } else if (onStairs) {
-      return { request: { id: 'stairs', dir: 'down' }, detail: `taking the stairs down to floor ${depth}` };
-    }
-
-    const paths = aiPathGrid(ctx);
-    blockFleeZone(ctx, paths);
-    const map = buildGoalMap(paths, [stairs]);
-    const cost = map.get(actor.pos.x, actor.pos.y);
-    if (cost === UNREACHABLE) return null;
-    const walk = followMap(ctx, paths, map, `heading for the stairs down, ${cost} ${cost === 1 ? 'turn' : 'turns'} away`);
-    return zoneHold(ctx, walk) ?? walk;
+  resolve(ctx, params): Resolved | null {
+    const resolved = descend(ctx, params);
+    const note = resolved === null ? null : passNote(ctx.state, ctx.actor, 'Heading down');
+    return note === null || resolved === null ? resolved : { ...resolved, skipped: note };
   },
   describe: ({ regroup }) => (regroup ? 'go down the stairs with the party' : 'go down the stairs, not waiting for anyone'),
 });
+
+function descend(ctx: AiCtx, { regroup }: DescendParams): Resolved | null {
+  const { state, actor } = ctx;
+  // Once the party has turned back for the surface, nobody heads down again.
+  if (headingOut(state) || followsIntoSection(state, actor)) return null;
+  const to = stairsTarget(state, actor.floor, 'down');
+  if (to === null) return null;
+  const stairs = knownStairs(state, actor.floor, 'down');
+  if (stairs === null) return null;
+  const depth = floorNode(state, to).depth;
+  const onStairs = actor.pos.x === stairs.x && actor.pos.y === stairs.y;
+
+  if (regroup) {
+    const { gathered, missing } = gatheringAt(state, actor.floor, stairs);
+    if (onStairs) {
+      if (missing.length > 0) return null;
+      const others = gathered.length > 1 ? 'the party is gathered; ' : '';
+      return { request: { id: 'stairs', dir: 'down' }, detail: `${others}taking the stairs down to floor ${depth}` };
+    }
+    const occupied = partyMemberAt(state, actor.floor, stairs);
+    if (occupied && gathered.some((g) => g.id === actor.id)) return null;
+  } else if (onStairs) {
+    return { request: { id: 'stairs', dir: 'down' }, detail: `taking the stairs down to floor ${depth}` };
+  }
+
+  const paths = aiPathGrid(ctx);
+  blockFleeZone(ctx, paths);
+  const map = buildGoalMap(paths, [stairs]);
+  const cost = map.get(actor.pos.x, actor.pos.y);
+  if (cost === UNREACHABLE) return null;
+  const walk = followMap(ctx, paths, map, `heading for the stairs down, ${cost} ${cost === 1 ? 'turn' : 'turns'} away`);
+  return zoneHold(ctx, walk) ?? walk;
+}
 
 /**
  * The net's action (ETH-322): head for the stairs down with the party (`act.descend`), or, once the party is already heading
@@ -474,7 +481,7 @@ export const ACT_REGROUP = defineRuleAction({
     'Walk back to the party’s lead (the first living member on the floor) and keep going until within a few tiles, ' +
     'so the party fights together instead of one at a time. The baseline does this whenever an adventurer has ' +
     `strayed farther from the lead than the party's formation allows (${PARTY_LEASH} tiles for Stick together). ` +
-    'It follows a leader you control into an opened bonus section, even with nothing left to explore.',
+    'It follows a leader you control into an opened Reach, even with nothing left to explore.',
   parse: noParams,
   resolve(ctx): Resolved | null {
     const { state, actor } = ctx;
@@ -535,7 +542,8 @@ export const ACT_GATHER = defineRuleAction({
     const { gathered, missing } = stairsGathering(state, actor.floor, stairs, dir);
     if (!gathered.some((g) => g.id === actor.id)) return null;
     const detail = missing.length > 0 ? `waiting at the stairs ${dir} for ${names(missing)}` : `waiting for a turn at the stairs ${dir}`;
-    return { request: { id: 'wait' }, detail };
+    const note = dir === 'down' ? passNote(state, actor as AiActor, 'Heading down') : null;
+    return { request: { id: 'wait' }, detail, ...(note === null ? {} : { skipped: note }) };
   },
   describe: ({ dir }) => `wait at the stairs ${dir} for the party`,
 });

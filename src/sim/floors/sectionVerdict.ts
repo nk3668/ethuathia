@@ -1,0 +1,76 @@
+/**
+ * What the party knows of a floor's bonus section and what its stance says about it (ETH-376).
+ * Everything starts from the party's memory of the gate: nothing here, and nothing in
+ * `sectionVisit.ts`, reads `Floor.section` for a gate nobody has seen. Changes nothing.
+ */
+import { BONUS_SECTIONS, SECTION_HEALTHY_PERCENT, sectionEntryOf, sectionStanceName } from '../../content';
+import type { BonusSectionDef } from '../../content';
+import type { Pos } from '../../core';
+import { stanceOf } from '../ai/stanceParams';
+import type { AiActor } from '../ai/types';
+import { exactPartyHpShare, hpPercent } from '../combat/rules';
+import { getFloor } from '../entities';
+import { getMemory } from '../perception';
+import type { FloorId, RunState } from '../state';
+import { leadPossessed, visitStage } from './sectionBar';
+
+export interface KnownGate {
+  pos: Pos;
+  section: BonusSectionDef;
+  open: boolean;
+}
+
+/** The gate the party remembers on `floorId` and holds the chart for, or `null`. */
+export function chartedGate(state: RunState, floorId: FloorId): KnownGate | null {
+  // Only a shortcut: a floor without a section has no gate to remember.
+  if (getFloor(state, floorId).section === undefined) return null;
+  const memory = getMemory(state, floorId);
+  const { width } = memory.terrain;
+  for (const key of Object.keys(memory.features)) {
+    const i = Number(key);
+    const part = memory.features[i]?.feature;
+    if (part?.kind !== 'gate') continue;
+    if (state.config.openSections?.includes(part.section) !== true || !BONUS_SECTIONS.has(part.section)) return null;
+    return { pos: { x: i % width, y: Math.floor(i / width) }, section: BONUS_SECTIONS.get(part.section), open: part.open };
+  }
+  return null;
+}
+
+/** Whether `lead`'s stance goes into `section` now, and why. */
+export function sectionVerdict(state: RunState, lead: AiActor, section: BonusSectionDef): { enter: boolean; reason: string } {
+  const stance = stanceOf(lead);
+  const name = sectionStanceName(stance);
+  const entry = sectionEntryOf(stance);
+  if (entry === 'never') return { enter: false, reason: `${name} never goes in` };
+  if (entry === 'always') return { enter: true, reason: `${name} always goes in` };
+  const line = `${SECTION_HEALTHY_PERCENT}%`;
+  if (section.heals === true) {
+    const hurt = state.party.some((id) => {
+      const e = state.entities[id];
+      return e?.actor !== undefined && e.actor.hp > 0 && e.floor === lead.floor && hpPercent(state, e as AiActor) < SECTION_HEALTHY_PERCENT;
+    });
+    return hurt
+      ? { enter: true, reason: `${name} goes in while someone is below ${line} HP` }
+      : { enter: false, reason: `${name} goes in only while someone is below ${line} HP` };
+  }
+  const share = exactPartyHpShare(state) ?? 0;
+  return share >= SECTION_HEALTHY_PERCENT
+    ? { enter: true, reason: `${name} goes in at ${line} HP or more` }
+    : { enter: false, reason: `${name} goes in at ${line} HP or more, and the party has ${Math.floor(share)}%` };
+}
+
+/**
+ * The trace note for leaving a floor past a section the party could go into but won't:
+ * "Heading down, so passing the Test Hall (Delve never goes in)". `null` when there is nothing
+ * to pass. `going` is what the party is doing instead.
+ */
+export function passNote(state: RunState, actor: AiActor, going: string): string | null {
+  const floorId = actor.floor;
+  if (state.domains.run.leaving !== null) return null;
+  const gate = chartedGate(state, floorId);
+  if (gate === null || visitStage(state, floorId) !== undefined || leadPossessed(state, floorId)) return null;
+  const lead = state.party.map((id) => state.entities[id]).find((e) => e?.actor !== undefined && e.actor.hp > 0 && e.floor === floorId);
+  if (lead?.ai === undefined) return null;
+  const { enter, reason } = sectionVerdict(state, lead as AiActor, gate.section);
+  return enter ? null : `${going}, so passing the ${gate.section.name} (${reason})`;
+}

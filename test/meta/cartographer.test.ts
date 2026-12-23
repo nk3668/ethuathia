@@ -47,6 +47,7 @@ const QUEST = 'contract.surveyors_case';
 const SKETCH = 'chart.rootwarden_sketch';
 const ROOTPATHS = 'upgrade.rootpaths';
 const PLANS = 'upgrade.vault_plans';
+const EYE = 'upgrade.prospectors_eye';
 const TYPES = ['section.elder_grove', 'section.treasure_vault', 'section.silent_bellfoundry', 'section.collapsed_survey', 'section.trial_hall'];
 
 const addType = (id: string) => cloneTestSection(id, id.slice('section.'.length));
@@ -79,7 +80,8 @@ beforeAll(() => {
 
 describe('registering it', () => {
   it('sells only the charts whose type is in the game, and takes the rest when they arrive', () => {
-    const sold = () => UPGRADES.all().filter((n) => n.building === BUILDING).map((n) => n.id);
+    const sold = () => UPGRADES.all().filter((n) => n.building === BUILDING && n.id !== EYE).map((n) => n.id);
+    expect(UPGRADES.has(EYE)).toBe(true);
     expect(sold()).toEqual([ROOTPATHS, PLANS]);
     for (const id of TYPES.slice(2)) addType(id);
     registerCartographer();
@@ -179,7 +181,7 @@ describe('buying a chart', () => {
 
 describe('a sealed gate’s text', () => {
   it('names the chart the Cartographer sells for it', () => {
-    expect(chartNeeded('section.elder_grove')).toBe('It needs Rootpaths, sold by the Cartographer.');
+    expect(chartNeeded('section.elder_grove')).toBe('It needs Rootpaths, sold by the Cartographer. A chart bought during a run works from the next descent.');
   });
 });
 
@@ -236,9 +238,11 @@ describe('what a chart does', () => {
   });
 
   it('does not count towards the share of upgrades that offers building quests', () => {
-    expect(upgradeShare(opened())).toEqual(shareBefore);
-    expect(upgradeShare(purchase(owner(), ROOTPATHS))).toEqual(shareBefore);
-    expect(upgradeShare(opened(), BUILDING)).toEqual({ bought: 0, total: 0, share: 0 });
+    // Prospector's Eye (ETH-190) is an ordinary node, so it is the one thing the Cartographer adds to the share.
+    const withEye = { ...shareBefore, total: shareBefore.total + 1 };
+    expect(upgradeShare(opened())).toEqual(withEye);
+    expect(upgradeShare(purchase(owner(), ROOTPATHS))).toEqual(withEye);
+    expect(upgradeShare(opened(), BUILDING)).toEqual({ bought: 0, total: 1, share: 0 });
   });
 
   it('can be fielded by the headless harness without the Lost Chart', () => {

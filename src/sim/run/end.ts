@@ -130,6 +130,8 @@ export function announceStart(state: RunState, emit: Emit): void {
   }
   const known = state.config.startKnown ?? [];
   if (known.length > 0) emit({ type: 'startKnown', categories: [...known] });
+  const ranks = state.config.lootMagic ?? 0;
+  if (ranks > 0) emit({ type: 'prospecting', ranks });
 }
 
 /** True once the run has ended. */

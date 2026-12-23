@@ -20,7 +20,7 @@ import type { Entity, RunState } from '../state';
 import { isCursed } from './enchant';
 import { avoidThreats, visibleThreats } from '../combat/threat';
 import { isRallying } from '../combat/rally';
-import { openedSectionTest } from '../floors/openedSection';
+import { visitBar } from '../floors/sectionBar';
 import { knownStairs } from '../floors/rules';
 import { bestUpgrade, gearStatsText, wornItems } from './equipment';
 import { isInstanceTypeKnown, runIdentified } from './identify';
@@ -317,8 +317,8 @@ export const ACT_PICK_UP = defineRuleAction({
     const maxDetour = given ?? stanceParamOf(ctx.actor, 'pickupDetour', PICKUP_DETOUR);
     const { state, actor } = ctx;
     let best: { id: number; value: number; name: string } | null = null;
-    // Nothing in an opened bonus section is an errand (ETH-303).
-    const barred = openedSectionTest(getFloor(state, actor.floor));
+    // Nothing in an opened bonus section is an errand but on a visit (ETH-376).
+    const barred = visitBar(state, actor, 'errand');
     for (const e of barred?.(actor.pos.x, actor.pos.y) === true ? [] : itemsAt(state, actor.floor, actor.pos)) {
       if (!wantsItem(state, actor, e.item)) continue;
       const value = itemValue(state, e.item);

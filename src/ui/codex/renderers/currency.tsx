@@ -18,7 +18,7 @@ export default defineCodexRenderer({
       label: 'Spent',
       value: 'At the Cartographer',
       hint: profile !== undefined && BUILDINGS.has(BUILDING_CARTOGRAPHER.id) && isBuildingShown(profile, BUILDING_CARTOGRAPHER.id)
-        ? 'On access charts, which open sealed Reaches.'
+        ? 'On access charts, which open sealed Reaches, and on better floor finds.'
         : 'The Cartographer is not in town yet. What you bank is kept for it.',
     },
   ],

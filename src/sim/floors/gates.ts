@@ -1,8 +1,8 @@
 /**
  * The gate of a bonus section (ETH-303): opening it, its events and its invariant. The gate entity
  * is made by `gateSight.ts` when its tile is first seen, and its tile stays rock until opened, so it
- * blocks movement, sight, targeting and noise with no rules of its own. Only a possessed adventurer
- * opens one until ETH-376: no rule, baseline or monster asks for `openGate`.
+ * blocks movement, sight, targeting and noise with no rules of its own. A possessed adventurer opens
+ * one, or a party member whose party has gathered for a visit (`sectionVisit.ts`, ETH-376). Never a monster.
  */
 import { DIRS_8 } from '../../core';
 import type { Pos } from '../../core';
@@ -15,10 +15,14 @@ import { getMemory } from '../perception';
 import type { ActorEntity, Entity, EntityId, FloorId, RunState } from '../state';
 import { encounterTarget, hasUses } from './encounters';
 import { joinSection } from './sectionJoin';
+import { mayOpenForVisit, onGateOpened } from './sectionVisit';
 
 export type GateEvent =
-  /** A party member first saw the gate entity `feature`. Says which section it leads to, and no more. */
-  | { type: 'gateSighted'; actor: EntityId; feature: EntityId; section: string; floor: FloorId; pos: Pos }
+  /**
+   * A party member first saw the gate entity `feature`. Says which section it leads to, and `charted` if the run holds
+   * that section's chart (`RunConfig.openSections`, absent otherwise), and no more.
+   */
+  | { type: 'gateSighted'; actor: EntityId; feature: EntityId; section: string; charted?: true; floor: FloorId; pos: Pos }
   | { type: 'gateOpened'; actor: EntityId; feature: EntityId; section: string; floor: FloorId; pos: Pos }
   /** The player asked for a sealed gate the guild can't open. Costs no turn. */
   | { type: 'gateRefused'; actor: EntityId; section: string; reason: string; floor: FloorId; pos: Pos };
@@ -90,7 +94,7 @@ export const OPEN_GATE_ACTION: ActionDef<OpenGateRequest> = {
     const gate = gateAt(state, actor.floor, step(actor.pos, dir));
     if (gate === undefined) return 'There is no gate there';
     if (gate.feature.open) return 'The gate is already open';
-    if (actor.ai?.possessed !== true) return 'Only an adventurer you control opens gates';
+    if (actor.ai?.possessed !== true && !mayOpenForVisit(state, actor)) return 'Only an adventurer you control, or a party gathered to go in, opens gates';
     return hasChart(state, gate.feature.section) ? null : sealedReason(gate.feature.section);
   },
   execute: ({ state, actor, emit }, { dir }) => {
@@ -106,6 +110,7 @@ export const OPEN_GATE_ACTION: ActionDef<OpenGateRequest> = {
     memory.terrain.cells[i] = (floor.terrain.cells[i] as number) + 1;
     memory.features[i] = { def: gate.def, feature: { ...gate.feature } };
     emit({ type: 'gateOpened', actor: actor.id, feature: gate.id, section: gate.feature.section, floor: actor.floor, pos });
+    onGateOpened(state, actor, gate.feature.section, emit);
   },
 };
 

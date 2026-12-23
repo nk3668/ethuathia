@@ -14,12 +14,11 @@ import { aiPathGrid, followMap } from '../ai/navigate';
 import { defineCondition, defineRuleAction } from '../ai/types';
 import type { AiCtx, ConditionDef, ParamParser, ResolveResult, RuleActionDef } from '../ai/types';
 import { buildGoalMap, UNREACHABLE } from '../goalMap';
-import { getFloor } from '../entities';
 import { getMemory, rememberedTerrain } from '../perception';
 import { isWalkable } from '../state';
-import type { FloorId, RunState } from '../state';
+import type { ActorEntity, FloorId, RunState } from '../state';
 import { encounterAt, encountersInReach, encounterTarget, hasUses, inReach, pickChoice } from './encounters';
-import { openedSectionTest } from './openedSection';
+import { visitBar } from './sectionBar';
 import { describeSkippedFountains, isHarmfulDraught, observedFountainDraught } from './fountains';
 
 /** Which encounters a rule is about: these ids, or left out, every one the AI wants (`ai.desire` above 0). */
@@ -77,11 +76,12 @@ function harmfulAt(state: RunState, floorId: FloorId, pos: Pos): string | undefi
 }
 
 /** The wanted encounters the party remembers on `floorId` with uses left, in tile order. */
-function remembered(state: RunState, floorId: FloorId, kinds: readonly string[] | undefined): Known[] {
+function remembered(state: RunState, actor: ActorEntity, kinds: readonly string[] | undefined): Known[] {
+  const floorId = actor.floor;
   const memory = getMemory(state, floorId);
   const { width } = memory.terrain;
   const out: Known[] = [];
-  const barred = openedSectionTest(getFloor(state, floorId));
+  const barred = visitBar(state, actor, 'errand');
   for (const key of Object.keys(memory.features)) {
     const i = Number(key);
     const part = memory.features[i]?.feature;
@@ -129,7 +129,7 @@ function resolveUse(ctx: AiCtx, params: UseEncounterParams): ResolveResult {
     if (!skipped.includes(id)) skipped.push(id);
   };
 
-  const barred = openedSectionTest(getFloor(state, actor.floor));
+  const barred = visitBar(state, actor, 'errand');
   for (const here of encountersInReach(state, actor.floor, actor.pos)) {
     if (!hasUses(here.feature) || barred?.(here.pos.x, here.pos.y) === true) continue;
     const def = ENCOUNTERS.get(here.feature.encounter);
@@ -152,7 +152,7 @@ function resolveUse(ctx: AiCtx, params: UseEncounterParams): ResolveResult {
     };
   }
 
-  const known = remembered(state, actor.floor, params.kinds).filter(
+  const known = remembered(state, actor, params.kinds).filter(
     (k) => !inReach(k.def, actor.pos, k.pos) && typeof pickChoice(state, actor, k.def, params.choice) !== 'string',
   );
   if (known.length === 0 && skipped.length === 0) return null;
@@ -209,7 +209,7 @@ export const COND_ENCOUNTER_KNOWN = defineCondition({
   description: 'True while the party has seen something on this floor that can still be used, such as a fountain.',
   parse: parseKinds,
   evaluate({ state, actor }, { kinds }) {
-    const known = remembered(state, actor.floor, kinds);
+    const known = remembered(state, actor, kinds);
     return known.length === 0 ? { ok: false, detail: '' } : { ok: true, detail: `${nounOf(known.map((k) => k.def))} is known` };
   },
   describe: ({ kinds }) => {

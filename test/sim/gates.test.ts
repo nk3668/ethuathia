@@ -1,4 +1,4 @@
-/** Gates that seal bonus sections (ETH-303): finding, opening, secrecy and the AI staying out. */
+/** Gates that seal bonus sections (ETH-303): finding, opening, secrecy and the AI staying out unless it visits. */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { DIRS_4, DIRS_8 } from '../../src/core';
 import type { Pos } from '../../src/core';
@@ -114,6 +114,7 @@ describe('finding a gate', () => {
     const { events } = control(state, 0, sectionOf(state).approach);
     const [sighted] = ofType(events, 'gateSighted');
     expect(sighted).toMatchObject({ section: TEST_SECTION_ID, pos: gate, floor: D1 });
+    expect(sighted).not.toHaveProperty('charted');
     expect(gatesOf(state).map((e) => [e.id, e.def, e.pos])).toEqual([[next, TEST_GATE_ID, gate]]);
     expect(floorOf(state).terrain.cells[tileOf(state, gate)]).toBe(Terrain.Wall);
     expect(snapshot(state).floor.features).toContainEqual({ pos: gate, def: TEST_GATE_ID, feature: { kind: 'gate', section: TEST_SECTION_ID, open: false } });
@@ -136,6 +137,18 @@ describe('finding a gate', () => {
     expect(ofType(events, 'gateSighted')).toHaveLength(1);
     expect(ofType(step(state, []), 'gateSighted')).toEqual([]);
     expect(gatesOf(state)).toHaveLength(1);
+  });
+
+  it.each([
+    { chart: 'without', make: () => config(), flag: {} },
+    { chart: 'with', make: () => unlocked(), flag: { charted: true } },
+  ])('flags the sighting $chart the chart, seen on the way or at the start', ({ make, flag }) => {
+    const unseen = createRun(make(), seedWith(make(), undefined, (s) => gatesOf(s).length === 0));
+    const atStart = createRun(make(), seedWith(make(), undefined, (s) => gatesOf(s).length > 0));
+    for (const events of [control(unseen, 0, sectionOf(unseen).approach).events, step(atStart, [])]) {
+      const [sighted] = ofType(events, 'gateSighted');
+      expect(sighted && 'charted' in sighted ? { charted: sighted.charted } : {}).toEqual(flag);
+    }
   });
 
   it('plays the same with and without the section, unlocked or not, until the gate is seen', () => {
@@ -180,15 +193,16 @@ describe('a locked gate', () => {
     }
   });
 
-  it('is left alone by everyone, chart or none: no one not possessed opens it', () => {
-    for (const cfg of [config(), unlocked()]) {
+  it('is left alone without the chart, and by a party whose stance passes it: no lone adventurer opens it', () => {
+    // A party that goes in does so through a visit (ETH-376, `sectionVisit.test.ts`).
+    for (const cfg of [config(), unlocked({ tactics: { ...buildHeadlessConfig({ preset: 'progressed' }).tactics, stance: 'tactic.delve' } })]) {
       const state = createRun(cfg, seedWith(cfg));
       const actor = member(state, 0);
       moveEntity(state, actor.id, D1, sectionOf(state).approach);
       step(state, []);
       const at = sectionOf(state);
       moveEntity(state, actor.id, D1, at.approach);
-      expect(validateAction(state, actor, { id: 'openGate', dir: toward(at.approach, at.gate) })).toBe('Only an adventurer you control opens gates');
+      expect(validateAction(state, actor, { id: 'openGate', dir: toward(at.approach, at.gate) })).toBe('Only an adventurer you control, or a party gathered to go in, opens gates');
       for (let i = 0; i < 300 && !runOver(state); i++) expect(ofType(step(state, []), 'gateOpened')).toEqual([]);
       expect(state.floors[D1]?.section?.stored).toBeDefined();
       expect(checkInvariants(state)).toEqual([]);
@@ -340,7 +354,9 @@ describe('opening a gate', () => {
 describe('the AI and an opened section', () => {
   it('never explores it or runs errands there; an adventurer released inside walks out', () => {
     for (let n = 0, seed = 1; n < 3; seed++) {
-      const cfg = unlocked({ monsters: false });
+      // A stance that never goes in, so the bar holds for the whole run.
+      const open = unlocked({ monsters: false });
+      const cfg = { ...open, tactics: { ...open.tactics, stance: 'tactic.delve' } };
       if (createRun(cfg, seed).floors[D1]?.section === undefined) continue;
       n++;
       const { state, actor, dir } = atGate(cfg, seed);
