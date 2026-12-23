@@ -317,6 +317,9 @@ wipe's loss) keeps the `★` and the accent color but is plain text, not a butto
 | Deep water | `≈`, drawn as two waves (§4.6) | `#2f6fb0` |
 | Door | `+` closed, `'` open | `#c08a4a` |
 | Stairs | `<` up, `>` down | `#ffffff`, bold |
+| Root curtain (Elder Grove gate) | `±` sealed (bold), `;` open | `#8aa35a` |
+| Willow curtain | `¶` | `#9fd18b` bold |
+| Grove keepers | `¥`, `°` once they have given what they had | `#c8f0a0` bold; `#6f8a63` spent |
 | Altar | `_` | Patron's color, or grey when unaligned |
 | Grave | `†` | `#a886e0` |
 | Fountain | `{` | `#4f8fd9`; `#5b6573` once it has run dry |

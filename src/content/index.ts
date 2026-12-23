@@ -120,6 +120,7 @@ export * from './stances';
 export * from './loadouts';
 export * from './upgrades';
 export * from './town';
+export * from './elderGrove';
 import { registerCartographer } from './town/cartographer';
 export * from './bundles';
 export * from './conditions';

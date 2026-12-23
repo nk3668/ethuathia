@@ -1,8 +1,8 @@
 /**
  * Perception (docs/ARCHITECTURE.md §3.7): what actors can see, and what the party remembers.
  *
- * Sight uses symmetric shadowcasting (`fov.ts`). Walls and closed doors block it; open doors do
- * not. The party shares one memory per floor (`RunState.memory`): every tile any member has seen,
+ * Sight uses symmetric shadowcasting (`fov.ts`). Walls, closed doors and curtains (ETH-305) block
+ * it; open doors do not. The party shares one memory per floor (`RunState.memory`): every tile any member has seen,
  * with the terrain and feature it had when last seen. The map's fog and the AI's frontier both
  * come from it.
  */
@@ -13,6 +13,7 @@ import { getEntity, getFloor } from './entities';
 import type { Emit } from './events';
 import { sightGate } from './floors/gateSight';
 import { computeFov } from './fov';
+import type { SightBlocker } from './fov';
 import { isWalkable } from './state';
 import type { Terrain } from './state';
 import type { ActorEntity, Entity, EntityId, FloorId, FloorMemory, RunState } from './state';
@@ -30,22 +31,30 @@ export function sightRadius(state: RunState, actor: ActorEntity): number {
 }
 
 /**
- * Whether each tile of a floor blocks sight right now: walls and closed doors. Build it once and
- * reuse it for several FOVs on the same floor in the same moment.
+ * Whether each tile of a floor blocks sight right now: walls, closed doors and curtains. Build it
+ * once and reuse it for several FOVs on the same floor in the same moment. A curtain's tile blocks
+ * sight but can be stood on, so asking whether a tile can be aimed at also asks `onCurtain`.
  */
-export function sightBlockers(state: RunState, floorId: FloorId): (x: number, y: number) => boolean {
+export function sightBlockers(state: RunState, floorId: FloorId): SightBlocker {
   const floor = getFloor(state, floorId);
   const { width, cells } = floor.terrain;
-  const closedDoors = new Set<number>();
+  const blocked = new Set<number>();
+  let curtains: Set<number> | undefined;
   for (const id of floor.entities) {
     const f = getEntity(state, id);
-    if (f.feature?.kind === 'door' && !f.feature.open) closedDoors.add(f.pos.y * width + f.pos.x);
+    if (f.feature?.kind === 'curtain') (curtains ??= new Set()).add(f.pos.y * width + f.pos.x);
+    else if (f.feature?.kind === 'door' && !f.feature.open) blocked.add(f.pos.y * width + f.pos.x);
   }
-  return (x, y) => {
+  const blocks: SightBlocker = (x, y) => {
     const i = y * width + x;
-    return !isWalkable(cells[i] as number) || closedDoors.has(i);
+    return !isWalkable(cells[i] as number) || blocked.has(i) || curtains?.has(i) === true;
   };
+  if (curtains !== undefined) blocks.standable = (x, y) => curtains.has(y * width + x);
+  return blocks;
 }
+
+/** `blocks` for what is drawn and remembered: a curtain shows wherever light reaches it, as a wall does (ETH-305). */
+const asWalls = (blocks: SightBlocker): SightBlocker => (blocks.standable === undefined ? blocks : (x, y) => blocks(x, y));
 
 /**
  * The tiles `actor` can see from where it stands, as `{ x, y }` positions, its own tile
@@ -142,7 +151,7 @@ export function perceive(state: RunState, actorId: EntityId, emit?: Emit): Pos[]
     if (e.feature !== undefined) featureByTile.set(e.pos.y * width + e.pos.x, e);
   }
 
-  const visible = fieldOfView(state, actor);
+  const visible = fieldOfView(state, actor, asWalls(sightBlockers(state, actor.floor)));
   const gate = sightGate(state, floor, visible);
   if (gate !== undefined) featureByTile.set(gate.pos.y * width + gate.pos.x, gate);
   for (const { x, y } of visible) {
@@ -156,6 +165,9 @@ export function perceive(state: RunState, actorId: EntityId, emit?: Emit): Pos[]
       const before = memory.features[i]?.feature;
       if (emit !== undefined && part.kind === 'encounter' && (before?.kind !== 'encounter' || before.encounter !== part.encounter)) {
         emit({ type: 'encounterSighted', actor: actorId, feature: feature.id, encounter: part.encounter, floor: actor.floor, pos: { x, y } });
+      }
+      if (emit !== undefined && part.kind === 'curtain' && before?.kind !== 'curtain') {
+        emit({ type: 'curtainSighted', actor: actorId, feature: feature.id, def: feature.def, floor: actor.floor, pos: { x, y } });
       }
       if (emit !== undefined && part.kind === 'gate' && before?.kind !== 'gate') {
         emit({ type: 'gateSighted', actor: actorId, feature: feature.id, section: part.section, ...charted(state, part.section), floor: actor.floor, pos: { x, y } });
@@ -199,7 +211,7 @@ export function perceiveParty(state: RunState): void {
 export function partyVisible(state: RunState, floorId: FloorId): Grid {
   const { width, height } = getFloor(state, floorId).terrain;
   const mask = new Grid(width, height, 'u8');
-  const blocks = sightBlockers(state, floorId);
+  const blocks = asWalls(sightBlockers(state, floorId));
   for (const id of state.party) {
     const member = state.entities[id];
     if (member?.actor === undefined || member.floor !== floorId || member.actor.hp <= 0) continue;

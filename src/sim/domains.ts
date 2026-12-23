@@ -36,6 +36,7 @@ import { GEN_CAVE } from './gen/cave';
 import { GEN_FLOOD } from './gen/flood';
 import { GEN_KEEP } from './gen/keep';
 import { GEN_WINDING } from './gen/winding';
+import { ELDER_GROVE_BUILDER } from './floors/elderGrove';
 import { ITEMS_DOMAIN } from './items';
 import { QUESTS_DOMAIN } from './quests';
 import { CORE_CHRONICLE, CORE_CHRONICLE_KINDS, CORE_DISCOVERIES } from './coreEvents';
@@ -120,6 +121,7 @@ for (const def of [...CORE_RULE_ACTIONS, ...TACTIC_RULE_ACTIONS, ...STANCE_RULE_
 for (const def of [...ROOM_STEPS, GEN_KEEP, GEN_CAVE, GEN_FLOOD, GEN_WINDING, ...ALL.flatMap((d) => d.genSteps ?? [])]) GEN_STEPS.register(def);
 
 // Layout builders for the bonus section types (ETH-302).
+SECTION_BUILDERS.register(ELDER_GROVE_BUILDER);
 SECTION_BUILDERS.register(TREASURE_VAULT_BUILDER);
 
 for (const def of ALL.flatMap((d) => d.triggers ?? [])) TRIGGERS.register(def);

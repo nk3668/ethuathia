@@ -38,23 +38,24 @@ export function chartedGate(state: RunState, floorId: FloorId): KnownGate | null
   return null;
 }
 
-/** Whether the party remembers `section`'s reward with no uses left, whoever used it (ETH-383). */
-function rewardUsed(state: RunState, floorId: FloorId, section: BonusSectionDef): boolean {
+/** Where the party remembers `section`'s reward with no uses left, whoever used it (ETH-383), or `null`. */
+export function usedRewardAt(state: RunState, floorId: FloorId, section: BonusSectionDef): Pos | null {
   const inside = openedSectionTest(getFloor(state, floorId));
-  if (inside === null) return false;
+  if (inside === null) return null;
   const memory = getMemory(state, floorId);
   const { width } = memory.terrain;
-  return Object.keys(memory.features).some((key) => {
+  for (const key of Object.keys(memory.features)) {
     const i = Number(key);
     const part = memory.features[i]?.feature;
-    return part?.kind === 'encounter' && part.encounter === section.reward && !hasUses(part) && inside(i % width, Math.floor(i / width));
-  });
+    if (part?.kind === 'encounter' && part.encounter === section.reward && !hasUses(part) && inside(i % width, Math.floor(i / width))) return { x: i % width, y: Math.floor(i / width) };
+  }
+  return null;
 }
 
 /** Why `lead`'s stance wants nothing more of `section` now that its reward is used, or `null` while it does (ETH-383). */
 export function doneWithReward(state: RunState, lead: AiActor, section: BonusSectionDef): string | null {
   const stance = stanceOf(lead);
-  if (sectionAfterOf(stance) !== 'leave' || !rewardUsed(state, lead.floor, section)) return null;
+  if (sectionAfterOf(stance) !== 'leave' || usedRewardAt(state, lead.floor, section) === null) return null;
   return `${sectionStanceName(stance)} leaves once the reward is claimed`;
 }
 
