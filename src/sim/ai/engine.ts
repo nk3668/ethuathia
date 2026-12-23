@@ -27,7 +27,8 @@ import { checkSectionVisit, SECTION_BASELINE } from '../floors/sectionVisit';
 import { registerInvariant } from '../invariants';
 import { checkEscort, escortProblem, noteEscortRest } from '../combat/escort';
 import { cycleHopeless } from '../combat/recover';
-import { FLEE_CYCLE_LIMIT, FLEE_HOPELESS_RECOVER_PERCENT, FLEE_RELEASE_PERCENT, FLEE_REST_TURNS } from '../combat/fleeConfig';
+import { FLEE_CYCLE_LIMIT, FLEE_HOPELESS_RECOVER_PERCENT, FLEE_REST_TURNS } from '../combat/fleeConfig';
+import { fleeReleaseOf } from './stanceParams';
 import { isBoxedIn } from '../combat/escape';
 import { checkFutileFlee, futileProblem } from '../combat/futileFlee';
 import { checkFloorNet, floorNetProblem } from './floorNet';
@@ -486,8 +487,8 @@ function checkProgress(ctx: AiCtx, emit: Emit): boolean {
  * a walk back into the same trouble leave position and explore share changing, so `checkProgress`
  * never sees the loop. `updateThreatMemory` counts the flights (`AiMemory.fleeCycle`); at
  * `FLEE_CYCLE_LIMIT` of them within `FLEE_CYCLE_WINDOW` turns of each other, with HP still below
- * `FLEE_RELEASE_PERCENT`, a `stuck` event says so and the adventurer rests (`act.rest`) for up to
- * `FLEE_REST_TURNS` turns instead of going back.
+ * the release level (`fleeReleaseOf`), the adventurer rests (`act.rest`) for up to `FLEE_REST_TURNS` turns instead of
+ * going back, and a `recovering` event says so. Once it gives up on getting past the foe, that is a `stuck` event.
  */
 function checkFleeCycle({ state, actor }: AiCtx, emit: Emit): void {
   const cycle = actor.ai.memory.fleeCycle;
@@ -507,8 +508,10 @@ function checkFleeCycle({ state, actor }: AiCtx, emit: Emit): void {
     `Fled ${who} ${cycle.episodes} times without recovering (HP ${hp}%). ` +
     (giveUp
       ? `Can't get past it: keeping clear of the area, exploring or going down elsewhere if there is a way, otherwise resting up to ${FLEE_HOPELESS_RECOVER_PERCENT}% HP before trying again. Consider the Fall back stance.`
-      : `Resting for up to ${FLEE_REST_TURNS} turns, until HP is back to ${FLEE_RELEASE_PERCENT}%, before going back.`);
-  emit({ type: 'stuck', actor: actor.id, rule, action: 'act.rest', turns: state.turn - cycle.last, detail, floor: actor.floor, pos: { x: actor.pos.x, y: actor.pos.y } });
+      : `Resting for up to ${FLEE_REST_TURNS} turns, until HP is back to ${fleeReleaseOf(actor)}%, before going back.`);
+  const at = { detail, floor: actor.floor, pos: { x: actor.pos.x, y: actor.pos.y } };
+  if (giveUp) emit({ type: 'stuck', actor: actor.id, rule, action: 'act.rest', turns: state.turn - cycle.last, ...at });
+  else emit({ type: 'recovering', actor: actor.id, rule, turns: FLEE_REST_TURNS, ...at });
 }
 
 /**
@@ -552,7 +555,7 @@ function checkBoxedIn(ctx: AiCtx, emit: Emit): void {
 /** The one `stuck` line for a boxed-in rest that is not raising HP. */
 function emitBoxedIn({ actor }: AiCtx, emit: Emit, turns: number): void {
   const rule: RuleRef = { set: 'baseline', index: BASELINE_RULES.findIndex((r) => r.condition.id === 'cond.boxed_in') };
-  const detail = `${nameOf(actor)} is wounded with no healing and threats on every way forward: resting until HP is back to ${FLEE_RELEASE_PERCENT}%, but HP has not risen in ${turns} turns. Consider the Fall back stance.`;
+  const detail = `${nameOf(actor)} is wounded with no healing and threats on every way forward: resting until HP is back to ${fleeReleaseOf(actor)}%, but HP has not risen in ${turns} turns. Consider the Fall back stance.`;
   emit({ type: 'stuck', actor: actor.id, rule, action: 'act.rest', turns, detail, floor: actor.floor, pos: { x: actor.pos.x, y: actor.pos.y } });
 }
 

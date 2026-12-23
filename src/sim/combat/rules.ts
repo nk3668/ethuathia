@@ -7,7 +7,7 @@
 import type { Pos } from '../../core';
 import { aiPathGrid, followMap, nameOf } from '../ai/navigate';
 import { engageDistance } from '../ai/tactics';
-import { fleeBelowOf, fleeReleaseOf } from '../ai/stanceParams';
+import { FLEE_BELOW_TEXT, FLEE_RELEASE_TEXT, fleeBelowOf, fleeReleaseOf } from '../ai/stanceParams';
 import { defineCondition, defineRuleAction, noParams } from '../ai/types';
 import type { AiActor, AiCtx, ConditionDef, DecisionCache, ParamParser, ResolveResult, Resolved, RuleActionDef } from '../ai/types';
 import { stepBlocker } from '../coreActions';
@@ -18,7 +18,7 @@ import { cachedFovSet, sightRadius } from '../perception';
 import type { ActorEntity, Entity, Faction, RunState } from '../state';
 import { statValue } from '../stats/getStat';
 import { escapeStep } from './escape';
-import { BASELINE_FLEE_PERCENT, FLEE_CALM_TURNS, FLEE_FUTILE_MEMORY, FLEE_FUTILE_TURNS, FLEE_RELEASE_PERCENT } from './fleeConfig';
+import { BASELINE_FLEE_PERCENT, FLEE_CALM_TURNS, FLEE_FUTILE_MEMORY, FLEE_FUTILE_TURNS } from './fleeConfig';
 import { chooseTarget } from './focus';
 import { wieldedRanged } from './shoot';
 import { POINT_BLANK_PENALTY } from './strike';
@@ -215,8 +215,8 @@ export const COND_FLEEING = defineCondition({
   id: 'cond.fleeing',
   name: 'Fleeing',
   description:
-    `True while HP is below ${BASELINE_FLEE_PERCENT}%, and then for as long as the adventurer keeps running: until HP is back to ` +
-    `${FLEE_RELEASE_PERCENT}% or no threat has been seen for ${FLEE_CALM_TURNS} turns, so it doesn't turn round and walk back ` +
+    `True while HP is below ${FLEE_BELOW_TEXT}, and then for as long as the adventurer keeps running: until HP is back to ` +
+    `${FLEE_RELEASE_TEXT} or no threat has been seen for ${FLEE_CALM_TURNS} turns, so it doesn't turn round and walk back ` +
     'into the fight the moment it gains a point. Only enemies that will come and hurt the party count as threats.',
   parse: noParams,
   evaluate({ state, actor }) {

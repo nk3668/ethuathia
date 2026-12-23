@@ -46,11 +46,13 @@ function setup(): { state: RunState; hero: AiActor; maxHp: number; foeX: number 
 }
 
 type Stuck = Extract<SimEvent, { type: 'stuck' }>;
+type Recovering = Extract<SimEvent, { type: 'recovering' }>;
 type RuleFired = Extract<SimEvent, { type: 'ruleFired' }>;
 
 describe('flee/return cycle (ETH-189)', () => {
   it('rests after repeated flights instead of walking back toward the foe', () => {
     const { state, hero, maxHp, foeX } = setup();
+    const rested: Recovering[] = [];
     const stuck: Stuck[] = [];
     const fired: RuleFired[] = [];
     let fledStarts = 0;
@@ -60,19 +62,20 @@ describe('flee/return cycle (ETH-189)', () => {
     for (let i = 0; i < 1500; i++) {
       for (const e of step(state, [])) {
         if (e.type === 'stuck') stuck.push(e);
+        if (e.type === 'recovering') rested.push(e);
         if (e.type === 'ruleFired' && e.actor === hero.id) fired.push(e);
       }
       const fleeing = hero.ai.memory.fleeing !== null;
       if (fleeing && !wasFleeing) fledStarts++;
       wasFleeing = fleeing;
-      if (stuck.length > 0 && restingFrom === null) restingFrom = state.turn;
+      if (rested.length > 0 && restingFrom === null) restingFrom = state.turn;
       if (restingFrom !== null && state.turn - restingFrom > 20) closest = Math.max(closest, hero.pos.x);
       if (hero.actor.hp >= (maxHp * FLEE_RELEASE_PERCENT) / 100) break;
     }
-    // Stuck detection noticed the cycle, once, after the limit's worth of flights, and said what it did.
-    expect(stuck).toHaveLength(1);
-    const found = stuck[0] as Stuck;
-    expect(found.action).toBe('act.rest');
+    // The cycle was noticed, once, after the limit's worth of flights, and said what it did: a rest, not a stuck event.
+    expect(stuck).toEqual([]);
+    expect(rested).toHaveLength(1);
+    const found = rested[0] as Recovering;
     expect(found.detail).toContain(`${FLEE_CYCLE_LIMIT} times`);
     expect(found.detail).toContain('Resting');
     expect(fledStarts).toBe(FLEE_CYCLE_LIMIT);
@@ -114,9 +117,9 @@ describe('flee/return cycle (ETH-189)', () => {
 
   it('a rest that ends, then another flight within the window, starts the next rest in the same cycle', () => {
     const { state, hero, maxHp, foeX } = setup();
-    const rests: Stuck[] = [];
+    const rests: Recovering[] = [];
     const collect = (): void => {
-      for (const e of step(state, [])) if (e.type === 'stuck' && e.detail.includes('Resting for')) rests.push(e);
+      for (const e of step(state, [])) if (e.type === 'recovering') rests.push(e);
     };
     for (let i = 0; i < 600 && rests.length === 0; i++) collect();
     expect(rests).toHaveLength(1);

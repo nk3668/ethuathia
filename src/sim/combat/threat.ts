@@ -174,6 +174,11 @@ export function updateThreatMemory(state: RunState, actor: AiActor): void {
   if (hp >= fleeReleaseOf(actor) || state.turn - fleeing.lastSeen >= FLEE_CALM_TURNS) memory.fleeing = null;
 }
 
+/** The remembered threats `actor` steers clear of: the fresh ones while it is wounded with no healing (`isWounded`), else none. */
+export function avoidedThreats(state: RunState, actor: AiActor): ThreatMark[] {
+  return isWounded(state, actor) ? freshThreats(state, actor) : [];
+}
+
 /**
  * While `ctx.actor` is wounded with no healing, raises the cost of ground near the threats it
  * remembers on `paths`, fading with distance and with how long ago they were seen, so exploring and
@@ -185,8 +190,8 @@ export function avoidThreats(ctx: AiCtx, paths: PathGrid): string | null {
   if (actor.actor.faction !== 'party') return null;
   const zone = blockFleeZone(ctx, paths);
   if (zone !== null) return zone;
-  const marks = freshThreats(state, actor);
-  if (marks.length === 0 || !isWounded(state, actor)) return null;
+  const marks = avoidedThreats(state, actor);
+  if (marks.length === 0) return null;
   const { width, height, cost } = paths;
   for (const m of marks) {
     const age = 1 - (state.turn - m.seen) / THREAT_MEMORY_TURNS;
