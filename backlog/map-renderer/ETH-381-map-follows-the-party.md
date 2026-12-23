@@ -9,7 +9,7 @@ epic: map-renderer
 size: S
 depends_on: []
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 ## Summary
@@ -42,3 +42,4 @@ Selecting an adventurer (their card, or `Q`/`E`, `[`/`]`) already jumps to them 
 
 ## Log
 - 2026-12-22: Created from Nate's report during Wave 13. Not placed in a wave yet.
+- 2026-12-23: Placed in M5.6 Wave 16 with ETH-380 by Claude (Nate left the choice).

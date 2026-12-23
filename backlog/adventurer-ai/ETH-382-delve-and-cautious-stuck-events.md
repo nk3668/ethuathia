@@ -9,7 +9,7 @@ epic: adventurer-ai
 size: M
 depends_on: []
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 ## Summary
@@ -43,3 +43,4 @@ With the test section open the counts were similar (Delve 216, Cautious 74, with
 
 ## Log
 - 2026-12-22: Created from the ETH-376 smoke runs in Wave 13. Not placed in a wave yet.
+- 2026-12-23: Placed in M5.6 Wave 15 by Claude (Nate left the choice): AI fixes should land well before the balance capstone. Nate allowed merging this wave's item PRs into `m56-wave-15` after Claude's checks and a fresh-context Claude review, as this wave's waiver of an outside review. Specs still need Nate's approval, and the PR to `main` waits for Nate.

@@ -9,7 +9,7 @@ epic: dungeon-gen
 size: M
 depends_on: [ETH-303, ETH-376]
 created: 2026-12-14
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 ## Summary
@@ -38,3 +38,4 @@ This is the Cartographer's own section: its reward is knowledge, not gear or hea
 - 2026-12-14: Nate: every section has a gate in its own theme, not a shared gate.
 - 2026-12-22: Criteria added from the approved [bonus sections page](../../docs/design/m56-bonus-sections.html) (ETH-293).
 - 2026-12-22: M5.6 replan with Nate: planned for Wave 15. Also depends on ETH-376, split from ETH-303.
+- 2026-12-23: Nate allowed merging this wave's item PRs into `m56-wave-15` after Claude's checks and a fresh-context Claude review, as this wave's waiver of an outside review. Specs still need Nate's approval, and the PR to `main` waits for Nate.
