@@ -254,7 +254,7 @@ dt{font-weight:600;color:var(--muted)}dd{margin:0;max-width:62ch}
 
   <section id="party" aria-labelledby="party-h">
     <h2 id="party-h">When the party goes in</h2>
-    <p class="sub">The stance decides, and the AI trace gives the reason. The party considers an open Reach once it knows the stairs down and no enemy is in sight. The bottom floor has no stairs, so there it waits until the floor is explored. It gathers at the gate first and goes in together.</p>
+    <p class="sub">The stance decides, and the AI trace gives the reason. The party considers an open Reach once it knows the stairs down and no enemy is in sight. The bottom floor has no stairs, so there it waits until the floor is explored. If an enemy is then in sight it waits for it to go, and heads home if it never does. It gathers at the gate first and goes in together.</p>
     <div class="scroll"><table><thead><tr><th scope="col">Stance</th><th scope="col">Enters?</th><th scope="col">Trace line</th></tr></thead><tbody><tr><th scope="row">Steady, Plunder, Reckless</th><td>Every Reach it can open</td><td>“Steady always goes in.”</td></tr><tr><th scope="row">Cautious</th><td>Only with the party’s combined HP at 70% or more. The Elder Grove is the exception: it enters when anyone is below 70%</td><td>“Heading down, so passing the Bellfoundry (Cautious goes in at 70% HP or more, and the party has 58%).”</td></tr><tr><th scope="row">Delve, Fall back</th><td>Never</td><td>“Heading down, so passing the Grove (Delve never goes in).”</td></tr></tbody></table></div>
     <div class="cols" style="margin-top:16px">
       <div class="card"><h3>Leaving</h3><ul>

@@ -13,7 +13,7 @@ import { aiPathGrid, followMap, frontier } from '../ai/navigate';
 import { stanceOf } from '../ai/stanceParams';
 import { defineCondition, defineRuleAction, noParams } from '../ai/types';
 import type { AiActor, AiCtx, ConditionDef, Resolved, Rule, RuleActionDef } from '../ai/types';
-import { visibleThreats } from '../combat/threat';
+import { avoidThreats, visibleThreats } from '../combat/threat';
 import { blockFleeZone } from '../combat/zone';
 import { zoneHold } from '../combat/zoneHold';
 import { getFloor } from '../entities';
@@ -32,6 +32,8 @@ import { chartedGate, sectionVerdict } from './sectionVerdict';
 import type { KnownGate } from './sectionVerdict';
 
 export const VISIT_ACTION_ID = 'act.visit_section';
+/** The bottom floor's wait for an enemy to be gone before a visit. */
+const AWAIT_ACTION_ID = 'act.await_section';
 
 export type SectionVisitEvent =
   /** The party, gathered at the open gate, goes into the section. */
@@ -153,11 +155,11 @@ function watchFlight({ state, actor }: AiCtx, emit: Emit): void {
   else delete memory.sectionFlight;
 }
 
-/** True once waiting or stuck detection has dropped the visit rule for someone on the floor. */
-function gotNowhere(state: RunState, floorId: FloorId): boolean {
+/** True once waiting or stuck detection has dropped `action` for someone on the floor. */
+function gotNowhere(state: RunState, floorId: FloorId, action: string): boolean {
   return partyOnFloor(state, floorId).some((m) => {
     const dropped = m.ai?.memory.dropped;
-    return dropped !== null && dropped !== undefined && dropped.action === VISIT_ACTION_ID && dropped.floor === floorId && state.turn < dropped.until;
+    return dropped !== null && dropped !== undefined && dropped.action === action && dropped.floor === floorId && state.turn < dropped.until;
   });
 }
 
@@ -176,6 +178,11 @@ export function checkSectionVisit(ctx: AiCtx, emit: Emit): void {
 
   if (stage === undefined) {
     const wanted = wantedGate(ctx);
+    // Waited too long for an enemy to be gone on the bottom floor: leave the section and go home.
+    if (wanted !== null && gotNowhere(state, floorId, AWAIT_ACTION_ID)) {
+      giveUp(state, actor, 'stuck', emit);
+      return;
+    }
     if (wanted === null || partyOnFloor(state, floorId).some((m) => visibleThreats(state, m).length > 0)) return;
     // Opened and explored already (by the player): there is nothing to set off for.
     if (wanted.gate.open) {
@@ -199,7 +206,7 @@ export function checkSectionVisit(ctx: AiCtx, emit: Emit): void {
       setVisitStage(state, floorId, stage === 'gathering' ? undefined : 'done');
       return;
     }
-    if (gotNowhere(state, floorId)) {
+    if (gotNowhere(state, floorId, VISIT_ACTION_ID) || gotNowhere(state, floorId, AWAIT_ACTION_ID)) {
       giveUp(state, actor, 'stuck', emit);
       return;
     }
@@ -260,13 +267,16 @@ function exploreSection(ctx: AiCtx, gate: KnownGate): Resolved | null {
   // Cohesion comes first, as on any floor: `act.regroup`, next in the baseline, brings a straggler in.
   if (CONDITIONS.get('cond.party_scattered').evaluate(ctx, undefined).ok) return null;
   const paths = aiPathGrid(ctx);
+  // Wounded with no healing: steer clear of where the last threat was seen (ETH-148), as exploring does.
+  const avoiding = avoidThreats(ctx, paths);
   const goals = sectionFrontier(ctx, paths);
   if (goals.length === 0) return null;
   const intent = partyLead(state, actor.floor)?.ai?.memory.intent;
   const goal = intent?.action === VISIT_ACTION_ID ? intent.goal : undefined;
   const shared = goal !== undefined && goals.some((g) => g.x === goal.x && g.y === goal.y) ? [goal] : goals;
   const detail = (away: string) => `exploring the ${gate.section.name}, ${away}`;
-  return walkTo(ctx, shared, paths, detail) ?? (shared === goals ? null : walkTo(ctx, goals, paths, detail));
+  const walk = walkTo(ctx, shared, paths, detail) ?? (shared === goals ? null : walkTo(ctx, goals, paths, detail));
+  return walk === null || avoiding === null ? walk : { ...walk, skipped: avoiding };
 }
 
 /** True while the party is gathering for a section or is in one. */
@@ -308,11 +318,46 @@ export const ACT_VISIT_SECTION = defineRuleAction({
   describe: () => 'visit the open Reach',
 });
 
-/** The baseline's section row, put in ahead of `act.regroup` by the engine (ETH-376). */
-export const SECTION_BASELINE: readonly Rule[] = [{ condition: { id: 'cond.section_visit' }, action: { id: VISIT_ACTION_ID }, enabled: true }];
+/** True while a section is wanted, gathered for or visited (`sectionPending`). */
+export const COND_SECTION_PENDING = defineCondition({
+  id: 'cond.section_pending',
+  name: 'A Reach to visit',
+  description: 'True while the party means to visit an open gate or is on a visit.',
+  parse: noParams,
+  evaluate: (ctx) => ({ ok: sectionPending(ctx), detail: '' }),
+  describe: () => 'a Reach to visit',
+});
 
-export const SECTION_CONDITIONS: readonly ConditionDef[] = [COND_SECTION_VISIT];
-export const SECTION_RULE_ACTIONS: readonly RuleActionDef[] = [ACT_VISIT_SECTION];
+/**
+ * Holds the bottom floor's way home while a section is wanted: with an enemy in sight the party
+ * neither sets off nor has anywhere else to go, and retreating would end the run. Waiting stuck
+ * detection and the floor's turn limit bound it.
+ */
+export const ACT_AWAIT_SECTION = defineRuleAction({
+  id: AWAIT_ACTION_ID,
+  name: 'Reach',
+  description: 'Wait, with an enemy in sight, to visit an open gate rather than head home past it.',
+  parse: noParams,
+  resolve({ state, actor }): Resolved | null {
+    const gate = chartedGate(state, actor.floor);
+    if (gate === null) return null;
+    const foe = partyOnFloor(state, actor.floor).some((m) => visibleThreats(state, m).length > 0);
+    return wait(foe ? `an enemy is in sight, waiting to visit the ${gate.section.name}` : `waiting to visit the ${gate.section.name}`);
+  },
+  describe: () => 'wait to visit the open Reach',
+});
+
+/**
+ * The baseline's section rows, which the engine puts in ahead of `act.regroup` and ahead of the
+ * bottom floor's `act.retreat_run` (ETH-376).
+ */
+export const SECTION_BASELINE: readonly [Rule, Rule] = [
+  { condition: { id: 'cond.section_visit' }, action: { id: VISIT_ACTION_ID }, enabled: true },
+  { condition: { id: 'cond.section_pending' }, action: { id: AWAIT_ACTION_ID }, enabled: true },
+];
+
+export const SECTION_CONDITIONS: readonly ConditionDef[] = [COND_SECTION_VISIT, COND_SECTION_PENDING];
+export const SECTION_RULE_ACTIONS: readonly RuleActionDef[] = [ACT_VISIT_SECTION, ACT_AWAIT_SECTION];
 
 registerInvariant('floors.sectionVisit', (state) => {
   const problems: string[] = [];

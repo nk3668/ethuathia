@@ -1152,15 +1152,24 @@ except going in on `openGate`. Conditions and rule actions only read.
 - **The baseline row** `cond.section_visit -> act.visit_section` is evaluated before `act.regroup` but, like
   Rally, indexed past `BASELINE_RULES` (after Rally's), so no other rule's index moved. `cond.delve_ready`
   stands down while a section is wanted or being visited.
+- **Waiting on the bottom floor.** With the floor explored and an enemy in sight, nothing else would
+  hold the party, so a second row, `cond.section_pending -> act.await_section`, waits ahead of the
+  bottom floor's `act.retreat_run` (indexed after the first). Every other way home is evaluated earlier
+  and still wins. Waiting stuck detection and the turn limit bound it; once dropped for anyone, the
+  section is given up (`sectionGivenUp`, `stuck`) and the party goes home.
 - **Gathering** is `gatheringAt` the approach. Possessed members aren't waited for, and members inside the
   section count. The waits are idle results, so waiting stuck detection bounds them; once it (or progress
   stuck detection) drops the visit rule for anyone, the visit ends (`sectionGivenUp`, `stuck`) for good.
+  A wait for a damaging zone is not one of these (`HOLDING_ACTIONS`, `combat/zoneHold.ts`).
 - **Inside**, `act.visit_section` walks to the frontier within the section, after cohesion (it yields to
-  `act.regroup` when scattered). Fights, errands and the rest of the baseline are unchanged.
+  `act.regroup` when scattered), and steers clear of remembered threats as exploring does
+  (`avoidThreats`). Fights, errands and the rest of the baseline are unchanged.
 - **Leaving.** `done` when no section frontier is reachable, the turn limit is spent, the party heads out or
   the stance becomes one that never goes in (while still gathering, that last one clears the stage instead).
   `fled` when a member who was fleeing inside is next found outside (`AiMemory.sectionFlight`); the party
-  never goes back that run. A `done` or `fled` floor is never set off for again.
+  never goes back that run. A `done` or `fled` floor is never set off for again. While `done`, exploring
+  stays out, but errands (items, encounters, corpses) may still be run there if the lead's stance goes
+  into sections and the party isn't heading out (`visitBar`).
 - **The bigger floor:** `floorTurnCap` counts the joined area, the explored share does not, and the surge and
   respawn work on the joined grid.
 
@@ -3625,6 +3634,6 @@ modifying a critical service in the categories below:
 | A configurable **numeric range `{ min?, max? }`** with positive defaults (spawn counts, loot quantities, depth bounds, cooldowns) | **Use `clampRange` + `{ max: 0 }` boundary test:** compute and clamp `max` before clamping `min <= max` via `clampRange` (`src/core/range.ts`) and assert `{ max: 0 }` produces `{ min: 0, max: 0 }`. | `src/core/range.ts`, `test/core/range.test.ts`, caller suite | **Low-Medium / Medium** — stops positive `defaultMin` from overriding explicit disable (`max: 0`) |
 | A new **elite trait, loot tier, or way a monster carries gear** (ETH-052) | **Elite loot guard:** tier 0 draws no RNG, loot streams are separate from the layout, carried gear is never cursed and stays unidentified, an artifact drops at most once per run in any floor build order and never the cache artifact, and every new template fits at least five monsters. A **dungeon-exclusive artifact** (`ArtifactDef.dungeon`, ETH-294) adds: `weight 0`, a `maxDepth` inside its dungeon's shallowest roll, drops only on its seeded drop floor at the floor's own depth (never Danger or `extraDepth`), never in another dungeon or on a return-trip wave, once per run in any build order, and a Codex row that names the first floor and never the dungeon's depth | `test/sim/elites.test.ts`, `test/sim/exclusiveArtifacts.test.ts`, `test/content/bestiary.test.ts` | Loot rules can't move a wall or a spawn, and no item or secret leaks |
 | A new **named unique** (`MonsterDef.unique`) or anything that adds monsters to a floor outside the spawn pool (a mini-boss hook, a rare-unique hook, summons) | **Unique-once guard** (a rare unique too, ETH-109: `rareUniqueRun` is one seeded roll per run, its drop artifact has weight 0): a unique is `handPlaced`, no spawn pool, respawn wave or surge draws it, and invariant `combat.uniques` fails when two live entities share a unique def; the reachability check flags a unique no stratum places. | `test/sim/uniques.test.ts`, `src/sim/combat/invariants.ts`, `tools/content-reachability.ts` | **Medium / High**: a unique can never stand twice or go missing |
-| A **bonus section** or gate, or anything that reads `Floor.section` or picks a goal tile (ETH-303) | **Unfound-section guard:** runs with and without sections, locked and unlocked, give identical events, floor snapshot, RNG and entity ids until a gate is sighted; a party opens a gate only through a gathered visit, and outside one sets no goal in an opened section but a contract item or a fallen ally. | `test/sim/gates.test.ts`, `test/sim/sectionVisit*.test.ts`, `test/sim/bonusSections.test.ts` | **High / High**: a sealed section can never give itself away |
+| A **bonus section** or gate, or anything that reads `Floor.section` or picks a goal tile (ETH-303) | **Unfound-section guard:** runs with and without sections, locked and unlocked, give identical events, floor snapshot, RNG and entity ids until a gate is sighted; a party opens a gate only through a gathered visit, and otherwise sets no goal in an opened section but a contract item, a fallen ally, or, once a visit is `done` and the stance still goes in, an errand. | `test/sim/gates.test.ts`, `test/sim/sectionVisit*.test.ts`, `test/sim/bonusSections.test.ts` | **High / High**: a sealed section can never give itself away |
 | A **reward or number that depends on the hidden depth** (ETH-354) | **Two-depths guard:** two runs that differ only in rolled depth give identical events, snapshot slice, log text, tracker state and run result until the depth is revealed; the payout is asserted separately. | `test/sim/contractSecrecy.test.ts` | **High / High**: a number can never be solved for the depth |
 | Any text on the Prepare screen that **describes a dungeon's difficulty** (the Dungeon panel's label and summary, ETH-295) | **Definition-only preview guard:** the preview is a pure function of the `DungeonDef` (`dungeonDifficulty`, `src/meta/prepare/difficulty.ts`) and imports nothing from `src/sim`. Its text is identical across Codex-discovery states and across run seeds that roll different depths, names no stratum, prints only the allowed integers (depth range, Danger at the top and bottom, the tier numbers), and holds no odds wording ("chance", "probability", "%", "recommended", "you will"). | `test/meta/difficulty.test.ts`, `test/ui/prepare.test.tsx` | **High / High**: a difficulty label can never leak a rolled depth or an unvisited band |
