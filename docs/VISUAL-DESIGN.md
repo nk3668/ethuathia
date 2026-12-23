@@ -347,8 +347,8 @@ what the map shows.
   remembered.
 - **Mapped** (ETH-307, the Collapsed Survey's notes): ground the party has a map of but has not seen.
   Dimmer than remembered (65% of the way from `--bg-app` to the remembered color), with a light
-  pattern, a dot in two opposite quarters of the cell, so it doesn't rely on color. Only walls, floors,
-  water, doors, stairs and gates show. The tooltip says "From the survey notes, not seen yet".
+  pattern, a dot in two opposite quarters of the cell, so it doesn't rely on color. Only floors, water,
+  the walls beside them, doors, stairs and gates show; solid rock stays unknown. The tooltip says "From the survey notes, not seen yet".
 - **Unknown:** `--bg-app`.
 
 ### 4.3 Overlays

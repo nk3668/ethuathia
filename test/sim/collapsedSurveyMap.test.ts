@@ -1,7 +1,7 @@
 /** The Collapsed Survey's notes (ETH-307): the map of the floor below, kept apart from what the party has seen. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TALENT_OUTRIDER_LAY_OF_THE_LAND } from '../../src/content';
-import { Grid } from '../../src/core';
+import { DIRS_8, Grid } from '../../src/core';
 import {
   aiPathGrid,
   buildGoalMap,
@@ -38,6 +38,19 @@ function run(depth = 2): RunState {
   return surveyRun(config({ depth, extra: { monsters: true, openSections: [SURVEY, VAULT] } }));
 }
 
+/** The indexes of tile `i`'s neighbors that are on the floor. */
+function neighbors(state: RunState, floorId: string, i: number): number[] {
+  const { width, height } = floorOf(state, floorId).terrain;
+  const x = i % width;
+  const y = Math.floor(i / width);
+  return DIRS_8.map((d) => ({ x: x + d.x, y: y + d.y }))
+    .filter((p) => p.x >= 0 && p.y >= 0 && p.x < width && p.y < height)
+    .map((p) => p.y * width + p.x);
+}
+
+const besideOpen = (state: RunState, floorId: string, i: number): boolean =>
+  neighbors(state, floorId, i).some((n) => floorOf(state, floorId).terrain.cells[n] !== Terrain.Wall);
+
 /** What the map of `floorId` should be, worked out from the floor itself. */
 function expectedMap(state: RunState, floorId: string) {
   const floor = floorOf(state, floorId);
@@ -51,7 +64,8 @@ function expectedMap(state: RunState, floorId: string) {
   const gate = floor.section?.stored === undefined ? undefined : floor.section.gate;
   if (gate !== undefined) features.set(gate.y * width + gate.x, 'gate');
   return {
-    terrain: Array.from(cells, (c, i) => (seen[i] === 0 ? c + 1 : 0)),
+    // Rock only beside open ground. For a floor with no opened section, whose ground is all on the map.
+    terrain: Array.from(cells, (c, i) => (seen[i] === 0 && (c !== Terrain.Wall || besideOpen(state, floorId, i)) ? c + 1 : 0)),
     features: [...features].filter(([i]) => seen[i] === 0).sort((a, b) => a[0] - b[0]),
   };
 }
@@ -88,6 +102,37 @@ describe('reading the notes', () => {
     expect(checkInvariants(state)).toEqual([]);
     // Once only.
     expect(ofType(act(state, member(state, 0), { id: 'interact' }), 'floorMapped')).toEqual([]);
+  });
+
+  it.each([1, 2, 3, 4, 5])('leaves solid rock off and walls in every open tile it shows: seed %i', (seed) => {
+    const state = createRun(config({ depth: 3 }), seed);
+    takeStairs(state);
+    const { terrain } = floorOf(state, D2);
+    const { width, height } = terrain;
+    // Open ground in two corners, as generated floors keep a rock rim: a neighbor off the grid must not wrap round.
+    const real = Grid.wrap(terrain);
+    real.set(0, 0, Terrain.Floor);
+    real.set(width - 1, height - 1, Terrain.Floor);
+    mapNextFloor(state, D1, state.party[0] as number, unheard);
+    const memory = getMemory(state, D2);
+    const seen = memory.terrain.cells;
+    const mapped = memory.mapped?.terrain.cells as ArrayLike<number>;
+    expect(shownMap(state, D2)).toEqual(expectedMap(state, D2));
+    let open = 0;
+    let solid = 0;
+    for (let i = 0; i < width * height; i++) {
+      if (seen[i] !== 0) continue;
+      if (terrain.cells[i] === Terrain.Wall) {
+        if (mapped[i] === 0) solid++;
+        continue;
+      }
+      open++;
+      // Nothing around it is left for the frontier to take as unknown.
+      for (const n of neighbors(state, D2, i)) expect(seen[n] !== 0 || mapped[n] !== 0, `${n} beside ${i}`).toBe(true);
+    }
+    expect(open).toBeGreaterThan(20);
+    expect(solid).toBeGreaterThan(20);
+    expect(mapped[width - 1]).toBe(0);
   });
 
   it('shows no creature, item, encounter or cache, nothing behind the gate, and counts none of it as seen', () => {
