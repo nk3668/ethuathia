@@ -39,6 +39,7 @@ import {
   TRIGGERS,
   waitDecide,
 } from '../../src/sim';
+import { grantLastingShield } from '../../src/sim/stats/statuses';
 import type { ActorEntity, Entity, EntityId, RunConfig, RunState, SimEvent, SimEventBody } from '../../src/sim';
 
 // Test content: registered once for this file (each test file has its own module registry).
@@ -744,7 +745,14 @@ describe('exhaustive StatusResistMode contract & status resist guards (ETH-199, 
       }
 
       if (def.id.includes('test_')) continue;
-      if (!def.harmful) {
+      if (def.untilSpent === true) {
+        // No duration to resist or shorten (ETH-306): it has its own way on, and `applyStatus` refuses it.
+        const { state, emit } = setup();
+        const dummy = addDummy(state, 20, 100);
+        expect(def.harmful, def.id).toBe(false);
+        expect(() => applyStatus(state, dummy, def.id, 4, emit), def.id).toThrow();
+        expect(grantLastingShield(state, dummy, def.id, 4, emit), def.id).toBe(true);
+      } else if (!def.harmful) {
         const { state, emit, events } = setup();
         const dummy = addDummy(state, 20, 100);
         if (dummy.stats !== undefined) dummy.stats.base.statusResist = 75;

@@ -39,7 +39,7 @@ import type { EffectHandler } from '../stats/types';
 import { killActor, reapDead } from './death';
 import { broadcastAlert } from './groupAi';
 import { distance, hostileFactions, isHostile } from './rules';
-import { wakeUp } from './wake';
+import { wakeUp, wakeDormant } from './wake';
 
 /** Maximum concurrent zones allowed on one floor; oldest/shortest is evicted if exceeded. */
 export const MAX_ZONES_PER_FLOOR = 16;
@@ -396,6 +396,8 @@ export function pulseZonesOnFloor(
           stirred = true;
         }
       }
+      // Its damage is all of a zone that wakes a dormant monster (ETH-306), friend's zone or foe's.
+      if (actor.actor.hp < prevHp) wakeDormant(state, actor, { zoneName: z.name }, emit);
       if ((actor.actor.hp < prevHp || stirred) && actor.monster !== undefined &&
           hostileFactions(z.faction, actor.actor.faction)) {
         wakes.push({ actor, zone: z });

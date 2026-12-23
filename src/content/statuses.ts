@@ -54,6 +54,12 @@ export interface StatusDef extends Def {
   readonly immobilizes?: true;
   /** Absorbs incoming damage from `ActiveStatus.shield` before HP drops, then breaks (`Warded`, ETH-199). */
   readonly shield?: true;
+  /**
+   * A shield with no duration (`Bell ward`, ETH-306): it lasts until its pool is spent or the run ends.
+   * Its `ActiveStatus.remaining` is 0, nothing ticks, cures, strips or renews it, and it absorbs after
+   * the shields that run out by themselves. Needs `shield`.
+   */
+  readonly untilSpent?: true;
   /** Blows aimed at the holder redirect to its adjacent guard (`ActiveStatus.by`, `Guarded`, ETH-199). */
   readonly guards?: true;
   /** Monster AI override while active (`Taunted`, `Feared`, ETH-199). */
@@ -85,6 +91,7 @@ export const STATUS_KIND: ContentKind<StatusDef> = {
     disables: z.union([z.literal(true), z.literal('abilities')]).optional(),
     immobilizes: z.literal(true).optional(),
     shield: z.literal(true).optional(),
+    untilSpent: z.literal(true).optional(),
     guards: z.literal(true).optional(),
     behavior: z.enum(['taunt', 'fear']).optional(),
     then: z.strictObject({ status: idSchema('status'), turns: positiveInt }).optional(),
@@ -97,7 +104,10 @@ export const STATUS_KIND: ContentKind<StatusDef> = {
     ...(def.blockedBy ?? []).map((id, i) => ({ path: `blockedBy[${i}]`, kind: 'status', id })),
   ],
   check: (defs) =>
-    defs.flatMap((def) => (!def.harmful && def.resist !== undefined ? [`status "${def.id}" sets resist="${def.resist}" on a helpful status`] : [])),
+    defs.flatMap((def) => [
+      ...(!def.harmful && def.resist !== undefined ? [`status "${def.id}" sets resist="${def.resist}" on a helpful status`] : []),
+      ...(def.untilSpent === true && def.shield !== true ? [`status "${def.id}" lasts until spent, so it needs "shield"`] : []),
+    ]),
 };
 
 /** Registers a status def and returns it. Its shape is checked by `validateContent`. */

@@ -9,6 +9,7 @@ import { TERRAIN_IDS } from '../../sim';
 import type { EntityId, Snapshot, StatusView } from '../../sim';
 import { contentName } from '../shell/text';
 import { actorGlyphId, encounterState, featureGlyphId } from './glyphs';
+import { statusLeft } from '../shell/statusLeft';
 
 /** How much the party knows of a tile (§4.2). */
 export const Fog = { Unknown: 0, Remembered: 1, Visible: 2 } as const;
@@ -285,12 +286,13 @@ export function tileSubject(snap: Snapshot, pos: Pos): string | null {
 }
 
 function formatActorStatuses(statuses: readonly StatusView[]): string {
-  const grouped = new Map<string, { name: string; count: number; maxRemaining: number; potency: number; shield?: number }>();
+  const grouped = new Map<string, { status: string; name: string; count: number; maxRemaining: number; potency: number; shield?: number }>();
   for (const s of statuses) {
     const name = STATUSES.has(s.status) ? STATUSES.get(s.status).name : contentName(s.status);
     const prev = grouped.get(s.status);
     if (prev === undefined) {
       grouped.set(s.status, {
+        status: s.status,
         name,
         count: 1,
         maxRemaining: s.remaining,
@@ -306,7 +308,7 @@ function formatActorStatuses(statuses: readonly StatusView[]): string {
   }
   return [...grouped.values()]
     .map((g) => {
-      if (g.shield !== undefined) return `${g.name} ${g.shield} (${g.maxRemaining})`;
+      if (g.shield !== undefined) return `${g.name} ${g.shield} (${statusLeft(g.status, g.maxRemaining)})`;
       if (g.count > 1) return `${g.name} ×${g.count} (${g.maxRemaining})`;
       if (g.potency !== 1) return `${g.name} ×${Math.round(g.potency * 100) / 100} (${g.maxRemaining})`;
       return `${g.name} (${g.maxRemaining})`;
@@ -345,7 +347,8 @@ export function describeTile(snap: Snapshot, pos: Pos): TileInfo | null {
       things.push(contentName(a.def));
       if (a.rank === 'boss') things.push('Boss: the major fight of its stratum (bold crimson letter, four corner brackets)');
       else if (a.rank === 'elite') things.push('Elite: carries a better loot table (underlined letter)');
-      if (a.asleep === true) things.push('Asleep (drawn as z)');
+      if (a.dormant === true) things.push('Dormant (drawn as z): wakes only when hurt or when the bell rings');
+      else if (a.asleep === true) things.push('Asleep (drawn as z)');
       if (a.statuses !== undefined && a.statuses.length > 0) things.push(`Statuses: ${formatActorStatuses(a.statuses)}`);
     }
   }

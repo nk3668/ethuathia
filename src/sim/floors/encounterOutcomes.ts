@@ -8,6 +8,7 @@ import { DIRS_8, Grid } from '../../core';
 import type { Pos, Rng } from '../../core';
 import type { ActionDef } from '../actions';
 import { scaledToDanger } from '../combat/dangerScaling';
+import { ringBellWard, wakeDormantMonsters } from './silentBell';
 import { spawnMonster } from '../combat/monsters';
 import type { Emit } from '../events';
 import { newItem } from '../items/instance';
@@ -40,6 +41,10 @@ export type EncounterEvent =
   | { type: 'encounterGranted'; actor: EntityId; feature: EntityId; encounter: string; gold?: number; item?: string; name?: string; identified?: false; qty: number; floor: FloorId; pos: Pos }
   /** Using `feature` brought out `count` monsters (ETH-383). Says nothing about what they are: each is learned on sight. */
   | { type: 'encounterSpawned'; actor: EntityId; feature: EntityId; encounter: string; count: number; floor: FloorId; pos: Pos }
+  /** Using `feature` woke dormant monsters (ETH-306). Says nothing of how many or what: some may be unseen. */
+  | { type: 'encounterWoke'; actor: EntityId; feature: EntityId; encounter: string; floor: FloorId; pos: Pos }
+  /** A party member first saw a piece of scenery (ETH-306), of feature def `def`. It teaches the Codex and stays out of the log. */
+  | { type: 'scenerySighted'; actor: EntityId; feature: EntityId; def: string; floor: FloorId; pos: Pos }
   /** A party member first saw the curtain `feature` (ETH-305), of feature def `def`. */
   | { type: 'curtainSighted'; actor: EntityId; feature: EntityId; def: string; floor: FloorId; pos: Pos }
   /** The encounter entity `feature` has no uses left. */
@@ -159,6 +164,12 @@ const HANDLERS: OutcomeHandlers = {
       count++;
     }
     if (count > 0) emit({ type: 'encounterSpawned', ...place(ctx), count });
+  },
+  bellWard(ctx, outcome) {
+    ringBellWard(ctx.state, targets(ctx, 'party'), outcome.percent, ctx.emit);
+  },
+  wake(ctx) {
+    if (wakeDormantMonsters(ctx.state, ctx.entity.floor, ctx.actor.pos) > 0) ctx.emit({ type: 'encounterWoke', ...place(ctx) });
   },
   table(ctx, outcome) {
     apply(ctx, pickEntry(tableEntries(outcome), ctx.rng()).outcome);

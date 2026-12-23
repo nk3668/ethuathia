@@ -325,7 +325,9 @@ export type FeaturePart =
   /** The gate of a bonus section (ETH-303), by `section.*` id. It stands on a rock tile until opened. */
   | { kind: 'gate'; section: string; open: boolean }
   /** The boughs over a clearing's one opening (ETH-305, `shelter.ts`): `inside` is the clearing behind it. */
-  | { kind: 'curtain'; inside: { x: number; y: number; w: number; h: number } };
+  | { kind: 'curtain'; inside: { x: number; y: number; w: number; h: number } }
+  /** Something built into the floor that does nothing and is walked over (ETH-306's casting moulds). */
+  | { kind: 'scenery' };
 
 /**
  * One entity type with optional parts, not a full entity-component system. Systems are

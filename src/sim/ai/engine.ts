@@ -37,6 +37,7 @@ import { noteHuntChoice, zoneHuntProblem } from '../combat/zoneHunt';
 import { noteHoldChoice, zoneHoldAhead, zoneHoldProblem } from '../combat/zoneHold';
 import { hpPercent } from '../combat/rules';
 import { FEARED_STATUS_RULE, MONSTER_STATUS_RULES } from '../combat/statusAi';
+import { isDormant } from '../combat/wake';
 import { isWounded, updateThreatMemory } from '../combat/threat';
 import { fightAhead, isLooting, lootAhead, nameOf } from './navigate';
 import { explored } from '../perception';
@@ -391,7 +392,9 @@ export function chooseRule(ctx: AiCtx): Choice | null {
 /** The actor's own rules, preceded for monsters by status overrides (`MONSTER_STATUS_RULES`; for adventurers just Feared) and followed for adventurers by the baseline. */
 function* rulesOf(actor: AiActor): Generator<[Rule, RuleRef]> {
   if (actor.adventurer === undefined) {
-    for (const [index, rule] of MONSTER_STATUS_RULES.entries()) yield [rule, { set: 'status', index }];
+    // A dormant monster does nothing until it is woken (ETH-306): no status rule goes ahead of its sleep.
+    const statusRules = isDormant(actor) ? [] : MONSTER_STATUS_RULES;
+    for (const [index, rule] of statusRules.entries()) yield [rule, { set: 'status', index }];
   } else {
     // Feared adventurers run from the inflicter until the status ends (ETH-252); Taunted ones are not handled yet.
     yield [FEARED_STATUS_RULE, { set: 'status', index: MONSTER_STATUS_RULES.indexOf(FEARED_STATUS_RULE) }];

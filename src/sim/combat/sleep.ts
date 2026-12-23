@@ -11,6 +11,8 @@
  *   fight within `NOISE_RADIUS` gives it a flat `NOISE_WAKE_CHANCE`; any damage wakes it. Rolls use
  *   the combat stream and only happen while a sleeper has someone in range, so a floor with no
  *   sleepers draws nothing.
+ * - **Dormant** sleepers (`MonsterPart.dormant`, ETH-306) get no wake check and draw nothing:
+ *   only damage or the bell wakes them (`wakeDormant`).
  * - **Allies.** A monster that wakes wakes its whole group, and the group is alerted like any other.
  * - **Generation.** `assignSleepers` runs after the room squads are placed, on a stream of its own
  *   (`sleep/<floor>`), so switching sleeping off (`sleepChance` 0) leaves every other draw as it was.
@@ -27,7 +29,7 @@ import type { ActorEntity, Entity, RunState } from '../state';
 import { statValue } from '../stats/getStat';
 import { broadcastAlert } from './groupAi';
 import { distance } from './rules';
-import { isAsleep, SLEEP_RULE_IDS, sleepRule, wakeUp } from './wake';
+import { isAsleep, isDormant, SLEEP_RULE_IDS, sleepRule, wakeUp } from './wake';
 
 /** Party members this close (tiles) to a sleeper roll to wake it each of its turns. */
 export const SLEEP_WAKE_RADIUS = 6;
@@ -60,6 +62,7 @@ export function stealthOf(state: RunState, member: ActorEntity): number {
  * once, nearest first. The first success wakes it and its group, and alerts them to that member.
  */
 export function sleepTurn(state: RunState, sleeper: ActorEntity, emit: Emit): void {
+  if (isDormant(sleeper)) return;
   const near = state.party
     .map((id) => state.entities[id])
     .filter((e): e is ActorEntity => e?.actor !== undefined && e.actor.hp > 0 && e.floor === sleeper.floor && distance(e.pos, sleeper.pos) <= SLEEP_WAKE_RADIUS)
@@ -82,7 +85,7 @@ export function makeNoise(state: RunState, floor: string, pos: { x: number; y: n
   let rng: Rng | undefined;
   for (const id of getFloor(state, floor).entities) {
     const e = state.entities[id];
-    if (e === undefined || !isAsleep(e) || e.actor === undefined || e.actor.hp <= 0 || distance(e.pos, pos) > NOISE_RADIUS) continue;
+    if (e === undefined || !isAsleep(e) || isDormant(e) || e.actor === undefined || e.actor.hp <= 0 || distance(e.pos, pos) > NOISE_RADIUS) continue;
     rng ??= new Rng(state.rng.combat);
     if (!rng.chance(NOISE_WAKE_CHANCE)) continue;
     wakeUp(state, e, 'noise', emit, by);
@@ -141,6 +144,11 @@ export function sleepRng(draft: FloorDraft): Rng | undefined {
 export function sleepInvariantProblems(state: RunState): string[] {
   const problems: string[] = [];
   for (const e of Object.values(state.entities)) {
+    if (e.monster?.dormant !== undefined && (e.monster.dormant !== true || e.monster.asleep !== true)) {
+      problems.push(`monster ${e.id} is dormant but not asleep`);
+    }
+    const doing = e.monster?.dormant === true ? e.ai?.memory.intent?.action : undefined;
+    if (doing !== undefined && doing !== SLEEP_RULE_IDS.action) problems.push(`monster ${e.id} is dormant but chose ${doing}`);
     if (e.monster?.asleep === undefined) continue;
     if (e.monster.asleep !== true) problems.push(`monster ${e.id} has asleep ${String(e.monster.asleep)}`);
     if (e.actor === undefined || e.actor.hp <= 0) problems.push(`monster ${e.id} sleeps but is dead`);

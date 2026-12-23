@@ -45,6 +45,8 @@ export interface MonsterPart {
   patrol?: MonsterPatrol;
   /** True while it sleeps (ETH-097): it takes no action until something wakes it (`sleep.ts`). Never set once it has woken. */
   asleep?: true;
+  /** A sleeper that only damage or the bell wakes (ETH-306, `wake.ts`). Set with `asleep`, never alone. */
+  dormant?: true;
 }
 
 /** Optional OOD, group, room-tether, alert, and patrol state attached when creating or spawning a monster. */
@@ -55,6 +57,8 @@ export interface NewMonsterOptions {
   alert?: MonsterAlert;
   patrol?: MonsterPatrol;
   asleep?: true;
+  /** A sleeper that only damage or the bell wakes (ETH-306). Set with `asleep`, never alone. */
+  dormant?: true;
 }
 
 /**
@@ -97,6 +101,7 @@ export function newMonster(
   if (options?.alert !== undefined) monster.alert = clonePlain(options.alert);
   if (options?.patrol !== undefined) monster.patrol = clonePlain(options.patrol);
   if (options?.asleep === true) monster.asleep = true;
+  if (options?.asleep === true && options.dormant === true) monster.dormant = true;
 
 
   return {

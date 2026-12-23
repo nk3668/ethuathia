@@ -1,5 +1,5 @@
 /** Log wording for the stats domain's events (`src/sim/stats/`). One entry per event type. */
-import { ATTRIBUTE_IDS, attributeDef, findDef, OMENS } from '../../../content';
+import { ATTRIBUTE_IDS, attributeDef, findDef, OMENS, STATUSES } from '../../../content';
 import type { AttributeId } from '../../../content';
 import { rewardBonusText, scopeWords } from '../../../sim';
 import type { StatsEvent } from '../../../sim';
@@ -60,7 +60,7 @@ export const STATS_LOG_TEXT: LogTextRecord<StatsEvent> = {
     quietWhen: (e) => e.visible === false,
     text: (e, nameOf) =>
       `${nameOf(e.actor)} is ${nameOfDef(e.status)}${potencyText(e.potency)}${APPLIED_TAIL[e.mode]} (` +
-      `${e.selfApplied === true ? 'from its own action, ' : ''}${e.shield === undefined ? '' : `absorbs ${e.shield}; `}${turnsText(e.turns)}` +
+      `${e.selfApplied === true ? 'from its own action, ' : ''}${e.shield === undefined ? '' : `absorbs ${e.shield}; `}${STATUSES.has(e.status) && STATUSES.get(e.status).untilSpent === true ? 'until spent' : turnsText(e.turns)}` +
       `${e.resisted === undefined ? '' : `; shrugged off ${turnsText(e.resisted)}`}).`,
   },
   shieldAbsorbed: {
