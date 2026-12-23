@@ -28,35 +28,37 @@ export function MapArea() {
 
   return (
     <section className={styles.map} aria-label="Dungeon map">
-      <div className={styles.canvas} data-slot="map-canvas">
-        <MapCanvas />
-      </div>
-      <div className={styles.topStack}>
-        <div className={styles.statusRow}>
-          <RunStatusPill />
-          <FollowChip />
+      {runs === 0 && !coachDismissed && !targetingActive && error === null && (
+        <div role="region" aria-label="First run tips" className={styles.coachBanner}>
+          <span>
+            Your party explores on its own — speed up with <strong>1–5</strong>, pause with <strong>Space</strong>,
+            press <strong>P</strong> to take control, or click <strong>Retreat</strong> to exit safely.
+          </span>
+          <Button variant="ghost" aria-label="Dismiss first run tips" onClick={() => setCoachDismissed(true)}>
+            <span aria-hidden="true">✕</span>
+          </Button>
         </div>
-        {runs === 0 && !coachDismissed && !targetingActive && error === null && (
-          <div role="region" aria-label="First run tips" className={styles.coachBanner}>
-            <span>
-              Your party explores on its own — speed up with <strong>1–5</strong>, pause with <strong>Space</strong>,
-              press <strong>P</strong> to take control, or click <strong>Retreat</strong> to exit safely.
-            </span>
-            <Button variant="ghost" aria-label="Dismiss first run tips" onClick={() => setCoachDismissed(true)}>
-              <span aria-hidden="true">✕</span>
-            </Button>
+      )}
+      <div className={styles.viewport} data-slot="map-viewport">
+        <div className={styles.canvas} data-slot="map-canvas">
+          <MapCanvas />
+        </div>
+        <div className={styles.topStack}>
+          <div className={styles.statusRow}>
+            <RunStatusPill />
+            <FollowChip />
           </div>
-        )}
-        <ChronicleToast />
+          <ChronicleToast />
+        </div>
+        <TargetingHud />
+        <FoesZonesStrip />
+        <PossessedStrip />
+        <div className={styles.controls} data-slot="map-controls">
+          <MapControls />
+        </div>
+        <SimErrorBanner />
+        <RunOverBanner />
       </div>
-      <TargetingHud />
-      <FoesZonesStrip />
-      <PossessedStrip />
-      <div className={styles.controls} data-slot="map-controls">
-        <MapControls />
-      </div>
-      <SimErrorBanner />
-      <RunOverBanner />
     </section>
   );
 }

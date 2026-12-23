@@ -249,6 +249,30 @@ describe('Tabs', () => {
     expect(screen.getByRole('status').textContent).toBe('codex');
     expect(screen.getByRole('tabpanel').textContent).toBe('Codex panel');
   });
+
+  it('resets tabpanel scroll position to the top when switching tabs', async () => {
+    const user = userEvent.setup();
+    render(<Tabs label="Side panel" items={TAB_ITEMS} />);
+    const panel = screen.getByRole('tabpanel');
+    panel.scrollTop = 600;
+    panel.scrollLeft = 120;
+    await user.click(screen.getByRole('tab', { name: 'Town' }));
+    expect(screen.getByRole('tabpanel').scrollTop).toBe(0);
+    expect(screen.getByRole('tabpanel').scrollLeft).toBe(0);
+
+    cleanup();
+    function Controlled() {
+      const [tab, setTab] = useState('rules');
+      return <Tabs label="Controlled panel" items={TAB_ITEMS} value={tab} onChange={setTab} />;
+    }
+    render(<Controlled />);
+    const controlledPanel = screen.getByRole('tabpanel');
+    controlledPanel.scrollTop = 418;
+    controlledPanel.scrollLeft = 80;
+    await user.click(screen.getByRole('tab', { name: 'Codex' }));
+    expect(screen.getByRole('tabpanel').scrollTop).toBe(0);
+    expect(screen.getByRole('tabpanel').scrollLeft).toBe(0);
+  });
 });
 
 describe('Tooltip', () => {

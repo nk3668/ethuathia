@@ -299,9 +299,12 @@ describe('In-dungeon UX pass (ETH-384)', () => {
     act(() => void fireEvent.keyDown(window, { key: 'Escape' }));
     expect(map.queryByRole('region', { name: 'Map legend' })).toBeNull();
 
-    // First run tips appear on Run 1 and dismiss cleanly.
+    // First run tips sit in their own flow strip above the map viewport (never overlaying the canvas) and dismiss cleanly.
+    const mapSection = screen.getByRole('region', { name: 'Dungeon map' });
+    const viewport = mapSection.querySelector('[data-slot="map-viewport"]') as HTMLElement;
     const tips = map.getByRole('region', { name: 'First run tips' });
     expect(tips.textContent).toContain('Your party explores on its own');
+    expect(viewport.contains(tips)).toBe(false);
     await user.click(within(tips).getByRole('button', { name: 'Dismiss first run tips' }));
     expect(map.queryByRole('region', { name: 'First run tips' })).toBeNull();
 

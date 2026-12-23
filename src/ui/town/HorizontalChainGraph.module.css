@@ -9,6 +9,7 @@
 .canvas {
   position: relative;
   overflow-x: auto;
+  overflow-y: hidden;
   padding: var(--space-1) 0;
 }
 
@@ -19,7 +20,9 @@
 
 .edges {
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 0;
+  display: block;
   overflow: visible;
   pointer-events: none;
 }

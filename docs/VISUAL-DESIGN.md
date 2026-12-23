@@ -568,24 +568,26 @@ As built (ETH-164, `PartyLoadoutBar.tsx`, `BuildBar.tsx`): both the Tactics tab 
 
    Tier 1        ( ✓ Second slot )
                         │
-   Tier 2     ( Stout recruits )──or──( Scout training )      pick one
-                        │
-   Tier 3        ┆ 🔒 Third slot ┆
+   Tier 1        ( ✓ Second Berth ) ──► ( Contract Board )
+   Tier 2        ( Hardy Recruits ) ──► ( Field Rations )
+                                    └─► ( Field Instructors )
+   Tier 3        ┆ 🔒 Training Grounds ┆
 ```
 
 - One tab per building; locked buildings show their unlock milestone.
-- Nodes are rounded chips on tier rows, joined by lines.
+- Nodes are rounded chips inside tier bands, joined by prerequisite arrows.
 - Node states:
 
 | State | Border | Icon | Fill |
 |---|---|---|---|
 | Owned | solid `--good` | check | raised |
-| Available | solid `--accent` | none | raised |
-| Too expensive | solid `--border` | none; cost shown in `--danger` | raised |
+| Available | solid `--accent` | dot | raised |
+| Too expensive | solid `--border` | dot; cost shown in `--danger` | raised |
 | Locked | dashed `--border` | padlock | panel |
-| Excluded by a pick-one choice | solid `--border` | none; name struck through | panel |
 
-- Hovering a node shows cost, effect, prerequisites and, for pick-one tiers, the respec fee.
+*(Class talent trees also have an excluded state — solid `--border`, struck-through name — for unchosen **Choose one** siblings.)*
+
+- Hovering a node shows cost, effect, and prerequisites.
 
 As built (ETH-063, redesigned into Tier Bands in ETH-384 Option 3, `src/ui/town/`): the Town tab
 shows banked Renown, Trophies and (once earned) Chart Fragments at the top right and one kit `Tabs`
@@ -595,22 +597,22 @@ when > 0, and **Reset tree**.
 
 Nodes are grouped into their actual **Building Tiers** (`Tier I`, `Tier II`, `Tier III`…) rather
 than numbered matrix rows. Locked bands show a dashed border and a focusable `🔒 Tier II — locked:
-<goal>` header with tooltip details. Inside each band, **Direct upgrades** (no prerequisites, no
-dependents, not pick-one) sit in a clean responsive grid, and **Upgrade paths & choices** flow **left to right** in `HorizontalChainGraph` (depth columns
-ordered by parent barycenter to minimize crossings, smooth cubic Bézier arrows, radio-style
-**Choose one** containers with `◉` / `○` / `⊘` marks instead of floating `"or"` pills, and
-hover/selection path highlighting where upstream + downstream + pick-one rivals stay bright while
-unrelated nodes/edges dim). Every node card shows its full name, any cross-band prerequisite
-(`↑ Name` or `✓ Name`), a 1-line effect summary (`shortNodeEffect`), status icon (`✓` owned,
-`●` available, `🔒` locked), cost (unaffordable parts in `--danger`), and either `rank/max`
-(ranked nodes) or a one-time category badge (`Unlock` / `Opt-in` / `Perk`) with `0/1` / `1/1`.
-Clicking a node selects it (doubled accent border) and shows its details, **Buy for …** and
-**Respec** in a sticky right-hand inspector on wide screens (below on narrow widths).
+<goal>` header with tooltip details. Inside each band, **Direct upgrades** (no prerequisites and no
+dependents) sit in a clean responsive grid, and **Upgrade paths** flow **left to right** in
+`HorizontalChainGraph` (independent mini-trees stacked on horizontal tracks with depth columns,
+smooth cubic Bézier arrows, and hover/selection path highlighting where upstream + downstream
+dependencies stay bright while unrelated nodes/edges dim). Every node card shows its full name, any
+cross-band prerequisite (`↑ Name` or `✓ Name`), a 1-line effect summary (`shortNodeEffect`), status
+icon (`✓` owned, `●` available, `🔒` locked), cost (unaffordable parts in `--danger`), and either
+`rank/max` (ranked nodes) or a one-time category badge (`Unlock` / `Opt-in` / `Perk`) with `0/1` /
+`1/1`. Clicking a node selects it (doubled accent border) and shows its details and **Buy for …**
+in a sticky right-hand inspector on wide screens (below on narrow widths).
 
-Class talent trees keep the top-down `NodeTree` grid (with row gates, wrapping per ETH-366,
-orthogonal elbow routing, arrowheads, dashed **Choose one** frames with no redundant `"or"` pill,
-and path highlighting).
-up, refunds and keeps as the fee.
+Class talent trees use `TalentTreeView` (`src/ui/prepare/components/TalentTreeView.tsx` +
+`talentTreeLayout.ts`): five `Tier I`–`Tier V · Capstone` bands with row-point gates, dashed
+**Choose one** containers for mutually exclusive Row 3 pairs (`◉` / `○` / `⊘` marks, no redundant
+`"or"` pill), sub-row ordering and orthogonal obstacle-aware SVG edge routing (zero interior card
+crossings), and upstream/downstream/rival path highlighting.
 
 Locked buildings (ETH-074): the tab reads "Smithy 🔒" (screen-reader text "(locked)") and its
 tooltip ends "Locked: Reach floor 3.". The tab stays selectable; its panel is a dashed

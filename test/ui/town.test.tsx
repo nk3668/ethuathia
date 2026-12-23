@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { UPGRADES } from '../../src/content';
 import { masteryStepCost, masteryXpForLevel, newProfile } from '../../src/meta';
 import { resetProfileStore, useProfileStore } from '../../src/ui/stores/profileStore';
 import { useRunStore } from '../../src/ui/stores/runStore';
+import { HorizontalChainGraph } from '../../src/ui/town/HorizontalChainGraph';
 import { TownPanel } from '../../src/ui/town/TownPanel';
 
 function setRenown(renown: number, owned: string[] = []) {
@@ -212,5 +214,44 @@ describe('Town tab', () => {
     await user.click(nodeButton('Library Ties'));
     const detail = screen.getByRole('region', { name: 'Library Ties details' });
     expect(detail.textContent).toContain('Revealed when you achieve in one run: identified 5 items.');
+  });
+
+  it('sizes HorizontalChainGraph SVG from the rendered node bounds rather than scrollHeight/scrollWidth', () => {
+    const first = UPGRADES.get('upgrade.second_berth');
+    const second = UPGRADES.get('upgrade.contract_board');
+    const profile = newProfile();
+    const origRect = HTMLElement.prototype.getBoundingClientRect;
+    const origScrollHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollHeight');
+    const origScrollWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollWidth');
+    const rectOf = (left: number, top: number, right: number, bottom: number): DOMRect =>
+      ({ left, top, right, bottom, x: left, y: top, width: right - left, height: bottom - top, toJSON: () => ({}) }) as DOMRect;
+    const rectSpy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      if (this.dataset.nodeId === first.id) return rectOf(0, 4, 200, 96);
+      if (this.dataset.nodeId === second.id) return rectOf(244, 4, 444, 96);
+      if (this.querySelector('[data-node-id]') !== null) return rectOf(0, 0, 600, 100);
+      return origRect.call(this);
+    });
+    Object.defineProperty(HTMLElement.prototype, 'scrollHeight', { configurable: true, get: () => 150 });
+    Object.defineProperty(HTMLElement.prototype, 'scrollWidth', { configurable: true, get: () => 700 });
+    try {
+      const { container } = render(
+        <HorizontalChainGraph
+          chains={[
+            { node: first, row: 1, column: 0, crossBandReqs: [] },
+            { node: second, row: 1, column: 1, crossBandReqs: [] },
+          ]}
+          profile={profile}
+          highlight={null}
+          renderNode={(entry) => <span>{entry.node.name}</span>}
+        />,
+      );
+      const svg = container.querySelector('svg');
+      expect(svg?.getAttribute('width')).toBe('444');
+      expect(svg?.getAttribute('height')).toBe('96');
+    } finally {
+      rectSpy.mockRestore();
+      if (origScrollHeight !== undefined) Object.defineProperty(HTMLElement.prototype, 'scrollHeight', origScrollHeight);
+      if (origScrollWidth !== undefined) Object.defineProperty(HTMLElement.prototype, 'scrollWidth', origScrollWidth);
+    }
   });
 });

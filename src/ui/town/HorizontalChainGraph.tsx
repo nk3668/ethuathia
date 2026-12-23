@@ -89,9 +89,15 @@ function HorizontalTrackView({ track, profile, highlight, renderNode }: Horizont
     if (canvas === null) return;
     const origin = canvas.getBoundingClientRect();
     const rects = new Map<string, DOMRect>();
+    let maxRight = 0;
+    let maxBottom = 0;
     for (const el of canvas.querySelectorAll<HTMLElement>('[data-node-id]')) {
       const id = el.dataset.nodeId;
-      if (id !== undefined) rects.set(id, el.getBoundingClientRect());
+      if (id === undefined) continue;
+      const rect = el.getBoundingClientRect();
+      rects.set(id, rect);
+      maxRight = Math.max(maxRight, rect.right - origin.left + canvas.scrollLeft);
+      maxBottom = Math.max(maxBottom, rect.bottom - origin.top + canvas.scrollTop);
     }
     const edges: MeasuredEdge[] = [];
     for (const edge of rawEdges) {
@@ -106,7 +112,7 @@ function HorizontalTrackView({ track, profile, highlight, renderNode }: Horizont
       const d = `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
       edges.push({ key: edge.key, d, open: edge.open });
     }
-    const next = { width: canvas.scrollWidth, height: canvas.scrollHeight, edges };
+    const next = { width: Math.ceil(maxRight), height: Math.ceil(maxBottom), edges };
     setMeasured((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
   };
 
@@ -133,8 +139,8 @@ function HorizontalTrackView({ track, profile, highlight, renderNode }: Horizont
     <div ref={canvasRef} className={cx(styles.canvas, styles.track)}>
       <svg
         className={styles.edges}
-        width={measured.width || undefined}
-        height={measured.height || undefined}
+        width={measured.width}
+        height={measured.height}
         aria-hidden="true"
         focusable="false"
       >

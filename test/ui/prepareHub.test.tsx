@@ -710,4 +710,17 @@ describe('Prepare Expedition Hub tabs, Launch Bar & progressive disclosure (ETH-
     expect(useProfileStore.getState().profile.prepare.choices.party.stance).toBe('tactic.cautious');
     expect(quick.getByRole('status').textContent).toContain('Squad classes & races applied.');
   });
+
+  it('resets the hub tabpanel scroll position when switching between Embark, Builds, and Town', async () => {
+    const user = userEvent.setup();
+    render(<PrepareScreen />);
+    const panel = screen.getByRole('tabpanel', { name: 'Embark' });
+    panel.scrollTop = 600;
+    await user.click(screen.getByRole('tab', { name: /Builds/ }));
+    expect(screen.getByRole('tabpanel', { name: /Builds/ }).scrollTop).toBe(0);
+
+    screen.getByRole('tabpanel', { name: /Builds/ }).scrollTop = 418;
+    await user.click(screen.getByRole('tab', { name: /Town/ }));
+    expect(screen.getByRole('tabpanel', { name: /Town/ }).scrollTop).toBe(0);
+  });
 });
