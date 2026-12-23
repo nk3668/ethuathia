@@ -24,6 +24,7 @@ import {
 import type { AdventurerBuildId, PartyChoice, PartyLoadoutSlot, RecruitPick, TalentRanks } from '../../../meta';
 import { defaultPicks } from '../../../sim';
 import { Button } from '../../kit';
+import { SlotBadge } from '../../shell/SlotBadge';
 import { NO_HITS } from '../../stores/optionHits';
 import { BuildBar } from '../../tactics/BuildBar';
 import { PartyLoadoutBar } from '../../tactics/PartyLoadoutBar';
@@ -182,7 +183,8 @@ export function TacticsPanel({ profile, choices, update, linkedBuilds, setLinked
         return (
           <section key={i} className={tactics.group} aria-label={`Slot ${i + 1} tactics`}>
             <h3 className={tactics.heading}>
-              {i + 1} · {cls === undefined ? 'Random recruit' : cls.name}
+              <SlotBadge slot={i + 1} />
+              <span className="sr-only">{i + 1}</span> {cls === undefined ? 'Random recruit' : cls.name}
             </h3>
             {cls === undefined ? (
               <p className={tactics.note}>Pick a class in the Party panel to set tactics. A random recruit plays their class&rsquo;s default tactics.</p>

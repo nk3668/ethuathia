@@ -17,6 +17,7 @@ import { cutCooldownsOnKill } from '../abilities/killCut';
 import { fireKillTriggers } from '../abilities/triggers';
 import { clearPossession } from '../ai/types';
 import { settleWarden } from '../run/fragments';
+import { settlePrize } from '../run/prize';
 import { clampPartyVitals } from '../stats/getStat';
 import { grantKillXp } from '../stats/leveling';
 import type { StatusAttribution, StatusSource } from '../stats/types';
@@ -150,6 +151,8 @@ export function killActor(state: RunState, victim: ActorEntity, emit: Emit, { ca
     ...templatesField(victim),
     ...(drops.length === 0 ? {} : { drops }),
   });
+  // A marked monster's prize (ETH-308) is paid whatever killed it, a status or a trap included.
+  settlePrize(state, victim, floor, pos, emit);
   leaveCorpse(state, victim);
   removeEntity(state, victim.id);
   for (const item of carried) placeItem(state, floor, pos, clonePlain(item));

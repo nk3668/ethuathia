@@ -40,6 +40,12 @@ export interface BonusSectionDef extends Def {
   readonly ambush?: { readonly monster: string; readonly count: number };
   /** True for a section that mends the party: Cautious goes in while someone is hurt, not while all are well (ETH-376). */
   readonly heals?: boolean;
+  /**
+   * True for a section whose reward calls a fight (ETH-308). The AI uses it only when ready (the stance's
+   * entry rule still holds, nobody is below the HP they flee at, the party is gathered, no threat is in
+   * sight), and the visit stays open while a monster carrying a prize lives on the floor.
+   */
+  readonly challenge?: boolean;
 }
 
 export const BONUS_SECTIONS = new Registry<BonusSectionDef>('bonus section');
@@ -61,6 +67,7 @@ export const BONUS_SECTION_KIND: ContentKind<BonusSectionDef> = {
     needsNextFloor: z.boolean().optional(),
     ambush: z.strictObject({ monster: idSchema('monster'), count: positiveInt }).optional(),
     heals: z.boolean().optional(),
+    challenge: z.boolean().optional(),
   }),
   refs: (def) => [
     { path: 'gate', kind: 'feature', id: def.gate },

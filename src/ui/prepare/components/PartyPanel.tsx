@@ -23,6 +23,7 @@ import {
 import type { RecruitPick } from '../../../meta';
 import { kitIdsFor, startingPicks, weaponKindForRange } from '../../../sim';
 import { Explain } from '../../codex/Explain';
+import { SlotBadge } from '../../shell/SlotBadge';
 import styles from '../panels.module.css';
 import type { PreparePanelProps } from '../types';
 import { classOptionLabel, raceOptionLabel, slotAttributePreview } from './attributePreview';
@@ -111,7 +112,8 @@ export function PartyPanel({ profile, choices, update, unlinkBuildSlot }: Prepar
           ];
           return (
             <li key={i} className={styles.slot}>
-              <span className={styles.slotNumber}>{i + 1}</span>
+              <SlotBadge slot={i + 1} className={styles.slotBadge} />
+              <span className="sr-only">{i + 1}</span>
               <label className={styles.field}>
                 <span className={styles.label}>Class</span>
                 <select

@@ -59,6 +59,11 @@
   font-variant-numeric: tabular-nums;
 }
 
+.slotBadge {
+  grid-area: num;
+  align-self: center;
+}
+
 .locked {
   grid-area: locked;
   color: var(--text-faint);

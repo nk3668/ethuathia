@@ -5,11 +5,14 @@ import { runKeyAction, togglePossession } from '../input/useKeymap';
 import { Button } from '../kit';
 import { useSimStore } from '../stores/simStore';
 import { useUiStore } from '../stores/uiStore';
+import { SlotBadge } from './SlotBadge';
 import styles from './PossessedStrip.module.css';
 import { NARROW_QUERY, useMediaQuery } from './useMediaQuery';
 
 /** What the strip shows, boiled down so a snapshot that changes nothing here doesn't re-render it. */
 interface StripSlice {
+  /** 1-based party slot. */
+  slot: number;
   name: string;
   abilities: { id: string; mp: number; blocker: string | null }[];
   canShoot: boolean;
@@ -30,6 +33,7 @@ export function PossessedStrip() {
     const member = snap?.party.find((m) => m.possessed && m.alive);
     if (snap === null || member === undefined) return '';
     const slice: StripSlice = {
+      slot: snap.party.indexOf(member) + 1,
       name: member.name,
       abilities: activeAbilities(member).map((view) => ({ id: view.id, mp: view.mp, blocker: abilityBlocker(view) })),
       canShoot: shootInfo(snap, member).ok,
@@ -43,7 +47,9 @@ export function PossessedStrip() {
 
   return (
     <div role="region" aria-label="Possessed actions" className={styles.strip}>
-      <span className={styles.who}>{strip.name}</span>
+      <span className={styles.who}>
+        <SlotBadge slot={strip.slot} /> {strip.name}
+      </span>
       {strip.abilities.map((view, idx) => {
         const name = ABILITIES.has(view.id) ? ABILITIES.get(view.id).name : view.id;
         const cost = view.mp > 0 ? ` (${view.mp} MP)` : '';

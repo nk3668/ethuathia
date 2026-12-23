@@ -102,12 +102,14 @@ export function followView(
 }
 
 /**
- * Who follow mode follows: the selected adventurer when it is alive on the shown floor,
- * otherwise the first living party member there, otherwise nobody.
+ * Where follow mode scrolls to: the followed adventurer (`follow.ts`), alive or where they fell.
+ * While the snapshot is still of another floor than theirs, nobody, so the camera stays put. With
+ * no such adventurer, the first living party member on the shown floor.
  */
-export function followTarget(snap: Snapshot, selected: EntityId | null): { id: EntityId; pos: Pos } | null {
-  const here = snap.party.filter((m) => m.alive && m.floor === snap.floor.id);
-  const member = here.find((m) => m.id === selected) ?? here[0];
+export function followTarget(snap: Snapshot, followed: EntityId | null): { id: EntityId; pos: Pos } | null {
+  const chosen = snap.party.find((m) => m.id === followed);
+  if (chosen !== undefined && chosen.floor !== snap.floor.id) return null;
+  const member = chosen ?? snap.party.find((m) => m.alive && m.floor === snap.floor.id);
   return member ? { id: member.id, pos: member.pos } : null;
 }
 

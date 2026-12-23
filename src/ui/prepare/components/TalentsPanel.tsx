@@ -33,6 +33,7 @@ import { grantText } from '../../codex/renderers/talent';
 import { Button, Card, NodeTree, nodeTreeStyles, Tooltip } from '../../kit';
 import type { NodeTreeDivider, NodeTreeEdge, NodeTreeOrMark } from '../../kit';
 import { cx } from '../../kit/cx';
+import { SlotBadge } from '../../shell/SlotBadge';
 import { roman } from '../../town/nodeText';
 import type { PreparePanelProps } from '../types';
 import styles from './TalentsPanel.module.css';
@@ -110,13 +111,14 @@ export function TalentsPanel({ profile, choices, update, unlinkBuildSlot }: Prep
             <Button
               key={i}
               variant="secondary"
-              aria-pressed={i === activeSlot}
+              pressed={i === activeSlot}
               onClick={() => {
                 setSlotIndex(i);
                 setSelectedId(null);
               }}
             >
-              {i + 1} · {slotCls === undefined ? 'Random' : slotCls.name}
+              <SlotBadge slot={i + 1} />
+              <span className="sr-only">{i + 1}</span> {slotCls === undefined ? 'Random' : slotCls.name}
               {slotCls !== undefined && unspentFor(profile, slotCls.id, slotPick) > 0 ? ` (${unspentFor(profile, slotCls.id, slotPick)} unspent)` : ''}
             </Button>
           );

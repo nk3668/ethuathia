@@ -91,7 +91,7 @@ export const STATS_LOG_TEXT: LogTextRecord<StatsEvent> = {
     category: 'combat',
     quiet: true,
     text: (e, nameOf) =>
-      `${nameOf(e.actor)} earns ${e.amount} XP (${e.reason === 'kill' ? nameOfDef(e.source) : 'a new depth'}).`,
+      `${nameOf(e.actor)} earns ${e.amount} XP (${e.reason === 'depth' ? 'a new depth' : e.reason === 'trial' ? 'the challenge won' : nameOfDef(e.source)}).`,
   },
   leveledUp: {
     category: 'combat',
