@@ -66,3 +66,4 @@ A consistent, readable dark interface: shared tokens and components, the in-run 
 - [ ] [ETH-380 Color-code the adventurers so it is easy to tell who is who](ETH-380-adventurer-colors.md)
 - [ ] [ETH-390 Keep the foes strip behind the Codex window](ETH-390-foes-strip-over-codex.md)
 - [ ] [ETH-391 Name monsters in the status lines of the log](ETH-391-monster-names-in-status-log.md)
+- [ ] [ETH-392 Use the adventurer colors on the Prepare screen](ETH-392-prepare-adventurer-colors.md)

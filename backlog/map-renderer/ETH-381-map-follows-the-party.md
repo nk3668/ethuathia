@@ -2,7 +2,7 @@
 id: ETH-381
 title: Keep the map with the party when it changes floors
 type: bug
-status: idea
+status: in-progress
 priority: P2
 milestone: M5.6
 epic: map-renderer
@@ -35,6 +35,16 @@ Selecting an adventurer (their card, or `Q`/`E`, `[`/`]`) already jumps to them 
 - [ ] When party members are on different floors, the player can tell which floor each is on
 - [ ] Tests cover the followed adventurer dying, and another member taking the stairs first
 
+## Spec (approved by Nate, 2026-12-23)
+- **Who is followed:** a pure function in a new `src/ui/map/follow.ts`, driven from `App.tsx` through the existing `host.setView({ follow })`. The camera uses the same answer.
+  - Someone selected and alive: always them.
+  - The followed member dies: hold about 2 seconds of unpaused time, then clear the selection and follow the first living member.
+  - Nobody selected: stay with the current member, but go with the first one to leave the shown floor by stairs.
+  - A dead member's card can still be selected to look at where they fell. The map stays there until the player picks someone else or clears it.
+- **On screen:** a chip on the map, "Following 2 Mira · Floor 4". Clicking it goes to the next living adventurer and keeps following them, and its tooltip says so. It also returns from Whole floor to Follow.
+- **Split party:** each card shows its member's floor whenever the party is on more than one.
+- **First step:** reproduce Nate's case in the app and log which cause it was.
+
 ## Notes
 - UI and snapshot view only: the run itself doesn't change, so no balance run.
 - Open for the spec: how long the map stays on a death before moving on, and whether it should ever switch by itself to whoever took the stairs.
@@ -43,3 +53,6 @@ Selecting an adventurer (their card, or `Q`/`E`, `[`/`]`) already jumps to them 
 ## Log
 - 2026-12-22: Created from Nate's report during Wave 13. Not placed in a wave yet.
 - 2026-12-23: Placed in M5.6 Wave 16 with ETH-380 by Claude (Nate left the choice).
+- 2026-12-23: Nate allowed merging this wave's item PRs into `m56-wave-16` after Claude's checks and a fresh-context Claude review, as this wave's waiver of an outside review. The PR to `main` waits for Nate.
+- 2026-12-23: Nate decided: after a death the map waits about 2 seconds, then moves on; it switches to whoever takes the stairs only when nobody is selected.
+- 2026-12-23: Spec approved by Nate. Started on `eth-381-map-follows`, from `m56-wave-16`; worktree `.claude/worktrees/eth-381`. Sonnet builder, Opus review. Peer review: Low.
