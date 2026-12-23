@@ -11,6 +11,7 @@ import type { ActionRequest, ActorView, PartyMemberView, Snapshot } from '../../
 import type { AreaTone, CursorEvaluation, TargetingSource, TargetingState } from './targeting';
 import { isThrowOrder, throwableEntries } from './targeting';
 import { abilityDefOf, actorSightSet, areaTilesAt, fallenBodiesIn, inBounds, openFloorBlocker } from './targetSight';
+import { statusLeft } from '../shell/statusLeft';
 
 function areaToneFor(targeting: TargetingState): AreaTone {
   const def = abilityDefOf(targeting.source);
@@ -72,7 +73,7 @@ function tacticalWarnings(
       }
       const existing = active.find((s) => s.status === stId);
       if (existing !== undefined) {
-        pushUnique(`${actor.name} already has ${stDef.name} (${existing.remaining}t left)`);
+        pushUnique(`${actor.name} already has ${stDef.name} (${statusLeft(existing.status, existing.remaining, 't left')})`);
       }
     }
   }
@@ -85,7 +86,7 @@ function tacticalWarnings(
 
   if (
     (targeting.source.kind === 'cast' || targeting.source.kind === 'throw') &&
-    snap.floor.actors.some((a) => a.hp > 0 && a.asleep === true && distance(a.pos, cursor) <= NOISE_RADIUS)
+    snap.floor.actors.some((a) => a.hp > 0 && a.asleep === true && a.dormant !== true && distance(a.pos, cursor) <= NOISE_RADIUS)
   ) {
     pushUnique(
       targeting.source.kind === 'throw'

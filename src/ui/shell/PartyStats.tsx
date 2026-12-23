@@ -57,7 +57,7 @@ export function StatusBadges({ id }: { id: EntityId }) {
                     </>
                   )}
                   <br />
-                  {turns} turn{turns === 1 ? '' : 's'} left.
+                  {def?.untilSpent === true ? 'Lasts until spent.' : `${turns} turn${turns === 1 ? '' : 's'} left.`}
                 </>
               }
             >
@@ -66,7 +66,7 @@ export function StatusBadges({ id }: { id: EntityId }) {
                   {def?.glyph.ch ?? '•'}
                 </span>{' '}
                 {name}
-                {shield !== null && <> {shield}</>} <span className={styles.statusTurns}>{turns}</span>
+                {shield !== null && <> {shield}</>} <span className={styles.statusTurns}>{def?.untilSpent === true ? 'until spent' : turns}</span>
               </span>
             </Tooltip>
           </li>

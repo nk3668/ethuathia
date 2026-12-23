@@ -81,6 +81,11 @@ export const FLOORS_LOG_TEXT: LogTextRecord<FloorsEvent> = {
       return [`${nameOf(e.actor)} sees ${article} `, thing(e.encounter), '.'];
     },
   },
+  scenerySighted: {
+    category: 'discovery',
+    quietWhen: () => true,
+    text: (e, nameOf) => [`${nameOf(e.actor)} sees a `, mention(e.def, (findDef(e.def)?.name ?? 'thing').toLowerCase()), '.'],
+  },
   curtainSighted: {
     category: 'discovery',
     text: (e, nameOf) => [
@@ -122,6 +127,10 @@ export const FLOORS_LOG_TEXT: LogTextRecord<FloorsEvent> = {
   encounterSpawned: {
     category: 'discovery',
     text: (e) => ['Something stirs near the ', thing(e.encounter), '.'],
+  },
+  encounterWoke: {
+    category: 'discovery',
+    text: (e, nameOf) => ['The ', thing(e.encounter), ` wakes whatever stood dormant, and draws it to ${nameOf(e.actor)}.`],
   },
   encounterSpent: {
     category: 'discovery',

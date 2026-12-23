@@ -23,7 +23,7 @@ import { Terrain } from '../state';
 import type { ActorEntity, FloorId, RunState } from '../state';
 import type { Emit } from '../events';
 import { distance, isHostile, pathGridFor, visibleEnemies, WANDER_LEG } from './rules';
-import { wakeUp } from './wake';
+import { isDormant, wakeUp } from './wake';
 
 /** Turns an alerted monster remembers and pursues a threat after losing sight. */
 export const PURSUIT_MEMORY_TURNS = 8;
@@ -262,7 +262,8 @@ export const GROUP_RULE_ACTIONS: readonly RuleActionDef[] = [ACT_PURSUE_ALERT, A
  */
 export function broadcastAlert(state: RunState, source: ActorEntity, targetPos: Pos): void {
   const m = source.monster;
-  if (m === undefined) return;
+  // A dormant monster takes no alert (ETH-306): a status or a shove leaves it as it was.
+  if (m === undefined || isDormant(source)) return;
   const untilTurn = state.turn + PURSUIT_MEMORY_TURNS;
   if (source.actor.hp > 0) {
     m.alert = { pos: { x: targetPos.x, y: targetPos.y }, untilTurn };
@@ -273,7 +274,7 @@ export function broadcastAlert(state: RunState, source: ActorEntity, targetPos: 
     if (id === source.id) continue;
     const mate = state.entities[id];
     if (mate?.monster === undefined || mate.actor === undefined || mate.actor.hp <= 0) continue;
-    if (mate.monster.groupId !== groupId) continue;
+    if (mate.monster.groupId !== groupId || isDormant(mate)) continue;
     mate.monster.alert = { pos: { x: targetPos.x, y: targetPos.y }, untilTurn };
   }
 }
