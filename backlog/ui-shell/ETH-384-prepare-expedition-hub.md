@@ -2,7 +2,7 @@
 id: ETH-384
 title: Redesign Prepare screen as a full-width Expedition Hub with tabs and sticky launch bar
 type: feature
-status: pending-review
+status: done
 priority: P2
 milestone: M5.6
 epic: ui-shell
@@ -51,3 +51,4 @@ As towns, talents, loadouts, supplies, opt-ins, omens, and difficulty previews g
 - 2026-12-23: Redesigned Class Talent Trees into spacious **Tier I–V bands** (`TalentTreeView.tsx`, `TalentTreeView.module.css`) retaining all prerequisite links, row point gates, and Row 3 pick-one choices: inline `↳ <Parent>` pills, radio-style `Choose one talent` containers (no floating `"or"` pills), inline tier-gate progress bars, dedicated left-gutter SVG routing for multi-row jumps, same-row top arches, and wider `Builds & Talents` proportions (`TalentsPanel.module.css`, `PrepareScreen.module.css`).
 - 2026-12-23: PR #368 review fixes: gear comparison moved to `gearCompare.ts` (counts the off-hand item under a two-handed weapon; no firm verdict with special effects or unidentified gear); `.` does nothing without a run; prerequisites gate only a node's first rank; only a real curse labels gear cursed; `loadouts` slice v3; party metric row helpers split out. Town trees now branch in the Guild Hall and Library (Nate: more tree-like, same tiers, no lockouts), drawn with a tidy-tree row layout.
 - 2026-12-23: Gemini review fixes: an off-hand item under a two-handed weapon says it can't be equipped yet; the step guard moved into `simStore.stepOnce` and the Step button is disabled after a run ends; town tree layout runs once per track, with a one-parent-per-band content test; an owned node says a missing parent is not needed.
+- 2026-12-23: Closed with PR #368 (https://github.com/nk3668/ethuathia/pull/368). Claude reviewed Gemini's commits up to `158254e1`; Gemini reviewed Claude's follow-ups up to `dbe8a6e3`. The last code commit, `6aa0743e`, fixes only the points in Gemini's review; Nate approved the merge knowing Gemini had not seen it. At `6aa0743e`: 4,776 tests pass, and 20-seed fresh and progressed sims match `main` (`29da21e7`). Follow-ups: `docs/design/town-trees.html` still shows the old Town trees, and Town pacing is re-measured at the balance item.

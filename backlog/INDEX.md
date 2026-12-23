@@ -1,6 +1,6 @@
 # Backlog Index
 
-**Next ID: ETH-395** (ETH-384 is in use on `eth-384-gemini-prepare-hub`)
+**Next ID: ETH-395**
 
 **Current milestone: M5.6 (pre-M6 fixes, then the Cartographer and bonus sections). M5.5 closed 2026-12-21 (Nate); its open acceptance checks are in ETH-360, now `later`.**
 
@@ -93,7 +93,6 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-312](dungeon-gen/ETH-312-cold-crucible.md) | Add the Cold Crucible, a guarded forge section that tempers equipped gear | dungeon-gen | M5.6 | P2 | idea | M |
 | [ETH-296](tools-balance/ETH-296-expanded-floor-regression.md) | Check auto-restart, map readability and performance on expanded floors | tools-balance | M5.6 | P2 | idea | M |
 | [ETH-299](tools-balance/ETH-299-exploration-balance.md) | M5.6 capstone - bonus sections, Chart Fragments and return-trip balance | tools-balance | M5.6 | P2 | idea | M |
-| [ETH-384](ui-shell/ETH-384-prepare-expedition-hub.md) | Redesign Prepare screen as a full-width Expedition Hub with tabs and sticky launch bar | ui-shell | M5.6 | P2 | pending-review | M |
 | [ETH-388](adventurer-ai/ETH-388-delve-waits-for-far-rester.md) | Stop a Delve party waiting at the stairs for a member who rests far away | adventurer-ai | M5.6 | P3 | idea | S |
 | [ETH-389](adventurer-ai/ETH-389-delve-loot-and-stairs-flip.md) | Stop Delve going back and forth between loot and the stairs | adventurer-ai | M5.6 | P3 | idea | S |
 | [ETH-379](town-meta/ETH-379-guild-hall-names-far-muster.md) | Guild Hall Tier III names The Far Muster before the Underfold is open | town-meta | M5.6 | P3 | idea | S |
