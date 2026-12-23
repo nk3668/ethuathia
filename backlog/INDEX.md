@@ -93,7 +93,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 
 | ID | Title | Epic | Milestone | Priority | Status | Size |
 |---|---|---|---|---|---|---|
-| [ETH-190](town-meta/ETH-190-better-loot-nodes.md) | Cartographer Tier I node that raises the quality of dungeon loot | town-meta | M5.6 | P2 | in-progress | S |
+| [ETH-190](town-meta/ETH-190-better-loot-nodes.md) | Cartographer Tier I node that raises the quality of dungeon loot | town-meta | M5.6 | P2 | done | S |
 | [ETH-376](dungeon-gen/ETH-376-party-enters-bonus-sections.md) | Let the party decide when to enter, explore and leave a bonus section | dungeon-gen | M5.6 | P2 | in-progress | M |
 | [ETH-304](dungeon-gen/ETH-304-treasure-vault.md) | Add the guarded Treasure Vault | dungeon-gen | M5.6 | P2 | idea | M |
 | [ETH-305](dungeon-gen/ETH-305-elder-grove.md) | Add the Elder Grove and its keepers | dungeon-gen | M5.6 | P2 | idea | M |

@@ -6,6 +6,7 @@
 import {
   BONUS_SECTIONS,
   CLASSES,
+  configLootMagic,
   CONTRACTS,
   isBuildingQuest,
   isStampId,
@@ -133,7 +134,7 @@ export function buildRunConfig(profile: Profile, choices: RunChoices, seed: numb
   if (bundles.length > 0) config.partyBundles = [...(config.partyBundles ?? []), ...bundles];
   const mods = [...upgradeRunModifiers(active), ...upgradeBonusModifiers(active)];
   if (mods.length > 0) config.runModifiers = [...(config.runModifiers ?? []), ...mods];
-  // The Smithy's start perks and trade bonus (ETH-159).
+  // The Smithy's start perks and trade bonus (ETH-159), and the Cartographer's loot bonus (ETH-190).
   Object.assign(config, upgradeStartConfig(active));
   // The locked `metInRun` milestones' requirements, for `track.requirements` (ETH-121).
   const watch = milestoneRequirements(profile);
@@ -323,6 +324,11 @@ export function checkRunConfig(config: RunConfig): string[] {
   (config.watchRequirements ?? []).forEach((req, i) => {
     for (const problem of requirementProblems(req, 'run')) problems.push(`watchRequirements[${i}].${problem}`);
   });
+  try {
+    configLootMagic(config.lootMagic);
+  } catch (error) {
+    problems.push(error instanceof Error ? error.message : String(error));
+  }
   try {
     configDepth(config);
   } catch (error) {

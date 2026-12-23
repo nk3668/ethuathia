@@ -41,6 +41,7 @@ function setupDetails(args: SimArgs): string[] {
     ...(args.floorType === null ? [] : [`floor type ${args.floorType}`]),
     ...(args.omens.length === 0 ? [] : [`omens ${args.omens.map((o) => `${o.id}:${o.rank}`).join(',')}`]),
     ...(args.eliteBonus > 0 ? [`elite bonus ${args.eliteBonus}`] : []),
+    ...(args.lootMagic > 0 ? [`loot magic rank ${args.lootMagic}`] : []),
     ...(args.upgrades.length === 0 ? [] : [`upgrades ${args.upgrades.join(',')}`]),
     ...(args.optIns ? [] : ['opt-ins off']),
     ...(args.habitSlots === null ? [] : [`habit slots ${args.habitSlots}`]),

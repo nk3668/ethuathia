@@ -42,6 +42,7 @@ export interface ReportArgs {
   omens?: { id: string; rank: number }[];
   /** Added to the elite chance (`--elite-bonus`, ETH-052). Absent for 0. */
   eliteBonus?: number;
+  lootMagic?: number;
   /** Random recruits from the Prepare screen's fill (`--recruits`, ETH-178). Absent for a uniform party. */
   recruits?: boolean;
   /** A fixed mixed party, member i being class i (`--classes`, ETH-165). Absent for one shared class. */
@@ -98,6 +99,7 @@ export function makeReport(args: ReportArgs, results: SeedResult[]): SimReport {
     ...(args.testSection === true ? { testSection: true } : {}),
     ...(args.omens !== undefined && args.omens.length > 0 ? { omens: args.omens.map((o) => ({ ...o })) } : {}),
     ...(args.eliteBonus !== undefined && args.eliteBonus > 0 ? { eliteBonus: args.eliteBonus } : {}),
+    ...(args.lootMagic !== undefined && args.lootMagic > 0 ? { lootMagic: args.lootMagic } : {}),
     ...tacticsReportArgs(args),
   };
   return {
@@ -400,6 +402,7 @@ export function simArgv(args: ReportArgs): string[] {
     ...(args.testSection === true ? ['--test-section'] : []),
     ...(args.omens !== undefined && args.omens.length > 0 ? ['--omens', args.omens.map((o) => `${o.id}:${o.rank}`).join(',')] : []),
     ...(args.eliteBonus !== undefined && args.eliteBonus > 0 ? ['--elite-bonus', String(args.eliteBonus)] : []),
+    ...(args.lootMagic !== undefined && args.lootMagic > 0 ? ['--loot-magic', String(args.lootMagic)] : []),
     ...tacticsFlags(args).flatMap(([flag, value]) => [flag, value]),
   ];
 }

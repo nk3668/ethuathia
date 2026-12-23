@@ -2,7 +2,7 @@
  * Command-line argument parsing and usage help for `tools/sim.ts` (and `int` helper shared with `tools/run-soak.ts`).
  */
 import { parseArgs } from 'node:util';
-import { CLASSES, CONTRACTS, configEliteBonus, DUNGEONS, FLOOR_TYPES, ITEMS, MAX_HABITS, maxOmenRank, OMENS, RACES } from '../../src/content';
+import { CLASSES, CONTRACTS, configEliteBonus, configLootMagic, MAX_LOOT_MAGIC, DUNGEONS, FLOOR_TYPES, ITEMS, MAX_HABITS, maxOmenRank, OMENS, RACES } from '../../src/content';
 import type { OmenSelection } from '../../src/content';
 import type { StartStock } from '../../src/sim';
 import { habitSlotsOf, partySize } from '../../src/meta';
@@ -51,6 +51,8 @@ export interface SimArgs {
   omens: OmenSelection[];
   /** Added to the chance a monster rolls elite traits (`--elite-bonus`, ETH-052). 0 changes nothing. */
   eliteBonus: number;
+  /** Ranks of Prospector's Eye on floor loot (`--loot-magic`, ETH-190). 0 changes nothing. */
+  lootMagic: number;
   /** Reagents packed into the run (`--supplies item:qty,...`, ETH-173). */
   supplies: StartStock[];
   /** The one contract every run takes (`--contract`, ETH-093); null is the default, Recover the relic. */
@@ -98,7 +100,7 @@ export interface SimArgs {
 
 export const USAGE = `Usage: npm run sim -- [--seeds N] [--from S] [--cap T] [--party P]
                       [--preset fresh|progressed] [--upgrades id1,id2,...] [--rules baseline|cautious] [--opt-ins on|off]
-                      [--class ID | --race ID | --recruits] [--contract ID] [--dungeon ID | --floor-type ID] [--omens id:rank,...] [--elite-bonus X] [--supplies ITEM:QTY,...]
+                      [--class ID | --race ID | --recruits] [--contract ID] [--dungeon ID | --floor-type ID] [--omens id:rank,...] [--elite-bonus X] [--loot-magic N] [--supplies ITEM:QTY,...]
                       [--classes ID,ID,...] [--tactics none|defaults] [--loadout ID] [--stance ID] [--formation ID]
                       [--role ID] [--range ID] [--focus ID] [--habit ID,ID,...] [--habit-slots N] [--talents SPEC]
                       [--party-sweep] [--tactics-sweep] [--pacing] [--stuck-by-rule] [--test-section] [--jobs N] [--json FILE] [--compare REF | --baseline FILE]
@@ -132,6 +134,8 @@ above the bottom or trigger stuck detection are listed at the end.
                           not be unlocked in the town, so a sweep can measure one in isolation
   --elite-bonus X         add X (0 to 0.5, default 0) to the chance a monster rolls elite traits, where the dungeon already rolls
                           them (never on Danger 1-2), so a sweep can measure elite frequency; 0 changes nothing
+  --loot-magic N          give the run N ranks (0 to ${MAX_LOOT_MAGIC}, default 0) of Prospector's Eye's better floor loot,
+                          whether or not the node is in the town yet
   --supplies ITEM:QTY,... Reagents packed into the run, e.g. calling_salt:3 or item.calling_salt:2 (default none)
   --classes ID,ID,...     field a fixed mixed party: member i is class i, e.g. vanguard,lorekeeper,reaver,outrider. The
                           list's length is the party size (--party must agree), and the report adds the per-class
@@ -216,6 +220,16 @@ export function parseEliteBonus(raw: string | undefined): number {
     return configEliteBonus(value);
   } catch (e) {
     throw new Error(`--elite-bonus: ${(e as Error).message}`, { cause: e });
+  }
+}
+
+/** Reads `--loot-magic`: the ranks `RunConfig.lootMagic` allows (default 0). */
+export function parseLootMagic(raw: string | undefined): number {
+  if (raw === undefined) return 0;
+  try {
+    return configLootMagic(raw.trim() === '' ? Number.NaN : Number(raw));
+  } catch (e) {
+    throw new Error(`--loot-magic: ${(e as Error).message}`, { cause: e });
   }
 }
 
@@ -331,6 +345,7 @@ export function parseSimArgs(argv: readonly string[]): SimArgs {
       formation: { type: 'string' },
       omens: { type: 'string' },
       'elite-bonus': { type: 'string' },
+      'loot-magic': { type: 'string' },
       supplies: { type: 'string' },
       recruits: { type: 'boolean' },
       habit: { type: 'string' },
@@ -413,6 +428,7 @@ export function parseSimArgs(argv: readonly string[]): SimArgs {
     formation: parseTacticOption('--formation', 'formation', values.formation),
     omens: parseOmens(values.omens),
     eliteBonus: parseEliteBonus(values['elite-bonus']),
+    lootMagic: parseLootMagic(values['loot-magic']),
     supplies: parseSupplies(values.supplies),
     recruits: values.recruits ?? false,
     habits: parseHabits(values.habit, habitSlots ?? habitSlotsOf(profile)),
