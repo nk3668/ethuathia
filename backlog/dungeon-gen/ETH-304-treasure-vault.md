@@ -2,7 +2,7 @@
 id: ETH-304
 title: Add the guarded Treasure Vault
 type: content
-status: ready
+status: done
 priority: P2
 milestone: M5.6
 epic: dungeon-gen
@@ -19,12 +19,12 @@ Add the guarded Treasure Vault.
 Reward a dangerous detour with the strongest equipment offer of the three sections.
 
 ## Acceptance criteria
-- [ ] Build a guarded approach and a strongroom with a route back. Reserve traps for ETH-046.
-- [ ] Guarantee a magical equipment reward appropriate to drop depth and a currency award once per vault. It can roll the dungeon's exclusive uniques (ETH-294), and never the other dungeon's.
-- [ ] Test guards, gear eligibility, reward collection and repeat visits. Explain discovery and rewards in the log and Codex.
-- [ ] Its own themed gate (ETH-303): a riveted strongroom door with a heavy lock plate.
-- [ ] Add a loot-table roll at the floor's depth to ETH-116's encounter outcomes, and use it for the chest (used from an adjacent tile).
-- [ ] Live in normal runs once merged: placed once per dungeon until ETH-296 sets the live rates, with its chart on sale (ETH-301).
+- [x] Build a guarded approach and a strongroom with a route back. Reserve traps for ETH-046.
+- [x] Guarantee a magical equipment reward appropriate to drop depth and a currency award once per vault. It can roll the dungeon's exclusive uniques (ETH-294), and never the other dungeon's.
+- [x] Test guards, gear eligibility, reward collection and repeat visits. Explain discovery and rewards in the log and Codex.
+- [x] Its own themed gate (ETH-303): a riveted strongroom door with a heavy lock plate.
+- [x] Add a loot-table roll at the floor's depth to ETH-116's encounter outcomes, and use it for the chest (used from an adjacent tile).
+- [x] Live in normal runs once merged: placed once per dungeon until ETH-296 sets the live rates, with its chart on sale (ETH-301).
 
 ## Spec (approved by Nate, 2026-12-22)
 - **Type:** `section.treasure_vault`, 40x18 beside the smallest floor to 54x26 beside the largest. The Vault Plans chart already names it.
@@ -46,3 +46,7 @@ See [ETH-292](../town-meta/ETH-292-underfold-currency.md) and [ETH-293](../dunge
 - 2026-12-22: Criteria added from the approved [bonus sections page](../../docs/design/m56-bonus-sections.html) (ETH-293).
 - 2026-12-22: M5.6 replan with Nate: planned for Wave 14. Also depends on ETH-376, split from ETH-303.
 - 2026-12-22: Wave 14 spec approved by Nate. To be built on `eth-304-treasure-vault`, from `m56-wave-14`, once ETH-383 is merged there. Sonnet builder, Opus review. Peer review: High. Nate allowed merging this wave's item PRs into `m56-wave-14` after Claude's checks and a fresh-context Claude review, as this wave's waiver of an outside review. The PR to `main` waits for Nate.
+- 2026-12-22: Done in [#358](https://github.com/nk3668/ethuathia/pull/358). 4,415 tests pass. T0 with sections off, 20 seeds each on the Old Delve solo, a progressed party of four and `uf_ready`, matches the wave branch in every state hash.
+- 2026-12-22: A fresh-context Claude review found no blocker. Fixed from it: the Codex named the wrong sources for exclusives, the exclusive roll didn't get the sibling floors (`SectionDraft.siblings`, needed once routes fork), and a weak test. The orchestrating session checked the fixes; there was no second review round.
+- 2026-12-22: "Weapon or armor" rules out named rings and amulets, so Pickwright's Eye, Flueglass and Hushcord never come from the chest. The Codex says "guarded strongroom chest" rather than naming the section.
+- 2026-12-22: For the balance item (ETH-299): in 10-seed runs on the Old Delve every party that went in reached the chest and nobody died inside, a fresh solo adventurer included. The Underfold was not measured.
