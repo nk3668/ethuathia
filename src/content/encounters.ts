@@ -62,6 +62,11 @@ export type EncounterOutcome =
   /** Every dormant monster on the floor wakes and is alerted to the user (ETH-306). */
   | { readonly kind: 'wake' }
   /**
+   * The party is given a map of the floor below (ETH-307): walls, floors, doors, both stairs and any section gate,
+   * and nothing else (`src/sim/floors/mapReveal.ts`). Applied on arrival there, or at once if it was already visited.
+   */
+  | { readonly kind: 'mapNextFloor' }
+  /**
    * One row picked by weight. `rollAt: 'placement'` rolls every use when the floor is built (only as
    * a def's single `outcome`); `'use'` rolls when it is used. `'draughts'` is the fountain table:
    * every `DRAUGHTS` def.
@@ -152,6 +157,7 @@ const outcomeSchema: z.ZodType<EncounterOutcome> = z.lazy(() =>
       ]),
     }),
     z.strictObject({ kind: z.literal('all'), outcomes: z.array(outcomeSchema).min(1) }),
+    z.strictObject({ kind: z.literal('mapNextFloor') }),
   ]),
 );
 
@@ -213,6 +219,7 @@ function outcomeRefs(path: string, outcome: EncounterOutcome): ContentRef[] {
     case 'loot':
     case 'bellWard':
     case 'wake':
+    case 'mapNextFloor':
       return [];
     case 'spawn':
       return [{ path: `${path}.monster`, kind: 'monster', id: outcome.monster }];

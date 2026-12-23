@@ -236,6 +236,17 @@ export interface BonusSection {
   area: SectionArea;
   /** Present until the section is joined. */
   stored?: SectionContents;
+  /**
+   * An ambush waiting in the section (ETH-307), sprung once by the first party member to step into its area and
+   * deleted then. Secret: the AI never reads it, and no snapshot, event or log line tells of it first.
+   */
+  ambush?: SectionAmbush;
+}
+
+/** Where an ambush is sprung and where its monsters come out. Which monsters is the section type's `ambush`. */
+export interface SectionAmbush {
+  area: { x: number; y: number; w: number; h: number };
+  places: Pos[];
 }
 
 /** A feature as the party last saw it: a copy, so it goes stale when the real one changes. */
@@ -243,6 +254,18 @@ export interface RememberedFeature {
   /** Content id, e.g. `feature.door`. */
   def: string;
   feature: FeaturePart;
+}
+
+/**
+ * A floor as a map shows it to a party that has not been there (ETH-307, the Collapsed Survey's notes). It is kept
+ * apart from what the party has seen: paths and known stairs use it, while exploring, the explored share and stuck
+ * detection don't. On a tile the party has seen, its own memory is what counts.
+ */
+export interface MappedFloor {
+  /** `u8` grid as `FloorMemory.terrain`: 0 for a tile the map doesn't show, else 1 + its `Terrain` code. */
+  terrain: GridBuffer;
+  /** The doors, stairs and gate the map shows, keyed by tile index. */
+  features: Record<number, RememberedFeature>;
 }
 
 /**
@@ -257,6 +280,8 @@ export interface FloorMemory {
    * has no entry. Monsters are never remembered.
    */
   features: Record<number, RememberedFeature>;
+  /** What a map shows of the floor (ETH-307). Absent on almost every floor. */
+  mapped?: MappedFloor;
 }
 
 // ---------------------------------------------------------------------------------------------

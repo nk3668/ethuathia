@@ -48,7 +48,7 @@ export const ACT_EXPLORE = defineRuleAction({
   name: 'Explore',
   description:
     'Head for the nearest place the party hasn’t seen yet, opening doors on the way. Only ground the party ' +
-    'knows is walked on, explored dead ends are never visited again, and nothing happens once every place ' +
+    'knows is walked on (a survey’s map of a floor counts for the walk, never as seen), explored dead ends are never visited again, and nothing happens once every place ' +
     'the adventurer can reach has been seen. It also stands aside when a stance that heads down has seen enough and only a threat ' +
     'in sight holds it back: the adventurer makes for the stairs instead, unless it is wounded with no healing and steering clear of that threat (walking back to the party\u2019s lead stands aside with it). It never steps into a damaging ground zone (a Thornseed patch) that it can see: it waits next to it until the zone fades (after 12 waits on the same zone it walks through it).',
   parse: noParams,

@@ -65,6 +65,7 @@ import type { ChronicleRule, DiscoveryRule } from './run';
 import type { RunConfig } from './state';
 import { STATS_DOMAIN } from './stats';
 import { TREASURE_VAULT_BUILDER } from './floors/treasureVault';
+import { COLLAPSED_SURVEY_BUILDER } from './floors/collapsedSurvey';
 
 /**
  * Every domain, in domain order: the order of `DomainTypes`, and the order in which their
@@ -125,6 +126,7 @@ for (const def of [...ROOM_STEPS, GEN_KEEP, GEN_CAVE, GEN_FLOOD, GEN_WINDING, ..
 SECTION_BUILDERS.register(ELDER_GROVE_BUILDER);
 SECTION_BUILDERS.register(SILENT_BELLFOUNDRY_BUILDER);
 SECTION_BUILDERS.register(TREASURE_VAULT_BUILDER);
+SECTION_BUILDERS.register(COLLAPSED_SURVEY_BUILDER);
 
 for (const def of ALL.flatMap((d) => d.triggers ?? [])) TRIGGERS.register(def);
 for (const handler of ALL.flatMap((d) => d.effectHandlers ?? [])) {

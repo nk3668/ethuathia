@@ -17,7 +17,7 @@ import { zoneHold } from '../combat/zoneHold';
 import type { AiActor, AiCtx, ConditionDef, ParamParser, Resolved, RuleActionDef } from '../ai/types';
 import { actorsAt, getFloor } from '../entities';
 import { buildGoalMap, UNREACHABLE } from '../goalMap';
-import { getMemory } from '../perception';
+import { getMemory, knownFeatures } from '../perception';
 import type { ActorEntity, FloorId, RunState } from '../state';
 import { dungeonDepth, floorNode, floorTypeOf, isBottomFloor, stairsTarget } from './dungeon';
 import type { StairsDir } from './dungeon';
@@ -83,16 +83,17 @@ export function turnsOnFloor(state: RunState, floorId: FloorId): number {
 }
 
 /**
- * Where the party remembers stairs going `dir` on `floorId`, or `null` if nobody has seen any.
+ * Where the party knows of stairs going `dir` on `floorId`, seen or on a survey's map (ETH-307), or `null`.
  * The lowest tile index wins if there are several.
  */
 export function knownStairs(state: RunState, floorId: FloorId, dir: StairsDir): Pos | null {
   const memory = getMemory(state, floorId);
   const { width } = memory.terrain;
   let best: number | null = null;
-  for (const key of Object.keys(memory.features)) {
+  const features = knownFeatures(memory);
+  for (const key of Object.keys(features)) {
     const i = Number(key);
-    const f = memory.features[i]?.feature;
+    const f = features[i]?.feature;
     if (f?.kind === 'stairs' && f.dir === dir && (best === null || i < best)) best = i;
   }
   return best === null ? null : { x: best % width, y: Math.floor(best / width) };

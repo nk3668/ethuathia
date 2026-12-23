@@ -13,6 +13,7 @@ import { avoidThreats } from '../combat/threat';
 import { zoneHold } from '../combat/zoneHold';
 import { getFloor } from '../entities';
 import { CONDITIONS, RULE_ACTIONS } from '../registries';
+import { ambushThreatened, fightAmbush } from './ambushHold';
 import { canReachUsable, knowsUsable, resolveUse } from './encounterRules';
 import { openedSectionTest } from './openedSection';
 import { headingOut, partyLead } from './rules';
@@ -80,7 +81,13 @@ export const ACT_USE_SECTION_REWARD = defineRuleAction({
   parse: noParams,
   resolve(ctx): ResolveResult {
     const reward = wantedReward(ctx);
-    if (reward === null || regroups(ctx)) return null;
+    if (reward === null) return null;
+    // Ahead of cohesion: the hunt keeps the party together itself.
+    if (ambushThreatened(ctx.state, ctx.actor.floor)) {
+      const fight = fightAmbush(ctx, reward.def);
+      if (fight !== undefined) return fight === null ? null : { ...(zoneHold(ctx, fight) ?? fight), label: labelOf(reward.def) };
+    }
+    if (regroups(ctx)) return null;
     // Clear of remembered threats and of ground that hurts, as the walk through the section is.
     const use = resolveUse(ctx, { kinds: [reward.def.id] }, reward.inside, avoidThreats);
     if (use === null || !('request' in use)) return use;

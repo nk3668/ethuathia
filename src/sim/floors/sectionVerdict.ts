@@ -10,7 +10,7 @@ import { stanceOf } from '../ai/stanceParams';
 import type { AiActor } from '../ai/types';
 import { exactPartyHpShare, hpPercent } from '../combat/rules';
 import { getFloor } from '../entities';
-import { getMemory } from '../perception';
+import { getMemory, knownFeatures } from '../perception';
 import type { FloorId, RunState } from '../state';
 import { hasUses } from './encounters';
 import { openedSectionTest } from './openedSection';
@@ -22,15 +22,16 @@ export interface KnownGate {
   open: boolean;
 }
 
-/** The gate the party remembers on `floorId` and holds the chart for, or `null`. */
+/** The gate the party knows of (seen, or on a survey's map, ETH-307) on `floorId` and holds the chart for, or `null`. */
 export function chartedGate(state: RunState, floorId: FloorId): KnownGate | null {
   // Only a shortcut: a floor without a section has no gate to remember.
   if (getFloor(state, floorId).section === undefined) return null;
   const memory = getMemory(state, floorId);
   const { width } = memory.terrain;
-  for (const key of Object.keys(memory.features)) {
+  const features = knownFeatures(memory);
+  for (const key of Object.keys(features)) {
     const i = Number(key);
-    const part = memory.features[i]?.feature;
+    const part = features[i]?.feature;
     if (part?.kind !== 'gate') continue;
     if (state.config.openSections?.includes(part.section) !== true || !BONUS_SECTIONS.has(part.section)) return null;
     return { pos: { x: i % width, y: Math.floor(i / width) }, section: BONUS_SECTIONS.get(part.section), open: part.open };

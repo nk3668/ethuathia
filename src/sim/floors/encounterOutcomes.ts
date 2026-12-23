@@ -27,6 +27,7 @@ import { storedLoot } from './encounterLoot';
 import { encounterTarget, encounterUseRng, hasUses, isDraughtOutcome, pickChoice, pickEntry } from './encounters';
 import type { EncounterEntity } from './encounters';
 import { gateForInteract, OPEN_GATE_ACTION } from './gates';
+import { mapNextFloor } from './mapReveal';
 
 export type EncounterEvent =
   /** A party member first saw the encounter entity `feature`. Says nothing about what it holds. */
@@ -170,6 +171,9 @@ const HANDLERS: OutcomeHandlers = {
   },
   wake(ctx) {
     if (wakeDormantMonsters(ctx.state, ctx.entity.floor, ctx.actor.pos) > 0) ctx.emit({ type: 'encounterWoke', ...place(ctx) });
+  },
+  mapNextFloor({ state, actor, entity, emit }) {
+    mapNextFloor(state, entity.floor, actor.id, emit);
   },
   table(ctx, outcome) {
     apply(ctx, pickEntry(tableEntries(outcome), ctx.rng()).outcome);

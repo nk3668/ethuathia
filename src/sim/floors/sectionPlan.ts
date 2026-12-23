@@ -132,6 +132,8 @@ function buildSection(
     tunnel,
     entrance,
     area,
+    // `RunConfig.monsters: false` brings no ambush either (ETH-307).
+    ...(draft.ambush === undefined || state.config.monsters === false ? {} : { ambush: draft.ambush }),
     stored: {
       terrain: own.toBuffer(),
       features: draft.features,

@@ -1063,7 +1063,8 @@ A sealed extension beside some floors ([design page](design/m56-bonus-sections.h
 built**: `Floor.section` holds it, and none of it is in the floor's terrain or in `state.entities` until it
 is joined, so exploration totals, the surge, respawn, sleepers, rare uniques and entity ids can't see it.
 Keep it that way: nothing but the code below may read `Floor.section.stored`, and no snapshot, event or log
-line may carry any of `Floor.section` before its gate is found.
+line may carry any of `Floor.section` before its gate is found. The one exception is a gate that a survey's
+map shows (ETH-307, below).
 
 **Adding a type** takes three registrations (layout, section and its gate) and an encounter for its reward, then `validateGame` checks them:
 
@@ -1086,7 +1087,7 @@ line may carry any of `Floor.section` before its gate is found.
   uses it), `needsNextFloor`, `heals`, and `size.small` / `size.large`, the size beside a 64x32 and a 112x56 floor (linear by
   floor area between). A section on the right must be no taller than the floor, one below no wider.
 
-The shipped game registers the Treasure Vault (ETH-304: `content/treasureVault.ts`, its builder
+The shipped game registers the Collapsed Survey (ETH-307, below), the Treasure Vault (ETH-304: `content/treasureVault.ts`, its builder
 `floors/treasureVault.ts`) and the Elder Grove (ETH-305: `content/elderGrove.ts`, `floors/elderGrove.ts`,
 below), and the Silent Bellfoundry (ETH-306: `content/silentBellfoundry.ts`, `floors/silentBellfoundry.ts`,
 below), all registered in `domains.ts`. `tools/testSection.ts` registers one more for tests and
@@ -1131,7 +1132,9 @@ little. It also marks a gate already seen as open. It emits nothing.
 - **Made on sight.** `perceive` creates the entity the first time the stored gate tile is in view
   (`floors/gateSight.ts`) and emits `gateSighted` (with `charted` when the run holds its chart, which the
   log words accordingly); `announceRememberedEncounters` covers one in view at
-  the start. Until then nothing outside `Floor.section` mentions the section. Its tile stays rock until
+  the start. Until then nothing outside `Floor.section` mentions the section, except that a survey's map
+  (ETH-307, below) shows its gate: the party knows it and may visit it before seeing it, though there is no
+  entity or `gateSighted` until real sight. Its tile stays rock until
   opened, so movement, sight, targeting and noise need no rules for it.
 - **Opening.** A possessed adventurer (a bump into it, as `openDoor` then `openGate`, or F with no
   encounter in reach that has uses left), or a party member once its visit has gathered (below). Never a
@@ -1166,7 +1169,8 @@ except going in on `openGate`. Conditions and rule actions only read.
 - **Setting off** needs: a gate in the party's memory with its chart (`openSections`); a lead who isn't
   possessed, whose stance goes in; no heading out; the floor's turn limit not spent; no enemy seen by any
   member on the floor; a known way to the gate's approach; and the stairs down known, or on the bottom floor
-  nothing left to explore. Nothing reads `Floor.section` about a gate that isn't in memory.
+  nothing left to explore. Nothing reads `Floor.section` about a gate that is neither in memory nor on a
+  survey's map (ETH-307, below).
 - **Stances** (the lead's pick, `content/sectionRules.ts`, `floors/sectionVerdict.ts`): Delve and Fall back
   never go; Cautious goes at 70% combined HP or more, or for a section with `BonusSectionDef.heals` while
   anyone on the floor is below 70%; the rest always go. HP is checked on setting off only. A party that
@@ -1284,6 +1288,46 @@ A unique one is still "a named foe" to the food rules, and needs no stratum to p
 `danger` (`base` itself when the gap is 0 or less): `dangerGapOverlay(from, to, base?)`, the same
 gains per point as a Roused local, with no title. A section builder passes it to `newMonster` with
 `draft.danger`; an encounter uses `spawn` with `scaled: true`.
+
+**Collapsed Survey (ETH-307).** `section.collapsed_survey` (40x16 to 54x22, `needsNextFloor`, so never
+on the last floor): a rubble gallery, one two-wide opening, and a camp with the notes in its middle.
+`content/collapsedSurvey.ts`, builder `floors/collapsedSurvey.ts`.
+
+- **Ambush.** `BonusSectionDef.ambush: { monster, count }` (`monster.rubble_burrower`, 4 times
+  `draft.scale`). The builder sets `SectionDraft.ambush = { area, places }`, stored as
+  `BonusSection.ambush` (none with `monsters: false`). It is secret: no AI, snapshot or event reads it.
+  The floors domain's `turnEnd` hook (`floors/ambush.ts`) springs it after the first turn that leaves a
+  living party member, possessed or not, inside `area`, however it got there: each monster is scaled
+  with `scaledToDanger` and placed on its place or the nearest free tile, with no RNG draw, and the
+  field is deleted. Event `ambushSprung`.
+- **The reward waits** (`floors/ambushHold.ts`, any section whose def has `ambush`). Once it has sprung,
+  while anyone in the party sees an awake threat, `act.use_section_reward` goes after it (`huntForSection`,
+  so the party stays together) instead of walking to the reward, and `checkSectionVisit` doesn't end the
+  visit for lack of anything left to reach. With the visit already `done` it only stands down. A threat
+  the lead has no way to doesn't hold the reward back, and before the ambush springs nothing does.
+- **Notes.** `encounter.survey_notes` (one use): the outcome `mapNextFloor` and 12 Fragments, read by the
+  existing reward rule (`act.use_section_reward`). The new events are `floorCharted` (read) and
+  `floorMapped` (laid over the party's map). A floor already visited is mapped at once; else its id waits
+  in `FloorsState.mapPending` and the `stairs` action maps it on arrival, before the arrival triggers
+  (so Lay of the Land finds the stairs known). No floor is built early.
+- **The map (`floors/mapReveal.ts`).** `FloorMemory.mapped?: { terrain, features }`, never written into
+  `memory.terrain`. Allow-lists: walls, floors, deep water; doors (drawn shut), stairs and a section's
+  gate. Never a creature, item, encounter, cache or curtain, nor an opened section's area or tunnel. A
+  sealed gate is put on the map without its entity, which is still made, and announced, at first real
+  sight. `joinSection` grows the map and takes the gate and tunnel off it.
+- **Seen wins.** A tile the party has seen is read from its memory. `knownCells` and `knownFeatures`
+  (`perception.ts`) merge the two, and return the memory's own objects on an unmapped floor.
+
+| Reads the map | Sees only what was seen |
+|---|---|
+| `memoryPathGrid` (terrain, doors), so every adventurer path | `explored`, stuck detection, the floor turn net |
+| `knownStairs` (descend, gather, retreat, escort, stairs hunch) | remembered encounters, fountains, a used reward, `sectionFrontier` |
+| `chartedGate` and the cache skirt's known stairs down | cache rooms, known items, corpses, threats |
+| the frontier (`mappedFrontier`) | `announceRememberedEncounters`, `rememberedTerrain` |
+| the snapshot (`floor.mapped`, `FeatureView.mapped`), the map and tooltips | `partyVisible`, targeting, zones |
+
+On a mapped floor the frontier is every unseen mapped tile the actor can walk to, plus known tiles next
+to ground that is neither seen nor mapped; unseen rock on the map draws nobody.
 
 ### Items (ETH-061)
 
@@ -3769,6 +3813,7 @@ modifying a critical service in the categories below:
 | A configurable **numeric range `{ min?, max? }`** with positive defaults (spawn counts, loot quantities, depth bounds, cooldowns) | **Use `clampRange` + `{ max: 0 }` boundary test:** compute and clamp `max` before clamping `min <= max` via `clampRange` (`src/core/range.ts`) and assert `{ max: 0 }` produces `{ min: 0, max: 0 }`. | `src/core/range.ts`, `test/core/range.test.ts`, caller suite | **Low-Medium / Medium** — stops positive `defaultMin` from overriding explicit disable (`max: 0`) |
 | A new **elite trait, loot tier, or way a monster carries gear** (ETH-052) | **Elite loot guard:** tier 0 draws no RNG, loot streams are separate from the layout, carried gear is never cursed and stays unidentified, an artifact drops at most once per run in any floor build order and never the cache artifact, and every new template fits at least five monsters. A **dungeon-exclusive artifact** (`ArtifactDef.dungeon`, ETH-294) adds: `weight 0`, a `maxDepth` inside its dungeon's shallowest roll, drops only on its seeded drop floor at the floor's own depth (never Danger or `extraDepth`), never in another dungeon or on a return-trip wave, once per run in any build order, and a Codex row that names the first floor and never the dungeon's depth | `test/sim/elites.test.ts`, `test/sim/exclusiveArtifacts.test.ts`, `test/content/bestiary.test.ts` | Loot rules can't move a wall or a spawn, and no item or secret leaks |
 | A new **named unique** (`MonsterDef.unique`) or anything that adds monsters to a floor outside the spawn pool (a mini-boss hook, a rare-unique hook, summons) | **Unique-once guard** (a rare unique too, ETH-109: `rareUniqueRun` is one seeded roll per run, its drop artifact has weight 0): a unique is `handPlaced`, no spawn pool, respawn wave or surge draws it, and invariant `combat.uniques` fails when two live entities share a unique def; the reachability check flags a unique no stratum places. | `test/sim/uniques.test.ts`, `src/sim/combat/invariants.ts`, `tools/content-reachability.ts` | **Medium / High**: a unique can never stand twice or go missing |
-| A **bonus section** or gate, or anything that reads `Floor.section` or picks a goal tile (ETH-303) | **Unfound-section guard:** runs with and without sections, locked and unlocked, give identical events, floor snapshot, RNG and entity ids until a gate is sighted; a party opens a gate only through a gathered visit, and otherwise sets no goal in an opened section but a contract item, a fallen ally, or, once a visit is `done` and the stance still goes in, an errand (its unused reward among them). | `test/sim/gates.test.ts`, `test/sim/sectionVisit*.test.ts`, `test/sim/sectionReward.test.ts`, `test/sim/bonusSections.test.ts` | **High / High**: a sealed section can never give itself away |
+| A **bonus section** or gate, or anything that reads `Floor.section` or picks a goal tile (ETH-303) | **Unfound-section guard:** runs with and without sections, locked and unlocked, give identical events, floor snapshot, RNG and entity ids until a gate is sighted (a survey's map, `FloorMemory.mapped`, may show a gate first); a party opens a gate only through a gathered visit, and otherwise sets no goal in an opened section but a contract item, a fallen ally, or, once a visit is `done` and the stance still goes in, an errand (its unused reward among them). | `test/sim/gates.test.ts`, `test/sim/sectionVisit*.test.ts`, `test/sim/sectionReward.test.ts`, `test/sim/bonusSections.test.ts` | **High / High**: a sealed section can never give itself away |
+| A **map of ground the party hasn't seen** (`FloorMemory.mapped`, ETH-307), or a new terrain or feature kind | **Map allow-list guard:** the mapped layer holds exactly the floor's walls, floors, deep water, doors, stairs and gate on unseen tiles, nothing two floors down and nothing of an opened section; `explored` counts seen ground only; a new reader of `memory.terrain` or `memory.features` says whether it uses `knownCells`/`knownFeatures`. | `test/sim/collapsedSurveyMap.test.ts` | **High / High**: hidden things never leak, and a mapped floor is still explored |
 | A **reward or number that depends on the hidden depth** (ETH-354) | **Two-depths guard:** two runs that differ only in rolled depth give identical events, snapshot slice, log text, tracker state and run result until the depth is revealed; the payout is asserted separately. | `test/sim/contractSecrecy.test.ts` | **High / High**: a number can never be solved for the depth |
 | Any text on the Prepare screen that **describes a dungeon's difficulty** (the Dungeon panel's label and summary, ETH-295) | **Definition-only preview guard:** the preview is a pure function of the `DungeonDef` (`dungeonDifficulty`, `src/meta/prepare/difficulty.ts`) and imports nothing from `src/sim`. Its text is identical across Codex-discovery states and across run seeds that roll different depths, names no stratum, prints only the allowed integers (depth range, Danger at the top and bottom, the tier numbers), and holds no odds wording ("chance", "probability", "%", "recommended", "you will"). | `test/meta/difficulty.test.ts`, `test/ui/prepare.test.tsx` | **High / High**: a difficulty label can never leak a rolled depth or an unvisited band |
