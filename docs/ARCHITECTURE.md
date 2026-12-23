@@ -1020,7 +1020,9 @@ merchants and keepers later. Build on this; don't add a second feature part, act
   `grantText` with `{item}` once, the def's own log line for an item it gives ("The keepers leave
   {item}."; the name stays masked while unknown).
 - **Outcomes:** `effects` (`target: 'user' | 'party'`, the party being its living members on the
-  same floor), `item` (into the pack or onto the tile; gear, potions and scrolls unidentified),
+  same floor), `item` (into the pack, onto the tile or `beside` it: a free tile next to the
+  encounter; gear, potions and scrolls unidentified), `loot` (`count` rolls from the floor's loot
+  table of one item `category`, so food suits the depth),
   `gold`, `fragments` (Chart Fragments; the def's uses must be limited, ETH-300), `spawn`, `table` (rolled at placement or at use; `'draughts'` is the fountain table) and
   `all`. `HANDLERS` in `floors/encounterOutcomes.ts` is exhaustive over the kinds, so a new kind
   doesn't compile without its handler. A section item adds its own there (rolling a loot table,
@@ -1081,8 +1083,9 @@ line may carry any of `Floor.section` before its gate is found.
   uses it), `needsNextFloor`, `heals`, and `size.small` / `size.large`, the size beside a 64x32 and a 112x56 floor (linear by
   floor area between). A section on the right must be no taller than the floor, one below no wider.
 
-The shipped game registers no type yet. `tools/testSection.ts` registers one for tests and
-`npm run sim -- --test-section`; nothing under `src/` imports it.
+The shipped game registers the Elder Grove (ETH-305, `content/elderGrove.ts`, below).
+`tools/testSection.ts` registers one more for tests and `npm run sim -- --test-section`; nothing under
+`src/` imports it.
 
 **Run config.** `openSections` lists the types the guild can open (ETH-301 fills it, ETH-303 reads it);
 generation never reads it. `bonusSections` is `'all'` (default), `'none'` or `{ chance }`, where each type
@@ -1097,7 +1100,7 @@ with no door or stairs beside the approach along that wall. If
 neither side works the section is left out with a `FloorPlan.notes` line. A type a built floor already
 holds is not placed again, so a save carried across new types or another placement mode keeps one of each.
 
-**Headless hashes** cover the stored sections. Once a type is registered, a T0 identity comparison must set
+**Headless hashes** cover the stored sections. With a type registered, a T0 identity comparison must set
 `bonusSections: 'none'` (`npm run sim -- --bonus-sections none`) or ignore the state hash. `--open-sections`
 gives the headless guild every live type's chart, so parties visit; `--open-test-section` does the same for
 the test section alone.
@@ -1218,6 +1221,24 @@ except going in on `openGate`. Conditions and rule actions only read.
   into sections and the party isn't heading out (`visitBar`).
 - **The bigger floor:** `floorTurnCap` counts the joined area, the explored share does not, and the surge and
   respawn work on the joined grid.
+
+**Elder Grove and curtains (ETH-305).** `section.elder_grove` (38x24 to 52x32, `heals`): a ring of
+trees (rock; no terrain of their own) with three or four predators times `scale`, round a walled
+clearing whose one-tile opening faces away from the entrance. The opening holds the feature part
+`{ kind: 'curtain'; inside }`, and the clearing holds the keepers, its `reward`. `sim/shelter.ts`
+(`curtainsOn`, `isSheltered`) is the one place that says what is sheltered: the curtain's tile and
+`inside`.
+
+- **Movement.** Party members treat a curtain as a doorway: straight through, never opened or
+  closed. No monster may stand on it or inside: `stepBlocker` refuses (so `move` and `pushBack` do
+  too), `floorPathGrid` walls off `inside` (the curtain's tile stays passable, so foes still close on
+  someone standing on it), `spawnMonster` throws, respawn and the surge skip those tiles and
+  `arrivalTile` takes them as `barred`. Invariant `floors.shelter`. A new way to move or place a
+  monster must go through one of these.
+- **Sight.** A curtain blocks sight both ways in `sightBlockers` and in `ui/input/targetSight.ts`, so
+  bolts, throws and fields of view stop at it. The curtain's own tile can still be targeted, and a
+  zone centred on it never covers `inside`.
+- **Events.** `curtainSighted { actor, feature, def, floor, pos }`, once, for the log and the Codex.
 
 ### Items (ETH-061)
 
