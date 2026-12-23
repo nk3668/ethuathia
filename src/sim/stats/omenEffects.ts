@@ -4,9 +4,10 @@
  * run into numbers, and the text on the defs says the same thing in words. Keep them in step.
  *
  * Nothing here draws from an RNG or changes state. With no Omen on, every function returns
- * `undefined` or a no-op, so a run without Omens replays exactly as before.
+ * `undefined` or a no-op, so a run without Omens replays exactly as before. `floorRisk` also
+ * carries the town's floor bonuses (`eliteBonus`, `lootMagic`), left out the same way when unset.
  */
-import { configEliteBonus, OMEN_ARMED_WARBANDS, OMEN_CURSED_HOARDS, OMEN_DEEP_SURGE, OMEN_STALKERS_LEDGER, OMEN_TEEMING_DARK } from '../../content';
+import { configEliteBonus, configLootMagic, lootMagicBonus, OMEN_ARMED_WARBANDS, OMEN_CURSED_HOARDS, OMEN_DEEP_SURGE, OMEN_STALKERS_LEDGER, OMEN_TEEMING_DARK } from '../../content';
 import type { FloorRisk } from '../gen/types';
 import type { RunState } from '../state';
 import { runModifiers } from './runModifiers';
@@ -98,20 +99,25 @@ export function teemingEffect(state: RunState): (typeof TEEMING_RANKS)[number] |
 
 /**
  * What floor generation reads (`FloorDraft.risk`): the parts of the Omens that change how a floor
- * is built, or `undefined` when none of them is on, so generation takes the path it always did.
+ * is built, plus the config's elite and loot bonuses, or `undefined` when none of them is on, so
+ * generation takes the path it always did.
  */
 export function floorRisk(state: RunState): FloorRisk | undefined {
   const stalker = stalkerEffect(state);
   const hoard = hoardEffect(state);
   const teeming = teemingEffect(state);
   const elite = configEliteBonus(state.config.eliteBonus);
-  if (stalker === undefined && hoard === undefined && teeming === undefined && elite <= 0) return undefined;
+  const ranks = configLootMagic(state.config.lootMagic);
+  if (stalker === undefined && hoard === undefined && teeming === undefined && elite <= 0 && ranks <= 0) return undefined;
+  const magic = lootMagicBonus(ranks);
   return {
     ...(elite > 0 ? { eliteBonus: elite } : {}),
     ...(stalker === undefined ? {} : { templateShift: stalker.shift, oodBonus: stalker.oodBonus }),
     ...(hoard === undefined
       ? {}
       : { curseBonus: hoard.curse, lootCut: hoard.lootCut, consumableCurseBonus: hoard.consumableCurse, enchantBonus: hoard.enchant, enchantCapBonus: hoard.enchantCap }),
+    // After the Omens, so the enchant bonus adds to Cursed Hoards' instead of being replaced by it.
+    ...(ranks <= 0 ? {} : { enchantBonus: (hoard?.enchant ?? 0) + magic.enchant, affixBonus: magic.affix, specialBonus: magic.special }),
     ...(teeming === undefined ? {} : { budgetMul: teeming.budgetMul, extraPatrols: teeming.extraPatrols }),
   };
 }

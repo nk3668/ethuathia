@@ -85,6 +85,8 @@ export type RunDomainEvent =
    * knows every kind in `categories` (`potion`, `jewelry`) from the first turn.
    */
   | { type: 'startKnown'; categories: StartKnownCategory[] }
+  /** Once, at the start and only with Prospector's Eye (ETH-190): `ranks` of better floor loot are on. */
+  | { type: 'prospecting'; ranks: number }
   /** The party turned back for the surface: ordered (`actor` null) or by `actor`'s retreat rule. */
   | { type: 'turnedBack'; actor: EntityId | null; reason: LeavingReason }
   /**

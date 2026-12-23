@@ -32,6 +32,8 @@ describe('the Cartographer with no section type in the game', () => {
     expect(CONTRACTS.has('contract.surveyors_case')).toBe(false);
     expect(ITEMS.has('item.surveyors_case')).toBe(false);
     expect(UPGRADES.all().filter((n) => n.lostChart !== undefined)).toEqual([]);
+    // Prospector's Eye (ETH-190) alone never opens the Cartographer.
+    expect(UPGRADES.has('upgrade.prospectors_eye')).toBe(false);
   });
 
   it('shows no quest, milestone or Codex entry, and opens no section', () => {

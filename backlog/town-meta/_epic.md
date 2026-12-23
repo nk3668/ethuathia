@@ -58,7 +58,7 @@ More items are added when M2 becomes the current milestone.
 - [x] [ETH-180 Stat tooltips name a ranked upgrade once, with its rank count](ETH-180-ranked-tooltip-stacking.md)
 - [ ] ~~[ETH-174 The Cartographer building](ETH-174-cartographer.md)~~ dropped, superseded by ETH-292, ETH-293, ETH-298 and ETH-301 (M5.6)
 - [x] [ETH-292 Plan Chart Fragments, the Cartographer's currency, and its later third-dungeon unlock](ETH-292-underfold-currency.md)
-- [ ] [ETH-190 Cartographer Tier I node that raises the quality of dungeon loot](ETH-190-better-loot-nodes.md)
+- [x] [ETH-190 Cartographer Tier I node that raises the quality of dungeon loot](ETH-190-better-loot-nodes.md)
 - [x] [ETH-207 Guild Hall: Field Instructors, and the Training Grounds placement for ETH-088](ETH-207-guild-hall-tier-three.md)
 - [x] [ETH-210 Guild Hall Tier III and harder tier quests, once a deeper dungeon exists](ETH-210-guild-hall-tier-three-deeper-dungeon.md)
 - [x] [ETH-216 Town unlock for a shared party inventory](ETH-216-shared-inventory-unlock.md)

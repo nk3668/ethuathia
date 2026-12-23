@@ -63,3 +63,4 @@ A consistent, readable dark interface: shared tokens and components, the in-run 
 - [x] [ETH-365 Correct the floor tooltip's climb-out text in dungeons with Roused monsters](ETH-365-topbar-roused-tooltip.md)
 - [x] [ETH-367 Remove the extra window scrollbar and the unused upgrade tree styles](ETH-367-window-scrollbar-and-unused-tree-css.md)
 - [x] [ETH-369 Name altered monsters in full in the remaining log lines](ETH-369-altered-monster-names-in-logs.md)
+- [ ] [ETH-380 Color-code the adventurers so it is easy to tell who is who](ETH-380-adventurer-colors.md)

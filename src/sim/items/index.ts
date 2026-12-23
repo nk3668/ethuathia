@@ -244,6 +244,11 @@ export interface ItemsParts {
 export interface ItemsConfig {
   /** Item kinds the party knows from the first turn (Smithy `know` perks, ETH-159). Leave out for none. */
   startKnown?: StartKnownCategory[];
+  /**
+   * Ranks of Prospector's Eye (ETH-190): floor gear is likelier to be magical (`lootMagic.ts`).
+   * A whole number up to `MAX_LOOT_MAGIC`; left out changes nothing.
+   */
+  lootMagic?: number;
   /** Kit pieces worn at +1 (Smithy `enchant` perks, ETH-159). Leave out for none. */
   kitEnchant?: StartEnchantPiece[];
   /** Kit pieces swapped for the class's own Tier-1 item (Smithy `tier` perks, ETH-188). Leave out for none. */

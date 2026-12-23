@@ -1,0 +1,44 @@
+---
+id: ETH-381
+title: Keep the map with the party when it changes floors
+type: bug
+status: idea
+priority: P2
+milestone: M5.6
+epic: map-renderer
+size: S
+depends_on: []
+created: 2026-12-22
+updated: 2026-12-22
+---
+
+## Summary
+The map sometimes stays on a floor after adventurers take the stairs, so the player can't see what they are doing. Make it stay with the party, and make it obvious who it is following.
+
+## Why
+Nate reported it (2026-12-22): the floor doesn't always change when an adventurer descends, he couldn't tell what triggers it, and he asked for a button that jumps to them and locks the camera on them.
+
+## What happens today
+From reading the code; not yet reproduced in the app. The map shows the floor of the selected adventurer, or of the first living party member when nobody is selected (`snapshot` and `shownFloor` in `src/sim/snapshot.ts`, `follow` in `src/ui/App.tsx`).
+
+- **The selected adventurer dies:** the map stays on the floor where they fell while the others move on. `ViewOptions.follow` doesn't check that they are alive, and nothing changes the selection.
+- **Someone else takes the stairs first:** the map stays with the selected adventurer, or with the first living one. This is intended, but nothing on screen says so.
+- **The Follow button doesn't help:** it only switches the camera between following and showing the whole floor. It doesn't jump to anyone or say who is followed.
+
+Selecting an adventurer (their card, or `Q`/`E`, `[`/`]`) already jumps to them and keeps following. Clicking the selected card again clears the selection.
+
+## Acceptance criteria
+- [ ] Reproduce Nate's case in the app and note which cause it was
+- [ ] When the followed adventurer dies, the map moves on to a living party member instead of staying on that floor for the rest of the run
+- [ ] The player can always see who the map is following
+- [ ] One obvious control jumps to an adventurer and keeps following them, and its tooltip says so
+- [ ] When party members are on different floors, the player can tell which floor each is on
+- [ ] Tests cover the followed adventurer dying, and another member taking the stairs first
+
+## Notes
+- UI and snapshot view only: the run itself doesn't change, so no balance run.
+- Open for the spec: how long the map stays on a death before moving on, and whether it should ever switch by itself to whoever took the stairs.
+- Goes well with ETH-380 (adventurer colors), which touches the same cards and map marks.
+
+## Log
+- 2026-12-22: Created from Nate's report during Wave 13. Not placed in a wave yet.

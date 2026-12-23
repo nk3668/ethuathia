@@ -1,6 +1,6 @@
 /** Log wording for the run domain's events (`src/sim/run/`). One entry per event type. */
 import { formatNumber } from '../../../core';
-import { isStampId, ITEMS, MONSTERS, STAMPS, START_PERK_INFO, STATUSES } from '../../../content';
+import { isStampId, ITEMS, lootMagicText, MONSTERS, STAMPS, START_PERK_INFO, STATUSES } from '../../../content';
 import { deathLine } from '../../../sim';
 import type { ChronicleEntry, RunDomainEvent } from '../../../sim';
 import { currencyName } from '../runSummaryText';
@@ -138,6 +138,11 @@ export const RUN_DOMAIN_LOG_TEXT: LogTextRecord<RunDomainEvent> = {
   startKnown: {
     category: 'discovery',
     text: (e) => `The party sets out knowing all ${e.categories.map((c) => START_PERK_INFO[c].plural).join(', ')} on sight.`,
+  },
+  // "Prospector’s Eye: +5 points to the chance floor gear is enchanted, …" (ETH-190)
+  prospecting: {
+    category: 'discovery',
+    text: (e) => [mention('upgrade.prospectors_eye', 'Prospector’s Eye'), `: ${lootMagicText(e.ranks)}.`],
   },
   turnedBack: {
     category: 'ai',

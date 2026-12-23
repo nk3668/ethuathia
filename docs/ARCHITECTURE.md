@@ -1067,6 +1067,9 @@ line may carry any of `Floor.section` before its gate is found.
   must be deterministic, make the entrance floor and leave every open tile reachable from it (`planFloor`
   throws otherwise). The entrance is on the left edge for `right` and on the top edge for `below`, anywhere along it, a
   corner included: a layout can't assume it is in the middle.
+  Loot: `placeLootItem` takes a `FloorDraft`, so a builder that calls only `rollItemProperties` (with
+  `draft.risk`) gets Prospector's Eye's enchant and special bonuses but not the affix one, and a builder that
+  uses `placeLootItem` must not reuse the floor's affix stream indexes (`items/affix/<floor>/<n>`).
 - A gate feature of its own (`defineFeature`): name, description, Codex `hint`, and `states.sealed` and
   `states.open` looks that differ in character, not only color. No two types share one.
 - A `BonusSectionDef` in `BONUS_SECTIONS` (`content/bonusSections.ts`): name, description, `gate`, `builder`,
@@ -1230,6 +1233,16 @@ All in `src/sim/items/`; content in `src/content/items.ts`.
 - **Generation:** `gen.loot` (in Hewn Halls after `gen.stairs`) puts `minItems`–`maxItems` items
   on free room tiles, chosen from `lootTable(depth)` by `loot.weight`; gold piles are multiplied
   by the depth.
+- **Better finds (ETH-190):** *Prospector’s Eye* becomes `RunConfig.lootMagic` (ranks, 0 to `MAX_LOOT_MAGIC`,
+  left out when unowned). `floorRisk` turns it into `FloorRisk.enchantBonus` (added to any Omen's),
+  `affixBonus` (added to `affixChance` in `placeLootItem`, at most 1; an affix chance of 0 stays 0) and
+  `specialBonus` (added after `LOOT_SPECIAL_MAX_CHANCE`). The numbers per rank and their wording are in
+  `src/content/lootMagic.ts`. Floor, niche and bonus-section loot read the same risk object. As with
+  Cursed Hoards, a roll that now succeeds draws again from the loot stream, so later items can differ and
+  land on other tiles; later placement steps skip tiles holding items, so a cache, a guardian or another
+  monster can then stand elsewhere. Terrain, starts, stairs, the item count and which monsters the floor
+  has stay the same. Monster drops and the AI's `hiddenGearMargin` don't count it. The run logs it once
+  (`prospecting`).
 - **Snapshot:** `snapshot.domains.items` = `{ gold, members[id]: { items: ItemView[], weight,
   carry }, floor: FloorItemView[] }`; `floor` lists items in view now and remembered ones out
   of view, bottom first per tile. The map draws them over features; the selected party card shows
@@ -2880,7 +2893,8 @@ As built (ETH-063):
   `Bundle` (§2.2, `bundleSchema` plus a check that it has a modifier or trigger; its refs come
   from `bundleRefs`). Capacity keys and their tooltip names are `CAPACITY_INFO` (`partySize`,
   `contractSlots`, `habitSlots`, and the run capacities `contractRewardBonus`, `xpBonus`,
-  `fieldRations`, `tradeBonus`); a new capacity is one entry there.
+  `fieldRations`, `tradeBonus`, `lootMagic`); a new capacity is one entry there, with a `describe`
+  if "name +N" would not say what it does.
 - **Doctrine choices** (e.g. "Prioritize clearing floors" vs "Prioritize the stairs") are
   `unlock` grants of `doctrine.*` ids in a pick-one group, with no separate grant kind. The
   placeholder `doctrine` kind exists so those ids validate. The doctrine item adds the defs
@@ -2951,12 +2965,15 @@ As built (ETH-063):
   only. `registerCartographer()` registers the building (`foundations`), its quest (*The Surveyor’s Case*:
   floor 12 of the Underfold, 400 Renown, `offerAt: 0`), the case item and one chart node per bonus-section
   type that is registered, and nothing with none. `content/index.ts` calls it after every type has loaded;
-  it can be called again. So the Town, Codex, quest list and milestones need no filter. An access chart is
+  it can be called again. With them it registers *Prospector’s Eye* (ETH-190, `upgrade.prospectors_eye`):
+  Tier I column 5 (the charts hold 0 to 4), 3 ranks at 4, 8 and 16 Fragments, no `lostChart`, granting
+  the `lootMagic` capacity; unlike a chart it counts in `upgradeShare`, and it never brings the building in
+  by itself. So the Town, Codex, quest list and milestones need no filter. An access chart is
   an ordinary node with `lostChart` (a `chart.*` id) and the grant `{ kind: 'unlock', id: 'section.*' }`
   (checked against `BONUS_SECTIONS`). `canPurchase` returns `locked` without the Lost Chart, and
   `upgradeShare` skips nodes that have one. `lostChartCarrier(profile, chart)` (`meta/lostChartHint.ts`)
   is the only wording of who carries a chart: it names a stratum only once the Codex has seen it. The Codex
-  lists the Cartographer and its charts; every other building and node stays out of it. Both the Codex and
+  lists the Cartographer and its nodes (the *Cartography* group); every other building and node stays out of it. Both the Codex and
   the Town tab leave them out until `isBuildingShown(profile, building)`: the building is open, or the
   dungeon of its quest is available, so nothing names a locked dungeon (ETH-338). A new section type with a
   chart adds one entry to `CARTOGRAPHER_CHARTS`.
@@ -3054,7 +3071,7 @@ As built (ETH-064, `src/meta/prepare/`):
   text in step with the tables). Three hooks read them, and with no such Omen on none draws from an RNG, so
   seeds replay as before: `planFloor` passes `floorRisk(state)` into generation (`FloorDraft.risk`, a
   `FloorRisk`: `templateChanceFor` and `rollOodDanger` shift the ramp and the out-of-depth chance, and
-  `rollItemProperties` shifts the curse and enchantment thresholds, and `gen.loot` leaves `lootCut` items off the floor); the combat domain's `RISK_PLAN_HOOK`
+  `rollItemProperties` shifts the curse, enchantment and special thresholds (the last two also by Prospector’s Eye, ETH-190), and `gen.loot` leaves `lootCut` items off the floor); the combat domain's `RISK_PLAN_HOOK`
   runs `monsterRiskOverlay` over the plan's spawns from its own stream `risk/<floor>` (finds carried by variants
   and wanderers, the Armed template with extra damage and a plain weapon or armor piece, never jewelry, `OMEN_ONLY_TAG` keeps that
   template out of `rollTemplates`); and `surgeFloor` reads `surgeEffect` for a larger wave, more variants,

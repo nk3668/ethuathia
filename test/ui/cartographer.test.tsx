@@ -71,6 +71,24 @@ describe('the Cartographer on screen', () => {
     expect(UPGRADES.all().length).toBeGreaterThan(1);
   });
 
+  it('lists Prospector’s Eye in the Codex with its prices and numbers', async () => {
+    const user = userEvent.setup();
+    useProfileStore.setState({ profile: opened() });
+    render(<CodexPanel />);
+    await user.click(screen.getByRole('button', { name: /^Prospector’s Eye/ }));
+    expect(document.body.textContent).toContain('4 Chart Fragments, then 8 Chart Fragments, then 16 Chart Fragments');
+    expect(document.body.textContent).toContain('+5 points to the chance floor gear is enchanted');
+    expect(document.body.textContent).toContain('Rank 0 of 3');
+  });
+
+  it('names the bonus among this run’s town upgrades on Prepare', () => {
+    useProfileStore.setState({ profile: { ...opened(), upgrades: { ...newProfile().upgrades, owned: ['upgrade.prospectors_eye'] } } });
+    useRunStore.setState({ screen: 'prepare', startError: null });
+    render(<PrepareScreen />);
+    expect(document.body.textContent).toContain('+5 points to the chance floor gear is enchanted');
+    expect(document.body.textContent).toContain('(rank 1/3)');
+  });
+
   it('keeps it all out of sight until the Underfold is open, then shows it without a remount', async () => {
     const user = userEvent.setup();
     render(
@@ -79,7 +97,7 @@ describe('the Cartographer on screen', () => {
         <CodexPanel />
       </>,
     );
-    const secrets = ['Underfold', 'Cartographer', 'Rootpaths', 'Access charts', 'Rootwarden', 'Surveyor’s Case'];
+    const secrets = ['Underfold', 'Cartographer', 'Rootpaths', 'Prospector', 'Cartography', 'Rootwarden', 'Surveyor’s Case'];
     const unseen = () => {
       for (const secret of secrets) expect(document.body.textContent, secret).not.toContain(secret);
     };
@@ -96,7 +114,7 @@ describe('the Cartographer on screen', () => {
     expect(screen.getByRole('tab', { name: /Cartographer/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: /^Rootpaths/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: /^Cartographer/ })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Access charts' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Cartography' })).toBeTruthy();
   });
 
   it('counts its building and chart only once the Underfold is open', () => {
@@ -113,7 +131,7 @@ describe('the Cartographer on screen', () => {
   it('says where Fragments go in words that fit before and after', () => {
     const spent = (p: Profile) => currency.fields?.(CURRENCY_FRAGMENTS, p).find((f) => f.label === 'Spent')?.hint;
     expect(spent(newProfile())).toBe('The Cartographer is not in town yet. What you bank is kept for it.');
-    expect(spent(applyRunResult(newProfile(), emptyRunResult('victory')))).toBe('On access charts, which open sealed Reaches.');
+    expect(spent(applyRunResult(newProfile(), emptyRunResult('victory')))).toBe('On access charts, which open sealed Reaches, and on better floor finds.');
   });
 
   it('keeps the quest off a fresh Prepare screen', () => {
