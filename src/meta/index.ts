@@ -217,6 +217,7 @@ export type {
   Loadouts,
   PartyLoadoutId,
   PartyLoadoutRecord,
+  PartyLoadoutRosterSlot,
   PartyLoadoutSlot,
   TalentRanks,
 } from './slices/loadouts';

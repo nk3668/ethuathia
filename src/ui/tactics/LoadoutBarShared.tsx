@@ -43,6 +43,7 @@ export interface LoadoutInlineEditorProps {
   readonly placeholder: string;
   readonly deleteTargetName: string;
   readonly deleteNote?: string;
+  readonly saveExtra?: ReactNode;
   readonly onDraftChange: (draft: string) => void;
   readonly onSubmitName: () => void;
   readonly onConfirmDelete: () => void;
@@ -56,6 +57,7 @@ export function LoadoutInlineEditor({
   placeholder,
   deleteTargetName,
   deleteNote,
+  saveExtra,
   onDraftChange,
   onSubmitName,
   onConfirmDelete,
@@ -113,6 +115,7 @@ export function LoadoutInlineEditor({
       <TipButton variant="ghost" tooltip="Cancel without saving." onClick={onCancel}>
         Cancel
       </TipButton>
+      {mode.kind === 'save' && saveExtra}
     </div>
   );
 }

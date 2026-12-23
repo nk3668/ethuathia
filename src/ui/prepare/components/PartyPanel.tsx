@@ -8,6 +8,7 @@ import { useState } from 'react';
 import type { CSSProperties } from 'react';
 import {
   CAPACITY_INFO,
+  CLASSES,
   DEFAULT_FORMATION,
   DEFAULT_STANCE,
   gearSlots,
@@ -94,7 +95,11 @@ export function PartyPanel({ profile, choices, update, setLinkedBuilds, unlinkBu
     if (selectedLoadout === undefined) return 'Apply a starter or saved party loadout.';
     if (isShippedLoadoutId(selectedLoadout.id)) return (selectedLoadout as LoadoutDef).description;
     const rec = selectedLoadout as PartyLoadoutRecord;
-    return `${tacticName(rec.stance)} · ${tacticName(rec.formation)} · ${rec.slots.length} ${rec.slots.length === 1 ? 'slot' : 'slots'}`;
+    const squad =
+      rec.roster !== undefined && rec.roster.length > 0
+        ? `Squad: ${rec.roster.map((r) => (r.classId !== null && CLASSES.has(r.classId) ? CLASSES.get(r.classId).name : 'Random')).join(', ')} · `
+        : '';
+    return `${squad}${tacticName(rec.stance)} · ${tacticName(rec.formation)} · ${rec.slots.length} ${rec.slots.length === 1 ? 'slot' : 'slots'}`;
   })();
 
   const applySelectedLoadout = () => {

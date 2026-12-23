@@ -90,6 +90,7 @@ export function TacticsPanel({ profile, choices, update, linkedBuilds, setLinked
       </p>
       <PartyLoadoutBar
         profile={profile}
+        allowRoster
         slotNames={slotClasses.map((cls, i) => (cls === undefined ? `Slot ${i + 1}` : `Slot ${i + 1} (${cls.name})`))}
         onApply={(loadout) =>
           applyPreparePartyLoadout({
@@ -105,6 +106,10 @@ export function TacticsPanel({ profile, choices, update, linkedBuilds, setLinked
         captureCurrent={() => ({
           stance: party.stance ?? DEFAULT_STANCE,
           formation: party.formation ?? DEFAULT_FORMATION,
+          roster: Array.from({ length: slotCount }, (_, i) => ({
+            classId: party.slots[i]?.classId ?? null,
+            raceId: party.slots[i]?.raceId ?? null,
+          })),
           slots: Array.from({ length: slotCount }, (_, i): PartyLoadoutSlot => {
             const pick = party.slots[i] ?? RANDOM_PICK;
             const cls = slotClasses[i];

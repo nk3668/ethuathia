@@ -40,7 +40,8 @@ import type { StashView } from './stashView';
 import { CURSED_GEAR_TRACKER, lockedReason } from './cursedGear';
 import { ITEMS_EFFECT_HANDLERS } from './effects';
 import { isCursed, itemStateNote } from './enchant';
-import { equippedIn, heldUpgradeNotes, SOURCE_EQUIPPED, weaponPickNote, wornItems } from './equipment';
+import { equippedIn, gearCompareSummary, heldUpgradeNotes, SOURCE_EQUIPPED, weaponPickNote, wornItems } from './equipment';
+import type { GearCompareKind } from './equipment';
 import {
   appearanceName,
   IDENTIFIED_TRACKER,
@@ -167,6 +168,10 @@ export interface ItemView {
   stateNote?: string;
   /** Derived visible quality tier for gear (ETH-384); absent for non-gear. */
   quality?: ItemQuality;
+  /** Visible upgrade/downgrade verdict against currently worn gear in the target slot (ETH-384). */
+  compare?: GearCompareKind;
+  /** Plain-English stat-delta note against currently worn gear in the target slot (ETH-384). */
+  compareNote?: string;
   /** The player's gear order for this pack item (ETH-215): kept out of the AI's hands (`keep`) or only until something strictly better turns up (`free`). */
   chosen?: 'keep' | 'free';
   /** How this weapon sits with the member's Range pick, for the Equip tooltip (ETH-208, ETH-215); absent when it agrees. */
@@ -362,6 +367,7 @@ export function itemsSnapshot({ state, floor }: SnapshotCtx): ItemsSnapshot {
         const identified = isItemIdentified(state, item);
         const note = itemStateNote(state, item, e);
         const quality = itemQuality(state, item);
+        const cmp = gearCompareSummary(state, e, item);
         const unusableReason = knownUseBlockedReason(state, e, item);
         return {
           def: item.def,
@@ -379,6 +385,7 @@ export function itemsSnapshot({ state, floor }: SnapshotCtx): ItemsSnapshot {
           ...(typeKnown ? {} : { typeUnknown: true as const }),
           ...(note === null ? {} : { stateNote: note }),
           ...(quality === undefined ? {} : { quality }),
+          ...(cmp === null ? {} : { compare: cmp.kind, compareNote: cmp.note }),
           ...(item.chosen === undefined ? {} : { chosen: item.chosen }),
           ...pickNoteField(e, item),
           ...(handoverCap(state) !== null && isHandable(item) ? { handable: true as const } : {}),

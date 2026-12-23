@@ -660,4 +660,54 @@ describe('Prepare Expedition Hub tabs, Launch Bar & progressive disclosure (ETH-
     expect(useProfileStore.getState().profile.prepare.choices.party.slots[0]?.classId).toBe('class.vanguard');
     expect(screen.getByTestId('prepare-talents').textContent).toContain('Points 0 / 4');
   });
+
+  it('saves and applies full squad presets with classes and races, gracefully skipping locked classes', async () => {
+    const user = userEvent.setup();
+    let profile = newProfile();
+    profile = {
+      ...profile,
+      upgrades: { owned: [UPGRADE_TRAINING_GROUNDS.id, UPGRADE_RETREAT_SIGNALS.id], ranks: {} },
+      prepare: {
+        ...profile.prepare,
+        choices: {
+          ...profile.prepare.choices,
+          party: {
+            stance: 'tactic.cautious',
+            slots: [{ classId: 'class.vanguard', raceId: 'race.human' }],
+          },
+        },
+      },
+    };
+    useProfileStore.setState({ profile });
+    render(<PrepareScreen />);
+
+    // Save squad preset from Builds & Talents with "Include classes & races" checked by default.
+    await user.click(screen.getByRole('tab', { name: 'Builds & Talents' }));
+    const bar = within(screen.getByRole('region', { name: 'Party loadouts' }));
+    await user.click(bar.getByRole('button', { name: 'Save as…' }));
+    const includeBox = bar.getByRole('checkbox', { name: /Include classes & races/ }) as HTMLInputElement;
+    expect(includeBox.checked).toBe(true);
+    await user.type(bar.getByRole('textbox', { name: 'Loadout name' }), 'Iron Vanguard{Enter}');
+    expect(bar.getByRole('status').textContent).toContain('with squad classes & races');
+    expect(useProfileStore.getState().profile.loadouts.party['party_loadout.1']?.roster).toEqual([
+      { classId: 'class.vanguard', raceId: 'race.human' },
+    ]);
+
+    // Reset slot back to Random on Embark, then apply the saved squad preset in one click.
+    await user.click(screen.getByRole('tab', { name: 'Embark' }));
+    const partyPanel = within(screen.getByTestId('prepare-party'));
+    await user.selectOptions(partyPanel.getByRole('combobox', { name: 'Class' }), '');
+    await user.selectOptions(partyPanel.getByRole('combobox', { name: 'Race' }), '');
+    expect(useProfileStore.getState().profile.prepare.choices.party.slots[0]).toMatchObject({ classId: null, raceId: null });
+
+    const quick = within(partyPanel.getByRole('region', { name: 'Quick party loadout' }));
+    await user.selectOptions(quick.getByRole('combobox', { name: 'Party loadout' }), 'party_loadout.1');
+    await user.click(quick.getByRole('button', { name: 'Apply' }));
+    expect(useProfileStore.getState().profile.prepare.choices.party.slots[0]).toMatchObject({
+      classId: 'class.vanguard',
+      raceId: 'race.human',
+    });
+    expect(useProfileStore.getState().profile.prepare.choices.party.stance).toBe('tactic.cautious');
+    expect(quick.getByRole('status').textContent).toContain('Squad classes & races applied.');
+  });
 });

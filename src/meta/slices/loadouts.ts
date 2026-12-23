@@ -53,6 +53,12 @@ export type PartyLoadoutSlot =
   | { readonly kind: 'ref'; readonly buildId: AdventurerBuildId }
   | { readonly kind: 'inline'; readonly build: AdventurerBuildData };
 
+/** Optional class & race assignment saved with a party loadout slot (squad preset, ETH-384). */
+export interface PartyLoadoutRosterSlot {
+  readonly classId: string | null;
+  readonly raceId: string | null;
+}
+
 /** Named party loadout saved on the profile (`party_loadout.<n>`). */
 export interface PartyLoadoutRecord {
   readonly id: PartyLoadoutId;
@@ -60,6 +66,8 @@ export interface PartyLoadoutRecord {
   readonly stance: string;
   readonly formation: string;
   readonly slots: readonly PartyLoadoutSlot[];
+  /** Optional class & race per slot so one click can restore a whole squad (ETH-384). */
+  readonly roster?: readonly PartyLoadoutRosterSlot[];
 }
 
 export interface Loadouts {
@@ -115,12 +123,18 @@ const partySlotSchema: z.ZodType<PartyLoadoutSlot> = z.discriminatedUnion('kind'
   z.strictObject({ kind: z.literal('inline'), build: buildDataSchema }),
 ]);
 
+const rosterSlotSchema: z.ZodType<PartyLoadoutRosterSlot> = z.strictObject({
+  classId: z.string().trim().min(1).nullable(),
+  raceId: z.string().trim().min(1).nullable(),
+});
+
 const partyRecordSchema: z.ZodType<PartyLoadoutRecord> = z.strictObject({
   id: z.string().regex(PARTY_LOADOUT_ID_PATTERN),
   name: nameSchema,
   stance: tacticIdSchema,
   formation: tacticIdSchema,
   slots: z.array(partySlotSchema).max(MAX_LOADOUT_SLOTS),
+  roster: z.array(rosterSlotSchema).max(MAX_LOADOUT_SLOTS).optional(),
 });
 
 const loadoutsSchema: z.ZodType<Loadouts> = z

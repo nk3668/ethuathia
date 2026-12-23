@@ -238,6 +238,21 @@
   font: inherit;
 }
 
+.rosterToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text-muted);
+  font-size: var(--font-size-label);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.rosterToggle input {
+  margin: 0;
+  accent-color: var(--accent);
+}
+
 .confirmRow {
   display: flex;
   flex-wrap: wrap;

@@ -10,7 +10,7 @@ import { useSimStore } from '../stores/simStore';
 import { GiveControls, QueuedGives } from './GiveControls';
 import { StashPackButtons, StashSection } from './StashControls';
 import styles from './PartyColumn.module.css';
-import { qualitySymbol, wasted, withQualityNote } from './packHints';
+import { comparePip, qualitySymbol, wasted, withQualityNote } from './packHints';
 
 /** True if the item def `def` can be worn (ETH-043). */
 function wearable(def: string): boolean {
@@ -297,6 +297,7 @@ export function Pack({ id, possessed }: { id: EntityId; possessed: boolean }) {
           {pack.items.map((item, i) => {
             const categoryLabel = ITEMS.has(item.def) ? ITEM_CATEGORY_INFO[ITEMS.get(item.def).category].label : 'Item';
             const mark = qualitySymbol(item.quality);
+            const pip = comparePip(item.compare);
             return (
               <li key={`${item.def}-${i}`} className={`${styles.packRow} ${styles.packItemRow}`}>
                 <span className={styles.qualityItem} data-quality={item.quality}>
@@ -308,9 +309,14 @@ export function Pack({ id, possessed }: { id: EntityId; possessed: boolean }) {
                   <Explain
                     id={item.def}
                     name={item.name}
-                    note={withQualityNote(item.quality, itemNote(item.stateNote, item.scaling, undefined, item.training))}
+                    note={withQualityNote(item.quality, itemNote(item.stateNote, item.scaling, undefined, item.training), item.compareNote)}
                     unidentified={item.typeUnknown === true ? { name: item.name, category: categoryLabel } : undefined}
                   />
+                  {pip !== '' && (
+                    <span className={styles.comparePip} data-compare={item.compare} aria-hidden="true">
+                      {' '}{pip}
+                    </span>
+                  )}
                   {item.qty > 1 && <span className={styles.packQty}> ×{item.qty}</span>}
                   {handsTag(item.def) !== '' && <span className={styles.packSlot}>{handsTag(item.def)}</span>}
                 </span>

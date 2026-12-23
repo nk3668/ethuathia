@@ -44,97 +44,102 @@ export function SpeedControls() {
 
   return (
     <div role="group" aria-label="Sim speed" className={styles.group}>
-      <Tooltip
-        placement="bottom"
-        content={
-          <>
-            <strong>{paused ? 'Paused' : 'Pause'}</strong>
-            <br />
-            {stopped
-              ? STOPPED_HINT
-              : paused
-                ? `Press again to resume at ${speedLabel(resumeSpeed)}.`
-                : 'Stop the run until you resume it.'}
-            {pauseKeys.hint && !stopped && (
-              <>
-                <br />
-                {pauseKeys.hint}
-              </>
-            )}
-          </>
-        }
-      >
-        <Button
-          className={styles.segment}
-          pressed={paused}
-          aria-disabled={stopped || undefined}
-          onClick={togglePause}
-          aria-keyshortcuts={pauseKeys.keys || undefined}
+      <div className={styles.subGroup}>
+        <Tooltip
+          placement="bottom"
+          content={
+            <>
+              <strong>{paused ? 'Paused' : 'Pause'}</strong>
+              <br />
+              {stopped
+                ? STOPPED_HINT
+                : paused
+                  ? `Press again to resume at ${speedLabel(resumeSpeed)}.`
+                  : 'Stop the run until you resume it.'}
+              {pauseKeys.hint && !stopped && (
+                <>
+                  <br />
+                  {pauseKeys.hint}
+                </>
+              )}
+            </>
+          }
         >
-          <span aria-hidden="true" className={styles.pauseIcon} />
-          <span className="sr-only">Pause</span>
-        </Button>
-      </Tooltip>
-      <Tooltip
-        placement="bottom"
-        content={
-          <>
-            <strong>Step 1 turn</strong>
-            <br />
-            {stopped ? STOPPED_HINT : 'Pause and advance the run by one party turn.'}
-            {stepKeys.hint && !stopped && (
-              <>
-                <br />
-                {stepKeys.hint}
-              </>
-            )}
-          </>
-        }
-      >
-        <Button
-          className={styles.segment}
-          aria-label="Step 1 turn"
-          aria-disabled={stopped || undefined}
-          aria-keyshortcuts={stepKeys.keys || undefined}
-          onClick={() => {
-            if (!stopped) stepOnce();
-          }}
-        >
-          +1
-        </Button>
-      </Tooltip>
-      {RUNNING_SPEEDS.map((step) => {
-        const keys = keyHint({ type: 'setSpeed', speed: step });
-        return (
-          <Tooltip
-            key={step}
-            placement="bottom"
-            content={
-              <>
-                <strong>{speedLabel(step)}</strong>
-                <br />
-                {stopped ? STOPPED_HINT : speedHint(step)}
-                {keys.hint && !stopped && (
-                  <>
-                    <br />
-                    {keys.hint}
-                  </>
-                )}
-              </>
-            }
+          <Button
+            className={styles.segment}
+            pressed={paused}
+            aria-disabled={stopped || undefined}
+            onClick={togglePause}
+            aria-keyshortcuts={pauseKeys.keys || undefined}
           >
-            <Button
-              className={styles.segment}
-              pressed={speed === step}
-              aria-disabled={stopped || undefined}
-              onClick={() => setSpeed(step)}
-              aria-keyshortcuts={keys.keys || undefined}
+            <span aria-hidden="true" className={styles.pauseIcon} />
+            <span className="sr-only">Pause</span>
+          </Button>
+        </Tooltip>
+        <Tooltip
+          placement="bottom"
+          content={
+            <>
+              <strong>Step 1 turn</strong>
+              <br />
+              {stopped ? STOPPED_HINT : 'Pause and advance the run by one party turn.'}
+              {stepKeys.hint && !stopped && (
+                <>
+                  <br />
+                  {stepKeys.hint}
+                </>
+              )}
+            </>
+          }
+        >
+          <Button
+            className={styles.segment}
+            aria-label="Step 1 turn"
+            aria-disabled={stopped || undefined}
+            aria-keyshortcuts={stepKeys.keys || undefined}
+            onClick={() => {
+              if (!stopped) stepOnce();
+            }}
+          >
+            <span aria-hidden="true" className={styles.stepGlyph}>▸|</span> Step
+          </Button>
+        </Tooltip>
+      </div>
+      <span className={styles.divider} aria-hidden="true" />
+      <div className={styles.subGroup}>
+        {RUNNING_SPEEDS.map((step) => {
+          const keys = keyHint({ type: 'setSpeed', speed: step });
+          return (
+            <Tooltip
+              key={step}
+              placement="bottom"
+              content={
+                <>
+                  <strong>{speedLabel(step)}</strong>
+                  <br />
+                  {stopped ? STOPPED_HINT : speedHint(step)}
+                  {keys.hint && !stopped && (
+                    <>
+                      <br />
+                      {keys.hint}
+                    </>
+                  )}
+                </>
+              }
             >
-              {speedLabel(step)}
-            </Button>
-          </Tooltip>
-        );
-      })}
+              <Button
+                className={styles.segment}
+                pressed={speed === step}
+                aria-disabled={stopped || undefined}
+                onClick={() => setSpeed(step)}
+                aria-keyshortcuts={keys.keys || undefined}
+              >
+                {speedLabel(step)}
+              </Button>
+            </Tooltip>
+          );
+        })}
+      </div>
     </div>
   );
 }

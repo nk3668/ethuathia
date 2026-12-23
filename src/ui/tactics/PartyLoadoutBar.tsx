@@ -4,7 +4,7 @@
  * and delete player party loadouts inline without browser dialogs.
  */
 import { useId, useState } from 'react';
-import { LOADOUT_HELP, LOADOUTS, TACTICS } from '../../content';
+import { CLASSES, LOADOUT_HELP, LOADOUTS, TACTICS } from '../../content';
 import type { LoadoutDef } from '../../content';
 import {
   formatSkippedOptions,
@@ -13,7 +13,7 @@ import {
   partyLoadoutById,
   savedPartyLoadouts,
 } from '../../meta';
-import type { PartyLoadoutRecord, PartyLoadoutSlot, Profile, SkippedOption } from '../../meta';
+import type { PartyLoadoutRecord, PartyLoadoutRosterSlot, PartyLoadoutSlot, Profile, SkippedOption } from '../../meta';
 import { Explain } from '../codex/Explain';
 import { Tooltip } from '../kit';
 import { useProfileStore } from '../stores/profileStore';
@@ -33,7 +33,9 @@ export interface PartyLoadoutBarProps {
     readonly stance: string;
     readonly formation: string;
     readonly slots: readonly PartyLoadoutSlot[];
+    readonly roster?: readonly PartyLoadoutRosterSlot[];
   };
+  readonly allowRoster?: boolean;
   readonly slotNames?: readonly string[];
 }
 
@@ -47,6 +49,7 @@ export function PartyLoadoutBar({
   disabledReason,
   onApply,
   captureCurrent,
+  allowRoster,
   slotNames,
 }: PartyLoadoutBarProps) {
   const selectId = useId();
@@ -60,6 +63,7 @@ export function PartyLoadoutBar({
 
   const [selectedId, setSelectedId] = useState<string>(defaultId);
   const [mode, setMode] = useState<InlineEditorMode>({ kind: 'idle' });
+  const [includeRoster, setIncludeRoster] = useState(true);
   const [status, setStatus] = useState<LoadoutStatus | null>(null);
 
   const effectiveId = partyLoadoutById(profile, selectedId) !== undefined ? selectedId : defaultId;
@@ -87,12 +91,14 @@ export function PartyLoadoutBar({
           stance: snapshot.stance,
           formation: snapshot.formation,
           slots: snapshot.slots,
+          ...(allowRoster && includeRoster && snapshot.roster !== undefined ? { roster: snapshot.roster } : {}),
         });
         setSelectedId(record.id);
         setMode({ kind: 'idle' });
         const refs = record.slots.filter((s) => s.kind === 'ref').length;
         const linkNote = refs > 0 ? ` (${refs} linked ${refs === 1 ? 'build' : 'builds'})` : '';
-        setStatus({ tone: 'ok', text: `Saved party loadout "${record.name}"${linkNote}.` });
+        const squadNote = record.roster !== undefined ? ' with squad classes & races' : '';
+        setStatus({ tone: 'ok', text: `Saved party loadout "${record.name}"${squadNote}${linkNote}.` });
       } else if (savedRecord !== undefined) {
         renamePartyLoadout(savedRecord.id, mode.draft);
         setMode({ kind: 'idle' });
@@ -203,6 +209,15 @@ export function PartyLoadoutBar({
               </>
             ) : (
               <>
+                {savedRecord.roster !== undefined && savedRecord.roster.length > 0 && (
+                  <>
+                    Squad:{' '}
+                    {savedRecord.roster
+                      .map((r) => (r.classId !== null && CLASSES.has(r.classId) ? CLASSES.get(r.classId).name : 'Random'))
+                      .join(', ')}{' '}
+                    ·{' '}
+                  </>
+                )}
                 {tacticName(savedRecord.stance)} · {tacticName(savedRecord.formation)} · {savedRecord.slots.length}{' '}
                 {savedRecord.slots.length === 1 ? 'slot' : 'slots'}
                 {refCount > 0 && ` (${refCount} linked ${refCount === 1 ? 'build' : 'builds'})`}
@@ -216,6 +231,18 @@ export function PartyLoadoutBar({
           nameLabel="Loadout name"
           placeholder="New loadout name…"
           deleteTargetName={savedRecord?.name ?? ''}
+          saveExtra={
+            allowRoster ? (
+              <label className={styles.rosterToggle}>
+                <input
+                  type="checkbox"
+                  checked={includeRoster}
+                  onChange={(e) => setIncludeRoster(e.currentTarget.checked)}
+                />
+                Include classes &amp; races
+              </label>
+            ) : undefined
+          }
           onDraftChange={(draft) => setMode((prev) => (prev.kind === 'save' || prev.kind === 'rename' ? { ...prev, draft } : prev))}
           onSubmitName={handleSubmitName}
           onConfirmDelete={handleConfirmDelete}

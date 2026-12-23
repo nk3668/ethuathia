@@ -449,4 +449,65 @@ describe('In-dungeon UX pass (ETH-384)', () => {
     expect(within(dialog).getByLabelText('Currency banked versus lost')).toBeTruthy();
     expect(within(dialog).getByRole('list', { name: 'Renown per floor' }).querySelectorAll('span[class*="floorBarFill"]').length).toBeGreaterThan(0);
   });
+
+  it('shows gear compare pip and delta note in Pack hover, and defaults 3-hero Party cards to Stats sub-tab', async () => {
+    const user = userEvent.setup();
+    const state = createRun(
+      {
+        party: [
+          { name: 'Mira', classId: 'class.vanguard', raceId: 'race.human' },
+          { name: 'Oren', classId: 'class.lorekeeper', raceId: 'race.human' },
+          { name: 'Kael', classId: 'class.vanguard', raceId: 'race.human' },
+        ],
+        depth: 2,
+        floorText: ['#######', '#@.@.@#', '#######'],
+        monsters: false,
+      },
+      7,
+    );
+    const snap = snapshot(state);
+    const miraId = state.party[0] as number;
+    const miraPack = snap.domains.items.members[miraId];
+    if (miraPack === undefined) throw new Error('missing mira pack');
+    snap.domains.items.members[miraId] = {
+      ...miraPack,
+      items: [
+        {
+          def: 'item.iron_cap',
+          name: 'Iron cap',
+          qty: 1,
+          weight: 3,
+          value: 5,
+          usable: false,
+          quality: 'uncommon',
+          compare: 'upgrade',
+          compareNote: '▲ Upgrade vs empty head slot: Armor +1.',
+        },
+      ],
+    };
+    useSimStore.getState().receiveSnapshot(snap);
+
+    render(<PartyColumn compact={false} />);
+    const party = screen.getByRole('region', { name: 'Party' });
+    // 3-hero party defaults to Stats sub-tab (Gear/Pack hidden until clicked).
+    expect(within(party).getByRole('list', { name: 'Attributes' })).toBeTruthy();
+    expect(within(party).queryByRole('region', { name: 'Equipped gear' })).toBeNull();
+    expect(within(party).queryByRole('region', { name: 'Pack' })).toBeNull();
+
+    const tablist = within(party).getByRole('tablist', { name: 'Mira view' });
+    await user.click(within(tablist).getByRole('tab', { name: /Gear/ }));
+    expect(within(party).getByRole('region', { name: 'Equipped gear' })).toBeTruthy();
+    expect(within(party).queryByRole('list', { name: 'Attributes' })).toBeNull();
+
+    await user.click(within(tablist).getByRole('tab', { name: /Pack \(1\)/ }));
+    const pack = within(party).getByRole('region', { name: 'Pack' });
+    expect(pack.querySelector('[data-compare="upgrade"]')?.textContent?.trim()).toBe('▲');
+    await user.hover(within(pack).getByText('Iron cap'));
+    expect((await screen.findByRole('tooltip')).textContent).toContain('▲ Upgrade vs empty head slot: Armor +1.');
+
+    await user.click(within(tablist).getByRole('tab', { name: 'All' }));
+    expect(within(party).getByRole('list', { name: 'Attributes' })).toBeTruthy();
+    expect(within(party).getByRole('region', { name: 'Equipped gear' })).toBeTruthy();
+    expect(within(party).getByRole('region', { name: 'Pack' })).toBeTruthy();
+  });
 });

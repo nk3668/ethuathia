@@ -273,6 +273,82 @@ export function weighGear(state: RunState, wearer: Entity | undefined, a: ItemIn
   return weighGearTotals(statTotals(state, wearer, a, knownOnly), statTotals(state, wearer, b, knownOnly), wearer);
 }
 
+/** Verdict badge kind for comparing a pack or stash item against what is currently equipped (ETH-384). */
+export type GearCompareKind = 'upgrade' | 'downgrade' | 'sidegrade' | 'same';
+
+/** Concise hover comparison between a candidate piece of gear and the worn item it would replace (ETH-384). */
+export interface GearCompareSummary {
+  readonly kind: GearCompareKind;
+  /** Plain-English delta note, e.g. "▲ Upgrade vs Quilted jerkin: Armor +2, Evasion −1, Max HP +6." */
+  readonly note: string;
+}
+
+/**
+ * Visible stat-delta comparison between `item` and the item `entity` currently wears in its
+ * target slot (`slotFor`). Strictly respects identification secrecy (`isInstanceTypeKnown` +
+ * `knownOnly = true`) so unidentified items never leak hidden stats or curses.
+ */
+export function gearCompareSummary(state: RunState, entity: Entity, item: ItemInstance): GearCompareSummary | null {
+  if (itemDef(item).gear === undefined) return null;
+  if (!isInstanceTypeKnown(state, item)) return null;
+  const slot = slotFor(entity, item);
+  if (slot === null) return null;
+  const worn = equippedIn(entity, slot);
+  const ta = statTotals(state, entity, item, true, false, true);
+  const tb = statTotals(state, entity, worn, true, false, true);
+  if (ta === null || tb === null) return null;
+
+  const deltas: string[] = [];
+  for (const key of new Set([...ta.keys(), ...tb.keys()])) {
+    const [op = '', stat = ''] = key.split(':');
+    const statLabel = isStatId(stat) ? STAT_INFO[stat].label : stat;
+    if (op === 'mul') {
+      const deltaPct = Math.round(((ta.get(key) ?? 1) - (tb.get(key) ?? 1)) * 100);
+      if (deltaPct !== 0) deltas.push(`${statLabel} ${deltaPct > 0 ? '+' : '−'}${Math.abs(deltaPct)}%`);
+    } else {
+      const delta = (ta.get(key) ?? 0) - (tb.get(key) ?? 0);
+      if (Math.abs(delta) > 1e-9) {
+        const unit = isStatId(stat) && STAT_INFO[stat].percent === true ? '%' : '';
+        deltas.push(`${statLabel} ${delta > 0 ? '+' : '−'}${Number(Math.abs(delta).toFixed(2))}${unit}`);
+      }
+    }
+  }
+
+  const cmp = compareTotals(ta, tb);
+  const target = worn === null ? `empty ${EQUIP_SLOT_INFO[slot].label.toLowerCase()} slot` : itemName(state, worn, entity);
+  let kind: GearCompareKind;
+  let label: string;
+  if (isKnownCursed(state, item)) {
+    kind = 'downgrade';
+    label = '▼ Cursed';
+  } else if (cmp === 'better') {
+    kind = 'upgrade';
+    label = '▲ Upgrade';
+  } else if (cmp === 'worse') {
+    kind = 'downgrade';
+    label = '▼ Downgrade';
+  } else if (cmp === 'same') {
+    kind = 'same';
+    label = '= Same stats';
+  } else {
+    const w = weighTotals(ta, tb, entity);
+    if (w !== null && w.net > GEAR_VALUE_EPSILON) {
+      kind = 'upgrade';
+      label = w.role !== undefined ? `▲ Upgrade (${w.role})` : '▲ Upgrade';
+    } else if (w !== null && w.net < -GEAR_VALUE_EPSILON) {
+      kind = 'downgrade';
+      label = w.role !== undefined ? `▼ Downgrade (${w.role})` : '▼ Downgrade';
+    } else {
+      kind = 'sidegrade';
+      label = '≈ Sidegrade';
+    }
+  }
+
+  if (deltas.length > 0) return { kind, note: `${label} vs ${target}: ${deltas.join(', ')}.` };
+  if (kind === 'same') return { kind, note: `= Same stats as ${target}.` };
+  return null;
+}
+
 /**
  * Where `item` goes when put on without naming a slot: the first of its slots that is empty,
  * otherwise the first uncursed slot it fits, otherwise its first slot. `null` if it can't be worn.
