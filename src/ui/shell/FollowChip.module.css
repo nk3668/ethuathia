@@ -26,8 +26,8 @@
   border-color: var(--danger);
 }
 
-.slot {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-weight: var(--font-weight-heading);
+/* The slot badge sits in the line of text, no taller than it, so the chip matches the run status. */
+.chip .badge {
+  height: var(--line-height-label);
+  vertical-align: top;
 }

@@ -7,11 +7,7 @@ import { useFollowStore } from '../stores/followStore';
 import { useSimStore } from '../stores/simStore';
 import { cycleSelection, useUiStore } from '../stores/uiStore';
 import styles from './FollowChip.module.css';
-
-/** A party member's slot number in the chip. */
-function ChipSlot({ slot }: { slot: number }) {
-  return <span className={styles.slot}>{slot}</span>;
-}
+import { SlotBadge } from './SlotBadge';
 
 /**
  * Who the map follows and on which floor (ETH-381), over the map's top-left beside the run status.
@@ -97,7 +93,7 @@ export function FollowChip() {
         }}
       >
         {alive && (wholeFloor ? 'Showing ' : 'Following ')}
-        <ChipSlot slot={slot} /> {name}
+        <SlotBadge slot={slot} className={styles.badge} /> {name}
         {!alive && (holding ? ' fell' : ' fell here')}
         {depth !== null && ` · Floor ${depth}`}
         {holding && ' · moving on'}

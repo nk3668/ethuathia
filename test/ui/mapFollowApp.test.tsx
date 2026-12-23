@@ -297,6 +297,8 @@ describe('the follow chip', () => {
   it('says who is followed on which floor, and a click follows the next living one', () => {
     const [, oren, tamsin] = boot();
     expect(chip().textContent).toBe('Following 1 Mira · Floor 1');
+    // The slot badge is for the eye; screen readers hear the name.
+    expect(screen.getByRole('button', { name: 'Following Mira · Floor 1' })).toBe(chip());
     kill(oren);
     fireEvent.click(chip());
     expect(selected()).toBe(tamsin);

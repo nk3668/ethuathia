@@ -350,7 +350,7 @@ describe('RunSummary', () => {
     const items = within(screen.getByRole('region', { name: 'The party' }))
       .getAllByRole('listitem')
       .map((li) => li.textContent);
-    expect(items).toEqual(['Mira ✝ was slain by a slate hound on floor 3', 'Oren ✝ died poisoned by a mire toad on floor 2']);
+    expect(items).toEqual(['1 Mira ✝ was slain by a slate hound on floor 3', '2 Oren ✝ died poisoned by a mire toad on floor 2']);
   });
 
   it('mirrors the auto-restart toggle in Options, saved in the profile settings', async () => {

@@ -9,7 +9,7 @@ import { CONTRACTS, ITEMS } from '../../content';
 import { NEAR_DEATH_FRACTION } from '../../sim';
 import type { Snapshot } from '../../sim';
 import { parseHex } from './color';
-import { PARTY_HUES } from './glyphs';
+import { partyColor } from '../partyColors';
 import type { TileRectFn } from './vfx';
 
 export type EdgePipKind = 'ally' | 'stairsUp' | 'stairsDown' | 'relic';
@@ -123,8 +123,7 @@ export function computeEdgePips(
     if (!m.alive || m.floor !== snap.floor.id) return;
     const slot = idx + 1;
     const lowHp = m.maxHp > 0 && m.hp / m.maxHp < NEAR_DEATH_FRACTION;
-    const hue = PARTY_HUES[idx % PARTY_HUES.length] as string;
-    maybePush('ally', m.pos, lowHp ? `${slot}!` : String(slot), lowHp ? palette.danger : hue, lowHp);
+    maybePush('ally', m.pos, lowHp ? `${slot}!` : String(slot), lowHp ? palette.danger : partyColor(slot), lowHp);
   });
 
   // 2. Remembered stairs on the shown floor.
