@@ -68,6 +68,18 @@ export const FLOORS_LOG_TEXT: LogTextRecord<FloorsEvent> = {
       return e.reason === 'fled' ? `${nameOf(e.actor)} flees the ${way}. The party won’t go back this run.` : `The party is getting nowhere and gives up on the ${way}.`;
     },
   },
+  floorCharted: {
+    category: 'discovery',
+    text: (e, nameOf) => `${nameOf(e.actor)} finds floor ${e.depth}, the one below, charted in the survey notes.`,
+  },
+  floorMapped: {
+    category: 'discovery',
+    text: (e) => `The survey notes map floor ${e.depth}: its walls, doors, stairs and gates are on the map, not seen yet.`,
+  },
+  ambushSprung: {
+    category: 'discovery',
+    text: (e, nameOf) => `The rubble walls of the camp burst as ${nameOf(e.actor)} steps in: ${e.count} ${e.count === 1 ? 'thing digs' : 'things dig'} out of them!`,
+  },
   gateRefused: {
     category: 'system',
     text: (e, nameOf) => `${nameOf(e.actor)} can’t open it. ${e.reason}`,
@@ -80,6 +92,11 @@ export const FLOORS_LOG_TEXT: LogTextRecord<FloorsEvent> = {
       const article = encounterArticle(ENCOUNTERS.has(e.encounter) ? ENCOUNTERS.get(e.encounter) : { name: e.encounter });
       return [`${nameOf(e.actor)} sees ${article} `, thing(e.encounter), '.'];
     },
+  },
+  scenerySighted: {
+    category: 'discovery',
+    quietWhen: () => true,
+    text: (e, nameOf) => [`${nameOf(e.actor)} sees a `, mention(e.def, (findDef(e.def)?.name ?? 'thing').toLowerCase()), '.'],
   },
   curtainSighted: {
     category: 'discovery',
@@ -122,6 +139,10 @@ export const FLOORS_LOG_TEXT: LogTextRecord<FloorsEvent> = {
   encounterSpawned: {
     category: 'discovery',
     text: (e) => ['Something stirs near the ', thing(e.encounter), '.'],
+  },
+  encounterWoke: {
+    category: 'discovery',
+    text: (e, nameOf) => ['The ', thing(e.encounter), ` wakes whatever stood dormant, and draws it to ${nameOf(e.actor)}.`],
   },
   encounterSpent: {
     category: 'discovery',

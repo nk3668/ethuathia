@@ -49,6 +49,9 @@ import type { StairsDir } from './dungeon';
 import { announceStratum, reachedStrata } from './stratumView';
 import type { SectionPlacement } from './sectionChoice';
 import { INTERACT_ACTION } from './encounterOutcomes';
+import { springAmbush } from './ambush';
+import { applyPendingMap } from './mapReveal';
+import type { SurveyEvent } from './surveyEvents';
 import { interactViews } from './encounters';
 import type { InteractView } from './encounters';
 import type { EncounterEvent, InteractRequest } from './encounterOutcomes';
@@ -86,6 +89,9 @@ export * from './sectionBar';
 export * from './sectionVerdict';
 export * from './sectionVisit';
 export * from './sectionTypes';
+export * from './ambush';
+export * from './mapReveal';
+export type * from './surveyEvents';
 
 /** The events this domain emits (bodies, without `turn`). Each has wording in `ui/shell/logText/floors.ts`. */
 export type FloorsEvent =
@@ -113,6 +119,8 @@ export type FloorsEvent =
    * a victory if its victory checks pass, else a retreat (ETH-062).
    */
   | { type: 'leftDungeon'; actor: EntityId; party: EntityId[]; floor: FloorId; pos: Pos }
+  /** Notes and ambushes of the Collapsed Survey (ETH-307). */
+  | SurveyEvent
   /** Seeing and using encounters (ETH-116), fountains included. */
   | EncounterEvent
   | GateEvent
@@ -169,6 +177,8 @@ export interface FloorsState {
   observedFountains: Record<EntityId, string>;
   /** How far the party's visit to each floor's bonus section has got (ETH-376). Absent until the first visit. */
   sectionVisits?: Record<FloorId, SectionVisitStage>;
+  /** Floors a survey's notes have charted that nobody has reached yet (ETH-307): mapped on arrival. Absent when none. */
+  mapPending?: FloorId[];
 }
 
 /** This domain's slice of the snapshot, at `snapshot.domains.floors`. Plain data. */
@@ -291,6 +301,8 @@ export const FLOORS_ACTIONS: ActionRecord<FloorsRequest> = {
       emit({ type: 'tookStairs', actor: actor.id, dir, from, to, depth, pos: { x: pos.x, y: pos.y } });
       emit({ type: 'floorEntered', actor: actor.id, floor: to, depth, firstVisit, floorType: floorTypeOf(state, to) });
       announceStratum(state, to, depth, firstVisit, emit);
+      // A survey's map of this floor (ETH-307), before the talents below, which then find its stairs known.
+      applyPendingMap(state, to, actor.id, emit);
       // Talents that act on arrival, such as Lay of the Land (ETH-201).
       fireTrigger(state, actor, TRIGGER_FLOOR_ENTERED.id, emit);
       // Repopulate visited floors on the return trip (or continuously with the Guild Hall flag, ETH-025 / ETH-136).
@@ -409,6 +421,7 @@ export const FLOORS_DOMAIN: SimDomain<FloorsTypes> = {
   triggers: [TRIGGER_FLOOR_ENTERED],
   effectHandlers: [EFFECT_REVEAL_STAIRS as EffectHandler],
   snapshot: floorsSnapshot,
+  turnEnd: springAmbush,
   conditions: [...FLOORS_CONDITIONS, ...FOUNTAIN_CONDITIONS, ...ENCOUNTER_CONDITIONS, ...SECTION_CONDITIONS, ...REWARD_CONDITIONS],
   ruleActions: [...FLOORS_RULE_ACTIONS, ...ENCOUNTER_RULE_ACTIONS, ...SECTION_RULE_ACTIONS, ...REWARD_RULE_ACTIONS],
   genSteps: FOUNTAIN_GEN_STEPS,
@@ -421,6 +434,7 @@ export const FLOORS_DOMAIN: SimDomain<FloorsTypes> = {
       ...(e.outcomeId !== undefined && DRAUGHTS.has(e.outcomeId) ? [{ id: e.outcomeId, mark: 'seen' as const }] : []),
     ],
     curtainSighted: (e) => (FEATURES.has(e.def) ? [{ id: e.def, mark: 'seen' }] : []),
+    scenerySighted: (e) => (FEATURES.has(e.def) ? [{ id: e.def, mark: 'seen' }] : []),
     // A gate's own Codex entry (ETH-303): nothing about its section is learned from anything else.
     gateSighted: (e) => (BONUS_SECTIONS.has(e.section) ? [{ id: BONUS_SECTIONS.get(e.section).gate, mark: 'seen' }] : []),
     gateOpened: (e) => (BONUS_SECTIONS.has(e.section) ? [{ id: BONUS_SECTIONS.get(e.section).gate, mark: 'used' }] : []),

@@ -49,8 +49,23 @@ export type EncounterOutcome =
    * part's secret `data`, into the user's pack. The builder that places the encounter rolls it. Needs one use.
    */
   | { readonly kind: 'loot'; readonly tier: number }
-  /** Monsters appear on the free tiles nearest the encounter. */
-  | { readonly kind: 'spawn'; readonly monster: string; readonly count?: number }
+  /**
+   * Monsters appear on the free tiles nearest the encounter. With `scaled` (ETH-387) each is raised from
+   * its own Danger to the floor's (`scaledToDanger`); left out, each has its def's numbers.
+   */
+  | { readonly kind: 'spawn'; readonly monster: string; readonly count?: number; readonly scaled?: boolean }
+  /**
+   * The Bell ward (ETH-306) on every living party member on the floor: `percent` of each one's maximum HP,
+   * rounded and at least 1, until spent.
+   */
+  | { readonly kind: 'bellWard'; readonly percent: number }
+  /** Every dormant monster on the floor wakes and is alerted to the user (ETH-306). */
+  | { readonly kind: 'wake' }
+  /**
+   * The party is given a map of the floor below (ETH-307): walls, floors, doors, both stairs and any section gate,
+   * and nothing else (`src/sim/floors/mapReveal.ts`). Applied on arrival there, or at once if it was already visited.
+   */
+  | { readonly kind: 'mapNextFloor' }
   /**
    * One row picked by weight. `rollAt: 'placement'` rolls every use when the floor is built (only as
    * a def's single `outcome`); `'use'` rolls when it is used. `'draughts'` is the fountain table:
@@ -128,7 +143,9 @@ const outcomeSchema: z.ZodType<EncounterOutcome> = z.lazy(() =>
     z.strictObject({ kind: z.literal('gold'), amount: positiveInt }),
     z.strictObject({ kind: z.literal('fragments'), amount: positiveInt }),
     z.strictObject({ kind: z.literal('loot'), tier: positiveInt.max(MAX_LOOT_TIER, `must be at most ${MAX_LOOT_TIER}`) }),
-    z.strictObject({ kind: z.literal('spawn'), monster: z.string().min(1), count: positiveInt.optional() }),
+    z.strictObject({ kind: z.literal('spawn'), monster: z.string().min(1), count: positiveInt.optional(), scaled: z.boolean().optional() }),
+    z.strictObject({ kind: z.literal('bellWard'), percent: positiveInt }),
+    z.strictObject({ kind: z.literal('wake') }),
     z.strictObject({
       kind: z.literal('table'),
       rollAt: z.enum(['placement', 'use']),
@@ -140,6 +157,7 @@ const outcomeSchema: z.ZodType<EncounterOutcome> = z.lazy(() =>
       ]),
     }),
     z.strictObject({ kind: z.literal('all'), outcomes: z.array(outcomeSchema).min(1) }),
+    z.strictObject({ kind: z.literal('mapNextFloor') }),
   ]),
 );
 
@@ -199,6 +217,9 @@ function outcomeRefs(path: string, outcome: EncounterOutcome): ContentRef[] {
     case 'fragments':
     case 'find':
     case 'loot':
+    case 'bellWard':
+    case 'wake':
+    case 'mapNextFloor':
       return [];
     case 'spawn':
       return [{ path: `${path}.monster`, kind: 'monster', id: outcome.monster }];

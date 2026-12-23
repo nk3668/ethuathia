@@ -5,7 +5,7 @@ import type { Def, Grid, Pos, Rng } from '../../core';
 import type { DungeonDef } from '../../content';
 import type { FloorPlan, PlannedItem } from '../floorText';
 import type { FloorRisk } from '../gen/types';
-import type { FloorId, SectionArea, SectionSide } from '../state';
+import type { FloorId, SectionAmbush, SectionArea, SectionSide } from '../state';
 
 /** What a floor's section is built for. */
 export interface SectionFloorContext {
@@ -48,6 +48,8 @@ export interface SectionDraft extends SectionFloorContext {
   features: FloorPlan['features'];
   items: PlannedItem[];
   spawns: NonNullable<FloorPlan['spawns']>;
+  /** Where the type's `ambush` is sprung and where it comes out (ETH-307). Left out for a type with none. */
+  ambush?: SectionAmbush;
 }
 
 /** A layout builder, as stored in `SECTION_BUILDERS`. Must be deterministic from the draft alone. */

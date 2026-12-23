@@ -14,7 +14,7 @@
  * and the option's hit count goes up.
  */
 import type { Pos } from '../../core';
-import { getMemory } from '../perception';
+import { getMemory, knownFeatures } from '../perception';
 import type { AiCtx } from './types';
 import { stanceParamOf } from './stanceParams';
 import { buildGoalMap, UNREACHABLE } from '../goalMap';
@@ -68,7 +68,7 @@ export function penalizeCacheRooms(ctx: AiCtx, paths: PathGrid): void {
 /** The remembered stairs down on the actor's floor. */
 function knownStairsDown(ctx: Pick<AiCtx, 'state' | 'actor'>): Pos[] {
   const { width } = getMemory(ctx.state, ctx.actor.floor).terrain;
-  return Object.entries(getMemory(ctx.state, ctx.actor.floor).features)
+  return Object.entries(knownFeatures(getMemory(ctx.state, ctx.actor.floor)))
     .filter(([, r]) => r.feature.kind === 'stairs' && r.feature.dir === 'down')
     .map(([i]) => ({ x: Number(i) % width, y: Math.floor(Number(i) / width) }));
 }

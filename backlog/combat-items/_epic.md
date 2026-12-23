@@ -70,3 +70,4 @@ More items are added when M1 becomes the current milestone.
 - [x] [ETH-364 Stop auto-equip risking a curse for unidentified gear the wearer is untrained with](ETH-364-untrained-unidentified-gear.md)
 - [ ] [ETH-372 Decide whether an untrained wearer keeps an item's full Speed bonus](ETH-372-untrained-speed-bonus.md)
 - [ ] [ETH-375 Split equipment.ts into smaller modules](ETH-375-split-equipment-module.md)
+- [ ] [ETH-385 Give gear from encounters the same Wits identify roll as floor pickups](ETH-385-encounter-gear-identify-roll.md)

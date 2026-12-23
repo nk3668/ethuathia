@@ -9,7 +9,7 @@ epic: ui-shell
 size: M
 depends_on: []
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 ## Summary
@@ -35,3 +35,4 @@ Nate asked for it (2026-12-22): it should be easy to discern who is who. Today o
 
 ## Log
 - 2026-12-22: Created at Nate's request during Wave 13. For M5.6, whenever there is room; not placed in a wave yet.
+- 2026-12-23: Placed in M5.6 Wave 16 with ETH-381 by Claude (Nate left the choice).

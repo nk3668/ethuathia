@@ -103,6 +103,7 @@ function effectSummary(def: StatusDef): string {
   else if (def.disables === 'abilities') parts.push('Cannot use abilities or monster powers');
   if (def.immobilizes === true) parts.push('Cannot move');
   if (def.shield === true) parts.push('Absorbs incoming damage until broken');
+  if (def.untilSpent === true) parts.push('Lasts until spent or the run ends, on every floor');
   if (def.guards === true) parts.push('Redirects blows to an adjacent guard');
   if (def.behavior === 'taunt') parts.push('Forces focus on the taunter (creatures only)');
   else if (def.behavior === 'fear') parts.push('Forces fleeing from the source (creatures and adventurers)');
@@ -129,7 +130,7 @@ export default defineCodexRenderer({
     },
     {
       label: 'Stacking',
-      value: def.stacking === 'stack' ? `${STACKING_TEXT.stack} (up to ${def.maxStacks ?? DEFAULT_MAX_STACKS})` : STACKING_TEXT[def.stacking],
+      value: def.untilSpent === true ? 'Never renewed' : def.stacking === 'stack' ? `${STACKING_TEXT.stack} (up to ${def.maxStacks ?? DEFAULT_MAX_STACKS})` : STACKING_TEXT[def.stacking],
       hint: `What happens when it lands again while active.${def.group !== undefined ? ` Shares its slot with others of group ${statusGroup(def)}.` : ''}`,
     },
     { label: 'Kind', value: def.harmful ? 'Harmful' : 'Helpful', hint: 'Harmful statuses are debuffs.', key: true },

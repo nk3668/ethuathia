@@ -458,7 +458,8 @@ registerInvariant('stats.parts', (state) => {
     for (const s of stats.statuses) {
       const known = STATUSES.has(s.status);
       if (!known) problems.push(`entity ${entity.id} has unknown status "${s.status}"`);
-      if (!Number.isInteger(s.remaining) || s.remaining <= 0) {
+      const lasting = known && STATUSES.get(s.status).untilSpent === true;
+      if (!Number.isInteger(s.remaining) || (lasting ? s.remaining !== 0 : s.remaining <= 0)) {
         problems.push(`entity ${entity.id} has status "${s.status}" with ${s.remaining} turns left`);
       }
       if (!Number.isFinite(s.potency) || s.potency <= 0) problems.push(`entity ${entity.id} has status "${s.status}" at potency ${s.potency}`);

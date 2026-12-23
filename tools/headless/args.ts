@@ -188,7 +188,7 @@ Tactics (named on the command line they need not be unlocked in the Library, so 
   --open-sections         the guild holds every live section type's chart, so parties visit them (ETH-383). Not the test section
   --stuck-by-rule         after the report, print the stuck events grouped by rule and action, floor, stratum and floor size
                           and type, with the seeds behind each row, and a separate table of the notices that are not stuck
-                          events (zone tolerated, zone hold ended, floor net). The records also go in --json. With --compare
+                          events (recovery rest, zone tolerated, zone hold ended, floor net). The records also go in --json. With --compare
                           the base ref runs it too and each row shows base -> new (a base that predates the flag says so).
                           Counts only stuck events; the default report and state hashes are unchanged. Not with --party-sweep or --tactics-sweep
   --jobs N                worker threads to run seeds on, 1 to ${MAX_JOBS} (default: CPU cores - 1; 1 runs

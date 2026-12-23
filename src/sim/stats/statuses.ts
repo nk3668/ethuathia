@@ -7,6 +7,8 @@
  *   expires with a `statusExpired` event. A status applied during the holder's own action counts
  *   that turn, so a 3-turn potion lasts the rest of that turn and the next two.
  * - **Triggers** in a status's bundle fire like any bundle's (`trigger.turn_start` each turn).
+ * - **Until spent** (`StatusDef.untilSpent`, ETH-306): a shield with no turns (`remaining` 0). Only
+ *   `grantLastingShield` puts it on, and only damage takes it off.
  */
 import { DEFAULT_MAX_STACKS, STATUSES, statusGroup, statusResistMode } from '../../content';
 import { Rng } from '../../core';
@@ -71,6 +73,7 @@ export function applyStatus(
   quietRefresh = false,
 ): boolean {
   const def = STATUSES.get(statusId);
+  if (def.untilSpent === true) throw new Error(`Status "${statusId}" lasts until spent: use grantLastingShield`);
   if (!Number.isInteger(turns) || turns <= 0) throw new Error(`Status "${statusId}" needs whole turns above 0, got ${turns}`);
   if (!Number.isFinite(potency) || potency <= 0) throw new Error(`Status "${statusId}" needs a potency above 0, got ${potency}`);
   const shield = def.shield === true ? (shieldAmount ?? Math.max(1, Math.round(potency))) : undefined;
@@ -174,9 +177,35 @@ export function applyStatus(
   return true;
 }
 
+/** True for a status with no duration (`StatusDef.untilSpent`). */
+function isLasting(statusId: string): boolean {
+  return STATUSES.has(statusId) && STATUSES.get(statusId).untilSpent === true;
+}
+
 /**
- * Absorbs up to `incoming` damage across any active `shield` statuses (`status.warded`, ETH-199),
- * emitting `shieldAbsorbed` for each shield hit and removing shields whose pool reaches 0. Returns
+ * Puts a shield of `amount` that lasts until spent on `entity` (the Bell ward, ETH-306). One already
+ * held is left as it is: nothing renews it. Returns whether it was put on.
+ */
+export function grantLastingShield(state: RunState, entity: Entity, statusId: string, amount: number, emit: Emit): boolean {
+  if (!isLasting(statusId)) throw new Error(`Status "${statusId}" does not last until spent`);
+  if (!Number.isInteger(amount) || amount <= 0) throw new Error(`Shield status "${statusId}" needs whole shield above 0, got ${amount}`);
+  if (entity.actor === undefined || entity.actor.hp <= 0) return false;
+  const statuses = ensureStats(entity).statuses;
+  if (statuses.some((s) => s.status === statusId)) return false;
+  statuses.push({ status: statusId, remaining: 0, potency: 1, shield: amount });
+  emit({ type: 'statusApplied', actor: entity.id, status: statusId, turns: 0, potency: 1, mode: 'new', shield: amount });
+  clampVitals(state, entity);
+  return true;
+}
+
+/** What is left of `entity`'s shields that last until spent. */
+export function lastingShield(entity: Entity): number {
+  return (entity.stats?.statuses ?? []).reduce((sum, s) => (isLasting(s.status) ? sum + (s.shield ?? 0) : sum), 0);
+}
+
+/**
+ * Absorbs up to `incoming` damage across any active `shield` statuses (`status.warded`, ETH-199):
+ * those that run out by themselves first, then those that last until spent, emitting `shieldAbsorbed` for each shield hit and removing shields whose pool reaches 0. Returns
  * the total damage absorbed.
  */
 export function absorbShield(entity: Entity, incoming: number, emit: Emit, source: string): number {
@@ -184,7 +213,8 @@ export function absorbShield(entity: Entity, incoming: number, emit: Emit, sourc
   let left = incoming;
   let absorbedTotal = 0;
   const depleted: ActiveStatus[] = [];
-  for (const s of entity.stats.statuses) {
+  const shields = [...entity.stats.statuses].sort((a, b) => Number(isLasting(a.status)) - Number(isLasting(b.status)));
+  for (const s of shields) {
     if (left <= 0) break;
     if (STATUSES.get(s.status).shield !== true || (s.shield ?? 0) <= 0) continue;
     const pool = s.shield as number;
@@ -210,7 +240,7 @@ export function removeStatus(state: RunState, entity: Entity, statusId: string, 
   const stats = entity.stats;
   if (stats === undefined) return 0;
   const group = statusGroup(STATUSES.get(statusId));
-  const removed = stats.statuses.filter((s) => statusGroup(STATUSES.get(s.status)) === group);
+  const removed = stats.statuses.filter((s) => statusGroup(STATUSES.get(s.status)) === group && !isLasting(s.status));
   if (removed.length === 0) return 0;
   stats.statuses = stats.statuses.filter((s) => !removed.includes(s));
   for (const s of removed) emit({ type: 'statusRemoved', actor: entity.id, status: s.status });
@@ -233,7 +263,7 @@ export function removeStatusesWhere(
 ): number {
   const stats = entity.stats;
   if (stats === undefined) return 0;
-  const removed = stats.statuses.filter((s) => STATUSES.has(s.status) && pick(s.status)).slice(0, max ?? stats.statuses.length);
+  const removed = stats.statuses.filter((s) => STATUSES.has(s.status) && !isLasting(s.status) && pick(s.status)).slice(0, max ?? stats.statuses.length);
   if (removed.length === 0) return 0;
   stats.statuses = stats.statuses.filter((s) => !removed.includes(s));
   for (const s of removed) emit({ type: 'statusRemoved', actor: entity.id, status: s.status, source });
@@ -264,11 +294,12 @@ export function tickStatuses(state: RunState, entity: Entity, emit: Emit): void 
   if (stats === undefined || stats.statuses.length === 0) return;
   const expired: ActiveStatus[] = [];
   for (const s of stats.statuses) {
+    if (isLasting(s.status)) continue;
     s.remaining--;
     if (s.remaining <= 0) expired.push(s);
   }
   if (expired.length === 0) return;
-  stats.statuses = stats.statuses.filter((s) => s.remaining > 0);
+  stats.statuses = stats.statuses.filter((s) => !expired.includes(s));
   for (const s of expired) {
     // The censer's self-inflicted Hobbled has no external inflicter. It can expire after the caster retreats out of sight.
     const recovery = s.status === 'status.hobbled' && s.by === undefined;

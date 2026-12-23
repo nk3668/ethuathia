@@ -9,7 +9,7 @@ epic: dungeon-gen
 size: M
 depends_on: [ETH-303, ETH-376, ETH-383]
 created: 2026-12-14
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 ## Summary
@@ -48,3 +48,4 @@ See [ETH-292](../town-meta/ETH-292-underfold-currency.md) and [ETH-293](../dunge
 - 2026-12-22: A fresh-context Claude review reproduced two defects, both fixed: casters could hit someone on the curtain who couldn't see them, and Reckless always left the keepers' items behind. The orchestrating session checked the fixes; there was no second review round.
 - 2026-12-22: Claude's reading of the stance rule, for Nate to confirm: picking up what the reward left on the ground is part of claiming it, so Cautious and Reckless collect it and then leave.
 - 2026-12-22: Trees are plain rock, with no terrain of their own. The food outcome is `find` (one item category at the floor's depth); `loot` is the vault's. For ETH-310: the keepers are the feature `feature.grove_keepers` with `encounter.grove_keepers`.
+- 2026-12-23: Nate confirmed that Cautious and Reckless collect what the keepers leave, then go.

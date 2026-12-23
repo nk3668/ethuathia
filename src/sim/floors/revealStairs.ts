@@ -32,6 +32,8 @@ export function revealStairsDown(state: RunState, floorId: string): Pos | null {
   const { width, cells } = getFloor(state, floorId).terrain;
   const i = stairs.pos.y * width + stairs.pos.x;
   if (memory.terrain.cells[i] !== 0 && memory.features[i] !== undefined) return null;
+  // On a survey's map already (ETH-307): nothing to add.
+  if (memory.mapped?.features[i] !== undefined) return null;
   memory.terrain.cells[i] = (cells[i] as number) + 1;
   memory.features[i] = { def: stairs.def, feature: clonePlain(stairs.feature) };
   return { x: stairs.pos.x, y: stairs.pos.y };

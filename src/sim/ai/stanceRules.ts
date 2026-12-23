@@ -9,7 +9,9 @@
  */
 import type { Pos } from '../../core';
 import { aiPathGrid, followMap, nameOf } from './navigate';
-import { fleeBelowOf } from './stanceParams';
+import { fleeBelowOf, stanceOf } from './stanceParams';
+import { optionName } from './tactics';
+import { validateAction } from '../actions';
 import { healBelowOf } from './habitParams';
 import { getFloor } from '../entities';
 import { openedSectionTest } from '../floors/openedSection';
@@ -17,7 +19,7 @@ import { sectionPending } from '../floors/sectionVisit';
 import { defineCondition, defineRuleAction, noParams } from './types';
 import type { AiCtx, ConditionDef, ParamParser, Resolved, RuleActionDef } from './types';
 import { adjacentEnemies, hpPercent, partyHpShare } from '../combat/rules';
-import { freshThreats, visibleThreats } from '../combat/threat';
+import { avoidedThreats, freshThreats, visibleThreats } from '../combat/threat';
 import { buildGoalMap, UNREACHABLE } from '../goalMap';
 import { carriesHealingPotion } from '../floors/fountains';
 import { knownStairs, headingOut, pursuitYieldsToFloorNet } from '../floors/rules';
@@ -74,6 +76,55 @@ const parsePercent: ParamParser<PercentParams> = (raw) => {
 };
 
 /**
+ * Everything `cond.delve_ready` asks beyond `stanceBlock`: stairs down known on a floor that has them, no section to visit,
+ * at least `percent`% of the floor seen, a contract still open and no contract item to fetch. The share seen, or `null`.
+ */
+function shareMet(ctx: AiCtx, percent: number): number | null {
+  const { state, actor } = ctx;
+  if (isBottomFloor(state, actor.floor) || knownStairs(state, actor.floor, 'down') === null) return null;
+  // A section the party means to visit comes before the descent (ETH-376).
+  if (sectionPending(ctx)) return null;
+  // The share is the main floor's: an opened section is extra (ETH-303), so it doesn't lower it.
+  const barred = openedSectionTest(getFloor(state, actor.floor)) ?? undefined;
+  const seen = Math.round(explored(state, actor.floor, barred).fraction * 100);
+  if (seen < percent) return null;
+  if (CONDITIONS.get('cond.contracts_complete').evaluate(ctx, undefined).ok) return null;
+  if (RULE_ACTIONS.get('act.recover_contract_item').resolve(ctx, undefined) !== null) return null;
+  return seen;
+}
+
+/** The baseline's ways down, in the order it tries them. */
+const WAYS_DOWN = ['act.descend', 'act.gather'] as const;
+
+/**
+ * Why `act.explore` stands down (ETH-382), or `null` when it may explore. A stance with a `cond.delve_ready` row
+ * heads down once its share of the floor is seen, but not with a threat in sight. Exploring then would take the threat out
+ * of view, the stance would head for the stairs, the threat would come back into view, and so on. So while the threat is
+ * the only thing holding the row back, exploring gives way and the baseline's own `act.descend` (or the wait at the stairs)
+ * runs. Exploring still happens when neither can act (the stairs can't be reached, or stuck detection dropped the rule), and
+ * while it is steering a wounded adventurer around a threat (`avoidedThreats`, ETH-148), which the way down does not do.
+ * `act.regroup` and the scout's ranging ahead ask `act.explore` whether there is ground to explore, so they stand down with it.
+ */
+export function exploreYieldsToStairs(ctx: AiCtx): string | null {
+  const { state, actor } = ctx;
+  const stance = stanceOf(actor);
+  const row = actor.ai.rules.find((r) => r.enabled && r.option === stance && r.condition.id === 'cond.delve_ready');
+  if (row === undefined) return null;
+  const params = parsePercent(row.condition.params);
+  if (typeof params === 'string') return null;
+  if (visibleThreats(state, actor).length === 0 || stanceBlock(ctx, { threats: false }) !== null) return null;
+  if (avoidedThreats(state, actor).length > 0) return null;
+  const dropped = actor.ai.memory.dropped;
+  if (dropped !== null && state.turn < dropped.until && WAYS_DOWN.some((id) => id === dropped.action)) return null;
+  if (shareMet(ctx, params.percent) === null) return null;
+  const canHeadDown = WAYS_DOWN.some((id) => {
+    const way = RULE_ACTIONS.get(id).resolve(ctx, undefined);
+    return way !== null && 'request' in way && validateAction(state, actor, way.request) === null;
+  });
+  return canHeadDown ? `${optionName(stance)}: the stairs are known and enough is seen, so not exploring past a threat in sight` : null;
+}
+
+/**
  * True when the party may head down: nothing more urgent, stairs down known on a floor that has
  * them, at least `percent`% of the floor seen, every contract still open (once all are done the
  * baseline turns back instead) and no contract item to fetch on this floor first.
@@ -86,18 +137,9 @@ export const COND_DELVE_READY = defineCondition({
     'and there is no contract item left to fetch on this floor, nor an open Reach the party means to visit.',
   parse: parsePercent,
   evaluate(ctx, { percent }) {
-    const { state, actor } = ctx;
     if (stanceBlock(ctx) !== null) return { ok: false, detail: '' };
-    if (isBottomFloor(state, actor.floor) || knownStairs(state, actor.floor, 'down') === null) return { ok: false, detail: '' };
-    // A section the party means to visit comes before the descent (ETH-376).
-    if (sectionPending(ctx)) return { ok: false, detail: '' };
-    // The share is the main floor's: an opened section is extra (ETH-303), so it doesn't lower it.
-    const barred = openedSectionTest(getFloor(state, actor.floor)) ?? undefined;
-    const seen = Math.round(explored(state, actor.floor, barred).fraction * 100);
-    if (seen < percent) return { ok: false, detail: '' };
-    if (CONDITIONS.get('cond.contracts_complete').evaluate(ctx, undefined).ok) return { ok: false, detail: '' };
-    if (RULE_ACTIONS.get('act.recover_contract_item').resolve(ctx, undefined) !== null) return { ok: false, detail: '' };
-    return { ok: true, detail: `stairs known, ${seen}% explored` };
+    const seen = shareMet(ctx, percent);
+    return seen === null ? { ok: false, detail: '' } : { ok: true, detail: `stairs known, ${seen}% explored` };
   },
   describe: ({ percent }) => `the stairs down are known and ${percent}% of the floor is seen`,
 });

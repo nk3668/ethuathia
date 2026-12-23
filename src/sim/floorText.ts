@@ -112,6 +112,8 @@ function featureChar(f: FeaturePart): string {
       return f.open ? '_' : '=';
     case 'curtain':
       return '|';
+    case 'scenery':
+      return ',';
   }
 }
 

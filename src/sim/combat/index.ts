@@ -86,6 +86,7 @@ export * from './actions';
 export { boltName, boltOf, boltOfDef, monsterAbilityDefs } from './monsterPowers';
 
 export * from './corpses';
+export { dangerGapOverlay, ownDanger, scaledToDanger } from './dangerScaling';
 export * from './death';
 export { habitYields } from './habitRules';
 export * from './encounters';

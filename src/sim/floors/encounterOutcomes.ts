@@ -2,11 +2,13 @@
  * Using an encounter (ETH-116): the `interact` action, its events, and what each kind of outcome
  * does. A new outcome kind doesn't compile until `HANDLERS` has its handler.
  */
-import { ENCOUNTERS, ITEMS, tableEntries } from '../../content';
+import { ENCOUNTERS, ITEMS, MONSTERS, tableEntries } from '../../content';
 import type { EncounterDef, EncounterOutcome, EncounterOutcomeKind, EncounterTableEntry } from '../../content';
 import { DIRS_8, Grid } from '../../core';
 import type { Pos, Rng } from '../../core';
 import type { ActionDef } from '../actions';
+import { scaledToDanger } from '../combat/dangerScaling';
+import { ringBellWard, wakeDormantMonsters } from './silentBell';
 import { spawnMonster } from '../combat/monsters';
 import type { Emit } from '../events';
 import { newItem } from '../items/instance';
@@ -20,11 +22,12 @@ import { runEffects } from '../stats/effects';
 import { isSheltered } from '../shelter';
 import { Terrain } from '../state';
 import type { ActorEntity, EntityId, FloorId, RunState } from '../state';
-import { arrivalTile } from './dungeon';
+import { arrivalTile, floorDanger } from './dungeon';
 import { storedLoot } from './encounterLoot';
 import { encounterTarget, encounterUseRng, hasUses, isDraughtOutcome, pickChoice, pickEntry } from './encounters';
 import type { EncounterEntity } from './encounters';
 import { gateForInteract, OPEN_GATE_ACTION } from './gates';
+import { mapNextFloor } from './mapReveal';
 
 export type EncounterEvent =
   /** A party member first saw the encounter entity `feature`. Says nothing about what it holds. */
@@ -39,6 +42,10 @@ export type EncounterEvent =
   | { type: 'encounterGranted'; actor: EntityId; feature: EntityId; encounter: string; gold?: number; item?: string; name?: string; identified?: false; qty: number; floor: FloorId; pos: Pos }
   /** Using `feature` brought out `count` monsters (ETH-383). Says nothing about what they are: each is learned on sight. */
   | { type: 'encounterSpawned'; actor: EntityId; feature: EntityId; encounter: string; count: number; floor: FloorId; pos: Pos }
+  /** Using `feature` woke dormant monsters (ETH-306). Says nothing of how many or what: some may be unseen. */
+  | { type: 'encounterWoke'; actor: EntityId; feature: EntityId; encounter: string; floor: FloorId; pos: Pos }
+  /** A party member first saw a piece of scenery (ETH-306), of feature def `def`. It teaches the Codex and stays out of the log. */
+  | { type: 'scenerySighted'; actor: EntityId; feature: EntityId; def: string; floor: FloorId; pos: Pos }
   /** A party member first saw the curtain `feature` (ETH-305), of feature def `def`. */
   | { type: 'curtainSighted'; actor: EntityId; feature: EntityId; def: string; floor: FloorId; pos: Pos }
   /** The encounter entity `feature` has no uses left. */
@@ -149,14 +156,24 @@ const HANDLERS: OutcomeHandlers = {
   },
   spawn(ctx, outcome) {
     const { state, entity, emit } = ctx;
+    const overlay = outcome.scaled === true ? scaledToDanger(MONSTERS.get(outcome.monster), floorDanger(state, getFloor(state, entity.floor).depth)) : undefined;
     let count = 0;
     while (count < (outcome.count ?? 1)) {
       const pos = arrivalTile(state, entity.floor, entity.pos, (tile) => isSheltered(state, entity.floor, tile));
       if (pos === null) break;
-      spawnMonster(state, outcome.monster, entity.floor, pos);
+      spawnMonster(state, outcome.monster, entity.floor, pos, overlay);
       count++;
     }
     if (count > 0) emit({ type: 'encounterSpawned', ...place(ctx), count });
+  },
+  bellWard(ctx, outcome) {
+    ringBellWard(ctx.state, targets(ctx, 'party'), outcome.percent, ctx.emit);
+  },
+  wake(ctx) {
+    if (wakeDormantMonsters(ctx.state, ctx.entity.floor, ctx.actor.pos) > 0) ctx.emit({ type: 'encounterWoke', ...place(ctx) });
+  },
+  mapNextFloor({ state, actor, entity, emit }) {
+    mapNextFloor(state, entity.floor, actor.id, emit);
   },
   table(ctx, outcome) {
     apply(ctx, pickEntry(tableEntries(outcome), ctx.rng()).outcome);
