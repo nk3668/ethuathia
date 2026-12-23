@@ -36,6 +36,6 @@ describe('a Trial Hall’s Mastery', () => {
     const lines = masteryBreakdown({ ...(gain as MasteryShare), levelBefore: 0, levelAfter: 1 });
     expect(lines).toContain('Trial Hall champion beaten: 75 (+30%) = 98');
     expect(lines.at(-1)).toContain('on all bonus terms above');
-    expect(MASTERY_HELP).toContain('75 for beating a Trial Hall’s champion');
+    expect(MASTERY_HELP).toContain('75 for beating a Trial Hall’s champion, all before any guild Mastery bonus');
   });
 });

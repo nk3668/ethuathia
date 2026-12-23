@@ -25,7 +25,7 @@ describe('the Trial Hall on screen', () => {
     const text = events.map((e) => describeEvent(e, () => 'Ana').text).join('\n');
     expect(text).toContain('Ana strikes the challenge stone.');
     expect(text).toContain('Something stirs near the challenge stone.');
-    expect(text).toContain('is beaten: each survivor on the floor earns 28 XP, and every class in the party gains 75 Mastery XP at run end.');
+    expect(text).toContain('is beaten: each survivor on the floor earns 28 XP, and every class in the party gains 75 Mastery XP at run end (both before bonuses).');
     expect(text).toContain('Challenge stone: +10 Chart Fragments.');
     expect(text).toContain('XP (the challenge won).');
   });

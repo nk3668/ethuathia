@@ -122,7 +122,7 @@ export default defineCodexRenderer({
             {
               label: 'Prize',
               value: `${TRIAL_XP_PER_DEPTH} XP per floor of depth, ${TRIAL_MASTERY} Mastery, ${TRIAL_FRAGMENTS} Chart Fragments`,
-              hint: `Called ${TRIAL_CHAMPION_ABOVE} Danger above the floor. An elite, so a party using Rally on bosses gathers for it, but it carries no gear. Its death pays, from any cause: the XP to each living member on its floor, the Mastery to each class at run end.`,
+              hint: `Called ${TRIAL_CHAMPION_ABOVE} Danger above the floor. An elite, so a party using Rally on bosses gathers for it, but it carries no gear. Its death pays, from any cause: the XP to each living member on its floor, the Mastery to each class at run end, both before the guild’s bonuses.`,
               minKills: tiers.basics,
             },
           ]

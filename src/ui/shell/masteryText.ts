@@ -21,7 +21,7 @@ export const MASTERY_HELP =
   `the XP its adventurers earned, the fallen included (the highest earner counts ${MASTERY_SHARES.map(percent).join(' / ')} ` +
   `for each further adventurer of the class, a temporary companion ${percent(MASTERY_COMPANION_SHARE)}), plus a run-end bonus ` +
   `of ${MASTERY_BONUS_PER_DEPTH} XP per floor reached and ${MASTERY_BONUS_PER_OBJECTIVE} per contract or bounty completed, ` +
-  `and ${TRIAL_MASTERY} for beating a Trial Hall’s champion. ` +
+  `and ${TRIAL_MASTERY} for beating a Trial Hall’s champion, all before any guild Mastery bonus. ` +
   'A wipe does not reduce it. Each level up to 40 gives one talent point, spent on class talent trees once Training Grounds opens in the Guild Hall; ' +
   'each level past 40 adds +1 max HP automatically. Adventurer levels reset every run, but Mastery does not.';
 

@@ -80,7 +80,7 @@ export function doneWithReward(state: RunState, lead: AiActor, section: BonusSec
 }
 
 /** Whether `lead`'s stance goes into `section` now, and why. */
-export function sectionVerdict(state: RunState, lead: AiActor, section: BonusSectionDef): { enter: boolean; reason: string } {
+export function sectionVerdict(state: RunState, lead: AiActor, section: BonusSectionDef): { enter: boolean; reason: string; brief?: string } {
   const stance = stanceOf(lead);
   const name = sectionStanceName(stance);
   const entry = sectionEntryOf(stance);
@@ -101,7 +101,7 @@ export function sectionVerdict(state: RunState, lead: AiActor, section: BonusSec
   const share = exactPartyHpShare(state) ?? 0;
   return share >= SECTION_HEALTHY_PERCENT
     ? { enter: true, reason: `${name} goes in at ${line} HP or more` }
-    : { enter: false, reason: `${name} goes in at ${line} HP or more, and the party has ${Math.floor(share)}%` };
+    : { enter: false, reason: `${name} goes in at ${line} HP or more, and the party has ${Math.floor(share)}%`, brief: `${name} goes in at ${line} HP or more` };
 }
 
 /**

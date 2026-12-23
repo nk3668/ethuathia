@@ -1348,8 +1348,9 @@ pillars and `feature.challenge_stone` in the middle. Nothing hostile is placed i
   it to each class in the party once, enlarged by the Mastery bonus percent, kept through a wipe.
 - **When the AI strikes** (`floors/sectionChallenge.ts`, any section whose def has `challenge`). The
   stance's entry rule must still hold and no living member on the floor may be below the HP they flee
-  at; otherwise the reward row is skipped with the reason, the visit ends once there is nothing else to
-  see (`sectionLeft` with that reason), and the stone is not come back for. Then the party hunts any
+  at; otherwise, while the visit is `inside`, the reward row is skipped (the trace note carries no HP
+  reading or name, so it logs once), the visit ends once there is nothing else to see (`sectionLeft`
+  with the full reason), and the stone is not come back for. Then the party hunts any
   threat in sight, gathers beside the stone and strikes. A possessed adventurer strikes at will.
 - **While the champion lives** (`challengeStands`, read from the monster) a leaving stance stays, and
   with the hall seen and the champion out of sight the party waits at the stone. Waiting stuck

@@ -47,7 +47,7 @@ export const FEATURE_CHALLENGE_STONE = defineFeature({
     `once, and a champion comes, ${TRIAL_CHAMPION_ABOVE} Danger above the floor, with ${TRIAL_SECONDS} followers. When the ` +
     `champion dies, each living party member on the floor gains ${TRIAL_XP_PER_DEPTH} XP per floor of depth, the run earns ` +
     `${TRIAL_FRAGMENTS} Chart Fragments, and each class in the party gains ${TRIAL_MASTERY} Mastery XP at run end, kept ` +
-    'through a wipe. Fleeing pays nothing. The champion carries no gear.',
+    'through a wipe. The XP and Mastery amounts are before the guild’s bonuses. Fleeing pays nothing. The champion carries no gear.',
   hint: 'A pale standing stone that looks as if it is waiting to be hit.',
   tags: ['challenge'],
   glyph: STONE_READY,

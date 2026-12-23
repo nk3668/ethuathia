@@ -172,7 +172,7 @@ export const RUN_DOMAIN_LOG_TEXT: LogTextRecord<RunDomainEvent> = {
     highlight: HIGHLIGHT_PRIZE_WON,
     text: (e) => [
       mention(e.def),
-      ` is beaten: each survivor on the floor earns ${formatNumber(e.xp)} XP, and every class in the party gains ${formatNumber(e.mastery)} Mastery XP at run end.`,
+      ` is beaten: each survivor on the floor earns ${formatNumber(e.xp)} XP, and every class in the party gains ${formatNumber(e.mastery)} Mastery XP at run end (both before bonuses).`,
     ],
   },
   fragmentsAwarded: {

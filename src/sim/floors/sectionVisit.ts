@@ -27,7 +27,7 @@ import type { ActorEntity, EntityId, FloorId, RunState } from '../state';
 import { ambushThreatened } from './ambushHold';
 import { isBottomFloor } from './dungeon';
 import { openedSectionTest } from './openedSection';
-import { strikeDecline } from './sectionChallenge';
+import { challengerOf, strikeDecline } from './sectionChallenge';
 import { floorNetBudget, gatheringAt, headingOut, knownStairs, names, partyLead, partyOnFloor, turnsOnFloor } from './rules';
 import { leadPossessed, setVisitStage, visitStage } from './sectionBar';
 import { ACT_USE_SECTION_REWARD, REWARD_RULE, rewardWithinReach } from './sectionReward';
@@ -284,7 +284,7 @@ export function checkSectionVisit(ctx: AiCtx, emit: Emit): void {
     // A challenge left unanswered says why (ETH-308).
     const declined = rememberedRewardAt(state, floorId, gate.section, false) === null ? null : strikeDecline(state, lead, gate.section);
     if (declined !== null) {
-      const reason = `the challenge stone stays unstruck: ${declined}`;
+      const reason = `the ${ENCOUNTERS.get(gate.section.reward).name.toLowerCase()} is left alone: ${declined.reason}`;
       emit({ type: 'sectionLeft', actor: actor.id, section: gate.section.id, reason, floor: floorId, pos: { x: actor.pos.x, y: actor.pos.y } });
     }
   }
@@ -334,21 +334,22 @@ function exploreSection(ctx: AiCtx, gate: KnownGate): Resolved | null {
 }
 
 /**
- * All of the section is seen and the champion its challenge called still lives, out of sight
- * (ETH-308): go back to the stone and wait for it. Waiting stuck detection bounds that, and then
+ * All of the section is seen and what its challenge called still lives, out of sight
+ * (ETH-308): go back to where it was called and wait. Waiting stuck detection bounds that, and then
  * the visit is given up.
  */
 function awaitChallenger(ctx: AiCtx, gate: KnownGate): Resolved | null {
   const { state, actor } = ctx;
-  const stone = usedRewardAt(state, actor.floor, gate.section);
+  const at = usedRewardAt(state, actor.floor, gate.section);
   const lead = aiLead(state, actor.floor);
-  if (stone === null || lead === null) return null;
+  if (at === null || lead === null) return null;
   const hunt = huntForSection(ctx, lead, gate.section.name, 'leaving');
   if (hunt !== null) return hunt;
-  const waiting = wait(`waiting in the ${gate.section.name} for the champion`);
-  if (gatheringAt(state, actor.floor, stone).gathered.some((g) => g.id === actor.id)) return waiting;
+  const waiting = wait(`waiting in the ${gate.section.name} for ${challengerOf(gate.section)}`);
+  if (gatheringAt(state, actor.floor, at).gathered.some((g) => g.id === actor.id)) return waiting;
   const paths = aiPathGrid(ctx);
-  return walkTo(ctx, besideTiles(paths, stone), paths, (away) => `going back to the stone, ${away}`) ?? waiting;
+  const name = ENCOUNTERS.get(gate.section.reward).name.toLowerCase();
+  return walkTo(ctx, besideTiles(paths, at), paths, (away) => `going back to the ${name}, ${away}`) ?? waiting;
 }
 
 /** True while the party is gathering for a section or is in one. */

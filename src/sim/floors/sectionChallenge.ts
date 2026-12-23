@@ -4,6 +4,7 @@
  * HP they flee at, or the party declines and the trace says why; then the party gathers at it, with no
  * threat in sight. A possessed adventurer uses it whenever the player likes. Keeps no state.
  */
+import { ENCOUNTERS, MONSTERS } from '../../content';
 import type { BonusSectionDef, EncounterDef } from '../../content';
 import { fleeBelowOf } from '../ai/stanceParams';
 import { aiPathGrid, nameOf } from '../ai/navigate';
@@ -16,17 +17,29 @@ import { huntForSection, threatsInSight } from './sectionHunt';
 import { rememberedRewardAt, sectionVerdict } from './sectionVerdict';
 import { besideTiles, walkTo } from './sectionWalk';
 
+export interface Decline {
+  reason: string;
+  /** The same without HP readings or names, for the trace: it stays the same while HP moves, so it logs once. */
+  brief: string;
+}
+
 /** Why `lead`'s party will not answer `section`'s challenge now, or `null`. Always `null` for a section with none. */
-export function strikeDecline(state: RunState, lead: AiActor, section: BonusSectionDef): string | null {
+export function strikeDecline(state: RunState, lead: AiActor, section: BonusSectionDef): Decline | null {
   if (section.challenge !== true) return null;
   const verdict = sectionVerdict(state, lead, section);
-  if (!verdict.enter) return verdict.reason;
+  if (!verdict.enter) return { reason: verdict.reason, brief: verdict.brief ?? verdict.reason };
   for (const m of partyOnFloor(state, lead.floor)) {
     if (m.ai === undefined) continue;
     const line = fleeBelowOf(m as AiActor);
-    if (hpPercent(state, m as AiActor) < line) return `${nameOf(m)} is below the ${line}% HP at which they flee`;
+    if (hpPercent(state, m as AiActor) < line) return { reason: `${nameOf(m)} is below the ${line}% HP at which they flee`, brief: 'someone is below the HP they flee at' };
   }
   return null;
+}
+
+/** What `section`'s challenge calls, as a text would name it: "the trial champion". */
+export function challengerOf(section: BonusSectionDef): string {
+  const { outcome } = ENCOUNTERS.get(section.reward);
+  return outcome?.kind === 'spawn' ? `the ${MONSTERS.get(outcome.monster).name.toLowerCase()}` : 'what it called';
 }
 
 /**
@@ -39,10 +52,10 @@ export function holdStrike(ctx: AiCtx, lead: AiActor, section: BonusSectionDef, 
   const floorId = actor.floor;
   const name = reward.name.toLowerCase();
   const using = `${reward.verb.gerund} the ${name}`;
-  const declined = strikeDecline(state, lead, section);
-  if (declined !== null) return { skipped: `not ${using} (${declined})` };
-  // Once the visit is over the challenge is left alone, on the way out too.
+  // Once the visit is over the challenge is left alone, and nothing more is said about it.
   if (visitStage(state, floorId) !== 'inside') return null;
+  const declined = strikeDecline(state, lead, section);
+  if (declined !== null) return { skipped: `not ${using} (${declined.brief})` };
   const wait = (detail: string): Resolved => ({ request: { id: 'wait' }, detail, idle: true });
   if (threatsInSight(state, floorId).length > 0) {
     return huntForSection(ctx, lead, name, using) ?? wait(`an enemy is in sight, not ${using} yet`);
