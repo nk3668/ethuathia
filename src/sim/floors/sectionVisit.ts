@@ -272,7 +272,7 @@ function exploreSection(ctx: AiCtx, gate: KnownGate): Resolved | null {
 /** True while the party is gathering for a section or is in one. */
 export const COND_SECTION_VISIT = defineCondition({
   id: 'cond.section_visit',
-  name: 'Visiting a bonus section',
+  name: 'Visiting a Reach',
   description: 'True while the party is gathering at an open gate or exploring what is behind it.',
   parse: noParams,
   evaluate({ state, actor }) {
@@ -286,13 +286,13 @@ export const COND_SECTION_VISIT = defineCondition({
     // HP was checked on setting off and isn't again.
     return { ok: true, detail: verdict.enter ? verdict.reason : 'seeing the visit through' };
   },
-  describe: () => 'visiting a bonus section',
+  describe: () => 'visiting a Reach',
 });
 
 /** Gather at the gate, open it and explore what is behind it. */
 export const ACT_VISIT_SECTION = defineRuleAction({
   id: VISIT_ACTION_ID,
-  name: 'Bonus section',
+  name: 'Reach',
   description:
     'Gather the party at an open gate, go in together and explore what is behind it. Whether the party goes at all is ' +
     'up to its stance. It leaves when everything there has been seen, the floor’s turn limit runs out or the party turns for home.',
@@ -305,7 +305,7 @@ export const ACT_VISIT_SECTION = defineRuleAction({
     if (stage === 'gathering') return gather(ctx, gate);
     return stage === 'inside' ? exploreSection(ctx, gate) : null;
   },
-  describe: () => 'visit the open bonus section',
+  describe: () => 'visit the open Reach',
 });
 
 /** The baseline's section row, put in ahead of `act.regroup` by the engine (ETH-376). */

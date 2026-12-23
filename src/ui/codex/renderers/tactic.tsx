@@ -31,7 +31,7 @@ export default defineCodexRenderer({
     return [
       { label: 'Kind', value: AXIS_LABEL[tactic.axis], hint: 'Which choice this option is on: a party stance or formation, or one adventurer’s role, range, focus or habit.', key: true },
       // Said only once there is a section to go into, so nothing about them shows early (ETH-376).
-      ...(tactic.axis !== 'stance' || BONUS_SECTIONS.all().length === 0 ? [] : [{ label: 'Bonus sections', value: sectionRuleText(tactic.id), hint: 'What the party does at an open gate. The party lead’s stance decides.', key: true }]),
+      ...(tactic.axis !== 'stance' || BONUS_SECTIONS.all().length === 0 ? [] : [{ label: 'Reaches', value: sectionRuleText(tactic.id), hint: 'What the party does at an open gate. The party lead’s stance decides.', key: true }]),
       ...(takenBy === '' ? [] : [{ label: 'Taken by', value: takenBy, hint: 'A class-only option can only be picked by an adventurer of that class; a talent-gated one by an adventurer who holds that talent.', key: true }]),
       ...(tactic.gearWeights === undefined ? [] : [{ label: 'Gear weights', value: gearWeightsText(tactic.gearWeights), hint: 'How this role weighs a tradeoff when it picks gear (evasion points per point of the stat); stats not listed keep the usual weight.', key: true }]),
       ...(good.length === 0 ? [] : [{ label: 'Good fit for', value: good.join('; '), hint: 'Anyone may take it, but an adventurer of this class gets the small bonus while it is picked.', key: true }]),

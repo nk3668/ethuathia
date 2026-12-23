@@ -481,7 +481,7 @@ export const ACT_REGROUP = defineRuleAction({
     'Walk back to the party’s lead (the first living member on the floor) and keep going until within a few tiles, ' +
     'so the party fights together instead of one at a time. The baseline does this whenever an adventurer has ' +
     `strayed farther from the lead than the party's formation allows (${PARTY_LEASH} tiles for Stick together). ` +
-    'It follows a leader you control into an opened bonus section, even with nothing left to explore.',
+    'It follows a leader you control into an opened Reach, even with nothing left to explore.',
   parse: noParams,
   resolve(ctx): Resolved | null {
     const { state, actor } = ctx;

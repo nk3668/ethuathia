@@ -11,7 +11,7 @@ const line = (e: SimEvent) => partsText(describeEvent(e, nameOf).parts ?? []) ||
 const event = (rest: Record<string, unknown>) => ({ turn: 1, actor: 1, floor: 'd1', pos: { x: 1, y: 1 }, section: TEST_SECTION_ID, ...rest }) as unknown as SimEvent;
 
 const rules = () =>
-  tacticsOn('stance').map((t) => [t.id, codexEntry(t.id)?.renderer.fields?.(TACTICS.get(t.id)).find((f) => f.label === 'Bonus sections')?.value]);
+  tacticsOn('stance').map((t) => [t.id, codexEntry(t.id)?.renderer.fields?.(TACTICS.get(t.id)).find((f) => f.label === 'Reaches')?.value]);
 
 // In this order: the file starts with no section type registered, as the game ships.
 describe('bonus section visits', () => {

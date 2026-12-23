@@ -83,7 +83,7 @@ export const COND_DELVE_READY = defineCondition({
   name: 'Ready to head down',
   description:
     'True when nothing urgent is going on, the stairs down are known and at least the given share of the floor has been seen, ' +
-    'and there is no contract item left to fetch on this floor, nor an open bonus section the party means to visit.',
+    'and there is no contract item left to fetch on this floor, nor an open Reach the party means to visit.',
   parse: parsePercent,
   evaluate(ctx, { percent }) {
     const { state, actor } = ctx;

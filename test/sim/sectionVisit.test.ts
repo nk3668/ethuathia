@@ -46,7 +46,7 @@ describe.each([
     expect(stageOf(state)).toBe('done');
     const text = details(events);
     expect(text).toContainEqual(expect.stringContaining(`opening the test gate (${reason})`));
-    expect(text).toContainEqual(expect.stringMatching(/^Bonus section: exploring the Test Hall, \d+ turns? away/));
+    expect(text).toContainEqual(expect.stringMatching(/^Reach: exploring the Test Hall, \d+ turns? away/));
     // Nobody sets out to leave the floor before the section is done with.
     const open = events.findIndex((e) => e.type === 'sectionEntered');
     expect(details(events.slice(0, open)).filter((d) => /stairs/.test(d))).toEqual([]);

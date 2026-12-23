@@ -20,11 +20,11 @@ export function sectionEntryOf(stance: string): SectionEntry {
 /** The stance's section rule for its Codex text. */
 export function sectionRuleText(stance: string): string {
   const entry = sectionEntryOf(stance);
-  if (entry === 'never') return 'Never goes into an open bonus section.';
-  if (entry === 'always') return 'Always goes into an open bonus section once the stairs down are known.';
+  if (entry === 'never') return 'Never goes into an open Reach.';
+  if (entry === 'always') return 'Always goes into an open Reach once the stairs down are known.';
   return (
-    `Goes into an open bonus section at ${SECTION_HEALTHY_PERCENT}% of the party’s combined HP or more. ` +
-    `A section that heals is the other way round: only while someone is below ${SECTION_HEALTHY_PERCENT}% HP.`
+    `Goes into an open Reach at ${SECTION_HEALTHY_PERCENT}% of the party’s combined HP or more. ` +
+    `A Reach that heals is the other way round: only while someone is below ${SECTION_HEALTHY_PERCENT}% HP.`
   );
 }
 
