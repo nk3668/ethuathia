@@ -157,14 +157,21 @@ describe('monster pathing', () => {
 
   it('stops a monster chasing a member into the grove, and wandering never takes it in', () => {
     const { state, hero } = setup();
-    moveEntity(state, hero.id, 'd1', { x: 10, y: 3 });
-    const chaser = rat(state, { x: 3, y: 3 }, { alert: { pos: { x: 10, y: 3 }, untilTurn: 10_000 }, groupId: 1 });
-    const wanderer = rat(state, { x: 6, y: 3 });
+    moveEntity(state, hero.id, 'd1', { x: 5, y: 3 });
+    const chaser = rat(state, { x: 1, y: 3 });
+    const wanderer = rat(state, { x: 2, y: 5 });
+    /** The hero walks in under the boughs while the monsters play. */
+    const retreat: Decide = (ctx) => (ctx.actor.actor.faction !== 'party' ? ruleDecide(ctx) : ctx.actor.pos.x < 10 ? { id: 'move', dir: EAST } : { id: 'wait' });
+    let closest = 99;
     for (let i = 0; i < 300; i++) {
-      step(state, [], { decide: monstersOnly });
+      step(state, [], { decide: retreat });
+      closest = Math.min(closest, CURTAIN.x - chaser.pos.x);
       expect(sheltered(state, chaser)).toBe(false);
       expect(sheltered(state, wanderer)).toBe(false);
     }
+    expect(hero.pos).toEqual({ x: 10, y: 3 });
+    // It came as far as the boughs after the hero, from the far end of the floor.
+    expect(closest).toBe(1);
     expect(checkInvariants(state)).toEqual([]);
   });
 
@@ -316,9 +323,50 @@ describe('sight', () => {
     const targeting = { actor: hero.id, mode: 'tile', range: 8, radius: 3, cursor: CURTAIN, source: { kind: 'throw', index: 0 } } as never;
     expect(reachableTiles(snap, targeting)).toContainEqual(CURTAIN);
     expect(reachableTiles(snap, targeting).filter((p) => p.x >= INSIDE.x)).toEqual([]);
+    // A shot's splash and a burst round the caster take in the curtain's tile, as the sim's do.
+    for (const mode of ['enemy', 'areaSelf'] as const) {
+      const footprint = areaTilesAt(snap, { ...(targeting as object), mode, radius: 3 } as never, CURTAIN);
+      expect(footprint, mode).toContainEqual(CURTAIN);
+      expect(footprint.filter((p) => p.x >= INSIDE.x), mode).toEqual([]);
+    }
     const area = areaTilesAt(snap, targeting, CURTAIN);
     expect(area).toContainEqual(CURTAIN);
     expect(area.filter((p) => p.x >= INSIDE.x)).toEqual([]);
+  });
+});
+
+describe('resting inside', () => {
+  const west = { x: -1, y: 0 };
+
+  it('leaves the monsters massed outside, and the party walks out past them after', () => {
+    const { state, hero } = setup([HERO, ALLY]);
+    const ally = getEntity(state, state.party[1] as EntityId) as ActorEntity;
+    moveEntity(state, hero.id, 'd1', { x: 9, y: 3 });
+    moveEntity(state, ally.id, 'd1', { x: 10, y: 3 });
+    const pack = [1, 2, 4, 5].map((y) => rat(state, { x: 4, y }, { alert: { pos: CURTAIN, untilTurn: 100_000 } }));
+    let most = 0;
+    for (let i = 0; i < 200; i++) {
+      const events = step(state, [], { decide: monstersOnly });
+      expect(events.filter((e) => e.type === 'attacked' || e.type === 'missed')).toEqual([]);
+      expect(pack.filter((m) => sheltered(state, m))).toEqual([]);
+      most = Math.max(most, pack.filter((m) => CURTAIN.x - m.pos.x <= 2).length);
+    }
+    expect(most).toBeGreaterThan(1);
+    const leave: Decide = (ctx) => (ctx.actor.actor.faction !== 'party' ? ruleDecide(ctx) : ctx.actor.pos.x > 2 ? { id: 'bump', dir: west } : { id: 'wait' });
+    for (let i = 0; i < 400 && hero.pos.x >= CURTAIN.x; i++) step(state, [], { decide: leave });
+    expect(hero.pos.x).toBeLessThan(CURTAIN.x);
+    expect(checkInvariants(state)).toEqual([]);
+  });
+
+  it('lets a member past another standing on the curtain', () => {
+    const { state, hero } = setup([HERO, ALLY]);
+    const ally = getEntity(state, state.party[1] as EntityId) as ActorEntity;
+    moveEntity(state, ally.id, 'd1', CURTAIN);
+    moveEntity(state, hero.id, 'd1', { x: 9, y: 3 });
+    const leave: Decide = (ctx) => (ctx.actor.id === hero.id && ctx.actor.pos.x > 4 ? { id: 'bump', dir: west } : { id: 'wait' });
+    for (let i = 0; i < 30 && hero.pos.x > 4; i++) step(state, [], { decide: leave });
+    expect(hero.pos).toEqual({ x: 4, y: 3 });
+    expect(checkInvariants(state)).toEqual([]);
   });
 });
 

@@ -9,22 +9,25 @@ import type { Pos } from '../../core';
 import { ABILITIES, MAX_ZONE_RADIUS, THROW_RANGE } from '../../content';
 import type { AbilityDef } from '../../content';
 import { BASE_SIGHT_RADIUS, computeFov, distance, hostileFactions, isWalkable, zoneAffectsOf } from '../../sim';
-import type { ActorView, EntityId, PartyMemberView, Snapshot } from '../../sim';
+import type { ActorView, EntityId, PartyMemberView, SightBlocker, Snapshot } from '../../sim';
 import type { TargetingSource, TargetingState } from './targeting';
 
 /** Returns true for tiles that block sight: non-floor tiles (walls/unknown), closed doors and curtains (ETH-305). */
-export function openFloorBlocker(snap: Snapshot): (x: number, y: number) => boolean {
+export function openFloorBlocker(snap: Snapshot): SightBlocker {
   const { width, height, terrain, features } = snap.floor;
   const blocked = new Set<number>();
   for (const f of features) {
     if (f.feature.kind === 'curtain' || (f.feature.kind === 'door' && !f.feature.open)) blocked.add(f.pos.y * width + f.pos.x);
   }
-  return (x, y) => {
+  const blocks: SightBlocker = (x, y) => {
     if (x < 0 || y < 0 || x >= width || y >= height) return true;
     const i = y * width + x;
     const code = terrain[i] ?? 0;
     return code === 0 || !isWalkable(code - 1) || blocked.has(i);
   };
+  // As the sim's `sightBlockers`: a curtain is seen only when the view to it is symmetric (ETH-305).
+  if (features.some((f) => f.feature.kind === 'curtain')) blocks.standable = (x, y) => curtainAt(snap, x, y);
+  return blocks;
 }
 
 /** True for the tile a curtain hangs on: it blocks sight, but can be stood on and aimed at (ETH-305). */
@@ -253,7 +256,7 @@ export function areaTilesAt(snap: Snapshot, targeting: TargetingState, cursor: P
     for (const i of sight) {
       const x = i % width;
       const y = (i - x) / width;
-      if (!blocks(x, y) && distance({ x, y }, cursor) <= targeting.radius) out.push({ x, y });
+      if ((!blocks(x, y) || curtainAt(snap, x, y)) && distance({ x, y }, cursor) <= targeting.radius) out.push({ x, y });
     }
     return out;
   }
@@ -264,7 +267,7 @@ export function areaTilesAt(snap: Snapshot, targeting: TargetingState, cursor: P
     for (const i of sight) {
       const x = i % width;
       const y = (i - x) / width;
-      if (!blocks(x, y) && distance({ x, y }, member.pos) <= targeting.radius) out.push({ x, y });
+      if ((!blocks(x, y) || curtainAt(snap, x, y)) && distance({ x, y }, member.pos) <= targeting.radius) out.push({ x, y });
     }
     return out;
   }

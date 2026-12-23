@@ -30,7 +30,17 @@ export interface FovInput {
   /** How far sight reaches, in tiles. 0 sees only the origin. */
   radius: number;
   /** True if (x, y) blocks sight. Only called for in-bounds tiles; the edge of the grid blocks. */
-  blocksSight: (x: number, y: number) => boolean;
+  blocksSight: SightBlocker;
+}
+
+/**
+ * Whether a tile blocks sight. `standable`, where a floor has one, names the blocking tiles somebody
+ * can stand on (a curtain, ETH-305): those are seen only when the view is symmetric, as open tiles
+ * are, so whoever stands there sees everyone who sees them.
+ */
+export interface SightBlocker {
+  (x: number, y: number): boolean;
+  standable?: (x: number, y: number) => boolean;
 }
 
 /**
@@ -50,6 +60,7 @@ export function computeFov({ width, height, origin, radius, blocksSight }: FovIn
   const visible: number[] = [oy * width + ox];
   seen[(oy - top) * across + ox - left] = 1;
   const r2 = radius * radius + radius;
+  const { standable } = blocksSight;
 
   let { cx, cy, dx, dy } = QUADRANTS[0] as (typeof QUADRANTS)[number];
   /** One row of the quadrant's scan: tiles at `depth` between the slopes `startN/startD` and `endN/endD`. */
@@ -64,8 +75,9 @@ export function computeFov({ width, height, origin, radius, blocksSight }: FovIn
       const y = oy + col * cy + depth * dy;
       const inBounds = x >= 0 && y >= 0 && x < width && y < height;
       const wall = !inBounds || blocksSight(x, y) ? 1 : 0;
-      // A wall is seen when light reaches it; an open tile only if the view to it is symmetric.
-      if (inBounds && (wall === 1 || (col * startD >= depth * startN && col * endD <= depth * endN)) && col * col + depth * depth <= r2) {
+      // A wall is seen when light reaches it; an open tile, or one to stand on, only if the view to it is symmetric.
+      const onLight = wall === 1 && (standable === undefined || !standable(x, y));
+      if (inBounds && (onLight || (col * startD >= depth * startN && col * endD <= depth * endN)) && col * col + depth * depth <= r2) {
         const i = (y - top) * across + x - left;
         if (seen[i] === 0) {
           seen[i] = 1;

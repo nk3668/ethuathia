@@ -191,6 +191,7 @@ export {
 } from './goalMap';
 export type { Passability, PathGrid } from './goalMap';
 export { computeFov } from './fov';
+export type { SightBlocker } from './fov';
 export type { FovInput } from './fov';
 export {
   canSee,
