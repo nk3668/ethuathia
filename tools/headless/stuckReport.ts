@@ -1,6 +1,6 @@
 /**
  * Stuck events by rule (ETH-330): with `--stuck-by-rule`, every seed records each `stuck` event and the notices that sit
- * beside it (`zoneTolerated`, `zoneHoldEnded`, `floorBudgetSpent`): which rule and action fired and where. The records go in
+ * beside it (`recovering`, `zoneTolerated`, `zoneHoldEnded`, `floorBudgetSpent`): which rule and action fired and where. The records go in
  * `SeedResult.stuckEvents` (and so into `--json`) only when the flag is on, so a default report is unchanged. The tables group
  * them by rule and action, floor, stratum and floor size and type, with the seeds behind each row. Only `kind: 'stuck'` and
  * `'futileFlee'` count as stuck; the notices get their own table.
@@ -12,7 +12,7 @@ import { FUTILE_FLEE_DETAIL } from '../../src/sim/combat/futileFlee';
 import type { RuleRef, SimEvent, Snapshot, ViewOptions } from '../../src/sim';
 
 /** What a record is: a `stuck` event, a futile-flee give-up (a `stuck` event with action `act.flee`), or one of the notices. */
-export type StuckKind = 'stuck' | 'futileFlee' | 'zoneTolerated' | 'zoneHoldEnded' | 'floorBudget';
+export type StuckKind = 'stuck' | 'futileFlee' | 'recovering' | 'zoneTolerated' | 'zoneHoldEnded' | 'floorBudget';
 
 /** One event, with the floor it happened on. */
 export interface StuckRecord {
@@ -32,6 +32,7 @@ export interface StuckRecord {
 
 /** The notice event types a record is made of. */
 const NOTICE_KINDS: Readonly<Record<string, StuckKind>> = {
+  recovering: 'recovering',
   zoneTolerated: 'zoneTolerated',
   zoneHoldEnded: 'zoneHoldEnded',
   floorBudgetSpent: 'floorBudget',

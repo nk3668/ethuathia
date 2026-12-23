@@ -4,7 +4,8 @@
  * one of them who can reach it is within the formation's close distance, the rest is lifted (`escort.on`) and they all head
  * for the stairs up, nobody walking on ahead. A flight during an escort fails it: the member rests again. After
  * `ESCORT_FAIL_LIMIT` failures on a floor the others stay beside it until it has recovered. None of this turns a party
- * back: it all needs the party to be heading out already, and a lone adventurer never gets a record.
+ * back: it all needs the party to be heading out already, and a lone adventurer never gets a record. A member still
+ * resting comes first (ETH-382): escorts go to it, and a member already being escorted rests beside it until both can go.
  */
 import type { Pos } from '../../core';
 import { followMap, aiPathGrid, nameOf } from '../ai/navigate';
@@ -43,15 +44,24 @@ function others(ctx: AiCtx): ActorEntity[] {
   return partyOnFloor(ctx.state, ctx.actor.floor).filter((m) => m.id !== ctx.actor.id && reaches(ctx, m.pos));
 }
 
-/** The nearest member `actor` should be with: one with an escort record it can reach. `null` for a member that has one itself, or is fleeing. */
+/**
+ * The member `actor` should be with: one with an escort record it can reach, a resting one before one already being
+ * escorted, then the nearest. A member being escorted itself looks only for a resting one, so two that need an escort
+ * wait together (ETH-382). `null` for a member that is resting itself, or fleeing.
+ */
 function patientFor(ctx: AiCtx): { patient: ActorEntity; record: NonNullable<AiMemory['escort']> } | null {
   const { state, actor } = ctx;
   if (actor.actor.faction !== 'party' || state.domains.run.leaving === null) return null;
-  if (actor.ai.memory.fleeing !== null || escortOf(state, actor) !== null) return null;
+  const own = escortOf(state, actor);
+  if (actor.ai.memory.fleeing !== null || (own !== null && own.on !== true)) return null;
   let best: { patient: ActorEntity; record: NonNullable<AiMemory['escort']> } | null = null;
   for (const other of partyOnFloor(state, actor.floor)) {
     const record = other.id === actor.id ? null : escortOf(state, other);
-    if (record === null || (best !== null && gap(other.pos, actor.pos) >= gap(best.patient.pos, actor.pos))) continue;
+    if (record === null || (own !== null && record.on === true)) continue;
+    if (best !== null) {
+      const rank = Number(record.on === true) - Number(best.record.on === true);
+      if (rank > 0 || (rank === 0 && gap(other.pos, actor.pos) >= gap(best.patient.pos, actor.pos))) continue;
+    }
     if (reaches(ctx, other.pos)) best = { patient: other, record };
   }
   return best;
@@ -152,7 +162,8 @@ export const ACT_GO_BACK_FOR_ALLY = defineRuleAction({
   name: 'Go back for an ally',
   description:
     'Walk back to a party member who is resting because it cannot get past a foe on the way out, and wait beside it. Once everyone who can ' +
-    `reach it is close, they escort it out together. After ${ESCORT_FAIL_LIMIT} failed escorts on a floor they stay with it until it has recovered. ` +
+    'reach it is close, they escort it out together. A hurt adventurer that is already being escorted rests beside it too, so both set off together. ' +
+    `After ${ESCORT_FAIL_LIMIT} failed escorts on a floor they stay with it until it has recovered. ` +
     'Waiting here never counts as being stuck.',
   idle: true,
   parse: noParams,
@@ -162,10 +173,13 @@ export const ACT_GO_BACK_FOR_ALLY = defineRuleAction({
     const { patient, record } = found;
     const who = nameOf(patient);
     const hp = hpOf(ctx.state, patient);
+    // A member being escorted itself (ETH-382) goes back to rest beside this one.
+    const escorted = escortOf(ctx.state, ctx.actor) !== null;
     const step = approach(ctx, patient, `going back to ${who}, who can't get past a foe on the way out (HP ${hp}%)`);
     if (step !== null) return step;
-    const why =
-      record.failed >= ESCORT_FAIL_LIMIT
+    const why = escorted
+      ? `resting beside ${who} until we can both set off (HP ${hp}%)`
+      : record.failed >= ESCORT_FAIL_LIMIT
         ? `staying with ${who} until they recover, escorting them failed ${record.failed} times (HP ${hp}%)`
         : `waiting with ${who} to escort them out (HP ${hp}%)`;
     return { request: { id: 'wait' }, detail: why, waitingFor: patient.id };
@@ -208,20 +222,32 @@ export const ACT_HEAD_OUT_ESCORTED = defineRuleAction({
   id: 'act.head_out_escorted',
   name: 'Set off with an escort',
   description:
-    'Head for the stairs up with the party around: a hurt adventurer that could not get past a foe stops resting once the others have come back for it, and waits for anyone who falls behind.',
+    'Head for the stairs up with the party around: a hurt adventurer that could not get past a foe stops resting once the others have come back for it, and waits for anyone who falls behind. While another member is still resting that way, it rests beside them first.',
   idle: false,
   parse: noParams,
   resolve(ctx): Resolved | null {
     const { actor, state } = ctx;
-    const escort = others(ctx).filter((m) => escortOf(state, m) === null);
-    const beside = escort.length === 0 ? 'keeping on while the others take the stairs' : `escorted by ${names(escort)}`;
+    // Someone else still needs the escort: don't walk on, or wait for those who are with them (ETH-382).
+    if (patientFor(ctx) !== null) return null;
+    const present = others(ctx);
+    const escort = present.filter((m) => escortOf(state, m) === null);
+    // With everyone here being escorted (a party of two, say) nobody has gone ahead: they are leaving together.
+    const beside =
+      escort.length > 0
+        ? `escorted by ${names(escort)}`
+        : present.length > 0
+          ? `heading out together with ${names(present)}`
+          : 'keeping on while the others take the stairs';
     const step = homeward(ctx);
     if (step === null) {
       return { request: { id: 'wait' }, detail: `${beside}, waiting at the stairs up`, idle: true };
     }
     const to = landing(actor, step);
     const close = partyCohesionOf(actor).close;
-    const behind = escort.find((m) => gap(m.pos, to) > close && gap(m.pos, to) >= gap(m.pos, actor.pos) && !queuedBehind(state, m, actor));
+    // With two being escorted, one already able to take the stairs does (ETH-382): an escort may be held back by the other at
+    // the stairs, so waiting for it would hold everyone up.
+    const takes = step.request.id === 'stairs' && others(ctx).some((m) => escortOf(state, m) !== null);
+    const behind = takes ? undefined : escort.find((m) => gap(m.pos, to) > close && gap(m.pos, to) >= gap(m.pos, actor.pos) && !queuedBehind(state, m, actor));
     if (behind !== undefined) {
       return { request: { id: 'wait' }, detail: `waiting for ${nameOf(behind)}, who is escorting me`, waitingFor: behind.id, idle: true };
     }

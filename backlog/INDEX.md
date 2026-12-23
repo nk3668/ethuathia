@@ -1,6 +1,6 @@
 # Backlog Index
 
-**Next ID: ETH-388** (ETH-384 is in use on `eth-384-gemini-prepare-hub`)
+**Next ID: ETH-390** (ETH-384 is in use on `eth-384-gemini-prepare-hub`)
 
 **Current milestone: M5.6 (pre-M6 fixes, then the Cartographer and bonus sections). M5.5 closed 2026-12-21 (Nate); its open acceptance checks are in ETH-360, now `later`.**
 
@@ -101,7 +101,9 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-299](tools-balance/ETH-299-exploration-balance.md) | M5.6 capstone - bonus sections, Chart Fragments and return-trip balance | tools-balance | M5.6 | P2 | idea | M |
 | [ETH-380](ui-shell/ETH-380-adventurer-colors.md) | Color-code the adventurers so it is easy to tell who is who | ui-shell | M5.6 | P2 | idea | M |
 | [ETH-381](map-renderer/ETH-381-map-follows-the-party.md) | Keep the map with the party when it changes floors | map-renderer | M5.6 | P2 | idea | S |
-| [ETH-382](adventurer-ai/ETH-382-delve-and-cautious-stuck-events.md) | Find out why Delve and Cautious parties trigger stuck detection so often | adventurer-ai | M5.6 | P2 | in-progress | M |
+| [ETH-382](adventurer-ai/ETH-382-delve-and-cautious-stuck-events.md) | Find out why Delve and Cautious parties trigger stuck detection so often | adventurer-ai | M5.6 | P2 | done | M |
+| [ETH-388](adventurer-ai/ETH-388-delve-waits-for-far-rester.md) | Stop a Delve party waiting at the stairs for a member who rests far away | adventurer-ai | M5.6 | P3 | idea | S |
+| [ETH-389](adventurer-ai/ETH-389-delve-loot-and-stairs-flip.md) | Stop Delve going back and forth between loot and the stairs | adventurer-ai | M5.6 | P3 | idea | S |
 | [ETH-379](town-meta/ETH-379-guild-hall-names-far-muster.md) | Guild Hall Tier III names The Far Muster before the Underfold is open | town-meta | M5.6 | P3 | idea | S |
 | [ETH-385](combat-items/ETH-385-encounter-gear-identify-roll.md) | Give gear from encounters the same Wits identify roll as floor pickups | combat-items | M5.6 | P3 | idea | S |
 | [ETH-386](dungeon-gen/ETH-386-split-surge-and-section-visit.md) | Split encounterSurge.ts and sectionVisit.ts into smaller modules | dungeon-gen | M5.6 | P3 | idea | S |

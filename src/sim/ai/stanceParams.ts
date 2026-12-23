@@ -7,6 +7,7 @@
 import { DEFAULT_FORMATION, STICK_TOGETHER_CLOSE, STICK_TOGETHER_LEASH, TACTICS } from '../../content';
 import type { StanceParamKey } from '../../content';
 import { BASELINE_FLEE_PERCENT, FLEE_RELEASE_PERCENT } from '../combat/fleeConfig';
+import { CAUTIOUS_FLEE_BELOW, CAUTIOUS_FLEE_RELEASE, RECKLESS_FLEE_BELOW, RECKLESS_FLEE_RELEASE } from '../../content/stances';
 import type { AiActor, TacticPicks } from './types';
 
 /** The stance parameter `key` for `actor`, or `fallback` when its stance doesn't set it. */
@@ -62,6 +63,12 @@ export function cohesionOfPicks(picks: TacticPicks | undefined): PartyCohesion {
 export function fleeBelowOf(actor: AiActor): number {
   return stanceParamOf(actor, 'fleeBelow', BASELINE_FLEE_PERCENT);
 }
+
+/** The level fleeing starts at, as Codex text: the baseline's, and the stances that set their own. */
+export const FLEE_BELOW_TEXT = `${BASELINE_FLEE_PERCENT}% (Cautious ${CAUTIOUS_FLEE_BELOW}%, Reckless ${RECKLESS_FLEE_BELOW}%)`;
+
+/** The release level as Codex text: the baseline's, and the stances that set their own. */
+export const FLEE_RELEASE_TEXT = `${FLEE_RELEASE_PERCENT}% (Cautious ${CAUTIOUS_FLEE_RELEASE}%, Reckless ${RECKLESS_FLEE_RELEASE}%)`;
 
 /** The HP percent at which `actor` stops fleeing. */
 export function fleeReleaseOf(actor: AiActor): number {

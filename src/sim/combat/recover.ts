@@ -4,15 +4,15 @@
  * loop until the turn cap, and neither position nor explore share notices. Stuck detection counts
  * the flights instead (`checkFleeCycle` in `ai/engine.ts`, `AiMemory.fleeCycle`); once there are
  * `FLEE_CYCLE_LIMIT` of them without recovering, the adventurer rests where it is, out of sight of
- * any threat, until HP is back to `FLEE_RELEASE_PERCENT` or `FLEE_REST_TURNS` pass. Natural
+ * any threat, until HP is back to the release level (`fleeReleaseOf`) or `FLEE_REST_TURNS` pass. Natural
  * recovery (`RECOVERY_INTERVAL`) does the healing; potions, rations and fountains come first
  * because their baseline rules sit above this one.
  */
 import { aiPathGrid, followMap, nameOf } from '../ai/navigate';
 import { defineCondition, defineRuleAction, noParams } from '../ai/types';
 import type { AiMemory, Resolved } from '../ai/types';
-import { FLEE_CYCLE_GIVE_UP, FLEE_HOPELESS_RECOVER_PERCENT, FLEE_RELEASE_PERCENT, FLEE_REST_GIVE_UP } from './fleeConfig';
-import { fleeReleaseOf } from '../ai/stanceParams';
+import { FLEE_CYCLE_GIVE_UP, FLEE_HOPELESS_RECOVER_PERCENT, FLEE_REST_GIVE_UP } from './fleeConfig';
+import { FLEE_RELEASE_TEXT, fleeReleaseOf } from '../ai/stanceParams';
 import { cycleRecoverPercent } from './zone';
 import { partyOnFloor, PARTY_CLOSE } from '../floors/rules';
 import { partyCohesionOf } from '../ai/stanceParams';
@@ -27,7 +27,7 @@ export const COND_RECOVERING = defineCondition({
   name: 'Recovering',
   description:
     'True after the adventurer fled the same trouble several times without getting its strength back: until HP is back ' +
-    `to ${FLEE_RELEASE_PERCENT}% or the rest runs out, as long as no threat is in sight.`,
+    `to ${FLEE_RELEASE_TEXT} or the rest runs out, as long as no threat is in sight.`,
   parse: noParams,
   evaluate({ state, actor }) {
     const restUntil = actor.ai.memory.fleeCycle?.restUntil;
@@ -46,7 +46,8 @@ export const ACT_REST = defineRuleAction({
   name: 'Rest',
   description:
     'Stand still and recover, rather than walk back toward the trouble that was fled. Ends when HP is back to ' +
-    `${FLEE_RELEASE_PERCENT}%, when the rest runs out (not while the foe is being avoided), or when a threat comes into sight. A wounded adventurer with no healing and a threat on every way forward rests the same way. Waiting here never counts as being stuck.`,
+    `${FLEE_RELEASE_TEXT}, when the rest runs out (not while the foe is being avoided), or when a threat comes into sight. ` +
+    `Once the adventurer has given up on getting past a foe, the rest lasts until HP is back to ${FLEE_HOPELESS_RECOVER_PERCENT}%. A wounded adventurer with no healing and a threat on every way forward rests the same way. Waiting here never counts as being stuck.`,
   idle: true,
   parse: noParams,
   resolve({ state, actor }): Resolved | null {
