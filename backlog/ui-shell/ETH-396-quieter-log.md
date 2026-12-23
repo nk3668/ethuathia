@@ -2,7 +2,7 @@
 id: ETH-396
 title: Keep routine AI reasoning out of the default log
 type: feature
-status: in-progress
+status: pending-review
 priority: P2
 milestone: M5.6
 epic: ui-shell
