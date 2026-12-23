@@ -136,6 +136,7 @@ export * from './recruits';
 export * from './grammars';
 export * from './economy';
 export * from './treasureVault';
+export * from './silentBellfoundry';
 export * from './collapsedSurvey';
 
 // Last, once every section type and stratum above has loaded (ETH-301): the Cartographer joins the game

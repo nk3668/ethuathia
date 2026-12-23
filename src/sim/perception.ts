@@ -192,6 +192,9 @@ export function perceive(state: RunState, actorId: EntityId, emit?: Emit): Pos[]
       if (emit !== undefined && part.kind === 'curtain' && before?.kind !== 'curtain') {
         emit({ type: 'curtainSighted', actor: actorId, feature: feature.id, def: feature.def, floor: actor.floor, pos: { x, y } });
       }
+      if (emit !== undefined && part.kind === 'scenery' && before?.kind !== 'scenery') {
+        emit({ type: 'scenerySighted', actor: actorId, feature: feature.id, def: feature.def, floor: actor.floor, pos: { x, y } });
+      }
       if (emit !== undefined && part.kind === 'gate' && before?.kind !== 'gate') {
         emit({ type: 'gateSighted', actor: actorId, feature: feature.id, section: part.section, ...charted(state, part.section), floor: actor.floor, pos: { x, y } });
       }

@@ -326,6 +326,10 @@ wipe's loss) keeps the `★` and the accent color but is plain text, not a butto
 | Guarded cache | `&` | `#e0b84a` bold; `#6b5f3a` once its artifact is taken |
 | Strongroom door (Treasure Vault gate) | `¤` sealed, `¦` open | `#aab7c4` bold sealed; `#7d8a99` open |
 | Vault chest | `§` closed, `¬` once opened | `#ffd35c` bold; `#8a7a55` once opened |
+| Bronze bell doors (Silent Bellfoundry gate) | `Ø` sealed, `ø` open | `#cd9b5a` bold sealed; `#9a7444` open |
+| Silent bell | `¢`, `¡` once it has rung | `#e8c066` bold; `#8a7a55` spent |
+| Casting mould | `×` | `#8d7b68` |
+| Bell sentinel | `I` (dormant: `z`, as any sleeper) | `#cd9b5a` |
 | Survey stake (Collapsed Survey gate) | `÷` sealed, `º` open | `#d9b46c` bold sealed; `#9a8560` open |
 | Survey notes | `¿`, `_` once read | `#f0e2b6` bold; `#8a8166` once read |
 | Rubble burrower | `w` | `#9c7a4f` |

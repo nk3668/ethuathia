@@ -37,6 +37,7 @@ import { GEN_FLOOD } from './gen/flood';
 import { GEN_KEEP } from './gen/keep';
 import { GEN_WINDING } from './gen/winding';
 import { ELDER_GROVE_BUILDER } from './floors/elderGrove';
+import { SILENT_BELLFOUNDRY_BUILDER } from './floors/silentBellfoundry';
 import { ITEMS_DOMAIN } from './items';
 import { QUESTS_DOMAIN } from './quests';
 import { CORE_CHRONICLE, CORE_CHRONICLE_KINDS, CORE_DISCOVERIES } from './coreEvents';
@@ -123,6 +124,7 @@ for (const def of [...ROOM_STEPS, GEN_KEEP, GEN_CAVE, GEN_FLOOD, GEN_WINDING, ..
 
 // Layout builders for the bonus section types (ETH-302).
 SECTION_BUILDERS.register(ELDER_GROVE_BUILDER);
+SECTION_BUILDERS.register(SILENT_BELLFOUNDRY_BUILDER);
 SECTION_BUILDERS.register(TREASURE_VAULT_BUILDER);
 SECTION_BUILDERS.register(COLLAPSED_SURVEY_BUILDER);
 

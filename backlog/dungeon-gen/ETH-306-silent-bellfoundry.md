@@ -2,7 +2,7 @@
 id: ETH-306
 title: Add the Silent Bellfoundry and its protective ward
 type: feature
-status: in-progress
+status: done
 priority: P2
 milestone: M5.6
 epic: dungeon-gen
@@ -19,13 +19,13 @@ Add the Silent Bellfoundry and its protective ward.
 Let the party risk waking the sentinels for protection that can last beyond the section.
 
 ## Acceptance criteria
-- [ ] Ringing the bell wakes remaining sentinels, grants guaranteed currency and shields each survivor once. Keep an exit open.
-- [ ] A ward of 25% of each survivor's maximum HP at activation (proposed amount). It absorbs damage over multiple hits until depleted or run end. Excess damage reaches HP. It never heals HP or regenerates with healing.
-- [ ] It **blocks damage only** (Nate, 2026-12-14): statuses and on-hit effects still land. It **stacks with Warded**: both absorb. Reuse existing shield handling where possible. Show remaining absorption separately from HP, and add Codex entries for the section, its chart and the ward.
-- [ ] Test partial hits, overflow, healing, floor transitions, reloads and a second visit. Ringing cannot refresh the reward.
-- [ ] Its own themed gate (ETH-303): tall bronze doors cast with silent bells.
-- [ ] Add two outcomes to ETH-116's set: a ward sized by maximum HP that lasts until the run ends (a status of its own, so it stacks with Warded), and waking the monsters of an area.
-- [ ] Live in normal runs once merged: placed once per dungeon until ETH-296 sets the live rates, with its chart on sale (ETH-301).
+- [x] Ringing the bell wakes remaining sentinels, grants guaranteed currency and shields each survivor once. Keep an exit open.
+- [x] A ward of 25% of each survivor's maximum HP at activation (proposed amount). It absorbs damage over multiple hits until depleted or run end. Excess damage reaches HP. It never heals HP or regenerates with healing.
+- [x] It **blocks damage only** (Nate, 2026-12-14): statuses and on-hit effects still land. It **stacks with Warded**: both absorb. Reuse existing shield handling where possible. Show remaining absorption separately from HP, and add Codex entries for the section, its chart and the ward.
+- [x] Test partial hits, overflow, healing, floor transitions, reloads and a second visit. Ringing cannot refresh the reward.
+- [x] Its own themed gate (ETH-303): tall bronze doors cast with silent bells.
+- [x] Add two outcomes to ETH-116's set: a ward sized by maximum HP that lasts until the run ends (a status of its own, so it stacks with Warded), and waking the monsters of an area.
+- [x] Live in normal runs once merged: placed once per dungeon until ETH-296 sets the live rates, with its chart on sale (ETH-301).
 
 ## Spec (approved by Nate, 2026-12-23)
 - **Type:** `section.silent_bellfoundry`, 44x16 beside the smallest floor to 60x22 beside the largest. The Bellfoundry Plans chart already names it.
@@ -55,3 +55,8 @@ See [ETH-292](../town-meta/ETH-292-underfold-currency.md) and [ETH-293](../dunge
 - 2026-12-23: Spec drafted. Nate decided: sentinels wake only from the bell or damage, and they are a new monster scaled to the floor.
 - 2026-12-23: Spec approved by Nate. To be built on `eth-306-silent-bellfoundry`, from `m56-wave-15`, once ETH-387 is merged there. Sonnet builder, Opus review. Peer review: High, waived for this wave's item PRs (above).
 - 2026-12-23: Started on `eth-306-silent-bellfoundry`, from `m56-wave-15` with ETH-387 (#361) merged; worktree `.claude/worktrees/eth-306`.
+- 2026-12-23: Done in [#362](https://github.com/nk3668/ethuathia/pull/362). 4,541 tests pass. T0 with sections off, 20 seeds each on the Old Delve solo, a progressed party of four and `uf_ready`, matches the wave base in every state hash.
+- 2026-12-23: A fresh-context Claude review found no blockers. Fixed from it: Taunt or Fear made a dormant sentinel walk and attack, the foes strip lost its turn unit, the bell's log line counted unseen sentinels, and wording and tests. The orchestrating session checked the fixes; there was no second review round.
+- 2026-12-23: "Takes damage" means losing HP: a blow a shield swallows, a status or a shove doesn't wake a sentinel. The spent bell is drawn `¡`, which the spec didn't reserve.
+- 2026-12-23: The spec's "every sentinel is between the bell and the way out" leaves the first hall with only moulds when the entrance is near the middle (62 of 150 generated sections). Kept as specified and reported to Nate.
+- 2026-12-23: Still to do with the wave: a look in the browser. The sentinels' numbers are untuned until ETH-299.
