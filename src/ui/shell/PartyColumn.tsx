@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
+import { EQUIP_SLOTS } from '../../content';
 import { isAvailable } from '../../meta';
 import { NEAR_DEATH_FRACTION, optionName } from '../../sim';
 import type { EntityId } from '../../sim';
@@ -12,7 +14,7 @@ import { useSimStore } from '../stores/simStore';
 import { useUiStore } from '../stores/uiStore';
 import styles from './PartyColumn.module.css';
 import { PartyAbilities } from './PartyAbilities';
-import { Pack } from './PartyPack';
+import { EquippedGear, Pack } from './PartyPack';
 import { SlotBadge } from './SlotBadge';
 import { QueuedGives } from './GiveControls';
 import { AttributeChips, CombatStats, LevelBadge, StatusBadges, XpBar } from './PartyStats';
@@ -24,12 +26,16 @@ export interface PartyColumnProps {
   compact: boolean;
 }
 
+export type CardView = 'all' | 'stats' | 'gear' | 'pack';
+
 /**
  * The party column (docs/VISUAL-DESIGN.md §3.2). Party cards get their full content (level,
  * status badges, intent links) in M1.
  */
 export function PartyColumn({ compact }: PartyColumnProps) {
   const ids = useSimStore(useShallow((s) => s.snapshot?.party.map((m) => m.id) ?? []));
+  const [chosenView, setChosenView] = useState<CardView | null>(null);
+  const activeView: CardView = chosenView ?? (ids.length >= 3 ? 'stats' : 'all');
   return (
     <Panel
       title="Party"
@@ -49,7 +55,7 @@ export function PartyColumn({ compact }: PartyColumnProps) {
         <ol className={styles.list}>
           {ids.map((id, slot) => (
             <li key={id}>
-              <PartyCard id={id} slot={slot + 1} compact={compact} />
+              <PartyCard id={id} slot={slot + 1} compact={compact} cardView={activeView} onChangeView={setChosenView} />
             </li>
           ))}
         </ol>
@@ -105,6 +111,8 @@ interface PartyCardProps {
   /** 1-based party slot, shown as the number badge. */
   slot: number;
   compact: boolean;
+  cardView: CardView;
+  onChangeView: (view: CardView) => void;
 }
 
 /** The fields a card shows, all primitives, so a card only re-renders when one changes. */
@@ -215,13 +223,25 @@ function FallenGives({ id }: { id: EntityId }) {
   );
 }
 
-function PartyCard({ id, slot, compact }: PartyCardProps) {
+function PartyCard({ id, slot, compact, cardView, onChangeView }: PartyCardProps) {
   const member = useMember(id);
+  const counts = useSimStore(
+    useShallow((s) => {
+      const pack = s.snapshot?.domains.items.members[id];
+      return { equipped: pack?.equipped.length ?? 0, items: pack?.items.length ?? 0 };
+    }),
+  );
   // A class or race the guild hasn't bought yet came as a teaser recruit (ETH-036).
   const untrained = useProfileStore((s) => member !== null && !(isAvailable(s.profile, member.classId) && isAvailable(s.profile, member.raceId)));
-  const selected = useUiStore((s) => s.selected === id);
+  const selectedId = useUiStore((s) => s.selected);
+  const selected = selectedId === id;
   const select = useUiStore((s) => s.select);
   if (!member) return null;
+
+  const showDetails = selected || (selectedId === null && slot === 1);
+  const showStats = cardView === 'all' || cardView === 'stats';
+  const showGear = cardView === 'all' || cardView === 'gear';
+  const showPack = (cardView === 'all' && selected) || cardView === 'pack';
 
   const nameButton = (
     <button
@@ -272,6 +292,7 @@ function PartyCard({ id, slot, compact }: PartyCardProps) {
         ) : (
           <span className={styles.dead}>✝ Dead</span>
         )}
+        {member.alive && <StatusBadges id={id} compact />}
         {floorTag !== null && <div className={styles.compactFloor}>{floorTag}</div>}
       </Card>
     );
@@ -284,6 +305,7 @@ function PartyCard({ id, slot, compact }: PartyCardProps) {
       data-dead={!member.alive || undefined}
       data-low-hp={lowHp || undefined}
       data-possessed={(member.alive && member.possessed) || undefined}
+      data-expanded={showDetails || undefined}
     >
       {member.alive && member.possessed && (
         <p className={styles.possessedBanner}>
@@ -317,16 +339,58 @@ function PartyCard({ id, slot, compact }: PartyCardProps) {
       {member.maxMp > 0 && (
         <Bar label="MP" tone="mp" value={member.mp} max={member.maxMp} ariaLabel={`${member.name}'s MP`} />
       )}
-      {member.alive && <XpBar id={id} name={member.name} />}
-      {member.alive && <AttributeChips id={id} />}
-      {member.alive && <CombatStats id={id} />}
       {member.alive && <StatusBadges id={id} />}
-      {member.alive && <PartyAbilities id={id} name={member.name} possessed={member.possessed} />}
-      {member.alive && selected && <Pack id={id} possessed={member.possessed} />}
-      {!member.alive && selected && <FallenGives id={id} />}
-      {member.alive && <PossessButton id={id} name={member.name} possessed={member.possessed} />}
+      {member.alive && showDetails && (
+        <div className={styles.cardTabs} role="tablist" aria-label={`${member.name} view`}>
+          {(
+            [
+              { id: 'all', label: 'All' },
+              { id: 'stats', label: 'Stats' },
+              { id: 'gear', label: `Gear (${counts.equipped}/${EQUIP_SLOTS.length})` },
+              { id: 'pack', label: `Pack (${counts.items})` },
+            ] as const
+          ).map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={cardView === t.id}
+              className={styles.cardTab}
+              onClick={() => {
+                onChangeView(t.id);
+                if ((t.id === 'gear' || t.id === 'pack') && !selected) select(id);
+              }}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      )}
+      {member.alive && showDetails && showStats && <XpBar id={id} name={member.name} />}
+      {member.alive && showDetails && showStats && <AttributeChips id={id} />}
+      {member.alive && showDetails && showStats && <CombatStats id={id} />}
+      {member.alive && showDetails && showStats && <PartyAbilities id={id} name={member.name} possessed={member.possessed} />}
+      {member.alive && (
+        <div className={styles.cardFooter}>
+          <PossessButton id={id} name={member.name} possessed={member.possessed} />
+          {!showDetails && (
+            <button type="button" className={styles.detailsHint} onClick={() => select(id)}>
+              Details ▸
+            </button>
+          )}
+        </div>
+      )}
       {member.alive ? (
-        <p className={styles.intent}>
+        <p
+          className={styles.intent}
+          title={
+            member.awaitingInput
+              ? 'Waiting for your command · player'
+              : member.intent === null
+                ? 'Getting ready'
+                : `${member.intent} · ${member.rule}`
+          }
+        >
           <span aria-hidden="true">➤ </span>
           {member.awaitingInput ? (
             <>
@@ -344,6 +408,24 @@ function PartyCard({ id, slot, compact }: PartyCardProps) {
         </p>
       ) : (
         <p className={styles.dead}>✝ Dead</p>
+      )}
+      {((member.alive && showDetails && (showGear || showPack)) || (!member.alive && selected)) && (
+        <div className={styles.cardLower}>
+          {member.alive && showDetails && showGear && (
+            <EquippedGear
+              id={id}
+              selected={selected || cardView === 'gear'}
+              possessed={member.possessed}
+              showAllSlots={cardView === 'gear'}
+              onSelect={() => {
+                select(id);
+                onChangeView('pack');
+              }}
+            />
+          )}
+          {member.alive && showDetails && showPack && <Pack id={id} possessed={member.possessed} />}
+          {!member.alive && selected && <FallenGives id={id} />}
+        </div>
       )}
     </Card>
   );

@@ -44,14 +44,15 @@ function party(extra: Partial<RunConfig>, classes: readonly string[] = CLASS_IDS
 }
 
 describe('Artisan Implements and Tailored Attire', () => {
-  it('are a pick-one at the specced price, and put kitTier in the run config', () => {
+  it('can both be bought at the specced price, and put kitTier in the run config', () => {
     expect(UPGRADES.get(id('artisan_implements')).cost).toEqual({ trophies: 360 });
     expect(UPGRADES.get(id('tailored_attire')).cost).toEqual({ trophies: 360 });
     const base = buy(rich(), id('fitted_straps'));
     expect(config(base)).not.toHaveProperty('kitTier');
     const artisan = purchase(base, id('artisan_implements'));
     expect(config(artisan).kitTier).toEqual(['weapon']);
-    expect(canPurchase(artisan, id('tailored_attire'))).toMatchObject({ ok: false, status: 'excluded' });
+    expect(canPurchase(artisan, id('tailored_attire')).ok).toBe(true);
+    expect(config(purchase(artisan, id('tailored_attire'))).kitTier).toEqual(['weapon', 'defense']);
     expect(config(purchase(base, id('tailored_attire'))).kitTier).toEqual(['defense']);
   });
 
@@ -91,11 +92,12 @@ describe('Artisan Implements and Tailored Attire', () => {
 });
 
 describe('Apprentice Trinket', () => {
-  it('is a pick-one with Forge Stamps and gives each class its ring or amulet as kit', () => {
+  it('can be bought alongside Forge Stamps and gives each class its ring or amulet as kit', () => {
     expect(UPGRADES.get(id('apprentice_trinket')).cost).toEqual({ trophies: 1650 });
     const trinket = purchase(withCase(), id('apprentice_trinket'));
     expect(config(trinket).trinket).toBe(true);
-    expect(canPurchase(trinket, id('forge_stamps'))).toMatchObject({ ok: false, status: 'excluded' });
+    expect(canPurchase(trinket, id('forge_stamps')).ok).toBe(true);
+    expect(config(purchase(trinket, id('forge_stamps'))).stamps).toBe(true);
     const checkTrinket = (classes: readonly string[]) => {
       const state = createRun({ party: classes.map((c, i) => ({ name: `T${i}`, classId: c, raceId: 'race.human' })), depth: 1, floorTexts: ROOM, monsters: false, trinket: true }, 1);
       for (const c of classes) expect(isTypeIdentified(state, CLASSES.get(c).trinket as string), c).toBe(true);

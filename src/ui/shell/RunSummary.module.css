@@ -11,14 +11,14 @@
 }
 
 .dialog {
-  /* Keeps absolute descendants (.sr-only) inside the scroll clip. */
+  /* Keeps absolute descendants (.sr-only) inside the clip; .body scrolls while header/footer pin. */
   position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  width: min(480px, 100%);
+  width: min(780px, 100%);
   max-height: 100%;
-  overflow-y: auto;
+  overflow: hidden;
   padding: var(--space-4) var(--space-5);
   background: var(--bg-raised);
   border: var(--border-width) solid var(--border-strong);
@@ -26,6 +26,79 @@
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-overlay);
   color: var(--text);
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  flex-shrink: 0;
+  padding-bottom: var(--space-2);
+  border-bottom: var(--border-width) solid var(--border);
+}
+
+.kpiStrip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+
+.kpiChip {
+  padding: 0 var(--space-2);
+  border: var(--border-width) solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--bg-panel);
+  color: var(--text);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  font-variant-numeric: tabular-nums;
+}
+
+.kpiChip[data-currency='renown'] {
+  color: var(--renown);
+  border-color: var(--renown);
+}
+
+.kpiChip[data-currency='trophies'] {
+  color: var(--trophies);
+  border-color: var(--trophies);
+}
+
+.kpiChip[data-currency='fragments'] {
+  color: var(--fragments);
+  border-color: var(--fragments);
+}
+
+.kpiChip[data-accent='true'] {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  gap: var(--space-3);
+  overflow-y: auto;
+  padding-right: var(--space-1);
+}
+
+.footer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  flex-shrink: 0;
+  padding-top: var(--space-2);
+  border-top: var(--border-width) solid var(--border);
+}
+
+.nextHint {
+  color: var(--accent);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  font-weight: var(--font-weight-medium);
 }
 
 .dialog[data-outcome='victory'] {
@@ -93,6 +166,54 @@
   list-style: none;
 }
 
+.partyGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.partyCard {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px var(--space-1);
+  padding: var(--space-2);
+  background: var(--bg-panel);
+  border: var(--border-width) solid var(--border);
+  border-left: 3px solid var(--good);
+  border-radius: var(--radius-control);
+}
+
+.partyCard[data-fallen='true'] {
+  border-left-color: var(--danger);
+}
+
+.contractGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.contractCard {
+  padding: var(--space-2);
+  background: var(--bg-panel);
+  border: var(--border-width) solid var(--border);
+  border-left: 3px solid var(--danger);
+  border-radius: var(--radius-control);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+}
+
+.contractCard[data-complete='true'] {
+  border-left-color: var(--good);
+}
+
 .name {
   font-weight: var(--font-weight-medium);
 }
@@ -105,6 +226,31 @@
 .momentTurn {
   color: var(--text-faint);
   font-variant-numeric: tabular-nums;
+}
+
+.timeline {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0 0 0 var(--space-3);
+  list-style: none;
+  border-left: 2px solid var(--border-strong);
+}
+
+.timelineItem {
+  position: relative;
+}
+
+.timelineItem::before {
+  content: '';
+  position: absolute;
+  left: calc(-1 * var(--space-3) - 5px);
+  top: 6px;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
 }
 
 .table {
@@ -134,9 +280,20 @@
   border-top: var(--border-width) solid var(--border);
 }
 
-/* Leftover gold conversion or wipe loss beneath the currencies table (ETH-083). */
-.goldLine {
+/* Settlement summary tiles beneath the currencies table */
+.settlementGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: var(--space-1) var(--space-2);
   margin-top: var(--space-2);
+}
+
+.goldLine {
+  margin-top: 0;
+  padding: var(--space-1) var(--space-2);
+  background: var(--bg-panel);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-control);
   color: var(--text-muted);
   font-size: var(--font-size-label);
   line-height: var(--line-height-label);
@@ -182,26 +339,76 @@
 }
 
 .floorList {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-1) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .floorItem {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-1);
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr) 52px;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .floorLabel {
   color: var(--text-muted);
 }
 
+.floorBarTrack {
+  display: flex;
+  width: 100%;
+  height: 7px;
+  background: var(--bg-app);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+
+.floorBarFill {
+  display: block;
+  height: 100%;
+  background: var(--renown);
+  border-radius: var(--radius-pill);
+}
+
 .floorAmount {
   color: var(--renown);
+  text-align: right;
+  font-family: var(--font-mono);
+}
+
+.masteryList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.masteryItem {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.masteryTrack {
+  display: flex;
+  width: 100%;
+  height: var(--bar-height);
+  background: var(--bg-app);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+
+.masteryFill {
+  display: block;
+  height: 100%;
+  background: var(--xp);
+  border-radius: var(--radius-pill);
 }
 
 .breakdownSources {
@@ -210,6 +417,41 @@
 
 .note {
   margin-top: var(--space-1);
+  color: var(--text-muted);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+}
+
+.discoveriesDetails {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.discoveriesSummary {
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  letter-spacing: var(--letter-spacing-label);
+  text-transform: uppercase;
+  font-weight: var(--font-weight-medium);
+}
+
+.discoveryChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.discoveryChip {
+  padding: 1px var(--space-2);
+  background: var(--bg-panel);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-pill);
   color: var(--text-muted);
   font-size: var(--font-size-label);
   line-height: var(--line-height-label);
@@ -278,8 +520,9 @@
 }
 
 .contribution {
-  margin: var(--space-1) 0 var(--space-2);
-  max-width: 26rem;
+  flex-basis: 100%;
+  margin: var(--space-1) 0 0;
+  max-width: 100%;
 }
 
 .contribution summary {

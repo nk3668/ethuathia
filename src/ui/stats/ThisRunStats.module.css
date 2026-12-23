@@ -99,6 +99,9 @@
 }
 
 .memberName {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
   font-weight: var(--font-weight-medium);
 }
 

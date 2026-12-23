@@ -1,0 +1,506 @@
+/* Shared multi-metric party comparison charts (ETH-384). Tokens only. */
+
+.summaryCard,
+.compactCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  background: var(--bg-panel);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-control);
+}
+
+.tabBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  border-bottom: var(--border-width) solid var(--border);
+  padding-bottom: var(--space-1);
+}
+
+.tabBtn,
+.compactTab {
+  padding: 2px var(--space-2);
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  cursor: pointer;
+  transition: background var(--duration-fast), color var(--duration-fast), border-color var(--duration-fast);
+}
+
+.tabBtn:hover,
+.compactTab:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.tabBtn[aria-selected='true'],
+.compactTab[aria-selected='true'] {
+  background: var(--bg-raised);
+  border-color: var(--accent);
+  color: var(--text);
+  font-weight: var(--font-weight-medium);
+}
+
+.tabBtn:focus-visible,
+.compactTab:focus-visible,
+.matrixHeroTrigger:focus-visible {
+  outline: var(--focus-width) solid var(--accent);
+  outline-offset: var(--focus-offset);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.leaderStrip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.leaderPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px var(--space-2);
+  background: var(--bg-raised);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  font-variant-numeric: tabular-nums;
+}
+
+.leaderLabel {
+  color: var(--text-muted);
+}
+
+.leaderName {
+  color: var(--text);
+  font-weight: var(--font-weight-medium);
+}
+
+.leaderVal {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+.shareGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-2);
+}
+
+.shareBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.shareHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-2);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+}
+
+.shareLabel {
+  color: var(--text-muted);
+}
+
+.shareLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.shareLegendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.shareTrack {
+  display: flex;
+  width: 100%;
+  height: 8px;
+  background: var(--bg-app);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  gap: 1px;
+}
+
+.shareSeg {
+  display: block;
+  height: 100%;
+  flex: 0 0 auto;
+  background: var(--party-color, var(--accent));
+}
+
+.matrixScroll {
+  overflow-x: auto;
+}
+
+.matrix {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-label);
+  font-variant-numeric: tabular-nums;
+}
+
+.matrix th,
+.matrix td {
+  padding: var(--space-1) var(--space-2) var(--space-1) 0;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.matrix thead th {
+  color: var(--text-faint);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+}
+
+.matrix tbody tr {
+  border-top: var(--border-width) solid var(--border);
+}
+
+.matrixHeroTrigger {
+  display: inline-flex;
+  cursor: default;
+  border-radius: var(--radius-control);
+}
+
+.cellBarWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 68px;
+}
+
+.cellVal {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+
+.heroTag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.heroDot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-pill);
+  background: var(--party-color, var(--accent));
+  flex: none;
+}
+
+.heroName {
+  color: var(--text);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fallenPill {
+  padding: 0 4px;
+  border: var(--border-width) solid var(--danger);
+  border-radius: var(--radius-pill);
+  color: var(--danger);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  white-space: nowrap;
+}
+
+.statusOk {
+  color: var(--good);
+  font-size: var(--font-size-label);
+}
+
+.statusFallen {
+  color: var(--danger);
+  font-size: var(--font-size-label);
+}
+
+.barTrack {
+  display: flex;
+  width: 100%;
+  height: 6px;
+  background: var(--bg-app);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+
+.barTrackWide {
+  display: flex;
+  width: 100%;
+  height: 10px;
+  background: var(--bg-app);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+
+.seg {
+  display: block;
+  height: 100%;
+  flex: 0 0 auto;
+}
+
+.swatch {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--border-strong);
+}
+
+.seg[data-kind='attack'],
+.swatch[data-kind='attack'] {
+  background: var(--danger);
+}
+
+.seg[data-kind='ability'],
+.swatch[data-kind='ability'] {
+  background: var(--accent);
+}
+
+.seg[data-kind='status'],
+.swatch[data-kind='status'] {
+  background: var(--favor);
+}
+
+.seg[data-kind='gear'],
+.swatch[data-kind='gear'] {
+  background: var(--mp);
+}
+
+.seg[data-kind='heal'],
+.swatch[data-kind='heal'] {
+  background: var(--good);
+}
+
+.seg[data-kind='hot'],
+.swatch[data-kind='hot'] {
+  background: var(--log-discovery);
+}
+
+.seg[data-kind='passive'],
+.swatch[data-kind='passive'] {
+  background: var(--xp);
+}
+
+.seg[data-kind='ward'],
+.swatch[data-kind='ward'] {
+  background: var(--mp);
+}
+
+.seg[data-kind='taken'],
+.swatch[data-kind='taken'] {
+  background: var(--hp);
+}
+
+.seg[data-kind='kills'],
+.swatch[data-kind='kills'] {
+  background: var(--accent);
+}
+
+.seg[data-kind='ctrl'],
+.swatch[data-kind='ctrl'] {
+  background: var(--favor);
+}
+
+.seg[data-kind='debuff'],
+.swatch[data-kind='debuff'] {
+  background: var(--log-discovery);
+}
+
+.detailHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-2);
+}
+
+.detailTitle {
+  color: var(--text);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-medium);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--font-size-label);
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.detailList,
+.groupedList,
+.compactBars {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.detailRow {
+  display: grid;
+  grid-template-columns: minmax(90px, auto) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-label);
+  font-variant-numeric: tabular-nums;
+}
+
+.detailMeta {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+
+.groupedRow {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--space-1) var(--space-2);
+  background: var(--bg-raised);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-control);
+}
+
+.groupedHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-2);
+}
+
+.miniGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.miniRow {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) 48px;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-label);
+  font-variant-numeric: tabular-nums;
+}
+
+.miniLabel {
+  color: var(--text-muted);
+}
+
+.chipRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.abilityChip {
+  padding: 1px var(--space-2);
+  background: var(--bg-panel);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-pill);
+  color: var(--text-muted);
+  font-size: var(--font-size-label);
+  font-variant-numeric: tabular-nums;
+}
+
+.tooltipBody {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tooltipMeta {
+  color: var(--text-muted);
+  font-size: var(--font-size-label);
+}
+
+/* Compact variant for narrow Stats side panel */
+.compactHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+}
+
+.compactTitle {
+  color: var(--text-muted);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-medium);
+}
+
+.compactTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.compactTab {
+  padding: 1px 6px;
+}
+
+.compactBars {
+  gap: var(--space-1);
+}
+
+.compactBarRow {
+  display: grid;
+  grid-template-columns: minmax(64px, auto) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-label);
+  font-variant-numeric: tabular-nums;
+}
+
+.compactValue {
+  color: var(--text);
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+
+.compactShare {
+  color: var(--text-muted);
+}
+
+.emptyMetric {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--font-size-label);
+}

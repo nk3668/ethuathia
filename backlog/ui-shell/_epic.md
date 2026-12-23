@@ -64,6 +64,7 @@ A consistent, readable dark interface: shared tokens and components, the in-run 
 - [x] [ETH-367 Remove the extra window scrollbar and the unused upgrade tree styles](ETH-367-window-scrollbar-and-unused-tree-css.md)
 - [x] [ETH-369 Name altered monsters in full in the remaining log lines](ETH-369-altered-monster-names-in-logs.md)
 - [x] [ETH-380 Color-code the adventurers so it is easy to tell who is who](ETH-380-adventurer-colors.md)
+- [x] [ETH-384 Redesign Prepare screen as a full-width Expedition Hub with tabs and sticky launch bar](ETH-384-prepare-expedition-hub.md)
 - [ ] [ETH-390 Keep the foes strip behind the Codex window](ETH-390-foes-strip-over-codex.md)
 - [ ] [ETH-391 Name monsters in the status lines of the log](ETH-391-monster-names-in-status-log.md)
 - [x] [ETH-392 Use the adventurer colors on the Prepare screen](ETH-392-prepare-adventurer-colors.md)

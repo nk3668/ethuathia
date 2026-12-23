@@ -4,7 +4,7 @@
  * mode) and Throw at nearest; a pick sends `orderGear` with the target, "nearest" sends it without; a pending order
  * shows on the party card with Cancel; a possessed adventurer's Throw is unchanged.
  */
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ITEMS } from '../../src/content';
 import { codexEntry } from '../../src/ui/codex/registry';
@@ -73,7 +73,7 @@ describe('throw orders in the pack (ETH-246)', () => {
       (rat?.monster as NonNullable<ActorEntity['monster']>).asleep = true;
       if (possessed) (kael.ai as NonNullable<ActorEntity['ai']>).possessed = true;
       act(() => useSimStore.getState().receiveSnapshot(snapshot(state)));
-      fireEvent.click(screen.getByRole('button', { name: 'Throw' }));
+      fireEvent.click(within(screen.getByRole('region', { name: 'Party' })).getByRole('button', { name: 'Throw' }));
       act(() => confirmTargeting({ x: 4, y: 1 }));
       if (possessed) {
         expect(sent).toEqual([{ type: 'playerAction', actor: kael.id, action: { id: 'throw', index: 0, target: rat?.id } }]);
@@ -152,7 +152,8 @@ describe('throw orders in the pack (ETH-246)', () => {
       useSimStore.getState().receiveSnapshot(snapshot(state));
       render(<AppShell />);
       expect(screen.queryByRole('button', { name: 'Throw at nearest' })).toBeNull();
-      fireEvent.click(screen.getByRole('button', { name: 'Throw' }));
+      const party = screen.getByRole('region', { name: 'Party' });
+      fireEvent.click(within(party).getByRole('button', { name: 'Throw' }));
       const targeting = useUiStore.getState().targeting;
       expect(targeting?.source).toMatchObject({ kind: 'throw', packIndex: 0 });
       expect((targeting?.source as { order?: unknown }).order).toBeUndefined();

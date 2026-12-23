@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { UPGRADES } from '../../src/content';
 import { masteryStepCost, masteryXpForLevel, newProfile } from '../../src/meta';
 import { resetProfileStore, useProfileStore } from '../../src/ui/stores/profileStore';
 import { useRunStore } from '../../src/ui/stores/runStore';
+import { HorizontalChainGraph } from '../../src/ui/town/HorizontalChainGraph';
 import { TownPanel } from '../../src/ui/town/TownPanel';
 
 function setRenown(renown: number, owned: string[] = []) {
@@ -49,25 +51,36 @@ describe('Guild Hall Class Mastery list (ETH-087)', () => {
 });
 
 describe('Town tab', () => {
-  it('shows one tab per building and the Guild Hall tree with every node', () => {
+  it('shows one tab per building and the Guild Hall tree grouped into Tier bands with every node', async () => {
+    const user = userEvent.setup();
     render(<TownPanel />);
     expect(screen.getByRole('tab', { name: 'Guild Hall' })).toHaveProperty('ariaSelected', 'true');
-    const nodes = within(screen.getByRole('list', { name: 'Upgrades' })).getAllByRole('button');
+    // Locked Tier II and Tier III start collapsed behind Preview buttons.
+    const previews = screen.getAllByRole('button', { name: /Preview/ });
+    expect(previews).toHaveLength(2);
+    for (const btn of previews) await user.click(btn);
+    const nodes = within(screen.getByRole('list', { name: 'Upgrades' }))
+      .getAllByRole('button')
+      .filter((b) => b.hasAttribute('data-status'));
     // The name, then the rank (read from its screen-reader words) from the line under it.
     const nameAndRank = (n: HTMLElement) => `${n.firstElementChild?.textContent}${n.textContent?.match(/\(rank (\d+) of (\d+)\)/)?.slice(1).join('/') ?? ''}`;
     expect(nodes.map(nameAndRank)).toEqual([
-      'Second Berth',
-      'Hardy Recruits0/5',
+      // Tier I — direct upgrades, then 2 trees (Second Berth, Hardy Recruits), each column by column
+      "Stalker's Ledger",
       'Contract Bounty0/3',
       "Scout's Charter",
-      'Field Rations0/3',
+      'Second Berth',
       'Contract Board',
-      'Extraction Drills0/3',
       'Marsh Envoy',
+      'Hardy Recruits0/5',
+      'Field Rations0/3',
       'Field Instructors0/3',
       'Training Grounds',
-      'Library Ties',
+      'Extraction Drills0/3',
+      // Tier II — direct upgrades, then the Library Ties and Medic's Satchel trees
+      'Deep Surge',
       'Briar Pact',
+      'Library Ties',
       'Warding Charter',
       "Mistcaller's Charter",
       "Medic's Satchel",
@@ -77,20 +90,27 @@ describe('Town tab', () => {
       'Second Contract Board',
       'Habit Tutor',
       "Quartermaster's Mystery Crate",
-      "Stalker's Ledger",
-      'Deep Surge',
-      'Charter Premiums0/3',
+      // Tier III — direct upgrade, then the Charter Premiums tree
       'Courier’s Tonics',
+      'Charter Premiums0/3',
       'Company Standards0/3',
       'Deep Seminars0/3',
       'Third Contract Board',
       'Council of Habits',
     ]);
-    // Status is in words, not color alone.
+    // Status is in words, not color alone; one-time nodes carry a kind tag and 0/1 counter.
     expect(nodeButton('Second Berth').textContent).toContain('Too expensive');
+    expect(nodeButton('Second Berth').textContent).toContain('Unlock');
+    expect(nodeButton('Second Berth').textContent).toContain('0/1');
+    expect(nodeButton('Second Berth').textContent).toContain('Party size +1');
     expect(nodeButton('Contract Board').textContent).toContain('Locked');
     // Tier II is locked behind The Long Muster.
     expect(nodeButton("Medic's Satchel").textContent).toContain('Locked');
+    // Affordable badge on the building tab when Renown can buy nodes.
+    cleanup();
+    setRenown(2000);
+    render(<TownPanel />);
+    expect(screen.getByText(/affordable/)).toBeTruthy();
   });
 
   it('shows cost, effect and prerequisites in a node tooltip, and what a locked node needs', async () => {
@@ -134,21 +154,24 @@ describe('Town tab', () => {
     expect((await screen.findByRole('tooltip')).textContent).toContain('Needs 200 Renown more.');
   });
 
-  it('shows the pick-one choice and respecs it', async () => {
+  it('allows buying both Second Contract Board and Habit Tutor without exclusion', async () => {
     const user = userEvent.setup();
-    setHallTwo(100, ['upgrade.second_berth', 'upgrade.contract_board', 'upgrade.rule_clerk']);
+    setHallTwo(4000, ['upgrade.second_berth', 'upgrade.guild_chronicles', 'upgrade.rule_clerk']);
     render(<TownPanel />);
-    expect(nodeButton('Second Contract Board').textContent).toContain('Not chosen');
+    expect(nodeButton('Second Contract Board').textContent).toContain('Available');
     await user.click(nodeButton('Second Contract Board'));
     const detail = screen.getByRole('region', { name: 'Second Contract Board details' });
-    expect(detail.textContent).toContain('Instead of Habit Tutor');
-    expect(detail.textContent).toContain('no fee');
-    expect(within(detail).queryByRole('button', { name: /Buy/ })).toBeNull();
-    await user.click(within(detail).getByRole('button', { name: 'Respec: give up Habit Tutor' }));
+    expect(detail.textContent).not.toContain('Instead of Habit Tutor');
+    await user.click(within(detail).getByRole('button', { name: 'Buy for 3.6k Renown' }));
     const { profile } = useProfileStore.getState();
-    expect(profile.upgrades.owned).toEqual(['upgrade.second_berth', 'upgrade.contract_board']);
-    expect(profile.currencies.renown).toBe(3700);
-    expect(nodeButton('Second Contract Board').textContent).toContain('Available');
+    expect(profile.upgrades.owned).toEqual([
+      'upgrade.second_berth',
+      'upgrade.guild_chronicles',
+      'upgrade.rule_clerk',
+      'upgrade.second_contract_board',
+    ]);
+    expect(profile.currencies.renown).toBe(400);
+    expect(nodeButton('Second Contract Board').textContent).toContain('Owned');
   });
 
   it('shows the tree kind with a tooltip saying what it means', async () => {
@@ -170,8 +193,7 @@ describe('Town tab', () => {
     expect(screen.getByRole('button', { name: 'Reset tree' })).toHaveProperty('disabled', true);
   });
 
-  it('disables reset and respec during a run and says why', async () => {
-    const user = userEvent.setup();
+  it('disables reset during a run and says why', async () => {
     setHallTwo(100, ['upgrade.second_berth', 'upgrade.contract_board', 'upgrade.rule_clerk']);
     act(() => useRunStore.getState().runStarted());
     render(<TownPanel />);
@@ -181,14 +203,6 @@ describe('Town tab', () => {
     await act(async () => (reset.parentElement as HTMLElement).focus());
     expect((await screen.findByRole('tooltip')).textContent).toContain('between runs, not during one');
 
-    await user.click(nodeButton('Second Contract Board'));
-    const detail = screen.getByRole('region', { name: 'Second Contract Board details' });
-    const respec = within(detail).getByRole('button', { name: /Respec/ });
-    expect(respec).toHaveProperty('disabled', true);
-    await act(async () => (respec.parentElement as HTMLElement).focus());
-    expect((await screen.findByRole('tooltip')).textContent).toContain('between runs, not during one');
-
-    expect(useProfileStore.getState().respec('guild_hall.row6', true)).toBe(false);
     expect(useProfileStore.getState().resetTree('building.guild_hall', true)).toBe(false);
     expect(useProfileStore.getState().profile.upgrades.owned).toHaveLength(3);
   });
@@ -200,5 +214,56 @@ describe('Town tab', () => {
     await user.click(nodeButton('Library Ties'));
     const detail = screen.getByRole('region', { name: 'Library Ties details' });
     expect(detail.textContent).toContain('Revealed when you achieve in one run: identified 5 items.');
+  });
+
+  it('sizes HorizontalChainGraph SVG from the rendered node bounds rather than scrollHeight/scrollWidth', () => {
+    const first = UPGRADES.get('upgrade.second_berth');
+    const second = UPGRADES.get('upgrade.contract_board');
+    const profile = newProfile();
+    const origRect = HTMLElement.prototype.getBoundingClientRect;
+    const origScrollHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollHeight');
+    const origScrollWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollWidth');
+    const rectOf = (left: number, top: number, right: number, bottom: number): DOMRect =>
+      ({ left, top, right, bottom, x: left, y: top, width: right - left, height: bottom - top, toJSON: () => ({}) }) as DOMRect;
+    const rectSpy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      if (this.dataset.nodeId === first.id) return rectOf(0, 4, 200, 96);
+      if (this.dataset.nodeId === second.id) return rectOf(244, 4, 444, 96);
+      if (this.querySelector('[data-node-id]') !== null) return rectOf(0, 0, 600, 100);
+      return origRect.call(this);
+    });
+    Object.defineProperty(HTMLElement.prototype, 'scrollHeight', { configurable: true, get: () => 150 });
+    Object.defineProperty(HTMLElement.prototype, 'scrollWidth', { configurable: true, get: () => 700 });
+    try {
+      const { container } = render(
+        <HorizontalChainGraph
+          chains={[
+            { node: first, row: 1, column: 0, crossBandReqs: [] },
+            { node: second, row: 1, column: 1, crossBandReqs: [] },
+          ]}
+          profile={profile}
+          highlight={null}
+          renderNode={(entry) => <span>{entry.node.name}</span>}
+        />,
+      );
+      const svg = container.querySelector('svg');
+      expect(svg?.getAttribute('width')).toBe('444');
+      expect(svg?.getAttribute('height')).toBe('96');
+    } finally {
+      rectSpy.mockRestore();
+      if (origScrollHeight !== undefined) Object.defineProperty(HTMLElement.prototype, 'scrollHeight', origScrollHeight);
+      if (origScrollWidth !== undefined) Object.defineProperty(HTMLElement.prototype, 'scrollWidth', origScrollWidth);
+    }
+  });
+
+  it('says a missing parent is not needed once the node is owned (ETH-384)', async () => {
+    const user = userEvent.setup();
+    const profile = newProfile();
+    useProfileStore.setState({ profile: { ...profile, upgrades: { owned: ['upgrade.extraction_drills'], ranks: {} } } });
+    render(<TownPanel />);
+    await user.click(nodeButton('Extraction Drills'));
+    const detail = screen.getByRole('region', { name: 'Extraction Drills details' });
+    expect(detail.textContent).toContain('Field Rations (not owned, but not needed for further ranks)');
+    await user.click(nodeButton('Field Rations'));
+    expect(screen.getByRole('region', { name: 'Field Rations details' }).textContent).toContain('Hardy Recruits (not owned)');
   });
 });

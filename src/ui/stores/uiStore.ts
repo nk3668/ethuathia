@@ -47,6 +47,10 @@ export interface UiStoreState {
   tab: SideTab;
   /** At narrow widths the side panel is a drawer; this says whether it is open. */
   drawerOpen: boolean;
+  /** At wide widths, whether the right side panel is collapsed to widen the dungeon map. */
+  sidePanelCollapsed: boolean;
+  /** Whether the bottom event log is collapsed to a single-line ticker. */
+  logCollapsed: boolean;
   /** Whether the wide two-pane Codex modal (ETH-092) is open. */
   codexOpen: boolean;
   logHeight: number;
@@ -81,6 +85,8 @@ export interface UiStoreState {
   select(id: EntityId | null): void;
   openTab(tab: SideTab): void;
   setDrawerOpen(open: boolean): void;
+  setSidePanelCollapsed(collapsed: boolean): void;
+  setLogCollapsed(collapsed: boolean): void;
   setCodexOpen(open: boolean): void;
   setLogHeight(height: number): void;
   setMapCamera(mode: CameraMode): void;
@@ -126,7 +132,10 @@ export function cycleSelection(
 }
 
 /** The fields saved to `localStorage`. */
-type Remembered = Pick<UiStoreState, 'logHeight' | 'tab' | 'mapCamera' | 'autoPause' | 'autoPauseEnabled' | 'mapVfx'>;
+type Remembered = Pick<
+  UiStoreState,
+  'logHeight' | 'logCollapsed' | 'sidePanelCollapsed' | 'tab' | 'mapCamera' | 'autoPause' | 'autoPauseEnabled' | 'mapVfx'
+>;
 
 export const UI_STORAGE_KEY = 'ethuathia.ui';
 
@@ -161,9 +170,11 @@ const safeLocalStorage: StateStorage = {
 /** Takes only valid remembered values, so a hand-edited or old entry can't break the screen. */
 function readRemembered(saved: unknown): Partial<Remembered> {
   if (typeof saved !== 'object' || saved === null) return {};
-  const { logHeight, tab, mapCamera, autoPause, autoPauseEnabled, mapVfx } = saved as Record<string, unknown>;
+  const { logHeight, logCollapsed, sidePanelCollapsed, tab, mapCamera, autoPause, autoPauseEnabled, mapVfx } = saved as Record<string, unknown>;
   const out: Partial<Remembered> = {};
   if (typeof logHeight === 'number') out.logHeight = clampLogHeight(logHeight);
+  if (typeof logCollapsed === 'boolean') out.logCollapsed = logCollapsed;
+  if (typeof sidePanelCollapsed === 'boolean') out.sidePanelCollapsed = sidePanelCollapsed;
   // The Tactics tab was the Rules tab before ETH-196; an old remembered value opens it.
   if (tab === 'rules') out.tab = 'tactics';
   else if (isSideTab(tab)) out.tab = tab;
@@ -181,6 +192,8 @@ export const useUiStore = create<UiStoreState>()(
       selected: null,
       tab: 'tactics',
       drawerOpen: false,
+      sidePanelCollapsed: false,
+      logCollapsed: false,
       codexOpen: false,
       logHeight: LOG_HEIGHT.default,
       logFilter: 'all',
@@ -199,6 +212,8 @@ export const useUiStore = create<UiStoreState>()(
       select: (selected) => set({ selected, mapFocus: null }),
       openTab: (tab) => set({ tab }),
       setDrawerOpen: (drawerOpen) => set({ drawerOpen }),
+      setSidePanelCollapsed: (sidePanelCollapsed) => set({ sidePanelCollapsed }),
+      setLogCollapsed: (logCollapsed) => set({ logCollapsed }),
       setCodexOpen: (codexOpen) => set({ codexOpen }),
       setLogHeight: (height) => set({ logHeight: clampLogHeight(height) }),
       setMapCamera: (mapCamera) => set({ mapCamera, mapFocus: null }),
@@ -238,6 +253,8 @@ export const useUiStore = create<UiStoreState>()(
       storage: createJSONStorage(() => safeLocalStorage),
       partialize: (state): Remembered => ({
         logHeight: state.logHeight,
+        logCollapsed: state.logCollapsed,
+        sidePanelCollapsed: state.sidePanelCollapsed,
         tab: state.tab,
         mapCamera: state.mapCamera,
         autoPause: state.autoPause,

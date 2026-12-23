@@ -1,6 +1,6 @@
 # Backlog Index
 
-**Next ID: ETH-395** (ETH-384 is in use on `eth-384-gemini-prepare-hub`)
+**Next ID: ETH-395**
 
 **Current milestone: M5.6 (pre-M6 fixes, then the Cartographer and bonus sections). M5.5 closed 2026-12-21 (Nate); its open acceptance checks are in ETH-360, now `later`.**
 

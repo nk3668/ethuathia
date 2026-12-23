@@ -21,24 +21,28 @@ import { NARROW_QUERY, useMediaQuery } from './useMediaQuery';
  * `party`, `map`, `tabs` and `log`. Below about 1000px wide (`NARROW_QUERY`) the tab panel
  * becomes a drawer opened from the top bar and the party cards go compact.
  *
- * Between runs (`runStore.screen` is `prepare`) the Prepare screen takes the party, map and log
- * areas; the top bar and the side tabs stay, so the Town can be visited before descending.
+ * Between runs (`runStore.screen` is `prepare`) the Prepare Expedition Hub fills the entire
+ * main area (no narrow sidebar or drawer); the top bar stays in camp mode.
  */
 export function AppShell() {
   const narrow = useMediaQuery(NARROW_QUERY);
   const logHeight = useUiStore((s) => s.logHeight);
+  const logCollapsed = useUiStore((s) => s.logCollapsed);
   const drawerOpen = useUiStore((s) => s.drawerOpen);
+  const sidePanelCollapsed = useUiStore((s) => s.sidePanelCollapsed);
   const codexOpen = useUiStore((s) => s.codexOpen);
   const helpOpen = useUiStore((s) => s.helpOpen);
   const screen = useRunStore((s) => s.screen);
   const setDrawerOpen = useUiStore((s) => s.setDrawerOpen);
+  const setSidePanelCollapsed = useUiStore((s) => s.setSidePanelCollapsed);
   const drawerId = useId();
   const drawerButton = useRef<HTMLButtonElement>(null);
   // Space and 1–5 (src/ui/input/keymap.ts) work anywhere on this screen, drawer open or not.
   useKeymap();
 
-  // The drawer only exists in the narrow layout; widening the window shows the panel in place.
-  const drawerShown = narrow && drawerOpen;
+  // The drawer only exists in the narrow in-run layout; widening the window shows the panel in place.
+  const drawerShown = screen === 'run' && narrow && drawerOpen;
+  const showWideSide = screen === 'run' && !narrow && !sidePanelCollapsed;
 
   // Focus goes back to the button that opened the drawer when it closes.
   const wasShown = useRef(drawerShown);
@@ -59,9 +63,17 @@ export function AppShell() {
           drawerId={drawerId}
           onToggleDrawer={() => setDrawerOpen(!drawerOpen)}
           drawerButtonRef={drawerButton}
+          sidePanelCollapsed={sidePanelCollapsed}
+          onExpandSidePanel={() => setSidePanelCollapsed(false)}
         />
       </div>
-      <main className={styles.main} data-screen={screen} inert={behindDrawer}>
+      <main
+        className={styles.main}
+        data-screen={screen}
+        data-side-collapsed={screen === 'run' && !narrow && sidePanelCollapsed ? 'true' : undefined}
+        data-log-collapsed={screen === 'run' && logCollapsed ? 'true' : undefined}
+        inert={behindDrawer}
+      >
         {screen === 'prepare' ? (
           <div className={styles.prepare}>
             <PrepareScreen />
@@ -76,14 +88,14 @@ export function AppShell() {
             </div>
           </>
         )}
-        {!narrow && (
+        {showWideSide && (
           <div className={styles.tabs}>
-            <SidePanel className={styles.fill} />
+            <SidePanel className={styles.fill} onCollapse={() => setSidePanelCollapsed(true)} />
           </div>
         )}
         {screen === 'run' && (
           <div className={styles.log}>
-            <LogResizer />
+            {!logCollapsed && <LogResizer />}
             <LogPanel />
           </div>
         )}

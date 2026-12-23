@@ -21,6 +21,9 @@ import type { RunningSpeed } from '../stores/simStore';
 /** What a key does. */
 export type KeyAction =
   | { type: 'togglePause' }
+  | { type: 'stepOnce' }
+  | { type: 'toggleSidePanel' }
+  | { type: 'toggleLog' }
   | { type: 'setSpeed'; speed: RunningSpeed }
   /** Select the next (`1`) or previous (`-1`) living party member, wrapping around. */
   | { type: 'cycleSelection'; step: 1 | -1 }
@@ -137,6 +140,9 @@ export const POSSESSED_KEYS: readonly KeyBinding[] = [
 
 export const KEYMAP: readonly KeyBinding[] = [
   { code: 'Space', label: 'Space', action: { type: 'togglePause' } },
+  { code: 'Period', label: '.', action: { type: 'stepOnce' }, shift: false, when: 'unpossessed', repeat: true },
+  { code: 'Backslash', label: '\\', action: { type: 'toggleSidePanel' }, when: 'always' },
+  { code: 'KeyL', label: 'L', action: { type: 'toggleLog' }, shift: false, when: 'always' },
   { code: 'Digit1', label: '1', action: { type: 'setSpeed', speed: 1 }, shift: false },
   { code: 'Digit2', label: '2', action: { type: 'setSpeed', speed: 2 }, shift: false },
   { code: 'Digit3', label: '3', action: { type: 'setSpeed', speed: 4 }, shift: false },
@@ -167,9 +173,12 @@ export const CONTROL_GROUPS: readonly ControlGroup[] = [
     title: 'General',
     entries: [
       { keys: 'Space', label: 'Pause or resume the run' },
+      { keys: '.', label: 'Pause and step 1 turn (unpossessed)' },
       { keys: '1 – 5', label: 'Set speed (1×, 2×, 4×, 8×, max)' },
       { keys: 'Q / E or [ / ]', label: 'Cycle living adventurers (unpossessed); [ / ] always cycle' },
       { keys: 'P', label: 'Possess the selected adventurer (or the one the map follows), or release them' },
+      { keys: '\\', label: 'Collapse or expand the side panel' },
+      { keys: 'L', label: 'Collapse or expand the event log' },
       { keys: '?', label: 'Open or close keyboard shortcuts' },
     ],
   },
@@ -203,6 +212,12 @@ function sameAction(a: KeyAction, b: KeyAction): boolean {
   switch (a.type) {
     case 'togglePause':
       return b.type === 'togglePause';
+    case 'stepOnce':
+      return b.type === 'stepOnce';
+    case 'toggleSidePanel':
+      return b.type === 'toggleSidePanel';
+    case 'toggleLog':
+      return b.type === 'toggleLog';
     case 'setSpeed':
       return b.type === 'setSpeed' && a.speed === b.speed;
     case 'cycleSelection':

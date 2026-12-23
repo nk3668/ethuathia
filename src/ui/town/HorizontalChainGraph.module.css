@@ -1,0 +1,83 @@
+/* Left-to-right dependency graph for Town tier bands (ETH-384). Tokens only. */
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.canvas {
+  position: relative;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: var(--space-1) 0;
+}
+
+.track + .track {
+  padding-top: var(--space-3);
+  border-top: var(--border-width) solid var(--border);
+}
+
+.edges {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.edge {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: var(--border-width);
+  stroke-dasharray: 4 3;
+  transition: opacity var(--duration-fast) ease-out, stroke var(--duration-fast) ease-out;
+}
+
+.edgeOpen {
+  stroke: var(--good);
+  stroke-dasharray: none;
+}
+
+.edge[data-path='active'] {
+  stroke: var(--accent);
+  stroke-width: var(--focus-width);
+  stroke-dasharray: none;
+}
+
+.edge[data-path='dim'] {
+  opacity: 0.25;
+}
+
+.arrow {
+  fill: var(--border-strong);
+}
+
+.arrowOpen {
+  fill: var(--good);
+}
+
+.arrowActive {
+  fill: var(--accent);
+}
+
+.grid {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  column-gap: 44px;
+  row-gap: var(--space-2);
+}
+
+.nodeSlot {
+  display: flex;
+  align-self: center;
+  min-width: 0;
+  min-height: 92px;
+  transition: opacity var(--duration-fast) ease-out;
+}
+
+.nodeSlot[data-path='dim'] {
+  opacity: 0.35;
+}

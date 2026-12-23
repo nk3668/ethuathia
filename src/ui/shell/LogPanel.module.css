@@ -30,10 +30,38 @@
   border-color: var(--border-strong);
 }
 
-.notice {
+.autoPauseGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
   margin-right: var(--space-2);
+}
+
+.notice {
   color: var(--warn);
   font-size: var(--font-size-label);
+}
+
+.resumeButton {
+  padding: 0 var(--space-2);
+  font-size: var(--font-size-label);
+}
+
+.ticker {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-log);
+  line-height: var(--line-height-log);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.log[data-collapsed='true'] > :last-child {
+  padding-top: var(--space-1);
+  padding-bottom: var(--space-1);
 }
 
 /* A highlight line: the sentence is a button that centers the map where it happened. */

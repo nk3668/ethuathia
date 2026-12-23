@@ -566,47 +566,56 @@ As built (ETH-164, `PartyLoadoutBar.tsx`, `BuildBar.tsx`): both the Tactics tab 
 ```
 [Guild Hall] [Library] [Smithy] [Temple 🔒] …             ♛ 12.4k  ☠ 3.1k
 
-   Tier 1        ( ✓ Second slot )
-                        │
-   Tier 2     ( Stout recruits )──or──( Scout training )      pick one
-                        │
-   Tier 3        ┆ 🔒 Third slot ┆
+ Tier I
+   ( ✓ Second Berth ) ─┬─► ( Contract Board )
+                       └─► ( Marsh Envoy )
+
+                       ┌─► ( Field Rations ) ──► ( Extraction Drills )
+   ( Hardy Recruits ) ─┼─► ( Field Instructors )
+                       └─► ( Training Grounds )
+ ┆ Tier II — locked: … ┆
 ```
 
 - One tab per building; locked buildings show their unlock milestone.
-- Nodes are rounded chips on tier rows, joined by lines.
+- Nodes are rounded chips inside tier bands, joined by prerequisite arrows.
 - Node states:
 
 | State | Border | Icon | Fill |
 |---|---|---|---|
 | Owned | solid `--good` | check | raised |
-| Available | solid `--accent` | none | raised |
-| Too expensive | solid `--border` | none; cost shown in `--danger` | raised |
+| Available | solid `--accent` | dot | raised |
+| Too expensive | solid `--border` | dot; cost shown in `--danger` | raised |
 | Locked | dashed `--border` | padlock | panel |
-| Excluded by a pick-one choice | solid `--border` | none; name struck through | panel |
 
-- Hovering a node shows cost, effect, prerequisites and, for pick-one tiers, the respec fee.
+*(Class talent trees also have an excluded state — solid `--border`, struck-through name — for unchosen **Choose one** siblings.)*
 
-As built (ETH-063, `src/ui/town/`): the Town side tab has the banked Renown and Trophies at the
-top right and one kit `Tabs` entry per building. A tree is a grid with a tier label column
-(I, II, …), boxes of one fixed height and SVG lines from each prerequisite to the nodes that need it:
-dashed `--border-strong` until the prerequisite is owned, then solid `--good`. Neighbouring
-nodes of a pick-one group have an italic "or" between them. A node shows its name in full on
-the whole width of the box, never cut or broken inside a word, and under it one line with the
-status icon (check or padlock), the cost and, for a ranked node, "2/5". Each node's status is
-also in screen-reader text, and the cost line marks unaffordable parts in `--danger`.
+- Hovering a node shows cost, effect, and prerequisites.
 
-A tier too wide for its names **wraps** (ETH-366, `src/ui/kit/nodeTreeLayout.ts`; class talent
-trees do the same). Each cell's narrowest unbroken width is measured, and a tier puts as many
-cells on a line as all of its nodes fit, keeping pick-one neighbours on the same line. Wider
-windows and short names keep a tier on one line in its own columns. The tier label spans all of
-its lines, and in a wrapped tree a line that would run behind another node bends through the
-space between cells instead. The side panel keeps its width.
+As built (ETH-063, redesigned into Tier Bands in ETH-384 Option 3, `src/ui/town/`): the Town tab
+shows banked Renown, Trophies and (once earned) Chart Fragments at the top right and one kit `Tabs`
+entry per building, with an affordable-count badge pill on open building tabs. Each building tree
+header shows its tree kind (`Foundation` / `Tactic`), `{owned}/{total} bought`, an affordable pill
+when > 0, and **Reset tree**.
 
-Clicking a node selects it (doubled accent border) and
-opens a detail card below the graph with the description, the same facts as the tooltip, the
-reason it can't be bought, **Buy for …** and, in a pick-one tier, **Respec** with what it gives
-up, refunds and keeps as the fee.
+Nodes are grouped into their actual **Building Tiers** (`Tier I`, `Tier II`, `Tier III`…) rather
+than numbered matrix rows. Locked bands show a dashed border and a focusable `🔒 Tier II — locked:
+<goal>` header with tooltip details. Inside each band, **Direct upgrades** (no prerequisites and no
+dependents) sit in a clean responsive grid, and **Upgrade paths** flow **left to right** in
+`HorizontalChainGraph` (each tree stacked on its own horizontal track with depth columns; a parent
+sits centred beside the rows its children take and smooth cubic Bézier arrows fan out from it, so
+connectors never cross, and hover/selection path highlighting where upstream + downstream
+dependencies stay bright while unrelated nodes/edges dim). Every node card shows its full name, any
+cross-band prerequisite (`↑ Name` or `✓ Name`), a 1-line effect summary (`shortNodeEffect`), status
+icon (`✓` owned, `●` available, `🔒` locked), cost (unaffordable parts in `--danger`), and either
+`rank/max` (ranked nodes) or a one-time category badge (`Unlock` / `Opt-in` / `Perk`) with `0/1` /
+`1/1`. Clicking a node selects it (doubled accent border) and shows its details and **Buy for …**
+in a sticky right-hand inspector on wide screens (below on narrow widths).
+
+Class talent trees use `TalentTreeView` (`src/ui/prepare/components/TalentTreeView.tsx` +
+`talentTreeLayout.ts`): five `Tier I`–`Tier V · Capstone` bands with row-point gates, dashed
+**Choose one** containers for mutually exclusive Row 3 pairs (`◉` / `○` / `⊘` marks, no redundant
+`"or"` pill), sub-row ordering and orthogonal obstacle-aware SVG edge routing (zero interior card
+crossings), and upstream/downstream/rival path highlighting.
 
 Locked buildings (ETH-074): the tab reads "Smithy 🔒" (screen-reader text "(locked)") and its
 tooltip ends "Locked: Reach floor 3.". The tab stays selectable; its panel is a dashed
@@ -665,34 +674,66 @@ than kept, a note says how many are kept.
 ### 6.1 Prepare
 
 ```
-╭ Party ──────────╮ ╭ Loadout & tactics ──╮ ╭ Risk ──────────────────╮
-│ 1 Mira     Lv 6 │ │ Kit: Iron set       │ │ Patron: none ▾         │
-│ 2 Oren     Lv 3 │ │ Trait: Stout        │ │ Omens                  │
-│ 3 (random)      │ │ Tactics: Careful ▾  │ │  Gloom       ○ ● ○  II │
-│ 4 🔒            │ │                     │ │  Ravenous    ● ○ ○  I  │
-╰─────────────────╯ ╰─────────────────────╯ │ Reward  ×1.45          │
-                                            ╰────────────────────────╯
-                                                        [ Descend ]
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ [Embark] [Builds 2 pts] [Town 3] [Stats] [Graveyard] [Options]               │
+├──────────────────────────────────────────────────────────────────────────────┤
+│ PARTY                               │ WHERE & HOW HARD                       │
+│ Stance: Steady · Formation: Stick…  │ ╭ Dungeon ───────────────────────────╮ │
+│ ╭ 1  Class ▾   Race ▾             ╮ │ │ ◉ The Old Delve   Moderate ●○○○    │ │
+│ │    BRN/FIN/WIT/GRT · HP/MP · Kit│ │ │   Danger 1 at the top, 9 to 12…    │ │
+│ │    Tank · Front   [Tactics]     │ │ ╰────────────────────────────────────╯ │
+│ ╰─────────────────────────────────╯ │ ╭ Contracts · 1 of 1 slot ───────────╮ │
+│ ┆ + 🔒 3 more slots in Town       ┆ │ │ ☑ Recover the relic                │ │
+│                                     │ ╰────────────────────────────────────╯ │
+├──────────────────────────────────────────────────────────────────────────────┤
+│ 1 hero (Vanguard) · The Old Delve · Moderate · 1 contract  [Town] [Descend] │
+└──────────────────────────────────────────────────────────────────────────────┘
 ```
 
-Three columns matching the order of decisions. The reward multiplier updates as Omens are
-toggled, and its tooltip lists each Omen's contribution.
+As built (ETH-064, redesigned as the Expedition Hub in ETH-384, `src/ui/prepare/`): between runs,
+the Prepare screen spans the full width of the main area with no narrow in-run sidebar or drawer.
+The top bar keeps currencies on the left, shows **Expedition camp** in the centre (instead of
+`"No run"` and the in-run speed controls), and offers direct **Codex** and **Keyboard shortcuts
+(`?`)** buttons on the right.
 
-As built (ETH-064, `ui/prepare/`): the app opens on it, and it fills the party, map and log
-areas while the top bar and side tabs stay. A heading "Prepare the next run" and a one-line
-lead, then the columns (small uppercase labels **Party**, **Loadout & tactics**, **Where & how
-hard**; a column with no panels is left out), each a stack of kit `Panel`s, and **Descend**
-(primary, focused) at the bottom right. Party: one raised row per open slot with Class and Race
-selects ("Random" first) and a line naming the picks with `Explain` links; slots past the party
-size are dashed, faint rows with a padlock and "Locked: raise the party size in the Guild Hall".
-From the town: each owned upgrade that strengthens the party, with its effect. Dungeon: a radio
-list; the chosen variant has a 2px accent border as well as the checked radio, and a locked one
-is dashed and faint with a padlock. Each row also shows a difficulty label (Moderate, Hard, Severe or
-Brutal) with a four-dot scale hidden from screen readers (the word carries the tier; the tooltip says "2 of 4"), one summary
-line (Danger at the top and bottom, the climb home) and a tooltip on the label; all of it comes from
-the dungeon's definition alone (ETH-295). While a dungeon waits on a first victory, one faint line
-under the list says "A deeper descent is still locked." with no name or numbers. If a run can't start, an alert with a cross icon and a
-`--danger` border says why above the columns.
+A heading (**"Prepare your first descent"** on Run 1, **"Prepare the next run"** thereafter) and
+a tailored one-line lead (with a clickable **Last run** recap pill after Run 1 that reopens the
+run summary) sit above keyboard-accessible camp tabs (**Embark**, **Builds**, **Town**, **Stats**
+once a run has finished, **Graveyard** once someone has fallen, **Options**) and a pinned **Launch
+Bar** at the bottom that never scrolls out of sight:
+
+- **Embark:** two balanced columns (**Party** and **Where & how hard**).
+  - *Party:* shows an inline **Party stance** picker, the current formation, and an **Edit builds**
+    button; one card per unlocked slot (slot number badge in its map hue from `PARTY_HUES`, Class,
+    Race, and optional Forge Stamp in a 3-column row, `Explain` links, structured stat chips with
+    a separate kit/traits line, current role & range summary, and **Tactics** / **Talents** jump
+    buttons straight to that slot on **Builds**); and collapses locked slots into one dashed
+    summary row with an **Open Town** button.
+  - *Contracts:* building and tier quests show an **Opens ...** pill badge (only for offered,
+    visible quests).
+  - *Run 1 & late-game compactness:* **From the town** hides while no owned upgrade strengthens
+    runs, and collapses to a toggleable summary row once more than 6 bonuses are active;
+    **Supplies**, **Optional upgrades**, and **Omens** stay hidden until unlocked.
+  - *Dungeon:* radio list where the chosen variant has a 2px accent border and a checked radio,
+    and a locked one is dashed and faint with a padlock. Each row also shows a difficulty label
+    (Moderate, Hard, Severe or Brutal) with a four-dot scale hidden from screen readers (the word
+    carries the tier; the tooltip says "2 of 4"), one summary line (Danger at the top and bottom,
+    the climb home) and a tooltip on the label; all of it comes from the dungeon's definition
+    alone (ETH-295). While a dungeon waits on a first victory, one faint line under the list says
+    "A deeper descent is still locked." with no name or numbers.
+- **Builds:** dedicated wide workspace with a single shared slot switcher (**Party member builds**,
+  showing each slot's map hue dot and unspent points) synced across **Loadout & tactics** and
+  **Talents** (once Training Grounds is owned). On wide containers, the **Talents** detail card
+  sits in a sticky side-by-side inspector beside the tree.
+- **Town / Stats / Graveyard / Options:** full-width Town trees with a sticky side-by-side node
+  inspector on wide containers (and a **New** badge after a fresh unlock or a count of affordable
+  upgrades from shown buildings only — never leaking locked content), lifetime stats & run
+  history, graveyard, and options/saves.
+- **Sticky Launch Bar:** stays visible on every tab with a live expedition summary (party, dungeon
+  & difficulty, contract count, Omen reward multiplier when active, packed supplies when > 0),
+  clickable nudges to **Builds** or **Town** when action is ready (hidden on their target tab),
+  and the primary **Descend** button (focused on mount without jump-scrolling). If a run can't
+  start, an alert with a cross icon and a `--danger` border sits above the tabs.
 
 ### 6.2 Run summary
 

@@ -8,6 +8,7 @@ import {
   TALENT_TREE_KIND,
   TALENT_TREES,
   TALENTS,
+  UPGRADE_HARDY_RECRUITS,
   UPGRADE_TRAINING_GROUNDS,
   canRemovePoint,
   canSpendPoint,
@@ -57,7 +58,7 @@ describe('talent content kinds and Vanguard trees (ETH-088, ETH-200)', () => {
     expect(UPGRADE_TRAINING_GROUNDS.column).toBe(3);
     expect(UPGRADE_TRAINING_GROUNDS.cost).toEqual({ renown: 1500 });
     expect(UPGRADE_TRAINING_GROUNDS.ranks).toBeUndefined();
-    expect(UPGRADE_TRAINING_GROUNDS.requires).toEqual([]);
+    expect(UPGRADE_TRAINING_GROUNDS.requires).toEqual([UPGRADE_HARDY_RECRUITS.id]);
     expect(UPGRADE_TRAINING_GROUNDS.exclusiveGroup).toBeUndefined();
     expect(UPGRADE_TRAINING_GROUNDS.grants).toEqual([{ kind: 'capacity', key: 'talentTrees', amount: 1 }]);
   });

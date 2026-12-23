@@ -44,6 +44,9 @@ function prepareText(dungeon: string | null): string {
   }
   useRunStore.setState({ screen: 'prepare', startError: null });
   render(<PrepareScreen />);
+  if (screen.queryByTestId('prepare-contracts') === null) {
+    act(() => screen.getByRole('tab', { name: /^Embark/ }).click());
+  }
   return screen.getByTestId('prepare-contracts').textContent ?? '';
 }
 

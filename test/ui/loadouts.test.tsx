@@ -88,6 +88,7 @@ describe('Prepare screen loadouts and builds (ETH-164)', () => {
     }));
 
     render(<PrepareScreen />);
+    await user.click(screen.getByRole('tab', { name: /Builds/ }));
     const panel = within(screen.getByTestId('prepare-tactics'));
     await user.selectOptions(panel.getByRole('combobox', { name: 'Party loadout' }), LOADOUT_CAREFUL.id);
     await user.click(within(panel.getByRole('region', { name: 'Party loadouts' })).getByRole('button', { name: 'Apply' }));
@@ -154,6 +155,7 @@ describe('Prepare screen loadouts and builds (ETH-164)', () => {
     }));
 
     render(<PrepareScreen />);
+    await user.click(screen.getByRole('tab', { name: /Builds/ }));
     const panel = within(screen.getByTestId('prepare-tactics'));
     const slot1 = within(panel.getByRole('region', { name: 'Slot 1 tactics' }));
 
@@ -223,25 +225,32 @@ describe('Prepare screen loadouts and builds (ETH-164)', () => {
       ] } } },
     } });
     render(<PrepareScreen />);
+    await user.click(screen.getByRole('tab', { name: /Builds/ }));
+    const switcher = within(screen.getByRole('group', { name: 'Party member builds' }));
+    const slotBtn = (n: number) => switcher.getAllByRole('button')[n - 1] as HTMLButtonElement;
     const tactics = within(screen.getByTestId('prepare-tactics'));
-    const slot1 = within(tactics.getByRole('region', { name: 'Slot 1 tactics' }));
-    const slot2 = within(tactics.getByRole('region', { name: 'Slot 2 tactics' }));
     const party = within(tactics.getByRole('region', { name: 'Party loadouts' }));
     const talents = within(screen.getByTestId('prepare-talents'));
+    const slot1 = () => within(tactics.getByRole('region', { name: 'Slot 1 tactics' }));
+    const slot2 = () => within(tactics.getByRole('region', { name: 'Slot 2 tactics' }));
     const savedProfile = () => useProfileStore.getState().profile;
     const saveParty = async (name: string) => {
       await user.click(party.getByRole('button', { name: 'Save as…' }));
       await user.type(party.getByRole('textbox', { name: 'Loadout name' }), `${name}{Enter}`);
     };
 
-    await user.click(slot1.getByRole('button', { name: 'Save build…' }));
-    await user.type(slot1.getByRole('textbox', { name: 'Slot 1 build name' }), 'Nine points{Enter}');
-    await user.click(slot2.getByRole('button', { name: 'Save build…' }));
-    await user.type(slot2.getByRole('textbox', { name: 'Slot 2 build name' }), 'Other slot{Enter}');
+    await user.click(slot1().getByRole('button', { name: 'Save build…' }));
+    await user.type(slot1().getByRole('textbox', { name: 'Slot 1 build name' }), 'Nine points{Enter}');
+    await user.click(slotBtn(2));
+    await user.click(slot2().getByRole('button', { name: 'Save build…' }));
+    await user.type(slot2().getByRole('textbox', { name: 'Slot 2 build name' }), 'Other slot{Enter}');
 
+    await user.click(slotBtn(1));
     await user.click(talents.getByRole('button', { name: 'Reset build' }));
-    expect(slot1.getByText('Custom')).toBeTruthy();
-    expect(slot2.getByText('Linked: Other slot')).toBeTruthy();
+    expect(slot1().getByText('Custom')).toBeTruthy();
+    await user.click(slotBtn(2));
+    expect(slot2().getByText('Linked: Other slot')).toBeTruthy();
+    await user.click(slotBtn(1));
     await user.click(talents.getByRole('button', { name: /Thick Hide/ }));
     await user.click(talents.getByRole('button', { name: 'Spend point' }));
     await saveParty('One point');
@@ -251,14 +260,14 @@ describe('Prepare screen loadouts and builds (ETH-164)', () => {
       { kind: 'ref', buildId: 'build.2' },
     ]);
 
-    const applyBuild = () => user.click(slot1.getByRole('button', { name: 'Apply' }));
+    const applyBuild = () => user.click(slot1().getByRole('button', { name: 'Apply' }));
     const applyParty = () => user.click(party.getByRole('button', { name: 'Apply' }));
     await applyBuild();
     expect(savedProfile().prepare.choices.party.slots[0]?.talents).toEqual(nine);
-    expect(slot1.getByText('Linked: Nine points')).toBeTruthy();
+    expect(slot1().getByText('Linked: Nine points')).toBeTruthy();
     await applyParty();
     expect(savedProfile().prepare.choices.party.slots[0]?.talents).toEqual(one);
-    expect(slot1.getByText('Custom')).toBeTruthy();
+    expect(slot1().getByText('Custom')).toBeTruthy();
 
     await user.click(talents.getByRole('button', { name: 'Reset build' }));
     await saveParty('Zero points');
@@ -268,21 +277,29 @@ describe('Prepare screen loadouts and builds (ETH-164)', () => {
     expect(savedAdventurerBuilds(savedProfile())[0]?.talents).toEqual(nine);
 
     await applyBuild();
-    const originalFocus = (slot1.getByRole('combobox', { name: 'Focus' }) as HTMLSelectElement).value;
+    const originalFocus = (slot1().getByRole('combobox', { name: 'Focus' }) as HTMLSelectElement).value;
     const changedFocus = originalFocus === FOCUS_WEAKEST.id ? FOCUS_PROTECT_ALLIES.id : FOCUS_WEAKEST.id;
-    await user.selectOptions(slot1.getByRole('combobox', { name: 'Focus' }), changedFocus);
-    expect(slot1.getByText('Custom')).toBeTruthy();
-    await user.selectOptions(slot1.getByRole('combobox', { name: 'Focus' }), originalFocus);
-    expect(slot1.getByText('Custom')).toBeTruthy();
+    await user.selectOptions(slot1().getByRole('combobox', { name: 'Focus' }), changedFocus);
+    expect(slot1().getByText('Custom')).toBeTruthy();
+    await user.selectOptions(slot1().getByRole('combobox', { name: 'Focus' }), originalFocus);
+    expect(slot1().getByText('Custom')).toBeTruthy();
     await applyBuild();
-    expect(slot1.getByText('Linked: Nine points')).toBeTruthy();
+    expect(slot1().getByText('Linked: Nine points')).toBeTruthy();
 
+    await user.click(screen.getByRole('tab', { name: /Embark/ }));
     const firstClass = within(screen.getByTestId('prepare-party')).getAllByRole('combobox', { name: 'Class' })[0];
     if (firstClass === undefined) throw new Error('Expected the Vanguard class picker');
     await user.selectOptions(firstClass, '');
     await user.selectOptions(firstClass, 'class.vanguard');
-    expect(slot1.getByText('Custom')).toBeTruthy();
-    expect(slot2.getByText('Linked: Other slot')).toBeTruthy();
+    await user.click(screen.getByRole('tab', { name: /Builds/ }));
+    const swAfter = within(screen.getByRole('group', { name: 'Party member builds' }));
+    const slotBtnAfter = (n: number) => swAfter.getAllByRole('button')[n - 1] as HTMLButtonElement;
+    await user.click(slotBtnAfter(1));
+    const slot1After = within(within(screen.getByTestId('prepare-tactics')).getByRole('region', { name: 'Slot 1 tactics' }));
+    expect(slot1After.getByText('Custom')).toBeTruthy();
+    await user.click(slotBtnAfter(2));
+    const slot2After = within(within(screen.getByTestId('prepare-tactics')).getByRole('region', { name: 'Slot 2 tactics' }));
+    expect(slot2After.getByText('Linked: Other slot')).toBeTruthy();
   });
 
   it('updates an explicitly chosen build after confirmation and preserves independent snapshots', async () => {
@@ -308,22 +325,27 @@ describe('Prepare screen loadouts and builds (ETH-164)', () => {
     };
     useProfileStore.setState({ profile: initial });
     render(<PrepareScreen />);
+    await user.click(screen.getByRole('tab', { name: /Builds/ }));
+    const switcher = within(screen.getByRole('group', { name: 'Party member builds' }));
+    const slotBtn = (n: number) => switcher.getAllByRole('button')[n - 1] as HTMLButtonElement;
     const tactics = within(screen.getByTestId('prepare-tactics'));
-    const slot1 = within(tactics.getByRole('region', { name: 'Slot 1 tactics' }));
-    const slot2 = within(tactics.getByRole('region', { name: 'Slot 2 tactics' }));
+    const slot1 = () => within(tactics.getByRole('region', { name: 'Slot 1 tactics' }));
+    const slot2 = () => within(tactics.getByRole('region', { name: 'Slot 2 tactics' }));
     const party = within(tactics.getByRole('region', { name: 'Party loadouts' }));
     const savedProfile = () => useProfileStore.getState().profile;
     await user.selectOptions(party.getByRole('combobox', { name: 'Party loadout' }), twins.record.id);
     await user.click(party.getByRole('button', { name: 'Apply' }));
     await user.click(within(screen.getByTestId('prepare-talents')).getByRole('button', { name: 'Reset build' }));
-    await user.selectOptions(slot1.getByRole('combobox', { name: 'Focus' }), FOCUS_WEAKEST.id);
-    expect(slot1.getByText('Custom')).toBeTruthy();
-    expect(slot2.getByText('Linked: Front Guard')).toBeTruthy();
+    await user.selectOptions(slot1().getByRole('combobox', { name: 'Focus' }), FOCUS_WEAKEST.id);
+    expect(slot1().getByText('Custom')).toBeTruthy();
+    await user.click(slotBtn(2));
+    expect(slot2().getByText('Linked: Front Guard')).toBeTruthy();
+    await user.click(slotBtn(1));
 
     const before = savedProfile();
     const edit = async () => {
-      await user.click(slot1.getByRole('button', { name: 'Update Build' }));
-      return within(slot1.getByRole('group', { name: 'Update Slot 1 build' }));
+      await user.click(slot1().getByRole('button', { name: 'Update Build' }));
+      return within(slot1().getByRole('group', { name: 'Update Slot 1 build' }));
     };
     let editor = await edit();
     const picker = () => editor.getByRole('combobox', { name: 'Build to update' }) as HTMLSelectElement;
@@ -339,7 +361,9 @@ describe('Prepare screen loadouts and builds (ETH-164)', () => {
     expect(editor.getByRole('status').textContent).toContain('Replace “Front Guard”? 2 saved party loadouts use this build.');
     await user.click(editor.getByRole('button', { name: 'Cancel' }));
     expect(savedProfile()).toBe(before);
-    expect(slot2.getByText('Linked: Front Guard')).toBeTruthy();
+    await user.click(slotBtn(2));
+    expect(slot2().getByText('Linked: Front Guard')).toBeTruthy();
+    await user.click(slotBtn(1));
 
     editor = await edit();
     await user.selectOptions(picker(), target.record.id);
@@ -348,13 +372,16 @@ describe('Prepare screen loadouts and builds (ETH-164)', () => {
     expect(savedProfile().loadouts.builds[target.record.id]).toEqual({ ...target.record, focus: FOCUS_WEAKEST.id, talents: {} });
     expect(savedProfile().loadouts.party).toBe(before.loadouts.party);
     expect(savedProfile().prepare.choices.party).toBe(before.prepare.choices.party);
-    expect(slot1.getByText('Custom')).toBeTruthy();
-    expect(slot2.getByText('Custom')).toBeTruthy();
+    expect(slot1().getByText('Custom')).toBeTruthy();
+    await user.click(slotBtn(2));
+    expect(slot2().getByText('Custom')).toBeTruthy();
+    await user.click(slotBtn(1));
 
     await user.selectOptions(party.getByRole('combobox', { name: 'Party loadout' }), mixed.record.id);
     await user.click(party.getByRole('button', { name: 'Apply' }));
-    expect((slot1.getByRole('combobox', { name: 'Focus' }) as HTMLSelectElement).value).toBe(FOCUS_WEAKEST.id);
-    expect((slot2.getByRole('combobox', { name: 'Focus' }) as HTMLSelectElement).value).toBe(FOCUS_PROTECT_ALLIES.id);
+    expect((slot1().getByRole('combobox', { name: 'Focus' }) as HTMLSelectElement).value).toBe(FOCUS_WEAKEST.id);
+    await user.click(slotBtn(2));
+    expect((slot2().getByRole('combobox', { name: 'Focus' }) as HTMLSelectElement).value).toBe(FOCUS_PROTECT_ALLIES.id);
     expect(savedProfile().prepare.choices.party.slots.map((slot) => slot.talents)).toEqual([{}, embedded.build.talents]);
   });
 
@@ -388,6 +415,7 @@ describe('Prepare screen loadouts and builds (ETH-164)', () => {
     useProfileStore.setState({ profile });
 
     render(<PrepareScreen />);
+    await user.click(screen.getByRole('tab', { name: /Builds/ }));
     const panel = within(screen.getByTestId('prepare-tactics'));
     const bar = within(panel.getByRole('region', { name: 'Party loadouts' }));
     await user.selectOptions(bar.getByRole('combobox', { name: 'Party loadout' }), saved.record.id);

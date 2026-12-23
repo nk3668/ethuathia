@@ -1,16 +1,26 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { GOLD_PER_TROPHY, rankNumeral } from '../../content';
+import { CLASSES, rankNumeral } from '../../content';
 import { formatNumber } from '../../core';
-import { CURRENCY_INFO, goldConversionText, itemSaleText, multiplierText, OMEN_MULTIPLIER_TEXT, TROPHIES_KILLS_TEXT, TROPHIES_OMEN_TEXT } from '../../meta';
+import { CURRENCY_INFO, goldConversionText, itemSaleText, masteryOf, masteryProgress, masteryStepCost, multiplierText, OMEN_MULTIPLIER_TEXT } from '../../meta';
 import { FRAGMENTS, RENOWN, TROPHIES } from '../../sim';
-import type { GoldConversionRecord, ItemSaleRecord, RunOutcome, RunReport, SuppliesSettlementRecord } from '../../sim';
+import type { RunReport } from '../../sim';
 import { Button, Tooltip } from '../kit';
+import { nextStepHint } from '../prepare/hubSummary';
 import { ContributionBreakdown, UnattributedContribution } from '../stats/ContributionBreakdown';
+import type { CompareMember } from '../stats/PartyMetricsCompare';
 import { EMPTY_CONTRIBUTION } from '../stores/runMetrics';
 import { useProfileStore } from '../stores/profileStore';
 import { AUTO_RESTART_MS, useRunStore } from '../stores/runStore';
 import { useSimStore } from '../stores/simStore';
 import { masteryBreakdown, masteryLine, MASTERY_HELP } from './masteryText';
+import {
+  CombatOverview,
+  CurrencyRetainedBars,
+  DescentTrack,
+  RenownFormulaContent,
+  RenownSourceBar,
+  TrophiesFormulaContent,
+} from './RunSummaryVisuals';
 import { LogParts } from './LogParts';
 import styles from './RunSummary.module.css';
 import { SlotBadge } from './SlotBadge';
@@ -22,6 +32,7 @@ import {
   epitaph,
   cursedGearTurnsOf,
   fallenOf,
+  formatSuppliesSummary,
   goldConversionOf,
   itemSaleOf,
   lossNote,
@@ -29,8 +40,6 @@ import {
   omensOf,
   OUTCOME_LOOK,
   partyOf,
-  RENOWN_FORMULA_EXAMPLES,
-  RENOWN_FORMULA_TEXT,
   renownBreakdown,
   reportFromRecord,
   salvageOf,
@@ -41,7 +50,6 @@ import {
   unlockLines,
   lostChartsOf,
 } from './runSummaryText';
-import type { SalvageSummary } from './runSummaryText';
 import { contractRewardText, rewardText } from './logText/quests';
 import { contentName, momentLine } from './text';
 
@@ -109,9 +117,24 @@ function SummaryDialog({ report, run }: { report: RunReport; run?: number }) {
           renown.other > 0 ? `Modifiers & other: +${formatNumber(renown.other)}` : null,
         ].filter((line): line is string => line !== null);
   const showRenownBreakdown = renown !== null && (renown.floors.length > 0 || renownSources.length > 0);
+  const maxFloorRenown = renown === null ? 0 : Math.max(1, ...renown.floors.map((f) => f.renown));
   const nameOf = (id: number) => party?.find((m) => m.id === id)?.name ?? 'Someone';
 
   useEffect(() => next.current?.focus(), []);
+
+  const profile = useProfileStore((s) => s.profile);
+  const nextHint = past ? null : nextStepHint(profile);
+  const rows = currencyRows(report);
+  const unlocksCount = unlockLines(profile, run).length;
+  const bankedKpis = rows.filter((r) => (r.key === RENOWN || r.key === TROPHIES || r.key === FRAGMENTS) && r.banked > 0);
+  const compareParty: CompareMember[] = (party ?? []).map((m) => {
+    const rec = recorded.find((r) => r.actor === m.id);
+    const fell = fallen.find((f) => f.actor === m.id);
+    const className = rec !== undefined && CLASSES.has(rec.classId) ? CLASSES.get(rec.classId).name : undefined;
+    return { id: m.id, name: m.name, className, fallenDepth: fell?.depth };
+  });
+  const hasSettlement =
+    omenInfo !== null || goldInfo !== null || itemInfo !== null || stashInfo !== null || salvageInfo !== null || suppliesInfo !== null;
 
   return (
     <div className={styles.backdrop}>
@@ -128,31 +151,39 @@ function SummaryDialog({ report, run }: { report: RunReport; run?: number }) {
           }
         }}
       >
-        <h2 id={titleId} className={styles.title}>
-          <span aria-hidden="true" className={styles.icon}>
-            {look.icon}
-          </span>
-          {past ? `Run ${run} · ${look.title}` : look.title}
-        </h2>
-        <p className={styles.cause}>{report.end.cause}</p>
-        <p className={styles.facts}>
-          Floor {report.end.depth} reached · {TURN_FORMAT.format(report.result.turns)} turns
-        </p>
+        <div className={styles.header}>
+          <h2 id={titleId} className={styles.title}>
+            <span aria-hidden="true" className={styles.icon}>{look.icon}</span>
+            {past ? `Run ${run} · ${look.title}` : look.title}
+          </h2>
+          <p className={styles.cause}>{report.end.cause}</p>
+          <p className={styles.facts}>Floor {report.end.depth} reached · {TURN_FORMAT.format(report.result.turns)} turns</p>
+          <div className={styles.kpiStrip} aria-label="Run receipt">
+            <span className={styles.kpiChip}>Floor {report.end.depth}</span>
+            <span className={styles.kpiChip}>{TURN_FORMAT.format(report.result.turns)} turns</span>
+            {bankedKpis.map((r) => (
+              <span key={r.key} className={styles.kpiChip} data-currency={r.key}>+{formatNumber(r.banked)} {currencyName(r.key)}</span>
+            ))}
+            {unlocksCount > 0 && <span className={styles.kpiChip} data-accent="true">{unlocksCount} {unlocksCount === 1 ? 'unlock' : 'unlocks'}</span>}
+          </div>
+        </div>
 
-        {cursedTurns > 0 && (
-          <p className={styles.facts}>Cursed gear was worn for {TURN_FORMAT.format(cursedTurns)} {cursedTurns === 1 ? 'turn' : 'turns'}.</p>
-        )}
+        <div className={styles.body}>
+          <DescentTrack depth={report.end.depth} outcome={report.end.outcome} fallen={fallen} />
+          {cursedTurns > 0 && (
+            <p className={styles.facts}>Cursed gear was worn for {TURN_FORMAT.format(cursedTurns)} {cursedTurns === 1 ? 'turn' : 'turns'}.</p>
+          )}
 
         {party !== undefined && party.length > 0 && (
           <section aria-label="The party">
             <h3 className={styles.heading}>The party</h3>
-            <ul className={styles.list}>
+            <ul className={styles.partyGrid}>
               {party.map((m, slot) => {
                 const fell = fallen.find((f) => f.actor === m.id);
                 const recordId = recorded.find((r) => r.actor === m.id)?.recordId;
                 const talents = talentBuildText(recordId === undefined ? undefined : records[recordId]?.talents);
                 return (
-                  <li key={m.id}>
+                  <li key={m.id} className={styles.partyCard} data-fallen={fell !== undefined || undefined}>
                     <SlotBadge slot={slot + 1} /> <span className={styles.name}>{m.name}</span>{' '}
                     {fell === undefined ? <span>survived</span> : <span className={styles.fell}>✝ {fell.how} on floor {fell.depth}</span>}
                     {talents !== '' && <span> · Talents: {talents}</span>}
@@ -170,12 +201,16 @@ function SummaryDialog({ report, run }: { report: RunReport; run?: number }) {
           </section>
         )}
 
+        {metrics !== null && compareParty.length > 0 && (
+          <CombatOverview party={compareParty} metrics={metrics} />
+        )}
+
         {contracts.length > 0 && (
           <section aria-label="Contracts">
             <h3 className={styles.heading}>Contracts</h3>
-            <ul className={styles.list}>
+            <ul className={styles.contractGrid}>
               {contracts.map((c) => (
-                <li key={c.contract}>
+                <li key={c.contract} className={styles.contractCard} data-complete={c.complete}>
                   <span className={styles.name}>{contentName(c.contract)}</span>{' '}
                   {c.complete ? (
                     <span>✔ complete · paid {rewardText(c.reward)}</span>
@@ -194,9 +229,9 @@ function SummaryDialog({ report, run }: { report: RunReport; run?: number }) {
         {moments.length > 0 && (
           <section aria-label="Moments">
             <h3 className={styles.heading}>Moments</h3>
-            <ul className={styles.list}>
+            <ul className={styles.timeline}>
               {moments.map((m, i) => (
-                <li key={i}>
+                <li key={i} className={styles.timelineItem}>
                   <span className={styles.momentTurn}>Turn {TURN_FORMAT.format(m.turn)}</span> <LogParts parts={momentLine(m, i, nameOf, party).parts} plain />
                 </li>
               ))}
@@ -206,6 +241,7 @@ function SummaryDialog({ report, run }: { report: RunReport; run?: number }) {
 
         <section aria-label="Currencies">
           <h3 className={styles.heading}>Currencies</h3>
+          <CurrencyRetainedBars rows={rows} />
           <table className={styles.table}>
             <thead>
               <tr>
@@ -238,89 +274,93 @@ function SummaryDialog({ report, run }: { report: RunReport; run?: number }) {
               ))}
             </tbody>
           </table>
-          {omenInfo !== null && (
-            <p className={styles.goldLine} data-testid="summary-omens">
-              <Tooltip content={OMEN_MULTIPLIER_TEXT}>Omen multiplier</Tooltip>
-              {': '}
-              <span className={styles.goldTrophies}>{multiplierText(omenInfo.multiplier)}</span> (
-              {omenInfo.lines.map((o) => `${o.name} ${rankNumeral(o.rank)}`).join(', ')})
-            </p>
-          )}
-          {goldInfo !== null && (
-            <p className={styles.goldLine}>
-              <Tooltip content={goldConversionText(goldInfo.rate)}>
-                {report.end.outcome === 'wipe' ? 'Gold lost' : 'Gold converted'}
-              </Tooltip>
-              {': '}
-              {report.end.outcome === 'wipe' ? (
-                <span className={styles.goldLost}>{formatNumber(goldInfo.gold)} gold</span>
-              ) : (
-                <span>
-                  {formatNumber(goldInfo.gold)} gold →{' '}
-                  <span className={styles.goldTrophies}>
-                    +{formatNumber(goldInfo.trophies)} {goldInfo.trophies === 1 ? 'Trophy' : 'Trophies'}
-                  </span>
-                  {goldInfo.bonus !== undefined && ` (+${goldInfo.bonus}% Smithy)`}
-                </span>
+          {hasSettlement && (
+            <div className={styles.settlementGrid}>
+              {omenInfo !== null && (
+                <p className={styles.goldLine} data-testid="summary-omens">
+                  <Tooltip content={OMEN_MULTIPLIER_TEXT}>Omen multiplier</Tooltip>
+                  {': '}
+                  <span className={styles.goldTrophies}>{multiplierText(omenInfo.multiplier)}</span> (
+                  {omenInfo.lines.map((o) => `${o.name} ${rankNumeral(o.rank)}`).join(', ')})
+                </p>
               )}
-            </p>
-          )}
-          {itemInfo !== null && (
-            <p className={styles.goldLine}>
-              <Tooltip content={itemSaleText(itemInfo.rate)}>
-                {report.end.outcome === 'wipe' ? 'Items lost' : 'Items sold'}
-              </Tooltip>
-              {': '}
-              {report.end.outcome === 'wipe' ? (
-                <span className={styles.goldLost}>
-                  {formatNumber(itemInfo.items)} {itemInfo.items === 1 ? 'item' : 'items'}
-                </span>
-              ) : (
-                <span>
-                  {formatNumber(itemInfo.items)} {itemInfo.items === 1 ? 'item' : 'items'} →{' '}
-                  <span className={styles.goldTrophies}>
-                    +{formatNumber(itemInfo.trophies)} {itemInfo.trophies === 1 ? 'Trophy' : 'Trophies'}
-                  </span>
-                  {itemInfo.bonus !== undefined && ` (+${itemInfo.bonus}% Smithy)`}
-                </span>
+              {goldInfo !== null && (
+                <p className={styles.goldLine}>
+                  <Tooltip content={goldConversionText(goldInfo.rate)}>
+                    {report.end.outcome === 'wipe' ? 'Gold lost' : 'Gold converted'}
+                  </Tooltip>
+                  {': '}
+                  {report.end.outcome === 'wipe' ? (
+                    <span className={styles.goldLost}>{formatNumber(goldInfo.gold)} gold</span>
+                  ) : (
+                    <span>
+                      {formatNumber(goldInfo.gold)} gold →{' '}
+                      <span className={styles.goldTrophies}>
+                        +{formatNumber(goldInfo.trophies)} {goldInfo.trophies === 1 ? 'Trophy' : 'Trophies'}
+                      </span>
+                      {goldInfo.bonus !== undefined && ` (+${goldInfo.bonus}% Smithy)`}
+                    </span>
+                  )}
+                </p>
               )}
-            </p>
-          )}
-          {stashInfo !== null && (
-            <p className={styles.goldLine}>
-              <Tooltip content="The party stash is the one thing a wipe doesn’t lose: it is sold at half its value, and Omens do not multiply it.">Stash sold at half price</Tooltip>
-              {': '}
-              <span>
-                {formatNumber(stashInfo.items)} {stashInfo.items === 1 ? 'item' : 'items'} →{' '}
-                <span className={styles.goldTrophies}>
-                  +{formatNumber(stashInfo.trophies)} {stashInfo.trophies === 1 ? 'Trophy' : 'Trophies'}
-                </span>
-              </span>
-            </p>
-          )}
-          {salvageInfo !== null && (
-            <p className={styles.goldLine}>
-              <Tooltip content="Field Salvage Kit broke plain gear down into scrap during the run. Salvage Trophies are at risk (25% lost on a wipe) and are not multiplied by Omens.">
-                Salvaged
-              </Tooltip>
-              {': '}
-              <span>
-                {formatNumber(salvageInfo.items)} {salvageInfo.items === 1 ? 'item' : 'items'} →{' '}
-                <span className={styles.goldTrophies}>
-                  +{formatNumber(salvageInfo.trophies)} {salvageInfo.trophies === 1 ? 'Trophy' : 'Trophies'}
-                </span>{' '}
-                (at risk)
-              </span>
-            </p>
-          )}
-          {suppliesInfo !== null && (
-            <p className={styles.goldLine} data-testid="summary-supplies">
-              <Tooltip content="Unused packed supplies return to the pantry on victory or retreat. Dungeon finds bank up to pantry capacity; overflow sells for Trophies. Supplies carried by fallen adventurers or lost in a wipe do not return.">
-                Supplies
-              </Tooltip>
-              {': '}
-              <span>{formatSuppliesSummary(suppliesInfo)}</span>
-            </p>
+              {itemInfo !== null && (
+                <p className={styles.goldLine}>
+                  <Tooltip content={itemSaleText(itemInfo.rate)}>
+                    {report.end.outcome === 'wipe' ? 'Items lost' : 'Items sold'}
+                  </Tooltip>
+                  {': '}
+                  {report.end.outcome === 'wipe' ? (
+                    <span className={styles.goldLost}>
+                      {formatNumber(itemInfo.items)} {itemInfo.items === 1 ? 'item' : 'items'}
+                    </span>
+                  ) : (
+                    <span>
+                      {formatNumber(itemInfo.items)} {itemInfo.items === 1 ? 'item' : 'items'} →{' '}
+                      <span className={styles.goldTrophies}>
+                        +{formatNumber(itemInfo.trophies)} {itemInfo.trophies === 1 ? 'Trophy' : 'Trophies'}
+                      </span>
+                      {itemInfo.bonus !== undefined && ` (+${itemInfo.bonus}% Smithy)`}
+                    </span>
+                  )}
+                </p>
+              )}
+              {stashInfo !== null && (
+                <p className={styles.goldLine}>
+                  <Tooltip content="The party stash is the one thing a wipe doesn’t lose: it is sold at half its value, and Omens do not multiply it.">Stash sold at half price</Tooltip>
+                  {': '}
+                  <span>
+                    {formatNumber(stashInfo.items)} {stashInfo.items === 1 ? 'item' : 'items'} →{' '}
+                    <span className={styles.goldTrophies}>
+                      +{formatNumber(stashInfo.trophies)} {stashInfo.trophies === 1 ? 'Trophy' : 'Trophies'}
+                    </span>
+                  </span>
+                </p>
+              )}
+              {salvageInfo !== null && (
+                <p className={styles.goldLine}>
+                  <Tooltip content="Field Salvage Kit broke plain gear down into scrap during the run. Salvage Trophies are at risk (25% lost on a wipe) and are not multiplied by Omens.">
+                    Salvaged
+                  </Tooltip>
+                  {': '}
+                  <span>
+                    {formatNumber(salvageInfo.items)} {salvageInfo.items === 1 ? 'item' : 'items'} →{' '}
+                    <span className={styles.goldTrophies}>
+                      +{formatNumber(salvageInfo.trophies)} {salvageInfo.trophies === 1 ? 'Trophy' : 'Trophies'}
+                    </span>{' '}
+                    (at risk)
+                  </span>
+                </p>
+              )}
+              {suppliesInfo !== null && (
+                <p className={styles.goldLine} data-testid="summary-supplies">
+                  <Tooltip content="Unused packed supplies return to the pantry on victory or retreat. Dungeon finds bank up to pantry capacity; overflow sells for Trophies. Supplies carried by fallen adventurers or lost in a wipe do not return.">
+                    Supplies
+                  </Tooltip>
+                  {': '}
+                  <span>{formatSuppliesSummary(suppliesInfo)}</span>
+                </p>
+              )}
+            </div>
           )}
           {showRenownBreakdown && renown !== null && (
             <div className={styles.renownBreakdown}>
@@ -333,11 +373,18 @@ function SummaryDialog({ report, run }: { report: RunReport; run?: number }) {
                   {renown.floors.map((f) => (
                     <li key={f.depth} className={styles.floorItem}>
                       <span className={styles.floorLabel}>Floor {f.depth}</span>
+                      <span className={styles.floorBarTrack} aria-hidden="true">
+                        <span
+                          className={styles.floorBarFill}
+                          style={{ width: `${Math.max(4, Math.round((f.renown / maxFloorRenown) * 100))}%` }}
+                        />
+                      </span>
                       <span className={styles.floorAmount}>+{formatNumber(f.renown)}</span>
                     </li>
                   ))}
                 </ul>
               )}
+              <RenownSourceBar renown={renown} />
               {renownSources.length > 0 && <p className={styles.breakdownSources}>{renownSources.join(' · ')}</p>}
             </div>
           )}
@@ -361,8 +408,14 @@ function SummaryDialog({ report, run }: { report: RunReport; run?: number }) {
 
         {found.length > 0 && (
           <section aria-label="Codex discoveries">
-            <h3 className={styles.heading}>Met this run</h3>
-            <p className={styles.found}>{found.map(contentName).join(', ')}</p>
+            <details className={styles.discoveriesDetails} open={found.length <= 6}>
+              <summary className={styles.discoveriesSummary}>Met this run ({found.length})</summary>
+              <ul className={styles.discoveryChips}>
+                {found.map((id) => (
+                  <li key={id} className={styles.discoveryChip}>{contentName(id)}</li>
+                ))}
+              </ul>
+            </details>
           </section>
         )}
 
@@ -371,125 +424,26 @@ function SummaryDialog({ report, run }: { report: RunReport; run?: number }) {
         <Unlocked run={run} />
 
         <p className={styles.epitaph}>{epitaph(report)}</p>
+        </div>
 
-        {!past && <AutoRestart />}
-
-        <div className={styles.actions}>
-          {past ? (
-            <Button ref={next} variant="primary" onClick={close}>
-              Close
-            </Button>
-          ) : (
-            <>
-              <Button variant="ghost" onClick={close}>
-                Review log
-              </Button>
-              <Tooltip content={REMATCH_TOOLTIP}>
-                <Button variant="secondary" onClick={rematch}>
-                  Rematch
-                </Button>
-              </Tooltip>
-              <Button variant="secondary" onClick={startNext}>
-                Start next run
-              </Button>
-              <Button ref={next} variant="primary" onClick={openPrepare}>
-                Continue
-              </Button>
-            </>
-          )}
+        <div className={styles.footer}>
+          {nextHint !== null && <p className={styles.nextHint}><span aria-hidden="true">✦ </span>{nextHint}</p>}
+          {!past && <AutoRestart />}
+          <div className={styles.actions}>
+            {past ? (
+              <Button ref={next} variant="primary" onClick={close}>Close</Button>
+            ) : (
+              <>
+                <Button variant="ghost" onClick={close}>Review log</Button>
+                <Tooltip content={REMATCH_TOOLTIP}><Button variant="secondary" onClick={rematch}>Rematch</Button></Tooltip>
+                <Button variant="secondary" onClick={startNext}>Start next run</Button>
+                <Button ref={next} variant="primary" onClick={openPrepare}>Continue</Button>
+              </>
+            )}
+          </div>
         </div>
       </div>
     </div>
-  );
-}
-
-/** Formats a `SuppliesSettlementRecord` into a concise summary line (ETH-173). */
-function formatSuppliesSummary(supplies: SuppliesSettlementRecord): string {
-  const formatBucket = (counts: Readonly<Record<string, number>>) =>
-    Object.entries(counts)
-      .filter(([, qty]) => qty > 0)
-      .map(([id, qty]) => `${formatNumber(qty)} ${contentName(id)}`)
-      .join(', ');
-  const parts: string[] = [];
-  const ret = formatBucket(supplies.returned);
-  if (ret !== '') parts.push(`${ret} returned`);
-  const bank = formatBucket(supplies.banked);
-  if (bank !== '') parts.push(`${bank} banked`);
-  const sold = formatBucket(supplies.sold);
-  if (sold !== '') parts.push(`${sold} overflow sold`);
-  const lost = formatBucket(supplies.lost);
-  if (lost !== '') parts.push(`${lost} lost`);
-  return parts.join(' · ');
-}
-
-/** Tooltip body explaining the depth-weighted Renown formula (ETH-085). */
-function RenownFormulaContent() {
-  return (
-    <>
-      <strong>Renown formula</strong>
-      <br />
-      {RENOWN_FORMULA_TEXT}
-      <br />
-      {RENOWN_FORMULA_EXAMPLES}
-    </>
-  );
-}
-
-/** Tooltip body explaining Trophies from kills and leftover gold conversion (ETH-083). */
-function TrophiesFormulaContent({
-  gold,
-  items,
-  salvage,
-  outcome,
-}: {
-  gold: GoldConversionRecord | null;
-  items: ItemSaleRecord | null;
-  salvage: SalvageSummary | null;
-  outcome: RunOutcome;
-}) {
-  const rate = gold?.rate ?? GOLD_PER_TROPHY;
-  return (
-    <>
-      <strong>Trophies formula</strong>
-      <br />
-      {TROPHIES_KILLS_TEXT} {goldConversionText(rate)}
-      {gold !== null && outcome !== 'wipe' && gold.trophies > 0 && (
-        <>
-          <br />
-          Leftover gold: {formatNumber(gold.gold)} gold{gold.bonus !== undefined ? ` (+${gold.bonus}% Smithy)` : ''} → +{formatNumber(gold.trophies)}{' '}
-          {gold.trophies === 1 ? 'Trophy' : 'Trophies'}.
-        </>
-      )}
-      {gold !== null && outcome === 'wipe' && gold.gold > 0 && (
-        <>
-          <br />
-          On a wipe all {formatNumber(gold.gold)} leftover gold is lost.
-        </>
-      )}
-      <br />
-      {itemSaleText(items?.rate)} {TROPHIES_OMEN_TEXT}
-      {items !== null && outcome !== 'wipe' && (
-        <>
-          <br />
-          Items: {formatNumber(items.items)} sold (value {formatNumber(items.value)}
-          {items.bonus !== undefined ? `, +${items.bonus}% Smithy` : ''}) → +{formatNumber(items.trophies)}{' '}
-          {items.trophies === 1 ? 'Trophy' : 'Trophies'}.
-        </>
-      )}
-      {items !== null && outcome === 'wipe' && (
-        <>
-          <br />
-          On a wipe all {formatNumber(items.items)} carried items are lost.
-        </>
-      )}
-      {salvage !== null && (
-        <>
-          <br />
-          Salvage: {formatNumber(salvage.items)} {salvage.items === 1 ? 'item' : 'items'} (value {formatNumber(salvage.value)}) → +{formatNumber(salvage.trophies)}{' '}
-          {salvage.trophies === 1 ? 'Trophy' : 'Trophies'} (at risk, unmultiplied).
-        </>
-      )}
-    </>
   );
 }
 
@@ -501,28 +455,37 @@ function TrophiesFormulaContent({
  */
 function Mastery() {
   const gains = useRunStore((s) => s.masteryGains);
+  const profile = useProfileStore((s) => s.profile);
   if (gains.length === 0) return null;
   return (
     <section aria-label="Class Mastery">
       <h3 className={styles.heading}>Class Mastery</h3>
-      <ul className={styles.list}>
-        {gains.map((gain) => (
-          <li key={gain.classId}>
-            <Tooltip
-              content={
-                <>
-                  {masteryBreakdown(gain).map((line) => (
-                    <div key={line}>{line}</div>
-                  ))}
-                  <br />
-                  {MASTERY_HELP}
-                </>
-              }
-            >
-              <span tabIndex={0}>{masteryLine(gain)}</span>
-            </Tooltip>
-          </li>
-        ))}
+      <ul className={styles.masteryList}>
+        {gains.map((gain) => {
+          const prog = masteryProgress(masteryOf(profile, gain.classId).xp);
+          const step = masteryStepCost(gain.levelAfter);
+          const fillPct = Math.min(100, Math.round((prog.into / Math.max(1, step)) * 100));
+          return (
+            <li key={gain.classId} className={styles.masteryItem}>
+              <Tooltip
+                content={
+                  <>
+                    {masteryBreakdown(gain).map((line) => (
+                      <div key={line}>{line}</div>
+                    ))}
+                    <br />
+                    {MASTERY_HELP}
+                  </>
+                }
+              >
+                <span tabIndex={0}>{masteryLine(gain)}</span>
+              </Tooltip>
+              <span className={styles.masteryTrack} aria-hidden="true">
+                <span className={styles.masteryFill} style={{ width: `${fillPct}%` }} />
+              </span>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );

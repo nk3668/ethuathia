@@ -1,78 +1,226 @@
+import { useEffect, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { ATTRIBUTE_IDS, attributeDef, attributeDefId, CLASSES, STATUSES, statusResistMode } from '../../content';
-import type { AttributeId } from '../../content';
-import { ARMOR_HALF_POINT, groupLabel, groupStatParts, roundedText, STAT_IDS, STAT_INFO } from '../../sim';
+import type { AttributeId, StatusDef } from '../../content';
+import { ARMOR_HALF_POINT, groupLabel, groupStatParts, isStatId, roundedText, scaleModifier, STAT_IDS, STAT_INFO } from '../../sim';
 import type { EntityId, LevelView, MemberStatsView, StatId, StatPart } from '../../sim';
 import { attributeEffectText, growthLine, signed, xpSourcesText } from '../codex/attributeText';
 import { Bar, Tooltip } from '../kit';
+import { HIT_FLASH_MS, REDUCED_MOTION_QUERY } from '../map/MapCanvas';
 import { useSimStore } from '../stores/simStore';
 import styles from './PartyColumn.module.css';
 import { contentName } from './text';
+import { useMediaQuery } from './useMediaQuery';
 
 export interface PartyColumnProps {
   /** One line per member (number, name, HP) instead of the full card. */
   compact: boolean;
 }
+
+const TRIGGER_WHEN: Readonly<Record<string, string>> = {
+  'trigger.turn_start': 'each turn',
+  'trigger.turn_end': 'at turn end',
+  'trigger.hit': 'on hit',
+  'trigger.struck': 'when struck',
+};
+
+/** Potency-scaled effect lines for a status tooltip (damage/healing per turn, stat changes, control cues). */
+function statusEffectLines(def: StatusDef, potency: number): string[] {
+  const lines: string[] = [];
+  if (def.disables === true) lines.push('Loses turns while active');
+  else if (def.disables === 'abilities') lines.push('Cannot use abilities');
+  if (def.immobilizes === true) lines.push('Cannot move or flee');
+  if (def.guards === true) lines.push('Redirects blows to an adjacent guard');
+  if (def.behavior === 'taunt') lines.push('Forced to focus on the taunter');
+  else if (def.behavior === 'fear') lines.push('Forced to flee');
+
+  for (const m of def.bundle.modifiers ?? []) {
+    if (!isStatId(m.stat)) continue;
+    const scaled = Math.round(scaleModifier(m.op, m.value, potency) * 100) / 100;
+    const label = STAT_INFO[m.stat].label;
+    if (m.op === 'add') {
+      lines.push(`${label} ${scaled >= 0 ? '+' : '−'}${Math.abs(scaled)}${STAT_INFO[m.stat].percent === true ? '%' : ''}`);
+    } else {
+      lines.push(`${label} ×${scaled}`);
+    }
+  }
+
+  for (const t of def.bundle.triggers ?? []) {
+    const when = TRIGGER_WHEN[t.on] ?? t.on;
+    for (const e of t.effects) {
+      if (e.kind === 'damage') {
+        const amt = Math.max(1, Math.round(e.amount * potency));
+        lines.push(`Deals ${amt} damage ${when}`);
+      } else if (e.kind === 'heal') {
+        const amt = Math.max(1, Math.round(e.amount * potency));
+        lines.push(`Heals ${amt} HP ${when}`);
+      } else if (e.kind === 'restoreMp') {
+        const amt = Math.max(1, Math.round(e.amount * potency));
+        lines.push(`Restores ${amt} MP ${when}`);
+      } else if (e.kind === 'applyStatus') {
+        const target = STATUSES.has(e.status) ? STATUSES.get(e.status).name : contentName(e.status);
+        lines.push(`Applies ${target} (${e.turns}t) ${when}`);
+      }
+    }
+  }
+  return lines;
+}
+
+/** Briefly flashes a status chip whenever `statusApplied` hits this adventurer. */
+function useStatusFlashes(memberId: EntityId): Record<string, number> {
+  const reducedMotion = useMediaQuery(REDUCED_MOTION_QUERY);
+  const [flashes, setFlashes] = useState<Record<string, number>>({});
+  const lastSeqRef = useRef(useSimStore.getState().nextSeq);
+
+  useEffect(() => {
+    if (reducedMotion) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const clearTimer = () => {
+      if (timer !== undefined) {
+        clearTimeout(timer);
+        timer = undefined;
+      }
+    };
+    const schedulePrune = (nextMap: Record<string, number>) => {
+      clearTimer();
+      const now = performance.now();
+      const times = Object.values(nextMap).filter((t) => t > now);
+      if (times.length === 0) return;
+      const earliest = Math.min(...times);
+      timer = setTimeout(() => {
+        const cur = performance.now();
+        setFlashes((prev) => {
+          const filtered: Record<string, number> = {};
+          for (const [k, until] of Object.entries(prev)) {
+            if (until > cur) filtered[k] = until;
+          }
+          schedulePrune(filtered);
+          return filtered;
+        });
+      }, Math.max(1, earliest - now));
+    };
+
+    const unsub = useSimStore.subscribe((s) => {
+      if (s.nextSeq < lastSeqRef.current) {
+        lastSeqRef.current = 0;
+        clearTimer();
+        setFlashes({});
+      }
+      if (s.nextSeq <= lastSeqRef.current) return;
+      const fromSeq = lastSeqRef.current;
+      lastSeqRef.current = s.nextSeq;
+      const until = performance.now() + HIT_FLASH_MS;
+      const hits: string[] = [];
+      for (const item of s.events) {
+        if (item.seq < fromSeq) continue;
+        if (item.event.type === 'statusApplied' && item.event.actor === memberId) {
+          hits.push(item.event.status);
+        }
+      }
+      if (hits.length === 0) return;
+      setFlashes((prev) => {
+        const next = { ...prev };
+        for (const st of hits) next[st] = until;
+        schedulePrune(next);
+        return next;
+      });
+    });
+
+    return () => {
+      unsub();
+      clearTimer();
+    };
+  }, [memberId, reducedMotion]);
+
+  return reducedMotion ? {} : flashes;
+}
+
 /**
- * A member's timed statuses as badges with turns remaining (docs/VISUAL-DESIGN.md §3.2). The
- * selector returns one string, so the badges only re-render when a status or its turns change.
+ * A member's dedicated status line with color-coded chips and turns remaining (docs/VISUAL-DESIGN.md §3.2,
+ * ETH-384). Always shown on full cards (`None` when clear, without emitting an empty list) and flashes
+ * freshly applied statuses with scaled damage/effect tooltips on hover.
  */
-export function StatusBadges({ id }: { id: EntityId }) {
+export function StatusBadges({ id, compact = false }: { id: EntityId; compact?: boolean }) {
   const key = useSimStore((s) =>
     (s.snapshot?.domains.stats.members[id]?.statuses ?? [])
       .map((st) => `${st.status} ${st.remaining} ${st.potency} ${st.shield ?? ''}`)
       .join('|'),
   );
-  if (key === '') return null;
+  const flashes = useStatusFlashes(id);
+  if (key === '') {
+    if (compact) return null;
+    return (
+      <div className={styles.statusRow} data-empty="true">
+        <span className={styles.statusRowLabel}>Statuses</span>
+        <span className={styles.statusNone}>None</span>
+      </div>
+    );
+  }
   return (
-    <ul className={styles.statuses} aria-label="Statuses">
-      {key.split('|').map((entry, i) => {
-        const [statusId = '', remaining = '0', potency = '1', shieldStr = ''] = entry.split(' ');
-        const def = STATUSES.has(statusId) ? STATUSES.get(statusId) : undefined;
-        const name = def?.name ?? contentName(statusId);
-        const turns = Number(remaining);
-        const shield = shieldStr === '' ? null : Number(shieldStr);
-        return (
-          <li key={`${statusId}-${i}`}>
-            <Tooltip
-              content={
-                <>
-                  <strong>{name}</strong>
-                  {potency !== '1' && <> ×{potency}</>}
-                  {def?.harmful ? ' (harmful)' : ' (helpful)'}
-                  <br />
-                  {def?.description}
-                  {def?.harmful && (
-                    <>
-                      <br />
-                      {statusResistMode(def) === 'avoid'
-                        ? 'Status resistance rolls to shrug this off whole.'
-                        : 'Status resistance shortens its duration.'}
-                    </>
-                  )}
-                  {shield !== null && (
-                    <>
-                      <br />
-                      Absorbs {shield} more damage.
-                    </>
-                  )}
-                  <br />
-                  {def?.untilSpent === true ? 'Lasts until spent.' : `${turns} turn${turns === 1 ? '' : 's'} left.`}
-                </>
-              }
-            >
-              <span className={styles.status} data-harmful={def?.harmful || undefined} tabIndex={0}>
-                <span aria-hidden="true" style={def ? { color: def.glyph.color } : undefined}>
-                  {def?.glyph.ch ?? '•'}
-                </span>{' '}
-                {name}
-                {shield !== null && <> {shield}</>} <span className={styles.statusTurns}>{def?.untilSpent === true ? 'until spent' : turns}</span>
-              </span>
-            </Tooltip>
-          </li>
-        );
-      })}
-    </ul>
+    <div className={styles.statusRow}>
+      {!compact && <span className={styles.statusRowLabel}>Statuses</span>}
+      <ul className={styles.statuses} aria-label="Statuses">
+        {key.split('|').map((entry, i) => {
+          const [statusId = '', remaining = '0', potency = '1', shieldStr = ''] = entry.split(' ');
+          const def = STATUSES.has(statusId) ? STATUSES.get(statusId) : undefined;
+          const name = def?.name ?? contentName(statusId);
+          const turns = Number(remaining);
+          const potencyNum = Number(potency);
+          const shield = shieldStr === '' ? null : Number(shieldStr);
+          const effectLines = def === undefined ? [] : statusEffectLines(def, potencyNum);
+          const flashing = flashes[statusId] !== undefined;
+          return (
+            <li key={`${statusId}-${i}`}>
+              <Tooltip
+                content={
+                  <>
+                    <strong>{name}</strong>
+                    {potency !== '1' && <> ×{potency}</>}
+                    {def?.harmful ? ' (harmful)' : ' (helpful)'}
+                    {effectLines.length > 0 && (
+                      <div className={styles.statusTooltipEffect}>{effectLines.join(' · ')}</div>
+                    )}
+                    <br />
+                    {def?.description}
+                    {def?.harmful && (
+                      <>
+                        <br />
+                        {statusResistMode(def) === 'avoid'
+                          ? 'Status resistance rolls to shrug this off whole.'
+                          : 'Status resistance shortens its duration.'}
+                      </>
+                    )}
+                    {shield !== null && (
+                      <>
+                        <br />
+                        Absorbs {shield} more damage.
+                      </>
+                    )}
+                    <br />
+                    {def?.untilSpent === true ? 'Lasts until spent.' : `${turns} turn${turns === 1 ? '' : 's'} left.`}
+                  </>
+                }
+              >
+                <span
+                  className={styles.status}
+                  style={def ? ({ '--swatch': def.glyph.color } as CSSProperties) : undefined}
+                  data-harmful={def?.harmful || undefined}
+                  data-flash={flashing || undefined}
+                  tabIndex={0}
+                >
+                  <span aria-hidden="true" style={def ? { color: def.glyph.color } : undefined}>
+                    {def?.glyph.ch ?? '•'}
+                  </span>{' '}
+                  {name}
+                  {shield !== null && <> {shield}</>} <span className={styles.statusTurns}>{def?.untilSpent === true ? 'until spent' : turns}</span>
+                </span>
+              </Tooltip>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 

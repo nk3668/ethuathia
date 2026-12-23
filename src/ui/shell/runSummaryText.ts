@@ -2,6 +2,7 @@
  * Wording and figures for the run summary (`RunSummary.tsx`), kept apart from the components so
  * they can be tested on their own.
  */
+import { formatNumber } from '../../core';
 import { addCurrencies, CURRENCY_INFO, latestUnlocks, milestoneTargets, RUN_RECORD_MOMENTS } from '../../meta';
 import type { Currencies, Profile, RunRecord } from '../../meta';
 import { BUILDINGS, CONTRACTS, TALENT_TREES, TALENTS, defName, DEITIES, describeMilestoneMet, itemValueToTrophies, LOST_CHARTS, tierBand, tierGateId, UPGRADES, VALUE_PER_TROPHY } from '../../content';
@@ -30,6 +31,25 @@ import {
   WIPE_LOSS_SHARE,
 } from '../../sim';
 import type { ChronicleEntry, ContractRecord, FallenRecord, FloorRenown, GoldConversionRecord, ItemSaleRecord, OmensRecord, PartyMemberRecord, RewardAmounts, RunEnd, RunOutcome, RunReport, SalvageTrackerState, StashSaleRecord, SuppliesSettlementRecord } from '../../sim';
+
+/** Formats a `SuppliesSettlementRecord` into a concise summary line (ETH-173). */
+export function formatSuppliesSummary(supplies: SuppliesSettlementRecord): string {
+  const formatBucket = (counts: Readonly<Record<string, number>>) =>
+    Object.entries(counts)
+      .filter(([, qty]) => qty > 0)
+      .map(([id, qty]) => `${formatNumber(qty)} ${defName(id)}`)
+      .join(', ');
+  const parts: string[] = [];
+  const ret = formatBucket(supplies.returned);
+  if (ret !== '') parts.push(`${ret} returned`);
+  const bank = formatBucket(supplies.banked);
+  if (bank !== '') parts.push(`${bank} banked`);
+  const sold = formatBucket(supplies.sold);
+  if (sold !== '') parts.push(`${sold} overflow sold`);
+  const lost = formatBucket(supplies.lost);
+  if (lost !== '') parts.push(`${lost} lost`);
+  return parts.join(' · ');
+}
 
 /** Each outcome's heading and icon, so it never rests on color alone. */
 export const OUTCOME_LOOK: Readonly<Record<RunOutcome, { title: string; icon: string }>> = {

@@ -8,7 +8,7 @@ export { Card } from './Card';
 export type { CardProps } from './Card';
 export { NodeTree, DEFAULT_NODE_TREE_ROW_GAP, DEFAULT_NODE_TREE_ROW_HEIGHT } from './NodeTree';
 export { default as nodeTreeStyles } from './NodeTree.module.css';
-export type { NodeTreeCell, NodeTreeDivider, NodeTreeEdge, NodeTreeOrMark, NodeTreeProps, NodeTreeRowLabel } from './NodeTree';
+export type { NodeTreeCell, NodeTreeDivider, NodeTreeEdge, NodeTreeHighlight, NodeTreeOrMark, NodeTreeProps, NodeTreeRowLabel } from './NodeTree';
 export { Panel } from './Panel';
 export type { PanelProps } from './Panel';
 export { Tabs } from './Tabs';

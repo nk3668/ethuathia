@@ -1,13 +1,16 @@
 /**
- * The contracts panel (CLAUDE.md §2, step 7; ETH-024): the contracts as checkboxes, one per
- * contract slot. Victory needs every chosen one complete and the party back out. A run always
- * takes at least one, so the last one can't be cleared.
+ * The contracts panel (CLAUDE.md §2, step 7; ETH-024, ETH-384): the contracts as checkboxes,
+ * one per contract slot. Victory needs every chosen one complete and the party back out. A run
+ * always takes at least one, so the last one can't be cleared. Building and tier quests carry
+ * an unlock badge naming the building (or building tier) they open.
  */
-import { CONTRACTS, DUNGEONS } from '../../../content';
+import { BUILDINGS, CONTRACTS, DUNGEONS, opensBuilding, opensTier, tierBand } from '../../../content';
+import type { ContractDef } from '../../../content';
 import { buildingQuestRefusal, capacity, chosenContracts, chosenDungeon, contractRoom, contractSlots, inDungeon, isAvailable, questOffer, withOptIns } from '../../../meta';
 import { applyRewardMultiplier, contractDepthBonus, FRAGMENTS, relicFragments } from '../../../sim';
 import { Explain } from '../../codex/Explain';
 import { contractRewardText } from '../../shell/logText/quests';
+import { roman } from '../../town/nodeText';
 import styles from '../panels.module.css';
 import type { PreparePanelProps } from '../types';
 
@@ -19,6 +22,15 @@ function contractPay(base: Readonly<Record<string, number>>, bonus: number): Rec
 /** The relic's Chart Fragments (ETH-300), which the Guild's bonus does not reach. */
 function withFragments(reward: Record<string, number>, fragments: number): Record<string, number> {
   return fragments === 0 ? reward : { ...reward, [FRAGMENTS]: (reward[FRAGMENTS] ?? 0) + fragments };
+}
+
+/** "Opens Smithy" or "Opens Guild Hall Tier II" for a building/tier quest; null otherwise. */
+function questUnlockLabel(c: ContractDef): string | null {
+  const bId = opensBuilding(c);
+  if (bId === undefined || !BUILDINGS.has(bId)) return null;
+  const building = BUILDINGS.get(bId);
+  const fromTier = opensTier(c);
+  return fromTier === undefined ? `Opens ${building.name}` : `Opens ${building.name} Tier ${roman(tierBand(building, fromTier))}`;
 }
 
 export function ContractsPanel({ profile, choices, update }: PreparePanelProps) {
@@ -59,6 +71,7 @@ export function ContractsPanel({ profile, choices, update }: PreparePanelProps) 
         // With one slot a pick swaps the old one out, so only a second slot can clash.
         const refusal = on || slots === 1 || !open ? null : buildingQuestRefusal(chosenDefs, c);
         const locked = !open || refusal !== null || (on && chosen.length === 1) || (!on && full && slots > 1);
+        const unlockLabel = questUnlockLabel(c);
         return (
           <label key={c.id} className={styles.choice} data-disabled={open ? undefined : 'true'}>
             <input type="checkbox" name="prepare-contracts" value={c.id} checked={on} disabled={locked} onChange={(e) => toggle(c.id, e.currentTarget.checked)} />
@@ -66,6 +79,12 @@ export function ContractsPanel({ profile, choices, update }: PreparePanelProps) 
               <span className={styles.choiceName}>
                 {!open && <span aria-hidden="true">🔒 </span>}
                 <Explain id={c.id} />
+                {unlockLabel !== null && (
+                  <span className={open ? styles.questBadge : styles.questBadgeMuted}>
+                    <span aria-hidden="true">🔓 </span>
+                    {unlockLabel}
+                  </span>
+                )}
               </span>
               <span className={styles.note}>
                 Pays {contractRewardText(withFragments(contractPay(c.reward, bonus), relicFragments(c.id, dungeonId)), contractDepthBonus(c.id, DUNGEONS.get(dungeonId).depth.max, 1 + bonus / 100))}

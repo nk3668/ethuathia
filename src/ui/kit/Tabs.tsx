@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
 import { cx } from './cx';
 import styles from './Tabs.module.css';
@@ -33,6 +33,15 @@ export function Tabs({ items, label, value, defaultValue, onChange, className }:
   const [inner, setInner] = useState(defaultValue ?? firstEnabled);
   const selected = value ?? inner;
   const tabRefs = useRef(new Map<string, HTMLButtonElement>());
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    if (panel !== null) {
+      panel.scrollTop = 0;
+      panel.scrollLeft = 0;
+    }
+  }, [selected]);
 
   const select = (id: string) => {
     if (value === undefined) setInner(id);
@@ -100,6 +109,7 @@ export function Tabs({ items, label, value, defaultValue, onChange, className }:
       </div>
       {active && (
         <div
+          ref={panelRef}
           role="tabpanel"
           id={panelId(active.id)}
           aria-labelledby={tabId(active.id)}

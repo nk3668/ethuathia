@@ -62,6 +62,11 @@ export class WorkerHost implements SimHost {
     this.post({ type: 'setSpeed', speed });
   }
 
+  step(): void {
+    if (!this.started) throw new Error('No run has been started');
+    this.post({ type: 'step' });
+  }
+
   setView(view: ViewOptions): void {
     this.post({ type: 'setView', view });
   }

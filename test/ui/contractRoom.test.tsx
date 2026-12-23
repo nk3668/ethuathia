@@ -27,6 +27,7 @@ function setProfile(owned: string[], unlocked: string[] = []) {
 async function rightNow(name: string): Promise<string | null> {
   const user = userEvent.setup();
   render(<TownPanel />);
+  for (const btn of screen.queryAllByRole('button', { name: /Preview/ })) await user.click(btn);
   await user.click(within(screen.getByRole('list', { name: 'Upgrades' })).getByRole('button', { name: new RegExp(`^(✓|🔒)?${name}\\b`, 'u') }));
   const detail = screen.getByRole('region', { name: `${name} details` });
   const term = within(detail).queryByText('Right now');

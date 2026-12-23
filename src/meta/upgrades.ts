@@ -201,7 +201,8 @@ export function canPurchase(profile: Profile, nodeId: string): PurchaseCheck {
     }
   }
 
-  const missing = node.requires.filter((id) => !owns(profile, id));
+  // Prerequisites gate the first rank only: a save from before a link was added can hold a node without its parent (ETH-384).
+  const missing = rank > 0 ? [] : node.requires.filter((id) => !owns(profile, id));
   if (missing.length > 0) {
     return { ok: false, status: 'locked', missing, reason: `Needs ${missing.map(nodeName).join(' and ')} first.` };
   }

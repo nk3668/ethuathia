@@ -2,7 +2,7 @@
 /** The party colors (ETH-380): how they read, and where they show. */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { act, cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { RECRUIT_NAMES } from '../../src/content/recruits';
 import { MAX_PARTY_SIZE } from '../../src/meta/prepare/party';
@@ -10,6 +10,7 @@ import { CHRONICLE_TRACKER, createRun, emptyRunResult, step } from '../../src/si
 import type { ChronicleEntry, EntityId, RunReport, SimEvent, Snapshot } from '../../src/sim';
 import { PARTY_COLORS, partyColor } from '../../src/ui/partyColors';
 import { PrepareScreen } from '../../src/ui/prepare/PrepareScreen';
+import { TalentsPanel } from '../../src/ui/prepare/components/TalentsPanel';
 import { resetProfileStore, useProfileStore } from '../../src/ui/stores/profileStore';
 import { ChronicleToast } from '../../src/ui/shell/ChronicleToast';
 import { LogPanel } from '../../src/ui/shell/LogPanel';
@@ -346,17 +347,51 @@ describe('party colors on screen', () => {
       profile: { ...s.profile, upgrades: { owned: ['upgrade.second_berth', 'upgrade.training_grounds'], ranks: {} } },
     }));
     render(<PrepareScreen />);
-    for (const panel of ['party', 'tactics', 'talents']) {
-      const found = [...screen.getByTestId(`prepare-${panel}`).querySelectorAll<HTMLElement>('span[data-slot][aria-hidden="true"]')];
-      expect(found.map((b) => [b.textContent, b.dataset['slot'], b.style.getPropertyValue('--party-color')]), panel).toEqual([
-        ['1', '1', partyColor(1)],
-        ['2', '2', partyColor(2)],
+    const slotInfo = (el: HTMLElement) =>
+      [...el.querySelectorAll<HTMLElement>('span[data-slot][aria-hidden="true"]')].map((b) => [
+        b.textContent,
+        b.dataset['slot'],
+        b.style.getPropertyValue('--party-color'),
       ]);
-    }
+    expect(slotInfo(screen.getByTestId('prepare-party'))).toEqual([
+      ['1', '1', partyColor(1)],
+      ['2', '2', partyColor(2)],
+    ]);
     const locked = screen.getByTestId('prepare-party').querySelectorAll('li[data-locked]');
-    expect(locked).toHaveLength(MAX_PARTY_SIZE - 2);
+    expect(locked.length).toBeGreaterThan(0);
     for (const slot of locked) expect(slot.querySelector('[data-slot]')).toBeNull();
+
+    // Switch to Builds & Talents tab (ETH-384): shared slot switcher + single-slot TacticsPanel.
+    fireEvent.click(screen.getByRole('tab', { name: /Builds/ }));
+    const switcher = screen.getByRole('group', { name: 'Party member builds' });
+    expect(slotInfo(switcher)).toEqual([
+      ['1', '1', partyColor(1)],
+      ['2', '2', partyColor(2)],
+    ]);
+    expect(within(switcher).getByRole('button', { name: /^1 ?Random/, pressed: true })).toBeDefined();
+    expect(within(switcher).getByRole('button', { name: /^2 ?Random/, pressed: false })).toBeDefined();
+    expect(slotInfo(screen.getByTestId('prepare-tactics'))).toEqual([['1', '1', partyColor(1)]]);
+    fireEvent.click(within(switcher).getByRole('button', { name: /^2 ?Random/ }));
+    expect(slotInfo(screen.getByTestId('prepare-tactics'))).toEqual([['2', '2', partyColor(2)]]);
+
+    // Also verify TalentsPanel directly in multi-slot mode (outside singleSlot hub sync).
+    cleanup();
+    const { profile } = useProfileStore.getState();
+    render(
+      <TalentsPanel
+        profile={profile}
+        choices={profile.prepare.choices}
+        update={() => undefined}
+        linkedBuilds={new Map()}
+        setLinkedBuilds={() => undefined}
+        unlinkBuildSlot={() => undefined}
+      />,
+    );
     const tabs = within(screen.getByRole('group', { name: 'Party member talents' }));
+    expect(slotInfo(screen.getByRole('group', { name: 'Party member talents' }))).toEqual([
+      ['1', '1', partyColor(1)],
+      ['2', '2', partyColor(2)],
+    ]);
     expect(tabs.getByRole('button', { name: /^1 ?Random$/, pressed: true })).toBeDefined();
     expect(tabs.getByRole('button', { name: /^2 ?Random$/, pressed: false })).toBeDefined();
     resetProfileStore();

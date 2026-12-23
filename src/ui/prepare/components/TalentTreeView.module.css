@@ -1,0 +1,396 @@
+/* Tier-band Class Talent Tree view (ETH-384, uses tokens.css only). */
+
+.treeCanvas {
+  position: relative;
+  min-width: 0;
+}
+
+.edges {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.edge {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 1.5px;
+  stroke-dasharray: 4 3;
+  transition: opacity var(--duration-fast) ease-out, stroke var(--duration-fast) ease-out;
+}
+
+.edge[data-jump='true'] {
+  opacity: 0.72;
+}
+
+.edgeOpen {
+  stroke: var(--good);
+  stroke-dasharray: none;
+}
+
+.edge[data-path='active'] {
+  stroke: var(--accent);
+  stroke-width: var(--focus-width);
+  stroke-dasharray: none;
+  opacity: 1;
+}
+
+.edge[data-path='dim'] {
+  opacity: 0.18;
+}
+
+.arrow {
+  fill: var(--border-strong);
+}
+
+.arrowOpen {
+  fill: var(--good);
+}
+
+.arrowActive {
+  fill: var(--accent);
+}
+
+.bands {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.tierBand {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: var(--bg-panel);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-card);
+}
+
+.tierBand[data-locked='true'] {
+  border-style: dashed;
+  background: var(--bg-app);
+}
+
+.tierBand[data-capstone='true'] {
+  border-color: var(--border-strong);
+}
+
+.tierHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.tierTitle {
+  color: var(--text);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  letter-spacing: var(--letter-spacing-label);
+  text-transform: uppercase;
+  font-weight: var(--font-weight-heading);
+}
+
+.tierMeta {
+  color: var(--text-muted);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  font-variant-numeric: tabular-nums;
+}
+
+.gateBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 2px var(--space-2);
+  border: var(--border-width) solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--bg-panel);
+  color: var(--text-muted);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  font-variant-numeric: tabular-nums;
+  cursor: help;
+}
+
+.gateBar {
+  display: inline-block;
+  width: 44px;
+  height: var(--bar-height);
+  border-radius: var(--radius-pill);
+  background: var(--bg-app);
+  overflow: hidden;
+}
+
+.gateFill {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+/* Generous top padding and horizontal gap leave clean corridors for orthogonal buses and inline arrows. */
+.tierItems {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+}
+
+.capstoneItems {
+  justify-content: center;
+}
+
+.cardSlot {
+  display: flex;
+  flex: 1 1 155px;
+  min-width: 0;
+  transition: opacity var(--duration-fast) ease-out;
+}
+
+.capstoneSlot {
+  flex: 0 1 320px;
+}
+
+.cardSlot[data-path='dim'],
+.choiceOption[data-path='dim'] {
+  opacity: 0.3;
+}
+
+.choiceGroup {
+  display: flex;
+  flex: 2 1 310px;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2) var(--space-2);
+  background: var(--bg-app);
+  border: var(--border-width) dashed var(--border-strong);
+  border-radius: var(--radius-card);
+}
+
+.choiceHeader {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  letter-spacing: var(--letter-spacing-label);
+  text-transform: uppercase;
+  font-weight: var(--font-weight-medium);
+}
+
+.choiceOptions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--space-2);
+}
+
+.choiceOption {
+  display: flex;
+  flex: 1 1 140px;
+  align-items: stretch;
+  gap: var(--space-1);
+  min-width: 0;
+  transition: opacity var(--duration-fast) ease-out;
+}
+
+.choiceCard {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
+.radioMark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 14px;
+  color: var(--text-muted);
+  font-size: var(--font-size-label);
+}
+
+.radioChosen {
+  color: var(--good);
+}
+
+.radioExcluded {
+  color: var(--text-faint);
+}
+
+.node {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-1);
+  min-width: 0;
+  min-height: 82px;
+  padding: var(--space-2);
+  color: var(--text);
+  text-align: left;
+  background: var(--bg-raised);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-card);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) ease-out,
+    border-color var(--duration-fast) ease-out;
+}
+
+.node:hover {
+  background: var(--bg-hover);
+  border-color: var(--border-strong);
+}
+
+.owned {
+  border-color: var(--good);
+}
+
+.available {
+  border-color: var(--accent);
+}
+
+.locked {
+  color: var(--text-muted);
+  background: var(--bg-panel);
+  border-style: dashed;
+}
+
+.excluded {
+  color: var(--text-muted);
+  background: var(--bg-panel);
+}
+
+.excluded .nodeName {
+  text-decoration: line-through;
+}
+
+.selected,
+.selected:hover {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 var(--border-width) var(--accent);
+}
+
+.nodeHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-1);
+}
+
+.nodeName {
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-label);
+}
+
+.statusIcon {
+  flex: none;
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  color: var(--text-muted);
+}
+
+.owned .statusIcon {
+  color: var(--good);
+}
+
+.available .statusIcon {
+  color: var(--accent);
+}
+
+.nodeEffect {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+}
+
+.reqRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.reqPill {
+  padding: 0 var(--space-1);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--bg-app);
+  color: var(--text-muted);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  white-space: nowrap;
+}
+
+.reqPill[data-met='true'] {
+  border-color: var(--good);
+  color: var(--good);
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+  margin-top: auto;
+}
+
+.kindTag {
+  color: var(--text-muted);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+}
+
+.rank {
+  color: var(--text-muted);
+  font-size: var(--font-size-label);
+  font-variant-numeric: tabular-nums;
+}
+
+.maxed {
+  color: var(--good);
+}
+
+.tooltip {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.tooltipMeta,
+.description,
+.grants,
+.reqTooltip,
+.reason,
+.help {
+  margin: 0;
+}
+
+.tooltipMeta,
+.reqTooltip,
+.help {
+  color: var(--text-muted);
+  font-size: var(--font-size-label);
+}
+
+.description {
+  color: var(--text-muted);
+}
+
+.reason {
+  color: var(--warn);
+}
+
+.reason::before {
+  content: '⚠ ';
+}

@@ -98,3 +98,20 @@ export function optionLabel(def: TacticDef, locked: boolean, blocked: string | n
   const reason = blocked.replace(/\.$/, '');
   return `${def.name} (${reason.charAt(0).toLowerCase()}${reason.slice(1)})`;
 }
+
+/**
+ * Stably sorts tactic dropdown options so available options always appear before locked or
+ * otherwise unavailable ones (ETH-384).
+ */
+export function sortTacticOptions<T extends TacticDef>(
+  options: readonly T[],
+  isUnavailable: (def: T) => boolean,
+): T[] {
+  const open: T[] = [];
+  const unavailable: T[] = [];
+  for (const def of options) {
+    if (isUnavailable(def)) unavailable.push(def);
+    else open.push(def);
+  }
+  return [...open, ...unavailable];
+}

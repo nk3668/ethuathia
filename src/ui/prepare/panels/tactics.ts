@@ -5,4 +5,4 @@
 import { TacticsPanel } from '../components/TacticsPanel';
 import { definePreparePanel } from '../types';
 
-export default definePreparePanel({ id: 'tactics', title: 'Tactics', column: 'loadout', order: 20, Component: TacticsPanel });
+export default definePreparePanel({ id: 'tactics', title: 'Tactics', tab: 'builds', column: 'loadout', order: 10, Component: TacticsPanel });

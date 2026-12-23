@@ -297,6 +297,7 @@ Only the rows live here: the item files stay in their epic folders and never mov
 | [ETH-308](dungeon-gen/ETH-308-trial-hall.md) | Add the Trial Hall, a bonus section with a champion fight for XP and Mastery | dungeon-gen | M5.6 | P2 | done | M |
 | [ETH-380](ui-shell/ETH-380-adventurer-colors.md) | Color-code the adventurers so it is easy to tell who is who | ui-shell | M5.6 | P2 | done | M |
 | [ETH-381](map-renderer/ETH-381-map-follows-the-party.md) | Keep the map with the party when it changes floors | map-renderer | M5.6 | P2 | done | S |
+| [ETH-384](ui-shell/ETH-384-prepare-expedition-hub.md) | Redesign Prepare screen as a full-width Expedition Hub with tabs and sticky launch bar | ui-shell | M5.6 | P2 | done | M |
 | [ETH-392](ui-shell/ETH-392-prepare-adventurer-colors.md) | Use the adventurer colors on the Prepare screen | ui-shell | M5.6 | P3 | done | S |
 
 ## Wave history

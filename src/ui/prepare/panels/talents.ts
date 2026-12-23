@@ -9,7 +9,8 @@ import { definePreparePanel } from '../types';
 export default definePreparePanel({
   id: 'talents',
   title: 'Talents',
-  column: 'loadout',
+  tab: 'builds',
+  column: 'talents',
   order: 10,
   Component: TalentsPanel,
   shown: ownsTalentTrees,

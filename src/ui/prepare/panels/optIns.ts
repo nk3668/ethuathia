@@ -9,8 +9,9 @@ import { definePreparePanel } from '../types';
 export default definePreparePanel({
   id: 'opt-ins',
   title: 'Optional upgrades',
-  column: 'loadout',
-  order: 20,
+  tab: 'embark',
+  column: 'party',
+  order: 25,
   Component: OptInsPanel,
   shown: (profile) => optInNodes(profile).length > 0,
 });

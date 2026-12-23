@@ -15,7 +15,7 @@ Roguathia's gaps, and our answers to them:
 
 | Roguathia problem | Ethuathia answer |
 |---|---|
-| Upgrades are linear +N chains with no choices | Branching upgrade trees with mutually exclusive picks; every numeric upgrade comes with a tradeoff or a new option |
+| Upgrades are linear +N chains with no choices | Branching Town upgrade trees with capability unlocks alongside numeric upgrades, plus class talent trees with mutually exclusive **Choose one** picks and a 40-point budget |
 | You only watch; the AI wanders for hours and hoards corpses | **Tactics** (named behaviors the player picks and swaps for the party and each adventurer) are the main progression system, on top of a competent built-in AI |
 | Harder dungeons are a currency sink with no matching reward | **Omens**: opt-in difficulty modifiers that raise the reward multiplier |
 | Dead adventurers vanish | **Lineage**: gravestones, heirlooms, retired veterans and descendants |
@@ -115,7 +115,14 @@ The town is a set of buildings. Each building has its own upgrade tree, and each
   - Both can be redone between runs (never during one). There is **no respec fee for now**; Foundations may get one later. Talent trees must always be free to redo.
 - Trees are deep (roughly 15–25 nodes per building), with cheap early nodes and costs that grow by tier, so every run can buy something. Some numeric nodes have **ranks** (e.g. Hardy Recruits I–V); capability nodes have one rank.
 - Trees are bounded: they can be finished. Adventurer levels and Mastery levels are endless.
-- Nodes branch. At least some tiers are **pick one of two**.
+- Town nodes branch by prerequisite without mutually exclusive picks: players can eventually buy every unlocked node in a building tree (Nate, 2026-12-23). A prerequisite gates a node's first rank only, so a node already owned can be ranked up even if a parent was added later.
+- The Town trees, parent → children (an upgrade not listed stands alone; one rank of a parent is enough):
+  - **Guild Hall I:** Second Berth → Contract Board, Marsh Envoy. Hardy Recruits → Field Rations, Field Instructors, Training Grounds. Field Rations → Extraction Drills.
+  - **Guild Hall II:** Library Ties → Warding Charter, Mistcaller's Charter. Medic's Satchel → Guild Chronicles, Waymark Lanterns, Seasoned Constitution. Guild Chronicles → Second Contract Board, Habit Tutor. Seasoned Constitution → Mystery Crate.
+  - **Guild Hall III:** Charter Premiums → Company Standards, Deep Seminars. Company Standards → Third Contract Board. Deep Seminars → Council of Habits.
+  - **Library I:** Retreat Signals → Campaign Ledgers, Field Habits. Campaign Ledgers → Scout Manuals, Marching Charts. Open Ranks → Target Treatises, Battlefield Diagrams.
+  - **Library II:** Shock Doctrine → Warden's Compendium, Field Glossaries. Warden's Compendium → Expedition Charter. Skirmish Treatise → Disruption Drills, Nightwatch Notes, Withdrawal Charts.
+  - The **Smithy** branches from Fitted Straps and Smelting Pit (`src/content/town/smithy.ts`); the **Cartographer**'s map sections are independent. Class talent trees keep **Choose one** pairs (one pick per exclusive pair, free to redo between runs) alongside a 40-point build budget.
 - A numeric upgrade (e.g. +10% HP) shares its tier with an option that unlocks a capability (e.g. a new tactic).
 - Show costs, effects and prerequisites in the tooltip. Locked nodes show what they need.
 

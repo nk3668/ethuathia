@@ -165,6 +165,20 @@
   gap: var(--space-2);
 }
 
+.quickClassRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.quickClassMastery {
+  margin-inline-start: var(--space-1);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-label);
+  font-variant-numeric: tabular-nums;
+}
+
 .bar {
   display: flex;
   flex-direction: column;
@@ -222,6 +236,21 @@
   border: var(--border-width) solid var(--border-strong);
   border-radius: var(--radius-control);
   font: inherit;
+}
+
+.rosterToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text-muted);
+  font-size: var(--font-size-label);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.rosterToggle input {
+  margin: 0;
+  accent-color: var(--accent);
 }
 
 .confirmRow {

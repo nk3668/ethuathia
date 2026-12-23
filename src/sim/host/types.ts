@@ -25,6 +25,8 @@ export interface SimHost {
   /** Queues a command. It is applied, in the order sent, at the start of the next step. */
   send(command: Command): void;
   setSpeed(speed: Speed): void;
+  /** Pauses and advances the run by one party turn, flushing the update immediately. */
+  step?(): void;
   /**
    * Sets what snapshots show from now on (`ViewOptions`), e.g. `{ follow: selectedId }` so the
    * map follows the selected adventurer's floor. Kept across `start`. A host with a run sends a

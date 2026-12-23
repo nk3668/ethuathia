@@ -9,10 +9,14 @@ import { queuedStashText } from '../ai/stashOrder';
 import type { Entity, RunState } from '../state';
 import { itemStateNote } from './enchant';
 import { weaponPickNote } from './equipment';
+import { gearCompareSummary } from './gearCompare';
+import type { GearCompareKind } from './gearCompare';
 import { stashWithdrawalCap } from './handover';
 import { isInstanceTypeKnown, isItemIdentified } from './identify';
 import { itemDef, itemWeight } from './instance';
 import { itemName } from './name';
+import { itemQuality } from './quality';
+import type { ItemQuality } from './quality';
 import { stashItems, stashLimit, stashShare, stashWeight, withdrawReason } from './stash';
 import { equipStashReason, quaffStashReason } from './stashActions';
 import { trainingText } from './training';
@@ -33,6 +37,12 @@ export interface StashEntryView {
   unidentified?: true;
   /** Present when this item's base type is still unknown, so no Codex card is shown for it. */
   typeUnknown?: true;
+  /** Derived visible quality tier for gear (ETH-384); absent for non-gear. */
+  quality?: ItemQuality;
+  /** Visible upgrade/downgrade verdict against currently worn gear in the target slot (ETH-384). */
+  compare?: GearCompareKind;
+  /** Plain-English stat-delta note against currently worn gear in the target slot (ETH-384). */
+  compareNote?: string;
   stateNote?: string;
   /** How well this member is trained with it, for gear with a family. */
   training?: string;
@@ -71,6 +81,8 @@ export function stashView(state: RunState, member: Entity): StashView | null {
     items: stashItems(state).map((item, i) => {
       const def = itemDef(item);
       const note = itemStateNote(state, item, member);
+      const quality = itemQuality(state, item);
+      const cmp = gearCompareSummary(state, actor, item);
       const training = gearSlots(def).length > 0 ? trainingText(member, item) : null;
       const pick = weaponPickNote(member, item);
       const take = withdrawReason(state, member, i, item.qty);
@@ -84,6 +96,8 @@ export function stashView(state: RunState, member: Entity): StashView | null {
         value: itemValue(state, item),
         ...(isItemIdentified(state, item) ? {} : { unidentified: true as const }),
         ...(isInstanceTypeKnown(state, item) ? {} : { typeUnknown: true as const }),
+        ...(quality === undefined ? {} : { quality }),
+        ...(cmp === null ? {} : { compare: cmp.kind, compareNote: cmp.note }),
         ...(note === null ? {} : { stateNote: note }),
         ...(training === null ? {} : { training }),
         ...(pick === undefined ? {} : { pickNote: pick }),

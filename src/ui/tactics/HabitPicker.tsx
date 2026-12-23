@@ -4,7 +4,7 @@ import type { TacticDef, TacticWielder } from '../../content';
 import { Tooltip } from '../kit';
 import type { OptionHits } from '../stores/optionHits';
 import { OptionTooltip } from './OptionTooltip';
-import { exclusiveReason, optionLabel, unfitLabel } from './optionInfo';
+import { exclusiveReason, optionLabel, sortTacticOptions, unfitLabel } from './optionInfo';
 import styles from './tactics.module.css';
 
 export interface HabitPickerProps {
@@ -75,18 +75,19 @@ export function HabitPicker({ habits, slots, options, isLocked, onChange, who, h
         }}
       >
         <option value="">{full ? 'No free habit slot' : '+ Add a habit'}</option>
-        {options
-          .filter((def) => !habits.includes(def.id))
-          .map((def) => {
-            const locked = isLocked(def.id);
-            const blocked = exclusiveReason(def, habits);
-            const unfit = unfitLabel(def, who) !== null;
-            return (
-              <option key={def.id} value={def.id} disabled={locked || blocked !== null || unfit} title={def.description}>
-                {optionLabel(def, locked, blocked, who)}
-              </option>
-            );
-          })}
+        {sortTacticOptions(
+          options.filter((def) => !habits.includes(def.id)),
+          (def) => isLocked(def.id) || exclusiveReason(def, habits) !== null || unfitLabel(def, who) !== null,
+        ).map((def) => {
+          const locked = isLocked(def.id);
+          const blocked = exclusiveReason(def, habits);
+          const unfit = unfitLabel(def, who) !== null;
+          return (
+            <option key={def.id} value={def.id} disabled={locked || blocked !== null || unfit} title={def.description}>
+              {optionLabel(def, locked, blocked, who)}
+            </option>
+          );
+        })}
       </select>
       {moreSlots > 0 && (
         <p className={styles.slotNote}>

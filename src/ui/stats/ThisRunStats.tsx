@@ -11,6 +11,7 @@ import { firesRows } from '../tactics/optionInfo';
 import { SlotBadge } from '../shell/SlotBadge';
 import { contentName } from '../shell/text';
 import { ContributionBreakdown, UnattributedContribution } from './ContributionBreakdown';
+import { PartyMetricsCompare } from './PartyMetricsCompare';
 import styles from './ThisRunStats.module.css';
 
 const TURN_FORMAT = new Intl.NumberFormat('en-US');
@@ -129,6 +130,18 @@ export function ThisRunStats() {
           </dd>
         </div>
       </dl>
+
+      {snap.party.length > 1 && (
+        <PartyMetricsCompare
+          party={snap.party.map((m) => ({
+            id: m.id,
+            name: m.name,
+            className: CLASSES.has(m.classId) ? CLASSES.get(m.classId).name : contentName(m.classId),
+          }))}
+          metrics={metrics}
+          variant="compact"
+        />
+      )}
 
       <div className={styles.members}>
         {snap.party.map((m, i) => (

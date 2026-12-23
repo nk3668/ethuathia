@@ -171,7 +171,7 @@ describe('AppShell at desktop width', () => {
     render(<AppShell />);
     const bar = screen.getByRole('banner', { name: 'Top bar' });
     const list = within(bar).getByRole('list', { name: 'Currencies' });
-    expect(list.textContent).toBe('♛Renown0☠Trophies0♨Favor0');
+    expect(list.textContent).toBe('♛Renown0☠Trophies0');
     expect(bar.textContent).toContain('Floor 3 · Turn 4,812');
     const renownPill = within(list).getByText('Renown').closest('[tabindex="0"]') as HTMLElement;
     act(() => renownPill.focus());
@@ -205,7 +205,7 @@ describe('AppShell at desktop width', () => {
     useSimStore.getState().receiveSnapshot({ ...SNAPSHOT, domains: { ...domains, run: { ...domains.run, atRisk, end } } });
     render(<AppShell />);
     expect(within(screen.getByRole('banner', { name: 'Top bar' })).getByRole('list', { name: 'Currencies' }).textContent).toBe(
-      '♛Renown0☠Trophies0♨Favor0',
+      '♛Renown0☠Trophies0',
     );
   });
 
@@ -460,7 +460,7 @@ describe('App', () => {
     const createHost = () => (host = new InlineHost());
     render(<App createHost={createHost} seed={5} />);
     if (!host) throw new Error('no host');
-    expect(screen.getByRole('heading', { name: 'Prepare the next run' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Prepare your first descent' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Descend' }));
     expect(host.speed).toBe(1);
 

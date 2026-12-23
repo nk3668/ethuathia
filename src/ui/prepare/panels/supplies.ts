@@ -9,8 +9,9 @@ import { definePreparePanel } from '../types';
 export default definePreparePanel({
   id: 'supplies',
   title: 'Supplies',
-  column: 'loadout',
-  order: 25,
+  tab: 'embark',
+  column: 'party',
+  order: 20,
   Component: SuppliesPanel,
   shown: (profile) => suppliesUnlocked(profile),
 });

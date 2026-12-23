@@ -101,7 +101,6 @@ export const UPGRADE_ARTISAN_IMPLEMENTS = defineUpgrade({
   column: 0,
   cost: { trophies: 360 },
   requires: [UPGRADE_FITTED_STRAPS.id],
-  exclusiveGroup: 'smithy.tier2',
   grants: [{ kind: 'start', start: { perk: 'tier', piece: 'weapon' } }],
 });
 
@@ -117,7 +116,6 @@ export const UPGRADE_TAILORED_ATTIRE = defineUpgrade({
   column: 1,
   cost: { trophies: 360 },
   requires: [UPGRADE_FITTED_STRAPS.id],
-  exclusiveGroup: 'smithy.tier2',
   grants: [{ kind: 'start', start: { perk: 'tier', piece: 'defense' } }],
 });
 
@@ -130,7 +128,7 @@ export const UPGRADE_REINFORCED_WAGON = defineUpgrade({
   tier: 3,
   column: 0,
   cost: { trophies: 2400 },
-  requires: [],
+  requires: [UPGRADE_APPRAISERS_EYE.id],
   grants: [{ kind: 'capacity', key: 'partySize', amount: 1 }],
 });
 
@@ -192,7 +190,6 @@ export const UPGRADE_RUNED_IMPLEMENTS = defineUpgrade({
   column: 0,
   cost: { trophies: 1200 },
   requires: [UPGRADE_SMELTING_PIT.id],
-  exclusiveGroup: 'smithy.tier5',
   grants: [{ kind: 'start', start: { perk: 'enchant', piece: 'weapon' } }],
 });
 
@@ -206,7 +203,6 @@ export const UPGRADE_WARDED_ATTIRE = defineUpgrade({
   column: 1,
   cost: { trophies: 1200 },
   requires: [UPGRADE_SMELTING_PIT.id],
-  exclusiveGroup: 'smithy.tier5',
   grants: [{ kind: 'start', start: { perk: 'enchant', piece: 'defense' } }],
 });
 
@@ -291,7 +287,6 @@ export const UPGRADE_FORGE_STAMPS = defineUpgrade({
   column: 0,
   cost: { trophies: 1650 },
   requires: [UPGRADE_SCROLL_CASE.id],
-  exclusiveGroup: 'smithy.tier6',
   grants: [{ kind: 'start', start: { perk: 'stamps' } }],
 });
 
@@ -307,7 +302,6 @@ export const UPGRADE_APPRENTICE_TRINKET = defineUpgrade({
   column: 1,
   cost: { trophies: 1650 },
   requires: [UPGRADE_SCROLL_CASE.id],
-  exclusiveGroup: 'smithy.tier6',
   grants: [{ kind: 'start', start: { perk: 'trinket' } }],
 });
 

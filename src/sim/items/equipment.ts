@@ -181,7 +181,7 @@ export function modifierText(m: Pick<Modifier, 'stat' | 'op' | 'value'>): string
 }
 
 /** An item's stat changes, keyed `add:<stat>` / `mul:<stat>`; `null` if it has triggers or effects. */
-function statTotals(state: RunState, wearer: Entity | undefined, item: ItemInstance | null, knownOnly = false, skipTraining = false, stripTriggers = false): Map<string, number> | null {
+export function statTotals(state: RunState, wearer: Entity | undefined, item: ItemInstance | null, knownOnly = false, skipTraining = false, stripTriggers = false): Map<string, number> | null {
   const totals = new Map<string, number>();
   if (item === null) return totals;
   for (const part of gearBundleParts(state, wearer, item, knownOnly, skipTraining)) {
@@ -224,7 +224,7 @@ export function compareGear(
   return compareTotals(ta, tb);
 }
 
-function compareTotals(ta: Map<string, number> | null, tb: Map<string, number> | null): GearComparison {
+export function compareTotals(ta: Map<string, number> | null, tb: Map<string, number> | null): GearComparison {
   if (ta === null || tb === null) return 'mixed';
   let up = false;
   let down = false;

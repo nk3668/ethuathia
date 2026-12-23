@@ -1,8 +1,9 @@
 /**
- * Geometry for `NodeTree` (ETH-366). Every node box, prerequisite line, "or" mark and tier
- * divider comes from here, so they always agree. A tier whose nodes are too wide to sit side
- * by side wraps onto further lines, keeping pick-one neighbours together. Horizontal values
- * are fractions of the graph width, vertical ones pixels.
+ * Geometry for `NodeTree` (ETH-366, ETH-384). Every node box, prerequisite line, "or" mark,
+ * pick-one frame and tier divider comes from here, so they always agree. A tier whose nodes are
+ * too wide to sit side by side wraps onto further lines, keeping pick-one neighbours together.
+ * Edges always avoid piercing intermediate nodes (wrapped or unwrapped) and route diagonals as
+ * clean orthogonal elbows. Horizontal values are fractions of the graph width, vertical ones pixels.
  */
 
 /** Space between the lines of one wrapped tier; lines to a node further down bend through it. */
@@ -34,6 +35,14 @@ export interface NodeBox {
   readonly top: number;
 }
 
+export interface PickOneBox {
+  readonly key: string;
+  readonly left: number;
+  readonly width: number;
+  readonly top: number;
+  readonly height: number;
+}
+
 export interface Segment {
   readonly x1: number;
   readonly y1: number;
@@ -47,6 +56,7 @@ export interface NodeTreeGeometry {
   readonly boxes: ReadonlyMap<string, NodeBox>;
   readonly edges: readonly { key: string; open: boolean; segments: readonly Segment[] }[];
   readonly orMarks: readonly { key: string; x: number; y: number }[];
+  readonly pickOneBoxes: readonly PickOneBox[];
 }
 
 /** One tier's nodes as runs that must stay on the same line (pick-one neighbours). */
@@ -76,7 +86,6 @@ export function layoutNodeTree({ rows, columns, nodes, edges, orMarks, rowHeight
   const boxes = new Map<string, NodeBox>();
   const tiers: { top: number; height: number }[] = [];
   let top = 0;
-  let wrapped = false;
   for (let row = 1; row <= rows; row += 1) {
     const tier = nodes.filter((n) => n.row === row);
     const joined = new Set(orMarks.filter((m) => m.row === row).map((m) => m.column));
@@ -98,7 +107,6 @@ export function layoutNodeTree({ rows, columns, nodes, edges, orMarks, rowHeight
         }
       }
     }
-    if (lines > 1) wrapped = true;
     const height = lines * rowHeight + (lines - 1) * NODE_TREE_LINE_GAP;
     tiers.push({ top, height });
     top += height + rowGap;
@@ -109,6 +117,20 @@ export function layoutNodeTree({ rows, columns, nodes, edges, orMarks, rowHeight
     return node === undefined ? undefined : boxes.get(node.id);
   };
   const all = [...boxes.values()];
+
+  const pickOneBoxes: PickOneBox[] = orMarks.flatMap((mark) => {
+    const left = at(mark.row, mark.column - 1);
+    const right = at(mark.row, mark.column);
+    if (left === undefined || right === undefined || left.top !== right.top) return [];
+    return [{
+      key: mark.key,
+      left: left.left,
+      width: right.left + right.width - left.left,
+      top: left.top,
+      height: rowHeight,
+    }];
+  });
+
   return {
     height: Math.max(0, top - rowGap),
     tiers,
@@ -117,22 +139,34 @@ export function layoutNodeTree({ rows, columns, nodes, edges, orMarks, rowHeight
       const from = at(edge.fromRow, edge.fromColumn);
       const to = at(edge.toRow, edge.toColumn);
       if (from === undefined || to === undefined) return [];
-      return [{ key: edge.key, open: edge.open, segments: route(from, to, all, rowHeight, wrapped) }];
+      return [{ key: edge.key, open: edge.open, segments: route(from, to, all, rowHeight) }];
     }),
     orMarks: orMarks.flatMap((mark) => {
       const right = at(mark.row, mark.column);
       return right === undefined ? [] : [{ key: mark.key, x: right.left, y: right.top + rowHeight / 2 }];
     }),
+    pickOneBoxes,
   };
 }
 
 const centre = (box: NodeBox) => box.left + box.width / 2;
 
+function hitsBox(x1: number, y1: number, x2: number, y2: number, b: NodeBox, rowHeight: number): boolean {
+  if (Math.max(y1, y2) <= b.top + 1e-6 || Math.min(y1, y2) >= b.top + rowHeight - 1e-6) return false;
+  if (Math.abs(y1 - y2) < 1e-6) {
+    return Math.max(x1, x2) > b.left + 1e-6 && Math.min(x1, x2) < b.left + b.width - 1e-6;
+  }
+  const xAt = (y: number) => x1 + ((x2 - x1) * (y - y1)) / (y2 - y1);
+  const a = xAt(Math.max(b.top, Math.min(y1, y2)));
+  const z = xAt(Math.min(b.top + rowHeight, Math.max(y1, y2)));
+  return Math.max(a, z) > b.left + 1e-6 && Math.min(a, z) < b.left + b.width - 1e-6;
+}
+
 /**
- * The line between two nodes: straight, unless wrapping put another node in the way, in which
- * case it bends through a space between cells so it never runs behind a node it isn't about.
+ * The line between two nodes: vertical when aligned and clear, orthogonal elbow when diagonal
+ * and clear, or routed through the nearest gutter between cells when another node sits in the way.
  */
-function route(from: NodeBox, to: NodeBox, all: readonly NodeBox[], rowHeight: number, wrapped: boolean): Segment[] {
+function route(from: NodeBox, to: NodeBox, all: readonly NodeBox[], rowHeight: number): Segment[] {
   if (from.top === to.top) {
     const y = from.top + rowHeight / 2;
     return [{ x1: centre(from), y1: y, x2: centre(to), y2: y }];
@@ -142,16 +176,22 @@ function route(from: NodeBox, to: NodeBox, all: readonly NodeBox[], rowHeight: n
   const x2 = centre(lower);
   const y1 = upper.top + rowHeight;
   const y2 = lower.top;
-  const straight = [{ x1, y1, x2, y2 }];
-  if (!wrapped) return straight;
-  const between = all.filter((b) => b.top >= y1 && b.top + rowHeight <= y2);
-  const xAt = (y: number) => x1 + ((x2 - x1) * (y - y1)) / (y2 - y1);
-  const blocked = between.some((b) => {
-    const a = xAt(b.top);
-    const z = xAt(b.top + rowHeight);
-    return Math.max(a, z) > b.left && Math.min(a, z) < b.left + b.width;
-  });
-  if (!blocked) return straight;
+  const between = all.filter((b) => b.top >= y1 - 1e-6 && b.top + rowHeight <= y2 + 1e-6);
+
+  if (Math.abs(x1 - x2) < 1e-6) {
+    const blocked = between.some((b) => hitsBox(x1, y1, x2, y2, b, rowHeight));
+    if (!blocked) return [{ x1, y1, x2, y2 }];
+  } else {
+    const midY = (y1 + y2) / 2;
+    const elbow: Segment[] = [
+      { x1, y1, x2: x1, y2: midY },
+      { x1, y1: midY, x2, y2: midY },
+      { x1: x2, y1: midY, x2, y2 },
+    ];
+    const blocked = elbow.some((s) => between.some((b) => hitsBox(s.x1, s.y1, s.x2, s.y2, b, rowHeight)));
+    if (!blocked) return elbow;
+  }
+
   const free = [0, 1, ...between.flatMap((b) => [b.left, b.left + b.width])].filter((x) =>
     between.every((b) => x <= b.left + 1e-6 || x >= b.left + b.width - 1e-6),
   );

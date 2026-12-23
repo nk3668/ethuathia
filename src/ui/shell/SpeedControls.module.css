@@ -1,7 +1,20 @@
-/* A segmented control: the buttons share their borders and only the ends are rounded. */
+/* Two adjacent segmented controls (transport + speed), separated by a crisp divider. */
 .group {
   display: inline-flex;
   align-items: stretch;
+  gap: var(--space-1);
+}
+
+.subGroup {
+  display: inline-flex;
+  align-items: stretch;
+}
+
+.divider {
+  width: var(--border-width);
+  margin: 4px 2px;
+  background: var(--border-strong);
+  flex: none;
 }
 
 .segment {
@@ -11,18 +24,24 @@
   font-variant-numeric: tabular-nums;
 }
 
-.segment + .segment {
+.subGroup > .segment + .segment {
   margin-left: calc(-1 * var(--border-width));
 }
 
-.segment:first-child {
+.subGroup > .segment:first-child {
   border-start-start-radius: var(--radius-control);
   border-end-start-radius: var(--radius-control);
 }
 
-.segment:last-child {
+.subGroup > .segment:last-child {
   border-start-end-radius: var(--radius-control);
   border-end-end-radius: var(--radius-control);
+}
+
+.stepGlyph {
+  margin-inline-end: 2px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
 }
 
 /* The hovered, pressed or focused segment draws its whole border over its neighbours'. */

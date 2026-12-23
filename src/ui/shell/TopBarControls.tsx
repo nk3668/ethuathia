@@ -6,7 +6,7 @@ import { useProfileStore } from '../stores/profileStore';
 import { useRunStore } from '../stores/runStore';
 import { useSimStore } from '../stores/simStore';
 import { useUiStore } from '../stores/uiStore';
-import { optionLabel, lockText, unlockSource } from '../tactics/optionInfo';
+import { optionLabel, lockText, sortTacticOptions, unlockSource } from '../tactics/optionInfo';
 import { OptionTooltip } from '../tactics/OptionTooltip';
 import { HIGHLIGHT_KINDS } from './text';
 import styles from './TopBarControls.module.css';
@@ -49,7 +49,7 @@ export function QuickStance({ narrow }: { narrow: boolean }) {
       onChange={(e) => useSimStore.getState().send({ type: 'setTactics', stance: e.currentTarget.value })}
     >
       {picked === undefined && <option value={stanceState}>{stanceState}</option>}
-      {options.map((def) => {
+      {sortTacticOptions(options, (def) => def.id !== stanceState && !isTacticAvailable(profile, def.id)).map((def) => {
         const locked = def.id !== stanceState && !isTacticAvailable(profile, def.id);
         return (
           <option key={def.id} value={def.id} disabled={locked} title={locked ? lockText(def.id) : def.description}>

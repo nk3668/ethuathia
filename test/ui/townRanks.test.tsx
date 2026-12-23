@@ -102,6 +102,7 @@ describe('a closed building tier in the Town tree', () => {
     await openTab(user);
     const divider = screen.getByText(/Tier II — locked: Reach floor 5/);
     expect(divider).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: /Preview/ }));
     const deep = nodeButton('Deep Test');
     expect(deep.textContent).toContain('Locked');
     await act(async () => (divider.closest('[tabindex]') as HTMLElement).focus());

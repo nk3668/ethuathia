@@ -44,6 +44,7 @@ import type {
   Loadouts,
   PartyLoadoutId,
   PartyLoadoutRecord,
+  PartyLoadoutRosterSlot,
   PartyLoadoutSlot,
   TalentRanks,
 } from './slices/loadouts';
@@ -109,6 +110,7 @@ export interface SavePartyLoadoutInput {
   readonly stance: string;
   readonly formation: string;
   readonly slots: readonly PartyLoadoutSlot[];
+  readonly roster?: readonly PartyLoadoutRosterSlot[];
 }
 
 export interface ApplyBuildOptions {
@@ -306,6 +308,17 @@ export function savePartyLoadout(
   if (input.slots.length > MAX_PARTY_SIZE) {
     throw new RangeError(`A party loadout may hold at most ${MAX_PARTY_SIZE} slots.`);
   }
+  if (input.roster !== undefined && input.roster.length > MAX_PARTY_SIZE) {
+    throw new RangeError(`A party loadout roster may hold at most ${MAX_PARTY_SIZE} slots.`);
+  }
+  const cleanRoster =
+    input.roster === undefined
+      ? undefined
+      : input.roster.map((entry): PartyLoadoutRosterSlot => {
+          const classId = entry.classId === null ? null : entry.classId.trim() || null;
+          const raceId = entry.raceId === null ? null : entry.raceId.trim() || null;
+          return { classId, raceId };
+        });
   const id = partyLoadoutId(slice.nextPartyId);
   const record: PartyLoadoutRecord = {
     id,
@@ -313,6 +326,7 @@ export function savePartyLoadout(
     stance: input.stance,
     formation: input.formation,
     slots: input.slots.map((slot) => cloneSlot(profile, slot)),
+    ...(cleanRoster === undefined ? {} : { roster: cleanRoster }),
   };
   return {
     profile: withLoadouts(profile, {

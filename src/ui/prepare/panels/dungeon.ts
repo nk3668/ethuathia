@@ -5,4 +5,4 @@
 import { DungeonPanel } from '../components/DungeonPanel';
 import { definePreparePanel } from '../types';
 
-export default definePreparePanel({ id: 'dungeon', title: 'Dungeon', column: 'risk', order: 10, Component: DungeonPanel });
+export default definePreparePanel({ id: 'dungeon', title: 'Dungeon', tab: 'embark', column: 'risk', order: 10, Component: DungeonPanel });

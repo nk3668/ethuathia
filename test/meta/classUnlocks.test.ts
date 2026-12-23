@@ -149,9 +149,12 @@ describe('revealing a class or race', () => {
       why: 'you reached floor 7',
       reveals: { building: 'Guild Hall' },
     });
-    expect(canPurchase(revealed, RUNEWARD)).toEqual({ ok: true });
+    // Library Ties is its parent in the tree (ETH-384).
+    expect(canPurchase(revealed, RUNEWARD)).toMatchObject({ ok: false, status: 'locked', missing: [LOREKEEPER] });
+    const tied = { ...revealed, upgrades: { ...revealed.upgrades, owned: [...revealed.upgrades.owned, LOREKEEPER] } };
+    expect(canPurchase(tied, RUNEWARD)).toEqual({ ok: true });
 
-    const bought = purchase(revealed, RUNEWARD);
+    const bought = purchase(tied, RUNEWARD);
     expect(classIds(bought)).toContain('class.runeward');
     expect(isTeaser(bought, 'class.runeward')).toBe(false);
   });
@@ -186,9 +189,12 @@ describe('revealing a class or race', () => {
       why: 'you reached floor 8',
       reveals: { building: 'Guild Hall' },
     });
-    expect(canPurchase(revealed, MISTCALLER)).toEqual({ ok: true });
+    // Library Ties is its parent in the tree (ETH-384).
+    expect(canPurchase(revealed, MISTCALLER)).toMatchObject({ ok: false, status: 'locked', missing: [LOREKEEPER] });
+    const tied = { ...revealed, upgrades: { ...revealed.upgrades, owned: [...revealed.upgrades.owned, LOREKEEPER] } };
+    expect(canPurchase(tied, MISTCALLER)).toEqual({ ok: true });
 
-    const bought = purchase(revealed, MISTCALLER);
+    const bought = purchase(tied, MISTCALLER);
     expect(classIds(bought)).toContain('class.mistcaller');
     expect(isTeaser(bought, 'class.mistcaller')).toBe(false);
   });
