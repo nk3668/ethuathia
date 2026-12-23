@@ -14,10 +14,12 @@
  */
 import { Rng } from '../../core';
 import {
+  ARTIFACTS,
   baseEnchantmentFor,
   eliteLootTier,
   eliteTierOfTemplates,
   HOARDING_TEMPLATE_ID,
+  ITEMS,
   MONSTERS,
   specialEnchantmentsFor,
 } from '../../content';
@@ -27,6 +29,7 @@ import { floorNode, runDungeon } from '../floors/dungeon';
 import { artifactsClaimedOffDepth, makeArtifact, rollArtifact } from '../items/artifact';
 import { rollExclusive, miniBossFloors, siblingFloors } from '../items/exclusive';
 import { rollAffixes } from '../items/affixes';
+import type { FloorRisk } from '../gen/types';
 import type { ItemInstance } from '../items/instance';
 import { lootTable, pickLootDef, rollItemProperties } from '../items/loot';
 import type { MonsterOverlay } from './overlay';
@@ -42,12 +45,12 @@ export function eliteLootStream(seed: number, key: string): Rng {
 }
 
 /** One item for a loot `row` at `depth`: gear (weapon or armor) or any find, with the tier's quality applied to gear. */
-function rollOne(row: EliteLootTier, rng: Rng, depth: number, gearOnly: boolean): ItemInstance | undefined {
+function rollOne(row: EliteLootTier, rng: Rng, depth: number, gearOnly: boolean, risk?: FloorRisk): ItemInstance | undefined {
   const at = depth + row.extraDepth;
   const table = lootTable(at).filter((d) => findable(d) && (!gearOnly || d.category === 'weapon' || d.category === 'armor'));
   if (table.length === 0) return undefined;
   const def = pickLootDef(table, rng);
-  const props: Partial<ItemInstance> = { ...rollItemProperties(def, at, rng) };
+  const props: Partial<ItemInstance> = { ...rollItemProperties(def, at, rng, risk) };
   // Never cursed: a curse takes the enchantment with it.
   if (props.blessing === 'cursed') {
     delete props.blessing;
@@ -91,6 +94,8 @@ export interface EliteLootSite {
   readonly claimed?: readonly string[];
   /** False for return-trip monsters: they never roll an artifact, so none can drop twice. */
   readonly artifacts?: boolean;
+  /** Omen and upgrade modifiers for the gear roll (Prospector's Eye). Only the vault's chest passes it (ETH-304). */
+  readonly risk?: FloorRisk;
   /**
    * The run's dungeon, its mini-boss floors and a name for the monster rolling (ETH-294): with all three the monster
    * may carry its dungeon's exclusive artifact (`rollExclusive`). Left out, no exclusive is rolled. Return-trip
@@ -107,6 +112,40 @@ function rollSiteExclusive(tier: number, site: EliteLootSite): ArtifactDef | und
 }
 
 /**
+ * The one piece of gear of loot `row`: a named artifact at the tier's chance, else a weapon or armor, and the
+ * dungeon's `exclusive` in place of either when one came up. Draws from `rng` even when the exclusive replaces it.
+ */
+function rollGear(row: EliteLootTier, rng: Rng, site: EliteLootSite, exclusive: ArtifactDef | undefined): ItemInstance | undefined {
+  let gear: ItemInstance | undefined;
+  if (row.artifactChance > 0 && site.artifacts !== false && rng.chance(row.artifactChance)) {
+    const claimed = [...artifactsClaimedOffDepth(site.seed, site.depth), ...(site.claimed ?? [])];
+    const artifact = rollArtifact(site.seed, rng, site.depth, claimed);
+    if (artifact !== undefined) gear = makeArtifact(artifact);
+  }
+  gear ??= rollOne(row, rng, site.depth, true, site.risk);
+  return exclusive === undefined ? gear : makeArtifact(exclusive);
+}
+
+/** True for an artifact made on something other than a weapon or armor, such as a ring or an amulet. */
+function isTrinket(artifact: ArtifactDef): boolean {
+  const { category } = ITEMS.get(artifact.base);
+  return category !== 'weapon' && category !== 'armor';
+}
+
+/**
+ * One weapon or armor of loot `tier` with no carry chance and no extra finds: the Treasure Vault's chest (ETH-304).
+ * The same roll as an elite's gear, except that no named ring or amulet can come up. `undefined` for tier 0 or an
+ * empty loot table.
+ */
+export function rollTierGear(tier: number, rng: Rng, site: EliteLootSite): ItemInstance | undefined {
+  const row = eliteLootTier(tier);
+  if (row === undefined) return undefined;
+  const claimed = [...(site.claimed ?? []), ...ARTIFACTS.all().filter(isTrinket).map((a) => a.id)];
+  const only = { ...site, claimed };
+  return rollGear(row, rng, only, rollSiteExclusive(tier, only));
+}
+
+/**
  * What a monster of loot `tier` carries, drawn from `rng` alone: nothing for tier 0 or a miss on
  * the tier's carry chance. `hoarding` adds one more find whatever the chance did.
  */
@@ -117,14 +156,7 @@ export function rollEliteCarries(tier: number, hoarding: boolean, rng: Rng, site
   // The exclusive (ETH-294) is rolled from streams of its own, so it never moves a draw below. It replaces the gear this monster carries.
   const exclusive = rollSiteExclusive(tier, site);
   if (rng.chance(row.carryChance)) {
-    let gear: ItemInstance | undefined;
-    if (row.artifactChance > 0 && site.artifacts !== false && rng.chance(row.artifactChance)) {
-      const claimed = [...artifactsClaimedOffDepth(site.seed, site.depth), ...(site.claimed ?? [])];
-      const artifact = rollArtifact(site.seed, rng, site.depth, claimed);
-      if (artifact !== undefined) gear = makeArtifact(artifact);
-    }
-    gear ??= rollOne(row, rng, site.depth, true);
-    if (exclusive !== undefined) gear = makeArtifact(exclusive);
+    const gear = rollGear(row, rng, site, exclusive);
     if (gear !== undefined) out.push(gear);
     for (let i = 0; i < row.extraFinds; i++) {
       const find = rollOne(row, rng, site.depth, false);
