@@ -52,6 +52,8 @@
   --font-weight-regular: 400;
   --font-weight-medium: 500;
   --font-weight-heading: 600;
+  /* JetBrains Mono is bundled at 400 and 700 only. */
+  --font-weight-bold: 700;
 
   /* 2.5 Shape and spacing */
   --space-1: 4px;

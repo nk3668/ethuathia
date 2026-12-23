@@ -11,7 +11,9 @@ import { useProfileStore } from '../stores/profileStore';
 import { AUTO_RESTART_MS, useRunStore } from '../stores/runStore';
 import { useSimStore } from '../stores/simStore';
 import { masteryBreakdown, masteryLine, MASTERY_HELP } from './masteryText';
+import { LogParts } from './LogParts';
 import styles from './RunSummary.module.css';
+import { SlotBadge } from './SlotBadge';
 import {
   contractsOf,
   currencyName,
@@ -145,13 +147,13 @@ function SummaryDialog({ report, run }: { report: RunReport; run?: number }) {
           <section aria-label="The party">
             <h3 className={styles.heading}>The party</h3>
             <ul className={styles.list}>
-              {party.map((m) => {
+              {party.map((m, slot) => {
                 const fell = fallen.find((f) => f.actor === m.id);
                 const recordId = recorded.find((r) => r.actor === m.id)?.recordId;
                 const talents = talentBuildText(recordId === undefined ? undefined : records[recordId]?.talents);
                 return (
                   <li key={m.id}>
-                    <span className={styles.name}>{m.name}</span>{' '}
+                    <SlotBadge slot={slot + 1} /> <span className={styles.name}>{m.name}</span>{' '}
                     {fell === undefined ? <span>survived</span> : <span className={styles.fell}>✝ {fell.how} on floor {fell.depth}</span>}
                     {talents !== '' && <span> · Talents: {talents}</span>}
                     {metrics !== null && (
@@ -195,7 +197,7 @@ function SummaryDialog({ report, run }: { report: RunReport; run?: number }) {
             <ul className={styles.list}>
               {moments.map((m, i) => (
                 <li key={i}>
-                  <span className={styles.momentTurn}>Turn {TURN_FORMAT.format(m.turn)}</span> {momentLine(m, i, nameOf).text}
+                  <span className={styles.momentTurn}>Turn {TURN_FORMAT.format(m.turn)}</span> <LogParts parts={momentLine(m, i, nameOf, party).parts} plain />
                 </li>
               ))}
             </ul>
