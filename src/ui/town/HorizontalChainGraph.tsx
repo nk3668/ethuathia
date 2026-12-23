@@ -1,6 +1,7 @@
 /**
- * Left-to-right dependency graph for a Town tier band (ETH-384): splits independent mini-trees
- * onto their own clean horizontal tracks with smooth cubic Bézier arrows.
+ * Left-to-right dependency graph for a Town tier band (ETH-384): each tree gets its own track, a
+ * parent sits centred beside the rows of its children (`layoutTree`), and cubic Bézier arrows fan
+ * out from it.
  */
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -175,22 +176,22 @@ function HorizontalTrackView({ track, profile, highlight, renderNode }: Horizont
         })}
       </svg>
 
-      <div className={styles.columns}>
-        {track.columns.map((items, colIdx) => (
-          <div key={colIdx} className={styles.column}>
-            {items.map((entry) => (
-              <div
-                key={entry.node.id}
-                role="listitem"
-                data-node-id={entry.node.id}
-                data-path={nodePathState(highlight, entry.node.id)}
-                className={styles.nodeSlot}
-              >
-                {renderNode(entry)}
-              </div>
-            ))}
-          </div>
-        ))}
+      <div className={styles.grid} style={{ gridTemplateColumns: `repeat(${track.columns.length}, minmax(195px, 280px))` }}>
+        {trackEntries.map((entry) => {
+          const place = track.places.get(entry.node.id);
+          return (
+            <div
+              key={entry.node.id}
+              role="listitem"
+              data-node-id={entry.node.id}
+              data-path={nodePathState(highlight, entry.node.id)}
+              className={styles.nodeSlot}
+              style={place === undefined ? undefined : { gridColumn: place.depth + 1, gridRow: `${place.row + 1} / span ${place.span}` }}
+            >
+              {renderNode(entry)}
+            </div>
+          );
+        })}
       </div>
     </div>
   );

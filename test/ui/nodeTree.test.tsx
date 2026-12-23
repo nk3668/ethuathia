@@ -29,6 +29,22 @@ import {
   UPGRADE_SHOCK_DOCTRINE,
   UPGRADE_SKIRMISH_TREATISE,
   UPGRADE_SMELTING_PIT,
+  UPGRADE_FENLING_RECRUITMENT,
+  UPGRADE_LOREKEEPER_TRAINING,
+  UPGRADE_RUNEWARD_TRAINING,
+  UPGRADE_MISTCALLER_TRAINING,
+  UPGRADE_SECOND_CONTRACT_BOARD,
+  UPGRADE_RULE_CLERK,
+  UPGRADE_FIELD_GLOSSARIES,
+  UPGRADE_WITHDRAWAL_CHARTS,
+  UPGRADE_CAMPAIGN_LEDGERS,
+  UPGRADE_FIELD_HABITS,
+  UPGRADE_SCOUT_MANUALS,
+  UPGRADE_MARCHING_CHARTS,
+  UPGRADE_RETREAT_SIGNALS,
+  UPGRADE_OPEN_RANKS,
+  UPGRADE_TARGET_TREATISES,
+  UPGRADE_BATTLEFIELD_DIAGRAMS,
   UPGRADE_TAILORED_ATTIRE,
   UPGRADE_TRAINING_GROUNDS,
   UPGRADE_WARDENS_COMPENDIUM,
@@ -145,31 +161,35 @@ describe('town tier bands and connected path highlighting (ETH-384)', () => {
     expect(connectedPath(nodes, 'upgrade.stonekin_recruitment')).toBeNull();
   });
 
-  it('groups each tier into clean independent horizontal tracks with parent-barycenter ordering and no Choose one groups', () => {
+  it('groups each tier into clean independent horizontal tracks in tree order and no Choose one groups', () => {
     const profile = newProfile();
 
-    // Guild Hall Tier I: 2 clean tracks (Second Berth -> Contract Board, and Hardy Recruits 3-level tree).
+    // Guild Hall Tier I: 2 trees (Second Berth's two children, and Hardy Recruits' three).
     const ghTier1 = buildTierBands(BUILDING_GUILD_HALL, buildingNodes(BUILDING_GUILD_HALL.id), profile).find((b) => b.band === 1);
     const ghTracks1 = buildHorizontalTracks(ghTier1?.chains ?? []);
     expect(ghTracks1).toHaveLength(2);
     expect(ghTracks1[0]?.columns.map((col) => col.map((e) => e.node.id))).toEqual([
       [UPGRADE_SECOND_BERTH.id],
-      [UPGRADE_CONTRACT_BOARD.id],
+      [UPGRADE_CONTRACT_BOARD.id, UPGRADE_FENLING_RECRUITMENT.id],
     ]);
     expect(ghTracks1[1]?.columns.map((col) => col.map((e) => e.node.id))).toEqual([
       [UPGRADE_HARDY_RECRUITS.id],
-      [UPGRADE_FIELD_RATIONS.id, UPGRADE_FIELD_INSTRUCTORS.id],
-      [UPGRADE_EXTRACTION_DRILLS.id, UPGRADE_TRAINING_GROUNDS.id],
+      [UPGRADE_FIELD_RATIONS.id, UPGRADE_FIELD_INSTRUCTORS.id, UPGRADE_TRAINING_GROUNDS.id],
+      [UPGRADE_EXTRACTION_DRILLS.id],
     ]);
 
-    // Guild Hall Tier II: 1 cohesive 3-column tree (no standalone choice boxes).
+    // Guild Hall Tier II: the Library Ties tree, then the Medic's Satchel tree.
     const ghTier2 = buildTierBands(BUILDING_GUILD_HALL, buildingNodes(BUILDING_GUILD_HALL.id), profile).find((b) => b.band === 2);
     const ghTracks2 = buildHorizontalTracks(ghTier2?.chains ?? []);
-    expect(ghTracks2).toHaveLength(1);
+    expect(ghTracks2).toHaveLength(2);
     expect(ghTracks2[0]?.columns.map((col) => col.map((e) => e.node.id))).toEqual([
+      [UPGRADE_LOREKEEPER_TRAINING.id],
+      [UPGRADE_RUNEWARD_TRAINING.id, UPGRADE_MISTCALLER_TRAINING.id],
+    ]);
+    expect(ghTracks2[1]?.columns.map((col) => col.map((e) => e.node.id))).toEqual([
       [UPGRADE_MEDICS_SATCHEL.id],
       [UPGRADE_GUILD_CHRONICLES.id, UPGRADE_WAYMARK_LANTERNS.id, UPGRADE_SEASONED_CONSTITUTION.id],
-      [UPGRADE_MYSTERY_CRATE.id],
+      [UPGRADE_SECOND_CONTRACT_BOARD.id, UPGRADE_RULE_CLERK.id, UPGRADE_MYSTERY_CRATE.id],
     ]);
 
     // Smithy Tier I: 1 cohesive 3-column tree feeding Reinforced Wagon -> Smelting Pit.
@@ -188,19 +208,32 @@ describe('town tier bands and connected path highlighting (ETH-384)', () => {
     expect(libTracks2).toHaveLength(2);
     expect(libTracks2[0]?.columns.map((col) => col.map((e) => e.node.id))).toEqual([
       [UPGRADE_SHOCK_DOCTRINE.id],
-      [UPGRADE_WARDENS_COMPENDIUM.id],
+      [UPGRADE_WARDENS_COMPENDIUM.id, UPGRADE_FIELD_GLOSSARIES.id],
       [UPGRADE_EXPEDITION_CHARTER.id],
     ]);
     expect(libTracks2[1]?.columns.map((col) => col.map((e) => e.node.id))).toEqual([
       [UPGRADE_SKIRMISH_TREATISE.id],
-      [UPGRADE_DISRUPTION_DRILLS.id],
-      [UPGRADE_NIGHTWATCH_NOTES.id],
+      [UPGRADE_WITHDRAWAL_CHARTS.id, UPGRADE_DISRUPTION_DRILLS.id, UPGRADE_NIGHTWATCH_NOTES.id],
     ]);
 
-    // Library Tier I: 3 independent tracks (no cross-track grouping).
+    // Library Tier I: the Retreat Signals and Open Ranks trees; Warding Lore stands alone.
     const libTier1 = buildTierBands(BUILDING_LIBRARY, buildingNodes(BUILDING_LIBRARY.id), profile).find((b) => b.band === 1);
     const libTracks1 = buildHorizontalTracks(libTier1?.chains ?? []);
-    expect(libTracks1).toHaveLength(3);
+    expect(libTracks1.map((t) => t.columns.map((col) => col.map((e) => e.node.id)))).toEqual([
+      [[UPGRADE_RETREAT_SIGNALS.id], [UPGRADE_CAMPAIGN_LEDGERS.id, UPGRADE_FIELD_HABITS.id], [UPGRADE_SCOUT_MANUALS.id, UPGRADE_MARCHING_CHARTS.id]],
+      [[UPGRADE_OPEN_RANKS.id], [UPGRADE_TARGET_TREATISES.id, UPGRADE_BATTLEFIELD_DIAGRAMS.id]],
+    ]);
+    // Each leaf takes its own row and a parent spans its children's rows, so no subtrees share one.
+    expect(libTracks1[0]?.places.get(UPGRADE_RETREAT_SIGNALS.id)).toEqual({ depth: 0, row: 0, span: 3 });
+    expect(libTracks1[0]?.places.get(UPGRADE_CAMPAIGN_LEDGERS.id)).toEqual({ depth: 1, row: 0, span: 2 });
+    expect(libTracks1[0]?.places.get(UPGRADE_FIELD_HABITS.id)).toEqual({ depth: 1, row: 2, span: 1 });
+
+    const ghTier3 = buildTierBands(BUILDING_GUILD_HALL, buildingNodes(BUILDING_GUILD_HALL.id), profile).find((b) => b.band === 3);
+    expect(buildHorizontalColumns(ghTier3?.chains ?? []).map((col) => col.map((e) => e.node.id))).toEqual([
+      ['upgrade.charter_premiums'],
+      ['upgrade.company_standards', 'upgrade.deep_seminars'],
+      ['upgrade.third_contract_board', 'upgrade.council_of_habits'],
+    ]);
 
     // Smithy Tier II orders Scroll Case's children above Bucket Brigade's children in depth 2.
     const smTier2 = buildTierBands(BUILDING_SMITHY, buildingNodes(BUILDING_SMITHY.id), profile).find((b) => b.band === 2);

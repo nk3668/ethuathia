@@ -62,26 +62,17 @@
   fill: var(--accent);
 }
 
-.columns {
+.grid {
   position: relative;
   z-index: 1;
-  display: flex;
-  align-items: stretch;
-  gap: 44px;
-}
-
-.column {
-  display: flex;
-  flex: 1 1 200px;
-  flex-direction: column;
-  justify-content: center;
-  gap: var(--space-2);
-  min-width: 195px;
-  max-width: 280px;
+  display: grid;
+  column-gap: 44px;
+  row-gap: var(--space-2);
 }
 
 .nodeSlot {
   display: flex;
+  align-self: center;
   min-width: 0;
   min-height: 92px;
   transition: opacity var(--duration-fast) ease-out;

@@ -171,7 +171,7 @@ export const UPGRADE_FIELD_HABITS = defineUpgrade({
   tier: 2,
   column: 2,
   cost: { renown: 600 },
-  requires: [],
+  requires: [UPGRADE_RETREAT_SIGNALS.id],
   grants: [{ kind: 'capacity', key: 'habitSlots', amount: 1 }],
 });
 
@@ -202,7 +202,7 @@ export const UPGRADE_BATTLEFIELD_DIAGRAMS = defineUpgrade({
   tier: 3,
   column: 1,
   cost: { renown: 660 },
-  requires: [UPGRADE_TARGET_TREATISES.id],
+  requires: [UPGRADE_OPEN_RANKS.id],
   grants: [{ kind: 'bundle', scope: 'party', bundle: { modifiers: [{ stat: 'accuracy', op: 'add', value: 1 }] } }],
 });
 
@@ -216,7 +216,7 @@ export const UPGRADE_MARCHING_CHARTS = defineUpgrade({
   tier: 3,
   column: 2,
   cost: { renown: 660 },
-  requires: [UPGRADE_WARDING_LORE.id],
+  requires: [UPGRADE_CAMPAIGN_LEDGERS.id],
   grants: [{ kind: 'bundle', scope: 'party', bundle: { modifiers: [{ stat: 'sight', op: 'add', value: 1 }] } }],
 });
 
@@ -301,7 +301,7 @@ export const UPGRADE_WITHDRAWAL_CHARTS = defineUpgrade({
   tier: 5,
   column: 1,
   cost: { renown: 750 },
-  requires: [],
+  requires: [UPGRADE_SKIRMISH_TREATISE.id],
   ranks: { max: 3, costGrowth: 1.5 },
   grants: [{ kind: 'bundle', scope: 'party', bundle: { modifiers: [{ stat: 'flee', op: 'add', value: 8 }] } }],
 });
@@ -317,7 +317,7 @@ export const UPGRADE_FIELD_GLOSSARIES = defineUpgrade({
   tier: 5,
   column: 2,
   cost: { renown: 750 },
-  requires: [],
+  requires: [UPGRADE_SHOCK_DOCTRINE.id],
   ranks: { max: 3, costGrowth: 1.5 },
   grants: [{ kind: 'bundle', scope: 'party', bundle: { modifiers: [{ stat: 'identify', op: 'add', value: 8 }] } }],
 });
@@ -363,7 +363,7 @@ export const UPGRADE_NIGHTWATCH_NOTES = defineUpgrade({
   tier: 7,
   column: 1,
   cost: { renown: 2400 },
-  requires: [UPGRADE_DISRUPTION_DRILLS.id],
+  requires: [UPGRADE_SKIRMISH_TREATISE.id],
   grants: [
     { kind: 'unlock', id: HABIT_AMBUSHER.id },
     { kind: 'unlock', id: HABIT_LIGHT_FOOTED.id },

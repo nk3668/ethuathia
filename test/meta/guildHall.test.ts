@@ -68,7 +68,10 @@ describe('Tier II and The Long Muster', () => {
       const after = applyRunResult(rich(), longMuster(outcome));
       expect(isMilestoneOpen(after, GATE), outcome).toBe(true);
       expect(canPurchase(after, 'upgrade.medics_satchel')).toEqual({ ok: true });
-      expect(canPurchase(after, 'upgrade.rule_clerk')).toEqual({ ok: true });
+      // Habit Tutor hangs under Guild Chronicles, one rank of which is enough (ETH-384).
+      expect(canPurchase(after, 'upgrade.rule_clerk')).toMatchObject({ ok: false, missing: ['upgrade.guild_chronicles'] });
+      const chronicled = own(after, ['upgrade.medics_satchel', 'upgrade.guild_chronicles']);
+      expect(canPurchase(chronicled, 'upgrade.rule_clerk')).toEqual({ ok: true });
     }
   });
 

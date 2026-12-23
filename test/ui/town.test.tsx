@@ -65,37 +65,37 @@ describe('Town tab', () => {
     // The name, then the rank (read from its screen-reader words) from the line under it.
     const nameAndRank = (n: HTMLElement) => `${n.firstElementChild?.textContent}${n.textContent?.match(/\(rank (\d+) of (\d+)\)/)?.slice(1).join('/') ?? ''}`;
     expect(nodes.map(nameAndRank)).toEqual([
-      // Tier I — direct upgrades, then 2 clean tracks (Second Berth -> Contract Board, Hardy Recruits tree)
+      // Tier I — direct upgrades, then 2 trees (Second Berth, Hardy Recruits), each column by column
       "Stalker's Ledger",
       'Contract Bounty0/3',
       "Scout's Charter",
-      'Marsh Envoy',
       'Second Berth',
       'Contract Board',
+      'Marsh Envoy',
       'Hardy Recruits0/5',
       'Field Rations0/3',
       'Field Instructors0/3',
-      'Extraction Drills0/3',
       'Training Grounds',
-      // Tier II — direct upgrades (including former row 6 standalone pair), then 1 cohesive 3-level tree
-      'Library Ties',
+      'Extraction Drills0/3',
+      // Tier II — direct upgrades, then the Library Ties and Medic's Satchel trees
       'Deep Surge',
       'Briar Pact',
+      'Library Ties',
       'Warding Charter',
-      'Second Contract Board',
-      'Habit Tutor',
       "Mistcaller's Charter",
       "Medic's Satchel",
       'Guild Chronicles0/3',
       'Waymark Lanterns',
       'Seasoned Constitution0/3',
+      'Second Contract Board',
+      'Habit Tutor',
       "Quartermaster's Mystery Crate",
-      // Tier III — direct upgrades (former row 7 pair), then connected tracks
-      'Charter Premiums0/3',
+      // Tier III — direct upgrade, then the Charter Premiums tree
       'Courier’s Tonics',
+      'Charter Premiums0/3',
       'Company Standards0/3',
-      'Third Contract Board',
       'Deep Seminars0/3',
+      'Third Contract Board',
       'Council of Habits',
     ]);
     // Status is in words, not color alone; one-time nodes carry a kind tag and 0/1 counter.
@@ -156,7 +156,7 @@ describe('Town tab', () => {
 
   it('allows buying both Second Contract Board and Habit Tutor without exclusion', async () => {
     const user = userEvent.setup();
-    setHallTwo(4000, ['upgrade.second_berth', 'upgrade.contract_board', 'upgrade.rule_clerk']);
+    setHallTwo(4000, ['upgrade.second_berth', 'upgrade.guild_chronicles', 'upgrade.rule_clerk']);
     render(<TownPanel />);
     expect(nodeButton('Second Contract Board').textContent).toContain('Available');
     await user.click(nodeButton('Second Contract Board'));
@@ -166,7 +166,7 @@ describe('Town tab', () => {
     const { profile } = useProfileStore.getState();
     expect(profile.upgrades.owned).toEqual([
       'upgrade.second_berth',
-      'upgrade.contract_board',
+      'upgrade.guild_chronicles',
       'upgrade.rule_clerk',
       'upgrade.second_contract_board',
     ]);

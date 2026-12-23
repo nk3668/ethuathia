@@ -22,8 +22,6 @@ export interface TierBandGroup {
   readonly fresh: boolean;
   readonly standalone: readonly UpgradeNodeDef[];
   readonly chains: readonly CompactChainNode[];
-  readonly chainRows: number;
-  readonly chainColumns: number;
   readonly ownedCount: number;
   readonly totalCount: number;
 }
@@ -85,8 +83,6 @@ export function buildTierBands(building: BuildingDef, nodes: readonly UpgradeNod
       fresh,
       standalone,
       chains,
-      chainRows: distinctRows.length,
-      chainColumns: distinctCols.length,
       ownedCount,
       totalCount: bandNodes.length,
     });
@@ -161,61 +157,58 @@ export function buildingProgress(profile: Profile, buildingId: string): Building
   return { owned, total: nodes.length, affordable };
 }
 
+/** Where a node sits in its track: `depth` is its column, `row` and `span` the grid rows its subtree covers. */
+export interface TreePlace {
+  readonly depth: number;
+  readonly row: number;
+  readonly span: number;
+}
+
 export interface HorizontalTrack {
   readonly key: string;
   readonly columns: readonly (readonly CompactChainNode[])[];
+  readonly places: ReadonlyMap<string, TreePlace>;
 }
 
+const byPosition = (a: CompactChainNode, b: CompactChainNode): number => a.node.tier - b.node.tier || a.node.column - b.node.column;
+
 /**
- * Organizes a tier band's chain nodes into left-to-right depth columns (`0..maxDepth`), ordering
- * each column by parent barycenter to keep connecting edges clean and uncrossed (ETH-384).
+ * Lays a tier band's chain nodes out as trees read left to right (ETH-384). Each leaf takes a row of
+ * its own and a parent spans its children's rows, so subtrees never share a row and connectors never
+ * cross. A node with several parents hangs under the first one it lists.
  */
-export function buildHorizontalColumns(chains: readonly CompactChainNode[]): CompactChainNode[][] {
-  if (chains.length === 0) return [];
+export function layoutTree(chains: readonly CompactChainNode[]): ReadonlyMap<string, TreePlace> {
   const byId = new Map(chains.map((c) => [c.node.id, c]));
-  const depth = new Map<string, number>();
-  for (const c of chains) depth.set(c.node.id, 0);
-
-  for (let pass = 0; pass <= chains.length + 2; pass += 1) {
-    let changed = false;
-    for (const c of chains) {
-      let next = depth.get(c.node.id) ?? 0;
-      for (const reqId of c.node.requires) {
-        if (!byId.has(reqId)) continue;
-        next = Math.max(next, (depth.get(reqId) ?? 0) + 1);
-      }
-      if (next > (depth.get(c.node.id) ?? 0)) {
-        depth.set(c.node.id, next);
-        changed = true;
-      }
-    }
-    if (!changed) break;
+  const children = new Map<string, CompactChainNode[]>();
+  const roots: CompactChainNode[] = [];
+  for (const c of [...chains].sort(byPosition)) {
+    const parent = c.node.requires.find((id) => byId.has(id));
+    if (parent === undefined) roots.push(c);
+    else children.set(parent, [...(children.get(parent) ?? []), c]);
   }
 
-  const maxDepth = Math.max(0, ...depth.values());
+  const places = new Map<string, TreePlace>();
+  /** Places `entry` and its subtree from grid row `row`, and returns how many rows it took. */
+  const place = (entry: CompactChainNode, depth: number, row: number): number => {
+    let used = 0;
+    for (const child of children.get(entry.node.id) ?? []) used += place(child, depth + 1, row + used);
+    const span = Math.max(1, used);
+    places.set(entry.node.id, { depth, row, span });
+    return span;
+  };
+  let row = 0;
+  for (const root of roots) row += place(root, 0, row);
+  return places;
+}
+
+/** A tier band's chain nodes by tree depth (`0..maxDepth`), each column from top to bottom. */
+export function buildHorizontalColumns(chains: readonly CompactChainNode[]): CompactChainNode[][] {
+  const places = layoutTree(chains);
   const columns: CompactChainNode[][] = [];
-  const verticalIndex = new Map<string, number>();
-
-  for (let d = 0; d <= maxDepth; d += 1) {
-    const inCol = chains.filter((c) => (depth.get(c.node.id) ?? 0) === d);
-    if (d === 0) {
-      inCol.sort((a, b) => a.node.tier - b.node.tier || a.node.column - b.node.column);
-    } else {
-      const barycenter = (entry: CompactChainNode): number => {
-        const parentRows: number[] = [];
-        for (const reqId of entry.node.requires) {
-          const idx = verticalIndex.get(reqId);
-          if (idx !== undefined) parentRows.push(idx);
-        }
-        if (parentRows.length === 0) return entry.node.column + 100;
-        return parentRows.reduce((sum, n) => sum + n, 0) / parentRows.length;
-      };
-      inCol.sort((a, b) => barycenter(a) - barycenter(b) || a.node.column - b.node.column);
-    }
-    inCol.forEach((entry, idx) => verticalIndex.set(entry.node.id, idx));
-    columns.push(inCol);
+  const at = (c: CompactChainNode): TreePlace => places.get(c.node.id) as TreePlace;
+  for (const c of [...chains].sort((a, b) => at(a).depth - at(b).depth || at(a).row - at(b).row)) {
+    (columns[at(c).depth] ??= []).push(c);
   }
-
   return columns;
 }
 
@@ -275,5 +268,6 @@ export function buildHorizontalTracks(chains: readonly CompactChainNode[]): Hori
   return components.map((comp) => ({
     key: comp.map((c) => c.node.id).sort().join('|'),
     columns: buildHorizontalColumns(comp),
+    places: layoutTree(comp),
   }));
 }

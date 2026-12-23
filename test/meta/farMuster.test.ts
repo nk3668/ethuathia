@@ -25,6 +25,7 @@ import {
   availableContracts,
   buildRunConfig,
   canPurchase,
+  purchase,
   checkRunConfig,
   chosenContracts,
   contractSlots,
@@ -162,7 +163,8 @@ describe('Guild Hall Tier III', () => {
       const after = applyRunResult(base, done(CONTRACT_FAR_MUSTER.id, outcome));
       expect(isMilestoneOpen(after, GATE), outcome).toBe(true);
       expect(canPurchase(after, 'upgrade.charter_premiums')).toEqual({ ok: true });
-      expect(canPurchase(after, 'upgrade.company_standards')).toEqual({ ok: true });
+      // Company Standards hangs under Charter Premiums (ETH-384).
+      expect(canPurchase(purchase(after, 'upgrade.charter_premiums'), 'upgrade.company_standards')).toEqual({ ok: true });
     }
   });
 

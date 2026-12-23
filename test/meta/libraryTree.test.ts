@@ -237,7 +237,7 @@ describe('the Library Tier II lock (The Sealed Index)', () => {
 describe('Library nodes in a run and free respec', () => {
   it('raises habit slots with Field Habits (up to 3 with Habit Tutor) and party size to 4 with Expedition Charter', () => {
     expect(habitSlotsOf(newProfile())).toBe(1);
-    const withLibraryHabit = buy(rich(), UPGRADE_FIELD_HABITS.id);
+    const withLibraryHabit = buy(rich(), UPGRADE_RETREAT_SIGNALS.id, UPGRADE_FIELD_HABITS.id);
     expect(capacity(withLibraryHabit, 'habitSlots', 1)).toBe(2);
     expect(habitSlotsOf(withLibraryHabit)).toBe(2);
     expect(config(withLibraryHabit).habitSlots).toBe(2);
@@ -282,6 +282,9 @@ describe('Library nodes in a run and free respec', () => {
 
   it('respects prerequisites, allows buying both row 3 and row 5 upgrades, and resets for free between runs', () => {
     let p = buy(rich(), UPGRADE_OPEN_RANKS.id, UPGRADE_TARGET_TREATISES.id, UPGRADE_BATTLEFIELD_DIAGRAMS.id, UPGRADE_WARDING_LORE.id);
+    // Marching Charts hangs under Campaign Ledgers (ETH-384).
+    expect(canPurchase(p, UPGRADE_MARCHING_CHARTS.id)).toMatchObject({ ok: false, missing: [UPGRADE_CAMPAIGN_LEDGERS.id] });
+    p = buy(p, UPGRADE_RETREAT_SIGNALS.id, UPGRADE_CAMPAIGN_LEDGERS.id);
     expect(canPurchase(p, UPGRADE_MARCHING_CHARTS.id)).toEqual({ ok: true });
     p = purchase(p, UPGRADE_MARCHING_CHARTS.id);
 
@@ -289,8 +292,10 @@ describe('Library nodes in a run and free respec', () => {
     const t2 = buy(
       tierTwo(p),
       UPGRADE_TEEMING_DARK.id,
+      UPGRADE_SKIRMISH_TREATISE.id,
       UPGRADE_WITHDRAWAL_CHARTS.id,
       UPGRADE_WITHDRAWAL_CHARTS.id,
+      UPGRADE_SHOCK_DOCTRINE.id,
       UPGRADE_FIELD_GLOSSARIES.id,
     );
     const withOmen: Profile = {

@@ -3,8 +3,8 @@
  * size, contract slots and pay, recruit toughness, the recruit unlocks of ETH-036, in-run XP and
  * a starting mending draught, paid in Renown. The roster is a flat 50 adventurers, so there are
  * no roster upgrades. ETH-187 added the nodes that needed new mechanics: Field Rations (a ranked
- * capacity that issues rations), Extraction Drills and Waymark Lanterns (gated run bundles, each
- * the pick-one partner of an older node) and the opt-in Mystery Crate. ETH-186 adds the Omen unlocks.
+ * capacity that issues rations), Extraction Drills and Waymark Lanterns (gated run bundles)
+ * and the opt-in Mystery Crate. ETH-186 adds the Omen unlocks.
  *
  * ETH-207 adds Field Instructors (a ranked Mastery bonus) in Tier I, row 2, a fourth column; Training Grounds,
  * which opens the talent trees, joins at row 3, column 3 with ETH-088.
@@ -172,7 +172,7 @@ export const UPGRADE_FENLING_RECRUITMENT = defineUpgrade({
   tier: 3,
   column: 2,
   cost: { renown: 600 },
-  requires: [],
+  requires: [UPGRADE_SECOND_BERTH.id],
   reveal: { kind: 'finishRuns', count: 8 },
   grants: [{ kind: 'unlock', id: 'race.fenling' }],
 });
@@ -204,7 +204,7 @@ export const UPGRADE_TRAINING_GROUNDS = defineUpgrade({
   tier: 3,
   column: 3,
   cost: { renown: 1500 },
-  requires: [UPGRADE_FIELD_INSTRUCTORS.id],
+  requires: [UPGRADE_HARDY_RECRUITS.id],
   grants: [{ kind: 'capacity', key: 'talentTrees', amount: 1 }],
 });
 
@@ -253,7 +253,7 @@ export const UPGRADE_RUNEWARD_TRAINING = defineUpgrade({
   tier: 5,
   column: 3,
   cost: { renown: 900 },
-  requires: [],
+  requires: [UPGRADE_LOREKEEPER_TRAINING.id],
   reveal: { kind: 'reachDepth', depth: 7 },
   grants: [{ kind: 'unlock', id: 'class.runeward' }],
 });
@@ -269,7 +269,7 @@ export const UPGRADE_MISTCALLER_TRAINING = defineUpgrade({
   tier: 6,
   column: 3,
   cost: { renown: 900 },
-  requires: [],
+  requires: [UPGRADE_LOREKEEPER_TRAINING.id],
   reveal: { kind: 'reachDepth', depth: 8 },
   grants: [{ kind: 'unlock', id: 'class.mistcaller' }],
 });
@@ -359,7 +359,7 @@ export const UPGRADE_SECOND_CONTRACT_BOARD = defineUpgrade({
   tier: 6,
   column: 0,
   cost: { renown: 3600 },
-  requires: [],
+  requires: [UPGRADE_GUILD_CHRONICLES.id],
   grants: [{ kind: 'capacity', key: 'contractSlots', amount: 1 }],
 });
 
@@ -374,7 +374,7 @@ export const UPGRADE_RULE_CLERK = defineUpgrade({
   tier: 6,
   column: 1,
   cost: { renown: 3600 },
-  requires: [],
+  requires: [UPGRADE_GUILD_CHRONICLES.id],
   grants: [{ kind: 'capacity', key: 'habitSlots', amount: 1 }],
 });
 
@@ -476,7 +476,7 @@ export const UPGRADE_COMPANY_STANDARDS = defineUpgrade({
   tier: GUILD_HALL_TIER_THREE_ROW + 1,
   column: 0,
   cost: { renown: 3000 },
-  requires: [],
+  requires: [UPGRADE_CHARTER_PREMIUMS.id],
   ranks: { max: 3, costGrowth: 1.5 },
   grants: [{ kind: 'bundle', scope: 'party', bundle: { modifiers: [{ stat: 'evasion', op: 'add', value: 2 }] } }],
 });
@@ -493,7 +493,7 @@ export const UPGRADE_DEEP_SEMINARS = defineUpgrade({
   tier: GUILD_HALL_TIER_THREE_ROW + 1,
   column: 1,
   cost: { renown: 3600 },
-  requires: [],
+  requires: [UPGRADE_CHARTER_PREMIUMS.id],
   ranks: { max: 3, costGrowth: 1.5 },
   grants: [{ kind: 'capacity', key: 'masteryBonus', amount: 15 }],
 });

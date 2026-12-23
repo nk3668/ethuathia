@@ -109,10 +109,10 @@ describe('formerly exclusive pairs are all unlockable', () => {
   });
 
   it('no longer ties the Second Contract Board to the Contract Board', () => {
-    expect(UPGRADE_SECOND_CONTRACT_BOARD.requires).toEqual([]);
-    const withRations = purchase(purchase(rich(), UPGRADE_HARDY_RECRUITS.id), UPGRADE_FIELD_RATIONS.id);
-    const withDrills = purchase(withRations, UPGRADE_EXTRACTION_DRILLS.id);
-    expect(canPurchase(withDrills, UPGRADE_SECOND_CONTRACT_BOARD.id).ok).toBe(true);
+    // It hangs under Guild Chronicles (ETH-384), not under the Contract Board.
+    expect(UPGRADE_SECOND_CONTRACT_BOARD.requires).toEqual(['upgrade.guild_chronicles']);
+    const chronicled = own(rich(), ['upgrade.medics_satchel', 'upgrade.guild_chronicles']);
+    expect(canPurchase(chronicled, UPGRADE_SECOND_CONTRACT_BOARD.id)).not.toHaveProperty('missing');
   });
 });
 
