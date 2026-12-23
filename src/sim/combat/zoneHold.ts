@@ -28,8 +28,8 @@ export const ZONE_HOLD_OFF_TURNS = 40;
 
 type Hold = NonNullable<NonNullable<AiMemory['zoneDodge']>['hold']>;
 
-/** The rule actions whose result `zoneHold` can turn into a wait (`act.floor_net` walks down with `act.descend`'s result). */
-const HOLDING_ACTIONS: readonly string[] = ['act.explore', 'act.descend', 'act.floor_net'];
+/** The rule actions whose result `zoneHold` can turn into a wait (`act.floor_net` walks down with `act.descend`'s result, `act.visit_section` to a gate and behind it). */
+const HOLDING_ACTIONS: readonly string[] = ['act.explore', 'act.descend', 'act.floor_net', 'act.visit_section'];
 
 /** True while `entity`'s last decision was a wait for a zone to fade (an idle explore or descend: the stuck check leaves it alone, and it is bounded by `ZONE_HOLD_MAX`). */
 export function zoneHolding(entity: Entity): boolean {

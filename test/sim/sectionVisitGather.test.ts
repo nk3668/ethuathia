@@ -39,6 +39,23 @@ describe('possessed adventurers', () => {
     expect(checkInvariants(state)).toEqual([]);
   });
 
+  it.each(['gathering', 'inside'])('take the lead while %s and hand it back: the visit carries on', (stage) => {
+    const state = setup();
+    until(state, () => stageOf(state) === stage);
+    const lead = member(state, 0);
+    step(state, [{ type: 'possess', actor: lead.id }]);
+    const from = state.turn;
+    const held = drive(state, () => [holdStill(lead.id)], () => state.turn >= from + 30);
+    expect(stageOf(state)).toBe(stage);
+    expect(ofType(held, 'sectionEntered')).toEqual([]);
+    step(state, [{ type: 'release', actor: lead.id }]);
+    const events = until(state, () => stageOf(state) === 'done');
+    expect(ofType(events, 'sectionEntered')).toHaveLength(stage === 'gathering' ? 1 : 0);
+    expect(ofType(events, 'sectionGivenUp')).toEqual([]);
+    expect(ofType(events, 'stuck')).toEqual([]);
+    expect(checkInvariants(state)).toEqual([]);
+  });
+
   /** A run whose possessed lead opened the gate, walked in and is then let go. */
   function releasedInside(stance: string): RunState {
     const state = setup({ stance, reveal: false });

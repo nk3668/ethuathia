@@ -8,7 +8,7 @@ import type { BonusSectionDef } from '../../content';
 import type { Pos } from '../../core';
 import { stanceOf } from '../ai/stanceParams';
 import type { AiActor } from '../ai/types';
-import { hpPercent, partyHpShare } from '../combat/rules';
+import { exactPartyHpShare, hpPercent } from '../combat/rules';
 import { getFloor } from '../entities';
 import { getMemory } from '../perception';
 import type { FloorId, RunState } from '../state';
@@ -53,10 +53,10 @@ export function sectionVerdict(state: RunState, lead: AiActor, section: BonusSec
       ? { enter: true, reason: `${name} goes in while someone is below ${line} HP` }
       : { enter: false, reason: `${name} goes in only while someone is below ${line} HP` };
   }
-  const share = partyHpShare(state) ?? 0;
+  const share = exactPartyHpShare(state) ?? 0;
   return share >= SECTION_HEALTHY_PERCENT
     ? { enter: true, reason: `${name} goes in at ${line} HP or more` }
-    : { enter: false, reason: `${name} goes in at ${line} HP or more, and the party has ${share}%` };
+    : { enter: false, reason: `${name} goes in at ${line} HP or more, and the party has ${Math.floor(share)}%` };
 }
 
 /**

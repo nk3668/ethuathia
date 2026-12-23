@@ -341,7 +341,9 @@ describe('opening a gate', () => {
 describe('the AI and an opened section', () => {
   it('never explores it or runs errands there; an adventurer released inside walks out', () => {
     for (let n = 0, seed = 1; n < 3; seed++) {
-      const cfg = unlocked({ monsters: false });
+      // A stance that never goes in, so the bar holds for the whole run.
+      const open = unlocked({ monsters: false });
+      const cfg = { ...open, tactics: { ...open.tactics, stance: 'tactic.delve' } };
       if (createRun(cfg, seed).floors[D1]?.section === undefined) continue;
       n++;
       const { state, actor, dir } = atGate(cfg, seed);

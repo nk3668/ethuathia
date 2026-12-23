@@ -1,10 +1,10 @@
 /** Leaving an open bonus section (ETH-376): fleeing, the turn limit, orders, return visits and reloading. */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { checkInvariants, deserialize, moveEntity, runOver, serialize, spawnMonster, stateHash, statValue, step } from '../../src/sim';
+import { checkInvariants, createGroundZone, deserialize, moveEntity, runOver, serialize, spawnMonster, stateHash, statValue, step } from '../../src/sim';
 import type { AiActor, Command, RunState, SimEvent } from '../../src/sim';
 import { registerTestSection } from '../../tools/testSection';
 import { withoutClassAbilities } from '../setup/noClassAbilities';
-import { D1, inSection, livingParty, member, ofType, sectionOf, setup, stageOf, until } from './sectionVisitSetup';
+import { D1, fired, floorOf, inSection, livingParty, member, ofType, sectionOf, setup, stageOf, until } from './sectionVisitSetup';
 
 beforeAll(() => registerTestSection());
 // So a hurt member runs rather than heals itself.
@@ -69,6 +69,17 @@ describe('the other ways out', () => {
     expect(ofType(events, 'stuck')).toEqual([]);
   });
 
+  it('leaves on the player’s retreat order given inside, and walks out', () => {
+    const state = inside();
+    const events = step(state, [{ type: 'retreat' }]);
+    events.push(...until(state, () => runOver(state)));
+    expect(stageOf(state)).toBe('done');
+    expect(ofType(events, 'sectionEntered')).toEqual([]);
+    expect(ofType(events, 'sectionGivenUp')).toEqual([]);
+    expect(ofType(events, 'stuck')).toEqual([]);
+    expect(fired(events).map((e) => e.action)).toContain('act.retreat_run');
+  });
+
   it('never sets off past the turn limit', () => {
     const state = setup({ extra: { floorTurnCap: 5 } });
     for (let i = 0; i < 6; i++) step(state, []);
@@ -119,6 +130,38 @@ describe('the other ways out', () => {
     expect(ofType(events, 'floorEntered').map((e) => e.floor)).toContain(D1);
     expect(events.filter((e) => e.type === 'ruleFired' && e.action === 'act.visit_section')).toEqual([]);
     expect(stageOf(state)).toBe('done');
+  });
+});
+
+/** A free floor tile of the main floor, as far from the lead as there is. */
+function farTile(state: RunState): { x: number; y: number } {
+  const { terrain } = floorOf(state);
+  const from = member(state, 0).pos;
+  const away = (t: { x: number; y: number }) => Math.max(Math.abs(t.x - from.x), Math.abs(t.y - from.y));
+  const taken = Object.values(state.entities).filter((e) => e.floor === D1).map((e) => `${e.pos.x},${e.pos.y}`);
+  const tiles = [...terrain.cells.keys()]
+    .filter((i) => terrain.cells[i] === 1)
+    .map((i) => ({ x: i % terrain.width, y: Math.floor(i / terrain.width) }))
+    .filter((t) => !inSection(state, { pos: t, floor: D1 }) && !taken.includes(`${t.x},${t.y}`));
+  return tiles.sort((a, b) => away(b) - away(a))[0] as { x: number; y: number };
+}
+
+describe('a damaging zone at the entrance', () => {
+  it('is waited out without giving the visit up', () => {
+    const state = setup();
+    until(state, () => stageOf(state) === 'inside');
+    const { entrance } = sectionOf(state);
+    const owner = spawnMonster(state, 'monster.gloam_rat', D1, farTile(state)) as AiActor;
+    owner.ai.rules = [];
+    createGroundZone(
+      state,
+      { floor: D1, pos: entrance, radius: 1, turns: 30, name: 'Thornseed patch', source: 'ability.test_thornseed', faction: 'monster', owner: owner.id, affects: 'foes', effects: [{ kind: 'damage', amount: 1 }] },
+      () => undefined,
+    );
+    const events = until(state, () => stageOf(state) === 'done');
+    expect(fired(events).filter((e) => e.action === 'act.visit_section' && /waiting for the Thornseed patch to fade/.test(e.detail)).length).toBeGreaterThan(0);
+    expect(ofType(events, 'stuck')).toEqual([]);
+    expect(ofType(events, 'sectionGivenUp')).toEqual([]);
   });
 });
 

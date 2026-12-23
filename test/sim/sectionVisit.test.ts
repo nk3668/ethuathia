@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { BONUS_SECTIONS } from '../../src/content';
 import { checkInvariants, runOver, statValue, step, validateAction } from '../../src/sim';
 import type { RunState, SimEvent } from '../../src/sim';
+import { partyHpShare } from '../../src/sim/combat/rules';
 import { registerTestSection, TEST_SECTION_ID } from '../../tools/testSection';
 import { D1, fired, inSection, livingParty, member, ofType, sectionOf, setup, stageOf, until } from './sectionVisitSetup';
 import type { SetupOptions } from './sectionVisitSetup';
@@ -79,6 +80,18 @@ describe('Cautious and HP', () => {
     const events = until(worn, (next) => ofType(next, 'floorEntered').length > 0 || runOver(worn));
     expect(ofType(events, 'sectionEntered')).toEqual([]);
     expect(details(events)).toContainEqual(expect.stringMatching(/so passing the Test Hall \(Cautious goes in at 70% HP or more, and the party has \d+%\)/));
+  });
+
+  it('does not round 69.6% up to the line', () => {
+    const state = setup({ stance: 'tactic.cautious' });
+    for (let i = 0; i < 3; i++) {
+      const m = member(state, i);
+      // A part point of HP, so the share can sit just under the line whatever the maximums are.
+      m.actor.hp = statValue(state, m, 'hp') * 0.696;
+    }
+    expect(partyHpShare(state)).toBe(70);
+    step(state, []);
+    expect(stageOf(state)).toBeUndefined();
   });
 
   it('goes to a healing section only while someone is below 70%', () => {

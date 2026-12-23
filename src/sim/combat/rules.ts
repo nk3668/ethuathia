@@ -95,6 +95,12 @@ export function hpPercent(state: RunState, actor: ActorEntity): number {
 
 /** The living party's combined HP as a percentage of its combined maximum, rounded, or `null` with nobody alive. */
 export function partyHpShare(state: RunState): number | null {
+  const share = exactPartyHpShare(state);
+  return share === null ? null : Math.round(share);
+}
+
+/** `partyHpShare` before rounding, for a line that 69.5% must not reach. */
+export function exactPartyHpShare(state: RunState): number | null {
   let hp = 0;
   let max = 0;
   for (const id of state.party) {
@@ -103,7 +109,7 @@ export function partyHpShare(state: RunState): number | null {
     hp += e.actor.hp;
     max += statValue(state, e as ActorEntity, 'hp');
   }
-  return max === 0 ? null : Math.round((hp * 100) / max);
+  return max === 0 ? null : (hp * 100) / max;
 }
 
 /**
