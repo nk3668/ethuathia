@@ -6,11 +6,10 @@
 
 This file holds open work only. Finished and dropped items, and the wave history of closed milestones, are in [DONE.md](DONE.md). An ID that is not listed here is there.
 
-**M5.6 – Cartographer and bonus sections.** Waves 1 to 12 are done ([history](DONE.md#wave-history)). The rest was planned with Nate on 2026-12-22:
+**M5.6 – Cartographer and bonus sections.** Waves 1 to 13 are done ([history](DONE.md#wave-history)). The rest was planned with Nate on 2026-12-22:
 
 | Wave | Items | After it |
 |---|---|---|
-| 13 | ETH-376 the party enters and leaves sections; ETH-190 the loot-quality node | |
 | 14 | ETH-304 Treasure Vault; ETH-305 Elder Grove | The first two types are live, and the Cartographer's quest is offered |
 | 15 | ETH-306 Silent Bellfoundry; ETH-307 Collapsed Survey | |
 | 16 | ETH-308 Trial Hall | |
@@ -93,8 +92,6 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 
 | ID | Title | Epic | Milestone | Priority | Status | Size |
 |---|---|---|---|---|---|---|
-| [ETH-190](town-meta/ETH-190-better-loot-nodes.md) | Cartographer Tier I node that raises the quality of dungeon loot | town-meta | M5.6 | P2 | done | S |
-| [ETH-376](dungeon-gen/ETH-376-party-enters-bonus-sections.md) | Let the party decide when to enter, explore and leave a bonus section | dungeon-gen | M5.6 | P2 | done | M |
 | [ETH-304](dungeon-gen/ETH-304-treasure-vault.md) | Add the guarded Treasure Vault | dungeon-gen | M5.6 | P2 | idea | M |
 | [ETH-305](dungeon-gen/ETH-305-elder-grove.md) | Add the Elder Grove and its keepers | dungeon-gen | M5.6 | P2 | idea | M |
 | [ETH-306](dungeon-gen/ETH-306-silent-bellfoundry.md) | Add the Silent Bellfoundry and its protective ward | dungeon-gen | M5.6 | P2 | idea | M |
