@@ -259,6 +259,7 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
   // The party's rally on a boss or a tier 2 elite (ETH-238): "Rallying on Foreman Dunmarrow: waiting for Mira."
   bossRally: {
     category: 'ai',
+    routine: false,
     text: (e, nameOf) => {
       const foe = who(e.foe, e.def, nameOf, false, e.names);
       const other = e.other === undefined ? '' : nameOf(e.other);

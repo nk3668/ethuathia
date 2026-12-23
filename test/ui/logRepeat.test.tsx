@@ -44,7 +44,7 @@ describe('collapsing repeated AI decisions', () => {
   it('folds identical decisions in a row into one line with a count and turn range', () => {
     const out = lines([fired(1), waited(1), fired(2), waited(2), fired(3), fired(4)]);
     expect(out).toHaveLength(1);
-    expect(out[0]?.text).toBe(`Mira: ${WAIT_DETAIL} (baseline #6)`);
+    expect(out[0]?.text).toBe(`Mira: ${WAIT_DETAIL} (baseline)`);
     expect(out[0]?.repeat).toEqual({ count: 4, lastTurn: 4 });
     expect(repeatTooltip(out[0] as (typeof out)[0])).toBe('Repeated 4 times, turns 1 to 4.');
   });
@@ -106,6 +106,8 @@ afterEach(() => {
 describe('repeated decisions in the log panel', () => {
   it('shows ×N with the turn range in a tooltip, and filters still work', async () => {
     const user = userEvent.setup();
+    // Routine decisions are only listed under the AI filter (ETH-396).
+    useUiStore.setState({ logFilter: 'ai' });
     render(<LogPanel />);
     act(() => useSimStore.getState().receiveEvents([stuck(1), fired(2), waited(2), fired(3), fired(4)]));
     const log = screen.getByRole('region', { name: 'Log' });
@@ -127,7 +129,7 @@ describe('repeated decisions in the log panel', () => {
 
     await user.click(within(log).getByRole('button', { name: /Highlights/ }));
     expect(within(log).getAllByRole('listitem')).toHaveLength(1);
-    await user.click(within(log).getByRole('button', { name: 'All' }));
+    await user.click(within(log).getByRole('button', { name: /AI/ }));
     expect(within(log).getAllByRole('listitem')[1]?.textContent).toContain('×4');
   });
 });

@@ -11,7 +11,7 @@ import { ruleLabel } from '../shell/text';
 export interface IntentView {
   /** What they are doing. */
   text: string;
-  /** The option behind it ("Healer"), or the rule ("baseline #3"). */
+  /** The option behind it ("Healer"), or where the rule is from ("baseline", "player"). */
   via: string;
 }
 
