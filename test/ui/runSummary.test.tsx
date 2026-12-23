@@ -36,6 +36,10 @@ import { resetProfileStore, useProfileStore } from '../../src/ui/stores/profileS
 import { AUTO_RESTART_MS, setRunStarter, useRunStore, watchAutoRestart } from '../../src/ui/stores/runStore';
 import type { RestartTimers, StartRunOptions } from '../../src/ui/stores/runStore';
 import { useSimStore } from '../../src/ui/stores/simStore';
+import { hideShippedSections } from '../onlyTestSections';
+
+// WINNING_SEED wins the run these tests play: a bonus section's gate would change that run.
+hideShippedSections();
 
 HTMLCanvasElement.prototype.getContext = (() => null) as typeof HTMLCanvasElement.prototype.getContext;
 

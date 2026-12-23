@@ -13,6 +13,7 @@ import {
   TACTICS,
   UPGRADE_KIND,
   UPGRADES,
+  BONUS_SECTIONS,
 } from '../../src/content';
 import type { ContentKind, UpgradeNodeDef } from '../../src/content';
 import { Registry } from '../../src/core';
@@ -73,6 +74,8 @@ describe('upgrade node content', () => {
       ['building.guild_hall', 'foundations'],
       ['building.smithy', 'foundations'],
       ['building.library', 'tactics'],
+      // The Cartographer (ETH-301) joins once there is a bonus section type to sell a chart of.
+      ...(BONUS_SECTIONS.all().length > 0 ? [['building.cartographer', 'foundations']] : []),
     ]);
   });
 

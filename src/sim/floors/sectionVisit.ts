@@ -27,8 +27,9 @@ import { isBottomFloor } from './dungeon';
 import { openedSectionTest } from './openedSection';
 import { floorNetBudget, gatheringAt, headingOut, knownStairs, names, partyLead, partyOnFloor, turnsOnFloor } from './rules';
 import { leadPossessed, setVisitStage, visitStage } from './sectionBar';
+import { ACT_USE_SECTION_REWARD, REWARD_RULE, rewardWithinReach } from './sectionReward';
 import { huntForSection, threatsInSight } from './sectionHunt';
-import { chartedGate, sectionVerdict } from './sectionVerdict';
+import { chartedGate, doneWithReward, sectionVerdict } from './sectionVerdict';
 import type { KnownGate } from './sectionVerdict';
 import { walkTo } from './sectionWalk';
 
@@ -39,6 +40,8 @@ const AWAIT_ACTION_ID = 'act.await_section';
 export type SectionVisitEvent =
   /** The party, gathered at the open gate, goes into the section. */
   | { type: 'sectionEntered'; actor: EntityId; section: string; floor: FloorId; pos: Pos }
+  /** The lead's stance wants no more of the section once its reward is used (ETH-383); `reason` says so. */
+  | { type: 'sectionLeft'; actor: EntityId; section: string; reason: string; floor: FloorId; pos: Pos }
   /** The party stops trying: `actor` fled out of it (for the rest of the run), or it got nowhere. */
   | { type: 'sectionGivenUp'; actor: EntityId; section: string; reason: 'fled' | 'stuck'; floor: FloorId; pos: Pos };
 
@@ -87,6 +90,22 @@ function sectionFrontier(ctx: AiCtx, paths: PathGrid): Pos[] {
 /** Whether the actor can walk to any of `goals`. */
 function reachable(ctx: AiCtx, paths: PathGrid, goals: readonly Pos[]): boolean {
   return goals.length > 0 && buildGoalMap(paths, goals).get(ctx.actor.pos.x, ctx.actor.pos.y) !== UNREACHABLE;
+}
+
+/**
+ * Whether the reward is still worth staying for, as far as `ctx.actor` can tell (ETH-383). Not once
+ * stuck detection has dropped the walk to it, so a reward nobody gets to does not hold the party.
+ */
+function rewardAhead(ctx: AiCtx): boolean {
+  return !gotNowhere(ctx.state, ctx.actor.floor, ACT_USE_SECTION_REWARD.id) && rewardWithinReach(ctx);
+}
+
+/** The gate is open, the reward claimed, and the lead's stance goes into sections and then leaves. */
+function claimedAndLeaving(state: RunState, floorId: FloorId): boolean {
+  const gate = chartedGate(state, floorId);
+  const lead = aiLead(state, floorId);
+  if (gate === null || !gate.open || lead === null || lead.ai.possessed === true) return false;
+  return sectionEntryOf(stanceOf(lead)) !== 'never' && doneWithReward(state, lead, gate.section) !== null;
 }
 
 /**
@@ -178,6 +197,12 @@ export function checkSectionVisit(ctx: AiCtx, emit: Emit): void {
   if (stage === 'done' || stage === 'fled') return;
 
   if (stage === undefined) {
+    // Claimed by the player before anyone set off, under a stance that leaves then: nothing is left
+    // to visit, and the errands behind the gate are the party's to run (`visitBar`).
+    if (claimedAndLeaving(state, floorId)) {
+      setVisitStage(state, floorId, 'done');
+      return;
+    }
     const wanted = wantedGate(ctx);
     // Waited too long for an enemy to be gone on the bottom floor: leave the section and go home.
     if (wanted !== null && gotNowhere(state, floorId, AWAIT_ACTION_ID)) {
@@ -189,7 +214,7 @@ export function checkSectionVisit(ctx: AiCtx, emit: Emit): void {
     if (wanted.gate.open) {
       const leadCtx: AiCtx = { state, actor: wanted.lead };
       const paths = aiPathGrid(leadCtx);
-      if (!reachable(leadCtx, paths, sectionFrontier(leadCtx, paths))) {
+      if (!reachable(leadCtx, paths, sectionFrontier(leadCtx, paths)) && !rewardAhead(leadCtx)) {
         setVisitStage(state, floorId, 'done');
         return;
       }
@@ -215,13 +240,24 @@ export function checkSectionVisit(ctx: AiCtx, emit: Emit): void {
 
   if (leadPossessed(state, floorId)) return;
   const gate = chartedGate(state, floorId);
-  if (gate === null) return;
+  const lead = aiLead(state, floorId);
+  if (gate === null || lead === null) return;
+  const claimed = doneWithReward(state, lead, gate.section);
+  if (claimed !== null) {
+    const gathering = visitStage(state, floorId) === 'gathering';
+    setVisitStage(state, floorId, 'done');
+    // Claimed before anyone went in (by the player), there was no visit to leave.
+    if (!gathering) {
+      emit({ type: 'sectionLeft', actor: actor.id, section: gate.section.id, reason: claimed, floor: floorId, pos: { x: actor.pos.x, y: actor.pos.y } });
+    }
+    return;
+  }
   if (visitStage(state, floorId) === 'gathering') {
     if (gate.open && awaited(state, floorId).length === 0) enter(state, actor, gate.section.id, emit);
     return;
   }
   const paths = aiPathGrid(ctx);
-  if (!reachable(ctx, paths, sectionFrontier(ctx, paths))) setVisitStage(state, floorId, 'done');
+  if (!reachable(ctx, paths, sectionFrontier(ctx, paths)) && !rewardAhead(ctx)) setVisitStage(state, floorId, 'done');
 }
 
 const besides = (a: Pos, b: Pos): boolean => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) === 1;
@@ -296,7 +332,8 @@ export const ACT_VISIT_SECTION = defineRuleAction({
   name: 'Reach',
   description:
     'Gather the party at an open gate, go in together and explore what is behind it. Whether the party goes at all is ' +
-    'up to its stance. It leaves when everything there has been seen, the floor’s turn limit runs out or the party turns for home.',
+    'up to its stance. It leaves when everything there has been seen and its reward used or out of reach, once the reward is claimed ' +
+    'if the stance then leaves, when the floor’s turn limit runs out or when the party turns for home.',
   parse: noParams,
   resolve(ctx): Resolved | null {
     const { state, actor } = ctx;
@@ -360,11 +397,13 @@ export const ACT_AWAIT_SECTION = defineRuleAction({
 
 /**
  * The baseline's section rows, which the engine puts in ahead of `act.regroup` and ahead of the
- * bottom floor's `act.retreat_run` (ETH-376).
+ * bottom floor's `act.retreat_run` (ETH-376). The reward's row (ETH-383) is last here, so the others
+ * keep their indexes, and is evaluated just before the visit's.
  */
-export const SECTION_BASELINE: readonly [Rule, Rule] = [
+export const SECTION_BASELINE: readonly [Rule, Rule, Rule] = [
   { condition: { id: 'cond.section_visit' }, action: { id: VISIT_ACTION_ID }, enabled: true },
   { condition: { id: 'cond.section_pending' }, action: { id: AWAIT_ACTION_ID }, enabled: true },
+  REWARD_RULE,
 ];
 
 export const SECTION_CONDITIONS: readonly ConditionDef[] = [COND_SECTION_VISIT, COND_SECTION_PENDING];

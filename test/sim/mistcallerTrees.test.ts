@@ -39,7 +39,7 @@ import { reachabilityProblems } from '../../tools/content-reachability';
 describe('Mistcaller talent trees & content (ETH-204)', () => {
   it('passes checkContent, checkGame, checkTalentTrees, checkTalents, and reachabilityProblems', () => {
     const anything = (kind: string) => ({ kind, has: () => true });
-    expect(checkContent(['generation step', 'stat', 'trigger', 'rule condition', 'rule action'].map(anything))).toEqual([]);
+    expect(checkContent(['generation step', 'section builder', 'stat', 'trigger', 'rule condition', 'rule action'].map(anything))).toEqual([]);
     expect(checkGame()).toEqual([]);
     expect(checkTalentTrees(TALENT_TREES.all())).toEqual([]);
     expect(checkTalents(TALENTS.all())).toEqual([]);

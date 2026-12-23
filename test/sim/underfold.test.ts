@@ -17,7 +17,7 @@ import {
   STRATUM_KIND,
   validateContent,
 } from '../../src/content';
-import { CONDITION_TARGET, createRun, emptyRunResult, floorDanger, GEN_STEPS, monstersForDanger, RULE_ACTIONS, STAT_REFS, TRIGGERS } from '../../src/sim';
+import { CONDITION_TARGET, createRun, emptyRunResult, floorDanger, GEN_STEPS, monstersForDanger, RULE_ACTIONS, STAT_REFS, TRIGGERS, SECTION_BUILDERS } from '../../src/sim';
 import { floorEcology, floorEncounters } from '../../src/sim/floors/dungeon';
 import { FLOOR_TURN_CAP, floorTurnCap } from '../../src/sim/floors/rules';
 import { applyRunResult, availableDungeons, chosenDungeon, isAvailable, isMilestoneOpen, newProfile } from '../../src/meta';
@@ -30,7 +30,7 @@ const UNDERFOLD = DUNGEON_UNDERFOLD.id;
 
 describe('the Underfold content', () => {
   it('validates, with seven strata whose lengths sum to its depth range', () => {
-    expect(() => validateContent([GEN_STEPS, STAT_REFS, CONDITION_TARGET, RULE_ACTIONS, TRIGGERS])).not.toThrow();
+    expect(() => validateContent([GEN_STEPS, SECTION_BUILDERS, STAT_REFS, CONDITION_TARGET, RULE_ACTIONS, TRIGGERS])).not.toThrow();
     expect(DUNGEON_UNDERFOLD.depth).toEqual({ min: 21, max: 25 });
     expect(DUNGEON_UNDERFOLD.strata).toHaveLength(7);
     for (const ref of DUNGEON_UNDERFOLD.strata ?? []) expect(STRATA.has(ref.stratum)).toBe(true);

@@ -23,6 +23,7 @@ import {
   spawnMonster,
   statValue,
   step,
+  SECTION_BUILDERS,
 } from '../../src/sim';
 import type { ActorEntity, EntityId, SimEvent } from '../../src/sim';
 import { STATS_DOMAIN } from '../../src/sim/stats';
@@ -67,7 +68,7 @@ const peakOf = (def: MonsterDef): number => def.danger.peak ?? (def.danger.min +
 
 describe('ETH-134 expanded bestiary', () => {
   it('passes validateContent and checkGame cleanly', () => {
-    expect(() => validateContent([GEN_STEPS, STAT_REFS, CONDITION_TARGET, RULE_ACTIONS, TRIGGERS])).not.toThrow();
+    expect(() => validateContent([GEN_STEPS, SECTION_BUILDERS, STAT_REFS, CONDITION_TARGET, RULE_ACTIONS, TRIGGERS])).not.toThrow();
     expect(checkGame()).toEqual([]);
   });
 

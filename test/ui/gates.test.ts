@@ -12,8 +12,12 @@ import { buildScene, changedTiles, describeTile, GlyphTable } from '../../src/ui
 import { describe as describeEvent, logLines, partsText } from '../../src/ui/shell/text';
 import { buildHeadlessConfig } from '../../tools/headless/config';
 import { registerTestSection, TEST_GATE_ID, TEST_SECTION_ID } from '../../tools/testSection';
+import { hideShippedSections } from '../onlyTestSections';
 
-beforeAll(() => registerTestSection());
+beforeAll(() => {
+  hideShippedSections();
+  registerTestSection();
+});
 
 const nameOf = () => 'Mira';
 const line = (e: SimEvent) => partsText(describeEvent(e, nameOf).parts ?? []) || describeEvent(e, nameOf).text;

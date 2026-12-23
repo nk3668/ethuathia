@@ -1,6 +1,6 @@
 /** Bonus section visits in the UI (ETH-376): log lines, and the stances' section rule appearing only once a section type exists. */
-import { describe, expect, it } from 'vitest';
-import { TACTICS, tacticsOn } from '../../src/content';
+import { describe, expect, it, vi } from 'vitest';
+import { BONUS_SECTIONS, TACTICS, tacticsOn } from '../../src/content';
 import type { SimEvent } from '../../src/sim';
 import { codexEntry } from '../../src/ui/codex/registry';
 import { describe as describeEvent, partsText } from '../../src/ui/shell/text';
@@ -13,21 +13,32 @@ const event = (rest: Record<string, unknown>) => ({ turn: 1, actor: 1, floor: 'd
 const rules = () =>
   tacticsOn('stance').map((t) => [t.id, codexEntry(t.id)?.renderer.fields?.(TACTICS.get(t.id)).find((f) => f.label === 'Reaches')?.value]);
 
-// In this order: the file starts with no section type registered, as the game ships.
 describe('bonus section visits', () => {
   it('say nothing about sections while there is no section type', () => {
-    expect(rules().map(([, value]) => value)).toEqual(rules().map(() => undefined));
+    const none = vi.spyOn(BONUS_SECTIONS, 'all').mockReturnValue([]);
+    try {
+      expect(rules().map(([, value]) => value)).toEqual(rules().map(() => undefined));
+    } finally {
+      none.mockRestore();
+    }
   });
 
   it('give each stance its section rule once there is one', () => {
     registerTestSection();
     const by = Object.fromEntries(rules()) as Record<string, string>;
     expect(by['tactic.steady']).toMatch(/^Always goes into/);
-    expect(by['tactic.reckless']).toBe(by['tactic.steady']);
+    expect(by['tactic.steady']).toMatch(/it explores the rest\.$/);
     expect(by['tactic.plunder']).toBe(by['tactic.steady']);
+    expect(by['tactic.reckless']).toMatch(/^Always goes into.* it leaves the rest unexplored\.$/);
+    expect(by['tactic.cautious']).toMatch(/it leaves the rest unexplored\.$/);
     expect(by['tactic.cautious']).toMatch(/at 70% of the party’s combined HP or more/);
     expect(by['tactic.delve']).toMatch(/^Never goes into/);
     expect(by['tactic.fall_back']).toBe(by['tactic.delve']);
+  });
+
+  it('log the party leaving after the reward, and why', () => {
+    registerTestSection();
+    expect(line(event({ type: 'sectionLeft', reason: 'Cautious leaves once the reward is claimed' }))).toBe('The party leaves the Test Hall (Cautious leaves once the reward is claimed).');
   });
 
   it('log the party going in and giving a section up', () => {

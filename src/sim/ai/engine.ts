@@ -193,7 +193,7 @@ const RALLY_AFTER = BASELINE_RULES.findIndex((r) => r.action.id === 'act.attack_
  */
 const SECTION_BEFORE = BASELINE_RULES.findIndex((r) => r.action.id === 'act.regroup');
 const SECTION_INDEX = BASELINE_RULES.length + RALLY_BASELINE.length;
-/** Its second row, a wait ahead of the bottom floor's way home, takes the index after. */
+/** Its second row, a wait ahead of the bottom floor's way home, takes the index after; its third, the reward's (ETH-383), the next. */
 const SECTION_WAIT_BEFORE = BASELINE_RULES.findIndex((r) => r.condition.id === 'cond.bottom_floor');
 
 /** Indexed compatibility layouts for v58 saves from before ETH-370, ETH-323 and ETH-322.
@@ -370,7 +370,7 @@ export function chooseRule(ctx: AiCtx): Choice | null {
     const skipped = notes.length === 0 ? '' : `; ${notes.join('; ')}`;
     // A row from a tactic option (ETH-162) names the option: "Healer: using a potion of healing".
     const credit = rule.option ?? resolved.option;
-    const what = credit === undefined ? `${action.label?.(rule.action.params) ?? action.name}: ${resolved.detail}` : `${optionName(credit)}: ${resolved.detail}`;
+    const what = credit === undefined ? `${resolved.label ?? action.label?.(rule.action.params) ?? action.name}: ${resolved.detail}` : `${optionName(credit)}: ${resolved.detail}`;
     return {
       rule: rule.option === undefined && resolved.option !== undefined ? { ...ref, option: resolved.option } : ref,
       condition: condition.id,
@@ -401,7 +401,10 @@ function* rulesOf(actor: AiActor): Generator<[Rule, RuleRef]> {
   if (actor.adventurer === undefined) return;
   const rally = rallies(actor);
   for (const [index, rule] of BASELINE_RULES.entries()) {
-    if (index === SECTION_BEFORE) yield [SECTION_BASELINE[0], { set: 'baseline', index: SECTION_INDEX }];
+    if (index === SECTION_BEFORE) {
+      yield [SECTION_BASELINE[2], { set: 'baseline', index: SECTION_INDEX + 2 }];
+      yield [SECTION_BASELINE[0], { set: 'baseline', index: SECTION_INDEX }];
+    }
     if (index === SECTION_WAIT_BEFORE) yield [SECTION_BASELINE[1], { set: 'baseline', index: SECTION_INDEX + 1 }];
     yield [rule, { set: 'baseline', index }];
     if (rally && index === RALLY_AFTER) for (const extra of RALLY_BASELINE) yield [extra, { set: 'baseline', index: BASELINE_RULES.length }];
