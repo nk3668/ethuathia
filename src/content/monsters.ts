@@ -205,6 +205,14 @@ export interface MonsterDef extends Def {
    */
   readonly handPlaced?: boolean;
   /**
+   * The one bonus section (`section.*`) this monster belongs to (ETH-387), and the Codex says so. It
+   * needs `handPlaced` and can't be `rare`, so no random draw places it. Keeping it out of explicit
+   * lists (a stratum's guards, another section's `spawn`) is the content author's job: nothing checks
+   * it. So is scaling it from its own low Danger to the floor's (`scaledToDanger`, or `scaled` on a
+   * `spawn` outcome).
+   */
+  readonly section?: string;
+  /**
    * A named individual (ETH-041): at most one exists per run, it is called by its own name with no
    * article, and it is never drawn by the random spawn pool, a respawn wave or the deep surge. It
    * needs `handPlaced`, and a stratum's mini-boss slot (or a later hook) places it.
@@ -406,6 +414,7 @@ export const MONSTER_KIND: ContentKind<MonsterDef> = {
       threat: positiveInt,
       sharesTile: z.boolean().optional(),
       handPlaced: z.boolean().optional(),
+      section: idSchema('section').optional(),
       unique: z.literal(true).optional(),
       boss: z.literal(true).optional(),
       rare: z
@@ -427,6 +436,7 @@ export const MONSTER_KIND: ContentKind<MonsterDef> = {
     })
     .refine((def) => def.rare === undefined || def.unique === true, { message: 'a rare spawn must be a unique', path: ['rare'] })
     .refine((def) => def.rare?.depth.max === undefined || def.rare.depth.min <= def.rare.depth.max, { message: 'rare.depth.min must not be above max', path: ['rare', 'depth'] })
+    .refine((def) => def.section === undefined || (def.handPlaced === true && def.rare === undefined), { message: 'a section’s own monster must be handPlaced and can’t be a rare spawn', path: ['section'] })
     .refine((def) => def.boss === undefined || (def.unique === true && def.rare === undefined), { message: 'a boss must be a unique and can’t be a rare spawn', path: ['boss'] })
     .refine((def) => def.unique !== true || def.handPlaced === true, { message: 'a unique must be handPlaced', path: ['unique'] })
     .refine((def) => def.danger.min <= def.danger.max, { message: 'danger.min must not be above danger.max', path: ['danger'] })
@@ -440,6 +450,7 @@ export const MONSTER_KIND: ContentKind<MonsterDef> = {
       { path: `rules[${i}].action.id`, kind: 'rule action', id: rule.action.id },
     ]),
     { path: 'family', kind: 'family', id: def.family },
+    ...(def.section === undefined ? [] : [{ path: 'section', kind: 'bonus section', id: def.section }]),
     ...(def.abilities ?? []).map((id, i): ContentRef => ({ path: `abilities[${i}]`, kind: 'ability', id })),
     ...(def.rare?.drop === undefined ? [] : [{ path: 'rare.drop', kind: 'artifact', id: def.rare.drop }]),
     ...(def.bundle === undefined ? [] : bundleRefs('bundle', def.bundle)),

@@ -11,22 +11,29 @@ describe('both shipped section types', () => {
     expect(BONUS_SECTIONS.all().map((d) => d.id)).toEqual(expect.arrayContaining(BOTH));
   });
 
-  it('keep every invariant through runs that visit them, under a stance that explores and one that leaves', () => {
+  const RUNS = ['tactic.steady', 'tactic.reckless'].flatMap((stance) => [1, 2].map((seed) => ({ stance, seed })));
+  /** The encounters each finished run used, for the check over all of them at the end. */
+  const usedBy = new Map<string, readonly string[]>();
+
+  // Stance `tactic.steady` explores and `tactic.reckless` leaves. One `it` per run, so none nears the time limit under load.
+  it.each(RUNS)('keep every invariant through a run that visits them: $stance, seed $seed', ({ stance, seed }) => {
     const used = new Set<string>();
-    for (const stance of ['tactic.steady', 'tactic.reckless']) {
-      for (const seed of [1, 2]) {
-        const config = buildHeadlessConfig({ preset: 'progressed', tactics: 'base', openSections: true } as never);
-        const state = createRun({ ...config, openSections: BOTH, tactics: { ...config.tactics, stance } }, seed);
-        expect(checkInvariants(state)).toEqual([]);
-        for (let i = 0; i < 6000 && !runOver(state); i++) {
-          const events = step(state, []);
-          for (const e of events) if (e.type === 'encounterUsed') used.add(e.encounter);
-          if (i % 25 === 0 || events.some((e) => e.type === 'floorEntered' || e.type === 'gateOpened' || e.type === 'encounterUsed')) {
-            expect(checkInvariants(state), `${stance} seed ${seed} turn ${state.turn}`).toEqual([]);
-          }
-        }
+    const config = buildHeadlessConfig({ preset: 'progressed', tactics: 'base', openSections: true } as never);
+    const state = createRun({ ...config, openSections: BOTH, tactics: { ...config.tactics, stance } }, seed);
+    expect(checkInvariants(state)).toEqual([]);
+    for (let i = 0; i < 6000 && !runOver(state); i++) {
+      const events = step(state, []);
+      for (const e of events) if (e.type === 'encounterUsed') used.add(e.encounter);
+      if (i % 25 === 0 || events.some((e) => e.type === 'floorEntered' || e.type === 'gateOpened' || e.type === 'encounterUsed')) {
+        expect(checkInvariants(state), `${stance} seed ${seed} turn ${state.turn}`).toEqual([]);
       }
     }
-    expect([...used]).toEqual(expect.arrayContaining(['encounter.grove_keepers', 'encounter.vault_chest']));
+    usedBy.set(`${stance} seed ${seed}`, [...used]);
+  });
+
+  it('use both rewards somewhere across those runs', () => {
+    // Without every run above (a filtered or failed one), this would check only some of them.
+    expect([...usedBy.keys()], 'runs that finished before this check').toEqual(RUNS.map(({ stance, seed }) => `${stance} seed ${seed}`));
+    expect([...usedBy.values()].flat()).toEqual(expect.arrayContaining(['encounter.grove_keepers', 'encounter.vault_chest']));
   });
 });

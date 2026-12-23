@@ -2,11 +2,12 @@
  * Using an encounter (ETH-116): the `interact` action, its events, and what each kind of outcome
  * does. A new outcome kind doesn't compile until `HANDLERS` has its handler.
  */
-import { ENCOUNTERS, ITEMS, tableEntries } from '../../content';
+import { ENCOUNTERS, ITEMS, MONSTERS, tableEntries } from '../../content';
 import type { EncounterDef, EncounterOutcome, EncounterOutcomeKind, EncounterTableEntry } from '../../content';
 import { DIRS_8, Grid } from '../../core';
 import type { Pos, Rng } from '../../core';
 import type { ActionDef } from '../actions';
+import { scaledToDanger } from '../combat/dangerScaling';
 import { spawnMonster } from '../combat/monsters';
 import type { Emit } from '../events';
 import { newItem } from '../items/instance';
@@ -20,7 +21,7 @@ import { runEffects } from '../stats/effects';
 import { isSheltered } from '../shelter';
 import { Terrain } from '../state';
 import type { ActorEntity, EntityId, FloorId, RunState } from '../state';
-import { arrivalTile } from './dungeon';
+import { arrivalTile, floorDanger } from './dungeon';
 import { storedLoot } from './encounterLoot';
 import { encounterTarget, encounterUseRng, hasUses, isDraughtOutcome, pickChoice, pickEntry } from './encounters';
 import type { EncounterEntity } from './encounters';
@@ -149,11 +150,12 @@ const HANDLERS: OutcomeHandlers = {
   },
   spawn(ctx, outcome) {
     const { state, entity, emit } = ctx;
+    const overlay = outcome.scaled === true ? scaledToDanger(MONSTERS.get(outcome.monster), floorDanger(state, getFloor(state, entity.floor).depth)) : undefined;
     let count = 0;
     while (count < (outcome.count ?? 1)) {
       const pos = arrivalTile(state, entity.floor, entity.pos, (tile) => isSheltered(state, entity.floor, tile));
       if (pos === null) break;
-      spawnMonster(state, outcome.monster, entity.floor, pos);
+      spawnMonster(state, outcome.monster, entity.floor, pos, overlay);
       count++;
     }
     if (count > 0) emit({ type: 'encounterSpawned', ...place(ctx), count });

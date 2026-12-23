@@ -18,6 +18,7 @@ import {
   affixFits,
   ARTIFACTS,
   ABILITIES,
+  BONUS_SECTIONS,
   CLASSES,
   CONTRACTS,
   DUNGEONS,
@@ -153,10 +154,14 @@ export function reachabilityProblems(input: ReachabilityInput = {}): string[] {
   const spawnable = monsters.filter(
     (m) => m.handPlaced !== true && floors.some((f) => monsterWeightAt(m, f.danger, f.ecology) > 0),
   );
-  // A unique (ETH-041) is placed by hand: it must be some stratum's mini-boss, or it is dead content.
+  // A unique (ETH-041) is placed by hand: it must be some stratum's mini-boss, or a section's own (ETH-387), or it is dead content.
   if (input.strata !== undefined || input.dungeons === undefined) {
     const bosses = new Set((input.strata ?? STRATA.all()).flatMap((s) => (s.miniBoss === undefined ? [] : [s.miniBoss.monster])));
     for (const m of monsters) {
+      if (m.unique === true && m.section !== undefined) {
+        if (!BONUS_SECTIONS.has(m.section)) problems.push(`monster "${m.id}": its section "${m.section}" is not a registered type, so it can never appear.`);
+        continue;
+      }
       if (m.unique === true && m.rare === undefined && !bosses.has(m.id)) problems.push(`monster "${m.id}": a unique that no stratum places as its mini-boss, so it can never appear.`);
     }
   }

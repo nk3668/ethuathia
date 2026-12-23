@@ -22,7 +22,7 @@ import { itemName } from './name';
 /** A foe whose peak danger is at least this far above the current floor's Danger counts as tough (tunable, ETH-166). */
 export const TOUGH_FOE_DANGER_MARGIN = 2;
 
-/** Why `foe` is a known tough fight, or `null`: a boss (the flag, ETH-238), well above the floor's Danger (by TOUGH_FOE_DANGER_MARGIN), templated (an elite or a nemesis), hand-placed (a unique), or far beefier than the eater. */
+/** Why `foe` is a known tough fight, or `null`: a boss (the flag, ETH-238), well above the floor's Danger (by TOUGH_FOE_DANGER_MARGIN), templated (an elite or a nemesis), hand-placed (a unique; a section's own monster only if it is one), or far beefier than the eater. */
 export function toughReason(state: RunState, actor: ActorEntity, foe: Entity): string | null {
   if (foe.actor === undefined) return null;
   const def = MONSTERS.has(foe.def) ? MONSTERS.get(foe.def) : undefined;
@@ -31,7 +31,7 @@ export function toughReason(state: RunState, actor: ActorEntity, foe: Entity): s
   if (isBoss(foe)) return 'a named foe';
   if (def !== undefined && peak >= here + TOUGH_FOE_DANGER_MARGIN) return `danger ${peak} on a floor of Danger ${here}`;
   if (templatesOf(foe).length > 0) return 'a marked foe';
-  if (def?.handPlaced === true) return 'a named foe';
+  if (def?.handPlaced === true && (def.section === undefined || def.unique === true)) return 'a named foe';
   const theirs = statValue(state, foe as ActorEntity, 'hp');
   const mine = statValue(state, actor, 'hp');
   return theirs >= mine * 2 ? `${theirs} HP against its ${mine}` : null;
