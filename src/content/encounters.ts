@@ -17,6 +17,7 @@ import { DRAUGHTS } from './draughts';
 import { FEATURE_FOUNTAIN } from './features';
 import { ITEM_CATEGORIES } from './itemTypes';
 import type { ItemCategory } from './itemTypes';
+import { MAX_LOOT_TIER } from './monsterTemplates';
 import type { ContentKind, ContentRef } from './kind';
 import { requirementRefs, requirementSchema } from './requirements';
 import type { Requirement } from './requirements';
@@ -43,6 +44,11 @@ export type EncounterOutcome =
   | { readonly kind: 'gold'; readonly amount: number }
   /** Chart Fragments for the run's at-risk earnings (ETH-300): a bonus section's guaranteed award. Needs limited uses. */
   | { readonly kind: 'fragments'; readonly amount: number }
+  /**
+   * One weapon or armor of loot tier `tier` (ETH-304), rolled when the floor is built and kept in the
+   * part's secret `data`, into the user's pack. The builder that places the encounter rolls it. Needs one use.
+   */
+  | { readonly kind: 'loot'; readonly tier: number }
   /** Monsters appear on the free tiles nearest the encounter. */
   | { readonly kind: 'spawn'; readonly monster: string; readonly count?: number }
   /**
@@ -121,6 +127,7 @@ const outcomeSchema: z.ZodType<EncounterOutcome> = z.lazy(() =>
     z.strictObject({ kind: z.literal('find'), category: z.enum(ITEM_CATEGORIES), count: positiveInt, to: z.enum(['floor', 'beside']) }),
     z.strictObject({ kind: z.literal('gold'), amount: positiveInt }),
     z.strictObject({ kind: z.literal('fragments'), amount: positiveInt }),
+    z.strictObject({ kind: z.literal('loot'), tier: positiveInt.max(MAX_LOOT_TIER, `must be at most ${MAX_LOOT_TIER}`) }),
     z.strictObject({ kind: z.literal('spawn'), monster: z.string().min(1), count: positiveInt.optional() }),
     z.strictObject({
       kind: z.literal('table'),
@@ -167,6 +174,13 @@ export function encounterArticle({ name, plural }: Pick<EncounterDef, 'name' | '
   return /^[aeiou]/i.test(name) ? 'an' : 'a';
 }
 
+/** The `loot` outcomes anywhere inside `outcome`. */
+export function lootOutcomes(outcome: EncounterOutcome): Extract<EncounterOutcome, { kind: 'loot' }>[] {
+  if (outcome.kind === 'all') return outcome.outcomes.flatMap(lootOutcomes);
+  if (outcome.kind === 'table') return outcome.entries === 'draughts' ? [] : outcome.entries.flatMap((e) => lootOutcomes(e.outcome));
+  return outcome.kind === 'loot' ? [outcome] : [];
+}
+
 /** Every id an outcome names, at any depth. */
 function outcomeRefs(path: string, outcome: EncounterOutcome): ContentRef[] {
   switch (outcome.kind) {
@@ -177,6 +191,7 @@ function outcomeRefs(path: string, outcome: EncounterOutcome): ContentRef[] {
     case 'gold':
     case 'fragments':
     case 'find':
+    case 'loot':
       return [];
     case 'spawn':
       return [{ path: `${path}.monster`, kind: 'monster', id: outcome.monster }];
@@ -217,6 +232,9 @@ export const ENCOUNTER_KIND: ContentKind<EncounterDef> = {
       const single = def.outcome;
       const outcomes = [...(single === undefined ? [] : [single]), ...(def.choices ?? []).map((c) => c.outcome)];
       if (def.uses === 'unlimited' && outcomes.some(awardsFragments)) problem('uses', 'Chart Fragments need a limited number of uses');
+      const loot = outcomes.map((o) => lootOutcomes(o).length);
+      if (loot.some((n) => n > 0) && def.uses !== 1) problem('uses', 'a loot outcome holds one item, so it needs exactly one use');
+      if (loot.some((n) => n > 1)) problem('outcome', 'only one loot outcome can be taken');
       if (single !== undefined && rollsAtPlacement(single)) {
         const inner = single.kind === 'table' && single.entries !== 'draughts' && single.entries.some((e) => rollsAtPlacement(e.outcome));
         if (single.kind !== 'table' || inner) problem('outcome', 'a table rolled at placement must be the single outcome');

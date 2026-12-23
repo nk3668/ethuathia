@@ -58,6 +58,7 @@ describe('shipped content', () => {
       'feature.ground_zone',
       'feature.willow_curtain',
       'feature.grove_keepers',
+      'feature.vault_chest',
     ]);
     for (const def of [...TERRAIN.all(), ...FEATURES.all()]) expect([...def.glyph.ch]).toHaveLength(1);
   });
