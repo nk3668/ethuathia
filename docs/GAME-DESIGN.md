@@ -72,7 +72,7 @@ Each currency rewards a different playstyle. No currency only buys "make it hard
 | **Renown** | Depth reached (each floor deeper is worth more) and turns survived | Guild Hall (classes, races, party size, habit slots), Library |
 | **Trophies** | Kills, weighted by monster difficulty; items and gold carried out of the dungeon | Smithy (starting gear, enchantments), Bestiary unlocks |
 | **Favor** (per deity) | Victories, kept conducts, honoring your patron | Temple / devotion trees; the prestige layer |
-| **Chart Fragments** | Reaching the deep strata of the Underfold (from the fourth), bringing its relic home, and claiming a bonus section (§6) in either dungeon. A mini-boss whose Lost Chart the guild already owns pays a little too | Cartographer (access charts for bonus sections, later a third dungeon) |
+| **Chart Fragments** | Reaching the deep strata of the Underfold (from the fourth), bringing its relic home, and claiming a bonus section (§6) in either dungeon. A mini-boss whose Lost Chart the guild already owns pays a little too | Cartographer (access charts for bonus sections, better floor finds, later a third dungeon) |
 
 The Omen multiplier applies to all of them as they are earned in the run. Trophies converted on the way out (leftover gold and sold items, below) are not multiplied, so hoarding loot can't inflate an Omen run.
 
@@ -204,7 +204,7 @@ Each Omen has ranks, and each rank adds to the reward multiplier. Examples:
 - *Thriving Dark*: monsters regenerate.
 - *Dry Wells*: no fountains.
 - *Elite Spawns*: elite monsters appear more often.
-- *Cursed Hoards*: more cursed items, with stronger enchantments.
+- *Cursed Hoards*: more cursed items, and fewer items on each floor.
 - *Short Leash*: turn limit per floor.
 
 Omens start locked. Town-tree nodes unlock most of them (each building has a few themed ones, e.g. the Smithy's *Cursed Hoards* and *Armed Warbands*), and clearing a run at a high Omen level unlocks more Omens and cosmetics. A tree node never turns on extra danger by itself and never pays its own risk bonus: all opt-in risk goes through an Omen and its one reward multiplier.

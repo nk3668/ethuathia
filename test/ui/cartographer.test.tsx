@@ -131,7 +131,7 @@ describe('the Cartographer on screen', () => {
   it('says where Fragments go in words that fit before and after', () => {
     const spent = (p: Profile) => currency.fields?.(CURRENCY_FRAGMENTS, p).find((f) => f.label === 'Spent')?.hint;
     expect(spent(newProfile())).toBe('The Cartographer is not in town yet. What you bank is kept for it.');
-    expect(spent(applyRunResult(newProfile(), emptyRunResult('victory')))).toBe('On access charts, which open sealed Reaches.');
+    expect(spent(applyRunResult(newProfile(), emptyRunResult('victory')))).toBe('On access charts, which open sealed Reaches, and on better floor finds.');
   });
 
   it('keeps the quest off a fresh Prepare screen', () => {

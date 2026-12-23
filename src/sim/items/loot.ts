@@ -68,7 +68,8 @@ function pickLootDefEnchant(pool: readonly EnchantmentDef[], rng: Rng): Enchantm
  * `identified: false` for one loot item at `depth`, drawing exclusively from `rng` (the loot stream).
  * `risk` (Cursed Hoards, ETH-186; Prospector's Eye, ETH-190) moves the curse, enchantment and
  * special thresholds. It adds no draws, but a
- * different outcome can skip a later draw, so the loot after it may differ (never the layout). Nothing it changes shows on the item,
+ * different outcome changes what is drawn next, so later loot may differ and lie on other tiles, which later
+ * placement steps work round (never the walls). Nothing it changes shows on the item,
  * so the unidentified flag still says nothing.
  */
 export function rollItemProperties(def: ItemDef, depth: number, rng: Rng, risk?: FloorRisk): Partial<ItemInstance> {

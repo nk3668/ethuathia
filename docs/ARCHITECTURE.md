@@ -1067,6 +1067,9 @@ line may carry any of `Floor.section` before its gate is found.
   must be deterministic, make the entrance floor and leave every open tile reachable from it (`planFloor`
   throws otherwise). The entrance is on the left edge for `right` and on the top edge for `below`, anywhere along it, a
   corner included: a layout can't assume it is in the middle.
+  Loot: `placeLootItem` takes a `FloorDraft`, so a builder that calls only `rollItemProperties` (with
+  `draft.risk`) gets Prospector's Eye's enchant and special bonuses but not the affix one, and a builder that
+  uses `placeLootItem` must not reuse the floor's affix stream indexes (`items/affix/<floor>/<n>`).
 - A gate feature of its own (`defineFeature`): name, description, Codex `hint`, and `states.sealed` and
   `states.open` looks that differ in character, not only color. No two types share one.
 - A `BonusSectionDef` in `BONUS_SECTIONS` (`content/bonusSections.ts`): name, description, `gate`, `builder`,
@@ -1191,9 +1194,11 @@ All in `src/sim/items/`; content in `src/content/items.ts`.
   left out when unowned). `floorRisk` turns it into `FloorRisk.enchantBonus` (added to any Omen's),
   `affixBonus` (added to `affixChance` in `placeLootItem`, at most 1; an affix chance of 0 stays 0) and
   `specialBonus` (added after `LOOT_SPECIAL_MAX_CHANCE`). The numbers per rank and their wording are in
-  `src/content/lootMagic.ts`. Floor, niche and bonus-section loot read the same risk object. It adds no
-  draws, but a roll that now succeeds can draw again, so later loot on the floor may differ (never the
-  layout or monsters). Monster drops and the AI's `hiddenGearMargin` don't count it. The run logs it once
+  `src/content/lootMagic.ts`. Floor, niche and bonus-section loot read the same risk object. As with
+  Cursed Hoards, a roll that now succeeds draws again from the loot stream, so later items can differ and
+  land on other tiles; later placement steps skip tiles holding items, so a cache, a guardian or another
+  monster can then stand elsewhere. Terrain, starts, stairs, the item count and which monsters the floor
+  has stay the same. Monster drops and the AI's `hiddenGearMargin` don't count it. The run logs it once
   (`prospecting`).
 - **Snapshot:** `snapshot.domains.items` = `{ gold, members[id]: { items: ItemView[], weight,
   carry }, floor: FloorItemView[] }`; `floor` lists items in view now and remembered ones out

@@ -1,6 +1,6 @@
 /**
  * Prospector's Eye on the floor (ETH-190): `RunConfig.lootMagic` raises the enchant, affix and special
- * chances of floor gear through `FloorRisk`, and moves nothing else.
+ * chances of floor gear through `FloorRisk`. Changed rolls can move later items, and what is placed round them.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { BONUS_SECTIONS, defineBonusSection, defineFeature, FEATURES, ITEMS, LOOT_MAGIC_PER_RANK, lootMagicBonus, OMEN_CURSED_HOARDS } from '../../src/content';
@@ -22,6 +22,7 @@ import {
 } from '../../src/sim';
 import type { ActorEntity, EntityId, FloorDraft, ItemInstance, RunConfig, RunState } from '../../src/sim';
 import type { FloorRisk } from '../../src/sim/gen/types';
+import { HOARD_RANKS } from '../../src/sim/stats/omenEffects';
 import { registerTestSection, TEST_GATE_ID, TEST_SECTION_ID } from '../../tools/testSection';
 
 const HERO = { name: 'Brannoc', classId: 'class.vanguard', raceId: 'race.human' };
@@ -46,11 +47,20 @@ describe('floorRisk', () => {
 
   it('adds to an Omen’s risk and leaves its curse and item numbers alone', () => {
     const omens = [{ id: OMEN_CURSED_HOARDS.id, rank: 3 }];
-    const plain = floorRisk(run({ omens }));
-    const both = floorRisk(run({ omens, lootMagic: 2 }));
-    expect(plain).not.toHaveProperty('affixBonus');
-    const magic = lootMagicBonus(2);
-    expect(both).toEqual({ ...plain, enchantBonus: (plain?.enchantBonus ?? 0) + magic.enchant, affixBonus: magic.affix, specialBonus: magic.special });
+    // Every shipped rank's enchant bonus is 0, which would hide a lost sum, so give rank 3 one for this test.
+    const hoard = HOARD_RANKS[2] as { enchant: number };
+    const shipped = hoard.enchant;
+    hoard.enchant = 0.2;
+    try {
+      const plain = floorRisk(run({ omens }));
+      const both = floorRisk(run({ omens, lootMagic: 2 }));
+      expect(plain).toMatchObject({ enchantBonus: 0.2 });
+      expect(plain).not.toHaveProperty('affixBonus');
+      const magic = lootMagicBonus(2);
+      expect(both).toEqual({ ...plain, enchantBonus: 0.2 + magic.enchant, affixBonus: magic.affix, specialBonus: magic.special });
+    } finally {
+      hoard.enchant = shipped;
+    }
   });
 
   it('refuses ranks out of range', () => {
@@ -111,24 +121,39 @@ describe('rates per rank', () => {
 describe('floors', () => {
   const FLOORS = ['d1', 'd2', 'd3', 'd4'];
   const SEEDS = [1, 2, 3, 4, 5, 6];
+  /** Floors where rank 3 is known to move a monster, and one where it moves a cache. */
+  const MOVED_MONSTERS = [[2, 'd7'], [16, 'd6'], [17, 'd4']] as const;
+  const MOVED_FEATURE = [76, 'd4'] as const;
 
-  it('never moves a wall, feature, start or monster at rank 3, or changes the item count', () => {
+  const plans = (seed: number, id: string) => [planFloor(run({}, seed), id), planFloor(run({ lootMagic: 3 }, seed), id)] as const;
+  type Plan = ReturnType<typeof planFloor>;
+  const stairs = (plan: Plan) => plan.features.filter((f) => f.feature.kind === 'stairs');
+  /** The floor's monsters wherever they stand, as a sorted list. */
+  const monsters = (plan: Plan) => (plan.spawns ?? []).map((s) => JSON.stringify({ ...s, pos: undefined })).sort();
+
+  it('keeps terrain, starts, stairs, the item count and the same monsters at rank 3', () => {
+    const cases: (readonly [number, string])[] = [...SEEDS.flatMap((seed) => FLOORS.map((id) => [seed, id] as const)), ...MOVED_MONSTERS, MOVED_FEATURE];
     let changed = 0;
-    for (const seed of SEEDS) {
-      const off = run({}, seed);
-      const on = run({ lootMagic: 3 }, seed);
-      for (const id of FLOORS) {
-        const a = planFloor(off, id);
-        const b = planFloor(on, id);
-        expect(b.terrain.toData()).toEqual(a.terrain.toData());
-        expect(b.features).toEqual(a.features);
-        expect(b.starts).toEqual(a.starts);
-        expect(b.spawns).toEqual(a.spawns);
-        expect(b.items?.length).toBe(a.items?.length);
-        if (JSON.stringify(a.items) !== JSON.stringify(b.items)) changed++;
-      }
+    for (const [seed, id] of cases) {
+      const [a, b] = plans(seed, id);
+      const where = `seed ${seed} ${id}`;
+      expect(b.terrain.toData(), where).toEqual(a.terrain.toData());
+      expect(b.starts, where).toEqual(a.starts);
+      expect(stairs(b), where).toEqual(stairs(a));
+      expect(b.items?.length, where).toBe(a.items?.length);
+      expect(monsters(b), where).toEqual(monsters(a));
+      if (JSON.stringify(a.items) !== JSON.stringify(b.items)) changed++;
     }
     expect(changed).toBeGreaterThan(0);
+  });
+
+  it('can move a monster or a cache, where later steps work round items that now lie elsewhere', () => {
+    for (const [seed, id] of MOVED_MONSTERS) {
+      const [a, b] = plans(seed, id);
+      expect(b.spawns, `seed ${seed} ${id}`).not.toEqual(a.spawns);
+    }
+    const [a, b] = plans(...MOVED_FEATURE);
+    expect(b.features).not.toEqual(a.features);
   });
 
   it('builds the same floors when the config says rank 0 as when it says nothing', () => {

@@ -63,7 +63,8 @@ export const BUILDING_CARTOGRAPHER: BuildingDef = {
   name: 'Cartographer',
   description:
     'A drafting room that makes torn surveys whole. It sells charts that open sealed Reaches, the side areas beside ' +
-    'some floors. Each chart needs its Lost Chart and Chart Fragments, and works from your next descent.',
+    'some floors, and marks where better finds lie. Each chart needs its Lost Chart and Chart Fragments; the rest ' +
+    'needs only Fragments. All of it works from your next descent.',
   tags: ['town'],
   kind: 'foundations',
   unlock: { kind: 'objectiveDone', owner: { kind: 'contract', id: CONTRACT_SURVEYORS_CASE.id }, exited: true },
