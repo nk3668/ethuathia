@@ -13,7 +13,7 @@ import type { Emit } from '../events';
 import { getEntity, getFloor } from '../entities';
 import { registerInvariant } from '../invariants';
 import { getMemory } from '../perception';
-import { isWalkable, Terrain } from '../state';
+import { Terrain } from '../state';
 import type { Entity, EntityId, Floor, FloorId, RememberedFeature, RunState } from '../state';
 import { floorNode } from './dungeon';
 
@@ -54,8 +54,11 @@ export function mapFloor(state: RunState, floorId: FloorId): void {
   const seen = memory.terrain.cells;
   const hidden = behindGate(floor);
   const terrain = new Grid(width, height, 'u8');
-  const showsGround = (x: number, y: number) =>
-    x >= 0 && y >= 0 && x < width && y < height && isWalkable(cells[y * width + x] as number) && !hidden(x, y);
+  const showsGround = (x: number, y: number) => {
+    if (x < 0 || y < 0 || x >= width || y >= height || hidden(x, y)) return false;
+    const code = cells[y * width + x] as number;
+    return code !== Terrain.Wall && MAPPED_TERRAIN.has(code);
+  };
   // Rock is drawn only beside ground the map shows: solid rock says nothing, and rock beside only a hidden area would hint at it.
   const bordersGround = (x: number, y: number) => DIRS_8.some((d) => showsGround(x + d.x, y + d.y));
   for (let y = 0; y < height; y++) {

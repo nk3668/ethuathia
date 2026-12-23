@@ -11,6 +11,7 @@ import {
   explored,
   frontier,
   getMemory,
+  joinSection,
   knownFeatures,
   knownStairs,
   mapNextFloor,
@@ -213,6 +214,31 @@ describe('reading the notes', () => {
       }
     }
     expect(behind).toBeGreaterThan(0);
+    expect(checkInvariants(state)).toEqual([]);
+  });
+
+  it('draws no rock whose only open neighbors are in an opened section', () => {
+    const state = run();
+    takeStairs(state, 0);
+    // Opened with nobody near, so the rock around it is still unseen when the notes are read.
+    joinSection(state, D2);
+    step(state, [{ type: 'release', actor: state.party[0] as number }]);
+    expect(ofType(readNotes(state, 1), 'floorMapped')).toHaveLength(1);
+    const memory = getMemory(state, D2);
+    const { width, cells } = floorOf(state, D2).terrain;
+    const { area, side, tunnel } = floorOf(state, D2).section as NonNullable<ReturnType<typeof floorOf>['section']>;
+    const inside = (i: number) => {
+      const x = i % width;
+      const y = Math.floor(i / width);
+      return (side === 'right' ? x >= area.x : y >= area.y) || tunnel.some((p) => p.x === x && p.y === y);
+    };
+    const hinting = Array.from(cells.keys()).filter((i) => {
+      if (cells[i] !== Terrain.Wall || memory.terrain.cells[i] !== 0 || inside(i)) return false;
+      const open = neighbors(state, D2, i).filter((n) => cells[n] !== Terrain.Wall);
+      return open.length > 0 && open.every(inside);
+    });
+    expect(hinting.length).toBeGreaterThan(0);
+    for (const i of hinting) expect(memory.mapped?.terrain.cells[i], `tile ${i}`).toBe(0);
     expect(checkInvariants(state)).toEqual([]);
   });
 
