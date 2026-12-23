@@ -190,17 +190,17 @@ const Line = memo(function Line({ line, onShow }: { line: LogLine; onShow(focus:
         >
           <span className="sr-only">Highlight: </span>
           <span aria-hidden="true">{HIGHLIGHT_MARK} </span>
-          <LogParts parts={line.parts} plain />
+          <LogParts parts={line.parts} plain mono />
         </button>
       ) : highlight ? (
         <span className={styles.moment} title={highlight.kind.label}>
           <span className="sr-only">Highlight: </span>
           <span aria-hidden="true">{HIGHLIGHT_MARK} </span>
-          <LogParts parts={line.parts} plain />
+          <LogParts parts={line.parts} plain mono />
         </span>
       ) : (
         <span className={styles.text}>
-          <LogParts parts={line.parts} />
+          <LogParts parts={line.parts} mono />
           {line.repeat && (
             <>
               {' '}

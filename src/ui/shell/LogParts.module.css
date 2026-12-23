@@ -3,3 +3,8 @@
   color: var(--party-color);
   font-weight: var(--font-weight-medium);
 }
+
+/* The monospaced log has no 500 face, and 700 has the same advance width, so lines don't shift. */
+.member[data-mono] {
+  font-weight: var(--font-weight-bold);
+}

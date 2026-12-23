@@ -87,8 +87,24 @@ describe('party colors', () => {
     }
   });
 
-  it('are not the color of a log category, a state or any other token', () => {
+  it('are not the color of any token', () => {
     for (const color of PARTY_COLORS) expect(TOKENS.toLowerCase()).not.toContain(color);
+  });
+
+  // The closest pair is slot 2 and --mp, 6.6 apart, a color Nate approved; the floor sits just under it.
+  it('stay at least 6 (OKLab x100) from every state and log category color', () => {
+    const value = (token: string): string => {
+      const found = new RegExp(`${token}: (#[0-9a-f]{6}|var\\(--[\\w-]+\\));`).exec(TOKENS)?.[1] as string;
+      return found.startsWith('var') ? value(found.slice(4, -1)) : found;
+    };
+    const tokens = ['--accent', '--good', '--warn', '--danger', '--hp', '--mp', '--xp', '--log-combat', '--log-loot', '--log-discovery', '--log-ai', '--log-system'];
+    for (const color of PARTY_COLORS) {
+      for (const token of tokens) {
+        const a = seen(color, VISION.normal as readonly Rgb[]);
+        const b = seen(value(token), VISION.normal as readonly Rgb[]);
+        expect(100 * Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), `${color} and ${token}`).toBeGreaterThanOrEqual(6);
+      }
+    }
   });
 });
 
@@ -134,6 +150,39 @@ describe('member names in log sentences', () => {
     const line = describeEvent(fired(2, 'holding behind Mira'), () => 'Mira', twins);
     // The one `nameOf` worded is certain; the one in the sim's sentence could be either.
     expect(members(line.parts)).toEqual([['Mira', 2, 2]]);
+  });
+
+  it('leaves a name inside a longer content name alone', () => {
+    const party: PartyName[] = [{ id: 1, name: 'Marrow' }, { id: 2, name: 'Oren' }];
+    const names = (id: EntityId) => party.find((m) => m.id === id)?.name ?? `#${id}`;
+    const colored = (detail: string) => members(describeEvent(fired(2, detail), names, party).parts).filter((m) => m[1] === 1);
+    expect(colored('going for a Marrow pie')).toEqual([]);
+    expect(colored('two Marrow pies in reach')).toEqual([]);
+    const both = describeEvent(fired(2, 'bringing Marrow a Marrow pie'), names, party);
+    expect(members(both.parts)).toEqual([
+      ['Oren', 2, 2],
+      ['Marrow', 1, 1],
+    ]);
+    expect(both.parts.at(-1)).toContain(' a Marrow pie');
+    expect(colored('taking Marrow’s Marrow pie')).toEqual([['Marrow', 1, 1]]);
+  });
+
+  it('never marks a code a wording compares', () => {
+    const party: PartyName[] = [{ id: 1, name: 'dead' }];
+    const event = {
+      type: 'throwOrderRedirected',
+      turn: 1,
+      actor: 1,
+      from: 7,
+      fromDef: 'monster.gloam_rat',
+      to: 8,
+      toDef: 'monster.gloam_rat',
+      why: 'dead',
+    } as unknown as SimEvent;
+    expect(markEvent(event, party)).toEqual(event);
+    const line = describeEvent(event, () => 'dead', party);
+    expect(line.text).toBe(describeEvent(event, () => 'dead').text);
+    expect(line.text).toContain(' is dead.');
   });
 
   it('keeps markers through a change of case and out of mention labels', () => {
@@ -241,6 +290,23 @@ const colored = (root: Element) => [...root.querySelectorAll('span[data-slot]:no
 /** The slot badges under `root`. */
 const badges = (root: Element) => [...root.querySelectorAll('span[data-slot][aria-hidden="true"]')].map((e) => e.textContent);
 
+describe('the weight of names in the log', () => {
+  const read = (path: string) => readFileSync(join(__dirname, '../../src/ui', path), 'utf8');
+
+  it('is one bundled for the log’s font', () => {
+    expect(/\.lines \{[^}]*font-family: var\(--font-mono\);/.test(read('shell/LogPanel.module.css'))).toBe(true);
+    const family = /--font-mono: '([^']+)'/.exec(TOKENS)?.[1] as string;
+    const token = /\.member\[data-mono\] \{\s*font-weight: var\((--[\w-]+)\);/.exec(read('shell/LogParts.module.css'))?.[1] as string;
+    const weight = new RegExp(`${token}: (\\d+);`).exec(TOKENS)?.[1];
+    const bundled = [...read('fonts.css').matchAll(/@font-face \{[^}]*\}/g)]
+      .map((m) => m[0])
+      .filter((face) => face.includes(`font-family: '${family}';`))
+      .map((face) => /font-weight: (\d+);/.exec(face)?.[1]);
+    expect(bundled).toContain(weight);
+    expect(Number(weight)).toBeGreaterThan(400);
+  });
+});
+
 describe('party colors on screen', () => {
   beforeEach(() => {
     window.matchMedia = (query: string) => ({ matches: true, media: query, addEventListener: () => undefined, removeEventListener: () => undefined }) as unknown as MediaQueryList;
@@ -281,6 +347,7 @@ describe('party colors on screen', () => {
       ['Mira', '1'],
       ['Oren', '2'],
     ]);
+    expect(log.querySelectorAll('span[data-slot][data-mono]')).toHaveLength(3);
     const highlight = within(log).getByRole('button');
     expect(highlight.textContent).toContain('Oren: No progress.');
     expect(highlight.querySelector('[tabindex]')).toBeNull();

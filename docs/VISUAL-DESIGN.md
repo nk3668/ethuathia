@@ -159,8 +159,10 @@ Where it shows:
   party cards (full and compact), the Tactics tab, the possessed strip, This run stats and the
   run summary's party. The badge is hidden from screen readers, which hear the name.
 - **Names** in log lines, highlights, the Chronicle toast and the run summary's Moments: the name
-  in the color, at medium weight. A past run uses its recorded party's order. A name two members
-  share stays plain where the sim wrote it into a sentence, since it could be either.
+  in the color, a little bolder: 700 in the monospaced log (JetBrains Mono has only 400 and 700,
+  with one advance width, so lines don't shift), 500 in the Inter places. A past run uses its recorded party's order. A name two members
+  share stays plain where the sim wrote it into a sentence, since it could be either. So does a
+  name inside a longer content name (the Marrow of "Marrow pie").
 
 The color is never the only sign (§7): the number or the name is always there. It is not used for
 selection, possession, low HP or death, which keep their own signs. Every color is at least

@@ -3,6 +3,7 @@
  * each name goes in between private-use marker characters that carry the member's id, and the
  * finished parts are split back into member parts here. The sentence itself never changes.
  */
+import { CONTENT_KINDS } from '../../content';
 import type { EntityId, SimEvent } from '../../sim';
 import type { LogPart, NameOf } from './logText/types';
 
@@ -19,6 +20,9 @@ const MARKED = /\uE000(\d+)\uE001([^\uE002]*)\uE002/g;
 
 /** Event fields that are whole sentences or clauses the sim wrote, which may name members. */
 const FREE_TEXT = ['detail', 'note', 'why', 'reason', 'cause'] as const;
+
+/** Of those, the fields that other events fill with a code a wording compares (`why: 'dead'`). A code has no spaces. */
+const MAY_BE_CODE: ReadonlySet<string> = new Set(['why', 'reason', 'cause']);
 
 /** Events whose `name` is the name of the adventurer `actor`. */
 const NAMES_ACTOR: ReadonlySet<SimEvent['type']> = new Set(['leveledUp', 'kitIssued', 'crateIssued', 'fell', 'revived']);
@@ -37,9 +41,32 @@ export function markedNameOf(nameOf: NameOf, party: readonly PartyName[]): NameO
   return (id) => markMember(id, nameOf(id), party);
 }
 
+/** Content names of more than one word, any of which may hold a member's name ("Marrow pie"). */
+let longNames: readonly string[] | undefined;
+
+function contentPhrases(): readonly string[] {
+  longNames ??= CONTENT_KINDS.flatMap((kind) => kind.registry.all().map((def) => def.name)).filter((name) => /[^\p{L}\p{N}_]/u.test(name));
+  return longNames;
+}
+
+/** Whether the `name` at `at` in `text` is part of a longer content name standing there, plural or not. */
+function inContentName(text: string, at: number, name: string): boolean {
+  return contentPhrases().some((phrase) => {
+    if (phrase.length <= name.length) return false;
+    for (let offset = phrase.indexOf(name); offset >= 0; offset = phrase.indexOf(name, offset + 1)) {
+      const start = at - offset;
+      if (start < 0 || !text.startsWith(phrase, start)) continue;
+      if (/[\p{L}\p{N}_]/u.test(text.charAt(start - 1))) continue;
+      if (/^(?:e?s)?(?![\p{L}\p{N}_])/u.test(text.slice(start + phrase.length))) return true;
+    }
+    return false;
+  });
+}
+
 /**
  * Marks members' names where they stand as whole words in `text`, the longest name first. A name
- * two members share is left alone, since the text can't say which one it means.
+ * two members share is left alone, since the text can't say which one it means, and so is one
+ * that is part of a longer content name.
  */
 function markFreeText(text: string, party: readonly PartyName[]): string {
   const unique = party.filter((m) => m.name !== '' && party.filter((o) => o.name === m.name).length === 1);
@@ -49,7 +76,9 @@ function markFreeText(text: string, party: readonly PartyName[]): string {
     .sort((a, b) => b.length - a.length)
     .map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   const pattern = new RegExp(`(?<![\\p{L}\\p{N}_])(?:${names.join('|')})(?![\\p{L}\\p{N}_])`, 'gu');
-  return text.replace(pattern, (found) => mark((unique.find((m) => m.name === found) as PartyName).id, found));
+  return text.replace(pattern, (found: string, at: number) =>
+    inContentName(text, at, found) ? found : mark((unique.find((m) => m.name === found) as PartyName).id, found),
+  );
 }
 
 /**
@@ -60,7 +89,8 @@ export function markEvent(event: SimEvent, party: readonly PartyName[]): SimEven
   const copy: Record<string, unknown> = { ...event };
   for (const field of FREE_TEXT) {
     const value = copy[field];
-    if (typeof value === 'string') copy[field] = markFreeText(value, party);
+    if (typeof value !== 'string' || (MAY_BE_CODE.has(field) && !/\s/.test(value))) continue;
+    copy[field] = markFreeText(value, party);
   }
   if (NAMES_ACTOR.has(event.type)) {
     const named = event as Extract<SimEvent, { type: 'fell' | 'leveledUp' }>;
