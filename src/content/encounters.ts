@@ -15,6 +15,9 @@ import { bundleRefs, effectSchema } from './bundles';
 import type { Effect } from './bundles';
 import { DRAUGHTS } from './draughts';
 import { FEATURE_FOUNTAIN } from './features';
+import { ITEM_CATEGORIES } from './itemTypes';
+import type { ItemCategory } from './itemTypes';
+import { MAX_LOOT_TIER } from './monsterTemplates';
 import type { ContentKind, ContentRef } from './kind';
 import { requirementRefs, requirementSchema } from './requirements';
 import type { Requirement } from './requirements';
@@ -34,11 +37,18 @@ export interface EncounterTableEntry {
 
 export type EncounterOutcome =
   | { readonly kind: 'effects'; readonly target: EncounterTarget; readonly effects: readonly Effect[]; readonly source?: string }
-  /** An item, into the user's pack (the default) or onto the encounter's tile. */
-  | { readonly kind: 'item'; readonly item: string; readonly qty?: number; readonly to?: 'pack' | 'floor' }
+  /** An item, into the user's pack (the default), onto the encounter's tile or onto a free tile beside it (ETH-305). */
+  | { readonly kind: 'item'; readonly item: string; readonly qty?: number; readonly to?: 'pack' | 'floor' | 'beside' }
+  /** `count` finds of one loot category, picked from what loot places at the floor's depth (ETH-305), left beside it. */
+  | { readonly kind: 'find'; readonly category: ItemCategory; readonly count: number; readonly to: 'floor' | 'beside' }
   | { readonly kind: 'gold'; readonly amount: number }
   /** Chart Fragments for the run's at-risk earnings (ETH-300): a bonus section's guaranteed award. Needs limited uses. */
   | { readonly kind: 'fragments'; readonly amount: number }
+  /**
+   * One weapon or armor of loot tier `tier` (ETH-304), rolled when the floor is built and kept in the
+   * part's secret `data`, into the user's pack. The builder that places the encounter rolls it. Needs one use.
+   */
+  | { readonly kind: 'loot'; readonly tier: number }
   /** Monsters appear on the free tiles nearest the encounter. */
   | { readonly kind: 'spawn'; readonly monster: string; readonly count?: number }
   /**
@@ -89,6 +99,10 @@ export interface EncounterDef extends Def {
   readonly spent?: { readonly reason: string; readonly log: string };
   /** The feature states it is drawn and described in. Default ready, spent. */
   readonly states?: { readonly ready: string; readonly spent: string };
+  /** Its own log line for an item it gives, with `{item}` where the item goes: "The keepers leave {item}." */
+  readonly grantText?: string;
+  /** Its name is plural ("Grove keepers"): text says "the grove keepers", never "a". */
+  readonly plural?: boolean;
   /** How the AI uses it. `desire` 0 means only a rule that names it seeks it out. Default 1. */
   readonly ai?: { readonly defaultChoice?: string; readonly desire?: number };
 }
@@ -109,9 +123,11 @@ export function tableEntries(table: Extract<EncounterOutcome, { kind: 'table' }>
 const outcomeSchema: z.ZodType<EncounterOutcome> = z.lazy(() =>
   z.discriminatedUnion('kind', [
     z.strictObject({ kind: z.literal('effects'), target: z.enum(['user', 'party']), effects: z.array(effectSchema), source: z.string().min(1).optional() }),
-    z.strictObject({ kind: z.literal('item'), item: z.string().min(1), qty: positiveInt.optional(), to: z.enum(['pack', 'floor']).optional() }),
+    z.strictObject({ kind: z.literal('item'), item: z.string().min(1), qty: positiveInt.optional(), to: z.enum(['pack', 'floor', 'beside']).optional() }),
+    z.strictObject({ kind: z.literal('find'), category: z.enum(ITEM_CATEGORIES), count: positiveInt, to: z.enum(['floor', 'beside']) }),
     z.strictObject({ kind: z.literal('gold'), amount: positiveInt }),
     z.strictObject({ kind: z.literal('fragments'), amount: positiveInt }),
+    z.strictObject({ kind: z.literal('loot'), tier: positiveInt.max(MAX_LOOT_TIER, `must be at most ${MAX_LOOT_TIER}`) }),
     z.strictObject({ kind: z.literal('spawn'), monster: z.string().min(1), count: positiveInt.optional() }),
     z.strictObject({
       kind: z.literal('table'),
@@ -152,6 +168,26 @@ function awardsFragments(outcome: EncounterOutcome): boolean {
   return outcome.kind === 'fragments';
 }
 
+/** The article a first mention of `def` takes: "a fountain", "an altar", "the grove keepers". */
+export function encounterArticle({ name, plural }: Pick<EncounterDef, 'name' | 'plural'>): string {
+  if (plural === true) return 'the';
+  return /^[aeiou]/i.test(name) ? 'an' : 'a';
+}
+
+/** True if `outcome` can leave items on the ground, on the encounter's tile or beside it (ETH-305). */
+export function leavesItems(outcome: EncounterOutcome): boolean {
+  if (outcome.kind === 'all') return outcome.outcomes.some(leavesItems);
+  if (outcome.kind === 'table') return outcome.entries !== 'draughts' && outcome.entries.some((e) => leavesItems(e.outcome));
+  return outcome.kind === 'find' || (outcome.kind === 'item' && outcome.to !== 'pack' && outcome.to !== undefined);
+}
+
+/** The `loot` outcomes anywhere inside `outcome`. */
+export function lootOutcomes(outcome: EncounterOutcome): Extract<EncounterOutcome, { kind: 'loot' }>[] {
+  if (outcome.kind === 'all') return outcome.outcomes.flatMap(lootOutcomes);
+  if (outcome.kind === 'table') return outcome.entries === 'draughts' ? [] : outcome.entries.flatMap((e) => lootOutcomes(e.outcome));
+  return outcome.kind === 'loot' ? [outcome] : [];
+}
+
 /** Every id an outcome names, at any depth. */
 function outcomeRefs(path: string, outcome: EncounterOutcome): ContentRef[] {
   switch (outcome.kind) {
@@ -161,6 +197,8 @@ function outcomeRefs(path: string, outcome: EncounterOutcome): ContentRef[] {
       return [{ path: `${path}.item`, kind: 'item', id: outcome.item }];
     case 'gold':
     case 'fragments':
+    case 'find':
+    case 'loot':
       return [];
     case 'spawn':
       return [{ path: `${path}.monster`, kind: 'monster', id: outcome.monster }];
@@ -186,6 +224,8 @@ export const ENCOUNTER_KIND: ContentKind<EncounterDef> = {
       unit: z.tuple([z.string().min(1), z.string().min(1)]).optional(),
       spent: z.strictObject({ reason: z.string().min(1), log: z.string().min(1) }).optional(),
       states: z.strictObject({ ready: z.string().min(1), spent: z.string().min(1) }).optional(),
+      plural: z.boolean().optional(),
+      grantText: z.string().regex(/^[^{}]*\{item\}[^{}]*$/, 'must name {item} once').optional(),
       ai: z.strictObject({ defaultChoice: z.string().min(1).optional(), desire: z.number().min(0).optional() }).optional(),
     })
     .superRefine((def, ctx) => {
@@ -199,6 +239,9 @@ export const ENCOUNTER_KIND: ContentKind<EncounterDef> = {
       const single = def.outcome;
       const outcomes = [...(single === undefined ? [] : [single]), ...(def.choices ?? []).map((c) => c.outcome)];
       if (def.uses === 'unlimited' && outcomes.some(awardsFragments)) problem('uses', 'Chart Fragments need a limited number of uses');
+      const loot = outcomes.map((o) => lootOutcomes(o).length);
+      if (loot.some((n) => n > 0) && def.uses !== 1) problem('uses', 'a loot outcome holds one item, so it needs exactly one use');
+      if (loot.some((n) => n > 1)) problem('outcome', 'only one loot outcome can be taken');
       if (single !== undefined && rollsAtPlacement(single)) {
         const inner = single.kind === 'table' && single.entries !== 'draughts' && single.entries.some((e) => rollsAtPlacement(e.outcome));
         if (single.kind !== 'table' || inner) problem('outcome', 'a table rolled at placement must be the single outcome');

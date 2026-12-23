@@ -20,7 +20,7 @@
  */
 import { runFloorSwap } from '../items/handover';
 import { runStashPass } from '../items/stashPass';
-import { BONUS_SECTIONS, DRAUGHTS, ENCOUNTERS, FEATURE_STAIRS_DOWN, FEATURE_STAIRS_UP, STATUSES, STRATA } from '../../content';
+import { BONUS_SECTIONS, DRAUGHTS, ENCOUNTERS, FEATURES, FEATURE_STAIRS_DOWN, FEATURE_STAIRS_UP, STATUSES, STRATA } from '../../content';
 import type { Pos } from '../../core';
 import type { ActionRecord } from '../actions';
 import type { CommandRecord } from '../commands';
@@ -64,6 +64,7 @@ import type { RespawnConfig } from './respawn';
 import { FLOORS_CONDITIONS, FLOORS_RULE_ACTIONS, names, partyOnFloor, stairsGathering } from './rules';
 import type { SectionVisitStage } from './sectionBar';
 import { SECTION_CONDITIONS, SECTION_RULE_ACTIONS } from './sectionVisit';
+import { REWARD_CONDITIONS, REWARD_RULE_ACTIONS } from './sectionReward';
 import type { SectionVisitEvent } from './sectionVisit';
 
 export * from './dungeon';
@@ -408,8 +409,8 @@ export const FLOORS_DOMAIN: SimDomain<FloorsTypes> = {
   triggers: [TRIGGER_FLOOR_ENTERED],
   effectHandlers: [EFFECT_REVEAL_STAIRS as EffectHandler],
   snapshot: floorsSnapshot,
-  conditions: [...FLOORS_CONDITIONS, ...FOUNTAIN_CONDITIONS, ...ENCOUNTER_CONDITIONS, ...SECTION_CONDITIONS],
-  ruleActions: [...FLOORS_RULE_ACTIONS, ...ENCOUNTER_RULE_ACTIONS, ...SECTION_RULE_ACTIONS],
+  conditions: [...FLOORS_CONDITIONS, ...FOUNTAIN_CONDITIONS, ...ENCOUNTER_CONDITIONS, ...SECTION_CONDITIONS, ...REWARD_CONDITIONS],
+  ruleActions: [...FLOORS_RULE_ACTIONS, ...ENCOUNTER_RULE_ACTIONS, ...SECTION_RULE_ACTIONS, ...REWARD_RULE_ACTIONS],
   genSteps: FOUNTAIN_GEN_STEPS,
   floorPlanHooks: [ENCOUNTER_PLAN_HOOK],
   discoveries: {
@@ -419,6 +420,7 @@ export const FLOORS_DOMAIN: SimDomain<FloorsTypes> = {
       ...(ENCOUNTERS.has(e.encounter) ? [{ id: ENCOUNTERS.get(e.encounter).feature, mark: 'used' as const }] : []),
       ...(e.outcomeId !== undefined && DRAUGHTS.has(e.outcomeId) ? [{ id: e.outcomeId, mark: 'seen' as const }] : []),
     ],
+    curtainSighted: (e) => (FEATURES.has(e.def) ? [{ id: e.def, mark: 'seen' }] : []),
     // A gate's own Codex entry (ETH-303): nothing about its section is learned from anything else.
     gateSighted: (e) => (BONUS_SECTIONS.has(e.section) ? [{ id: BONUS_SECTIONS.get(e.section).gate, mark: 'seen' }] : []),
     gateOpened: (e) => (BONUS_SECTIONS.has(e.section) ? [{ id: BONUS_SECTIONS.get(e.section).gate, mark: 'used' }] : []),

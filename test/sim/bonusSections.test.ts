@@ -1,4 +1,5 @@
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { MockInstance } from 'vitest';
 import { DIRS_8, Grid, Rng } from '../../src/core';
 import type { Pos } from '../../src/core';
 import { BONUS_SECTIONS, defineBonusSection, defineFeature, DUNGEON_UNDERFOLD, FEATURES, FLOOR_TYPES } from '../../src/content';
@@ -38,6 +39,7 @@ import {
 import type { BonusSection, Floor, RunConfig, RunState, SectionDraft, SectionFloor, SimEvent, Snapshot } from '../../src/sim';
 import { buildHeadlessConfig } from '../../tools/headless/config';
 import { registerTestSection, TEST_GATE_ID, TEST_SECTION_ID, TEST_STRONGBOX_ID } from '../../tools/testSection';
+import { hideShippedSections } from '../onlyTestSections';
 
 /** A second type, to tell "one open" from "all open" and to cover the needs-a-next-floor rule in a run. */
 const SECOND_ID = 'section.test_second';
@@ -128,8 +130,14 @@ function gateFloors(state: RunState): { id: string; approach: Pos }[] {
 }
 
 describe('bonus sections with nothing registered', () => {
-  it('plans no section, so the shipped game has none', () => {
-    expect(BONUS_SECTIONS.all()).toEqual([]);
+  // As a game with no section type, whatever types this one registers. Put back before the test section is added.
+  let none: MockInstance;
+  beforeEach(() => {
+    none = vi.spyOn(BONUS_SECTIONS, 'all').mockReturnValue([]);
+  });
+  afterEach(() => none.mockRestore());
+
+  it('plans no section', () => {
     const state = createRun(config(), 3);
     expect(plans(state).some((p) => p.plan.section !== undefined)).toBe(false);
     expect(Object.values(state.floors).some((f) => 'section' in f)).toBe(false);
@@ -205,6 +213,7 @@ describe('choosing section floors', () => {
 
 describe('bonus sections in a run', () => {
   beforeAll(() => {
+    hideShippedSections();
     registerTestSection();
     const gate = defineFeature({ ...FEATURES.get(TEST_GATE_ID), id: 'feature.test_second_gate', name: 'Second test gate' });
     defineBonusSection({ ...BONUS_SECTIONS.get(TEST_SECTION_ID), id: SECOND_ID, name: 'Second Test Hall', needsNextFloor: true, gate: gate.id });

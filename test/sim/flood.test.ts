@@ -372,7 +372,8 @@ describe('flooded floors under the encounter systems (ETH-313)', () => {
       let patrols = 0;
       let rooms = 0;
       for (const seed of [1, 2, 3, 4, 5, 6]) {
-        const state = createRun({ party: [loreConfig(), VAN], dungeonId: dungeon.id }, seed);
+        // No bonus sections: their gates stand in rock by design.
+        const state = createRun({ party: [loreConfig(), VAN], dungeonId: dungeon.id, bonusSections: 'none' }, seed);
         for (const floor of ['d1', 'd2', 'd3']) {
           ensureFloor(state, floor);
           expectDry(state, floor, `seed ${seed} ${floor}`);

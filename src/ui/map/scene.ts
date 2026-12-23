@@ -374,6 +374,7 @@ export function describeTile(snap: Snapshot, pos: Pos): TileInfo | null {
             ? f.open ? 'open' : null
             : null;
     if (f.kind === 'gate') things.push(gateText(snap, feature.def, f));
+    else if (f.kind === 'curtain') things.push(`${contentName(feature.def)}: it blocks sight, and nothing hostile will pass under it`);
     else if (f.kind === 'cache' && !f.open) things.push(`${contentName(feature.def)}: something valuable is stashed here, and something is guarding it`);
     else things.push(state === null ? contentName(feature.def) : `${contentName(feature.def)} (${state})`);
   }

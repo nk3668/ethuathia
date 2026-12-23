@@ -1,5 +1,5 @@
 /** Log wording for the floors domain's events (`src/sim/floors/`). One entry per event type. */
-import { BONUS_SECTIONS, chartHeld, chartNeeded, ENCOUNTERS, findDef } from '../../../content';
+import { BONUS_SECTIONS, chartHeld, chartNeeded, encounterArticle, ENCOUNTERS, findDef } from '../../../content';
 import type { FloorsEvent } from '../../../sim';
 import { mention } from './types';
 import type { LogTextRecord } from './types';
@@ -57,6 +57,10 @@ export const FLOORS_LOG_TEXT: LogTextRecord<FloorsEvent> = {
     category: 'discovery',
     text: (e) => `The party goes into the ${gateOf(e.section).way}.`,
   },
+  sectionLeft: {
+    category: 'discovery',
+    text: (e) => `The party leaves the ${gateOf(e.section).way} (${e.reason}).`,
+  },
   sectionGivenUp: {
     category: 'discovery',
     text: (e, nameOf) => {
@@ -73,9 +77,17 @@ export const FLOORS_LOG_TEXT: LogTextRecord<FloorsEvent> = {
     // Fountains have never announced themselves: the map shows them.
     quietWhen: (e) => e.encounter === 'encounter.fountain',
     text: (e, nameOf) => {
-      const name = ENCOUNTERS.has(e.encounter) ? ENCOUNTERS.get(e.encounter).name.toLowerCase() : e.encounter;
-      return [`${nameOf(e.actor)} sees ${/^[aeiou]/.test(name) ? 'an' : 'a'} `, thing(e.encounter), '.'];
+      const article = encounterArticle(ENCOUNTERS.has(e.encounter) ? ENCOUNTERS.get(e.encounter) : { name: e.encounter });
+      return [`${nameOf(e.actor)} sees ${article} `, thing(e.encounter), '.'];
     },
+  },
+  curtainSighted: {
+    category: 'discovery',
+    text: (e, nameOf) => [
+      `${nameOf(e.actor)} sees the `,
+      mention(e.def, (findDef(e.def)?.name ?? 'curtain').toLowerCase()),
+      '. Its boughs hide what lies beyond, and nothing hostile will pass under them.',
+    ],
   },
   encounterUsed: {
     category: 'discovery',
@@ -100,8 +112,16 @@ export const FLOORS_LOG_TEXT: LogTextRecord<FloorsEvent> = {
       if (e.item === undefined) return [`${nameOf(e.actor)} finds ${e.gold ?? 0} gold in the `, thing(e.encounter), '.'];
       const name = e.name ?? findDef(e.item)?.name ?? e.item;
       const count = e.qty === 1 ? '' : ` ×${e.qty}`;
-      return [`${nameOf(e.actor)} finds `, e.identified === false ? name : mention(e.item, name), `${count} in the `, thing(e.encounter), '.'];
+      const what = e.identified === false ? name : mention(e.item, name);
+      const [before, after] = (ENCOUNTERS.has(e.encounter) ? ENCOUNTERS.get(e.encounter).grantText : undefined)?.split('{item}') ?? [];
+      // Item names take no article in the log (`combat.ts`).
+      if (before !== undefined) return [before, what, `${count}${after ?? ''}`];
+      return [`${nameOf(e.actor)} finds `, what, `${count} in the `, thing(e.encounter), '.'];
     },
+  },
+  encounterSpawned: {
+    category: 'discovery',
+    text: (e) => ['Something stirs near the ', thing(e.encounter), '.'],
   },
   encounterSpent: {
     category: 'discovery',

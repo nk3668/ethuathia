@@ -42,6 +42,8 @@ export interface RunArgs {
   stuckByRule: boolean;
   testSection: boolean;
   openTestSection: boolean;
+  bonusSections: 'all' | 'none' | null;
+  openSections: boolean;
 }
 
 /** The tactics flags alone, as options (nothing for a flag left at its default). */
@@ -81,6 +83,8 @@ export function runOptionsOf(args: RunArgs, size: number): HeadlessOptions {
     ...(args.stuckByRule ? { stuckByRule: true } : {}),
     ...(args.testSection ? { testSection: true } : {}),
     ...(args.openTestSection ? { openTestSection: true } : {}),
+    ...(args.bonusSections === null ? {} : { bonusSections: args.bonusSections }),
+    ...(args.openSections ? { openSections: true } : {}),
   };
 }
 
@@ -115,6 +119,8 @@ export function completeRunArgs(args: PartialRunArgs): RunArgs {
     stuckByRule: false,
     testSection: false,
     openTestSection: false,
+    bonusSections: null,
+    openSections: false,
     ...args,
   };
 }

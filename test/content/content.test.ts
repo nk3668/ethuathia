@@ -24,6 +24,7 @@ import {
   TERRAIN_KIND,
   validateContent,
   ATTRIBUTE_KIND,
+  BONUS_SECTIONS,
 } from '../../src/content';
 import type { ClassDef, ContentKind, FeatureDef, FloorTypeDef, RaceDef, TerrainDef } from '../../src/content';
 
@@ -40,12 +41,14 @@ const generationSteps = { kind: 'generation step', has: (id: string) => id === '
 describe('shipped content', () => {
   it('passes validation, with floor types checked against a generation step registry', () => {
     const anything = (kind: string) => ({ kind, has: () => true });
-    expect(checkContent(['generation step', 'stat', 'trigger', 'rule condition', 'rule action'].map(anything))).toEqual([]);
+    expect(checkContent(['generation step', 'section builder', 'stat', 'trigger', 'rule condition', 'rule action'].map(anything))).toEqual([]);
   });
 
   it('defines the terrain and features M0 draws, each with a glyph', () => {
     expect(TERRAIN.all().map((d) => d.id)).toEqual(['terrain.wall', 'terrain.floor', 'terrain.deep_water']);
-    expect(FEATURES.all().map((d) => d.id)).toEqual([
+    // Each bonus section type brings a gate of its own.
+    const gates = new Set(BONUS_SECTIONS.all().map((d) => d.gate));
+    expect(FEATURES.all().map((d) => d.id).filter((id) => !gates.has(id))).toEqual([
       'feature.door',
       'feature.stairs_up',
       'feature.stairs_down',
@@ -53,6 +56,9 @@ describe('shipped content', () => {
       'feature.cache',
       'feature.corpse',
       'feature.ground_zone',
+      'feature.willow_curtain',
+      'feature.grove_keepers',
+      'feature.vault_chest',
     ]);
     for (const def of [...TERRAIN.all(), ...FEATURES.all()]) expect([...def.glyph.ch]).toHaveLength(1);
   });

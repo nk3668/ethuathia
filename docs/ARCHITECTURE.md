@@ -1016,11 +1016,17 @@ merchants and keepers later. Build on this; don't add a second feature part, act
   rolled at placement, or `unlimited`), optional `placement` (`depth`, `chance`, `count`), one
   `outcome` or a list of `choices` (`label`, `requires`, a gold `cost`, `outcome`), `verb`, the
   words for a use and for being spent, the feature `states` it is drawn in, and `ai` hints
-  (`defaultChoice`, `desire`; 0 means only a rule that names it goes there).
+  (`defaultChoice`, `desire`; 0 means only a rule that names it goes there), and an optional
+  `grantText` with `{item}` once, the def's own log line for an item it gives ("The keepers leave
+  {item}."; the name stays masked while unknown).
 - **Outcomes:** `effects` (`target: 'user' | 'party'`, the party being its living members on the
-  same floor), `item` (into the pack or onto the tile; gear, potions and scrolls unidentified),
+  same floor), `item` (into the pack, onto the tile or `beside` it: a free tile next to the
+  encounter; gear, potions and scrolls unidentified), `find` (ETH-305: `count` picks of one item
+  `category` from the floor's loot table, so food suits the depth),
   `gold`, `fragments` (Chart Fragments; the def's uses must be limited, ETH-300), `spawn`, `table` (rolled at placement or at use; `'draughts'` is the fountain table) and
-  `all`. `HANDLERS` in `floors/encounterOutcomes.ts` is exhaustive over the kinds, so a new kind
+  `all`, and `loot` (ETH-304: one weapon or armor of a loot tier, rolled when the floor is built by
+  `floors/encounterLoot.ts`, kept in the part's `data` and handed to the user once; the def needs exactly
+  one use and the builder that places it rolls it; invariant `floors.encounterLoot`). `HANDLERS` in `floors/encounterOutcomes.ts` is exhaustive over the kinds, so a new kind
   doesn't compile without its handler. A section item adds its own there (rolling a loot table,
   waking an area, revealing a floor, a reward on a kill).
 - **Part:** `{ kind: 'encounter', encounter, usesLeft, used, rolled, data? }`. `usesLeft` is `null`
@@ -1035,7 +1041,9 @@ merchants and keepers later. Build on this; don't add a second feature part, act
 - **Use:** `interact { choice?, pos? }` checks reach, uses, the requirement and the cost, and emits
   `encounterUsed { actor, feature, encounter, choice, outcomeId?, left, floor, pos }`, then what
   the outcome does, then `encounterSpent` on the last use; items and gold are reported by
-  `encounterGranted`. Without `pos` it takes the one underfoot, else a neighbour with uses left.
+  `encounterGranted`, and monsters from a `spawn` by `encounterSpawned { count }`, which never says
+  what they are (each is learned on sight, as any monster). Without `pos` it takes the one underfoot,
+  else a neighbour with uses left; with nothing there the refusal is "There is nothing here to use".
   Use-time rolls have their own RNG keyed by floor, tile and use count
   (`encounter-use/<floor>/<x>,<y>/<used>`), so no other stream moves.
 - **Sighting:** `perceive` emits `encounterSighted` when the party's memory of the tile first gets
@@ -1056,14 +1064,14 @@ is joined, so exploration totals, the surge, respawn, sleepers, rare uniques and
 Keep it that way: nothing but the code below may read `Floor.section.stored`, and no snapshot, event or log
 line may carry any of `Floor.section` before its gate is found.
 
-**Adding a type** takes three registrations (layout, section and its gate), then `validateGame` checks them:
+**Adding a type** takes three registrations (layout, section and its gate) and an encounter for its reward, then `validateGame` checks them:
 
 - A layout builder, sim code, registered by id in `SECTION_BUILDERS` (`builder.*`, `floors/sectionTypes.ts`).
   It gets a `SectionDraft`: an all-wall grid the size of the joined floor, the `area` it may carve (inside its
   rock border), the `side`, the `entrance` tile, the floor's depth, Danger, dungeon, Omen risk and party size,
   its own `rng` and `loot` streams, `scale` (area over the smallest size, for monster counts),
-  `nextGroupId`, and `bossFloors` and `claimed` for `rollExclusive` (its `dungeon` is `draft.dungeon.id`;
-  it has no `siblings`, so route forks, M5.7, must add them). It adds `features`, `items` and `spawns`. All positions are joined-floor coordinates. It
+  `nextGroupId`, and `bossFloors`, `siblings` and `claimed` for `rollExclusive` (its `dungeon` is
+  `draft.dungeon.id`). It adds `features`, `items` and `spawns`. All positions are joined-floor coordinates. It
   must be deterministic, make the entrance floor and leave every open tile reachable from it (`planFloor`
   throws otherwise). The entrance is on the left edge for `right` and on the top edge for `below`, anywhere along it, a
   corner included: a layout can't assume it is in the middle.
@@ -1073,10 +1081,13 @@ line may carry any of `Floor.section` before its gate is found.
 - A gate feature of its own (`defineFeature`): name, description, Codex `hint`, and `states.sealed` and
   `states.open` looks that differ in character, not only color. No two types share one.
 - A `BonusSectionDef` in `BONUS_SECTIONS` (`content/bonusSections.ts`): name, description, `gate`, `builder`,
-  `needsNextFloor`, and `size.small` / `size.large`, the size beside a 64x32 and a 112x56 floor (linear by
+  `reward` (the `encounter.*` the section is visited for, ETH-383: the layout places it inside, and the AI
+  uses it), `needsNextFloor`, `heals`, and `size.small` / `size.large`, the size beside a 64x32 and a 112x56 floor (linear by
   floor area between). A section on the right must be no taller than the floor, one below no wider.
 
-The shipped game registers no type yet. `tools/testSection.ts` registers one for tests and
+The shipped game registers the Treasure Vault (ETH-304: `content/treasureVault.ts`, its builder
+`floors/treasureVault.ts`) and the Elder Grove (ETH-305: `content/elderGrove.ts`, `floors/elderGrove.ts`,
+below), both registered in `domains.ts`. `tools/testSection.ts` registers one more for tests and
 `npm run sim -- --test-section`; nothing under `src/` imports it.
 
 **Run config.** `openSections` lists the types the guild can open (ETH-301 fills it, ETH-303 reads it);
@@ -1092,8 +1103,13 @@ with no door or stairs beside the approach along that wall. If
 neither side works the section is left out with a `FloorPlan.notes` line. A type a built floor already
 holds is not placed again, so a save carried across new types or another placement mode keeps one of each.
 
-**Headless hashes** cover the stored sections. Once a type is registered, a T0 identity comparison must set
-`bonusSections: 'none'` or ignore the state hash.
+**Headless hashes** cover the stored sections. With a type registered, a T0 identity comparison must set
+`bonusSections: 'none'` (`npm run sim -- --bonus-sections none`) or ignore the state hash. `--open-sections`
+gives the headless guild every live type's chart, so parties visit; `--open-test-section` does the same for
+the test section alone.
+
+**Tests** must hold with and without live types. One about section behavior on the test section calls
+`hideShippedSections()` (`test/onlyTestSections.ts`), or generation could give its floor a shipped type.
 
 **Stored** (`BonusSection`): `type`, `side`, `gate`, `approach`, `tunnel`, `entrance`, `area`, and until
 joined `stored` (the area's terrain plus the planned features, items and spawns). A migration that rewrites
@@ -1175,14 +1191,64 @@ except going in on `openGate`. Conditions and rule actions only read.
 - **Inside**, `act.visit_section` walks to the frontier within the section, after cohesion (it yields to
   `act.regroup` when scattered), and steers clear of remembered threats as exploring does
   (`avoidThreats`). Fights, errands and the rest of the baseline are unchanged.
-- **Leaving.** `done` when no section frontier is reachable, the turn limit is spent, the party heads out or
-  the stance becomes one that never goes in (while still gathering, that last one clears the stage instead).
+- **The reward** (ETH-383, `floors/sectionReward.ts`). A third row, `cond.section_reward ->
+  act.use_section_reward`, is evaluated just before `act.visit_section` and indexed after the other two. It
+  walks to `BonusSectionDef.reward` and uses it through `resolveUse`, as any encounter, and the trace names
+  it ("Open the chest: ..."). It holds only on a visit: the stage `inside`, or `done` where `visitBar` allows
+  an errand, with a lead whose stance goes into sections, so never while heading out, behind a possessed
+  lead or after `fled`. It reads the party's memory and only tiles of the opened section. A straggler is
+  left to `act.regroup` while that has somewhere to take it; with the floor explored it hasn't, and the
+  straggler goes for the reward too rather than turn the party for home. The walk keeps clear of
+  remembered threats and of ground the adventurer keeps fleeing (`avoidThreats`), and waits for a damaging
+  zone to fade as the walk through the section does (`zoneHold`; the action is one of `HOLDING_ACTIONS`).
+  `BonusSectionDef.reward` must have a limited number of uses (a content check).
+- **After the reward** (ETH-383). "Used" is what the party knows: its memory of the reward in the section
+  has no uses left, whoever used it, a possessed member included. Then the lead's stance decides
+  (`sectionAfterOf`, `content/sectionRules.ts`): Cautious and Reckless leave, so a visit under way becomes
+  `done` with `sectionLeft { reason }`; the others explore the rest. It is read on each decision, so a
+  stance changed later counts from then on, but a `done` visit isn't reopened. Claimed with the gate open
+  before anyone went in (stage absent or `gathering`), under a leaving stance, the stage goes straight to
+  `done` with no event, so the errands behind the gate are still run. A party yet to set off for a claimed
+  reward behind a gate still sealed passes it and says so.
+- **Leaving.** `done` when no section frontier is reachable and no reward is left to get to, the turn limit
+  is spent, the party heads out or the stance becomes one that never goes in (while still gathering, that
+  last one clears the stage instead). A reward is left to get to while the party remembers it unused and the
+  adventurer deciding has a way to it on the grid its walk takes (`rewardWithinReach`), and waiting or
+  stuck detection hasn't dropped that walk for anyone. So a section seen whole isn't left with the reward
+  unused (by a stance's own row, such as Reckless going down), and one that can't be got to doesn't hold
+  the party; the turn limit ends it in any case. The same holds for a gate the player opened on a section
+  already seen whole, which the party sets off for.
   `fled` when a member who was fleeing inside is next found outside (`AiMemory.sectionFlight`); the party
   never goes back that run. A `done` or `fled` floor is never set off for again. While `done`, exploring
   stays out, but errands (items, encounters, corpses) may still be run there if the lead's stance goes
   into sections and the party isn't heading out (`visitBar`).
 - **The bigger floor:** `floorTurnCap` counts the joined area, the explored share does not, and the surge and
   respawn work on the joined grid.
+
+**Elder Grove and curtains (ETH-305).** `section.elder_grove` (38x24 to 52x32, `heals`): a ring of
+trees (rock; no terrain of their own) with three or four predators times `scale`, round a walled
+clearing whose one-tile opening faces away from the entrance. The opening holds the feature part
+`{ kind: 'curtain'; inside }`, and the clearing holds the keepers, its `reward`. `sim/shelter.ts`
+(`curtainsOn`, `isSheltered`) is the one place that says what is sheltered: the curtain's tile and
+`inside`.
+
+- **Movement.** Party members treat a curtain as a doorway: straight through, never opened or
+  closed. No monster may stand on it or inside: `stepBlocker` refuses (so `move` and `pushBack` do
+  too), `floorPathGrid` walls off `inside` (the curtain's tile stays passable, so foes still close on
+  someone standing on it), `spawnMonster` throws, respawn and the surge skip those tiles and
+  `arrivalTile` takes them as `barred`. Invariant `floors.shelter`. A new way to move or place a
+  monster must go through one of these.
+- **Sight.** A curtain blocks sight both ways in `sightBlockers` and in `ui/input/targetSight.ts`, so
+  bolts, throws and fields of view stop at it. The curtain's own tile can still be targeted, and a
+  zone centred on it never covers `inside`. Its tile is the one blocking tile someone can stand on, so
+  `SightBlocker.standable` has `computeFov` see it only when the view is symmetric, as open ground:
+  whoever sees someone there is seen back. The party's memory and the drawn mask (`perceive`,
+  `partyVisible`) still show the curtain wherever light reaches it, as a wall.
+- **Reward.** Where a reward leaves items beside it (the keepers), a stance that leaves once it is
+  claimed collects those first: `checkSectionVisit` keeps the visit `inside` while `act.pick_up`'s own
+  judgment (`pickUpTarget`) finds any of them someone wants, can carry and can reach.
+- **Plural names.** `EncounterDef.plural` gives "the grove keepers" where a text would say "a".
+- **Events.** `curtainSighted { actor, feature, def, floor, pos }`, once, for the log and the Codex.
 
 ### Items (ETH-061)
 
@@ -3659,6 +3725,6 @@ modifying a critical service in the categories below:
 | A configurable **numeric range `{ min?, max? }`** with positive defaults (spawn counts, loot quantities, depth bounds, cooldowns) | **Use `clampRange` + `{ max: 0 }` boundary test:** compute and clamp `max` before clamping `min <= max` via `clampRange` (`src/core/range.ts`) and assert `{ max: 0 }` produces `{ min: 0, max: 0 }`. | `src/core/range.ts`, `test/core/range.test.ts`, caller suite | **Low-Medium / Medium** — stops positive `defaultMin` from overriding explicit disable (`max: 0`) |
 | A new **elite trait, loot tier, or way a monster carries gear** (ETH-052) | **Elite loot guard:** tier 0 draws no RNG, loot streams are separate from the layout, carried gear is never cursed and stays unidentified, an artifact drops at most once per run in any floor build order and never the cache artifact, and every new template fits at least five monsters. A **dungeon-exclusive artifact** (`ArtifactDef.dungeon`, ETH-294) adds: `weight 0`, a `maxDepth` inside its dungeon's shallowest roll, drops only on its seeded drop floor at the floor's own depth (never Danger or `extraDepth`), never in another dungeon or on a return-trip wave, once per run in any build order, and a Codex row that names the first floor and never the dungeon's depth | `test/sim/elites.test.ts`, `test/sim/exclusiveArtifacts.test.ts`, `test/content/bestiary.test.ts` | Loot rules can't move a wall or a spawn, and no item or secret leaks |
 | A new **named unique** (`MonsterDef.unique`) or anything that adds monsters to a floor outside the spawn pool (a mini-boss hook, a rare-unique hook, summons) | **Unique-once guard** (a rare unique too, ETH-109: `rareUniqueRun` is one seeded roll per run, its drop artifact has weight 0): a unique is `handPlaced`, no spawn pool, respawn wave or surge draws it, and invariant `combat.uniques` fails when two live entities share a unique def; the reachability check flags a unique no stratum places. | `test/sim/uniques.test.ts`, `src/sim/combat/invariants.ts`, `tools/content-reachability.ts` | **Medium / High**: a unique can never stand twice or go missing |
-| A **bonus section** or gate, or anything that reads `Floor.section` or picks a goal tile (ETH-303) | **Unfound-section guard:** runs with and without sections, locked and unlocked, give identical events, floor snapshot, RNG and entity ids until a gate is sighted; a party opens a gate only through a gathered visit, and otherwise sets no goal in an opened section but a contract item, a fallen ally, or, once a visit is `done` and the stance still goes in, an errand. | `test/sim/gates.test.ts`, `test/sim/sectionVisit*.test.ts`, `test/sim/bonusSections.test.ts` | **High / High**: a sealed section can never give itself away |
+| A **bonus section** or gate, or anything that reads `Floor.section` or picks a goal tile (ETH-303) | **Unfound-section guard:** runs with and without sections, locked and unlocked, give identical events, floor snapshot, RNG and entity ids until a gate is sighted; a party opens a gate only through a gathered visit, and otherwise sets no goal in an opened section but a contract item, a fallen ally, or, once a visit is `done` and the stance still goes in, an errand (its unused reward among them). | `test/sim/gates.test.ts`, `test/sim/sectionVisit*.test.ts`, `test/sim/sectionReward.test.ts`, `test/sim/bonusSections.test.ts` | **High / High**: a sealed section can never give itself away |
 | A **reward or number that depends on the hidden depth** (ETH-354) | **Two-depths guard:** two runs that differ only in rolled depth give identical events, snapshot slice, log text, tracker state and run result until the depth is revealed; the payout is asserted separately. | `test/sim/contractSecrecy.test.ts` | **High / High**: a number can never be solved for the depth |
 | Any text on the Prepare screen that **describes a dungeon's difficulty** (the Dungeon panel's label and summary, ETH-295) | **Definition-only preview guard:** the preview is a pure function of the `DungeonDef` (`dungeonDifficulty`, `src/meta/prepare/difficulty.ts`) and imports nothing from `src/sim`. Its text is identical across Codex-discovery states and across run seeds that roll different depths, names no stratum, prints only the allowed integers (depth range, Danger at the top and bottom, the tier numbers), and holds no odds wording ("chance", "probability", "%", "recommended", "you will"). | `test/meta/difficulty.test.ts`, `test/ui/prepare.test.tsx` | **High / High**: a difficulty label can never leak a rolled depth or an unvisited band |
