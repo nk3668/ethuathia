@@ -40,8 +40,9 @@ import type { StashView } from './stashView';
 import { CURSED_GEAR_TRACKER, lockedReason } from './cursedGear';
 import { ITEMS_EFFECT_HANDLERS } from './effects';
 import { isCursed, itemStateNote } from './enchant';
-import { equippedIn, gearCompareSummary, heldUpgradeNotes, SOURCE_EQUIPPED, weaponPickNote, wornItems } from './equipment';
-import type { GearCompareKind } from './equipment';
+import { equippedIn, heldUpgradeNotes, SOURCE_EQUIPPED, weaponPickNote, wornItems } from './equipment';
+import { gearCompareSummary } from './gearCompare';
+import type { GearCompareKind } from './gearCompare';
 import {
   appearanceName,
   IDENTIFIED_TRACKER,
@@ -102,6 +103,7 @@ export * from './quality';
 export * from './training';
 export * from './name';
 export * from './equipment';
+export * from './gearCompare';
 export * from './value';
 export * from './inventory';
 export * from './effects';

@@ -40,7 +40,8 @@ export function itemQuality(state: RunState, item: ItemInstance): ItemQuality | 
   const blessingScore = item.blessing === 'blessed' ? 1 : 0;
   const score = affixScore + specialScore + enchantScore + blessingScore;
 
-  if (item.blessing === 'cursed' || score < 0) return 'cursed';
+  // Only a real curse says so: a damaged (negative) item that isn't cursed falls through to common.
+  if (item.blessing === 'cursed') return 'cursed';
   if (score >= 5) return 'epic';
   if (score >= 3) return 'rare';
   if (score >= 1) return 'uncommon';
