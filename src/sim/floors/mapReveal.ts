@@ -3,10 +3,11 @@
  * it lays over `FloorMemory.mapped`.
  *
  * The map is built from allow-lists, so a new kind of terrain or feature stays hidden until it is
- * added here: walls, floors, deep water, doors (drawn shut), both stairs and a section's gate. Never
- * monsters, items, encounters, caches, curtains, or anything behind a gate.
+ * added here: floors, deep water, the walls beside them, doors (drawn shut), both stairs and a
+ * section's gate. Never monsters, items, encounters, caches, curtains, solid rock, or anything behind
+ * a gate.
  */
-import { clonePlain, Grid } from '../../core';
+import { clonePlain, DIRS_8, Grid } from '../../core';
 import { BONUS_SECTIONS } from '../../content';
 import type { Emit } from '../events';
 import { getEntity, getFloor } from '../entities';
@@ -53,10 +54,18 @@ export function mapFloor(state: RunState, floorId: FloorId): void {
   const seen = memory.terrain.cells;
   const hidden = behindGate(floor);
   const terrain = new Grid(width, height, 'u8');
+  const showsGround = (x: number, y: number) => {
+    if (x < 0 || y < 0 || x >= width || y >= height || hidden(x, y)) return false;
+    const code = cells[y * width + x] as number;
+    return code !== Terrain.Wall && MAPPED_TERRAIN.has(code);
+  };
+  // Rock is drawn only beside ground the map shows: solid rock says nothing, and rock beside only a hidden area would hint at it.
+  const bordersGround = (x: number, y: number) => DIRS_8.some((d) => showsGround(x + d.x, y + d.y));
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const i = y * width + x;
       if (seen[i] !== 0 || !MAPPED_TERRAIN.has(cells[i] as number) || hidden(x, y)) continue;
+      if (cells[i] === Terrain.Wall && !bordersGround(x, y)) continue;
       terrain.set(x, y, (cells[i] as number) + 1);
     }
   }

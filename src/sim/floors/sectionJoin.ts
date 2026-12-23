@@ -23,8 +23,8 @@ function grown(grid: Grid, width: number, height: number, fill: number): Grid {
 }
 
 /**
- * A survey's map (ETH-307) grows with the floor. It showed the gate and tunnel as rock, so those tiles are taken
- * off it: they are new ground, to be seen.
+ * A survey's map (ETH-307) grows with the floor. The gate and tunnel tiles are taken off it, as they are new
+ * ground, to be seen: it normally holds only the gate, as rock.
  */
 function growMapped(memory: FloorMemory, section: BonusSection, oldWidth: number, width: number, height: number): void {
   const mapped = memory.mapped;

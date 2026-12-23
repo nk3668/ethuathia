@@ -77,7 +77,8 @@ export function frontierSkirting(ctx: AiCtx, paths: PathGrid): { tiles: Pos[]; s
 /**
  * `rawFrontier` on a mapped floor (ETH-307). The party knows where the ground is, so each unseen tile the map shows
  * that it can walk to is a goal itself, and unseen rock on the map draws nobody. A known tile next to ground that is
- * neither seen nor mapped (an opened section) is a goal as usual.
+ * neither seen nor mapped (an opened section) is a goal as usual. Solid rock is unmapped too, but never borders
+ * mapped ground.
  */
 function mappedFrontier({ state, actor }: AiCtx, paths: PathGrid, mapped: ArrayLike<number>): Pos[] {
   const seen = getMemory(state, actor.floor).terrain.cells;
