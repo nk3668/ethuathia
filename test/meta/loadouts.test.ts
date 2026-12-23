@@ -238,10 +238,22 @@ describe('save migration and persistence', () => {
     const encoded = encodeSave(profile, 500);
     const parsed = JSON.parse(encoded) as { format: string; slices: Record<string, unknown> };
     expect(parsed.format).toBe(SAVE_FORMAT);
-    expect(parsed.slices.loadouts).toMatchObject({ version: 2 });
+    expect(parsed.slices.loadouts).toMatchObject({ version: 3 });
 
     const decoded = decodeSave(encoded);
     expect(decoded).toEqual({ ok: true, profile, savedAt: 500, notes: [] });
+  });
+
+  it('loads a version 2 save, whose party loadouts have no roster, unchanged', () => {
+    const profile = savePartyLoadout(newProfile(), {
+      name: 'Old squad',
+      stance: DEFAULT_STANCE,
+      formation: DEFAULT_FORMATION,
+      slots: [{ kind: 'inline', build: { ...NEUTRAL_PICKS } }],
+    }).profile;
+    const raw = JSON.parse(encodeSave(profile, 500)) as { slices: { loadouts: { version: number } } };
+    raw.slices.loadouts.version = 2;
+    expect(decodeSave(JSON.stringify(raw))).toEqual({ ok: true, profile, savedAt: 500, notes: [] });
   });
 
   it('loads legacy blanks as tactics-only and preserves explicit blanks in new saves', () => {

@@ -198,8 +198,9 @@ function migrateLegacyTalentChoices(old: unknown): unknown {
 }
 
 export const loadoutsSlice = defineSlice<Loadouts>({
-  version: 2,
+  version: 3,
   schema: loadoutsSchema,
   init: () => ({ nextPartyId: 1, nextBuildId: 1, party: {}, builds: {} }),
-  migrations: { 2: migrateLegacyTalentChoices },
+  // v3 (ETH-384): party loadouts may carry an optional `roster`; older records are valid as they are.
+  migrations: { 2: migrateLegacyTalentChoices, 3: (old) => old },
 });
