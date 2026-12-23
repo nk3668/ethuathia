@@ -31,6 +31,7 @@ Give players control over optional detours without making idle parties wait. See
 **When it goes in**
 - The party remembers a gate, holds its chart, sees no enemy and knows the stairs down. On the bottom floor, "nothing left to explore" replaces the stairs.
 - It never sets off while heading out, past the floor's turn limit, or after fleeing that section.
+- On the explored bottom floor, with an enemy in sight, the party goes after it together, then visits once nothing is in sight (Nate, 2026-12-22). Fleeing, healing, zones, every way home and Cautious's 70% line still win. Possessed members aren't directed. With no way to the enemy it waits. The floor's turn limit or stuck detection ends it, and the party then goes home without the section.
 - Finished contracts still send the party home first. So picking up the relic can mean a bottom-floor section is skipped.
 
 **The stance decides** (the lead's pick)
@@ -74,3 +75,4 @@ Give players control over optional detours without making idle parties wait. See
 ## Log
 - 2026-12-22: Split from ETH-303 in the M5.6 replan (Nate). Planned for Wave 13.
 - 2026-12-22: Started in M5.6 Wave 13 (with ETH-190) on `eth-376-party-enters`, from `m56-wave-13`; worktree `.claude/worktrees/eth-376`. Sonnet builder, Opus review. Spec approved by Nate. Peer review: High (AI rules). Nate decided: on the bottom floor the party enters only after exploring it, and a section is fled once a fleeing member gets out through the gate. Nate allowed merging both item PRs into `m56-wave-13` after Claude’s checks and a fresh-context Claude review, as this wave’s waiver of an outside review. The PR to `main` waits for Nate.
+- 2026-12-22: Review found that waiting on the bottom floor failed against enemies that hang back (4 of 12 runs stood watching, then went home). Nate decided the party goes after the enemy in sight, then visits once nothing is in sight. Built as `floors/sectionHunt.ts`.

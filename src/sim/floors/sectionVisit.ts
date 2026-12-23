@@ -9,13 +9,11 @@ import { BONUS_SECTIONS, FEATURES, sectionEntryOf } from '../../content';
 import { DIRS_8 } from '../../core';
 import type { Pos } from '../../core';
 import { skirtCaches } from '../ai/cacheAvoid';
-import { aiPathGrid, followMap, frontier } from '../ai/navigate';
+import { aiPathGrid, frontier } from '../ai/navigate';
 import { stanceOf } from '../ai/stanceParams';
 import { defineCondition, defineRuleAction, noParams } from '../ai/types';
 import type { AiActor, AiCtx, ConditionDef, Resolved, Rule, RuleActionDef } from '../ai/types';
-import { avoidThreats, visibleThreats } from '../combat/threat';
-import { blockFleeZone } from '../combat/zone';
-import { zoneHold } from '../combat/zoneHold';
+import { avoidThreats } from '../combat/threat';
 import { getFloor } from '../entities';
 import type { Emit } from '../events';
 import { buildGoalMap, UNREACHABLE } from '../goalMap';
@@ -28,11 +26,13 @@ import { isBottomFloor } from './dungeon';
 import { openedSectionTest } from './openedSection';
 import { floorNetBudget, gatheringAt, headingOut, knownStairs, names, partyLead, partyOnFloor, turnsOnFloor } from './rules';
 import { leadPossessed, setVisitStage, visitStage } from './sectionBar';
+import { huntForSection, threatsInSight } from './sectionHunt';
 import { chartedGate, sectionVerdict } from './sectionVerdict';
 import type { KnownGate } from './sectionVerdict';
+import { walkTo } from './sectionWalk';
 
 export const VISIT_ACTION_ID = 'act.visit_section';
-/** The bottom floor's wait for an enemy to be gone before a visit. */
+/** What the bottom floor does about an enemy in sight before a visit. */
 const AWAIT_ACTION_ID = 'act.await_section';
 
 export type SectionVisitEvent =
@@ -183,7 +183,7 @@ export function checkSectionVisit(ctx: AiCtx, emit: Emit): void {
       giveUp(state, actor, 'stuck', emit);
       return;
     }
-    if (wanted === null || partyOnFloor(state, floorId).some((m) => visibleThreats(state, m).length > 0)) return;
+    if (wanted === null || threatsInSight(state, floorId).length > 0) return;
     // Opened and explored already (by the player): there is nothing to set off for.
     if (wanted.gate.open) {
       const leadCtx: AiCtx = { state, actor: wanted.lead };
@@ -221,16 +221,6 @@ export function checkSectionVisit(ctx: AiCtx, emit: Emit): void {
   }
   const paths = aiPathGrid(ctx);
   if (!reachable(ctx, paths, sectionFrontier(ctx, paths))) setVisitStage(state, floorId, 'done');
-}
-
-/** One step toward the nearest of `goals`, or `null` if there is none to take. */
-function walkTo(ctx: AiCtx, goals: readonly Pos[], paths: PathGrid, detail: (away: string) => string): Resolved | null {
-  blockFleeZone(ctx, paths);
-  const map = buildGoalMap(paths, goals);
-  const cost = map.get(ctx.actor.pos.x, ctx.actor.pos.y);
-  if (cost === UNREACHABLE) return null;
-  const walk = followMap(ctx, paths, map, detail(`${cost} ${cost === 1 ? 'turn' : 'turns'} away`));
-  return zoneHold(ctx, walk) ?? walk;
 }
 
 const besides = (a: Pos, b: Pos): boolean => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) === 1;
@@ -329,22 +319,34 @@ export const COND_SECTION_PENDING = defineCondition({
 });
 
 /**
- * Holds the bottom floor's way home while a section is wanted: with an enemy in sight the party
- * neither sets off nor has anywhere else to go, and retreating would end the run. Waiting stuck
- * detection and the floor's turn limit bound it.
+ * Keeps the bottom floor's way home back while a section is wanted: with an enemy in sight the party
+ * can't set off and has nowhere else to go, and retreating would end the run. It goes after the
+ * enemy (`sectionHunt.ts`), or waits if there is no way to it. The floor's turn limit and stuck
+ * detection bound it.
  */
 export const ACT_AWAIT_SECTION = defineRuleAction({
   id: AWAIT_ACTION_ID,
   name: 'Reach',
-  description: 'Wait, with an enemy in sight, to visit an open gate rather than head home past it.',
+  description:
+    'On the explored bottom floor, with an enemy in sight keeping the party from an open gate: go after it together, ' +
+    'or wait if there is no way to it, rather than head home past the gate. Fighting, fleeing, healing and every ' +
+    'way home come first, and the floor’s turn limit ends it.',
   parse: noParams,
-  resolve({ state, actor }): Resolved | null {
-    const gate = chartedGate(state, actor.floor);
+  resolve(ctx): Resolved | null {
+    const { state, actor } = ctx;
+    const floorId = actor.floor;
+    const gate = chartedGate(state, floorId);
     if (gate === null) return null;
-    const foe = partyOnFloor(state, actor.floor).some((m) => visibleThreats(state, m).length > 0);
+    const foe = threatsInSight(state, floorId).length > 0;
+    // Only before setting off: once gathering, the party does not turn back to chase.
+    if (foe && visitStage(state, floorId) === undefined && isBottomFloor(state, floorId)) {
+      const lead = aiLead(state, floorId);
+      const hunt = lead === null ? null : huntForSection(ctx, lead, gate.section.name);
+      if (hunt !== null) return hunt;
+    }
     return wait(foe ? `an enemy is in sight, waiting to visit the ${gate.section.name}` : `waiting to visit the ${gate.section.name}`);
   },
-  describe: () => 'wait to visit the open Reach',
+  describe: () => 'go after the enemy in the way of the open Reach',
 });
 
 /**

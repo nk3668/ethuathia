@@ -1152,11 +1152,16 @@ except going in on `openGate`. Conditions and rule actions only read.
 - **The baseline row** `cond.section_visit -> act.visit_section` is evaluated before `act.regroup` but, like
   Rally, indexed past `BASELINE_RULES` (after Rally's), so no other rule's index moved. `cond.delve_ready`
   stands down while a section is wanted or being visited.
-- **Waiting on the bottom floor.** With the floor explored and an enemy in sight, nothing else would
-  hold the party, so a second row, `cond.section_pending -> act.await_section`, waits ahead of the
-  bottom floor's `act.retreat_run` (indexed after the first). Every other way home is evaluated earlier
-  and still wins. Waiting stuck detection and the turn limit bound it; once dropped for anyone, the
-  section is given up (`sectionGivenUp`, `stuck`) and the party goes home.
+- **An enemy in sight on the bottom floor.** With the floor explored, nothing else would hold the party,
+  so a second row, `cond.section_pending -> act.await_section`, sits ahead of the bottom floor's
+  `act.retreat_run` (indexed after the first). Before setting off the party goes after the enemy
+  (`floors/sectionHunt.ts`): everyone takes the same foe, the nearest to the lead that the lead has a way
+  to; a member past the formation's leash walks back to the lead, which waits for it; possessed members
+  are left out. Fighting, shooting, abilities, fleeing, healing, zones and every other way home are earlier
+  rules. With no way to any foe it waits. It keeps no state and ends when nothing is in sight (the visit
+  then starts, and once `gathering` never turns back to a chase), when the section stops being wanted (the
+  floor's turn limit, the Cautious line, heading out) or when waiting or progress stuck detection drops it,
+  which gives the section up for good (`sectionGivenUp`, `stuck`) and lets the party go home.
 - **Gathering** is `gatheringAt` the approach. Possessed members aren't waited for, and members inside the
   section count. The waits are idle results, so waiting stuck detection bounds them; once it (or progress
   stuck detection) drops the visit rule for anyone, the visit ends (`sectionGivenUp`, `stuck`) for good.

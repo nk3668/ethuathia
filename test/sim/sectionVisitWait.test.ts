@@ -1,40 +1,79 @@
 /**
- * The bottom floor's wait for an enemy to be gone before a visit (ETH-376): the party neither sets
- * off with a foe in sight nor goes home past the gate, but every other way home still wins.
+ * An enemy in sight on the explored bottom floor (ETH-376): the party goes after it together rather
+ * than set off past it or go home past the gate, and every other rule still wins.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { ITEM_EMBER_RELIQUARY } from '../../src/content';
-import { addToInventory, createRun, moveEntity, newItem, runOver, spawnMonster, statValue, step, visibleThreats, WAIT_STUCK_TURNS } from '../../src/sim';
+import { addToInventory, checkInvariants, createRun, deserialize, moveEntity, newItem, runOver, serialize, spawnMonster, stateHash, statValue, step, visibleThreats } from '../../src/sim';
 import type { AiActor, Command, RunState, SimEvent } from '../../src/sim';
+import { PARTY_LEASH } from '../../src/sim/floors/rules';
+import { AI_PATH_PENALTIES } from '../../src/sim/registries';
 import { registerTestSection } from '../../tools/testSection';
 import { config, D1, fired, livingParty, member, ofType, sectionOf, setup, stageOf, until } from './sectionVisitSetup';
 import type { SetupOptions } from './sectionVisitSetup';
 
 beforeAll(() => registerTestSection());
 
+const HUNTING = /^Reach: .*going after .* before visiting the Test Hall/;
 const WAITING = /^Reach: an enemy is in sight, waiting to visit the Test Hall/;
+const hunts = (events: readonly SimEvent[]) => fired(events).filter((e) => HUNTING.test(e.detail));
 const waits = (events: readonly SimEvent[]) => fired(events).filter((e) => WAITING.test(e.detail));
 const leaving = (state: RunState): boolean => state.domains.run.leaving !== null;
+const apart = (a: { x: number; y: number }, b: { x: number; y: number }): number => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 
-/** A bottom floor with a foe standing still a few tiles off, in sight and out of everyone's reach, and the party waiting on it. */
-function watched(options: SetupOptions = {}): { state: RunState; foe: AiActor } {
+const tiles = (state: RunState): { x: number; y: number }[] => {
+  const terrain = state.floors[D1]?.terrain as NonNullable<RunState['floors'][string]>['terrain'];
+  return [...terrain.cells.keys()].filter((i) => terrain.cells[i] === 1).map((i) => ({ x: i % terrain.width, y: Math.floor(i / terrain.width) }));
+};
+
+/** A bottom floor with a foe that stands still a few tiles off, in sight, before anyone has decided anything. */
+function foeInSight(options: SetupOptions = {}): { state: RunState; foe: AiActor } {
   const state = setup({ depth: 1, ...options });
   const lead = member(state, 0);
-  const terrain = state.floors[D1]?.terrain as NonNullable<RunState['floors'][string]>['terrain'];
   const foe = spawnMonster(state, 'monster.plinth_colossus', D1, sectionOf(state).approach) as AiActor;
   foe.ai.rules = [];
-  for (let i = 0; i < terrain.cells.length; i++) {
-    const at = { x: i % terrain.width, y: Math.floor(i / terrain.width) };
-    const away = Math.max(Math.abs(at.x - lead.pos.x), Math.abs(at.y - lead.pos.y));
-    if (terrain.cells[i] !== 1 || away < 4 || away > 6) continue;
+  for (const at of tiles(state)) {
+    if (apart(at, lead.pos) < 5 || apart(at, lead.pos) > 7 || livingParty(state).some((m) => apart(m.pos, at) === 0)) continue;
     moveEntity(state, foe.id, D1, at);
     if (visibleThreats(state, lead).length > 0) break;
   }
   expect(visibleThreats(state, lead)).toHaveLength(1);
-  until(state, (next) => waits(next).length > 0, 20);
-  expect(stageOf(state)).toBeUndefined();
-  expect(leaving(state)).toBe(false);
   return { state, foe };
+}
+
+/** The same, a few decisions into the chase. */
+function chasing(options: SetupOptions = {}): { state: RunState; foe: AiActor } {
+  const run = foeInSight(options);
+  until(run.state, (next) => hunts(next).length > 0, 20);
+  expect(stageOf(run.state)).toBeUndefined();
+  expect(leaving(run.state)).toBe(false);
+  return run;
+}
+
+/** Moves the foe to the tile it is seen from that is farthest from everyone, as a kiter no one can catch would. */
+function kite(state: RunState, foe: AiActor): void {
+  const party = livingParty(state);
+  const gap = (t: { x: number; y: number }) => Math.min(...party.map((m) => apart(m.pos, t)));
+  const home = { ...foe.pos };
+  for (const at of tiles(state).filter((t) => gap(t) > 1 && gap(t) <= 8).sort((a, b) => gap(b) - gap(a))) {
+    if (Object.values(state.entities).some((e) => e.floor === D1 && e.actor !== undefined && apart(e.pos, at) === 0)) continue;
+    moveEntity(state, foe.id, D1, at);
+    if (party.some((m) => visibleThreats(state, m).length > 0)) return;
+  }
+  moveEntity(state, foe.id, D1, home);
+}
+
+/** Steps with the foe kiting until `done`. */
+function chaseKiter(state: RunState, foe: AiActor, done: () => boolean, limit = 1500): SimEvent[] {
+  const events: SimEvent[] = [];
+  for (let i = 0; i < limit && !done(); i++) {
+    foe.actor.hp = statValue(state, foe, 'hp');
+    for (const m of livingParty(state)) m.actor.hp = statValue(state, m, 'hp');
+    events.push(...step(state, []));
+    kite(state, foe);
+  }
+  expect(done()).toBe(true);
+  return events;
 }
 
 function remove(state: RunState, foe: AiActor): void {
@@ -56,46 +95,130 @@ function turnsBack(state: RunState, commands: Command[] = []): SimEvent[] {
 }
 
 describe('an enemy in sight on the bottom floor', () => {
-  it('leaves: the party then goes in', () => {
-    const { state, foe } = watched();
-    for (let i = 0; i < 10; i++) step(state, []);
-    remove(state, foe);
-    const events = until(state, () => stageOf(state) === 'done');
+  it('is gone after together and killed, and the party then goes in', () => {
+    const { state, foe } = foeInSight();
+    foe.actor.hp = 40;
+    let spread = 0;
+    const events = until(state, () => {
+      const lead = member(state, 0);
+      if (state.entities[foe.id] !== undefined) spread = Math.max(spread, ...livingParty(state).map((m) => apart(m.pos, lead.pos)));
+      return stageOf(state) === 'done';
+    });
+    expect(hunts(events).length).toBeGreaterThan(0);
+    expect(new Set(hunts(events).map((e) => e.actor)).size).toBe(3);
+    expect(spread).toBeLessThanOrEqual(PARTY_LEASH + 1);
+    expect(ofType(events, 'died').map((e) => e.actor)).toContain(foe.id);
     expect(ofType(events, 'sectionEntered')).toHaveLength(1);
     expect(ofType(events, 'stuck')).toEqual([]);
+    expect(checkInvariants(state)).toEqual([]);
   });
 
-  it('never leaves: the party gives the section up and goes home, once', () => {
-    const { state } = watched();
-    const from = state.turn;
-    const events = until(state, () => leaving(state), 4 * WAIT_STUCK_TURNS);
-    expect(state.turn - from).toBeLessThan(2 * WAIT_STUCK_TURNS);
+  it('is left alone by a possessed member, who is not waited for either', () => {
+    const { state, foe } = foeInSight();
+    foe.actor.hp = 40;
+    const own = member(state, 2);
+    const hold: Command = { type: 'playerAction', actor: own.id, action: { id: 'wait' } };
+    step(state, [{ type: 'possess', actor: own.id }]);
+    const start = { ...own.pos };
+    const events: SimEvent[] = [];
+    for (let i = 0; i < 300 && stageOf(state) !== 'inside'; i++) events.push(...step(state, [hold]));
+    expect(own.pos).toEqual(start);
+    expect(stageOf(state)).toBe('inside');
+    expect(ofType(events, 'stuck')).toEqual([]);
+  });
+
+  it('that can’t be caught is chased no longer than the floor’s turn limit, then the party goes home for good', () => {
+    const { state, foe } = chasing({ extra: { floorTurnCap: 8 } });
+    const events = chaseKiter(state, foe, () => leaving(state));
+    expect(state.turn).toBeGreaterThanOrEqual(8);
+    expect(state.turn).toBeLessThan(16);
+    expect(ofType(events, 'stuck')).toEqual([]);
+    expect(ofType(events, 'sectionEntered')).toEqual([]);
+    const after = chaseKiter(state, foe, () => runOver(state));
+    expect(hunts(after)).toEqual([]);
+    expect(waits(after)).toEqual([]);
+    expect(stageOf(state)).toBeUndefined();
+  });
+
+  // The turn limit is far off here: the party walks to and fro after it, and stuck detection ends that first.
+  it('that leads the party round in circles is given up once, and the party goes home', () => {
+    const { state, foe } = chasing();
+    const events = chaseKiter(state, foe, () => leaving(state), 400);
     expect(ofType(events, 'sectionGivenUp')).toEqual([expect.objectContaining({ reason: 'stuck', floor: D1 })]);
     expect(stageOf(state)).toBe('done');
-    const rest = until(state, () => runOver(state));
-    expect(waits(rest)).toEqual([]);
-    expect(ofType(rest, 'sectionEntered')).toEqual([]);
+    const after = chaseKiter(state, foe, () => runOver(state));
+    expect(hunts(after)).toEqual([]);
+    expect(waits(after)).toEqual([]);
   });
 
-  it('is waited on no longer than the floor’s turn limit', () => {
-    const { state } = watched({ extra: { floorTurnCap: 20 } });
-    const events = until(state, () => leaving(state), 60);
-    expect(ofType(events, 'stuck')).toEqual([]);
+  it('that there is no way to is waited for, then given up once', () => {
+    const { state, foe } = foeInSight();
+    const block = (...[, paths]: Parameters<(typeof AI_PATH_PENALTIES)[number]>): void => {
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) paths.cost[(foe.pos.y + dy) * paths.width + foe.pos.x + dx] = 0;
+    };
+    AI_PATH_PENALTIES.push(block);
+    try {
+      const events = until(state, () => leaving(state), 300);
+      expect(waits(events).length).toBeGreaterThan(0);
+      expect(hunts(events)).toEqual([]);
+      expect(ofType(events, 'sectionGivenUp')).toEqual([expect.objectContaining({ reason: 'stuck', floor: D1 })]);
+      expect(waits(until(state, () => runOver(state)))).toEqual([]);
+    } finally {
+      AI_PATH_PENALTIES.splice(AI_PATH_PENALTIES.indexOf(block), 1);
+    }
+  });
+
+  it('that is out of sight once is not gone back to: gathering goes on when it returns', () => {
+    const { state, foe } = chasing();
+    const seen = { ...foe.pos };
+    remove(state, foe);
+    until(state, () => stageOf(state) === 'gathering', 10);
+    const back = spawnMonster(state, 'monster.plinth_colossus', D1, seen) as AiActor;
+    back.ai.rules = [];
+    const events: SimEvent[] = [];
+    for (let i = 0; i < 100 && stageOf(state) === 'gathering'; i++) events.push(...step(state, []));
+    expect(hunts(events)).toEqual([]);
+    expect(stageOf(state)).not.toBeUndefined();
+  });
+
+  it('plays on the same from a save made mid-chase', () => {
+    const { state } = chasing();
+    const loaded = deserialize(serialize(state));
+    for (let i = 0; i < 80; i++) {
+      step(state, []);
+      step(loaded, []);
+    }
+    expect(stateHash(loaded)).toBe(stateHash(state));
+  });
+
+  it('is fled, not gone after, by a badly hurt party', () => {
+    const { state } = chasing();
+    hurt(state, 0.2);
+    const events: SimEvent[] = [];
+    for (let i = 0; i < 6; i++) events.push(...step(state, []));
+    expect(fired(events).map((e) => e.action)).toContain('act.flee');
+    expect(hunts(events)).toEqual([]);
   });
 
   it('gives way to the player’s retreat order at once', () => {
-    const { state } = watched();
-    turnsBack(state, [{ type: 'retreat' }]);
+    const { state } = chasing();
+    expect(hunts(turnsBack(state, [{ type: 'retreat' }]))).toEqual([]);
   });
 
   it('gives way to Fall back at once', () => {
-    const { state } = watched();
+    const { state } = chasing();
     turnsBack(state, [{ type: 'setTactics', stance: 'tactic.fall_back' } as Command]);
+  });
+
+  it('gives way to a completed contract at once', () => {
+    const { state } = chasing({ extra: { contracts: ['contract.recover_relic'] } });
+    addToInventory(member(state, 0), newItem(ITEM_EMBER_RELIQUARY.id, 1));
+    turnsBack(state);
   });
 
   // With the foe in sight a hurt party flees first, and the 40% rule wants nothing in sight.
   it('gives way to Cautious turning home hurt, once nothing is in sight', () => {
-    const { state, foe } = watched({ stance: 'tactic.cautious' });
+    const { state, foe } = chasing({ stance: 'tactic.cautious' });
     remove(state, foe);
     hurt(state, 0.3);
     const events = turnsBack(state);
@@ -103,26 +226,21 @@ describe('an enemy in sight on the bottom floor', () => {
     expect(ofType(events, 'sectionEntered')).toEqual([]);
   });
 
-  it('is not waited out by a Cautious party too hurt to go in', () => {
-    const { state } = watched({ stance: 'tactic.cautious' });
+  it('is not gone after by a Cautious party too hurt to go in', () => {
+    const { state } = chasing({ stance: 'tactic.cautious' });
     hurt(state, 0.65);
-    turnsBack(state);
+    expect(hunts(turnsBack(state))).toEqual([]);
     expect(stageOf(state)).toBeUndefined();
-  });
-
-  it('gives way to a completed contract at once', () => {
-    const { state } = watched({ extra: { contracts: ['contract.recover_relic'] } });
-    addToInventory(member(state, 0), newItem(ITEM_EMBER_RELIQUARY.id, 1));
-    turnsBack(state);
   });
 });
 
-describe('a generated bottom floor with monsters', () => {
-  // Seed 9 ended in a retreat past the gate before the party waited for the enemy in sight to go.
-  it('visits the section all the same', () => {
-    const state = createRun(config({ depth: 1, extra: { monsters: true } }), 9);
+describe('generated bottom floors with monsters', () => {
+  // Each ended in a retreat past the gate while the party stood watching an enemy that hung back.
+  it.each([1, 5, 9, 11, 12])('seed %i: the enemy is gone after and the section visited', (seed) => {
+    const state = createRun(config({ depth: 1, extra: { monsters: true } }), seed);
     const events = until(state, () => runOver(state), 3000);
+    expect(hunts(events).length).toBeGreaterThan(0);
     expect(ofType(events, 'sectionEntered')).toHaveLength(1);
-    expect(waits(events).length).toBeGreaterThan(0);
+    expect(ofType(events, 'stuck')).toEqual([]);
   });
 });
