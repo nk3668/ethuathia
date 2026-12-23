@@ -35,6 +35,16 @@ export interface EncounterTableEntry {
   readonly outcome: EncounterOutcome;
 }
 
+/** What a marked monster's death pays (ETH-308). */
+export interface MonsterPrize {
+  /** XP for each living party member on the floor, per floor of depth. */
+  readonly xpPerDepth: number;
+  /** Class Mastery XP added to each class's run-end bonus. */
+  readonly mastery: number;
+  /** Chart Fragments for the run's at-risk earnings. */
+  readonly fragments: number;
+}
+
 export type EncounterOutcome =
   | { readonly kind: 'effects'; readonly target: EncounterTarget; readonly effects: readonly Effect[]; readonly source?: string }
   /** An item, into the user's pack (the default), onto the encounter's tile or onto a free tile beside it (ETH-305). */
@@ -52,8 +62,22 @@ export type EncounterOutcome =
   /**
    * Monsters appear on the free tiles nearest the encounter. With `scaled` (ETH-387) each is raised from
    * its own Danger to the floor's (`scaledToDanger`); left out, each has its def's numbers.
+   *
+   * ETH-308 adds, all optional: `above`, Danger added to the floor's (needs `scaled`); `lootTier`, their
+   * elite tier, with no gear; `prize`, paid when that monster dies, from any cause (so `count` must be 1);
+   * and `retinue`, more monsters called with them, at the floor's Danger (when `scaled`), sharing their
+   * group. With a `retinue` none of them is put on a feature's tile.
    */
-  | { readonly kind: 'spawn'; readonly monster: string; readonly count?: number; readonly scaled?: boolean }
+  | {
+      readonly kind: 'spawn';
+      readonly monster: string;
+      readonly count?: number;
+      readonly scaled?: boolean;
+      readonly above?: number;
+      readonly lootTier?: number;
+      readonly prize?: MonsterPrize;
+      readonly retinue?: { readonly monster: string; readonly count: number };
+    }
   /**
    * The Bell ward (ETH-306) on every living party member on the floor: `percent` of each one's maximum HP,
    * rounded and at least 1, until spent.
@@ -143,7 +167,19 @@ const outcomeSchema: z.ZodType<EncounterOutcome> = z.lazy(() =>
     z.strictObject({ kind: z.literal('gold'), amount: positiveInt }),
     z.strictObject({ kind: z.literal('fragments'), amount: positiveInt }),
     z.strictObject({ kind: z.literal('loot'), tier: positiveInt.max(MAX_LOOT_TIER, `must be at most ${MAX_LOOT_TIER}`) }),
-    z.strictObject({ kind: z.literal('spawn'), monster: z.string().min(1), count: positiveInt.optional(), scaled: z.boolean().optional() }),
+    z
+      .strictObject({
+        kind: z.literal('spawn'),
+        monster: z.string().min(1),
+        count: positiveInt.optional(),
+        scaled: z.boolean().optional(),
+        above: positiveInt.optional(),
+        lootTier: positiveInt.max(MAX_LOOT_TIER, `must be at most ${MAX_LOOT_TIER}`).optional(),
+        prize: z.strictObject({ xpPerDepth: positiveInt, mastery: positiveInt, fragments: positiveInt }).optional(),
+        retinue: z.strictObject({ monster: z.string().min(1), count: positiveInt }).optional(),
+      })
+      .refine((o) => o.above === undefined || o.scaled === true, { message: '"above" needs "scaled"' })
+      .refine((o) => o.prize === undefined || (o.count ?? 1) === 1, { message: 'a prize needs a count of 1' }),
     z.strictObject({ kind: z.literal('bellWard'), percent: positiveInt }),
     z.strictObject({ kind: z.literal('wake') }),
     z.strictObject({
@@ -183,7 +219,7 @@ function rollsAtPlacement(outcome: EncounterOutcome): boolean {
 function awardsFragments(outcome: EncounterOutcome): boolean {
   if (outcome.kind === 'all') return outcome.outcomes.some(awardsFragments);
   if (outcome.kind === 'table') return outcome.entries !== 'draughts' && outcome.entries.some((e) => awardsFragments(e.outcome));
-  return outcome.kind === 'fragments';
+  return outcome.kind === 'fragments' || (outcome.kind === 'spawn' && outcome.prize !== undefined);
 }
 
 /** The article a first mention of `def` takes: "a fountain", "an altar", "the grove keepers". */
@@ -222,7 +258,10 @@ function outcomeRefs(path: string, outcome: EncounterOutcome): ContentRef[] {
     case 'mapNextFloor':
       return [];
     case 'spawn':
-      return [{ path: `${path}.monster`, kind: 'monster', id: outcome.monster }];
+      return [
+        { path: `${path}.monster`, kind: 'monster', id: outcome.monster },
+        ...(outcome.retinue === undefined ? [] : [{ path: `${path}.retinue.monster`, kind: 'monster', id: outcome.retinue.monster }]),
+      ];
     case 'table':
       return outcome.entries === 'draughts' ? [] : outcome.entries.flatMap((e, i) => outcomeRefs(`${path}.entries[${i}].outcome`, e.outcome));
     case 'all':

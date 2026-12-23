@@ -59,3 +59,4 @@ It is the one section whose reward is progression: in-run levels now, and Master
 - 2026-12-23: Nate allowed merging this wave's item PRs into `m56-wave-16` after Claude's checks and a fresh-context Claude review, as this wave's waiver of an outside review. The PR to `main` waits for Nate.
 - 2026-12-23: Nate decided: the champion and its retinue are new monsters, 28 bonus XP per depth for each survivor, and 75 Mastery for each class.
 - 2026-12-23: Spec approved by Nate. Started on `eth-308-trial-hall`, from `m56-wave-16`; worktree `.claude/worktrees/eth-308`. Sonnet builder, Opus review. Peer review: High, waived for this wave (above).
+- 2026-12-23: Built on `eth-308-trial-hall` with tests and docs. As built: "the stance's retreat threshold" is read as each member's flee line; a declined stone ends the visit and is not come back for; the champion chases by the ordinary monster rules. T0 identity runs not yet done.

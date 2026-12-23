@@ -39,8 +39,8 @@ export function chartedGate(state: RunState, floorId: FloorId): KnownGate | null
   return null;
 }
 
-/** Where the party remembers `section`'s reward with no uses left, whoever used it (ETH-383), or `null`. */
-export function usedRewardAt(state: RunState, floorId: FloorId, section: BonusSectionDef): Pos | null {
+/** Where the party remembers `section`'s reward, used or not as `used` asks, or `null`. */
+export function rememberedRewardAt(state: RunState, floorId: FloorId, section: BonusSectionDef, used: boolean): Pos | null {
   const inside = openedSectionTest(getFloor(state, floorId));
   if (inside === null) return null;
   const memory = getMemory(state, floorId);
@@ -48,20 +48,39 @@ export function usedRewardAt(state: RunState, floorId: FloorId, section: BonusSe
   for (const key of Object.keys(memory.features)) {
     const i = Number(key);
     const part = memory.features[i]?.feature;
-    if (part?.kind === 'encounter' && part.encounter === section.reward && !hasUses(part) && inside(i % width, Math.floor(i / width))) return { x: i % width, y: Math.floor(i / width) };
+    if (part?.kind === 'encounter' && part.encounter === section.reward && hasUses(part) !== used && inside(i % width, Math.floor(i / width))) return { x: i % width, y: Math.floor(i / width) };
   }
   return null;
+}
+
+/** Where the party remembers `section`'s reward with no uses left, whoever used it (ETH-383), or `null`. */
+export function usedRewardAt(state: RunState, floorId: FloorId, section: BonusSectionDef): Pos | null {
+  return rememberedRewardAt(state, floorId, section, true);
+}
+
+/**
+ * Whether the fight `section`'s reward called is still on (ETH-308): a monster carrying its prize
+ * lives on the floor. Read from the monster itself; the party was told it came, and is told when it dies.
+ */
+export function challengeStands(state: RunState, floorId: FloorId, section: BonusSectionDef): boolean {
+  return (
+    section.challenge === true &&
+    getFloor(state, floorId).entities.some((id) => {
+      const e = state.entities[id];
+      return e?.monster?.prize !== undefined && (e.actor?.hp ?? 0) > 0;
+    })
+  );
 }
 
 /** Why `lead`'s stance wants nothing more of `section` now that its reward is used, or `null` while it does (ETH-383). */
 export function doneWithReward(state: RunState, lead: AiActor, section: BonusSectionDef): string | null {
   const stance = stanceOf(lead);
-  if (sectionAfterOf(stance) !== 'leave' || usedRewardAt(state, lead.floor, section) === null) return null;
+  if (sectionAfterOf(stance) !== 'leave' || usedRewardAt(state, lead.floor, section) === null || challengeStands(state, lead.floor, section)) return null;
   return `${sectionStanceName(stance)} leaves once the reward is claimed`;
 }
 
 /** Whether `lead`'s stance goes into `section` now, and why. */
-export function sectionVerdict(state: RunState, lead: AiActor, section: BonusSectionDef): { enter: boolean; reason: string } {
+export function sectionVerdict(state: RunState, lead: AiActor, section: BonusSectionDef): { enter: boolean; reason: string; brief?: string } {
   const stance = stanceOf(lead);
   const name = sectionStanceName(stance);
   const entry = sectionEntryOf(stance);
@@ -82,7 +101,7 @@ export function sectionVerdict(state: RunState, lead: AiActor, section: BonusSec
   const share = exactPartyHpShare(state) ?? 0;
   return share >= SECTION_HEALTHY_PERCENT
     ? { enter: true, reason: `${name} goes in at ${line} HP or more` }
-    : { enter: false, reason: `${name} goes in at ${line} HP or more, and the party has ${Math.floor(share)}%` };
+    : { enter: false, reason: `${name} goes in at ${line} HP or more, and the party has ${Math.floor(share)}%`, brief: `${name} goes in at ${line} HP or more` };
 }
 
 /**

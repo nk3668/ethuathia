@@ -27,13 +27,14 @@ import type { ActorEntity, EntityId, FloorId, RunState } from '../state';
 import { ambushThreatened } from './ambushHold';
 import { isBottomFloor } from './dungeon';
 import { openedSectionTest } from './openedSection';
+import { challengerOf, strikeDecline } from './sectionChallenge';
 import { floorNetBudget, gatheringAt, headingOut, knownStairs, names, partyLead, partyOnFloor, turnsOnFloor } from './rules';
 import { leadPossessed, setVisitStage, visitStage } from './sectionBar';
 import { ACT_USE_SECTION_REWARD, REWARD_RULE, rewardWithinReach } from './sectionReward';
 import { huntForSection, threatsInSight } from './sectionHunt';
-import { chartedGate, doneWithReward, sectionVerdict, usedRewardAt } from './sectionVerdict';
+import { challengeStands, chartedGate, doneWithReward, rememberedRewardAt, sectionVerdict, usedRewardAt } from './sectionVerdict';
 import type { KnownGate } from './sectionVerdict';
-import { walkTo } from './sectionWalk';
+import { besideTiles, walkTo } from './sectionWalk';
 
 export const VISIT_ACTION_ID = 'act.visit_section';
 /** What the bottom floor does about an enemy in sight before a visit. */
@@ -232,7 +233,7 @@ export function checkSectionVisit(ctx: AiCtx, emit: Emit): void {
     if (wanted.gate.open) {
       const leadCtx: AiCtx = { state, actor: wanted.lead };
       const paths = aiPathGrid(leadCtx);
-      if (!reachable(leadCtx, paths, sectionFrontier(leadCtx, paths)) && !rewardAhead(leadCtx)) {
+      if (!reachable(leadCtx, paths, sectionFrontier(leadCtx, paths)) && !rewardAhead(leadCtx) && !challengeStands(state, floorId, wanted.gate.section)) {
         setVisitStage(state, floorId, 'done');
         return;
       }
@@ -278,7 +279,15 @@ export function checkSectionVisit(ctx: AiCtx, emit: Emit): void {
   }
   const paths = aiPathGrid(ctx);
   // Enemies from the section's ambush can stand in the only way to the reward: the visit isn't over for that.
-  if (!reachable(ctx, paths, sectionFrontier(ctx, paths)) && !rewardAhead(ctx) && !ambushThreatened(state, floorId)) setVisitStage(state, floorId, 'done');
+  if (!reachable(ctx, paths, sectionFrontier(ctx, paths)) && !rewardAhead(ctx) && !ambushThreatened(state, floorId) && !challengeStands(state, floorId, gate.section)) {
+    setVisitStage(state, floorId, 'done');
+    // A challenge left unanswered says why (ETH-308).
+    const declined = rememberedRewardAt(state, floorId, gate.section, false) === null ? null : strikeDecline(state, lead, gate.section);
+    if (declined !== null) {
+      const reason = `the ${ENCOUNTERS.get(gate.section.reward).name.toLowerCase()} is left alone: ${declined.reason}`;
+      emit({ type: 'sectionLeft', actor: actor.id, section: gate.section.id, reason, floor: floorId, pos: { x: actor.pos.x, y: actor.pos.y } });
+    }
+  }
 }
 
 const besides = (a: Pos, b: Pos): boolean => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) === 1;
@@ -303,10 +312,7 @@ function gather(ctx: AiCtx, gate: KnownGate): Resolved {
   }
   // Someone already at the gate opens it; otherwise step up to it.
   if (partyOnFloor(state, actor.floor).some((m) => m.ai?.possessed !== true && besides(m.pos, gate.pos))) return wait(`waiting for the ${gateName} to be opened`);
-  const beside = DIRS_8.map((d) => ({ x: gate.pos.x + d.x, y: gate.pos.y + d.y })).filter(
-    (p) => p.x >= 0 && p.y >= 0 && p.x < paths.width && p.y < paths.height && (paths.cost[p.y * paths.width + p.x] as number) > 0,
-  );
-  return walkTo(ctx, beside, paths, (away) => `stepping up to the ${gateName}, ${away}`) ?? stalled;
+  return walkTo(ctx, besideTiles(paths, gate.pos), paths, (away) => `stepping up to the ${gateName}, ${away}`) ?? stalled;
 }
 
 /** Explore the section, keeping the lead's goal so the party takes one corridor together (ETH-145). */
@@ -318,13 +324,32 @@ function exploreSection(ctx: AiCtx, gate: KnownGate): Resolved | null {
   // Wounded with no healing: steer clear of where the last threat was seen (ETH-148), as exploring does.
   const avoiding = avoidThreats(ctx, paths);
   const goals = sectionFrontier(ctx, paths);
-  if (goals.length === 0) return null;
+  if (goals.length === 0) return challengeStands(state, actor.floor, gate.section) ? awaitChallenger(ctx, gate) : null;
   const intent = partyLead(state, actor.floor)?.ai?.memory.intent;
   const goal = intent?.action === VISIT_ACTION_ID ? intent.goal : undefined;
   const shared = goal !== undefined && goals.some((g) => g.x === goal.x && g.y === goal.y) ? [goal] : goals;
   const detail = (away: string) => `exploring the ${gate.section.name}, ${away}`;
   const walk = walkTo(ctx, shared, paths, detail) ?? (shared === goals ? null : walkTo(ctx, goals, paths, detail));
   return walk === null || avoiding === null ? walk : { ...walk, skipped: avoiding };
+}
+
+/**
+ * All of the section is seen and what its challenge called still lives, out of sight
+ * (ETH-308): go back to where it was called and wait. Waiting stuck detection bounds that, and then
+ * the visit is given up.
+ */
+function awaitChallenger(ctx: AiCtx, gate: KnownGate): Resolved | null {
+  const { state, actor } = ctx;
+  const at = usedRewardAt(state, actor.floor, gate.section);
+  const lead = aiLead(state, actor.floor);
+  if (at === null || lead === null) return null;
+  const hunt = huntForSection(ctx, lead, gate.section.name, 'leaving');
+  if (hunt !== null) return hunt;
+  const waiting = wait(`waiting in the ${gate.section.name} for ${challengerOf(gate.section)}`);
+  if (gatheringAt(state, actor.floor, at).gathered.some((g) => g.id === actor.id)) return waiting;
+  const paths = aiPathGrid(ctx);
+  const name = ENCOUNTERS.get(gate.section.reward).name.toLowerCase();
+  return walkTo(ctx, besideTiles(paths, at), paths, (away) => `going back to the ${name}, ${away}`) ?? waiting;
 }
 
 /** True while the party is gathering for a section or is in one. */
