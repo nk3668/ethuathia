@@ -6,7 +6,7 @@
 import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { BUILDINGS, CURRENCY_FRAGMENTS, registerCartographer, UPGRADES } from '../../src/content';
+import { BUILDINGS, CURRENCY_FRAGMENTS, registerCartographer, UPGRADES, BONUS_SECTIONS, CARTOGRAPHER_CHARTS } from '../../src/content';
 import { applyRunResult, newProfile } from '../../src/meta';
 import type { Profile } from '../../src/meta';
 import { CodexPanel, CodexTab } from '../../src/ui/codex/CodexPanel';
@@ -52,7 +52,10 @@ describe('the Cartographer on screen', () => {
     expect(detail.textContent).toContain('The Rootwarden’s Sketch (not held)');
     expect(detail.textContent).toContain('carried by something deeper in the Underfold');
     expect(document.body.textContent).not.toContain('Mycelial Warren');
-    expect(screen.queryAllByRole('button', { name: /Vault Plans|Trial Writ/, hidden: true })).toHaveLength(0);
+    // No chart is listed for a section type the game doesn't have.
+    for (const chart of CARTOGRAPHER_CHARTS.filter((n) => !n.grants.some((g) => g.kind === 'unlock' && BONUS_SECTIONS.has(g.id)))) {
+      expect(screen.queryAllByRole('button', { name: new RegExp(chart.name), hidden: true }), chart.name).toHaveLength(0);
+    }
   });
 
   it('lists the building and its chart in the Codex, with the same carrier words', async () => {

@@ -36,6 +36,8 @@ import { GEN_CAVE } from './gen/cave';
 import { GEN_FLOOD } from './gen/flood';
 import { GEN_KEEP } from './gen/keep';
 import { GEN_WINDING } from './gen/winding';
+import { ELDER_GROVE_BUILDER } from './floors/elderGrove';
+import { SILENT_BELLFOUNDRY_BUILDER } from './floors/silentBellfoundry';
 import { ITEMS_DOMAIN } from './items';
 import { QUESTS_DOMAIN } from './quests';
 import { CORE_CHRONICLE, CORE_CHRONICLE_KINDS, CORE_DISCOVERIES } from './coreEvents';
@@ -62,6 +64,8 @@ import { RUN_DOMAIN } from './run';
 import type { ChronicleRule, DiscoveryRule } from './run';
 import type { RunConfig } from './state';
 import { STATS_DOMAIN } from './stats';
+import { TREASURE_VAULT_BUILDER } from './floors/treasureVault';
+import { COLLAPSED_SURVEY_BUILDER } from './floors/collapsedSurvey';
 
 /**
  * Every domain, in domain order: the order of `DomainTypes`, and the order in which their
@@ -117,6 +121,12 @@ export const COMMANDS: CommandRecord<Command> = join('command', [
 for (const def of [...CORE_CONDITIONS, ...STANCE_CONDITIONS, ...ALL.flatMap((d) => d.conditions ?? [])]) CONDITIONS.register(def);
 for (const def of [...CORE_RULE_ACTIONS, ...TACTIC_RULE_ACTIONS, ...STANCE_RULE_ACTIONS, ...ALL.flatMap((d) => d.ruleActions ?? [])]) RULE_ACTIONS.register(def);
 for (const def of [...ROOM_STEPS, GEN_KEEP, GEN_CAVE, GEN_FLOOD, GEN_WINDING, ...ALL.flatMap((d) => d.genSteps ?? [])]) GEN_STEPS.register(def);
+
+// Layout builders for the bonus section types (ETH-302).
+SECTION_BUILDERS.register(ELDER_GROVE_BUILDER);
+SECTION_BUILDERS.register(SILENT_BELLFOUNDRY_BUILDER);
+SECTION_BUILDERS.register(TREASURE_VAULT_BUILDER);
+SECTION_BUILDERS.register(COLLAPSED_SURVEY_BUILDER);
 
 for (const def of ALL.flatMap((d) => d.triggers ?? [])) TRIGGERS.register(def);
 for (const handler of ALL.flatMap((d) => d.effectHandlers ?? [])) {

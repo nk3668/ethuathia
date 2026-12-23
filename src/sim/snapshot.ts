@@ -47,6 +47,8 @@ export interface FeatureView {
   def: string;
   /** An encounter's `rolled` results and `data` are secret, so they are left out. */
   feature: PublicFeature;
+  /** True for one known only from a map (ETH-307): its tile has not been seen. */
+  mapped?: true;
 }
 
 /** A feature part without its secrets. */
@@ -70,6 +72,8 @@ export interface ActorView {
   tint?: string;
   /** True while a monster sleeps (ETH-097): the map draws it as a `z`. Left out when awake. */
   asleep?: true;
+  /** True for a sleeper that only damage or its section's bell wakes (ETH-306). Set with `asleep`. */
+  dormant?: true;
   /** A monster's map rank (ETH-254): `boss` for a def with the boss flag, `elite` for a non-boss with an elite tier; left out otherwise. Read-only: the map draws a mark from it. */
   rank?: 'boss' | 'elite';
   /** Active timed statuses on this actor, omitted when none (ETH-199). */
@@ -89,7 +93,12 @@ export interface FloorView {
   terrain: Uint8Array;
   /** One byte per tile: 1 if a living party member on this floor can see it now, else 0. */
   visible: Uint8Array;
-  /** Remembered features, in tile order. Tiles out of view may have changed since. */
+  /**
+   * On a mapped floor (ETH-307), one byte per tile as `terrain`, for tiles not seen that the map shows; 0
+   * elsewhere. Left out on every other floor.
+   */
+  mapped?: Uint8Array;
+  /** Remembered features, in tile order, then any a map shows. Tiles out of view may have changed since. */
   features: FeatureView[];
   /** Actors on tiles in view, in id order. Monsters out of view are not listed. */
   actors: ActorView[];
@@ -196,6 +205,18 @@ function floorView(state: RunState, floorId: FloorId): FloorView {
       return { pos: { x: i % width, y: Math.floor(i / width) }, def: remembered.def, feature: publicFeature(remembered.feature) };
     });
 
+  // A map's features and terrain (ETH-307), on tiles not seen.
+  let mapped: Uint8Array | undefined;
+  if (memory.mapped !== undefined) {
+    const seen = memory.terrain.cells;
+    mapped = (memory.mapped.terrain.cells as Uint8Array).slice();
+    for (let i = 0; i < mapped.length; i++) if (seen[i] !== 0) mapped[i] = 0;
+    for (const [key, { def, feature }] of Object.entries(memory.mapped.features)) {
+      const i = Number(key);
+      if (seen[i] === 0) features.push({ pos: { x: i % width, y: Math.floor(i / width) }, def, feature: publicFeature(feature), mapped: true });
+    }
+  }
+
   const actors: ActorView[] = [];
   for (const id of [...floor.entities].sort((a, b) => a - b)) {
     const e = state.entities[id];
@@ -214,6 +235,7 @@ function floorView(state: RunState, floorId: FloorId): FloorView {
       ...(maxMp > 0 ? { mp: e.actor.mp, maxMp } : {}),
       ...(tint === undefined ? {} : { tint }),
       ...(e.monster?.asleep === true ? { asleep: true as const } : {}),
+      ...(e.monster?.dormant === true ? { dormant: true as const } : {}),
       ...(isBoss(e) ? { rank: 'boss' as const } : isElite(e) ? { rank: 'elite' as const } : {}),
       ...(statuses.length === 0 ? {} : { statuses }),
     });
@@ -226,6 +248,7 @@ function floorView(state: RunState, floorId: FloorId): FloorView {
     height,
     terrain: (memory.terrain.cells as Uint8Array).slice(),
     visible,
+    ...(mapped === undefined ? {} : { mapped }),
     features,
     actors,
     explored: explored(state, floorId),

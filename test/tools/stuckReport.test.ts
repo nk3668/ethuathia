@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { formatStuckComparison, formatStuckReport, groupStuck, headlessParty, parseSimArgs, runSeed, StuckRecorder, stuckSweepConflict } from '../../tools/headless';
 import { FUTILE_FLEE_DETAIL } from '../../src/sim/combat/futileFlee';
+import { BASELINE_RULES } from '../../src/sim';
 import type { SimEvent } from '../../src/sim';
 import type { StuckRecord } from '../../tools/headless';
 import { makeReport, parseReport } from '../../tools/compare';
@@ -40,6 +41,20 @@ describe('stuck events by rule (ETH-330)', () => {
     expect(groupStuck(results, 'size').map((r) => [r.key, r.events])).toEqual([['80x40 floor.halls', 3], ['112x56 floor.halls', 1]]);
   });
 
+  it('records a recovery rest as a notice, not a stuck event (ETH-382)', () => {
+    const recorder = new StuckRecorder(
+      () => ({ floor: { width: 40, height: 5, depth: 2 }, domains: { floors: { strata: {} } } }) as never,
+      undefined,
+      undefined,
+    );
+    const index = BASELINE_RULES.findIndex((r) => r.condition.id === 'cond.recovering');
+    recorder.record({ type: 'recovering', turn: 1, actor: 1, rule: { set: 'baseline', index }, turns: 60, detail: '', floor: 'd2', pos: { x: 1, y: 1 } });
+    expect(recorder.records).toEqual([expect.objectContaining({ kind: 'recovering', action: 'act.rest' })]);
+    const results = [seedOf(1, recorder.records)];
+    expect(groupStuck(results, 'rule')).toEqual([]);
+    expect(groupStuck(results, 'rule', true).map((r) => [r.key, r.events])).toEqual([['recovering', 1]]);
+  });
+
   it('keeps notices out of the stuck counts and gives them their own table', () => {
     expect(groupStuck(results, 'rule').reduce((n, r) => n + r.events, 0)).toBe(4);
     expect(groupStuck(results, 'rule', true).map((r) => [r.key, r.events])).toEqual([['zoneTolerated', 1]]);
@@ -68,7 +83,8 @@ describe('stuck events by rule (ETH-330)', () => {
 
   it('records on a real run only with the flag, leaving the result, report and hash otherwise unchanged', () => {
     // This two-member Old Delve run trips stuck detection near turn 1,200. The solo run used before no longer does (ETH-337).
-    const options = { cap: 1500, party: headlessParty(2) };
+    // Bonus sections are off: a new section type changes where sections are placed on this seed, and so the run itself.
+    const options = { cap: 1500, party: headlessParty(2), bonusSections: 'none' as const };
     const plain = runSeed(8, options);
     const flagged = runSeed(8, { ...options, stuckByRule: true });
     expect(plain.stuckEvents).toBeUndefined();

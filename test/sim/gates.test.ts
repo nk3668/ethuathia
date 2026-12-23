@@ -40,13 +40,17 @@ import { encounterPart } from '../../src/sim/floors/encounters';
 import { openedSectionTest } from '../../src/sim/floors/openedSection';
 import { buildHeadlessConfig } from '../../tools/headless/config';
 import { registerTestSection, TEST_GATE_ID, TEST_SECTION_ID, TEST_STRONGBOX_ID } from '../../tools/testSection';
+import { hideShippedSections } from '../onlyTestSections';
 
 const config = (extra: Partial<RunConfig> = {}): RunConfig => ({ ...buildHeadlessConfig({ preset: 'progressed' }), depth: 1, ...extra });
 const unlocked = (extra: Partial<RunConfig> = {}): RunConfig => config({ openSections: [TEST_SECTION_ID], ...extra });
 const D1 = floorIdAt(1);
 const RELIC = 'item.ember_reliquary';
 
-beforeAll(() => registerTestSection());
+beforeAll(() => {
+  hideShippedSections();
+  registerTestSection();
+});
 
 const floorOf = (state: RunState): Floor => state.floors[D1] as Floor;
 const sectionOf = (state: RunState): BonusSection => floorOf(state).section as BonusSection;

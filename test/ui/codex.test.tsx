@@ -37,6 +37,7 @@ import {
   STRATA,
   UPGRADE_WARDING_LORE,
   UPGRADES,
+  BUILDINGS,
 } from '../../src/content';
 import type { EnchantmentDef, ItemDef, MonsterDef } from '../../src/content';
 import { applyRunResult, newProfile } from '../../src/meta';
@@ -119,7 +120,10 @@ describe('Locked dungeon visibility (ETH-338)', () => {
     expect(counts()).toEqual(beforeCounts);
     act(() => useProfileStore.setState((s) => ({ profile: { ...s.profile, milestones: { unlocked: [{ id: 'dungeon.underfold', run: 1 }] } } })));
     expect(progress()).not.toBe(before);
-    expect(counts()).toEqual(beforeCounts.map((n) => n + 2));
+    // The dungeon and its contract; and with a bonus section type in the game, the Cartographer's quest, building and nodes, which wait on the Underfold.
+    const cartographer = BUILDINGS.has('building.cartographer') ? 2 + UPGRADES.all().filter((n) => n.building === 'building.cartographer').length : 0;
+    const gained = 2 + cartographer;
+    expect(counts()).toEqual(beforeCounts.map((n) => n + gained));
     expect(within(section('Dungeons')).getByText('2 / 2')).toBeTruthy();
     await user.clear(search);
     await user.click(within(section('Contracts')).getByRole('button', { name: /The Far Muster/ }));
@@ -127,7 +131,7 @@ describe('Locked dungeon visibility (ETH-338)', () => {
     const after = progress();
     await user.click(within(dialog).getByRole('button', { name: 'Contracts' }));
     expect(progress()).toBe(after);
-    expect(counts()).toEqual(beforeCounts.map((n) => n + 2));
+    expect(counts()).toEqual(beforeCounts.map((n) => n + gained));
     act(() => useProfileStore.setState({ profile: newProfile() }));
     expect(screen.queryByText('The Far Muster')).toBeNull();
     expect(within(detailPane()).queryByText('The Underfold')).toBeNull();
@@ -803,11 +807,17 @@ describe('Codex discoverability / reachability (ETH-131)', () => {
         if (id === 'feature.door') return [{ type: 'doorOpened', turn: 1, actor: 1, door: 2, pos }];
         if (id === 'feature.stairs_up') return [{ type: 'tookStairs', turn: 1, actor: 1, dir: 'up', from: 'd2', to: 'd1', depth: 1, pos }];
         if (id === 'feature.stairs_down') return [{ type: 'tookStairs', turn: 1, actor: 1, dir: 'down', from: 'd1', to: 'd2', depth: 2, pos }];
+        if (id === 'feature.willow_curtain') return [{ type: 'curtainSighted', turn: 1, actor: 1, feature: 2, def: id, floor: 'd1', pos }];
+        if (id === 'feature.grove_keepers') return [{ type: 'encounterSighted', turn: 1, actor: 1, feature: 3, encounter: 'encounter.grove_keepers', floor: 'd1', pos }];
         if (id === 'feature.fountain') return [{ type: 'encounterUsed', turn: 1, actor: 1, feature: 3, encounter: 'encounter.fountain', choice: 'default', left: 0, floor: 'd1', pos }];
         if (id === 'feature.corpse') {
           return [{ type: 'corpseConsumed', turn: 1, actor: 1, monsterDef: MONSTER_GLOAM_RAT.id, monsterName: 'Gloam rat', healed: 4, hp: 10, maxHp: 12, floor: 'd1', pos }];
         }
         if (id === 'feature.cache') return [{ type: 'cacheSighted', turn: 1, actor: 1, floor: 'd1', pos }];
+        if (id === 'feature.vault_chest') return [{ type: 'encounterSighted', turn: 1, actor: 1, feature: 3, encounter: 'encounter.vault_chest', floor: 'd1', pos }];
+        if (id === 'feature.silent_bell') return [{ type: 'encounterSighted', turn: 1, actor: 1, feature: 3, encounter: 'encounter.silent_bell', floor: 'd1', pos }];
+        if (id === 'feature.casting_mould') return [{ type: 'scenerySighted', turn: 1, actor: 1, feature: 4, def: id, floor: 'd1', pos }];
+        if (id === 'feature.survey_notes') return [{ type: 'encounterSighted', turn: 1, actor: 1, feature: 3, encounter: 'encounter.survey_notes', floor: 'd1', pos }];
         if (id === 'feature.ground_zone') {
           return [{ type: 'zoneCreated', turn: 1, zoneId: 1, name: 'Wellspring', source: 'ability.test', faction: 'party', affects: 'allies', disposition: 'helpful', radius: 1, turns: 6, floor: 'd1', pos }];
         }

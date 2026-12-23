@@ -32,6 +32,10 @@ export interface SimArgs {
   testSection: boolean;
   /** Also give the guild the test section's chart, so the party visits it (`--open-test-section`, ETH-376). */
   openTestSection: boolean;
+  /** `none` builds no bonus sections (`--bonus-sections none`, ETH-383): the T0 identity setting. `null` for the run's default. */
+  bonusSections: 'all' | 'none' | null;
+  /** Give the guild every live section type's chart, so parties visit them (`--open-sections`, ETH-383). */
+  openSections: boolean;
   /** The first seed. */
   from: number;
   /** How many seeds (one run each) to run. */
@@ -105,7 +109,8 @@ export const USAGE = `Usage: npm run sim -- [--seeds N] [--from S] [--cap T] [--
                       [--class ID | --race ID | --recruits] [--contract ID] [--dungeon ID | --floor-type ID] [--omens id:rank,...] [--elite-bonus X] [--loot-magic N] [--supplies ITEM:QTY,...]
                       [--classes ID,ID,...] [--tactics none|defaults] [--loadout ID] [--stance ID] [--formation ID]
                       [--role ID] [--range ID] [--focus ID] [--habit ID,ID,...] [--habit-slots N] [--talents SPEC]
-                      [--party-sweep] [--tactics-sweep] [--pacing] [--stuck-by-rule] [--test-section] [--open-test-section] [--jobs N] [--json FILE] [--compare REF | --baseline FILE]
+                      [--party-sweep] [--tactics-sweep] [--pacing] [--stuck-by-rule] [--test-section] [--open-test-section] [--bonus-sections all|none] [--open-sections]
+                      [--jobs N] [--json FILE] [--compare REF | --baseline FILE]
 
 Runs N seeded runs headlessly, each until the party settles on the bottom floor or the cap is
 hit, and reports per seed the turns taken, the depth reached, how much of the last floor was
@@ -179,9 +184,11 @@ Tactics (named on the command line they need not be unlocked in the Library, so 
                           each town node takes to afford (cumulative, cheapest first per tier band)
   --test-section          register the test bonus section (ETH-302), so a floor of each dungeon gets one. Nothing opens it without --open-test-section
   --open-test-section     --test-section, and the party holds its chart, so it visits the section (ETH-376)
+  --bonus-sections MODE   which bonus sections are built: all (default) or none, for a T0 identity comparison (ETH-383)
+  --open-sections         the guild holds every live section type's chart, so parties visit them (ETH-383). Not the test section
   --stuck-by-rule         after the report, print the stuck events grouped by rule and action, floor, stratum and floor size
                           and type, with the seeds behind each row, and a separate table of the notices that are not stuck
-                          events (zone tolerated, zone hold ended, floor net). The records also go in --json. With --compare
+                          events (recovery rest, zone tolerated, zone hold ended, floor net). The records also go in --json. With --compare
                           the base ref runs it too and each row shows base -> new (a base that predates the flag says so).
                           Counts only stuck events; the default report and state hashes are unchanged. Not with --party-sweep or --tactics-sweep
   --jobs N                worker threads to run seeds on, 1 to ${MAX_JOBS} (default: CPU cores - 1; 1 runs
@@ -224,6 +231,13 @@ export function parseEliteBonus(raw: string | undefined): number {
   } catch (e) {
     throw new Error(`--elite-bonus: ${(e as Error).message}`, { cause: e });
   }
+}
+
+/** Reads `--bonus-sections`: `all` or `none`, `null` when not given. */
+export function parseBonusSections(raw: string | undefined): 'all' | 'none' | null {
+  if (raw === undefined) return null;
+  if (raw !== 'all' && raw !== 'none') throw new Error(`--bonus-sections must be all or none, got "${raw}"`);
+  return raw;
 }
 
 /** Reads `--loot-magic`: the ranks `RunConfig.lootMagic` allows (default 0). */
@@ -366,6 +380,8 @@ export function parseSimArgs(argv: readonly string[]): SimArgs {
       'stuck-by-rule': { type: 'boolean' },
       'test-section': { type: 'boolean' },
       'open-test-section': { type: 'boolean' },
+      'bonus-sections': { type: 'string' },
+      'open-sections': { type: 'boolean' },
       jobs: { type: 'string' },
       json: { type: 'string' },
       compare: { type: 'string' },
@@ -450,6 +466,8 @@ export function parseSimArgs(argv: readonly string[]): SimArgs {
     stuckByRule: values['stuck-by-rule'] ?? false,
     testSection: (values['test-section'] ?? false) || (values['open-test-section'] ?? false),
     openTestSection: values['open-test-section'] ?? false,
+    bonusSections: parseBonusSections(values['bonus-sections']),
+    openSections: values['open-sections'] ?? false,
     jobs: int('--jobs', values.jobs, defaultJobs(), 1, MAX_JOBS),
     json: values.json ?? null,
     compare: values.compare ?? null,

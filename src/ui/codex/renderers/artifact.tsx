@@ -1,8 +1,8 @@
 /**
  * Codex view of named artifacts (ETH-045): the base item, the fixed properties and where one can
- * lie. Only one of each exists per run, in a guarded cache.
+ * be found. Only one of each exists per run.
  */
-import { AFFIXES, ARTIFACTS, DUNGEONS, ENCHANTMENTS, ITEMS } from '../../../content';
+import { AFFIXES, ARTIFACTS, DUNGEONS, ENCHANTMENTS, isWeaponOrArmor, ITEMS } from '../../../content';
 import type { ArtifactDef } from '../../../content';
 import { bundleEffectText } from '../bundleText';
 import type { CodexField } from '../types';
@@ -17,12 +17,18 @@ function depthText(def: ArtifactDef): string {
  * only when it lies above the dungeon's shallowest possible bottom floor (so it cannot show how deep the dungeon is), never the total depth.
  */
 function foundText(def: ArtifactDef): string {
-  if (def.dungeon === undefined) return `${depthText(def)}, in a guarded cache`;
+  // The Treasure Vault's chest (ETH-304), in words that don't name a section the player may not have seen.
+  const chest = ITEMS.has(def.base) && isWeaponOrArmor(ITEMS.get(def.base));
+  if (def.dungeon === undefined) {
+    // Weight 0 is a rare unique's own drop: no cache, other monster or chest gives it.
+    if (def.weight === 0) return `${depthText(def)}, carried by one rare foe only`;
+    return `${depthText(def)}, in a guarded cache, on an elite or stratum mini-boss${chest ? ', or in the chest of a guarded strongroom' : ''}`;
+  }
   const home = DUNGEONS.has(def.dungeon) ? DUNGEONS.get(def.dungeon) : undefined;
   const dungeon = home?.name ?? def.dungeon;
   // A closed window is shown when it ends above the dungeon's shallowest possible bottom, so it says nothing about the hidden depth.
   const closed = def.maxDepth !== undefined && home !== undefined && def.maxDepth < home.depth.min;
-  return `${dungeon}, from stratum mini-bosses and elites on ${closed ? `floors ${def.minDepth} to ${def.maxDepth}` : `floor ${def.minDepth} or deeper`}`;
+  return `${dungeon}, from ${chest ? 'stratum mini-bosses, elites and guarded strongroom chests' : 'stratum mini-bosses and elites'} on ${closed ? `floors ${def.minDepth} to ${def.maxDepth}` : `floor ${def.minDepth} or deeper`}`;
 }
 
 function fixedText(def: ArtifactDef): string {
@@ -38,7 +44,7 @@ export default defineCodexRenderer({
   registry: ARTIFACTS,
   label: 'Artifacts',
   order: 44,
-  hint: 'Identify a named artifact from a guarded cache.',
+  hint: 'Identify a named artifact.',
   glyph: (def) => (ITEMS.has(def.base) ? ITEMS.get(def.base).glyph : undefined),
   fields: (def): readonly CodexField[] => {
     const effect = bundleEffectText(def.bundle);

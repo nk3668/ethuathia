@@ -13,7 +13,7 @@
 import { DIRS_8, Grid } from '../core';
 import type { Pos } from '../core';
 import { getEntity, getFloor } from './entities';
-import { getMemory } from './perception';
+import { getMemory, knownCells, knownFeatures } from './perception';
 import { Terrain } from './state';
 import type { FloorId, RunState } from './state';
 
@@ -89,7 +89,9 @@ function closedDoorCost(passability: Passability): number {
 }
 
 /**
- * The floor as it really is, for actors that know it (monsters on their home floor, tests).
+ * The floor as it really is, for actors that know it (monsters on their home floor, tests). The
+ * clearing behind a curtain can't be entered on it (ETH-305); the curtain's own tile can, so a
+ * monster still heads for someone standing there (`stepBlocker` keeps it off the tile).
  * Adventurers path over what the party knows instead: `memoryPathGrid`.
  */
 export function floorPathGrid(state: RunState, floorId: FloorId, passability: Passability = {}): PathGrid {
@@ -109,6 +111,11 @@ export function floorPathGrid(state: RunState, floorId: FloorId, passability: Pa
   }
   for (const id of floor.entities) {
     const { pos, feature } = getEntity(state, id);
+    if (feature?.kind === 'curtain') {
+      const { x, y, w, h } = feature.inside;
+      for (let row = y; row < y + h; row++) cost.fill(0, row * width + x, row * width + x + w);
+      doorway[pos.y * width + pos.x] = 1;
+    }
     if (feature?.kind !== 'door') continue;
     const i = pos.y * width + pos.x;
     doorway[i] = 1;
@@ -124,7 +131,9 @@ export function floorPathGrid(state: RunState, floorId: FloorId, passability: Pa
  */
 export function memoryPathGrid(state: RunState, floorId: FloorId, passability: Passability = {}): PathGrid {
   const memory = getMemory(state, floorId);
-  const { width, height, cells } = memory.terrain;
+  const { width, height } = memory.terrain;
+  // What the party has seen, plus a survey's map of the floor if it has one (ETH-307).
+  const cells = knownCells(memory);
   const doorCost = closedDoorCost(passability);
   const cost = new Uint16Array(width * height);
   const doorway = new Uint8Array(width * height);
@@ -137,7 +146,8 @@ export function memoryPathGrid(state: RunState, floorId: FloorId, passability: P
       if (wade !== STEP_COST) (water ??= new Uint8Array(width * height))[i] = 1;
     }
   }
-  for (const [key, { feature }] of Object.entries(memory.features)) {
+  for (const [key, { feature }] of Object.entries(knownFeatures(memory))) {
+    if (feature.kind === 'curtain') doorway[Number(key)] = 1;
     if (feature.kind !== 'door') continue;
     const i = Number(key);
     doorway[i] = 1;

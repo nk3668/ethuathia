@@ -18,6 +18,7 @@ import {
   UPGRADE_SECOND_BERTH,
   maxRank,
   UPGRADES,
+  BONUS_SECTIONS,
 } from '../../src/content';
 import {
   canPurchase,
@@ -209,6 +210,10 @@ export interface HeadlessOptions extends TacticsOptions {
   testSection?: boolean;
   /** Hold the test section's chart (`--open-test-section`, ETH-376). Only with `testSection`. */
   openTestSection?: boolean;
+  /** `RunConfig.bonusSections` (`--bonus-sections`, ETH-383). Absent for the run's default. */
+  bonusSections?: 'all' | 'none';
+  /** Hold every live section type's chart (`--open-sections`, ETH-383): every registered type but the test section. */
+  openSections?: boolean;
 }
 
 /** The contracts a headless run takes on by default (ETH-024): Recover the relic, the Prepare default. */
@@ -322,7 +327,8 @@ export function buildHeadlessConfig(options: HeadlessOptions = {}, seed = 0): Ru
   const runModifiers = [...upgradeRunModifiers(active), ...upgradeBonusModifiers(active)];
   const watchRequirements = milestoneRequirements(profile);
   // Access charts (ETH-301), as `buildRunConfig` fills them; left out with none, so other configs don't change.
-  const openSections = [...openSectionsOf(profile), ...(options.openTestSection === true ? [TEST_SECTION_ID] : [])];
+  const live = options.openSections === true ? BONUS_SECTIONS.all().flatMap((d) => (d.id === TEST_SECTION_ID ? [] : [d.id])) : [];
+  const openSections = [...new Set([...openSectionsOf(profile), ...live, ...(options.openTestSection === true ? [TEST_SECTION_ID] : [])])];
   const contracts =
     options.contracts ??
     (hasUpgrades ? chosenContracts(profile, defaultRunChoices().contracts).map((d) => d.id) : HEADLESS_CONTRACTS);
@@ -359,6 +365,7 @@ export function buildHeadlessConfig(options: HeadlessOptions = {}, seed = 0): Ru
       : { townSupplies: options.supplies.map((s) => ({ ...s })) }),
     ...(watchRequirements.length === 0 ? {} : { watchRequirements }),
     ...(openSections.length === 0 ? {} : { openSections }),
+    ...(options.bonusSections === undefined ? {} : { bonusSections: options.bonusSections }),
     ...(options.eliteBonus === undefined || options.eliteBonus === 0 ? {} : { eliteBonus: options.eliteBonus }),
   };
   const problems = checkRunConfig(config);

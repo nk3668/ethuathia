@@ -13,6 +13,7 @@ import { AFFIXES, affixFits } from './affixes';
 import { DUNGEONS } from './dungeons';
 import { baseEnchantmentFor, ENCHANTMENTS, enchantmentFits } from './enchantments';
 import { ITEMS } from './items';
+import type { ItemDef } from './items';
 import type { ContentKind } from './kind';
 import { defShape, idSchema, nonNegativeInt, positiveInt } from './schema';
 
@@ -36,13 +37,19 @@ export interface ArtifactDef extends Def {
   readonly weight: number;
   /**
    * The one dungeon this artifact belongs to (ETH-294), or none for a shared artifact. An exclusive never drops in any
-   * other dungeon, is never cached (`weight` must be 0) and drops only from the monsters of `exclusiveCarryChance`
-   * on its seeded drop floor, which lies between `minDepth` (the depth gate) and `maxDepth`.
+   * other dungeon, is never cached (`weight` must be 0) and comes only on its seeded drop floor, which lies between
+   * `minDepth` (the depth gate) and `maxDepth`: from the monsters of `exclusiveCarryChance` there, or, on a weapon or
+   * armor, from a Treasure Vault's chest (ETH-304).
    */
   readonly dungeon?: string;
 }
 
 export const ARTIFACTS = new Registry<ArtifactDef>('artifact');
+
+/** True for a weapon or armor. A Treasure Vault's chest gives nothing else (ETH-304), so no named ring or amulet. */
+export function isWeaponOrArmor(item: Pick<ItemDef, 'category'>): boolean {
+  return item.category === 'weapon' || item.category === 'armor';
+}
 
 export const ARTIFACT_KIND: ContentKind<ArtifactDef> = {
   registry: ARTIFACTS,

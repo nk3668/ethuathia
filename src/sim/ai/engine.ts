@@ -27,7 +27,8 @@ import { checkSectionVisit, SECTION_BASELINE } from '../floors/sectionVisit';
 import { registerInvariant } from '../invariants';
 import { checkEscort, escortProblem, noteEscortRest } from '../combat/escort';
 import { cycleHopeless } from '../combat/recover';
-import { FLEE_CYCLE_LIMIT, FLEE_HOPELESS_RECOVER_PERCENT, FLEE_RELEASE_PERCENT, FLEE_REST_TURNS } from '../combat/fleeConfig';
+import { FLEE_CYCLE_LIMIT, FLEE_HOPELESS_RECOVER_PERCENT, FLEE_REST_TURNS } from '../combat/fleeConfig';
+import { fleeReleaseOf } from './stanceParams';
 import { isBoxedIn } from '../combat/escape';
 import { checkFutileFlee, futileProblem } from '../combat/futileFlee';
 import { checkFloorNet, floorNetProblem } from './floorNet';
@@ -36,6 +37,7 @@ import { noteHuntChoice, zoneHuntProblem } from '../combat/zoneHunt';
 import { noteHoldChoice, zoneHoldAhead, zoneHoldProblem } from '../combat/zoneHold';
 import { hpPercent } from '../combat/rules';
 import { FEARED_STATUS_RULE, MONSTER_STATUS_RULES } from '../combat/statusAi';
+import { isDormant } from '../combat/wake';
 import { isWounded, updateThreatMemory } from '../combat/threat';
 import { fightAhead, isLooting, lootAhead, nameOf } from './navigate';
 import { explored } from '../perception';
@@ -193,7 +195,7 @@ const RALLY_AFTER = BASELINE_RULES.findIndex((r) => r.action.id === 'act.attack_
  */
 const SECTION_BEFORE = BASELINE_RULES.findIndex((r) => r.action.id === 'act.regroup');
 const SECTION_INDEX = BASELINE_RULES.length + RALLY_BASELINE.length;
-/** Its second row, a wait ahead of the bottom floor's way home, takes the index after. */
+/** Its second row, a wait ahead of the bottom floor's way home, takes the index after; its third, the reward's (ETH-383), the next. */
 const SECTION_WAIT_BEFORE = BASELINE_RULES.findIndex((r) => r.condition.id === 'cond.bottom_floor');
 
 /** Indexed compatibility layouts for v58 saves from before ETH-370, ETH-323 and ETH-322.
@@ -370,7 +372,7 @@ export function chooseRule(ctx: AiCtx): Choice | null {
     const skipped = notes.length === 0 ? '' : `; ${notes.join('; ')}`;
     // A row from a tactic option (ETH-162) names the option: "Healer: using a potion of healing".
     const credit = rule.option ?? resolved.option;
-    const what = credit === undefined ? `${action.label?.(rule.action.params) ?? action.name}: ${resolved.detail}` : `${optionName(credit)}: ${resolved.detail}`;
+    const what = credit === undefined ? `${resolved.label ?? action.label?.(rule.action.params) ?? action.name}: ${resolved.detail}` : `${optionName(credit)}: ${resolved.detail}`;
     return {
       rule: rule.option === undefined && resolved.option !== undefined ? { ...ref, option: resolved.option } : ref,
       condition: condition.id,
@@ -390,7 +392,9 @@ export function chooseRule(ctx: AiCtx): Choice | null {
 /** The actor's own rules, preceded for monsters by status overrides (`MONSTER_STATUS_RULES`; for adventurers just Feared) and followed for adventurers by the baseline. */
 function* rulesOf(actor: AiActor): Generator<[Rule, RuleRef]> {
   if (actor.adventurer === undefined) {
-    for (const [index, rule] of MONSTER_STATUS_RULES.entries()) yield [rule, { set: 'status', index }];
+    // A dormant monster does nothing until it is woken (ETH-306): no status rule goes ahead of its sleep.
+    const statusRules = isDormant(actor) ? [] : MONSTER_STATUS_RULES;
+    for (const [index, rule] of statusRules.entries()) yield [rule, { set: 'status', index }];
   } else {
     // Feared adventurers run from the inflicter until the status ends (ETH-252); Taunted ones are not handled yet.
     yield [FEARED_STATUS_RULE, { set: 'status', index: MONSTER_STATUS_RULES.indexOf(FEARED_STATUS_RULE) }];
@@ -401,7 +405,10 @@ function* rulesOf(actor: AiActor): Generator<[Rule, RuleRef]> {
   if (actor.adventurer === undefined) return;
   const rally = rallies(actor);
   for (const [index, rule] of BASELINE_RULES.entries()) {
-    if (index === SECTION_BEFORE) yield [SECTION_BASELINE[0], { set: 'baseline', index: SECTION_INDEX }];
+    if (index === SECTION_BEFORE) {
+      yield [SECTION_BASELINE[2], { set: 'baseline', index: SECTION_INDEX + 2 }];
+      yield [SECTION_BASELINE[0], { set: 'baseline', index: SECTION_INDEX }];
+    }
     if (index === SECTION_WAIT_BEFORE) yield [SECTION_BASELINE[1], { set: 'baseline', index: SECTION_INDEX + 1 }];
     yield [rule, { set: 'baseline', index }];
     if (rally && index === RALLY_AFTER) for (const extra of RALLY_BASELINE) yield [extra, { set: 'baseline', index: BASELINE_RULES.length }];
@@ -483,8 +490,8 @@ function checkProgress(ctx: AiCtx, emit: Emit): boolean {
  * a walk back into the same trouble leave position and explore share changing, so `checkProgress`
  * never sees the loop. `updateThreatMemory` counts the flights (`AiMemory.fleeCycle`); at
  * `FLEE_CYCLE_LIMIT` of them within `FLEE_CYCLE_WINDOW` turns of each other, with HP still below
- * `FLEE_RELEASE_PERCENT`, a `stuck` event says so and the adventurer rests (`act.rest`) for up to
- * `FLEE_REST_TURNS` turns instead of going back.
+ * the release level (`fleeReleaseOf`), the adventurer rests (`act.rest`) for up to `FLEE_REST_TURNS` turns instead of
+ * going back, and a `recovering` event says so. Once it gives up on getting past the foe, that is a `stuck` event.
  */
 function checkFleeCycle({ state, actor }: AiCtx, emit: Emit): void {
   const cycle = actor.ai.memory.fleeCycle;
@@ -504,8 +511,10 @@ function checkFleeCycle({ state, actor }: AiCtx, emit: Emit): void {
     `Fled ${who} ${cycle.episodes} times without recovering (HP ${hp}%). ` +
     (giveUp
       ? `Can't get past it: keeping clear of the area, exploring or going down elsewhere if there is a way, otherwise resting up to ${FLEE_HOPELESS_RECOVER_PERCENT}% HP before trying again. Consider the Fall back stance.`
-      : `Resting for up to ${FLEE_REST_TURNS} turns, until HP is back to ${FLEE_RELEASE_PERCENT}%, before going back.`);
-  emit({ type: 'stuck', actor: actor.id, rule, action: 'act.rest', turns: state.turn - cycle.last, detail, floor: actor.floor, pos: { x: actor.pos.x, y: actor.pos.y } });
+      : `Resting for up to ${FLEE_REST_TURNS} turns, until HP is back to ${fleeReleaseOf(actor)}%, before going back.`);
+  const at = { detail, floor: actor.floor, pos: { x: actor.pos.x, y: actor.pos.y } };
+  if (giveUp) emit({ type: 'stuck', actor: actor.id, rule, action: 'act.rest', turns: state.turn - cycle.last, ...at });
+  else emit({ type: 'recovering', actor: actor.id, rule, turns: FLEE_REST_TURNS, ...at });
 }
 
 /**
@@ -549,7 +558,7 @@ function checkBoxedIn(ctx: AiCtx, emit: Emit): void {
 /** The one `stuck` line for a boxed-in rest that is not raising HP. */
 function emitBoxedIn({ actor }: AiCtx, emit: Emit, turns: number): void {
   const rule: RuleRef = { set: 'baseline', index: BASELINE_RULES.findIndex((r) => r.condition.id === 'cond.boxed_in') };
-  const detail = `${nameOf(actor)} is wounded with no healing and threats on every way forward: resting until HP is back to ${FLEE_RELEASE_PERCENT}%, but HP has not risen in ${turns} turns. Consider the Fall back stance.`;
+  const detail = `${nameOf(actor)} is wounded with no healing and threats on every way forward: resting until HP is back to ${fleeReleaseOf(actor)}%, but HP has not risen in ${turns} turns. Consider the Fall back stance.`;
   emit({ type: 'stuck', actor: actor.id, rule, action: 'act.rest', turns, detail, floor: actor.floor, pos: { x: actor.pos.x, y: actor.pos.y } });
 }
 

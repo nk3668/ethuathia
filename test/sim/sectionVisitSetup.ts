@@ -9,6 +9,10 @@ import { createRun, floorIdAt, getEntity, moveEntity, perceiveParty, step, Terra
 import type { ActorEntity, AiActor, BonusSection, EntityId, Floor, RunConfig, RunState, SimEvent } from '../../src/sim';
 import { buildHeadlessConfig } from '../../tools/headless/config';
 import { TEST_SECTION_ID } from '../../tools/testSection';
+import { hideShippedSections } from '../onlyTestSections';
+
+// The set-up picks a seed whose first floor has a section: it must be the test one.
+hideShippedSections();
 
 export const D1 = floorIdAt(1);
 export const STEADY = 'tactic.steady';

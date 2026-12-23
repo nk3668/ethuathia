@@ -31,7 +31,7 @@ export const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
 const NO_LINES: readonly string[] = [];
 
-const FOG_NOTE = { visible: 'In view', remembered: 'Remembered, not in view', unknown: '' } as const;
+const FOG_NOTE = { visible: 'In view', remembered: 'Remembered, not in view', mapped: 'From the survey notes, not seen yet', unknown: '' } as const;
 
 /** The tooltip's lines for the hovered tile: what is there, then whether it is in view. */
 function useTileLines(hover: Pos | null): readonly string[] {

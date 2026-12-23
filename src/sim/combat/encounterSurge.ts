@@ -13,6 +13,7 @@ import { rectTiles } from '../gen/types';
 import type { DraftRoom, Rect } from '../gen/types';
 import { buildGoalMap, pathAlong, UNREACHABLE } from '../goalMap';
 import type { PathGrid } from '../goalMap';
+import { curtainsOn } from '../shelter';
 import { Terrain } from '../state';
 import { surgeEffect } from '../stats/omenEffects';
 import type { FloorId, RunState } from '../state';
@@ -39,9 +40,12 @@ import {
 import type { RespawnOptions } from './monsters';
 import { rollTemplates } from './overlay';
 import type { MonsterOverlay } from './overlay';
+import { dangerGapOverlay } from './dangerScaling';
 import { pickSurgeSource, surgeSourceFloors } from './surgeSource';
 import { eliteLootStream, withEliteLoot } from './eliteLoot';
 import { monsterRiskOverlay } from './risk';
+
+export { ROUSED_ACCURACY_PER_DANGER, ROUSED_DAMAGE_PER_DANGER, ROUSED_DANGER_PER_ARMOR, ROUSED_HP_PER_DANGER } from './dangerScaling';
 
 /** Fallback return-trip surge profile when `dungeon.encounters.surge` is omitted (ETH-136). */
 export const DEFAULT_SURGE_PROFILE: SurgeProfile = {
@@ -290,6 +294,8 @@ function buildSurgeFloorContext(
   const takenFeatures = new Set<number>();
   const occTiles = new Map<number, { count: number; allShare: boolean }>();
   let maxGroupId = 0;
+  // A clearing behind a curtain counts as taken (ETH-305): no surge monster starts or patrols there.
+  for (const { inside } of curtainsOn(state, floorId)) for (const tile of rectTiles(inside)) takenFeatures.add(tileKey(tile, width));
 
   for (const id of floor.entities) {
     const e = state.entities[id];
@@ -408,45 +414,18 @@ function buildSurgeFloorContext(
 }
 
 /**
- * What a Roused local gains per point of the Danger gap (ETH-166). The Codex words these (ETH-355),
- * so change the numbers here only.
- */
-export const ROUSED_HP_PER_DANGER = 4;
-export const ROUSED_DAMAGE_PER_DANGER = 0.85;
-export const ROUSED_ACCURACY_PER_DANGER = 0.35;
-export const ROUSED_DANGER_PER_ARMOR = 3;
-
-/**
  * Scales a local monster up by the Danger gap (`bottomDanger - localDanger`) when a dungeon opts
- * into hybrid return surges (`surge.localShare`, ETH-166 Underfold). Uses standard overlay fields
- * so tooltips, logs, HP and threat all stay transparent.
+ * into hybrid return surges (`surge.localShare`, ETH-166 Underfold): the shared Danger gains
+ * (`dangerScaling.ts`), and "the Roused" for a monster with no name or title of its own.
  */
 export function buildScaledLocalSurgeOverlay(
   localDanger: number,
   bottomDanger: number,
   base: MonsterOverlay | undefined,
 ): MonsterOverlay | undefined {
-  const gap = Math.max(0, Math.round(bottomDanger - localDanger));
-  if (gap <= 0) return base;
-  const hpAdd = Math.round(gap * ROUSED_HP_PER_DANGER);
-  const dmgAdd = Math.round(gap * ROUSED_DAMAGE_PER_DANGER);
-  const accAdd = Math.round(gap * ROUSED_ACCURACY_PER_DANGER);
-  const armAdd = Math.floor(gap / ROUSED_DANGER_PER_ARMOR);
-  const prevAdd = base?.stats?.add ?? {};
-  const add = {
-    ...prevAdd,
-    ...(hpAdd > 0 ? { hp: (prevAdd.hp ?? 0) + hpAdd } : {}),
-    ...(dmgAdd > 0 ? { damage: (prevAdd.damage ?? 0) + dmgAdd } : {}),
-    ...(accAdd > 0 ? { accuracy: (prevAdd.accuracy ?? 0) + accAdd } : {}),
-    ...(armAdd > 0 ? { armor: (prevAdd.armor ?? 0) + armAdd } : {}),
-  };
-  const threatMul = Math.max(1, Number((1 + gap * 0.05).toFixed(2)));
-  return {
-    ...base,
-    ...(base?.name === undefined && base?.title === undefined ? { title: 'the Roused' } : {}),
-    stats: { ...base?.stats, add },
-    threatMul: (base?.threatMul ?? 1) * threatMul,
-  };
+  const titled = base?.name === undefined && base?.title === undefined ? { ...base, title: 'the Roused' } : base;
+  const scaled = dangerGapOverlay(localDanger, bottomDanger, titled);
+  return scaled === titled ? base : scaled;
 }
 
 /**

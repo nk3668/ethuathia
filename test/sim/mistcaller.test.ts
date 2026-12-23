@@ -64,7 +64,7 @@ const maxHp = (state: RunState, e: ActorEntity) => statValue(state, e, 'hp');
 describe('Mistcaller content & kit (ETH-198)', () => {
   it('passes checkContent, checkGame, reachabilityProblems, smithyKitProblems, and proficiencyProblems', () => {
     const anything = (kind: string) => ({ kind, has: () => true });
-    expect(checkContent(['generation step', 'stat', 'trigger', 'rule condition', 'rule action'].map(anything))).toEqual([]);
+    expect(checkContent(['generation step', 'section builder', 'stat', 'trigger', 'rule condition', 'rule action'].map(anything))).toEqual([]);
     expect(checkGame()).toEqual([]);
     expect(reachabilityProblems()).toEqual([]);
     expect(smithyKitProblems(CLASS_MISTCALLER)).toEqual([]);

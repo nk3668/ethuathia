@@ -32,13 +32,14 @@ import { computeFov } from '../fov';
 import { cachedBlocksSight, partyVisible, sightBlockers } from '../perception';
 import type { Emit } from '../events';
 import type { ActorEntity, EntityId, Faction, FloorId, RunState } from '../state';
+import { curtainsOn, inClearing, onCurtain } from '../shelter';
 import { Terrain } from '../state';
 import { runEffect } from '../stats/effects';
 import type { EffectHandler } from '../stats/types';
 import { killActor, reapDead } from './death';
 import { broadcastAlert } from './groupAi';
 import { distance, hostileFactions, isHostile } from './rules';
-import { wakeUp } from './wake';
+import { wakeUp, wakeDormant } from './wake';
 
 /** Maximum concurrent zones allowed on one floor; oldest/shortest is evicted if exceeded. */
 export const MAX_ZONES_PER_FLOOR = 16;
@@ -107,14 +108,18 @@ export function zoneTiles(
 ): Pos[] {
   const floor = state.floors[floorId];
   if (floor === undefined || !inFloorBounds(floor, center)) return [];
-  if (blocksSight(center.x, center.y)) return [];
+  // A curtain blocks sight but its tile is open ground: a zone covers it, and one centered on it
+  // never reaches into the clearing behind (ETH-305).
+  const curtains = curtainsOn(state, floorId);
+  const fromCurtain = onCurtain(curtains, center.x, center.y);
+  if (!fromCurtain && blocksSight(center.x, center.y)) return [];
   const { width } = floor.terrain;
   const clamped = Math.max(0, Math.min(MAX_ZONE_RADIUS, Math.floor(radius)));
   const indices = computeFov({ width, height: floor.terrain.height, origin: center, radius: clamped, blocksSight });
   const open = indices.filter((i) => {
     const x = i % width;
     const y = Math.floor(i / width);
-    return !blocksSight(x, y);
+    return blocksSight(x, y) ? onCurtain(curtains, x, y) : !(fromCurtain && inClearing(curtains, x, y));
   });
   open.sort((a, b) => a - b);
   return open.map((i) => ({ x: i % width, y: Math.floor(i / width) }));
@@ -391,6 +396,8 @@ export function pulseZonesOnFloor(
           stirred = true;
         }
       }
+      // Its damage is all of a zone that wakes a dormant monster (ETH-306), friend's zone or foe's.
+      if (actor.actor.hp < prevHp) wakeDormant(state, actor, { zoneName: z.name }, emit);
       if ((actor.actor.hp < prevHp || stirred) && actor.monster !== undefined &&
           hostileFactions(z.faction, actor.actor.faction)) {
         wakes.push({ actor, zone: z });

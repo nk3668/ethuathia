@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AFFIX_BRUTAL, ARTIFACT_EMBERBRAND, DUNGEON_OLD_DELVE, DUNGEON_UNDERFOLD, ENCHANT_HONED, ENCHANT_KEEN, MONSTER_TEMPLATES, MONSTERS, OMEN_DEEP_SURGE, STRATA } from '../../src/content';
+import { AFFIX_BRUTAL, ARTIFACT_EMBERBRAND, DUNGEON_OLD_DELVE, DUNGEON_UNDERFOLD, ENCHANT_HONED, ENCHANT_KEEN, MONSTER_TEMPLATES, MONSTERS, OMEN_DEEP_SURGE, SECTION_TREASURE_VAULT, STRATA, ITEMS } from '../../src/content';
 import type { AbilityDef, ClassDef, DungeonDef, EnchantmentDef, MonsterDef, MonsterTemplateDef } from '../../src/content';
 import { reachabilityProblems } from '../../tools/content-reachability';
 
@@ -44,6 +44,13 @@ describe('content reachability (ETH-143)', () => {
     expect(opted).toEqual([]);
   });
 
+  it('lets a unique belong to a section instead of a stratum, if that section is a registered type (ETH-387)', () => {
+    const champion: MonsterDef = { ...rat, id: 'monster.section_champion', handPlaced: true, unique: true, section: SECTION_TREASURE_VAULT.id };
+    expect(reachabilityProblems({ monsters: [...MONSTERS.all(), champion] })).toEqual([]);
+    const stray: MonsterDef = { ...champion, section: 'section.nowhere' };
+    expect(reachabilityProblems({ monsters: [...MONSTERS.all(), stray] })).toEqual([expect.stringContaining('its section "section.nowhere" is not a registered type')]);
+  });
+
   it('names a template that fits no spawnable monster', () => {
     const t = { ...(MONSTER_TEMPLATES.all()[0] as MonsterTemplateDef), id: 'template.nobody', families: ['no_such_family'] };
     const problems = reachabilityProblems({ templates: [t] });
@@ -77,6 +84,8 @@ describe('content reachability (ETH-143)', () => {
       expect.stringContaining('item "item.star_iron": has no loot entry'),
       expect.stringContaining('item "item.chained_folio": has no loot entry'),
       expect.stringContaining('item "item.sealed_index": has no loot entry'),
+      // The Cartographer's case, a contract item like the others, is in the game once a section type is.
+      ...(ITEMS.has('item.surveyors_case') ? [expect.stringContaining('item "item.surveyors_case": has no loot entry')] : []),
     ]);
   });
 

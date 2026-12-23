@@ -11,7 +11,7 @@ import { getFloor, populateFloor } from '../entities';
 import { registerInvariant } from '../invariants';
 import { rekeyKnownItems, rekeyTiles } from '../items/inventory';
 import { Terrain } from '../state';
-import type { FloorId, RunState } from '../state';
+import type { BonusSection, FloorId, FloorMemory, RunState } from '../state';
 
 /** A copy of `grid` at the top left of a `width` x `height` one filled with `fill`. */
 function grown(grid: Grid, width: number, height: number, fill: number): Grid {
@@ -20,6 +20,22 @@ function grown(grid: Grid, width: number, height: number, fill: number): Grid {
     for (let x = 0; x < grid.width; x++) out.set(x, y, grid.get(x, y));
   }
   return out;
+}
+
+/**
+ * A survey's map (ETH-307) grows with the floor. The gate and tunnel tiles are taken off it, as they are new
+ * ground, to be seen: it normally holds only the gate, as rock.
+ */
+function growMapped(memory: FloorMemory, section: BonusSection, oldWidth: number, width: number, height: number): void {
+  const mapped = memory.mapped;
+  if (mapped === undefined) return;
+  const terrain = grown(Grid.wrap(mapped.terrain), width, height, 0);
+  if (width !== oldWidth) mapped.features = rekeyTiles(mapped.features, oldWidth, width);
+  for (const p of [section.gate, ...section.tunnel]) {
+    terrain.set(p.x, p.y, 0);
+    Reflect.deleteProperty(mapped.features, p.y * width + p.x);
+  }
+  mapped.terrain = terrain.toBuffer();
 }
 
 /**
@@ -53,6 +69,7 @@ export function joinSection(state: RunState, floorId: FloorId): boolean {
     memory.features = rekeyTiles(memory.features, old.width, width);
     rekeyKnownItems(state, floorId, old.width, width);
   }
+  growMapped(memory, section, old.width, width, height);
 
   delete section.stored;
   // A gate already seen is open from now (ETH-303); one never seen is never made, as there is nothing sealed.

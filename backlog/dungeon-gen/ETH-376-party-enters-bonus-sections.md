@@ -9,7 +9,7 @@ epic: dungeon-gen
 size: M
 depends_on: [ETH-303]
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 ## Summary
@@ -80,3 +80,4 @@ Give players control over optional detours without making idle parties wait. See
 - 2026-12-22: A fresh-context Claude review, in two rounds, reproduced three defects, all fixed: an enemy in sight on the explored bottom floor made the party skip the section for good; waiting out a damaging zone could end the visit; and in the chase the lead stood waiting for a member who was fighting alone. The last fixes were checked by the orchestrating session, not by a third review round.
 - 2026-12-22: Smoke runs with the test section open (10 seeds, progressed party of three, each stance) named no section rule in any stuck event. Delve and Cautious get stuck often with or without a section: filed as ETH-382.
 - 2026-12-22: For later items: a wounded Steady party also goes after strong foes on the bottom floor, which follows from Nate’s decision. Once a visit is over, the party may still fetch items it saw inside, but never explores there again. A section on the bottom floor is often skipped once the relic completes the contracts.
+- 2026-12-23: Nate confirmed that a wounded Steady party also goes after strong foes on the explored bottom floor.

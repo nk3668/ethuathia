@@ -13,6 +13,7 @@
 import { STATUSES } from '../../content';
 import type { Effect, Trigger } from '../../content';
 import { getFloor } from '../entities';
+import { wakeDormant } from '../combat/wake';
 import { clearPossession } from '../ai/types';
 import type { Emit } from '../events';
 import { DAMAGE_INTERCEPTORS, EFFECT_HANDLERS } from '../registries';
@@ -89,6 +90,11 @@ export function runEffect(ctx: EffectCtx, effect: Effect): boolean | undefined {
         ...(ctx.status === undefined ? {} : { status: ctx.status }),
         ...(actor.hp <= 0 ? { lethal: true as const } : {}),
       });
+      // A ground zone's damage wakes it in `zones.ts` instead, which knows the zone's name.
+      if (ctx.origin?.kind !== 'zone') {
+        const by = ctx.origin?.actor;
+        wakeDormant(ctx.state, target, 'damage', ctx.emit, by === undefined || by === null ? undefined : ctx.state.entities[by]);
+      }
       return;
     }
     case 'ward': {

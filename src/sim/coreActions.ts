@@ -12,7 +12,8 @@ import type { Pos } from '../core';
 import { actionCost, performAction, validateAction } from './actions';
 import type { ActionRecord, ActionRequest, ActorCtx } from './actions';
 import { shownName } from './combat/overlay';
-import { actorAt, blockerAt, featureAt, getFloor, inFloorBounds, isSwimmer, moveEntity } from './entities';
+import { actorAt, blockerAt, entitiesAt, featureAt, getFloor, inFloorBounds, isSwimmer, moveEntity } from './entities';
+import { isSheltered } from './shelter';
 import { isWalkable, Terrain, WADE_COST } from './state';
 import type { Entity, FloorId, RunState } from './state';
 import { immobilizingStatus } from './stats/statuses';
@@ -225,7 +226,9 @@ export function bumpTarget({ state, actor }: ActorCtx, dir: Pos): ActionRequest 
  *
  * - the target must be inside the floor and not a wall;
  * - a closed door blocks until it is opened;
- * - a doorway (a tile with a door, open or closed) can only be entered or left orthogonally.
+ * - a doorway (a tile with a door, open or closed, or a curtain) can only be entered or left orthogonally;
+ * - only the party may step onto a curtain or into the clearing behind it (ETH-305). The walker is
+ *   whoever stands at `from`, so every mover and push is held to it without saying who moves.
  */
 export function stepBlocker(state: RunState, floorId: FloorId, from: Pos, dir: Pos): string | null {
   const floor = getFloor(state, floorId);
@@ -234,11 +237,16 @@ export function stepBlocker(state: RunState, floorId: FloorId, from: Pos, dir: P
   if (!isWalkable(Grid.wrap(floor.terrain).get(to.x, to.y))) return 'A wall is in the way';
   const door = featureAt(state, floorId, to)?.feature;
   if (door?.kind === 'door' && !door.open) return 'The door is closed';
-  if (dir.x !== 0 && dir.y !== 0 && (door?.kind === 'door' || featureAt(state, floorId, from)?.feature?.kind === 'door')) {
+  if (dir.x !== 0 && dir.y !== 0 && (isDoorway(door) || isDoorway(featureAt(state, floorId, from)?.feature))) {
     return 'Doorways can’t be entered or left diagonally';
+  }
+  if (isSheltered(state, floorId, to) && entitiesAt(state, floorId, from).some((e) => e.actor !== undefined && e.actor.faction !== 'party')) {
+    return 'It will not pass under the boughs';
   }
   return null;
 }
+
+const isDoorway = (feature: Entity['feature']): boolean => feature?.kind === 'door' || feature?.kind === 'curtain';
 
 /** True if `actor` stepping from `from` to `to` goes from dry ground into deep water (ETH-249). */
 function entersWater(state: RunState, actor: Entity, from: Pos, to: Pos): boolean {

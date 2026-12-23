@@ -236,6 +236,17 @@ export interface BonusSection {
   area: SectionArea;
   /** Present until the section is joined. */
   stored?: SectionContents;
+  /**
+   * An ambush waiting in the section (ETH-307), sprung once by the first party member to step into its area and
+   * deleted then. Secret: the AI never reads it, and no snapshot, event or log line tells of it first.
+   */
+  ambush?: SectionAmbush;
+}
+
+/** Where an ambush is sprung and where its monsters come out. Which monsters is the section type's `ambush`. */
+export interface SectionAmbush {
+  area: { x: number; y: number; w: number; h: number };
+  places: Pos[];
 }
 
 /** A feature as the party last saw it: a copy, so it goes stale when the real one changes. */
@@ -243,6 +254,18 @@ export interface RememberedFeature {
   /** Content id, e.g. `feature.door`. */
   def: string;
   feature: FeaturePart;
+}
+
+/**
+ * A floor as a map shows it to a party that has not been there (ETH-307, the Collapsed Survey's notes). It is kept
+ * apart from what the party has seen: paths and known stairs use it, while exploring, the explored share and stuck
+ * detection don't. On a tile the party has seen, its own memory is what counts.
+ */
+export interface MappedFloor {
+  /** `u8` grid as `FloorMemory.terrain`: 0 for a tile the map doesn't show, else 1 + its `Terrain` code. */
+  terrain: GridBuffer;
+  /** The doors, stairs and gate the map shows, keyed by tile index. */
+  features: Record<number, RememberedFeature>;
 }
 
 /**
@@ -257,6 +280,8 @@ export interface FloorMemory {
    * has no entry. Monsters are never remembered.
    */
   features: Record<number, RememberedFeature>;
+  /** What a map shows of the floor (ETH-307). Absent on almost every floor. */
+  mapped?: MappedFloor;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -313,7 +338,7 @@ export interface AdventurerPart {
 /**
  * Something built into a tile: a door, stairs, a fountain or a guarded cache (ETH-045; `room` is the
  * chamber its guards hold, `open` once its artifact is taken) or an encounter (ETH-116): anything
- * that can be used, by `encounter.*` id (a bonus section's gate is the last kind, ETH-303). `usesLeft` is how often it still works (`null`: no limit)
+ * that can be used, by `encounter.*` id (a bonus section's gate is a kind of its own, ETH-303). `usesLeft` is how often it still works (`null`: no limit)
  * and `used` how often it has. `rolled` are the results set when the floor was built, taken from
  * the front (a fountain's draughts). `rolled` and `data` are secret.
  */
@@ -323,7 +348,11 @@ export type FeaturePart =
   | { kind: 'encounter'; encounter: string; usesLeft: number | null; used: number; rolled: string[]; data?: Record<string, unknown> }
   | { kind: 'cache'; open: boolean; room: { x: number; y: number; w: number; h: number } }
   /** The gate of a bonus section (ETH-303), by `section.*` id. It stands on a rock tile until opened. */
-  | { kind: 'gate'; section: string; open: boolean };
+  | { kind: 'gate'; section: string; open: boolean }
+  /** The boughs over a clearing's one opening (ETH-305, `shelter.ts`): `inside` is the clearing behind it. */
+  | { kind: 'curtain'; inside: { x: number; y: number; w: number; h: number } }
+  /** Something built into the floor that does nothing and is walked over (ETH-306's casting moulds). */
+  | { kind: 'scenery' };
 
 /**
  * One entity type with optional parts, not a full entity-component system. Systems are

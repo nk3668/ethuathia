@@ -5,7 +5,7 @@ import type { Def, Grid, Pos, Rng } from '../../core';
 import type { DungeonDef } from '../../content';
 import type { FloorPlan, PlannedItem } from '../floorText';
 import type { FloorRisk } from '../gen/types';
-import type { FloorId, SectionArea, SectionSide } from '../state';
+import type { FloorId, SectionAmbush, SectionArea, SectionSide } from '../state';
 
 /** What a floor's section is built for. */
 export interface SectionFloorContext {
@@ -33,6 +33,8 @@ export interface SectionDraft extends SectionFloorContext {
   readonly floorId: FloorId;
   /** The run's mini-boss floors (`miniBossFloors`), for `rollExclusive`. */
   readonly bossFloors: readonly number[];
+  /** The ids of every floor at this depth (`siblingFloors`), for `rollExclusive`. */
+  readonly siblings: readonly string[];
   /** Exclusive artifacts already carried by this floor's monsters, for `rollExclusive`. */
   readonly claimed: readonly string[];
   /** The section's area over its area beside the smallest floor, 1 or more: scale monster counts by it. */
@@ -46,6 +48,8 @@ export interface SectionDraft extends SectionFloorContext {
   features: FloorPlan['features'];
   items: PlannedItem[];
   spawns: NonNullable<FloorPlan['spawns']>;
+  /** Where the type's `ambush` is sprung and where it comes out (ETH-307). Left out for a type with none. */
+  ambush?: SectionAmbush;
 }
 
 /** A layout builder, as stored in `SECTION_BUILDERS`. Must be deterministic from the draft alone. */

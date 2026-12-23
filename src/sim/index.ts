@@ -167,6 +167,8 @@ export {
   moveEntity,
   removeEntity,
 } from './entities';
+export { curtainsOn, isSheltered } from './shelter';
+export type { Curtain } from './shelter';
 export type { NewEntity } from './entities';
 export { floorToText, parseFloorText, planToText, TEXT_FOUNTAIN_DRAUGHTS } from './floorText';
 export type { FloorPlan, PlannedItem } from './floorText';
@@ -189,12 +191,15 @@ export {
 } from './goalMap';
 export type { Passability, PathGrid } from './goalMap';
 export { computeFov } from './fov';
+export type { SightBlocker } from './fov';
 export type { FovInput } from './fov';
 export {
   canSee,
   explored,
   fieldOfView,
   getMemory,
+  knownCells,
+  knownFeatures,
   partyVisible,
   perceive,
   perceiveParty,

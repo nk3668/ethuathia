@@ -1,5 +1,5 @@
 /** Log wording for the floors domain's events (`src/sim/floors/`). One entry per event type. */
-import { BONUS_SECTIONS, chartHeld, chartNeeded, ENCOUNTERS, findDef } from '../../../content';
+import { BONUS_SECTIONS, chartHeld, chartNeeded, encounterArticle, ENCOUNTERS, findDef } from '../../../content';
 import type { FloorsEvent } from '../../../sim';
 import { mention } from './types';
 import type { LogTextRecord } from './types';
@@ -57,12 +57,28 @@ export const FLOORS_LOG_TEXT: LogTextRecord<FloorsEvent> = {
     category: 'discovery',
     text: (e) => `The party goes into the ${gateOf(e.section).way}.`,
   },
+  sectionLeft: {
+    category: 'discovery',
+    text: (e) => `The party leaves the ${gateOf(e.section).way} (${e.reason}).`,
+  },
   sectionGivenUp: {
     category: 'discovery',
     text: (e, nameOf) => {
       const { way } = gateOf(e.section);
       return e.reason === 'fled' ? `${nameOf(e.actor)} flees the ${way}. The party won’t go back this run.` : `The party is getting nowhere and gives up on the ${way}.`;
     },
+  },
+  floorCharted: {
+    category: 'discovery',
+    text: (e, nameOf) => `${nameOf(e.actor)} finds floor ${e.depth}, the one below, charted in the survey notes.`,
+  },
+  floorMapped: {
+    category: 'discovery',
+    text: (e) => `The survey notes map floor ${e.depth}: its walls, doors, stairs and gates are on the map, not seen yet.`,
+  },
+  ambushSprung: {
+    category: 'discovery',
+    text: (e, nameOf) => `The rubble walls of the camp burst as ${nameOf(e.actor)} steps in: ${e.count} ${e.count === 1 ? 'thing digs' : 'things dig'} out of them!`,
   },
   gateRefused: {
     category: 'system',
@@ -73,9 +89,22 @@ export const FLOORS_LOG_TEXT: LogTextRecord<FloorsEvent> = {
     // Fountains have never announced themselves: the map shows them.
     quietWhen: (e) => e.encounter === 'encounter.fountain',
     text: (e, nameOf) => {
-      const name = ENCOUNTERS.has(e.encounter) ? ENCOUNTERS.get(e.encounter).name.toLowerCase() : e.encounter;
-      return [`${nameOf(e.actor)} sees ${/^[aeiou]/.test(name) ? 'an' : 'a'} `, thing(e.encounter), '.'];
+      const article = encounterArticle(ENCOUNTERS.has(e.encounter) ? ENCOUNTERS.get(e.encounter) : { name: e.encounter });
+      return [`${nameOf(e.actor)} sees ${article} `, thing(e.encounter), '.'];
     },
+  },
+  scenerySighted: {
+    category: 'discovery',
+    quietWhen: () => true,
+    text: (e, nameOf) => [`${nameOf(e.actor)} sees a `, mention(e.def, (findDef(e.def)?.name ?? 'thing').toLowerCase()), '.'],
+  },
+  curtainSighted: {
+    category: 'discovery',
+    text: (e, nameOf) => [
+      `${nameOf(e.actor)} sees the `,
+      mention(e.def, (findDef(e.def)?.name ?? 'curtain').toLowerCase()),
+      '. Its boughs hide what lies beyond, and nothing hostile will pass under them.',
+    ],
   },
   encounterUsed: {
     category: 'discovery',
@@ -100,8 +129,20 @@ export const FLOORS_LOG_TEXT: LogTextRecord<FloorsEvent> = {
       if (e.item === undefined) return [`${nameOf(e.actor)} finds ${e.gold ?? 0} gold in the `, thing(e.encounter), '.'];
       const name = e.name ?? findDef(e.item)?.name ?? e.item;
       const count = e.qty === 1 ? '' : ` ×${e.qty}`;
-      return [`${nameOf(e.actor)} finds `, e.identified === false ? name : mention(e.item, name), `${count} in the `, thing(e.encounter), '.'];
+      const what = e.identified === false ? name : mention(e.item, name);
+      const [before, after] = (ENCOUNTERS.has(e.encounter) ? ENCOUNTERS.get(e.encounter).grantText : undefined)?.split('{item}') ?? [];
+      // Item names take no article in the log (`combat.ts`).
+      if (before !== undefined) return [before, what, `${count}${after ?? ''}`];
+      return [`${nameOf(e.actor)} finds `, what, `${count} in the `, thing(e.encounter), '.'];
     },
+  },
+  encounterSpawned: {
+    category: 'discovery',
+    text: (e) => ['Something stirs near the ', thing(e.encounter), '.'],
+  },
+  encounterWoke: {
+    category: 'discovery',
+    text: (e, nameOf) => ['The ', thing(e.encounter), ` wakes whatever stood dormant, and draws it to ${nameOf(e.actor)}.`],
   },
   encounterSpent: {
     category: 'discovery',

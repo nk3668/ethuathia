@@ -67,5 +67,6 @@ export function registerTestSection(): void {
     size: { small: { w: 32, h: 20 }, large: { w: 44, h: 28 } },
     gate: TEST_GATE_ID,
     builder: 'builder.test_hall',
+    reward: TEST_STRONGBOX_ID,
   });
 }

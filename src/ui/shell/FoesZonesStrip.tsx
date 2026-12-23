@@ -12,6 +12,7 @@ import { useUiStore } from '../stores/uiStore';
 import styles from './FoesZonesStrip.module.css';
 import { contentName } from './text';
 import { NARROW_QUERY, useMediaQuery } from './useMediaQuery';
+import { statusLeft } from './statusLeft';
 
 const MAX_FOES_SHOWN = 6;
 const EMPTY_ACTORS: readonly ActorView[] = [];
@@ -193,7 +194,7 @@ function FoesZonesStripContent() {
                                 const info = statusLabel(st.status);
                                 return (
                                   <li key={`${st.status}-${idx}`}>
-                                    {info.ch} {info.name} ({st.remaining}t)
+                                    {info.ch} {info.name} ({statusLeft(st.status, st.remaining, 't')})
                                   </li>
                                 );
                               })}
@@ -240,7 +241,7 @@ function FoesZonesStripContent() {
                           return (
                             <span key={`${st.status}-${idx}`} className={styles.statusTag} data-harmful={info.harmful || undefined}>
                               <span aria-hidden="true">{info.ch}</span>
-                              {info.name} {st.remaining}t
+                              {info.name} {statusLeft(st.status, st.remaining, 't')}
                             </span>
                           );
                         })}

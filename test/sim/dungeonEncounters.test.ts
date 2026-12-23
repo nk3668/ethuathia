@@ -164,7 +164,7 @@ describe('choices', () => {
 describe('reach and uses', () => {
   it('needs the tile itself for reach "on"', () => {
     const { state, hero } = setup(ALTAR.id, {}, { x: 2, y: 1 });
-    expect(validateAction(state, hero, { id: 'interact' })).toBe('There is no fountain here');
+    expect(validateAction(state, hero, { id: 'interact' })).toBe('There is nothing here to use');
     hero.pos = { x: 2, y: 1 };
     expect(validateAction(state, hero, { id: 'interact' })).toBeNull();
   });
@@ -176,9 +176,9 @@ describe('reach and uses', () => {
       expect(validateAction(state, hero, { id: 'interact' })).toBeNull();
     }
     hero.pos = { x: 2, y: 1 };
-    expect(validateAction(state, hero, { id: 'interact' })).toBe('There is no fountain here');
+    expect(validateAction(state, hero, { id: 'interact' })).toBe('There is nothing here to use');
     hero.pos = { x: 3, y: 1 };
-    expect(validateAction(state, hero, { id: 'interact', pos: { x: 7, y: 1 } })).toBe('There is no fountain here');
+    expect(validateAction(state, hero, { id: 'interact', pos: { x: 7, y: 1 } })).toBe('There is nothing here to use');
   });
 
   it('runs out, says so once and then refuses', () => {
@@ -245,7 +245,9 @@ describe('outcomes', () => {
   it('spawns monsters on the free tiles nearest to it', () => {
     const def = single('ambush', { kind: 'spawn', monster: 'monster.gloam_rat', count: 2 });
     const { state, hero } = setup(def.id, {}, onHero);
-    act(state, hero, { id: 'interact' });
+    const events = act(state, hero, { id: 'interact' });
+    // The event says only how many, never what (ETH-383).
+    expect(events[1]).toEqual({ type: 'encounterSpawned', turn: state.turn, actor: hero.id, feature: expect.any(Number), encounter: def.id, count: 2, floor: 'd1', pos: onHero });
     const rats = Object.values(state.entities).filter((e) => e.def === 'monster.gloam_rat');
     expect(rats).toHaveLength(2);
     for (const rat of rats) expect(Math.max(Math.abs(rat.pos.x - 1), Math.abs(rat.pos.y - 1))).toBe(1);

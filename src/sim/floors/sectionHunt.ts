@@ -64,12 +64,12 @@ function stragglers(state: RunState, floorId: FloorId): ActorEntity[] {
  * Otherwise a step toward the foe, or with the party spread, back to the lead, or a wait by the
  * others for those behind. `null` with no foe in sight that can be got at.
  */
-export function huntForSection(ctx: AiCtx, lead: AiActor, section: string): Resolved | null {
+export function huntForSection(ctx: AiCtx, lead: AiActor, section: string, before = `visiting the ${section}`): Resolved | null {
   const { state, actor } = ctx;
   const chosen = quarry(state, lead);
   if (chosen === null) return null;
   const { foe, fight } = chosen;
-  const goingAfter = `going after ${nameOf(foe)} before visiting the ${section}`;
+  const goingAfter = `going after ${nameOf(foe)} before ${before}`;
   const walk = (goal: Pos, what: string): Resolved | null => walkTo(ctx, [goal], aiPathGrid(ctx), (away) => `${what}, ${away}`);
   if (fight) return walk(foe.pos, goingAfter);
   if (actor.id !== lead.id && lagging(state, actor)) return walk(lead.pos, `staying with ${nameOf(lead)}, ${goingAfter}`);

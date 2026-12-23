@@ -10,6 +10,7 @@ import { isHostile, distance, visibleEnemies } from '../combat/rules';
 import { isAlly, visibleAllies } from '../combat/roles';
 import { cachedZoneTileKeys, cachedZoneTiles, zoneAffectsFaction } from '../combat/zones';
 import { getFloor, inFloorBounds } from '../entities';
+import { curtainsOn, onCurtain } from '../shelter';
 import { cachedBlocksSight, cachedFov, cachedFovSet, canSee, partyVisible, sightBlockers } from '../perception';
 import type { ActorEntity, Entity, RunState } from '../state';
 import type { ResolvedAbility } from './state';
@@ -36,7 +37,7 @@ export function isValidTileTarget(state: RunState, caster: ActorEntity, res: Res
   if (!Number.isSafeInteger(pos.x) || !Number.isSafeInteger(pos.y)) return false;
   const floor = getFloor(state, caster.floor);
   if (!inFloorBounds(floor, pos)) return false;
-  if (sightBlockers(state, caster.floor)(pos.x, pos.y)) return false;
+  if (sightBlockers(state, caster.floor)(pos.x, pos.y) && !onCurtain(curtainsOn(state, caster.floor), pos.x, pos.y)) return false;
   return distance(pos, caster.pos) <= res.range && canSee(state, caster, pos);
 }
 
@@ -116,9 +117,10 @@ export function validTileTargets(
   const blocksSight = cachedBlocksSight(state, caster.floor, cache);
   const relevant = prebuiltPool ?? tileActorPool(state, caster, def, cache);
   if (relevant.length === 0) return [];
+  const curtains = curtainsOn(state, caster.floor);
   const candidates: Pos[] = [];
   for (const p of cachedFov(state, caster, cache)) {
-    if (blocksSight(p.x, p.y) || distance(p, caster.pos) > res.range) continue;
+    if ((blocksSight(p.x, p.y) && !onCurtain(curtains, p.x, p.y)) || distance(p, caster.pos) > res.range) continue;
     if (relevant.some((a) => distance(p, a.pos) <= res.radius)) candidates.push(p);
   }
   return candidates;
@@ -149,9 +151,10 @@ export function tileCandidatesWithAffected(
   const fov = cachedFov(state, caster, cache);
   const fovSet = cachedFovSet(state, caster, cache);
 
+  const curtains = curtainsOn(state, caster.floor);
   const byTile = new Map<number, ActorEntity[]>();
   for (const a of pool) {
-    if (blocksSight(a.pos.x, a.pos.y)) continue;
+    if (blocksSight(a.pos.x, a.pos.y) && !onCurtain(curtains, a.pos.x, a.pos.y)) continue;
     for (const t of cachedZoneTiles(state, caster.floor, a.pos, res.radius, cache)) {
       if (distance(t, caster.pos) > res.range) continue;
       const k = t.y * width + t.x;
@@ -231,12 +234,13 @@ export function hostilesInArea(state: RunState, caster: ActorEntity, center: Pos
   const cache: DecisionCache = { floor: caster.floor };
   const blocksSight = cachedBlocksSight(state, caster.floor, cache);
   const sight = cachedFovSet(state, caster, cache);
+  const curtains = curtainsOn(state, caster.floor);
   const out: ActorEntity[] = [];
   for (const id of floor.entities) {
     const target = state.entities[id];
     if (!living(target) || !isHostile(caster, target) || distance(center, target.pos) > radius) continue;
     const { x, y } = target.pos;
-    if (sight.has(y * width + x) && !blocksSight(x, y)) out.push(target);
+    if (sight.has(y * width + x) && (!blocksSight(x, y) || onCurtain(curtains, x, y))) out.push(target);
   }
   return out;
 }

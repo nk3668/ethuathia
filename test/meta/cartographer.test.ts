@@ -70,9 +70,19 @@ const opened = () => applyRunResult(underfoldOpen(), done('retreat'));
 
 /** The share other buildings' quests saw before any chart was in the game. */
 let shareBefore: ReturnType<typeof upgradeShare>;
+/** Prospector's Eye, if the game already had it, with a section type of its own. */
+let hadEye: number;
+/** The charts the game had registered itself, in the order the shop holds them. */
+let fromGame: string[];
+
+const sold = () => UPGRADES.all().filter((n) => n.building === BUILDING && n.id !== EYE).map((n) => n.id);
+/** `ids` in the order of the Cartographer's own list, the order one registration adds them in. */
+const listed = (ids: readonly string[]) => CARTOGRAPHER_CHARTS.map((n) => n.id).filter((id) => ids.includes(id));
 
 beforeAll(() => {
   shareBefore = upgradeShare(opened());
+  hadEye = UPGRADES.has(EYE) ? 1 : 0;
+  fromGame = sold();
   registerTestSection();
   for (const id of TYPES.slice(0, 2)) addType(id);
   registerCartographer();
@@ -80,13 +90,18 @@ beforeAll(() => {
 
 describe('registering it', () => {
   it('sells only the charts whose type is in the game, and takes the rest when they arrive', () => {
-    const sold = () => UPGRADES.all().filter((n) => n.building === BUILDING && n.id !== EYE).map((n) => n.id);
     expect(UPGRADES.has(EYE)).toBe(true);
-    expect(sold()).toEqual([ROOTPATHS, PLANS]);
+    // The two added here and any the game registers itself.
+    const inGame = CARTOGRAPHER_CHARTS.filter((n) => n.grants.some((g) => g.kind === 'unlock' && BONUS_SECTIONS.has(g.id))).map((n) => n.id);
+    expect(inGame).toEqual(expect.arrayContaining([ROOTPATHS, PLANS]));
+    // The game's own first, then those this file added, each lot in the list's order.
+    const first = [...fromGame, ...listed(inGame.filter((id) => !fromGame.includes(id)))];
+    expect(fromGame).toEqual(listed(fromGame));
+    expect(sold()).toEqual(first);
     for (const id of TYPES.slice(2)) addType(id);
     registerCartographer();
     registerCartographer();
-    expect(sold()).toEqual(CARTOGRAPHER_CHARTS.map((n) => n.id));
+    expect(sold()).toEqual([...first, ...listed(CARTOGRAPHER_CHARTS.map((n) => n.id).filter((id) => !first.includes(id)))]);
   });
 
   it('has five valid charts at the settled prices, with no prerequisites', () => {
@@ -239,7 +254,7 @@ describe('what a chart does', () => {
 
   it('does not count towards the share of upgrades that offers building quests', () => {
     // Prospector's Eye (ETH-190) is an ordinary node, so it is the one thing the Cartographer adds to the share.
-    const withEye = { ...shareBefore, total: shareBefore.total + 1 };
+    const withEye = { ...shareBefore, total: shareBefore.total + 1 - hadEye };
     expect(upgradeShare(opened())).toEqual(withEye);
     expect(upgradeShare(purchase(owner(), ROOTPATHS))).toEqual(withEye);
     expect(upgradeShare(opened(), BUILDING)).toEqual({ bought: 0, total: 1, share: 0 });

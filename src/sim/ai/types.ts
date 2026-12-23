@@ -359,6 +359,8 @@ export interface Resolved {
    * the trace names the option and its hit count goes up, as for a row built from it.
    */
   option?: string;
+  /** Names this trace row in place of `RuleActionDef.label`, for a name only the state gives ("Open the chest", ETH-383). */
+  label?: string;
 }
 
 /**

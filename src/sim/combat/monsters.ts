@@ -14,6 +14,7 @@ import type { NewEntity } from '../entities';
 import { readParams } from '../gen/params';
 import { defineGenStep } from '../gen/types';
 import type { FloorRisk, Rect } from '../gen/types';
+import { curtainsOn, inClearing, isSheltered, onCurtain } from '../shelter';
 import { canStandOn, Terrain } from '../state';
 import type { Entity, FloorId, RunState } from '../state';
 import { fillVitals, newStatsPart } from '../stats/getStat';
@@ -44,6 +45,8 @@ export interface MonsterPart {
   patrol?: MonsterPatrol;
   /** True while it sleeps (ETH-097): it takes no action until something wakes it (`sleep.ts`). Never set once it has woken. */
   asleep?: true;
+  /** A sleeper that only damage or the bell wakes (ETH-306, `wake.ts`). Set with `asleep`, never alone. */
+  dormant?: true;
 }
 
 /** Optional OOD, group, room-tether, alert, and patrol state attached when creating or spawning a monster. */
@@ -54,6 +57,8 @@ export interface NewMonsterOptions {
   alert?: MonsterAlert;
   patrol?: MonsterPatrol;
   asleep?: true;
+  /** A sleeper that only damage or the bell wakes (ETH-306). Set with `asleep`, never alone. */
+  dormant?: true;
 }
 
 /**
@@ -96,6 +101,7 @@ export function newMonster(
   if (options?.alert !== undefined) monster.alert = clonePlain(options.alert);
   if (options?.patrol !== undefined) monster.patrol = clonePlain(options.patrol);
   if (options?.asleep === true) monster.asleep = true;
+  if (options?.asleep === true && options.dormant === true) monster.dormant = true;
 
 
   return {
@@ -113,7 +119,8 @@ export function newMonster(
  * Puts a monster of def `defId` on a built floor at `pos` and returns it, at full HP. For
  * hand-built test maps, summons and profile-made monsters (a nemesis, an heirloom carrier), which
  * pass an `overlay` (ETH-117), or `options` (OOD/group/homeRoom/patrol, ETH-135). Throws on an
- * unknown def, a malformed overlay, a wall, or a tile someone it can't share with already stands on.
+ * unknown def, a malformed overlay, a wall, a sheltered tile (ETH-305), or a tile someone it can't
+ * share with already stands on.
  */
 export function spawnMonster(
   state: RunState,
@@ -130,6 +137,7 @@ export function spawnMonster(
   if (!canStandOn(def, Grid.wrap(getFloor(state, floorId).terrain).get(pos.x, pos.y))) {
     throw new RangeError(`Can't put a ${def.name} inside a wall or deep water at (${pos.x}, ${pos.y})`);
   }
+  if (isSheltered(state, floorId, pos)) throw new RangeError(`(${pos.x}, ${pos.y}) on "${floorId}" is sheltered: no monster may stand there`);
   const probe = { ...template, id: 0 } as Entity;
   const blocker = blockerAt(state, probe, floorId, pos);
   if (blocker !== undefined) throw new RangeError(`(${pos.x}, ${pos.y}) on "${floorId}" is taken by entity ${blocker.id}`);
@@ -296,12 +304,14 @@ export function respawnFloor(
   const tiles: Pos[] = [];
   // Free deep-water tiles, for a swimmer to start in (ETH-314); empty on a floor with no water.
   const wetTiles: Pos[] = [];
+  // Nothing comes back under a curtain or into the clearing behind it (ETH-305).
+  const curtains = curtainsOn(state, floorId);
   for (let y = 0; y < terrain.height; y++) {
     for (let x = 0; x < terrain.width; x++) {
       const code = terrain.get(x, y);
       if (code !== Terrain.Floor && code !== Terrain.DeepWater) continue;
       const pos = { x, y };
-      if (featureAt(state, floorId, pos) !== undefined) continue;
+      if (featureAt(state, floorId, pos) !== undefined || onCurtain(curtains, x, y) || inClearing(curtains, x, y)) continue;
       if (actorsAt(state, floorId, pos).length > 0) continue;
       if (avoid.some((a) => Math.max(Math.abs(a.x - x), Math.abs(a.y - y)) < stairsDistance)) continue;
       (code === Terrain.DeepWater ? wetTiles : tiles).push(pos);

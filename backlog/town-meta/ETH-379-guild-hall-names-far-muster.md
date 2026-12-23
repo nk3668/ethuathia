@@ -9,7 +9,7 @@ epic: town-meta
 size: S
 depends_on: []
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 ## Summary
@@ -29,3 +29,4 @@ ETH-338 settled that nothing tied to a locked dungeon is named before that dunge
 
 ## Log
 - 2026-12-22: Found while checking ETH-301. Not placed in a wave.
+- 2026-12-23: Placed in M5.6 Wave 17 by Claude (Nate left the choice).
