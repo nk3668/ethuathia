@@ -137,7 +137,7 @@ describe('equipping', () => {
     expect(hero.inventory.equipped).toEqual({ body: one(MAIL) });
 
     const view = snapshot(state).domains.items.members[hero.id];
-    expect(view?.equipped).toEqual([{ slot: 'body', def: MAIL, name: 'Riveted mail', weight: 14, value: 60, training: 'Trained with medium armor: full bonuses (Trained: trained).' }]);
+    expect(view?.equipped).toEqual([{ slot: 'body', def: MAIL, name: 'Riveted mail', quality: 'common', weight: 14, value: 60, training: 'Trained with medium armor: full bonuses (Trained: trained).' }]);
     // Worn gear doesn't count against Carry: only the jerkin in the pack does.
     expect(view?.weight).toBe(10);
 

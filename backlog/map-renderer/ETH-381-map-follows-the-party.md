@@ -2,7 +2,7 @@
 id: ETH-381
 title: Keep the map with the party when it changes floors
 type: bug
-status: idea
+status: done
 priority: P2
 milestone: M5.6
 epic: map-renderer
@@ -28,12 +28,22 @@ From reading the code; not yet reproduced in the app. The map shows the floor of
 Selecting an adventurer (their card, or `Q`/`E`, `[`/`]`) already jumps to them and keeps following. Clicking the selected card again clears the selection.
 
 ## Acceptance criteria
-- [ ] Reproduce Nate's case in the app and note which cause it was
-- [ ] When the followed adventurer dies, the map moves on to a living party member instead of staying on that floor for the rest of the run
-- [ ] The player can always see who the map is following
-- [ ] One obvious control jumps to an adventurer and keeps following them, and its tooltip says so
-- [ ] When party members are on different floors, the player can tell which floor each is on
-- [ ] Tests cover the followed adventurer dying, and another member taking the stairs first
+- [x] Reproduce Nate's case in the app and note which cause it was
+- [x] When the followed adventurer dies, the map moves on to a living party member instead of staying on that floor for the rest of the run
+- [x] The player can always see who the map is following
+- [x] One obvious control jumps to an adventurer and keeps following them, and its tooltip says so
+- [x] When party members are on different floors, the player can tell which floor each is on
+- [x] Tests cover the followed adventurer dying, and another member taking the stairs first
+
+## Spec (approved by Nate, 2026-12-23)
+- **Who is followed:** a pure function in a new `src/ui/map/follow.ts`, driven from `App.tsx` through the existing `host.setView({ follow })`. The camera uses the same answer.
+  - Someone selected and alive: always them.
+  - The followed member dies: hold about 2 seconds of unpaused time, then clear the selection and follow the first living member.
+  - Nobody selected: stay with the current member, but go with the first one to leave the shown floor by stairs.
+  - A dead member's card can still be selected to look at where they fell. The map stays there until the player picks someone else or clears it.
+- **On screen:** a chip on the map, "Following 2 Mira · Floor 4". Clicking it goes to the next living adventurer and keeps following them, and its tooltip says so. It also returns from Whole floor to Follow.
+- **Split party:** each card shows its member's floor whenever the party is on more than one.
+- **First step:** reproduce Nate's case in the app and log which cause it was.
 
 ## Notes
 - UI and snapshot view only: the run itself doesn't change, so no balance run.
@@ -43,3 +53,8 @@ Selecting an adventurer (their card, or `Q`/`E`, `[`/`]`) already jumps to them 
 ## Log
 - 2026-12-22: Created from Nate's report during Wave 13. Not placed in a wave yet.
 - 2026-12-23: Placed in M5.6 Wave 16 with ETH-380 by Claude (Nate left the choice).
+- 2026-12-23: Nate allowed merging this wave's item PRs into `m56-wave-16` after Claude's checks and a fresh-context Claude review, as this wave's waiver of an outside review. The PR to `main` waits for Nate.
+- 2026-12-23: Nate decided: after a death the map waits about 2 seconds, then moves on; it switches to whoever takes the stairs only when nobody is selected.
+- 2026-12-23: Spec approved by Nate. Started on `eth-381-map-follows`, from `m56-wave-16`; worktree `.claude/worktrees/eth-381`. Sonnet builder, Opus review. Peer review: Low.
+- 2026-12-23: Built. Reproduced at the app, store and host level (`test/ui/mapFollowApp.test.tsx`, on real sim snapshots) before the change: a selected adventurer who dies keeps the map on their floor for good, and another member taking the stairs first leaves the map behind with nothing saying whose floor it shows. Not yet tried by hand in the running app.
+- 2026-12-23: Done in [#367](https://github.com/nk3668/ethuathia/pull/367). 4,673 tests pass. A fresh-context Claude review found no blockers; its fixes: the floor tag moved off the crowded name line, `P` possesses the followed adventurer, and one death no longer leaves tags on every card. Nate's case confirmed in the running app: the followed adventurer died on floor 6 while the others went to floor 7, and the map moved on to them after the hold; with nobody selected it also went with the first to take the stairs. The cause was the death of the followed adventurer, or another member taking the stairs first. The Follow button tooltip is left to ETH-392.

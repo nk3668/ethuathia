@@ -160,7 +160,7 @@ describe('the Prepare panel', () => {
     await user.click(screen.getByRole('tab', { name: /Builds/ }));
     expect(screen.getByRole('group', { name: 'Loadout & tactics' })).toBeTruthy();
     const panel = within(screen.getByTestId('prepare-tactics'));
-    expect(panel.getByText(/Pick a class in the Party panel/)).toBeTruthy();
+    expect(panel.getByText(/Pick a class to set tactics/)).toBeTruthy();
     expect(panel.getByRole('combobox', { name: 'Stance' })).toBeTruthy();
   });
 

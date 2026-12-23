@@ -176,7 +176,7 @@ export const CONTROL_GROUPS: readonly ControlGroup[] = [
       { keys: '.', label: 'Pause and step 1 turn (unpossessed)' },
       { keys: '1 – 5', label: 'Set speed (1×, 2×, 4×, 8×, max)' },
       { keys: 'Q / E or [ / ]', label: 'Cycle living adventurers (unpossessed); [ / ] always cycle' },
-      { keys: 'P', label: 'Possess selected adventurer, or release them' },
+      { keys: 'P', label: 'Possess the selected adventurer (or the one the map follows), or release them' },
       { keys: '\\', label: 'Collapse or expand the side panel' },
       { keys: 'L', label: 'Collapse or expand the event log' },
       { keys: '?', label: 'Open or close keyboard shortcuts' },

@@ -5,7 +5,6 @@
  * summary row pointing to Town.
  */
 import { useState } from 'react';
-import type { CSSProperties } from 'react';
 import {
   CAPACITY_INFO,
   CLASSES,
@@ -49,7 +48,7 @@ import { defaultPicks, kitIdsFor, startingPicks, weaponKindForRange } from '../.
 import { Explain } from '../../codex/Explain';
 import { Button, Tooltip } from '../../kit';
 import { cx } from '../../kit/cx';
-import { PARTY_HUES } from '../../map/glyphs';
+import { SlotBadge } from '../../shell/SlotBadge';
 import { lockText, optionLabel, sortTacticOptions } from '../../tactics/optionInfo';
 import { applyPreparePartyLoadout } from '../loadoutApply';
 import styles from '../panels.module.css';
@@ -282,13 +281,10 @@ export function PartyPanel({ profile, choices, update, setLinkedBuilds, unlinkBu
             };
           })();
 
-          const hue = PARTY_HUES[i % PARTY_HUES.length] as string;
-
           return (
             <li key={i} className={styles.slot} data-stamps={stamps ? 'true' : undefined}>
-              <span className={styles.slotNumber} style={{ '--swatch': hue } as CSSProperties}>
-                {i + 1}
-              </span>
+              <SlotBadge slot={i + 1} className={styles.slotBadge} />
+              <span className="sr-only">{i + 1}</span>
               <label className={cx(styles.field, styles.fieldClass)}>
                 <span className={styles.label}>Class</span>
                 <select

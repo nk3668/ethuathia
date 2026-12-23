@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * In-dungeon UX pass (ETH-384): single-turn stepping (+1), collapsible SidePanel & Log ticker
- * with inline auto-pause Resume, compact multi-hero Party cards with PARTY_HUES swatches, desktop
+ * with inline auto-pause Resume, compact multi-hero Party cards with SlotBadge colors, desktop
  * PossessedStrip, and RunSummary KPI strip + pinned footer.
  */
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
@@ -149,7 +149,7 @@ describe('In-dungeon UX pass (ETH-384)', () => {
     expect(within(cards[0] as HTMLElement).getByRole('list', { name: 'Attributes' })).toBeTruthy();
     expect(within(cards[1] as HTMLElement).queryByRole('list', { name: 'Attributes' })).toBeNull();
     expect(within(cards[1] as HTMLElement).getByRole('button', { name: /Details/ })).toBeTruthy();
-    expect(party.querySelectorAll('[style*="--swatch"]').length).toBeGreaterThanOrEqual(2);
+    expect(party.querySelectorAll('span[data-slot][style*="--party-color"]').length).toBe(2);
 
     await user.click(within(cards[1] as HTMLElement).getByRole('button', { name: 'Oren' }));
     expect(within(cards[0] as HTMLElement).queryByRole('list', { name: 'Attributes' })).toBeNull();

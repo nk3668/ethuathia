@@ -1,12 +1,10 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import type { CSSProperties } from 'react';
 import { CLASSES, rankNumeral } from '../../content';
 import { formatNumber } from '../../core';
 import { CURRENCY_INFO, goldConversionText, itemSaleText, masteryOf, masteryProgress, masteryStepCost, multiplierText, OMEN_MULTIPLIER_TEXT } from '../../meta';
 import { FRAGMENTS, RENOWN, TROPHIES } from '../../sim';
 import type { RunReport } from '../../sim';
 import { Button, Tooltip } from '../kit';
-import { PARTY_HUES } from '../map/glyphs';
 import { nextStepHint } from '../prepare/hubSummary';
 import { ContributionBreakdown, UnattributedContribution } from '../stats/ContributionBreakdown';
 import type { CompareMember } from '../stats/PartyMetricsCompare';
@@ -23,7 +21,9 @@ import {
   RenownSourceBar,
   TrophiesFormulaContent,
 } from './RunSummaryVisuals';
+import { LogParts } from './LogParts';
 import styles from './RunSummary.module.css';
+import { SlotBadge } from './SlotBadge';
 import {
   contractsOf,
   currencyName,
@@ -182,11 +182,9 @@ function SummaryDialog({ report, run }: { report: RunReport; run?: number }) {
                 const fell = fallen.find((f) => f.actor === m.id);
                 const recordId = recorded.find((r) => r.actor === m.id)?.recordId;
                 const talents = talentBuildText(recordId === undefined ? undefined : records[recordId]?.talents);
-                const hue = PARTY_HUES[slot % PARTY_HUES.length] as string;
                 return (
                   <li key={m.id} className={styles.partyCard} data-fallen={fell !== undefined || undefined}>
-                    <span className={styles.heroDot} style={{ '--swatch': hue } as CSSProperties} aria-hidden="true" />
-                    <span className={styles.name}>{m.name}</span>{' '}
+                    <SlotBadge slot={slot + 1} /> <span className={styles.name}>{m.name}</span>{' '}
                     {fell === undefined ? <span>survived</span> : <span className={styles.fell}>✝ {fell.how} on floor {fell.depth}</span>}
                     {talents !== '' && <span> · Talents: {talents}</span>}
                     {metrics !== null && (
@@ -234,7 +232,7 @@ function SummaryDialog({ report, run }: { report: RunReport; run?: number }) {
             <ul className={styles.timeline}>
               {moments.map((m, i) => (
                 <li key={i} className={styles.timelineItem}>
-                  <span className={styles.momentTurn}>Turn {TURN_FORMAT.format(m.turn)}</span> {momentLine(m, i, nameOf).text}
+                  <span className={styles.momentTurn}>Turn {TURN_FORMAT.format(m.turn)}</span> <LogParts parts={momentLine(m, i, nameOf, party).parts} plain />
                 </li>
               ))}
             </ul>

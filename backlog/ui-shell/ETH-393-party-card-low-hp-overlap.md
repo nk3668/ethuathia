@@ -1,0 +1,31 @@
+---
+id: ETH-393
+title: Stop the Low HP mark crowding the name on party cards
+type: bug
+status: idea
+priority: P3
+milestone: M5.6
+epic: ui-shell
+size: S
+depends_on: []
+created: 2026-12-23
+updated: 2026-12-23
+---
+
+## Summary
+With the Low HP mark showing, a party card runs out of room: the role prints over the name, or the HP bar shrinks to almost nothing.
+
+## Why
+It happens just when the player most needs to read the card.
+
+## Acceptance criteria
+- [ ] On a full card at the normal 260px column width, the name, role, Low HP mark and level never overlap, with long names and roles too.
+- [ ] On a compact card, the HP bar keeps a readable width with a long name and the Low HP mark.
+- [ ] The slot badge (ETH-380) and floor tag (ETH-381) still fit.
+
+## Notes
+- Examples: "Maximiliana" with "Bulwark" on a full card; "Maximiliana" on a compact card.
+- `src/ui/shell/PartyColumn.module.css`: `.headerMeta` doesn't shrink and `.who` has `min-width: 0`.
+
+## Log
+- 2026-12-23: Found while building and reviewing ETH-381. Older than Wave 16. Not placed in a wave yet.

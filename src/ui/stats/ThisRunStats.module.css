@@ -105,15 +105,6 @@
   font-weight: var(--font-weight-medium);
 }
 
-.heroDot {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  border-radius: var(--radius-pill);
-  background: var(--swatch, var(--accent));
-  flex: none;
-}
-
 .deadMark {
   color: var(--danger);
 }

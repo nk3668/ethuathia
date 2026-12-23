@@ -191,16 +191,6 @@
   border-left-color: var(--danger);
 }
 
-.heroDot {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  border-radius: var(--radius-pill);
-  background: var(--swatch, var(--accent));
-  flex: none;
-  align-self: center;
-}
-
 .contractGrid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));

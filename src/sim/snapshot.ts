@@ -76,6 +76,8 @@ export interface ActorView {
   dormant?: true;
   /** A monster's map rank (ETH-254): `boss` for a def with the boss flag, `elite` for a non-boss with an elite tier; left out otherwise. Read-only: the map draws a mark from it. */
   rank?: 'boss' | 'elite';
+  /** Set on a seen monster whose death pays a prize (ETH-308): a Trial Hall's champion, which carries no gear. */
+  prize?: true;
   /** Active timed statuses on this actor, omitted when none (ETH-199). */
   statuses?: StatusView[];
 }
@@ -237,6 +239,7 @@ function floorView(state: RunState, floorId: FloorId): FloorView {
       ...(e.monster?.asleep === true ? { asleep: true as const } : {}),
       ...(e.monster?.dormant === true ? { dormant: true as const } : {}),
       ...(isBoss(e) ? { rank: 'boss' as const } : isElite(e) ? { rank: 'elite' as const } : {}),
+      ...(e.monster?.prize !== undefined ? { prize: true as const } : {}),
       ...(statuses.length === 0 ? {} : { statuses }),
     });
   }

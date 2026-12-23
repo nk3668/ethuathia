@@ -15,10 +15,13 @@ import { QUESTS_LOG_TEXT, QUESTS_MOMENT_TEXT } from './logText/quests';
 import { RUN_DOMAIN_LOG_TEXT, RUN_DOMAIN_MOMENT_TEXT } from './logText/run';
 import { STATS_LOG_TEXT, STATS_MOMENT_TEXT } from './logText/stats';
 import type { HighlightKind, LogCategory, LogPart, LogText, LogTextRecord, MomentText, MomentTextRecord, NameOf, Place } from './logText/types';
+import { markedNameOf, markEvent, splitMembers } from './memberNames';
+import type { PartyName } from './memberNames';
 
+export type { PartyName } from './memberNames';
 export { ruleLabel } from './logText/core';
 export { defineHighlight, mention } from './logText/types';
-export type { HighlightKind, LogCategory, LogPart, LogText, LogTextRecord, Mention, MomentText, MomentTextRecord, NameOf, Place } from './logText/types';
+export type { HighlightKind, LogCategory, LogPart, LogText, LogTextRecord, MemberPart, Mention, MomentText, MomentTextRecord, NameOf, Place } from './logText/types';
 
 /**
  * The name of a content id: its def's `name`, or for an id with no def (monsters until M1) the
@@ -47,7 +50,7 @@ export interface LogLine {
   category: LogCategory;
   /** The sentence as plain text. */
   text: string;
-  /** The sentence in parts, with content mentions to show as `Explain` links. */
+  /** The sentence in parts, with content mentions to show as `Explain` links and members' names to color. */
   parts: readonly LogPart[];
   /** Set when the event is a highlight: its kind and where it happened. */
   highlight?: Highlight;
@@ -140,7 +143,7 @@ export function highlightOf(event: SimEvent): PlacedHighlight | undefined {
  *   counted on one line until another line is shown, the turn moves on or that adventurer does
  *   anything else, a move included (ETH-303).
  */
-export function logLines(events: readonly { seq: number; event: SimEvent }[], nameOf: NameOf): LogLine[] {
+export function logLines(events: readonly { seq: number; event: SimEvent }[], nameOf: NameOf, party: readonly PartyName[] = []): LogLine[] {
   const goals = new Map<EntityId, string>();
   const lines: LogLine[] = [];
   /** The last line, while it is an AI decision that identical ones can still fold into. */
@@ -188,7 +191,7 @@ export function logLines(events: readonly { seq: number; event: SimEvent }[], na
     lines.push({
       seq,
       turn: event.turn,
-      ...describe(event, nameOf),
+      ...describe(event, nameOf, party),
       ...(highlight && { highlight }),
       ...(actors.length > 0 && { actors }),
     });
@@ -208,17 +211,20 @@ export function repeatTooltip(line: Pick<LogLine, 'turn' | 'repeat'>): string {
   return `Repeated ${repeat.count} times, turns ${line.turn} to ${repeat.lastTurn}.`;
 }
 
-/** One event as a category and a sentence, as plain text and in parts. */
-export function describe(event: SimEvent, nameOf: NameOf): Pick<LogLine, 'category' | 'text' | 'parts'> {
+/**
+ * One event as a category and a sentence, as plain text and in parts. With `party` (in slot
+ * order), its members' names come as member parts (ETH-380); the text is the same either way.
+ */
+export function describe(event: SimEvent, nameOf: NameOf, party: readonly PartyName[] = []): Pick<LogLine, 'category' | 'text' | 'parts'> {
   const entry = textOf(event);
-  const said = entry.text(event, nameOf);
-  const parts = typeof said === 'string' ? [said] : said;
+  const said = party.length === 0 ? entry.text(event, nameOf) : entry.text(markEvent(event, party), markedNameOf(nameOf, party));
+  const parts = splitMembers(typeof said === 'string' ? [said] : said, party);
   return { category: entry.category, text: partsText(parts), parts };
 }
 
-/** Log parts as plain text: each mention as its label, or its content name. */
+/** Log parts as plain text: each mention as its label, or its content name; each member by name. */
 export function partsText(parts: readonly LogPart[]): string {
-  return parts.map((p) => (typeof p === 'string' ? p : (p.label ?? contentName(p.ref)))).join('');
+  return parts.map((p) => (typeof p === 'string' ? p : 'member' in p ? p.text : (p.label ?? contentName(p.ref)))).join('');
 }
 
 /**
@@ -242,10 +248,10 @@ const UNKNOWN_MOMENT: MomentText = {
 };
 
 /** A chronicle entry as a log line (the Highlights feed). `seq` is its place in the chronicle. */
-export function momentLine(entry: ChronicleEntry, seq: number, nameOf: NameOf): LogLine {
+export function momentLine(entry: ChronicleEntry, seq: number, nameOf: NameOf, party: readonly PartyName[] = []): LogLine {
   const wording = MOMENT_TEXT[entry.kind] ?? UNKNOWN_MOMENT;
-  const said = wording.text(entry, nameOf);
-  const parts = typeof said === 'string' ? [said] : said;
+  const said = wording.text(entry, party.length === 0 ? nameOf : markedNameOf(nameOf, party));
+  const parts = splitMembers(typeof said === 'string' ? [said] : said, party);
   const place = entry.floor === null || entry.pos === null ? null : { floor: entry.floor, pos: { x: entry.pos.x, y: entry.pos.y } };
   return {
     seq,
@@ -291,6 +297,6 @@ function eventActors(event: SimEvent): EntityId[] {
 }
 
 /** A run's chronicle entries as log lines, oldest first. */
-export function momentLines(entries: readonly ChronicleEntry[], nameOf: NameOf): LogLine[] {
-  return entries.map((entry, i) => momentLine(entry, i, nameOf));
+export function momentLines(entries: readonly ChronicleEntry[], nameOf: NameOf, party: readonly PartyName[] = []): LogLine[] {
+  return entries.map((entry, i) => momentLine(entry, i, nameOf, party));
 }

@@ -26,6 +26,15 @@
   pointer-events: none;
 }
 
+/* The run status and, beside it or wrapped under it, who the map follows (ETH-381). */
+.statusRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: 100%;
+}
+
 .coachBanner {
   pointer-events: auto;
   display: flex;

@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import type { CSSProperties } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { EQUIP_SLOTS } from '../../content';
 import { isAvailable } from '../../meta';
@@ -7,15 +6,16 @@ import { NEAR_DEATH_FRACTION, optionName } from '../../sim';
 import type { EntityId } from '../../sim';
 import { Explain } from '../codex/Explain';
 import { keyHint } from '../input/keymap';
+import { floorDepthOf } from '../map/follow';
 import { runKeyAction, togglePossession } from '../input/useKeymap';
 import { Bar, Button, Card, Panel, Tooltip } from '../kit';
-import { PARTY_HUES } from '../map/glyphs';
 import { useProfileStore } from '../stores/profileStore';
 import { useSimStore } from '../stores/simStore';
 import { useUiStore } from '../stores/uiStore';
 import styles from './PartyColumn.module.css';
 import { PartyAbilities } from './PartyAbilities';
 import { EquippedGear, Pack } from './PartyPack';
+import { SlotBadge } from './SlotBadge';
 import { QueuedGives } from './GiveControls';
 import { AttributeChips, CombatStats, LevelBadge, StatusBadges, XpBar } from './PartyStats';
 import { intentView } from '../tactics/intentText';
@@ -126,7 +126,13 @@ function useMember(id: EntityId) {
       for (const st of statuses) {
         if (st.shield !== undefined && st.shield > 0) ward += st.shield;
       }
+      // A floor is shown only while some living member is on another one: for the living, while they
+      // are split; for the fallen, while the others are elsewhere.
+      const snap = s.snapshot;
+      const split = snap?.party.some((other) => other.alive && other.floor !== m.floor) ?? false;
       return {
+        depth: split && snap !== null ? floorDepthOf(m.floor, snap.floor, snap.domains.floors.deepest) : null,
+        onMap: m.floor === snap?.floor.id,
         name: m.name,
         raceId: m.raceId,
         classId: m.classId,
@@ -143,6 +149,27 @@ function useMember(id: EntityId) {
         awaitingInput: m.awaitingInput,
       };
     }),
+  );
+}
+
+/**
+ * Which floor a member is on while a living member is on another (ETH-381). The floor the map shows is marked
+ * with a ring glyph and a border, and says so to screen readers.
+ */
+function FloorTag({ name, alive, depth, onMap }: { name: string; alive: boolean; depth: number; onMap: boolean }) {
+  const where = `${name} ${alive ? 'is' : 'fell'} on floor ${depth}`;
+  return (
+    <Tooltip
+      content={
+        onMap ? `${where}, the floor the map shows.` : `${where}, not the floor the map shows. Select their card to show it.`
+      }
+    >
+      <span className={styles.floorTag} data-on-map={onMap || undefined} tabIndex={0}>
+        {onMap && <span aria-hidden="true">◉ </span>}
+        Floor {depth}
+        {onMap && <span className="sr-only">, on the map</span>}
+      </span>
+    </Tooltip>
   );
 }
 
@@ -215,7 +242,6 @@ function PartyCard({ id, slot, compact, cardView, onChangeView }: PartyCardProps
   const showStats = cardView === 'all' || cardView === 'stats';
   const showGear = cardView === 'all' || cardView === 'gear';
   const showPack = (cardView === 'all' && selected) || cardView === 'pack';
-  const hue = PARTY_HUES[(slot - 1) % PARTY_HUES.length] as string;
 
   const nameButton = (
     <button
@@ -224,13 +250,13 @@ function PartyCard({ id, slot, compact, cardView, onChangeView }: PartyCardProps
       aria-pressed={selected}
       onClick={() => select(selected ? null : id)}
     >
-      <span className={styles.slot} style={{ '--swatch': hue } as CSSProperties} aria-hidden="true">
-        {slot}
-      </span>
+      <SlotBadge slot={slot} />
       {member.name}
     </button>
   );
   const lowHp = member.alive && member.maxHp > 0 && member.hp / member.maxHp < NEAR_DEATH_FRACTION;
+  const floorTag =
+    member.depth === null ? null : <FloorTag name={member.name} alive={member.alive} depth={member.depth} onMap={member.onMap} />;
   const hp = (
     <Bar
       label="HP"
@@ -267,6 +293,7 @@ function PartyCard({ id, slot, compact, cardView, onChangeView }: PartyCardProps
           <span className={styles.dead}>✝ Dead</span>
         )}
         {member.alive && <StatusBadges id={id} compact />}
+        {floorTag !== null && <div className={styles.compactFloor}>{floorTag}</div>}
       </Card>
     );
   }
@@ -295,9 +322,12 @@ function PartyCard({ id, slot, compact, cardView, onChangeView }: PartyCardProps
           <LevelBadge id={id} classId={member.classId} />
         </span>
       </div>
-      <p className={styles.kind}>
-        <Explain id={member.raceId}>{contentName(member.raceId)}</Explain> <Explain id={member.classId}>{contentName(member.classId)}</Explain>
-      </p>
+      <div className={styles.kindLine}>
+        <p className={styles.kind}>
+          <Explain id={member.raceId}>{contentName(member.raceId)}</Explain> <Explain id={member.classId}>{contentName(member.classId)}</Explain>
+        </p>
+        {floorTag}
+      </div>
       {untrained && (
         <Tooltip content="A teaser recruit: a class or race a run has revealed but the town hasn't bought yet. It plays normally and earns Mastery for its class.">
           <p className={styles.untrained} tabIndex={0}>

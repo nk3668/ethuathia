@@ -100,6 +100,16 @@ function besideTile({ state, entity }: OutcomeCtx): Pos {
   return entity.pos;
 }
 
+/** A monster group id nobody on `floorId` has. A stored section's groups are renumbered as it joins. */
+function nextGroupId(state: RunState, floorId: FloorId): number {
+  let next = 1;
+  for (const id of getFloor(state, floorId).entities) {
+    const group = state.entities[id]?.monster?.groupId;
+    if (group !== undefined && group >= next) next = group + 1;
+  }
+  return next;
+}
+
 /** Gives `qty` of item `id`: into the user's pack, or onto the ground at or beside the encounter. */
 function grant(ctx: OutcomeCtx, id: string, qty: number, to: 'pack' | 'floor' | 'beside'): void {
   const { state, actor, emit, entity } = ctx;
@@ -155,15 +165,26 @@ const HANDLERS: OutcomeHandlers = {
     ctx.emit({ type: 'fragmentsAwarded', amount: outcome.amount, source: def.id, name: def.name, floor: entity.floor, pos: { x: entity.pos.x, y: entity.pos.y } });
   },
   spawn(ctx, outcome) {
-    const { state, entity, emit } = ctx;
-    const overlay = outcome.scaled === true ? scaledToDanger(MONSTERS.get(outcome.monster), floorDanger(state, getFloor(state, entity.floor).depth)) : undefined;
+    const { state, entity, def, emit } = ctx;
+    const danger = floorDanger(state, getFloor(state, entity.floor).depth);
+    const { retinue, prize, lootTier } = outcome;
+    // A leader and its retinue share a group, so they are alerted and give chase together.
+    const options = retinue === undefined ? undefined : { groupId: nextGroupId(state, entity.floor) };
+    const barred = (tile: Pos) => isSheltered(state, entity.floor, tile) || (retinue !== undefined && featureAt(state, entity.floor, tile) !== undefined);
     let count = 0;
-    while (count < (outcome.count ?? 1)) {
-      const pos = arrivalTile(state, entity.floor, entity.pos, (tile) => isSheltered(state, entity.floor, tile));
-      if (pos === null) break;
-      spawnMonster(state, outcome.monster, entity.floor, pos, overlay);
-      count++;
-    }
+    const call = (monster: string, wanted: number, above: number, tier?: number): void => {
+      const scaled = outcome.scaled === true ? scaledToDanger(MONSTERS.get(monster), danger + above) : undefined;
+      const overlay = tier === undefined ? scaled : { ...scaled, lootTier: tier };
+      for (let i = 0; i < wanted; i++) {
+        const pos = arrivalTile(state, entity.floor, entity.pos, barred);
+        if (pos === null) return;
+        const spawned = spawnMonster(state, monster, entity.floor, pos, overlay, options);
+        if (prize !== undefined && monster === outcome.monster && spawned.monster !== undefined) spawned.monster.prize = { source: def.id, ...prize };
+        count++;
+      }
+    };
+    call(outcome.monster, outcome.count ?? 1, outcome.above ?? 0, lootTier);
+    if (retinue !== undefined) call(retinue.monster, retinue.count, 0);
     if (count > 0) emit({ type: 'encounterSpawned', ...place(ctx), count });
   },
   bellWard(ctx, outcome) {

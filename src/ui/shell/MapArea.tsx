@@ -6,6 +6,7 @@ import { useProfileStore } from '../stores/profileStore';
 import { useSimStore } from '../stores/simStore';
 import { useUiStore } from '../stores/uiStore';
 import { ChronicleToast } from './ChronicleToast';
+import { FollowChip } from './FollowChip';
 import { FoesZonesStrip } from './FoesZonesStrip';
 import styles from './MapArea.module.css';
 import { PossessedStrip } from './PossessedStrip';
@@ -31,7 +32,10 @@ export function MapArea() {
         <MapCanvas />
       </div>
       <div className={styles.topStack}>
-        <RunStatusPill />
+        <div className={styles.statusRow}>
+          <RunStatusPill />
+          <FollowChip />
+        </div>
         {runs === 0 && !coachDismissed && !targetingActive && error === null && (
           <div role="region" aria-label="First run tips" className={styles.coachBanner}>
             <span>

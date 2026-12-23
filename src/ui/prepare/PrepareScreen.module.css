@@ -293,16 +293,6 @@
   gap: var(--space-1);
 }
 
-.switcherBadge {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  border-radius: var(--radius-pill);
-  background: var(--swatch);
-  font-size: 0;
-  flex: none;
-}
-
 .switcherSub {
   color: var(--text-muted);
   font-size: var(--font-size-label);

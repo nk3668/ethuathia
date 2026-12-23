@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { CSSProperties } from 'react';
 import { TACTICS } from '../../content';
 import {
   availableClasses,
@@ -19,10 +18,10 @@ import type { RunChoiceKey, RunChoices } from '../../meta';
 import { defaultPicks } from '../../sim';
 import { Button, Panel, Tabs, Tooltip } from '../kit';
 import type { TabItem } from '../kit';
-import { PARTY_HUES } from '../map/glyphs';
 import { OptionsPanel } from '../shell/OptionsPanel';
 import { OUTCOME_LOOK } from '../shell/runSummaryText';
 import { SaveOptions } from '../shell/SaveOptions';
+import { SlotBadge } from '../shell/SlotBadge';
 import { GraveyardPanel } from '../stats/GraveyardPanel';
 import { StatsPanel } from '../stats/StatsPanel';
 import { useProfileStore } from '../stores/profileStore';
@@ -184,7 +183,6 @@ export function PrepareScreen() {
           const pick = choices.party.slots[i] ?? RANDOM_PICK;
           const cls = pick.classId === null ? undefined : classes.find((c) => c.id === pick.classId);
           const slotUnspent = unspent.bySlot[i] ?? 0;
-          const hue = PARTY_HUES[i % PARTY_HUES.length] as string;
           const subline =
             cls === undefined
               ? 'Class defaults'
@@ -205,8 +203,8 @@ export function PrepareScreen() {
               onClick={() => setActiveSlot(i)}
             >
               <span className={styles.switcherTop}>
-                <span className={styles.switcherBadge} style={{ '--swatch': hue } as CSSProperties} aria-hidden="true" />
-                {i + 1} · {cls === undefined ? 'Random' : cls.name}
+                <SlotBadge slot={i + 1} />
+                <span className="sr-only">{i + 1}</span> {cls === undefined ? 'Random' : cls.name}
                 {slotUnspent > 0 ? ` (${slotUnspent} unspent)` : ''}
               </span>
               <span className={styles.switcherSub}>{subline}</span>

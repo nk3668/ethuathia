@@ -22,6 +22,13 @@ export const HIGHLIGHT_REVIVED = defineHighlight({
   description: 'A fallen party member is called back to their feet during the run.',
 });
 
+/** A Trial Hall's champion fell (ETH-308). */
+export const HIGHLIGHT_PRIZE_WON = defineHighlight({
+  id: 'prizeWon',
+  label: 'A champion is beaten',
+  description: 'The party killed the champion its challenge called, and won the Trial Hall’s prize.',
+});
+
 /**
  * A wipe cost part of the run's earnings (ETH-120). A chronicle moment only: it is not a log
  * highlight (the run is over, so there is nothing to pause), so it is not in the Options list.
@@ -160,6 +167,14 @@ export const RUN_DOMAIN_LOG_TEXT: LogTextRecord<RunDomainEvent> = {
     highlight: HIGHLIGHT_REVIVED,
     text: (e, nameOf) => [nameOf(e.by), ' calls ', e.name, ' back with ', mention(e.source), ` (${e.hp}/${e.maxHp} HP).`],
   },
+  prizeWon: {
+    category: 'loot',
+    highlight: HIGHLIGHT_PRIZE_WON,
+    text: (e) => [
+      mention(e.def),
+      ` is beaten: each survivor on the floor earns ${formatNumber(e.xp)} XP, and every class in the party gains ${formatNumber(e.mastery)} Mastery XP at run end (both before bonuses).`,
+    ],
+  },
   fragmentsAwarded: {
     category: 'loot',
     text: (e) => [e.source.startsWith('monster.') ? mention(e.source, e.name) : e.name, `: +${formatNumber(e.amount)} Chart Fragments.`],
@@ -252,6 +267,12 @@ export const RUN_DOMAIN_MOMENT_TEXT: MomentTextRecord = {
     kind: HIGHLIGHT_REVIVED,
     category: 'combat',
     text: (m, nameOf) => `${nameOf(m.actors[0] ?? 0)} was called back from death${onFloor(m.depth)}.`,
+  },
+  prizeWon: {
+    kind: HIGHLIGHT_PRIZE_WON,
+    category: 'combat',
+    // "The party beat the trial champion on floor 8."
+    text: (m) => ['The party beat ', mention(m.ids[0] ?? '', MONSTERS.has(m.ids[0] ?? '') ? `the ${MONSTERS.get(m.ids[0] ?? '').name.toLowerCase()}` : 'a champion'), `${onFloor(m.depth)}.`],
   },
   earningsLost: {
     kind: MOMENT_EARNINGS_LOST,

@@ -8,7 +8,8 @@
  *   diminishing share (`MASTERY_SHARES`, highest earner first), and a temporary companion half
  *   (`MASTERY_COMPANION_SHARE`) outside that ordering;
  * - a run-end bonus, once per class: so much per floor of the deepest depth reached and per
- *   objective completed (contracts and bounties).
+ *   objective completed (contracts and bounties), plus what a Trial Hall's champion was worth
+ *   (ETH-308).
  *
  * Mastery isn't currency, so a wipe doesn't take 25% of it. Talent points (one per level) are
  * only banked until M4 (ETH-088) lets adventurers spend them. All helpers are pure.
@@ -140,7 +141,10 @@ export interface MasteryBonus {
   readonly objectives: number;
   readonly depthXp: number;
   readonly objectiveXp: number;
-  /** The percent Field Instructors add to both terms (0 without them). */
+  /** What a Trial Hall's champion was worth (ETH-308), and that with the percent. Both absent when none was beaten. */
+  readonly trial?: number;
+  readonly trialXp?: number;
+  /** The percent Field Instructors add to every term (0 without them). */
   readonly percent: number;
   readonly total: number;
 }
@@ -161,7 +165,7 @@ export interface ClassMasteryGain {
 const partyExtras = z.array(
   z.object({ actor: z.number(), name: z.string(), classId: z.string(), companion: z.literal(true).optional() }),
 );
-const xpExtras = z.object({ byActor: z.record(z.string(), z.object({ xp: z.number() })) });
+const xpExtras = z.object({ byActor: z.record(z.string(), z.object({ xp: z.number() })), trialMastery: z.number().optional().catch(undefined) });
 
 /** Objectives that count toward the bonus: contracts and bounties (building quests are contracts). */
 const COUNTED_OWNERS: readonly string[] = ['contract', 'bounty'];
@@ -192,7 +196,17 @@ export function masteryShares(result: RunResult, bonusPercent = 0): MasteryShare
   const percent = Math.max(0, bonusPercent);
   const depthXp = Math.round(depth * MASTERY_BONUS_PER_DEPTH * (1 + percent / 100));
   const objectiveXp = Math.round(objectives * MASTERY_BONUS_PER_OBJECTIVE * (1 + percent / 100));
-  const bonus: MasteryBonus = { depth, objectives, depthXp, objectiveXp, percent, total: depthXp + objectiveXp };
+  const trial = xp.success ? Math.max(0, xp.data.trialMastery ?? 0) : 0;
+  const trialXp = Math.round(trial * (1 + percent / 100));
+  const bonus: MasteryBonus = {
+    depth,
+    objectives,
+    depthXp,
+    objectiveXp,
+    ...(trial > 0 ? { trial, trialXp } : {}),
+    percent,
+    total: depthXp + objectiveXp + trialXp,
+  };
 
   const classIds = [...new Set(party.data.map((m) => m.classId))];
   return classIds.map((classId) => {

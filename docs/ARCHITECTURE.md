@@ -1029,7 +1029,8 @@ merchants and keepers later. Build on this; don't add a second feature part, act
   one use and the builder that places it rolls it; invariant `floors.encounterLoot`). `HANDLERS` in `floors/encounterOutcomes.ts` is exhaustive over the kinds, so a new kind
   doesn't compile without its handler. A section item adds its own there (rolling a loot table,
   waking an area, revealing a floor, a reward on a kill). `spawn` takes `scaled` (ETH-387), which
-  raises what it brings out to the floor's Danger ("A section's own monsters" below).
+  raises what it brings out to the floor's Danger ("A section's own monsters" below), and with `above`,
+  `lootTier`, `prize` and `retinue` can call a marked champion ("Trial Hall" below).
 - **Part:** `{ kind: 'encounter', encounter, usesLeft, used, rolled, data? }`. `usesLeft` is `null`
   without a limit. `rolled` (a placement table's results, taken from the front) and `data` are
   secret: the AI never reads them and the snapshot leaves them out (`publicFeature`). Invariant
@@ -1089,8 +1090,8 @@ map shows (ETH-307, below).
 
 The shipped game registers the Collapsed Survey (ETH-307, below), the Treasure Vault (ETH-304: `content/treasureVault.ts`, its builder
 `floors/treasureVault.ts`) and the Elder Grove (ETH-305: `content/elderGrove.ts`, `floors/elderGrove.ts`,
-below), and the Silent Bellfoundry (ETH-306: `content/silentBellfoundry.ts`, `floors/silentBellfoundry.ts`,
-below), all registered in `domains.ts`. `tools/testSection.ts` registers one more for tests and
+below), the Silent Bellfoundry (ETH-306: `content/silentBellfoundry.ts`, `floors/silentBellfoundry.ts`,
+below) and the Trial Hall (ETH-308: `content/trialHall.ts`, `floors/trialHall.ts`, below), all registered in `domains.ts`. `tools/testSection.ts` registers one more for tests and
 `npm run sim -- --test-section`; nothing under `src/` imports it.
 
 **Run config.** `openSections` lists the types the guild can open (ETH-301 fills it, ETH-303 reads it);
@@ -1329,6 +1330,31 @@ on the last floor): a rubble gallery, one two-wide opening, and a camp with the 
 
 On a mapped floor the frontier is every unseen mapped tile the actor can walk to, plus known tiles next
 to ground that is neither seen nor mapped; unseen rock on the map draws nobody.
+
+**Trial Hall (ETH-308).** `section.trial_hall` (32x20 to 44x28): one open hall with single-tile
+pillars and `feature.challenge_stone` in the middle. Nothing hostile is placed in it.
+`content/trialHall.ts`, builder `floors/trialHall.ts`.
+
+- **The strike** (`encounter.challenge_stone`, once, `reach: 'adjacent'`) is a `spawn` outcome:
+  `monster.trial_champion` `scaled` and `above: 2` (two Danger over the floor), `lootTier: 2` (an elite
+  to tactics, carrying no gear), and a `retinue` of two `monster.trial_second` at the floor's Danger.
+  All three share one group and one `encounterSpawned` event, and none stands on a feature. `above`
+  needs `scaled`; `prize` needs a count of 1.
+- **The prize** is `MonsterPart.prize` on the champion (`run/prize.ts`). `killActor` pays it whatever
+  killed it, once: `prizeWon`, then 28 XP x floor depth to each living party member on the floor
+  (`grantXp`, reason `trial`), then `fragmentsAwarded` for 10. Snapshots show only `prize: true` on a
+  monster in view. No Fragments at the strike.
+- **Mastery.** `track.xp` folds `prizeWon` into the optional `trialMastery`, and `masteryShares` adds
+  it to each class in the party once, enlarged by the Mastery bonus percent, kept through a wipe.
+- **When the AI strikes** (`floors/sectionChallenge.ts`, any section whose def has `challenge`). The
+  stance's entry rule must still hold and no living member on the floor may be below the HP they flee
+  at; otherwise, while the visit is `inside`, the reward row is skipped (the trace note carries no HP
+  reading or name, so it logs once), the visit ends once there is nothing else to see (`sectionLeft`
+  with the full reason), and the stone is not come back for. Then the party hunts any
+  threat in sight, gathers beside the stone and strikes. A possessed adventurer strikes at will.
+- **While the champion lives** (`challengeStands`, read from the monster) a leaving stance stays, and
+  with the hall seen and the champion out of sight the party waits at the stone. Waiting stuck
+  detection bounds that and gives up the section. Fleeing, heading out and retreat are unchanged.
 
 ### Items (ETH-061)
 
@@ -2329,8 +2355,8 @@ run counters. The UI never sees `RunState`.
 
 As built (ETH-010), in `src/sim/snapshot.ts`: `snapshot(state, view?)` where `ViewOptions` is
 `{ floor?, follow? }`: a floor id, or (ETH-058) an entity whose floor to show, which the UI sets
-to the selected adventurer through `SimHost.setView`; the default is the first living party
-member's floor. A `Snapshot` has `turn`, `seed`,
+to the adventurer the map follows (ETH-381, `ui/map/follow.ts`) through `SimHost.setView`; the
+default is the first living party member's floor. A `Snapshot` has `turn`, `seed`,
 `floor` and `party`. `floor` carries `terrain` (a `Uint8Array` copy of the party memory: 0 never
 seen, else 1 + the `Terrain` code), `visible` (the `partyVisible` mask), the remembered
 `features`, and `actors` standing on tiles in view only. `party` has one card per member (name,
@@ -3507,8 +3533,8 @@ else is plain TypeScript, and all but `MapRenderer` and `AsciiTheme` run without
   `fitView` picks the largest whole cell size that shows the floor and centers it.
   `followView` uses `FOLLOW_CELL_HEIGHT` (20 CSS px) cells and keeps its scroll until the
   target comes within `FOLLOW_MARGIN` (25%) of an edge, never scrolling past the floor's edges
-  and centering a floor smaller than the view. `followTarget` is the selected adventurer if
-  alive on the shown floor, else the first living one.
+  and centering a floor smaller than the view. `followTarget` is the followed adventurer's
+  position, alive or fallen, or nothing while the snapshot is still of another floor (ETH-381).
 - **`GlyphTheme`**: `aspect` (cell width over height), `setCellSize(w, h)` in device pixels,
   `invalidate()` and `drawCell(ctx, x, y, glyphId, state)`. The cell size is the renderer's
   choice (it changes with the camera mode and pixel ratio), so it is set on the theme rather
@@ -3556,7 +3582,8 @@ As built (ETH-014), in `ui/input/`:
   living member, and with nobody alive it changes nothing. `Tab` is never bound, so focus
   navigation keeps working.
 - **Possession (ETH-066):** `P` is `togglePossession`: it possesses the selected living
-  adventurer (or the first living one, which it selects) or releases the possessed one; a
+  adventurer (or the one the map follows, else the first living one, which it selects) or releases
+  the possessed one; a
   double-click on an adventurer on the map and the card's Possess button do the same. Bindings
   have optional `shift` (must or must not be held), `when: 'possessed' | 'unpossessed'` and
   `repeat` (holding the key repeats). `POSSESSED_KEYS` only match while a living adventurer is

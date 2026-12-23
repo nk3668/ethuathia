@@ -147,7 +147,7 @@
   display: block;
   height: 100%;
   flex: 0 0 auto;
-  background: var(--swatch, var(--accent));
+  background: var(--party-color, var(--accent));
 }
 
 .matrixScroll {
@@ -209,7 +209,7 @@
   width: 7px;
   height: 7px;
   border-radius: var(--radius-pill);
-  background: var(--swatch, var(--accent));
+  background: var(--party-color, var(--accent));
   flex: none;
 }
 

@@ -140,6 +140,38 @@ state without relying on color:
 
 In dev mode, `?kit` on the dev server URL opens a gallery of every component and state.
 
+### 2.8 Adventurer colors
+
+Each party slot has one color (ETH-380), defined once in `src/ui/partyColors.ts`. It belongs to
+the slot, not to the adventurer, and a fifth slot and beyond would reuse the four in order.
+
+| Slot | Color |
+|---|---|
+| 1 | `#fff0a0` |
+| 2 | `#5fa8ff` |
+| 3 | `#e86fc0` |
+| 4 | `#8edb5a` |
+
+Where it shows:
+
+- **Map:** the `@` and the off-screen edge marker (§4.1). A low-HP marker is `--danger` instead.
+- **Slot badge** (`shell/SlotBadge`): the slot number in `--bg-app` on the color, beside the name on
+  party cards (full and compact), the Tactics tab, the possessed strip, the map's follow chip
+  (§4.4), This run stats and the run summary's party. The badge is hidden from screen readers, which hear the name.
+- **Names** in log lines, highlights, the Chronicle toast and the run summary's Moments: the name
+  in the color, a little bolder: 700 in the monospaced log (JetBrains Mono has only 400 and 700,
+  with one advance width, so lines don't shift), 500 in the Inter places. A past run uses its recorded party's order. A name two members
+  share stays plain where the sim wrote it into a sentence, since it could be either. So does a
+  name inside a longer content name (the Marrow of "Marrow pie").
+
+The color is never the only sign (§7): the number or the name is always there. It is not used for
+selection, possession, low HP or death, which keep their own signs. Every color is at least
+4.5:1 on all four `--bg-*` surfaces, the four stay apart under protan, deutan and tritan vision,
+and none repeats a token (`test/ui/partyColors.test.tsx`).
+
+On the Prepare screen the party, tactics and talent panels show the badge for each open slot (ETH-392).
+A locked slot keeps a plain muted number.
+
 ---
 
 ## 3. In-run layout
@@ -231,7 +263,7 @@ remembered Prepare choices).
 
 ```
 ╭───────────────────────────╮
-│ 1  Mira            Lv 6   │   number badge in the member's map hue
+│ 1  Mira            Lv 6   │   number badge in the slot's color (§2.8)
 │    Human Vanguard         │   muted; each word is an Explain link
 │ HP ▓▓▓▓▓▓▓░░░   41 / 58   │
 │ MP ▓▓▓░░░░░░░   12 / 40   │
@@ -258,6 +290,13 @@ mono, e.g. `» Hasted 12`. A harmful status has a dashed `--danger` outline, and
 says "(harmful)" in words, with the description and turns left. Dead members show no badges,
 and compact cards leave them out.
 
+**Floor tags (ETH-381).** While living members are on more than one floor, each of their cards
+shows "Floor N" with a tooltip. A fallen member's card shows it while any living member is on
+another floor than where they lie, so someone left behind doesn't keep tags on the whole party.
+The tag sits at the right of the race and class line (wrapping under long names); a compact card
+gives it a row of its own. The tag for the floor the map shows also has a `◉` glyph and a border,
+and reads "Floor N, on the map" to screen readers.
+
 The selected card has an accent border. A possessed adventurer's card shows a filled accent
 header reading "Possessed", so the state is clear without relying on the border color.
 
@@ -273,7 +312,7 @@ releases them.
 ### 3.3 Log
 
 Monospace, newest at the bottom, prefix icon and color by category. Entity and item names in a
-line are `Explain` links. AI lines always end with the rule and the reason in parentheses.
+line are `Explain` links, and a party member's name is in their slot's color (§2.8). AI lines always end with the rule and the reason in parentheses.
 
 Until M1 adds filters and links, the log (ETH-012) is plain text: a turn column, the category
 prefix and a sentence. It leaves out moves and waits, which the map shows, and shows an AI
@@ -310,7 +349,7 @@ wipe's loss) keeps the `★` and the accent color but is plain text, not a butto
 
 | Thing | Glyph | Color |
 |---|---|---|
-| Adventurer | `@` | Party hue by slot: `#f2c14e`, `#5cc2c7`, `#e07fb0`, `#8fd16a` |
+| Adventurer | `@` | Party color by slot (§2.8): `#fff0a0`, `#5fa8ff`, `#e86fc0`, `#8edb5a` |
 | Monster | letter by family (`g` goblin-kind, `r` rodent, `Z` undead…) | Hue by family; brighter means more dangerous |
 | Wall | `#` | `#b9c2ce` |
 | Floor | `.` | `#6f7a89` |
@@ -333,6 +372,10 @@ wipe's loss) keeps the `★` and the accent color but is plain text, not a butto
 | Survey stake (Collapsed Survey gate) | `÷` sealed, `º` open | `#d9b46c` bold sealed; `#9a8560` open |
 | Survey notes | `¿`, `_` once read | `#f0e2b6` bold; `#8a8166` once read |
 | Rubble burrower | `w` | `#9c7a4f` |
+| Challenge arch (Trial Hall gate) | `Þ` sealed, `þ` open | `#d8c07a` bold sealed; `#9c8b58` open |
+| Challenge stone | `Ð`, `ð` once struck | `#e3d3a0` bold; `#8f8668` spent |
+| Trial champion | `C` | `#e0b45c` |
+| Champion’s second | `c` | `#c9a878` |
 | Corpse | `%` | `#c9887a` (visible tiles only; drawn over features, under items) |
 | Ground zone | `~` | `#4ad295` (Codex icon; on the map, drawn as translucent tile washes + corner/dashed/diagonal strokes under overlays so glyphs stay readable) |
 | Item | by category: `!` potion, `*` thrown flask or reagent, `?` scroll, `%` food, `)` melee weapon, `}` ranged weapon (sling, bow), `[` armor, `=` ring, `"` amulet, `$` gold (bold), `,` junk, `&` relic (bold) | Per item: Mending draught `#e3706b`, Quickstep tonic `#8fd16a`, Scroll of renewal `#d9c58a`, Scroll of identify `#9ec5e6`, Scroll of uncursing `#e8e0c5`, Trail biscuit `#c9a36b`, Field ration `#b9d68a`, Peppered jerky `#c47b4e`, Marrow pie `#b08a5a`, Bitterroot chew `#9fc7a8`, Saffron flatbread `#f0d77a`, Honey cake `#e8b24a`, Hunter’s feast `#d9863a`, Iron hatchet `#b8c4cf`, Quilted jerkin `#9c8f7a`, Skinning knife `#c9d1d9`, Oak cudgel `#a07850`, Ashwood staff `#d8c9a3`, Arming sword `#e6edf3` (bold), Longsword `#f1e9c8` (bold), Flanged mace `#9aa7b3` (bold), Riveted mail `#b8c4cf` (bold), Forged breastplate `#9fb4c7` (bold), Round shield `#c08a52`, Iron cap `#8f9ba6`, Grip gloves `#a8865e`, Soft boots `#7d6a55`, Copper band `#c87f4a`, Garnet signet `#c2414b`, Owl-eye ring `#d9a441`, Knotwork pendant `#b08d57`, Hearthstone amulet `#e08a5a` (bold), Sling `#c9b48a`, Shortbow `#d3b27a` (bold), Stitched sling `#d9c79c`, Recurve shortbow `#e0c48c` (bold), Trail dirk `#d3dbe3`, Ironshod staff `#cfc3a3` (bold), Bearded axe `#c4ced8` (bold), Banded shield `#b98f5c` (bold), Thunderpod `#c9a0ff`, Hobbling tar `#6b5a8a`, Ridge boots `#8a7660`, Scribe’s coat `#a79a82`, Brow helm `#9ca8b3` (bold), Runed stave `#7fd1ff` (bold), Sigil buckler `#7fd1ff` (bold), Wardstone band `#6fb7e8` (bold), Steambound staff `#78d4c8` (bold), Mistweave coat `#78b8c8`, Sea-glass pendant `#6fd1c2` (bold), Calling salt `#e6d8a8`, Kilnforged maul `#c48356` (bold), Brine sabre `#b4d6e4` (bold), Heartwood axe `#9c8b68` (bold), Reed stiletto `#9fc59e` (bold), Salt-runed staff `#d9e3e8` (bold), Yew warbow `#c8a567` (bold), Braided sling `#c9be9e` (bold), Saltplate coat `#cfd9df` (bold), Ironbole plate `#9c8f78` (bold), Sporeweave jerkin `#a8ba8e` (bold), Catacomb kite `#b5b8bf` (bold), Brineglass band `#78c4c9` (bold), Root talisman `#8fa868` (bold), Catacomb sallet `#c2bba6` (bold), Brinehide gloves `#9fbcc0` (bold), Rootsole boots `#a09072` (bold), Oathblade greatsword `#e6dcc0` (bold), Fathom cleaver `#6ea2b8` (bold), Citadel warhammer `#d0d5dd` (bold), Umbral dirk `#8e7fb5` (bold), Abyssal crozier `#9ec4d9` (bold), Tidebone bow `#d8e3e8` (bold), Vowplate hauberk `#dad2b8` (bold), Fathom scale `#5897b0` (bold), Dusk mantle `#7b6f9e` (bold), Oath tower shield `#d0cbb8` (bold), Seal signet `#e0d6b0` (bold), Court medallion `#ece3c8` (bold), Oathwatch helm `#d6cfa9` (bold), Fathom gauntlets `#6f94b8` (bold), Dusk treads `#8a7fae` (bold), gold `#f2c14e`, Bent nail `#8a8f96`, Ember Reliquary `#ffb347`, Guild anvil `#8d99a6`, Star-iron `#9fb4d9`, Chained folio `#c4a7e7`, Sealed index `#d9b08c`, Surveyor’s case `#d8c79a` (bold). Items are drawn over features and under actors; remembered items are dimmed like terrain |
@@ -369,9 +412,33 @@ what the map shows.
 
 ### 4.4 Camera
 
-Two modes, toggled at the map's corner: **follow** the selected adventurer at a fixed cell
-size, or **fit** the whole floor to the map area. The canvas is scaled for the display's pixel
-ratio so glyphs stay sharp.
+Two modes, toggled at the map's corner: **follow** one adventurer at a fixed cell size, or
+**fit** the whole floor to the map area. The canvas is scaled for the display's pixel ratio so
+glyphs stay sharp.
+
+**Who is followed (ETH-381).** The map shows the followed adventurer's floor, in both modes, and
+the follow camera scrolls to them. The rules are in `src/ui/map/follow.ts`:
+
+- A selected living adventurer is always followed (possessing selects).
+- With nobody selected, the map stays with the adventurer it follows, but goes with the first
+  living one to change floors off the shown floor (two in one snapshot: party order). A member on
+  another floor changing floors doesn't switch it. A possessed adventurer is never left.
+- When the followed adventurer dies, the map holds on that floor for 2 seconds of unpaused time,
+  then clears the selection and follows the possessed member if one lives, else the first living
+  one. Selecting someone during the
+  hold takes effect at once; pausing freezes it.
+- Selecting a fallen adventurer shows where they fell until the player picks someone else or
+  clears the selection.
+- With the whole party dead the map stays put. A new run starts with nobody selected.
+
+**The follow chip** sits beside the run status at the map's top-left (wrapping under it when
+narrow): "Following 2 Mira · Floor 4", or "Showing 2 Mira · Floor 4" in Whole floor. It is a
+button that selects and follows the next living adventurer and returns to Follow; its tooltip
+names who that is, says whether the current one was selected or picked automatically, and gives
+the key. In the hold it reads "2 Mira fell · Floor 4 · moving on", and on a fallen member being
+looked at "2 Mira fell here · Floor 4", with a dashed border. It is hidden while targeting and
+after a sim error, and announces nothing by itself. With nobody selected, the next and previous
+adventurer keys also count from the followed one.
 
 ### 4.5 As built (ETH-013)
 
@@ -379,15 +446,15 @@ ratio so glyphs stay sharp.
   90% of the cell height, centered. Follow mode uses 20 CSS px rows (12 px wide); fit mode uses
   the largest whole size that shows the floor. Sizes are whole device pixels at any pixel ratio.
 - **Follow** scrolls only when the adventurer comes within a quarter of the view from an edge,
-  so the map doesn't shift on every step, and never past the floor's edges. With nobody
-  selected it follows the first living party member. There is no scroll animation, so there is
-  nothing to turn off under reduced motion.
+  so the map doesn't shift on every step, and never past the floor's edges. Who it follows is in
+  §4.4 (ETH-381). There is no scroll animation, so there is nothing to turn off under reduced
+  motion.
 - **Remembered** glyphs keep 30% of their saturation and are drawn 40% of the way from
   `--bg-app` to that color. The tooltip says "Remembered, not in view" or "In view", so fog never
   rests on brightness alone.
 - **Glyph table:** terrain and features take their glyph and color from their content
   definitions (ETH-015, `findGlyph`); a test checks them against the §4.1 table. Party members
-  use their slot hue. Monsters without a family glyph yet use the first letter of their name in
+  use their slot color (§2.8). Monsters without a family glyph yet use the first letter of their name in
   `#e3706b`; anything unknown is a `?`.
 - **Party badges:** the slot number in bold at the cell's bottom-right, outlined in the
   background color, in cells at least 14 device px high.

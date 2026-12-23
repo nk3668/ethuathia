@@ -7,7 +7,7 @@ import type { CSSProperties } from 'react';
 import { ABILITIES } from '../../content';
 import { formatNumber } from '../../core';
 import { Tooltip } from '../kit';
-import { PARTY_HUES } from '../map/glyphs';
+import { partyColorStyle } from '../partyColors';
 import { contentName } from '../shell/text';
 import { EMPTY_ACTOR_METRICS } from '../stores/runMetrics';
 import type { ActorMetrics, RunMetrics } from '../stores/runMetrics';
@@ -35,7 +35,7 @@ interface HeroRow {
   readonly name: string;
   readonly className?: string;
   readonly fallenDepth?: number;
-  readonly hue: string;
+  readonly slot: number;
   readonly m: ActorMetrics;
   readonly dmg: {
     readonly attack: number;
@@ -90,7 +90,7 @@ function buildRows(party: readonly CompareMember[], metrics: RunMetrics): HeroRo
       name: member.name,
       className: member.className,
       fallenDepth: member.fallenDepth,
-      hue: PARTY_HUES[slot % PARTY_HUES.length] as string,
+      slot: slot + 1,
       m,
       dmg: {
         attack: ds.attack?.damage ?? 0,
@@ -168,7 +168,7 @@ function metricValue(r: HeroRow, metric: CompactMetric): number {
 function HeroTag({ row, showFallen = true }: { readonly row: HeroRow; readonly showFallen?: boolean }) {
   return (
     <span className={styles.heroTag}>
-      <span className={styles.heroDot} style={{ '--swatch': row.hue } as CSSProperties} aria-hidden="true" />
+      <span className={styles.heroDot} style={partyColorStyle(row.slot)} aria-hidden="true" />
       <span className={styles.heroName}>{row.name}</span>
       {showFallen && row.fallenDepth !== undefined && (
         <span className={styles.fallenPill}>✝ F{row.fallenDepth}</span>
@@ -197,7 +197,7 @@ function ShareStrip({
             .filter((r) => pick(r) > 0)
             .map((r) => (
               <span key={r.id} className={styles.shareLegendItem}>
-                <span className={styles.heroDot} style={{ '--swatch': r.hue } as CSSProperties} aria-hidden="true" />
+                <span className={styles.heroDot} style={partyColorStyle(r.slot)} aria-hidden="true" />
                 {r.name} {sharePct(pick(r), total)}%
               </span>
             ))}
@@ -210,7 +210,7 @@ function ShareStrip({
             <span
               key={r.id}
               className={styles.shareSeg}
-              style={{ '--swatch': r.hue, width: `${Math.max(2, (pick(r) / total) * 100)}%` } as CSSProperties}
+              style={{ ...partyColorStyle(r.slot), width: `${Math.max(2, (pick(r) / total) * 100)}%` } as CSSProperties}
             />
           ))}
       </div>
@@ -333,7 +333,7 @@ export function PartyMetricsCompare({ party, metrics, variant }: PartyMetricsCom
                     className={styles.shareSeg}
                     style={
                       {
-                        '--swatch': r.hue,
+                        ...partyColorStyle(r.slot),
                         width: `${Math.max(2, (metricValue(r, compactMetric) / total) * 100)}%`,
                       } as CSSProperties
                     }
@@ -349,7 +349,7 @@ export function PartyMetricsCompare({ party, metrics, variant }: PartyMetricsCom
                     <span className={styles.barTrack} aria-hidden="true">
                       <span
                         className={styles.shareSeg}
-                        style={{ '--swatch': r.hue, width: barPct(val, maxVal) } as CSSProperties}
+                        style={{ ...partyColorStyle(r.slot), width: barPct(val, maxVal) } as CSSProperties}
                       />
                     </span>
                     <span className={styles.compactValue}>
@@ -419,7 +419,7 @@ export function PartyMetricsCompare({ party, metrics, variant }: PartyMetricsCom
                   <span className={styles.leaderLabel}>{l.label}:</span>
                   <span
                     className={styles.heroDot}
-                    style={{ '--swatch': l.pick.row.hue } as CSSProperties}
+                    style={partyColorStyle(l.pick.row.slot)}
                     aria-hidden="true"
                   />
                   <strong className={styles.leaderName}>{l.pick.row.name}</strong>

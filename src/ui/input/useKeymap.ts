@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import type { Pos } from '../../core';
 import type { EntityId, Snapshot } from '../../sim';
+import { useFollowStore } from '../stores/followStore';
 import { useSimStore } from '../stores/simStore';
 import { cycleSelection, useUiStore } from '../stores/uiStore';
 import {
@@ -26,8 +27,8 @@ export function possessedId(snapshot: Snapshot | null): EntityId | null {
 }
 
 /**
- * Possesses the selected adventurer (or the first living one, which is then selected), or
- * releases the one possessed (ETH-066). Possessing selects the adventurer, so the map follows it.
+ * Possesses the selected adventurer (or, with none, the one the map follows, else the first
+ * living one, which is then selected), or releases the one possessed (ETH-066). Possessing selects the adventurer, so the map follows it.
  */
 export function togglePossession(): void {
   const sim = useSimStore.getState();
@@ -37,7 +38,10 @@ export function togglePossession(): void {
   const possessed = possessedId(snapshot);
   const selected = snapshot.party.find((m) => m.id === ui.selected && m.alive);
   const releasing = possessed !== null && (selected === undefined || selected.id === possessed);
-  const actor = releasing ? possessed : (selected ?? snapshot.party.find((m) => m.alive))?.id;
+  const followedId = useFollowStore.getState().followed;
+  const living = snapshot.party.filter((m) => m.alive);
+  const fallback = living.find((m) => m.id === followedId) ?? living[0];
+  const actor = releasing ? possessed : (selected ?? fallback)?.id;
   if (actor === undefined) return;
   const { targeting } = ui;
   if (targeting !== null && (!isThrowOrder(targeting.source) || targeting.actor === actor)) {
@@ -74,8 +78,9 @@ export function runKeyAction(action: KeyAction, hotkey?: { code: string; shift?:
       sim.setSpeed(action.speed);
       break;
     case 'cycleSelection': {
-      // The map's follow camera and the party cards both read `selected`, so they move with it.
-      ui.select(cycleSelection(sim.snapshot?.party ?? [], ui.selected, action.step));
+      // The map's follow camera and the party cards both move with `selected`. With nobody
+      // selected, next and previous count from the adventurer the map follows (ETH-381).
+      ui.select(cycleSelection(sim.snapshot?.party ?? [], ui.selected ?? useFollowStore.getState().followed, action.step));
       break;
     }
     case 'togglePossession':

@@ -10,6 +10,7 @@ import { aimTiles, cursorEvaluation } from '../input/targetPreview';
 import type { TargetingState } from '../input/targeting';
 import { possessedId, togglePossession } from '../input/useKeymap';
 import { useMediaQuery } from '../shell/useMediaQuery';
+import { useFollowStore } from '../stores/followStore';
 import { useSimStore } from '../stores/simStore';
 import { useUiStore } from '../stores/uiStore';
 import type { MapFocus } from '../stores/uiStore';
@@ -322,6 +323,7 @@ export function MapCanvas() {
       // A focus on another floor can't be shown; the camera follows as usual.
       renderer.draw(snap, {
         ...view,
+        followed: useFollowStore.getState().followed,
         hover: activeTarget !== null ? null : view.hover,
         focus: place && place.floor === snap.floor.id ? place.pos : null,
         pulse: pulseRef.current,
@@ -416,8 +418,11 @@ export function MapCanvas() {
       if (shouldScheduleMap) schedule();
       else if (shouldScheduleOverlay) overlay.schedule();
     });
+    // Who is followed can change with no new snapshot, e.g. to someone on the same floor.
+    const offFollow = useFollowStore.subscribe(schedule);
     return () => {
       disposed = true;
+      offFollow();
       unsubscribe();
       clearFlashTimer();
       clearFlashTimerRef.current = () => undefined;
@@ -469,7 +474,7 @@ export function MapCanvas() {
     if (step && snap) {
       e.preventDefault();
       pointerRef.current = null;
-      const from = hover ?? followTarget(snap, selected)?.pos ?? { x: 0, y: 0 };
+      const from = hover ?? followTarget(snap, useFollowStore.getState().followed ?? selected)?.pos ?? { x: 0, y: 0 };
       setHover({
         x: Math.min(Math.max(from.x + (hover ? step.x : 0), 0), snap.floor.width - 1),
         y: Math.min(Math.max(from.y + (hover ? step.y : 0), 0), snap.floor.height - 1),

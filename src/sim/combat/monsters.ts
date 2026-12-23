@@ -5,7 +5,7 @@
 import { clampRange, clonePlain, Grid, Rng, seedState } from '../../core';
 import type { Pos } from '../../core';
 import { ecologyTagsOf, MONSTERS, monsterKey, monsterRules, templateDefs } from '../../content';
-import type { DungeonDef, DungeonEcology, MonsterDef } from '../../content';
+import type { DungeonDef, DungeonEcology, MonsterDef, MonsterPrize } from '../../content';
 import { newAiPart } from '../ai/types';
 import type { Rule } from '../ai/types';
 import { actorsAt, addEntity, blockerAt, featureAt, getFloor } from '../entities';
@@ -47,6 +47,11 @@ export interface MonsterPart {
   asleep?: true;
   /** A sleeper that only damage or the bell wakes (ETH-306, `wake.ts`). Set with `asleep`, never alone. */
   dormant?: true;
+  /**
+   * What its death pays (ETH-308), and the encounter that called it. Deleted as it is paid. The party is
+   * told when such a monster is called and when it dies, so whether one still lives is no secret.
+   */
+  prize?: MonsterPrize & { source: string };
 }
 
 /** Optional OOD, group, room-tether, alert, and patrol state attached when creating or spawning a monster. */

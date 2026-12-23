@@ -184,22 +184,10 @@
   gap: var(--space-1);
 }
 
-.slotNumber {
+.slotBadge {
   grid-area: num;
   align-self: start;
-  display: inline-grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
   margin-top: var(--space-4);
-  background: var(--bg-panel);
-  border: var(--border-width) solid var(--swatch);
-  border-radius: var(--radius-control);
-  color: var(--swatch);
-  font-family: var(--font-mono);
-  font-size: var(--font-size-label);
-  font-weight: var(--font-weight-heading);
-  font-variant-numeric: tabular-nums;
 }
 
 .slotNumberLocked {

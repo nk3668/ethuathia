@@ -23,7 +23,6 @@ import {
   lineTiles,
   MapRenderer,
   Overlay,
-  PARTY_HUES,
   parseHex,
   rememberedColor,
   slotRect,
@@ -32,6 +31,7 @@ import {
   toHex,
   visibleRange,
 } from '../../src/ui/map';
+import { PARTY_COLORS } from '../../src/ui/partyColors';
 import type { AtlasCanvas, CellState, GlyphTheme, MapContext, View } from '../../src/ui/map';
 import { FOCUS_SPREAD, focusSpread } from '../../src/ui/map/MapRenderer';
 import { cellFog, cellGlyph, cellOverlay, encodeCell, tileSubject, ZoneMark } from '../../src/ui/map/scene';
@@ -126,7 +126,7 @@ describe('glyphs', () => {
       expect(section).toContain(`\`${glyph.ch}\``);
       expect(section.toLowerCase()).toContain(glyph.color);
     }
-    for (const hue of PARTY_HUES) expect(section.toLowerCase()).toContain(hue);
+    for (const hue of PARTY_COLORS) expect(section.toLowerCase()).toContain(hue);
     expect(glyphStyle('terrain.wall')).toMatchObject({ ch: '#', color: '#b9c2ce' });
     expect(glyphStyle('terrain.floor')).toMatchObject({ ch: '.', color: '#6f7a89' });
     expect(glyphStyle('feature.door.closed').ch).toBe('+');
@@ -136,9 +136,9 @@ describe('glyphs', () => {
   });
 
   it('give party members their slot hue and a slot number badge', () => {
-    expect(glyphStyle('party.1')).toEqual({ ch: '@', color: PARTY_HUES[0], badge: '1' });
-    expect(glyphStyle('party.4')).toEqual({ ch: '@', color: PARTY_HUES[3], badge: '4' });
-    expect(glyphStyle('party.5')).toEqual({ ch: '@', color: PARTY_HUES[0], badge: '5' });
+    expect(glyphStyle('party.1')).toEqual({ ch: '@', color: PARTY_COLORS[0], badge: '1' });
+    expect(glyphStyle('party.4')).toEqual({ ch: '@', color: PARTY_COLORS[3], badge: '4' });
+    expect(glyphStyle('party.5')).toEqual({ ch: '@', color: PARTY_COLORS[0], badge: '5' });
   });
 
   it('fall back for content without a glyph yet', () => {
@@ -158,7 +158,7 @@ describe('colors', () => {
   it('dim and desaturate remembered glyphs, keeping them above the background', () => {
     const lum = (hex: string) => parseHex(hex).reduce((a, c) => a + c, 0);
     const spread = (hex: string) => Math.max(...parseHex(hex)) - Math.min(...parseHex(hex));
-    for (const color of ['#b9c2ce', '#6f7a89', '#c08a4a', '#ffffff', ...PARTY_HUES]) {
+    for (const color of ['#b9c2ce', '#6f7a89', '#c08a4a', '#ffffff', ...PARTY_COLORS]) {
       const dim = rememberedColor(color, BG);
       expect(lum(dim)).toBeLessThan(lum(color));
       expect(lum(dim)).toBeGreaterThan(lum(BG));
@@ -389,10 +389,16 @@ describe('camera', () => {
     const [mira, oren] = snap.party as [Snapshot['party'][number], Snapshot['party'][number]];
     expect(followTarget(snap, oren.id)?.id).toBe(oren.id);
     expect(followTarget(snap, null)?.id).toBe(mira.id);
+    // Followed where she fell (ETH-381).
     mira.alive = false;
-    expect(followTarget(snap, mira.id)?.id).toBe(oren.id);
+    expect(followTarget(snap, mira.id)).toEqual({ id: mira.id, pos: mira.pos });
+    expect(followTarget(snap, null)?.id).toBe(oren.id);
     oren.alive = false;
     expect(followTarget(snap, null)).toBeNull();
+    // A snapshot still of another floor than theirs: nowhere to scroll, rather than to someone else.
+    oren.alive = true;
+    mira.floor = 'elsewhere';
+    expect(followTarget(snap, mira.id)).toBeNull();
   });
 
   it('maps points to tiles and back', () => {
@@ -489,7 +495,7 @@ describe('AsciiTheme', () => {
       { ch: '#', color: '#b9c2ce', font: '400 18px Mono' },
       { ch: '#', color: rememberedColor('#b9c2ce', BG), font: '400 18px Mono' },
       { ch: '>', color: '#ffffff', font: '700 18px Mono' },
-      { ch: '@', color: PARTY_HUES[1], font: '400 18px Mono' },
+      { ch: '@', color: PARTY_COLORS[1], font: '400 18px Mono' },
       { ch: '2', color: '#e3e8ee', font: '700 8px Mono' },
     ]);
     const copies = calls.filter((c) => c.name === 'drawImage');
