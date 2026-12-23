@@ -1,5 +1,7 @@
 /** Gates in the UI (ETH-303): log lines, look and hover text, and the map across the floor growing. */
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { UPGRADES } from '../../src/content';
+import type { UpgradeNodeDef } from '../../src/content';
 import { createRun, getEntity, moveEntity, snapshot, step } from '../../src/sim';
 import type { ActorEntity, RunState, SimEvent, Snapshot } from '../../src/sim';
 import { reachableTiles } from '../../src/ui/input/targetSight';
@@ -44,6 +46,24 @@ describe('a sealed gate', () => {
     const feature = snap.floor.features.find((f) => f.def === TEST_GATE_ID);
     expect(feature && featureGlyphId(feature)).toBe(`${TEST_GATE_ID}.sealed`);
     expect(hover(snap, section.gate.x, section.gate.y)).toContain(`Test gate (sealed): the way to the Test Hall. ${NEEDS}`);
+  });
+
+  it('is logged as one the guild can open when the run holds its chart', () => {
+    const { events } = atGate([TEST_SECTION_ID]);
+    const sighted = events.find((e) => e.type === 'gateSighted') as SimEvent;
+    expect(line(sighted)).toBe('Mira finds the test gate, sealed, on the way to the Test Hall. The guild has its chart, so it can be opened.');
+  });
+
+  it('names the chart in that line when a node sells it', () => {
+    const { events } = atGate([TEST_SECTION_ID]);
+    const sighted = events.find((e) => e.type === 'gateSighted') as SimEvent;
+    const node = { ...(UPGRADES.all()[0] as UpgradeNodeDef), id: 'upgrade.test_chart_line', name: 'Test Plans', requires: [], grants: [{ kind: 'unlock' as const, id: TEST_SECTION_ID }] };
+    const all = vi.spyOn(UPGRADES, 'all').mockReturnValue([node]);
+    try {
+      expect(line(sighted)).toContain('The guild has its chart, the Test Plans, so it can be opened.');
+    } finally {
+      all.mockRestore();
+    }
   });
 
   it('says how to open it once the guild has the chart', () => {

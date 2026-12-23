@@ -114,6 +114,7 @@ describe('finding a gate', () => {
     const { events } = control(state, 0, sectionOf(state).approach);
     const [sighted] = ofType(events, 'gateSighted');
     expect(sighted).toMatchObject({ section: TEST_SECTION_ID, pos: gate, floor: D1 });
+    expect(sighted).not.toHaveProperty('charted');
     expect(gatesOf(state).map((e) => [e.id, e.def, e.pos])).toEqual([[next, TEST_GATE_ID, gate]]);
     expect(floorOf(state).terrain.cells[tileOf(state, gate)]).toBe(Terrain.Wall);
     expect(snapshot(state).floor.features).toContainEqual({ pos: gate, def: TEST_GATE_ID, feature: { kind: 'gate', section: TEST_SECTION_ID, open: false } });
@@ -136,6 +137,18 @@ describe('finding a gate', () => {
     expect(ofType(events, 'gateSighted')).toHaveLength(1);
     expect(ofType(step(state, []), 'gateSighted')).toEqual([]);
     expect(gatesOf(state)).toHaveLength(1);
+  });
+
+  it.each([
+    { chart: 'without', make: () => config(), flag: {} },
+    { chart: 'with', make: () => unlocked(), flag: { charted: true } },
+  ])('flags the sighting $chart the chart, seen on the way or at the start', ({ make, flag }) => {
+    const unseen = createRun(make(), seedWith(make(), undefined, (s) => gatesOf(s).length === 0));
+    const atStart = createRun(make(), seedWith(make(), undefined, (s) => gatesOf(s).length > 0));
+    for (const events of [control(unseen, 0, sectionOf(unseen).approach).events, step(atStart, [])]) {
+      const [sighted] = ofType(events, 'gateSighted');
+      expect(sighted && 'charted' in sighted ? { charted: sighted.charted } : {}).toEqual(flag);
+    }
   });
 
   it('plays the same with and without the section, unlocked or not, until the gate is seen', () => {

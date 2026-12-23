@@ -18,8 +18,11 @@ import { joinSection } from './sectionJoin';
 import { mayOpenForVisit, onGateOpened } from './sectionVisit';
 
 export type GateEvent =
-  /** A party member first saw the gate entity `feature`. Says which section it leads to, and no more. */
-  | { type: 'gateSighted'; actor: EntityId; feature: EntityId; section: string; floor: FloorId; pos: Pos }
+  /**
+   * A party member first saw the gate entity `feature`. Says which section it leads to, and `charted` if the run holds
+   * that section's chart (`RunConfig.openSections`, absent otherwise), and no more.
+   */
+  | { type: 'gateSighted'; actor: EntityId; feature: EntityId; section: string; charted?: true; floor: FloorId; pos: Pos }
   | { type: 'gateOpened'; actor: EntityId; feature: EntityId; section: string; floor: FloorId; pos: Pos }
   /** The player asked for a sealed gate the guild can't open. Costs no turn. */
   | { type: 'gateRefused'; actor: EntityId; section: string; reason: string; floor: FloorId; pos: Pos };

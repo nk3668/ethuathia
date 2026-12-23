@@ -1,5 +1,5 @@
 /** Log wording for the floors domain's events (`src/sim/floors/`). One entry per event type. */
-import { BONUS_SECTIONS, chartNeeded, ENCOUNTERS, findDef } from '../../../content';
+import { BONUS_SECTIONS, chartHeld, chartNeeded, ENCOUNTERS, findDef } from '../../../content';
 import type { FloorsEvent } from '../../../sim';
 import { mention } from './types';
 import type { LogTextRecord } from './types';
@@ -43,7 +43,7 @@ export const FLOORS_LOG_TEXT: LogTextRecord<FloorsEvent> = {
     category: 'discovery',
     text: (e, nameOf) => {
       const { gate, way } = gateOf(e.section);
-      return [`${nameOf(e.actor)} finds the `, gate, `, sealed, on the way to the ${way}. ${chartNeeded(e.section)}`];
+      return [`${nameOf(e.actor)} finds the `, gate, `, sealed, on the way to the ${way}. ${e.charted === true ? chartHeld(e.section) : chartNeeded(e.section)}`];
     },
   },
   gateOpened: {

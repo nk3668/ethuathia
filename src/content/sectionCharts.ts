@@ -18,3 +18,9 @@ export function chartNeeded(sectionId: string): string {
   const seller = BUILDINGS.has(node.building) ? `, sold by the ${BUILDINGS.get(node.building).name}` : '';
   return `It needs ${node.name}${seller}. A chart bought during a run works from the next descent.`;
 }
+
+/** "The guild has its chart, the Vault Plans, so it can be opened." */
+export function chartHeld(sectionId: string): string {
+  const node = sectionChart(sectionId);
+  return `The guild has its chart${node === undefined ? '' : `, the ${node.name}`}, so it can be opened.`;
+}

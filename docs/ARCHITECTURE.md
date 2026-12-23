@@ -1111,7 +1111,8 @@ little. It also marks a gate already seen as open. It emits nothing.
 **Gates (ETH-303).** The gate is a `gate` feature part (`section`, `open`), `floors/gates.ts`.
 
 - **Made on sight.** `perceive` creates the entity the first time the stored gate tile is in view
-  (`floors/gateSight.ts`) and emits `gateSighted`; `announceRememberedEncounters` covers one in view at
+  (`floors/gateSight.ts`) and emits `gateSighted` (with `charted` when the run holds its chart, which the
+  log words accordingly); `announceRememberedEncounters` covers one in view at
   the start. Until then nothing outside `Floor.section` mentions the section. Its tile stays rock until
   opened, so movement, sight, targeting and noise need no rules for it.
 - **Opening.** A possessed adventurer (a bump into it, as `openDoor` then `openGate`, or F with no

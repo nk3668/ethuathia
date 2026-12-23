@@ -117,6 +117,9 @@ export function rememberedTerrain(memory: FloorMemory, pos: Pos): Terrain | null
   return code === 0 ? null : ((code - 1) as Terrain);
 }
 
+/** The `charted` flag of a `gateSighted` event. */
+const charted = (state: RunState, section: string): { charted?: true } => (state.config.openSections?.includes(section) === true ? { charted: true } : {});
+
 /**
  * Updates the party's memory with what `actorId` sees now: each visible tile's terrain and
  * feature are recorded, replacing what was remembered there. Tiles out of sight keep their last
@@ -155,7 +158,7 @@ export function perceive(state: RunState, actorId: EntityId, emit?: Emit): Pos[]
         emit({ type: 'encounterSighted', actor: actorId, feature: feature.id, encounter: part.encounter, floor: actor.floor, pos: { x, y } });
       }
       if (emit !== undefined && part.kind === 'gate' && before?.kind !== 'gate') {
-        emit({ type: 'gateSighted', actor: actorId, feature: feature.id, section: part.section, floor: actor.floor, pos: { x, y } });
+        emit({ type: 'gateSighted', actor: actorId, feature: feature.id, section: part.section, ...charted(state, part.section), floor: actor.floor, pos: { x, y } });
       }
       memory.features[i] = { def: feature.def, feature: clonePlain(part) };
     }
@@ -176,7 +179,7 @@ export function announceRememberedEncounters(state: RunState, actorId: EntityId,
     if (part?.kind !== 'encounter' && part?.kind !== 'gate') continue;
     if (memory.features[e.pos.y * width + e.pos.x]?.feature.kind !== part.kind) continue;
     const at = { floor: floorId, pos: { x: e.pos.x, y: e.pos.y } };
-    if (part.kind === 'gate') emit({ type: 'gateSighted', actor: actorId, feature: e.id, section: part.section, ...at });
+    if (part.kind === 'gate') emit({ type: 'gateSighted', actor: actorId, feature: e.id, section: part.section, ...charted(state, part.section), ...at });
     else emit({ type: 'encounterSighted', actor: actorId, feature: e.id, encounter: part.encounter, ...at });
   }
 }

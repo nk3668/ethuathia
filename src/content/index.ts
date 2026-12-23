@@ -25,7 +25,7 @@ export type { FeatureDef } from './features';
 export { defineFloorType, FLOOR_HALLS, FLOOR_TYPE_KIND, FLOOR_TYPES } from './floors';
 export { BONUS_SECTION_KIND, BONUS_SECTIONS, defineBonusSection } from './bonusSections';
 export type { BonusSectionDef, SectionSize } from './bonusSections';
-export { chartNeeded, sectionChart } from './sectionCharts';
+export { chartHeld, chartNeeded, sectionChart } from './sectionCharts';
 export { SECTION_HEALTHY_PERCENT, sectionEntryOf, sectionRuleText, sectionStanceName } from './sectionRules';
 export type { SectionEntry } from './sectionRules';
 export type { FloorStepRef, FloorTypeDef } from './floors';
