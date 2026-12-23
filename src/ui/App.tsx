@@ -1,15 +1,15 @@
 import { useEffect } from 'react';
 import { createSaveStore } from '../platform';
 import type { SaveStore } from '../platform';
-import type { EntityId, RunConfig, SimHost } from '../sim';
+import type { RunConfig, SimHost } from '../sim';
 import { WorkerHost } from './host/workerHost';
 import { AppShell } from './shell/AppShell';
 import { watchAutoPause } from './shell/autoPause';
+import { watchFollow } from './stores/followStore';
 import { bindSaveStore, useProfileStore } from './stores/profileStore';
 import { setRunStarter, useRunStore, watchAutoRestart } from './stores/runStore';
 import type { StartRunOptions } from './stores/runStore';
 import { bindHost, useSimStore } from './stores/simStore';
-import { useUiStore } from './stores/uiStore';
 
 export interface AppProps {
   /** Makes the sim host. Defaults to a Web Worker; tests pass an `InlineHost`. */
@@ -42,12 +42,8 @@ export function App({ createHost = createWorkerHost, seed, createSaveStore: make
     const unbind = bindHost(host);
     // Pauses on the highlight kinds ticked in Options.
     const unwatch = watchAutoPause();
-    // The map shows the selected adventurer's floor, so it follows them down the stairs.
-    const follow = (id: EntityId | null) => host.setView(id === null ? {} : { follow: id });
-    follow(useUiStore.getState().selected);
-    const offSelect = useUiStore.subscribe((now, before) => {
-      if (now.selected !== before.selected) follow(now.selected);
-    });
+    // The map shows the followed adventurer's floor, so it stays with the party (ETH-381).
+    const offFollow = watchFollow(host);
     // A run ends (ETH-062): bank its result in the profile, save, and show the run summary.
     const offEnded = host.onRunEnded((report) => {
       const profile = useProfileStore.getState();
@@ -97,7 +93,7 @@ export function App({ createHost = createWorkerHost, seed, createSaveStore: make
     // The game waits on the Prepare screen until the player descends (CLAUDE.md §2).
     useRunStore.getState().openPrepare();
     return () => {
-      offSelect();
+      offFollow();
       offEnded();
       offStarter();
       unwatchRestart();

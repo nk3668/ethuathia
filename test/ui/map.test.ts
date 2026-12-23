@@ -389,10 +389,16 @@ describe('camera', () => {
     const [mira, oren] = snap.party as [Snapshot['party'][number], Snapshot['party'][number]];
     expect(followTarget(snap, oren.id)?.id).toBe(oren.id);
     expect(followTarget(snap, null)?.id).toBe(mira.id);
+    // Followed where she fell (ETH-381).
     mira.alive = false;
-    expect(followTarget(snap, mira.id)?.id).toBe(oren.id);
+    expect(followTarget(snap, mira.id)).toEqual({ id: mira.id, pos: mira.pos });
+    expect(followTarget(snap, null)?.id).toBe(oren.id);
     oren.alive = false;
     expect(followTarget(snap, null)).toBeNull();
+    // A snapshot still of another floor than theirs: nowhere to scroll, rather than to someone else.
+    oren.alive = true;
+    mira.floor = 'elsewhere';
+    expect(followTarget(snap, mira.id)).toBeNull();
   });
 
   it('maps points to tiles and back', () => {

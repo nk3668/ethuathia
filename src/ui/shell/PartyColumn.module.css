@@ -115,7 +115,17 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Race and class, with the floor tag (ETH-381) at the right, or under them when they are long. */
+.kindLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+}
+
 .kind {
+  flex: 1 1 auto;
+  min-width: 0;
   margin: 0;
   color: var(--text-muted);
 }
@@ -212,6 +222,12 @@
   min-width: 0;
 }
 
+/* The compact card has no room beside the HP bar, so the floor tag takes a row of its own. */
+.compactFloor {
+  grid-column: 1 / -1;
+  display: flex;
+}
+
 .compactBar {
   flex: 1 1 auto;
   min-width: 0;
@@ -258,6 +274,24 @@
 /* Worn gear (ETH-043): the slot before each worn item. */
 .packSlot {
   color: var(--text-muted);
+}
+
+/* "Floor 4" while the party is split (ETH-381); the map's floor also has a glyph and a border. */
+.floorTag {
+  flex-shrink: 0;
+  margin-inline-start: auto;
+  padding: 0 var(--space-1);
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-control);
+  color: var(--text-muted);
+  font-size: var(--font-size-label);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.floorTag[data-on-map] {
+  border-color: var(--border-strong);
+  color: var(--text);
 }
 
 /* A possessed adventurer (ETH-066): a filled accent header, so it never rests on the border color. */

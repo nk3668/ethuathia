@@ -2329,8 +2329,8 @@ run counters. The UI never sees `RunState`.
 
 As built (ETH-010), in `src/sim/snapshot.ts`: `snapshot(state, view?)` where `ViewOptions` is
 `{ floor?, follow? }`: a floor id, or (ETH-058) an entity whose floor to show, which the UI sets
-to the selected adventurer through `SimHost.setView`; the default is the first living party
-member's floor. A `Snapshot` has `turn`, `seed`,
+to the adventurer the map follows (ETH-381, `ui/map/follow.ts`) through `SimHost.setView`; the
+default is the first living party member's floor. A `Snapshot` has `turn`, `seed`,
 `floor` and `party`. `floor` carries `terrain` (a `Uint8Array` copy of the party memory: 0 never
 seen, else 1 + the `Terrain` code), `visible` (the `partyVisible` mask), the remembered
 `features`, and `actors` standing on tiles in view only. `party` has one card per member (name,
@@ -3507,8 +3507,8 @@ else is plain TypeScript, and all but `MapRenderer` and `AsciiTheme` run without
   `fitView` picks the largest whole cell size that shows the floor and centers it.
   `followView` uses `FOLLOW_CELL_HEIGHT` (20 CSS px) cells and keeps its scroll until the
   target comes within `FOLLOW_MARGIN` (25%) of an edge, never scrolling past the floor's edges
-  and centering a floor smaller than the view. `followTarget` is the selected adventurer if
-  alive on the shown floor, else the first living one.
+  and centering a floor smaller than the view. `followTarget` is the followed adventurer's
+  position, alive or fallen, or nothing while the snapshot is still of another floor (ETH-381).
 - **`GlyphTheme`**: `aspect` (cell width over height), `setCellSize(w, h)` in device pixels,
   `invalidate()` and `drawCell(ctx, x, y, glyphId, state)`. The cell size is the renderer's
   choice (it changes with the camera mode and pixel ratio), so it is set on the theme rather
@@ -3556,7 +3556,8 @@ As built (ETH-014), in `ui/input/`:
   living member, and with nobody alive it changes nothing. `Tab` is never bound, so focus
   navigation keeps working.
 - **Possession (ETH-066):** `P` is `togglePossession`: it possesses the selected living
-  adventurer (or the first living one, which it selects) or releases the possessed one; a
+  adventurer (or the one the map follows, else the first living one, which it selects) or releases
+  the possessed one; a
   double-click on an adventurer on the map and the card's Possess button do the same. Bindings
   have optional `shift` (must or must not be held), `when: 'possessed' | 'unpossessed'` and
   `repeat` (holding the key repeats). `POSSESSED_KEYS` only match while a living adventurer is
