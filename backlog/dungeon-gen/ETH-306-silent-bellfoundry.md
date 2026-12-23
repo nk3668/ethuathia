@@ -60,3 +60,4 @@ See [ETH-292](../town-meta/ETH-292-underfold-currency.md) and [ETH-293](../dunge
 - 2026-12-23: "Takes damage" means losing HP: a blow a shield swallows, a status or a shove doesn't wake a sentinel. The spent bell is drawn `¡`, which the spec didn't reserve.
 - 2026-12-23: The spec's "every sentinel is between the bell and the way out" leaves the first hall with only moulds when the entrance is near the middle (62 of 150 generated sections). Kept as specified and reported to Nate.
 - 2026-12-23: Still to do with the wave: a look in the browser. The sentinels' numbers are untuned until ETH-299.
+- 2026-12-23: Browser check done on the merged wave (a progressed party of four, seed 1, floor 2): doors, moulds, bell, dormant sentinels, the ward badge "until spent", log lines and Codex pages all read as specified, with no console errors.

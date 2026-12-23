@@ -1,0 +1,31 @@
+---
+id: ETH-390
+title: Keep the foes strip behind the Codex window
+type: bug
+status: idea
+priority: P3
+milestone: M5.6
+epic: ui-shell
+size: S
+depends_on: []
+created: 2026-12-23
+updated: 2026-12-23
+---
+
+## Summary
+With foes in sight, the foes and zones strip is drawn on top of the open Codex window and hides part of its entry list.
+
+## Why
+The Codex covers the whole screen, so nothing from the map should show over it.
+
+## Acceptance criteria
+- [ ] No map overlay (foes strip, possessed strip, map pills) shows over the Codex window.
+- [ ] The strip still shows over the map as before.
+
+## Notes
+- `FoesZonesStrip.module.css` has `z-index: 16` and `PossessedStrip.module.css` 20; the Codex backdrop in `CodexPanel.module.css` has 15.
+- ETH-290 changes the order of the two strips below 1000px. Build them together or in turn.
+
+
+## Log
+- 2026-12-23: Found in the Wave 15 browser check. Older than the wave. Not placed in a wave yet.
