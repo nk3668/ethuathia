@@ -16,6 +16,7 @@ import { itemName } from '../items/name';
 import { runEffects } from '../stats/effects';
 import type { ActorEntity, EntityId, FloorId, RunState } from '../state';
 import { arrivalTile } from './dungeon';
+import { storedLoot } from './encounterLoot';
 import { encounterTarget, encounterUseRng, hasUses, isDraughtOutcome, pickChoice, pickEntry } from './encounters';
 import type { EncounterEntity } from './encounters';
 import { gateForInteract, OPEN_GATE_ACTION } from './gates';
@@ -99,6 +100,17 @@ const HANDLERS: OutcomeHandlers = {
   gold(ctx, outcome) {
     ctx.state.domains.items.gold += outcome.amount;
     ctx.emit({ type: 'encounterGranted', ...place(ctx), gold: outcome.amount, qty: outcome.amount });
+  },
+  // The item was rolled with the floor (ETH-304). It is reported as the user sees it, so masked.
+  loot(ctx) {
+    const { state, actor, emit, entity } = ctx;
+    const item = storedLoot(entity.feature);
+    if (item === undefined) return;
+    delete entity.feature.data?.loot;
+    const known = isInstanceTypeKnown(state, item);
+    const name = itemName(state, item, actor);
+    addToInventory(actor, item);
+    emit({ type: 'encounterGranted', ...place(ctx), item: item.def, name, ...(known ? {} : { identified: false as const }), qty: item.qty });
   },
   // The tracker folds the event into the run's at-risk Fragments (ETH-300).
   fragments(ctx, outcome) {

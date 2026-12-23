@@ -1022,7 +1022,9 @@ merchants and keepers later. Build on this; don't add a second feature part, act
 - **Outcomes:** `effects` (`target: 'user' | 'party'`, the party being its living members on the
   same floor), `item` (into the pack or onto the tile; gear, potions and scrolls unidentified),
   `gold`, `fragments` (Chart Fragments; the def's uses must be limited, ETH-300), `spawn`, `table` (rolled at placement or at use; `'draughts'` is the fountain table) and
-  `all`. `HANDLERS` in `floors/encounterOutcomes.ts` is exhaustive over the kinds, so a new kind
+  `all`, and `loot` (ETH-304: one weapon or armor of a loot tier, rolled when the floor is built by
+  `floors/encounterLoot.ts`, kept in the part's `data` and handed to the user once; the def needs exactly
+  one use and the builder that places it rolls it; invariant `floors.encounterLoot`). `HANDLERS` in `floors/encounterOutcomes.ts` is exhaustive over the kinds, so a new kind
   doesn't compile without its handler. A section item adds its own there (rolling a loot table,
   waking an area, revealing a floor, a reward on a kill).
 - **Part:** `{ kind: 'encounter', encounter, usesLeft, used, rolled, data? }`. `usesLeft` is `null`
@@ -1066,8 +1068,8 @@ line may carry any of `Floor.section` before its gate is found.
   It gets a `SectionDraft`: an all-wall grid the size of the joined floor, the `area` it may carve (inside its
   rock border), the `side`, the `entrance` tile, the floor's depth, Danger, dungeon, Omen risk and party size,
   its own `rng` and `loot` streams, `scale` (area over the smallest size, for monster counts),
-  `nextGroupId`, and `bossFloors` and `claimed` for `rollExclusive` (its `dungeon` is `draft.dungeon.id`;
-  it has no `siblings`, so route forks, M5.7, must add them). It adds `features`, `items` and `spawns`. All positions are joined-floor coordinates. It
+  `nextGroupId`, and `bossFloors`, `siblings` and `claimed` for `rollExclusive` (its `dungeon` is
+  `draft.dungeon.id`). It adds `features`, `items` and `spawns`. All positions are joined-floor coordinates. It
   must be deterministic, make the entrance floor and leave every open tile reachable from it (`planFloor`
   throws otherwise). The entrance is on the left edge for `right` and on the top edge for `below`, anywhere along it, a
   corner included: a layout can't assume it is in the middle.
@@ -1081,7 +1083,8 @@ line may carry any of `Floor.section` before its gate is found.
   uses it), `needsNextFloor`, `heals`, and `size.small` / `size.large`, the size beside a 64x32 and a 112x56 floor (linear by
   floor area between). A section on the right must be no taller than the floor, one below no wider.
 
-The shipped game registers no type yet. `tools/testSection.ts` registers one for tests and
+The shipped game registers the Treasure Vault (ETH-304: `content/treasureVault.ts`, its builder
+`floors/treasureVault.ts`, registered in `domains.ts`). `tools/testSection.ts` registers one for tests and
 `npm run sim -- --test-section`; nothing under `src/` imports it.
 
 **Run config.** `openSections` lists the types the guild can open (ETH-301 fills it, ETH-303 reads it);

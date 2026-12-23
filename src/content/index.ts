@@ -134,6 +134,7 @@ export * from './underfoldStrata';
 export * from './recruits';
 export * from './grammars';
 export * from './economy';
+export * from './treasureVault';
 
 // Last, once every section type and stratum above has loaded (ETH-301): the Cartographer joins the game
 // only when there is a section type for it to sell a chart of.

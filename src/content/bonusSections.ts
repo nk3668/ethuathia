@@ -1,8 +1,8 @@
 /**
  * Bonus section types (ETH-302, docs/ARCHITECTURE.md §3.6 "Bonus sections"): sealed extensions
  * that generation puts beside some floors. A type names its layout builder, which is sim code
- * registered by id (`SECTION_BUILDERS`), and how big it is. No real type is registered yet: each
- * section item (ETH-304 to ETH-308, ETH-311, ETH-312) adds its own.
+ * registered by id (`SECTION_BUILDERS`), and how big it is. Each section item (ETH-304 to ETH-308,
+ * ETH-311, ETH-312) adds its own, in a file of its own such as `treasureVault.ts`.
  */
 import { z } from 'zod';
 import { Registry } from '../core';
