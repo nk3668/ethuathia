@@ -4,7 +4,8 @@
  *
  * - A selected adventurer who is alive is always followed.
  * - When the followed adventurer dies, the map holds on that floor for `FOLLOW_HOLD_MS` of
- *   unpaused time, then clears the selection and follows the first living member.
+ *   unpaused time, then clears the selection and follows the possessed member if one lives, else
+ *   the first living one.
  * - With nobody selected it stays with the member it follows, but goes with the first one to
  *   change floors off the shown one. Floors are compared between snapshots, which can skip turns.
  * - A member already dead when selected is shown where they fell, with no timer.
@@ -60,7 +61,8 @@ export function followStep(
   // A living selection, or one just made (of the fallen, too), is the answer at once.
   if (pick !== undefined && (pick.alive || pick.id !== prev.selected)) return next(pick.id);
 
-  const living = party.find((m) => m.alive);
+  // Who the map moves on to: whoever the player is playing, else the first living member.
+  const living = party.find((m) => m.alive && m.possessed) ?? party.find((m) => m.alive);
   const current = party.find((m) => m.id === prev.followed);
   if (current === undefined) return next((living ?? (party[0] as FollowMember)).id);
 

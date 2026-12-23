@@ -117,9 +117,10 @@ function useMember(id: EntityId) {
       for (const st of statuses) {
         if (st.shield !== undefined && st.shield > 0) ward += st.shield;
       }
-      // Floors are shown only while the party, the fallen where they lie, is on more than one.
+      // A floor is shown only while some living member is on another one: for the living, while they
+      // are split; for the fallen, while the others are elsewhere.
       const snap = s.snapshot;
-      const split = snap?.party.some((other) => other.floor !== m.floor || other.floor !== snap.party[0]?.floor) ?? false;
+      const split = snap?.party.some((other) => other.alive && other.floor !== m.floor) ?? false;
       return {
         depth: split && snap !== null ? floorDepthOf(m.floor, snap.floor, snap.domains.floors.deepest) : null,
         onMap: m.floor === snap?.floor.id,
@@ -143,7 +144,7 @@ function useMember(id: EntityId) {
 }
 
 /**
- * Which floor a member is on while the party is split (ETH-381). The floor the map shows is marked
+ * Which floor a member is on while a living member is on another (ETH-381). The floor the map shows is marked
  * with a ring glyph and a border, and says so to screen readers.
  */
 function FloorTag({ name, alive, depth, onMap }: { name: string; alive: boolean; depth: number; onMap: boolean }) {
@@ -268,14 +269,11 @@ function PartyCard({ id, slot, compact }: PartyCardProps) {
               </span>
             )}
             {hp}
-            {floorTag}
           </div>
         ) : (
-          <span className={styles.compactHp}>
-            <span className={styles.dead}>✝ Dead</span>
-            {floorTag}
-          </span>
+          <span className={styles.dead}>✝ Dead</span>
         )}
+        {floorTag !== null && <div className={styles.compactFloor}>{floorTag}</div>}
       </Card>
     );
   }
@@ -300,13 +298,15 @@ function PartyCard({ id, slot, compact }: PartyCardProps) {
         </span>
         <span className={styles.headerMeta}>
           {lowHp && <span className={styles.lowHp}>⚠ Low HP</span>}
-          {floorTag}
           <LevelBadge id={id} classId={member.classId} />
         </span>
       </div>
-      <p className={styles.kind}>
-        <Explain id={member.raceId}>{contentName(member.raceId)}</Explain> <Explain id={member.classId}>{contentName(member.classId)}</Explain>
-      </p>
+      <div className={styles.kindLine}>
+        <p className={styles.kind}>
+          <Explain id={member.raceId}>{contentName(member.raceId)}</Explain> <Explain id={member.classId}>{contentName(member.classId)}</Explain>
+        </p>
+        {floorTag}
+      </div>
       {untrained && (
         <Tooltip content="A teaser recruit: a class or race a run has revealed but the town hasn't bought yet. It plays normally and earns Mastery for its class.">
           <p className={styles.untrained} tabIndex={0}>

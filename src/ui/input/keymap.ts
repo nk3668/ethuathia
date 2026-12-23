@@ -169,7 +169,7 @@ export const CONTROL_GROUPS: readonly ControlGroup[] = [
       { keys: 'Space', label: 'Pause or resume the run' },
       { keys: '1 – 5', label: 'Set speed (1×, 2×, 4×, 8×, max)' },
       { keys: 'Q / E or [ / ]', label: 'Cycle living adventurers (unpossessed); [ / ] always cycle' },
-      { keys: 'P', label: 'Possess selected adventurer, or release them' },
+      { keys: 'P', label: 'Possess the selected adventurer (or the one the map follows), or release them' },
       { keys: '?', label: 'Open or close keyboard shortcuts' },
     ],
   },

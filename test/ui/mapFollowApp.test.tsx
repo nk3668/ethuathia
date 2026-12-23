@@ -6,7 +6,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRun, ensureFloor, moveEntity, snapshot } from '../../src/sim';
-import type { EntityId, RunState, SimHost, Snapshot, Speed, ViewOptions } from '../../src/sim';
+import type { Command, EntityId, RunState, SimHost, Snapshot, Speed, ViewOptions } from '../../src/sim';
 import { App } from '../../src/ui/App';
 import { useFollowStore } from '../../src/ui/stores/followStore';
 import { useRunStore } from '../../src/ui/stores/runStore';
@@ -24,6 +24,10 @@ class HandHost implements SimHost {
   state!: RunState;
   views: ViewOptions[] = [];
   private view: ViewOptions = {};
+  commands: Command[] = [];
+  /** Set to answer `setView` only at the next `answer()`, as a worker does. */
+  defer = false;
+  private pending: ViewOptions | null = null;
   private listeners: ((s: Snapshot) => void)[] = [];
   private seeds = 0;
 
@@ -34,8 +38,17 @@ class HandHost implements SimHost {
   }
   setView(view: ViewOptions): void {
     this.views.push(view);
+    if (this.defer) {
+      this.pending = view;
+      return;
+    }
     this.view = view;
     if (this.state !== undefined) this.publish();
+  }
+  answer(): void {
+    this.view = this.pending ?? this.view;
+    this.pending = null;
+    this.publish();
   }
   publish(): void {
     const snap = snapshot(this.state, this.view);
@@ -45,7 +58,7 @@ class HandHost implements SimHost {
     this.listeners.push(listener);
     return () => void (this.listeners = this.listeners.filter((l) => l !== listener));
   }
-  send = () => undefined;
+  send = (command: Command) => void this.commands.push(command);
   setSpeed = (_speed: Speed) => undefined;
   disposed = false;
   onEvents = () => () => undefined;
@@ -160,6 +173,33 @@ describe('the camera and the view', () => {
   });
 });
 
+describe('with a host that answers later', () => {
+  it('waits on the old floor without jumping or asking again', () => {
+    const [mira, oren] = boot();
+    host.defer = true;
+    const views = host.views.length;
+    descend(oren);
+    // Followed has moved on; the snapshot, and any more of the old view, are still of the first floor.
+    const stale = () => {
+      const snap = useSimStore.getState().snapshot;
+      expect(followed()).toBe(oren);
+      expect(snap?.floor.id).toBe('d1');
+      // Nowhere to scroll, so the camera stays put rather than jumping to whoever is left.
+      expect(snap && followTarget(snap, followed())).toBeNull();
+      expect(chip().textContent).toBe('Following 2 Oren · Floor 2');
+      expect(host.views.slice(views)).toEqual([{ follow: oren }]);
+    };
+    stale();
+    change(() => 0);
+    stale();
+    act(() => host.answer());
+    expect(shown()).toBe('d2');
+    expect(followed()).not.toBe(mira);
+    agree();
+    expect(host.views.slice(views)).toEqual([{ follow: oren }]);
+  });
+});
+
 describe('while the map is paused or between runs', () => {
   it('freezes the hold while paused', () => {
     const [mira, oren, tamsin] = boot();
@@ -178,18 +218,34 @@ describe('while the map is paused or between runs', () => {
     expect(shown()).toBe('d2');
   });
 
-  it('keeps counting through new snapshots, and takes a selection during the hold at once', () => {
+  it('keeps counting through new snapshots', () => {
     const [mira, oren, tamsin] = boot();
+    kill(mira);
+    descend(oren, tamsin);
+    for (let i = 0; i < 3; i++) {
+      wait(500);
+      change(() => 0);
+    }
+    wait(499);
+    change(() => 0);
+    expect(followed()).toBe(mira);
+    expect(shown()).toBe('d1');
+    wait(1);
+    expect(followed()).toBe(oren);
+    expect(shown()).toBe('d2');
+  });
+
+  it('takes a selection during the hold at once, and keeps to it', () => {
+    const [mira, , tamsin] = boot();
     select(mira);
     kill(mira);
     wait(1000);
-    change(() => 0);
     descend(tamsin);
     select(tamsin);
     expect(shown()).toBe('d2');
     wait(5000);
     expect(selected()).toBe(tamsin);
-    expect(followed()).not.toBe(oren);
+    expect(followed()).toBe(tamsin);
   });
 
   it('starts a new run with nobody selected', () => {
@@ -224,6 +280,16 @@ describe('while the map is paused or between runs', () => {
     expect(host.views.length).toBe(views);
     select(oren);
     expect(host.views.slice(views)).toEqual([{ follow: oren }]);
+  });
+});
+
+describe('possessing with nobody selected', () => {
+  it('takes the adventurer the map follows', () => {
+    const [, oren] = boot();
+    descend(oren);
+    act(() => void fireEvent.keyDown(window, { code: 'KeyP' }));
+    expect(selected()).toBe(oren);
+    expect(host.commands).toEqual([{ type: 'possess', actor: oren }]);
   });
 });
 
@@ -304,17 +370,19 @@ describe('floor tags on the party cards', () => {
     expect(party().queryByText(/Floor \d/)).toBeNull();
   });
 
-  it('count the fallen where they lie, on compact cards too', () => {
+  it('mark only the fallen left behind, on compact cards too', () => {
     window.matchMedia = (query: string) =>
       ({ matches: query.includes('max-width'), media: query, addEventListener: () => undefined, removeEventListener: () => undefined }) as unknown as MediaQueryList;
     const [mira, oren, tamsin] = boot();
     kill(mira);
     descend(oren, tamsin);
+    const tags = () => party().queryAllByText(/Floor \d/).map((tag) => tag.textContent);
+    // Still the floor the map shows: hers only, since the living are together elsewhere.
+    expect(tags()).toEqual(['◉ Floor 1, on the map']);
     wait(2100);
-    expect(party().getAllByText(/Floor \d/).map((tag) => tag.textContent)).toEqual([
-      'Floor 1',
-      '◉ Floor 2, on the map',
-      '◉ Floor 2, on the map',
-    ]);
+    expect(tags()).toEqual(['Floor 1']);
+    // Once the others are back where she lies, there is nothing to tell apart.
+    change(() => [oren, tamsin].forEach((id, i) => moveEntity(host.state, id, 'd1', { x: 4 + i, y: 1 })));
+    expect(tags()).toEqual([]);
   });
 });

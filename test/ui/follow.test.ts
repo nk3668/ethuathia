@@ -58,6 +58,12 @@ describe('followStep', () => {
     expect(state).toMatchObject({ followed: 2, hold: null, clearSelection: false });
   });
 
+  it('moves to a living possessed member when the hold ends, ahead of party order', () => {
+    const party = [member(1, 'd1', false), member(2, 'd2'), member(3, 'd3', true, true)];
+    const before = [member(1), member(2, 'd2'), member(3, 'd3', true, true)];
+    expect(run([before, 1], [party, 1], [party, 1, FOLLOW_HOLD_MS])).toMatchObject({ followed: 3, clearSelection: true });
+  });
+
   it('clears the selection when the hold on a selected member ends', () => {
     const state = run([START, 1], [dead1, 1], [dead1, 1, FOLLOW_HOLD_MS]);
     expect(state).toMatchObject({ followed: 2, selected: null, clearSelection: true });

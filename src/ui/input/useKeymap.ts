@@ -27,8 +27,8 @@ export function possessedId(snapshot: Snapshot | null): EntityId | null {
 }
 
 /**
- * Possesses the selected adventurer (or the first living one, which is then selected), or
- * releases the one possessed (ETH-066). Possessing selects the adventurer, so the map follows it.
+ * Possesses the selected adventurer (or, with none, the one the map follows, else the first
+ * living one, which is then selected), or releases the one possessed (ETH-066). Possessing selects the adventurer, so the map follows it.
  */
 export function togglePossession(): void {
   const sim = useSimStore.getState();
@@ -38,7 +38,10 @@ export function togglePossession(): void {
   const possessed = possessedId(snapshot);
   const selected = snapshot.party.find((m) => m.id === ui.selected && m.alive);
   const releasing = possessed !== null && (selected === undefined || selected.id === possessed);
-  const actor = releasing ? possessed : (selected ?? snapshot.party.find((m) => m.alive))?.id;
+  const followedId = useFollowStore.getState().followed;
+  const living = snapshot.party.filter((m) => m.alive);
+  const fallback = living.find((m) => m.id === followedId) ?? living[0];
+  const actor = releasing ? possessed : (selected ?? fallback)?.id;
   if (actor === undefined) return;
   const { targeting } = ui;
   if (targeting !== null && (!isThrowOrder(targeting.source) || targeting.actor === actor)) {

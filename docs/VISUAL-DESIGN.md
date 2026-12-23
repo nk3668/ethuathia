@@ -258,10 +258,12 @@ mono, e.g. `» Hasted 12`. A harmful status has a dashed `--danger` outline, and
 says "(harmful)" in words, with the description and turns left. Dead members show no badges,
 and compact cards leave them out.
 
-**Floor tags (ETH-381).** While the party, the fallen where they lie, is on more than one floor,
-every card (compact ones too) shows "Floor N" with a tooltip. The tag for the floor the map shows
-also has a `◉` glyph and a border, and reads "Floor N, on the map" to screen readers. The tags go
-when everyone is on one floor.
+**Floor tags (ETH-381).** While living members are on more than one floor, each of their cards
+shows "Floor N" with a tooltip. A fallen member's card shows it while any living member is on
+another floor than where they lie, so someone left behind doesn't keep tags on the whole party.
+The tag sits at the right of the race and class line (wrapping under long names); a compact card
+gives it a row of its own. The tag for the floor the map shows also has a `◉` glyph and a border,
+and reads "Floor N, on the map" to screen readers.
 
 The selected card has an accent border. A possessed adventurer's card shows a filled accent
 header reading "Possessed", so the state is clear without relying on the border color.
@@ -386,7 +388,8 @@ the follow camera scrolls to them. The rules are in `src/ui/map/follow.ts`:
   living one to change floors off the shown floor (two in one snapshot: party order). A member on
   another floor changing floors doesn't switch it. A possessed adventurer is never left.
 - When the followed adventurer dies, the map holds on that floor for 2 seconds of unpaused time,
-  then clears the selection and follows the first living member. Selecting someone during the
+  then clears the selection and follows the possessed member if one lives, else the first living
+  one. Selecting someone during the
   hold takes effect at once; pausing freezes it.
 - Selecting a fallen adventurer shows where they fell until the player picks someone else or
   clears the selection.
