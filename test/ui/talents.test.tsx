@@ -73,7 +73,7 @@ describe('Prepare TalentsPanel & loadouts UI (ETH-088)', () => {
     await user.click(screen.getByRole('tab', { name: /Builds/ }));
     const panel = screen.getByTestId('prepare-talents');
     expect(panel.textContent).toContain('Random');
-    expect(panel.textContent).toContain('Pick a class in the Party panel to set its talents.');
+    expect(panel.textContent).toContain('Pick a class to set its talents.');
   });
 
   it('spends, removes, checks row gates and pick-one exclusions, and clears build on class change', async () => {

@@ -27,6 +27,8 @@ import type { NodeTreeHighlight } from '../../kit';
 import { cx } from '../../kit/cx';
 import { roman } from '../../town/nodeText';
 import { KIND_LABEL, shortTalentEffect } from './talentText';
+import { orderTierSubRows, routeTalentEdges } from './talentTreeLayout';
+import type { RawTalentEdge, RectBox, RoutedEdge } from './talentTreeLayout';
 import styles from './TalentTreeView.module.css';
 
 const STATUS_CLASS: Readonly<Partial<Record<TalentStatus, string>>> = {
@@ -36,37 +38,6 @@ const STATUS_CLASS: Readonly<Partial<Record<TalentStatus, string>>> = {
   excluded: styles.excluded,
   locked: styles.locked,
 };
-
-interface MeasuredEdge {
-  readonly key: string;
-  readonly d: string;
-  readonly open: boolean;
-  readonly longJump: boolean;
-}
-
-type RowItem =
-  | { readonly kind: 'single'; readonly node: TalentDef }
-  | { readonly kind: 'choice'; readonly group: string; readonly nodes: readonly TalentDef[] };
-
-function groupRowItems(rowNodes: readonly TalentDef[]): RowItem[] {
-  const items: RowItem[] = [];
-  const seen = new Set<string>();
-  const sorted = [...rowNodes].sort((a, b) => a.column - b.column);
-  for (const node of sorted) {
-    const g = node.exclusiveGroup;
-    if (g === undefined) {
-      items.push({ kind: 'single', node });
-    } else if (!seen.has(g)) {
-      seen.add(g);
-      items.push({
-        kind: 'choice',
-        group: g,
-        nodes: sorted.filter((n) => n.exclusiveGroup === g),
-      });
-    }
-  }
-  return items;
-}
 
 export interface TalentTreeViewProps {
   readonly classId: string;
@@ -98,9 +69,15 @@ export function TalentTreeView({
   onUpdateBuild,
 }: TalentTreeViewProps) {
   const canvasRef = useRef<HTMLDivElement>(null);
-  const [measured, setMeasured] = useState<{ width: number; height: number; edges: readonly MeasuredEdge[] }>({
+  const [measured, setMeasured] = useState<{
+    width: number;
+    height: number;
+    gutterWidth: number;
+    edges: readonly RoutedEdge[];
+  }>({
     width: 0,
     height: 0,
+    gutterWidth: 0,
     edges: [],
   });
   const baseId = useId();
@@ -109,7 +86,7 @@ export function TalentTreeView({
   const arrowActiveId = `${baseId}-arrow-active`;
 
   const byId = new Map(nodes.map((n) => [n.id, n]));
-  const rawEdges = nodes.flatMap((node) =>
+  const rawEdges: RawTalentEdge[] = nodes.flatMap((node) =>
     (node.requires ?? [])
       .filter((reqId) => byId.has(reqId))
       .map((reqId) => {
@@ -125,54 +102,33 @@ export function TalentTreeView({
       }),
   );
 
-  // Assign a stable gutter lane per unique source of a multi-row jump so parallel drops separate cleanly.
-  const jumpSources = [...new Set(rawEdges.filter((e) => e.toRow > e.fromRow + 1).map((e) => e.fromId))];
-  const jumpLane = new Map(jumpSources.map((id, idx) => [id, idx]));
-
   const measure = () => {
     const canvas = canvasRef.current;
     if (canvas === null) return;
     const origin = canvas.getBoundingClientRect();
-    const rects = new Map<string, DOMRect>();
+    const rects = new Map<string, RectBox>();
     for (const el of canvas.querySelectorAll<HTMLElement>('[data-talent-id]')) {
       const id = el.dataset.talentId;
-      if (id !== undefined) rects.set(id, el.getBoundingClientRect());
+      if (id === undefined) continue;
+      const r = el.getBoundingClientRect();
+      const left = r.left - origin.left + canvas.scrollLeft;
+      const top = r.top - origin.top + canvas.scrollTop;
+      rects.set(id, {
+        left,
+        right: left + r.width,
+        top,
+        bottom: top + r.height,
+        midX: left + r.width / 2,
+        midY: top + r.height / 2,
+      });
     }
-    const edges: MeasuredEdge[] = [];
-    for (const edge of rawEdges) {
-      const from = rects.get(edge.fromId);
-      const to = rects.get(edge.toId);
-      if (from === undefined || to === undefined) continue;
-      const fLeft = from.left - origin.left + canvas.scrollLeft;
-      const fMidX = fLeft + from.width / 2;
-      const fTop = from.top - origin.top + canvas.scrollTop;
-      const fMidY = fTop + from.height / 2;
-      const fBottom = fTop + from.height;
-
-      const tLeft = to.left - origin.left + canvas.scrollLeft;
-      const tMidX = tLeft + to.width / 2;
-      const tTop = to.top - origin.top + canvas.scrollTop;
-
-      let d: string;
-      const longJump = edge.toRow > edge.fromRow + 1;
-      if (edge.fromRow === edge.toRow) {
-        // Gentle arch over the top edge of same-row cards inside .tierItems padding.
-        const arch = Math.min(22, Math.max(14, Math.abs(tMidX - fMidX) * 0.08));
-        d = `M ${fMidX} ${fTop} C ${fMidX} ${fTop - arch}, ${tMidX} ${tTop - arch}, ${tMidX} ${tTop}`;
-      } else if (!longJump) {
-        // Smooth vertical S-curve between adjacent tier bands.
-        const dy = Math.max(18, (tTop - fBottom) * 0.5);
-        d = `M ${fMidX} ${fBottom} C ${fMidX} ${fBottom + dy}, ${tMidX} ${tTop - dy}, ${tMidX} ${tTop}`;
-      } else {
-        // Dedicated left-gutter drop so multi-row jumps never slice through middle tier cards.
-        const lane = jumpLane.get(edge.fromId) ?? 0;
-        const gutterX = 6 + (lane % 4) * 5;
-        const entryY = tTop - 10;
-        d = `M ${fLeft} ${fMidY} L ${gutterX + 6} ${fMidY} Q ${gutterX} ${fMidY} ${gutterX} ${fMidY + 6} L ${gutterX} ${entryY - 6} Q ${gutterX} ${entryY} ${gutterX + 6} ${entryY} L ${tMidX - 6} ${entryY} Q ${tMidX} ${entryY} ${tMidX} ${entryY + 5} L ${tMidX} ${tTop}`;
-      }
-      edges.push({ key: edge.key, d, open: edge.open, longJump });
-    }
-    const next = { width: canvas.scrollWidth, height: canvas.scrollHeight, edges };
+    const routed = routeTalentEdges(rawEdges, rects);
+    const next = {
+      width: canvas.scrollWidth,
+      height: canvas.scrollHeight,
+      gutterWidth: routed.gutterWidth,
+      edges: routed.edges,
+    };
     setMeasured((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
   };
 
@@ -302,8 +258,16 @@ export function TalentTreeView({
     );
   };
 
+  const minJumpSources = new Set(rawEdges.filter((e) => e.toRow > e.fromRow + 1).map((e) => e.fromId)).size;
+  const minGutterWidth = minJumpSources === 0 ? 0 : 14 + minJumpSources * 10;
+  const gutterWidth = Math.max(minGutterWidth, measured.gutterWidth);
+
   return (
-    <div ref={canvasRef} className={styles.treeCanvas} data-has-jumps={jumpSources.length > 0 || undefined}>
+    <div
+      ref={canvasRef}
+      className={styles.treeCanvas}
+      style={gutterWidth > 0 ? { paddingLeft: `${gutterWidth}px` } : undefined}
+    >
       <svg
         className={styles.edges}
         width={measured.width || undefined}
@@ -335,7 +299,7 @@ export function TalentTreeView({
               key={edge.key}
               d={edge.d}
               data-path={state}
-              data-jump={edge.longJump || undefined}
+              data-jump={edge.gutter || undefined}
               markerEnd={marker}
               className={cx(styles.edge, edge.open && styles.edgeOpen)}
             />
@@ -352,7 +316,7 @@ export function TalentTreeView({
           const locked = earlier < gate;
           const rowSpent = rowNodes.reduce((sum, n) => sum + talentRank(effective, n.id), 0);
           const isCapstone = row === rows && rowNodes.every((n) => n.kind === 'capstone');
-          const items = groupRowItems(rowNodes);
+          const subRows = orderTierSubRows(nodes, row);
           const pct = gate > 0 ? Math.min(100, Math.round((earlier / gate) * 100)) : 100;
 
           return (
@@ -394,58 +358,64 @@ export function TalentTreeView({
                 )}
               </header>
 
-              <div className={cx(styles.tierItems, isCapstone && styles.capstoneItems)}>
-                {items.map((item) => {
-                  if (item.kind === 'single') {
+              {subRows.map((items, subIdx) => (
+                <div
+                  key={subIdx}
+                  data-subrow={subIdx}
+                  className={cx(styles.tierItems, isCapstone && styles.capstoneItems)}
+                >
+                  {items.map((item) => {
+                    if (item.kind === 'single') {
+                      return (
+                        <div
+                          key={item.node.id}
+                          role="listitem"
+                          data-talent-id={item.node.id}
+                          data-path={nodeState(item.node.id)}
+                          className={cx(styles.cardSlot, isCapstone && styles.capstoneSlot)}
+                        >
+                          {renderCard(item.node)}
+                        </div>
+                      );
+                    }
+                    const chosen = item.nodes.find((n) => talentRank(effective, n.id) >= 1);
                     return (
-                      <div
-                        key={item.node.id}
-                        role="listitem"
-                        data-talent-id={item.node.id}
-                        data-path={nodeState(item.node.id)}
-                        className={cx(styles.cardSlot, isCapstone && styles.capstoneSlot)}
-                      >
-                        {renderCard(item.node)}
+                      <div key={item.group} className={styles.choiceGroup} role="group" aria-label="Choose one talent">
+                        <p className={styles.choiceHeader}>
+                          {chosen !== undefined ? `Chosen · 1 of ${item.nodes.length}` : 'Choose one'}
+                        </p>
+                        <div className={styles.choiceOptions}>
+                          {item.nodes.map((node) => {
+                            const isChosen = talentRank(effective, node.id) >= 1;
+                            const isExcluded = chosen !== undefined && !isChosen;
+                            return (
+                              <div
+                                key={node.id}
+                                role="listitem"
+                                data-talent-id={node.id}
+                                data-path={nodeState(node.id)}
+                                className={styles.choiceOption}
+                              >
+                                <span
+                                  aria-hidden="true"
+                                  className={cx(
+                                    styles.radioMark,
+                                    isChosen && styles.radioChosen,
+                                    isExcluded && styles.radioExcluded,
+                                  )}
+                                >
+                                  {isChosen ? '◉' : isExcluded ? '⊘' : '○'}
+                                </span>
+                                <div className={styles.choiceCard}>{renderCard(node)}</div>
+                              </div>
+                            );
+                          })}
+                        </div>
                       </div>
                     );
-                  }
-                  const chosen = item.nodes.find((n) => talentRank(effective, n.id) >= 1);
-                  return (
-                    <div key={item.group} className={styles.choiceGroup} role="group" aria-label="Choose one talent">
-                      <p className={styles.choiceHeader}>
-                        {chosen !== undefined ? `Chosen · 1 of ${item.nodes.length}` : 'Choose one'}
-                      </p>
-                      <div className={styles.choiceOptions}>
-                        {item.nodes.map((node) => {
-                          const isChosen = talentRank(effective, node.id) >= 1;
-                          const isExcluded = chosen !== undefined && !isChosen;
-                          return (
-                            <div
-                              key={node.id}
-                              role="listitem"
-                              data-talent-id={node.id}
-                              data-path={nodeState(node.id)}
-                              className={styles.choiceOption}
-                            >
-                              <span
-                                aria-hidden="true"
-                                className={cx(
-                                  styles.radioMark,
-                                  isChosen && styles.radioChosen,
-                                  isExcluded && styles.radioExcluded,
-                                )}
-                              >
-                                {isChosen ? '◉' : isExcluded ? '⊘' : '○'}
-                              </span>
-                              <div className={styles.choiceCard}>{renderCard(node)}</div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+                  })}
+                </div>
+              ))}
             </section>
           );
         })}
