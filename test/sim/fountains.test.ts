@@ -168,7 +168,7 @@ describe('drinking with interact', () => {
 
   it('needs a fountain underfoot', () => {
     const { state, hero } = setup();
-    expect(validateAction(state, hero, { id: 'interact' })).toBe('There is no fountain here');
+    expect(validateAction(state, hero, { id: 'interact' })).toBe('There is nothing here to use');
   });
 
   it('gives a short buff, a mild debuff or nothing for the other draughts', () => {

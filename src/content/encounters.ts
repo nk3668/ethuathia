@@ -89,6 +89,8 @@ export interface EncounterDef extends Def {
   readonly spent?: { readonly reason: string; readonly log: string };
   /** The feature states it is drawn and described in. Default ready, spent. */
   readonly states?: { readonly ready: string; readonly spent: string };
+  /** Its own log line for an item it gives, with `{item}` where the item goes: "The keepers leave {item}." */
+  readonly grantText?: string;
   /** How the AI uses it. `desire` 0 means only a rule that names it seeks it out. Default 1. */
   readonly ai?: { readonly defaultChoice?: string; readonly desire?: number };
 }
@@ -186,6 +188,7 @@ export const ENCOUNTER_KIND: ContentKind<EncounterDef> = {
       unit: z.tuple([z.string().min(1), z.string().min(1)]).optional(),
       spent: z.strictObject({ reason: z.string().min(1), log: z.string().min(1) }).optional(),
       states: z.strictObject({ ready: z.string().min(1), spent: z.string().min(1) }).optional(),
+      grantText: z.string().regex(/^[^{}]*\{item\}[^{}]*$/, 'must name {item} once').optional(),
       ai: z.strictObject({ defaultChoice: z.string().min(1).optional(), desire: z.number().min(0).optional() }).optional(),
     })
     .superRefine((def, ctx) => {

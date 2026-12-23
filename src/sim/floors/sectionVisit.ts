@@ -27,8 +27,9 @@ import { isBottomFloor } from './dungeon';
 import { openedSectionTest } from './openedSection';
 import { floorNetBudget, gatheringAt, headingOut, knownStairs, names, partyLead, partyOnFloor, turnsOnFloor } from './rules';
 import { leadPossessed, setVisitStage, visitStage } from './sectionBar';
+import { REWARD_RULE } from './sectionReward';
 import { huntForSection, threatsInSight } from './sectionHunt';
-import { chartedGate, sectionVerdict } from './sectionVerdict';
+import { chartedGate, doneWithReward, sectionVerdict } from './sectionVerdict';
 import type { KnownGate } from './sectionVerdict';
 import { walkTo } from './sectionWalk';
 
@@ -40,6 +41,8 @@ export type SectionVisitEvent =
   /** The party, gathered at the open gate, goes into the section. */
   | { type: 'sectionEntered'; actor: EntityId; section: string; floor: FloorId; pos: Pos }
   /** The party stops trying: `actor` fled out of it (for the rest of the run), or it got nowhere. */
+  /** The lead's stance wants no more of the section once its reward is used (ETH-383); `reason` says so. */
+  | { type: 'sectionLeft'; actor: EntityId; section: string; reason: string; floor: FloorId; pos: Pos }
   | { type: 'sectionGivenUp'; actor: EntityId; section: string; reason: 'fled' | 'stuck'; floor: FloorId; pos: Pos };
 
 /** The party's lead on `floorId`, when it has an AI part (every adventurer does). */
@@ -215,7 +218,18 @@ export function checkSectionVisit(ctx: AiCtx, emit: Emit): void {
 
   if (leadPossessed(state, floorId)) return;
   const gate = chartedGate(state, floorId);
-  if (gate === null) return;
+  const lead = aiLead(state, floorId);
+  if (gate === null || lead === null) return;
+  const claimed = doneWithReward(state, lead, gate.section);
+  if (claimed !== null) {
+    // Claimed before anyone went in (by the player), there was no visit to end: it may be taken up again.
+    if (visitStage(state, floorId) === 'gathering') setVisitStage(state, floorId, undefined);
+    else {
+      setVisitStage(state, floorId, 'done');
+      emit({ type: 'sectionLeft', actor: actor.id, section: gate.section.id, reason: claimed, floor: floorId, pos: { x: actor.pos.x, y: actor.pos.y } });
+    }
+    return;
+  }
   if (visitStage(state, floorId) === 'gathering') {
     if (gate.open && awaited(state, floorId).length === 0) enter(state, actor, gate.section.id, emit);
     return;
@@ -360,11 +374,13 @@ export const ACT_AWAIT_SECTION = defineRuleAction({
 
 /**
  * The baseline's section rows, which the engine puts in ahead of `act.regroup` and ahead of the
- * bottom floor's `act.retreat_run` (ETH-376).
+ * bottom floor's `act.retreat_run` (ETH-376). The reward's row (ETH-383) is last here, so the others
+ * keep their indexes, and is evaluated just before the visit's.
  */
-export const SECTION_BASELINE: readonly [Rule, Rule] = [
+export const SECTION_BASELINE: readonly [Rule, Rule, Rule] = [
   { condition: { id: 'cond.section_visit' }, action: { id: VISIT_ACTION_ID }, enabled: true },
   { condition: { id: 'cond.section_pending' }, action: { id: AWAIT_ACTION_ID }, enabled: true },
+  REWARD_RULE,
 ];
 
 export const SECTION_CONDITIONS: readonly ConditionDef[] = [COND_SECTION_VISIT, COND_SECTION_PENDING];

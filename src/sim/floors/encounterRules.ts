@@ -76,7 +76,7 @@ function harmfulAt(state: RunState, floorId: FloorId, pos: Pos): string | undefi
 }
 
 /** The wanted encounters the party remembers on `floorId` with uses left, in tile order. */
-function remembered(state: RunState, actor: ActorEntity, kinds: readonly string[] | undefined): Known[] {
+function remembered(state: RunState, actor: ActorEntity, kinds: readonly string[] | undefined, within?: TileTest): Known[] {
   const floorId = actor.floor;
   const memory = getMemory(state, floorId);
   const { width } = memory.terrain;
@@ -89,7 +89,7 @@ function remembered(state: RunState, actor: ActorEntity, kinds: readonly string[
     const def = ENCOUNTERS.get(part.encounter);
     if (!wanted(def, kinds)) continue;
     const pos = { x: i % width, y: Math.floor(i / width) };
-    if (barred?.(pos.x, pos.y) === true) continue;
+    if (barred?.(pos.x, pos.y) === true || within?.(pos.x, pos.y) === false) continue;
     out.push({ pos, def, harmful: harmfulAt(state, floorId, pos) });
   }
   return out;
@@ -122,7 +122,15 @@ function onlyKind(kinds: readonly string[] | undefined): EncounterDef | undefine
   return kinds?.length === 1 && id !== undefined && ENCOUNTERS.has(id) ? ENCOUNTERS.get(id) : undefined;
 }
 
-function resolveUse(ctx: AiCtx, params: UseEncounterParams): ResolveResult {
+type TileTest = (x: number, y: number) => boolean;
+
+/** Whether the party remembers an encounter of `kinds` with uses left, on a tile `within` accepts, that `actor` may go for. */
+export function knowsUsable(state: RunState, actor: ActorEntity, kinds: readonly string[], within: TileTest): boolean {
+  return remembered(state, actor, kinds, within).length > 0;
+}
+
+/** Use what is in reach, else walk to the nearest known one. `within` keeps it to some of the floor's tiles (ETH-383). */
+export function resolveUse(ctx: AiCtx, params: UseEncounterParams, within?: TileTest): ResolveResult {
   const { state, actor } = ctx;
   const skipped: string[] = [];
   const note = (id: string) => {
@@ -131,7 +139,7 @@ function resolveUse(ctx: AiCtx, params: UseEncounterParams): ResolveResult {
 
   const barred = visitBar(state, actor, 'errand');
   for (const here of encountersInReach(state, actor.floor, actor.pos)) {
-    if (!hasUses(here.feature) || barred?.(here.pos.x, here.pos.y) === true) continue;
+    if (!hasUses(here.feature) || barred?.(here.pos.x, here.pos.y) === true || within?.(here.pos.x, here.pos.y) === false) continue;
     const def = ENCOUNTERS.get(here.feature.encounter);
     if (!wanted(def, params.kinds)) continue;
     const harmful = harmfulAt(state, actor.floor, here.pos);
@@ -152,7 +160,7 @@ function resolveUse(ctx: AiCtx, params: UseEncounterParams): ResolveResult {
     };
   }
 
-  const known = remembered(state, actor, params.kinds).filter(
+  const known = remembered(state, actor, params.kinds, within).filter(
     (k) => !inReach(k.def, actor.pos, k.pos) && typeof pickChoice(state, actor, k.def, params.choice) !== 'string',
   );
   if (known.length === 0 && skipped.length === 0) return null;

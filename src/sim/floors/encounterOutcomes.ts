@@ -31,6 +31,8 @@ export type EncounterEvent =
   | { type: 'encounterUsed'; actor: EntityId; feature: EntityId; encounter: string; choice: string; outcomeId?: string; left: number | null; floor: FloorId; pos: Pos }
   /** An encounter gave `actor` gold, or `qty` of `item` (`identified: false` when its type is unknown). */
   | { type: 'encounterGranted'; actor: EntityId; feature: EntityId; encounter: string; gold?: number; item?: string; name?: string; identified?: false; qty: number; floor: FloorId; pos: Pos }
+  /** Using `feature` brought out `count` monsters (ETH-383). Says nothing about what they are: each is learned on sight. */
+  | { type: 'encounterSpawned'; actor: EntityId; feature: EntityId; encounter: string; count: number; floor: FloorId; pos: Pos }
   /** The encounter entity `feature` has no uses left. */
   | { type: 'encounterSpent'; feature: EntityId; encounter: string; floor: FloorId; pos: Pos };
 
@@ -103,12 +105,16 @@ const HANDLERS: OutcomeHandlers = {
     const { def, entity } = ctx;
     ctx.emit({ type: 'fragmentsAwarded', amount: outcome.amount, source: def.id, name: def.name, floor: entity.floor, pos: { x: entity.pos.x, y: entity.pos.y } });
   },
-  spawn({ state, entity }, outcome) {
-    for (let n = outcome.count ?? 1; n > 0; n--) {
+  spawn(ctx, outcome) {
+    const { state, entity, emit } = ctx;
+    let count = 0;
+    while (count < (outcome.count ?? 1)) {
       const pos = arrivalTile(state, entity.floor, entity.pos);
-      if (pos === null) return;
+      if (pos === null) break;
       spawnMonster(state, outcome.monster, entity.floor, pos);
+      count++;
     }
+    if (count > 0) emit({ type: 'encounterSpawned', ...place(ctx), count });
   },
   table(ctx, outcome) {
     apply(ctx, pickEntry(tableEntries(outcome), ctx.rng()).outcome);
@@ -148,7 +154,7 @@ export const INTERACT_ACTION: ActionDef<InteractRequest> = {
     const gate = gateForInteract(state, actor, choice, pos);
     if (gate !== undefined) return OPEN_GATE_ACTION.validate({ state, actor }, gate);
     const entity = encounterTarget(state, actor, pos);
-    if (entity === undefined) return 'There is no fountain here';
+    if (entity === undefined) return 'There is nothing here to use';
     const def = ENCOUNTERS.get(entity.feature.encounter);
     if (!hasUses(entity.feature)) return `The ${def.name.toLowerCase()} ${def.spent?.reason ?? 'is used up'}`;
     const picked = pickChoice(state, actor, def, choice);

@@ -27,6 +27,8 @@ export interface BonusSectionDef extends Def {
   readonly gate: string;
   /** Id of the sim's layout builder, `builder.*`. */
   readonly builder: string;
+  /** The `encounter.*` the section is visited for (ETH-383): the party uses it, and its stance says what comes after. */
+  readonly reward: string;
   /** True for a section whose reward needs a floor below: it is never put on the last one. */
   readonly needsNextFloor?: boolean;
   /** True for a section that mends the party: Cautious goes in while someone is hurt, not while all are well (ETH-376). */
@@ -48,12 +50,14 @@ export const BONUS_SECTION_KIND: ContentKind<BonusSectionDef> = {
       .refine((s) => s.small.w <= s.large.w && s.small.h <= s.large.h, { message: 'small must not be bigger than large' }),
     gate: idSchema('feature'),
     builder: idSchema('builder'),
+    reward: idSchema('encounter'),
     needsNextFloor: z.boolean().optional(),
     heals: z.boolean().optional(),
   }),
   refs: (def) => [
     { path: 'gate', kind: 'feature', id: def.gate },
     { path: 'builder', kind: 'section builder', id: def.builder },
+    { path: 'reward', kind: 'encounter', id: def.reward },
   ],
   check: gateProblems,
 };

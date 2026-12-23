@@ -3,7 +3,7 @@
  * Everything starts from the party's memory of the gate: nothing here, and nothing in
  * `sectionVisit.ts`, reads `Floor.section` for a gate nobody has seen. Changes nothing.
  */
-import { BONUS_SECTIONS, SECTION_HEALTHY_PERCENT, sectionEntryOf, sectionStanceName } from '../../content';
+import { BONUS_SECTIONS, SECTION_HEALTHY_PERCENT, sectionAfterOf, sectionEntryOf, sectionStanceName } from '../../content';
 import type { BonusSectionDef } from '../../content';
 import type { Pos } from '../../core';
 import { stanceOf } from '../ai/stanceParams';
@@ -12,6 +12,8 @@ import { exactPartyHpShare, hpPercent } from '../combat/rules';
 import { getFloor } from '../entities';
 import { getMemory } from '../perception';
 import type { FloorId, RunState } from '../state';
+import { hasUses } from './encounters';
+import { openedSectionTest } from './openedSection';
 import { leadPossessed, visitStage } from './sectionBar';
 
 export interface KnownGate {
@@ -36,12 +38,34 @@ export function chartedGate(state: RunState, floorId: FloorId): KnownGate | null
   return null;
 }
 
+/** Whether the party remembers `section`'s reward with no uses left, whoever used it (ETH-383). */
+function rewardUsed(state: RunState, floorId: FloorId, section: BonusSectionDef): boolean {
+  const inside = openedSectionTest(getFloor(state, floorId));
+  if (inside === null) return false;
+  const memory = getMemory(state, floorId);
+  const { width } = memory.terrain;
+  return Object.keys(memory.features).some((key) => {
+    const i = Number(key);
+    const part = memory.features[i]?.feature;
+    return part?.kind === 'encounter' && part.encounter === section.reward && !hasUses(part) && inside(i % width, Math.floor(i / width));
+  });
+}
+
+/** Why `lead`'s stance wants nothing more of `section` now that its reward is used, or `null` while it does (ETH-383). */
+export function doneWithReward(state: RunState, lead: AiActor, section: BonusSectionDef): string | null {
+  const stance = stanceOf(lead);
+  if (sectionAfterOf(stance) !== 'leave' || !rewardUsed(state, lead.floor, section)) return null;
+  return `${sectionStanceName(stance)} leaves once the reward is claimed`;
+}
+
 /** Whether `lead`'s stance goes into `section` now, and why. */
 export function sectionVerdict(state: RunState, lead: AiActor, section: BonusSectionDef): { enter: boolean; reason: string } {
   const stance = stanceOf(lead);
   const name = sectionStanceName(stance);
   const entry = sectionEntryOf(stance);
   if (entry === 'never') return { enter: false, reason: `${name} never goes in` };
+  const claimed = doneWithReward(state, lead, section);
+  if (claimed !== null) return { enter: false, reason: claimed };
   if (entry === 'always') return { enter: true, reason: `${name} always goes in` };
   const line = `${SECTION_HEALTHY_PERCENT}%`;
   if (section.heals === true) {
