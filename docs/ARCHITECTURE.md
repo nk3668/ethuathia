@@ -1068,8 +1068,8 @@ line may carry any of `Floor.section` before its gate is found.
   It gets a `SectionDraft`: an all-wall grid the size of the joined floor, the `area` it may carve (inside its
   rock border), the `side`, the `entrance` tile, the floor's depth, Danger, dungeon, Omen risk and party size,
   its own `rng` and `loot` streams, `scale` (area over the smallest size, for monster counts),
-  `nextGroupId`, and `bossFloors` and `claimed` for `rollExclusive` (its `dungeon` is `draft.dungeon.id`;
-  it has no `siblings`, so route forks, M5.7, must add them). It adds `features`, `items` and `spawns`. All positions are joined-floor coordinates. It
+  `nextGroupId`, and `bossFloors`, `siblings` and `claimed` for `rollExclusive` (its `dungeon` is
+  `draft.dungeon.id`). It adds `features`, `items` and `spawns`. All positions are joined-floor coordinates. It
   must be deterministic, make the entrance floor and leave every open tile reachable from it (`planFloor`
   throws otherwise). The entrance is on the left edge for `right` and on the top edge for `below`, anywhere along it, a
   corner included: a layout can't assume it is in the middle.

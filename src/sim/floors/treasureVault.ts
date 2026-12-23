@@ -140,7 +140,7 @@ function build(draft: SectionDraft): void {
     depth: draft.depth,
     claimed: draft.claimed,
     ...(draft.risk === undefined ? {} : { risk: draft.risk }),
-    exclusive: { dungeon: draft.dungeon.id, bossFloors: draft.bossFloors, key: `${draft.floorId}/vault`, floorId: draft.floorId },
+    exclusive: { dungeon: draft.dungeon.id, bossFloors: draft.bossFloors, key: `${draft.floorId}/vault`, floorId: draft.floorId, siblings: draft.siblings },
   });
   if (data !== undefined) chest.data = data;
   draft.features.push({ def: def.feature, pos: { ...plan.chest }, feature: chest });

@@ -9,11 +9,12 @@ import {
   DUNGEON_UNDERFOLD,
   ENCOUNTER_KIND,
   ENCOUNTERS,
+  isWeaponOrArmor,
   ITEMS,
   specialEnchantmentsFor,
 } from '../../src/content';
-import { DIRS_8 } from '../../src/core';
-import { checkInvariants, deserialize, joinSection, moveEntity, perceiveParty, runOver, serialize, snapshot, stateHash, step, Terrain } from '../../src/sim';
+import { DIRS_8, Rng } from '../../src/core';
+import { checkInvariants, deserialize, floorIdAt, isOverloaded, joinSection, moveEntity, perceiveParty, runOver, serialize, snapshot, stateHash, step, Terrain } from '../../src/sim';
 import type { Command, RunState, SimEvent } from '../../src/sim';
 import { makeArtifact } from '../../src/sim/items/artifact';
 import { exclusiveDropFloor } from '../../src/sim/items/exclusive';
@@ -117,6 +118,25 @@ describe('what the chest holds', () => {
     }
   });
 
+  it('gives an exclusive to only one of two floors at the same depth', () => {
+    const gear = ARTIFACTS.all().filter((a) => a.dungeon === DUNGEON_UNDERFOLD.id && isWeaponOrArmor(ITEMS.get(a.base)));
+    let found = 0;
+    for (const def of gear) {
+      for (let seed = 1; seed <= 60; seed++) {
+        const depth = exclusiveDropFloor(seed, def, [6, 12, 18]);
+        const siblings = [floorIdAt(depth), `${floorIdAt(depth)}b`];
+        // The same vault, chance and all, with the fork's other floor listed or not.
+        if (loot(buildDraft({ seed, depth })).artifact !== def.id) continue;
+        const forked = loot(buildDraft({ seed, depth, siblings })).artifact;
+        const picked = siblings.sort()[Rng.seeded(seed, `items/exclusive/${def.id}/floor`).int(0, 1)];
+        if (picked === floorIdAt(depth)) expect(forked).toBe(def.id);
+        else expect(forked).not.toBe(def.id);
+        found++;
+      }
+    }
+    expect(found).toBeGreaterThan(0);
+  });
+
   it('never repeats a named artifact already carried on the floor', () => {
     let tried = 0;
     for (let seed = 1; seed <= 300 && tried < 10; seed++) {
@@ -168,10 +188,62 @@ describe('opening the chest', () => {
     besideChest(state);
     const heavy = ITEMS.all().reduce((a, b) => (b.weight > a.weight ? b : a));
     for (let i = 0; i < 60; i++) addToInventory(member(state, 0), { def: heavy.id, qty: 1 });
+    expect(isOverloaded(state, member(state, 0))).toBe(true);
     const item = structuredClone(storedLoot(chestPart(state)) as ItemInstance);
     const events = open(state);
     expect(ofType(events, 'encounterGranted')).toHaveLength(1);
     expect(packOf(state)).toContainEqual(item);
+    expect(checkInvariants(state)).toEqual([]);
+  });
+
+  it('pays once when two possessed members try in the same step', () => {
+    const state = vaultRun();
+    const { actor, chest } = besideChest(state);
+    const other = member(state, 1);
+    moveEntity(state, other.id, D1, { x: chest.pos.x + 1, y: chest.pos.y });
+    perceiveParty(state);
+    const events = step(state, [
+      { type: 'possess', actor: actor.id },
+      { type: 'possess', actor: other.id },
+    ]);
+    events.push(
+      ...step(state, [
+        { type: 'playerAction', actor: actor.id, action: { id: 'interact' } },
+        { type: 'playerAction', actor: other.id, action: { id: 'interact' } },
+      ]),
+    );
+    for (let n = 0; n < 40; n++) events.push(...step(state, []));
+    expect(ofType(events, 'encounterGranted')).toHaveLength(1);
+    expect(ofType(events, 'fragmentsAwarded')).toHaveLength(1);
+    // Both did try: the second was turned away.
+    const winner = ofType(events, 'encounterUsed')[0]?.actor;
+    expect(ofType(events, 'actionFailed').filter((e) => e.action === 'interact')).toEqual([expect.objectContaining({ actor: winner === actor.id ? other.id : actor.id })]);
+    expect(checkInvariants(state)).toEqual([]);
+  });
+
+  it('gives nothing more when the party comes back to the floor', () => {
+    const state = charted(vaultRun());
+    const events: SimEvent[] = [];
+    const until = (done: () => boolean) => {
+      for (let i = 0; i < 6000 && !done() && !runOver(state); i++) events.push(...step(state, []));
+      expect(done()).toBe(true);
+    };
+    const back = () => ofType(events, 'tookStairs').some((e) => e.dir === 'up' && e.to === D1);
+    until(() => ofType(events, 'encounterUsed').some((e) => e.encounter === CHEST));
+    // Down to the bottom floor, then up through this one on the way out.
+    until(back);
+    const actor = member(state, 0);
+    events.push(...step(state, [{ type: 'possess', actor: actor.id }]));
+    const chest = chestOf(state);
+    moveEntity(state, actor.id, D1, { x: chest.pos.x - 1, y: chest.pos.y });
+    perceiveParty(state);
+    events.push(...step(state, [{ type: 'playerAction', actor: actor.id, action: { id: 'interact' } }]));
+    for (let n = 0; n < 40; n++) events.push(...step(state, []));
+    expect(ofType(events, 'actionFailed').some((e) => e.actor === actor.id && e.action === 'interact')).toBe(true);
+    expect(ofType(events, 'encounterUsed').filter((e) => e.encounter === CHEST)).toHaveLength(1);
+    expect(ofType(events, 'encounterGranted')).toHaveLength(1);
+    expect(ofType(events, 'fragmentsAwarded').filter((e) => e.source === CHEST)).toHaveLength(1);
+    expect(checkInvariants(state)).toEqual([]);
   });
 
   it('gives the same item after a reload, sealed or joined, and nothing after one following the use', () => {

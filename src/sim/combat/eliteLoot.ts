@@ -19,6 +19,7 @@ import {
   eliteLootTier,
   eliteTierOfTemplates,
   HOARDING_TEMPLATE_ID,
+  isWeaponOrArmor,
   ITEMS,
   MONSTERS,
   specialEnchantmentsFor,
@@ -47,7 +48,7 @@ export function eliteLootStream(seed: number, key: string): Rng {
 /** One item for a loot `row` at `depth`: gear (weapon or armor) or any find, with the tier's quality applied to gear. */
 function rollOne(row: EliteLootTier, rng: Rng, depth: number, gearOnly: boolean, risk?: FloorRisk): ItemInstance | undefined {
   const at = depth + row.extraDepth;
-  const table = lootTable(at).filter((d) => findable(d) && (!gearOnly || d.category === 'weapon' || d.category === 'armor'));
+  const table = lootTable(at).filter((d) => findable(d) && (!gearOnly || isWeaponOrArmor(d)));
   if (table.length === 0) return undefined;
   const def = pickLootDef(table, rng);
   const props: Partial<ItemInstance> = { ...rollItemProperties(def, at, rng, risk) };
@@ -126,12 +127,6 @@ function rollGear(row: EliteLootTier, rng: Rng, site: EliteLootSite, exclusive: 
   return exclusive === undefined ? gear : makeArtifact(exclusive);
 }
 
-/** True for an artifact made on something other than a weapon or armor, such as a ring or an amulet. */
-function isTrinket(artifact: ArtifactDef): boolean {
-  const { category } = ITEMS.get(artifact.base);
-  return category !== 'weapon' && category !== 'armor';
-}
-
 /**
  * One weapon or armor of loot `tier` with no carry chance and no extra finds: the Treasure Vault's chest (ETH-304).
  * The same roll as an elite's gear, except that no named ring or amulet can come up. `undefined` for tier 0 or an
@@ -140,7 +135,7 @@ function isTrinket(artifact: ArtifactDef): boolean {
 export function rollTierGear(tier: number, rng: Rng, site: EliteLootSite): ItemInstance | undefined {
   const row = eliteLootTier(tier);
   if (row === undefined) return undefined;
-  const claimed = [...(site.claimed ?? []), ...ARTIFACTS.all().filter(isTrinket).map((a) => a.id)];
+  const claimed = [...(site.claimed ?? []), ...ARTIFACTS.all().filter((a) => !isWeaponOrArmor(ITEMS.get(a.base))).map((a) => a.id)];
   const only = { ...site, claimed };
   return rollGear(row, rng, only, rollSiteExclusive(tier, only));
 }

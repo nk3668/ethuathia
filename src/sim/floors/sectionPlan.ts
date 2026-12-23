@@ -10,7 +10,7 @@ import { BONUS_SECTIONS, FLOOR_HALLS } from '../../content';
 import type { BonusSectionDef, SectionSize } from '../../content';
 import type { FloorPlan } from '../floorText';
 import { artifactsCarried } from '../combat/eliteLoot';
-import { miniBossFloors } from '../items/exclusive';
+import { miniBossFloors, siblingFloors } from '../items/exclusive';
 import { SECTION_BUILDERS } from '../registries';
 import { Terrain } from '../state';
 import type { BonusSection, FloorId, RunState, SectionArea, SectionSide } from '../state';
@@ -108,6 +108,7 @@ function buildSection(
     floorId,
     // For `rollExclusive`, computed as the floor's own monsters are.
     bossFloors: miniBossFloors(state),
+    siblings: siblingFloors(state, context.depth),
     claimed: artifactsCarried((plan.spawns ?? []).map((s) => s.monster?.overlay)),
     scale: (size.w * size.h) / (def.size.small.w * def.size.small.h),
     nextGroupId: (plan.spawns ?? []).reduce((n, s) => Math.max(n, (s.monster?.groupId ?? 0) + 1), 1),

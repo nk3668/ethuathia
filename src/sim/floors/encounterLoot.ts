@@ -4,7 +4,7 @@
  * `lootData`; the handler in `encounterOutcomes.ts` hands it over once. Its invariant covers parts on
  * a floor and parts still stored in a section.
  */
-import { ENCOUNTERS, ITEMS, lootOutcomes } from '../../content';
+import { ENCOUNTERS, isWeaponOrArmor, ITEMS, lootOutcomes } from '../../content';
 import type { EncounterDef } from '../../content';
 import type { Rng } from '../../core';
 import { rollTierGear } from '../combat/eliteLoot';
@@ -43,8 +43,7 @@ export function storedLootProblems(part: EncounterPart): string[] {
   if (item === undefined) return ['holds no item'];
   if (!ITEMS.has(item.def)) return [`holds unknown item "${item.def}"`];
   const problems = propertyProblems(item).map((p) => `holds a bad item: ${p}`);
-  const { category } = ITEMS.get(item.def);
-  if (category !== 'weapon' && category !== 'armor') problems.push(`holds "${item.def}", not a weapon or armor`);
+  if (!isWeaponOrArmor(ITEMS.get(item.def))) problems.push(`holds "${item.def}", not a weapon or armor`);
   if (item.qty !== 1) problems.push(`holds ${String(item.qty)} of "${item.def}"`);
   if (item.blessing === 'cursed') problems.push(`holds a cursed "${item.def}"`);
   if (item.identified !== false) problems.push(`holds "${item.def}" already identified`);
