@@ -1156,8 +1156,10 @@ except going in on `openGate`. Conditions and rule actions only read.
   so a second row, `cond.section_pending -> act.await_section`, sits ahead of the bottom floor's
   `act.retreat_run` (indexed after the first). Before setting off the party goes after the enemy
   (`floors/sectionHunt.ts`): everyone takes the same foe, the nearest to the lead that the lead has a way
-  to; a member past the formation's leash walks back to the lead, which waits for it; possessed members
-  are left out. Fighting, shooting, abilities, fleeing, healing, zones and every other way home are earlier
+  to, one next to a member before any other; with such a fight on, the whole party goes to it. Otherwise a
+  member past the formation's leash walks back to the lead while the rest hold; possessed members are
+  neither directed nor waited for. A Cautious lead's party at or below `CAUTIOUS_WORN_PERCENT` combined HP
+  neither goes after the foe nor waits, so it goes home. Fighting, shooting, abilities, fleeing, healing, zones and every other way home are earlier
   rules. With no way to any foe it waits. It keeps no state and ends when nothing is in sight (the visit
   then starts, and once `gathering` never turns back to a chase), when the section stops being wanted (the
   floor's turn limit, the Cautious line, heading out) or when waiting or progress stuck detection drops it,

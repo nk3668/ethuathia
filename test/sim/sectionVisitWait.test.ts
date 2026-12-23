@@ -3,12 +3,13 @@
  * than set off past it or go home past the gate, and every other rule still wins.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { ITEM_EMBER_RELIQUARY } from '../../src/content';
+import { BONUS_SECTIONS, ITEM_EMBER_RELIQUARY } from '../../src/content';
 import { addToInventory, checkInvariants, createRun, deserialize, moveEntity, newItem, runOver, serialize, spawnMonster, stateHash, statValue, step, visibleThreats } from '../../src/sim';
 import type { AiActor, Command, RunState, SimEvent } from '../../src/sim';
+import { partyHpShare } from '../../src/sim/combat/rules';
 import { PARTY_LEASH } from '../../src/sim/floors/rules';
 import { AI_PATH_PENALTIES } from '../../src/sim/registries';
-import { registerTestSection } from '../../tools/testSection';
+import { registerTestSection, TEST_SECTION_ID } from '../../tools/testSection';
 import { config, D1, fired, livingParty, member, ofType, sectionOf, setup, stageOf, until } from './sectionVisitSetup';
 import type { SetupOptions } from './sectionVisitSetup';
 
@@ -48,6 +49,15 @@ function chasing(options: SetupOptions = {}): { state: RunState; foe: AiActor } 
   expect(stageOf(run.state)).toBeUndefined();
   expect(leaving(run.state)).toBe(false);
   return run;
+}
+
+/** Puts `m` on the free tile farthest from the lead, well out of `foe`'s way. */
+function sendAway(state: RunState, m: AiActor, foe: AiActor): void {
+  const lead = member(state, 0).pos;
+  const far = tiles(state)
+    .filter((t) => apart(t, foe.pos) > PARTY_LEASH && Object.values(state.entities).every((e) => e.floor !== D1 || apart(e.pos, t) > 0))
+    .sort((a, b) => apart(b, lead) - apart(a, lead))[0] as { x: number; y: number };
+  moveEntity(state, m.id, D1, far);
 }
 
 /** Moves the foe to the tile it is seen from that is farthest from everyone, as a kiter no one can catch would. */
@@ -113,16 +123,18 @@ describe('an enemy in sight on the bottom floor', () => {
     expect(checkInvariants(state)).toEqual([]);
   });
 
-  it('is left alone by a possessed member, who is not waited for either', () => {
+  it('is left alone by a possessed member, who is not waited for however far off', () => {
     const { state, foe } = foeInSight();
     foe.actor.hp = 40;
     const own = member(state, 2);
     const hold: Command = { type: 'playerAction', actor: own.id, action: { id: 'wait' } };
     step(state, [{ type: 'possess', actor: own.id }]);
+    sendAway(state, own, foe);
     const start = { ...own.pos };
     const events: SimEvent[] = [];
     for (let i = 0; i < 300 && stageOf(state) !== 'inside'; i++) events.push(...step(state, [hold]));
     expect(own.pos).toEqual(start);
+    expect(fired(events).filter((e) => /waiting for/.test(e.detail) && HUNTING.test(e.detail))).toEqual([]);
     expect(stageOf(state)).toBe('inside');
     expect(ofType(events, 'stuck')).toEqual([]);
   });
@@ -231,6 +243,67 @@ describe('an enemy in sight on the bottom floor', () => {
     hurt(state, 0.65);
     expect(hunts(turnsBack(state))).toEqual([]);
     expect(stageOf(state)).toBeUndefined();
+  });
+});
+
+describe('a party spread out when the chase starts', () => {
+  it('goes to a member fighting beyond the leash, the lead included', () => {
+    const { state, foe } = foeInSight();
+    const lone = member(state, 1);
+    sendAway(state, lone, foe);
+    const beside = tiles(state).find((t) => apart(t, lone.pos) === 1) as { x: number; y: number };
+    const brawler = spawnMonster(state, 'monster.plinth_colossus', D1, beside) as AiActor;
+    brawler.ai.rules = [];
+    brawler.actor.hp = 2000;
+    const lead = member(state, 0).id;
+    const events = until(state, (next) => ofType(next, 'attacked').some((e) => e.actor === lead && e.target === brawler.id), 300);
+    const attacked = new Set(ofType(events, 'attacked').filter((e) => e.target === brawler.id).map((e) => e.actor));
+    expect(attacked).toContain(lead);
+    expect(fired(events).filter((e) => /waiting for .*going after/.test(e.detail))).toEqual([]);
+    expect(ofType(events, 'stuck')).toEqual([]);
+  });
+
+  it('waits for a straggler more than ten turns without losing the section', () => {
+    const { state, foe } = foeInSight();
+    foe.actor.hp = 40;
+    sendAway(state, member(state, 2), foe);
+    const events = until(state, () => stageOf(state) === 'done');
+    const waited = fired(events).filter((e) => e.actor === member(state, 0).id && /waiting for .*going after/.test(e.detail));
+    expect(waited.length).toBeGreaterThan(10);
+    expect(ofType(events, 'sectionEntered')).toHaveLength(1);
+    expect(ofType(events, 'sectionGivenUp')).toEqual([]);
+    expect(ofType(events, 'stuck')).toEqual([]);
+  });
+
+  it('gives the section up once when the straggler never comes', () => {
+    const { state, foe } = foeInSight();
+    sendAway(state, member(state, 2), foe);
+    member(state, 2).ai.rules = [{ condition: { id: 'cond.always' }, action: { id: 'act.wait' }, enabled: true }];
+    const events = until(state, () => leaving(state), 600);
+    expect(ofType(events, 'sectionGivenUp')).toEqual([expect.objectContaining({ reason: 'stuck', floor: D1 })]);
+    expect(stageOf(state)).toBe('done');
+    expect(ofType(events, 'sectionEntered')).toEqual([]);
+  });
+
+  it('goes home from a healing section when Cautious is at 33% with the foe in sight', () => {
+    const def = BONUS_SECTIONS.get(TEST_SECTION_ID) as { heals?: boolean };
+    def.heals = true;
+    try {
+      const { state } = foeInSight({ stance: 'tactic.cautious' });
+      // The lead is fresh, so it is not fleeing; the other two bring the party to 33%.
+      for (const i of [1, 2]) member(state, i).actor.hp = 1;
+      const lead = member(state, 0);
+      const max = (i: number): number => statValue(state, member(state, i), 'hp');
+      lead.actor.hp = Math.round(0.33 * (max(0) + max(1) + max(2))) - 2;
+      expect(partyHpShare(state)).toBe(33);
+      const events: SimEvent[] = [];
+      for (let i = 0; i < 60 && !leaving(state); i++) events.push(...step(state, []));
+      expect(leaving(state)).toBe(true);
+      expect(hunts(events)).toEqual([]);
+      expect(waits(events)).toEqual([]);
+    } finally {
+      delete def.heals;
+    }
   });
 });
 

@@ -5,7 +5,7 @@
  * `openGate`); `cond.section_visit` and `act.visit_section` only read. Stages are in
  * `sectionBar.ts`, and what the party knows and its stance says in `sectionVerdict.ts`.
  */
-import { BONUS_SECTIONS, FEATURES, sectionEntryOf } from '../../content';
+import { BONUS_SECTIONS, CAUTIOUS_WORN_PERCENT, FEATURES, sectionEntryOf, STANCE_CAUTIOUS } from '../../content';
 import { DIRS_8 } from '../../core';
 import type { Pos } from '../../core';
 import { skirtCaches } from '../ai/cacheAvoid';
@@ -13,6 +13,7 @@ import { aiPathGrid, frontier } from '../ai/navigate';
 import { stanceOf } from '../ai/stanceParams';
 import { defineCondition, defineRuleAction, noParams } from '../ai/types';
 import type { AiActor, AiCtx, ConditionDef, Resolved, Rule, RuleActionDef } from '../ai/types';
+import { partyHpShare } from '../combat/rules';
 import { avoidThreats } from '../combat/threat';
 import { getFloor } from '../entities';
 import type { Emit } from '../events';
@@ -318,6 +319,12 @@ export const COND_SECTION_PENDING = defineCondition({
   describe: () => 'a Reach to visit',
 });
 
+/** Whether a Cautious lead's party is at or below the combined HP it turns for home at (`cond.party_worn`'s share). */
+function worn(state: RunState, floorId: FloorId): boolean {
+  const lead = aiLead(state, floorId);
+  return lead !== null && stanceOf(lead) === STANCE_CAUTIOUS.id && (partyHpShare(state) ?? 100) <= CAUTIOUS_WORN_PERCENT;
+}
+
 /**
  * Keeps the bottom floor's way home back while a section is wanted: with an enemy in sight the party
  * can't set off and has nowhere else to go, and retreating would end the run. It goes after the
@@ -337,6 +344,8 @@ export const ACT_AWAIT_SECTION = defineRuleAction({
     const floorId = actor.floor;
     const gate = chartedGate(state, floorId);
     if (gate === null) return null;
+    // At its own retreat line a Cautious party goes home, though `cond.party_worn` can't fire with a foe in sight.
+    if (visitStage(state, floorId) === undefined && worn(state, floorId)) return null;
     const foe = threatsInSight(state, floorId).length > 0;
     // Only before setting off: once gathering, the party does not turn back to chase.
     if (foe && visitStage(state, floorId) === undefined && isBottomFloor(state, floorId)) {
