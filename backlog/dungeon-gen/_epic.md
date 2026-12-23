@@ -66,5 +66,5 @@ Varied, always-connected floors built from reusable generation steps, linked int
 - [ ] [ETH-313 Flooded halls generation - gen.flood and the two flooded floor types](ETH-313-flooded-halls-generation.md)
 - [ ] [ETH-316 The Stone Remembers](ETH-316-the-stone-remembers.md)
 - [ ] [ETH-339 Retire six unreachable Underfold floor types from discovery](ETH-339-retire-placeholder-halls.md)
-- [ ] [ETH-387 Scale a section's own monsters to the floor's Danger](ETH-387-section-monster-scaling.md)
+- [x] [ETH-387 Scale a section's own monsters to the floor's Danger](ETH-387-section-monster-scaling.md)
 - [ ] [ETH-386 Split encounterSurge.ts and sectionVisit.ts into smaller modules](ETH-386-split-surge-and-section-visit.md)

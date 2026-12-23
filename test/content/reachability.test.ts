@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AFFIX_BRUTAL, ARTIFACT_EMBERBRAND, DUNGEON_OLD_DELVE, DUNGEON_UNDERFOLD, ENCHANT_HONED, ENCHANT_KEEN, MONSTER_TEMPLATES, MONSTERS, OMEN_DEEP_SURGE, STRATA, ITEMS } from '../../src/content';
+import { AFFIX_BRUTAL, ARTIFACT_EMBERBRAND, DUNGEON_OLD_DELVE, DUNGEON_UNDERFOLD, ENCHANT_HONED, ENCHANT_KEEN, MONSTER_TEMPLATES, MONSTERS, OMEN_DEEP_SURGE, SECTION_TREASURE_VAULT, STRATA, ITEMS } from '../../src/content';
 import type { AbilityDef, ClassDef, DungeonDef, EnchantmentDef, MonsterDef, MonsterTemplateDef } from '../../src/content';
 import { reachabilityProblems } from '../../tools/content-reachability';
 
@@ -42,6 +42,13 @@ describe('content reachability (ETH-143)', () => {
     expect(problems.some((p) => p.includes(`monster "${other.id}"`) && p.includes('ecology'))).toBe(true);
     const opted = reachabilityProblems({ dungeons: [dungeon], monsters: [{ ...other, handPlaced: true }], templates: [], items: [], affixes: [], enchantments: [], artifacts: [] });
     expect(opted).toEqual([]);
+  });
+
+  it('lets a unique belong to a section instead of a stratum, if that section is a registered type (ETH-387)', () => {
+    const champion: MonsterDef = { ...rat, id: 'monster.section_champion', handPlaced: true, unique: true, section: SECTION_TREASURE_VAULT.id };
+    expect(reachabilityProblems({ monsters: [...MONSTERS.all(), champion] })).toEqual([]);
+    const stray: MonsterDef = { ...champion, section: 'section.nowhere' };
+    expect(reachabilityProblems({ monsters: [...MONSTERS.all(), stray] })).toEqual([expect.stringContaining('its section "section.nowhere" is not a registered type')]);
   });
 
   it('names a template that fits no spawnable monster', () => {

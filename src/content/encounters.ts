@@ -49,8 +49,11 @@ export type EncounterOutcome =
    * part's secret `data`, into the user's pack. The builder that places the encounter rolls it. Needs one use.
    */
   | { readonly kind: 'loot'; readonly tier: number }
-  /** Monsters appear on the free tiles nearest the encounter. */
-  | { readonly kind: 'spawn'; readonly monster: string; readonly count?: number }
+  /**
+   * Monsters appear on the free tiles nearest the encounter. With `scaled` (ETH-387) each is raised from
+   * its own Danger to the floor's (`scaledToDanger`); left out, each has its def's numbers.
+   */
+  | { readonly kind: 'spawn'; readonly monster: string; readonly count?: number; readonly scaled?: boolean }
   /**
    * One row picked by weight. `rollAt: 'placement'` rolls every use when the floor is built (only as
    * a def's single `outcome`); `'use'` rolls when it is used. `'draughts'` is the fountain table:
@@ -128,7 +131,7 @@ const outcomeSchema: z.ZodType<EncounterOutcome> = z.lazy(() =>
     z.strictObject({ kind: z.literal('gold'), amount: positiveInt }),
     z.strictObject({ kind: z.literal('fragments'), amount: positiveInt }),
     z.strictObject({ kind: z.literal('loot'), tier: positiveInt.max(MAX_LOOT_TIER, `must be at most ${MAX_LOOT_TIER}`) }),
-    z.strictObject({ kind: z.literal('spawn'), monster: z.string().min(1), count: positiveInt.optional() }),
+    z.strictObject({ kind: z.literal('spawn'), monster: z.string().min(1), count: positiveInt.optional(), scaled: z.boolean().optional() }),
     z.strictObject({
       kind: z.literal('table'),
       rollAt: z.enum(['placement', 'use']),

@@ -6,10 +6,11 @@
  *   Threat, Crowds, Behavior, Variants met).
  * - 50 kills (`killTiersFor(def).lore`): full lore (`def.description`) and drops (`Drops`).
  */
-import { eliteLootText, FAMILIES, killTiersFor, MINI_BOSS_LOOT_TIER, MONSTERS, rareTierNote, ROLE_INFO, STRATA } from '../../../content';
+import { BONUS_SECTIONS, eliteLootText, FAMILIES, killTiersFor, MINI_BOSS_LOOT_TIER, MONSTERS, rareTierNote, ROLE_INFO, STRATA } from '../../../content';
 import type { MonsterDef } from '../../../content';
 import { trophiesForKill } from '../../../sim';
 import { defineCodexRenderer } from '../types';
+import type { CodexField } from '../types';
 import { VariantsMet } from '../VariantsMet';
 import { behaviorText } from '../behaviorText';
 import { abilityRows } from './monsterAbilityRows';
@@ -26,10 +27,24 @@ function postText(def: MonsterDef): string {
   return stratum === undefined ? 'Placed by hand.' : `Guards the last floor of ${stratum.name}.`;
 }
 
+/** Where a section's own monster is found (ETH-387): its Danger band says nothing about that. */
+function sectionField(section: string, minKills: number): CodexField {
+  const name = BONUS_SECTIONS.has(section) ? BONUS_SECTIONS.get(section).name : section;
+  return {
+    label: 'Found on',
+    value: `Only in the ${name}; grows with the floor`,
+    hint: 'It is met in that Reach and nowhere else. The deeper the floor, the stronger it is: the numbers here are the ones it starts from.',
+    minKills,
+  };
+}
+
 function dropsText(def: MonsterDef): string {
   const trophies = trophiesForKill(def.threat);
   const trophyWord = trophies === 1 ? '1 Trophy' : `${trophies} Trophies`;
-  return `${trophyWord} on kill; variant and elite kin drop carried floor loot (${dangerText(def).toLowerCase()}).`;
+  // A section's own monster is scaled to the floor, so it pays at least what its own threat does (ETH-387).
+  const kill = def.section === undefined ? `${trophyWord} on kill` : `At least ${trophyWord} on kill`;
+  const band = def.section === undefined ? ` (${dangerText(def).toLowerCase()})` : '';
+  return `${kill}; variant and elite kin drop carried floor loot${band}.`;
 }
 
 export default defineCodexRenderer({
@@ -93,12 +108,14 @@ export default defineCodexRenderer({
                   },
                 ]
               : []),
-            { label: 'Found on', value: postText(def), hint: 'Where it waits. It guards the way down and keeps a guard of its own.', minKills: tiers.basics },
-            ...(def.rare === undefined
+            def.section === undefined
+              ? { label: 'Found on', value: postText(def), hint: 'Where it waits. It guards the way down and keeps a guard of its own.', minKills: tiers.basics }
+              : sectionField(def.section, tiers.basics),
+            ...(def.rare === undefined && def.section === undefined
               ? [{ label: 'Better loot', value: `Tier ${MINI_BOSS_LOOT_TIER}: ${eliteLootText(MINI_BOSS_LOOT_TIER)}`, hint: 'A stratum’s mini-boss carries the best table in the dungeon, unidentified, and drops it where it dies.', minKills: tiers.stats }]
               : []),
           ]
-        : [{ label: 'Found on', value: dangerText(def), hint: 'The Danger range it appears in.', minKills: tiers.basics }]),
+        : [def.section === undefined ? { label: 'Found on', value: dangerText(def), hint: 'The Danger range it appears in.', minKills: tiers.basics } : sectionField(def.section, tiers.basics)]),
       { label: 'Threat', value: def.threat, hint: 'How dangerous it is. Kills of it are weighed by this.', minKills: tiers.stats },
       {
         label: 'Crowds',

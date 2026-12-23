@@ -986,7 +986,7 @@ What later items build on, all exported from `src/sim/floors/`:
   turns. `dungeonStirred` (`"The dungeon stirs."`) is emitted once per run on the first repopulated
   floor, while quiet `floorRespawned` (`surged?: true` on surges) is emitted for every repopulated floor.
   A dungeon with `surge.surgeEcology` (the Underfold) anchors `bottomDanger` to the deepest floor reached
-  and sends a `surge.localShare` share of groups as Roused locals. After a full descent the other groups
+  and sends a `surge.localShare` share of groups as Roused locals (`buildScaledLocalSurgeOverlay`: `dangerGapOverlay` plus the title). After a full descent the other groups
   come from `surgeEcology`; turning back above the bottom (ETH-358, `combat/surgeSource.ts`), each comes
   from one reached floor within `dangerWindow` Danger of the deepest, at that floor's ecology and Danger.
   An empty floor passes to the nearest one in the window, and if all are empty the group is Roused.
@@ -1028,7 +1028,8 @@ merchants and keepers later. Build on this; don't add a second feature part, act
   `floors/encounterLoot.ts`, kept in the part's `data` and handed to the user once; the def needs exactly
   one use and the builder that places it rolls it; invariant `floors.encounterLoot`). `HANDLERS` in `floors/encounterOutcomes.ts` is exhaustive over the kinds, so a new kind
   doesn't compile without its handler. A section item adds its own there (rolling a loot table,
-  waking an area, revealing a floor, a reward on a kill).
+  waking an area, revealing a floor, a reward on a kill). `spawn` takes `scaled` (ETH-387), which
+  raises what it brings out to the floor's Danger ("A section's own monsters" below).
 - **Part:** `{ kind: 'encounter', encounter, usesLeft, used, rolled, data? }`. `usesLeft` is `null`
   without a limit. `rolled` (a placement table's results, taken from the front) and `data` are
   secret: the AI never reads them and the snapshot leaves them out (`publicFeature`). Invariant
@@ -1249,6 +1250,17 @@ clearing whose one-tile opening faces away from the entrance. The opening holds 
   judgment (`pickUpTarget`) finds any of them someone wants, can carry and can reach.
 - **Plural names.** `EncounterDef.plural` gives "the grove keepers" where a text would say "a".
 - **Events.** `curtainSighted { actor, feature, def, floor, pos }`, once, for the log and the Codex.
+
+**A section's own monsters (ETH-387, `combat/dangerScaling.ts`).** A `MonsterDef` with
+`section: 'section.*'` belongs to that bonus section. It must be `handPlaced` (so no pool,
+out-of-depth pick, surge or respawn draws it, and generation's random sleep roll never puts it to
+sleep, though its section's builder may place it asleep) and can't be `rare`; the Codex says
+it is found only there and grows with the floor. Its band is kept low, and it should set `danger.peak`:
+`ownDanger(def)` is `peak`, else the middle of the band, while the food rules read `peak`, else `max`.
+A unique one is still "a named foe" to the food rules, and needs no stratum to place it. `scaledToDanger(def, danger, base?)` returns the overlay that raises it to
+`danger` (`base` itself when the gap is 0 or less): `dangerGapOverlay(from, to, base?)`, the same
+gains per point as a Roused local, with no title. A section builder passes it to `newMonster` with
+`draft.danger`; an encounter uses `spawn` with `scaled: true`.
 
 ### Items (ETH-061)
 
