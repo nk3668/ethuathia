@@ -26,6 +26,7 @@ import { storedLoot } from './encounterLoot';
 import { encounterTarget, encounterUseRng, hasUses, isDraughtOutcome, pickChoice, pickEntry } from './encounters';
 import type { EncounterEntity } from './encounters';
 import { gateForInteract, OPEN_GATE_ACTION } from './gates';
+import { mapNextFloor } from './mapReveal';
 
 export type EncounterEvent =
   /** A party member first saw the encounter entity `feature`. Says nothing about what it holds. */
@@ -159,6 +160,9 @@ const HANDLERS: OutcomeHandlers = {
       count++;
     }
     if (count > 0) emit({ type: 'encounterSpawned', ...place(ctx), count });
+  },
+  mapNextFloor({ state, actor, entity, emit }) {
+    mapNextFloor(state, entity.floor, actor.id, emit);
   },
   table(ctx, outcome) {
     apply(ctx, pickEntry(tableEntries(outcome), ctx.rng()).outcome);

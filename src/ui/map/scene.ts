@@ -10,8 +10,8 @@ import type { EntityId, Snapshot, StatusView } from '../../sim';
 import { contentName } from '../shell/text';
 import { actorGlyphId, encounterState, featureGlyphId } from './glyphs';
 
-/** How much the party knows of a tile (§4.2). */
-export const Fog = { Unknown: 0, Remembered: 1, Visible: 2 } as const;
+/** How much the party knows of a tile (§4.2). `Mapped` is known only from a map, never seen (ETH-307). */
+export const Fog = { Unknown: 0, Remembered: 1, Visible: 2, Mapped: 3 } as const;
 export type Fog = (typeof Fog)[keyof typeof Fog];
 
 /** Overlays drawn over a tile's glyph (§4.3), as bit flags. */
@@ -129,8 +129,9 @@ export function buildScene(snap: Snapshot, options: SceneOptions, glyphs: GlyphT
   const size = width * height;
   const glyph = new Int32Array(size);
 
+  const { mapped } = snap.floor;
   for (let i = 0; i < size; i++) {
-    const t = terrain[i] as number;
+    const t = (terrain[i] as number) || (mapped?.[i] ?? 0);
     if (t !== 0) glyph[i] = glyphs.intern(TERRAIN_IDS[t - 1] ?? `terrain.${t - 1}`);
   }
   for (const f of snap.floor.features) {
@@ -214,7 +215,8 @@ export function buildScene(snap: Snapshot, options: SceneOptions, glyphs: GlyphT
 
   const codes = new Int32Array(size);
   for (let i = 0; i < size; i++) {
-    const fog: Fog = terrain[i] === 0 ? Fog.Unknown : visible[i] === 1 ? Fog.Visible : Fog.Remembered;
+    const fog: Fog =
+      terrain[i] === 0 ? ((mapped?.[i] ?? 0) === 0 ? Fog.Unknown : Fog.Mapped) : visible[i] === 1 ? Fog.Visible : Fog.Remembered;
     codes[i] = encodeCell(fog === Fog.Unknown ? 0 : (glyph[i] as number), fog, overlay[i] as number);
   }
   return {
@@ -249,7 +251,7 @@ export function changedTiles(prev: Scene | null, next: Scene): number[] | null {
 /** What the hover tooltip says about one tile (§4.3). */
 export interface TileInfo {
   pos: Pos;
-  fog: 'unknown' | 'remembered' | 'visible';
+  fog: 'unknown' | 'mapped' | 'remembered' | 'visible';
   /** What is there, top to bottom: actors, then items, then the feature, then the terrain. */
   things: string[];
 }
@@ -261,8 +263,10 @@ export interface TileInfo {
  * except deep water, whose tooltip explains the wade cost.
  */
 export function tileSubject(snap: Snapshot, pos: Pos): string | null {
-  const { width, height, terrain } = snap.floor;
-  if (pos.x < 0 || pos.y < 0 || pos.x >= width || pos.y >= height || terrain[pos.y * width + pos.x] === 0) return null;
+  const { width, height, terrain, mapped } = snap.floor;
+  if (pos.x < 0 || pos.y < 0 || pos.x >= width || pos.y >= height) return null;
+  const code = (terrain[pos.y * width + pos.x] as number) || (mapped?.[pos.y * width + pos.x] ?? 0);
+  if (code === 0) return null;
   const party = new Set(snap.party.map((m) => m.id));
   const actor = snap.floor.actors.find((a) => a.pos.x === pos.x && a.pos.y === pos.y && !party.has(a.id));
   if (actor) return actor.def;
@@ -280,7 +284,7 @@ export function tileSubject(snap: Snapshot, pos: Pos): string | null {
     return FEATURE_GROUND_ZONE.id;
   }
   // Plain floor and wall are left out, since every tile has some; deep water has rules worth explaining.
-  if (TERRAIN_IDS[(terrain[pos.y * width + pos.x] as number) - 1] === TERRAIN_DEEP_WATER.id) return TERRAIN_DEEP_WATER.id;
+  if (TERRAIN_IDS[code - 1] === TERRAIN_DEEP_WATER.id) return TERRAIN_DEEP_WATER.id;
   return null;
 }
 
@@ -328,7 +332,8 @@ export function describeTile(snap: Snapshot, pos: Pos): TileInfo | null {
   const { width, height, terrain, visible } = snap.floor;
   if (pos.x < 0 || pos.y < 0 || pos.x >= width || pos.y >= height) return null;
   const i = pos.y * width + pos.x;
-  const t = terrain[i] as number;
+  const seen = (terrain[i] as number) !== 0;
+  const t = (terrain[i] as number) || (snap.floor.mapped?.[i] ?? 0);
   if (t === 0) return { pos, fog: 'unknown', things: ['Unexplored'] };
 
   const things: string[] = [];
@@ -379,5 +384,5 @@ export function describeTile(snap: Snapshot, pos: Pos): TileInfo | null {
     else things.push(state === null ? contentName(feature.def) : `${contentName(feature.def)} (${state})`);
   }
   things.push(contentName(TERRAIN_IDS[t - 1] ?? 'terrain.unknown'));
-  return { pos, fog: visible[i] === 1 ? 'visible' : 'remembered', things };
+  return { pos, fog: !seen ? 'mapped' : visible[i] === 1 ? 'visible' : 'remembered', things };
 }

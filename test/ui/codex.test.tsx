@@ -815,6 +815,7 @@ describe('Codex discoverability / reachability (ETH-131)', () => {
         }
         if (id === 'feature.cache') return [{ type: 'cacheSighted', turn: 1, actor: 1, floor: 'd1', pos }];
         if (id === 'feature.vault_chest') return [{ type: 'encounterSighted', turn: 1, actor: 1, feature: 3, encounter: 'encounter.vault_chest', floor: 'd1', pos }];
+        if (id === 'feature.survey_notes') return [{ type: 'encounterSighted', turn: 1, actor: 1, feature: 3, encounter: 'encounter.survey_notes', floor: 'd1', pos }];
         if (id === 'feature.ground_zone') {
           return [{ type: 'zoneCreated', turn: 1, zoneId: 1, name: 'Wellspring', source: 'ability.test', faction: 'party', affects: 'allies', disposition: 'helpful', radius: 1, turns: 6, floor: 'd1', pos }];
         }

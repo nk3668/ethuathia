@@ -198,6 +198,8 @@ export {
   explored,
   fieldOfView,
   getMemory,
+  knownCells,
+  knownFeatures,
   partyVisible,
   perceive,
   perceiveParty,

@@ -4,10 +4,11 @@
  * Sight uses symmetric shadowcasting (`fov.ts`). Walls, closed doors and curtains (ETH-305) block
  * it; open doors do not. The party shares one memory per floor (`RunState.memory`): every tile any member has seen,
  * with the terrain and feature it had when last seen. The map's fog and the AI's frontier both
- * come from it.
+ * come from it. A floor can also be mapped (ETH-307): `FloorMemory.mapped`, read through `knownCells` and
+ * `knownFeatures`, is for planning only and never counts as seen.
  */
 import { clonePlain, Grid } from '../core';
-import type { Pos } from '../core';
+import type { GridCells, Pos } from '../core';
 import type { DecisionCache } from './ai/types';
 import { getEntity, getFloor } from './entities';
 import type { Emit } from './events';
@@ -16,7 +17,7 @@ import { computeFov } from './fov';
 import type { SightBlocker } from './fov';
 import { isWalkable } from './state';
 import type { Terrain } from './state';
-import type { ActorEntity, Entity, EntityId, FloorId, FloorMemory, RunState } from './state';
+import type { ActorEntity, Entity, EntityId, FloorId, FloorMemory, RememberedFeature, RunState } from './state';
 import { statValue } from './stats/getStat';
 
 export { BASE_SIGHT_RADIUS } from './stats/statIds';
@@ -124,6 +125,28 @@ export function getMemory(state: RunState, floorId: FloorId): FloorMemory {
 export function rememberedTerrain(memory: FloorMemory, pos: Pos): Terrain | null {
   const code = Grid.wrap(memory.terrain).get(pos.x, pos.y);
   return code === 0 ? null : ((code - 1) as Terrain);
+}
+
+/**
+ * The terrain codes the party plans with, as `FloorMemory.terrain`: what it has seen and, on a mapped floor
+ * (ETH-307), what the map shows on ground it has not. On any other floor, the memory's own cells.
+ */
+export function knownCells(memory: FloorMemory): GridCells {
+  if (memory.mapped === undefined) return memory.terrain.cells;
+  const seen = memory.terrain.cells;
+  const out = Uint8Array.from(memory.mapped.terrain.cells);
+  for (let i = 0; i < out.length; i++) if (seen[i] !== 0) out[i] = seen[i] as number;
+  return out;
+}
+
+/** The features the party plans with: `memory.features`, plus what a map shows on tiles not seen yet (ETH-307). */
+export function knownFeatures(memory: FloorMemory): Readonly<Record<number, RememberedFeature>> {
+  if (memory.mapped === undefined) return memory.features;
+  const out: Record<number, RememberedFeature> = {};
+  for (const [key, feature] of Object.entries(memory.mapped.features)) {
+    if (memory.terrain.cells[Number(key)] === 0) out[Number(key)] = feature;
+  }
+  return Object.assign(out, memory.features);
 }
 
 /** The `charted` flag of a `gateSighted` event. */

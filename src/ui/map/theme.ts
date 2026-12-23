@@ -5,7 +5,7 @@
  */
 import { createDomCanvas, GlyphAtlas } from './atlas';
 import type { AtlasContext, CreateCanvas, Rect } from './atlas';
-import { rememberedColor } from './color';
+import { mappedColor, rememberedColor } from './color';
 import { glyphStyle } from './glyphs';
 import { WAVES, WAVES_CHAR } from './waves';
 
@@ -13,7 +13,7 @@ import { WAVES, WAVES_CHAR } from './waves';
 export const GREEK_PROBE = 'ΣιΨρΦΠΔΛμζΓΘχβκωΞστΩ';
 
 /** A cell's fog state, for cells that are drawn at all (unknown tiles are left blank). */
-export type CellState = 'visible' | 'remembered';
+export type CellState = 'visible' | 'remembered' | 'mapped';
 
 /** The parts of a 2D context the renderer and themes draw on the map with. */
 export type MapContext = AtlasContext &
@@ -28,6 +28,17 @@ export interface GlyphTheme {
   invalidate(): void;
   /** Draws a glyph into the cell whose top-left corner is (x, y), covering the whole cell. */
   drawCell(ctx: MapContext, x: number, y: number, glyphId: string, state: CellState): void;
+}
+
+/**
+ * The light pattern under a mapped tile (ETH-307), so it reads as not seen without relying on color: a dot
+ * in each of two opposite quarters of the cell.
+ */
+export function paintMapped(ctx: AtlasContext, rect: Rect, color: string): void {
+  const t = markThickness(rect.h);
+  ctx.fillStyle = color;
+  ctx.fillRect(rect.x + Math.round(rect.w * 0.15), rect.y + Math.round(rect.h * 0.15), t, t);
+  ctx.fillRect(rect.x + Math.round(rect.w * 0.85) - t, rect.y + Math.round(rect.h * 0.85) - t, t, t);
 }
 
 /** JetBrains Mono's advance width is 0.6 of its size, so cells are 0.6 as wide as high. */
@@ -137,7 +148,9 @@ export class AsciiTheme implements GlyphTheme {
     ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
 
     const size = Math.max(1, Math.round(rect.h * GLYPH_SCALE));
-    const color = state === 'visible' ? style.color : rememberedColor(style.color, background);
+    const color =
+      state === 'visible' ? style.color : state === 'mapped' ? mappedColor(style.color, background) : rememberedColor(style.color, background);
+    if (state === 'mapped') paintMapped(ctx, rect, color);
     if (style.ch === WAVES_CHAR) {
       paintWaves(ctx, rect, color);
     } else {

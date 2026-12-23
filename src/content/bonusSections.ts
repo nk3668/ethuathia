@@ -10,7 +10,7 @@ import type { Def } from '../core';
 import { ENCOUNTERS } from './encounters';
 import { FEATURES } from './features';
 import type { ContentKind } from './kind';
-import { defShape, idSchema } from './schema';
+import { defShape, idSchema, positiveInt } from './schema';
 
 /** A section's size in tiles, its rock border included. */
 export interface SectionSize {
@@ -32,6 +32,12 @@ export interface BonusSectionDef extends Def {
   readonly reward: string;
   /** True for a section whose reward needs a floor below: it is never put on the last one. */
   readonly needsNextFloor?: boolean;
+  /**
+   * Monsters that wait unseen in the section (ETH-307): `count` of them beside the smallest floor, more in a bigger
+   * section, scaled to the floor's Danger when the first party member steps into the area the builder marks
+   * (`SectionDraft.ambush`).
+   */
+  readonly ambush?: { readonly monster: string; readonly count: number };
   /** True for a section that mends the party: Cautious goes in while someone is hurt, not while all are well (ETH-376). */
   readonly heals?: boolean;
 }
@@ -53,12 +59,14 @@ export const BONUS_SECTION_KIND: ContentKind<BonusSectionDef> = {
     builder: idSchema('builder'),
     reward: idSchema('encounter'),
     needsNextFloor: z.boolean().optional(),
+    ambush: z.strictObject({ monster: idSchema('monster'), count: positiveInt }).optional(),
     heals: z.boolean().optional(),
   }),
   refs: (def) => [
     { path: 'gate', kind: 'feature', id: def.gate },
     { path: 'builder', kind: 'section builder', id: def.builder },
     { path: 'reward', kind: 'encounter', id: def.reward },
+    ...(def.ambush === undefined ? [] : [{ path: 'ambush.monster', kind: 'monster', id: def.ambush.monster }]),
   ],
   check: (defs) => [...gateProblems(defs), ...rewardProblems(defs)],
 };

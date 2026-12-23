@@ -24,6 +24,7 @@ import { getMemory } from '../perception';
 import { CONDITIONS } from '../registries';
 import { resolvePickUpOn } from '../items/rules';
 import type { ActorEntity, EntityId, FloorId, RunState } from '../state';
+import { ambushThreatened } from './ambushHold';
 import { isBottomFloor } from './dungeon';
 import { openedSectionTest } from './openedSection';
 import { floorNetBudget, gatheringAt, headingOut, knownStairs, names, partyLead, partyOnFloor, turnsOnFloor } from './rules';
@@ -276,7 +277,8 @@ export function checkSectionVisit(ctx: AiCtx, emit: Emit): void {
     return;
   }
   const paths = aiPathGrid(ctx);
-  if (!reachable(ctx, paths, sectionFrontier(ctx, paths)) && !rewardAhead(ctx)) setVisitStage(state, floorId, 'done');
+  // Enemies from the section's ambush can stand in the only way to the reward: the visit isn't over for that.
+  if (!reachable(ctx, paths, sectionFrontier(ctx, paths)) && !rewardAhead(ctx) && !ambushThreatened(state, floorId)) setVisitStage(state, floorId, 'done');
 }
 
 const besides = (a: Pos, b: Pos): boolean => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) === 1;

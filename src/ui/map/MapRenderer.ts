@@ -340,7 +340,7 @@ export class MapRenderer {
       }
     } else {
       const glyph = this.glyphs.id(cellGlyph(code));
-      this.theme.drawCell(ctx, px, py, glyph, fog === Fog.Visible ? 'visible' : 'remembered');
+      this.theme.drawCell(ctx, px, py, glyph, fog === Fog.Visible ? 'visible' : fog === Fog.Mapped ? 'mapped' : 'remembered');
     }
 
     if (fog === Fog.Visible && zoneMask !== ZoneMark.None) {

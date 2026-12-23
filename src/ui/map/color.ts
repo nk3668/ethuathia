@@ -34,3 +34,13 @@ export function rememberedColor(color: string, background: string): string {
   const desaturated = [r, g, b].map((c) => grey + (c - grey) * REMEMBERED.saturation);
   return toHex(desaturated.map((c, i) => (bg[i] as number) + (c - (bg[i] as number)) * REMEMBERED.brightness) as unknown as Rgb);
 }
+
+/** How far toward a remembered color a mapped tile is drawn (ETH-307): dimmer than memory. */
+export const MAPPED_BRIGHTNESS = 0.65;
+
+/** The color a glyph is drawn in on a tile known only from a map, over `background`. */
+export function mappedColor(color: string, background: string): string {
+  const remembered = parseHex(rememberedColor(color, background));
+  const bg = parseHex(background);
+  return toHex(remembered.map((c, i) => (bg[i] as number) + (c - (bg[i] as number)) * MAPPED_BRIGHTNESS) as unknown as Rgb);
+}

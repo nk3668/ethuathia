@@ -2,6 +2,7 @@
  * Getting around, for rule actions: the path grid an adventurer plans on, the exploration
  * frontier, and turning one step along a goal map into an action.
  */
+import { DIRS_8 } from '../../core';
 import type { Grid, Pos } from '../../core';
 import { ITEMS, MONSTERS, weaponRange } from '../../content';
 import { shownName } from '../combat/overlay';
@@ -59,7 +60,7 @@ export function aiPathGrid(ctx: AiCtx, occupied: 'costly' | 'blocked' = 'costly'
  * The exploration frontier of the actor's floor: tiles the actor could plan to enter (non-zero
  * cost in `paths`) with at least one neighbor nobody has seen. Standing on one shows all of its
  * neighbors, since an adjacent tile is always in view, so reaching a frontier tile always
- * removes it from the frontier.
+ * removes it from the frontier. On a floor a survey has mapped, see `mappedFrontier`.
  */
 export function frontier(ctx: AiCtx, paths: PathGrid): Pos[] {
   return frontierSkirting(ctx, paths).tiles;
@@ -73,8 +74,38 @@ export function frontierSkirting(ctx: AiCtx, paths: PathGrid): { tiles: Pos[]; s
   return skirtCaches(ctx, rawFrontier(ctx, paths), paths);
 }
 
-function rawFrontier({ state, actor }: AiCtx, paths: PathGrid): Pos[] {
+/**
+ * `rawFrontier` on a mapped floor (ETH-307). The party knows where the ground is, so each unseen tile the map shows
+ * that it can walk to is a goal itself, and unseen rock on the map draws nobody. A known tile next to ground that is
+ * neither seen nor mapped (an opened section) is a goal as usual.
+ */
+function mappedFrontier({ state, actor }: AiCtx, paths: PathGrid, mapped: ArrayLike<number>): Pos[] {
   const seen = getMemory(state, actor.floor).terrain.cells;
+  const { width, height, cost } = paths;
+  const barred = visitBar(state, actor, 'explore');
+  const nextToUnknown = (x: number, y: number) =>
+    DIRS_8.some((d) => {
+      const nx = x + d.x;
+      const ny = y + d.y;
+      return nx >= 0 && ny >= 0 && nx < width && ny < height && seen[ny * width + nx] === 0 && mapped[ny * width + nx] === 0;
+    });
+  const tiles: Pos[] = [];
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = y * width + x;
+      if (cost[i] === 0) continue;
+      const open = (seen[i] === 0 && mapped[i] !== 0) || nextToUnknown(x, y);
+      if (open && barred?.(x, y) !== true) tiles.push({ x, y });
+    }
+  }
+  return tiles;
+}
+
+function rawFrontier(ctx: AiCtx, paths: PathGrid): Pos[] {
+  const { state, actor } = ctx;
+  const memory = getMemory(state, actor.floor);
+  if (memory.mapped !== undefined) return mappedFrontier(ctx, paths, memory.mapped.terrain.cells);
+  const seen = memory.terrain.cells;
   const { width, height, cost } = paths;
   const tiles: Pos[] = [];
   // An opened bonus section is explored only on a visit (ETH-376). `null` without one, so it costs nothing.
