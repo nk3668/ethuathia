@@ -140,6 +140,37 @@ state without relying on color:
 
 In dev mode, `?kit` on the dev server URL opens a gallery of every component and state.
 
+### 2.8 Adventurer colors
+
+Each party slot has one color (ETH-380), defined once in `src/ui/partyColors.ts`. It belongs to
+the slot, not to the adventurer, and a fifth slot and beyond would reuse the four in order.
+
+| Slot | Color |
+|---|---|
+| 1 | `#fff0a0` |
+| 2 | `#5fa8ff` |
+| 3 | `#e86fc0` |
+| 4 | `#8edb5a` |
+
+Where it shows:
+
+- **Map:** the `@` and the off-screen edge marker (§4.1). A low-HP marker is `--danger` instead.
+- **Slot badge** (`shell/SlotBadge`): the slot number in `--bg-app` on the color, beside the name on
+  party cards (full and compact), the Tactics tab, the possessed strip, This run stats and the
+  run summary's party. The badge is hidden from screen readers, which hear the name.
+- **Names** in log lines, highlights, the Chronicle toast and the run summary's Moments: the name
+  in the color, a little bolder: 700 in the monospaced log (JetBrains Mono has only 400 and 700,
+  with one advance width, so lines don't shift), 500 in the Inter places. A past run uses its recorded party's order. A name two members
+  share stays plain where the sim wrote it into a sentence, since it could be either. So does a
+  name inside a longer content name (the Marrow of "Marrow pie").
+
+The color is never the only sign (§7): the number or the name is always there. It is not used for
+selection, possession, low HP or death, which keep their own signs. Every color is at least
+4.5:1 on all four `--bg-*` surfaces, the four stay apart under protan, deutan and tritan vision,
+and none repeats a token (`test/ui/partyColors.test.tsx`).
+
+The Prepare screen does not use them yet (ETH-392).
+
 ---
 
 ## 3. In-run layout
@@ -231,7 +262,7 @@ remembered Prepare choices).
 
 ```
 ╭───────────────────────────╮
-│ 1  Mira            Lv 6   │   number badge in the member's map hue
+│ 1  Mira            Lv 6   │   number badge in the slot's color (§2.8)
 │    Human Vanguard         │   muted; each word is an Explain link
 │ HP ▓▓▓▓▓▓▓░░░   41 / 58   │
 │ MP ▓▓▓░░░░░░░   12 / 40   │
@@ -273,7 +304,7 @@ releases them.
 ### 3.3 Log
 
 Monospace, newest at the bottom, prefix icon and color by category. Entity and item names in a
-line are `Explain` links. AI lines always end with the rule and the reason in parentheses.
+line are `Explain` links, and a party member's name is in their slot's color (§2.8). AI lines always end with the rule and the reason in parentheses.
 
 Until M1 adds filters and links, the log (ETH-012) is plain text: a turn column, the category
 prefix and a sentence. It leaves out moves and waits, which the map shows, and shows an AI
@@ -310,7 +341,7 @@ wipe's loss) keeps the `★` and the accent color but is plain text, not a butto
 
 | Thing | Glyph | Color |
 |---|---|---|
-| Adventurer | `@` | Party hue by slot: `#f2c14e`, `#5cc2c7`, `#e07fb0`, `#8fd16a` |
+| Adventurer | `@` | Party color by slot (§2.8): `#fff0a0`, `#5fa8ff`, `#e86fc0`, `#8edb5a` |
 | Monster | letter by family (`g` goblin-kind, `r` rodent, `Z` undead…) | Hue by family; brighter means more dangerous |
 | Wall | `#` | `#b9c2ce` |
 | Floor | `.` | `#6f7a89` |
@@ -391,7 +422,7 @@ ratio so glyphs stay sharp.
   rests on brightness alone.
 - **Glyph table:** terrain and features take their glyph and color from their content
   definitions (ETH-015, `findGlyph`); a test checks them against the §4.1 table. Party members
-  use their slot hue. Monsters without a family glyph yet use the first letter of their name in
+  use their slot color (§2.8). Monsters without a family glyph yet use the first letter of their name in
   `#e3706b`; anything unknown is a `?`.
 - **Party badges:** the slot number in bold at the cell's bottom-right, outlined in the
   background color, in cells at least 14 device px high.

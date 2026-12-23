@@ -18,7 +18,7 @@ export {
 } from './camera';
 export type { CameraMode, View, Viewport } from './camera';
 export { parseHex, rememberedColor, toHex } from './color';
-export { actorGlyphId, BOSS_COLOR, featureGlyphId, glyphStyle, PARTY_HUES, partyGlyphId } from './glyphs';
+export { actorGlyphId, BOSS_COLOR, featureGlyphId, glyphStyle, partyGlyphId } from './glyphs';
 export type { GlyphStyle } from './glyphs';
 export { HIT_FLASH_MS, MapCanvas } from './MapCanvas';
 export { MapControls } from './MapControls';

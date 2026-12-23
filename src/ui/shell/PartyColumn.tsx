@@ -12,6 +12,7 @@ import { useUiStore } from '../stores/uiStore';
 import styles from './PartyColumn.module.css';
 import { PartyAbilities } from './PartyAbilities';
 import { Pack } from './PartyPack';
+import { SlotBadge } from './SlotBadge';
 import { QueuedGives } from './GiveControls';
 import { AttributeChips, CombatStats, LevelBadge, StatusBadges, XpBar } from './PartyStats';
 import { intentView } from '../tactics/intentText';
@@ -201,9 +202,7 @@ function PartyCard({ id, slot, compact }: PartyCardProps) {
       aria-pressed={selected}
       onClick={() => select(selected ? null : id)}
     >
-      <span className={styles.slot} aria-hidden="true">
-        {slot}
-      </span>
+      <SlotBadge slot={slot} />
       {member.name}
     </button>
   );

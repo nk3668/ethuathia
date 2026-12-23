@@ -8,6 +8,7 @@
  */
 import { ENCOUNTERS, findGlyph } from '../../content';
 import type { ActorView, FeatureView } from '../../sim';
+import { partyColor } from '../partyColors';
 
 export interface GlyphStyle {
   /** The character drawn, one code point. */
@@ -21,9 +22,6 @@ export interface GlyphStyle {
   /** A small label at the cell's corner, e.g. a party member's slot number. */
   badge?: string;
 }
-
-/** Party hues by slot (§4.1). A fifth member and beyond reuse them in order. */
-export const PARTY_HUES: readonly string[] = ['#f2c14e', '#5cc2c7', '#e07fb0', '#8fd16a'];
 
 /** A boss's glyph color (docs/VISUAL-DESIGN.md §4.6): bold, with four corner brackets. */
 export const BOSS_COLOR = '#ff626e';
@@ -94,8 +92,7 @@ export function glyphStyle(id: string): GlyphStyle {
   const party = /^party\.(\d+)$/.exec(id);
   if (party) {
     const slot = Number(party[1]);
-    const hue = PARTY_HUES[(Math.max(slot, 1) - 1) % PARTY_HUES.length] as string;
-    return { ch: '@', color: hue, badge: String(slot) };
+    return { ch: '@', color: partyColor(Math.max(slot, 1)), badge: String(slot) };
   }
   if (id.startsWith('monster.')) {
     // A placeholder letter from the monster's name until it has a family glyph.

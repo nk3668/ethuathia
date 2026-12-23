@@ -402,7 +402,7 @@ describe('non-spoiling unidentified item sweep (ETH-131)', () => {
 
     for (const event of events) {
       const desc = describeEvent(event, () => 'Mira');
-      const spoiledMentions = desc.parts.filter((p) => typeof p !== 'string' && p.ref === defId);
+      const spoiledMentions = desc.parts.filter((p) => typeof p !== 'string' && 'ref' in p && p.ref === defId);
       expect(spoiledMentions, event.type).toEqual([]);
       expect(desc.text, event.type).not.toContain(realName);
       expect(desc.text, event.type).toContain(alias);

@@ -1,0 +1,15 @@
+/* Dark text on the party color (ETH-380): at least 4.5:1 for every color (test/ui/partyColors.test.tsx). */
+.badge {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  min-width: calc(var(--space-4) + var(--space-1));
+  height: calc(var(--space-4) + var(--space-1));
+  border-radius: var(--radius-control);
+  background: var(--party-color);
+  color: var(--bg-app);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-heading);
+  font-variant-numeric: tabular-nums;
+}
