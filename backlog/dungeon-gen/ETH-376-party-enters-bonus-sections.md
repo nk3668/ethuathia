@@ -2,7 +2,7 @@
 id: ETH-376
 title: Let the party decide when to enter, explore and leave a bonus section
 type: feature
-status: idea
+status: in-progress
 priority: P2
 milestone: M5.6
 epic: dungeon-gen
@@ -27,6 +27,42 @@ Give players control over optional detours without making idle parties wait. See
 - [ ] Test entered and skipped routes on the same seed for every stance, including return visits, a mid-run reload and the trip home. No new stuck cases at the gate.
 - [ ] Runs without an open section replay exactly as before (T0).
 
+## Spec (approved by Nate, 2026-12-22)
+**When it goes in**
+- The party remembers a gate, holds its chart, sees no enemy and knows the stairs down. On the bottom floor, "nothing left to explore" replaces the stairs.
+- It never sets off while heading out, past the floor's turn limit, or after fleeing that section.
+- Finished contracts still send the party home first. So picking up the relic can mean a bottom-floor section is skipped.
+
+**The stance decides** (the lead's pick)
+
+| Stance | Enters |
+|---|---|
+| Steady, Plunder, Reckless | Always |
+| Cautious | At 70% combined HP or more. A section marked as healing (the Elder Grove) is the reverse: below 70% for any member |
+| Delve, Fall back | Never |
+
+- HP is checked when the party sets off, not again inside. Cautious still turns for home at 40%, as now.
+- The trace gives the reason for entering and for passing.
+
+**Gathering, exploring, leaving**
+- Members gather at the gate, then one opens it and they go in together. Possessed members aren't waited for, and members already inside count as gathered.
+- Inside, exploring, pickups, encounters and corpses work as on any floor. Using a section's reward stays with each section item.
+- The party leaves when the section is explored, the turn limit runs out, a retreat starts, the stance changes to one that never enters, or a fleeing member gets out.
+- With a possessed lead, the others follow as they do today.
+
+**Build**
+- New `src/sim/floors/sectionVisit.ts`: the decision, `checkSectionVisit` (called from `ruleDecide` beside `checkFloorNet`), one condition and one rule action. `floors/rules.ts` is already 547 lines.
+- State: an optional per-floor visit stage (gathering, inside, done, fled) in the floors domain, absent until a visit starts, with an invariant. No `STATE_VERSION` bump expected.
+- Baseline rule: evaluated after the loot rules and before regroup, but **indexed past the end of the baseline**, as `RALLY_BASELINE` is in `src/sim/ai/engine.ts`. Existing rule indexes and hashes then don't move. Add it to `currentBaseline` for save repair.
+- `openedSectionTest` callers (`navigate.ts`, `items/rules.ts`, `encounterRules.ts`, `corpses.ts`): switch to one actor-aware helper that lifts the bar during a visit. `cond.delve_ready` keeps counting only the main floor, and stands down while a section is wanted or being visited, so Reckless doesn't descend first.
+- `openGate` (`gates.ts`): also allowed for a party member whose party is gathered for a visit. Never for monsters.
+- `BonusSectionDef`: an optional "heals" marker for the Cautious exception.
+- Reuse `gatheringAt`, `partyLead`, `followsIntoSection`, `followMap`, `stanceBlock` and `floorTurnCap`, which already counts a joined section.
+- Text: log lines for entering and for giving a section up. The Codex shows each stance's section rule only once a section type exists, so nothing leaks early.
+- Gate text (`chartNeeded` in `sectionCharts.ts`): add that a chart bought now works from the next descent. This fixes the Wave 12 finding.
+
+**Tests:** every stance entering or passing on the same seed; the bottom floor; Cautious on both sides of 70%, healing marker included; gathering with a possessed or stuck member; fleeing out against recovering inside; turn limit; retreat order; stance change inside; return visit; reload at each stage; the trip home; no new stuck cases; an unseen gate changes nothing.
+
 ## Notes
 - Built and tested on ETH-302's test section: no real type exists until Wave 14.
 - Using what a section holds is a rule of its own, supplied by each section item. The baseline only seeks out fountains (ETH-116).
@@ -37,3 +73,4 @@ Give players control over optional detours without making idle parties wait. See
 
 ## Log
 - 2026-12-22: Split from ETH-303 in the M5.6 replan (Nate). Planned for Wave 13.
+- 2026-12-22: Started in M5.6 Wave 13 (with ETH-190) on `eth-376-party-enters`, from `m56-wave-13`; worktree `.claude/worktrees/eth-376`. Sonnet builder, Opus review. Spec approved by Nate. Peer review: High (AI rules). Nate decided: on the bottom floor the party enters only after exploring it, and a section is fled once a fleeing member gets out through the gate. Nate allowed merging both item PRs into `m56-wave-13` after Claude’s checks and a fresh-context Claude review, as this wave’s waiver of an outside review. The PR to `main` waits for Nate.
