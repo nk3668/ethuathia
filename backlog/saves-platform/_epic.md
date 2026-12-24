@@ -30,3 +30,4 @@ Progress is saved locally and safely, the game installs as a desktop app, and ti
 - [x] [ETH-095 Tauri desktop packaging and save backend](ETH-095-tauri-packaging-saves.md)
 - [ ] [ETH-128 Time-away catch-up simulation and summary](ETH-128-time-away-catch-up.md)
 - [ ] [ETH-309 Keep town progress when a run's save can't be loaded](ETH-309-town-progress-survives-run-save-failure.md)
+- [ ] [ETH-410 Warn before a reload drops the run, or save and resume it](ETH-410-reload-drops-the-run.md)

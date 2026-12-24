@@ -1,6 +1,6 @@
 # Backlog Index
 
-**Next ID: ETH-407**
+**Next ID: ETH-412**
 
 **Current milestone: M5.6 (pre-M6 fixes, then the Cartographer and bonus sections). M5.5 closed 2026-12-21 (Nate); its open acceptance checks are in ETH-360, now `later`.**
 
@@ -10,6 +10,7 @@ This file holds open work only. Finished and dropped items, and the wave history
 
 | Wave | Items | After it |
 |---|---|---|
+| Before 19 | ETH-407, the endless loop ETH-296 found (Nate, 2026-12-24) | |
 | 19 | ETH-299, the capstone | M5.6 closes |
 
 Rules for these waves:
@@ -86,6 +87,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 
 | ID | Title | Epic | Milestone | Priority | Status | Size |
 |---|---|---|---|---|---|---|
+| [ETH-407](adventurer-ai/ETH-407-endless-pickup-and-stairs-loop.md) | Stop a lone survivor stepping between an item and the stairs forever | adventurer-ai | M5.6 | P1 | idea | S |
 | [ETH-299](tools-balance/ETH-299-exploration-balance.md) | M5.6 capstone - bonus sections, Chart Fragments and return-trip balance | tools-balance | M5.6 | P2 | idea | M |
 | [ETH-388](adventurer-ai/ETH-388-delve-waits-for-far-rester.md) | Stop a Delve party waiting at the stairs for a member who rests far away | adventurer-ai | M5.6 | P3 | idea | S |
 | [ETH-389](adventurer-ai/ETH-389-delve-loot-and-stairs-flip.md) | Stop Delve going back and forth between loot and the stairs | adventurer-ai | M5.6 | P3 | idea | S |
@@ -184,3 +186,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-327](adventurer-ai/ETH-327-declined-pickup-tile-guard.md) | Remember a declined pickup tile so act.pick_up cannot loop back to it | adventurer-ai | later | P3 | idea | S |
 | [ETH-404](combat-items/ETH-404-short-burns-caught-on-own-turn.md) | Decide whether a one-turn damaging status caught on your own turn should still bite | combat-items | later | P3 | idea | S |
 | [ETH-405](town-meta/ETH-405-tier-gate-says-row-number.md) | Locked tier tooltips call the tier by its row number | town-meta | later | P3 | idea | S |
+| [ETH-408](adventurer-ai/ETH-408-trial-hall-hunt-chases-retreating-foe.md) | Stop the hunt before the Trial Hall challenge chasing a foe that keeps backing away | adventurer-ai | later | P3 | idea | S |
+| [ETH-409](ui-shell/ETH-409-targeting-banner-covers-target.md) | Keep the targeting banner off the target near the top of a map | ui-shell | later | P3 | idea | S |
+| [ETH-410](saves-platform/ETH-410-reload-drops-the-run.md) | Warn before a reload drops the run, or save and resume it | saves-platform | later | P2 | idea | M |
+| [ETH-411](combat-items/ETH-411-chronicle-chest-finds.md) | Give valuable gear from a chest its chronicle moment | combat-items | later | P3 | idea | S |
