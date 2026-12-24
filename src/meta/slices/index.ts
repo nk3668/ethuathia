@@ -8,6 +8,7 @@
 import { adventurersSlice } from './adventurers';
 import { codexSlice } from './codex';
 import { currenciesSlice } from './currencies';
+import { goalSlice } from './goal';
 import { historySlice } from './history';
 import { loadoutsSlice } from './loadouts';
 import { lostChartsSlice } from './lostCharts';
@@ -31,4 +32,5 @@ export const PROFILE_SLICES = {
   loadouts: loadoutsSlice,
   supplies: suppliesSlice,
   lostCharts: lostChartsSlice,
+  goal: goalSlice,
 } as const;
