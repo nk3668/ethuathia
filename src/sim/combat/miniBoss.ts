@@ -56,7 +56,6 @@ function stepsFrom(terrain: Grid, from: Pos, limit: number): Grid {
   return dist;
 }
 
-
 /** The floor tile farthest by walking from `from` (ties: first in row order), or `undefined` if there is none. */
 function farthestTile(terrain: Grid, from: Pos): Pos | undefined {
   const dist = stepsFrom(terrain, from, terrain.width * terrain.height);

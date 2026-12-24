@@ -13,7 +13,7 @@ import { defineCondition, defineRuleAction, noParams } from '../ai/types';
 import type { AiActor, AiCtx, ConditionDef, DecisionCache, ParamParser, ResolveResult, Resolved, RuleActionDef } from '../ai/types';
 import { stepBlocker } from '../coreActions';
 import { blockerAt, featureAt, getEntity, getFloor, isSwimmer, walksFire, mayShareTile } from '../entities';
-import { buildGoalMap, buildThreatFleeMap, fleeingGrid, floorPathGrid, OPEN_DOOR_COST, pathAlong, UNREACHABLE } from '../goalMap';
+import { buildGoalMap, floorPathGrid, OPEN_DOOR_COST, pathAlong, UNREACHABLE, ventsClosed } from '../goalMap';
 import type { PathGrid } from '../goalMap';
 import { cachedFovSet, sightRadius } from '../perception';
 import type { ActorEntity, Entity, Faction, RunState } from '../state';
@@ -26,6 +26,7 @@ import { POINT_BLANK_PENALTY } from './strike';
 import { fleeMarks, fleeThreats } from './threat';
 import { ignoresFutileFoe } from './futileFlee';
 import { DIRS_8 } from '../../core';
+import { planFlight } from './ventAi';
 
 /** True if `a` and `b` are actors on opposing sides: the party against monsters. Neutrals fight nobody. */
 export function isHostile(a: Entity, b: Entity): boolean {
@@ -141,7 +142,7 @@ export function pathGridFor(ctx: AiCtx): PathGrid {
     const cost = paths.cost[i] as number;
     if (cost !== 0) paths.cost[i] = Math.min(0xffff, cost + 8);
   }
-  return paths;
+  return ctx.cache?.dryOnly === true ? ventsClosed(paths) : paths;
 }
 
 function listNames(actors: readonly Entity[]): string {
@@ -322,10 +323,9 @@ export const ACT_FLEE = defineRuleAction({
     }
     // Enemy tiles stay enterable here, so the distance map spreads from them; the step taken
     // never leads onto one, since it is the highest ground on the flee map.
-    const paths = fleeingGrid(pathGridFor(ctx));
     const dangers = enemies.length > 0 ? enemies.map((e) => e.pos) : marks.map((m) => m.pos);
-    const flee = buildThreatFleeMap(paths, dangers);
-    const escape = escapeStep(ctx, paths, flee, dangers);
+    const { paths, flee, escape, off } = planFlight(ctx, dangers, (p, f) => escapeStep(ctx, p, f, dangers));
+    if (off !== null) return { request: { id: 'flee', dir: off.dir }, detail: 'getting off the fire vent before it can kill', goal: off.to };
     if (escape === null) return null;
     const dir = escape.dir;
     const to = { x: actor.pos.x + dir.x, y: actor.pos.y + dir.y };

@@ -1386,6 +1386,14 @@ them. `content/emberGlassworks.ts`, builder `floors/emberGlassworks.ts`.
   charge `VENT_PATH_COST` (40), so a vent is crossed only without a reasonable way round; `fleeingGrid`
   charges a runner `VENT_FLEE_COST`; single steps chosen without a grid ask `shunsVent`. Creatures with the
   `firewalker` template tag (`walksFire`) pay and feel nothing. A grid without vents is unchanged.
+  A trace prints steps, not price, for a walk across one (`turnsTo`).
+- **Getting off** (`combat/ventAi.ts`). `act.leave_vent` is not walked with the baseline rows: `chooseRule` puts
+  it in place of a decision that would keep a creature that burns on its vent (any wait, rest or wander; a blow
+  or shot that can be made from dry ground; with 4 HP or less, anything but moving). Walks carry on, so a
+  crossing never turns back at each step. A flight whose vents would kill takes a dry way or none, or the
+  shortest way off (`planFlight`); an adventurer's walk that would kill is decided again with vents shut
+  (`walkWouldKill`, `AiCtx.cache.dryOnly`), and from a vent it gets off. The burn is counted as 2 a vent plus
+  one more bite; shields and healing are not counted. None of this runs on a floor without vents.
 - **Guards** (5 times `scale`, two in five on piers) are the floor's own monsters, all
   `template.ember_touched`. A `MonsterTemplateDef.section` template is never rolled (`isRolledTemplate`).
 - **Flares** use two trigger kinds, `trigger.first_blow` (given or taken) and `trigger.below_half` (any

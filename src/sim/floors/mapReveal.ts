@@ -3,7 +3,7 @@
  * it lays over `FloorMemory.mapped`.
  *
  * The map is built from allow-lists, so a new kind of terrain or feature stays hidden until it is
- * added here: floors, deep water, the walls beside them, doors (drawn shut), both stairs and a
+ * added here: floors, deep water, fire vents, the walls beside them, doors (drawn shut), both stairs and a
  * section's gate. Never monsters, items, encounters, caches, curtains, solid rock, or anything behind
  * a gate.
  */

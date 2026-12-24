@@ -93,3 +93,4 @@ About **38 × 22** tiles in the Old Delve, scaling up to **52 × 30** on the lar
 - 2026-12-24: Spec drafted. Nate decided: the vents are burning floor.
 - 2026-12-24: Spec approved by Nate. Started on `eth-311-ember-glassworks`, from `m56-wave-17`; worktree `.claude/worktrees/eth-311`. Sonnet builder, Opus review. Peer review: High (terrain, pathing, rewards), waived for this wave (above).
 - 2026-12-24: As built. All five (times scale) guards are ember-touched. Vent Burning ignores status resistance (a resisted 1-turn burn would end in the turn it was caught and never bite). The template is kept out of rolls by a new MonsterTemplateDef.section field. Goal maps charge a vent 40 (3 to someone fleeing). Glyphs as specified; all are in the bundled font.
+- 2026-12-24: Review fix round. Anyone a vent burns now steps off rather than wait, rest or wander on one (act.leave_vent); flights and adventurers' walks that the burns would not survive take another way.

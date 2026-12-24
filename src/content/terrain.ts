@@ -57,8 +57,8 @@ export const TERRAIN_FIRE_VENT = defineTerrain({
   name: 'Fire vent',
   description:
     'A grate over a channel of furnace heat. It can be walked, seen and shot across, but entering one, or starting a turn ' +
-    'on one, sets the walker Burning for 2 turns. Parties and most monsters go round, and cross only when there is no ' +
-    'other way or while fleeing. Ember-touched monsters are not burned.',
+    'on one, sets the walker Burning for 2 turns, and status resistance does not shorten it. Parties and most monsters go ' +
+    'round, cross only when there is no other way or while fleeing with the health for it, and step off rather than stand on one. Ember-touched monsters are not burned.',
   tags: ['fire'],
   glyph: { ch: '^', color: '#e2602c' },
 });

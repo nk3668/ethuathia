@@ -75,6 +75,7 @@ import {
   zonesSnapshot,
 } from './zones';
 import type { GroundZoneRecord, GroundZoneView, ZoneDisposition } from './zones';
+import { VENT_CONDITIONS, VENT_RULE_ACTIONS } from './ventAi';
 import { penalizeHarmfulZones, ZONE_CONDITIONS, ZONE_RULE_ACTIONS } from './zoneAi';
 import { ZONE_HUNT_CONDITIONS, ZONE_HUNT_RULE_ACTIONS } from './zoneHunt';
 import { RALLY_CONDITIONS, RALLY_RULE_ACTIONS } from './rally';
@@ -503,6 +504,7 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
     ...CONTROL_CONDITIONS,
     ...STATUS_AI_CONDITIONS,
     ...ZONE_CONDITIONS,
+    ...VENT_CONDITIONS,
     ...ZONE_HUNT_CONDITIONS,
     ...ABILITY_CONDITIONS,
     ...RALLY_CONDITIONS,
@@ -524,6 +526,7 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
     ...STATUS_AI_RULE_ACTIONS,
     ...CORPSE_RULE_ACTIONS,
     ...ZONE_RULE_ACTIONS,
+    ...VENT_RULE_ACTIONS,
     ...ZONE_HUNT_RULE_ACTIONS,
   ],
   genSteps: [GEN_MONSTERS],

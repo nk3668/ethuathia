@@ -13,7 +13,7 @@ import { aiPathGrid, followMap } from '../ai/navigate';
 import { defineCondition, defineRuleAction, noParams } from '../ai/types';
 import type { ConditionDef, Resolved, Rule, RuleActionDef } from '../ai/types';
 import { getFloor } from '../entities';
-import { buildGoalMap, UNREACHABLE } from '../goalMap';
+import { buildGoalMap, UNREACHABLE, turnsTo } from '../goalMap';
 import { itemsAt, knownItems } from '../items/inventory';
 import { contractDef, contractsComplete } from './contracts';
 
@@ -83,7 +83,7 @@ export const ACT_RECOVER_CONTRACT_ITEM = defineRuleAction({
     const map = buildGoalMap(paths, goals);
     const cost = map.get(actor.pos.x, actor.pos.y);
     if (cost === UNREACHABLE) return null;
-    return followMap(ctx, paths, map, `going for the ${name}, ${turns(cost)} away`);
+    return followMap(ctx, paths, map, `going for the ${name}, ${turns(turnsTo(paths, map, actor.pos, cost))} away`);
   },
   describe: () => 'recover the contract item',
 });

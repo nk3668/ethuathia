@@ -261,6 +261,15 @@ export function fleeingGrid(paths: PathGrid): PathGrid {
   return { ...paths, cost };
 }
 
+/** `paths` with its fire vents shut: for someone who would not live through them. */
+export function ventsClosed(paths: PathGrid): PathGrid {
+  const { vents, ...rest } = paths;
+  if (vents === undefined) return paths;
+  const cost = Uint16Array.from(paths.cost);
+  for (let i = 0; i < cost.length; i++) if (vents[i] === 1) cost[i] = 0;
+  return { ...rest, cost };
+}
+
 /** `paths` with deep water and fire vents charged as plain steps (other raised costs are kept). */
 function uniformWaterGrid(paths: PathGrid): PathGrid {
   const { water, vents } = paths;
@@ -536,4 +545,15 @@ export function pathAlong(paths: PathGrid, map: Grid, from: Pos, maxSteps = path
     path.push(at);
   }
   return path;
+}
+
+/**
+ * The turns to print for a walk that costs `cost` over `paths`. A vent's price is a deterrent and no measure of time, so
+ * a route across one is counted in steps.
+ */
+export function turnsTo(paths: PathGrid, map: Grid, from: Pos, cost: number): number {
+  const vents = paths.vents;
+  if (vents === undefined) return cost;
+  const path = pathAlong(paths, map, from);
+  return path.some((p) => vents[p.y * paths.width + p.x] === 1) ? path.length : cost;
 }

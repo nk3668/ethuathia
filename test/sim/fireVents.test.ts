@@ -212,7 +212,7 @@ describe('going round', () => {
   });
 
   it('lets someone fleeing cross when the dry way is the worse one', () => {
-    const { state, hero } = setup(['##########', '#.^^^^@..#', '##########']);
+    const { state, hero } = setup(['##########', '#...^.@..#', '##########']);
     knowAll(state);
     const badger = spawnMonster(state, 'monster.pit_badger', 'd1', { x: 8, y: 1 }) as AiActor;
     badger.ai.rules = [];

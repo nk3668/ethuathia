@@ -54,11 +54,12 @@ describe('the brazier', () => {
     const events = stoke(state);
 
     const at = (test: (e: SimEvent) => boolean) => events.findIndex(test);
-    const cleared = at((e) => e.type === 'statusExpired' && e.status === 'status.queasy');
+    const cleared = at((e) => e.type === 'statusRemoved' && e.status === 'status.queasy');
     const kindled = at((e) => e.type === 'statusApplied' && e.status === 'status.hearth_kindled');
     const paid = at((e) => e.type === 'fragmentsAwarded');
     expect(kindled).toBeGreaterThanOrEqual(0);
-    if (cleared >= 0) expect(cleared).toBeLessThan(kindled);
+    expect(cleared).toBeGreaterThanOrEqual(0);
+    expect(cleared).toBeLessThan(kindled);
     expect(paid).toBeGreaterThan(kindled);
     expect(ofType(events, 'fragmentsAwarded')).toMatchObject([{ amount: 7, source: BRAZIER }]);
     for (let i = 0; i < state.party.length; i++) {

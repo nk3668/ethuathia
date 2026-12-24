@@ -87,22 +87,31 @@ function guard(draft: SectionDraft, pool: readonly MonsterDef[], pos: Pos, group
   draft.spawns.push(newMonster(def, pos, { templates: [TEMPLATE_EMBER_TOUCHED.id] }, { groupId, homeRoom: { ...homeRoom } }));
 }
 
-/** Casters and supports on the piers, one to each in turn. Each pier is a group of its own. */
+/** Casters and supports on the piers, one to each in turn, passing over one too near the entrance. Each pier is a group. */
 function postPierGuards(draft: SectionDraft, plan: GlassworksPlan, pool: readonly MonsterDef[], count: number): void {
   const piers = draft.rng.shuffle([...plan.piers]);
   const taken = new Set<string>();
-  for (let i = 0; i < count; i++) {
-    const at = i % piers.length;
-    const pier = piers[at] as Rect;
+  const open = (pier: Rect): Pos[] => {
     const free: Pos[] = [];
     for (let y = pier.y; y < pier.y + pier.h; y++) {
-      for (let x = pier.x; x < pier.x + pier.w; x++) if (!taken.has(`${x},${y}`)) free.push({ x, y });
+      for (let x = pier.x; x < pier.x + pier.w; x++) if (!taken.has(`${x},${y}`) && clearOfEntrance(draft, { x, y })) free.push({ x, y });
     }
+    return free;
+  };
+  for (let i = 0, next = 0; i < count && next < count * piers.length; next++) {
+    const at = next % piers.length;
+    const pier = piers[at] as Rect;
+    const free = open(pier);
+    if (free.length === 0) continue;
     const pos = draft.rng.pick(free);
     taken.add(`${pos.x},${pos.y}`);
     guard(draft, pool, pos, draft.nextGroupId + at, pier);
+    i++;
   }
 }
+
+const clearOfEntrance = ({ entrance }: SectionDraft, pos: Pos): boolean =>
+  Math.max(Math.abs(pos.x - entrance.x), Math.abs(pos.y - entrance.y)) > ENTRANCE_CLEAR;
 
 /** The rest along the two catwalks in turn, spread out between the landing and the deck. Each catwalk is a group. */
 function postCatwalkGuards(draft: SectionDraft, plan: GlassworksPlan, pool: readonly MonsterDef[], count: number): void {

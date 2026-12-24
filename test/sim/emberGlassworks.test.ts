@@ -94,9 +94,9 @@ describe('the glassworks layout', () => {
       }
       const catwalk = draft.spawns.filter((s) => !piers.includes(s));
       expect(new Set(catwalk.map((s) => s.monster?.homeRoom?.y)).size).toBe(2);
-      for (const { pos, monster } of catwalk) {
+      for (const { pos } of draft.spawns) expect(Math.max(Math.abs(pos.x - draft.entrance.x), Math.abs(pos.y - draft.entrance.y))).toBeGreaterThan(5);
+      for (const { monster } of catwalk) {
         expect([2, 3]).toContain(monster?.homeRoom?.h);
-        expect(Math.max(Math.abs(pos.x - draft.entrance.x), Math.abs(pos.y - draft.entrance.y))).toBeGreaterThan(5);
       }
     }
   });
