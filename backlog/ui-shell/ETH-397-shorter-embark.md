@@ -2,7 +2,7 @@
 id: ETH-397
 title: Shorten Embark and show the stats heroes really start with
 type: feature
-status: idea
+status: in-progress
 priority: P2
 milestone: M5.6
 epic: ui-shell
@@ -29,7 +29,8 @@ With four heroes Embark is about 2.4 screens tall. Its stat preview is labelled 
 ## Notes
 - Take the stats from the same code that builds the run’s adventurers, not a second formula.
 - The key fix is the other half of the `.` fix in ETH-384 (PR #368): `togglePause` and `setSpeed` still change the speed with no run going.
-- Open: whether the last speed carries over between runs on purpose.
+- Decided (Nate, 2026-12-23): every run starts at 1x, auto-restart and Rematch included. The last speed does not carry over.
 
 ## Log
 - 2026-12-23: Filed from Nate’s approved UI ideas 4 and 5, with the Space key fix. Planned for Wave UI-2.
+- 2026-12-23: Started in Wave UI-2 (branch m56-ui-wave-2) after Nate settled the open choices.

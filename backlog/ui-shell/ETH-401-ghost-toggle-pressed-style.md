@@ -2,7 +2,7 @@
 id: ETH-401
 title: Show which quiet toggle button is selected
 type: bug
-status: idea
+status: ready
 priority: P2
 milestone: M5.6
 epic: ui-shell
@@ -27,3 +27,4 @@ In `kit/Button.module.css` `.ghost` comes after `.pressed` and overrides its fil
 
 ## Log
 - 2026-12-23: Filed from the ETH-396 build. Nate put it in Wave UI-2 the same day.
+- 2026-12-23: Ready for Wave UI-2 (branch m56-ui-wave-2). Starts when a builder is free.

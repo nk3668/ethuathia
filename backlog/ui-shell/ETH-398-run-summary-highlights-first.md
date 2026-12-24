@@ -2,7 +2,7 @@
 id: ETH-398
 title: Lead the run summary with unlocks, earnings and best moments
 type: feature
-status: idea
+status: in-progress
 priority: P2
 milestone: M5.6
 epic: ui-shell
@@ -31,3 +31,4 @@ The summary is where a run pays off (`CLAUDE.md` §2), but the combat tables sit
 
 ## Log
 - 2026-12-23: Filed from Nate’s approved UI idea 6. Planned for Wave UI-2.
+- 2026-12-23: Started in Wave UI-2 (branch m56-ui-wave-2) after Nate settled the open choices.

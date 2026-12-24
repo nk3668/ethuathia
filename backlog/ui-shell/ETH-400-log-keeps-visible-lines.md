@@ -2,7 +2,7 @@
 id: ETH-400
 title: Keep enough visible lines in the log
 type: bug
-status: idea
+status: ready
 priority: P2
 milestone: M5.6
 epic: ui-shell
@@ -29,3 +29,4 @@ The log keeps its recent lines by what it can show, so the All filter always has
 
 ## Log
 - 2026-12-23: Filed from the ETH-396 build. Nate put it in Wave UI-2 the same day.
+- 2026-12-23: Ready for Wave UI-2 (branch m56-ui-wave-2). Starts when a builder is free.

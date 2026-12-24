@@ -2,7 +2,7 @@
 id: ETH-399
 title: Add a Start over button that deletes the save, with a confirm dialog
 type: feature
-status: idea
+status: ready
 priority: P2
 milestone: M5.6
 epic: ui-shell
@@ -28,7 +28,8 @@ Nate asked for it on 2026-12-23. The game can already do this through Options, S
 
 ## Notes
 - Build on `profileStore.hardReset`. Check that nothing writes the old profile back afterwards, such as an autosave or the end of the run in progress.
-- Open: whether display and sound options survive (suggested: yes, only progress is deleted), and whether first-run tips show again (suggested: yes).
+- Decided (Nate, 2026-12-23): the settings kept on this machine survive (log height, map camera, combat callouts, auto-pause choices), and the dialog says so. Auto-restart is part of the save, so it goes back to off. First-run tips show again, even ones dismissed earlier in the session.
 
 ## Log
 - 2026-12-23: Filed at Nate’s request. Planned for Wave UI-2.
+- 2026-12-23: Ready for Wave UI-2 (branch m56-ui-wave-2). Starts when a builder is free.
