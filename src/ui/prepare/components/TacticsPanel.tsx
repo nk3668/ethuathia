@@ -1,7 +1,7 @@
 /**
  * The Prepare screen's tactics panel (ETH-196, CLAUDE.md §2 step 3 and §5.2): the party's stance
  * and formation, and for each slot that names a class its role, range, focus and habits, with
- * "Reset to class defaults". The pickers are the ones the Tactics tab uses in a run; here a
+ * "Reset to class defaults". The pickers are the ones the right panel uses in a run; here a
  * change is stored with the choices instead of being sent to the sim.
  */
 import { DEFAULT_FORMATION, DEFAULT_STANCE, NEUTRAL_PICKS } from '../../../content';
@@ -87,7 +87,7 @@ export function TacticsPanel({ profile, choices, update, linkedBuilds, setLinked
     <div className={tactics.root}>
       <p className={tactics.note}>
         The party&rsquo;s stance and formation, and each adventurer&rsquo;s own picks. Left alone, everyone plays their class&rsquo;s default
-        tactics. Tactics can be swapped during the run too, in the Tactics tab.
+        tactics. Tactics can be swapped during the run too: click an adventurer’s card.
       </p>
       <PartyLoadoutBar
         profile={profile}

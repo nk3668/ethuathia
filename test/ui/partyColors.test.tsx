@@ -16,6 +16,7 @@ import { ChronicleToast } from '../../src/ui/shell/ChronicleToast';
 import { LogPanel } from '../../src/ui/shell/LogPanel';
 import { markedNameOf, markEvent, splitMembers } from '../../src/ui/shell/memberNames';
 import { PartyColumn } from '../../src/ui/shell/PartyColumn';
+import { SidePanel } from '../../src/ui/shell/SidePanel';
 import { PossessedStrip } from '../../src/ui/shell/PossessedStrip';
 import { RunSummary } from '../../src/ui/shell/RunSummary';
 import { describe as describeEvent, logLines, momentLines, partsText } from '../../src/ui/shell/text';
@@ -24,7 +25,6 @@ import { ThisRunStats } from '../../src/ui/stats/ThisRunStats';
 import { useRunStore } from '../../src/ui/stores/runStore';
 import { useSimStore } from '../../src/ui/stores/simStore';
 import { useUiStore } from '../../src/ui/stores/uiStore';
-import { TacticsPanel } from '../../src/ui/tactics/TacticsPanel';
 import { fixtureDomains } from './fixtures';
 
 const TOKENS = readFileSync(join(__dirname, '../../src/ui/tokens.css'), 'utf8');
@@ -333,10 +333,10 @@ describe('party colors on screen', () => {
     }
   });
 
-  it('badges the possessed strip, the tactics headings and This run', () => {
+  it('badges the possessed strip, the right panel’s adventurer lines and This run', () => {
     expect(badges(render(<PossessedStrip />).container)).toEqual(['3']);
     cleanup();
-    expect(badges(render(<TacticsPanel />).container)).toEqual(['1', '2', '3']);
+    expect(badges(render(<SidePanel />).container)).toEqual(['1', '2', '3']);
     cleanup();
     expect(badges(render(<ThisRunStats />).container)).toEqual(['1', '2', '3']);
   });

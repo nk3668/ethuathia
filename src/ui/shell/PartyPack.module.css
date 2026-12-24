@@ -1,0 +1,225 @@
+/* Gear, pack, gives and stash in an adventurer's details (ETH-043, ETH-061). */
+/* Pack (ETH-061): shown on the selected card. */
+.pack {
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--font-size-label);
+}
+
+.packHeader {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.packHeader [data-over] {
+  color: var(--danger);
+}
+
+.packEmpty {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.packList {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.packQty {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+/* Worn gear (ETH-043): the slot before each worn item. */
+.packSlot {
+  color: var(--text-muted);
+}
+
+.packRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+}
+
+.packAction {
+  padding: 0 var(--space-1);
+  font-size: var(--font-size-label);
+}
+
+.packActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.packItemRow,
+.packItemRow .packActions {
+  flex-wrap: wrap;
+}
+
+.packItemRow .packActions,
+.packItemRow .packActions label,
+.packItemRow .packActions select {
+  max-width: 100%;
+}
+
+.gearList {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gearRow {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 3px var(--space-2);
+  background: var(--bg-panel);
+  border: var(--border-width) solid var(--border);
+  border-left: 3px solid var(--border-strong);
+  border-radius: var(--radius-control);
+}
+
+.gearMain {
+  min-width: 0;
+  line-height: var(--line-height-label);
+}
+
+.gearRow[data-quality='unidentified'] {
+  border-left-color: var(--log-discovery);
+  border-left-style: dashed;
+}
+
+.gearRow[data-quality='cursed'] {
+  border-left-color: var(--danger);
+  border-left-style: dashed;
+}
+
+.gearRow[data-quality='common'] {
+  border-left-color: var(--border-strong);
+}
+
+.gearRow[data-quality='uncommon'] {
+  border-left-color: var(--good);
+}
+
+.gearRow[data-quality='rare'] {
+  border-left-color: var(--mp);
+}
+
+.gearRow[data-quality='epic'] {
+  border-left-color: var(--favor);
+}
+
+.gearRow[data-quality='artifact'] {
+  border-left-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--bg-panel));
+}
+
+.gearRow[data-empty='true'] {
+  background: var(--bg-app);
+  border-style: dashed;
+  border-color: var(--border);
+  border-left: 3px dashed var(--border);
+}
+
+.gearRow[data-occupied='true'] {
+  background: var(--bg-app);
+  border-style: dashed;
+  border-left-color: var(--border-strong);
+}
+
+.gearEmptyMain {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  line-height: var(--line-height-label);
+  color: var(--text-faint);
+}
+
+.emptyMark {
+  font-family: var(--font-mono);
+  color: var(--text-faint);
+}
+
+.emptyLabel {
+  font-style: italic;
+  color: var(--text-faint);
+}
+
+.emptySlotsNote {
+  margin: 0;
+  color: var(--text-faint);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+}
+
+.qualityItem[data-quality='unidentified'] {
+  color: var(--text-muted);
+}
+
+.qualityItem[data-quality='cursed'] {
+  color: var(--danger);
+}
+
+.qualityItem[data-quality='common'] {
+  color: var(--text);
+}
+
+.qualityItem[data-quality='uncommon'] {
+  color: var(--good);
+}
+
+.qualityItem[data-quality='rare'] {
+  color: var(--mp);
+}
+
+.qualityItem[data-quality='epic'] {
+  color: var(--favor);
+}
+
+.qualityItem[data-quality='artifact'] {
+  color: var(--accent);
+}
+
+.qualityMark {
+  font-family: var(--font-mono);
+}
+
+.comparePip {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-heading);
+}
+
+.comparePip[data-compare='upgrade'] {
+  color: var(--good);
+}
+
+.comparePip[data-compare='downgrade'] {
+  color: var(--danger);
+}
+
+.comparePip[data-compare='sidegrade'] {
+  color: var(--warn);
+}
+
+/* "Keep for the run" on a gear order the player gave (ETH-215). */
+.packKeep {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: var(--font-size-label);
+  white-space: nowrap;
+}

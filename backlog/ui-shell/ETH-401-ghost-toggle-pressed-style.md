@@ -26,4 +26,4 @@ In `kit/Button.module.css` `.ghost` comes after `.pressed` and overrides its fil
 - Predates ETH-396, whose builder found it.
 
 ## Log
-- 2026-12-23: Filed from the ETH-396 build. Not placed in a wave yet.
+- 2026-12-23: Filed from the ETH-396 build. Nate put it in Wave UI-2 the same day.

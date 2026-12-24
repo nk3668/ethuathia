@@ -104,10 +104,9 @@ beforeEach(() => {
   useSimStore.getState().reset();
   useUiStore.setState({
     logHeight: LOG_HEIGHT.default,
-    tab: 'tactics',
     selected: null,
     drawerOpen: false,
-    codexOpen: false,
+    openWindow: null,
     targeting: null,
     palette: null,
     helpOpen: false,
@@ -508,12 +507,13 @@ describe('UI targeting & possessed actions (ETH-206)', () => {
     key('Escape');
 
     // Pack Shoot and Throw buttons open targeting directly.
-    const partyRegion = within(screen.getByRole('region', { name: 'Party' }));
-    fireEvent.click(partyRegion.getByRole('button', { name: 'Shoot' }));
+    act(() => useUiStore.getState().setHeroTab('gear'));
+    const details = within(screen.getByRole('region', { name: 'Side panel' }));
+    fireEvent.click(details.getByRole('button', { name: 'Shoot' }));
     expect(useUiStore.getState().targeting?.source.kind).toBe('shoot');
     key('Escape');
 
-    fireEvent.click(partyRegion.getAllByRole('button', { name: 'Throw' })[0] as HTMLElement);
+    fireEvent.click(details.getAllByRole('button', { name: 'Throw' })[0] as HTMLElement);
     expect(useUiStore.getState().targeting).toMatchObject({
       source: { kind: 'throw', itemDef: 'item.thunderpod' },
     });

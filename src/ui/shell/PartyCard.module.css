@@ -1,0 +1,228 @@
+/*
+ * The party cards (docs/VISUAL-DESIGN.md §3.2). Four have to fit the column without scrolling, so
+ * every row has a set height and the column's container query tightens them when it is short.
+ */
+.card {
+  gap: 2px;
+  padding: var(--space-1) var(--space-2);
+  cursor: pointer;
+}
+
+.card[data-dead],
+.compact[data-dead] {
+  border-style: dashed;
+}
+
+.card[data-low-hp]:not([data-dead]),
+.compact[data-low-hp]:not([data-dead]) {
+  border-style: dashed;
+  border-color: var(--danger);
+}
+
+.card[data-possessed] {
+  border-color: var(--accent);
+}
+
+/* Name and level on the first row; role, class and floor on the second. */
+.head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    'name name level'
+    'about about floor';
+  align-items: center;
+  column-gap: var(--space-1);
+  grid-auto-rows: minmax(18px, auto);
+}
+
+/* Only in the full card's grid: a named area would push it out of the compact card's. */
+.head > .name {
+  grid-area: name;
+}
+
+/* The name doubles as the select toggle. */
+.name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-control);
+  background: transparent;
+  font-weight: var(--font-weight-heading);
+  text-align: left;
+  cursor: pointer;
+}
+
+.name:hover {
+  color: var(--accent);
+}
+
+.nameText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.about {
+  grid-area: about;
+  overflow: hidden;
+  color: var(--text-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.floor {
+  grid-area: floor;
+  justify-self: end;
+}
+
+.level {
+  grid-area: level;
+  justify-self: end;
+}
+
+.vital {
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+}
+
+/* Marks and statuses share one wrapping area with two rows kept for it, so cards don't jump. */
+.flags {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  align-items: center;
+  gap: 2px var(--space-1);
+  min-height: 36px;
+}
+
+.flags > div,
+.flags ul {
+  display: contents;
+}
+
+/* Too many to name: each status is its glyph and turns, the name in the tooltip. */
+.flags[data-dense] [data-status-name] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.possessed,
+.untrained {
+  padding: 1px var(--space-1);
+  border: var(--border-width) solid var(--border-strong);
+  border-radius: var(--radius-control);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  white-space: nowrap;
+}
+
+/* Filled, so possession never rests on the card's border color (ETH-066). */
+.possessed {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: var(--font-weight-medium);
+}
+
+.untrained {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.intent {
+  margin: 0;
+  min-height: calc(var(--line-height-body) * 2);
+  max-height: calc(var(--line-height-body) * 2);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.dead {
+  margin: 0;
+  color: var(--danger);
+}
+
+/* A short column (a 768px window, or a tall log): one row each for identity, marks and intent. */
+@container party (max-height: 708px) {
+  .head {
+    grid-template-columns: minmax(0, max-content) minmax(0, 1fr) auto auto;
+    grid-template-areas: 'name about floor level';
+  }
+
+  .about {
+    text-overflow: ellipsis;
+  }
+
+  .role::before {
+    content: '· ';
+  }
+
+  .sep,
+  .className,
+  .flagWord {
+    display: none;
+  }
+
+  .flags {
+    min-height: 18px;
+  }
+
+  .flags [data-status-name] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .intent {
+    min-height: var(--line-height-body);
+    max-height: var(--line-height-body);
+    -webkit-line-clamp: 1;
+  }
+}
+
+/* Compact (narrow windows): one line per member. */
+.compact {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(80px, 1fr);
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  cursor: pointer;
+}
+
+.compactHp {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+/* The compact card has no room beside the HP bar, so the floor tag takes a row of its own. */
+.compactFloor {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.compactBar {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.lowHpCompact {
+  color: var(--danger);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-heading);
+}

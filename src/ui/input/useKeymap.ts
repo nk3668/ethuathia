@@ -21,6 +21,9 @@ import { activeAbilities, isThrowOrder, throwableEntries } from './targeting';
 
 const HELP_KEY = '?';
 
+/** What the keys still do with a menu window over the run: the pace, and the keyboard help. */
+const OVER_WINDOW: ReadonlySet<KeyAction['type']> = new Set(['togglePause', 'setSpeed', 'toggleHelp']);
+
 /** The living adventurer the player possesses (ETH-066), or `null`. */
 export function possessedId(snapshot: Snapshot | null): EntityId | null {
   return snapshot?.party.find((m) => m.possessed && m.alive)?.id ?? null;
@@ -322,7 +325,7 @@ function handleTargetingKey(event: KeyboardEvent): { handled: boolean; repeat?: 
  * on focused elements run first, so a key the map, the tabs or the log handle (and mark with
  * `preventDefault`) never reaches the keymap.
  *
- * Precedence (ETH-206): help modal > ability/flask palette > active targeting > normal keymap.
+ * Precedence (ETH-206): help modal > menu window > ability/flask palette > active targeting > normal keymap.
  */
 export function useKeymap(keymap: readonly KeyBinding[] = KEYMAP): void {
   useEffect(() => {
@@ -343,7 +346,16 @@ export function useKeymap(keymap: readonly KeyBinding[] = KEYMAP): void {
         return;
       }
 
-      if (ui.palette !== null) {
+      // A menu window covers the run: nothing but the pace and the help reaches it (ETH-395).
+      const covered = ui.openWindow !== null;
+      if (covered && event.code === 'Escape') {
+        event.preventDefault();
+        taken.add(event.code);
+        if (!event.repeat) ui.setOpenWindow(null);
+        return;
+      }
+
+      if (!covered && ui.palette !== null) {
         if (handlePaletteKey(event)) {
           taken.add(event.code);
           return;
@@ -352,7 +364,7 @@ export function useKeymap(keymap: readonly KeyBinding[] = KEYMAP): void {
         if (event.code !== 'Space') return;
       }
 
-      if (ui.targeting !== null) {
+      if (!covered && ui.targeting !== null) {
         const res = handleTargetingKey(event);
         if (res.handled) {
           taken.add(event.code);
@@ -364,7 +376,7 @@ export function useKeymap(keymap: readonly KeyBinding[] = KEYMAP): void {
 
       const possessed = possessedId(useSimStore.getState().snapshot) !== null;
       const binding = bindingFor(event, keymap, possessed);
-      if (!binding) return;
+      if (!binding || (covered && !OVER_WINDOW.has(binding.action.type))) return;
       event.preventDefault();
       taken.add(event.code);
       if (!event.repeat || binding.repeat === true) {

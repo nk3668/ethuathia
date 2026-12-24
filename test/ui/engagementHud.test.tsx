@@ -101,7 +101,6 @@ function resetStores() {
   useRunStore.setState({ screen: 'run', report: null, summaryOpen: false, pastRun: null });
   useUiStore.setState({
     logHeight: LOG_HEIGHT.default,
-    tab: 'tactics',
     selected: null,
     drawerOpen: false,
     mapCamera: 'follow',

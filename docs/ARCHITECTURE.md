@@ -3324,7 +3324,7 @@ As built (ETH-059, ETH-095):
   their old price: it needs two slices (`upgrades` and `currencies`), so it is an envelope step.
 - `profileStore` (§8) loads on start; while loading, or after a failed load, it writes nothing,
   so an unreadable save is never overwritten until the player imports a save or resets. The
-  Options tab's Save section has save now, export as text or to a file, import from text or a
+  Options window's Save section has save now, export as text or to a file, import from text or a
   file, and a hard reset behind a confirmation.
 
 ### 6.6 Time-away
@@ -3496,7 +3496,7 @@ production builds drop it.
 ### 8.6 Prepare screen (`ui/prepare/`, ETH-064)
 
 `PrepareScreen` takes the party, map and log areas of the shell while `runStore.screen` is
-`prepare` (the top bar and side tabs stay, so the Town can be visited first). It only lays out
+`prepare` (the top bar stays, and Town is one of the Prepare screen's own camp tabs). It only lays out
 panels: each is a `.ts` file in `ui/prepare/panels/` whose default export is
 `definePreparePanel({ id, title, column, order, Component, shown? })`, picked up by
 `import.meta.glob` (`registry.ts`), with its component in `ui/prepare/components/`. Columns are

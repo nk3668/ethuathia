@@ -23,7 +23,7 @@ let host: InlineHost | undefined;
 let unbind: (() => void) | undefined;
 
 beforeEach(() => {
-  useUiStore.setState({ selected: null });
+  useUiStore.setState({ selected: null, heroTab: 'gear' });
 });
 afterEach(() => {
   cleanup();

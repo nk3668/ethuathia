@@ -6,12 +6,11 @@
 
 This file holds open work only. Finished and dropped items, and the wave history of closed milestones, are in [DONE.md](DONE.md). An ID that is not listed here is there.
 
-**M5.6 – Cartographer and bonus sections.** Waves 1 to 16 are done ([history](DONE.md#wave-history)). The rest was planned with Nate on 2026-12-22. On 2026-12-23 Nate left it to Claude to place ETH-379 to ETH-382, and had ETH-385 and ETH-386 filed. He also put the UI waves, which follow ETH-384, before Wave 17:
+**M5.6 – Cartographer and bonus sections.** Waves 1 to 16 and UI-1 are done ([history](DONE.md#wave-history)). The rest was planned with Nate on 2026-12-22. On 2026-12-23 Nate left it to Claude to place ETH-379 to ETH-382, and had ETH-385 and ETH-386 filed. He also put the UI waves, which follow ETH-384, before Wave 17:
 
 | Wave | Items | After it |
 |---|---|---|
-| UI-1 | ETH-395 run screen layout; ETH-396 quieter log | |
-| UI-2 | ETH-397 shorter Embark; ETH-398 run summary; ETH-399 Start over button | |
+| UI-2 | ETH-397 shorter Embark; ETH-398 run summary; ETH-399 Start over button; ETH-400 log keeps enough visible lines; ETH-401 selected toggle style | |
 | UI-3 | ETH-227 goal tracker (its spec has open questions for Nate) | Wave 17 |
 | 17 | ETH-311 Ember Glassworks; ETH-312 Cold Crucible (Gemini's designs, approved by Nate 2026-12-22); ETH-379 Guild Hall contract name | |
 | 18 | ETH-296 expanded-floor check and live section rates; ETH-385 identify roll on encounter gear; ETH-386 file splits | |
@@ -96,8 +95,6 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-312](dungeon-gen/ETH-312-cold-crucible.md) | Add the Cold Crucible, a guarded forge section that tempers equipped gear | dungeon-gen | M5.6 | P2 | idea | M |
 | [ETH-296](tools-balance/ETH-296-expanded-floor-regression.md) | Check auto-restart, map readability and performance on expanded floors | tools-balance | M5.6 | P2 | idea | M |
 | [ETH-299](tools-balance/ETH-299-exploration-balance.md) | M5.6 capstone - bonus sections, Chart Fragments and return-trip balance | tools-balance | M5.6 | P2 | idea | M |
-| [ETH-395](ui-shell/ETH-395-run-screen-layout.md) | Show all four heroes at once and move the extra tabs out of the run screen | ui-shell | M5.6 | P2 | in-progress | M |
-| [ETH-396](ui-shell/ETH-396-quieter-log.md) | Keep routine AI reasoning out of the default log | ui-shell | M5.6 | P2 | pending-review | S |
 | [ETH-397](ui-shell/ETH-397-shorter-embark.md) | Shorten Embark and show the stats heroes really start with | ui-shell | M5.6 | P2 | idea | M |
 | [ETH-398](ui-shell/ETH-398-run-summary-highlights-first.md) | Lead the run summary with unlocks, earnings and best moments | ui-shell | M5.6 | P2 | idea | S |
 | [ETH-399](ui-shell/ETH-399-start-over-button.md) | Add a Start over button that deletes the save, with a confirm dialog | ui-shell | M5.6 | P2 | idea | S |

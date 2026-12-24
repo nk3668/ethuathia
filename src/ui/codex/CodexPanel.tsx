@@ -6,8 +6,7 @@
  * `CodexPanel` is the two-pane journal body: categories, search and entry list on the left, the
  * selected entry's page (large glyph, lore or hint, stat table, and kill/death record with kill
  * tiers) on the right. At tablet width (`NARROW_QUERY`, under 1000px) it collapses to one pane at
- * a time with a Back button on the entry page. `CodexModal` hosts `CodexPanel` in a wide modal
- * dialog with keyboard navigation and focus return; `CodexTab` is the side-panel launcher.
+ * a time with a Back button on the entry page. `CodexModal` hosts `CodexPanel` in a `ModalWindow`.
  *
  * Sections and entry views come from the kind renderers in `renderers/`; this file never names a
  * kind.
@@ -18,6 +17,7 @@ import { HISTORY_LIMIT } from '../../meta';
 import type { Profile } from '../../meta';
 import type { CodexDiscoveries, CodexMark } from '../../sim';
 import { Button } from '../kit';
+import { ModalWindow } from '../kit/ModalWindow';
 import { NARROW_QUERY, useMediaQuery } from '../shell/useMediaQuery';
 import { useProfileStore } from '../stores/profileStore';
 import { useSimStore } from '../stores/simStore';
@@ -483,7 +483,7 @@ function CodexEntryPage({ row }: { row: Row }) {
   );
 }
 
-/** Discovery counts across all visible Codex kinds, for the modal header and side-tab launcher. */
+/** Discovery counts across all visible Codex kinds, for the window header. */
 function useDiscoveryTotals(discovered: CodexDiscoveries): { known: number; total: number } {
   const profile = useProfileStore((s) => s.profile);
   return useMemo(() => {
@@ -500,94 +500,23 @@ function useDiscoveryTotals(discovered: CodexDiscoveries): { known: number; tota
 }
 
 /**
- * The side-panel Codex tab: shows overall discovery progress and opens the wide two-pane Codex
- * modal (ETH-092).
- */
-export function CodexTab() {
-  const discovered = useDiscovered();
-  const { known, total } = useDiscoveryTotals(discovered);
-  const setCodexOpen = useUiStore((s) => s.setCodexOpen);
-
-  return (
-    <div className={styles.launcher}>
-      <p className={styles.launcherCount}>
-        <strong>
-          {known} / {total}
-        </strong>{' '}
-        entries discovered
-      </p>
-      <p className={styles.launcherText}>
-        Classes, races, monsters, items, features and lore recorded from your expeditions.
-      </p>
-      <div>
-        <Button variant="primary" onClick={() => setCodexOpen(true)}>
-          Open Codex
-        </Button>
-      </div>
-    </div>
-  );
-}
-
-/**
- * The wide two-pane Codex modal (docs/VISUAL-DESIGN.md §5.3, ETH-092). Trap/inert background is
- * handled by `AppShell`; Escape, the backdrop or the Close button closes it and restores focus to
- * the element that opened it.
+ * The Codex window (docs/VISUAL-DESIGN.md §5.3, ETH-092), opened from the top bar's Menu during a
+ * run and from its Codex button on the Prepare screen.
  */
 export function CodexModal() {
-  const open = useUiStore((s) => s.codexOpen);
-  const setCodexOpen = useUiStore((s) => s.setCodexOpen);
+  const open = useUiStore((s) => s.openWindow === 'codex');
+  return open ? <CodexWindow /> : null;
+}
+
+function CodexWindow() {
+  const setOpenWindow = useUiStore((s) => s.setOpenWindow);
   const discovered = useDiscovered();
   const { known, total } = useDiscoveryTotals(discovered);
-  const titleId = useId();
-  const closeRef = useRef<HTMLButtonElement>(null);
-  const triggerRef = useRef<HTMLElement | null>(null);
-
-  useEffect(() => {
-    if (open) {
-      triggerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-      closeRef.current?.focus();
-    } else if (triggerRef.current !== null) {
-      const el = triggerRef.current;
-      triggerRef.current = null;
-      el.focus();
-    }
-  }, [open]);
-
-  if (!open) return null;
-
-  const close = () => setCodexOpen(false);
-
   return (
-    <div className={styles.modalBackdrop} onClick={close}>
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        className={styles.modal}
-        onClick={(e) => e.stopPropagation()}
-        onKeyDown={(e) => {
-          if (e.key === 'Escape') {
-            e.preventDefault();
-            e.stopPropagation();
-            close();
-          }
-        }}
-      >
-        <header className={styles.modalHeader}>
-          <h2 id={titleId} className={styles.modalTitle}>
-            Codex
-          </h2>
-          <span className={styles.modalCount}>
-            {known} / {total} discovered
-          </span>
-          <Button ref={closeRef} variant="ghost" onClick={close}>
-            <span aria-hidden="true">✕</span> Close
-          </Button>
-        </header>
-        <div className={styles.modalBody}>
-          <CodexPanel />
-        </div>
+    <ModalWindow title="Codex" extra={`${known} / ${total} discovered`} onClose={() => setOpenWindow(null)}>
+      <div className={styles.modalBody}>
+        <CodexPanel />
       </div>
-    </div>
+    </ModalWindow>
   );
 }

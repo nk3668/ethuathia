@@ -28,4 +28,4 @@ The log keeps its recent lines by what it can show, so the All filter always has
 - Likely shape: a second bounded buffer for events that make a visible, non-routine line.
 
 ## Log
-- 2026-12-23: Filed from the ETH-396 build. Not placed in a wave yet.
+- 2026-12-23: Filed from the ETH-396 build. Nate put it in Wave UI-2 the same day.

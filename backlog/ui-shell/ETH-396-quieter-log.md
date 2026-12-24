@@ -2,7 +2,7 @@
 id: ETH-396
 title: Keep routine AI reasoning out of the default log
 type: feature
-status: pending-review
+status: done
 priority: P2
 milestone: M5.6
 epic: ui-shell
@@ -33,3 +33,4 @@ In a sampled run 20 of the last 33 log lines were AI decisions such as "Explore:
 ## Log
 - 2026-12-23: Filed from Nate’s approved UI idea 2. Started in Wave UI-1.
 - 2026-12-23: Built. Each `ai` log entry now says whether it is `routine` (required by its type); All leaves routine lines out, and rule numbers are gone from log lines and cards (`(baseline)`, `(tactic)`, `(player)`). In one browser run (turns 134 to 739) All went from 511 lines to 280.
+- 2026-12-23: Merged into `m56-ui-wave-1` in #373 on Nate's go-ahead, without an outside review. Checked together with ETH-395 in the browser.
