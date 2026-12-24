@@ -2,14 +2,14 @@
 id: ETH-227
 title: Next-unlock tracker on the HUD and run summary
 type: feature
-status: pending-review
+status: done
 priority: P3
 milestone: M5.6
 epic: ui-shell
 size: M
 depends_on: [ETH-023, ETH-063]
 created: 2026-12-07
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 
 ## Summary
@@ -54,3 +54,4 @@ One goal line in the top bar and in the run summary shows the Town upgrade the p
 - 2026-12-23: Moved from `later` to M5.6 as Wave UI-3: Nate approved it with the other UI ideas. The open questions are still open.
 - 2026-12-23: Nate settled the open questions and had the summary's repeated earnings removed here (see Decisions). Claimed in Wave UI-3 (Claude), on branch eth-227-goal-tracker from m56-ui-wave-3.
 - 2026-12-23: Built and reviewed by Claude; 4,882 tests pass, and the top bar was measured in the browser at four widths. Peer review: High (new save slice). Seen on the way, not from this item: at 1400x850, possessing with four currencies, Retreat covers part of the Stance picker (see ETH-394).
+- 2026-12-24: Done in PR #383. Nate gave the go-ahead to merge with no outside review on record; a peer can still review it in the wave PR to main. ETH-394 now covers the 1400-wide overlap (Nate).
