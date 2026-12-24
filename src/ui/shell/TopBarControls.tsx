@@ -218,6 +218,7 @@ export function AutoPauseQuickMenu({ narrow = false }: { narrow?: boolean }) {
     <div ref={rootRef} className={styles.autoPauseWrap}>
       <Tooltip
         placement="bottom"
+        suppressed={open}
         content={
           !enabled
             ? 'Auto-pause off: the run will not pause by itself. Your chosen triggers are kept. Click to turn it back on. (A display preference, not logged.)'

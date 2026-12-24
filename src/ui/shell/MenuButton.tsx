@@ -76,7 +76,7 @@ export function MenuButton({ narrow }: { narrow: boolean }) {
         if (e.relatedTarget !== null && !e.currentTarget.contains(e.relatedTarget)) setOpen(false);
       }}
     >
-      <Tooltip placement="bottom" content="Menu: Town, Codex, Graveyard, Stats and Options.">
+      <Tooltip placement="bottom" suppressed={open} content="Menu: Town, Codex, Graveyard, Stats and Options.">
         <Button
           ref={trigger}
           variant="ghost"

@@ -29,6 +29,8 @@ export interface TooltipProps {
    */
   children: ReactNode;
   placement?: Placement;
+  /** Keeps the tooltip closed, e.g. while the menu its trigger opens is showing (ETH-402). */
+  suppressed?: boolean;
 }
 
 type TriggerElement = ReactElement<HTMLProps<Element> & { ref?: Ref<Element> }>;
@@ -38,14 +40,17 @@ type TriggerElement = ReactElement<HTMLProps<Element> & { ref?: Ref<Element> }>;
  * short delay) and on keyboard focus, closes on Escape, and is linked to its trigger with
  * `aria-describedby`.
  */
-export function Tooltip({ content, children, placement = 'top' }: TooltipProps) {
+export function Tooltip({ content, children, placement = 'top', suppressed = false }: TooltipProps) {
   const [open, setOpen] = useState(false);
+  // Dropped, not just hidden, so it doesn't come back when the suppression ends. This also
+  // catches a hover delay that runs out afterwards.
+  if (suppressed && open) setOpen(false);
   // The two elements are held in state rather than Floating UI's `refs`, so render never reads
   // a ref object.
   const [reference, setReference] = useState<Element | null>(null);
   const [floating, setFloating] = useState<HTMLElement | null>(null);
   const { floatingStyles, context } = useFloating({
-    open,
+    open: open && !suppressed,
     onOpenChange: setOpen,
     elements: { reference, floating },
     placement,
@@ -54,8 +59,8 @@ export function Tooltip({ content, children, placement = 'top' }: TooltipProps) 
     middleware: [offset(4), flip(), shift({ padding: 8 })],
   });
   const { getReferenceProps, getFloatingProps } = useInteractions([
-    useHover(context, { delay: { open: TOOLTIP_OPEN_DELAY_MS, close: 0 }, move: false }),
-    useFocus(context),
+    useHover(context, { enabled: !suppressed, delay: { open: TOOLTIP_OPEN_DELAY_MS, close: 0 }, move: false }),
+    useFocus(context, { enabled: !suppressed }),
     useDismiss(context),
     useRole(context, { role: 'tooltip' }),
   ]);
@@ -74,7 +79,7 @@ export function Tooltip({ content, children, placement = 'top' }: TooltipProps) 
   return (
     <>
       {trigger}
-      {open && (
+      {open && !suppressed && (
         <FloatingPortal>
           <div ref={setFloating} style={floatingStyles} className={styles.tooltip} {...getFloatingProps()}>
             {content}
