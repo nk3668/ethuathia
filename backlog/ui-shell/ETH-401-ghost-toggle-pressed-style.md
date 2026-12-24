@@ -2,7 +2,7 @@
 id: ETH-401
 title: Show which quiet toggle button is selected
 type: bug
-status: ready
+status: in-progress
 priority: P2
 milestone: M5.6
 epic: ui-shell

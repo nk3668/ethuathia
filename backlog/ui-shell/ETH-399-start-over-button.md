@@ -2,7 +2,7 @@
 id: ETH-399
 title: Add a Start over button that deletes the save, with a confirm dialog
 type: feature
-status: ready
+status: in-progress
 priority: P2
 milestone: M5.6
 epic: ui-shell
