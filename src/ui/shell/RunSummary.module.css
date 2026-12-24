@@ -37,44 +37,6 @@
   border-bottom: var(--border-width) solid var(--border);
 }
 
-.kpiStrip {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-  margin-top: var(--space-1);
-}
-
-.kpiChip {
-  padding: 0 var(--space-2);
-  border: var(--border-width) solid var(--border-strong);
-  border-radius: var(--radius-pill);
-  background: var(--bg-panel);
-  color: var(--text);
-  font-size: var(--font-size-label);
-  line-height: var(--line-height-label);
-  font-variant-numeric: tabular-nums;
-}
-
-.kpiChip[data-currency='renown'] {
-  color: var(--renown);
-  border-color: var(--renown);
-}
-
-.kpiChip[data-currency='trophies'] {
-  color: var(--trophies);
-  border-color: var(--trophies);
-}
-
-.kpiChip[data-currency='fragments'] {
-  color: var(--fragments);
-  border-color: var(--fragments);
-}
-
-.kpiChip[data-accent='true'] {
-  color: var(--accent);
-  border-color: var(--accent);
-}
-
 .body {
   display: flex;
   flex: 1;

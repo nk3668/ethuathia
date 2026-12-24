@@ -2,14 +2,14 @@
 id: ETH-227
 title: Next-unlock tracker on the HUD and run summary
 type: feature
-status: in-progress
+status: done
 priority: P3
 milestone: M5.6
 epic: ui-shell
 size: M
 depends_on: [ETH-023, ETH-063]
 created: 2026-12-07
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 
 ## Summary
@@ -37,13 +37,13 @@ One goal line in the top bar and in the run summary shows the Town upgrade the p
 - **UI and meta only:** no sim state.
 
 ## Acceptance criteria
-- [ ] The top bar shows the pinned upgrade, or the automatic pick when none is pinned, in camp and during a run
-- [ ] Banked and at-risk progress are shown apart, and at-risk currency is never counted as banked
-- [ ] The Town has a pin control; the pin survives save, export and import, is cleared by buying the upgrade and by Start over, and stays through a respec
-- [ ] A pinned upgrade that is locked says what it needs
-- [ ] The run summary shows the goal with the banked result and says when this run made it affordable; its chips and bars are gone
-- [ ] Numbers use the suffix formatter; the tooltip has the exact values and the upgrade's effect; meaning is never by color alone
-- [ ] Tests cover the pick, the pin's lifecycle, old saves, and the pinned, automatic, locked and affordable lines; `docs/` matches
+- [x] The top bar shows the pinned upgrade, or the automatic pick when none is pinned, in camp and during a run
+- [x] Banked and at-risk progress are shown apart, and at-risk currency is never counted as banked
+- [x] The Town has a pin control; the pin survives save, export and import, is cleared by buying the upgrade and by Start over, and stays through a respec
+- [x] A pinned upgrade that is locked says what it needs
+- [x] The run summary shows the goal with the banked result and says when this run made it affordable; its chips and bars are gone
+- [x] Numbers use the suffix formatter; the tooltip has the exact values and the upgrade's effect; meaning is never by color alone
+- [x] Tests cover the pick, the pin's lifecycle, old saves, and the pinned, automatic, locked and affordable lines; `docs/` matches
 
 ## Notes
 - UI and meta only, so it skips the sim compare gate (`backlog/README.md`, Gates).
@@ -53,3 +53,5 @@ One goal line in the top bar and in the run summary shows the Town upgrade the p
 - 2026-12-07: Filed at Nate's request from Claude's engagement suggestions after reviewing ETH-222/223.
 - 2026-12-23: Moved from `later` to M5.6 as Wave UI-3: Nate approved it with the other UI ideas. The open questions are still open.
 - 2026-12-23: Nate settled the open questions and had the summary's repeated earnings removed here (see Decisions). Claimed in Wave UI-3 (Claude), on branch eth-227-goal-tracker from m56-ui-wave-3.
+- 2026-12-23: Built and reviewed by Claude; 4,882 tests pass, and the top bar was measured in the browser at four widths. Peer review: High (new save slice). Seen on the way, not from this item: at 1400x850, possessing with four currencies, Retreat covers part of the Stance picker (see ETH-394).
+- 2026-12-24: Done in PR #383. Nate gave the go-ahead to merge with no outside review on record; a peer can still review it in the wave PR to main. ETH-394 now covers the 1400-wide overlap (Nate).

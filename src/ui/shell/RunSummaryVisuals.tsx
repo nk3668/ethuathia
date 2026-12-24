@@ -5,14 +5,13 @@
 import { GOLD_PER_TROPHY } from '../../content';
 import { formatNumber } from '../../core';
 import { goldConversionText, itemSaleText, TROPHIES_KILLS_TEXT, TROPHIES_OMEN_TEXT } from '../../meta';
-import { FRAGMENTS, RENOWN, TROPHIES } from '../../sim';
 import type { FallenRecord, GoldConversionRecord, ItemSaleRecord, RunOutcome } from '../../sim';
 import { PartyMetricsCompare } from '../stats/PartyMetricsCompare';
 import type { CompareMember } from '../stats/PartyMetricsCompare';
 import { EMPTY_ACTOR_METRICS } from '../stores/runMetrics';
 import type { RunMetrics } from '../stores/runMetrics';
-import { currencyName, OUTCOME_LOOK, RENOWN_FORMULA_EXAMPLES, RENOWN_FORMULA_TEXT } from './runSummaryText';
-import type { CurrencyRow, RenownBreakdown, SalvageSummary } from './runSummaryText';
+import { OUTCOME_LOOK, RENOWN_FORMULA_EXAMPLES, RENOWN_FORMULA_TEXT } from './runSummaryText';
+import type { RenownBreakdown, SalvageSummary } from './runSummaryText';
 import styles from './RunSummaryVisuals.module.css';
 
 const MAX_FULL_TRACK_FLOORS = 12;
@@ -122,48 +121,6 @@ export function CombatOverview({
       <h3 className={styles.heading}>Combat overview</h3>
       <PartyMetricsCompare party={party} metrics={metrics} variant="summary" />
     </section>
-  );
-}
-
-function currencyKind(key: string): string {
-  if (key === RENOWN) return 'renown';
-  if (key === TROPHIES) return 'trophies';
-  if (key === FRAGMENTS) return 'fragments';
-  return 'favor';
-}
-
-/**
- * Proportional banked vs. lost bars for every currency earned this run.
- * Labels combine currency name and amounts so exact text queries for table headers (`Renown`, `Trophies`) stay unique.
- */
-export function CurrencyRetainedBars({ rows }: { readonly rows: readonly CurrencyRow[] }) {
-  const earned = rows.filter((r) => r.atRisk > 0);
-  if (earned.length === 0) return null;
-
-  return (
-    <div className={styles.retainedList} aria-label="Currency banked versus lost">
-      {earned.map((row) => {
-        const bankedPct = Math.round((row.banked / row.atRisk) * 100);
-        const lostPct = Math.max(0, 100 - bankedPct);
-        const summary =
-          row.lost > 0
-            ? `${currencyName(row.key)} · ${formatNumber(row.banked)} banked (−${formatNumber(row.lost)} lost)`
-            : `${currencyName(row.key)} · ${formatNumber(row.banked)} banked`;
-        return (
-          <div key={row.key} className={styles.retainedRow}>
-            <span className={styles.retainedLabel}>{summary}</span>
-            <span className={styles.barTrack} aria-hidden="true">
-              {row.banked > 0 && (
-                <span className={styles.seg} data-currency={currencyKind(row.key)} style={{ width: `${bankedPct}%` }} />
-              )}
-              {row.lost > 0 && (
-                <span className={styles.segLost} style={{ width: `${lostPct}%` }} />
-              )}
-            </span>
-          </div>
-        );
-      })}
-    </div>
   );
 }
 

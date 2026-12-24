@@ -255,6 +255,18 @@ player's disfavor), with the Renown formula on Renown and the exit gold conversi
 Trophies (ETH-083). Run position in the centre. Pause and speed on the right as a
 segmented control; the active speed is filled with `--accent` and also marked `aria-pressed`.
 
+As built (ETH-227): the **goal line** sits under the currencies, in the same column, in camp and
+during a run: the upgrade the player is working toward. A mark (⚑ pinned, ◎ picked
+automatically), its name with the numeral of the next rank, `60/240` and the currency's icon,
+`+100 at risk` in `--text-muted`, and a 3px bar with banked solid and at-risk hatched. With two
+currencies in a price it shows the one furthest from it. An affordable goal reads
+"✓ Ready to buy"; a locked one adds a padlock and why. Its tooltip (the line is focusable) has
+the exact numbers for every currency, the percentage, the effect, how it was chosen and how to
+pin, what locks it, and that at-risk currency isn't spendable until banked. In a narrow column
+the line shortens to the mark, name, padlock and percentage, then to the mark and percentage (the
+name stays for screen readers). It takes the currencies' width, with a floor where the window has
+room (`TopBar.module.css`), so it never pushes into the run position.
+
 As built (ETH-014): `SpeedControls`, a `group` named "Sim speed" of kit `Button`s with shared
 borders and rounded ends: Pause (two drawn bars rather than a ⏸ character, which some systems
 render as a color emoji, plus a screen-reader label), `1×`, `2×`, `4×`, `8×` and `Max`. While
@@ -691,6 +703,10 @@ entry per building, with an affordable-count badge pill on open building tabs. E
 header shows its tree kind (`Foundation` / `Tactic`), `{owned}/{total} bought`, an affordable pill
 when > 0, and **Reset tree**.
 
+The details of a node with a rank left to buy have a **Pin as goal** toggle (ETH-227,
+`aria-pressed`, reading "Pinned as goal" when on; it works during a run too), and the pinned
+node's card says "⚑ Goal".
+
 Nodes are grouped into their actual **Building Tiers** (`Tier I`, `Tier II`, `Tier III`…) rather
 than numbered matrix rows. Locked bands show a dashed border and a focusable `🔒 Tier II — locked:
 <goal>` header with tooltip details. Inside each band, **Direct upgrades** (no prerequisites and no
@@ -859,12 +875,13 @@ As built (ETH-062, reordered in ETH-398, `ui/shell/RunSummary.tsx` and its `RunS
 parts): a `role="dialog"` over a dimmed backdrop, with a 3px top border in the outcome's color and
 the outcome icon (★ Victory, ⇡ Retreat, ✝ Wipe) next to the heading, so the outcome never rests on
 color. The pinned header holds the cause, "Floor N reached · T turns" (the one place above the
-fold that says either) and chips for what was banked and how much unlocked; ETH-227's goal line
-will join it. The body scrolls, and at 1600×950 its first screen holds, in order:
+fold that says either) and, for the run that just ended, the goal line (ETH-227): the goal picked
+from what was banked before the run, measured with the total after it, saying "This run paid for
+it: ready to buy in Town." when it did. A past run has none. The body scrolls, and at 1600×950 its first screen holds, in order:
 
 1. **Unlocked** (ETH-074), in an accent-edged panel with a padlock per line; left out when the run
    opened nothing.
-2. **Currencies:** banked-and-lost bars, then a table (Earned, Lost in the wipe, Banked) with
+2. **Currencies:** the one place for the run's earnings, a table (Earned, Lost in the wipe, Banked) with
    formula tooltips on Renown and Trophies; the settlement lines (Omen multiplier, `"Gold
    converted: X gold → +Y Trophies"` or `"Gold lost: X gold"` with a conversion-rate tooltip
    (ETH-083, preserved in Run History v5), items, stash, salvage, supplies); and a muted line

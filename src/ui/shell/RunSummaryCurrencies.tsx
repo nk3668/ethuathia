@@ -22,7 +22,7 @@ import {
   stashSaleOf,
   suppliesOf,
 } from './runSummaryText';
-import { CurrencyRetainedBars, RenownFormulaContent, TrophiesFormulaContent } from './RunSummaryVisuals';
+import { RenownFormulaContent, TrophiesFormulaContent } from './RunSummaryVisuals';
 
 export function RunSummaryCurrencies({ report }: { readonly report: RunReport }) {
   const rows = currencyRows(report);
@@ -38,7 +38,6 @@ export function RunSummaryCurrencies({ report }: { readonly report: RunReport })
   return (
     <section aria-label="Currencies">
       <h3 className={styles.heading}>Currencies</h3>
-      <CurrencyRetainedBars rows={rows} />
       <table className={own.table}>
         <thead>
           <tr>
