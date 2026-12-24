@@ -792,19 +792,29 @@ screen) and **Review log**, plus an **Auto-restart** toggle (off by default, mir
 Options). While it is on, the modal shows a countdown to the next run and the countdown can be
 cancelled.
 
-As built (ETH-062, `ui/shell/RunSummary.tsx`): a `role="dialog"` over a dimmed backdrop, with a
-3px top border in the outcome's color and the outcome icon (★ Victory, ⇡ Retreat, ✝ Wipe) next
-to the heading, so the outcome never rests on color. Then the cause, "Floor N reached · T turns",
-the party with each member's fate, the contracts, **Moments** (ETH-120: the run's five most
-notable chronicle moments in turn order, each "Turn N" in faint tabular figures then its
-sentence; a past run shows the five its record kept), a currency table (Earned, Lost in the wipe, Banked; the Omen
-multiplier column arrives with ETH-067, between Earned and Lost, so it reads base → ×Omen → −25%)
-with formula tooltips on Renown and Trophies, a `"Gold converted: X gold → +Y Trophies"` (on victory or
-retreat) or `"Gold lost: X gold"` (on wipe) line beneath the table with a conversion-rate tooltip
-(ETH-083, preserved in Run History v5), a compact per-floor Renown breakdown beneath it
-(ETH-085, omitted for older saved runs whose totals predate the formula), a muted line under it
-saying how the outcome treated the earnings (ETH-023), "Met this run" (the Codex discoveries), a placeholder epitaph in
-italics, the Auto-restart checkbox with "Next run in N s" and Cancel while counting down, and
+As built (ETH-062, reordered in ETH-398, `ui/shell/RunSummary.tsx` and its `RunSummary*.tsx`
+parts): a `role="dialog"` over a dimmed backdrop, with a 3px top border in the outcome's color and
+the outcome icon (★ Victory, ⇡ Retreat, ✝ Wipe) next to the heading, so the outcome never rests on
+color. The pinned header holds the cause, "Floor N reached · T turns" (the one place above the
+fold that says either) and chips for what was banked and how much unlocked; ETH-227's goal line
+will join it. The body scrolls, and at 1600×950 its first screen holds, in order:
+
+1. **Unlocked** (ETH-074), in an accent-edged panel with a padlock per line; left out when the run
+   opened nothing.
+2. **Currencies:** banked-and-lost bars, then a table (Earned, Lost in the wipe, Banked) with
+   formula tooltips on Renown and Trophies; the settlement lines (Omen multiplier, `"Gold
+   converted: X gold → +Y Trophies"` or `"Gold lost: X gold"` with a conversion-rate tooltip
+   (ETH-083, preserved in Run History v5), items, stash, salvage, supplies); and a muted line
+   saying how the outcome treated the earnings (ETH-023).
+3. **Moments** (ETH-120): the run's five most notable chronicle moments in turn order, each
+   "Turn N" in faint tabular figures then its sentence; a past run shows the five its record kept.
+
+Then the party with each member's fate, turns in cursed gear, the contracts, Lost Charts, Class
+Mastery, "Met this run" (the Codex discoveries), and a fold labelled **Floor and combat details**
+(**Floor details** for a past run, which keeps no combat figures), closed by default: the descent
+track, the combat comparison and the per-floor Renown breakdown (ETH-085, omitted for older saved
+runs whose totals predate the formula). A placeholder epitaph in italics ends the body. The footer
+stays pinned: the Auto-restart checkbox with "Next run in N s" and Cancel while counting down, and
 the buttons **Review log** (ghost; closes it, Escape too), **Rematch** (secondary, ETH-084;
 replays the previous run's seed with your current upgrades and rules, with a tooltip
 explaining that the layout repeats while outcomes may differ), **Start next run** (secondary; the
