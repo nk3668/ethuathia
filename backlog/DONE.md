@@ -318,6 +318,7 @@ Only the rows live here: the item files stay in their epic folders and never mov
 | [ETH-403](town-meta/ETH-403-retire-spare-lost-chart.md) | Remove the spare Lost Chart rule, which no mini-boss uses any more | town-meta | M5.6 | P3 | done | S |
 | [ETH-327](adventurer-ai/ETH-327-declined-pickup-tile-guard.md) | Remember a declined pickup tile so act.pick_up cannot loop back to it (merged into ETH-407) | adventurer-ai | later | P3 | dropped | S |
 | [ETH-407](adventurer-ai/ETH-407-endless-pickup-and-stairs-loop.md) | Stop a lone survivor stepping between an item and the stairs forever | adventurer-ai | M5.6 | P1 | done | S |
+| [ETH-309](saves-platform/ETH-309-town-progress-survives-run-save-failure.md) | Keep town progress when a run's save can't be loaded | saves-platform | later | P2 | done | M |
 
 ## Wave history
 

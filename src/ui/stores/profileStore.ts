@@ -83,7 +83,7 @@ export interface ProfileStoreState {
   storeLabel: string | null;
   /** Why the save failed to load, or null if it didn't. */
   loadFault: LoadFault | null;
-  /** The stored save couldn't be read at all when last tried, so no copy of it can be kept. */
+  /** No copy of the old save could be kept when last tried: it couldn't be read, or the copy failed. */
   noCopy: boolean;
   /** What can still be read of a save that failed to load, or null. */
   recovery: SaveRecovery<Profile> | null;

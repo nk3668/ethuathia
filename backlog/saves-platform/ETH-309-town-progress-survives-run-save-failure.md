@@ -2,7 +2,7 @@
 id: ETH-309
 title: Keep town progress when a run's save can't be loaded
 type: spike
-status: pending-review
+status: done
 priority: P2
 milestone: later
 epic: saves-platform
@@ -49,7 +49,8 @@ From reading the code (not tried in the app):
 3. **Keep the damaged original.** Before the first write after that choice, the stored text is copied aside, and the Save section can export it.
 
 **Decided during the build (Nate, 2026-12-24):**
-- A save that can't be read at all can't be copied. Import and Start over may still replace it, but only after a second confirmation that the old file is lost for good.
+- A save that can't be read at all can't be copied. It may still be replaced, but only after a second confirmation that the old file is lost for good.
+- No "Play without saving". The builder had added it; Nate had it removed, so the window stays until a choice has gone ahead. Because that was the only way on when a copy failed, a failed copy now asks the same second question (Claude's choice, told to Nate).
 - One kept copy is enough. A later failed save replaces it.
 
 **Not in this item:** a rolling copy of the last good save (touches the Rust shell); run saves and their at-risk currency (ETH-410).
@@ -63,7 +64,6 @@ Tabled until after M5.5 and M5.6 (Nate, 2026-12-14).
 The stored save is read again when the player chooses to load, import or start over. If it has changed since launch, or was unreadable then and loads now, nothing is changed and the player is asked to reopen the game. After a choice the game writes as usual, without checking again. **Accepted trade-off:** a file repaired by hand after a choice whose write failed can be overwritten.
 
 ### Beyond the spec
-- **Play without saving** closes the window and keeps a warning bar on screen.
 - An import from Options now ends the run in progress without banking, in healthy games too. Before, the old run's result could mark an imported adventurer as fallen.
 - A roster that starts fresh uses ids the run history doesn't name.
 
@@ -77,3 +77,4 @@ The desktop app. Its kept copy is in the webview's IndexedDB, which should survi
 - 2026-12-24: Built by a Sonnet agent and reviewed by Claude, then by a separate Opus agent in three rounds. Round 1 found three ways to lose or damage a town, or to hide what would be lost. Round 2 found that the fix could stop saving for good, so the check before each write was removed. Round 3 found nothing to stop the merge.
 - 2026-12-24: Checks on db5e6df3: typecheck and lint pass; full suite 416 files, 5245 tests pass. No sim run: `src/sim` is unchanged. The minor findings left over are ETH-412.
 - 2026-12-24: PR https://github.com/nk3668/ethuathia/pull/398 opened, peer-review priority High. Waiting for a peer review (or Nate's waiver) and Nate's go-ahead.
+- 2026-12-24: Nate had "Play without saving" removed and said to merge once Claude was happy with it, which waives the peer review. The separate review agent passed 48e0e114. Checks on it: typecheck and lint pass; full suite 416 files, 5252 tests pass. In the browser, nothing behind the window could be clicked, tabbed to or reached by a key, and loading what could be read kept the damaged original. Done.
