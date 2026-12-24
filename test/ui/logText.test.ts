@@ -790,4 +790,15 @@ describe('ETH-218 log wording', () => {
     expect(highlightOf(notice)).toBeUndefined();
     expect(CHRONICLE_TRACKER.reduce({ entries: [] }, notice).entries).toEqual([]);
   });
+
+  it('words a staircase collapsing without a floor, a place or a stratum, and with no highlight or chronicle entry (ETH-297)', () => {
+    const collapsed = { type: 'stairsCollapsed', turn: 5, actor: 1, floor: 'd3', pos: { x: 4, y: 2 } } as const;
+    const line = describeEvent(collapsed, () => 'Mira');
+    expect(line.text).toBe('The other stairs collapse behind Mira. There is only one way on now.');
+    expect(line.category).toBe('discovery');
+    expect(line.parts.every((part) => typeof part === 'string' || !('ref' in part))).toBe(true);
+    expect(highlightOf(collapsed)).toBeUndefined();
+    expect(discoveriesOf(collapsed).map((d) => d.id)).toEqual(['feature.collapsed_stairs']);
+    expect(CHRONICLE_TRACKER.reduce({ entries: [] }, collapsed).entries).toEqual([]);
+  });
 });

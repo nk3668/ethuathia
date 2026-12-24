@@ -145,3 +145,49 @@ describe('determinism', () => {
     }
   });
 });
+
+/**
+ * Route forks on (ETH-297), with monsters: the Old Delve with a stand-in alternate, floors short enough for the
+ * party to get past the fork within the run.
+ */
+describe('determinism past a route fork', () => {
+  const FORK_SEEDS = [1, 2];
+  const FORK_STEPS = 700;
+  const forked = (forkRoute: 'usual' | 'alternate'): RunConfig => ({
+    party: CONFIG.party,
+    contracts: ['contract.recover_relic'],
+    floorTurnCap: 30,
+    bonusSections: 'none',
+    forks: { 'stratum.middle_workings': 'stratum.mycelial_warren' },
+    forkRoute,
+  });
+
+  for (const forkRoute of ['usual', 'alternate'] as const) {
+    it(`gives the same run twice on the ${forkRoute} branch, and carries on from a save taken after the choice`, () => {
+      for (const seed of FORK_SEEDS) {
+        const state = createRun(forked(forkRoute), seed);
+        const events: SimEvent[][] = [];
+        let saved: { at: number; text: string; hash: string } | undefined;
+        for (let i = 0; i < FORK_STEPS; i++) {
+          events.push(step(state, []));
+          if (saved === undefined && state.dungeon.routes !== undefined) saved = { at: i + 1, text: serialize(state), hash: stateHash(state) };
+        }
+        expect(Object.values(state.dungeon.routes ?? {}), `seed ${seed}`).toEqual([forkRoute]);
+        expect(events.flat().some((e) => e.type === 'killed'), `seed ${seed}`).toBe(true);
+        const hash = stateHash(state);
+
+        const again = createRun(forked(forkRoute), seed);
+        expect(events.map(() => step(again, [])), `seed ${seed}`).toEqual(events);
+        expect(stateHash(again), `seed ${seed}`).toBe(hash);
+
+        if (saved === undefined) throw new Error(`seed ${seed} never chose a branch`);
+        const loaded = deserialize(saved.text);
+        // Straight after the load, before a later member's own trip down could record the route again.
+        expect(stateHash(loaded), `seed ${seed}, as loaded`).toBe(saved.hash);
+        const rest = events.slice(saved.at);
+        expect(rest.map(() => step(loaded, [])), `seed ${seed}, saved after ${saved.at} steps`).toEqual(rest);
+        expect(stateHash(loaded), `seed ${seed}, saved after ${saved.at} steps`).toBe(hash);
+      }
+    }, 60_000);
+  }
+});

@@ -61,7 +61,7 @@ export const RARE_UNIQUE_HOOK: FloorPlanHook = {
   apply(state, floorId, plan) {
     if (state.config.monsters === false) return;
     const node = floorNode(state, floorId);
-    if (floorTextAt(state, node.depth) !== undefined) return;
+    if (floorTextAt(state, floorId) !== undefined) return;
     for (const def of rareUniquesOn(state.seed, dungeonDepth(state), node.depth)) {
       const pos = freeTile(plan, Rng.seeded(state.seed, `bestiary/rare/${def.id}/${floorId}`));
       if (pos === undefined) continue;

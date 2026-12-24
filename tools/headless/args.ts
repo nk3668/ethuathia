@@ -20,6 +20,7 @@ import type { HeadlessPreset, HeadlessRulesPreset } from './config';
 import { PARTY_SWEEP_MIN_RATIO } from './summary';
 import { parseClassList, parseHabits, parseLoadout, parseTacticOption, parseTacticsMode, parseTalents } from './tacticsArgs';
 import type { TacticsMode } from './tactics';
+import { parseForkRoute, parseForks } from './forks';
 
 export interface SimArgs {
   /** Run party sizes 1 to `MAX_PARTY` and check the win-rate ordering (`--party-sweep`, ETH-145). */
@@ -39,6 +40,10 @@ export interface SimArgs {
   bonusSections: 'all' | 'none' | null;
   /** Give the guild every live section type's chart, so parties visit them (`--open-sections`, ETH-383). */
   openSections: boolean;
+  /** Alternate strata for this run (`--forks`, ETH-297). `null` for the dungeon's own. */
+  forks: Record<string, string> | null;
+  /** The branch the party takes at every fork (`--fork-route`, ETH-297). `null` for the usual one. */
+  forkRoute: 'usual' | 'alternate' | null;
   /** The first seed. */
   from: number;
   /** How many seeds (one run each) to run. */
@@ -113,6 +118,7 @@ export const USAGE = `Usage: npm run sim -- [--seeds N] [--from S] [--cap T] [--
                       [--classes ID,ID,...] [--tactics none|defaults] [--loadout ID] [--stance ID] [--formation ID]
                       [--role ID] [--range ID] [--focus ID] [--habit ID,ID,...] [--habit-slots N] [--talents SPEC]
                       [--party-sweep] [--tactics-sweep] [--pacing] [--stuck-by-rule] [--test-section] [--open-test-section] [--bonus-sections all|none] [--open-sections]
+                      [--forks STRATUM:ALTERNATE,...] [--fork-route usual|alternate]
                       [--jobs N] [--json FILE] [--compare REF | --baseline FILE]
 
 Runs N seeded runs headlessly, each until the party settles on the bottom floor or the cap is
@@ -191,6 +197,9 @@ Tactics (named on the command line they need not be unlocked in the Library, so 
                           Without it each type has the game's ${Math.round(BONUS_SECTION_CHANCE * 100)}% chance, or all with --test-section (ETH-406).
                           A --compare ref from before ETH-406 built all by default, so give the flag to compare like with like
   --open-sections         the guild holds every live section type's chart, so parties visit them (ETH-383). Not the test section
+  --forks PAIRS           give strata an alternate that runs beside them, as STRATUM:ALTERNATE ids (ETH-297). Never the
+                          first or last stratum, never two in a row
+  --fork-route ROUTE      usual or alternate: the branch the party takes at every fork (default usual)
   --stuck-by-rule         after the report, print the stuck events grouped by rule and action, floor, stratum and floor size
                           and type, with the seeds behind each row, and a separate table of the notices that are not stuck
                           events (recovery rest, zone tolerated, zone hold ended, floor net). The records also go in --json. With --compare
@@ -387,6 +396,8 @@ export function parseSimArgs(argv: readonly string[]): SimArgs {
       'open-test-section': { type: 'boolean' },
       'bonus-sections': { type: 'string' },
       'open-sections': { type: 'boolean' },
+      forks: { type: 'string' },
+      'fork-route': { type: 'string' },
       jobs: { type: 'string' },
       json: { type: 'string' },
       compare: { type: 'string' },
@@ -473,6 +484,8 @@ export function parseSimArgs(argv: readonly string[]): SimArgs {
     openTestSection: values['open-test-section'] ?? false,
     bonusSections: parseBonusSections(values['bonus-sections']),
     openSections: values['open-sections'] ?? false,
+    forks: parseForks(values.forks),
+    forkRoute: parseForkRoute(values['fork-route']),
     jobs: int('--jobs', values.jobs, defaultJobs(), 1, MAX_JOBS),
     json: values.json ?? null,
     compare: values.compare ?? null,

@@ -62,6 +62,34 @@ function hitKey(seed: number, def: ArtifactDef, depth: number, tier: number, bos
   return undefined;
 }
 
+describe('the two floors of a fork at one depth (ETH-297)', () => {
+  it('each carry an exclusive about as often, from their own streams, and only at its drop depth', () => {
+    const tier = 3;
+    for (const def of underfoldDefs) {
+      const found = [0, 0];
+      let chances = 0;
+      let apart = 0;
+      for (const seed of SEEDS) {
+        const depth = exclusiveDropFloor(seed, def, BOSS_FLOORS);
+        const roll = (floorId: string, at: number) =>
+          rollExclusive({ seed, dungeon: UNDER, depth: at, bossFloors: BOSS_FLOORS, claimed: [], key: `${floorId}/boss` }, tier)?.id === def.id;
+        const floors = [`d${depth}`, `d${depth}b`];
+        for (const floorId of floors) expect([roll(floorId, depth - 1), roll(floorId, depth + 1)]).toEqual([false, false]);
+        // The rate is only that of one exclusive where no other shares the floor.
+        if (underfoldDefs.filter((d) => exclusiveDropFloor(seed, d, BOSS_FLOORS) === depth).length !== 1) continue;
+        chances++;
+        const [main, alternate] = floors.map((floorId) => roll(floorId, depth));
+        if (main === true) found[0] = (found[0] as number) + 1;
+        if (alternate === true) found[1] = (found[1] as number) + 1;
+        if (main !== alternate) apart++;
+      }
+      expect(chances, def.id).toBeGreaterThan(50);
+      for (const count of found) expect(Math.abs(count / chances - exclusiveCarryChance(tier)), def.id).toBeLessThan(0.15);
+      expect(apart, def.id).toBeGreaterThan(0);
+    }
+  });
+});
+
 describe('the pools', () => {
   it('hold four Old Delve and nine Underfold exclusives, three per Underfold tier, each shared by neither', () => {
     expect(oldDefs).toHaveLength(4);
@@ -218,28 +246,6 @@ describe('one copy, one dungeon', () => {
     expect(first.some((i) => i.artifact === def.id)).toBe(true);
     const second = rollEliteCarries(3, false, Rng.seeded(1, 'a'), { seed, depth: 13, claimed: [def.id], exclusive: { dungeon: UNDER, bossFloors: BOSS_FLOORS, key: `k${k}` } });
     expect(second.some((i) => i.artifact === def.id)).toBe(false);
-  });
-
-  it('gives a route fork’s sibling floors one carrier: only the seeded sibling at the drop depth rolls', () => {
-    const def = underfoldDefs.find((d) => d.id === 'artifact.saltcut') as ArtifactDef;
-    const seed = seedWithDropFloor(def, 13);
-    const k = hitKey(seed, def, 13, 3) as number;
-    const site = { seed, dungeon: UNDER, depth: 13, bossFloors: BOSS_FLOORS, claimed: [], key: `k${k}`, siblings: ['d13a', 'd13b'] };
-    const a = rollExclusive({ ...site, floorId: 'd13a' }, 3);
-    const b = rollExclusive({ ...site, floorId: 'd13b' }, 3);
-    expect([a, b].filter((x) => x?.id === def.id)).toHaveLength(1);
-    // The pick does not depend on the order the siblings are listed in, and varies with the seed.
-    expect(rollExclusive({ ...site, floorId: 'd13a', siblings: ['d13b', 'd13a'] }, 3)?.id).toBe(a?.id);
-    const picked = new Set<string>();
-    for (const s of SEEDS) {
-      if (exclusiveDropFloor(s, def, BOSS_FLOORS) !== 13) continue;
-      for (const id of ['d13a', 'd13b']) {
-        for (let n = 0; n < 40; n++) {
-          if (rollExclusive({ ...site, seed: s, key: `k${n}`, floorId: id }, 3)?.id === def.id) picked.add(id);
-        }
-      }
-    }
-    expect([...picked].sort()).toEqual(['d13a', 'd13b']);
   });
 
   it('replaces the monster’s gear and moves no main-stream draw', () => {

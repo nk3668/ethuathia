@@ -320,6 +320,7 @@ Only the rows live here: the item files stay in their epic folders and never mov
 | [ETH-407](adventurer-ai/ETH-407-endless-pickup-and-stairs-loop.md) | Stop a lone survivor stepping between an item and the stairs forever | adventurer-ai | M5.6 | P1 | done | S |
 | [ETH-309](saves-platform/ETH-309-town-progress-survives-run-save-failure.md) | Keep town progress when a run's save can't be loaded | saves-platform | later | P2 | done | M |
 | [ETH-377](dungeon-gen/ETH-377-route-fork-design.md) | Design route forks and the changes they need in the sim | dungeon-gen | M5.7 | P2 | done | S |
+| [ETH-297](dungeon-gen/ETH-297-route-forks.md) | Build route forks with a final choice and one way home | dungeon-gen | M5.7 | P2 | done | M |
 
 ## Wave history
 

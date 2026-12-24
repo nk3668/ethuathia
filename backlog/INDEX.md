@@ -10,7 +10,7 @@ This file holds open work only. Finished and dropped items, and the wave history
 
 | M5.7 wave | Items | Peer review |
 |---|---|---|
-| 1 | ETH-297 the fork itself, off in live runs | High |
+| 1 (done, #400 and #401) | ETH-297 the fork itself, off in live runs | High |
 | 2 | ETH-413 route types and signs, ETH-414 the Chandlery | Medium, Medium |
 | 3 | ETH-298 route preferences (turns on the Old Delve fork), ETH-415 the Rime Larders | High, Medium |
 | 4 | ETH-416 the Pale Orchard (turns on the Underfold forks), ETH-417 scouting, ETH-418 click-to-choose | Medium, Medium, Medium |
@@ -81,7 +81,6 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 
 | ID | Title | Epic | Milestone | Priority | Status | Size |
 |---|---|---|---|---|---|---|
-| [ETH-297](dungeon-gen/ETH-297-route-forks.md) | Build route forks with a final choice and one way home | dungeon-gen | M5.7 | P2 | idea | M |
 | [ETH-298](town-meta/ETH-298-advanced-exploration.md) | Add route preferences and stance choices at forks | town-meta | M5.7 | P2 | idea | M |
 | [ETH-413](dungeon-gen/ETH-413-route-types.md) | Add the five route types and the signs that name them | dungeon-gen | M5.7 | P2 | idea | M |
 | [ETH-414](dungeon-gen/ETH-414-the-chandlery.md) | Add the Chandlery, an alternate stratum for the Lampless Galleries | dungeon-gen | M5.7 | P2 | idea | M |

@@ -94,6 +94,8 @@ export function deserialize(text: string): RunState {
   // 61 -> 62 (ETH-303): the `gate` feature part. A gate is only made when it is first seen, so a saved run
   // has none yet: one it remembers as rock gets its gate the next time the tile is in view.
   if (loose.version === 61) loose.version = 62;
+  // 62 -> 63 (ETH-297): route forks. Every new field is absent without a fork, and an older run has none: it keeps its straight line.
+  if (loose.version === 62) loose.version = 63;
   const { version, rng } = state as Partial<RunState>;
   if (version !== STATE_VERSION) {
     throw new Error(`Run state version ${String(version)} is not the current version ${STATE_VERSION}`);

@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { CONTRACT_RECOVER_RELIC, defineDungeon, DUNGEON_OLD_DELVE, DUNGEON_UNDERFOLD, MONSTERS } from '../../src/content';
 import { Grid } from '../../src/core';
 import {
+  floorIdAt,
   buildGoalMap,
   checkInvariants,
   createRun,
@@ -677,7 +678,7 @@ describe('Underfold hybrid return surge (ETH-166)', () => {
     // At deepest = 14 (< 21..25) the bottom strata are unreached: every plain pursuer is one of floors 11-14's own.
     const reached = new Set<string>();
     for (const from of [11, 12, 13, 14]) {
-      for (const def of monstersForDanger(floorDanger(state, from), floorEcology(state, from))) reached.add(def.id);
+      for (const def of monstersForDanger(floorDanger(state, from), floorEcology(state, floorIdAt(from)))) reached.add(def.id);
     }
     const plain = monstersOn(state, 'd1').filter((m) => m.monster?.overlay?.title !== 'the Roused');
     expect(plain.filter((m) => !reached.has(m.def)).map((m) => m.def)).toEqual([]);

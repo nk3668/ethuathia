@@ -34,7 +34,6 @@ function draftOf(size: { w: number; h: number }, side: SectionSide, offset: numb
     seed: 1,
     floorId: floorIdAt(8),
     bossFloors: [6, 12, 18],
-    siblings: [floorIdAt(8)],
     claimed: [],
     scale: (size.w * size.h) / (small.w * small.h),
     nextGroupId: 9,
@@ -129,7 +128,7 @@ describe('the Guardian', () => {
       const state = createRun({ ...base, dungeonId, depth: undefined, contracts: [] }, seed);
       for (const node of Object.values(state.dungeon.nodes)) {
         const danger = floorDanger(state, node.depth);
-        const draft = build(draftOf(small, 'right', 5, { depth: node.depth, danger, dungeon: floorDungeon(state, node.depth), rng: Rng.seeded(seed, `g/${node.id}`) }));
+        const draft = build(draftOf(small, 'right', 5, { depth: node.depth, danger, dungeon: floorDungeon(state, node.id), rng: Rng.seeded(seed, `g/${node.id}`) }));
         const guardians = draft.spawns.filter((s) => s.monster?.guards !== undefined);
         expect(guardians, `${node.id} at Danger ${danger}`).toHaveLength(1);
         expect(['brute', 'skirmisher', 'swarm']).toContain(monsterRole(MONSTERS.get((guardians[0] as { def: string }).def)));

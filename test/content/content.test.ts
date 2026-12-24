@@ -52,6 +52,7 @@ describe('shipped content', () => {
       'feature.door',
       'feature.stairs_up',
       'feature.stairs_down',
+      'feature.collapsed_stairs',
       'feature.fountain',
       'feature.cache',
       'feature.corpse',

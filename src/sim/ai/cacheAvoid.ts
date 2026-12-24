@@ -19,6 +19,7 @@ import type { AiCtx } from './types';
 import { stanceParamOf } from './stanceParams';
 import { buildGoalMap, UNREACHABLE } from '../goalMap';
 import type { PathGrid } from '../goalMap';
+import { isRouteStairs } from '../floors/route';
 
 /** Extra path cost per tile of an avoided cache room (a corridor step costs 1). */
 export const CACHE_ROOM_STEP_COST = 30;
@@ -69,7 +70,7 @@ export function penalizeCacheRooms(ctx: AiCtx, paths: PathGrid): void {
 function knownStairsDown(ctx: Pick<AiCtx, 'state' | 'actor'>): Pos[] {
   const { width } = getMemory(ctx.state, ctx.actor.floor).terrain;
   return Object.entries(knownFeatures(getMemory(ctx.state, ctx.actor.floor)))
-    .filter(([, r]) => r.feature.kind === 'stairs' && r.feature.dir === 'down')
+    .filter(([, r]) => r.feature.kind === 'stairs' && r.feature.dir === 'down' && isRouteStairs(ctx.state, ctx.actor.floor, r.feature))
     .map(([i]) => ({ x: Number(i) % width, y: Math.floor(Number(i) / width) }));
 }
 

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   BONUS_SECTIONS,
   baseEnchantmentFor,
@@ -10,6 +10,8 @@ import {
   CONTENT_KINDS,
   CONTRACT_CHAINED_FOLIO,
   CONTRACT_SEALED_INDEX,
+  DUNGEON_OLD_DELVE,
+  DUNGEONS,
   enchantmentFits,
   FEATURE_DOOR,
   HINT_REQUIRED_KINDS,
@@ -309,6 +311,33 @@ describe('CodexPanel', () => {
     expect(dungeons().getByRole('button', { name: /The Old Delve/ })).toBeTruthy();
     act(() => useProfileStore.setState((s) => ({ profile: { ...s.profile, milestones: { unlocked: [{ id: 'dungeon.underfold', run: 1 }] } } })));
     expect(dungeons().getByRole('button', { name: /The Underfold/ })).toBeTruthy();
+  });
+
+  it('lists the collapsed stairs only once a dungeon forks, or once found (ETH-297)', () => {
+    const row = () => document.querySelector('[data-entry="feature.collapsed_stairs"]');
+    const totals = () => {
+      cleanup();
+      useUiStore.setState({ openWindow: 'codex' });
+      render(<CodexModal />);
+      const shown = within(screen.getByRole('dialog')).getByText(/\d+ \/ \d+ discovered/).textContent ?? '';
+      return { listed: row() !== null, total: Number(/\/\s*(\d+)/.exec(shown)?.[1]) };
+    };
+    const live = totals();
+    expect(live.listed).toBe(false);
+
+    const [upper, middle, lower] = DUNGEON_OLD_DELVE.strata ?? [];
+    if (upper === undefined || middle === undefined || lower === undefined) throw new Error('expected three strata');
+    const forked = { ...DUNGEON_OLD_DELVE, strata: [upper, { ...middle, alternate: 'stratum.mycelial_warren' }, lower] };
+    const real = DUNGEONS.all();
+    const spy = vi.spyOn(DUNGEONS, 'all').mockReturnValue(real.map((d) => (d.id === forked.id ? forked : d)));
+    try {
+      expect(totals()).toEqual({ listed: true, total: live.total + 1 });
+    } finally {
+      spy.mockRestore();
+    }
+
+    act(() => useProfileStore.setState((s) => ({ profile: { ...s.profile, codex: { ...s.profile.codex, entries: { 'feature.collapsed_stairs': ['seen'] } } } })));
+    expect(totals()).toEqual({ listed: true, total: live.total + 1 });
   });
 
   it('fills in live from the running sim before the run ends, including kill and death counts', async () => {
@@ -805,6 +834,7 @@ describe('Codex discoverability / reachability (ETH-131)', () => {
         if (gated !== undefined) return [{ type: 'gateSighted', turn: 1, actor: 1, feature: 2, section: gated.id, floor: 'd1', pos }];
         if (id === 'feature.door') return [{ type: 'doorOpened', turn: 1, actor: 1, door: 2, pos }];
         if (id === 'feature.stairs_up') return [{ type: 'tookStairs', turn: 1, actor: 1, dir: 'up', from: 'd2', to: 'd1', depth: 1, pos }];
+        if (id === 'feature.collapsed_stairs') return [{ type: 'stairsCollapsed', turn: 1, actor: 1, floor: 'd1', pos }];
         if (id === 'feature.stairs_down') return [{ type: 'tookStairs', turn: 1, actor: 1, dir: 'down', from: 'd1', to: 'd2', depth: 2, pos }];
         if (id === 'feature.willow_curtain') return [{ type: 'curtainSighted', turn: 1, actor: 1, feature: 2, def: id, floor: 'd1', pos }];
         if (id === 'feature.grove_keepers') return [{ type: 'encounterSighted', turn: 1, actor: 1, feature: 3, encounter: 'encounter.grove_keepers', floor: 'd1', pos }];

@@ -7,6 +7,7 @@ import { defineMonster, MONSTERS, STRATA } from '../../src/content';
 import { Grid } from '../../src/core';
 import type { Pos } from '../../src/core';
 import {
+  floorIdAt,
   checkInvariants,
   createRun,
   ensureFloor,
@@ -197,8 +198,8 @@ describe('generated floors', () => {
 
   it('puts the family in the flooded strata pools and in no other, the Deepmaw in the Fathoms only', () => {
     const state = flooded(3);
-    const cisterns = floorEcology(state, stratumDepth(state, 'stratum.drowned_cisterns'));
-    const fathoms = floorEcology(state, stratumDepth(state, 'stratum.black_fathoms'));
+    const cisterns = floorEcology(state, floorIdAt(stratumDepth(state, 'stratum.drowned_cisterns')));
+    const fathoms = floorEcology(state, floorIdAt(stratumDepth(state, 'stratum.black_fathoms')));
     const ids = (danger: number, eco: typeof cisterns): string[] => monstersForDanger(danger, eco).map((m) => m.id);
     expect(ids(5, cisterns)).toEqual(expect.arrayContaining(['monster.silt_lamprey', 'monster.reedwhip']));
     for (let d = 1; d <= 25; d++) expect(ids(d, cisterns), `Cisterns at ${d}`).not.toContain('monster.deepmaw');

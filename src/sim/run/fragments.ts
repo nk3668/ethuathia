@@ -7,7 +7,7 @@
  * Its drop rolls on a stream of its own (`lost-chart/<stratum>`), so what the guild owns never
  * changes another roll.
  */
-import { CURRENCY_FRAGMENTS, LOST_CHART_CAP, LOST_CHART_CHANCE, LOST_CHARTS, MONSTERS, STRATA, WARDEN_FRAGMENTS } from '../../content';
+import { CURRENCY_FRAGMENTS, LOST_CHART_CAP, LOST_CHART_CHANCE, LOST_CHARTS, MONSTERS, WARDEN_FRAGMENTS } from '../../content';
 import type { StratumDef } from '../../content';
 import { Rng } from '../../core';
 import type { Pos } from '../../core';
@@ -17,6 +17,8 @@ import type { Emit } from '../events';
 import { registerInvariant } from '../invariants';
 import type { FloorId, RunState } from '../state';
 import { FRAGMENTS } from './result';
+import { routeFloorId } from '../floors/route';
+import { floorStratumDef } from '../floors/stratum';
 
 export type FragmentEvent =
   /**
@@ -68,9 +70,9 @@ export const FRAGMENT_DISCOVERIES: DiscoveryRules = {
 /** The stratum of this run whose mini-boss is `monster` and has a Lost Chart slot, if any. */
 function chartStratum(state: RunState, monster: string): StratumDef | undefined {
   for (const span of state.dungeon.strata) {
-    if (!STRATA.has(span.stratum)) continue;
-    const def = STRATA.get(span.stratum);
-    if (def.lostChart !== undefined && def.miniBoss?.monster === monster) return def;
+    // The stratum of the party's route over these depths, which may be a fork's alternate (ETH-297).
+    const def = floorStratumDef(state, routeFloorId(state, span.to));
+    if (def?.lostChart !== undefined && def.miniBoss?.monster === monster) return def;
   }
   return undefined;
 }

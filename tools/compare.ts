@@ -15,7 +15,7 @@ import { createRequire } from 'node:module';
 import { existsSync, mkdirSync, readFileSync, rmdirSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { flagSupported, tacticsFlags, tacticsReportArgs, unsupportedFlags, unsupportedMessage } from './compareFlags';
+import { flagSupported, forkFlags, tacticsFlags, tacticsReportArgs, unsupportedFlags, unsupportedMessage } from './compareFlags';
 import { bankedRenown, floorTurns, formatSpawnComparison, hasSpawnCounts, median, renownPerHour, summarizeReport, summarizeSpawns, TACTICS_METRIC_ROWS } from './headless';
 import type { HeadlessPreset, HeadlessRulesPreset, Outcome, ReportSummary, SeedResult, SpawnRow, TacticsMode } from './headless';
 import type { RunOutcome } from '../src/sim';
@@ -61,6 +61,9 @@ export interface ReportArgs {
   bonusSections?: 'all' | 'none' | null;
   /** Every live section type's chart was held (`--open-sections`, ETH-383). Absent when not. */
   openSections?: boolean;
+  /** `--forks` and `--fork-route` (ETH-297). Absent when not given. */
+  forks?: Record<string, string> | null;
+  forkRoute?: 'usual' | 'alternate' | null;
   /** The tactics flags (ETH-165, and `--stance`, `--formation`, `--role`, `--habit` from before). Absent when not given. */
   tactics?: TacticsMode;
   loadout?: string | null;
@@ -111,6 +114,8 @@ export function makeReport(args: ReportArgs, results: SeedResult[]): SimReport {
     ...(args.openTestSection === true ? { openTestSection: true } : {}),
     ...(args.bonusSections != null ? { bonusSections: args.bonusSections } : {}),
     ...(args.openSections === true ? { openSections: true } : {}),
+    ...(args.forks != null ? { forks: { ...args.forks } } : {}),
+    ...(args.forkRoute != null ? { forkRoute: args.forkRoute } : {}),
     ...(args.omens !== undefined && args.omens.length > 0 ? { omens: args.omens.map((o) => ({ ...o })) } : {}),
     ...(args.eliteBonus !== undefined && args.eliteBonus > 0 ? { eliteBonus: args.eliteBonus } : {}),
     ...(args.lootMagic !== undefined && args.lootMagic > 0 ? { lootMagic: args.lootMagic } : {}),
@@ -428,7 +433,7 @@ export function simArgv(args: ReportArgs): string[] {
     ...(args.omens !== undefined && args.omens.length > 0 ? ['--omens', args.omens.map((o) => `${o.id}:${o.rank}`).join(',')] : []),
     ...(args.eliteBonus !== undefined && args.eliteBonus > 0 ? ['--elite-bonus', String(args.eliteBonus)] : []),
     ...(args.lootMagic !== undefined && args.lootMagic > 0 ? ['--loot-magic', String(args.lootMagic)] : []),
-    ...tacticsFlags(args).flatMap(([flag, value]) => [flag, value]),
+    ...[...forkFlags(args), ...tacticsFlags(args)].flatMap(([flag, value]) => [flag, value]),
   ];
 }
 

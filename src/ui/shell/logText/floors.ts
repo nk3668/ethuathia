@@ -24,6 +24,10 @@ export const FLOORS_LOG_TEXT: LogTextRecord<FloorsEvent> = {
     text: (e, nameOf) =>
       e.dir === 'down' ? `${nameOf(e.actor)} goes down the stairs to floor ${e.depth}.` : `${nameOf(e.actor)} climbs the stairs to floor ${e.depth}.`,
   },
+  stairsCollapsed: {
+    category: 'discovery',
+    text: (e, nameOf) => `The other stairs collapse behind ${nameOf(e.actor)}. There is only one way on now.`,
+  },
   // `tookStairs` already says it; this is the hook other systems react to.
   floorEntered: {
     category: 'discovery',

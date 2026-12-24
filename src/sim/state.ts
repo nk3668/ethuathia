@@ -24,7 +24,7 @@ import type { StatsConfig, StatsParts } from './stats';
  * A branch that changes the shape sets it to (the version on main) + 1 when it rebases, so two
  * branches never ship different shapes under one number (docs/ARCHITECTURE.md, Contracts).
  */
-export const STATE_VERSION = 62;
+export const STATE_VERSION = 63;
 
 /**
  * Entity ids are positive integers handed out in order from `RunState.nextEntityId` and never
@@ -157,15 +157,19 @@ export interface RunConfig
 // ---------------------------------------------------------------------------------------------
 // Dungeon and floors
 
-/** A floor's place in the dungeon. M0 and M1 are a straight line; M6 adds forks. */
+/** A floor's place in the dungeon: a straight line, but for the branches of a route fork (ETH-297). */
 export interface FloorNode {
   id: FloorId;
   /** 1 for the first floor, counting down. */
   depth: number;
   /** The floor its up stairs lead to, or `null` on the first floor (they lead out). */
   up: FloorId | null;
-  /** The floors its down stairs lead to: none on the last floor, more than one at a fork. */
+  /** The floors its down stairs lead to: none on the last floor, more than one at a fork (the usual stratum's first). */
   down: FloorId[];
+  /** Where two branches rejoin: the alternate branch's last floor, the other way up. */
+  upAlt?: FloorId;
+  /** True for a floor of a fork's alternate stratum (`d5b`). */
+  alternate?: true;
 }
 
 /** One rolled band of the dungeon (ETH-229): stratum `stratum` covers depths `from` to `to`, inclusive. Hidden from the UI. */
@@ -173,6 +177,8 @@ export interface StratumSpan {
   stratum: string;
   from: number;
   to: number;
+  /** The stratum of the other branch over the same depths, when this band forks (ETH-297). */
+  alternate?: string;
 }
 
 export interface DungeonGraph {
@@ -181,6 +187,8 @@ export interface DungeonGraph {
   nodes: Record<FloorId, FloorNode>;
   /** The dungeon's strata, top to bottom, as rolled for this run. Empty for a dungeon without strata. */
   strata: StratumSpan[];
+  /** The branch the party has taken at each fork, by fork floor. Absent until it takes one. */
+  routes?: Record<FloorId, 'usual' | 'alternate'>;
 }
 
 /** A floor that has been built. Floors are built on arrival, so `RunState.floors` grows. */
@@ -344,7 +352,8 @@ export interface AdventurerPart {
  */
 export type FeaturePart =
   | { kind: 'door'; open: boolean }
-  | { kind: 'stairs'; dir: 'up' | 'down' }
+  /** `to` is only on the stairs down of a fork floor: the branch they lead to (ETH-297). */
+  | { kind: 'stairs'; dir: 'up' | 'down'; to?: FloorId }
   | { kind: 'encounter'; encounter: string; usesLeft: number | null; used: number; rolled: string[]; data?: Record<string, unknown> }
   | { kind: 'cache'; open: boolean; room: { x: number; y: number; w: number; h: number } }
   /** The gate of a bonus section (ETH-303), by `section.*` id. It stands on a rock tile until opened. */

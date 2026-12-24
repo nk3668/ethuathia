@@ -1,0 +1,87 @@
+/**
+ * Route forks (ETH-297): a dungeon stratum may name an `alternate`, and a run then has both as
+ * branches that leave the floor above and rejoin on the floor below. These are the rules for where
+ * one may go, for the content (`DungeonDef.strata`) and for the test override (`RunConfig.forks`).
+ */
+import { DUNGEON_KIND } from './dungeons';
+import type { DungeonDef, DungeonStratumRef } from './dungeons';
+import type { ContentKind } from './kind';
+import { STRATA } from './strata';
+
+/** Where a fork may go: not at either end, never two in a row, and a fresh stratum with a mini-boss. */
+export function forkPlacementProblems(refs: readonly DungeonStratumRef[]): string[] {
+  const problems: string[] = [];
+  const used = new Set(refs.map((r) => r.stratum));
+  refs.forEach((ref, i) => {
+    const { alternate } = ref;
+    if (alternate === undefined) return;
+    const at = `strata[${i}].alternate`;
+    if (i === 0) problems.push(`${at}: the first stratum can't fork, the entrance is there`);
+    if (i === refs.length - 1) problems.push(`${at}: the last stratum can't fork, both routes must reach the relic`);
+    if (refs[i - 1]?.alternate !== undefined) problems.push(`${at}: two strata in a row can't both fork, the routes need a floor to rejoin on`);
+    if (used.has(alternate)) problems.push(`${at}: "${alternate}" is already in the dungeon`);
+    used.add(alternate);
+    if (STRATA.has(alternate) && STRATA.get(alternate).miniBoss === undefined) problems.push(`${at}: "${alternate}" has no mini-boss`);
+  });
+  return problems;
+}
+
+/** An alternate pays what the stratum it replaces pays, so no route locks a player out of a chart. */
+function forkPayProblems(refs: readonly DungeonStratumRef[]): string[] {
+  return refs.flatMap((ref, i) => {
+    if (ref.alternate === undefined || !STRATA.has(ref.stratum) || !STRATA.has(ref.alternate)) return [];
+    const usual = STRATA.get(ref.stratum);
+    const other = STRATA.get(ref.alternate);
+    const at = `strata[${i}].alternate`;
+    return [
+      ...(usual.arrivalFragments === other.arrivalFragments ? [] : [`${at}: "${other.id}" must pay the same arrival Fragments as "${usual.id}"`]),
+      ...(usual.lostChart === other.lostChart ? [] : [`${at}: "${other.id}" must carry the same Lost Chart as "${usual.id}"`]),
+    ];
+  });
+}
+
+/** Every problem with the alternates a dungeon names. */
+export function dungeonForkProblems(dungeon: DungeonDef): string[] {
+  const refs = dungeon.strata ?? [];
+  return [...forkPlacementProblems(refs), ...forkPayProblems(refs)].map((p) => `dungeon "${dungeon.id}": ${p}`);
+}
+
+/** `dungeon` with the alternates of `forks` (stratum id to alternate id) in place of its own. */
+export function withForks(dungeon: DungeonDef, forks: Readonly<Record<string, string>>): DungeonDef {
+  return {
+    ...dungeon,
+    strata: (dungeon.strata ?? []).map(({ stratum, length }) => {
+      const alternate = forks[stratum];
+      return alternate === undefined ? { stratum, length } : { stratum, length, alternate };
+    }),
+  };
+}
+
+/**
+ * Every problem with a run config's `forks` and `forkRoute` for `dungeon`. The override is held to
+ * the placement rules only, so existing strata can stand in as alternates.
+ */
+export function forkConfigProblems(dungeon: DungeonDef, forks: unknown, forkRoute: unknown): string[] {
+  const problems: string[] = [];
+  if (forkRoute !== undefined && forkRoute !== 'usual' && forkRoute !== 'alternate') {
+    problems.push(`forkRoute must be "usual" or "alternate", got ${JSON.stringify(forkRoute)}`);
+  }
+  if (forks === undefined) return problems;
+  if (typeof forks !== 'object' || forks === null || Array.isArray(forks)) return [...problems, 'forks must map a stratum id to its alternate’s id'];
+  const map = forks as Record<string, unknown>;
+  const own = new Set((dungeon.strata ?? []).map((r) => r.stratum));
+  for (const [stratum, alternate] of Object.entries(map)) {
+    if (!own.has(stratum)) problems.push(`forks: "${stratum}" is not a stratum of ${dungeon.id}`);
+    if (typeof alternate !== 'string' || !STRATA.has(alternate)) problems.push(`forks: unknown stratum "${String(alternate)}"`);
+  }
+  if (problems.length > 0) return problems;
+  return forkPlacementProblems(withForks(dungeon, map as Record<string, string>).strata ?? []).map((p) => `forks: ${p}`);
+}
+
+/** The dungeon content kind with the fork rules as its check: they read strata, which `dungeons.ts` can't import. */
+export const FORKED_DUNGEON_KIND: ContentKind<DungeonDef> = { ...DUNGEON_KIND, check: (defs) => defs.flatMap(dungeonForkProblems) };
+
+/** True once any of `dungeons` names an alternate stratum, so a live run can meet a fork. */
+export function anyForks(dungeons: readonly DungeonDef[]): boolean {
+  return dungeons.some((d) => (d.strata ?? []).some((r) => r.alternate !== undefined));
+}

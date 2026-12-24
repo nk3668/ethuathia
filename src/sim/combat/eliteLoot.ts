@@ -28,7 +28,7 @@ import type { ArtifactDef, EliteLootTier, EnchantmentDef, ItemDef } from '../../
 import type { FloorPlanHook } from '../domain';
 import { floorNode, runDungeon } from '../floors/dungeon';
 import { artifactsClaimedOffDepth, makeArtifact, rollArtifact } from '../items/artifact';
-import { rollExclusive, miniBossFloors, siblingFloors } from '../items/exclusive';
+import { rollExclusive, miniBossFloors } from '../items/exclusive';
 import { rollAffixes } from '../items/affixes';
 import type { FloorRisk } from '../gen/types';
 import type { ItemInstance } from '../items/instance';
@@ -102,7 +102,7 @@ export interface EliteLootSite {
    * may carry its dungeon's exclusive artifact (`rollExclusive`). Left out, no exclusive is rolled. Return-trip
    * monsters (`artifacts: false`) never roll one.
    */
-  readonly exclusive?: { readonly dungeon: string; readonly bossFloors: readonly number[]; readonly key: string; readonly floorId?: string; readonly siblings?: readonly string[] };
+  readonly exclusive?: { readonly dungeon: string; readonly bossFloors: readonly number[]; readonly key: string };
 }
 
 /** The exclusive artifact a monster of loot `tier` carries at `site` (ETH-294), if it may roll one. */
@@ -189,13 +189,12 @@ export const ELITE_LOOT_HOOK: FloorPlanHook = {
     const depth = floorNode(state, floorId).depth;
     const dungeon = runDungeon(state).id;
     const bossFloors = miniBossFloors(state);
-    const siblings = siblingFloors(state, depth);
     const claimed = artifactsCarried(plan.spawns.map((s) => s.monster?.overlay));
     plan.spawns.forEach((spawn, i) => {
       const monster = spawn.monster;
       if (monster === undefined || !MONSTERS.has(spawn.def) || eliteTierOfTemplates(monster.overlay?.templates) === 0) return;
       const rng = eliteLootStream(state.seed, `${floorId}/elite/${i}`);
-      const overlay = withEliteLoot(monster.overlay, rng, { seed: state.seed, depth, claimed, exclusive: { dungeon, bossFloors, key: `${floorId}/elite/${i}`, floorId, siblings } });
+      const overlay = withEliteLoot(monster.overlay, rng, { seed: state.seed, depth, claimed, exclusive: { dungeon, bossFloors, key: `${floorId}/elite/${i}` } });
       if (overlay === monster.overlay) return;
       claimed.push(...artifactsCarried([overlay]));
       monster.overlay = overlay;

@@ -59,8 +59,6 @@ export interface GenerateOptions {
   /** The run seed and the floor's id (ETH-045), for steps that draw from a stream of their own. */
   seed?: number;
   floorId?: string;
-  /** Every floor at this floor's depth, itself included (ETH-045). */
-  siblingFloors?: readonly string[];
   /** Overrides `PARTY_SIZE_BUDGET_STEP` for this floor (tests and tuning runs). */
   partyBudgetStep?: number;
 }
@@ -95,7 +93,6 @@ export function generateFloor(type: FloorTypeDef, rng: Rng, options: GenerateOpt
     ...(options.risk === undefined ? {} : { risk: options.risk }),
     ...(options.seed === undefined ? {} : { seed: options.seed }),
     ...(options.floorId === undefined ? {} : { floorId: options.floorId }),
-    ...(options.siblingFloors === undefined ? {} : { siblingFloors: options.siblingFloors }),
     loot: options.loot ?? derivedLootRng(rng),
     items: [],
     spawns: [],

@@ -18,6 +18,7 @@ import type { RunTracker } from '../domain';
 import type { EventOf, SimEvent, SimEventType } from '../events';
 import { CHRONICLE_KINDS, CHRONICLE_RULES } from '../registries';
 import type { EntityId, FloorId } from '../state';
+import { depthOfFloorId } from '../floors/floorIds';
 
 /** How many entries a run's chronicle keeps (tunable). Past it, the lowest-priority kind goes first. */
 export const CHRONICLE_LIMIT = 200;
@@ -75,12 +76,11 @@ export type ChronicleRule<K extends SimEventType = SimEventType> = (event: Event
 export type ChronicleRules = { readonly [K in SimEventType]?: ChronicleRule<K> };
 
 /**
- * The depth of a main-line floor id (`d4` → 4), or 0 for any other id. Floor ids are `d<depth>`
- * (`floorIdAt`), so a rule whose event names only the floor can still say how deep it was.
+ * The depth of a floor id (`d4` and `d4b` → 4), or 0 for any other id (`depthOfFloorId`), so a rule
+ * whose event names only the floor can still say how deep it was.
  */
 export function depthOfFloor(floor: FloorId): number {
-  const match = /^d(\d+)$/.exec(floor);
-  return match === null ? 0 : Number(match[1]);
+  return depthOfFloorId(floor);
 }
 
 /**

@@ -13,7 +13,7 @@ import {
   ITEMS,
   specialEnchantmentsFor,
 } from '../../src/content';
-import { DIRS_8, Rng } from '../../src/core';
+import { DIRS_8 } from '../../src/core';
 import { checkInvariants, deserialize, floorIdAt, isOverloaded, joinSection, moveEntity, perceiveParty, runOver, serialize, snapshot, stateHash, step, Terrain } from '../../src/sim';
 import type { Command, RunState, SimEvent } from '../../src/sim';
 import { makeArtifact } from '../../src/sim/items/artifact';
@@ -119,23 +119,36 @@ describe('what the chest holds', () => {
     }
   });
 
-  it('gives an exclusive to only one of two floors at the same depth', () => {
+  it('can put an exclusive on the main floor or the alternate at its drop depth, each about as often, and nowhere else (ETH-297)', () => {
     const gear = ARTIFACTS.all().filter((a) => a.dungeon === DUNGEON_UNDERFOLD.id && isWeaponOrArmor(ITEMS.get(a.base)));
-    let found = 0;
+    const found = [0, 0];
+    let chances = 0;
+    let apart = 0;
     for (const def of gear) {
       for (let seed = 1; seed <= 60; seed++) {
         const depth = exclusiveDropFloor(seed, def, [6, 12, 18]);
-        const siblings = [floorIdAt(depth), `${floorIdAt(depth)}b`];
-        // The same vault, chance and all, with the fork's other floor listed or not.
-        if (loot(buildDraft({ seed, depth })).artifact !== def.id) continue;
-        const forked = loot(buildDraft({ seed, depth, siblings })).artifact;
-        const picked = siblings.sort()[Rng.seeded(seed, `items/exclusive/${def.id}/floor`).int(0, 1)];
-        if (picked === floorIdAt(depth)) expect(forked).toBe(def.id);
-        else expect(forked).not.toBe(def.id);
-        found++;
+        const floors = [floorIdAt(depth), `${floorIdAt(depth)}b`];
+        for (const floorId of floors) {
+          for (const away of [depth - 1, depth + 1]) {
+            expect(loot(buildDraft({ seed, depth: away, floorId })).artifact).not.toBe(def.id);
+          }
+        }
+        // The rate is only that of one exclusive where no other shares the floor.
+        if (gear.filter((a) => exclusiveDropFloor(seed, a, [6, 12, 18]) === depth).length !== 1) continue;
+        chances++;
+        const [main, alternate] = floors.map((floorId) => loot(buildDraft({ seed, depth, floorId })).artifact === def.id);
+        if (main === true) found[0] = (found[0] as number) + 1;
+        if (alternate === true) found[1] = (found[1] as number) + 1;
+        if (main !== alternate) apart++;
       }
     }
-    expect(found).toBeGreaterThan(0);
+    expect(chances).toBeGreaterThan(50);
+    for (const count of found) {
+      expect(count / chances).toBeGreaterThan(0.3);
+      expect(count / chances).toBeLessThan(0.7);
+    }
+    // Each floor rolls from a stream of its own.
+    expect(apart / chances).toBeGreaterThan(0.25);
   });
 
   it('never repeats a named artifact already carried on the floor', () => {

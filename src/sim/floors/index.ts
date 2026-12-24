@@ -5,6 +5,8 @@
  * - `dungeon.ts`: the dungeon graph, `ensureFloor` (lazy, deterministic floor building) and the
  *   stairs links.
  * - `rules.ts`: the conditions and rule actions the baseline descends with.
+ * - `route.ts`, `forkPlan.ts`, `forkChoice.ts` (ETH-297): the party's route through a fork, the stairs a
+ *   fork adds to a floor, and the collapse when the route is chosen. `graphChecks.ts` checks the graph.
  * - `encounters.ts` (ETH-116): things that can be used, with `encounterPlacement.ts` (the
  *   `floors.encounters` plan hook), `encounterOutcomes.ts` (the `interact` action and its events)
  *   and `encounterRules.ts` (the rule condition and action).
@@ -20,7 +22,7 @@
  */
 import { runFloorSwap } from '../items/handover';
 import { runStashPass } from '../items/stashPass';
-import { BONUS_SECTIONS, DRAUGHTS, ENCOUNTERS, FEATURES, FEATURE_STAIRS_DOWN, FEATURE_STAIRS_UP, STATUSES, STRATA } from '../../content';
+import { BONUS_SECTIONS, DRAUGHTS, ENCOUNTERS, FEATURES, FEATURE_COLLAPSED_STAIRS, FEATURE_STAIRS_DOWN, FEATURE_STAIRS_UP, STATUSES } from '../../content';
 import type { Pos } from '../../core';
 import type { ActionRecord } from '../actions';
 import type { CommandRecord } from '../commands';
@@ -51,6 +53,8 @@ import type { SectionPlacement } from './sectionChoice';
 import { INTERACT_ACTION } from './encounterOutcomes';
 import { springAmbush } from './ambush';
 import { applyPendingMap } from './mapReveal';
+import { settleRoute } from './forkChoice';
+import { offRouteProblems } from './graphChecks';
 import type { SurveyEvent } from './surveyEvents';
 import { interactViews } from './encounters';
 import type { InteractView } from './encounters';
@@ -79,6 +83,10 @@ export * from './encounterRules';
 export * from './fountains';
 export * from './respawn';
 export * from './revealStairs';
+export * from './route';
+export * from './forkChoice';
+export * from './forkPlan';
+export { altFloorIdAt, depthOfFloorId } from './floorIds';
 export * from './stratum';
 export * from './stratumView';
 export * from './sectionChoice';
@@ -121,6 +129,11 @@ export type FloorsEvent =
    * a victory if its victory checks pass, else a retreat (ETH-062).
    */
   | { type: 'leftDungeon'; actor: EntityId; party: EntityId[]; floor: FloorId; pos: Pos }
+  /**
+   * `actor` was the first down at a route fork on `floor`, and the other staircase, at `pos`, collapsed
+   * behind them (ETH-297). It says nothing about where either one led.
+   */
+  | { type: 'stairsCollapsed'; actor: EntityId; floor: FloorId; pos: Pos }
   /** Notes and ambushes of the Collapsed Survey (ETH-307). */
   | SurveyEvent
   /** Seeing and using encounters (ETH-116), fountains included. */
@@ -212,6 +225,13 @@ export interface FloorsParts {}
 export interface FloorsConfig {
   /** Dungeon variant id (`dungeon.old_delve`). Defaults to `DEFAULT_DUNGEON_ID`. */
   dungeonId?: string;
+  /**
+   * Route forks for tests and the harness (ETH-297): stratum id to the alternate's id, in place of the
+   * dungeon's own alternates. `{}` turns them all off.
+   */
+  forks?: Record<string, string>;
+  /** The branch the party takes at a fork unless a member goes down the other first. Default `'usual'`. */
+  forkRoute?: 'usual' | 'alternate';
   /** How many floors the dungeon has: exact depth or `{ min?, max? }` bounds clamped against the dungeon's depth. */
   depth?: number | { readonly min?: number; readonly max?: number };
   /**
@@ -219,6 +239,8 @@ export interface FloorsConfig {
    * entry are generated. `floorText`, if set, takes the place of the first entry.
    */
   floorTexts?: string[][];
+  /** Hand-built floors by floor id, for the alternate branch's floors (`d5b`). Wins over the text by depth. */
+  floorTextsById?: Record<FloorId, string[]>;
   /** Game turns the party may spend on a floor before the baseline moves on. Default `FLOOR_TURN_CAP`. */
   floorTurnCap?: number;
   /**
@@ -269,6 +291,7 @@ export const FLOORS_ACTIONS: ActionRecord<FloorsRequest> = {
       const rooted = immobilizingStatus(actor);
       if (rooted !== null) return `${STATUSES.get(rooted).name}: cannot take stairs`;
       const here = featureAt(state, actor.floor, actor.pos)?.feature;
+      if (featureAt(state, actor.floor, actor.pos)?.def === FEATURE_COLLAPSED_STAIRS.id) return 'These stairs have collapsed';
       if (here?.kind !== 'stairs' || here.dir !== dir) return `There are no stairs ${dir} here`;
       if (stairsTarget(state, actor.floor, dir) === null) {
         if (dir === 'down') return 'These stairs lead nowhere';
@@ -282,12 +305,16 @@ export const FLOORS_ACTIONS: ActionRecord<FloorsRequest> = {
     },
     execute: ({ state, actor, emit }, { dir }) => {
       const from = actor.floor;
-      const to = stairsTarget(state, from, dir);
+      // The stairs down on a fork floor say where they lead: they need not be the planned ones (ETH-297).
+      const here = featureAt(state, from, actor.pos)?.feature;
+      const to = (here?.kind === 'stairs' ? here.to : undefined) ?? stairsTarget(state, from, dir);
       if (to === null) {
         const { gathered } = stairsGathering(state, from, actor.pos, 'up');
         emit({ type: 'leftDungeon', actor: actor.id, party: gathered.map((g) => g.id), floor: from, pos: { x: actor.pos.x, y: actor.pos.y } });
         return;
       }
+      // Settled before anything reads the route on the new floor.
+      const rubble = dir === 'down' ? settleRoute(state, from, to) : null;
       const firstVisit = state.floors[to] === undefined;
       const wasEmpty = firstVisit || partyOnFloor(state, to).length === 0;
       const pos = arrivalTile(state, to, arrivalStairs(state, to, dir));
@@ -301,6 +328,7 @@ export const FLOORS_ACTIONS: ActionRecord<FloorsRequest> = {
       const deeper = depth > slice.deepest;
       slice.deepest = Math.max(slice.deepest, depth);
       emit({ type: 'tookStairs', actor: actor.id, dir, from, to, depth, pos: { x: pos.x, y: pos.y } });
+      if (rubble !== null) emit({ type: 'stairsCollapsed', actor: actor.id, floor: from, pos: rubble });
       emit({ type: 'floorEntered', actor: actor.id, floor: to, depth, firstVisit, floorType: floorTypeOf(state, to) });
       announceStratum(state, to, depth, firstVisit, emit);
       // A survey's map of this floor (ETH-307), before the talents below, which then find its stairs known.
@@ -340,48 +368,10 @@ export function floorsSnapshot({ state }: SnapshotCtx): FloorsSnapshot {
   };
 }
 
-/** The dungeon is a straight line `d1` … `dN` with matching links, `N` within `configDepthRange`. */
-registerInvariant('floors.graph', (state) => {
-  const problems: string[] = [];
-  const depth = dungeonDepth(state);
-  try {
-    // A run saved before strata existed (migrated, no strata) is checked against the old range it was rolled in.
-    const range = runDepthRange(state);
-    if (depth < range.min || depth > range.max) {
-      problems.push(`the dungeon has ${depth} floors, outside the config range ${range.min}–${range.max}`);
-    }
-  } catch (error) {
-    problems.push(error instanceof Error ? error.message : String(error));
-  }
-  // Strata (ETH-229) cover floors 1..depth contiguously, each with a registered theme.
-  let next = 1;
-  for (const s of state.dungeon.strata) {
-    if (!STRATA.has(s.stratum)) problems.push(`stratum "${s.stratum}" is not registered`);
-    if (s.from !== next || s.to < s.from) problems.push(`stratum "${s.stratum}" covers ${s.from}-${s.to}, expected to start at ${next}`);
-    next = s.to + 1;
-  }
-  if (state.dungeon.strata.length > 0 && next - 1 !== depth) problems.push(`the strata cover ${next - 1} floors, but the dungeon has ${depth}`);
-  if (state.dungeon.entry !== floorIdAt(1)) problems.push(`the entry is "${state.dungeon.entry}", not "${floorIdAt(1)}"`);
-  for (let d = 1; d <= depth; d++) {
-    const id = floorIdAt(d);
-    const node = state.dungeon.nodes[id];
-    if (node === undefined) {
-      problems.push(`floor "${id}" is missing from the graph`);
-      continue;
-    }
-    const up = d === 1 ? null : floorIdAt(d - 1);
-    const down = d === depth ? [] : [floorIdAt(d + 1)];
-    if (node.depth !== d || node.up !== up || JSON.stringify(node.down) !== JSON.stringify(down)) {
-      problems.push(`floor "${id}" is linked as depth ${node.depth}, up ${String(node.up)}, down [${node.down.join(', ')}]`);
-    }
-  }
-  return problems;
-});
-
 /**
  * The slice agrees with the floors: every reached floor is built and was reached no later than
  * now, `deepest` is the deepest of them, every party member stands on a reached floor, and the
- * bottom floor has no stairs down.
+ * bottom floor has no stairs down. No floor off the party's route is built.
  */
 registerInvariant('floors.state', (state) => {
   const problems: string[] = [];
@@ -412,6 +402,7 @@ registerInvariant('floors.state', (state) => {
   if (state.floors[bottom] !== undefined && stairsOn(state, bottom, 'down') !== undefined) {
     problems.push(`the bottom floor "${bottom}" has stairs down`);
   }
+  problems.push(...offRouteProblems(state));
   return problems;
 });
 
@@ -430,6 +421,7 @@ export const FLOORS_DOMAIN: SimDomain<FloorsTypes> = {
   floorPlanHooks: [ENCOUNTER_PLAN_HOOK],
   discoveries: {
     tookStairs: (e) => [{ id: e.dir === 'up' ? FEATURE_STAIRS_UP.id : FEATURE_STAIRS_DOWN.id, mark: 'used' }],
+    stairsCollapsed: () => [{ id: FEATURE_COLLAPSED_STAIRS.id, mark: 'seen' }],
     encounterSighted: (e) => (ENCOUNTERS.has(e.encounter) ? [{ id: ENCOUNTERS.get(e.encounter).feature, mark: 'seen' }] : []),
     encounterUsed: (e) => [
       ...(ENCOUNTERS.has(e.encounter) ? [{ id: ENCOUNTERS.get(e.encounter).feature, mark: 'used' as const }] : []),

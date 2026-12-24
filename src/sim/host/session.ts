@@ -11,7 +11,8 @@ import { createRun } from '../createRun';
 import { MONSTERS } from '../../content';
 import type { TacticPicks } from '../ai/types';
 import { dungeonDepth, floorTypeOf } from '../floors/dungeon';
-import { stratumAt } from '../floors/stratum';
+import { routeFloorId } from '../floors/route';
+import { floorSpan } from '../floors/stratum';
 import { runOver, runReport } from '../run/end';
 import type { RunReport } from '../run/end';
 import { stateHash } from '../serialize';
@@ -101,6 +102,11 @@ export class SimSession {
     return dungeonDepth(this.state);
   }
 
+  /** The floor at `depth` on the party's route (`routeFloorId`), for headless tools. Read-only. */
+  debugRouteFloor(depth: number): FloorId {
+    return routeFloorId(this.state, depth);
+  }
+
   /** The floor type of `floorId` in this run (`floorTypeOf`), for headless tools. Read-only. */
   debugFloorType(floorId: FloorId): string | null {
     return floorTypeOf(this.state, floorId);
@@ -178,7 +184,7 @@ export function debugMonsters(state: RunState): DebugMonster[] {
   for (const e of Object.values(state.entities)) {
     if (!MONSTERS.has(e.def)) continue;
     const depth = state.floors[e.floor]?.depth ?? 0;
-    out.push({ id: e.id, def: e.def, depth, stratum: stratumAt(state, depth)?.stratum ?? null });
+    out.push({ id: e.id, def: e.def, depth, stratum: floorSpan(state, e.floor)?.stratum ?? null });
   }
   return out;
 }

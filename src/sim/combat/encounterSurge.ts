@@ -58,8 +58,8 @@ export function surgeFloor(
 ): number {
   const floor = state.floors[floorId];
   if (floor === undefined) throw new Error(`Unknown floor "${floorId}"`);
-  const dungeon = floorDungeon(state, floor.depth);
-  const localEcology = floorEcology(state, floor.depth);
+  const dungeon = floorDungeon(state, floorId);
+  const localEcology = floorEcology(state, floorId);
   const localDanger = floorDanger(state, floor.depth);
   const surgeConfig = dungeon.encounters?.surge;
   // When a dungeon defines `surgeEcology`, anchor the surge to the deepest floor the party actually reached

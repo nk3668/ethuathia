@@ -29,11 +29,14 @@ import {
 } from './headless';
 import type { SimArgs } from './headless';
 import { runPartySweep, runSeedsParallel, runTacticsSweep, sweepSizes } from './parallel';
+import { forksText } from './headless/forks';
 
 /** The party and setup flags that shape every line of a run or sweep, for its header. */
 function setupDetails(args: SimArgs): string[] {
   return [
     ...(args.recruits ? ['random recruits'] : []),
+    ...(args.forks === null ? [] : [`forks ${forksText(args.forks)}`]),
+    ...(args.forkRoute === null ? [] : [`fork route ${args.forkRoute}`]),
     ...(args.classes === null ? [] : [`classes ${args.classes.join(',')}`]),
     ...(args.classId === null ? [] : [`class ${args.classId}`]),
     ...(args.raceId === null ? [] : [`race ${args.raceId}`]),

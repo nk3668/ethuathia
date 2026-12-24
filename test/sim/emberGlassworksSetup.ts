@@ -51,7 +51,6 @@ export function buildDraft({ size = SIZES[0], side = 'right', along = 0.5, seed 
     seed,
     floorId: floorIdAt(depth),
     bossFloors: [6, 12, 18],
-    siblings: [floorIdAt(depth)],
     claimed: [],
     scale: (size.w * size.h) / (SIZES[0].w * SIZES[0].h),
     nextGroupId: 9,

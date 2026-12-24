@@ -17,6 +17,7 @@ export {
   FEATURE_FOUNTAIN,
   FEATURE_GROUND_ZONE,
   FEATURE_KIND,
+  FEATURE_COLLAPSED_STAIRS,
   FEATURE_STAIRS_DOWN,
   FEATURE_STAIRS_UP,
   FEATURES,
@@ -131,6 +132,7 @@ export * from './charts';
 export * from './encounters';
 export * from './dungeons';
 export * from './strata';
+export { anyForks, dungeonForkProblems, forkConfigProblems, withForks } from './forkRules';
 export * from './underfoldStrata';
 export * from './recruits';
 export * from './grammars';

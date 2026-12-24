@@ -14,6 +14,7 @@ import {
   DROP_TURNS,
   dungeonDepth,
   floorIdAt,
+  routeFloorId,
   floorTypeOf,
   harnessView,
   runOver,
@@ -94,6 +95,8 @@ export interface SeedResult {
   capWindow?: number;
   /** How the run ended (ETH-062), if it did. */
   end?: RunOutcome;
+  /** The depths the party reached on an alternate branch of a fork (ETH-297). Absent for none. */
+  alternateDepths?: number[];
   /** Game turns until the run ended, return trip included. Only for runs that ended. */
   runTurns?: number;
   /** Whether the party ever turned back for the surface (`turnedBack` event). */
@@ -200,6 +203,8 @@ interface HeadlessRunner {
   monsters(): DebugMonster[];
   /** The floor type of `floorId` in this run; reads only. */
   floorType(floorId: string): string | null;
+  /** The floor at `depth` on the party's route. */
+  routeFloor(depth: number): string;
 }
 
 /**
@@ -218,6 +223,7 @@ function createRunner(config: RunConfig, seed: number, ownRules: readonly Rule[]
       stateHash: () => session.stateHash(),
       monsters: () => session.debugMonsters(),
       floorType: (floorId) => session.debugFloorType(floorId),
+      routeFloor: (depth) => session.debugRouteFloor(depth),
     };
   }
   const state = createRun(config, seed);
@@ -240,6 +246,7 @@ function createRunner(config: RunConfig, seed: number, ownRules: readonly Rule[]
     stateHash: () => stateHash(state),
     monsters: () => debugMonsters(state),
     floorType: (floorId) => floorTypeOf(state, floorId),
+    routeFloor: (depth) => routeFloorId(state, depth),
   };
 }
 
@@ -380,13 +387,15 @@ export function runSeed(seed: number, options: HeadlessOptions = {}): SeedResult
     return {
       depth,
       turns: (next ?? turns) - start,
-      explored: runner.snapshot({ floor: floorIdAt(depth) }).floor.explored.fraction,
+      explored: runner.snapshot({ floor: runner.routeFloor(depth) }).floor.explored.fraction,
       ...(arrival.has(depth) ? arrival.get(depth) : {}),
     };
   });
+  const alternateDepths = depths.filter((depth) => runner.routeFloor(depth) !== floorIdAt(depth));
   return {
     seed,
     outcome,
+    ...(alternateDepths.length === 0 ? {} : { alternateDepths }),
     turns,
     steps,
     explored: snap.floor.explored,

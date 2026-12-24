@@ -15,7 +15,7 @@ import type { Pos, Rng } from '../../core';
 import { MINI_BOSS_LOOT_TIER, MONSTERS } from '../../content';
 import { runDungeon } from '../floors/dungeon';
 import type { StratumBossCtx, StratumBossHook } from '../floors/stratum';
-import { miniBossFloors, siblingFloors } from '../items/exclusive';
+import { miniBossFloors } from '../items/exclusive';
 import type { Rect } from '../gen/types';
 import { isWalkable, Terrain } from '../state';
 import { artifactsCarried, eliteLootStream, withEliteLoot } from './eliteLoot';
@@ -133,7 +133,7 @@ function placeMiniBoss(ctx: StratumBossCtx): void {
       seed: ctx.state.seed,
       depth: ctx.depth,
       claimed: artifactsCarried((plan.spawns ?? []).map((s) => s.monster?.overlay)),
-      exclusive: { dungeon: runDungeon(ctx.state).id, bossFloors: miniBossFloors(ctx.state), key: `${ctx.floorId}/boss`, floorId: ctx.floorId, siblings: siblingFloors(ctx.state, ctx.depth) },
+      exclusive: { dungeon: runDungeon(ctx.state).id, bossFloors: miniBossFloors(ctx.state), key: `${ctx.floorId}/boss` },
     },
     MINI_BOSS_LOOT_TIER,
   );

@@ -291,7 +291,7 @@ export function respawnFloor(
   const floor = getFloor(state, floorId);
   const depth = floor.depth;
   const depthShift = options.depthShift ?? DEFAULT_RESPAWN_DEPTH_SHIFT;
-  const ecology = floorEcology(state, depth);
+  const ecology = floorEcology(state, floorId);
   const baseDanger = floorDanger(state, depth);
   const allDefs = MONSTERS.all().filter((d) => d.handPlaced !== true);
   if (allDefs.length === 0) return 0;

@@ -7,6 +7,7 @@ import { defineMonster, MONSTERS, STRATA, STRATUM_DROWNED_CISTERNS } from '../..
 import { Rng } from '../../src/core';
 import type { Pos } from '../../src/core';
 import {
+  floorIdAt,
   checkInvariants,
   createRun,
   ensureFloor,
@@ -361,7 +362,7 @@ describe('generated Cisterns floors', () => {
         const r = room as { x: number; y: number; w: number; h: number };
         expect(e.pos.x >= r.x && e.pos.x < r.x + r.w && e.pos.y >= r.y && e.pos.y < r.y + r.h, `seed ${seed} ${e.def} at ${e.pos.x},${e.pos.y} in its box`).toBe(true);
       }
-      expect(floorEcology(state, span.to)).toBeDefined();
+      expect(floorEcology(state, floorIdAt(span.to))).toBeDefined();
     }
   });
 });

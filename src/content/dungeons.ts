@@ -100,6 +100,11 @@ export interface DungeonEncounterProfile {
 export interface DungeonStratumRef {
   readonly stratum: string;
   readonly length: DungeonDepthRange;
+  /**
+   * The other stratum a run may take instead (ETH-297): the floor above has stairs to both, and they
+   * rejoin below. Both branches have this band's length. The rules are in `forkRules.ts`.
+   */
+  readonly alternate?: string;
 }
 
 export interface DungeonDef extends Def {
@@ -198,6 +203,7 @@ export const DUNGEON_KIND: ContentKind<DungeonDef> = {
           z.strictObject({
             stratum: idSchema('stratum'),
             length: z.strictObject({ min: positiveInt.max(8, 'must be at most 8'), max: positiveInt.max(8, 'must be at most 8') }),
+            alternate: idSchema('stratum').optional(),
           }),
         )
         .min(1, 'leave it out for a dungeon without strata')
@@ -222,6 +228,7 @@ export const DUNGEON_KIND: ContentKind<DungeonDef> = {
     { path: 'floorType', kind: 'floor type', id: def.floorType },
     ...(def.unlock === undefined ? [] : milestoneRefs('unlock', def.unlock)),
     ...(def.strata ?? []).map((s, i) => ({ path: `strata[${i}].stratum`, kind: 'stratum', id: s.stratum })),
+    ...(def.strata ?? []).flatMap((s, i) => (s.alternate === undefined ? [] : [{ path: `strata[${i}].alternate`, kind: 'stratum', id: s.alternate }])),
   ],
 };
 
