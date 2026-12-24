@@ -1384,7 +1384,9 @@ above and below. It posts one Guardian from the floor's pool at Danger + 1, carr
   steps and paths never leave the room (`stepBlocker`, `pathGridFor`, `combat/leashBounds.ts`); a shove
   can, and it then walks back. `leashRules` wraps its rules: it engages only foes it can strike from
   inside, takes cover when a foe outside can see it or its post, holds cover `LEASH_COVER_TURNS`, and
-  walks back by a way no such foe sees. It does not heal.
+  walks back by a way no such foe sees. With any foe inside the room, seen or not, it starts no cover,
+  and if its post is under fire it goes to find that foe. Shoved out, it strikes a foe that holds its
+  way home. `act.leash_engage` counts as pursuit for `isThreat`. It does not heal.
 - **Lock** (`EncounterDef.lock`, `MonsterPart.guards`; `floors/encounterLock.ts`). An encounter is locked
   while any monster guarding it lives, read from the entities, so any death opens it and a run without
   monsters has no lock. `pickChoice` gives the reason, `FeatureView.locked` the tooltip, and

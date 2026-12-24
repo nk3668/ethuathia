@@ -1,8 +1,8 @@
 /**
  * How a leashed monster fights (ETH-312): only foes it can strike without leaving its room. With none,
- * and a foe outside able to see its post, it takes cover, and goes back to the post once nobody has
- * had that view for `LEASH_COVER_TURNS`. The test is the post, not where the monster stands, so
- * stepping into cover can't call it straight back out. It never heals for being left alone.
+ * and a foe outside able to see it or its post, it takes cover, unless a foe is inside the room, seen
+ * or not. It goes back once nobody outside has had either view for `LEASH_COVER_TURNS`: with the post
+ * in the test, stepping into cover can't call it straight back out. It never heals for being left alone.
  *
  * `leashRules` adapts a monster's rule list; `updateLeash` (at the start of its turn) is the only
  * thing that changes state.
@@ -19,7 +19,7 @@ import { fieldOfView } from '../perception';
 import { isWalkable } from '../state';
 import type { ActorEntity, RunState } from '../state';
 import { inRoom } from './leashBounds';
-import { distance, isHostile, pathGridFor, visibleEnemies } from './rules';
+import { adjacentEnemies, distance, isHostile, pathGridFor, visibleEnemies } from './rules';
 
 /** Turns a leashed monster stays under cover after the last foe outside lost sight of its post. */
 export const LEASH_COVER_TURNS = 6;
@@ -52,18 +52,18 @@ export function reachableFoes(state: RunState, actor: ActorEntity): ActorEntity[
   return visibleEnemies(state, actor).filter((foe) => distance(foe.pos, actor.pos) <= 1 || strikeTiles(state, actor, room, foe.pos).length > 0);
 }
 
-/** Living foes of `actor` outside its room. */
-function outsiders(state: RunState, actor: ActorEntity, room: Rect): ActorEntity[] {
+/** Living foes of `actor` inside its room, or outside it, whether it sees them or not. */
+function foesAbout(state: RunState, actor: ActorEntity, room: Rect, inside: boolean): ActorEntity[] {
   return getFloor(state, actor.floor)
     .entities.map((id) => getEntity(state, id))
-    .filter((e): e is ActorEntity => e.actor !== undefined && e.actor.hp > 0 && !inRoom(e.pos, room) && isHostile(actor, e));
+    .filter((e): e is ActorEntity => e.actor !== undefined && e.actor.hp > 0 && inRoom(e.pos, room) === inside && isHostile(actor, e));
 }
 
 /** The tiles any foe outside the room can see, as `y * width + x`. */
 function underFire(state: RunState, actor: ActorEntity, room: Rect): Set<number> {
   const { width } = getFloor(state, actor.floor).terrain;
   const seen = new Set<number>();
-  for (const foe of outsiders(state, actor, room)) for (const p of fieldOfView(state, foe)) seen.add(p.y * width + p.x);
+  for (const foe of foesAbout(state, actor, room, false)) for (const p of fieldOfView(state, foe)) seen.add(p.y * width + p.x);
   return seen;
 }
 
@@ -75,10 +75,16 @@ export function updateLeash(state: RunState, actor: ActorEntity): void {
     delete leash.coverUntil;
     return;
   }
-  const { width } = getFloor(state, actor.floor).terrain;
-  const fire = underFire(state, actor, homeRoom);
-  if (fire.has(leash.post.y * width + leash.post.x) || fire.has(actor.pos.y * width + actor.pos.x)) leash.coverUntil = state.turn + LEASH_COVER_TURNS;
-  else if (leash.coverUntil !== undefined && leash.coverUntil <= state.turn) delete leash.coverUntil;
+  // With a foe in its hall it does not hide from one outside.
+  if (foesAbout(state, actor, homeRoom, true).length === 0) {
+    const { width } = getFloor(state, actor.floor).terrain;
+    const fire = underFire(state, actor, homeRoom);
+    if (fire.has(leash.post.y * width + leash.post.x) || fire.has(actor.pos.y * width + actor.pos.x)) {
+      leash.coverUntil = state.turn + LEASH_COVER_TURNS;
+      return;
+    }
+  }
+  if (leash.coverUntil !== undefined && leash.coverUntil <= state.turn) delete leash.coverUntil;
 }
 
 const hold = (detail: string): Resolved => ({ request: { id: 'wait' }, detail, idle: true });
@@ -128,11 +134,19 @@ export const COND_LEASH_COVER = defineCondition({
 export const ACT_LEASH_RETURN = defineRuleAction({
   id: 'act.leash_return',
   name: 'Return to the hall',
-  description: 'Walk straight back into the hall it keeps to.',
+  description: 'Walk straight back into the hall it keeps to, striking a foe that holds the way.',
   parse: noParams,
   resolve(ctx): Resolved | null {
-    const room = ctx.actor.monster?.homeRoom;
-    return room === undefined ? null : walk(ctx, roomTiles(ctx.state, ctx.actor, room), 'returning to its hall');
+    const { state, actor } = ctx;
+    const room = actor.monster?.homeRoom;
+    if (room === undefined) return null;
+    const step = walk(ctx, roomTiles(state, actor, room), 'returning to its hall');
+    if (step?.waitingFor === undefined) return step;
+    // Whoever holds the next step home: a foe is struck, and behind an ally so is a foe beside it.
+    const other = getEntity(state, step.waitingFor);
+    if (!isHostile(actor, other)) return adjacentEnemies(state, actor).length > 0 ? null : step;
+    const dir = { x: other.pos.x - actor.pos.x, y: other.pos.y - actor.pos.y };
+    return { request: { id: 'attack', dir }, detail: `attacking ${nameOf(other)}, who is in its way home`, goal: { ...other.pos } };
   },
   describe: () => 'return to its hall',
 });
@@ -174,19 +188,27 @@ export const ACT_LEASH_ENGAGE = defineRuleAction({
 export const ACT_LEASH_HOLD = defineRuleAction({
   id: 'act.leash_hold',
   name: 'Hold its post',
-  description: 'Stand at its post, after looking where a foe was last noticed inside its hall.',
+  description: 'Stand at its post, after looking where a foe was noticed inside its hall, or seeking one out while the post is under fire.',
   parse: noParams,
   resolve(ctx): Resolved | null {
     const { state, actor } = ctx;
     const { leash, homeRoom, alert } = actor.monster ?? {};
     if (leash === undefined || homeRoom === undefined) return null;
+    const intruders = foesAbout(state, actor, homeRoom, true);
+    const fire = underFire(state, actor, homeRoom);
+    const { width } = getFloor(state, actor.floor).terrain;
+    // Its post in a shooter's view and a foe in its hall that it can't see: it goes to find that one.
+    if (intruders.length > 0 && fire.has(leash.post.y * width + leash.post.x)) {
+      const step = walk(ctx, intruders.flatMap((foe) => strikeTiles(state, actor, homeRoom, foe.pos)), 'looking for a foe in its hall');
+      if (step !== null) return step;
+    }
     if (alert !== undefined && state.turn <= alert.untilTurn && inRoom(alert.pos, homeRoom) && !same(alert.pos, actor.pos)) {
       const step = walk(ctx, [alert.pos], 'looking for a foe in its hall');
       if (step !== null) return step;
     }
     if (same(leash.post, actor.pos)) return hold('holding its post');
-    // Never back through a foe's view, which would only send it into cover again.
-    return walk(ctx, [leash.post], 'returning to its post', underFire(state, actor, homeRoom)) ?? hold('holding its ground');
+    // With no foe in the hall, never back through a view from outside, which would only send it into cover again.
+    return walk(ctx, [leash.post], 'returning to its post', intruders.length > 0 ? undefined : fire) ?? hold('holding its ground');
   },
   describe: () => 'hold its post',
 });

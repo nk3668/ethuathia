@@ -29,7 +29,7 @@ import { offenceOfDef, reachesWithOffence } from './monsterPowers';
 import { overlayOf, templatesOf } from './overlay';
 
 /** Rule actions that make a creature come after its enemies. */
-const PROACTIVE_ACTIONS: ReadonlySet<string> = new Set(['act.approach_enemy', 'act.surround', 'act.cast_bolt', 'act.blast_area', 'act.hex_foe']);
+const PROACTIVE_ACTIONS: ReadonlySet<string> = new Set(['act.approach_enemy', 'act.surround', 'act.cast_bolt', 'act.blast_area', 'act.hex_foe', 'act.leash_engage']);
 
 function bundleHurts(bundle: Bundle | undefined): boolean {
   const effects: Effect[] = [...(bundle?.effects ?? []), ...(bundle?.triggers ?? []).flatMap((t) => [...t.effects])];

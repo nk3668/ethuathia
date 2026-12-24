@@ -1,6 +1,6 @@
 /** The Quench Anvil (ETH-312): its lock, what each tempering raises and says, and which the AI takes. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { baseEnchantmentFor, ITEMS } from '../../src/content';
+import { ARTIFACTS, baseEnchantmentFor, ITEMS } from '../../src/content';
 import type { EquipSlot, ItemDef } from '../../src/content';
 import { deserialize, serialize, snapshot } from '../../src/sim';
 import type { ActorEntity, RunState, SimEvent } from '../../src/sim';
@@ -137,6 +137,17 @@ describe('tempering', () => {
     expect(worn(actor, 'mainHand')).not.toHaveProperty('identified');
     expect(ofType(events, 'itemUncursed').map((e) => e.actor)).toContain(actor.id);
     expect(ofType(events, 'itemIdentified').map((e) => e.actor)).toContain(actor.id);
+  });
+
+  it('raises an artifact like any piece, and names it', () => {
+    onlyCrucible();
+    const artifact = ARTIFACTS.get('artifact.emberbrand');
+    const { state, actor } = ready({ mainHand: { def: artifact.base, qty: 1, artifact: artifact.id, identified: false } });
+    const before = worn(actor, 'mainHand')?.enchant ?? 0;
+    const events = temper(state, actor, 'weapons');
+    expect(worn(actor, 'mainHand')).toMatchObject({ artifact: artifact.id, enchant: before + 1 });
+    expect(worn(actor, 'mainHand')).not.toHaveProperty('identified');
+    expect(mine(events, actor)[0]?.name).toContain(artifact.name);
   });
 
   it('salvages gold by depth when nothing can be raised, still identifying and uncursing what is worn', () => {
