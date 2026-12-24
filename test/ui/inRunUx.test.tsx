@@ -13,6 +13,7 @@ import type { ActorEntity, RunConfig, Unsubscribe } from '../../src/sim';
 import { AppShell } from '../../src/ui/shell/AppShell';
 import { LogPanel } from '../../src/ui/shell/LogPanel';
 import { PartyColumn } from '../../src/ui/shell/PartyColumn';
+import { SidePanel } from '../../src/ui/shell/SidePanel';
 import { RunSummary } from '../../src/ui/shell/RunSummary';
 import { StatsPanel } from '../../src/ui/stats/StatsPanel';
 import { resetProfileStore, useProfileStore } from '../../src/ui/stores/profileStore';
@@ -53,8 +54,8 @@ beforeEach(() => {
     logHeight: LOG_HEIGHT.default,
     logCollapsed: false,
     sidePanelCollapsed: false,
-    tab: 'tactics',
     selected: null,
+    heroTab: 'stats',
     drawerOpen: false,
     autoPaused: null,
     targeting: null,
@@ -136,7 +137,7 @@ describe('In-dungeon UX pass (ETH-384)', () => {
     expect(screen.getByRole('list', { name: 'Event log' })).toBeTruthy();
   });
 
-  it('expands only the first hero by default (or the selected hero) in multi-hero PartyColumn with swatch badges', async () => {
+  it('keeps every PartyColumn card the same when one is selected, with swatch badges', async () => {
     const user = userEvent.setup();
     const state = createRun(TWO_HEROES, 7);
     useSimStore.getState().receiveSnapshot(snapshot(state));
@@ -146,14 +147,12 @@ describe('In-dungeon UX pass (ETH-384)', () => {
     const items = within(party).getAllByRole('listitem');
     const cards = items.filter((li) => li.parentElement?.tagName === 'OL');
     expect(cards).toHaveLength(2);
-    expect(within(cards[0] as HTMLElement).getByRole('list', { name: 'Attributes' })).toBeTruthy();
-    expect(within(cards[1] as HTMLElement).queryByRole('list', { name: 'Attributes' })).toBeNull();
-    expect(within(cards[1] as HTMLElement).getByRole('button', { name: /Details/ })).toBeTruthy();
     expect(party.querySelectorAll('span[data-slot][style*="--party-color"]').length).toBe(2);
+    const before = cards.map((card) => card.textContent);
 
     await user.click(within(cards[1] as HTMLElement).getByRole('button', { name: 'Oren' }));
-    expect(within(cards[0] as HTMLElement).queryByRole('list', { name: 'Attributes' })).toBeNull();
-    expect(within(cards[1] as HTMLElement).getByRole('list', { name: 'Attributes' })).toBeTruthy();
+    expect(cards.map((card) => card.textContent)).toEqual(before);
+    expect(within(party).queryByRole('list', { name: 'Attributes' })).toBeNull();
   });
 
   it('renders PossessedStrip on wide desktop layouts when a hero is possessed', () => {
@@ -191,7 +190,7 @@ describe('In-dungeon UX pass (ETH-384)', () => {
     expect(screen.getByRole('button', { name: 'Continue' })).toBeTruthy();
   });
 
-  it('shows an always-present color-coded Status line with scaled effect tooltips and apply flash', async () => {
+  it('shows color-coded statuses with scaled effect tooltips and apply flash, and says None in the details', async () => {
     const user = userEvent.setup();
     const state = createRun(TWO_HEROES, 7);
     const snap = snapshot(state);
@@ -201,9 +200,12 @@ describe('In-dungeon UX pass (ETH-384)', () => {
 
     render(<PartyColumn compact={false} />);
     const party = screen.getByRole('region', { name: 'Party' });
-    // Clear heroes still show the Statuses row ("None") without emitting an empty Statuses list.
-    expect(within(party).queryAllByText('None')).toHaveLength(2);
+    // Clear heroes list nothing on their card; their details say "None" without an empty Statuses list.
     expect(within(party).queryByRole('list', { name: 'Statuses' })).toBeNull();
+    act(() => useUiStore.getState().select(orenId));
+    const details = render(<SidePanel />);
+    expect(screen.getByText('None')).toBeTruthy();
+    details.unmount();
 
     const miraStats = snap.domains.stats.members[miraId];
     if (miraStats === undefined) throw new Error('missing mira stats');
@@ -343,7 +345,7 @@ describe('In-dungeon UX pass (ETH-384)', () => {
     expect(screen.getByRole('dialog').textContent).not.toContain('click Continue to spend them.');
   });
 
-  it('shows Hero 1 Equipped gear with quality tiers immediately and keeps stable details above gear and pack', async () => {
+  it('shows worn gear with quality tiers in the details, under Gear', async () => {
     const user = userEvent.setup();
     const state = createRun(TWO_HEROES, 7);
     const snap = snapshot(state);
@@ -359,8 +361,9 @@ describe('In-dungeon UX pass (ETH-384)', () => {
     };
     useSimStore.getState().receiveSnapshot(snap);
 
-    render(<PartyColumn compact={false} />);
-    const party = screen.getByRole('region', { name: 'Party' });
+    useUiStore.setState({ selected: miraId, heroTab: 'gear' });
+    render(<SidePanel />);
+    const party = screen.getByRole('region', { name: 'Side panel' });
     const equipped = within(party).getByRole('region', { name: 'Equipped gear' });
     const rareRow = within(equipped).getByText('+2 Keen Oak cudgel').closest('[data-quality="rare"]');
     expect(rareRow).toBeTruthy();
@@ -368,9 +371,6 @@ describe('In-dungeon UX pass (ETH-384)', () => {
     await user.hover(within(equipped).getByText('+2 Keen Oak cudgel'));
     expect((await screen.findByRole('tooltip')).textContent).toContain('Quality: Rare.');
 
-    // Stable core (Attributes, Combat stats, Abilities, Intent) stays ordered before Equipped gear.
-    const attrs = within(party).getByRole('list', { name: 'Attributes' });
-    expect(Boolean(attrs.compareDocumentPosition(equipped) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
   });
 
   it('renders graphical Descent progress, Combat overview comparison tabs, and Renown floor bars in RunSummary', async () => {
@@ -567,7 +567,7 @@ describe('In-dungeon UX pass (ETH-384)', () => {
     expect(compare.textContent).toContain('No ctrl recorded yet.');
   });
 
-  it('shows gear compare pip and delta note in Pack hover, and defaults 3-hero Party cards to Stats sub-tab', async () => {
+  it('shows gear compare pip and delta note in Pack hover, and opens a hero’s details on Stats', async () => {
     const user = userEvent.setup();
     const state = createRun(
       {
@@ -604,33 +604,26 @@ describe('In-dungeon UX pass (ETH-384)', () => {
     };
     useSimStore.getState().receiveSnapshot(snap);
 
-    render(<PartyColumn compact={false} />);
-    const party = screen.getByRole('region', { name: 'Party' });
-    // 3-hero party defaults to Stats sub-tab (Gear/Pack hidden until clicked).
-    expect(within(party).getByRole('list', { name: 'Attributes' })).toBeTruthy();
-    expect(within(party).queryByRole('region', { name: 'Equipped gear' })).toBeNull();
-    expect(within(party).queryByRole('region', { name: 'Pack' })).toBeNull();
+    useUiStore.setState({ selected: miraId });
+    render(<SidePanel />);
+    const panel = screen.getByRole('region', { name: 'Side panel' });
+    expect(within(panel).getByRole('list', { name: 'Attributes' })).toBeTruthy();
+    expect(within(panel).queryByRole('region', { name: 'Equipped gear' })).toBeNull();
+    expect(within(panel).queryByRole('region', { name: 'Pack' })).toBeNull();
 
-    const tablist = within(party).getByRole('tablist', { name: 'Mira view' });
-    await user.click(within(tablist).getByRole('tab', { name: /Gear/ }));
-    const gearSection = within(party).getByRole('region', { name: 'Equipped gear' });
+    const tablist = within(panel).getByRole('tablist', { name: 'Mira details' });
+    await user.click(within(tablist).getByRole('tab', { name: /Gear .*Pack \(1\)/ }));
+    const gearSection = within(panel).getByRole('region', { name: 'Equipped gear' });
     const wornItems = within(gearSection).getByRole('list', { name: 'Worn' }).querySelectorAll('li');
     expect(wornItems).toHaveLength(9);
     expect(gearSection.querySelectorAll('li[data-empty="true"]').length).toBeGreaterThan(0);
     expect(gearSection.textContent).toContain('Head: Empty');
     expect(gearSection.textContent).toContain('Left ring: Empty');
-    expect(within(party).queryByRole('list', { name: 'Attributes' })).toBeNull();
+    expect(within(panel).queryByRole('list', { name: 'Attributes' })).toBeNull();
 
-    await user.click(within(tablist).getByRole('tab', { name: /Pack \(1\)/ }));
-    const pack = within(party).getByRole('region', { name: 'Pack' });
+    const pack = within(panel).getByRole('region', { name: 'Pack' });
     expect(pack.querySelector('[data-compare="upgrade"]')?.textContent?.trim()).toBe('▲');
     await user.hover(within(pack).getByText('Iron cap'));
     expect((await screen.findByRole('tooltip')).textContent).toContain('▲ Upgrade vs empty head slot: Armor +1.');
-
-    await user.click(within(tablist).getByRole('tab', { name: 'All' }));
-    expect(within(party).getByRole('list', { name: 'Attributes' })).toBeTruthy();
-    const allGear = within(party).getByRole('region', { name: 'Equipped gear' });
-    expect(allGear.textContent).toContain('Empty slots:');
-    expect(within(party).getByRole('region', { name: 'Pack' })).toBeTruthy();
   });
 });

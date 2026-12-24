@@ -350,8 +350,8 @@ describe('log text', () => {
     ];
     const lines = logLines(events, () => 'Mira');
     expect(lines).toHaveLength(2);
-    expect(lines[0]?.text).toBe('Mira: Explore: heading for unexplored ground (baseline #7)');
-    expect(lines[1]?.text).toBe('Mira: Explore: heading for unexplored ground; skipped fountain (brackish water is harmful) (baseline #7)');
+    expect(lines[0]?.text).toBe('Mira: Explore: heading for unexplored ground (baseline)');
+    expect(lines[1]?.text).toBe('Mira: Explore: heading for unexplored ground; skipped fountain (brackish water is harmful) (baseline)');
     expect(lines[1]?.repeat).toEqual({ count: 2, lastTurn: 12 });
   });
 
@@ -468,7 +468,7 @@ describe('ETH-199 ward, guarded and status rule log text', () => {
       ).text,
     ).toBe('Bram steps in to guard Mira from the gloam rat.');
 
-    expect(ruleLabel({ set: 'status', index: 0 })).toBe('status #1');
+    expect(ruleLabel({ set: 'status', index: 0 })).toBe('status');
 
     expect(
       describeEvent({ type: 'statusResisted', turn: 5, actor: 1, status: 'status.stunned', chance: 30 }, name).text,
@@ -727,7 +727,7 @@ describe('ETH-218 log wording', () => {
       pos: { x: 3, y: 1 },
     } as unknown as SimEvent;
     const line = describeEvent(notice, (id: number) => (id === 1 ? 'Mira' : 'Bram'));
-    expect(line.text).toBe(`Mira: ${(notice as { detail: string }).detail} (baseline #14)`);
+    expect(line.text).toBe(`Mira: ${(notice as { detail: string }).detail} (baseline)`);
     expect(line.category).toBe('ai');
     expect(highlightOf(notice)).toBeUndefined();
     expect(CHRONICLE_TRACKER.reduce({ entries: [] }, notice).entries).toEqual([]);
@@ -745,7 +745,7 @@ describe('ETH-218 log wording', () => {
       pos: { x: 3, y: 1 },
     } as unknown as SimEvent;
     const line = describeEvent(notice, (id: number) => (id === 1 ? 'Mira' : 'Bram'));
-    expect(line.text).toBe(`Mira: ${(notice as { detail: string }).detail} (baseline #14)`);
+    expect(line.text).toBe(`Mira: ${(notice as { detail: string }).detail} (baseline)`);
     expect(line.category).toBe('ai');
     expect(highlightOf(notice)).toBeUndefined();
     expect(CHRONICLE_TRACKER.reduce({ entries: [] }, notice).entries).toEqual([]);
@@ -766,7 +766,7 @@ describe('ETH-218 log wording', () => {
       pos: { x: 3, y: 1 },
     } as unknown as SimEvent;
     const line = describeEvent(notice, (id: number) => (id === 1 ? 'Mira' : 'Bram'));
-    expect(line.text).toBe(`Mira: ${(notice as { detail: string }).detail} (baseline #7)`);
+    expect(line.text).toBe(`Mira: ${(notice as { detail: string }).detail} (baseline)`);
     expect(line.category).toBe('ai');
     expect(highlightOf(notice)).toBeUndefined();
     expect(CHRONICLE_TRACKER.reduce({ entries: [] }, notice).entries).toEqual([]);
@@ -785,7 +785,7 @@ describe('ETH-218 log wording', () => {
       pos: { x: 3, y: 1 },
     } as unknown as SimEvent;
     const line = describeEvent(notice, (id: number) => (id === 1 ? 'Mira' : 'Bram'));
-    expect(line.text).toBe(`Mira: ${(notice as { detail: string }).detail} (baseline #44)`);
+    expect(line.text).toBe(`Mira: ${(notice as { detail: string }).detail} (baseline)`);
     expect(line.category).toBe('ai');
     expect(highlightOf(notice)).toBeUndefined();
     expect(CHRONICLE_TRACKER.reduce({ entries: [] }, notice).entries).toEqual([]);

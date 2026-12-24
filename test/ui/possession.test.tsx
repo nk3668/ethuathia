@@ -31,7 +31,7 @@ beforeEach(() => {
   window.matchMedia = (query: string) =>
     ({ matches: false, media: query, addEventListener: () => undefined, removeEventListener: () => undefined }) as unknown as MediaQueryList;
   useSimStore.getState().reset();
-  useUiStore.setState({ logHeight: LOG_HEIGHT.default, tab: 'tactics', selected: null, drawerOpen: false });
+  useUiStore.setState({ logHeight: LOG_HEIGHT.default, selected: null, heroTab: 'gear', drawerOpen: false });
   host = new InlineHost();
   unbind = bindHost(host);
   host.start({ party: [{ name: 'Mira', classId: 'class.vanguard', raceId: 'race.human' }], depth: 2, floorText: ROOM, monsters: false }, 3);
@@ -48,6 +48,7 @@ const key = (code: string, shiftKey = false) => act(() => void fireEvent.keyDown
 const run = (steps: number) => act(() => host.run(steps));
 const mira = () => useSimStore.getState().snapshot?.party[0];
 const partyPanel = () => within(screen.getByRole('region', { name: 'Party' }));
+const details = () => within(screen.getByRole('region', { name: 'Side panel' }));
 
 const press = (code: string, shiftKey = false): KeyPress => ({
   code,
@@ -117,15 +118,15 @@ describe('possession keys', () => {
     expect(screen.queryByRole('button', { name: /possessed\. Release/ })).toBeNull();
   });
 
-  it('possesses with the card button, and offers Equip in the pack while possessed', () => {
+  it('possesses with the details’ button, and offers Equip in the pack while possessed', () => {
     render(<AppShell />);
     run(1);
     act(() => useUiStore.getState().select(mira()?.id ?? null));
-    expect(partyPanel().queryByRole('button', { name: 'Equip' })).toBeNull();
-    fireEvent.click(partyPanel().getByRole('button', { name: 'Possess' }));
+    expect(details().queryByRole('button', { name: 'Equip' })).toBeNull();
+    fireEvent.click(details().getByRole('button', { name: 'Possess' }));
     run(2);
     expect(mira()?.possessed).toBe(true);
-    expect(partyPanel().getByRole('button', { name: 'Release' }).getAttribute('aria-pressed')).toBe('true');
+    expect(details().getByRole('button', { name: 'Release' }).getAttribute('aria-pressed')).toBe('true');
     // Show a pack with a cap worn and one carried (the hand-built floor has no items).
     const snap = structuredClone(useSimStore.getState().snapshot);
     const id = mira()?.id ?? 0;
@@ -138,12 +139,12 @@ describe('possession keys', () => {
       carry: 50,
     };
     act(() => useSimStore.getState().receiveSnapshot(snap));
-    fireEvent.click(partyPanel().getByRole('button', { name: 'Equip' }));
+    fireEvent.click(details().getByRole('button', { name: 'Equip' }));
     run(2);
     const traced = useSimStore.getState().events.map((e) => e.event).filter((e) => e.type === 'ruleFired');
     // The command reached the sim as the possessed adventurer's action (the real pack is empty, so it fails).
     expect(traced.at(-1)).toMatchObject({ rule: { set: 'player' }, action: 'equip' });
-    fireEvent.click(partyPanel().getByRole('button', { name: 'Release' }));
+    fireEvent.click(details().getByRole('button', { name: 'Release' }));
     run(1);
     expect(mira()?.possessed).toBe(false);
   });
@@ -152,7 +153,7 @@ describe('possession keys', () => {
     render(<AppShell />);
     run(1);
     act(() => useUiStore.getState().select(mira()?.id ?? null));
-    fireEvent.click(partyPanel().getByRole('button', { name: 'Possess' }));
+    fireEvent.click(details().getByRole('button', { name: 'Possess' }));
     run(2);
 
     const snap = structuredClone(useSimStore.getState().snapshot);
@@ -176,7 +177,7 @@ describe('possession keys', () => {
     };
     act(() => useSimStore.getState().receiveSnapshot(snap));
 
-    const cursedBtn = partyPanel().getByRole('button', { name: 'Cursed' });
+    const cursedBtn = details().getByRole('button', { name: 'Cursed' });
     expect(cursedBtn).toHaveProperty('disabled', true);
     await act(async () => (cursedBtn.parentElement as HTMLElement).focus());
     expect((await screen.findByRole('tooltip')).textContent).toBe('Head slot is locked until uncursed.');
@@ -191,7 +192,7 @@ describe('possession keys', () => {
       render(<AppShell />);
       run(1);
       act(() => useUiStore.getState().select(mira()?.id ?? null));
-      fireEvent.click(partyPanel().getByRole('button', { name: 'Possess' }));
+      fireEvent.click(details().getByRole('button', { name: 'Possess' }));
       run(2);
       const snap = structuredClone(useSimStore.getState().snapshot);
       if (snap === null) throw new Error('no snapshot');
@@ -201,7 +202,7 @@ describe('possession keys', () => {
 
     it('tags a ranged or two-handed weapon in words in the pack as well as when worn, and says Equip replaces the shield', async () => {
       possessWithPack({ items: [{ ...BOW, qty: 1, usable: false }, { ...SLING, qty: 1, usable: false }], equipped: [{ ...SHIELD, slot: 'offHand' }] });
-      const panel = partyPanel();
+      const panel = details();
       expect(panel.getByText('(ranged, 6 tiles, two-handed)')).toBeTruthy();
       expect(panel.getByText('(ranged, 4 tiles)')).toBeTruthy();
       const [bowEquip, slingEquip] = panel.getAllByRole('button', { name: 'Equip' }) as HTMLButtonElement[];
@@ -213,7 +214,7 @@ describe('possession keys', () => {
 
     it('disables Equip for a bow over a cursed shield, and for a shield while a two-hander is worn', async () => {
       possessWithPack({ items: [{ ...BOW, qty: 1, usable: false }], equipped: [{ ...SHIELD, slot: 'offHand', cursed: true, locked: 'locked' }] });
-      const bow = partyPanel().getByRole('button', { name: 'Equip' }) as HTMLButtonElement;
+      const bow = details().getByRole('button', { name: 'Equip' }) as HTMLButtonElement;
       expect(bow.disabled).toBe(true);
       await act(async () => (bow.parentElement as HTMLElement).focus());
       expect((await screen.findByRole('tooltip')).textContent).toBe('The Shortbow takes both hands: the cursed Round shield cannot be taken off.');
@@ -224,7 +225,7 @@ describe('possession keys', () => {
       unbind = bindHost(host);
       host.start({ party: [{ name: 'Mira', classId: 'class.vanguard', raceId: 'race.human' }], depth: 2, floorText: ROOM, monsters: false }, 3);
       possessWithPack({ items: [{ ...SHIELD, qty: 1, usable: false }], equipped: [{ ...BOW, slot: 'mainHand' }] });
-      const shield = partyPanel().getByRole('button', { name: 'Equip' }) as HTMLButtonElement;
+      const shield = details().getByRole('button', { name: 'Equip' }) as HTMLButtonElement;
       expect(shield.disabled).toBe(true);
       await act(async () => (shield.parentElement as HTMLElement).focus());
       expect((await screen.findByRole('tooltip')).textContent).toBe('The Shortbow takes both hands: take it off first.');

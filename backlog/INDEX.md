@@ -1,15 +1,17 @@
 # Backlog Index
 
-**Next ID: ETH-395**
+**Next ID: ETH-402**
 
 **Current milestone: M5.6 (pre-M6 fixes, then the Cartographer and bonus sections). M5.5 closed 2026-12-21 (Nate); its open acceptance checks are in ETH-360, now `later`.**
 
 This file holds open work only. Finished and dropped items, and the wave history of closed milestones, are in [DONE.md](DONE.md). An ID that is not listed here is there.
 
-**M5.6 – Cartographer and bonus sections.** Waves 1 to 16 are done ([history](DONE.md#wave-history)). The rest was planned with Nate on 2026-12-22. On 2026-12-23 Nate left it to Claude to place ETH-379 to ETH-382, and had ETH-385 and ETH-386 filed:
+**M5.6 – Cartographer and bonus sections.** Waves 1 to 16 and UI-1 are done ([history](DONE.md#wave-history)). The rest was planned with Nate on 2026-12-22. On 2026-12-23 Nate left it to Claude to place ETH-379 to ETH-382, and had ETH-385 and ETH-386 filed. He also put the UI waves, which follow ETH-384, before Wave 17:
 
 | Wave | Items | After it |
 |---|---|---|
+| UI-2 | ETH-397 shorter Embark; ETH-398 run summary; ETH-399 Start over button; ETH-400 log keeps enough visible lines; ETH-401 selected toggle style | |
+| UI-3 | ETH-227 goal tracker (its spec has open questions for Nate) | Wave 17 |
 | 17 | ETH-311 Ember Glassworks; ETH-312 Cold Crucible (Gemini's designs, approved by Nate 2026-12-22); ETH-379 Guild Hall contract name | |
 | 18 | ETH-296 expanded-floor check and live section rates; ETH-385 identify roll on encounter gear; ETH-386 file splits | |
 | 19 | ETH-299, the capstone | M5.6 closes |
@@ -93,6 +95,11 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-312](dungeon-gen/ETH-312-cold-crucible.md) | Add the Cold Crucible, a guarded forge section that tempers equipped gear | dungeon-gen | M5.6 | P2 | idea | M |
 | [ETH-296](tools-balance/ETH-296-expanded-floor-regression.md) | Check auto-restart, map readability and performance on expanded floors | tools-balance | M5.6 | P2 | idea | M |
 | [ETH-299](tools-balance/ETH-299-exploration-balance.md) | M5.6 capstone - bonus sections, Chart Fragments and return-trip balance | tools-balance | M5.6 | P2 | idea | M |
+| [ETH-397](ui-shell/ETH-397-shorter-embark.md) | Shorten Embark and show the stats heroes really start with | ui-shell | M5.6 | P2 | idea | M |
+| [ETH-398](ui-shell/ETH-398-run-summary-highlights-first.md) | Lead the run summary with unlocks, earnings and best moments | ui-shell | M5.6 | P2 | idea | S |
+| [ETH-399](ui-shell/ETH-399-start-over-button.md) | Add a Start over button that deletes the save, with a confirm dialog | ui-shell | M5.6 | P2 | idea | S |
+| [ETH-400](ui-shell/ETH-400-log-keeps-visible-lines.md) | Keep enough visible lines in the log | ui-shell | M5.6 | P2 | idea | S |
+| [ETH-401](ui-shell/ETH-401-ghost-toggle-pressed-style.md) | Show which quiet toggle button is selected | ui-shell | M5.6 | P2 | idea | S |
 | [ETH-388](adventurer-ai/ETH-388-delve-waits-for-far-rester.md) | Stop a Delve party waiting at the stairs for a member who rests far away | adventurer-ai | M5.6 | P3 | idea | S |
 | [ETH-389](adventurer-ai/ETH-389-delve-loot-and-stairs-flip.md) | Stop Delve going back and forth between loot and the stairs | adventurer-ai | M5.6 | P3 | idea | S |
 | [ETH-379](town-meta/ETH-379-guild-hall-names-far-muster.md) | Guild Hall Tier III names The Far Muster before the Underfold is open | town-meta | M5.6 | P3 | idea | S |
@@ -102,6 +109,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-391](ui-shell/ETH-391-monster-names-in-status-log.md) | Name monsters in the status lines of the log | ui-shell | M5.6 | P3 | idea | S |
 | [ETH-393](ui-shell/ETH-393-party-card-low-hp-overlap.md) | Stop the Low HP mark crowding the name on party cards | ui-shell | M5.6 | P3 | idea | S |
 | [ETH-394](ui-shell/ETH-394-narrow-top-bar-overlap.md) | Stop the top bar overlapping itself in a narrow window | ui-shell | M5.6 | P3 | idea | S |
+| [ETH-227](ui-shell/ETH-227-next-unlock-tracker.md) | Next-unlock tracker on the HUD and run summary | ui-shell | M5.6 | P3 | idea | S |
 | [ETH-377](dungeon-gen/ETH-377-route-fork-design.md) | Design route forks and the changes they need in the sim | dungeon-gen | M5.7 | P2 | idea | S |
 | [ETH-297](dungeon-gen/ETH-297-route-forks.md) | Generate route forks with reliable return paths | dungeon-gen | M5.7 | P2 | idea | M |
 | [ETH-298](town-meta/ETH-298-advanced-exploration.md) | Add Cartographer scouting and route preferences | town-meta | M5.7 | P2 | idea | M |
@@ -176,7 +184,6 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-242](town-meta/ETH-242-buy-food.md) | Buy food in town and from dungeon merchants | town-meta | later | P3 | idea | S |
 | [ETH-106](combat-items/ETH-106-pets-that-level.md) | Pets that persist and level up | combat-items | later | P3 | idea | M |
 | [ETH-127](town-meta/ETH-127-achievements.md) | Achievements tracked with the objective engine | town-meta | later | P3 | idea | M |
-| [ETH-227](ui-shell/ETH-227-next-unlock-tracker.md) | Next-unlock tracker on the HUD and run summary | ui-shell | later | P3 | idea | S |
 | [ETH-247](town-meta/ETH-247-flasks-in-party-stash.md) | Flasks in the party stash and throws from it | town-meta | later | P3 | idea | S |
 | [ETH-255](dungeon-gen/ETH-255-more-layout-families.md) | More dungeon layout families - mines, crypts, great halls, towns | dungeon-gen | later | P3 | idea | M |
 | [ETH-266](combat-items/ETH-266-dot-stacking.md) | Compare stacking and ramping damage over time | combat-items | later | P3 | idea | S |

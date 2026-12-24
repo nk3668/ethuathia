@@ -12,6 +12,7 @@ import { totalFavor, useProfileStore } from '../stores/profileStore';
 import { useRunStore } from '../stores/runStore';
 import { useSimStore } from '../stores/simStore';
 import { useUiStore } from '../stores/uiStore';
+import { MenuButton } from './MenuButton';
 import { RENOWN_FORMULA_EXAMPLES, RENOWN_FORMULA_TEXT, WIPE_LOSS_PERCENT } from './runSummaryText';
 import { FRAGMENTS_ICON, hasEarnedFragments } from './fragments';
 import { SpeedControls } from './SpeedControls';
@@ -69,6 +70,7 @@ export function TopBar({
             <Possession />
             <AutoPauseQuickMenu narrow={narrow} />
             <SpeedControls />
+            <MenuButton narrow={narrow} />
             {!narrow && sidePanelCollapsed && onExpandSidePanel !== undefined && (
               <Tooltip placement="bottom" content={`Show side panel.${sideKeys.hint ? ` ${sideKeys.hint}` : ''}`}>
                 <Button
@@ -104,7 +106,7 @@ function PrepareTopBarActions() {
   return (
     <>
       <Tooltip placement="bottom" content="Open the Codex (discovered entries and lore).">
-        <Button variant="ghost" onClick={() => useUiStore.getState().setCodexOpen(true)}>
+        <Button variant="ghost" onClick={() => useUiStore.getState().setOpenWindow('codex')}>
           Codex
         </Button>
       </Tooltip>
@@ -273,8 +275,8 @@ function Possession() {
           <br />
           {member.waiting ? 'The run waits for your command.' : 'Carrying out your command.'} Move or attack with WASD (Q/E/Z/C
           diagonals), the arrows or the numpad; Shift+1–9 or M casts abilities, R shoots, T throws, G picks up, &gt; and &lt; take
-          the stairs, F uses what is in reach (a fountain underfoot), V consumes a nearby corpse, . or X waits. Gear and items are in the pack on
-          the party card. Press ? for all keys.
+          the stairs, F uses what is in reach (a fountain underfoot), V consumes a nearby corpse, . or X waits. Gear and items are in their
+          details, under Gear. Press ? for all keys.
           <br />
           Click to release {member.name} to the AI.
           {keys.hint && (

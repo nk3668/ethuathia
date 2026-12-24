@@ -13,11 +13,6 @@ import styles from './PartyColumn.module.css';
 import { contentName } from './text';
 import { useMediaQuery } from './useMediaQuery';
 
-export interface PartyColumnProps {
-  /** One line per member (number, name, HP) instead of the full card. */
-  compact: boolean;
-}
-
 const TRIGGER_WHEN: Readonly<Record<string, string>> = {
   'trigger.turn_start': 'each turn',
   'trigger.turn_end': 'at turn end',
@@ -212,7 +207,7 @@ export function StatusBadges({ id, compact = false }: { id: EntityId; compact?: 
                   <span aria-hidden="true" style={def ? { color: def.glyph.color } : undefined}>
                     {def?.glyph.ch ?? '•'}
                   </span>{' '}
-                  {name}
+                  <span data-status-name="">{name}</span>
                   {shield !== null && <> {shield}</>} <span className={styles.statusTurns}>{def?.untilSpent === true ? 'until spent' : turns}</span>
                 </span>
               </Tooltip>

@@ -67,7 +67,7 @@ beforeEach(() => {
   setNarrow(false);
   resetProfileStore();
   useRunStore.setState({ screen: 'prepare', report: null, startError: null, pastRun: null });
-  useUiStore.setState({ codexOpen: false, helpOpen: false, drawerOpen: false });
+  useUiStore.setState({ openWindow: null, helpOpen: false, drawerOpen: false });
 });
 
 afterEach(() => {
@@ -89,11 +89,11 @@ describe('Prepare Expedition Hub shell & TopBar (ETH-384)', () => {
     expect(bar.textContent).not.toContain('No run');
 
     await user.click(within(bar).getByRole('button', { name: 'Codex' }));
-    expect(useUiStore.getState().codexOpen).toBe(true);
+    expect(useUiStore.getState().openWindow).toBe('codex');
     expect(screen.getByRole('dialog', { name: 'Codex' })).toBeTruthy();
 
     await user.keyboard('{Escape}');
-    expect(useUiStore.getState().codexOpen).toBe(false);
+    expect(useUiStore.getState().openWindow).toBeNull();
 
     await user.click(within(bar).getByRole('button', { name: 'Keyboard shortcuts' }));
     expect(useUiStore.getState().helpOpen).toBe(true);

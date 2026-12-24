@@ -4,12 +4,12 @@ title: Next-unlock tracker on the HUD and run summary
 type: feature
 status: idea
 priority: P3
-milestone: later
+milestone: M5.6
 epic: ui-shell
 size: S
 depends_on: [ETH-023, ETH-063]
 created: 2026-12-07
-updated: 2026-12-07
+updated: 2026-12-23
 ---
 
 ## Summary
@@ -48,3 +48,4 @@ A small HUD line and a run-summary line show the closest town node (or nodes) th
 
 ## Log
 - 2026-12-07: Filed at Nate's request from Claude's engagement suggestions after reviewing ETH-222/223.
+- 2026-12-23: Moved from `later` to M5.6 as Wave UI-3: Nate approved it with the other UI ideas. The open questions are still open.

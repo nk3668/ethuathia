@@ -1,6 +1,5 @@
 import { useEffect, useId, useRef } from 'react';
 import type { CSSProperties } from 'react';
-import { CodexModal } from '../codex/CodexPanel';
 import { useKeymap } from '../input/useKeymap';
 import { PrepareScreen } from '../prepare/PrepareScreen';
 import { useRunStore } from '../stores/runStore';
@@ -10,6 +9,7 @@ import { KeyboardHelpModal } from './KeyboardHelpModal';
 import { LogPanel } from './LogPanel';
 import { LogResizer } from './LogResizer';
 import { MapArea } from './MapArea';
+import { MenuWindows } from './MenuWindows';
 import { PartyColumn } from './PartyColumn';
 import { RunSummary } from './RunSummary';
 import { SideDrawer, SidePanel } from './SidePanel';
@@ -18,8 +18,9 @@ import { NARROW_QUERY, useMediaQuery } from './useMediaQuery';
 
 /**
  * The in-run screen (docs/VISUAL-DESIGN.md §3): a CSS grid with five named areas, `topbar`,
- * `party`, `map`, `tabs` and `log`. Below about 1000px wide (`NARROW_QUERY`) the tab panel
- * becomes a drawer opened from the top bar and the party cards go compact.
+ * `party`, `map`, `tabs` (the right panel) and `log`. Below about 1000px wide (`NARROW_QUERY`) the
+ * right panel becomes a drawer opened from the top bar and the party cards go compact. The top
+ * bar's Menu opens windows over the whole screen (`MenuWindows`).
  *
  * Between runs (`runStore.screen` is `prepare`) the Prepare Expedition Hub fills the entire
  * main area (no narrow sidebar or drawer); the top bar stays in camp mode.
@@ -30,9 +31,10 @@ export function AppShell() {
   const logCollapsed = useUiStore((s) => s.logCollapsed);
   const drawerOpen = useUiStore((s) => s.drawerOpen);
   const sidePanelCollapsed = useUiStore((s) => s.sidePanelCollapsed);
-  const codexOpen = useUiStore((s) => s.codexOpen);
+  const windowOpen = useUiStore((s) => s.openWindow !== null);
   const helpOpen = useUiStore((s) => s.helpOpen);
   const screen = useRunStore((s) => s.screen);
+  const summaryShown = useRunStore((s) => s.summaryOpen || s.pastRun !== null);
   const setDrawerOpen = useUiStore((s) => s.setDrawerOpen);
   const setSidePanelCollapsed = useUiStore((s) => s.setSidePanelCollapsed);
   const drawerId = useId();
@@ -51,7 +53,15 @@ export function AppShell() {
     wasShown.current = drawerShown;
   }, [drawerShown]);
 
-  const behindDrawer = drawerShown || codexOpen || helpOpen || undefined;
+  // A window doesn't outlive the screen it was opened over.
+  const lastScreen = useRef(screen);
+  useEffect(() => {
+    if (lastScreen.current === screen) return;
+    lastScreen.current = screen;
+    useUiStore.getState().setOpenWindow(null);
+  }, [screen]);
+
+  const behindDrawer = drawerShown || windowOpen || helpOpen || undefined;
   const gridStyle = { '--log-height': `${logHeight}px` } as CSSProperties;
 
   return (
@@ -100,8 +110,11 @@ export function AppShell() {
           </div>
         )}
       </main>
-      {drawerShown && <SideDrawer id={drawerId} inert={codexOpen || helpOpen} onClose={() => setDrawerOpen(false)} />}
-      <CodexModal />
+      {drawerShown && <SideDrawer id={drawerId} inert={windowOpen || helpOpen} onClose={() => setDrawerOpen(false)} />}
+      {/* The keyboard help and a run summary (reopened from Stats) sit above a window. */}
+      <div className={styles.windows} inert={helpOpen || summaryShown || undefined}>
+        <MenuWindows />
+      </div>
       <KeyboardHelpModal />
       <RunSummary />
     </div>

@@ -28,7 +28,7 @@ function reset() {
     ({ matches: false, media: query, addEventListener: () => undefined, removeEventListener: () => undefined }) as unknown as MediaQueryList);
   resetProfileStore();
   useSimStore.getState().reset();
-  useUiStore.setState({ codexOpen: false });
+  useUiStore.setState({ openWindow: null });
 }
 
 beforeEach(reset);

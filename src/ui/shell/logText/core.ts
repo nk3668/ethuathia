@@ -14,15 +14,15 @@ export const HIGHLIGHT_STUCK = defineHighlight({
 });
 
 /**
- * `rule #3` for the adventurer's own rules, `baseline #2` for the built-in ones (1-based), and
- * `player` for an action the player chose while possessing it (ETH-066).
+ * Where a decision came from, in plain words: `tactic`, `player` (the player's own order, or a
+ * command while possessing, ETH-066), `baseline` for the built-in rules, and so on. Never a rule's
+ * number (ETH-396): the sim's trace keeps the indexes, for the balance tools.
  */
 export function ruleLabel(rule: RuleRef): string {
   if (rule.set === 'player') return 'player';
   // A row built from a tactic option (ETH-162): the log line's detail already names the option.
   if (rule.option !== undefined) return 'tactic';
-  const setName = rule.set === 'own' ? 'rule' : rule.set;
-  return `${setName} #${rule.index + 1}`;
+  return rule.set === 'own' ? 'own rule' : rule.set;
 }
 
 export const CORE_LOG_TEXT: LogTextRecord<CoreEvent> = {
@@ -42,19 +42,23 @@ export const CORE_LOG_TEXT: LogTextRecord<CoreEvent> = {
     // A possessed adventurer's movement key is a `bump` (ETH-066): say it in words.
     text: (e, nameOf) => `${nameOf(e.actor)} can't ${e.action === 'bump' ? 'go that way' : e.action === 'interact' ? 'use that' : e.action} (${e.reason})`,
   },
-  ruleFired: { category: 'ai', text: (e, nameOf) => `${nameOf(e.actor)}: ${e.detail} (${ruleLabel(e.rule)})` },
-  stuck: { category: 'ai', highlight: HIGHLIGHT_STUCK, text: (e, nameOf) => `${nameOf(e.actor)}: ${e.detail} (${ruleLabel(e.rule)})` },
-  recovering: { category: 'ai', text: (e, nameOf) => `${nameOf(e.actor)}: ${e.detail} (${ruleLabel(e.rule)})` },
-  zoneTolerated: { category: 'ai', text: (e, nameOf) => `${nameOf(e.actor)}: ${e.detail} (${ruleLabel(e.rule)})` },
-  zoneHoldEnded: { category: 'ai', text: (e, nameOf) => `${nameOf(e.actor)}: ${e.detail} (${ruleLabel(e.rule)})` },
-  floorBudgetSpent: { category: 'ai', text: (e, nameOf) => `${nameOf(e.actor)}: ${e.detail} (${ruleLabel(e.rule)})` },
+  // Routine unless it carries out the player's own order or command.
+  ruleFired: { category: 'ai', routine: (e) => e.rule.set !== 'player', text: (e, nameOf) => `${nameOf(e.actor)}: ${e.detail} (${ruleLabel(e.rule)})` },
+  stuck: { category: 'ai', routine: false, highlight: HIGHLIGHT_STUCK, text: (e, nameOf) => `${nameOf(e.actor)}: ${e.detail} (${ruleLabel(e.rule)})` },
+  recovering: { category: 'ai', routine: true, text: (e, nameOf) => `${nameOf(e.actor)}: ${e.detail} (${ruleLabel(e.rule)})` },
+  zoneTolerated: { category: 'ai', routine: true, text: (e, nameOf) => `${nameOf(e.actor)}: ${e.detail} (${ruleLabel(e.rule)})` },
+  zoneHoldEnded: { category: 'ai', routine: true, text: (e, nameOf) => `${nameOf(e.actor)}: ${e.detail} (${ruleLabel(e.rule)})` },
+  // Party-wide: it overrides the flee and chase rules, so it stays in All.
+  floorBudgetSpent: { category: 'ai', routine: false, text: (e, nameOf) => `${nameOf(e.actor)}: ${e.detail} (${ruleLabel(e.rule)})` },
   possessed: {
     category: 'ai',
+    routine: false,
     text: (e, nameOf) => `You take control of ${nameOf(e.actor)}. Their turns now wait for your commands.`,
   },
-  released: { category: 'ai', text: (e, nameOf) => `You release ${nameOf(e.actor)}; the AI takes over again.` },
+  released: { category: 'ai', routine: false, text: (e, nameOf) => `You release ${nameOf(e.actor)}; the AI takes over again.` },
   tacticsSet: {
     category: 'ai',
+    routine: false,
     text: (e, nameOf) => {
       const names = e.options.length === 0 ? 'none' : e.options.map((id) => (TACTICS.has(id) ? TACTICS.get(id).name : id)).join(', ');
       const what = e.axis === 'habit' ? 'habits' : e.axis;
@@ -63,6 +67,7 @@ export const CORE_LOG_TEXT: LogTextRecord<CoreEvent> = {
   },
   gearOrdered: {
     category: 'ai',
+    routine: false,
     text: (e, nameOf) => {
       // An item of unknown type is named by its appearance and never linked, so the Codex isn't spoiled (ETH-215).
       const thing = e.item === undefined ? (e.name ?? 'the item') : mention(e.item, e.name);
@@ -99,6 +104,7 @@ export const CORE_LOG_TEXT: LogTextRecord<CoreEvent> = {
   // "Bram throws at the gloam rat instead: the Gnoll is dead." (ETH-246)
   throwOrderRedirected: {
     category: 'ai',
+    routine: false,
     text: (e, nameOf) => [
       `${nameOf(e.actor)} throws at `,
       ...monsterWho(e.to, e.toDef, nameOf, false, e.names),
@@ -107,9 +113,10 @@ export const CORE_LOG_TEXT: LogTextRecord<CoreEvent> = {
       e.why === 'dead' ? ' is dead.' : ' is out of sight or range.',
     ],
   },
-  gearOrderDropped: { category: 'ai', text: (e, nameOf) => `${nameOf(e.actor)} drops your gear order: ${e.note}.` },
+  gearOrderDropped: { category: 'ai', routine: false, text: (e, nameOf) => `${nameOf(e.actor)} drops your gear order: ${e.note}.` },
   giveOrdered: {
     category: 'ai',
+    routine: false,
     text: (e, nameOf) => {
       // An item of unknown type is named by its appearance and never linked, so the Codex isn't spoiled (ETH-216).
       const thing = e.item === undefined ? (e.name ?? 'the item') : mention(e.item, e.name);
@@ -127,9 +134,10 @@ export const CORE_LOG_TEXT: LogTextRecord<CoreEvent> = {
       }
     },
   },
-  giveDropped: { category: 'ai', text: (e, nameOf) => `${nameOf(e.actor)} doesn’t hand it over: ${e.note}.` },
+  giveDropped: { category: 'ai', routine: false, text: (e, nameOf) => `${nameOf(e.actor)} doesn’t hand it over: ${e.note}.` },
   stashOrdered: {
     category: 'ai',
+    routine: false,
     text: (e, nameOf) => {
       // An item of unknown type is named by its appearance and never linked, so the Codex isn't spoiled (ETH-245).
       const thing = e.item === undefined ? (e.name ?? 'the item') : mention(e.item, e.name);
@@ -150,7 +158,7 @@ export const CORE_LOG_TEXT: LogTextRecord<CoreEvent> = {
       }
     },
   },
-  stashOrderDropped: { category: 'ai', text: (e, nameOf) => `${nameOf(e.actor)} can’t do that with the stash: ${e.note}.` },
+  stashOrderDropped: { category: 'ai', routine: false, text: (e, nameOf) => `${nameOf(e.actor)} can’t do that with the stash: ${e.note}.` },
   commandRejected: { category: 'system', text: (e) => `Command "${e.command}" ignored (${e.reason})` },
 };
 

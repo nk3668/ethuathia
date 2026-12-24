@@ -152,14 +152,17 @@ Rules:
 
 `ui/shell/text.ts` holds `LOG_TEXT`, a `LogTextRecord<SimEvent>` joined from one file per
 domain, `ui/shell/logText/<domain>.ts` (core included). Each entry is
-`{ category, quiet?, text(event, nameOf) }`: `category` is the log filter, `quiet` leaves the
-event out of the log (moves and waits), and `text` is the sentence. An event type without an
+`{ category, routine, quiet?, text(event, nameOf) }`: `category` is the log filter, `routine`
+(required on `ai` entries, not allowed on others) marks a line that only explains a choice, which
+the All filter leaves out (ETH-396), `quiet` leaves the event out of the log (moves and waits), and
+`text` is the sentence. An event type without an
 entry fails to compile. Every new mechanic needs log text (CLAUDE.md §9), and this is where it
 goes.
 
 `logLines(events, nameOf)` turns events into `LogLine`s: it drops quiet events, shows a
 `ruleFired` only when the adventurer's goal changes, and folds identical consecutive decisions
 into the shown line's `repeat: { count, lastTurn }` (ETH-073, docs/VISUAL-DESIGN.md §3.3).
+`{ hideRoutine: true }` (the All filter) leaves routine lines out without letting them end a count.
 Filters (Highlights, later categories) apply to its output.
 
 **Highlights (ETH-047).** A notable moment (a boss engaged, near death, an heirloom found, a
@@ -3321,7 +3324,7 @@ As built (ETH-059, ETH-095):
   their old price: it needs two slices (`upgrades` and `currencies`), so it is an envelope step.
 - `profileStore` (§8) loads on start; while loading, or after a failed load, it writes nothing,
   so an unreadable save is never overwritten until the player imports a save or resets. The
-  Options tab's Save section has save now, export as text or to a file, import from text or a
+  Options window's Save section has save now, export as text or to a file, import from text or a
   file, and a hard reset behind a confirmation.
 
 ### 6.6 Time-away
@@ -3493,7 +3496,7 @@ production builds drop it.
 ### 8.6 Prepare screen (`ui/prepare/`, ETH-064)
 
 `PrepareScreen` takes the party, map and log areas of the shell while `runStore.screen` is
-`prepare` (the top bar and side tabs stay, so the Town can be visited first). It only lays out
+`prepare` (the top bar stays, and Town is one of the Prepare screen's own camp tabs). It only lays out
 panels: each is a `.ts` file in `ui/prepare/panels/` whose default export is
 `definePreparePanel({ id, title, column, order, Component, shown? })`, picked up by
 `import.meta.glob` (`registry.ts`), with its component in `ui/prepare/components/`. Columns are

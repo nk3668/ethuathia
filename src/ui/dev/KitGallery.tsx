@@ -64,7 +64,7 @@ const LOG_SAMPLES = [
   { category: 'combat', prefix: '⚔', text: 'Mira hits the goblin for 7' },
   { category: 'loot', prefix: '◆', text: 'Mira picks up 12 coins' },
   { category: 'discovery', prefix: '✦', text: 'Oren finds a fountain' },
-  { category: 'ai', prefix: '➤', text: 'Mira quaffs a healing potion (rule #1: HP 24% < 30%)' },
+  { category: 'ai', prefix: '➤', text: 'Mira: quaffing a healing potion, HP 24% < 30% (baseline)' },
   { category: 'system', prefix: '·', text: 'Floor 7 reached' },
 ] as const;
 

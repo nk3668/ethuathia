@@ -100,6 +100,11 @@
   grid-area: tabs;
 }
 
+/* Takes no room in the grid: its window is fixed over the screen. */
+.windows {
+  display: contents;
+}
+
 .log {
   grid-area: log;
   position: relative;
@@ -113,7 +118,7 @@
   overflow: auto;
 }
 
-/* With no log strip on the Prepare screen, the side tabs run the full height. */
+/* With no log strip on the Prepare screen, the side panel runs the full height. */
 .main[data-screen='prepare'] .tabs {
   grid-row: 1 / -1;
 }

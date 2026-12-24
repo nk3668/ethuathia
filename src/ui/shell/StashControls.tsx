@@ -5,7 +5,7 @@ import { Explain } from '../codex/Explain';
 import { runKeyAction } from '../input/useKeymap';
 import { Button, Tooltip } from '../kit';
 import { useSimStore } from '../stores/simStore';
-import styles from './PartyColumn.module.css';
+import styles from './PartyPack.module.css';
 import { comparePip, qualitySymbol, wasted, withQualityNote } from './packHints';
 import { StairsQuantity } from './StairsQuantity';
 

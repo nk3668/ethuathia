@@ -1,13 +1,3 @@
-.empty {
-  margin: 0;
-  color: var(--text-muted);
-}
-
-.tabs {
-  min-height: 0;
-  flex: 1;
-}
-
 /* Drawer (narrow layout) */
 
 .overlay {

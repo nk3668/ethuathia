@@ -9,10 +9,11 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { BUILDINGS, CURRENCY_FRAGMENTS, registerCartographer, UPGRADES, BONUS_SECTIONS, CARTOGRAPHER_CHARTS } from '../../src/content';
 import { applyRunResult, newProfile } from '../../src/meta';
 import type { Profile } from '../../src/meta';
-import { CodexPanel, CodexTab } from '../../src/ui/codex/CodexPanel';
+import { CodexModal, CodexPanel } from '../../src/ui/codex/CodexPanel';
 import currency from '../../src/ui/codex/renderers/currency';
 import { PrepareScreen } from '../../src/ui/prepare/PrepareScreen';
 import { resetProfileStore, useProfileStore } from '../../src/ui/stores/profileStore';
+import { useUiStore } from '../../src/ui/stores/uiStore';
 import { useRunStore } from '../../src/ui/stores/runStore';
 import { TownPanel } from '../../src/ui/town/TownPanel';
 import { emptyRunResult } from '../../src/sim';
@@ -122,7 +123,8 @@ describe('the Cartographer on screen', () => {
 
   it('counts its building and chart only once the Underfold is open', () => {
     const total = () => Number(/(\d+) \/ (\d+)/.exec(document.body.textContent ?? '')?.[2]);
-    render(<CodexTab />);
+    useUiStore.setState({ openWindow: 'codex' });
+    render(<CodexModal />);
     const before = total();
     act(() => useProfileStore.getState().applyRunResult(emptyRunResult('victory')));
     // The building, the chart, the surveyor's case contract and the Underfold with its contracts.

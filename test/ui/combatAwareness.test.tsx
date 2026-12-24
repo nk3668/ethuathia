@@ -11,6 +11,7 @@ import { CHRONICLE_TOAST_MS, ChronicleToast } from '../../src/ui/shell/Chronicle
 import { FoesZonesStrip } from '../../src/ui/shell/FoesZonesStrip';
 import { OptionsPanel } from '../../src/ui/shell/OptionsPanel';
 import { PartyColumn } from '../../src/ui/shell/PartyColumn';
+import { SidePanel } from '../../src/ui/shell/SidePanel';
 import { useProfileStore } from '../../src/ui/stores/profileStore';
 import { useRunStore } from '../../src/ui/stores/runStore';
 import { useSimStore } from '../../src/ui/stores/simStore';
@@ -68,7 +69,6 @@ function resetStores() {
   useRunStore.setState({ screen: 'run', report: null, summaryOpen: false, pastRun: null });
   useUiStore.setState({
     logHeight: LOG_HEIGHT.default,
-    tab: 'tactics',
     selected: null,
     drawerOpen: false,
     mapCamera: 'follow',
@@ -369,6 +369,9 @@ describe('Party Card Combat Readouts & Options Toggle (ETH-223)', () => {
     const card = meter.closest('[data-low-hp]');
     expect(card?.getAttribute('data-low-hp')).toBe('true');
 
+    // Combat stats are in the adventurer's details (ETH-395).
+    useUiStore.setState({ selected: 1, heroTab: 'stats' });
+    const details = render(<SidePanel />);
     const combatStats = screen.getByRole('list', { name: 'Combat stats' });
     expect(combatStats.textContent).toContain('DMG');
     expect(combatStats.textContent).toContain('ACC');
@@ -383,6 +386,7 @@ describe('Party Card Combat Readouts & Options Toggle (ETH-223)', () => {
     expect(tip.textContent).toContain('From:');
 
     // Compact mode still marks Low HP and shows the warning icon.
+    details.unmount();
     rerender(<PartyColumn compact />);
     expect(screen.getByText('Low HP')).toBeTruthy();
     expect(screen.getByRole('meter', { name: "Mira's HP" }).closest('[data-low-hp]')?.getAttribute('data-low-hp')).toBe('true');

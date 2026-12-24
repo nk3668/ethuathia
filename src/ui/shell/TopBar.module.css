@@ -73,6 +73,12 @@
   white-space: nowrap;
 }
 
+.bar[data-narrow] .position {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .center {
   display: flex;
   align-items: center;

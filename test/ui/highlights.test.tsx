@@ -79,9 +79,9 @@ HTMLCanvasElement.prototype.getContext = (() => null) as typeof HTMLCanvasElemen
 function resetUi() {
   useUiStore.setState({
     logHeight: LOG_HEIGHT.default,
-    tab: 'tactics',
     selected: null,
     drawerOpen: false,
+    openWindow: null,
     mapCamera: 'follow',
     logFilter: 'all',
     mapFocus: null,
@@ -128,10 +128,10 @@ describe('highlight tags', () => {
 
   it('only lets events that carry floor and pos be highlights', () => {
     const ok: LogTextRecord<{ type: 'x'; floor: string; pos: { x: number; y: number } }> = {
-      x: { category: 'ai', highlight: HIGHLIGHT_STUCK, text: () => '' },
+      x: { category: 'ai', routine: false, highlight: HIGHLIGHT_STUCK, text: () => '' },
     };
     // @ts-expect-error: `y` has no place, so it can't be a highlight.
-    const bad: LogTextRecord<{ type: 'y' }> = { y: { category: 'ai', highlight: HIGHLIGHT_STUCK, text: () => '' } };
+    const bad: LogTextRecord<{ type: 'y' }> = { y: { category: 'ai', routine: false, highlight: HIGHLIGHT_STUCK, text: () => '' } };
     expect([ok, bad]).toHaveLength(2);
   });
 });
@@ -252,9 +252,9 @@ describe('highlights in the shell', () => {
   it('lists every highlight kind in Options, all off, and toggles auto-pause', async () => {
     const user = userEvent.setup();
     render(<AppShell />);
-    const side = within(screen.getByRole('region', { name: 'Side panel' }));
-    await user.click(side.getByRole('tab', { name: 'Options' }));
-    const group = side.getByRole('group', { name: 'Auto-pause' });
+    await user.click(screen.getByRole('button', { name: 'Menu' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Options' }));
+    const group = within(screen.getByRole('dialog', { name: 'Options' })).getByRole('group', { name: 'Auto-pause' });
     // The first checkbox is the master switch (ETH-224); the rest are the kinds.
     const [master, ...boxes] = within(group).getAllByRole('checkbox');
     expect((master as HTMLInputElement).checked).toBe(true);

@@ -156,7 +156,7 @@ Where it shows:
 
 - **Map:** the `@` and the off-screen edge marker (§4.1). A low-HP marker is `--danger` instead.
 - **Slot badge** (`shell/SlotBadge`): the slot number in `--bg-app` on the color, beside the name on
-  party cards (full and compact), the Tactics tab, the possessed strip, the map's follow chip
+  party cards (full and compact), the right panel (the party view's lines and a hero's details), the possessed strip, the map's follow chip
   (§4.4), This run stats and the run summary's party. The badge is hidden from screen readers, which hear the name.
 - **Names** in log lines, highlights, the Chronicle toast and the run summary's Moments: the name
   in the color, a little bolder: 700 in the monospaced log (JetBrains Mono has only 400 and 700,
@@ -177,33 +177,32 @@ A locked slot keeps a plain muted number.
 ## 3. In-run layout
 
 ```
-┌───────────────────────────────────────────────────────────────────────────────────┐
-│ ♛ 12.4k   ☠ 3.1k   ♨ 40      Floor 7 / 20 · Turn 4,812        ⏸  1×  2×  4×  8×  » │  44px
-├──────────────┬───────────────────────────────────────────────┬────────────────────┤
-│ PARTY        │                                               │ Tactics Town Codex │
-│ ╭──────────╮ │       ##########          #########           │ Graveyard  Stats ⚙ │
-│ │1 Mira    │ │       #........#          #.......#           │ ────────────────── │
-│ │  Vanguard│ │       #..@.....+##########+...g...#           │ ╭────────────────╮ │
-│ │HP ▓▓▓▓░ 41│ │       #........#          #.......#           │ │⠿ HP < 30%      │ │
-│ │MP ▓▓░░░ 12│ │       ####+#####          #####.###           │ │  → quaff heal  │ │
-│ │➤ exploring│ │          #.#                  #.#             │ │  ● 14      [on]│ │
-│ │  rule #3 │ │          #.############........#             │ ╰────────────────╯ │
-│ ╰──────────╯ │          #.....>.....                         │ ╭────────────────╮ │
-│ ╭──────────╮ │          ##############                       │ │⠿ enemy adjacent│ │
-│ │2 Oren    │ │                                               │ │  → attack weak │ │
-│ │ ...      │ │                                               │ ╰────────────────╯ │
-│ ╰──────────╯ │                              [follow] [floor] │                    │
-├──────────────┴───────────────────────────────────────────────┴────────────────────┤
-│ [All] [⚔ Combat] [◆ Loot] [✦ Discovery] [➤ AI]                                    │
-│ ➤ Mira quaffs a healing potion (rule #1: HP 24% < 30%)                            │  ~160px
-│ ⚔ Mira hits the goblin for 7                                                      │
-└───────────────────────────────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────────────────────────┐
+│ ♛ 12.4k ☠ 3.1k      Floor 7 / 20 · Turn 4,812  Stance ▾  ⇡    ⏸ 1× 2× 4× 8×  ≡ Menu │
+├──────────────┬────────────────────────────────────────────┬──────────────────────┤
+│ PARTY    ‹ › │                                            │ TACTICS            » │
+│ ╭──────────╮ │      ##########          #########         │ Loadout [ Careful ▾] │
+│ │1 Mira  Lv│ │      #........#          #.......#         │ ╭─ Party ──────────╮ │
+│ │HP ▓▓▓░ 41│ │      #..@.....+##########+...g...#         │ │ Stance  Formation│ │
+│ │MP ▓▓░░ 12│ │      #........#          #.......#         │ ╰──────────────────╯ │
+│ │➤ explore │ │      ####+#####          #####.###         │ [1 Mira           ›] │
+│ ╰──────────╯ │         #.#                  #.#           │ [2 Bram           ›] │
+│   2, 3, 4    │         #.....>.....                       │ [3 …              ›] │
+│              │                           [follow] [floor] │ Reset to defaults    │
+├──────────────┴────────────────────────────────────────────┴──────────────────────┤
+│ Log   [All] [★ Highlights] [⚔ Combat] …                                           │  ~160px
+└──────────────────────────────────────────────────────────────────────────────────┘
      ~260px                      flexible                          ~360px
 ```
 
+The run screen has one job per column (ETH-395). The **left** column shows every hero at once and
+never changes with selection. The **right** panel shows either the party view or one hero's
+details. Town, Codex, Graveyard, Stats and Options are windows over the run, opened from the top
+bar's **Menu**.
+
 - CSS grid with named areas: `topbar`, `party`, `map`, `tabs`, `log`.
 - The log strip can be dragged taller; its height is remembered.
-- **Tablet width (under about 1000px):** the tab panel becomes a slide-over drawer opened from
+- **Tablet width (under about 1000px):** the right panel becomes a slide-over drawer opened from
   a button in the top bar, and party cards shrink to one line each (number, name, HP bar).
 
 As built (ETH-012), in `src/ui/shell/`:
@@ -215,11 +214,16 @@ As built (ETH-012), in `src/ui/shell/`:
 - The log strip's top edge is a `role="separator"` handle: drag it, or use the arrow keys
   (Shift for bigger steps), Page Up / Page Down and Home / End. The height runs from 80px to
   600px (never more than 60% of the window) and is remembered in `localStorage` along with the
-  open tab. These are per-machine conveniences, not part of the save.
+  other view preferences. These are per-machine conveniences, not part of the save. (The side
+  tab remembered before ETH-395 is ignored; which window or details view is open is not kept.)
 - The drawer is a modal dialog: everything behind it is `inert`, Escape, the backdrop and its
   Close button close it, focus starts on Close and returns to the top-bar button.
-- Party cards: the name is a toggle button (`aria-pressed`) that selects the adventurer. A dead
-  member's card has a dashed border and reads "✝ Dead".
+- Party cards: the name is a toggle button (`aria-pressed`) that selects the adventurer, and a
+  click anywhere else on the card does the same. Selecting opens the hero's details in the right
+  panel (§3.3); selecting again, or **Back to party**, closes them. At wide widths a card click
+  also opens a collapsed side panel; `Q` / `E`, `[` / `]`, the map and the follow chip leave it
+  collapsed, so a hero can be followed without it. A dead member's card has a dashed border and
+  reads "✝ Dead".
 - The Party heading has a `group` named "Cycle adventurers" with two small ghost buttons, `‹`
   (Previous adventurer) and `›` (Next adventurer), shown once the party has members (ETH-020).
   They select the previous or next living member, wrapping and skipping the dead, so the
@@ -264,55 +268,96 @@ remembered Prepare choices).
 ```
 ╭───────────────────────────╮
 │ 1  Mira            Lv 6   │   number badge in the slot's color (§2.8)
-│    Human Vanguard         │   muted; each word is an Explain link
-│ HP ▓▓▓▓▓▓▓░░░   41 / 58   │
-│ MP ▓▓▓░░░░░░░   12 / 40   │
-│ XP ▓▓▓▓▓▓▓▓░░   26 / 30   │   progress through this level, --xp
-│ BRN 12 FIN 10 WIT 5 GRT 14│   attributes, mono, abbr muted
-│ [poisoned 4] [blessed]    │   status badges, turns remaining
-│ ➤ exploring · rule #3     │   intent; clicking opens that rule
+│    Warden · Lorekeeper    │   role and class, muted
+│ HP ▓▓▓▓▓▓▓░░░   41 / 58   │   a ward shows over the bar
+│ MP ▓▓▓░░░░░░░   12 / 40   │   only for a class with MP
+│ [⚠ Low HP] [! Poisoned 4] │   marks and statuses, two rows kept
+│ ➤ exploring · baseline    │   current action, two lines kept
 ╰───────────────────────────╯
 ```
 
-Attributes (ETH-033) are four mono chips, abbreviation muted and value in text color. Each
-chip's tooltip gives the name and value, the description, where the value comes from ("From:
-Vanguard 11, Human +1."), what it adds to each stat ("Adds: Max HP +6, Damage +1, Carry +24.")
-and, muted, the per-point rule. Compact cards and dead members leave them out.
+Four cards fit the column without scrolling (ETH-395), so every row has a set height and nothing
+on a card opens or grows with selection. When the column is shorter than about 710px (a 768px
+window, or a tall log), a container query puts name, role and floor on one row, keeps one row for
+marks and one for the action, and shows each status as its glyph and turns (the name stays in the
+tooltip and for screen readers). More than three marks do the same in the tall card. Narrow
+windows (under 1000px) use one line per hero: badge, name, `⚠`, HP bar, statuses, floor tag.
 
-Level (ETH-034): "Lv 6" in muted mono at the right of the header; its tooltip gives total XP,
-the XP for the next level, where XP comes from and the class's level-up rolls ("BRN 0–2 ·
-WIT 1 (25%)"). The XP bar (`--xp`) shows progress within the current level ("26 / 30");
-levels have no cap (ETH-110).
-Compact cards and dead members leave the bar out. A level-up is a log highlight.
+The marks, in words: **⚠ Low HP** (with a dashed `--danger` border), **◉ Possessed** (filled
+`--accent`, so it never rests on the border color), **Untrained** (a teaser recruit) and
+**✝ Dead**. A dead hero's card drops the statuses and the action.
 
 Status badges (ETH-057) show the status's glyph in its color, its name and the turns left in
 mono, e.g. `» Hasted 12`. A harmful status has a dashed `--danger` outline, and its tooltip
-says "(harmful)" in words, with the description and turns left. Dead members show no badges,
-and compact cards leave them out.
+says "(harmful)" in words, with the description and turns left.
 
 **Floor tags (ETH-381).** While living members are on more than one floor, each of their cards
 shows "Floor N" with a tooltip. A fallen member's card shows it while any living member is on
 another floor than where they lie, so someone left behind doesn't keep tags on the whole party.
-The tag sits at the right of the race and class line (wrapping under long names); a compact card
-gives it a row of its own. The tag for the floor the map shows also has a `◉` glyph and a border,
-and reads "Floor N, on the map" to screen readers.
+The tag sits at the right of the role and class line; a compact card gives it a row of its own.
+The tag for the floor the map shows also has a `◉` glyph and a border, and reads "Floor N, on the
+map" to screen readers. The selected card has an accent border.
 
-The selected card has an accent border. A possessed adventurer's card shows a filled accent
-header reading "Possessed", so the state is clear without relying on the border color.
+#### Right panel: party view and hero details (ETH-395)
 
-As built (ETH-066): the banner is `◉ Possessed · your move` (in `--on-accent` on `--accent`)
-while the run waits for a command, and the intent line reads "Waiting for your command ·
-player"; the player's commands show as "Your command: attack north · player". Living members'
-full cards have a small ghost Possess / Release toggle (`aria-pressed`, key `P` in its tooltip
-with the movement keys). While possessed, the pack's worn gear has Take off buttons, wearable
-items Equip and usable ones Use, each with a tooltip saying it spends the turn. The top bar shows
-a primary button `◉ Mira · your move` left of the speed control while someone is possessed; it
-releases them.
+With no hero selected the panel, titled **Tactics**, is the **party view**: the loadout bar, the
+party's stance and formation, one line per hero ("Mira / Lorekeeper · Warden · Back line ·
+Casters ›") that opens their details, and **Reset to class defaults** (§5.1).
+
+With a hero selected it is titled **Adventurer**: **‹ Back to party**, name and level, race, class
+and role (race and class are `Explain` links), the Untrained note, the possessed banner, HP, MP,
+statuses, the current action, **Possess / Release** (`aria-pressed`, key `P`), and three tabs:
+
+- **Stats:** XP, attributes, combat stats and abilities.
+- **Gear (n/9) · Pack (m):** every slot, worn gear with its orders, the pack, gives and stash.
+- **Tactics:** this hero's role, range, focus, habits, build bar and "now" line.
+
+A fallen hero's details offer the gives from what they carried, and their tactics. If the followed
+hero dies, selection clears after two seconds as before, which returns to the party view.
+
+Attributes (ETH-033) are four mono chips, abbreviation muted and value in text color. Each
+chip's tooltip gives the name and value, the description, where the value comes from ("From:
+Vanguard 11, Human +1."), what it adds to each stat ("Adds: Max HP +6, Damage +1, Carry +24.")
+and, muted, the per-point rule.
+
+Level (ETH-034): "Lv 6" in muted mono; its tooltip gives total XP, the XP for the next level,
+where XP comes from and the class's level-up rolls ("BRN 0–2 · WIT 1 (25%)"). The XP bar
+(`--xp`) shows progress within the current level ("26 / 30"); levels have no cap (ETH-110). A
+level-up is a log highlight.
+
+As built (ETH-066): the possessed banner is `◉ Possessed · your move` (in `--on-accent` on
+`--accent`) while the run waits for a command, and the action line reads "Waiting for your
+command · player"; the player's commands show as "Your command: attack north · player". While
+possessed, the pack's worn gear has Take off buttons, wearable items Equip and usable ones Use,
+each with a tooltip saying it spends the turn. The top bar shows a primary button
+`◉ Mira · your move` left of the speed control while someone is possessed; it releases them.
+
+#### Menu windows (ETH-395)
+
+**≡ Menu** in the top bar (run screen; icon only at narrow widths) is a `menu` of Town, Codex,
+Graveyard, Stats and Options, each with a line saying what it is. Arrows, Home and End move
+through it; Escape closes it. Each entry opens a large window (up to 1200×880) over the run: a
+`dialog` with a title, a **✕ Close** button that takes focus, and a scrolling body. Everything
+behind it is `inert`, Escape or the backdrop closes it, and focus returns to the Menu button.
+Opening one changes nothing in the run, which keeps its speed. While a window is open only pause,
+speed and help keys reach the run. The run summary and keyboard help sit above windows, and a
+change of screen closes them.
 
 ### 3.3 Log
 
 Monospace, newest at the bottom, prefix icon and color by category. Entity and item names in a
-line are `Explain` links, and a party member's name is in their slot's color (§2.8). AI lines always end with the rule and the reason in parentheses.
+line are `Explain` links, and a party member's name is in their slot's color (§2.8). An AI
+decision line gives the reason and ends with where it came from in parentheses: `(baseline)`,
+`(tactic)` or `(player)`. Rule numbers are never shown, on lines, cards or tooltips (ETH-396).
+
+**Routine reasoning (ETH-396).** All leaves out the lines that only explain a choice; the AI filter
+shows every AI line. Routine: a decision made by the built-in rules or a tactic, resting after
+fleeing over and over, no longer dodging harmless smoke, walking through a patch after waiting it
+out, and holding back gear. Everything else stays in All: stuck, the player's own orders and their
+drops and redirects, a possessed adventurer's commands, possession, tactic changes, retreat, boss
+rallies and the floor time budget running out. The All and AI buttons' tooltips say so, and when
+All is empty only because lines are held back, its empty text points to the AI filter. A new `ai`
+log entry must say whether it is `routine` or it fails to compile.
 
 Until M1 adds filters and links, the log (ETH-012) is plain text: a turn column, the category
 prefix and a sentence. It leaves out moves and waits, which the map shows, and shows an AI
@@ -325,7 +370,8 @@ rule action and detail, e.g. waiting on the bottom floor) and no other line has 
 the decision's line ends with a muted `×N` count. Its tooltip (also read out to screen readers)
 gives the turn range: "Repeated 12 times, turns 40 to 51." Any other line, including another
 adventurer's, or a different decision by the same adventurer ends the count. Folding happens
-before filtering, so the filters see the same lines.
+before filtering, so the category filters see the same lines; All folds as if the routine lines it
+leaves out were not there (ETH-396).
 
 **Highlights (ETH-047).** The log header has an `All` / `★ Highlights` filter. A highlight line
 shows a `★` before its sentence, and the sentence is an accent-colored button: clicking it
@@ -526,7 +572,10 @@ Approved by Nate, 2026-12-14 (M5.5 design page, Decision 5).
 
 ---
 
-## 5. Tab panels
+## 5. Panels and windows
+
+§5.1 is the right panel (§3.2). §5.2–5.5 are the Menu's windows during a run; the Prepare screen
+shows Town, Stats, Graveyard and Options as its own camp tabs (§6.1).
 
 ### 5.1 Tactics panel
 
@@ -557,9 +606,9 @@ Loadout [ Careful delve ▾ ]  [Save as…]
   run. An adventurer with nothing of a tag shows the fallback ("no control abilities").
 - The "now" line repeats the party card's intent and names the option behind it.
 
-As built (ETH-196, `src/ui/tactics/`): the side tab is **Tactics** (it was Rules; an old remembered "rules" tab opens it). A "Party" block holds the Stance and Formation pickers, then one block per adventurer ("Mira · Lorekeeper") with Role, Range and Focus pickers, the habit chips with "used / total" and an "Add a habit" picker, and the "now:" line. Each picker is a native `select` with the picked option's description under it (focusable, opening the option tooltip). A locked option stays in the list, disabled, with a "🔒 Name (locked: <node>)" label (the same padlock and "(locked)" screen-reader text as locked buildings); a habit that clashes with a picked one reads "Name (can't be taken with X)". Habit slots past the run's own show "🔒 N more slots (locked) come from upgrades in Town". The option tooltip lists what it does, the ability tags its rows ask for, "decided N times" this run (stances, roles and habits; range, focus and formation say they shape every decision) and the fallback with no such ability. "Reset to class defaults" puts each living adventurer's role, range, focus and habits back to their class build and leaves stance and formation alone. Party cards show "Name · Role" and the intent as "mending Bram (30% HP) · Healer". The Prepare screen's Tactics panel (Loadout & tactics column) uses the same pickers per slot that names a class; a random recruit plays the class default.
+As built (ETH-196, `src/ui/tactics/`): since ETH-395 the party's pickers are in the right panel's party view and each adventurer's are on the Tactics tab of their details. A "Party" block holds the Stance and Formation pickers, and each adventurer's block has Role, Range and Focus pickers, the habit chips with "used / total" and an "Add a habit" picker, and the "now:" line. Each picker is a native `select` with the picked option's description under it (focusable, opening the option tooltip). A locked option stays in the list, disabled, with a "🔒 Name (locked: <node>)" label (the same padlock and "(locked)" screen-reader text as locked buildings); a habit that clashes with a picked one reads "Name (can't be taken with X)". Habit slots past the run's own show "🔒 N more slots (locked) come from upgrades in Town". The option tooltip lists what it does, the ability tags its rows ask for, "decided N times" this run (stances, roles and habits; range, focus and formation say they shape every decision) and the fallback with no such ability. "Reset to class defaults" puts each living adventurer's role, range, focus and habits back to their class build and leaves stance and formation alone. Party cards show the role and the intent as "mending Bram (30% HP) · Healer". The Prepare screen's Tactics panel (Loadout & tactics column) uses the same pickers per slot that names a class; a random recruit plays the class default.
 
-As built (ETH-164, `PartyLoadoutBar.tsx`, `BuildBar.tsx`): both the Tactics tab and the Prepare screen's Tactics panel carry a **Loadout** bar at the top (`Starter loadouts` — Careful, Bold, Greedy — and `Saved loadouts`) and a per-adventurer / per-slot **Build** bar above each pick group. Applying, saving (`Save as…` / `Save build…`), renaming (`Rename`) and deleting (`Delete`) happen inline without browser dialogs, with tooltips on every control. Saving a party loadout links any slot currently matching an applied/saved adventurer build by reference (`ref`) and embeds all other slots (`inline`); deleting a linked build converts its `ref` slots into inline copies automatically. When applying skips locked, exclusive or over-limit options, a `⚠ Skipped:` notice in `--warn` names every skipped option and why. Starter loadouts are always-known **Loadouts** entries in the Codex (`src/ui/codex/renderers/loadout.tsx`).
+As built (ETH-164, `PartyLoadoutBar.tsx`, `BuildBar.tsx`): both the party view and the Prepare screen's Tactics panel carry a **Loadout** bar at the top (`Starter loadouts` — Careful, Bold, Greedy — and `Saved loadouts`) and a per-adventurer / per-slot **Build** bar above each pick group. Applying, saving (`Save as…` / `Save build…`), renaming (`Rename`) and deleting (`Delete`) happen inline without browser dialogs, with tooltips on every control. Saving a party loadout links any slot currently matching an applied/saved adventurer build by reference (`ref`) and embeds all other slots (`inline`); deleting a linked build converts its `ref` slots into inline copies automatically. When applying skips locked, exclusive or over-limit options, a `⚠ Skipped:` notice in `--warn` names every skipped option and why. Starter loadouts are always-known **Loadouts** entries in the Codex (`src/ui/codex/renderers/loadout.tsx`).
 
 ### 5.2 Town
 
@@ -591,7 +640,7 @@ As built (ETH-164, `PartyLoadoutBar.tsx`, `BuildBar.tsx`): both the Tactics tab 
 
 - Hovering a node shows cost, effect, and prerequisites.
 
-As built (ETH-063, redesigned into Tier Bands in ETH-384 Option 3, `src/ui/town/`): the Town tab
+As built (ETH-063, redesigned into Tier Bands in ETH-384 Option 3, `src/ui/town/`): the Town window (and camp tab)
 shows banked Renown, Trophies and (once earned) Chart Fragments at the top right and one kit `Tabs`
 entry per building, with an affordable-count badge pill on open building tabs. Each building tree
 header shows its tree kind (`Foundation` / `Tactic`), `{owned}/{total} bought`, an affordable pill
@@ -630,10 +679,9 @@ A two-pane view: category list and search on the left, entry on the right. An en
 glyph at large size in its map color, the description, a stat table, and where it has been
 seen. Undiscovered entries appear as `???` with a hint.
 
-**As built (ETH-065, ETH-091, ETH-092).** The Codex side tab shows overall discovery progress (`known /
-total entries discovered`) and an **Open Codex** button that launches the wide two-pane Codex
-modal (`role="dialog"`, `aria-modal="true"`, backdrop and Escape/Close dismissal with focus
-returned to the trigger). The left pane holds the search box, section toggle buttons (`All`, then
+**As built (ETH-065, ETH-091, ETH-092, ETH-395).** The Codex is a Menu window (the Prepare top
+bar has its own **Codex** button); its header shows overall discovery progress (`known / total
+discovered`). The left pane holds the search box, section toggle buttons (`All`, then
 one per kind, `aria-pressed`), and a section per kind with a `known / total` count and selectable
 entry rows (`aria-current="true"` on the active row; `ArrowUp`, `ArrowDown`, `Home` and `End`
 step through rows across sections). The right pane (`Codex entry`) is a field-journal entry page:
@@ -763,7 +811,7 @@ explaining that the layout repeats while outcomes may differ), **Start next run*
 same choices again at once with a fresh seed) and **Continue** (primary, focused; to the Prepare
 screen, ETH-064). With the modal closed, a banner at the bottom of the map says the run is over
 and offers **Show summary**, **Rematch**, **Start next run** and **Continue**.
-A past run reopened from the Stats tab (ETH-048) uses the same modal titled "Run N · Outcome",
+A past run reopened from Stats (ETH-048) uses the same modal titled "Run N · Outcome",
 without the auto-restart toggle, and with one primary **Close** button.
 
 ### 6.3 While you were away

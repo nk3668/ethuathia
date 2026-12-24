@@ -1,4 +1,4 @@
-import styles from './PartyColumn.module.css';
+import styles from './PartyPack.module.css';
 
 export function StairsQuantity({ label, max, qty, onChange }: { label: string; max: number; qty: number; onChange(qty: number): void }) {
   if (max <= 1) return null;

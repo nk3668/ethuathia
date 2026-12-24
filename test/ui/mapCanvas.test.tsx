@@ -59,7 +59,7 @@ beforeEach(() => {
   Object.defineProperty(HTMLCanvasElement.prototype, 'clientHeight', { configurable: true, get: () => HEIGHT });
   localStorage.clear();
   useSimStore.getState().reset();
-  useUiStore.setState({ logHeight: LOG_HEIGHT.default, tab: 'tactics', selected: null, drawerOpen: false, mapCamera: 'follow' });
+  useUiStore.setState({ logHeight: LOG_HEIGHT.default, selected: null, drawerOpen: false, mapCamera: 'follow' });
 });
 afterEach(() => {
   cleanup();

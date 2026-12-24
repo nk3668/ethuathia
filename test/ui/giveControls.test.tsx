@@ -7,6 +7,7 @@ import { giveReason } from '../../src/sim/items/handover';
 import { addToInventory, carryLimit } from '../../src/sim/items/inventory';
 import { GiveControls } from '../../src/ui/shell/GiveControls';
 import { PartyColumn } from '../../src/ui/shell/PartyColumn';
+import { SidePanel } from '../../src/ui/shell/SidePanel';
 import { useUiStore } from '../../src/ui/stores/uiStore';
 import { useSimStore } from '../../src/ui/stores/simStore';
 
@@ -153,7 +154,7 @@ describe('Give controls capacity', () => {
   });
 });
 
-it('keeps queue warnings and cancellation available on a fallen giver’s card', () => {
+it('keeps queue warnings and cancellation available in a fallen giver’s details', () => {
   const state = createRun({
     party: ['Brannoc', 'Mira'].map((name) => ({ name, classId: 'class.vanguard', raceId: 'race.human' })),
     depth: 2, floorText: ['###########', '#@.......>#', '#.........#', '###########'],
@@ -169,7 +170,12 @@ it('keeps queue warnings and cancellation available on a fallen giver’s card',
   useSimStore.getState().receiveSnapshot(snapshot(state));
   useUiStore.getState().select(null);
   const send = vi.spyOn(useSimStore.getState(), 'send');
-  render(<PartyColumn compact={false} />);
+  render(
+    <>
+      <PartyColumn compact={false} />
+      <SidePanel />
+    </>,
+  );
   fireEvent.click(screen.getByRole('button', { name: 'Brannoc' }));
   expect(screen.getByText(/Brannoc has fallen.*cancel at the next stairs/)).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));

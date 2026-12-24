@@ -81,7 +81,7 @@ beforeEach(() => {
   localStorage.clear();
   setNarrow(false);
   useSimStore.getState().reset();
-  useUiStore.setState({ logHeight: LOG_HEIGHT.default, tab: 'tactics', selected: null, drawerOpen: false });
+  useUiStore.setState({ logHeight: LOG_HEIGHT.default, selected: null, drawerOpen: false, openWindow: null, sidePanelCollapsed: false });
 });
 afterEach(() => {
   cleanup();
@@ -97,8 +97,8 @@ describe('log text', () => {
     expect(contentName('feature.stairs_up')).toBe('Stairs up');
     expect(contentName('class.ironclad')).toBe('Ironclad');
     expect(contentName('race.wood_elf')).toBe('Wood elf');
-    expect(ruleLabel({ set: 'own', index: 0 })).toBe('rule #1');
-    expect(ruleLabel({ set: 'baseline', index: 2 })).toBe('baseline #3');
+    expect(ruleLabel({ set: 'own', index: 0 })).toBe('own rule');
+    expect(ruleLabel({ set: 'baseline', index: 2 })).toBe('baseline');
   });
 
   it('leaves out moves and waits, and AI decisions that continue the same goal', () => {
@@ -116,10 +116,10 @@ describe('log text', () => {
       names,
     );
     expect(lines.map((l) => [l.seq, l.category, l.text])).toEqual([
-      [0, 'ai', 'Mira: Explore: 6 turns away (baseline #3)'],
+      [0, 'ai', 'Mira: Explore: 6 turns away (baseline)'],
       [4, 'discovery', 'Mira opens a door.'],
-      [5, 'ai', 'Mira: Back off (baseline #4)'],
-      [6, 'ai', 'Mira: Explore: 3 turns away (baseline #3)'],
+      [5, 'ai', 'Mira: Back off (baseline)'],
+      [6, 'ai', 'Mira: Explore: 3 turns away (baseline)'],
     ]);
   });
 
@@ -215,8 +215,8 @@ describe('AppShell at desktop width', () => {
     const party = screen.getByRole('region', { name: 'Party' });
     expect(within(party).getByRole('meter', { name: "Mira's HP" }).getAttribute('aria-valuenow')).toBe('12');
     expect(within(party).getByRole('meter', { name: "Mira's MP" })).toBeTruthy();
-    expect(party.textContent).toContain('Human Vanguard');
-    expect(party.textContent).toContain('Explore: heading for unexplored ground · baseline #3');
+    expect(party.textContent).toContain('Vanguard');
+    expect(party.textContent).toContain('Explore: heading for unexplored ground · baseline');
     expect(party.textContent).toContain('✝ Dead');
   });
 
@@ -306,8 +306,9 @@ describe('AppShell at desktop width', () => {
   it('shows attributes as compact chips, explaining where each comes from and what it adds', async () => {
     const user = userEvent.setup();
     useSimStore.getState().receiveSnapshot({ ...SNAPSHOT, domains: fixtureDomains() });
+    useUiStore.setState({ selected: 1, heroTab: 'stats' });
     render(<AppShell />);
-    const party = screen.getByRole('region', { name: 'Party' });
+    const party = screen.getByRole('region', { name: 'Side panel' });
     const chips = within(party).getByRole('list', { name: 'Attributes' });
     expect(within(chips).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['BRN 12', 'FIN 10', 'WIT 5', 'GRT 14']);
     await user.hover(within(chips).getByLabelText('Brawn 12'));
@@ -334,22 +335,91 @@ describe('AppShell at desktop width', () => {
     expect(useUiStore.getState().selected).toBeNull();
   });
 
-  it('switches between tab panels and remembers the open tab', async () => {
+  it('opens a hero’s details from their card, and goes back to the party view', async () => {
     const user = userEvent.setup();
+    useSimStore.getState().receiveSnapshot({ ...SNAPSHOT, domains: fixtureDomains() });
     render(<AppShell />);
-    const tabs = within(screen.getByRole('region', { name: 'Side panel' }));
-    expect(tabs.getAllByRole('tab').map((t) => t.textContent)).toEqual([
-      'Tactics',
-      'Town',
-      'Codex',
-      'Graveyard',
-      'Stats',
-      'Options',
-    ]);
-    expect(tabs.getByRole('tabpanel', { name: 'Tactics' }).textContent).toContain('Tactics are picked here');
-    await user.click(tabs.getByRole('tab', { name: 'Town' }));
-    expect(tabs.getByRole('tabpanel', { name: 'Town' }).textContent).toContain('Guild Hall');
-    expect(useUiStore.getState().tab).toBe('town');
+    const panel = within(screen.getByRole('region', { name: 'Side panel' }));
+    const party = within(screen.getByRole('region', { name: 'Party' }));
+    expect(panel.queryByRole('tab')).toBeNull();
+    const cards = () => party.getAllByRole('meter', { name: /HP$/ }).map((meter) => meter.closest('li')?.textContent);
+    const before = cards();
+
+    await user.click(party.getByRole('button', { name: 'Mira' }));
+    expect(panel.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Stats', expect.stringMatching(/^Gear .* Pack/), 'Tactics']);
+    expect(panel.getByRole('button', { name: 'Possess' })).toBeTruthy();
+    // Selecting changes no card's content or order.
+    expect(cards()).toEqual(before);
+
+    await user.click(panel.getByRole('button', { name: 'Back to party' }));
+    expect(useUiStore.getState().selected).toBeNull();
+    const line = panel.getByRole('button', { name: /Mira.*Open details/ });
+    expect(document.activeElement).toBe(line);
+
+    // A line opens the same details, with focus on the way back.
+    await user.click(line);
+    expect(useUiStore.getState().selected).toBe(1);
+    expect(document.activeElement).toBe(panel.getByRole('button', { name: 'Back to party' }));
+  });
+
+  it('selects from anywhere on a card, and opens a collapsed side panel for the details', async () => {
+    const user = userEvent.setup();
+    useSimStore.getState().receiveSnapshot(SNAPSHOT);
+    useUiStore.setState({ sidePanelCollapsed: true });
+    render(<AppShell />);
+    await user.click(within(screen.getByRole('region', { name: 'Party' })).getByRole('meter', { name: "Mira's HP" }));
+    expect(useUiStore.getState()).toMatchObject({ selected: 1, sidePanelCollapsed: false });
+  });
+
+  it('lists the five windows in the Menu, each closing with Escape or Close and returning focus', async () => {
+    const user = userEvent.setup();
+    useSimStore.getState().receiveSnapshot(SNAPSHOT);
+    useSimStore.setState({ speed: 2 });
+    render(<AppShell />);
+    const button = screen.getByRole('button', { name: 'Menu' });
+    await user.click(button);
+    const names = ['Town', 'Codex', 'Graveyard', 'Stats', 'Options'];
+    expect(screen.getAllByRole('menuitem').map((i) => i.getAttribute('aria-label'))).toEqual(names);
+    expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'Town' }));
+    await user.keyboard('{ArrowUp}');
+    expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'Options' }));
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(document.activeElement).toBe(button);
+
+    for (const [i, name] of names.entries()) {
+      await user.click(button);
+      await user.click(screen.getByRole('menuitem', { name }));
+      const dialog = screen.getByRole('dialog', { name });
+      const close = within(dialog).getByRole('button', { name: 'Close' });
+      expect(document.activeElement).toBe(close);
+      expect(screen.getByRole('main', { hidden: true }).hasAttribute('inert')).toBe(true);
+      if (i % 2 === 0) await user.keyboard('{Escape}');
+      else await user.click(close);
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(document.activeElement).toBe(button);
+      expect(screen.getByRole('main').hasAttribute('inert')).toBe(false);
+    }
+    // Looking at a window leaves the run alone.
+    expect(useSimStore.getState().speed).toBe(2);
+  });
+
+  it('keeps the run’s keys from reaching it behind a window, apart from the pace', async () => {
+    const user = userEvent.setup();
+    useSimStore.getState().receiveSnapshot(SNAPSHOT);
+    render(<AppShell />);
+    act(() => useUiStore.getState().setOpenWindow('stats'));
+    await user.keyboard('e');
+    expect(useUiStore.getState().selected).toBeNull();
+    act(() => void fireEvent.keyDown(window, { code: 'Backslash', key: '\\' }));
+    expect(useUiStore.getState().sidePanelCollapsed).toBe(false);
+    act(() => void fireEvent.keyDown(window, { code: 'Digit3', key: '3' }));
+    expect(useSimStore.getState().speed).toBe(4);
+    act(() => useSimStore.setState({ speed: 1, resumeSpeed: 1 }));
+    // Escape closes the window even with focus outside it.
+    (document.activeElement as HTMLElement).blur();
+    act(() => void fireEvent.keyDown(window, { code: 'Escape', key: 'Escape' }));
+    expect(useUiStore.getState().openWindow).toBeNull();
   });
 
   it('lists events from simStore in the log as plain text', () => {
@@ -363,12 +433,12 @@ describe('AppShell at desktop width', () => {
         { type: 'doorOpened', turn: 8, actor: 1, door: 9, pos: { x: 2, y: 0 } },
       ]);
     });
-    const items = within(log).getAllByRole('listitem');
-    expect(items.map((li) => li.textContent)).toEqual([
-      'Turn 7➤Mira: Explore: heading for unexplored ground (baseline #3)',
-      'Turn 8✦Mira opens a door.',
-    ]);
-    expect(items[0]?.getAttribute('data-category')).toBe('ai');
+    // All leaves out the routine decision; the AI filter has it (ETH-396).
+    expect(within(log).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Turn 8✦Mira opens a door.']);
+    act(() => useUiStore.setState({ logFilter: 'ai' }));
+    expect(within(log).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Turn 7➤Mira: Explore: heading for unexplored ground (baseline)']);
+    expect(within(log).getByRole('listitem').getAttribute('data-category')).toBe('ai');
+    act(() => useUiStore.setState({ logFilter: 'all' }));
   });
 
   it('resizes the log from the keyboard, within its range, and remembers the height', async () => {
@@ -422,7 +492,7 @@ describe('AppShell under 1000px wide', () => {
     expect(party.textContent).not.toContain('Human');
   });
 
-  it('moves the tab panel into a drawer opened from the top bar', async () => {
+  it('moves the right panel into a drawer opened from the top bar', async () => {
     const user = userEvent.setup();
     render(<AppShell />);
     expect(screen.queryByRole('region', { name: 'Side panel' })).toBeNull();
@@ -436,8 +506,7 @@ describe('AppShell under 1000px wide', () => {
     expect(document.activeElement).toBe(within(drawer).getByRole('button', { name: /Close/ }));
     expect(screen.getByRole('main', { hidden: true }).hasAttribute('inert')).toBe(true);
 
-    await user.click(within(drawer).getByRole('tab', { name: 'Codex' }));
-    expect(within(drawer).getByRole('tabpanel', { name: 'Codex' })).toBeTruthy();
+    expect(within(drawer).getByRole('region', { name: 'Side panel' }).textContent).toContain('Tactics are picked here');
 
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).toBeNull();

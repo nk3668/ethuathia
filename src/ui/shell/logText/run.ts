@@ -153,6 +153,7 @@ export const RUN_DOMAIN_LOG_TEXT: LogTextRecord<RunDomainEvent> = {
   },
   turnedBack: {
     category: 'ai',
+    routine: false,
     text: (e, nameOf) =>
       e.actor === null ? 'Retreat ordered: the party turns back for the surface.' : `${nameOf(e.actor)} leads the party back toward the surface.`,
   },

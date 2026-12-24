@@ -1,55 +1,39 @@
 import { useEffect, useRef } from 'react';
-import type { KeyboardEvent, ReactNode } from 'react';
-import { CodexTab } from '../codex/CodexPanel';
+import type { KeyboardEvent } from 'react';
+import type { EntityId } from '../../sim';
 import { keyHint } from '../input/keymap';
-import { Button, Panel, Tabs, Tooltip } from '../kit';
-import type { TabItem } from '../kit';
-import { StatsPanel } from '../stats/StatsPanel';
-import { GraveyardPanel } from '../stats/GraveyardPanel';
-import { TacticsPanel } from '../tactics/TacticsPanel';
-import { isSideTab, SIDE_TABS, useUiStore } from '../stores/uiStore';
-import type { SideTab } from '../stores/uiStore';
-import { TownPanel } from '../town/TownPanel';
-import { OptionsPanel } from './OptionsPanel';
-import { SaveOptions } from './SaveOptions';
+import { Button, Panel, Tooltip } from '../kit';
+import { useSimStore } from '../stores/simStore';
+import { useUiStore } from '../stores/uiStore';
+import { useBuildLinks } from '../tactics/useTactics';
+import { HeroDetails } from './HeroDetails';
+import { PartyOverview } from './PartyOverview';
 import styles from './SidePanel.module.css';
 
-/** Each tab's label and, until its feature lands, a line saying when it will. */
-const TAB_INFO: Readonly<Record<SideTab, { label: string; empty?: string }>> = {
-  tactics: { label: 'Tactics' },
-  town: { label: 'Town' },
-  codex: { label: 'Codex' },
-  graveyard: { label: 'Graveyard', empty: 'No one has fallen yet.' },
-  stats: { label: 'Stats' },
-  options: { label: 'Options' },
-};
-
-/** Tabs whose feature has landed: one line per tab. The rest show their `empty` line. */
-const TAB_CONTENT: Partial<Record<SideTab, ReactNode>> = {
-  tactics: <TacticsPanel />,
-  town: <TownPanel />,
-  codex: <CodexTab />,
-  graveyard: <GraveyardPanel />,
-  stats: <StatsPanel />,
-  options: (
-    <>
-      <OptionsPanel />
-      <SaveOptions />
-    </>
-  ),
-};
-
-const ITEMS: TabItem[] = SIDE_TABS.map((id) => ({
-  id,
-  label: TAB_INFO[id].label,
-  content: TAB_CONTENT[id] ?? <p className={styles.empty}>{TAB_INFO[id].empty}</p>,
-}));
-
-/** The tabbed side panel: Tactics, Town, Codex, Graveyard, Stats and Options. */
+/**
+ * The right panel (ETH-395): the selected adventurer's details, or with nobody selected the
+ * party's tactics and a line per adventurer.
+ */
 export function SidePanel({ className, onCollapse }: { className?: string; onCollapse?: () => void }) {
-  const tab = useUiStore((s) => s.tab);
-  const openTab = useUiStore((s) => s.openTab);
+  const selected = useUiStore((s) => s.selected);
+  // The selected member's 1-based slot, or 0 with nobody (or a stranger) selected.
+  const slot = useSimStore((s) => (s.snapshot?.party.findIndex((m) => m.id === selected) ?? -1) + 1);
+  const shown = slot > 0 ? selected : null;
+  const links = useBuildLinks();
   const sideKeys = keyHint({ type: 'toggleSidePanel' });
+
+  // A click that swaps the view removes what was clicked: focus goes to its counterpart.
+  const backRef = useRef<HTMLButtonElement>(null);
+  const lines = useRef(new Map<EntityId, HTMLButtonElement>());
+  const focusNext = useRef<{ to: 'back' } | { to: 'line'; id: EntityId } | null>(null);
+  useEffect(() => {
+    const next = focusNext.current;
+    if (next === null) return;
+    focusNext.current = null;
+    if (next.to === 'back') backRef.current?.focus();
+    else lines.current.get(next.id)?.focus();
+  }, [shown]);
+
   const actions =
     onCollapse === undefined ? undefined : (
       <Tooltip content={`Hide side panel to widen the map.${sideKeys.hint ? ` ${sideKeys.hint}` : ''}`}>
@@ -63,24 +47,49 @@ export function SidePanel({ className, onCollapse }: { className?: string; onCol
         </Button>
       </Tooltip>
     );
+
   return (
-    <Panel aria-label="Side panel" actions={actions} className={className}>
-      <Tabs
-        label="Side panel"
-        items={ITEMS}
-        value={tab}
-        onChange={(id) => {
-          if (isSideTab(id)) openTab(id);
-        }}
-        className={styles.tabs}
-      />
+    <Panel
+      title={shown === null ? 'Tactics' : 'Adventurer'}
+      // The region keeps one name whatever the heading says.
+      aria-label="Side panel"
+      aria-labelledby={undefined}
+      actions={actions}
+      className={className}
+    >
+      {shown === null ? (
+        <PartyOverview
+          links={links}
+          lineRef={(id, line) => {
+            if (line === null) lines.current.delete(id);
+            else lines.current.set(id, line);
+          }}
+          onOpen={(id) => {
+            focusNext.current = { to: 'back' };
+            useUiStore.getState().select(id);
+          }}
+        />
+      ) : (
+        <HeroDetails
+          // A new hero starts from a clean set of controls (build names, delete prompts).
+          key={shown}
+          id={shown}
+          slot={slot}
+          links={links}
+          backRef={backRef}
+          onBack={() => {
+            focusNext.current = { to: 'line', id: shown };
+            useUiStore.getState().select(null);
+          }}
+        />
+      )}
     </Panel>
   );
 }
 
 export interface SideDrawerProps {
   id: string;
-  /** True while a higher modal (e.g. `CodexModal`) covers the drawer, keeping focus inside it. */
+  /** True while a higher modal (a menu window or the keyboard help) covers the drawer, keeping focus inside it. */
   inert?: boolean;
   onClose(): void;
 }
