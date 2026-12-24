@@ -95,6 +95,31 @@ before starting the subsequent wave.
 Complete steps 6 and 7 for each feature as it lands, even while another item in
 the wave is open. Coordinate the separate merge into `main` once the milestone is complete.
 
+## Rules for delegated agents
+
+For any agent an orchestrator hands an item or a review to, in any harness. Claude's
+`eth-builder` and `eth-reviewer` (`.claude/agents/`) point here, so change these rules
+here and not there. The brief adds what is specific to the item, and wins on scope.
+
+- **Where:** work only in the worktree the brief names, with absolute paths. Leave the
+  main checkout and other worktrees alone. Never `git stash`: the stash is shared.
+- **Dependencies:** run `npm ci` in a new worktree. Never link `node_modules`.
+- **Never run** `npx` or `prettier`. Use the npm scripts, or `node` with the local package.
+- **Simulations:** stay within the seed limit in the wave rules of [INDEX.md](INDEX.md),
+  for any purpose, including tracing a bug.
+- **Private details:** never put anyone's name, email or other personal details in a
+  request to an outside service.
+- **Scratch files** go in the folder the brief names, outside the repo.
+- **Shell:** on Windows, write commit messages and scripts to files (`git commit -F`).
+  Backticks and heredocs in a Bash command get executed or mangled.
+- **Only what you started:** stop only processes you started yourself.
+- **Ask, don't guess:** stop and return a question when the spec is unclear, or when the
+  work needs a design choice, a change to AI rules beyond the spec, or a wider scope.
+- **Side finds** go in the report with steps to reproduce. Don't fix or file them.
+- **A test that times out** while other work is running: rerun that file alone before
+  blaming the change, and report both results.
+- **Report honestly:** say what was run, with the result, and what was skipped or is uncertain.
+
 ## Independent review
 
 Use the [shared PR review and merge workflow](PR-FINISH.md) (or the `pr-finish` skill in `.agents/skills/pr-finish/`) in any harness.
