@@ -3,7 +3,8 @@ import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UPGRADES } from '../../src/content';
-import { masteryStepCost, masteryXpForLevel, newProfile } from '../../src/meta';
+import { applyRunResult, masteryStepCost, masteryXpForLevel, newProfile } from '../../src/meta';
+import { emptyRunResult } from '../../src/sim';
 import { resetProfileStore, useProfileStore } from '../../src/ui/stores/profileStore';
 import { useRunStore } from '../../src/ui/stores/runStore';
 import { HorizontalChainGraph } from '../../src/ui/town/HorizontalChainGraph';
@@ -74,11 +75,7 @@ describe('Guild Hall Tier III before the Underfold is open (ETH-379)', () => {
     expect(document.body.textContent).not.toMatch(/Far Muster|Underfold/);
 
     // The first victory opens the Underfold.
-    await act(async () =>
-      useProfileStore.setState((s) => ({
-        profile: { ...s.profile, milestones: { unlocked: [...s.profile.milestones.unlocked, { id: 'dungeon.underfold', run: 2 }] } },
-      })),
-    );
+    await act(async () => useProfileStore.setState((s) => ({ profile: applyRunResult(s.profile, emptyRunResult('victory')) })));
     expect(gateHeader().textContent).toContain('The Far Muster');
     const open = await tooltipText(gateHeader());
     expect(open).toContain('Tier 7 and up open when you complete the contract The Far Muster');

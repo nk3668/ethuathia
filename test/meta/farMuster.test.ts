@@ -123,7 +123,7 @@ describe('offering a dungeon contract', () => {
     expect(availableContracts(vet, DUNGEON_OLD_DELVE.id).map((d) => d.id)).not.toContain(CONTRACT_FAR_MUSTER.id);
   });
 
-  it('is locked, naming the dungeon, while the Underfold is shut (the gate tooltip reads this)', () => {
+  it('is locked, naming the dungeon, while the Underfold is shut', () => {
     // Tier II open by a retreat, so no win has opened the Underfold.
     const shut = applyRunResult(withMoney(newProfile()), done('contract.long_muster', 'retreat'));
     expect(isMilestoneOpen(shut, DUNGEON_UNDERFOLD.id)).toBe(false);
