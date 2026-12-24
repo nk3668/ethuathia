@@ -1,0 +1,34 @@
+---
+id: ETH-402
+title: Fix the backup export after a failed load and two overlapping controls
+type: bug
+status: idea
+priority: P2
+milestone: M5.6
+epic: ui-shell
+size: S
+depends_on: [ETH-399]
+created: 2026-12-24
+updated: 2026-12-24
+---
+
+## Summary
+Three small problems found while building Wave UI-2: a save export that is really a blank new game, a tooltip over its own open menu, and an ability strip over the map buttons.
+
+## Why
+The export matters most: after a save fails to load, a player who exports a backup gets a file with none of their progress and may trust it. The other two hide controls or text the player needs (`CLAUDE.md` §8).
+
+## Acceptance criteria
+- [ ] After a save fails to load, "Export as text" and "Export to file" in Options give the stored save exactly as it is, and say so. If it can't be read, they are disabled with the reason.
+- [ ] With a save that loaded, both exports work as before.
+- [ ] The auto-pause button's tooltip closes when its menu opens and stays closed while the menu is open.
+- [ ] While possessing, the ability strip covers none of the map's buttons (Follow, Whole floor, Legend, help) at 1400x850, 1600x950 or in a narrow window.
+- [ ] Tests cover the export after a failed load and the tooltip. The strip is checked in the browser. `docs/VISUAL-DESIGN.md` matches.
+
+## Notes
+- `profileStore.storedSave()` (ETH-399) already reads the stored text; the Start over dialog's backup uses it.
+- The auto-pause menu is `AutoPauseQuickMenu` in `TopBarControls.tsx`. Check the top bar's other menus for the same overlap.
+- The strip is `PossessedStrip.tsx`, the map buttons `MapControls.tsx`.
+
+## Log
+- 2026-12-24: Filed at Nate's request as one item, from the ETH-399 and ETH-401 builds. Planned for Wave UI-3 with ETH-227.
