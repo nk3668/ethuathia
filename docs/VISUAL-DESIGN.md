@@ -343,6 +343,26 @@ Opening one changes nothing in the run, which keeps its speed. While a window is
 speed and help keys reach the run. The run summary and keyboard help sit above windows, and a
 change of screen closes them.
 
+#### Start over (ETH-399)
+
+The Save section of Options (a camp tab, and a Menu window during a run) ends with **Start over**,
+in `--danger`. It opens a small `alertdialog` over everything (kit `ConfirmDialog`), with the rest of
+the screen `inert`. It says that the save is deleted (town, currencies, roster, records, saved
+loadouts and builds) and can't be undone, that a run in progress ends without banking anything
+(only while one is going), and that this machine's display and auto-pause settings are kept.
+
+The buttons are **Cancel**, **Export a backup first** and **⚠ Delete save and start over**, the
+last set apart by a double-width `--danger` border and heavier text as well as the warning sign.
+Focus starts on Cancel. Escape cancels only this dialog; the backdrop does nothing; no key reaches
+the run. Cancelling returns focus to **Start over**.
+
+Confirming ends any run, writes a new profile and opens the Prepare screen on **Embark** as at
+first launch, with the first-run tips showing again. If the new save can't be written, the dialog
+stays, titled **The new game is not saved yet**: it shows the error, warns that the old save is
+still on this machine, and offers **Try again** and **Continue without saving** (autosave keeps
+trying). If the old save failed to load, the backup is the stored text as it is; if that can't be
+read either, the backup button is disabled with the reason.
+
 ### 3.3 Log
 
 Monospace, newest at the bottom, prefix icon and color by category. Entity and item names in a

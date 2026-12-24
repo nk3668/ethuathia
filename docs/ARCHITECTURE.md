@@ -3323,9 +3323,12 @@ As built (ETH-059, ETH-095):
   Envelope v2 (ETH-132, `slices/legacyUpgrades.ts`) refunds owned upgrade nodes that left the tree at
   their old price: it needs two slices (`upgrades` and `currencies`), so it is an envelope step.
 - `profileStore` (§8) loads on start; while loading, or after a failed load, it writes nothing,
-  so an unreadable save is never overwritten until the player imports a save or resets. The
+  so an unreadable save is never overwritten until the player imports a save or starts over. The
   Options window's Save section has save now, export as text or to a file, import from text or a
-  file, and a hard reset behind a confirmation.
+  file, and Start over behind a confirmation dialog (ETH-399). Writes reach the save store one at a
+  time, in the order they were asked for. Start over drops the sim host and makes a new one
+  (`runStore.abandonRun`, registered by `App`), so nothing from the abandoned run, its end included,
+  can reach the new profile.
 
 ### 6.6 Time-away
 
@@ -3421,7 +3424,8 @@ As built (ETH-012), the stores are in `ui/stores/`:
   `setSpeed` refuses anything but 0 (the run can't be resumed), and `reset` clears it.
 - `profileStore` (ETH-059): `profile` (the meta `Profile`), `status` (`detached`, `loading`,
   `ready`, `failed`), `error`, `notes`, `lastSavedAt` and `dirty`. Actions `applyRunResult`,
-  `save`, `exportSave`, `importSave` and `hardReset` call the pure meta functions.
+  `save`, `exportSave`, `importSave` and `hardReset` (Start over) call the pure meta functions.
+  `hardReset` and `retrySave` report whether the write worked; `storedSave` is the raw stored text.
   `bindSaveStore(store)` loads the save and starts autosave; `App` binds the store from its
   `createSaveStore` prop (default `createSaveStore()` from platform). The top bar shows the
   profile's banked currencies.
