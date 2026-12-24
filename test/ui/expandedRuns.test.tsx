@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 /**
- * Runs on floors a bonus section has grown (ETH-296), end to end through the real stores, in both
- * dungeons: one settlement per run, auto-restart off and on, Rematch and a manual descent. The
- * app's configs roll each section on its chance (ETH-406), so the host here forces every type.
+ * Runs with bonus sections (ETH-296), end to end through the real stores, in both dungeons: one
+ * settlement per run, auto-restart off and on, Rematch, a manual descent and a page reload. The
+ * first run of each test, the auto-restarted one and the Rematch retreat from a floor a section
+ * has grown; the manual descent and the run after the reload retreat early, on floors as built.
+ * The app's configs roll each section on its chance (ETH-406), so the host here forces every type.
  */
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -20,6 +22,12 @@ import { buildHeadlessProfile } from '../../tools/headless/config';
 
 /** The clock at the first Descend, so the first run's seed. In both dungeons the party opens a gate early in it. */
 const SEED = 4;
+
+/** The clock when auto-restart is switched on; its run's seed is one countdown later, and takes the party into a section in both dungeons. */
+const RESTART_CLOCK = 2000;
+
+/** The only contract chosen: offered only in the Underfold, so the Old Delve drops it for its first contract. */
+const UNDERFOLD_CONTRACT = 'contract.surveyors_case';
 
 /** A chart the profile starts with, and one bought between runs. */
 const FIRST_CHART = 'upgrade.vault_plans';
@@ -45,7 +53,22 @@ class SectionHost extends InlineHost {
   override start(config: RunConfig, seed: number): void {
     const forced: RunConfig = { ...config, bonusSections: 'all' };
     this.starts.push({ config: forced, seed });
+    this.gatesOpened = 0;
     super.start(forced, seed);
+  }
+
+  /** Whether a living member stands in the joined part of their floor. */
+  memberInSection(): boolean {
+    const state = this['session']?.['state'];
+    return (
+      state?.party.some((id) => {
+        const e = state.entities[id];
+        const section = e === undefined ? undefined : state.floors[e.floor]?.section;
+        if (e?.actor === undefined || e.actor.hp <= 0 || section === undefined || section.stored !== undefined) return false;
+        const { x, y, w, h } = section.area;
+        return e.pos.x >= x && e.pos.y >= y && e.pos.x < x + w && e.pos.y < y + h;
+      }) === true
+    );
   }
 }
 
@@ -55,7 +78,7 @@ function startingProfile(dungeonId: string): Profile {
   return {
     ...base,
     milestones: { unlocked: [...base.milestones.unlocked, { id: DUNGEON_UNDERFOLD.id, run: 1 }] },
-    prepare: { ...base.prepare, choices: { ...base.prepare.choices, dungeon: { dungeonId } } },
+    prepare: { ...base.prepare, choices: { ...base.prepare.choices, dungeon: { dungeonId }, contracts: { contractIds: [UNDERFOLD_CONTRACT] } } },
   };
 }
 
@@ -80,14 +103,20 @@ function lastStart(host: SectionHost): { config: RunConfig; seed: number } {
   return start;
 }
 
-/** Plays until the party opens a gate, so the floor it is on has grown. */
+/** Plays until the party has opened a gate and a member stands behind it, on a floor that has grown. */
 function playIntoSection(host: SectionHost): void {
-  for (let i = 0; i < 60 && host.gatesOpened === 0 && host.reports.length === 0; i++) act(() => void host.run(25));
+  const ended = host.reports.length;
+  for (let i = 0; i < 150 && !host.memberInSection() && host.reports.length === ended; i++) act(() => void host.run(10));
   expect(host.gatesOpened, 'the party opened no gate').toBeGreaterThan(0);
-  expect(host.reports).toHaveLength(0);
+  expect(host.memberInSection(), 'nobody went into the section').toBe(true);
+  expect(host.reports).toHaveLength(ended);
 }
 
-/** Calls the retreat, plays the run out, and checks it was settled once and only once. */
+/**
+ * Calls the retreat, plays the run out, and checks it was settled once and only once: the bank holds
+ * one `applyRunResult` of the report. What a run earns is covered by test/sim/runEnd.test.ts, and
+ * how it is banked by test/meta/profile.test.ts.
+ */
 function retreatAndSettle(host: SectionHost): void {
   const before = profile();
   const ended = host.reports.length;
@@ -97,13 +126,13 @@ function retreatAndSettle(host: SectionHost): void {
   });
   expect(host.reports).toHaveLength(ended + 1);
   const report = host.reports[ended] as RunReport;
+  expect(report.end.outcome).toBe('retreat');
   // Nothing more happens to a finished run, however long it is left.
   act(() => void host.run(200));
   expect(host.reports).toHaveLength(ended + 1);
 
   const after = profile();
   expect(after.currencies).toEqual(applyRunResult(before, report.result).currencies);
-  expect(after.currencies.renown).toBeGreaterThan(before.currencies.renown);
   expect(after.history.totals.runs).toBe(before.history.totals.runs + 1);
   expect(after.history.recent).toHaveLength(before.history.recent.length + 1);
   const party = lastStart(host).config.party.map((m) => m.recordId as string);
@@ -121,7 +150,7 @@ function expectCurrentChoices(host: SectionHost, dungeonId: string): void {
   expect(config.dungeonId).toBe(dungeonId);
   expect(config.openSections).toEqual(openSectionsOf(profile()));
   expect(config.contracts).toEqual(chosenContracts(profile(), profile().prepare.choices.contracts, dungeonId).map((c) => c.id));
-  expect(config.contracts?.length).toBeGreaterThan(0);
+  expect(config.contracts).toEqual([dungeonId === DUNGEON_UNDERFOLD.id ? 'contract.surveyors_case' : 'contract.recover_relic']);
   for (const id of config.contracts ?? []) expect(inDungeon(CONTRACTS.get(id), dungeonId), id).toBe(true);
 }
 
@@ -154,13 +183,14 @@ afterEach(() => {
 });
 
 describe.each([DUNGEON_OLD_DELVE.id, DUNGEON_UNDERFOLD.id])('runs with bonus sections in %s', (dungeonId) => {
-  it('settles each run once, waits with auto-restart off and starts one run with it on', async () => {
+  it('settles two runs on grown floors once each, waits with auto-restart off and starts one run with it on', async () => {
     const { store, host } = await launch(dungeonId);
     press('Descend');
     expect(lastStart(host).seed).toBe(SEED);
     expectCurrentChoices(host, dungeonId);
     playIntoSection(host);
     retreatAndSettle(host);
+    expect(profile().currencies.renown).toBeGreaterThan(0);
 
     // Off (the default): the game waits.
     act(() => void vi.advanceTimersByTime(AUTO_RESTART_MS * 10));
@@ -168,6 +198,7 @@ describe.each([DUNGEON_OLD_DELVE.id, DUNGEON_UNDERFOLD.id])('runs with bonus sec
     expect(useRunStore.getState().restartAt).toBeNull();
 
     addChart();
+    vi.setSystemTime(RESTART_CLOCK);
     act(() => useProfileStore.getState().updateSettings({ autoRestart: true }));
     act(() => void vi.advanceTimersByTime(AUTO_RESTART_MS - 1));
     expect(host.starts).toHaveLength(1);
@@ -175,15 +206,20 @@ describe.each([DUNGEON_OLD_DELVE.id, DUNGEON_UNDERFOLD.id])('runs with bonus sec
     expect(host.starts).toHaveLength(2);
     act(() => void vi.advanceTimersByTime(AUTO_RESTART_MS * 10));
     expect(host.starts).toHaveLength(2);
-    expect(lastStart(host).seed).not.toBe(SEED);
+    expect(lastStart(host).seed).toBe(RESTART_CLOCK + AUTO_RESTART_MS);
     expect(lastStart(host).config.openSections).toContain('section.elder_grove');
     expectCurrentChoices(host, dungeonId);
     // Starting it settled nothing.
     expect(profile().history.totals.runs).toBe(1);
 
-    act(() => void host.run(100));
+    playIntoSection(host);
     retreatAndSettle(host);
+    // Still on: the next countdown is running, until the setting goes off.
+    expect(useRunStore.getState().restartAt).not.toBeNull();
     act(() => useProfileStore.getState().updateSettings({ autoRestart: false }));
+    expect(useRunStore.getState().restartAt).toBeNull();
+    act(() => void vi.advanceTimersByTime(AUTO_RESTART_MS * 10));
+    expect(host.starts).toHaveLength(2);
 
     await act(() => useProfileStore.getState().save());
     const saved = decodeSave(store.data ?? '');
@@ -193,13 +229,19 @@ describe.each([DUNGEON_OLD_DELVE.id, DUNGEON_UNDERFOLD.id])('runs with bonus sec
   });
 
   // There is no mid-run load in the shipped UI: the run is dropped, and nothing of it is settled.
-  it('opens on Prepare after a reload inside a section, with nothing settled', async () => {
+  it('opens on Prepare after a reload inside a section, with nothing settled, and settles a short run after', async () => {
     const { store, host } = await launch(dungeonId);
     press('Descend');
     playIntoSection(host);
     const before = profile();
     // What a page going away does: autosave writes, and everything in memory is lost.
     await act(async () => void window.dispatchEvent(new Event('pagehide')));
+    // The write reached the store: it holds the records the started run issued.
+    const written = decodeSave(store.data ?? '');
+    if (!written.ok) throw new Error(written.error);
+    const issued = lastStart(host).config.party.map((m) => m.recordId as string);
+    expect(issued.length).toBeGreaterThan(0);
+    expect(Object.keys(written.profile.adventurers.records)).toEqual(expect.arrayContaining(issued));
     cleanup();
     resetProfileStore();
     useSimStore.getState().reset();
@@ -221,12 +263,13 @@ describe.each([DUNGEON_OLD_DELVE.id, DUNGEON_UNDERFOLD.id])('runs with bonus sec
     expect(profile().history.totals.runs).toBe(1);
   });
 
-  it('replays the seed on Rematch with the charts owned now, and descends by hand on a fresh one', async () => {
+  it('replays the seed on Rematch into a grown floor with the charts owned now, and descends by hand for a short run', async () => {
     const { host } = await launch(dungeonId);
     press('Descend');
     const floor = useSimStore.getState().snapshot?.floor;
     playIntoSection(host);
     retreatAndSettle(host);
+    expect(profile().currencies.renown).toBeGreaterThan(0);
     const first = lastStart(host);
 
     addChart();
@@ -239,7 +282,7 @@ describe.each([DUNGEON_OLD_DELVE.id, DUNGEON_UNDERFOLD.id])('runs with bonus sec
     expectCurrentChoices(host, dungeonId);
     // The same adventurers go again.
     expect(lastStart(host).config.party.map((m) => m.recordId)).toEqual(first.config.party.map((m) => m.recordId));
-    act(() => void host.run(100));
+    playIntoSection(host);
     retreatAndSettle(host);
 
     act(() => void fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Continue' })));

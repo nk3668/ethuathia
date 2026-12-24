@@ -35,6 +35,8 @@ describe.each([
     for (let i = 0; i < 300 && !runOver(state); i++) {
       expect(step(reloaded, []), `step ${i}`).toEqual(step(state, []));
     }
+    expect(partyInSection(state), 'the party is still inside').toBe(false);
+    expect(state.party.some((id) => (state.entities[id]?.actor?.hp ?? 0) > 0)).toBe(true);
     expect(stateHash(reloaded)).toBe(stateHash(state));
     expect(checkInvariants(reloaded)).toEqual([]);
   });
