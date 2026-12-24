@@ -13,6 +13,7 @@ import { AutoRestart } from './AutoRestart';
 import { REMATCH_TOOLTIP } from './RunOverBanner';
 import styles from './RunSummary.module.css';
 import { RunSummaryCurrencies } from './RunSummaryCurrencies';
+import { RunSummaryDetails } from './RunSummaryDetails';
 import { RunSummaryParty } from './RunSummaryParty';
 import { Mastery, Unlocked } from './RunSummaryProgress';
 import { Contracts, Discoveries, LostCharts, Moments } from './RunSummarySections';
@@ -32,15 +33,15 @@ import {
   unlockLines,
   lostChartsOf,
 } from './runSummaryText';
-import { CombatOverview, DescentTrack } from './RunSummaryVisuals';
 
 export { AutoRestart } from './AutoRestart';
 export { REMATCH_TOOLTIP, RunOverBanner } from './RunOverBanner';
 
 /**
- * The run summary modal (docs/VISUAL-DESIGN.md §6.2): the outcome and its cause, each
- * adventurer's fate, the currency breakdown (earned at risk, lost to a wipe, banked), the Codex
- * discoveries, an epitaph, and the way on: Continue to the Prepare screen, start the next run at
+ * The run summary modal (docs/VISUAL-DESIGN.md §6.2): the outcome and its cause, what the run
+ * unlocked, the currency breakdown (earned at risk, lost to a wipe, banked) and its best moments
+ * first; then each adventurer's fate, contracts, Mastery and discoveries, the folded floor and
+ * combat details, an epitaph, and the way on: Continue to the Prepare screen, start the next run at
  * once with the same choices, Rematch the same seed (ETH-084), review the log, or let auto-restart
  * count down.
  */
@@ -120,45 +121,36 @@ function SummaryDialog({ report, run }: { report: RunReport; run?: number }) {
           </h2>
           <p className={styles.cause}>{report.end.cause}</p>
           <p className={styles.facts}>Floor {report.end.depth} reached · {TURN_FORMAT.format(report.result.turns)} turns</p>
-          <div className={styles.kpiStrip} aria-label="Run receipt">
-            <span className={styles.kpiChip}>Floor {report.end.depth}</span>
-            <span className={styles.kpiChip}>{TURN_FORMAT.format(report.result.turns)} turns</span>
-            {bankedKpis.map((r) => (
-              <span key={r.key} className={styles.kpiChip} data-currency={r.key}>+{formatNumber(r.banked)} {currencyName(r.key)}</span>
-            ))}
-            {unlocksCount > 0 && <span className={styles.kpiChip} data-accent="true">{unlocksCount} {unlocksCount === 1 ? 'unlock' : 'unlocks'}</span>}
-          </div>
+          {(bankedKpis.length > 0 || unlocksCount > 0) && (
+            <div className={styles.kpiStrip} aria-label="Run receipt">
+              {bankedKpis.map((r) => (
+                <span key={r.key} className={styles.kpiChip} data-currency={r.key}>+{formatNumber(r.banked)} {currencyName(r.key)}</span>
+              ))}
+              {unlocksCount > 0 && <span className={styles.kpiChip} data-accent="true">{unlocksCount} {unlocksCount === 1 ? 'unlock' : 'unlocks'}</span>}
+            </div>
+          )}
+          {/* The goal line (ETH-227) goes here. */}
         </div>
 
         <div className={styles.body}>
-          <DescentTrack depth={report.end.depth} outcome={report.end.outcome} fallen={fallen} />
+          {/* The first screen: what opened, what was earned, what happened. */}
+          <Unlocked run={run} />
+          <RunSummaryCurrencies report={report} />
+          <Moments moments={moments} party={party} />
+
+          {party !== undefined && party.length > 0 && (
+            <RunSummaryParty party={party} recorded={recorded} fallen={fallen} metrics={metrics} />
+          )}
           {cursedTurns > 0 && (
             <p className={styles.facts}>Cursed gear was worn for {TURN_FORMAT.format(cursedTurns)} {cursedTurns === 1 ? 'turn' : 'turns'}.</p>
           )}
+          <Contracts contracts={contracts} />
+          <LostCharts charts={charts} outcome={report.end.outcome} />
+          {!past && <Mastery />}
+          <Discoveries found={found} />
+          <RunSummaryDetails report={report} party={compareParty} metrics={metrics} />
 
-        {party !== undefined && party.length > 0 && (
-          <RunSummaryParty party={party} recorded={recorded} fallen={fallen} metrics={metrics} />
-        )}
-
-        {metrics !== null && compareParty.length > 0 && (
-          <CombatOverview party={compareParty} metrics={metrics} />
-        )}
-
-        <Contracts contracts={contracts} />
-
-        <Moments moments={moments} party={party} />
-
-        <RunSummaryCurrencies report={report} />
-
-        <LostCharts charts={charts} outcome={report.end.outcome} />
-
-        <Discoveries found={found} />
-
-        {!past && <Mastery />}
-
-        <Unlocked run={run} />
-
-        <p className={styles.epitaph}>{epitaph(report)}</p>
+          <p className={styles.epitaph}>{epitaph(report)}</p>
         </div>
 
         <div className={styles.footer}>

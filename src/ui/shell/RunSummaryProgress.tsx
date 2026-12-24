@@ -61,7 +61,7 @@ export function Unlocked({ run }: { run?: number }) {
   const lines = unlockLines(profile, run);
   if (lines.length === 0) return null;
   return (
-    <section aria-label="Unlocked">
+    <section aria-label="Unlocked" className={styles.unlocked}>
       <h3 className={styles.heading}>Unlocked</h3>
       <ul className={styles.list}>
         {lines.map((line) => (

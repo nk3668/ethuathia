@@ -1,4 +1,4 @@
-/* The run summary's currency table, settlement lines and Renown breakdown. Tokens only. */
+/* The run summary's currency table, settlement lines, and the folded Renown breakdown. Tokens only. */
 .table {
   width: 100%;
   border-collapse: collapse;
@@ -61,7 +61,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  margin-top: var(--space-2);
   padding: var(--space-2);
   background: var(--bg-panel);
   border: var(--border-width) solid var(--border);

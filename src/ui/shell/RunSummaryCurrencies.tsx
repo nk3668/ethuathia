@@ -1,6 +1,6 @@
 /**
  * The run summary's money: the Earned / Lost / Banked table, the settlement lines (Omens, gold,
- * items, stash, salvage, supplies) and the Renown breakdown.
+ * items, stash, salvage, supplies).
  */
 import { rankNumeral } from '../../content';
 import { formatNumber } from '../../core';
@@ -18,34 +18,20 @@ import {
   itemSaleOf,
   lossNote,
   omensOf,
-  renownBreakdown,
   salvageOf,
   stashSaleOf,
   suppliesOf,
-  TURN_FORMAT,
 } from './runSummaryText';
-import { CurrencyRetainedBars, RenownFormulaContent, RenownSourceBar, TrophiesFormulaContent } from './RunSummaryVisuals';
+import { CurrencyRetainedBars, RenownFormulaContent, TrophiesFormulaContent } from './RunSummaryVisuals';
 
 export function RunSummaryCurrencies({ report }: { readonly report: RunReport }) {
   const rows = currencyRows(report);
-  const renown = renownBreakdown(report);
   const goldInfo = goldConversionOf(report);
   const itemInfo = itemSaleOf(report);
   const stashInfo = stashSaleOf(report);
   const salvageInfo = salvageOf(report);
   const suppliesInfo = suppliesOf(report);
   const omenInfo = omensOf(report);
-  const renownSources =
-    renown === null
-      ? []
-      : [
-          renown.floors.length === 0 && (renown.turns > 0 || renown.contracts > 0 || renown.other > 0) ? 'Floor 1: 0' : null,
-          renown.turns > 0 ? `Turns (${TURN_FORMAT.format(renown.turnCount)}): +${formatNumber(renown.turns)}` : null,
-          renown.contracts > 0 ? `Contracts: +${formatNumber(renown.contracts)}` : null,
-          renown.other > 0 ? `Modifiers & other: +${formatNumber(renown.other)}` : null,
-        ].filter((line): line is string => line !== null);
-  const showRenownBreakdown = renown !== null && (renown.floors.length > 0 || renownSources.length > 0);
-  const maxFloorRenown = renown === null ? 0 : Math.max(1, ...renown.floors.map((f) => f.renown));
   const hasSettlement =
     omenInfo !== null || goldInfo !== null || itemInfo !== null || stashInfo !== null || salvageInfo !== null || suppliesInfo !== null;
 
@@ -171,32 +157,6 @@ export function RunSummaryCurrencies({ report }: { readonly report: RunReport })
               <span>{formatSuppliesSummary(suppliesInfo)}</span>
             </p>
           )}
-        </div>
-      )}
-      {showRenownBreakdown && renown !== null && (
-        <div className={own.renownBreakdown}>
-          <div className={own.breakdownHead}>
-            <span>Renown breakdown</span>
-            {renown.floors.length > 0 && <span className={own.breakdownTotal}>Depth: +{formatNumber(renown.depth)}</span>}
-          </div>
-          {renown.floors.length > 0 && (
-            <ul className={own.floorList} aria-label="Renown per floor">
-              {renown.floors.map((f) => (
-                <li key={f.depth} className={own.floorItem}>
-                  <span className={own.floorLabel}>Floor {f.depth}</span>
-                  <span className={own.floorBarTrack} aria-hidden="true">
-                    <span
-                      className={own.floorBarFill}
-                      style={{ width: `${Math.max(4, Math.round((f.renown / maxFloorRenown) * 100))}%` }}
-                    />
-                  </span>
-                  <span className={own.floorAmount}>+{formatNumber(f.renown)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-          <RenownSourceBar renown={renown} />
-          {renownSources.length > 0 && <p className={own.breakdownSources}>{renownSources.join(' · ')}</p>}
         </div>
       )}
       <p className={styles.note}>{lossNote(report.end.outcome)}</p>
