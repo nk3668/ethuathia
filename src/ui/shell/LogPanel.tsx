@@ -7,8 +7,8 @@ import { LOG_FILTERS, useUiStore } from '../stores/uiStore';
 import type { LogFilter, MapFocus } from '../stores/uiStore';
 import styles from './LogPanel.module.css';
 import { LogParts } from './LogParts';
-import { LOG_PREFIX, logLines, momentLines, repeatLabel, repeatTooltip } from './text';
-import type { LogLine } from './text';
+import { LOG_PREFIX, logLines, momentLines, repeatLabel, repeatTooltip, wordLine } from './text';
+import type { FoldedLine, LogLine, PartyName } from './text';
 import { usePartyNames } from './usePartyNames';
 
 /** How close to the bottom (in pixels) still counts as "at the bottom" for auto-scrolling. */
@@ -52,14 +52,32 @@ const HIDDEN_NOTE = 'Routine AI reasoning is under the AI filter.';
 /** Marks a highlight line, so it is not told apart by color alone. */
 const HIGHLIGHT_MARK = '★';
 
+/** Kept lines already worded, with the party whose names they were worded with. */
+const WORDED = new WeakMap<FoldedLine, { party: readonly PartyName[]; line: LogLine }>();
+
+/**
+ * A kept line, worded once until the party changes: an unchanged line stays the same object, so
+ * `Line` does not render it again. `nameOf` must name the members of `party`.
+ */
+function keptLine(kept: FoldedLine, nameOf: (id: EntityId) => string, party: readonly PartyName[]): LogLine {
+  let worded = WORDED.get(kept);
+  if (worded?.party !== party) {
+    worded = { party, line: wordLine(kept, nameOf, party) };
+    WORDED.set(kept, worded);
+  }
+  return worded.line;
+}
+
 /**
  * The log strip (docs/VISUAL-DESIGN.md §3.3): recent events from `simStore` as plain text,
- * newest at the bottom. It follows new lines while scrolled to the bottom and stays put when the
+ * newest at the bottom. All reads the store's kept lines (ETH-400), the category filters its
+ * recent events. It follows new lines while scrolled to the bottom and stays put when the
  * player has scrolled up to read. Supports category filters (`ETH-222`), adventurer filtering,
  * and clicking highlights to focus the map (`ETH-047`).
  */
 export function LogPanel() {
   const events = useSimStore((s) => s.events);
+  const allLog = useSimStore((s) => s.allLog);
   const chronicle = useSimStore((s) => s.chronicle);
   const party = usePartyNames();
   const nameMap = useMemo(() => new Map<EntityId, string>(party.map((m) => [m.id, m.name])), [party]);
@@ -86,13 +104,13 @@ export function LogPanel() {
       filter === 'highlights'
         ? momentLines(chronicle.entries, nameOf, party)
         : filter === 'all'
-          ? logLines(events, nameOf, party, { hideRoutine: true })
+          ? allLog.lines.map((kept) => keptLine(kept, nameOf, party))
           : logLines(events, nameOf, party).filter((line) => line.category === filter);
     const shown = forActor(base);
     // Only worked out for an empty All: is anything being held back?
     const held = filter === 'all' && shown.length === 0 && forActor(logLines(events, nameOf, party)).length > 0;
     return { lines: shown, onlyHidden: held };
-  }, [events, chronicle, nameMap, party, filter, activeActor]);
+  }, [events, allLog, chronicle, nameMap, party, filter, activeActor]);
 
   const scroller = useRef<HTMLOListElement>(null);
   const stick = useRef(true);

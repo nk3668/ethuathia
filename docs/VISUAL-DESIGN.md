@@ -373,6 +373,11 @@ adventurer's, or a different decision by the same adventurer ends the count. Fol
 before filtering, so the category filters see the same lines; All folds as if the routine lines it
 leaves out were not there (ETH-396).
 
+**How far back (ETH-400).** All keeps the run's last 500 lines, counted after repeats fold,
+however many moves, waits and routine decisions came between them; a count on such a line keeps
+growing. The category filters cover the last 500 events of the run, moves and waits included, so
+their counts can be lower than All's for the same line.
+
 **Highlights (ETH-047).** The log header has an `All` / `★ Highlights` filter. A highlight line
 shows a `★` before its sentence, and the sentence is an accent-colored button: clicking it
 centers the map on where it happened (follow mode) and frames that tile with the focus marker
