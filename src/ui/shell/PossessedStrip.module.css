@@ -1,8 +1,5 @@
 .strip {
-  position: absolute;
-  left: var(--space-2);
-  right: var(--space-2);
-  bottom: calc(var(--space-2) + 34px);
+  align-self: stretch;
   z-index: 20;
   display: flex;
   flex-wrap: wrap;
@@ -17,11 +14,7 @@
 }
 
 .strip[data-layout='wide'] {
-  left: 50%;
-  right: auto;
-  bottom: var(--space-2);
-  transform: translateX(-50%);
-  max-width: calc(100% - 240px);
+  align-self: center;
 }
 
 .who {

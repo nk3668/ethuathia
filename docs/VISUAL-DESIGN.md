@@ -135,7 +135,7 @@ state without relying on color:
 | `Tabs` | selected, disabled | selected: accent underline, heavier text, `aria-selected` |
 | `Card` | default, selected | selected border is twice as thick |
 | `Panel` | with or without a title and actions | |
-| `Tooltip` | opens on hover (250ms delay) and on focus; Escape closes it | linked with `aria-describedby` |
+| `Tooltip` | opens on hover (250ms delay) and on focus; Escape closes it; `suppressed` keeps it closed while its trigger’s menu is open (auto-pause, Menu) | linked with `aria-describedby` |
 | `Bar` | any value from empty to full | visible label ("HP") and `value / max` text; `role="meter"` |
 
 A pressed `ghost` button (log, Codex and Stats filters, map Legend, auto-pause) stays quieter
@@ -344,7 +344,8 @@ each with a tooltip saying it spends the turn. The top bar shows a primary butto
 
 **≡ Menu** in the top bar (run screen; icon only at narrow widths) is a `menu` of Town, Codex,
 Graveyard, Stats and Options, each with a line saying what it is. Arrows, Home and End move
-through it; Escape closes it. Each entry opens a large window (up to 1200×880) over the run: a
+through it; Escape closes it. The tooltips of the Menu and auto-pause buttons close while their
+menus are open (ETH-402). Each entry opens a large window (up to 1200×880) over the run: a
 `dialog` with a title, a **✕ Close** button that takes focus, and a scrolling body. Everything
 behind it is `inert`, Escape or the backdrop closes it, and focus returns to the Menu button.
 Opening one changes nothing in the run, which keeps its speed. While a window is open only pause,
@@ -370,6 +371,10 @@ stays, titled **The new game is not saved yet**: it shows the error, warns that 
 still on this machine, and offers **Try again** and **Continue without saving** (autosave keeps
 trying). If the old save failed to load, the backup is the stored text as it is; if that can't be
 read either, the backup button is disabled with the reason.
+
+**Export as text** and **Export to file** in the same section follow that rule (ETH-402): after a
+failed load they give the stored text as it is, with a line saying so, and are disabled with the
+reason while it is being read, if it can't be read, and while the save is still loading.
 
 ### 3.3 Log
 
@@ -494,6 +499,12 @@ what the map shows.
 Two modes, toggled at the map's corner: **follow** one adventurer at a fixed cell size, or
 **fit** the whole floor to the map area. The canvas is scaled for the display's pixel ratio so
 glyphs stay sharp.
+
+**The map's bottom edge (ETH-402).** The foes and zones strip sits at the left and the map's
+buttons at the right. While someone is possessed, the possessed action strip stacks above the
+buttons, in the width the foes strip leaves (centred there on wide layouts, filling it on narrow
+ones), and wraps to more lines as needed. It lies over neither. In a map too narrow
+for the foes strip and the buttons side by side, the foes strip moves up above the others.
 
 **Who is followed (ETH-381).** The map shows the followed adventurer's floor, in both modes, and
 the follow camera scrolls to them. The rules are in `src/ui/map/follow.ts`:
