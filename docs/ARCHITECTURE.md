@@ -674,11 +674,11 @@ states, so the event's figures equal the `RunResult`'s. No new run state.
   `recover` contract (no `depth`) adds `DungeonDef.relicFragments`, after the Guild contract bonus,
   which doesn't reach it; Omens multiply it like the rest. `settleWarden` runs at the kill itself
   (`combat/death.ts`, party kills only), so a boss that falls in the run's last step still counts.
-  A stratum's `lostChart` is a `chart.*` id; an owned chart (`RunConfig.ownedLostCharts`,
-  filled by `buildRunConfig`) pays `WARDEN_FRAGMENTS`, the cap is `LOST_CHART_CAP`, and the drop rolls
-  `LOST_CHART_CHANCE` on its own stream (`lost-chart/<stratum>`), so ownership moves no other roll.
-  A chart already found this run (only in a run saved before Wave 17) also pays `WARDEN_FRAGMENTS`;
-  the cap comes first and pays nothing. `state.domains.run.lostCharts`
+  A stratum's `lostChart` is a `chart.*` id. The warden is settled in this order: an owned chart
+  (`RunConfig.ownedLostCharts`, filled by `buildRunConfig`) pays `WARDEN_FRAGMENTS`; else, with
+  `LOST_CHART_CAP` charts found, it pays nothing; else a chart already found this run (only in a run
+  saved before Wave 17) pays `WARDEN_FRAGMENTS`; else it drops with `LOST_CHART_CHANCE`. That roll is
+  on its own stream (`lost-chart/<stratum>`), so ownership moves no other roll. `state.domains.run.lostCharts`
   (omitted until a warden dies) records the strata settled and the charts found. The `lostCharts`
   profile slice banks `extras['track.fragments'].found` on a victory or a retreat; the history record
   keeps `lostCharts`. The currency and each chart have a Codex entry (kinds `currency` and

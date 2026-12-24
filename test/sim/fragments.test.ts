@@ -80,9 +80,9 @@ const awarded = (events: SimEvent[]) => events.reduce((n, e) => (e.type === 'fra
 const atRisk = (state: RunState) => state.domains.run.rewards.atRisk.fragments ?? 0;
 
 /** The first `count` seeds for which every one of `strata`, killed in turn, finds a chart. */
-function seedsDropping(strata: readonly string[], extra: Partial<RunConfig> = {}): number {
+function seedsDropping(strata: readonly string[]): number {
   for (let seed = 1; seed < 500; seed++) {
-    const state = underfold(seed, extra);
+    const state = underfold(seed);
     if (strata.every((s) => found(slayOf(state, s)).length === 1)) return seed;
   }
   throw new Error('no seed drops every chart');

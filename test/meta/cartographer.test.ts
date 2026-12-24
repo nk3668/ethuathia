@@ -223,7 +223,6 @@ describe('naming the stratum', () => {
     expect(reason(profile, PLANS)).toBe('Needs a Lost Chart, The Strongroom Survey, carried by a warden of the Salt Catacombs.');
     expect(lostChartCarrier(profile, SKETCH)).toBe('carried by something deeper in the Underfold');
   });
-
 });
 
 describe('what a chart does', () => {
