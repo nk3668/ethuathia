@@ -22,7 +22,7 @@ import {
 } from '../../src/sim';
 import type { ActorEntity, EntityId, FloorPlan, SimEvent } from '../../src/sim';
 import { findReviveSpot, MAX_REVIVE_PLACE_DISTANCE, MAX_REVIVE_SEARCH_STEPS } from '../../src/sim/abilities/reviveEffects';
-import { detectFloorRooms } from '../../src/sim/combat/encounterSurge';
+import { detectFloorRooms } from '../../src/sim/combat/surgeContext';
 import { arrivalTile } from '../../src/sim/floors/dungeon';
 import { dryProblems, dryReach } from '../../src/sim/gen/dryNetwork';
 import type { FloorDraft } from '../../src/sim/gen/types';

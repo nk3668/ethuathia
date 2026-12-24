@@ -61,3 +61,18 @@ export function ownDanger(def: MonsterDef): number {
 export function scaledToDanger(def: MonsterDef, danger: number, base?: MonsterOverlay): MonsterOverlay | undefined {
   return dangerGapOverlay(ownDanger(def), danger, base);
 }
+
+/**
+ * Scales a local monster up by the Danger gap (`bottomDanger - localDanger`) when a dungeon opts
+ * into hybrid return surges (`surge.localShare`, ETH-166 Underfold): the shared Danger gains
+ * (`dangerScaling.ts`), and "the Roused" for a monster with no name or title of its own.
+ */
+export function buildScaledLocalSurgeOverlay(
+  localDanger: number,
+  bottomDanger: number,
+  base: MonsterOverlay | undefined,
+): MonsterOverlay | undefined {
+  const titled = base?.name === undefined && base?.title === undefined ? { ...base, title: 'the Roused' } : base;
+  const scaled = dangerGapOverlay(localDanger, bottomDanger, titled);
+  return scaled === titled ? base : scaled;
+}

@@ -985,7 +985,7 @@ What later items build on, all exported from `src/sim/floors/`:
   reached each floor), `respawns` (wave count per floor), `stirAnnounced`, `lastVacated` (ETH-025)
   and `observedFountains` (ETH-094: the last draught id the party observed by drinking from each
   fountain, keyed by fountain entity id).
-- **Return-trip repopulation & deep surge (ETH-025, ETH-136, `floors/respawn.ts`, `combat/encounters.ts`, `combat/monsters.ts`):** when a party
+- **Return-trip repopulation & deep surge (ETH-025, ETH-136, `floors/respawn.ts`, `combat/encounterSurge.ts`, `combat/surgePlan.ts`, `combat/surgeContext.ts`, `combat/monsters.ts`):** when a party
   member re-enters an already-built floor that currently has no living party members on it
   (`!firstVisit && wasEmpty`, unless `monsters: false` or `respawn.enabled: false`), `maybeRespawnFloor`
   spawns a deterministic wave (seeded from `respawn/<floor>/<wave>`). Under default rules, once
@@ -1003,7 +1003,7 @@ What later items build on, all exported from `src/sim/floors/`:
   turns. `dungeonStirred` (`"The dungeon stirs."`) is emitted once per run on the first repopulated
   floor, while quiet `floorRespawned` (`surged?: true` on surges) is emitted for every repopulated floor.
   A dungeon with `surge.surgeEcology` (the Underfold) anchors `bottomDanger` to the deepest floor reached
-  and sends a `surge.localShare` share of groups as Roused locals (`buildScaledLocalSurgeOverlay`: `dangerGapOverlay` plus the title). After a full descent the other groups
+  and sends a `surge.localShare` share of groups as Roused locals (`buildScaledLocalSurgeOverlay` in `combat/dangerScaling.ts`: `dangerGapOverlay` plus the title). After a full descent the other groups
   come from `surgeEcology`; turning back above the bottom (ETH-358, `combat/surgeSource.ts`), each comes
   from one reached floor within `dangerWindow` Danger of the deepest, at that floor's ecology and Danger.
   An empty floor passes to the nearest one in the window, and if all are empty the group is Roused.
@@ -1184,7 +1184,7 @@ little. It also marks a gate already seen as open. It emits nothing.
 **Visits (ETH-376).** `floors.sectionVisits[floorId]` is `gathering`, `inside`, `done` or `fled`; the map is
 absent until a first visit, so runs without one hash as before. `checkSectionVisit`
 (`floors/sectionVisit.ts`, called from `ruleDecide` beside `checkFloorNet`) makes every change of stage
-except going in on `openGate`. Conditions and rule actions only read.
+except going in on `openGate`. Conditions and rule actions (`floors/sectionVisitRules.ts`) only read.
 
 - **Setting off** needs: a gate in the party's memory with its chart (`openSections`); a lead who isn't
   possessed, whose stance goes in; no heading out; the floor's turn limit not spent; no enemy seen by any
