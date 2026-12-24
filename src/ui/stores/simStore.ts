@@ -22,7 +22,7 @@ export const EVENT_BUFFER_SIZE = 500;
 /** A speed that runs the sim: any speed but paused. */
 export type RunningSpeed = Exclude<Speed, 0>;
 
-/** The speed the app starts at. */
+/** The speed the app, and every run (ETH-397), starts at. */
 export const DEFAULT_SPEED: RunningSpeed = 1;
 
 /** The host `bindHost` connected, which `setSpeed` sends to. */

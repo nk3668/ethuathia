@@ -103,52 +103,17 @@
   font: inherit;
 }
 
+/* The one dashed row for the slots still locked; unlocked slots are `HeroRow`s. */
 .slot {
   display: grid;
-  grid-template-columns: 24px minmax(0, 1fr) minmax(0, 1fr);
-  grid-template-areas:
-    'num class race'
-    '. summary summary'
-    '. preview preview'
-    '. actions actions';
-  gap: var(--space-1) var(--space-2);
-  align-items: end;
-  padding: var(--space-2);
-  background: var(--bg-raised);
-  border: var(--border-width) solid var(--border);
-  border-radius: var(--radius-card);
-}
-
-.slot[data-stamps='true'] {
-  grid-template-columns: 24px repeat(3, minmax(0, 1fr));
-  grid-template-areas:
-    'num class race stamp'
-    '. summary summary summary'
-    '. preview preview preview'
-    '. actions actions actions';
-}
-
-@media (max-width: 600px) {
-  .slot[data-stamps='true'] {
-    grid-template-columns: 24px minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas:
-      'num class race'
-      '. stamp stamp'
-      '. summary summary'
-      '. preview preview'
-      '. actions actions';
-  }
-}
-
-.slot[data-locked='true'] {
-  grid-template-areas: 'num locked locked';
+  grid-template-columns: 24px minmax(0, 1fr);
+  grid-template-areas: 'num locked';
+  gap: var(--space-2);
   align-items: center;
+  padding: var(--space-2);
   background: var(--bg-panel);
-  border-style: dashed;
-}
-
-.slot[data-locked='true'][data-stamps='true'] {
-  grid-template-areas: 'num locked locked locked';
+  border: var(--border-width) dashed var(--border);
+  border-radius: var(--radius-card);
 }
 
 .lockedRow {
@@ -161,7 +126,6 @@
 }
 
 .slotActions {
-  grid-area: actions;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -184,12 +148,6 @@
   gap: var(--space-1);
 }
 
-.slotBadge {
-  grid-area: num;
-  align-self: start;
-  margin-top: var(--space-4);
-}
-
 .slotNumberLocked {
   grid-area: num;
   align-self: center;
@@ -199,18 +157,6 @@
   height: 22px;
   color: var(--text-faint);
   font-family: var(--font-mono);
-}
-
-.fieldClass {
-  grid-area: class;
-}
-
-.fieldRace {
-  grid-area: race;
-}
-
-.fieldStamp {
-  grid-area: stamp;
 }
 
 .locked {
@@ -238,12 +184,10 @@
 }
 
 .summary {
-  grid-area: summary;
   color: var(--text-muted);
 }
 
 .preview {
-  grid-area: preview;
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
@@ -251,17 +195,6 @@
   font-size: var(--font-size-log);
   line-height: var(--line-height-log);
   font-variant-numeric: tabular-nums;
-}
-
-.preview[data-random='true'] {
-  color: var(--text-muted);
-}
-
-.statsLine {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) var(--space-2);
 }
 
 .statChips {
@@ -403,12 +336,13 @@
   color: var(--text-faint);
 }
 
-/* The Omens panel (ETH-185): one card per Omen with a row of rank radios. */
+/* The Omens panel (ETH-185): one line per Omen, its rank radios and reward (ETH-397). */
 .omen {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-2);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-1) var(--space-2);
   background: var(--bg-raised);
   border: var(--border-width) solid var(--border);
   border-radius: var(--radius-card);
@@ -417,6 +351,19 @@
 .omen[data-on='true'] {
   border-color: var(--accent);
   box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.omenName {
+  flex: 1 1 auto;
+  font-weight: var(--font-weight-medium);
+}
+
+.omenReward {
+  min-width: 11ch;
+  color: var(--text-muted);
+  font-size: var(--font-size-label);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
 }
 
 .rankRow {
