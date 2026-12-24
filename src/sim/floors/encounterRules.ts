@@ -18,7 +18,9 @@ import type { PathGrid } from '../goalMap';
 import { getMemory, rememberedTerrain } from '../perception';
 import { isWalkable } from '../state';
 import type { ActorEntity, FloorId, RunState } from '../state';
+import { lockReason } from './encounterLock';
 import { encounterAt, encountersInReach, encounterTarget, hasUses, inReach, pickChoice } from './encounters';
+import { temperChoice } from './temper';
 import { visitBar } from './sectionBar';
 import { describeSkippedFountains, isHarmfulDraught, observedFountainDraught } from './fountains';
 
@@ -148,8 +150,9 @@ type Steer = (ctx: AiCtx, paths: PathGrid) => string | null;
  */
 export function canReachUsable(ctx: AiCtx, kinds: readonly string[], within: TileTest, steer: Steer): boolean {
   const { state, actor } = ctx;
+  // A locked one counts (ETH-312): the party stays to get it open.
   const known = remembered(state, actor, kinds, within, null).filter(
-    (k) => k.harmful === undefined && typeof pickChoice(state, actor, k.def, undefined) !== 'string',
+    (k) => k.harmful === undefined && (lockReason(state, k.def) !== null || typeof pickChoice(state, actor, k.def, undefined) !== 'string'),
   );
   if (known.length === 0) return false;
   if (known.some((k) => inReach(k.def, actor.pos, k.pos))) return true;
@@ -179,7 +182,8 @@ export function resolveUse(ctx: AiCtx, params: UseEncounterParams, within?: Tile
       note(harmful);
       continue;
     }
-    const choice = pickChoice(state, actor, def, params.choice);
+    const tempering = params.choice === undefined ? temperChoice(state, actor, def) : null;
+    const choice = pickChoice(state, actor, def, params.choice ?? tempering?.id);
     if (typeof choice === 'string') continue;
     const needsPos = encounterTarget(state, actor)?.id !== here.id;
     return {
@@ -188,7 +192,7 @@ export function resolveUse(ctx: AiCtx, params: UseEncounterParams, within?: Tile
         ...(def.choices === undefined ? {} : { choice: choice.id }),
         ...(needsPos ? { pos: { x: here.pos.x, y: here.pos.y } } : {}),
       },
-      detail: `${def.verb.gerund} the ${def.name.toLowerCase()}`,
+      detail: `${def.verb.gerund} the ${def.name.toLowerCase()}${tempering === null ? '' : ` (${tempering.why})`}`,
     };
   }
 

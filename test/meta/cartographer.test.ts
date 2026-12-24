@@ -2,7 +2,7 @@
  * The Cartographer (ETH-301), with test section types standing in for the ones later items add. They are
  * registered in this file only (Vitest isolates modules per file).
  */
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   BONUS_SECTIONS,
   BUILDINGS,
@@ -13,6 +13,7 @@ import {
   DUNGEON_UNDERFOLD,
   ITEMS,
   registerCartographer,
+  SPARE_CHART,
   STRATA,
   UPGRADE_CONTRACT_BOARD,
   UPGRADES,
@@ -48,7 +49,7 @@ const SKETCH = 'chart.rootwarden_sketch';
 const ROOTPATHS = 'upgrade.rootpaths';
 const PLANS = 'upgrade.vault_plans';
 const EYE = 'upgrade.prospectors_eye';
-const TYPES = ['section.elder_grove', 'section.treasure_vault', 'section.silent_bellfoundry', 'section.collapsed_survey', 'section.trial_hall'];
+const TYPES = ['section.elder_grove', 'section.treasure_vault', 'section.silent_bellfoundry', 'section.collapsed_survey', 'section.trial_hall', 'section.cold_crucible'];
 
 const addType = (id: string) => cloneTestSection(id, id.slice('section.'.length));
 
@@ -104,7 +105,7 @@ describe('registering it', () => {
     expect(sold()).toEqual([...first, ...listed(CARTOGRAPHER_CHARTS.map((n) => n.id).filter((id) => !first.includes(id)))]);
   });
 
-  it('has five valid charts at the settled prices, with no prerequisites', () => {
+  it('has six valid charts at the settled prices, with no prerequisites', () => {
     for (const id of TYPES.slice(2)) if (!BONUS_SECTIONS.has(id)) addType(id);
     registerCartographer();
     expect(CARTOGRAPHER_CHARTS.map((n) => [n.name, n.cost.fragments, n.lostChart, n.grants])).toEqual([
@@ -113,6 +114,7 @@ describe('registering it', () => {
       ['Bellfoundry Plans', 20, 'chart.bell_ledger', [{ kind: 'unlock', id: 'section.silent_bellfoundry' }]],
       ['Survey Ledger', 25, 'chart.last_page', [{ kind: 'unlock', id: 'section.collapsed_survey' }]],
       ['Trial Writ', 30, 'chart.champion_writ', [{ kind: 'unlock', id: 'section.trial_hall' }]],
+      ['Crucible Seal', 25, 'chart.quench_stamp', [{ kind: 'unlock', id: 'section.cold_crucible' }]],
     ]);
     expect(CARTOGRAPHER_CHARTS.every((n) => n.requires.length === 0 && n.exclusiveGroup === undefined)).toBe(true);
     expect(BUILDINGS.get(BUILDING).kind).toBe('foundations');
@@ -223,10 +225,15 @@ describe('naming the stratum', () => {
   });
 
   it('adds the spare carriers entered, under the same rule', () => {
+    // The rule, whatever the shipped strata carry.
+    const spares = ['stratum.drowned_cisterns', 'stratum.black_fathoms'];
+    const strata = STRATA.all().map((s) => (spares.includes(s.id) ? { ...s, lostChart: SPARE_CHART } : s));
+    vi.spyOn(STRATA, 'all').mockReturnValue(strata);
     const cisterns = entered(newProfile(), 'stratum.drowned_cisterns');
     expect(lostChartCarrier(cisterns, SKETCH)).toBe('carried by something deeper in the Underfold, and sometimes by a warden of the Drowned Cisterns');
     const all = entered(cisterns, 'stratum.mycelial_warren', 'stratum.black_fathoms');
     expect(lostChartCarrier(all, SKETCH)).toBe('carried by a warden of the Mycelial Warren, and sometimes by a warden of the Drowned Cisterns or the Black Fathoms');
+    vi.restoreAllMocks();
   });
 });
 

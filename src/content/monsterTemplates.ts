@@ -59,6 +59,11 @@ export interface MonsterTemplateDef extends Def, RoleOverride {
   readonly glyphTint?: string;
   /** Monster tags or family keys it fits (beast, swarm, vermin and so on); left out, it fits any monster. */
   readonly families?: readonly string[];
+  /**
+   * The one bonus section (`section.*`) whose layout puts it on a monster (ETH-312), and the Codex says so.
+   * Generation never rolls it (`rollsOnItsOwn`).
+   */
+  readonly section?: string;
 }
 
 export const MONSTER_TEMPLATES = new Registry<MonsterTemplateDef>('template');
@@ -86,6 +91,7 @@ export const MONSTER_TEMPLATE_KIND: ContentKind<MonsterTemplateDef> = {
       weight: positiveInt,
       glyphTint: z.string().regex(/^#[0-9a-f]{6}$/, 'must be a lowercase #rrggbb color').optional(),
       families: z.array(z.string().min(1)).min(1, 'leave it out to fit every monster').optional(),
+      section: idSchema('section').optional(),
     })
     .refine((def) => def.prefix !== undefined || def.suffix !== undefined, { message: 'needs a prefix or a suffix', path: ['prefix'] }),
   refs: (def) => [
@@ -93,6 +99,7 @@ export const MONSTER_TEMPLATE_KIND: ContentKind<MonsterTemplateDef> = {
     ...Object.keys(def.stats?.mul ?? {}).map((id): ContentRef => ({ path: `stats.mul.${id}`, kind: 'stat', id })),
     ...(def.bundle === undefined ? [] : bundleRefs('bundle', def.bundle)),
     ...(def.abilities ?? []).map((id, i): ContentRef => ({ path: `abilities[${i}]`, kind: 'ability', id })),
+    ...(def.section === undefined ? [] : [{ path: 'section', kind: 'bonus section', id: def.section }]),
   ],
   check: (defs) => defs.flatMap((d) => [...(d.role === undefined ? [] : roleAbilityProblems(d.role, d.abilities ?? [])), ...templateCostProblems(d)].map((p) => `template "${d.id}": ${p}`)),
 };
@@ -121,6 +128,11 @@ export function templateCostProblems(t: MonsterTemplateDef): string[] {
 /** Registers a def of this kind and returns it. Its shape is checked by `validateContent`. */
 export function defineMonsterTemplate(def: MonsterTemplateDef): MonsterTemplateDef {
   return MONSTER_TEMPLATES.register(def);
+}
+
+/** True if generation may roll `template`: not one only an Omen or a bonus section puts on a monster. */
+export function rollsOnItsOwn(template: MonsterTemplateDef): boolean {
+  return template.section === undefined && !template.tags.includes(OMEN_ONLY_TAG);
 }
 
 /** True if `template` may be put on a monster of `def`: it lists none of the def's families, or one of them. */

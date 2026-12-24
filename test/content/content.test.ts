@@ -63,6 +63,7 @@ describe('shipped content', () => {
       'feature.casting_mould',
       'feature.survey_notes',
       'feature.challenge_stone',
+      'feature.quench_anvil',
     ]);
     for (const def of [...TERRAIN.all(), ...FEATURES.all()]) expect([...def.glyph.ch]).toHaveLength(1);
   });

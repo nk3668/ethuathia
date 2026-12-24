@@ -1,5 +1,5 @@
 /** Codex view of monster templates (ETH-117): the variants a monster can come in, such as Venomous or Swift. */
-import { eliteLootText, HOARDING_TEMPLATE_ID, MONSTER_TEMPLATES, ROLE_INFO } from '../../../content';
+import { BONUS_SECTIONS, eliteLootText, HOARDING_TEMPLATE_ID, MONSTER_TEMPLATES, ROLE_INFO } from '../../../content';
 import type { MonsterTemplateDef } from '../../../content';
 import { defineCodexRenderer } from '../types';
 import { abilityRows } from './monsterAbilityRows';
@@ -12,6 +12,11 @@ function effectText(def: MonsterTemplateDef): string {
   for (const [stat, value] of Object.entries(def.stats?.mul ?? {})) parts.push(changeText(stat, 'mul', value));
   if (def.bundle !== undefined) parts.push(bundleText(def.bundle));
   return parts.length > 0 ? parts.join('; ') : 'No change to its numbers';
+}
+
+function foundOn(def: MonsterTemplateDef): string {
+  if (def.section !== undefined && BONUS_SECTIONS.has(def.section)) return `Only in the ${BONUS_SECTIONS.get(def.section).name}`;
+  return def.families === undefined ? 'Any monster' : def.families.map((f) => f.replace(/_/g, ' ')).join(', ');
 }
 
 export default defineCodexRenderer({
@@ -40,7 +45,7 @@ export default defineCodexRenderer({
     },
     {
       label: 'Found on',
-      value: def.families === undefined ? 'Any monster' : def.families.map((f) => f.replace(/_/g, ' ')).join(', '),
+      value: foundOn(def),
       hint: 'The kinds of monster it can appear on.',
     },
   ],

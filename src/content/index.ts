@@ -139,6 +139,7 @@ export * from './treasureVault';
 export * from './silentBellfoundry';
 export * from './collapsedSurvey';
 export * from './trialHall';
+export * from './coldCrucible';
 
 // Last, once every section type and stratum above has loaded (ETH-301): the Cartographer joins the game
 // only when there is a section type for it to sell a chart of.

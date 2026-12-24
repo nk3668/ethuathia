@@ -2,7 +2,7 @@
  * Chart Fragments and Lost Charts in the run (ETH-300): arrivals, the relic, section outcomes,
  * mini-boss drops, and how Omens, wipes and reloads treat them.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   CONTRACT_FAR_MUSTER,
   CONTRACT_RECOVER_RELIC,
@@ -14,6 +14,7 @@ import {
   FEATURE_FOUNTAIN,
   ITEM_EMBER_RELIQUARY,
   LOST_CHARTS,
+  SPARE_CHART,
   STRATA,
 } from '../../src/content';
 import type { EncounterOutcome } from '../../src/content';
@@ -150,12 +151,15 @@ describe('a mini-boss and its Lost Chart', () => {
       expect(awarded(events)).toBe(2);
     }
 
-    // Both spare carriers: the second never repeats the first.
+    // Two spare carriers, the Black Fathoms made one here: the second never repeats the first.
+    const get = STRATA.get.bind(STRATA);
+    vi.spyOn(STRATA, 'get').mockImplementation((id) => (id === 'stratum.black_fathoms' ? { ...get(id), lostChart: SPARE_CHART } : get(id)));
     for (let s = 1; s <= 30; s++) {
       const state = underfold(s);
       const charts = [...found(slayOf(state, CISTERNS)), ...found(slayOf(state, 'stratum.black_fathoms'))];
       expect(new Set(charts).size).toBe(charts.length);
     }
+    vi.restoreAllMocks();
   });
 
   it('pays 2 Fragments when a spare already turned up the chart it carries', () => {

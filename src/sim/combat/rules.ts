@@ -25,6 +25,7 @@ import { POINT_BLANK_PENALTY } from './strike';
 import { fleeMarks, fleeThreats } from './threat';
 import { ignoresFutileFoe } from './futileFlee';
 import { DIRS_8 } from '../../core';
+import { restrictToLeash } from './leashBounds';
 
 /** True if `a` and `b` are actors on opposing sides: the party against monsters. Neutrals fight nobody. */
 export function isHostile(a: Entity, b: Entity): boolean {
@@ -140,6 +141,7 @@ export function pathGridFor(ctx: AiCtx): PathGrid {
     const cost = paths.cost[i] as number;
     if (cost !== 0) paths.cost[i] = Math.min(0xffff, cost + 8);
   }
+  restrictToLeash(paths, actor);
   return paths;
 }
 

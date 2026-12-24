@@ -15,7 +15,7 @@
  * Tier 1 columns taken: 0 to 4 by the charts below, 5 by Prospector’s Eye; new charts start at 6.
  */
 import { BONUS_SECTIONS } from '../bonusSections';
-import { CHART_BELL_LEDGER, CHART_CHAMPION_WRIT, CHART_LAST_PAGE, CHART_ROOTWARDEN, CHART_STRONGROOM } from '../charts';
+import { CHART_BELL_LEDGER, CHART_CHAMPION_WRIT, CHART_QUENCH_STAMP, CHART_LAST_PAGE, CHART_ROOTWARDEN, CHART_STRONGROOM } from '../charts';
 import { CONTRACTS, defineContract } from '../contracts';
 import type { ContractDef } from '../contracts';
 import { DUNGEON_UNDERFOLD } from '../dungeons';
@@ -148,6 +148,17 @@ export const CARTOGRAPHER_CHARTS: readonly UpgradeNodeDef[] = [
     'Opens the Trial Hall. Risk: striking the stone calls an elite champion, two Danger above the floor, and its ' +
       'retinue, which follows a party that runs. Reward: for killing the champion, bonus XP for each survivor and a ' +
       'little Class Mastery at the end of the run. Also pays 10 Chart Fragments, once per run.',
+  ),
+  chart(
+    7,
+    'upgrade.crucible_seal',
+    'Crucible Seal',
+    25,
+    CHART_QUENCH_STAMP.id,
+    'section.cold_crucible',
+    'Opens the Cold Crucible. Risk: a Guardian stronger than the floor holds the forge hall, with at least two tenders. ' +
+      'Reward: once it falls, each survivor’s weapon or armor is raised a rank, identified and uncursed. Also pays 10 ' +
+      'Chart Fragments, once per run.',
   ),
 ];
 

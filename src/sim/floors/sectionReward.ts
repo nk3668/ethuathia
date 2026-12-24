@@ -17,6 +17,7 @@ import { ambushThreatened, fightAmbush } from './ambushHold';
 import { canReachUsable, knowsUsable, resolveUse } from './encounterRules';
 import { openedSectionTest } from './openedSection';
 import { holdStrike, strikeDecline } from './sectionChallenge';
+import { holdLocked } from './sectionLock';
 import { headingOut, partyLead } from './rules';
 import { visitBar, visitStage } from './sectionBar';
 import { chartedGate } from './sectionVerdict';
@@ -93,6 +94,9 @@ export const ACT_USE_SECTION_REWARD = defineRuleAction({
       const held = holdStrike(ctx, reward.lead, reward.gate.section, reward.def);
       if (held !== undefined) return held === null || 'skipped' in held ? held : { ...held, label: labelOf(reward.def) };
     }
+    // A locked reward (ETH-312): to it, and fight what keeps it shut.
+    const locked = holdLocked(ctx, reward.lead, reward.gate.section, reward.def);
+    if (locked !== undefined) return locked === null || 'skipped' in locked ? locked : { ...locked, label: labelOf(reward.def) };
     // Ahead of cohesion: the hunt keeps the party together itself.
     if (ambushThreatened(ctx.state, ctx.actor.floor)) {
       const fight = fightAmbush(ctx, reward.def);
