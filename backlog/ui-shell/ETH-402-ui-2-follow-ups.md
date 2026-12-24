@@ -2,7 +2,7 @@
 id: ETH-402
 title: Fix the backup export after a failed load and two overlapping controls
 type: bug
-status: idea
+status: in-progress
 priority: P2
 milestone: M5.6
 epic: ui-shell
@@ -32,3 +32,4 @@ The export matters most: after a save fails to load, a player who exports a back
 
 ## Log
 - 2026-12-24: Filed at Nate's request as one item, from the ETH-399 and ETH-401 builds. Planned for Wave UI-3 with ETH-227.
+- 2026-12-23: Claimed in Wave UI-3 (Claude), on branch eth-402-ui-2-follow-ups from m56-ui-wave-3.
