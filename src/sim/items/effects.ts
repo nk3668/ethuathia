@@ -2,7 +2,7 @@
  * Item identification & uncursing flows + domain `EffectHandler`s (ETH-044).
  *
  * - `tryIdentifyOnPickup`: rolls the actor's Wits-based `identify` stat (ETH-081) on `state.rng.loot`
- *   when picking up an unidentified item.
+ *   when picking up an unidentified item, or taking one straight from an encounter (ETH-385).
  * - `identifyTargetItem`: identifies a single item instance, consolidates matching plain stacks in
  *   packs if a consumable type was newly learned, and emits `itemIdentified`.
  * - `EFFECT_IDENTIFY` / `EFFECT_UNCURSE`: registered in `ITEMS_DOMAIN.effectHandlers` so `runEffect`
@@ -135,7 +135,8 @@ export function identifyItemFor(
 
 /**
  * Rolls `actor`'s Wits-based `identify` skill (ETH-081) on `state.rng.loot` when picking up an
- * unidentified item. Returns true if the item was identified.
+ * unidentified item, or when an encounter puts one straight in the pack (ETH-385). Returns true if the item was
+ * identified.
  */
 export function tryIdentifyOnPickup(state: RunState, actor: ActorEntity, item: ItemInstance, emit: Emit): boolean {
   if (isItemIdentified(state, item) || item.identifyTried === true) return false;
