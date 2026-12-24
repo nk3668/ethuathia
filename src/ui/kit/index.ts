@@ -6,6 +6,8 @@ export { Button } from './Button';
 export type { ButtonProps, ButtonVariant } from './Button';
 export { Card } from './Card';
 export type { CardProps } from './Card';
+export { ConfirmDialog } from './ConfirmDialog';
+export type { ConfirmDialogProps } from './ConfirmDialog';
 export { NodeTree, DEFAULT_NODE_TREE_ROW_GAP, DEFAULT_NODE_TREE_ROW_HEIGHT } from './NodeTree';
 export { default as nodeTreeStyles } from './NodeTree.module.css';
 export type { NodeTreeCell, NodeTreeDivider, NodeTreeEdge, NodeTreeHighlight, NodeTreeOrMark, NodeTreeProps, NodeTreeRowLabel } from './NodeTree';

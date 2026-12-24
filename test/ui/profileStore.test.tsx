@@ -9,6 +9,7 @@ import { emptyRunResult, favorKey } from '../../src/sim';
 import { SaveOptions } from '../../src/ui/shell/SaveOptions';
 import { TopBar } from '../../src/ui/shell/TopBar';
 import { bindSaveStore, resetProfileStore, useProfileStore } from '../../src/ui/stores/profileStore';
+import { useUiStore } from '../../src/ui/stores/uiStore';
 
 /** Autosave never fires on its own in these tests; they call `save` directly. */
 const quiet: AutosaveTarget = {
@@ -74,7 +75,7 @@ describe('profileStore', () => {
     expect(useProfileStore.getState().lastSavedAt).toBe(5);
   });
 
-  it('never overwrites a save it could not load, until an import or a hard reset', async () => {
+  it('never overwrites a save it could not load, until an import or Start over', async () => {
     const store = new MemorySaveStore('{"format":"ethuathia.save","version":99}');
     const { loaded } = bindSaveStore(store, { target: quiet });
     await loaded;
@@ -88,6 +89,14 @@ describe('profileStore', () => {
     await useProfileStore.getState().hardReset();
     expect(useProfileStore.getState().status).toBe('ready');
     expect(decodeSave(store.data ?? '')).toMatchObject({ ok: true, profile: newProfile() });
+  });
+
+  it('keeps the new profile when Start over comes before the old save has loaded', async () => {
+    const profile = { ...newProfile(), currencies: { renown: 9, trophies: 1, fragments: 0, favor: {} } };
+    const { loaded } = bindSaveStore(new MemorySaveStore(encodeSave(profile, 5)), { target: quiet });
+    await useProfileStore.getState().hardReset();
+    await loaded;
+    expect(useProfileStore.getState().profile).toEqual(newProfile());
   });
 
   it('imports a valid save and refuses an invalid one without changing anything', async () => {
@@ -113,7 +122,7 @@ describe('top bar and Options', () => {
     expect(list.textContent).toBe('♛Renown12.4k☠Trophies0♨Favor2');
   });
 
-  it('exports, imports and hard-resets from the Options section, with a confirmation', async () => {
+  it('exports and imports from the Options section, and asks to start over', async () => {
     const user = userEvent.setup();
     const store = new MemorySaveStore();
     await bindSaveStore(store, { target: quiet }).loaded;
@@ -125,11 +134,11 @@ describe('top bar and Options', () => {
     const exported = (box as HTMLTextAreaElement).value;
     expect(decodeSave(exported)).toMatchObject({ ok: true, profile: { currencies: { renown: 50 } } });
 
-    await user.click(screen.getByRole('button', { name: 'Hard reset…' }));
-    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    // The dialog itself is `startOver.test.tsx`'s.
+    await user.click(screen.getByRole('button', { name: 'Start over' }));
+    expect(useUiStore.getState().startOverOpen).toBe(true);
     expect(useProfileStore.getState().profile.currencies.renown).toBe(50);
-    await user.click(screen.getByRole('button', { name: 'Hard reset…' }));
-    await user.click(screen.getByRole('button', { name: 'Erase everything' }));
+    await act(async () => void (await useProfileStore.getState().hardReset()));
     expect(useProfileStore.getState().profile).toEqual(newProfile());
 
     await user.click(screen.getByRole('button', { name: 'Import text' }));
@@ -161,6 +170,6 @@ describe('top bar and Options', () => {
 
     act(() => useProfileStore.setState({ status: 'failed' }));
     await act(async () => (saveNow.parentElement as HTMLElement).focus());
-    expect((await screen.findByRole('tooltip')).textContent).toBe('Saving is paused until the save is imported or reset.');
+    expect((await screen.findByRole('tooltip')).textContent).toBe('Saving is paused until you import a save or start over.');
   });
 });
