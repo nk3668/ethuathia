@@ -2,7 +2,7 @@
 id: ETH-327
 title: Remember a declined pickup tile so act.pick_up cannot loop back to it
 type: chore
-status: idea
+status: dropped
 priority: P3
 milestone: later
 epic: adventurer-ai
@@ -31,3 +31,4 @@ ETH-319 fixes the known cause (the party's item memory dropped enchantments, aff
 - 2026-12-16: Created from ETH-319's spec question 1 (Nate: memory fix only in ETH-319; the guard becomes its own idea item). Not placed in a wave.
 - 2026-12-24: ETH-296 found an endless run with this symptom; the cause is not traced yet. A lone survivor steps between a pickup and the stairs on Underfold floor 6 until the 25,000-step cap, and the floor net does not break it. The app has no cap, so there only Retreat ends it. To see it: `npm run sim -- --from 2 --seeds 1 --dungeon underfold --preset progressed --party 4 --bonus-sections all --stuck-by-rule`. The run is the same on `main` before Wave 18.
 - 2026-12-24: That run is now ETH-407, to be fixed before Wave 19. Its spec decides whether it absorbs this item.
+- 2026-12-24: Dropped: folded into ETH-407 as its change 3 (Nate).
