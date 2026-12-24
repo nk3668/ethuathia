@@ -89,7 +89,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 
 | ID | Title | Epic | Milestone | Priority | Status | Size |
 |---|---|---|---|---|---|---|
-| [ETH-311](dungeon-gen/ETH-311-ember-glassworks.md) | Add the Ember Glassworks, a fire-vented bonus section with a temporary lantern-fire buff | dungeon-gen | M5.6 | P2 | in-progress | M |
+| [ETH-311](dungeon-gen/ETH-311-ember-glassworks.md) | Add the Ember Glassworks, a fire-vented bonus section with a temporary lantern-fire buff | dungeon-gen | M5.6 | P2 | done | M |
 | [ETH-312](dungeon-gen/ETH-312-cold-crucible.md) | Add the Cold Crucible, a guarded forge section that tempers equipped gear | dungeon-gen | M5.6 | P2 | done | M |
 | [ETH-296](tools-balance/ETH-296-expanded-floor-regression.md) | Check auto-restart, map readability and performance on expanded floors | tools-balance | M5.6 | P2 | idea | M |
 | [ETH-299](tools-balance/ETH-299-exploration-balance.md) | M5.6 capstone - bonus sections, Chart Fragments and return-trip balance | tools-balance | M5.6 | P2 | idea | M |

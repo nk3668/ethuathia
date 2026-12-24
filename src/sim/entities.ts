@@ -7,7 +7,7 @@
  */
 import { clonePlain, Grid } from '../core';
 import type { Pos } from '../core';
-import { MONSTERS } from '../content';
+import { FIRE_WALKER_TAG, MONSTER_TEMPLATES, MONSTERS } from '../content';
 import type { FloorPlan } from './floorText';
 import { fillVitals } from './stats/getStat';
 import type { Entity, EntityId, Floor, FloorId, RunState } from './state';
@@ -151,6 +151,11 @@ export function sharesTile(entity: Entity): boolean {
 /** True for a monster whose def carries the `swimmer` tag: deep water costs it nothing extra (ETH-249). */
 export function isSwimmer(entity: Entity): boolean {
   return entity.adventurer === undefined && MONSTERS.has(entity.def) && MONSTERS.get(entity.def).tags.includes('swimmer');
+}
+
+/** True for a monster carrying a template that walks on fire vents unburned (ETH-311). */
+export function walksFire(entity: Entity): boolean {
+  return (entity.monster?.overlay?.templates ?? []).some((id) => MONSTER_TEMPLATES.has(id) && MONSTER_TEMPLATES.get(id).tags.includes(FIRE_WALKER_TAG));
 }
 
 /** Whether two actors may stand on one tile: only when both share tiles (`sharesTile`). */

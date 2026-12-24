@@ -33,6 +33,7 @@ import { isBoxedIn } from '../combat/escape';
 import { checkFutileFlee, futileProblem } from '../combat/futileFlee';
 import { checkFloorNet, floorNetProblem } from './floorNet';
 import { noteZoneChoice, zoneDodgeProblem } from '../combat/zoneAi';
+import { onBurningVent, turnBack, VENT_BASELINE, ventRetreat, walkWouldKill } from '../combat/ventAi';
 import { noteHuntChoice, zoneHuntProblem } from '../combat/zoneHunt';
 import { noteHoldChoice, zoneHoldAhead, zoneHoldProblem } from '../combat/zoneHold';
 import { hpPercent } from '../combat/rules';
@@ -201,7 +202,8 @@ const SECTION_WAIT_BEFORE = BASELINE_RULES.findIndex((r) => r.condition.id === '
 /** Indexed compatibility layouts for v58 saves from before ETH-370, ETH-323 and ETH-322.
  * Rally uses the length of each historical baseline, independently of its evaluation order.
  */
-const currentBaseline = [...BASELINE_RULES, ...RALLY_BASELINE, ...SECTION_BASELINE];
+const VENT_INDEX = SECTION_INDEX + SECTION_BASELINE.length;
+const currentBaseline = [...BASELINE_RULES, ...RALLY_BASELINE, ...SECTION_BASELINE, ...VENT_BASELINE];
 const ESCORT_ACTIONS: ReadonlySet<string> = new Set(['act.head_out_escorted', 'act.go_back_for_ally', 'act.escort_ally']);
 const beforeEscort = currentBaseline.filter((rule) => !ESCORT_ACTIONS.has(rule.action.id));
 const beforeFloorNet = beforeEscort.filter((rule) => rule.action.id !== 'act.floor_net');
@@ -341,13 +343,45 @@ export const ruleDecide: Decide = ({ state, actor, emit }) => {
 };
 
 /**
+ * The decision for `ctx.actor`: the first rule that applies (`firstRule`), unless it would leave the actor standing on a
+ * fire vent, when getting off takes its place (ETH-311, `ventRetreat`). Changes nothing.
+ */
+export function chooseRule(ctx: AiCtx): Choice | null {
+  const own: AiCtx = { ...ctx, cache: { floor: ctx.actor.floor } };
+  let choice = firstRule(ctx);
+  // A walk onto vents that would kill: from dry ground, decide again with them shut; from a vent, get off.
+  const fatal = (c: Choice | null): boolean => c !== null && c.action !== 'act.flee' && c.action !== 'act.flee_fear' && walkWouldKill(own, c.request, c.goal);
+  let turned: Resolved | null = null;
+  if (fatal(choice)) {
+    if (onBurningVent(own)) turned = turnBack(own);
+    else {
+      choice = firstRule(ctx, true);
+      if (fatal(choice)) choice = null;
+    }
+  }
+  const off = turned ?? ventRetreat(own, choice?.request ?? null, choice?.action ?? null);
+  if (off === null || validateAction(ctx.state, ctx.actor, off.request) !== null) return choice;
+  const [row] = VENT_BASELINE as readonly [Rule];
+  return {
+    rule: { set: 'baseline', index: VENT_INDEX },
+    condition: row.condition.id,
+    action: row.action.id,
+    request: off.request,
+    detail: `${RULE_ACTIONS.get(row.action.id).name}: ${off.detail}`,
+    waitingFor: null,
+    ...(off.goal === undefined ? {} : { goal: { x: off.goal.x, y: off.goal.y } }),
+    ...(choice?.skipped === undefined ? {} : { skipped: choice.skipped }),
+  };
+}
+
+/**
  * The first rule, the actor's own and then the baseline, that is enabled, isn't a dropped goal,
  * names a known condition and rule action, has its condition hold, and resolves to an action
  * that passes `validateAction`. `null` if none does. Changes nothing.
  */
-export function chooseRule(ctx: AiCtx): Choice | null {
+function firstRule(ctx: AiCtx, dryOnly = false): Choice | null {
   const { state, actor } = ctx;
-  const dctx: AiCtx = { ...ctx, cache: { floor: actor.floor } };
+  const dctx: AiCtx = { ...ctx, cache: { floor: actor.floor, ...(dryOnly ? { dryOnly: true as const } : {}) } };
   const notes: string[] = [];
   for (const [rule, ref] of rulesOf(actor)) {
     if (!rule.enabled || isDropped(state, actor.ai.memory, ref)) continue;

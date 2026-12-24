@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { rollsOnItsOwn,
+import {
+  rollsOnItsOwn,
   DUNGEONS,
   MONSTER_ROLES,
   MONSTER_TEMPLATES,
@@ -240,7 +241,7 @@ describe('ETH-134 expanded bestiary', () => {
   });
 
   it('expands monster templates to 15 rollable clean-room entries with threatMul 1.5–2.0, lootTier >= 1, and glyphTint', () => {
-    // The Armed template only an Omen applies (ETH-186) and a bonus section's own (ETH-312) are never rolled.
+    // Neither an Omen's template (ETH-186) nor a bonus section's own (ETH-311, ETH-312) is ever rolled.
     const templates = MONSTER_TEMPLATES.all().filter(rollsOnItsOwn);
     expect(templates).toHaveLength(15);
     expect(templates.map((t) => t.name)).toEqual(

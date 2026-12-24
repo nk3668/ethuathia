@@ -9,7 +9,7 @@
  * player's own rules.
  */
 import type { Pos } from '../../core';
-import { buildGoalMap, buildThreatFleeMap, UNREACHABLE } from '../goalMap';
+import { buildGoalMap, buildThreatFleeMap, UNREACHABLE, turnsTo } from '../goalMap';
 import { avoidThreats } from '../combat/threat';
 import { zoneHold } from '../combat/zoneHold';
 import { aiPathGrid, followMap, frontierSkirting } from './navigate';
@@ -75,7 +75,8 @@ export const ACT_EXPLORE = defineRuleAction({
       cost = map.get(ctx.actor.pos.x, ctx.actor.pos.y);
     }
     if (cost === UNREACHABLE) return null;
-    const walk = followMap(ctx, paths, map, `heading for unexplored ground ${cost} ${cost === 1 ? 'turn' : 'turns'} away`);
+    const away = turnsTo(paths, map, ctx.actor.pos, cost);
+    const walk = followMap(ctx, paths, map, `heading for unexplored ground ${away} ${away === 1 ? 'turn' : 'turns'} away`);
     // Never step into a live damaging zone: wait next to it until it fades (ETH-328).
     const step = zoneHold(ctx, walk) ?? walk;
     // A stance steering around a cache takes the credit (ETH-045): its name leads the trace and its hit count goes up.

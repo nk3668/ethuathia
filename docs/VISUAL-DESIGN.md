@@ -450,6 +450,7 @@ wipe's loss) keeps the `★` and the accent color but is plain text, not a butto
 | Wall | `#` | `#b9c2ce` |
 | Floor | `.` | `#6f7a89` |
 | Deep water | `≈`, drawn as two waves (§4.6) | `#2f6fb0` |
+| Fire vent (burning floor, ETH-311; traps, ETH-046, need another glyph) | `^` | `#e2602c` |
 | Door | `+` closed, `'` open | `#c08a4a` |
 | Stairs | `<` up, `>` down | `#ffffff`, bold |
 | Root curtain (Elder Grove gate) | `±` sealed (bold), `;` open | `#8aa35a` |
@@ -472,6 +473,8 @@ wipe's loss) keeps the `★` and the accent color but is plain text, not a butto
 | Challenge stone | `Ð`, `ð` once struck | `#e3d3a0` bold; `#8f8668` spent |
 | Trial champion | `C` | `#e0b45c` |
 | Champion’s second | `c` | `#c9a878` |
+| Furnace shutter (Ember Glassworks gate) | `Æ` sealed, `æ` open | `#c96f4a` bold sealed; `#8f5a45` open |
+| Ever-burning brazier | `Û`, `û` once stoked | `#ff9a3c` bold; `#8a6a55` spent |
 | Pressure bulkhead (Cold Crucible gate) | `Ç` sealed, `ç` open | `#8fb8c9` bold sealed; `#6f8a96` open |
 | Quench anvil | `Ï` ready, `ï` spent | `#b8d8e6` bold; `#6f8088` spent |
 | Quench-bound guardian | its own letter, tinted | `#8fd3f0` |

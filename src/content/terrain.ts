@@ -51,3 +51,14 @@ export const TERRAIN_DEEP_WATER = defineTerrain({
   tags: ['wet'],
   glyph: { ch: '≈', color: '#2f6fb0' },
 });
+
+export const TERRAIN_FIRE_VENT = defineTerrain({
+  id: 'terrain.fire_vent',
+  name: 'Fire vent',
+  description:
+    'A grate over a channel of furnace heat. It can be walked, seen and shot across, but entering one, or starting a turn ' +
+    'on one, sets the walker Burning for 2 turns, and status resistance does not shorten it. Parties and most monsters go ' +
+    'round, cross only when there is no other way or while fleeing with the health for it, and step off rather than stand on one. Ember-touched monsters are not burned.',
+  tags: ['fire'],
+  glyph: { ch: '^', color: '#e2602c' },
+});

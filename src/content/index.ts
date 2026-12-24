@@ -36,7 +36,7 @@ export type { RaceDef, RaceTrait, RaceTraitInfo } from './races';
 export { checkContent, checkDefHints, CONTENT_KINDS, defName, findDef, findGlyph, HINT_REQUIRED_KINDS, validateContent } from './registries';
 export { defShape, glyphSchema, idSchema, nonNegativeInt, positiveInt } from './schema';
 export type { Glyph } from './schema';
-export { defineTerrain, TERRAIN, TERRAIN_DEEP_WATER, TERRAIN_FLOOR, TERRAIN_KIND, TERRAIN_WALL } from './terrain';
+export { defineTerrain, TERRAIN, TERRAIN_DEEP_WATER, TERRAIN_FIRE_VENT, TERRAIN_FLOOR, TERRAIN_KIND, TERRAIN_WALL } from './terrain';
 export type { TerrainDef } from './terrain';
 export * from './families';
 export * from './monsterAbilityKinds';
@@ -139,6 +139,7 @@ export * from './treasureVault';
 export * from './silentBellfoundry';
 export * from './collapsedSurvey';
 export * from './trialHall';
+export * from './emberGlassworks';
 export * from './coldCrucible';
 
 // Last, once every section type and stratum above has loaded (ETH-301): the Cartographer joins the game

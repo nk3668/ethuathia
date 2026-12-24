@@ -29,6 +29,7 @@ import { adjacentEnemies, distance, fleeingNow, hpPercent, isHostile, pathGridFo
 import { hasBetterToDo } from './idle';
 import { isThreat } from './threat';
 import { isAsleep } from './wake';
+import { shunsVent } from '../vents';
 
 /** True when another living, awake actor on the same non-neutral side can receive support. */
 export function isAlly(a: Entity, b: Entity): boolean {
@@ -141,6 +142,7 @@ export const ACT_FALL_BACK = defineRuleAction({
     for (const dir of DIRS_8) {
       if (stepBlocker(state, actor.floor, actor.pos, dir) !== null) continue;
       const to = { x: actor.pos.x + dir.x, y: actor.pos.y + dir.y };
+      if (shunsVent(state, actor, to)) continue;
       if (blockerAt(state, actor, actor.floor, to) !== undefined) continue;
       const gap = Math.min(...enemies.map((e) => distance(e.pos, to)));
       if (gap >= 2 && (best === null || gap > best.gap)) best = { dir, gap };

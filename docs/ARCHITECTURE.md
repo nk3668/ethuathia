@@ -568,7 +568,8 @@ The API every later item uses (ETH-057, §2.2):
   `fireTrigger(state, entity, 'trigger.hit', emit, otherId?)` at that moment: it runs every
   matching trigger in the bundles active on `entity`, in bundle-source order, at each bundle's
   potency. For example combat lists `trigger.hit` / `trigger.struck` and fires them after an
-  attack lands (attacker and target as each other's `other`). Nested firing stops at
+  attack lands (attacker and target as each other's `other`). `fireOnce` fires a kind at most once per
+  monster (`trigger.first_blow`, `trigger.below_half`, ETH-311). Nested firing stops at
   `MAX_TRIGGER_DEPTH`. The stats domain owns `trigger.turn_start` and `trigger.turn_end`.
 - **Turn hooks:** `SimDomain.turnStart` / `turnEnd(ctx: TurnCtx)` run around every actor's turn
   (`step.ts`, via the hub's `runTurnStart` / `runTurnEnd`). An actor left at 0 HP by `turnStart`
@@ -1107,8 +1108,9 @@ map shows (ETH-307, below).
 The shipped game registers the Collapsed Survey (ETH-307, below), the Treasure Vault (ETH-304: `content/treasureVault.ts`, its builder
 `floors/treasureVault.ts`) and the Elder Grove (ETH-305: `content/elderGrove.ts`, `floors/elderGrove.ts`,
 below), the Silent Bellfoundry (ETH-306: `content/silentBellfoundry.ts`, `floors/silentBellfoundry.ts`,
-below), the Trial Hall (ETH-308: `content/trialHall.ts`, `floors/trialHall.ts`, below) and the Cold Crucible (ETH-312:
-`content/coldCrucible.ts`, `floors/coldCrucible.ts`, below), all registered in `domains.ts`. `tools/testSection.ts` registers one more for tests and
+below), the Trial Hall (ETH-308: `content/trialHall.ts`, `floors/trialHall.ts`, below), the Ember Glassworks (ETH-311,
+below) and the Cold Crucible (ETH-312: `content/coldCrucible.ts`, `floors/coldCrucible.ts`, below), all registered in
+`domains.ts`. `tools/testSection.ts` registers one more for tests and
 `npm run sim -- --test-section`; nothing under `src/` imports it.
 
 **Run config.** `openSections` lists the types the guild can open (ETH-301 fills it, ETH-303 reads it);
@@ -1329,7 +1331,7 @@ on the last floor): a rubble gallery, one two-wide opening, and a camp with the 
   in `FloorsState.mapPending` and the `stairs` action maps it on arrival, before the arrival triggers
   (so Lay of the Land finds the stairs known). No floor is built early.
 - **The map (`floors/mapReveal.ts`).** `FloorMemory.mapped?: { terrain, features }`, never written into
-  `memory.terrain`. Allow-lists: floors, deep water, the walls beside them; doors (drawn shut), stairs and
+  `memory.terrain`. Allow-lists: floors, deep water, fire vents, the walls beside them; doors (drawn shut), stairs and
   a section's gate. A rock tile is on it only if one of its 8 neighbors is ground the map shows, so solid rock,
   and rock beside only an opened section's ground, stay unknown. Never a creature, item, encounter, cache or curtain, nor an opened section's area or tunnel. A
   sealed gate is put on the map without its entity, which is still made, and announced, at first real
@@ -1372,6 +1374,34 @@ pillars and `feature.challenge_stone` in the middle. Nothing hostile is placed i
 - **While the champion lives** (`challengeStands`, read from the monster) a leaving stance stays, and
   with the hall seen and the champion out of sight the party waits at the stone. Waiting stuck
   detection bounds that and gives up the section. Fleeing, heading out and retreat are unchanged.
+
+**Ember Glassworks (ETH-311).** `section.ember_glassworks` (38x22 to 52x30): a catwalk along the top
+and one along the bottom, joined by a landing at the entrance and the Heart-Furnace deck at the far end, so
+there are two ways out wherever the gate put the entrance. Fire vents lie between, with four 3x3 piers in
+them. `content/emberGlassworks.ts`, builder `floors/emberGlassworks.ts`.
+
+- **Fire vents** (`Terrain.FireVent`, code 3, `^` in floor text): walkable and seen across, with nothing
+  placed on them (`checkDraft`, invariants). `scorchOnVent` (`sim/vents.ts`) applies Burning for 2 turns on
+  stepping in (moves, swaps, pushes) and at the start of a turn on one, past status resistance: a resisted
+  burn would end with the turn it was caught in and never bite. `ventScorched` names the cause. Goal maps
+  charge `VENT_PATH_COST` (40), so a vent is crossed only without a reasonable way round; `fleeingGrid`
+  charges a runner `VENT_FLEE_COST`; single steps chosen without a grid ask `shunsVent`. Creatures with the
+  `firewalker` template tag (`walksFire`) pay and feel nothing. A grid without vents is unchanged.
+  A trace prints steps, not price, for a walk across one (`turnsTo`).
+- **Getting off** (`combat/ventAi.ts`). `act.leave_vent` is not walked with the baseline rows: `chooseRule` puts
+  it in place of a decision that would keep a creature that burns on its vent (any wait, rest or wander; a blow
+  or shot that can be made from dry ground; with 4 HP or less, anything but moving). Walks carry on, so a
+  crossing never turns back at each step. A flight whose vents would kill takes a dry way or none, or the
+  shortest way off (`planFlight`); an adventurer's walk that would kill is decided again with vents shut
+  (`walkWouldKill`, `AiCtx.cache.dryOnly`), and from a vent it gets off. The burn is counted as 2 a vent plus
+  one more bite; shields and healing are not counted. None of this runs on a floor without vents.
+- **Guards** (5 times `scale`, two in five on piers) are the floor's own monsters, all
+  `template.ember_touched`. A `MonsterTemplateDef.section` template is never rolled (`rollsOnItsOwn`).
+- **Flares** use two trigger kinds, `trigger.first_blow` (given or taken) and `trigger.below_half` (any
+  damage), each fired once per monster and remembered in `MonsterPart.fired`. A creature with neither
+  trigger records nothing.
+- **The brazier** (`encounter.ever_burning_brazier`, once, adjacent) removes harmful statuses, then grants
+  `status.hearth_kindled` for 150 turns, then pays 7 Fragments, for every living member on the floor.
 
 **Cold Crucible (ETH-312).** `section.cold_crucible` (36x22 to 50x30): a one-wide throat into a
 cross-shaped hall with `feature.quench_anvil` on the dais, a deep-water trough each side and an alcove
@@ -3891,6 +3921,6 @@ modifying a critical service in the categories below:
 | A new **elite trait, loot tier, or way a monster carries gear** (ETH-052) | **Elite loot guard:** tier 0 draws no RNG, loot streams are separate from the layout, carried gear is never cursed and stays unidentified, an artifact drops at most once per run in any floor build order and never the cache artifact, and every new template fits at least five monsters. A **dungeon-exclusive artifact** (`ArtifactDef.dungeon`, ETH-294) adds: `weight 0`, a `maxDepth` inside its dungeon's shallowest roll, drops only on its seeded drop floor at the floor's own depth (never Danger or `extraDepth`), never in another dungeon or on a return-trip wave, once per run in any build order, and a Codex row that names the first floor and never the dungeon's depth | `test/sim/elites.test.ts`, `test/sim/exclusiveArtifacts.test.ts`, `test/content/bestiary.test.ts` | Loot rules can't move a wall or a spawn, and no item or secret leaks |
 | A new **named unique** (`MonsterDef.unique`) or anything that adds monsters to a floor outside the spawn pool (a mini-boss hook, a rare-unique hook, summons) | **Unique-once guard** (a rare unique too, ETH-109: `rareUniqueRun` is one seeded roll per run, its drop artifact has weight 0): a unique is `handPlaced`, no spawn pool, respawn wave or surge draws it, and invariant `combat.uniques` fails when two live entities share a unique def; the reachability check flags a unique no stratum places. | `test/sim/uniques.test.ts`, `src/sim/combat/invariants.ts`, `tools/content-reachability.ts` | **Medium / High**: a unique can never stand twice or go missing |
 | A **bonus section** or gate, or anything that reads `Floor.section` or picks a goal tile (ETH-303) | **Unfound-section guard:** runs with and without sections, locked and unlocked, give identical events, floor snapshot, RNG and entity ids until a gate is sighted (a survey's map, `FloorMemory.mapped`, may show a gate first); a party opens a gate only through a gathered visit, and otherwise sets no goal in an opened section but a contract item, a fallen ally, or, once a visit is `done` and the stance still goes in, an errand (its unused reward among them). | `test/sim/gates.test.ts`, `test/sim/sectionVisit*.test.ts`, `test/sim/sectionReward.test.ts`, `test/sim/bonusSections.test.ts` | **High / High**: a sealed section can never give itself away |
-| A **map of ground the party hasn't seen** (`FloorMemory.mapped`, ETH-307), or a new terrain or feature kind | **Map allow-list guard:** the mapped layer holds exactly the floor's floors, deep water, walls beside them, doors, stairs and gate on unseen tiles, no solid rock, nothing two floors down and nothing of an opened section; `explored` counts seen ground only; a new reader of `memory.terrain` or `memory.features` says whether it uses `knownCells`/`knownFeatures`. | `test/sim/collapsedSurveyMap.test.ts` | **High / High**: hidden things never leak, and a mapped floor is still explored |
+| A **map of ground the party hasn't seen** (`FloorMemory.mapped`, ETH-307), or a new terrain or feature kind | **Map allow-list guard:** the mapped layer holds exactly the floor's floors, deep water, fire vents, walls beside them, doors, stairs and gate on unseen tiles, no solid rock, nothing two floors down and nothing of an opened section; `explored` counts seen ground only; a new reader of `memory.terrain` or `memory.features` says whether it uses `knownCells`/`knownFeatures`. | `test/sim/collapsedSurveyMap.test.ts` | **High / High**: hidden things never leak, and a mapped floor is still explored |
 | A **reward or number that depends on the hidden depth** (ETH-354) | **Two-depths guard:** two runs that differ only in rolled depth give identical events, snapshot slice, log text, tracker state and run result until the depth is revealed; the payout is asserted separately. | `test/sim/contractSecrecy.test.ts` | **High / High**: a number can never be solved for the depth |
 | Any text on the Prepare screen that **describes a dungeon's difficulty** (the Dungeon panel's label and summary, ETH-295) | **Definition-only preview guard:** the preview is a pure function of the `DungeonDef` (`dungeonDifficulty`, `src/meta/prepare/difficulty.ts`) and imports nothing from `src/sim`. Its text is identical across Codex-discovery states and across run seeds that roll different depths, names no stratum, prints only the allowed integers (depth range, Danger at the top and bottom, the tier numbers), and holds no odds wording ("chance", "probability", "%", "recommended", "you will"). | `test/meta/difficulty.test.ts`, `test/ui/prepare.test.tsx` | **High / High**: a difficulty label can never leak a rolled depth or an unvisited band |

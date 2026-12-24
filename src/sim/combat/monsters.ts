@@ -58,6 +58,8 @@ export interface MonsterPart {
    * told when such a monster is called and when it dies, so whether one still lives is no secret.
    */
   prize?: MonsterPrize & { source: string };
+  /** Once-only trigger kinds (`trigger.first_blow`, `trigger.below_half`) it has already had (ETH-311). */
+  fired?: string[];
 }
 
 /** Optional OOD, group, room-tether, alert, and patrol state attached when creating or spawning a monster. */
@@ -151,7 +153,7 @@ export function spawnMonster(
   if (problems.length > 0) throw new RangeError(`Bad overlay for a ${def.name}: ${problems.join('; ')}`);
   const template = { ...newMonster(def, pos, overlay, options), floor: floorId };
   if (!canStandOn(def, Grid.wrap(getFloor(state, floorId).terrain).get(pos.x, pos.y))) {
-    throw new RangeError(`Can't put a ${def.name} inside a wall or deep water at (${pos.x}, ${pos.y})`);
+    throw new RangeError(`Can't put a ${def.name} inside a wall, deep water or a fire vent at (${pos.x}, ${pos.y})`);
   }
   if (isSheltered(state, floorId, pos)) throw new RangeError(`(${pos.x}, ${pos.y}) on "${floorId}" is sheltered: no monster may stand there`);
   const probe = { ...template, id: 0 } as Entity;

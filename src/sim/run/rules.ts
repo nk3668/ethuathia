@@ -13,7 +13,7 @@ import type { AiCtx, ConditionDef, Resolved, RuleActionDef } from '../ai/types';
 import { floorNode, isBottomFloor, stairsTarget } from '../floors/dungeon';
 import { passNote } from '../floors/sectionVerdict';
 import { followsIntoSection, knownStairs, partyMemberAt, stairsGathering } from '../floors/rules';
-import { buildGoalMap, UNREACHABLE } from '../goalMap';
+import { buildGoalMap, UNREACHABLE, turnsTo } from '../goalMap';
 import { runKills } from './trackers';
 
 /** True once the party has turned back for the surface. */
@@ -94,7 +94,8 @@ function climb(ctx: AiCtx): Resolved | null {
   const cost = map.get(actor.pos.x, actor.pos.y);
   if (cost === UNREACHABLE) return null;
   const out = to === null ? ' and out' : '';
-  return followMap(ctx, paths, map, `heading for the stairs up${out}, ${cost} ${cost === 1 ? 'turn' : 'turns'} away`);
+  const away = turnsTo(paths, map, actor.pos, cost);
+  return followMap(ctx, paths, map, `heading for the stairs up${out}, ${away} ${away === 1 ? 'turn' : 'turns'} away`);
 }
 
 /** The run domain's conditions, in registration order. */

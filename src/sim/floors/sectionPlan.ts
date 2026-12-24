@@ -72,6 +72,7 @@ function checkDraft(draft: SectionDraft, typeId: string): void {
   }
   for (const { pos } of [...draft.features, ...draft.items, ...draft.spawns]) {
     if (!terrain.inBounds(pos.x, pos.y) || terrain.get(pos.x, pos.y) === Terrain.Wall) fail(`something is placed in rock at (${pos.x}, ${pos.y})`);
+    if (terrain.get(pos.x, pos.y) === Terrain.FireVent) fail(`something is placed on a fire vent at (${pos.x}, ${pos.y})`);
   }
 }
 

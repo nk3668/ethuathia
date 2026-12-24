@@ -27,6 +27,9 @@ export const MAX_TEMPLATES = 2;
 /** The tag of a template only an Omen puts on a monster: generation never rolls it (ETH-186). */
 export const OMEN_ONLY_TAG = 'omen';
 
+/** The tag of a template whose monster walks on fire vents as on plain floor, unburned (ETH-311). */
+export const FIRE_WALKER_TAG = 'firewalker';
+
 /** The highest loot tier: 0 is the plain table, higher tiers roll better loot (ETH-052). */
 export const MAX_LOOT_TIER = 3;
 
@@ -60,7 +63,7 @@ export interface MonsterTemplateDef extends Def, RoleOverride {
   /** Monster tags or family keys it fits (beast, swarm, vermin and so on); left out, it fits any monster. */
   readonly families?: readonly string[];
   /**
-   * The one bonus section (`section.*`) whose layout puts it on a monster (ETH-312), and the Codex says so.
+   * The one bonus section (`section.*`) whose layout puts it on a monster (ETH-311, ETH-312), and the Codex says so.
    * Generation never rolls it (`rollsOnItsOwn`).
    */
   readonly section?: string;

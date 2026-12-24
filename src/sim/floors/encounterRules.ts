@@ -13,7 +13,7 @@ import type { Pos } from '../../core';
 import { aiPathGrid, followMap } from '../ai/navigate';
 import { defineCondition, defineRuleAction } from '../ai/types';
 import type { AiCtx, ConditionDef, ParamParser, ResolveResult, RuleActionDef } from '../ai/types';
-import { buildGoalMap, UNREACHABLE } from '../goalMap';
+import { buildGoalMap, UNREACHABLE, turnsTo } from '../goalMap';
 import type { PathGrid } from '../goalMap';
 import { getMemory, rememberedTerrain } from '../perception';
 import { isWalkable } from '../state';
@@ -216,7 +216,8 @@ export function resolveUse(ctx: AiCtx, params: UseEncounterParams, within?: Tile
 
   const skippedNote = skipped.length > 0 ? describeSkippedFountains(skipped) : undefined;
   if (safeMap !== null && safeCost !== UNREACHABLE) {
-    const base = `heading for ${nounOf(safe.map((k) => k.def))}, ${safeCost} ${safeCost === 1 ? 'turn' : 'turns'} away`;
+    const away = turnsTo(paths, safeMap, actor.pos, safeCost);
+    const base = `heading for ${nounOf(safe.map((k) => k.def))}, ${away} ${away === 1 ? 'turn' : 'turns'} away`;
     const step = followMap(ctx, paths, safeMap, base);
     if (step === null) return skippedNote === undefined ? null : { skipped: skippedNote };
     const why = [skippedNote, steered].filter((n) => n !== undefined && n !== null).join('; ');

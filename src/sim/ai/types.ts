@@ -287,6 +287,8 @@ export interface DecisionCache {
   partyVisible?: Grid;
   zoneTiles?: Map<number, Pos[]>;
   zoneTileKeys?: Map<number, Set<number>>;
+  /** Fire vents are shut to this decision: the walk it wanted over them would have killed (ETH-311). */
+  dryOnly?: true;
 }
 
 /** What conditions and rule actions get to look at. They must not change the run state. */

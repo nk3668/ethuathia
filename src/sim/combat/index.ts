@@ -37,8 +37,9 @@ import { EFFECT_PUSH_BACK } from '../abilities/pushBack';
 import { EFFECT_REVIVE } from '../abilities/reviveEffects';
 import { regenMonsterMp, regenMp, tickCooldowns } from '../abilities/regen';
 import { interceptFall } from '../abilities/triggers';
+import { scorchOnVent } from '../vents';
 import '../abilities/state';
-import { TRIGGER_HIT, TRIGGER_STRUCK } from './strike';
+import { TRIGGER_BELOW_HALF_DEF, TRIGGER_FIRST_BLOW_DEF, TRIGGER_HIT, TRIGGER_STRUCK } from './strike';
 import { SHOOT_CONDITIONS, SHOOT_RULE_ACTIONS } from './shoot';
 import {
   GROUP_CONDITIONS,
@@ -75,6 +76,7 @@ import {
   zonesSnapshot,
 } from './zones';
 import type { GroundZoneRecord, GroundZoneView, ZoneDisposition } from './zones';
+import { VENT_CONDITIONS, VENT_RULE_ACTIONS } from './ventAi';
 import { penalizeHarmfulZones, ZONE_CONDITIONS, ZONE_RULE_ACTIONS } from './zoneAi';
 import { ZONE_HUNT_CONDITIONS, ZONE_HUNT_RULE_ACTIONS } from './zoneHunt';
 import { RALLY_CONDITIONS, RALLY_RULE_ACTIONS } from './rally';
@@ -390,6 +392,8 @@ function combatTurnStart(ctx: TurnCtx): void {
   const { state, actor, emit, events, eventStart } = ctx;
   tickCooldowns(ctx);
   reapDead(state, actor.floor, emit, events, eventStart);
+  // Starting a turn on a fire vent keeps the walker alight (ETH-311).
+  if (state.entities[actor.id] !== undefined) scorchOnVent(state, actor, emit);
   if (state.entities[actor.id] !== undefined && actor.actor.hp > 0 && actor.monster !== undefined) {
     updateMonsterTurnState(state, actor, (sleeper) => sleepTurn(state, sleeper, emit));
   }
@@ -501,6 +505,7 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
     ...CONTROL_CONDITIONS,
     ...STATUS_AI_CONDITIONS,
     ...ZONE_CONDITIONS,
+    ...VENT_CONDITIONS,
     ...ZONE_HUNT_CONDITIONS,
     ...ABILITY_CONDITIONS,
     ...RALLY_CONDITIONS,
@@ -522,12 +527,13 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
     ...STATUS_AI_RULE_ACTIONS,
     ...CORPSE_RULE_ACTIONS,
     ...ZONE_RULE_ACTIONS,
+    ...VENT_RULE_ACTIONS,
     ...ZONE_HUNT_RULE_ACTIONS,
   ],
   genSteps: [GEN_MONSTERS],
   floorPlanHooks: [RISK_PLAN_HOOK, RARE_UNIQUE_HOOK, ELITE_LOOT_HOOK],
   stratumBossHooks: [MINI_BOSS_HOOK],
-  triggers: [TRIGGER_HIT, TRIGGER_STRUCK],
+  triggers: [TRIGGER_HIT, TRIGGER_STRUCK, TRIGGER_FIRST_BLOW_DEF, TRIGGER_BELOW_HALF_DEF],
   effectHandlers: [
     EFFECT_PUSH_BACK as EffectHandler,
     EFFECT_CREATE_ZONE as EffectHandler,

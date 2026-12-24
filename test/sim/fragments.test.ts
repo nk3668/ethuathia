@@ -2,7 +2,7 @@
  * Chart Fragments and Lost Charts in the run (ETH-300): arrivals, the relic, section outcomes,
  * mini-boss drops, and how Omens, wipes and reloads treat them.
  */
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   CONTRACT_FAR_MUSTER,
   CONTRACT_RECOVER_RELIC,
@@ -80,6 +80,15 @@ const found = (events: SimEvent[]) => events.flatMap((e) => (e.type === 'lostCha
 const awarded = (events: SimEvent[]) => events.reduce((n, e) => (e.type === 'fragmentsAwarded' ? n + e.amount : n), 0);
 const atRisk = (state: RunState) => state.domains.run.rewards.atRisk.fragments ?? 0;
 
+/**
+ * Stands the Cisterns and the Fathoms in as spare carriers, so the spare rule is covered whatever the real strata
+ * carry (ETH-311, ETH-312). Restored after each test.
+ */
+function spareCarriers(): void {
+  const get = STRATA.get.bind(STRATA);
+  vi.spyOn(STRATA, 'get').mockImplementation((id) => (id === CISTERNS || id === 'stratum.black_fathoms' ? { ...get(id), lostChart: SPARE_CHART } : get(id)));
+}
+
 /** The first `count` seeds for which every one of `strata`, killed in turn, finds a chart. */
 function seedsDropping(strata: readonly string[], extra: Partial<RunConfig> = {}): number {
   for (let seed = 1; seed < 500; seed++) {
@@ -90,6 +99,8 @@ function seedsDropping(strata: readonly string[], extra: Partial<RunConfig> = {}
 }
 
 describe('a mini-boss and its Lost Chart', () => {
+  afterEach(() => vi.restoreAllMocks());
+
   it('drops it on one seed and not on another', () => {
     const drop = underfold(DROP_SEED);
     expect(found(slayOf(drop, WARREN))).toEqual([SKETCH]);
@@ -139,6 +150,7 @@ describe('a mini-boss and its Lost Chart', () => {
   });
 
   it('drops a spare the guild lacks and has not found this run, or pays when none is left', () => {
+    spareCarriers();
     const allBut = (id: string) => ALL_CHARTS.filter((c) => c !== id);
     const owned = allBut('chart.champion_writ');
     const seed = seedsDropping([CISTERNS], { ownedLostCharts: owned });
@@ -151,18 +163,16 @@ describe('a mini-boss and its Lost Chart', () => {
       expect(awarded(events)).toBe(2);
     }
 
-    // Two spare carriers, the Black Fathoms made one here: the second never repeats the first.
-    const get = STRATA.get.bind(STRATA);
-    vi.spyOn(STRATA, 'get').mockImplementation((id) => (id === 'stratum.black_fathoms' ? { ...get(id), lostChart: SPARE_CHART } : get(id)));
+    // Both spare carriers: the second never repeats the first.
     for (let s = 1; s <= 30; s++) {
       const state = underfold(s);
       const charts = [...found(slayOf(state, CISTERNS)), ...found(slayOf(state, 'stratum.black_fathoms'))];
       expect(new Set(charts).size).toBe(charts.length);
     }
-    vi.restoreAllMocks();
   });
 
   it('pays 2 Fragments when a spare already turned up the chart it carries', () => {
+    spareCarriers();
     const owned = ALL_CHARTS.filter((c) => c !== 'chart.bell_ledger');
     const seed = seedsDropping([CISTERNS], { ownedLostCharts: owned });
     const state = underfold(seed, { ownedLostCharts: owned });
@@ -171,6 +181,17 @@ describe('a mini-boss and its Lost Chart', () => {
     expect(found(events)).toEqual([]);
     expect(awarded(events)).toBe(2);
     expect(state.domains.run.lostCharts?.found).toEqual(['chart.bell_ledger']);
+  });
+
+  it('gives the Drowned Cisterns a chart of their own, for the Flue Charts', () => {
+    const chart = 'chart.glassblower_folio';
+    expect(STRATA.get(CISTERNS).lostChart).toBe(chart);
+    const seed = seedsDropping([CISTERNS]);
+    expect(found(slayOf(underfold(seed), CISTERNS))).toEqual([chart]);
+    const owned = underfold(seed, { ownedLostCharts: [chart] });
+    const events = slayOf(owned, CISTERNS);
+    expect(found(events)).toEqual([]);
+    expect(awarded(events)).toBe(2);
   });
 
   it('stops at two finds a run', () => {

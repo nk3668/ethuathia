@@ -49,7 +49,7 @@ const SKETCH = 'chart.rootwarden_sketch';
 const ROOTPATHS = 'upgrade.rootpaths';
 const PLANS = 'upgrade.vault_plans';
 const EYE = 'upgrade.prospectors_eye';
-const TYPES = ['section.elder_grove', 'section.treasure_vault', 'section.silent_bellfoundry', 'section.collapsed_survey', 'section.trial_hall', 'section.cold_crucible'];
+const TYPES = ['section.elder_grove', 'section.treasure_vault', 'section.silent_bellfoundry', 'section.collapsed_survey', 'section.trial_hall', 'section.ember_glassworks', 'section.cold_crucible'];
 
 const addType = (id: string) => cloneTestSection(id, id.slice('section.'.length));
 
@@ -105,7 +105,7 @@ describe('registering it', () => {
     expect(sold()).toEqual([...first, ...listed(CARTOGRAPHER_CHARTS.map((n) => n.id).filter((id) => !first.includes(id)))]);
   });
 
-  it('has six valid charts at the settled prices, with no prerequisites', () => {
+  it('has seven valid charts at the settled prices, with no prerequisites', () => {
     for (const id of TYPES.slice(2)) if (!BONUS_SECTIONS.has(id)) addType(id);
     registerCartographer();
     expect(CARTOGRAPHER_CHARTS.map((n) => [n.name, n.cost.fragments, n.lostChart, n.grants])).toEqual([
@@ -114,6 +114,7 @@ describe('registering it', () => {
       ['Bellfoundry Plans', 20, 'chart.bell_ledger', [{ kind: 'unlock', id: 'section.silent_bellfoundry' }]],
       ['Survey Ledger', 25, 'chart.last_page', [{ kind: 'unlock', id: 'section.collapsed_survey' }]],
       ['Trial Writ', 30, 'chart.champion_writ', [{ kind: 'unlock', id: 'section.trial_hall' }]],
+      ['Flue Charts', 15, 'chart.glassblower_folio', [{ kind: 'unlock', id: 'section.ember_glassworks' }]],
       ['Crucible Seal', 25, 'chart.quench_stamp', [{ kind: 'unlock', id: 'section.cold_crucible' }]],
     ]);
     expect(CARTOGRAPHER_CHARTS.every((n) => n.requires.length === 0 && n.exclusiveGroup === undefined)).toBe(true);
