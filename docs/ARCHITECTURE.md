@@ -165,6 +165,14 @@ into the shown line's `repeat: { count, lastTurn }` (ETH-073, docs/VISUAL-DESIGN
 `{ hideRoutine: true }` (the All filter) leaves routine lines out without letting them end a count.
 Filters (Highlights, later categories) apply to its output.
 
+`logLines` is `foldLines` (which events make a line, and their counts) followed by `wordLine`
+(the sentence, names and highlight). `foldLines` carries its state between batches (`LogFold`:
+the lines, each adventurer's last goal and the open count) and depends on events only, never on
+names or the party. So `simStore.allLog` folds each batch as it arrives, routine lines left out,
+and keeps the last `LOG_LINE_BUFFER_SIZE` (500) lines, counted after folding: moves, waits and
+routine decisions can't push them out (ETH-400). The log words them when it draws. Only All reads
+them; the category filters run `logLines` over `events`.
+
 **Highlights (ETH-047).** A notable moment (a boss engaged, near death, an heirloom found, a
 contract complete, a level-up) is tagged on its log-text entry, not in a central list:
 
@@ -3323,9 +3331,12 @@ As built (ETH-059, ETH-095):
   Envelope v2 (ETH-132, `slices/legacyUpgrades.ts`) refunds owned upgrade nodes that left the tree at
   their old price: it needs two slices (`upgrades` and `currencies`), so it is an envelope step.
 - `profileStore` (§8) loads on start; while loading, or after a failed load, it writes nothing,
-  so an unreadable save is never overwritten until the player imports a save or resets. The
+  so an unreadable save is never overwritten until the player imports a save or starts over. The
   Options window's Save section has save now, export as text or to a file, import from text or a
-  file, and a hard reset behind a confirmation.
+  file, and Start over behind a confirmation dialog (ETH-399). Writes reach the save store one at a
+  time, in the order they were asked for. Start over drops the sim host and makes a new one
+  (`runStore.abandonRun`, registered by `App`), so nothing from the abandoned run, its end included,
+  can reach the new profile.
 
 ### 6.6 Time-away
 
@@ -3409,19 +3420,23 @@ As built (ETH-010):
 As built (ETH-012), the stores are in `ui/stores/`:
 
 - `simStore`: `snapshot` and `events`, a ring buffer of the last `EVENT_BUFFER_SIZE` (500)
-  events, each with a sequence number for list keys (the full log); `discoveries` and, since
+  events, each with a sequence number for list keys (the log's category filters, map effects,
+  auto-pause and party cards); `allLog` (ETH-400), the log's All lines, described under "Log
+  text"; `discoveries` and, since
   ETH-120, `chronicle` are reduced from every event received, so they keep the whole run. `bindHost(host)` feeds a `SimHost`'s
   snapshots and events into it and returns an unsubscribe. `App` creates the host (a
   `WorkerHost`; tests pass an `InlineHost`) and binds it; since ETH-064 the app opens on the
   Prepare screen and starts no run until Descend. Since ETH-014 it also holds `speed` (0 is paused) and `resumeSpeed` (the last
   running speed); `setSpeed` records a speed and sends it to the host `bindHost` connected, and
-  `togglePause` switches between 0 and `resumeSpeed`. `App` sends the store's speed (1× at
-  launch) after `start`. The speed is not saved between sessions. Since ETH-021 `bindHost`
+  `togglePause` switches between 0 and `resumeSpeed`. After `start`, `App` sets the speed to
+  1× (ETH-397), so no run inherits the last one's speed or pause. The speed is not saved between
+  sessions. Since ETH-021 `bindHost`
   also feeds `onError` into `hostFailed`, which sets `error` and speed 0; while `error` is set
   `setSpeed` refuses anything but 0 (the run can't be resumed), and `reset` clears it.
 - `profileStore` (ETH-059): `profile` (the meta `Profile`), `status` (`detached`, `loading`,
   `ready`, `failed`), `error`, `notes`, `lastSavedAt` and `dirty`. Actions `applyRunResult`,
-  `save`, `exportSave`, `importSave` and `hardReset` call the pure meta functions.
+  `save`, `exportSave`, `importSave` and `hardReset` (Start over) call the pure meta functions.
+  `hardReset` and `retrySave` report whether the write worked; `storedSave` is the raw stored text.
   `bindSaveStore(store)` loads the save and starts autosave; `App` binds the store from its
   `createSaveStore` prop (default `createSaveStore()` from platform). The top bar shows the
   profile's banked currencies.
@@ -3433,7 +3448,7 @@ As built (ETH-012), the stores are in `ui/stores/`:
   (forgets the finished run, so no auto-restart is pending) and `startError` / `startFailed`. `watchAutoRestart` starts the next run
   `AUTO_RESTART_MS` (5 s) after a run ends while the profile's `settings.autoRestart` is on and
   the countdown wasn't cancelled. Waiting for the player is the default. The run summary modal
-  (`shell/RunSummary.tsx`) and the "run is over" banner over the map read it. Since ETH-048
+  (`shell/RunSummary.tsx`) and the "run is over" banner over the map (`shell/RunOverBanner.tsx`) read it. Since ETH-048
   `pastRun` (a `RunRecord`, set by `showPastRun`) reopens the same modal for a past run from the
   Stats tab (`ui/stats/StatsPanel.tsx`); `reportFromRecord` (`shell/runSummaryText.ts`) turns
   the record back into a `RunReport`.
@@ -3602,7 +3617,8 @@ As built (ETH-014), in `ui/input/`:
   arrows), so a key they mark with `preventDefault` never reaches the keymap. A key the keymap
   takes has its default prevented on keydown and on the matching keyup, so Space on a focused
   button pauses without also pressing it (Enter still does) and never scrolls. Held keys act
-  once. Speed actions go through `simStore`, never to the sim directly.
+  once. Speed actions go through `simStore`, never to the sim directly, and only during a
+  run (`isRunActive`, ETH-397): otherwise the keymap leaves the key to the browser.
 
 ### 8.4 Desktop packaging
 

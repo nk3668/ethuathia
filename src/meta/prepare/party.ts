@@ -8,6 +8,7 @@
 import { z } from 'zod';
 import { CLASSES, generateText, GRAMMAR_ADVENTURER_NAME, isStampId, rollRecruitBuild, STAMP_IDS, TACTICS } from '../../content';
 import type { AdventurerPicks, StampId } from '../../content';
+import type { AdventurerConfig } from '../../sim';
 import { idSchema } from '../../content/schema';
 import { Rng, textRng } from '../../core';
 import { masteryOf, masteryOverflowLevels } from '../mastery';
@@ -123,39 +124,53 @@ export function fillParty({ profile, seed, rng, config }: BuildCtx, slots: reado
     const classId = pick.classId !== null && classes.includes(pick.classId) ? pick.classId : randomPick(classes, teasingClasses);
     const raceId = pick.raceId !== null && races.includes(pick.raceId) ? pick.raceId : randomPick(races, teasingRaces);
     const name = recruitName(seed, i, config.party.map((m) => m.name));
-    // Forge Stamps (ETH-188): the slot's pick, else the class's default, resolved here so the sim sees one id. No RNG is drawn.
-    const stamp = ownsStamps(profile) ? (isStampId(pick.stamp) ? pick.stamp : CLASSES.get(classId).stamp) : undefined;
-    // The slot's own tactics (ETH-196) count only for a class the player chose; a random recruit plays its class default.
-    const chosenSlot = pick.classId !== null && classId === pick.classId;
-    // Class Mastery budget & overflow (ETH-088): overflow applies past level 40 regardless of Training Grounds;
-    // talent spending opens once Training Grounds is owned. There are no class default builds (ETH-217): a
-    // chosen slot plays the build it carries (blank for a class newly put in the slot), and a random recruit
-    // rolls one from the guild's Mastery points, from a stream of its own so no other draw moves.
-    const mastery = CLASSES.has(classId) ? masteryOf(profile, classId) : undefined;
-    const budget = mastery?.points ?? 0;
-    const overflow = mastery === undefined ? 0 : masteryOverflowLevels(mastery.level);
-    const resolvedTalents =
-      ownsTalentTrees(profile) && CLASSES.has(classId)
-        ? chosenSlot
-          ? pick.talents === undefined
-            ? {}
-            : playableTalents(profile, classId, pick.talents, { budget })
-          : budget > 0
-            ? rollRecruitBuild(classId, budget, Rng.seeded(seed, `${RECRUIT_TALENTS_STREAM}/${i}`))
-            : {}
-        : {};
-    // Class-only and talent-gated options (ETH-038) count against the class and the talents the adventurer starts with.
-    const tactics = chosenSlot ? playablePicks(profile, pick.tactics, { classId, talents: resolvedTalents }) : undefined;
-    config.party.push({
-      name,
-      classId,
-      raceId,
-      ...(stamp === undefined ? {} : { stamp }),
-      ...(tactics === undefined ? {} : { tactics }),
-      ...(Object.keys(resolvedTalents).length === 0 ? {} : { talents: resolvedTalents }),
-      ...(overflow > 0 ? { masteryOverflow: overflow } : {}),
-    });
+    config.party.push(partyMember(profile, pick, { name, classId, raceId }, () => Rng.seeded(seed, `${RECRUIT_TALENTS_STREAM}/${i}`)));
   }
+}
+
+/**
+ * The config entry for one recruit of a known class and race: the slot's pick decides their stamp,
+ * tactics and talents. `talentRng` seeds a random recruit's talent roll; `null` rolls none, for the
+ * Prepare screen's stat preview (ETH-397), which can't know the run's seed.
+ */
+export function partyMember(
+  profile: Profile,
+  pick: RecruitPick,
+  { name, classId, raceId }: Pick<AdventurerConfig, 'name' | 'classId' | 'raceId'>,
+  talentRng: (() => Rng) | null,
+): AdventurerConfig {
+  // Forge Stamps (ETH-188): the slot's pick, else the class's default, resolved here so the sim sees one id. No RNG is drawn.
+  const stamp = ownsStamps(profile) ? (isStampId(pick.stamp) ? pick.stamp : CLASSES.get(classId).stamp) : undefined;
+  // The slot's own tactics (ETH-196) count only for a class the player chose; a random recruit plays its class default.
+  const chosenSlot = pick.classId !== null && classId === pick.classId;
+  // Class Mastery budget & overflow (ETH-088): overflow applies past level 40 regardless of Training Grounds;
+  // talent spending opens once Training Grounds is owned. There are no class default builds (ETH-217): a
+  // chosen slot plays the build it carries (blank for a class newly put in the slot), and a random recruit
+  // rolls one from the guild's Mastery points, from a stream of its own so no other draw moves.
+  const mastery = CLASSES.has(classId) ? masteryOf(profile, classId) : undefined;
+  const budget = mastery?.points ?? 0;
+  const overflow = mastery === undefined ? 0 : masteryOverflowLevels(mastery.level);
+  const resolvedTalents =
+    ownsTalentTrees(profile) && CLASSES.has(classId)
+      ? chosenSlot
+        ? pick.talents === undefined
+          ? {}
+          : playableTalents(profile, classId, pick.talents, { budget })
+        : budget > 0 && talentRng !== null
+          ? rollRecruitBuild(classId, budget, talentRng())
+          : {}
+      : {};
+  // Class-only and talent-gated options (ETH-038) count against the class and the talents the adventurer starts with.
+  const tactics = chosenSlot ? playablePicks(profile, pick.tactics, { classId, talents: resolvedTalents }) : undefined;
+  return {
+    name,
+    classId,
+    raceId,
+    ...(stamp === undefined ? {} : { stamp }),
+    ...(tactics === undefined ? {} : { tactics }),
+    ...(Object.keys(resolvedTalents).length === 0 ? {} : { talents: resolvedTalents }),
+    ...(overflow > 0 ? { masteryOverflow: overflow } : {}),
+  };
 }
 
 export const PARTY_CHOICE = defineRunChoice<PartyChoice>({

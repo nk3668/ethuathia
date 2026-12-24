@@ -7,9 +7,9 @@ import { AppShell } from './shell/AppShell';
 import { watchAutoPause } from './shell/autoPause';
 import { watchFollow } from './stores/followStore';
 import { bindSaveStore, useProfileStore } from './stores/profileStore';
-import { setRunStarter, useRunStore, watchAutoRestart } from './stores/runStore';
+import { setRunAbandoner, setRunStarter, useRunStore, watchAutoRestart } from './stores/runStore';
 import type { StartRunOptions } from './stores/runStore';
-import { bindHost, useSimStore } from './stores/simStore';
+import { bindHost, DEFAULT_SPEED, useSimStore } from './stores/simStore';
 
 export interface AppProps {
   /** Makes the sim host. Defaults to a Web Worker; tests pass an `InlineHost`. */
@@ -36,23 +36,36 @@ export function App({ createHost = createWorkerHost, seed, createSaveStore: make
   useEffect(() => bindSaveStore(makeSaveStore()).unbind, [makeSaveStore]);
 
   useEffect(() => {
-    const host = createHost();
-    useSimStore.getState().reset();
-    // Also records a host error, which pauses the run and shows a banner over the map.
-    const unbind = bindHost(host);
+    // The host and what listens to it. Start over (ETH-399) swaps the lot for fresh ones, so
+    // nothing still on its way from an abandoned run can arrive, least of all its end.
+    let host: SimHost;
+    const connect = () => {
+      const connected = createHost();
+      host = connected;
+      useSimStore.getState().reset();
+      // Also records a host error, which pauses the run and shows a banner over the map.
+      const unbind = bindHost(connected);
+      // The map shows the followed adventurer's floor, so it stays with the party (ETH-381).
+      const offFollow = watchFollow(connected);
+      // A run ends (ETH-062): bank its result in the profile, save, and show the run summary.
+      const offEnded = connected.onRunEnded((report) => {
+        const profile = useProfileStore.getState();
+        profile.applyRunResult(report.result);
+        const { runMetrics, markBanked } = useSimStore.getState();
+        markBanked();
+        void profile.save();
+        useRunStore.getState().runEnded(report, runMetrics);
+      });
+      return () => {
+        offFollow();
+        offEnded();
+        unbind();
+        connected.dispose();
+      };
+    };
+    let disconnect = connect();
     // Pauses on the highlight kinds ticked in Options.
     const unwatch = watchAutoPause();
-    // The map shows the followed adventurer's floor, so it stays with the party (ETH-381).
-    const offFollow = watchFollow(host);
-    // A run ends (ETH-062): bank its result in the profile, save, and show the run summary.
-    const offEnded = host.onRunEnded((report) => {
-      const profile = useProfileStore.getState();
-      profile.applyRunResult(report.result);
-      const { runMetrics, markBanked } = useSimStore.getState();
-      markBanked();
-      void profile.save();
-      useRunStore.getState().runEnded(report, runMetrics);
-    });
     // Every run (Descend, Start next run, Rematch, auto-restart, after a sim error) is built from
     // the profile's remembered Prepare choices. A fixed `seed` (tests) is the first run's and
     // counts up from there; otherwise every run gets a fresh one. Rematch (ETH-084) reuses the
@@ -84,22 +97,27 @@ export function App({ createHost = createWorkerHost, seed, createSaveStore: make
       useSimStore.getState().reset();
       useRunStore.getState().runStarted();
       host.start(config, runSeed);
-      // Runs at the speed the player last chose (1× at launch); the top bar's control changes it.
-      host.setSpeed(useSimStore.getState().speed);
+      // Every run starts at 1×, running (ETH-397): neither the last run's speed nor a pause carries over.
+      useSimStore.getState().setSpeed(DEFAULT_SPEED);
     };
     const offStarter = setRunStarter(startRun);
+    const offAbandoner = setRunAbandoner(() => {
+      disconnect();
+      disconnect = connect();
+      // A Rematch can't bring back the old game's seed or adventurers.
+      lastSeed = null;
+      lastConfig = undefined;
+    });
     // Starts the next run by itself when the player has turned auto-restart on.
     const unwatchRestart = watchAutoRestart();
     // The game waits on the Prepare screen until the player descends (CLAUDE.md §2).
     useRunStore.getState().openPrepare();
     return () => {
-      offFollow();
-      offEnded();
       offStarter();
+      offAbandoner();
       unwatchRestart();
-      unbind();
       unwatch();
-      host.dispose();
+      disconnect();
     };
   }, [createHost, seed]);
 

@@ -1,0 +1,10 @@
+/* Set apart by its heavier border and weight as well as its color, and marked with a warning sign. */
+.destroy {
+  border: calc(var(--border-width) * 2) solid var(--danger);
+  color: var(--danger);
+  font-weight: var(--font-weight-heading);
+}
+
+.warning {
+  color: var(--danger);
+}

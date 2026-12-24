@@ -62,6 +62,44 @@
   color: var(--text);
 }
 
+/*
+ * A pressed ghost toggle (filters, map Legend, auto-pause): a raised fill and an accent underline,
+ * quieter than the accent fill of other pressed buttons. It follows .ghost and names both classes,
+ * so neither .ghost nor .pressed overrides it. The underline is a positioned border: it takes no
+ * space, so toggling never resizes the button, and it stays visible in forced-colors mode.
+ */
+.ghost.pressed {
+  position: relative;
+  background: var(--bg-hover);
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.ghost.pressed::after {
+  content: '';
+  position: absolute;
+  inset-inline: var(--space-2);
+  bottom: 0;
+  border-bottom: var(--focus-width) solid var(--accent);
+}
+
+.ghost.pressed:hover:not(:disabled, [aria-disabled='true']) {
+  background: var(--bg-hover);
+  border-color: var(--text-muted);
+}
+
+/* Still marked when it can't change: faint text and underline on the resting fill. */
+.ghost.pressed:disabled,
+.ghost.pressed[aria-disabled='true'] {
+  background: var(--bg-raised);
+  color: var(--text-faint);
+}
+
+.ghost.pressed:disabled::after,
+.ghost.pressed[aria-disabled='true']::after {
+  border-bottom-color: var(--text-faint);
+}
+
 .disabledTrigger {
   display: inline-flex;
   border-radius: var(--radius-control);

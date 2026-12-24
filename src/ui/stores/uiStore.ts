@@ -83,6 +83,11 @@ export interface UiStoreState {
   mapVfx: boolean;
   /** Tiles temporarily highlighted from UI hover (e.g. Foes & Zones strip, ETH-223), transient. */
   mapHighlight: readonly Pos[] | null;
+  /** Whether the Start over confirmation is open (ETH-399), transient. */
+  startOverOpen: boolean;
+  setStartOverOpen(open: boolean): void;
+  /** Closes and clears everything that belonged to the game being deleted; remembered settings stay. */
+  resetForNewGame(): void;
   select(id: EntityId | null): void;
   setHeroTab(tab: HeroTab): void;
   setDrawerOpen(open: boolean): void;
@@ -208,6 +213,24 @@ export const useUiStore = create<UiStoreState>()(
       actionNotice: null,
       mapVfx: true,
       mapHighlight: null,
+      startOverOpen: false,
+      setStartOverOpen: (startOverOpen) => set({ startOverOpen }),
+      resetForNewGame: () =>
+        set({
+          selected: null,
+          heroTab: 'stats',
+          drawerOpen: false,
+          openWindow: null,
+          logFilter: 'all',
+          logActor: null,
+          mapFocus: null,
+          autoPaused: null,
+          targeting: null,
+          palette: null,
+          helpOpen: false,
+          actionNotice: null,
+          mapHighlight: null,
+        }),
       select: (selected) => set({ selected, mapFocus: null }),
       setHeroTab: (heroTab) => set({ heroTab }),
       setDrawerOpen: (drawerOpen) => set({ drawerOpen }),

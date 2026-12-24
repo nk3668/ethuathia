@@ -287,6 +287,7 @@ describe('Prepare screen loadouts and builds (ETH-164)', () => {
     expect(slot1().getByText('Linked: Nine points')).toBeTruthy();
 
     await user.click(screen.getByRole('tab', { name: /Embark/ }));
+    await user.click(within(screen.getByTestId('prepare-party')).getAllByRole('button', { name: /·/ })[0] as HTMLElement);
     const firstClass = within(screen.getByTestId('prepare-party')).getAllByRole('combobox', { name: 'Class' })[0];
     if (firstClass === undefined) throw new Error('Expected the Vanguard class picker');
     await user.selectOptions(firstClass, '');

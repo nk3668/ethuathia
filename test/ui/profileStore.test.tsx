@@ -9,6 +9,7 @@ import { emptyRunResult, favorKey } from '../../src/sim';
 import { SaveOptions } from '../../src/ui/shell/SaveOptions';
 import { TopBar } from '../../src/ui/shell/TopBar';
 import { bindSaveStore, resetProfileStore, useProfileStore } from '../../src/ui/stores/profileStore';
+import { useUiStore } from '../../src/ui/stores/uiStore';
 
 /** Autosave never fires on its own in these tests; they call `save` directly. */
 const quiet: AutosaveTarget = {
@@ -74,7 +75,7 @@ describe('profileStore', () => {
     expect(useProfileStore.getState().lastSavedAt).toBe(5);
   });
 
-  it('never overwrites a save it could not load, until an import or a hard reset', async () => {
+  it('never overwrites a save it could not load, until an import or Start over', async () => {
     const store = new MemorySaveStore('{"format":"ethuathia.save","version":99}');
     const { loaded } = bindSaveStore(store, { target: quiet });
     await loaded;
@@ -88,6 +89,14 @@ describe('profileStore', () => {
     await useProfileStore.getState().hardReset();
     expect(useProfileStore.getState().status).toBe('ready');
     expect(decodeSave(store.data ?? '')).toMatchObject({ ok: true, profile: newProfile() });
+  });
+
+  it('keeps the new profile when Start over comes before the old save has loaded', async () => {
+    const profile = { ...newProfile(), currencies: { renown: 9, trophies: 1, fragments: 0, favor: {} } };
+    const { loaded } = bindSaveStore(new MemorySaveStore(encodeSave(profile, 5)), { target: quiet });
+    await useProfileStore.getState().hardReset();
+    await loaded;
+    expect(useProfileStore.getState().profile).toEqual(newProfile());
   });
 
   it('imports a valid save and refuses an invalid one without changing anything', async () => {
@@ -104,6 +113,70 @@ describe('profileStore', () => {
   });
 });
 
+describe('writes and starting over', () => {
+  /** Each write waits until the test says how it went. */
+  class HeldSaveStore extends MemorySaveStore {
+    readonly held: { land(): void; fail(): void }[] = [];
+    override save(data: string): Promise<void> {
+      return new Promise((resolve, reject) => {
+        this.held.push({
+          land: () => void super.save(data).then(resolve),
+          fail: () => reject(new Error('disk full')),
+        });
+      });
+    }
+  }
+
+  const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve)));
+
+  /** A bound store with one write of the old game still going. */
+  async function oldWriteGoing() {
+    const store = new HeldSaveStore();
+    await bindSaveStore(store, { target: quiet }).loaded;
+    useProfileStore.getState().applyRunResult(run(10));
+    void useProfileStore.getState().save();
+    return store;
+  }
+
+  it('does not report a reset as saved when no store is bound', async () => {
+    expect(await useProfileStore.getState().hardReset()).toEqual({ ok: false, error: 'Saving is not set up.' });
+    expect(useProfileStore.getState()).toMatchObject({ dirty: true, lastSavedAt: null });
+  });
+
+  it('does not count an old write that succeeds as saving the new game', async () => {
+    const store = await oldWriteGoing();
+    const reset = useProfileStore.getState().hardReset();
+    store.held[0]?.land();
+    await settle();
+    expect(useProfileStore.getState()).toMatchObject({ lastSavedAt: null, dirty: true });
+    store.held[1]?.fail();
+    expect(await reset).toEqual({ ok: false, error: 'Saving failed: disk full' });
+    expect(useProfileStore.getState()).toMatchObject({ lastSavedAt: null, error: 'Saving failed: disk full', dirty: true });
+  });
+
+  it('does not put an old write’s failure on the new game', async () => {
+    const store = await oldWriteGoing();
+    const reset = useProfileStore.getState().hardReset();
+    store.held[0]?.fail();
+    await settle();
+    expect(useProfileStore.getState().error).toBeNull();
+    store.held[1]?.land();
+    expect(await reset).toEqual({ ok: true });
+    expect(useProfileStore.getState()).toMatchObject({ error: null, dirty: false });
+  });
+
+  it('still records a write when the same game changed while it was going', async () => {
+    const store = await oldWriteGoing();
+    useProfileStore.setState({ error: 'Saving failed: earlier' });
+    useProfileStore.getState().applyRunResult(run(5));
+    store.held[0]?.land();
+    await settle();
+    const state = useProfileStore.getState();
+    expect(state.lastSavedAt).not.toBeNull();
+    expect(state).toMatchObject({ error: null, dirty: true });
+  });
+});
+
 describe('top bar and Options', () => {
   it('shows banked currencies from the profile, formatted with suffixes', async () => {
     await bindSaveStore(new MemorySaveStore(), { target: quiet }).loaded;
@@ -113,7 +186,7 @@ describe('top bar and Options', () => {
     expect(list.textContent).toBe('♛Renown12.4k☠Trophies0♨Favor2');
   });
 
-  it('exports, imports and hard-resets from the Options section, with a confirmation', async () => {
+  it('exports and imports from the Options section, and asks to start over', async () => {
     const user = userEvent.setup();
     const store = new MemorySaveStore();
     await bindSaveStore(store, { target: quiet }).loaded;
@@ -125,11 +198,11 @@ describe('top bar and Options', () => {
     const exported = (box as HTMLTextAreaElement).value;
     expect(decodeSave(exported)).toMatchObject({ ok: true, profile: { currencies: { renown: 50 } } });
 
-    await user.click(screen.getByRole('button', { name: 'Hard reset…' }));
-    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    // The dialog itself is `startOver.test.tsx`'s.
+    await user.click(screen.getByRole('button', { name: 'Start over' }));
+    expect(useUiStore.getState().startOverOpen).toBe(true);
     expect(useProfileStore.getState().profile.currencies.renown).toBe(50);
-    await user.click(screen.getByRole('button', { name: 'Hard reset…' }));
-    await user.click(screen.getByRole('button', { name: 'Erase everything' }));
+    await act(async () => void (await useProfileStore.getState().hardReset()));
     expect(useProfileStore.getState().profile).toEqual(newProfile());
 
     await user.click(screen.getByRole('button', { name: 'Import text' }));
@@ -161,6 +234,6 @@ describe('top bar and Options', () => {
 
     act(() => useProfileStore.setState({ status: 'failed' }));
     await act(async () => (saveNow.parentElement as HTMLElement).focus());
-    expect((await screen.findByRole('tooltip')).textContent).toBe('Saving is paused until the save is imported or reset.');
+    expect((await screen.findByRole('tooltip')).textContent).toBe('Saving is paused until you import a save or start over.');
   });
 });

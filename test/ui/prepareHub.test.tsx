@@ -249,6 +249,7 @@ describe('Prepare Expedition Hub tabs, Launch Bar & progressive disclosure (ETH-
     expect(party.getByText(/2 more slots/)).toBeTruthy();
 
     // Jump to slot 2 from its Talents button -> both Tactics and Talents show slot 2 only.
+    await user.click(party.getByRole('button', { name: /Vanguard ·/ }));
     await user.click(party.getByRole('button', { name: /Talents \(3 unspent\)/ }));
     expect(screen.getByRole('tab', { name: /Builds/ }).getAttribute('aria-selected')).toBe('true');
     const switcher = within(screen.getByRole('group', { name: 'Party member builds' }));

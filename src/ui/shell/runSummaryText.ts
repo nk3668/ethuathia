@@ -380,6 +380,9 @@ export function momentsOf(report: RunReport): ChronicleEntry[] {
 /** The cause shown for a past run recorded before causes were kept. */
 export const NO_CAUSE = 'No details were kept for this run.';
 
+/** Turn counts in full, as in the top bar. */
+export const TURN_FORMAT = new Intl.NumberFormat('en-US');
+
 /**
  * A recorded run (the profile's `history`, ETH-048) as a `RunReport`, so the run summary can show
  * it again. Party members are numbered by their place in the party.
