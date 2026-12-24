@@ -31,3 +31,4 @@ The run's earnings are lost, and what starting it changed stays changed, such as
 
 ## Log
 - 2026-12-24: Found in ETH-296 (Wave 18), filed at Nate's request. Not placed in a wave.
+- 2026-12-24: From ETH-309: if runs get saved, also decide what happens to a run's at-risk currency when its save can't be loaded, and keep the run save apart from the town save.

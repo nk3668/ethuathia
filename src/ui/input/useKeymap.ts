@@ -330,12 +330,13 @@ function handleTargetingKey(event: KeyboardEvent): { handled: boolean; repeat?: 
  * `preventDefault`) never reaches the keymap.
  *
  * Precedence (ETH-206): help modal > menu window > ability/flask palette > active targeting > normal keymap.
+ * While `blocked` (a dialog that must be answered first) no key does anything (ETH-309).
  */
-export function useKeymap(keymap: readonly KeyBinding[] = KEYMAP): void {
+export function useKeymap(keymap: readonly KeyBinding[] = KEYMAP, blocked = false): void {
   useEffect(() => {
     const taken = new Set<string>();
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.isComposing) return;
+      if (blocked || event.defaultPrevented || event.isComposing) return;
       if (event.ctrlKey || event.altKey || event.metaKey) return;
       if (takesText(event.target)) return;
 
@@ -399,7 +400,7 @@ export function useKeymap(keymap: readonly KeyBinding[] = KEYMAP): void {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
     };
-  }, [keymap]);
+  }, [keymap, blocked]);
 
   // Targeting depends on the actor's floor, life and possession. Orders require an AI-controlled actor.
   useEffect(() => {

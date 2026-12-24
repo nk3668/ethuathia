@@ -1,0 +1,36 @@
+/* Marked with a warning sign as well as its color. */
+.warning {
+  color: var(--danger);
+  overflow-wrap: anywhere;
+}
+
+.lost {
+  padding-left: var(--space-4);
+}
+
+.text {
+  flex-shrink: 0;
+  width: 100%;
+  padding: var(--space-2);
+  resize: vertical;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-log);
+  background: var(--bg-app);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-control);
+}
+
+.detail {
+  color: var(--text-muted);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  overflow-wrap: anywhere;
+}
+
+/* Set apart by its heavier border and weight as well as its color, and marked with a warning sign. */
+.destroy {
+  border: calc(var(--border-width) * 2) solid var(--danger);
+  color: var(--danger);
+  font-weight: var(--font-weight-heading);
+}

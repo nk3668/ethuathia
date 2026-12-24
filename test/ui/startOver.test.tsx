@@ -362,23 +362,31 @@ describe('starting over', () => {
     const broken = '{"format":"ethuathia.save","version":99}';
     const { user, store } = await launch(new MemorySaveStore(broken));
     expect(useProfileStore.getState().status).toBe('failed');
-    await openFromCamp(user);
+    // Behind the recovery window (ETH-309), so Start over is asked for from there.
+    await user.click(screen.getByRole('button', { name: 'Start over' }));
     await user.click(screen.getByRole('button', { name: 'Export a backup first' }));
     expect(backup().text).toBe(broken);
+    expect(dialog()?.textContent).toContain('keeps a copy of it');
     await user.click(confirmButton());
     expect(useProfileStore.getState().status).toBe('ready');
     expect(saved(store)).toEqual(newProfile());
+    expect(store.original).toBe(broken);
   });
 
   it('refuses a backup, with the reason, when the stored save cannot be read at all', async () => {
     const store = new MemorySaveStore();
     store.load = () => Promise.reject(new Error('locked'));
-    const { user } = await launch(store);
-    await openFromCamp(user);
+    const { user, workers } = await launch(store);
+    await user.click(screen.getByRole('button', { name: 'Start over' }));
     const backup = screen.getByRole('button', { name: /Export a backup first/ });
     expect(backup).toHaveProperty('disabled', true);
     expect(dialog()?.textContent).toContain('there is nothing to back up');
+    // What can't be read can't be copied aside, so a second question comes first (ETH-309).
+    expect(dialog()?.textContent).not.toContain('keeps a copy');
     await user.click(confirmButton());
-    expect(saved(store)).toEqual(newProfile());
+    expect(screen.getByRole('alertdialog', { name: 'Replace the old save without a copy?' })).not.toBeNull();
+    expect(useProfileStore.getState().status).toBe('failed');
+    expect(store.data).toBeNull();
+    expect(workers).toHaveLength(1);
   });
 });

@@ -12,10 +12,12 @@ import { MapArea } from './MapArea';
 import { MenuWindows } from './MenuWindows';
 import { PartyColumn } from './PartyColumn';
 import { RunSummary } from './RunSummary';
+import { SaveRecoveryDialog } from './SaveRecoveryDialog';
 import { SideDrawer, SidePanel } from './SidePanel';
 import { StartOverDialog } from './StartOverDialog';
 import { TopBar } from './TopBar';
 import { NARROW_QUERY, useMediaQuery } from './useMediaQuery';
+import { useRecoveryWindow } from './useRecoveryWindow';
 
 /**
  * The in-run screen (docs/VISUAL-DESIGN.md §3): a CSS grid with five named areas, `topbar`,
@@ -36,17 +38,18 @@ export function AppShell() {
   const helpOpen = useUiStore((s) => s.helpOpen);
   const startOverOpen = useUiStore((s) => s.startOverOpen);
   const setStartOverOpen = useUiStore((s) => s.setStartOverOpen);
-  // Counts Start overs, so the Prepare screen is built afresh for each new game (ETH-399).
+  const recovery = useRecoveryWindow();
+  // Start over asks its own question, so the recovery window waits under it.
+  const recoveryShown = recovery.open && !startOverOpen;
+  // Counts new games, so the Prepare screen is built afresh for each one (ETH-399, ETH-309).
   const [game, setGame] = useState(0);
+  const imports = useUiStore((s) => s.imports);
   const screen = useRunStore((s) => s.screen);
   const summaryShown = useRunStore((s) => s.summaryOpen || s.pastRun !== null);
   const setDrawerOpen = useUiStore((s) => s.setDrawerOpen);
   const setSidePanelCollapsed = useUiStore((s) => s.setSidePanelCollapsed);
   const drawerId = useId();
   const drawerButton = useRef<HTMLButtonElement>(null);
-  // Space and 1–5 (src/ui/input/keymap.ts) work anywhere on this screen, drawer open or not.
-  useKeymap();
-
   // The drawer only exists in the narrow in-run layout; widening the window shows the panel in place.
   const drawerShown = screen === 'run' && narrow && drawerOpen;
   const showWideSide = screen === 'run' && !narrow && !sidePanelCollapsed;
@@ -66,7 +69,12 @@ export function AppShell() {
     useUiStore.getState().setOpenWindow(null);
   }, [screen]);
 
-  const behindDrawer = drawerShown || windowOpen || helpOpen || startOverOpen || undefined;
+  // A dialog that must be answered first.
+  const asking = startOverOpen || recoveryShown;
+  // Space and 1–5 (src/ui/input/keymap.ts) work anywhere on this screen, drawer open or not, but
+  // not behind such a dialog.
+  useKeymap(undefined, asking);
+  const behindDrawer = drawerShown || windowOpen || helpOpen || asking || undefined;
   const gridStyle = { '--log-height': `${logHeight}px` } as CSSProperties;
 
   return (
@@ -91,7 +99,7 @@ export function AppShell() {
       >
         {screen === 'prepare' ? (
           <div className={styles.prepare}>
-            <PrepareScreen key={game} />
+            <PrepareScreen key={`${game}:${imports}`} />
           </div>
         ) : (
           <>
@@ -115,15 +123,25 @@ export function AppShell() {
           </div>
         )}
       </main>
-      {drawerShown && <SideDrawer id={drawerId} inert={windowOpen || helpOpen || startOverOpen} onClose={() => setDrawerOpen(false)} />}
+      {drawerShown && <SideDrawer id={drawerId} inert={windowOpen || helpOpen || asking} onClose={() => setDrawerOpen(false)} />}
       {/* The keyboard help and a run summary (reopened from Stats) sit above a window. */}
-      <div className={styles.windows} inert={helpOpen || summaryShown || startOverOpen || undefined}>
+      <div className={styles.windows} inert={helpOpen || summaryShown || asking || undefined}>
         <MenuWindows />
       </div>
-      <div className={styles.windows} inert={startOverOpen || undefined}>
+      <div className={styles.windows} inert={asking || undefined}>
         <KeyboardHelpModal />
         <RunSummary />
       </div>
+      {recoveryShown && (
+        <SaveRecoveryDialog
+          unwritten={recovery.unwritten}
+          onUnwritten={recovery.setUnwritten}
+          writing={recovery.writing}
+          onWriting={recovery.setWriting}
+          onReplaced={() => setGame((n) => n + 1)}
+          onStartOver={() => setStartOverOpen(true)}
+        />
+      )}
       {startOverOpen && (
         <StartOverDialog
           onCancel={() => setStartOverOpen(false)}

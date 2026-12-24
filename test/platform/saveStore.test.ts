@@ -309,3 +309,46 @@ describe('subscribeTauriClose', () => {
     expect(fake.destroyed).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('the kept original (ETH-309)', () => {
+  it('is kept in memory apart from the save', async () => {
+    const store = new MemorySaveStore('bad');
+    await store.keepOriginal('bad');
+    await store.save('good');
+    await store.clear();
+    expect(await store.loadOriginal()).toBe('bad');
+  });
+
+  it('is kept in IndexedDB under its own key, and is there after a restart', async () => {
+    const { factory } = fakeIndexedDb();
+    const store = new IndexedDbSaveStore(factory);
+    expect(await store.loadOriginal()).toBeNull();
+    await store.save('bad');
+    await store.keepOriginal('bad');
+    await store.save('good');
+    await store.clear();
+    expect(await new IndexedDbSaveStore(factory).loadOriginal()).toBe('bad');
+  });
+
+  it('rejects when IndexedDB cannot be opened', async () => {
+    const factory = {
+      open: () => {
+        const req: Record<string, unknown> = { error: new Error('quota') };
+        setTimeout(() => (req.onerror as () => void)(), 0);
+        return req;
+      },
+    } as unknown as IDBFactory;
+    await expect(new IndexedDbSaveStore(factory).keepOriginal('bad')).rejects.toThrow('quota');
+  });
+
+  it('goes to the webview\u2019s IndexedDB on desktop, without a backend command', async () => {
+    const { factory } = fakeIndexedDb();
+    const invoke = vi.fn() as unknown as TauriInvoker;
+    await new TauriSaveStore(invoke, new IndexedDbSaveStore(factory)).keepOriginal('bad');
+    expect(await new TauriSaveStore(invoke, new IndexedDbSaveStore(factory)).loadOriginal()).toBe('bad');
+    expect(invoke).not.toHaveBeenCalled();
+    const without = new TauriSaveStore(invoke, null);
+    await expect(without.keepOriginal('bad')).rejects.toThrow('no storage');
+    expect(await without.loadOriginal()).toBeNull();
+  });
+});

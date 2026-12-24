@@ -3390,12 +3390,16 @@ As built (ETH-059, ETH-095):
   `subscribeTauriClose(onClose)` (which uses `getCurrentWindow().onCloseRequested`, calls
   `event.preventDefault()` synchronously before awaiting `onClose()`, guards re-entry, and
   calls `win.destroy()` in `finally`).
-- `src/platform/saveStore.ts`: `SaveStore { label, load, save, clear }` with
+- `src/platform/saveStore.ts`: `SaveStore { label, load, save, clear, keepOriginal, loadOriginal }` with
   `MemorySaveStore`, `IndexedDbSaveStore` (database `ethuathia`, store `saves`, key `profile`)
   and `TauriSaveStore`, which calls the backend `load_save`, `write_save` and `clear_save`
   commands to persist `save.json` in `app_data_dir` (§8.4).
   `createSaveStore()` picks `TauriSaveStore` when `isTauriRuntime()` is true, else
   `IndexedDbSaveStore` when `indexedDB` exists, else `MemorySaveStore`.
+  The kept original (ETH-309) is a copy of a save that couldn't be loaded: IndexedDB key
+  `original`, written with strict durability and read back. `TauriSaveStore` puts it in the
+  webview's IndexedDB, which persists between launches, so the Rust shell stays as it is. One copy
+  is kept; a later failure replaces it. `clear()` leaves it.
 - `src/platform/autosave.ts`: `startAutosave(save, { intervalMs, target, onCloseRequested })`
   accepts async `save()` callbacks, saves every 30 s and on `beforeunload`, `pagehide` and the
   page becoming hidden, and registers `onCloseRequested` (defaulting to `subscribeTauriClose`
@@ -3407,12 +3411,35 @@ As built (ETH-059, ETH-095):
   then its schema; it never throws and returns `{ ok: false, error }` for a save it can't read
   (not a save, from a newer game, damaged, invalid). A missing slice starts at its default and
   an unknown one is dropped, both with a note. The mid-run `activeRun` is not saved yet.
+  When only some slices are damaged (a bad entry, a failed or missing migration, a schema
+  failure), the failed result also carries `recovery`: the profile with those slices at their
+  defaults and their keys in `damaged`, and the keys the save doesn't hold at all in `missing`
+  (ETH-309). There is none for text that isn't a save, a
+  failed envelope step, anything from a newer version, or when no stored slice can be read. Every
+  failed result has a `reason` (`damaged`, `newer` or `notSave`), which the window turns into the
+  player's words. A roster started fresh, damaged or missing, issues ids past those the run history
+  names.
   Envelope v2 (ETH-132, `slices/legacyUpgrades.ts`) refunds owned upgrade nodes that left the tree at
   their old price: it needs two slices (`upgrades` and `currencies`), so it is an envelope step.
 - `profileStore` (§8) loads on start; while loading, or after a failed load, it writes nothing,
-  so an unreadable save is never overwritten until the player imports a save or starts over. The
-  Options window's Save section has save now, export as text or to a file, import from text or a
-  file, and Start over behind a confirmation dialog (ETH-399). Writes reach the save store one at a
+  so an unreadable save is never overwritten until the player chooses: load what can be read
+  (`recoverSave`), import a save or start over. Each first copies the stored text aside
+  (`keepOriginal`). If no copy can be kept, because the copy fails or the save can't be read at all,
+  the choice changes nothing and is refused with `noCopy`. It goes ahead only when called again with
+  `loseOldSave`, after the player has confirmed that the old file is lost; the copy is tried again
+  first and kept if it works. The store is read again when the player makes a choice (and
+  only then), in case the file was changed by hand. A save that now differs from the text that failed
+  to load, or one that couldn't be read at launch and now loads, changes nothing and the player is
+  told to reopen the game. If nothing is stored or the read fails, the startup text is copied. After a
+  choice the game's writes are unconditional, so a file repaired after a choice whose write failed
+  can be overwritten. The copy is only ever of a save that failed to load. A failed load opens the
+  recovery window (docs/VISUAL-DESIGN.md §3), which stays until a choice has gone ahead: what is
+  behind it is `inert` and the keymap is off. The Options window's Save section has save now, export as text or to a file, import from text or a
+  file (an import validates and copies first, then ends the run as Start over does, rebuilds the
+  camp on its Options tab as soon as the town is in place, says it is being written with import
+  disabled until the write settles, then reports the outcome if the player is still there), an
+  export of the kept original when there is one, and Start over behind a confirmation
+  dialog (ETH-399). Writes reach the save store one at a
   time, in the order they were asked for. Start over drops the sim host and makes a new one
   (`runStore.abandonRun`, registered by `App`), so nothing from the abandoned run, its end included,
   can reach the new profile.

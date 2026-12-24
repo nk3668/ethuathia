@@ -16,9 +16,13 @@
  * Loading runs every migration from the stored versions up to the current ones, then validates
  * each slice with its schema. A slice missing from the save (a feature newer than the save)
  * starts at its default; a slice the game no longer knows is dropped with a note.
+ *
+ * A save with a damaged slice fails to load, but the result can carry a `recovery` (ETH-309): the
+ * profile with the healthy slices read and the damaged ones started fresh, for the player to accept.
  */
 import { assertPlainData } from '../core';
 import { SLICE_ENTRIES } from './profile';
+import { idNumber } from './adventurers';
 import { refundRemovedNodes } from './slices/legacyUpgrades';
 import type { Profile } from './profile';
 import type { ProfileSlice } from './slice';
@@ -44,6 +48,12 @@ export interface StoredSlice {
   readonly data: unknown;
 }
 
+/**
+ * Why a save text can't be loaded, for the words the player gets: parts of it are damaged, it (or a
+ * part) is from a newer version of the game, or it can't be read as a save at all.
+ */
+export type SaveFault = 'damaged' | 'newer' | 'notSave';
+
 export type DecodeResult<P> =
   | {
       readonly ok: true;
@@ -53,7 +63,30 @@ export type DecodeResult<P> =
       /** Things worth telling the player or a developer, e.g. a slice that started fresh. */
       readonly notes: readonly string[];
     }
-  | { readonly ok: false; readonly error: string };
+  | {
+      readonly ok: false;
+      /** The technical message. */
+      readonly error: string;
+      readonly reason: SaveFault;
+      /** Set only when part of the save can still be read: see `SaveRecovery`. */
+      readonly recovery?: SaveRecovery<P>;
+    };
+
+/**
+ * What can be saved of a save with damaged slices. There is none for text that isn't a save, for a
+ * save (or any slice of it) from a newer version, for a failed envelope upgrade, or when no slice
+ * in the save can be read.
+ */
+export interface SaveRecovery<P> {
+  /** The healthy slices as they were stored; the damaged ones at their defaults. */
+  readonly profile: P;
+  /** The keys of the slices that could not be read. Never empty. */
+  readonly damaged: readonly string[];
+  /** The keys of the slices the save doesn't hold at all, which start fresh too. */
+  readonly missing: readonly string[];
+  readonly savedAt: number;
+  readonly notes: readonly string[];
+}
 
 /** The save string for `profile`. `savedAt` is passed in so meta stays free of the clock. */
 export function encodeSave(profile: Profile, savedAt: number): string {
@@ -65,7 +98,20 @@ export function encodeSave(profile: Profile, savedAt: number): string {
 
 /** Reads, migrates and validates a save string. Never throws: problems come back as `error`. */
 export function decodeSave(text: string): DecodeResult<Profile> {
-  return decodeSaveWith(text, Object.fromEntries(SLICE_ENTRIES)) as DecodeResult<Profile>;
+  const decoded = decodeSaveWith(text, Object.fromEntries(SLICE_ENTRIES)) as DecodeResult<Profile>;
+  if (decoded.ok || decoded.recovery === undefined) return decoded;
+  return { ...decoded, recovery: { ...decoded.recovery, profile: keepIdsUnused(decoded.recovery) } };
+}
+
+/**
+ * A roster started fresh would issue `adv.1` again, while the run history still names the old
+ * adventurers by id. Its next id starts past every id the history holds, so none is reused.
+ */
+function keepIdsUnused({ profile, damaged, missing }: SaveRecovery<Profile>): Profile {
+  if (!damaged.includes('adventurers') && !missing.includes('adventurers')) return profile;
+  const used = profile.history.recent.flatMap((run) => run.party.map((member) => idNumber(member.recordId ?? '')));
+  const nextId = Math.max(0, ...used) + 1;
+  return nextId > 1 && Number.isSafeInteger(nextId) ? { ...profile, adventurers: { ...profile.adventurers, nextId } } : profile;
 }
 
 /**
@@ -78,7 +124,7 @@ export function decodeSaveWith(
   envelopeMigrations: Readonly<Record<number, (old: Envelope) => Envelope>> = ENVELOPE_MIGRATIONS,
   currentVersion = SAVE_VERSION,
 ): DecodeResult<Record<string, unknown>> {
-  const fail = (error: string) => ({ ok: false as const, error });
+  const fail = (error: string, reason: SaveFault = 'notSave') => ({ ok: false as const, error, reason });
   if (text.length > MAX_SAVE_LENGTH) return fail('This save is too large to be an Ethuathia save.');
 
   let raw: unknown;
@@ -93,7 +139,7 @@ export function decodeSaveWith(
   const version = envelope.version;
   if (!isVersion(version)) return fail('The save has no valid version number.');
   if (version > currentVersion) {
-    return fail(`The save is from a newer version of the game (save format ${version}, this game reads up to ${currentVersion}).`);
+    return fail(`The save is from a newer version of the game (save format ${version}, this game reads up to ${currentVersion}).`, 'newer');
   }
   for (let v = version + 1; v <= currentVersion; v++) {
     const step = envelopeMigrations[v];
@@ -111,19 +157,38 @@ export function decodeSaveWith(
 
   const notes: string[] = [];
   const profile: Record<string, unknown> = {};
+  const damaged: string[] = [];
+  const missing: string[] = [];
+  let read = 0;
+  let firstError: string | null = null;
+  let newerError: string | null = null;
   for (const [key, slice] of Object.entries(slices)) {
     const entry = stored[key];
     if (entry === undefined) {
       profile[key] = slice.init();
       notes.push(`"${key}" was not in the save and starts fresh.`);
+      missing.push(key);
       continue;
     }
     const loaded = loadSlice(key, slice, entry);
-    if (!loaded.ok) return fail(loaded.error);
-    profile[key] = loaded.value;
+    if (loaded.ok) {
+      profile[key] = loaded.value;
+      read++;
+      continue;
+    }
+    if (loaded.newer) newerError ??= loaded.error;
+    firstError ??= loaded.error;
+    damaged.push(key);
+    profile[key] = slice.init();
   }
   for (const key of Object.keys(stored)) {
     if (!(key in slices)) notes.push(`"${key}" is not used by this version of the game and was dropped.`);
+  }
+  // A newer version's data isn't damaged: starting it fresh would throw away what a newer game can read.
+  if (newerError !== null) return fail(newerError, 'newer');
+  if (firstError !== null) {
+    const failed = fail(firstError, 'damaged');
+    return read === 0 ? failed : { ...failed, recovery: { profile, damaged, missing, savedAt, notes } };
   }
   return { ok: true, profile, savedAt, notes };
 }
@@ -132,12 +197,12 @@ function loadSlice(
   key: string,
   slice: ProfileSlice<unknown>,
   entry: unknown,
-): { ok: true; value: unknown } | { ok: false; error: string } {
+): { ok: true; value: unknown } | { ok: false; error: string; newer?: boolean } {
   if (!isRecord(entry) || !isVersion(entry.version) || !('data' in entry)) {
     return { ok: false, error: `The save's "${key}" data is damaged.` };
   }
   if (entry.version > slice.version) {
-    return { ok: false, error: `The save's "${key}" data is from a newer version of the game.` };
+    return { ok: false, error: `The save's "${key}" data is from a newer version of the game.`, newer: true };
   }
   let data = entry.data;
   for (let v = entry.version + 1; v <= slice.version; v++) {

@@ -388,6 +388,33 @@ read either, the backup button is disabled with the reason.
 failed load they give the stored text as it is, with a line saying so, and are disabled with the
 reason while it is being read, if it can't be read, and while the save is still loading.
 
+#### A save that can't be loaded (ETH-309)
+
+A failed load opens an `alertdialog` over the camp at once: why it failed, in one plain sentence
+(in `--danger`, with `⚠`), that the old save is untouched, and that nothing is saved. The technical
+message is below in small `--text-muted` text, as a detail for bug reports. Its buttons are **Load what can
+be read** (only when part of the save is readable), **Import a backup**, **Start over** (the dialog
+above) and **Export the stored save**. Focus starts on the first, which changes nothing, and Escape
+decides nothing. The window stays until a choice has gone ahead: nothing behind it can be used, by
+mouse or keyboard. Loading asks again, listing in the player's words
+each damaged part that would start fresh, and separately each part the save holds nothing for. While
+the chosen profile is written the dialog stays, titled **Writing your save**. If the chosen profile can't be written, the dialog says so and offers
+to try again.
+
+No copy can be kept of a save file that can't be read at all, or when making the copy fails. The
+choice then changes nothing and asks **Replace the old save without a copy?**: focus starts on
+**Keep the old save**, **Export the stored save** is offered when there is text to give, and **⚠
+Replace it and lose the old file** is set apart as in Start over. Confirming tries the copy once
+more and keeps it if it works. In the Save section the question is asked in place.
+
+The second half of a double click never confirms (**Load and start these fresh**, **Delete save and
+start over**, **Replace it and lose the old file**); the keyboard works as usual.
+
+An import from the Save section ends any run without banking it, and says so beside the import
+buttons while one is going. It then opens the camp afresh on **Options** at once, which says
+**Writing the imported save…** with the import buttons disabled, and then **Save imported.**, or
+that it was imported but isn't saved yet, and why. Leaving the section drops that outcome.
+
 ### 3.3 Log
 
 Monospace, newest at the bottom, prefix icon and color by category. Entity and item names in a

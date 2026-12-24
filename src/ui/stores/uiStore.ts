@@ -54,6 +54,14 @@ export interface UiStoreState {
   logCollapsed: boolean;
   /** The menu window open over the screen (the Codex one opens from the Prepare screen too), transient. */
   openWindow: MenuWindow | null;
+  /** Counts imports from the Save section, to rebuild the Prepare screen for each. */
+  imports: number;
+  /** The camp being built is to open on Options, after an import. */
+  justImported: boolean;
+  /** The import whose save is still being written, or null. */
+  importWriting: number | null;
+  /** The import whose outcome the Save section reports, or null. */
+  importNotice: number | null;
   logHeight: number;
   logFilter: LogFilter;
   /** Optional adventurer filter for the log strip (ETH-222), transient. */
@@ -94,6 +102,14 @@ export interface UiStoreState {
   setSidePanelCollapsed(collapsed: boolean): void;
   setLogCollapsed(collapsed: boolean): void;
   setOpenWindow(window: MenuWindow | null): void;
+  /** An import from the Save section replaced the game (ETH-309): the camp is built afresh, on Options. */
+  imported(): void;
+  /** Import `id`'s write has finished, however it went. */
+  importSettled(id: number | null): void;
+  /** The Save section that was to report import `id` has gone, so its outcome is not said. */
+  dropImportNotice(id: number): void;
+  /** The Save section has said so. */
+  seenImport(): void;
   setLogHeight(height: number): void;
   setMapCamera(mode: CameraMode): void;
   setLogFilter(filter: LogFilter): void;
@@ -199,6 +215,10 @@ export const useUiStore = create<UiStoreState>()(
       sidePanelCollapsed: false,
       logCollapsed: false,
       openWindow: null,
+      imports: 0,
+      justImported: false,
+      importWriting: null,
+      importNotice: null,
       logHeight: LOG_HEIGHT.default,
       logFilter: 'all',
       logActor: null,
@@ -221,6 +241,9 @@ export const useUiStore = create<UiStoreState>()(
           heroTab: 'stats',
           drawerOpen: false,
           openWindow: null,
+          justImported: false,
+          importWriting: null,
+          importNotice: null,
           logFilter: 'all',
           logActor: null,
           mapFocus: null,
@@ -237,6 +260,10 @@ export const useUiStore = create<UiStoreState>()(
       setSidePanelCollapsed: (sidePanelCollapsed) => set({ sidePanelCollapsed }),
       setLogCollapsed: (logCollapsed) => set({ logCollapsed }),
       setOpenWindow: (openWindow) => set({ openWindow }),
+      imported: () => set((s) => ({ imports: s.imports + 1, justImported: true, importWriting: s.imports + 1, importNotice: s.imports + 1 })),
+      importSettled: (id) => set((s) => (s.importWriting === id ? { importWriting: null } : {})),
+      dropImportNotice: (id) => set((s) => (s.importNotice === id ? { importNotice: null } : {})),
+      seenImport: () => set({ justImported: false }),
       setLogHeight: (height) => set({ logHeight: clampLogHeight(height) }),
       setMapCamera: (mapCamera) => set({ mapCamera, mapFocus: null }),
       setLogFilter: (logFilter) => set({ logFilter }),

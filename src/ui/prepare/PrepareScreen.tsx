@@ -24,6 +24,7 @@ import { SaveOptions } from '../shell/SaveOptions';
 import { SlotBadge } from '../shell/SlotBadge';
 import { GraveyardPanel } from '../stats/GraveyardPanel';
 import { StatsPanel } from '../stats/StatsPanel';
+import { useUiStore } from '../stores/uiStore';
 import { useProfileStore } from '../stores/profileStore';
 import { useRunStore } from '../stores/runStore';
 import { TownPanel as MetaTownPanel } from '../town/TownPanel';
@@ -62,6 +63,8 @@ export function PrepareScreen() {
   const descend = useRef<HTMLButtonElement>(null);
   const choices = profile.prepare.choices;
   const [tab, setTab] = useState<PrepareHubTab>(() => {
+    // After an import the player stays where its outcome is reported (ETH-309).
+    if (useUiStore.getState().justImported) return 'options';
     const p = useProfileStore.getState().profile;
     if (p.history.totals.runs === 0) return 'embark';
     const ready = townReadyInfo(p);
