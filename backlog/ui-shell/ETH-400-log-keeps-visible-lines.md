@@ -2,7 +2,7 @@
 id: ETH-400
 title: Keep enough visible lines in the log
 type: bug
-status: in-progress
+status: pending-review
 priority: P2
 milestone: M5.6
 epic: ui-shell
