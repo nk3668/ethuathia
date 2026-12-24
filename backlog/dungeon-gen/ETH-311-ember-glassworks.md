@@ -92,3 +92,4 @@ About **38 × 22** tiles in the Old Delve, scaling up to **52 × 30** on the lar
 - 2026-12-24: Nate allowed merging this wave's item PRs into `m56-wave-17` after Claude's checks and a fresh-context Claude review, as this wave's waiver of an outside review. The PR to `main` waits for Nate.
 - 2026-12-24: Spec drafted. Nate decided: the vents are burning floor.
 - 2026-12-24: Spec approved by Nate. Started on `eth-311-ember-glassworks`, from `m56-wave-17`; worktree `.claude/worktrees/eth-311`. Sonnet builder, Opus review. Peer review: High (terrain, pathing, rewards), waived for this wave (above).
+- 2026-12-24: As built. All five (times scale) guards are ember-touched. Vent Burning ignores status resistance (a resisted 1-turn burn would end in the turn it was caught and never bite). The template is kept out of rolls by a new MonsterTemplateDef.section field. Goal maps charge a vent 40 (3 to someone fleeing). Glyphs as specified; all are in the bundled font.
