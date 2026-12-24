@@ -11,8 +11,9 @@ export interface ButtonProps extends ComponentPropsWithRef<'button'> {
   /** `primary` is the accent fill for the main action; `secondary` is the default. */
   variant?: ButtonVariant;
   /**
-   * Makes this a toggle button (e.g. a speed step). A pressed button is filled with the accent
-   * and marked `aria-pressed`, so the state is not shown by color alone.
+   * Makes this a toggle button (e.g. a speed step), marked `aria-pressed`. A pressed button is
+   * filled with the accent; a pressed `ghost` button gets a raised fill and an accent underline,
+   * so its state is not shown by color alone.
    */
   pressed?: boolean;
   /**
