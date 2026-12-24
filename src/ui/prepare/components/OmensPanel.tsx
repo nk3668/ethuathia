@@ -1,6 +1,6 @@
 /**
- * The Omens panel (ETH-185): one card per unlocked Omen with a rank selector (Off, then each
- * rank), and the total reward multiplier with a tooltip that itemizes it. Every Omen starts off;
+ * The Omens panel (ETH-185): one line per unlocked Omen (ETH-397) with its name, a rank selector (Off,
+ * then each rank) and its reward, and the total reward multiplier with a tooltip that itemizes it. Every Omen starts off;
  * nothing here is on until the player picks a rank.
  */
 import { omenRank, rankNumeral } from '../../../content';
@@ -9,6 +9,8 @@ import { Explain } from '../../codex/Explain';
 import { Button, Tooltip } from '../../kit';
 import styles from '../panels.module.css';
 import type { PreparePanelProps } from '../types';
+
+const percent = (reward: number) => Math.round(reward * 100);
 
 export function OmensPanel({ profile, choices, update }: PreparePanelProps) {
   const omens = availableOmens(profile);
@@ -46,17 +48,18 @@ export function OmensPanel({ profile, choices, update }: PreparePanelProps) {
       </div>
       {omens.map((def) => {
         const rank = active.find((o) => o.id === def.id)?.rank ?? 0;
+        const chosen = omenRank(def, rank);
+        const nameId = `prepare-omen-name-${def.id}`;
         return (
-          <fieldset key={def.id} className={styles.omen} data-on={rank > 0} data-testid={`omen-${def.id}`}>
-            <legend className={styles.choiceName}>
+          <div key={def.id} role="group" aria-labelledby={nameId} className={styles.omen} data-on={rank > 0} data-testid={`omen-${def.id}`}>
+            <span id={nameId} className={styles.omenName}>
               <Explain id={def.id} reveal />
-            </legend>
-            <span className={styles.note}>{rank > 0 ? (omenRank(def, rank)?.text ?? '') : 'Off. Pick a rank to take the risk and the reward.'}</span>
-            <div className={styles.rankRow}>
+            </span>
+            <span className={styles.rankRow}>
               {[0, ...def.ranks.map((_, i) => i + 1)].map((r) => {
                 const info = r === 0 ? undefined : omenRank(def, r);
                 return (
-                  <Tooltip key={r} content={info === undefined ? 'Off: this Omen changes nothing.' : `${info.text} Rewards +${Math.round(info.reward * 100)}%.`}>
+                  <Tooltip key={r} content={info === undefined ? 'Off: this Omen changes nothing.' : `${info.text} Rewards +${percent(info.reward)}%.`}>
                     <label className={styles.rankOption}>
                       <input type="radio" name={`prepare-omen-${def.id}`} value={r} checked={rank === r} onChange={() => setRank(def.id, r)} />
                       {r === 0 ? 'Off' : rankNumeral(r)}
@@ -64,8 +67,13 @@ export function OmensPanel({ profile, choices, update }: PreparePanelProps) {
                   </Tooltip>
                 );
               })}
-            </div>
-          </fieldset>
+            </span>
+            <Tooltip content={chosen === undefined ? 'Off. Pick a rank to take the risk and the reward.' : chosen.text}>
+              <span tabIndex={0} className={styles.omenReward} data-testid={`omen-reward-${def.id}`}>
+                Reward +{percent(chosen?.reward ?? 0)}%
+              </span>
+            </Tooltip>
+          </div>
         );
       })}
     </div>

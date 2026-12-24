@@ -1,0 +1,130 @@
+/* The run summary's currency table, settlement lines, and the folded Renown breakdown. Tokens only. */
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.table th,
+.table td {
+  padding: 2px var(--space-2) 2px 0;
+  text-align: right;
+  font-weight: var(--font-weight-regular);
+}
+
+.table th[scope='row'],
+.table thead th:first-child {
+  text-align: left;
+}
+
+.table thead th {
+  color: var(--text-faint);
+  font-size: var(--font-size-label);
+}
+
+.table tbody tr {
+  border-top: var(--border-width) solid var(--border);
+}
+
+/* Settlement summary tiles beneath the currencies table */
+.settlementGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: var(--space-1) var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.goldLine {
+  margin-top: 0;
+  padding: var(--space-1) var(--space-2);
+  background: var(--bg-panel);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-control);
+  color: var(--text-muted);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  font-variant-numeric: tabular-nums;
+}
+
+.goldTrophies {
+  color: var(--trophies);
+  font-weight: var(--font-weight-medium);
+}
+
+.goldLost {
+  color: var(--danger);
+  font-weight: var(--font-weight-medium);
+}
+
+/* Per-floor Renown breakdown (ETH-085). */
+.renownBreakdown {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  background: var(--bg-panel);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-control);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  font-variant-numeric: tabular-nums;
+}
+
+.breakdownHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  color: var(--text-muted);
+}
+
+.breakdownTotal {
+  color: var(--renown);
+  font-weight: var(--font-weight-medium);
+}
+
+.floorList {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.floorItem {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr) 52px;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.floorLabel {
+  color: var(--text-muted);
+}
+
+.floorBarTrack {
+  display: flex;
+  width: 100%;
+  height: 7px;
+  background: var(--bg-app);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+
+.floorBarFill {
+  display: block;
+  height: 100%;
+  background: var(--renown);
+  border-radius: var(--radius-pill);
+}
+
+.floorAmount {
+  color: var(--renown);
+  text-align: right;
+  font-family: var(--font-mono);
+}
+
+.breakdownSources {
+  color: var(--text-muted);
+}

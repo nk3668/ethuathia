@@ -2,7 +2,7 @@
 id: ETH-399
 title: Add a Start over button that deletes the save, with a confirm dialog
 type: feature
-status: pending-review
+status: done
 priority: P2
 milestone: M5.6
 epic: ui-shell
@@ -34,3 +34,4 @@ Nate asked for it on 2026-12-23. The game can already do this through Options, S
 - 2026-12-23: Filed at Nate’s request. Planned for Wave UI-2.
 - 2026-12-23: Ready for Wave UI-2 (branch m56-ui-wave-2). Starts when a builder is free.
 - 2026-12-23: Built on branch eth-399-start-over. The dialog is kit `ConfirmDialog` with `shell/StartOverDialog.tsx`; Start over replaces the sim host so nothing from the old run arrives; profile writes are now ordered. A failed write keeps the dialog open with Try again. Checked by tests (`test/ui/startOver.test.tsx`).
+- 2026-12-23: Merged into `m56-ui-wave-2` in #378 on Nate's go-ahead. Gemini reviews the whole wave before it goes to `main`.

@@ -183,8 +183,10 @@ describe('In-dungeon UX pass (ETH-384)', () => {
     );
 
     const receipt = screen.getByLabelText('Run receipt');
-    expect(receipt.textContent).toContain('Floor 5');
-    expect(receipt.textContent).toContain('120 turns');
+    // Floor and turns are said once, in the line under the cause (ETH-398).
+    expect(screen.getByRole('dialog').textContent).toContain('Floor 5 reached · 120 turns');
+    expect(receipt.textContent).not.toContain('Floor');
+    expect(receipt.textContent).not.toContain('turns');
     expect(receipt.textContent).toContain('+450 Renown');
     expect(receipt.textContent).toContain('+20 Trophies');
     expect(screen.getByRole('button', { name: 'Continue' })).toBeTruthy();

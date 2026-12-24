@@ -91,9 +91,11 @@ function TypeSamples() {
 }
 
 const SPEEDS = ['1×', '2×', '4×', '8×'] as const;
+const QUIET_TOGGLES = ['All', 'Combat', 'Loot'] as const;
 
 function ButtonSamples() {
   const [speed, setSpeed] = useState<string>('1×');
+  const [filter, setFilter] = useState<string>('All');
   return (
     <Panel title="Button">
       <div className={styles.row}>
@@ -119,6 +121,16 @@ function ButtonSamples() {
             {step}
           </Button>
         ))}
+      </div>
+      <div className={styles.row} role="group" aria-label="Quiet toggles">
+        {QUIET_TOGGLES.map((name) => (
+          <Button key={name} variant="ghost" pressed={filter === name} onClick={() => setFilter(name)}>
+            {name}
+          </Button>
+        ))}
+        <Button variant="ghost" pressed disabled>
+          Pressed, disabled
+        </Button>
       </div>
     </Panel>
   );
