@@ -92,7 +92,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 |---|---|---|---|---|---|---|
 | [ETH-311](dungeon-gen/ETH-311-ember-glassworks.md) | Add the Ember Glassworks, a fire-vented bonus section with a temporary lantern-fire buff | dungeon-gen | M5.6 | P2 | idea | M |
 | [ETH-312](dungeon-gen/ETH-312-cold-crucible.md) | Add the Cold Crucible, a guarded forge section that tempers equipped gear | dungeon-gen | M5.6 | P2 | idea | M |
-| [ETH-402](ui-shell/ETH-402-ui-2-follow-ups.md) | Fix the backup export after a failed load and two overlapping controls | ui-shell | M5.6 | P2 | pending-review | S |
+| [ETH-402](ui-shell/ETH-402-ui-2-follow-ups.md) | Fix the backup export after a failed load and two overlapping controls | ui-shell | M5.6 | P2 | done | S |
 | [ETH-296](tools-balance/ETH-296-expanded-floor-regression.md) | Check auto-restart, map readability and performance on expanded floors | tools-balance | M5.6 | P2 | idea | M |
 | [ETH-299](tools-balance/ETH-299-exploration-balance.md) | M5.6 capstone - bonus sections, Chart Fragments and return-trip balance | tools-balance | M5.6 | P2 | idea | M |
 | [ETH-388](adventurer-ai/ETH-388-delve-waits-for-far-rester.md) | Stop a Delve party waiting at the stairs for a member who rests far away | adventurer-ai | M5.6 | P3 | idea | S |

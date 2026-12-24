@@ -2,7 +2,7 @@
 id: ETH-402
 title: Fix the backup export after a failed load and two overlapping controls
 type: bug
-status: pending-review
+status: done
 priority: P2
 milestone: M5.6
 epic: ui-shell
@@ -34,3 +34,4 @@ The export matters most: after a save fails to load, a player who exports a back
 - 2026-12-24: Filed at Nate's request as one item, from the ETH-399 and ETH-401 builds. Planned for Wave UI-3 with ETH-227.
 - 2026-12-23: Claimed in Wave UI-3 (Claude), on branch eth-402-ui-2-follow-ups from m56-ui-wave-3.
 - 2026-12-23: Built and reviewed by Claude; 4,863 tests pass. The strip was measured in the browser at four sizes, with the long ability list and the foes strip injected into the page. Peer review: Medium.
+- 2026-12-24: Nate had the map Legend button tooltip added, which overlapped its open legend the same way. Done in PR #382; 4,866 tests pass. Merged on the go-ahead from Nate, with no outside review on record.
