@@ -1120,7 +1120,7 @@ rolls on a stream of its own. `checkRunConfig` validates both. A real run gets
 Rematch included. The sim's default stays `'all'`, so tests force every type and a run saved without the field
 keeps every type. The headless harness uses the live chance too, except with `--test-section`, which builds every
 type so the test section is there; `--bonus-sections all|none` forces either. Its header, `--json` report
-(`sections`) and `--compare` table say which was used. A `--compare` ref from before ETH-406 builds every type by
+(`sections`) and `--compare` table say which was used. A `--compare` ref from before ETH-406 builds every type it has by
 default, so compare across it with the flag.
 
 **Generation** is the last step of `planFloor`, after the stratum boss hooks, so it changes nothing else.

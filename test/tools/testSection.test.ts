@@ -10,8 +10,9 @@ import { hideShippedSections } from '../onlyTestSections';
 describe('the headless --test-section option', () => {
   it('registers the test section and builds one', () => {
     hideShippedSections(); // Or the one floor could get a shipped type, with or without the flag.
-    // One floor, so it is the one that gets the section; the hash covers it.
-    const options = { depth: 1, cap: 20 };
+    // One floor, so it is the one that gets the section; the hash covers it. It covers the config too, so both runs
+    // force every type (ETH-406): only a built section may tell them apart.
+    const options = { depth: 1, cap: 20, bonusSections: 'all' as const };
     expect(BONUS_SECTIONS.has(TEST_SECTION_ID)).toBe(false);
     const plain = runSeed(1, options);
     expect(BONUS_SECTIONS.has(TEST_SECTION_ID)).toBe(false);

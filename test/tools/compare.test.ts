@@ -78,8 +78,8 @@ describe('tools/compare', () => {
     const before = makeReport(ARGS, []);
     const live = { ...before, sections: 'the live 40% chance per type' };
     expect(formatComparison(before, before)).not.toContain('Bonus sections');
-    // A report from before ETH-406 has no field: every type, unless it was switched off.
-    expect(formatComparison(before, live)).toContain('Bonus sections differ: before placed every type, after placed the live 40% chance per type');
+    // A report from before ETH-406 has no field: every type it had (maybe none yet), unless they were switched off.
+    expect(formatComparison(before, live)).toContain('Bonus sections differ: before placed every type it had, after placed the live 40% chance per type');
     expect(formatComparison(live, live)).toContain('Bonus sections: the live 40% chance per type on both sides.');
   });
 

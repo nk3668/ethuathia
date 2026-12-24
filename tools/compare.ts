@@ -82,7 +82,7 @@ export interface SimReport {
   args: ReportArgs;
   /**
    * Which bonus sections the runs placed, in words (ETH-406). Outside `args`, so a ref whose default differs still
-   * compares. Absent from a report made before it, when the default was every type.
+   * compares. Absent from a report made before it, when the default was every type it had.
    */
   sections?: string;
   summary?: ReportSummary;
@@ -322,7 +322,7 @@ export function formatComparison(
     out.push(
       was === after.sections
         ? `Bonus sections: ${after.sections} on both sides.`
-        : `Bonus sections differ: ${labels.before} placed ${was}, ${labels.after} placed ${after.sections}, so results differ for that alone. Pass --bonus-sections all or none to compare like with like.`,
+        : `Bonus sections differ: ${labels.before} placed ${before.sections === undefined && was === 'every type' ? 'every type it had' : was}, ${labels.after} placed ${after.sections}, so results differ for that alone. Pass --bonus-sections all or none to compare like with like.`,
     );
   }
   for (const warning of warnings) if (warning !== '') out.push(warning);
