@@ -20,11 +20,11 @@ Nate (2026-12-14): resuming a run is low priority, but progression must carry ov
 
 ## Acceptance criteria
 - [x] Experiment: break a saved run in a few ways (corrupt floor data, an unknown content id, a failed migration) and record what the game does now.
-- [ ] If a failure can lose town progress, propose the fix: for example save the profile and the run separately, or load the profile first and drop only the run.
-- [ ] Decide what happens to the lost run's at-risk currency (lost, or banked as on a retreat or a wipe) and tell the player in a message.
-- [ ] A save that can't be loaded opens a window at startup, and nothing is written until the player chooses.
-- [ ] With one section damaged, the player can keep the other twelve, after being told what would be lost. Not offered for a newer version's save or text that isn't a save.
-- [ ] The damaged original is kept aside before the first write, survives a reload and can be exported.
+- [x] If a failure can lose town progress, propose the fix: for example save the profile and the run separately, or load the profile first and drop only the run.
+- [x] Decide what happens to the lost run's at-risk currency (lost, or banked as on a retreat or a wipe) and tell the player in a message. **Moved to ETH-410:** runs are never saved today, so there is none to settle.
+- [x] A save that can't be loaded opens a window at startup, and nothing is written until the player chooses.
+- [x] With one section damaged, the player can keep the other twelve, after being told what would be lost. Not offered for a newer version's save or text that isn't a save.
+- [x] The damaged original is kept aside before the first write, survives a reload and can be exported.
 
 ## Findings (2026-12-24)
 **A lost run can't cost the town, because runs are never saved.** The save holds only the 13 town sections, and nothing in the app calls the sim's `deserialize`. So there is no broken run to load, and no at-risk currency to settle after one. Both come back only if ETH-410 adds run saves.
@@ -48,6 +48,10 @@ From reading the code (not tried in the app):
 2. **Load what can be read.** The healthy sections load and the damaged ones start fresh. The window names what would be lost, in the player's words, before they agree. It is never automatic, and isn't offered for a save from a newer game version or for text that isn't a save.
 3. **Keep the damaged original.** Before the first write after that choice, the stored text is copied aside, and the Save section can export it.
 
+**Decided during the build (Nate, 2026-12-24):**
+- A save that can't be read at all can't be copied. Import and Start over may still replace it, but only after a second confirmation that the old file is lost for good.
+- One kept copy is enough. A later failed save replaces it.
+
 **Not in this item:** a rolling copy of the last good save (touches the Rust shell); run saves and their at-risk currency (ETH-410).
 
 **Checks:** each section damaged alone, with the other twelve intact; the newer-version refusal; nothing written before a choice; the copy survives a reload; the window in the browser.
@@ -55,7 +59,20 @@ From reading the code (not tried in the app):
 ## Notes
 Tabled until after M5.5 and M5.6 (Nate, 2026-12-14).
 
+### How a choice treats the stored save
+The stored save is read again when the player chooses to load, import or start over. If it has changed since launch, or was unreadable then and loads now, nothing is changed and the player is asked to reopen the game. After a choice the game writes as usual, without checking again. **Accepted trade-off:** a file repaired by hand after a choice whose write failed can be overwritten.
+
+### Beyond the spec
+- **Play without saving** closes the window and keeps a warning bar on screen.
+- An import from Options now ends the run in progress without banking, in healthy games too. Before, the old run's result could mark an imported adventurer as fallen.
+- A roster that starts fresh uses ids the run history doesn't name.
+
+### Not verified
+The desktop app. Its kept copy is in the webview's IndexedDB, which should survive a relaunch. No Tauri build was run.
+
 ## Log
 - 2026-12-14: Created from the M5.5 review with Nate.
 - 2026-12-24: Started by Claude (branch `eth-309-town-progress`, worktree `../ethania-eth-309`). Experiment done; fix drafted for Nate.
 - 2026-12-24: Nate approved the warning and recovery, without the rolling last-good copy. The at-risk currency question goes with run saves to ETH-410.
+- 2026-12-24: Built by a Sonnet agent and reviewed by Claude, then by a separate Opus agent in three rounds. Round 1 found three ways to lose or damage a town, or to hide what would be lost. Round 2 found that the fix could stop saving for good, so the check before each write was removed. Round 3 found nothing to stop the merge.
+- 2026-12-24: Checks on db5e6df3: typecheck and lint pass; full suite 416 files, 5245 tests pass. No sim run: `src/sim` is unchanged. The minor findings left over are ETH-412.

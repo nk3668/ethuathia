@@ -1,6 +1,6 @@
 # Backlog Index
 
-**Next ID: ETH-412**
+**Next ID: ETH-413**
 
 **Current milestone: M5.7 (route forks). M5.6 closed 2026-12-24 (Nate) without its balance capstone, ETH-299, now `later`.**
 
@@ -8,7 +8,7 @@ This file holds open work only. Finished and dropped items, and the wave history
 
 **M5.7 – Route forks** (Nate moved them out of M5.6 on 2026-12-22): ETH-377 the design, ETH-297 the build, ETH-298 scouting and route preferences, then ETH-378, the capstone. ETH-377 comes first and plans the waves. No sim run goes over 20 seeds before ETH-378 (carried over from M5.6).
 
-Decisions: Chart Fragments come only from the deep Underfold and from bonus sections; each section type has a 40% chance per run (Nate, live since ETH-406); the party stance decides whether the AI enters a section; the Grove keepers aren't creatures until ETH-310 (M6). With M5.6 closed, revisit ETH-309 (town progress must survive a failed run save). No third dungeon is scheduled here.
+Decisions: Chart Fragments come only from the deep Underfold and from bonus sections; each section type has a 40% chance per run (Nate, live since ETH-406); the party stance decides whether the AI enters a section; the Grove keepers aren't creatures until ETH-310 (M6). No third dungeon is scheduled here.
 
 **Wave rules** (carried over from the M5.5 plan; see also [the wave workflow](WORKFLOW.md)):
 - Each wave has its own branch (`m56-wave-N`), and its items branch from and merge into it. It then goes to `main` in one PR.
@@ -174,3 +174,4 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-409](ui-shell/ETH-409-targeting-banner-covers-target.md) | Keep the targeting banner off the target near the top of a map | ui-shell | later | P3 | idea | S |
 | [ETH-410](saves-platform/ETH-410-reload-drops-the-run.md) | Warn before a reload drops the run, or save and resume it | saves-platform | later | P2 | idea | M |
 | [ETH-411](combat-items/ETH-411-chronicle-chest-finds.md) | Give valuable gear from a chest its chronicle moment | combat-items | later | P3 | idea | S |
+| [ETH-412](saves-platform/ETH-412-slow-or-failing-storage.md) | Tell the player when a save is slow to load or isn't being written | saves-platform | later | P3 | idea | S |
