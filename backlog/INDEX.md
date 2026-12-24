@@ -1,16 +1,15 @@
 # Backlog Index
 
-**Next ID: ETH-404**
+**Next ID: ETH-406**
 
 **Current milestone: M5.6 (pre-M6 fixes, then the Cartographer and bonus sections). M5.5 closed 2026-12-21 (Nate); its open acceptance checks are in ETH-360, now `later`.**
 
 This file holds open work only. Finished and dropped items, and the wave history of closed milestones, are in [DONE.md](DONE.md). An ID that is not listed here is there.
 
-**M5.6 – Cartographer and bonus sections.** Waves 1 to 16 and UI-1 to UI-3 are done ([history](DONE.md#wave-history)). The rest was planned with Nate on 2026-12-22. On 2026-12-23 Nate left it to Claude to place ETH-379 to ETH-382, and had ETH-385 and ETH-386 filed. He also put the UI waves, now done, before Wave 17:
+**M5.6 – Cartographer and bonus sections.** Waves 1 to 17 and UI-1 to UI-3 are done ([history](DONE.md#wave-history)). The rest was planned with Nate on 2026-12-22. On 2026-12-23 Nate left it to Claude to place ETH-379 to ETH-382, and had ETH-385 and ETH-386 filed. What is left:
 
 | Wave | Items | After it |
 |---|---|---|
-| 17 | ETH-311 Ember Glassworks; ETH-312 Cold Crucible (Gemini's designs, approved by Nate 2026-12-22); ETH-379 Guild Hall contract name | |
 | 18 | ETH-296 expanded-floor check and live section rates; ETH-385 identify roll on encounter gear; ETH-386 file splits; ETH-403 remove the spare Lost Chart rule | |
 | 19 | ETH-299, the capstone | M5.6 closes |
 
@@ -89,13 +88,10 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 
 | ID | Title | Epic | Milestone | Priority | Status | Size |
 |---|---|---|---|---|---|---|
-| [ETH-311](dungeon-gen/ETH-311-ember-glassworks.md) | Add the Ember Glassworks, a fire-vented bonus section with a temporary lantern-fire buff | dungeon-gen | M5.6 | P2 | done | M |
-| [ETH-312](dungeon-gen/ETH-312-cold-crucible.md) | Add the Cold Crucible, a guarded forge section that tempers equipped gear | dungeon-gen | M5.6 | P2 | done | M |
 | [ETH-296](tools-balance/ETH-296-expanded-floor-regression.md) | Check auto-restart, map readability and performance on expanded floors | tools-balance | M5.6 | P2 | idea | M |
 | [ETH-299](tools-balance/ETH-299-exploration-balance.md) | M5.6 capstone - bonus sections, Chart Fragments and return-trip balance | tools-balance | M5.6 | P2 | idea | M |
 | [ETH-388](adventurer-ai/ETH-388-delve-waits-for-far-rester.md) | Stop a Delve party waiting at the stairs for a member who rests far away | adventurer-ai | M5.6 | P3 | idea | S |
 | [ETH-389](adventurer-ai/ETH-389-delve-loot-and-stairs-flip.md) | Stop Delve going back and forth between loot and the stairs | adventurer-ai | M5.6 | P3 | idea | S |
-| [ETH-379](town-meta/ETH-379-guild-hall-names-far-muster.md) | Guild Hall Tier III names The Far Muster before the Underfold is open | town-meta | M5.6 | P3 | done | S |
 | [ETH-385](combat-items/ETH-385-encounter-gear-identify-roll.md) | Give gear from encounters the same Wits identify roll as floor pickups | combat-items | M5.6 | P3 | idea | S |
 | [ETH-386](dungeon-gen/ETH-386-split-surge-and-section-visit.md) | Split encounterSurge.ts and sectionVisit.ts into smaller modules | dungeon-gen | M5.6 | P3 | idea | S |
 | [ETH-390](ui-shell/ETH-390-foes-strip-over-codex.md) | Keep the foes strip behind the Codex window | ui-shell | M5.6 | P3 | idea | S |
@@ -192,3 +188,5 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-317](combat-items/ETH-317-gear-against-deep-water.md) | Gear that eases wading through deep water | combat-items | later | P3 | idea | M |
 | [ETH-318](dungeon-gen/ETH-318-ringed-keep-and-wards.md) | Ringed keep with gates, and cell wards, for fortress floors | dungeon-gen | later | P3 | idea | M |
 | [ETH-327](adventurer-ai/ETH-327-declined-pickup-tile-guard.md) | Remember a declined pickup tile so act.pick_up cannot loop back to it | adventurer-ai | later | P3 | idea | S |
+| [ETH-404](combat-items/ETH-404-short-burns-caught-on-own-turn.md) | Decide whether a one-turn damaging status caught on your own turn should still bite | combat-items | later | P3 | idea | S |
+| [ETH-405](town-meta/ETH-405-tier-gate-says-row-number.md) | Locked tier tooltips call the tier by its row number | town-meta | later | P3 | idea | S |
