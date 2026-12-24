@@ -7,7 +7,7 @@
  * Its drop rolls on a stream of its own (`lost-chart/<stratum>`), so what the guild owns never
  * changes another roll.
  */
-import { CURRENCY_FRAGMENTS, LOST_CHART_CAP, LOST_CHART_CHANCE, LOST_CHARTS, MONSTERS, SPARE_CHART, STRATA, WARDEN_FRAGMENTS } from '../../content';
+import { CURRENCY_FRAGMENTS, LOST_CHART_CAP, LOST_CHART_CHANCE, LOST_CHARTS, MONSTERS, STRATA, WARDEN_FRAGMENTS } from '../../content';
 import type { StratumDef } from '../../content';
 import { Rng } from '../../core';
 import type { Pos } from '../../core';
@@ -76,10 +76,8 @@ function chartStratum(state: RunState, monster: string): StratumDef | undefined 
 }
 
 /**
- * Settles a mini-boss the party has just killed: its own chart already owned pays Fragments; else,
- * with the cap reached, nothing; else `LOST_CHART_CHANCE` for its chart, or for one the guild still
- * lacks when it drops spares. With none left to find (no spare, or its chart already found this run
- * as a spare) it pays Fragments.
+ * Settles a mini-boss the party has just killed: its chart already owned pays Fragments; else, with
+ * the cap reached, nothing; else `LOST_CHART_CHANCE` for its chart.
  */
 export function settleWarden(state: RunState, monster: string, floor: FloorId, pos: Pos, emit: Emit): void {
   const stratum = chartStratum(state, monster);
@@ -93,28 +91,20 @@ export function settleWarden(state: RunState, monster: string, floor: FloorId, p
   const at = { floor, pos: { x: pos.x, y: pos.y } };
   const payFragments = () =>
     emit({ type: 'fragmentsAwarded', amount: WARDEN_FRAGMENTS, source: monster, name: MONSTERS.get(monster).name, ...at });
-  if (carried !== SPARE_CHART && owned.includes(carried)) {
+  if (owned.includes(carried)) {
     payFragments();
     return;
   }
   if (record.found.length >= LOST_CHART_CAP) return;
-  const lacking = (id: string) => !owned.includes(id) && !record.found.includes(id);
-  const pool =
-    carried === SPARE_CHART
-      ? LOST_CHARTS.all()
-          .map((c) => c.id)
-          .filter(lacking)
-      : [carried].filter(lacking);
-  // Nothing left to find: no spare remains, or a spare already turned up the carried chart this run.
-  if (pool.length === 0) {
+  // Only a run saved before Wave 17 can have found this chart already, from another stratum's mini-boss.
+  if (record.found.includes(carried)) {
     payFragments();
     return;
   }
   const rng = Rng.seeded(state.seed, `lost-chart/${stratum.id}`);
   if (!rng.chance(LOST_CHART_CHANCE)) return;
-  const chart = pool.length === 1 ? (pool[0] as string) : rng.pick(pool);
-  record.found.push(chart);
-  emit({ type: 'lostChartFound', chart, name: LOST_CHARTS.get(chart).name, monsterDef: monster, ...at });
+  record.found.push(carried);
+  emit({ type: 'lostChartFound', chart: carried, name: LOST_CHARTS.get(carried).name, monsterDef: monster, ...at });
 }
 
 registerInvariant('run.lostCharts', (state) => {

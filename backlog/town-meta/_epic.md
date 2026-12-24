@@ -32,7 +32,7 @@ Between runs the player spends three currencies on branching upgrade trees that 
 - [x] [ETH-300 Earn and bank Chart Fragments](ETH-300-underfold-currency-rewards.md)
 - [x] [ETH-301 Open the Cartographer and sell the bonus-section access charts](ETH-301-cartographer-first-tier.md)
 - [x] [ETH-379 Guild Hall Tier III names The Far Muster before the Underfold is open](ETH-379-guild-hall-names-far-muster.md)
-- [ ] [ETH-403 Remove the spare Lost Chart rule, which no mini-boss uses any more](ETH-403-retire-spare-lost-chart.md)
+- [x] [ETH-403 Remove the spare Lost Chart rule, which no mini-boss uses any more](ETH-403-retire-spare-lost-chart.md)
 - [x] [ETH-023](ETH-023-at-risk-run-currency.md) Track run earnings as at-risk currency and lose 25% on a wipe
 - [x] [ETH-048 Run history list](ETH-048-run-history.md)
 
