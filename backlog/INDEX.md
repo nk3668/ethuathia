@@ -2,26 +2,13 @@
 
 **Next ID: ETH-412**
 
-**Current milestone: M5.6 (pre-M6 fixes, then the Cartographer and bonus sections). M5.5 closed 2026-12-21 (Nate); its open acceptance checks are in ETH-360, now `later`.**
+**Current milestone: M5.7 (route forks). M5.6 closed 2026-12-24 (Nate) without its balance capstone, ETH-299, now `later`.**
 
 This file holds open work only. Finished and dropped items, and the wave history of closed milestones, are in [DONE.md](DONE.md). An ID that is not listed here is there.
 
-**M5.6 – Cartographer and bonus sections.** Waves 1 to 18 and UI-1 to UI-3 are done ([history](DONE.md#wave-history)). The rest was planned with Nate on 2026-12-22. On 2026-12-23 Nate left it to Claude to place ETH-379 to ETH-382, and had ETH-385 and ETH-386 filed. What is left:
+**M5.7 – Route forks** (Nate moved them out of M5.6 on 2026-12-22): ETH-377 the design, ETH-297 the build, ETH-298 scouting and route preferences, then ETH-378, the capstone. ETH-377 comes first and plans the waves. No sim run goes over 20 seeds before ETH-378 (carried over from M5.6).
 
-| Wave | Items | After it |
-|---|---|---|
-| 19 | ETH-299, the capstone | M5.6 closes |
-
-Rules for these waves:
-- ETH-302 owns what ETH-301 and ETH-303 share: the section registry and the `RunConfig` field listing the types the guild can open.
-- Sections are added after everything else on a floor, so nothing on the main floor moves.
-- Each section type goes live when it merges, on its own 40% chance per run since ETH-406. No chart is sold for a type that isn't in the game.
-- Each type brings its own layout, guards, gate, encounter, outcome, AI rule for using it, and log and Codex text. ETH-383 has the shared parts: a type names its `reward`, and the stance decides what happens after it.
-- No sim run goes over 20 seeds before ETH-299. ETH-360 (200 seeds) is `later` (Nate).
-
-**M5.7 – Route forks** (Nate moved them out of M5.6 on 2026-12-22): ETH-377 the design, ETH-297 the build, ETH-298 scouting and route preferences, then ETH-378, the capstone. Its waves are planned when M5.6 closes.
-
-Decisions: Chart Fragments come only from the deep Underfold and from bonus sections; each section type has a 40% chance per run (Nate, live since ETH-406); the party stance decides whether the AI enters a section; the Grove keepers aren't creatures until ETH-310 (M6). After M5.6, revisit ETH-309 (town progress must survive a failed run save). No third dungeon is scheduled here.
+Decisions: Chart Fragments come only from the deep Underfold and from bonus sections; each section type has a 40% chance per run (Nate, live since ETH-406); the party stance decides whether the AI enters a section; the Grove keepers aren't creatures until ETH-310 (M6). With M5.6 closed, revisit ETH-309 (town progress must survive a failed run save). No third dungeon is scheduled here.
 
 **Wave rules** (carried over from the M5.5 plan; see also [the wave workflow](WORKFLOW.md)):
 - Each wave has its own branch (`m56-wave-N`), and its items branch from and merge into it. It then goes to `main` in one PR.
@@ -51,10 +38,10 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | M5.4.1 | Merge review follow-ups for combat, loadouts, targeting, transfers and run statistics | None |
 | M5.5 | The Underfold, dungeon-exclusive uniques and the difficulty preview | ETH-166, both dungeons through M5.5 |
 | M5.5.1 | [M5.5 merge review follow-ups](M5.5-REVIEW.md) | None |
-| M5.6 | Pre-M6 fixes from the M5.5 and ETH-166 reviews, then the Cartographer, Chart Fragments and bonus sections | ETH-299 |
+| M5.6 | Pre-M6 fixes from the M5.5 and ETH-166 reviews, then the Cartographer, Chart Fragments and bonus sections | None (ETH-299 moved to `later`) |
 | M5.7 | Route forks, scouting and route preferences | ETH-378 |
 | M6 | Quests and risk (contracts, bounties, encounters, Omens) | ETH-167 |
-| M6.1 | Deferred M5.5 merge review follow-ups (ETH-335, 336, 339–341, 343, 345–348) and M5.6 follow-ups (ETH-372 to ETH-375) | None |
+| M6.1 | Deferred M5.5 merge review follow-ups (ETH-335, 336, 339–341, 343, 345–348) and M5.6 follow-ups (ETH-372 to ETH-375, 388 to 391, 393, 394) | None |
 | M7 | Lineage | ETH-168 |
 | M8 | Gods and world | ETH-169 |
 
@@ -86,13 +73,6 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 
 | ID | Title | Epic | Milestone | Priority | Status | Size |
 |---|---|---|---|---|---|---|
-| [ETH-299](tools-balance/ETH-299-exploration-balance.md) | M5.6 capstone - bonus sections, Chart Fragments and return-trip balance | tools-balance | M5.6 | P2 | idea | M |
-| [ETH-388](adventurer-ai/ETH-388-delve-waits-for-far-rester.md) | Stop a Delve party waiting at the stairs for a member who rests far away | adventurer-ai | M5.6 | P3 | idea | S |
-| [ETH-389](adventurer-ai/ETH-389-delve-loot-and-stairs-flip.md) | Stop Delve going back and forth between loot and the stairs | adventurer-ai | M5.6 | P3 | idea | S |
-| [ETH-390](ui-shell/ETH-390-foes-strip-over-codex.md) | Keep the foes strip behind the Codex window | ui-shell | M5.6 | P3 | idea | S |
-| [ETH-391](ui-shell/ETH-391-monster-names-in-status-log.md) | Name monsters in the status lines of the log | ui-shell | M5.6 | P3 | idea | S |
-| [ETH-393](ui-shell/ETH-393-party-card-low-hp-overlap.md) | Stop the Low HP mark crowding the name on party cards | ui-shell | M5.6 | P3 | idea | S |
-| [ETH-394](ui-shell/ETH-394-narrow-top-bar-overlap.md) | Stop the top bar overlapping itself, narrow or at 1400 wide | ui-shell | M5.6 | P3 | idea | S |
 | [ETH-377](dungeon-gen/ETH-377-route-fork-design.md) | Design route forks and the changes they need in the sim | dungeon-gen | M5.7 | P2 | idea | S |
 | [ETH-297](dungeon-gen/ETH-297-route-forks.md) | Generate route forks with reliable return paths | dungeon-gen | M5.7 | P2 | idea | M |
 | [ETH-298](town-meta/ETH-298-advanced-exploration.md) | Add Cartographer scouting and route preferences | town-meta | M5.7 | P2 | idea | M |
@@ -129,6 +109,12 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-374](adventurer-ai/ETH-374-wait-for-ally-endless-swap.md) | Check whether two helpers can swap places forever while waiting for an ally | adventurer-ai | M6.1 | P3 | idea | S |
 | [ETH-375](combat-items/ETH-375-split-equipment-module.md) | Split equipment.ts into smaller modules | combat-items | M6.1 | P3 | idea | S |
 | [ETH-348](tools-balance/ETH-348-court-rite-frequency.md) | Measure Rite of absolution in ordinary Hollow Court encounters | tools-balance | M6.1 | P3 | idea | S |
+| [ETH-388](adventurer-ai/ETH-388-delve-waits-for-far-rester.md) | Stop a Delve party waiting at the stairs for a member who rests far away | adventurer-ai | M6.1 | P3 | idea | S |
+| [ETH-389](adventurer-ai/ETH-389-delve-loot-and-stairs-flip.md) | Stop Delve going back and forth between loot and the stairs | adventurer-ai | M6.1 | P3 | idea | S |
+| [ETH-390](ui-shell/ETH-390-foes-strip-over-codex.md) | Keep the foes strip behind the Codex window | ui-shell | M6.1 | P3 | idea | S |
+| [ETH-391](ui-shell/ETH-391-monster-names-in-status-log.md) | Name monsters in the status lines of the log | ui-shell | M6.1 | P3 | idea | S |
+| [ETH-393](ui-shell/ETH-393-party-card-low-hp-overlap.md) | Stop the Low HP mark crowding the name on party cards | ui-shell | M6.1 | P3 | idea | S |
+| [ETH-394](ui-shell/ETH-394-narrow-top-bar-overlap.md) | Stop the top bar overlapping itself, narrow or at 1400 wide | ui-shell | M6.1 | P3 | idea | S |
 | [ETH-123](combat-items/ETH-123-allied-creatures.md) | Allied non-party creatures: actors that fight with the party without being members | combat-items | M7 | P1 | ready | M |
 | [ETH-068](lineage/ETH-068-roster-lineage-core.md) | Persistent roster, graveyard and Graveyard tab | lineage | M7 | P2 | idea | M |
 | [ETH-271](lineage/ETH-271-historical-career-stats.md) | Preserve historical run breakdowns and adventurer career statistics | lineage | M7 | P3 | idea | M |
@@ -177,6 +163,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-290](ui-shell/ETH-290-hud-metrics-exit-bonus-log-filter-and-strip-overlap.md) | Fix live HUD metrics, Exit Bonus parity, log actor filters/pill, and narrow strip overlap | ui-shell | later | P3 | idea | M |
 | [ETH-291](ui-shell/ETH-291-possessed-ui-stash-command-export-and-cleanup.md) | Fix possessed UI status/floor-use parity, export OrderStashCommand, and clean up dead code/tooltips | ui-shell | later | P3 | idea | S |
 | [ETH-360](tools-balance/ETH-360-dungeon-acceptance-sweep.md) | Run the 200-seed acceptance checks deferred from ETH-166 on both dungeons | tools-balance | later | P2 | idea | M |
+| [ETH-299](tools-balance/ETH-299-exploration-balance.md) | Balance pass for bonus sections, Chart Fragments and return-trip balance | tools-balance | later | P2 | idea | M |
 | [ETH-309](saves-platform/ETH-309-town-progress-survives-run-save-failure.md) | Keep town progress when a run's save can't be loaded | saves-platform | later | P2 | idea | S |
 | [ETH-316](dungeon-gen/ETH-316-the-stone-remembers.md) | The Stone Remembers | dungeon-gen | later | P3 | idea | S |
 | [ETH-317](combat-items/ETH-317-gear-against-deep-water.md) | Gear that eases wading through deep water | combat-items | later | P3 | idea | M |
