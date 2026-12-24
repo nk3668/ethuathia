@@ -32,3 +32,4 @@ Names and themes are approved. Watch the bestiary count bounds in `bestiary.test
 
 ## Log
 - 2026-12-24: Created from the design Nate approved in ETH-377. Wave 3.
+- 2026-12-24: From ETH-297: content validation lets two strata carry one Lost Chart only once a dungeon pairs them as alternates, which ETH-416 does. Proposal, to settle in the spec: leave the chart out here and let ETH-416 add it.

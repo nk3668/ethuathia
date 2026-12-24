@@ -32,3 +32,4 @@ Names and themes are approved. Watch the bestiary count bounds in `bestiary.test
 
 ## Log
 - 2026-12-24: Created from the design Nate approved in ETH-377. Wave 4.
+- 2026-12-24: From ETH-297: see the Lost Chart note in the ETH-415 Log. If agreed, this item adds the Rime Larders’ Lost Chart when it turns on the forks.

@@ -2,7 +2,7 @@
 id: ETH-297
 title: Build route forks with a final choice and one way home
 type: feature
-status: in-progress
+status: pending-review
 priority: P2
 milestone: M5.7
 epic: dungeon-gen
@@ -94,3 +94,4 @@ Wave 1, alone: it touches state, saves and AI (peer review: High). About 60 file
 - 2026-12-24: Rewritten to the design Nate approved in ETH-377. Route types split off as ETH-413. Wave 1.
 - 2026-12-24: Claimed by Claude for M5.7 wave 1 (the only item), branch `eth-297-route-forks` off `m57-wave-1`, worktree `.claude/worktrees/eth-297`. Spec drafted, waiting for Nate.
 - 2026-12-24: Nate approved the spec, kept the item whole (one PR, two commits), and moved showing alternates in the Codex and on Prepare to ETH-298.
+- 2026-12-24: Built (`e0517161` lookups, `e844a181` the fork, `5b204f7b` more tests) and opened as [PR #400](https://github.com/nk3668/ethuathia/pull/400) into `m57-wave-1`. Claude self-review of `5b204f7b`: no open findings. 5,323 tests pass, T0 is the same for 20 of 20 seeds in both dungeons, invariants hold over 20 seeds on each dungeon and route with forks on, and the browser check is clean. The 200-seed runs stay deferred. Peer review: High, waiting for Nate to arrange it.
