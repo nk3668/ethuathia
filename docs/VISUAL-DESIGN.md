@@ -251,7 +251,8 @@ segmented control; the active speed is filled with `--accent` and also marked `a
 As built (ETH-014): `SpeedControls`, a `group` named "Sim speed" of kit `Button`s with shared
 borders and rounded ends: Pause (two drawn bars rather than a ⏸ character, which some systems
 render as a color emoji, plus a screen-reader label), `1×`, `2×`, `4×`, `8×` and `Max`. While
-paused only Pause is pressed; pressing it again resumes at the last speed. Each button's
+paused only Pause is pressed; pressing it again resumes at the last speed. A new run always starts at 1×
+(ETH-397). Each button's
 tooltip says what it does (turns a second at each speed) and its key from the keymap, which is
 also in `aria-keyshortcuts`.
 
@@ -727,12 +728,12 @@ than kept, a note says how many are kept.
 ├──────────────────────────────────────────────────────────────────────────────┤
 │ PARTY                               │ WHERE & HOW HARD                       │
 │ Stance: Steady · Formation: Stick…  │ ╭ Dungeon ───────────────────────────╮ │
-│ ╭ 1  Class ▾   Race ▾             ╮ │ │ ◉ The Old Delve   Moderate ●○○○    │ │
-│ │    BRN/FIN/WIT/GRT · HP/MP · Kit│ │ │   Danger 1 at the top, 9 to 12…    │ │
-│ │    Tank · Front   [Tactics]     │ │ ╰────────────────────────────────────╯ │
-│ ╰─────────────────────────────────╯ │ ╭ Contracts · 1 of 1 slot ───────────╮ │
-│ ┆ + 🔒 3 more slots in Town       ┆ │ │ ☑ Recover the relic                │ │
-│                                     │ ╰────────────────────────────────────╯ │
+│ ╭ 1 Vanguard · Human ▸ BRN… HP MP ╮ │ │ ◉ The Old Delve   Moderate ●○○○    │ │
+│ │   ! 2 unspent talent points     │ │ │   Danger 1 at the top, 9 to 12…    │ │
+│ ╰─────────────────────────────────╯ │ ╰────────────────────────────────────╯ │
+│ ╭ 2 Random class · Random race  ▸ ╮ │ ╭ Contracts · 1 of 1 slot ───────────╮ │
+│ ╰─────────────────────────────────╯ │ │ ☑ Recover the relic                │ │
+│ ┆ + 🔒 2 more slots in Town       ┆ │ ╰────────────────────────────────────╯ │
 ├──────────────────────────────────────────────────────────────────────────────┤
 │ 1 hero (Vanguard) · The Old Delve · Moderate · 1 contract  [Town] [Descend] │
 └──────────────────────────────────────────────────────────────────────────────┘
@@ -751,17 +752,32 @@ once a run has finished, **Graveyard** once someone has fallen, **Options**) and
 Bar** at the bottom that never scrolls out of sight:
 
 - **Embark:** two balanced columns (**Party** and **Where & how hard**).
-  - *Party:* shows an inline **Party stance** picker, the current formation, and an **Edit builds**
-    button; one card per unlocked slot (slot number badge in its map hue from `PARTY_HUES`, Class,
-    Race, and optional Forge Stamp in a 3-column row, `Explain` links, structured stat chips with
-    a separate kit/traits line, current role & range summary, and **Tactics** / **Talents** jump
-    buttons straight to that slot on **Builds**); and collapses locked slots into one dashed
+  - *Party:* shows an inline **Party stance** picker, the current formation and an **Edit builds**
+    button, then one row per unlocked slot (ETH-397); locked slots collapse into one dashed
     summary row with an **Open Town** button.
+    - *Closed row:* a real button (`aria-expanded`, `aria-controls`) holding the slot badge in its
+      map hue from `PARTY_HUES`, class and race (or "Random class" and "Random race"), then the
+      starting stat chips and, in words with a "!" and a `--warn` border, anything that needs
+      attention ("2 unspent talent points").
+    - *Open row:* adds Class, Race and optional Forge Stamp pickers, `Explain` links, the class
+      blurb, kit, supplies, traits and talents, the current role and range, and **Tactics** and
+      **Talents** jumps straight to that slot on **Builds**.
+    - *What starts open:* a lone hero's row (so a first run shows its pickers), none with two or
+      more. Rows the player opens or closes stay that way until Embark is left.
+    - *Starting stats:* BRN, FIN, WIT, GRT, HP and MP as the run will start them, with race,
+      gear, Town upgrades, talents, Omens and opt-ins. They come from a real run start
+      (`previewParty` in `meta`, which calls `createRun` on a tiny room), never a second formula.
+      A random class or race shows a range over everything it can roll ("12–14"), marked "any
+      class" or "any race"; with both random the row says "Attributes rolled on descent". A random
+      recruit's rolled talents depend on the run's seed, so they are not counted and the row says
+      "before rolled talents".
   - *Contracts:* building and tier quests show an **Opens ...** pill badge (only for offered,
     visible quests).
   - *Run 1 & late-game compactness:* **From the town** hides while no owned upgrade strengthens
     runs, and collapses to a toggleable summary row once more than 6 bonuses are active;
     **Supplies**, **Optional upgrades**, and **Omens** stay hidden until unlocked.
+  - *Omens:* one line each (ETH-397): name, rank radios (Off, I, II, III) and the chosen rank's
+    reward ("Reward +25%"). What the rank does is in the tooltips on the ranks and the reward.
   - *Dungeon:* radio list where the chosen variant has a 2px accent border and a checked radio,
     and a locked one is dashed and faint with a padlock. Each row also shows a difficulty label
     (Moderate, Hard, Severe or Brutal) with a four-dot scale hidden from screen readers (the word
@@ -782,6 +798,9 @@ Bar** at the bottom that never scrolls out of sight:
   clickable nudges to **Builds** or **Town** when action is ready (hidden on their target tab),
   and the primary **Descend** button (focused on mount without jump-scrolling). If a run can't
   start, an alert with a cross icon and a `--danger` border sits above the tabs.
+- **Keys and speed (ETH-397):** Space and the speed keys 1 to 5 do nothing in camp, and Space
+  presses the focused button as usual. Every run starts at 1×, running, however the last one was
+  left: Descend, Start next run, Rematch and auto-restart alike.
 
 ### 6.2 Run summary
 
