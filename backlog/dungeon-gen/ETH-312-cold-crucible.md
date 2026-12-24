@@ -2,14 +2,14 @@
 id: ETH-312
 title: Add the Cold Crucible, a guarded forge section that tempers equipped gear
 type: feature
-status: idea
+status: in-progress
 priority: P2
 milestone: M5.6
 epic: dungeon-gen
 size: M
 depends_on: [ETH-303, ETH-376]
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-24
 ---
 
 ## Summary
@@ -58,6 +58,23 @@ About **36 × 22** tiles in the Old Delve, scaling up to **50 × 30** on the lar
 - [ ] **Tests:** Fixed-seed tests with hand-built maps verifying: Anvil is locked while the Guardian lives and unlocks on its death; the Guardian is tethered and does not follow a fleeing party onto the main floor; `template.quench_bound` stats and Quench-Chill zone trigger; **Temper Weapons** adds +1 `enchant.honed` on melee/ranged weapons and +1 `enchant.channeled` on staves; **Temper Armor** adds +1 `enchant.reinforced` on armor (falling back to shield); unidentified/cursed tempered items are identified and uncursed; `maxLevel` cap and empty-slot fallback (other worn slot, then identify/uncurse + gold); AI stance-driven choice and zero-target switch; one-time claim, reload and Rematch.
 - [ ] Live in normal runs once merged: placed once per dungeon until ETH-296 sets the live rates, with its chart on sale (ETH-301).
 
+## Spec (approved by Nate, 2026-12-24)
+- **Section:** `section.cold_crucible`, 36x22 beside the smallest floor to 50x30 beside the largest. A short throat opens into a cross-shaped hall: the dais with the Anvil in the middle, a deep-water trough on each side of it, and a pillared alcove above and below. There is a dry way round the dais and to every part of the hall.
+- **Guardian:** one brute from the floor's own pool at the floor's Danger + 1, preferring constructs, giants and other heavy ones, then any brute, then any melee monster. It carries `template.quench_bound`, never rolled outside this section: 1.8x HP, +2 Armor, 15% slower, elite tier 2 with ordinary elite loot.
+- **Quench-Chill:** each blow the Guardian lands leaves a zone of radius 1 for 3 turns under its target, which chills adventurers. It slows and does no damage, so the party's AI does not keep stepping out of the fight.
+- **Tenders:** two, up to four in the largest hall, in the alcoves. Supports and casters first, then anything from the pool. Ordinary monsters, free to give chase.
+- **Leash (Nate):** a new option on a monster's home room. The Guardian never leaves the hall, even when alerted, shoved back in or shot. With no foe it can reach inside, it leaves the line of fire and goes back to the dais. It keeps its wounds.
+- **Anvil lock:** nobody can use the Anvil while the Guardian lives. The refusal, the tooltip and the trace say so. A Guardian killed anywhere, by anything, opens it. The visit isn't over while the Anvil is locked and the stance still wants it.
+- **Anvil:** used once, from an adjacent tile, with two choices. A new outcome kind, `temper`, reaches every living member on the floor, then pays 10 Fragments once.
+  - *Temper Weapons:* the main-hand weapon. *Temper Armor:* the body armor, or the shield when there is no body armor or it is capped.
+  - The piece gains one rank of its base enchantment up to +5, and is identified and uncursed. A -1 piece becomes plain.
+  - With nothing to raise there, it raises the first other worn piece under the cap. With none at all, worn gear is identified and uncursed and the party gets 5 gold per floor of depth for that member.
+- **AI choice:** Cautious takes armor; Steady, Plunder and Reckless take weapons. It switches when the preferred choice would raise nobody's piece in its own slots and the other would. The trace and the log say why. A possessing player uses the choice picker.
+- **Chart:** Crucible Seal, 25 Fragments, column 7. The Quench-Master's Stamp becomes The Tidemarshal's own Lost Chart, in place of the spare.
+- **Reserved names and glyphs:** `feature.pressure_bulkhead` `Ç` sealed, `ç` open; `feature.quench_anvil` `Ï` ready, `ï` spent. Locked and ready are told apart in the tooltip. Check each in the bundled font.
+- **Save impact:** none expected, since the new fields are optional. No `STATE_VERSION` bump.
+- **Checks:** T0 with sections off, 20 seeds. The Underfold can differ in the Lost Chart of the Tidemarshal only.
+
 ## Notes
 - **Proposed ETH-292 / ETH-293 slot 6 assignment** (approved by Nate 2026-12-22):
   - **Chart:** Crucible Seal — **25 Chart Fragments** to open, pays **10 Chart Fragments** per run (3 runs to repay).
@@ -74,3 +91,6 @@ About **36 × 22** tiles in the Old Delve, scaling up to **50 × 30** on the lar
 - 2026-12-22: Drafted for Nate's review as the reserved ETH-312 Reach proposal (slot 6: Black Fathoms Lost Chart).
 - 2026-12-22: M5.6 replan with Nate: planned for Wave 17. Also depends on ETH-376, split from ETH-303. The design, chart names and prices still need Nate's approval. Check the size at the spec: a new template, a zone, a gear-tempering outcome and an AI choice may be more than M.
 - 2026-12-22: Nate approved the design, chart names and prices (Crucible Seal 25, pays 10). ETH-292 and the bonus sections page updated. Still planned for Wave 17.
+- 2026-12-24: Nate allowed merging this wave's item PRs into `m56-wave-17` after Claude's checks and a fresh-context Claude review, as this wave's waiver of an outside review. The PR to `main` waits for Nate.
+- 2026-12-24: Spec drafted. Nate decided: the Guardian keeps its wounds when the party leaves the hall.
+- 2026-12-24: Spec approved by Nate. Started on `eth-312-cold-crucible`, from `m56-wave-17`; worktree `.claude/worktrees/eth-312`. Sonnet builder, Opus review. Peer review: High (monster AI, rewards), waived for this wave (above).

@@ -2,14 +2,14 @@
 id: ETH-311
 title: Add the Ember Glassworks, a fire-vented bonus section with a temporary lantern-fire buff
 type: content
-status: idea
+status: in-progress
 priority: P2
 milestone: M5.6
 epic: dungeon-gen
 size: M
 depends_on: [ETH-303, ETH-376]
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-24
 ---
 
 ## Summary
@@ -57,6 +57,21 @@ About **38 × 22** tiles in the Old Delve, scaling up to **52 × 30** on the lar
 - [ ] **Tests:** Fixed-seed tests with hand-built maps verifying: both catwalk routes back stay passable; pier and catwalk guards draw from the floor's pool (with shallow-floor fallback); `template.ember_touched` applies `status.burning` (2 turns, 2 HP/turn) on hit and vents the radius-1 Cinder Flare zone on engaging or dropping below half HP; tapping the Brazier purges harmful statuses (including `status.burning`), grants `status.hearth_kindled` with exact modifiers and 150-turn duration, and stacks cleanly with food buffs and the Bellfoundry ward; Chart Fragments pay once only; reload and Rematch behave per ETH-302 / ETH-303.
 - [ ] Live in normal runs once merged: placed once per dungeon until ETH-296 sets the live rates, with its chart on sale (ETH-301).
 
+## Spec (approved by Nate, 2026-12-24)
+- **Section:** `section.ember_glassworks`, 38x22 beside the smallest floor to 52x30 beside the largest. Two catwalks 2 to 3 tiles wide run along the long walls from the entrance to the Heart-Furnace deck at the far end; the vents and piers lie between them. Both catwalks join at each end, so there are always two ways out, wherever the gate put the entrance.
+- **Vents (Nate):** burning floor, a new terrain (`terrain.fire_vent`), built the way deep water is. It can be walked, seen and shot across. Entering a vent, or starting a turn on one, applies Burning for 2 turns. No item, feature or monster is placed on it.
+- **Who avoids it:** the party's AI and ordinary monsters path around vents and cross only when there is no other way. Someone fleeing may cross. Ember-touched monsters are not burned by vents and cross freely.
+- **Guards:** five, times `draft.scale`: two in five on the piers, the rest on the catwalks. Drawn from the floor's own pool: casters and supports first for the piers, then skirmishers, then anything; melee and skirmishers for the catwalks. Piers are plain floor ringed by vents, so a melee fighter can reach them by crossing.
+- **Ember-touched:** `template.ember_touched`, never rolled outside this section. Its hits apply Burning for 2 turns. It vents a Cinder Flare at most twice: at its first blow given or taken, and when it first drops below half HP. Two new trigger kinds carry this, for any later content.
+- **Cinder Flare:** a zone of radius 1 for 3 turns at the monster's tile, which burns adventurers only.
+- **Brazier:** used once, from an adjacent tile. In this order it removes harmful statuses, grants Hearth-Kindled and pays 7 Fragments. It reaches every living member on the floor.
+- **Hearth-Kindled:** `status.hearth_kindled`, 150 turns: +2 Damage, +1 Accuracy, Speed x1.15, +2 Sight. Its own stacking group, kept through stairs.
+- **AI:** the shared section rules, with no new entry rule. After the Brazier the stance decides, as in other sections.
+- **Chart:** Flue Charts, 15 Fragments, column 6. The Glassblower's Folio becomes The Sump Matron's own Lost Chart, in place of her spare.
+- **Reserved names and glyphs:** `feature.furnace_shutter` `Æ` sealed, `æ` open; `feature.ever_burning_brazier` `Û` lit, `û` spent; vents `^`. Check each in the bundled font. ETH-046 (traps) needs another glyph than `^`.
+- **Save impact:** none expected: a new terrain code and optional fields only. No `STATE_VERSION` bump.
+- **Checks:** T0 with sections off, 20 seeds. The Underfold can differ in the Lost Chart of the Sump Matron only.
+
 ## Notes
 - **Proposed ETH-292 / ETH-293 slot 2 assignment** (approved by Nate 2026-12-22):
   - **Chart:** Flue Charts — **15 Chart Fragments** to open, pays **7 Chart Fragments** per run (3 runs to repay).
@@ -74,3 +89,6 @@ About **38 × 22** tiles in the Old Delve, scaling up to **52 × 30** on the lar
 - 2026-12-22: Drafted as The Sunken Stillhouse (water-themed), then replaced at Nate's request with The Ember Glassworks (fire-themed) for the reserved ETH-311 Reach slot (slot 2: Drowned Cisterns Lost Chart).
 - 2026-12-22: M5.6 replan with Nate: planned for Wave 17. Also depends on ETH-376, split from ETH-303. The design, chart names and prices still need Nate's approval.
 - 2026-12-22: Nate approved the design, chart names and prices (Flue Charts 15, pays 7). ETH-292 and the bonus sections page updated. Still planned for Wave 17.
+- 2026-12-24: Nate allowed merging this wave's item PRs into `m56-wave-17` after Claude's checks and a fresh-context Claude review, as this wave's waiver of an outside review. The PR to `main` waits for Nate.
+- 2026-12-24: Spec drafted. Nate decided: the vents are burning floor.
+- 2026-12-24: Spec approved by Nate. Started on `eth-311-ember-glassworks`, from `m56-wave-17`; worktree `.claude/worktrees/eth-311`. Sonnet builder, Opus review. Peer review: High (terrain, pathing, rewards), waived for this wave (above).
