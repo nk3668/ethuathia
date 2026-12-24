@@ -17,7 +17,7 @@ import { runDungeon } from '../floors/dungeon';
 import type { StratumBossCtx, StratumBossHook } from '../floors/stratum';
 import { miniBossFloors, siblingFloors } from '../items/exclusive';
 import type { Rect } from '../gen/types';
-import { Terrain } from '../state';
+import { isWalkable, Terrain } from '../state';
 import { artifactsCarried, eliteLootStream, withEliteLoot } from './eliteLoot';
 import { newMonster } from './monsters';
 
@@ -35,7 +35,7 @@ export function isBossGroup(spawns: readonly { def: string; monster?: { groupId?
 }
 
 /**
- * Walking distance (8-way steps over floor and deep-water tiles) from `from`, up to `limit`; -1 where unreached.
+ * Walking distance (8-way steps over walkable tiles) from `from`, up to `limit`; -1 where unreached.
  * Water counts as walkable so a flooded floor's dry patches stay joined (ETH-137); callers place only on `Terrain.Floor`.
  */
 function stepsFrom(terrain: Grid, from: Pos, limit: number): Grid {
@@ -56,7 +56,6 @@ function stepsFrom(terrain: Grid, from: Pos, limit: number): Grid {
   return dist;
 }
 
-const isWalkable = (t: number): boolean => t === Terrain.Floor || t === Terrain.DeepWater;
 
 /** The floor tile farthest by walking from `from` (ties: first in row order), or `undefined` if there is none. */
 function farthestTile(terrain: Grid, from: Pos): Pos | undefined {

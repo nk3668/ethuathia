@@ -27,6 +27,9 @@ export const MAX_TEMPLATES = 2;
 /** The tag of a template only an Omen puts on a monster: generation never rolls it (ETH-186). */
 export const OMEN_ONLY_TAG = 'omen';
 
+/** The tag of a template whose monster walks on fire vents as on plain floor, unburned (ETH-311). */
+export const FIRE_WALKER_TAG = 'firewalker';
+
 /** The highest loot tier: 0 is the plain table, higher tiers roll better loot (ETH-052). */
 export const MAX_LOOT_TIER = 3;
 
@@ -59,6 +62,8 @@ export interface MonsterTemplateDef extends Def, RoleOverride {
   readonly glyphTint?: string;
   /** Monster tags or family keys it fits (beast, swarm, vermin and so on); left out, it fits any monster. */
   readonly families?: readonly string[];
+  /** The `section.*` whose builder alone puts it on a monster: generation never rolls it (ETH-311). */
+  readonly section?: string;
 }
 
 export const MONSTER_TEMPLATES = new Registry<MonsterTemplateDef>('template');
@@ -86,6 +91,7 @@ export const MONSTER_TEMPLATE_KIND: ContentKind<MonsterTemplateDef> = {
       weight: positiveInt,
       glyphTint: z.string().regex(/^#[0-9a-f]{6}$/, 'must be a lowercase #rrggbb color').optional(),
       families: z.array(z.string().min(1)).min(1, 'leave it out to fit every monster').optional(),
+      section: idSchema('section').optional(),
     })
     .refine((def) => def.prefix !== undefined || def.suffix !== undefined, { message: 'needs a prefix or a suffix', path: ['prefix'] }),
   refs: (def) => [
@@ -93,6 +99,7 @@ export const MONSTER_TEMPLATE_KIND: ContentKind<MonsterTemplateDef> = {
     ...Object.keys(def.stats?.mul ?? {}).map((id): ContentRef => ({ path: `stats.mul.${id}`, kind: 'stat', id })),
     ...(def.bundle === undefined ? [] : bundleRefs('bundle', def.bundle)),
     ...(def.abilities ?? []).map((id, i): ContentRef => ({ path: `abilities[${i}]`, kind: 'ability', id })),
+    ...(def.section === undefined ? [] : [{ path: 'section', kind: 'bonus section', id: def.section }]),
   ],
   check: (defs) => defs.flatMap((d) => [...(d.role === undefined ? [] : roleAbilityProblems(d.role, d.abilities ?? [])), ...templateCostProblems(d)].map((p) => `template "${d.id}": ${p}`)),
 };
@@ -126,6 +133,11 @@ export function defineMonsterTemplate(def: MonsterTemplateDef): MonsterTemplateD
 /** True if `template` may be put on a monster of `def`: it lists none of the def's families, or one of them. */
 export function templateFits(template: MonsterTemplateDef, def: MonsterDef): boolean {
   return template.families === undefined || template.families.some((f) => ecologyTagsOf(def).includes(f));
+}
+
+/** True if generation may roll `template` on a monster: not an Omen's, and not a section's own. */
+export function isRolledTemplate(template: MonsterTemplateDef): boolean {
+  return !template.tags.includes(OMEN_ONLY_TAG) && template.section === undefined;
 }
 
 /** The templates with these ids, in order. Throws on an unknown id. */

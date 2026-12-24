@@ -6,7 +6,7 @@
 import { Rng } from '../../core';
 import type { RunState, ActorEntity } from '../state';
 import type { Emit } from '../events';
-import { fireTrigger, interceptDamage } from '../stats/effects';
+import { checkBelowHalf, fireOnce, fireTrigger, interceptDamage, TRIGGER_BELOW_HALF, TRIGGER_FIRST_BLOW } from '../stats/effects';
 import { absorbShield, disablingStatus, guardingSource, lastingShield } from '../stats/statuses';
 import { clampPartyVitals, statValue } from '../stats/getStat';
 import type { TriggerKindDef } from '../stats/types';
@@ -65,6 +65,20 @@ export const TRIGGER_STRUCK: TriggerKindDef = {
   id: 'trigger.struck',
   name: 'Struck',
   description: 'When a blow lands on the holder and it survives. The attacker is the other party.',
+  tags: [],
+};
+
+export const TRIGGER_FIRST_BLOW_DEF: TriggerKindDef = {
+  id: TRIGGER_FIRST_BLOW,
+  name: 'First blow',
+  description: 'The first time the holder, a monster, lands a blow or has one land on it. Once for each monster. The other one in the blow is the other party.',
+  tags: [],
+};
+
+export const TRIGGER_BELOW_HALF_DEF: TriggerKindDef = {
+  id: TRIGGER_BELOW_HALF,
+  name: 'Below half',
+  description: 'The first time the holder, a monster, is left below half its HP by anything, and survives. Once for each monster.',
   tags: [],
 };
 
@@ -183,7 +197,10 @@ export function strike(state: RunState, actor: ActorEntity, target: ActorEntity,
       killActor(state, actor, emit, { cause: target.def, killer: target });
     }
     if (actor.actor.hp > 0) fireTrigger(state, actor, TRIGGER_HIT.id, emit, target.id);
+    fireOnce(state, target, TRIGGER_FIRST_BLOW, emit, actor.id);
+    fireOnce(state, actor, TRIGGER_FIRST_BLOW, emit, target.id);
   }
+  checkBelowHalf(state, target, emit);
   const floor = actor.floor;
   if (state.entities[target.id] !== undefined && target.actor.hp <= 0) {
     killActor(state, target, emit, { cause: actor.def, killer: actor, ranged });

@@ -1,5 +1,5 @@
 /** Codex view of monster templates (ETH-117): the variants a monster can come in, such as Venomous or Swift. */
-import { eliteLootText, HOARDING_TEMPLATE_ID, MONSTER_TEMPLATES, ROLE_INFO } from '../../../content';
+import { BONUS_SECTIONS, eliteLootText, HOARDING_TEMPLATE_ID, MONSTER_TEMPLATES, ROLE_INFO } from '../../../content';
 import type { MonsterTemplateDef } from '../../../content';
 import { defineCodexRenderer } from '../types';
 import { abilityRows } from './monsterAbilityRows';
@@ -40,7 +40,12 @@ export default defineCodexRenderer({
     },
     {
       label: 'Found on',
-      value: def.families === undefined ? 'Any monster' : def.families.map((f) => f.replace(/_/g, ' ')).join(', '),
+      value:
+        def.section !== undefined
+          ? `Only the guards of the ${BONUS_SECTIONS.get(def.section).name}`
+          : def.families === undefined
+            ? 'Any monster'
+            : def.families.map((f) => f.replace(/_/g, ' ')).join(', '),
       hint: 'The kinds of monster it can appear on.',
     },
   ],

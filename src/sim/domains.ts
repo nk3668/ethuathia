@@ -67,6 +67,7 @@ import { STATS_DOMAIN } from './stats';
 import { TREASURE_VAULT_BUILDER } from './floors/treasureVault';
 import { COLLAPSED_SURVEY_BUILDER } from './floors/collapsedSurvey';
 import { TRIAL_HALL_BUILDER } from './floors/trialHall';
+import { EMBER_GLASSWORKS_BUILDER } from './floors/emberGlassworks';
 
 /**
  * Every domain, in domain order: the order of `DomainTypes`, and the order in which their
@@ -129,6 +130,7 @@ SECTION_BUILDERS.register(SILENT_BELLFOUNDRY_BUILDER);
 SECTION_BUILDERS.register(TREASURE_VAULT_BUILDER);
 SECTION_BUILDERS.register(COLLAPSED_SURVEY_BUILDER);
 SECTION_BUILDERS.register(TRIAL_HALL_BUILDER);
+SECTION_BUILDERS.register(EMBER_GLASSWORKS_BUILDER);
 
 for (const def of ALL.flatMap((d) => d.triggers ?? [])) TRIGGERS.register(def);
 for (const handler of ALL.flatMap((d) => d.effectHandlers ?? [])) {

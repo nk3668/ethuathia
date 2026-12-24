@@ -35,6 +35,7 @@ import { adjacentEnemies, distance, fleeingNow, hpPercent, pathGridFor, visibleE
 import { canCastNow } from './idle';
 import { canShootNow } from './shoot';
 import { visibleThreats } from './threat';
+import { shunsVent } from '../vents';
 
 /** A Scout may range up to this many times the formation's leash from the party's lead (ETH-193). */
 export const SCOUT_LEASH_FACTOR = 2;
@@ -66,6 +67,7 @@ function stepAway(ctx: { state: RunState; actor: ActorEntity }, enemies: readonl
   for (const dir of DIRS_8) {
     if (stepBlocker(state, actor.floor, actor.pos, dir) !== null) continue;
     const to = { x: actor.pos.x + dir.x, y: actor.pos.y + dir.y };
+    if (shunsVent(state, actor, to)) continue;
     if (blockerAt(state, actor, actor.floor, to) !== undefined) continue;
     const gap = Math.min(...enemies.map((e) => distance(e.pos, to)));
     if (gap >= min && (best === null || gap > best.gap)) best = { dir, to, gap };

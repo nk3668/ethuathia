@@ -185,6 +185,7 @@ export {
   OPEN_DOOR_COST,
   pathAlong,
   STEP_COST,
+  VENT_PATH_COST,
   WATER_PATH_COST,
   stepToward,
   UNREACHABLE,

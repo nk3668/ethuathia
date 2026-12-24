@@ -17,7 +17,7 @@ import { defineCondition, defineRuleAction, noParams } from '../ai/types';
 import type { AiCtx, ConditionDef, Resolved, Rule, RuleActionDef } from '../ai/types';
 import { stepBlocker } from '../coreActions';
 import { blockerAt, featureAt } from '../entities';
-import { buildGoalMap, buildThreatFleeMap, canStep, pathAlong, UNREACHABLE } from '../goalMap';
+import { buildGoalMap, buildThreatFleeMap, fleeingGrid, canStep, pathAlong, UNREACHABLE } from '../goalMap';
 import type { PathGrid } from '../goalMap';
 import type { ActorEntity, RunState } from '../state';
 import { immobilizingStatus } from '../stats/statuses';
@@ -126,7 +126,7 @@ export const ACT_FLEE_FEAR = defineRuleAction({
     if (dangers.length === 0 || immobilizingStatus(actor) !== null) {
       return { request: { id: 'wait' }, detail: 'cowering in fear' };
     }
-    const paths = pathGridFor(ctx);
+    const paths = fleeingGrid(pathGridFor(ctx));
     const flee = buildThreatFleeMap(paths, dangers);
     const dir = pickFearStep(ctx, paths, flee, dangers);
     if (dir === null) {

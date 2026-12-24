@@ -7,7 +7,7 @@ import {
   STRATA,
   monsterRules,
   stratumPossibleSpans,
-  templateFits,
+  isRolledTemplate, templateFits,
   validateContent,
 } from '../../src/content';
 import type { MonsterDef } from '../../src/content';
@@ -240,8 +240,8 @@ describe('ETH-134 expanded bestiary', () => {
   });
 
   it('expands monster templates to 15 rollable clean-room entries with threatMul 1.5–2.0, lootTier >= 1, and glyphTint', () => {
-    // The Armed template only an Omen applies (ETH-186) is never rolled, so it is not part of the bestiary's set.
-    const templates = MONSTER_TEMPLATES.all().filter((t) => !t.tags.includes('omen'));
+    // Neither an Omen's template (ETH-186) nor a section's own (ETH-311) is rolled, so they are not part of the set.
+    const templates = MONSTER_TEMPLATES.all().filter(isRolledTemplate);
     expect(templates).toHaveLength(15);
     expect(templates.map((t) => t.name)).toEqual(
       expect.arrayContaining(['Venomous', 'Swift', 'Hulking', 'Hexspitting', 'Ironclad', 'Knitflesh', 'Dazzling', 'Relentless', 'Barbed', 'Mossbound', 'Brutal', 'Slippery', 'Frenzied', 'Dimming', 'Hoarding']),

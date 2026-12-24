@@ -17,7 +17,7 @@ import { Terrain } from '../state';
 import type { Entity, EntityId, Floor, FloorId, RememberedFeature, RunState } from '../state';
 import { floorNode } from './dungeon';
 
-const MAPPED_TERRAIN: ReadonlySet<number> = new Set([Terrain.Wall, Terrain.Floor, Terrain.DeepWater]);
+const MAPPED_TERRAIN: ReadonlySet<number> = new Set([Terrain.Wall, Terrain.Floor, Terrain.DeepWater, Terrain.FireVent]);
 
 /** What the map shows of a feature entity, or `null` for one it leaves off. */
 function mappedFeature(entity: Entity): RememberedFeature | null {

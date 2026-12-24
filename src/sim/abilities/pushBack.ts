@@ -9,6 +9,7 @@ import { immobilizingStatus } from '../stats/statuses';
 import { namesOf } from '../combat/overlay';
 import { stepBlocker } from '../coreActions';
 import { blockerAt, moveEntity } from '../entities';
+import { scorchOnVent } from '../vents';
 
 const sign = (n: number): -1 | 0 | 1 => (n > 0 ? 1 : n < 0 ? -1 : 0);
 
@@ -37,7 +38,9 @@ export const EFFECT_PUSH_BACK: EffectHandler<'pushBack'> = {
       if (stepBlocker(state, target.floor, target.pos, dir) !== null) break;
       const to = { x: target.pos.x + dir.x, y: target.pos.y + dir.y };
       if (blockerAt(state, target, target.floor, to) !== undefined) break;
+      const at = { x: target.pos.x, y: target.pos.y };
       moveEntity(state, target.id, target.floor, to);
+      scorchOnVent(state, target, ctx.emit, at);
       moved++;
     }
     emit({ type: 'pushedBack', actor: target.id, actorDef: target.def, from, to: { x: target.pos.x, y: target.pos.y }, tiles: moved, floor: target.floor, source: ctx.source, ...namesOf(target) });

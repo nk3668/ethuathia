@@ -52,6 +52,8 @@ export interface MonsterPart {
    * told when such a monster is called and when it dies, so whether one still lives is no secret.
    */
   prize?: MonsterPrize & { source: string };
+  /** Once-only trigger kinds (`trigger.first_blow`, `trigger.below_half`) it has already had (ETH-311). */
+  fired?: string[];
 }
 
 /** Optional OOD, group, room-tether, alert, and patrol state attached when creating or spawning a monster. */

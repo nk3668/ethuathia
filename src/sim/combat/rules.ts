@@ -5,14 +5,15 @@
  * content use them all. The Library can hand each one to the player's own rules.
  */
 import type { Pos } from '../../core';
+import { shunsVent } from '../vents';
 import { aiPathGrid, followMap, nameOf } from '../ai/navigate';
 import { engageDistance } from '../ai/tactics';
 import { FLEE_BELOW_TEXT, FLEE_RELEASE_TEXT, fleeBelowOf, fleeReleaseOf } from '../ai/stanceParams';
 import { defineCondition, defineRuleAction, noParams } from '../ai/types';
 import type { AiActor, AiCtx, ConditionDef, DecisionCache, ParamParser, ResolveResult, Resolved, RuleActionDef } from '../ai/types';
 import { stepBlocker } from '../coreActions';
-import { blockerAt, featureAt, getEntity, getFloor, isSwimmer, mayShareTile } from '../entities';
-import { buildGoalMap, buildThreatFleeMap, floorPathGrid, OPEN_DOOR_COST, pathAlong, UNREACHABLE } from '../goalMap';
+import { blockerAt, featureAt, getEntity, getFloor, isSwimmer, walksFire, mayShareTile } from '../entities';
+import { buildGoalMap, buildThreatFleeMap, fleeingGrid, floorPathGrid, OPEN_DOOR_COST, pathAlong, UNREACHABLE } from '../goalMap';
 import type { PathGrid } from '../goalMap';
 import { cachedFovSet, sightRadius } from '../perception';
 import type { ActorEntity, Entity, Faction, RunState } from '../state';
@@ -131,7 +132,7 @@ export function fleeingNow(state: RunState, actor: ActorEntity): boolean {
 export function pathGridFor(ctx: AiCtx): PathGrid {
   const { state, actor } = ctx;
   if (actor.actor.faction === 'party') return aiPathGrid(ctx);
-  const paths = floorPathGrid(state, actor.floor, { closedDoorCost: OPEN_DOOR_COST, swimmer: isSwimmer(actor) });
+  const paths = floorPathGrid(state, actor.floor, { closedDoorCost: OPEN_DOOR_COST, swimmer: isSwimmer(actor), firewalker: walksFire(actor) });
   for (const id of getFloor(state, actor.floor).entities) {
     if (id === actor.id) continue;
     const other = getEntity(state, id);
@@ -321,7 +322,7 @@ export const ACT_FLEE = defineRuleAction({
     }
     // Enemy tiles stay enterable here, so the distance map spreads from them; the step taken
     // never leads onto one, since it is the highest ground on the flee map.
-    const paths = pathGridFor(ctx);
+    const paths = fleeingGrid(pathGridFor(ctx));
     const dangers = enemies.length > 0 ? enemies.map((e) => e.pos) : marks.map((m) => m.pos);
     const flee = buildThreatFleeMap(paths, dangers);
     const escape = escapeStep(ctx, paths, flee, dangers);
@@ -405,6 +406,7 @@ export const ACT_WANDER = defineRuleAction({
       const dir = DIRS_8[(start + i) % DIRS_8.length] as Pos;
       if (stepBlocker(state, actor.floor, actor.pos, dir) !== null) continue;
       const to = { x: actor.pos.x + dir.x, y: actor.pos.y + dir.y };
+      if (shunsVent(state, actor, to)) continue;
       if (blockerAt(state, actor, actor.floor, to) !== undefined) continue;
       return { request: { id: 'move', dir: { x: dir.x, y: dir.y } }, detail: 'wandering', goal: to };
     }
