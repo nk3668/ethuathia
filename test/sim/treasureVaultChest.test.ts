@@ -23,6 +23,7 @@ import { addToInventory } from '../../src/sim/items/inventory';
 import { storedLoot } from '../../src/sim/floors/encounterLoot';
 import type { EncounterPart } from '../../src/sim/floors/encounters';
 import { describe as describeEvent } from '../../src/ui/shell/text';
+import { noIdentify } from '../setup/noIdentify';
 import {
   besideChest,
   buildDraft,
@@ -167,6 +168,7 @@ describe('opening the chest', () => {
     for (const side of SIDES) {
       const state = vaultRun(config(), side);
       const { actor } = besideChest(state);
+      noIdentify(state, actor);
       const item = structuredClone(storedLoot(chestPart(state)) as ItemInstance);
       const events = open(state);
       expect(packOf(state)).toContainEqual({ ...item, identifyTried: true });
@@ -185,7 +187,7 @@ describe('opening the chest', () => {
 
   it('still gives the item to an overloaded opener', () => {
     const state = vaultRun();
-    besideChest(state);
+    noIdentify(state, besideChest(state).actor);
     const heavy = ITEMS.all().reduce((a, b) => (b.weight > a.weight ? b : a));
     for (let i = 0; i < 60; i++) addToInventory(member(state, 0), { def: heavy.id, qty: 1 });
     expect(isOverloaded(state, member(state, 0))).toBe(true);
@@ -278,6 +280,7 @@ describe('opening the chest', () => {
     const chest = chestOf(state);
     moveEntity(state, member(state, 0).id, D1, { x: chest.pos.x - 1, y: chest.pos.y });
     perceiveParty(state);
+    noIdentify(state, member(state, 0));
     seen.push(...step(state, [{ type: 'possess', actor: member(state, 0).id }]));
     expect(leaks()).toEqual([]);
 

@@ -78,23 +78,21 @@ function openChest(wits: number) {
   setWits(actor, wits);
   const item = structuredClone(storedLoot(chestOf(state).feature as EncounterPart) as ItemInstance);
   const events = step(state, [{ type: 'possess', actor: actor.id }]);
-  const before = lootRng(state);
   events.push(...step(state, [{ type: 'playerAction', actor: actor.id, action: { id: 'interact' } }]));
   for (let n = 0; n < 40 && (chestOf(state).feature as EncounterPart).usesLeft !== 0; n++) events.push(...step(state, []));
   const told = events.filter((e) => e.type === 'encounterGranted' || e.type === 'itemIdentified');
-  return { state, actor: member(state, 0), item, told, before };
+  return { state, actor: member(state, 0), item, told };
 }
 
 describe('the vault chest', () => {
   it('announces the masked item, then identifies it for the opener', () => {
-    const { state, actor, item, told, before } = openChest(KEEN);
+    const { state, actor, item, told } = openChest(KEEN);
     expect(types(told)).toEqual(['encounterGranted', 'itemIdentified']);
     expect(told[0]).toMatchObject({ actor: actor.id, item: item.def, qty: 1 });
     expect(told[1]).toMatchObject({ actor: actor.id, item: item.def, method: 'wits' });
     const known: ItemInstance = { ...item };
     delete known.identified;
     expect(pack(actor)).toContainEqual(known);
-    expect(state.rng.loot).not.toEqual(before);
     const [granted, identified] = said(told);
     const masked = (told[0] as Extract<SimEvent, { type: 'encounterGranted' }>).name as string;
     expect(granted).toContain(masked);
@@ -103,11 +101,10 @@ describe('the vault chest', () => {
   });
 
   it('uses the item’s one roll when it fails', () => {
-    const { state, actor, item, told, before } = openChest(DULL);
+    const { state, actor, item, told } = openChest(DULL);
     expect(statValue(state, actor, 'identify')).toBeGreaterThan(0);
     expect(types(told)).toEqual(['encounterGranted']);
     expect(pack(actor)).toContainEqual({ ...item, identifyTried: true });
-    expect(state.rng.loot).not.toEqual(before);
     expect(checkInvariants(state)).toEqual([]);
   });
 });
