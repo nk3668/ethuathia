@@ -229,6 +229,7 @@ export function nodeStatus(profile: Profile, nodeId: string): NodeStatus {
 /**
  * Buys `nodeId`, or its next rank if it is ranked and already owned: pays the cost from the
  * banked currencies and adds the node to the owned list (first purchase) or raises its rank.
+ * Buying the pinned goal (any rank) unpins it (ETH-227).
  * Throws a `RangeError` with `canPurchase`'s reason if it can't be bought.
  */
 export function purchase(profile: Profile, nodeId: string): Profile {
@@ -241,6 +242,7 @@ export function purchase(profile: Profile, nodeId: string): Profile {
     ...profile,
     currencies: subtractCurrencies(profile.currencies, rankCost(node, rank)),
     upgrades: { owned: rank === 1 ? [...owned, nodeId] : owned, ranks: rank >= 2 ? { ...ranks, [nodeId]: rank } : ranks },
+    ...(profile.goal.pinned === nodeId ? { goal: { pinned: null } } : {}),
   };
 }
 

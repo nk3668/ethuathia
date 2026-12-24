@@ -6,6 +6,7 @@ import type { WriteResult } from '../stores/profileStore';
 import { useRunActive, useRunStore } from '../stores/runStore';
 import { useUiStore } from '../stores/uiStore';
 import { saveFileName } from './saveFileName';
+import { useSaveBackup } from './useSaveBackup';
 import styles from './StartOverDialog.module.css';
 
 type Step = { at: 'ask' } | { at: 'writing' } | { at: 'unwritten'; error: string };
@@ -28,25 +29,11 @@ export function StartOverDialog({ onCancel, onStarted }: StartOverDialogProps) {
   const [exported, setExported] = useState<string | null>(null);
   // A save that failed to load isn't the profile in memory, so its backup is the stored text.
   const [failedLoad] = useState(() => useProfileStore.getState().status === 'failed');
-  const [stored, setStored] = useState<{ text: string | null } | null>(null);
+  const backup = useSaveBackup(failedLoad);
   const runActive = useRunActive();
   const safeRef = useRef<HTMLButtonElement>(null);
   // Set at once, unlike `step`, so a second click before the next render does nothing.
   const busy = useRef(false);
-
-  useEffect(() => {
-    if (!failedLoad) return;
-    let live = true;
-    void useProfileStore
-      .getState()
-      .storedSave()
-      .then((text) => {
-        if (live) setStored({ text });
-      });
-    return () => {
-      live = false;
-    };
-  }, [failedLoad]);
 
   // A failed write brings new buttons: focus moves to the first.
   useEffect(() => {
@@ -54,8 +41,8 @@ export function StartOverDialog({ onCancel, onStarted }: StartOverDialogProps) {
   }, [step.at]);
 
   const exportBackup = () => {
-    const text = failedLoad ? stored?.text : useProfileStore.getState().exportSave();
-    if (text === null || text === undefined) return;
+    const text = backup.read();
+    if (text === null) return;
     const name = saveFileName(new Date());
     downloadTextFile(name, text);
     setExported(name);
@@ -114,15 +101,7 @@ export function StartOverDialog({ onCancel, onStarted }: StartOverDialogProps) {
   }
 
   const writing = step.at === 'writing';
-  const backupReason = writing
-    ? 'Writing the new save.'
-    : !failedLoad
-      ? undefined
-      : stored === null
-        ? 'Reading the stored save.'
-        : stored.text === null
-          ? 'The stored save can’t be read, so there is nothing to back up.'
-          : undefined;
+  const backupReason = writing ? 'Writing the new save.' : backup.reason;
 
   return (
     <ConfirmDialog
@@ -149,7 +128,7 @@ export function StartOverDialog({ onCancel, onStarted }: StartOverDialogProps) {
       </p>
       {runActive && <p>The run in progress ends now, without banking anything.</p>}
       <p>This machine’s display and auto-pause settings are kept.</p>
-      {failedLoad && typeof stored?.text === 'string' && (
+      {backup.asStored && (
         <p>Your save could not be loaded, so the backup is a copy of it exactly as it is stored.</p>
       )}
       {exported !== null && (

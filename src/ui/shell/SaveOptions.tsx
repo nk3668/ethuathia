@@ -6,6 +6,7 @@ import { useProfileStore } from '../stores/profileStore';
 import type { SaveStatus } from '../stores/profileStore';
 import { useUiStore } from '../stores/uiStore';
 import { saveFileName } from './saveFileName';
+import { useSaveBackup } from './useSaveBackup';
 import styles from './SaveOptions.module.css';
 
 const TIME_FORMAT = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' });
@@ -21,13 +22,25 @@ export function SaveOptions() {
   const lastSavedAt = useProfileStore((s) => s.lastSavedAt);
   const storeLabel = useProfileStore((s) => s.storeLabel);
   const save = useProfileStore((s) => s.save);
-  const exportSave = useProfileStore((s) => s.exportSave);
   const importSave = useProfileStore((s) => s.importSave);
 
   const [text, setText] = useState('');
   const [message, setMessage] = useState<{ tone: 'good' | 'bad'; text: string } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const textId = useId();
+  const backup = useSaveBackup(status === 'failed');
+  // While loading, too, the profile in memory is a blank game.
+  const exportReason = status === 'loading' ? 'Still loading your save.' : backup.reason;
+
+  const exportText = () => {
+    const exported = backup.read();
+    if (exported !== null) setText(exported);
+  };
+
+  const exportFile = () => {
+    const exported = backup.read();
+    if (exported !== null) downloadTextFile(saveFileName(new Date()), exported);
+  };
 
   const runImport = async (source: string) => {
     const result = await importSave(source);
@@ -66,11 +79,16 @@ export function SaveOptions() {
         <Button disabledReason={saveDisabledReason(status)} onClick={() => void save(true)}>
           Save now
         </Button>
-        <Button onClick={() => setText(exportSave())}>Export as text</Button>
-        <Button onClick={() => downloadTextFile(saveFileName(new Date()), exportSave())}>
+        <Button disabledReason={exportReason} onClick={exportText}>
+          Export as text
+        </Button>
+        <Button disabledReason={exportReason} onClick={exportFile}>
           Export to file
         </Button>
       </div>
+      {backup.asStored && (
+        <p className={styles.status}>Your save could not be loaded, so an export is a copy of it exactly as it is stored.</p>
+      )}
 
       <label htmlFor={textId} className={styles.label}>
         Save text

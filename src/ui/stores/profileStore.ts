@@ -22,6 +22,8 @@ import {
   deletePartyLoadout,
   encodeSave,
   newProfile,
+  pinGoal,
+  canBeGoal,
   purchase,
   renameAdventurerBuild,
   renamePartyLoadout,
@@ -84,6 +86,8 @@ export interface ProfileStoreState {
   updateRunChoices(changes: Partial<RunChoices>): void;
   /** Buys an upgrade node (meta `purchase`). Returns false, changing nothing, if it can't be bought. */
   purchase(nodeId: string): boolean;
+  /** Pins an upgrade as the goal, or unpins with `null` (meta `pinGoal`, ETH-227). Returns false if it can't be one. */
+  pinGoal(nodeId: string | null): boolean;
   /** Buys one unit of a town supply (meta `buySupply`). Returns false if unavailable or unaffordable. */
   buySupply(itemId: string, runActive?: boolean): boolean;
   /**
@@ -206,6 +210,12 @@ export const useProfileStore = create<ProfileStoreState>()((set, get) => ({
   purchase: (nodeId) => {
     if (!canPurchase(get().profile, nodeId).ok) return false;
     set((s) => ({ profile: purchase(s.profile, nodeId), dirty: true }));
+    return true;
+  },
+
+  pinGoal: (nodeId) => {
+    if (nodeId !== null && !canBeGoal(get().profile, nodeId)) return false;
+    set((s) => ({ profile: pinGoal(s.profile, nodeId), dirty: true }));
     return true;
   },
 

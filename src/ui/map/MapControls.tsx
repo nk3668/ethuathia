@@ -88,7 +88,7 @@ export function MapControls() {
           </Button>
         </Tooltip>
       ))}
-      <Tooltip content="Show or hide a key of common map symbols.">
+      <Tooltip suppressed={legendOpen} content="Show or hide a key of common map symbols.">
         <Button variant="ghost" pressed={legendOpen} aria-expanded={legendOpen} onClick={() => setLegendOpen((v) => !v)}>
           Legend
         </Button>

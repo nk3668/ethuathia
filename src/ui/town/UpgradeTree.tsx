@@ -4,6 +4,7 @@ import { BUILDINGS, buildingNodes, CONTRACTS, maxRank, opensBuilding, opensTier,
 import type { TierGate, UpgradeNodeDef } from '../../content';
 import { formatNumber } from '../../core';
 import {
+  canBeGoal,
   canPurchase,
   describeGate,
   formatCurrencies,
@@ -28,6 +29,7 @@ import { useProfileStore } from '../stores/profileStore';
 import { useRunActive } from '../stores/runStore';
 import { HorizontalChainGraph } from './HorizontalChainGraph';
 import { NodeFacts, NodeTooltip } from './NodeFacts';
+import { PinGoalButton } from './PinGoalButton';
 import { feeText, nodeKindTag, roman, shortNodeEffect, STATUS_TEXT } from './nodeText';
 import { QuestAction } from './QuestAction';
 import { buildingProgress, buildTierBands, connectedPath } from './treeBands';
@@ -317,6 +319,7 @@ function TreeNode({ node, profile, crossBandReqs, selected, onSelect, onHover }:
   const icon = status === 'owned' || rank > 0 ? '✓' : STATUS_ICON[status];
   const price = nextRankCost(profile, node.id) ?? nodeCost(node);
   const allCrossMet = crossBandReqs.every((id) => owns(profile, id));
+  const pinned = profile.goal.pinned === node.id && canBeGoal(profile, node.id);
   return (
     <Tooltip placement="bottom" content={<NodeTooltip node={node} profile={profile} status={status} />}>
       <button
@@ -337,6 +340,11 @@ function TreeNode({ node, profile, crossBandReqs, selected, onSelect, onHover }:
         onBlur={() => onHover(null)}
       >
         <span className={nodeTreeStyles.name}>{node.name}</span>
+        {pinned && (
+          <span className={styles.goalMark}>
+            <span aria-hidden="true">⚑ </span>Goal
+          </span>
+        )}
         <span className="sr-only">({STATUS_TEXT[status]})</span>
         {crossBandReqs.length > 0 && (
           <span className={cx(styles.crossReq, allCrossMet && styles.crossReqMet)}>
@@ -473,6 +481,7 @@ function NodeDetail({ node, profile }: { node: UpgradeNodeDef; profile: Profile 
             Respec: give up {UPGRADES.get(plan.chosen).name}
           </Button>
         )}
+        <PinGoalButton nodeId={node.id} />
       </div>
       {showRespec && (
         <p className={styles.respecNote}>

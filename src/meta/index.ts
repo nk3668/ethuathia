@@ -253,3 +253,6 @@ export type {
   SkippedOption,
   SkipReason,
 } from './loadouts';
+export { bankedShare, canBeGoal, currentGoal, pinGoal } from './goal';
+export type { Goal, GoalPart } from './goal';
+export type { GoalPin } from './slices/goal';

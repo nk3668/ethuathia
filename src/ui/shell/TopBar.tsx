@@ -16,6 +16,7 @@ import { MenuButton } from './MenuButton';
 import { RENOWN_FORMULA_EXAMPLES, RENOWN_FORMULA_TEXT, WIPE_LOSS_PERCENT } from './runSummaryText';
 import { FRAGMENTS_ICON, hasEarnedFragments } from './fragments';
 import { SpeedControls } from './SpeedControls';
+import { TopBarGoal } from './TopBarGoal';
 import { AutoPauseQuickMenu, EmergencyRetreat, QuickStance } from './TopBarControls';
 import styles from './TopBar.module.css';
 
@@ -34,7 +35,7 @@ export interface TopBarProps {
 }
 
 /**
- * The top bar (docs/VISUAL-DESIGN.md §3.1): currencies on the left, run position in the centre,
+ * The top bar (docs/VISUAL-DESIGN.md §3.1): currencies with the goal line under them on the left, run position in the centre,
  * and on the right the pause and speed control.
  */
 export function TopBar({
@@ -50,7 +51,11 @@ export function TopBar({
   const sideKeys = keyHint({ type: 'toggleSidePanel' });
   return (
     <header className={styles.bar} data-narrow={narrow || undefined} aria-label="Top bar">
-      <Currencies />
+      {/* The goal line sits under the currencies: beside them it would push into the run position. */}
+      <div className={styles.purse}>
+        <Currencies />
+        <TopBarGoal />
+      </div>
       <div className={styles.center}>
         {screen === 'prepare' ? (
           <p className={styles.position}>Expedition camp</p>
@@ -292,6 +297,7 @@ function Possession() {
         variant="primary"
         className={styles.possession}
         aria-keyshortcuts={keys.keys || undefined}
+        data-possession
         onClick={() => useSimStore.getState().send({ type: 'release', actor: member.id })}
       >
         <span aria-hidden="true">◉ </span>

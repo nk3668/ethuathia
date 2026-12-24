@@ -1,6 +1,6 @@
 ---
 id: ETH-394
-title: Stop the top bar overlapping itself in a narrow window
+title: Stop the top bar overlapping itself, narrow or at 1400 wide
 type: bug
 status: idea
 priority: P3
@@ -9,21 +9,24 @@ epic: ui-shell
 size: S
 depends_on: []
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 
 ## Summary
-In a window about 900px wide, parts of the top bar print over each other during a run.
+In a window about 900px wide, parts of the top bar print over each other during a run. At 1400x850, Retreat also covers part of the Stance picker while someone is possessed and all four currencies show.
 
 ## Why
 The currencies, stance and Retreat are hard to read or click there.
 
 ## Acceptance criteria
 - [ ] At 900px, the currencies, the floor and turn text, the Stance picker, Retreat, the speed buttons and Panels don't overlap.
-- [ ] The wide layout looks as before.
+- [ ] At 1400x850, nothing in the top bar overlaps while possessing someone, with Renown, Trophies, Chart Fragments and Favor all showing and at-risk amounts beside them.
+- [ ] Where nothing overlaps today, the wide layout looks as before.
 
 ## Notes
 - Seen at 900x900 on floor 7: the floor text covers the last currency, and Retreat sits over the Stance picker.
+- At 1400x850 Retreat covers 30px of the Stance picker, with or without the goal line (measured for ETH-227).
 
 ## Log
 - 2026-12-23: Found in the Wave 16 browser check. Wave 16 did not touch the top bar. Not placed in a wave yet.
+- 2026-12-24: Widened to the 1400-wide overlap (Nate), found while building ETH-227.

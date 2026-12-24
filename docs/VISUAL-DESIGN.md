@@ -135,7 +135,7 @@ state without relying on color:
 | `Tabs` | selected, disabled | selected: accent underline, heavier text, `aria-selected` |
 | `Card` | default, selected | selected border is twice as thick |
 | `Panel` | with or without a title and actions | |
-| `Tooltip` | opens on hover (250ms delay) and on focus; Escape closes it | linked with `aria-describedby` |
+| `Tooltip` | opens on hover (250ms delay) and on focus; Escape closes it; `suppressed` keeps it closed while its trigger’s menu is open (auto-pause, Menu, the map’s Legend) | linked with `aria-describedby` |
 | `Bar` | any value from empty to full | visible label ("HP") and `value / max` text; `role="meter"` |
 
 A pressed `ghost` button (log, Codex and Stats filters, map Legend, auto-pause) stays quieter
@@ -255,6 +255,18 @@ player's disfavor), with the Renown formula on Renown and the exit gold conversi
 Trophies (ETH-083). Run position in the centre. Pause and speed on the right as a
 segmented control; the active speed is filled with `--accent` and also marked `aria-pressed`.
 
+As built (ETH-227): the **goal line** sits under the currencies, in the same column, in camp and
+during a run: the upgrade the player is working toward. A mark (⚑ pinned, ◎ picked
+automatically), its name with the numeral of the next rank, `60/240` and the currency's icon,
+`+100 at risk` in `--text-muted`, and a 3px bar with banked solid and at-risk hatched. With two
+currencies in a price it shows the one furthest from it. An affordable goal reads
+"✓ Ready to buy"; a locked one adds a padlock and why. Its tooltip (the line is focusable) has
+the exact numbers for every currency, the percentage, the effect, how it was chosen and how to
+pin, what locks it, and that at-risk currency isn't spendable until banked. In a narrow column
+the line shortens to the mark, name, padlock and percentage, then to the mark and percentage (the
+name stays for screen readers). It takes the currencies' width, with a floor where the window has
+room (`TopBar.module.css`), so it never pushes into the run position.
+
 As built (ETH-014): `SpeedControls`, a `group` named "Sim speed" of kit `Button`s with shared
 borders and rounded ends: Pause (two drawn bars rather than a ⏸ character, which some systems
 render as a color emoji, plus a screen-reader label), `1×`, `2×`, `4×`, `8×` and `Max`. While
@@ -344,7 +356,8 @@ each with a tooltip saying it spends the turn. The top bar shows a primary butto
 
 **≡ Menu** in the top bar (run screen; icon only at narrow widths) is a `menu` of Town, Codex,
 Graveyard, Stats and Options, each with a line saying what it is. Arrows, Home and End move
-through it; Escape closes it. Each entry opens a large window (up to 1200×880) over the run: a
+through it; Escape closes it. The tooltips of the Menu and auto-pause buttons close while their
+menus are open (ETH-402). Each entry opens a large window (up to 1200×880) over the run: a
 `dialog` with a title, a **✕ Close** button that takes focus, and a scrolling body. Everything
 behind it is `inert`, Escape or the backdrop closes it, and focus returns to the Menu button.
 Opening one changes nothing in the run, which keeps its speed. While a window is open only pause,
@@ -370,6 +383,10 @@ stays, titled **The new game is not saved yet**: it shows the error, warns that 
 still on this machine, and offers **Try again** and **Continue without saving** (autosave keeps
 trying). If the old save failed to load, the backup is the stored text as it is; if that can't be
 read either, the backup button is disabled with the reason.
+
+**Export as text** and **Export to file** in the same section follow that rule (ETH-402): after a
+failed load they give the stored text as it is, with a line saying so, and are disabled with the
+reason while it is being read, if it can't be read, and while the save is still loading.
 
 ### 3.3 Log
 
@@ -494,6 +511,13 @@ what the map shows.
 Two modes, toggled at the map's corner: **follow** one adventurer at a fixed cell size, or
 **fit** the whole floor to the map area. The canvas is scaled for the display's pixel ratio so
 glyphs stay sharp.
+
+**The map's bottom edge (ETH-402).** The foes and zones strip sits at the left and the map's
+buttons at the right. While someone is possessed, the possessed action strip stacks above the
+buttons, in the width the foes strip leaves (centred there on wide layouts, filling it on narrow
+ones), and wraps to more lines as needed. It lies over neither. In a map too narrow
+for the foes strip and the buttons side by side, the foes strip moves up above the others. The
+Legend button's tooltip stays closed while the legend is open.
 
 **Who is followed (ETH-381).** The map shows the followed adventurer's floor, in both modes, and
 the follow camera scrolls to them. The rules are in `src/ui/map/follow.ts`:
@@ -679,6 +703,10 @@ entry per building, with an affordable-count badge pill on open building tabs. E
 header shows its tree kind (`Foundation` / `Tactic`), `{owned}/{total} bought`, an affordable pill
 when > 0, and **Reset tree**.
 
+The details of a node with a rank left to buy have a **Pin as goal** toggle (ETH-227,
+`aria-pressed`, reading "Pinned as goal" when on; it works during a run too), and the pinned
+node's card says "⚑ Goal".
+
 Nodes are grouped into their actual **Building Tiers** (`Tier I`, `Tier II`, `Tier III`…) rather
 than numbered matrix rows. Locked bands show a dashed border and a focusable `🔒 Tier II — locked:
 <goal>` header with tooltip details. Inside each band, **Direct upgrades** (no prerequisites and no
@@ -847,12 +875,13 @@ As built (ETH-062, reordered in ETH-398, `ui/shell/RunSummary.tsx` and its `RunS
 parts): a `role="dialog"` over a dimmed backdrop, with a 3px top border in the outcome's color and
 the outcome icon (★ Victory, ⇡ Retreat, ✝ Wipe) next to the heading, so the outcome never rests on
 color. The pinned header holds the cause, "Floor N reached · T turns" (the one place above the
-fold that says either) and chips for what was banked and how much unlocked; ETH-227's goal line
-will join it. The body scrolls, and at 1600×950 its first screen holds, in order:
+fold that says either) and, for the run that just ended, the goal line (ETH-227): the goal picked
+from what was banked before the run, measured with the total after it, saying "This run paid for
+it: ready to buy in Town." when it did. A past run has none. The body scrolls, and at 1600×950 its first screen holds, in order:
 
 1. **Unlocked** (ETH-074), in an accent-edged panel with a padlock per line; left out when the run
    opened nothing.
-2. **Currencies:** banked-and-lost bars, then a table (Earned, Lost in the wipe, Banked) with
+2. **Currencies:** the one place for the run's earnings, a table (Earned, Lost in the wipe, Banked) with
    formula tooltips on Renown and Trophies; the settlement lines (Omen multiplier, `"Gold
    converted: X gold → +Y Trophies"` or `"Gold lost: X gold"` with a conversion-rate tooltip
    (ETH-083, preserved in Run History v5), items, stash, salvage, supplies); and a muted line
