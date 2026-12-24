@@ -32,7 +32,7 @@ export const TALENT_LOREKEEPER_STUDIED_MIND = lorekeeperNode(T, {
 });
 export const TALENT_LOREKEEPER_LORE_OF_THINGS = lorekeeperNode(T, {
   key: 'lore_of_things', name: 'Lore of Things', kind: 'passive', row: 1, column: 2, maxRank: 3, tags: ['utility'],
-  description: 'Grants +20% identify chance per rank, so more items are known when picked up.',
+  description: 'Grants +20% identify chance per rank, so more items are known when picked up or taken from a chest.',
   grants: [{ kind: 'bundle', bundle: { modifiers: [{ stat: 'identify', op: 'add', value: 20 }] } }],
 });
 

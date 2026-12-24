@@ -134,7 +134,7 @@ describe('the survey with the other sections', () => {
   it.each(RUNS)('keeps every invariant through a run: $stance, seed $seed', ({ stance, seed }) => {
     const all = BONUS_SECTIONS.all().map((d) => d.id);
     expect(all).toContain(SURVEY);
-    const base = buildHeadlessConfig({ preset: 'progressed', tactics: 'base', openSections: true } as never);
+    const base = buildHeadlessConfig({ preset: 'progressed', bonusSections: 'all', tactics: 'base', openSections: true } as never);
     const state = createRun({ ...base, openSections: all, tactics: { ...base.tactics, stance } }, seed);
     for (let i = 0; i < 6000 && !runOver(state); i++) {
       const events = step(state, []);

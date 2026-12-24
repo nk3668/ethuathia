@@ -7,7 +7,7 @@
 import { z } from 'zod';
 import { Registry } from '../core';
 import type { Def } from '../core';
-import { LOST_CHARTS, SPARE_CHART } from './charts';
+import { LOST_CHARTS } from './charts';
 import type { DungeonDef, DungeonEcology, DungeonEncounterProfile } from './dungeons';
 import { ecologySchema, encountersSchema } from './dungeons';
 import type { ContentKind } from './kind';
@@ -31,7 +31,7 @@ export interface StratumDef extends Def {
   readonly miniBoss?: MiniBossDef;
   /** Chart Fragments paid for first reaching this stratum in a run (ETH-300). */
   readonly arrivalFragments?: number;
-  /** The Lost Chart its mini-boss carries (`chart.*`), or `'spare'` for any the guild still lacks (ETH-300). */
+  /** The Lost Chart its mini-boss carries (`chart.*`, ETH-300). */
   readonly lostChart?: string;
   /**
    * Encounter fields for this stratum's floors, merged field by field over the dungeon's own
@@ -57,7 +57,7 @@ export const STRATUM_KIND: ContentKind<StratumDef> = {
     encounters: encountersSchema.optional(),
     dangerCap: positiveInt.optional(),
     arrivalFragments: positiveInt.optional(),
-    lostChart: z.union([z.literal(SPARE_CHART), idSchema('chart')]).optional(),
+    lostChart: idSchema('chart').optional(),
     miniBoss: z
       .strictObject({
         monster: idSchema('monster'),
@@ -70,7 +70,7 @@ export const STRATUM_KIND: ContentKind<StratumDef> = {
       .optional(),
   }),
   refs: (def) => [
-    ...(def.lostChart === undefined || def.lostChart === SPARE_CHART ? [] : [{ path: 'lostChart', kind: 'lost chart', id: def.lostChart }]),
+    ...(def.lostChart === undefined ? [] : [{ path: 'lostChart', kind: 'lost chart', id: def.lostChart }]),
     ...(def.floorType === undefined ? [] : [{ path: 'floorType', kind: 'floor type', id: def.floorType }]),
     ...(def.miniBoss === undefined
       ? []
@@ -111,7 +111,7 @@ function lostChartProblems(defs: readonly StratumDef[]): string[] {
   return defs.flatMap((d) => {
     if (d.lostChart === undefined) return [];
     const out = d.miniBoss === undefined ? [`stratum "${d.id}": has a Lost Chart but no mini-boss`] : [];
-    if (d.lostChart !== SPARE_CHART && LOST_CHARTS.has(d.lostChart)) {
+    if (LOST_CHARTS.has(d.lostChart)) {
       if (carried.has(d.lostChart)) out.push(`stratum "${d.id}": "${d.lostChart}" is carried by two strata`);
       carried.add(d.lostChart);
     }

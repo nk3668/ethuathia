@@ -56,7 +56,7 @@ interface Options {
 
 /** A run stopped at the start, the party remembering the whole first floor, its gate included. */
 function setup({ stance = 'tactic.steady', monsters = false, chart = true, seed: first = 1 }: Options = {}): RunState {
-  const base = buildHeadlessConfig({ preset: 'progressed' });
+  const base = buildHeadlessConfig({ preset: 'progressed', bonusSections: 'all' });
   const config: RunConfig = { ...base, depth: 2, monsters, contracts: [], tactics: { ...base.tactics, stance }, ...(chart ? { openSections: [SECTION_ELDER_GROVE.id] } : {}) };
   let seed = first;
   let state = createRun(config, seed);

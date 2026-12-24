@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { BONUS_SECTIONS } from '../../src/content';
+import { BONUS_SECTION_CHANCE, BONUS_SECTIONS } from '../../src/content';
 import { parseSimArgs } from '../../tools/headless/args';
-import { buildHeadlessConfig } from '../../tools/headless/config';
+import { buildHeadlessConfig, sectionPlacementText } from '../../tools/headless/config';
 import { runSeed } from '../../tools/headless/runner';
 import { registerTestSection, TEST_SECTION_ID } from '../../tools/testSection';
 import { hideShippedSections } from '../onlyTestSections';
@@ -10,8 +10,9 @@ import { hideShippedSections } from '../onlyTestSections';
 describe('the headless --test-section option', () => {
   it('registers the test section and builds one', () => {
     hideShippedSections(); // Or the one floor could get a shipped type, with or without the flag.
-    // One floor, so it is the one that gets the section; the hash covers it.
-    const options = { depth: 1, cap: 20 };
+    // One floor, so it is the one that gets the section; the hash covers it. It covers the config too, so both runs
+    // force every type (ETH-406): only a built section may tell them apart.
+    const options = { depth: 1, cap: 20, bonusSections: 'all' as const };
     expect(BONUS_SECTIONS.has(TEST_SECTION_ID)).toBe(false);
     const plain = runSeed(1, options);
     expect(BONUS_SECTIONS.has(TEST_SECTION_ID)).toBe(false);
@@ -31,7 +32,13 @@ describe('the headless --bonus-sections and --open-sections options (ETH-383)', 
   it('switches sections off, and gives the guild the chart of every live type but not the test one', () => {
     registerTestSection();
     expect(buildHeadlessConfig({ bonusSections: 'none' }).bonusSections).toBe('none');
-    expect(buildHeadlessConfig()).not.toHaveProperty('bonusSections');
+    // By default the game's live chance (ETH-406), but every type with the test section, which has to be there.
+    expect(buildHeadlessConfig().bonusSections).toEqual({ chance: BONUS_SECTION_CHANCE });
+    expect(buildHeadlessConfig({ testSection: true })).not.toHaveProperty('bonusSections');
+    expect(buildHeadlessConfig({ testSection: true, bonusSections: 'none' }).bonusSections).toBe('none');
+    expect(buildHeadlessConfig({ bonusSections: 'all' }).bonusSections).toBe('all');
+    expect(sectionPlacementText({ bonusSections: null })).toBe('the live 40% chance per type');
+    expect(sectionPlacementText({ bonusSections: null, testSection: true })).toBe('every type');
     const live = BONUS_SECTIONS.all().map((d) => d.id).filter((id) => id !== TEST_SECTION_ID);
     expect(buildHeadlessConfig({ openSections: true }).openSections ?? []).toEqual(live);
     expect(buildHeadlessConfig({ openSections: true, openTestSection: true }).openSections).toEqual([...live, TEST_SECTION_ID]);

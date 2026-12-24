@@ -48,7 +48,8 @@ describe('the Treasure Vault from a new profile', () => {
   });
 
   it('puts one vault beside a floor of a new guild’s first dungeon, gate and all', () => {
-    const state = createRun(buildRunConfig(newProfile(), defaultRunChoices(), 5), 5);
+    // Forced, past the live chance (ETH-406): this is about the vault beside a floor.
+    const state = createRun({ ...buildRunConfig(newProfile(), defaultRunChoices(), 5), bonusSections: 'all' }, 5);
     const floors = Object.keys(state.dungeon.nodes).map((id) => state.floors[id]?.section?.type ?? planFloor(state, id).section?.type);
     expect(floors.filter((type) => type === VAULT)).toHaveLength(1);
   });

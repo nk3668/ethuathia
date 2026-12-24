@@ -124,7 +124,7 @@ describe('the Cold Crucible’s layout', () => {
 
 describe('the Guardian', () => {
   it.each([DUNGEON_OLD_DELVE.id, DUNGEON_UNDERFOLD.id])('stands on every floor of %s, over several seeds', (dungeonId) => {
-    const base = buildHeadlessConfig({ preset: 'progressed' });
+    const base = buildHeadlessConfig({ preset: 'progressed', bonusSections: 'all' });
     for (let seed = 1; seed <= 4; seed++) {
       const state = createRun({ ...base, dungeonId, depth: undefined, contracts: [] }, seed);
       for (const node of Object.values(state.dungeon.nodes)) {

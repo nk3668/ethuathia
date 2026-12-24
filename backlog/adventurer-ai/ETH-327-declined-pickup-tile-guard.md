@@ -9,7 +9,7 @@ epic: adventurer-ai
 size: S
 depends_on: [ETH-319]
 created: 2026-12-16
-updated: 2026-12-16
+updated: 2026-12-24
 ---
 
 ## Summary
@@ -29,3 +29,4 @@ ETH-319 fixes the known cause (the party's item memory dropped enchantments, aff
 
 ## Log
 - 2026-12-16: Created from ETH-319's spec question 1 (Nate: memory fix only in ETH-319; the guard becomes its own idea item). Not placed in a wave.
+- 2026-12-24: ETH-296 found an endless run with this symptom; the cause is not traced yet. A lone survivor steps between a pickup and the stairs on Underfold floor 6 until the 25,000-step cap, and the floor net does not break it. The app has no cap, so there only Retreat ends it. To see it: `npm run sim -- --from 2 --seeds 1 --dungeon underfold --preset progressed --party 4 --bonus-sections all --stuck-by-rule`. The run is the same on `main` before Wave 18.

@@ -22,7 +22,7 @@ import {
 import type { ActorEntity, ChronicleEntry, Command, MonsterOverlay, RunState, SimEvent } from '../../src/sim';
 import { EFFECT_PUSH_BACK } from '../../src/sim/abilities/pushBack';
 import { nameOf as traceName } from '../../src/sim/ai/navigate';
-import { buildScaledLocalSurgeOverlay } from '../../src/sim/combat/encounterSurge';
+import { buildScaledLocalSurgeOverlay } from '../../src/sim/combat/dangerScaling';
 import { describe as describeEvent, momentLine } from '../../src/ui/shell/text';
 
 const HERO = { name: 'Brannoc', classId: 'class.vanguard', raceId: 'race.human' };

@@ -60,7 +60,7 @@ export const UPGRADE_MAKERS_MARKS = defineUpgrade({
   name: 'Maker’s Marks',
   description:
     'The smiths teach the party to read a maker’s stamp and the wear on an edge. Each rank adds 8% to the chance an adventurer ' +
-    'works out what an unknown item is when picking it up. Every item gets one try, and one that stays unknown still has to ' +
+    'works out what an unknown item is when picking it up or taking it from a chest. Every item gets one try, and one that stays unknown still has to ' +
     'be identified another way.',
   tags: ['identify', 'numeric'],
   building,

@@ -26,6 +26,7 @@ import {
 } from '../../src/sim';
 import type { ActionRequest, ActorEntity, EncounterEntity, EntityId, RunConfig, RunState, SimEvent } from '../../src/sim';
 import { withoutClassAbilities } from '../setup/noClassAbilities';
+import { noIdentify } from '../setup/noIdentify';
 
 withoutClassAbilities();
 
@@ -216,6 +217,7 @@ describe('outcomes', () => {
       ],
     });
     const { state, hero } = setup(def.id, {}, onHero);
+    noIdentify(state, hero);
     const gold = state.domains.items.gold;
     const events = act(state, hero, { id: 'interact' });
     expect(events.map((e) => e.type)).toEqual(['encounterUsed', 'encounterGranted', 'encounterGranted', 'encounterGranted']);
@@ -232,6 +234,7 @@ describe('outcomes', () => {
       outcomes: [{ kind: 'item', item: 'item.iron_hatchet' }, ...potions.map((d) => ({ kind: 'item' as const, item: d.id }))],
     });
     const { state, hero } = setup(def.id, {}, onHero);
+    noIdentify(state, hero);
     const granted = act(state, hero, { id: 'interact' }).flatMap((e) => (e.type === 'encounterGranted' ? [e] : []));
     expect(hero.inventory?.items.find((i) => i.def === 'item.iron_hatchet')?.identified).toBe(false);
     const unknown = granted.filter((e) => e.identified === false);

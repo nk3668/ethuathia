@@ -34,7 +34,7 @@ import {
   waitDecide,
 } from '../../src/sim';
 import { livingPartyCount, returnSurgeParty } from '../../src/sim';
-import { buildScaledLocalSurgeOverlay } from '../../src/sim/combat/encounterSurge';
+import { buildScaledLocalSurgeOverlay } from '../../src/sim/combat/dangerScaling';
 import { monstersForDanger } from '../../src/sim/combat/monsters';
 import type { ActionRequest, Command, Entity, EntityId, FloorId, Rect, RunConfig, RunState, SimEvent } from '../../src/sim';
 import { FLOORS_LOG_TEXT } from '../../src/ui/shell/logText/floors';

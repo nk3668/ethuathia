@@ -23,6 +23,7 @@ export {
   partyOptions,
   PROGRESSED_UPGRADES,
   resolveHeadlessRules,
+  sectionPlacementText,
 } from './headless/config';
 export type { HeadlessOptions, HeadlessPreset, HeadlessRulesPreset } from './headless/config';
 
