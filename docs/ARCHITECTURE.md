@@ -723,6 +723,11 @@ slice.
 The `settings` slice (ETH-062, `src/meta/slices/settings.ts`) holds game settings kept with the
 save: `autoRestart` (default `false`) so far. `profileStore.updateSettings(changes)` changes it.
 
+The `goal` slice (ETH-227, `src/meta/slices/goal.ts`) holds only the pinned upgrade id, or `null`.
+`src/meta/goal.ts` derives the goal shown: the pin if the Town shows it and a rank is left to buy,
+else the automatic pick from banked currency. `purchase` clears the pin when it buys the pinned
+node; respec and reset leave it.
+
 ### Class abilities (ETH-037)
 
 `src/content/abilities.ts` is the `ability` content kind and `src/sim/abilities/` the engine. A
