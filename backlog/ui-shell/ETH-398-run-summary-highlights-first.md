@@ -2,7 +2,7 @@
 id: ETH-398
 title: Lead the run summary with unlocks, earnings and best moments
 type: feature
-status: in-progress
+status: pending-review
 priority: P2
 milestone: M5.6
 epic: ui-shell
