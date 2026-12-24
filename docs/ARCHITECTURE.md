@@ -3413,10 +3413,12 @@ As built (ETH-059, ETH-095):
   an unknown one is dropped, both with a note. The mid-run `activeRun` is not saved yet.
   When only some slices are damaged (a bad entry, a failed or missing migration, a schema
   failure), the failed result also carries `recovery`: the profile with those slices at their
-  defaults and their keys in `damaged` (ETH-309). There is none for text that isn't a save, a
+  defaults and their keys in `damaged`, and the keys the save doesn't hold at all in `missing`
+  (ETH-309). There is none for text that isn't a save, a
   failed envelope step, anything from a newer version, or when no stored slice can be read. Every
   failed result has a `reason` (`damaged`, `newer` or `notSave`), which the window turns into the
-  player's words. A roster started fresh issues ids past those the run history names.
+  player's words. A roster started fresh, damaged or missing, issues ids past those the run history
+  names.
   Envelope v2 (ETH-132, `slices/legacyUpgrades.ts`) refunds owned upgrade nodes that left the tree at
   their old price: it needs two slices (`upgrades` and `currencies`), so it is an envelope step.
 - `profileStore` (§8) loads on start; while loading, or after a failed load, it writes nothing,
@@ -3426,9 +3428,14 @@ As built (ETH-059, ETH-095):
   changed or written. A save that was read but couldn't be copied stays refused. A save that
   can't be read at all is tried again, and if it still can't be, the choice is refused with
   `unreadable` and goes ahead only when called again with `loseUnreadable`, after the player has
-  confirmed that the old file is lost. A failed load opens the recovery window (docs/VISUAL-DESIGN.md §3). The
+  confirmed that the old file is lost. The store is read again before every replacement, and before
+  each write until one has succeeded, because the file may be changed by hand. If it now holds a
+  different save that loads, nothing is changed and the player is told to reopen the game. A
+  different one that still doesn't load is copied in place of the startup text. If nothing is
+  stored, or the read fails, the startup text is what gets copied. A failed load opens the recovery window (docs/VISUAL-DESIGN.md §3). The
   Options window's Save section has save now, export as text or to a file, import from text or a
-  file, an export of the kept original when there is one, and Start over behind a confirmation
+  file (an import validates and copies first, then ends the run as Start over does, rebuilds the
+  camp and reports on its Options tab), an export of the kept original when there is one, and Start over behind a confirmation
   dialog (ETH-399). Writes reach the save store one at a
   time, in the order they were asked for. Start over drops the sim host and makes a new one
   (`runStore.abandonRun`, registered by `App`), so nothing from the abandoned run, its end included,

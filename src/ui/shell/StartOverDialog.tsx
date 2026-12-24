@@ -175,7 +175,14 @@ export function StartOverDialog({ onCancel, onStarted }: StartOverDialogProps) {
           <Button disabledReason={backupReason} onClick={exportBackup}>
             Export a backup first
           </Button>
-          <Button className={styles.destroy} disabled={writing} onClick={confirm}>
+          <Button
+            className={styles.destroy}
+            disabled={writing}
+            onClick={(e) => {
+              // The second half of a double click must not answer a question it never saw.
+              if (e.detail <= 1) confirm();
+            }}
+          >
             <span aria-hidden="true">⚠ </span>Delete save and start over
           </Button>
         </>

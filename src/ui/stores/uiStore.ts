@@ -54,6 +54,10 @@ export interface UiStoreState {
   logCollapsed: boolean;
   /** The menu window open over the screen (the Codex one opens from the Prepare screen too), transient. */
   openWindow: MenuWindow | null;
+  /** Counts imports from the Save section, to rebuild the Prepare screen for each. */
+  imports: number;
+  /** An import the Save section has yet to report. */
+  justImported: boolean;
   logHeight: number;
   logFilter: LogFilter;
   /** Optional adventurer filter for the log strip (ETH-222), transient. */
@@ -94,6 +98,10 @@ export interface UiStoreState {
   setSidePanelCollapsed(collapsed: boolean): void;
   setLogCollapsed(collapsed: boolean): void;
   setOpenWindow(window: MenuWindow | null): void;
+  /** An import from the Save section replaced the game (ETH-309): the camp is built afresh, on Options. */
+  imported(): void;
+  /** The Save section has said so. */
+  seenImport(): void;
   setLogHeight(height: number): void;
   setMapCamera(mode: CameraMode): void;
   setLogFilter(filter: LogFilter): void;
@@ -199,6 +207,8 @@ export const useUiStore = create<UiStoreState>()(
       sidePanelCollapsed: false,
       logCollapsed: false,
       openWindow: null,
+      imports: 0,
+      justImported: false,
       logHeight: LOG_HEIGHT.default,
       logFilter: 'all',
       logActor: null,
@@ -221,6 +231,7 @@ export const useUiStore = create<UiStoreState>()(
           heroTab: 'stats',
           drawerOpen: false,
           openWindow: null,
+          justImported: false,
           logFilter: 'all',
           logActor: null,
           mapFocus: null,
@@ -237,6 +248,8 @@ export const useUiStore = create<UiStoreState>()(
       setSidePanelCollapsed: (sidePanelCollapsed) => set({ sidePanelCollapsed }),
       setLogCollapsed: (logCollapsed) => set({ logCollapsed }),
       setOpenWindow: (openWindow) => set({ openWindow }),
+      imported: () => set((s) => ({ imports: s.imports + 1, justImported: true })),
+      seenImport: () => set({ justImported: false }),
       setLogHeight: (height) => set({ logHeight: clampLogHeight(height) }),
       setMapCamera: (mapCamera) => set({ mapCamera, mapFocus: null }),
       setLogFilter: (logFilter) => set({ logFilter }),

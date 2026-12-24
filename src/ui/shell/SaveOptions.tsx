@@ -1,9 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
+import { decodeSave } from '../../meta';
 import { downloadTextFile, readTextFile } from '../../platform';
 import { Button } from '../kit';
 import { useProfileStore } from '../stores/profileStore';
 import type { ChoiceOptions, SaveStatus } from '../stores/profileStore';
+import { useRunActive, useRunStore } from '../stores/runStore';
 import { useUiStore } from '../stores/uiStore';
 import { saveFileName } from './saveFileName';
 import { LOSE_UNREADABLE_TEXT } from './saveWords';
@@ -29,6 +31,23 @@ export function SaveOptions() {
 
   const [text, setText] = useState('');
   const [message, setMessage] = useState<{ tone: 'good' | 'bad'; text: string } | null>(null);
+  // An import rebuilds the screen, so the Save section that comes after it is the one to report it.
+  const justImported = useUiStore((s) => s.justImported);
+  const [imported, setImported] = useState(false);
+  if (justImported && !imported) setImported(true);
+  useEffect(() => {
+    if (justImported) useUiStore.getState().seenImport();
+  }, [justImported]);
+  const unwritten = useProfileStore((s) => (s.dirty ? s.error : null));
+  const runActive = useRunActive();
+  const importing = useRef(false);
+  const outcome =
+    message ??
+    (!imported
+      ? null
+      : unwritten === null
+        ? { tone: 'good' as const, text: 'Save imported.' }
+        : { tone: 'bad' as const, text: `Save imported, but it isn’t saved yet. ${unwritten}` });
   const fileRef = useRef<HTMLInputElement>(null);
   // An import waiting on "lose the old file?".
   const [losing, setLosing] = useState<string | null>(null);
@@ -57,15 +76,34 @@ export function SaveOptions() {
     else setMessage({ tone: 'bad', text: 'The kept copy can’t be read.' });
   };
 
-  const runImport = async (source: string, options?: ChoiceOptions) => {
-    setLosing(null);
-    const result = await importSave(source, options);
-    if (!result.ok && result.unreadable) {
+  const refused = (result: { error: string; unreadable?: true }, source: string) => {
+    if (result.unreadable) {
       setMessage(null);
       setLosing(source);
-      return;
+    } else setMessage({ tone: 'bad', text: `Import failed: ${result.error}` });
+  };
+
+  const runImport = async (source: string, options?: ChoiceOptions) => {
+    if (importing.current) return;
+    importing.current = true;
+    setLosing(null);
+    setImported(false);
+    setMessage(null);
+    try {
+      // Checked and copied first, so a refused import leaves the run going.
+      const decoded = decodeSave(source);
+      if (!decoded.ok) return refused(decoded, source);
+      const kept = await useProfileStore.getState().keepOriginal(options);
+      if (!kept.ok) return refused(kept, source);
+      // As after Start over: the old run can't end into the imported town.
+      useRunStore.getState().abandonRun();
+      useUiStore.getState().resetForNewGame();
+      const result = await importSave(source, options);
+      if (!result.ok) return refused(result, source);
+      useUiStore.getState().imported();
+    } finally {
+      importing.current = false;
     }
-    setMessage(result.ok ? { tone: 'good', text: 'Save imported.' } : { tone: 'bad', text: `Import failed: ${result.error}` });
   };
 
   const onFile = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -169,10 +207,11 @@ export function SaveOptions() {
           </div>
         </div>
       )}
-      {message && (
-        <p className={message.tone === 'good' ? styles.good : styles.bad} role="status">
-          <span aria-hidden="true">{message.tone === 'good' ? '✓ ' : '⚠ '}</span>
-          {message.text}
+      {runActive && <p className={styles.status}>Importing ends the run in progress, without banking anything.</p>}
+      {outcome && (
+        <p className={outcome.tone === 'good' ? styles.good : styles.bad} role="status">
+          <span aria-hidden="true">{outcome.tone === 'good' ? '✓ ' : '⚠ '}</span>
+          {outcome.text}
         </p>
       )}
 

@@ -44,6 +44,7 @@ export function AppShell() {
   const recoveryShown = recovery.open && !startOverOpen;
   // Counts new games, so the Prepare screen is built afresh for each one (ETH-399, ETH-309).
   const [game, setGame] = useState(0);
+  const imports = useUiStore((s) => s.imports);
   const screen = useRunStore((s) => s.screen);
   const summaryShown = useRunStore((s) => s.summaryOpen || s.pastRun !== null);
   const setDrawerOpen = useUiStore((s) => s.setDrawerOpen);
@@ -100,7 +101,7 @@ export function AppShell() {
       >
         {screen === 'prepare' ? (
           <div className={styles.prepare}>
-            <PrepareScreen key={game} />
+            <PrepareScreen key={`${game}:${imports}`} />
           </div>
         ) : (
           <>
@@ -138,6 +139,8 @@ export function AppShell() {
           unwritten={recovery.unwritten}
           onUnwritten={recovery.setUnwritten}
           onDismiss={recovery.dismiss}
+          writing={recovery.writing}
+          onWriting={recovery.setWriting}
           onReplaced={() => setGame((n) => n + 1)}
           onStartOver={() => setStartOverOpen(true)}
         />

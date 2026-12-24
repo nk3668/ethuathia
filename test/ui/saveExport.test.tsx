@@ -113,12 +113,14 @@ describe('exporting from Options (ETH-402)', () => {
     const user = userEvent.setup();
     const reads: ((text: string) => void)[] = [];
     const store = new MemorySaveStore();
-    store.load = () => (reads.length === 0 ? (reads.push(() => undefined), Promise.resolve(BROKEN)) : new Promise((resolve) => reads.push(resolve)));
+    // Only the second read, the one Options makes, is held back.
+    let calls = 0;
+    store.load = () => (++calls === 2 ? new Promise((resolve) => reads.push(resolve)) : Promise.resolve(BROKEN));
     await bind(store);
     render(<SaveOptions />);
 
     await act(async () => void (await useProfileStore.getState().importSave(encodeSave(rich(), 5))));
-    await act(async () => reads[1]?.(BROKEN));
+    await act(async () => reads[0]?.(BROKEN));
 
     expect(document.body.textContent).not.toContain(AS_STORED);
     await user.click(button('Export to file'));

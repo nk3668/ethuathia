@@ -21,6 +21,9 @@ export interface SaveRecoveryDialogProps {
   /** A choice was made but the write failed: why. */
   unwritten: string | null;
   onUnwritten(error: string | null): void;
+  /** A choice is being written. */
+  writing: boolean;
+  onWriting(writing: boolean): void;
   /** Play on without saving. */
   onDismiss(): void;
   /** Another profile has replaced the one on screen. */
@@ -34,7 +37,8 @@ export interface SaveRecoveryDialogProps {
  * backup, start over, or play on without saving. The store copies the old save aside before any
  * of the first three replaces it.
  */
-export function SaveRecoveryDialog({ unwritten, onUnwritten, onDismiss, onReplaced, onStartOver }: SaveRecoveryDialogProps) {
+export function SaveRecoveryDialog(props: SaveRecoveryDialogProps) {
+  const { unwritten, writing, onUnwritten, onWriting, onDismiss, onReplaced, onStartOver } = props;
   const error = useProfileStore((s) => s.error);
   const recovery = useProfileStore((s) => s.recovery);
   const loadFault = useProfileStore((s) => s.loadFault);
@@ -86,7 +90,12 @@ export function SaveRecoveryDialog({ unwritten, onUnwritten, onDismiss, onReplac
     }
     useRunStore.getState().abandonRun();
     useUiStore.getState().resetForNewGame();
+    onWriting(true);
     const result = await choose(options);
+    onWriting(false);
+    // The window can stay up to say the write failed, so its buttons must work again.
+    busy.current = false;
+    setWorking(false);
     if (!result.ok && result.unchanged) {
       stop(result);
       return;
@@ -158,6 +167,23 @@ export function SaveRecoveryDialog({ unwritten, onUnwritten, onDismiss, onReplac
 
   const ending = runActive && <p>The run in progress ends now, without banking anything.</p>;
 
+  if (writing) {
+    return (
+      <ConfirmDialog
+        title="Writing your save"
+        initialFocusRef={firstRef}
+        onCancel={() => undefined}
+        actions={
+          <Button ref={firstRef} disabled>
+            Please wait
+          </Button>
+        }
+      >
+        <p role="status">Writing the new save…</p>
+      </ConfirmDialog>
+    );
+  }
+
   if (step === 'lose') {
     return (
       <ConfirmDialog
@@ -190,6 +216,8 @@ export function SaveRecoveryDialog({ unwritten, onUnwritten, onDismiss, onReplac
     );
   }
 
+  const section = (key: string) => <li key={key}>{SAVE_SECTION_NAMES[key as keyof typeof SAVE_SECTION_NAMES]}</li>;
+
   if (step === 'load' && recovery !== null) {
     return (
       <ConfirmDialog
@@ -201,7 +229,13 @@ export function SaveRecoveryDialog({ unwritten, onUnwritten, onDismiss, onReplac
             <Button ref={firstRef} disabled={working} onClick={() => go('choose')}>
               Back
             </Button>
-            <Button disabled={working} onClick={() => void replace(() => useProfileStore.getState().recoverSave())}>
+            <Button
+              disabled={working}
+              onClick={(e) => {
+                // The second half of a double click must not answer a question it never saw.
+                if (e.detail <= 1) void replace(() => useProfileStore.getState().recoverSave());
+              }}
+            >
               Load and start these fresh
             </Button>
           </>
@@ -211,11 +245,17 @@ export function SaveRecoveryDialog({ unwritten, onUnwritten, onDismiss, onReplac
           These parts of your save are damaged. They <strong>would start fresh</strong>:
         </p>
         <ul className={styles.lost}>
-          {recovery.damaged.map((key) => (
-            <li key={key}>{SAVE_SECTION_NAMES[key as keyof typeof SAVE_SECTION_NAMES]}</li>
-          ))}
+          {recovery.damaged.map(section)}
         </ul>
-        <p>Everything else in the save loads.</p>
+        {recovery.missing.length > 0 && (
+          <>
+            <p>
+              The save holds nothing for these, so they <strong>start fresh</strong> too:
+            </p>
+            <ul className={styles.lost}>{recovery.missing.map(section)}</ul>
+          </>
+        )}
+        <p>Everything not listed here loads from the save.</p>
         {ending}
         {problem !== null && warning(problem)}
       </ConfirmDialog>

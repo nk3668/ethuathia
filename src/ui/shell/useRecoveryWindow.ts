@@ -9,6 +9,9 @@ export interface RecoveryWindow {
   /** Why the chosen profile isn't written yet, or null. */
   unwritten: string | null;
   setUnwritten(error: string | null): void;
+  /** The chosen profile is being written, so the window stays. */
+  writing: boolean;
+  setWriting(writing: boolean): void;
   dismiss(): void;
   reopen(): void;
 }
@@ -18,14 +21,17 @@ export function useRecoveryWindow(): RecoveryWindow {
   const failed = useProfileStore((s) => s.status === 'failed');
   const [dismissed, setDismissed] = useState(false);
   const [unwritten, setUnwritten] = useState<string | null>(null);
+  const [writing, setWriting] = useState(false);
   // A later failure opens the window again.
   if (!failed && dismissed) setDismissed(false);
 
   return {
-    open: unwritten !== null || (failed && !dismissed),
+    open: writing || unwritten !== null || (failed && !dismissed),
     unsaved: failed && dismissed,
     unwritten,
     setUnwritten,
+    writing,
+    setWriting,
     dismiss: () => setDismissed(true),
     reopen: () => setDismissed(false),
   };

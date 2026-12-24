@@ -82,6 +82,8 @@ export interface SaveRecovery<P> {
   readonly profile: P;
   /** The keys of the slices that could not be read. Never empty. */
   readonly damaged: readonly string[];
+  /** The keys of the slices the save doesn't hold at all, which start fresh too. */
+  readonly missing: readonly string[];
   readonly savedAt: number;
   readonly notes: readonly string[];
 }
@@ -105,8 +107,8 @@ export function decodeSave(text: string): DecodeResult<Profile> {
  * A roster started fresh would issue `adv.1` again, while the run history still names the old
  * adventurers by id. Its next id starts past every id the history holds, so none is reused.
  */
-function keepIdsUnused({ profile, damaged }: SaveRecovery<Profile>): Profile {
-  if (!damaged.includes('adventurers')) return profile;
+function keepIdsUnused({ profile, damaged, missing }: SaveRecovery<Profile>): Profile {
+  if (!damaged.includes('adventurers') && !missing.includes('adventurers')) return profile;
   const used = profile.history.recent.flatMap((run) => run.party.map((member) => idNumber(member.recordId ?? '')));
   const nextId = Math.max(0, ...used) + 1;
   return nextId > 1 && Number.isSafeInteger(nextId) ? { ...profile, adventurers: { ...profile.adventurers, nextId } } : profile;
@@ -156,6 +158,7 @@ export function decodeSaveWith(
   const notes: string[] = [];
   const profile: Record<string, unknown> = {};
   const damaged: string[] = [];
+  const missing: string[] = [];
   let read = 0;
   let firstError: string | null = null;
   let newerError: string | null = null;
@@ -164,6 +167,7 @@ export function decodeSaveWith(
     if (entry === undefined) {
       profile[key] = slice.init();
       notes.push(`"${key}" was not in the save and starts fresh.`);
+      missing.push(key);
       continue;
     }
     const loaded = loadSlice(key, slice, entry);
@@ -184,7 +188,7 @@ export function decodeSaveWith(
   if (newerError !== null) return fail(newerError, 'newer');
   if (firstError !== null) {
     const failed = fail(firstError, 'damaged');
-    return read === 0 ? failed : { ...failed, recovery: { profile, damaged, savedAt, notes } };
+    return read === 0 ? failed : { ...failed, recovery: { profile, damaged, missing, savedAt, notes } };
   }
   return { ok: true, profile, savedAt, notes };
 }
