@@ -25,7 +25,9 @@ export function exclusivesOf(dungeon: string): ArtifactDef[] {
 
 /** The floors that hold a stratum mini-boss in this run (the last floor of each stratum with one). */
 export function miniBossFloors(state: RunState): number[] {
-  return state.dungeon.strata.filter((s) => STRATA.has(s.stratum) && STRATA.get(s.stratum).miniBoss !== undefined).map((s) => s.to);
+  const hasBoss = (id: string | undefined) => id !== undefined && STRATA.has(id) && STRATA.get(id).miniBoss !== undefined;
+  // By depth, so a fork's two mini-bosses are one floor in the list.
+  return state.dungeon.strata.filter((s) => hasBoss(s.stratum) || hasBoss(s.alternate)).map((s) => s.to);
 }
 
 /**

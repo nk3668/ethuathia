@@ -21,6 +21,8 @@ import { newStatsPart, startPartyStats } from './stats';
 import { fireTrigger } from './stats/effects';
 import { TRIGGER_FLOOR_ENTERED } from './floors/revealStairs';
 import type { ActorPart, AdventurerConfig, Entity, FloorId, RunConfig, RunState } from './state';
+import { forkConfigProblems } from '../content';
+import { configDungeon } from './floors/dungeon';
 
 /** The floor type the first floor is generated from when the config has no `floorText`. */
 export const FIRST_FLOOR_TYPE = DEFAULT_FLOOR_TYPE;
@@ -97,6 +99,8 @@ function startingAi(member: AdventurerConfig, config: RunConfig) {
 export function createRun(config: RunConfig, seed: number): RunState {
   if (config.party.length === 0) throw new Error('A run needs at least one adventurer');
   const actors = config.party.map(adventurerActor);
+  const forkProblems = forkConfigProblems(configDungeon(config), config.forks, config.forkRoute);
+  if (forkProblems.length > 0) throw new RangeError(forkProblems.join('; '));
   const depth = resolveRunDepth(config, seed);
   const dungeon = buildDungeon(depth, resolveRunStrata(config, seed, depth));
   const entry = dungeon.entry;

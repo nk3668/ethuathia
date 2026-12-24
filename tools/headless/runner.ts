@@ -95,6 +95,8 @@ export interface SeedResult {
   capWindow?: number;
   /** How the run ended (ETH-062), if it did. */
   end?: RunOutcome;
+  /** The depths the party reached on an alternate branch of a fork (ETH-297). Absent for none. */
+  alternateDepths?: number[];
   /** Game turns until the run ended, return trip included. Only for runs that ended. */
   runTurns?: number;
   /** Whether the party ever turned back for the surface (`turnedBack` event). */
@@ -389,9 +391,11 @@ export function runSeed(seed: number, options: HeadlessOptions = {}): SeedResult
       ...(arrival.has(depth) ? arrival.get(depth) : {}),
     };
   });
+  const alternateDepths = depths.filter((depth) => runner.routeFloor(depth) !== floorIdAt(depth));
   return {
     seed,
     outcome,
+    ...(alternateDepths.length === 0 ? {} : { alternateDepths }),
     turns,
     steps,
     explored: snap.floor.explored,

@@ -218,6 +218,10 @@ export interface HeadlessOptions extends TacticsOptions {
   bonusSections?: 'all' | 'none';
   /** Hold every live section type's chart (`--open-sections`, ETH-383): every registered type but the test section. */
   openSections?: boolean;
+  /** `RunConfig.forks` (`--forks`, ETH-297). */
+  forks?: Record<string, string>;
+  /** `RunConfig.forkRoute` (`--fork-route`, ETH-297). */
+  forkRoute?: 'usual' | 'alternate';
 }
 
 /** The bonus sections a run with these options places, in words, for the report header and `--compare` (ETH-406). */
@@ -376,6 +380,8 @@ export function buildHeadlessConfig(options: HeadlessOptions = {}, seed = 0): Ru
       : { townSupplies: options.supplies.map((s) => ({ ...s })) }),
     ...(watchRequirements.length === 0 ? {} : { watchRequirements }),
     ...(openSections.length === 0 ? {} : { openSections }),
+    ...(options.forks === undefined ? {} : { forks: { ...options.forks } }),
+    ...(options.forkRoute === undefined ? {} : { forkRoute: options.forkRoute }),
     // As `buildRunConfig` (ETH-406). The test section must be there, so with it the sim's default stays: every type.
     ...(options.bonusSections !== undefined
       ? { bonusSections: options.bonusSections }

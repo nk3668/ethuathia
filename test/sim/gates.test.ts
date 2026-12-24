@@ -28,6 +28,7 @@ import {
   removeEntity,
   runOver,
   serialize,
+  STATE_VERSION,
   snapshot,
   spawnMonster,
   step,
@@ -509,7 +510,7 @@ describe('a version 61 save', () => {
     const old = JSON.parse(serialize(state)) as { version: number };
     old.version = 61;
     const loaded = deserialize(JSON.stringify(old));
-    expect(loaded.version).toBe(62);
+    expect(loaded.version).toBe(STATE_VERSION);
     expect(ofType(control(loaded, 0, sectionOf(loaded).approach).events, 'gateSighted')).toHaveLength(1);
     expect(checkInvariants(loaded)).toEqual([]);
   });

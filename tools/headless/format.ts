@@ -41,6 +41,9 @@ export function formatReport(results: readonly SeedResult[], cap = DEFAULT_TURN_
     `${s.stuckRuns} triggered stuck detection`,
   ].join(', ');
 
+  const alternates = results.filter((r) => r.alternateDepths !== undefined).length;
+  const routeLine = alternates === 0 ? '' : `Routes: ${alternates} of ${results.length} runs went down an alternate branch.`;
+
   const ends = RUN_OUTCOMES.map((o) => [o, s.outcomes[o]] as const).filter(([, n]) => n > 0);
   const endLine = ends.length === 0 ? '' : `Run outcomes: ${ends.map(([o, n]) => `${n} ${o}`).join(', ')}.`;
   const returnTripPart =
@@ -121,6 +124,7 @@ export function formatReport(results: readonly SeedResult[], cap = DEFAULT_TURN_
     '',
     `${summary}.`,
     ...(endLine === '' ? [] : [endLine]),
+    ...(routeLine === '' ? [] : [routeLine]),
     ...(rateLine === '' ? [] : [rateLine]),
     ...(turnLine === '' ? [] : [turnLine]),
     ...(allTurnLine === '' ? [] : [allTurnLine]),

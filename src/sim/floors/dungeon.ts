@@ -1,6 +1,7 @@
 /**
- * The dungeon's shape and its floors (docs/ARCHITECTURE.md §3.6): a straight line of floor nodes
- * `d1` … `dN`, each floor built the first time someone reaches it, and the stairs that link them.
+ * The dungeon's shape and its floors (docs/ARCHITECTURE.md §3.6): a line of floor nodes `d1` … `dN`,
+ * with a second branch (`d5b`) where a route fork offers one (ETH-297), each floor built the first
+ * time someone reaches it, and the stairs that link them.
  *
  * Each floor's layout comes from its own RNG, derived from the run seed and the floor id
  * (`floorRngState`), never from a shared stream position. So the order in which floors are first
@@ -9,7 +10,7 @@
  */
 import { clampRange, DIRS_8, Grid, Rng, seedState } from '../../core';
 import type { Pos, RngState } from '../../core';
-import { DUNGEON_OLD_DELVE, DUNGEONS, FLOOR_HALLS, FLOOR_TYPES } from '../../content';
+import { DUNGEON_OLD_DELVE, DUNGEONS, FLOOR_HALLS, FLOOR_TYPES, withForks } from '../../content';
 import type { DungeonDef, DungeonEcology, DungeonEncounterProfile } from '../../content';
 import { actorAt, addFloor, featureAt, getFloor } from '../entities';
 import { parseFloorText } from '../floorText';
@@ -19,7 +20,9 @@ import type { FloorRisk } from '../gen/types';
 import { capFountains, configMaxFountains } from './fountains';
 import { configContracts, contractDef } from '../quests/contracts';
 import { addBonusSection } from './sectionPlan';
-import { floorIdAt } from './floorIds';
+import { altFloorIdAt, floorIdAt } from './floorIds';
+import { addForkStairs } from './forkPlan';
+import { routeFloorId } from './route';
 import { floorSpan, floorStratumDef, planStairsDown, rollStrata } from './stratum';
 import { FLOOR_PLAN_HOOKS, STRATUM_BOSS_HOOKS } from '../registries';
 import { Terrain } from '../state';
@@ -164,14 +167,27 @@ export function depthRevealed(state: RunState): boolean {
 }
 
 /**
- * The dungeon graph for a run: a straight line of `depth` floors, `d1` at the top. Every node
- * exists from the start; only the floors themselves are built lazily (`ensureFloor`).
+ * The dungeon graph for a run: `depth` floors in a line, `d1` at the top, plus a second branch over
+ * the depths of each forked stratum. Every node exists from the start; only the floors themselves
+ * are built lazily (`ensureFloor`).
  */
 export function buildDungeon(depth: number, strata: StratumSpan[] = []): DungeonGraph {
   const nodes: Record<FloorId, FloorNode> = {};
   for (let d = 1; d <= depth; d++) {
     const id = floorIdAt(d);
     nodes[id] = { id, depth: d, up: d === 1 ? null : floorIdAt(d - 1), down: d === depth ? [] : [floorIdAt(d + 1)] };
+  }
+  for (const { alternate, from, to } of strata) {
+    // A fork has a floor above it and a floor below it (`rollStrata`).
+    const fork = nodes[floorIdAt(from - 1)];
+    const rejoin = nodes[floorIdAt(to + 1)];
+    if (alternate === undefined || fork === undefined || rejoin === undefined) continue;
+    fork.down.push(altFloorIdAt(from));
+    for (let d = from; d <= to; d++) {
+      const id = altFloorIdAt(d);
+      nodes[id] = { id, depth: d, up: d === from ? fork.id : altFloorIdAt(d - 1), down: [d === to ? rejoin.id : altFloorIdAt(d + 1)], alternate: true };
+    }
+    rejoin.upAlt = altFloorIdAt(to);
   }
   return { entry: floorIdAt(1), nodes, strata };
 }
@@ -197,11 +213,13 @@ export function isBottomFloor(state: RunState, floorId: FloorId): boolean {
 
 /**
  * The floor the stairs on `floorId` going `dir` lead to, or `null` for the up stairs of the first
- * floor, which lead out of the dungeon.
+ * floor, which lead out of the dungeon. Where the dungeon forks or rejoins, it is the floor on the
+ * party's route.
  */
 export function stairsTarget(state: RunState, floorId: FloorId, dir: StairsDir): FloorId | null {
   const node = floorNode(state, floorId);
-  return dir === 'up' ? node.up : (node.down[0] ?? null);
+  if (dir === 'up') return node.upAlt === undefined ? node.up : routeFloorId(state, node.depth - 1);
+  return node.down.length > 1 ? routeFloorId(state, node.depth + 1) : (node.down[0] ?? null);
 }
 
 /**
@@ -212,9 +230,16 @@ export function floorRngState(seed: number, floorId: FloorId): RngState {
   return seedState(seed, `dungeon/${floorId}`);
 }
 
-/** The config's hand-built text for the floor at `depth`, if it has one. */
-export function floorTextAt(state: RunState, depth: number): string[] | undefined {
+/**
+ * The config's hand-built text for floor `floorId`, if it has one: the text given for that id, else,
+ * on the main line, the one given for its depth.
+ */
+export function floorTextAt(state: RunState, floorId: FloorId): string[] | undefined {
   const { config } = state;
+  const own = config.floorTextsById?.[floorId];
+  if (own !== undefined) return own;
+  const { depth, alternate } = floorNode(state, floorId);
+  if (alternate === true) return undefined;
   return depth === 1 && config.floorText !== undefined ? config.floorText : config.floorTexts?.[depth - 1];
 }
 
@@ -223,13 +248,13 @@ export function floorTextAt(state: RunState, depth: number): string[] | undefine
  * hand-built floor from the config's text. Changes nothing in `state`.
  */
 export function floorTypeOf(state: RunState, floorId: FloorId): string | null {
-  const { depth } = floorNode(state, floorId);
-  return floorTextAt(state, depth) === undefined ? (floorStratumDef(state, floorId)?.floorType ?? runDungeon(state).floorType) : null;
+  return floorTextAt(state, floorId) === undefined ? (floorStratumDef(state, floorId)?.floorType ?? runDungeon(state).floorType) : null;
 }
 
 /** The rolled strata for a new run of `config` and `seed` at `depth` floors (`rollStrata`). */
 export function resolveRunStrata(config: RunConfig, seed: number, depth: number): StratumSpan[] {
-  return rollStrata(configDungeon(config), depth, seed);
+  const dungeon = configDungeon(config);
+  return rollStrata(config.forks === undefined ? dungeon : withForks(dungeon, config.forks), depth, seed);
 }
 
 /**
@@ -248,16 +273,17 @@ function riskOption(state: RunState): { risk?: FloorRisk } {
 }
 
 /**
- * The plan for floor `floorId`, before it is built: the config's hand-built text for that depth
- * (`floorText` for the first floor, else `floorTexts[depth - 1]`), or a floor generated from the
+ * The plan for floor `floorId`, before it is built: the config's hand-built text for it
+ * (`floorTextAt`), or a floor generated from the
  * floor type of its stratum or dungeon (`floorTypeOf`). The bottom floor never has stairs down, and fountains beyond
- * `RunConfig.maxFountains` are left out (`capFountains`), then every `FLOOR_PLAN_HOOKS` hook runs.
+ * `RunConfig.maxFountains` are left out (`capFountains`), then a route fork adds its stairs and rubble
+ * (`addForkStairs`) and every `FLOOR_PLAN_HOOKS` hook runs.
  * A generated floor may also get a sealed bonus section (`addBonusSection`).
  * Changes nothing in `state`.
  */
 export function planFloor(state: RunState, floorId: FloorId): FloorPlan {
   const node = floorNode(state, floorId);
-  const text = floorTextAt(state, node.depth);
+  const text = floorTextAt(state, floorId);
   const plan =
     text !== undefined
       ? parseFloorText(text)
@@ -278,6 +304,7 @@ export function planFloor(state: RunState, floorId: FloorId): FloorPlan {
   capFountains(plan, configMaxFountains(config.maxFountains));
   // `RunConfig.monsters: false` (the combat domain's config) builds floors without creatures.
   if (config.monsters === false) delete plan.spawns;
+  addForkStairs(state.seed, floorId, node, plan, text !== undefined);
   // Other domains' changes (ETH-024: a contract's relic on the bottom floor), in domain order.
   for (const hook of FLOOR_PLAN_HOOKS) hook.apply(state, floorId, plan);
   // The last floor of each stratum calls the mini-boss hooks (ETH-229, ETH-041), after the plan hooks so a
@@ -294,7 +321,7 @@ export function planFloor(state: RunState, floorId: FloorId): FloorPlan {
     }
   }
   // Last of all (ETH-302), so the section fits round everything the floor already holds and changes none of it.
-  addBonusSection(state, floorId, plan, (depth) => floorTextAt(state, depth) !== undefined, () => ({
+  addBonusSection(state, floorId, plan, (id) => floorTextAt(state, id) !== undefined, () => ({
     depth: node.depth,
     danger: floorDanger(state, node.depth),
     dungeon: floorDungeon(state, floorId),
