@@ -2,7 +2,7 @@
  * Chart Fragments and Lost Charts in the run (ETH-300): arrivals, the relic, section outcomes,
  * mini-boss drops, and how Omens, wipes and reloads treat them.
  */
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
   CONTRACT_FAR_MUSTER,
   CONTRACT_RECOVER_RELIC,
@@ -14,7 +14,6 @@ import {
   FEATURE_FOUNTAIN,
   ITEM_EMBER_RELIQUARY,
   LOST_CHARTS,
-  SPARE_CHART,
   STRATA,
 } from '../../src/content';
 import type { EncounterOutcome } from '../../src/content';
@@ -80,27 +79,16 @@ const found = (events: SimEvent[]) => events.flatMap((e) => (e.type === 'lostCha
 const awarded = (events: SimEvent[]) => events.reduce((n, e) => (e.type === 'fragmentsAwarded' ? n + e.amount : n), 0);
 const atRisk = (state: RunState) => state.domains.run.rewards.atRisk.fragments ?? 0;
 
-/**
- * Stands the Cisterns and the Fathoms in as spare carriers, so the spare rule is covered whatever the real strata
- * carry (ETH-311, ETH-312). Restored after each test.
- */
-function spareCarriers(): void {
-  const get = STRATA.get.bind(STRATA);
-  vi.spyOn(STRATA, 'get').mockImplementation((id) => (id === CISTERNS || id === 'stratum.black_fathoms' ? { ...get(id), lostChart: SPARE_CHART } : get(id)));
-}
-
 /** The first `count` seeds for which every one of `strata`, killed in turn, finds a chart. */
-function seedsDropping(strata: readonly string[], extra: Partial<RunConfig> = {}): number {
+function seedsDropping(strata: readonly string[]): number {
   for (let seed = 1; seed < 500; seed++) {
-    const state = underfold(seed, extra);
+    const state = underfold(seed);
     if (strata.every((s) => found(slayOf(state, s)).length === 1)) return seed;
   }
   throw new Error('no seed drops every chart');
 }
 
 describe('a mini-boss and its Lost Chart', () => {
-  afterEach(() => vi.restoreAllMocks());
-
   it('drops it on one seed and not on another', () => {
     const drop = underfold(DROP_SEED);
     expect(found(slayOf(drop, WARREN))).toEqual([SKETCH]);
@@ -149,38 +137,22 @@ describe('a mini-boss and its Lost Chart', () => {
     expect(delve.domains.run.lostCharts).toBeUndefined();
   });
 
-  it('drops a spare the guild lacks and has not found this run, or pays when none is left', () => {
-    spareCarriers();
-    const allBut = (id: string) => ALL_CHARTS.filter((c) => c !== id);
-    const owned = allBut('chart.champion_writ');
-    const seed = seedsDropping([CISTERNS], { ownedLostCharts: owned });
-    expect(found(slayOf(underfold(seed, { ownedLostCharts: owned }), CISTERNS))).toEqual(['chart.champion_writ']);
-
-    // Every chart owned: no roll, 2 Fragments.
-    for (const s of [seed, seed + 1, seed + 2]) {
-      const events = slayOf(underfold(s, { ownedLostCharts: ALL_CHARTS }), CISTERNS);
-      expect(found(events)).toEqual([]);
-      expect(awarded(events)).toBe(2);
-    }
-
-    // Both spare carriers: the second never repeats the first.
-    for (let s = 1; s <= 30; s++) {
-      const state = underfold(s);
-      const charts = [...found(slayOf(state, CISTERNS)), ...found(slayOf(state, 'stratum.black_fathoms'))];
-      expect(new Set(charts).size).toBe(charts.length);
-    }
-  });
-
-  it('pays 2 Fragments when a spare already turned up the chart it carries', () => {
-    spareCarriers();
-    const owned = ALL_CHARTS.filter((c) => c !== 'chart.bell_ledger');
-    const seed = seedsDropping([CISTERNS], { ownedLostCharts: owned });
-    const state = underfold(seed, { ownedLostCharts: owned });
-    expect(found(slayOf(state, CISTERNS))).toEqual(['chart.bell_ledger']);
+  it('pays 2 Fragments, not a second find, when an older save already found the chart it carries', () => {
+    // A run saved before Wave 17 could find the Kilns' chart on the Cisterns' mini-boss.
+    const ledger = 'chart.bell_ledger';
+    const seed = seedsDropping(['stratum.ash_kilns']);
+    const state = underfold(seed);
+    state.domains.run.lostCharts = { wardens: [CISTERNS], found: [ledger] };
     const events = slayOf(state, 'stratum.ash_kilns');
     expect(found(events)).toEqual([]);
     expect(awarded(events)).toBe(2);
-    expect(state.domains.run.lostCharts?.found).toEqual(['chart.bell_ledger']);
+    expect(state.domains.run.lostCharts.found).toEqual([ledger]);
+    expect(checkInvariants(state)).toEqual([]);
+
+    // With the cap reached, it pays nothing: that check comes first.
+    const full = underfold(seed);
+    full.domains.run.lostCharts = { wardens: [CISTERNS, WARREN], found: [ledger, SKETCH] };
+    expect(awarded(slayOf(full, 'stratum.ash_kilns'))).toBe(0);
   });
 
   it('gives the Drowned Cisterns a chart of their own, for the Flue Charts', () => {

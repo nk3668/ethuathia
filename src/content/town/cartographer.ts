@@ -14,7 +14,7 @@
  * ETH-311 (Flue Charts) and ETH-312 add their own entry to `CARTOGRAPHER_CHARTS`. No chart needs another.
  * Tier 1 columns taken: 0 to 4 by the charts below, 5 by Prospector’s Eye; new charts start at 6.
  */
-import { BONUS_SECTIONS } from '../bonusSections';
+import { BONUS_SECTION_CHANCE, BONUS_SECTIONS } from '../bonusSections';
 import { CHART_BELL_LEDGER, CHART_CHAMPION_WRIT, CHART_GLASSBLOWER, CHART_LAST_PAGE, CHART_QUENCH_STAMP, CHART_ROOTWARDEN, CHART_STRONGROOM } from '../charts';
 import { CONTRACTS, defineContract } from '../contracts';
 import type { ContractDef } from '../contracts';
@@ -70,6 +70,9 @@ export const BUILDING_CARTOGRAPHER: BuildingDef = {
   unlock: { kind: 'objectiveDone', owner: { kind: 'contract', id: CONTRACT_SURVEYORS_CASE.id }, exited: true },
 };
 
+/** Said on every access chart (ETH-406): the general chance, never anything about the run in progress. */
+const SECTION_CHANCE_NOTE = `Each run has a ${Math.round(BONUS_SECTION_CHANCE * 100)}% chance to hold this Reach.`;
+
 const chart = (
   column: number,
   id: string,
@@ -81,7 +84,7 @@ const chart = (
 ): UpgradeNodeDef => ({
   id,
   name,
-  description,
+  description: `${description} ${SECTION_CHANCE_NOTE}`,
   tags: ['cartographer', 'capability'],
   building: BUILDING_CARTOGRAPHER.id,
   tier: 1,

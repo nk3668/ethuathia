@@ -26,7 +26,7 @@ const NEEDS = 'It needs a chart the guild doesn’t have.';
 /** A member possessed beside the gate of a one-floor run, and the events of getting there. */
 function atGate(openSections: string[]) {
   for (let seed = 1; ; seed++) {
-    const state: RunState = createRun({ ...buildHeadlessConfig({ preset: 'progressed' }), depth: 1, openSections }, seed);
+    const state: RunState = createRun({ ...buildHeadlessConfig({ preset: 'progressed', bonusSections: 'all' }), depth: 1, openSections }, seed);
     const section = state.floors.d1?.section;
     if (section === undefined) continue;
     const actor = getEntity(state, state.party[0] as number) as ActorEntity;

@@ -35,7 +35,7 @@ function revealFloor(state: RunState): void {
 
 /** A run whose lead is possessed, has opened the gate and stands deep in the section, on an explored floor. */
 function leadInside(extra: Partial<RunConfig>): { state: RunState; lead: ActorEntity } {
-  const cfg: RunConfig = { ...buildHeadlessConfig({ preset: 'progressed' }), openSections: [TEST_SECTION_ID], monsters: false, contracts: [], ...extra };
+  const cfg: RunConfig = { ...buildHeadlessConfig({ preset: 'progressed', bonusSections: 'all' }), openSections: [TEST_SECTION_ID], monsters: false, contracts: [], ...extra };
   let state = createRun(cfg, 1);
   for (let seed = 2; state.floors[D1]?.section === undefined; seed++) state = createRun(cfg, seed);
   const lead = member(state, state.party[0] as EntityId);

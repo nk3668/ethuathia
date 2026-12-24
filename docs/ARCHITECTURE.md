@@ -674,11 +674,11 @@ states, so the event's figures equal the `RunResult`'s. No new run state.
   `recover` contract (no `depth`) adds `DungeonDef.relicFragments`, after the Guild contract bonus,
   which doesn't reach it; Omens multiply it like the rest. `settleWarden` runs at the kill itself
   (`combat/death.ts`, party kills only), so a boss that falls in the run's last step still counts.
-  A stratum's `lostChart` is a `chart.*` id or `'spare'`; an owned chart (`RunConfig.ownedLostCharts`,
-  filled by `buildRunConfig`) pays `WARDEN_FRAGMENTS`, the cap is `LOST_CHART_CAP`, and the drop rolls
-  `LOST_CHART_CHANCE` on its own stream (`lost-chart/<stratum>`), so ownership moves no other roll.
-  With none left to find (no spare, or a spare already turned up the carried chart this run) the
-  warden pays `WARDEN_FRAGMENTS`; the cap comes first and pays nothing. `state.domains.run.lostCharts`
+  A stratum's `lostChart` is a `chart.*` id. The warden is settled in this order: an owned chart
+  (`RunConfig.ownedLostCharts`, filled by `buildRunConfig`) pays `WARDEN_FRAGMENTS`; else, with
+  `LOST_CHART_CAP` charts found, it pays nothing; else a chart already found this run (only in a run
+  saved before Wave 17) pays `WARDEN_FRAGMENTS`; else it drops with `LOST_CHART_CHANCE`. That roll is
+  on its own stream (`lost-chart/<stratum>`), so ownership moves no other roll. `state.domains.run.lostCharts`
   (omitted until a warden dies) records the strata settled and the charts found. The `lostCharts`
   profile slice banks `extras['track.fragments'].found` on a victory or a retreat; the history record
   keeps `lostCharts`. The currency and each chart have a Codex entry (kinds `currency` and
@@ -1119,7 +1119,13 @@ below) and the Cold Crucible (ETH-312: `content/coldCrucible.ts`, `floors/coldCr
 
 **Run config.** `openSections` lists the types the guild can open (ETH-301 fills it, ETH-303 reads it);
 generation never reads it. `bonusSections` is `'all'` (default), `'none'` or `{ chance }`, where each type
-rolls on a stream of its own. `checkRunConfig` validates both.
+rolls on a stream of its own. `checkRunConfig` validates both. A real run gets
+`{ chance: BONUS_SECTION_CHANCE }` (0.4, `content/bonusSections.ts`) from `buildRunConfig` (ETH-406), a
+Rematch included. The sim's default stays `'all'`, so tests force every type and a run saved without the field
+keeps every type. The headless harness uses the live chance too, except with `--test-section`, which builds every
+type so the test section is there; `--bonus-sections all|none` forces either. Its header, `--json` report
+(`sections`) and `--compare` table say which was used. A `--compare` ref from before ETH-406 builds every type it has by
+default, so compare across it with the flag.
 
 **Generation** is the last step of `planFloor`, after the stratum boss hooks, so it changes nothing else.
 `chooseSectionFloors` picks floors from the seed, the strata and the registered types: one per floor, one of
