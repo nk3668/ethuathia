@@ -135,7 +135,7 @@ state without relying on color:
 | `Tabs` | selected, disabled | selected: accent underline, heavier text, `aria-selected` |
 | `Card` | default, selected | selected border is twice as thick |
 | `Panel` | with or without a title and actions | |
-| `Tooltip` | opens on hover (250ms delay) and on focus; Escape closes it; `suppressed` keeps it closed while its trigger’s menu is open (auto-pause, Menu) | linked with `aria-describedby` |
+| `Tooltip` | opens on hover (250ms delay) and on focus; Escape closes it; `suppressed` keeps it closed while its trigger’s menu is open (auto-pause, Menu, the map’s Legend) | linked with `aria-describedby` |
 | `Bar` | any value from empty to full | visible label ("HP") and `value / max` text; `role="meter"` |
 
 A pressed `ghost` button (log, Codex and Stats filters, map Legend, auto-pause) stays quieter
@@ -504,7 +504,8 @@ glyphs stay sharp.
 buttons at the right. While someone is possessed, the possessed action strip stacks above the
 buttons, in the width the foes strip leaves (centred there on wide layouts, filling it on narrow
 ones), and wraps to more lines as needed. It lies over neither. In a map too narrow
-for the foes strip and the buttons side by side, the foes strip moves up above the others.
+for the foes strip and the buttons side by side, the foes strip moves up above the others. The
+Legend button's tooltip stays closed while the legend is open.
 
 **Who is followed (ETH-381).** The map shows the followed adventurer's floor, in both modes, and
 the follow camera scrolls to them. The rules are in `src/ui/map/follow.ts`:
