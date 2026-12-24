@@ -2,7 +2,7 @@
  * Command-line argument parsing and usage help for `tools/sim.ts` (and `int` helper shared with `tools/run-soak.ts`).
  */
 import { parseArgs } from 'node:util';
-import { CLASSES, CONTRACTS, configEliteBonus, configLootMagic, MAX_LOOT_MAGIC, DUNGEONS, FLOOR_TYPES, ITEMS, MAX_HABITS, maxOmenRank, OMENS, RACES } from '../../src/content';
+import { BONUS_SECTION_CHANCE, CLASSES, CONTRACTS, configEliteBonus, configLootMagic, MAX_LOOT_MAGIC, DUNGEONS, FLOOR_TYPES, ITEMS, MAX_HABITS, maxOmenRank, OMENS, RACES } from '../../src/content';
 import type { OmenSelection } from '../../src/content';
 import type { StartStock } from '../../src/sim';
 import { habitSlotsOf, partySize } from '../../src/meta';
@@ -32,7 +32,10 @@ export interface SimArgs {
   testSection: boolean;
   /** Also give the guild the test section's chart, so the party visits it (`--open-test-section`, ETH-376). */
   openTestSection: boolean;
-  /** `none` builds no bonus sections (`--bonus-sections none`, ETH-383): the T0 identity setting. `null` for the run's default. */
+  /**
+   * `none` builds no bonus sections (`--bonus-sections none`, ETH-383): the T0 identity setting. `all` forces every type.
+   * `null` for the game's live chance, or every type with `--test-section` (ETH-406).
+   */
   bonusSections: 'all' | 'none' | null;
   /** Give the guild every live section type's chart, so parties visit them (`--open-sections`, ETH-383). */
   openSections: boolean;
@@ -184,7 +187,9 @@ Tactics (named on the command line they need not be unlocked in the Library, so 
                           each town node takes to afford (cumulative, cheapest first per tier band)
   --test-section          register the test bonus section (ETH-302), so a floor of each dungeon gets one. Nothing opens it without --open-test-section
   --open-test-section     --test-section, and the party holds its chart, so it visits the section (ETH-376)
-  --bonus-sections MODE   which bonus sections are built: all (default) or none, for a T0 identity comparison (ETH-383)
+  --bonus-sections MODE   which bonus sections are built: all or none (none for a T0 identity comparison, ETH-383).
+                          Without it each type has the game's ${Math.round(BONUS_SECTION_CHANCE * 100)}% chance, or all with --test-section (ETH-406).
+                          A --compare ref from before ETH-406 built all by default, so give the flag to compare like with like
   --open-sections         the guild holds every live section type's chart, so parties visit them (ETH-383). Not the test section
   --stuck-by-rule         after the report, print the stuck events grouped by rule and action, floor, stratum and floor size
                           and type, with the seeds behind each row, and a separate table of the notices that are not stuck

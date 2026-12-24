@@ -217,7 +217,7 @@ dt{font-weight:600;color:var(--muted)}dd{margin:0;max-width:62ch}
         <li>Each type appears at most once per dungeon. Its floor comes from a random stream of its own, so no wall, monster or item on the main floor moves.</li>
         <li>One section per floor, spread across strata where possible. Floor 1 and mini-boss floors are used only when nothing else is left.</li>
         <li>The Collapsed Survey is never on the last floor, because there is no next floor to reveal.</li>
-        <li>During development every type is placed in every run. At the end of M5.6 (ETH-296) each type gets its own 40% chance instead.</li>
+        <li>Each type has its own 40% chance to be in a run (ETH-406), whatever the guild owns, so a run can have none. Each access chart's description states the chance; nothing says whether this run has a given type.</li>
       </ul></div>
       <div class="card"><h3>How the floor grows</h3><ul>
         <li>The section is added to the right of or below the finished floor, so existing tile positions stay the same.</li>
@@ -287,7 +287,7 @@ dt{font-weight:600;color:var(--muted)}dd{margin:0;max-width:62ch}
   <section id="pay" aria-labelledby="pay-h">
     <h2 id="pay-h">What each Reach pays and costs</h2>
     <div class="scroll"><table><caption>Chart Fragments. ETH-292 owns these numbers; ETH-299 tunes them.</caption><thead><tr><th scope="col">Reach</th><th scope="col">Pays per run</th><th scope="col">Chart price</th><th scope="col">Runs to repay</th><th scope="col">Lost Chart, and who carries it</th></tr></thead><tbody><tr><th scope="row">Elder Grove</th><td>5</td><td>10</td><td>2</td><td>The Rootwarden’s Sketch: The Elder Brightcap, Mycelial Warren</td></tr><tr><th scope="row">Treasure Vault</th><td>6</td><td>15</td><td>3</td><td>The Strongroom Survey: The Reliquarian, Salt Catacombs</td></tr><tr><th scope="row">Silent Bellfoundry</th><td>8</td><td>20</td><td>3</td><td>The Founder’s Bell Ledger: Kilnmaster Orsolt, Ash Kilns</td></tr><tr><th scope="row">Collapsed Survey</th><td>12</td><td>25</td><td>3</td><td>The Last Page of the Survey: Old Ironbole, Petrified Grove</td></tr><tr><th scope="row">Trial Hall</th><td>10</td><td>30</td><td>3</td><td>The Champion’s Writ: The Unsworn Castellan, Hollow Court</td></tr><tr><th scope="row">Ember Glassworks (Wave 17)</th><td>7</td><td>15</td><td>3</td><td>The Glassblower’s Folio: The Sump Matron, Drowned Cisterns</td></tr><tr><th scope="row">Cold Crucible (Wave 17)</th><td>10</td><td>25</td><td>3</td><td>The Quench-Master’s Stamp: The Tidemarshal, Black Fathoms</td></tr></tbody></table></div>
-    <p class="note">“Runs to repay” counts runs where that Reach is found and claimed, with no Omens. The first five together pay 41 a run while every type is guaranteed, and all seven pay 58. At a 40% chance each, that averages about 16 and 23.</p>
+    <p class="note">“Runs to repay” counts runs where that Reach is found and claimed, with no Omens. The first five together pay 41 in a run that has them all, and all seven pay 58. At a 40% chance each, that averages about 16 and 23 a run.</p>
   </section>
 
   <section id="build" aria-labelledby="build-h">
@@ -306,7 +306,7 @@ dt{font-weight:600;color:var(--muted)}dd{margin:0;max-width:62ch}
     <h2 id="ask-h">Decisions (Nate, 2026-12-22)</h2>
     <p>These join the earlier decisions on names, stance-driven entry, themed gates, prices and Lost Charts. ETH-299 tunes the numbers.</p>
     <ol>
-      <li><b>Live placement chance.</b> 40% for each type, so about two Reaches in a typical run.</li>
+      <li><b>Live placement chance.</b> 40% for each type, so about 2.8 Reaches a run with seven types.</li>
       <li><b>Cautious enters at 70% combined HP or more.</b> This replaces the retreat threshold (40%), which would have sent a party in just before it turned for home.</li>
       <li><b>Rematch uses the charts owned now,</b> so a gate found last run can be opened on the same seed.</li>
       <li><b>The keepers heal to full,</b> and leave two potions and two foods.</li>

@@ -91,7 +91,7 @@ export const member = (state: RunState, i: number): AiActor => getEntity(state, 
 export const chestOf = (state: RunState): Entity => Object.values(state.entities).find((e) => e.floor === D1 && e.feature?.kind === 'encounter' && e.feature.encounter === CHEST) as Entity;
 
 export function config({ stance = 'tactic.steady', extra = {} }: { stance?: string; extra?: Partial<RunConfig> } = {}): RunConfig {
-  const base = buildHeadlessConfig({ preset: 'progressed' });
+  const base = buildHeadlessConfig({ preset: 'progressed', bonusSections: 'all' });
   return { ...base, depth: 2, openSections: [VAULT], monsters: false, contracts: [], tactics: { ...base.tactics, stance }, ...extra };
 }
 

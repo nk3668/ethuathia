@@ -24,7 +24,8 @@ describe('the Survey Ledger', () => {
     expect(rematch.config.openSections).toEqual([SURVEY]);
     expect(checkRunConfig(rematch.config)).toEqual([]);
     const placed = (config: typeof rematch.config) => {
-      const state = createRun(config, 5);
+      // Every type forced, so there is a survey to compare; the live chance's rematch is in sectionRates.test.ts.
+      const state = createRun({ ...config, bonusSections: 'all' }, 5);
       return Object.keys(state.dungeon.nodes).map((id) => {
         const section = state.floors[id]?.section ?? planFloor(state, id).section;
         return [id, section?.type ?? null, section?.ambush ?? null];
@@ -35,7 +36,8 @@ describe('the Survey Ledger', () => {
 
   it('puts one survey beside a floor of a new guild’s first dungeon, never the last', () => {
     for (const seed of [1, 2, 3]) {
-      const state = createRun(buildRunConfig(newProfile(), defaultRunChoices(), seed), seed);
+      // Forced, past the live chance (ETH-406): this is about where a survey goes.
+      const state = createRun({ ...buildRunConfig(newProfile(), defaultRunChoices(), seed), bonusSections: 'all' }, seed);
       const nodes = Object.values(state.dungeon.nodes);
       const holding = nodes.filter((n) => (state.floors[n.id]?.section?.type ?? planFloor(state, n.id).section?.type) === SURVEY);
       expect(holding).toHaveLength(1);

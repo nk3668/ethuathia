@@ -21,6 +21,7 @@ import {
   headlessParty,
   parseSimArgs,
   runOptionsOf,
+  sectionPlacementText,
   summarizeReport,
   sweepConflicts,
   tacticsOptionsOf,
@@ -46,6 +47,7 @@ function setupDetails(args: SimArgs): string[] {
     ...(args.optIns ? [] : ['opt-ins off']),
     ...(args.habitSlots === null ? [] : [`habit slots ${args.habitSlots}`]),
     ...(args.talents === null ? [] : [`talents ${args.talents}`]),
+    `bonus sections ${sectionPlacementText(args)}`,
   ];
 }
 
@@ -97,7 +99,7 @@ ${USAGE}`);
     return 0;
   }
   if (args.partySweep) {
-    console.log(`Party sweep: seeds ${args.from}-${args.from + args.seeds - 1}, preset ${args.preset}, rules ${args.rules}, cap ${args.cap}\n`);
+    console.log(`Party sweep: seeds ${args.from}-${args.from + args.seeds - 1}, preset ${args.preset}, rules ${args.rules}, cap ${args.cap}, bonus sections ${sectionPlacementText(args)}\n`);
     const started = performance.now();
     console.log(await runPartySweep(args));
     console.log(`\nRan in ${((performance.now() - started) / 1000).toFixed(2)} s on ${args.jobs} job${args.jobs === 1 ? '' : 's'}.`);
@@ -173,7 +175,7 @@ ${spawnText}`);
   }
   console.log(`\nRan in ${seconds.toFixed(2)} s on ${args.jobs} job${args.jobs === 1 ? '' : 's'} (about ${((seconds * Math.min(args.jobs, results.length)) / Math.max(1, results.length)).toFixed(1)} s of wall time per run per job).`);
 
-  const report = makeReport(args, results);
+  const report: SimReport = { ...makeReport(args, results), sections: sectionPlacementText(args) };
   if (args.json !== null) {
     writeFileSync(args.json, `${JSON.stringify(report, null, 2)}\n`);
     console.log(`Report written to ${args.json}.`);

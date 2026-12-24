@@ -10,7 +10,7 @@ const SECTION = 'section.silent_bellfoundry';
 const STANCES = TACTICS.all().filter((t) => t.axis === 'stance').map((t) => t.id);
 
 function config(stance: string): RunConfig {
-  const base = buildHeadlessConfig({ preset: 'progressed' });
+  const base = buildHeadlessConfig({ preset: 'progressed', bonusSections: 'all' });
   return { ...base, depth: 2, openSections: [SECTION], contracts: [], tactics: { ...base.tactics, stance } };
 }
 
