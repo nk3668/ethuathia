@@ -152,14 +152,17 @@ Rules:
 
 `ui/shell/text.ts` holds `LOG_TEXT`, a `LogTextRecord<SimEvent>` joined from one file per
 domain, `ui/shell/logText/<domain>.ts` (core included). Each entry is
-`{ category, quiet?, text(event, nameOf) }`: `category` is the log filter, `quiet` leaves the
-event out of the log (moves and waits), and `text` is the sentence. An event type without an
+`{ category, routine, quiet?, text(event, nameOf) }`: `category` is the log filter, `routine`
+(required on `ai` entries, not allowed on others) marks a line that only explains a choice, which
+the All filter leaves out (ETH-396), `quiet` leaves the event out of the log (moves and waits), and
+`text` is the sentence. An event type without an
 entry fails to compile. Every new mechanic needs log text (CLAUDE.md §9), and this is where it
 goes.
 
 `logLines(events, nameOf)` turns events into `LogLine`s: it drops quiet events, shows a
 `ruleFired` only when the adventurer's goal changes, and folds identical consecutive decisions
 into the shown line's `repeat: { count, lastTurn }` (ETH-073, docs/VISUAL-DESIGN.md §3.3).
+`{ hideRoutine: true }` (the All filter) leaves routine lines out without letting them end a count.
 Filters (Highlights, later categories) apply to its output.
 
 **Highlights (ETH-047).** A notable moment (a boss engaged, near death, an heirloom found, a

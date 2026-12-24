@@ -128,10 +128,10 @@ describe('highlight tags', () => {
 
   it('only lets events that carry floor and pos be highlights', () => {
     const ok: LogTextRecord<{ type: 'x'; floor: string; pos: { x: number; y: number } }> = {
-      x: { category: 'ai', highlight: HIGHLIGHT_STUCK, text: () => '' },
+      x: { category: 'ai', routine: false, highlight: HIGHLIGHT_STUCK, text: () => '' },
     };
     // @ts-expect-error: `y` has no place, so it can't be a highlight.
-    const bad: LogTextRecord<{ type: 'y' }> = { y: { category: 'ai', highlight: HIGHLIGHT_STUCK, text: () => '' } };
+    const bad: LogTextRecord<{ type: 'y' }> = { y: { category: 'ai', routine: false, highlight: HIGHLIGHT_STUCK, text: () => '' } };
     expect([ok, bad]).toHaveLength(2);
   });
 });

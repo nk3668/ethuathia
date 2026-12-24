@@ -364,7 +364,8 @@ describe('LogPanel filters, adventurer filter, and Jump to latest (ETH-222)', ()
     render(<LogPanel />);
     const log = screen.getByRole('region', { name: 'Log' });
     const list = within(log).getByRole('list', { name: 'Event log' });
-    expect(within(list).getAllByRole('listitem')).toHaveLength(4);
+    // All leaves out the routine decision (ETH-396).
+    expect(within(list).getAllByRole('listitem')).toHaveLength(3);
 
     // AI filter preserves ×2 repeat folding.
     await user.click(within(log).getByRole('button', { name: /AI/ }));

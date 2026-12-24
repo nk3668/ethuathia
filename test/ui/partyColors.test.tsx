@@ -398,6 +398,8 @@ describe('party colors on screen', () => {
   });
 
   it('colors names in log lines and highlights, with no control inside a highlight', () => {
+    // The fired line is routine, so it is listed under AI, not All (ETH-396).
+    useUiStore.setState({ logFilter: 'ai' });
     act(() => useSimStore.getState().receiveEvents([fired(3, 'holding behind Mira'), stuck]));
     render(<LogPanel />);
     const log = screen.getByRole('list', { name: 'Event log' });

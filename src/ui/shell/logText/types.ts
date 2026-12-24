@@ -38,10 +38,26 @@ export interface Place {
   pos: Pos;
 }
 
+/**
+ * The filter tab and color a line goes under. An `ai` entry must also say whether it is routine
+ * (ETH-396), so a new AI event can't be added without choosing.
+ */
+export type LogRouting<E> =
+  | {
+      readonly category: 'ai';
+      /**
+       * True for a line that only explains a choice: All leaves it out and the AI filter shows it.
+       * False for what the player needs to see (stuck, orders, possession, tactic changes, ...).
+       * A function decides per event.
+       */
+      readonly routine: boolean | ((event: E) => boolean);
+    }
+  | { readonly category: Exclude<LogCategory, 'ai'>; readonly routine?: never };
+
 /** How one event type reads in the log. */
-export interface LogText<E> {
-  /** The filter tab and color it goes under. */
-  readonly category: LogCategory;
+export type LogText<E> = LogRouting<E> & LogWording<E>;
+
+interface LogWording<E> {
   /** Left out of the log, because the map already shows it and it happens every turn. */
   readonly quiet?: boolean;
   /** Left out of the log when true for this event (e.g. out-of-sight zones, `ETH-219`). */

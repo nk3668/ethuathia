@@ -40,6 +40,15 @@ const EMPTY_TEXT: Readonly<Record<LogFilter, string>> = {
   ai: 'No AI decisions yet.',
 };
 
+/** What the two filters that differ over routine AI lines show (ETH-396). */
+const FILTER_HINT: Readonly<Partial<Record<LogFilter, string>>> = {
+  all: 'Everything except routine AI reasoning (why an adventurer chose what to do). The AI filter shows it.',
+  ai: 'Every AI line, routine reasoning included.',
+};
+
+/** Added to All's empty text when routine lines are all there is. */
+const HIDDEN_NOTE = 'Routine AI reasoning is under the AI filter.';
+
 /** Marks a highlight line, so it is not told apart by color alone. */
 const HIGHLIGHT_MARK = '★';
 
@@ -69,15 +78,20 @@ export function LogPanel() {
 
   // The Highlights filter reads the run chronicle (ETH-120), which keeps the whole run's moments,
   // not the rolling event buffer. Category filters preserve ETH-073 repeat folding from logLines.
-  const lines = useMemo(() => {
+  const { lines, onlyHidden } = useMemo(() => {
     const nameOf = (id: EntityId) => nameMap.get(id) ?? `#${id}`;
+    const forActor = (all: LogLine[]) =>
+      activeActor === null ? all : all.filter((line) => line.actors?.includes(activeActor) === true);
     const base =
       filter === 'highlights'
         ? momentLines(chronicle.entries, nameOf, party)
         : filter === 'all'
-          ? logLines(events, nameOf, party)
+          ? logLines(events, nameOf, party, { hideRoutine: true })
           : logLines(events, nameOf, party).filter((line) => line.category === filter);
-    return activeActor === null ? base : base.filter((line) => line.actors?.includes(activeActor) === true);
+    const shown = forActor(base);
+    // Only worked out for an empty All: is anything being held back?
+    const held = filter === 'all' && shown.length === 0 && forActor(logLines(events, nameOf, party)).length > 0;
+    return { lines: shown, onlyHidden: held };
   }, [events, chronicle, nameMap, party, filter, activeActor]);
 
   const scroller = useRef<HTMLOListElement>(null);
@@ -138,11 +152,19 @@ export function LogPanel() {
         <div role="group" aria-label="Log filter" className={styles.filters}>
           {LOG_FILTERS.map((f) => {
             const icon = FILTER_ICON[f];
-            return (
+            const hint = FILTER_HINT[f];
+            const button = (
               <Button key={f} variant="ghost" pressed={filter === f} onClick={() => setFilter(f)}>
                 {icon !== undefined && <span aria-hidden="true">{icon} </span>}
                 {FILTER_LABEL[f]}
               </Button>
+            );
+            return hint === undefined ? (
+              button
+            ) : (
+              <Tooltip key={f} content={hint}>
+                {button}
+              </Tooltip>
             );
           })}
         </div>
@@ -162,8 +184,9 @@ export function LogPanel() {
   );
 
   const actorName = activeActor === null ? null : (nameMap.get(activeActor) ?? null);
-  const emptyText =
-    actorName !== null ? `No matching entries for ${actorName}.` : EMPTY_TEXT[filter];
+  const nothing = actorName !== null ? `No matching entries for ${actorName}.` : EMPTY_TEXT[filter];
+  // "Nothing has happened yet" would be untrue when the lines are only held back.
+  const emptyText = onlyHidden ? `${actorName !== null ? nothing : 'Nothing to show yet.'} ${HIDDEN_NOTE}` : nothing;
   const latestLine = lines[lines.length - 1];
 
   return (

@@ -1,0 +1,31 @@
+---
+id: ETH-400
+title: Keep enough visible lines in the log
+type: bug
+status: idea
+priority: P2
+milestone: M5.6
+epic: ui-shell
+size: S
+depends_on: [ETH-396]
+created: 2026-12-23
+updated: 2026-12-23
+---
+
+## Summary
+The log keeps its recent lines by what it can show, so the All filter always has a useful history.
+
+## Why
+`simStore.events` holds the last 500 sim events, moves and waits included. With routine AI lines hidden (ETH-396), All can be left with very little: one early sample had 2 lines.
+
+## Acceptance criteria
+- [ ] All keeps at least the last 100 lines it has shown in the run, however many moves and decisions came between them.
+- [ ] The other filters keep at least as much as today, and repeat folding is unchanged.
+- [ ] The map effects, auto-pause and party cards that read `simStore.events` behave as before.
+- [ ] Memory stays bounded in a long run, and a test covers a run longer than the buffer.
+
+## Notes
+- Likely shape: a second bounded buffer for events that make a visible, non-routine line.
+
+## Log
+- 2026-12-23: Filed from the ETH-396 build. Not placed in a wave yet.
