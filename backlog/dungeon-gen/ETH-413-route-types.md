@@ -31,3 +31,4 @@ Levers: `budgetMul`, `templateRamp`, `sleepChance`, `patrolMul`, `ood.chance`, `
 
 ## Log
 - 2026-12-24: Created from the design Nate approved in ETH-377. Wave 2.
+- 2026-12-24: Leaving route types out of the return surge is built here, not in ETH-297 (already a criterion).

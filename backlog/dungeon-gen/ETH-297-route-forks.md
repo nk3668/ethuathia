@@ -27,7 +27,7 @@ Give a party a meaningful choice of routes through the dungeon while preserving 
 - [ ] A simple fixed choice (the usual stratum) stands in until ETH-298. Rematch and a mid-run save and load reproduce the route. `STATE_VERSION` is bumped with a migration, and older runs keep their straight line.
 - [ ] Forks are off in live runs. With forks off, 20 seeds match today's runs exactly. Tests cover both routes of a hand-built dungeon, split parties and hidden information.
 
-## Spec (draft, waiting for Nate's approval)
+## Spec (approved by Nate, 2026-12-24)
 
 ### What the player sees
 Nothing changes in live runs: no dungeon names an alternate stratum until ETH-298. In a run with forks on:
@@ -93,3 +93,4 @@ Wave 1, alone: it touches state, saves and AI (peer review: High). About 60 file
 - 2026-12-22: Moved to M5.7 (Nate) with ETH-298. Needs an approved design first (ETH-377). The sim assumes a straight line of floors, so expect to resize and probably split this at the spec.
 - 2026-12-24: Rewritten to the design Nate approved in ETH-377. Route types split off as ETH-413. Wave 1.
 - 2026-12-24: Claimed by Claude for M5.7 wave 1 (the only item), branch `eth-297-route-forks` off `m57-wave-1`, worktree `.claude/worktrees/eth-297`. Spec drafted, waiting for Nate.
+- 2026-12-24: Nate approved the spec, kept the item whole (one PR, two commits), and moved showing alternates in the Codex and on Prepare to ETH-298.
