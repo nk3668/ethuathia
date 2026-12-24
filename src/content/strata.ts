@@ -105,9 +105,14 @@ function miniBossProblems(defs: readonly StratumDef[]): string[] {
   });
 }
 
-/** True if some dungeon offers one of the two strata as the other's alternate, so a run only ever has one of them. */
+/**
+ * True if some dungeon offers one of the two strata as the other's alternate, so a run only ever has one of them,
+ * and no dungeon has both on its main line, where a run would pass through both.
+ */
 function areAlternates(a: string, b: string): boolean {
-  return DUNGEONS.all().some((d) => (d.strata ?? []).some((r) => (r.stratum === a && r.alternate === b) || (r.stratum === b && r.alternate === a)));
+  const lists = DUNGEONS.all().map((d) => d.strata ?? []);
+  const paired = lists.some((refs) => refs.some((r) => (r.stratum === a && r.alternate === b) || (r.stratum === b && r.alternate === a)));
+  return paired && !lists.some((refs) => [a, b].every((id) => refs.some((r) => r.stratum === id)));
 }
 
 /**

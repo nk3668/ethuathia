@@ -62,6 +62,34 @@ function hitKey(seed: number, def: ArtifactDef, depth: number, tier: number, bos
   return undefined;
 }
 
+describe('the two floors of a fork at one depth (ETH-297)', () => {
+  it('each carry an exclusive about as often, from their own streams, and only at its drop depth', () => {
+    const tier = 3;
+    for (const def of underfoldDefs) {
+      const found = [0, 0];
+      let chances = 0;
+      let apart = 0;
+      for (const seed of SEEDS) {
+        const depth = exclusiveDropFloor(seed, def, BOSS_FLOORS);
+        const roll = (floorId: string, at: number) =>
+          rollExclusive({ seed, dungeon: UNDER, depth: at, bossFloors: BOSS_FLOORS, claimed: [], key: `${floorId}/boss` }, tier)?.id === def.id;
+        const floors = [`d${depth}`, `d${depth}b`];
+        for (const floorId of floors) expect([roll(floorId, depth - 1), roll(floorId, depth + 1)]).toEqual([false, false]);
+        // The rate is only that of one exclusive where no other shares the floor.
+        if (underfoldDefs.filter((d) => exclusiveDropFloor(seed, d, BOSS_FLOORS) === depth).length !== 1) continue;
+        chances++;
+        const [main, alternate] = floors.map((floorId) => roll(floorId, depth));
+        if (main === true) found[0] = (found[0] as number) + 1;
+        if (alternate === true) found[1] = (found[1] as number) + 1;
+        if (main !== alternate) apart++;
+      }
+      expect(chances, def.id).toBeGreaterThan(50);
+      for (const count of found) expect(Math.abs(count / chances - exclusiveCarryChance(tier)), def.id).toBeLessThan(0.15);
+      expect(apart, def.id).toBeGreaterThan(0);
+    }
+  });
+});
+
 describe('the pools', () => {
   it('hold four Old Delve and nine Underfold exclusives, three per Underfold tier, each shared by neither', () => {
     expect(oldDefs).toHaveLength(4);
