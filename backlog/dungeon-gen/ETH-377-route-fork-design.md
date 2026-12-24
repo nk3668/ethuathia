@@ -2,7 +2,7 @@
 id: ETH-377
 title: Design route forks and the changes they need in the sim
 type: spike
-status: pending-review
+status: done
 priority: P2
 milestone: M5.7
 epic: dungeon-gen
@@ -43,3 +43,4 @@ Already prepared for forks: `FloorNode.down` is a list, and each floor's random 
 - 2026-12-24: Drafted the design page, `docs/design/m57-route-forks.html` (https://claude.ai/artifact/722oFaFYiprcHe13XN93Rs). It waits for Nate's approval, with six open decisions listed at the top. It proposes ETH-413 to ETH-417; their files wait for the approval.
 - 2026-12-24: Nate approved the design: choosing is final, route risk pays only in loot on the route, all five route types, all three strata, and the stance as the default. Nate also asked for click-to-choose in M5.7 beside the Prepare preference and possession, now ETH-418. Created ETH-413 to ETH-418 and rewrote ETH-297, ETH-298 and ETH-378. Peer-review priority: Low (docs and backlog only).
 - 2026-12-24: PR [#399](https://github.com/nk3668/ethuathia/pull/399) opened. Self-review: links, dependencies, index rows and the page match; no findings.
+- 2026-12-24: Done. Merged on Nate's go-ahead, without an outside review (Low priority).
