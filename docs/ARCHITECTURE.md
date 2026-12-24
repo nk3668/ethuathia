@@ -3428,14 +3428,17 @@ As built (ETH-059, ETH-095):
   changed or written. A save that was read but couldn't be copied stays refused. A save that
   can't be read at all is tried again, and if it still can't be, the choice is refused with
   `unreadable` and goes ahead only when called again with `loseUnreadable`, after the player has
-  confirmed that the old file is lost. The store is read again before every replacement, and before
-  each write until one has succeeded, because the file may be changed by hand. If it now holds a
-  different save that loads, nothing is changed and the player is told to reopen the game. A
-  different one that still doesn't load is copied in place of the startup text. If nothing is
-  stored, or the read fails, the startup text is what gets copied. A failed load opens the recovery window (docs/VISUAL-DESIGN.md §3). The
-  Options window's Save section has save now, export as text or to a file, import from text or a
+  confirmed that the old file is lost. The store is read again when the player makes a choice (and
+  only then), in case the file was changed by hand. A save that now differs from the text that failed
+  to load, or one that couldn't be read at launch and now loads, changes nothing and the player is
+  told to reopen the game. If nothing is stored or the read fails, the startup text is copied. After a
+  choice the game's writes are unconditional, so a file repaired after a choice whose write failed
+  can be overwritten. The copy is only ever of a save that failed to load. A failed load opens the
+  recovery window (docs/VISUAL-DESIGN.md §3). The Options window's Save section has save now, export as text or to a file, import from text or a
   file (an import validates and copies first, then ends the run as Start over does, rebuilds the
-  camp and reports on its Options tab), an export of the kept original when there is one, and Start over behind a confirmation
+  camp on its Options tab as soon as the town is in place, says it is being written with import
+  disabled until the write settles, then reports the outcome if the player is still there), an
+  export of the kept original when there is one, and Start over behind a confirmation
   dialog (ETH-399). Writes reach the save store one at a
   time, in the order they were asked for. Start over drops the sim host and makes a new one
   (`runStore.abandonRun`, registered by `App`), so nothing from the abandoned run, its end included,

@@ -409,8 +409,9 @@ The second half of a double click never confirms (**Load and start these fresh**
 start over**, **Replace it and lose the old file**); the keyboard works as usual.
 
 An import from the Save section ends any run without banking it, and says so beside the import
-buttons while one is going. It then opens the camp afresh on **Options**, which says **Save
-imported.**, or that it was imported but isn't saved yet, and why.
+buttons while one is going. It then opens the camp afresh on **Options** at once, which says
+**Writing the imported save…** with the import buttons disabled, and then **Save imported.**, or
+that it was imported but isn't saved yet, and why. Leaving the section drops that outcome.
 
 Playing without saving keeps a bar (`--unsaved-height`, `⚠` and a `--danger`
 border) above the top bar, with **Choose what to do**; full-screen windows start below it

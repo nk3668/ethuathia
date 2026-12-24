@@ -14,6 +14,30 @@ import styles from './SaveOptions.module.css';
 
 const TIME_FORMAT = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' });
 
+interface Message {
+  readonly tone: 'good' | 'bad' | 'busy';
+  readonly text: string;
+}
+
+/** Forgets import `notice` once this section has gone, so it isn't said on a later visit. */
+function useDropOnLeave(notice: number | null): void {
+  const owned = useRef<number | null>(null);
+  const here = useRef(false);
+  useEffect(() => {
+    if (notice !== null) owned.current = notice;
+  }, [notice]);
+  useEffect(() => {
+    here.current = true;
+    return () => {
+      here.current = false;
+      // Later, because React may take an effect down and put it straight back.
+      queueMicrotask(() => {
+        if (!here.current && owned.current !== null) useUiStore.getState().dropImportNotice(owned.current);
+      });
+    };
+  }, []);
+}
+
 /**
  * The Save section of the Options tab: save status, save now, export to text or a file, import
  * with validation, and Start over (`StartOverDialog`, ETH-399). Everything stays on this machine.
@@ -30,24 +54,28 @@ export function SaveOptions() {
   const recoverable = useProfileStore((s) => s.recovery !== null);
 
   const [text, setText] = useState('');
-  const [message, setMessage] = useState<{ tone: 'good' | 'bad'; text: string } | null>(null);
+  const [message, setMessage] = useState<Message | null>(null);
   // An import rebuilds the screen, so the Save section that comes after it is the one to report it.
   const justImported = useUiStore((s) => s.justImported);
-  const [imported, setImported] = useState(false);
-  if (justImported && !imported) setImported(true);
   useEffect(() => {
     if (justImported) useUiStore.getState().seenImport();
   }, [justImported]);
+  const writingImport = useUiStore((s) => s.importWriting !== null);
+  const notice = useUiStore((s) => s.importNotice);
+  useDropOnLeave(notice);
   const unwritten = useProfileStore((s) => (s.dirty ? s.error : null));
   const runActive = useRunActive();
   const importing = useRef(false);
-  const outcome =
+  const outcome: Message | null =
     message ??
-    (!imported
-      ? null
-      : unwritten === null
-        ? { tone: 'good' as const, text: 'Save imported.' }
-        : { tone: 'bad' as const, text: `Save imported, but it isn’t saved yet. ${unwritten}` });
+    (writingImport
+      ? { tone: 'busy', text: 'Writing the imported save…' }
+      : notice === null
+        ? null
+        : unwritten === null
+          ? { tone: 'good', text: 'Save imported.' }
+          : { tone: 'bad', text: `Save imported, but it isn’t saved yet. ${unwritten}` });
+  const importReason = writingImport ? 'Writing the imported save.' : undefined;
   const fileRef = useRef<HTMLInputElement>(null);
   // An import waiting on "lose the old file?".
   const [losing, setLosing] = useState<string | null>(null);
@@ -87,8 +115,8 @@ export function SaveOptions() {
     if (importing.current) return;
     importing.current = true;
     setLosing(null);
-    setImported(false);
     setMessage(null);
+    useUiStore.setState({ importNotice: null });
     try {
       // Checked and copied first, so a refused import leaves the run going.
       const decoded = decodeSave(source);
@@ -98,9 +126,17 @@ export function SaveOptions() {
       // As after Start over: the old run can't end into the imported town.
       useRunStore.getState().abandonRun();
       useUiStore.getState().resetForNewGame();
-      const result = await importSave(source, options);
+      let id: number | null = null;
+      // The camp is rebuilt as soon as the town is in place: a slow write is waited for there.
+      const result = await importSave(source, {
+        ...options,
+        onPlaced: () => {
+          useUiStore.getState().imported();
+          id = useUiStore.getState().importWriting;
+        },
+      });
+      useUiStore.getState().importSettled(id);
       if (!result.ok) return refused(result, source);
-      useUiStore.getState().imported();
     } finally {
       importing.current = false;
     }
@@ -172,10 +208,12 @@ export function SaveOptions() {
         onChange={(e) => setText(e.target.value)}
       />
       <div className={styles.row}>
-        <Button disabledReason={text.trim() === '' ? 'Paste save text above first.' : undefined} onClick={() => void runImport(text)}>
+        <Button disabledReason={importReason ?? (text.trim() === '' ? 'Paste save text above first.' : undefined)} onClick={() => void runImport(text)}>
           Import text
         </Button>
-        <Button onClick={() => fileRef.current?.click()}>Import from file</Button>
+        <Button disabledReason={importReason} onClick={() => fileRef.current?.click()}>
+          Import from file
+        </Button>
         <input
           ref={fileRef}
           type="file"
@@ -209,8 +247,8 @@ export function SaveOptions() {
       )}
       {runActive && <p className={styles.status}>Importing ends the run in progress, without banking anything.</p>}
       {outcome && (
-        <p className={outcome.tone === 'good' ? styles.good : styles.bad} role="status">
-          <span aria-hidden="true">{outcome.tone === 'good' ? '✓ ' : '⚠ '}</span>
+        <p className={TONE_CLASS[outcome.tone]} role="status">
+          <span aria-hidden="true">{TONE_SIGN[outcome.tone]}</span>
           {outcome.text}
         </p>
       )}
@@ -227,6 +265,9 @@ export function SaveOptions() {
     </section>
   );
 }
+
+const TONE_CLASS = { good: styles.good, bad: styles.bad, busy: styles.status };
+const TONE_SIGN = { good: '✓ ', bad: '⚠ ', busy: '' };
 
 function saveDisabledReason(status: SaveStatus): string | undefined {
   switch (status) {
