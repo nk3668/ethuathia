@@ -317,6 +317,7 @@ Only the rows live here: the item files stay in their epic folders and never mov
 | [ETH-386](dungeon-gen/ETH-386-split-surge-and-section-visit.md) | Split encounterSurge.ts and sectionVisit.ts into smaller modules | dungeon-gen | M5.6 | P3 | done | S |
 | [ETH-403](town-meta/ETH-403-retire-spare-lost-chart.md) | Remove the spare Lost Chart rule, which no mini-boss uses any more | town-meta | M5.6 | P3 | done | S |
 | [ETH-327](adventurer-ai/ETH-327-declined-pickup-tile-guard.md) | Remember a declined pickup tile so act.pick_up cannot loop back to it (merged into ETH-407) | adventurer-ai | later | P3 | dropped | S |
+| [ETH-407](adventurer-ai/ETH-407-endless-pickup-and-stairs-loop.md) | Stop a lone survivor stepping between an item and the stairs forever | adventurer-ai | M5.6 | P1 | done | S |
 
 ## Wave history
 

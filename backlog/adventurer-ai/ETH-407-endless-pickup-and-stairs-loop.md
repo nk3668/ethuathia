@@ -2,7 +2,7 @@
 id: ETH-407
 title: Stop a lone survivor stepping between an item and the stairs forever
 type: bug
-status: pending-review
+status: done
 priority: P1
 milestone: M5.6
 epic: adventurer-ai
@@ -19,11 +19,11 @@ In one Underfold run, the last living adventurer steps back and forth between tw
 The app has no step cap, so an unattended run never ends; only Retreat gets the survivor out. A run like this also skews the capstone's numbers. The baseline should never loop (`CLAUDE.md` §5.3).
 
 ## Acceptance criteria
-- [ ] The cause is traced and written down here, including why the floor net does not break the loop.
-- [ ] The seed below ends without hitting the step cap.
-- [ ] A fixed-seed test on a hand-built map covers it.
-- [ ] T0 in both dungeons: runs that never hit the loop end the same, or each difference is explained.
-- [ ] An item an adventurer declined while standing on it is not walked to again on that floor (from ETH-327).
+- [x] The cause is traced and written down here, including why the floor net does not break the loop.
+- [x] The seed below ends without hitting the step cap.
+- [x] A fixed-seed test on a hand-built map covers it.
+- [x] T0 in both dungeons: runs that never hit the loop end the same, or each difference is explained.
+- [x] An item an adventurer declined while standing on it is not walked to again on that floor (from ETH-327).
 
 ## Spec (approved by Nate, 2026-12-24)
 **Cause** (traced on the seed in the Notes, 2026-12-24)
@@ -64,3 +64,4 @@ The app has no step cap, so an unattended run never ends; only Retreat gets the 
 - 2026-12-24: Nate approved changes 1 and 2, and had ETH-327 folded in as change 3. Claude chose "rest of the floor" for how long a tile stays declined.
 - 2026-12-24: Built in 43217280, PR #396, waiting for review (High: pathing and AI rules). Looping seed ends at turn 3995 with 0 stuck events. T0, 20 seeds: Old Delve 0 differ; Underfold 6 (3, 9, 10, 11, 14, 18), each first differing next to a body; change 3 alone 0 in both.
 - 2026-12-24: Self-review of 43217280: no findings to fix. Three tests hit the 20 s timeout in the full suite run beside lint and typecheck; their files pass on their own. Left for the reviewer: a declined tile also counts as nothing left when collecting a section reward (no test on a section floor).
+- 2026-12-24: Nate said the review is finished and gave the go-ahead to merge #396. No review text is posted on the PR. Closed. Deferred: the 200-seed suites, until ETH-299. Next: Wave 19 (ETH-299).
