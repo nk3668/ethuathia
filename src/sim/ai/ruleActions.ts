@@ -12,6 +12,7 @@ import type { Pos } from '../../core';
 import { buildGoalMap, buildThreatFleeMap, UNREACHABLE, turnsTo } from '../goalMap';
 import { avoidThreats } from '../combat/threat';
 import { zoneHold } from '../combat/zoneHold';
+import { pursuitYieldsToFloorNet } from '../floors/rules';
 import { aiPathGrid, followMap, frontierSkirting } from './navigate';
 import { stanceOf } from './stanceParams';
 import { exploreYieldsToStairs } from './stanceRules';
@@ -96,11 +97,14 @@ export const ACT_BACK_OFF = defineRuleAction({
   name: 'Back off',
   description:
     'Move away from the spot where the adventurer last got stuck, toward open ground. Clears the way for ' +
-    'whoever was blocking and lets the dropped goal start afresh.',
+    'whoever was blocking and lets the dropped goal start afresh. Skipped while the party is leaving a floor whose turn ' +
+    'budget has run out, unless leaving the floor is what got stuck.',
   parse: noParams,
   resolve(ctx) {
     const dropped = ctx.actor.ai.memory.dropped;
     if (dropped === null || dropped.backedOff === true || dropped.floor !== ctx.actor.floor) return null;
+    // This outranks the floor net, and backing away from a goal the net has replaced would undo each of its steps (ETH-407).
+    if (dropped.action !== 'act.floor_net' && pursuitYieldsToFloorNet(ctx)) return null;
     // Whoever was in the way may still be: route around them, never through.
     const paths = aiPathGrid(ctx, 'blocked');
     const flee = buildThreatFleeMap(paths, [dropped.pos]);

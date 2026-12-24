@@ -282,7 +282,10 @@ export const COND_FLOOR_BUDGET_SPENT = defineCondition({
   describe: () => 'the floor’s turn budget has run out',
 });
 
-/** Charge and Finisher run before the baseline. Stop pursuing only while the floor net has a usable route (ETH-349). */
+/**
+ * Charge, Finisher and backing off rank ahead of the floor net. They stand down only while it has a usable route (ETH-349,
+ * ETH-407).
+ */
 export function pursuitYieldsToFloorNet(ctx: AiCtx): boolean {
   return COND_FLOOR_BUDGET_SPENT.evaluate(ctx, undefined).ok && floorNetWay(ctx) !== null;
 }
@@ -459,7 +462,7 @@ export const ACT_FLOOR_NET = defineRuleAction({
   description:
     'When the floor’s turn budget has run out: walk to the stairs down and take them with the party, or, if the party is already ' +
     'heading out, walk up toward the exit. Ranks above the baseline’s running, chasing, zone and errand rules, but not above the ' +
-    'player’s own tactic rows. It never turns the party back by itself, and does nothing without known, reachable stairs, on the ' +
+    'player’s own tactic rows. Backing off after getting stuck gives way to it too, unless this walk is what got stuck. It never turns the party back by itself, and does nothing without known, reachable stairs, on the ' +
     'bottom floor, or going down under the Fall back stance.',
   parse: noParams,
   resolve(ctx): Resolved | null {

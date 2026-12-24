@@ -7,7 +7,7 @@ import type { Grid, Pos } from '../../core';
 import { ITEMS, MONSTERS, weaponRange } from '../../content';
 import { shownName } from '../combat/overlay';
 import { equippedIn } from '../items/equipment';
-import { blockerAt, featureAt, getEntity, getFloor } from '../entities';
+import { blockerAt, featureAt, getEntity, getFloor, isStanding } from '../entities';
 import { visitBar } from '../floors/sectionBar';
 import { memoryPathGrid, OPEN_DOOR_COST, pathAlong, stepToward, ventsClosed } from '../goalMap';
 import type { PathGrid } from '../goalMap';
@@ -35,7 +35,7 @@ export const ALLY_OCCUPIED_COST = 2;
  * turn it takes to open them, and tiles where an adjacent actor stands costing extra
  * (`ALLY_OCCUPIED_COST` for party members, `OCCUPIED_COST` for others), or blocked outright if
  * `occupied` is `'blocked'`. Distant party members are not penalized so allies in another corridor
- * don't flip route choices.
+ * don't flip route choices. A fallen body takes up no tile (`isStanding`), so it changes nothing (ETH-407).
  */
 export function aiPathGrid(ctx: AiCtx, occupied: 'costly' | 'blocked' = 'costly'): PathGrid {
   const { state, actor } = ctx;
@@ -44,7 +44,7 @@ export function aiPathGrid(ctx: AiCtx, occupied: 'costly' | 'blocked' = 'costly'
   for (const id of getFloor(state, actor.floor).entities) {
     if (id === actor.id) continue;
     const other = getEntity(state, id);
-    if (other.actor === undefined) continue;
+    if (!isStanding(other)) continue;
     const near = Math.abs(other.pos.x - actor.pos.x) <= 1 && Math.abs(other.pos.y - actor.pos.y) <= 1;
     if (!near) continue;
     const i = other.pos.y * width + other.pos.x;
