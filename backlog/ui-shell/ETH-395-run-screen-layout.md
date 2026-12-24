@@ -2,7 +2,7 @@
 id: ETH-395
 title: Show all four heroes at once and move the extra tabs out of the run screen
 type: feature
-status: pending-review
+status: done
 priority: P2
 milestone: M5.6
 epic: ui-shell
@@ -36,3 +36,4 @@ With four heroes at 1600x950 the cards need about 1,060px of height and get 667p
 ## Log
 - 2026-12-23: Filed from Nate’s approved UI ideas 1 and 3. Nate settled the two open choices (see Notes). Started in Wave UI-1.
 - 2026-12-23 (Claude): built on `eth-395-run-screen-layout`: always-visible cards, right panel party view and hero details, Menu button with five windows. One selection drives details and follow (collapse the panel to follow without it). The full card's Low HP mark moved to its own marks row (ETH-393's full-card part); on a 900px compact card a long name now truncates and the HP bar stays about 30px, so ETH-393 is left open for that. `npm run typecheck`, `lint` and `test/ui` pass (850); checked in a browser at 1600x950, 1366x768 and 900x750.
+- 2026-12-23: Merged into `m56-ui-wave-1` in #374 on Nate's go-ahead, without an outside review. Checked together with ETH-396 in the browser.

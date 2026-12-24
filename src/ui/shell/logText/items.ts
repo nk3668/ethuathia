@@ -127,6 +127,7 @@ export const ITEMS_LOG_TEXT: LogTextRecord<ItemsEvent> = {
   },
   gearHeld: {
     category: 'ai',
+    routine: true,
     text: (e, nameOf) => `${nameOf(e.actor)} holds back: ${e.note}.`,
   },
   itemUncursed: {

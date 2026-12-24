@@ -97,8 +97,8 @@ describe('log text', () => {
     expect(contentName('feature.stairs_up')).toBe('Stairs up');
     expect(contentName('class.ironclad')).toBe('Ironclad');
     expect(contentName('race.wood_elf')).toBe('Wood elf');
-    expect(ruleLabel({ set: 'own', index: 0 })).toBe('rule #1');
-    expect(ruleLabel({ set: 'baseline', index: 2 })).toBe('baseline #3');
+    expect(ruleLabel({ set: 'own', index: 0 })).toBe('own rule');
+    expect(ruleLabel({ set: 'baseline', index: 2 })).toBe('baseline');
   });
 
   it('leaves out moves and waits, and AI decisions that continue the same goal', () => {
@@ -116,10 +116,10 @@ describe('log text', () => {
       names,
     );
     expect(lines.map((l) => [l.seq, l.category, l.text])).toEqual([
-      [0, 'ai', 'Mira: Explore: 6 turns away (baseline #3)'],
+      [0, 'ai', 'Mira: Explore: 6 turns away (baseline)'],
       [4, 'discovery', 'Mira opens a door.'],
-      [5, 'ai', 'Mira: Back off (baseline #4)'],
-      [6, 'ai', 'Mira: Explore: 3 turns away (baseline #3)'],
+      [5, 'ai', 'Mira: Back off (baseline)'],
+      [6, 'ai', 'Mira: Explore: 3 turns away (baseline)'],
     ]);
   });
 
@@ -216,7 +216,7 @@ describe('AppShell at desktop width', () => {
     expect(within(party).getByRole('meter', { name: "Mira's HP" }).getAttribute('aria-valuenow')).toBe('12');
     expect(within(party).getByRole('meter', { name: "Mira's MP" })).toBeTruthy();
     expect(party.textContent).toContain('Vanguard');
-    expect(party.textContent).toContain('Explore: heading for unexplored ground · baseline #3');
+    expect(party.textContent).toContain('Explore: heading for unexplored ground · baseline');
     expect(party.textContent).toContain('✝ Dead');
   });
 
@@ -433,12 +433,12 @@ describe('AppShell at desktop width', () => {
         { type: 'doorOpened', turn: 8, actor: 1, door: 9, pos: { x: 2, y: 0 } },
       ]);
     });
-    const items = within(log).getAllByRole('listitem');
-    expect(items.map((li) => li.textContent)).toEqual([
-      'Turn 7➤Mira: Explore: heading for unexplored ground (baseline #3)',
-      'Turn 8✦Mira opens a door.',
-    ]);
-    expect(items[0]?.getAttribute('data-category')).toBe('ai');
+    // All leaves out the routine decision; the AI filter has it (ETH-396).
+    expect(within(log).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Turn 8✦Mira opens a door.']);
+    act(() => useUiStore.setState({ logFilter: 'ai' }));
+    expect(within(log).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Turn 7➤Mira: Explore: heading for unexplored ground (baseline)']);
+    expect(within(log).getByRole('listitem').getAttribute('data-category')).toBe('ai');
+    act(() => useUiStore.setState({ logFilter: 'all' }));
   });
 
   it('resizes the log from the keyboard, within its range, and remembers the height', async () => {

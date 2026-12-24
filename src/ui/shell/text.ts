@@ -128,6 +128,13 @@ export function highlightOf(event: SimEvent): PlacedHighlight | undefined {
   return { kind, place: { floor, pos: { x: pos.x, y: pos.y } } };
 }
 
+/** Whether the line for this event only explains an AI choice, so All leaves it out (ETH-396). */
+export function isRoutine(event: SimEvent): boolean {
+  const entry = textOf(event);
+  if (entry.category !== 'ai') return false;
+  return typeof entry.routine === 'function' ? entry.routine(event) : entry.routine;
+}
+
 /**
  * The log's lines for a run of events, oldest first.
  *
@@ -142,8 +149,15 @@ export function highlightOf(event: SimEvent): PlacedHighlight | undefined {
  * - A refused gate costs no turn, so a held key asks again and again: identical refusals are
  *   counted on one line until another line is shown, the turn moves on or that adventurer does
  *   anything else, a move included (ETH-303).
+ * - With `hideRoutine`, routine AI lines (`isRoutine`) are left out. They are not shown lines, so
+ *   they neither end nor add to the count on a line that is shown (ETH-396).
  */
-export function logLines(events: readonly { seq: number; event: SimEvent }[], nameOf: NameOf, party: readonly PartyName[] = []): LogLine[] {
+export function logLines(
+  events: readonly { seq: number; event: SimEvent }[],
+  nameOf: NameOf,
+  party: readonly PartyName[] = [],
+  { hideRoutine = false }: { hideRoutine?: boolean } = {},
+): LogLine[] {
   const goals = new Map<EntityId, string>();
   const lines: LogLine[] = [];
   /** The last line, while it is an AI decision that identical ones can still fold into. */
@@ -154,12 +168,13 @@ export function logLines(events: readonly { seq: number; event: SimEvent }[], na
     if (refused !== null && event.type !== 'gateRefused' && eventActors(event).includes(refused.actor)) refused = null;
     const entry = textOf(event);
     if (entry.quiet === true || entry.quietWhen?.(event) === true) continue;
+    const hidden = hideRoutine && isRoutine(event);
     if (event.type === 'ruleFired') {
       const skipped = event.skipped === undefined || event.skipped.length === 0 ? '' : `|${event.skipped.join('|')}`;
       const goal = `${event.rule.set}:${event.rule.index}:${event.rule.option ?? ''}:${event.action}${skipped}`;
       const key = `${goal}:${event.detail}`;
       if (goals.get(event.actor) === goal) {
-        if (run !== null && run.actor === event.actor) {
+        if (!hidden && run !== null && run.actor === event.actor) {
           const last = lines.at(-1) as LogLine;
           if (run.key === key) {
             lines[lines.length - 1] = { ...last, repeat: { count: (last.repeat?.count ?? 1) + 1, lastTurn: event.turn } };
@@ -170,7 +185,10 @@ export function logLines(events: readonly { seq: number; event: SimEvent }[], na
         continue;
       }
       goals.set(event.actor, goal);
+      if (hidden) continue;
       run = { actor: event.actor, key };
+    } else if (hidden) {
+      continue;
     } else {
       run = null;
     }

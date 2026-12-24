@@ -272,7 +272,7 @@ remembered Prepare choices).
 │ HP ▓▓▓▓▓▓▓░░░   41 / 58   │   a ward shows over the bar
 │ MP ▓▓▓░░░░░░░   12 / 40   │   only for a class with MP
 │ [⚠ Low HP] [! Poisoned 4] │   marks and statuses, two rows kept
-│ ➤ exploring · rule #3     │   current action, two lines kept
+│ ➤ exploring · baseline    │   current action, two lines kept
 ╰───────────────────────────╯
 ```
 
@@ -346,7 +346,18 @@ change of screen closes them.
 ### 3.3 Log
 
 Monospace, newest at the bottom, prefix icon and color by category. Entity and item names in a
-line are `Explain` links, and a party member's name is in their slot's color (§2.8). AI lines always end with the rule and the reason in parentheses.
+line are `Explain` links, and a party member's name is in their slot's color (§2.8). An AI
+decision line gives the reason and ends with where it came from in parentheses: `(baseline)`,
+`(tactic)` or `(player)`. Rule numbers are never shown, on lines, cards or tooltips (ETH-396).
+
+**Routine reasoning (ETH-396).** All leaves out the lines that only explain a choice; the AI filter
+shows every AI line. Routine: a decision made by the built-in rules or a tactic, resting after
+fleeing over and over, no longer dodging harmless smoke, walking through a patch after waiting it
+out, and holding back gear. Everything else stays in All: stuck, the player's own orders and their
+drops and redirects, a possessed adventurer's commands, possession, tactic changes, retreat, boss
+rallies and the floor time budget running out. The All and AI buttons' tooltips say so, and when
+All is empty only because lines are held back, its empty text points to the AI filter. A new `ai`
+log entry must say whether it is `routine` or it fails to compile.
 
 Until M1 adds filters and links, the log (ETH-012) is plain text: a turn column, the category
 prefix and a sentence. It leaves out moves and waits, which the map shows, and shows an AI
@@ -359,7 +370,8 @@ rule action and detail, e.g. waiting on the bottom floor) and no other line has 
 the decision's line ends with a muted `×N` count. Its tooltip (also read out to screen readers)
 gives the turn range: "Repeated 12 times, turns 40 to 51." Any other line, including another
 adventurer's, or a different decision by the same adventurer ends the count. Folding happens
-before filtering, so the filters see the same lines.
+before filtering, so the category filters see the same lines; All folds as if the routine lines it
+leaves out were not there (ETH-396).
 
 **Highlights (ETH-047).** The log header has an `All` / `★ Highlights` filter. A highlight line
 shows a `★` before its sentence, and the sentence is an accent-colored button: clicking it
