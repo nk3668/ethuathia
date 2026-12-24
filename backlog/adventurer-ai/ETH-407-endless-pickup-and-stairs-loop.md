@@ -2,7 +2,7 @@
 id: ETH-407
 title: Stop a lone survivor stepping between an item and the stairs forever
 type: bug
-status: in-progress
+status: pending-review
 priority: P1
 milestone: M5.6
 epic: adventurer-ai
@@ -62,3 +62,5 @@ The app has no step cap, so an unattended run never ends; only Retreat gets the 
 - 2026-12-24: Found in ETH-296 (Wave 18). Nate wants it fixed before Wave 19.
 - 2026-12-24: Claimed by Claude (branch `eth-407-dead-ally-path-cost`, worktree `../ethania-eth-407`). Cause traced; spec drafted for Nate.
 - 2026-12-24: Nate approved changes 1 and 2, and had ETH-327 folded in as change 3. Claude chose "rest of the floor" for how long a tile stays declined.
+- 2026-12-24: Built in 43217280, PR #396, waiting for review (High: pathing and AI rules). Looping seed ends at turn 3995 with 0 stuck events. T0, 20 seeds: Old Delve 0 differ; Underfold 6 (3, 9, 10, 11, 14, 18), each first differing next to a body; change 3 alone 0 in both.
+- 2026-12-24: Self-review of 43217280: no findings to fix. Three tests hit the 20 s timeout in the full suite run beside lint and typecheck; their files pass on their own. Left for the reviewer: a declined tile also counts as nothing left when collecting a section reward (no test on a section floor).
