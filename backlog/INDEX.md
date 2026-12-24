@@ -73,7 +73,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 
 | ID | Title | Epic | Milestone | Priority | Status | Size |
 |---|---|---|---|---|---|---|
-| [ETH-377](dungeon-gen/ETH-377-route-fork-design.md) | Design route forks and the changes they need in the sim | dungeon-gen | M5.7 | P2 | idea | S |
+| [ETH-377](dungeon-gen/ETH-377-route-fork-design.md) | Design route forks and the changes they need in the sim | dungeon-gen | M5.7 | P2 | in-progress | S |
 | [ETH-297](dungeon-gen/ETH-297-route-forks.md) | Generate route forks with reliable return paths | dungeon-gen | M5.7 | P2 | idea | M |
 | [ETH-298](town-meta/ETH-298-advanced-exploration.md) | Add Cartographer scouting and route preferences | town-meta | M5.7 | P2 | idea | M |
 | [ETH-378](tools-balance/ETH-378-route-fork-balance.md) | M5.7 capstone - route forks and route preferences balance | tools-balance | M5.7 | P2 | idea | M |

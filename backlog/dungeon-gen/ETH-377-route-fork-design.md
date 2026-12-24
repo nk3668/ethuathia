@@ -2,7 +2,7 @@
 id: ETH-377
 title: Design route forks and the changes they need in the sim
 type: spike
-status: idea
+status: in-progress
 priority: P2
 milestone: M5.7
 epic: dungeon-gen
@@ -39,3 +39,5 @@ Already prepared for forks: `FloorNode.down` is a list, and each floor's random 
 ## Log
 - 2026-12-22: Created in the M5.6 replan (Nate moved route forks to M5.7).
 - 2026-12-24: No longer waits for ETH-299, which moved to `later` when M5.6 closed (Nate).
+- 2026-12-24: Started by Claude on `eth-377-route-fork-design`. Nate chose: a fork swaps a whole stratum for an alternate one; each branch rolls a different named route type each run; signs always show the type and scouting adds more; the party climbs home only the way it came; three alternates (one in the Old Delve, two in the Underfold), each with a new family and mini-boss; a stratum with an alternate forks in every run.
+- 2026-12-24: Drafted the design page, `docs/design/m57-route-forks.html` (https://claude.ai/artifact/722oFaFYiprcHe13XN93Rs). It waits for Nate's approval, with six open decisions listed at the top. It proposes ETH-413 to ETH-417; their files wait for the approval.
